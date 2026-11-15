@@ -26,6 +26,7 @@ const KEYS = {
   mute:    ['KeyM'],
   help:    ['KeyH'],
   lang:    ['KeyT'],          // Sprache wechseln / switch language
+  crt:     ['KeyC'],          // Röhren-Filter / CRT filter
   scores:  ['KeyR'],          // Ruhmeshalle / hall of legends
   exportScores: ['KeyE'],
   importScores: ['KeyI'],
@@ -82,10 +83,6 @@ const ENEMY_TYPES = {
 };
 
 const ARROW = { speed: 430, height: 62 };   // Pfeile fliegen auf Kopfhöhe – Ducken weicht aus
-
-const FONT_TITLE = '"Cinzel Decorative", Cinzel, Georgia, serif';
-const FONT_HEAD = 'Cinzel, Georgia, serif';
-const FONT_UI = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
 /* ---------- Hilfsfunktionen ---------- */
 const rand = (a, b) => a + Math.random() * (b - a);

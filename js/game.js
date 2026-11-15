@@ -20,6 +20,8 @@ const g = {
   bestWave: Store.get('baalbarian.bestwave', 0),
   newRecord: false, deathT: 0, hintT: 0, showHelp: false,
   emberT: 0, auraT: 0, toast: null,
+  mosaicT: 0,                                  // SNES-Mosaik beim Zustandswechsel
+  crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
   newRank: -1,          // frisch eingetragene Zeile (hervorgehoben)
   scoresFrom: 'TITLE',  // woher die Ruhmeshalle geöffnet wurde
@@ -38,6 +40,7 @@ const g = {
 
 function setState(s) {
   g.state = s; g.stateT = 0;
+  g.mosaicT = Render.MOSAIC_DUR;
   if (s !== 'GAME_OVER') Input.typing = false;
 }
 
@@ -282,8 +285,9 @@ function updateFx(dt) {
 function step(dt) {
   g.time += dt;
   g.stateT += dt;
+  g.mosaicT = Math.max(0, g.mosaicT - dt);
 
-  // Während der Namenseingabe sind M und T Buchstaben, keine Kürzel
+  // Während der Namenseingabe sind M, T und C Buchstaben, keine Kürzel
   if (!Input.typing && Input.wasPressed(KEYS.mute)) {
     const m = Sfx.toggleMute();
     g.toast = { text: m ? tr('toast.soundOff') : tr('toast.soundOn'), t: 1.4 };
@@ -292,6 +296,12 @@ function step(dt) {
     Lang.toggle();
     Sfx.select();
     g.toast = { text: tr('toast.lang'), t: 1.4 };
+  }
+  if (!Input.typing && Input.wasPressed(KEYS.crt)) {
+    g.crt = !g.crt;
+    Store.set('baalbarian.crt', g.crt);
+    Sfx.select();
+    g.toast = { text: g.crt ? tr('toast.crtOn') : tr('toast.crtOff'), t: 1.4 };
   }
 
   switch (g.state) {
@@ -372,15 +382,18 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-/* ---------- Skalierung (scharf auf jedem Bildschirm) ---------- */
+/* ---------- Skalierung: ganzzahlig, damit jedes Weltpixel gleich groß ist ---------- */
 function resize() {
-  const fit = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
-  canvas.style.width = Math.floor(VIEW_W * fit) + 'px';
-  canvas.style.height = Math.floor(VIEW_H * fit) + 'px';
-  const rs = clamp(fit * (window.devicePixelRatio || 1), 1, 2.5);
-  canvas.width = Math.round(VIEW_W * rs);
-  canvas.height = Math.round(VIEW_H * rs);
-  Render.setScale(rs);
+  const dpr = window.devicePixelRatio || 1;
+  const fitDev = Math.min(window.innerWidth * dpr / PIX_W, window.innerHeight * dpr / PIX_H);
+  const k = Math.max(2, Math.floor(fitDev));        // mind. 960×540, sonst wird die Schrift unlesbar
+  canvas.width = PIX_W * k;
+  canvas.height = PIX_H * k;
+  const shrink = Math.min(1, fitDev / k);           // nur bei sehr kleinen Fenstern
+  canvas.style.width = (PIX_W * k * shrink / dpr) + 'px';
+  canvas.style.height = (PIX_H * k * shrink / dpr) + 'px';
+  canvas.style.imageRendering = shrink < 1 ? 'auto' : 'pixelated';
+  Render.setScale(k);
 }
 
 Input.onAnyKey = () => Sfx.init();

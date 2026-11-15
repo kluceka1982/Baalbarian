@@ -4,9 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Baalbarian</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet">
   <style>
     html, body {
       margin: 0;
@@ -24,6 +21,7 @@
       background: #07060c;
       box-shadow: 0 0 60px rgba(120, 20, 20, 0.25);
       outline: none;
+      image-rendering: pixelated;      /* 16-Bit-Look: Pixel nicht verwischen */
     }
   </style>
 </head>
@@ -32,6 +30,7 @@
 
   <!-- Reihenfolge ist wichtig: keine ES-Module, damit das Spiel auch per Doppelklick (file://) läuft -->
   <script src="js/config.js"></script>
+  <script src="js/pixelfont.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/highscores.js"></script>
   <script src="js/input.js"></script>

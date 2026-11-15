@@ -4,6 +4,8 @@
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
+Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixeln gezeichnet und pixelscharf hochskaliert, mit Farbstufen und Dithering statt weicher Verläufe, Figuren mit dunkler Kontur, einer eingebauten Pixelschrift (inkl. Umlaute), Mosaik-Übergängen und einem abschaltbaren Röhrenbild.
+
 ## Starten
 
 `index.html` im Browser öffnen – läuft auch per Doppelklick (`file://`), keine Installation und kein Build-Schritt nötig.
@@ -22,10 +24,11 @@ Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf 
 | Ton an/aus      | M                  |
 | Hilfe           | H                  |
 | Sprache DE/EN   | T                  |
+| Röhrenbild an/aus | C                |
 | Ruhmeshalle     | R (Titel, Game Over) |
 | Bestenliste exportieren / importieren | E / I (in der Ruhmeshalle) |
 
-Die Sprache richtet sich beim ersten Start nach der Browsersprache; die Wahl per **T** wird gespeichert.
+Die Sprache richtet sich beim ersten Start nach der Browsersprache; die Wahl per **T** wird gespeichert. Auch das Röhrenbild (**C**, Scanlines) merkt sich das Spiel.
 
 ## Ruhmeshalle (Bestenliste)
 
@@ -36,6 +39,8 @@ Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeic
 ## English
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
+
+The look is inspired by 16-bit console games: the world is drawn at 480×270 pixels and scaled up crisply, with colour bands and dithering instead of smooth gradients, dark-outlined characters, a built-in pixel font (umlauts included), mosaic transitions and an optional CRT filter.
 
 ### Getting started
 
@@ -55,10 +60,11 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 | Sound on/off    | M                  |
 | Help            | H                  |
 | Language DE/EN  | T                  |
+| CRT filter on/off | C                |
 | Hall of Legends | R (title, game over) |
 | Export / import high scores | E / I (in the Hall of Legends) |
 
-On first launch the language follows your browser setting; your choice via **T** is saved.
+On first launch the language follows your browser setting; your choice via **T** is saved. The CRT filter setting (**C**, scanlines) is remembered as well.
 
 ### Hall of Legends (high scores)
 
