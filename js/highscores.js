@@ -1,0 +1,152 @@
+'use strict';
+
+/* =========================================================
+   Bestenliste („Ruhmeshalle“): Top 10 mit Namen,
+   gespeichert im localStorage, Export/Import als JSON.
+   Ein leerer Name wird beim Zeichnen als tr('scores.anon')
+   angezeigt, damit er sprachabhängig bleibt.
+   ========================================================= */
+
+const Scores = (function () {
+  const KEY = 'baalbarian.scores';
+  const MAX = 10;
+  const NAME_MAX = 12;
+  const NAME_CHAR = /[\p{L}\p{N} ._'\-]/u;
+
+  function sanitizeName(str) {
+    if (typeof str !== 'string') return '';
+    let out = '';
+    for (const ch of str) {
+      if (NAME_CHAR.test(ch)) out += ch;
+      if ([...out].length >= NAME_MAX) break;
+    }
+    return out.replace(/\s+/g, ' ').trim();
+  }
+
+  const num = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : null);
+  const isoOrNull = (v) => (typeof v === 'string' && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+
+  // Eintrag prüfen und in eine saubere Form bringen; ungültig → null
+  function clean(e) {
+    if (!e || typeof e !== 'object') return null;
+    const score = num(e.score);
+    if (score === null) return null;
+    const wave = num(e.wave), kills = num(e.kills), combo = num(e.combo);
+    return {
+      name: sanitizeName(e.name),
+      score: Math.round(score),
+      wave: wave === null ? null : Math.round(wave),
+      kills: kills === null ? null : Math.round(kills),
+      combo: combo === null ? null : Math.round(combo * 10) / 10,
+      date: isoOrNull(e.date),
+    };
+  }
+
+  // Punkte absteigend; bei Gleichstand gewinnt der ältere Eintrag
+  function compare(a, b) {
+    if (b.score !== a.score) return b.score - a.score;
+    const da = a.date ? Date.parse(a.date) : -Infinity;
+    const db = b.date ? Date.parse(b.date) : -Infinity;
+    return da - db;
+  }
+
+  const sameEntry = (a, b) => a.name === b.name && a.score === b.score && a.date === b.date;
+
+  let list = (Store.get(KEY, []) || []).map(clean).filter(Boolean).sort(compare).slice(0, MAX);
+
+  // Migration: alter Einzel-Rekord ohne Namen soll nicht verschwinden
+  if (!list.length) {
+    const old = Store.get('baalbarian.highscore', 0);
+    if (typeof old === 'number' && old > 0) {
+      list = [{ name: '', score: Math.round(old), wave: null, kills: null, combo: null, date: null }];
+      Store.set(KEY, list);
+    }
+  }
+
+  const save = () => Store.set(KEY, list);
+
+  function qualifies(score) {
+    return score > 0 && (list.length < MAX || score > list[list.length - 1].score);
+  }
+
+  // 0-basierter Platz, den diese Punktzahl jetzt erreichen würde (neuer Eintrag zählt als jüngster)
+  function rankFor(score) {
+    let i = 0;
+    while (i < list.length && list[i].score >= score) i++;
+    return i;
+  }
+
+  function add(entry) {
+    const e = clean(entry);
+    if (!e) return -1;
+    list.push(e);
+    list.sort(compare);
+    list = list.slice(0, MAX);
+    save();
+    return list.indexOf(e);
+  }
+
+  // Einträge aus einem Export übernehmen; gibt die Zahl neu aufgenommener Einträge zurück
+  function mergeFrom(data) {
+    const raw = Array.isArray(data) ? data : data && Array.isArray(data.scores) ? data.scores : null;
+    if (!raw) throw new Error('invalid');
+    const incoming = raw.map(clean).filter(Boolean);
+    const fresh = [];
+    for (const e of incoming) {
+      if (!list.some((x) => sameEntry(x, e)) && !fresh.some((x) => sameEntry(x, e))) fresh.push(e);
+    }
+    const merged = list.concat(fresh).sort(compare).slice(0, MAX);
+    const added = fresh.filter((e) => merged.includes(e)).length;
+    list = merged;
+    save();
+    return added;
+  }
+
+  function exportFile() {
+    const now = new Date();
+    const data = { game: 'Baalbarian', version: 1, exported: now.toISOString(), scores: list };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const pad = (n) => String(n).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `baalbarian-highscores-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Öffnet den Dateidialog; done(n) mit Anzahl neuer Einträge, done(-1) bei Fehler
+  function importFile(done) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.style.display = 'none';
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      input.remove();
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        let n;
+        try { n = mergeFrom(JSON.parse(reader.result)); } catch (err) { n = -1; }
+        done(n);
+      };
+      reader.onerror = () => done(-1);
+      reader.readAsText(file);
+    });
+    input.addEventListener('cancel', () => input.remove());
+    document.body.appendChild(input);
+    input.click();
+  }
+
+  return {
+    MAX, NAME_MAX,
+    get list() { return list; },
+    best() { return list.length ? list[0].score : 0; },
+    bestWave() { return list.reduce((m, e) => Math.max(m, e.wave || 0), 0); },
+    isNameChar: (ch) => NAME_CHAR.test(ch),
+    sanitizeName, qualifies, rankFor, add, mergeFrom, exportFile, importFile,
+  };
+})();

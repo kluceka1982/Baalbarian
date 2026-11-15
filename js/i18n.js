@@ -25,6 +25,11 @@ const I18N = {
     'toast.soundOff': 'Ton aus (M)',
     'toast.soundOn': 'Ton an (M)',
     'toast.lang': 'Sprache: Deutsch (T)',
+    'toast.exported': 'Ruhmeshalle exportiert',
+    'toast.imported': '{n} Helden in die Ruhmeshalle aufgenommen',
+    'toast.importedOne': 'Ein Held in die Ruhmeshalle aufgenommen',
+    'toast.importNone': 'Keine neuen Helden in der Datei',
+    'toast.importError': 'Die Datei ist unlesbar',
 
     // Wellen
     'wave.title': 'WELLE {n}',
@@ -111,6 +116,21 @@ const I18N = {
     'over.record': 'Rekord: {score}',
     'over.stats': 'Welle {wave}  ·  {kills} Gegner bezwungen  ·  beste Combo ×{combo}  ·  {perfect} perfekte Blocks',
     'over.retry': 'ENTER – Erneut kämpfen',
+    'over.qualified': 'Platz {rank} in der Ruhmeshalle!',
+    'over.nameHint': 'Nenne deinen Namen  ·  ENTER – in Stein meißeln  ·  ESC – verzichten',
+
+    // Ruhmeshalle
+    'scores.open': 'R – Ruhmeshalle',
+    'scores.title': 'RUHMESHALLE',
+    'scores.col.rank': '#',
+    'scores.col.name': 'Name',
+    'scores.col.score': 'Punkte',
+    'scores.col.wave': 'Welle',
+    'scores.col.date': 'Datum',
+    'scores.anon': 'Namenloser',
+    'scores.empty': 'Noch hat niemand der Nacht getrotzt.',
+    'scores.back': 'ENTER – Zurück',
+    'scores.keys': 'E – Exportieren  ·  I – Importieren  ·  ESC – Titel',
   },
 
   en: {
@@ -127,6 +147,11 @@ const I18N = {
     'toast.soundOff': 'Sound off (M)',
     'toast.soundOn': 'Sound on (M)',
     'toast.lang': 'Language: English (T)',
+    'toast.exported': 'Hall of Legends exported',
+    'toast.imported': '{n} heroes added to the Hall of Legends',
+    'toast.importedOne': 'One hero added to the Hall of Legends',
+    'toast.importNone': 'No new heroes in that file',
+    'toast.importError': 'That file cannot be read',
 
     'wave.title': 'WAVE {n}',
     'wave.cleared': 'WAVE {n} SURVIVED',
@@ -207,6 +232,20 @@ const I18N = {
     'over.record': 'High score: {score}',
     'over.stats': 'Wave {wave}  ·  {kills} enemies slain  ·  best combo ×{combo}  ·  {perfect} perfect blocks',
     'over.retry': 'ENTER – Fight again',
+    'over.qualified': 'Rank {rank} in the Hall of Legends!',
+    'over.nameHint': 'Speak your name  ·  ENTER – carve it in stone  ·  ESC – remain unnamed',
+
+    'scores.open': 'R – Hall of Legends',
+    'scores.title': 'HALL OF LEGENDS',
+    'scores.col.rank': '#',
+    'scores.col.name': 'Name',
+    'scores.col.score': 'Score',
+    'scores.col.wave': 'Wave',
+    'scores.col.date': 'Date',
+    'scores.anon': 'Nameless',
+    'scores.empty': 'None have yet defied the night.',
+    'scores.back': 'ENTER – Back',
+    'scores.keys': 'E – Export  ·  I – Import  ·  ESC – Title',
   },
 };
 
@@ -243,6 +282,7 @@ function tr(key, params) {
 
 const fmtInt = (n) => Math.round(n).toLocaleString(Lang.locale);
 const fmtDec1 = (n) => n.toLocaleString(Lang.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(Lang.locale, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–');
 
 // Konsistenz-Check: beide Sprachen müssen dieselben Schlüssel haben
 (function () {

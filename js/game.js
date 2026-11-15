@@ -20,6 +20,9 @@ const g = {
   bestWave: Store.get('baalbarian.bestwave', 0),
   newRecord: false, deathT: 0, hintT: 0, showHelp: false,
   emberT: 0, auraT: 0, toast: null,
+  entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
+  newRank: -1,          // frisch eingetragene Zeile (hervorgehoben)
+  scoresFrom: 'TITLE',  // woher die Ruhmeshalle geöffnet wurde
 
   tokensFree() {
     let used = 0;
@@ -33,7 +36,49 @@ const g = {
   },
 };
 
-function setState(s) { g.state = s; g.stateT = 0; }
+function setState(s) {
+  g.state = s; g.stateT = 0;
+  if (s !== 'GAME_OVER') Input.typing = false;
+}
+
+function openScores(from) {
+  g.scoresFrom = from;
+  setState('SCORES');
+}
+
+/* ---------- Ruhmeshalle ---------- */
+function updateNameEntry() {
+  const en = g.entry;
+  for (const ch of Input.typed) {
+    if (ch === '\b') en.name = [...en.name].slice(0, -1).join('');
+    else if ([...en.name].length < Scores.NAME_MAX && Scores.isNameChar(ch)) {
+      if (ch === ' ' && (en.name === '' || en.name.endsWith(' '))) continue;
+      en.name += ch;
+    }
+  }
+  if (Input.wasPressed(KEYS.start)) {
+    const name = Scores.sanitizeName(en.name);
+    Store.set('baalbarian.name', name);
+    g.newRank = Scores.add({
+      name, score: g.score, wave: g.wave, kills: g.kills, combo: g.bestMult, date: new Date().toISOString(),
+    });
+    g.entry = null;
+    Sfx.select();
+    openScores('GAME_OVER');
+  } else if (Input.wasPressed(KEYS.back)) {
+    g.entry = null;
+    Sfx.select();
+    openScores('GAME_OVER');
+  }
+}
+
+function importDone(n) {
+  if (n < 0) { g.toast = { text: tr('toast.importError'), t: 2.2 }; return; }
+  g.newRank = -1;
+  g.toast = { text: n === 0 ? tr('toast.importNone') : n === 1 ? tr('toast.importedOne') : tr('toast.imported', { n: fmtInt(n) }), t: 2.2 };
+  if (Scores.best() > g.highscore) { g.highscore = Scores.best(); Store.set('baalbarian.highscore', g.highscore); }
+  if (Scores.bestWave() > g.bestWave) { g.bestWave = Scores.bestWave(); Store.set('baalbarian.bestwave', g.bestWave); }
+}
 
 /* ---------- Durchlauf / Wellen ---------- */
 function resetRun() {
@@ -94,6 +139,10 @@ function endRun() {
   g.newRecord = g.score > g.highscore;
   if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
   if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
+  g.entry = Scores.qualifies(g.score)
+    ? { name: Store.get('baalbarian.name', ''), rank: Scores.rankFor(g.score) + 1 }
+    : null;
+  g.newRank = -1;
   setState('GAME_OVER');
 }
 
@@ -234,11 +283,12 @@ function step(dt) {
   g.time += dt;
   g.stateT += dt;
 
-  if (Input.wasPressed(KEYS.mute)) {
+  // Während der Namenseingabe sind M und T Buchstaben, keine Kürzel
+  if (!Input.typing && Input.wasPressed(KEYS.mute)) {
     const m = Sfx.toggleMute();
     g.toast = { text: m ? tr('toast.soundOff') : tr('toast.soundOn'), t: 1.4 };
   }
-  if (Input.wasPressed(KEYS.lang)) {
+  if (!Input.typing && Input.wasPressed(KEYS.lang)) {
     Lang.toggle();
     Sfx.select();
     g.toast = { text: tr('toast.lang'), t: 1.4 };
@@ -249,6 +299,7 @@ function step(dt) {
       g.player.animT += dt;
       updateFx(dt);
       if (Input.wasPressed(KEYS.start)) { Sfx.select(); setState('CONTROLS'); }
+      else if (Input.wasPressed(KEYS.scores)) { Sfx.select(); g.newRank = -1; openScores('TITLE'); }
       break;
 
     case 'CONTROLS':
@@ -273,7 +324,30 @@ function step(dt) {
     case 'GAME_OVER':
       updateWorld(dt);
       updateFx(dt);
-      if (Input.wasPressed(KEYS.start) && g.stateT > 0.8) { Sfx.select(); resetRun(); }
+      if (g.stateT <= 0.8) break;
+      if (g.entry) {
+        if (Input.typing) updateNameEntry();
+        else Input.typing = true;   // erst ab jetzt tippen – Tasten aus dem Kampf zählen nicht
+      } else if (Input.wasPressed(KEYS.start)) { Sfx.select(); resetRun(); }
+      else if (Input.wasPressed(KEYS.scores)) { Sfx.select(); openScores('GAME_OVER'); }
+      break;
+
+    case 'SCORES':
+      if (g.scoresFrom === 'GAME_OVER') updateWorld(dt);
+      else g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT < 0.2) break;
+      if (Input.wasPressed(KEYS.start)) {
+        Sfx.select();
+        if (g.scoresFrom === 'GAME_OVER') resetRun(); else setState('TITLE');
+      } else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState('TITLE'); }
+      else if (Input.wasPressed(KEYS.exportScores)) {
+        Scores.exportFile();
+        g.toast = { text: tr('toast.exported'), t: 1.8 };
+      } else if (Input.wasPressed(KEYS.importScores)) {
+        Input.reset();
+        Scores.importFile(importDone);
+      }
       break;
   }
 

@@ -26,6 +26,10 @@ const KEYS = {
   mute:    ['KeyM'],
   help:    ['KeyH'],
   lang:    ['KeyT'],          // Sprache wechseln / switch language
+  scores:  ['KeyR'],          // Ruhmeshalle / hall of legends
+  exportScores: ['KeyE'],
+  importScores: ['KeyI'],
+  back:    ['Escape'],
 };
 
 const PLAYER = {

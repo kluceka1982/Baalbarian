@@ -10,18 +10,27 @@ const Input = {
   pressed: new Set(),
   onBlur: null,
   onAnyKey: null,
+  typing: false,        // Texteingabe (Name für die Ruhmeshalle)
+  typed: [],            // getippte Zeichen dieses Schritts; '\b' = Löschen
 
   isDown(codes) { return codes.some((c) => this.down.has(c)); },
   wasPressed(codes) { return codes.some((c) => this.pressed.has(c)); },
-  endStep() { this.pressed.clear(); },
-  reset() { this.down.clear(); this.pressed.clear(); },
+  endStep() { this.pressed.clear(); this.typed.length = 0; },
+  reset() { this.down.clear(); this.pressed.clear(); this.typed.length = 0; },
 };
 
 (function () {
   const handled = new Set(Object.values(KEYS).flat());
 
   window.addEventListener('keydown', (e) => {
-    if (handled.has(e.code)) e.preventDefault();
+    if (Input.typing) {
+      if (e.ctrlKey || e.metaKey) return;          // Browser-Kürzel nicht abfangen
+      e.preventDefault();
+      if (!e.isComposing) {
+        if (e.key === 'Backspace') Input.typed.push('\b');
+        else if (e.key.length === 1) Input.typed.push(e.key);
+      }
+    } else if (handled.has(e.code)) e.preventDefault();
     if (Input.onAnyKey) Input.onAnyKey();
     if (!e.repeat) Input.pressed.add(e.code);
     Input.down.add(e.code);

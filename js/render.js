@@ -1102,6 +1102,7 @@ const Render = (() => {
     const corner = { size: 11, align: 'right', color: '#6a5f70', font: FONT_UI, weight: 600, strokeW: 3 };
     text(c, Sfx.muted ? tr('title.soundOn') : tr('title.soundOff'), VIEW_W - 16, 22, corner);
     text(c, tr('title.lang'), VIEW_W - 16, 38, corner);
+    text(c, tr('scores.open'), VIEW_W - 16, 54, corner);
   }
 
   function wrap(c, str, x, y, maxW, lh) {
@@ -1200,10 +1201,94 @@ const Render = (() => {
     }
     const stats = tr('over.stats', { wave: g.wave, kills: g.kills, combo: fmtDec1(g.bestMult), perfect: g.perfectBlocks });
     text(c, stats, VIEW_W / 2, 336, { size: 14, color: '#c8b8a0', font: FONT_UI, weight: 600, strokeW: 3 });
-    if (g.stateT > 0.8) {
+    if (g.entry) {
+      drawNameEntry(c, g, t, k);
+    } else if (g.stateT > 0.8) {
+      text(c, tr('scores.open'), VIEW_W / 2, 440, { size: 14, color: '#9a8f9f', font: FONT_UI, weight: 600, strokeW: 3 });
       c.globalAlpha = 0.55 + 0.45 * Math.sin(t * 4);
       text(c, tr('over.retry'), VIEW_W / 2, 400, { size: 24, color: '#ffd9a0', glow: 'rgba(255,120,40,0.6)', blur: 12 });
     }
+    c.restore();
+  }
+
+  // Namenseingabe für die Ruhmeshalle (im Game-Over-Bild)
+  function drawNameEntry(c, g, t, k) {
+    const active = g.stateT > 0.8;
+    text(c, tr('over.qualified', { rank: g.entry.rank }), VIEW_W / 2, 382, { size: 18, color: '#ffd34a', glow: 'rgba(255,170,40,0.7)', blur: 12, strokeW: 4 });
+    const bw = 340, bh = 42, bx = VIEW_W / 2 - bw / 2, by = 398;
+    rr(c, bx, by, bw, bh, 7);
+    c.fillStyle = 'rgba(10,8,14,0.92)'; c.fill();
+    c.strokeStyle = active ? `rgba(255,180,90,${0.55 + 0.35 * Math.sin(t * 4)})` : '#5a3a30';
+    c.lineWidth = 2; c.stroke();
+    const name = g.entry.name;
+    const cy = by + bh / 2 + 8;
+    if (name) text(c, name, VIEW_W / 2, cy, { size: 22, color: '#f3e2bc', stroke: false });
+    else text(c, tr('scores.anon'), VIEW_W / 2, cy, { size: 22, color: 'rgba(200,184,160,0.3)', stroke: false });
+    if (active && Math.sin(t * 7) > 0) {
+      c.font = `700 22px ${FONT_HEAD}`;
+      // Cursor hinter dem Namen; bei leerem Feld vor dem Platzhalter
+      const cx = name
+        ? VIEW_W / 2 + c.measureText(name).width / 2 + 3
+        : VIEW_W / 2 - c.measureText(tr('scores.anon')).width / 2 - 6;
+      c.fillStyle = '#ffd9a0';
+      c.fillRect(cx, by + 10, 2, bh - 20);
+    }
+    if (active) {
+      c.globalAlpha = k;
+      text(c, tr('over.nameHint'), VIEW_W / 2, by + bh + 28, { size: 13, color: '#b8a890', font: FONT_UI, weight: 600, strokeW: 3 });
+    }
+  }
+
+  function drawScores(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.55)');
+    const pw = 720, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
+    drawPanel(c, px, py, pw, ph);
+    text(c, tr('scores.title'), VIEW_W / 2, py + 52, { size: 32, weight: 900, font: FONT_TITLE, color: '#ecd9b2', glow: 'rgba(200,25,20,0.7)', blur: 14 });
+    c.fillStyle = 'rgba(200,60,40,0.7)'; c.fillRect(VIEW_W / 2 - 140, py + 66, 280, 1);
+
+    // Spalten: Platz | Name | Punkte | Welle | Datum
+    const colRank = px + 70, colName = px + 96, colScore = px + 450, colWave = px + 540, colDate = px + pw - 50;
+    const head = { size: 11, color: '#8a7f90', font: FONT_UI, weight: 700, strokeW: 3 };
+    const hy = py + 98;
+    text(c, tr('scores.col.rank'), colRank, hy, { ...head, align: 'right' });
+    text(c, tr('scores.col.name'), colName, hy, { ...head, align: 'left' });
+    text(c, tr('scores.col.score'), colScore, hy, { ...head, align: 'right' });
+    text(c, tr('scores.col.wave'), colWave, hy, { ...head, align: 'right' });
+    text(c, tr('scores.col.date'), colDate, hy, { ...head, align: 'right' });
+    c.fillStyle = 'rgba(200,184,160,0.15)'; c.fillRect(px + 40, hy + 8, pw - 80, 1);
+
+    const list = Scores.list;
+    const rowH = 27, y0 = hy + 32;
+    if (!list.length) {
+      text(c, tr('scores.empty'), VIEW_W / 2, y0 + rowH * 4, { size: 18, color: '#9a8f9f', strokeW: 3 });
+    }
+    const medal = ['#ffd34a', '#d8d8e0', '#d08a50'];
+    list.forEach((e, i) => {
+      const y = y0 + i * rowH;
+      const isNew = i === g.newRank;
+      if (isNew) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+        rr(c, px + 36, y - 19, pw - 72, rowH - 2, 5);
+        c.fillStyle = `rgba(255,150,60,${0.12 + 0.12 * pulse})`; c.fill();
+        c.strokeStyle = `rgba(255,190,100,${0.4 + 0.4 * pulse})`; c.lineWidth = 1; c.stroke();
+      } else if (i % 2 === 0) {
+        c.fillStyle = 'rgba(255,255,255,0.03)'; c.fillRect(px + 36, y - 19, pw - 72, rowH - 2);
+      }
+      const col = isNew ? '#ffd9a0' : i < 3 ? medal[i] : '#c8b8a0';
+      const row = { size: 16, color: col, strokeW: 3 };
+      text(c, fmtInt(i + 1), colRank, y, { ...row, align: 'right' });
+      if (e.name) text(c, e.name, colName, y, { ...row, align: 'left' });
+      else text(c, tr('scores.anon'), colName, y, { ...row, align: 'left', color: 'rgba(200,184,160,0.45)' });
+      text(c, fmtInt(e.score), colScore, y, { ...row, align: 'right' });
+      const small = { size: 13, color: isNew ? '#ffd9a0' : '#9a8f9f', font: FONT_UI, weight: 600, strokeW: 3, align: 'right' };
+      text(c, e.wave === null ? '–' : fmtInt(e.wave), colWave, y, small);
+      text(c, fmtDate(e.date), colDate, y, small);
+    });
+
+    text(c, tr('scores.keys'), VIEW_W / 2, py + ph - 22, { size: 12, color: '#8a7f90', font: FONT_UI, weight: 600, strokeW: 3 });
+    c.save();
+    c.globalAlpha = 0.55 + 0.45 * Math.sin(t * 4);
+    text(c, g.scoresFrom === 'GAME_OVER' ? tr('over.retry') : tr('scores.back'), VIEW_W / 2, py + ph - 48, { size: 20, color: '#ffd9a0', glow: 'rgba(255,120,40,0.6)', blur: 12 });
     c.restore();
   }
 
@@ -1274,6 +1359,9 @@ const Render = (() => {
         break;
       case 'GAME_OVER':
         drawGameOver(c, g, t);
+        break;
+      case 'SCORES':
+        drawScores(c, g, t);
         break;
     }
 
