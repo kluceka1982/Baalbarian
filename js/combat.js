@@ -34,7 +34,7 @@ function playerAttack(g, p, a) {
         // Schild hält den Hieb ab
         e.kbVx = dir * 160;
         fxSparks(g, sx, sy, -dir, ['#ffffff', '#b8cfff', '#8fa8d8'], 10);
-        fxText(g, e.x, e.y - e.h - 16, 'GEBLOCKT – TRITT (K)!', '#9fb4d8', 13, 0.9);
+        fxText(g, e.x, e.y - e.h - 16, tr('fx.blockedKick'), '#9fb4d8', 13, 0.9);
         Sfx.clang();
         g.hitstop = Math.max(g.hitstop, 0.03);
         addShake(g, 2);
@@ -43,7 +43,7 @@ function playerAttack(g, p, a) {
       // Tritt bricht die Deckung
       e.shieldBroken = 2.6;
       fxSparks(g, sx, sy, dir, ['#ffb35a', '#ffffff', '#ff7a2a'], 14);
-      fxText(g, e.x, e.y - e.h - 30, 'SCHILD GEBROCHEN', '#ffb35a', 15, 1.1);
+      fxText(g, e.x, e.y - e.h - 30, tr('fx.shieldBroken'), '#ffb35a', 15, 1.1);
       Sfx.shieldBreak();
       hitEnemy(g, e, a.cfg.dmg, a.cfg.kb, dir, 'kick', 0.55);
       p.gainEnergy(a.cfg.energy);
@@ -106,7 +106,7 @@ function killEnemy(g, e) {
 
   if (e.elite) {
     addShake(g, 10);
-    fxText(g, e.x, e.y - e.h - 64, 'CHAMPION BEZWUNGEN', '#ffd34a', 20, 1.6);
+    fxText(g, e.x, e.y - e.h - 64, tr('fx.championSlain'), '#ffd34a', 20, 1.6);
   }
 }
 
@@ -141,7 +141,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     if (p.blockTime <= PLAYER.perfectWindow) {
       // perfekter Block: kein Schaden, Energie, Gegner taumelt
       Sfx.perfectBlock();
-      fxText(g, p.x, p.y - 110, 'PERFEKT!', '#ffffff', 20, 0.9);
+      fxText(g, p.x, p.y - 110, tr('fx.perfect'), '#ffffff', 20, 0.9);
       fxSparks(g, hx, hy, p.facing, ['#ffffff', '#dfe8ff', '#a8c4ff'], 18);
       p.gainEnergy(ENERGY.perfectBlock);
       p.perfectFlash = 0.3;
@@ -157,7 +157,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     p.blockFlash = 0.18;
     Sfx.block();
     fxSparks(g, hx, hy, p.facing, ['#b8cfff', '#ffffff', '#7f9fd8'], 9);
-    fxText(g, p.x, p.y - 100, 'BLOCK  −' + chip, '#9fb4d8', 13, 0.7);
+    fxText(g, p.x, p.y - 100, tr('fx.block', { n: chip }), '#9fb4d8', 13, 0.7);
     addShake(g, 2);
     if (p.hp <= 0) playerDie(g);
     return 'blocked';

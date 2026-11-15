@@ -25,6 +25,7 @@ const KEYS = {
   pause:   ['KeyP', 'Escape'],
   mute:    ['KeyM'],
   help:    ['KeyH'],
+  lang:    ['KeyT'],          // Sprache wechseln / switch language
 };
 
 const PLAYER = {
@@ -55,22 +56,22 @@ const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
 
 const ENEMY_TYPES = {
   ghoul: {
-    name: 'Ghul', hp: 30, dmg: 8, speed: 150, w: 34, h: 58, reach: 46,
+    hp: 30, dmg: 8, speed: 150, w: 34, h: 58, reach: 46,
     windup: 0.38, active: 0.22, recover: 0.6, score: 100, kbResist: 1,
     blood: ['#3f5a2a', '#6b8a3a', '#2c3d1e'],
   },
   cultist: {
-    name: 'Kultist', hp: 45, dmg: 11, speed: 85, w: 38, h: 78, reach: 58,
+    hp: 45, dmg: 11, speed: 85, w: 38, h: 78, reach: 58,
     windup: 0.45, active: 0.12, recover: 0.7, score: 150, kbResist: 0.85, shield: true,
     blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
   },
   archer: {
-    name: 'Skelettschütze', hp: 28, dmg: 9, speed: 95, w: 30, h: 74, reach: 0,
+    hp: 28, dmg: 9, speed: 95, w: 30, h: 74, reach: 0,
     windup: 0.65, active: 0.1, recover: 1.3, score: 150, kbResist: 1.1, ranged: true, preferDist: 360,
     blood: ['#d8d2c0', '#9a948a', '#e8e2d0'],
   },
   brute: {
-    name: 'Brut', hp: 110, dmg: 22, speed: 58, w: 60, h: 104, reach: 96,
+    hp: 110, dmg: 22, speed: 58, w: 60, h: 104, reach: 96,
     windup: 0.6, active: 0.15, recover: 1.0, score: 300, kbResist: 0.35, armor: true,
     blood: ['#6a1010', '#9a1a1a', '#3a0808'],
   },

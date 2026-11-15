@@ -59,19 +59,8 @@ function spawnInterval(n) {
 }
 
 function waveHint(n) {
-  if (n === 1) return 'Ghule wittern Blut – J: Hieb · K: Tritt · L: Blocken';
-  if (n === 2) return 'Schildkultisten – ein Tritt (K) bricht ihre Deckung';
-  if (n === 4) return 'Skelettschützen – ducke dich (S) oder blocke (L)';
-  if (n === 5) return 'Elite-Welle – ein Champion der Brut erscheint';
-  if (n === 6) return 'Die Brut erwacht – blocke ihren schweren Hieb';
-  if (n === 9) return 'Rot leuchtende Hiebe sind unblockbar – weiche aus!';
-  if (n % 5 === 0) return 'Elite-Welle – ein Champion erscheint';
-  const lines = [
-    'Die Nacht wird dunkler …',
-    'Sie kommen in größerer Zahl',
-    'Halte stand, Barbar',
-    'Blut für den roten Mond',
-    'Kein Rückzug. Keine Gnade.',
-  ];
+  if ([1, 2, 4, 5, 6, 9].includes(n)) return tr('hint.' + n);
+  if (n % 5 === 0) return tr('hint.elite');
+  const lines = tr('hint.lines');
   return lines[n % lines.length];
 }

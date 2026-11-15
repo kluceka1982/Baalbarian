@@ -54,7 +54,7 @@ function startWave(n, intro) {
   g.waveIntroT = intro;
   g.waveDamaged = false;
   g.spawnT = 0.2;
-  g.banners.push({ title: `WELLE ${n}`, sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
+  g.banners.push({ title: tr('wave.title', { n }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
   Sfx.waveStart();
 }
 
@@ -64,10 +64,10 @@ function waveCleared() {
   if (flawless) g.score += 500;
   const heal = Math.round(p.maxHp * 0.15);
   p.hp = Math.min(p.maxHp, p.hp + heal);
-  fxText(g, p.x, p.y - 110, '+' + heal + ' Leben', '#7ad07a', 16, 1.2);
+  fxText(g, p.x, p.y - 110, tr('wave.heal', { n: heal }), '#7ad07a', 16, 1.2);
   g.banners.push({
-    title: `WELLE ${g.wave} ÜBERSTANDEN`,
-    sub: flawless ? 'Makellos!  +500 Punkte' : 'Atempause – deine Wunden schließen sich',
+    title: tr('wave.cleared', { n: g.wave }),
+    sub: flawless ? tr('wave.flawless') : tr('wave.rest'),
     dur: 1.4, t: 0, clear: true,
   });
   Sfx.waveClear();
@@ -236,7 +236,12 @@ function step(dt) {
 
   if (Input.wasPressed(KEYS.mute)) {
     const m = Sfx.toggleMute();
-    g.toast = { text: m ? 'Ton aus (M)' : 'Ton an (M)', t: 1.4 };
+    g.toast = { text: m ? tr('toast.soundOff') : tr('toast.soundOn'), t: 1.4 };
+  }
+  if (Input.wasPressed(KEYS.lang)) {
+    Lang.toggle();
+    Sfx.select();
+    g.toast = { text: tr('toast.lang'), t: 1.4 };
   }
 
   switch (g.state) {

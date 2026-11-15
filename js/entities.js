@@ -90,7 +90,7 @@ class Player {
       if (this.energy >= ENERGY.max) this.startWhirl(g);
       else {
         Sfx.denied();
-        fxText(g, this.x, this.y - 100, 'Energie fehlt', '#8a7f90', 13, 0.6);
+        fxText(g, this.x, this.y - 100, tr('fx.noEnergy'), '#8a7f90', 13, 0.6);
       }
     }
 
@@ -156,7 +156,7 @@ class Player {
     if (this.energy >= ENERGY.max && !this.energyReady) {
       this.energyReady = true;
       Sfx.energyFull();
-      fxText(g, this.x, this.y - 112, 'WIRBEL BEREIT!', '#ffd34a', 18, 1.3);
+      fxText(g, this.x, this.y - 112, tr('fx.whirlReady'), '#ffd34a', 18, 1.3);
     }
   }
 
@@ -210,7 +210,7 @@ class Player {
     if (w.t >= WHIRL.duration) {
       if (w.kills >= 3) {
         g.score += 200;
-        fxText(g, this.x, this.y - 130, `MEHRFACH-KILL +200`, '#ffd34a', 18, 1.4);
+        fxText(g, this.x, this.y - 130, tr('fx.multiKill'), '#ffd34a', 18, 1.4);
       }
       this.whirl = null;
     }

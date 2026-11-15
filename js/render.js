@@ -53,7 +53,7 @@ const Render = (() => {
     c.fillText(str, x, y);
     c.shadowBlur = 0; c.shadowColor = 'transparent';
   }
-  const fmt = (n) => Math.round(n).toLocaleString('de-DE');
+  const fmt = fmtInt;
   const flick = (t, i) => 0.85 + 0.1 * Math.sin(t * 17 + i * 2.1) + 0.06 * Math.sin(t * 29 + i * 5.3);
 
   function makeLayer(w, h, fn) {
@@ -878,7 +878,7 @@ const Render = (() => {
       c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(x - 1, y - 1, w + 2, 6);
       c.fillStyle = e.elite ? '#ff7a2a' : '#c0302a';
       c.fillRect(x, y, w * clamp(e.hp / e.maxHp, 0, 1), 4);
-      if (e.elite) text(c, 'CHAMPION', e.x, y - 5, { size: 11, color: '#ffb35a', strokeW: 3 });
+      if (e.elite) text(c, tr('hud.champion'), e.x, y - 5, { size: 11, color: '#ffb35a', strokeW: 3 });
       c.restore();
     }
   }
@@ -953,11 +953,8 @@ const Render = (() => {
     return w;
   }
 
-  const STRIP = [
-    [['A', 'D'], 'Laufen'], [['W'], 'Springen'], [['S'], 'Ducken'],
-    [['J'], 'Hieb'], [['K'], 'Tritt'], [['L'], 'Block'], [['Leertaste'], 'Wirbel'],
-    [['P'], 'Pause'], [['H'], 'Hilfe'],
-  ];
+  // Tastenbeschriftung; '{space}' wird je nach Sprache ersetzt
+  const keyLabel = (k) => (k === '{space}' ? tr('key.space') : k);
 
   function drawStrip(c, y, alpha) {
     if (alpha <= 0) return;
@@ -966,7 +963,8 @@ const Render = (() => {
     c.font = `600 12px ${FONT_UI}`;
     // Breite vorab messen
     let total = 0;
-    const parts = STRIP.map(([keys, label]) => {
+    const parts = tr('strip').map(([rawKeys, label]) => {
+      const keys = rawKeys.map(keyLabel);
       let w = 0;
       keys.forEach((k) => { w += Math.max(24, c.measureText(k).width + 14) + 3; });
       const lw = c.measureText(label).width;
@@ -1008,7 +1006,7 @@ const Render = (() => {
     }
     c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(x, y, w, 2);
     c.strokeStyle = '#6a3a30'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h);
-    text(c, 'LEBEN', x + 6, y + 13.5, { size: 11, align: 'left', color: '#f4e4d0', strokeW: 3 });
+    text(c, tr('hud.health'), x + 6, y + 13.5, { size: 11, align: 'left', color: '#f4e4d0', strokeW: 3 });
     text(c, `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp}`, x + w - 6, y + 13.5, { size: 11, align: 'right', color: '#f4e4d0', strokeW: 3, font: FONT_UI });
 
     // Energieleiste
@@ -1036,10 +1034,10 @@ const Render = (() => {
     if (full && !p.dead) {
       c.save();
       c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 9);
-      text(c, 'LEERTASTE – SCHWERTWIRBEL!', x, ey + eh + 22, { size: 15, align: 'left', color: '#ffd34a', glow: 'rgba(255,170,40,0.9)', blur: 12 });
+      text(c, tr('hud.whirl'), x, ey + eh + 22, { size: 15, align: 'left', color: '#ffd34a', glow: 'rgba(255,170,40,0.9)', blur: 12 });
       c.restore();
     } else {
-      text(c, 'ENERGIE', x + w + 12, ey + 10, { size: 11, align: 'left', color: '#a08a70', strokeW: 3 });
+      text(c, tr('hud.energy'), x + w + 12, ey + 10, { size: 11, align: 'left', color: '#a08a70', strokeW: 3 });
     }
 
     // Punkte & Combo
@@ -1047,15 +1045,15 @@ const Render = (() => {
     const mult = comboMult(g);
     if (g.comboHits > 0) {
       const mc = mult >= 3.5 ? '#ff4a3a' : mult >= 2.5 ? '#ff9a3a' : mult >= 1.5 ? '#ffd34a' : '#b8a890';
-      text(c, `COMBO ×${mult.toFixed(1).replace('.', ',')}`, VIEW_W - 22, 70, { size: 16 + (mult - 1) * 2.5, align: 'right', color: mc, strokeW: 4 });
-      text(c, `${g.comboHits} Treffer in Folge`, VIEW_W - 22, 88, { size: 11, align: 'right', color: '#8a7f90', strokeW: 3, font: FONT_UI, weight: 600 });
+      text(c, tr('hud.combo', { m: fmtDec1(mult) }), VIEW_W - 22, 70, { size: 16 + (mult - 1) * 2.5, align: 'right', color: mc, strokeW: 4 });
+      text(c, tr('hud.hits', { n: g.comboHits }), VIEW_W - 22, 88, { size: 11, align: 'right', color: '#8a7f90', strokeW: 3, font: FONT_UI, weight: 600 });
     }
-    if (g.highscore > 0) text(c, `REKORD ${fmt(g.highscore)}`, VIEW_W - 22, g.comboHits > 0 ? 104 : 66, { size: 11, align: 'right', color: '#7a6f80', strokeW: 3 });
+    if (g.highscore > 0) text(c, tr('hud.record', { score: fmt(g.highscore) }), VIEW_W - 22, g.comboHits > 0 ? 104 : 66, { size: 11, align: 'right', color: '#7a6f80', strokeW: 3 });
 
     // Welle
-    text(c, `WELLE ${g.wave}`, VIEW_W / 2, 36, { size: 20, color: g.wave % 5 === 0 ? '#ffb35a' : '#e8d5b0', strokeW: 5 });
+    text(c, tr('wave.title', { n: g.wave }), VIEW_W / 2, 36, { size: 20, color: g.wave % 5 === 0 ? '#ffb35a' : '#e8d5b0', strokeW: 5 });
     const left = g.queue.length + g.enemies.length;
-    text(c, left > 0 ? `${left} Gegner verbleibend` : 'Welle geschafft', VIEW_W / 2, 54, { size: 12, color: '#8a7f90', strokeW: 3, font: FONT_UI, weight: 600 });
+    text(c, left > 0 ? tr('hud.left', { n: left }) : tr('hud.waveDone'), VIEW_W / 2, 54, { size: 12, color: '#8a7f90', strokeW: 3, font: FONT_UI, weight: 600 });
   }
 
   function drawBanner(c, b) {
@@ -1089,19 +1087,21 @@ const Render = (() => {
     c.fillStyle = gr; c.fillRect(0, 0, VIEW_W, VIEW_H);
 
     text(c, 'BAALBARIAN', VIEW_W / 2, 170, { size: 78, weight: 900, font: FONT_TITLE, color: '#efdcb4', glow: 'rgba(200,25,20,0.9)', blur: 28, strokeW: 6 });
-    text(c, 'Halte stand gegen die Horden der Nacht', VIEW_W / 2, 210, { size: 18, color: '#b8a890', strokeW: 4 });
+    text(c, tr('title.tagline'), VIEW_W / 2, 210, { size: 18, color: '#b8a890', strokeW: 4 });
     c.fillStyle = 'rgba(200,60,40,0.7)'; c.fillRect(VIEW_W / 2 - 160, 228, 320, 1);
     c.save(); c.translate(VIEW_W / 2, 228); c.rotate(Math.PI / 4); c.fillStyle = '#c83a2a'; c.fillRect(-4, -4, 8, 8); c.restore();
 
     c.save();
     c.globalAlpha = 0.55 + 0.45 * Math.sin(t * 4);
-    text(c, 'ENTER – Kampf beginnen', VIEW_W / 2, 290, { size: 24, color: '#ffd9a0', glow: 'rgba(255,120,40,0.6)', blur: 12 });
+    text(c, tr('title.start'), VIEW_W / 2, 290, { size: 24, color: '#ffd9a0', glow: 'rgba(255,120,40,0.6)', blur: 12 });
     c.restore();
     if (g.highscore > 0) {
-      text(c, `Rekord: ${fmt(g.highscore)} Punkte · beste Welle ${g.bestWave}`, VIEW_W / 2, 326, { size: 14, color: '#9a8f9f', font: FONT_UI, weight: 600, strokeW: 3 });
+      text(c, tr('title.record', { score: fmt(g.highscore), wave: g.bestWave }), VIEW_W / 2, 326, { size: 14, color: '#9a8f9f', font: FONT_UI, weight: 600, strokeW: 3 });
     }
     drawStrip(c, VIEW_H - 30, 1);
-    text(c, Sfx.muted ? 'M – Ton einschalten' : 'M – Ton aus', VIEW_W - 16, 22, { size: 11, align: 'right', color: '#6a5f70', font: FONT_UI, weight: 600, strokeW: 3 });
+    const corner = { size: 11, align: 'right', color: '#6a5f70', font: FONT_UI, weight: 600, strokeW: 3 };
+    text(c, Sfx.muted ? tr('title.soundOn') : tr('title.soundOff'), VIEW_W - 16, 22, corner);
+    text(c, tr('title.lang'), VIEW_W - 16, 38, corner);
   }
 
   function wrap(c, str, x, y, maxW, lh) {
@@ -1117,21 +1117,10 @@ const Render = (() => {
     return y;
   }
 
-  const CONTROL_ROWS = [
-    [['A', 'D'], 'Laufen', ''],
-    [['W'], 'Springen', ''],
-    [['S'], 'Ducken', 'Pfeile fliegen über dich hinweg'],
-    [['J'], 'Schwerthieb', 'hoher Schaden, etwas langsam'],
-    [['K'], 'Tritt', 'schnell, stößt weit zurück, bricht Schilde'],
-    [['L'], 'Blocken (halten)', 'kurz vor dem Treffer: PERFEKT'],
-    [['Leertaste'], 'Schwertwirbel', 'bei voller Energie – trifft alle'],
-    [['P'], 'Pause', 'M: Ton · H: Tastenleiste'],
-  ];
-
   function drawControlRows(c, x, y, rowH) {
-    for (const [keys, label, sub] of CONTROL_ROWS) {
+    for (const [keys, label, sub] of tr('controls.rows')) {
       let kx = x;
-      for (const k of keys) kx += drawKey(c, k, kx, y) + 4;
+      for (const k of keys) kx += drawKey(c, keyLabel(k), kx, y) + 4;
       const tx = x + 110;
       c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       c.font = `700 15px ${FONT_HEAD}`; c.fillStyle = '#f0e0c0';
@@ -1158,23 +1147,19 @@ const Render = (() => {
     overlay(c, 'rgba(0,0,0,0.45)');
     const px = 50, py = 40, pw = VIEW_W - 100, ph = VIEW_H - 80;
     drawPanel(c, px, py, pw, ph);
-    text(c, 'STEUERUNG', VIEW_W / 2, py + 48, { size: 30, weight: 900, font: FONT_TITLE, color: '#ecd9b2', glow: 'rgba(200,25,20,0.7)', blur: 14 });
+    text(c, tr('controls.title'), VIEW_W / 2, py + 48, { size: 30, weight: 900, font: FONT_TITLE, color: '#ecd9b2', glow: 'rgba(200,25,20,0.7)', blur: 14 });
 
     drawControlRows(c, px + 36, py + 100, 38);
 
     // Taktik-Tipps
     const tx = px + 560, tw = pw - 560 - 30;
     let ty = py + 96;
-    text(c, 'ÜBERLEBEN', tx, ty, { size: 15, align: 'left', color: '#ffb35a', stroke: false });
+    text(c, tr('controls.survival'), tx, ty, { size: 15, align: 'left', color: '#ffb35a', stroke: false });
     ty += 26;
-    const tips = [
-      ['!', '#ffffff', 'Weißes „!“ über einem Gegner: Angriff kommt – blocken oder ausweichen.'],
-      ['!!', '#ff3a2a', 'Rotes „!!“: unblockbar – geh auf Abstand oder springe weg.'],
-      ['◆', '#ff9a3a', 'Treffer, Kills und perfekte Blocks laden die Energie.'],
-      ['×', '#ffd34a', 'Triff, ohne getroffen zu werden: Combo bis ×4 Punkte.'],
-      ['+', '#7ad07a', 'Jede überstandene Welle heilt 15 % Leben.'],
-    ];
-    for (const [sym, colr, tip] of tips) {
+    const syms = [['!', '#ffffff'], ['!!', '#ff3a2a'], ['◆', '#ff9a3a'], ['×', '#ffd34a'], ['+', '#7ad07a']];
+    const tipTexts = tr('controls.tips');
+    for (let i = 0; i < syms.length; i++) {
+      const [sym, colr] = syms[i], tip = tipTexts[i];
       text(c, sym, tx + 8, ty, { size: 15, weight: 900, color: colr, strokeW: 3 });
       c.font = `500 13px ${FONT_UI}`; c.fillStyle = '#c8b8a0'; c.textAlign = 'left';
       ty = wrap(c, tip, tx + 26, ty, tw - 26, 18) + 10;
@@ -1182,7 +1167,7 @@ const Render = (() => {
 
     c.save();
     c.globalAlpha = 0.55 + 0.45 * Math.sin(t * 4);
-    text(c, 'ENTER – In den Kampf', VIEW_W / 2, py + ph - 34, { size: 22, color: '#ffd9a0', glow: 'rgba(255,120,40,0.6)', blur: 12 });
+    text(c, tr('controls.start'), VIEW_W / 2, py + ph - 34, { size: 22, color: '#ffd9a0', glow: 'rgba(255,120,40,0.6)', blur: 12 });
     c.restore();
     const prog = clamp(g.stateT / 15, 0, 1);
     c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(VIEW_W / 2 - 120, py + ph - 20, 240, 3);
@@ -1192,9 +1177,9 @@ const Render = (() => {
   function drawPause(c) {
     overlay(c, 'rgba(0,0,0,0.6)');
     drawPanel(c, VIEW_W / 2 - 280, 70, 560, 400);
-    text(c, 'PAUSE', VIEW_W / 2, 125, { size: 40, weight: 900, font: FONT_TITLE, color: '#ecd9b2', glow: 'rgba(200,25,20,0.7)', blur: 14 });
+    text(c, tr('pause.title'), VIEW_W / 2, 125, { size: 40, weight: 900, font: FONT_TITLE, color: '#ecd9b2', glow: 'rgba(200,25,20,0.7)', blur: 14 });
     drawControlRows(c, VIEW_W / 2 - 240, 170, 32);
-    text(c, 'P / ESC / ENTER – weiter', VIEW_W / 2, 446, { size: 16, color: '#ffd9a0' });
+    text(c, tr('pause.resume'), VIEW_W / 2, 446, { size: 16, color: '#ffd9a0' });
   }
 
   function drawGameOver(c, g, t) {
@@ -1202,22 +1187,22 @@ const Render = (() => {
     c.save();
     c.globalAlpha = k;
     overlay(c, 'rgba(14,0,2,0.8)');
-    text(c, 'DU BIST GEFALLEN', VIEW_W / 2, 150, { size: 54, weight: 900, font: FONT_TITLE, color: '#d0402e', glow: 'rgba(255,20,10,0.7)', blur: 24, strokeW: 6 });
-    text(c, 'PUNKTE', VIEW_W / 2, 210, { size: 14, color: '#9a8f9f', strokeW: 3 });
+    text(c, tr('over.title'), VIEW_W / 2, 150, { size: 54, weight: 900, font: FONT_TITLE, color: '#d0402e', glow: 'rgba(255,20,10,0.7)', blur: 24, strokeW: 6 });
+    text(c, tr('over.score'), VIEW_W / 2, 210, { size: 14, color: '#9a8f9f', strokeW: 3 });
     text(c, fmt(g.score), VIEW_W / 2, 256, { size: 48, color: '#f3e2bc', strokeW: 6 });
     if (g.newRecord) {
       c.save();
       c.globalAlpha = k * (0.6 + 0.4 * Math.sin(t * 6));
-      text(c, 'NEUER REKORD!', VIEW_W / 2, 296, { size: 22, color: '#ffd34a', glow: 'rgba(255,170,40,0.9)', blur: 16 });
+      text(c, tr('over.newRecord'), VIEW_W / 2, 296, { size: 22, color: '#ffd34a', glow: 'rgba(255,170,40,0.9)', blur: 16 });
       c.restore();
     } else {
-      text(c, `Rekord: ${fmt(g.highscore)}`, VIEW_W / 2, 294, { size: 16, color: '#b8a890', strokeW: 3 });
+      text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 294, { size: 16, color: '#b8a890', strokeW: 3 });
     }
-    const stats = `Welle ${g.wave}  ·  ${g.kills} Gegner bezwungen  ·  beste Combo ×${g.bestMult.toFixed(1).replace('.', ',')}  ·  ${g.perfectBlocks} perfekte Blocks`;
+    const stats = tr('over.stats', { wave: g.wave, kills: g.kills, combo: fmtDec1(g.bestMult), perfect: g.perfectBlocks });
     text(c, stats, VIEW_W / 2, 336, { size: 14, color: '#c8b8a0', font: FONT_UI, weight: 600, strokeW: 3 });
     if (g.stateT > 0.8) {
       c.globalAlpha = 0.55 + 0.45 * Math.sin(t * 4);
-      text(c, 'ENTER – Erneut kämpfen', VIEW_W / 2, 400, { size: 24, color: '#ffd9a0', glow: 'rgba(255,120,40,0.6)', blur: 12 });
+      text(c, tr('over.retry'), VIEW_W / 2, 400, { size: 24, color: '#ffd9a0', glow: 'rgba(255,120,40,0.6)', blur: 12 });
     }
     c.restore();
   }
@@ -1294,7 +1279,9 @@ const Render = (() => {
 
     if (g.toast) {
       c.save(); c.globalAlpha = clamp(g.toast.t * 2, 0, 1);
-      text(c, g.toast.text, VIEW_W - 20, VIEW_H - 20, { size: 13, align: 'right', color: '#c8b8a0', font: FONT_UI, weight: 600, strokeW: 3 });
+      // über der Tastenleiste, falls diese sichtbar ist
+      const stripOn = g.state === 'TITLE' || (g.state === 'PLAYING' && (g.showHelp || g.hintT > 0));
+      text(c, g.toast.text, VIEW_W - 20, stripOn ? VIEW_H - 62 : VIEW_H - 20, { size: 13, align: 'right', color: '#c8b8a0', font: FONT_UI, weight: 600, strokeW: 3 });
       c.restore();
     }
   }
