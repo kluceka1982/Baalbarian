@@ -1,0 +1,197 @@
+'use strict';
+
+/* =========================================================
+   Sound: komplett per WebAudio synthetisiert (keine Dateien).
+   Startet erst nach der ersten Tasteneingabe (Browser-Autoplay-Regeln).
+   Hinweis: "Sfx" statt "Audio", um window.Audio nicht zu überschreiben.
+   ========================================================= */
+
+const Sfx = (() => {
+  let ac = null, master = null, sfxBus = null, musicBus = null, noiseBuf = null;
+  let muted = Store.get('baalbarian.muted', false);
+  let drumT = 0;
+
+  function init() {
+    if (ac) {
+      if (ac.state === 'suspended') ac.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; return; }
+
+    master = ac.createGain();
+    master.gain.value = muted ? 0 : 0.7;
+    master.connect(ac.destination);
+
+    sfxBus = ac.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
+    musicBus = ac.createGain(); musicBus.gain.value = 0.4; musicBus.connect(master);
+
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    startDrone();
+  }
+
+  function env(gain, t0, vol, a, dur) {
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + a);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dur);
+  }
+
+  function tone(o) {
+    if (!ac) return;
+    const t0 = ac.currentTime + (o.delay || 0);
+    const a = o.a || 0.005;
+    const osc = ac.createOscillator();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(o.f, t0);
+    if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t0 + a + o.dur);
+    const g = ac.createGain();
+    env(g, t0, o.vol || 0.3, a, o.dur);
+    let node = osc;
+    if (o.lp) {
+      const f = ac.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = o.lp;
+      osc.connect(f); node = f;
+    }
+    node.connect(g); g.connect(o.bus || sfxBus);
+    osc.start(t0); osc.stop(t0 + a + o.dur + 0.05);
+  }
+
+  function noise(o) {
+    if (!ac) return;
+    const t0 = ac.currentTime + (o.delay || 0);
+    const a = o.a || 0.004;
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = ac.createBiquadFilter();
+    f.type = o.ft || 'lowpass';
+    f.frequency.setValueAtTime(o.f || 1000, t0);
+    if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t0 + a + o.dur);
+    f.Q.value = o.q || 1;
+    const g = ac.createGain();
+    env(g, t0, o.vol || 0.3, a, o.dur);
+    src.connect(f); f.connect(g); g.connect(o.bus || sfxBus);
+    src.start(t0, Math.random() * 0.5); src.stop(t0 + a + o.dur + 0.05);
+  }
+
+  // dumpfer Drohnen-Teppich
+  function startDrone() {
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 170; lp.Q.value = 4;
+    const lfo = ac.createOscillator(); lfo.frequency.value = 0.07;
+    const lfoGain = ac.createGain(); lfoGain.gain.value = 70;
+    lfo.connect(lfoGain); lfoGain.connect(lp.frequency); lfo.start();
+    const g = ac.createGain(); g.gain.value = 0.22;
+    [[55, 'sawtooth'], [55.4, 'sawtooth'], [27.5, 'sine'], [82.4, 'triangle']].forEach(([f, type]) => {
+      const o = ac.createOscillator(); o.type = type; o.frequency.value = f;
+      o.connect(lp); o.start();
+    });
+    lp.connect(g); g.connect(musicBus);
+  }
+
+  function drum(delay = 0, vol = 0.45) {
+    tone({ f: 70, f2: 36, dur: 0.38, vol, bus: musicBus, delay });
+    noise({ ft: 'lowpass', f: 300, dur: 0.08, vol: vol * 0.4, bus: musicBus, delay });
+  }
+
+  return {
+    init,
+    get muted() { return muted; },
+    toggleMute() {
+      muted = !muted;
+      Store.set('baalbarian.muted', muted);
+      if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.03);
+      return muted;
+    },
+    // Herzschlag-Trommel während des Kampfes
+    update(dt, playing, intensity) {
+      if (!ac || !playing) return;
+      drumT -= dt;
+      if (drumT <= 0) {
+        drumT = Math.max(1.0, 1.7 - intensity * 0.05);
+        drum(0, 0.4);
+        drum(0.22, 0.28);
+      }
+    },
+
+    swing()      { noise({ ft: 'bandpass', f: 700, f2: 2600, q: 1.2, dur: 0.17, vol: 0.28 }); },
+    kickWhoosh() { noise({ ft: 'lowpass', f: 700, f2: 300, dur: 0.1, vol: 0.2 }); },
+    hit() {
+      noise({ ft: 'lowpass', f: 1800, f2: 400, dur: 0.12, vol: 0.45 });
+      tone({ f: 130, f2: 48, dur: 0.15, vol: 0.5 });
+      tone({ type: 'square', f: 220, f2: 70, dur: 0.05, vol: 0.06 });
+    },
+    kickHit() {
+      tone({ f: 95, f2: 42, dur: 0.13, vol: 0.6 });
+      noise({ ft: 'lowpass', f: 450, dur: 0.06, vol: 0.35 });
+    },
+    clang() {
+      tone({ type: 'triangle', f: 1250, dur: 0.28, vol: 0.14 });
+      tone({ type: 'square', f: 1870, dur: 0.1, vol: 0.035 });
+      noise({ ft: 'highpass', f: 3000, dur: 0.05, vol: 0.2 });
+    },
+    block() {
+      tone({ type: 'triangle', f: 900, dur: 0.2, vol: 0.12 });
+      noise({ ft: 'bandpass', f: 2500, dur: 0.06, vol: 0.2 });
+    },
+    perfectBlock() {
+      tone({ type: 'triangle', f: 1400, dur: 0.3, vol: 0.16 });
+      tone({ f: 2400, dur: 0.6, vol: 0.1, delay: 0.01 });
+      tone({ f: 3600, dur: 0.4, vol: 0.05, delay: 0.02 });
+      noise({ ft: 'highpass', f: 4000, dur: 0.05, vol: 0.25 });
+    },
+    shieldBreak() {
+      noise({ ft: 'bandpass', f: 800, f2: 200, dur: 0.3, vol: 0.45 });
+      tone({ type: 'sawtooth', f: 320, f2: 80, dur: 0.25, vol: 0.1, lp: 1200 });
+    },
+    whirl() {
+      noise({ ft: 'bandpass', f: 400, f2: 3200, q: 2, dur: 0.6, vol: 0.35 });
+      tone({ type: 'sawtooth', f: 110, f2: 440, dur: 0.6, vol: 0.09, lp: 1500 });
+    },
+    energyFull() {
+      tone({ f: 880, dur: 1.2, vol: 0.13 });
+      tone({ f: 1320, dur: 0.9, vol: 0.07, delay: 0.04 });
+      tone({ f: 1760, dur: 0.7, vol: 0.05, delay: 0.08 });
+    },
+    playerHurt() {
+      tone({ type: 'sawtooth', f: 170, f2: 70, dur: 0.25, vol: 0.18, lp: 900 });
+      noise({ ft: 'lowpass', f: 900, dur: 0.18, vol: 0.35 });
+    },
+    enemyDie(big) {
+      noise({ ft: 'lowpass', f: 1400, f2: 180, dur: big ? 0.8 : 0.5, vol: 0.3 });
+      tone({ f: big ? 140 : 220, f2: 40, dur: big ? 0.6 : 0.4, vol: 0.25 });
+    },
+    enemyWindup(unblockable) {
+      tone({ type: 'triangle', f: 520, f2: 760, dur: 0.1, vol: 0.05 });
+      if (unblockable) tone({ type: 'sawtooth', f: 90, f2: 140, dur: 0.45, vol: 0.14, lp: 600 });
+    },
+    bow() {
+      tone({ type: 'triangle', f: 320, f2: 140, dur: 0.08, vol: 0.1 });
+      noise({ ft: 'highpass', f: 2200, dur: 0.1, vol: 0.12 });
+    },
+    jump() { noise({ ft: 'lowpass', f: 600, dur: 0.08, vol: 0.12 }); },
+    land() { tone({ f: 90, f2: 50, dur: 0.07, vol: 0.18 }); },
+    denied() { tone({ type: 'square', f: 140, dur: 0.07, vol: 0.04 }); },
+    select() {
+      tone({ type: 'triangle', f: 330, dur: 0.15, vol: 0.12 });
+      tone({ type: 'triangle', f: 495, dur: 0.25, vol: 0.1, delay: 0.09 });
+    },
+    waveStart() {
+      drum(0, 0.6); drum(0.32, 0.6); drum(0.64, 0.8);
+      tone({ type: 'sawtooth', f: 98, dur: 1.3, vol: 0.07, lp: 500, a: 0.2, delay: 0.6 });
+      tone({ type: 'sawtooth', f: 146.8, dur: 1.1, vol: 0.05, lp: 500, a: 0.2, delay: 0.6 });
+    },
+    waveClear() {
+      tone({ type: 'triangle', f: 196, dur: 0.9, vol: 0.1, a: 0.05 });
+      tone({ type: 'triangle', f: 293.7, dur: 0.9, vol: 0.08, a: 0.05, delay: 0.12 });
+      tone({ type: 'triangle', f: 392, dur: 1.1, vol: 0.07, a: 0.05, delay: 0.24 });
+    },
+    gameOver() {
+      tone({ type: 'sawtooth', f: 110, f2: 41, dur: 2.2, vol: 0.14, lp: 600, a: 0.05 });
+      drum(0, 0.8); drum(0.5, 0.6); drum(1.2, 0.5);
+    },
+  };
+})();

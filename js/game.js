@@ -1,0 +1,312 @@
+'use strict';
+
+/* =========================================================
+   Spielzustand, Zustandsmaschine & Spielschleife
+   TITLE → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER → PLAYING
+   ========================================================= */
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const g = {
+  state: 'TITLE', stateT: 0, time: 0,
+  player: new Player(),
+  enemies: [], arrows: [], particles: [], texts: [], portals: [], banners: [],
+  cam: { x: (ARENA_W - VIEW_W) / 2 },
+  shake: 0, hitstop: 0, hurtFlash: 0,
+  wave: 0, queue: [], spawnT: 0, waveIntroT: 0, waveDamaged: false,
+  score: 0, comboHits: 0, bestMult: 1, kills: 0, perfectBlocks: 0,
+  highscore: Store.get('baalbarian.highscore', 0),
+  bestWave: Store.get('baalbarian.bestwave', 0),
+  newRecord: false, deathT: 0, hintT: 0, showHelp: false,
+  emberT: 0, auraT: 0, toast: null,
+
+  tokensFree() {
+    let used = 0;
+    for (const e of this.enemies) if (e.hasToken && !e.dead) used++;
+    return MAX_ATTACKERS - used;
+  },
+  takeToken(e) {
+    if (e.hasToken) return true;
+    if (this.tokensFree() > 0) { e.hasToken = true; return true; }
+    return false;
+  },
+};
+
+function setState(s) { g.state = s; g.stateT = 0; }
+
+/* ---------- Durchlauf / Wellen ---------- */
+function resetRun() {
+  g.player.reset();
+  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.banners = [];
+  g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
+  g.score = 0; g.comboHits = 0; g.bestMult = 1; g.kills = 0; g.perfectBlocks = 0;
+  g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
+  g.newRecord = false; g.showHelp = false;
+  g.hintT = 8;
+  startWave(1, 2.6);
+  setState('PLAYING');
+}
+
+function startWave(n, intro) {
+  g.wave = n;
+  g.queue = buildWave(n);
+  g.waveIntroT = intro;
+  g.waveDamaged = false;
+  g.spawnT = 0.2;
+  g.banners.push({ title: `WELLE ${n}`, sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
+  Sfx.waveStart();
+}
+
+function waveCleared() {
+  const p = g.player;
+  const flawless = !g.waveDamaged;
+  if (flawless) g.score += 500;
+  const heal = Math.round(p.maxHp * 0.15);
+  p.hp = Math.min(p.maxHp, p.hp + heal);
+  fxText(g, p.x, p.y - 110, '+' + heal + ' Leben', '#7ad07a', 16, 1.2);
+  g.banners.push({
+    title: `WELLE ${g.wave} ÜBERSTANDEN`,
+    sub: flawless ? 'Makellos!  +500 Punkte' : 'Atempause – deine Wunden schließen sich',
+    dur: 1.4, t: 0, clear: true,
+  });
+  Sfx.waveClear();
+  startWave(g.wave + 1, 1.4 + 2.2);
+}
+
+function spawnEnemy(entry) {
+  const p = g.player;
+  let side = Math.random() < 0.5 ? -1 : 1;
+  const xFor = (s) => clamp(s < 0 ? g.cam.x + 34 : g.cam.x + VIEW_W - 34, 30, ARENA_W - 30);
+  if (Math.abs(xFor(side) - p.x) < 220) side = -side;
+  const x = xFor(side);
+  const e = new Enemy(entry.type, x, g.wave, entry.elite);
+  e.facing = p.x >= x ? 1 : -1;
+  g.enemies.push(e);
+  g.portals.push({ x, t: 0, dur: 1.1, h: e.h });
+  fxBurst(g, x, GROUND_Y - e.h / 2, {
+    n: 14, jx: 10, jy: e.h / 2, colors: ['#5a2a7a', '#8a4ab0', '#2a1438'],
+    angle: -Math.PI / 2, spread: 2.5, speed: [10, 60], life: [0.5, 1.0], grav: -40, add: true, ground: false,
+  });
+}
+
+function endRun() {
+  g.newRecord = g.score > g.highscore;
+  if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
+  if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
+  setState('GAME_OVER');
+}
+
+/* ---------- Welt-Update ---------- */
+function updateWorld(dt) {
+  const p = g.player;
+
+  g.shake = Math.max(0, g.shake - 40 * dt);
+  g.hurtFlash = Math.max(0, g.hurtFlash - 1.4 * dt);
+
+  if (g.hitstop > 0) {           // kurzes Einfrieren für wuchtige Treffer
+    g.hitstop -= dt;
+    return;
+  }
+
+  const wdt = p.dead ? dt * 0.45 : dt;     // Zeitlupe beim Tod
+
+  p.update(wdt, g);
+  for (const e of g.enemies) e.update(wdt, g);
+
+  // Gegner stapeln sich nicht
+  for (let i = 0; i < g.enemies.length; i++) {
+    for (let j = i + 1; j < g.enemies.length; j++) {
+      const a = g.enemies[i], b = g.enemies[j];
+      const min = (a.w + b.w) * 0.35;
+      const d = b.x - a.x;
+      if (Math.abs(d) < min) {
+        const push = (min - Math.abs(d)) * 4 * wdt * (d >= 0 ? 1 : -1);
+        a.x -= push; b.x += push;
+      }
+    }
+  }
+
+  // Pfeile
+  for (const a of g.arrows) {
+    a.x += a.vx * wdt;
+    a.life -= wdt;
+    if (a.x < -60 || a.x > ARENA_W + 60 || a.life <= 0) { a.dead = true; continue; }
+    if (p.dead) continue;
+    if (p.whirl && Math.abs(a.x - p.x) < WHIRL.radius && Math.abs(a.y - (p.y - 40)) < 70) {
+      a.dead = true;
+      fxSparks(g, a.x, a.y, -Math.sign(a.vx));
+      Sfx.clang();
+      continue;
+    }
+    const box = { x: a.x - 12, y: a.y - 2, w: 24, h: 4 };
+    if (aabb(box, p.hurtbox())) {
+      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, {});
+      if (r !== 'ignored') a.dead = true;
+    }
+  }
+  g.arrows = g.arrows.filter((a) => !a.dead);
+  g.enemies = g.enemies.filter((e) => !e.dead);
+
+  // Wellenablauf
+  if (!p.dead) {
+    if (g.waveIntroT > 0) g.waveIntroT -= dt;
+    else {
+      g.spawnT -= dt;
+      if (g.queue.length && g.enemies.length < MAX_ALIVE && g.spawnT <= 0) {
+        spawnEnemy(g.queue.shift());
+        g.spawnT = spawnInterval(g.wave);
+      }
+      if (!g.queue.length && g.enemies.length === 0) waveCleared();
+    }
+  } else {
+    g.deathT += dt;
+    if (g.deathT > 1.9 && g.state === 'PLAYING') endRun();
+  }
+
+  // Glut-Aura bei voller Energie
+  if (p.energy >= ENERGY.max && !p.dead) {
+    g.auraT -= dt;
+    if (g.auraT <= 0) {
+      g.auraT = 0.05;
+      fxBurst(g, p.x, p.y - 40, { n: 1, jx: 18, jy: 30, colors: ['#ffb35a', '#ff7a2a', '#ffd34a'], angle: -Math.PI / 2, spread: 0.6, speed: [30, 80], life: [0.4, 0.8], size: [1, 2.2], grav: -40, add: true, ground: false });
+    }
+  }
+  // Glut des Elite-Champions
+  for (const e of g.enemies) {
+    if (e.elite && Math.random() < 0.4) {
+      fxBurst(g, e.x, e.y - e.h / 2, { n: 1, jx: e.w / 2, jy: e.h / 2, colors: ['#ff7a2a', '#ffb35a'], angle: -Math.PI / 2, spread: 0.6, speed: [30, 70], life: [0.4, 0.9], size: [1, 2.4], grav: -50, add: true, ground: false });
+    }
+  }
+
+  updateCamera(dt);
+}
+
+function updateCamera(dt) {
+  const target = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
+  g.cam.x += (target - g.cam.x) * Math.min(1, 6 * dt);
+}
+
+function updateFx(dt) {
+  // Glutfunken steigen aus dem Boden
+  g.emberT -= dt;
+  while (g.emberT <= 0) {
+    g.emberT += 0.06;
+    fxBurst(g, g.cam.x + rand(0, VIEW_W), GROUND_Y + rand(0, 20), {
+      n: 1, colors: ['#ff7a2a', '#ffb35a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.5,
+      speed: [15, 45], life: [2.5, 5], size: [0.8, 2], grav: -6, drag: 0.15, add: true, ground: false,
+    });
+  }
+  // Fackelfunken
+  for (const tx of TORCH_X) {
+    if (Math.random() < dt * 5) {
+      fxBurst(g, tx + rand(-6, 6), GROUND_Y - 126, { n: 1, colors: ['#ffb35a', '#ffd34a'], angle: -Math.PI / 2, spread: 0.8, speed: [20, 70], life: [0.6, 1.4], size: [0.8, 1.8], grav: -30, drag: 0.5, add: true, ground: false });
+    }
+  }
+
+  for (const pt of g.particles) {
+    pt.vy += pt.grav * dt;
+    const d = Math.max(0, 1 - pt.drag * dt);
+    pt.vx *= d; pt.vy *= pt.grav < 0 ? Math.max(0, 1 - pt.drag * 0.3 * dt) : 1;
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+    if (pt.ground && pt.y > GROUND_Y + 4) { pt.y = GROUND_Y + 4; pt.vy *= -0.2; pt.vx *= 0.5; }
+    pt.life -= dt;
+  }
+  g.particles = g.particles.filter((pt) => pt.life > 0);
+  if (g.particles.length > 900) g.particles.splice(0, g.particles.length - 900);
+
+  for (const t of g.texts) { t.y += t.vy * dt; t.vy *= Math.max(0, 1 - 2.5 * dt); t.life -= dt; }
+  g.texts = g.texts.filter((t) => t.life > 0);
+
+  for (const po of g.portals) po.t += dt;
+  g.portals = g.portals.filter((po) => po.t < po.dur);
+
+  if (g.banners.length) {
+    const b = g.banners[0];
+    b.t += dt;
+    if (b.t >= b.dur) g.banners.shift();
+  }
+  if (g.toast) { g.toast.t -= dt; if (g.toast.t <= 0) g.toast = null; }
+}
+
+/* ---------- Schritt der Zustandsmaschine ---------- */
+function step(dt) {
+  g.time += dt;
+  g.stateT += dt;
+
+  if (Input.wasPressed(KEYS.mute)) {
+    const m = Sfx.toggleMute();
+    g.toast = { text: m ? 'Ton aus (M)' : 'Ton an (M)', t: 1.4 };
+  }
+
+  switch (g.state) {
+    case 'TITLE':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (Input.wasPressed(KEYS.start)) { Sfx.select(); setState('CONTROLS'); }
+      break;
+
+    case 'CONTROLS':
+      g.player.animT += dt;
+      updateFx(dt);
+      if ((Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.special)) && g.stateT > 0.2) { Sfx.select(); resetRun(); }
+      else if (g.stateT > 15) resetRun();
+      break;
+
+    case 'PLAYING':
+      if (Input.wasPressed(KEYS.pause) && !g.player.dead) { setState('PAUSED'); break; }
+      if (Input.wasPressed(KEYS.help)) g.showHelp = !g.showHelp;
+      g.hintT = Math.max(0, g.hintT - dt);
+      updateWorld(dt);
+      updateFx(dt);
+      break;
+
+    case 'PAUSED':
+      if (Input.wasPressed(KEYS.pause) || Input.wasPressed(KEYS.start)) setState('PLAYING');
+      break;
+
+    case 'GAME_OVER':
+      updateWorld(dt);
+      updateFx(dt);
+      if (Input.wasPressed(KEYS.start) && g.stateT > 0.8) { Sfx.select(); resetRun(); }
+      break;
+  }
+
+  Sfx.update(dt, g.state === 'PLAYING' && !g.player.dead, g.wave);
+  Input.endStep();
+}
+
+/* ---------- Spielschleife (feste Schrittweite) ---------- */
+let last = performance.now();
+let acc = 0;
+
+function frame(now) {
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.25) dt = 0.25;
+  acc += dt;
+  while (acc >= STEP) {
+    step(STEP);
+    acc -= STEP;
+  }
+  Render.draw(g, ctx);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Skalierung (scharf auf jedem Bildschirm) ---------- */
+function resize() {
+  const fit = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
+  canvas.style.width = Math.floor(VIEW_W * fit) + 'px';
+  canvas.style.height = Math.floor(VIEW_H * fit) + 'px';
+  const rs = clamp(fit * (window.devicePixelRatio || 1), 1, 2.5);
+  canvas.width = Math.round(VIEW_W * rs);
+  canvas.height = Math.round(VIEW_H * rs);
+  Render.setScale(rs);
+}
+
+Input.onAnyKey = () => Sfx.init();
+Input.onBlur = () => { if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED'); };
+window.addEventListener('resize', resize);
+resize();
+canvas.focus();
+requestAnimationFrame(frame);

@@ -1,0 +1,396 @@
+'use strict';
+
+/* =========================================================
+   Effekte, Spieler, Gegner, Pfeile
+   ========================================================= */
+
+/* ---------- Effekte ---------- */
+function fxText(g, x, y, text, color = '#fff', size = 16, life = 0.9) {
+  g.texts.push({ x, y, text, color, size, life, max: life, vy: -55 });
+}
+
+function fxBurst(g, x, y, o) {
+  const n = o.n || 8;
+  for (let i = 0; i < n; i++) {
+    const a = (o.angle ?? -Math.PI / 2) + (Math.random() - 0.5) * (o.spread ?? Math.PI * 2);
+    const sp = rand(o.speed ? o.speed[0] : 60, o.speed ? o.speed[1] : 200);
+    const life = rand(o.life ? o.life[0] : 0.3, o.life ? o.life[1] : 0.6);
+    g.particles.push({
+      x: x + rand(-(o.jx || 0), o.jx || 0),
+      y: y + rand(-(o.jy || 0), o.jy || 0),
+      vx: Math.cos(a) * sp + (o.vx || 0),
+      vy: Math.sin(a) * sp + (o.vy || 0),
+      life, max: life,
+      size: rand(o.size ? o.size[0] : 1.5, o.size ? o.size[1] : 3),
+      color: pick(o.colors),
+      grav: o.grav ?? 400,
+      drag: o.drag ?? 1.5,
+      add: !!o.add,
+      ground: o.ground ?? true,
+    });
+  }
+}
+
+function fxSparks(g, x, y, dir, colors = ['#ffffff', '#ffe6b0', '#ffc070'], n = 8) {
+  fxBurst(g, x, y, { n, colors, angle: dir > 0 ? 0 : Math.PI, spread: 2.2, speed: [120, 360], life: [0.12, 0.3], size: [1, 2.2], grav: 300, add: true, drag: 3 });
+}
+
+function addShake(g, m) { g.shake = Math.max(g.shake, m); }
+
+/* ---------- Spieler: der Barbar ---------- */
+class Player {
+  constructor() { this.reset(); }
+
+  reset() {
+    this.x = ARENA_W / 2; this.y = GROUND_Y;
+    this.vx = 0; this.vy = 0; this.kbVx = 0;
+    this.facing = 1; this.onGround = true;
+    this.w = PLAYER.w;
+    this.maxHp = PLAYER.maxHp; this.hp = this.maxHp; this.hpLag = this.maxHp;
+    this.energy = 0; this.energyReady = false;
+    this.attack = null; this.buffer = null;
+    this.blocking = false; this.blockTime = 0; this.blockCd = 0; this.blockFlash = 0; this.perfectFlash = 0;
+    this.whirl = null;
+    this.invuln = 0; this.hurtT = 0;
+    this.crouching = false;
+    this.dead = false; this.deadT = 0;
+    this.animT = 0; this.runPhase = 0;
+  }
+
+  get bodyH() { return this.crouching ? PLAYER.crouchH : PLAYER.h; }
+  hurtbox() { return { x: this.x - this.w / 2, y: this.y - this.bodyH, w: this.w, h: this.bodyH }; }
+  busy() { return !!this.attack || !!this.whirl; }
+
+  gainEnergy(n) {
+    if (this.whirl || this.dead) return;   // Wirbel lädt sich nicht selbst wieder auf
+    this.energy = Math.min(ENERGY.max, this.energy + n);
+  }
+
+  update(dt, g) {
+    this.animT += dt;
+    this.invuln = Math.max(0, this.invuln - dt);
+    this.blockCd = Math.max(0, this.blockCd - dt);
+    this.blockFlash = Math.max(0, this.blockFlash - dt);
+    this.perfectFlash = Math.max(0, this.perfectFlash - dt);
+    this.hurtT = Math.max(0, this.hurtT - dt);
+    if (this.hpLag > this.hp) this.hpLag = Math.max(this.hp, this.hpLag - 35 * dt);
+    else this.hpLag = this.hp;
+
+    if (this.dead) {
+      this.deadT += dt;
+      this.vx = 0;
+      this.physics(dt);
+      return;
+    }
+
+    const left = Input.isDown(KEYS.left), right = Input.isDown(KEYS.right);
+
+    // --- Spezialattacke ---
+    if (Input.wasPressed(KEYS.special) && !this.whirl) {
+      if (this.energy >= ENERGY.max) this.startWhirl(g);
+      else {
+        Sfx.denied();
+        fxText(g, this.x, this.y - 100, 'Energie fehlt', '#8a7f90', 13, 0.6);
+      }
+    }
+
+    // --- Angriffe (gepuffert) ---
+    if (Input.wasPressed(KEYS.slash)) this.buffer = { type: 'slash', t: PLAYER.buffer };
+    if (Input.wasPressed(KEYS.kick)) this.buffer = { type: 'kick', t: PLAYER.buffer };
+
+    if (this.whirl) this.updateWhirl(dt, g);
+    else if (this.attack) this.updateAttack(dt, g);
+
+    if (!this.busy() && this.buffer && this.blockCd <= 0) {
+      this.blocking = false;
+      this.startAttack(this.buffer.type);
+      this.buffer = null;
+    }
+    if (this.buffer) {
+      this.buffer.t -= dt;
+      if (this.buffer.t <= 0) this.buffer = null;
+    }
+
+    // --- Blocken ---
+    const wantBlock = Input.isDown(KEYS.block);
+    if (!this.busy() && wantBlock) {
+      if (!this.blocking) {
+        if (this.blockCd <= 0) { this.blocking = true; this.blockTime = 0; }
+      } else this.blockTime += dt;
+    } else if (this.blocking) {
+      this.blocking = false;
+      this.blockCd = PLAYER.blockEndCd;
+    }
+
+    // --- Ducken ---
+    this.crouching = Input.isDown(KEYS.down) && this.onGround && !this.whirl;
+
+    // --- Bewegung ---
+    const move = (right ? 1 : 0) - (left ? 1 : 0);
+    let speed = PLAYER.speed;
+    if (this.attack) speed = 0;
+    else if (this.whirl) speed *= 0.5;
+    else if (this.blocking) speed *= PLAYER.blockSpeed;
+    else if (this.crouching) speed *= PLAYER.crouchSpeed;
+    this.vx = move * speed;
+    if (move !== 0 && !this.attack && !this.blocking && !this.whirl) this.facing = move;
+
+    // kleiner Ausfallschritt beim Hieb
+    if (this.attack && this.attack.type === 'slash') {
+      const a = this.attack;
+      if (a.t >= a.cfg.windup && a.t < a.cfg.windup + a.cfg.active) this.vx = this.facing * 70;
+    }
+
+    if (Input.wasPressed(KEYS.up) && this.onGround && !this.attack) {
+      this.vy = -PLAYER.jumpV;
+      this.onGround = false;
+      this.crouching = false;
+      Sfx.jump();
+    }
+
+    if (this.onGround && Math.abs(this.vx) > 1) this.runPhase += Math.abs(this.vx) * dt * 0.045;
+
+    this.physics(dt, g);
+
+    // Energie voll → deutliches Signal
+    if (this.energy >= ENERGY.max && !this.energyReady) {
+      this.energyReady = true;
+      Sfx.energyFull();
+      fxText(g, this.x, this.y - 112, 'WIRBEL BEREIT!', '#ffd34a', 18, 1.3);
+    }
+  }
+
+  physics(dt, g) {
+    const wasAir = !this.onGround;
+    this.vy += PLAYER.gravity * dt;
+    this.x += (this.vx + this.kbVx) * dt;
+    this.y += this.vy * dt;
+    this.kbVx *= Math.max(0, 1 - 9 * dt);
+    if (this.y >= GROUND_Y) {
+      this.y = GROUND_Y; this.vy = 0; this.onGround = true;
+      if (wasAir && g) {
+        Sfx.land();
+        fxBurst(g, this.x, GROUND_Y, { n: 6, colors: ['#3a3040', '#4a4050'], angle: -Math.PI / 2, spread: 2.6, speed: [30, 90], life: [0.25, 0.45], grav: 200 });
+      }
+    } else this.onGround = false;
+    this.x = clamp(this.x, 30, ARENA_W - 30);
+  }
+
+  startAttack(type) {
+    this.attack = { type, t: 0, cfg: ATTACKS[type], hit: new Set(), swung: false };
+  }
+
+  updateAttack(dt, g) {
+    const a = this.attack, c = a.cfg;
+    a.t += dt;
+    const aStart = c.windup, aEnd = c.windup + c.active;
+    if (a.t >= aStart && !a.swung) {
+      a.swung = true;
+      if (a.type === 'slash') Sfx.swing(); else Sfx.kickWhoosh();
+    }
+    if (a.t >= aStart && a.t < aEnd) playerAttack(g, this, a);
+    if (a.t >= aEnd + c.recovery) this.attack = null;
+  }
+
+  startWhirl(g) {
+    this.whirl = { t: 0, idx: 0, kills: 0 };
+    this.energy = 0; this.energyReady = false;
+    this.attack = null; this.buffer = null; this.blocking = false;
+    Sfx.whirl();
+    addShake(g, 4);
+  }
+
+  updateWhirl(dt, g) {
+    const w = this.whirl;
+    w.t += dt;
+    while (w.idx < WHIRL.hitTimes.length && w.t >= WHIRL.hitTimes[w.idx]) {
+      whirlHit(g, this);
+      w.idx++;
+    }
+    if (w.t >= WHIRL.duration) {
+      if (w.kills >= 3) {
+        g.score += 200;
+        fxText(g, this.x, this.y - 130, `MEHRFACH-KILL +200`, '#ffd34a', 18, 1.4);
+      }
+      this.whirl = null;
+    }
+  }
+}
+
+/* ---------- Gegner ---------- */
+class Enemy {
+  constructor(type, x, wave, elite = false) {
+    const T = ENEMY_TYPES[type];
+    this.type = type; this.T = T; this.elite = elite;
+    this.x = x; this.y = GROUND_Y; this.vx = 0; this.vy = 0; this.kbVx = 0;
+    const hpMul = 1 + 0.12 * (wave - 1);
+    const dmgMul = 1 + 0.08 * (wave - 1);
+    const spMul = wave >= 5 ? Math.min(1.25, 1 + 0.03 * (wave - 4)) : 1;
+    this.maxHp = Math.round(T.hp * hpMul * (elite ? 1.6 : 1));
+    this.hp = this.maxHp;
+    this.dmg = Math.round(T.dmg * dmgMul * (elite ? 1.25 : 1));
+    this.speed = T.speed * spMul * rand(0.9, 1.1);
+    this.scale = elite ? 1.18 : 1;
+    this.w = T.w * this.scale; this.h = T.h * this.scale;
+    this.facing = -1;
+    this.state = 'spawn'; this.t = 0.6;
+    this.cooldown = rand(0.3, 0.9);
+    this.hasToken = false;
+    this.flash = 0; this.shieldBroken = 0; this.hpShowT = 0;
+    this.waitDist = rand(150, 240);
+    this.attackHit = false; this.unblockable = false;
+    this.animT = rand(0, 10);
+    this.spawnAlpha = 0;
+    this.dead = false;
+  }
+
+  hurtbox() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
+  onScreen(g) { return this.x > g.cam.x + 20 && this.x < g.cam.x + VIEW_W - 20; }
+
+  shieldUp(p) {
+    if (!this.T.shield || this.shieldBroken > 0) return false;
+    if (this.state === 'windup' || this.state === 'attack' || this.state === 'recover') return false;
+    const toPlayer = p.x >= this.x ? 1 : -1;
+    return toPlayer === this.facing;
+  }
+
+  stagger(t) {
+    this.state = 'stagger';
+    this.t = t;
+    this.vx = 0;
+    this.hasToken = false;
+  }
+
+  // gibt true zurück, wenn der Gegner stirbt
+  takeHit(dmg, kb, dir, staggerT) {
+    this.hp -= dmg;
+    this.flash = 0.09;
+    this.hpShowT = 2.5;
+    const armored = this.T.armor && (this.state === 'windup' || this.state === 'attack');
+    this.kbVx = dir * kb * this.T.kbResist * (armored ? 0.25 : 1);
+    if (this.hp <= 0) return true;
+    if (!armored) this.stagger(staggerT);
+    return false;
+  }
+
+  update(dt, g) {
+    this.animT += dt;
+    this.flash = Math.max(0, this.flash - dt);
+    this.shieldBroken = Math.max(0, this.shieldBroken - dt);
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.hpShowT = Math.max(0, this.hpShowT - dt);
+
+    const p = g.player;
+    const dx = p.x - this.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
+
+    switch (this.state) {
+      case 'spawn':
+        this.t -= dt;
+        this.spawnAlpha = clamp(1 - this.t / 0.6, 0, 1);
+        this.facing = dir; this.vx = 0;
+        if (this.t <= 0) { this.state = 'move'; this.spawnAlpha = 1; }
+        break;
+      case 'move':
+        this.facing = dir;
+        this.think(g, p, dist, dir);
+        break;
+      case 'windup':
+        this.vx = 0;
+        this.t -= dt;
+        if (this.t <= 0) this.beginAttack(g, p);
+        break;
+      case 'attack':
+        this.t -= dt;
+        if (this.type === 'ghoul' && dist < 24) this.vx = 0;
+        this.attackTick(g, p);
+        if (this.t <= 0) {
+          this.state = 'recover';
+          this.t = this.T.recover;
+          this.vx = 0;
+          this.hasToken = false;
+        }
+        break;
+      case 'recover':
+        this.vx = 0;
+        this.t -= dt;
+        if (this.t <= 0) { this.state = 'move'; this.cooldown = rand(0.5, 1.2); }
+        break;
+      case 'stagger':
+        this.vx = 0;
+        this.t -= dt;
+        if (this.t <= 0) { this.state = 'move'; this.cooldown = Math.max(this.cooldown, 0.3); }
+        break;
+    }
+
+    // Physik
+    this.vy += 1900 * dt;
+    this.x += (this.vx + this.kbVx) * dt;
+    this.y += this.vy * dt;
+    this.kbVx *= Math.max(0, 1 - 8 * dt);
+    if (this.y >= GROUND_Y) { this.y = GROUND_Y; this.vy = 0; }
+    this.x = clamp(this.x, 20, ARENA_W - 20);
+  }
+
+  think(g, p, dist, dir) {
+    const T = this.T;
+    if (p.dead) { this.vx = 0; return; }
+
+    if (T.ranged) {
+      if (dist > T.preferDist + 40) this.vx = dir * this.speed;
+      else if (dist < T.preferDist - 120) this.vx = -dir * this.speed;
+      else this.vx = 0;
+      if (dist < 620 && this.cooldown <= 0 && this.onScreen(g) && g.takeToken(this)) this.startWindup(g);
+      return;
+    }
+
+    const engage = T.reach + p.w / 2 - 6;
+    if (dist > engage) {
+      const canPress = this.hasToken || g.tokensFree() > 0;
+      if (canPress || dist > this.waitDist + 20) this.vx = dir * this.speed;
+      else if (dist < this.waitDist - 40) this.vx = -dir * this.speed * 0.5;
+      else this.vx = Math.sin(this.animT * 2) * this.speed * 0.2;   // lauern
+    } else this.vx = 0;
+
+    if (dist <= engage + 4 && this.cooldown <= 0 && g.takeToken(this)) this.startWindup(g);
+  }
+
+  startWindup(g) {
+    this.state = 'windup';
+    this.t = this.T.windup;
+    this.vx = 0;
+    this.unblockable = this.type === 'brute' && g.wave >= 9 && Math.random() < 0.4;
+    Sfx.enemyWindup(this.unblockable);
+  }
+
+  beginAttack(g, p) {
+    this.state = 'attack';
+    this.t = this.T.active;
+    this.attackHit = false;
+    if (this.type === 'ghoul') { this.vx = this.facing * 230; this.vy = -200; }
+    else if (this.type === 'cultist') this.vx = this.facing * 80;
+    else if (this.type === 'brute') { addShake(g, 5); Sfx.kickHit(); }
+    else if (this.type === 'archer') { spawnArrow(g, this); this.attackHit = true; Sfx.bow(); }
+  }
+
+  attackTick(g, p) {
+    if (this.attackHit || p.dead) return;
+    const r = this.T.reach * this.scale;
+    const box = { x: this.facing > 0 ? this.x : this.x - r, y: this.y - this.h, w: r, h: this.h };
+    if (aabb(box, p.hurtbox())) {
+      this.attackHit = true;
+      damagePlayer(g, this.dmg, this.x, { unblockable: this.unblockable, attacker: this });
+    }
+  }
+}
+
+/* ---------- Pfeile ---------- */
+function spawnArrow(g, e) {
+  g.arrows.push({
+    x: e.x + e.facing * 18,
+    y: GROUND_Y - ARROW.height,
+    vx: e.facing * ARROW.speed,
+    dmg: e.dmg,
+    life: 4,
+    dead: false,
+  });
+}

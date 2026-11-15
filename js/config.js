@@ -1,0 +1,116 @@
+'use strict';
+
+/* =========================================================
+   Baalbarian – Konstanten, Balancing & Hilfsfunktionen
+   ========================================================= */
+
+const VIEW_W = 960;
+const VIEW_H = 540;
+const ARENA_W = 1920;          // Arena = 2 Bildschirmbreiten
+const GROUND_Y = 452;          // Bodenhöhe (Füße)
+const STEP = 1 / 60;           // feste Logik-Schrittweite
+const MAX_ALIVE = 6;           // max. gleichzeitige Gegner
+const MAX_ATTACKERS = 2;       // Angriffs-Token: max. gleichzeitige Angreifer
+
+const KEYS = {
+  left:    ['KeyA', 'ArrowLeft'],
+  right:   ['KeyD', 'ArrowRight'],
+  up:      ['KeyW', 'ArrowUp'],
+  down:    ['KeyS', 'ArrowDown'],
+  slash:   ['KeyJ'],
+  kick:    ['KeyK'],
+  block:   ['KeyL'],
+  special: ['Space'],
+  start:   ['Enter', 'NumpadEnter'],
+  pause:   ['KeyP', 'Escape'],
+  mute:    ['KeyM'],
+  help:    ['KeyH'],
+};
+
+const PLAYER = {
+  speed: 240,
+  jumpV: 640,
+  gravity: 1900,
+  maxHp: 100,
+  w: 36,
+  h: 80,
+  crouchH: 52,
+  invuln: 0.7,
+  perfectWindow: 0.15,   // Block kurz vor dem Treffer = perfekter Block
+  blockReduce: 0.8,      // −80 % Schaden beim Blocken
+  blockSpeed: 0.4,
+  crouchSpeed: 0.3,
+  blockEndCd: 0.1,
+  buffer: 0.12,          // Eingabepuffer für Angriffe
+};
+
+// Reichweite = Abstand über die Körperkante hinaus
+const ATTACKS = {
+  slash: { windup: 0.12, active: 0.08, recovery: 0.35, dmg: 18, reach: 70, kb: 220, hitstop: 0.05, shake: 5, energy: 8, top: -88, bottom: -10 },
+  kick:  { windup: 0.06, active: 0.08, recovery: 0.20, dmg: 6,  reach: 45, kb: 420, hitstop: 0.03, shake: 3, energy: 4, top: -56, bottom: -14 },
+};
+
+const WHIRL = { duration: 0.6, hitTimes: [0.1, 0.3, 0.5], dmg: 15, radius: 110, kb: 380 };
+const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
+
+const ENEMY_TYPES = {
+  ghoul: {
+    name: 'Ghul', hp: 30, dmg: 8, speed: 150, w: 34, h: 58, reach: 46,
+    windup: 0.38, active: 0.22, recover: 0.6, score: 100, kbResist: 1,
+    blood: ['#3f5a2a', '#6b8a3a', '#2c3d1e'],
+  },
+  cultist: {
+    name: 'Kultist', hp: 45, dmg: 11, speed: 85, w: 38, h: 78, reach: 58,
+    windup: 0.45, active: 0.12, recover: 0.7, score: 150, kbResist: 0.85, shield: true,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  archer: {
+    name: 'Skelettschütze', hp: 28, dmg: 9, speed: 95, w: 30, h: 74, reach: 0,
+    windup: 0.65, active: 0.1, recover: 1.3, score: 150, kbResist: 1.1, ranged: true, preferDist: 360,
+    blood: ['#d8d2c0', '#9a948a', '#e8e2d0'],
+  },
+  brute: {
+    name: 'Brut', hp: 110, dmg: 22, speed: 58, w: 60, h: 104, reach: 96,
+    windup: 0.6, active: 0.15, recover: 1.0, score: 300, kbResist: 0.35, armor: true,
+    blood: ['#6a1010', '#9a1a1a', '#3a0808'],
+  },
+};
+
+const ARROW = { speed: 430, height: 62 };   // Pfeile fliegen auf Kopfhöhe – Ducken weicht aus
+
+const FONT_TITLE = '"Cinzel Decorative", Cinzel, Georgia, serif';
+const FONT_HEAD = 'Cinzel, Georgia, serif';
+const FONT_UI = '"Segoe UI", system-ui, -apple-system, sans-serif';
+
+/* ---------- Hilfsfunktionen ---------- */
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = (t) => 1 - (1 - t) * (1 - t);
+const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+
+function aabb(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+// deterministischer Zufall für die prozedurale Kulisse
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const Store = {
+  get(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : JSON.parse(v);
+    } catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignorieren */ }
+  },
+};
