@@ -1088,6 +1088,7 @@ const Render = (() => {
     text(c, tr('title.lang'), VIEW_W - 16, 38, corner);
     text(c, g.crt ? tr('title.crtOff') : tr('title.crtOn'), VIEW_W - 16, 54, corner);
     text(c, tr('scores.open'), VIEW_W - 16, 70, corner);
+    text(c, tr('title.version', { v: GAME_VERSION }), 16, 22, { ...corner, align: 'left' });
   }
 
   function wrap(c, str, x, y, maxW, lh, o) {
@@ -1148,6 +1149,7 @@ const Render = (() => {
     text(c, tr('pause.title'), VIEW_W / 2, 128, { scale: 4, color: LOGO, glow: '#6a0a0a' });
     drawControlRows(c, VIEW_W / 2 - 250, 172, 32);
     text(c, tr('pause.resume'), VIEW_W / 2, 448, { scale: 2, color: '#ffd9a0' });
+    text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, 464, { scale: 1, align: 'right', color: '#6a6070' });
   }
 
   function drawGameOver(c, g, t) {

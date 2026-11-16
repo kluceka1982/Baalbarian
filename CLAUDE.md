@@ -2,6 +2,13 @@
 
 2D-Arena-Brawler, reines JavaScript auf einem Canvas, keine ES-Module und kein Build (muss per `file://` laufen). Skript-Reihenfolge steht in `index.html`.
 
+## Versionsnummer (Pflicht)
+
+- Einzige Quelle ist `GAME_VERSION` in `js/config.js` (ohne „v“, z. B. `'0.5'`). Angezeigt wird sie auf dem Titelbildschirm (oben links) und im Pausemenü, außerdem steht sie im Highscore-Export (`gameVersion`).
+- Bei jeder **größeren Änderung** (neues Feature, neue Spielmechanik, neue Gegner/Modi, größere Überarbeitung von Optik oder Ton) um 0.1 erhöhen: v0.5 → v0.6 → … Reine Bugfixes, Balancing-Feinschliff und Textkorrekturen erhöhen die Version nicht.
+- Beim Erhöhen die Zeile „Aktuelle Version“ / „Current version“ in **beiden** Teilen der `README.md` mitziehen und die neue Version in der Commit-Nachricht nennen, z. B. „Neuer Bossgegner (v0.6)“.
+- Das Feld `version` im Highscore-Export ist die Version des Dateiformats und hat mit der Spielversion nichts zu tun.
+
 ## Zweisprachig: Deutsch & Englisch (Pflicht)
 
 Das Spiel ist vollständig auf Deutsch **und** Englisch spielbar (Umschalten mit `T`, gespeichert unter `baalbarian.lang`). Jede Erweiterung oder Änderung muss beide Sprachen berücksichtigen:

@@ -4,6 +4,8 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
+const GAME_VERSION = '0.5';    // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+
 const VIEW_W = 960;
 const VIEW_H = 540;
 const ARENA_W = 1920;          // Arena = 2 Bildschirmbreiten

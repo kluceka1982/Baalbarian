@@ -2,6 +2,8 @@
 
 **Deutsch** · [English](#english)
 
+Aktuelle Version: **v0.5**
+
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
 Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixeln gezeichnet und pixelscharf hochskaliert, mit Farbstufen und Dithering statt weicher Verläufe, handgepixelten Sprites für den Barbaren und alle Monster (eigene Farbpaletten, Champions in Blutrot und Gold), einer eingebauten Pixelschrift (inkl. Umlaute), Mosaik-Übergängen und einem abschaltbaren Röhrenbild.
@@ -37,6 +39,8 @@ Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeic
 ---
 
 ## English
+
+Current version: **v0.5**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 

@@ -22,6 +22,7 @@ const I18N = {
     'title.lang': 'T – English',
     'title.crtOn': 'C – Röhrenbild an',
     'title.crtOff': 'C – Röhrenbild aus',
+    'title.version': 'v{v}',
 
     // Toasts
     'toast.soundOff': 'Ton aus (M)',
@@ -149,6 +150,7 @@ const I18N = {
     'title.lang': 'T – Deutsch',
     'title.crtOn': 'C – CRT filter on',
     'title.crtOff': 'C – CRT filter off',
+    'title.version': 'v{v}',
 
     'toast.soundOff': 'Sound off (M)',
     'toast.soundOn': 'Sound on (M)',

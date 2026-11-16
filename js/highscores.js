@@ -104,7 +104,7 @@ const Scores = (function () {
 
   function exportFile() {
     const now = new Date();
-    const data = { game: 'Baalbarian', version: 1, exported: now.toISOString(), scores: list };
+    const data = { game: 'Baalbarian', version: 1, gameVersion: GAME_VERSION, exported: now.toISOString(), scores: list };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const pad = (n) => String(n).padStart(2, '0');
