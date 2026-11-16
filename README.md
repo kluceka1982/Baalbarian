@@ -47,6 +47,48 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 - **Farbvarianten** sind eigene Bögen im selben Raster: `player-glow.png` (glühende Klinge bei voller Energie), `*-elite.png` (Champions), `brute-rage.png` und `brute-elite-rage.png` (unblockbarer Hieb der Brut). Sie sind optional – fehlt eine, nimmt das Spiel den normalen Bogen.
 - **Neu erzeugen:** `tools/sprite-export.html` im Browser öffnen; die Seite erzeugt alle Bögen, Vorlagen und `manifest.js` aus dem Generator (`tools/sprite-generator.js`) und bietet sie zum Herunterladen an. Achtung: Das überschreibt eigene Änderungen – vorher sichern.
 
+## Versionsverlauf
+
+Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+
+### v0.6 – Austauschbare Sprite-Bögen
+- Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jedem Grafikprogramm bearbeiten oder ersetzen.
+- Festes Raster pro Figur (gleiche Zellgröße, gemeinsamer Fußpunkt), Aufbau in `assets/sprites/manifest.js`, Zeichenvorlagen in `assets/sprites/guides/`.
+- Farbvarianten (glühende Klinge, Champions, Zorn der Brut) als eigene, optionale Bögen.
+- Spiegeln, weißer Treffer-Blitz und Auflösen laufen ohne Pixel-Lesen – das Spiel startet weiterhin per `file://`.
+- Generator und Export-Seite (`tools/`) erzeugen Bögen, Vorlagen und Manifest auf Wunsch neu.
+
+### v0.5 – Handgepixelte Sprites und Versionsnummer
+- Handgepixelte 16-Bit-Sprites ersetzen die alten Vektorfiguren.
+- Barbar mit 24 Bildern (Stehen, Laufen, Sprung, Ducken, Hieb, Tritt, Block, Treffer, Tod, Wirbel); die Klinge glüht bei voller Energie.
+- Ghul, Kultist (Schild als eigene Ebene), Skelettschütze und Brut mit je 7–9 Bildern, eigenen Farbpaletten und Champions in Blutrot und Gold; rote Zorn-Palette für die unblockbaren Hiebe der Brut.
+- Ducken ist so tief, dass Pfeile sichtbar über die Hörner fliegen.
+- Versionsnummer auf dem Titelbildschirm, im Pausemenü und im Highscore-Export.
+
+### v0.4 – 16-Bit-Optik im SNES-Stil
+- Die Welt wird in 480×270 Pixeln gezeichnet und ganzzahlig, pixelscharf hochskaliert.
+- Kulisse mit Farbstufen und Dithering statt weicher Verläufe, 15-Bit-Farben.
+- Eingebaute Pixelschrift inkl. Umlaute und Akzente (keine Webfonts mehr nötig).
+- HUD und Menüs als Fenster mit Bronze-Rahmen, segmentierten Leisten und Farbzyklus.
+- Mosaik-Übergang bei jedem Bildwechsel; Röhrenbild (Scanlines) mit **C** umschaltbar.
+
+### v0.3 – Ruhmeshalle
+- Bestenliste der besten 10 mit Namenseintrag am Spielende.
+- Ruhmeshalle über **R** im Titel- und Game-Over-Bild.
+- Export (**E**) als `.json`-Datei und Import (**I**) mit Zusammenführen der Listen.
+
+### v0.2 – Deutsch und Englisch
+- Alle Spieltexte auf Deutsch und Englisch, Umschalten mit **T** (gespeichert, erster Start nach Browsersprache).
+- Zahlen im Format der gewählten Sprache.
+
+### v0.1 – Erste spielbare Fassung
+- Arena-Brawler über zwei Bildschirmbreiten mit endlosen, immer stärkeren Wellen.
+- Kampf mit Hieb, Tritt und Block; perfekter Block kurz vor dem Treffer lädt Energie auf.
+- Spezialangriff Wirbel bei voller Energie; Kombo-Multiplikator für Punkte.
+- Vier Gegnertypen, die nach und nach erscheinen: Ghul, Schildkultist (Tritt bricht die Deckung), Skelettschütze (Pfeile auf Kopfhöhe – ducken oder blocken) und die gepanzerte Brut mit unblockbaren Hieben.
+- Elite-Welle alle fünf Wellen mit einem Champion.
+- Synthetisierter Ton, Pause- und Hilfebildschirm.
+
 ---
 
 ## English
@@ -95,3 +137,45 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 - **Guides:** `assets/sprites/guides/*-guide.png` show each sheet enlarged with frame names, ground line and the foot point marked in red.
 - **Colour variants** are separate sheets on the same grid: `player-glow.png` (glowing blade at full energy), `*-elite.png` (champions), `brute-rage.png` and `brute-elite-rage.png` (the Brood's unblockable blow). They are optional – if one is missing, the game uses the regular sheet.
 - **Regenerating:** open `tools/sprite-export.html` in your browser; it builds all sheets, guides and `manifest.js` from the generator (`tools/sprite-generator.js`) and offers them as downloads. Note: this overwrites your own edits – make a backup first.
+
+### Version history
+
+Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v0.6 – Replaceable sprite sheets
+- Every character lives as a PNG sheet in `assets/sprites/` and can be edited or replaced with any image editor.
+- Fixed grid per character (same cell size, shared foot point), layout in `assets/sprites/manifest.js`, drawing guides in `assets/sprites/guides/`.
+- Colour variants (glowing blade, champions, the Brood's rage) as separate, optional sheets.
+- Mirroring, the white hit flash and the dissolve effect work without reading pixels – the game still runs via `file://`.
+- Generator and export page (`tools/`) rebuild sheets, guides and manifest on demand.
+
+#### v0.5 – Hand-pixelled sprites and version number
+- Hand-pixelled 16-bit sprites replace the old vector figures.
+- Barbarian with 24 frames (idle, run, jump, crouch, slash, kick, block, hit, death, whirlwind); the blade glows at full energy.
+- Ghoul, cultist (shield on its own layer), skeleton archer and Brood with 7–9 frames each, their own palettes and champions in blood red and gold; a red rage palette marks the Brood's unblockable blows.
+- Crouching is low enough for arrows to visibly pass over the horns.
+- Version number on the title screen, in the pause menu and in the high-score export.
+
+#### v0.4 – SNES-style 16-bit look
+- The world is drawn at 480×270 pixels and scaled up by whole numbers, pixel-sharp.
+- Backdrop with colour bands and dithering instead of smooth gradients, 15-bit colours.
+- Built-in pixel font with umlauts and accents (no web fonts required).
+- HUD and menus as windows with bronze frames, segmented bars and colour cycling.
+- Mosaic transition on every screen change; CRT filter (scanlines) toggled with **C**.
+
+#### v0.3 – Hall of Legends
+- Top-10 high-score list with name entry at the end of a run.
+- Hall of Legends via **R** on the title and game-over screens.
+- Export (**E**) as a `.json` file and import (**I**) that merges both lists.
+
+#### v0.2 – German and English
+- All game text in German and English, switch with **T** (saved; first launch follows the browser language).
+- Numbers formatted for the chosen language.
+
+#### v0.1 – First playable build
+- Arena brawler spanning two screen widths with endless, ever-stronger waves.
+- Combat with slash, kick and block; a perfect block just before impact charges energy.
+- Whirlwind special attack at full energy; combo multiplier for points.
+- Four enemy types unlocked over time: ghoul, shield cultist (a kick breaks their guard), skeleton archer (arrows at head height – crouch or block) and the armoured Brood with unblockable blows.
+- Elite wave every fifth wave with a champion.
+- Synthesised sound, pause and help screens.
