@@ -9,9 +9,9 @@
      960×540-Spielraums), pixelscharf hochskaliert.
    - UI-Ebene direkt auf dem Bildschirm in 960er-Einheiten mit
      eingebauter Pixelschrift (js/pixelfont.js).
-   Figuren laufen durch einen Sprite-Pass: harte Kanten,
-   15-Bit-Farben, dunkle Kontur. Leuchteffekte werden danach
-   additiv darübergelegt.
+   Figuren sind handgezeichnete Pixel-Sprites (js/sprites.js),
+   gebacken beim Start. Leuchteffekte (Schwertspur, Wirbel,
+   Block, Auren) werden additiv darübergelegt.
    ========================================================= */
 
 const TORCH_X = [190, 650, 1270, 1730];
@@ -26,7 +26,6 @@ const Render = (() => {
   const RW = Math.ceil(VIEW_W + (ARENA_W - VIEW_W) * PAR_RUINS + 4);
   const BW = Math.ceil(ARENA_W * PAR_FRONT + VIEW_W + 200);
 
-  const SKIN = '#b87a4c', SKIN_D = '#8e5a36', FUR = '#5a3d26', LEATHER = '#3a2618', HAIR = '#22150d';
   const INK = '#06040a';           // Konturfarbe (fast schwarz)
   const MOSAIC_DUR = 0.4;
 
@@ -117,25 +116,8 @@ const Render = (() => {
     c.putImageData(img, 0, 0);
   }
 
-  function rr(c, x, y, w, h, r) {
-    c.beginPath();
-    c.moveTo(x + r, y);
-    c.arcTo(x + w, y, x + w, y + h, r);
-    c.arcTo(x + w, y + h, x, y + h, r);
-    c.arcTo(x, y + h, x, y, r);
-    c.arcTo(x, y, x + w, y, r);
-    c.closePath();
-  }
   function ell(c, x, y, rx, ry, rot = 0) {
     c.beginPath(); c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, Math.PI * 2);
-  }
-  function limb(c, x1, y1, x2, y2, w, col) {
-    c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
-  }
-  function limb3(c, x1, y1, x2, y2, x3, y3, w, col) {
-    c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.stroke();
   }
   // Rechteck auf dem Weltpixel-Raster (Einheiten, gerade Werte → ganze Pixel)
   function box(c, x, y, w, h, col) {
@@ -427,6 +409,7 @@ const Render = (() => {
   }
 
   function bake() {
+    Sprites.bake();
     const torch = [0.88, 0.94, 1].map((f) => makeGlow(240 * f, 240 * f, [
       [0, '#ff8232', 0.24], [0.4, '#ff5a1e', 0.09], [1, '#ff3c14', 0],
     ], 6));
@@ -462,21 +445,13 @@ const Render = (() => {
     crt = { pat, k };
   }
 
-  /* ---------------- Sprite-Pass ---------------- */
-  let capturing = false;
-  const fxQueue = [];
-  // Leuchteffekte: im Sprite-Pass vormerken (mit Transformation), sonst sofort zeichnen
-  function fx(c, fn) {
-    if (capturing) fxQueue.push({ m: c.getTransform(), a: c.globalAlpha, fn });
-    else fn(c);
-  }
-
+  /* ---------------- Sprite-Pass (Fackeln) ---------------- */
   let worldOX = 0, worldOY = 0;     // Weltpixel-Versatz (Kamera + Wackeln)
   const wset = (c) => c.setTransform(0.5, 0, 0, 0.5, worldOX, worldOY);
 
   /**
-   * Figur in den Sprite-Puffer zeichnen (Ursprung = Füße), dann:
-   * harte Kanten, 15-Bit-Farben, Kontur, optional Auflösen (alpha < 1).
+   * Vektorgezeichnetes Objekt (Fackel) in den Sprite-Puffer zeichnen (Ursprung = Fuß),
+   * dann harte Kanten, 15-Bit-Farben und Kontur.
    */
   function spriteDraw(x, y, draw, o = {}) {
     const c = S.c;
@@ -484,52 +459,60 @@ const Render = (() => {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     c.clearRect(0, 0, SPR_W, SPR_H);
     c.setTransform(0.5, 0, 0, 0.5, SPR_OX, SPR_OY);
-    fxQueue.length = 0;
-    capturing = true;
     draw(c);
-    capturing = false;
 
     const img = c.getImageData(0, 0, SPR_W, SPR_H), d = img.data;
     const solid = new Uint8Array(SPR_W * SPR_H);
-    const alpha = o.alpha === undefined ? 1 : o.alpha;
-    for (let py = 0, j = 0; py < SPR_H; py++) {
-      for (let px = 0; px < SPR_W; px++, j++) {
-        const i = j * 4;
-        if (d[i + 3] < 96 || (alpha < 1 && bayer(px, py) >= alpha)) { d[i + 3] = 0; continue; }
-        d[i + 3] = 255; solid[j] = 1;
-        d[i] = q5(d[i]); d[i + 1] = q5(d[i + 1]); d[i + 2] = q5(d[i + 2]);
-      }
+    for (let j = 0; j < SPR_W * SPR_H; j++) {
+      const i = j * 4;
+      if (d[i + 3] < 96) { d[i + 3] = 0; continue; }
+      d[i + 3] = 255; solid[j] = 1;
+      d[i] = q5(d[i]); d[i + 1] = q5(d[i + 1]); d[i + 2] = q5(d[i + 2]);
     }
-    if (o.outline !== null) {
-      const [or, og, ob] = hexRgb(o.outline || INK);
-      for (let py = 1, j; py < SPR_H - 1; py++) {
-        for (let px = 1; px < SPR_W - 1; px++) {
-          j = py * SPR_W + px;
-          if (solid[j]) continue;
-          if (solid[j - 1] || solid[j + 1] || solid[j - SPR_W] || solid[j + SPR_W]) {
-            const i = j * 4;
-            d[i] = or; d[i + 1] = og; d[i + 2] = ob; d[i + 3] = 255;
-          }
+    const [or, og, ob] = hexRgb(o.outline || INK);
+    for (let py = 1, j; py < SPR_H - 1; py++) {
+      for (let px = 1; px < SPR_W - 1; px++) {
+        j = py * SPR_W + px;
+        if (solid[j]) continue;
+        if (solid[j - 1] || solid[j + 1] || solid[j - SPR_W] || solid[j + SPR_W]) {
+          const i = j * 4;
+          d[i] = or; d[i + 1] = og; d[i + 2] = ob; d[i + 3] = 255;
         }
       }
     }
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.putImageData(img, 0, 0);
 
-    const dx = Math.round(x / 2) + worldOX - SPR_OX, dy = Math.round(y / 2) + worldOY - SPR_OY;
     const w = W.c;
     w.setTransform(1, 0, 0, 1, 0, 0);
-    w.drawImage(S.cv, dx, dy);
-    // vorgemerkte Leuchteffekte an derselben Stelle nachziehen
-    for (const f of fxQueue) {
-      w.save();
-      w.setTransform(f.m.a, f.m.b, f.m.c, f.m.d, f.m.e + dx, f.m.f + dy);
-      w.globalAlpha = f.a;
-      f.fn(w);
-      w.restore();
-    }
-    fxQueue.length = 0;
+    w.drawImage(S.cv, Math.round(x / 2) + worldOX - SPR_OX, Math.round(y / 2) + worldOY - SPR_OY);
     wset(w);
+  }
+
+  // gebackenes Bild an ganzer Weltpixel-Position (Bodenpunkt x/y in Einheiten)
+  function drawSpriteAt(c, s, x, y) {
+    if (!s) return;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(s.cv, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay);
+    c.restore();
+  }
+
+  // Erscheinen aus dem Portal: Sprite mit Bayer-Maske auflösen
+  function drawSpriteDissolve(c, s, x, y, alpha) {
+    if (!s || alpha <= 0) return;
+    const w = s.cv.width, h = s.cv.height, sc = S.c;
+    sc.setTransform(1, 0, 0, 1, 0, 0);
+    sc.globalAlpha = 1; sc.globalCompositeOperation = 'source-over';
+    sc.clearRect(0, 0, w, h);
+    sc.drawImage(s.cv, 0, 0);
+    const img = sc.getImageData(0, 0, w, h), d = img.data;
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) if (bayer(px, py) >= alpha) d[(py * w + px) * 4 + 3] = 0;
+    sc.putImageData(img, 0, 0);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(S.cv, 0, 0, w, h, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay, w, h);
+    c.restore();
   }
 
   function glow(c, L1, x, y, w, h, alpha = 1) {
@@ -618,13 +601,6 @@ const Render = (() => {
     c.restore();
   }
 
-  // Augen: mindestens ein ganzes Pixel, damit sie im Sprite-Pass nicht verschwinden
-  function glowEye(c, x, y, col, alert, r = 1.8) {
-    const s = Math.max(3, r * 2 + (alert ? 1.4 : 0));
-    c.fillStyle = alert ? '#ffffff' : col;
-    c.fillRect(x - s / 2, y - s / 2, s, s);
-  }
-
   function trailRaw(c, cx, cy, a0, a1, alpha, rgb, rad) {
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'butt';
     const al = stepA(alpha, 3);
@@ -638,7 +614,7 @@ const Render = (() => {
   }
   function drawTrail(c, cx, cy, a0, a1, alpha, rgb = '255,200,140', rad = 52) {
     if (a1 <= a0 || alpha <= 0) return;
-    fx(c, (cc) => trailRaw(cc, cx, cy, a0, a1, alpha, rgb, rad));
+    trailRaw(c, cx, cy, a0, a1, alpha, rgb, rad);
   }
 
   /* ---------------- der Barbar ---------------- */
@@ -700,342 +676,107 @@ const Render = (() => {
     return P;
   }
 
-  function drawLeg(c, hx, hy, a, bend, skin) {
-    const kx = hx + Math.sin(a) * 17, ky = hy + Math.cos(a) * 17;
-    const sa = a - bend;
-    const fx2 = kx + Math.sin(sa) * 18, fy = ky + Math.cos(sa) * 18;
-    limb3(c, hx, hy, kx, ky, fx2, fy, 9, skin);
-    // Fellstiefel
-    const mx = kx + Math.sin(sa) * 9, my = ky + Math.cos(sa) * 9;
-    limb(c, mx, my, fx2, fy, 10.5, FUR);
-    c.fillStyle = LEATHER; ell(c, fx2 + 3, fy - 1, 7, 4.5, -sa); c.fill();
-  }
-
-  function swordShape(c, len) {
-    c.beginPath(); c.moveTo(4, -4); c.lineTo(len - 9, -3.2); c.lineTo(len, 0); c.lineTo(len - 9, 3.2); c.lineTo(4, 4); c.closePath();
-  }
-  function drawSword(c, x, y, ang, glowing) {
-    c.save(); c.translate(x, y); c.rotate(ang);
-    const len = 58;
-    c.fillStyle = '#8a6a3a'; ell(c, -12, 0, 3.2, 3.2); c.fill();
-    c.fillStyle = LEATHER; c.fillRect(-11, -2.2, 11, 4.4);
-    c.fillStyle = '#c09048'; c.fillRect(0, -8, 4, 16);
-    // Klinge: flache Farbflächen statt Verlauf
-    c.fillStyle = '#9aa4b2'; swordShape(c, len); c.fill();
-    c.fillStyle = '#e8eef6'; c.fillRect(5, -4, len - 16, 2.5);
-    c.fillStyle = '#5c6470'; c.fillRect(5, 1.5, len - 16, 2.5);
-    if (glowing) {
-      fx(c, (cc) => {
-        cc.globalCompositeOperation = 'lighter';
-        cc.strokeStyle = 'rgba(255,150,50,0.8)'; cc.lineWidth = 3;
-        swordShape(cc, len); cc.stroke();
-      });
+  /* ---------------- Barbar als Pixel-Sprite ---------------- */
+  // welches Bild zeigt der Barbar gerade?
+  function playerFrame(p, t) {
+    if (p.dead) return p.deadT < 0.35 ? 'dieFall' : 'dieLie';
+    if (p.whirl) {
+      const a = (((p.whirl.t * 26) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      return 'whirl' + (Math.floor(a / (Math.PI / 2) + 0.5) % 4);
     }
-    c.restore();
+    if (p.attack) {
+      const a = p.attack, c = a.cfg, tt = a.t;
+      if (a.type === 'slash') {
+        if (tt < c.windup) return 'slashWind';
+        if (tt < c.windup + c.active) return 'slashHit';
+        if (tt < c.windup + c.active + c.recovery * 0.55) return 'slashFollow';
+        return 'idle0';
+      }
+      if (tt < c.windup) return 'kickWind';
+      if (tt < c.windup + c.active + c.recovery * 0.5) return 'kickHit';
+      return 'kickWind';
+    }
+    if (p.blocking) return 'block';
+    if (p.hurtT > 0) return 'hurt';
+    if (!p.onGround) return p.vy < 0 ? 'jumpUp' : 'fall';
+    if (p.crouching) return 'crouch';
+    if (Math.abs(p.vx) > 1) {
+      const ph = ((p.runPhase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      return 'run' + (Math.floor((ph / (Math.PI * 2)) * 6) % 6);
+    }
+    return Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0';
   }
 
-  function drawPlayer(c, p, t) {
+  // Leuchteffekte um den Barbaren (Schwertspur, Wirbelring, Blockschild)
+  function drawPlayerFx(c, p, t) {
+    if (p.dead) return;
     const P = playerPose(p, t);
-
-    const full = p.energy >= ENERGY.max && !p.dead;
-    if (full) {
-      const pulse = 0.7 + 0.3 * Math.sin(t * 8);
-      fx(c, (cc) => glow(cc, L.aura, 0, -42, 152, 152, pulse));
-    }
-
-    c.scale(p.facing, p.crouching ? 0.68 : 1);
-    if (p.dead) c.rotate(-Math.min(1, p.deadT * 2.4) * 1.5);
-    else c.rotate(P.lean);
-
-    const by = P.bob, hipY = -36 + by;
-
-    // Whirl-Ring
+    c.save();
+    c.translate(snap(p.x), snap(p.y));
+    c.scale(p.facing, 1);
     if (P.whirl) {
       const a = p.whirl.t * 26;
       drawTrail(c, 0, -42, a - 2.4, a, 1, '255,190,110', 62);
       drawTrail(c, 0, -42, a + Math.PI - 2.4, a + Math.PI, 0.8, '255,190,110', 62);
     }
-
-    drawLeg(c, -3, hipY, P.legB, P.bendB, SKIN_D);
-
-    const shX = 6, shY = -62 + by;
-    const handX = shX + Math.cos(P.arm) * 22, handY = shY + Math.sin(P.arm) * 22;
-    const bsx = -7, bsy = -62 + by;
-
-    if (!P.block) {
-      const bx = P.back[0], byy = P.back[1] + by;
-      limb3(c, bsx, bsy, (bsx + bx) / 2 - 2, (bsy + byy) / 2 + 2, bx, byy, 8, SKIN_D);
-      c.fillStyle = SKIN_D; ell(c, bx, byy, 4.5, 4.5); c.fill();
-    }
-
-    // Rumpf
-    c.fillStyle = SKIN;
-    c.beginPath();
-    c.moveTo(-9, hipY); c.lineTo(9, hipY); c.lineTo(14, -63 + by);
-    c.quadraticCurveTo(0, -70 + by, -13, -63 + by); c.closePath(); c.fill();
-    c.fillStyle = '#8a5434';
-    c.beginPath(); c.moveTo(-9, hipY); c.lineTo(-2, hipY); c.lineTo(-4, -64 + by); c.lineTo(-13, -63 + by); c.closePath(); c.fill();
-    c.fillStyle = '#d89a68'; c.fillRect(6, -60 + by, 6, 3);          // Lichtkante Brust
-    c.strokeStyle = '#7a4a2c'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(3, -50 + by); c.lineTo(9, -50 + by); c.moveTo(3, -45 + by); c.lineTo(9, -45 + by); c.stroke();
-    limb(c, -11, -63 + by, 9, -40 + by, 4, LEATHER);
-    // Gürtel & Lendenschurz
-    c.fillStyle = FUR;
-    c.beginPath();
-    c.moveTo(-11, hipY - 2); c.lineTo(11, hipY - 2); c.lineTo(10, hipY + 14);
-    c.lineTo(5, hipY + 10); c.lineTo(1, hipY + 16); c.lineTo(-4, hipY + 10); c.lineTo(-10, hipY + 15);
-    c.closePath(); c.fill();
-    c.fillStyle = '#2e1f14'; c.fillRect(-11, hipY - 5, 22, 5);
-    c.fillStyle = '#e0b850'; c.fillRect(1, hipY - 5, 5, 5);
-    // Fell-Schulter
-    c.fillStyle = FUR; ell(c, -6, -63 + by, 10, 6, -0.2); c.fill();
-    c.fillStyle = '#7a5838'; c.fillRect(-12, -67 + by, 10, 2.5);
-
-    // vorderes Bein / Tritt
-    if (P.kick > 0) drawLeg(c, 3, hipY, P.kick * 1.55, (1 - P.kick) * 1.3, SKIN);
-    else drawLeg(c, 3, hipY, P.legA, P.bendA, SKIN);
-
-    // Kopf
-    const hx = 3, hy = -76 + by;
-    c.fillStyle = SKIN_D; c.fillRect(-1, hy + 4, 7, 7);
-    c.fillStyle = HAIR;
-    c.beginPath(); c.moveTo(hx - 2, hy - 8); c.quadraticCurveTo(hx - 19, hy - 4, hx - 15, hy + 17);
-    c.lineTo(hx - 9, hy + 10); c.lineTo(hx - 6, hy + 18); c.lineTo(hx - 2, hy + 6); c.closePath(); c.fill();
-    c.fillStyle = SKIN; ell(c, hx, hy, 8, 9); c.fill();
-    c.fillStyle = HAIR;
-    c.beginPath(); c.moveTo(hx - 2, hy + 3); c.lineTo(hx + 8, hy + 2); c.lineTo(hx + 6, hy + 11); c.lineTo(hx, hy + 13); c.lineTo(hx - 4, hy + 7); c.closePath(); c.fill();
-    c.fillStyle = '#4a4f58'; c.beginPath(); c.arc(hx, hy - 2, 9.5, Math.PI, 0); c.closePath(); c.fill();
-    c.fillStyle = '#8a909c'; c.fillRect(hx - 10, hy - 4, 20, 3); c.fillRect(hx + 5, hy - 3, 3, 7);
-    c.fillStyle = '#b0b6c0'; c.fillRect(hx - 4, hy - 10, 6, 2.5);
-    c.fillStyle = '#e2d4b0';
-    c.beginPath(); c.moveTo(hx - 6, hy - 7); c.quadraticCurveTo(hx - 19, hy - 9, hx - 16, hy - 25); c.quadraticCurveTo(hx - 12, hy - 13, hx - 2, hy - 10); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(hx + 5, hy - 8); c.quadraticCurveTo(hx + 18, hy - 11, hx + 15, hy - 26); c.quadraticCurveTo(hx + 11, hy - 14, hx + 1, hy - 10); c.closePath(); c.fill();
-    c.fillStyle = p.dead ? '#3a2a20' : '#ffcf7a'; c.fillRect(hx + 3, hy - 1.5, 3.5, 3);
-
-    if (P.block) {
-      const bx = handX - 3, byy = handY + 4;
-      limb3(c, bsx, bsy, (bsx + bx) / 2, (bsy + byy) / 2 + 6, bx, byy, 8, SKIN_D);
-    }
-
-    // Schwertarm + Schwert
-    if (P.trail) drawTrail(c, shX, shY, P.trail[0], P.trail[1], P.trailA);
-    limb(c, shX, shY, handX, handY, 8.5, SKIN);
-    limb(c, shX + Math.cos(P.arm) * 13, shY + Math.sin(P.arm) * 13, shX + Math.cos(P.arm) * 20, shY + Math.sin(P.arm) * 20, 9.5, LEATHER);
-    drawSword(c, handX, handY, P.sword, full);
-    c.fillStyle = SKIN_D; ell(c, handX, handY, 4.6, 4.6); c.fill();
-
-    // Blockschild aus Licht
+    if (P.trail) drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA);
     if (P.block) {
       const pf = p.perfectFlash > 0, bf = p.blockFlash > 0;
       const rgb = pf ? '255,255,255' : '130,175,255';
       const a = pf ? 1 : bf ? 0.8 : (Math.floor(t * 8) % 2 ? 0.45 : 0.32);
-      fx(c, (cc) => {
-        cc.globalCompositeOperation = 'lighter';
-        cc.fillStyle = `rgba(${rgb},${a * 0.2})`;
-        cc.beginPath(); cc.moveTo(4, -46); cc.arc(4, -46, 40, -1.2, 1.2); cc.closePath(); cc.fill();
-        cc.strokeStyle = `rgba(${rgb},${a})`; cc.lineWidth = pf ? 6 : 4;
-        cc.beginPath(); cc.arc(4, -46, 40, -1.2, 1.2); cc.stroke();
-      });
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = `rgba(${rgb},${a * 0.2})`;
+      c.beginPath(); c.moveTo(4, -46); c.arc(4, -46, 40, -1.2, 1.2); c.closePath(); c.fill();
+      c.strokeStyle = `rgba(${rgb},${a})`; c.lineWidth = pf ? 6 : 4;
+      c.beginPath(); c.arc(4, -46, 40, -1.2, 1.2); c.stroke();
     }
+    c.restore();
+  }
+
+  function drawPlayerSprite(c, p, t) {
+    const full = p.energy >= ENERGY.max && !p.dead;
+    if (full) glow(c, L.aura, p.x, p.y - 42, 152, 152, 0.7 + 0.3 * Math.sin(t * 8));
+    drawSpriteAt(c, Sprites.get('player', playerFrame(p, t), { flip: p.facing < 0, pal: full ? 'glow' : 'normal' }), p.x, p.y);
+    drawPlayerFx(c, p, t);
   }
 
   /* ---------------- Gegner ---------------- */
   function windupK(e) { return e.state === 'windup' ? clamp(1 - e.t / e.T.windup, 0, 1) : 0; }
 
-  function drawGhoul(c, e, t, col) {
-    const moving = Math.abs(e.vx) > 5;
-    const run = Math.sin(e.animT * 12) * (moving ? 1 : 0.12);
-    const wk = windupK(e), atk = e.state === 'attack', stag = e.state === 'stagger';
-    const by = wk * 6 + Math.sin(e.animT * 4);
-    const SK = col('#76866f'), SKD = col('#4b5848'), SKL = col('#a2b294');
+  // Schrittbilder pro Sekunde beim Laufen
+  const WALK_FPS = { ghoul: 11, cultist: 6, archer: 7, brute: 5 };
 
-    limb3(c, -4, -26 + by, -10 - run * 6, -13 + by * 0.5, -6 - run * 9, 0, 6, SKD);
-    const bh = atk ? [38, -40] : wk ? [-2, -58] : [18 - run * 5, -10];
-    limb3(c, 8, -42 + by, 12, -28 + by, bh[0] - 4, bh[1], 5, SKD);
-
-    c.fillStyle = SK;
-    ell(c, 6, -36 + by, 17, 11, atk ? 0.2 : 0.55 - wk * 0.3 + (stag ? -0.4 : 0)); c.fill();
-    c.fillStyle = SKL;
-    for (let i = 0; i < 4; i++) { c.fillRect(-7 + i * 5, -46 + by - i * 1.5, 3, 3); }
-    c.fillStyle = SKD;
-    for (let i = 0; i < 3; i++) c.fillRect(2 + i * 5, -38 + by, 2, 8);
-
-    limb3(c, 2, -26 + by, 8 + run * 6, -13 + by * 0.5, 4 + run * 9, 0, 6.5, SK);
-
-    const hx = atk ? 28 : 22, hy = -44 + by - (atk ? 2 : 0);
-    c.fillStyle = SK; ell(c, hx, hy, 9, 8); c.fill();
-    c.fillStyle = SKL; c.fillRect(hx - 4, hy - 7, 8, 2.5);
-    c.fillStyle = col('#1a1012');
-    const open = atk || wk > 0.5 ? 5 : 2;
-    c.beginPath(); c.moveTo(hx + 2, hy + 3); c.lineTo(hx + 10, hy + 2 + open); c.lineTo(hx + 3, hy + 7); c.closePath(); c.fill();
-    glowEye(c, hx + 4, hy - 2, col('#c8ff7a'), wk > 0 || atk, 2);
-
-    const fh = atk ? [46, -38] : wk ? [4, -64] : [26 + run * 5, -12];
-    limb3(c, 12, -42 + by, 18, -30 + by, fh[0], fh[1], 5.5, SK);
-    c.strokeStyle = col('#e8e0c8'); c.lineWidth = 2.5;
-    for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(fh[0], fh[1]); c.lineTo(fh[0] + 7, fh[1] + i * 3.5 + 2); c.stroke(); }
+  function enemyFrame(e) {
+    const q = windupK(e);
+    switch (e.state) {
+      case 'windup':
+        if (e.type === 'archer') return 'draw' + Math.min(2, Math.floor(q * 3));
+        if (e.type === 'brute') return q < 0.35 ? 'windup0' : 'windup1';
+        return 'windup';
+      case 'attack': return e.type === 'archer' ? 'shoot' : 'attack';
+      case 'recover':
+        if (e.type !== 'archer') return 'recover';
+        if (e.t > e.T.recover - 0.3) return 'shoot';
+        break;
+      case 'stagger': return 'stagger';
+    }
+    if (Math.abs(e.vx) > 5) return 'walk' + (Math.floor(e.animT * WALK_FPS[e.type]) % 4);
+    return 'walk0';
   }
 
-  function drawCultist(c, e, t, col) {
-    const moving = Math.abs(e.vx) > 5;
-    const run = Math.sin(e.animT * 9) * (moving ? 1 : 0);
-    const wk = windupK(e), atk = e.state === 'attack', rec = e.state === 'recover';
-
-    c.fillStyle = col('#141018');
-    ell(c, -6 + run * 5, -2, 6, 3); c.fill();
-    ell(c, 6 - run * 5, -2, 6, 3); c.fill();
-
-    // Sichelarm (hinten)
-    let wa = 1.3;
-    if (wk > 0) wa = lerp(1.2, -2.4, easeOut(wk));
-    else if (atk) wa = 0.6;
-    else if (rec) wa = 0.9;
-    const sx = -4, sy = -58;
-    const hx = sx + Math.cos(wa) * 20, hy = sy + Math.sin(wa) * 20;
-    if (atk) drawTrail(c, sx, sy, -2.4, 0.6, 0.7, '220,120,120', 34);
-    limb(c, sx, sy, hx, hy, 6, col('#231c2b'));
-    c.save(); c.translate(hx, hy); c.rotate(wa - 0.2);
-    c.strokeStyle = col('#4a3a2a'); c.lineWidth = 3; c.beginPath(); c.moveTo(-4, 0); c.lineTo(16, 0); c.stroke();
-    c.strokeStyle = col('#c4cad2'); c.lineWidth = 3.5; c.beginPath(); c.arc(16, -9, 10, Math.PI * 0.5, Math.PI * 1.6, true); c.stroke();
-    c.restore();
-
-    // Robe
-    c.fillStyle = col('#2a2233');
-    c.beginPath(); c.moveTo(-17, 0); c.lineTo(17, 0); c.lineTo(11, -62); c.lineTo(-11, -62); c.closePath(); c.fill();
-    c.fillStyle = col('#3a3046'); c.fillRect(2, -60, 4, 56);
-    c.fillStyle = col('#1c1624'); c.fillRect(-8, -30, 3, 28);
-    c.fillStyle = col('#8a2434'); c.fillRect(-17, -5, 34, 4); c.fillRect(-11, -36, 22, 4);
-
-    // Kapuze
-    c.fillStyle = col('#1f1828');
-    c.beginPath(); c.moveTo(-12, -58); c.quadraticCurveTo(-13, -86, 3, -88); c.quadraticCurveTo(16, -82, 13, -58); c.closePath(); c.fill();
-    c.fillStyle = col('#30283c'); c.fillRect(-6, -84, 8, 3);
-    c.fillStyle = '#050308'; ell(c, 7, -70, 5.5, 7); c.fill();
-    glowEye(c, 5, -71, col('#ff6a3a'), wk > 0 || atk, 1.4);
-    glowEye(c, 10, -71, col('#ff6a3a'), wk > 0 || atk, 1.4);
-
-    // Schild
-    const broken = e.shieldBroken > 0;
-    const aside = wk > 0 || atk || rec;
+  // Leuchtspuren der Gegner-Angriffe
+  function drawEnemyFx(c, e) {
+    if (e.state !== 'attack' || (e.type !== 'cultist' && e.type !== 'brute')) return;
     c.save();
-    if (broken) { c.translate(12, -14); c.rotate(1.15); }
-    else if (aside) { c.translate(4, -38); c.rotate(-0.4); }
-    else c.translate(17, -40);
-    limb(c, -10, -16, -2, 0, 5, col('#231c2b'));
-    rr(c, -7, -26, 14, 52, 5);
-    c.fillStyle = col('#454a56'); c.fill();
-    c.strokeStyle = broken ? (Math.floor(t * 12) % 2 ? '#ffb050' : '#ff7a2a') : col('#9aa0ac');
-    c.lineWidth = 2.5; c.stroke();
-    c.fillStyle = col('#5a606c'); c.fillRect(-5, -24, 3, 48);
-    c.fillStyle = col('#8a1a1a'); ell(c, 0, 0, 4, 4); c.fill();
-    c.fillStyle = col('#8a1a1a'); c.fillRect(-1.5, -18, 3, 11); c.fillRect(-1.5, 7, 3, 11);
-    if (broken) {
-      c.strokeStyle = '#120c10'; c.lineWidth = 2.5;
-      c.beginPath(); c.moveTo(-6, -14); c.lineTo(1, -4); c.lineTo(-3, 6); c.lineTo(5, 16); c.stroke();
+    c.translate(snap(e.x), snap(e.y));
+    c.scale(e.facing, 1);
+    if (e.type === 'cultist') drawTrail(c, -6, -46, -2.4, 0.6, 0.7, '220,120,120', 34);
+    else {
+      const aa = lerp(-2.2, 1.0, clamp(1 - e.t / e.T.active, 0, 1));
+      drawTrail(c, 26, -86, -2.2, aa, 0.9, e.unblockable ? '255,60,40' : '220,220,230', 60);
     }
     c.restore();
   }
-
-  function drawArcher(c, e, t, col) {
-    const moving = Math.abs(e.vx) > 5;
-    const run = Math.sin(e.animT * 10) * (moving ? 1 : 0);
-    const wk = windupK(e);
-    const BONE = col('#d8d0bc'), BD = col('#8f8878');
-
-    // zerrissener Umhang
-    c.fillStyle = col('#2a2434');
-    c.beginPath(); c.moveTo(-2, -66); c.lineTo(-17, -30); c.lineTo(-11, -34); c.lineTo(-15, -20); c.lineTo(-6, -32); c.lineTo(-3, -40); c.closePath(); c.fill();
-
-    limb3(c, -2, -34, -4 - run * 6, -17, -3 - run * 9, 0, 4, BD);
-    limb3(c, 2, -34, 4 + run * 6, -17, 3 + run * 9, 0, 4, BONE);
-    c.fillStyle = BONE; ell(c, 0, -35, 7, 3.5); c.fill();
-    limb(c, 0, -35, 2, -60, 3.5, BONE);
-    c.strokeStyle = BONE; c.lineWidth = 2.5;
-    for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(3, -57 + i * 5, 7 - i, 2.2, 0, 0, Math.PI); c.stroke(); }
-
-    c.fillStyle = BONE; ell(c, 4, -68, 7, 7.5); c.fill();
-    c.fillStyle = BD; c.fillRect(2, -63, 8, 4);
-    c.fillStyle = '#120e14'; c.fillRect(4, -71.5, 5, 5);
-    glowEye(c, 6.5, -69, col('#7ad0ff'), wk > 0, 1.3);
-
-    const bowX = 20, bowY = -ARROW.height;
-    const pull = wk > 0 ? easeOut(wk) : 0;
-    const tipX = bowX - 10 + 24 * Math.cos(1.15), tipDy = 24 * Math.sin(1.15);
-    const sx = tipX - pull * 16;
-    limb(c, 0, -58, sx, bowY, 3, BD);
-    c.strokeStyle = col('#7a5232'); c.lineWidth = 3.5;
-    c.beginPath(); c.arc(bowX - 10, bowY, 24, -1.15, 1.15); c.stroke();
-    c.strokeStyle = col('#d8d0c0'); c.lineWidth = 2;
-    c.beginPath(); c.moveTo(tipX, bowY - tipDy); c.lineTo(sx, bowY); c.lineTo(tipX, bowY + tipDy); c.stroke();
-    if (pull > 0) {
-      limb(c, sx, bowY, sx + 34, bowY, 2.5, col('#8a6a4a'));
-      c.fillStyle = col('#c8ccd2');
-      c.beginPath(); c.moveTo(sx + 34, bowY - 4); c.lineTo(sx + 42, bowY); c.lineTo(sx + 34, bowY + 4); c.fill();
-    }
-    limb(c, 3, -58, bowX + 12, bowY, 3, BONE);
-  }
-
-  function drawBrute(c, e, t, col) {
-    const moving = Math.abs(e.vx) > 5;
-    const run = Math.sin(e.animT * 6) * (moving ? 1 : 0);
-    const wk = windupK(e), atk = e.state === 'attack', rec = e.state === 'recover';
-    const SK = col('#5f6a75'), SKD = col('#434b54'), SKL = col('#8a96a2'), IRON = col('#33363d');
-    const by = wk * 4 + Math.sin(e.animT * 2.5) * 1.5;
-
-    limb3(c, -10, -48, -12 - run * 6, -24, -12 - run * 10, -2, 14, SKD);
-    limb3(c, 10, -48, 12 + run * 6, -24, 12 + run * 10, -2, 14, SK);
-    c.fillStyle = col('#1e1a1e'); ell(c, -10 - run * 10, -3, 10, 5); c.fill(); ell(c, 14 + run * 10, -3, 10, 5); c.fill();
-
-    limb3(c, -20, -86 + by, -28, -66 + by, -24, -48 + by, 12, SKD);
-
-    c.fillStyle = col('#3a2a22');
-    c.beginPath(); c.moveTo(-18, -52); c.lineTo(20, -52); c.lineTo(16, -28); c.lineTo(2, -34); c.lineTo(-14, -30); c.closePath(); c.fill();
-
-    c.fillStyle = SK;
-    c.beginPath(); c.moveTo(-20, -48 + by); c.lineTo(22, -48 + by); c.lineTo(30, -92 + by);
-    c.quadraticCurveTo(4, -104 + by, -26, -92 + by); c.closePath(); c.fill();
-    c.fillStyle = col('#6d7884'); ell(c, 6, -64 + by, 16, 13); c.fill();
-    c.fillStyle = SKL; c.fillRect(4, -94 + by, 18, 3);
-    limb(c, -22, -90 + by, 22, -52 + by, 5, IRON);
-    c.strokeStyle = col('#2a2028'); c.lineWidth = 2;
-    c.beginPath(); c.moveTo(-10, -78 + by); c.lineTo(-2, -70 + by); c.moveTo(-8, -72 + by); c.lineTo(-4, -76 + by); c.stroke();
-
-    c.fillStyle = SK; ell(c, 10, -102 + by, 10, 10); c.fill();
-    c.fillStyle = IRON; rr(c, 6, -111 + by, 15, 17, 3); c.fill();
-    c.fillStyle = col('#5a5e68'); c.fillRect(8, -110 + by, 11, 2.5);
-    const eyeCol = e.unblockable && (wk > 0 || atk) ? '#ff3030' : '#ffcc33';
-    c.fillStyle = eyeCol; c.fillRect(9, -105.5 + by, 11, 3);
-    if (wk > 0 || atk) { c.fillStyle = '#fff0b0'; c.fillRect(12, -105.5 + by, 4, 3); }
-
-    c.fillStyle = IRON; ell(c, 22, -90 + by, 13, 8); c.fill();
-    c.fillStyle = col('#9aa0ac');
-    for (let i = 0; i < 3; i++) {
-      const px = 12 + i * 8;
-      c.beginPath(); c.moveTo(px, -95 + by); c.lineTo(px + 3, -106 + by); c.lineTo(px + 6, -95 + by); c.fill();
-    }
-
-    let aa = 0.9;
-    if (wk > 0) aa = lerp(0.9, -2.2, easeOut(wk));
-    else if (atk) aa = lerp(-2.2, 1.0, clamp(1 - e.t / e.T.active, 0, 1));
-    else if (rec) aa = 1.1;
-    const shx = 20, shy = -86 + by;
-    const hx = shx + Math.cos(aa) * 30, hy = shy + Math.sin(aa) * 30;
-    if (atk) drawTrail(c, shx, shy, -2.2, aa, 0.9, e.unblockable ? '255,60,40' : '220,220,230', 60);
-    limb(c, shx, shy, hx, hy, 12, SK);
-    c.save(); c.translate(hx, hy); c.rotate(aa - 0.4);
-    c.fillStyle = col('#3a2618'); c.fillRect(-6, -2.5, 22, 5);
-    c.beginPath(); c.moveTo(14, -10); c.lineTo(60, -14); c.lineTo(64, 6); c.lineTo(14, 6); c.closePath();
-    c.fillStyle = col('#7c828c'); c.fill();
-    c.fillStyle = col('#d8dce2'); c.fillRect(14, 3, 50, 3);
-    if (e.unblockable && (wk > 0 || atk)) {
-      c.strokeStyle = Math.floor(t * 20) % 2 ? '#ff2a1a' : '#ff8a5a'; c.lineWidth = 4;
-      c.beginPath(); c.moveTo(14, -10); c.lineTo(60, -14); c.lineTo(64, 6); c.lineTo(14, 6); c.closePath(); c.stroke();
-    }
-    c.restore();
-    c.fillStyle = SK; ell(c, hx, hy, 7, 7); c.fill();
-  }
-
-  const DRAWERS = { ghoul: drawGhoul, cultist: drawCultist, archer: drawArcher, brute: drawBrute };
 
   function drawEnemy(c, e, t) {
     shadow(c, e.x, e.w * 0.6, GROUND_Y - e.y);
@@ -1045,11 +786,21 @@ const Render = (() => {
       const rad = e.h * 0.85;
       glow(c, red ? L.redAura : L.eliteAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, pulse * e.spawnAlpha);
     }
-    const col = e.flash > 0 ? () => '#ffffff' : (x) => x;
-    spriteDraw(e.x, e.y, (sc) => {
-      sc.scale(e.facing * e.scale, e.scale);
-      DRAWERS[e.type](sc, e, t, col);
-    }, { alpha: e.spawnAlpha });
+    let pal = e.elite ? 'elite' : 'normal';
+    if (red && Math.floor(t * 12) % 2 === 0) pal = e.elite ? 'eliteRage' : 'rage';
+    const o = { flip: e.facing < 0, pal, white: e.flash > 0 };
+    const layers = [Sprites.get(e.type, enemyFrame(e), o)];
+    if (e.type === 'cultist') {
+      // Schild vorn; beim Angriff zur Seite genommen und hinter dem Körper
+      const busy = e.state === 'windup' || e.state === 'attack' || e.state === 'recover';
+      const sh = Sprites.get('shield', e.shieldBroken > 0 ? 'broken' : busy ? 'aside' : 'up', o);
+      if (busy && e.shieldBroken <= 0) layers.unshift(sh); else layers.push(sh);
+    }
+    for (const s of layers) {
+      if (e.spawnAlpha < 1) drawSpriteDissolve(c, s, e.x, e.y, e.spawnAlpha);
+      else drawSpriteAt(c, s, e.x, e.y);
+    }
+    drawEnemyFx(c, e);
   }
 
   // Ankündigung & Lebensleiste – auf der UI-Ebene (Kamera-Koordinaten)
@@ -1535,7 +1286,7 @@ const Render = (() => {
     for (const e of g.enemies) if (e.x > camX - 150 && e.x < camX + VIEW_W + 150) drawEnemy(c, e, t);
     shadow(c, p.x, 22, GROUND_Y - p.y);
     const blinkOff = p.invuln > 0 && !p.dead && Math.floor(t * 18) % 2 === 0;
-    if (!blinkOff) spriteDraw(p.x, p.y, (sc) => drawPlayer(sc, p, t));
+    if (!blinkOff) drawPlayerSprite(c, p, t);
     drawArrows(c, g);
     drawAimLines(c, g);
     drawParticles(c, g);
