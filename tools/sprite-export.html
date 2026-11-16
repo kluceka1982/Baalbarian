@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baalbarian – Sprite-Export</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #15111b; color: #e8dcc8; font: 14px/1.5 system-ui, sans-serif; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    p { margin: 4px 0 12px; color: #b8a890; max-width: 900px; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 24px; }
+    button, a.dl { background: #3e3446; color: #f2e4c8; border: 1px solid #8a7a6a; padding: 6px 12px; font: inherit; cursor: pointer; text-decoration: none; }
+    button:hover, a.dl:hover { background: #5a4e60; }
+    section { margin: 0 0 28px; }
+    h2 { font-size: 16px; margin: 0 0 6px; }
+    .meta { color: #9a8fa0; font-family: monospace; font-size: 12px; margin-bottom: 8px; }
+    .sheets { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+    figure { margin: 0; }
+    figcaption { font-family: monospace; font-size: 12px; color: #c8b8a0; margin: 4px 0; }
+    canvas { image-rendering: pixelated; background: #2a2234; display: block; }
+    textarea { width: 100%; max-width: 900px; height: 180px; background: #0e0b12; color: #d8c8b0; border: 1px solid #4a3e58; font: 12px monospace; }
+  </style>
+</head>
+<body>
+  <h1>Baalbarian – Sprite-Export</h1>
+  <p>
+    Erzeugt die Sprite-Bögen neu aus dem Generator (<code>tools/sprite-generator.js</code>).
+    Die heruntergeladenen Dateien gehören nach <code>assets/sprites/</code> (Vorlagen nach <code>assets/sprites/guides/</code>).
+    Achtung: Das überschreibt eigene Änderungen an den Bögen – vorher sichern.<br>
+    Regenerates the sprite sheets from the generator. Put the downloaded files into <code>assets/sprites/</code>
+    (guides into <code>assets/sprites/guides/</code>). This overwrites your own edits – make a backup first.
+  </p>
+  <div class="bar">
+    <button id="all">Alle herunterladen / Download all</button>
+    <a class="dl" id="manifest" download="manifest.js">manifest.js</a>
+  </div>
+  <div id="out"></div>
+  <h2>manifest.js</h2>
+  <textarea id="mtext" readonly></textarea>
+
+  <script src="../js/config.js"></script>
+  <script src="sprite-generator.js"></script>
+  <script>
+    'use strict';
+    const out = document.getElementById('out');
+    const files = SpriteGen.files();
+    const SCALE = 3;
+
+    for (const type of SpriteGen.types()) {
+      const m = SpriteGen.manifest(type);
+      const sec = document.createElement('section');
+      sec.innerHTML = `<h2>${type}</h2><div class="meta">cell ${m.cell.join('×')} · foot [${m.foot}] · ${m.frames.length} frames: ${m.frames.join(', ')}</div><div class="sheets"></div>`;
+      const box = sec.querySelector('.sheets');
+      for (const f of files.filter((f) => f.name === m.sheet || Object.values(m.variants).includes(f.name))) {
+        const fig = document.createElement('figure');
+        const view = document.createElement('canvas');
+        view.width = f.canvas.width * SCALE; view.height = f.canvas.height * SCALE;
+        const c = view.getContext('2d'); c.imageSmoothingEnabled = false;
+        c.drawImage(f.canvas, 0, 0, view.width, view.height);
+        const cap = document.createElement('figcaption');
+        const a = document.createElement('a');
+        a.className = 'dl'; a.textContent = f.name; a.download = f.name; a.href = f.canvas.toDataURL('image/png');
+        cap.appendChild(a);
+        fig.append(cap, view);
+        box.appendChild(fig);
+      }
+      out.appendChild(sec);
+    }
+
+    const mjs = SpriteGen.manifestJs();
+    document.getElementById('mtext').value = mjs;
+    document.getElementById('manifest').href = URL.createObjectURL(new Blob([mjs], { type: 'text/javascript' }));
+
+    // Alle Dateien nacheinander herunterladen (Vorlagen als guides-…png)
+    document.getElementById('all').addEventListener('click', async () => {
+      const list = [...files.map((f) => ({ name: f.name.replace('/', '-'), href: f.canvas.toDataURL('image/png') })),
+        { name: 'manifest.js', href: document.getElementById('manifest').href }];
+      for (const f of list) {
+        const a = document.createElement('a');
+        a.href = f.href; a.download = f.name;
+        document.body.appendChild(a); a.click(); a.remove();
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    });
+  </script>
+</body>
+</html>

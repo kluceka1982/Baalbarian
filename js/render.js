@@ -409,7 +409,6 @@ const Render = (() => {
   }
 
   function bake() {
-    Sprites.bake();
     const torch = [0.88, 0.94, 1].map((f) => makeGlow(240 * f, 240 * f, [
       [0, '#ff8232', 0.24], [0.4, '#ff5a1e', 0.09], [1, '#ff3c14', 0],
     ], 6));
@@ -498,20 +497,35 @@ const Render = (() => {
     c.restore();
   }
 
-  // Erscheinen aus dem Portal: Sprite mit Bayer-Maske auflösen
+  /*
+   * Erscheinen aus dem Portal: Sprite mit Bayer-Maske auflösen.
+   * Nur Compositing (destination-in), kein Auslesen von Pixeln – die Sprites
+   * sind Bilddateien und dürfen per file:// nicht gelesen werden.
+   * Eigener Puffer D, damit S (Fackeln, wird gelesen) nie „verunreinigt“ wird.
+   */
+  const D = mkCanvas(128, 128);
+  const MASKS = Array.from({ length: 17 }, (_, lvl) => {
+    const m = document.createElement('canvas');
+    m.width = 4; m.height = 4;
+    const mc = m.getContext('2d');
+    mc.fillStyle = '#fff';
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (BAYER[y * 4 + x] < lvl / 16) mc.fillRect(x, y, 1, 1);
+    return D.c.createPattern(m, 'repeat');
+  });
   function drawSpriteDissolve(c, s, x, y, alpha) {
     if (!s || alpha <= 0) return;
-    const w = s.cv.width, h = s.cv.height, sc = S.c;
-    sc.setTransform(1, 0, 0, 1, 0, 0);
-    sc.globalAlpha = 1; sc.globalCompositeOperation = 'source-over';
-    sc.clearRect(0, 0, w, h);
-    sc.drawImage(s.cv, 0, 0);
-    const img = sc.getImageData(0, 0, w, h), d = img.data;
-    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) if (bayer(px, py) >= alpha) d[(py * w + px) * 4 + 3] = 0;
-    sc.putImageData(img, 0, 0);
+    const w = s.cv.width, h = s.cv.height, dc = D.c;
+    dc.setTransform(1, 0, 0, 1, 0, 0);
+    dc.globalCompositeOperation = 'source-over';
+    dc.clearRect(0, 0, w, h);
+    dc.drawImage(s.cv, 0, 0);
+    dc.globalCompositeOperation = 'destination-in';
+    dc.fillStyle = MASKS[Math.round(clamp(alpha, 0, 1) * 16)];
+    dc.fillRect(0, 0, w, h);
+    dc.globalCompositeOperation = 'source-over';
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(S.cv, 0, 0, w, h, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay, w, h);
+    c.drawImage(D.cv, 0, 0, w, h, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay, w, h);
     c.restore();
   }
 
