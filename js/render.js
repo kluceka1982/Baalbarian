@@ -977,18 +977,38 @@ const Render = (() => {
     return w;
   }
 
-  // Tastenbeschriftung; '{space}' wird je nach Sprache ersetzt
-  const keyLabel = (q) => (q === '{space}' ? tr('key.space') : q === '{shift}' ? tr('key.shift') : q);
+  const keyW = (c, q) => snap(Math.max(24, measure(c, q, 1) + 14));
+
+  // Tastenbeschriftungen zu Aktions-IDs aus i18n ('slash', 'left' …) bzw. festen Tasten ('pause', 'help').
+  // all: bei einer einzelnen Aktion beide Belegungen zeigen, solange sie in maxW passen.
+  function keyCaps(c, ids, all = false, maxW = Infinity) {
+    let out = [];
+    for (const id of ids) {
+      if (ACTIONS.includes(id)) {
+        const ls = Controls.actionLabels(id);
+        if (!ls.length) out.push(tr('key.none'));
+        else if (all && ids.length === 1) out.push(...ls);
+        else out.push(ls[0]);
+      } else if (KEYS[id]) {
+        // feste Taste; im Kampf belegte Codes überspringen (dort hat die Kampfaktion Vorrang)
+        out.push(Controls.label(KEYS[id].find((k) => !Controls.isBound(k)) || KEYS[id][0]));
+      } else out.push(id);
+    }
+    out = [...new Set(out)];
+    const width = () => out.reduce((s, q) => s + keyW(c, q) + 4, 0);
+    while (out.length > 1 && width() > maxW) out.pop();
+    return out;
+  }
 
   function drawStrip(c, y, alpha) {
     if (alpha <= 0) return;
     c.save();
     c.globalAlpha = stepA(alpha);
     let total = 0;
-    const parts = tr('strip').map(([rawKeys, label]) => {
-      const keys = rawKeys.map(keyLabel);
+    const parts = tr('strip').map(([ids, label]) => {
+      const keys = keyCaps(c, ids);
       let w = 0;
-      keys.forEach((q) => { w += snap(Math.max(24, measure(c, q, 1) + 14)) + 4; });
+      keys.forEach((q) => { w += keyW(c, q) + 4; });
       w += measure(c, label, 1) + 6;
       total += w + 14;
       return { keys, label };
@@ -1133,7 +1153,9 @@ const Render = (() => {
     text(c, tr('title.lang'), VIEW_W - 16, 38, corner);
     text(c, g.crt ? tr('title.crtOff') : tr('title.crtOn'), VIEW_W - 16, 54, corner);
     text(c, tr('scores.open'), VIEW_W - 16, 70, corner);
+    text(c, tr('title.bindings'), VIEW_W - 16, 86, corner);
     text(c, tr('title.version', { v: GAME_VERSION }), 16, 22, { ...corner, align: 'left' });
+    text(c, tr('title.mode', { mode: tr('mode.' + Controls.mode) }), 16, 38, { ...corner, align: 'left' });
   }
 
   function wrap(c, str, x, y, maxW, lh, o) {
@@ -1150,9 +1172,9 @@ const Render = (() => {
   }
 
   function drawControlRows(c, x, y, rowH) {
-    for (const [keys, label, sub] of tr('controls.rows')) {
+    for (const [ids, label, sub] of tr('controls.rows')) {
       let kx = x;
-      for (const q of keys) kx += drawKey(c, keyLabel(q), kx, y) + 4;
+      for (const q of keyCaps(c, ids, true, 104)) kx += drawKey(c, q, kx, y) + 4;
       const tx = x + 110;
       const lw = text(c, label, tx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
       if (sub) text(c, '– ' + sub, tx + lw + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: '#a89fae' });
@@ -1192,9 +1214,76 @@ const Render = (() => {
     overlay(c, 'rgba(0,0,0,0.55)');
     snesWindow(c, VIEW_W / 2 - 290, 66, 580, 410);
     text(c, tr('pause.title'), VIEW_W / 2, 128, { scale: 4, color: LOGO, glow: '#6a0a0a' });
-    drawControlRows(c, VIEW_W / 2 - 250, 170, 30);
-    text(c, tr('pause.resume'), VIEW_W / 2, 448, { scale: 2, color: '#ffd9a0' });
+    drawControlRows(c, VIEW_W / 2 - 250, 166, 29);
+    text(c, tr('pause.resume'), VIEW_W / 2, 436, { scale: 2, color: '#ffd9a0' });
+    text(c, tr('pause.bindings'), VIEW_W / 2, 458, { scale: 1, color: '#a89fae' });
     text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, 464, { scale: 1, align: 'right', color: '#6a6070' });
+  }
+
+  // Tastenbelegung: Zeile 0 = Modus, dann eine Zeile je Aktion mit zwei Plätzen
+  function drawBindings(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.55)');
+    const pw = 700, ph = 484, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('bind.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, py + 64, 140);
+
+    const b = g.bind;
+    const lx = px + 50, c1 = px + 420, c2 = px + 570;
+    const hl = (y, on) => {          // Zeilenhintergrund der Auswahl
+      fill(c, px + 36, y - 13, pw - 72, 26, on ? '#3e2014' : '#1e1628');
+      if (on) { fill(c, px + 36, y - 13, pw - 72, 2, '#b07a3a'); fill(c, px + 36, y + 11, pw - 72, 2, '#b07a3a'); }
+    };
+
+    // Modus
+    const my = py + 98;
+    hl(my, b.row === 0);
+    text(c, tr('bind.mode'), lx, my, { scale: 2, align: 'left', baseline: 'middle', color: '#ffb35a' });
+    const mt = tr('mode.' + Controls.mode);
+    const mcx = (c1 + c2) / 2;
+    text(c, mt, mcx, my, { scale: 2, baseline: 'middle', color: b.row === 0 ? '#ffd9a0' : '#f4e4c4' });
+    if (b.row === 0) {
+      const half = measure(c, mt, 2) / 2 + 22;
+      text(c, '◀', mcx - half, my, { scale: 2, baseline: 'middle', color: '#ffb35a' });
+      text(c, '▶', mcx + half, my, { scale: 2, baseline: 'middle', color: '#ffb35a' });
+    }
+
+    // Kopfzeile
+    const hy = py + 136;
+    const head = { scale: 1, color: '#9a8fa0', baseline: 'middle' };
+    text(c, tr('bind.col.action'), lx, hy, { ...head, align: 'left' });
+    text(c, tr('bind.col.key1'), c1, hy, head);
+    text(c, tr('bind.col.key2'), c2, hy, head);
+    fill(c, px + 40, hy + 8, pw - 80, 2, '#4a3a50');
+
+    const set = Controls.binds[Controls.mode];
+    const rowH = 28, y0 = hy + 30;
+    ACTIONS.forEach((a, i) => {
+      const y = y0 + i * rowH, row = i + 1, sel = b.row === row;
+      if (sel || i % 2 === 0) hl(y, sel);
+      text(c, tr('bind.action.' + a), lx, y, { scale: 2, align: 'left', baseline: 'middle', color: sel ? '#ffd9a0' : '#f4e4c4' });
+      [c1, c2].forEach((cx, slot) => {
+        const cur = sel && b.col === slot;
+        if (cur && b.capturing) {
+          if (Math.floor(t * 4) % 2 === 0) drawKey(c, '…', cx - 12, y);
+          return;
+        }
+        const code = set[a][slot];
+        if (cur) frame(c, cx - 62, y - 15, 124, 30, '#ffc070', '#8a4a18');
+        if (code) {
+          const q = Controls.label(code);
+          drawKey(c, q, cx - keyW(c, q) / 2, y);
+        } else text(c, tr('key.none'), cx, y, { scale: 1, baseline: 'middle', color: '#6a6070' });
+      });
+    });
+
+    const fy = py + ph - 46;
+    if (b.capturing) {
+      if (blink(t, 1.4, 0.72)) text(c, tr(Controls.mode === 'mouse' ? 'bind.waitingMouse' : 'bind.waiting'), VIEW_W / 2, fy, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
+    } else {
+      text(c, tr('bind.help'), VIEW_W / 2, fy, { scale: 1, color: '#c8b8a0' });
+      text(c, tr(g.bindingsFrom === 'PAUSED' ? 'bind.backPause' : 'bind.back'), VIEW_W / 2, py + ph - 24, { scale: 1, color: '#9a8fa0' });
+    }
   }
 
   function drawGameOver(c, g, t) {
@@ -1409,6 +1498,10 @@ const Render = (() => {
         break;
       case 'SCORES':
         drawScores(screen, g, t);
+        break;
+      case 'BINDINGS':
+        if (g.bindingsFrom === 'PAUSED') drawHUD(screen, g, t);
+        drawBindings(screen, g, t);
         break;
     }
 

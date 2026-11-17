@@ -100,10 +100,10 @@ class Player {
       return;
     }
 
-    const left = Input.isDown(KEYS.left), right = Input.isDown(KEYS.right);
+    const left = Controls.down('left'), right = Controls.down('right');
 
     // --- Spezialattacke ---
-    if (Input.wasPressed(KEYS.special) && !this.whirl) {
+    if (Controls.pressed('special') && !this.whirl) {
       if (this.energy >= ENERGY.max) this.startWhirl(g);
       else {
         Sfx.denied();
@@ -112,11 +112,11 @@ class Player {
     }
 
     // --- Ausweichrolle ---
-    if (Input.wasPressed(KEYS.dodge)) this.tryDodge(g, left, right);
+    if (Controls.pressed('dodge')) this.tryDodge(g, left, right);
 
     // --- Angriffe (gepuffert) ---
-    if (Input.wasPressed(KEYS.slash)) this.buffer = { type: 'slash', t: PLAYER.buffer };
-    if (Input.wasPressed(KEYS.kick)) this.buffer = { type: 'kick', t: PLAYER.buffer };
+    if (Controls.pressed('slash')) this.buffer = { type: 'slash', t: PLAYER.buffer };
+    if (Controls.pressed('kick')) this.buffer = { type: 'kick', t: PLAYER.buffer };
 
     if (this.dodge) this.updateDodge(dt, g);
     else if (this.whirl) this.updateWhirl(dt, g);
@@ -133,7 +133,7 @@ class Player {
     }
 
     // --- Blocken ---
-    const wantBlock = Input.isDown(KEYS.block);
+    const wantBlock = Controls.down('block');
     if (!this.busy() && wantBlock) {
       if (!this.blocking) {
         if (this.blockCd <= 0) { this.blocking = true; this.blockTime = 0; }
@@ -144,7 +144,7 @@ class Player {
     }
 
     // --- Ducken ---
-    this.crouching = Input.isDown(KEYS.down) && this.onGround && !this.whirl && !this.dodge;
+    this.crouching = Controls.down('down') && this.onGround && !this.whirl && !this.dodge;
 
     // --- Bewegung (in der Rolle bestimmt updateDodge das Tempo) ---
     const move = (right ? 1 : 0) - (left ? 1 : 0);
@@ -164,7 +164,7 @@ class Player {
       if (a.t >= a.cfg.windup && a.t < a.cfg.windup + a.cfg.active) this.vx = this.facing * 70;
     }
 
-    if (Input.wasPressed(KEYS.up) && this.onGround && !this.attack && !this.dodge) {
+    if (Controls.pressed('up') && this.onGround && !this.attack && !this.dodge) {
       this.vy = -PLAYER.jumpV;
       this.onGround = false;
       this.crouching = false;

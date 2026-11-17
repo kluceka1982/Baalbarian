@@ -25,6 +25,8 @@ const g = {
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
   newRank: -1,          // frisch eingetragene Zeile (hervorgehoben)
   scoresFrom: 'TITLE',  // woher die Ruhmeshalle geöffnet wurde
+  bindingsFrom: 'TITLE', // woher die Tastenbelegung geöffnet wurde (TITLE / PAUSED)
+  bind: { row: 0, col: 0, capturing: false },   // Auswahl im Belegungsmenü; Zeile 0 = Modus
 
   tokensFree() {
     let used = 0;
@@ -47,6 +49,64 @@ function setState(s) {
 function openScores(from) {
   g.scoresFrom = from;
   setState('SCORES');
+}
+
+/* ---------- Tastenbelegung ---------- */
+function openBindings(from) {
+  g.bindingsFrom = from;
+  g.bind.row = 0; g.bind.col = 0; g.bind.capturing = false;
+  setState('BINDINGS');
+}
+
+function cancelCapture() {
+  Input.capture = null;
+  g.bind.capturing = false;
+}
+
+function updateBindings() {
+  const b = g.bind;
+  if (b.capturing) return;              // der nächste Code geht an Input.capture
+  const rows = ACTIONS.length + 1;
+  if (Input.wasPressed(KEYS.menuUp)) { b.row = (b.row + rows - 1) % rows; Sfx.select(); }
+  else if (Input.wasPressed(KEYS.menuDown)) { b.row = (b.row + 1) % rows; Sfx.select(); }
+  else if (Input.wasPressed(KEYS.menuLeft) || Input.wasPressed(KEYS.menuRight)) {
+    if (b.row === 0) {
+      Controls.toggleMode();
+      g.toast = { text: tr('toast.mode', { mode: tr('mode.' + Controls.mode) }), t: 1.4 };
+    } else b.col = Input.wasPressed(KEYS.menuLeft) ? 0 : 1;
+    Sfx.select();
+  } else if (Input.wasPressed(KEYS.start)) {
+    Sfx.select();
+    if (b.row === 0) {
+      Controls.toggleMode();
+      g.toast = { text: tr('toast.mode', { mode: tr('mode.' + Controls.mode) }), t: 1.4 };
+      return;
+    }
+    const action = ACTIONS[b.row - 1], slot = b.col;
+    b.capturing = true;
+    Input.capture = (code, key) => {
+      b.capturing = false;
+      if (code === 'Escape') { Sfx.select(); return; }
+      const err = Controls.assign(action, slot, code, key);
+      if (err) { Sfx.denied(); g.toast = { text: tr(err), t: 1.8 }; }
+      else Sfx.select();
+    };
+  } else if (Input.wasPressed(KEYS.clear) && b.row > 0) {
+    Controls.assign(ACTIONS[b.row - 1], b.col, null);
+    Sfx.select();
+  } else if (Input.wasPressed(KEYS.resetBinds)) {
+    Controls.resetMode();
+    Sfx.select();
+    g.toast = { text: tr('toast.bindReset', { mode: tr('mode.' + Controls.mode) }), t: 1.8 };
+  } else if (Input.wasPressed(KEYS.back) || Input.wasPressed(KEYS.bindings)) {
+    Sfx.select();
+    setState(g.bindingsFrom);
+  }
+}
+
+// Systemkürzel: im Kampf hat eine belegte Kampftaste Vorrang (z. B. M als Hieb schaltet nicht den Ton)
+function sysPressed(codes) {
+  return codes.some((c) => Input.pressed.has(c) && !(g.state === 'PLAYING' && Controls.isBound(c)));
 }
 
 /* ---------- Ruhmeshalle ---------- */
@@ -288,16 +348,16 @@ function step(dt) {
   g.mosaicT = Math.max(0, g.mosaicT - dt);
 
   // Während der Namenseingabe sind M, T und C Buchstaben, keine Kürzel
-  if (!Input.typing && Input.wasPressed(KEYS.mute)) {
+  if (!Input.typing && sysPressed(KEYS.mute)) {
     const m = Sfx.toggleMute();
     g.toast = { text: m ? tr('toast.soundOff') : tr('toast.soundOn'), t: 1.4 };
   }
-  if (!Input.typing && Input.wasPressed(KEYS.lang)) {
+  if (!Input.typing && sysPressed(KEYS.lang)) {
     Lang.toggle();
     Sfx.select();
     g.toast = { text: tr('toast.lang'), t: 1.4 };
   }
-  if (!Input.typing && Input.wasPressed(KEYS.crt)) {
+  if (!Input.typing && sysPressed(KEYS.crt)) {
     g.crt = !g.crt;
     Store.set('baalbarian.crt', g.crt);
     Sfx.select();
@@ -310,18 +370,24 @@ function step(dt) {
       updateFx(dt);
       if (Input.wasPressed(KEYS.start)) { Sfx.select(); setState('CONTROLS'); }
       else if (Input.wasPressed(KEYS.scores)) { Sfx.select(); g.newRank = -1; openScores('TITLE'); }
+      else if (Input.wasPressed(KEYS.bindings)) { Sfx.select(); openBindings('TITLE'); }
       break;
 
     case 'CONTROLS':
       g.player.animT += dt;
       updateFx(dt);
-      if ((Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.special)) && g.stateT > 0.2) { Sfx.select(); resetRun(); }
+      if ((Input.wasPressed(KEYS.start) || Controls.pressed('special')) && g.stateT > 0.2) { Sfx.select(); resetRun(); }
       else if (g.stateT > 15) resetRun();
       break;
 
+    case 'BINDINGS':
+      if (g.bindingsFrom === 'TITLE') { g.player.animT += dt; updateFx(dt); }
+      if (g.stateT > 0.2) updateBindings();
+      break;
+
     case 'PLAYING':
-      if (Input.wasPressed(KEYS.pause) && !g.player.dead) { setState('PAUSED'); break; }
-      if (Input.wasPressed(KEYS.help)) g.showHelp = !g.showHelp;
+      if (sysPressed(KEYS.pause) && !g.player.dead) { setState('PAUSED'); break; }
+      if (sysPressed(KEYS.help)) g.showHelp = !g.showHelp;
       g.hintT = Math.max(0, g.hintT - dt);
       updateWorld(dt);
       updateFx(dt);
@@ -329,6 +395,7 @@ function step(dt) {
 
     case 'PAUSED':
       if (Input.wasPressed(KEYS.pause) || Input.wasPressed(KEYS.start)) setState('PLAYING');
+      else if (Input.wasPressed(KEYS.bindings)) { Sfx.select(); openBindings('PAUSED'); }
       break;
 
     case 'GAME_OVER':
@@ -397,7 +464,10 @@ function resize() {
 }
 
 Input.onAnyKey = () => Sfx.init();
-Input.onBlur = () => { if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED'); };
+Input.onBlur = () => {
+  if (g.bind.capturing) cancelCapture();
+  if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');
+};
 window.addEventListener('resize', resize);
 resize();
 canvas.focus();

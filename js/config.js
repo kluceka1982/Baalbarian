@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.8';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -14,16 +14,15 @@ const STEP = 1 / 60;           // feste Logik-Schrittweite
 const MAX_ALIVE = 6;           // max. gleichzeitige Gegner
 const MAX_ATTACKERS = 2;       // Angriffs-Token: max. gleichzeitige Angreifer
 
+// Feste Menü- und Systemtasten (nicht umbelegbar). Kampfaktionen: siehe DEFAULT_BINDINGS.
 const KEYS = {
-  left:    ['KeyA', 'ArrowLeft'],
-  right:   ['KeyD', 'ArrowRight'],
-  up:      ['KeyW', 'ArrowUp'],
-  down:    ['KeyS', 'ArrowDown'],
-  slash:   ['KeyJ'],
-  kick:    ['KeyK'],
-  block:   ['KeyL'],
-  dodge:   ['ShiftLeft', 'ShiftRight'],
-  special: ['Space'],
+  menuUp:    ['ArrowUp', 'KeyW'],
+  menuDown:  ['ArrowDown', 'KeyS'],
+  menuLeft:  ['ArrowLeft', 'KeyA'],
+  menuRight: ['ArrowRight', 'KeyD'],
+  clear:   ['Backspace', 'Delete'],
+  resetBinds: ['KeyR'],       // im Belegungsmenü: Standard wiederherstellen
+  bindings: ['KeyB'],         // Tastenbelegung / key bindings
   start:   ['Enter', 'NumpadEnter'],
   pause:   ['KeyP', 'Escape'],
   mute:    ['KeyM'],
@@ -35,6 +34,37 @@ const KEYS = {
   importScores: ['KeyI'],
   back:    ['Escape'],
 };
+
+// Umbelegbare Kampfaktionen (Reihenfolge = Liste im Belegungsmenü), je Modus zwei Plätze.
+// Maus-Codes: Mouse0 links, Mouse1 Mitte, Mouse2 rechts, Mouse3/Mouse4 Daumentasten, WheelUp/WheelDown
+const ACTIONS = ['left', 'right', 'up', 'down', 'slash', 'kick', 'block', 'dodge', 'special'];
+const CONTROL_MODES = ['keyboard', 'mouse'];
+const DEFAULT_BINDINGS = {
+  keyboard: {
+    left:    ['KeyA', 'ArrowLeft'],
+    right:   ['KeyD', 'ArrowRight'],
+    up:      ['KeyW', 'ArrowUp'],
+    down:    ['KeyS', 'ArrowDown'],
+    slash:   ['KeyJ', null],
+    kick:    ['KeyK', null],
+    block:   ['KeyL', null],
+    dodge:   ['ShiftLeft', 'ShiftRight'],
+    special: ['Space', null],
+  },
+  mouse: {
+    left:    ['KeyA', null],
+    right:   ['KeyD', null],
+    up:      ['KeyW', null],
+    down:    ['KeyS', null],
+    slash:   ['Mouse0', null],
+    kick:    ['KeyF', 'Mouse3'],
+    block:   ['Mouse2', null],
+    dodge:   ['ShiftLeft', 'Mouse4'],
+    special: ['Space', 'Mouse1'],
+  },
+};
+const HOLD_ACTIONS = ['left', 'right', 'down', 'block'];   // gehalten – das Mausrad kann sie nicht auslösen
+const RESERVED_CODES = ['Escape', 'Enter', 'NumpadEnter']; // Pause und Menüs bleiben immer erreichbar
 
 const PLAYER = {
   speed: 240,

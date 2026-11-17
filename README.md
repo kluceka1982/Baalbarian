@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7**
+Aktuelle Version: **v0.8**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -14,15 +14,23 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 
 ## Steuerung
 
+Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tastatur + Maus**. Modus und Tasten stellst du im Menü **Tastenbelegung** ein (**B** auf dem Titelbildschirm oder in der Pause). Standardbelegung:
+
+| Aktion          | Nur Tastatur       | Tastatur + Maus             |
+|-----------------|--------------------|-----------------------------|
+| Bewegen         | WASD / Pfeiltasten | WASD                        |
+| Schlag          | J                  | Linke Maustaste             |
+| Tritt           | K                  | F / Maustaste 4 (Daumen)    |
+| Blocken         | L                  | Rechte Maustaste (halten)   |
+| Ausweichrolle   | Umschalt (Shift)   | Umschalt / Maustaste 5      |
+| Spezialangriff  | Leertaste          | Leertaste / Mittlere Maustaste |
+
+Feste Tasten (in beiden Modi):
+
 | Aktion          | Taste              |
 |-----------------|--------------------|
-| Bewegen         | WASD / Pfeiltasten |
-| Schlag          | J                  |
-| Tritt           | K                  |
-| Blocken         | L                  |
-| Ausweichrolle   | Umschalt (Shift)   |
-| Spezialangriff  | Leertaste          |
 | Start           | Enter              |
+| Tastenbelegung  | B (Titel, Pause)   |
 | Pause           | P / Esc            |
 | Ton an/aus      | M                  |
 | Hilfe           | H                  |
@@ -32,6 +40,8 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 | Bestenliste exportieren / importieren | E / I (in der Ruhmeshalle) |
 
 Die Sprache richtet sich beim ersten Start nach der Browsersprache; die Wahl per **T** wird gespeichert. Auch das Röhrenbild (**C**, Scanlines) merkt sich das Spiel.
+
+Im Menü **Tastenbelegung** wählst du mit **↑/↓** eine Aktion und mit **←/→** den ersten oder zweiten Platz (in der obersten Zeile wechselst du so den Modus). **Enter** belegt den Platz neu – einfach die gewünschte Taste bzw. Maustaste drücken, **Esc** bricht ab. **Entf** leert einen Platz, **R** stellt die Standardbelegung des Modus wieder her. Ist eine Taste schon vergeben, wandert sie zur neuen Aktion. Enter und Esc bleiben den Menüs vorbehalten; das Mausrad taugt nur für Aktionen, die man nicht halten muss. Belegt man eine feste Taste wie M oder H, hat im Kampf die Aktion Vorrang. Alle Hinweise im Spiel zeigen die aktuelle Belegung; sie wird im Browser gespeichert.
 
 ## Ruhmeshalle (Bestenliste)
 
@@ -51,6 +61,11 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+
+### v0.8 – Steuerungsmodi und freie Tastenbelegung
+- Zwei Steuerungsmodi: **Nur Tastatur** und **Tastatur + Maus** (Linksklick Hieb, Rechtsklick Block, Daumentasten für Tritt und Rolle).
+- Neues Menü **Tastenbelegung** (**B**): jede Kampfaktion mit zwei frei wählbaren Tasten oder Maustasten, getrennt für beide Modi, gespeichert im Browser.
+- Tastenleiste, Steuerungsübersicht, Wellenhinweise und Kampftexte zeigen stets die aktuelle Belegung.
 
 ### v0.7 – Ausweichrolle und Ausdauer
 - Neue Ausweichrolle auf **Umschalt**: Hechtrolle in Laufrichtung, kurz unverwundbar, flach genug für Pfeile, rollt durch Gegner hindurch und entgeht auch den unblockbaren Hieben der Brut.
@@ -100,7 +115,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v0.7**
+Current version: **v0.8**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -112,15 +127,23 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 
 ### Controls
 
+There are two control modes, each with its own bindings: **Keyboard only** and **Keyboard + Mouse**. Pick the mode and your keys in the **Key bindings** menu (**B** on the title screen or while paused). Default bindings:
+
+| Action          | Keyboard only      | Keyboard + Mouse            |
+|-----------------|--------------------|-----------------------------|
+| Move            | WASD / arrow keys  | WASD                        |
+| Slash           | J                  | Left mouse button           |
+| Kick            | K                  | F / mouse button 4 (thumb)  |
+| Block           | L                  | Right mouse button (hold)   |
+| Dodge roll      | Shift              | Shift / mouse button 5      |
+| Special attack  | Space              | Space / middle mouse button |
+
+Fixed keys (in both modes):
+
 | Action          | Key                |
 |-----------------|--------------------|
-| Move            | WASD / arrow keys  |
-| Slash           | J                  |
-| Kick            | K                  |
-| Block           | L                  |
-| Dodge roll      | Shift              |
-| Special attack  | Space              |
 | Start           | Enter              |
+| Key bindings    | B (title, pause)   |
 | Pause           | P / Esc            |
 | Sound on/off    | M                  |
 | Help            | H                  |
@@ -130,6 +153,8 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 | Export / import high scores | E / I (in the Hall of Legends) |
 
 On first launch the language follows your browser setting; your choice via **T** is saved. The CRT filter setting (**C**, scanlines) is remembered as well.
+
+In the **Key bindings** menu, **↑/↓** selects an action and **←/→** the first or second slot (on the top row this switches the mode). **Enter** rebinds the slot – just press the key or mouse button you want, **Esc** cancels. **Del** clears a slot, **R** restores the mode's defaults. A key that is already taken moves over to the new action. Enter and Esc are reserved for the menus, and the mouse wheel only works for actions you don't have to hold. If you bind a fixed key such as M or H, the action wins during battle. Every hint in the game shows your current bindings, and they are saved in your browser.
 
 ### Hall of Legends (high scores)
 
@@ -149,6 +174,11 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v0.8 – Control modes and key remapping
+- Two control modes: **Keyboard only** and **Keyboard + Mouse** (left click slashes, right click blocks, thumb buttons kick and roll).
+- New **Key bindings** menu (**B**): every combat action takes two keys or mouse buttons of your choice, separately for each mode, saved in your browser.
+- The key bar, controls overview, wave hints and combat texts always show your current bindings.
 
 #### v0.7 – Dodge roll and stamina
 - New dodge roll on **Shift**: a diving roll in the direction you are moving, briefly invulnerable, low enough for arrows, rolls straight through enemies and even escapes the Brood's unblockable blows.
