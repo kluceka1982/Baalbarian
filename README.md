@@ -54,7 +54,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ### v0.7 – Ausweichrolle und Ausdauer
 - Neue Ausweichrolle auf **Umschalt**: Hechtrolle in Laufrichtung, kurz unverwundbar, flach genug für Pfeile, rollt durch Gegner hindurch und entgeht auch den unblockbaren Hieben der Brut.
-- Ausdauerleiste unter der Energie: Rolle und jeder geblockte Treffer kosten je ein Viertel, die volle Leiste reicht also für vier Aktionen. Sie füllt sich ständig von selbst wieder auf (leer bis voll in 5 Sekunden). Ein perfekter Block kostet nichts.
+- Ausdauerleiste unter der Energie: Rolle und jeder geblockte Treffer kosten je ein Viertel, die volle Leiste reicht also für vier Aktionen. Sie füllt sich ständig von selbst wieder auf (leer bis voll in etwa 7 Sekunden). Ein perfekter Block kostet nichts.
 - Bei leerer Leiste bricht die Deckung, und der Treffer geht voll durch.
 - Vier neue Bilder für den Barbaren (Hechtsprung und Rolle) mit Nachbildern; eigener Rollen-Sound.
 
@@ -152,7 +152,7 @@ Version numbers exist since v0.5; earlier builds were numbered retroactively.
 
 #### v0.7 – Dodge roll and stamina
 - New dodge roll on **Shift**: a diving roll in the direction you are moving, briefly invulnerable, low enough for arrows, rolls straight through enemies and even escapes the Brood's unblockable blows.
-- Stamina bar below the energy bar: a roll and every blocked hit each cost a quarter, so a full bar lasts four actions. It keeps refilling on its own (empty to full in 5 seconds). A perfect block costs nothing.
+- Stamina bar below the energy bar: a roll and every blocked hit each cost a quarter, so a full bar lasts four actions. It keeps refilling on its own (empty to full in about 7 seconds). A perfect block costs nothing.
 - With an empty bar your guard breaks and the blow lands in full.
 - Four new barbarian frames (dive and roll) with afterimages, plus a sound of its own for the roll.
 

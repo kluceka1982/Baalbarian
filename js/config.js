@@ -62,8 +62,8 @@ const ATTACKS = {
 const WHIRL = { duration: 0.6, hitTimes: [0.1, 0.3, 0.5], dmg: 15, radius: 110, kb: 380 };
 const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
 
-// Ausdauer für Rolle und Block: volle Leiste = 4 Aktionen, leer → voll in 5 s
-const STAMINA = { max: 100, cost: 25, regen: 20 };
+// Ausdauer für Rolle und Block: volle Leiste = 4 Aktionen, leer → voll in ca. 7 s
+const STAMINA = { max: 100, cost: 25, regen: 14 };
 // Ausweichrolle: Dauer, Starttempo (fällt ab, ~170 px), Unverwundbarkeitsfenster, Abklingzeit
 const DODGE = { dur: 0.36, speed: 560, iStart: 0.02, iEnd: 0.28, cd: 0.12 };
 

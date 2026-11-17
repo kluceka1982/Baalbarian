@@ -1051,8 +1051,8 @@ const Render = (() => {
     for (let i = 1; i < 4; i++) fill(c, x + (w * i) / 4 - 2, ey, 2, eh, INK);
     if (!full || p.dead) text(c, tr('hud.energy'), x + w + 14, ey + eh / 2, { scale: 1, align: 'left', baseline: 'middle', color: '#b8a080' });
 
-    // Ausdauerleiste: 4 Ladungen für Rolle und Block
-    const sy = ey + eh + 12, sh = 8;
+    // Ausdauerleiste (aufgebaut wie die Lebensleiste): 4 Ladungen für Rolle und Block
+    const sy = ey + eh + 12, sh = h;
     const flash = p.staminaFlash > 0 && Math.floor(t * 16) % 2 === 0;
     frame(c, x - 6, sy - 6, w + 12, sh + 12, flash ? '#ff6a5a' : '#b08a50', '#3a2414');
     fill(c, x, sy, w, sh, flash ? '#4a0c0c' : '#0c1a0c');
@@ -1060,7 +1060,9 @@ const Render = (() => {
     bar(c, x, sy, w, sh, p.stamina / STAMINA.max, ['#c8f8a8', '#7ad05a', '#4a9a3a', '#2a6a24']);
     const charges = STAMINA.max / STAMINA.cost;
     for (let i = 1; i < charges; i++) fill(c, x + (w * i) / charges - 2, sy, 2, sh, INK);
-    text(c, tr('hud.stamina'), x + w + 14, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: flash ? '#ff8a7a' : '#a0b890' });
+    const stCol = flash ? '#ffd0c8' : '#fff0dc';
+    text(c, tr('hud.stamina'), x + 6, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: stCol });
+    text(c, `${Math.floor(p.stamina)} / ${STAMINA.max}`, x + w - 6, sy + sh / 2, { scale: 1, align: 'right', baseline: 'middle', color: stCol });
 
     if (full && !p.dead && blink(t, 3, 0.65)) {
       text(c, tr('hud.whirl'), x - 2, sy + sh + 24, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
