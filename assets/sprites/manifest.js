@@ -15,7 +15,7 @@
 const SPRITE_MANIFEST = {
   player: {
     sheet: 'player.png', cell: [80, 72], foot: [34, 67], cols: 8,
-    frames: ['idle0', 'idle1', 'jumpUp', 'fall', 'crouch', 'slashWind', 'slashHit', 'slashFollow', 'kickWind', 'kickHit', 'block', 'hurt', 'dieFall', 'dieLie', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'whirl0', 'whirl1', 'whirl2', 'whirl3'],
+    frames: ['idle0', 'idle1', 'jumpUp', 'fall', 'crouch', 'slashWind', 'slashHit', 'slashFollow', 'kickWind', 'kickHit', 'block', 'hurt', 'dieFall', 'dieLie', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'whirl0', 'whirl1', 'whirl2', 'whirl3', 'roll0', 'roll1', 'roll2', 'roll3'],
     variants: { glow: 'player-glow.png' },
   },
   ghoul: {

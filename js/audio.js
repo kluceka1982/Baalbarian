@@ -119,6 +119,7 @@ const Sfx = (() => {
 
     swing()      { noise({ ft: 'bandpass', f: 700, f2: 2600, q: 1.2, dur: 0.17, vol: 0.28 }); },
     kickWhoosh() { noise({ ft: 'lowpass', f: 700, f2: 300, dur: 0.1, vol: 0.2 }); },
+    dodge()      { noise({ ft: 'bandpass', f: 380, f2: 1100, q: 0.9, dur: 0.24, vol: 0.22 }); },
     hit() {
       noise({ ft: 'lowpass', f: 1800, f2: 400, dur: 0.12, vol: 0.45 });
       tone({ f: 130, f2: 48, dur: 0.15, vol: 0.5 });

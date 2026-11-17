@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.6**
+Aktuelle Version: **v0.7**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -20,6 +20,7 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 | Schlag          | J                  |
 | Tritt           | K                  |
 | Blocken         | L                  |
+| Ausweichrolle   | Umschalt (Shift)   |
 | Spezialangriff  | Leertaste          |
 | Start           | Enter              |
 | Pause           | P / Esc            |
@@ -50,6 +51,12 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+
+### v0.7 – Ausweichrolle und Ausdauer
+- Neue Ausweichrolle auf **Umschalt**: Hechtrolle in Laufrichtung, kurz unverwundbar, flach genug für Pfeile, rollt durch Gegner hindurch und entgeht auch den unblockbaren Hieben der Brut.
+- Ausdauerleiste unter der Energie: Rolle und jeder geblockte Treffer kosten je ein Viertel, die volle Leiste reicht also für vier Aktionen. Sie füllt sich ständig von selbst wieder auf (leer bis voll in 5 Sekunden). Ein perfekter Block kostet nichts.
+- Bei leerer Leiste bricht die Deckung, und der Treffer geht voll durch.
+- Vier neue Bilder für den Barbaren (Hechtsprung und Rolle) mit Nachbildern; eigener Rollen-Sound.
 
 ### v0.6 – Austauschbare Sprite-Bögen
 - Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jedem Grafikprogramm bearbeiten oder ersetzen.
@@ -93,7 +100,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v0.6**
+Current version: **v0.7**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -111,6 +118,7 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 | Slash           | J                  |
 | Kick            | K                  |
 | Block           | L                  |
+| Dodge roll      | Shift              |
 | Special attack  | Space              |
 | Start           | Enter              |
 | Pause           | P / Esc            |
@@ -141,6 +149,12 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v0.7 – Dodge roll and stamina
+- New dodge roll on **Shift**: a diving roll in the direction you are moving, briefly invulnerable, low enough for arrows, rolls straight through enemies and even escapes the Brood's unblockable blows.
+- Stamina bar below the energy bar: a roll and every blocked hit each cost a quarter, so a full bar lasts four actions. It keeps refilling on its own (empty to full in 5 seconds). A perfect block costs nothing.
+- With an empty bar your guard breaks and the blow lands in full.
+- Four new barbarian frames (dive and roll) with afterimages, plus a sound of its own for the roll.
 
 #### v0.6 – Replaceable sprite sheets
 - Every character lives as a PNG sheet in `assets/sprites/` and can be edited or replaced with any image editor.

@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6';    // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -22,6 +22,7 @@ const KEYS = {
   slash:   ['KeyJ'],
   kick:    ['KeyK'],
   block:   ['KeyL'],
+  dodge:   ['ShiftLeft', 'ShiftRight'],
   special: ['Space'],
   start:   ['Enter', 'NumpadEnter'],
   pause:   ['KeyP', 'Escape'],
@@ -60,6 +61,11 @@ const ATTACKS = {
 
 const WHIRL = { duration: 0.6, hitTimes: [0.1, 0.3, 0.5], dmg: 15, radius: 110, kb: 380 };
 const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
+
+// Ausdauer für Rolle und Block: volle Leiste = 4 Aktionen, leer → voll in 5 s
+const STAMINA = { max: 100, cost: 25, regen: 20 };
+// Ausweichrolle: Dauer, Starttempo (fällt ab, ~170 px), Unverwundbarkeitsfenster, Abklingzeit
+const DODGE = { dur: 0.36, speed: 560, iStart: 0.02, iEnd: 0.28, cd: 0.12 };
 
 const ENEMY_TYPES = {
   ghoul: {

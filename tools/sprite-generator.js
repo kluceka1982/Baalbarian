@@ -474,24 +474,38 @@ const SpriteGen = (() => {
     }
   }
 
-  // Pose um 90° gedreht (verlustfrei) – für den am Boden liegenden Barbaren
-  function lying(G, pose) {
+  /**
+   * Pose in k Vierteldrehungen im Uhrzeigersinn gedreht (verlustfrei) und auf den Boden gestellt.
+   * o.center: waagerecht um x = 0 zentrieren (+ o.dx), sonst nur um o.dx verschieben.
+   */
+  function rotated(G, pose, k, o = {}) {
     const T = new Grid(G.w, G.h, G.ox, G.oy);
     barbarian(T, pose);
     const pts = [];
-    let maxY = -1e9;
+    let minX = 1e9, maxX = -1e9, maxY = -1e9;
     for (let r = 0; r < T.h; r++) for (let c = 0; c < T.w; c++) {
       const ch = T.d[r * T.w + c];
       if (ch === null) continue;
-      const x = c - T.ox, y = r - T.oy;
-      const nx = y, ny = -x;               // gegen den Uhrzeigersinn: Kopf nach hinten
-      pts.push([nx, ny, ch]);
-      if (ny > maxY) maxY = ny;
+      let x = c - T.ox, y = r - T.oy;
+      for (let i = 0; i < (k & 3); i++) [x, y] = [-y, x];
+      pts.push([x, y, ch]);
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
     }
-    const dy = -1 - maxY, dx = 18;
+    const dx = (o.dx || 0) - (o.center ? Math.round((minX + maxX) / 2) : 0), dy = -1 - maxY;
     for (const [x, y, ch] of pts) G.set(x + dx, y + dy, ch);
+  }
+
+  // am Boden liegender Barbar: gegen den Uhrzeigersinn gedreht, Kopf nach hinten
+  function lying(G, pose) {
+    rotated(G, pose, 3, { dx: 18 });
     drawSwordPx(G, [-12, -2], -0.06);      // fallengelassenes Schwert
   }
+
+  // Ausweichrolle: Hechtsprung, dann eingerollt im Uhrzeigersinn (Vorwärtsrolle)
+  const ROLL_DIVE = { lx: 5, up: 8, legF: [1.2, 2.3], legB: [-1.0, 0.25], toeB: true, head: [5, 6], armF: [[6, 3], [11, 5]], armB: [[5, 4], [9, 6]], sword: Math.PI + 0.35, swordBehind: true };
+  const ROLL_TUCK = { lx: 4, up: 9, legF: [1.7, 2.9], legB: [1.3, 2.8], toeB: true, head: [4, 8], armF: [[5, 4], [8, 8]], armB: [[3, 5], [6, 8]], sword: Math.PI + 0.5, swordBehind: true };
 
   // Grundhaltung: Schwert schräg nach vorn oben
   const ARM_F_IDLE = [[3, 5], [5, 10]];
@@ -546,6 +560,8 @@ const SpriteGen = (() => {
   WHIRL_POSES.forEach((w, i) => {
     FRAMES.player['whirl' + i] = (G) => barbarian(G, { legF: [0.5, 0.5], legB: [-0.45, 0.3], armB: [[-4, 3], [-8, 5]], ...w });
   });
+  FRAMES.player.roll0 = (G) => barbarian(G, ROLL_DIVE);
+  for (let i = 1; i <= 3; i++) FRAMES.player['roll' + i] = (G) => rotated(G, ROLL_TUCK, i, { center: true });
 
   /* ---------------- Monster-Helfer ---------------- */
   function limbPts(hip, a, bend, l1, l2) {

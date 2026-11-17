@@ -655,7 +655,9 @@ const Render = (() => {
       P.arm = 0.2; P.sword = -0.9; P.back = [-16, -56];
     }
 
-    if (p.whirl) {
+    if (p.dodge) {
+      P.bob = 0;   // Rolle: keine Spur, kein Blockschild
+    } else if (p.whirl) {
       const a = p.whirl.t * 26;
       P.arm = a; P.sword = a; P.whirl = true; P.back = [-24, -58]; P.lean = 0;
     } else if (p.attack) {
@@ -691,9 +693,17 @@ const Render = (() => {
   }
 
   /* ---------------- Barbar als Pixel-Sprite ---------------- */
+  // Rollbild nach Fortschritt q (0..1): Hechtsprung, drei Drehstufen, Aufstehen
+  function rollFrame(q) {
+    if (q < 0.15) return 'roll0';
+    if (q < 0.85) return 'roll' + (1 + Math.min(2, Math.floor(((q - 0.15) / 0.7) * 3)));
+    return 'crouch';
+  }
+
   // welches Bild zeigt der Barbar gerade?
   function playerFrame(p, t) {
     if (p.dead) return p.deadT < 0.35 ? 'dieFall' : 'dieLie';
+    if (p.dodge) return rollFrame(p.dodge.t / DODGE.dur);
     if (p.whirl) {
       const a = (((p.whirl.t * 26) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       return 'whirl' + (Math.floor(a / (Math.PI / 2) + 0.5) % 4);
@@ -750,6 +760,14 @@ const Render = (() => {
   function drawPlayerSprite(c, p, t) {
     const full = p.energy >= ENERGY.max && !p.dead;
     if (full) glow(c, L.aura, p.x, p.y - 42, 152, 152, 0.7 + 0.3 * Math.sin(t * 8));
+    if (p.dodge) {
+      // Nachbilder der Rolle, älteste am blassesten
+      const tr0 = p.dodge.trail;
+      tr0.forEach((gh, i) => {
+        const s = Sprites.get('player', rollFrame(gh.q), { flip: p.dodge.dir < 0, pal: full ? 'glow' : 'normal' });
+        drawSpriteDissolve(c, s, gh.x, gh.y, 0.18 + 0.12 * i);
+      });
+    }
     drawSpriteAt(c, Sprites.get('player', playerFrame(p, t), { flip: p.facing < 0, pal: full ? 'glow' : 'normal' }), p.x, p.y);
     drawPlayerFx(c, p, t);
   }
@@ -960,7 +978,7 @@ const Render = (() => {
   }
 
   // Tastenbeschriftung; '{space}' wird je nach Sprache ersetzt
-  const keyLabel = (q) => (q === '{space}' ? tr('key.space') : q);
+  const keyLabel = (q) => (q === '{space}' ? tr('key.space') : q === '{shift}' ? tr('key.shift') : q);
 
   function drawStrip(c, y, alpha) {
     if (alpha <= 0) return;
@@ -1031,10 +1049,21 @@ const Render = (() => {
       bar(c, x, ey, w, eh, p.energy / ENERGY.max, ['#ffc070', '#ff9a3a', '#d06418', '#a04008']);
     }
     for (let i = 1; i < 4; i++) fill(c, x + (w * i) / 4 - 2, ey, 2, eh, INK);
-    if (full && !p.dead) {
-      if (blink(t, 3, 0.65)) text(c, tr('hud.whirl'), x - 2, ey + eh + 24, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
-    } else {
-      text(c, tr('hud.energy'), x + w + 14, ey + eh / 2, { scale: 1, align: 'left', baseline: 'middle', color: '#b8a080' });
+    if (!full || p.dead) text(c, tr('hud.energy'), x + w + 14, ey + eh / 2, { scale: 1, align: 'left', baseline: 'middle', color: '#b8a080' });
+
+    // Ausdauerleiste: 4 Ladungen für Rolle und Block
+    const sy = ey + eh + 12, sh = 8;
+    const flash = p.staminaFlash > 0 && Math.floor(t * 16) % 2 === 0;
+    frame(c, x - 6, sy - 6, w + 12, sh + 12, flash ? '#ff6a5a' : '#b08a50', '#3a2414');
+    fill(c, x, sy, w, sh, flash ? '#4a0c0c' : '#0c1a0c');
+    bar(c, x, sy, w, sh, p.staminaLag / STAMINA.max, ['#e8f8d8', '#c8e0b0']);
+    bar(c, x, sy, w, sh, p.stamina / STAMINA.max, ['#c8f8a8', '#7ad05a', '#4a9a3a', '#2a6a24']);
+    const charges = STAMINA.max / STAMINA.cost;
+    for (let i = 1; i < charges; i++) fill(c, x + (w * i) / charges - 2, sy, 2, sh, INK);
+    text(c, tr('hud.stamina'), x + w + 14, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: flash ? '#ff8a7a' : '#a0b890' });
+
+    if (full && !p.dead && blink(t, 3, 0.65)) {
+      text(c, tr('hud.whirl'), x - 2, sy + sh + 24, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
     }
 
     // Punkte & Combo
@@ -1136,7 +1165,7 @@ const Render = (() => {
     snesWindow(c, px, py, pw, ph);
     text(c, tr('controls.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
 
-    drawControlRows(c, px + 36, py + 100, 38);
+    drawControlRows(c, px + 36, py + 100, 35);
 
     // Taktik-Tipps
     const tx = px + 560, tw = pw - 560 - 30;
@@ -1161,7 +1190,7 @@ const Render = (() => {
     overlay(c, 'rgba(0,0,0,0.55)');
     snesWindow(c, VIEW_W / 2 - 290, 66, 580, 410);
     text(c, tr('pause.title'), VIEW_W / 2, 128, { scale: 4, color: LOGO, glow: '#6a0a0a' });
-    drawControlRows(c, VIEW_W / 2 - 250, 172, 32);
+    drawControlRows(c, VIEW_W / 2 - 250, 170, 30);
     text(c, tr('pause.resume'), VIEW_W / 2, 448, { scale: 2, color: '#ffd9a0' });
     text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, 464, { scale: 1, align: 'right', color: '#6a6070' });
   }

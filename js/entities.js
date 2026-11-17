@@ -51,19 +51,30 @@ class Player {
     this.attack = null; this.buffer = null;
     this.blocking = false; this.blockTime = 0; this.blockCd = 0; this.blockFlash = 0; this.perfectFlash = 0;
     this.whirl = null;
+    this.stamina = STAMINA.max; this.staminaLag = STAMINA.max; this.staminaFlash = 0;
+    this.dodge = null; this.dodgeCd = 0;
     this.invuln = 0; this.hurtT = 0;
     this.crouching = false;
     this.dead = false; this.deadT = 0;
     this.animT = 0; this.runPhase = 0;
   }
 
-  get bodyH() { return this.crouching ? PLAYER.crouchH : PLAYER.h; }
+  get bodyH() { return this.crouching || this.dodge ? PLAYER.crouchH : PLAYER.h; }
   hurtbox() { return { x: this.x - this.w / 2, y: this.y - this.bodyH, w: this.w, h: this.bodyH }; }
-  busy() { return !!this.attack || !!this.whirl; }
+  busy() { return !!this.attack || !!this.whirl || !!this.dodge; }
+  // unverwundbar mitten in der Rolle
+  get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd; }
 
   gainEnergy(n) {
     if (this.whirl || this.dead) return;   // Wirbel lädt sich nicht selbst wieder auf
     this.energy = Math.min(ENERGY.max, this.energy + n);
+  }
+
+  // Ausdauer abziehen; reicht sie nicht, blinkt die Leiste und es passiert nichts
+  spendStamina(n) {
+    if (this.stamina < n) { this.staminaFlash = 0.45; return false; }
+    this.stamina -= n;
+    return true;
   }
 
   update(dt, g) {
@@ -73,8 +84,14 @@ class Player {
     this.blockFlash = Math.max(0, this.blockFlash - dt);
     this.perfectFlash = Math.max(0, this.perfectFlash - dt);
     this.hurtT = Math.max(0, this.hurtT - dt);
+    this.dodgeCd = Math.max(0, this.dodgeCd - dt);
+    this.staminaFlash = Math.max(0, this.staminaFlash - dt);
     if (this.hpLag > this.hp) this.hpLag = Math.max(this.hp, this.hpLag - 35 * dt);
     else this.hpLag = this.hp;
+    // regeneriert ständig – nur während der Rolle nicht, damit volle Ausdauer genau 4 Rollen am Stück trägt
+    if (!this.dead && !this.dodge) this.stamina =Math.min(STAMINA.max, this.stamina + STAMINA.regen * dt);
+    if (this.staminaLag > this.stamina) this.staminaLag = Math.max(this.stamina, this.staminaLag - 60 * dt);
+    else this.staminaLag = this.stamina;
 
     if (this.dead) {
       this.deadT += dt;
@@ -94,11 +111,15 @@ class Player {
       }
     }
 
+    // --- Ausweichrolle ---
+    if (Input.wasPressed(KEYS.dodge)) this.tryDodge(g, left, right);
+
     // --- Angriffe (gepuffert) ---
     if (Input.wasPressed(KEYS.slash)) this.buffer = { type: 'slash', t: PLAYER.buffer };
     if (Input.wasPressed(KEYS.kick)) this.buffer = { type: 'kick', t: PLAYER.buffer };
 
-    if (this.whirl) this.updateWhirl(dt, g);
+    if (this.dodge) this.updateDodge(dt, g);
+    else if (this.whirl) this.updateWhirl(dt, g);
     else if (this.attack) this.updateAttack(dt, g);
 
     if (!this.busy() && this.buffer && this.blockCd <= 0) {
@@ -123,17 +144,19 @@ class Player {
     }
 
     // --- Ducken ---
-    this.crouching = Input.isDown(KEYS.down) && this.onGround && !this.whirl;
+    this.crouching = Input.isDown(KEYS.down) && this.onGround && !this.whirl && !this.dodge;
 
-    // --- Bewegung ---
+    // --- Bewegung (in der Rolle bestimmt updateDodge das Tempo) ---
     const move = (right ? 1 : 0) - (left ? 1 : 0);
-    let speed = PLAYER.speed;
-    if (this.attack) speed = 0;
-    else if (this.whirl) speed *= 0.5;
-    else if (this.blocking) speed *= PLAYER.blockSpeed;
-    else if (this.crouching) speed *= PLAYER.crouchSpeed;
-    this.vx = move * speed;
-    if (move !== 0 && !this.attack && !this.blocking && !this.whirl) this.facing = move;
+    if (!this.dodge) {
+      let speed = PLAYER.speed;
+      if (this.attack) speed = 0;
+      else if (this.whirl) speed *= 0.5;
+      else if (this.blocking) speed *= PLAYER.blockSpeed;
+      else if (this.crouching) speed *= PLAYER.crouchSpeed;
+      this.vx = move * speed;
+      if (move !== 0 && !this.attack && !this.blocking && !this.whirl) this.facing = move;
+    }
 
     // kleiner Ausfallschritt beim Hieb
     if (this.attack && this.attack.type === 'slash') {
@@ -141,7 +164,7 @@ class Player {
       if (a.t >= a.cfg.windup && a.t < a.cfg.windup + a.cfg.active) this.vx = this.facing * 70;
     }
 
-    if (Input.wasPressed(KEYS.up) && this.onGround && !this.attack) {
+    if (Input.wasPressed(KEYS.up) && this.onGround && !this.attack && !this.dodge) {
       this.vy = -PLAYER.jumpV;
       this.onGround = false;
       this.crouching = false;
@@ -192,10 +215,48 @@ class Player {
     if (a.t >= aEnd + c.recovery) this.attack = null;
   }
 
+  // Rolle in Laufrichtung (ohne Richtungstaste in Blickrichtung);
+  // aus der Erholphase eines Angriffs heraus erlaubt, nicht aus Ausholen/Treffer
+  tryDodge(g, left, right) {
+    if (this.dodge || this.whirl || !this.onGround || this.dodgeCd > 0) return;
+    if (this.attack && this.attack.t < this.attack.cfg.windup + this.attack.cfg.active) return;
+    if (!this.spendStamina(STAMINA.cost)) {
+      Sfx.denied();
+      fxText(g, this.x, this.y - 100, tr('fx.noStamina'), '#8a7f90', 13, 0.6);
+      return;
+    }
+    const move = (right ? 1 : 0) - (left ? 1 : 0);
+    const dir = move || this.facing;
+    this.facing = dir;
+    this.dodge = { t: 0, dir, dodged: false, ghostT: 0, trail: [] };
+    this.attack = null; this.buffer = null;
+    this.blocking = false; this.crouching = false;
+    Sfx.dodge();
+    fxBurst(g, this.x - dir * 10, GROUND_Y, { n: 8, colors: ['#3a3040', '#4a4050', '#5a5060'], angle: dir > 0 ? Math.PI + 0.4 : -0.4, spread: 1.2, speed: [40, 130], life: [0.25, 0.5], grav: 200 });
+  }
+
+  updateDodge(dt, g) {
+    const d = this.dodge;
+    d.t += dt;
+    const q = Math.min(1, d.t / DODGE.dur);
+    this.vx = d.dir * DODGE.speed * lerp(1.15, 0.55, q);
+    // Nachbilder: letzte Positionen samt Rollfortschritt
+    d.ghostT -= dt;
+    if (d.ghostT <= 0) {
+      d.ghostT = 0.045;
+      d.trail.push({ x: this.x, y: this.y, q });
+      if (d.trail.length > 3) d.trail.shift();
+    }
+    if (d.t >= DODGE.dur) {
+      this.dodge = null;
+      this.dodgeCd = DODGE.cd;
+    }
+  }
+
   startWhirl(g) {
     this.whirl = { t: 0, idx: 0, kills: 0 };
     this.energy = 0; this.energyReady = false;
-    this.attack = null; this.buffer = null; this.blocking = false;
+    this.attack = null; this.buffer = null; this.blocking = false; this.dodge = null;
     Sfx.whirl();
     addShake(g, 4);
   }

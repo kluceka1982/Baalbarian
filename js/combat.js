@@ -132,10 +132,19 @@ function whirlHit(g, p) {
 function damagePlayer(g, amount, srcX, opts = {}) {
   const p = g.player;
   if (p.dead || p.invuln > 0 || p.whirl) return 'ignored';
+  if (p.dodgeInvuln) {
+    // durch die Rolle ausgewichen (auch unblockbaren Hieben)
+    if (!p.dodge.dodged) {
+      p.dodge.dodged = true;
+      fxText(g, p.x, p.y - 80, tr('fx.dodged'), '#c8e8b8', 13, 0.7);
+    }
+    return 'ignored';
+  }
 
   const fromDir = srcX >= p.x ? 1 : -1;
   const frontal = fromDir === p.facing;
   const hx = p.x + p.facing * 22, hy = p.y - 50;
+  let guardBroken = false;
 
   if (p.blocking && frontal && !opts.unblockable) {
     if (p.blockTime <= PLAYER.perfectWindow) {
@@ -152,24 +161,33 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(0.7);
       return 'perfect';
     }
-    const chip = Math.max(1, Math.round(amount * (1 - PLAYER.blockReduce)));
-    p.hp -= chip;
-    p.blockFlash = 0.18;
-    Sfx.block();
-    fxSparks(g, hx, hy, p.facing, ['#b8cfff', '#ffffff', '#7f9fd8'], 9);
-    fxText(g, p.x, p.y - 100, tr('fx.block', { n: chip }), '#9fb4d8', 13, 0.7);
-    addShake(g, 2);
-    if (p.hp <= 0) playerDie(g);
-    return 'blocked';
+    if (p.spendStamina(STAMINA.cost)) {
+      const chip = Math.max(1, Math.round(amount * (1 - PLAYER.blockReduce)));
+      p.hp -= chip;
+      p.blockFlash = 0.18;
+      Sfx.block();
+      fxSparks(g, hx, hy, p.facing, ['#b8cfff', '#ffffff', '#7f9fd8'], 9);
+      fxText(g, p.x, p.y - 100, tr('fx.block', { n: chip }), '#9fb4d8', 13, 0.7);
+      addShake(g, 2);
+      if (p.hp <= 0) playerDie(g);
+      return 'blocked';
+    }
+    // zu erschöpft: die Deckung bricht, der Treffer geht voll durch
+    guardBroken = true;
+    p.stamina = 0;
+    p.blockCd = PLAYER.blockEndCd;
+    Sfx.shieldBreak();
+    fxSparks(g, hx, hy, p.facing, ['#ffb35a', '#ffffff', '#ff7a2a'], 12);
+    fxText(g, p.x, p.y - 124, tr('fx.guardBreak'), '#ffb35a', 15, 1.1);
   }
 
   // voller Treffer
   p.hp -= amount;
   p.invuln = PLAYER.invuln;
   p.hurtT = 0.25;
-  p.kbVx = -fromDir * 320;
+  p.kbVx = -fromDir * (guardBroken ? 380 : 320);
   if (p.onGround) p.vy = -180;
-  p.attack = null; p.buffer = null; p.blocking = false;
+  p.attack = null; p.buffer = null; p.blocking = false; p.dodge = null;
   g.comboHits = 0;
   g.waveDamaged = true;
   g.hurtFlash = 0.45;
@@ -186,7 +204,7 @@ function playerDie(g) {
   if (p.dead) return;
   p.hp = 0;
   p.dead = true; p.deadT = 0;
-  p.attack = null; p.whirl = null; p.blocking = false; p.crouching = false;
+  p.attack = null; p.whirl = null; p.blocking = false; p.crouching = false; p.dodge = null;
   for (const e of g.enemies) e.hasToken = false;
   g.deathT = 0;
   addShake(g, 12);
