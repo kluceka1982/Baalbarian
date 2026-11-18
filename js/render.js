@@ -205,6 +205,8 @@ const Render = (() => {
       fireGlow: makeGlow(40, 40, [[0, '#ff8a32', 0.5], [0.5, '#ff5a1e', 0.18], [1, '#ff3c14', 0]], 5),
       venomGlow: makeGlow(30, 30, [[0, '#9aff5a', 0.35], [1, '#5ac83a', 0]], 4),
       poisonGlow: makeGlow(34, 34, [[0, '#d07aff', 0.4], [1, '#7a3ab0', 0]], 4),
+      lanternGlow: makeGlow(130, 130, [[0, '#ffc864', 0.3], [0.45, '#ff9a3c', 0.1], [1, '#ff7a28', 0]], 5),
+      coinGlow: makeGlow(16, 16, [[0, '#ffd34a', 0.45], [1, '#ffb030', 0]], 3),
     };
     prepare('ruins');
   }
@@ -250,6 +252,15 @@ const Render = (() => {
    * dann harte Kanten, 15-Bit-Farben und Kontur.
    */
   function spriteDraw(x, y, draw, o = {}) {
+    spriteBake(draw, o);
+    const w = W.c;
+    w.setTransform(1, 0, 0, 1, 0, 0);
+    w.drawImage(S.cv, Math.round(x / 2) + worldOX - SPR_OX, Math.round(y / 2) + worldOY - SPR_OY);
+    wset(w);
+  }
+
+  // zeichnet in den Sprite-Puffer S (Fuß bei SPR_OX/SPR_OY) – auch für Porträts im Menü
+  function spriteBake(draw, o = {}) {
     const c = S.c;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -278,11 +289,6 @@ const Render = (() => {
     }
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.putImageData(img, 0, 0);
-
-    const w = W.c;
-    w.setTransform(1, 0, 0, 1, 0, 0);
-    w.drawImage(S.cv, Math.round(x / 2) + worldOX - SPR_OX, Math.round(y / 2) + worldOY - SPR_OY);
-    wset(w);
   }
 
   // gebackenes Bild an ganzer Weltpixel-Position (Bodenpunkt x/y in Einheiten)
@@ -380,6 +386,12 @@ const Render = (() => {
     });
     const p = g.player;
     glow(c, L.playerLight, p.x, p.y - 50, 340, 340);
+    const m = g.merchant;
+    if (m && m.facing) {
+      const [lx, ly] = lanternAt(t);
+      const a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : m.state === 'leave' ? clamp(1 - m.t / 0.6, 0, 1) : 1;
+      glow(c, L.lanternGlow, m.x + m.facing * lx, GROUND_Y + ly, 260 * flick(t, 7), 260 * flick(t, 7), a);
+    }
   }
 
   function drawPortals(c, g) {
@@ -393,6 +405,129 @@ const Render = (() => {
       pixEllipse(c, po.x, cy, 11 * a, hh * 0.42, '#08040e');
       c.restore();
     }
+  }
+
+  /* ---------------- Händler & Gold (js/shop.js) ---------------- */
+  // Pendel der Laterne relativ zum Fuß (Einheiten, Blickrichtung rechts)
+  const lanternAt = (t) => { const s = Math.sin(t * 1.8); return [50 + Math.round(s * 4) * 2, -84 + Math.round(Math.abs(s) * 2) * 2]; };
+
+  // gebeugter Kapuzenhändler mit Wanderstab, Laterne und Handkarren (Ursprung = Fuß, schaut nach rechts)
+  function merchantFig(c, t) {
+    const bob = Math.sin(t * 1.5) > 0.3 ? -2 : 0;   // Atmen: ein Pixel
+    // Handkarren hinter ihm
+    box(c, -46, -54, 36, 4, '#4a3020');                       // Deichsel
+    box(c, -118, -66, 78, 34, '#5a3a22');                     // Kasten
+    box(c, -118, -66, 78, 4, '#7a5232');
+    box(c, -118, -48, 78, 2, '#3a2414');
+    for (const px of [-100, -80, -60]) box(c, px, -64, 2, 32, '#3a2414');
+    pixEllipse(c, -98, -76, 16, 14, '#7a6440');               // Säcke
+    pixEllipse(c, -98, -78, 12, 10, '#9a8458');
+    pixEllipse(c, -72, -80, 16, 16, '#8a7450');
+    pixEllipse(c, -74, -84, 10, 10, '#a8925e');
+    box(c, -58, -82, 16, 16, '#6a4220');                      // Truhe mit Goldbeschlag
+    box(c, -58, -82, 16, 4, '#8a5a2a');
+    box(c, -52, -76, 4, 4, '#ffd34a');
+    pixEllipse(c, -78, -20, 20, 20, '#2a1a10');               // Rad
+    pixEllipse(c, -78, -20, 14, 14, '#5a3a22');
+    box(c, -92, -22, 28, 4, '#3a2414'); box(c, -80, -34, 4, 28, '#3a2414');
+    pixEllipse(c, -78, -20, 4, 4, '#8a6a3a');
+
+    // Stab (vorn) und Laterne
+    box(c, 34, -102, 4, 102, '#5a3a22');
+    box(c, 34, -104, 18, 4, '#5a3a22');
+    const [lx, ly] = lanternAt(t);
+    box(c, 50, -100, 2, ly - 8 + 100, '#3a3038');            // Kette
+    box(c, lx - 8, ly - 10, 16, 4, '#2a2228');
+    box(c, lx - 6, ly - 6, 12, 14, '#2a2228');
+    box(c, lx - 4, ly - 4, 8, 10, '#ffcf6a');
+    box(c, lx - 2, ly - 2, 4, 4, '#fff6c0');
+    box(c, lx - 6, ly + 8, 12, 2, '#2a2228');
+
+    // Körper: weite Kutte, nach vorn gebeugt
+    c.save();
+    c.translate(0, bob);
+    c.fillStyle = '#3a2e44';
+    c.beginPath();
+    c.moveTo(-22, 0); c.lineTo(24, 0); c.lineTo(20, -50); c.lineTo(10, -70); c.lineTo(-10, -72); c.lineTo(-18, -50);
+    c.closePath(); c.fill();
+    box(c, -22, -50, 10, 50, '#2a2232');                      // Schattenseite
+    box(c, -22, -4, 46, 4, '#241c2c');                        // Saum, ausgefranst
+    box(c, -16, -2, 4, 4, '#3a2e44'); box(c, 6, -2, 4, 4, '#3a2e44');
+    box(c, -18, -36, 40, 4, '#6a4a2a');                       // Gürtel
+    pixEllipse(c, 10, -28, 6, 8, '#b08a40');                  // Geldbeutel
+    box(c, 8, -36, 4, 4, '#ffd34a');
+    pixEllipse(c, -10, -60, 18, 14, '#5a4632');                // Bündel auf dem Rücken
+    box(c, -24, -62, 28, 2, '#3a2c20');
+    // Arm zum Stab
+    box(c, 10, -62, 24, 10, '#3a2e44');
+    pixEllipse(c, 36, -58, 6, 6, '#c8a080');
+    // Kapuze, Gesicht im Dunkeln, glühende Augen, lange Nase
+    pixEllipse(c, 12, -80, 18, 16, '#4a3c56');
+    pixEllipse(c, 6, -84, 12, 10, '#5a4a66');
+    pixEllipse(c, 20, -78, 10, 10, '#0a0610');
+    const blinkEye = (t % 4.2) < 0.12;
+    if (!blinkEye) { box(c, 18, -82, 4, 2, '#ffd34a'); box(c, 24, -82, 4, 2, '#ffd34a'); }
+    box(c, 26, -76, 6, 4, '#a87a5a');
+    box(c, 18, -70, 8, 4, '#c8c0b0');                         // Bartspitze
+    c.restore();
+  }
+
+  function drawMerchant(c, g, t) {
+    const m = g.merchant;
+    if (!m) return;
+    const a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : m.state === 'leave' ? clamp(1 - m.t / 0.6, 0, 1) : 1;
+    if (a <= 0) return;
+    const dir = g.player.x >= m.x ? 1 : -1;
+    m.facing = dir;
+    shadow(c, m.x - dir * 30, 60, 0);
+    c.save();
+    W.c.globalAlpha = stepA(a);
+    spriteDraw(m.x, GROUND_Y, (sc) => { sc.scale(dir, 1); merchantFig(sc, t); }, { outline: '#0a0608' });
+    c.restore();
+  }
+
+  function drawCoins(c, g, t) {
+    for (const co of g.coins) {
+      if (co.life < 3 && !co.pull && Math.floor(t * 10) % 2) continue;
+      const W0 = co.big ? 12 : 8;
+      const w = Math.max(2, snap(W0 * Math.abs(Math.cos(co.spin))));
+      const x = snap(co.x - w / 2), y = snap(co.y - W0 / 2);
+      if (co.big) glow(c, L.coinGlow, co.x, co.y, 32, 32, 0.8);
+      box(c, x - 2, y, w + 4, W0, INK);
+      box(c, x, y - 2, w, W0 + 4, INK);
+      box(c, x, y, w, W0, '#b07a28');
+      box(c, x, y, Math.max(2, w - 2), W0 - 2, '#ffd34a');
+      if (w > 4) box(c, x + 2, y + 2, 2, 2, '#fff0a0');
+    }
+  }
+
+  // kleine Pixel-Symbole für HUD und Laden: Raster aus Zeichen, '.' = leer
+  const ICON_PAL = {
+    k: INK, y: '#ffd34a', Y: '#fff0a0', o: '#b07a28', g: '#7ad07a', G: '#c8ffb0', d: '#2a6a2a',
+    w: '#ffffff', s: '#c8ccd8', S: '#7a8090', b: '#7a5232', r: '#c83a2a', R: '#ff7a5a', m: '#6a1010',
+    f: '#ff9a3a', F: '#ffe080', e: '#e8e0c8', E: '#a89e88', h: '#a8c84a', H: '#e0f090', v: '#4a6a20', t: '#9ad0e0',
+  };
+  const ICONS = {
+    coin: ['..kkkk..', '.kyYyyk.', 'kyYyyyok', 'kyYyyyok', 'kyyyyyok', 'kyyyyook', '.kooook.', '..kkkk..'],
+    potion: ['..kkkk..', '..kbbk..', '..ktsk..', '.kktskk.', 'kgGgggdk', 'kGggggdk', 'kgggggdk', 'kgggggdk', '.kddddk.', '..kkkk..'],
+    potionEmpty: ['..kkkk..', '..kSSk..', '..kSSk..', '.kkSSkk.', 'kS....Sk', 'kS....Sk', 'kS....Sk', 'kS....Sk', '.kSSSSk.', '..kkkk..'],
+    blade: ['...k...', '..kwk..', '..ksk..', '..kwk..', '..ksk..', '..kwk..', '..ksk..', 'kkkykkk', 'kyyyyyk', '..kbk..', '..kbk..', '..kyk..', '...k...'],
+    armor: ['kkk...kkk', 'ksskkkssk', 'kssssssSk', 'kkssssskk', '.kssssSk.', '.kSsSsSk.', '.ksSsSsk.', '.kssssSk.', '.kkkkkkk.'],
+    troll: ['...kk...', '...kk...', '..kvvk..', '..khvk..', '.khHhvk.', '.kHhhvk.', 'khhhhhvk', 'khHhhhvk', 'khhhhvvk', '.khvvvk.', '..kkkk..'],
+    phoenix: ['......kk', '.....kFk', '....kfFk', '...kfFk.', '..krfFk.', '..krfk..', '.krfk...', '.krfk...', 'kmrk....', 'kbk.....', 'kk......'],
+    relic: ['.kk...kk.', 'kRrk.kRrk', 'kRrrkrrrk', 'krrrrrrmk', '.krrrrmk.', '..krrmk..', '...kmk...', '....k....'],
+    dice: ['kkkkkkkk', 'keeeeeEk', 'kekeeeEk', 'keeeeeEk', 'keeekeEk', 'keeeeeEk', 'keeeekEk', 'kEEEEEEk', 'kkkkkkkk'],
+    leave: ['.....k...', '.....kk..', 'kkkkkkFk.', 'kFFFFFFFk', 'kkkkkkFk.', '.....kk..', '.....k...'],
+  };
+  // Mittelpunkt x/y, s = Einheiten je Symbolpixel (2 = Weltpixel)
+  function icon(c, id, x, y, s = 2) {
+    const rows = ICONS[id];
+    const w = Math.max(...rows.map((r) => r.length)), h = rows.length;
+    const x0 = snap(x - (w * s) / 2), y0 = snap(y - (h * s) / 2);
+    rows.forEach((r, j) => {
+      for (let i = 0; i < r.length; i++) if (r[i] !== '.') fill(c, x0 + i * s, y0 + j * s, s, s, ICON_PAL[r[i]]);
+    });
+    return w * s;
   }
 
   function shadow(c, x, w, above) {
@@ -909,8 +1044,25 @@ const Render = (() => {
     text(c, tr('hud.stamina'), x + 6, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: stCol });
     text(c, `${Math.floor(p.stamina)} / ${STAMINA.max}`, x + w - 6, sy + sh / 2, { scale: 1, align: 'right', baseline: 'middle', color: stCol });
 
+    // Gold und Vorräte vom Händler
+    const iy = sy + sh + 20;
+    icon(c, 'coin', x + 6, iy, 2);
+    let ix = x + 18 + text(c, fmtInt(g.gold), x + 18, iy, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd34a' }) + 18;
+    if (p.potions > 0 || Shop.level(p, 'potion') > 0) {
+      const lit = p.potionFlash > 0 && Math.floor(t * 16) % 2 === 0;
+      for (let i = 0; i < POTION.max; i++) icon(c, i < p.potions || lit ? 'potion' : 'potionEmpty', ix + 8 + i * 20, iy, 2);
+      ix += POTION.max * 20 + 4;
+      text(c, Controls.actionLabel('potion'), ix, iy, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+      ix += measure(c, Controls.actionLabel('potion'), 1) + 16;
+    }
+    if (p.phoenix > 0) { icon(c, 'phoenix', ix + 8, iy, 2); ix += 26; }
+    if (p.dice > 0) {
+      icon(c, 'dice', ix + 8, iy, 2);
+      ix += 22 + text(c, '×' + fmtInt(p.dice), ix + 20, iy, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+    }
+
     if (full && !p.dead && blink(t, 3, 0.65)) {
-      text(c, tr('hud.whirl'), x - 2, sy + sh + 24, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
+      text(c, tr('hud.whirl'), x - 2, iy + 34, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
     }
 
     // Punkte & Combo
@@ -926,7 +1078,7 @@ const Render = (() => {
     // Welle
     text(c, tr('wave.title', { n: g.wave }), VIEW_W / 2, 38, { scale: 2, color: g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
     const left = g.queue.length + g.enemies.length;
-    text(c, left > 0 ? tr('hud.left', { n: left }) : tr('hud.waveDone'), VIEW_W / 2, 56, { scale: 1, color: '#9a8fa0' });
+    text(c, left > 0 ? tr('hud.left', { n: left }) : g.merchant ? tr('hud.merchant') : tr('hud.waveDone'), VIEW_W / 2, 56, { scale: 1, color: g.merchant ? '#ffd34a' : '#9a8fa0' });
     if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, 72, { scale: 1, color: '#c87a5a' });
   }
 
@@ -1089,7 +1241,7 @@ const Render = (() => {
     snesWindow(c, px, py, pw, ph);
     text(c, tr('controls.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
 
-    drawControlRows(c, px + 36, py + 100, 35);
+    drawControlRows(c, px + 36, py + 100, 32);
 
     // Taktik-Tipps
     const tx = px + 560, tw = pw - 560 - 30;
@@ -1115,8 +1267,8 @@ const Render = (() => {
     const taken = Boons.taken(g.player);
     // mit Blutsegen: Fenster höher, Steuerung enger, darunter die Liste der Segen
     const L0 = taken.length
-      ? { y: 36, h: 478, title: 92, rows: 128, rowH: 26 }
-      : { y: 66, h: 410, title: 128, rows: 166, rowH: 29 };
+      ? { y: 16, h: 512, title: 66, rows: 98, rowH: 24 }
+      : { y: 50, h: 440, title: 108, rows: 148, rowH: 28 };
     const bottom = L0.y + L0.h;
     snesWindow(c, VIEW_W / 2 - 290, L0.y, 580, L0.h);
     text(c, tr('pause.title'), VIEW_W / 2, L0.title, { scale: 4, color: LOGO, glow: '#6a0a0a' });
@@ -1126,7 +1278,13 @@ const Render = (() => {
       fill(c, VIEW_W / 2 - 250, by - 14, 500, 2, '#4a3a50');
       text(c, tr('pause.boons'), VIEW_W / 2, by + 4, { scale: 1, color: '#ffb35a' });
       const list = taken.map(([id, n]) => tr('boon.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
-      wrap(c, list, VIEW_W / 2, by + 22, 500, 15, { scale: 1, color: '#d0c0a8' });
+      let gy = wrap(c, list, VIEW_W / 2, by + 22, 500, 15, { scale: 1, color: '#d0c0a8' });
+      const gear = Shop.gearList(g.player);
+      if (gear.length) {
+        text(c, tr('pause.gear'), VIEW_W / 2, gy + 6, { scale: 1, color: '#ffd34a' });
+        const gl = gear.map(([id, n]) => tr('shop.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
+        gy = wrap(c, gl, VIEW_W / 2, gy + 24, 500, 15, { scale: 1, color: '#d0c0a8' });
+      }
     }
     text(c, tr('pause.resume'), VIEW_W / 2, bottom - 40, { scale: 2, color: '#ffd9a0' });
     text(c, tr('pause.bindings'), VIEW_W / 2, bottom - 18, { scale: 1, color: '#a89fae' });
@@ -1178,7 +1336,115 @@ const Render = (() => {
       }
     });
 
+    // Knochenwürfel: Karten blitzen nach dem Wurf kurz auf
+    if (g.boonRollT > 0 && Math.floor(t * 20) % 2 === 0) {
+      c.save(); c.globalAlpha = stepA(g.boonRollT / 0.35 * 0.5);
+      fill(c, x0 - 8, y0 - 16, n * cw + (n - 1) * gap + 16, ch + 24, '#fff6dc');
+      c.restore();
+    }
     text(c, tr(Controls.mode === 'mouse' ? 'boon.helpMouse' : 'boon.help'), VIEW_W / 2, y0 + ch + 40, { scale: 1, color: '#c8b8a0' });
+    if (p.dice > 0) {
+      const lw = measure(c, tr('boon.reroll', { n: fmtInt(p.dice) }), 1);
+      icon(c, 'dice', VIEW_W / 2 - lw / 2 - 14, y0 + ch + 61, 2);
+      text(c, tr('boon.reroll', { n: fmtInt(p.dice) }), VIEW_W / 2 + 4, y0 + ch + 62, { scale: 1, color: '#e8e0c8', baseline: 'middle' });
+    }
+  }
+
+  // Laden des Wanderhändlers: links Porträt, Spruch, Vorräte und Beutel; rechts die Waren
+  function drawShop(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    const p = g.player;
+    const px = 50, py = 24, pw = VIEW_W - 100, ph = VIEW_H - 48;
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('shop.title'), VIEW_W / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, py + 60, 200);
+
+    // Porträt: Figur im Sprite-Puffer backen, doppelt so groß ausschneiden (4 Einheiten je Pixel)
+    const cx = px + 150;
+    spriteBake((sc) => merchantFig(sc, g.time), { outline: '#0a0608' });
+    const sw = 68, sh = 60, sx = SPR_OX - 34, sy = SPR_OY - sh + 2;
+    const dw = sw * 4, dh = sh * 4, dx = snap(px + 20), dy = py + 76;
+    glow(c, L.lanternGlow, dx + (34 + 25) * 4, dy + (sh - 2 - 42) * 4, 300, 300, 0.9 * flick(t, 3));
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.drawImage(S.cv, sx, sy, sw, sh, dx, dy, dw, dh);
+    c.restore();
+    fill(c, px + 30, dy + dh, 240, 2, '#4a3a50');
+
+    const greet = tr('shop.greet');
+    const gy = wrap(c, greet[(g.merchant ? g.merchant.greet : 0) % greet.length], cx, dy + dh + 22, 236, 15, { scale: 1, color: '#d8c8b0' });
+
+    // Vorräte
+    let ix = cx - 70;
+    const iy = gy + 14;
+    for (let i = 0; i < POTION.max; i++) icon(c, i < p.potions ? 'potion' : 'potionEmpty', ix + i * 20, iy, 2);
+    ix += POTION.max * 20 + 10;
+    icon(c, 'phoenix', ix, iy, 2);
+    text(c, '×' + fmtInt(p.phoenix), ix + 12, iy, { scale: 1, align: 'left', baseline: 'middle', color: p.phoenix ? '#ffd9a0' : '#6a6070' });
+    ix += 44;
+    icon(c, 'dice', ix, iy, 2);
+    text(c, '×' + fmtInt(p.dice), ix + 12, iy, { scale: 1, align: 'left', baseline: 'middle', color: p.dice ? '#e8e0c8' : '#6a6070' });
+
+    // Beutel
+    const purse = tr('shop.purse', { n: fmtInt(g.gold) });
+    const pwid = measure(c, purse, 2);
+    icon(c, 'coin', cx - pwid / 2 - 6, py + ph - 52, 2);
+    text(c, purse, cx + 8, py + ph - 52, { scale: 2, baseline: 'middle', color: '#ffd34a', glow: '#5a2a08' });
+
+    // Warenliste
+    const lx = px + 300, lw = pw - 300 - 30, rowH = 30, y0 = py + 92;
+    const fl = g.shopFlash;
+    SHOP_IDS.forEach((id, i) => {
+      const it = SHOP_ITEMS[id], y = y0 + i * rowH, sel = i === g.shopSel;
+      const flash = fl && fl.id === id && Math.floor(t * 16) % 2 === 0;
+      if (flash) fill(c, lx, y - 13, lw, 26, fl.ok ? '#6a4a14' : '#5a1010');
+      else if (sel) fill(c, lx, y - 13, lw, 26, '#3e2014');
+      else if (i % 2 === 0) fill(c, lx, y - 13, lw, 26, '#1e1628');
+      if (sel) { fill(c, lx, y - 13, lw, 2, '#b07a3a'); fill(c, lx, y + 11, lw, 2, '#b07a3a'); }
+      if (it.leave) fill(c, lx, y - 15, lw, 2, '#4a3a50');
+
+      icon(c, it.icon, lx + 22, y, 2);
+      const lv = it.leave ? 0 : Shop.level(p, id);
+      const soldOut = !it.leave && Shop.soldOut(p, id), full = !it.leave && Shop.full(p, id);
+      const dim = soldOut || full;
+      text(c, tr('shop.' + id + '.name'), lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: sel ? '#ffd9a0' : dim ? '#8a7f90' : '#f4e4c4' });
+      if (it.leave) return;
+
+      // Stufen bei Ausrüstung
+      if (it.max < Infinity) {
+        for (let k = 0; k < it.max; k++) {
+          const bx = lx + lw - 176 + k * 18;
+          fill(c, bx, y - 4, 14, 8, INK);
+          fill(c, bx + 2, y - 2, 10, 4, k < lv ? '#e04a32' : '#2a2030');
+        }
+      }
+      const rx = lx + lw - 14;
+      if (soldOut || full) {
+        text(c, tr(soldOut ? 'shop.soldOut' : 'shop.full'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#8a7f90' });
+      } else {
+        const price = Shop.price(p, id);
+        text(c, fmtInt(price), rx - 18, y, { scale: 2, align: 'right', baseline: 'middle', color: g.gold >= price ? '#ffd34a' : '#c8503a' });
+        icon(c, 'coin', rx - 6, y, 2);
+      }
+    });
+
+    // Beschreibung der Auswahl
+    const id = SHOP_IDS[g.shopSel], it = SHOP_ITEMS[id];
+    const dyy = y0 + SHOP_IDS.length * rowH + 4;
+    fill(c, lx, dyy, lw, 2, '#4a3a50');
+    let ty = wrap(c, tr('shop.' + id + '.desc', it.desc()), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    if (!it.leave) {
+      const lv = Shop.level(p, id);
+      let info = null;
+      if (it.max < Infinity) info = tr('shop.tier', { n: fmtInt(Math.min(lv + 1, it.max)), max: fmtInt(it.max) });
+      else if (id === 'potion') info = tr('shop.have', { n: fmtInt(p.potions) + ' / ' + fmtInt(POTION.max) });
+      else if (id === 'dice') info = tr('shop.have', { n: fmtInt(p.dice) + ' / ' + fmtInt(3) });
+      else if (id === 'phoenix') info = tr('shop.have', { n: fmtInt(p.phoenix) + ' / ' + fmtInt(1) });
+      if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why), lx + lw / 2, ty + 6, { scale: 1, color: '#ff6a4a' });
+      else if (info) text(c, info, lx + lw / 2, ty + 6, { scale: 1, color: '#9a8fa0' });
+    }
+
+    text(c, tr(Controls.mode === 'mouse' ? 'shop.helpMouse' : 'shop.help'), VIEW_W / 2, py + ph - 20, { scale: 1, color: '#c8b8a0' });
   }
 
   // Tastenbelegung: Zeile 0 = Modus, dann eine Zeile je Aktion mit zwei Plätzen
@@ -1218,7 +1484,7 @@ const Render = (() => {
     fill(c, px + 40, hy + 8, pw - 80, 2, '#4a3a50');
 
     const set = Controls.binds[Controls.mode];
-    const rowH = 28, y0 = hy + 30;
+    const rowH = 26, y0 = hy + 28;
     ACTIONS.forEach((a, i) => {
       const y = y0 + i * rowH, row = i + 1, sel = b.row === row;
       if (sel || i % 2 === 0) hl(y, sel);
@@ -1393,6 +1659,8 @@ const Render = (() => {
     wset(c);
     drawTorches(c, t, camX, biome);
     drawPortals(c, g);
+    drawMerchant(c, g, t);
+    drawCoins(c, g, t);
     for (const e of g.enemies) if (e.x > camX - 150 && e.x < camX + VIEW_W + 150) drawEnemy(c, e, t);
     shadow(c, p.x, 22, GROUND_Y - p.y);
     const blinkOff = p.invuln > 0 && !p.dead && Math.floor(t * 18) % 2 === 0;
@@ -1452,6 +1720,10 @@ const Render = (() => {
     screen.save();
     screen.translate(-view.camX + view.shx * 2, view.shy * 2);
     for (const e of g.enemies) drawEnemyOverlay(screen, e, t);
+    if (g.state === 'PLAYING' && merchantNear() && !g.player.dead) {
+      const key = keyCaps(screen, ['trade'])[0];
+      if (blink(t, 1.6, 0.8)) text(screen, tr('shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
+    }
     drawTexts(screen, g);
     screen.restore();
 
@@ -1470,6 +1742,9 @@ const Render = (() => {
       case 'BOON':
         drawHUD(screen, g, t);
         drawBoon(screen, g, t);
+        break;
+      case 'SHOP':
+        drawShop(screen, g, t);
         break;
       case 'GAME_OVER':
         drawGameOver(screen, g, t);

@@ -218,6 +218,37 @@ const Sfx = (() => {
       tone({ f: 659, dur: 1.4, vol: 0.07, delay: 0.12 });
       tone({ f: 988, dur: 1.0, vol: 0.04, delay: 0.16 });
     },
+    // Münze eingesammelt: heller Ping, leicht variiert (große Münze tiefer und voller)
+    coin(big) {
+      const f = (big ? 1320 : 1760) * (0.96 + Math.random() * 0.08);
+      tone({ type: 'square', f, dur: 0.05, vol: 0.025 });
+      tone({ type: 'triangle', f: f * 1.5, dur: big ? 0.22 : 0.14, vol: big ? 0.08 : 0.06, delay: 0.04 });
+    },
+    // Kauf beim Händler: Münzklimpern über einem tiefen Akkord
+    buy() {
+      [0, 0.05, 0.11, 0.16].forEach((d, i) => tone({ type: 'triangle', f: 1500 + i * 220 + Math.random() * 120, dur: 0.12, vol: 0.06, delay: d }));
+      noise({ ft: 'highpass', f: 5000, dur: 0.12, vol: 0.12 });
+      tone({ type: 'triangle', f: 146.8, dur: 0.6, vol: 0.09, a: 0.02, delay: 0.05 });
+      tone({ type: 'triangle', f: 220, dur: 0.5, vol: 0.06, a: 0.02, delay: 0.08 });
+    },
+    // Heiltrank: drei Gluckser, dann ein warmer Ton
+    potion() {
+      [0, 0.1, 0.2].forEach((d) => tone({ type: 'sine', f: 240 + Math.random() * 60, f2: 520, dur: 0.07, vol: 0.12, delay: d }));
+      noise({ ft: 'bandpass', f: 600, q: 4, dur: 0.3, vol: 0.08 });
+      tone({ type: 'triangle', f: 392, dur: 0.6, vol: 0.07, a: 0.05, delay: 0.3 });
+      tone({ type: 'triangle', f: 587, dur: 0.5, vol: 0.05, a: 0.05, delay: 0.36 });
+    },
+    // Händler erscheint / geht: Glöckchen an der Laterne
+    merchant() {
+      tone({ f: 1046, dur: 0.9, vol: 0.06 });
+      tone({ f: 1568, dur: 0.7, vol: 0.04, delay: 0.12 });
+      tone({ f: 1318, dur: 0.8, vol: 0.04, delay: 0.26 });
+      noise({ ft: 'lowpass', f: 900, f2: 200, dur: 0.5, vol: 0.1 });
+    },
+    // Knochenwürfel rollen
+    dice() {
+      [0, 0.06, 0.13, 0.17, 0.24].forEach((d) => noise({ ft: 'bandpass', f: 1800 + Math.random() * 1200, q: 6, dur: 0.03, vol: 0.25, delay: d }));
+    },
     gameOver() {
       tone({ type: 'sawtooth', f: 110, f2: 41, dur: 2.2, vol: 0.14, lp: 600, a: 0.05 });
       drum(0, 0.8); drum(0.5, 0.6); drum(1.2, 0.5);

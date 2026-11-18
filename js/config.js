@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '1.0';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '1.1';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -32,11 +32,13 @@ const KEYS = {
   exportScores: ['KeyE'],
   importScores: ['KeyI'],
   back:    ['Escape'],
+  trade:   ['Enter', 'NumpadEnter', 'KeyE'],   // Händler ansprechen
+  reroll:  ['KeyR'],          // Segenswahl: Knochenwürfel einsetzen
 };
 
 // Umbelegbare Kampfaktionen (Reihenfolge = Liste im Belegungsmenü), je Modus zwei Plätze.
 // Maus-Codes: Mouse0 links, Mouse1 Mitte, Mouse2 rechts, Mouse3/Mouse4 Daumentasten, WheelUp/WheelDown
-const ACTIONS = ['left', 'right', 'up', 'down', 'slash', 'kick', 'block', 'dodge', 'special'];
+const ACTIONS = ['left', 'right', 'up', 'down', 'slash', 'kick', 'block', 'dodge', 'special', 'potion'];
 const CONTROL_MODES = ['keyboard', 'mouse'];
 const DEFAULT_BINDINGS = {
   keyboard: {
@@ -49,6 +51,7 @@ const DEFAULT_BINDINGS = {
     block:   ['KeyL', null],
     dodge:   ['ShiftLeft', 'ShiftRight'],
     special: ['Space', null],
+    potion:  ['KeyQ', 'KeyU'],
   },
   mouse: {
     left:    ['KeyA', null],
@@ -60,6 +63,7 @@ const DEFAULT_BINDINGS = {
     block:   ['Mouse2', null],
     dodge:   ['ShiftLeft', 'Mouse4'],
     special: ['Space', 'Mouse1'],
+    potion:  ['KeyQ', null],
   },
 };
 const HOLD_ACTIONS = ['left', 'right', 'down', 'block'];   // gehalten – das Mausrad kann sie nicht auslösen

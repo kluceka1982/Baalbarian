@@ -18,6 +18,7 @@ function newMods() {
     staminaRegen: 1, rollCost: 1, blockCost: 1, blockChip: 1,   // blockChip: Faktor auf den Restschaden beim Blocken
     killHeal: 0, energyGain: 1, perfectWindow: 0, waveHeal: 0.15, speed: 1,
     whirlRadius: 1, whirlHits: 3,
+    dmgTaken: 1, regen: 0,   // Händler: Kettenpanzer, Trollblut (js/shop.js)
     mirror: false, quake: false, undying: false, frenzy: 0, execute: 0,
     stacks: {},            // id → wie oft gewählt
   };

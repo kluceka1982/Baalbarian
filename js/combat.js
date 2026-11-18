@@ -122,6 +122,8 @@ function killEnemy(g, e) {
   if (p.whirl) p.whirl.kills++;
   else p.gainEnergy(ENERGY.kill);
 
+  dropGold(g, e);
+
   // Blutdurst (Blutsegen): jede Tötung heilt
   if (p.mods.killHeal > 0) healPlayer(g, p.mods.killHeal, 15, 0.9);
 
@@ -163,6 +165,8 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     return 'ignored';
   }
 
+  amount = Math.max(1, Math.round(amount * p.mods.dmgTaken));   // Kettenpanzer
+  p.calmT = 0;
   const fromDir = srcX >= p.x ? 1 : -1;
   const frontal = fromDir === p.facing;
   const hx = p.x + p.facing * 22, hy = p.y - 50;
@@ -232,18 +236,25 @@ function healPlayer(g, amount, size = 15, life = 1.0) {
   return n;
 }
 
-// Unbeugsam (Blutsegen): einmal pro Lauf übersteht der Barbar einen tödlichen Treffer
+// Unbeugsam (Blutsegen): einmal pro Lauf übersteht der Barbar einen tödlichen Treffer;
+// danach rettet ihn eine Phönixfeder vom Händler
 function cheatDeath(g) {
   const p = g.player;
-  if (!p.mods.undying) return false;
-  p.mods.undying = false;
-  p.hp = Math.round(p.maxHp * 0.3);
+  let frac, label, colors;
+  if (p.mods.undying) {
+    p.mods.undying = false;
+    frac = 0.3; label = 'fx.undying'; colors = ['#ffd34a', '#ff7a2a', '#ffffff'];
+  } else if (p.phoenix > 0) {
+    p.phoenix--;
+    frac = 0.5; label = 'fx.phoenix'; colors = ['#ff9a3a', '#ff4a1a', '#ffe080'];
+  } else return false;
+  p.hp = Math.round(p.maxHp * frac);
   p.invuln = 1.5;
   g.hitstop = Math.max(g.hitstop, 0.12);
   g.hurtFlash = 0.8;
   addShake(g, 14);
-  fxText(g, p.x, p.y - 136, tr('fx.undying'), '#ffd34a', 22, 1.8);
-  fxBurst(g, p.x, p.y - 40, { n: 40, jx: 20, jy: 40, colors: ['#ffd34a', '#ff7a2a', '#ffffff'], angle: -Math.PI / 2, spread: 2.4, speed: [60, 260], life: [0.5, 1.1], size: [1.5, 3], grav: -60, add: true, ground: false });
+  fxText(g, p.x, p.y - 136, tr(label), '#ffd34a', 22, 1.8);
+  fxBurst(g, p.x, p.y - 40, { n: 40, jx: 20, jy: 40, colors, angle: -Math.PI / 2, spread: 2.4, speed: [60, 260], life: [0.5, 1.1], size: [1.5, 3], grav: -60, add: true, ground: false });
   Sfx.boon();
   return true;
 }

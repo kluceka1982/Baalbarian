@@ -60,6 +60,12 @@ class Player {
     this.mods = newMods();     // Blutsegen dieses Durchlaufs (js/boons.js)
     this.healFlash = 0;        // Lebensleiste blinkt grün nach einer Heilung
     this.maxHpFlash = 0;       // Lebenszahl leuchtet golden, wenn das Maximum steigt
+    // Händler (js/shop.js)
+    this.gear = {};            // Ware → Anzahl der Käufe
+    this.potions = 0; this.phoenix = 0; this.dice = 0;
+    this.potionCd = 0; this.potionFlash = 0;
+    this.calmT = 0;            // Sekunden seit dem letzten Treffer (Trollblut)
+    this.regenAcc = 0; this.regenShown = 0;   // Heilung in ganzen Punkten, Anzeige gebündelt
   }
 
   get bodyH() { return this.crouching || this.dodge ? PLAYER.crouchH : PLAYER.h; }
@@ -91,6 +97,23 @@ class Player {
     this.staminaFlash = Math.max(0, this.staminaFlash - dt);
     this.healFlash = Math.max(0, this.healFlash - dt);
     this.maxHpFlash = Math.max(0, this.maxHpFlash - dt);
+    this.potionCd = Math.max(0, this.potionCd - dt);
+    this.potionFlash = Math.max(0, this.potionFlash - dt);
+    this.calmT += dt;
+    // Trollblut: nach 3 s ohne Treffer langsame Heilung, in ganzen Punkten (eine Zahl je 5 Leben)
+    if (this.mods.regen > 0 && !this.dead && this.calmT >= 3 && this.hp < this.maxHp) {
+      this.regenAcc += this.mods.regen * dt;
+      if (this.regenAcc >= 1) {
+        const n = Math.floor(this.regenAcc);
+        this.regenAcc -= n;
+        this.hp = Math.min(this.maxHp, this.hp + n);
+        this.regenShown += n;
+        if (this.regenShown >= 5 || this.hp >= this.maxHp) {
+          fxText(g, this.x, this.y - 110, tr('wave.heal', { n: fmtInt(this.regenShown) }), '#7ad07a', 12, 0.8);
+          this.regenShown = 0;
+        }
+      }
+    }
     if (this.hpLag > this.hp) this.hpLag = Math.max(this.hp, this.hpLag - 35 * dt);
     else this.hpLag = this.hp;
     // regeneriert ständig – nur während der Rolle nicht, damit volle Ausdauer genau 4 Rollen am Stück trägt
@@ -115,6 +138,9 @@ class Player {
         fxText(g, this.x, this.y - 100, tr('fx.noEnergy'), '#8a7f90', 13, 0.6);
       }
     }
+
+    // --- Heiltrank ---
+    if (Controls.pressed('potion')) this.drinkPotion(g);
 
     // --- Ausweichrolle ---
     if (Controls.pressed('dodge')) this.tryDodge(g, left, right);
@@ -202,6 +228,23 @@ class Player {
       }
     } else this.onGround = false;
     this.x = clamp(this.x, 30, ARENA_W - 30);
+  }
+
+  // Heiltrank vom Händler: sofortige Heilung, kurze Sperre gegen Doppeldruck
+  drinkPotion(g) {
+    if (this.potionCd > 0) return;
+    if (this.potions <= 0 || this.hp >= this.maxHp) {
+      Sfx.denied();
+      fxText(g, this.x, this.y - 100, tr(this.potions <= 0 ? 'fx.noPotion' : 'fx.fullHealth'), '#8a7f90', 13, 0.6);
+      this.potionCd = 0.3;
+      return;
+    }
+    this.potions--;
+    this.potionCd = POTION.cd;
+    this.potionFlash = 0.5;
+    healPlayer(g, this.maxHp * POTION.heal, 18, 1.2);
+    Sfx.potion();
+    fxBurst(g, this.x, this.y - 40, { n: 18, jx: 14, jy: 30, colors: ['#7ad07a', '#c8ffb0', '#3a9a3a'], angle: -Math.PI / 2, spread: 1.6, speed: [30, 120], life: [0.4, 0.8], size: [1, 2.4], grav: -60, add: true, ground: false });
   }
 
   // Werte des Angriffs samt Blutsegen (Schaden, Rückstoß, Schlächterrausch je Kombo-Stufe)

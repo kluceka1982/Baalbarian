@@ -4,6 +4,7 @@
    Spielzustand, Zustandsmaschine & Spielschleife
    TITLE → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER → PLAYING
    PLAYING → BOON (Segenswahl nach jeder Welle) → PLAYING
+   nach Champion-Wellen: BOON → PLAYING mit Händler ⇄ SHOP → nächste Welle
    ========================================================= */
 
 const canvas = document.getElementById('game');
@@ -27,7 +28,12 @@ const g = {
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
   boonT: 0,             // Wartezeit bis zur Segenswahl nach einer Welle (js/boons.js)
   boonChoices: null, boonSel: 0, boonRare: false,
-  mosaicT: 0,                                  // SNES-Mosaik beim Zustandswechsel
+  boonFrom: 'WAVE',     // 'WAVE' = nach einer Welle, 'SHOP' = Blutreliquie vom Händler
+  boonRollT: 0,         // Aufblitzen nach dem Neu-Würfeln
+  gold: 0, coins: [],   // Gold des Laufs, liegende Münzen (js/shop.js)
+  merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
+  shopSel: 0, shopFlash: null,   // Auswahl im Laden, Kauf-/Verweigerungsblitz { id, t, ok }
+  mosaicT: 0,                                 // SNES-Mosaik beim Zustandswechsel
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
   newRank: -1,          // frisch eingetragene Zeile (hervorgehoben)
@@ -161,17 +167,21 @@ function resetRun() {
   g.newRecord = false; g.showHelp = false;
   g.hintT = 8;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
-  g.practice = START_WAVE > 1;
-  g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false;
+  g.practice = START_WAVE > 1 || START_GOLD > 0;
+  g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
+  g.gold = START_GOLD; g.coins = []; g.merchant = null; g.shopSel = 0; g.shopFlash = null;
   startWave(START_WAVE, 2.6);
   setState('PLAYING');
 }
 
-// Test-Hilfe: index.html?wave=16 beginnt in Welle 16 (zählt nicht für Rekorde)
-const START_WAVE = (() => {
-  const n = parseInt(new URLSearchParams(location.search).get('wave'), 10);
-  return Number.isFinite(n) ? clamp(n, 1, 999) : 1;
-})();
+// Test-Hilfen (zählen nicht für Rekorde): index.html?wave=16 beginnt in Welle 16,
+// ?gold=500 mit 500 Gold
+const urlInt = (name, lo, hi, def) => {
+  const n = parseInt(new URLSearchParams(location.search).get(name), 10);
+  return Number.isFinite(n) ? clamp(n, lo, hi) : def;
+};
+const START_WAVE = urlInt('wave', 1, 999, 1);
+const START_GOLD = urlInt('gold', 0, 99999, 0);
 
 function startWave(n, intro) {
   g.wave = n;
@@ -212,6 +222,7 @@ function waveCleared() {
     dur: 1.4, t: 0, clear: true,
   });
   Sfx.waveClear();
+  gatherCoins(g);
   // nach dem Banner: Blutsegen wählen (nach Champion-Wellen selten), dann nächste Welle
   g.boonRare = g.wave % 5 === 0;
   g.boonChoices = Boons.roll(p, g.boonRare);
@@ -231,23 +242,117 @@ function chooseBoon(i) {
   Boons.apply(g, id);
   Sfx.boon();
   const p = g.player;
+  g.boonChoices = null;
+  // Blutreliquie vom Händler: zurück in den Laden
+  if (g.boonFrom === 'SHOP') {
+    g.boonFrom = 'WAVE';
+    g.toast = { text: tr('shop.boonTaken', { name: tr('boon.' + id + '.name') }), t: 2.2 };
+    setState('SHOP');
+    return;
+  }
   // Name und Wirkung steigen über dem Barbaren auf (am Arena-Rand nach innen gerückt, damit nichts abgeschnitten wird)
   const tx = clamp(p.x, g.cam.x + 270, g.cam.x + VIEW_W - 270);
   fxText(g, tx, p.y - 150, tr('boon.' + id + '.name'), BOONS[id].rare ? '#ffd34a' : '#ffb35a', 18, 2.2);
   fxText(g, tx, p.y - 128, tr('boon.' + id + '.desc', BOONS[id].desc()), '#e8d8b8', 12, 2.2);
-  g.boonChoices = null;
   setState('PLAYING');
-  startWave(g.wave + 1, 2.2);
+  // Abschnittsende (Champion-Welle): erst der Händler, dann die nächste Welle
+  if (g.wave % 5 === 0) summonMerchant();
+  else startWave(g.wave + 1, 2.2);
+}
+
+// Blutreliquie: zusätzliche gewöhnliche Segenswahl mitten im Laden
+function openBoonFromShop() {
+  g.boonRare = false;
+  g.boonChoices = Boons.roll(g.player, false);
+  g.boonSel = 0;
+  g.boonFrom = 'SHOP';
+  setState('BOON');
 }
 
 function updateBoon() {
   const n = g.boonChoices.length;
+  // Knochenwürfel: neue Karten
+  if (Input.wasPressed(KEYS.reroll) && g.player.dice > 0) {
+    g.player.dice--;
+    g.boonChoices = Boons.roll(g.player, g.boonRare);
+    g.boonSel = 0;
+    g.boonRollT = 0.35;
+    Sfx.dice();
+    return;
+  }
   if (Input.wasPressed(KEYS.menuLeft) || Input.wasPressed(['WheelUp'])) { g.boonSel = (g.boonSel + n - 1) % n; Sfx.select(); }
   else if (Input.wasPressed(KEYS.menuRight) || Input.wasPressed(['WheelDown'])) { g.boonSel = (g.boonSel + 1) % n; Sfx.select(); }
   for (let i = 0; i < n; i++) {
     if (Input.wasPressed(['Digit' + (i + 1), 'Numpad' + (i + 1)])) { chooseBoon(i); return; }
   }
   if (Input.wasPressed(KEYS.start) || Controls.pressed('slash')) chooseBoon(g.boonSel);
+}
+
+/* ---------- Händler ---------- */
+const MERCHANT = { dist: 260, reach: 100, arrive: 1.0, leave: 0.9 };
+
+// tritt ein Stück neben dem Barbaren (zur Arenamitte hin) aus einem Portal
+function summonMerchant() {
+  const p = g.player;
+  const side = p.x < ARENA_W / 2 ? 1 : -1;
+  const x = clamp(p.x + side * MERCHANT.dist, 140, ARENA_W - 140);
+  g.merchant = { x, t: 0, state: 'arrive', greet: (Math.random() * 1000) | 0 };
+  g.shopSel = 0;
+  g.portals.push({ x, t: 0, dur: 1.3, h: 96 });
+  fxBurst(g, x, GROUND_Y - 50, {
+    n: 22, jx: 14, jy: 46, colors: ['#5a2a7a', '#8a4ab0', '#ffd34a'],
+    angle: -Math.PI / 2, spread: 2.5, speed: [10, 70], life: [0.5, 1.1], grav: -40, add: true, ground: false,
+  });
+  g.banners.push({ title: tr('shop.arrive'), sub: tr('shop.arriveSub'), dur: 2.8, t: 0, elite: true });
+  Sfx.merchant();
+}
+
+const merchantNear = () => !!g.merchant && g.merchant.state === 'idle' && Math.abs(g.player.x - g.merchant.x) < MERCHANT.reach;
+
+function updateMerchant(dt) {
+  const m = g.merchant;
+  m.t += dt;
+  if (m.state === 'arrive' && m.t >= MERCHANT.arrive) { m.state = 'idle'; m.t = 0; }
+  else if (m.state === 'leave' && m.t >= MERCHANT.leave) {
+    g.merchant = null;
+    startWave(g.wave + 1, 1.6);
+  } else if (m.state === 'idle' && merchantNear() && sysPressed(KEYS.trade)) {
+    g.player.buffer = null;
+    Sfx.select();
+    setState('SHOP');
+  }
+}
+
+function leaveShop() {
+  const m = g.merchant;
+  m.state = 'leave'; m.t = 0;
+  g.portals.push({ x: m.x, t: 0, dur: 1.2, h: 96 });
+  Sfx.merchant();
+  setState('PLAYING');
+}
+
+function updateShop() {
+  const n = SHOP_IDS.length;
+  if (g.shopFlash) { g.shopFlash.t -= STEP; if (g.shopFlash.t <= 0) g.shopFlash = null; }
+  if (Input.wasPressed(KEYS.menuUp) || Input.wasPressed(['WheelUp'])) { g.shopSel = (g.shopSel + n - 1) % n; Sfx.select(); }
+  else if (Input.wasPressed(KEYS.menuDown) || Input.wasPressed(['WheelDown'])) { g.shopSel = (g.shopSel + 1) % n; Sfx.select(); }
+  for (let i = 0; i < n; i++) {
+    if (Input.wasPressed(['Digit' + (i + 1), 'Numpad' + (i + 1)])) { g.shopSel = i; Sfx.select(); }
+  }
+  if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState('PLAYING'); return; }   // zurück in die Arena, der Händler wartet
+  if (!(Input.wasPressed(KEYS.start) || Controls.pressed('slash'))) return;
+
+  const id = SHOP_IDS[g.shopSel];
+  if (SHOP_ITEMS[id].leave) { leaveShop(); return; }
+  const why = Shop.why(g, id);
+  if (why) {
+    Sfx.denied();
+    g.shopFlash = { id, t: 0.5, ok: false, why };
+    return;
+  }
+  Shop.buy(g, id);          // die Blutreliquie wechselt selbst in die Segenswahl
+  Sfx.buy();
+  g.shopFlash = { id, t: 0.4, ok: true };
 }
 
 function spawnEnemy(entry) {
@@ -348,10 +453,12 @@ function updateWorld(dt) {
   }
   g.arrows = g.arrows.filter((a) => !a.dead);
   g.enemies = g.enemies.filter((e) => !e.dead);
+  updateCoins(g, wdt);
 
   // Wellenablauf
   if (!p.dead) {
-    if (g.boonT > 0) {            // Welle geschafft – gleich folgt die Segenswahl
+    if (g.merchant) updateMerchant(dt);       // Händler da: keine Gegner
+    else if (g.boonT > 0) {            // Welle geschafft – gleich folgt die Segenswahl
       g.boonT -= dt;
       if (g.boonT <= 0) openBoon();
     } else if (g.waveIntroT > 0) g.waveIntroT -= dt;
@@ -491,7 +598,15 @@ function step(dt) {
 
     case 'BOON':
       updateFx(dt);
+      g.boonRollT = Math.max(0, g.boonRollT - dt);
       if (g.stateT > 0.5) updateBoon();   // Sperrfenster: ein Hieb aus dem Kampf wählt nicht aus Versehen
+      break;
+
+    case 'SHOP':
+      g.player.animT += dt;
+      if (g.merchant) g.merchant.t += dt;   // Laterne pendelt weiter
+      updateFx(dt);
+      if (g.stateT > 0.3) updateShop();
       break;
 
     case 'PAUSED':
@@ -529,7 +644,7 @@ function step(dt) {
       break;
   }
 
-  Sfx.update(dt, g.state === 'PLAYING' && !g.player.dead, g.wave);
+  Sfx.update(dt, g.state === 'PLAYING' && !g.player.dead && !g.merchant, g.wave);
   Input.endStep();
 }
 

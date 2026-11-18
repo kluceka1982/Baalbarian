@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.0**
+Aktuelle Version: **v1.1**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -24,6 +24,7 @@ Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tast
 | Blocken         | L                  | Rechte Maustaste (halten)   |
 | Ausweichrolle   | Umschalt (Shift)   | Umschalt / Maustaste 5      |
 | Spezialangriff  | Leertaste          | Leertaste / Mittlere Maustaste |
+| Heiltrank       | Q / U              | Q                           |
 
 Feste Tasten (in beiden Modi):
 
@@ -38,6 +39,8 @@ Feste Tasten (in beiden Modi):
 | Röhrenbild an/aus | C                |
 | Ruhmeshalle     | R (Titel, Game Over) |
 | Bestenliste exportieren / importieren | E / I (in der Ruhmeshalle) |
+| Händler ansprechen | Enter / E (in seiner Nähe) |
+| Knochenwürfel werfen | R (bei der Segenswahl) |
 
 Die Sprache richtet sich beim ersten Start nach der Browsersprache; die Wahl per **T** wird gespeichert. Auch das Röhrenbild (**C**, Scanlines) merkt sich das Spiel.
 
@@ -92,6 +95,24 @@ Nach jeder Champion-Welle (alle fünf Wellen) stehen stattdessen **seltene Segen
 
 Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
+## Gold & Händler
+
+Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer, Champions das Vierfache, und mit jeder Welle etwas mehr. Münzen in deiner Nähe fliegen dir von selbst zu; was am Ende einer Welle noch liegt, sammelt sich ebenfalls bei dir. Liegengelassene Münzen verglühen erst nach einiger Zeit.
+
+Nach jeder Champion-Welle (Welle 5, 10, 15, 20 und danach alle fünf Wellen) tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln: **↑/↓** (oder das Mausrad, **1–8**) wählt, **Enter** oder die Hieb-Taste kauft, **Esc** führt zurück in die Arena – der Händler wartet. **Weiterziehen** schickt ihn fort, und die nächste Welle beginnt. Gold und Waren gelten wie die Segen nur für den laufenden Lauf.
+
+| Ware | Wirkung | Preis |
+|---|---|---|
+| Heiltrank | heilt 40 % Leben auf Tastendruck (**Q**), höchstens 3 im Gepäck | 30 |
+| Geschmiedete Klinge | Hieb und Tritt +12 % Schaden (3 Stufen) | 60 / 110 / 180 |
+| Kettenpanzer | −10 % erlittener Schaden (3 Stufen) | 70 / 130 / 210 |
+| Trollblut | nach 3 s ohne Treffer +0,4 Leben pro Sekunde (3 Stufen) | 60 / 120 / 190 |
+| Phönixfeder | rettet einmal vor dem Tod (50 % Leben), danach neu kaufbar | 250, jedes Mal teurer |
+| Blutreliquie | sofort ein zusätzlicher Blutsegen | 120, jedes Mal +60 |
+| Knochenwürfel | bei der Segenswahl mit **R** neue Karten ziehen, höchstens 3 | 40 |
+
+Gold, Tränke, Feder und Würfel zeigt das HUD unter der Ausdauerleiste, die gekaufte Ausrüstung das Pausemenü. Zum Testen startet `index.html?wave=5&gold=500` mit Startgold (zählt nicht für Rekorde).
+
 ## Ruhmeshalle (Bestenliste)
 
 Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeichen, **Enter** bestätigt, **Esc** verzichtet). Die Liste wird im Browser gespeichert (`localStorage`). In der Ruhmeshalle exportiert **E** sie als `.json`-Datei, **I** importiert eine solche Datei und führt sie mit der vorhandenen Liste zusammen – etwa um die Bestenliste auf einen anderen Rechner mitzunehmen.
@@ -110,6 +131,12 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+
+### v1.1 – Gold und Wanderhändler
+- Gegner lassen Gold fallen, das dir zufliegt; Champions zahlen besonders gut. Goldzähler im HUD.
+- Nach jeder Champion-Welle erscheint ein Wanderhändler mit Handkarren und Laterne in der Arena. Sein Laden: Heiltränke, Geschmiedete Klinge, Kettenpanzer, Trollblut (Regeneration), Phönixfeder (Wiederbelebung), Blutreliquie (zusätzlicher Segen) und Knochenwürfel (Segenswahl neu würfeln).
+- Neue Kampfaktion **Heiltrank** (Q / U), frei belegbar; Tränke, Feder und Würfel im HUD, gekaufte Ausrüstung im Pausemenü.
+- Eigene Klänge für Münzen, Kauf, Trank, Würfel und den Händler. Testlauf mit Startgold über `index.html?gold=N`.
 
 ### v1.0 – Blutsegen
 - Nach jeder Welle wählst du 1 aus 3 Blutsegen. Elf gewöhnliche Segen sind stapelbar: mehr Leben, Hieb- und Trittschaden, Ausdauer, Energie, Tempo, ein stärkerer Block, Heilung durch Tötungen.
@@ -177,7 +204,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v1.0**
+Current version: **v1.1**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -199,6 +226,7 @@ There are two control modes, each with its own bindings: **Keyboard only** and *
 | Block           | L                  | Right mouse button (hold)   |
 | Dodge roll      | Shift              | Shift / mouse button 5      |
 | Special attack  | Space              | Space / middle mouse button |
+| Healing potion  | Q / U              | Q                           |
 
 Fixed keys (in both modes):
 
@@ -213,6 +241,8 @@ Fixed keys (in both modes):
 | CRT filter on/off | C                |
 | Hall of Legends | R (title, game over) |
 | Export / import high scores | E / I (in the Hall of Legends) |
+| Talk to the merchant | Enter / E (when close) |
+| Cast a bone die | R (during a boon choice) |
 
 On first launch the language follows your browser setting; your choice via **T** is saved. The CRT filter setting (**C**, scanlines) is remembered as well.
 
@@ -267,6 +297,24 @@ After every champion wave (every five waves) you choose from **rare boons** inst
 
 Once everything is used up, the **Blood Offering** remains: 30% health and 500 points.
 
+### Gold & the merchant
+
+Every foe you slay drops gold – heavyweights more than leapers, champions four times as much, and a little more with every wave. Coins near you fly to you on their own, and whatever is still lying around when a wave ends gathers to you as well. Coins left behind only burn away after a while.
+
+After every champion wave (waves 5, 10, 15, 20 and every five waves after that) a **wandering merchant** steps out of a portal once you have chosen your boon. Walk up to him and press **Enter** (or **E**) to trade: **↑/↓** (or the mouse wheel, **1–8**) chooses, **Enter** or your slash key buys, **Esc** takes you back to the arena – the merchant waits. **Move on** sends him away and the next wave begins. Like boons, gold and wares last for the current run only.
+
+| Ware | Effect | Price |
+|---|---|---|
+| Healing Potion | heals 40% health at the press of a key (**Q**), carry up to 3 | 30 |
+| Forged Blade | slash and kick +12% damage (3 ranks) | 60 / 110 / 180 |
+| Chainmail | −10% damage taken (3 ranks) | 70 / 130 / 210 |
+| Troll Blood | after 3 s unharmed, +0.4 health per second (3 ranks) | 60 / 120 / 190 |
+| Phoenix Feather | saves you from death once (50% health), can be bought again afterwards | 250, dearer each time |
+| Blood Relic | an extra blood boon at once | 120, +60 each time |
+| Bone Die | press **R** during a boon choice to draw new cards, carry up to 3 | 40 |
+
+The HUD shows your gold, potions, feather and dice below the stamina bar; the pause menu lists the gear you bought. For testing, `index.html?wave=5&gold=500` starts with gold in your purse (not ranked).
+
 ### Hall of Legends (high scores)
 
 Make the top 10 and you carve your name into the list at the end of a run (up to 12 characters, **Enter** confirms, **Esc** skips). The list is stored in your browser (`localStorage`). In the Hall of Legends, **E** exports it as a `.json` file and **I** imports such a file, merging it with your current list – handy for taking your high scores to another computer.
@@ -285,6 +333,12 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v1.1 – Gold and the wandering merchant
+- Enemies drop gold that flies to you; champions pay especially well. Gold counter in the HUD.
+- After every champion wave a wandering merchant with handcart and lantern appears in the arena. His wares: healing potions, Forged Blade, Chainmail, Troll Blood (regeneration), Phoenix Feather (revive), Blood Relic (an extra boon) and Bone Die (reroll a boon choice).
+- New combat action **Healing potion** (Q / U), freely rebindable; potions, feather and dice in the HUD, bought gear in the pause menu.
+- Sounds of their own for coins, buying, potions, dice and the merchant. Practice run with starting gold via `index.html?gold=N`.
 
 #### v1.0 – Blood boons
 - After every wave you choose 1 of 3 blood boons. Eleven common boons stack: more health, slash and kick damage, stamina, energy, speed, a sturdier block, healing from kills.
