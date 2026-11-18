@@ -19,7 +19,11 @@ const g = {
   highscore: Store.get('baalbarian.highscore', 0),
   bestWave: Store.get('baalbarian.bestwave', 0),
   newRecord: false, deathT: 0, hintT: 0, showHelp: false,
-  emberT: 0, auraT: 0, toast: null,
+  emitT: [], auraT: 0, toast: null,
+  biome: 'ruins',        // aktiver Abschnitt (Kulisse), siehe js/biomes.js
+  nextBiome: 'ruins',    // Abschnitt der zuletzt gestarteten Welle (Banner evtl. noch ausstehend)
+  diff: waveDifficulty(1),
+  practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
   mosaicT: 0,                                  // SNES-Mosaik beim Zustandswechsel
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
@@ -31,7 +35,7 @@ const g = {
   tokensFree() {
     let used = 0;
     for (const e of this.enemies) if (e.hasToken && !e.dead) used++;
-    return MAX_ATTACKERS - used;
+    return this.diff.attackers - used;
   },
   takeToken(e) {
     if (e.hasToken) return true;
@@ -42,6 +46,7 @@ const g = {
 
 function setState(s) {
   g.state = s; g.stateT = 0;
+  if (s === 'TITLE') g.biome = 'ruins';          // Titelbild zeigt immer die Ruinen
   g.mosaicT = Render.MOSAIC_DUR;
   if (s !== 'GAME_OVER') Input.typing = false;
 }
@@ -152,18 +157,44 @@ function resetRun() {
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.newRecord = false; g.showHelp = false;
   g.hintT = 8;
-  startWave(1, 2.6);
+  g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
+  g.practice = START_WAVE > 1;
+  startWave(START_WAVE, 2.6);
   setState('PLAYING');
 }
 
+// Test-Hilfe: index.html?wave=16 beginnt in Welle 16 (zählt nicht für Rekorde)
+const START_WAVE = (() => {
+  const n = parseInt(new URLSearchParams(location.search).get('wave'), 10);
+  return Number.isFinite(n) ? clamp(n, 1, 999) : 1;
+})();
+
 function startWave(n, intro) {
   g.wave = n;
+  g.diff = waveDifficulty(n);
   g.queue = buildWave(n);
-  g.waveIntroT = intro;
   g.waveDamaged = false;
   g.spawnT = 0.2;
+  // neuer Abschnitt: eigenes Banner; die Kulisse wechselt, sobald es erscheint (siehe updateFx)
+  const b = biomeFor(n);
+  if (b.id !== g.nextBiome) {
+    g.nextBiome = b.id;
+    g.banners.push({ title: tr('biome.' + b.id), sub: tr('biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
+    intro += 2.6;
+    Render.prepare(b.id);
+  }
+  g.waveIntroT = intro;
   g.banners.push({ title: tr('wave.title', { n }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
   Sfx.waveStart();
+}
+
+// Abschnitt wechseln: Mosaik-Übergang, neue Kulisse, nächste im Hintergrund vorbereiten
+function enterBiome(id) {
+  g.biome = id;
+  g.emitT = [];
+  g.mosaicT = Render.MOSAIC_DUR;
+  const i = BIOMES.findIndex((b) => b.id === id);
+  if (BIOMES[i + 1]) setTimeout(() => Render.prepare(BIOMES[i + 1].id), 1500);
 }
 
 function waveCleared() {
@@ -199,6 +230,11 @@ function spawnEnemy(entry) {
 }
 
 function endRun() {
+  if (g.practice) {      // Testlauf: keine Rekorde, keine Ruhmeshalle
+    g.newRecord = false; g.entry = null; g.newRank = -1;
+    setState('GAME_OVER');
+    return;
+  }
   g.newRecord = g.score > g.highscore;
   if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
   if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
@@ -265,7 +301,7 @@ function updateWorld(dt) {
     if (g.waveIntroT > 0) g.waveIntroT -= dt;
     else {
       g.spawnT -= dt;
-      if (g.queue.length && g.enemies.length < MAX_ALIVE && g.spawnT <= 0) {
+      if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) {
         spawnEnemy(g.queue.shift());
         g.spawnT = spawnInterval(g.wave);
       }
@@ -301,18 +337,21 @@ function updateCamera(dt) {
 
 function updateFx(dt) {
   // Glutfunken steigen aus dem Boden
-  g.emberT -= dt;
-  while (g.emberT <= 0) {
-    g.emberT += 0.06;
-    fxBurst(g, g.cam.x + rand(0, VIEW_W), GROUND_Y + rand(0, 20), {
-      n: 1, colors: ['#ff7a2a', '#ffb35a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.5,
-      speed: [15, 45], life: [2.5, 5], size: [0.8, 2], grav: -6, drag: 0.15, add: true, ground: false,
-    });
-  }
-  // Fackelfunken
+  // Partikel des Abschnitts (Glut, Glühwürmchen, Staub …)
+  const B = BIOME[g.biome];
+  B.embers.forEach((em, i) => {
+    g.emitT[i] = (g.emitT[i] || 0) - dt;
+    while (g.emitT[i] <= 0) {
+      g.emitT[i] += em.every;
+      const y = em.at === 'ground' ? GROUND_Y + rand(0, 20) : em.at === 'top' ? rand(-10, 60) : rand(GROUND_Y - 320, GROUND_Y - 30);
+      fxBurst(g, g.cam.x + rand(-40, VIEW_W + 40), y, { n: 1, ...em.o });
+    }
+  });
+  // Funken der Lichtquellen
+  const sp = B.light.spark;
   for (const tx of TORCH_X) {
-    if (Math.random() < dt * 5) {
-      fxBurst(g, tx + rand(-6, 6), GROUND_Y - 126, { n: 1, colors: ['#ffb35a', '#ffd34a'], angle: -Math.PI / 2, spread: 0.8, speed: [20, 70], life: [0.6, 1.4], size: [0.8, 1.8], grav: -30, drag: 0.5, add: true, ground: false });
+    if (Math.random() < dt * (sp.rate || 5)) {
+      fxBurst(g, tx + (B.light.dx || 0) + rand(-6, 6), GROUND_Y - sp.y, { n: 1, colors: sp.colors, angle: -Math.PI / 2, spread: 0.8, speed: [20, 70], life: [0.6, 1.4], size: [0.8, 1.8], grav: -30, drag: 0.5, add: true, ground: false });
     }
   }
 
@@ -335,6 +374,7 @@ function updateFx(dt) {
 
   if (g.banners.length) {
     const b = g.banners[0];
+    if (b.biome && b.t === 0) enterBiome(b.biome);
     b.t += dt;
     if (b.t >= b.dur) g.banners.shift();
   }

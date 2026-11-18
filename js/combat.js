@@ -93,13 +93,13 @@ function killEnemy(g, e) {
 
   // zerfällt zu Asche und Glut
   fxBurst(g, e.x, e.y - e.h / 2, {
-    n: e.type === 'brute' ? 46 : 28, jx: e.w / 2, jy: e.h / 2,
+    n: e.T.role === 'heavy' ? 46 : 28, jx: e.w / 2, jy: e.h / 2,
     colors: ['#3a3438', '#59505a', '#2a2428', '#ff7a2a', '#ffb35a'],
     angle: -Math.PI / 2, spread: 1.8, speed: [20, 110], life: [0.6, 1.4],
     size: [1.5, 3.5], grav: -60, drag: 1.2, ground: false,
   });
 
-  Sfx.enemyDie(e.type === 'brute');
+  Sfx.enemyDie(e.T.role === 'heavy');
   const p = g.player;
   if (p.whirl) p.whirl.kills++;
   else p.gainEnergy(ENERGY.kill);

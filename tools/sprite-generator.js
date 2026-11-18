@@ -873,6 +873,978 @@ const SpriteGen = (() => {
     broken: (G) => part(G, PARTS.shield.broken, 7, -7),
   };
 
+  /* =========================================================
+     Gegner der Abschnitte (ab v0.9): Finsterwald, Totenmoor,
+     Schwarze Stollen, Höllengemäuer. Je Kampfrolle ein Baukasten:
+     crawler (Springer), guardFig (Schildträger), spider/caster/
+     Speerwerfer (Fernkämpfer), heavy (Schwergewicht). Die alten
+     Figuren oben bleiben unverändert (pixelgleiche Bögen).
+     ========================================================= */
+
+  // gefüllte, schattierte Ellipse mit Kontur
+  function blob(G, cx, cy, rx, ry, ramp) {
+    const fills = [];
+    for (let y = Math.floor(cy - ry - 2); y <= Math.ceil(cy + ry + 2); y++) {
+      for (let x = Math.floor(cx - rx - 2); x <= Math.ceil(cx + rx + 2); x++) {
+        const dx = (x - cx) / rx, dy = (y - cy) / ry;
+        if (dx * dx + dy * dy <= 1) {
+          const s = dx * LIGHT[0] + dy * LIGHT[1];
+          fills.push([x, y, s > 0.3 ? ramp[0] : s < -0.35 ? ramp[2] : ramp[1]]);
+        } else if (((x - cx) / (rx + 1)) ** 2 + ((y - cy) / (ry + 1)) ** 2 <= 1) G.set(x, y, 'k');
+      }
+    }
+    for (const [x, y, ch] of fills) G.set(x, y, ch);
+  }
+
+  // gefülltes Dreieck mit Kontur (Flügelhaut)
+  function tri(G, a, b, c, ch) {
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const sg = area >= 0 ? 1 : -1;
+    const ed = (p, u, v) => sg * ((v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0])) / Math.hypot(v[0] - u[0], v[1] - u[1]);
+    const fills = [];
+    for (let y = Math.floor(Math.min(a[1], b[1], c[1])) - 2; y <= Math.ceil(Math.max(a[1], b[1], c[1])) + 2; y++) {
+      for (let x = Math.floor(Math.min(a[0], b[0], c[0])) - 2; x <= Math.ceil(Math.max(a[0], b[0], c[0])) + 2; x++) {
+        const p = [x, y], m = Math.min(ed(p, a, b), ed(p, b, c), ed(p, c, a));
+        if (m >= 0) fills.push([x, y]);
+        else if (m >= -1.1) G.set(x, y, 'k');
+      }
+    }
+    for (const [x, y] of fills) G.set(x, y, ch);
+  }
+
+  // Rasterteil um 90° drehen, Riss einziehen (für zerbrochene Schilde)
+  function crackRows(rows) {
+    const path = [0, 1, 1, 0, -1, 0, 1, 1, 0, -1, -1, 0, 1, 2, 1, 0, -1, 0, 1, 0];
+    return rows.map((row, r) => {
+      const j = r - 4;
+      if (j < 0 || r > rows.length - 5) return row;
+      const c = clamp(Math.floor(row.length / 2) + path[j % path.length], 1, row.length - 2);
+      if (row[c] === '.') return row;
+      return row.slice(0, c) + 'k' + row.slice(c + 1, c + 2).replace(/[a-zA-Z]/, 'o') + row.slice(c + 2);
+    });
+  }
+  function shieldParts(rows) {
+    const ax = Math.floor(Math.max(...rows.map((r) => r.length)) / 2), ay = Math.floor(rows.length / 2);
+    return { shield: { ax, ay, rows }, broken: rot90({ ax, ay, rows: crackRows(rows) }) };
+  }
+  function shieldFrames(P) {
+    return {
+      up: (G) => part(G, P.shield, 9, -16),
+      aside: (G) => part(G, P.shield, -2, -19),
+      broken: (G) => part(G, P.broken, 7, -7),
+    };
+  }
+  // Schildraster per Formel: fn(r, c) → Zeichen
+  function rowsFrom(w, h, fn) {
+    const rows = [];
+    for (let r = 0; r < h; r++) { let s = ''; for (let c = 0; c < w; c++) s += fn(r, c); rows.push(s); }
+    return rows;
+  }
+
+  /* ---------------- Springer (crawler) ---------------- */
+  const CR = ['G', 'g', 'd'], CRd = ['g', 'd', 'D'];
+
+  function crawlerLeg(G, lg, ramp, S) {
+    chain(G, [[lg.hip, lg.knee, S.legR[0], ramp], [lg.knee, lg.ankle, S.legR[1], ramp]]);
+    chain(G, [[lg.ankle, add(lg.ankle, [3, 0]), 1.0, ramp]]);
+    G.set(lg.ankle[0] + 4, lg.ankle[1] + 1, 'w');
+  }
+
+  /**
+   * Gebeugte Figur wie der Ghul, mit austauschbaren Teilen.
+   * S: { body, headOpen, headClosed, l1, l2, legR, arm, claws, behind, mid, front }
+   * o: Pose wie beim Ghul, dazu flap (Flügel/Schwanz) und spear (Speerwerfer)
+   */
+  function crawler(G, o, S) {
+    const lf = limbPts([2, -10], o.legF[0], o.legF[1], S.l1, S.l2);
+    const lb = limbPts([-2, -10], o.legB[0], o.legB[1], S.l1, S.l2);
+    const bottom = Math.max(lf.ankle[1] + 2, lb.ankle[1] + 2, lf.knee[1] + 3, lb.knee[1] + 3);
+    const s = -1 - bottom;
+    const bd = o.body || [0, 0];
+    const hip = [bd[0], -11 + s + bd[1]];
+    const sh = add(hip, add([9, -5], o.sh || [0, 0]));
+    const shB = add(sh, [-3, 1]);
+    const elB = add(shB, o.armB[0]), haB = add(shB, o.armB[1]);
+    const elF = add(sh, o.armF[0]), haF = add(sh, o.armF[1]);
+    const ctx = { hip, sh, shB, elF, haF, elB, haB, o };
+    if (S.behind) S.behind(G, ctx);
+    chain(G, [[shB, elB, S.arm - 0.1, CRd], [elB, haB, S.arm - 0.3, CRd]]);
+    if (S.claws) claws(G, elB, haB); else chain(G, [[haB, haB, 1.3, CRd]]);
+    crawlerLeg(G, offY(lb, s), CRd, S);
+    crawlerLeg(G, offY(lf, s), CR, S);
+    part(G, S.body, hip[0], hip[1]);
+    const hd = add(hip, add([12, -5], o.head || [0, 0]));
+    part(G, o.open ? S.headOpen : S.headClosed, hd[0], hd[1], o.alert ? { map: { e: 'E' } } : {});
+    if (S.mid) S.mid(G, ctx, hd);
+    chain(G, [[sh, elF, S.arm, CR], [elF, haF, S.arm - 0.2, CR]]);
+    if (S.claws) claws(G, elF, haF); else chain(G, [[haF, haF, 1.3, CR]]);
+    if (S.front) S.front(G, ctx);
+  }
+
+  const CRAWL_POSES = {
+    windup: { legF: [0.95, 2.0], legB: [-0.2, 1.8], body: [-1, 1], sh: [-1, -2], head: [-1, -3], open: true, alert: true, armF: [[1, -6], [-1, -12]], armB: [[0, -5], [-3, -10]], flap: 1 },
+    attack: { legF: [0.15, 0.3], legB: [-0.9, 0.35], body: [2, -1], head: [2, -2], open: true, alert: true, armF: [[6, 2], [13, 4]], armB: [[5, 4], [11, 6]], flap: -1 },
+    recover: { legF: [0.6, 1.7], legB: [-0.3, 1.5], body: [0, 1], head: [1, 2], armF: [[3, 5], [6, 10]], armB: [[2, 5], [4, 10]], flap: 0 },
+    stagger: { legF: [0.0, 1.0], legB: [-0.6, 0.8], body: [-2, 0], sh: [-2, -1], head: [-2, -3], open: true, armF: [[-3, -2], [-7, -5]], armB: [[-4, 0], [-8, -2]], flap: 1 },
+  };
+  function crawlWalk(w) {
+    return {
+      legF: w.legF, legB: w.legB, head: [0, Math.abs(w.sw) > 0.5 ? 0 : -1], flap: w.sw,
+      armF: [[2 + Math.round(w.sw * 2), 5], [5 + Math.round(w.sw * 3), 9]],
+      armB: [[2 - Math.round(w.sw * 2), 5], [4 - Math.round(w.sw * 3), 9]],
+    };
+  }
+  function crawlerFrames(S) {
+    const F = {};
+    for (const [n, o] of Object.entries(CRAWL_POSES)) F[n] = (G) => crawler(G, o, S);
+    GHOUL_WALK.forEach((w, i) => { F['walk' + i] = (G) => crawler(G, crawlWalk(w), S); });
+    return F;
+  }
+
+  // Schwanz als Kette hinter der Hüfte
+  function tail(G, hip, pts, r0, ramp, tip) {
+    const segs = [];
+    let prev = add(hip, pts[0]);
+    for (let i = 1; i < pts.length; i++) {
+      const p = add(hip, pts[i]);
+      segs.push([prev, p, Math.max(0.6, r0 - i * 0.35), ramp]);
+      prev = p;
+    }
+    chain(G, segs);
+    if (tip) tip(prev);
+  }
+
+  /* --- Werwolf --- */
+  PARTS.werewolf = {
+    body: { ax: 4, ay: 8, rows: [
+      '.....k.k.k........',
+      '....kGkGkGkkk.....',
+      '...kGgGgGgGGGkk...',
+      '..kgGgggggGGGGGk..',
+      '.kdgggggggggGGGGk.',
+      '.kddggdgdgggggGGk.',
+      'kDddddgdgggggggGk.',
+      'kDDdddddddgggggdk.',
+      '.kcccDdddddddddk..',
+      '.kcCccccCckkkkk...',
+      '..kcCck.kCck......',
+      '..kkkk...kkk......',
+    ] },
+    headClosed: { ax: 1, ay: 5, rows: [
+      '.k..k........',
+      'kGkkGk.......',
+      'kgGGGGkk.....',
+      'kgGGeGGGkkkk.',
+      'kdgGGGGGGGGGk',
+      'kDdgggggggWkk',
+      '.kDdddRRRRk..',
+      '..kkkkkkkk...',
+    ] },
+    headOpen: { ax: 1, ay: 5, rows: [
+      '.k..k........',
+      'kGkkGk.......',
+      'kgGGGGkk.....',
+      'kgGGeGGGkkkk.',
+      'kdgGGGGGGGGGk',
+      'kDdgggWkWkWkk',
+      'kDdRRRRRRRk..',
+      '.kDdWkWkWk...',
+      '..kkkkkkk....',
+    ] },
+  };
+  const WEREWOLF = {
+    body: PARTS.werewolf.body, headClosed: PARTS.werewolf.headClosed, headOpen: PARTS.werewolf.headOpen,
+    l1: 6, l2: 7, legR: [2.4, 1.7], arm: 2.0, claws: true,
+    behind: (G, c) => tail(G, c.hip, [[-3, -3], [-8, -5 - (c.o.flap || 0)], [-12, -3 - (c.o.flap || 0) * 2], [-14, 0]], 2.0, CRd),
+  };
+
+  /* --- Moorleiche --- */
+  PARTS.drowned = {
+    body: { ax: 4, ay: 8, rows: [
+      '.......kkkk.......',
+      '.....kkGGGGkk.....',
+      '....kGGgGgGGGkk...',
+      '...kgGggggggGGGk..',
+      '..khgggggggggGGGk.',
+      '..khdggdgdgggggGk.',
+      '.kDhdddgdgggggggk.',
+      '.kDDdddddddgggdk..',
+      '.kcccDdddddddkk...',
+      '.kcCcchkkhcck.....',
+      '..kkkhk..hkk......',
+      '.....h....h.......',
+    ] },
+    headClosed: { ax: 1, ay: 5, rows: [
+      '..kkkkk...',
+      '.khGGGGkk.',
+      'khgGGGeGGk',
+      'khggggGGGk',
+      'khdggggggk',
+      'kDdRWRWRk.',
+      '.kDdddkk..',
+      '..kkkk....',
+      '..h.......',
+    ] },
+    headOpen: { ax: 1, ay: 5, rows: [
+      '..kkkkk...',
+      '.khGGGGkk.',
+      'khgGGGeGGk',
+      'khggggGGGk',
+      'khdggggggk',
+      'kDdWkWkWk.',
+      'kDdRRRRRk.',
+      '.kdWkWkWk.',
+      '..kkkkkk..',
+    ] },
+  };
+  const weeds = (G, el, ha) => {
+    const m = [lerp(el[0], ha[0], 0.5), lerp(el[1], ha[1], 0.5)];
+    chain(G, [[m, add(m, [0, 3]), 0.4, ['h', 'h', 'h']], [el, add(el, [-1, 4]), 0.4, ['h', 'h', 'h']]], false);
+  };
+  const DROWNED = {
+    body: PARTS.drowned.body, headClosed: PARTS.drowned.headClosed, headOpen: PARTS.drowned.headOpen,
+    l1: 5, l2: 6, legR: [2.2, 1.6], arm: 1.9, claws: true,
+    mid: (G, c) => weeds(G, c.elB, c.haB),
+    front: (G, c) => weeds(G, c.elF, c.haF),
+  };
+
+  /* --- Schwarzgoblin --- */
+  PARTS.goblin = {
+    body: { ax: 4, ay: 7, rows: [
+      '......kkkk......',
+      '....kkGGGGkk....',
+      '...kGGgGgGGGk...',
+      '..kgGgggggGGGk..',
+      '.kdgggggggggGk..',
+      '.kDdddgdggggGk..',
+      '.kDDddddddggk...',
+      '.kcccccccckk....',
+      '.kcCcCcCck......',
+      '..kkkkkkk.......',
+    ] },
+    headClosed: { ax: 3, ay: 5, rows: [
+      'k.....kkkk...',
+      'kGk..kGGGGk..',
+      '.kGkkGGgeGGk.',
+      '..kgGggggGGGk',
+      '..kgggggggGGkk',
+      '...kdgRWRWRk.',
+      '....kddddkk..',
+      '.....kkkk....',
+    ] },
+    headOpen: { ax: 3, ay: 5, rows: [
+      'k.....kkkk...',
+      'kGk..kGGGGk..',
+      '.kGkkGGgeGGk.',
+      '..kgGggggGGGk',
+      '..kgggggggGGkk',
+      '...kdgWkWkWk.',
+      '...kdRRRRRk..',
+      '....kdWkWkk..',
+      '.....kkkkk...',
+    ] },
+  };
+  // Dolch in Verlängerung des Unterarms
+  function dagger(G, el, ha) {
+    const a = Math.atan2(ha[1] - el[1], ha[0] - el[0]), dx = Math.cos(a), dy = Math.sin(a);
+    chain(G, [[add(ha, [dx * 1.5, dy * 1.5]), add(ha, [dx * 7, dy * 7]), 0.8, ['M', 'm', 'n']]]);
+    chain(G, [[add(ha, [-dy * 2 + dx, dx * 2 + dy]), add(ha, [dy * 2 + dx, -dx * 2 + dy]), 0.6, ['n', 'n', 'n']]]);
+  }
+  const GOBLIN = {
+    body: PARTS.goblin.body, headClosed: PARTS.goblin.headClosed, headOpen: PARTS.goblin.headOpen,
+    l1: 4, l2: 5, legR: [1.8, 1.3], arm: 1.6, claws: false,
+    front: (G, c) => dagger(G, c.elF, c.haF),
+  };
+
+  /* --- Feuerimp --- */
+  PARTS.imp = {
+    headClosed: { ax: 1, ay: 6, rows: [
+      '..k....k..',
+      '.kWk..kWk.',
+      '.kwkkkkwk.',
+      '.kGGGGGGk.',
+      'kgGGGeGGGk',
+      'kgggggGGGk',
+      'kdgRWRWRk.',
+      '.kDdddkk..',
+      '..kkkk....',
+    ] },
+    headOpen: { ax: 1, ay: 6, rows: [
+      '..k....k..',
+      '.kWk..kWk.',
+      '.kwkkkkwk.',
+      '.kGGGGGGk.',
+      'kgGGGeGGGk',
+      'kgggggGGGk',
+      'kdgWkWkWk.',
+      'kDdRRRRRk.',
+      '.kdWkWkWk.',
+      '..kkkkkk..',
+    ] },
+  };
+  function batWing(G, sh, flap) {
+    const up = flap * 3;
+    const t1 = add(sh, [-9, -12 - up]), t2 = add(sh, [-15, -5 - up * 0.5]), t3 = add(sh, [-11, 3]);
+    tri(G, sh, t1, t2, 'N');
+    tri(G, sh, t2, t3, 'n');
+    chain(G, [[sh, t1, 0.7, ['w', 'w', 'w']], [sh, t2, 0.6, ['w', 'w', 'w']], [sh, t3, 0.5, ['w', 'w', 'w']]], false);
+  }
+  const IMP = {
+    body: PARTS.ghoul.body, headClosed: PARTS.imp.headClosed, headOpen: PARTS.imp.headOpen,
+    l1: 4, l2: 6, legR: [1.9, 1.3], arm: 1.6, claws: true,
+    behind: (G, c) => {
+      batWing(G, add(c.shB, [-2, -1]), c.o.flap || 0);
+      tail(G, c.hip, [[-3, -2], [-7, 0], [-10, -3], [-12, -7]], 1.3, CRd, (p) => tri(G, add(p, [-2, 0]), add(p, [2, -1]), add(p, [0, -4]), 'D'));
+    },
+  };
+
+  /* --- Goblin-Speerwerfer (Fernkämpfer auf Goblin-Körper) --- */
+  function spear(G, a, b) {
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), dx = Math.cos(ang), dy = Math.sin(ang);
+    chain(G, [[a, b, 0.6, ['L', 'l', 'l']]]);
+    tri(G, add(b, [-dy * 1.6, dx * 1.6]), add(b, [dy * 1.6, -dx * 1.6]), add(b, [dx * 5, dy * 5]), 'M');
+  }
+  const THROWER = {
+    body: PARTS.goblin.body, headClosed: PARTS.goblin.headClosed, headOpen: PARTS.goblin.headOpen,
+    l1: 4, l2: 5, legR: [1.8, 1.3], arm: 1.6, claws: false,
+    front: (G, c) => {
+      const s = c.o.spear;
+      if (s === 'up') spear(G, add(c.haF, [0, 6]), add(c.haF, [0, -12]));
+      else if (s === 'aim') spear(G, add(c.haF, [-7, 1]), add(c.haF, [13, -1]));
+    },
+  };
+  const THROW_POSES = {
+    draw0: { legF: [0.4, 0.6], legB: [-0.35, 0.5], body: [-1, 0], alert: true, armF: [[-2, -4], [-5, -7]], armB: [[3, 3], [6, 6]], spear: 'aim' },
+    draw1: { legF: [0.45, 0.7], legB: [-0.4, 0.5], body: [-1, 0], alert: true, armF: [[-3, -5], [-8, -7]], armB: [[4, 2], [7, 4]], spear: 'aim' },
+    draw2: { legF: [0.5, 0.8], legB: [-0.45, 0.5], body: [-2, 0], head: [-1, 0], alert: true, open: true, armF: [[-4, -5], [-10, -7]], armB: [[5, 1], [9, 2]], spear: 'aim' },
+    shoot: { legF: [0.6, 0.4], legB: [-0.7, 0.3], body: [2, -1], head: [2, -1], open: true, armF: [[5, -3], [11, -4]], armB: [[2, 4], [4, 8]] },
+    stagger: { ...CRAWL_POSES.stagger },
+  };
+  function throwerFrames() {
+    const F = {};
+    for (const [n, o] of Object.entries(THROW_POSES)) F[n] = (G) => crawler(G, o, THROWER);
+    GHOUL_WALK.forEach((w, i) => { F['walk' + i] = (G) => crawler(G, { ...crawlWalk(w), spear: 'up' }, THROWER); });
+    return F;
+  }
+
+  /* ---------------- Schildträger (guardFig) ---------------- */
+  // Waffenarm hinter dem Körper; liefert die Hand
+  function weaponArm(G, sh, wa) {
+    const hand = add(sh, [Math.cos(wa) * 10, Math.sin(wa) * 10]);
+    chain(G, [[sh, hand, 1.7, ['r', 'q', 'q']]]);
+    return hand;
+  }
+  function axeOn(G, sh, wa, big) {
+    const hand = weaponArm(G, sh, wa);
+    const ha = wa - 0.2, dx = Math.cos(ha), dy = Math.sin(ha), nx = -dy, ny = dx;
+    const L = big ? 12 : 10, B = big ? 6 : 5;
+    const end = add(hand, [dx * L, dy * L]);
+    chain(G, [[add(hand, [-dx * 2, -dy * 2]), end, 0.9, ['L', 'l', 'l']]]);
+    chain(G, [[add(end, [-dx * 1.5, -dy * 1.5]), add(end, [nx * B - dx * 1.5, ny * B - dy * 1.5]), big ? 2.0 : 1.6, ['W', 'w', 'w']]]);
+    chain(G, [[add(end, [nx * B - dx * 3.5, ny * B - dy * 3.5]), add(end, [nx * B + dx * 1, ny * B + dy * 1]), 0.9, ['W', 'W', 'w']]]);
+    chain(G, [[hand, hand, 1.5, ['r', 'q', 'q']]]);
+  }
+  function flameSword(G, sh, wa) {
+    const hand = weaponArm(G, sh, wa);
+    const ha = wa - 0.2, dx = Math.cos(ha), dy = Math.sin(ha), nx = -dy, ny = dx;
+    chain(G, [[add(hand, [-dx * 2, -dy * 2]), add(hand, [dx * 2, dy * 2]), 0.8, ['L', 'l', 'l']]]);
+    chain(G, [[add(hand, [dx * 2 - nx * 2.5, dy * 2 - ny * 2.5]), add(hand, [dx * 2 + nx * 2.5, dy * 2 + ny * 2.5]), 0.7, ['B', 'b', 'b']]]);
+    chain(G, [[add(hand, [dx * 3, dy * 3]), add(hand, [dx * 17, dy * 17]), 0.9, ['G', 'g', 'g']], [add(hand, [dx * 17, dy * 17]), add(hand, [dx * 19, dy * 19]), 0.5, ['G', 'g', 'g']]]);
+    for (let i = 5; i <= 18; i += 2) {
+      const side = (i % 4 === 1 ? 1 : -1), o1 = 2 + (i % 3 === 0 ? 1 : 0);
+      G.set(hand[0] + dx * i + nx * side * o1, hand[1] + dy * i + ny * side * o1, i % 6 === 5 ? 'O' : 'o');
+    }
+    chain(G, [[hand, hand, 1.5, ['r', 'q', 'q']]]);
+  }
+
+  /** S: { head, weapon(G, sh, wa), behind(G, o), overHead(G, o), arm, hand } – Robe wie beim Kultisten */
+  function guardFig(G, o, S) {
+    const st = o.step || 0, lean = o.lean || 0;
+    if (S.behind) S.behind(G, o);
+    chain(G, [[[-4 + st * 3, -2], [-1 + st * 3, -2], 1.3, ['r', 'q', 'q']]]);
+    chain(G, [[[2 - st * 3, -2], [5 - st * 3, -2], 1.3, ['R', 'r', 'q']]]);
+    S.weapon(G, [lean - 3, -23], o.wa);
+    robe(G, o);
+    if (S.underHead) S.underHead(G, o);
+    part(G, S.head, lean, -25, o.alert ? { map: { e: 'E' } } : {});
+    if (S.overHead) S.overHead(G, o);
+    const shF = [lean + 3, -22], hand = add(shF, o.handF || [5, 7]);
+    chain(G, [[shF, hand, 1.7, S.arm || ['R', 'r', 'q']]]);
+    chain(G, [[hand, hand, 1.4, S.hand || ['r', 'q', 'q']]]);
+  }
+  const GUARD_POSES = {
+    windup: { lean: -1, wa: -2.3, alert: true, handF: [2, 6] },
+    attack: { lean: 2, sway: -1, wa: 0.55, alert: true, step: 0.6, handF: [3, 7] },
+    recover: { lean: 1, wa: 0.95, handF: [3, 8] },
+    stagger: { lean: -2, sway: 1, wa: -0.4, step: -0.5, handF: [1, 5] },
+  };
+  function guardFrames(S) {
+    const F = {};
+    for (const [n, o] of Object.entries(GUARD_POSES)) F[n] = (G) => guardFig(G, o, S);
+    [0, 1, 0, -1].forEach((st, i) => { F['walk' + i] = (G) => guardFig(G, { step: st, sway: -st, wa: 2.15 - st * 0.12 }, S); });
+    return F;
+  }
+
+  /* --- Geweihjäger --- */
+  const antler = (G, lean, back) => {
+    const r = back ? ['a', 'a', 'a'] : ['A', 'A', 'a'];
+    const s = back ? -1 : 1, b = [lean + (back ? -1 : 2), -35];
+    const m = add(b, [3 * s, -5]), t = add(m, [3 * s, -3]);
+    chain(G, [[b, m, 0.8, r], [m, t, 0.6, r], [m, add(m, [-1 * s, -5]), 0.5, r], [add(b, [1.5 * s, -2.5]), add(b, [4 * s, -3]), 0.5, r]]);
+  };
+  const HUNTSMAN = {
+    head: PARTS.cultist.hood,
+    weapon: (G, sh, wa) => axeOn(G, sh, wa, false),
+    underHead: (G, o) => antler(G, o.lean || 0, true),
+    overHead: (G, o) => antler(G, o.lean || 0, false),
+  };
+  PARTS.shieldbark = shieldParts(rowsFrom(10, 24, (r, c) => {
+    const corner = (r === 0 || r === 23) && (c === 0 || c === 9);
+    if (corner) return '.';
+    if (r === 0 || r === 23 || c === 0 || c === 9) return 'k';
+    if (r === 4 || r === 5 || r === 18 || r === 19) return c === 8 ? 'S' : 's';
+    if (r >= 9 && r <= 14 && [2, 4, 6].some((k) => c === k + ((r - 9) >> 1) - 1)) return 'X';
+    return c % 3 === 0 ? 'z' : c >= 7 ? 'M' : 'm';
+  }));
+
+  /* --- Echsenkrieger --- */
+  PARTS.lizard = {
+    head: { ax: 6, ay: 11, rows: [
+      '..kk..........',
+      '.kBBk.........',
+      '.kRRBkk.......',
+      'kRRrRRRkk.....',
+      'kRrrrrReRkk...',
+      'kRrrrrrrRRRk..',
+      'krrrrrrrrrRRk.',
+      'kqrrrrrkkkkkk.',
+      'kqqrrrWkWkWk..',
+      '.kqqrrrrrrk...',
+      '..kqqrrrrk....',
+      '..kqqqrrk.....',
+    ] },
+  };
+  const LIZARD = {
+    head: PARTS.lizard.head,
+    weapon: sickle,
+    behind: (G, o) => {
+      const sw = (o.step || 0) * 2;
+      chain(G, [[[-5, -8], [-10, -4 + sw * 0.3], 2.2, ['R', 'r', 'q']], [[-10, -4 + sw * 0.3], [-15, -1], 1.5, ['r', 'q', 'q']], [[-15, -1], [-18, -1], 0.9, ['r', 'q', 'q']]]);
+    },
+  };
+  PARTS.shieldshell = shieldParts(rowsFrom(12, 20, (r, c) => {
+    const dx = (c - 5.5) / 6, dy = (r - 9.5) / 10, d = dx * dx + dy * dy;
+    const d2 = ((c - 5.5) / 5) ** 2 + ((r - 9.5) / 9) ** 2;
+    if (d > 1) return '.';
+    if (d2 > 1) return 'k';
+    if (d2 > 0.72) return c > 6 ? 'S' : 's';
+    if (r >= 8 && r <= 11 && c >= 5 && c <= 6) return r === 8 || r === 11 ? 'x' : 'X';
+    if (r % 5 === 2 || (c + ((r / 5) | 0) * 3) % 5 === 0) return 'z';
+    return c > 6 ? 'M' : 'm';
+  }));
+
+  /* --- Ork-Schildwache --- */
+  PARTS.orcguard = {
+    head: { ax: 6, ay: 11, rows: [
+      '...kkkkkk.....',
+      '..kSSSSSsk....',
+      '.kSsssssssk...',
+      '.kSsssssssk...',
+      'kssssssssssk..',
+      'kHHHHHHHHHk...',
+      'kHhHHkekHHHk..',
+      'kHhhHHHHHHHHk.',
+      'kHhhhHHWHWHk..',
+      '.kHhhhhhhhk...',
+      '..kHhhhhhk....',
+      '..kkkkkkk.....',
+    ] },
+  };
+  const ORCGUARD = {
+    head: PARTS.orcguard.head,
+    weapon: (G, sh, wa) => axeOn(G, sh, wa, true),
+    arm: ['R', 'r', 'q'], hand: ['H', 'h', 'h'],
+  };
+  PARTS.shieldorc = shieldParts(rowsFrom(14, 24, (r, c) => {
+    const spike = [3, 9, 15, 20].includes(r);
+    if (c <= 1 || c >= 12) {
+      if (!spike) return '.';
+      return (c === 0 || c === 13) ? 'W' : 'k';
+    }
+    if (r === 0 || r === 23 || c === 2 || c === 11) return 'k';
+    if ((r === 2 || r === 21) && (c === 4 || c === 9)) return 'S';
+    if (r >= 9 && r <= 14 && c >= 5 && c <= 8) {
+      if (r === 11 && (c === 5 || c === 8)) return 'k';                       // Schädel-Augen
+      if (r === 13 && (c === 6 || c === 7)) return 'k';
+      return r === 9 || c === 5 ? 'x' : 'X';
+    }
+    return c >= 9 ? 'm' : (r + c) % 7 === 0 ? 'z' : 's';
+  }));
+
+  /* --- Höllenritter --- */
+  PARTS.hellknight = {
+    head: { ax: 6, ay: 11, rows: [
+      'k...........k.',
+      'kWk.......kWk.',
+      '.kwk.kkkk.kwk.',
+      '..kwkSSSSkwk..',
+      '...kSSssssSk..',
+      '..kSssssssssk.',
+      '..kSssssssssk.',
+      '..kskkkkkkkk..',
+      '..kskeeeeeek..',
+      '..kskkkkkkkk..',
+      '..kSsssssssk..',
+      '..kSSssssSSk..',
+    ] },
+  };
+  const HELLKNIGHT = { head: PARTS.hellknight.head, weapon: flameSword };
+  PARTS.shieldhell = shieldParts((() => {
+    const rows = ['.kkkkkk.', 'kmmmmMMk', 'kmoOoOMk', 'kmzoOoMk'];
+    const skullRows = ['kmWWWWMk', 'kWWWWWWk', 'kWkWWkWk', 'kWWWWWWk', 'kmWkWkMk', 'kmzWWSMk'];
+    for (let i = 0; i < 20; i++) {
+      if (i >= 5 && i < 11) rows.push(skullRows[i - 5]);
+      else rows.push('kmzsxSMk');
+    }
+    rows.push('kmmmmMMk', '.kkkkkk.');
+    return rows;
+  })());
+
+  /* ---------------- Fernkämpfer ---------------- */
+  /* --- Riesenspinne --- */
+  const SPB = ['B', 'b', 'd'], SPBd = ['b', 'd', 'd'];
+  function spider(G, o) {
+    const rear = o.rear || 0, ph = o.ph || 0;
+    const th = [5, -8 - rear * 6], ab = [-7, -11 + rear * 2];
+    // Beine weit gespreizt: zwei Paare nach vorn, zwei nach hinten; alle hinter dem Leib gezeichnet
+    const feet = [18, 13, -8, -15];
+    const legs = (far) => feet.forEach((fx, i) => {
+      const off = ((i + (far ? 1 : 0)) % 2 ? 1 : -1) * ph * 2.5;
+      const hip = add(th, [-1 - i * 1.2, far ? -1 : 1]);
+      let foot = [fx + off + (far ? (i < 2 ? -3 : 3) : 0), -1];
+      if (i === 0 && rear > 0.3) foot = add(th, [10 + rear * 3, 2 - rear * 3]);   // Vorderbeine nach vorn gestreckt
+      const knee = [hip[0] + (foot[0] - hip[0]) * 0.5, Math.min(hip[1], foot[1]) - 5 - (far ? 0 : 1)];
+      const ramp = far ? SPBd : SPB;
+      chain(G, [[hip, knee, 1.0, ramp], [knee, foot, 0.8, ramp]]);
+    });
+    legs(true);
+    legs(false);
+    blob(G, ab[0], ab[1], 8, 6.5, SPB);
+    [[-1, -5], [0, -5], [-1, -4], [0, -3], [-1, -2], [0, -2]].forEach(([dx, dy]) => G.set(ab[0] + dx, ab[1] + dy, 'M'));
+    [[-5, -3], [-3, -5], [2, -4], [-6, -1], [4, -2], [-2, -6]].forEach(([dx, dy]) => G.set(ab[0] + dx, ab[1] + dy, 'H'));
+    blob(G, th[0], th[1], 5, 4, SPB);
+    const eye = o.alert ? 'E' : 'e';
+    G.set(th[0] + 3, th[1] - 2, eye); G.set(th[0] + 4, th[1] - 1, 'e'); G.set(th[0] + 2, th[1] - 1, 'e'); G.set(th[0] + 1, th[1] - 2, 'e');
+    const f0 = [th[0] + 5, th[1] + 1];
+    chain(G, [[f0, o.open ? add(f0, [2, 3]) : add(f0, [1, 2]), 0.6, ['F', 'F', 'F']]]);
+    if (o.open) chain(G, [[add(f0, [-1, 1]), add(f0, [-1, 4]), 0.6, ['F', 'F', 'F']]]);
+    if (o.spit) { G.set(f0[0] + 3, f0[1] + 1, 'V'); G.set(f0[0] + 4, f0[1], 'V'); G.set(f0[0] + 5, f0[1] + 2, 'V'); }
+  }
+  FRAMES.spider = {
+    draw0: (G) => spider(G, { rear: 0.4, alert: true }),
+    draw1: (G) => spider(G, { rear: 0.7, alert: true }),
+    draw2: (G) => spider(G, { rear: 1, alert: true, open: true }),
+    shoot: (G) => spider(G, { rear: 0.8, open: true, spit: true }),
+    stagger: (G) => spider(G, { rear: 0.15, ph: -1 }),
+  };
+  [1, 0, -1, 0].forEach((ph, i) => { FRAMES.spider['walk' + i] = (G) => spider(G, { ph: ph || (i === 1 ? 0.3 : -0.3) }); });
+
+  /* --- Sumpfhexe & Flammenbeschwörer: Robe, Wurfarm mit Kugel --- */
+  function caster(G, o, S) {
+    const st = o.step || 0, lean = o.lean || 0;
+    chain(G, [[[-4 + st * 3, -2], [-1 + st * 3, -2], 1.3, ['r', 'q', 'q']]]);
+    chain(G, [[[2 - st * 3, -2], [5 - st * 3, -2], 1.3, ['R', 'r', 'q']]]);
+    const shB = [lean - 3, -22];
+    chain(G, [[shB, add(shB, [-2, 8]), 1.6, ['r', 'q', 'q']]]);
+    if (S.staff) chain(G, [[add(shB, [-3, 12]), add(shB, [-1, -8]), 0.7, ['y', 'y', 'y']]]);
+    robe(G, o);
+    part(G, S.head, lean, -25, o.alert ? { map: { e: 'E' } } : {});
+    const shF = [lean + 3, -22], h = o.hand || [5, 7];
+    const hand = add(shF, h), el = add(shF, [h[0] * 0.5 + (h[1] < 0 ? -1 : 1), h[1] * 0.5 + 1]);
+    chain(G, [[shF, el, 1.7, ['R', 'r', 'q']], [el, hand, 1.5, ['R', 'r', 'q']]]);
+    chain(G, [[hand, hand, 1.3, ['H', 'h', 'h']]]);
+    if (o.orb) blob(G, hand[0] + 1, hand[1] - o.orb, o.orb, o.orb, ['O', 'O', 'o']);
+  }
+  function casterFrames(S) {
+    const F = {
+      draw0: (G) => caster(G, { hand: [-1, -8], orb: 1.5, alert: true }, S),
+      draw1: (G) => caster(G, { hand: [-4, -10], orb: 2, alert: true, lean: -1 }, S),
+      draw2: (G) => caster(G, { hand: [-6, -11], orb: 2.6, alert: true, lean: -1 }, S),
+      shoot: (G) => caster(G, { hand: [9, -2], lean: 1, sway: -1, step: 0.4 }, S),
+      stagger: (G) => caster(G, { hand: [1, 4], lean: -2, sway: 1, step: -0.5 }, S),
+    };
+    [0, 1, 0, -1].forEach((st, i) => { F['walk' + i] = (G) => caster(G, { step: st, sway: -st, hand: [4, 6 - Math.abs(st)], orb: 1.2 }, S); });
+    return F;
+  }
+  PARTS.hag = {
+    head: { ax: 6, ay: 11, rows: [
+      '....kkkk......',
+      '...kRRrrk.....',
+      '..kRrrrrrk....',
+      '.kRrrYyyyrk...',
+      '.kRrYyHHHhk...',
+      'kRrYyHHeHHkk..',
+      'kRrYyhHHHHHHk.',
+      'kRrYyhhHHkkk..',
+      'kRrYyyhhHHk...',
+      'kRrrYyyhhk....',
+      '.kRrrYyyrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+  PARTS.pyromancer = {
+    head: { ax: 6, ay: 11, rows: [
+      '.k........k...',
+      'kYk......kYk..',
+      'kyYk.kkkkYyk..',
+      '.kyYkRRrrkk...',
+      '..kRrrrrrrk...',
+      '.kRrrqqqqqrk..',
+      'kRrrqkkkkkqk..',
+      'kRrrqkekekkk..',
+      'kRrrqkkkkkkk..',
+      'kRrrrqkkkkqk..',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+
+  /* ---------------- Schwergewichte (heavy) ---------------- */
+  /** S: { parts: { head, belt, boot, pauldron }, weapon(G, hand, ang), behind(G, hipY, lean, o), bootShade } */
+  function heavy(G, o, S) {
+    const P = S.parts, lean = o.lean || 0;
+    const lf = limbPts([5, -24], o.legF[0], o.legF[1], 11, 10);
+    const lb = limbPts([-5, -24], o.legB[0], o.legB[1], 11, 10);
+    const s = -1 - Math.max(lf.ankle[1] + 3, lb.ankle[1] + 3);
+    const hipY = -24 + s;
+    const shB = [lean - 9, hipY - 19], shF = [lean + 11, hipY - 19];
+    const elB = add(shB, o.armB[0]), haB = add(shB, o.armB[1]);
+    if (S.behind) S.behind(G, hipY, lean, o);
+    chain(G, [[shB, elB, 3.2, BRd], [elB, haB, 2.8, BRd]]);
+    chain(G, [[haB, haB, 2.6, BRd]]);
+    const leg = (lg, ramp, back) => {
+      const L2 = offY(lg, s);
+      chain(G, [[L2.hip, L2.knee, 3.6, ramp], [L2.knee, L2.ankle, 3.1, ramp]]);
+      part(G, P.boot, L2.ankle[0], L2.ankle[1], back ? { map: S.bootShade || { F: 'f' } } : {});
+    };
+    leg(lb, BRd, true);
+    leg(lf, BR, false);
+    part(G, P.belt, lean * 0.3, hipY - 1);
+    bruteTorso(G, hipY - 1, lean);
+    part(G, P.head, lean + 5, hipY - 24, o.alert ? { map: { e: 'E', E: 'E' } } : {});
+    const aa = o.aa, hand = add(shF, [Math.cos(aa) * 14, Math.sin(aa) * 14]);
+    const el = add(shF, [Math.cos(aa) * 7 + Math.sin(aa) * 2, Math.sin(aa) * 7 - Math.cos(aa) * 2]);
+    if (o.bladeBehind) S.weapon(G, hand, aa - 0.4);
+    chain(G, [[shF, el, 3.3, BR], [el, hand, 2.9, BR]]);
+    if (!o.bladeBehind) S.weapon(G, hand, aa - 0.4);
+    chain(G, [[hand, hand, 2.6, BR]]);
+    if (P.pauldron) part(G, P.pauldron, shF[0], shF[1] - 1);
+  }
+  const HEAVY_POSES = {
+    windup0: { legF: [0.35, 0.25], legB: [-0.3, 0.1], lean: -1, aa: -0.7, armB: [[-3, 7], [-1, 13]], alert: true },
+    windup1: { legF: [0.4, 0.3], legB: [-0.35, 0.1], lean: -2, aa: -2.2, armB: [[-2, 7], [1, 12]], alert: true, bladeBehind: true },
+    attack: { legF: [0.6, 0.45], legB: [-0.5, 0.1], lean: 3, aa: 0.75, armB: [[-4, 8], [-6, 15]], alert: true },
+    recover: { legF: [0.5, 0.4], legB: [-0.4, 0.1], lean: 2, aa: 1.1, armB: [[-4, 8], [-5, 15]] },
+    stagger: { legF: [0.25, 0.2], legB: [-0.5, 0.35], lean: -3, aa: -0.3, armB: [[-5, 5], [-10, 8]] },
+  };
+  function heavyFrames(S) {
+    const F = {};
+    for (const [n, o] of Object.entries(HEAVY_POSES)) F[n] = (G) => heavy(G, o, S);
+    [[0.4, 0.2, -0.3, 0.15], [0.15, 0.1, 0.0, 0.7], [-0.3, 0.15, 0.4, 0.2], [0.0, 0.7, 0.15, 0.1]].forEach((w, i) => {
+      F['walk' + i] = (G) => heavy(G, {
+        legF: [w[0], w[1]], legB: [w[2], w[3]], lean: i % 2, aa: 0.9 + (i % 2) * 0.08,
+        armB: [[-3 + (i === 2 ? 2 : i === 0 ? -2 : 0), 8], [-2 + (i === 2 ? 3 : i === 0 ? -3 : 0), 14]],
+      }, S);
+    });
+    return F;
+  }
+
+  // Waffen der Schwergewichte (Hand, Winkel)
+  function club(G, hand, ang) {
+    const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
+    chain(G, [[P(-4), P(8), 1.6, ['M', 'm', 'n']], [P(8), P(18), 2.6, ['M', 'm', 'n']], [P(18), P(27), 3.4, ['M', 'm', 'n']]]);
+    [[11, 2], [16, -2], [22, 3], [25, -2]].forEach(([d, w]) => G.set(...P(d, w), 'n'));
+    [[20, -3], [21, -3], [26, 3], [27, 2], [14, 2]].forEach(([d, w]) => G.set(...P(d, w), 'V'));
+  }
+  function anchorClub(G, hand, ang) {
+    const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
+    const IR = ['M', 'm', 'n'];
+    chain(G, [[P(-9), P(-9), 1.6, IR]]);
+    chain(G, [[P(-6), P(26), 1.3, IR], [P(-6, -4), P(-6, 4), 0.9, IR]]);
+    chain(G, [[P(26), P(22, 7), 1.5, IR], [P(22, 7), P(17, 9), 1.0, IR], [P(26), P(22, -7), 1.5, IR], [P(22, -7), P(17, -9), 1.0, IR]]);
+    [[8, 1], [15, -1], [23, 5]].forEach(([d, w]) => G.set(...P(d, w), 'V'));
+  }
+  function flameAxe(G, hand, ang) {
+    const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
+    chain(G, [[P(-4), P(27), 1.0, ['L', 'l', 'l']]]);
+    chain(G, [[P(22, -2), P(21, -8), 2.8, ['M', 'm', 'n']], [P(22, 2), P(21, 8), 2.8, ['M', 'm', 'n']]]);
+    chain(G, [[P(18, -10), P(25, -10), 1.0, ['W', 'w', 'w']], [P(18, 10), P(25, 10), 1.0, ['W', 'w', 'w']]]);
+    // Flammen züngeln über die Schneiden
+    [[-1, 0], [1, 0]].forEach(([s]) => {
+      for (let d = 17; d <= 26; d += 3) chain(G, [[P(d, s * 12), P(d + 1, s * (14 + (d % 2) * 2)), 0.6, ['O', 'o', 'o']]], false);
+    });
+    chain(G, [[P(27, 0), P(30, 0), 0.7, ['O', 'o', 'o']]], false);
+  }
+
+  /* --- Moderhüne (Baumriese) --- */
+  PARTS.treant = {
+    head: { ax: 5, ay: 11, rows: [
+      '.kVk.kVk.kVk',
+      'kVvVkVvVkVvk',
+      'kvVVVvVVVvk.',
+      'kTtsSSSSssk.',
+      'kTtssSSSssk.',
+      'kTtkkkskkSk.',
+      'kTtkeksekSk.',
+      'kTttssssssk.',
+      'kTtskkkkksk.',
+      'kTttssssssk.',
+      '.kTtttsssk..',
+      '..kkkkkkk...',
+    ] },
+    belt: { ax: 11, ay: 0, rows: [
+      'kTTTTTTTTTTTTTTTTTTTTTk',
+      'kTtttttttttttttttttttTk',
+      '.kkTtk.kTtk.kTtk.kTtkk.',
+      '..kTk...kTk..kTtk.kTk..',
+      '..kk.....kk...kk...kk..',
+    ] },
+    boot: { ax: 4, ay: 0, rows: [
+      '.kssssk...',
+      'ktttttsSk.',
+      'kTtkkktsSk',
+      'kk....kkkk',
+    ] },
+    pauldron: { ax: 5, ay: 4, rows: [
+      '..kVkVk....',
+      '.kVvVvVkk..',
+      'kVvVvVvVvk.',
+      'kvVvVvVvVk.',
+      '.kvvvvvvvk.',
+      '..kkkkkkk..',
+    ] },
+  };
+  const TREANT = { parts: PARTS.treant, weapon: club, bootShade: { s: 't', S: 's' } };
+
+  /* --- Moortroll --- */
+  PARTS.troll = {
+    head: { ax: 5, ay: 11, rows: [
+      '..kkkkkkk...',
+      '.kSSSSSssk..',
+      'kSssssssstk.',
+      'kSssksskstk.',
+      'kssseSseSstk',
+      'kssssSSSssk.',
+      'ksssssSSSSk.',
+      'kWsssssssWk.',
+      'kWtkkkkktWk.',
+      '.ktttttttk..',
+      '..kTTTTTk...',
+      '...kkkkk....',
+    ] },
+    belt: PARTS.brute.belt,
+    boot: { ax: 4, ay: 0, rows: [
+      '.kssssk...',
+      'ksssssssk.',
+      'kttttttttk',
+      'kkkkkkkkkk',
+    ] },
+    pauldron: null,
+  };
+  const TROLL = {
+    parts: PARTS.troll, weapon: anchorClub, bootShade: { s: 't', t: 'T' },
+    behind: (G, hipY, lean) => {   // Moosbüschel auf dem Rücken
+      for (let i = 0; i < 6; i++) chain(G, [[[lean - 11 + i * 2, hipY - 20], [lean - 13 + i * 2, hipY - 24 - (i % 2) * 2], 0.7, ['V', 'V', 'v']]]);
+    },
+  };
+
+  /* --- Ork-Kriegsherr --- */
+  PARTS.warlord = {
+    head: { ax: 5, ay: 11, rows: [
+      'k.........k.',
+      'kWk.kkkk.kWk',
+      '.kwkIIIIkwk.',
+      '..kIIiiiijk.',
+      '.kIiiiiiiijk',
+      '.kjjjjjjjjk.',
+      '.kSsskeskek.',
+      '.kSssssssSk.',
+      '.kSsSSSSssk.',
+      '.kWsssssWsk.',
+      '.kWtkkkktWk.',
+      '..kkkkkkkk..',
+    ] },
+    belt: PARTS.brute.belt, boot: PARTS.brute.boot, pauldron: PARTS.brute.pauldron,
+  };
+  const WARLORD = { parts: PARTS.warlord, weapon: cleaver };
+
+  /* --- Gehörnter Schlächter --- */
+  PARTS.demon = {
+    head: { ax: 5, ay: 11, rows: [
+      '.k........k.',
+      'kWk......kWk',
+      'kwWk....kWwk',
+      '.kwWkkkkWwk.',
+      '..kSSSSSSk..',
+      '.kSsssssssk.',
+      '.kSskeskesk.',
+      '.kSsssssssk.',
+      '.ksSssssssk.',
+      '.kWsRRRRsWk.',
+      '..kWtkkkWk..',
+      '...kkkkkk...',
+    ] },
+    belt: PARTS.brute.belt,
+    boot: { ax: 4, ay: 0, rows: [
+      '.ktttk....',
+      'kttttttk..',
+      'kTTTTTTTk.',
+      'kkkkkkkkk.',
+    ] },
+    pauldron: PARTS.brute.pauldron,
+  };
+  const DEMON = {
+    parts: PARTS.demon, weapon: flameAxe, bootShade: { t: 'T' },
+    behind: (G, hipY, lean, o) => tail(G, [lean - 6, hipY - 4], [[0, 0], [-8, 4], [-14, 2 - (o.lean || 0)], [-18, -4], [-19, -9]], 2.0, BRd,
+      (p) => tri(G, add(p, [-3, 1]), add(p, [3, 1]), add(p, [0, -5]), 'T')),
+  };
+
+  /* ---------------- Paletten der neuen Gegner ---------------- */
+  const RAGE = { e: '#ff2a20', E: '#ffb0a0', M: '#ffc0b0', m: '#d8402e', n: '#7a1a14' };
+  Object.assign(PAL, {
+    werewolf: {
+      k: '#120c0a', G: '#9a8a78', g: '#6a5a4e', d: '#463a34', D: '#2a221e',
+      c: '#2a2a3a', C: '#3e3e52', W: '#f0e8d8', w: '#b8a890', R: '#8a1c1c', e: '#ffd040', E: '#ffffff',
+    },
+    drowned: {
+      k: '#0c120e', G: '#a8b8a0', g: '#78907a', d: '#4e6452', D: '#2c3c30',
+      c: '#2a3028', C: '#3e4a3a', h: '#3a5a2a', W: '#e0e4cc', w: '#a8ac94', R: '#3a1a1a', e: '#7affc8', E: '#ffffff',
+    },
+    goblin: {
+      k: '#08060a', G: '#8a8496', g: '#5e5668', d: '#3a3244', D: '#221c2a',
+      c: '#4a1a14', C: '#6a2a1a', W: '#e8e0c8', w: '#a89a80', R: '#8a1c1c', e: '#ff3a2a', E: '#ffd0a0',
+      M: '#d8dee8', m: '#8a929e', n: '#4a505a', L: '#7a5a3a', l: '#4a3420',
+    },
+    imp: {
+      k: '#0e0404', G: '#e0503a', g: '#a8302a', d: '#701a18', D: '#400c0c',
+      c: '#2a0e0e', C: '#4a1a14', W: '#f0e0c0', w: '#b0986a', R: '#2a0606', e: '#ffd040', E: '#ffffff',
+      N: '#7a1a1a', n: '#4a0c0c',
+    },
+    huntsman: {
+      k: '#0c0a08', R: '#5a5a38', r: '#3c3c24', q: '#22220f', B: '#8a6a40', b: '#4e3a22',
+      e: '#c8ff7a', E: '#ffffff', W: '#d8dce2', w: '#8a9098', L: '#6a4a2a', l: '#3e2a16', A: '#e8dcc0', a: '#a89878',
+      M: '#a07a4a', m: '#7a5a32', z: '#3a2a16', S: '#8a8a92', s: '#5a5a62', X: '#a02020', x: '#5a0e0e', o: '#ffb050',
+    },
+    lizard: {
+      k: '#08100a', R: '#6a9a52', r: '#46703a', q: '#284a22', B: '#d8b860', b: '#8a6a28',
+      e: '#ffd040', E: '#ffffff', W: '#e4eaf2', w: '#9aa2ae', L: '#5a4632', l: '#3a2c20',
+      M: '#8a8a5a', m: '#5e6238', z: '#2e3218', S: '#b0aa70', s: '#7a7a48', X: '#c83a2a', x: '#6a1a10', o: '#ffb050',
+    },
+    orcguard: {
+      k: '#08080a', R: '#707078', r: '#4c4c56', q: '#2a2a32', B: '#8a5030', b: '#4a2a14',
+      H: '#5a7a4a', h: '#3a5430', S: '#7a7a84', s: '#4a4a54', e: '#ff5a2a', E: '#ffd0a0',
+      W: '#e8e0c8', w: '#a8a090', L: '#5a3a22', l: '#3a2414',
+      M: '#8a8a94', m: '#5a5a64', z: '#2a2a32', X: '#8a2a1a', x: '#4a120a', o: '#ffb050',
+    },
+    hellknight: {
+      k: '#060406', R: '#4a4450', r: '#2a2630', q: '#141218', B: '#c8401a', b: '#6a1a0a',
+      S: '#6a6470', s: '#3e3a44', G: '#e8ecf4', g: '#9aa2b0', W: '#e8dcc0', w: '#a89878', e: '#ff5a1e', E: '#ffd060',
+      L: '#2a1a1a', l: '#140a0a', o: '#ff7a1e', O: '#ffd060',
+      M: '#5a5460', m: '#3a3440', z: '#1a1620', X: '#c8401a', x: '#6a1a0a',
+    },
+    spider: {
+      k: '#0a080c', B: '#86768e', b: '#5a4c64', d: '#342a3e', H: '#a898b0', M: '#c02020',
+      e: '#ff3a2a', E: '#ffffff', F: '#e8e0d0', V: '#9aff5a',
+    },
+    hag: {
+      k: '#0a0a0c', R: '#4a4054', r: '#2e2838', q: '#1a1620', B: '#4a6a3a', b: '#2a4020',
+      H: '#8a9a6a', h: '#5a6a44', Y: '#b8b8b0', y: '#7a7a74', O: '#d090ff', o: '#8a3ac8', e: '#ffd040', E: '#ffffff',
+    },
+    pyromancer: {
+      k: '#080406', R: '#3a2020', r: '#241414', q: '#120808', B: '#c8401a', b: '#6a1a0a',
+      H: '#c04030', h: '#7a2018', Y: '#e8dcc0', y: '#a89878', O: '#ffd060', o: '#ff6a1e', e: '#ffd040', E: '#ffffff',
+    },
+    treant: {
+      k: '#0c0a08', S: '#7a6a4a', s: '#5a4a32', t: '#3e3222', T: '#241c12',
+      I: '#3a6a2a', i: '#24461a', j: '#142a0e', W: '#8ab04a', V: '#6a9a3a', v: '#3e6a24',
+      M: '#8a6a42', m: '#5e4628', n: '#3a2a16', L: '#4a3420', l: '#2a1c10', e: '#d8ff6a', E: '#ffffff',
+    },
+    troll: {
+      k: '#0a0c08', S: '#8a9a7a', s: '#647458', t: '#46523c', T: '#2a3424',
+      I: '#5a4a30', i: '#3a2e1c', j: '#22180c', W: '#e8e0c8', L: '#4a3a2a', l: '#2a2014',
+      M: '#8a5a3a', m: '#5a3a22', n: '#3a2414', V: '#4a6a2a', v: '#2a4018', e: '#ffcc33', E: '#fff2b8',
+    },
+    warlord: {
+      k: '#060806', S: '#4a5a44', s: '#34402e', t: '#222a1e', T: '#141a10',
+      I: '#5a5a62', i: '#3a3a42', j: '#1e1e24', W: '#d8d4c8', w: '#a8a498',
+      M: '#eef0f4', m: '#8e949e', n: '#4e535c', L: '#4a2c1c', l: '#2a180e', F: '#3a2e2a', f: '#1e1816',
+      e: '#ff5a2a', E: '#ffd0a0',
+    },
+    demon: {
+      k: '#0a0204', S: '#b0302a', s: '#7a1c18', t: '#4a0e0c', T: '#2a0606',
+      I: '#3a3036', i: '#22181e', j: '#120a0e', W: '#e8dcc0', w: '#a89878', R: '#2a0606',
+      M: '#7a6a72', m: '#4e4048', n: '#2a2026', L: '#3a2014', l: '#1e100a', o: '#ff7a1e', O: '#ffd060',
+      e: '#ffd040', E: '#ffffff',
+    },
+  });
+  PAL.thrower = PAL.goblin;
+  PAL.shieldbark = PAL.huntsman;
+  PAL.shieldshell = PAL.lizard;
+  PAL.shieldorc = PAL.orcguard;
+  PAL.shieldhell = PAL.hellknight;
+
+  // Champions: goldene und glutrote Färbung wie bei den alten Elite-Varianten
+  const EL_HUNT = { R: '#6a3a2a', r: '#4a2418', q: '#2a120a', B: '#e8b848', b: '#8a6a20', e: '#ffd040', A: '#ffe080', a: '#c09a48', X: '#e8b848', x: '#8a5a10', M: '#c09050', m: '#8a6030', S: '#e8b848', s: '#a07a28' };
+  const EL_LIZ = { R: '#a8543a', r: '#7a3424', q: '#461a10', B: '#ffd060', b: '#c08a20', e: '#ff3a2a', M: '#a07a3a', m: '#7a5424', S: '#ffd060', s: '#c08a20', X: '#ffd060', x: '#8a5a10' };
+  const EL_ORC = { R: '#a08850', r: '#70582a', q: '#3a2a10', B: '#e8b848', H: '#7a5a3a', h: '#4a3420', S: '#c09a48', s: '#7a5a20', X: '#e8b848', x: '#8a5a10', e: '#ffd040', M: '#c0a060', m: '#8a6a30' };
+  const EL_HELL = { R: '#6a5020', r: '#4a3410', q: '#2a1a06', B: '#ffd060', b: '#c08a20', S: '#c09a48', s: '#7a5a20', e: '#ffffff', M: '#c0a060', m: '#8a6a30', o: '#ffd060', O: '#fff6c0', X: '#ffd060', x: '#c08a20' };
+  const EL_GOB = { G: '#7a5a48', g: '#5a3a2e', d: '#3a2018', D: '#22100a', c: '#8a6a1a', C: '#c8a040', e: '#ffd040', M: '#ffe080', m: '#c09a48', L: '#c09a48', l: '#7a5a20' };
+  const EL_TREANT = { V: '#e0a030', v: '#a0501a', W: '#ffd040', S: '#8a5a3a', s: '#6a3a22', e: '#ff7a2a', I: '#a0501a', i: '#6a2a10' };
+  const EL_TROLL = { S: '#b08a7a', s: '#8a5a50', t: '#5e3232', T: '#381c1c', M: '#c09a48', m: '#7a5a20', e: '#ffd040' };
+  const EL_WAR = { S: '#6a3a34', s: '#4a2420', t: '#2e1412', T: '#1a0a08', I: '#c09a48', i: '#7a5a20', e: '#ffd040' };
+  const EL_DEMON = { S: '#6a5274', s: '#46365a', t: '#2a2036', T: '#160e1e', W: '#ffd060', w: '#c08a20', e: '#ffffff', o: '#ffd060', O: '#fff6c0' };
+  Object.assign(VARIANTS, {
+    werewolf: { elite: { G: '#a85a48', g: '#7a3428', d: '#4e1e18', D: '#2e0e0c', e: '#ff3a2a', W: '#fff0b0', w: '#e0b860' } },
+    drowned: { elite: { G: '#d8c8a0', g: '#a8885a', d: '#6a4a2a', D: '#3a2412', h: '#8a6a1a', e: '#ffd040', c: '#3a1a0a', C: '#6a3a14' } },
+    goblin: { elite: EL_GOB },
+    thrower: { elite: EL_GOB },
+    imp: { elite: { G: '#4a3a50', g: '#2e2434', d: '#1a1420', D: '#0e0a12', W: '#ffd060', w: '#c08a20', N: '#8a5a1a', n: '#5a3a10', e: '#ff7a2a' } },
+    huntsman: { elite: EL_HUNT }, shieldbark: { elite: EL_HUNT },
+    lizard: { elite: EL_LIZ }, shieldshell: { elite: EL_LIZ },
+    orcguard: { elite: EL_ORC }, shieldorc: { elite: EL_ORC },
+    hellknight: { elite: EL_HELL }, shieldhell: { elite: EL_HELL },
+    spider: { elite: { B: '#6a4a20', b: '#4a3010', d: '#2a1a08', H: '#c8a040', M: '#ffd040', e: '#ffd040' } },
+    hag: { elite: { R: '#5a2a3a', r: '#3a1a24', q: '#200a10', B: '#c8a040', b: '#7a5a20', O: '#ffd060', o: '#c07a1a', e: '#ff5a2a' } },
+    pyromancer: { elite: { R: '#2a2a34', r: '#1a1a22', q: '#0a0a10', B: '#ffd060', b: '#c08a20', O: '#fff6c0', o: '#ffd060', Y: '#ffd060', y: '#c08a20' } },
+    treant: { elite: EL_TREANT, rage: RAGE, eliteRage: { ...EL_TREANT, ...RAGE } },
+    troll: { elite: EL_TROLL, rage: RAGE, eliteRage: { ...EL_TROLL, ...RAGE } },
+    warlord: { elite: EL_WAR, rage: RAGE, eliteRage: { ...EL_WAR, ...RAGE } },
+    demon: { elite: EL_DEMON, rage: RAGE, eliteRage: { ...EL_DEMON, ...RAGE } },
+  });
+
+  /* ---------------- Bilder der neuen Gegner ---------------- */
+  Object.assign(FRAMES, {
+    werewolf: crawlerFrames(WEREWOLF),
+    huntsman: guardFrames(HUNTSMAN),
+    shieldbark: shieldFrames(PARTS.shieldbark),
+    treant: heavyFrames(TREANT),
+    drowned: crawlerFrames(DROWNED),
+    lizard: guardFrames(LIZARD),
+    shieldshell: shieldFrames(PARTS.shieldshell),
+    hag: casterFrames({ head: PARTS.hag.head, staff: true }),
+    troll: heavyFrames(TROLL),
+    goblin: crawlerFrames(GOBLIN),
+    orcguard: guardFrames(ORCGUARD),
+    shieldorc: shieldFrames(PARTS.shieldorc),
+    thrower: throwerFrames(),
+    warlord: heavyFrames(WARLORD),
+    imp: crawlerFrames(IMP),
+    hellknight: guardFrames(HELLKNIGHT),
+    shieldhell: shieldFrames(PARTS.shieldhell),
+    pyromancer: casterFrames({ head: PARTS.pyromancer.head }),
+    demon: heavyFrames(DEMON),
+  });
+
   /* ---------------- Export: Bögen im festen Raster ---------------- */
   const COLS = 8, MARGIN = 2;
   // Dateinamen der Farbvarianten pro Figur (Basis + Variante)
@@ -884,6 +1856,12 @@ const SpriteGen = (() => {
     archer: { elite: 'archer-elite.png' },
     brute: { elite: 'brute-elite.png', rage: 'brute-rage.png', eliteRage: 'brute-elite-rage.png' },
   };
+  // neue Figuren: Dateinamen aus den Varianten ableiten (eliteRage → typ-elite-rage.png)
+  for (const t of Object.keys(FRAMES)) {
+    if (VARIANT_FILES[t] || !VARIANTS[t]) continue;
+    VARIANT_FILES[t] = {};
+    for (const v of Object.keys(VARIANTS[t])) VARIANT_FILES[t][v] = `${t}-${v.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}.png`;
+  }
 
   function rasterize(fn) {
     const G = new Grid(160, 128, 80, 112);

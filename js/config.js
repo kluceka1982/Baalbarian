@@ -4,15 +4,14 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.8';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
 const ARENA_W = 1920;          // Arena = 2 Bildschirmbreiten
 const GROUND_Y = 452;          // Bodenhöhe (Füße)
 const STEP = 1 / 60;           // feste Logik-Schrittweite
-const MAX_ALIVE = 6;           // max. gleichzeitige Gegner
-const MAX_ATTACKERS = 2;       // Angriffs-Token: max. gleichzeitige Angreifer
+// Gleichzeitige Gegner und Angriffs-Token hängen von der Welle ab: siehe waveDifficulty() in js/waves.js
 
 // Feste Menü- und Systemtasten (nicht umbelegbar). Kampfaktionen: siehe DEFAULT_BINDINGS.
 const KEYS = {
@@ -97,30 +96,144 @@ const STAMINA = { max: 100, cost: 25, regen: 14 };
 // Ausweichrolle: Dauer, Starttempo (fällt ab, ~170 px), Unverwundbarkeitsfenster, Abklingzeit
 const DODGE = { dur: 0.36, speed: 560, iStart: 0.02, iEnd: 0.28, cd: 0.12 };
 
+// Gegnertypen. role bestimmt Verhalten und Darstellung:
+//   lunger = Springer (Satz nach vorn), guard = Schildträger (Tritt bricht die Deckung),
+//   ranged = Fernkämpfer (Geschoss auf Kopfhöhe), heavy = Schwergewicht (Panzerung, unblockbare Hiebe)
+// trail = Farbe der Angriffsspur (r,g,b), proj = Geschoss-Aussehen, shieldSprite = Schild-Bogen
 const ENEMY_TYPES = {
+  /* ---- Ruinen (Welle 1–5) ---- */
   ghoul: {
+    role: 'lunger', walkFps: 11,
     hp: 30, dmg: 8, speed: 150, w: 34, h: 58, reach: 46,
     windup: 0.38, active: 0.22, recover: 0.6, score: 100, kbResist: 1,
     blood: ['#3f5a2a', '#6b8a3a', '#2c3d1e'],
   },
   cultist: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shield', trail: '220,120,120',
     hp: 45, dmg: 11, speed: 85, w: 38, h: 78, reach: 58,
     windup: 0.45, active: 0.12, recover: 0.7, score: 150, kbResist: 0.85, shield: true,
     blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
   },
   archer: {
+    role: 'ranged', walkFps: 7, proj: 'arrow',
     hp: 28, dmg: 9, speed: 95, w: 30, h: 74, reach: 0,
     windup: 0.65, active: 0.1, recover: 1.3, score: 150, kbResist: 1.1, ranged: true, preferDist: 360,
     blood: ['#d8d2c0', '#9a948a', '#e8e2d0'],
   },
   brute: {
+    role: 'heavy', walkFps: 5, trail: '220,220,230',
     hp: 110, dmg: 22, speed: 58, w: 60, h: 104, reach: 96,
     windup: 0.6, active: 0.15, recover: 1.0, score: 300, kbResist: 0.35, armor: true,
     blood: ['#6a1010', '#9a1a1a', '#3a0808'],
   },
+
+  /* ---- Finsterwald (Welle 6–10) ---- */
+  werewolf: {
+    role: 'lunger', walkFps: 12,
+    hp: 36, dmg: 9, speed: 172, w: 40, h: 60, reach: 50,
+    windup: 0.34, active: 0.22, recover: 0.55, score: 130, kbResist: 0.9,
+    blood: ['#7a1414', '#a02020', '#4a2a1a'],
+  },
+  huntsman: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shieldbark', trail: '210,190,140',
+    hp: 50, dmg: 12, speed: 92, w: 38, h: 82, reach: 62,
+    windup: 0.44, active: 0.12, recover: 0.7, score: 180, kbResist: 0.85, shield: true,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  spider: {
+    role: 'ranged', walkFps: 10, proj: 'venom',
+    hp: 30, dmg: 10, speed: 125, w: 48, h: 34, reach: 0,
+    windup: 0.6, active: 0.1, recover: 1.2, score: 170, kbResist: 1.2, ranged: true, preferDist: 320,
+    blood: ['#7ab03a', '#a8d84a', '#3a5a1a'],
+  },
+  treant: {
+    role: 'heavy', walkFps: 4, trail: '190,220,150',
+    hp: 125, dmg: 24, speed: 52, w: 64, h: 108, reach: 100,
+    windup: 0.65, active: 0.15, recover: 1.0, score: 340, kbResist: 0.3, armor: true,
+    blood: ['#5a3a1e', '#8a6a3a', '#2a3a14'],
+  },
+
+  /* ---- Sumpf (Welle 11–15) ---- */
+  drowned: {
+    role: 'lunger', walkFps: 9,
+    hp: 42, dmg: 10, speed: 140, w: 36, h: 58, reach: 48,
+    windup: 0.4, active: 0.24, recover: 0.6, score: 150, kbResist: 0.9,
+    blood: ['#3a5a4a', '#5a7a5a', '#1e2e24'],
+  },
+  lizard: {
+    role: 'guard', walkFps: 7, shieldSprite: 'shieldshell', trail: '170,230,190',
+    hp: 55, dmg: 13, speed: 100, w: 38, h: 78, reach: 64,
+    windup: 0.42, active: 0.12, recover: 0.7, score: 200, kbResist: 0.85, shield: true,
+    blood: ['#2a6a3a', '#4a9a4a', '#1a3a1e'],
+  },
+  hag: {
+    role: 'ranged', walkFps: 6, proj: 'poison',
+    hp: 34, dmg: 11, speed: 85, w: 32, h: 74, reach: 0,
+    windup: 0.7, active: 0.1, recover: 1.2, score: 190, kbResist: 1.1, ranged: true, preferDist: 380,
+    blood: ['#5a2a6a', '#8a4a9a', '#2a1430'],
+  },
+  troll: {
+    role: 'heavy', walkFps: 5, trail: '200,210,190',
+    hp: 140, dmg: 26, speed: 55, w: 66, h: 106, reach: 104,
+    windup: 0.62, active: 0.15, recover: 1.0, score: 380, kbResist: 0.3, armor: true,
+    blood: ['#3a5a2a', '#6a8a3a', '#1e2e14'],
+  },
+
+  /* ---- Höhle (Welle 16–20) ---- */
+  goblin: {
+    role: 'lunger', walkFps: 13,
+    hp: 34, dmg: 10, speed: 188, w: 30, h: 48, reach: 42,
+    windup: 0.3, active: 0.2, recover: 0.5, score: 150, kbResist: 1.1,
+    blood: ['#2a1a2a', '#5a2a3a', '#120a12'],
+  },
+  orcguard: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shieldorc', trail: '230,200,170',
+    hp: 64, dmg: 15, speed: 92, w: 42, h: 80, reach: 64,
+    windup: 0.42, active: 0.12, recover: 0.7, score: 230, kbResist: 0.8, shield: true,
+    blood: ['#3a1a1a', '#6a1a1a', '#1a0a0a'],
+  },
+  thrower: {
+    role: 'ranged', walkFps: 11, proj: 'spear',
+    hp: 34, dmg: 12, speed: 125, w: 30, h: 50, reach: 0,
+    windup: 0.55, active: 0.1, recover: 1.1, score: 200, kbResist: 1.1, ranged: true, preferDist: 340,
+    blood: ['#2a1a2a', '#5a2a3a', '#120a12'],
+  },
+  warlord: {
+    role: 'heavy', walkFps: 5, trail: '230,230,240',
+    hp: 155, dmg: 29, speed: 60, w: 66, h: 106, reach: 104,
+    windup: 0.58, active: 0.15, recover: 1.0, score: 420, kbResist: 0.3, armor: true,
+    blood: ['#3a1a1a', '#6a1a1a', '#1a0a0a'],
+  },
+
+  /* ---- Höllen-Gemäuer (ab Welle 21) ---- */
+  imp: {
+    role: 'lunger', walkFps: 13,
+    hp: 42, dmg: 12, speed: 192, w: 32, h: 56, reach: 46,
+    windup: 0.3, active: 0.22, recover: 0.5, score: 190, kbResist: 1,
+    blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
+  },
+  hellknight: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shieldhell', trail: '255,140,60',
+    hp: 78, dmg: 17, speed: 95, w: 42, h: 82, reach: 68,
+    windup: 0.42, active: 0.12, recover: 0.7, score: 280, kbResist: 0.8, shield: true,
+    blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
+  },
+  pyromancer: {
+    role: 'ranged', walkFps: 6, proj: 'fire',
+    hp: 42, dmg: 14, speed: 95, w: 32, h: 78, reach: 0,
+    windup: 0.6, active: 0.1, recover: 1.1, score: 250, kbResist: 1.05, ranged: true, preferDist: 380,
+    blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
+  },
+  demon: {
+    role: 'heavy', walkFps: 5, trail: '255,120,50',
+    hp: 175, dmg: 32, speed: 62, w: 70, h: 120, reach: 110,
+    windup: 0.58, active: 0.15, recover: 1.0, score: 500, kbResist: 0.28, armor: true,
+    blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
+  },
 };
 
-const ARROW = { speed: 430, height: 62 };   // Pfeile fliegen auf Kopfhöhe – Ducken weicht aus
+// Geschosse fliegen auf Kopfhöhe – Ducken weicht aus. Aussehen je kind (arrow, venom, poison, spear, fire)
+const ARROW = { speed: 430, height: 62 };
 
 /* ---------- Hilfsfunktionen ---------- */
 const rand = (a, b) => a + Math.random() * (b - a);

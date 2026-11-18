@@ -169,9 +169,28 @@ const Sfx = (() => {
       tone({ type: 'triangle', f: 520, f2: 760, dur: 0.1, vol: 0.05 });
       if (unblockable) tone({ type: 'sawtooth', f: 90, f2: 140, dur: 0.45, vol: 0.14, lp: 600 });
     },
-    bow() {
-      tone({ type: 'triangle', f: 320, f2: 140, dur: 0.08, vol: 0.1 });
-      noise({ ft: 'highpass', f: 2200, dur: 0.1, vol: 0.12 });
+    // Fernangriff: Klang je Geschoss (arrow, venom, poison, spear, fire)
+    shoot(kind) {
+      switch (kind) {
+        case 'venom':    // Spinne spuckt
+          noise({ ft: 'bandpass', f: 1600, f2: 600, q: 2, dur: 0.12, vol: 0.18 });
+          tone({ type: 'triangle', f: 260, f2: 120, dur: 0.08, vol: 0.06 });
+          break;
+        case 'poison':   // Hexe schleudert eine Giftkugel
+          tone({ type: 'sine', f: 180, f2: 420, dur: 0.18, vol: 0.1 });
+          noise({ ft: 'bandpass', f: 900, q: 3, dur: 0.15, vol: 0.12 });
+          break;
+        case 'spear':    // Wurfspeer
+          noise({ ft: 'bandpass', f: 500, f2: 1600, q: 1, dur: 0.16, vol: 0.22 });
+          break;
+        case 'fire':     // Feuerball faucht
+          noise({ ft: 'lowpass', f: 2400, f2: 500, dur: 0.3, vol: 0.3 });
+          tone({ type: 'sawtooth', f: 90, f2: 160, dur: 0.25, vol: 0.06, lp: 700 });
+          break;
+        default:         // Bogen
+          tone({ type: 'triangle', f: 320, f2: 140, dur: 0.08, vol: 0.1 });
+          noise({ ft: 'highpass', f: 2200, dur: 0.1, vol: 0.12 });
+      }
     },
     jump() { noise({ ft: 'lowpass', f: 600, dur: 0.08, vol: 0.12 }); },
     land() { tone({ f: 90, f2: 50, dur: 0.07, vol: 0.18 }); },

@@ -14,7 +14,6 @@
    Block, Auren) werden additiv darübergelegt.
    ========================================================= */
 
-const TORCH_X = [190, 650, 1270, 1730];
 const PIX_W = VIEW_W / 2, PIX_H = VIEW_H / 2;     // 480×270
 
 const Render = (() => {
@@ -174,192 +173,6 @@ const Render = (() => {
   }
 
   /* ---------------- Kulisse vorrendern ---------------- */
-  function bakeSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#07060c'], [0.5, '#141020'], [0.82, '#26131f'], [1, '#3a141a'],
-    ], 9));
-
-    const r = mulberry32(5);
-    const STAR = ['#4a4462', '#7a7498', '#b8b0e0', '#e8e2ff'];
-    for (let i = 0; i < 90; i++) {
-      const b = r(), x = snap(r() * w), y = snap(r() * h * 0.55);
-      c.fillStyle = STAR[Math.min(3, Math.floor(b * 4))];
-      c.fillRect(x, y, 2, 2);
-      if (b > 0.93) {          // helle Sterne als kleines Kreuz
-        c.fillStyle = STAR[1];
-        c.fillRect(x - 2, y, 2, 2); c.fillRect(x + 2, y, 2, 2); c.fillRect(x, y - 2, 2, 2); c.fillRect(x, y + 2, 2, 2);
-      }
-    }
-
-    // blutroter Mond: Schein und Scheibe in Farbstufen
-    const mx = 736, my = 112;
-    dither(c, mx - 220, my - 220, 440, 440, (x, y) => Math.hypot(x - mx, y - my) / 210, bands([
-      [0, '#be281e', 0.5], [0.3, '#a01a1c', 0.25], [0.6, '#8c1419', 0.1], [1, '#780a14', 0],
-    ], 6));
-    const DISC = bands([[0, '#ffa078'], [0.35, '#e05a40'], [0.7, '#b0261c'], [1, '#5a0c10']], 6);
-    dither(c, mx - 48, my - 48, 96, 96, (x, y) => {
-      if (Math.hypot(x - mx, y - my) > 46) return null;
-      return Math.hypot(x - (mx - 14), y - (my - 16)) / 70;
-    }, DISC);
-    c.fillStyle = '#7a1418';
-    [[-14, -8, 9], [12, 10, 7], [6, -18, 5], [-6, 16, 6]].forEach(([dx, dy, r2]) => pixEllipse(c, mx + dx, my + dy, r2, r2 * 0.8, '#8a1a1a'));
-    // Wolkenbänder vor dem Mond (flach, wie Hintergrund-Kacheln)
-    const cloud = (x, y, len, col) => {
-      for (let i = 0; i < 3; i++) box(c, x + i * 14, y + i * 4 - 4, len - i * 28, 4, col);
-      box(c, x - 10, y + 8, len + 20, 4, col);
-    };
-    cloud(mx - 130, my + 14, 200, '#0b0911');
-    cloud(mx - 10, my - 10, 150, '#0b0911');
-    cloud(mx - 270, my + 40, 300, '#100c18');
-    cloud(40, 146, 360, '#100c18');
-  }
-
-  function ridgeFn(base, a1, a2, a3, seed) {
-    const r = mulberry32(seed);
-    const p1 = r() * 6, p2 = r() * 6, p3 = r() * 6;
-    return (x) => base + Math.sin(x * 0.004 + p1) * a1 + Math.sin(x * 0.013 + p2) * a2 + Math.sin(x * 0.041 + p3) * a3;
-  }
-  // Bergkamm spaltenweise (pixelgenau) mit heller Mondkante
-  function fillRidge(c, w, h, fn, color, rim) {
-    for (let x = 0; x < w; x += 2) {
-      const top = snap(fn(x));
-      c.fillStyle = color; c.fillRect(x, top, 2, h - top);
-      if (rim) { c.fillStyle = rim; c.fillRect(x, top, 2, 2); }
-    }
-  }
-
-  function bakeMountains(c, w, h) {
-    const far = ridgeFn(300, 48, 22, 6, 3);
-    // ferne Burg auf dem Kamm
-    const cx = snap(w * 0.58), by = snap(far(cx) + 14);
-    const towers = [[-34, 52, 12], [-16, 86, 16], [4, 64, 13], [20, 44, 10]];
-    towers.forEach(([dx, th, tw]) => {
-      box(c, cx + dx, by - th, tw, th, '#150f1d');
-      for (let s = 0; s < tw + 6; s += 2) {           // Spitzdach in Stufen
-        const hh = snap((1 - Math.abs(s - (tw + 6) / 2) / ((tw + 6) / 2)) * tw * 1.4);
-        box(c, cx + dx - 3 + s, by - th - hh, 2, hh, '#150f1d');
-      }
-    });
-    box(c, cx - 36, by - 30, 70, 30, '#150f1d');
-    box(c, cx - 10, by - 70, 2, 4, '#ff7a2a');
-    box(c, cx + 10, by - 46, 2, 4, '#ffb050');
-    fillRidge(c, w, h, far, '#150f1d', '#251a2e');
-    fillRidge(c, w, h, ridgeFn(362, 28, 14, 5, 11), '#0f0b16', '#1c1424');
-    dither(c, 0, 360, w, GROUND_Y - 360, (x, y) => 1 - (y - 360) / (GROUND_Y - 360),
-      bands([[0, '#46233c', 0.4], [0.5, '#46233c', 0.18], [1, '#46233c', 0]], 4), true);
-  }
-
-  function bakeRuins(c, w, h) {
-    const r = mulberry32(42);
-    const base = GROUND_Y - 6;
-    box(c, 0, base - 6, w, h - base + 6, '#120d18');
-
-    const cols = [];
-    let x = 30;
-    while (x < w) {
-      cols.push({ x: snap(x), cw: snap(24 + r() * 16), ch: snap(110 + r() * 190), broken: r() < 0.45 });
-      x += 120 + r() * 120;
-    }
-    const COL = '#1b1524', COL_L = '#2a2034', COL_D = '#130f1a', RIM = '#3c1c2a';
-    // Bögen zwischen benachbarten Säulen
-    c.strokeStyle = COL; c.lineWidth = 16;
-    for (let i = 0; i < cols.length - 1; i++) {
-      const a = cols[i], b = cols[i + 1];
-      if (a.broken || b.broken || r() < 0.4) continue;
-      const top = base - Math.min(a.ch, b.ch);
-      const ax = a.x + a.cw / 2, bx = b.x + b.cw / 2;
-      c.beginPath(); c.arc((ax + bx) / 2, top + 8, (bx - ax) / 2, Math.PI, 0); c.stroke();
-    }
-    // Statue eines Kriegers
-    const sx = snap(w * 0.36);
-    c.fillStyle = '#18121f';
-    c.fillRect(sx - 30, base - 40, 60, 40);
-    c.beginPath();
-    c.moveTo(sx - 18, base - 40); c.lineTo(sx - 14, base - 150); c.quadraticCurveTo(sx, base - 175, sx + 14, base - 150);
-    c.lineTo(sx + 18, base - 40); c.closePath(); c.fill();
-    ell(c, sx, base - 160, 12, 14); c.fill();
-    c.fillRect(sx - 2, base - 140, 4, 110);
-    c.fillRect(sx - 12, base - 140, 24, 6);
-    box(c, sx + 10, base - 150, 2, 110, RIM);
-
-    cols.forEach((col) => {
-      const top = base - col.ch;
-      box(c, col.x - 6, base - 14, col.cw + 12, 14, COL);           // Sockel
-      box(c, col.x - 6, base - 14, col.cw + 12, 2, COL_L);
-      if (col.broken) {
-        c.fillStyle = COL;
-        c.beginPath();
-        c.moveTo(col.x, base); c.lineTo(col.x, top + 10);
-        c.lineTo(col.x + col.cw * 0.3, top - 6); c.lineTo(col.x + col.cw * 0.5, top + 8);
-        c.lineTo(col.x + col.cw * 0.75, top - 2); c.lineTo(col.x + col.cw, top + 14);
-        c.lineTo(col.x + col.cw, base); c.closePath(); c.fill();
-        box(c, col.x + col.cw + 8, base - 10, 18, 10, COL);           // Trümmer daneben
-        box(c, col.x + col.cw + 8, base - 10, 18, 2, COL_L);
-      } else {
-        box(c, col.x, top, col.cw, col.ch, COL);
-        box(c, col.x - 6, top - 10, col.cw + 12, 10, COL);            // Kapitell
-        box(c, col.x - 6, top - 10, col.cw + 12, 2, COL_L);
-        box(c, col.x - 6, top - 2, col.cw + 12, 2, COL_D);
-      }
-      for (let fx = col.x + 6; fx < col.x + col.cw - 3; fx += 8) box(c, fx, top + 12, 2, col.ch - 26, COL_D);   // Kannelur
-      box(c, col.x + col.cw - 2, top + 6, 2, col.ch - 20, RIM);       // Mondlicht-Kante
-    });
-
-    // toter Baum
-    const tx = w * 0.8;
-    c.strokeStyle = '#140f1a'; c.lineCap = 'round';
-    const tree = (x0, y0, ang, len, wd, d) => {
-      const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
-      c.lineWidth = Math.max(2.5, wd); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-      if (d > 0) {
-        tree(x1, y1, ang - 0.35 - r() * 0.3, len * 0.72, wd * 0.65, d - 1);
-        tree(x1, y1, ang + 0.3 + r() * 0.3, len * 0.68, wd * 0.6, d - 1);
-      }
-    };
-    tree(tx, base, -Math.PI / 2 - 0.08, 70, 12, 5);
-  }
-
-  function bakeGround(c, w, h) {
-    const r = mulberry32(77);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#2a2230'], [0.4, '#1a141e'], [1, '#08070b']], 6));
-    box(c, 0, 0, w, 4, '#4a3a44');
-    box(c, 0, 0, w, 2, '#6a4a3e');           // Fackelschein auf der Kante
-
-    // Steinplatten: Fugen
-    box(c, 0, 30, w, 2, '#0c0a10');
-    box(c, 0, 32, w, 2, '#2c2430');
-    for (let x = r() * 60; x < w; x += 50 + r() * 60) {
-      box(c, x, 4, 2, 26, '#0c0a10');
-      box(c, x + 2, 4, 2, 26, '#2c2430');
-    }
-    for (let x = r() * 80; x < w; x += 70 + r() * 70) box(c, x, 34, 2, h - 34, '#0a080c');
-    // Risse
-    c.strokeStyle = '#0e0b12'; c.lineWidth = 2;
-    for (let i = 0; i < 40; i++) {
-      let x = r() * w, y = 6 + r() * 56;
-      c.beginPath(); c.moveTo(x, y);
-      for (let q = 0; q < 4; q++) { x += r() * 14 - 4; y += r() * 8 - 3; c.lineTo(x, y); }
-      c.stroke();
-    }
-    // Geröll
-    for (let i = 0; i < 70; i++) {
-      const x = r() * w, y = 6 + r() * 10, rx = 2 + r() * 4, ry = 1.5 + r() * 2;
-      box(c, x - rx, y - ry, rx * 2, Math.max(2, ry * 2), r() < 0.5 ? '#3a3040' : '#241c28');
-    }
-    // Knochen & Schädel
-    for (let i = 0; i < 18; i++) {
-      const x = r() * w, y = 8 + r() * 14, a = r() * Math.PI, l = 7 + r() * 7;
-      c.strokeStyle = '#6a6258'; c.lineWidth = 2.5; c.lineCap = 'square';
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.4); c.stroke();
-    }
-    for (let i = 0; i < 6; i++) {
-      const x = snap(r() * w), y = snap(10 + r() * 8);
-      box(c, x - 4, y - 4, 10, 8, '#8a8274');
-      box(c, x - 4, y - 4, 10, 2, '#b0a896');
-      box(c, x - 2, y, 2, 2, '#0a080c'); box(c, x + 2, y, 2, 2, '#0a080c');
-    }
-  }
-
   // Vignette + Abdunklung unten (statt Verlauf: Dither-Stufen)
   function bakeVignette(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => {
@@ -372,62 +185,46 @@ const Render = (() => {
     dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, y - h / 2) - 230) / 370,
       bands([[0, '#aa0000', 0], [0.5, '#b40808', 0.45], [1, '#be0a0a', 0.95]], 5));
   }
-  function bakeFog(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => Math.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)),
-      bands([[0, '#9682b4', 0.55], [0.6, '#9682b4', 0.25], [1, '#9682b4', 0]], 4));
+  function bakeFog(color) {
+    return (c, w, h) => dither(c, 0, 0, w, h, (x, y) => Math.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)),
+      bands([[0, color, 0.55], [0.6, color, 0.25], [1, color, 0]], 4));
   }
 
-  // Vordergrund-Äste (bleiben unterhalb der Füße, damit nichts verdeckt wird)
-  const BRANCHES = (() => {
-    const r = mulberry32(99);
-    const out = [];
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    for (let i = 0; i < 7; i++) {
-      const segs = [];
-      const grow = (x, y, ang, wd, d) => {
-        const len = 12 + r() * 9;
-        const nx = x + Math.cos(ang) * len, ny = y + Math.sin(ang) * len;
-        segs.push([x, y, nx, ny, wd]);
-        if (d < 3) {
-          grow(nx, ny, ang + (r() - 0.5) * 0.6, wd * 0.72, d + 1);
-          if (r() < 0.5) grow(nx, ny, ang + (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.5), wd * 0.5, d + 2);
-        }
-      };
-      grow(0, VIEW_H + 8, -Math.PI / 2 + (r() - 0.5) * 0.9, 9, 0);
-      out.push({ x: 80 + i * (span / 7) + r() * 140, segs });
-    }
-    return out;
-  })();
-  function bakeBranches(c) {
-    c.strokeStyle = '#040306'; c.lineCap = 'round';
-    for (const b of BRANCHES) {
-      for (const s of b.segs) {
-        c.lineWidth = Math.max(3, s[4]);
-        c.beginPath(); c.moveTo(b.x + s[0], s[1]); c.lineTo(b.x + s[2], s[3]); c.stroke();
-      }
-    }
-  }
-
+  // Lichtschein, Partikel-Konfiguration usw. teilen sich alle Abschnitte; die Kulissen
+  // selbst (js/backdrops.js) werden je Abschnitt erst bei Bedarf gebacken.
   function bake() {
-    const torch = [0.88, 0.94, 1].map((f) => makeGlow(240 * f, 240 * f, [
-      [0, '#ff8232', 0.24], [0.4, '#ff5a1e', 0.09], [1, '#ff3c14', 0],
-    ], 6));
     L = {
-      sky: makeLayer(VIEW_W, VIEW_H, bakeSky),
-      mountains: makeLayer(MW, VIEW_H, bakeMountains),
-      ruins: makeLayer(RW, VIEW_H, bakeRuins),
-      ground: makeLayer(ARENA_W, VIEW_H - GROUND_Y, bakeGround),
-      branches: makeLayer(BW, VIEW_H, bakeBranches),
       vignette: makeLayer(VIEW_W, VIEW_H, bakeVignette, null),
       red: makeLayer(VIEW_W, VIEW_H, bakeRed, null),
-      fog: makeLayer(540, 90, bakeFog, null),
-      torch,
       playerLight: makeGlow(170, 170, [[0, '#ff9650', 0.1], [1, '#ff9650', 0]], 4),
       aura: makeGlow(76, 76, [[0, '#ff9628', 0.34], [0.6, '#ff7a1e', 0.12], [1, '#ff781e', 0]], 5),
       eliteAura: makeGlow(100, 100, [[0, '#ff7a1e', 0.3], [1, '#ff3c14', 0]], 4),
       redAura: makeGlow(100, 100, [[0, '#ff1e14', 0.8], [0.5, '#ff1e14', 0.3], [1, '#ff1e14', 0]], 5),
       portal: makeGlow(44, 44, [[0, '#aa50e6', 0.6], [0.5, '#6428a0', 0.25], [1, '#3c1464', 0]], 5),
       titleGlow: makeGlow(330, 70, [[0, '#c81914', 0.55], [0.6, '#8c0c10', 0.2], [1, '#5a0a0a', 0]], 5),
+      fireGlow: makeGlow(40, 40, [[0, '#ff8a32', 0.5], [0.5, '#ff5a1e', 0.18], [1, '#ff3c14', 0]], 5),
+      venomGlow: makeGlow(30, 30, [[0, '#9aff5a', 0.35], [1, '#5ac83a', 0]], 4),
+      poisonGlow: makeGlow(34, 34, [[0, '#d07aff', 0.4], [1, '#7a3ab0', 0]], 4),
+    };
+    prepare('ruins');
+  }
+
+  // Ebenen eines Abschnitts backen (einmalig, danach im Speicher)
+  const Lb = {};
+  const BD = makeBackdrops({ snap, box, dither, bands, pixEllipse, ell, flame, flick, MW, RW, BW, PAR_FRONT });
+  function prepare(id) {
+    if (Lb[id] || !BD[id]) return;
+    const d = BD[id], B = BIOME[id];
+    const r = B.light.r;
+    Lb[id] = {
+      sky: makeLayer(VIEW_W, VIEW_H, d.sky),
+      far: makeLayer(MW, VIEW_H, d.far),
+      mid: makeLayer(RW, VIEW_H, d.mid),
+      ground: makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.ground),
+      groundGlow: d.groundGlow ? makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.groundGlow, null) : null,
+      front: makeLayer(BW, VIEW_H, d.front),
+      fog: makeLayer(540, 90, bakeFog(B.fog.color), null),
+      light: [0.88, 0.94, 1].map((f) => makeGlow(r * f, r * f, B.light.stops, 6)),
     };
   }
 
@@ -538,7 +335,7 @@ const Render = (() => {
   }
 
   /* ---------------- Welt-Elemente ---------------- */
-  function drawFog(c, t, camX, par, y, alpha, n) {
+  function drawFog(c, t, camX, par, y, alpha, n, fog) {
     c.save();
     c.globalAlpha = alpha;
     const span = VIEW_W + 700;
@@ -546,7 +343,7 @@ const Render = (() => {
       const sp = 6 + i * 2.5;
       const x = (((i * 263 + t * sp - camX * par) % span) + span) % span - 350;
       const yy = y + (i % 3) * 14 + Math.sin(t * 0.3 + i) * 6;
-      c.drawImage(L.fog.c, snap(x), snap(yy - 45), 540, 90);
+      c.drawImage(fog.c, snap(x), snap(yy - 45), 540, 90);
     }
     c.restore();
   }
@@ -561,34 +358,25 @@ const Render = (() => {
     c.fill();
   }
 
-  function drawTorch(c, i, t) {
-    c.fillStyle = '#231c24'; c.fillRect(-4, -118, 8, 118);
-    c.fillStyle = '#3a3040'; c.fillRect(-4, -118, 2, 118);
-    c.fillStyle = '#2e2630'; c.fillRect(-10, -6, 20, 6);
-    c.beginPath(); c.moveTo(-16, -122); c.lineTo(16, -122); c.lineTo(9, -110); c.lineTo(-9, -110); c.closePath();
-    c.fillStyle = '#4a3e48'; c.fill();
-    c.fillStyle = '#6a5a60'; c.fillRect(-16, -122, 32, 2);
-    // Flackern in festen Schritten (wie Animationsbilder)
-    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 10) + i) * 2);
-    flame(c, 0, -121, 12, 32 * f, sway, '#c8341a');
-    flame(c, 0, -121, 8, 22 * f, sway * 0.8, '#ff8a2a');
-    flame(c, 0, -121, 4, 12 * f, sway * 0.5, '#fff0b0');
-  }
-
-  function drawTorches(c, t, camX) {
+  // Lichtquellen des Abschnitts (Fackel, Laterne, Pfahl, Feuerbecken) im Sprite-Pass;
+  // frei schwebende (Irrlichter) zeichnet die Kulisse direkt
+  function drawTorches(c, t, camX, biome) {
+    const d = BD[biome];
     TORCH_X.forEach((x, i) => {
       if (x < camX - 80 || x > camX + VIEW_W + 80) return;
-      spriteDraw(x, GROUND_Y, (sc) => drawTorch(sc, i, t), { outline: '#0a0608' });
+      if (d.light) spriteDraw(x, GROUND_Y, (sc) => d.light(sc, i, t), { outline: '#0a0608' });
+      if (d.lightDirect) d.lightDirect(c, x, i, t);
     });
   }
 
-  function drawLights(c, g, t) {
-    const camX = g.cam.x;
+  function drawLights(c, g, t, biome) {
+    const camX = g.cam.x, d = BD[biome], lb = Lb[biome], B = BIOME[biome].light;
     TORCH_X.forEach((x, i) => {
       if (x < camX - 300 || x > camX + VIEW_W + 300) return;
       const f = flick(t, i);
-      const Lt = L.torch[f < 0.91 ? 0 : f < 0.97 ? 1 : 2];
-      glow(c, Lt, x, GROUND_Y - 135, Lt.w, Lt.h);
+      const Lt = lb.light[f < 0.91 ? 0 : f < 0.97 ? 1 : 2];
+      const o = d.lightPos ? d.lightPos(i, t) : [0, 0];
+      glow(c, Lt, x + (B.dx || 0) + o[0], GROUND_Y - B.y + o[1], Lt.w, Lt.h);
     });
     const p = g.player;
     glow(c, L.playerLight, p.x, p.y - 50, 340, 340);
@@ -775,37 +563,39 @@ const Render = (() => {
   /* ---------------- Gegner ---------------- */
   function windupK(e) { return e.state === 'windup' ? clamp(1 - e.t / e.T.windup, 0, 1) : 0; }
 
-  // Schrittbilder pro Sekunde beim Laufen
-  const WALK_FPS = { ghoul: 11, cultist: 6, archer: 7, brute: 5 };
-
+  // Bildname nach Kampfrolle (alle Typen einer Rolle haben dieselben Bildnamen)
   function enemyFrame(e) {
-    const q = windupK(e);
+    const q = windupK(e), role = e.T.role;
     switch (e.state) {
       case 'windup':
-        if (e.type === 'archer') return 'draw' + Math.min(2, Math.floor(q * 3));
-        if (e.type === 'brute') return q < 0.35 ? 'windup0' : 'windup1';
+        if (role === 'ranged') return 'draw' + Math.min(2, Math.floor(q * 3));
+        if (role === 'heavy') return q < 0.35 ? 'windup0' : 'windup1';
         return 'windup';
-      case 'attack': return e.type === 'archer' ? 'shoot' : 'attack';
+      case 'attack': return role === 'ranged' ? 'shoot' : 'attack';
       case 'recover':
-        if (e.type !== 'archer') return 'recover';
+        if (role !== 'ranged') return 'recover';
         if (e.t > e.T.recover - 0.3) return 'shoot';
         break;
       case 'stagger': return 'stagger';
     }
-    if (Math.abs(e.vx) > 5) return 'walk' + (Math.floor(e.animT * WALK_FPS[e.type]) % 4);
+    if (Math.abs(e.vx) > 5) return 'walk' + (Math.floor(e.animT * e.T.walkFps) % 4);
     return 'walk0';
   }
 
-  // Leuchtspuren der Gegner-Angriffe
+  // Leuchtspuren der Gegner-Angriffe (Größe folgt der Figur)
   function drawEnemyFx(c, e) {
-    if (e.state !== 'attack' || (e.type !== 'cultist' && e.type !== 'brute')) return;
+    const role = e.T.role;
+    if (e.state !== 'attack' || (role !== 'guard' && role !== 'heavy')) return;
     c.save();
     c.translate(snap(e.x), snap(e.y));
     c.scale(e.facing, 1);
-    if (e.type === 'cultist') drawTrail(c, -6, -46, -2.4, 0.6, 0.7, '220,120,120', 34);
-    else {
+    if (role === 'guard') {
+      const k = e.h / 78;
+      drawTrail(c, -6 * k, -46 * k, -2.4, 0.6, 0.7, e.T.trail, 34 * k);
+    } else {
+      const k = e.h / 104;
       const aa = lerp(-2.2, 1.0, clamp(1 - e.t / e.T.active, 0, 1));
-      drawTrail(c, 26, -86, -2.2, aa, 0.9, e.unblockable ? '255,60,40' : '220,220,230', 60);
+      drawTrail(c, 26 * k, -86 * k, -2.2, aa, 0.9, e.unblockable ? '255,60,40' : e.T.trail, 60 * k);
     }
     c.restore();
   }
@@ -822,10 +612,10 @@ const Render = (() => {
     if (red && Math.floor(t * 12) % 2 === 0) pal = e.elite ? 'eliteRage' : 'rage';
     const o = { flip: e.facing < 0, pal, white: e.flash > 0 };
     const layers = [Sprites.get(e.type, enemyFrame(e), o)];
-    if (e.type === 'cultist') {
+    if (e.T.shieldSprite) {
       // Schild vorn; beim Angriff zur Seite genommen und hinter dem Körper
       const busy = e.state === 'windup' || e.state === 'attack' || e.state === 'recover';
-      const sh = Sprites.get('shield', e.shieldBroken > 0 ? 'broken' : busy ? 'aside' : 'up', o);
+      const sh = Sprites.get(e.T.shieldSprite, e.shieldBroken > 0 ? 'broken' : busy ? 'aside' : 'up', o);
       if (busy && e.shieldBroken <= 0) layers.unshift(sh); else layers.push(sh);
     }
     for (const s of layers) {
@@ -839,7 +629,7 @@ const Render = (() => {
   function drawEnemyOverlay(c, e, t) {
     if (e.state === 'windup') {
       const q = windupK(e);
-      const y = e.y - e.h - (e.type === 'brute' ? 72 : 20);
+      const y = e.y - e.h - (e.T.role === 'heavy' ? 72 : 20);
       if (Math.floor(t * 16) % 2 === 0 || q > 0.6) {
         text(c, e.unblockable ? '!!' : '!', e.x, y, { scale: q > 0.5 ? 3 : 2, color: e.unblockable ? '#ff3a2a' : '#ffffff' });
       }
@@ -856,17 +646,49 @@ const Render = (() => {
     }
   }
 
-  // Pfeile direkt in Pixeln (kleines Sprite)
-  function drawArrows(c, g) {
+  // Geschosse direkt in Pixeln (kleine Sprites), Aussehen je kind
+  function drawProjectiles(c, g, t) {
     for (const a of g.arrows) {
       const dir = Math.sign(a.vx) || 1, x = snap(a.x), y = snap(a.y) - 1;
       const fd = (u, v, w, h, col) => box(c, dir > 0 ? x + u : x - u - w, y + v, w, h, col);
-      c.save(); c.globalCompositeOperation = 'lighter';
-      fd(-44, 0, 30, 2, 'rgba(255,200,150,0.3)');
-      c.restore();
-      fd(-14, 0, 26, 2, '#8a6a4a');
-      fd(12, -2, 2, 6, '#c8ccd2'); fd(14, -2, 2, 6, '#e8ecf2'); fd(16, 0, 4, 2, '#e8ecf2');
-      fd(-20, -2, 6, 2, '#b02020'); fd(-20, 2, 6, 2, '#b02020'); fd(-24, -4, 4, 2, '#8a1a1a'); fd(-24, 4, 4, 2, '#8a1a1a');
+      const trail = (len, col) => { c.save(); c.globalCompositeOperation = 'lighter'; fd(-len - 14, 0, len, 2, col); c.restore(); };
+      const wob = Math.floor(t * 12) % 2 ? 2 : 0;
+      switch (a.kind) {
+        case 'venom':    // grüner Giftklumpen mit Tropfen
+          glow(c, L.venomGlow, a.x, a.y, 60, 60);
+          trail(26, 'rgba(160,255,90,0.3)');
+          fd(-8, -4, 14, 10, '#3a6a1a'); fd(-6, -6, 10, 14, '#3a6a1a');
+          fd(-6, -4, 10, 8, '#7ac83a'); fd(-4, -4, 6, 4, '#c8ff7a');
+          fd(-16, 2 + wob, 4, 4, '#5a9a2a'); fd(-24, -2 - wob, 2, 2, '#7ac83a');
+          break;
+        case 'poison':   // violette Giftkugel mit Schlieren
+          glow(c, L.poisonGlow, a.x, a.y, 72, 72);
+          trail(30, 'rgba(200,120,255,0.3)');
+          fd(-8, -8, 16, 16, '#3a1450'); fd(-10, -6, 20, 12, '#3a1450');
+          fd(-8, -6, 14, 12, '#8a3ac8'); fd(-6, -6, 8, 6, '#d090ff'); fd(-4, -4, 4, 2, '#f8e0ff');
+          fd(-18, -4 + wob, 4, 4, '#6a2a9a'); fd(-26, 2 - wob, 4, 2, '#5a2088');
+          break;
+        case 'spear':    // Wurfspeer mit Eisenspitze und Federn
+          trail(30, 'rgba(255,220,180,0.25)');
+          fd(-30, 0, 44, 2, '#6a4a2a'); fd(-30, 2, 44, 2, '#3a2a1a');
+          fd(14, -2, 4, 8, '#9aa2ae'); fd(18, 0, 4, 4, '#d8dee8'); fd(22, 2, 2, 2, '#ffffff');
+          fd(-34, -4, 6, 2, '#2a2a2a'); fd(-34, 6, 6, 2, '#2a2a2a');
+          break;
+        case 'fire':     // Feuerball mit flackernder Glut
+          glow(c, L.fireGlow, a.x, a.y, 96, 96, 0.8 + 0.2 * Math.sin(t * 30));
+          c.save(); c.globalCompositeOperation = 'lighter';
+          fd(-40, -4 + wob, 26, 8, 'rgba(255,90,30,0.35)'); fd(-30, -2 - wob, 20, 4, 'rgba(255,160,60,0.4)');
+          c.restore();
+          fd(-10, -10, 20, 20, '#a01a0a'); fd(-12, -8, 24, 16, '#a01a0a');
+          fd(-8, -8, 18, 16, '#ff5a1e'); fd(-6, -6, 14, 12, '#ffa030'); fd(-2, -4, 8, 8, '#ffe080'); fd(0, -2, 4, 4, '#ffffff');
+          break;
+        default: {       // Pfeil
+          trail(30, 'rgba(255,200,150,0.3)');
+          fd(-14, 0, 26, 2, '#8a6a4a');
+          fd(12, -2, 2, 6, '#c8ccd2'); fd(14, -2, 2, 6, '#e8ecf2'); fd(16, 0, 4, 2, '#e8ecf2');
+          fd(-20, -2, 6, 2, '#b02020'); fd(-20, 2, 6, 2, '#b02020'); fd(-24, -4, 4, 2, '#8a1a1a'); fd(-24, 4, 4, 2, '#8a1a1a');
+        }
+      }
     }
   }
 
@@ -898,7 +720,7 @@ const Render = (() => {
   // gestrichelte Ziellinie des Bogenschützen (Weltpixel)
   function drawAimLines(c, g) {
     for (const e of g.enemies) {
-      if (e.type !== 'archer' || e.state !== 'windup') continue;
+      if (e.T.role !== 'ranged' || e.state !== 'windup') continue;
       const q = windupK(e), ay = GROUND_Y - ARROW.height;
       const len = 220 * q, x0 = e.x + e.facing * 30;
       c.save();
@@ -1102,6 +924,7 @@ const Render = (() => {
     text(c, tr('wave.title', { n: g.wave }), VIEW_W / 2, 38, { scale: 2, color: g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
     const left = g.queue.length + g.enemies.length;
     text(c, left > 0 ? tr('hud.left', { n: left }) : tr('hud.waveDone'), VIEW_W / 2, 56, { scale: 1, color: '#9a8fa0' });
+    if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, 72, { scale: 1, color: '#c87a5a' });
   }
 
   function drawBanner(c, b) {
@@ -1113,11 +936,13 @@ const Render = (() => {
     band(c, cy - 6, 96, 0.7);
     text(c, b.title, VIEW_W / 2, cy, {
       scale: b.clear ? 3 : 4,
-      color: b.elite ? ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40', '#d87a28', '#b85a18']
-        : ['#fff8e8', '#f8ead0', '#f0dcb8', '#e8d0a8', '#d8bc90', '#c8a878', '#b89060'],
-      glow: '#8a1010',
+      color: b.biome ? LOGO
+        : b.elite ? ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40', '#d87a28', '#b85a18']
+          : ['#fff8e8', '#f8ead0', '#f0dcb8', '#e8d0a8', '#d8bc90', '#c8a878', '#b89060'],
+      glow: b.biome ? '#6a0a0a' : '#8a1010',
     });
-    fill(c, VIEW_W / 2 - 200, cy + 10, 400, 2, '#c83c28');
+    if (b.biome) divider(c, VIEW_W / 2, cy + 12, 220);   // neuer Abschnitt
+    else fill(c, VIEW_W / 2 - 200, cy + 10, 400, 2, '#c83c28');
     text(c, b.sub, VIEW_W / 2, cy + 36, { scale: 2, color: '#d0c0a8' });
     c.restore();
   }
@@ -1401,38 +1226,51 @@ const Render = (() => {
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
 
-    // Hintergrund-Ebenen (Parallax) – ganze Pixel
-    c.drawImage(L.sky.c, 0, 0);
+    // Kulisse des aktiven Abschnitts (Parallax) – ganze Pixel
+    const biome = g.biome;
+    prepare(biome);
+    const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha;
+    c.drawImage(lb.sky.c, 0, 0);
     const bx = Math.round(shx * 0.3), by = Math.round(shy * 0.3);
-    c.drawImage(L.mountains.c, Math.round(-camX * PAR_MOUNT / 2) + bx, by);
+    const farX = Math.round(-camX * PAR_MOUNT / 2) + bx, midX = Math.round(-camX * PAR_RUINS / 2) + bx;
+    c.drawImage(lb.far.c, farX, by);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    drawFog(c, t, camX, 0.3, GROUND_Y - 120, 0.14, 5);
+    if (bd.farFx) bd.farFx(c, t, farX * 2, by * 2);
+    drawFog(c, t, camX, 0.3, GROUND_Y - 120, 0.14 * fogA, 5, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(L.ruins.c, Math.round(-camX * PAR_RUINS / 2) + bx, by);
+    c.drawImage(lb.mid.c, midX, by);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    drawFog(c, t, camX, 0.7, GROUND_Y - 50, 0.1, 6);
+    if (bd.midFx) bd.midFx(c, t, midX * 2, by * 2);
+    drawFog(c, t, camX, 0.7, GROUND_Y - 50, 0.1 * fogA, 6, lb.fog);
 
     // Spielebene
     worldOX = -camPx + shx; worldOY = shy;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(L.ground.c, worldOX, GROUND_Y / 2 + worldOY);
+    c.drawImage(lb.ground.c, worldOX, GROUND_Y / 2 + worldOY);
+    if (lb.groundGlow) {          // pulsierender Schein (z. B. Lavarisse)
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = stepA(0.45 + 0.3 * Math.sin(t * 1.7));
+      c.drawImage(lb.groundGlow.c, worldOX, GROUND_Y / 2 + worldOY);
+      c.restore();
+    }
     wset(c);
-    drawTorches(c, t, camX);
+    drawTorches(c, t, camX, biome);
     drawPortals(c, g);
     for (const e of g.enemies) if (e.x > camX - 150 && e.x < camX + VIEW_W + 150) drawEnemy(c, e, t);
     shadow(c, p.x, 22, GROUND_Y - p.y);
     const blinkOff = p.invuln > 0 && !p.dead && Math.floor(t * 18) % 2 === 0;
     if (!blinkOff) drawPlayerSprite(c, p, t);
-    drawArrows(c, g);
+    drawProjectiles(c, g, t);
     drawAimLines(c, g);
     drawParticles(c, g);
-    drawLights(c, g, t);
+    drawLights(c, g, t, biome);
 
     // Vordergrund
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    drawFog(c, t * 1.4, camX, 1.1, GROUND_Y - 10, 0.05, 4);
+    drawFog(c, t * 1.4, camX, 1.1, GROUND_Y - 10, 0.05 * fogA, 4, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(L.branches.c, Math.round(-camX * PAR_FRONT / 2), 0);
+    c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), 0);
     c.drawImage(L.vignette.c, 0, 0);
 
     if ((g.state === 'PLAYING' || g.state === 'PAUSED') && p.hp / p.maxHp < 0.3 && !p.dead) {
@@ -1530,5 +1368,5 @@ const Render = (() => {
     }
   }
 
-  return { setScale, draw, MOSAIC_DUR };
+  return { setScale, draw, prepare, MOSAIC_DUR };
 })();

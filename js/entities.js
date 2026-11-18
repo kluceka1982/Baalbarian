@@ -284,13 +284,11 @@ class Enemy {
     const T = ENEMY_TYPES[type];
     this.type = type; this.T = T; this.elite = elite;
     this.x = x; this.y = GROUND_Y; this.vx = 0; this.vy = 0; this.kbVx = 0;
-    const hpMul = 1 + 0.12 * (wave - 1);
-    const dmgMul = 1 + 0.08 * (wave - 1);
-    const spMul = wave >= 5 ? Math.min(1.25, 1 + 0.03 * (wave - 4)) : 1;
-    this.maxHp = Math.round(T.hp * hpMul * (elite ? 1.6 : 1));
+    const D = waveDifficulty(wave);
+    this.maxHp = Math.round(T.hp * D.hp * (elite ? 1.6 : 1));
     this.hp = this.maxHp;
-    this.dmg = Math.round(T.dmg * dmgMul * (elite ? 1.25 : 1));
-    this.speed = T.speed * spMul * rand(0.9, 1.1);
+    this.dmg = Math.round(T.dmg * D.dmg * (elite ? 1.25 : 1));
+    this.speed = T.speed * D.speed * rand(0.9, 1.1);
     this.scale = elite ? 1.18 : 1;
     this.w = T.w * this.scale; this.h = T.h * this.scale;
     this.facing = -1;
@@ -362,7 +360,7 @@ class Enemy {
         break;
       case 'attack':
         this.t -= dt;
-        if (this.type === 'ghoul' && dist < 24) this.vx = 0;
+        if (this.T.role === 'lunger' && dist < 24) this.vx = 0;
         this.attackTick(g, p);
         if (this.t <= 0) {
           this.state = 'recover';
@@ -419,7 +417,7 @@ class Enemy {
     this.state = 'windup';
     this.t = this.T.windup;
     this.vx = 0;
-    this.unblockable = this.type === 'brute' && g.wave >= 9 && Math.random() < 0.4;
+    this.unblockable = this.T.role === 'heavy' && Math.random() < waveDifficulty(g.wave).unblock;
     Sfx.enemyWindup(this.unblockable);
   }
 
@@ -427,10 +425,11 @@ class Enemy {
     this.state = 'attack';
     this.t = this.T.active;
     this.attackHit = false;
-    if (this.type === 'ghoul') { this.vx = this.facing * 230; this.vy = -200; }
-    else if (this.type === 'cultist') this.vx = this.facing * 80;
-    else if (this.type === 'brute') { addShake(g, 5); Sfx.kickHit(); }
-    else if (this.type === 'archer') { spawnArrow(g, this); this.attackHit = true; Sfx.bow(); }
+    const role = this.T.role;
+    if (role === 'lunger') { this.vx = this.facing * 230; this.vy = -200; }
+    else if (role === 'guard') this.vx = this.facing * 80;
+    else if (role === 'heavy') { addShake(g, 5); Sfx.kickHit(); }
+    else if (role === 'ranged') { spawnProjectile(g, this); this.attackHit = true; Sfx.shoot(this.T.proj); }
   }
 
   attackTick(g, p) {
@@ -444,9 +443,10 @@ class Enemy {
   }
 }
 
-/* ---------- Pfeile ---------- */
-function spawnArrow(g, e) {
+/* ---------- Geschosse (Pfeil, Gift, Speer, Feuer) ---------- */
+function spawnProjectile(g, e) {
   g.arrows.push({
+    kind: e.T.proj || 'arrow',
     x: e.x + e.facing * 18,
     y: GROUND_Y - ARROW.height,
     vx: e.facing * ARROW.speed,

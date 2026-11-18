@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.8**
+Aktuelle Version: **v0.9**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -43,6 +43,22 @@ Die Sprache richtet sich beim ersten Start nach der Browsersprache; die Wahl per
 
 Im Menü **Tastenbelegung** wählst du mit **↑/↓** eine Aktion und mit **←/→** den ersten oder zweiten Platz (in der obersten Zeile wechselst du so den Modus). **Enter** belegt den Platz neu – einfach die gewünschte Taste bzw. Maustaste drücken, **Esc** bricht ab. **Entf** leert einen Platz, **R** stellt die Standardbelegung des Modus wieder her. Ist eine Taste schon vergeben, wandert sie zur neuen Aktion. Enter und Esc bleiben den Menüs vorbehalten; das Mausrad taugt nur für Aktionen, die man nicht halten muss. Belegt man eine feste Taste wie M oder H, hat im Kampf die Aktion Vorrang. Alle Hinweise im Spiel zeigen die aktuelle Belegung; sie wird im Browser gespeichert.
 
+## Abschnitte & Gegner
+
+Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt hat vier eigene Monster – je eines pro Kampfrolle: **Springer** (schneller Satz nach vorn), **Schildträger** (ein Tritt bricht die Deckung), **Fernkämpfer** (Geschoss auf Kopfhöhe – ducken oder blocken) und **Schwergewicht** (gepanzert, später mit rot leuchtenden, unblockbaren Hieben). Am Ende jedes Abschnitts wartet ein Champion.
+
+| Wellen | Abschnitt | Springer | Schildträger | Fernkämpfer | Schwergewicht |
+|---|---|---|---|---|---|
+| 1–5 | Die Blutruinen | Ghul | Kultist | Skelettschütze | Brut |
+| 6–10 | Der Finsterwald | Werwolf | Geweihjäger | Riesenspinne | Moderhüne |
+| 11–15 | Das Totenmoor | Moorleiche | Echsenkrieger | Sumpfhexe | Moortroll |
+| 16–20 | Die Schwarzen Stollen | Schwarzgoblin | Ork-Schildwache | Goblin-Speerwerfer | Ork-Kriegsherr |
+| ab 21 | Das Höllengemäuer | Feuerimp | Höllenritter | Flammenbeschwörer | Gehörnter Schlächter |
+
+Bis Welle 20 steigt die Schwierigkeit allmählich. Ab Welle 21 bleibt das Höllengemäuer, und das Spiel geht endlos weiter: Alle 20 Gegnertypen kehren zurück, jeder kann als Champion auftreten, und Zahl, Leben, Schaden und Tempo der Gegner wachsen nun steil an. Ziel bleibt der Highscore.
+
+Zum Ausprobieren eines Abschnitts lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten. Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+
 ## Ruhmeshalle (Bestenliste)
 
 Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeichen, **Enter** bestätigt, **Esc** verzichtet). Die Liste wird im Browser gespeichert (`localStorage`). In der Ruhmeshalle exportiert **E** sie als `.json`-Datei, **I** importiert eine solche Datei und führt sie mit der vorhandenen Liste zusammen – etwa um die Bestenliste auf einen anderen Rechner mitzunehmen.
@@ -51,16 +67,23 @@ Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeic
 
 Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jedem Grafikprogramm (Aseprite, GIMP, Photoshop …) bearbeiten oder ersetzen – einfach die Datei überschreiben und das Spiel neu laden.
 
-- **Ein Bogen pro Figur** (`player.png`, `ghoul.png`, `cultist.png`, `shield.png`, `archer.png`, `brute.png`): alle Animationsbilder in einem Raster aus gleich großen Zellen, zeilenweise von links nach rechts.
+- **Ein Bogen pro Figur** (`player.png`, `ghoul.png`, `werewolf.png`, `treant.png` … sowie die Schilde `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): alle Animationsbilder in einem Raster aus gleich großen Zellen, zeilenweise von links nach rechts. Alle Figuren einer Kampfrolle haben dieselben Bildnamen.
 - **1 Bildpixel = 1 Spielpixel.** Alle Figuren schauen nach **rechts**; nach links spiegelt das Spiel selbst.
 - **Fußpunkt:** In jeder Zelle steht die Figur an derselben Stelle auf dem Boden. Zellgröße (`cell`), Fußpunkt (`foot`), Bilder pro Zeile (`cols`) und die Reihenfolge der Bilder (`frames`) stehen in `assets/sprites/manifest.js`.
 - **Vorlagen:** `assets/sprites/guides/*-guide.png` zeigen jeden Bogen vergrößert mit Bildnamen, Bodenlinie und rot markiertem Fußpunkt.
-- **Farbvarianten** sind eigene Bögen im selben Raster: `player-glow.png` (glühende Klinge bei voller Energie), `*-elite.png` (Champions), `brute-rage.png` und `brute-elite-rage.png` (unblockbarer Hieb der Brut). Sie sind optional – fehlt eine, nimmt das Spiel den normalen Bogen.
+- **Farbvarianten** sind eigene Bögen im selben Raster: `player-glow.png` (glühende Klinge bei voller Energie), `*-elite.png` (Champions), `*-rage.png` und `*-elite-rage.png` (unblockbarer Hieb der Schwergewichte). Sie sind optional – fehlt eine, nimmt das Spiel den normalen Bogen.
 - **Neu erzeugen:** `tools/sprite-export.html` im Browser öffnen; die Seite erzeugt alle Bögen, Vorlagen und `manifest.js` aus dem Generator (`tools/sprite-generator.js`) und bietet sie zum Herunterladen an. Achtung: Das überschreibt eigene Änderungen – vorher sichern.
 
 ## Versionsverlauf
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+
+### v0.9 – Abschnitte: Wald, Sumpf, Höhle, Hölle
+- Alle fünf Wellen ein neuer Abschnitt mit eigener Kulisse, eigenem Licht und eigenen Partikeln: Finsterwald (Welle 6–10), Totenmoor (11–15), Schwarze Stollen (16–20) und ab Welle 21 das brennende Höllengemäuer, das bis zum Ende bleibt. Wechsel mit Abschnitts-Banner und Mosaik-Übergang.
+- 16 neue Gegner, vier pro Abschnitt, je einer für Springer, Schildträger, Fernkämpfer und Schwergewicht – alle mit Champion-Färbung, die Schwergewichte auch mit Zorn-Palette. Vier neue Schilde und neue Geschosse: Giftspucke, Giftkugel, Wurfspeer, Feuerball.
+- Champion im Finale jedes Abschnitts; ab Welle 21 kehren alle 20 Gegnertypen zurück und jeder kann als Champion auftreten.
+- Neue Schwierigkeitskurve: Welle 1–20 steigt sanft an, ab Welle 21 steil (mehr und gleichzeitig mehr Gegner, mehr Leben und Schaden, kürzere Abstände).
+- Testlauf ab beliebiger Welle mit `index.html?wave=N` (zählt nicht für Rekorde).
 
 ### v0.8 – Steuerungsmodi und freie Tastenbelegung
 - Zwei Steuerungsmodi: **Nur Tastatur** und **Tastatur + Maus** (Linksklick Hieb, Rechtsklick Block, Daumentasten für Tritt und Rolle).
@@ -115,7 +138,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v0.8**
+Current version: **v0.9**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -156,6 +179,22 @@ On first launch the language follows your browser setting; your choice via **T**
 
 In the **Key bindings** menu, **↑/↓** selects an action and **←/→** the first or second slot (on the top row this switches the mode). **Enter** rebinds the slot – just press the key or mouse button you want, **Esc** cancels. **Del** clears a slot, **R** restores the mode's defaults. A key that is already taken moves over to the new action. Enter and Esc are reserved for the menus, and the mouse wheel only works for actions you don't have to hold. If you bind a fixed key such as M or H, the action wins during battle. Every hint in the game shows your current bindings, and they are saved in your browser.
 
+### Regions & enemies
+
+Every five waves the scenery changes, and the enemies with it. Each region has four monsters of its own – one for each combat role: **leaper** (fast lunge), **shield-bearer** (a kick breaks the guard), **ranged** (missile at head height – duck or block) and **heavyweight** (armoured, later with red-glowing, unblockable blows). A champion awaits at the end of every region.
+
+| Waves | Region | Leaper | Shield-bearer | Ranged | Heavyweight |
+|---|---|---|---|---|---|
+| 1–5 | The Blood Ruins | Ghoul | Cultist | Skeleton Archer | Brood |
+| 6–10 | The Blackwood | Werewolf | Antlered Hunter | Giant Spider | Mouldering Giant |
+| 11–15 | The Deadmire | Bog Corpse | Lizard Warrior | Swamp Hag | Bog Troll |
+| 16–20 | The Black Deeps | Black Goblin | Orc Shieldguard | Goblin Spear-Thrower | Orc Warlord |
+| 21+ | The Infernal Keep | Fire Imp | Hell Knight | Flame Conjurer | Horned Butcher |
+
+Up to wave 20 the difficulty climbs gradually. From wave 21 on the Infernal Keep stays and the game goes on forever: all 20 enemy types return, any of them can appear as a champion, and enemy numbers, health, damage and speed now rise steeply. The goal is still the high score.
+
+To try out a region, start the game straight into a later wave with `index.html?wave=16`. Such practice runs don't count towards the high score or the Hall of Legends.
+
 ### Hall of Legends (high scores)
 
 Make the top 10 and you carve your name into the list at the end of a run (up to 12 characters, **Enter** confirms, **Esc** skips). The list is stored in your browser (`localStorage`). In the Hall of Legends, **E** exports it as a `.json` file and **I** imports such a file, merging it with your current list – handy for taking your high scores to another computer.
@@ -164,16 +203,23 @@ Make the top 10 and you carve your name into the list at the end of a run (up to
 
 Every character lives as a PNG sheet in `assets/sprites/` and can be edited or replaced with any image editor (Aseprite, GIMP, Photoshop …) – just overwrite the file and reload the game.
 
-- **One sheet per character** (`player.png`, `ghoul.png`, `cultist.png`, `shield.png`, `archer.png`, `brute.png`): all animation frames in a grid of equally sized cells, row by row from left to right.
+- **One sheet per character** (`player.png`, `ghoul.png`, `werewolf.png`, `treant.png` … plus the shields `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): all animation frames in a grid of equally sized cells, row by row from left to right. All characters of a combat role share the same frame names.
 - **1 image pixel = 1 game pixel.** All characters face **right**; the game mirrors them for facing left.
 - **Foot point:** in every cell the character stands on the ground at the same spot. Cell size (`cell`), foot point (`foot`), frames per row (`cols`) and frame order (`frames`) are listed in `assets/sprites/manifest.js`.
 - **Guides:** `assets/sprites/guides/*-guide.png` show each sheet enlarged with frame names, ground line and the foot point marked in red.
-- **Colour variants** are separate sheets on the same grid: `player-glow.png` (glowing blade at full energy), `*-elite.png` (champions), `brute-rage.png` and `brute-elite-rage.png` (the Brood's unblockable blow). They are optional – if one is missing, the game uses the regular sheet.
+- **Colour variants** are separate sheets on the same grid: `player-glow.png` (glowing blade at full energy), `*-elite.png` (champions), `*-rage.png` and `*-elite-rage.png` (the heavyweights' unblockable blow). They are optional – if one is missing, the game uses the regular sheet.
 - **Regenerating:** open `tools/sprite-export.html` in your browser; it builds all sheets, guides and `manifest.js` from the generator (`tools/sprite-generator.js`) and offers them as downloads. Note: this overwrites your own edits – make a backup first.
 
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v0.9 – Regions: forest, swamp, cave, hell
+- A new region every five waves, each with its own scenery, light and particles: the Blackwood (waves 6–10), the Deadmire (11–15), the Black Deeps (16–20) and from wave 21 the burning Infernal Keep, which stays until the end. Regions change with a banner and a mosaic transition.
+- 16 new enemies, four per region – one each for leaper, shield-bearer, ranged and heavyweight – all with champion colours, the heavyweights with a rage palette too. Four new shields and new missiles: venom spit, poison orb, thrown spear, fireball.
+- A champion closes every region; from wave 21 all 20 enemy types return and any of them can appear as a champion.
+- New difficulty curve: waves 1–20 rise gently, from wave 21 steeply (more enemies, more at once, more health and damage, shorter gaps).
+- Practice run from any wave with `index.html?wave=N` (not ranked).
 
 #### v0.8 – Control modes and key remapping
 - Two control modes: **Keyboard only** and **Keyboard + Mouse** (left click slashes, right click blocks, thumb buttons kick and roll).

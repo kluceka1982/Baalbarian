@@ -1,0 +1,110 @@
+'use strict';
+
+/* =========================================================
+   Abschnitte (Biome): alle 5 Wellen eine neue Kulisse mit
+   eigenen Gegnern. Ab Welle 21 bleibt das Höllen-Gemäuer,
+   dort kehren alle Gegner zurück – auch als Champions.
+
+   roster: Gegnertyp je Kampfrolle (siehe ENEMY_TYPES)
+   light:  Lichtquellen an TORCH_X (Art, Lichtschein, Funken)
+   embers: Partikel-Emitter (every = Sekunden je Partikel,
+           at = ground | air | top, o = Optionen für fxBurst)
+   fog:    Farbe und Stärke der Nebelschwaden
+   Die Kulissen selbst zeichnet js/backdrops.js.
+   ========================================================= */
+
+const TORCH_X = [190, 650, 1270, 1730];
+const ROLES = ['lunger', 'guard', 'ranged', 'heavy'];
+
+const BIOMES = [
+  {
+    id: 'ruins', from: 1,
+    roster: { lunger: 'ghoul', guard: 'cultist', ranged: 'archer', heavy: 'brute' },
+    light: {
+      kind: 'torch', y: 135, r: 240,
+      stops: [[0, '#ff8232', 0.24], [0.4, '#ff5a1e', 0.09], [1, '#ff3c14', 0]],
+      spark: { y: 126, colors: ['#ffb35a', '#ffd34a'] },
+    },
+    embers: [
+      { every: 0.06, at: 'ground', o: { colors: ['#ff7a2a', '#ffb35a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.5, speed: [15, 45], life: [2.5, 5], size: [0.8, 2], grav: -6, drag: 0.15, add: true, ground: false } },
+    ],
+    fog: { color: '#9682b4', alpha: 1 },
+  },
+  {
+    id: 'forest', from: 6,
+    roster: { lunger: 'werewolf', guard: 'huntsman', ranged: 'spider', heavy: 'treant' },
+    light: {
+      kind: 'lantern', y: 128, dx: 22, r: 210,
+      stops: [[0, '#ffc864', 0.22], [0.45, '#ff9a3c', 0.08], [1, '#ff7a28', 0]],
+      spark: { y: 136, colors: ['#ffe08a', '#ffc060'], rate: 1.5 },
+    },
+    embers: [
+      // Glühwürmchen
+      { every: 0.16, at: 'air', o: { colors: ['#d8ff7a', '#b0e860', '#fff6a0'], spread: Math.PI * 2, speed: [4, 18], life: [2, 4.5], size: [0.8, 1.8], grav: 0, drag: 0.1, add: true, ground: false } },
+      // fallendes Laub
+      { every: 0.3, at: 'top', o: { colors: ['#4a3a1e', '#6a4a22', '#3a2a14', '#5a2a14'], angle: Math.PI / 2, spread: 1.6, speed: [10, 30], life: [6, 9], size: [1.6, 2.6], grav: 14, drag: 0.4, ground: true } },
+    ],
+    fog: { color: '#7a9a8e', alpha: 1.15 },
+  },
+  {
+    id: 'swamp', from: 11,
+    roster: { lunger: 'drowned', guard: 'lizard', ranged: 'hag', heavy: 'troll' },
+    light: {
+      kind: 'wisp', y: 120, r: 200,
+      stops: [[0, '#64ffc8', 0.2], [0.45, '#3cc8a0', 0.08], [1, '#1e8c78', 0]],
+      spark: { y: 118, colors: ['#9affe0', '#5ae0b8'], rate: 3 },
+    },
+    embers: [
+      // Irrlicht-Funken
+      { every: 0.12, at: 'air', o: { colors: ['#7affc8', '#4ad0a0', '#b0fff0'], spread: Math.PI * 2, speed: [4, 16], life: [1.5, 3.5], size: [0.8, 1.6], grav: -4, drag: 0.2, add: true, ground: false } },
+      // Faulgas-Blasen aus dem Morast
+      { every: 0.22, at: 'ground', o: { colors: ['#5a7a5a', '#7a9a6a', '#3a5a3a'], angle: -Math.PI / 2, spread: 0.3, speed: [6, 16], life: [0.6, 1.3], size: [1.4, 2.6], grav: -10, drag: 0.5, ground: false } },
+    ],
+    fog: { color: '#8ab49a', alpha: 1.7 },
+  },
+  {
+    id: 'cave', from: 16,
+    roster: { lunger: 'goblin', guard: 'orcguard', ranged: 'thrower', heavy: 'warlord' },
+    light: {
+      kind: 'stake', y: 135, r: 230,
+      stops: [[0, '#ff7a32', 0.26], [0.4, '#ff501e', 0.1], [1, '#ff3c14', 0]],
+      spark: { y: 126, colors: ['#ffb35a', '#ffd34a'] },
+    },
+    embers: [
+      // Staub rieselt von der Decke
+      { every: 0.1, at: 'top', o: { colors: ['#6a5e60', '#4a4248', '#8a7e78'], angle: Math.PI / 2, spread: 0.5, speed: [8, 22], life: [5, 8], size: [0.8, 1.6], grav: 4, drag: 0.3, ground: false } },
+      // Wassertropfen
+      { every: 0.45, at: 'top', o: { colors: ['#7a9ab0', '#9ac0d8'], angle: Math.PI / 2, spread: 0.05, speed: [40, 70], life: [1.2, 1.6], size: [1.2, 1.8], grav: 500, drag: 0, ground: true } },
+    ],
+    fog: { color: '#5a5268', alpha: 0.8 },
+  },
+  {
+    id: 'hell', from: 21,
+    roster: { lunger: 'imp', guard: 'hellknight', ranged: 'pyromancer', heavy: 'demon' },
+    light: {
+      kind: 'brazier', y: 100, r: 270,
+      stops: [[0, '#ff6a28', 0.24], [0.4, '#ff3c14', 0.09], [1, '#c81e0a', 0]],
+      spark: { y: 104, colors: ['#ffb35a', '#ffd34a', '#ff7a2a'], rate: 12 },
+    },
+    embers: [
+      // dichte Glut
+      { every: 0.035, at: 'ground', o: { colors: ['#ff7a2a', '#ffb35a', '#ff4a1a', '#ffd34a'], angle: -Math.PI / 2, spread: 0.7, speed: [25, 80], life: [2, 4], size: [0.8, 2.2], grav: -10, drag: 0.15, add: true, ground: false } },
+      // Asche
+      { every: 0.1, at: 'top', o: { colors: ['#3a3438', '#59505a', '#2a2428'], angle: Math.PI / 2, spread: 1.2, speed: [10, 30], life: [5, 8], size: [1.2, 2.4], grav: 8, drag: 0.3, ground: false } },
+    ],
+    fog: { color: '#8a4a3a', alpha: 0.9 },
+  },
+];
+
+const BIOME = Object.fromEntries(BIOMES.map((b) => [b.id, b]));
+
+function biomeFor(wave) {
+  let b = BIOMES[0];
+  for (const x of BIOMES) if (wave >= x.from) b = x;
+  return b;
+}
+
+// Abschnitt, aus dem ein Gegnertyp stammt
+function biomeOfType(type) {
+  return BIOMES.find((b) => ROLES.some((r) => b.roster[r] === type)) || BIOMES[0];
+}
