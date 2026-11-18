@@ -955,6 +955,78 @@ const Render = (() => {
 
   const LOGO = ['#fff8e0', '#f8e0a8', '#f0c878', '#d89a48', '#b06a28', '#d89040', '#f0c060'];
 
+  // Versions-Plakette am Titel-Logo („DELUXE“-Aufkleber der 16-Bit-Zeit):
+  // stempelt sich nach dem Logo ein, danach Glanzstreifen und Funkeln
+  const BADGE_IN = 0.35;                          // Verzögerung nach Betreten des Titels
+  const BADGE_STAGES = [[0.06, 5], [0.12, 4]];    // Stempel: Schriftgröße 5 → 4 → 3
+  const BADGE_HIT = 0.17;                         // Ende des Aufschlags
+  const GLINT_PERIOD = 3.5, GLINT_DUR = 0.5, TWINKLE_DUR = 0.4;
+
+  function drawVersionBadge(c, g, logoRight, logoTop) {
+    const st = g.stateT - BADGE_IN;
+    if (st < 0) return;
+    let s = 3;
+    for (const [until, sc] of BADGE_STAGES) if (st < until) { s = sc; break; }
+    const dy = st >= BADGE_STAGES[1][0] && st < BADGE_HIT ? 2 : 0;   // Aufschlag
+
+    const label = tr('title.version', { v: GAME_VERSION });
+    const tw = measure(c, label, s);
+    const th = PixelFont.capHeight(c, s);
+    const w = snap(tw + 2 * (8 + s * 3)), h = snap(th + 2 * (4 + s * 2));
+    // Mittelpunkt fest (an der Endgröße ausgerichtet): sitzt auf der oberen rechten
+    // Logo-Ecke und überlappt den letzten Buchstaben nur knapp
+    const hEnd = snap(PixelFont.capHeight(c, 3) + 2 * (4 + 3 * 2));
+    const cx = logoRight + 10, cy = logoTop - hEnd / 2 + 8;
+    const x = snap(cx - w / 2), y = snap(cy - h / 2) + dy;
+
+    // Schlagschatten
+    c.save();
+    c.globalAlpha = 0.5; fill(c, x + 4, y + 4, w, h, INK);
+    c.restore();
+    // Wimpel-Zipfel unten links
+    fill(c, x + 6, y + h, 14, 4, INK);
+    fill(c, x + 8, y + h, 10, 2, '#4a0808');
+    fill(c, x + 6, y + h + 4, 6, 2, INK);
+    // Plakette
+    fill(c, x, y, w, h, INK);
+    fill(c, x + 2, y + 2, w - 4, h - 4, '#6e1010');
+    fill(c, x + 2, y + 2, w - 4, snap((h - 4) / 2), '#94181a');
+    fill(c, x + 2, y + 2, w - 4, 2, '#e8b860');
+    fill(c, x + 2, y + 2, 2, h - 4, '#c08840');
+    fill(c, x + 2, y + h - 4, w - 4, 2, '#360606');
+    fill(c, x + w - 4, y + 4, 2, h - 6, '#420808');
+    // Nieten
+    for (const nx of [x + 6, x + w - 10]) {
+      const ny = snap(y + h / 2 - 2);
+      fill(c, nx, ny, 4, 4, '#d89a48');
+      fill(c, nx, ny, 2, 2, '#fff0c0');
+    }
+    text(c, label, x + w / 2, y + h / 2 + 1, { scale: s, color: LOGO, glow: '#2a0404', baseline: 'middle' });
+
+    if (st < BADGE_HIT) return;
+    const p = (st - BADGE_HIT) % GLINT_PERIOD;
+    if (p < GLINT_DUR) {
+      // diagonaler Glanzstreifen, auf die Plakette begrenzt
+      c.save();
+      c.beginPath(); c.rect(x + 2, y + 2, w - 4, h - 4); c.clip();
+      const gx = x - h + (w + h) * (p / GLINT_DUR);
+      for (let yy = y; yy < y + h; yy += 2) {
+        const sx = gx + (y + h - yy) * 0.6;
+        c.globalAlpha = stepA(0.6); fill(c, sx, yy, 6, 2, '#fff8e0');
+        c.globalAlpha = stepA(0.3); fill(c, sx + 10, yy, 2, 2, '#fff8e0');
+      }
+      c.restore();
+    } else if (p < GLINT_DUR + TWINKLE_DUR) {
+      // Funkeln an der oberen rechten Ecke
+      const q = (p - GLINT_DUR) / TWINKLE_DUR;
+      const L = q < 0.25 || q > 0.75 ? 2 : 4;
+      const sx = snap(x + w - 4), sy = snap(y + 2);
+      fill(c, sx, sy - L, 2, L * 2 + 2, '#fff0c0');
+      fill(c, sx - L, sy, L * 2 + 2, 2, '#fff0c0');
+      fill(c, sx, sy, 2, 2, '#ffffff');
+    }
+  }
+
   function drawTitle(c, g, t) {
     c.save();
     c.globalAlpha = 0.45; fill(c, 0, 0, VIEW_W, 260, '#000');
@@ -968,6 +1040,7 @@ const Render = (() => {
     c.restore();
 
     text(c, 'BAALBARIAN', VIEW_W / 2, 176, { scale: 8, color: LOGO, glow: '#6a0a0a' });
+    drawVersionBadge(c, g, VIEW_W / 2 + measure(c, 'BAALBARIAN', 8) / 2, 176 - PixelFont.capHeight(c, 8));
     text(c, tr('title.tagline'), VIEW_W / 2, 214, { scale: 2, color: '#c8b8a0' });
     divider(c, VIEW_W / 2, 232, 160);
 
@@ -982,8 +1055,7 @@ const Render = (() => {
     text(c, g.crt ? tr('title.crtOff') : tr('title.crtOn'), VIEW_W - 16, 54, corner);
     text(c, tr('scores.open'), VIEW_W - 16, 70, corner);
     text(c, tr('title.bindings'), VIEW_W - 16, 86, corner);
-    text(c, tr('title.version', { v: GAME_VERSION }), 16, 22, { ...corner, align: 'left' });
-    text(c, tr('title.mode', { mode: tr('mode.' + Controls.mode) }), 16, 38, { ...corner, align: 'left' });
+    text(c, tr('title.mode', { mode: tr('mode.' + Controls.mode) }), 16, 22, { ...corner, align: 'left' });
   }
 
   function wrap(c, str, x, y, maxW, lh, o) {
