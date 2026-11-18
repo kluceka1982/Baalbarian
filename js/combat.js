@@ -56,6 +56,18 @@ function playerAttack(g, p, a) {
     landed = true;
   }
 
+  // Erdstoß (Blutsegen): ein Tritt lässt alle Gegner ringsum taumeln
+  if (landed && a.type === 'kick' && p.mods.quake && !a.quaked) {
+    a.quaked = true;
+    for (const e of g.enemies) {
+      if (e.dead || e.state === 'spawn' || Math.abs(e.x - p.x) - e.w / 2 > 90 + p.w / 2) continue;
+      e.stagger(0.6);
+      e.kbVx = (e.x >= p.x ? 1 : -1) * 160 * e.T.kbResist;
+    }
+    fxBurst(g, p.x + dir * 30, GROUND_Y, { n: 22, jx: 60, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#ffb35a'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 220], life: [0.3, 0.7], grav: 600 });
+    addShake(g, 7);
+  }
+
   if (landed) {
     g.hitstop = Math.max(g.hitstop, a.cfg.hitstop);
     addShake(g, a.cfg.shake);
@@ -64,7 +76,13 @@ function playerAttack(g, p, a) {
 }
 
 function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
-  const killed = e.takeHit(dmg, kb, dir, staggerT);
+  let killed = e.takeHit(dmg, kb, dir, staggerT);
+  // Henkersstreich (Blutsegen): angeschlagene Gegner fallen durch jeden Treffer
+  const ex = g.player.mods.execute;
+  if (!killed && ex > 0 && e.hp <= e.maxHp * ex) {
+    killed = true;
+    fxText(g, e.x, e.y - e.h - 52, tr('fx.execute'), '#ff6a4a', 15, 1.0);
+  }
   g.comboHits++;
   g.bestMult = Math.max(g.bestMult, comboMult(g));
 
@@ -104,6 +122,9 @@ function killEnemy(g, e) {
   if (p.whirl) p.whirl.kills++;
   else p.gainEnergy(ENERGY.kill);
 
+  // Blutdurst (Blutsegen): jede Tötung heilt
+  if (p.mods.killHeal > 0) healPlayer(g, p.mods.killHeal, 15, 0.9);
+
   if (e.elite) {
     addShake(g, 10);
     fxText(g, e.x, e.y - e.h - 64, tr('fx.championSlain'), '#ffd34a', 20, 1.6);
@@ -116,7 +137,8 @@ function whirlHit(g, p) {
   for (const e of g.enemies) {
     if (e.dead || e.state === 'spawn') continue;
     const dx = e.x - p.x, dy = (e.y - e.h / 2) - cy;
-    if (Math.abs(dx) - e.w / 2 > WHIRL.radius || Math.abs(dy) > WHIRL.radius) continue;
+    const rad = WHIRL.radius * p.mods.whirlRadius;
+    if (Math.abs(dx) - e.w / 2 > rad || Math.abs(dy) > rad) continue;
     if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 1.5);
     hitEnemy(g, e, WHIRL.dmg, WHIRL.kb, dx >= 0 ? 1 : -1, 'whirl', 0.35);
     any = true;
@@ -147,7 +169,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   let guardBroken = false;
 
   if (p.blocking && frontal && !opts.unblockable) {
-    if (p.blockTime <= PLAYER.perfectWindow) {
+    if (p.blockTime <= PLAYER.perfectWindow + p.mods.perfectWindow) {
       // perfekter Block: kein Schaden, Energie, Gegner taumelt
       Sfx.perfectBlock();
       fxText(g, p.x, p.y - 110, tr('fx.perfect'), '#ffffff', 20, 0.9);
@@ -161,15 +183,15 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(0.7);
       return 'perfect';
     }
-    if (p.spendStamina(STAMINA.cost)) {
-      const chip = Math.max(1, Math.round(amount * (1 - PLAYER.blockReduce)));
+    if (p.spendStamina(STAMINA.cost * p.mods.blockCost)) {
+      const chip = Math.max(1, Math.round(amount * (1 - PLAYER.blockReduce) * p.mods.blockChip));
       p.hp -= chip;
       p.blockFlash = 0.18;
       Sfx.block();
       fxSparks(g, hx, hy, p.facing, ['#b8cfff', '#ffffff', '#7f9fd8'], 9);
       fxText(g, p.x, p.y - 100, tr('fx.block', { n: chip }), '#9fb4d8', 13, 0.7);
       addShake(g, 2);
-      if (p.hp <= 0) playerDie(g);
+      if (p.hp <= 0 && !cheatDeath(g)) playerDie(g);
       return 'blocked';
     }
     // zu erschöpft: die Deckung bricht, der Treffer geht voll durch
@@ -195,8 +217,35 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   Sfx.playerHurt();
   fxBurst(g, p.x, p.y - 50, { n: 12, colors: ['#a01818', '#701010', '#c02a2a'], angle: fromDir > 0 ? Math.PI + 0.3 : -0.3, spread: 1.6, speed: [80, 260], life: [0.35, 0.7], grav: 800 });
   fxText(g, p.x, p.y - 100, '−' + amount, '#ff5a4a', 20, 0.9);
-  if (p.hp <= 0) playerDie(g);
+  if (p.hp <= 0 && !cheatDeath(g)) playerDie(g);
   return 'hit';
+}
+
+// Heilung mit grüner Zahl und grün blinkender Lebensleiste (gedeckelt bei maxHp)
+function healPlayer(g, amount, size = 15, life = 1.0) {
+  const p = g.player;
+  const n = Math.min(Math.round(amount), p.maxHp - p.hp);
+  if (n <= 0 || p.dead) return 0;
+  p.hp += n;
+  p.healFlash = 0.35;
+  fxText(g, p.x, p.y - 110, tr('wave.heal', { n: fmtInt(n) }), '#7ad07a', size, life);
+  return n;
+}
+
+// Unbeugsam (Blutsegen): einmal pro Lauf übersteht der Barbar einen tödlichen Treffer
+function cheatDeath(g) {
+  const p = g.player;
+  if (!p.mods.undying) return false;
+  p.mods.undying = false;
+  p.hp = Math.round(p.maxHp * 0.3);
+  p.invuln = 1.5;
+  g.hitstop = Math.max(g.hitstop, 0.12);
+  g.hurtFlash = 0.8;
+  addShake(g, 14);
+  fxText(g, p.x, p.y - 136, tr('fx.undying'), '#ffd34a', 22, 1.8);
+  fxBurst(g, p.x, p.y - 40, { n: 40, jx: 20, jy: 40, colors: ['#ffd34a', '#ff7a2a', '#ffffff'], angle: -Math.PI / 2, spread: 2.4, speed: [60, 260], life: [0.5, 1.1], size: [1.5, 3], grav: -60, add: true, ground: false });
+  Sfx.boon();
+  return true;
 }
 
 function playerDie(g) {

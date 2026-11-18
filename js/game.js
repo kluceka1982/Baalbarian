@@ -3,6 +3,7 @@
 /* =========================================================
    Spielzustand, Zustandsmaschine & Spielschleife
    TITLE → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER → PLAYING
+   PLAYING → BOON (Segenswahl nach jeder Welle) → PLAYING
    ========================================================= */
 
 const canvas = document.getElementById('game');
@@ -24,6 +25,8 @@ const g = {
   nextBiome: 'ruins',    // Abschnitt der zuletzt gestarteten Welle (Banner evtl. noch ausstehend)
   diff: waveDifficulty(1),
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
+  boonT: 0,             // Wartezeit bis zur Segenswahl nach einer Welle (js/boons.js)
+  boonChoices: null, boonSel: 0, boonRare: false,
   mosaicT: 0,                                  // SNES-Mosaik beim Zustandswechsel
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
@@ -159,6 +162,7 @@ function resetRun() {
   g.hintT = 8;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
   g.practice = START_WAVE > 1;
+  g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false;
   startWave(START_WAVE, 2.6);
   setState('PLAYING');
 }
@@ -201,16 +205,49 @@ function waveCleared() {
   const p = g.player;
   const flawless = !g.waveDamaged;
   if (flawless) g.score += 500;
-  const heal = Math.round(p.maxHp * 0.15);
-  p.hp = Math.min(p.maxHp, p.hp + heal);
-  fxText(g, p.x, p.y - 110, tr('wave.heal', { n: heal }), '#7ad07a', 16, 1.2);
+  healPlayer(g, p.maxHp * p.mods.waveHeal, 16, 1.2);
   g.banners.push({
     title: tr('wave.cleared', { n: g.wave }),
     sub: flawless ? tr('wave.flawless') : tr('wave.rest'),
     dur: 1.4, t: 0, clear: true,
   });
   Sfx.waveClear();
-  startWave(g.wave + 1, 1.4 + 2.2);
+  // nach dem Banner: Blutsegen wählen (nach Champion-Wellen selten), dann nächste Welle
+  g.boonRare = g.wave % 5 === 0;
+  g.boonChoices = Boons.roll(p, g.boonRare);
+  g.boonSel = 0;
+  g.boonT = 1.4;
+}
+
+/* ---------- Blutsegen ---------- */
+function openBoon() {
+  g.arrows = [];
+  g.player.buffer = null;
+  setState('BOON');
+}
+
+function chooseBoon(i) {
+  const id = g.boonChoices[i];
+  Boons.apply(g, id);
+  Sfx.boon();
+  const p = g.player;
+  // Name und Wirkung steigen über dem Barbaren auf (am Arena-Rand nach innen gerückt, damit nichts abgeschnitten wird)
+  const tx = clamp(p.x, g.cam.x + 270, g.cam.x + VIEW_W - 270);
+  fxText(g, tx, p.y - 150, tr('boon.' + id + '.name'), BOONS[id].rare ? '#ffd34a' : '#ffb35a', 18, 2.2);
+  fxText(g, tx, p.y - 128, tr('boon.' + id + '.desc', BOONS[id].desc()), '#e8d8b8', 12, 2.2);
+  g.boonChoices = null;
+  setState('PLAYING');
+  startWave(g.wave + 1, 2.2);
+}
+
+function updateBoon() {
+  const n = g.boonChoices.length;
+  if (Input.wasPressed(KEYS.menuLeft) || Input.wasPressed(['WheelUp'])) { g.boonSel = (g.boonSel + n - 1) % n; Sfx.select(); }
+  else if (Input.wasPressed(KEYS.menuRight) || Input.wasPressed(['WheelDown'])) { g.boonSel = (g.boonSel + 1) % n; Sfx.select(); }
+  for (let i = 0; i < n; i++) {
+    if (Input.wasPressed(['Digit' + (i + 1), 'Numpad' + (i + 1)])) { chooseBoon(i); return; }
+  }
+  if (Input.wasPressed(KEYS.start) || Controls.pressed('slash')) chooseBoon(g.boonSel);
 }
 
 function spawnEnemy(entry) {
@@ -280,6 +317,19 @@ function updateWorld(dt) {
     a.x += a.vx * wdt;
     a.life -= wdt;
     if (a.x < -60 || a.x > ARENA_W + 60 || a.life <= 0) { a.dead = true; continue; }
+    if (a.friendly) {
+      // zurückgeworfenes Geschoss (Spiegelklinge) trifft Gegner, nicht den Barbaren –
+      // nur waagerecht geprüft, sonst flöge es über kleine Schützen (Spinne, Goblin) hinweg
+      for (const e of g.enemies) {
+        if (e.dead || e.state === 'spawn' || Math.abs(a.x - e.x) > e.w / 2 + 12) continue;
+        hitEnemy(g, e, a.dmg * 2, 200, Math.sign(a.vx) || 1, 'slash', 0.3);
+        g.hitstop = Math.max(g.hitstop, 0.04);
+        Sfx.hit();
+        a.dead = true;
+        break;
+      }
+      continue;
+    }
     if (p.dead) continue;
     if (p.whirl && Math.abs(a.x - p.x) < WHIRL.radius && Math.abs(a.y - (p.y - 40)) < 70) {
       a.dead = true;
@@ -290,7 +340,10 @@ function updateWorld(dt) {
     const box = { x: a.x - 12, y: a.y - 2, w: 24, h: 4 };
     if (aabb(box, p.hurtbox())) {
       const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, {});
-      if (r !== 'ignored') a.dead = true;
+      if (r === 'perfect' && p.mods.mirror) {
+        a.vx = -a.vx; a.friendly = true; a.life = 3;
+        fxText(g, p.x, p.y - 132, tr('fx.reflect'), '#b8cfff', 14, 0.9);
+      } else if (r !== 'ignored') a.dead = true;
     }
   }
   g.arrows = g.arrows.filter((a) => !a.dead);
@@ -298,7 +351,10 @@ function updateWorld(dt) {
 
   // Wellenablauf
   if (!p.dead) {
-    if (g.waveIntroT > 0) g.waveIntroT -= dt;
+    if (g.boonT > 0) {            // Welle geschafft – gleich folgt die Segenswahl
+      g.boonT -= dt;
+      if (g.boonT <= 0) openBoon();
+    } else if (g.waveIntroT > 0) g.waveIntroT -= dt;
     else {
       g.spawnT -= dt;
       if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) {
@@ -431,6 +487,11 @@ function step(dt) {
       g.hintT = Math.max(0, g.hintT - dt);
       updateWorld(dt);
       updateFx(dt);
+      break;
+
+    case 'BOON':
+      updateFx(dt);
+      if (g.stateT > 0.5) updateBoon();   // Sperrfenster: ein Hieb aus dem Kampf wählt nicht aus Versehen
       break;
 
     case 'PAUSED':

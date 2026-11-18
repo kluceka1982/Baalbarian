@@ -57,6 +57,9 @@ class Player {
     this.crouching = false;
     this.dead = false; this.deadT = 0;
     this.animT = 0; this.runPhase = 0;
+    this.mods = newMods();     // Blutsegen dieses Durchlaufs (js/boons.js)
+    this.healFlash = 0;        // Lebensleiste blinkt grün nach einer Heilung
+    this.maxHpFlash = 0;       // Lebenszahl leuchtet golden, wenn das Maximum steigt
   }
 
   get bodyH() { return this.crouching || this.dodge ? PLAYER.crouchH : PLAYER.h; }
@@ -67,7 +70,7 @@ class Player {
 
   gainEnergy(n) {
     if (this.whirl || this.dead) return;   // Wirbel lädt sich nicht selbst wieder auf
-    this.energy = Math.min(ENERGY.max, this.energy + n);
+    this.energy = Math.min(ENERGY.max, this.energy + n * this.mods.energyGain);
   }
 
   // Ausdauer abziehen; reicht sie nicht, blinkt die Leiste und es passiert nichts
@@ -86,10 +89,12 @@ class Player {
     this.hurtT = Math.max(0, this.hurtT - dt);
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.staminaFlash = Math.max(0, this.staminaFlash - dt);
+    this.healFlash = Math.max(0, this.healFlash - dt);
+    this.maxHpFlash = Math.max(0, this.maxHpFlash - dt);
     if (this.hpLag > this.hp) this.hpLag = Math.max(this.hp, this.hpLag - 35 * dt);
     else this.hpLag = this.hp;
     // regeneriert ständig – nur während der Rolle nicht, damit volle Ausdauer genau 4 Rollen am Stück trägt
-    if (!this.dead && !this.dodge) this.stamina =Math.min(STAMINA.max, this.stamina + STAMINA.regen * dt);
+    if (!this.dead && !this.dodge) this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.regen * this.mods.staminaRegen * dt);
     if (this.staminaLag > this.stamina) this.staminaLag = Math.max(this.stamina, this.staminaLag - 60 * dt);
     else this.staminaLag = this.stamina;
 
@@ -124,7 +129,7 @@ class Player {
 
     if (!this.busy() && this.buffer && this.blockCd <= 0) {
       this.blocking = false;
-      this.startAttack(this.buffer.type);
+      this.startAttack(this.buffer.type, g);
       this.buffer = null;
     }
     if (this.buffer) {
@@ -149,7 +154,7 @@ class Player {
     // --- Bewegung (in der Rolle bestimmt updateDodge das Tempo) ---
     const move = (right ? 1 : 0) - (left ? 1 : 0);
     if (!this.dodge) {
-      let speed = PLAYER.speed;
+      let speed = PLAYER.speed * this.mods.speed;
       if (this.attack) speed = 0;
       else if (this.whirl) speed *= 0.5;
       else if (this.blocking) speed *= PLAYER.blockSpeed;
@@ -199,8 +204,14 @@ class Player {
     this.x = clamp(this.x, 30, ARENA_W - 30);
   }
 
-  startAttack(type) {
-    this.attack = { type, t: 0, cfg: ATTACKS[type], hit: new Set(), swung: false };
+  // Werte des Angriffs samt Blutsegen (Schaden, Rückstoß, Schlächterrausch je Kombo-Stufe)
+  startAttack(type, g) {
+    const m = this.mods, base = ATTACKS[type];
+    const frenzy = 1 + m.frenzy * ((comboMult(g) - 1) / 0.5);
+    const cfg = { ...base,
+      dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy),
+      kb: base.kb * (type === 'kick' ? m.kickKb : 1) };
+    this.attack = { type, t: 0, cfg, hit: new Set(), swung: false };
   }
 
   updateAttack(dt, g) {
@@ -220,7 +231,7 @@ class Player {
   tryDodge(g, left, right) {
     if (this.dodge || this.whirl || !this.onGround || this.dodgeCd > 0) return;
     if (this.attack && this.attack.t < this.attack.cfg.windup + this.attack.cfg.active) return;
-    if (!this.spendStamina(STAMINA.cost)) {
+    if (!this.spendStamina(STAMINA.cost * this.mods.rollCost)) {
       Sfx.denied();
       fxText(g, this.x, this.y - 100, tr('fx.noStamina'), '#8a7f90', 13, 0.6);
       return;
@@ -264,7 +275,9 @@ class Player {
   updateWhirl(dt, g) {
     const w = this.whirl;
     w.t += dt;
-    while (w.idx < WHIRL.hitTimes.length && w.t >= WHIRL.hitTimes[w.idx]) {
+    // Treffer gleichmäßig über die Dauer verteilt (3 → 0,1 / 0,3 / 0,5 s; Sturmwirbel: 4)
+    const n = this.mods.whirlHits;
+    while (w.idx < n && w.t >= ((w.idx + 0.5) * WHIRL.duration) / n) {
       whirlHit(g, this);
       w.idx++;
     }

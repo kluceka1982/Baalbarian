@@ -527,9 +527,9 @@ const Render = (() => {
     c.translate(snap(p.x), snap(p.y));
     c.scale(p.facing, 1);
     if (P.whirl) {
-      const a = p.whirl.t * 26;
-      drawTrail(c, 0, -42, a - 2.4, a, 1, '255,190,110', 62);
-      drawTrail(c, 0, -42, a + Math.PI - 2.4, a + Math.PI, 0.8, '255,190,110', 62);
+      const a = p.whirl.t * 26, rad = 62 * p.mods.whirlRadius;   // Sturmwirbel vergrößert den Ring
+      drawTrail(c, 0, -42, a - 2.4, a, 1, '255,190,110', rad);
+      drawTrail(c, 0, -42, a + Math.PI - 2.4, a + Math.PI, 0.8, '255,190,110', rad);
     }
     if (P.trail) drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA);
     if (P.block) {
@@ -863,15 +863,18 @@ const Render = (() => {
     const p = g.player;
     const x = 24, y = 20, w = 260, h = 18;
 
-    // Lebensleiste
-    frame(c, x - 6, y - 6, w + 12, h + 12);
-    fill(c, x, y, w, h, '#2a0c10');
-    bar(c, x, y, w, h, p.hpLag / p.maxHp, ['#fff0d0', '#f0d2aa', '#c8a888']);
+    // Lebensleiste: wächst mit Eisenhaut nur maßvoll (höchstens +60 px), den Zuwachs zeigt die Zahl
+    const hw = snap(w + Math.min(60, (p.maxHp - PLAYER.maxHp) * 0.6));
+    const healed = p.healFlash > 0 && Math.floor(t * 16) % 2 === 0;
+    frame(c, x - 6, y - 6, hw + 12, h + 12, healed ? '#7ad07a' : '#b08a50', healed ? '#2a5a24' : '#3a2414');
+    fill(c, x, y, hw, h, '#2a0c10');
+    bar(c, x, y, hw, h, p.hpLag / p.maxHp, ['#fff0d0', '#f0d2aa', '#c8a888']);
     const low = p.hp / p.maxHp < 0.3 && !p.dead && Math.floor(t * 6) % 2 === 0;
-    bar(c, x, y, w, h, p.hp / p.maxHp,
-      low ? ['#ffb0a0', '#ff6a5a', '#e84034', '#a02020'] : ['#ff8a6a', '#e0402e', '#c02a22', '#801418'], 26);
+    bar(c, x, y, hw, h, p.hp / p.maxHp,
+      low ? ['#ffb0a0', '#ff6a5a', '#e84034', '#a02020'] : ['#ff8a6a', '#e0402e', '#c02a22', '#801418'], (hw * 10) / p.maxHp);   // ein Segment = 10 Leben
     text(c, tr('hud.health'), x + 6, y + h / 2, { scale: 1, align: 'left', baseline: 'middle', color: '#fff0dc' });
-    text(c, `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp}`, x + w - 6, y + h / 2, { scale: 1, align: 'right', baseline: 'middle', color: '#fff0dc' });
+    const gold = p.maxHpFlash > 0 && Math.floor(t * 8) % 2 === 0;
+    text(c, `${fmtInt(Math.max(0, Math.ceil(p.hp)))} / ${fmtInt(p.maxHp)}`, x + hw - 6, y + h / 2, { scale: 1, align: 'right', baseline: 'middle', color: gold ? '#ffd34a' : '#fff0dc', glow: gold ? '#8a2a08' : null });
 
     // Energieleiste
     const ey = y + h + 12, eh = 12;
@@ -1035,14 +1038,75 @@ const Render = (() => {
     fill(c, VIEW_W / 2 - 120, py + ph - 22, 240 * prog, 4, '#ffb45a');
   }
 
-  function drawPause(c) {
+  function drawPause(c, g) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    snesWindow(c, VIEW_W / 2 - 290, 66, 580, 410);
-    text(c, tr('pause.title'), VIEW_W / 2, 128, { scale: 4, color: LOGO, glow: '#6a0a0a' });
-    drawControlRows(c, VIEW_W / 2 - 250, 166, 29);
-    text(c, tr('pause.resume'), VIEW_W / 2, 436, { scale: 2, color: '#ffd9a0' });
-    text(c, tr('pause.bindings'), VIEW_W / 2, 458, { scale: 1, color: '#a89fae' });
-    text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, 464, { scale: 1, align: 'right', color: '#6a6070' });
+    const taken = Boons.taken(g.player);
+    // mit Blutsegen: Fenster höher, Steuerung enger, darunter die Liste der Segen
+    const L0 = taken.length
+      ? { y: 36, h: 478, title: 92, rows: 128, rowH: 26 }
+      : { y: 66, h: 410, title: 128, rows: 166, rowH: 29 };
+    const bottom = L0.y + L0.h;
+    snesWindow(c, VIEW_W / 2 - 290, L0.y, 580, L0.h);
+    text(c, tr('pause.title'), VIEW_W / 2, L0.title, { scale: 4, color: LOGO, glow: '#6a0a0a' });
+    const ry = drawControlRows(c, VIEW_W / 2 - 250, L0.rows, L0.rowH);
+    if (taken.length) {
+      const by = ry + 8;
+      fill(c, VIEW_W / 2 - 250, by - 14, 500, 2, '#4a3a50');
+      text(c, tr('pause.boons'), VIEW_W / 2, by + 4, { scale: 1, color: '#ffb35a' });
+      const list = taken.map(([id, n]) => tr('boon.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
+      wrap(c, list, VIEW_W / 2, by + 22, 500, 15, { scale: 1, color: '#d0c0a8' });
+    }
+    text(c, tr('pause.resume'), VIEW_W / 2, bottom - 40, { scale: 2, color: '#ffd9a0' });
+    text(c, tr('pause.bindings'), VIEW_W / 2, bottom - 18, { scale: 1, color: '#a89fae' });
+    text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, bottom - 12, { scale: 1, align: 'right', color: '#6a6070' });
+  }
+
+  // dünner Rahmen in einer Farbe (Auswahl, seltene Segen)
+  function outline(c, x, y, w, h, col, th = 2) {
+    fill(c, x, y, w, th, col); fill(c, x, y + h - th, w, th, col);
+    fill(c, x, y, th, h, col); fill(c, x + w - th, y, th, h, col);
+  }
+
+  // Blutsegen: bis zu drei Karten nebeneinander, Auswahl angehoben
+  function drawBoon(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    const p = g.player, choices = g.boonChoices || [], rare = g.boonRare;
+    text(c, tr('boon.title'), VIEW_W / 2, 148, { scale: 4, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, 162, 180);
+    text(c, tr(rare ? 'boon.subRare' : 'boon.sub'), VIEW_W / 2, 190, { scale: 2, color: rare ? '#ffd34a' : '#d0c0a8' });
+
+    const GOLD = ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40'];
+    const cw = 270, ch = 232, gap = 24, n = choices.length;
+    const x0 = (VIEW_W - (n * cw + (n - 1) * gap)) / 2, y0 = 220;
+    choices.forEach((id, i) => {
+      const B = BOONS[id], sel = i === g.boonSel;
+      const x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
+      if (sel) outline(c, x - 6, y - 6, cw + 12, ch + 12, Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a', 4);
+      snesWindow(c, x, y, cw, ch);
+      if (B.rare) outline(c, x + 10, y + 10, cw - 20, ch - 20, '#b08a40', 2);
+      drawKey(c, String(i + 1), x + 18, y + 30);
+      if (B.rare) text(c, tr('boon.rare'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
+
+      const name = tr('boon.' + id + '.name');
+      const ns = measure(c, name, 2) <= cw - 40 ? 2 : 1;
+      text(c, name, x + cw / 2, y + 76, { scale: ns, color: B.rare ? GOLD : sel ? '#ffd9a0' : '#f4e4c4', glow: B.rare ? '#6a2a08' : null });
+      fill(c, x + cw / 2 - 60, y + 88, 120, 2, B.rare ? '#b08a40' : '#6a2a20');
+      wrap(c, tr('boon.' + id + '.desc', B.desc()), x + cw / 2, y + 112, cw - 44, 16, { scale: 1, color: '#d0c0a8' });
+
+      // Stufe: Kästchen je Stapel, das neue blinkt
+      if (!B.fallback && B.max > 1) {
+        const have = Boons.stack(p, id), pw = 14, pg = 4;
+        const px = x + cw / 2 - (B.max * (pw + pg) - pg) / 2, py = y + ch - 48;
+        for (let k = 0; k < B.max; k++) {
+          const col = k < have ? '#e04a32' : k === have ? (Math.floor(t * 4) % 2 ? '#ffd34a' : '#ff9a3a') : '#2a2030';
+          fill(c, px + k * (pw + pg), py, pw, 8, INK);
+          fill(c, px + k * (pw + pg) + 2, py + 2, pw - 4, 4, col);
+        }
+        text(c, tr('boon.stack', { n: fmtInt(have + 1), max: fmtInt(B.max) }), x + cw / 2, y + ch - 24, { scale: 1, color: '#9a8fa0' });
+      }
+    });
+
+    text(c, tr(Controls.mode === 'mouse' ? 'boon.helpMouse' : 'boon.help'), VIEW_W / 2, y0 + ch + 40, { scale: 1, color: '#c8b8a0' });
   }
 
   // Tastenbelegung: Zeile 0 = Modus, dann eine Zeile je Aktion mit zwei Plätzen
@@ -1329,7 +1393,11 @@ const Render = (() => {
         break;
       case 'PAUSED':
         drawHUD(screen, g, t);
-        drawPause(screen);
+        drawPause(screen, g);
+        break;
+      case 'BOON':
+        drawHUD(screen, g, t);
+        drawBoon(screen, g, t);
         break;
       case 'GAME_OVER':
         drawGameOver(screen, g, t);

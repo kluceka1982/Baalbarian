@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9**
+Aktuelle Version: **v1.0**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -59,6 +59,39 @@ Bis Welle 20 steigt die Schwierigkeit allmählich. Ab Welle 21 bleibt das Hölle
 
 Zum Ausprobieren eines Abschnitts lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten. Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
+## Blutsegen
+
+Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten nur für den laufenden Durchlauf. Jeder neue Lauf beginnt wieder beim nackten Barbaren, so bleibt die Ruhmeshalle vergleichbar. Welche Segen du schon hast, zeigt das Pausemenü.
+
+Gewöhnliche Segen lassen sich mehrfach nehmen:
+
+| Segen | Wirkung je Stufe | max. |
+|---|---|---|
+| Eisenhaut | +20 max. Leben, heilt sofort 20 | 5 |
+| Schwerer Stahl | Schwerthieb +15 % Schaden | 5 |
+| Eisenstiefel | Tritt +50 % Schaden, +25 % Rückstoß | 3 |
+| Zähes Blut | Ausdauer regeneriert 20 % schneller | 4 |
+| Schlangenrolle | Rolle kostet 20 % weniger Ausdauer | 3 |
+| Blutdurst | +2 Leben je Tötung | 3 |
+| Zorn | +25 % Energiegewinn | 3 |
+| Wachsamkeit | Fenster für den perfekten Block +40 ms | 3 |
+| Bollwerk | geblockte Treffer −25 % Schaden, Block −15 % Ausdauer | 3 |
+| Wundbrand | Heilung nach der Welle +10 % | 3 |
+| Flinke Füße | +8 % Laufgeschwindigkeit | 3 |
+
+Nach jeder Champion-Welle (alle fünf Wellen) stehen stattdessen **seltene Segen** zur Wahl, jeder nur einmal pro Lauf:
+
+| Segen | Wirkung |
+|---|---|
+| Sturmwirbel | Schwertwirbel mit 35 % mehr Reichweite und vier statt drei Treffern |
+| Spiegelklinge | ein perfekter Block wirft Geschosse mit doppelter Wucht auf die Gegner zurück |
+| Erdstoß | ein Tritt lässt alle Gegner in der Nähe taumeln |
+| Unbeugsam | einmal pro Lauf: ein tödlicher Treffer lässt dich mit 30 % Leben zurück |
+| Schlächterrausch | jede Combo-Stufe gibt +8 % Schaden |
+| Henkersstreich | Gegner unter 15 % Leben sterben durch jeden Treffer |
+
+Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
+
 ## Ruhmeshalle (Bestenliste)
 
 Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeichen, **Enter** bestätigt, **Esc** verzichtet). Die Liste wird im Browser gespeichert (`localStorage`). In der Ruhmeshalle exportiert **E** sie als `.json`-Datei, **I** importiert eine solche Datei und führt sie mit der vorhandenen Liste zusammen – etwa um die Bestenliste auf einen anderen Rechner mitzunehmen.
@@ -77,6 +110,12 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+
+### v1.0 – Blutsegen
+- Nach jeder Welle wählst du 1 aus 3 Blutsegen. Elf gewöhnliche Segen sind stapelbar: mehr Leben, Hieb- und Trittschaden, Ausdauer, Energie, Tempo, ein stärkerer Block, Heilung durch Tötungen.
+- Nach jeder Champion-Welle gibt es eine seltene Wahl: Sturmwirbel, Spiegelklinge (zurückgeworfene Geschosse), Erdstoß, Unbeugsam (einmal dem Tod entkommen), Schlächterrausch und Henkersstreich.
+- Neuer Auswahlbildschirm mit drei Karten und Stufenanzeige. Das Pausemenü listet die gewählten Segen auf. Eigener Klang beim Annehmen.
+- Segen gelten nur für den laufenden Durchlauf, die Ruhmeshalle bleibt vergleichbar.
 
 ### v0.9 – Abschnitte: Wald, Sumpf, Höhle, Hölle
 - Alle fünf Wellen ein neuer Abschnitt mit eigener Kulisse, eigenem Licht und eigenen Partikeln: Finsterwald (Welle 6–10), Totenmoor (11–15), Schwarze Stollen (16–20) und ab Welle 21 das brennende Höllengemäuer, das bis zum Ende bleibt. Wechsel mit Abschnitts-Banner und Mosaik-Übergang.
@@ -138,7 +177,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v0.9**
+Current version: **v1.0**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -195,6 +234,39 @@ Up to wave 20 the difficulty climbs gradually. From wave 21 on the Infernal Keep
 
 To try out a region, start the game straight into a later wave with `index.html?wave=16`. Such practice runs don't count towards the high score or the Hall of Legends.
 
+### Blood boons
+
+After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run only. Every new run starts with the bare barbarian again, which keeps the Hall of Legends fair. The pause menu lists the boons you hold.
+
+Common boons can be taken several times:
+
+| Boon | Effect per rank | Max |
+|---|---|---|
+| Iron Hide | +20 max health, heals 20 at once | 5 |
+| Heavy Steel | sword slash +15% damage | 5 |
+| Iron-Shod Boots | kick +50% damage, +25% knockback | 3 |
+| Stubborn Blood | stamina regenerates 20% faster | 4 |
+| Serpent Roll | roll costs 20% less stamina | 3 |
+| Bloodthirst | +2 health per kill | 3 |
+| Wrath | +25% energy gain | 3 |
+| Vigilance | perfect-block window +40 ms | 3 |
+| Bulwark | blocked blows −25% damage, block −15% stamina | 3 |
+| Cauterise | +10% healing after each wave | 3 |
+| Fleet Foot | +8% running speed | 3 |
+
+After every champion wave (every five waves) you choose from **rare boons** instead, each once per run:
+
+| Boon | Effect |
+|---|---|
+| Stormwhirl | sword whirl with 35% more reach and four hits instead of three |
+| Mirror Blade | a perfect block hurls missiles back at the enemy with double force |
+| Earthshaker | a kick staggers every foe nearby |
+| Unbroken | once per run, a killing blow leaves you at 30% health instead |
+| Butcher’s Frenzy | every combo tier adds +8% damage |
+| Headsman’s Stroke | foes below 15% health die to any blow |
+
+Once everything is used up, the **Blood Offering** remains: 30% health and 500 points.
+
 ### Hall of Legends (high scores)
 
 Make the top 10 and you carve your name into the list at the end of a run (up to 12 characters, **Enter** confirms, **Esc** skips). The list is stored in your browser (`localStorage`). In the Hall of Legends, **E** exports it as a `.json` file and **I** imports such a file, merging it with your current list – handy for taking your high scores to another computer.
@@ -213,6 +285,12 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v1.0 – Blood boons
+- After every wave you choose 1 of 3 blood boons. Eleven common boons stack: more health, slash and kick damage, stamina, energy, speed, a sturdier block, healing from kills.
+- Every champion wave offers a rare choice: Stormwhirl, Mirror Blade (missiles hurled back), Earthshaker, Unbroken (cheat death once), Butcher’s Frenzy and Headsman’s Stroke.
+- New selection screen with three cards and rank pips. The pause menu lists your boons. A sound of its own when you accept one.
+- Boons last for the current run only, so the Hall of Legends stays fair.
 
 #### v0.9 – Regions: forest, swamp, cave, hell
 - A new region every five waves, each with its own scenery, light and particles: the Blackwood (waves 6–10), the Deadmire (11–15), the Black Deeps (16–20) and from wave 21 the burning Infernal Keep, which stays until the end. Regions change with a banner and a mosaic transition.

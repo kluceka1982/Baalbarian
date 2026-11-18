@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '1.0';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -88,7 +88,8 @@ const ATTACKS = {
   kick:  { windup: 0.06, active: 0.08, recovery: 0.20, dmg: 6,  reach: 45, kb: 420, hitstop: 0.03, shake: 3, energy: 4, top: -56, bottom: -14 },
 };
 
-const WHIRL = { duration: 0.6, hitTimes: [0.1, 0.3, 0.5], dmg: 15, radius: 110, kb: 380 };
+// Treffer des Wirbels: player.mods.whirlHits (3, mit Sturmwirbel 4), gleichmäßig über die Dauer verteilt
+const WHIRL = { duration: 0.6, dmg: 15, radius: 110, kb: 380 };
 const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
 
 // Ausdauer für Rolle und Block: volle Leiste = 4 Aktionen, leer → voll in ca. 7 s

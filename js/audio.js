@@ -209,6 +209,15 @@ const Sfx = (() => {
       tone({ type: 'triangle', f: 293.7, dur: 0.9, vol: 0.08, a: 0.05, delay: 0.12 });
       tone({ type: 'triangle', f: 392, dur: 1.1, vol: 0.07, a: 0.05, delay: 0.24 });
     },
+    // Blutsegen angenommen: dunkler Moll-Akkord mit Glockenschlag
+    boon() {
+      drum(0, 0.5);
+      tone({ type: 'sawtooth', f: 110, dur: 1.2, vol: 0.08, lp: 700, a: 0.03 });
+      tone({ type: 'triangle', f: 130.8, dur: 1.1, vol: 0.09, a: 0.03, delay: 0.05 });
+      tone({ type: 'triangle', f: 164.8, dur: 1.0, vol: 0.08, a: 0.03, delay: 0.1 });
+      tone({ f: 659, dur: 1.4, vol: 0.07, delay: 0.12 });
+      tone({ f: 988, dur: 1.0, vol: 0.04, delay: 0.16 });
+    },
     gameOver() {
       tone({ type: 'sawtooth', f: 110, f2: 41, dur: 2.2, vol: 0.14, lp: 600, a: 0.05 });
       drum(0, 0.8); drum(0.5, 0.6); drum(1.2, 0.5);
