@@ -132,7 +132,7 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
 
-### v1.1 – Gold und Wanderhändler
+### v1.1 – Shop from Hell: Gold und Wanderhändler
 - Gegner lassen Gold fallen, das dir zufliegt; Champions zahlen besonders gut. Goldzähler im HUD.
 - Nach jeder Champion-Welle erscheint ein Wanderhändler mit Handkarren und Laterne in der Arena. Sein Laden: Heiltränke, Geschmiedete Klinge, Kettenpanzer, Trollblut (Regeneration), Phönixfeder (Wiederbelebung), Blutreliquie (zusätzlicher Segen) und Knochenwürfel (Segenswahl neu würfeln).
 - Neue Kampfaktion **Heiltrank** (Q / U), frei belegbar; Tränke, Feder und Würfel im HUD, gekaufte Ausrüstung im Pausemenü.
@@ -334,7 +334,7 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
 
-#### v1.1 – Gold and the wandering merchant
+#### v1.1 – Shop from Hell: gold and the wandering merchant
 - Enemies drop gold that flies to you; champions pay especially well. Gold counter in the HUD.
 - After every champion wave a wandering merchant with handcart and lantern appears in the arena. His wares: healing potions, Forged Blade, Chainmail, Troll Blood (regeneration), Phoenix Feather (revive), Blood Relic (an extra boon) and Bone Die (reroll a boon choice).
 - New combat action **Healing potion** (Q / U), freely rebindable; potions, feather and dice in the HUD, bought gear in the pause menu.

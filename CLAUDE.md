@@ -7,6 +7,7 @@
 - Einzige Quelle ist `GAME_VERSION` in `js/config.js` (ohne „v“, z. B. `'0.5'`). Angezeigt wird sie als Plakette am Titel-Logo (`drawVersionBadge` in `js/render.js`) und im Pausemenü, außerdem steht sie im Highscore-Export (`gameVersion`).
 - Bei jeder **größeren Änderung** (neues Feature, neue Spielmechanik, neue Gegner/Modi, größere Überarbeitung von Optik oder Ton) um 0.1 erhöhen: v0.5 → v0.6 → … Reine Bugfixes, Balancing-Feinschliff und Textkorrekturen erhöhen die Version nicht.
 - Beim Erhöhen die Zeile „Aktuelle Version“ / „Current version“ in **beiden** Teilen der `README.md` mitziehen, im Abschnitt „Versionsverlauf“ / „Version history“ (beide Teile) oben einen Eintrag mit den neuen Features ergänzen und die neue Version in der Commit-Nachricht nennen, z. B. „Neuer Bossgegner (v0.6)“.
+- Ein Update kann einen Namen tragen (z. B. „SHOP FROM HELL UPDATE“ für v1.1): Schlüssel `title.update` in `js/i18n.js`, in `I18N.de` und `I18N.en`. Er erscheint als Banderole an der Versions-Plakette; ein leerer Text blendet sie aus. Beim nächsten Versionssprung den Namen anpassen oder leeren und ihn auch in die Überschrift des Versionsverlauf-Eintrags (README, beide Teile) übernehmen.
 - Das Feld `version` im Highscore-Export ist die Version des Dateiformats und hat mit der Spielversion nichts zu tun.
 
 ## Zweisprachig: Deutsch & Englisch (Pflicht)

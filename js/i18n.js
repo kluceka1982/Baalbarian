@@ -23,6 +23,7 @@ const I18N = {
     'title.crtOn': 'C – Röhrenbild an',
     'title.crtOff': 'C – Röhrenbild aus',
     'title.version': 'v{v}',
+    'title.update': 'SHOP FROM HELL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.bindings': 'B – Tastenbelegung',
     'title.mode': 'Steuerung: {mode}',
 
@@ -372,6 +373,7 @@ const I18N = {
     'title.crtOn': 'C – CRT filter on',
     'title.crtOff': 'C – CRT filter off',
     'title.version': 'v{v}',
+    'title.update': 'SHOP FROM HELL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.bindings': 'B – Key bindings',
     'title.mode': 'Controls: {mode}',
 

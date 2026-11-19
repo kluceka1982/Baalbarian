@@ -1113,8 +1113,58 @@ const Render = (() => {
   const BADGE_STAGES = [[0.06, 5], [0.12, 4]];    // Stempel: Schriftgröße 5 → 4 → 3
   const BADGE_HIT = 0.17;                         // Ende des Aufschlags
   const GLINT_PERIOD = 3.5, GLINT_DUR = 0.5, TWINKLE_DUR = 0.4;
+  const RIBBON_UNROLL = 0.3;                      // Banderole rollt in 4 Stufen aus
+  const FIRE = ['#fff4b0', '#ffe070', '#ffc040', '#ff9a28', '#f07020', '#d84818', '#b03010'];
 
-  function drawVersionBadge(c, g, logoRight, logoTop) {
+  // Banderole mit dem Update-Namen: rollt hinter der Plakette nach links aus,
+  // Schwalbenschwanz am linken Ende, Glut steigt auf
+  function drawUpdateRibbon(c, t, st, px, py, pw, ph) {
+    const label = tr('title.update');
+    if (!label) return;
+    const s = 2;
+    const tw = measure(c, label, s);
+    const rh = snap(PixelFont.capHeight(c, s) + 12);
+    const right = px + 8;                         // rechtes Ende liegt unter der Plakette
+    const rw = snap(tw + 40);
+    const left = right - rw;
+    const k = stepA((st - BADGE_HIT) / RIBBON_UNROLL);
+    const cur = snap(rw * k);
+    if (cur <= 0) return;
+    const lx = right - cur;
+    const ry = snap(py + ph / 2 - rh / 2);
+
+    // Zeilenweise, damit der Schwalbenschwanz-Einschnitt pixelgenau bleibt
+    const rows = rh / 2, mid = (rows - 1) / 2;
+    for (let i = 0; i < rows; i++) {
+      const yy = ry + i * 2;
+      const cut = snap(10 * (1 - Math.abs(i - mid) / mid));
+      const x0 = lx + cut;
+      if (i === 0 || i === rows - 1) { fill(c, x0, yy, right - x0, 2, INK); continue; }
+      const col = i === 1 ? '#a02a14' : i === rows - 2 ? '#140202' : '#2a0606';
+      fill(c, x0, yy, 4, 2, INK);
+      fill(c, x0 + 4, yy, right - x0 - 4, 2, col);
+    }
+    // Schrift erscheint mit dem Ausrollen, mittig im sichtbaren Teil
+    c.save();
+    c.beginPath(); c.rect(lx, ry, cur, rh); c.clip();
+    text(c, label, (left + 12 + px) / 2, ry + rh / 2 + 1, { scale: s, color: FIRE, glow: '#2a0404', baseline: 'middle' });
+    c.restore();
+
+    if (k < 1) return;
+    // Glut: drei Funken steigen auf und verlöschen
+    for (let i = 0; i < 3; i++) {
+      const cyc = t * 0.6 + i * 0.37;
+      const q = cyc % 1;
+      const ex = snap(left + 16 + ((i * 53 + Math.floor(cyc) * 97) % (rw - 40)));
+      const ey = snap(ry - 2 - q * 26);
+      c.save();
+      c.globalAlpha = stepA(1 - q);
+      fill(c, ex, ey, 2, 2, q < 0.4 ? '#ffd060' : '#ff7a20');
+      c.restore();
+    }
+  }
+
+  function drawVersionBadge(c, g, t, logoRight, logoTop) {
     const st = g.stateT - BADGE_IN;
     if (st < 0) return;
     let s = 3;
@@ -1131,6 +1181,7 @@ const Render = (() => {
     const cx = logoRight + 10, cy = logoTop - hEnd / 2 + 8;
     const x = snap(cx - w / 2), y = snap(cy - h / 2) + dy;
 
+    if (st >= BADGE_HIT) drawUpdateRibbon(c, t, st, x, y, w, h);
     // Schlagschatten
     c.save();
     c.globalAlpha = 0.5; fill(c, x + 4, y + 4, w, h, INK);
@@ -1192,7 +1243,7 @@ const Render = (() => {
     c.restore();
 
     text(c, 'BAALBARIAN', VIEW_W / 2, 176, { scale: 8, color: LOGO, glow: '#6a0a0a' });
-    drawVersionBadge(c, g, VIEW_W / 2 + measure(c, 'BAALBARIAN', 8) / 2, 176 - PixelFont.capHeight(c, 8));
+    drawVersionBadge(c, g, t, VIEW_W / 2 + measure(c, 'BAALBARIAN', 8) / 2, 176 - PixelFont.capHeight(c, 8));
     text(c, tr('title.tagline'), VIEW_W / 2, 214, { scale: 2, color: '#c8b8a0' });
     divider(c, VIEW_W / 2, 232, 160);
 
