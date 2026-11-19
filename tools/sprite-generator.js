@@ -34,6 +34,23 @@ const SpriteGen = (() => {
       B: '#ffffff', b: '#b8c4d6', c: '#68768a',                  // Klinge
     },
   };
+  // Axt-Barbar: dieselben Farbbuchstaben wie der Schwert-Barbar (Abdunkeln & Glüh-Variante greifen),
+  // aber wettergegerbte Haut, Wolfsfell, dunkles Eisen und Knochen; dazu Eisengürtel, Kriegsbemalung, Holzschaft
+  PAL.axeman = {
+    k: '#140a0a',
+    H: '#d89a70', s: '#a86a48', S: '#74422c', q: '#45241a',    // Haut
+    h: '#4a1e12', j: '#7a3418',                                // Bart
+    F: '#7a7064', f: '#4e443c', g: '#2a2420',                  // Wolfsfell
+    L: '#5e3a22', l: '#36200f',                                // Leder
+    G: '#c89a50', y: '#7a5a28',                                // Bronze
+    M: '#a4aab4', m: '#5e6470', n: '#33363e',                  // dunkles Eisen (Helm, Schulterstück)
+    W: '#f0e6cc', w: '#c4b48a', v: '#7c6a48',                  // Hörner & Knochen
+    e: '#ff5a2a',                                              // glühender Sehschlitz
+    B: '#f4f6fa', b: '#aab4c4', c: '#5c6678',                  // Axtblatt
+    I: '#6a6e78', i: '#3c3f48',                                // Eisengürtel
+    R: '#b0201a',                                              // Kriegsbemalung
+    T: '#8a6038', t: '#56391e',                                // Holzschaft
+  };
   PAL.ghoul = {
     k: '#10140e',
     G: '#aec09a', g: '#76866f', d: '#4b5848', D: '#2c3829',     // fahle Haut
@@ -73,6 +90,9 @@ const SpriteGen = (() => {
   const VARIANTS = {
     player: {
       glow: { B: '#fffbe8', b: '#ffd88a', c: '#e88a30' },       // Klinge glüht bei voller Energie
+    },
+    axeman: {
+      glow: { B: '#fffbe8', b: '#ffd88a', c: '#e88a30' },       // Axtblatt glüht bei voller Energie
     },
     ghoul: { elite: { G: '#e08a70', g: '#a4443a', d: '#682220', D: '#3a1010', e: '#ffd040', c: '#2a1a0a', C: '#5a3a14', W: '#fff0b0', w: '#e0b860' } },
     cultist: { elite: ELITE_CULT },
@@ -161,6 +181,92 @@ const SpriteGen = (() => {
         '.kk.',
       ] },
     },
+  };
+
+  // Axt-Barbar: martialischer – Eisen-Schädelhelm mit gewaltigen Hörnern, Bart, Kriegsbemalung,
+  // gekreuzte Riemen, Eisengürtel mit Schädelschnalle, Stachel-Schulterstück
+  PARTS.axeman = {
+    // geschlossener Helm mit glühendem Sehschlitz, Nasenschutz, Bart darunter. Anker: Halsansatz.
+    head: { ax: 8, ay: 15, rows: [
+      'kk..................kk',
+      'kWk................kWk',
+      '.kWk..............kWk.',
+      '.kwWk............kWwk.',
+      '..kwWk...kkkkk..kWwk..',
+      '..kvwWkkkmMMMMkkWwvk..',
+      '...kvwnmmmMMMMMnwvk...',
+      '...kvvnmmmmMMMMMnvk...',
+      '....knmmmmmmMMMMMk....',
+      '....knmmmmmkkkkkMk....',
+      '....knmmmmkeeeeekk....',
+      '....knmmmmmkkMkkMk....',
+      '....knnmmmmmmMmmnk....',
+      '....knnnnnnnnMnnk.....',
+      '....khhhkSsssskk......',
+      '...khjhhhhhjhhhk......',
+      '...khhjhhhjhhhk.......',
+      '...kjhhkkhhjhk........',
+      '....kjk..khhk.........',
+      '....khk...kjk.........',
+      '.....k.....k..........',
+    ] },
+    // breiter Rumpf: Fell über dem Rücken, Bemalung, gekreuzte Riemen, Eisengürtel. Anker: Hüftmitte.
+    torso: { ax: 10, ay: 14, rows: [
+      '...kkkkkkk..kkkkkk..',
+      '..kgFFfFFFk.kSWsWHWk',
+      '.kgfFfFFfFFkkSssHHHk',
+      'kgffFfFfFfgkSRRsHRHk',
+      'kgfgfFfgfgfkSssRsHHk',
+      '.kggfgfgkLlSssssHHsk',
+      '..kqSRsssLlsssRHHHsk',
+      '..kqSRssssLlSSSRHHsk',
+      '..kqSssSsLlLlssHHHsk',
+      '..kqSssSLlssLlsHsHsk',
+      '..kqSssLlsSsssLlHssk',
+      '..kqqSLlsSSssssLlsSk',
+      '..kIIIIIIIWWIIIIIIIk',
+      '..kiIIIIIWkWkIIIIIik',
+      '...kkkkkkkkkkkkkkkk.',
+    ] },
+    // Wolfsfell mit Eisenplatten. Anker: Mitte der Oberkante.
+    loin: { ax: 8, ay: 0, rows: [
+      '.kgfFfFFfFfFfFgk.',
+      '.kgffFkIkfFkIkfk.',
+      '..kgfkIIkFfkIIkk.',
+      '..kgfkiikgfkiik..',
+      '..kgk.kk.kgk.kk..',
+      '.......kgk.......',
+    ] },
+    // Fellstiefel. Anker: Knöchel.
+    foot: { ax: 2, ay: 0, rows: [
+      'kfFfk..',
+      'kgfFFFk',
+      'kkkkkkk',
+    ] },
+    footToe: { ax: 1, ay: 0, rows: [
+      'kfFk',
+      'kgfFk',
+      '.kgFk',
+      '..kk',
+    ] },
+    footKick: { ax: 1, ay: 2, rows: [
+      '.kk',
+      'kfFk',
+      'kfFk',
+      'kgFk',
+      'kgFk',
+      '.kk.',
+    ] },
+    // Stachel-Schulterstück über der vorderen Schulter. Anker: Schultergelenk.
+    pauldron: { ax: 4, ay: 3, rows: [
+      '.k..k..k.',
+      'kWkkWkkWk',
+      'kMMMMMMmk',
+      'kMMMmmmnk',
+      '.kmmmmnk.',
+      '..knnnk..',
+      '...kkk...',
+    ] },
   };
 
   PARTS.ghoul = {
@@ -431,14 +537,68 @@ const SpriteGen = (() => {
   }
 
   /**
+   * Zweihändige Kriegsaxt: langer Holzschaft (Hand im unteren Teil), großes halbmondförmiges Blatt
+   * auf der Schlagseite (in Drehrichtung, d. h. +90° zum Schaft) und ein Dorn auf der Rückseite.
+   * Blatt aus B/b/c → die Glüh-Variante färbt die Schneide.
+   */
+  const HAFT = ['T', 't', 't'], IRON = ['M', 'm', 'n'];
+  function drawAxePx(G, hand, ang) {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const P = (d, side = 0) => [hand[0] + dx * d - dy * side, hand[1] + dy * d + dx * side];
+    const HC = 19, HL = 6.5, WMAX = 8;          // Blattmitte auf dem Schaft, halbe Blattlänge, Ausladung
+    const width = (d) => {
+      const q = (d - HC) / HL;
+      return Math.abs(q) > 1 ? -1 : 2.5 + (WMAX - 2.5) * Math.sqrt(1 - q * q);
+    };
+    // Blatt und Dorn pixelweise im gedrehten Koordinatensystem (d entlang des Schafts, s seitlich)
+    const fills = new Map();
+    const x0 = Math.floor(hand[0] - 34), x1 = Math.ceil(hand[0] + 34);
+    const y0 = Math.floor(hand[1] - 34), y1 = Math.ceil(hand[1] + 34);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const rx = x - hand[0], ry = y - hand[1];
+      const d = rx * dx + ry * dy, s = -rx * dy + ry * dx;
+      const w = width(d);
+      if (s >= 0.5 && s <= w && (s > 3 || Math.abs(d - HC) <= 3.5)) {
+        fills.set(x + ',' + y, s > w - 1.5 ? 'B' : s > w - 3.2 ? 'b' : 'c');
+      } else if (s < -0.5 && -s <= 4 - Math.abs(d - HC) * 1.6) fills.set(x + ',' + y, 'm');
+    }
+    for (const key of fills.keys()) {
+      const [x, y] = key.split(',').map(Number);
+      for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!fills.has((x + ox) + ',' + (y + oy))) G.set(x + ox, y + oy, 'k');
+      }
+    }
+    for (const [key, ch] of fills) {
+      const [x, y] = key.split(',').map(Number);
+      G.set(x, y, ch);
+    }
+    chain(G, [[P(-11), P(HC + 4), 1.0, HAFT]]);          // Schaft
+    chain(G, [[P(-7), P(1.5), 1.15, LEA]]);              // Griffwicklung für beide Hände
+    chain(G, [[P(-12), P(-13.5), 0.8, IRON]]);           // Knauf
+    chain(G, [[P(HC - 3), P(HC + 3), 1.5, IRON]]);       // Tülle
+    chain(G, [[P(HC + 4), P(HC + 7), 0.7, IRON]]);       // Spitze
+  }
+
+  /**
    * Pose des Barbaren → Raster.
    * o: { lx, up (Oberkörper tiefer), legF/legB: [a, beugung], toeF/toeB, footF (Teilname),
    *      armF/armB: [ellbogen, hand] relativ zur Schulter, sword: Winkel | null,
    *      swordBehind, armBehind (Schwertarm hinter dem Körper), head: [dx, dy] }
    * Der tiefste Punkt (Fuß oder Knie) steht immer auf dem Boden.
    */
+  /*
+   * Ausstattung eines Barbaren: Teile, Waffe, fallengelassene Waffe (dieLie).
+   * twoHanded: die hintere Hand greift den Schaft grip Pixel unterhalb der vorderen Hand
+   * (Pose mit grip: false greift nicht); die hintere Schulter liegt dann verdeckt bei lx + gripShoulder.
+   */
+  const KIT_SWORD = { parts: PARTS.player, weapon: drawSwordPx, dropped: { at: [-12, -2], ang: -0.06 } };
+  const KIT_AXE = {
+    parts: PARTS.axeman, weapon: drawAxePx, twoHanded: true, grip: 5, gripShoulder: 1,
+    dropped: { at: [7, -5], ang: Math.PI - 0.04 },   // liegt auf dem Dorn, Blatt nach oben
+  };
+
   function barbarian(G, o) {
-    const P = PARTS.player;
+    const kit = o.kit || KIT_SWORD, P = kit.parts;
     const lx = o.lx || 0, up = o.up || 0;
     let hipY = -19;
     const legF = legPts([2, hipY + 1], o.legF[0], o.legF[1]);
@@ -450,12 +610,24 @@ const SpriteGen = (() => {
     hipY += shift;
     const bodyY = hipY + up;
 
-    const shF = [lx + 5, bodyY - 11], shB = [lx - 4, bodyY - 11];
+    const hasWeapon = o.sword !== null && o.sword !== undefined;
+    const grip = !!kit.twoHanded && o.grip !== false && hasWeapon;
+    const shF = [lx + 5, bodyY - 11], shB = [lx + (grip ? kit.gripShoulder : -4), bodyY - 11];
     const armB = o.armB, armF = o.armF;
-    const elB = add(shB, armB[0]), haB = add(shB, armB[1]);
     const elF = add(shF, armF[0]), haF = add(shF, armF[1]);
+    let elB, haB;
+    if (grip) {
+      haB = rnd([haF[0] - Math.cos(o.sword) * kit.grip, haF[1] - Math.sin(o.sword) * kit.grip]);
+      elB = rnd([lerp(shB[0], haB[0], 0.5) - 2, lerp(shB[1], haB[1], 0.5) + 2]);
+    } else {
+      elB = add(shB, armB[0]); haB = add(shB, armB[1]);
+    }
     const hd = o.head || [0, 0];
-    const sword = () => { if (o.sword !== null && o.sword !== undefined) drawSwordPx(G, haF, o.sword); };
+    const sword = () => {
+      if (!hasWeapon) return;
+      kit.weapon(G, haF, o.sword);
+      if (grip) drawFist(G, haB, true);     // zweite Hand am Schaft
+    };
     const frontArm = () => { drawArm(G, shF, elF, haF, false); };
 
     if (o.armBehind) { sword(); frontArm(); drawFist(G, haF, false); }
@@ -472,6 +644,7 @@ const SpriteGen = (() => {
       if (!o.swordBehind) sword();
       drawFist(G, haF, false);
     }
+    if (P.pauldron) part(G, P.pauldron, shF[0], shF[1]);
   }
 
   /**
@@ -500,7 +673,8 @@ const SpriteGen = (() => {
   // am Boden liegender Barbar: gegen den Uhrzeigersinn gedreht, Kopf nach hinten
   function lying(G, pose) {
     rotated(G, pose, 3, { dx: 18 });
-    drawSwordPx(G, [-12, -2], -0.06);      // fallengelassenes Schwert
+    const kit = pose.kit || KIT_SWORD;
+    kit.weapon(G, kit.dropped.at, kit.dropped.ang);      // fallengelassene Waffe
   }
 
   // Ausweichrolle: Hechtsprung, dann eingerollt im Uhrzeigersinn (Vorwärtsrolle)
@@ -530,38 +704,80 @@ const SpriteGen = (() => {
     { armF: [[2, -5], [3, -10]], sword: -Math.PI / 2 - 0.15 },         // nach oben
   ];
 
-  const FRAMES = {
-    player: {
-      idle0: (G) => barbarian(G, { ...STANCE, armF: ARM_F_IDLE, armB: ARM_B_IDLE, sword: -0.6 }),
-      idle1: (G) => barbarian(G, { ...STANCE, up: 1, armF: [[3, 5], [5, 9]], armB: [[-2, 5], [-2, 10]], sword: -0.62 }),
-      jumpUp: (G) => barbarian(G, { legF: [1.0, 1.9], legB: [0.15, 1.5], toeB: true, armF: [[4, -1], [8, -4]], armB: [[-4, 3], [-7, 6]], sword: -0.95 }),
-      fall: (G) => barbarian(G, { legF: [0.45, 0.6], legB: [-0.35, 0.9], toeF: true, toeB: true, armF: [[4, -2], [8, -5]], armB: [[-4, -1], [-8, -2]], sword: -0.75 }),
-      // tief geduckt: Pfeile (31 px über dem Boden) fliegen über die Hörner hinweg
-      crouch: (G) => barbarian(G, { lx: 3, up: 7, legF: [1.3, 2.5], legB: [-0.1, 2.3], toeB: true, head: [3, 6], armF: [[5, 1], [9, 2]], armB: [[0, 3], [3, 5]], sword: -0.2 }),
-      slashWind: (G) => barbarian(G, { lx: -1, legF: [0.45, 0.35], legB: [-0.35, 0.15], armF: [[-1, -6], [-5, -10]], armB: [[1, 5], [4, 9]], sword: -2.3, swordBehind: true }),
-      slashHit: (G) => barbarian(G, { lx: 2, legF: [0.8, 0.45], legB: [-0.6, 0.15], toeB: true, armF: [[6, 2], [11, 7]], armB: [[-4, 4], [-8, 7]], sword: 0.95 }),
-      slashFollow: (G) => barbarian(G, { lx: 1, legF: [0.7, 0.4], legB: [-0.5, 0.15], armF: [[5, 4], [9, 9]], armB: [[-3, 5], [-6, 9]], sword: 0.35 }),
-      kickWind: (G) => barbarian(G, { lx: -1, legF: [1.25, 2.1], legB: [-0.1, 0.1], armF: [[3, 3], [6, 0]], armB: [[-4, 3], [-8, 5]], sword: -1.1 }),
-      kickHit: (G) => barbarian(G, { lx: -2, legF: [1.5, 0.05], legB: [-0.2, 0.15], footF: 'footKick', armF: [[3, 3], [5, -1]], armB: [[-4, 2], [-8, 3]], sword: -1.2 }),
-      block: (G) => barbarian(G, { lx: -1, legF: [0.45, 0.4], legB: [-0.4, 0.15], armF: [[4, 4], [7, 2]], armB: [[-2, 6], [-1, 10]], sword: -1.5 }),
-      hurt: (G) => barbarian(G, { lx: -2, legF: [0.5, 0.3], legB: [-0.25, 0.5], toeF: true, head: [-1, 0], armF: [[1, -5], [-1, -10]], armB: [[-5, -2], [-9, -4]], sword: -1.9, swordBehind: true }),
-      dieFall: (G) => barbarian(G, { lx: -2, up: 2, legF: [1.4, 2.6], legB: [0.2, 2.5], toeB: true, head: [-1, 1], armF: [[3, 5], [6, 9]], armB: [[-4, 3], [-7, 7]], sword: 0.42 }),
-      dieLie: (G) => lying(G, { legF: [0.5, 0.9], legB: [0.1, 0.3], armF: [[2, 6], [3, 11]], armB: [[-2, 6], [-1, 11]], sword: null }),
-    },
-  };
-  RUN.forEach((r, i) => {
-    FRAMES.player['run' + i] = (G) => barbarian(G, {
+  // Posen des Schwert-Barbaren
+  const SWORD_POSES = {
+    idle0: { ...STANCE, armF: ARM_F_IDLE, armB: ARM_B_IDLE, sword: -0.6 },
+    idle1: { ...STANCE, up: 1, armF: [[3, 5], [5, 9]], armB: [[-2, 5], [-2, 10]], sword: -0.62 },
+    jumpUp: { legF: [1.0, 1.9], legB: [0.15, 1.5], toeB: true, armF: [[4, -1], [8, -4]], armB: [[-4, 3], [-7, 6]], sword: -0.95 },
+    fall: { legF: [0.45, 0.6], legB: [-0.35, 0.9], toeF: true, toeB: true, armF: [[4, -2], [8, -5]], armB: [[-4, -1], [-8, -2]], sword: -0.75 },
+    // tief geduckt: Pfeile (31 px über dem Boden) fliegen über die Hörner hinweg
+    crouch: { lx: 3, up: 7, legF: [1.3, 2.5], legB: [-0.1, 2.3], toeB: true, head: [3, 6], armF: [[5, 1], [9, 2]], armB: [[0, 3], [3, 5]], sword: -0.2 },
+    slashWind: { lx: -1, legF: [0.45, 0.35], legB: [-0.35, 0.15], armF: [[-1, -6], [-5, -10]], armB: [[1, 5], [4, 9]], sword: -2.3, swordBehind: true },
+    slashHit: { lx: 2, legF: [0.8, 0.45], legB: [-0.6, 0.15], toeB: true, armF: [[6, 2], [11, 7]], armB: [[-4, 4], [-8, 7]], sword: 0.95 },
+    slashFollow: { lx: 1, legF: [0.7, 0.4], legB: [-0.5, 0.15], armF: [[5, 4], [9, 9]], armB: [[-3, 5], [-6, 9]], sword: 0.35 },
+    kickWind: { lx: -1, legF: [1.25, 2.1], legB: [-0.1, 0.1], armF: [[3, 3], [6, 0]], armB: [[-4, 3], [-8, 5]], sword: -1.1 },
+    kickHit: { lx: -2, legF: [1.5, 0.05], legB: [-0.2, 0.15], footF: 'footKick', armF: [[3, 3], [5, -1]], armB: [[-4, 2], [-8, 3]], sword: -1.2 },
+    block: { lx: -1, legF: [0.45, 0.4], legB: [-0.4, 0.15], armF: [[4, 4], [7, 2]], armB: [[-2, 6], [-1, 10]], sword: -1.5 },
+    hurt: { lx: -2, legF: [0.5, 0.3], legB: [-0.25, 0.5], toeF: true, head: [-1, 0], armF: [[1, -5], [-1, -10]], armB: [[-5, -2], [-9, -4]], sword: -1.9, swordBehind: true },
+    dieFall: { lx: -2, up: 2, legF: [1.4, 2.6], legB: [0.2, 2.5], toeB: true, head: [-1, 1], armF: [[3, 5], [6, 9]], armB: [[-4, 3], [-7, 7]], sword: 0.42 },
+    dieLie: { legF: [0.5, 0.9], legB: [0.1, 0.3], armF: [[2, 6], [3, 11]], armB: [[-2, 6], [-1, 11]], sword: null },
+    run: RUN.map((r) => ({
       lx: 1, legF: r.legF, legB: r.legB, toeF: r.toeF, toeB: r.toeB,
       armF: [[3, 5], [6, 9 - Math.round(r.sw)]],
       armB: [[-2 - Math.round(r.sw * 2), 5], [-2 - Math.round(r.sw * 4), 10 - Math.abs(Math.round(r.sw))]],
       sword: -0.75 + r.sw * 0.08,
-    });
-  });
-  WHIRL_POSES.forEach((w, i) => {
-    FRAMES.player['whirl' + i] = (G) => barbarian(G, { legF: [0.5, 0.5], legB: [-0.45, 0.3], armB: [[-4, 3], [-8, 5]], ...w });
-  });
-  FRAMES.player.roll0 = (G) => barbarian(G, ROLL_DIVE);
-  for (let i = 1; i <= 3; i++) FRAMES.player['roll' + i] = (G) => rotated(G, ROLL_TUCK, i, { center: true });
+    })),
+    whirl: WHIRL_POSES.map((w) => ({ legF: [0.5, 0.5], legB: [-0.45, 0.3], armB: [[-4, 3], [-8, 5]], ...w })),
+    roll0: ROLL_DIVE,
+    rollTuck: ROLL_TUCK,
+  };
+
+  // Posen des Axt-Barbaren: Axt beidhändig (die hintere Hand ergibt sich aus dem Griff, armB nur ohne Griff)
+  const AXE_POSES = {
+    idle0: { ...STANCE, armF: [[3, 5], [3, 9]], sword: -1.15 },
+    idle1: { ...STANCE, up: 1, armF: [[3, 5], [3, 8]], sword: -1.18 },
+    jumpUp: { legF: [1.0, 1.9], legB: [0.15, 1.5], toeB: true, armF: [[4, -1], [6, -4]], sword: -1.35 },
+    fall: { legF: [0.45, 0.6], legB: [-0.35, 0.9], toeF: true, toeB: true, armF: [[4, -1], [7, -3]], sword: -1.0 },
+    // geduckt: Axt flach nach vorn, damit Geschosse darüber hinwegfliegen
+    crouch: { lx: 3, up: 7, legF: [1.3, 2.5], legB: [-0.1, 2.3], toeB: true, head: [3, 6], armF: [[5, 1], [8, 3]], sword: -0.15 },
+    // weit über den Kopf ausgeholt, dann ein schwerer Abwärtshieb bis zum Boden
+    slashWind: { lx: -1, legF: [0.45, 0.35], legB: [-0.35, 0.15], head: [-1, 0], armF: [[-1, -6], [-3, -11]], sword: -2.6, swordBehind: true },
+    slashHit: { lx: 3, legF: [0.85, 0.5], legB: [-0.65, 0.15], toeB: true, head: [1, 1], armF: [[6, 1], [10, 5]], sword: 0.55 },
+    slashFollow: { lx: 2, up: 2, legF: [0.8, 0.6], legB: [-0.55, 0.2], toeB: true, head: [1, 2], armF: [[5, 2], [8, 5]], sword: 0.72 },
+    kickWind: { lx: -1, legF: [1.25, 2.1], legB: [-0.1, 0.1], armF: [[3, 3], [4, 0]], sword: -1.3 },
+    kickHit: { lx: -2, legF: [1.5, 0.05], legB: [-0.2, 0.15], footF: 'footKick', armF: [[3, 3], [4, -1]], sword: -1.4 },
+    block: { lx: -1, legF: [0.45, 0.4], legB: [-0.4, 0.15], armF: [[4, 3], [7, 1]], sword: -1.75 },
+    hurt: { lx: -2, legF: [0.5, 0.3], legB: [-0.25, 0.5], toeF: true, head: [-1, 0], armF: [[1, -5], [-1, -10]], armB: [[-5, -2], [-9, -4]], sword: -1.9, swordBehind: true, grip: false },
+    dieFall: { lx: -2, up: 2, legF: [1.4, 2.6], legB: [0.2, 2.5], toeB: true, head: [-1, 1], armF: [[3, 5], [6, 9]], armB: [[-4, 3], [-7, 7]], sword: 0.05, grip: false },
+    dieLie: { legF: [0.5, 0.9], legB: [0.1, 0.3], armF: [[2, 6], [3, 11]], armB: [[-2, 6], [-1, 11]], sword: null },
+    run: RUN.map((r) => ({
+      lx: 1, legF: r.legF, legB: r.legB, toeF: r.toeF, toeB: r.toeB,
+      armF: [[3, 4], [4, 8 - Math.round(r.sw)]],
+      sword: -1.2 + r.sw * 0.06,
+    })),
+    // Wirbel wie beim Schwert, nur die Axt nach unten flacher (sonst schlüge sie in den Boden)
+    whirl: WHIRL_POSES.map((w, i) => ({ legF: [0.5, 0.5], legB: [-0.45, 0.3], ...w, ...(i === 1 ? { armF: [[4, 3], [8, 5]], sword: 0.5 } : {}) })),
+    roll0: { ...ROLL_DIVE, grip: false },
+    rollTuck: { ...ROLL_TUCK, grip: false },
+  };
+
+  // Bildfolge eines Barbaren (Reihenfolge = Bildnamen im Manifest, render.js wählt nach Namen)
+  function heroFrames(kit, X) {
+    const f = (pose) => (G) => barbarian(G, { kit, ...pose });
+    const F = {};
+    for (const n of ['idle0', 'idle1', 'jumpUp', 'fall', 'crouch', 'slashWind', 'slashHit', 'slashFollow', 'kickWind', 'kickHit', 'block', 'hurt', 'dieFall']) F[n] = f(X[n]);
+    F.dieLie = (G) => lying(G, { kit, ...X.dieLie });
+    X.run.forEach((p, i) => { F['run' + i] = f(p); });
+    X.whirl.forEach((p, i) => { F['whirl' + i] = f(p); });
+    F.roll0 = f(X.roll0);
+    for (let i = 1; i <= 3; i++) F['roll' + i] = (G) => rotated(G, { kit, ...X.rollTuck }, i, { center: true });
+    return F;
+  }
+
+  const FRAMES = {
+    player: heroFrames(KIT_SWORD, SWORD_POSES),
+    axeman: heroFrames(KIT_AXE, AXE_POSES),
+  };
 
   /* ---------------- Monster-Helfer ---------------- */
   function limbPts(hip, a, bend, l1, l2) {

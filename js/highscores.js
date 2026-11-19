@@ -38,6 +38,7 @@ const Scores = (function () {
       wave: wave === null ? null : Math.round(wave),
       kills: kills === null ? null : Math.round(kills),
       combo: combo === null ? null : Math.round(combo * 10) / 10,
+      hero: typeof e.hero === 'string' && HEROES[e.hero] ? e.hero : null,   // gewählter Barbar; fehlt bei alten Einträgen
       date: isoOrNull(e.date),
     };
   }

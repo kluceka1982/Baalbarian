@@ -39,7 +39,10 @@ function addShake(g, m) { g.shake = Math.max(g.shake, m); }
 
 /* ---------- Spieler: der Barbar ---------- */
 class Player {
-  constructor() { this.reset(); }
+  constructor() { this.hero = 'sword'; this.reset(); }
+
+  // gewählter Barbar (HEROES in js/config.js) – bleibt über reset() hinweg erhalten
+  get def() { return HEROES[heroId(this.hero)]; }
 
   reset() {
     this.x = ARENA_W / 2; this.y = GROUND_Y;
@@ -249,7 +252,7 @@ class Player {
 
   // Werte des Angriffs samt Blutsegen (Schaden, Rückstoß, Schlächterrausch je Kombo-Stufe)
   startAttack(type, g) {
-    const m = this.mods, base = ATTACKS[type];
+    const m = this.mods, base = heroAttack(this.hero, type);
     const frenzy = 1 + m.frenzy * ((comboMult(g) - 1) / 0.5);
     const cfg = { ...base,
       dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy),
@@ -263,7 +266,7 @@ class Player {
     const aStart = c.windup, aEnd = c.windup + c.active;
     if (a.t >= aStart && !a.swung) {
       a.swung = true;
-      if (a.type === 'slash') Sfx.swing(); else Sfx.kickWhoosh();
+      if (a.type === 'slash') Sfx[this.def.sfx.swing](); else Sfx.kickWhoosh();
     }
     if (a.t >= aStart && a.t < aEnd) playerAttack(g, this, a);
     if (a.t >= aEnd + c.recovery) this.attack = null;

@@ -518,6 +518,9 @@ const Render = (() => {
     relic: ['.kk...kk.', 'kRrk.kRrk', 'kRrrkrrrk', 'krrrrrrmk', '.krrrrmk.', '..krrmk..', '...kmk...', '....k....'],
     dice: ['kkkkkkkk', 'keeeeeEk', 'kekeeeEk', 'keeeeeEk', 'keeekeEk', 'keeeeeEk', 'keeeekEk', 'kEEEEEEk', 'kkkkkkkk'],
     leave: ['.....k...', '.....kk..', 'kkkkkkFk.', 'kFFFFFFFk', 'kkkkkkFk.', '.....kk..', '.....k...'],
+    // Waffen der Barbaren (Ruhmeshalle)
+    sword: ['..k..', '.kwk.', '.ksk.', '.kwk.', '.ksk.', 'kkykk', '.kbk.', '.kyk.', '..k..'],
+    axe: ['...k...', '.kkbkk.', 'kwsbswk', 'kwsbswk', '.kkbkk.', '..kbk..', '..kbk..', '..kbk..', '...k...'],
   };
   // Mittelpunkt x/y, s = Einheiten je Symbolpixel (2 = Weltpixel)
   function icon(c, id, x, y, s = 2) {
@@ -666,7 +669,7 @@ const Render = (() => {
       drawTrail(c, 0, -42, a - 2.4, a, 1, '255,190,110', rad);
       drawTrail(c, 0, -42, a + Math.PI - 2.4, a + Math.PI, 0.8, '255,190,110', rad);
     }
-    if (P.trail) drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA);
+    if (P.trail) drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA, p.def.trail.rgb, p.def.trail.rad);
     if (P.block) {
       const pf = p.perfectFlash > 0, bf = p.blockFlash > 0;
       const rgb = pf ? '255,255,255' : '130,175,255';
@@ -687,11 +690,11 @@ const Render = (() => {
       // Nachbilder der Rolle, älteste am blassesten
       const tr0 = p.dodge.trail;
       tr0.forEach((gh, i) => {
-        const s = Sprites.get('player', rollFrame(gh.q), { flip: p.dodge.dir < 0, pal: full ? 'glow' : 'normal' });
+        const s = Sprites.get(p.def.sprite, rollFrame(gh.q), { flip: p.dodge.dir < 0, pal: full ? 'glow' : 'normal' });
         drawSpriteDissolve(c, s, gh.x, gh.y, 0.18 + 0.12 * i);
       });
     }
-    drawSpriteAt(c, Sprites.get('player', playerFrame(p, t), { flip: p.facing < 0, pal: full ? 'glow' : 'normal' }), p.x, p.y);
+    drawSpriteAt(c, Sprites.get(p.def.sprite, playerFrame(p, t), { flip: p.facing < 0, pal: full ? 'glow' : 'normal' }), p.x, p.y);
     drawPlayerFx(c, p, t);
   }
 
@@ -1062,7 +1065,7 @@ const Render = (() => {
     }
 
     if (full && !p.dead && blink(t, 3, 0.65)) {
-      text(c, tr('hud.whirl'), x - 2, iy + 34, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
+      text(c, tr('hero.' + heroId(p.hero) + '.hudWhirl'), x - 2, iy + 34, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
     }
 
     // Punkte & Combo
@@ -1274,8 +1277,12 @@ const Render = (() => {
     return y;
   }
 
-  function drawControlRows(c, x, y, rowH) {
-    for (const [ids, label, sub] of tr('controls.rows')) {
+  function drawControlRows(c, x, y, rowH, heroKey) {
+    const hero = 'hero.' + heroId(heroKey);
+    for (let [ids, label, sub] of tr('controls.rows')) {
+      // Hieb und Wirbel heißen je nach Waffe des gewählten Barbaren
+      if (ids[0] === 'slash') { label = tr(hero + '.slash'); sub = tr(hero + '.slashSub'); }
+      else if (ids[0] === 'special') label = tr(hero + '.whirl');
       let kx = x;
       for (const q of keyCaps(c, ids, true, 104)) kx += drawKey(c, q, kx, y) + 4;
       const tx = x + 110;
@@ -1292,7 +1299,7 @@ const Render = (() => {
     snesWindow(c, px, py, pw, ph);
     text(c, tr('controls.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
 
-    drawControlRows(c, px + 36, py + 100, 32);
+    drawControlRows(c, px + 36, py + 100, 32, g.player.hero);
 
     // Taktik-Tipps
     const tx = px + 560, tw = pw - 560 - 30;
@@ -1323,7 +1330,7 @@ const Render = (() => {
     const bottom = L0.y + L0.h;
     snesWindow(c, VIEW_W / 2 - 290, L0.y, 580, L0.h);
     text(c, tr('pause.title'), VIEW_W / 2, L0.title, { scale: 4, color: LOGO, glow: '#6a0a0a' });
-    const ry = drawControlRows(c, VIEW_W / 2 - 250, L0.rows, L0.rowH);
+    const ry = drawControlRows(c, VIEW_W / 2 - 250, L0.rows, L0.rowH, g.player.hero);
     if (taken.length) {
       const by = ry + 8;
       fill(c, VIEW_W / 2 - 250, by - 14, 500, 2, '#4a3a50');
@@ -1402,6 +1409,85 @@ const Render = (() => {
   }
 
   // Laden des Wanderhändlers: links Porträt, Spruch, Vorräte und Beutel; rechts die Waren
+  /* ---------------- Barbar wählen ---------------- */
+  // Werte des Hiebs als 1–5 Kästchen, relativ zum stärksten Barbaren
+  function heroStats() {
+    const raw = HERO_IDS.map((id) => {
+      const a = heroAttack(id, 'slash');
+      return { dmg: a.dmg, speed: 1 / (a.windup + a.active + a.recovery), reach: a.reach };
+    });
+    const out = {};
+    HERO_IDS.forEach((id, i) => {
+      out[id] = {};
+      for (const k of ['dmg', 'speed', 'reach']) {
+        const max = Math.max(...raw.map((r) => r[k]));
+        out[id][k] = clamp(Math.round((raw[i][k] / max) * 5), 1, 5);
+      }
+    });
+    return out;
+  }
+
+  // Porträt-Bild: der gewählte Barbar holt in Schleife zum Hieb aus (echtes Tempo, etwas verlangsamt)
+  function selectFrame(id, sel, t) {
+    if (!sel) return Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0';
+    const a = heroAttack(id, 'slash'), k = 1.6;
+    const tt = (t % 2.4) - 1.2;
+    if (tt < 0) return Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0';
+    if (tt < a.windup * k) return 'slashWind';
+    if (tt < (a.windup + a.active) * k) return 'slashHit';
+    if (tt < (a.windup + a.active + a.recovery * 0.55) * k) return 'slashFollow';
+    return 'idle0';
+  }
+
+  function drawSelect(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.55)');
+    text(c, tr('select.title'), VIEW_W / 2, 66, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, 80, 180);
+
+    const stats = heroStats(), n = HERO_IDS.length;
+    const cw = 340, ch = 372, gap = 40;
+    const x0 = (VIEW_W - (n * cw + (n - 1) * gap)) / 2, y0 = 108;
+    const SC = 4;   // Einheiten je Spritepixel (doppelte Weltgröße)
+    HERO_IDS.forEach((id, i) => {
+      const sel = id === g.player.hero, H = HEROES[id], key = 'hero.' + id;
+      const x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
+      if (sel) outline(c, x - 6, y - 6, cw + 12, ch + 12, Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a', 4);
+      snesWindow(c, x, y, cw, ch);
+      drawKey(c, String(i + 1), x + 18, y + 30);
+
+      // Porträt mit Bodenschatten
+      const fx = x + cw / 2 - 8, fy = y + 222;
+      fill(c, snap(fx - 64), fy - 2, 128, 4, '#120c18');
+      const s = Sprites.get(H.sprite, selectFrame(id, sel, g.stateT));
+      if (s) {
+        c.save();
+        c.imageSmoothingEnabled = false;
+        if (!sel) c.globalAlpha = 0.55;
+        c.drawImage(s.cv, snap(fx - s.ax * SC), snap(fy - s.ay * SC), s.cv.width * SC, s.cv.height * SC);
+        c.restore();
+      }
+
+      text(c, tr(key + '.name'), x + cw / 2, y + 258, { scale: 3, color: sel ? '#ffd9a0' : '#f4e4c4', glow: sel ? '#6a2a08' : null });
+      text(c, tr(key + '.epithet'), x + cw / 2, y + 280, { scale: 1, color: '#c8a070' });
+      fill(c, x + cw / 2 - 60, y + 290, 120, 2, '#6a2a20');
+      text(c, tr(key + '.weapon'), x + cw / 2, y + 306, { scale: 1, color: '#d0c0a8' });
+
+      // Werte des Hiebs
+      ['dmg', 'speed', 'reach'].forEach((k, j) => {
+        const ry = y + 326 + j * 16;
+        text(c, tr('select.stat.' + k), x + 40, ry, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+        for (let q = 0; q < 5; q++) {
+          const bx = x + cw - 40 - (5 - q) * 22;
+          fill(c, bx, ry - 4, 18, 8, INK);
+          fill(c, bx + 2, ry - 2, 14, 4, q < stats[id][k] ? (sel ? '#ffb35a' : '#b0704a') : '#2a2030');
+        }
+      });
+    });
+
+    text(c, tr('select.same'), VIEW_W / 2, y0 + ch + 22, { scale: 1, color: '#a89fae' });
+    text(c, tr(Controls.mode === 'mouse' ? 'select.helpMouse' : 'select.help'), VIEW_W / 2, y0 + ch + 42, { scale: 1, color: '#c8b8a0' });
+  }
+
   function drawShop(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.6)');
     const p = g.player;
@@ -1652,8 +1738,9 @@ const Render = (() => {
       const col = isNew ? '#ffd9a0' : i < 3 ? medal[i] : '#d0c0a8';
       const row = { scale: 2, color: col, baseline: 'alphabetic' };
       text(c, fmtInt(i + 1), colRank, y, { ...row, align: 'right' });
-      if (e.name) text(c, e.name, colName, y, { ...row, align: 'left' });
-      else text(c, tr('scores.anon'), colName, y, { ...row, align: 'left', color: '#6a6070' });
+      icon(c, HEROES[heroId(e.hero)].icon, colName + 6, y - 8, 2);    // mit welchem Barbaren (alte Einträge: Schwert)
+      if (e.name) text(c, e.name, colName + 22, y, { ...row, align: 'left' });
+      else text(c, tr('scores.anon'), colName + 22, y, { ...row, align: 'left', color: '#6a6070' });
       text(c, fmtInt(e.score), colScore, y, { ...row, align: 'right' });
       const small = { scale: 1, color: isNew ? '#ffd9a0' : '#a89fae', align: 'right' };
       text(c, e.wave === null ? '–' : fmtInt(e.wave), colWave, y, small);
@@ -1780,6 +1867,7 @@ const Render = (() => {
 
     switch (g.state) {
       case 'TITLE': drawTitle(screen, g, t); break;
+      case 'SELECT': drawSelect(screen, g, t); break;
       case 'CONTROLS': drawControls(screen, g, t); break;
       case 'PLAYING':
         drawHUD(screen, g, t);

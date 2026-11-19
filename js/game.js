@@ -2,7 +2,7 @@
 
 /* =========================================================
    Spielzustand, Zustandsmaschine & Spielschleife
-   TITLE → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER → PLAYING
+   TITLE → SELECT (Barbar wählen) → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER → PLAYING
    PLAYING → BOON (Segenswahl nach jeder Welle) → PLAYING
    nach Champion-Wellen: BOON → PLAYING mit Händler ⇄ SHOP → nächste Welle
    ========================================================= */
@@ -40,6 +40,7 @@ const g = {
   scoresFrom: 'TITLE',  // woher die Ruhmeshalle geöffnet wurde
   bindingsFrom: 'TITLE', // woher die Tastenbelegung geöffnet wurde (TITLE / PAUSED)
   bind: { row: 0, col: 0, capturing: false },   // Auswahl im Belegungsmenü; Zeile 0 = Modus
+  hero: heroId(Store.get('baalbarian.hero', 'sword')),   // gewählter Barbar (HEROES in js/config.js)
 
   tokensFree() {
     let used = 0;
@@ -52,6 +53,8 @@ const g = {
     return false;
   },
 };
+
+g.player.hero = g.hero;   // das Titelbild zeigt den zuletzt gewählten Barbaren
 
 function setState(s) {
   g.state = s; g.stateT = 0;
@@ -123,6 +126,35 @@ function sysPressed(codes) {
   return codes.some((c) => Input.pressed.has(c) && !(g.state === 'PLAYING' && Controls.isBound(c)));
 }
 
+/* ---------- Barbar wählen ---------- */
+function selectHero(i) {
+  const n = HERO_IDS.length;
+  const id = HERO_IDS[((i % n) + n) % n];
+  if (id === g.player.hero) return;
+  g.player.hero = id;              // der Barbar in der Arena wechselt sofort
+  g.player.animT = 0;
+  Sfx.select();
+}
+
+function updateSelect() {
+  const i = HERO_IDS.indexOf(g.player.hero);
+  if (Input.wasPressed(KEYS.menuLeft) || Input.wasPressed(['WheelUp'])) selectHero(i - 1);
+  else if (Input.wasPressed(KEYS.menuRight) || Input.wasPressed(['WheelDown'])) selectHero(i + 1);
+  for (let k = 0; k < HERO_IDS.length; k++) {
+    if (Input.wasPressed(['Digit' + (k + 1), 'Numpad' + (k + 1)])) selectHero(k);
+  }
+  if (Input.wasPressed(KEYS.start) || Controls.pressed('slash')) {
+    g.hero = g.player.hero;
+    Store.set('baalbarian.hero', g.hero);
+    Sfx.select();
+    setState('CONTROLS');
+  } else if (Input.wasPressed(KEYS.back)) {
+    g.player.hero = g.hero;        // abgebrochen: bisherige Wahl bleibt
+    Sfx.select();
+    setState('TITLE');
+  }
+}
+
 /* ---------- Ruhmeshalle ---------- */
 function updateNameEntry() {
   const en = g.entry;
@@ -137,7 +169,7 @@ function updateNameEntry() {
     const name = Scores.sanitizeName(en.name);
     Store.set('baalbarian.name', name);
     g.newRank = Scores.add({
-      name, score: g.score, wave: g.wave, kills: g.kills, combo: g.bestMult, date: new Date().toISOString(),
+      name, score: g.score, wave: g.wave, kills: g.kills, combo: g.bestMult, hero: g.player.hero, date: new Date().toISOString(),
     });
     g.entry = null;
     Sfx.select();
@@ -571,9 +603,15 @@ function step(dt) {
     case 'TITLE':
       g.player.animT += dt;
       updateFx(dt);
-      if (Input.wasPressed(KEYS.start)) { Sfx.select(); setState('CONTROLS'); }
+      if (Input.wasPressed(KEYS.start)) { Sfx.select(); setState('SELECT'); }
       else if (Input.wasPressed(KEYS.scores)) { Sfx.select(); g.newRank = -1; openScores('TITLE'); }
       else if (Input.wasPressed(KEYS.bindings)) { Sfx.select(); openBindings('TITLE'); }
+      break;
+
+    case 'SELECT':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT > 0.2) updateSelect();
       break;
 
     case 'CONTROLS':

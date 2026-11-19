@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.1**
+Aktuelle Version: **v1.2**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -11,6 +11,17 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 ## Starten
 
 `index.html` im Browser öffnen – läuft auch per Doppelklick (`file://`), keine Installation und kein Build-Schritt nötig.
+
+## Barbaren
+
+Nach **Enter** auf dem Titelbildschirm wählst du deinen Barbaren: **←/→** (im Mausmodus auch das Mausrad) oder **1/2** wählt, **Enter** oder die Hieb-Taste zieht in den Kampf, **Esc** führt zurück. Die Wahl wird gespeichert und ist beim nächsten Mal vorausgewählt.
+
+| Barbar | Waffe | Hieb |
+|---|---|---|
+| **Korvan** – Die Klinge der Ruinen | Breitschwert | 18 Schaden, schnell (0,55 s) |
+| **Grakhul** – Der Schlächter | zweihändige Kriegsaxt | 30 Schaden, weit ausholend und träge (0,82 s), etwas mehr Reichweite und Rückstoß |
+
+Tritt, Block, Ausweichrolle, Wirbel, Segen und Händlerwaren sind für beide gleich. Damit der Wirbel trotz der langsameren Axt gleich schnell bereit ist, bringt jeder Axttreffer etwas mehr Energie.
 
 ## Steuerung
 
@@ -71,7 +82,7 @@ Gewöhnliche Segen lassen sich mehrfach nehmen:
 | Segen | Wirkung je Stufe | max. |
 |---|---|---|
 | Eisenhaut | +20 max. Leben, heilt sofort 20 | 5 |
-| Schwerer Stahl | Schwerthieb +15 % Schaden | 5 |
+| Schwerer Stahl | Waffenhieb +15 % Schaden | 5 |
 | Eisenstiefel | Tritt +50 % Schaden, +25 % Rückstoß | 3 |
 | Zähes Blut | Ausdauer regeneriert 20 % schneller | 4 |
 | Schlangenrolle | Rolle kostet 20 % weniger Ausdauer | 3 |
@@ -86,7 +97,7 @@ Nach jeder Champion-Welle (alle fünf Wellen) stehen stattdessen **seltene Segen
 
 | Segen | Wirkung |
 |---|---|
-| Sturmwirbel | Schwertwirbel mit 35 % mehr Reichweite und vier statt drei Treffern |
+| Sturmwirbel | Wirbelangriff mit 35 % mehr Reichweite und vier statt drei Treffern |
 | Spiegelklinge | ein perfekter Block wirft Geschosse mit doppelter Wucht auf die Gegner zurück |
 | Erdstoß | ein Tritt lässt alle Gegner in der Nähe taumeln |
 | Unbeugsam | einmal pro Lauf: ein tödlicher Treffer lässt dich mit 30 % Leben zurück |
@@ -115,22 +126,29 @@ Gold, Tränke, Feder und Würfel zeigt das HUD unter der Ausdauerleiste, die gek
 
 ## Ruhmeshalle (Bestenliste)
 
-Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeichen, **Enter** bestätigt, **Esc** verzichtet). Die Liste wird im Browser gespeichert (`localStorage`). In der Ruhmeshalle exportiert **E** sie als `.json`-Datei, **I** importiert eine solche Datei und führt sie mit der vorhandenen Liste zusammen – etwa um die Bestenliste auf einen anderen Rechner mitzunehmen.
+Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeichen, **Enter** bestätigt, **Esc** verzichtet). Ein kleines Schwert- oder Axt-Symbol vor dem Namen zeigt, mit welchem Barbaren der Rekord errungen wurde. Die Liste wird im Browser gespeichert (`localStorage`). In der Ruhmeshalle exportiert **E** sie als `.json`-Datei, **I** importiert eine solche Datei und führt sie mit der vorhandenen Liste zusammen – etwa um die Bestenliste auf einen anderen Rechner mitzunehmen.
 
 ## Sprites austauschen
 
 Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jedem Grafikprogramm (Aseprite, GIMP, Photoshop …) bearbeiten oder ersetzen – einfach die Datei überschreiben und das Spiel neu laden.
 
-- **Ein Bogen pro Figur** (`player.png`, `ghoul.png`, `werewolf.png`, `treant.png` … sowie die Schilde `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): alle Animationsbilder in einem Raster aus gleich großen Zellen, zeilenweise von links nach rechts. Alle Figuren einer Kampfrolle haben dieselben Bildnamen.
+- **Ein Bogen pro Figur** (`player.png` und `axeman.png` für die beiden Barbaren, `ghoul.png`, `werewolf.png`, `treant.png` … sowie die Schilde `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): alle Animationsbilder in einem Raster aus gleich großen Zellen, zeilenweise von links nach rechts. Alle Figuren einer Kampfrolle haben dieselben Bildnamen.
 - **1 Bildpixel = 1 Spielpixel.** Alle Figuren schauen nach **rechts**; nach links spiegelt das Spiel selbst.
 - **Fußpunkt:** In jeder Zelle steht die Figur an derselben Stelle auf dem Boden. Zellgröße (`cell`), Fußpunkt (`foot`), Bilder pro Zeile (`cols`) und die Reihenfolge der Bilder (`frames`) stehen in `assets/sprites/manifest.js`.
 - **Vorlagen:** `assets/sprites/guides/*-guide.png` zeigen jeden Bogen vergrößert mit Bildnamen, Bodenlinie und rot markiertem Fußpunkt.
-- **Farbvarianten** sind eigene Bögen im selben Raster: `player-glow.png` (glühende Klinge bei voller Energie), `*-elite.png` (Champions), `*-rage.png` und `*-elite-rage.png` (unblockbarer Hieb der Schwergewichte). Sie sind optional – fehlt eine, nimmt das Spiel den normalen Bogen.
+- **Farbvarianten** sind eigene Bögen im selben Raster: `player-glow.png` und `axeman-glow.png` (glühende Klinge bzw. Axt bei voller Energie), `*-elite.png` (Champions), `*-rage.png` und `*-elite-rage.png` (unblockbarer Hieb der Schwergewichte). Sie sind optional – fehlt eine, nimmt das Spiel den normalen Bogen.
 - **Neu erzeugen:** `tools/sprite-export.html` im Browser öffnen; die Seite erzeugt alle Bögen, Vorlagen und `manifest.js` aus dem Generator (`tools/sprite-generator.js`) und bietet sie zum Herunterladen an. Achtung: Das überschreibt eigene Änderungen – vorher sichern.
 
 ## Versionsverlauf
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+
+### v1.2 – Brothers in Blood: zweiter Barbar mit Kriegsaxt
+- Neuer wählbarer Barbar **Grakhul, der Schlächter**: martialischer gerüstet (geschlossener Hörnerhelm mit glühendem Sehschlitz, Bart, Kriegsbemalung, Stachel-Schulterstück) und mit einer großen zweihändigen Kriegsaxt. Der Axthieb holt weit aus und ist langsamer als das Schwert, trifft aber mit 30 statt 18 Schaden, etwas mehr Reichweite und Rückstoß.
+- Der bisherige Barbar heißt jetzt **Korvan, die Klinge der Ruinen**. Alle Fähigkeiten (Tritt, Block, Rolle, Wirbel) sind für beide gleich.
+- Neuer Auswahlbildschirm zwischen Titel und Steuerung mit animierten Porträts und Werten (Wucht, Tempo, Reichweite); die Wahl wird gespeichert.
+- Eigene Klänge für Axthieb und Axttreffer, eigene Hiebspur; Steuerungsübersicht und HUD nennen die Waffe des gewählten Barbaren.
+- Die Ruhmeshalle merkt sich den Barbaren (Waffen-Symbol, Feld `hero` im Export).
 
 ### v1.1 – Shop from Hell: Gold und Wanderhändler
 - Gegner lassen Gold fallen, das dir zufliegt; Champions zahlen besonders gut. Goldzähler im HUD.
@@ -204,7 +222,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v1.1**
+Current version: **v1.2**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -213,6 +231,17 @@ The look is inspired by 16-bit console games: the world is drawn at 480×270 pix
 ### Getting started
 
 Open `index.html` in your browser – it also works with a double-click (`file://`); no installation or build step required.
+
+### Barbarians
+
+After pressing **Enter** on the title screen you choose your barbarian: **←/→** (plus the mouse wheel in mouse mode) or **1/2** chooses, **Enter** or your slash key marches into battle, **Esc** goes back. Your choice is saved and preselected next time.
+
+| Barbarian | Weapon | Strike |
+|---|---|---|
+| **Korvan** – Blade of the Ruins | broadsword | 18 damage, swift (0.55 s) |
+| **Grakhul** – The Butcher | two-handed war axe | 30 damage, a wide and sluggish swing (0.82 s), a little more reach and knockback |
+
+Kick, block, dodge roll, whirl, boons and the merchant's wares are the same for both. So that the whirl charges just as fast despite the slower axe, every axe hit grants a little more energy.
 
 ### Controls
 
@@ -273,7 +302,7 @@ Common boons can be taken several times:
 | Boon | Effect per rank | Max |
 |---|---|---|
 | Iron Hide | +20 max health, heals 20 at once | 5 |
-| Heavy Steel | sword slash +15% damage | 5 |
+| Heavy Steel | weapon strike +15% damage | 5 |
 | Iron-Shod Boots | kick +50% damage, +25% knockback | 3 |
 | Stubborn Blood | stamina regenerates 20% faster | 4 |
 | Serpent Roll | roll costs 20% less stamina | 3 |
@@ -288,7 +317,7 @@ After every champion wave (every five waves) you choose from **rare boons** inst
 
 | Boon | Effect |
 |---|---|
-| Stormwhirl | sword whirl with 35% more reach and four hits instead of three |
+| Stormwhirl | whirlwind with 35% more reach and four hits instead of three |
 | Mirror Blade | a perfect block hurls missiles back at the enemy with double force |
 | Earthshaker | a kick staggers every foe nearby |
 | Unbroken | once per run, a killing blow leaves you at 30% health instead |
@@ -317,22 +346,29 @@ The HUD shows your gold, potions, feather and dice below the stamina bar; the pa
 
 ### Hall of Legends (high scores)
 
-Make the top 10 and you carve your name into the list at the end of a run (up to 12 characters, **Enter** confirms, **Esc** skips). The list is stored in your browser (`localStorage`). In the Hall of Legends, **E** exports it as a `.json` file and **I** imports such a file, merging it with your current list – handy for taking your high scores to another computer.
+Make the top 10 and you carve your name into the list at the end of a run (up to 12 characters, **Enter** confirms, **Esc** skips). A small sword or axe icon before the name shows which barbarian earned the score. The list is stored in your browser (`localStorage`). In the Hall of Legends, **E** exports it as a `.json` file and **I** imports such a file, merging it with your current list – handy for taking your high scores to another computer.
 
 ### Replacing sprites
 
 Every character lives as a PNG sheet in `assets/sprites/` and can be edited or replaced with any image editor (Aseprite, GIMP, Photoshop …) – just overwrite the file and reload the game.
 
-- **One sheet per character** (`player.png`, `ghoul.png`, `werewolf.png`, `treant.png` … plus the shields `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): all animation frames in a grid of equally sized cells, row by row from left to right. All characters of a combat role share the same frame names.
+- **One sheet per character** (`player.png` and `axeman.png` for the two barbarians, `ghoul.png`, `werewolf.png`, `treant.png` … plus the shields `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): all animation frames in a grid of equally sized cells, row by row from left to right. All characters of a combat role share the same frame names.
 - **1 image pixel = 1 game pixel.** All characters face **right**; the game mirrors them for facing left.
 - **Foot point:** in every cell the character stands on the ground at the same spot. Cell size (`cell`), foot point (`foot`), frames per row (`cols`) and frame order (`frames`) are listed in `assets/sprites/manifest.js`.
 - **Guides:** `assets/sprites/guides/*-guide.png` show each sheet enlarged with frame names, ground line and the foot point marked in red.
-- **Colour variants** are separate sheets on the same grid: `player-glow.png` (glowing blade at full energy), `*-elite.png` (champions), `*-rage.png` and `*-elite-rage.png` (the heavyweights' unblockable blow). They are optional – if one is missing, the game uses the regular sheet.
+- **Colour variants** are separate sheets on the same grid: `player-glow.png` and `axeman-glow.png` (glowing blade or axe at full energy), `*-elite.png` (champions), `*-rage.png` and `*-elite-rage.png` (the heavyweights' unblockable blow). They are optional – if one is missing, the game uses the regular sheet.
 - **Regenerating:** open `tools/sprite-export.html` in your browser; it builds all sheets, guides and `manifest.js` from the generator (`tools/sprite-generator.js`) and offers them as downloads. Note: this overwrites your own edits – make a backup first.
 
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v1.2 – Brothers in Blood: a second barbarian with a war axe
+- New selectable barbarian **Grakhul, the Butcher**: more martial in his gear (closed horned helm with a glowing eye slit, beard, war paint, spiked pauldron) and wielding a huge two-handed war axe. The axe swing winds up wide and is slower than the sword, but hits for 30 instead of 18 damage with a little more reach and knockback.
+- The original barbarian is now called **Korvan, Blade of the Ruins**. All abilities (kick, block, roll, whirl) are the same for both.
+- New selection screen between title and controls with animated portraits and stats (might, speed, reach); your choice is saved.
+- Sounds of their own for the axe swing and axe hits, a trail of its own; the controls overview and the HUD name the chosen barbarian's weapon.
+- The Hall of Legends remembers the barbarian (weapon icon, `hero` field in the export).
 
 #### v1.1 – Shop from Hell: gold and the wandering merchant
 - Enemies drop gold that flies to you; champions pay especially well. Gold counter in the HUD.

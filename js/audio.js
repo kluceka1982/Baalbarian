@@ -125,6 +125,13 @@ const Sfx = (() => {
       tone({ f: 130, f2: 48, dur: 0.15, vol: 0.5 });
       tone({ type: 'square', f: 220, f2: 70, dur: 0.05, vol: 0.06 });
     },
+    // Kriegsaxt: schweres, tiefes Sausen und ein dumpfer Einschlag
+    axeSwing()   { noise({ ft: 'bandpass', f: 420, f2: 1500, q: 1.0, dur: 0.26, vol: 0.32 }); },
+    axeHit() {
+      noise({ ft: 'lowpass', f: 1400, f2: 260, dur: 0.18, vol: 0.5 });
+      tone({ f: 100, f2: 34, dur: 0.24, vol: 0.62 });
+      tone({ type: 'square', f: 160, f2: 50, dur: 0.07, vol: 0.07 });
+    },
     kickHit() {
       tone({ f: 95, f2: 42, dur: 0.13, vol: 0.6 });
       noise({ ft: 'lowpass', f: 450, dur: 0.06, vol: 0.35 });

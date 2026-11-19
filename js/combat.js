@@ -71,7 +71,7 @@ function playerAttack(g, p, a) {
   if (landed) {
     g.hitstop = Math.max(g.hitstop, a.cfg.hitstop);
     addShake(g, a.cfg.shake);
-    if (a.type === 'slash') Sfx.hit(); else Sfx.kickHit();
+    if (a.type === 'slash') Sfx[p.def.sfx.hit](); else Sfx.kickHit();
   }
 }
 

@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '1.1';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '1.2';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -91,6 +91,32 @@ const ATTACKS = {
   slash: { windup: 0.12, active: 0.08, recovery: 0.35, dmg: 18, reach: 70, kb: 220, hitstop: 0.05, shake: 5, energy: 8, top: -88, bottom: -10 },
   kick:  { windup: 0.06, active: 0.08, recovery: 0.20, dmg: 6,  reach: 45, kb: 420, hitstop: 0.03, shake: 3, energy: 4, top: -56, bottom: -14 },
 };
+
+// Wählbare Barbaren. attacks überschreibt einzelne Angriffe aus ATTACKS (sonst gilt der Standard);
+// Tritt, Block, Rolle und Wirbel sind für alle gleich.
+//   sprite = Bogen in assets/sprites/manifest.js, trail = Farbe (r,g,b) und Radius der Hiebspur,
+//   sfx = Namen der Töne in Sfx, icon = Symbol in der Ruhmeshalle (ICONS in js/render.js)
+const HEROES = {
+  sword: {
+    sprite: 'player', icon: 'sword',
+    attacks: {},
+    trail: { rgb: '255,200,140', rad: 52 },
+    sfx: { swing: 'swing', hit: 'hit' },
+  },
+  // zweihändige Kriegsaxt: langes Ausholen, verheerender Treffer
+  // (Energie je Treffer höher, damit der Wirbel etwa gleich schnell lädt)
+  axe: {
+    sprite: 'axeman', icon: 'axe',
+    attacks: {
+      slash: { windup: 0.22, active: 0.10, recovery: 0.50, dmg: 30, reach: 84, kb: 320, hitstop: 0.08, shake: 8, energy: 12, top: -96, bottom: -6 },
+    },
+    trail: { rgb: '255,160,110', rad: 64 },
+    sfx: { swing: 'axeSwing', hit: 'axeHit' },
+  },
+};
+const HERO_IDS = Object.keys(HEROES);
+const heroId = (id) => (HEROES[id] ? id : 'sword');
+const heroAttack = (id, type) => HEROES[heroId(id)].attacks[type] || ATTACKS[type];
 
 // Treffer des Wirbels: player.mods.whirlHits (3, mit Sturmwirbel 4), gleichmäßig über die Dauer verteilt
 const WHIRL = { duration: 0.6, dmg: 15, radius: 110, kb: 380 };

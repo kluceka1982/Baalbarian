@@ -18,6 +18,11 @@ const SPRITE_MANIFEST = {
     frames: ['idle0', 'idle1', 'jumpUp', 'fall', 'crouch', 'slashWind', 'slashHit', 'slashFollow', 'kickWind', 'kickHit', 'block', 'hurt', 'dieFall', 'dieLie', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'whirl0', 'whirl1', 'whirl2', 'whirl3', 'roll0', 'roll1', 'roll2', 'roll3'],
     variants: { glow: 'player-glow.png' },
   },
+  axeman: {
+    sheet: 'axeman.png', cell: [80, 72], foot: [34, 68], cols: 8,
+    frames: ['idle0', 'idle1', 'jumpUp', 'fall', 'crouch', 'slashWind', 'slashHit', 'slashFollow', 'kickWind', 'kickHit', 'block', 'hurt', 'dieFall', 'dieLie', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'whirl0', 'whirl1', 'whirl2', 'whirl3', 'roll0', 'roll1', 'roll2', 'roll3'],
+    variants: { glow: 'axeman-glow.png' },
+  },
   ghoul: {
     sheet: 'ghoul.png', cell: [48, 40], foot: [16, 37], cols: 8,
     frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
