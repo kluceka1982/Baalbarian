@@ -389,7 +389,7 @@ const Render = (() => {
     const m = g.merchant;
     if (m && m.facing) {
       const [lx, ly] = lanternAt(t);
-      const a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : m.state === 'leave' ? clamp(1 - m.t / 0.6, 0, 1) : 1;
+      const a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : 1;
       glow(c, L.lanternGlow, m.x + m.facing * lx, GROUND_Y + ly, 260 * flick(t, 7), 260 * flick(t, 7), a);
     }
   }
@@ -472,10 +472,115 @@ const Render = (() => {
     c.restore();
   }
 
+  /*
+   * Tor zum nächsten Abschnitt: Oval auf dem Boden, darin die Kulisse des Zielabschnitts
+   * (Himmel, Fernsicht, Mittelgrund, Boden) mit eigenem Parallax – man blickt hindurch.
+   * Gezeichnet in Weltpixeln; Rand und Clip aus Pixelzeilen, damit alles scharf bleibt.
+   */
+  const GATE_RX = 20, GATE_RY = 40;                    // Halbachsen in Weltpixeln
+  const GB = mkCanvas(GATE_RX * 2 + 24, GATE_RY * 2 + 28);   // Torinneres (Puffer fürs Flimmern, Platz fürs Aufflammen)
+
+  // Größe je Zustand: gestuft aufgehen, beim Durchschreiten aufflammen
+  function gateScale(gt) {
+    if (gt.state === 'open') return Math.ceil(easeOut(clamp(gt.t / 1.0, 0, 1)) * 6) / 6;
+    if (gt.state === 'enter') return 1 + Math.ceil(clamp(gt.t / 0.7, 0, 1) * 4) / 16;
+    return 1;
+  }
+
+  // Pixelzeilen eines Ovals: fn(y, halbe Breite)
+  function ovalRows(cy, rx, ry, fn) {
+    for (let dy = -ry; dy < ry; dy++) {
+      const yy = (dy + 0.5) / ry;
+      const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - yy * yy)));
+      if (hw > 0) fn(cy + dy, hw);
+    }
+  }
+
+  function drawGate(c, g, t) {
+    const gt = g.gate;
+    if (!gt) return;
+    const s = gateScale(gt);
+    if (s <= 0) return;
+    const rx = Math.max(1, Math.round(GATE_RX * s)), ry = Math.max(1, Math.round(GATE_RY * s));
+    const gx = Math.round(gt.x / 2) + worldOX, foot = GROUND_Y / 2 + worldOY;
+    const cy = foot - ry - 1;
+    const B = BIOME[gt.biome], lb = Lb[gt.biome];
+    const light = B.light.stops[0][1];
+
+    // Licht des Zielabschnitts fällt in die Arena (hinter dem Tor, damit die Vorschau klar bleibt)
+    if (lb) glow(c, lb.light[0], gt.x, GROUND_Y - 80, 260 * s, 260 * s, gt.state === 'enter' ? 1 : 0.6);
+
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+
+    // Rand: dunkle Kontur, Purpur, pulsierendes Gold
+    const pulse = Math.floor(t * 4) % 2;
+    const ring = (d, col) => { c.fillStyle = col; ovalRows(cy, rx + d, ry + d, (y, hw) => c.fillRect(gx - hw, y, hw * 2, 1)); };
+    ring(4, INK);
+    ring(3, '#3c1464');
+    ring(2, pulse ? '#8a4ab0' : '#6a2a9a');
+    ring(1, pulse ? '#ffd34a' : '#e0a040');
+
+    // Torinneres: Zielkulisse in den Puffer, Kamera mit halbem Parallax
+    const bw = GB.cv.width, bh = GB.cv.height, ox = gx - bw / 2, oy = foot - bh + 4;
+    const bc = GB.c;
+    bc.setTransform(1, 0, 0, 1, 0, 0);
+    bc.clearRect(0, 0, bw, bh);
+    if (lb) {
+      const camIn = clamp(gt.x - VIEW_W / 2 + (g.cam.x + VIEW_W / 2 - gt.x) * 0.5, 0, ARENA_W - VIEW_W);
+      const cpx = Math.round(camIn / 2);
+      // halb so groß um den Torfuß gezogen: man sieht Himmel, Horizont und Boden des Zielabschnitts
+      bc.setTransform(0.5, 0, 0, 0.5, gx * 0.5 - ox, foot * 0.5 - oy);
+      bc.drawImage(lb.sky.c, 0, worldOY);
+      bc.drawImage(lb.far.c, Math.round(-camIn * PAR_MOUNT / 2), worldOY);
+      bc.drawImage(lb.mid.c, Math.round(-camIn * PAR_RUINS / 2), worldOY);
+      bc.drawImage(lb.ground.c, -cpx, foot);
+      bc.setTransform(1, 0, 0, 1, 0, 0);
+    } else {
+      bc.fillStyle = '#2a1438'; bc.fillRect(0, 0, bw, bh);
+    }
+    // aufhellen (der Blick ins Jenseits leuchtet), dann Lichtschimmer des Zielabschnitts
+    bc.globalCompositeOperation = 'lighter';
+    bc.globalAlpha = 0.7;
+    bc.drawImage(GB.cv, 0, 0);
+    bc.globalAlpha = 0.1;
+    bc.fillStyle = light;
+    bc.fillRect(0, 0, bw, bh);
+    bc.globalAlpha = 1;
+    bc.globalCompositeOperation = 'source-over';
+
+    // zeilenweise einsetzen, leicht flimmernd versetzt
+    ovalRows(cy, rx, ry, (y, hw) => {
+      const sh = Math.round(Math.sin(t * 5 + y * 0.45) * 0.8);
+      const sy = y - oy;
+      if (sy < 0 || sy >= bh) return;
+      c.drawImage(GB.cv, clamp(gx - hw - ox - sh, 0, bw - 1), sy, Math.min(hw * 2, bw), 1, gx - hw, y, hw * 2, 1);
+    });
+
+    // innerer Saum in der Lichtfarbe, wandernde Funken auf dem Rand
+    c.fillStyle = light;
+    c.globalAlpha = 0.7;
+    ovalRows(cy, rx, ry, (y, hw) => { c.fillRect(gx - hw, y, 1, 1); c.fillRect(gx + hw - 1, y, 1, 1); });
+    c.globalAlpha = 1;
+    c.fillStyle = '#fff0c0';
+    for (let k = 0; k < 6; k++) {
+      const a = t * 1.6 + (k * Math.PI) / 3;
+      c.fillRect(Math.round(gx + Math.cos(a) * (rx + 2)), Math.round(cy + Math.sin(a) * (ry + 2)), 1, 1);
+    }
+
+    // Durchschreiten: das Innere glüht weiß auf
+    if (gt.state === 'enter') {
+      c.globalAlpha = stepA(clamp(gt.t / 0.7, 0, 1));
+      c.fillStyle = '#fff6e0';
+      ovalRows(cy, rx, ry, (y, hw) => c.fillRect(gx - hw, y, hw * 2, 1));
+    }
+    c.restore();
+  }
+
   function drawMerchant(c, g, t) {
     const m = g.merchant;
     if (!m) return;
-    const a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : m.state === 'leave' ? clamp(1 - m.t / 0.6, 0, 1) : 1;
+    const a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : 1;
     if (a <= 0) return;
     const dir = g.player.x >= m.x ? 1 : -1;
     m.facing = dir;
@@ -517,7 +622,6 @@ const Render = (() => {
     phoenix: ['......kk', '.....kFk', '....kfFk', '...kfFk.', '..krfFk.', '..krfk..', '.krfk...', '.krfk...', 'kmrk....', 'kbk.....', 'kk......'],
     relic: ['.kk...kk.', 'kRrk.kRrk', 'kRrrkrrrk', 'krrrrrrmk', '.krrrrmk.', '..krrmk..', '...kmk...', '....k....'],
     dice: ['kkkkkkkk', 'keeeeeEk', 'kekeeeEk', 'keeeeeEk', 'keeekeEk', 'keeeeeEk', 'keeeekEk', 'kEEEEEEk', 'kkkkkkkk'],
-    leave: ['.....k...', '.....kk..', 'kkkkkkFk.', 'kFFFFFFFk', 'kkkkkkFk.', '.....kk..', '.....k...'],
     // Waffen der Barbaren (Ruhmeshalle)
     sword: ['..k..', '.kwk.', '.ksk.', '.kwk.', '.ksk.', 'kkykk', '.kbk.', '.kyk.', '..k..'],
     axe: ['...k...', '.kkbkk.', 'kwsbswk', 'kwsbswk', '.kkbkk.', '..kbk..', '..kbk..', '..kbk..', '...k...'],
@@ -1159,7 +1263,7 @@ const Render = (() => {
     // Welle
     text(c, tr('wave.title', { n: g.wave }), VIEW_W / 2, 38, { scale: 2, color: g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
     const left = g.queue.length + g.enemies.length;
-    text(c, left > 0 ? tr('hud.left', { n: left }) : g.merchant ? tr('hud.merchant') : tr('hud.waveDone'), VIEW_W / 2, 56, { scale: 1, color: g.merchant ? '#ffd34a' : '#9a8fa0' });
+    text(c, left > 0 ? tr('hud.left', { n: left }) : g.gate ? tr('hud.gate') : tr('hud.waveDone'), VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : '#9a8fa0' });
     if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, 72, { scale: 1, color: '#c87a5a' });
   }
 
@@ -1660,15 +1764,13 @@ const Render = (() => {
       else if (sel) fill(c, lx, y - 13, lw, 26, '#3e2014');
       else if (i % 2 === 0) fill(c, lx, y - 13, lw, 26, '#1e1628');
       if (sel) { fill(c, lx, y - 13, lw, 2, '#b07a3a'); fill(c, lx, y + 11, lw, 2, '#b07a3a'); }
-      if (it.leave) fill(c, lx, y - 15, lw, 2, '#4a3a50');
       Hits.add('shop', i, lx, y - rowH / 2, lw, rowH);
 
       icon(c, it.icon, lx + 22, y, 2);
-      const lv = it.leave ? 0 : Shop.level(p, id);
-      const soldOut = !it.leave && Shop.soldOut(p, id), full = !it.leave && Shop.full(p, id);
+      const lv = Shop.level(p, id);
+      const soldOut = Shop.soldOut(p, id), full = Shop.full(p, id);
       const dim = soldOut || full;
       text(c, tr('shop.' + id + '.name'), lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: sel ? '#ffd9a0' : dim ? '#8a7f90' : '#f4e4c4' });
-      if (it.leave) return;
 
       // Stufen bei Ausrüstung
       if (it.max < Infinity) {
@@ -1693,16 +1795,14 @@ const Render = (() => {
     const dyy = y0 + SHOP_IDS.length * rowH + 4;
     fill(c, lx, dyy, lw, 2, '#4a3a50');
     let ty = wrap(c, tr('shop.' + id + '.desc', it.desc()), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
-    if (!it.leave) {
-      const lv = Shop.level(p, id);
-      let info = null;
-      if (it.max < Infinity) info = tr('shop.tier', { n: fmtInt(Math.min(lv + 1, it.max)), max: fmtInt(it.max) });
-      else if (id === 'potion') info = tr('shop.have', { n: fmtInt(p.potions) + ' / ' + fmtInt(POTION.max) });
-      else if (id === 'dice') info = tr('shop.have', { n: fmtInt(p.dice) + ' / ' + fmtInt(3) });
-      else if (id === 'phoenix') info = tr('shop.have', { n: fmtInt(p.phoenix) + ' / ' + fmtInt(1) });
-      if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why), lx + lw / 2, ty + 6, { scale: 1, color: '#ff6a4a' });
-      else if (info) text(c, info, lx + lw / 2, ty + 6, { scale: 1, color: '#9a8fa0' });
-    }
+    const lv = Shop.level(p, id);
+    let info = null;
+    if (it.max < Infinity) info = tr('shop.tier', { n: fmtInt(Math.min(lv + 1, it.max)), max: fmtInt(it.max) });
+    else if (id === 'potion') info = tr('shop.have', { n: fmtInt(p.potions) + ' / ' + fmtInt(POTION.max) });
+    else if (id === 'dice') info = tr('shop.have', { n: fmtInt(p.dice) + ' / ' + fmtInt(3) });
+    else if (id === 'phoenix') info = tr('shop.have', { n: fmtInt(p.phoenix) + ' / ' + fmtInt(1) });
+    if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why), lx + lw / 2, ty + 6, { scale: 1, color: '#ff6a4a' });
+    else if (info) text(c, info, lx + lw / 2, ty + 6, { scale: 1, color: '#9a8fa0' });
 
     text(c, tr(Controls.mode === 'mouse' ? 'shop.helpMouse' : 'shop.help'), VIEW_W / 2, py + ph - 20, { scale: 1, color: '#c8b8a0' });
   }
@@ -1931,6 +2031,7 @@ const Render = (() => {
     wset(c);
     drawTorches(c, t, camX, biome);
     drawPortals(c, g);
+    drawGate(c, g, t);
     drawMerchant(c, g, t);
     drawCoins(c, g, t);
     for (const e of g.enemies) if (e.x > camX - 150 && e.x < camX + VIEW_W + 150) drawEnemy(c, e, t);
@@ -1995,6 +2096,14 @@ const Render = (() => {
     if (g.state === 'PLAYING' && merchantNear() && !g.player.dead) {
       const key = keyCaps(screen, ['trade'])[0];
       if (blink(t, 1.6, 0.8)) text(screen, tr('shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
+    }
+    // Tor: Ziel immer lesbar, Aufforderung nur direkt davor
+    if ((g.state === 'PLAYING' || g.state === 'PAUSED') && g.gate && g.gate.state !== 'enter') {
+      const gt = g.gate;
+      text(screen, tr('biome.' + gt.biome), gt.x, GROUND_Y - 186, { scale: 1, color: BIOME[gt.biome].light.spark.colors[0], glow: '#2a0a2a' });
+      if (g.state === 'PLAYING' && gateNear() && !g.player.dead && blink(t, 1.6, 0.8)) {
+        text(screen, tr('gate.prompt', { key: keyCaps(screen, ['trade'])[0] }), gt.x, GROUND_Y - 206, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
+      }
     }
     drawTexts(screen, g);
     screen.restore();

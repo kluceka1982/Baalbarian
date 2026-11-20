@@ -56,7 +56,7 @@ Feste Tasten (in beiden Modi):
 | Sprache DE/EN   | T                  |
 | Röhrenbild an/aus | C                |
 | Bestenliste exportieren / importieren | E / I (in der Ruhmeshalle) |
-| Händler ansprechen | Enter / E (in seiner Nähe) |
+| Händler ansprechen / Tor durchschreiten | Enter / E (davor stehend) |
 | Knochenwürfel werfen | R (bei der Segenswahl) |
 
 Die Sprache richtet sich beim ersten Start nach der Browsersprache; die Wahl (per **T** oder in den Optionen) wird gespeichert. Auch Röhrenbild (**C**, Scanlines) und Lautstärke merkt sich das Spiel.
@@ -116,7 +116,7 @@ Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
 Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer, Champions das Vierfache, und mit jeder Welle etwas mehr. Münzen in deiner Nähe fliegen dir von selbst zu; was am Ende einer Welle noch liegt, sammelt sich ebenfalls bei dir. Liegengelassene Münzen verglühen erst nach einiger Zeit.
 
-Nach jeder Champion-Welle (Welle 5, 10, 15, 20 und danach alle fünf Wellen) tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln: **↑/↓** (oder das Mausrad, **1–8**) wählt, **Enter** oder die Hieb-Taste kauft, **Esc** führt zurück in die Arena – der Händler wartet. **Weiterziehen** schickt ihn fort, und die nächste Welle beginnt. Gold und Waren gelten wie die Segen nur für den laufenden Lauf.
+Nach jeder Champion-Welle (Welle 5, 10, 15, 20 und danach alle fünf Wellen) tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln: **↑/↓** (oder das Mausrad, **1–7**) wählt, **Enter** oder die Hieb-Taste kauft, **Esc** führt zurück in die Arena – der Händler wartet. Zugleich öffnet sich auf der anderen Seite ein **Tor**, in dem schon die Kulisse des nächsten Abschnitts zu sehen ist. Wenn du fertig bist, stell dich hinein und drücke **Enter** (oder **E**): Du schreitest hindurch, und die nächste Welle beginnt. Gold und Waren gelten wie die Segen nur für den laufenden Lauf.
 
 | Ware | Wirkung | Preis |
 |---|---|---|
@@ -289,7 +289,7 @@ Fixed keys (in both modes):
 | Language DE/EN  | T                  |
 | CRT filter on/off | C                |
 | Export / import high scores | E / I (in the Hall of Legends) |
-| Talk to the merchant | Enter / E (when close) |
+| Talk to the merchant / step through the gate | Enter / E (standing in front) |
 | Cast a bone die | R (during a boon choice) |
 
 On first launch the language follows your browser setting; your choice (via **T** or in the options) is saved. The CRT filter (**C**, scanlines) and the volume are remembered as well.
@@ -349,7 +349,7 @@ Once everything is used up, the **Blood Offering** remains: 30% health and 500 p
 
 Every foe you slay drops gold – heavyweights more than leapers, champions four times as much, and a little more with every wave. Coins near you fly to you on their own, and whatever is still lying around when a wave ends gathers to you as well. Coins left behind only burn away after a while.
 
-After every champion wave (waves 5, 10, 15, 20 and every five waves after that) a **wandering merchant** steps out of a portal once you have chosen your boon. Walk up to him and press **Enter** (or **E**) to trade: **↑/↓** (or the mouse wheel, **1–8**) chooses, **Enter** or your slash key buys, **Esc** takes you back to the arena – the merchant waits. **Move on** sends him away and the next wave begins. Like boons, gold and wares last for the current run only.
+After every champion wave (waves 5, 10, 15, 20 and every five waves after that) a **wandering merchant** steps out of a portal once you have chosen your boon. Walk up to him and press **Enter** (or **E**) to trade: **↑/↓** (or the mouse wheel, **1–7**) chooses, **Enter** or your slash key buys, **Esc** takes you back to the arena – the merchant waits. At the same time a **gate** opens on your other side, already showing the scenery of the next region. When you are done, step into it and press **Enter** (or **E**): you pass through and the next wave begins. Like boons, gold and wares last for the current run only.
 
 | Ware | Effect | Price |
 |---|---|---|

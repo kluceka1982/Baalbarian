@@ -269,6 +269,13 @@ const Sfx = (() => {
       tone({ f: 1318, dur: 0.8, vol: 0.04, delay: 0.26 });
       noise({ ft: 'lowpass', f: 900, f2: 200, dur: 0.5, vol: 0.1 });
     },
+    // Tor zum nächsten Abschnitt: tiefes Brummen, darüber aufsteigender Hall
+    gate() {
+      tone({ type: 'sawtooth', f: 55, f2: 82, dur: 1.2, vol: 0.12, lp: 400, a: 0.08 });
+      tone({ type: 'triangle', f: 220, f2: 660, dur: 0.9, vol: 0.06, a: 0.1, delay: 0.1 });
+      tone({ f: 880, f2: 1320, dur: 0.7, vol: 0.03, a: 0.15, delay: 0.3 });
+      noise({ ft: 'bandpass', f: 300, f2: 2400, q: 2, dur: 1.0, vol: 0.12, a: 0.1 });
+    },
     // Knochenwürfel rollen
     dice() {
       [0, 0.06, 0.13, 0.17, 0.24].forEach((d) => noise({ ft: 'bandpass', f: 1800 + Math.random() * 1200, q: 6, dur: 0.03, vol: 0.25, delay: d }));

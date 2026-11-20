@@ -46,7 +46,6 @@ const SHOP_ITEMS = {
     desc: () => ({ max: fmtInt(3) }),
     full: (p) => p.dice >= 3,
     apply(g, p) { p.dice++; } },
-  leave: { icon: 'leave', leave: true, desc: () => ({}) },
 };
 const SHOP_IDS = Object.keys(SHOP_ITEMS);
 

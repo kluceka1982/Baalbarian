@@ -191,7 +191,7 @@ const I18N = {
     'hud.waveDone': 'Welle geschafft',
     'hud.champion': 'CHAMPION',
     'hud.practice': 'TESTLAUF – zählt nicht für Rekorde',
-    'hud.merchant': 'Der Händler wartet',
+    'hud.gate': 'Handeln – dann durchs Tor',
 
     // Tasten & Steuerung
     'key.space': 'Leertaste',
@@ -347,7 +347,7 @@ const I18N = {
     // Händler (js/shop.js)
     'shop.title': 'DER WANDERHÄNDLER',
     'shop.arrive': 'DER HÄNDLER',
-    'shop.arriveSub': 'Gold gegen Stahl – tritt näher',
+    'shop.arriveSub': 'Gold gegen Stahl – und ein Tor in die Finsternis',
     'shop.greet': [
       '„Gold, Barbar. Alles andere verrottet.“',
       '„Die Toten brauchen ihre Münzen nicht mehr.“',
@@ -356,9 +356,10 @@ const I18N = {
       '„Kauf, solange du noch Hände hast.“',
     ],
     'shop.prompt': '{key} – Handeln',
+    'gate.prompt': '{key} – Durchschreiten',
     'shop.purse': 'Dein Beutel: {n} Gold',
-    'shop.help': '↑↓ / 1–8 wählen  ·  ENTER oder {@slash} – kaufen  ·  ESC – zurück in die Arena',
-    'shop.helpMouse': '↑↓ / Rad / 1–8 wählen  ·  ENTER oder {@slash} – kaufen  ·  ESC – zurück in die Arena',
+    'shop.help': '↑↓ / 1–7 wählen  ·  ENTER oder {@slash} – kaufen  ·  ESC – zurück in die Arena',
+    'shop.helpMouse': '↑↓ / Rad / 1–7 wählen  ·  ENTER oder {@slash} – kaufen  ·  ESC – zurück in die Arena',
     'shop.soldOut': 'AUSVERKAUFT',
     'shop.full': 'VOLL',
     'shop.tooPoor': 'Zu wenig Gold',
@@ -379,8 +380,6 @@ const I18N = {
     'shop.relic.desc': 'Ein vertrocknetes Herz voll alter Macht: Wähle sofort einen weiteren Blutsegen.',
     'shop.dice.name': 'Knochenwürfel',
     'shop.dice.desc': 'Wirf ihn bei der Segenswahl (R), um neue Gaben zu ziehen. Du trägst höchstens {max}.',
-    'shop.leave.name': 'Weiterziehen',
-    'shop.leave.desc': 'Der Händler verschwindet – und die Nacht kehrt zurück. Die nächste Welle beginnt.',
 
     'over.title': 'DU BIST GEFALLEN',
     'over.score': 'PUNKTE',
@@ -577,7 +576,7 @@ const I18N = {
     'hud.waveDone': 'Wave cleared',
     'hud.champion': 'CHAMPION',
     'hud.practice': 'PRACTICE RUN – not ranked',
-    'hud.merchant': 'The merchant awaits',
+    'hud.gate': 'Trade – then through the gate',
 
     'key.space': 'Space',
     'key.shift': 'Shift',
@@ -729,7 +728,7 @@ const I18N = {
     // Merchant (js/shop.js)
     'shop.title': 'THE WANDERING MERCHANT',
     'shop.arrive': 'THE MERCHANT',
-    'shop.arriveSub': 'Steel for gold – step closer',
+    'shop.arriveSub': 'Steel for gold – and a gate into the dark',
     'shop.greet': [
       '“Gold, barbarian. Everything else rots.”',
       '“The dead have no need of coin.”',
@@ -738,9 +737,10 @@ const I18N = {
       '“Buy while you still have hands.”',
     ],
     'shop.prompt': '{key} – Trade',
+    'gate.prompt': '{key} – Step through',
     'shop.purse': 'Your purse: {n} gold',
-    'shop.help': '↑↓ / 1–8 choose  ·  ENTER or {@slash} – buy  ·  ESC – back to the arena',
-    'shop.helpMouse': '↑↓ / wheel / 1–8 choose  ·  ENTER or {@slash} – buy  ·  ESC – back to the arena',
+    'shop.help': '↑↓ / 1–7 choose  ·  ENTER or {@slash} – buy  ·  ESC – back to the arena',
+    'shop.helpMouse': '↑↓ / wheel / 1–7 choose  ·  ENTER or {@slash} – buy  ·  ESC – back to the arena',
     'shop.soldOut': 'SOLD OUT',
     'shop.full': 'FULL',
     'shop.tooPoor': 'Not enough gold',
@@ -761,8 +761,6 @@ const I18N = {
     'shop.relic.desc': 'A withered heart of old power: choose another blood boon at once.',
     'shop.dice.name': 'Bone Die',
     'shop.dice.desc': 'Cast it during a boon choice (R) to draw new gifts. Carry up to {max}.',
-    'shop.leave.name': 'Move on',
-    'shop.leave.desc': 'The merchant vanishes – and the night returns. The next wave begins.',
 
     'over.title': 'YOU HAVE FALLEN',
     'over.score': 'SCORE',

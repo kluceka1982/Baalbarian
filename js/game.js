@@ -33,6 +33,7 @@ const g = {
   boonRollT: 0,         // Aufblitzen nach dem Neu-Würfeln
   gold: 0, coins: [],   // Gold des Laufs, liegende Münzen (js/shop.js)
   merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
+  gate: null,           // Tor zum nächsten Abschnitt: { x, t, state: open | idle | enter, biome }
   shopSel: 0, shopFlash: null,   // Auswahl im Laden, Kauf-/Verweigerungsblitz { id, t, ok }
   mosaicT: 0,                                 // SNES-Mosaik beim Zustandswechsel
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
@@ -231,7 +232,7 @@ function resetRun() {
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
   g.practice = START_WAVE > 1 || START_GOLD > 0;
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
-  g.gold = START_GOLD; g.coins = []; g.merchant = null; g.shopSel = 0; g.shopFlash = null;
+  g.gold = START_GOLD; g.coins = []; g.merchant = null; g.gate = null; g.shopSel = 0; g.shopFlash = null;
   startWave(START_WAVE, 2.6);
   setState('PLAYING');
 }
@@ -353,10 +354,12 @@ function updateBoon() {
   if (Input.wasPressed(KEYS.start) || Controls.pressed('slash')) chooseBoon(g.boonSel);
 }
 
-/* ---------- Händler ---------- */
-const MERCHANT = { dist: 260, reach: 100, arrive: 1.0, leave: 0.9 };
+/* ---------- Abschnittsende: Händler und Tor ---------- */
+const MERCHANT = { dist: 260, reach: 100, arrive: 1.0 };
+const GATE = { dist: 260, reach: 44, open: 1.0, enter: 0.7 };
 
-// tritt ein Stück neben dem Barbaren (zur Arenamitte hin) aus einem Portal
+// Händler tritt auf der einen Seite des Barbaren aus einem Portal, auf der anderen
+// öffnet sich das Tor zum nächsten Abschnitt (ist dort kein Platz: hinter dem Händler)
 function summonMerchant() {
   const p = g.player;
   const side = p.x < ARENA_W / 2 ? 1 : -1;
@@ -368,32 +371,78 @@ function summonMerchant() {
     n: 22, jx: 14, jy: 46, colors: ['#5a2a7a', '#8a4ab0', '#ffd34a'],
     angle: -Math.PI / 2, spread: 2.5, speed: [10, 70], life: [0.5, 1.1], grav: -40, add: true, ground: false,
   });
+
+  let gx = p.x - side * GATE.dist;
+  if (gx < 140 || gx > ARENA_W - 140) gx = clamp(p.x + side * 2 * GATE.dist, 140, ARENA_W - 140);
+  const biome = biomeFor(g.wave + 1).id;
+  Render.prepare(biome);
+  g.gate = { x: gx, t: 0, state: 'open', biome };
+  fxBurst(g, gx, GROUND_Y - 80, {
+    n: 30, jx: 10, jy: 70, colors: gateColors(biome),
+    angle: -Math.PI / 2, spread: 3, speed: [20, 110], life: [0.6, 1.3], grav: -30, add: true, ground: false,
+  });
+
   g.banners.push({ title: tr('shop.arrive'), sub: tr('shop.arriveSub'), dur: 2.8, t: 0, elite: true });
   Sfx.merchant();
+  Sfx.gate();
 }
 
-const merchantNear = () => !!g.merchant && g.merchant.state === 'idle' && Math.abs(g.player.x - g.merchant.x) < MERCHANT.reach;
+// Funkenfarben des Zielabschnitts (erster Partikel-Emitter) plus Torgold
+const gateColors = (id) => BIOME[id].embers[0].o.colors.concat(['#ffd34a']);
 
-function updateMerchant(dt) {
-  const m = g.merchant;
-  m.t += dt;
-  if (m.state === 'arrive' && m.t >= MERCHANT.arrive) { m.state = 'idle'; m.t = 0; }
-  else if (m.state === 'leave' && m.t >= MERCHANT.leave) {
-    g.merchant = null;
-    startWave(g.wave + 1, 1.6);
-  } else if (m.state === 'idle' && merchantNear() && sysPressed(KEYS.trade)) {
+const merchantNear = () => !!g.merchant && g.merchant.state === 'idle' && Math.abs(g.player.x - g.merchant.x) < MERCHANT.reach;
+const gateNear = () => !!g.gate && g.gate.state === 'idle' && g.player.onGround && Math.abs(g.player.x - g.gate.x) < GATE.reach;
+
+function updateSectionEnd(dt) {
+  const m = g.merchant, gt = g.gate;
+  if (m) {
+    m.t += dt;
+    if (m.state === 'arrive' && m.t >= MERCHANT.arrive) { m.state = 'idle'; m.t = 0; }
+  }
+  gt.t += dt;
+  if (gt.state === 'open' && gt.t >= GATE.open) { gt.state = 'idle'; gt.t = 0; }
+
+  // Funken des Zielabschnitts quellen aus dem Tor
+  if (gt.state !== 'open' && Math.random() < dt * (gt.state === 'enter' ? 60 : 8)) {
+    fxBurst(g, gt.x + rand(-24, 24), GROUND_Y - rand(20, 150), {
+      n: 1, colors: gateColors(gt.biome), spread: Math.PI * 2, speed: [10, 50],
+      life: [0.6, 1.4], size: [1, 2.4], grav: -20, drag: 0.6, add: true, ground: false,
+    });
+  }
+
+  if (gt.state === 'enter') {
+    if (gt.t >= GATE.enter) passGate();
+    return;
+  }
+  if (merchantNear() && sysPressed(KEYS.trade)) {
     g.player.buffer = null;
     Sfx.select();
     setState('SHOP');
-  }
+  } else if (gateNear() && sysPressed(KEYS.trade)) enterGate();
 }
 
-function leaveShop() {
-  const m = g.merchant;
-  m.state = 'leave'; m.t = 0;
-  g.portals.push({ x: m.x, t: 0, dur: 1.2, h: 96 });
-  Sfx.merchant();
-  setState('PLAYING');
+// Barbar tritt ins Tor: es flammt auf, kurz darauf beginnt der nächste Abschnitt
+function enterGate() {
+  const p = g.player, gt = g.gate;
+  gt.state = 'enter'; gt.t = 0;
+  p.buffer = null; p.attack = null; p.blocking = false; p.crouching = false; p.dodge = null;
+  p.facing = gt.x >= p.x ? 1 : -1;
+  addShake(g, 4);
+  Sfx.gate();
+}
+
+function passGate() {
+  const p = g.player, m = g.merchant;
+  if (m) {
+    g.portals.push({ x: m.x, t: 0, dur: 1.2, h: 96 });
+    g.merchant = null;
+  }
+  g.gate = null;
+  p.x = ARENA_W / 2; p.vx = 0; p.kbVx = 0;
+  g.cam.x = clamp(p.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
+  g.coins = [];
+  g.mosaicT = Render.MOSAIC_DUR;
+  startWave(g.wave + 1, 1.6);
 }
 
 function updateShop() {
@@ -411,7 +460,6 @@ function updateShop() {
   if (!(Input.wasPressed(KEYS.start) || Controls.pressed('slash') || click)) return;
 
   const id = SHOP_IDS[g.shopSel];
-  if (SHOP_ITEMS[id].leave) { leaveShop(); return; }
   const why = Shop.why(g, id);
   if (why) {
     Sfx.denied();
@@ -469,7 +517,8 @@ function updateWorld(dt) {
 
   const wdt = p.dead ? dt * 0.45 : dt;     // Zeitlupe beim Tod
 
-  p.update(wdt, g);
+  if (g.gate && g.gate.state === 'enter') { p.animT += wdt; p.vx = 0; }   // schreitet durchs Tor: keine Eingaben
+  else p.update(wdt, g);
   for (const e of g.enemies) e.update(wdt, g);
 
   // Gegner stapeln sich nicht
@@ -525,7 +574,7 @@ function updateWorld(dt) {
 
   // Wellenablauf
   if (!p.dead) {
-    if (g.merchant) updateMerchant(dt);       // Händler da: keine Gegner
+    if (g.gate) updateSectionEnd(dt);         // Händler und Tor da: keine Gegner
     else if (g.boonT > 0) {            // Welle geschafft – gleich folgt die Segenswahl
       g.boonT -= dt;
       if (g.boonT <= 0) openBoon();
@@ -682,6 +731,7 @@ function step(dt) {
     case 'SHOP':
       g.player.animT += dt;
       if (g.merchant) g.merchant.t += dt;   // Laterne pendelt weiter
+      if (g.gate) g.gate.t += dt;           // Tor wirbelt weiter
       updateFx(dt);
       if (g.stateT > 0.3) updateShop();
       break;
@@ -734,7 +784,7 @@ function step(dt) {
     }
   }
 
-  Sfx.update(dt, g.state === 'PLAYING' && !g.player.dead && !g.merchant, g.wave);
+  Sfx.update(dt, g.state === 'PLAYING' && !g.player.dead && !g.gate, g.wave);
   Input.endStep();
 }
 
