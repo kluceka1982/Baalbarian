@@ -16,10 +16,12 @@ const Input = {
   typing: false,        // Texteingabe (Name für die Ruhmeshalle)
   typed: [],            // getippte Zeichen dieses Schritts; '\b' = Löschen
   capture: null,        // Neubelegung: nächster Code geht nur hierhin – fn(code, key)
+  // Mauszeiger in UI-Einheiten (960×540); moved = in diesem Schritt bewegt (nur dann wählt Hover aus)
+  mouse: { x: -1, y: -1, moved: false, inside: false },
 
   isDown(codes) { return codes.some((c) => this.down.has(c)); },
   wasPressed(codes) { return codes.some((c) => this.pressed.has(c)); },
-  endStep() { this.pressed.clear(); this.typed.length = 0; },
+  endStep() { this.pressed.clear(); this.typed.length = 0; this.mouse.moved = false; },
   reset() { this.down.clear(); this.pressed.clear(); this.typed.length = 0; },
 };
 
@@ -161,9 +163,25 @@ const Controls = {
 
   // Maus: im Tastaturmodus zählen Klicks nicht als Neubelegung
   const canvas = document.getElementById('game');
+
+  // Zeigerposition ins Koordinatensystem der Oberfläche umrechnen
+  function track(e) {
+    if (!canvas) return;
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = (e.clientX - r.left) / r.width * VIEW_W, y = (e.clientY - r.top) / r.height * VIEW_H;
+    const m = Input.mouse;
+    if (Math.abs(x - m.x) > 0.5 || Math.abs(y - m.y) > 0.5) m.moved = true;
+    m.x = x; m.y = y;
+    m.inside = x >= 0 && y >= 0 && x < VIEW_W && y < VIEW_H;
+  }
+  window.addEventListener('mousemove', track);
+  document.addEventListener('mouseleave', () => { Input.mouse.inside = false; });
+
   window.addEventListener('mousedown', (e) => {
     if (Input.onAnyKey) Input.onAnyKey();
     if (canvas) canvas.focus();
+    track(e);
     if (e.button > 4) return;
     e.preventDefault();                            // kein Markieren, kein Mittelklick-Scrollen
     if (Input.capture && Controls.mode !== 'mouse') return;

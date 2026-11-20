@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '1.2';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '1.3';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -21,14 +21,12 @@ const KEYS = {
   menuRight: ['ArrowRight', 'KeyD'],
   clear:   ['Backspace', 'Delete'],
   resetBinds: ['KeyR'],       // im Belegungsmenü: Standard wiederherstellen
-  bindings: ['KeyB'],         // Tastenbelegung / key bindings
   start:   ['Enter', 'NumpadEnter'],
   pause:   ['KeyP', 'Escape'],
   mute:    ['KeyM'],
   help:    ['KeyH'],
   lang:    ['KeyT'],          // Sprache wechseln / switch language
   crt:     ['KeyC'],          // Röhren-Filter / CRT filter
-  scores:  ['KeyR'],          // Ruhmeshalle / hall of legends
   exportScores: ['KeyE'],
   importScores: ['KeyI'],
   back:    ['Escape'],

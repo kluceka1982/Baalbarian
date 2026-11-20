@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.2**
+Aktuelle Version: **v1.3**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -12,9 +12,17 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 
 `index.html` im Browser öffnen – läuft auch per Doppelklick (`file://`), keine Installation und kein Build-Schritt nötig.
 
+## Menüs
+
+Das Spiel beginnt im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen. Alle Menüs bedienst du gleich – **↑/↓** (oder W/S, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
+
+- **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
+- **Pause** (**P** / **Esc**): Weiterkämpfen · Steuerung · Optionen · Lauf aufgeben. Darunter stehen deine Blutsegen und deine Ausrüstung. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
+- **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü.
+
 ## Barbaren
 
-Nach **Enter** auf dem Titelbildschirm wählst du deinen Barbaren: **←/→** (im Mausmodus auch das Mausrad) oder **1/2** wählt, **Enter** oder die Hieb-Taste zieht in den Kampf, **Esc** führt zurück. Die Wahl wird gespeichert und ist beim nächsten Mal vorausgewählt.
+Über **Kampf beginnen** wählst du deinen Barbaren: **←/→** (im Mausmodus auch das Mausrad) oder **1/2** wählt, **Enter** oder die Hieb-Taste zieht in den Kampf, **Esc** führt zurück. Die Wahl wird gespeichert und ist beim nächsten Mal vorausgewählt.
 
 | Barbar | Waffe | Hieb |
 |---|---|---|
@@ -25,7 +33,7 @@ Tritt, Block, Ausweichrolle, Wirbel, Segen und Händlerwaren sind für beide gle
 
 ## Steuerung
 
-Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tastatur + Maus**. Modus und Tasten stellst du im Menü **Tastenbelegung** ein (**B** auf dem Titelbildschirm oder in der Pause). Standardbelegung:
+Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tastatur + Maus**. Modus und Tasten stellst du unter **Optionen → Tastenbelegung** ein (aus dem Hauptmenü oder der Pause). Standardbelegung:
 
 | Aktion          | Nur Tastatur       | Tastatur + Maus             |
 |-----------------|--------------------|-----------------------------|
@@ -41,21 +49,19 @@ Feste Tasten (in beiden Modi):
 
 | Aktion          | Taste              |
 |-----------------|--------------------|
-| Start           | Enter              |
-| Tastenbelegung  | B (Titel, Pause)   |
+| Menü: wählen / bestätigen / zurück | ↑↓ (W/S, Mausrad) / Enter oder Linksklick / Esc |
 | Pause           | P / Esc            |
 | Ton an/aus      | M                  |
 | Hilfe           | H                  |
 | Sprache DE/EN   | T                  |
 | Röhrenbild an/aus | C                |
-| Ruhmeshalle     | R (Titel, Game Over) |
 | Bestenliste exportieren / importieren | E / I (in der Ruhmeshalle) |
 | Händler ansprechen | Enter / E (in seiner Nähe) |
 | Knochenwürfel werfen | R (bei der Segenswahl) |
 
-Die Sprache richtet sich beim ersten Start nach der Browsersprache; die Wahl per **T** wird gespeichert. Auch das Röhrenbild (**C**, Scanlines) merkt sich das Spiel.
+Die Sprache richtet sich beim ersten Start nach der Browsersprache; die Wahl (per **T** oder in den Optionen) wird gespeichert. Auch Röhrenbild (**C**, Scanlines) und Lautstärke merkt sich das Spiel.
 
-Im Menü **Tastenbelegung** wählst du mit **↑/↓** eine Aktion und mit **←/→** den ersten oder zweiten Platz (in der obersten Zeile wechselst du so den Modus). **Enter** belegt den Platz neu – einfach die gewünschte Taste bzw. Maustaste drücken, **Esc** bricht ab. **Entf** leert einen Platz, **R** stellt die Standardbelegung des Modus wieder her. Ist eine Taste schon vergeben, wandert sie zur neuen Aktion. Enter und Esc bleiben den Menüs vorbehalten; das Mausrad taugt nur für Aktionen, die man nicht halten muss. Belegt man eine feste Taste wie M oder H, hat im Kampf die Aktion Vorrang. Alle Hinweise im Spiel zeigen die aktuelle Belegung; sie wird im Browser gespeichert.
+Im Menü **Tastenbelegung** wählst du mit **↑/↓** eine Aktion und mit **←/→** den ersten oder zweiten Platz (in der obersten Zeile wechselst du so den Modus). **Enter** oder ein Klick auf die Zelle belegt den Platz neu – einfach die gewünschte Taste bzw. Maustaste drücken, **Esc** bricht ab. **Entf** leert einen Platz, **R** stellt die Standardbelegung des Modus wieder her. Ist eine Taste schon vergeben, wandert sie zur neuen Aktion. Enter und Esc bleiben den Menüs vorbehalten; das Mausrad taugt nur für Aktionen, die man nicht halten muss. Belegt man eine feste Taste wie M oder H, hat im Kampf die Aktion Vorrang. Alle Hinweise im Spiel zeigen die aktuelle Belegung; sie wird im Browser gespeichert.
 
 ## Abschnitte & Gegner
 
@@ -143,6 +149,13 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
 
+### v1.3 – Throne Room: klassisches Menüsystem
+- Neues **Hauptmenü** statt Kurztasten auf dem Titelbild: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen.
+- Neues Menü **Optionen** mit getrennten Reglern für **Musik- und Effektlautstärke**, Ton, Sprache, Röhrenbild, Steuerungsart und Tastenbelegung – aus Hauptmenü und Pause erreichbar, alles gespeichert.
+- **Pause** und **Game Over** sind jetzt Menülisten; neu sind *Lauf aufgeben* (mit Rückfrage, Punkte zählen) und *Barbar wechseln* / *Hauptmenü* nach dem Tod. Die Steuerungsübersicht lässt sich jederzeit ansehen.
+- **Maus in allen Menüs:** Zeiger markiert, Linksklick wählt – auch bei Barbarenwahl, Segenskarten, Händler, Tastenbelegung und Ruhmeshalle. Im Kampf ist der Mauszeiger ausgeblendet.
+- Einheitliche Bedienung (↑↓ / Enter / Esc) und Bronze-Auswahlbalken in allen Menüs; die Kurztasten B und R im Titel entfallen.
+
 ### v1.2 – Brothers in Blood: zweiter Barbar mit Kriegsaxt
 - Neuer wählbarer Barbar **Grakhul, der Schlächter**: martialischer gerüstet (geschlossener Hörnerhelm mit glühendem Sehschlitz, Bart, Kriegsbemalung, Stachel-Schulterstück) und mit einer großen zweihändigen Kriegsaxt. Der Axthieb holt weit aus und ist langsamer als das Schwert, trifft aber mit 30 statt 18 Schaden, etwas mehr Reichweite und Rückstoß.
 - Der bisherige Barbar heißt jetzt **Korvan, die Klinge der Ruinen**. Alle Fähigkeiten (Tritt, Block, Rolle, Wirbel) sind für beide gleich.
@@ -222,7 +235,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v1.2**
+Current version: **v1.3**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -232,9 +245,17 @@ The look is inspired by 16-bit console games: the world is drawn at 480×270 pix
 
 Open `index.html` in your browser – it also works with a double-click (`file://`); no installation or build step required.
 
+### Menus
+
+The game opens on the **main menu**: Begin the battle · Hall of Legends · Controls · Options. Every menu works the same way – **↑/↓** (or W/S, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
+
+- **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
+- **Pause** (**P** / **Esc**): Fight on · Controls · Options · Yield the run. Your blood boons and gear are listed below. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
+- **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu.
+
 ### Barbarians
 
-After pressing **Enter** on the title screen you choose your barbarian: **←/→** (plus the mouse wheel in mouse mode) or **1/2** chooses, **Enter** or your slash key marches into battle, **Esc** goes back. Your choice is saved and preselected next time.
+Via **Begin the battle** you choose your barbarian: **←/→** (plus the mouse wheel in mouse mode) or **1/2** chooses, **Enter** or your slash key marches into battle, **Esc** goes back. Your choice is saved and preselected next time.
 
 | Barbarian | Weapon | Strike |
 |---|---|---|
@@ -245,7 +266,7 @@ Kick, block, dodge roll, whirl, boons and the merchant's wares are the same for 
 
 ### Controls
 
-There are two control modes, each with its own bindings: **Keyboard only** and **Keyboard + Mouse**. Pick the mode and your keys in the **Key bindings** menu (**B** on the title screen or while paused). Default bindings:
+There are two control modes, each with its own bindings: **Keyboard only** and **Keyboard + Mouse**. Pick the mode and your keys under **Options → Key bindings** (from the main menu or while paused). Default bindings:
 
 | Action          | Keyboard only      | Keyboard + Mouse            |
 |-----------------|--------------------|-----------------------------|
@@ -261,21 +282,19 @@ Fixed keys (in both modes):
 
 | Action          | Key                |
 |-----------------|--------------------|
-| Start           | Enter              |
-| Key bindings    | B (title, pause)   |
+| Menus: choose / confirm / back | ↑↓ (W/S, mouse wheel) / Enter or left click / Esc |
 | Pause           | P / Esc            |
 | Sound on/off    | M                  |
 | Help            | H                  |
 | Language DE/EN  | T                  |
 | CRT filter on/off | C                |
-| Hall of Legends | R (title, game over) |
 | Export / import high scores | E / I (in the Hall of Legends) |
 | Talk to the merchant | Enter / E (when close) |
 | Cast a bone die | R (during a boon choice) |
 
-On first launch the language follows your browser setting; your choice via **T** is saved. The CRT filter setting (**C**, scanlines) is remembered as well.
+On first launch the language follows your browser setting; your choice (via **T** or in the options) is saved. The CRT filter (**C**, scanlines) and the volume are remembered as well.
 
-In the **Key bindings** menu, **↑/↓** selects an action and **←/→** the first or second slot (on the top row this switches the mode). **Enter** rebinds the slot – just press the key or mouse button you want, **Esc** cancels. **Del** clears a slot, **R** restores the mode's defaults. A key that is already taken moves over to the new action. Enter and Esc are reserved for the menus, and the mouse wheel only works for actions you don't have to hold. If you bind a fixed key such as M or H, the action wins during battle. Every hint in the game shows your current bindings, and they are saved in your browser.
+In the **Key bindings** menu, **↑/↓** selects an action and **←/→** the first or second slot (on the top row this switches the mode). **Enter** or a click on the cell rebinds the slot – just press the key or mouse button you want, **Esc** cancels. **Del** clears a slot, **R** restores the mode's defaults. A key that is already taken moves over to the new action. Enter and Esc are reserved for the menus, and the mouse wheel only works for actions you don't have to hold. If you bind a fixed key such as M or H, the action wins during battle. Every hint in the game shows your current bindings, and they are saved in your browser.
 
 ### Regions & enemies
 
@@ -362,6 +381,13 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v1.3 – Throne Room: a classic menu system
+- A new **main menu** replaces the shortcut keys on the title screen: Begin the battle · Hall of Legends · Controls · Options.
+- New **Options** menu with separate **music and effects volume** sliders, sound, language, CRT filter, input mode and key bindings – reachable from the main menu and the pause, all of it saved.
+- **Pause** and **game over** are now menus too; new are *Yield the run* (asks first, your score counts) and *Change barbarian* / *Main menu* after death. The controls overview can be opened at any time.
+- **Mouse in every menu:** point to highlight, left-click to choose – including the barbarian choice, boon cards, the merchant, key bindings and the Hall of Legends. The cursor is hidden during battle.
+- The same controls (↑↓ / Enter / Esc) and bronze selection bar in every menu; the B and R shortcuts on the title screen are gone.
 
 #### v1.2 – Brothers in Blood: a second barbarian with a war axe
 - New selectable barbarian **Grakhul, the Butcher**: more martial in his gear (closed horned helm with a glowing eye slit, beard, war paint, spiked pauldron) and wielding a huge two-handed war axe. The axe swing winds up wide and is slower than the sword, but hits for 30 instead of 18 damage with a little more reach and knockback.

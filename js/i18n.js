@@ -15,17 +15,38 @@ const I18N = {
 
     // Titel
     'title.tagline': 'Halte stand gegen die Horden der Nacht',
-    'title.start': 'ENTER – Kampf beginnen',
     'title.record': 'Rekord: {score} Punkte · beste Welle {wave}',
-    'title.soundOn': 'M – Ton einschalten',
-    'title.soundOff': 'M – Ton aus',
-    'title.lang': 'T – English',
-    'title.crtOn': 'C – Röhrenbild an',
-    'title.crtOff': 'C – Röhrenbild aus',
     'title.version': 'v{v}',
-    'title.update': 'BROTHERS IN BLOOD UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
-    'title.bindings': 'B – Tastenbelegung',
-    'title.mode': 'Steuerung: {mode}',
+    'title.update': 'THRONE ROOM UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+
+    // Menüs (js/menu.js)
+    'menu.start': 'Kampf beginnen',
+    'menu.scores': 'Ruhmeshalle',
+    'menu.controls': 'Steuerung',
+    'menu.options': 'Optionen',
+    'menu.resume': 'Weiterkämpfen',
+    'menu.giveUp': 'Lauf aufgeben',
+    'menu.retry': 'Erneut kämpfen',
+    'menu.changeHero': 'Barbar wechseln',
+    'menu.mainMenu': 'Hauptmenü',
+    'menu.back': 'Zurück',
+    'menu.yes': 'Ja, aufgeben',
+    'menu.no': 'Nein, weiterkämpfen',
+    'menu.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  ESC – zurück',
+
+    // Optionen
+    'opt.title': 'OPTIONEN',
+    'opt.music': 'Musik',
+    'opt.sfx': 'Effekte',
+    'opt.sound': 'Ton',
+    'opt.lang': 'Sprache',
+    'opt.crt': 'Röhrenbild',
+    'opt.mode': 'Steuerungsart',
+    'opt.bindings': 'Tastenbelegung …',
+    'opt.on': 'An',
+    'opt.off': 'Aus',
+    'opt.percent': '{n} %',
+    'opt.hint': '↑↓ wählen  ·  ←→ / Klick – ändern  ·  ESC – zurück  ·  Kurztasten: M Ton · T Sprache · C Röhre',
 
     // Toasts
     'toast.soundOff': 'Ton aus (M)',
@@ -220,6 +241,7 @@ const I18N = {
       'Jede überstandene Welle heilt 15 % Leben und gewährt einen Blutsegen. Das Gold der Gefallenen nimmt der Händler am Ende jedes Abschnitts.',
     ],
     'controls.start': 'ENTER – In den Kampf',
+    'controls.back': 'ESC – Zurück',
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'WÄHLE DEINEN BARBAREN',
@@ -264,14 +286,15 @@ const I18N = {
     'bind.action.potion': 'Heiltrank',
     'bind.waiting': 'Drücke die neue Taste …  (ESC bricht ab)',
     'bind.waitingMouse': 'Drücke Taste oder Maustaste …  (ESC bricht ab)',
-    'bind.help': '↑↓ wählen  ·  ←→ Spalte / Modus  ·  ENTER belegen  ·  ENTF leeren  ·  R Standard',
-    'bind.back': 'ESC – Zurück zum Titel',
-    'bind.backPause': 'ESC – Zurück zur Pause',
+    'bind.help': '↑↓ wählen  ·  ←→ Spalte / Modus  ·  ENTER / Klick belegen  ·  ENTF leeren',
+    'bind.reset': 'R – Standard',
+    'bind.back': 'ESC – Zurück zu den Optionen',
 
     // Pause & Game Over
     'pause.title': 'PAUSE',
-    'pause.resume': 'P / ESC / ENTER – weiter',
-    'pause.bindings': 'B – Tastenbelegung',
+    'pause.hint': 'P / ESC – weiterkämpfen  ·  ↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen',
+    'pause.confirm': 'LAUF AUFGEBEN?',
+    'pause.confirmSub': 'Der Kampf endet hier. Deine Punkte zählen – die Nacht aber gewinnt.',
     'pause.boons': 'DEINE BLUTSEGEN',
     'pause.gear': 'AUSRÜSTUNG',
 
@@ -364,12 +387,10 @@ const I18N = {
     'over.newRecord': 'NEUER REKORD!',
     'over.record': 'Rekord: {score}',
     'over.stats': 'Welle {wave}  ·  {kills} Gegner bezwungen  ·  beste Combo ×{combo}  ·  {perfect} perfekte Blocks',
-    'over.retry': 'ENTER – Erneut kämpfen',
     'over.qualified': 'Platz {rank} in der Ruhmeshalle!',
     'over.nameHint': 'Nenne deinen Namen  ·  ENTER – in Stein meißeln  ·  ESC – verzichten',
 
     // Ruhmeshalle
-    'scores.open': 'R – Ruhmeshalle',
     'scores.title': 'RUHMESHALLE',
     'scores.col.rank': '#',
     'scores.col.name': 'Name',
@@ -378,8 +399,9 @@ const I18N = {
     'scores.col.date': 'Datum',
     'scores.anon': 'Namenloser',
     'scores.empty': 'Noch hat niemand der Nacht getrotzt.',
-    'scores.back': 'ENTER – Zurück',
-    'scores.keys': 'E – Exportieren  ·  I – Importieren  ·  ESC – Titel',
+    'scores.export': 'E – Exportieren',
+    'scores.import': 'I – Importieren',
+    'scores.back': 'ESC – Zurück',
   },
 
   en: {
@@ -387,17 +409,36 @@ const I18N = {
     'lang.name': 'English',
 
     'title.tagline': 'Hold the line against the hordes of the night',
-    'title.start': 'ENTER – Begin the battle',
     'title.record': 'High score: {score} points · best wave {wave}',
-    'title.soundOn': 'M – Sound on',
-    'title.soundOff': 'M – Mute',
-    'title.lang': 'T – Deutsch',
-    'title.crtOn': 'C – CRT filter on',
-    'title.crtOff': 'C – CRT filter off',
     'title.version': 'v{v}',
-    'title.update': 'BROTHERS IN BLOOD UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
-    'title.bindings': 'B – Key bindings',
-    'title.mode': 'Controls: {mode}',
+    'title.update': 'THRONE ROOM UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+
+    'menu.start': 'Begin the battle',
+    'menu.scores': 'Hall of Legends',
+    'menu.controls': 'Controls',
+    'menu.options': 'Options',
+    'menu.resume': 'Fight on',
+    'menu.giveUp': 'Yield the run',
+    'menu.retry': 'Fight again',
+    'menu.changeHero': 'Change barbarian',
+    'menu.mainMenu': 'Main menu',
+    'menu.back': 'Back',
+    'menu.yes': 'Yes, yield',
+    'menu.no': 'No, fight on',
+    'menu.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  ESC – back',
+
+    'opt.title': 'OPTIONS',
+    'opt.music': 'Music',
+    'opt.sfx': 'Effects',
+    'opt.sound': 'Sound',
+    'opt.lang': 'Language',
+    'opt.crt': 'CRT filter',
+    'opt.mode': 'Input',
+    'opt.bindings': 'Key bindings …',
+    'opt.on': 'On',
+    'opt.off': 'Off',
+    'opt.percent': '{n}%',
+    'opt.hint': '↑↓ choose  ·  ←→ / click – change  ·  ESC – back  ·  Shortcuts: M sound · T language · C CRT',
 
     'toast.soundOff': 'Sound off (M)',
     'toast.soundOn': 'Sound on (M)',
@@ -584,6 +625,7 @@ const I18N = {
       'Every wave you survive heals 15% of your health and grants a blood boon. The merchant takes the gold of the fallen at the end of each section.',
     ],
     'controls.start': 'ENTER – Into battle',
+    'controls.back': 'ESC – Back',
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'CHOOSE YOUR BARBARIAN',
@@ -627,13 +669,14 @@ const I18N = {
     'bind.action.potion': 'Healing potion',
     'bind.waiting': 'Press the new key …  (ESC cancels)',
     'bind.waitingMouse': 'Press a key or mouse button …  (ESC cancels)',
-    'bind.help': '↑↓ select  ·  ←→ column / mode  ·  ENTER bind  ·  DEL clear  ·  R defaults',
-    'bind.back': 'ESC – Back to the title',
-    'bind.backPause': 'ESC – Back to the pause',
+    'bind.help': '↑↓ select  ·  ←→ column / mode  ·  ENTER / click bind  ·  DEL clear',
+    'bind.reset': 'R – Defaults',
+    'bind.back': 'ESC – Back to the options',
 
     'pause.title': 'PAUSE',
-    'pause.resume': 'P / ESC / ENTER – resume',
-    'pause.bindings': 'B – Key bindings',
+    'pause.hint': 'P / ESC – fight on  ·  ↑↓ / mouse – choose  ·  ENTER / click – confirm',
+    'pause.confirm': 'YIELD THE RUN?',
+    'pause.confirmSub': 'The battle ends here. Your score will stand – but the night prevails.',
     'pause.boons': 'YOUR BLOOD BOONS',
     'pause.gear': 'GEAR',
 
@@ -726,11 +769,9 @@ const I18N = {
     'over.newRecord': 'NEW HIGH SCORE!',
     'over.record': 'High score: {score}',
     'over.stats': 'Wave {wave}  ·  {kills} enemies slain  ·  best combo ×{combo}  ·  {perfect} perfect blocks',
-    'over.retry': 'ENTER – Fight again',
     'over.qualified': 'Rank {rank} in the Hall of Legends!',
     'over.nameHint': 'Speak your name  ·  ENTER – carve it in stone  ·  ESC – remain unnamed',
 
-    'scores.open': 'R – Hall of Legends',
     'scores.title': 'HALL OF LEGENDS',
     'scores.col.rank': '#',
     'scores.col.name': 'Name',
@@ -739,8 +780,9 @@ const I18N = {
     'scores.col.date': 'Date',
     'scores.anon': 'Nameless',
     'scores.empty': 'None have yet defied the night.',
-    'scores.back': 'ENTER – Back',
-    'scores.keys': 'E – Export  ·  I – Import  ·  ESC – Title',
+    'scores.export': 'E – Export',
+    'scores.import': 'I – Import',
+    'scores.back': 'ESC – Back',
   },
 };
 

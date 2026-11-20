@@ -1,0 +1,204 @@
+'use strict';
+
+/* =========================================================
+   Menüsystem: Hauptmenü, Optionen, Pause (mit Rückfrage), Game Over
+   Ein Menü ist eine Liste von Einträgen:
+     { id, label(), value?(), slider?() 0…1, act?(), adjust?(dir), setFrac?(f) }
+   Bedienung: ↑↓ / W S / Rad wählen, ←→ Wert ändern, ENTER bestätigen, ESC zurück,
+   Maus: Zeiger bewegen markiert, Linksklick wählt (Regler: Klick setzt den Wert).
+   ========================================================= */
+
+/* ---------- Trefferflächen ----------
+   Render trägt beim Zeichnen jede anklickbare Fläche ein; die Logik liest die Flächen
+   des zuletzt gezeichneten Bilds. kind trennt die Menüs, damit nach einem Zustandswechsel
+   keine alten Flächen eines anderen Menüs greifen. */
+const Hits = {
+  list: [],
+  clear() { this.list.length = 0; },
+  add(kind, i, x, y, w, h, extra) { this.list.push({ kind, i, x, y, w, h, ...extra }); },
+  // Fläche unter dem Zeiger (zuletzt gezeichnete liegt oben)
+  at(kind) {
+    const m = Input.mouse;
+    if (!m.inside) return null;
+    for (let k = this.list.length - 1; k >= 0; k--) {
+      const h = this.list[k];
+      if (h.kind === kind && m.x >= h.x && m.x < h.x + h.w && m.y >= h.y && m.y < h.y + h.h) return h;
+    }
+    return null;
+  },
+  // Zeiger wurde auf eine Fläche bewegt
+  hover(kind) { return Input.mouse.moved ? this.at(kind) : null; },
+  // Linksklick auf eine Fläche
+  click(kind) { return Input.wasPressed(['Mouse0']) ? this.at(kind) : null; },
+};
+
+/* ---------- Schalter (auch als Kurztasten M / T / C) ---------- */
+function toggleMute() {
+  const m = Sfx.toggleMute();
+  g.toast = { text: m ? tr('toast.soundOff') : tr('toast.soundOn'), t: 1.4 };
+}
+
+function toggleLang() {
+  Lang.toggle();
+  Sfx.select();
+  g.toast = { text: tr('toast.lang'), t: 1.4 };
+}
+
+function toggleCrt() {
+  g.crt = !g.crt;
+  Store.set('baalbarian.crt', g.crt);
+  Sfx.select();
+  g.toast = { text: g.crt ? tr('toast.crtOn') : tr('toast.crtOff'), t: 1.4 };
+}
+
+function toggleControlMode() {
+  Controls.toggleMode();
+  Sfx.select();
+  g.toast = { text: tr('toast.mode', { mode: tr('mode.' + Controls.mode) }), t: 1.4 };
+}
+
+/* ---------- Bildschirme öffnen ---------- */
+function openOptions(from) {
+  if (from) g.optionsFrom = from;
+  setState('OPTIONS');
+}
+
+function openControls(from) {
+  g.controlsFrom = from;
+  setState('CONTROLS');
+}
+
+// Arena für Titel und Barbarenwahl räumen (nach einem Lauf)
+function clearArena() {
+  g.player.reset();
+  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.banners = [];
+  g.coins = []; g.merchant = null; g.boonChoices = null; g.boonT = 0;
+  g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
+  g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
+  g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
+}
+
+function toMainMenu() {
+  clearArena();
+  g.menuSel.main = 0;
+  setState('TITLE');
+}
+
+/* ---------- Menüs ---------- */
+const onOff = (on) => tr(on ? 'opt.on' : 'opt.off');
+
+function volumeItem(id, get, set, preview) {
+  const change = (v) => {
+    const before = get();
+    set(clamp(v, 0, 1));
+    if (get() !== before) { if (preview) Sfx.hit(); else Sfx.select(); }
+  };
+  return {
+    id, label: () => tr('opt.' + id),
+    slider: get,
+    value: () => tr('opt.percent', { n: fmtInt(get() * 100) }),
+    adjust: (d) => change(get() + d * 0.1),
+    act: () => change(get() >= 1 ? 0 : get() + 0.1),       // ENTER: aufwärts, nach 100 % wieder 0
+    setFrac: (f) => change(Math.round(f * 10) / 10),
+  };
+}
+
+const MENUS = {
+  main: () => [
+    { id: 'start', label: () => tr('menu.start'), act: () => { Sfx.select(); setState('SELECT'); } },
+    { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); } },
+    { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('TITLE'); } },
+    { id: 'options', label: () => tr('menu.options'), act: () => { Sfx.select(); g.menuSel.options = 0; openOptions('TITLE'); } },
+  ],
+
+  options: () => {
+    const toggle = (id, value, fn) => ({ id, label: () => tr('opt.' + id), value, act: fn, adjust: fn });
+    return [
+      volumeItem('music', () => Sfx.musicVol, (v) => Sfx.setMusicVol(v), false),
+      volumeItem('sfx', () => Sfx.sfxVol, (v) => Sfx.setSfxVol(v), true),
+      toggle('sound', () => onOff(!Sfx.muted), toggleMute),
+      toggle('lang', () => tr('lang.name'), toggleLang),
+      toggle('crt', () => onOff(g.crt), toggleCrt),
+      toggle('mode', () => tr('mode.' + Controls.mode), toggleControlMode),
+      { id: 'bindings', label: () => tr('opt.bindings'), act: () => { Sfx.select(); openBindings('OPTIONS'); } },
+      { id: 'back', label: () => tr('menu.back'), act: closeOptions },
+    ];
+  },
+
+  pause: () => [
+    { id: 'resume', label: () => tr('menu.resume'), act: () => { Sfx.select(); setState('PLAYING'); } },
+    { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('PAUSED'); } },
+    { id: 'options', label: () => tr('menu.options'), act: () => { Sfx.select(); g.menuSel.options = 0; openOptions('PAUSED'); } },
+    { id: 'giveUp', label: () => tr('menu.giveUp'), act: () => { Sfx.select(); g.confirm = true; g.menuSel.confirm = 0; } },
+  ],
+
+  // Rückfrage „Lauf aufgeben?“ – Nein ist vorgewählt
+  confirm: () => [
+    { id: 'no', label: () => tr('menu.no'), act: () => { Sfx.select(); g.confirm = false; } },
+    { id: 'yes', label: () => tr('menu.yes'), act: giveUp },
+  ],
+
+  over: () => [
+    { id: 'retry', label: () => tr('menu.retry'), act: () => { Sfx.select(); resetRun(); } },
+    { id: 'hero', label: () => tr('menu.changeHero'), act: () => { Sfx.select(); clearArena(); setState('SELECT'); } },
+    { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); openScores('GAME_OVER'); } },
+    { id: 'main', label: () => tr('menu.mainMenu'), act: () => { Sfx.select(); toMainMenu(); } },
+  ],
+};
+
+function closeOptions() {
+  Sfx.select();
+  setState(g.optionsFrom);
+}
+
+// Der Lauf endet wie ein Tod: Zeitlupe, dann Game Over mit Wertung und Ruhmeshalle
+function giveUp() {
+  g.confirm = false;
+  setState('PLAYING');
+  playerDie(g);
+}
+
+/* ---------- Bedienung einer Liste ----------
+   Gibt 'back' zurück, wenn ESC gedrückt wurde (der Aufrufer entscheidet, wohin). */
+function menuNav(kind, items) {
+  const n = items.length;
+  let sel = clamp(g.menuSel[kind] || 0, 0, n - 1);
+  const pick = (i) => { if (i !== sel) { sel = i; Sfx.select(); } };
+
+  const hov = Hits.hover(kind);
+  if (hov) pick(hov.i);
+  if (Input.wasPressed(KEYS.menuUp) || Input.wasPressed(['WheelUp'])) pick((sel + n - 1) % n);
+  else if (Input.wasPressed(KEYS.menuDown) || Input.wasPressed(['WheelDown'])) pick((sel + 1) % n);
+  g.menuSel[kind] = sel;
+
+  const it = items[sel];
+  const click = Hits.click(kind);
+  if (click) {
+    pick(click.i);
+    g.menuSel[kind] = sel;
+    const ci = items[click.i];
+    if (ci.setFrac && click.bw) {
+      // Klick auf den Regler setzt den Wert, auf ◀ / ▶ (bzw. die Prozentzahl) einen Schritt;
+      // ein Klick auf die Beschriftung ändert nichts
+      const f = (Input.mouse.x - click.bx) / click.bw;
+      if (f < -0.3 || f > 1.95) return null;
+      if (f < -0.02) ci.adjust(-1);
+      else if (f > 1.02) ci.adjust(1);
+      else ci.setFrac(f);
+    } else if (ci.act) ci.act();
+    return null;
+  }
+  // Regler ziehen: Maustaste über der Leiste gehalten
+  const drag = Input.down.has('Mouse0') && Input.mouse.moved ? Hits.at(kind) : null;
+  if (drag && drag.bw && items[drag.i].setFrac) {
+    const f = (Input.mouse.x - drag.bx) / drag.bw;
+    if (f >= -0.1 && f <= 1.1) items[drag.i].setFrac(clamp(f, 0, 1));
+    return null;
+  }
+
+  if (it.adjust && Input.wasPressed(KEYS.menuLeft)) it.adjust(-1);
+  else if (it.adjust && Input.wasPressed(KEYS.menuRight)) it.adjust(1);
+  else if (Input.wasPressed(KEYS.start) && it.act) it.act();
+  else if (Input.wasPressed(KEYS.back)) return 'back';
+  return null;
+}

@@ -2,9 +2,10 @@
 
 /* =========================================================
    Spielzustand, Zustandsmaschine & Spielschleife
-   TITLE → SELECT (Barbar wählen) → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER → PLAYING
+   TITLE (Hauptmenü) → SELECT (Barbar wählen) → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER (Menü)
    PLAYING → BOON (Segenswahl nach jeder Welle) → PLAYING
    nach Champion-Wellen: BOON → PLAYING mit Händler ⇄ SHOP → nächste Welle
+   Untermenüs: OPTIONS (aus Titel/Pause) → BINDINGS, SCORES, CONTROLS (nur ansehen) – Menüs in js/menu.js
    ========================================================= */
 
 const canvas = document.getElementById('game');
@@ -37,8 +38,12 @@ const g = {
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
   newRank: -1,          // frisch eingetragene Zeile (hervorgehoben)
-  scoresFrom: 'TITLE',  // woher die Ruhmeshalle geöffnet wurde
-  bindingsFrom: 'TITLE', // woher die Tastenbelegung geöffnet wurde (TITLE / PAUSED)
+  scoresFrom: 'TITLE',  // woher die Ruhmeshalle geöffnet wurde (TITLE / GAME_OVER)
+  bindingsFrom: 'OPTIONS', // woher die Tastenbelegung geöffnet wurde
+  optionsFrom: 'TITLE', // woher die Optionen geöffnet wurden (TITLE / PAUSED)
+  controlsFrom: 'SELECT', // SELECT = vor dem Kampf (mit Autostart), TITLE / PAUSED = nur ansehen
+  menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
+  confirm: false,       // Pause: Rückfrage „Lauf aufgeben?“ offen
   bind: { row: 0, col: 0, capturing: false },   // Auswahl im Belegungsmenü; Zeile 0 = Modus
   hero: heroId(Store.get('baalbarian.hero', 'sword')),   // gewählter Barbar (HEROES in js/config.js)
 
@@ -57,10 +62,15 @@ const g = {
 g.player.hero = g.hero;   // das Titelbild zeigt den zuletzt gewählten Barbaren
 
 function setState(s) {
+  const prev = g.state;
   g.state = s; g.stateT = 0;
   if (s === 'TITLE') g.biome = 'ruins';          // Titelbild zeigt immer die Ruinen
   g.mosaicT = Render.MOSAIC_DUR;
   if (s !== 'GAME_OVER') Input.typing = false;
+  // frisch geöffnete Menüs beginnen oben, Rückkehr aus Untermenüs behält die Auswahl
+  if (s === 'PAUSED') { g.confirm = false; if (prev === 'PLAYING') g.menuSel.pause = 0; }
+  if (s === 'GAME_OVER' && prev !== 'SCORES') g.menuSel.over = 0;
+  canvas.style.cursor = s === 'PLAYING' ? 'none' : '';   // Zeiger nur in Menüs
 }
 
 function openScores(from) {
@@ -80,42 +90,59 @@ function cancelCapture() {
   g.bind.capturing = false;
 }
 
+function startCapture() {
+  const b = g.bind;
+  const action = ACTIONS[b.row - 1], slot = b.col;
+  Sfx.select();
+  b.capturing = true;
+  Input.capture = (code, key) => {
+    b.capturing = false;
+    if (code === 'Escape') { Sfx.select(); return; }
+    const err = Controls.assign(action, slot, code, key);
+    if (err) { Sfx.denied(); g.toast = { text: tr(err), t: 1.8 }; }
+    else Sfx.select();
+  };
+}
+
+function resetBindings() {
+  Controls.resetMode();
+  Sfx.select();
+  g.toast = { text: tr('toast.bindReset', { mode: tr('mode.' + Controls.mode) }), t: 1.8 };
+}
+
 function updateBindings() {
   const b = g.bind;
   if (b.capturing) return;              // der nächste Code geht an Input.capture
   const rows = ACTIONS.length + 1;
-  if (Input.wasPressed(KEYS.menuUp)) { b.row = (b.row + rows - 1) % rows; Sfx.select(); }
-  else if (Input.wasPressed(KEYS.menuDown)) { b.row = (b.row + 1) % rows; Sfx.select(); }
+  // Maus: Zeile 0 = Modus, sonst Zelle (Zeile, Spalte)
+  const hov = Hits.hover('bind');
+  if (hov && (hov.i !== b.row || (hov.i > 0 && hov.col !== b.col))) {
+    b.row = hov.i; if (hov.i > 0) b.col = hov.col;
+    Sfx.select();
+  }
+  const click = Hits.click('bind');
+  const link = Hits.click('bindLinks');
+  if (click) {
+    b.row = click.i;
+    if (click.i === 0) toggleControlMode();
+    else { b.col = click.col; startCapture(); }
+  } else if (link) {
+    if (link.id === 'reset') resetBindings();
+    else { Sfx.select(); setState(g.bindingsFrom); }
+  } else if (Input.wasPressed(KEYS.menuUp) || Input.wasPressed(['WheelUp'])) { b.row = (b.row + rows - 1) % rows; Sfx.select(); }
+  else if (Input.wasPressed(KEYS.menuDown) || Input.wasPressed(['WheelDown'])) { b.row = (b.row + 1) % rows; Sfx.select(); }
   else if (Input.wasPressed(KEYS.menuLeft) || Input.wasPressed(KEYS.menuRight)) {
-    if (b.row === 0) {
-      Controls.toggleMode();
-      g.toast = { text: tr('toast.mode', { mode: tr('mode.' + Controls.mode) }), t: 1.4 };
-    } else b.col = Input.wasPressed(KEYS.menuLeft) ? 0 : 1;
-    Sfx.select();
+    if (b.row === 0) toggleControlMode();
+    else { b.col = Input.wasPressed(KEYS.menuLeft) ? 0 : 1; Sfx.select(); }
   } else if (Input.wasPressed(KEYS.start)) {
-    Sfx.select();
-    if (b.row === 0) {
-      Controls.toggleMode();
-      g.toast = { text: tr('toast.mode', { mode: tr('mode.' + Controls.mode) }), t: 1.4 };
-      return;
-    }
-    const action = ACTIONS[b.row - 1], slot = b.col;
-    b.capturing = true;
-    Input.capture = (code, key) => {
-      b.capturing = false;
-      if (code === 'Escape') { Sfx.select(); return; }
-      const err = Controls.assign(action, slot, code, key);
-      if (err) { Sfx.denied(); g.toast = { text: tr(err), t: 1.8 }; }
-      else Sfx.select();
-    };
+    if (b.row === 0) toggleControlMode();
+    else startCapture();
   } else if (Input.wasPressed(KEYS.clear) && b.row > 0) {
     Controls.assign(ACTIONS[b.row - 1], b.col, null);
     Sfx.select();
   } else if (Input.wasPressed(KEYS.resetBinds)) {
-    Controls.resetMode();
-    Sfx.select();
-    g.toast = { text: tr('toast.bindReset', { mode: tr('mode.' + Controls.mode) }), t: 1.8 };
-  } else if (Input.wasPressed(KEYS.back) || Input.wasPressed(KEYS.bindings)) {
+    resetBindings();
+  } else if (Input.wasPressed(KEYS.back)) {
     Sfx.select();
     setState(g.bindingsFrom);
   }
@@ -138,16 +165,19 @@ function selectHero(i) {
 
 function updateSelect() {
   const i = HERO_IDS.indexOf(g.player.hero);
+  const hov = Hits.hover('hero'), click = Hits.click('hero');
+  if (hov) selectHero(hov.i);
+  if (click) selectHero(click.i);
   if (Input.wasPressed(KEYS.menuLeft) || Input.wasPressed(['WheelUp'])) selectHero(i - 1);
   else if (Input.wasPressed(KEYS.menuRight) || Input.wasPressed(['WheelDown'])) selectHero(i + 1);
   for (let k = 0; k < HERO_IDS.length; k++) {
     if (Input.wasPressed(['Digit' + (k + 1), 'Numpad' + (k + 1)])) selectHero(k);
   }
-  if (Input.wasPressed(KEYS.start) || Controls.pressed('slash')) {
+  if (Input.wasPressed(KEYS.start) || Controls.pressed('slash') || click) {
     g.hero = g.player.hero;
     Store.set('baalbarian.hero', g.hero);
     Sfx.select();
-    setState('CONTROLS');
+    openControls('SELECT');
   } else if (Input.wasPressed(KEYS.back)) {
     g.player.hero = g.hero;        // abgebrochen: bisherige Wahl bleibt
     Sfx.select();
@@ -312,6 +342,9 @@ function updateBoon() {
     Sfx.dice();
     return;
   }
+  const hov = Hits.hover('boon'), click = Hits.click('boon');
+  if (click) { chooseBoon(click.i); return; }
+  if (hov && hov.i !== g.boonSel) { g.boonSel = hov.i; Sfx.select(); }
   if (Input.wasPressed(KEYS.menuLeft) || Input.wasPressed(['WheelUp'])) { g.boonSel = (g.boonSel + n - 1) % n; Sfx.select(); }
   else if (Input.wasPressed(KEYS.menuRight) || Input.wasPressed(['WheelDown'])) { g.boonSel = (g.boonSel + 1) % n; Sfx.select(); }
   for (let i = 0; i < n; i++) {
@@ -366,13 +399,16 @@ function leaveShop() {
 function updateShop() {
   const n = SHOP_IDS.length;
   if (g.shopFlash) { g.shopFlash.t -= STEP; if (g.shopFlash.t <= 0) g.shopFlash = null; }
+  const hov = Hits.hover('shop'), click = Hits.click('shop');
+  if (hov && hov.i !== g.shopSel) { g.shopSel = hov.i; Sfx.select(); }
+  if (click) g.shopSel = click.i;
   if (Input.wasPressed(KEYS.menuUp) || Input.wasPressed(['WheelUp'])) { g.shopSel = (g.shopSel + n - 1) % n; Sfx.select(); }
   else if (Input.wasPressed(KEYS.menuDown) || Input.wasPressed(['WheelDown'])) { g.shopSel = (g.shopSel + 1) % n; Sfx.select(); }
   for (let i = 0; i < n; i++) {
     if (Input.wasPressed(['Digit' + (i + 1), 'Numpad' + (i + 1)])) { g.shopSel = i; Sfx.select(); }
   }
   if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState('PLAYING'); return; }   // zurück in die Arena, der Händler wartet
-  if (!(Input.wasPressed(KEYS.start) || Controls.pressed('slash'))) return;
+  if (!(Input.wasPressed(KEYS.start) || Controls.pressed('slash') || click)) return;
 
   const id = SHOP_IDS[g.shopSel];
   if (SHOP_ITEMS[id].leave) { leaveShop(); return; }
@@ -583,29 +619,20 @@ function step(dt) {
   g.mosaicT = Math.max(0, g.mosaicT - dt);
 
   // Während der Namenseingabe sind M, T und C Buchstaben, keine Kürzel
-  if (!Input.typing && sysPressed(KEYS.mute)) {
-    const m = Sfx.toggleMute();
-    g.toast = { text: m ? tr('toast.soundOff') : tr('toast.soundOn'), t: 1.4 };
-  }
-  if (!Input.typing && sysPressed(KEYS.lang)) {
-    Lang.toggle();
-    Sfx.select();
-    g.toast = { text: tr('toast.lang'), t: 1.4 };
-  }
-  if (!Input.typing && sysPressed(KEYS.crt)) {
-    g.crt = !g.crt;
-    Store.set('baalbarian.crt', g.crt);
-    Sfx.select();
-    g.toast = { text: g.crt ? tr('toast.crtOn') : tr('toast.crtOff'), t: 1.4 };
-  }
+  if (!Input.typing && sysPressed(KEYS.mute)) toggleMute();
+  if (!Input.typing && sysPressed(KEYS.lang)) toggleLang();
+  if (!Input.typing && sysPressed(KEYS.crt)) toggleCrt();
+
+  // Untermenüs aus der Pause: die Arena bleibt eingefroren
+  const fromPause = (g.state === 'OPTIONS' && g.optionsFrom === 'PAUSED')
+    || (g.state === 'BINDINGS' && g.optionsFrom === 'PAUSED')
+    || (g.state === 'CONTROLS' && g.controlsFrom === 'PAUSED');
 
   switch (g.state) {
     case 'TITLE':
       g.player.animT += dt;
       updateFx(dt);
-      if (Input.wasPressed(KEYS.start)) { Sfx.select(); setState('SELECT'); }
-      else if (Input.wasPressed(KEYS.scores)) { Sfx.select(); g.newRank = -1; openScores('TITLE'); }
-      else if (Input.wasPressed(KEYS.bindings)) { Sfx.select(); openBindings('TITLE'); }
+      if (g.stateT > 0.2) menuNav('main', MENUS.main());
       break;
 
     case 'SELECT':
@@ -615,14 +642,26 @@ function step(dt) {
       break;
 
     case 'CONTROLS':
-      g.player.animT += dt;
-      updateFx(dt);
-      if ((Input.wasPressed(KEYS.start) || Controls.pressed('special')) && g.stateT > 0.2) { Sfx.select(); resetRun(); }
-      else if (g.stateT > 15) resetRun();
+      if (!fromPause) { g.player.animT += dt; updateFx(dt); }
+      if (g.stateT <= 0.2) break;
+      if (g.controlsFrom === 'SELECT') {
+        // vor dem Kampf: ENTER, Wirbel oder Klick startet, sonst nach 15 s von selbst
+        if (Input.wasPressed(KEYS.start) || Controls.pressed('special') || Hits.click('ctrlLinks')) { Sfx.select(); resetRun(); }
+        else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState('SELECT'); }
+        else if (g.stateT > 15) resetRun();
+      } else if (Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.back) || Hits.click('ctrlLinks')) {
+        Sfx.select();
+        setState(g.controlsFrom);
+      }
+      break;
+
+    case 'OPTIONS':
+      if (!fromPause) { g.player.animT += dt; updateFx(dt); }
+      if (g.stateT > 0.2 && menuNav('options', MENUS.options()) === 'back') closeOptions();
       break;
 
     case 'BINDINGS':
-      if (g.bindingsFrom === 'TITLE') { g.player.animT += dt; updateFx(dt); }
+      if (!fromPause) { g.player.animT += dt; updateFx(dt); }
       if (g.stateT > 0.2) updateBindings();
       break;
 
@@ -648,8 +687,12 @@ function step(dt) {
       break;
 
     case 'PAUSED':
-      if (Input.wasPressed(KEYS.pause) || Input.wasPressed(KEYS.start)) setState('PLAYING');
-      else if (Input.wasPressed(KEYS.bindings)) { Sfx.select(); openBindings('PAUSED'); }
+      if (g.stateT <= 0.15) break;
+      if (g.confirm) {
+        // Rückfrage „Lauf aufgeben?“: ESC / P heißt Nein
+        if (menuNav('confirm', MENUS.confirm()) === 'back' || Input.wasPressed(['KeyP'])) { Sfx.select(); g.confirm = false; }
+      } else if (Input.wasPressed(KEYS.pause)) { Sfx.select(); setState('PLAYING'); }
+      else menuNav('pause', MENUS.pause());
       break;
 
     case 'GAME_OVER':
@@ -659,27 +702,36 @@ function step(dt) {
       if (g.entry) {
         if (Input.typing) updateNameEntry();
         else Input.typing = true;   // erst ab jetzt tippen – Tasten aus dem Kampf zählen nicht
-      } else if (Input.wasPressed(KEYS.start)) { Sfx.select(); resetRun(); }
-      else if (Input.wasPressed(KEYS.scores)) { Sfx.select(); openScores('GAME_OVER'); }
+      } else if (menuNav('over', MENUS.over()) === 'back' && g.menuSel.over !== 3) {
+        g.menuSel.over = 3;     // ESC: Zeiger springt auf „Hauptmenü“
+        Sfx.select();
+      }
       break;
 
-    case 'SCORES':
+    case 'SCORES': {
       if (g.scoresFrom === 'GAME_OVER') updateWorld(dt);
       else g.player.animT += dt;
       updateFx(dt);
       if (g.stateT < 0.2) break;
-      if (Input.wasPressed(KEYS.start)) {
+      const link = Hits.click('scoreLinks');
+      const id = link ? link.id
+        : Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.back) ? 'back'
+        : Input.wasPressed(KEYS.exportScores) ? 'export'
+        : Input.wasPressed(KEYS.importScores) ? 'import' : null;
+      if (id === 'back') {
         Sfx.select();
-        if (g.scoresFrom === 'GAME_OVER') resetRun(); else setState('TITLE');
-      } else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState('TITLE'); }
-      else if (Input.wasPressed(KEYS.exportScores)) {
+        setState(g.scoresFrom);
+        if (g.scoresFrom === 'GAME_OVER') g.stateT = 0.81;   // Menü sofort, ohne erneutes Einblenden
+      }
+      else if (id === 'export') {
         Scores.exportFile();
         g.toast = { text: tr('toast.exported'), t: 1.8 };
-      } else if (Input.wasPressed(KEYS.importScores)) {
+      } else if (id === 'import') {
         Input.reset();
         Scores.importFile(importDone);
       }
       break;
+    }
   }
 
   Sfx.update(dt, g.state === 'PLAYING' && !g.player.dead && !g.merchant, g.wave);

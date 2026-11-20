@@ -984,6 +984,84 @@ const Render = (() => {
     c.restore();
   }
 
+  /* ---------------- Menüs (Logik in js/menu.js) ---------------- */
+  const mouseIn = (x, y, w, h) => {
+    const m = Input.mouse;
+    return m.inside && m.x >= x && m.x < x + w && m.y >= y && m.y < y + h;
+  };
+
+  // Menüliste: Auswahl als Bronze-Balken mit pulsierendem Zeiger, Werte rechts
+  // (◀ Wert ▶ bei der Auswahl), Lautstärke als Kästchenleiste. Jede Zeile wird Trefferfläche.
+  const VAL_W = 240;    // Wertespalte
+  function drawMenu(c, g, t, kind, items, cx, y0, o = {}) {
+    const rowH = o.rowH || 34, sc = o.scale || 2;
+    const sel = clamp(g.menuSel[kind] || 0, 0, items.length - 1);
+    const hasVal = items.some((it) => it.value);
+    let lw = 0;
+    for (const it of items) lw = Math.max(lw, measure(c, it.label(), sc));
+    const w = snap(Math.max(o.minW || 0, lw + 96 + (hasVal ? VAL_W : 0)));
+    const x = snap(cx - w / 2);
+    items.forEach((it, i) => {
+      const y = snap(y0 + i * rowH), on = i === sel;
+      const h = rowH - 6, top = snap(y - h / 2);
+      if (on) {
+        fill(c, x, top, w, h, '#3e2014');
+        fill(c, x, top, w, 2, '#b07a3a');
+        fill(c, x, top + h - 2, w, 2, '#b07a3a');
+        text(c, '▶', x + 16 + (Math.floor(t * 3) % 2) * 4, y, { scale: sc, baseline: 'middle', color: '#ffb35a' });
+      } else if (o.zebra && i % 2 === 1) fill(c, x, top, w, h, '#1e1628');
+      const col = on ? '#ffd9a0' : (o.color || '#e8d8bc');
+      const lo = { scale: sc, baseline: 'middle', color: col, glow: on ? '#7a2a08' : null };
+      if (hasVal) text(c, it.label(), x + 44, y, { ...lo, align: 'left' });
+      else text(c, it.label(), cx, y, lo);
+
+      let extra;
+      if (it.slider) {
+        const vx = x + w - VAL_W / 2 - 12;
+        const segs = 10, sw = 10, gap = 2, bw = segs * (sw + gap) - gap;
+        const bx = snap(vx - bw / 2 - 30), n = Math.round(it.slider() * segs);
+        for (let k = 0; k < segs; k++) {
+          const sx = bx + k * (sw + gap);
+          fill(c, sx, y - 7, sw, 14, INK);
+          fill(c, sx + 2, y - 5, sw - 4, 10, k < n ? (on ? '#ffb35a' : '#b0704a') : '#2a2030');
+          if (k < n) fill(c, sx + 2, y - 5, sw - 4, 2, on ? '#ffe0a0' : '#d0905a');
+        }
+        text(c, it.value(), bx + bw + 12, y, { scale: sc, align: 'left', baseline: 'middle', color: on ? '#ffd9a0' : '#c8b8a0' });
+        if (on) {
+          text(c, '◀', bx - 16, y, { scale: sc, baseline: 'middle', color: '#ffb35a' });
+          text(c, '▶', bx + bw + 92, y, { scale: sc, baseline: 'middle', color: '#ffb35a' });
+        }
+        extra = { bx, bw };
+      } else if (it.value) {
+        const vx = x + w - VAL_W / 2 - 12, v = it.value();
+        const vs = measure(c, v, sc) <= VAL_W - 70 ? sc : 1;
+        text(c, v, vx, y, { scale: vs, baseline: 'middle', color: on ? '#ffd9a0' : '#c8b8a0' });
+        if (on) {
+          const half = measure(c, v, vs) / 2 + 22;
+          text(c, '◀', vx - half, y, { scale: sc, baseline: 'middle', color: '#ffb35a' });
+          text(c, '▶', vx + half, y, { scale: sc, baseline: 'middle', color: '#ffb35a' });
+        }
+      }
+      Hits.add(kind, i, x, top, w, h, extra);
+    });
+    return y0 + items.length * rowH;
+  }
+
+  // anklickbare Fußzeile: „ESC – Zurück  ·  E – Exportieren …“, Zeiger hebt den Teil hervor
+  function drawLinks(c, kind, parts, y, o = {}) {
+    const sc = o.scale || 1, sep = '  ·  ';
+    const sepW = measure(c, sep, sc), h = PixelFont.capHeight(c, sc) + 12;
+    const ws = parts.map((p) => measure(c, p.label, sc));
+    let x = snap(VIEW_W / 2 - (ws.reduce((a, b) => a + b, 0) + sepW * (parts.length - 1)) / 2);
+    parts.forEach((p, i) => {
+      const over = mouseIn(x - 6, y - h / 2, ws[i] + 12, h);
+      text(c, p.label, x, y, { scale: sc, align: 'left', baseline: 'middle', color: over ? '#ffd9a0' : (o.color || '#9a8fa0'), glow: over && sc > 1 ? '#7a2a08' : (o.glow || null) });
+      Hits.add(kind, i, x - 6, y - h / 2, ws[i] + 12, h, { id: p.id });
+      x += ws[i];
+      if (i < parts.length - 1) { text(c, sep, x, y, { scale: sc, align: 'left', baseline: 'middle', color: '#6a6070' }); x += sepW; }
+    });
+  }
+
   /* ---------------- HUD ---------------- */
   // segmentierte Leiste mit Farbbändern (oben hell, unten dunkel)
   function bar(c, x, y, w, h, frac, rows, seg) {
@@ -1250,18 +1328,25 @@ const Render = (() => {
     text(c, tr('title.tagline'), VIEW_W / 2, 214, { scale: 2, color: '#c8b8a0' });
     divider(c, VIEW_W / 2, 232, 160);
 
-    if (blink(t, 1.4, 0.72)) text(c, tr('title.start'), VIEW_W / 2, 296, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
+    // Hauptmenü auf dunklem Band
+    // (endet über dem Kopf des Barbaren)
+    const items = MENUS.main(), rowH = 30, y0 = 270;
+    band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
+    drawMenu(c, g, t, 'main', items, VIEW_W / 2, y0, { rowH, minW: 360 });
     if (g.highscore > 0) {
-      text(c, tr('title.record', { score: fmt(g.highscore), wave: g.bestWave }), VIEW_W / 2, 330, { scale: 1, color: '#a89fae' });
+      text(c, tr('title.record', { score: fmt(g.highscore), wave: g.bestWave }), VIEW_W / 2, VIEW_H - 46, { scale: 1, color: '#a89fae' });
     }
-    drawStrip(c, VIEW_H - 30, 1);
-    const corner = { scale: 1, align: 'right', color: '#8a7f90' };
-    text(c, Sfx.muted ? tr('title.soundOn') : tr('title.soundOff'), VIEW_W - 16, 22, corner);
-    text(c, tr('title.lang'), VIEW_W - 16, 38, corner);
-    text(c, g.crt ? tr('title.crtOff') : tr('title.crtOn'), VIEW_W - 16, 54, corner);
-    text(c, tr('scores.open'), VIEW_W - 16, 70, corner);
-    text(c, tr('title.bindings'), VIEW_W - 16, 86, corner);
-    text(c, tr('title.mode', { mode: tr('mode.' + Controls.mode) }), 16, 22, { ...corner, align: 'left' });
+    text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
+  }
+
+  // Zeilenzahl, die wrap() für str bräuchte (ohne zu zeichnen)
+  function lineCount(c, str, maxW, scale) {
+    let n = 0, line = '';
+    for (const wd of str.split(' ')) {
+      const test = line ? line + ' ' + wd : wd;
+      if (measure(c, test, scale) > maxW && line) { n++; line = wd; } else line = test;
+    }
+    return n + (line ? 1 : 0);
   }
 
   function wrap(c, str, x, y, maxW, lh, o) {
@@ -1294,7 +1379,8 @@ const Render = (() => {
   }
 
   function drawControls(c, g, t) {
-    overlay(c, 'rgba(0,0,0,0.45)');
+    const view = g.controlsFrom !== 'SELECT';     // nur ansehen (aus Hauptmenü oder Pause)
+    overlay(c, view && g.controlsFrom === 'PAUSED' ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.45)');
     const px = 50, py = 40, pw = VIEW_W - 100, ph = VIEW_H - 80;
     snesWindow(c, px, py, pw, ph);
     text(c, tr('controls.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
@@ -1314,39 +1400,73 @@ const Render = (() => {
       ty = wrap(c, tip, tx + 26, ty, tw - 26, 16, { scale: 1, align: 'left', color: '#d0c0a8' }) + 12;
     }
 
-    if (blink(t, 1.4, 0.72)) text(c, tr('controls.start'), VIEW_W / 2, py + ph - 36, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
+    if (view) {
+      drawLinks(c, 'ctrlLinks', [{ id: 'back', label: tr('controls.back') }], py + ph - 34, { scale: 2, color: '#ffd9a0' });
+      return;
+    }
+    const sl = tr('controls.start'), sw = measure(c, sl, 2);
+    const over = mouseIn(VIEW_W / 2 - sw / 2 - 8, py + ph - 52, sw + 16, 30);
+    if (over || blink(t, 1.4, 0.72)) text(c, sl, VIEW_W / 2, py + ph - 36, { scale: 2, color: over ? '#fff0c0' : '#ffd9a0', glow: '#7a2a08' });
+    Hits.add('ctrlLinks', 0, VIEW_W / 2 - sw / 2 - 8, py + ph - 52, sw + 16, 30, { id: 'start' });
     const prog = clamp(g.stateT / 15, 0, 1);
     fill(c, VIEW_W / 2 - 120, py + ph - 22, 240, 4, '#2a2030');
     fill(c, VIEW_W / 2 - 120, py + ph - 22, 240 * prog, 4, '#ffb45a');
   }
 
-  function drawPause(c, g) {
+  function drawPause(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const taken = Boons.taken(g.player);
-    // mit Blutsegen: Fenster höher, Steuerung enger, darunter die Liste der Segen
-    const L0 = taken.length
-      ? { y: 16, h: 512, title: 66, rows: 98, rowH: 24 }
-      : { y: 50, h: 440, title: 108, rows: 148, rowH: 28 };
-    const bottom = L0.y + L0.h;
-    snesWindow(c, VIEW_W / 2 - 290, L0.y, 580, L0.h);
-    text(c, tr('pause.title'), VIEW_W / 2, L0.title, { scale: 4, color: LOGO, glow: '#6a0a0a' });
-    const ry = drawControlRows(c, VIEW_W / 2 - 250, L0.rows, L0.rowH, g.player.hero);
-    if (taken.length) {
-      const by = ry + 8;
-      fill(c, VIEW_W / 2 - 250, by - 14, 500, 2, '#4a3a50');
-      text(c, tr('pause.boons'), VIEW_W / 2, by + 4, { scale: 1, color: '#ffb35a' });
-      const list = taken.map(([id, n]) => tr('boon.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
-      let gy = wrap(c, list, VIEW_W / 2, by + 22, 500, 15, { scale: 1, color: '#d0c0a8' });
-      const gear = Shop.gearList(g.player);
-      if (gear.length) {
-        text(c, tr('pause.gear'), VIEW_W / 2, gy + 6, { scale: 1, color: '#ffd34a' });
-        const gl = gear.map(([id, n]) => tr('shop.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
-        gy = wrap(c, gl, VIEW_W / 2, gy + 24, 500, 15, { scale: 1, color: '#d0c0a8' });
-      }
+    const taken = Boons.taken(g.player), gear = Shop.gearList(g.player);
+    const items = MENUS.pause(), rowH = 34;
+    const boonList = taken.map(([id, n]) => tr('boon.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
+    const gearList = gear.map(([id, n]) => tr('shop.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
+    // Höhe aus dem Inhalt: Kopf + Menü, darunter Blutsegen und Ausrüstung, unten der Hinweis
+    const LH = 15, menuEnd = 114 + items.length * rowH;
+    let content = menuEnd;
+    if (taken.length || gear.length) content += 8;
+    if (taken.length) content += 24 + lineCount(c, boonList, 500, 1) * LH;
+    if (gear.length) content += 24 + lineCount(c, gearList, 500, 1) * LH;
+    const h = snap(content + 44), y = snap(Math.max(12, (VIEW_H - h) / 2)), bottom = y + h;
+    snesWindow(c, VIEW_W / 2 - 290, y, 580, h);
+    text(c, tr('pause.title'), VIEW_W / 2, y + 62, { scale: 4, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, y + 78, 140);
+    let gy = drawMenu(c, g, t, 'pause', items, VIEW_W / 2, y + 114, { rowH, minW: 340 });
+    if (taken.length || gear.length) {
+      gy += 8;
+      fill(c, VIEW_W / 2 - 250, gy - 10, 500, 2, '#4a3a50');
     }
-    text(c, tr('pause.resume'), VIEW_W / 2, bottom - 40, { scale: 2, color: '#ffd9a0' });
-    text(c, tr('pause.bindings'), VIEW_W / 2, bottom - 18, { scale: 1, color: '#a89fae' });
+    if (taken.length) {
+      text(c, tr('pause.boons'), VIEW_W / 2, gy + 6, { scale: 1, color: '#ffb35a' });
+      gy = wrap(c, boonList, VIEW_W / 2, gy + 24, 500, LH, { scale: 1, color: '#d0c0a8' });
+    }
+    if (gear.length) {
+      text(c, tr('pause.gear'), VIEW_W / 2, gy + 6, { scale: 1, color: '#ffd34a' });
+      wrap(c, gearList, VIEW_W / 2, gy + 24, 500, LH, { scale: 1, color: '#d0c0a8' });
+    }
+    text(c, tr('pause.hint'), VIEW_W / 2, bottom - 22, { scale: 1, color: '#8a7f90' });
     text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, bottom - 12, { scale: 1, align: 'right', color: '#6a6070' });
+    if (g.confirm) drawConfirm(c, g, t);
+  }
+
+  // Rückfrage „Lauf aufgeben?“ über der Pause
+  function drawConfirm(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.5)');
+    const w = 500, h = 236, x = (VIEW_W - w) / 2, y = (VIEW_H - h) / 2;
+    snesWindow(c, x, y, w, h);
+    text(c, tr('pause.confirm'), VIEW_W / 2, y + 52, { scale: 3, color: ['#ffb0a0', '#ff6a50', '#e8402e', '#d0302a', '#b02020'], glow: '#2a0204' });
+    wrap(c, tr('pause.confirmSub'), VIEW_W / 2, y + 82, w - 80, 15, { scale: 1, color: '#c8b8a0' });
+    drawMenu(c, g, t, 'confirm', MENUS.confirm(), VIEW_W / 2, y + 132, { rowH: 34, minW: 240 });
+  }
+
+  // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Steuerungsmodus, Tastenbelegung
+  function drawOptions(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.55)');
+    const items = MENUS.options(), rowH = 38;
+    const pw = 640, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('opt.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, py + 64, 140);
+    drawMenu(c, g, t, 'options', items, VIEW_W / 2, py + 104, { rowH, minW: pw - 72 });
+    text(c, tr('opt.hint'), VIEW_W / 2, py + ph - 26, { scale: 1, color: '#8a7f90' });
   }
 
   // dünner Rahmen in einer Farbe (Auswahl, seltene Segen)
@@ -1371,6 +1491,7 @@ const Render = (() => {
       const x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
       if (sel) outline(c, x - 6, y - 6, cw + 12, ch + 12, Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a', 4);
       snesWindow(c, x, y, cw, ch);
+      Hits.add('boon', i, x, y0 - 8, cw, ch + 8);
       if (B.rare) outline(c, x + 10, y + 10, cw - 20, ch - 20, '#b08a40', 2);
       drawKey(c, String(i + 1), x + 18, y + 30);
       if (B.rare) text(c, tr('boon.rare'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
@@ -1453,6 +1574,7 @@ const Render = (() => {
       const x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
       if (sel) outline(c, x - 6, y - 6, cw + 12, ch + 12, Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a', 4);
       snesWindow(c, x, y, cw, ch);
+      Hits.add('hero', i, x, y0 - 8, cw, ch + 8);
       drawKey(c, String(i + 1), x + 18, y + 30);
 
       // Porträt mit Bodenschatten
@@ -1539,6 +1661,7 @@ const Render = (() => {
       else if (i % 2 === 0) fill(c, lx, y - 13, lw, 26, '#1e1628');
       if (sel) { fill(c, lx, y - 13, lw, 2, '#b07a3a'); fill(c, lx, y + 11, lw, 2, '#b07a3a'); }
       if (it.leave) fill(c, lx, y - 15, lw, 2, '#4a3a50');
+      Hits.add('shop', i, lx, y - rowH / 2, lw, rowH);
 
       icon(c, it.icon, lx + 22, y, 2);
       const lv = it.leave ? 0 : Shop.level(p, id);
@@ -1611,6 +1734,7 @@ const Render = (() => {
       text(c, '◀', mcx - half, my, { scale: 2, baseline: 'middle', color: '#ffb35a' });
       text(c, '▶', mcx + half, my, { scale: 2, baseline: 'middle', color: '#ffb35a' });
     }
+    Hits.add('bind', 0, px + 36, my - 13, pw - 72, 26);
 
     // Kopfzeile
     const hy = py + 136;
@@ -1626,6 +1750,10 @@ const Render = (() => {
       const y = y0 + i * rowH, row = i + 1, sel = b.row === row;
       if (sel || i % 2 === 0) hl(y, sel);
       text(c, tr('bind.action.' + a), lx, y, { scale: 2, align: 'left', baseline: 'middle', color: sel ? '#ffd9a0' : '#f4e4c4' });
+      // Zeile (behält die Spalte), darüber die beiden Zellen
+      Hits.add('bind', row, px + 36, y - 13, pw - 72, 26, { col: b.col });
+      Hits.add('bind', row, c1 - 70, y - 13, 140, 26, { col: 0 });
+      Hits.add('bind', row, c2 - 70, y - 13, 140, 26, { col: 1 });
       [c1, c2].forEach((cx, slot) => {
         const cur = sel && b.col === slot;
         if (cur && b.capturing) {
@@ -1646,7 +1774,10 @@ const Render = (() => {
       if (blink(t, 1.4, 0.72)) text(c, tr(Controls.mode === 'mouse' ? 'bind.waitingMouse' : 'bind.waiting'), VIEW_W / 2, fy, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
     } else {
       text(c, tr('bind.help'), VIEW_W / 2, fy, { scale: 1, color: '#c8b8a0' });
-      text(c, tr(g.bindingsFrom === 'PAUSED' ? 'bind.backPause' : 'bind.back'), VIEW_W / 2, py + ph - 24, { scale: 1, color: '#9a8fa0' });
+      drawLinks(c, 'bindLinks', [
+        { id: 'reset', label: tr('bind.reset') },
+        { id: 'back', label: tr('bind.back') },
+      ], py + ph - 26);
     }
   }
 
@@ -1671,8 +1802,10 @@ const Render = (() => {
     if (g.entry) {
       drawNameEntry(c, g, t);
     } else if (g.stateT > 0.8) {
-      text(c, tr('scores.open'), VIEW_W / 2, 440, { scale: 1, color: '#a89fae' });
-      if (blink(t, 1.4, 0.72)) text(c, tr('over.retry'), VIEW_W / 2, 402, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
+      const items = MENUS.over(), rowH = 30, y0 = 382;
+      band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
+      drawMenu(c, g, t, 'over', items, VIEW_W / 2, y0, { rowH, minW: 340 });
+      text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
     }
     c.restore();
   }
@@ -1747,10 +1880,11 @@ const Render = (() => {
       text(c, fmtDate(e.date), colDate, y, small);
     });
 
-    text(c, tr('scores.keys'), VIEW_W / 2, py + ph - 22, { scale: 1, color: '#9a8fa0' });
-    if (blink(t, 1.4, 0.72)) {
-      text(c, g.scoresFrom === 'GAME_OVER' ? tr('over.retry') : tr('scores.back'), VIEW_W / 2, py + ph - 46, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
-    }
+    drawLinks(c, 'scoreLinks', [
+      { id: 'export', label: tr('scores.export') },
+      { id: 'import', label: tr('scores.import') },
+      { id: 'back', label: tr('scores.back') },
+    ], py + ph - 34);
   }
 
   /* ---------------- Hauptzeichnung ---------------- */
@@ -1865,10 +1999,19 @@ const Render = (() => {
     drawTexts(screen, g);
     screen.restore();
 
+    Hits.clear();             // anklickbare Flächen werden mit jedem Bild neu eingetragen
+    const fromPause = g.optionsFrom === 'PAUSED';
     switch (g.state) {
       case 'TITLE': drawTitle(screen, g, t); break;
       case 'SELECT': drawSelect(screen, g, t); break;
-      case 'CONTROLS': drawControls(screen, g, t); break;
+      case 'CONTROLS':
+        if (g.controlsFrom === 'PAUSED') drawHUD(screen, g, t);
+        drawControls(screen, g, t);
+        break;
+      case 'OPTIONS':
+        if (fromPause) drawHUD(screen, g, t);
+        drawOptions(screen, g, t);
+        break;
       case 'PLAYING':
         drawHUD(screen, g, t);
         if (g.banners.length) drawBanner(screen, g.banners[0]);
@@ -1876,7 +2019,7 @@ const Render = (() => {
         break;
       case 'PAUSED':
         drawHUD(screen, g, t);
-        drawPause(screen, g);
+        drawPause(screen, g, t);
         break;
       case 'BOON':
         drawHUD(screen, g, t);
@@ -1892,7 +2035,7 @@ const Render = (() => {
         drawScores(screen, g, t);
         break;
       case 'BINDINGS':
-        if (g.bindingsFrom === 'PAUSED') drawHUD(screen, g, t);
+        if (fromPause) drawHUD(screen, g, t);
         drawBindings(screen, g, t);
         break;
     }
@@ -1900,7 +2043,7 @@ const Render = (() => {
     if (g.toast) {
       screen.save(); screen.globalAlpha = stepA(g.toast.t * 2);
       // über der Tastenleiste, falls diese sichtbar ist
-      const stripOn = g.state === 'TITLE' || (g.state === 'PLAYING' && (g.showHelp || g.hintT > 0));
+      const stripOn = g.state === 'PLAYING' && (g.showHelp || g.hintT > 0);
       text(screen, g.toast.text, VIEW_W - 20, stripOn ? VIEW_H - 62 : VIEW_H - 20, { scale: 1, align: 'right', color: '#d8c8b0' });
       screen.restore();
     }

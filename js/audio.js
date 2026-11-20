@@ -9,6 +9,11 @@
 const Sfx = (() => {
   let ac = null, master = null, sfxBus = null, musicBus = null, noiseBuf = null;
   let muted = Store.get('baalbarian.muted', false);
+  // Lautstärke je Bus (0…1 in Schritten von 0,1), multipliziert mit dem Grundpegel
+  const vol01 = (v) => (Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) * 10) / 10 : 1);
+  let musicVol = vol01(Store.get('baalbarian.vol.music', 1));
+  let sfxVol = vol01(Store.get('baalbarian.vol.sfx', 1));
+  const MUSIC_BASE = 0.4, SFX_BASE = 0.9;
   let drumT = 0;
 
   function init() {
@@ -24,8 +29,8 @@ const Sfx = (() => {
     master.gain.value = muted ? 0 : 0.7;
     master.connect(ac.destination);
 
-    sfxBus = ac.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
-    musicBus = ac.createGain(); musicBus.gain.value = 0.4; musicBus.connect(master);
+    sfxBus = ac.createGain(); sfxBus.gain.value = SFX_BASE * sfxVol; sfxBus.connect(master);
+    musicBus = ac.createGain(); musicBus.gain.value = MUSIC_BASE * musicVol; musicBus.connect(master);
 
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -105,6 +110,18 @@ const Sfx = (() => {
       Store.set('baalbarian.muted', muted);
       if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.03);
       return muted;
+    },
+    get musicVol() { return musicVol; },
+    get sfxVol() { return sfxVol; },
+    setMusicVol(v) {
+      musicVol = vol01(v);
+      Store.set('baalbarian.vol.music', musicVol);
+      if (ac) musicBus.gain.setTargetAtTime(MUSIC_BASE * musicVol, ac.currentTime, 0.03);
+    },
+    setSfxVol(v) {
+      sfxVol = vol01(v);
+      Store.set('baalbarian.vol.sfx', sfxVol);
+      if (ac) sfxBus.gain.setTargetAtTime(SFX_BASE * sfxVol, ac.currentTime, 0.03);
     },
     // Herzschlag-Trommel während des Kampfes
     update(dt, playing, intensity) {
