@@ -11,6 +11,8 @@ const VIEW_H = 540;
 const ARENA_W = 1920;          // Arena = 2 Bildschirmbreiten
 const GROUND_Y = 452;          // Bodenhöhe (Füße)
 const STEP = 1 / 60;           // feste Logik-Schrittweite
+const INTRO_DUR = 3.0;         // Studio-Intro vor dem Hauptmenü (s), jede Eingabe überspringt
+const INTRO_PING = 0.55;       // Zeitpunkt von Ping und Aufblitzen am Logo-Rand (s)
 // Gleichzeitige Gegner und Angriffs-Token hängen von der Welle ab: siehe waveDifficulty() in js/waves.js
 
 // Feste Menü- und Systemtasten (nicht umbelegbar). Kampfaktionen: siehe DEFAULT_BINDINGS.

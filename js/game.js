@@ -2,7 +2,7 @@
 
 /* =========================================================
    Spielzustand, Zustandsmaschine & Spielschleife
-   TITLE (Hauptmenü) → SELECT (Barbar wählen) → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER (Menü)
+   INTRO (Studio-Logo, nur beim Start) → TITLE (Hauptmenü) → SELECT (Barbar wählen) → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER (Menü)
    PLAYING → BOON (Segenswahl nach jeder Welle) → PLAYING
    nach Champion-Wellen: BOON → PLAYING mit Händler ⇄ SHOP → nächste Welle
    Untermenüs: OPTIONS (aus Titel/Pause) → BINDINGS, SCORES, CONTROLS (nur ansehen) – Menüs in js/menu.js
@@ -12,7 +12,8 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
 const g = {
-  state: 'TITLE', stateT: 0, time: 0,
+  state: 'INTRO', stateT: 0, time: 0,
+  introPinged: false,   // Ping des Intros schon gespielt
   player: new Player(),
   enemies: [], arrows: [], particles: [], texts: [], portals: [], banners: [],
   cam: { x: (ARENA_W - VIEW_W) / 2 },
@@ -678,6 +679,12 @@ function step(dt) {
     || (g.state === 'CONTROLS' && g.controlsFrom === 'PAUSED');
 
   switch (g.state) {
+    case 'INTRO':
+      // Studio-Logo: nach INTRO_DUR oder bei jeder Eingabe ins Hauptmenü (die Eingabe selbst wählt nichts)
+      if (!g.introPinged && g.stateT >= INTRO_PING) { g.introPinged = true; Sfx.ping(); }
+      if (g.stateT >= INTRO_DUR || (g.stateT > 0.15 && Input.pressed.size > 0)) setState('TITLE');
+      break;
+
     case 'TITLE':
       g.player.animT += dt;
       updateFx(dt);
@@ -820,6 +827,7 @@ function resize() {
 }
 
 Input.onAnyKey = () => Sfx.init();
+Sfx.init();     // Musik schon im Intro – sofern der Browser Ton ohne Eingabe zulässt, sonst ab der ersten Taste
 Input.onBlur = () => {
   if (g.bind.capturing) cancelCapture();
   if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');

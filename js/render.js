@@ -207,6 +207,8 @@ const Render = (() => {
       poisonGlow: makeGlow(34, 34, [[0, '#d07aff', 0.4], [1, '#7a3ab0', 0]], 4),
       lanternGlow: makeGlow(130, 130, [[0, '#ffc864', 0.3], [0.45, '#ff9a3c', 0.1], [1, '#ff7a28', 0]], 5),
       coinGlow: makeGlow(16, 16, [[0, '#ffd34a', 0.45], [1, '#ffb030', 0]], 3),
+      introGlow: makeGlow(190, 120, [[0, '#ff7a2a', 0.3], [0.5, '#c83a14', 0.12], [1, '#7a1a0a', 0]], 5),
+      glyphGlow: makeGlow(64, 36, [[0, '#3ad8ff', 0.32], [0.6, '#2a8ad8', 0.1], [1, '#2a6ad8', 0]], 4),
     };
     prepare('ruins');
   }
@@ -1415,6 +1417,100 @@ const Render = (() => {
     }
   }
 
+  /* ---------- Studio-Intro (Brotlaib-Logo, GlowishCoding) ---------- */
+  const INTRO_BS = 4;          // UI-Einheiten je Logopixel (= 2 Weltpixel)
+  const INTRO_GS = 3;          // dito für das GlowishCoding-Zeichen
+
+  function drawIntro(c, g, t) {
+    const A = IntroArt.get(), B = A.bread, st = g.stateT;
+    const out = stepA((INTRO_DUR - st) / 0.4);                 // stufiges Ausblenden am Ende
+    const inK = clamp(st / 0.45, 0, 1);
+    const bw = B.w * INTRO_BS, bh = B.h * INTRO_BS;
+    const tagY = bh + 46, studioY = tagY + 56;                 // Abstände ab Logo-Oberkante
+    const top = snap((VIEW_H - (studioY + 16)) / 2);
+    const bx = snap(VIEW_W / 2 - bw / 2), by = top + snap((1 - easeOut(inK)) * 18);
+
+    // Glutschein hinter dem Laib, atmet leicht
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = stepA(inK * out * (0.8 + 0.2 * Math.sin(t * 4)));
+    const ig = L.introGlow;
+    c.drawImage(ig.c, snap(VIEW_W / 2 - ig.w / 2), snap(by + bh * 0.45 - ig.h / 2), ig.w, ig.h);
+    c.restore();
+
+    c.save();
+    c.globalAlpha = stepA(inK) * out;
+    c.drawImage(B.cv, bx, by, bw, bh);
+    drawIntroFlash(c, B, bx, by, st - INTRO_PING);
+    c.restore();
+
+    // „a bready game experiment“
+    const ta = stepA((st - 0.9) / 0.3) * out;
+    if (ta > 0) {
+      c.save(); c.globalAlpha = ta;
+      text(c, tr('intro.tagline'), VIEW_W / 2, top + tagY, { scale: 2, color: '#c8b8a0' });
+      c.restore();
+    }
+
+    // GlowishCoding: Zeichen + Schriftzug, mittig nebeneinander
+    const sa = stepA((st - 1.25) / 0.3) * out;
+    if (sa > 0) {
+      const G = A.glyph, gw = G.w * INTRO_GS, gh = G.h * INTRO_GS;
+      const name = tr('intro.studio'), nw = measure(c, name, 3), gap = 14;
+      const x0 = snap(VIEW_W / 2 - (gw + gap + nw) / 2), cy = top + studioY;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = stepA(sa * (0.7 + 0.3 * Math.sin(t * 5)));
+      const gg = L.glyphGlow;
+      c.drawImage(gg.c, snap(x0 + gw / 2 - gg.w / 2), snap(cy - gg.h / 2), gg.w, gg.h);
+      c.restore();
+      c.save(); c.globalAlpha = sa;
+      c.drawImage(G.cv, x0, snap(cy - gh / 2), gw, gh);
+      text(c, name, x0 + gw + gap, cy, { scale: 3, align: 'left', baseline: 'middle', color: '#bff6ff', glow: '#0e3050' });
+      c.restore();
+    }
+  }
+
+  // Aufblitzen am Logo-Rand: kurzer weißer Rahmen, dann zwei Lichtkometen
+  // von oben gegenläufig um die Silhouette, zum Schluss ein Funkeln
+  function drawIntroFlash(c, B, bx, by, fp) {
+    if (fp < 0 || fp > 1.2) return;
+    const S = INTRO_BS, rim = B.rim, n = rim.length;
+    const px = (p, col, a, grow = 0) => {
+      c.globalAlpha = stepA(a);
+      c.fillStyle = col;
+      c.fillRect(bx + (p.x + p.ox * grow) * S, by + (p.y + p.oy * grow) * S, S, S);
+    };
+    c.save();
+    if (fp < 0.14) for (const p of rim) px(p, '#fff8e0', 1 - fp / 0.14);
+    const RUN = 0.65, trail = n * 0.22;
+    if (fp >= 0.04 && fp < 0.04 + RUN + 0.25) {
+      const head = easeOut(clamp((fp - 0.04) / RUN, 0, 1)) * n / 2;
+      const fade = clamp(1 - (fp - 0.04 - RUN) / 0.25, 0, 1);
+      for (let i = 0; i < n; i++) {
+        // Abstand hinter dem Kopf – Komet A läuft im Uhrzeigersinn, Komet B dagegen
+        const d = Math.min(head - i >= 0 ? head - i : Infinity, head - (n - 1 - i) >= 0 ? head - (n - 1 - i) : Infinity);
+        if (d > trail) continue;
+        const k = d / trail;
+        const col = d < 2 ? '#ffffff' : k < 0.35 ? '#ffd34a' : '#ff7a2a';
+        px(rim[i], col, (1 - k) * fade);
+        if (d < 3) px(rim[i], '#ffd34a', 0.5 * fade, 1);      // Kopf strahlt nach außen
+      }
+    }
+    // Funkeln oben rechts
+    const tw = (fp - 0.6) / 0.45;
+    if (tw > 0 && tw < 1) {
+      const p = rim[Math.floor(n * 0.11)];
+      const L = tw < 0.25 || tw > 0.75 ? 2 : 4;
+      const sx = bx + p.x * S + S / 2 - 2, sy = by + p.y * S + S / 2 - 2;
+      c.globalAlpha = 1; c.fillStyle = '#fff0c0';
+      fill(c, sx, sy - L * 2, 4, L * 4 + 4, '#fff0c0');
+      fill(c, sx - L * 2, sy, L * 4 + 4, 4, '#fff0c0');
+      fill(c, sx, sy, 4, 4, '#ffffff');
+    }
+    c.restore();
+  }
+
   function drawTitle(c, g, t) {
     c.save();
     c.globalAlpha = 0.45; fill(c, 0, 0, VIEW_W, 260, '#000');
@@ -2066,6 +2162,22 @@ const Render = (() => {
   function draw(g, screen) {
     if (!L) bake();
     const t = g.time;
+
+    // Studio-Intro: nur Schwarz und Logos, keine Welt
+    if (g.state === 'INTRO') {
+      screen.setTransform(1, 0, 0, 1, 0, 0);
+      screen.globalAlpha = 1;
+      screen.globalCompositeOperation = 'source-over';
+      screen.imageSmoothingEnabled = false;
+      screen.fillStyle = '#000';
+      screen.fillRect(0, 0, screen.canvas.width, screen.canvas.height);
+      screen.setTransform(k / 2, 0, 0, k / 2, 0, 0);
+      Hits.clear();
+      drawIntro(screen, g, t);
+      drawCrt(screen, g);
+      return;
+    }
+
     const view = drawWorld(g, t);
 
     // Welt → Bildschirm (ganzzahlig vergrößert, ggf. Mosaik)
@@ -2157,7 +2269,11 @@ const Render = (() => {
       screen.restore();
     }
 
-    // Röhren-Filter: Scanlines + Randabdunklung
+    drawCrt(screen, g);
+  }
+
+  // Röhren-Filter: Scanlines + Randabdunklung
+  function drawCrt(screen, g) {
     if (g.crt && crt) {
       screen.setTransform(1, 0, 0, 1, 0, 0);
       const cw = PIX_W * k, ch = PIX_H * k;

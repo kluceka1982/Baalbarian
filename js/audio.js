@@ -2,7 +2,8 @@
 
 /* =========================================================
    Sound: komplett per WebAudio synthetisiert (keine Dateien).
-   Startet erst nach der ersten Tasteneingabe (Browser-Autoplay-Regeln).
+   Wird schon beim Laden gestartet (Musik im Intro); verbietet der Browser
+   Ton ohne Eingabe, läuft er ab der ersten Taste/dem ersten Klick.
    Hinweis: "Sfx" statt "Audio", um window.Audio nicht zu überschreiben.
    ========================================================= */
 
@@ -279,6 +280,17 @@ const Sfx = (() => {
     // Knochenwürfel rollen
     dice() {
       [0, 0.06, 0.13, 0.17, 0.24].forEach((d) => noise({ ft: 'bandpass', f: 1800 + Math.random() * 1200, q: 6, dur: 0.03, vol: 0.25, delay: d }));
+    },
+    // Studio-Intro: heller Glockenping mit Nachhall (nur bei freigeschaltetem Ton, sonst klänge er verspätet nach)
+    ping() {
+      if (!ac || ac.state !== 'running') return;
+      noise({ ft: 'highpass', f: 6000, dur: 0.03, vol: 0.18 });
+      tone({ type: 'triangle', f: 1568, dur: 0.06, vol: 0.12, a: 0.002 });
+      tone({ f: 1568, dur: 1.4, vol: 0.2, a: 0.003 });
+      tone({ f: 2352, dur: 0.9, vol: 0.07, a: 0.003, delay: 0.005 });
+      tone({ f: 3136, dur: 0.55, vol: 0.05, a: 0.003, delay: 0.01 });
+      tone({ f: 4704, dur: 0.25, vol: 0.025, a: 0.003, delay: 0.012 });
+      tone({ f: 1570, dur: 1.1, vol: 0.06, a: 0.02, delay: 0.16 });   // leises Echo, minimal verstimmt
     },
     gameOver() {
       tone({ type: 'sawtooth', f: 110, f2: 41, dur: 2.2, vol: 0.14, lp: 600, a: 0.05 });

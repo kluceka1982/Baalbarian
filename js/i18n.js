@@ -13,6 +13,10 @@ const I18N = {
     'meta.label': 'Baalbarian – Spielfläche',
     'lang.name': 'Deutsch',
 
+    // Studio-Intro (Markenzeilen, beide Sprachen gleich)
+    'intro.tagline': 'a bready game experiment',
+    'intro.studio': 'GlowishCoding',
+
     // Titel
     'title.tagline': 'Halte stand gegen die Horden der Nacht',
     'title.record': 'Rekord: {score} Punkte · beste Welle {wave}',
@@ -406,6 +410,9 @@ const I18N = {
   en: {
     'meta.label': 'Baalbarian – game area',
     'lang.name': 'English',
+
+    'intro.tagline': 'a bready game experiment',
+    'intro.studio': 'GlowishCoding',
 
     'title.tagline': 'Hold the line against the hordes of the night',
     'title.record': 'High score: {score} points · best wave {wave}',
