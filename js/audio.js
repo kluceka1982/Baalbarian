@@ -395,6 +395,7 @@ const Sfx = (() => {
     return throat;
   }
 
+  const SHOUT_VOL = 0.6;   // Gesamtpegel der Barbaren-Schreie (Stimme und „H“-Hauch)
   // o: dur, vol, k (Stimmlage), pitch [[Anteil, Hz]…], vowels [[Anteil, Vokal]…],
   //    growl (Rauheit 0…1), vib (Hz Tiefe), breath, sub, a, hold, delay
   function voice(o) {
@@ -434,8 +435,8 @@ const Sfx = (() => {
     const sh = ac.createWaveShaper(); sh.curve = throatCurve();
     const env = ac.createGain();
     env.gain.setValueAtTime(0, t0);
-    env.gain.linearRampToValueAtTime(o.vol, t0 + (o.a || 0.04));
-    env.gain.setValueAtTime(o.vol, t0 + dur * (o.hold || 0.6));
+    env.gain.linearRampToValueAtTime(o.vol * SHOUT_VOL, t0 + (o.a || 0.04));
+    env.gain.setValueAtTime(o.vol * SHOUT_VOL, t0 + dur * (o.hold || 0.6));
     env.gain.linearRampToValueAtTime(0, end);
     out.connect(sh); sh.connect(env); env.connect(sfxBus);
     for (const n of [src, sub, lfo, gl]) { n.start(t0); n.stop(end + 0.05); }
@@ -542,14 +543,14 @@ const Sfx = (() => {
         [[0, 'e'], [0.25, 'a'], [1, 'o']],
         [[0, 'u'], [0.35, 'a'], [1, 'a']],
       ]);
-      noise({ ft: 'bandpass', f: 1300, q: 0.8, dur: 0.08, vol: 0.14 });     // das „H“
+      noise({ ft: 'bandpass', f: 1300, q: 0.8, dur: 0.08, vol: 0.14 * SHOUT_VOL });     // das „H“
       voice({ delay: 0.05, dur: 0.78, k, vol: 0.32, vowels, growl: 0.45, vib: 5,
         pitch: [[0, f * 0.82], [0.22, f * 1.18], [0.7, f * 1.05], [1, f * 0.7]] });
     },
     // Erdspalter: kurzes, aufsteigendes „HAAA!“ beim Absprung …
     shoutSmash(k = 1) {
       const f = 140 * spread();
-      noise({ ft: 'bandpass', f: 1200, q: 0.8, dur: 0.06, vol: 0.12 });
+      noise({ ft: 'bandpass', f: 1200, q: 0.8, dur: 0.06, vol: 0.12 * SHOUT_VOL });
       voice({ delay: 0.03, dur: 0.42, k, vol: 0.3, hold: 0.7, growl: 0.4,
         vowels: [[0, 'e'], [0.3, 'a'], [1, 'a']],
         pitch: [[0, f * 0.9], [0.5, f * 1.3], [1, f * 1.15]] });
