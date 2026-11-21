@@ -68,6 +68,9 @@ function pickFrom(list) {
    tempo / recover = Faktor auf Ausholen bzw. Erholung der Gegner, gold = Faktor auf Münzen
    score       = Punkte beim Überstehen
    Texte: event.<id>, event.<id>.sub, event.<id>.reward in js/i18n.js */
+// Zusätzliche Heilung (Anteil des Lebens) nach jeder überstandenen Ereignis-Welle, zur normalen Wellenheilung hinzu
+const EVENT_HEAL = 0.1;
+
 const WAVE_EVENTS = {
   bloodmoon: { keepsRoster: true, gold: 2, tempo: 0.85, recover: 0.8,
     diff: (D) => ({ ...D, speed: D.speed * 1.15, attackers: D.attackers + 1 }) },

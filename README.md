@@ -108,7 +108,7 @@ Gift und Brand zehren ein paar Sekunden an deinem Leben. Netz, Gift, Brand und a
 
 ## Wellen-Ereignisse
 
-Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das **Ereignis** an, und solange es andauert, steht sein Name unter der Wellenanzeige. Wer die Welle übersteht, erhält eine eigene Belohnung.
+Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das **Ereignis** an, und solange es andauert, steht sein Name unter der Wellenanzeige. Wer die Welle übersteht, erhält eine eigene Belohnung und heilt zusätzlich 10 % Leben (25 % statt 15 %).
 
 | Ereignis | Wirkung | Belohnung |
 |---|---|---|
@@ -403,7 +403,7 @@ Poison and fire gnaw at your health for a few seconds. Webs, poison, fire and ev
 
 ### Wave events
 
-Some waves fall under an evil omen. A violet banner heralds the **event**, and while it lasts its name stands below the wave display. Survive the wave and it pays a reward of its own.
+Some waves fall under an evil omen. A violet banner heralds the **event**, and while it lasts its name stands below the wave display. Survive the wave and it pays a reward of its own, and you heal an extra 10% of your health (25% instead of 15%).
 
 | Event | Effect | Reward |
 |---|---|---|

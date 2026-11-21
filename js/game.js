@@ -300,7 +300,8 @@ function waveCleared() {
   const p = g.player;
   const flawless = !g.waveDamaged;
   if (flawless) g.score += 500;
-  healPlayer(g, p.maxHp * p.mods.waveHeal, 16, 1.2);
+  // nach einer Ereignis-Welle heilt Baal zusätzlich (eine gemeinsame Heilzahl)
+  healPlayer(g, p.maxHp * (p.mods.waveHeal + (g.event ? EVENT_HEAL : 0)), 16, 1.2);
   g.banners.push({
     title: tr('wave.cleared', { n: g.wave }),
     sub: flawless ? tr('wave.flawless') : tr('wave.rest'),
