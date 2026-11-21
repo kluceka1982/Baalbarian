@@ -1,5 +1,7 @@
 # Baalbarian
 
+![Baalbarian – box art](docs/boxart-en.png)
+
 **Deutsch** · [English](#english)
 
 Aktuelle Version: **v1.0**
