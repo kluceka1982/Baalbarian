@@ -2061,6 +2061,644 @@ const SpriteGen = (() => {
     demon: heavyFrames(DEMON),
   });
 
+  /* =========================================================
+     Bosse (ab v0.7, js/bosses.js). Große Figuren mit eigenem
+     Rastermaß (GRID). Der Blutgötze besteht aus zwei Bögen:
+     idol (Sockel, Rumpf, Kopf, hinterer Arm) und idolarm
+     (vorderer Arm, Ankerpunkt = Schulter), den das Spiel ansetzt.
+     ========================================================= */
+  const GRID = {
+    idol: [224, 244, 112, 234],      // Breite, Höhe, Ursprung x, Ursprung y
+    idolarm: [130, 240, 34, 112],
+  };
+
+  // Steinfarben: A Glanz, S hell, s mittel, t dunkel, T tief; R/r Blutrunen, G/g Glut (Phase 2)
+  PAL.idol = {
+    k: '#0c0a10', A: '#a49aac', S: '#7e7488', s: '#5c5466', t: '#423c4a', T: '#2a2632',
+    R: '#8a1a1a', r: '#561010', G: '#ff5a2a', g: '#c8281e', Y: '#ffd34a',
+    c: '#120a0e', m: '#1a0c10', f: '#a8300e', F: '#ff9a3a',
+    W: '#ddd4c2', w: '#a69e8c', H: '#d0c4ae', h: '#958a74', j: '#5e5444',
+    e: '#ff3a2a', E: '#ffd34a', v: '#3e4c34', V: '#56683e',
+  };
+  PAL.idolarm = PAL.idol;
+  const STONE = ['A', 'S', 's', 't', 'T'];
+
+  // Steinkörper Zeile für Zeile (Trapez), Licht von oben rechts; o.seams = Quaderfugen
+  function slab(G, top, bot, halfTop, halfBot, o = {}) {
+    const cx = o.cx || 0;
+    for (let y = top; y <= bot; y++) {
+      const half = Math.round(lerp(halfTop, halfBot, (y - top) / Math.max(1, bot - top)));
+      const x0 = cx - half, x1 = cx + half;
+      for (let x = x0; x <= x1; x++) {
+        if (x === x0 || x === x1 || y === top || (y === bot && o.closed !== false)) { G.set(x, y, 'k'); continue; }
+        const u = (x - x0) / (x1 - x0);
+        let ch = u < 0.1 ? 'T' : u < 0.28 ? 't' : u < 0.6 ? 's' : u < 0.88 ? 'S' : 'A';
+        if (y <= top + 2) ch = u > 0.3 ? 'A' : 'S';                 // Oberkante fängt das Licht
+        G.set(x, y, ch);
+      }
+      if (o.seams && y > top + 3 && y < bot - 1 && (y - top) % o.seams === 0) {
+        for (let x = x0 + 2; x <= x1 - 2; x++) { G.set(x, y, 't'); if (x > cx) G.set(x, y + 1, 'S'); }
+      }
+      // senkrechte Fugen, versetzt je Quaderreihe
+      if (o.seams && y > top + 3 && y < bot - 1) {
+        const row = Math.floor((y - top) / o.seams);
+        for (let vx = x0 + 10 + (row % 2) * 12; vx < x1 - 6; vx += 24) if ((y - top) % o.seams) G.set(vx, y, 't');
+      }
+    }
+  }
+
+  // Blutrunen (5×7): r = Rune, im Glutzustand G
+  const IDOL_RUNES = [
+    ['r...r', '.r.r.', '..r..', '.rrr.', '..r..', '.r.r.', 'r...r'],
+    ['rrrrr', 'r....', 'rrrr.', 'r....', 'r....', 'r..r.', 'rrrr.'],
+    ['..r..', '.rrr.', 'r.r.r', '..r..', '..r..', '.r.r.', 'r...r'],
+  ];
+  function rune(G, i, x, y, glow) {
+    IDOL_RUNES[i % IDOL_RUNES.length].forEach((row, r) => {
+      for (let c = 0; c < row.length; c++) if (row[c] === 'r') G.set(x + c, y + r, glow ? (r % 3 ? 'G' : 'Y') : (r % 2 ? 'R' : 'r'));
+    });
+  }
+
+  // Linie aus Einzelpixeln (Risse, Glutadern)
+  function crack(G, pts, ch, core) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+      const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+      for (let k = 0; k <= n; k++) {
+        const x = Math.round(lerp(x1, x2, k / n)), y = Math.round(lerp(y1, y2, k / n));
+        G.set(x, y, ch);
+        if (core && k % 2 === 0) G.set(x + 1, y, core);
+      }
+    }
+  }
+
+  // Kopf des Götzen (Gesicht nach rechts): Hörner, Stirnwulst, Augenhöhlen, Glutmaul
+  const IDOL_FACE = {
+    // Augenhöhle 18×11 mit glühendem Auge (e), im Glutzustand größer (E)
+    eye: ['kkkkkkkkkkkkkkkkkk', 'kccccccccccccccccc', 'kccccccccccccccccc', 'kcccccceeeeecccccc', 'kcccccceeeeeeccccc', 'kccccceeeeeeeccccc', 'kcccccceeeeeeccccc', 'kccccccceeeccccccc', 'kccccccccccccccccc', 'kccccccccccccccccc', 'kkkkkkkkkkkkkkkkkk'],
+    eyeGlow: ['kkkkkkkkkkkkkkkkkk', 'kccccccgggggcccccc', 'kcccccgEEEEEgccccc', 'kccccgEEEYEEEgcccc', 'kcccgEEEYYYEEEgccc', 'kcccgEEEYYYEEEgccc', 'kcccgEEEEYEEEEgccc', 'kccccgEEEEEEEgcccc', 'kcccccgEEEEEgccccc', 'kccccccgggggcccccc', 'kkkkkkkkkkkkkkkkkk'],
+  };
+
+  function idolHorn(G, side, chipped) {
+    const s = side;
+    chain(G, [
+      [[s * 27, -192], [s * 45, -201], 7, ['H', 'h', 'j']],
+      [[s * 45, -201], [s * 58, -214], 4.8, ['H', 'h', 'j']],
+      [[s * 58, -214], [s * (chipped ? 60 : 62), -(chipped ? 220 : 230)], 2.6, ['H', 'h', 'j']],
+    ]);
+    // Rillen im Horn
+    for (const [x, y] of [[35, -197], [43, -202], [50, -207], [55, -212]]) for (let k = -1; k <= 1; k++) G.set(s * x + k, y + k, 'j');
+  }
+
+  function idolHead(G, o) {
+    idolHorn(G, -1, false);
+    idolHorn(G, 1, o.cracked);
+    slab(G, -199, -131, 35, 37, { seams: 0 });
+    // Stirnband mit Runenpunkten
+    for (let x = -34; x <= 34; x++) G.set(x, -188, x % 6 === 0 ? (o.cracked ? 'G' : 'R') : 't');
+    // Stirnwulst
+    slab(G, -180, -170, 41, 41);
+    for (let x = 0; x <= 39; x++) G.set(x, -178, 'A');
+    // Augenhöhlen
+    const eye = o.cracked ? IDOL_FACE.eyeGlow : IDOL_FACE.eye;
+    part(G, { ax: 0, ay: 0, rows: eye }, -25, -169);
+    part(G, { ax: 0, ay: 0, rows: eye }, 7, -169);
+    // Nase
+    for (let y = -158; y <= -146; y++) {
+      const w = Math.round((y + 158) / 3);
+      for (let x = -w - 2; x <= w + 2; x++) G.set(x, y, x === -w - 2 || x === w + 2 ? 'k' : x > 0 ? 's' : 't');
+    }
+    // Maul mit Zähnen und Glut im Schlund
+    for (let y = -144; y <= -132; y++) for (let x = -23; x <= 23; x++) {
+      const edge = y === -144 || y === -132 || x === -23 || x === 23;
+      G.set(x, y, edge ? 'k' : y > -138 ? (o.breath ? 'F' : 'f') : 'm');
+    }
+    for (let i = 0; i < 7; i++) {
+      const tx = -20 + i * 6, len = i % 2 ? 3 : 5;
+      for (let k = 0; k < len; k++) { G.set(tx, -143 + k, 'W'); G.set(tx + 1, -143 + k, k === len - 1 ? 'w' : 'W'); }
+    }
+    for (let i = 0; i < 6; i++) { G.set(-17 + i * 7, -133, 'W'); G.set(-17 + i * 7, -134, 'w'); }
+    // Hauer aus dem Unterkiefer
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 9; k++) {
+        const w = k < 3 ? 2 : k < 6 ? 1 : 0;
+        for (let d = -w; d <= w; d++) G.set(s * 20 + d, -131 - k, k === 8 ? 'k' : d < 0 ? 'w' : 'W');
+        G.set(s * 20 - w - 1, -131 - k, 'k'); G.set(s * 20 + w + 1, -131 - k, 'k');
+      }
+    }
+    // Wangenknochen: Licht rechts, Schatten links
+    for (let x = 26; x <= 33; x++) { G.set(x, -151, 'A'); G.set(x, -150, 'S'); }
+    for (let x = -33; x <= -27; x++) { G.set(x, -151, 'T'); G.set(x, -150, 'T'); }
+    // Bluttränen aus den Augen
+    for (const ex of [-16, 16]) for (let y = -158; y <= -145 + (ex > 0 ? 0 : -3); y++) G.set(ex, y, o.cracked ? (y % 3 ? 'G' : 'Y') : (y % 2 ? 'R' : 'r'));
+    // Kinn
+    for (let x = -30; x <= 30; x++) G.set(x, -131, 'k');
+    if (o.cracked) {
+      crack(G, [[16, -199], [12, -189], [20, -181], [14, -171]], 'c', 'G');
+      crack(G, [[-30, -150], [-24, -142], [-29, -134]], 'c', 'g');
+    }
+  }
+
+  function idolBody(G, o) {
+    // hinterer Arm ruht auf dem Sockel
+    chain(G, [[[-50, -116], [-75, -86], 11.5, ['s', 't', 'T']], [[-75, -86], [-76, -55], 10, ['s', 't', 'T']]]);
+    blob(G, -76, -50, 15, 13, ['s', 't', 'T']);
+    for (const dx of [-8, -2, 4]) G.set(-76 + dx, -44, 'T');
+    // Sockel
+    slab(G, -33, 0, 79, 79);
+    for (let x = -77; x <= 77; x++) { G.set(x, -31, 'A'); G.set(x, -30, x > 0 ? 'S' : 's'); G.set(x, -27, 't'); }
+    for (let i = 0; i < 6; i++) rune(G, i, -66 + i * 25, -22, o.cracked);
+    for (const [x, y] of [[-70, -32], [-69, -32], [-60, -32], [-64, -31], [55, -32], [61, -32], [-75, -12], [-76, -11]]) G.set(x, y, 'V');
+    // Rumpf aus Quadern
+    slab(G, -126, -33, 48, 56, { seams: 18 });
+    // Brust-Siegel: Ring mit Raute
+    const sig = o.cracked ? ['Y', 'G'] : ['R', 'r'];
+    for (let a = 0; a < 72; a++) {
+      const t = (a / 72) * Math.PI * 2;
+      for (const rr of [13, 14]) G.set(Math.round(Math.cos(t) * rr), Math.round(-84 + Math.sin(t) * rr), rr === 13 ? sig[0] : sig[1]);
+    }
+    for (let y = -97; y <= -71; y++) {
+      const w = 6 - Math.round(Math.abs(y + 84) / 2.2);
+      for (let x = -w; x <= w; x++) G.set(x, y, x > 0 ? sig[1] : sig[0]);
+    }
+    if (o.breath) for (const [x, y] of [[0, -84], [1, -85], [-1, -83]]) G.set(x, y, o.cracked ? 'Y' : 'G');
+    // Moos an der Schulter, Risse in Phase 2
+    for (const [x, y] of [[-40, -124], [-39, -124], [-36, -123], [30, -125]]) G.set(x, y, 'v');
+    if (o.cracked) {
+      crack(G, [[-30, -120], [-20, -101], [-28, -82], [-16, -56], [-22, -40]], 'c', 'G');
+      crack(G, [[36, -114], [26, -96], [38, -72], [30, -50]], 'c', 'g');
+      crack(G, [[-60, -30], [-52, -16], [-58, -4]], 'c', 'g');
+      crack(G, [[48, -28], [56, -14]], 'c', null);
+    }
+    // Schultern
+    blob(G, -52, -118, 21, 15, ['s', 't', 'T']);
+    blob(G, 52, -118, 21, 15, ['A', 'S', 's']);
+    idolHead(G, o);
+  }
+
+  // Schädel in der Wurfhand (13×13)
+  const IDOL_SKULL = [
+    '...kkkkkkk...', '..kWWWWWWwk..', '.kWWWWWWWWwk.', 'kWWWWWWWWWWwk', 'kWcccWWWcccwk', 'kWcccWWWcccwk',
+    'kWWWWWcWWWWwk', '.kWWWcccWWwk.', '..kWWWWWWwk..', '..kWcWcWcwk..', '..kWWWWWWwk..', '...kkkkkkk...',
+  ];
+  const IDOL_FLAME = ['....F....', '...FFF...', '..FfFfF..', '.FfFfFfF.', 'FfffFfffF'];
+
+  // vorderer Arm, Ursprung = Schulter; Hand/Ellbogen relativ dazu (Weltpixel)
+  function idolArm(G, o) {
+    const sh = [0, 0], el = o.el, ha = o.ha;
+    chain(G, [[sh, el, 12, ['A', 'S', 's']], [el, ha, 10.5, ['A', 'S', 's']]]);
+    // Runenband am Handgelenk
+    const wr = [lerp(el[0], ha[0], 0.72), lerp(el[1], ha[1], 0.72)];
+    chain(G, [[wr, wr, 10.8, ['R', 'R', 'r']]]);
+    blob(G, ha[0], ha[1], 16, 14, ['A', 'S', 's']);
+    // Knöchel
+    const kn = o.fist ? 1 : -1;
+    for (const dx of [-9, -3, 3, 9]) { G.set(ha[0] + dx, ha[1] + kn * 6, 't'); G.set(ha[0] + dx, ha[1] + kn * 7, 't'); }
+    if (o.skull) {
+      part(G, { ax: 6, ay: 12, rows: IDOL_SKULL }, ha[0], ha[1] - 12);
+      part(G, { ax: 4, ay: 4, rows: IDOL_FLAME }, ha[0], ha[1] - 25);
+    }
+  }
+
+  FRAMES.idol = {
+    body0: (G) => idolBody(G, {}),
+    body1: (G) => idolBody(G, { breath: true }),
+    cracked0: (G) => idolBody(G, { cracked: true }),
+    cracked1: (G) => idolBody(G, { cracked: true, breath: true }),
+  };
+  FRAMES.idolarm = {
+    rest: (G) => idolArm(G, { el: [26, 30], ha: [26, 64] }),
+    raise: (G) => idolArm(G, { el: [32, 12], ha: [33, 8] }),
+    throw: (G) => idolArm(G, { el: [36, -9], ha: [38, -50], skull: true }),
+    fistUp: (G) => idolArm(G, { el: [39, -34], ha: [52, -76], fist: true }),
+    fistSlam: (G) => idolArm(G, { el: [44, 41], ha: [48, 99], fist: true }),
+  };
+
+  /* ---------------- Helfer für die Bosse ---------------- */
+  // gefülltes Vieleck mit Kontur; Schattierung nach Lage im Umriss (Licht von oben rechts)
+  function polyFill(G, pts, ramp, o = {}) {
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const x0 = Math.floor(Math.min(...xs)) - 1, x1 = Math.ceil(Math.max(...xs)) + 1;
+    const y0 = Math.floor(Math.min(...ys)) - 1, y1 = Math.ceil(Math.max(...ys)) + 1;
+    const inside = (x, y) => {
+      let c = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+      }
+      return c;
+    };
+    const W = x1 - x0 + 1, Hh = y1 - y0 + 1, map = new Uint8Array(W * Hh);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) map[(y - y0) * W + (x - x0)] = inside(x, y) ? 1 : 0;
+    const at = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && map[(y - y0) * W + (x - x0)];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (at(x, y)) {
+        if (o.flat) { G.set(x, y, ramp[1]); continue; }
+        const s = ((x - x0) / Math.max(1, x1 - x0)) * 0.55 - ((y - y0) / Math.max(1, y1 - y0)) * 0.83;
+        G.set(x, y, s > (o.hi ?? -0.05) ? ramp[0] : s < (o.lo ?? -0.5) ? ramp[2] : ramp[1]);
+      } else if (o.outline !== false && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) G.set(x, y, 'k');
+    }
+  }
+  const rotP = (p, a, c = [0, 0]) => [c[0] + (p[0] - c[0]) * Math.cos(a) - (p[1] - c[1]) * Math.sin(a), c[1] + (p[0] - c[0]) * Math.sin(a) + (p[1] - c[1]) * Math.cos(a)];
+  const mirP = (pts) => pts.map(([x, y]) => [-x, y]);
+
+  /* ---------------- Spinnenkönigin (Ankerpunkt = Körpermitte) ---------------- */
+  PAL.queen = {
+    k: '#08060a', A: '#7e5e88', B: '#574262', b: '#3a2a46', d: '#241a2e', D: '#140e1a',
+    M: '#d83a3a', m: '#7a1a1a', F: '#e2d6ba', f: '#a89a7a', e: '#ff4a3a', E: '#ffd0a0', V: '#9aff5a',
+  };
+  Object.assign(GRID, { queen: [190, 170, 95, 90] });
+  // Beine fächern weit auf: Knie (x, Höhe) und Fuß (x) je Bein, 0 = vorderstes
+  const QKX = [30, 14, -16, -34], QKY = [-26, -32, -32, -24], QFX = [54, 26, -30, -58];
+
+  // Beinpose: gibt [Knie, Fuß] für Bein i (0 = vorn), Seite (1 = vorn, 0 = hinten)
+  function queenLeg(o, i, side) {
+    const bx = 18 - i * 9 - (side ? 0 : 4), by = o.by || 0;
+    const kx = QKX[i], ky = QKY[i], fx = QFX[i];
+    switch (o.legs) {
+      case 'ground': {
+        const w = o.wide || 1, step = ((i + side + (o.ph || 0)) % 2 ? 5 : -5) * (o.walk ? 1 : 0);
+        return [[bx + kx * w, ky + by * 0.6], [bx + fx * w + step, 24]];
+      }
+      case 'hang': {
+        const sw = (o.sw || 0) * (i % 2 ? 1 : -1);
+        return [[bx + kx * 0.85, ky * 0.6 + sw], [bx + fx * 0.8 + sw, 26 + i * 3]];
+      }
+      case 'stab':
+        if (i < 2) return [[bx + kx * 0.6, 0], [bx + fx * 0.4, 52 + i * 4]];
+        return [[bx + kx * 0.85, ky * 0.6], [bx + fx * 0.8, 26 + i * 3]];
+      case 'tuck': return [[bx + kx * 0.6, -22], [bx + fx * 0.35, 8]];
+      default: return [[bx + kx * 0.35, -30], [bx + fx * 0.12, -20]];   // eingerollt (tot)
+    }
+  }
+
+  function queen(G, o) {
+    const by = o.by || 0;
+    const legs = (side) => {
+      for (let i = 3; i >= 0; i--) {
+        const [kn, ft] = queenLeg(o, i, side);
+        const base = [18 - i * 9, 4 + by + (side ? 2 : -2)];
+        const ramp = side ? ['B', 'b', 'd'] : ['b', 'd', 'D'];
+        chain(G, [[base, kn, 2.4, ramp], [kn, ft, 1.8, ramp]]);
+        G.set(Math.round(ft[0]), Math.round(ft[1]), side ? 'f' : 'd');
+      }
+    };
+    legs(0);
+    // Hinterleib mit Stacheln und Sanduhr
+    for (let i = 0; i < 4; i++) {
+      const x = -46 + i * 12, top = -26 + by + Math.abs(i - 1.5) * 2;
+      tri(G, [x - 3, top + 3], [x + 3, top + 3], [x + 2, top - 10 - (i % 2) * 4], 'F');
+    }
+    blob(G, -26, -4 + by, 32, 24, ['A', 'B', 'b']);
+    for (let a = -0.6; a <= 0.6; a += 0.3) for (let r = 18; r <= 22; r++) G.set(Math.round(-26 + Math.sin(a) * r), Math.round(-4 + by - Math.cos(a) * r * 0.75), 'b');
+    part(G, { ax: 3, ay: 4, rows: ['MMMMMMM', '.MMMMM.', '..mMm..', '...M...', '..mMm..', '.MMMMM.', 'MMMMMMM'] }, -26, -2 + by);
+    // Kopfbrust mit Knochenkrone
+    for (let i = 0; i < 5; i++) {
+      const x = 3 + i * 5.5;
+      tri(G, [x - 2.5, -9 + by], [x + 2.5, -9 + by], [x, -20 + by - (i === 2 ? 6 : i % 2 ? 0 : 3)], 'F');
+    }
+    blob(G, 13, 3 + by, 20, 15, ['A', 'B', 'b']);
+    // Augenhaufen
+    for (const [x, y, ch] of [[24, -1, 'e'], [27, -3, 'e'], [29, 0, 'e'], [26, 2, 'e'], [22, 1, 'e'], [30, -2, 'e'], [27, -4, 'E'], [24, -2, 'E']]) G.set(x, y + by, o.dead ? 'd' : ch);
+    // Giftklauen
+    const op = o.open ? 3 : 0;
+    chain(G, [[[27, 10 + by], [30 + op, 18 + by], 1.6, ['F', 'F', 'f']], [[30 + op, 18 + by], [27 + op, 22 + by], 1.0, ['F', 'f', 'f']]]);
+    chain(G, [[[19, 12 + by], [21 + op, 19 + by], 1.4, ['F', 'F', 'f']], [[21 + op, 19 + by], [19 + op, 23 + by], 0.9, ['F', 'f', 'f']]]);
+    if (o.open) { G.set(28 + op, 23 + by, 'V'); G.set(28 + op, 25 + by, 'V'); }
+    legs(1);
+  }
+
+  FRAMES.queen = {
+    hang0: (G) => queen(G, { legs: 'hang', sw: -3 }),
+    hang1: (G) => queen(G, { legs: 'hang', sw: 3, open: true }),
+    stab: (G) => queen(G, { legs: 'stab', open: true }),
+    walk0: (G) => queen(G, { legs: 'ground', walk: true, ph: 0 }),
+    walk1: (G) => queen(G, { legs: 'ground', walk: true, ph: 1 }),
+    crouch: (G) => queen(G, { legs: 'ground', by: 8, wide: 1.1, open: true }),
+    leap: (G) => queen(G, { legs: 'tuck' }),
+    stuck: (G) => queen(G, { legs: 'ground', by: 9, wide: 1.32 }),
+    dead: (G) => queen(G, { legs: 'curl', dead: true }),
+  };
+
+  /* ---------------- Moorhydra: Köpfe (Ankerpunkt = Halsansatz, Schnauze nach rechts) ---------------- */
+  PAL.hydrahead = {
+    k: '#060a08', A: '#6e9e6a', B: '#40704e', b: '#2a4a3a', d: '#1a2c22', m: '#160a0e', r: '#7a1414',
+    W: '#e8e0c8', w: '#a8a088', e: '#e8ff7a', E: '#ffffff', F: '#dccaa0', f: '#a8987a',
+  };
+  Object.assign(GRID, { hydrahead: [150, 130, 55, 60] });
+
+  function hydraHeadPx(G, o) {
+    const k = o.main ? 1.45 : 1, rot = o.down ? 0.95 : 0, open = o.open;
+    const T = (p) => rotP([p[0] * k, p[1] * k], rot);
+    const hinge = [-6, 3];
+    const lower = [[-12, 3], [5, 3], [23, 4], [22, 8], [0, 9], [-12, 7]].map((p) => T(rotP(p, open, hinge)));
+    const upper = [[-14, -8], [8, -10], [24, -5], [27, 0], [6, 1], [-14, 3]].map(T);
+    // Kamm hinter dem Kopf
+    for (let i = 0; i < 3; i++) {
+      const b0 = T([-12 + i * 6, -8]), b1 = T([-7 + i * 6, -9]), tip = T([-13 + i * 6, -16 - i]);
+      tri(G, b0, b1, tip, 'd');
+    }
+    polyFill(G, lower, ['b', 'd', 'd']);
+    // offener Schlund
+    if (open > 0.2) polyFill(G, [T(hinge), T([26, 1]), T(rotP([22, 6], open, hinge))], ['m', 'm', 'm'], { flat: true, outline: false });
+    // Zähne unten
+    for (let t = 0.25; t < 0.95; t += 0.17) {
+      const p = T(rotP([lerp(5, 22, t), 3], open, hinge));
+      G.set(Math.round(p[0]), Math.round(p[1]) - 1, 'W'); G.set(Math.round(p[0]), Math.round(p[1]) - 2, 'w');
+    }
+    polyFill(G, upper, ['A', 'B', 'b']);
+    for (let t = 0.15; t < 0.95; t += 0.16) {
+      const p = T([lerp(6, 26, t), lerp(1, 0, t)]);
+      G.set(Math.round(p[0]), Math.round(p[1]) + 1, 'W'); G.set(Math.round(p[0]), Math.round(p[1]) + 2, 'w');
+    }
+    // Schuppenreihe, Nüster, Auge
+    for (let i = 0; i < 4; i++) { const p = T([-8 + i * 6, -4]); G.set(Math.round(p[0]), Math.round(p[1]), 'b'); }
+    const n = T([24, -3]); G.set(Math.round(n[0]), Math.round(n[1]), 'k');
+    const ey = T([8, -5]);
+    for (const [dx, dy] of [[-2, -1], [-1, -1], [0, -1], [1, -1], [-2, 1], [-1, 1], [0, 1], [1, 1], [-3, 0], [2, 0]]) G.set(Math.round(ey[0]) + dx, Math.round(ey[1]) + dy, 'k');
+    for (const dx of [-2, -1, 0, 1]) G.set(Math.round(ey[0]) + dx, Math.round(ey[1]), dx === 0 ? 'E' : 'e');
+    // Knochenkrone des Hauptkopfs
+    if (o.main) for (let i = 0; i < 4; i++) {
+      const b0 = T([-9 + i * 6, -9]), b1 = T([-5 + i * 6, -9.5]), tip = T([-8 + i * 6, -17 - (i % 2) * 4]);
+      tri(G, b0, b1, tip, 'F');
+    }
+  }
+
+  FRAMES.hydrahead = {
+    head: (G) => hydraHeadPx(G, { open: 0.08 }),
+    headOpen: (G) => hydraHeadPx(G, { open: 0.55 }),
+    headDown: (G) => hydraHeadPx(G, { open: 0.4, down: true }),
+    main: (G) => hydraHeadPx(G, { open: 0.08, main: true }),
+    mainOpen: (G) => hydraHeadPx(G, { open: 0.55, main: true }),
+    mainDown: (G) => hydraHeadPx(G, { open: 0.4, down: true, main: true }),
+  };
+
+  /* ---------------- Kragg der Mauerbrecher (Fußpunkt = Boden, schaut nach rechts) ---------------- */
+  PAL.kragg = {
+    k: '#060806', A: '#9aba5a', S: '#7a9a4a', s: '#5a7a3a', t: '#3a5426', T: '#24361a',
+    I: '#8a8e98', i: '#555a64', j: '#2c2e36', L: '#7a5030', l: '#4a2e18', o: '#2e1c0e',
+    C: '#56442e', c: '#34281a', F: '#2a1a14', R: '#c02424', r: '#6a1010', W: '#ece0c8', w: '#a89a80',
+    e: '#ff3a2a', E: '#8a8090', Y: '#c89a3a',
+  };
+  Object.assign(GRID, { kragg: [240, 190, 110, 170] });
+  const ORC_SK = ['S', 's', 't'], ORC_SKd = ['s', 't', 'T'], ORC_IR = ['I', 'i', 'j'], ORC_WD = ['L', 'l', 'o'];
+
+  // Rumpf Zeile für Zeile, oben um lean verschoben (vorgebeugt/zurückgelehnt)
+  function krRumpf(G, hip, top, lean) {
+    for (let y = top; y <= hip; y++) {
+      const q = (y - top) / (hip - top), sh = Math.round(lean * (1 - q));
+      const x0 = sh + Math.round(lerp(-26, -22, q)), x1 = sh + Math.round(lerp(28, 23, q));
+      for (let x = x0; x <= x1; x++) {
+        const u = (x - x0) / (x1 - x0);
+        G.set(x, y, x === x0 || x === x1 || y === top ? 'k' : u < 0.15 ? 'T' : u < 0.35 ? 't' : u > 0.82 ? 'A' : u > 0.6 ? 'S' : 's');
+      }
+    }
+    // Brustpanzer und Gürtel
+    polyFill(G, [[lean * 0.85 - 20, top + 6], [lean * 0.85 + 22, top + 6], [lean * 0.4 + 20, hip - 10], [lean * 0.4 - 19, hip - 10]], ORC_IR);
+    for (let x = Math.round(lean * 0.6 - 16); x <= lean * 0.6 + 18; x += 7) G.set(x, top + 14, 'I');
+    for (let y = hip - 6; y <= hip - 1; y++) for (let x = -23; x <= 24; x++) G.set(x, y, y === hip - 6 || y === hip - 1 ? 'k' : 'l');
+    part(G, { ax: 3, ay: 3, rows: ['.kkkkk.', 'kWWWWWk', 'kWkWkWk', 'kWWWWWk', '.kWkWk.', '..kkk..'] }, 0, hip - 3);
+  }
+
+  function krKopf(G, h, stun) {
+    blob(G, h[0], h[1], 12, 11, ORC_SK);
+    for (let y = h[1] + 3; y <= h[1] + 9; y++) for (let x = h[0] - 4; x <= h[0] + 12; x++) G.set(x, y, x === h[0] + 12 || y === h[1] + 9 ? 'k' : x > h[0] + 6 ? 's' : 't');
+    // Hauer
+    for (const tx of [h[0] + 3, h[0] + 9]) for (let k = 0; k < 6; k++) { G.set(tx, h[1] + 4 - k, k === 5 ? 'k' : 'W'); G.set(tx + 1, h[1] + 4 - k, k === 5 ? 'k' : 'w'); }
+    // Helmband und Irokese
+    for (let x = h[0] - 12; x <= h[0] + 10; x++) { G.set(x, h[1] - 8, 'k'); G.set(x, h[1] - 7, 'I'); G.set(x, h[1] - 6, 'i'); G.set(x, h[1] - 5, 'k'); }
+    for (let i = 0; i < 6; i++) tri(G, [h[0] - 10 + i * 4, h[1] - 9], [h[0] - 7 + i * 4, h[1] - 9], [h[0] - 9 + i * 4, h[1] - 17 - (i === 2 || i === 3 ? 4 : 0)], 'R');
+    // Auge, darüber finsterer Brauenwulst
+    for (let x = h[0] + 3; x <= h[0] + 9; x++) G.set(x, h[1] - 3, 'T');
+    G.set(h[0] + 6, h[1] - 1, stun ? 'E' : 'e'); G.set(h[0] + 7, h[1] - 1, stun ? 'E' : 'e'); G.set(h[0] + 6, h[1], stun ? 'E' : 'e');
+  }
+
+  function krSchild(G, c, flat) {
+    const [cx, cy] = c;
+    if (flat) {                     // liegt am Boden
+      polyFill(G, [[cx - 36, cy - 5], [cx + 36, cy - 5], [cx + 36, cy + 5], [cx - 36, cy + 5]], ORC_WD);
+      for (const x of [cx - 35, cx, cx + 34]) for (let y = cy - 4; y <= cy + 4; y++) G.set(x, y, 'i');
+      return;
+    }
+    polyFill(G, [[cx - 8, cy - 36], [cx + 8, cy - 33], [cx + 8, cy + 35], [cx - 8, cy + 38]], ORC_WD);
+    for (const y of [cy - 33, cy, cy + 34]) for (let x = cx - 7; x <= cx + 7; x++) { G.set(x, y, 'I'); G.set(x, y + 1, 'i'); }
+    for (const y of [cy - 24, cy + 22]) tri(G, [cx + 8, y - 4], [cx + 8, y + 4], [cx + 17, y], 'I');
+    part(G, { ax: 4, ay: 5, rows: ['..kkkkk..', '.kWWWWWk.', 'kWWWWWWWk', 'kWkkWkkWk', 'kWkkWkkWk', 'kWWWkWWWk', '.kWWWWWk.', '..kWkWk..', '...kkk...'] }, cx, cy - 14);
+  }
+
+  function krHammer(G, hand, head) {
+    chain(G, [[hand, head, 2, ORC_WD]]);
+    const a = Math.atan2(head[1] - hand[1], head[0] - hand[0]) + Math.PI / 2;
+    const corners = [[-14, -9], [14, -9], [14, 9], [-14, 9]].map((p) => { const r = rotP(p, a); return [head[0] + r[0], head[1] + r[1]]; });
+    polyFill(G, corners, ORC_IR);
+  }
+
+  /** o: { ph, lean, hip, head, sh (Schild), shFlat, hand, hammer, stun, legs: [[knie, fuß] hinten, vorn] } */
+  function kragg(G, o) {
+    const hip = o.hip ?? -44, lean = o.lean || 0, top = hip - 48;
+    const ph = o.ph || 0;
+    const legs = o.legs || [[[-13 - ph * 5, -22], [-12 - ph * 8, -4]], [[13 + ph * 5, -22], [15 + ph * 8, -4]]];
+    if (o.shFlat) krSchild(G, o.sh, true);
+    // hinteres Bein, hinterer Arm mit Hammer
+    chain(G, [[[-9, hip], legs[0][0], 6.5, ['C', 'c', 'c']], [legs[0][0], legs[0][1], 6, ['C', 'c', 'c']]]);
+    polyFill(G, [[legs[0][1][0] - 9, legs[0][1][1] - 4], [legs[0][1][0] + 9, legs[0][1][1] - 4], [legs[0][1][0] + 10, 0], [legs[0][1][0] - 9, 0]], ['F', 'F', 'F'], { flat: true });
+    const shB = [lean - 18, top + 8];
+    if (o.hammer) {
+      if (!o.hammerFront) krHammer(G, o.hand, o.hammer);
+      chain(G, [[shB, o.elbow || [shB[0] - 6, shB[1] + 18], 6.5, ORC_SKd], [o.elbow || [shB[0] - 6, shB[1] + 18], o.hand, 5.5, ORC_SKd]]);
+      blob(G, o.hand[0], o.hand[1], 6, 5, ORC_SKd);
+    }
+    // vorderes Bein
+    chain(G, [[[10, hip], legs[1][0], 6.8, ['C', 'C', 'c']], [legs[1][0], legs[1][1], 6.2, ['C', 'C', 'c']]]);
+    polyFill(G, [[legs[1][1][0] - 8, legs[1][1][1] - 4], [legs[1][1][0] + 11, legs[1][1][1] - 4], [legs[1][1][0] + 12, 0], [legs[1][1][0] - 8, 0]], ['F', 'F', 'F'], { flat: true });
+    krRumpf(G, hip, top, lean);
+    if (o.hammer && o.hammerFront) krHammer(G, o.hand, o.hammer);
+    // Schulterpanzer mit Dornen
+    blob(G, lean + 14, top + 2, 13, 8, ORC_IR);
+    tri(G, [lean + 8, top - 5], [lean + 13, top - 5], [lean + 10, top - 16], 'I');
+    tri(G, [lean + 17, top - 4], [lean + 22, top - 3], [lean + 23, top - 13], 'I');
+    krKopf(G, o.head || [lean + 10, top - 8], o.stun);
+    // vorderer Arm und Schild
+    if (!o.shFlat) {
+      const shF = [lean + 16, top + 8];
+      chain(G, [[shF, [o.sh[0] - 6, o.sh[1] + 2], 6.5, ORC_SK]]);
+      krSchild(G, o.sh, false);
+    } else {
+      chain(G, [[[lean + 12, top + 8], [lean + 8, top + 30], 6.5, ORC_SK], [[lean + 8, top + 30], [lean + 4, top + 50], 5.5, ORC_SK]]);
+    }
+  }
+
+  FRAMES.kragg = {};
+  [1, 0, -1, 0].forEach((ph, i) => {
+    FRAMES.kragg['walk' + i] = (G) => kragg(G, { ph, lean: i % 2 ? 1 : 0, sh: [34, -62], hand: [-26, -54], hammer: [-38, -22] });
+  });
+  Object.assign(FRAMES.kragg, {
+    bashWind: (G) => kragg(G, { lean: -6, sh: [24, -66], hand: [-30, -56], hammer: [-44, -26] }),
+    bash: (G) => kragg(G, { lean: 10, ph: 0.6, sh: [46, -62], hand: [-20, -52], hammer: [-32, -20] }),
+    hammerWind: (G) => kragg(G, { lean: -5, sh: [30, -60], elbow: [-30, -110], hand: [-16, -126], hammer: [-32, -150] }),
+    hammer: (G) => kragg(G, { lean: 8, ph: 0.5, sh: [28, -66], elbow: [14, -70], hand: [36, -46], hammer: [62, -12], hammerFront: true }),
+    chargeWind: (G) => kragg(G, { hip: -38, lean: 14, head: [36, -76], sh: [46, -50], hand: [-16, -48], hammer: [-34, -26],
+      legs: [[[-20, -20], [-26, -4]], [[22, -20], [26, -4]]] }),
+    charge: (G) => kragg(G, { hip: -36, lean: 22, head: [44, -70], sh: [54, -46], hand: [-10, -44], hammer: [-30, -26],
+      legs: [[[-24, -16], [-34, -6]], [[24, -24], [30, -4]]] }),
+    stunned: (G) => kragg(G, { hip: -40, lean: 12, head: [38, -80], stun: true, shFlat: true, sh: [-44, -6],
+      legs: [[[-16, -20], [-14, -4]], [[16, -20], [18, -4]]] }),
+    stagger: (G) => kragg(G, { lean: -9, ph: -0.4, head: [-2, -102], sh: [26, -70], hand: [-34, -60], hammer: [-48, -32] }),
+    dead: (G) => kragg(G, { hip: -30, lean: 24, head: [50, -56], stun: true, shFlat: true, sh: [-44, -6],
+      legs: [[[-18, -14], [-22, -4]], [[18, -14], [24, -4]]] }),
+  });
+
+  /* ---------------- Baal: Thron, sitzend, Krieger, wahre Gestalt, Faust ---------------- */
+  PAL.baal = {
+    k: '#0a0204', A: '#d0482e', S: '#a8301e', s: '#7a1a14', t: '#4e0c0a', T: '#2a0404',
+    I: '#3e3038', i: '#241a20', j: '#120a0e', Y: '#ffd34a', G: '#c89a3a', g: '#7a5a20',
+    H: '#e8dcc8', h: '#a89880', v: '#6a5a48', N: '#6a1a1e', n: '#420c10', o: '#200406',
+    e: '#ffd34a', E: '#ffffff', F: '#ffb35a', f: '#ff5a1e', B: '#2a1418', b: '#ff6a2a', W: '#e8dcc8',
+    X: '#54444c', x: '#382a32', z: '#1e161a', m: '#140608',
+  };
+  PAL.baalthrone = PAL.baal; PAL.baalcolossus = PAL.baal; PAL.baalfist = PAL.baal;
+  Object.assign(GRID, {
+    baal: [300, 260, 150, 240],
+    baalthrone: [240, 230, 120, 220],
+    baalcolossus: [480, 380, 240, 340],
+    baalfist: [90, 80, 45, 40],
+  });
+  const BSK = ['A', 'S', 's'], BSKd = ['s', 't', 'T'], BWING = ['N', 'n', 'o'], BSTONE = ['X', 'x', 'z'];
+
+  // Kopf (von vorn), Kinn bei (cx, cy), Maßstab s: Hörner, Goldkrone, glühende Augen
+  function baalHeadPx(G, cx, cy, s, o = {}) {
+    const P = (x, y) => [cx + x * s, cy + y * s];
+    for (const d of [-1, 1]) {
+      chain(G, [[P(d * 9, -24), P(d * 22, -34), 4.2 * s, ['H', 'h', 'v']], [P(d * 22, -34), P(d * 33, -44), 3 * s, ['H', 'h', 'v']], [P(d * 33, -44), P(d * 37, -55), 1.8 * s, ['H', 'h', 'v']]]);
+    }
+    polyFill(G, [P(-12, 0), P(12, 0), P(14, -22), P(9, -30), P(-9, -30), P(-14, -22)], BSK);
+    // Brauenwulst, Augen, Maul
+    polyFill(G, [P(-14, -21), P(14, -21), P(13, -18), P(-13, -18)], ['s', 't', 't'], { flat: true });
+    for (const d of [-1, 1]) polyFill(G, [P(d * 3, -17), P(d * 10, -17), P(d * 10, -14), P(d * 3, -14)], ['e', 'e', 'e'], { flat: true });
+    const mo = o.roar ? 6 : 3;
+    polyFill(G, [P(-6, -9), P(6, -9), P(6, -9 + mo), P(-6, -9 + mo)], ['m', 'm', 'm'], { flat: true });
+    for (let i = -2; i <= 2; i++) { const p = P(i * 2.4, -9); G.set(Math.round(p[0]), Math.round(p[1]) + 1, 'W'); }
+    // Goldkrone
+    for (let i = 0; i < 5; i++) tri(G, P(-10 + i * 5, -29), P(-7 + i * 5, -29), P(-8.5 + i * 5, -37 - (i === 2 ? 4 : 0)), 'Y');
+  }
+
+  function baalWingsPx(G, sc, spread, cx = 0, cy = 0) {
+    for (const d of [-1, 1]) {
+      const P = (x, y) => [cx + d * x * sc, cy + y * sc];
+      polyFill(G, [P(20, -150), P(120 + spread * 60, -230), P(190 + spread * 80, -170), P(150 + spread * 60, -120), P(120 + spread * 40, -60), P(40, -90)], BWING);
+      chain(G, [[P(20, -150), P(120 + spread * 60, -230), 2.2 * sc + 0.6, ['N', 'N', 'n']], [P(120 + spread * 60, -230), P(190 + spread * 80, -170), 1.4 * sc + 0.6, ['N', 'N', 'n']]]);
+      chain(G, [[P(120 + spread * 60, -230), P(150 + spread * 60, -120), 0.8 * sc + 0.5, ['n', 'n', 'o']], [P(120 + spread * 60, -230), P(120 + spread * 40, -60), 0.8 * sc + 0.5, ['n', 'n', 'o']]]);
+    }
+  }
+
+  // sitzend auf dem Thron (bereits im Thronmaßstab 0,85)
+  function baalSitting(G, cast) {
+    const K = 0.425;                                       // Einheiten der Code-Zeichnung → Pixel
+    baalWingsPx(G, K, 0.2);
+    for (const d of [-1, 1]) {
+      chain(G, [[[d * 21, -54], [d * 30, -27], 7, BSKd], [[d * 30, -27], [d * 28, -6], 6.5, BSKd]]);
+      polyFill(G, [[d * 28 - 9, -7], [d * 28 + 9, -7], [d * 28 + 10, 0], [d * 28 - 10, 0]], ['j', 'j', 'j'], { flat: true });
+    }
+    polyFill(G, [[-34, -64], [34, -64], [34, -49], [-34, -49]], ['I', 'i', 'j']);
+    polyFill(G, [[-30, -55], [30, -55], [36, -115], [17, -128], [-17, -128], [-36, -115]], BSK);
+    for (let i = 0; i < 3; i++) for (let x = -16; x <= 16; x++) G.set(x, -72 - i * 13, x % 8 === 0 ? 't' : 's');
+    for (const d of [-1, 1]) blob(G, d * 13, -105, 13, 9, d > 0 ? ['A', 'S', 's'] : ['S', 's', 't']);
+    for (let y = -112; y >= -128; y--) G.set(0, y + 18, 't');
+    polyFill(G, [[-38, -115], [38, -115], [30, -132], [-30, -132]], ['I', 'i', 'j']);
+    for (let x = -38; x <= 38; x++) G.set(x, -116, 'G');
+    chain(G, [[[34, -115], [60, -89], 6.5, BSKd], [[60, -89], [64, -73], 6, BSKd]]);
+    blob(G, 64, -71, 8, 7, BSK);
+    const el = cast ? [-64, -110] : [-60, -89], ha = cast ? [-51, -123] : [-64, -73];
+    chain(G, [[[-34, -115], el, 6.5, BSKd], [el, ha, 6, BSKd]]);
+    blob(G, ha[0], ha[1], 8, 7, BSK);
+    if (cast) blob(G, ha[0], ha[1] - 12, 6, 6, ['F', 'F', 'f']);
+    baalHeadPx(G, 0, -128, 1.06, { roar: cast });
+    void K;
+  }
+
+  // Krieger (Fußpunkt = Boden, schaut nach rechts). o: { ph, lean, sw (Schwertwinkel), spread }
+  function baalKrieger(G, o) {
+    const ph = o.ph || 0, ln = o.lean || 0;
+    baalWingsPx(G, 0.31, o.spread || 0, ln * 0.5, 0);
+    chain(G, [[[-8, -55], [-12 - ph * 5, -28], 6, BSKd], [[-12 - ph * 5, -28], [-9 - ph * 7, -6], 5.5, BSKd]]);
+    polyFill(G, [[-9 - ph * 7 - 7, -7], [-9 - ph * 7 + 7, -7], [-9 - ph * 7 + 8, 0], [-9 - ph * 7 - 7, 0]], ['j', 'j', 'j'], { flat: true });
+    chain(G, [[[-13 + ln, -97], [-20 + ln, -79], 5, BSKd], [[-20 + ln, -79], [-15 + ln, -64], 4.5, BSKd]]);
+    chain(G, [[[8, -55], [12 + ph * 5, -28], 6.2, ['S', 's', 't']], [[12 + ph * 5, -28], [11 + ph * 7, -6], 5.8, ['S', 's', 't']]]);
+    polyFill(G, [[11 + ph * 7 - 7, -7], [11 + ph * 7 + 8, -7], [11 + ph * 7 + 9, 0], [11 + ph * 7 - 7, 0]], ['j', 'j', 'j'], { flat: true });
+    polyFill(G, [[-17, -61], [17, -61], [17, -53], [-17, -53]], ['I', 'i', 'j']);
+    for (let x = -17; x <= 17; x++) G.set(x, -61, 'G');
+    polyFill(G, [[-16, -58], [16, -58], [21 + ln, -96], [10 + ln, -104], [-10 + ln, -104], [-21 + ln, -96]], BSK);
+    for (const y of [-70, -78, -86]) for (let x = -9; x <= 9; x++) G.set(x + Math.round(ln * (-y - 58) / 46), y, 's');
+    for (const d of [-1, 1]) blob(G, d * 8 + ln * 0.8, -89, 8, 6, d > 0 ? ['A', 'S', 's'] : ['S', 's', 't']);
+    polyFill(G, [[-24 + ln, -96], [24 + ln, -96], [18 + ln, -107], [-18 + ln, -107]], ['I', 'i', 'j']);
+    for (let x = -24; x <= 24; x++) G.set(x + ln, -97, 'G');
+    baalHeadPx(G, 3 + ln, -105, 0.75, { roar: o.roar });
+    // Schwertarm mit Flammenklinge
+    const sw = o.sw ?? 0.3, sh = [14 + ln, -98];
+    const hand = [sh[0] + Math.cos(sw) * 15 + 4, sh[1] + Math.sin(sw) * 15 + 8];
+    const tip = [hand[0] + Math.cos(sw) * 64, hand[1] + Math.sin(sw) * 64];
+    chain(G, [[sh, [sh[0] + 4, sh[1] + 12], 5, BSK], [[sh[0] + 4, sh[1] + 12], hand, 4.5, BSK]]);
+    chain(G, [[hand, tip, 3.4, ['B', 'B', 'B']]]);
+    crack(G, [[hand[0] + Math.cos(sw) * 4 - Math.sin(sw), hand[1] + Math.sin(sw) * 4 + Math.cos(sw)], [tip[0] - Math.sin(sw), tip[1] + Math.cos(sw)]], 'f', null);
+    crack(G, [[hand[0] + Math.cos(sw) * 4, hand[1] + Math.sin(sw) * 4], tip], 'b', null);
+    chain(G, [[[hand[0] - Math.sin(sw) * 6, hand[1] + Math.cos(sw) * 6], [hand[0] + Math.sin(sw) * 6, hand[1] - Math.cos(sw) * 6], 1.5, ['Y', 'G', 'g']]]);
+    blob(G, hand[0], hand[1], 5, 4, BSK);
+  }
+
+  // wahre Gestalt: Rumpf, Flügel, offener Brustkorb, Kopf (Arme zeichnet das Spiel)
+  function baalKoloss(G, roar) {
+    baalWingsPx(G, 0.9, 0.4);
+    polyFill(G, [[-100, 24], [100, 24], [115, -130], [75, -170], [-75, -170], [-115, -130]], BSK);
+    for (let i = 0; i < 4; i++) for (let x = -55; x <= 55; x++) G.set(x, -30 - i * 21, x % 9 === 0 ? 't' : 's');
+    polyFill(G, [[-75, -150], [75, -150], [60, -180], [-60, -180]], ['I', 'i', 'j']);
+    for (let x = -75; x <= 75; x++) { G.set(x, -151, 'G'); G.set(x, -150, 'g'); }
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) G.set(sx * (20 + i * 18), -164, 'Y');
+    blob(G, 0, -124, 23, 20, ['o', 'o', 'o']);
+    for (let i = -2; i <= 2; i++) chain(G, [[[i * 9, -145], [i * 11, -124], 1.6, ['W', 'W', 'h']], [[i * 11, -124], [i * 9, -103], 1.6, ['W', 'h', 'h']]]);
+    baalHeadPx(G, 0, -176, 2.6, { roar });
+  }
+
+  function baalThronPx(G, broken) {
+    if (broken) {
+      polyFill(G, [[-85, 0], [-30, 0], [-40, -75], [-65, -115], [-80, -60]], BSTONE);
+      polyFill(G, [[30, 0], [85, 0], [75, -55], [60, -130], [45, -70]], BSTONE);
+      for (const [x, y] of [[-55, -40], [-48, -80], [62, -50], [56, -100]]) crack(G, [[x, y], [x + 5, y + 8], [x + 2, y + 16]], 'z', null);
+      return;
+    }
+    polyFill(G, [[-68, 0], [68, 0], [64, -162], [47, -183], [30, -170], [0, -196], [-30, -170], [-47, -183], [-64, -162]], BSTONE);
+    for (let i = 0; i < 5; i++) {
+      const x = -42 + i * 21;
+      blob(G, x, -153, 4, 5, ['W', 'W', 'h']);
+      G.set(x - 2, -154, 'k'); G.set(x + 1, -154, 'k');
+    }
+    for (const d of [-1, 1]) polyFill(G, [[d * 51, -77], [d * 81, -77], [d * 81, 0], [d * 51, 0]].map(([x, y]) => [x, y]), BSTONE);
+    for (let x = -51; x <= 51; x++) { G.set(x, -52, 'G'); G.set(x, -51, 'g'); }
+    for (const d of [-1, 1]) for (let x = 51; x <= 81; x++) G.set(d * x, -77, 'X');
+  }
+
+  function baalFaust(G) {
+    blob(G, 0, 0, 25, 21, BSK);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 8; k++) G.set(-17 + i * 9, 7 + k, k === 7 ? 'k' : 't');
+    blob(G, 8, -9, 9, 5, ['A', 'A', 'S']);
+    for (let x = -20; x <= 20; x++) { G.set(x, -21, 'k'); G.set(x, -20, 'G'); G.set(x, -19, 'Y'); G.set(x, -18, 'g'); }
+  }
+
+  FRAMES.baalthrone = { intact: (G) => baalThronPx(G, false), broken: (G) => baalThronPx(G, true) };
+  FRAMES.baal = {
+    sit: (G) => baalSitting(G, false),
+    sitCast: (G) => baalSitting(G, true),
+    walk0: (G) => baalKrieger(G, { ph: 1 }),
+    walk1: (G) => baalKrieger(G, { ph: -1 }),
+    comboWind: (G) => baalKrieger(G, { lean: -3, sw: -2.0 }),
+    comboWind2: (G) => baalKrieger(G, { lean: -2, sw: -1.6 }),
+    combo: (G) => baalKrieger(G, { lean: 4, ph: 0.5, sw: 0.9 }),
+    stompWind: (G) => baalKrieger(G, { lean: -3, ph: -0.8, sw: 0.4, roar: true }),
+    rowWind: (G) => baalKrieger(G, { sw: -1.4, roar: true }),
+    stagger: (G) => baalKrieger(G, { lean: -7, sw: 1.6, spread: 0.6 }),
+  };
+  FRAMES.baalcolossus = { torso: (G) => baalKoloss(G, false), roar: (G) => baalKoloss(G, true) };
+  FRAMES.baalfist = { fist: (G) => baalFaust(G) };
+
   /* ---------------- Export: Bögen im festen Raster ---------------- */
   const COLS = 8, MARGIN = 2;
   // Dateinamen der Farbvarianten pro Figur (Basis + Variante)
@@ -2079,8 +2717,9 @@ const SpriteGen = (() => {
     for (const v of Object.keys(VARIANTS[t])) VARIANT_FILES[t][v] = `${t}-${v.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}.png`;
   }
 
-  function rasterize(fn) {
-    const G = new Grid(160, 128, 80, 112);
+  // size: [Breite, Höhe, Ursprung x, Ursprung y] – Bosse brauchen ein größeres Raster (GRID)
+  function rasterize(fn, size = [160, 128, 80, 112]) {
+    const G = new Grid(size[0], size[1], size[2], size[3]);
     fn(G);
     let x0 = G.w, x1 = -1, y0 = G.h, y1 = -1;
     for (let r = 0; r < G.h; r++) for (let c = 0; c < G.w; c++) {
@@ -2101,7 +2740,7 @@ const SpriteGen = (() => {
   function layout(type) {
     if (cache[type]) return cache[type];
     const names = Object.keys(FRAMES[type]);
-    const imgs = names.map((n) => rasterize(FRAMES[type][n]));
+    const imgs = names.map((n) => rasterize(FRAMES[type][n], GRID[type]));
     let left = 0, right = 0, up = 0, down = 0;
     for (const im of imgs) {
       left = Math.max(left, im.ax); right = Math.max(right, im.w - im.ax);

@@ -21,7 +21,7 @@ const I18N = {
     'title.tagline': 'Halte stand gegen die Horden der Nacht',
     'title.record': 'Rekord: {score} Punkte · beste Welle {wave}',
     'title.version': 'v{v}',
-    'title.update': 'FALL OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'BEASTS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     // Menüs (js/menu.js)
     'menu.start': 'Kampf beginnen',
@@ -579,7 +579,7 @@ const I18N = {
     'title.tagline': 'Hold the line against the hordes of the night',
     'title.record': 'High score: {score} points · best wave {wave}',
     'title.version': 'v{v}',
-    'title.update': 'FALL OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'BEASTS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     'menu.start': 'Begin the battle',
     'menu.scores': 'Hall of Legends',

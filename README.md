@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7**
+Aktuelle Version: **v0.8**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -206,6 +206,7 @@ Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeic
 Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jedem Grafikprogramm (Aseprite, GIMP, Photoshop …) bearbeiten oder ersetzen – einfach die Datei überschreiben und das Spiel neu laden.
 
 - **Ein Bogen pro Figur** (`player.png` und `axeman.png` für die beiden Barbaren, `ghoul.png`, `werewolf.png`, `treant.png` … sowie die Schilde `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): alle Animationsbilder in einem Raster aus gleich großen Zellen, zeilenweise von links nach rechts. Alle Figuren einer Kampfrolle haben dieselben Bildnamen.
+- **Bosse:** eigene Bögen mit wenigen Schlüsselposen – `idol.png` (Blutgötze: Körper, mit Rissen für Phase 2) und `idolarm.png` (sein vorderer Arm, Fußpunkt = Schulter), `queen.png` (Spinnenkönigin, Fußpunkt = Körpermitte), `hydrahead.png` (Neben- und Hauptkopf der Hydra, Fußpunkt = Halsansatz; die Hälse zeichnet das Spiel), `kragg.png`, `baal.png` (sitzend und als Krieger), `baalthrone.png` (Thron ganz und zerstört), `baalcolossus.png` (wahre Gestalt ohne Arme) und `baalfist.png`. Fehlt ein Boss-Bogen, zeichnet das Spiel den Boss wie bisher selbst.
 - **1 Bildpixel = 1 Spielpixel.** Alle Figuren schauen nach **rechts**; nach links spiegelt das Spiel selbst.
 - **Fußpunkt:** In jeder Zelle steht die Figur an derselben Stelle auf dem Boden. Zellgröße (`cell`), Fußpunkt (`foot`), Bilder pro Zeile (`cols`) und die Reihenfolge der Bilder (`frames`) stehen in `assets/sprites/manifest.js`.
 - **Vorlagen:** `assets/sprites/guides/*-guide.png` zeigen jeden Bogen vergrößert mit Bildnamen, Bodenlinie und rot markiertem Fußpunkt.
@@ -215,6 +216,12 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
+
+### v0.8 – Beasts of Baal: handgepixelte Bosse
+
+- Alle fünf Bosse sind jetzt **handgepixelte Sprites** aus dem Sprite-Generator statt Laufzeit-Zeichnungen – im selben Stil wie die übrigen Monster, mit Schlüsselposen: Blutgötze (Körper mit Rissen in Phase 2, eigener Arm für Wurf und Faustschlag), Spinnenkönigin (hängend, Stich, Laufen, Sprung, feststeckend), Hydraköpfe (geschlossen, offen, Biss; Hauptkopf mit Knochenkrone), Kragg (Laufen, Schildstoß, Hammer, Ansturm, betäubt) und Baal (auf dem Thron, Krieger, wahre Gestalt und Fäuste).
+- Treffer-Blitz, Auftauchen und Verblassen funktionieren ohne Auslesen der Bilddateien und damit auch per Doppelklick (`file://`); fehlt ein Bogen, zeichnet das Spiel den Boss wie zuvor selbst.
+- Die Boss-Parade im Abspann zeigt die neuen Sprites. Der Generator kennt jetzt eigene Rastergrößen für große Figuren; Vorlagen für alle Boss-Bögen liegen in `assets/sprites/guides/`.
 
 ### v0.7 – Fall of Baal: Bosse, Spielende, New Game+
 
@@ -348,7 +355,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 
 ## English
 
-Current version: **v0.7**
+Current version: **v0.8**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -552,6 +559,7 @@ Make the top 10 and you carve your name into the list at the end of a run (up to
 Every character lives as a PNG sheet in `assets/sprites/` and can be edited or replaced with any image editor (Aseprite, GIMP, Photoshop …) – just overwrite the file and reload the game.
 
 - **One sheet per character** (`player.png` and `axeman.png` for the two barbarians, `ghoul.png`, `werewolf.png`, `treant.png` … plus the shields `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): all animation frames in a grid of equally sized cells, row by row from left to right. All characters of a combat role share the same frame names.
+- **Bosses:** sheets of their own with a few key poses – `idol.png` (Blood Idol: body, cracked for phase 2) and `idolarm.png` (its front arm, foot point = shoulder), `queen.png` (Brood Queen, foot point = body centre), `hydrahead.png` (the Hydra’s lesser and great head, foot point = neck joint; the game draws the necks), `kragg.png`, `baal.png` (seated and as a warrior), `baalthrone.png` (throne whole and shattered), `baalcolossus.png` (true form without arms) and `baalfist.png`. If a boss sheet is missing, the game draws the boss itself as before.
 - **1 image pixel = 1 game pixel.** All characters face **right**; the game mirrors them for facing left.
 - **Foot point:** in every cell the character stands on the ground at the same spot. Cell size (`cell`), foot point (`foot`), frames per row (`cols`) and frame order (`frames`) are listed in `assets/sprites/manifest.js`.
 - **Guides:** `assets/sprites/guides/*-guide.png` show each sheet enlarged with frame names, ground line and the foot point marked in red.
@@ -561,6 +569,12 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
+
+#### v0.8 – Beasts of Baal: hand-pixelled bosses
+
+- All five bosses are now **hand-pixelled sprites** from the sprite generator instead of runtime drawings – in the same style as every other monster, with key poses: the Blood Idol (body cracked in phase 2, its own arm for throws and fist slams), the Brood Queen (hanging, stab, walking, leap, stuck), the Hydra heads (closed, open, bite; the great head with a bone crown), Kragg (walk, shield bash, hammer, charge, stunned) and Baal (on the throne, as a warrior, his true form and fists).
+- Hit flash, rising from the ground and fading out work without reading the image files, so they also run with a double-click (`file://`); if a sheet is missing, the game draws the boss itself as before.
+- The boss parade in the credits shows the new sprites. The generator now supports custom grid sizes for large figures; guides for every boss sheet live in `assets/sprites/guides/`.
 
 #### v0.7 – Fall of Baal: bosses, an ending, New Game+
 

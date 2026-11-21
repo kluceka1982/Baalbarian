@@ -10,6 +10,9 @@
 
    makeBossArt(H) bekommt Hilfen aus js/render.js und liefert
      back(c, b, t), body(c, b, t), front(c, b, t)   je Boss
+     sprite(c, b, t)      Boss aus Sprite-Bögen (assets/sprites/, erzeugt von
+                          tools/sprite-generator.js); false = Code-Zeichnung
+     portrait(id)         Bildnis aus Sprites für den Abspann (oder null)
      shot(c, s, t)        Geschosse der Bosse
      hazard(c, h, t, warnOnly)   Gefahren der Bosse
    ========================================================= */
@@ -153,6 +156,185 @@ function makeBossArt(H) {
     if (b.act === 'throwWind' && b.arm > 0.3) skull(c, a.hx, a.hy - 40, 14, 0, t);
     c.restore();
   }
+
+  /* ---- Götze als Sprite (assets/sprites/idol.png, idolarm.png) ----
+     Bilddateien werden nie ausgelesen (file://): direkt zeichnen, Treffer-Blitz über die
+     weiße Silhouette, Verblassen per Bayer-Maske. Fehlt ein Bogen, gilt die Code-Zeichnung. */
+  // Sprite an einem Fußpunkt zeichnen (Einheiten); im Todeskampf per Bayer-Maske verblassend
+  function spr(c, s, x, y, b) {
+    if (!s) return;
+    const a = b && b.dead ? clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1) : 1;
+    if (a < 1) H.drawSpriteDissolve(c, s, x, y, a);
+    else H.drawSpriteAt(c, s, x, y);
+  }
+  // nur oberhalb des Bodens zeichnen (Auftauchen, Versinken)
+  function clipGround(c, fn) {
+    c.save();
+    c.beginPath(); c.rect(Arena.l - 400, -200, Arena.r - Arena.l + 800, G + 8 + 200); c.clip();
+    fn();
+    c.restore();
+  }
+  // Bildnis für den Abspann aus mehreren Sprites (x/y in Bildpixeln relativ zum Fußpunkt), ohne Auslesen
+  function composePortrait(layers, scale) {
+    layers = layers.filter((l) => l.s);
+    if (!layers.length) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const l of layers) {
+      const lx = l.x - l.s.ax, ly = l.y - l.s.ay;
+      x0 = Math.min(x0, lx); y0 = Math.min(y0, ly);
+      x1 = Math.max(x1, lx + l.s.cv.width); y1 = Math.max(y1, ly + l.s.cv.height);
+    }
+    const full = document.createElement('canvas');
+    full.width = x1 - x0; full.height = y1 - y0;
+    const fc = full.getContext('2d');
+    for (const l of layers) fc.drawImage(l.s.cv, l.x - l.s.ax - x0, l.y - l.s.ay - y0);
+    if (scale === 1) return full;
+    const out = document.createElement('canvas');
+    out.width = Math.ceil(full.width * scale); out.height = Math.ceil(full.height * scale);
+    const oc = out.getContext('2d');
+    oc.imageSmoothingEnabled = false;
+    oc.drawImage(full, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  const IDOL_SHOULDER = [-100, -232];            // Schulter in Einheiten (Götze schaut nach links)
+  const idolReady = () => Sprites.has('idol', 'body0') && Sprites.has('idolarm', 'rest');
+
+  function goetzeArmFrame(b) {
+    if (b.fist < 0) return 'fistSlam';
+    if (b.fist > 0.5) return 'fistUp';
+    if (b.fist > 0) return 'raise';
+    if (b.act === 'throwWind' && b.arm > 0.6) return 'throw';
+    return b.arm > 0.25 ? 'raise' : 'rest';
+  }
+
+  function goetzeSprite(c, b, t) {
+    if (!idolReady()) return false;
+    const p2 = b.phase > 0 || b.dead;
+    const rise = (1 - b.introK) * 440, sink = b.dead ? Math.pow(b.dieT, 2) * 34 : 0;
+    const x = b.x + shakeOf(b), y = G + rise + sink;
+    const o = { flip: true, white: b.flash > 0 };
+    const body = Sprites.get('idol', (p2 ? 'cracked' : 'body') + (Math.floor(b.anim * 1.6) % 2), o);
+    const arm = Sprites.get('idolarm', goetzeArmFrame(b), o);
+    clipGround(c, () => {
+      spr(c, body, x, y, b);
+      spr(c, arm, x + IDOL_SHOULDER[0], y + IDOL_SHOULDER[1], b);
+    });
+    return true;
+  }
+
+  // Bildnis für den Abspann: Körper und ruhender Arm, auf halbe Größe verkleinert
+  function goetzePortrait() {
+    if (!idolReady()) return null;
+    return composePortrait([
+      { s: Sprites.get('idol', 'body0', { flip: true }), x: 0, y: 0 },
+      { s: Sprites.get('idolarm', 'rest', { flip: true }), x: IDOL_SHOULDER[0] / 2, y: IDOL_SHOULDER[1] / 2 },
+    ], 0.5);
+  }
+
+  /* ---- Spinnenkönigin als Sprite (queen.png), Fußpunkt = Körpermitte ---- */
+  function queenFrame(b) {
+    if (b.dead) return 'dead';
+    if (!b.ground) {
+      if (b.mode === 'phase' && !b.thread) return 'leap';         // stürzt herab
+      if (b.act === 'stab') return 'stab';
+      return Math.floor(b.anim * 2.4) % 2 ? 'hang1' : 'hang0';
+    }
+    if (b.act === 'leapWind' || b.act === 'sprayWind' || b.act === 'lay') return 'crouch';
+    if (b.act === 'leap') return 'leap';
+    if (b.act === 'stuck') return 'stuck';
+    return Math.floor(b.anim * 6) % 2 ? 'walk1' : 'walk0';
+  }
+  function queenSprite(c, b, t) {
+    if (!Sprites.has('queen', 'walk0')) return false;
+    spr(c, Sprites.get('queen', queenFrame(b), { flip: b.facing < 0, white: b.flash > 0 }), b.x + shakeOf(b), b.y, b);
+    return true;
+  }
+  const queenPortrait = () => (Sprites.has('queen', 'hang0') ? composePortrait([{ s: Sprites.get('queen', 'hang0', { flip: true }), x: 0, y: 0 }], 1) : null);
+
+  /* ---- Moorhydra: Köpfe als Sprites (hydrahead.png), Hälse weiter im Code ---- */
+  const hydraSprites = () => Sprites.has('hydrahead', 'head');
+  function hydraOver(c, b, t) {
+    if (!hydraSprites()) return;
+    for (const h of hydraAll(b)) {
+      if ((!h.alive && h.s !== 'severed') || h.y > G + 50) continue;
+      const low = h.s === 'strike' || h.s === 'stuck';
+      const open = h.s === 'windup' || h.s === 'breathWind' || h.s === 'breath';
+      const name = (h.main ? 'main' : 'head') + (low ? 'Down' : open ? 'Open' : '');
+      const right = low ? h.tx >= h.bx : h.s === 'breathWind' || h.s === 'breath' ? h.side > 0 : g.player.x >= h.x;
+      spr(c, Sprites.get('hydrahead', name, { flip: !right, white: h.flash > 0 }), h.x, h.y, b);
+    }
+  }
+  function hydraPortrait() {
+    if (!hydraSprites()) return null;
+    return composePortrait([
+      { s: Sprites.get('hydrahead', 'head', { flip: true }), x: -44, y: 14 },
+      { s: Sprites.get('hydrahead', 'head'), x: 44, y: 14 },
+      { s: Sprites.get('hydrahead', 'mainOpen'), x: 0, y: 0 },
+    ], 1);
+  }
+
+  /* ---- Kragg als Sprite (kragg.png), Fußpunkt = Boden ---- */
+  function kraggFrame(b) {
+    if (b.dead) return 'dead';
+    switch (b.act) {
+      case 'bashWind': case 'bash': case 'hammerWind': case 'chargeWind': case 'charge': case 'stunned': case 'stagger':
+        return b.act;
+      case 'recover': return b.slam > 0 ? 'hammer' : 'walk0';
+    }
+    return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 6) % 4) : 'walk0';
+  }
+  function kraggSprite(c, b, t) {
+    if (!Sprites.has('kragg', 'walk0')) return false;
+    const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
+    clipGround(c, () => spr(c, Sprites.get('kragg', kraggFrame(b), { flip: b.facing < 0, white: b.flash > 0 }), b.x + shakeOf(b), G + sink, b));
+    return true;
+  }
+  const kraggPortrait = () => (Sprites.has('kragg', 'walk0') ? composePortrait([{ s: Sprites.get('kragg', 'walk0', { flip: true }), x: 0, y: 0 }], 1) : null);
+
+  /* ---- Baal: Thron, sitzend und Krieger ganz als Sprites; die wahre Gestalt mit
+     Rumpf und Fäusten als Sprites, die Arme dazwischen im Code (Code-Zeichnung gebacken) ---- */
+  const baalSprites = () => Sprites.has('baal', 'sit') && Sprites.has('baalthrone', 'intact') && Sprites.has('baalcolossus', 'torso') && Sprites.has('baalfist', 'fist');
+  const baalOff = (b) => b.slump * (BAAL.heartLo - BAAL.heartHi) + (1 - (b.rise === undefined ? 1 : b.rise)) * 200 + (b.dead ? b.dieT * b.dieT * 26 : 0);
+
+  function baalWarriorFrame(b) {
+    switch (b.act) {
+      case 'comboWind': return b.combo % 2 ? 'comboWind2' : 'comboWind';
+      case 'combo': case 'stompWind': case 'rowWind': case 'stagger': return b.act;
+    }
+    return b.vx ? (Math.floor((b.walkT || 0) * 5) % 2 ? 'walk1' : 'walk0') : 'walk0';
+  }
+  function baalSprite(c, b, t) {
+    if (!baalSprites() || b.form === 'colossus') return false;
+    const o = { white: b.flash > 0 };
+    if (b.form === 'throne') {
+      spr(c, Sprites.get('baalthrone', 'intact'), 960, G, b);
+      spr(c, Sprites.get('baal', b.hand > 0.3 ? 'sitCast' : 'sit', o), b.x, G, b);
+    } else {
+      spr(c, Sprites.get('baalthrone', 'broken'), 960, G, b);
+      spr(c, Sprites.get('baal', baalWarriorFrame(b), { ...o, flip: b.facing < 0 }), b.x + shakeOf(b), b.y, b);
+    }
+    return true;
+  }
+  // wahre Gestalt: Trümmer und Rumpf unter den (gebackenen) Armen, Fäuste darüber
+  function baalUnder(c, b, t) {
+    if (!baalSprites() || b.form !== 'colossus') return;
+    spr(c, Sprites.get('baalthrone', 'broken'), 960, G, b);
+    clipGround(c, () => spr(c, Sprites.get('baalcolossus', b.act === 'orbWind' ? 'roar' : 'torso', { white: b.flash > 0 }), 960 + shakeOf(b), G + baalOff(b), b));
+  }
+  function baalOver(c, b, t) {
+    if (!baalSprites() || b.form !== 'colossus') return;
+    const off = baalOff(b);
+    for (const f of b.fists) {
+      const x = f.s === 'up' ? 960 + f.side * 280 : f.x;
+      const y = f.s === 'stuck' ? G - 36 : f.s === 'raise' ? G - 330 + off : G - 150 + off;
+      spr(c, Sprites.get('baalfist', 'fist', { flip: f.side < 0, white: b.flash > 0 }), x, y, b);
+    }
+  }
+  const baalPortrait = () => (baalSprites() ? composePortrait([
+    { s: Sprites.get('baalthrone', 'intact'), x: 0, y: 0 },
+    { s: Sprites.get('baal', 'sit'), x: 0, y: 0 },
+  ], 0.5) : null);
 
   function goetzeFront(c, b, t) {
     if (b.dead && b.dieT > 2.2) return;
@@ -343,7 +525,7 @@ function makeBossArt(H) {
       }
       if (h.y > G + 50) continue;
       const ang = hydraNeck(c, h, h.main ? 40 : 30);
-      hydraHeadArt(c, h, ang, t);
+      if (!hydraSprites()) hydraHeadArt(c, h, ang, t);   // sonst Kopf-Sprites in hydraOver
     }
     // trübes Wasser vor den Hälsen
     rect(c, '#1a2a20', Arena.l - 40, G - 4, Arena.r - Arena.l + 80, 12);
@@ -580,23 +762,26 @@ function makeBossArt(H) {
     c.restore();
   }
 
-  function baalColossusArt(c, b, t) {
+  // armsOnly: Rumpf und Fäuste kommen als Sprites (baalUnder/baalOver), hier nur die Arme
+  function baalColossusArt(c, b, t, armsOnly) {
     const off = b.slump * (BAAL.heartLo - BAAL.heartHi) + (1 - (b.rise === undefined ? 1 : b.rise)) * 200 + (b.dead ? b.dieT * b.dieT * 26 : 0);
     c.save();
     c.beginPath(); c.rect(Arena.l - 40, -100, Arena.r - Arena.l + 80, G + 8 + 100); c.clip();
     c.translate(960 + shakeOf(b), G + off);
-    baalWings(c, 1.8, 0.4 + 0.08 * Math.sin(t * 1.2));
-    // Rumpf (der Unterleib steckt im Boden)
-    poly(c, BAALC.skinDk, [-200, 40, 200, 40, 230, -260, 150, -340, -150, -340, -230, -260]);
-    poly(c, BAALC.skin, [0, 40, 200, 40, 230, -260, 150, -340, 0, -340]);
-    for (let i = 0; i < 4; i++) rect(c, BAALC.skinDk, -110, -60 - i * 42, 220, 6);
-    // Brustkorb mit offenem Herzen
-    poly(c, BAALC.armor, [-150, -300, 150, -300, 120, -360, -120, -360]);
-    rect(c, BAALC.gold, -150, -302, 300, 8);
-    oval(c, '#2a0608', 0, -248, 46, 40);
-    for (let i = -2; i <= 2; i++) limb(c, BAALC.horn, 6, [i * 18, -290, i * 22, -248, i * 18, -206]);
-    // Kopf
-    c.save(); c.translate(0, -352); baalHead(c, 2.6, b.act === 'orbWind' ? 1 : 0.3); c.restore();
+    if (!armsOnly) {
+      baalWings(c, 1.8, 0.4 + 0.08 * Math.sin(t * 1.2));
+      // Rumpf (der Unterleib steckt im Boden)
+      poly(c, BAALC.skinDk, [-200, 40, 200, 40, 230, -260, 150, -340, -150, -340, -230, -260]);
+      poly(c, BAALC.skin, [0, 40, 200, 40, 230, -260, 150, -340, 0, -340]);
+      for (let i = 0; i < 4; i++) rect(c, BAALC.skinDk, -110, -60 - i * 42, 220, 6);
+      // Brustkorb mit offenem Herzen
+      poly(c, BAALC.armor, [-150, -300, 150, -300, 120, -360, -120, -360]);
+      rect(c, BAALC.gold, -150, -302, 300, 8);
+      oval(c, '#2a0608', 0, -248, 46, 40);
+      for (let i = -2; i <= 2; i++) limb(c, BAALC.horn, 6, [i * 18, -290, i * 22, -248, i * 18, -206]);
+      // Kopf
+      c.save(); c.translate(0, -352); baalHead(c, 2.6, b.act === 'orbWind' ? 1 : 0.3); c.restore();
+    }
     // Arme zu den Fäusten
     for (const f of b.fists) {
       const sx = f.side * 210, sy = -300;
@@ -606,6 +791,7 @@ function makeBossArt(H) {
       const ex = (sx + fx) / 2 + f.side * 60, ey = Math.min(sy, fy) - 20 + (f.s === 'stuck' ? 60 : 0);
       limb(c, BAALC.skinDk, 64, [sx, sy, ex, ey]);
       limb(c, BAALC.skin, 56, [ex, ey, fx, fy]);
+      if (armsOnly) continue;
       oval(c, BAALC.skin, fx, fy, 50, 42);
       oval(c, BAALC.skinLt, fx + 14, fy - 16, 22, 12);
       for (let i = 0; i < 4; i++) rect(c, BAALC.skinDk, fx - 34 + i * 18, fy + 14, 4, 18);
@@ -622,6 +808,7 @@ function makeBossArt(H) {
       c.restore();
       return;
     }
+    if (b.form === 'colossus' && baalSprites()) { baalColossusArt(c, b, t, true); return; }
     baalThroneArt(c, b, t, true);
     if (b.form === 'warrior') baalWarriorArt(c, b, t);
     else baalColossusArt(c, b, t);
@@ -656,11 +843,11 @@ function makeBossArt(H) {
 
   /* ---------------- Verteiler ---------------- */
   const ART = {
-    ruins: { body: goetzeBody, front: goetzeFront },
-    forest: { body: queenBody, back: queenBack, front: queenFront },
-    swamp: { body: hydraBody, front: hydraFront },
-    cave: { body: kraggBody, front: kraggFront },
-    hell: { body: baalBody, front: baalFront },
+    ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
+    forest: { body: queenBody, back: queenBack, front: queenFront, sprite: queenSprite, portrait: queenPortrait },
+    swamp: { body: hydraBody, front: hydraFront, over: hydraOver, portrait: hydraPortrait },
+    cave: { body: kraggBody, front: kraggFront, sprite: kraggSprite, portrait: kraggPortrait },
+    hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };
 
   /* ---------------- Geschosse ---------------- */
@@ -783,6 +970,12 @@ function makeBossArt(H) {
     body(c, b, t) { const a = ART[b.id]; if (a && a.body) a.body(c, b, t); },
     back(c, b, t) { const a = ART[b.id]; if (a && a.back) a.back(c, b, t); },
     front(c, b, t) { const a = ART[b.id]; if (a && a.front) a.front(c, b, t); },
+    // Sprite-Bögen vorhanden? Dann direkt gezeichnet (true), sonst backt render.js die Code-Zeichnung
+    sprite(c, b, t) { const a = ART[b.id]; return !!(a && a.sprite && a.sprite(c, b, t)); },
+    // Sprites unter bzw. über der gebackenen Code-Zeichnung (Hydraköpfe, Baals wahre Gestalt)
+    under(c, b, t) { const a = ART[b.id]; if (a && a.under) a.under(c, b, t); },
+    over(c, b, t) { const a = ART[b.id]; if (a && a.over) a.over(c, b, t); },
+    portrait(id) { const a = ART[id]; return a && a.portrait ? a.portrait() : null; },
     shot, hazard,
   };
 }

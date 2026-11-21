@@ -243,7 +243,7 @@ const Render = (() => {
   }
 
   /* ---------------- Bosse (Zeichnungen: js/bossart.js) ---------------- */
-  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, layers: () => L });
+  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, layers: () => L });
   const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
 
   // in Pfaden gezeichnetes Bild backen: harte Kanten, 15-Bit-Farben, Kontur, ggf. ganz weiß (Treffer)
@@ -276,6 +276,11 @@ const Render = (() => {
     if (!b) return;
     wset(c);
     BA.back(c, b, t);
+    // Sprite-Bosse direkt zeichnen – Bilddateien dürfen per file:// nicht ausgelesen (gebacken) werden
+    if (BA.sprite(c, b, t)) { wset(c); BA.front(c, b, t); return; }
+    // gemischt: Sprites unter der gebackenen Code-Zeichnung (z. B. Baals Rumpf), darüber weitere (Köpfe, Fäuste)
+    BA.under(c, b, t);
+    wset(c);
     // Bereich der Zeichnung in Bildpixeln
     const bb = b.D.bbox(b);
     const x0 = clamp(Math.floor(bb.x / 2) + worldOX - 4, 0, PIX_W), y0 = clamp(Math.floor(bb.y / 2) + worldOY - 4, 0, PIX_H);
@@ -299,6 +304,8 @@ const Render = (() => {
       c.restore();
     }
     wset(c);
+    BA.over(c, b, t);
+    wset(c);
     BA.front(c, b, t);
   }
 
@@ -306,6 +313,8 @@ const Render = (() => {
   const portraits = {};
   function bossPortrait(id) {
     if (portraits[id]) return portraits[id];
+    const sp = BA.portrait(id);                       // aus Sprite-Bögen, ohne Auslesen
+    if (sp) return (portraits[id] = sp);
     const fake = new Boss(id, { ng: 0 });
     fake.mode = 'fight'; fake.t = 0; fake.anim = 1;
     if (id === 'forest') { fake.y = QUEEN.hangY + 60; fake.thread = false; }

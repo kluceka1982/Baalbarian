@@ -148,4 +148,49 @@ const SPRITE_MANIFEST = {
     frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
     variants: { elite: 'demon-elite.png', rage: 'demon-rage.png', eliteRage: 'demon-elite-rage.png' },
   },
+  idol: {
+    sheet: 'idol.png', cell: [176, 240], foot: [94, 237], cols: 4,
+    frames: ['body0', 'body1', 'cracked0', 'cracked1'],
+    variants: {  },
+  },
+  idolarm: {
+    sheet: 'idolarm.png', cell: [88, 216], foot: [15, 99], cols: 5,
+    frames: ['rest', 'raise', 'throw', 'fistUp', 'fistSlam'],
+    variants: {  },
+  },
+  queen: {
+    sheet: 'queen.png', cell: [192, 104], foot: [95, 43], cols: 8,
+    frames: ['hang0', 'hang1', 'stab', 'walk0', 'walk1', 'crouch', 'leap', 'stuck', 'dead'],
+    variants: {  },
+  },
+  hydrahead: {
+    sheet: 'hydrahead.png', cell: [72, 80], foot: [26, 40], cols: 6,
+    frames: ['head', 'headOpen', 'headDown', 'main', 'mainOpen', 'mainDown'],
+    variants: {  },
+  },
+  kragg: {
+    sheet: 'kragg.png', cell: [168, 176], foot: [84, 169], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'bashWind', 'bash', 'hammerWind', 'hammer', 'chargeWind', 'charge', 'stunned', 'stagger', 'dead'],
+    variants: {  },
+  },
+  baalthrone: {
+    sheet: 'baalthrone.png', cell: [176, 208], foot: [87, 205], cols: 2,
+    frames: ['intact', 'broken'],
+    variants: {  },
+  },
+  baal: {
+    sheet: 'baal.png', cell: [192, 200], foot: [91, 196], cols: 8,
+    frames: ['sit', 'sitCast', 'walk0', 'walk1', 'comboWind', 'comboWind2', 'combo', 'stompWind', 'rowWind', 'stagger'],
+    variants: {  },
+  },
+  baalcolossus: {
+    sheet: 'baalcolossus.png', cell: [416, 360], foot: [207, 333], cols: 2,
+    frames: ['torso', 'roar'],
+    variants: {  },
+  },
+  baalfist: {
+    sheet: 'baalfist.png', cell: [64, 56], foot: [31, 31], cols: 1,
+    frames: ['fist'],
+    variants: {  },
+  },
 };
