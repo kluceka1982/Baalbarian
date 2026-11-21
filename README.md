@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.6**
+Aktuelle Version: **v0.6**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -191,9 +191,11 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 ## Versionsverlauf
 
-Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
 
-### v1.6 – Earthsplitter: Doppelsprung und Erdspalter
+### v0.6 – Earthsplitter: Wellen-Ereignisse, Eigenheiten, Doppelsprung
+
+**Earthsplitter: Doppelsprung und Erdspalter**
 - **Doppelsprung**: ein zweiter Sprung mitten in der Luft, mit Salto – um Wurzelwellen, Schwanzfegern und Ansturm zu entgehen.
 - **Erdspalter**: nach dem Doppelsprung nach unten drücken – der Barbar stürzt herab, ist dabei unverwundbar und **betäubt** alle Gegner ringsum (1,6 s, Champions kürzer). Durchschlägt Panzer, Schilde und Ausweichen und unterbricht Ansturm und Kriegsschrei.
 - Nicht beliebig wiederholbar: nur aus dem Doppelsprung heraus, danach 8 s Abklingzeit (Anzeige neben der Ausdauerleiste).
@@ -201,92 +203,102 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 - Zwei neue Blutsegen: **Erdgrollen** (stapelbar, kürzere Abklingzeit und mehr Reichweite) und der seltene **Glutkrater** (brennender Boden an der Aufschlagstelle).
 - Ausgleich für Ereignisse und Eigenheiten: Ein perfekter Block gibt eine Ladung Ausdauer zurück, nach einem Treffer bleibt der Barbar 0,9 statt 0,7 s unverwundbar, Eigenheiten kündigen sich früher an (die Moorleiche zeigt beim Hervorbrechen ein „!“), Ereignis-Wellen heilen 25 statt 15 %.
 
-### v1.5 – Bestiary: Gegner-Eigenheiten
+**Bestiary: Gegner-Eigenheiten**
 - Jeder Gegner ab dem Finsterwald hat eine **eigene Mechanik**: Doppelsprung, Gegenhieb, Netz, Wurzelwelle, Abtauchen, Schwanzfeger, Giftlache, Regeneration, Ausweichen, Schildstoß, Bombe, Kriegsschrei, Feuertod, brennender Schild, Feuersäule und Ansturm.
 - Neue Zustände für den Barbaren (im Netz gefangen, vergiftet, in Flammen) und Gefahrenzonen am Boden mit Ankündigung, die auch im Nebel sichtbar bleibt.
 - Bogenwürfe mit Zielmarke, eigene Klänge für alle Eigenheiten, neue Abschnittshinweise mit dem jeweiligen Konter.
 
-### v1.4 – Omens of Baal: Wellen-Ereignisse
+**Omens of Baal: Wellen-Ereignisse**
 - Neue **Wellen-Ereignisse**: Blutmond, Belagerung, Hatz, Duell, Kopfgeld und Nebel verändern einzelne Wellen und bringen eigene Belohnungen (Punkte, doppeltes Gold, eine zusätzliche Segenswahl).
 - Ab dem Finsterwald trifft es in jedem Abschnitt genau eine Welle, ab Welle 21 jede Welle mit 35 % Wahrscheinlichkeit. Ein Beutel sorgt dafür, dass sich nichts zu früh wiederholt.
 - Eigenes violettes Banner mit Gong, Anzeige im HUD, rotes Mondlicht beim Blutmond, Dunkelheit mit Sichtkreis beim Nebel, ein fliehendes, golden leuchtendes Kopfgeld-Ziel mit Frist.
 - Testparameter `?event=<id>`.
 
-### v1.3 – Throne Room: klassisches Menüsystem
+### v0.5 – Shop from Hell: Händler, zweiter Barbar, Menüs
+
+**Throne Room: klassisches Menüsystem**
 - Neues **Hauptmenü** statt Kurztasten auf dem Titelbild: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen.
 - Neues Menü **Optionen** mit getrennten Reglern für **Musik- und Effektlautstärke**, Ton, Sprache, Röhrenbild, Steuerungsart und Tastenbelegung – aus Hauptmenü und Pause erreichbar, alles gespeichert.
 - **Pause** und **Game Over** sind jetzt Menülisten; neu sind *Lauf aufgeben* (mit Rückfrage, Punkte zählen) und *Barbar wechseln* / *Hauptmenü* nach dem Tod. Die Steuerungsübersicht lässt sich jederzeit ansehen.
 - **Maus in allen Menüs:** Zeiger markiert, Linksklick wählt – auch bei Barbarenwahl, Segenskarten, Händler, Tastenbelegung und Ruhmeshalle. Im Kampf ist der Mauszeiger ausgeblendet.
 - Einheitliche Bedienung (↑↓ / Enter / Esc) und Bronze-Auswahlbalken in allen Menüs; die Kurztasten B und R im Titel entfallen.
 
-### v1.2 – Brothers in Blood: zweiter Barbar mit Kriegsaxt
+**Brothers in Blood: zweiter Barbar mit Kriegsaxt**
 - Neuer wählbarer Barbar **Grakhul, der Schlächter**: martialischer gerüstet (geschlossener Hörnerhelm mit glühendem Sehschlitz, Bart, Kriegsbemalung, Stachel-Schulterstück) und mit einer großen zweihändigen Kriegsaxt. Der Axthieb holt weit aus und ist langsamer als das Schwert, trifft aber mit 30 statt 18 Schaden, etwas mehr Reichweite und Rückstoß.
 - Der bisherige Barbar heißt jetzt **Korvan, die Klinge der Ruinen**. Alle Fähigkeiten (Tritt, Block, Rolle, Wirbel) sind für beide gleich.
 - Neuer Auswahlbildschirm zwischen Titel und Steuerung mit animierten Porträts und Werten (Wucht, Tempo, Reichweite); die Wahl wird gespeichert.
 - Eigene Klänge für Axthieb und Axttreffer, eigene Hiebspur; Steuerungsübersicht und HUD nennen die Waffe des gewählten Barbaren.
 - Die Ruhmeshalle merkt sich den Barbaren (Waffen-Symbol, Feld `hero` im Export).
 
-### v1.1 – Shop from Hell: Gold und Wanderhändler
+**Shop from Hell: Gold und Wanderhändler**
 - Gegner lassen Gold fallen, das dir zufliegt; Champions zahlen besonders gut. Goldzähler im HUD.
 - Nach jeder Champion-Welle erscheint ein Wanderhändler mit Handkarren und Laterne in der Arena. Sein Laden: Heiltränke, Geschmiedete Klinge, Kettenpanzer, Trollblut (Regeneration), Phönixfeder (Wiederbelebung), Blutreliquie (zusätzlicher Segen) und Knochenwürfel (Segenswahl neu würfeln).
 - Neue Kampfaktion **Heiltrank** (Q / U), frei belegbar; Tränke, Feder und Würfel im HUD, gekaufte Ausrüstung im Pausemenü.
 - Eigene Klänge für Münzen, Kauf, Trank, Würfel und den Händler. Testlauf mit Startgold über `index.html?gold=N`.
 
-### v1.0 – Blutsegen
+### v0.4 – Abschnitte und Blutsegen
+
+**Blutsegen**
 - Nach jeder Welle wählst du 1 aus 3 Blutsegen. Elf gewöhnliche Segen sind stapelbar: mehr Leben, Hieb- und Trittschaden, Ausdauer, Energie, Tempo, ein stärkerer Block, Heilung durch Tötungen.
 - Nach jeder Champion-Welle gibt es eine seltene Wahl: Sturmwirbel, Spiegelklinge (zurückgeworfene Geschosse), Erdstoß, Unbeugsam (einmal dem Tod entkommen), Schlächterrausch und Henkersstreich.
 - Neuer Auswahlbildschirm mit drei Karten und Stufenanzeige. Das Pausemenü listet die gewählten Segen auf. Eigener Klang beim Annehmen.
 - Segen gelten nur für den laufenden Durchlauf, die Ruhmeshalle bleibt vergleichbar.
 
-### v0.9 – Abschnitte: Wald, Sumpf, Höhle, Hölle
+**Abschnitte: Wald, Sumpf, Höhle, Hölle**
 - Alle fünf Wellen ein neuer Abschnitt mit eigener Kulisse, eigenem Licht und eigenen Partikeln: Finsterwald (Welle 6–10), Totenmoor (11–15), Schwarze Stollen (16–20) und ab Welle 21 das brennende Höllengemäuer, das bis zum Ende bleibt. Wechsel mit Abschnitts-Banner und Mosaik-Übergang.
 - 16 neue Gegner, vier pro Abschnitt, je einer für Springer, Schildträger, Fernkämpfer und Schwergewicht – alle mit Champion-Färbung, die Schwergewichte auch mit Zorn-Palette. Vier neue Schilde und neue Geschosse: Giftspucke, Giftkugel, Wurfspeer, Feuerball.
 - Champion im Finale jedes Abschnitts; ab Welle 21 kehren alle 20 Gegnertypen zurück und jeder kann als Champion auftreten.
 - Neue Schwierigkeitskurve: Welle 1–20 steigt sanft an, ab Welle 21 steil (mehr und gleichzeitig mehr Gegner, mehr Leben und Schaden, kürzere Abstände).
 - Testlauf ab beliebiger Welle mit `index.html?wave=N` (zählt nicht für Rekorde).
 
-### v0.8 – Steuerungsmodi und freie Tastenbelegung
+### v0.3 – Ausweichrolle, Ausdauer und Steuerung
+
+**Steuerungsmodi und freie Tastenbelegung**
 - Zwei Steuerungsmodi: **Nur Tastatur** und **Tastatur + Maus** (Linksklick Hieb, Rechtsklick Block, Daumentasten für Tritt und Rolle).
 - Neues Menü **Tastenbelegung** (**B**): jede Kampfaktion mit zwei frei wählbaren Tasten oder Maustasten, getrennt für beide Modi, gespeichert im Browser.
 - Tastenleiste, Steuerungsübersicht, Wellenhinweise und Kampftexte zeigen stets die aktuelle Belegung.
 
-### v0.7 – Ausweichrolle und Ausdauer
+**Ausweichrolle und Ausdauer**
 - Neue Ausweichrolle auf **Umschalt**: Hechtrolle in Laufrichtung, kurz unverwundbar, flach genug für Pfeile, rollt durch Gegner hindurch und entgeht auch den unblockbaren Hieben der Brut.
 - Ausdauerleiste unter der Energie: Rolle und jeder geblockte Treffer kosten je ein Viertel, die volle Leiste reicht also für vier Aktionen. Sie füllt sich ständig von selbst wieder auf (leer bis voll in etwa 7 Sekunden). Ein perfekter Block kostet nichts.
 - Bei leerer Leiste bricht die Deckung, und der Treffer geht voll durch.
 - Vier neue Bilder für den Barbaren (Hechtsprung und Rolle) mit Nachbildern; eigener Rollen-Sound.
 
-### v0.6 – Austauschbare Sprite-Bögen
+### v0.2 – 16-Bit-Optik und Sprites
+
+**Austauschbare Sprite-Bögen**
 - Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jedem Grafikprogramm bearbeiten oder ersetzen.
 - Festes Raster pro Figur (gleiche Zellgröße, gemeinsamer Fußpunkt), Aufbau in `assets/sprites/manifest.js`, Zeichenvorlagen in `assets/sprites/guides/`.
 - Farbvarianten (glühende Klinge, Champions, Zorn der Brut) als eigene, optionale Bögen.
 - Spiegeln, weißer Treffer-Blitz und Auflösen laufen ohne Pixel-Lesen – das Spiel startet weiterhin per `file://`.
 - Generator und Export-Seite (`tools/`) erzeugen Bögen, Vorlagen und Manifest auf Wunsch neu.
 
-### v0.5 – Handgepixelte Sprites und Versionsnummer
+**Handgepixelte Sprites und Versionsnummer**
 - Handgepixelte 16-Bit-Sprites ersetzen die alten Vektorfiguren.
 - Barbar mit 24 Bildern (Stehen, Laufen, Sprung, Ducken, Hieb, Tritt, Block, Treffer, Tod, Wirbel); die Klinge glüht bei voller Energie.
 - Ghul, Kultist (Schild als eigene Ebene), Skelettschütze und Brut mit je 7–9 Bildern, eigenen Farbpaletten und Champions in Blutrot und Gold; rote Zorn-Palette für die unblockbaren Hiebe der Brut.
 - Ducken ist so tief, dass Pfeile sichtbar über die Hörner fliegen.
 - Versionsnummer auf dem Titelbildschirm, im Pausemenü und im Highscore-Export.
 
-### v0.4 – 16-Bit-Optik im SNES-Stil
+**16-Bit-Optik im SNES-Stil**
 - Die Welt wird in 480×270 Pixeln gezeichnet und ganzzahlig, pixelscharf hochskaliert.
 - Kulisse mit Farbstufen und Dithering statt weicher Verläufe, 15-Bit-Farben.
 - Eingebaute Pixelschrift inkl. Umlaute und Akzente (keine Webfonts mehr nötig).
 - HUD und Menüs als Fenster mit Bronze-Rahmen, segmentierten Leisten und Farbzyklus.
 - Mosaik-Übergang bei jedem Bildwechsel; Röhrenbild (Scanlines) mit **C** umschaltbar.
 
-### v0.3 – Ruhmeshalle
+### v0.1 – Erste Fassung: Kampf, Sprachen, Ruhmeshalle
+
+**Ruhmeshalle**
 - Bestenliste der besten 10 mit Namenseintrag am Spielende.
 - Ruhmeshalle über **R** im Titel- und Game-Over-Bild.
 - Export (**E**) als `.json`-Datei und Import (**I**) mit Zusammenführen der Listen.
 
-### v0.2 – Deutsch und Englisch
+**Deutsch und Englisch**
 - Alle Spieltexte auf Deutsch und Englisch, Umschalten mit **T** (gespeichert, erster Start nach Browsersprache).
 - Zahlen im Format der gewählten Sprache.
 
-### v0.1 – Erste spielbare Fassung
+**Erste spielbare Fassung**
 - Arena-Brawler über zwei Bildschirmbreiten mit endlosen, immer stärkeren Wellen.
 - Kampf mit Hieb, Tritt und Block; perfekter Block kurz vor dem Treffer lädt Energie auf.
 - Spezialangriff Wirbel bei voller Energie; Kombo-Multiplikator für Punkte.
@@ -298,7 +310,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v1.6**
+Current version: **v0.6**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -487,9 +499,11 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 
 ### Version history
 
-Version numbers exist since v0.5; earlier builds were numbered retroactively.
+All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
 
-#### v1.6 – Earthsplitter: double jump and ground smash
+#### v0.6 – Earthsplitter: wave events, traits, double jump
+
+**Earthsplitter: double jump and ground smash**
 - **Double jump**: a second leap in mid-air, with a somersault – to clear root waves, tail sweeps and onslaughts.
 - **Earthsplitter**: press down after the double jump – the barbarian plunges, untouchable on the way down, and **stuns** every foe around him (1.6 s, shorter for champions). It cuts through armour, shields and sidesteps and breaks off onslaughts and war cries.
 - No spamming: only out of a double jump, then an 8 s cooldown (shown beside the stamina bar).
@@ -497,92 +511,102 @@ Version numbers exist since v0.5; earlier builds were numbered retroactively.
 - Two new blood boons: **Rumbling Earth** (stackable, shorter cooldown and more reach) and the rare **Magma Crater** (burning ground where you strike).
 - Balancing against events and traits: a perfect block gives back a charge of stamina, after a hit the barbarian stays untouchable for 0.9 s instead of 0.7 s, traits are telegraphed earlier (the bog corpse shows a “!” as it bursts forth), event waves heal 25% instead of 15%.
 
-#### v1.5 – Bestiary: enemy traits
+**Bestiary: enemy traits**
 - Every enemy from the Blackwood on has a **mechanic of its own**: double lunge, counterstrike, web, root wave, submerge, tail sweep, poison pool, regeneration, sidestep, shield ram, bomb, war cry, death blaze, burning shield, fire pillar and onslaught.
 - New states for the barbarian (caught in a web, poisoned, ablaze) and ground hazards with warnings that stay visible in the fog.
 - Arcing throws with a target mark, sounds of their own for every trait, new region hints naming each counter.
 
-#### v1.4 – Omens of Baal: wave events
+**Omens of Baal: wave events**
 - New **wave events**: Blood Moon, Siege, The Hunt, Duel, Bounty and Fog change single waves and pay rewards of their own (points, double gold, an extra boon choice).
 - From the Blackwood on, exactly one wave per region is struck; from wave 21 every wave with a 35% chance. A shuffled bag keeps events from repeating too soon.
 - A violet banner of its own with a gong, an HUD display, red moonlight during the Blood Moon, darkness with a circle of sight in the Fog, and a fleeing, gold-glowing bounty target with a deadline.
 - Test parameter `?event=<id>`.
 
-#### v1.3 – Throne Room: a classic menu system
+#### v0.5 – Shop from Hell: merchant, second barbarian, menus
+
+**Throne Room: a classic menu system**
 - A new **main menu** replaces the shortcut keys on the title screen: Begin the battle · Hall of Legends · Controls · Options.
 - New **Options** menu with separate **music and effects volume** sliders, sound, language, CRT filter, input mode and key bindings – reachable from the main menu and the pause, all of it saved.
 - **Pause** and **game over** are now menus too; new are *Yield the run* (asks first, your score counts) and *Change barbarian* / *Main menu* after death. The controls overview can be opened at any time.
 - **Mouse in every menu:** point to highlight, left-click to choose – including the barbarian choice, boon cards, the merchant, key bindings and the Hall of Legends. The cursor is hidden during battle.
 - The same controls (↑↓ / Enter / Esc) and bronze selection bar in every menu; the B and R shortcuts on the title screen are gone.
 
-#### v1.2 – Brothers in Blood: a second barbarian with a war axe
+**Brothers in Blood: a second barbarian with a war axe**
 - New selectable barbarian **Grakhul, the Butcher**: more martial in his gear (closed horned helm with a glowing eye slit, beard, war paint, spiked pauldron) and wielding a huge two-handed war axe. The axe swing winds up wide and is slower than the sword, but hits for 30 instead of 18 damage with a little more reach and knockback.
 - The original barbarian is now called **Korvan, Blade of the Ruins**. All abilities (kick, block, roll, whirl) are the same for both.
 - New selection screen between title and controls with animated portraits and stats (might, speed, reach); your choice is saved.
 - Sounds of their own for the axe swing and axe hits, a trail of its own; the controls overview and the HUD name the chosen barbarian's weapon.
 - The Hall of Legends remembers the barbarian (weapon icon, `hero` field in the export).
 
-#### v1.1 – Shop from Hell: gold and the wandering merchant
+**Shop from Hell: gold and the wandering merchant**
 - Enemies drop gold that flies to you; champions pay especially well. Gold counter in the HUD.
 - After every champion wave a wandering merchant with handcart and lantern appears in the arena. His wares: healing potions, Forged Blade, Chainmail, Troll Blood (regeneration), Phoenix Feather (revive), Blood Relic (an extra boon) and Bone Die (reroll a boon choice).
 - New combat action **Healing potion** (Q / U), freely rebindable; potions, feather and dice in the HUD, bought gear in the pause menu.
 - Sounds of their own for coins, buying, potions, dice and the merchant. Practice run with starting gold via `index.html?gold=N`.
 
-#### v1.0 – Blood boons
+#### v0.4 – Regions and blood boons
+
+**Blood boons**
 - After every wave you choose 1 of 3 blood boons. Eleven common boons stack: more health, slash and kick damage, stamina, energy, speed, a sturdier block, healing from kills.
 - Every champion wave offers a rare choice: Stormwhirl, Mirror Blade (missiles hurled back), Earthshaker, Unbroken (cheat death once), Butcher’s Frenzy and Headsman’s Stroke.
 - New selection screen with three cards and rank pips. The pause menu lists your boons. A sound of its own when you accept one.
 - Boons last for the current run only, so the Hall of Legends stays fair.
 
-#### v0.9 – Regions: forest, swamp, cave, hell
+**Regions: forest, swamp, cave, hell**
 - A new region every five waves, each with its own scenery, light and particles: the Blackwood (waves 6–10), the Deadmire (11–15), the Black Deeps (16–20) and from wave 21 the burning Infernal Keep, which stays until the end. Regions change with a banner and a mosaic transition.
 - 16 new enemies, four per region – one each for leaper, shield-bearer, ranged and heavyweight – all with champion colours, the heavyweights with a rage palette too. Four new shields and new missiles: venom spit, poison orb, thrown spear, fireball.
 - A champion closes every region; from wave 21 all 20 enemy types return and any of them can appear as a champion.
 - New difficulty curve: waves 1–20 rise gently, from wave 21 steeply (more enemies, more at once, more health and damage, shorter gaps).
 - Practice run from any wave with `index.html?wave=N` (not ranked).
 
-#### v0.8 – Control modes and key remapping
+#### v0.3 – Dodge roll, stamina and controls
+
+**Control modes and key remapping**
 - Two control modes: **Keyboard only** and **Keyboard + Mouse** (left click slashes, right click blocks, thumb buttons kick and roll).
 - New **Key bindings** menu (**B**): every combat action takes two keys or mouse buttons of your choice, separately for each mode, saved in your browser.
 - The key bar, controls overview, wave hints and combat texts always show your current bindings.
 
-#### v0.7 – Dodge roll and stamina
+**Dodge roll and stamina**
 - New dodge roll on **Shift**: a diving roll in the direction you are moving, briefly invulnerable, low enough for arrows, rolls straight through enemies and even escapes the Brood's unblockable blows.
 - Stamina bar below the energy bar: a roll and every blocked hit each cost a quarter, so a full bar lasts four actions. It keeps refilling on its own (empty to full in about 7 seconds). A perfect block costs nothing.
 - With an empty bar your guard breaks and the blow lands in full.
 - Four new barbarian frames (dive and roll) with afterimages, plus a sound of its own for the roll.
 
-#### v0.6 – Replaceable sprite sheets
+#### v0.2 – 16-bit look and sprites
+
+**Replaceable sprite sheets**
 - Every character lives as a PNG sheet in `assets/sprites/` and can be edited or replaced with any image editor.
 - Fixed grid per character (same cell size, shared foot point), layout in `assets/sprites/manifest.js`, drawing guides in `assets/sprites/guides/`.
 - Colour variants (glowing blade, champions, the Brood's rage) as separate, optional sheets.
 - Mirroring, the white hit flash and the dissolve effect work without reading pixels – the game still runs via `file://`.
 - Generator and export page (`tools/`) rebuild sheets, guides and manifest on demand.
 
-#### v0.5 – Hand-pixelled sprites and version number
+**Hand-pixelled sprites and version number**
 - Hand-pixelled 16-bit sprites replace the old vector figures.
 - Barbarian with 24 frames (idle, run, jump, crouch, slash, kick, block, hit, death, whirlwind); the blade glows at full energy.
 - Ghoul, cultist (shield on its own layer), skeleton archer and Brood with 7–9 frames each, their own palettes and champions in blood red and gold; a red rage palette marks the Brood's unblockable blows.
 - Crouching is low enough for arrows to visibly pass over the horns.
 - Version number on the title screen, in the pause menu and in the high-score export.
 
-#### v0.4 – SNES-style 16-bit look
+**SNES-style 16-bit look**
 - The world is drawn at 480×270 pixels and scaled up by whole numbers, pixel-sharp.
 - Backdrop with colour bands and dithering instead of smooth gradients, 15-bit colours.
 - Built-in pixel font with umlauts and accents (no web fonts required).
 - HUD and menus as windows with bronze frames, segmented bars and colour cycling.
 - Mosaic transition on every screen change; CRT filter (scanlines) toggled with **C**.
 
-#### v0.3 – Hall of Legends
+#### v0.1 – First build: combat, languages, Hall of Legends
+
+**Hall of Legends**
 - Top-10 high-score list with name entry at the end of a run.
 - Hall of Legends via **R** on the title and game-over screens.
 - Export (**E**) as a `.json` file and import (**I**) that merges both lists.
 
-#### v0.2 – German and English
+**German and English**
 - All game text in German and English, switch with **T** (saved; first launch follows the browser language).
 - Numbers formatted for the chosen language.
 
-#### v0.1 – First playable build
+**First playable build**
 - Arena brawler spanning two screen widths with endless, ever-stronger waves.
 - Combat with slash, kick and block; a perfect block just before impact charges energy.
 - Whirlwind special attack at full energy; combo multiplier for points.

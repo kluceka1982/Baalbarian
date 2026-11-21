@@ -1090,7 +1090,7 @@ const SpriteGen = (() => {
   };
 
   /* =========================================================
-     Gegner der Abschnitte (ab v0.9): Finsterwald, Totenmoor,
+     Gegner der Abschnitte (ab v0.4): Finsterwald, Totenmoor,
      Schwarze Stollen, Höllengemäuer. Je Kampfrolle ein Baukasten:
      crawler (Springer), guardFig (Schildträger), spider/caster/
      Speerwerfer (Fernkämpfer), heavy (Schwergewicht). Die alten
