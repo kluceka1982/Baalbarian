@@ -15,8 +15,8 @@ const Sfx = (() => {
   let musicVol = vol01(Store.get('baalbarian.vol.music', 1));
   let sfxVol = vol01(Store.get('baalbarian.vol.sfx', 1));
   const MUSIC_BASE = 0.4, SFX_BASE = 0.9;
-  let drumT = 0;
-  let bossBeat = 0, creditT = 0, creditStep = 0;   // Bossmusik, Abspann-Thema
+  let creditT = 0, creditStep = 0;                 // Abspann-Thema
+  let trackLp = null, muffleG = null, drone = null; // Musik-Kette (siehe unten: Abschnitte und Bosse)
 
   function init() {
     if (ac) {
@@ -33,6 +33,9 @@ const Sfx = (() => {
 
     sfxBus = ac.createGain(); sfxBus.gain.value = SFX_BASE * sfxVol; sfxBus.connect(master);
     musicBus = ac.createGain(); musicBus.gain.value = MUSIC_BASE * musicVol; musicBus.connect(master);
+    // Themen: je Track ein eigener Gain → gemeinsamer Tiefpass/Dämpfer (Pause, Menüs im Lauf) → Musik-Bus
+    muffleG = ac.createGain(); muffleG.connect(musicBus);
+    trackLp = ac.createBiquadFilter(); trackLp.type = 'lowpass'; trackLp.frequency.value = 16000; trackLp.connect(muffleG);
 
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -55,6 +58,12 @@ const Sfx = (() => {
     osc.type = o.type || 'sine';
     osc.frequency.setValueAtTime(o.f, t0);
     if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t0 + a + o.dur);
+    if (o.vib) {          // Vibrato: [Hz, Tiefe relativ zur Frequenz]
+      const lfo = ac.createOscillator(), lg = ac.createGain();
+      lfo.frequency.value = o.vib[0]; lg.gain.value = o.f * o.vib[1];
+      lfo.connect(lg); lg.connect(osc.frequency);
+      lfo.start(t0); lfo.stop(t0 + a + o.dur + 0.05);
+    }
     const g = ac.createGain();
     env(g, t0, o.vol || 0.3, a, o.dur);
     let node = osc;
@@ -84,7 +93,8 @@ const Sfx = (() => {
     src.start(t0, Math.random() * 0.5); src.stop(t0 + a + o.dur + 0.05);
   }
 
-  // dumpfer Drohnen-Teppich
+  // dumpfer Drohnen-Teppich; folgt dem Grundton des laufenden Themas (tuneDrone)
+  const DRONE = [[1, 'sawtooth'], [1.0073, 'sawtooth'], [0.5, 'sine'], [1.498, 'triangle']];
   function startDrone() {
     const lp = ac.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 170; lp.Q.value = 4;
@@ -92,17 +102,346 @@ const Sfx = (() => {
     const lfoGain = ac.createGain(); lfoGain.gain.value = 70;
     lfo.connect(lfoGain); lfoGain.connect(lp.frequency); lfo.start();
     const g = ac.createGain(); g.gain.value = 0.22;
-    [[55, 'sawtooth'], [55.4, 'sawtooth'], [27.5, 'sine'], [82.4, 'triangle']].forEach(([f, type]) => {
-      const o = ac.createOscillator(); o.type = type; o.frequency.value = f;
+    const oscs = DRONE.map(([k, type]) => {
+      const o = ac.createOscillator(); o.type = type; o.frequency.value = 55 * k;
       o.connect(lp); o.start();
+      return o;
     });
     lp.connect(g); g.connect(musicBus);
+    drone = { oscs, lp, g };
+  }
+
+  function tuneDrone(T) {
+    if (!drone) return;
+    let r = T ? T.root : 55;
+    while (r > 62) r /= 2;
+    while (r < 40) r *= 2;
+    const now = ac.currentTime;
+    drone.oscs.forEach((o, i) => o.frequency.setTargetAtTime(r * DRONE[i][0], now, 0.6));
+    drone.lp.frequency.setTargetAtTime(T && T.boss ? 260 : 170, now, 0.6);
+    drone.g.gain.setTargetAtTime(T && T.boss ? 0.18 : 0.22, now, 0.6);
   }
 
   function drum(delay = 0, vol = 0.45) {
     tone({ f: 70, f2: 36, dur: 0.38, vol, bus: musicBus, delay });
     noise({ ft: 'lowpass', f: 300, dur: 0.08, vol: vol * 0.4, bus: musicBus, delay });
   }
+
+  /* =========================================================
+     Musik: je Abschnitt und je Boss ein eigenes Thema.
+     Ein Schrittsequenzer plant Noten taktgenau voraus (ac.currentTime),
+     unabhängig von der Bildrate. Ein Thema besteht aus Spuren:
+       i     Instrument (INST)        p   Muster, ein Zeichen je Schritt ('|' nur zur Gliederung)
+       v     Lautstärke               L   ab welcher Schicht die Spur einsetzt
+       o     Oktave                   len Notenlänge in Schritten
+       rel   folgt dem Akkord des Takts (prog)
+       semi  Muster sind Halbtöne über dem Akkordgrundton statt Tonleiterstufen
+       chord spielt diese Stufen zusammen (Flächen)
+       sh    Versatz in Schritten (Kanon)
+     Trommeln: 'x' voll, 'o' leise. Töne: 0–9, a–e = Stufe 0–14.
+     Schicht: in Abschnitten die Welle im Abschnitt (0–4), bei Bossen die Phase
+     (jede Phase zusätzlich 6 % schneller, up = Transposition je Phase).
+     ========================================================= */
+  const MODES = {
+    minor: [0, 2, 3, 5, 7, 8, 10],
+    dorian: [0, 2, 3, 5, 7, 9, 10],
+    phrygian: [0, 1, 3, 5, 7, 8, 10],
+    locrian: [0, 1, 3, 5, 6, 8, 10],
+    harmonic: [0, 2, 3, 5, 7, 8, 11],
+  };
+
+  let tb = null;   // Bus des Themas, das gerade Noten plant
+  const DRUMS = new Set(['kick', 'taiko', 'snare', 'tom', 'hat', 'anvil']);
+  const INST = {
+    kick(d, f, v) {
+      tone({ f: 70, f2: 36, dur: 0.34, vol: v, bus: tb, delay: d });
+      noise({ ft: 'lowpass', f: 300, dur: 0.06, vol: v * 0.4, bus: tb, delay: d });
+    },
+    // große Kriegstrommel
+    taiko(d, f, v) {
+      tone({ f: 58, f2: 30, dur: 0.6, vol: v, bus: tb, delay: d });
+      noise({ ft: 'lowpass', f: 420, f2: 120, dur: 0.25, vol: v * 0.5, bus: tb, delay: d });
+    },
+    snare(d, f, v) {
+      noise({ ft: 'bandpass', f: 1700, q: 0.7, dur: 0.14, vol: v, bus: tb, delay: d });
+      tone({ type: 'triangle', f: 190, f2: 120, dur: 0.07, vol: v * 0.5, bus: tb, delay: d });
+    },
+    tom(d, f, v) {
+      tone({ f: 120, f2: 70, dur: 0.24, vol: v, bus: tb, delay: d });
+      noise({ ft: 'lowpass', f: 600, dur: 0.05, vol: v * 0.3, bus: tb, delay: d });
+    },
+    hat(d, f, v) { noise({ ft: 'highpass', f: 6500, dur: 0.035, vol: v, bus: tb, delay: d }); },
+    // Amboss der Orkschmiede
+    anvil(d, f, v) {
+      tone({ type: 'triangle', f: 1180, dur: 0.5, vol: v, bus: tb, delay: d });
+      tone({ f: 2950, dur: 0.3, vol: v * 0.4, bus: tb, delay: d });
+      noise({ ft: 'highpass', f: 3500, dur: 0.03, vol: v * 1.2, bus: tb, delay: d });
+    },
+    bass(d, f, v, len) { tone({ type: 'sawtooth', f, dur: len, vol: v, lp: 420, a: 0.01, bus: tb, delay: d }); },
+    sub(d, f, v, len) {
+      tone({ f, dur: len, vol: v, a: 0.01, bus: tb, delay: d });
+      tone({ type: 'sawtooth', f, dur: len * 0.8, vol: v * 0.35, lp: 240, a: 0.01, bus: tb, delay: d });
+    },
+    grit(d, f, v, len) { tone({ type: 'square', f, dur: len, vol: v, lp: 700, a: 0.005, bus: tb, delay: d }); },
+    pluck(d, f, v) {
+      tone({ type: 'triangle', f, dur: 0.3, vol: v, a: 0.003, bus: tb, delay: d });
+      tone({ f: f * 2, dur: 0.12, vol: v * 0.4, a: 0.003, bus: tb, delay: d });
+    },
+    flute(d, f, v, len) {
+      tone({ f, dur: len, vol: v, a: 0.07, vib: [5.5, 0.012], bus: tb, delay: d });
+      noise({ ft: 'bandpass', f: f * 2, q: 6, dur: len * 0.6, vol: v * 0.25, a: 0.05, bus: tb, delay: d });
+    },
+    horn(d, f, v, len) { tone({ type: 'sawtooth', f, dur: len, vol: v, lp: 700, a: 0.18, bus: tb, delay: d }); },
+    bow(d, f, v, len) { tone({ type: 'sawtooth', f, dur: len, vol: v, lp: 1200, a: 0.05, vib: [5, 0.008], bus: tb, delay: d }); },
+    trem(d, f, v, len) { tone({ type: 'sawtooth', f, dur: len, vol: v, lp: 1500, a: 0.01, bus: tb, delay: d }); },
+    organ(d, f, v, len) {
+      tone({ type: 'square', f, dur: len, vol: v, lp: 1600, a: 0.02, bus: tb, delay: d });
+      tone({ type: 'square', f: f * 2, dur: len, vol: v * 0.35, lp: 2400, a: 0.02, bus: tb, delay: d });
+    },
+    choir(d, f, v, len) {
+      for (const k of [0.994, 1, 1.007]) tone({ type: 'sawtooth', f: f * k, dur: len, vol: v, lp: 1000, a: 0.3, vib: [4.5, 0.006], bus: tb, delay: d });
+    },
+    pad(d, f, v, len) {
+      for (const k of [0.996, 1.004]) tone({ type: 'triangle', f: f * k, dur: len, vol: v, a: 0.4, vib: [0.35, 0.01], bus: tb, delay: d });
+    },
+    bell(d, f, v) {
+      tone({ f, dur: 2.4, vol: v, a: 0.003, bus: tb, delay: d });
+      tone({ f: f * 2.76, dur: 1.0, vol: v * 0.4, a: 0.003, bus: tb, delay: d });
+      tone({ f: f * 5.4, dur: 0.4, vol: v * 0.2, a: 0.003, bus: tb, delay: d });
+    },
+  };
+
+  const TRACKS = {
+    /* ---- Abschnitte: düster, getragen; je Welle im Abschnitt kommt eine Schicht dazu ---- */
+    // Blutruinen: d-Moll, schwere Kriegstrommeln, Cello-Ostinato, ferne Totenglocke
+    ruins: { bpm: 84, div: 4, root: 73.42, scale: 'minor', prog: [0, 5, 3, 4], parts: [
+      { i: 'taiko', p: 'x.......x..o....', v: 0.55 },
+      { i: 'bass', p: '0...0...0..0..4.', v: 0.13, len: 3, rel: 1 },
+      { i: 'tom', p: '....o.......o.o.', v: 0.28, L: 1 },
+      { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 1 },
+      { i: 'bow', p: '4.......3...2...|0.......2...3...|4...5...4...3...|2.......1...0...', v: 0.06, len: 4, o: 2, L: 2 },
+      { i: 'hat', p: '..o...o...o...o.', v: 0.05, L: 3 },
+      { i: 'bell', p: '0...............|................', v: 0.07, o: 2, L: 4 },
+    ] },
+    // Finsterwald: a-dorisch im Jagdrhythmus (Dreiertakt), gezupfte Arpeggien, hohle Flöte, ferne Hörner
+    forest: { bpm: 96, div: 3, root: 110, scale: 'dorian', prog: [0, 6, 3, 4], parts: [
+      { i: 'kick', p: 'x.....x..o..', v: 0.45 },
+      { i: 'bass', p: '0.....4.....', v: 0.12, len: 5, rel: 1, o: -1 },
+      { i: 'tom', p: '...o.....o.o', v: 0.25, L: 1 },
+      { i: 'pluck', p: '0.2.4.7.4.2.', v: 0.06, rel: 1, o: 1, L: 1 },
+      { i: 'flute', p: '7.....6..4..|6.....4.....|5..6..7..9..|7...........', v: 0.07, len: 5, o: 1, L: 2 },
+      { i: 'hat', p: 'o..o.oo..o.o', v: 0.045, L: 3 },
+      { i: 'horn', p: '0...........|............|4...........|............', v: 0.05, len: 10, L: 4 },
+    ] },
+    // Totenmoor: e-lokrisch, schleppender Herzschlag, schwankende Fläche, tropfendes Pizzicato
+    swamp: { bpm: 70, div: 4, root: 82.41, scale: 'locrian', prog: [0, 1, 0, 5], parts: [
+      { i: 'kick', p: 'x..o............', v: 0.45 },
+      { i: 'sub', p: '0...........0.1.', v: 0.14, len: 6, rel: 1 },
+      { i: 'pad', p: '0...............', v: 0.05, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 1 },
+      { i: 'pluck', p: '..4.......2.....|......6.....1...', v: 0.05, o: 2, L: 2 },
+      { i: 'horn', p: '........0.......|................', v: 0.06, len: 10, rel: 1, L: 3 },
+      { i: 'bell', p: '0...............|................|................|................', v: 0.06, o: 1, L: 4 },
+    ] },
+    // Schwarze Stollen: cis-phrygisch, Stammestrommeln, Amboss der Orkschmiede, kratziger Bass
+    cave: { bpm: 108, div: 4, root: 69.3, scale: 'phrygian', prog: [0, 1, 0, 6], parts: [
+      { i: 'taiko', p: 'x.....x.x.......', v: 0.5 },
+      { i: 'grit', p: '0.0.0..00.0.1.0.', v: 0.05, len: 1.5, rel: 1 },
+      { i: 'tom', p: '....x.......x.o.', v: 0.28, L: 1 },
+      { i: 'anvil', p: '....x.......x...', v: 0.045, L: 2 },
+      { i: 'organ', p: '0.......1.......|3...1...0.......|0.......1...3...|4...3...1...0...', v: 0.035, len: 4, o: 1, L: 3 },
+      { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.035, L: 3 },
+      { i: 'anvil', p: '..x.............|..........x.....', v: 0.03, L: 4 },
+    ] },
+    // Höllengemäuer: b-harmonisch Moll, treibende Doppelpauke, Tritonus im Bass, Chor
+    hell: { bpm: 120, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
+      { i: 'kick', p: 'x.x.....x.x.x...', v: 0.45 },
+      { i: 'bass', p: '0..0..6.0..0.76.', v: 0.11, len: 2, rel: 1, semi: 1, o: -1 },
+      { i: 'snare', p: '....x.......x...', v: 0.22, L: 1 },
+      { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4], L: 1 },
+      { i: 'organ', p: '4...5...7.......|6...5...4...2...|3...4...5...6...|7.......6.......', v: 0.035, len: 4, o: 1, L: 2 },
+      { i: 'hat', p: '.o.o.o.o.o.o.o.o', v: 0.035, L: 3 },
+      { i: 'bell', p: '0...............|................', v: 0.06, o: 1, L: 4 },
+    ] },
+
+    /* ---- Bosse: schneller, härter, mit Leitmelodie; jede Phase legt nach ---- */
+    // Blutgötze: Steinhammer, phrygische Orgel, Chor
+    'boss.ruins': { boss: 1, bpm: 132, div: 4, root: 73.42, scale: 'phrygian', prog: [0, 1, 0, 6], parts: [
+      { i: 'taiko', p: 'x...............', v: 0.7 },
+      { i: 'kick', p: '...x..x...x.x...', v: 0.42 },
+      { i: 'snare', p: '....x.......x...', v: 0.26 },
+      { i: 'bass', p: '0.00.0.00.0.0.10', v: 0.11, rel: 1 },
+      { i: 'organ', p: '7...8...a...8...|7.......6.......|7...8...a...b...|c...b...a...8...', v: 0.04, len: 3, o: 1 },
+      { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 1 },
+      { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.04, L: 1 },
+      { i: 'bell', p: '0...............', v: 0.06, o: 2, L: 1 },
+      { i: 'kick', p: '..x...x...x...x.', v: 0.3, L: 1 },
+    ] },
+    // Spinnenkönigin: triolisch, huschende Zupfnoten wie Spinnenbeine, Tremolo-Streicher
+    'boss.forest': { boss: 1, bpm: 140, div: 3, root: 110, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
+      { i: 'kick', p: 'x..x..x..x..', v: 0.42 },
+      { i: 'snare', p: '...x.....x..', v: 0.2 },
+      { i: 'bass', p: '0..0..0..0.4', v: 0.11, len: 2, rel: 1, o: -1 },
+      { i: 'pluck', p: '742474274247|742474296424', v: 0.045, rel: 1, o: 1 },
+      { i: 'trem', p: '222222222222', v: 0.022, rel: 1, o: 1, L: 1 },
+      { i: 'organ', p: '4.....3..2..|1.....0.....|4.....5..6..|7.....6.....', v: 0.035, len: 4, o: 1, L: 1 },
+      { i: 'hat', p: 'o.oo.oo.oo.o', v: 0.04, L: 1 },
+      { i: 'taiko', p: 'x.....x.....', v: 0.4, L: 1 },
+      { i: 'bell', p: '0...........|............', v: 0.05, o: 2, L: 1 },
+    ] },
+    // Moorhydra: die Melodie als Kanon in drei Lagen – drei Köpfe; schwerer Subbass
+    'boss.swamp': { boss: 1, bpm: 120, div: 4, root: 82.41, scale: 'minor', prog: [0, 5, 3, 4], parts: [
+      { i: 'kick', p: 'x.....x...x.....', v: 0.5 },
+      { i: 'snare', p: '....x.......x...', v: 0.24 },
+      { i: 'sub', p: '0.....0.0.....0.', v: 0.15, len: 3, rel: 1 },
+      { i: 'organ', p: '7...9...b...a...|9...8...7...6...', v: 0.035, len: 4, o: 1 },
+      { i: 'bow', p: '7...9...b...a...|9...8...7...6...', v: 0.04, len: 4, sh: 8 },
+      { i: 'flute', p: '7...9...b...a...|9...8...7...6...', v: 0.045, len: 4, o: 1, sh: 16, L: 1 },
+      { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4], L: 1 },
+      { i: 'hat', p: '..o...o...o...o.', v: 0.04, L: 1 },
+      { i: 'taiko', p: 'x.......x.......', v: 0.5, L: 1 },
+    ] },
+    // Kragg: Kriegsmarsch, Amboss, galoppierendes Ansturm-Riff
+    'boss.cave': { boss: 1, bpm: 150, div: 4, root: 69.3, scale: 'phrygian', prog: [0, 1, 0, 6], parts: [
+      { i: 'kick', p: 'x...x...x...x...', v: 0.48 },
+      { i: 'snare', p: '....x..o....x.oo', v: 0.24 },
+      { i: 'grit', p: '0.00.00.00.01.1.', v: 0.055, rel: 1 },
+      { i: 'anvil', p: '........x.......', v: 0.05 },
+      { i: 'organ', p: '0...0...1...0...|3.....1.0.......|0...0...1...3...|4.....3.1.......', v: 0.04, len: 2, o: 1 },
+      { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 1 },
+      { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.04, L: 1 },
+      { i: 'anvil', p: '..x...x...x...x.', v: 0.03, L: 1 },
+    ] },
+    // Baal: Doppelpauke, Tritonus-Riff, Orgel, Glocke und Chor; in der dritten Phase einen Halbton höher
+    'boss.hell': { boss: 1, bpm: 160, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], up: [0, 0, 1], parts: [
+      { i: 'kick', p: 'x.x.x.x.x.x.x.x.', v: 0.38 },
+      { i: 'snare', p: '....x.......x...', v: 0.28 },
+      { i: 'bass', p: '0.00.6.0.0.00.76', v: 0.1, rel: 1, semi: 1, o: -1 },
+      { i: 'organ', p: '0...1...2...4...|5.......4.......|0...1...2...6...|7...6...5...4...', v: 0.04, len: 3, o: 1 },
+      { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4], L: 1 },
+      { i: 'bell', p: '0...............', v: 0.06, o: 1, L: 1 },
+      { i: 'hat', p: 'oooooooooooooooo', v: 0.025, L: 1 },
+      { i: 'taiko', p: 'x.......x.......', v: 0.55, L: 2 },
+      { i: 'kick', p: '.x.x.x.x.x.x.x.x', v: 0.25, L: 2 },
+    ] },
+  };
+  for (const id in TRACKS) {
+    const T = TRACKS[id], spb = T.div * 4;
+    T.scale = MODES[T.scale];
+    for (const P of T.parts) {
+      P.p = P.p.replace(/[|\s]/g, '');
+      if (P.p.length % spb) console.warn('[sfx] ' + id + '/' + P.i + ': Muster passt nicht in den Takt');
+    }
+  }
+
+  // Frequenz einer Tonleiterstufe (auch negativ / über die Oktave hinaus)
+  function pitch(T, deg, oct, up) {
+    const n = T.scale.length, o = Math.floor(deg / n), i = deg - o * n;
+    return T.root * Math.pow(2, (T.scale[i] + 12 * (o + oct) + up) / 12);
+  }
+
+  function playStep(T, st, d, layer, up, sd) {
+    const bar = Math.floor(st / (T.div * 4));
+    const cr = T.prog ? T.prog[bar % T.prog.length] : 0;
+    for (const P of T.parts) {
+      if ((P.L || 0) > layer) continue;
+      const s = st - (P.sh || 0);
+      if (s < 0) continue;
+      const c = P.p[s % P.p.length];
+      if (c === '.') continue;
+      const fn = INST[P.i];
+      if (DRUMS.has(P.i)) { fn(d, 0, P.v * (c === 'o' ? 0.6 : 1)); continue; }
+      const k = parseInt(c, 36), len = (P.len || 1) * sd, oct = P.o || 0, base = P.rel ? cr : 0;
+      if (P.chord) { for (const x of P.chord) fn(d, pitch(T, base + k + x, oct, up), P.v, len); continue; }
+      fn(d, P.semi ? pitch(T, base, oct, up) * Math.pow(2, k / 12) : pitch(T, base + k, oct, up), P.v, len);
+    }
+  }
+
+  let mus = null;          // laufendes Thema: { id, T, gain, step, nextT }
+  let muffled = false;
+
+  // Themenwechsel: altes ausblenden, neues einblenden (Bosse setzen schneller ein)
+  function setTrack(id) {
+    const now = ac.currentTime, T = id ? TRACKS[id] : null;
+    const fade = T && T.boss ? 0.6 : 1.5;
+    if (mus) {
+      const old = mus.gain;
+      old.gain.cancelScheduledValues(now);
+      old.gain.setValueAtTime(old.gain.value, now);
+      old.gain.linearRampToValueAtTime(0, now + (id ? fade : 1.0));
+      setTimeout(() => old.disconnect(), 4500);
+    }
+    mus = null;
+    if (T) {
+      const gn = ac.createGain();
+      gn.gain.setValueAtTime(0, now);
+      gn.gain.linearRampToValueAtTime(1, now + fade);
+      gn.connect(trackLp);
+      mus = { id, T, gain: gn, step: 0, nextT: now + 0.08 };
+    }
+    tuneDrone(T);
+  }
+
+  /* ---------------- Stimme des Barbaren (Formant-Synthese) ----------------
+     Sägezahn mit Unteroktave und Atemrauschen, angeraut per Amplituden-
+     modulation (Knurren), durch drei Formantfilter (Vokal), übersteuert. */
+  const VOWELS = { a: [760, 1150, 2500], o: [560, 880, 2450], u: [340, 820, 2300], e: [620, 1650, 2500] };
+  const FORM_GAIN = [1, 0.55, 0.22], FORM_Q = [6, 8, 10];
+  let throat = null;
+  function throatCurve() {
+    if (!throat) {
+      throat = new Float32Array(1024);
+      for (let i = 0; i < 1024; i++) throat[i] = Math.tanh(2.6 * (i / 511.5 - 1)) / Math.tanh(2.6);
+    }
+    return throat;
+  }
+
+  // o: dur, vol, k (Stimmlage), pitch [[Anteil, Hz]…], vowels [[Anteil, Vokal]…],
+  //    growl (Rauheit 0…1), vib (Hz Tiefe), breath, sub, a, hold, delay
+  function voice(o) {
+    if (!ac) return;
+    const t0 = ac.currentTime + (o.delay || 0), dur = o.dur, end = t0 + dur;
+    const k = o.k || 1, fk = 1 + (k - 1) * 0.5;      // tiefere Stimme: Formanten rutschen halb so weit mit
+    const src = ac.createOscillator(), sub = ac.createOscillator();
+    src.type = 'sawtooth'; sub.type = 'sawtooth';
+    o.pitch.forEach(([q, f], i) => {
+      const t = t0 + q * dur, v = f * k;
+      if (i === 0) { src.frequency.setValueAtTime(v, t); sub.frequency.setValueAtTime(v / 2, t); }
+      else { src.frequency.linearRampToValueAtTime(v, t); sub.frequency.linearRampToValueAtTime(v / 2, t); }
+    });
+    const lfo = ac.createOscillator(), lg = ac.createGain();
+    lfo.frequency.value = 6 + Math.random() * 1.5; lg.gain.value = (o.vib || 4) * k;
+    lfo.connect(lg); lg.connect(src.frequency);
+    const subG = ac.createGain(); subG.gain.value = o.sub != null ? o.sub : 0.35;
+    const nz = ac.createBufferSource(); nz.buffer = noiseBuf; nz.loop = true;
+    const nzG = ac.createGain(); nzG.gain.value = o.breath || 0.8;
+    // Knurren: Lautstärke schwankt schnell (Taschenfalten)
+    const depth = (o.growl || 0.3) / 2;
+    const mix = ac.createGain(); mix.gain.value = 1 - depth;
+    const gl = ac.createOscillator(), glG = ac.createGain();
+    gl.type = 'triangle'; gl.frequency.value = 32 + Math.random() * 10; glG.gain.value = depth;
+    gl.connect(glG); glG.connect(mix.gain);
+    src.connect(mix); sub.connect(subG); subG.connect(mix); nz.connect(nzG); nzG.connect(mix);
+    const out = ac.createGain(); out.gain.value = 4;
+    for (let j = 0; j < 3; j++) {
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = FORM_Q[j];
+      o.vowels.forEach(([q, v], i) => {
+        const f = VOWELS[v][j] * fk, t = t0 + q * dur;
+        if (i === 0) bp.frequency.setValueAtTime(f, t); else bp.frequency.linearRampToValueAtTime(f, t);
+      });
+      const fg = ac.createGain(); fg.gain.value = FORM_GAIN[j];
+      mix.connect(bp); bp.connect(fg); fg.connect(out);
+    }
+    const sh = ac.createWaveShaper(); sh.curve = throatCurve();
+    const env = ac.createGain();
+    env.gain.setValueAtTime(0, t0);
+    env.gain.linearRampToValueAtTime(o.vol, t0 + (o.a || 0.04));
+    env.gain.setValueAtTime(o.vol, t0 + dur * (o.hold || 0.6));
+    env.gain.linearRampToValueAtTime(0, end);
+    out.connect(sh); sh.connect(env); env.connect(sfxBus);
+    for (const n of [src, sub, lfo, gl]) { n.start(t0); n.stop(end + 0.05); }
+    nz.start(t0, Math.random() * 0.5); nz.stop(end + 0.05);
+  }
+  const spread = () => 0.94 + Math.random() * 0.12;   // jeder Schrei etwas anders
 
   return {
     init,
@@ -125,21 +464,28 @@ const Sfx = (() => {
       Store.set('baalbarian.vol.sfx', sfxVol);
       if (ac) sfxBus.gain.setTargetAtTime(SFX_BASE * sfxVol, ac.currentTime, 0.03);
     },
-    // Herzschlag-Trommel während des Kampfes; im Bosskampf schneller und mit tiefem Bordun
-    update(dt, playing, intensity, boss) {
-      if (!ac || !playing) return;
-      drumT -= dt;
-      if (drumT <= 0) {
-        if (boss) {
-          drumT = 0.9;
-          drum(0, 0.5); drum(0.15, 0.3); drum(0.45, 0.45);
-          if ((bossBeat++) % 4 === 0) tone({ type: 'sawtooth', f: 55, dur: 3.4, vol: 0.06, lp: 380, a: 0.3, bus: musicBus });
-        } else {
-          drumT = Math.max(1.0, 1.7 - intensity * 0.05);
-          drum(0, 0.4);
-          drum(0.22, 0.28);
-        }
+    // Musik je Schritt: m = { track, layer, muffle } oder null (nur Drohne)
+    update(dt, m) {
+      if (!ac) return;
+      const id = m && TRACKS[m.track] ? m.track : null;
+      if ((mus ? mus.id : null) !== id) setTrack(id);
+      const now = ac.currentTime, mf = !!(m && m.muffle);
+      if (mf !== muffled) {
+        muffled = mf;
+        trackLp.frequency.setTargetAtTime(mf ? 650 : 16000, now, 0.12);
+        muffleG.gain.setTargetAtTime(mf ? 0.55 : 1, now, 0.12);
       }
+      if (!mus) return;
+      const T = mus.T, layer = Math.max(0, m.layer || 0);
+      const sd = 60 / (T.bpm * (T.boss ? 1 + 0.06 * layer : 1)) / T.div;
+      const up = T.up ? T.up[Math.min(layer, T.up.length - 1)] : 0;
+      if (mus.nextT < now - 0.2) mus.nextT = now + 0.03;   // nach einem Hänger (Hintergrund-Tab) nichts nachholen
+      tb = mus.gain;
+      while (mus.nextT < now + 0.15) {
+        playStep(T, mus.step, Math.max(0, mus.nextT - now), layer, up, sd);
+        mus.nextT += sd; mus.step++;
+      }
+      tb = null;
     },
 
     swing()      { noise({ ft: 'bandpass', f: 700, f2: 2600, q: 1.2, dur: 0.17, vol: 0.28 }); },
@@ -183,6 +529,34 @@ const Sfx = (() => {
     whirl() {
       noise({ ft: 'bandpass', f: 400, f2: 3200, q: 2, dur: 0.6, vol: 0.35 });
       tone({ type: 'sawtooth', f: 110, f2: 440, dur: 0.6, vol: 0.09, lp: 1500 });
+    },
+    /* --- Kampfschreie des Barbaren (k = Stimmlage aus HEROES) --- */
+    // Wirbel: langgezogenes „HRAAAH!“ – steigt an, bricht am Ende ab
+    shoutWhirl(k = 1) {
+      const f = 150 * spread();
+      const vowels = pick([
+        [[0, 'o'], [0.3, 'a'], [1, 'a']],
+        [[0, 'e'], [0.25, 'a'], [1, 'o']],
+        [[0, 'u'], [0.35, 'a'], [1, 'a']],
+      ]);
+      noise({ ft: 'bandpass', f: 1300, q: 0.8, dur: 0.08, vol: 0.14 });     // das „H“
+      voice({ delay: 0.05, dur: 0.78, k, vol: 0.32, vowels, growl: 0.45, vib: 5,
+        pitch: [[0, f * 0.82], [0.22, f * 1.18], [0.7, f * 1.05], [1, f * 0.7]] });
+    },
+    // Erdspalter: kurzes, aufsteigendes „HAAA!“ beim Absprung …
+    shoutSmash(k = 1) {
+      const f = 140 * spread();
+      noise({ ft: 'bandpass', f: 1200, q: 0.8, dur: 0.06, vol: 0.12 });
+      voice({ delay: 0.03, dur: 0.42, k, vol: 0.3, hold: 0.7, growl: 0.4,
+        vowels: [[0, 'e'], [0.3, 'a'], [1, 'a']],
+        pitch: [[0, f * 0.9], [0.5, f * 1.3], [1, f * 1.15]] });
+    },
+    // … und ein kehliges „HUH!“ beim Aufprall
+    smashGrunt(k = 1) {
+      const f = 105 * spread();
+      voice({ dur: 0.2, k, vol: 0.34, a: 0.015, hold: 0.3, growl: 0.6, breath: 1.2, sub: 0.5,
+        vowels: [[0, 'o'], [1, 'u']],
+        pitch: [[0, f * 1.1], [1, f * 0.75]] });
     },
     energyFull() {
       tone({ f: 880, dur: 1.2, vol: 0.13 });

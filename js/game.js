@@ -843,6 +843,16 @@ function updateFx(dt) {
 }
 
 /* ---------- Schritt der Zustandsmaschine ---------- */
+// Musik (js/audio.js): Thema des Abschnitts oder des Bosses; Pause, Segenswahl und Händler dämpfen nur.
+// Schicht: Welle im Abschnitt (nach dem Boss nur die Grundschicht) bzw. Phase des Bosses.
+function musicState(fromPause) {
+  const run = g.state === 'PLAYING' || g.state === 'BOON' || g.state === 'SHOP' || g.state === 'PAUSED' || fromPause;
+  if (!run || g.player.dead) return null;
+  const muffle = g.state !== 'PLAYING', b = g.boss;
+  if (b) return b.dead ? null : { track: 'boss.' + b.id, layer: b.phase, muffle };
+  return { track: g.biome, layer: g.stage === 'after' ? 0 : Math.max(0, (g.wave - 1) % 5), muffle };
+}
+
 function step(dt) {
   g.time += dt;
   g.stateT += dt;
@@ -998,7 +1008,7 @@ function step(dt) {
     }
   }
 
-  Sfx.update(dt, g.state === 'PLAYING' && !g.player.dead && !g.gate, g.wave, !!g.boss && !g.boss.dead);
+  Sfx.update(dt, musicState(fromPause));
   if (g.state === 'CREDITS') Sfx.creditsTheme(dt, g.credits && g.credits.kind);
   Input.endStep();
 }

@@ -96,10 +96,11 @@ const ATTACKS = {
 // Wählbare Barbaren. attacks überschreibt einzelne Angriffe aus ATTACKS (sonst gilt der Standard);
 // Tritt, Block, Rolle und Wirbel sind für alle gleich.
 //   sprite = Bogen in assets/sprites/manifest.js, trail = Farbe (r,g,b) und Radius der Hiebspur,
-//   sfx = Namen der Töne in Sfx, icon = Symbol in der Ruhmeshalle (ICONS in js/render.js)
+//   sfx = Namen der Töne in Sfx, icon = Symbol in der Ruhmeshalle (ICONS in js/render.js),
+//   voice = Stimmlage der Kampfschreie (1 = normal, kleiner = tiefer)
 const HEROES = {
   sword: {
-    sprite: 'player', icon: 'sword',
+    sprite: 'player', icon: 'sword', voice: 1,
     attacks: {},
     trail: { rgb: '255,200,140', rad: 52 },
     sfx: { swing: 'swing', hit: 'hit' },
@@ -107,7 +108,7 @@ const HEROES = {
   // zweihändige Kriegsaxt: langes Ausholen, verheerender Treffer
   // (Energie je Treffer höher, damit der Wirbel etwa gleich schnell lädt)
   axe: {
-    sprite: 'axeman', icon: 'axe',
+    sprite: 'axeman', icon: 'axe', voice: 0.88,
     attacks: {
       slash: { windup: 0.22, active: 0.10, recovery: 0.50, dmg: 30, reach: 84, kb: 320, hitstop: 0.08, shake: 8, energy: 12, top: -96, bottom: -6 },
     },

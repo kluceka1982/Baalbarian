@@ -403,6 +403,7 @@ class Player {
     this.attack = null; this.buffer = null; this.blocking = false; this.crouching = false;
     this.vx = 0; this.vy = 0; this.kbVx = 0; this.flipT = 0;
     Sfx.smashDive();
+    Sfx.shoutSmash(this.def.voice);
   }
 
   updateSmash(dt, g) {
@@ -428,6 +429,7 @@ class Player {
     this.energy = 0; this.energyReady = false;
     this.attack = null; this.buffer = null; this.blocking = false; this.dodge = null;
     Sfx.whirl();
+    Sfx.shoutWhirl(this.def.voice);
     addShake(g, 4);
   }
 

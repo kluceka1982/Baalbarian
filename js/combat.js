@@ -201,6 +201,7 @@ function smashImpact(g, p) {
   g.hitstop = Math.max(g.hitstop, n ? 0.08 : 0.04);
   addShake(g, n ? 11 : 7);
   Sfx.smash();
+  Sfx.smashGrunt(p.def.voice);
   fxBurst(g, p.x, GROUND_Y, { n: 34, jx: 50, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#9a8a70'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 320], life: [0.35, 0.8], size: [1.5, 3.5], grav: 900 });
   fxBurst(g, p.x, GROUND_Y - 4, { n: 18, jx: 30, colors: ['#ffe6b0', '#ffb35a', '#ff7a2a'], angle: -Math.PI / 2, spread: 2.6, speed: [120, 380], life: [0.15, 0.35], size: [1, 2.2], grav: 300, add: true, drag: 3 });
   if (n >= 3) {

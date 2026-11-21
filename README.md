@@ -30,7 +30,7 @@ Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste od
 | **Korvan** – Die Klinge der Ruinen | Breitschwert | 18 Schaden, schnell (0,55 s) |
 | **Grakhul** – Der Schlächter | zweihändige Kriegsaxt | 30 Schaden, weit ausholend und träge (0,82 s), etwas mehr Reichweite und Rückstoß |
 
-Tritt, Block, Ausweichrolle, Wirbel, Segen und Händlerwaren sind für beide gleich. Damit der Wirbel trotz der langsameren Axt gleich schnell bereit ist, bringt jeder Axttreffer etwas mehr Energie.
+Tritt, Block, Ausweichrolle, Wirbel, Segen und Händlerwaren sind für beide gleich. Damit der Wirbel trotz der langsameren Axt gleich schnell bereit ist, bringt jeder Axttreffer etwas mehr Energie. Beim Wirbel und beim Erdspalter stößt der Barbar einen **Kampfschrei** aus – Grakhul mit tieferer Stimme.
 
 ## Steuerung
 
@@ -80,6 +80,8 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 
 Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21–25) ist der letzte Abschnitt: Alle 20 Gegnertypen kehren zurück, jeder kann als Champion auftreten, und Zahl, Leben, Schaden und Tempo der Gegner wachsen steil an. Dahinter wartet Baal – wer ihn bezwingt, hat das Spiel durchgespielt.
 
+Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, Jagdrhythmus und Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
+
 Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+ und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
 ### Eigenheiten
@@ -109,7 +111,7 @@ Gift und Brand zehren ein paar Sekunden an deinem Leben. Netz, Gift, Brand und a
 
 ## Bosse
 
-Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **voll geheilt**, die Arena schließt sich auf einen Bildschirm, und der Boss des Abschnitts tritt auf – mit eigener breiter Lebensleiste am unteren Rand (Kerben markieren die Phasen) und einem Taktik-Hinweis darüber. Jeder Boss verlangt eine eigene Taktik und wechselt bei halbem Leben in eine zweite Phase (kurz unverwundbar, Banner, Geschosse verlöschen). Wer im Bosskampf fällt, beendet den Lauf wie sonst auch; Phönixfeder und Unbeugsam retten wie gewohnt. Nach dem Sieg folgen Münzregen, Punkte (5.000 × Abschnitt), eine **seltene** Segenswahl und dann Händler und Tor.
+Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **voll geheilt**, die Arena schließt sich auf einen Bildschirm, und der Boss des Abschnitts tritt auf – mit eigener breiter Lebensleiste am unteren Rand (Kerben markieren die Phasen) und einem Taktik-Hinweis darüber. Jeder Boss verlangt eine eigene Taktik und wechselt bei halbem Leben in eine zweite Phase (kurz unverwundbar, Banner, Geschosse verlöschen). Wer im Bosskampf fällt, beendet den Lauf wie sonst auch; Phönixfeder und Unbeugsam retten wie gewohnt. Nach dem Sieg folgen Münzregen, Punkte (5.000 × Abschnitt), eine **seltene** Segenswahl und dann Händler und Tor. Jeder Boss hat ein **eigenes, schnelleres Kampfthema**, das mit jeder Phase anzieht (Baals letzte Phase steigt einen Halbton höher).
 
 | Abschnitt | Boss | Taktik | Phase 2 |
 |---|---|---|---|
@@ -225,6 +227,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 - Die Durchläufe sind jetzt benannte **Schwierigkeitsstufen**: erster Durchlauf **Normal**, NG+1 **Hart**, NG+2 **Albtraum** – angezeigt im Pausemenü, im HUD, im NG+-Banner und im Siegesmenü.
 - **Normal ist gut schaffbar:** Wellengegner mit ×0,9 Leben und ×0,8 Schaden, seltener rote Hiebe, sanftere Höllenwellen, +10 % Heilung nach jeder Welle und jedem Boss, ein Heiltrank zum Start. Bosse unverändert.
 - Hart und Albtraum behalten die bisherigen NG+-Werte; Bosse haben eigene Faktoren für Leben und Schaden.
+- **Neue Musik:** ein eigenes Thema für jeden Abschnitt (wächst mit den Wellen) und für jeden Boss (zieht mit jeder Phase an), weiche Überblendungen, gedämpft in Pause und Menüs. **Kampfschreie** des Barbaren bei Wirbel und Erdspalter.
 
 ### v0.8 – Beasts of Baal: handgepixelte Bosse
 
@@ -392,7 +395,7 @@ Via **Begin the battle** you choose your barbarian: **←/→** (plus the mouse 
 | **Korvan** – Blade of the Ruins | broadsword | 18 damage, swift (0.55 s) |
 | **Grakhul** – The Butcher | two-handed war axe | 30 damage, a wide and sluggish swing (0.82 s), a little more reach and knockback |
 
-Kick, block, dodge roll, whirl, boons and the merchant's wares are the same for both. So that the whirl charges just as fast despite the slower axe, every axe hit grants a little more energy.
+Kick, block, dodge roll, whirl, boons and the merchant's wares are the same for both. So that the whirl charges just as fast despite the slower axe, every axe hit grants a little more energy. The whirl and the Earthsplitter tear a **battle cry** from the barbarian's throat – Grakhul's runs deeper.
 
 ### Controls
 
@@ -442,6 +445,8 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 
 Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25) is the final region: all 20 enemy types return, any of them can appear as a champion, and enemy numbers, health, damage and speed rise steeply. Beyond it waits Baal – defeat him and you have beaten the game.
 
+Every region has **music of its own** – war drums and a death knell in the ruins, a hunting rhythm and distant horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
+
 To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
 #### Traits
@@ -471,7 +476,7 @@ Poison and fire gnaw at your health for a few seconds. Webs, poison, fire and ev
 
 ### Bosses
 
-After the fifth wave of a region and your boon choice, the barbarian is **fully healed**, the arena closes to a single screen and the region's boss appears – with a wide health bar of its own along the bottom (notches mark the phases) and a tactic tip above it. Every boss demands its own tactic and enters a second phase at half health (briefly untouchable, banner, missiles fade away). Fall in a boss fight and the run ends as usual; the Phoenix Feather and Unbroken save you as always. Victory brings a shower of coins, points (5,000 × region), a **rare** boon choice, then the merchant and the gate.
+After the fifth wave of a region and your boon choice, the barbarian is **fully healed**, the arena closes to a single screen and the region's boss appears – with a wide health bar of its own along the bottom (notches mark the phases) and a tactic tip above it. Every boss demands its own tactic and enters a second phase at half health (briefly untouchable, banner, missiles fade away). Fall in a boss fight and the run ends as usual; the Phoenix Feather and Unbroken save you as always. Victory brings a shower of coins, points (5,000 × region), a **rare** boon choice, then the merchant and the gate. Every boss has a **battle theme of its own**, faster and fiercer, that tightens with each phase (Baal's last phase climbs a semitone).
 
 | Region | Boss | Tactic | Phase 2 |
 |---|---|---|---|
@@ -587,6 +592,7 @@ All versions were renumbered retroactively to this scheme. Commit messages in th
 - Runs are now named **difficulty tiers**: first run **Normal**, NG+1 **Hard**, NG+2 **Nightmare** – shown in the pause menu, the HUD, the NG+ banner and the victory menu.
 - **Normal is very beatable:** wave foes with ×0.9 health and ×0.8 damage, fewer red blows, gentler hell waves, +10% healing after every wave and boss, one healing potion to start. Bosses unchanged.
 - Hard and Nightmare keep the previous NG+ values; bosses now have their own health and damage factors.
+- **New music:** a theme of its own for every region (growing with the waves) and for every boss (tightening with each phase), smooth crossfades, muffled while paused and in menus. **Battle cries** from the barbarian on the whirl and the Earthsplitter.
 
 #### v0.8 – Beasts of Baal: hand-pixelled bosses
 
