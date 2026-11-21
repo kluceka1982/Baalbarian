@@ -134,7 +134,7 @@ function updateHazards(g, dt) {
           const tt = trait(e);
           if (tt && tt.onHit) tt.onHit(e, g, 'burn');   // stoppt z. B. die Regeneration des Moortrolls
           if (e.burnShown >= 4 || e.hp <= 0) {
-            fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, String(e.burnShown), '#ffa040', 13, 0.6);
+            fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(e.burnShown), '#ffa040', 13, 0.6);
             e.burnShown = 0;
           }
           if (e.hp <= 0) killEnemy(g, e);

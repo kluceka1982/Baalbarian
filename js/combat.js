@@ -104,7 +104,7 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
     speed: [80, 300], life: [0.35, 0.7], size: [1.5, 3.2], grav: 800,
   });
   fxSparks(g, hx, hy, dir, undefined, kind === 'kick' ? 4 : 7);
-  fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, String(Math.round(dmg)),
+  fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(Math.round(dmg)),
     kind === 'whirl' || kind === 'smash' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
     kind === 'slash' ? 19 : 15, 0.7);
 
@@ -117,7 +117,7 @@ function killEnemy(g, e) {
   e.hasToken = false;
   const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * (e.elite ? 2 : 1));
   g.kills++;
-  fxText(g, e.x, e.y - e.h - 36, '+' + pts, '#ffb35a', e.elite ? 24 : 18, 1.2);
+  fxText(g, e.x, e.y - e.h - 36, '+' + fmtInt(pts), '#ffb35a', e.elite ? 24 : 18, 1.2);
 
   // zerfällt zu Asche und Glut
   fxBurst(g, e.x, e.y - e.h / 2, {
@@ -256,7 +256,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       p.blockFlash = 0.18;
       Sfx.block();
       fxSparks(g, hx, hy, p.facing, ['#b8cfff', '#ffffff', '#7f9fd8'], 9);
-      fxText(g, p.x, p.y - 100, tr('fx.block', { n: chip }), '#9fb4d8', 13, 0.7);
+      fxText(g, p.x, p.y - 100, tr('fx.block', { n: fmtInt(chip) }), '#9fb4d8', 13, 0.7);
       addShake(g, 2);
       // Schildstoß (Ork-Schildwache): zehrt zusätzlich an der Ausdauer und wirft zurück
       if (opts.stamina) { p.stamina = Math.max(0, p.stamina - opts.stamina); p.staminaFlash = 0.45; }
@@ -291,7 +291,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   addShake(g, opts.unblockable ? 12 : 8);
   Sfx.playerHurt();
   fxBurst(g, p.x, p.y - 50, { n: 12, colors: ['#a01818', '#701010', '#c02a2a'], angle: fromDir > 0 ? Math.PI + 0.3 : -0.3, spread: 1.6, speed: [80, 260], life: [0.35, 0.7], grav: 800 });
-  fxText(g, p.x, p.y - 100, '−' + amount, '#ff5a4a', 20, 0.9);
+  fxText(g, p.x, p.y - 100, '−' + fmtInt(amount), '#ff5a4a', 20, 0.9);
   if (p.hp <= 0 && !cheatDeath(g)) playerDie(g);
   return 'hit';
 }

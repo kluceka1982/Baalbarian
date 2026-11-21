@@ -24,6 +24,7 @@ const I18N = {
     // Titel
     'title.tagline': 'Halte stand gegen die Horden der Nacht',
     'title.record': 'Rekord: {score} Punkte · beste Welle {wave}',
+    'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
     'title.update': 'TRIALS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
@@ -252,6 +253,7 @@ const I18N = {
     'key.mouse4': 'M5',
     'key.wheelUp': 'Rad ↑',
     'key.wheelDown': 'Rad ↓',
+    'key.numpad': 'Num {k}',
     'key.none': '—',
     // Tastenspalte: Aktions-IDs (aktuelle Belegung) bzw. feste Tasten aus KEYS (pause, help)
     'strip': [
@@ -602,6 +604,7 @@ const I18N = {
 
     'title.tagline': 'Hold the line against the hordes of the night',
     'title.record': 'High score: {score} points · best wave {wave}',
+    'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
     'title.update': 'TRIALS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
@@ -820,6 +823,7 @@ const I18N = {
     'key.mouse4': 'M5',
     'key.wheelUp': 'Wheel ↑',
     'key.wheelDown': 'Wheel ↓',
+    'key.numpad': 'Num {k}',
     'key.none': '—',
     'strip': [
       [['left', 'right'], 'Move'], [['up'], 'Jump'], [['down'], 'Duck'],

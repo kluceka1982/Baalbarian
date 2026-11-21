@@ -110,7 +110,7 @@ class Player {
       if (this.hp <= 0 && !cheatDeath(g)) { playerDie(g); this.dot = null; return; }
     }
     if (d.shown >= 3 || (d.t <= 0 && d.shown > 0)) {
-      fxText(g, this.x, this.y - 96, '−' + d.shown, d.kind === 'fire' ? '#ffa040' : '#b8ff7a', 13, 0.6);
+      fxText(g, this.x, this.y - 96, '−' + fmtInt(d.shown), d.kind === 'fire' ? '#ffa040' : '#b8ff7a', 13, 0.6);
       d.shown = 0;
     }
     if (d.t <= 0) this.dot = null;
@@ -513,6 +513,7 @@ class Enemy {
     this.vx = 0;
     this.hasToken = false;
     this.special = null;
+    this.second = false;     // unterbrochener Doppelsprung (Werwolf) gilt als beendet
     this.spawnAlpha = 1;      // z. B. beim Versinken getroffen: wieder ganz sichtbar
   }
 
@@ -543,6 +544,7 @@ class Enemy {
   }
 
   update(dt, g) {
+    if (this.dead) return;      // in diesem Frame erschlagen: keine Angriffe, Pfeile oder Stampfer mehr
     this.animT += dt;
     this.flash = Math.max(0, this.flash - dt);
     this.shieldBroken = Math.max(0, this.shieldBroken - dt);

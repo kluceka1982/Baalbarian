@@ -150,7 +150,7 @@ const MENUS = {
   // nach dem Abspann: New Game+ (bis NG+2) oder Hauptmenü – wer ins Hauptmenü geht, beendet den Lauf
   victory: () => {
     const items = [];
-    if (g.ng < NG_MAX) items.push({ id: 'ngplus', label: () => tr('menu.ngPlus', { n: g.ng + 1, diff: tr('diff.' + (g.ng + 1)) }), act: () => { Sfx.select(); startNewGamePlus(); } });
+    if (g.ng < NG_MAX) items.push({ id: 'ngplus', label: () => tr('menu.ngPlus', { n: fmtInt(g.ng + 1), diff: tr('diff.' + (g.ng + 1)) }), act: () => { Sfx.select(); startNewGamePlus(); } });
     items.push({ id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); openScores('VICTORY'); } });
     items.push({ id: 'main', label: () => tr('menu.mainMenu'), act: () => { Sfx.select(); toMainMenu(); } });
     return items;

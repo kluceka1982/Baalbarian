@@ -202,7 +202,7 @@ function updateSelect() {
   for (let k = 0; k < HERO_IDS.length; k++) {
     if (Input.wasPressed(['Digit' + (k + 1), 'Numpad' + (k + 1)])) selectHero(k);
   }
-  if (Input.wasPressed(KEYS.start) || Controls.pressed('slash') || click) {
+  if (Input.wasPressed(KEYS.start) || Controls.pressedKey('slash') || click) {
     g.hero = g.player.hero;
     Store.set('baalbarian.hero', g.hero);
     Sfx.select();
@@ -322,7 +322,7 @@ function recordRun() {
   if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
   if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
   if (g.runName !== null && Scores.findRun(g.runId)) g.newRank = Scores.upsert(runEntry(g.runName));
-  else if (Scores.qualifies(g.score)) g.entry = { name: Store.get('baalbarian.name', ''), rank: Scores.rankFor(g.score) + 1 };
+  else if (Scores.qualifies(g.score)) g.entry = { name: Scores.sanitizeName(Store.get('baalbarian.name', '')), rank: Scores.rankFor(g.score) + 1 };
 }
 
 function importDone(n) {
@@ -395,7 +395,7 @@ function startNewGamePlus() {
   setState('PLAYING');
   g.mosaicT = Render.MOSAIC_DUR;
   Render.prepare('ruins');
-  g.banners.push({ title: tr('ng.title', { n: g.ng, diff: tr('diff.' + g.ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
+  g.banners.push({ title: tr('ng.title', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
   startWave(1, 5.2);
 }
 
@@ -441,7 +441,7 @@ function startWave(n, intro) {
     Render.prepare(b.id);
   }
   g.waveIntroT = intro;
-  g.banners.push({ title: tr('wave.title', { n }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
+  g.banners.push({ title: tr('wave.title', { n: fmtInt(n) }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
   Sfx.waveStart();
   // Wellen-Ereignis: eigenes Banner direkt danach, mit Gong
   if (ev) {
@@ -466,7 +466,7 @@ function waveCleared() {
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   healPlayer(g, p.maxHp * (p.mods.waveHeal + ngOf(g.ng).heal + (g.event ? EVENT_HEAL : 0)), 16, 1.2);
   g.banners.push({
-    title: tr('wave.cleared', { n: g.wave }),
+    title: tr('wave.cleared', { n: fmtInt(g.wave) }),
     sub: flawless ? tr('wave.flawless') : tr('wave.rest'),
     dur: 1.4, t: 0, clear: true,
   });
@@ -557,6 +557,8 @@ function startBoss() {
 // Todeskampf vorbei: Belohnung, dann seltener Segen → Händler und Tor; nach Baal der Abspann
 function bossCleared() {
   const b = g.boss, p = g.player;
+  // Spieler starb (oder gab auf), während der Boss noch zerfiel: kein Sieg, kein Abspann
+  if (g.state !== 'PLAYING' || p.dead) return;
   g.bossesSlain.push({ id: b.id, time: g.runTime - g.bossStart });
   gatherCoins(g);
   p.dot = null; p.slowT = 0;
@@ -601,7 +603,7 @@ function updateBoon() {
   for (let i = 0; i < n; i++) {
     if (Input.wasPressed(['Digit' + (i + 1), 'Numpad' + (i + 1)])) { chooseBoon(i); return; }
   }
-  if (Input.wasPressed(KEYS.start) || Controls.pressed('slash')) chooseBoon(g.boonSel);
+  if (Input.wasPressed(KEYS.start) || Controls.pressedKey('slash')) chooseBoon(g.boonSel);
 }
 
 /* ---------- Abschnittsende: Händler und Tor ---------- */
@@ -707,7 +709,7 @@ function updateShop() {
     if (Input.wasPressed(['Digit' + (i + 1), 'Numpad' + (i + 1)])) { g.shopSel = i; Sfx.select(); }
   }
   if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState('PLAYING'); return; }   // zurück in die Arena, der Händler wartet
-  if (!(Input.wasPressed(KEYS.start) || Controls.pressed('slash') || click)) return;
+  if (!(Input.wasPressed(KEYS.start) || Controls.pressedKey('slash') || click)) return;
 
   const id = SHOP_IDS[g.shopSel];
   const why = Shop.why(g, id);
@@ -985,7 +987,7 @@ function step(dt) {
         // vor dem Kampf: ENTER, Wirbel oder Klick startet, sonst nach 15 s von selbst
         if (Input.wasPressed(KEYS.start) || Controls.pressed('special') || Hits.click('ctrlLinks')) { Sfx.select(); resetRun(); }
         else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState('SELECT'); }
-        else if (g.stateT > 15) resetRun();
+        else if (g.stateT > 15 && document.hasFocus()) resetRun();   // ohne Fokus warten, statt unbemerkt loszukämpfen
       } else if (Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.back) || Hits.click('ctrlLinks')) {
         Sfx.select();
         setState(g.controlsFrom);

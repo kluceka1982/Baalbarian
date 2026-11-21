@@ -143,7 +143,7 @@ class Boss {
 function bossHitFx(g, b, dmg, x, y, kind) {
   fxBurst(g, x, y, { n: kind === 'kick' ? 6 : 12, colors: b.D.blood, spread: Math.PI * 2, speed: [80, 300], life: [0.35, 0.7], size: [1.5, 3.2], grav: 800 });
   fxSparks(g, x, y, x >= g.player.x ? 1 : -1, undefined, 6);
-  fxText(g, x + rand(-10, 10), y - 20, String(Math.round(dmg)),
+  fxText(g, x + rand(-10, 10), y - 20, fmtInt(Math.round(dmg)),
     kind === 'whirl' || kind === 'smash' || kind === 'back' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
     kind === 'slash' || kind === 'back' ? 20 : 15, 0.7);
 }
@@ -182,7 +182,7 @@ function bossPhase(g, b) {
   b.act = 'idle'; b.at = 1; b.tell = null;
   g.arrows = g.arrows.filter((a) => !a.boss);
   g.hazards = g.hazards.filter((h) => h.kind === 'lava' || h.kind === 'crater');
-  g.banners.push({ title: tr('boss.phase', { n: b.phase + 1 }), sub: tr('boss.' + b.id + '.p' + (b.phase + 1)), dur: 2.4, t: 0, boss: true });
+  g.banners.push({ title: tr('boss.phase', { n: fmtInt(b.phase + 1) }), sub: tr('boss.' + b.id + '.p' + (b.phase + 1)), dur: 2.4, t: 0, boss: true });
   g.hitstop = Math.max(g.hitstop, 0.15);
   addShake(g, 14);
   b.shake = 10;
@@ -190,16 +190,21 @@ function bossPhase(g, b) {
   if (b.D.phase) b.D.phase(b, g);
 }
 
-function bossDie(g, b) {
-  b.hp = 0; b.dead = true; b.mode = 'dead'; b.dieT = 0; b.tell = null;
-  // Gefolge zerfällt mit seinem Herrn (ohne Punkte)
+// Gefolge zerfällt zu Asche – ohne Punkte, Gold, Heilung oder Todeseffekte (Imp-Explosion)
+function dissolveAdds(g) {
   for (const e of g.enemies) {
     if (e.dead) continue;
     e.dead = true;
     fxBurst(g, e.x, e.y - e.h / 2, { n: 20, jx: e.w / 2, jy: e.h / 2, colors: ['#3a3438', '#59505a', '#ff7a2a'], angle: -Math.PI / 2, spread: 1.8, speed: [20, 110], life: [0.6, 1.2], grav: -60, ground: false });
   }
+}
+
+function bossDie(g, b) {
+  b.hp = 0; b.dead = true; b.mode = 'dead'; b.dieT = 0; b.tell = null;
+  dissolveAdds(g);        // Gefolge zerfällt mit seinem Herrn
   g.arrows = g.arrows.filter((a) => !a.boss);
   g.hazards = [];
+  g.player.dot = null;      // Brand/Gift des Bosses erlischt mit ihm – sonst stirbt man noch im Todeskampf
   g.hitstop = Math.max(g.hitstop, 0.3);
   addShake(g, 18);
   Sfx.bossDie();
@@ -411,6 +416,7 @@ function updateBossShot(g, s, dt) {
     Sfx.clang();
     return;
   }
+  if (s.harm === false) return;           // harmlos (Spinneneier): fällt durch, schlüpft am Boden
   const box = { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 };
   if (!aabb(box, p.hurtbox())) return;
   const from = s.vx > 0 ? s.x - 200 : s.x + 200;
@@ -777,6 +783,8 @@ const BOSS_DEFS = {
       b.act = 'walk'; b.at = 0.8; b.turnT = 0; b.bounced = false; b.crashes = 0;
       b.shriekCd = 2.5; b.behindT = 0;
     },
+    // bossPhase setzt act = 'idle' – Vharog kennt keinen Leerlauf, also gleich wieder losschleichen
+    phase(b) { b.act = 'walk'; b.at = b.cd(0.8); b.turnT = 0; b.behindT = 0; b.bounced = false; },
     bbox: (b) => ({ x: b.x - 170, y: GROUND_Y - 280, w: 340, h: 290 }),
     target: () => null,
     parts(b) {
@@ -979,7 +987,7 @@ const BOSS_DEFS = {
         b.slump = 0; b.lavaT = 0;
         for (const f of b.fists) { f.s = 'up'; f.t = 0; }
         for (const side of [-1, 1]) g.hazards.push({ kind: 'lava', side, t: 0, w: 0, dmg: Math.round(10 * b.N.dmg) });
-        for (const e of g.enemies) if (!e.dead) killEnemy(g, e);
+        dissolveAdds(g);
       }
     },
     update(b, g, dt) {
@@ -1318,6 +1326,8 @@ function baalWarrior(b, g, dt, p) {
 function baalStun(g, b, f) {
   if (b.act === 'stunned') return;
   f.s = 'up'; f.t = 0;
+  // die andere Faust, die gerade ausholt, sinkt zurück (sonst hängt sie samt Warnring in der Luft)
+  for (const o of b.fists) if (o !== f && o.s === 'raise') { o.s = 'up'; o.t = 0; }
   b.act = 'stunned'; b.at = 3.6;
   b.tell = null;
   g.hitstop = Math.max(g.hitstop, 0.15);

@@ -123,7 +123,8 @@ const HEROES = {
   },
 };
 const HERO_IDS = Object.keys(HEROES);
-const heroId = (id) => (HEROES[id] ? id : 'sword');
+const isHeroId = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(HEROES, id);   // nie Object-Erbstücke wie „toString“
+const heroId = (id) => (isHeroId(id) ? id : 'sword');
 const heroAttack = (id, type) => HEROES[heroId(id)].attacks[type] || ATTACKS[type];
 
 // Treffer des Wirbels: player.mods.whirlHits (3, mit Sturmwirbel 4), gleichmäßig über die Dauer verteilt

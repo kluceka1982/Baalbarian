@@ -32,11 +32,11 @@ const BOONS = {
   steel:    { max: 5, desc: () => ({ n: fmtInt(15) }), apply(m) { m.slashDmg += 0.15; } },
   boots:    { max: 3, desc: () => ({ n: fmtInt(50), k: fmtInt(25) }), apply(m) { m.kickDmg += 0.5; m.kickKb += 0.25; } },
   blood:    { max: 4, desc: () => ({ n: fmtInt(20) }), apply(m) { m.staminaRegen += 0.2; } },
-  serpent:  { max: 3, desc: () => ({ n: fmtInt(20) }), apply(m) { m.rollCost -= 0.2; } },
+  serpent:  { max: 3, desc: () => ({ n: fmtInt(20) }), apply(m) { m.rollCost = Math.max(0.2, m.rollCost - 0.2); } },   // NG+ hebt die Obergrenze: Rollen nie ganz gratis
   thirst:   { max: 3, desc: () => ({ n: fmtInt(2) }), apply(m) { m.killHeal += 2; } },
   wrath:    { max: 3, desc: () => ({ n: fmtInt(25) }), apply(m) { m.energyGain += 0.25; } },
   vigil:    { max: 3, desc: () => ({ n: fmtInt(40) }), apply(m) { m.perfectWindow += 0.04; } },
-  bulwark:  { max: 3, desc: () => ({ n: fmtInt(25), k: fmtInt(15) }), apply(m) { m.blockChip -= 0.25; m.blockCost -= 0.15; } },
+  bulwark:  { max: 3, desc: () => ({ n: fmtInt(25), k: fmtInt(15) }), apply(m) { m.blockChip = Math.max(0.1, m.blockChip - 0.25); m.blockCost = Math.max(0.1, m.blockCost - 0.15); } },
   mend:     { max: 3, desc: () => ({ n: fmtInt(10) }), apply(m) { m.waveHeal += 0.1; } },
   fleet:    { max: 3, desc: () => ({ n: fmtInt(8) }), apply(m) { m.speed += 0.08; } },
   rift:     { max: 3, desc: () => ({ n: fmtInt(1), k: fmtInt(10) }), apply(m) { m.smashCdCut += 1; m.smashRadius += 0.1; } },

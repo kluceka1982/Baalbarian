@@ -82,6 +82,7 @@ const Sfx = (() => {
     const a = o.a || 0.004;
     const src = ac.createBufferSource();
     src.buffer = noiseBuf;
+    src.loop = true;          // Puffer ist nur 1 s lang: lange Geräusche (Bosstod 2,4 s) sonst hart abgeschnitten
     const f = ac.createBiquadFilter();
     f.type = o.ft || 'lowpass';
     f.frequency.setValueAtTime(o.f || 1000, t0);

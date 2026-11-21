@@ -38,7 +38,7 @@ const Scores = (function () {
       wave: wave === null ? null : Math.round(wave),
       kills: kills === null ? null : Math.round(kills),
       combo: combo === null ? null : Math.round(combo * 10) / 10,
-      hero: typeof e.hero === 'string' && HEROES[e.hero] ? e.hero : null,   // gewählter Barbar; fehlt bei alten Einträgen
+      hero: isHeroId(e.hero) ? e.hero : null,   // gewählter Barbar; fehlt bei alten Einträgen
       date: isoOrNull(e.date),
       // ab v0.7 (alle optional): Kennung des Laufs, Zahl der vollendeten Durchläufe (Abspann 0–3), gewähltes wahres Ende
       runId: typeof e.runId === 'string' && /^[a-z0-9]{4,24}$/i.test(e.runId) ? e.runId : null,
@@ -57,7 +57,8 @@ const Scores = (function () {
 
   const sameEntry = (a, b) => a.name === b.name && a.score === b.score && a.date === b.date;
 
-  let list = (Store.get(KEY, []) || []).map(clean).filter(Boolean).sort(compare).slice(0, MAX);
+  const stored = Store.get(KEY, []);
+  let list = (Array.isArray(stored) ? stored : []).map(clean).filter(Boolean).sort(compare).slice(0, MAX);
 
   // Migration: alter Einzel-Rekord ohne Namen soll nicht verschwinden
   if (!list.length) {
@@ -118,7 +119,17 @@ const Scores = (function () {
     const incoming = raw.map(clean).filter(Boolean);
     const fresh = [];
     for (const e of incoming) {
-      if (!list.some((x) => sameEntry(x, e)) && !fresh.some((x) => sameEntry(x, e))) fresh.push(e);
+      const pool = list.concat(fresh);
+      // derselbe Lauf aus einem älteren/neueren Export: zusammenführen wie upsert, nicht doppelt eintragen
+      const same = e.runId ? pool.find((x) => x.runId === e.runId) : null;
+      if (same) {
+        if (e.score > same.score) { same.score = e.score; same.wave = e.wave; same.kills = e.kills; same.date = e.date; }
+        same.combo = Math.max(same.combo || 0, e.combo || 0);
+        same.clears = Math.max(same.clears, e.clears);
+        same.ending = same.ending || e.ending;
+        continue;
+      }
+      if (!pool.some((x) => sameEntry(x, e))) fresh.push(e);
     }
     const merged = list.concat(fresh).sort(compare).slice(0, MAX);
     const added = fresh.filter((e) => merged.includes(e)).length;

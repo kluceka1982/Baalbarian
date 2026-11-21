@@ -60,6 +60,8 @@ const Controls = {
   },
   down(action) { return Input.isDown(this.codes(action)); },
   pressed(action) { return Input.wasPressed(this.codes(action)); },
+  // wie pressed, aber ohne Maustasten: in Auswahl-Menüs zählt ein Klick nur auf einer Trefferfläche
+  pressedKey(action) { return Input.wasPressed(this.codes(action).filter((c) => !isMouseCode(c))); },
   isBound(code) { return ACTIONS.some((a) => this.codes(a).includes(code)); },
   allCodes() { return ACTIONS.flatMap((a) => this.codes(a)); },
 
@@ -109,7 +111,10 @@ const Controls = {
     let k;
     if ((k = /^Key([A-Z])$/.exec(code))) return k[1];
     if ((k = /^Digit(\d)$/.exec(code))) return k[1];
-    if ((k = /^Numpad(.+)$/.exec(code))) return 'Num ' + k[1];
+    if ((k = /^Numpad(.+)$/.exec(code))) {
+      const SYM = { Add: '+', Subtract: '−', Multiply: '×', Divide: '/', Decimal: Lang.locale === 'de-DE' ? ',' : '.' };
+      return tr('key.numpad', { k: SYM[k[1]] || k[1] });
+    }
     return code;
   },
   // Beschriftungen einer Aktion (doppelte wie Umschalt links/rechts nur einmal)

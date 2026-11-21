@@ -436,6 +436,12 @@ const Render = (() => {
   function drawSpriteDissolve(c, s, x, y, alpha) {
     if (!s || alpha <= 0) return;
     const w = s.cv.width, h = s.cv.height, dc = D.c;
+    // Boss-Zellen sind größer als 128×128: Puffer bei Bedarf wachsen lassen (Muster wiederholen sich)
+    if (D.cv.width < w || D.cv.height < h) {
+      D.cv.width = Math.max(D.cv.width, w);
+      D.cv.height = Math.max(D.cv.height, h);
+      dc.imageSmoothingEnabled = false;
+    }
     dc.setTransform(1, 0, 0, 1, 0, 0);
     dc.globalCompositeOperation = 'source-over';
     dc.clearRect(0, 0, w, h);
@@ -1602,7 +1608,7 @@ const Render = (() => {
     for (let i = 1; i < charges; i++) fill(c, x + (w * i) / charges - 2, sy, 2, sh, INK);
     const stCol = flash ? '#ffd0c8' : '#fff0dc';
     text(c, tr('hud.stamina'), x + 6, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: stCol });
-    text(c, `${Math.floor(p.stamina)} / ${STAMINA.max}`, x + w - 6, sy + sh / 2, { scale: 1, align: 'right', baseline: 'middle', color: stCol });
+    text(c, `${fmtInt(Math.floor(p.stamina))} / ${fmtInt(STAMINA.max)}`, x + w - 6, sy + sh / 2, { scale: 1, align: 'right', baseline: 'middle', color: stCol });
 
     // Erdspalter: Abklingzeit rechts neben der Ausdauer, bereit = golden
     const kx = x + w + 14, kw = 56, kh = 8, ky = sy + (sh - kh) / 2;
@@ -1640,17 +1646,17 @@ const Render = (() => {
     if (g.comboHits > 0) {
       const mc = mult >= 3.5 ? '#ff4a3a' : mult >= 2.5 ? '#ff9a3a' : mult >= 1.5 ? '#ffd34a' : '#c8b8a0';
       text(c, tr('hud.combo', { m: fmtDec1(mult) }), VIEW_W - 22, 74, { scale: mult >= 2.5 ? 3 : 2, align: 'right', color: mc });
-      text(c, tr('hud.hits', { n: g.comboHits }), VIEW_W - 22, 92, { scale: 1, align: 'right', color: '#9a8fa0' });
+      text(c, tr('hud.hits', { n: fmtInt(g.comboHits) }), VIEW_W - 22, 92, { scale: 1, align: 'right', color: '#9a8fa0' });
     }
     if (g.highscore > 0) text(c, tr('hud.record', { score: fmt(g.highscore) }), VIEW_W - 22, g.comboHits > 0 ? 108 : 66, { scale: 1, align: 'right', color: '#8a7f90' });
 
     // Welle bzw. Bosskampf, dazu die New-Game+-Stufe
     const bossOn = g.stage === 'boss' && g.boss;
-    const head = bossOn ? tr('hud.boss') : tr('wave.title', { n: g.wave });
+    const head = bossOn ? tr('hud.boss') : tr('wave.title', { n: fmtInt(g.wave) });
     const ww = text(c, head, VIEW_W / 2, 38, { scale: 2, color: bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
-    if (g.ng > 0) text(c, tr('hud.ng', { n: g.ng, diff: tr('diff.' + g.ng) }), VIEW_W / 2 + ww / 2 + 10, 38, { scale: 1, align: 'left', color: '#c88aff' });
+    if (g.ng > 0) text(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), VIEW_W / 2 + ww / 2 + 10, 38, { scale: 1, align: 'left', color: '#c88aff' });
     const left = g.queue.length + g.enemies.length;
-    const sub = bossOn ? tr('boss.' + g.boss.id) : left > 0 ? tr('hud.left', { n: left }) : g.gate ? tr('hud.gate') : tr('hud.waveDone');
+    const sub = bossOn ? tr('boss.' + g.boss.id) : left > 0 ? tr('hud.left', { n: fmtInt(left) }) : g.gate ? tr('hud.gate') : tr('hud.waveDone');
     text(c, sub, VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : bossOn ? '#d0a890' : '#9a8fa0' });
     let hy = 72;
     if (g.boss) drawBossBar(c, g, t);
@@ -1680,7 +1686,7 @@ const Render = (() => {
       fill(c, px - 1, y - 4, 2, 4, '#ffd34a');
     }
     text(c, tr('boss.' + b.id), x, y - 14, { scale: 2, align: 'left', color: ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40', '#d87a28', '#b85a18'], glow: '#4a0a04' });
-    text(c, tr('hud.bossPhase', { n: Math.min(b.phase + 1, b.phases), max: b.phases }), x + w, y - 14, { scale: 1, align: 'right', color: '#d0a890' });
+    text(c, tr('hud.bossPhase', { n: fmtInt(Math.min(b.phase + 1, b.phases)), max: fmtInt(b.phases) }), x + w, y - 14, { scale: 1, align: 'right', color: '#d0a890' });
     c.restore();
     // Taktik-Hinweis: blendet nach dem Auftritt ein und nach einigen Sekunden aus
     const tip = g.bossTip || 0;
@@ -2064,8 +2070,9 @@ const Render = (() => {
     c.drawImage(tg.c, snap(VIEW_W / 2 - tg.w / 2), snap(150 - tg.h / 2), tg.w, tg.h);
     c.restore();
 
-    text(c, 'BAALBARIAN', VIEW_W / 2, 176, { scale: 8, color: LOGO, glow: '#6a0a0a' });
-    drawVersionBadge(c, g, t, VIEW_W / 2 + measure(c, 'BAALBARIAN', 8) / 2, 176 - PixelFont.capHeight(c, 8));
+    const logo = tr('title.logo');
+    text(c, logo, VIEW_W / 2, 176, { scale: 8, color: LOGO, glow: '#6a0a0a' });
+    drawVersionBadge(c, g, t, VIEW_W / 2 + measure(c, logo, 8) / 2, 176 - PixelFont.capHeight(c, 8));
     text(c, tr('title.tagline'), VIEW_W / 2, 214, { scale: 2, color: '#c8b8a0' });
     divider(c, VIEW_W / 2, 232, 160);
 
@@ -2075,7 +2082,7 @@ const Render = (() => {
     band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
     drawMenu(c, g, t, 'main', items, VIEW_W / 2, y0, { rowH, minW: 360 });
     if (g.highscore > 0) {
-      text(c, tr('title.record', { score: fmt(g.highscore), wave: g.bestWave }), VIEW_W / 2, VIEW_H - 46, { scale: 1, color: '#a89fae' });
+      text(c, tr('title.record', { score: fmt(g.highscore), wave: fmtInt(g.bestWave) }), VIEW_W / 2, VIEW_H - 46, { scale: 1, color: '#a89fae' });
     }
     // wahres Ende erreicht: Abzeichen unter dem Logo
     if (g.trueEnd) {
@@ -2545,7 +2552,7 @@ const Render = (() => {
     } else {
       text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
     }
-    const stats = (g.ng > 0 ? tr('hud.ng', { n: g.ng, diff: tr('diff.' + g.ng) }) + '  ·  ' : '') + tr('over.stats', { wave: g.wave, kills: g.kills, combo: fmtDec1(g.bestMult), perfect: g.perfectBlocks });
+    const stats = (g.ng > 0 ? tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }) + '  ·  ' : '') + tr('over.stats', { wave: fmtInt(g.wave), kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), perfect: fmtInt(g.perfectBlocks) });
     text(c, stats, VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
     if (g.entry) {
       drawNameEntry(c, g, t);
@@ -2591,7 +2598,7 @@ const Render = (() => {
     const hero = tr('hero.' + heroId(g.player.hero) + '.name');
 
     line(tr(kind === 'normal' ? 'credits.title' : 'ending.' + kind + '.title'), { scale: 4, color: pal, glow: '#2a0204' }, 34);
-    line(tr(kind === 'normal' ? 'credits.sub' : 'ending.' + kind + '.sub', { n: g.clears }), { scale: 2, color: '#d0c0a8' }, 80);
+    line(tr(kind === 'normal' ? 'credits.sub' : 'ending.' + kind + '.sub', { n: fmtInt(g.clears) }), { scale: 2, color: '#d0c0a8' }, 80);
     // (der Epilog läuft vorher als Storybild, siehe drawStory)
     y += 40;
 
@@ -2679,7 +2686,7 @@ const Render = (() => {
     endingTint(c, g.ending || 'normal', t);
     const pal = g.ending === 'throne' ? GOLDEN : g.ending === 'shatter' ? DAWN : LOGO;
     text(c, tr(g.ending ? 'victory.true' : 'victory.title'), VIEW_W / 2, 140, { scale: 5, color: pal, glow: '#2a0204' });
-    text(c, tr('victory.sub', { n: g.clears }), VIEW_W / 2, 174, { scale: 2, color: '#d0c0a8' });
+    text(c, tr('victory.sub', { n: fmtInt(g.clears) }), VIEW_W / 2, 174, { scale: 2, color: '#d0c0a8' });
     text(c, tr('over.score'), VIEW_W / 2, 214, { scale: 1, color: '#a89fae' });
     text(c, fmt(g.score), VIEW_W / 2, 258, { scale: 5, color: LOGO, shadow: '#3a1a10' });
     if (g.newRecord) {
@@ -2692,7 +2699,7 @@ const Render = (() => {
       const items = MENUS.victory(), rowH = 30, y0 = 382;
       band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
       drawMenu(c, g, t, 'victory', items, VIEW_W / 2, y0, { rowH, minW: 360 });
-      if (g.ng < NG_MAX) text(c, tr('victory.ngHint', { n: g.ng + 1, diff: tr('diff.' + (g.ng + 1)) }), VIEW_W / 2, y0 + items.length * rowH + 4, { scale: 1, color: '#c88aff' });
+      if (g.ng < NG_MAX) text(c, tr('victory.ngHint', { n: fmtInt(g.ng + 1), diff: tr('diff.' + (g.ng + 1)) }), VIEW_W / 2, y0 + items.length * rowH + 4, { scale: 1, color: '#c88aff' });
       text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
     }
     c.restore();
@@ -2701,7 +2708,7 @@ const Render = (() => {
   // Namenseingabe für die Ruhmeshalle (im Game-Over-Bild)
   function drawNameEntry(c, g, t) {
     const active = g.stateT > 0.8;
-    text(c, tr('over.qualified', { rank: g.entry.rank }), VIEW_W / 2, 384, { scale: 2, color: '#ffd34a', glow: '#7a3a08' });
+    text(c, tr('over.qualified', { rank: fmtInt(g.entry.rank) }), VIEW_W / 2, 384, { scale: 2, color: '#ffd34a', glow: '#7a3a08' });
     const bw = 340, bh = 42, bx = VIEW_W / 2 - bw / 2, by = 398;
     const lit = active && Math.floor(t * 3) % 2 === 0;
     frame(c, bx, by, bw, bh, lit ? '#ffc070' : '#b08a50', lit ? '#8a4a18' : '#3a2414');
