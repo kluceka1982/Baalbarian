@@ -230,6 +230,11 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       fxSparks(g, hx, hy, p.facing, ['#ffffff', '#dfe8ff', '#a8c4ff'], 18);
       p.gainEnergy(ENERGY.perfectBlock);
       p.perfectFlash = 0.3;
+      // gibt eine Ausdauer-Ladung zurück (Ausdauerleiste blinkt grün)
+      if (p.stamina < STAMINA.max) {
+        p.stamina = Math.min(STAMINA.max, p.stamina + STAMINA.cost * STAMINA.perfectBack);
+        p.staminaGain = 0.35;
+      }
       g.score += 25;
       g.perfectBlocks++;
       g.hitstop = Math.max(g.hitstop, 0.06);

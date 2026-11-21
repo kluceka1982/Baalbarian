@@ -273,7 +273,7 @@ const I18N = {
     'controls.tips': [
       'Weißes „!“ über einem Gegner: Angriff kommt – blocken oder wegrollen. Beides kostet Ausdauer.',
       'Rotes „!!“: unblockbar – roll dich hindurch ({@dodge}) oder geh auf Abstand.',
-      'Treffer, Kills und perfekte Blocks laden die Energie.',
+      'Treffer, Kills und perfekte Blocks laden die Energie. Ein perfekter Block gibt dir zudem eine Ladung Ausdauer zurück.',
       'Triff, ohne getroffen zu werden: Combo bis ×4 Punkte.',
       'Jede überstandene Welle heilt 15 % Leben und gewährt einen Blutsegen. Das Gold der Gefallenen nimmt der Händler am Ende jedes Abschnitts.',
     ],
@@ -695,7 +695,7 @@ const I18N = {
     'controls.tips': [
       'White “!” above an enemy: an attack is coming – block or roll away. Both cost stamina.',
       'Red “!!”: unblockable – roll through it ({@dodge}) or back off.',
-      'Hits, kills and perfect blocks charge your energy.',
+      'Hits, kills and perfect blocks charge your energy. A perfect block also gives you back a charge of stamina.',
       'Strike without getting hit: combo up to ×4 points.',
       'Every wave you survive heals 15% of your health and grants a blood boon. The merchant takes the gold of the fallen at the end of each section.',
     ],

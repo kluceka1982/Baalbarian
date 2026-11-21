@@ -1480,7 +1480,8 @@ const Render = (() => {
     // Ausdauerleiste (aufgebaut wie die Lebensleiste): 4 Ladungen für Rolle und Block
     const sy = ey + eh + 12, sh = h;
     const flash = p.staminaFlash > 0 && Math.floor(t * 16) % 2 === 0;
-    frame(c, x - 6, sy - 6, w + 12, sh + 12, flash ? '#ff6a5a' : '#b08a50', '#3a2414');
+    const gain = !flash && p.staminaGain > 0 && Math.floor(t * 16) % 2 === 0;   // perfekter Block gibt Ausdauer zurück
+    frame(c, x - 6, sy - 6, w + 12, sh + 12, flash ? '#ff6a5a' : gain ? '#7ad07a' : '#b08a50', gain ? '#2a5a24' : '#3a2414');
     fill(c, x, sy, w, sh, flash ? '#4a0c0c' : '#0c1a0c');
     bar(c, x, sy, w, sh, p.staminaLag / STAMINA.max, ['#e8f8d8', '#c8e0b0']);
     bar(c, x, sy, w, sh, p.stamina / STAMINA.max, ['#c8f8a8', '#7ad05a', '#4a9a3a', '#2a6a24']);

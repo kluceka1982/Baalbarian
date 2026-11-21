@@ -55,6 +55,7 @@ class Player {
     this.blocking = false; this.blockTime = 0; this.blockCd = 0; this.blockFlash = 0; this.perfectFlash = 0;
     this.whirl = null;
     this.stamina = STAMINA.max; this.staminaLag = STAMINA.max; this.staminaFlash = 0;
+    this.staminaGain = 0;      // Ausdauerleiste blinkt grün (perfekter Block gibt Ausdauer zurück)
     this.dodge = null; this.dodgeCd = 0;
     this.airJumps = 0;         // Doppelsprung schon verbraucht?
     this.flipT = 0;            // Salto des Doppelsprungs (Restzeit)
@@ -133,6 +134,7 @@ class Player {
     this.hurtT = Math.max(0, this.hurtT - dt);
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.staminaFlash = Math.max(0, this.staminaFlash - dt);
+    this.staminaGain = Math.max(0, this.staminaGain - dt);
     this.healFlash = Math.max(0, this.healFlash - dt);
     this.maxHpFlash = Math.max(0, this.maxHpFlash - dt);
     this.potionCd = Math.max(0, this.potionCd - dt);

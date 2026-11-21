@@ -199,6 +199,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 - Nicht beliebig wiederholbar: nur aus dem Doppelsprung heraus, danach 8 s Abklingzeit (Anzeige neben der Ausdauerleiste).
 - Schockwelle am Boden, kreisende Sterne über betäubten Gegnern, eigene Klänge für Sturz und Aufprall.
 - Zwei neue Blutsegen: **Erdgrollen** (stapelbar, kürzere Abklingzeit und mehr Reichweite) und der seltene **Glutkrater** (brennender Boden an der Aufschlagstelle).
+- Ausgleich für Ereignisse und Eigenheiten: Ein perfekter Block gibt eine Ladung Ausdauer zurück, nach einem Treffer bleibt der Barbar 0,9 statt 0,7 s unverwundbar, Eigenheiten kündigen sich früher an (die Moorleiche zeigt beim Hervorbrechen ein „!“), Ereignis-Wellen heilen 25 statt 15 %.
 
 ### v1.5 – Bestiary: Gegner-Eigenheiten
 - Jeder Gegner ab dem Finsterwald hat eine **eigene Mechanik**: Doppelsprung, Gegenhieb, Netz, Wurzelwelle, Abtauchen, Schwanzfeger, Giftlache, Regeneration, Ausweichen, Schildstoß, Bombe, Kriegsschrei, Feuertod, brennender Schild, Feuersäule und Ansturm.
@@ -494,6 +495,7 @@ Version numbers exist since v0.5; earlier builds were numbered retroactively.
 - No spamming: only out of a double jump, then an 8 s cooldown (shown beside the stamina bar).
 - A shockwave across the ground, stars circling stunned foes, sounds of their own for the plunge and the impact.
 - Two new blood boons: **Rumbling Earth** (stackable, shorter cooldown and more reach) and the rare **Magma Crater** (burning ground where you strike).
+- Balancing against events and traits: a perfect block gives back a charge of stamina, after a hit the barbarian stays untouchable for 0.9 s instead of 0.7 s, traits are telegraphed earlier (the bog corpse shows a “!” as it bursts forth), event waves heal 25% instead of 15%.
 
 #### v1.5 – Bestiary: enemy traits
 - Every enemy from the Blackwood on has a **mechanic of its own**: double lunge, counterstrike, web, root wave, submerge, tail sweep, poison pool, regeneration, sidestep, shield ram, bomb, war cry, death blaze, burning shield, fire pillar and onslaught.
