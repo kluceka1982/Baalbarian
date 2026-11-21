@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.8**
+Aktuelle Version: **v0.9**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -123,9 +123,12 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 
 Nach Baal läuft der **Abspann**: Epilog, Parade der bezwungenen Bosse mit Kampfzeit und die Statistik des Laufs (**Enter** gehalten spult vor, **Esc** überspringt). Danach trägt man sich in die Ruhmeshalle ein und sieht die Liste, dann geht es mit **New Game+** weiter – höchstens bis NG+2.
 
+Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Normal**, NG+1 **Hart**, NG+2 **Albtraum**. Die Stufe steht im Pausemenü, in NG+ auch im HUD und im Banner.
+
+- **Normal (erster Durchlauf):** Wellengegner haben ×0,9 Leben und ×0,8 Schaden, rote unblockbare Hiebe kommen seltener (×0,7), die Höllenwellen ab Welle 21 steigen langsamer an, jede überstandene Welle und jeder Boss heilt zusätzlich 10 %, und der Barbar beginnt mit einem Heiltrank. Die Bosse selbst bleiben unverändert.
 - **Bleibt erhalten:** Blutsegen (samt Lebensmaximum), Gold, Ausrüstung, Tränke, Phönixfeder, Würfel und die Punkte. Unbeugsam lädt sich neu auf.
 - **Wird härter:** Gegner und Bosse haben in NG+1 ×1,6 Leben und ×1,35 Schaden, in NG+2 ×2,3 und ×1,7, sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; Bosse holen schneller aus.
-- **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1“/„NG+2“, Punkte zählen ×1,5 bzw. ×2.
+- **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte zählen ×1,5 bzw. ×2.
 - **Obergrenzen:** Jede NG+-Stufe hebt die Obergrenze jedes stapelbaren Segens und jeder Ware mit Stufen um eins (seltene Segen bleiben einmalig).
 - **Wahres Ende:** Nach Baal in NG+2 wählt der Barbar sein Schicksal – **den Thron besteigen** oder **den Thron zerschlagen**. Jede Wahl hat einen eigenen Epilog, eigene Farben und Musik; danach trägt das Titelbild ein Abzeichen.
 
@@ -216,6 +219,12 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
+
+### v0.9 – Trials of Baal: Schwierigkeitsstufen
+
+- Die Durchläufe sind jetzt benannte **Schwierigkeitsstufen**: erster Durchlauf **Normal**, NG+1 **Hart**, NG+2 **Albtraum** – angezeigt im Pausemenü, im HUD, im NG+-Banner und im Siegesmenü.
+- **Normal ist gut schaffbar:** Wellengegner mit ×0,9 Leben und ×0,8 Schaden, seltener rote Hiebe, sanftere Höllenwellen, +10 % Heilung nach jeder Welle und jedem Boss, ein Heiltrank zum Start. Bosse unverändert.
+- Hart und Albtraum behalten die bisherigen NG+-Werte; Bosse haben eigene Faktoren für Leben und Schaden.
 
 ### v0.8 – Beasts of Baal: handgepixelte Bosse
 
@@ -355,7 +364,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 
 ## English
 
-Current version: **v0.8**
+Current version: **v0.9**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -476,9 +485,12 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 
 After Baal the **credits** roll: an epilogue, a parade of the bosses you slew with your fight times, and your run's statistics (hold **Enter** to speed up, **Esc** skips). Then you carve your name into the Hall of Legends and see the list, and continue with **New Game+** – up to NG+2.
 
+Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, NG+2 **Nightmare**. The pause menu shows the tier; in New Game+ the HUD and banner do too.
+
+- **Normal (first run):** wave foes have ×0.9 health and ×0.8 damage, red unblockable blows come less often (×0.7), the hell waves from wave 21 climb more gently, every wave and every boss you survive heals an extra 10%, and the barbarian starts with one healing potion. The bosses themselves stay as they are.
 - **Carried over:** blood boons (including max health), gold, gear, potions, Phoenix Feather, dice and your score. Unbroken recharges.
 - **Harder:** foes and bosses have ×1.6 health and ×1.35 damage in NG+1, ×2.3 and ×1.7 in NG+2, are a little faster, come in larger and denser numbers and more often as champions; bosses wind up faster.
-- **Counting:** waves start again at 1, the HUD and banners show “NG+1”/“NG+2”, points count ×1.5 and ×2.
+- **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points count ×1.5 and ×2.
 - **Caps:** every NG+ level raises the cap of each stackable boon and each ranked ware by one (rare boons stay once-only).
 - **True ending:** after Baal in NG+2 the barbarian chooses his fate – **ascend the throne** or **shatter the throne**. Each has its own epilogue, colours and music; afterwards the title screen bears a badge.
 
@@ -569,6 +581,12 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
+
+#### v0.9 – Trials of Baal: difficulty tiers
+
+- Runs are now named **difficulty tiers**: first run **Normal**, NG+1 **Hard**, NG+2 **Nightmare** – shown in the pause menu, the HUD, the NG+ banner and the victory menu.
+- **Normal is very beatable:** wave foes with ×0.9 health and ×0.8 damage, fewer red blows, gentler hell waves, +10% healing after every wave and boss, one healing potion to start. Bosses unchanged.
+- Hard and Nightmare keep the previous NG+ values; bosses now have their own health and damage factors.
 
 #### v0.8 – Beasts of Baal: hand-pixelled bosses
 

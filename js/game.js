@@ -295,6 +295,8 @@ function resetRun() {
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0;
   g.ng = START_NG; g.clears = START_NG; g.ending = null;
+  // Stufe Normal: ein Heiltrank für den Weg
+  g.player.potions = Math.min(POTION.max, ngOf(g.ng).potions);
   g.runId = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   g.runName = null; g.runTime = 0;
   g.forceEvent = START_EVENT;
@@ -324,7 +326,7 @@ function startNewGamePlus() {
   setState('PLAYING');
   g.mosaicT = Render.MOSAIC_DUR;
   Render.prepare('ruins');
-  g.banners.push({ title: tr('ng.title', { n: g.ng }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
+  g.banners.push({ title: tr('ng.title', { n: g.ng, diff: tr('diff.' + g.ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
   startWave(1, 5.2);
 }
 
@@ -392,8 +394,8 @@ function waveCleared() {
   const p = g.player;
   const flawless = !g.waveDamaged;
   if (flawless) addScore(g, 500);
-  // nach einer Ereignis-Welle heilt Baal zusätzlich (eine gemeinsame Heilzahl)
-  healPlayer(g, p.maxHp * (p.mods.waveHeal + (g.event ? EVENT_HEAL : 0)), 16, 1.2);
+  // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
+  healPlayer(g, p.maxHp * (p.mods.waveHeal + ngOf(g.ng).heal + (g.event ? EVENT_HEAL : 0)), 16, 1.2);
   g.banners.push({
     title: tr('wave.cleared', { n: g.wave }),
     sub: flawless ? tr('wave.flawless') : tr('wave.rest'),
@@ -493,7 +495,7 @@ function bossCleared() {
   g.boss = null;
   Arena.reset();
   g.stage = 'after';
-  healPlayer(g, p.maxHp * p.mods.waveHeal, 16, 1.2);
+  healPlayer(g, p.maxHp * (p.mods.waveHeal + ngOf(g.ng).heal), 16, 1.2);
   g.banners.push({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain'), dur: 2.4, t: 0, elite: true });
   Sfx.waveClear();
   g.boonRare = true;

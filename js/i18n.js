@@ -21,7 +21,7 @@ const I18N = {
     'title.tagline': 'Halte stand gegen die Horden der Nacht',
     'title.record': 'Rekord: {score} Punkte · beste Welle {wave}',
     'title.version': 'v{v}',
-    'title.update': 'BEASTS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'TRIALS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     // Menüs (js/menu.js)
     'menu.start': 'Kampf beginnen',
@@ -474,7 +474,7 @@ const I18N = {
     'boss.hell.p3': 'Die wahre Gestalt – Erdspalter auf die Faust, dann ins Herz!',
     'boss.hell.slain': 'Baal ist gefallen',
     'hud.boss': 'BOSS',
-    'hud.ng': 'NG+{n}',
+    'hud.ng': 'NG+{n} · {diff}',
     'hud.bossPhase': 'Phase {n}/{max}',
     'fx.bossImmune': 'WIRKUNGSLOS',
     'fx.stone': 'STEIN!',
@@ -492,10 +492,15 @@ const I18N = {
     'fx.fistHint': 'Doppelsprung, dann {@down} – Erdspalter!',
 
     // New Game+
-    'ng.title': 'NEW GAME+{n}',
+    'ng.title': 'NEW GAME+{n} – {diff}',
     'ng.sub.1': 'Baal erhebt sich aus der Asche – und die Nacht wird härter',
     'ng.sub.2': 'Ein letztes Mal. Dann endet es – so oder so.',
-    'menu.ngPlus': 'New Game+{n} beginnen',
+    'menu.ngPlus': 'New Game+{n} beginnen ({diff})',
+    // Schwierigkeitsstufen (erster Durchlauf, NG+1, NG+2)
+    'diff.0': 'Normal',
+    'diff.1': 'Hart',
+    'diff.2': 'Albtraum',
+    'pause.diff': 'Schwierigkeit: {diff}',
 
     // Wahres Ende (nach Baal in NG+2)
     'ending.title': 'DER LEERE THRON',
@@ -566,7 +571,7 @@ const I18N = {
     'victory.true': 'WAHRES ENDE',
     'victory.sub': 'Durchlauf {n} vollendet',
     'victory.stats': '{kills} Gegner bezwungen  ·  beste Combo ×{combo}  ·  Spielzeit {time}',
-    'victory.ngHint': 'Segen, Gold und Ausrüstung bleiben – die Gegner werden stärker (NG+{n})',
+    'victory.ngHint': 'Segen, Gold und Ausrüstung bleiben – die Gegner werden stärker (NG+{n} · {diff})',
   },
 
   en: {
@@ -579,7 +584,7 @@ const I18N = {
     'title.tagline': 'Hold the line against the hordes of the night',
     'title.record': 'High score: {score} points · best wave {wave}',
     'title.version': 'v{v}',
-    'title.update': 'BEASTS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'TRIALS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     'menu.start': 'Begin the battle',
     'menu.scores': 'Hall of Legends',
@@ -1018,7 +1023,7 @@ const I18N = {
     'boss.hell.p3': 'His true form – Earthsplitter the fist, then strike the heart!',
     'boss.hell.slain': 'Baal has fallen',
     'hud.boss': 'BOSS',
-    'hud.ng': 'NG+{n}',
+    'hud.ng': 'NG+{n} · {diff}',
     'hud.bossPhase': 'Phase {n}/{max}',
     'fx.bossImmune': 'NO EFFECT',
     'fx.stone': 'STONE!',
@@ -1036,10 +1041,15 @@ const I18N = {
     'fx.fistHint': 'Double jump, then {@down} – Earthsplitter!',
 
     // New Game+
-    'ng.title': 'NEW GAME+{n}',
+    'ng.title': 'NEW GAME+{n} – {diff}',
     'ng.sub.1': 'Baal rises from the ashes – and the night grows harder',
     'ng.sub.2': 'One last time. Then it ends – one way or another.',
-    'menu.ngPlus': 'Begin New Game+{n}',
+    'menu.ngPlus': 'Begin New Game+{n} ({diff})',
+    // Difficulty tiers (first run, NG+1, NG+2)
+    'diff.0': 'Normal',
+    'diff.1': 'Hard',
+    'diff.2': 'Nightmare',
+    'pause.diff': 'Difficulty: {diff}',
 
     // True ending (after Baal in NG+2)
     'ending.title': 'THE EMPTY THRONE',
@@ -1110,7 +1120,7 @@ const I18N = {
     'victory.true': 'TRUE ENDING',
     'victory.sub': 'Run {n} complete',
     'victory.stats': '{kills} enemies slain  ·  best combo ×{combo}  ·  time {time}',
-    'victory.ngHint': 'Boons, gold and gear carry over – the enemies grow stronger (NG+{n})',
+    'victory.ngHint': 'Boons, gold and gear carry over – the enemies grow stronger (NG+{n} · {diff})',
   },
 };
 

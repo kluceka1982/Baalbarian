@@ -15,8 +15,9 @@ const LAST_WAVE = 25;      // danach wartet Baal, dann der Abspann
  * hp/dmg/speed sind Faktoren auf die Grundwerte der Gegner.
  */
 function waveDifficulty(n, ng = 0) {
-  const a = Math.min(n, 20) - 1, b = Math.max(0, n - 20);
   const N = ngOf(ng);
+  // steep: in der Stufe Normal steigen die Höllenwellen langsamer an
+  const a = Math.min(n, 20) - 1, b = Math.max(0, n - 20) * N.steep;
   return {
     hp: (1 + 0.07 * a) * (1 + 0.14 * b) * N.hp,
     dmg: (1 + 0.05 * a) * (1 + 0.08 * b) * N.dmg,
@@ -25,8 +26,8 @@ function waveDifficulty(n, ng = 0) {
     maxAlive: (n <= 20 ? 6 : 7) + N.alive,            // gleichzeitig auf dem Feld
     attackers: 2 + N.tokens,                          // Angriffs-Token
     spawn: (n <= 20 ? 1.4 - 0.03 * a : Math.max(0.45, 0.83 - 0.04 * b)) * N.spawn,
-    elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21)) + N.elite),   // Elite-Chance je Gegner
-    unblock: n < 9 ? 0 : n <= 10 ? 0.3 : n <= 15 ? 0.35 : n <= 20 ? 0.4 : 0.5,   // rote Hiebe der Schwergewichte
+    elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21) * N.steep) + N.elite),   // Elite-Chance je Gegner
+    unblock: (n < 9 ? 0 : n <= 10 ? 0.3 : n <= 15 ? 0.35 : n <= 20 ? 0.4 : 0.5) * N.unblock,   // rote Hiebe der Schwergewichte
   };
 }
 

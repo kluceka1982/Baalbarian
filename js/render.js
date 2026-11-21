@@ -1634,7 +1634,7 @@ const Render = (() => {
     const bossOn = g.stage === 'boss' && g.boss;
     const head = bossOn ? tr('hud.boss') : tr('wave.title', { n: g.wave });
     const ww = text(c, head, VIEW_W / 2, 38, { scale: 2, color: bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
-    if (g.ng > 0) text(c, tr('hud.ng', { n: g.ng }), VIEW_W / 2 + ww / 2 + 10, 38, { scale: 1, align: 'left', color: '#c88aff' });
+    if (g.ng > 0) text(c, tr('hud.ng', { n: g.ng, diff: tr('diff.' + g.ng) }), VIEW_W / 2 + ww / 2 + 10, 38, { scale: 1, align: 'left', color: '#c88aff' });
     const left = g.queue.length + g.enemies.length;
     const sub = bossOn ? tr('boss.' + g.boss.id) : left > 0 ? tr('hud.left', { n: left }) : g.gate ? tr('hud.gate') : tr('hud.waveDone');
     text(c, sub, VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : bossOn ? '#d0a890' : '#9a8fa0' });
@@ -2096,6 +2096,8 @@ const Render = (() => {
       wrap(c, gearList, VIEW_W / 2, gy + 24, 500, LH, { scale: 1, color: '#d0c0a8' });
     }
     text(c, tr('pause.hint'), VIEW_W / 2, bottom - 22, { scale: 1, color: '#8a7f90' });
+    // unten links die Schwierigkeitsstufe, rechts die Version
+    text(c, tr('pause.diff', { diff: tr('diff.' + g.ng) }), VIEW_W / 2 - 274, bottom - 12, { scale: 1, align: 'left', color: g.ng > 0 ? '#c88aff' : '#6a6070' });
     text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, bottom - 12, { scale: 1, align: 'right', color: '#6a6070' });
     if (g.confirm) drawConfirm(c, g, t);
   }
@@ -2447,7 +2449,7 @@ const Render = (() => {
     } else {
       text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
     }
-    const stats = (g.ng > 0 ? tr('hud.ng', { n: g.ng }) + '  ·  ' : '') + tr('over.stats', { wave: g.wave, kills: g.kills, combo: fmtDec1(g.bestMult), perfect: g.perfectBlocks });
+    const stats = (g.ng > 0 ? tr('hud.ng', { n: g.ng, diff: tr('diff.' + g.ng) }) + '  ·  ' : '') + tr('over.stats', { wave: g.wave, kills: g.kills, combo: fmtDec1(g.bestMult), perfect: g.perfectBlocks });
     text(c, stats, VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
     if (g.entry) {
       drawNameEntry(c, g, t);
@@ -2593,7 +2595,7 @@ const Render = (() => {
       const items = MENUS.victory(), rowH = 30, y0 = 382;
       band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
       drawMenu(c, g, t, 'victory', items, VIEW_W / 2, y0, { rowH, minW: 360 });
-      if (g.ng < NG_MAX) text(c, tr('victory.ngHint', { n: g.ng + 1 }), VIEW_W / 2, y0 + items.length * rowH + 4, { scale: 1, color: '#c88aff' });
+      if (g.ng < NG_MAX) text(c, tr('victory.ngHint', { n: g.ng + 1, diff: tr('diff.' + (g.ng + 1)) }), VIEW_W / 2, y0 + items.length * rowH + 4, { scale: 1, color: '#c88aff' });
       text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
     }
     c.restore();

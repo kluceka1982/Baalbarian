@@ -78,7 +78,10 @@ const playerLow = (p, h = 60) => p.y > GROUND_Y - h;
 class Boss {
   constructor(id, g) {
     this.id = id; this.D = BOSS_DEFS[id];
-    this.N = ngOf(g.ng);
+    // Faktoren der Schwierigkeitsstufe; Leben und Schaden der Bosse eigens (bossHp/bossDmg), damit
+    // die Erleichterungen der Stufe Normal nur die Wellen betreffen
+    const N = ngOf(g.ng);
+    this.N = { ...N, hp: N.bossHp, dmg: N.bossDmg };
     this.maxHp = Math.round(this.D.hp * this.N.hp);
     this.mode = 'intro'; this.t = BOSS.intro;
     this.phase = 0;

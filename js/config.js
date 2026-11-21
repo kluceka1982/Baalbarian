@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.8';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -280,15 +280,21 @@ const Arena = {
   reset() { this.l = 0; this.r = ARENA_W; },
 };
 
-/* New Game+: Faktoren je Durchlauf (0 = erster Durchlauf, höchstens NG+2).
-   hp/dmg/speed auf alle Gegner und Bosse, count/spawn auf die Wellen, alive/tokens werden addiert,
-   elite = zusätzliche Champion-Chance in jeder Welle, tempo = Faktor auf die Pausen der Bosse,
-   score = Punktefaktor */
+/* Schwierigkeitsstufen = New-Game+-Stufen: 0 Normal (erster Durchlauf), 1 Hart (NG+1), 2 Albtraum (NG+2).
+   Name: Schlüssel diff.<n> in js/i18n.js.
+   hp/dmg/speed auf die Wellengegner, bossHp/bossDmg auf die Bosse, count/spawn auf die Wellen,
+   alive/tokens werden addiert, elite = zusätzliche Champion-Chance in jeder Welle,
+   tempo = Faktor auf die Pausen der Bosse, score = Punktefaktor,
+   steep = Faktor auf die Steigung der Höllenwellen (ab Welle 21), unblock = Faktor auf den Anteil roter Hiebe,
+   heal = Zusatzheilung nach jeder Welle und jedem Boss (Anteil Leben), potions = Heiltränke zu Laufbeginn */
 const NG_MAX = 2;
 const NG_PLUS = [
-  { hp: 1,   dmg: 1,    speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1 },
-  { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5 },
-  { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2 },
+  { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
+    bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1 },
+  { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5,
+    bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0 },
+  { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
+    bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0 },
 ];
 const ngOf = (n) => NG_PLUS[Math.max(0, Math.min(NG_MAX, n | 0))];
 
