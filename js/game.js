@@ -7,7 +7,7 @@
    PLAYING → BOON (Segenswahl nach jeder Welle) → PLAYING
    nach der 5. Welle eines Abschnitts: BOON → Bosskampf (g.stage 'boss', js/bosses.js)
    → seltener Segen → PLAYING mit Händler ⇄ SHOP → Tor → nächster Abschnitt
-   nach Baal: CREDITS (Abspann, js/credits.js) → [ENDING: Wahl nach NG+2] → VICTORY
+   nach Baal: [ENDING: Wahl nach NG+2] → STORY (Epilog als Storybild) → CREDITS (Abspann, js/credits.js) → VICTORY
    (Namenseingabe) → SCORES → VICTORY-Menü: New Game+ (max. NG+2) oder Hauptmenü
    Untermenüs: OPTIONS (aus Titel/Pause) → BINDINGS, SCORES, CONTROLS (nur ansehen) – Menüs in js/menu.js
    ========================================================= */
@@ -55,7 +55,7 @@ const g = {
   optionsFrom: 'TITLE', // woher die Optionen geöffnet wurden (TITLE / PAUSED)
   controlsFrom: 'SELECT', // SELECT = vor dem Kampf (mit Autostart), TITLE / PAUSED = nur ansehen
   storyPending: false,  // „Kampf beginnen“ im Hauptmenü: nach der Barbarenwahl folgt das Storybild
-  story: { line: 0, t: 0 },   // Storybild: aktuelle Zeile, Zeit seit Beginn der Zeile
+  story: { kind: 'intro', page: 0, t: 0 },   // Storybild: Art (intro / normal / throne / shatter), Seite, Zeit seit Seitenbeginn
   menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
   confirm: false,       // Pause: Rückfrage „Lauf aufgeben?“ offen
   bind: { row: 0, col: 0, capturing: false },   // Auswahl im Belegungsmenü; Zeile 0 = Modus
@@ -206,7 +206,7 @@ function updateSelect() {
     g.hero = g.player.hero;
     Store.set('baalbarian.hero', g.hero);
     Sfx.select();
-    if (g.storyPending) openStory();
+    if (g.storyPending) openStory('intro');
     else openControls('SELECT');
   } else if (Input.wasPressed(KEYS.back)) {
     g.player.hero = g.hero;        // abgebrochen: bisherige Wahl bleibt
@@ -215,33 +215,61 @@ function updateSelect() {
   }
 }
 
-/* ---------- Storybild (nach der Barbarenwahl, nur beim Start aus dem Hauptmenü) ---------- */
-// Zeilen mit dem Namen des gewählten Barbaren
-function storyLines() {
-  const hero = tr('hero.' + g.hero + '.name');
-  return tr('story.lines').map((s) => s.replace('{hero}', hero));
+/* ---------- Storybilder ----------
+   intro: nach der Barbarenwahl (nur beim Start aus dem Hauptmenü), danach die Steuerung.
+   normal / throne / shatter: nach Baal bzw. nach der Schicksalswahl, danach der Abspann.
+   Eine Seite = eine oder mehrere Zeilen, die Zeichen für Zeichen geschrieben werden. */
+function storyPages(kind) {
+  const hero = tr('hero.' + heroId(g.player.hero) + '.name');
+  const fill = (str) => str.replace('{hero}', hero);
+  if (kind === 'intro') return tr('story.lines').map((ln) => [fill(ln)]);
+  // Epilog des Abspanns: Leerzeilen trennen die Strophen
+  const pages = [[]];
+  for (const ln of tr('credits.epilogue.' + kind)) {
+    if (ln) pages[pages.length - 1].push(fill(ln));
+    else if (pages[pages.length - 1].length) pages.push([]);
+  }
+  return pages.filter((p) => p.length);
 }
-const storyTypeDur = (i) => [...storyLines()[i]].length * STORY_CHAR;
+// Zeichen einer Seite inklusive Zeilenwechsel (so zählt auch drawStory)
+const storyChars = (page) => page.reduce((n, ln) => n + [...ln].length + 1, -1);
+// normales Ende, letzte Seite: Baals Herz schlägt in der Asche, immer schneller (Schläge seit Seitenbeginn)
+const storyHeart = (t) => 0.7 * t + 0.18 * t * t;
 
-function openStory() {
-  g.storyPending = false;
-  g.story = { line: 0, t: 0 };
+function openStory(kind) {
+  if (kind === 'intro') g.storyPending = false;
+  g.story = { kind, page: 0, t: 0 };
   Render.prepare('hell');         // Kulisse des Thronsaals (Mosaik verdeckt das Backen)
   setState('STORY');
-  Sfx.omen();
+  if (kind === 'intro' || kind === 'normal') Sfx.omen();
 }
 
-// ENTER / Klick: Zeile fertig schreiben, sonst nächste Zeile; ESC überspringt; sonst läuft es von selbst
+function finishStory() {
+  const kind = g.story.kind;
+  if (kind === 'intro') { openControls('SELECT'); return; }
+  g.credits = { t: 0, kind, len: 2000 };
+  setState('CREDITS');
+}
+
+// Geräusche der End-Bilder (Bild dazu: drawStoryScene in js/render.js)
+function storySounds(s, t0) {
+  if (s.kind === 'shatter' && s.page === 1 && t0 < STORY_STRIKE && s.t >= STORY_STRIKE) { Sfx.smash(); Sfx.boom(); }
+  if (s.kind === 'normal' && s.page === 2 && Math.floor(storyHeart(t0)) < Math.floor(storyHeart(s.t))) Sfx.land();
+}
+
+// ENTER / Klick: Seite fertig schreiben, sonst nächste Seite; ESC überspringt; sonst läuft es von selbst
 function updateStory(dt) {
-  const s = g.story, n = storyLines().length, last = s.line >= n - 1;
+  const s = g.story, pages = storyPages(s.kind), last = s.page >= pages.length - 1;
+  const t0 = s.t;
   s.t += dt;
-  const typed = storyTypeDur(s.line);
+  storySounds(s, t0);
+  const typed = storyChars(pages[s.page]) * STORY_CHAR;
   const next = () => {
-    if (last) openControls('SELECT');
-    else { s.line++; s.t = 0; }
+    if (last) finishStory();
+    else { s.page++; s.t = 0; }
   };
   if (g.stateT > 0.3) {
-    if (Input.wasPressed(KEYS.back)) { Sfx.select(); openControls('SELECT'); return; }
+    if (Input.wasPressed(KEYS.back)) { Sfx.select(); finishStory(); return; }
     if (Input.wasPressed(KEYS.start) || Controls.pressed('slash') || Hits.click('story')) {
       if (s.t < typed) s.t = typed;
       else { Sfx.select(); next(); }
@@ -1073,6 +1101,7 @@ function step(dt) {
 
   Sfx.update(dt, musicState(fromPause));
   if (g.state === 'CREDITS') Sfx.creditsTheme(dt, g.credits && g.credits.kind);
+  else if (g.state === 'STORY' && g.story.kind !== 'intro') Sfx.creditsTheme(dt, g.story.kind);   // Abspann-Musik beginnt schon im Epilog
   Input.endStep();
 }
 

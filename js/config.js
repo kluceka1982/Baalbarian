@@ -16,7 +16,8 @@ const INTRO_PING = 0.55;       // Zeitpunkt von Ping und Aufblitzen am Logo-Rand
 const WAKE_FLARE = 0.8;        // Startbildschirm: Aufflammen der Glut bis zum Intro (s)
 const STORY_CHAR = 0.032;      // Storybild: Schreibtempo je Zeichen (s)
 const STORY_HOLD = 2.4;        // … Standzeit einer fertig geschriebenen Zeile, dann folgt die nächste (s)
-const STORY_END = 4.0;         // … nach der letzten Zeile geht es von selbst zur Steuerung (s)
+const STORY_END = 4.0;         // … nach der letzten Seite geht es von selbst weiter (s)
+const STORY_STRIKE = 0.6;      // … Ende „Thron zerschlagen“: Zeitpunkt des Hiebs auf der zweiten Seite (s)
 const WAKE_WAIT = 1.5;         // gibt der Browser den Ton nach einer Eingabe so lange nicht frei, geht es stumm weiter (s)
 // Gleichzeitige Gegner und Angriffs-Token hängen von der Welle ab: siehe waveDifficulty() in js/waves.js
 

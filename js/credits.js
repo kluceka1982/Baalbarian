@@ -2,10 +2,11 @@
 
 /* =========================================================
    Abspann und wahres Ende
-   Nach Baal: Epilog, Parade der besiegten Bosse, Statistik des
-   Laufs. Nach Baal in New Game+ 2 wählt der Barbar zuerst sein
-   Schicksal (ENDING): den Thron besteigen oder zerschlagen –
-   jedes mit eigenem Epilog, eigener Farbe und eigener Musik.
+   Nach Baal: Epilog als Storybild (STORY, js/game.js), dann der
+   Abspann mit Parade der besiegten Bosse und Statistik des Laufs.
+   Nach Baal in New Game+ 2 wählt der Barbar zuerst sein Schicksal
+   (ENDING): den Thron besteigen oder zerschlagen – jedes mit
+   eigenem Storybild, Epilog, eigener Farbe und eigener Musik.
    Danach Siegesbild (VICTORY) mit Namenseingabe und Ruhmeshalle.
 
    g.credits = { t, kind: 'normal' | 'throne' | 'shatter', len }
@@ -30,8 +31,7 @@ function startCredits(kind) {
   g.cam.x = clamp(p.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.banners = [];
   if (kind === 'ending') { setState('ENDING'); return; }
-  g.credits = { t: 0, kind: 'normal', len: 2000 };
-  setState('CREDITS');
+  openStory('normal');
 }
 
 // wahres Ende: die Wahl bestimmt Epilog und Schlussbild; das Abzeichen im Titel bleibt
@@ -42,8 +42,7 @@ function chooseEnding(choice) {
     g.trueEnd = choice;
     Store.set('baalbarian.trueEnd', choice);
   }
-  g.credits = { t: 0, kind: choice, len: 2000 };
-  setState('CREDITS');
+  openStory(choice);
 }
 
 function updateCredits(dt) {

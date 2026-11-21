@@ -127,7 +127,7 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 
 ## Spielende & New Game+
 
-Nach Baal läuft der **Abspann**: Epilog, Parade der bezwungenen Bosse mit Kampfzeit und die Statistik des Laufs (**Enter** gehalten spult vor, **Esc** überspringt). Danach trägt man sich in die Ruhmeshalle ein und sieht die Liste, dann geht es mit **New Game+** weiter – höchstens bis NG+2.
+Nach Baal erzählt ein **Storybild** den Epilog: der zerbrochene Thron, dein Barbar steigt hinauf ans Licht – und in der Asche beginnt ein Herz zu schlagen, immer schneller (**Enter**, die Hieb-Taste oder ein Klick blättert weiter, **Esc** überspringt). Danach läuft der **Abspann**: Parade der bezwungenen Bosse mit Kampfzeit und die Statistik des Laufs (**Enter** gehalten spult vor, **Esc** überspringt). Danach trägt man sich in die Ruhmeshalle ein und sieht die Liste, dann geht es mit **New Game+** weiter – höchstens bis NG+2.
 
 Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Normal**, NG+1 **Hart**, NG+2 **Albtraum**. Die Stufe steht im Pausemenü, in NG+ auch im HUD und im Banner.
 
@@ -136,7 +136,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Wird härter:** Gegner und Bosse haben in NG+1 ×1,6 Leben und ×1,35 Schaden, in NG+2 ×2,3 und ×1,7, sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; Bosse holen schneller aus.
 - **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte zählen ×1,5 bzw. ×2.
 - **Obergrenzen:** Jede NG+-Stufe hebt die Obergrenze jedes stapelbaren Segens und jeder Ware mit Stufen um eins (seltene Segen bleiben einmalig).
-- **Wahres Ende:** Nach Baal in NG+2 wählt der Barbar sein Schicksal – **den Thron besteigen** oder **den Thron zerschlagen**. Jede Wahl hat einen eigenen Epilog, eigene Farben und Musik; danach trägt das Titelbild ein Abzeichen.
+- **Wahres Ende:** Nach Baal in NG+2 wählt der Barbar sein Schicksal – **den Thron besteigen** oder **den Thron zerschlagen**. Die Wahl fällt vor dem leeren, glühenden Thron. Jede Wahl hat ein eigenes Storybild mit Epilog – beim Besteigen steht der Barbar auf dem Thron, die Horden knien nieder und Gold lodert auf; beim Zerschlagen zerbricht der Thron unter seinem Hieb, die Höllenglut erlischt und die Morgenröte bricht herein –, dazu eigene Farben und Musik; danach trägt das Titelbild ein Abzeichen.
 
 ## Wellen-Ereignisse
 
@@ -500,7 +500,7 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 
 ### Ending & New Game+
 
-After Baal the **credits** roll: an epilogue, a parade of the bosses you slew with your fight times, and your run's statistics (hold **Enter** to speed up, **Esc** skips). Then you carve your name into the Hall of Legends and see the list, and continue with **New Game+** – up to NG+2.
+After Baal a **story picture** tells the epilogue: the shattered throne, your barbarian climbing back towards the light – and in the ashes a heart begins to beat, faster and faster (**Enter**, your slash key or a click turns the page, **Esc** skips). Then the **credits** roll: a parade of the bosses you slew with your fight times, and your run's statistics (hold **Enter** to speed up, **Esc** skips). Then you carve your name into the Hall of Legends and see the list, and continue with **New Game+** – up to NG+2.
 
 Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, NG+2 **Nightmare**. The pause menu shows the tier; in New Game+ the HUD and banner do too.
 
@@ -509,7 +509,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **Harder:** foes and bosses have ×1.6 health and ×1.35 damage in NG+1, ×2.3 and ×1.7 in NG+2, are a little faster, come in larger and denser numbers and more often as champions; bosses wind up faster.
 - **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points count ×1.5 and ×2.
 - **Caps:** every NG+ level raises the cap of each stackable boon and each ranked ware by one (rare boons stay once-only).
-- **True ending:** after Baal in NG+2 the barbarian chooses his fate – **ascend the throne** or **shatter the throne**. Each has its own epilogue, colours and music; afterwards the title screen bears a badge.
+- **True ending:** after Baal in NG+2 the barbarian chooses his fate – **ascend the throne** or **shatter the throne**. The choice is made before the empty, glowing throne. Each has a story picture of its own with its epilogue – ascending, the barbarian stands upon the throne while the hordes kneel and gold flares up; shattering, the throne breaks beneath his blow, the fires of hell die out and dawn breaks – plus its own colours and music; afterwards the title screen bears a badge.
 
 ### Wave events
 
