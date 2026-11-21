@@ -78,7 +78,7 @@ const PLAYER = {
   w: 36,
   h: 80,
   crouchH: 52,
-  invuln: 0.7,
+  invuln: 0.9,           // Unverwundbarkeit nach einem vollen Treffer (s) – gegen Trefferketten mehrerer Gegner
   perfectWindow: 0.15,   // Block kurz vor dem Treffer = perfekter Block
   blockReduce: 0.8,      // −80 % Schaden beim Blocken
   blockSpeed: 0.4,
