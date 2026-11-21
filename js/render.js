@@ -438,7 +438,7 @@ const Render = (() => {
   function drawRings(c, g) {
     for (const rg of g.rings) {
       const q = clamp(rg.t / rg.dur, 0, 1), a = 1 - q;
-      const rx = 24 + (SMASH.radius + 10) * easeOut(q), ry = 6 + 16 * easeOut(q);
+      const rx = 24 + (rg.r + 10) * easeOut(q), ry = 6 + 16 * easeOut(q);
       c.save();
       c.globalCompositeOperation = 'lighter';
       c.strokeStyle = `rgba(255,180,90,${stepA(a * 0.9)})`; c.lineWidth = 6;
@@ -1130,6 +1130,26 @@ const Render = (() => {
           c.restore();
           break;
         }
+        case 'crater': {      // Glutkrater des Barbaren: aufgerissener Boden mit glühenden Spalten
+          if (warnOnly) break;
+          const a = h.t > h.life - 0.6 ? (h.life - h.t) / 0.6 : Math.min(1, h.t * 6);
+          const hw = CRATER.w / 2;
+          c.save(); c.globalAlpha *= stepA(a);
+          glow(c, L.fireGlow, h.x, GROUND_Y - 6, CRATER.w * 1.4, 50, 0.6 + 0.2 * Math.sin(t * 9));
+          pixEllipse(c, h.x, GROUND_Y + 2, hw, 7, '#2a1410');
+          pixEllipse(c, h.x, GROUND_Y + 1, hw - 10, 4, blink ? '#c83a14' : '#a02a10');
+          for (const [dx, w] of [[-44, 18], [-14, 26], [20, 16], [46, 12]]) box(c, h.x + dx, GROUND_Y, w, 2, blink ? '#ffe080' : '#ffb35a');
+          // flackernde Flammenzungen über den Spalten
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 9; i++) {
+            const fx = h.x - hw + 10 + i * ((CRATER.w - 20) / 8);
+            const fh = 6 + Math.round((Math.sin(t * 13 + i * 2.1) * 0.5 + 0.5) * 12) * 2 * (i % 2 ? 0.7 : 1);
+            box(c, fx - 2, snap(GROUND_Y - fh), 4, snap(fh), i % 3 ? 'rgba(255,120,40,0.75)' : 'rgba(255,210,110,0.8)');
+            box(c, fx - 1, snap(GROUND_Y - fh * 0.5), 2, snap(fh * 0.5), 'rgba(255,240,200,0.6)');
+          }
+          c.restore();
+          break;
+        }
         case 'bomb':          // liegende Bombe mit blinkender Lunte
           pixEllipse(c, h.x, GROUND_Y - 9, 11, 11, '#9a8a90');
           pixEllipse(c, h.x, GROUND_Y - 9, 9, 9, '#1a1418');
@@ -1468,7 +1488,7 @@ const Render = (() => {
 
     // Erdspalter: Abklingzeit rechts neben der Ausdauer, bereit = golden
     const kx = x + w + 14, kw = 56, kh = 8, ky = sy + (sh - kh) / 2;
-    const ready = p.smashCd <= 0, kq = 1 - p.smashCd / SMASH.cd;
+    const ready = p.smashCd <= 0, kq = 1 - p.smashCd / p.smashCdMax;
     frame(c, kx - 4, ky - 4, kw + 8, kh + 8, ready ? '#ffd34a' : '#7a6a50', '#2a1a10');
     fill(c, kx, ky, kw, kh, '#1a1008');
     if (ready) fill(c, kx, ky, kw, kh, blink(t, 1.2, 0.5) ? '#ffd34a' : '#ffb030');

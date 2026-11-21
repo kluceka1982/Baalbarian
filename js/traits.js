@@ -110,6 +110,26 @@ function updateHazards(g, dt) {
       case 'blast':         // Feuerimp: glüht nach und zerplatzt
         if (h.t >= h.fuse) { explode(g, h.x, h.r, h.dmg, ['#ff7a2a', '#ffb35a', '#ff3c14', '#ffe080']); h.dead = true; }
         break;
+      case 'crater':        // Glutkrater des Barbaren (Blutsegen): versengt Gegner, die darin stehen
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.y < GROUND_Y - 4 || Math.abs(e.x - h.x) - e.w / 2 > CRATER.w / 2) continue;
+          e.burnAcc = (e.burnAcc || 0) + CRATER.dps * dt;
+          if (e.burnAcc < 1) continue;
+          const n = Math.floor(e.burnAcc);
+          e.burnAcc -= n;
+          e.hp -= n; e.hpShowT = 2.5;
+          e.burnShown = (e.burnShown || 0) + n;
+          const tt = trait(e);
+          if (tt && tt.onHit) tt.onHit(e, g, 'burn');   // stoppt z. B. die Regeneration des Moortrolls
+          if (e.burnShown >= 4 || e.hp <= 0) {
+            fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, String(e.burnShown), '#ffa040', 13, 0.6);
+            e.burnShown = 0;
+          }
+          if (e.hp <= 0) killEnemy(g, e);
+        }
+        if (Math.random() < dt * 24) fxBurst(g, h.x + rand(-CRATER.w / 2, CRATER.w / 2), GROUND_Y - 2, { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [30, 110], life: [0.25, 0.6], size: [1, 2.4], grav: -80, add: true, ground: false });
+        if (h.t > h.life) h.dead = true;
+        break;
       case 'pillar':        // Feuersäule: Zielkreis, dann Flammen
         if (!h.lit && h.t >= HAZARD.pillar.warn) {
           h.lit = true;

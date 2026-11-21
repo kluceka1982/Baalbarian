@@ -131,6 +131,8 @@ const DODGE = { dur: 0.36, speed: 560, iStart: 0.02, iEnd: 0.28, cd: 0.12 };
 //   hang = Schweben vor dem Sturz, fallV = Sturztempo, recover = Erholung nach dem Aufprall (s),
 //   radius = Reichweite ab Körpermitte, stun = Betäubung (Champions × eliteStun), cd = Abklingzeit ab Aufprall,
 //   invuln = Unverwundbarkeit nach dem Aufprall (im Sturz ist er es ohnehin), flip = Dauer des Saltos beim Doppelsprung
+// Glutkrater (seltener Blutsegen): der Aufprall hinterlässt brennenden Boden, der Gegner darin versengt
+const CRATER = { life: 3, dps: 8, w: 150 };
 const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3 };
 
 // Gegnertypen. role bestimmt Verhalten und Darstellung:

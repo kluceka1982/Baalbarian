@@ -18,6 +18,7 @@ function newMods() {
     staminaRegen: 1, rollCost: 1, blockCost: 1, blockChip: 1,   // blockChip: Faktor auf den Restschaden beim Blocken
     killHeal: 0, energyGain: 1, perfectWindow: 0, waveHeal: 0.15, speed: 1,
     whirlRadius: 1, whirlHits: 3,
+    smashCdCut: 0, smashRadius: 1, magma: false,   // Erdspalter: Abklingzeit −s, Reichweite, Glutkrater
     dmgTaken: 1, regen: 0,   // Händler: Kettenpanzer, Trollblut (js/shop.js)
     mirror: false, quake: false, undying: false, frenzy: 0, execute: 0,
     stacks: {},            // id → wie oft gewählt
@@ -38,6 +39,7 @@ const BOONS = {
   bulwark:  { max: 3, desc: () => ({ n: fmtInt(25), k: fmtInt(15) }), apply(m) { m.blockChip -= 0.25; m.blockCost -= 0.15; } },
   mend:     { max: 3, desc: () => ({ n: fmtInt(10) }), apply(m) { m.waveHeal += 0.1; } },
   fleet:    { max: 3, desc: () => ({ n: fmtInt(8) }), apply(m) { m.speed += 0.08; } },
+  rift:     { max: 3, desc: () => ({ n: fmtInt(1), k: fmtInt(10) }), apply(m) { m.smashCdCut += 1; m.smashRadius += 0.1; } },
 
   /* ---- selten (nach Champion-Wellen) ---- */
   storm:    { rare: true, max: 1, desc: () => ({ n: fmtInt(35) }), apply(m) { m.whirlRadius += 0.35; m.whirlHits = 4; } },
@@ -46,6 +48,7 @@ const BOONS = {
   undying:  { rare: true, max: 1, desc: () => ({ n: fmtInt(30) }), apply(m) { m.undying = true; } },
   frenzy:   { rare: true, max: 1, desc: () => ({ n: fmtInt(8) }), apply(m) { m.frenzy = 0.08; } },
   execute:  { rare: true, max: 1, desc: () => ({ n: fmtInt(15) }), apply(m) { m.execute = 0.15; } },
+  magma:    { rare: true, max: 1, desc: () => ({ s: fmtInt(CRATER.life), n: fmtInt(CRATER.dps) }), apply(m) { m.magma = true; } },
 
   /* ---- Ersatz, wenn nichts mehr übrig ist ---- */
   offering: { fallback: true, max: Infinity, desc: () => ({ n: fmtInt(30), s: fmtInt(500) }),

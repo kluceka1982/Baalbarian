@@ -168,10 +168,11 @@ function whirlHit(g, p) {
 // Erdspalter: Aufprall nach dem Sturz – betäubt alles ringsum, durchschlägt Panzer, Schild und Ausweichen
 function smashImpact(g, p) {
   let n = 0;
+  const rad = SMASH.radius * p.mods.smashRadius;   // Erdgrollen (Blutsegen) vergrößert die Reichweite
   for (const e of g.enemies) {
     if (e.dead || e.ghost) continue;
     const dx = e.x - p.x;
-    if (Math.abs(dx) - e.w / 2 > SMASH.radius) continue;
+    if (Math.abs(dx) - e.w / 2 > rad) continue;
     const dir = dx >= 0 ? 1 : -1;
     if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
     hitEnemy(g, e, SMASH.dmg, SMASH.kb, dir, 'smash', 0.25);
@@ -182,9 +183,14 @@ function smashImpact(g, p) {
     p.gainEnergy(SMASH.energy);
     n++;
   }
-  p.smashCd = SMASH.cd;
+  p.smashCd = p.smashCdMax;
   p.invuln = Math.max(p.invuln, SMASH.invuln);
-  g.rings.push({ x: p.x, t: 0, dur: 0.35 });
+  g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad });
+  // Glutkrater (seltener Blutsegen): brennender Boden an der Aufschlagstelle
+  if (p.mods.magma) {
+    g.hazards.push({ kind: 'crater', x: p.x, t: 0, life: CRATER.life });
+    Sfx.burn();
+  }
   g.hitstop = Math.max(g.hitstop, n ? 0.08 : 0.04);
   addShake(g, n ? 11 : 7);
   Sfx.smash();

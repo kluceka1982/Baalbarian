@@ -107,6 +107,8 @@ class Player {
   busy() { return !!this.attack || !!this.whirl || !!this.dodge || !!this.smash; }
   // im Schweben und Sturz des Erdspalters unverwundbar
   get smashInvuln() { return !!this.smash && this.smash.phase !== 'land'; }
+  // Abklingzeit des Erdspalters samt Erdgrollen (Blutsegen)
+  get smashCdMax() { return SMASH.cd - this.mods.smashCdCut; }
   // unverwundbar mitten in der Rolle
   get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd; }
 

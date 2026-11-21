@@ -140,6 +140,7 @@ Gewöhnliche Segen lassen sich mehrfach nehmen:
 | Bollwerk | geblockte Treffer −25 % Schaden, Block −15 % Ausdauer | 3 |
 | Wundbrand | Heilung nach der Welle +10 % | 3 |
 | Flinke Füße | +8 % Laufgeschwindigkeit | 3 |
+| Erdgrollen | Erdspalter 1 s früher bereit, 10 % mehr Reichweite | 3 |
 
 Nach jeder Champion-Welle (alle fünf Wellen) stehen stattdessen **seltene Segen** zur Wahl, jeder nur einmal pro Lauf:
 
@@ -151,6 +152,7 @@ Nach jeder Champion-Welle (alle fünf Wellen) stehen stattdessen **seltene Segen
 | Unbeugsam | einmal pro Lauf: ein tödlicher Treffer lässt dich mit 30 % Leben zurück |
 | Schlächterrausch | jede Combo-Stufe gibt +8 % Schaden |
 | Henkersstreich | Gegner unter 15 % Leben sterben durch jeden Treffer |
+| Glutkrater | der Erdspalter hinterlässt 3 s lang brennenden Boden (8 Schaden pro Sekunde an Gegnern darin) |
 
 Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
@@ -196,6 +198,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 - **Erdspalter**: nach dem Doppelsprung nach unten drücken – der Barbar stürzt herab, ist dabei unverwundbar und **betäubt** alle Gegner ringsum (1,6 s, Champions kürzer). Durchschlägt Panzer, Schilde und Ausweichen und unterbricht Ansturm und Kriegsschrei.
 - Nicht beliebig wiederholbar: nur aus dem Doppelsprung heraus, danach 8 s Abklingzeit (Anzeige neben der Ausdauerleiste).
 - Schockwelle am Boden, kreisende Sterne über betäubten Gegnern, eigene Klänge für Sturz und Aufprall.
+- Zwei neue Blutsegen: **Erdgrollen** (stapelbar, kürzere Abklingzeit und mehr Reichweite) und der seltene **Glutkrater** (brennender Boden an der Aufschlagstelle).
 
 ### v1.5 – Bestiary: Gegner-Eigenheiten
 - Jeder Gegner ab dem Finsterwald hat eine **eigene Mechanik**: Doppelsprung, Gegenhieb, Netz, Wurzelwelle, Abtauchen, Schwanzfeger, Giftlache, Regeneration, Ausweichen, Schildstoß, Bombe, Kriegsschrei, Feuertod, brennender Schild, Feuersäule und Ansturm.
@@ -432,6 +435,7 @@ Common boons can be taken several times:
 | Bulwark | blocked blows −25% damage, block −15% stamina | 3 |
 | Cauterise | +10% healing after each wave | 3 |
 | Fleet Foot | +8% running speed | 3 |
+| Rumbling Earth | Earthsplitter ready 1 s sooner, 10% more reach | 3 |
 
 After every champion wave (every five waves) you choose from **rare boons** instead, each once per run:
 
@@ -443,6 +447,7 @@ After every champion wave (every five waves) you choose from **rare boons** inst
 | Unbroken | once per run, a killing blow leaves you at 30% health instead |
 | Butcher’s Frenzy | every combo tier adds +8% damage |
 | Headsman’s Stroke | foes below 15% health die to any blow |
+| Magma Crater | the Earthsplitter leaves burning ground for 3 s (8 damage per second to foes standing in it) |
 
 Once everything is used up, the **Blood Offering** remains: 30% health and 500 points.
 
@@ -488,6 +493,7 @@ Version numbers exist since v0.5; earlier builds were numbered retroactively.
 - **Earthsplitter**: press down after the double jump – the barbarian plunges, untouchable on the way down, and **stuns** every foe around him (1.6 s, shorter for champions). It cuts through armour, shields and sidesteps and breaks off onslaughts and war cries.
 - No spamming: only out of a double jump, then an 8 s cooldown (shown beside the stamina bar).
 - A shockwave across the ground, stars circling stunned foes, sounds of their own for the plunge and the impact.
+- Two new blood boons: **Rumbling Earth** (stackable, shorter cooldown and more reach) and the rare **Magma Crater** (burning ground where you strike).
 
 #### v1.5 – Bestiary: enemy traits
 - Every enemy from the Blackwood on has a **mechanic of its own**: double lunge, counterstrike, web, root wave, submerge, tail sweep, poison pool, regeneration, sidestep, shield ram, bomb, war cry, death blaze, burning shield, fire pillar and onslaught.
