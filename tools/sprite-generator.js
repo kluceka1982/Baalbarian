@@ -2618,6 +2618,22 @@ const SpriteGen = (() => {
     }
   }
 
+  // Baals Siegel als eingebrannte, glühende Blutrune auf der flachen Brust (Mitte cx/cy, Maßstab s):
+  // umgekehrtes Dreieck, senkrechter Strich, zwei Hörnerhaken – ohne Kontur, damit es eingebrannt wirkt
+  function baalRune(G, cx, cy, s) {
+    const P = (x, y) => [Math.round(cx + x * s), Math.round(cy + y * s)];
+    const lines = [
+      [P(-6, -5), P(6, -5), P(0, 6), P(-6, -5)],
+      [P(0, -8), P(0, 9)],
+      [P(-6, -5), P(-8, -8), P(-7, -10)],
+      [P(6, -5), P(8, -8), P(7, -10)],
+    ];
+    if (s >= 1) for (const l of lines) crack(G, l.map(([x, y]) => [x - 1, y + 1]), 't', null);   // eingebrannter Schatten
+    for (const l of lines) crack(G, l.map(([x, y]) => [x + 1, y]), 'f', null);                    // Glutsaum
+    for (const l of lines) crack(G, l, 'F', null);                                                // glühender Kern
+    for (const [x, y] of [P(0, 0), P(-6, -5), P(6, -5), P(0, 6)]) G.set(x, y, 'Y');
+  }
+
   // sitzend auf dem Thron (bereits im Thronmaßstab 0,85)
   function baalSitting(G, cast) {
     const K = 0.425;                                       // Einheiten der Code-Zeichnung → Pixel
@@ -2629,7 +2645,7 @@ const SpriteGen = (() => {
     polyFill(G, [[-34, -64], [34, -64], [34, -49], [-34, -49]], ['I', 'i', 'j']);
     polyFill(G, [[-30, -55], [30, -55], [36, -115], [17, -128], [-17, -128], [-36, -115]], BSK);
     for (let i = 0; i < 3; i++) for (let x = -16; x <= 16; x++) G.set(x, -72 - i * 13, x % 8 === 0 ? 't' : 's');
-    for (const d of [-1, 1]) blob(G, d * 13, -105, 13, 9, d > 0 ? ['A', 'S', 's'] : ['S', 's', 't']);
+    baalRune(G, 0, -100, 1.2);
     for (let y = -112; y >= -128; y--) G.set(0, y + 18, 't');
     polyFill(G, [[-38, -115], [38, -115], [30, -132], [-30, -132]], ['I', 'i', 'j']);
     for (let x = -38; x <= 38; x++) G.set(x, -116, 'G');
@@ -2656,7 +2672,7 @@ const SpriteGen = (() => {
     for (let x = -17; x <= 17; x++) G.set(x, -61, 'G');
     polyFill(G, [[-16, -58], [16, -58], [21 + ln, -96], [10 + ln, -104], [-10 + ln, -104], [-21 + ln, -96]], BSK);
     for (const y of [-70, -78, -86]) for (let x = -9; x <= 9; x++) G.set(x + Math.round(ln * (-y - 58) / 46), y, 's');
-    for (const d of [-1, 1]) blob(G, d * 8 + ln * 0.8, -89, 8, 6, d > 0 ? ['A', 'S', 's'] : ['S', 's', 't']);
+    baalRune(G, ln * 0.6, -85, 0.75);
     polyFill(G, [[-24 + ln, -96], [24 + ln, -96], [18 + ln, -107], [-18 + ln, -107]], ['I', 'i', 'j']);
     for (let x = -24; x <= 24; x++) G.set(x + ln, -97, 'G');
     baalHeadPx(G, 3 + ln, -105, 0.75, { roar: o.roar });
