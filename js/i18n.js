@@ -21,7 +21,7 @@ const I18N = {
     'title.tagline': 'Halte stand gegen die Horden der Nacht',
     'title.record': 'Rekord: {score} Punkte · beste Welle {wave}',
     'title.version': 'v{v}',
-    'title.update': 'THRONE ROOM UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'OMENS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     // Menüs (js/menu.js)
     'menu.start': 'Kampf beginnen',
@@ -143,6 +143,27 @@ const I18N = {
     'biome.hell': 'DAS HÖLLENGEMÄUER',
     'biome.hell.sub': 'Alle Schrecken kehren zurück – stärker als je zuvor',
 
+    // Wellen-Ereignisse: Name, Ankündigung, Belohnung ({n} = Punkte)
+    'event.bloodmoon': 'BLUTMOND',
+    'event.bloodmoon.sub': 'Der Mond blutet – sie sind rasend, ihr Gold zählt doppelt',
+    'event.bloodmoon.reward': 'Der Blutmond verblasst – doppelter Lohn',
+    'event.siege': 'BELAGERUNG',
+    'event.siege.sub': 'Schilde und Schützen rücken in Reihen vor',
+    'event.siege.reward': 'Belagerung gebrochen  +{n} Punkte',
+    'event.hunt': 'HATZ',
+    'event.hunt.sub': 'Die Meute ist losgelassen – schnell und ohne Zahl',
+    'event.hunt.reward': 'Die Meute ist zerschlagen  +{n} Punkte',
+    'event.duel': 'DUELL',
+    'event.duel.sub': 'Ein einziger Champion fordert dich – kein anderer wagt sich heran',
+    'event.duel.reward': 'Das Duell ist entschieden  +{n} Punkte',
+    'event.bounty': 'KOPFGELD',
+    'event.bounty.sub': 'Baal will einen Kopf – stell den Gezeichneten, bevor er entkommt',
+    'event.bounty.reward': 'Kopfgeld eingetrieben – Baal gewährt eine weitere Gabe',
+    'event.bounty.boon': 'Das Kopfgeld ist bezahlt – wähle eine weitere Gabe',
+    'event.fog': 'NEBEL',
+    'event.fog.sub': 'Graue Schwaden schlucken jedes Licht – achte auf das Aufblitzen der Klingen',
+    'event.fog.reward': 'Der Nebel lichtet sich  +{n} Punkte',
+
     // Gegner (derzeit nicht angezeigt / currently not displayed)
     'enemy.ghoul': 'Ghul',
     'enemy.cultist': 'Kultist',
@@ -172,6 +193,8 @@ const I18N = {
     'fx.blockedKick': 'GEBLOCKT – TRITT ({@kick})!',
     'fx.shieldBroken': 'SCHILD GEBROCHEN',
     'fx.championSlain': 'CHAMPION BEZWUNGEN',
+    'fx.bountyClaimed': 'KOPFGELD EINGETRIEBEN',
+    'fx.bountyEscaped': 'ENTKOMMEN …',
     'fx.perfect': 'PERFEKT!',
     'fx.block': 'BLOCK  −{n}',
     'fx.noStamina': 'Zu erschöpft',
@@ -194,6 +217,7 @@ const I18N = {
     'hud.left': '{n} Gegner verbleibend',
     'hud.waveDone': 'Welle geschafft',
     'hud.champion': 'CHAMPION',
+    'hud.bounty': 'KOPFGELD',
     'hud.practice': 'TESTLAUF – zählt nicht für Rekorde',
     'hud.gate': 'Handeln – dann durchs Tor',
 
@@ -417,7 +441,7 @@ const I18N = {
     'title.tagline': 'Hold the line against the hordes of the night',
     'title.record': 'High score: {score} points · best wave {wave}',
     'title.version': 'v{v}',
-    'title.update': 'THRONE ROOM UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'OMENS OF BAAL UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     'menu.start': 'Begin the battle',
     'menu.scores': 'Hall of Legends',
@@ -534,6 +558,26 @@ const I18N = {
     'biome.hell': 'THE INFERNAL KEEP',
     'biome.hell.sub': 'Every horror returns – stronger than ever',
 
+    'event.bloodmoon': 'BLOOD MOON',
+    'event.bloodmoon.sub': 'The moon bleeds – they rage, and their gold counts twice',
+    'event.bloodmoon.reward': 'The blood moon wanes – a double reward',
+    'event.siege': 'SIEGE',
+    'event.siege.sub': 'Shields and archers advance in serried ranks',
+    'event.siege.reward': 'The siege is broken  +{n} points',
+    'event.hunt': 'THE HUNT',
+    'event.hunt.sub': 'The pack is loose – swift and beyond counting',
+    'event.hunt.reward': 'The pack lies broken  +{n} points',
+    'event.duel': 'DUEL',
+    'event.duel.sub': 'A lone champion calls you out – no other dares come near',
+    'event.duel.reward': 'The duel is decided  +{n} points',
+    'event.bounty': 'BOUNTY',
+    'event.bounty.sub': 'Baal wants a head – corner the marked one before it escapes',
+    'event.bounty.reward': 'Bounty claimed – Baal grants another gift',
+    'event.bounty.boon': 'The bounty is paid – choose one more gift',
+    'event.fog': 'FOG',
+    'event.fog.sub': 'Grey veils swallow every light – watch for the glint of blades',
+    'event.fog.reward': 'The fog lifts  +{n} points',
+
     'enemy.ghoul': 'Ghoul',
     'enemy.cultist': 'Cultist',
     'enemy.archer': 'Skeleton Archer',
@@ -561,6 +605,8 @@ const I18N = {
     'fx.blockedKick': 'BLOCKED – KICK ({@kick})!',
     'fx.shieldBroken': 'SHIELD BROKEN',
     'fx.championSlain': 'CHAMPION SLAIN',
+    'fx.bountyClaimed': 'BOUNTY CLAIMED',
+    'fx.bountyEscaped': 'ESCAPED …',
     'fx.perfect': 'PERFECT!',
     'fx.block': 'BLOCK  −{n}',
     'fx.noStamina': 'Too exhausted',
@@ -582,6 +628,7 @@ const I18N = {
     'hud.left': '{n} enemies left',
     'hud.waveDone': 'Wave cleared',
     'hud.champion': 'CHAMPION',
+    'hud.bounty': 'BOUNTY',
     'hud.practice': 'PRACTICE RUN – not ranked',
     'hud.gate': 'Trade – then through the gate',
 

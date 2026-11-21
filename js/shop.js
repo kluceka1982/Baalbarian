@@ -79,7 +79,9 @@ const Shop = {
 
 /* ---------- Münzen ---------- */
 function dropGold(g, e) {
-  let v = Math.round(GOLD.role[e.T.role] * (e.elite ? GOLD.elite : 1) * (1 + GOLD.perWave * (g.wave - 1)));
+  // Champions und das Kopfgeld-Ziel zahlen vierfach, der Blutmond verdoppelt alles
+  const mult = (e.elite || e.bounty ? GOLD.elite : 1) * eventMod(g, 'gold');
+  let v = Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (g.wave - 1)));
   // in Münzen stückeln: große zu 5, kleine zu 1–2, höchstens 8 – die letzte nimmt den Rest
   const coins = [];
   while (v > 0) {

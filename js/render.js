@@ -185,6 +185,14 @@ const Render = (() => {
     dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, y - h / 2) - 230) / 370,
       bands([[0, '#aa0000', 0], [0.5, '#b40808', 0.45], [1, '#be0a0a', 0.95]], 5));
   }
+  // Wellen-Ereignis Nebel: Dunkelheit mit Sichtkreis in der Mitte (doppelte Bildgröße,
+  // damit sie dem Barbaren überallhin folgen kann); erst beim ersten Nebel gebacken
+  const FOG_SIGHT = 170;
+  let darkLayer = null;
+  function bakeDarkness(c, w, h) {
+    dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, (y - h / 2) * 1.25) - FOG_SIGHT + 40) / 120,
+      bands([[0, '#06040a', 0], [0.5, '#0a0810', 0.7], [1, '#06040a', 0.94]], 5));
+  }
   function bakeFog(color) {
     return (c, w, h) => dither(c, 0, 0, w, h, (x, y) => Math.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)),
       bands([[0, color, 0.55], [0.6, color, 0.25], [1, color, 0]], 4));
@@ -199,6 +207,8 @@ const Render = (() => {
       playerLight: makeGlow(170, 170, [[0, '#ff9650', 0.1], [1, '#ff9650', 0]], 4),
       aura: makeGlow(76, 76, [[0, '#ff9628', 0.34], [0.6, '#ff7a1e', 0.12], [1, '#ff781e', 0]], 5),
       eliteAura: makeGlow(100, 100, [[0, '#ff7a1e', 0.3], [1, '#ff3c14', 0]], 4),
+      bountyAura: makeGlow(100, 100, [[0, '#ffd34a', 0.4], [0.6, '#ffb030', 0.14], [1, '#ff9a1e', 0]], 4),
+      moonGlow: makeGlow(120, 120, [[0, '#ff3a28', 0.35], [0.5, '#c81414', 0.12], [1, '#8a0a0a', 0]], 5),
       redAura: makeGlow(100, 100, [[0, '#ff1e14', 0.8], [0.5, '#ff1e14', 0.3], [1, '#ff1e14', 0]], 5),
       portal: makeGlow(44, 44, [[0, '#aa50e6', 0.6], [0.5, '#6428a0', 0.25], [1, '#3c1464', 0]], 5),
       titleGlow: makeGlow(330, 70, [[0, '#c81914', 0.55], [0.6, '#8c0c10', 0.2], [1, '#5a0a0a', 0]], 5),
@@ -354,6 +364,34 @@ const Render = (() => {
       c.drawImage(fog.c, snap(x), snap(yy - 45), 540, 90);
     }
     c.restore();
+  }
+
+  // Wellen-Ereignis Blutmond: der Mond der Kulisse färbt sich rot (Lage aus js/backdrops.js;
+  // die Ruinen haben schon einen roten Mond, in Stollen und Hölle gibt es keinen)
+  const MOON_AT = { forest: [250, 96, 32], swamp: [660, 150, 44] };
+  function drawBloodMoon(c, t, biome) {
+    const m = MOON_AT[biome];
+    if (!m) return;
+    const [x, y, r] = m;
+    c.save();
+    c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    c.globalCompositeOperation = 'multiply';
+    pixEllipse(c, x, y, r + 2, r + 2, '#ff3a2a');
+    c.globalCompositeOperation = 'source-over';
+    glow(c, L.moonGlow, x, y, r * 6, r * 6, 0.85 + 0.15 * Math.sin(t * 1.3));
+    c.restore();
+  }
+
+  // Wellen-Ereignis Nebel: Dunkelheit mit Sichtkreis um den Barbaren, darüber dichte Schwaden
+  function drawEventFog(c, g, t, camX, lb) {
+    if (!darkLayer) darkLayer = makeLayer(VIEW_W * 2, VIEW_H * 2, bakeDarkness, null);
+    const p = g.player;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(darkLayer.c, Math.round(p.x / 2) + worldOX - VIEW_W / 2, Math.round((p.y - 50) / 2) + worldOY - VIEW_H / 2);
+    c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    drawFog(c, t * 0.8, camX, 0.9, GROUND_Y - 150, 0.35, 6, lb.fog);
+    drawFog(c, t * 1.1, camX, 1.0, GROUND_Y - 60, 0.45, 7, lb.fog);
+    c.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   function flame(c, x, y, rx, h, sway, col) {
@@ -805,7 +843,7 @@ const Render = (() => {
   }
 
   /* ---------------- Gegner ---------------- */
-  function windupK(e) { return e.state === 'windup' ? clamp(1 - e.t / e.T.windup, 0, 1) : 0; }
+  function windupK(e) { return e.state === 'windup' ? clamp(1 - e.t / (e.windupDur || e.T.windup), 0, 1) : 0; }
 
   // Bildname nach Kampfrolle (alle Typen einer Rolle haben dieselben Bildnamen)
   function enemyFrame(e) {
@@ -852,6 +890,10 @@ const Render = (() => {
       const rad = e.h * 0.85;
       glow(c, red ? L.redAura : L.eliteAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, pulse * e.spawnAlpha);
     }
+    if (e.bounty) {          // Kopfgeld-Ziel: goldener Schein
+      const rad = e.h * 0.9;
+      glow(c, L.bountyAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.75 + 0.25 * Math.sin(t * 8)) * e.spawnAlpha);
+    }
     let pal = e.elite ? 'elite' : 'normal';
     if (red && Math.floor(t * 12) % 2 === 0) pal = e.elite ? 'eliteRage' : 'rage';
     const o = { flip: e.facing < 0, pal, white: e.flash > 0 };
@@ -870,7 +912,18 @@ const Render = (() => {
   }
 
   // Ankündigung & Lebensleiste – auf der UI-Ebene (Kamera-Koordinaten)
-  function drawEnemyOverlay(c, e, t) {
+  function drawEnemyOverlay(c, e, t, g) {
+    // Kopfgeld-Ziel: Schriftzug und schrumpfende Frist
+    if (e.bounty && e.state !== 'spawn') {
+      // am Arenarand nach innen gerückt, damit der Schriftzug lesbar bleibt
+      const cx = clamp(e.x, g.cam.x + 50, g.cam.x + VIEW_W - 50);
+      const w = 48, x = snap(cx - w / 2), y = snap(e.y - e.h - 22);
+      text(c, tr('hud.bounty'), cx, y - 6, { scale: 1, color: blink(t, 4, 0.7) || e.bountyT > 4 ? '#ffd34a' : '#ff7a2a' });
+      box(c, x - 2, y - 2, w + 4, 6, INK);
+      box(c, x, y, snap(w * clamp(e.bountyT / BOUNTY.time, 0, 1)), 2, '#ffd34a');
+    }
+    // Nebel: nur das Aufblitzen der Angriffe verrät Gegner außerhalb des Sichtkreises
+    const hidden = g.event === 'fog' && Math.abs(e.x - g.player.x) > FOG_SIGHT;
     if (e.state === 'windup') {
       const q = windupK(e);
       const y = e.y - e.h - (e.T.role === 'heavy' ? 72 : 20);
@@ -878,7 +931,7 @@ const Render = (() => {
         text(c, e.unblockable ? '!!' : '!', e.x, y, { scale: q > 0.5 ? 3 : 2, color: e.unblockable ? '#ff3a2a' : '#ffffff' });
       }
     }
-    if ((e.hpShowT > 0 || e.elite) && e.state !== 'spawn') {
+    if ((e.hpShowT > 0 || e.elite) && e.state !== 'spawn' && !hidden) {
       if (!e.elite && e.hpShowT < 0.5 && Math.floor(t * 12) % 2) return;   // Ausblenden durch Blinken
       const w = e.elite ? 64 : 36, x = snap(e.x - w / 2), y = snap(e.y - e.h - 12);
       box(c, x - 2, y - 2, w + 4, 8, INK);
@@ -1266,8 +1319,14 @@ const Render = (() => {
     text(c, tr('wave.title', { n: g.wave }), VIEW_W / 2, 38, { scale: 2, color: g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
     const left = g.queue.length + g.enemies.length;
     text(c, left > 0 ? tr('hud.left', { n: left }) : g.gate ? tr('hud.gate') : tr('hud.waveDone'), VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : '#9a8fa0' });
-    if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, 72, { scale: 1, color: '#c87a5a' });
+    let hy = 72;
+    if (g.event) { text(c, tr('event.' + g.event), VIEW_W / 2, hy, { scale: 1, color: EVENT_COLOR }); hy += 16; }
+    if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, hy, { scale: 1, color: '#c87a5a' });
   }
+
+  // Farben der Wellen-Ereignisse (Banner, HUD-Zeile)
+  const EVENT_COLOR = '#c88aff';
+  const EVENT_TITLE = ['#fbeaff', '#f0d0ff', '#e0b0ff', '#c88aff', '#a868e8', '#8848c8', '#6a30a0'];
 
   function drawBanner(c, b) {
     const q = b.t / b.dur;
@@ -1279,12 +1338,18 @@ const Render = (() => {
     text(c, b.title, VIEW_W / 2, cy, {
       scale: b.clear ? 3 : 4,
       color: b.biome ? LOGO
-        : b.elite ? ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40', '#d87a28', '#b85a18']
-          : ['#fff8e8', '#f8ead0', '#f0dcb8', '#e8d0a8', '#d8bc90', '#c8a878', '#b89060'],
-      glow: b.biome ? '#6a0a0a' : '#8a1010',
+        : b.event ? EVENT_TITLE
+          : b.elite ? ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40', '#d87a28', '#b85a18']
+            : ['#fff8e8', '#f8ead0', '#f0dcb8', '#e8d0a8', '#d8bc90', '#c8a878', '#b89060'],
+      glow: b.biome ? '#6a0a0a' : b.event ? '#3a0a4a' : '#8a1010',
     });
     if (b.biome) divider(c, VIEW_W / 2, cy + 12, 220);   // neuer Abschnitt
-    else fill(c, VIEW_W / 2 - 200, cy + 10, 400, 2, '#c83c28');
+    else if (b.event) {                                    // Wellen-Ereignis: violette Doppellinie mit Raute
+      fill(c, VIEW_W / 2 - 200, cy + 10, 186, 2, EVENT_COLOR);
+      fill(c, VIEW_W / 2 + 14, cy + 10, 186, 2, EVENT_COLOR);
+      fill(c, VIEW_W / 2 - 4, cy + 6, 8, 10, '#f0c8ff');
+      fill(c, VIEW_W / 2 - 8, cy + 8, 16, 6, '#f0c8ff');
+    } else fill(c, VIEW_W / 2 - 200, cy + 10, 400, 2, '#c83c28');
     text(c, b.sub, VIEW_W / 2, cy + 36, { scale: 2, color: '#d0c0a8' });
     c.restore();
   }
@@ -1681,7 +1746,8 @@ const Render = (() => {
     const p = g.player, choices = g.boonChoices || [], rare = g.boonRare;
     text(c, tr('boon.title'), VIEW_W / 2, 148, { scale: 4, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, 162, 180);
-    text(c, tr(rare ? 'boon.subRare' : 'boon.sub'), VIEW_W / 2, 190, { scale: 2, color: rare ? '#ffd34a' : '#d0c0a8' });
+    const sub = g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
+    text(c, tr(sub), VIEW_W / 2, 190, { scale: 2, color: g.boonExtra ? '#ffd34a' : rare ? '#ffd34a' : '#d0c0a8' });
 
     const GOLD = ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40'];
     const cw = 270, ch = 232, gap = 24, n = choices.length;
@@ -2101,6 +2167,7 @@ const Render = (() => {
     prepare(biome);
     const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha;
     c.drawImage(lb.sky.c, 0, 0);
+    if (g.event === 'bloodmoon') drawBloodMoon(c, t, biome);
     const bx = Math.round(shx * 0.3), by = Math.round(shy * 0.3);
     const farX = Math.round(-camX * PAR_MOUNT / 2) + bx, midX = Math.round(-camX * PAR_RUINS / 2) + bx;
     c.drawImage(lb.far.c, farX, by);
@@ -2138,12 +2205,23 @@ const Render = (() => {
     drawAimLines(c, g);
     drawParticles(c, g);
     drawLights(c, g, t, biome);
+    if (g.event === 'fog') drawEventFog(c, g, t, camX, lb);
 
     // Vordergrund
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     drawFog(c, t * 1.4, camX, 1.1, GROUND_Y - 10, 0.05 * fogA, 4, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), 0);
+    if (g.event === 'bloodmoon') {     // rotes Mondlicht über allem
+      c.save();
+      c.globalCompositeOperation = 'multiply';
+      c.fillStyle = '#ffa090';
+      c.fillRect(0, 0, PIX_W, PIX_H);
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = 'rgba(110,0,0,0.12)';
+      c.fillRect(0, 0, PIX_W, PIX_H);
+      c.restore();
+    }
     c.drawImage(L.vignette.c, 0, 0);
 
     if ((g.state === 'PLAYING' || g.state === 'PAUSED') && p.hp / p.maxHp < 0.3 && !p.dead) {
@@ -2204,7 +2282,7 @@ const Render = (() => {
     // weltbezogene Anzeigen (mit Kamera)
     screen.save();
     screen.translate(-view.camX + view.shx * 2, view.shy * 2);
-    for (const e of g.enemies) drawEnemyOverlay(screen, e, t);
+    for (const e of g.enemies) drawEnemyOverlay(screen, e, t, g);
     if (g.state === 'PLAYING' && merchantNear() && !g.player.dead) {
       const key = keyCaps(screen, ['trade'])[0];
       if (blink(t, 1.6, 0.8)) text(screen, tr('shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });

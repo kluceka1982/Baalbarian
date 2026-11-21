@@ -339,12 +339,17 @@ class Player {
 
 /* ---------- Gegner ---------- */
 class Enemy {
-  constructor(type, x, wave, elite = false) {
+  // D = Kennwerte der Welle (g.diff, ggf. vom Wellen-Ereignis verändert),
+  // entry = Eintrag aus buildWave: { elite, hpMul, bounty }
+  constructor(type, x, D, entry = {}) {
     const T = ENEMY_TYPES[type];
+    const elite = !!entry.elite;
     this.type = type; this.T = T; this.elite = elite;
     this.x = x; this.y = GROUND_Y; this.vx = 0; this.vy = 0; this.kbVx = 0;
-    const D = waveDifficulty(wave);
-    this.maxHp = Math.round(T.hp * D.hp * (elite ? 1.6 : 1));
+    this.maxHp = Math.round(T.hp * D.hp * (elite ? 1.6 : 1) * (entry.hpMul || 1));
+    this.bounty = !!entry.bounty;      // Kopfgeld-Ziel: flieht, greift nie an, entkommt nach BOUNTY.time
+    this.bountyT = BOUNTY.time;
+    this.leapT = 0;                    // Kopfgeld-Ziel springt über den Barbaren, wenn es in der Ecke sitzt
     this.hp = this.maxHp;
     this.dmg = Math.round(T.dmg * D.dmg * (elite ? 1.25 : 1));
     this.speed = T.speed * D.speed * rand(0.9, 1.1);
@@ -401,6 +406,19 @@ class Enemy {
     const p = g.player;
     const dx = p.x - this.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
 
+    // Kopfgeld-Ziel: läuft die Zeit ab, entkommt es durch ein Portal
+    this.leapT = Math.max(0, this.leapT - dt);
+    if (this.bounty && this.state !== 'spawn' && !p.dead) {
+      this.bountyT -= dt;
+      if (this.bountyT <= 0) {
+        this.dead = true;
+        g.portals.push({ x: this.x, t: 0, dur: 1.1, h: this.h });
+        fxText(g, this.x, this.y - this.h - 30, tr('fx.bountyEscaped'), '#c8a0e8', 16, 1.6);
+        Sfx.merchant();
+        return;
+      }
+    }
+
     switch (this.state) {
       case 'spawn':
         this.t -= dt;
@@ -423,7 +441,7 @@ class Enemy {
         this.attackTick(g, p);
         if (this.t <= 0) {
           this.state = 'recover';
-          this.t = this.T.recover;
+          this.t = this.T.recover * eventMod(g, 'recover');
           this.vx = 0;
           this.hasToken = false;
         }
@@ -453,6 +471,20 @@ class Enemy {
     const T = this.T;
     if (p.dead) { this.vx = 0; return; }
 
+    // Kopfgeld-Ziel: flieht; sitzt es in der Ecke, springt es über den Barbaren hinweg
+    if (this.bounty) {
+      if (this.leapT > 0) return;
+      const cornered = (this.x < 60 && dir > 0) || (this.x > ARENA_W - 60 && dir < 0);
+      if (cornered && dist < 120 && this.cooldown <= 0 && this.y >= GROUND_Y) {
+        this.vx = dir * this.speed * 1.7; this.vy = -620;
+        this.leapT = 0.55; this.cooldown = rand(2.5, 3.5);
+        Sfx.dodge();
+        return;
+      }
+      this.vx = -dir * this.speed * BOUNTY.flee;
+      return;
+    }
+
     if (T.ranged) {
       if (dist > T.preferDist + 40) this.vx = dir * this.speed;
       else if (dist < T.preferDist - 120) this.vx = -dir * this.speed;
@@ -474,9 +506,10 @@ class Enemy {
 
   startWindup(g) {
     this.state = 'windup';
-    this.t = this.T.windup;
+    this.windupDur = this.T.windup * eventMod(g, 'tempo');   // Blutmond: kürzeres Ausholen
+    this.t = this.windupDur;
     this.vx = 0;
-    this.unblockable = this.T.role === 'heavy' && Math.random() < waveDifficulty(g.wave).unblock;
+    this.unblockable = this.T.role === 'heavy' && Math.random() < g.diff.unblock;
     Sfx.enemyWindup(this.unblockable);
   }
 

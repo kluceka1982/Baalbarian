@@ -131,6 +131,12 @@ function killEnemy(g, e) {
     addShake(g, 10);
     fxText(g, e.x, e.y - e.h - 64, tr('fx.championSlain'), '#ffd34a', 20, 1.6);
   }
+  // Kopfgeld-Ziel erlegt (Wellen-Ereignis): Belohnung nach der Welle, Gold wie ein Champion
+  if (e.bounty) {
+    g.bountyCaught = true;
+    addShake(g, 8);
+    fxText(g, e.x, e.y - e.h - 64, tr('fx.bountyClaimed'), '#ffd34a', 20, 1.6);
+  }
 }
 
 function whirlHit(g, p) {

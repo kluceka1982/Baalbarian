@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.3**
+Aktuelle Version: **v1.4**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -79,6 +79,21 @@ Bis Welle 20 steigt die Schwierigkeit allmählich. Ab Welle 21 bleibt das Hölle
 
 Zum Ausprobieren eines Abschnitts lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten. Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
+## Wellen-Ereignisse
+
+Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das **Ereignis** an, und solange es andauert, steht sein Name unter der Wellenanzeige. Wer die Welle übersteht, erhält eine eigene Belohnung.
+
+| Ereignis | Wirkung | Belohnung |
+|---|---|---|
+| **Blutmond** | Gegner sind schneller, holen kürzer aus und greifen zu mehreren an; rotes Mondlicht | doppeltes Gold |
+| **Belagerung** | nur Schildträger und Fernkämpfer, mehr Schützen | +750 Punkte |
+| **Hatz** | nur Springer, fast doppelt so viele, schwächer, aber dicht hintereinander | +500 Punkte |
+| **Duell** | ein einzelner, besonders zäher Champion | +1.000 Punkte |
+| **Kopfgeld** | ein golden leuchtender Gezeichneter flieht vor dir und entkommt nach 15 s durch ein Portal; in die Ecke gedrängt springt er über dich hinweg | erlegt: Gold wie ein Champion und eine **zusätzliche Segenswahl** |
+| **Nebel** | Sicht nur in einem engen Kreis um den Barbaren; außerhalb verrät nur das Aufblitzen der Angriffe (!) die Gegner, mehr Fernkämpfer | +750 Punkte |
+
+In den Blutruinen (Welle 1–5) gibt es keine Ereignisse. Danach trifft es in jedem Abschnitt genau eine Welle, die dritte oder vierte. Champion-Wellen und das Auftreten neuer Gegner bleiben unberührt. Ab Welle 21 droht in jeder Welle außer den Champion-Wellen mit 35 % ein Ereignis, nie zweimal hintereinander. Kein Ereignis wiederholt sich, bevor alle sechs an der Reihe waren. Zum Testen erzwingt `index.html?wave=8&event=fog` ein Ereignis in der ersten Welle (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`; zählt nicht für Rekorde).
+
 ## Blutsegen
 
 Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten nur für den laufenden Durchlauf. Jeder neue Lauf beginnt wieder beim nackten Barbaren, so bleibt die Ruhmeshalle vergleichbar. Welche Segen du schon hast, zeigt das Pausemenü.
@@ -148,6 +163,12 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+
+### v1.4 – Omens of Baal: Wellen-Ereignisse
+- Neue **Wellen-Ereignisse**: Blutmond, Belagerung, Hatz, Duell, Kopfgeld und Nebel verändern einzelne Wellen und bringen eigene Belohnungen (Punkte, doppeltes Gold, eine zusätzliche Segenswahl).
+- Ab dem Finsterwald trifft es in jedem Abschnitt genau eine Welle, ab Welle 21 jede Welle mit 35 % Wahrscheinlichkeit. Ein Beutel sorgt dafür, dass sich nichts zu früh wiederholt.
+- Eigenes violettes Banner mit Gong, Anzeige im HUD, rotes Mondlicht beim Blutmond, Dunkelheit mit Sichtkreis beim Nebel, ein fliehendes, golden leuchtendes Kopfgeld-Ziel mit Frist.
+- Testparameter `?event=<id>`.
 
 ### v1.3 – Throne Room: klassisches Menüsystem
 - Neues **Hauptmenü** statt Kurztasten auf dem Titelbild: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen.
@@ -235,7 +256,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v1.3**
+Current version: **v1.4**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -312,6 +333,21 @@ Up to wave 20 the difficulty climbs gradually. From wave 21 on the Infernal Keep
 
 To try out a region, start the game straight into a later wave with `index.html?wave=16`. Such practice runs don't count towards the high score or the Hall of Legends.
 
+### Wave events
+
+Some waves fall under an evil omen. A violet banner heralds the **event**, and while it lasts its name stands below the wave display. Survive the wave and it pays a reward of its own.
+
+| Event | Effect | Reward |
+|---|---|---|
+| **Blood Moon** | foes are faster, wind up quicker and attack in greater numbers; red moonlight | double gold |
+| **Siege** | only shield-bearers and ranged foes, more archers | +750 points |
+| **The Hunt** | only leapers, almost twice as many, weaker but in quick succession | +500 points |
+| **Duel** | a single, especially tough champion | +1,000 points |
+| **Bounty** | a gold-glowing marked foe flees from you and escapes through a portal after 15 s; cornered, it leaps over you | slain: gold like a champion and an **extra boon choice** |
+| **Fog** | you only see a narrow circle around the barbarian; beyond it only the flash of their attacks (!) gives foes away, more ranged foes | +750 points |
+
+The Blood Ruins (waves 1–5) have no events. After that, exactly one wave per region is struck, the third or fourth. Champion waves and the arrival of new enemies are never affected. From wave 21 every non-champion wave has a 35% chance of an event, never twice in a row. No event repeats before all six have had their turn. For testing, `index.html?wave=8&event=fog` forces an event in the first wave (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`; not ranked).
+
 ### Blood boons
 
 After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run only. Every new run starts with the bare barbarian again, which keeps the Hall of Legends fair. The pause menu lists the boons you hold.
@@ -381,6 +417,12 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v1.4 – Omens of Baal: wave events
+- New **wave events**: Blood Moon, Siege, The Hunt, Duel, Bounty and Fog change single waves and pay rewards of their own (points, double gold, an extra boon choice).
+- From the Blackwood on, exactly one wave per region is struck; from wave 21 every wave with a 35% chance. A shuffled bag keeps events from repeating too soon.
+- A violet banner of its own with a gong, an HUD display, red moonlight during the Blood Moon, darkness with a circle of sight in the Fog, and a fleeing, gold-glowing bounty target with a deadline.
+- Test parameter `?event=<id>`.
 
 #### v1.3 – Throne Room: a classic menu system
 - A new **main menu** replaces the shortcut keys on the title screen: Begin the battle · Hall of Legends · Controls · Options.

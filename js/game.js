@@ -27,6 +27,11 @@ const g = {
   biome: 'ruins',        // aktiver Abschnitt (Kulisse), siehe js/biomes.js
   nextBiome: 'ruins',    // Abschnitt der zuletzt gestarteten Welle (Banner evtl. noch ausstehend)
   diff: waveDifficulty(1),
+  event: null,          // Wellen-Ereignis der laufenden Welle (Schlüssel in WAVE_EVENTS, js/waves.js)
+  eventBag: [],         // noch nicht gezogene Ereignisse dieses Laufs
+  eventWave: 0,         // Welle des letzten Ereignisses
+  bountyCaught: false,  // Kopfgeld-Ziel dieser Welle erlegt
+  bonusBoon: false,     // nach der Segenswahl folgt noch eine (Kopfgeld)
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
   boonT: 0,             // Wartezeit bis zur Segenswahl nach einer Welle (js/boons.js)
   boonChoices: null, boonSel: 0, boonRare: false,
@@ -231,7 +236,9 @@ function resetRun() {
   g.newRecord = false; g.showHelp = false;
   g.hintT = 8;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
-  g.practice = START_WAVE > 1 || START_GOLD > 0;
+  g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT;
+  g.event = null; g.eventBag = []; g.eventWave = 0; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
+  g.forceEvent = START_EVENT;
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
   g.gold = START_GOLD; g.coins = []; g.merchant = null; g.gate = null; g.shopSel = 0; g.shopFlash = null;
   startWave(START_WAVE, 2.6);
@@ -239,18 +246,27 @@ function resetRun() {
 }
 
 // Test-Hilfen (zählen nicht für Rekorde): index.html?wave=16 beginnt in Welle 16,
-// ?gold=500 mit 500 Gold
+// ?gold=500 mit 500 Gold, ?event=fog erzwingt ein Wellen-Ereignis in der ersten Welle
 const urlInt = (name, lo, hi, def) => {
   const n = parseInt(new URLSearchParams(location.search).get(name), 10);
   return Number.isFinite(n) ? clamp(n, lo, hi) : def;
 };
 const START_WAVE = urlInt('wave', 1, 999, 1);
 const START_GOLD = urlInt('gold', 0, 99999, 0);
+const START_EVENT = (() => {
+  const id = new URLSearchParams(location.search).get('event');
+  return id && WAVE_EVENTS[id] ? id : null;
+})();
 
 function startWave(n, intro) {
   g.wave = n;
-  g.diff = waveDifficulty(n);
-  g.queue = buildWave(n);
+  g.event = g.forceEvent || pickEvent(n, g);
+  g.forceEvent = null;
+  if (g.event) g.eventWave = n;
+  const ev = waveEvent(g);
+  g.diff = ev && ev.diff ? ev.diff(waveDifficulty(n)) : waveDifficulty(n);
+  g.queue = buildWave(n, ev);
+  g.bountyCaught = false;
   g.waveDamaged = false;
   g.spawnT = 0.2;
   // neuer Abschnitt: eigenes Banner; die Kulisse wechselt, sobald es erscheint (siehe updateFx)
@@ -264,6 +280,11 @@ function startWave(n, intro) {
   g.waveIntroT = intro;
   g.banners.push({ title: tr('wave.title', { n }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
   Sfx.waveStart();
+  // Wellen-Ereignis: eigenes Banner direkt danach, mit Gong
+  if (ev) {
+    g.banners.push({ title: tr('event.' + g.event), sub: tr('event.' + g.event + '.sub'), dur: 2.6, t: 0, event: g.event, sfx: 'omen' });
+    g.waveIntroT += 2.4;
+  }
 }
 
 // Abschnitt wechseln: Mosaik-Übergang, neue Kulisse, nächste im Hintergrund vorbereiten
@@ -287,6 +308,15 @@ function waveCleared() {
   });
   Sfx.waveClear();
   gatherCoins(g);
+  // Wellen-Ereignis überstanden: Belohnung (Kopfgeld nur, wenn das Ziel erlegt wurde)
+  const ev = waveEvent(g);
+  if (ev && (!ev.bounty || g.bountyCaught)) {
+    if (ev.score) g.score += ev.score;
+    if (ev.bounty) g.bonusBoon = true;
+    const tx = clamp(p.x, g.cam.x + 320, g.cam.x + VIEW_W - 320);
+    fxText(g, tx, p.y - 150, tr('event.' + g.event + '.reward', { n: fmtInt(ev.score || 0) }), '#d8a0ff', 16, 2.2);
+  }
+  g.event = null;
   // nach dem Banner: Blutsegen wählen (nach Champion-Wellen selten), dann nächste Welle
   g.boonRare = g.wave % 5 === 0;
   g.boonChoices = Boons.roll(p, g.boonRare);
@@ -318,6 +348,17 @@ function chooseBoon(i) {
   const tx = clamp(p.x, g.cam.x + 270, g.cam.x + VIEW_W - 270);
   fxText(g, tx, p.y - 150, tr('boon.' + id + '.name'), BOONS[id].rare ? '#ffd34a' : '#ffb35a', 18, 2.2);
   fxText(g, tx, p.y - 128, tr('boon.' + id + '.desc', BOONS[id].desc()), '#e8d8b8', 12, 2.2);
+  // Kopfgeld erlegt: gleich noch eine (gewöhnliche) Segenswahl
+  if (g.bonusBoon) {
+    g.bonusBoon = false;
+    g.boonRare = false;
+    g.boonChoices = Boons.roll(p, false);
+    g.boonSel = 0;
+    g.boonExtra = true;          // Untertitel der Segenswahl nennt das Kopfgeld
+    setState('BOON');
+    return;
+  }
+  g.boonExtra = false;
   setState('PLAYING');
   // Abschnittsende (Champion-Welle): erst der Händler, dann die nächste Welle
   if (g.wave % 5 === 0) summonMerchant();
@@ -478,7 +519,7 @@ function spawnEnemy(entry) {
   const xFor = (s) => clamp(s < 0 ? g.cam.x + 34 : g.cam.x + VIEW_W - 34, 30, ARENA_W - 30);
   if (Math.abs(xFor(side) - p.x) < 220) side = -side;
   const x = xFor(side);
-  const e = new Enemy(entry.type, x, g.wave, entry.elite);
+  const e = new Enemy(entry.type, x, g.diff, entry);
   e.facing = p.x >= x ? 1 : -1;
   g.enemies.push(e);
   g.portals.push({ x, t: 0, dur: 1.1, h: e.h });
@@ -584,7 +625,7 @@ function updateWorld(dt) {
       g.spawnT -= dt;
       if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) {
         spawnEnemy(g.queue.shift());
-        g.spawnT = spawnInterval(g.wave);
+        g.spawnT = g.diff.spawn;
       }
       if (!g.queue.length && g.enemies.length === 0) waveCleared();
     }
@@ -656,6 +697,7 @@ function updateFx(dt) {
   if (g.banners.length) {
     const b = g.banners[0];
     if (b.biome && b.t === 0) enterBiome(b.biome);
+    if (b.sfx && b.t === 0) Sfx[b.sfx]();
     b.t += dt;
     if (b.t >= b.dur) g.banners.shift();
   }

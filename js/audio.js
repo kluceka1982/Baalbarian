@@ -277,6 +277,14 @@ const Sfx = (() => {
       tone({ f: 880, f2: 1320, dur: 0.7, vol: 0.03, a: 0.15, delay: 0.3 });
       noise({ ft: 'bandpass', f: 300, f2: 2400, q: 2, dur: 1.0, vol: 0.12, a: 0.1 });
     },
+    // Wellen-Ereignis: tiefer Gong mit dunklem Nachhall
+    omen() {
+      noise({ ft: 'lowpass', f: 600, f2: 120, dur: 0.6, vol: 0.18 });
+      tone({ type: 'triangle', f: 73.4, dur: 2.2, vol: 0.16, a: 0.005 });
+      tone({ f: 146.8, dur: 1.8, vol: 0.08, a: 0.005, delay: 0.01 });
+      tone({ f: 220.6, dur: 1.4, vol: 0.05, a: 0.005, delay: 0.015 });   // leicht verstimmt: metallisch
+      tone({ type: 'sawtooth', f: 55, dur: 1.6, vol: 0.05, lp: 300, a: 0.3, delay: 0.2 });
+    },
     // Knochenwürfel rollen
     dice() {
       [0, 0.06, 0.13, 0.17, 0.24].forEach((d) => noise({ ft: 'bandpass', f: 1800 + Math.random() * 1200, q: 6, dur: 0.03, vol: 0.25, delay: d }));
