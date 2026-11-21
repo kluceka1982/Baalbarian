@@ -91,7 +91,7 @@ const PLAYER = {
 
 // Reichweite = Abstand über die Körperkante hinaus
 const ATTACKS = {
-  slash: { windup: 0.12, active: 0.08, recovery: 0.35, dmg: 18, reach: 70, kb: 220, hitstop: 0.05, shake: 5, energy: 8, top: -88, bottom: -10 },
+  slash: { windup: 0.10, active: 0.08, recovery: 0.28, dmg: 20, reach: 70, kb: 220, hitstop: 0.05, shake: 5, energy: 8, top: -88, bottom: -10 },
   kick:  { windup: 0.06, active: 0.08, recovery: 0.20, dmg: 6,  reach: 45, kb: 420, hitstop: 0.03, shake: 3, energy: 4, top: -56, bottom: -14 },
 };
 

@@ -27,7 +27,7 @@ Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick ode
 
 | Barbar | Waffe | Hieb |
 |---|---|---|
-| **Korvan** – Die Klinge der Ruinen | Breitschwert | 18 Schaden, schnell (0,55 s) |
+| **Korvan** – Die Klinge der Ruinen | Breitschwert | 20 Schaden, schnell (0,46 s) |
 | **Grakhul** – Der Schlächter | zweihändige Kriegsaxt | 30 Schaden, weit ausholend und träge (0,82 s), etwas mehr Reichweite und Rückstoß |
 
 Tritt, Block, Ausweichrolle, Wirbel, Segen und Händlerwaren sind für beide gleich. Damit der Wirbel trotz der langsameren Axt gleich schnell bereit ist, bringt jeder Axttreffer etwas mehr Energie. Beim Wirbel und beim Erdspalter stößt der Barbar einen **Kampfschrei** aus – Grakhul mit tieferer Stimme.
@@ -398,7 +398,7 @@ Via **Begin the battle** you choose your barbarian: **←/→** (plus the mouse 
 
 | Barbarian | Weapon | Strike |
 |---|---|---|
-| **Korvan** – Blade of the Ruins | broadsword | 18 damage, swift (0.55 s) |
+| **Korvan** – Blade of the Ruins | broadsword | 20 damage, swift (0.46 s) |
 | **Grakhul** – The Butcher | two-handed war axe | 30 damage, a wide and sluggish swing (0.82 s), a little more reach and knockback |
 
 Kick, block, dodge roll, whirl, boons and the merchant's wares are the same for both. So that the whirl charges just as fast despite the slower axe, every axe hit grants a little more energy. The whirl and the Earthsplitter tear a **battle cry** from the barbarian's throat – Grakhul's runs deeper.
