@@ -21,7 +21,7 @@ const I18N = {
     'title.tagline': 'Halte stand gegen die Horden der Nacht',
     'title.record': 'Rekord: {score} Punkte · beste Welle {wave}',
     'title.version': 'v{v}',
-    'title.update': 'BESTIARY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'EARTHSPLITTER UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     // Menüs (js/menu.js)
     'menu.start': 'Kampf beginnen',
@@ -212,11 +212,14 @@ const I18N = {
     'fx.evaded': 'AUSGEWICHEN',
     'fx.counter': 'GEGENHIEB!',
     'fx.warcry': 'KRIEGSSCHREI!',
+    'fx.smashCd': 'Erdspalter in {n} s',
+    'fx.smashMulti': 'DIE ERDE BEBT!',
 
     // HUD
     'hud.health': 'LEBEN',
     'hud.energy': 'ENERGIE',
     'hud.stamina': 'AUSDAUER',
+    'hud.smash': 'ERDSPALTER',
     'hud.combo': 'COMBO ×{m}',
     'hud.hits': '{n} Treffer in Folge',
     'hud.record': 'REKORD {score}',
@@ -255,7 +258,7 @@ const I18N = {
     ],
     'controls.rows': [
       [['left', 'right'], 'Laufen', ''],
-      [['up'], 'Springen', ''],
+      [['up'], 'Springen', 'in der Luft: Doppelsprung, dann {@down}: Erdspalter'],
       [['down'], 'Ducken', 'Geschosse fliegen über dich hinweg'],
       [['slash'], 'Schwerthieb', 'hoher Schaden, etwas langsam'],
       [['kick'], 'Tritt', 'schnell, stößt weit zurück, bricht Schilde'],
@@ -447,7 +450,7 @@ const I18N = {
     'title.tagline': 'Hold the line against the hordes of the night',
     'title.record': 'High score: {score} points · best wave {wave}',
     'title.version': 'v{v}',
-    'title.update': 'BESTIARY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'EARTHSPLITTER UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     'menu.start': 'Begin the battle',
     'menu.scores': 'Hall of Legends',
@@ -630,10 +633,13 @@ const I18N = {
     'fx.evaded': 'SIDESTEPPED',
     'fx.counter': 'COUNTER!',
     'fx.warcry': 'WAR CRY!',
+    'fx.smashCd': 'Earthsplitter in {n}s',
+    'fx.smashMulti': 'THE EARTH TREMBLES!',
 
     'hud.health': 'HEALTH',
     'hud.energy': 'ENERGY',
     'hud.stamina': 'STAMINA',
+    'hud.smash': 'EARTHSPLITTER',
     'hud.combo': 'COMBO ×{m}',
     'hud.hits': '{n} hits in a row',
     'hud.record': 'HIGH SCORE {score}',
@@ -670,7 +676,7 @@ const I18N = {
     ],
     'controls.rows': [
       [['left', 'right'], 'Move', ''],
-      [['up'], 'Jump', ''],
+      [['up'], 'Jump', 'in mid-air: double jump, then {@down}: Earthsplitter'],
       [['down'], 'Duck', 'missiles fly over you'],
       [['slash'], 'Sword slash', 'high damage, a bit slow'],
       [['kick'], 'Kick', 'fast, knocks far back, breaks shields'],

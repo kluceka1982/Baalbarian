@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.5**
+Aktuelle Version: **v1.6**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -38,6 +38,8 @@ Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tast
 | Aktion          | Nur Tastatur       | Tastatur + Maus             |
 |-----------------|--------------------|-----------------------------|
 | Bewegen         | WASD / Pfeiltasten | WASD                        |
+| Springen / Doppelsprung | W / ↑ (in der Luft erneut) | W (in der Luft erneut) |
+| Erdspalter (nach dem Doppelsprung) | S / ↓ in der Luft | S in der Luft |
 | Schlag          | J                  | Linke Maustaste             |
 | Tritt           | K                  | F / Maustaste 4 (Daumen)    |
 | Blocken         | L                  | Rechte Maustaste (halten)   |
@@ -189,6 +191,12 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
 
+### v1.6 – Earthsplitter: Doppelsprung und Erdspalter
+- **Doppelsprung**: ein zweiter Sprung mitten in der Luft, mit Salto – um Wurzelwellen, Schwanzfegern und Ansturm zu entgehen.
+- **Erdspalter**: nach dem Doppelsprung nach unten drücken – der Barbar stürzt herab, ist dabei unverwundbar und **betäubt** alle Gegner ringsum (1,6 s, Champions kürzer). Durchschlägt Panzer, Schilde und Ausweichen und unterbricht Ansturm und Kriegsschrei.
+- Nicht beliebig wiederholbar: nur aus dem Doppelsprung heraus, danach 8 s Abklingzeit (Anzeige neben der Ausdauerleiste).
+- Schockwelle am Boden, kreisende Sterne über betäubten Gegnern, eigene Klänge für Sturz und Aufprall.
+
 ### v1.5 – Bestiary: Gegner-Eigenheiten
 - Jeder Gegner ab dem Finsterwald hat eine **eigene Mechanik**: Doppelsprung, Gegenhieb, Netz, Wurzelwelle, Abtauchen, Schwanzfeger, Giftlache, Regeneration, Ausweichen, Schildstoß, Bombe, Kriegsschrei, Feuertod, brennender Schild, Feuersäule und Ansturm.
 - Neue Zustände für den Barbaren (im Netz gefangen, vergiftet, in Flammen) und Gefahrenzonen am Boden mit Ankündigung, die auch im Nebel sichtbar bleibt.
@@ -286,7 +294,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v1.5**
+Current version: **v1.6**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -322,6 +330,8 @@ There are two control modes, each with its own bindings: **Keyboard only** and *
 | Action          | Keyboard only      | Keyboard + Mouse            |
 |-----------------|--------------------|-----------------------------|
 | Move            | WASD / arrow keys  | WASD                        |
+| Jump / double jump | W / ↑ (again in mid-air) | W (again in mid-air) |
+| Earthsplitter (after the double jump) | S / ↓ in mid-air | S in mid-air |
 | Slash           | J                  | Left mouse button           |
 | Kick            | K                  | F / mouse button 4 (thumb)  |
 | Block           | L                  | Right mouse button (hold)   |
@@ -472,6 +482,12 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v1.6 – Earthsplitter: double jump and ground smash
+- **Double jump**: a second leap in mid-air, with a somersault – to clear root waves, tail sweeps and onslaughts.
+- **Earthsplitter**: press down after the double jump – the barbarian plunges, untouchable on the way down, and **stuns** every foe around him (1.6 s, shorter for champions). It cuts through armour, shields and sidesteps and breaks off onslaughts and war cries.
+- No spamming: only out of a double jump, then an 8 s cooldown (shown beside the stamina bar).
+- A shockwave across the ground, stars circling stunned foes, sounds of their own for the plunge and the impact.
 
 #### v1.5 – Bestiary: enemy traits
 - Every enemy from the Blackwood on has a **mechanic of its own**: double lunge, counterstrike, web, root wave, submerge, tail sweep, poison pool, regeneration, sidestep, shield ram, bomb, war cry, death blaze, burning shield, fire pillar and onslaught.

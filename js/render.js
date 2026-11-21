@@ -434,6 +434,21 @@ const Render = (() => {
     }
   }
 
+  // Schockwelle des Erdspalters: flacher Glutring am Boden, wächst auf die volle Reichweite
+  function drawRings(c, g) {
+    for (const rg of g.rings) {
+      const q = clamp(rg.t / rg.dur, 0, 1), a = 1 - q;
+      const rx = 24 + (SMASH.radius + 10) * easeOut(q), ry = 6 + 16 * easeOut(q);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = `rgba(255,180,90,${stepA(a * 0.9)})`; c.lineWidth = 6;
+      c.beginPath(); c.ellipse(snap(rg.x), GROUND_Y - 2, rx, ry, 0, Math.PI, Math.PI * 2); c.stroke();
+      c.strokeStyle = `rgba(255,240,210,${stepA(a * 0.7)})`; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(snap(rg.x), GROUND_Y - 2, rx * 0.8, ry * 0.8, 0, Math.PI, Math.PI * 2); c.stroke();
+      c.restore();
+    }
+  }
+
   function drawPortals(c, g) {
     for (const po of g.portals) {
       const q = po.t / po.dur;
@@ -770,10 +785,14 @@ const Render = (() => {
     return 'crouch';
   }
 
+  // Erdspalter: ausholen im Schweben, Waffe voran im Sturz, geduckt nach dem Aufprall
+  const smashFrame = (phase) => (phase === 'hang' ? 'slashWind' : phase === 'fall' ? 'slashHit' : 'crouch');
+
   // welches Bild zeigt der Barbar gerade?
   function playerFrame(p, t) {
     if (p.dead) return p.deadT < 0.35 ? 'dieFall' : 'dieLie';
     if (p.dodge) return rollFrame(p.dodge.t / DODGE.dur);
+    if (p.smash) return smashFrame(p.smash.phase);
     if (p.whirl) {
       const a = (((p.whirl.t * 26) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       return 'whirl' + (Math.floor(a / (Math.PI / 2) + 0.5) % 4);
@@ -792,6 +811,8 @@ const Render = (() => {
     }
     if (p.blocking) return 'block';
     if (p.hurtT > 0) return 'hurt';
+    // Doppelsprung: Salto aus den drei Drehstufen der Rolle
+    if (!p.onGround && p.flipT > 0) return 'roll' + (1 + Math.min(2, Math.floor((1 - p.flipT / SMASH.flip) * 3)));
     if (!p.onGround) return p.vy < 0 ? 'jumpUp' : 'fall';
     if (p.crouching) return 'crouch';
     if (Math.abs(p.vx) > 1) {
@@ -837,6 +858,18 @@ const Render = (() => {
         const s = Sprites.get(p.def.sprite, rollFrame(gh.q), { flip: p.dodge.dir < 0, pal: full ? 'glow' : 'normal' });
         drawSpriteDissolve(c, s, gh.x, gh.y, 0.18 + 0.12 * i);
       });
+    }
+    if (p.smash && p.smash.phase === 'fall') {
+      // Nachbilder des Sturzes und eine Glutbahn darüber
+      const s = Sprites.get(p.def.sprite, 'slashHit', { flip: p.facing < 0, pal: 'glow' });
+      p.smash.trail.forEach((gh, i) => drawSpriteDissolve(c, s, gh.x, gh.y, 0.12 + 0.1 * i));
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) {
+        const h = 90 + i * 30;
+        box(c, p.x - 10 + i * 8, snap(p.y - 60 - h), 2, h, `rgba(255,${200 - i * 40},${120 - i * 30},${0.5 - i * 0.12})`);
+      }
+      c.restore();
     }
     drawSpriteAt(c, Sprites.get(p.def.sprite, playerFrame(p, t), { flip: p.facing < 0, pal: full ? 'glow' : 'normal' }), p.x, p.y);
     drawPlayerFx(c, p, t);
@@ -971,6 +1004,17 @@ const Render = (() => {
       const y = e.y - e.h - (e.T.role === 'heavy' ? 72 : 20);
       if (Math.floor(t * 16) % 2 === 0 || q > 0.6) {
         text(c, e.unblockable ? '!!' : '!', e.x, y, { scale: q > 0.5 ? 3 : 2, color: e.unblockable ? '#ff3a2a' : '#ffffff' });
+      }
+    }
+    // Betäubung (Erdspalter): Funkensterne kreisen über dem Kopf
+    if (e.stunned && e.state === 'stagger' && !hidden) {
+      const cy = e.y - e.h - 24, rx = e.w * 0.45 + 6;
+      for (let i = 0; i < 3; i++) {
+        const a = t * 5 + (i * Math.PI * 2) / 3;
+        const sx = snap(e.x + Math.cos(a) * rx), sy = snap(cy + Math.sin(a) * 5);
+        const col = Math.sin(a) > 0 ? '#ffd34a' : '#fff6c0';
+        box(c, sx - 2, sy, 6, 2, col);
+        box(c, sx, sy - 2, 2, 6, col);
       }
     }
     if ((e.hpShowT > 0 || e.elite) && e.state !== 'spawn' && !hidden) {
@@ -1422,6 +1466,15 @@ const Render = (() => {
     text(c, tr('hud.stamina'), x + 6, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: stCol });
     text(c, `${Math.floor(p.stamina)} / ${STAMINA.max}`, x + w - 6, sy + sh / 2, { scale: 1, align: 'right', baseline: 'middle', color: stCol });
 
+    // Erdspalter: Abklingzeit rechts neben der Ausdauer, bereit = golden
+    const kx = x + w + 14, kw = 56, kh = 8, ky = sy + (sh - kh) / 2;
+    const ready = p.smashCd <= 0, kq = 1 - p.smashCd / SMASH.cd;
+    frame(c, kx - 4, ky - 4, kw + 8, kh + 8, ready ? '#ffd34a' : '#7a6a50', '#2a1a10');
+    fill(c, kx, ky, kw, kh, '#1a1008');
+    if (ready) fill(c, kx, ky, kw, kh, blink(t, 1.2, 0.5) ? '#ffd34a' : '#ffb030');
+    else bar(c, kx, ky, kw, kh, kq, ['#d8c8a8', '#a89070', '#786048']);
+    text(c, tr('hud.smash'), kx + kw + 10, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: ready ? '#ffd34a' : '#8a7f70' });
+
     // Gold und Vorräte vom Händler
     const iy = sy + sh + 20;
     icon(c, 'coin', x + 6, iy, 2);
@@ -1775,6 +1828,7 @@ const Render = (() => {
       for (const q of keyCaps(c, ids, true, 104)) kx += drawKey(c, q, kx, y) + 4;
       const tx = x + 110;
       const lw = text(c, label, tx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
+      if (sub) sub = sub.replace(/\{@(\w+)\}/g, (m, a) => (ACTIONS.includes(a) ? Controls.actionLabel(a) : m));   // tr() löst verschachtelte Listen nicht auf
       if (sub) text(c, '– ' + sub, tx + lw + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: '#a89fae' });
       y += rowH;
     }
@@ -2343,6 +2397,7 @@ const Render = (() => {
     drawProjectiles(c, g, t);
     drawAimLines(c, g);
     drawParticles(c, g);
+    drawRings(c, g);
     drawLights(c, g, t, biome);
     if (g.event === 'fog') {
       drawEventFog(c, g, t, camX, lb);

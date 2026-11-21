@@ -99,7 +99,7 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   });
   fxSparks(g, hx, hy, dir, undefined, kind === 'kick' ? 4 : 7);
   fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, String(Math.round(dmg)),
-    kind === 'whirl' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
+    kind === 'whirl' || kind === 'smash' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
     kind === 'slash' ? 19 : 15, 0.7);
 
   if (killed) killEnemy(g, e);
@@ -165,10 +165,41 @@ function whirlHit(g, p) {
   }
 }
 
+// Erdspalter: Aufprall nach dem Sturz – betäubt alles ringsum, durchschlägt Panzer, Schild und Ausweichen
+function smashImpact(g, p) {
+  let n = 0;
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost) continue;
+    const dx = e.x - p.x;
+    if (Math.abs(dx) - e.w / 2 > SMASH.radius) continue;
+    const dir = dx >= 0 ? 1 : -1;
+    if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
+    hitEnemy(g, e, SMASH.dmg, SMASH.kb, dir, 'smash', 0.25);
+    if (!e.dead) {
+      e.stun(SMASH.stun * (e.elite ? SMASH.eliteStun : 1));
+      e.kbVx = dir * SMASH.kb * e.T.kbResist;   // auch gepanzerte werden zurückgestoßen
+    }
+    p.gainEnergy(SMASH.energy);
+    n++;
+  }
+  p.smashCd = SMASH.cd;
+  p.invuln = Math.max(p.invuln, SMASH.invuln);
+  g.rings.push({ x: p.x, t: 0, dur: 0.35 });
+  g.hitstop = Math.max(g.hitstop, n ? 0.08 : 0.04);
+  addShake(g, n ? 11 : 7);
+  Sfx.smash();
+  fxBurst(g, p.x, GROUND_Y, { n: 34, jx: 50, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#9a8a70'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 320], life: [0.35, 0.8], size: [1.5, 3.5], grav: 900 });
+  fxBurst(g, p.x, GROUND_Y - 4, { n: 18, jx: 30, colors: ['#ffe6b0', '#ffb35a', '#ff7a2a'], angle: -Math.PI / 2, spread: 2.6, speed: [120, 380], life: [0.15, 0.35], size: [1, 2.2], grav: 300, add: true, drag: 3 });
+  if (n >= 3) {
+    g.score += 100;
+    fxText(g, p.x, p.y - 130, tr('fx.smashMulti'), '#ffd34a', 18, 1.3);
+  }
+}
+
 // Ergebnis: 'ignored' | 'blocked' | 'perfect' | 'hit'
 function damagePlayer(g, amount, srcX, opts = {}) {
   const p = g.player;
-  if (p.dead || p.invuln > 0 || p.whirl) return 'ignored';
+  if (p.dead || p.invuln > 0 || p.whirl || p.smashInvuln) return 'ignored';
   if (p.dodgeInvuln) {
     // durch die Rolle ausgewichen (auch unblockbaren Hieben)
     if (!p.dodge.dodged) {
@@ -234,7 +265,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     p.slowT = Math.max(p.slowT, opts.slow);
   }
   if (p.onGround) p.vy = -180;
-  p.attack = null; p.buffer = null; p.blocking = false; p.dodge = null;
+  p.attack = null; p.buffer = null; p.blocking = false; p.dodge = null; p.smash = null;
   g.comboHits = 0;
   g.waveDamaged = true;
   g.hurtFlash = 0.45;
@@ -285,7 +316,7 @@ function playerDie(g) {
   if (p.dead) return;
   p.hp = 0;
   p.dead = true; p.deadT = 0;
-  p.attack = null; p.whirl = null; p.blocking = false; p.crouching = false; p.dodge = null;
+  p.attack = null; p.whirl = null; p.blocking = false; p.crouching = false; p.dodge = null; p.smash = null;
   for (const e of g.enemies) e.hasToken = false;
   g.deathT = 0;
   addShake(g, 12);

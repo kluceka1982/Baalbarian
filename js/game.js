@@ -15,7 +15,7 @@ const g = {
   state: 'INTRO', stateT: 0, time: 0,
   introPinged: false,   // Ping des Intros schon gespielt
   player: new Player(),
-  enemies: [], arrows: [], particles: [], texts: [], portals: [], banners: [], hazards: [],
+  enemies: [], arrows: [], particles: [], texts: [], portals: [], rings: [], banners: [], hazards: [],
   cam: { x: (ARENA_W - VIEW_W) / 2 },
   shake: 0, hitstop: 0, hurtFlash: 0,
   wave: 0, queue: [], spawnT: 0, waveIntroT: 0, waveDamaged: false,
@@ -229,7 +229,7 @@ function importDone(n) {
 /* ---------- Durchlauf / Wellen ---------- */
 function resetRun() {
   g.player.reset();
-  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.banners = []; g.hazards = [];
+  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.score = 0; g.comboHits = 0; g.bestMult = 1; g.kills = 0; g.perfectBlocks = 0;
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
@@ -699,6 +699,8 @@ function updateFx(dt) {
 
   for (const po of g.portals) po.t += dt;
   g.portals = g.portals.filter((po) => po.t < po.dur);
+  for (const rg of g.rings) rg.t += dt;                  // Schockwellen des Erdspalters
+  g.rings = g.rings.filter((rg) => rg.t < rg.dur);
 
   if (g.banners.length) {
     const b = g.banners[0];

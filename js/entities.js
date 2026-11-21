@@ -56,6 +56,10 @@ class Player {
     this.whirl = null;
     this.stamina = STAMINA.max; this.staminaLag = STAMINA.max; this.staminaFlash = 0;
     this.dodge = null; this.dodgeCd = 0;
+    this.airJumps = 0;         // Doppelsprung schon verbraucht?
+    this.flipT = 0;            // Salto des Doppelsprungs (Restzeit)
+    this.smash = null;         // Erdspalter: { phase: 'hang' | 'fall' | 'land', t, trail, ghostT }
+    this.smashCd = 0;
     this.invuln = 0; this.hurtT = 0;
     this.crouching = false;
     this.dead = false; this.deadT = 0;
@@ -100,7 +104,9 @@ class Player {
 
   get bodyH() { return this.crouching || this.dodge ? PLAYER.crouchH : PLAYER.h; }
   hurtbox() { return { x: this.x - this.w / 2, y: this.y - this.bodyH, w: this.w, h: this.bodyH }; }
-  busy() { return !!this.attack || !!this.whirl || !!this.dodge; }
+  busy() { return !!this.attack || !!this.whirl || !!this.dodge || !!this.smash; }
+  // im Schweben und Sturz des Erdspalters unverwundbar
+  get smashInvuln() { return !!this.smash && this.smash.phase !== 'land'; }
   // unverwundbar mitten in der Rolle
   get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd; }
 
@@ -130,6 +136,8 @@ class Player {
     this.potionCd = Math.max(0, this.potionCd - dt);
     this.potionFlash = Math.max(0, this.potionFlash - dt);
     this.slowT = Math.max(0, this.slowT - dt);
+    this.smashCd = Math.max(0, this.smashCd - dt);
+    this.flipT = Math.max(0, this.flipT - dt);
     this.calmT += dt;
     if (!this.dead) this.updateDot(dt, g);
     // Trollblut: nach 3 s ohne Treffer langsame Heilung, in ganzen Punkten (eine Zahl je 5 Leben)
@@ -156,6 +164,7 @@ class Player {
     if (this.dead) {
       this.deadT += dt;
       this.vx = 0;
+      this.smash = null;
       this.physics(dt);
       return;
     }
@@ -163,7 +172,7 @@ class Player {
     const left = Controls.down('left'), right = Controls.down('right');
 
     // --- Spezialattacke ---
-    if (Controls.pressed('special') && !this.whirl) {
+    if (Controls.pressed('special') && !this.whirl && !this.smash) {
       if (this.energy >= ENERGY.max) this.startWhirl(g);
       else {
         Sfx.denied();
@@ -181,7 +190,11 @@ class Player {
     if (Controls.pressed('slash')) this.buffer = { type: 'slash', t: PLAYER.buffer };
     if (Controls.pressed('kick')) this.buffer = { type: 'kick', t: PLAYER.buffer };
 
-    if (this.dodge) this.updateDodge(dt, g);
+    // --- Erdspalter: nach dem Doppelsprung nach unten ---
+    if (Controls.pressed('down') && !this.onGround && this.airJumps > 0 && !this.smash && !this.whirl && !this.dodge) this.trySmash(g);
+
+    if (this.smash) this.updateSmash(dt, g);
+    else if (this.dodge) this.updateDodge(dt, g);
     else if (this.whirl) this.updateWhirl(dt, g);
     else if (this.attack) this.updateAttack(dt, g);
 
@@ -207,11 +220,11 @@ class Player {
     }
 
     // --- Ducken ---
-    this.crouching = Controls.down('down') && this.onGround && !this.whirl && !this.dodge;
+    this.crouching = Controls.down('down') && this.onGround && !this.whirl && !this.dodge && !this.smash;
 
-    // --- Bewegung (in der Rolle bestimmt updateDodge das Tempo) ---
+    // --- Bewegung (in Rolle und Erdspalter bestimmen updateDodge/updateSmash das Tempo) ---
     const move = (right ? 1 : 0) - (left ? 1 : 0);
-    if (!this.dodge) {
+    if (!this.dodge && !this.smash) {
       let speed = PLAYER.speed * this.mods.speed * (this.slowT > 0 ? SLOW.factor : 1);
       if (this.attack) speed = 0;
       else if (this.whirl) speed *= 0.5;
@@ -227,11 +240,20 @@ class Player {
       if (a.t >= a.cfg.windup && a.t < a.cfg.windup + a.cfg.active) this.vx = this.facing * 70;
     }
 
-    if (Controls.pressed('up') && this.onGround && !this.attack && !this.dodge) {
-      this.vy = -PLAYER.jumpV;
-      this.onGround = false;
-      this.crouching = false;
-      Sfx.jump();
+    if (Controls.pressed('up') && !this.attack && !this.dodge && !this.smash) {
+      if (this.onGround) {
+        this.vy = -PLAYER.jumpV;
+        this.onGround = false;
+        this.crouching = false;
+        Sfx.jump();
+      } else if (this.airJumps < 1 && !this.whirl) {
+        // Doppelsprung mit Salto, einmal pro Luftphase
+        this.airJumps++;
+        this.vy = -PLAYER.jumpV2;
+        this.flipT = SMASH.flip;
+        Sfx.jump();
+        fxBurst(g, this.x, this.y, { n: 10, colors: ['#e8dcc8', '#b8a890', '#ffe6b0'], angle: Math.PI / 2, spread: 2.4, speed: [40, 120], life: [0.2, 0.4], size: [1, 2.2], grav: 0, drag: 4, ground: false });
+      }
     }
 
     if (this.onGround && Math.abs(this.vx) > 1) this.runPhase += Math.abs(this.vx) * dt * 0.045;
@@ -248,13 +270,18 @@ class Player {
 
   physics(dt, g) {
     const wasAir = !this.onGround;
-    this.vy += PLAYER.gravity * dt;
+    const sm = this.smash;
+    if (!(sm && sm.phase === 'hang')) this.vy += PLAYER.gravity * dt;   // im Schweben hält er inne
     this.x += (this.vx + this.kbVx) * dt;
     this.y += this.vy * dt;
     this.kbVx *= Math.max(0, 1 - 9 * dt);
     if (this.y >= GROUND_Y) {
       this.y = GROUND_Y; this.vy = 0; this.onGround = true;
-      if (wasAir && g) {
+      this.airJumps = 0; this.flipT = 0;
+      if (sm && sm.phase !== 'land' && g) {
+        sm.phase = 'land'; sm.t = 0;
+        smashImpact(g, this);
+      } else if (wasAir && g) {
         Sfx.land();
         fxBurst(g, this.x, GROUND_Y, { n: 6, colors: ['#3a3040', '#4a4050'], angle: -Math.PI / 2, spread: 2.6, speed: [30, 90], life: [0.25, 0.45], grav: 200 });
       }
@@ -304,7 +331,7 @@ class Player {
   // Rolle in Laufrichtung (ohne Richtungstaste in Blickrichtung);
   // aus der Erholphase eines Angriffs heraus erlaubt, nicht aus Ausholen/Treffer
   tryDodge(g, left, right) {
-    if (this.dodge || this.whirl || !this.onGround || this.dodgeCd > 0) return;
+    if (this.dodge || this.whirl || this.smash || !this.onGround || this.dodgeCd > 0) return;
     if (this.attack && this.attack.t < this.attack.cfg.windup + this.attack.cfg.active) return;
     if (this.slowT > 0) {          // im Netz gefangen: keine Rolle
       Sfx.denied();
@@ -342,6 +369,37 @@ class Player {
       this.dodge = null;
       this.dodgeCd = DODGE.cd;
     }
+  }
+
+  // Erdspalter: nur aus dem Doppelsprung heraus und nach abgelaufener Abklingzeit
+  trySmash(g) {
+    if (this.smashCd > 0) {
+      Sfx.denied();
+      fxText(g, this.x, this.y - 100, tr('fx.smashCd', { n: fmtInt(Math.ceil(this.smashCd)) }), '#8a7f90', 13, 0.6);
+      return;
+    }
+    this.smash = { phase: 'hang', t: 0, trail: [], ghostT: 0 };
+    this.attack = null; this.buffer = null; this.blocking = false; this.crouching = false;
+    this.vx = 0; this.vy = 0; this.kbVx = 0; this.flipT = 0;
+    Sfx.smashDive();
+  }
+
+  updateSmash(dt, g) {
+    const s = this.smash;
+    s.t += dt;
+    this.vx = 0;
+    if (s.phase === 'hang') {
+      this.vy = 0;
+      if (s.t >= SMASH.hang) { s.phase = 'fall'; s.t = 0; }
+    } else if (s.phase === 'fall') {
+      this.vy = SMASH.fallV;
+      s.ghostT -= dt;
+      if (s.ghostT <= 0) {
+        s.ghostT = 0.03;
+        s.trail.push({ x: this.x, y: this.y });
+        if (s.trail.length > 4) s.trail.shift();
+      }
+    } else if (s.t >= SMASH.recover) this.smash = null;   // 'land': kurze Erholung nach dem Aufprall
   }
 
   startWhirl(g) {
@@ -405,6 +463,7 @@ class Enemy {
     this.special = null;     // laufender Sonderangriff: stomp | sweep | bash | charge
     this.lastRes = null;     // Ergebnis des letzten Treffers (damagePlayer)
     this.rageT = 0;          // Kriegsschrei: schneller und angriffslustiger
+    this.stunned = false;    // vom Erdspalter betäubt (Zustand 'stagger')
   }
 
   // unberührbar: erscheint gerade oder ist abgetaucht
@@ -423,12 +482,22 @@ class Enemy {
   }
 
   stagger(t) {
+    // eine laufende Betäubung (Erdspalter) wird durch gewöhnliche Treffer nicht verkürzt
+    if (this.stunned && this.state === 'stagger') t = Math.max(this.t, t);
+    else this.stunned = false;
     this.state = 'stagger';
     this.t = t;
     this.vx = 0;
     this.hasToken = false;
     this.special = null;
     this.spawnAlpha = 1;      // z. B. beim Versinken getroffen: wieder ganz sichtbar
+  }
+
+  // Betäubung durch den Erdspalter: wie Taumeln, aber länger und mit Sternen über dem Kopf
+  stun(t) {
+    this.stunned = false;
+    this.stagger(t);
+    this.stunned = true;
   }
 
   // gepanzert: Schwergewichte beim Angriff, im Ansturm und im Kriegsschrei (nur ein Tritt unterbricht ihn)
@@ -514,7 +583,7 @@ class Enemy {
       case 'stagger':
         this.vx = 0;
         this.t -= dt;
-        if (this.t <= 0) { this.state = 'move'; this.cooldown = Math.max(this.cooldown, 0.3); }
+        if (this.t <= 0) { this.state = 'move'; this.stunned = false; this.cooldown = Math.max(this.cooldown, 0.3); }
         break;
       default:             // eigene Zustände der Eigenheiten (abtauchen, brüllen, Ansturm)
         if (tt && tt.state) tt.state(this, g, dt, p, dist, dir);

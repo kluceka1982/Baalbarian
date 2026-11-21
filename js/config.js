@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '1.5';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '1.6';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -72,6 +72,7 @@ const RESERVED_CODES = ['Escape', 'Enter', 'NumpadEnter']; // Pause und Menüs b
 const PLAYER = {
   speed: 240,
   jumpV: 640,
+  jumpV2: 560,           // Doppelsprung: einmal pro Luftphase
   gravity: 1900,
   maxHp: 100,
   w: 36,
@@ -126,6 +127,11 @@ const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
 const STAMINA = { max: 100, cost: 25, regen: 14 };
 // Ausweichrolle: Dauer, Starttempo (fällt ab, ~170 px), Unverwundbarkeitsfenster, Abklingzeit
 const DODGE = { dur: 0.36, speed: 560, iStart: 0.02, iEnd: 0.28, cd: 0.12 };
+// Erdspalter: nach dem Doppelsprung (unten drücken) stürzt der Barbar herab und betäubt alles ringsum.
+//   hang = Schweben vor dem Sturz, fallV = Sturztempo, recover = Erholung nach dem Aufprall (s),
+//   radius = Reichweite ab Körpermitte, stun = Betäubung (Champions × eliteStun), cd = Abklingzeit ab Aufprall,
+//   invuln = Unverwundbarkeit nach dem Aufprall (im Sturz ist er es ohnehin), flip = Dauer des Saltos beim Doppelsprung
+const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3 };
 
 // Gegnertypen. role bestimmt Verhalten und Darstellung:
 //   lunger = Springer (Satz nach vorn), guard = Schildträger (Tritt bricht die Deckung),

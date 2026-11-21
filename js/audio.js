@@ -288,6 +288,13 @@ const Sfx = (() => {
       tone({ f: 60, f2: 28, dur: 0.5, vol: 0.6 });
       noise({ ft: 'lowpass', f: 380, f2: 90, dur: 0.7, vol: 0.4 });
     },
+    // Erdspalter des Barbaren: Sturzpfeifen, dann Aufprall mit Gesteinsbersten
+    smashDive() { noise({ ft: 'bandpass', f: 900, f2: 2400, q: 0.9, dur: 0.16, vol: 0.18 }); },
+    smash() {
+      tone({ f: 70, f2: 26, dur: 0.55, vol: 0.65 });
+      noise({ ft: 'lowpass', f: 1400, f2: 80, dur: 0.7, vol: 0.5 });
+      tone({ type: 'triangle', f: 220, f2: 90, dur: 0.18, vol: 0.12, delay: 0.02 });
+    },
     // Moorleiche versinkt / bricht hervor
     burrow() {
       noise({ ft: 'lowpass', f: 700, f2: 150, dur: 0.45, vol: 0.25 });

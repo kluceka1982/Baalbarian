@@ -71,7 +71,7 @@ function openControls(from) {
 // Arena für Titel und Barbarenwahl räumen (nach einem Lauf)
 function clearArena() {
   g.player.reset();
-  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.banners = []; g.hazards = [];
+  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.coins = []; g.merchant = null; g.gate = null; g.boonChoices = null; g.boonT = 0;
   g.event = null;   // keine Nebel- oder Blutmond-Tönung hinter dem Titel
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
