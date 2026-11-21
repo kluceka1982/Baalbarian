@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -271,6 +271,26 @@ const ENEMY_TYPES = {
     blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
   },
 };
+
+// Begehbarer Bereich: sonst die ganze Arena, im Bosskampf ein gesperrter Bildschirm (js/bosses.js).
+// Barbar, Gegner, Münzen und Kamera bleiben darin.
+const Arena = {
+  l: 0, r: ARENA_W,
+  set(l, r) { this.l = l; this.r = r; },
+  reset() { this.l = 0; this.r = ARENA_W; },
+};
+
+/* New Game+: Faktoren je Durchlauf (0 = erster Durchlauf, höchstens NG+2).
+   hp/dmg/speed auf alle Gegner und Bosse, count/spawn auf die Wellen, alive/tokens werden addiert,
+   elite = zusätzliche Champion-Chance in jeder Welle, tempo = Faktor auf die Pausen der Bosse,
+   score = Punktefaktor */
+const NG_MAX = 2;
+const NG_PLUS = [
+  { hp: 1,   dmg: 1,    speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1 },
+  { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5 },
+  { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2 },
+];
+const ngOf = (n) => NG_PLUS[Math.max(0, Math.min(NG_MAX, n | 0))];
 
 // Geschosse fliegen auf Kopfhöhe – Ducken weicht aus. Aussehen je kind (arrow, venom, poison, spear, fire)
 const ARROW = { speed: 430, height: 62 };

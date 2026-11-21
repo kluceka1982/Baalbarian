@@ -62,7 +62,7 @@ function afflict(g, kind, t, dps) {
 // Geschoss in einen Bogenwurf verwandeln, der dort landet, wo der Barbar gerade steht
 function makeLob(g, a, kind, land) {
   const p = g.player;
-  const tx = clamp(p.x + p.vx * 0.25, 30, ARENA_W - 30);
+  const tx = clamp(p.x + p.vx * 0.25, Arena.l + 30, Arena.r - 30);
   a.lob = true; a.kind = kind; a.land = land; a.tx = tx;
   a.y = GROUND_Y - LOB.y;
   a.vx = (tx - a.x) / LOB.t;
@@ -108,7 +108,7 @@ function updateHazards(g, dt) {
         if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 22 + p.w / 2 && p.y > GROUND_Y - 26) {
           if (damagePlayer(g, h.dmg, h.x - h.dir * 40, { unblockable: true }) !== 'ignored') h.hit = true;
         }
-        if (h.t > HAZARD.wave.life || h.x < 0 || h.x > ARENA_W) h.dead = true;
+        if (h.t > HAZARD.wave.life || h.x < Arena.l || h.x > Arena.r) h.dead = true;
         break;
       }
       case 'puddle':        // Giftlache: vergiftet, solange man darin steht
@@ -152,6 +152,8 @@ function updateHazards(g, dt) {
         if (h.lit && Math.random() < dt * 60) fxBurst(g, h.x + rand(-16, 16), GROUND_Y - rand(0, 140), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [80, 200], life: [0.2, 0.5], size: [1.5, 3], grav: -100, add: true, ground: false });
         if (h.t >= HAZARD.pillar.warn + HAZARD.pillar.burn) h.dead = true;
         break;
+      default:              // Geröll, Netze, Eier, Giftatem, Lava der Bosse (js/bosses.js)
+        updateBossHazard(g, h, dt);
     }
   }
   g.hazards = g.hazards.filter((h) => !h.dead);
@@ -447,8 +449,8 @@ const TRAITS = {
       }
       // Ende: Zeit um, Arenarand erreicht oder weit am Barbaren vorbei
       const past = (p.x - e.x) * e.chargeDir < -160;
-      if (e.t <= 0 || e.x <= 26 || e.x >= ARENA_W - 26 || past) {
-        if (e.x <= 26 || e.x >= ARENA_W - 26) { addShake(g, 8); Sfx.kickHit(); }
+      if (e.t <= 0 || e.x <= Arena.l + 26 || e.x >= Arena.r - 26 || past) {
+        if (e.x <= Arena.l + 26 || e.x >= Arena.r - 26) { addShake(g, 8); Sfx.kickHit(); }
         e.vx = 0;
         e.state = 'recover'; e.t = 0.9;
         e.hasToken = false;

@@ -79,6 +79,19 @@ class Player {
     this.dot = null;           // Gift oder Brand: { kind, t, dps, acc, shown }
   }
 
+  // New Game+: alles Vorläufige zurücksetzen, aber Blutsegen, Lebensmaximum, Ausrüstung
+  // und Vorräte behalten (Gold liegt in g.gold). Unbeugsam lädt sich neu auf, wenn gewählt.
+  carryOver() {
+    const keep = {
+      mods: this.mods, maxHp: this.maxHp, gear: this.gear,
+      potions: this.potions, phoenix: this.phoenix, dice: this.dice,
+    };
+    this.reset();
+    Object.assign(this, keep);
+    if (this.mods.stacks.undying) this.mods.undying = true;
+    this.hp = this.maxHp; this.hpLag = this.maxHp;
+  }
+
   // Gift/Brand: Schaden in ganzen Punkten, Anzeige gebündelt; zählt als Treffer für „makellos“
   updateDot(dt, g) {
     const d = this.dot;
@@ -290,7 +303,7 @@ class Player {
         fxBurst(g, this.x, GROUND_Y, { n: 6, colors: ['#3a3040', '#4a4050'], angle: -Math.PI / 2, spread: 2.6, speed: [30, 90], life: [0.25, 0.45], grav: 200 });
       }
     } else this.onGround = false;
-    this.x = clamp(this.x, 30, ARENA_W - 30);
+    this.x = clamp(this.x, Arena.l + 30, Arena.r - 30);
   }
 
   // Heiltrank vom Händler: sofortige Heilung, kurze Sperre gegen Doppeldruck
@@ -425,7 +438,7 @@ class Player {
     }
     if (w.t >= WHIRL.duration) {
       if (w.kills >= 3) {
-        g.score += 200;
+        addScore(g, 200);
         fxText(g, this.x, this.y - 130, tr('fx.multiKill'), '#ffd34a', 18, 1.4);
       }
       this.whirl = null;
@@ -600,7 +613,7 @@ class Enemy {
     this.y += this.vy * dt;
     this.kbVx *= Math.max(0, 1 - 8 * dt);
     if (this.y >= GROUND_Y) { this.y = GROUND_Y; this.vy = 0; }
-    this.x = clamp(this.x, 20, ARENA_W - 20);
+    this.x = clamp(this.x, Arena.l + 20, Arena.r - 20);
   }
 
   think(g, p, dist, dir) {
@@ -610,7 +623,7 @@ class Enemy {
     // Kopfgeld-Ziel: flieht; sitzt es in der Ecke, springt es über den Barbaren hinweg
     if (this.bounty) {
       if (this.leapT > 0) return;
-      const cornered = (this.x < 60 && dir > 0) || (this.x > ARENA_W - 60 && dir < 0);
+      const cornered = (this.x < Arena.l + 60 && dir > 0) || (this.x > Arena.r - 60 && dir < 0);
       if (cornered && dist < 120 && this.cooldown <= 0 && this.y >= GROUND_Y) {
         this.vx = dir * this.speed * 1.7; this.vy = -620;
         this.leapT = 0.55; this.cooldown = rand(2.5, 3.5);

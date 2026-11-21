@@ -1,9 +1,10 @@
 'use strict';
 
 /* =========================================================
-   Gold & Händler: Gegner lassen Münzen fallen, nach jeder
-   Champion-Welle (alle 5 Wellen) tritt ein Händler in die
-   Arena. Alles gilt nur für den laufenden Durchlauf.
+   Gold & Händler: Gegner lassen Münzen fallen, nach jedem
+   Boss (alle 5 Wellen) tritt ein Händler in die Arena.
+   Alles gilt für den laufenden Lauf (auch über New Game+;
+   Waren mit Stufen erhalten je NG+-Stufe eine weitere).
    Texte: shop.<id>.name / shop.<id>.desc in js/i18n.js,
    Platzhalter aus desc() – Zahlen über fmtInt / fmtDec1.
    ========================================================= */
@@ -20,19 +21,25 @@ const GOLD = {
 
 const POTION = { max: 3, heal: 0.4, cd: 0.6 };
 
+// New-Game+-Stufe des laufenden Laufs (0 vor dem ersten Abspann)
+const ngLevel = () => (typeof g !== 'undefined' && g.ng) || 0;
+// Preis einer Stufe; jenseits der Liste (New Game+) je Stufe × 1,5, auf 5 gerundet
+const tier = (list, lv) => (lv < list.length ? list[lv]
+  : Math.round(list[list.length - 1] * Math.pow(1.5, lv - list.length + 1) / 5) * 5);
+
 // Waren in der Reihenfolge der Ladenliste; level = Anzahl der bisherigen Käufe
 const SHOP_ITEMS = {
   potion: { icon: 'potion', max: Infinity, price: () => 30,
     desc: () => ({ n: fmtInt(POTION.heal * 100), max: fmtInt(POTION.max) }),
     full: (p) => p.potions >= POTION.max,
     apply(g, p) { p.potions++; } },
-  blade: { icon: 'blade', max: 3, price: (lv) => [60, 110, 180][lv],
+  blade: { icon: 'blade', max: 3, price: (lv) => tier([60, 110, 180], lv),
     desc: () => ({ n: fmtInt(12) }),
     apply(g, p) { p.mods.slashDmg += 0.12; p.mods.kickDmg += 0.12; } },
-  armor: { icon: 'armor', max: 3, price: (lv) => [70, 130, 210][lv],
+  armor: { icon: 'armor', max: 3, price: (lv) => tier([70, 130, 210], lv),
     desc: () => ({ n: fmtInt(10) }),
     apply(g, p) { p.mods.dmgTaken -= 0.1; } },
-  trollblood: { icon: 'troll', max: 3, price: (lv) => [60, 120, 190][lv],
+  trollblood: { icon: 'troll', max: 3, price: (lv) => tier([60, 120, 190], lv),
     desc: () => ({ n: fmtDec1(0.4), s: fmtInt(3) }),
     apply(g, p) { p.mods.regen += 0.4; } },
   phoenix: { icon: 'phoenix', max: Infinity, price: (lv) => Math.round(250 * Math.pow(1.5, lv) / 5) * 5,
@@ -52,7 +59,9 @@ const SHOP_IDS = Object.keys(SHOP_ITEMS);
 const Shop = {
   level(p, id) { return p.gear[id] || 0; },
   price(p, id) { return SHOP_ITEMS[id].price(this.level(p, id)); },
-  soldOut(p, id) { return this.level(p, id) >= SHOP_ITEMS[id].max; },
+  // Obergrenze: Waren mit Stufen erhalten je New-Game+-Stufe eine weitere
+  max(id) { const m = SHOP_ITEMS[id].max; return Number.isFinite(m) ? m + ngLevel() : m; },
+  soldOut(p, id) { return this.level(p, id) >= this.max(id); },
   full(p, id) { const it = SHOP_ITEMS[id]; return !!(it.full && it.full(p)); },
 
   // null = kaufbar, sonst i18n-Schlüssel des Grundes
@@ -78,25 +87,31 @@ const Shop = {
 };
 
 /* ---------- Münzen ---------- */
-function dropGold(g, e) {
-  // Champions und das Kopfgeld-Ziel zahlen vierfach, der Blutmond verdoppelt alles
-  const mult = (e.elite || e.bounty ? GOLD.elite : 1) * eventMod(g, 'gold');
-  let v = Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (g.wave - 1)));
-  // in Münzen stückeln: große zu 5, kleine zu 1–2, höchstens 8 – die letzte nimmt den Rest
+// Wert v als Münzen verstreuen: große zu 5, kleine zu 1–2; höchstens max Münzen – die letzte nimmt den Rest
+function spillGold(g, x, y, v, max = 8) {
   const coins = [];
+  if (max > 8) while (v > GOLD.big * 2 && coins.length < max - 8) { coins.push(GOLD.big * 2); v -= GOLD.big * 2; }
+  const cap = coins.length + 7;
   while (v > 0) {
-    const c = coins.length === 7 ? v : v >= GOLD.big ? GOLD.big : Math.min(v, 1 + ((Math.random() * 2) | 0));
+    const c = coins.length === cap ? v : v >= GOLD.big ? GOLD.big : Math.min(v, 1 + ((Math.random() * 2) | 0));
     coins.push(c);
     v -= c;
   }
+  const big = max > 8;
   for (const c of coins) {
     g.coins.push({
-      x: e.x + rand(-8, 8), y: e.y - e.h * 0.5,
-      vx: rand(-150, 150), vy: rand(-420, -240),
+      x: x + rand(-8, 8) * (big ? 6 : 1), y,
+      vx: rand(-150, 150) * (big ? 1.8 : 1), vy: rand(-420, -240) * (big ? 1.3 : 1),
       v: c, big: c >= GOLD.big, t: 0, life: GOLD.life,
       ground: false, pull: false, spin: rand(0, 6),
     });
   }
+}
+
+function dropGold(g, e) {
+  // Champions und das Kopfgeld-Ziel zahlen vierfach, der Blutmond verdoppelt alles
+  const mult = (e.elite || e.bounty ? GOLD.elite : 1) * eventMod(g, 'gold');
+  spillGold(g, e.x, e.y - e.h * 0.5, Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (g.wave - 1))));
   // einmalig: Hinweis, wofür das Gold gut ist
   if (!Store.get('baalbarian.goldHint', false)) {
     Store.set('baalbarian.goldHint', true);
@@ -134,7 +149,7 @@ function updateCoins(g, dt) {
       c.vx *= 0.6;
       c.ground = true;
     }
-    c.x = clamp(c.x, 20, ARENA_W - 20);
+    c.x = clamp(c.x, Arena.l + 20, Arena.r - 20);
     c.life -= dt;
     if (c.life <= 0) c.dead = true;
   }

@@ -59,6 +59,12 @@ function playerAttack(g, p, a) {
     landed = true;
   }
 
+  // Boss (js/bosses.js): Trefferzonen, dazu tritt der Tritt Geschosse zurück
+  if (g.boss) {
+    if (bossStrike(g, p, a, box) === 'hit') { p.gainEnergy(a.cfg.energy); landed = true; }
+    if (a.type === 'kick') bossKick(g, p, a, box);
+  }
+
   // Erdstoß (Blutsegen): ein Tritt lässt alle Gegner ringsum taumeln
   if (landed && a.type === 'kick' && p.mods.quake && !a.quaked) {
     a.quaked = true;
@@ -109,8 +115,7 @@ function killEnemy(g, e) {
   if (e.dead) return;
   e.dead = true;
   e.hasToken = false;
-  const pts = Math.round(e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * (e.elite ? 2 : 1));
-  g.score += pts;
+  const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * (e.elite ? 2 : 1));
   g.kills++;
   fxText(g, e.x, e.y - e.h - 36, '+' + pts, '#ffb35a', e.elite ? 24 : 18, 1.2);
 
@@ -158,6 +163,7 @@ function whirlHit(g, p) {
     hitEnemy(g, e, WHIRL.dmg, WHIRL.kb, dx >= 0 ? 1 : -1, 'whirl', 0.35);
     any = true;
   }
+  if (g.boss && bossWhirl(g, p)) any = true;
   if (any) {
     g.hitstop = Math.max(g.hitstop, 0.035);
     addShake(g, 6);
@@ -183,6 +189,7 @@ function smashImpact(g, p) {
     p.gainEnergy(SMASH.energy);
     n++;
   }
+  if (g.boss && bossSmash(g, p, rad)) { p.gainEnergy(SMASH.energy); n++; }
   p.smashCd = p.smashCdMax;
   p.invuln = Math.max(p.invuln, SMASH.invuln);
   g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad });
@@ -197,7 +204,7 @@ function smashImpact(g, p) {
   fxBurst(g, p.x, GROUND_Y, { n: 34, jx: 50, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#9a8a70'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 320], life: [0.35, 0.8], size: [1.5, 3.5], grav: 900 });
   fxBurst(g, p.x, GROUND_Y - 4, { n: 18, jx: 30, colors: ['#ffe6b0', '#ffb35a', '#ff7a2a'], angle: -Math.PI / 2, spread: 2.6, speed: [120, 380], life: [0.15, 0.35], size: [1, 2.2], grav: 300, add: true, drag: 3 });
   if (n >= 3) {
-    g.score += 100;
+    addScore(g, 100);
     fxText(g, p.x, p.y - 130, tr('fx.smashMulti'), '#ffd34a', 18, 1.3);
   }
 }
@@ -235,7 +242,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
         p.stamina = Math.min(STAMINA.max, p.stamina + STAMINA.cost * STAMINA.perfectBack);
         p.staminaGain = 0.35;
       }
-      g.score += 25;
+      addScore(g, 25);
       g.perfectBlocks++;
       g.hitstop = Math.max(g.hitstop, 0.06);
       addShake(g, 3);

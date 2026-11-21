@@ -242,6 +242,89 @@ const Render = (() => {
     };
   }
 
+  /* ---------------- Bosse (Zeichnungen: js/bossart.js) ---------------- */
+  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, layers: () => L });
+  const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
+
+  // in Pfaden gezeichnetes Bild backen: harte Kanten, 15-Bit-Farben, Kontur, ggf. ganz weiß (Treffer)
+  function hardenRegion(c, x0, y0, w, h, white, outline = INK) {
+    if (w <= 2 || h <= 2) return;
+    const img = c.getImageData(x0, y0, w, h), d = img.data, n = w * h;
+    const solid = new Uint8Array(n);
+    for (let j = 0; j < n; j++) {
+      const i = j * 4;
+      if (d[i + 3] < 96) { d[i + 3] = 0; continue; }
+      d[i + 3] = 255; solid[j] = 1;
+      if (white) { d[i] = d[i + 1] = d[i + 2] = 255; continue; }
+      d[i] = q5(d[i]); d[i + 1] = q5(d[i + 1]); d[i + 2] = q5(d[i + 2]);
+    }
+    const [or, og, ob] = hexRgb(outline);
+    for (let py = 1; py < h - 1; py++) {
+      for (let px = 1, j = py * w + 1; px < w - 1; px++, j++) {
+        if (solid[j]) continue;
+        if (solid[j - 1] || solid[j + 1] || solid[j - w] || solid[j + w]) {
+          const i = j * 4;
+          d[i] = or; d[i + 1] = og; d[i + 2] = ob; d[i + 3] = 255;
+        }
+      }
+    }
+    c.putImageData(img, x0, y0);
+  }
+
+  function drawBoss(c, g, t) {
+    const b = g.boss;
+    if (!b) return;
+    wset(c);
+    BA.back(c, b, t);
+    // Bereich der Zeichnung in Bildpixeln
+    const bb = b.D.bbox(b);
+    const x0 = clamp(Math.floor(bb.x / 2) + worldOX - 4, 0, PIX_W), y0 = clamp(Math.floor(bb.y / 2) + worldOY - 4, 0, PIX_H);
+    const x1 = clamp(Math.ceil((bb.x + bb.w) / 2) + worldOX + 4, 0, PIX_W), y1 = clamp(Math.ceil((bb.y + bb.h) / 2) + worldOY + 4, 0, PIX_H);
+    if (x1 - x0 > 2 && y1 - y0 > 2) {
+      const bc = BB.c;
+      bc.setTransform(1, 0, 0, 1, 0, 0);
+      bc.globalAlpha = 1; bc.globalCompositeOperation = 'source-over';
+      bc.clearRect(x0, y0, x1 - x0, y1 - y0);
+      bc.save();
+      bc.beginPath(); bc.rect(x0, y0, x1 - x0, y1 - y0); bc.clip();
+      bc.setTransform(0.5, 0, 0, 0.5, worldOX, worldOY);
+      BA.body(bc, b, t);
+      bc.restore();
+      hardenRegion(bc, x0, y0, x1 - x0, y1 - y0, b.flash > 0 && b.id !== 'swamp');
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      // im Todeskampf verblasst der Boss zum Schluss
+      if (b.dead) c.globalAlpha = stepA(clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1), 4);
+      c.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+      c.restore();
+    }
+    wset(c);
+    BA.front(c, b, t);
+  }
+
+  // Bildnis eines Bosses für den Abspann (einmal gebacken, in Bildpixeln)
+  const portraits = {};
+  function bossPortrait(id) {
+    if (portraits[id]) return portraits[id];
+    const fake = new Boss(id, { ng: 0 });
+    fake.mode = 'fight'; fake.t = 0; fake.anim = 1;
+    if (id === 'forest') { fake.y = QUEEN.hangY + 60; fake.thread = false; }
+    if (id === 'swamp') {
+      for (const h of hydraAll(fake)) { h.alive = true; h.s = 'idle'; h.x = h.bx + (h.main ? 0 : (h.bx - 960) * 0.2); h.y = HYDRA.idleY - (h.main ? 40 : 0); }
+    }
+    if (id === 'cave') { fake.x = 960; fake.facing = -1; }
+    const bb = fake.D.bbox(fake);
+    const box0 = id === 'hell' ? { x: 760, y: GROUND_Y - 470, w: 400, h: 480 } : id === 'swamp' ? { x: 600, y: GROUND_Y - 360, w: 720, h: 380 } : bb;
+    const s = 150 / Math.max(box0.w, box0.h);           // Zielgröße ca. 150 Einheiten
+    const w = Math.ceil(box0.w * s / 2) + 4, h = Math.ceil(box0.h * s / 2) + 4;
+    const P = mkCanvas(w, h, true);
+    P.c.setTransform(0.5 * s, 0, 0, 0.5 * s, 2 - box0.x * s / 2, 2 - box0.y * s / 2);
+    BA.body(P.c, fake, 1);
+    P.c.setTransform(1, 0, 0, 1, 0, 0);
+    hardenRegion(P.c, 0, 0, w, h, false);
+    return (portraits[id] = P.cv);
+  }
+
   function setScale(s) {
     k = Math.max(2, Math.round(s));
     if (!L) bake();
@@ -680,6 +763,9 @@ const Render = (() => {
     // Waffen der Barbaren (Ruhmeshalle)
     sword: ['..k..', '.kwk.', '.ksk.', '.kwk.', '.ksk.', 'kkykk', '.kbk.', '.kyk.', '..k..'],
     axe: ['...k...', '.kkbkk.', 'kwsbswk', 'kwsbswk', '.kkbkk.', '..kbk..', '..kbk..', '..kbk..', '...k...'],
+    // vollendete Durchläufe (Ruhmeshalle) und wahres Ende (Titel)
+    crown: ['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yYyyryyYy', 'yyyyyyyyy', 'ooooooooo'],
+    crownBroken: ['y.......y', 'yy.y..yyy', 'yyy..yyyy', 'yYy..ryYy', 'yyy.yyyyy', 'ooo.ooooo'],
   };
   // Mittelpunkt x/y, s = Einheiten je Symbolpixel (2 = Weltpixel)
   function icon(c, id, x, y, s = 2) {
@@ -1040,6 +1126,7 @@ const Render = (() => {
       const fd = (u, v, w, h, col) => box(c, dir > 0 ? x + u : x - u - w, y + v, w, h, col);
       const trail = (len, col) => { c.save(); c.globalCompositeOperation = 'lighter'; fd(-len - 14, 0, len, 2, col); c.restore(); };
       const wob = Math.floor(t * 12) % 2 ? 2 : 0;
+      if (a.boss) { BA.shot(c, a, t); continue; }
       if (a.lob) { drawLob(c, a, t); continue; }
       switch (a.kind) {
         case 'web': {    // Netz der Riesenspinne: weißes Knäuel mit Fäden
@@ -1170,6 +1257,7 @@ const Render = (() => {
           break;
         }
         case 'pillar': {      // Feuersäule: glühender Zielkreis, dann Flammen
+          if (h.t < 0) break;   // Reihe der Feuersäulen: noch nicht an der Reihe
           if (!h.lit) {
             const q = h.t / HAZARD.pillar.warn;
             outlineRing(c, h.x, GROUND_Y, HAZARD.pillar.w / 2 + 8, blink || q > 0.7 ? '#ffb35a' : '#c84a1a');
@@ -1184,6 +1272,8 @@ const Render = (() => {
           }
           break;
         }
+        default:              // Gefahren der Bosse (js/bossart.js)
+          BA.hazard(c, h, t, warnOnly);
       }
     }
   }
@@ -1531,13 +1621,77 @@ const Render = (() => {
     }
     if (g.highscore > 0) text(c, tr('hud.record', { score: fmt(g.highscore) }), VIEW_W - 22, g.comboHits > 0 ? 108 : 66, { scale: 1, align: 'right', color: '#8a7f90' });
 
-    // Welle
-    text(c, tr('wave.title', { n: g.wave }), VIEW_W / 2, 38, { scale: 2, color: g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
+    // Welle bzw. Bosskampf, dazu die New-Game+-Stufe
+    const bossOn = g.stage === 'boss' && g.boss;
+    const head = bossOn ? tr('hud.boss') : tr('wave.title', { n: g.wave });
+    const ww = text(c, head, VIEW_W / 2, 38, { scale: 2, color: bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
+    if (g.ng > 0) text(c, tr('hud.ng', { n: g.ng }), VIEW_W / 2 + ww / 2 + 10, 38, { scale: 1, align: 'left', color: '#c88aff' });
     const left = g.queue.length + g.enemies.length;
-    text(c, left > 0 ? tr('hud.left', { n: left }) : g.gate ? tr('hud.gate') : tr('hud.waveDone'), VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : '#9a8fa0' });
+    const sub = bossOn ? tr('boss.' + g.boss.id) : left > 0 ? tr('hud.left', { n: left }) : g.gate ? tr('hud.gate') : tr('hud.waveDone');
+    text(c, sub, VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : bossOn ? '#d0a890' : '#9a8fa0' });
     let hy = 72;
+    if (g.boss) drawBossBar(c, g, t);
     if (g.event) { text(c, tr('event.' + g.event), VIEW_W / 2, hy, { scale: 1, color: EVENT_COLOR }); hy += 16; }
     if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, hy, { scale: 1, color: '#c87a5a' });
+  }
+
+  // breite Bossleiste unten: Name, Phasen-Kerben, Nachlauf; darüber kurz der Taktik-Hinweis
+  function drawBossBar(c, g, t) {
+    const b = g.boss;
+    const w = 640, h = 16, x = (VIEW_W - w) / 2, y = VIEW_H - 66;
+    const appear = b.mode === 'intro' ? clamp(1 - b.t / BOSS.intro, 0, 1) : 1;
+    const fade = b.dead ? clamp(1 - b.dieT / 1.2, 0, 1) : 1;
+    c.save();
+    c.globalAlpha = stepA(Math.min(appear * 1.5, fade));
+    const hit = b.flash > 0 && Math.floor(t * 20) % 2 === 0;
+    frame(c, x - 6, y - 6, w + 12, h + 12, hit ? '#ffffff' : '#c86a3a', '#3a1008');
+    fill(c, x, y, w, h, '#2a0c10');
+    const shown = b.mode === 'intro' ? appear : b.hp / b.maxHp;
+    bar(c, x, y, w, h, b.mode === 'intro' ? appear : b.hpLag / b.maxHp, ['#fff0d0', '#f0d2aa', '#c8a888']);
+    bar(c, x, y, w, h, shown, b.mode === 'phase' && blink(t, 6, 0.5)
+      ? ['#ffe0a0', '#ffb35a', '#e07a28', '#a04a10'] : ['#ff7a4a', '#d8302a', '#a81e1e', '#6a1010']);
+    // Phasen-Kerben
+    for (const ph of b.phaseHp) {
+      const px = x + snap(w * ph / b.maxHp);
+      fill(c, px - 2, y - 4, 4, h + 8, INK);
+      fill(c, px - 1, y - 4, 2, 4, '#ffd34a');
+    }
+    text(c, tr('boss.' + b.id), x, y - 14, { scale: 2, align: 'left', color: ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40', '#d87a28', '#b85a18'], glow: '#4a0a04' });
+    text(c, tr('hud.bossPhase', { n: Math.min(b.phase + 1, b.phases), max: b.phases }), x + w, y - 14, { scale: 1, align: 'right', color: '#d0a890' });
+    c.restore();
+    // Taktik-Hinweis: blendet nach dem Auftritt ein und nach einigen Sekunden aus
+    const tip = g.bossTip || 0;
+    if (tip > 0 && b.mode !== 'intro' && !b.dead) {
+      c.save();
+      c.globalAlpha = stepA(Math.min(1, tip, (11 - tip) * 2));
+      text(c, tr('boss.' + b.id + '.tip'), VIEW_W / 2, y - 40, { scale: 1, color: '#ffe0a0', glow: '#3a1008' });
+      c.restore();
+    }
+  }
+
+  // Ankündigungen und Betäubung der Bosse (UI-Ebene, Kamera-Koordinaten)
+  function drawBossOverlay(c, g, t) {
+    const b = g.boss;
+    if (!b || b.dead || b.mode !== 'fight') return;
+    if (b.tell && (Math.floor(t * 16) % 2 === 0)) {
+      text(c, b.tell.red ? '!!' : '!', b.tell.x, b.tell.y, { scale: 3, color: b.tell.red ? '#ff3a2a' : '#ffffff', glow: '#2a0204' });
+    }
+    // Sterne über betäubten Bossen
+    let sx = null, sy = 0, rx = 40;
+    if (b.id === 'cave' && b.act === 'stunned') { sx = b.x; sy = GROUND_Y - KRAGG.h + 10; }
+    else if (b.id === 'forest' && b.act === 'stuck') { sx = b.x; sy = b.y - 70; }
+    else if (b.id === 'hell' && (b.act === 'stagger' || b.act === 'stunned')) { sx = b.form === 'warrior' ? b.x : 960; sy = b.form === 'warrior' ? GROUND_Y - BAAL.h - 20 : baalHeartY(b) - 80; rx = 50; }
+    if (b.id === 'swamp') for (const h of hydraAll(b)) if (h.alive && h.s === 'stuck') stars(c, h.x, h.y - 46, 30, t);
+    if (sx !== null) stars(c, sx, sy, rx, t);
+  }
+  function stars(c, x, y, rx, t) {
+    for (let i = 0; i < 3; i++) {
+      const a = t * 5 + (i * Math.PI * 2) / 3;
+      const px = snap(x + Math.cos(a) * rx), py = snap(y + Math.sin(a) * 6);
+      const col = Math.sin(a) > 0 ? '#ffd34a' : '#fff6c0';
+      box(c, px - 3, py, 8, 2, col);
+      box(c, px, py - 3, 2, 8, col);
+    }
   }
 
   // Farben der Wellen-Ereignisse (Banner, HUD-Zeile)
@@ -1554,10 +1708,11 @@ const Render = (() => {
     text(c, b.title, VIEW_W / 2, cy, {
       scale: b.clear ? 3 : 4,
       color: b.biome ? LOGO
+        : b.boss ? ['#fff0d0', '#ffc8a0', '#ff9a6a', '#ff6a40', '#e0402a', '#b02020', '#801414']
         : b.event ? EVENT_TITLE
           : b.elite ? ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40', '#d87a28', '#b85a18']
             : ['#fff8e8', '#f8ead0', '#f0dcb8', '#e8d0a8', '#d8bc90', '#c8a878', '#b89060'],
-      glow: b.biome ? '#6a0a0a' : b.event ? '#3a0a4a' : '#8a1010',
+      glow: b.biome ? '#6a0a0a' : b.boss ? '#2a0204' : b.event ? '#3a0a4a' : '#8a1010',
     });
     if (b.biome) divider(c, VIEW_W / 2, cy + 12, 220);   // neuer Abschnitt
     else if (b.event) {                                    // Wellen-Ereignis: violette Doppellinie mit Raute
@@ -1817,6 +1972,13 @@ const Render = (() => {
     if (g.highscore > 0) {
       text(c, tr('title.record', { score: fmt(g.highscore), wave: g.bestWave }), VIEW_W / 2, VIEW_H - 46, { scale: 1, color: '#a89fae' });
     }
+    // wahres Ende erreicht: Abzeichen unter dem Logo
+    if (g.trueEnd) {
+      const label = tr('title.trueEnd.' + g.trueEnd);
+      const lw = measure(c, label, 1);
+      icon(c, g.trueEnd === 'shatter' ? 'crownBroken' : 'crown', VIEW_W / 2 - lw / 2 - 12, VIEW_H - 70, 2);
+      text(c, label, VIEW_W / 2 + 6, VIEW_H - 66, { scale: 1, color: g.trueEnd === 'shatter' ? '#ffc8a0' : '#ffd34a' });
+    }
     text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
   }
 
@@ -1986,15 +2148,15 @@ const Render = (() => {
       wrap(c, tr('boon.' + id + '.desc', B.desc()), x + cw / 2, y + 112, cw - 44, 16, { scale: 1, color: '#d0c0a8' });
 
       // Stufe: Kästchen je Stapel, das neue blinkt
-      if (!B.fallback && B.max > 1) {
-        const have = Boons.stack(p, id), pw = 14, pg = 4;
-        const px = x + cw / 2 - (B.max * (pw + pg) - pg) / 2, py = y + ch - 48;
-        for (let k = 0; k < B.max; k++) {
+      if (!B.fallback && Boons.max(id) > 1) {
+        const have = Boons.stack(p, id), pw = 14, pg = 4, bm = Boons.max(id);
+        const px = x + cw / 2 - (bm * (pw + pg) - pg) / 2, py = y + ch - 48;
+        for (let k = 0; k < bm; k++) {
           const col = k < have ? '#e04a32' : k === have ? (Math.floor(t * 4) % 2 ? '#ffd34a' : '#ff9a3a') : '#2a2030';
           fill(c, px + k * (pw + pg), py, pw, 8, INK);
           fill(c, px + k * (pw + pg) + 2, py + 2, pw - 4, 4, col);
         }
-        text(c, tr('boon.stack', { n: fmtInt(have + 1), max: fmtInt(B.max) }), x + cw / 2, y + ch - 24, { scale: 1, color: '#9a8fa0' });
+        text(c, tr('boon.stack', { n: fmtInt(have + 1), max: fmtInt(bm) }), x + cw / 2, y + ch - 24, { scale: 1, color: '#9a8fa0' });
       }
     });
 
@@ -2152,8 +2314,8 @@ const Render = (() => {
       text(c, tr('shop.' + id + '.name'), lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: sel ? '#ffd9a0' : dim ? '#8a7f90' : '#f4e4c4' });
 
       // Stufen bei Ausrüstung
-      if (it.max < Infinity) {
-        for (let k = 0; k < it.max; k++) {
+      if (Number.isFinite(Shop.max(id))) {
+        for (let k = 0; k < Shop.max(id); k++) {
           const bx = lx + lw - 176 + k * 18;
           fill(c, bx, y - 4, 14, 8, INK);
           fill(c, bx + 2, y - 2, 10, 4, k < lv ? '#e04a32' : '#2a2030');
@@ -2176,7 +2338,7 @@ const Render = (() => {
     let ty = wrap(c, tr('shop.' + id + '.desc', it.desc()), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     const lv = Shop.level(p, id);
     let info = null;
-    if (it.max < Infinity) info = tr('shop.tier', { n: fmtInt(Math.min(lv + 1, it.max)), max: fmtInt(it.max) });
+    if (Number.isFinite(Shop.max(id))) info = tr('shop.tier', { n: fmtInt(Math.min(lv + 1, Shop.max(id))), max: fmtInt(Shop.max(id)) });
     else if (id === 'potion') info = tr('shop.have', { n: fmtInt(p.potions) + ' / ' + fmtInt(POTION.max) });
     else if (id === 'dice') info = tr('shop.have', { n: fmtInt(p.dice) + ' / ' + fmtInt(3) });
     else if (id === 'phoenix') info = tr('shop.have', { n: fmtInt(p.phoenix) + ' / ' + fmtInt(1) });
@@ -2276,7 +2438,7 @@ const Render = (() => {
     } else {
       text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
     }
-    const stats = tr('over.stats', { wave: g.wave, kills: g.kills, combo: fmtDec1(g.bestMult), perfect: g.perfectBlocks });
+    const stats = (g.ng > 0 ? tr('hud.ng', { n: g.ng }) + '  ·  ' : '') + tr('over.stats', { wave: g.wave, kills: g.kills, combo: fmtDec1(g.bestMult), perfect: g.perfectBlocks });
     text(c, stats, VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
     if (g.entry) {
       drawNameEntry(c, g, t);
@@ -2284,6 +2446,145 @@ const Render = (() => {
       const items = MENUS.over(), rowH = 30, y0 = 382;
       band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
       drawMenu(c, g, t, 'over', items, VIEW_W / 2, y0, { rowH, minW: 340 });
+      text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
+    }
+    c.restore();
+  }
+
+  /* ---------------- Abspann, wahres Ende, Sieg (js/credits.js) ---------------- */
+  const GOLDEN = ['#fffbe0', '#fff0a8', '#ffe070', '#ffd34a', '#e8b030', '#c88a20', '#a06a10'];
+  const DAWN = ['#fff4e8', '#ffe0c8', '#ffc8a0', '#ffa880', '#f08870', '#d06870', '#a04a6a'];
+
+  // Tönung je Ende: Glut (normal), Gold (Thron), Morgenröte (zerschlagen)
+  function endingTint(c, kind, t) {
+    if (kind === 'throne') {
+      overlay(c, 'rgba(36,18,0,0.74)');
+      c.save(); c.globalCompositeOperation = 'lighter';
+      const tg = L.titleGlow;
+      c.globalAlpha = 0.5 + 0.1 * Math.sin(t * 1.3);
+      c.drawImage(tg.c, snap(VIEW_W / 2 - tg.w), snap(-tg.h / 2), tg.w * 2, tg.h * 2);
+      c.restore();
+    } else if (kind === 'shatter') {
+      overlay(c, 'rgba(20,8,24,0.62)');
+      const bands = ['rgba(255,170,120,0.10)', 'rgba(255,150,110,0.14)', 'rgba(255,190,140,0.18)', 'rgba(255,220,170,0.22)'];
+      bands.forEach((col, i) => fill(c, 0, VIEW_H - 200 + i * 50, VIEW_W, 200 - i * 50, col));
+    } else overlay(c, 'rgba(6,0,4,0.78)');
+  }
+
+  function drawCredits(c, g, t) {
+    const cr = g.credits;
+    if (!cr) return;
+    const kind = cr.kind;
+    endingTint(c, kind, t);
+    const pal = kind === 'throne' ? GOLDEN : kind === 'shatter' ? DAWN : LOGO;
+    const y0 = VIEW_H + 30 - cr.t * CREDITS.speed;
+    let y = y0;
+    const on = () => y > -60 && y < VIEW_H + 60;
+    const line = (str, o, gap) => { if (on()) text(c, str, VIEW_W / 2, y, o); y += gap; };
+    const hero = tr('hero.' + heroId(g.player.hero) + '.name');
+
+    line(tr(kind === 'normal' ? 'credits.title' : 'ending.' + kind + '.title'), { scale: 4, color: pal, glow: '#2a0204' }, 34);
+    line(tr(kind === 'normal' ? 'credits.sub' : 'ending.' + kind + '.sub', { n: g.clears }), { scale: 2, color: '#d0c0a8' }, 80);
+    for (const ln of tr('credits.epilogue.' + kind)) {
+      const txt = ln.replace('{hero}', hero);
+      if (!txt) { y += 22; continue; }
+      line(txt, { scale: 2, color: '#e8d8b8' }, 30);
+    }
+    y += 70;
+
+    // Parade der besiegten Bosse
+    if (g.bossesSlain.length) {
+      line(tr('credits.bosses'), { scale: 3, color: pal, glow: '#2a0204' }, 22);
+      if (on()) divider(c, VIEW_W / 2, y, 140);
+      y += 40;
+      g.bossesSlain.forEach((s, i) => {
+        const P = bossPortrait(s.id);
+        const pw = P.width * 2, ph = P.height * 2;
+        const dx = (i % 2 ? 1 : -1) * 130;      // Bild und Name wechseln die Seiten
+        if (y + ph > -40 && y < VIEW_H + 40) {
+          c.drawImage(P, snap(VIEW_W / 2 + dx - pw / 2), snap(y), pw, ph);
+          text(c, tr('boss.' + s.id), VIEW_W / 2 - dx, y + ph / 2 - 6, { scale: 2, color: '#ffd9a0' });
+          text(c, tr('credits.bossTime', { time: fmtTime(s.time) }), VIEW_W / 2 - dx, y + ph / 2 + 16, { scale: 1, color: '#a89fae' });
+        }
+        y += ph + 30;
+      });
+      y += 40;
+    }
+
+    // Statistik des Laufs
+    line(tr('credits.stats'), { scale: 3, color: pal, glow: '#2a0204' }, 22);
+    if (on()) divider(c, VIEW_W / 2, y, 140);
+    y += 40;
+    const rows = [
+      [tr('credits.hero'), hero],
+      [tr('credits.score'), fmtInt(g.score)],
+      [tr('credits.kills'), fmtInt(g.kills)],
+      [tr('credits.combo'), '×' + fmtDec1(g.bestMult)],
+      [tr('credits.perfect'), fmtInt(g.perfectBlocks)],
+      [tr('credits.time'), fmtTime(g.runTime)],
+      [tr('credits.runs'), fmtInt(g.clears)],
+    ];
+    for (const [k, v] of rows) {
+      if (on()) {
+        text(c, k, VIEW_W / 2 - 16, y, { scale: 2, align: 'right', color: '#a89fae' });
+        text(c, v, VIEW_W / 2 + 16, y, { scale: 2, align: 'left', color: '#fff0dc' });
+      }
+      y += 28;
+    }
+    y += 90;
+    line(tr('credits.studio'), { scale: 1, color: '#a89fae' }, 30);
+    line(tr('intro.studio'), { scale: 3, color: pal, glow: '#2a0204' }, 80);
+    line(tr(kind === 'normal' ? 'credits.next' : 'credits.thanks'), { scale: 2, color: '#d0c0a8' }, 30);
+    cr.len = y - y0 + VIEW_H * 0.45;
+
+    // Bedienhinweis oben, solange dort noch kein Text rollt
+    if (g.stateT < 7) {
+      c.save(); c.globalAlpha = stepA(clamp(7 - g.stateT, 0, 1));
+      text(c, tr('credits.hint'), VIEW_W - 20, 22, { scale: 1, align: 'right', color: '#8a7f90' });
+      c.restore();
+    }
+  }
+
+  function drawEnding(c, g, t) {
+    endingTint(c, 'normal', t);
+    const q = clamp(g.stateT / 1.2, 0, 1);
+    c.save();
+    c.globalAlpha = stepA(q);
+    text(c, tr('ending.title'), VIEW_W / 2, 130, { scale: 4, color: LOGO, glow: '#2a0204' });
+    divider(c, VIEW_W / 2, 146, 160);
+    wrap(c, tr('ending.sub'), VIEW_W / 2, 184, 640, 22, { scale: 2, color: '#e8d8b8' });
+    if (g.stateT > 1.2) {
+      const items = MENUS.ending(), rowH = 34, y0 = 300;
+      band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
+      drawMenu(c, g, t, 'ending', items, VIEW_W / 2, y0, { rowH, minW: 420 });
+      const sel = items[clamp(g.menuSel.ending || 0, 0, items.length - 1)];
+      wrap(c, tr('ending.' + sel.id + '.desc'), VIEW_W / 2, 400, 620, 18, { scale: 1, color: sel.id === 'throne' ? '#ffe070' : '#ffc8a0' });
+      text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
+    }
+    c.restore();
+  }
+
+  function drawVictory(c, g, t) {
+    const q = clamp(g.stateT / 0.8, 0, 1);
+    c.save();
+    c.globalAlpha = stepA(q);
+    endingTint(c, g.ending || 'normal', t);
+    const pal = g.ending === 'throne' ? GOLDEN : g.ending === 'shatter' ? DAWN : LOGO;
+    text(c, tr(g.ending ? 'victory.true' : 'victory.title'), VIEW_W / 2, 140, { scale: 5, color: pal, glow: '#2a0204' });
+    text(c, tr('victory.sub', { n: g.clears }), VIEW_W / 2, 174, { scale: 2, color: '#d0c0a8' });
+    text(c, tr('over.score'), VIEW_W / 2, 214, { scale: 1, color: '#a89fae' });
+    text(c, fmt(g.score), VIEW_W / 2, 258, { scale: 5, color: LOGO, shadow: '#3a1a10' });
+    if (g.newRecord) {
+      const PAL = ['#ffd34a', '#fff6c0', '#ffa830'];
+      text(c, tr('over.newRecord'), VIEW_W / 2, 298, { scale: 2, color: PAL[Math.floor(t * 10) % PAL.length], glow: '#7a3a08' });
+    } else text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
+    text(c, tr('victory.stats', { kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), time: fmtTime(g.runTime) }), VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
+    if (g.entry) drawNameEntry(c, g, t);
+    else if (g.stateT > 0.8 && g.victoryScores) {
+      const items = MENUS.victory(), rowH = 30, y0 = 382;
+      band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
+      drawMenu(c, g, t, 'victory', items, VIEW_W / 2, y0, { rowH, minW: 360 });
+      if (g.ng < NG_MAX) text(c, tr('victory.ngHint', { n: g.ng + 1 }), VIEW_W / 2, y0 + items.length * rowH + 4, { scale: 1, color: '#c88aff' });
       text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
     }
     c.restore();
@@ -2319,14 +2620,15 @@ const Render = (() => {
     text(c, tr('scores.title'), VIEW_W / 2, py + 54, { scale: 3, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, py + 68, 140);
 
-    // Spalten: Platz | Name | Punkte | Welle | Datum
-    const colRank = px + 70, colName = px + 96, colScore = px + 450, colWave = px + 540, colDate = px + pw - 50;
+    // Spalten: Platz | Name | Punkte | Welle | Durchläufe (Kronen) | Datum
+    const colRank = px + 70, colName = px + 96, colScore = px + 430, colWave = px + 492, colRuns = px + 512, colDate = px + pw - 50;
     const head = { scale: 1, color: '#9a8fa0' };
     const hy = py + 100;
     text(c, tr('scores.col.rank'), colRank, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.name'), colName, hy, { ...head, align: 'left' });
     text(c, tr('scores.col.score'), colScore, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.wave'), colWave, hy, { ...head, align: 'right' });
+    text(c, tr('scores.col.runs'), colRuns, hy, { ...head, align: 'left' });
     text(c, tr('scores.col.date'), colDate, hy, { ...head, align: 'right' });
     fill(c, px + 40, hy + 6, pw - 80, 2, '#4a3a50');
 
@@ -2356,6 +2658,11 @@ const Render = (() => {
       text(c, fmtInt(e.score), colScore, y, { ...row, align: 'right' });
       const small = { scale: 1, color: isNew ? '#ffd9a0' : '#a89fae', align: 'right' };
       text(c, e.wave === null ? '–' : fmtInt(e.wave), colWave, y, small);
+      // je vollendetem Durchlauf eine Krone; nach dem Zerschlagen des Throns eine zerbrochene
+      for (let r = 0; r < (e.clears || 0); r++) {
+        const last = r === e.clears - 1 && e.ending === 'shatter';
+        icon(c, last ? 'crownBroken' : 'crown', colRuns + 10 + r * 22, y - 6, 2);
+      }
       text(c, fmtDate(e.date), colDate, y, small);
     });
 
@@ -2415,6 +2722,7 @@ const Render = (() => {
     drawMerchant(c, g, t);
     drawCoins(c, g, t);
     drawHazards(c, g, t);
+    if (g.boss) { drawBoss(c, g, t); wset(c); }
     for (const e of g.enemies) if (e.x > camX - 150 && e.x < camX + VIEW_W + 150) drawEnemy(c, e, t);
     shadow(c, p.x, 22, GROUND_Y - p.y);
     const blinkOff = p.invuln > 0 && !p.dead && Math.floor(t * 18) % 2 === 0;
@@ -2507,6 +2815,7 @@ const Render = (() => {
     screen.save();
     screen.translate(-view.camX + view.shx * 2, view.shy * 2);
     for (const e of g.enemies) drawEnemyOverlay(screen, e, t, g);
+    drawBossOverlay(screen, g, t);
     if (g.state === 'PLAYING' && merchantNear() && !g.player.dead) {
       const key = keyCaps(screen, ['trade'])[0];
       if (blink(t, 1.6, 0.8)) text(screen, tr('shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
@@ -2553,6 +2862,15 @@ const Render = (() => {
         break;
       case 'GAME_OVER':
         drawGameOver(screen, g, t);
+        break;
+      case 'CREDITS':
+        drawCredits(screen, g, t);
+        break;
+      case 'ENDING':
+        drawEnding(screen, g, t);
+        break;
+      case 'VICTORY':
+        drawVictory(screen, g, t);
         break;
       case 'SCORES':
         drawScores(screen, g, t);

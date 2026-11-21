@@ -40,6 +40,10 @@ const Scores = (function () {
       combo: combo === null ? null : Math.round(combo * 10) / 10,
       hero: typeof e.hero === 'string' && HEROES[e.hero] ? e.hero : null,   // gewählter Barbar; fehlt bei alten Einträgen
       date: isoOrNull(e.date),
+      // ab v0.7 (alle optional): Kennung des Laufs, Zahl der vollendeten Durchläufe (Abspann 0–3), gewähltes wahres Ende
+      runId: typeof e.runId === 'string' && /^[a-z0-9]{4,24}$/i.test(e.runId) ? e.runId : null,
+      clears: Number.isFinite(e.clears) ? clamp(Math.round(e.clears), 0, NG_MAX + 1) : 0,
+      ending: e.ending === 'throne' || e.ending === 'shatter' ? e.ending : null,
     };
   }
 
@@ -85,6 +89,26 @@ const Scores = (function () {
     list = list.slice(0, MAX);
     save();
     return list.indexOf(e);
+  }
+
+  // Eintrag desselben Laufs (New Game+) oder null
+  const findRun = (runId) => (runId ? list.find((x) => x.runId === runId) || null : null);
+
+  // Lauf eintragen oder seinen Eintrag aktualisieren: höhere Punktzahl, Stufe und Ende werden übernommen.
+  // Gibt den Platz (0-basiert) zurück, -1 wenn der Lauf nicht (mehr) in der Liste steht.
+  function upsert(entry) {
+    const e = clean(entry);
+    if (!e) return -1;
+    const old = findRun(e.runId);
+    if (!old) return add(e);
+    if (e.score > old.score) { old.score = e.score; old.wave = e.wave; old.kills = e.kills; old.date = e.date; }
+    old.combo = Math.max(old.combo || 0, e.combo || 0);
+    old.clears = Math.max(old.clears, e.clears);
+    old.ending = e.ending || old.ending;
+    if (e.name) old.name = e.name;
+    list.sort(compare);
+    save();
+    return list.indexOf(old);
   }
 
   // Einträge aus einem Export übernehmen; gibt die Zahl neu aufgenommener Einträge zurück
@@ -148,6 +172,6 @@ const Scores = (function () {
     best() { return list.length ? list[0].score : 0; },
     bestWave() { return list.reduce((m, e) => Math.max(m, e.wave || 0), 0); },
     isNameChar: (ch) => NAME_CHAR.test(ch),
-    sanitizeName, qualifies, rankFor, add, mergeFrom, exportFile, importFile,
+    sanitizeName, qualifies, rankFor, add, upsert, findRun, mergeFrom, exportFile, importFile,
   };
 })();

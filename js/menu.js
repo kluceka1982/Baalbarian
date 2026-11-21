@@ -73,6 +73,7 @@ function clearArena() {
   g.player.reset();
   g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.coins = []; g.merchant = null; g.gate = null; g.boonChoices = null; g.boonT = 0;
+  g.boss = null; g.stage = 'wave'; g.credits = null; Arena.reset();
   g.event = null;   // keine Nebel- oder Blutmond-Tönung hinter dem Titel
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
@@ -144,6 +145,21 @@ const MENUS = {
     { id: 'hero', label: () => tr('menu.changeHero'), act: () => { Sfx.select(); clearArena(); setState('SELECT'); } },
     { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); openScores('GAME_OVER'); } },
     { id: 'main', label: () => tr('menu.mainMenu'), act: () => { Sfx.select(); toMainMenu(); } },
+  ],
+
+  // nach dem Abspann: New Game+ (bis NG+2) oder Hauptmenü – wer ins Hauptmenü geht, beendet den Lauf
+  victory: () => {
+    const items = [];
+    if (g.ng < NG_MAX) items.push({ id: 'ngplus', label: () => tr('menu.ngPlus', { n: g.ng + 1 }), act: () => { Sfx.select(); startNewGamePlus(); } });
+    items.push({ id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); openScores('VICTORY'); } });
+    items.push({ id: 'main', label: () => tr('menu.mainMenu'), act: () => { Sfx.select(); toMainMenu(); } });
+    return items;
+  },
+
+  // wahres Ende (nach Baal in NG+2): Thron besteigen oder zerschlagen
+  ending: () => [
+    { id: 'throne', label: () => tr('ending.throne'), act: () => chooseEnding('throne') },
+    { id: 'shatter', label: () => tr('ending.shatter'), act: () => chooseEnding('shatter') },
   ],
 };
 

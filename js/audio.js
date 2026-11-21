@@ -16,6 +16,7 @@ const Sfx = (() => {
   let sfxVol = vol01(Store.get('baalbarian.vol.sfx', 1));
   const MUSIC_BASE = 0.4, SFX_BASE = 0.9;
   let drumT = 0;
+  let bossBeat = 0, creditT = 0, creditStep = 0;   // Bossmusik, Abspann-Thema
 
   function init() {
     if (ac) {
@@ -124,14 +125,20 @@ const Sfx = (() => {
       Store.set('baalbarian.vol.sfx', sfxVol);
       if (ac) sfxBus.gain.setTargetAtTime(SFX_BASE * sfxVol, ac.currentTime, 0.03);
     },
-    // Herzschlag-Trommel während des Kampfes
-    update(dt, playing, intensity) {
+    // Herzschlag-Trommel während des Kampfes; im Bosskampf schneller und mit tiefem Bordun
+    update(dt, playing, intensity, boss) {
       if (!ac || !playing) return;
       drumT -= dt;
       if (drumT <= 0) {
-        drumT = Math.max(1.0, 1.7 - intensity * 0.05);
-        drum(0, 0.4);
-        drum(0.22, 0.28);
+        if (boss) {
+          drumT = 0.9;
+          drum(0, 0.5); drum(0.15, 0.3); drum(0.45, 0.45);
+          if ((bossBeat++) % 4 === 0) tone({ type: 'sawtooth', f: 55, dur: 3.4, vol: 0.06, lp: 380, a: 0.3, bus: musicBus });
+        } else {
+          drumT = Math.max(1.0, 1.7 - intensity * 0.05);
+          drum(0, 0.4);
+          drum(0.22, 0.28);
+        }
       }
     },
 
@@ -375,6 +382,58 @@ const Sfx = (() => {
     gameOver() {
       tone({ type: 'sawtooth', f: 110, f2: 41, dur: 2.2, vol: 0.14, lp: 600, a: 0.05 });
       drum(0, 0.8); drum(0.5, 0.6); drum(1.2, 0.5);
+    },
+
+    /* ---- Bosse (js/bosses.js) ---- */
+    // Auftritt: tiefes Brüllen über dumpfen Schlägen
+    bossRoar() {
+      drum(0, 0.9); drum(0.3, 0.8); drum(0.6, 1.0);
+      tone({ type: 'sawtooth', f: 70, f2: 46, dur: 1.6, vol: 0.2, lp: 420, a: 0.2 });
+      tone({ type: 'sawtooth', f: 104, f2: 69, dur: 1.4, vol: 0.12, lp: 500, a: 0.25, delay: 0.05 });
+      noise({ ft: 'bandpass', f: 300, f2: 120, q: 0.8, dur: 1.4, vol: 0.32, a: 0.15 });
+    },
+    // Phasenwechsel: Glocke, Riss, Brüllen
+    bossPhase() {
+      tone({ f: 196, dur: 1.6, vol: 0.14, a: 0.003 });
+      tone({ f: 293.7, dur: 1.4, vol: 0.08, a: 0.003, delay: 0.02 });
+      noise({ ft: 'lowpass', f: 1600, f2: 120, dur: 0.9, vol: 0.5 });
+      tone({ type: 'sawtooth', f: 82, f2: 55, dur: 1.2, vol: 0.18, lp: 500, a: 0.1, delay: 0.2 });
+      drum(0.1, 0.9);
+    },
+    // Tod eines Bosses: langes Grollen, absteigender Schrei
+    bossDie() {
+      tone({ type: 'sawtooth', f: 160, f2: 30, dur: 2.6, vol: 0.2, lp: 700, a: 0.05 });
+      noise({ ft: 'lowpass', f: 2200, f2: 90, dur: 2.4, vol: 0.5, a: 0.02 });
+      drum(0, 1.0); drum(0.45, 0.9); drum(0.9, 0.8); drum(1.6, 0.7);
+      tone({ type: 'triangle', f: 392, dur: 2.0, vol: 0.08, a: 0.4, delay: 1.0 });
+      tone({ type: 'triangle', f: 587, dur: 2.0, vol: 0.06, a: 0.4, delay: 1.2 });
+    },
+    // Geschoss zurückgetreten
+    kickBack() {
+      tone({ f: 110, f2: 220, dur: 0.12, vol: 0.5 });
+      noise({ ft: 'bandpass', f: 600, f2: 2400, q: 1.2, dur: 0.2, vol: 0.35 });
+      tone({ type: 'triangle', f: 880, dur: 0.18, vol: 0.08, delay: 0.03 });
+    },
+    // Abspann: langsame Moll-Arpeggien (normal), Dur in Gold (Thron), helle Quinten im Morgen (zerschlagen)
+    creditsTheme(dt, kind) {
+      if (!ac) return;
+      creditT -= dt;
+      if (creditT > 0) return;
+      const SCALES = {
+        normal: [110, 130.8, 164.8, 196, 164.8, 130.8],
+        throne: [130.8, 164.8, 196, 261.6, 196, 164.8],
+        shatter: [146.8, 220, 293.7, 329.6, 293.7, 220],
+      };
+      const sc = SCALES[kind] || SCALES.normal;
+      const f = sc[creditStep % sc.length];
+      tone({ type: 'triangle', f, dur: 1.4, vol: 0.09, a: 0.05, bus: musicBus });
+      tone({ type: 'sine', f: f * 2, dur: 1.0, vol: 0.04, a: 0.05, bus: musicBus, delay: 0.02 });
+      if (creditStep % 6 === 0) {
+        tone({ type: 'sawtooth', f: sc[0] / 2, dur: 3.2, vol: 0.06, lp: 500, a: 0.4, bus: musicBus });
+        drum(0, 0.35);
+      }
+      creditStep++;
+      creditT = 0.55;
     },
   };
 })();

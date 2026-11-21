@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.6**
+Aktuelle Version: **v0.7**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -19,6 +19,7 @@ Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste od
 - **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
 - **Pause** (**P** / **Esc**): Weiterkämpfen · Steuerung · Optionen · Lauf aufgeben. Darunter stehen deine Blutsegen und deine Ausrüstung. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
 - **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü.
+- **Sieg** (nach Baal und dem Abspann): Namenseingabe, Ruhmeshalle, dann New Game+ beginnen · Ruhmeshalle · Hauptmenü. Wer ins Hauptmenü geht, beendet den Lauf – es gibt keinen Speicherstand.
 
 ## Barbaren
 
@@ -67,7 +68,7 @@ Im Menü **Tastenbelegung** wählst du mit **↑/↓** eine Aktion und mit **←
 
 ## Abschnitte & Gegner
 
-Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt hat vier eigene Monster – je eines pro Kampfrolle: **Springer** (schneller Satz nach vorn), **Schildträger** (ein Tritt bricht die Deckung), **Fernkämpfer** (Geschoss auf Kopfhöhe – ducken oder blocken) und **Schwergewicht** (gepanzert, später mit rot leuchtenden, unblockbaren Hieben). Am Ende jedes Abschnitts wartet ein Champion.
+Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt hat vier eigene Monster – je eines pro Kampfrolle: **Springer** (schneller Satz nach vorn), **Schildträger** (ein Tritt bricht die Deckung), **Fernkämpfer** (Geschoss auf Kopfhöhe – ducken oder blocken) und **Schwergewicht** (gepanzert, später mit rot leuchtenden, unblockbaren Hieben). Nach der fünften Welle jedes Abschnitts wartet ein **Boss** (siehe unten).
 
 | Wellen | Abschnitt | Springer | Schildträger | Fernkämpfer | Schwergewicht |
 |---|---|---|---|---|---|
@@ -75,11 +76,11 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 | 6–10 | Der Finsterwald | Werwolf | Geweihjäger | Riesenspinne | Moderhüne |
 | 11–15 | Das Totenmoor | Moorleiche | Echsenkrieger | Sumpfhexe | Moortroll |
 | 16–20 | Die Schwarzen Stollen | Schwarzgoblin | Ork-Schildwache | Goblin-Speerwerfer | Ork-Kriegsherr |
-| ab 21 | Das Höllengemäuer | Feuerimp | Höllenritter | Flammenbeschwörer | Gehörnter Schlächter |
+| 21–25 | Das Höllengemäuer | Feuerimp | Höllenritter | Flammenbeschwörer | Gehörnter Schlächter |
 
-Bis Welle 20 steigt die Schwierigkeit allmählich. Ab Welle 21 bleibt das Höllengemäuer, und das Spiel geht endlos weiter: Alle 20 Gegnertypen kehren zurück, jeder kann als Champion auftreten, und Zahl, Leben, Schaden und Tempo der Gegner wachsen nun steil an. Ziel bleibt der Highscore.
+Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21–25) ist der letzte Abschnitt: Alle 20 Gegnertypen kehren zurück, jeder kann als Champion auftreten, und Zahl, Leben, Schaden und Tempo der Gegner wachsen steil an. Dahinter wartet Baal – wer ihn bezwingt, hat das Spiel durchgespielt.
 
-Zum Ausprobieren eines Abschnitts lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten. Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+ und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
 ### Eigenheiten
 
@@ -106,6 +107,28 @@ Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eige
 
 Gift und Brand zehren ein paar Sekunden an deinem Leben. Netz, Gift, Brand und alle Gefahrenzonen enden mit der Welle.
 
+## Bosse
+
+Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **voll geheilt**, die Arena schließt sich auf einen Bildschirm, und der Boss des Abschnitts tritt auf – mit eigener breiter Lebensleiste am unteren Rand (Kerben markieren die Phasen) und einem Taktik-Hinweis darüber. Jeder Boss verlangt eine eigene Taktik und wechselt bei halbem Leben in eine zweite Phase (kurz unverwundbar, Banner, Geschosse verlöschen). Wer im Bosskampf fällt, beendet den Lauf wie sonst auch; Phönixfeder und Unbeugsam retten wie gewohnt. Nach dem Sieg folgen Münzregen, Punkte (5.000 × Abschnitt), eine **seltene** Segenswahl und dann Händler und Tor.
+
+| Abschnitt | Boss | Taktik | Phase 2 |
+|---|---|---|---|
+| Blutruinen | **Der Blutgötze** – riesig und unbeweglich | Hiebe klirren am Stein ab. Er schleudert brennende Schädel, die auf den Barbaren zurollen – ein **Tritt** schießt sie ihm ins Gesicht. Faustschläge schicken eine Bodenwelle (springen). | Doppelwürfe und **Stachelkugeln**, die man nicht treten darf (überspringen, durchrollen), Geröllregen beim Faustschlag |
+| Finsterwald | **Die Spinnenkönigin** | Hängt hoch oben am Faden, spuckt Gift und Netze. Nur wenn sie sich herablässt, treffen **Sprunghiebe** ihren Leib. | Eiersäcke (Spinnlinge), der Faden reißt: Sprünge quer durch die Arena (Schatten zeigt die Landestelle), danach steckt sie kurz fest – nur dann trifft man voll |
+| Totenmoor | **Die Moorhydra** – drei Köpfe | Die Köpfe holen aus und beißen zu. **Daneben gebissen** (oder perfekt geblockt) stecken sie im Morast fest und lassen sich abschlagen. | Der gekrönte Hauptkopf steigt auf; Nebenköpfe wachsen nach und halbieren seinen Schaden, solange sie leben. Giftatem über die halbe Arena |
+| Schwarze Stollen | **Kragg der Mauerbrecher** | Turmschild vorn – von vorn wirkungslos. Seinem **Ansturm** im letzten Moment ausweichen (überspringen oder durchrollen): Er kracht in die Wand und ist 3 s betäubt (Schaden ×1,5). | Stalaktiten bei jedem Aufprall, Goblins, jeder zweite Ansturm prallt ab und kommt sofort zurück |
+| Höllengemäuer | **Baal, der Blutgott** – drei Phasen | Auf dem Thron: Höllenkugeln **zurücktreten**, Feuersäulen, Imps und Flammenbeschwörer. | Phase 2: Schwertduell – nur ein **perfekter Block** öffnet seine Deckung (sonst 25 % Schaden). Phase 3: die wahre Gestalt, Lava kriecht von den Rändern. Das Herz trifft nur ein **Doppelsprung-Hieb** – oder ein **Erdspalter** auf die festsitzende Faust lässt es herabsinken |
+
+## Spielende & New Game+
+
+Nach Baal läuft der **Abspann**: Epilog, Parade der bezwungenen Bosse mit Kampfzeit und die Statistik des Laufs (**Enter** gehalten spult vor, **Esc** überspringt). Danach trägt man sich in die Ruhmeshalle ein und sieht die Liste, dann geht es mit **New Game+** weiter – höchstens bis NG+2.
+
+- **Bleibt erhalten:** Blutsegen (samt Lebensmaximum), Gold, Ausrüstung, Tränke, Phönixfeder, Würfel und die Punkte. Unbeugsam lädt sich neu auf.
+- **Wird härter:** Gegner und Bosse haben in NG+1 ×1,6 Leben und ×1,35 Schaden, in NG+2 ×2,3 und ×1,7, sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; Bosse holen schneller aus.
+- **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1“/„NG+2“, Punkte zählen ×1,5 bzw. ×2.
+- **Obergrenzen:** Jede NG+-Stufe hebt die Obergrenze jedes stapelbaren Segens und jeder Ware mit Stufen um eins (seltene Segen bleiben einmalig).
+- **Wahres Ende:** Nach Baal in NG+2 wählt der Barbar sein Schicksal – **den Thron besteigen** oder **den Thron zerschlagen**. Jede Wahl hat einen eigenen Epilog, eigene Farben und Musik; danach trägt das Titelbild ein Abzeichen.
+
 ## Wellen-Ereignisse
 
 Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das **Ereignis** an, und solange es andauert, steht sein Name unter der Wellenanzeige. Wer die Welle übersteht, erhält eine eigene Belohnung und heilt zusätzlich 10 % Leben (25 % statt 15 %).
@@ -119,13 +142,13 @@ Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das 
 | **Kopfgeld** | ein golden leuchtender Gezeichneter flieht vor dir und entkommt nach 15 s durch ein Portal; in die Ecke gedrängt springt er über dich hinweg | erlegt: Gold wie ein Champion und eine **zusätzliche Segenswahl** |
 | **Nebel** | Sicht nur in einem engen Kreis um den Barbaren; außerhalb verrät nur das Aufblitzen der Angriffe (!) die Gegner, mehr Fernkämpfer | +750 Punkte |
 
-In den Blutruinen (Welle 1–5) gibt es keine Ereignisse. Danach trifft es in jedem Abschnitt genau eine Welle, die dritte oder vierte. Champion-Wellen und das Auftreten neuer Gegner bleiben unberührt. Ab Welle 21 droht in jeder Welle außer den Champion-Wellen mit 35 % ein Ereignis, nie zweimal hintereinander. Kein Ereignis wiederholt sich, bevor alle sechs an der Reihe waren. Zum Testen erzwingt `index.html?wave=8&event=fog` ein Ereignis in der ersten Welle (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`; zählt nicht für Rekorde).
+In den Blutruinen (Welle 1–5) gibt es keine Ereignisse. Danach trifft es in jedem Abschnitt genau eine Welle, die dritte oder vierte. Die fünfte Welle vor dem Boss und das Auftreten neuer Gegner bleiben unberührt. In Welle 21–24 droht in jeder Welle mit 35 % ein Ereignis, nie zweimal hintereinander. Kein Ereignis wiederholt sich, bevor alle sechs an der Reihe waren. Zum Testen erzwingt `index.html?wave=8&event=fog` ein Ereignis in der ersten Welle (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`; zählt nicht für Rekorde).
 
 ## Blutsegen
 
-Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten nur für den laufenden Durchlauf. Jeder neue Lauf beginnt wieder beim nackten Barbaren, so bleibt die Ruhmeshalle vergleichbar. Welche Segen du schon hast, zeigt das Pausemenü.
+Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten für den laufenden Lauf – auch über New Game+ hinweg. Jeder neue Lauf beginnt wieder beim nackten Barbaren, so bleibt die Ruhmeshalle vergleichbar. Welche Segen du schon hast, zeigt das Pausemenü.
 
-Gewöhnliche Segen lassen sich mehrfach nehmen:
+Gewöhnliche Segen lassen sich mehrfach nehmen (in New Game+ je Stufe einmal mehr):
 
 | Segen | Wirkung je Stufe | max. |
 |---|---|---|
@@ -142,7 +165,7 @@ Gewöhnliche Segen lassen sich mehrfach nehmen:
 | Flinke Füße | +8 % Laufgeschwindigkeit | 3 |
 | Erdgrollen | Erdspalter 1 s früher bereit, 10 % mehr Reichweite | 3 |
 
-Nach jeder Champion-Welle (alle fünf Wellen) stehen stattdessen **seltene Segen** zur Wahl, jeder nur einmal pro Lauf:
+Nach jedem Boss stehen stattdessen **seltene Segen** zur Wahl, jeder nur einmal pro Lauf:
 
 | Segen | Wirkung |
 |---|---|
@@ -160,7 +183,7 @@ Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
 Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer, Champions das Vierfache, und mit jeder Welle etwas mehr. Münzen in deiner Nähe fliegen dir von selbst zu; was am Ende einer Welle noch liegt, sammelt sich ebenfalls bei dir. Liegengelassene Münzen verglühen erst nach einiger Zeit.
 
-Nach jeder Champion-Welle (Welle 5, 10, 15, 20 und danach alle fünf Wellen) tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln: **↑/↓** (oder das Mausrad, **1–7**) wählt, **Enter** oder die Hieb-Taste kauft, **Esc** führt zurück in die Arena – der Händler wartet. Zugleich öffnet sich auf der anderen Seite ein **Tor**, in dem schon die Kulisse des nächsten Abschnitts zu sehen ist. Wenn du fertig bist, stell dich hinein und drücke **Enter** (oder **E**): Du schreitest hindurch, und die nächste Welle beginnt. Gold und Waren gelten wie die Segen nur für den laufenden Lauf.
+Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln: **↑/↓** (oder das Mausrad, **1–7**) wählt, **Enter** oder die Hieb-Taste kauft, **Esc** führt zurück in die Arena – der Händler wartet. Zugleich öffnet sich auf der anderen Seite ein **Tor**, in dem schon die Kulisse des nächsten Abschnitts zu sehen ist. Wenn du fertig bist, stell dich hinein und drücke **Enter** (oder **E**): Du schreitest hindurch, und die nächste Welle beginnt. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe.
 
 | Ware | Wirkung | Preis |
 |---|---|---|
@@ -176,7 +199,7 @@ Gold, Tränke, Feder und Würfel zeigt das HUD unter der Ausdauerleiste, die gek
 
 ## Ruhmeshalle (Bestenliste)
 
-Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeichen, **Enter** bestätigt, **Esc** verzichtet). Ein kleines Schwert- oder Axt-Symbol vor dem Namen zeigt, mit welchem Barbaren der Rekord errungen wurde. Die Liste wird im Browser gespeichert (`localStorage`). In der Ruhmeshalle exportiert **E** sie als `.json`-Datei, **I** importiert eine solche Datei und führt sie mit der vorhandenen Liste zusammen – etwa um die Bestenliste auf einen anderen Rechner mitzunehmen.
+Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeichen, **Enter** bestätigt, **Esc** verzichtet). Ein kleines Schwert- oder Axt-Symbol vor dem Namen zeigt, mit welchem Barbaren der Rekord errungen wurde, eine Krone in der Spalte „Siege“ jeden vollendeten Durchlauf (zerbrochen nach dem Zerschlagen des Throns). Ein Lauf steht nur einmal in der Liste: Spielt man nach dem Abspann in New Game+ weiter, wird sein Eintrag später mit der höheren Punktzahl aktualisiert. Die Liste wird im Browser gespeichert (`localStorage`). In der Ruhmeshalle exportiert **E** sie als `.json`-Datei, **I** importiert eine solche Datei und führt sie mit der vorhandenen Liste zusammen – etwa um die Bestenliste auf einen anderen Rechner mitzunehmen.
 
 ## Sprites austauschen
 
@@ -192,6 +215,21 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
+
+### v0.7 – Fall of Baal: Bosse, Spielende, New Game+
+
+**Echte Bosse statt Champions**
+- Nach der fünften Welle jedes Abschnitts ein eigener **Bosskampf** in einer gesperrten Arena, mit voller Heilung davor, eigener breiter Lebensleiste mit Phasen-Kerben, Taktik-Hinweis, Titelkarte, Phasenwechsel und eigener Musik. Der Champion am Abschnittsende entfällt.
+- **Der Blutgötze** (Schädel zurücktreten, Stachelkugeln meiden), **die Spinnenkönigin** (Sprunghiebe, dann Bodenkampf), **die Moorhydra** (Köpfe beißen fest, Hauptkopf mit Giftatem), **Kragg der Mauerbrecher** (Ansturm in die Wand lenken) und **Baal** mit drei Phasen (Kugeln zurücktreten, parieren, Erdspalter auf die Faust und ins Herz).
+- Neu: Geschosse lassen sich mit dem Tritt zurückschleudern; Geröll, Netzteppiche, Eiersäcke, Giftatem und Lava als Gefahren der Bosse.
+- Seltene Segen und der Händler kommen jetzt nach jedem Boss.
+
+**Das Spiel ist durchspielbar**
+- Das Höllengemäuer ist nicht mehr endlos: Welle 21–25, dann Baal und ein **Abspann** mit Epilog, Parade der Bosse und Statistik.
+- **New Game+** bis NG+2: Segen, Gold, Ausrüstung und Punkte bleiben, Gegner und Bosse werden stärker und zahlreicher, Punkte zählen ×1,5 / ×2, Obergrenzen von Segen und Waren steigen je Stufe.
+- **Wahres Ende** nach NG+2: Thron besteigen oder zerschlagen – zwei Epiloge, eigenes Siegesbild, Abzeichen im Titel.
+- Ruhmeshalle: ein Eintrag je Lauf (wird in New Game+ aktualisiert), Kronen für vollendete Durchläufe.
+- Testparameter `?boss=<abschnitt>`, `?ng=1|2`, `?credits=1|2`.
 
 ### v0.6 – Earthsplitter: Wellen-Ereignisse, Eigenheiten, Doppelsprung
 
@@ -310,7 +348,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 
 ## English
 
-Current version: **v0.6**
+Current version: **v0.7**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -327,6 +365,7 @@ After a short studio intro (GlowishCoding, about 3 seconds – any key or click 
 - **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
 - **Pause** (**P** / **Esc**): Fight on · Controls · Options · Yield the run. Your blood boons and gear are listed below. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
 - **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu.
+- **Victory** (after Baal and the credits): name entry, Hall of Legends, then Begin New Game+ · Hall of Legends · Main menu. Going to the main menu ends the run – there is no save game.
 
 ### Barbarians
 
@@ -375,7 +414,7 @@ In the **Key bindings** menu, **↑/↓** selects an action and **←/→** the 
 
 ### Regions & enemies
 
-Every five waves the scenery changes, and the enemies with it. Each region has four monsters of its own – one for each combat role: **leaper** (fast lunge), **shield-bearer** (a kick breaks the guard), **ranged** (missile at head height – duck or block) and **heavyweight** (armoured, later with red-glowing, unblockable blows). A champion awaits at the end of every region.
+Every five waves the scenery changes, and the enemies with it. Each region has four monsters of its own – one for each combat role: **leaper** (fast lunge), **shield-bearer** (a kick breaks the guard), **ranged** (missile at head height – duck or block) and **heavyweight** (armoured, later with red-glowing, unblockable blows). After the fifth wave of every region a **boss** awaits (see below).
 
 | Waves | Region | Leaper | Shield-bearer | Ranged | Heavyweight |
 |---|---|---|---|---|---|
@@ -383,11 +422,11 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 | 6–10 | The Blackwood | Werewolf | Antlered Hunter | Giant Spider | Mouldering Giant |
 | 11–15 | The Deadmire | Bog Corpse | Lizard Warrior | Swamp Hag | Bog Troll |
 | 16–20 | The Black Deeps | Black Goblin | Orc Shieldguard | Goblin Spear-Thrower | Orc Warlord |
-| 21+ | The Infernal Keep | Fire Imp | Hell Knight | Flame Conjurer | Horned Butcher |
+| 21–25 | The Infernal Keep | Fire Imp | Hell Knight | Flame Conjurer | Horned Butcher |
 
-Up to wave 20 the difficulty climbs gradually. From wave 21 on the Infernal Keep stays and the game goes on forever: all 20 enemy types return, any of them can appear as a champion, and enemy numbers, health, damage and speed now rise steeply. The goal is still the high score.
+Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25) is the final region: all 20 enemy types return, any of them can appear as a champion, and enemy numbers, health, damage and speed rise steeply. Beyond it waits Baal – defeat him and you have beaten the game.
 
-To try out a region, start the game straight into a later wave with `index.html?wave=16`. Such practice runs don't count towards the high score or the Hall of Legends.
+To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
 #### Traits
 
@@ -414,6 +453,28 @@ From the Blackwood on, every enemy has a **mechanic of its own** on top of its c
 
 Poison and fire gnaw at your health for a few seconds. Webs, poison, fire and every hazard end with the wave.
 
+### Bosses
+
+After the fifth wave of a region and your boon choice, the barbarian is **fully healed**, the arena closes to a single screen and the region's boss appears – with a wide health bar of its own along the bottom (notches mark the phases) and a tactic tip above it. Every boss demands its own tactic and enters a second phase at half health (briefly untouchable, banner, missiles fade away). Fall in a boss fight and the run ends as usual; the Phoenix Feather and Unbroken save you as always. Victory brings a shower of coins, points (5,000 × region), a **rare** boon choice, then the merchant and the gate.
+
+| Region | Boss | Tactic | Phase 2 |
+|---|---|---|---|
+| Blood Ruins | **The Blood Idol** – huge and immobile | Blades glance off the stone. It hurls burning skulls that roll towards you – a **kick** sends them back into its face. Fist slams send a ground wave (jump). | Double throws and **spiked balls** you must not kick (jump over, roll through), falling rubble on each slam |
+| Blackwood | **The Brood Queen** | Hangs high on her thread, spitting venom and webs. Only when she descends do **jumping strikes** reach her body. | Egg sacs (spiderlings), the thread snaps: leaps across the arena (a shadow marks the landing spot), then she is briefly stuck – only then do blows land in full |
+| Deadmire | **The Mire Hydra** – three heads | The heads rear back and bite. When they **miss** (or are perfectly blocked) they stick in the mud and can be hacked off. | The crowned great head rises; lesser heads grow back and halve its damage while they live. Poison breath across half the arena |
+| Black Deeps | **Kragg the Wallbreaker** | A tower shield in front – useless to attack from the front. Dodge his **charge** at the last moment (jump over or roll through): he smashes into the wall and is stunned for 3 s (damage ×1.5). | Stalactites with every crash, goblins, every second charge bounces off and comes straight back |
+| Infernal Keep | **Baal, the Blood God** – three phases | On the throne: **kick** his hellfire orbs back, fire pillars, imps and flame conjurers. | Phase 2: a sword duel – only a **perfect block** opens his guard (25% damage otherwise). Phase 3: his true form, lava creeps in from the edges. Only a **double-jump strike** reaches the heart – or an **Earthsplitter** on his stuck fist makes it sink within reach |
+
+### Ending & New Game+
+
+After Baal the **credits** roll: an epilogue, a parade of the bosses you slew with your fight times, and your run's statistics (hold **Enter** to speed up, **Esc** skips). Then you carve your name into the Hall of Legends and see the list, and continue with **New Game+** – up to NG+2.
+
+- **Carried over:** blood boons (including max health), gold, gear, potions, Phoenix Feather, dice and your score. Unbroken recharges.
+- **Harder:** foes and bosses have ×1.6 health and ×1.35 damage in NG+1, ×2.3 and ×1.7 in NG+2, are a little faster, come in larger and denser numbers and more often as champions; bosses wind up faster.
+- **Counting:** waves start again at 1, the HUD and banners show “NG+1”/“NG+2”, points count ×1.5 and ×2.
+- **Caps:** every NG+ level raises the cap of each stackable boon and each ranked ware by one (rare boons stay once-only).
+- **True ending:** after Baal in NG+2 the barbarian chooses his fate – **ascend the throne** or **shatter the throne**. Each has its own epilogue, colours and music; afterwards the title screen bears a badge.
+
 ### Wave events
 
 Some waves fall under an evil omen. A violet banner heralds the **event**, and while it lasts its name stands below the wave display. Survive the wave and it pays a reward of its own, and you heal an extra 10% of your health (25% instead of 15%).
@@ -427,13 +488,13 @@ Some waves fall under an evil omen. A violet banner heralds the **event**, and w
 | **Bounty** | a gold-glowing marked foe flees from you and escapes through a portal after 15 s; cornered, it leaps over you | slain: gold like a champion and an **extra boon choice** |
 | **Fog** | you only see a narrow circle around the barbarian; beyond it only the flash of their attacks (!) gives foes away, more ranged foes | +750 points |
 
-The Blood Ruins (waves 1–5) have no events. After that, exactly one wave per region is struck, the third or fourth. Champion waves and the arrival of new enemies are never affected. From wave 21 every non-champion wave has a 35% chance of an event, never twice in a row. No event repeats before all six have had their turn. For testing, `index.html?wave=8&event=fog` forces an event in the first wave (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`; not ranked).
+The Blood Ruins (waves 1–5) have no events. After that, exactly one wave per region is struck, the third or fourth. The fifth wave before the boss and the arrival of new enemies are never affected. In waves 21–24 every wave has a 35% chance of an event, never twice in a row. No event repeats before all six have had their turn. For testing, `index.html?wave=8&event=fog` forces an event in the first wave (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`; not ranked).
 
 ### Blood boons
 
-After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run only. Every new run starts with the bare barbarian again, which keeps the Hall of Legends fair. The pause menu lists the boons you hold.
+After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run – New Game+ included. Every new run starts with the bare barbarian again, which keeps the Hall of Legends fair. The pause menu lists the boons you hold.
 
-Common boons can be taken several times:
+Common boons can be taken several times (one more rank per New Game+ level):
 
 | Boon | Effect per rank | Max |
 |---|---|---|
@@ -450,7 +511,7 @@ Common boons can be taken several times:
 | Fleet Foot | +8% running speed | 3 |
 | Rumbling Earth | Earthsplitter ready 1 s sooner, 10% more reach | 3 |
 
-After every champion wave (every five waves) you choose from **rare boons** instead, each once per run:
+After every boss you choose from **rare boons** instead, each once per run:
 
 | Boon | Effect |
 |---|---|
@@ -468,7 +529,7 @@ Once everything is used up, the **Blood Offering** remains: 30% health and 500 p
 
 Every foe you slay drops gold – heavyweights more than leapers, champions four times as much, and a little more with every wave. Coins near you fly to you on their own, and whatever is still lying around when a wave ends gathers to you as well. Coins left behind only burn away after a while.
 
-After every champion wave (waves 5, 10, 15, 20 and every five waves after that) a **wandering merchant** steps out of a portal once you have chosen your boon. Walk up to him and press **Enter** (or **E**) to trade: **↑/↓** (or the mouse wheel, **1–7**) chooses, **Enter** or your slash key buys, **Esc** takes you back to the arena – the merchant waits. At the same time a **gate** opens on your other side, already showing the scenery of the next region. When you are done, step into it and press **Enter** (or **E**): you pass through and the next wave begins. Like boons, gold and wares last for the current run only.
+After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon. Walk up to him and press **Enter** (or **E**) to trade: **↑/↓** (or the mouse wheel, **1–7**) chooses, **Enter** or your slash key buys, **Esc** takes you back to the arena – the merchant waits. At the same time a **gate** opens on your other side, already showing the scenery of the next region. When you are done, step into it and press **Enter** (or **E**): you pass through and the next wave begins. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level.
 
 | Ware | Effect | Price |
 |---|---|---|
@@ -484,7 +545,7 @@ The HUD shows your gold, potions, feather and dice below the stamina bar; the pa
 
 ### Hall of Legends (high scores)
 
-Make the top 10 and you carve your name into the list at the end of a run (up to 12 characters, **Enter** confirms, **Esc** skips). A small sword or axe icon before the name shows which barbarian earned the score. The list is stored in your browser (`localStorage`). In the Hall of Legends, **E** exports it as a `.json` file and **I** imports such a file, merging it with your current list – handy for taking your high scores to another computer.
+Make the top 10 and you carve your name into the list at the end of a run (up to 12 characters, **Enter** confirms, **Esc** skips). A small sword or axe icon before the name shows which barbarian earned the score, and a crown in the “Wins” column marks every completed run (broken after shattering the throne). A run appears only once: keep playing in New Game+ after the credits and its entry is later updated with the higher score. The list is stored in your browser (`localStorage`). In the Hall of Legends, **E** exports it as a `.json` file and **I** imports such a file, merging it with your current list – handy for taking your high scores to another computer.
 
 ### Replacing sprites
 
@@ -500,6 +561,21 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
+
+#### v0.7 – Fall of Baal: bosses, an ending, New Game+
+
+**True bosses instead of champions**
+- After the fifth wave of every region a **boss fight** of its own in a locked arena, with a full heal beforehand, a wide health bar with phase notches, a tactic tip, a title card, phase changes and its own music. The champion at the end of a region is gone.
+- **The Blood Idol** (kick the skulls back, avoid the spiked balls), **the Brood Queen** (jumping strikes, then a ground fight), **the Mire Hydra** (heads bite themselves stuck, a great head with poison breath), **Kragg the Wallbreaker** (steer his charge into the wall) and **Baal** with three phases (kick back his orbs, parry, Earthsplitter the fist and strike the heart).
+- New: missiles can be kicked back; rubble, web carpets, egg sacs, poison breath and lava as boss hazards.
+- Rare boons and the merchant now follow every boss.
+
+**The game can be beaten**
+- The Infernal Keep is no longer endless: waves 21–25, then Baal and **credits** with an epilogue, a parade of the bosses and your statistics.
+- **New Game+** up to NG+2: boons, gold, gear and score carry over, foes and bosses grow stronger and more numerous, points count ×1.5 / ×2, boon and ware caps rise per level.
+- **True ending** after NG+2: ascend or shatter the throne – two epilogues, a victory screen of their own, a badge on the title screen.
+- Hall of Legends: one entry per run (updated in New Game+), crowns for completed runs.
+- Test parameters `?boss=<region>`, `?ng=1|2`, `?credits=1|2`.
 
 #### v0.6 – Earthsplitter: wave events, traits, double jump
 

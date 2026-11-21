@@ -3,24 +3,29 @@
 /* =========================================================
    Wellen: Schwierigkeit, Zusammensetzung, Freischaltung, Hinweise
    Abschnitte siehe js/biomes.js. Welle 1–20 steigt sanft an,
-   ab Welle 21 (Höllen-Gemäuer) steil und ohne Ende.
+   Welle 21–25 (Höllengemäuer) steil. Nach der fünften Welle jedes
+   Abschnitts folgt ein Bosskampf (js/bosses.js), nach Baal das Ende
+   des Durchlaufs – mit New Game+ (NG_PLUS in js/config.js) härter.
    ========================================================= */
 
+const LAST_WAVE = 25;      // danach wartet Baal, dann der Abspann
+
 /**
- * Kennwerte einer Welle. a = Fortschritt in Welle 1–20, b = Wellen jenseits der 20.
+ * Kennwerte einer Welle. a = Fortschritt in Welle 1–20, b = Wellen jenseits der 20, ng = New-Game+-Stufe.
  * hp/dmg/speed sind Faktoren auf die Grundwerte der Gegner.
  */
-function waveDifficulty(n) {
+function waveDifficulty(n, ng = 0) {
   const a = Math.min(n, 20) - 1, b = Math.max(0, n - 20);
+  const N = ngOf(ng);
   return {
-    hp: (1 + 0.07 * a) * (1 + 0.14 * b),
-    dmg: (1 + 0.05 * a) * (1 + 0.08 * b),
-    speed: Math.min(1.15, 1 + 0.008 * a) * Math.min(1.25, 1 + 0.02 * b),
-    count: n <= 20 ? Math.round(5 + 15 * Math.pow(a / 19, 0.6)) : Math.min(40, 20 + 2 * b),
-    maxAlive: n <= 20 ? 6 : n <= 25 ? 7 : 8,          // gleichzeitig auf dem Feld
-    attackers: n <= 25 ? 2 : 3,                       // Angriffs-Token
-    spawn: n <= 20 ? 1.4 - 0.03 * a : Math.max(0.45, 0.83 - 0.04 * b),
-    elite: n <= 20 ? 0 : Math.min(0.5, 0.12 + 0.03 * (n - 21)),   // Elite-Chance je Gegner
+    hp: (1 + 0.07 * a) * (1 + 0.14 * b) * N.hp,
+    dmg: (1 + 0.05 * a) * (1 + 0.08 * b) * N.dmg,
+    speed: Math.min(1.15, 1 + 0.008 * a) * Math.min(1.25, 1 + 0.02 * b) * N.speed,
+    count: Math.round((n <= 20 ? 5 + 15 * Math.pow(a / 19, 0.6) : Math.min(40, 20 + 2 * b)) * N.count),
+    maxAlive: (n <= 20 ? 6 : 7) + N.alive,            // gleichzeitig auf dem Feld
+    attackers: 2 + N.tokens,                          // Angriffs-Token
+    spawn: (n <= 20 ? 1.4 - 0.03 * a : Math.max(0.45, 0.83 - 0.04 * b)) * N.spawn,
+    elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21)) + N.elite),   // Elite-Chance je Gegner
     unblock: n < 9 ? 0 : n <= 10 ? 0.3 : n <= 15 ? 0.35 : n <= 20 ? 0.4 : 0.5,   // rote Hiebe der Schwergewichte
   };
 }
@@ -118,8 +123,8 @@ function pickEvent(n, g) {
   return g.eventBag.splice(i, 1)[0];
 }
 
-function buildWave(n, ev = null) {
-  const D = waveDifficulty(n);
+function buildWave(n, ev = null, ng = 0) {
+  const D = waveDifficulty(n, ng);
   const hell = n > 20;
   const src = () => (hell ? pick(BIOMES) : biomeFor(n));
 
@@ -168,22 +173,14 @@ function buildWave(n, ev = null) {
 
   // Kopfgeld: ein markierter Springer mitten in der Welle
   if (ev && ev.bounty) queue.splice(Math.floor(queue.length / 2), 0, { type: src().roster.lunger, elite: false, bounty: true });
-
-  // Abschnitts-Finale: Champion(s) zum Schluss
-  if (n % 5 === 0) {
-    if (!hell) queue.push({ type: biomeFor(n).roster.heavy, elite: true });
-    else {
-      const heavies = BIOMES.map((b) => b.roster.heavy);
-      for (let i = 0; i < 1 + Math.floor((n - 20) / 10); i++) queue.push({ type: pick(heavies), elite: true });
-    }
-  }
+  // Abschnitts-Finale: kein Champion mehr – nach dieser Welle wartet der Boss (js/bosses.js)
   return queue;
 }
 
 function waveHint(n) {
   const b = biomeFor(n), k = n - b.from;
   if (n === 9) return tr('hint.9');
-  if (n % 5 === 0) return n <= 20 ? tr('hint.champion.' + b.id) : tr('hint.horde');
+  if (n % 5 === 0) return tr('hint.boss.' + b.id);    // der Boss kündigt sich an
   if (b.id === 'ruins' && k <= 3) return tr('hint.' + n);
   if (b.id !== 'ruins' && k <= 2) return tr('hint.' + b.id + '.' + (k + 1));
   const lines = tr('lines.' + b.id);

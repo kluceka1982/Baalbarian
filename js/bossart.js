@@ -1,0 +1,788 @@
+'use strict';
+
+/* =========================================================
+   Zeichnungen der Bosse (Logik: js/bosses.js)
+   Jeder Boss wird in Welteinheiten mit Canvas-Pfaden gezeichnet;
+   js/render.js backt das Ergebnis danach wie die übrigen Figuren
+   (harte Kanten, 15-Bit-Farben, dunkle Kontur, weißer Treffer-Blitz).
+   Leuchten, Fäden und Schatten kommen ungebacken darüber (front)
+   bzw. darunter (back). Licht fällt von oben rechts.
+
+   makeBossArt(H) bekommt Hilfen aus js/render.js und liefert
+     back(c, b, t), body(c, b, t), front(c, b, t)   je Boss
+     shot(c, s, t)        Geschosse der Bosse
+     hazard(c, h, t, warnOnly)   Gefahren der Bosse
+   ========================================================= */
+
+function makeBossArt(H) {
+  const { snap, box, pixEllipse, glow, outlineRing } = H;
+  const L = () => H.layers();
+  const G = GROUND_Y;
+
+  /* ---------------- Zeichenhelfer ---------------- */
+  function poly(c, col, pts) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    c.closePath();
+    c.fill();
+  }
+  function oval(c, col, x, y, rx, ry, rot = 0) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), rot, 0, Math.PI * 2);
+    c.fill();
+  }
+  function rect(c, col, x, y, w, h) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+  function limb(c, col, w, pts) {
+    c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    c.stroke();
+  }
+  function bend(c, col, w, x0, y0, cx, cy, x1, y1) {
+    c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); c.stroke();
+  }
+  const mix = (a, b, k) => a + (b - a) * k;
+  const shakeOf = (b) => (b.shake ? (Math.random() * 2 - 1) * b.shake : 0);
+  const blinkOn = (t, hz = 8) => Math.floor(t * hz) % 2 === 0;
+
+  // brennender Schädel (Geschoss, auch in der Hand des Götzen)
+  function skull(c, x, y, r, spin, t) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(spin || 0);
+    oval(c, '#e8dcc8', 0, -2, r, r * 0.9);
+    oval(c, '#b8ac98', r * 0.25, r * 0.15, r * 0.7, r * 0.6);
+    rect(c, '#e8dcc8', -r * 0.55, r * 0.4, r * 1.1, r * 0.5);
+    oval(c, '#1a0c0c', -r * 0.38, -r * 0.1, r * 0.28, r * 0.32);
+    oval(c, '#1a0c0c', r * 0.38, -r * 0.1, r * 0.28, r * 0.32);
+    rect(c, '#1a0c0c', -2, r * 0.25, 4, r * 0.25);
+    for (let i = -2; i <= 2; i++) rect(c, '#1a0c0c', i * r * 0.2 - 1, r * 0.55, 2, r * 0.3);
+    c.restore();
+  }
+
+  /* =========================================================
+     Blutgötze
+     ========================================================= */
+  const STONE = { dk: '#2e2a34', md: '#4a4450', lt: '#6a6270', hi: '#8a8090' };
+
+  // Arm des Götzen (vorn, zum Barbaren): Ruhe, Wurf, Faust erhoben, Faust aufgeschlagen
+  function goetzeArm(b) {
+    const rest = { ex: -152, ey: -172, hx: -152, hy: -104 };
+    let tg = rest, k = 0;
+    if (b.fist > 0) { tg = { ex: -178, ey: -300, hx: -205, hy: -385 }; k = b.fist; }
+    else if (b.fist < 0) { tg = { ex: -188, ey: -150, hx: -196, hy: -34 }; k = -b.fist; }
+    else if (b.arm > 0) { tg = { ex: -172, ey: -250, hx: -176, hy: -332 }; k = b.arm; }
+    return { sx: -100, sy: -232, ex: mix(rest.ex, tg.ex, k), ey: mix(rest.ey, tg.ey, k), hx: mix(rest.hx, tg.hx, k), hy: mix(rest.hy, tg.hy, k) };
+  }
+
+  function goetzeBody(c, b, t) {
+    const p2 = b.phase > 0 || b.dead;
+    const rise = (1 - b.introK) * 440;
+    const sink = b.dead ? Math.pow(b.dieT, 2) * 34 : 0;
+    c.save();
+    c.beginPath(); c.rect(b.x - 420, -200, 840, G + 8 + 200); c.clip();
+    c.translate(b.x + shakeOf(b), G + rise + sink);
+
+    // hinterer Arm ruht auf dem Sockel
+    limb(c, STONE.dk, 46, [100, -232, 150, -170, 152, -104]);
+    oval(c, STONE.md, 152, -100, 30, 26);
+
+    // Sockel mit Blutrunen
+    rect(c, STONE.dk, -156, -66, 312, 66);
+    rect(c, STONE.md, -156, -66, 312, 12);
+    rect(c, STONE.hi, -150, -66, 300, 4);
+    for (let i = 0; i < 6; i++) {
+      const rx = -128 + i * 50;
+      rect(c, p2 ? '#c8281e' : '#7a1414', rx, -42, 18, 4);
+      rect(c, p2 ? '#c8281e' : '#7a1414', rx + 7, -48, 4, 20);
+    }
+
+    // Rumpf: Licht von rechts oben
+    poly(c, STONE.md, [-112, -64, 112, -64, 96, -252, -96, -252]);
+    poly(c, STONE.lt, [10, -64, 112, -64, 96, -252, 20, -252]);
+    poly(c, STONE.dk, [-112, -64, -70, -64, -60, -252, -96, -252]);
+    rect(c, STONE.hi, 22, -250, 70, 4);
+    // Brust-Siegel
+    c.lineWidth = 6; c.strokeStyle = p2 ? '#ff3a2a' : '#8a1a1a';
+    c.beginPath(); c.arc(0, -168, 28, 0, Math.PI * 2); c.stroke();
+    poly(c, p2 ? '#ff3a2a' : '#8a1a1a', [0, -196, 10, -168, 0, -140, -10, -168]);
+    // Risse (Phase 2)
+    if (p2) {
+      limb(c, '#140c10', 4, [-60, -240, -40, -200, -56, -160, -30, -110]);
+      limb(c, '#140c10', 4, [70, -230, 50, -190, 74, -140]);
+      limb(c, '#ff5a2a', 2, [-60, -240, -40, -200, -56, -160]);
+    }
+    // Schultern
+    oval(c, STONE.md, -104, -236, 42, 30);
+    oval(c, STONE.lt, 104, -236, 42, 30);
+    oval(c, STONE.hi, 112, -250, 20, 8);
+
+    // Kopf
+    poly(c, STONE.md, [-74, -262, 74, -262, 70, -398, -70, -398]);
+    poly(c, STONE.lt, [10, -262, 74, -262, 70, -398, 14, -398]);
+    rect(c, STONE.hi, 16, -396, 52, 4);
+    // Hörner
+    poly(c, STONE.dk, [-70, -384, -54, -398, -96, -442, -128, -436, -104, -420]);
+    poly(c, STONE.lt, [70, -384, 54, -398, 96, -442, 128, -436, 104, -420]);
+    rect(c, STONE.hi, 100, -440, 22, 4);
+    // Stirnwulst, Augenhöhlen, Nase, Maul
+    rect(c, STONE.dk, -82, -356, 164, 18);
+    rect(c, STONE.hi, 0, -356, 80, 4);
+    rect(c, '#140c10', -48, -336, 34, 22);
+    rect(c, '#140c10', 14, -336, 34, 22);
+    poly(c, STONE.dk, [-8, -320, 8, -320, 14, -292, -14, -292]);
+    rect(c, '#140c10', -44, -286, 88, 20);
+    for (let i = 0; i < 6; i++) rect(c, '#d8d0c0', -40 + i * 15, -286, 6, i % 2 ? 8 : 12);
+    if (p2) {
+      limb(c, '#140c10', 4, [30, -398, 22, -360, 40, -320]);
+      limb(c, '#ff5a2a', 2, [30, -398, 22, -360]);
+    }
+
+    // vorderer Arm (Wurf / Faustschlag)
+    const a = goetzeArm(b);
+    limb(c, STONE.md, 48, [a.sx, a.sy, a.ex, a.ey]);
+    limb(c, STONE.lt, 42, [a.ex, a.ey, a.hx, a.hy]);
+    oval(c, STONE.lt, a.hx, a.hy, 34, 30);
+    oval(c, STONE.hi, a.hx + 8, a.hy - 12, 14, 8);
+    rect(c, STONE.dk, a.hx - 24, a.hy + 4, 48, 4);
+    if (b.act === 'throwWind' && b.arm > 0.3) skull(c, a.hx, a.hy - 40, 14, 0, t);
+    c.restore();
+  }
+
+  function goetzeFront(c, b, t) {
+    if (b.dead && b.dieT > 2.2) return;
+    const p2 = b.phase > 0;
+    const rise = (1 - b.introK) * 440;
+    const y = G - 325 + rise;
+    if (y > G) return;
+    // glühende Augen
+    const k = 0.75 + 0.25 * Math.sin(t * (p2 ? 9 : 4));
+    glow(c, L().fireGlow, b.x - 31, y, p2 ? 90 : 60, p2 ? 70 : 46, k);
+    glow(c, L().fireGlow, b.x + 31, y, p2 ? 90 : 60, p2 ? 70 : 46, k);
+    box(c, b.x - 38, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
+    box(c, b.x + 26, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
+    // Siegel und Glut in der Wurfhand
+    if (p2) glow(c, L().redAura, b.x, G - 168 + rise, 120, 120, 0.25 + 0.15 * Math.sin(t * 6));
+    if (b.act === 'throwWind' && b.arm > 0.3) {
+      const a = goetzeArm(b);
+      glow(c, L().fireGlow, b.x + a.hx, G + a.hy - 40, 90, 90, 1);
+    }
+    // Ankündigung des Faustschlags: Schatten am Boden
+    if (b.act === 'slamWind') {
+      c.save(); c.globalAlpha = 0.35 + 0.3 * b.fist;
+      pixEllipse(c, b.x - 196, G + 2, 40 + 30 * b.fist, 6, '#000000');
+      c.restore();
+    }
+  }
+
+  /* =========================================================
+     Spinnenkönigin
+     ========================================================= */
+  const SPIDER = { body: '#2e1a30', mid: '#4a2a4a', hi: '#6a3a64', leg: '#1e1420', legHi: '#3a2438', mark: '#c83a3a', bone: '#d8c8a0' };
+
+  function queenLegs(c, b, t, front) {
+    const f = b.facing;
+    const ground = b.ground;
+    const stuck = b.act === 'stuck';
+    const curl = b.dead ? Math.min(1, b.dieT * 0.8) : 0;
+    for (let i = 0; i < 4; i++) {
+      for (const side of front ? [1] : [-1]) {
+        const bx = b.x + f * (30 - i * 16), by = b.y + 6;
+        const spread = (i - 1.5) * 46 * f + side * 6;
+        let kx, ky, fx, fy;
+        if (ground) {
+          const ph = Math.sin(b.anim * 8 + i * 1.7 + (side > 0 ? 0 : Math.PI));
+          const walk = b.act === 'walk' ? ph * 12 : 0;
+          const wide = stuck ? 1.35 : 1;
+          fx = b.x + spread * 2.2 * wide + walk; fy = G;
+          kx = b.x + spread * 1.6 * wide; ky = b.y - 50 - (stuck ? 10 : 0) + Math.abs(walk) * 0.5;
+        } else {
+          // hängend: Beine baumeln und greifen nach unten
+          const sw = Math.sin(b.anim * 2.4 + i) * 10;
+          kx = b.x + spread * 1.4; ky = b.y - 24 + sw * 0.4;
+          fx = b.x + spread * 1.6 + sw; fy = b.y + 70 + i * 6 - Math.abs(spread) * 0.2;
+          if (b.act === 'stab') { fy = G - 10; fx = b.x + spread * 0.8; }
+        }
+        if (curl) { fx = mix(fx, b.x + spread * 0.4, curl); fy = mix(fy, b.y - 40, curl); kx = mix(kx, b.x + spread * 0.7, curl); ky = mix(ky, b.y - 70, curl); }
+        limb(c, front ? SPIDER.legHi : SPIDER.leg, 8, [bx, by, kx, ky, fx, fy]);
+        oval(c, front ? SPIDER.mid : SPIDER.leg, kx, ky, 6, 6);
+      }
+    }
+  }
+
+  function queenBody(c, b, t) {
+    const f = b.facing;
+    c.save();
+    c.translate(shakeOf(b), 0);
+    queenLegs(c, b, t, false);
+    // Hinterleib mit Sanduhr-Zeichnung und Stacheln
+    const ax = b.x - f * 54, ay = b.y - 8;
+    oval(c, SPIDER.body, ax, ay, 66, 50);
+    oval(c, SPIDER.mid, ax + 10, ay - 16, 46, 26);
+    oval(c, SPIDER.hi, ax + 20, ay - 30, 18, 8);
+    poly(c, SPIDER.mark, [ax - 14, ay - 4, ax + 14, ay - 4, ax, ay + 10, ax + 14, ay + 26, ax - 14, ay + 26, ax, ay + 10]);
+    for (let i = 0; i < 4; i++) {
+      const sx = ax - f * 40 + f * i * 22;
+      poly(c, SPIDER.bone, [sx - 5, ay - 40 + Math.abs(i - 1.5) * 4, sx + 5, ay - 40 + Math.abs(i - 1.5) * 4, sx + f * 6, ay - 62 + Math.abs(i - 1.5) * 6]);
+    }
+    // Kopfbrust mit Knochenkrone
+    const hx = b.x + f * 28, hy = b.y + 6;
+    oval(c, SPIDER.body, hx, hy, 42, 32);
+    oval(c, SPIDER.mid, hx + f * 6, hy - 12, 30, 16);
+    for (let i = 0; i < 5; i++) {
+      const cx = hx - 24 + i * 12;
+      poly(c, SPIDER.bone, [cx - 5, hy - 26, cx + 5, hy - 26, cx, hy - 44 - (i === 2 ? 10 : i % 2 ? 0 : 5)]);
+    }
+    // Giftklauen
+    const open = b.act === 'spit' || b.act === 'sprayWind' || b.act === 'stab' || b.act === 'leapWind' ? 1 : 0;
+    poly(c, '#e8dcc8', [hx + f * 30, hy + 14, hx + f * 38, hy + 14, hx + f * (44 + open * 6), hy + 40, hx + f * 32, hy + 30]);
+    poly(c, '#e8dcc8', [hx + f * 18, hy + 18, hx + f * 26, hy + 18, hx + f * (28 + open * 6), hy + 42, hx + f * 18, hy + 32]);
+    queenLegs(c, b, t, true);
+    c.restore();
+  }
+
+  function queenBack(c, b, t) {
+    // Faden ans Netzdach
+    if (b.thread && !b.dead) {
+      c.save();
+      c.strokeStyle = 'rgba(230,230,245,0.75)'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(snap(b.x - b.facing * 54), 0); c.lineTo(snap(b.x - b.facing * 54), snap(b.y - 50)); c.stroke();
+      c.restore();
+    }
+    // Netzdach über der Arena
+    c.save();
+    c.globalAlpha = 0.5;
+    c.strokeStyle = '#c8c8d8'; c.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      const x0 = Arena.l + i * 120;
+      c.beginPath(); c.moveTo(x0, 0); c.quadraticCurveTo(x0 + 60, 60, x0 + 120, 0); c.stroke();
+      c.beginPath(); c.moveTo(x0 + 60, 0); c.lineTo(x0 + 60, 40 + (i % 3) * 8); c.stroke();
+    }
+    c.restore();
+    // Schatten der Landestelle
+    if (b.shadowX !== null && b.shadowX !== undefined) {
+      const q = b.act === 'leap' ? Math.min(1, b.lt / 0.85) : 0.3;
+      c.save(); c.globalAlpha = 0.3 + 0.35 * q;
+      pixEllipse(c, b.shadowX, G + 2, 50 + 40 * q, 7, '#000000');
+      c.restore();
+      if (blinkOn(t, 6)) outlineRing(c, b.shadowX, G, 100, '#ff5a3a');
+    }
+  }
+
+  function queenFront(c, b, t) {
+    if (b.dead && b.dieT > 2) return;
+    const hx = b.x + b.facing * 52, hy = b.y + 2;
+    glow(c, L().redAura, hx, hy, 46, 30, 0.45 + 0.2 * Math.sin(t * 7));
+    for (let i = 0; i < 6; i++) box(c, hx - 10 + (i % 3) * 8 * b.facing, hy - 6 + Math.floor(i / 3) * 6, 4, 4, '#ff4a3a');
+    if (b.act === 'stuck') glow(c, L().bountyAura, b.x, b.y, 220, 120, 0.25 + 0.15 * Math.sin(t * 10));
+  }
+
+  /* =========================================================
+     Moorhydra
+     ========================================================= */
+  const HYD = { dk: '#1e2e24', md: '#2a4a3a', lt: '#3e6a4e', hi: '#6a9a6a', belly: '#8aa86a', bone: '#d8c8a0' };
+
+  function hydraNeck(c, h, w) {
+    const bx = h.bx, by = G + 14;
+    const cy = Math.min(h.y - 40, G - 120) - (h.s === 'strike' || h.s === 'stuck' ? 90 : 0);
+    const cx = mix(bx, h.x, 0.3);
+    bend(c, HYD.md, w, bx, by, cx, cy, h.x, h.y);
+    bend(c, HYD.lt, w * 0.45, bx + w * 0.15, by, cx + w * 0.2, cy - w * 0.15, h.x + 4, h.y - 6);
+    return Math.atan2(h.y - cy, h.x - cx);
+  }
+
+  function hydraHeadArt(c, h, ang, t) {
+    const k = h.main ? 1.45 : 1;
+    const white = h.flash > 0;
+    const C = (col) => (white ? '#ffffff' : col);
+    c.save();
+    c.translate(h.x, h.y);
+    const right = Math.cos(ang) >= 0;
+    c.rotate(right ? ang * 0.5 : Math.PI + (ang - Math.PI) * 0.5);
+    if (!right) c.scale(1, -1);
+    const open = h.s === 'windup' || h.s === 'breathWind' ? 1 : h.s === 'breath' ? 1.3 : h.s === 'strike' ? 0.6 : 0.15;
+    c.scale(k, k);
+    // Oberkiefer, Unterkiefer, Zähne
+    poly(c, C(HYD.md), [-26, -16, 20, -18, 52, -8, 54, 2, 10, 4, -26, 6]);
+    poly(c, C(HYD.lt), [-20, -16, 20, -18, 48, -8, 10, -10]);
+    c.save(); c.rotate(open * 0.45);
+    poly(c, C(HYD.dk), [-24, 6, 10, 6, 46, 8, 44, 16, 0, 18, -24, 14]);
+    for (let i = 0; i < 5; i++) poly(c, C('#e8e0c8'), [8 + i * 8, 7, 12 + i * 8, 7, 10 + i * 8, 1]);
+    c.restore();
+    for (let i = 0; i < 5; i++) poly(c, C('#e8e0c8'), [10 + i * 8, 3, 14 + i * 8, 3, 12 + i * 8, 9]);
+    // Kamm und Auge
+    for (let i = 0; i < 3; i++) poly(c, C(HYD.dk), [-22 + i * 12, -15, -12 + i * 12, -16, -20 + i * 12, -30 - i * 2]);
+    oval(c, C('#140c10'), 14, -9, 6, 4);
+    oval(c, C('#e8ff7a'), 15, -9, 3, 2);
+    if (h.main) for (let i = 0; i < 4; i++) poly(c, C(HYD.bone), [-18 + i * 10, -18, -10 + i * 10, -18, -14 + i * 10, -38 - (i % 2) * 8]);
+    c.restore();
+  }
+
+  function hydraBody(c, b, t) {
+    c.save();
+    c.beginPath(); c.rect(Arena.l - 40, -100, Arena.r - Arena.l + 80, G + 8 + 100); c.clip();
+    // Rumpf im Morast
+    const sink = b.dead ? b.dieT * 30 : 0;
+    oval(c, HYD.dk, 960, G + 26 + sink, 300, 70);
+    oval(c, HYD.md, 990, G + 10 + sink, 220, 40);
+    for (let i = 0; i < 7; i++) poly(c, HYD.dk, [760 + i * 64, G - 18 + sink, 784 + i * 64, G - 22 + sink, 770 + i * 64, G - 52 + sink - (i % 2) * 10]);
+    // Hälse und Köpfe (Hauptkopf zuletzt, er ist vorn)
+    for (const h of hydraAll(b)) {
+      const sev = !h.alive;
+      if (sev && h.s !== 'severed') {
+        if (h.main) continue;            // der Hauptkopf ruht in Phase 1 noch im Morast
+        // Stumpf
+        bend(c, HYD.md, h.main ? 38 : 28, h.bx, G + 14, h.bx, G - 30, h.bx + 6, G - 46);
+        oval(c, '#8a1a1a', h.bx + 6, G - 48, h.main ? 16 : 12, 8);
+        continue;
+      }
+      if (h.y > G + 50) continue;
+      const ang = hydraNeck(c, h, h.main ? 40 : 30);
+      hydraHeadArt(c, h, ang, t);
+    }
+    // trübes Wasser vor den Hälsen
+    rect(c, '#1a2a20', Arena.l - 40, G - 4, Arena.r - Arena.l + 80, 12);
+    rect(c, '#2e4a3a', Arena.l - 40, G - 4, Arena.r - Arena.l + 80, 2);
+    c.restore();
+  }
+
+  function hydraFront(c, b, t) {
+    for (const h of hydraAll(b)) {
+      if (!h.alive || h.y > G + 20) continue;
+      if (h.s === 'breathWind' || h.s === 'breath') glow(c, L().venomGlow, h.x + h.side * 40, h.y, 200, 120, 0.8);
+      if (h.s === 'stuck') glow(c, L().bountyAura, h.x, h.y, 140, 90, 0.2 + 0.12 * Math.sin(t * 10));
+      // Zielmarke des Bisses
+      if (h.s === 'windup' && blinkOn(t, 10)) outlineRing(c, h.tx, G, h.main ? 56 : 44, '#c8ff7a');
+    }
+  }
+
+  /* =========================================================
+     Kragg der Mauerbrecher
+     ========================================================= */
+  const ORC = { skin: '#5a7a3a', skinLt: '#7a9a4a', skinDk: '#3a5426', iron: '#4a4e58', ironLt: '#7a7e88', ironDk: '#2a2c34',
+    wood: '#5a3a22', woodDk: '#3a2414', boot: '#2a1a14', cloth: '#4a3a2a', hair: '#a02020', tusk: '#e8dcc8' };
+
+  function kraggBody(c, b, t) {
+    const a = b.act;
+    const low = a === 'charge' || a === 'chargeWind';
+    const stun = a === 'stunned' || b.dead;
+    const lean = a === 'bashWind' ? -0.12 : a === 'bash' ? 0.18 : low ? 0.35 : stun ? 0.25 : a === 'stagger' ? -0.15 : 0;
+    const walkPh = Math.sin((b.walkT || 0) * 7);
+    const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
+    c.save();
+    c.translate(b.x + shakeOf(b), G + sink);
+    c.scale(b.facing, 1);
+    // umgestürzt im Tod
+    if (b.dead) c.rotate(Math.min(1.35, b.dieT * 0.9) * -0.9);
+
+    // abgeworfener Schild (betäubt)
+    if (stun) {
+      poly(c, ORC.wood, [-140, -4, -40, -4, -36, -24, -136, -24]);
+      rect(c, ORC.ironLt, -140, -8, 104, 4);
+    }
+    // Beine
+    const st = low ? 18 : 0;
+    limb(c, ORC.cloth, 30, [-18, -88 + st, -26 - walkPh * 10, -40 + st * 0.5, -24 - walkPh * 14, -10]);
+    limb(c, ORC.cloth, 30, [20, -88 + st, 26 + walkPh * 10, -40 + st * 0.5, 30 + walkPh * 14, -10]);
+    rect(c, ORC.boot, -44 - walkPh * 14, -18, 38, 18);
+    rect(c, ORC.boot, 14 + walkPh * 14, -18, 40, 18);
+
+    c.save();
+    c.translate(0, -86 + st);
+    c.rotate(lean);
+    // hinterer Arm mit Hammer
+    const hamUp = a === 'hammerWind';
+    const hamDown = a === 'recover' && b.slam > 0;
+    let hx = -40, hy = -40;                      // Hand
+    if (hamUp) { hx = -30; hy = -150; }
+    else if (hamDown) { hx = 70; hy = 20; }
+    limb(c, ORC.skinDk, 22, [-36, -70, -50, -40, hx, hy]);
+    const hd = hamUp ? [-36, -230] : hamDown ? [120, 70] : [-70, 10];
+    limb(c, ORC.wood, 9, [hx, hy, hd[0], hd[1]]);
+    c.save(); c.translate(hd[0], hd[1]); c.rotate(Math.atan2(hd[1] - hy, hd[0] - hx) + Math.PI / 2);
+    rect(c, ORC.iron, -26, -16, 52, 32); rect(c, ORC.ironLt, -26, -16, 52, 6); rect(c, ORC.ironDk, -26, 12, 52, 4);
+    c.restore();
+
+    // Rumpf mit Panzer
+    poly(c, ORC.skinDk, [-44, 0, 44, 0, 52, -78, 30, -96, -30, -96, -50, -78]);
+    poly(c, ORC.skin, [0, 0, 44, 0, 52, -78, 30, -96, 0, -96]);
+    poly(c, ORC.iron, [-38, -10, 40, -10, 44, -64, -42, -64]);
+    rect(c, ORC.ironLt, 0, -64, 42, 5);
+    for (let i = 0; i < 4; i++) box(c, -30 + i * 20, -40, 4, 4, ORC.ironLt);
+    rect(c, ORC.woodDk, -44, -10, 88, 12);
+    oval(c, ORC.tusk, 0, -4, 8, 7);
+    // Schulterpanzer mit Dornen
+    oval(c, ORC.iron, 30, -88, 26, 16);
+    poly(c, ORC.ironLt, [24, -100, 34, -100, 30, -122]);
+    poly(c, ORC.ironLt, [40, -96, 48, -94, 50, -114]);
+    // Kopf
+    const hdx = low ? 54 : 18, hdy = low ? -78 : -110;
+    oval(c, ORC.skinDk, hdx, hdy, 24, 22);
+    oval(c, ORC.skin, hdx + 6, hdy - 4, 18, 16);
+    rect(c, ORC.skinDk, hdx - 6, hdy + 6, 30, 12);
+    poly(c, ORC.tusk, [hdx + 14, hdy + 8, hdx + 20, hdy + 8, hdx + 22, hdy - 6]);
+    poly(c, ORC.tusk, [hdx + 2, hdy + 8, hdx + 8, hdy + 8, hdx + 8, hdy - 4]);
+    rect(c, ORC.iron, hdx - 22, hdy - 22, 40, 10);
+    for (let i = 0; i < 5; i++) poly(c, ORC.hair, [hdx - 18 + i * 7, hdy - 22, hdx - 12 + i * 7, hdy - 22, hdx - 16 + i * 7, hdy - 38 - (i === 2 ? 6 : 0)]);
+    rect(c, stun ? '#5a5060' : '#ff3a2a', hdx + 10, hdy - 8, 6, 4);
+
+    // vorderer Arm mit Turmschild
+    if (!stun) {
+      const sx = a === 'bash' ? 88 : a === 'bashWind' ? 40 : low ? 84 : 66;
+      const sy = low ? -60 : -80;
+      limb(c, ORC.skin, 22, [30, -76, sx - 20, sy + 10]);
+      poly(c, ORC.wood, [sx - 6, sy - 66, sx + 22, sy - 60, sx + 22, sy + 70, sx - 6, sy + 76]);
+      rect(c, ORC.woodDk, sx - 6, sy - 66, 6, 142);
+      rect(c, ORC.ironLt, sx - 6, sy - 66, 28, 6);
+      rect(c, ORC.ironLt, sx - 6, sy + 66, 28, 6);
+      rect(c, ORC.ironLt, sx - 6, sy, 28, 5);
+      for (const yy of [-50, 40]) poly(c, ORC.ironLt, [sx + 22, sy + yy - 6, sx + 22, sy + yy + 6, sx + 38, sy + yy]);
+      oval(c, ORC.tusk, sx + 8, sy - 26, 9, 10);
+      box(c, sx + 4, sy - 28, 4, 4, '#140c10'); box(c, sx + 10, sy - 28, 4, 4, '#140c10');
+    }
+    c.restore();
+    c.restore();
+  }
+
+  function kraggFront(c, b, t) {
+    if (b.act === 'chargeWind' || b.act === 'charge') glow(c, L().redAura, b.x, G - 60, 200, 140, 0.4 + 0.2 * Math.sin(t * 20));
+    if (b.act === 'stunned') glow(c, L().bountyAura, b.x, G - 90, 220, 200, 0.2 + 0.1 * Math.sin(t * 8));
+  }
+
+  /* =========================================================
+     Baal
+     ========================================================= */
+  const BAALC = { skin: '#7a1a14', skinLt: '#a8301e', skinDk: '#4a0a0a', armor: '#1e1418', armorLt: '#3a2c34', gold: '#c89a3a', goldLt: '#ffd34a',
+    horn: '#e8dcc8', hornDk: '#a89880', wing: '#3a0a0e', wingLt: '#5a1418', stone: '#2a2026', stoneLt: '#4a3a40' };
+
+  // Kopf mit Hörnern (Ursprung = Kinn)
+  function baalHead(c, s, open) {
+    c.save(); c.scale(s, s);
+    poly(c, BAALC.horn, [-16, -40, -26, -52, -58, -70, -74, -100, -50, -82, -30, -62]);
+    poly(c, BAALC.horn, [16, -40, 26, -52, 58, -70, 74, -100, 50, -82, 30, -62]);
+    poly(c, BAALC.hornDk, [-26, -52, -58, -70, -50, -76, -30, -60]);
+    poly(c, BAALC.skinDk, [-24, -6, 24, -6, 28, -44, 18, -60, -18, -60, -28, -44]);
+    poly(c, BAALC.skin, [0, -6, 24, -6, 28, -44, 18, -60, 0, -60]);
+    rect(c, BAALC.skinDk, -26, -42, 52, 8);
+    rect(c, '#140608', -18, -34, 12, 6); rect(c, '#140608', 6, -34, 12, 6);
+    rect(c, '#140608', -12, -18, 24, 6 + open * 8);
+    for (let i = 0; i < 4; i++) rect(c, BAALC.horn, -10 + i * 6, -18, 3, 4);
+    // Krone aus Gold
+    for (let i = 0; i < 5; i++) poly(c, BAALC.gold, [-20 + i * 10, -58, -14 + i * 10, -58, -17 + i * 10, -72 - (i === 2 ? 8 : 0)]);
+    c.restore();
+  }
+
+  function baalWings(c, s, spread) {
+    c.save(); c.scale(s, s);
+    for (const d of [-1, 1]) {
+      poly(c, BAALC.wing, [d * 20, -150, d * (120 + spread * 60), -230, d * (190 + spread * 80), -170, d * (150 + spread * 60), -120, d * (120 + spread * 40), -60, d * 40, -90]);
+      limb(c, BAALC.wingLt, 6, [d * 20, -150, d * (120 + spread * 60), -230, d * (190 + spread * 80), -170]);
+      limb(c, BAALC.wingLt, 3, [d * (120 + spread * 60), -230, d * (150 + spread * 60), -120]);
+    }
+    c.restore();
+  }
+
+  function baalThroneArt(c, b, t, broken) {
+    const x = 960;
+    c.save();
+    c.translate(x, G);
+    if (broken) {
+      // Trümmer des Throns
+      poly(c, BAALC.stone, [-170, 0, -60, 0, -80, -150, -130, -230, -160, -120]);
+      poly(c, BAALC.stone, [60, 0, 170, 0, 150, -110, 120, -260, 90, -140]);
+      rect(c, BAALC.stoneLt, 90, -140, 40, 4);
+      c.restore();
+      return;
+    }
+    poly(c, BAALC.stone, [-160, 0, 160, 0, 150, -380, 110, -430, 70, -400, 0, -460, -70, -400, -110, -430, -150, -380]);
+    poly(c, BAALC.stoneLt, [20, 0, 160, 0, 150, -380, 110, -430, 70, -400, 20, -440]);
+    for (let i = 0; i < 5; i++) oval(c, BAALC.horn, -100 + i * 50, -360, 10, 12);
+    rect(c, BAALC.stone, -190, -180, 70, 180); rect(c, BAALC.stone, 120, -180, 70, 180);
+    rect(c, BAALC.stoneLt, 120, -180, 70, 8); rect(c, BAALC.stoneLt, -190, -180, 70, 8);
+    rect(c, BAALC.gold, -120, -122, 240, 10);
+    c.restore();
+  }
+
+  function baalSeated(c, b, t) {
+    const x = b.x;
+    c.save();
+    c.translate(x, G);
+    baalWings(c, 1, 0.2 + 0.05 * Math.sin(t * 1.5));
+    // Beine
+    limb(c, BAALC.skinDk, 34, [-50, -126, -70, -60, -66, -6]);
+    limb(c, BAALC.skinDk, 34, [50, -126, 70, -60, 66, -6]);
+    rect(c, '#140608', -90, -14, 46, 14); rect(c, '#140608', 44, -14, 46, 14);
+    rect(c, BAALC.armor, -80, -150, 160, 34);
+    // Rumpf
+    poly(c, BAALC.skinDk, [-70, -130, 70, -130, 84, -270, 40, -300, -40, -300, -84, -270]);
+    poly(c, BAALC.skin, [0, -130, 70, -130, 84, -270, 40, -300, 0, -300]);
+    for (let i = 0; i < 3; i++) rect(c, BAALC.skinDk, -40, -170 - i * 30, 80, 4);
+    poly(c, BAALC.armor, [-90, -270, 90, -270, 70, -310, -70, -310]);
+    rect(c, BAALC.gold, -90, -272, 180, 6);
+    // rechter Arm auf der Lehne, linker hebt die Höllenkugel
+    limb(c, BAALC.skinDk, 30, [80, -270, 140, -210, 150, -170]);
+    oval(c, BAALC.skin, 150, -168, 18, 16);
+    const hk = b.hand;
+    const hx = mix(-150, -120, hk), hy = mix(-170, -290, hk);
+    limb(c, BAALC.skinDk, 30, [-80, -270, mix(-140, -150, hk), mix(-210, -260, hk), hx, hy]);
+    oval(c, BAALC.skin, hx, hy, 18, 16);
+    c.translate(0, -300);
+    baalHead(c, 1.25, 0);
+    c.restore();
+  }
+
+  function baalWarriorArt(c, b, t) {
+    const a = b.act;
+    const walkPh = Math.sin((b.walkT || 0) * 6);
+    c.save();
+    c.translate(b.x + shakeOf(b), b.y);
+    c.scale(b.facing, 1);
+    if (b.dead) c.rotate(-Math.min(1.2, b.dieT * 0.6));
+    baalWings(c, 0.62, a === 'stagger' ? 0.6 : 0);
+    // Beine mit Hufen
+    limb(c, BAALC.skinDk, 24, [-16, -110, -24 - walkPh * 10, -56, -18 - walkPh * 14, -10]);
+    limb(c, BAALC.skinDk, 24, [16, -110, 24 + walkPh * 10, -56, 22 + walkPh * 14, -10]);
+    rect(c, '#140608', -32 - walkPh * 14, -12, 26, 12); rect(c, '#140608', 10 + walkPh * 14, -12, 26, 12);
+    c.save();
+    c.translate(0, -108);
+    c.rotate(a === 'stagger' ? -0.25 : a === 'combo' ? 0.12 : a === 'stompWind' ? -0.1 : 0);
+    // hinterer Arm
+    limb(c, BAALC.skinDk, 18, [-26, -84, -40, -40, -30, -10]);
+    // Rumpf
+    rect(c, BAALC.armor, -34, -14, 68, 20);
+    rect(c, BAALC.gold, -34, -14, 68, 4);
+    poly(c, BAALC.skinDk, [-32, -10, 32, -10, 42, -84, 20, -100, -20, -100, -42, -84]);
+    poly(c, BAALC.skin, [0, -10, 32, -10, 42, -84, 20, -100, 0, -100]);
+    rect(c, BAALC.skinDk, -20, -50, 40, 3); rect(c, BAALC.skinDk, -20, -66, 40, 3);
+    poly(c, BAALC.armor, [-48, -84, 48, -84, 36, -106, -36, -106]);
+    rect(c, BAALC.gold, -48, -86, 96, 4);
+    // Kopf
+    c.save(); c.translate(6, -102); baalHead(c, 0.75, a === 'stompWind' || a === 'rowWind' ? 1 : 0); c.restore();
+    // Schwertarm
+    let ang = 0.3;                               // Schwertwinkel (0 = waagerecht nach vorn)
+    if (a === 'comboWind') ang = -2.0 + (b.combo % 2) * 0.4;
+    else if (a === 'combo') ang = 0.9;
+    else if (a === 'rowWind') ang = -1.4;
+    else if (a === 'stagger') ang = 1.6;
+    const sx = 30 + Math.cos(ang) * 30, sy = -70 + Math.sin(ang) * 30;
+    limb(c, BAALC.skin, 18, [28, -80, sx, sy]);
+    c.save(); c.translate(sx, sy); c.rotate(ang);
+    rect(c, BAALC.gold, -4, -10, 8, 20);
+    poly(c, '#2a1418', [4, -6, 120, -3, 132, 0, 120, 3, 4, 6]);
+    poly(c, '#ff5a1e', [10, -3, 118, -1, 126, 0, 118, 1, 10, 3]);
+    c.restore();
+    c.restore();
+    c.restore();
+  }
+
+  function baalColossusArt(c, b, t) {
+    const off = b.slump * (BAAL.heartLo - BAAL.heartHi) + (1 - (b.rise === undefined ? 1 : b.rise)) * 200 + (b.dead ? b.dieT * b.dieT * 26 : 0);
+    c.save();
+    c.beginPath(); c.rect(Arena.l - 40, -100, Arena.r - Arena.l + 80, G + 8 + 100); c.clip();
+    c.translate(960 + shakeOf(b), G + off);
+    baalWings(c, 1.8, 0.4 + 0.08 * Math.sin(t * 1.2));
+    // Rumpf (der Unterleib steckt im Boden)
+    poly(c, BAALC.skinDk, [-200, 40, 200, 40, 230, -260, 150, -340, -150, -340, -230, -260]);
+    poly(c, BAALC.skin, [0, 40, 200, 40, 230, -260, 150, -340, 0, -340]);
+    for (let i = 0; i < 4; i++) rect(c, BAALC.skinDk, -110, -60 - i * 42, 220, 6);
+    // Brustkorb mit offenem Herzen
+    poly(c, BAALC.armor, [-150, -300, 150, -300, 120, -360, -120, -360]);
+    rect(c, BAALC.gold, -150, -302, 300, 8);
+    oval(c, '#2a0608', 0, -248, 46, 40);
+    for (let i = -2; i <= 2; i++) limb(c, BAALC.horn, 6, [i * 18, -290, i * 22, -248, i * 18, -206]);
+    // Kopf
+    c.save(); c.translate(0, -352); baalHead(c, 2.6, b.act === 'orbWind' ? 1 : 0.3); c.restore();
+    // Arme zu den Fäusten
+    for (const f of b.fists) {
+      const sx = f.side * 210, sy = -300;
+      let fx = f.side * 280, fy = -150;
+      if (f.s === 'raise') { fx = f.x - 960; fy = -330 - off * 0; }
+      else if (f.s === 'stuck') { fx = f.x - 960; fy = -36 - off; }
+      const ex = (sx + fx) / 2 + f.side * 60, ey = Math.min(sy, fy) - 20 + (f.s === 'stuck' ? 60 : 0);
+      limb(c, BAALC.skinDk, 64, [sx, sy, ex, ey]);
+      limb(c, BAALC.skin, 56, [ex, ey, fx, fy]);
+      oval(c, BAALC.skin, fx, fy, 50, 42);
+      oval(c, BAALC.skinLt, fx + 14, fy - 16, 22, 12);
+      for (let i = 0; i < 4; i++) rect(c, BAALC.skinDk, fx - 34 + i * 18, fy + 14, 4, 18);
+      rect(c, BAALC.gold, fx - 40, fy - 44, 80, 8);
+    }
+    c.restore();
+  }
+
+  function baalBody(c, b, t) {
+    if (b.form === 'throne') {
+      // Thron etwas kleiner, damit die Anzeigen oben frei bleiben (BAAL.seat)
+      c.save(); c.translate(960, G); c.scale(BAAL.seat, BAAL.seat); c.translate(-960, -G);
+      baalThroneArt(c, b, t, false); baalSeated(c, b, t);
+      c.restore();
+      return;
+    }
+    baalThroneArt(c, b, t, true);
+    if (b.form === 'warrior') baalWarriorArt(c, b, t);
+    else baalColossusArt(c, b, t);
+  }
+
+  function baalFront(c, b, t) {
+    if (b.dead && b.dieT > 3.2) return;
+    if (b.form === 'throne') {
+      const s = BAAL.seat, ey = G - 333 * s;
+      glow(c, L().fireGlow, b.x - 15 * s, ey, 40, 26, 0.9); glow(c, L().fireGlow, b.x + 15 * s, ey, 40, 26, 0.9);
+      box(c, b.x - 20 * s, ey - 4, 8, 6, '#ffd34a'); box(c, b.x + 10 * s, ey - 4, 8, 6, '#ffd34a');
+      if (b.hand > 0.3) glow(c, L().fireGlow, b.x - 120 * s, G - 290 * s, 120, 120, b.hand);
+    } else if (b.form === 'warrior') {
+      if (b.act === 'stagger') glow(c, L().bountyAura, b.x, G - 110, 220, 260, 0.25 + 0.12 * Math.sin(t * 9));
+      if (b.act === 'combo') H.drawTrail(c, b.x + b.facing * 20, G - 170, b.facing > 0 ? -1.2 : Math.PI - 0.8, b.facing > 0 ? 0.8 : Math.PI + 1.2, 0.9, '255,110,40', 110);
+      glow(c, L().fireGlow, b.x + b.facing * 80, G - 150, 160, 60, 0.6 + 0.2 * Math.sin(t * 20));
+    } else {
+      const hy = baalHeartY(b) + (b.dead ? b.dieT * b.dieT * 26 : 0);
+      const beat = 0.7 + 0.3 * Math.abs(Math.sin(t * (b.act === 'stunned' ? 9 : 4)));
+      glow(c, L().redAura, 960, hy, 150 * beat, 140 * beat, 0.9);
+      pixEllipse(c, 960, hy, 22 * beat, 24 * beat, '#ff3a2a');
+      pixEllipse(c, 956, hy - 4, 10 * beat, 10 * beat, '#ffb35a');
+      // Schatten der erhobenen Faust
+      for (const f of b.fists) {
+        if (f.s !== 'raise') continue;
+        c.save(); c.globalAlpha = 0.45; pixEllipse(c, f.x, G + 2, 70, 8, '#000000'); c.restore();
+        if (blinkOn(t, 8)) outlineRing(c, f.x, G, 84, '#ff5a3a');
+      }
+      for (const f of b.fists) if (f.s === 'stuck') glow(c, L().bountyAura, f.x, G - 30, 160, 80, 0.2 + 0.1 * Math.sin(t * 8));
+    }
+  }
+
+  /* ---------------- Verteiler ---------------- */
+  const ART = {
+    ruins: { body: goetzeBody, front: goetzeFront },
+    forest: { body: queenBody, back: queenBack, front: queenFront },
+    swamp: { body: hydraBody, front: hydraFront },
+    cave: { body: kraggBody, front: kraggFront },
+    hell: { body: baalBody, front: baalFront },
+  };
+
+  /* ---------------- Geschosse ---------------- */
+  function shot(c, s, t) {
+    const x = s.x, y = s.y;
+    switch (s.kind) {
+      case 'skull':
+        glow(c, L().fireGlow, x, y, 70, 70, 0.8 + 0.2 * Math.sin(t * 25));
+        c.save(); c.globalCompositeOperation = 'lighter';
+        H.flame(c, x - Math.sign(s.vx || 1) * 8, y - 6, 10, 26, Math.sin(t * 20) * 3, 'rgba(255,120,40,0.7)');
+        c.restore();
+        skull(c, snap(x), snap(y), s.r, s.mode === 'roll' ? s.spin * 0.3 : s.spin * 0.1, t);
+        if (s.mode === 'back') glow(c, L().bountyAura, x, y, 80, 80, 1);
+        break;
+      case 'spike':
+        c.save(); c.translate(snap(x), snap(y)); c.rotate(s.spin * 0.3);
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          poly(c, '#c8ccd8', [Math.cos(a - 0.25) * 12, Math.sin(a - 0.25) * 12, Math.cos(a) * 24, Math.sin(a) * 24, Math.cos(a + 0.25) * 12, Math.sin(a + 0.25) * 12]);
+        }
+        oval(c, '#2a2830', 0, 0, 14, 14); oval(c, '#5a5868', -4, -4, 6, 6);
+        c.restore();
+        break;
+      case 'orb': {
+        const k = 0.8 + 0.2 * Math.sin(t * 30);
+        glow(c, L().fireGlow, x, y, 110 * k, 110 * k, 1);
+        pixEllipse(c, x, y, 15, 15, '#a01a0a');
+        pixEllipse(c, x, y, 12, 12, '#ff5a1e');
+        pixEllipse(c, x - 2, y - 2, 8, 8, '#ffa030');
+        pixEllipse(c, x - 3, y - 3, 3, 3, '#ffffff');
+        if (s.mode === 'back') glow(c, L().bountyAura, x, y, 90, 90, 1);
+        break;
+      }
+      case 'venom':
+        glow(c, L().venomGlow, x, y, 60, 60);
+        pixEllipse(c, x, y, 10, 10, '#3a6a1a');
+        pixEllipse(c, x, y, 7, 7, '#7ac83a');
+        pixEllipse(c, x - 2, y - 2, 3, 3, '#c8ff7a');
+        if (s.tx !== undefined) {   // Zielmarke
+          const mc = Math.floor(t * 10) % 2 ? '#b8ff7a' : '#5a9a2a';
+          box(c, s.tx - 18, G - 2, 8, 2, mc); box(c, s.tx + 10, G - 2, 8, 2, mc); box(c, s.tx - 2, G - 4, 4, 4, mc);
+        }
+        break;
+      case 'web':
+        pixEllipse(c, x, y, 12, 12, '#6a6a7a');
+        pixEllipse(c, x, y, 9, 9, '#e8e8f0');
+        box(c, x - 1, y - 14, 2, 28, '#ffffff'); box(c, x - 14, y - 1, 28, 2, '#ffffff');
+        break;
+      case 'egg':
+        pixEllipse(c, x, y, 14, 16, '#c8c0a8');
+        pixEllipse(c, x + 3, y - 4, 6, 6, '#e8e0c8');
+        break;
+    }
+  }
+
+  /* ---------------- Gefahren ---------------- */
+  function hazard(c, h, t, warnOnly) {
+    const blink = Math.floor(t * 12) % 2;
+    switch (h.kind) {
+      case 'rubble': {
+        if (h.t < 0) break;
+        const q = clamp(h.t / RUBBLE.warn, 0, 1);
+        c.save(); c.globalAlpha = 0.25 + 0.45 * q;
+        pixEllipse(c, h.x, G + 2, 14 + 18 * q, 5, '#000000');
+        c.restore();
+        if (blink && q > 0.4) outlineRing(c, h.x, G, RUBBLE.w / 2 + 6, '#ffb35a');
+        if (warnOnly) break;
+        if (q > 0.6) {
+          const fy = mix(-40, G - 18, (q - 0.6) / 0.4);
+          const col = h.cave ? ['#4a4248', '#6a5e60'] : ['#4a4450', '#6a6270'];
+          if (h.cave) { poly(c, col[0], [h.x - 14, fy - 30, h.x + 14, fy - 30, h.x, fy + 18]); poly(c, col[1], [h.x, fy - 30, h.x + 14, fy - 30, h.x + 2, fy + 10]); }
+          else { pixEllipse(c, h.x, fy, 18, 16, col[0]); pixEllipse(c, h.x + 4, fy - 4, 9, 7, col[1]); }
+        }
+        break;
+      }
+      case 'webzone': {
+        if (warnOnly) break;
+        const a = h.t > h.life - 0.6 ? (h.life - h.t) / 0.6 : Math.min(1, h.t * 4);
+        c.save(); c.globalAlpha *= Math.max(0, a) * 0.8;
+        c.strokeStyle = '#e8e8f0'; c.lineWidth = 2;
+        for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(snap(h.x), G - 2); c.lineTo(snap(h.x + i * 18), G - 2 - (3 - Math.abs(i)) * 4); c.stroke(); }
+        box(c, h.x - 56, G - 2, 112, 2, '#c8c8d8');
+        c.restore();
+        break;
+      }
+      case 'egg': {
+        const q = h.t / h.fuse;
+        const wob = Math.sin(t * (10 + q * 30)) * (2 + q * 4);
+        pixEllipse(c, h.x + wob, G - 14, 14, 16, '#c8c0a8');
+        pixEllipse(c, h.x + wob + 3, G - 18, 6, 6, '#e8e0c8');
+        if (q > 0.5) box(c, h.x + wob - 6, G - 20, 12, 2, '#7ab03a');
+        break;
+      }
+      case 'breath': {
+        if (h.t < h.warn) {
+          if (blink) { c.save(); c.globalAlpha = 0.25; box(c, h.l, G - 4, h.r - h.l, 6, '#9ae05a'); c.restore(); }
+        } else if (!warnOnly) {
+          c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.18;
+          box(c, h.l, G - 170, h.r - h.l, 170, '#5aa03a');
+          c.restore();
+        }
+        break;
+      }
+      case 'lava': {
+        if (warnOnly || h.w <= 0) break;
+        const x0 = h.side < 0 ? Arena.l - 40 : Arena.r - h.w, w = h.w + 40;
+        glow(c, L().fireGlow, h.side < 0 ? Arena.l + h.w / 2 : Arena.r - h.w / 2, G - 10, h.w * 2 + 60, 80, 0.7 + 0.2 * Math.sin(t * 3));
+        box(c, x0, G - 6, w, 20, '#a01a0a');
+        box(c, x0, G - 6, w, 6, blink ? '#ff7a2a' : '#ff5a1e');
+        for (let i = 0; i < w; i += 28) box(c, x0 + i + ((t * 40 + i) % 20), G - 4, 10, 2, '#ffe080');
+        // gezackte Kante
+        const ex = h.side < 0 ? Arena.l + h.w : Arena.r - h.w;
+        for (let i = 0; i < 4; i++) box(c, ex - (h.side < 0 ? 0 : 8) + Math.sin(t * 4 + i) * 4, G - 10 - i * 4, 8, 4, '#ffb35a');
+        break;
+      }
+    }
+  }
+
+  return {
+    body(c, b, t) { const a = ART[b.id]; if (a && a.body) a.body(c, b, t); },
+    back(c, b, t) { const a = ART[b.id]; if (a && a.back) a.back(c, b, t); },
+    front(c, b, t) { const a = ART[b.id]; if (a && a.front) a.front(c, b, t); },
+    shot, hazard,
+  };
+}

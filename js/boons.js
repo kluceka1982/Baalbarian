@@ -2,9 +2,9 @@
 
 /* =========================================================
    Blutsegen: nach jeder Welle wählt der Barbar 1 aus 3 Gaben.
-   Gewöhnliche Segen sind stapelbar (bis max), seltene gibt es
-   nur nach Champion-Wellen (alle 5 Wellen), jeweils einmal.
-   Alles gilt nur für den laufenden Durchlauf (Player.reset).
+   Gewöhnliche Segen sind stapelbar (bis max, in New Game+ höher), seltene gibt es
+   nur nach Bossen (alle 5 Wellen), jeweils einmal.
+   Alles gilt für den laufenden Lauf, auch über New Game+ (Player.carryOver).
    Texte: boon.<id>.name / boon.<id>.desc in js/i18n.js,
    Platzhalter aus desc() – Zahlen über fmtInt / fmtDec1.
    ========================================================= */
@@ -41,7 +41,7 @@ const BOONS = {
   fleet:    { max: 3, desc: () => ({ n: fmtInt(8) }), apply(m) { m.speed += 0.08; } },
   rift:     { max: 3, desc: () => ({ n: fmtInt(1), k: fmtInt(10) }), apply(m) { m.smashCdCut += 1; m.smashRadius += 0.1; } },
 
-  /* ---- selten (nach Champion-Wellen) ---- */
+  /* ---- selten (nach Bossen) ---- */
   storm:    { rare: true, max: 1, desc: () => ({ n: fmtInt(35) }), apply(m) { m.whirlRadius += 0.35; m.whirlHits = 4; } },
   mirror:   { rare: true, max: 1, desc: () => ({}), apply(m) { m.mirror = true; } },
   quake:    { rare: true, max: 1, desc: () => ({}), apply(m) { m.quake = true; } },
@@ -52,20 +52,22 @@ const BOONS = {
 
   /* ---- Ersatz, wenn nichts mehr übrig ist ---- */
   offering: { fallback: true, max: Infinity, desc: () => ({ n: fmtInt(30), s: fmtInt(500) }),
-    apply(m, p, g) { healPlayer(g, p.maxHp * 0.3, 16, 1.4); g.score += 500; } },
+    apply(m, p, g) { healPlayer(g, p.maxHp * 0.3, 16, 1.4); addScore(g, 500); } },
 };
 
 const Boons = {
   stack(p, id) { return p.mods.stacks[id] || 0; },
+  // Obergrenze: stapelbare gewöhnliche Segen erhalten je New-Game+-Stufe eine weitere
+  max(id) { const b = BOONS[id]; return b.rare || !Number.isFinite(b.max) ? b.max : b.max + ngLevel(); },
 
   available(p, rare) {
     return Object.keys(BOONS).filter((id) => {
       const b = BOONS[id];
-      return !b.fallback && !!b.rare === rare && this.stack(p, id) < b.max;
+      return !b.fallback && !!b.rare === rare && this.stack(p, id) < this.max(id);
     });
   },
 
-  // bis zu drei verschiedene Segen; selten nach Champion-Wellen, notfalls mit gewöhnlichen aufgefüllt
+  // bis zu drei verschiedene Segen; selten nach Bossen, notfalls mit gewöhnlichen aufgefüllt
   roll(p, rare) {
     const shuffle = (a) => {
       for (let i = a.length - 1; i > 0; i--) {

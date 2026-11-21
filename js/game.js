@@ -4,7 +4,10 @@
    Spielzustand, Zustandsmaschine & Spielschleife
    INTRO (Studio-Logo, nur beim Start) → TITLE (Hauptmenü) → SELECT (Barbar wählen) → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER (Menü)
    PLAYING → BOON (Segenswahl nach jeder Welle) → PLAYING
-   nach Champion-Wellen: BOON → PLAYING mit Händler ⇄ SHOP → nächste Welle
+   nach der 5. Welle eines Abschnitts: BOON → Bosskampf (g.stage 'boss', js/bosses.js)
+   → seltener Segen → PLAYING mit Händler ⇄ SHOP → Tor → nächster Abschnitt
+   nach Baal: CREDITS (Abspann, js/credits.js) → [ENDING: Wahl nach NG+2] → VICTORY
+   (Namenseingabe) → SCORES → VICTORY-Menü: New Game+ (max. NG+2) oder Hauptmenü
    Untermenüs: OPTIONS (aus Titel/Pause) → BINDINGS, SCORES, CONTROLS (nur ansehen) – Menüs in js/menu.js
    ========================================================= */
 
@@ -53,6 +56,19 @@ const g = {
   confirm: false,       // Pause: Rückfrage „Lauf aufgeben?“ offen
   bind: { row: 0, col: 0, capturing: false },   // Auswahl im Belegungsmenü; Zeile 0 = Modus
   hero: heroId(Store.get('baalbarian.hero', 'sword')),   // gewählter Barbar (HEROES in js/config.js)
+  // Bosse & New Game+
+  stage: 'wave',        // 'wave' = Wellen, 'boss' = Bosskampf, 'after' = Boss besiegt (Segen, Händler, Tor)
+  boss: null,           // laufender Boss (js/bosses.js)
+  ng: 0,                // New-Game+-Stufe (0 = erster Durchlauf, höchstens NG_MAX)
+  clears: 0,            // vollendete Durchläufe dieses Laufs (Abspann gesehen)
+  runId: '',            // Kennung des Laufs für die Ruhmeshalle (ein Eintrag je Lauf)
+  runName: null,        // Name, unter dem der Lauf schon eingetragen ist
+  runTime: 0,           // gespielte Zeit des Laufs (s)
+  bossesSlain: [],      // besiegte Bosse dieses Durchlaufs: [{ id, time }]
+  bossStart: 0,         // runTime beim Beginn des laufenden Bosskampfs
+  ending: null,         // nach NG+2 gewähltes Ende: 'throne' | 'shatter'
+  credits: null,        // Abspann: { t, kind: 'normal' | 'throne' | 'shatter' } (js/credits.js)
+  trueEnd: Store.get('baalbarian.trueEnd', null),   // wahres Ende schon einmal erreicht (Abzeichen im Titel)
 
   tokensFree() {
     let used = 0;
@@ -73,10 +89,12 @@ function setState(s) {
   g.state = s; g.stateT = 0;
   if (s === 'TITLE') g.biome = 'ruins';          // Titelbild zeigt immer die Ruinen
   g.mosaicT = Render.MOSAIC_DUR;
-  if (s !== 'GAME_OVER') Input.typing = false;
+  if (s !== 'GAME_OVER' && s !== 'VICTORY') Input.typing = false;
   // frisch geöffnete Menüs beginnen oben, Rückkehr aus Untermenüs behält die Auswahl
   if (s === 'PAUSED') { g.confirm = false; if (prev === 'PLAYING') g.menuSel.pause = 0; }
   if (s === 'GAME_OVER' && prev !== 'SCORES') g.menuSel.over = 0;
+  if (s === 'VICTORY' && prev !== 'SCORES') g.menuSel.victory = 0;
+  if (s === 'ENDING') g.menuSel.ending = 0;
   canvas.style.cursor = s === 'PLAYING' ? 'none' : '';   // Zeiger nur in Menüs
 }
 
@@ -202,20 +220,40 @@ function updateNameEntry() {
       en.name += ch;
     }
   }
+  const from = g.state;      // GAME_OVER oder VICTORY
   if (Input.wasPressed(KEYS.start)) {
     const name = Scores.sanitizeName(en.name);
     Store.set('baalbarian.name', name);
-    g.newRank = Scores.add({
-      name, score: g.score, wave: g.wave, kills: g.kills, combo: g.bestMult, hero: g.player.hero, date: new Date().toISOString(),
-    });
+    g.runName = name;
+    g.newRank = Scores.upsert(runEntry(name));
     g.entry = null;
     Sfx.select();
-    openScores('GAME_OVER');
+    openScores(from);
   } else if (Input.wasPressed(KEYS.back)) {
     g.entry = null;
     Sfx.select();
-    openScores('GAME_OVER');
+    openScores(from);
   }
+}
+
+// Eintrag dieses Laufs für die Ruhmeshalle
+function runEntry(name) {
+  return {
+    name, score: g.score, wave: g.wave, kills: g.kills, combo: g.bestMult, hero: g.player.hero, date: new Date().toISOString(),
+    runId: g.runId, clears: g.clears, ending: g.ending,
+  };
+}
+
+// Lauf eintragen (Tod oder Abspann). Steht er schon in der Ruhmeshalle (New Game+), wird der Eintrag
+// still aktualisiert; sonst fragt die Namenseingabe, sofern die Punkte reichen.
+function recordRun() {
+  g.entry = null; g.newRank = -1;
+  if (g.practice) { g.newRecord = false; return; }
+  g.newRecord = g.score > g.highscore;
+  if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
+  if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
+  if (g.runName !== null && Scores.findRun(g.runId)) g.newRank = Scores.upsert(runEntry(g.runName));
+  else if (Scores.qualifies(g.score)) g.entry = { name: Store.get('baalbarian.name', ''), rank: Scores.rankFor(g.score) + 1 };
 }
 
 function importDone(n) {
@@ -227,45 +265,99 @@ function importDone(n) {
 }
 
 /* ---------- Durchlauf / Wellen ---------- */
+// Punkte samt New-Game+-Faktor; gibt die gutgeschriebenen Punkte zurück
+function addScore(g, n) {
+  const pts = Math.round(n * ngOf(g.ng).score);
+  g.score += pts;
+  return pts;
+}
+
+// Arena für einen neuen Durchlauf räumen (Lauf-Beginn und New Game+)
+function clearRunWorld() {
+  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
+  g.boss = null; g.stage = 'wave'; Arena.reset();
+  g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
+  g.comboHits = 0;
+  g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
+  g.showHelp = false;
+  g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
+  g.event = null; g.eventBag = []; g.eventWave = 0; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
+  g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
+  g.coins = []; g.merchant = null; g.gate = null; g.shopSel = 0; g.shopFlash = null;
+  g.bossesSlain = []; g.credits = null;
+}
+
 function resetRun() {
   g.player.reset();
-  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
-  g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
-  g.score = 0; g.comboHits = 0; g.bestMult = 1; g.kills = 0; g.perfectBlocks = 0;
-  g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
-  g.newRecord = false; g.showHelp = false;
+  clearRunWorld();
+  g.score = 0; g.bestMult = 1; g.kills = 0; g.perfectBlocks = 0;
+  g.newRecord = false;
   g.hintT = 8;
-  g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
-  g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT;
-  g.event = null; g.eventBag = []; g.eventWave = 0; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
+  g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0;
+  g.ng = START_NG; g.clears = START_NG; g.ending = null;
+  g.runId = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  g.runName = null; g.runTime = 0;
   g.forceEvent = START_EVENT;
-  g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
-  g.gold = START_GOLD; g.coins = []; g.merchant = null; g.gate = null; g.shopSel = 0; g.shopFlash = null;
-  startWave(START_WAVE, 2.6);
+  g.gold = START_GOLD;
   setState('PLAYING');
+  if (START_CREDITS) { startCredits(START_CREDITS === 2 ? 'ending' : 'normal'); return; }
+  if (START_BOSS) {
+    // Testlauf: direkt zum Boss des gewählten Abschnitts
+    const b = BIOME[START_BOSS];
+    g.wave = BOSS_IDS.indexOf(START_BOSS) * 5 + 5;
+    g.biome = g.nextBiome = b.id;
+    Render.prepare(b.id);
+    startBoss();
+    return;
+  }
+  startWave(START_WAVE, 2.6);
+}
+
+// New Game+: der Lauf geht weiter – Segen, Gold, Ausrüstung und Punkte bleiben, die Welt wird härter
+function startNewGamePlus() {
+  g.ng = Math.min(NG_MAX, g.ng + 1);
+  g.player.carryOver();
+  clearRunWorld();
+  g.ending = null;
+  g.hintT = 0;
+  g.newRank = -1;
+  setState('PLAYING');
+  g.mosaicT = Render.MOSAIC_DUR;
+  Render.prepare('ruins');
+  g.banners.push({ title: tr('ng.title', { n: g.ng }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
+  startWave(1, 5.2);
 }
 
 // Test-Hilfen (zählen nicht für Rekorde): index.html?wave=16 beginnt in Welle 16,
-// ?gold=500 mit 500 Gold, ?event=fog erzwingt ein Wellen-Ereignis in der ersten Welle
+// ?gold=500 mit 500 Gold, ?event=fog erzwingt ein Wellen-Ereignis in der ersten Welle,
+// ?boss=swamp beginnt beim Boss eines Abschnitts (ruins, forest, swamp, cave, hell),
+// ?ng=1 / ?ng=2 spielt in New Game+, ?credits=1 zeigt den Abspann (2 = Wahl des wahren Endes)
 const urlInt = (name, lo, hi, def) => {
   const n = parseInt(new URLSearchParams(location.search).get(name), 10);
   return Number.isFinite(n) ? clamp(n, lo, hi) : def;
 };
-const START_WAVE = urlInt('wave', 1, 999, 1);
+const START_WAVE = urlInt('wave', 1, LAST_WAVE, 1);
 const START_GOLD = urlInt('gold', 0, 99999, 0);
 const START_EVENT = (() => {
   const id = new URLSearchParams(location.search).get('event');
   return id && WAVE_EVENTS[id] ? id : null;
 })();
+const START_BOSS = (() => {
+  const id = new URLSearchParams(location.search).get('boss');
+  return id && BOSS_IDS.includes(id) ? id : null;
+})();
+const START_NG = urlInt('ng', 0, NG_MAX, 0);
+const START_CREDITS = urlInt('credits', 0, 2, 0);
 
 function startWave(n, intro) {
   g.wave = n;
+  g.stage = 'wave';
   g.event = g.forceEvent || pickEvent(n, g);
   g.forceEvent = null;
   if (g.event) g.eventWave = n;
   const ev = waveEvent(g);
-  g.diff = ev && ev.diff ? ev.diff(waveDifficulty(n)) : waveDifficulty(n);
-  g.queue = buildWave(n, ev);
+  g.diff = ev && ev.diff ? ev.diff(waveDifficulty(n, g.ng)) : waveDifficulty(n, g.ng);
+  g.queue = buildWave(n, ev, g.ng);
   g.bountyCaught = false;
   g.waveDamaged = false;
   g.spawnT = 0.2;
@@ -299,7 +391,7 @@ function enterBiome(id) {
 function waveCleared() {
   const p = g.player;
   const flawless = !g.waveDamaged;
-  if (flawless) g.score += 500;
+  if (flawless) addScore(g, 500);
   // nach einer Ereignis-Welle heilt Baal zusätzlich (eine gemeinsame Heilzahl)
   healPlayer(g, p.maxHp * (p.mods.waveHeal + (g.event ? EVENT_HEAL : 0)), 16, 1.2);
   g.banners.push({
@@ -316,14 +408,14 @@ function waveCleared() {
   // Wellen-Ereignis überstanden: Belohnung (Kopfgeld nur, wenn das Ziel erlegt wurde)
   const ev = waveEvent(g);
   if (ev && (!ev.bounty || g.bountyCaught)) {
-    if (ev.score) g.score += ev.score;
+    if (ev.score) addScore(g, ev.score);
     if (ev.bounty) g.bonusBoon = true;
     const tx = clamp(p.x, g.cam.x + 320, g.cam.x + VIEW_W - 320);
     fxText(g, tx, p.y - 150, tr('event.' + g.event + '.reward', { n: fmtInt(ev.score || 0) }), '#d8a0ff', 16, 2.2);
   }
   g.event = null;
-  // nach dem Banner: Blutsegen wählen (nach Champion-Wellen selten), dann nächste Welle
-  g.boonRare = g.wave % 5 === 0;
+  // nach dem Banner: Blutsegen wählen (selten gibt es sie nur nach Bossen), dann nächste Welle oder der Boss
+  g.boonRare = false;
   g.boonChoices = Boons.roll(p, g.boonRare);
   g.boonSel = 0;
   g.boonT = 1.4;
@@ -365,9 +457,49 @@ function chooseBoon(i) {
   }
   g.boonExtra = false;
   setState('PLAYING');
-  // Abschnittsende (Champion-Welle): erst der Händler, dann die nächste Welle
-  if (g.wave % 5 === 0) summonMerchant();
+  // Abschnittsende: nach der 5. Welle der Boss, nach dem Boss Händler und Tor, sonst die nächste Welle
+  if (g.stage === 'after') summonMerchant();
+  else if (g.wave % 5 === 0) startBoss();
   else startWave(g.wave + 1, 2.2);
+}
+
+/* ---------- Bosskampf (js/bosses.js) ---------- */
+function startBoss() {
+  const p = g.player, id = BOSS_IDS[clamp(Math.ceil(g.wave / 5) - 1, 0, BOSS_IDS.length - 1)];
+  g.stage = 'boss';
+  g.queue = []; g.enemies = []; g.arrows = []; g.hazards = [];
+  g.event = null;
+  g.diff = waveDifficulty(g.wave, g.ng);
+  Arena.set(BOSS.arena[0], BOSS.arena[1]);
+  p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.slowT = 0;
+  p.buffer = null; p.attack = null; p.dodge = null; p.smash = null;
+  g.cam.x = Arena.l;
+  for (const c of g.coins) c.pull = true;
+  healPlayer(g, p.maxHp, 18, 1.6);              // vor jedem Boss: volle Heilung
+  g.boss = new Boss(id, g);
+  g.bossStart = g.runTime;
+  g.bossTip = 11;                                // Taktik-Hinweis über der Bossleiste
+  g.mosaicT = Render.MOSAIC_DUR;
+  g.banners.push({ title: tr('boss.' + id), sub: tr('boss.' + id + '.sub'), dur: 3.2, t: 0, boss: true, sfx: 'bossRoar' });
+}
+
+// Todeskampf vorbei: Belohnung, dann seltener Segen → Händler und Tor; nach Baal der Abspann
+function bossCleared() {
+  const b = g.boss, p = g.player;
+  g.bossesSlain.push({ id: b.id, time: g.runTime - g.bossStart });
+  gatherCoins(g);
+  p.dot = null; p.slowT = 0;
+  if (b.id === 'hell') { startCredits(g.ng >= NG_MAX ? 'ending' : 'normal'); return; }
+  g.boss = null;
+  Arena.reset();
+  g.stage = 'after';
+  healPlayer(g, p.maxHp * p.mods.waveHeal, 16, 1.2);
+  g.banners.push({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain'), dur: 2.4, t: 0, elite: true });
+  Sfx.waveClear();
+  g.boonRare = true;
+  g.boonChoices = Boons.roll(p, true);
+  g.boonSel = 0;
+  g.boonT = 2.4;
 }
 
 // Blutreliquie: zusätzliche gewöhnliche Segenswahl mitten im Laden
@@ -521,7 +653,7 @@ function updateShop() {
 function spawnEnemy(entry) {
   const p = g.player;
   let side = Math.random() < 0.5 ? -1 : 1;
-  const xFor = (s) => clamp(s < 0 ? g.cam.x + 34 : g.cam.x + VIEW_W - 34, 30, ARENA_W - 30);
+  const xFor = (s) => clamp(s < 0 ? g.cam.x + 34 : g.cam.x + VIEW_W - 34, Arena.l + 30, Arena.r - 30);
   if (Math.abs(xFor(side) - p.x) < 220) side = -side;
   const x = xFor(side);
   const e = new Enemy(entry.type, x, g.diff, entry);
@@ -535,18 +667,7 @@ function spawnEnemy(entry) {
 }
 
 function endRun() {
-  if (g.practice) {      // Testlauf: keine Rekorde, keine Ruhmeshalle
-    g.newRecord = false; g.entry = null; g.newRank = -1;
-    setState('GAME_OVER');
-    return;
-  }
-  g.newRecord = g.score > g.highscore;
-  if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
-  if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
-  g.entry = Scores.qualifies(g.score)
-    ? { name: Store.get('baalbarian.name', ''), rank: Scores.rankFor(g.score) + 1 }
-    : null;
-  g.newRank = -1;
+  recordRun();          // Testläufe zählen nicht; ein schon eingetragener Lauf wird still aktualisiert
   setState('GAME_OVER');
 }
 
@@ -567,6 +688,9 @@ function updateWorld(dt) {
   if (g.gate && g.gate.state === 'enter') { p.animT += wdt; p.vx = 0; }   // schreitet durchs Tor: keine Eingaben
   else p.update(wdt, g);
   for (const e of g.enemies) e.update(wdt, g);
+  if (g.boss) g.boss.update(wdt, g);
+  if (!p.dead && g.state === 'PLAYING') g.runTime += dt;
+  g.bossTip = Math.max(0, (g.bossTip || 0) - dt);
 
   // Gegner stapeln sich nicht
   for (let i = 0; i < g.enemies.length; i++) {
@@ -583,11 +707,13 @@ function updateWorld(dt) {
 
   // Pfeile
   for (const a of g.arrows) {
+    if (a.boss) { updateBossShot(g, a, wdt); continue; }   // Geschosse der Bosse (js/bosses.js)
     if (a.lob) { updateLob(g, a, wdt); continue; }   // Bogenwurf: trifft erst beim Aufschlag (js/traits.js)
     a.x += a.vx * wdt;
     a.life -= wdt;
-    if (a.x < -60 || a.x > ARENA_W + 60 || a.life <= 0) { a.dead = true; continue; }
+    if (a.x < Arena.l - 60 || a.x > Arena.r + 60 || a.life <= 0) { a.dead = true; continue; }
     if (a.friendly) {
+      if (g.boss && bossMirrorHit(g, a)) { g.hitstop = Math.max(g.hitstop, 0.04); Sfx.hit(); a.dead = true; continue; }
       // zurückgeworfenes Geschoss (Spiegelklinge) trifft Gegner, nicht den Barbaren –
       // nur waagerecht geprüft, sonst flöge es über kleine Schützen (Spinne, Goblin) hinweg
       for (const e of g.enemies) {
@@ -627,7 +753,8 @@ function updateWorld(dt) {
     else if (g.boonT > 0) {            // Welle geschafft – gleich folgt die Segenswahl
       g.boonT -= dt;
       if (g.boonT <= 0) openBoon();
-    } else if (g.waveIntroT > 0) g.waveIntroT -= dt;
+    } else if (g.stage !== 'wave') { /* Bosskampf: der Boss lenkt sich selbst (js/bosses.js) */ }
+    else if (g.waveIntroT > 0) g.waveIntroT -= dt;
     else {
       g.spawnT -= dt;
       if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) {
@@ -660,7 +787,7 @@ function updateWorld(dt) {
 }
 
 function updateCamera(dt) {
-  const target = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
+  const target = clamp(g.player.x - VIEW_W / 2, Arena.l, Math.max(Arena.l, Arena.r - VIEW_W));
   g.cam.x += (target - g.cam.x) * Math.min(1, 6 * dt);
 }
 
@@ -816,6 +943,32 @@ function step(dt) {
       }
       break;
 
+    // Abspann und wahres Ende (js/credits.js)
+    case 'CREDITS':
+      updateFx(dt);
+      updateCredits(dt);
+      break;
+
+    case 'ENDING':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT > 1.2) menuNav('ending', MENUS.ending());
+      break;
+
+    // Sieg: Namenseingabe, dann einmal die Ruhmeshalle, danach New Game+ oder Hauptmenü
+    case 'VICTORY':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT <= 0.8) break;
+      if (g.entry) {
+        if (Input.typing) updateNameEntry();
+        else Input.typing = true;
+      } else if (!g.victoryScores) {
+        g.victoryScores = true;
+        openScores('VICTORY');
+      } else menuNav('victory', MENUS.victory());
+      break;
+
     case 'SCORES': {
       if (g.scoresFrom === 'GAME_OVER') updateWorld(dt);
       else g.player.animT += dt;
@@ -829,7 +982,8 @@ function step(dt) {
       if (id === 'back') {
         Sfx.select();
         setState(g.scoresFrom);
-        if (g.scoresFrom === 'GAME_OVER') g.stateT = 0.81;   // Menü sofort, ohne erneutes Einblenden
+        if (g.scoresFrom === 'GAME_OVER' || g.scoresFrom === 'VICTORY') g.stateT = 0.81;   // Menü sofort, ohne erneutes Einblenden
+        if (g.scoresFrom === 'VICTORY') g.victoryScores = true;
       }
       else if (id === 'export') {
         Scores.exportFile();
@@ -842,7 +996,8 @@ function step(dt) {
     }
   }
 
-  Sfx.update(dt, g.state === 'PLAYING' && !g.player.dead && !g.gate, g.wave);
+  Sfx.update(dt, g.state === 'PLAYING' && !g.player.dead && !g.gate, g.wave, !!g.boss && !g.boss.dead);
+  if (g.state === 'CREDITS') Sfx.creditsTheme(dt, g.credits && g.credits.kind);
   Input.endStep();
 }
 
