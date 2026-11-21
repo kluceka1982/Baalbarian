@@ -560,7 +560,7 @@ const BOSS_DEFS = {
     target: () => null,
     parts(b) {
       const box = { x: b.x - QUEEN.w / 2, y: b.y - QUEEN.h / 2, w: QUEEN.w, h: QUEEN.h };
-      if (!b.ground) return b.act === 'hang' || b.act === 'spit' ? [] : [box];   // oben unerreichbar
+      if (!b.ground) return [box];   // hängend nur per Doppelsprung erreichbar, herabgelassen schon im einfachen Sprung
       // am Boden gepanzert, nur festgesteckt (nach dem Sprung) verwundbar
       if (b.act === 'stuck') return [{ ...box, mul: 1.25 }];
       if (b.act === 'leap') return [];
