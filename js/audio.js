@@ -2,8 +2,8 @@
 
 /* =========================================================
    Sound: komplett per WebAudio synthetisiert (keine Dateien).
-   Wird schon beim Laden gestartet (Musik im Intro); verbietet der Browser
-   Ton ohne Eingabe, läuft er ab der ersten Taste/dem ersten Klick.
+   Wird schon beim Laden gestartet. Verbietet der Browser Ton ohne Eingabe,
+   bittet der Startbildschirm (Zustand WAKE) um den ersten Klick/Tastendruck.
    Hinweis: "Sfx" statt "Audio", um window.Audio nicht zu überschreiben.
    ========================================================= */
 
@@ -445,6 +445,9 @@ const Sfx = (() => {
 
   return {
     init,
+    // Ton läuft wirklich (der Browser hat ihn nach einer Eingabe freigegeben)
+    running() { return !!ac && ac.state === 'running'; },
+    available() { return !!ac; },
     get muted() { return muted; },
     toggleMute() {
       muted = !muted;
@@ -707,6 +710,14 @@ const Sfx = (() => {
     boom() {
       tone({ f: 80, f2: 30, dur: 0.6, vol: 0.55 });
       noise({ ft: 'lowpass', f: 1800, f2: 120, dur: 0.8, vol: 0.5 });
+    },
+    // Startbildschirm: die Glut flammt auf – anschwellendes Fauchen, tiefer Schlag, Funkenknistern
+    ignite() {
+      noise({ ft: 'bandpass', f: 300, f2: 2600, q: 0.8, a: 0.32, dur: 0.5, vol: 0.32 });
+      noise({ ft: 'lowpass', f: 900, f2: 140, dur: 1.1, vol: 0.38, delay: 0.3 });
+      tone({ f: 92, f2: 34, dur: 0.9, vol: 0.5, delay: 0.3 });
+      tone({ type: 'sawtooth', f: 55, f2: 41, dur: 1.4, vol: 0.1, lp: 260, a: 0.04, delay: 0.3 });
+      for (let i = 0; i < 6; i++) noise({ ft: 'highpass', f: 3500 + i * 500, dur: 0.02, vol: 0.09, delay: 0.38 + i * 0.07 + Math.random() * 0.05 });
     },
     // Kriegsschrei des Ork-Kriegsherrn
     roar() {

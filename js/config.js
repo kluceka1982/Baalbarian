@@ -13,6 +13,8 @@ const GROUND_Y = 452;          // Bodenhöhe (Füße)
 const STEP = 1 / 60;           // feste Logik-Schrittweite
 const INTRO_DUR = 3.0;         // Studio-Intro vor dem Hauptmenü (s), jede Eingabe überspringt
 const INTRO_PING = 0.55;       // Zeitpunkt von Ping und Aufblitzen am Logo-Rand (s)
+const WAKE_FLARE = 0.8;        // Startbildschirm: Aufflammen der Glut bis zum Intro (s)
+const WAKE_WAIT = 1.5;         // gibt der Browser den Ton nach einer Eingabe so lange nicht frei, geht es stumm weiter (s)
 // Gleichzeitige Gegner und Angriffs-Token hängen von der Welle ab: siehe waveDifficulty() in js/waves.js
 
 // Feste Menü- und Systemtasten (nicht umbelegbar). Kampfaktionen: siehe DEFAULT_BINDINGS.

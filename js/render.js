@@ -1862,6 +1862,91 @@ const Render = (() => {
     }
   }
 
+  /* ---------- Startbildschirm: Glut, die auf den ersten Klick wartet (Ton-Freigabe) ---------- */
+  const WAKE_FIRE = [16, 30, 46, 60, 44, 28, 14];   // Grundhöhe der Flammenzungen (UI-Einheiten)
+  const WAKE_COLS = ['#7a1a0a', '#c83a14', '#ff5a1e', '#ff8a32', '#ffd34a', '#fff0c0'];
+
+  function drawWake(c, g, t) {
+    const w = g.wake, st = g.stateT;
+    const fl = w.lit ? clamp(w.litT / WAKE_FLARE, 0, 1) : 0;      // Aufflammen 0…1
+    const out = stepA((1 - fl) / 0.35);                          // zum Schluss stufig ins Schwarz
+    const inA = stepA(st / 0.6) * out;
+    const boost = 1 + 3.2 * easeOut(clamp(fl / 0.45, 0, 1));     // Flammen schießen hoch
+    const cx = VIEW_W / 2, cy = snap(VIEW_H / 2 + 12);
+    const pulse = 0.75 + 0.25 * Math.sin(t * 2.6) + 0.08 * Math.sin(t * 11);
+
+    c.save();
+    c.globalAlpha = inA;
+
+    // Schein hinter der Glut, atmet; wächst beim Aufflammen
+    glow(c, L.introGlow, cx, cy - 20, 280 * boost, 180 * boost, pulse);
+
+    // Flammenzungen: Säulen aus 4er-Blöcken, oben heller
+    const B = 6;
+    for (let i = 0; i < WAKE_FIRE.length; i++) {
+      const x = snap(cx + (i - (WAKE_FIRE.length - 1) / 2) * B * 2 - B);
+      const flick = 0.7 + 0.3 * Math.sin(t * 9 + i * 1.7) + 0.12 * Math.sin(t * 23 + i * 4.1);
+      const h = Math.max(B, Math.round(WAKE_FIRE[i] * flick * boost / B) * B);
+      for (let y = 0; y < h; y += B) {
+        const k = y / Math.max(B, h);
+        const col = WAKE_COLS[Math.min(WAKE_COLS.length - 1, Math.floor(1 + k * (WAKE_COLS.length - 1)))];
+        const wd = k > 0.75 ? B : B * 2;                         // Spitzen schmaler
+        fill(c, x + (B * 2 - wd) / 2, cy - y - B, wd, B, col);
+      }
+    }
+    // Glutbett
+    for (let i = -5; i <= 5; i++) {
+      const hot = Math.sin(t * 3 + i * 2.3) > 0.2;
+      fill(c, snap(cx + i * B * 2 - B), cy, B * 2, B, hot ? '#ff5a1e' : '#7a1a0a');
+      if (Math.abs(i) < 4) fill(c, snap(cx + i * B * 2), cy + B, B * 2, B, '#3a0a06');
+    }
+
+    // aufsteigende Funken (deterministisch aus t)
+    const n = w.lit ? 26 : 12;
+    for (let i = 0; i < n; i++) {
+      const p = (t * (0.35 + (i % 5) * 0.06) + i * 0.137) % 1;
+      const sx = cx + Math.sin(i * 12.9) * 36 * boost + Math.sin(t * 2 + i) * 8 * p;
+      const sy = cy - 16 - p * (120 + 140 * (boost - 1));
+      c.globalAlpha = inA * stepA(1 - p);
+      fill(c, snap(sx), snap(sy), i % 3 ? 2 : 4, i % 3 ? 2 : 4, i % 2 ? '#ffd34a' : '#ff8a32');
+    }
+    c.globalAlpha = inA;
+
+    // Druckwelle beim Aufflammen
+    if (w.lit && fl < 0.8) {
+      const r = easeOut(fl / 0.8) * 560;
+      c.globalAlpha = stepA(1 - fl / 0.8) * out;
+      const segs = 72;
+      for (let k = 0; k < segs; k++) {
+        const a = k / segs * Math.PI * 2;
+        fill(c, snap(cx + Math.cos(a) * r), snap(cy - 14 + Math.sin(a) * r * 0.62), 4, 4, k % 2 ? '#ffd34a' : '#ff8a32');
+      }
+      c.globalAlpha = inA;
+    }
+
+    // Texte: verblassen beim Aufflammen
+    const ta = stepA(clamp((st - 0.35) / 0.4, 0, 1)) * stepA(1 - fl * 3) * out;
+    if (ta > 0) {
+      c.globalAlpha = ta;
+      text(c, tr('wake.title'), cx, cy - 130, { scale: 3, color: '#ffd9a0', glow: '#7a2a08' });
+      if (w.lit || w.waitT >= 0 || blink(t, 1.2, 0.72)) {
+        text(c, tr('wake.prompt'), cx, cy + 66, { scale: 2, color: '#ffd34a', glow: '#5a1a06' });
+      }
+      text(c, tr('wake.sound'), cx, cy + 98, { scale: 1, color: '#8a7a68' });
+    }
+    c.restore();
+
+    // greller Blitz im Moment des Schlags
+    const fa = clamp(1 - Math.abs(fl - 0.38) / 0.14, 0, 1);
+    if (fa > 0) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = stepA(fa) * 0.7;
+      fill(c, 0, 0, VIEW_W, VIEW_H, '#ff9a4a');
+      c.restore();
+    }
+  }
+
   /* ---------- Studio-Intro (Brotlaib-Logo, GlowishCoding) ---------- */
   const INTRO_BS = 4;          // UI-Einheiten je Logopixel (= 2 Weltpixel)
   const INTRO_GS = 3;          // dito für das GlowishCoding-Zeichen
@@ -2784,8 +2869,8 @@ const Render = (() => {
     if (!L) bake();
     const t = g.time;
 
-    // Studio-Intro: nur Schwarz und Logos, keine Welt
-    if (g.state === 'INTRO') {
+    // Startbildschirm und Studio-Intro: nur Schwarz und Logos, keine Welt
+    if (g.state === 'WAKE' || g.state === 'INTRO') {
       screen.setTransform(1, 0, 0, 1, 0, 0);
       screen.globalAlpha = 1;
       screen.globalCompositeOperation = 'source-over';
@@ -2794,7 +2879,8 @@ const Render = (() => {
       screen.fillRect(0, 0, screen.canvas.width, screen.canvas.height);
       screen.setTransform(k / 2, 0, 0, k / 2, 0, 0);
       Hits.clear();
-      drawIntro(screen, g, t);
+      if (g.state === 'WAKE') drawWake(screen, g, t);
+      else drawIntro(screen, g, t);
       drawCrt(screen, g);
       return;
     }

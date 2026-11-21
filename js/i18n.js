@@ -13,6 +13,10 @@ const I18N = {
     'meta.label': 'Baalbarian – Spielfläche',
     'lang.name': 'Deutsch',
 
+    // Startbildschirm vor dem Intro (bittet um die erste Eingabe, damit der Browser Ton erlaubt)
+    'wake.title': 'ENTFACHE DIE GLUT',
+    'wake.prompt': 'Klicke oder drücke eine Taste',
+    'wake.sound': 'Mit Ton – am besten mit Kopfhörern',
     // Studio-Intro (Markenzeilen, beide Sprachen gleich)
     'intro.tagline': 'a bready game experiment',
     'intro.studio': 'GlowishCoding',
@@ -578,6 +582,9 @@ const I18N = {
     'meta.label': 'Baalbarian – game area',
     'lang.name': 'English',
 
+    'wake.title': 'KINDLE THE EMBERS',
+    'wake.prompt': 'Click or press any key',
+    'wake.sound': 'Sound on – headphones recommended',
     'intro.tagline': 'a bready game experiment',
     'intro.studio': 'GlowishCoding',
 

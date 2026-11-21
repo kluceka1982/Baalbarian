@@ -17,6 +17,7 @@ const ctx = canvas.getContext('2d');
 const g = {
   state: 'INTRO', stateT: 0, time: 0,
   introPinged: false,   // Ping des Intros schon gespielt
+  wake: { lit: false, litT: 0, waitT: -1 },   // Startbildschirm: Glut entfacht? / seit wann / seit der ersten Eingabe
   player: new Player(),
   enemies: [], arrows: [], particles: [], texts: [], portals: [], rings: [], banners: [], hazards: [],
   cam: { x: (ARENA_W - VIEW_W) / 2 },
@@ -869,6 +870,24 @@ function step(dt) {
     || (g.state === 'CONTROLS' && g.controlsFrom === 'PAUSED');
 
   switch (g.state) {
+    // Startbildschirm: wartet auf die erste Eingabe, damit der Browser den Ton freigibt
+    case 'WAKE': {
+      const w = g.wake;
+      if (!w.lit) {
+        if (w.waitT < 0 && Input.pressed.size > 0) w.waitT = 0;
+        else if (w.waitT >= 0) w.waitT += dt;
+        // erst zünden, wenn der Ton wirklich läuft (Esc gibt ihn z. B. nicht frei) – notfalls stumm weiter
+        if (w.waitT >= 0 && (Sfx.running() || w.waitT > WAKE_WAIT)) {
+          w.lit = true; w.litT = 0;
+          Sfx.ignite();
+        }
+      } else {
+        w.litT += dt;
+        if (w.litT >= WAKE_FLARE) setState('INTRO');
+      }
+      break;
+    }
+
     case 'INTRO':
       // Studio-Logo: nach INTRO_DUR oder bei jeder Eingabe ins Hauptmenü (die Eingabe selbst wählt nichts)
       if (!g.introPinged && g.stateT >= INTRO_PING) { g.introPinged = true; Sfx.ping(); }
@@ -1045,7 +1064,9 @@ function resize() {
 }
 
 Input.onAnyKey = () => Sfx.init();
-Sfx.init();     // Musik schon im Intro – sofern der Browser Ton ohne Eingabe zulässt, sonst ab der ersten Taste
+Sfx.init();     // Musik schon im Intro – sofern der Browser Ton ohne Eingabe zulässt
+// sonst zuerst der Startbildschirm, der um den ersten Klick bittet (entfällt bei „Ton aus“ und ohne WebAudio)
+if (Sfx.available() && !Sfx.running() && !Sfx.muted) g.state = 'WAKE';
 Input.onBlur = () => {
   if (g.bind.capturing) cancelCapture();
   if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');
