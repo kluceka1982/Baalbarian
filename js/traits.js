@@ -29,9 +29,21 @@ const LOB = { t: 0.9, grav: 1400, y: 64 };
 const HAZARD = {
   wave: { speed: 330, life: 3 },
   puddle: { w: 96, life: 3, dps: 5 },
-  bomb: { fuse: 0.5, r: 60 },
-  blast: { fuse: 0.6, r: 70 },
-  pillar: { warn: 0.8, burn: 0.35, w: 40 },
+  bomb: { fuse: 0.65, r: 60 },
+  blast: { fuse: 0.75, r: 70 },
+  pillar: { warn: 1.0, burn: 0.35, w: 40 },
+};
+// Vorwarnzeiten der Eigenheiten (s): wie lange ein Gegner ausholt, bevor die Eigenheit zuschlägt.
+// Großzügig bemessen, damit man den Konter (springen, rollen, treten) noch erkennen kann.
+const WARN = {
+  lunge2: 0.28,      // Werwolf: zweiter Satz
+  counter: 0.3,      // Geweihjäger: Gegenhieb
+  stomp: 0.9,        // Moderhüne: Wurzelwelle
+  emerge: 0.55,      // Moorleiche: bricht hervor
+  sweep: 1.5,        // Echsenkrieger: Schwanzfeger (× normales Ausholen)
+  bash: 0.7,         // Ork-Schildwache: Schildstoß
+  roar: 1.1,         // Ork-Kriegsherr: Kriegsschrei (Zeit, ihn per Tritt zu unterbrechen)
+  charge: 0.9,       // Gehörnter Schlächter: Ansturm
 };
 const SLOW = { factor: 0.5 };
 
@@ -157,7 +169,7 @@ const TRAITS = {
       if (res === 'hit' || res === 'perfect' || g.player.dead || e.dead) return;
       e.second = true;
       e.hasToken = true;
-      e.startWindup(g, { windup: 0.18 });
+      e.startWindup(g, { windup: WARN.lunge2 });
       Sfx.howl();
     },
   },
@@ -168,7 +180,7 @@ const TRAITS = {
       if (kind !== 'slash' || e.traitT > 0) return;
       e.traitT = 1.2;
       e.hasToken = true;
-      e.startWindup(g, { windup: 0.2 });
+      e.startWindup(g, { windup: WARN.counter });
       fxText(g, e.x, e.y - e.h - 44, tr('fx.counter'), '#ffd34a', 15, 0.9);
     },
   },
@@ -186,7 +198,7 @@ const TRAITS = {
     think(e, g, p, dist) {
       if (dist < 200 || dist > 650 || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || !g.takeToken(e)) return false;
       e.traitT = rand(4, 6);
-      e.startWindup(g, { special: 'stomp', windup: 0.7, unblockable: true });
+      e.startWindup(g, { special: 'stomp', windup: WARN.stomp, unblockable: true });
       return true;
     },
     beginAttack(e, g) {
@@ -220,10 +232,10 @@ const TRAITS = {
         e.vx = dir * e.pace * 1.3;
         e.spawnAlpha = 0;
         if (Math.random() < dt * 14) fxBurst(g, e.x + rand(-10, 10), GROUND_Y - 2, { n: 1, colors: ['#8aa88a', '#5a7a5a', '#c8e0c0'], angle: -Math.PI / 2, spread: 0.3, speed: [20, 60], life: [0.3, 0.6], size: [1.5, 3], grav: -30, ground: false });
-        if (dist < 16 || e.t <= 0) { e.state = 'emerge'; e.t = 0.4; e.vx = 0; Sfx.emerge(); }
+        if (dist < 16 || e.t <= 0) { e.state = 'emerge'; e.t = WARN.emerge; e.vx = 0; Sfx.emerge(); }
       } else if (e.state === 'emerge') {   // bricht hervor und greift sofort an
         e.vx = 0;
-        e.spawnAlpha = clamp(1 - e.t / 0.4, 0, 1);
+        e.spawnAlpha = clamp(1 - e.t / WARN.emerge, 0, 1);
         if (Math.random() < dt * 40) dust(g, e.x, 2);
         if (e.t <= 0) {
           e.spawnAlpha = 1;
@@ -241,7 +253,7 @@ const TRAITS = {
   lizard: {
     windup(e) {
       if ((e.attackN + 1) % 3) return null;
-      return { special: 'sweep', windup: e.T.windup * 1.25, unblockable: true };
+      return { special: 'sweep', windup: e.T.windup * WARN.sweep, unblockable: true };
     },
     update(e, g, dt) {
       if (e.state === 'windup' && e.special === 'sweep' && Math.random() < dt * 20) dust(g, e.x + e.facing * 20);
@@ -309,7 +321,7 @@ const TRAITS = {
     think(e, g, p, dist) {
       if (dist < 130 || dist > 320 || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || !g.takeToken(e)) return false;
       e.traitT = rand(4, 6);
-      e.startWindup(g, { special: 'bash', windup: 0.5 });
+      e.startWindup(g, { special: 'bash', windup: WARN.bash });
       return true;
     },
     beginAttack(e) {
@@ -351,7 +363,7 @@ const TRAITS = {
     think(e, g, p, dist) {
       if (e.traitT > 0 || e.cooldown > 0 || dist > 520 || !e.onScreen(g)) return false;
       if (!g.enemies.some((o) => o !== e && !o.dead && Math.abs(o.x - e.x) < 400)) return false;
-      e.state = 'roar'; e.t = 0.9; e.vx = 0;
+      e.state = 'roar'; e.t = WARN.roar; e.vx = 0;
       e.traitT = rand(9, 12);
       Sfx.enemyWindup(false);
       return true;
@@ -406,7 +418,7 @@ const TRAITS = {
     think(e, g, p, dist) {
       if (dist < 250 || dist > 900 || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || !g.takeToken(e)) return false;
       e.traitT = rand(6, 8);
-      e.startWindup(g, { special: 'charge', windup: 0.7, unblockable: true });
+      e.startWindup(g, { special: 'charge', windup: WARN.charge, unblockable: true });
       return true;
     },
     update(e, g, dt) {

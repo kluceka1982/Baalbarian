@@ -1006,6 +1006,10 @@ const Render = (() => {
         text(c, e.unblockable ? '!!' : '!', e.x, y, { scale: q > 0.5 ? 3 : 2, color: e.unblockable ? '#ff3a2a' : '#ffffff' });
       }
     }
+    // Moorleiche bricht hervor: Warnung wie beim Ausholen
+    if (e.state === 'emerge' && (Math.floor(t * 16) % 2 === 0 || e.t < WARN.emerge * 0.4)) {
+      text(c, '!', e.x, e.y - e.h - 20, { scale: 3, color: '#ffffff' });
+    }
     // Betäubung (Erdspalter): Funkensterne kreisen über dem Kopf
     if (e.stunned && e.state === 'stagger' && !hidden) {
       const cy = e.y - e.h - 24, rx = e.w * 0.45 + 6;
