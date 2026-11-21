@@ -248,7 +248,11 @@ class Player {
       else if (this.blocking) speed *= PLAYER.blockSpeed;
       else if (this.crouching) speed *= PLAYER.crouchSpeed;
       this.vx = move * speed;
-      if (move !== 0 && !this.attack && !this.blocking && !this.whirl) this.facing = move;
+      // Drehen nur im Trefferfenster gesperrt – in Ausholen und Erholphase reagiert die Richtungstaste sofort,
+      // damit auch beim Angriffsspam (Puffer startet den nächsten Hieb im selben Frame) ein Seitenwechsel klappt
+      const a = this.attack;
+      const swinging = a && a.t >= a.cfg.windup && a.t < a.cfg.windup + a.cfg.active;
+      if (move !== 0 && !swinging && !this.blocking && !this.whirl) this.facing = move;
     }
 
     // kleiner Ausfallschritt beim Hieb
