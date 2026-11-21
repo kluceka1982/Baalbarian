@@ -300,7 +300,7 @@ const Sfx = (() => {
       { i: 'hat', p: '..o...o...o...o.', v: 0.04, L: 1 },
       { i: 'taiko', p: 'x.......x.......', v: 0.5, L: 1 },
     ] },
-    // Kragg: Kriegsmarsch, Amboss, galoppierendes Ansturm-Riff
+    // Vharog: Kriegsmarsch seiner Ork-Anbeter, Amboss, galoppierendes Ansturm-Riff
     'boss.cave': { boss: 1, bpm: 150, div: 4, root: 69.3, scale: 'phrygian', prog: [0, 1, 0, 6], parts: [
       { i: 'kick', p: 'x...x...x...x...', v: 0.48 },
       { i: 'snare', p: '....x..o....x.oo', v: 0.24 },
@@ -729,6 +729,13 @@ const Sfx = (() => {
     pillar() {
       noise({ ft: 'bandpass', f: 600, f2: 2600, q: 0.8, dur: 0.5, vol: 0.32 });
       tone({ type: 'sawtooth', f: 90, f2: 180, dur: 0.4, vol: 0.08, lp: 600 });
+    },
+    // Kreischen des ausgezehrten Dämons (Vharog): schrill fallend über heiserem Rauschen
+    shriek() {
+      tone({ type: 'sawtooth', f: 1500, f2: 620, dur: 0.75, vol: 0.07, lp: 3200, a: 0.03 });
+      tone({ type: 'square', f: 1180, f2: 470, dur: 0.7, vol: 0.035, lp: 2600, a: 0.03, delay: 0.03 });
+      tone({ type: 'sawtooth', f: 210, f2: 120, dur: 0.6, vol: 0.08, lp: 700, a: 0.04 });
+      noise({ ft: 'bandpass', f: 2600, f2: 900, q: 1.4, dur: 0.8, vol: 0.22, a: 0.03 });
     },
     // Ansturm des Gehörnten Schlächters
     charge() {

@@ -1687,7 +1687,7 @@ const Render = (() => {
     }
     // Sterne über betäubten Bossen
     let sx = null, sy = 0, rx = 40;
-    if (b.id === 'cave' && b.act === 'stunned') { sx = b.x; sy = GROUND_Y - KRAGG.h + 10; }
+    if (b.id === 'cave' && b.act === 'stunned') { sx = b.x; sy = GROUND_Y - VHAROG.h + 30; }
     else if (b.id === 'forest' && b.act === 'stuck') { sx = b.x; sy = b.y - 70; }
     else if (b.id === 'hell' && (b.act === 'stagger' || b.act === 'stunned')) { sx = b.form === 'warrior' ? b.x : 960; sy = b.form === 'warrior' ? GROUND_Y - BAAL.h - 20 : baalHeartY(b) - 80; rx = 50; }
     if (b.id === 'swamp') for (const h of hydraAll(b)) if (h.alive && h.s === 'stuck') stars(c, h.x, h.y - 46, 30, t);

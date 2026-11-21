@@ -9,7 +9,7 @@
      ruins  – Blutgötze: nur zurückgetretene Schädel verletzen ihn
      forest – Spinnenkönigin: hängt hoch oben, nur Sprunghiebe treffen
      swamp  – Moorhydra: Köpfe, die danebenbeißen, stecken fest
-     cave   – Kragg: Schild vorn, Ansturm in die Wand betäubt ihn
+     cave   – Vharog: Knochenschild vorn, Ansturm in die Wand betäubt ihn, Kreischen stößt weg
      hell   – Baal: Kugeln zurücktreten → parieren → Herz und Erdspalter
 
    Ablauf (js/game.js): startBoss → Boss.update → bossDie → bossCleared.
@@ -483,7 +483,7 @@ function updateBossHazard(g, h, dt) {
 const GOETZE = { x: 1300, wall: 175, headY: 330, throwT: 1.0, rollV: 240, rollV2: 300, kick: 0.0625 };
 const QUEEN = { hangY: GROUND_Y - 285, lowY: GROUND_Y - 206, groundY: GROUND_Y - 48, w: 140, h: 92 };
 const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reach: 270 };
-const KRAGG = { w: 110, h: 172, chargeH: 104, walk: 72, charge: 620, charge2: 730 };
+const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5 };
 const BAAL = { seat: 0.85, throneY: GROUND_Y - 102, w: 92, h: 214, heartHi: GROUND_Y - 248, heartLo: GROUND_Y - 96, kick: 0.05 };
 
 const BOSS_DEFS = {
@@ -768,33 +768,34 @@ const BOSS_DEFS = {
     },
   },
 
-  /* ---------------- Schwarze Stollen: Kragg der Mauerbrecher ---------------- */
+  /* ---------------- Schwarze Stollen: Vharog der Ausgezehrte ---------------- */
   cave: {
     hp: 860, phases: [0.5],
-    blood: ['#3a1a1a', '#6a1a1a', '#1a0a0a'],
+    blood: ['#5a4a3a', '#3a2a20', '#1a120c'],
     init(b) {
       b.x = Arena.r + 120; b.facing = -1; b.vx = 0; b.kb = 0;
       b.act = 'walk'; b.at = 0.8; b.turnT = 0; b.bounced = false; b.crashes = 0;
+      b.shriekCd = 2.5; b.behindT = 0;
     },
-    bbox: (b) => ({ x: b.x - 170, y: GROUND_Y - 260, w: 340, h: 270 }),
+    bbox: (b) => ({ x: b.x - 170, y: GROUND_Y - 280, w: 340, h: 290 }),
     target: () => null,
     parts(b) {
       const charge = b.act === 'charge';
-      const h = charge ? KRAGG.chargeH : KRAGG.h;
+      const h = charge ? VHAROG.chargeH : VHAROG.h;
       return [{
-        x: b.x - KRAGG.w / 2, y: GROUND_Y - h, w: KRAGG.w, h,
+        x: b.x - VHAROG.w / 2, y: GROUND_Y - h, w: VHAROG.w, h,
         hit: (g, kind, dmg) => {
           const p = g.player;
           const open = b.act === 'stunned' || b.act === 'stagger';
           const front = (p.x - b.x) * b.facing > 0;
           const cy = GROUND_Y - h * 0.55;
-          if (!open && front) { bossClang(g, b, b.x + b.facing * KRAGG.w * 0.45, cy, 'fx.shielded'); p.kbVx = p.x < b.x ? -160 : 160; return 'clang'; }
+          if (!open && front) { bossClang(g, b, b.x + b.facing * VHAROG.w * 0.55, cy, 'fx.shielded'); p.kbVx = p.x < b.x ? -160 : 160; return 'clang'; }
           return bossDamage(g, b, dmg * (b.act === 'stunned' ? 1.5 : 1), b.x, cy, kind) ? 'hit' : null;
         },
       }];
     },
     idle(b, g, dt) {
-      if (b.mode === 'intro') {        // stapft durch den Staub herein
+      if (b.mode === 'intro') {        // schleicht gebeugt aus dem Dunkel herein
         b.x = lerp(Arena.r + 120, Arena.r - 220, easeOut(b.introK));
         b.vx = -1;
         b.walkT = (b.walkT || 0) + dt;
@@ -803,78 +804,98 @@ const BOSS_DEFS = {
     update(b, g, dt) {
       const p = g.player, p2 = b.phase > 0;
       const dx = p.x - b.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
+      const shriekReady = b.shriekCd <= 0;
       b.at -= dt;
+      b.shriekCd -= dt;
       b.vx = 0;
       switch (b.act) {
         case 'walk':
           b.tell = null;
+          // wer ihm im Rücken klebt, wird weggekreischt
+          b.behindT = dir !== b.facing && dist < 160 ? b.behindT + dt : 0;
+          if (b.behindT > 0.25 && shriekReady) { vharogShriekWind(b, 0.55); break; }
           // dreht sich nach kurzem Zögern zum Barbaren um
           if (dir !== b.facing) { b.turnT += dt; if (b.turnT > 0.32) { b.facing = dir; b.turnT = 0; } }
           else b.turnT = 0;
-          if (dist > 130 && dir === b.facing) b.vx = b.facing * KRAGG.walk;
+          if (dist > 130 && dir === b.facing) b.vx = b.facing * VHAROG.walk;
           b.walkT = (b.walkT || 0) + (b.vx ? dt : 0);
           if (b.at > 0 || dir !== b.facing) break;
           b.n++;
           if (dist > 260 && b.n % 2) { b.act = 'chargeWind'; b.at = b.cd(0.95); Sfx.roar(); }
           else if (dist < 175) {
-            if (Math.random() < 0.5) { b.act = 'bashWind'; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
-            else { b.act = 'hammerWind'; b.at = b.cd(0.9); Sfx.enemyWindup(true); }
+            const r = Math.random();
+            if (shriekReady && r < 0.25) vharogShriekWind(b, 0.6);
+            else if (r < 0.62) { b.act = 'clawWind'; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
+            else { b.act = 'swipeWind'; b.at = b.cd(0.9); Sfx.enemyWindup(true); }
           } else b.at = 0.25;
           break;
-        case 'bashWind':
-          b.tell = { x: b.x, y: GROUND_Y - KRAGG.h - 30, red: false };
+        case 'clawWind':
+          b.tell = { x: b.x, y: GROUND_Y - VHAROG.h - 30, red: false };
           if (b.at > 0) break;
-          b.act = 'bash'; b.at = 0.38; b.hitDone = false; Sfx.bash();
+          b.act = 'claw'; b.at = 0.38; b.hitDone = false; Sfx.swing();
           break;
-        case 'bash': {
-          b.vx = b.facing * 470;
+        case 'claw': {
+          b.vx = b.facing * 430;
           b.tell = null;
           if (Math.random() < 0.5) dust(g, b.x - b.facing * 30);
-          const r = KRAGG.w / 2 + 22;
-          const box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - KRAGG.h * 0.8, w: r, h: KRAGG.h * 0.8 };
+          const r = VHAROG.w / 2 + 40;
+          const box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - VHAROG.h * 0.75, w: r, h: VHAROG.h * 0.6 };
           if (!b.hitDone && aabb(box, p.hurtbox())) {
             b.hitDone = true; b.at = Math.min(b.at, 0.05);
             bossHurt(g, b, 16, b.x, { stamina: 50, push: 480, attacker: { dead: false, stagger: () => { b.act = 'stagger'; b.at = 1.0; } } });
             addShake(g, 6); Sfx.kickHit();
           }
-          if (b.act === 'bash' && b.at <= 0) { b.act = 'recover'; b.at = b.cd(0.7); }
+          if (b.act === 'claw' && b.at <= 0) { b.act = 'recover'; b.at = b.cd(0.7); }
           break;
         }
-        case 'hammerWind':
-          b.tell = { x: b.x + b.facing * 40, y: GROUND_Y - KRAGG.h - 50, red: true };
+        case 'swipeWind':
+          b.tell = { x: b.x + b.facing * 40, y: GROUND_Y - VHAROG.h - 50, red: true };
           if (b.at > 0) break;
           {
             const reach = 160;
             const box = { x: b.facing > 0 ? b.x : b.x - reach, y: GROUND_Y - 150, w: reach, h: 150 };
             if (aabb(box, p.hurtbox())) bossHurt(g, b, 28, b.x, { unblockable: true });
             if (p2) for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + b.facing * 130 + d * 20, dir: d, t: 0, dmg: Math.round(14 * b.N.dmg) });
-            fxBurst(g, b.x + b.facing * 130, GROUND_Y, { n: 24, jx: 20, colors: ['#4a4248', '#6a5e60', '#ffb35a'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], grav: 800 });
+            fxBurst(g, b.x + b.facing * 130, GROUND_Y, { n: 24, jx: 20, colors: ['#4a4248', '#6a5e60', '#e8dcc8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], grav: 800 });
             addShake(g, 11); Sfx.stomp();
           }
           b.act = 'recover'; b.at = b.cd(0.9); b.tell = null; b.slam = 0.5;
           break;
+        case 'shriekWind':
+          b.tell = { x: b.x, y: GROUND_Y - VHAROG.h - 40, red: true };
+          if (b.at > 0) break;
+          b.act = 'shriek'; b.at = 0.55; b.tell = null;
+          vharogShriek(g, b);
+          break;
+        case 'shriek':
+          if (b.at <= 0) { b.facing = dir; b.act = 'recover'; b.at = b.cd(0.5); }
+          break;
         case 'chargeWind':
-          b.tell = { x: b.x, y: GROUND_Y - KRAGG.h - 30, red: true };
+          b.tell = { x: b.x, y: GROUND_Y - VHAROG.h - 30, red: true };
           if (Math.random() < dt * 24) dust(g, b.x - b.facing * 40, 2);
           if (b.at > 0) break;
           b.act = 'charge'; b.hitDone = false; b.tell = null;
           addShake(g, 5); Sfx.charge();
           break;
         case 'charge': {
-          b.vx = b.facing * (p2 ? KRAGG.charge2 : KRAGG.charge);
+          b.vx = b.facing * (p2 ? VHAROG.charge2 : VHAROG.charge);
           if (Math.random() < dt * 30) dust(g, b.x - b.facing * 40, 2);
-          const box = { x: b.x - KRAGG.w / 2, y: GROUND_Y - KRAGG.chargeH, w: KRAGG.w, h: KRAGG.chargeH };
+          const box = { x: b.x - VHAROG.w / 2, y: GROUND_Y - VHAROG.chargeH, w: VHAROG.w, h: VHAROG.chargeH };
           if (!b.hitDone && aabb(box, p.hurtbox())) {
             const r = bossHurt(g, b, 30, b.x - b.facing * 60, { unblockable: true, push: 560 });
             if (r !== 'ignored') { b.hitDone = true; b.act = 'recover'; b.at = b.cd(1.0); b.bounced = false; break; }
           }
-          const wallL = Arena.l + KRAGG.w / 2 + 4, wallR = Arena.r - KRAGG.w / 2 - 4;
-          if ((b.facing < 0 && b.x <= wallL) || (b.facing > 0 && b.x >= wallR)) kraggCrash(g, b);
+          const wallL = Arena.l + VHAROG.w / 2 + 4, wallR = Arena.r - VHAROG.w / 2 - 4;
+          if ((b.facing < 0 && b.x <= wallL) || (b.facing > 0 && b.x >= wallR)) vharogCrash(g, b);
           break;
         }
         case 'stunned':
           b.tell = null;
-          if (b.at <= 0) { b.act = 'recover'; b.at = 0.6; }
+          if (b.at <= 0) {
+            // rappelt sich auf und kreischt alles von sich, was ihm zu nah ist
+            if (dist < VHAROG.shriekR - 30 && shriekReady) { b.facing = dir; vharogShriekWind(b, 0.5); }
+            else { b.act = 'recover'; b.at = 0.6; }
+          }
           break;
         case 'stagger':
           if (b.at <= 0) { b.act = 'walk'; b.at = b.cd(0.6); }
@@ -886,10 +907,10 @@ const BOSS_DEFS = {
       }
       b.x += (b.vx + b.kb) * dt;
       b.kb *= Math.max(0, 1 - 8 * dt);
-      b.x = clamp(b.x, Arena.l + KRAGG.w / 2, Arena.r - KRAGG.w / 2);
-      // massiger Körper: der Barbar kommt nur rollend an ihm vorbei
-      if (!p.dodge && b.act !== 'charge' && p.y > GROUND_Y - KRAGG.h + 20) {
-        const min = KRAGG.w / 2 + p.w / 2 - 6;
+      b.x = clamp(b.x, Arena.l + VHAROG.w / 2, Arena.r - VHAROG.w / 2);
+      // der Knochenschild versperrt den Weg: der Barbar kommt nur rollend an ihm vorbei
+      if (!p.dodge && b.act !== 'charge' && p.y > GROUND_Y - VHAROG.h + 30) {
+        const min = VHAROG.w / 2 + p.w / 2 + 2;
         if (Math.abs(p.x - b.x) < min) {
           let nx = b.x + (p.x >= b.x ? min : -min);
           // an der Wand eingeklemmt: er quetscht sich auf die andere Seite
@@ -1116,16 +1137,16 @@ function hydraSever(g, b, h) {
   addScore(g, 500);
 }
 
-/* ---------------- Kragg ---------------- */
-function kraggCrash(g, b) {
+/* ---------------- Vharog ---------------- */
+function vharogCrash(g, b) {
   const p2 = b.phase > 0;
   b.vx = 0;
-  b.x = clamp(b.x, Arena.l + KRAGG.w / 2, Arena.r - KRAGG.w / 2);
+  b.x = clamp(b.x, Arena.l + VHAROG.w / 2, Arena.r - VHAROG.w / 2);
   b.crashes++;
   g.hitstop = Math.max(g.hitstop, 0.12);
   addShake(g, 16);
   Sfx.boom();
-  fxBurst(g, b.x + b.facing * 60, GROUND_Y - 100, { n: 40, jx: 20, jy: 80, colors: ['#4a4248', '#6a5e60', '#2a2428', '#9a8a70'], angle: b.facing > 0 ? Math.PI : 0, spread: 1.8, speed: [80, 300], life: [0.4, 0.9], size: [1.5, 3.5], grav: 800 });
+  fxBurst(g, b.x + b.facing * 50, GROUND_Y - 90, { n: 40, jx: 20, jy: 70, colors: ['#4a4248', '#6a5e60', '#2a2428', '#e8dcc8'], angle: b.facing > 0 ? Math.PI : 0, spread: 1.8, speed: [80, 300], life: [0.4, 0.9], size: [1.5, 3.5], grav: 800 });
   if (p2) {
     for (let i = 0; i < 4; i++) g.hazards.push({ kind: 'rubble', cave: true, x: rand(Arena.l + 60, Arena.r - 60), t: -i * 0.3, dmg: Math.round(15 * b.N.dmg) });
     if (b.crashes % 2 === 0 && addsAlive(g) < 2) bossSpawnAdd(g, 'goblin', b.facing > 0 ? Arena.l + 60 : Arena.r - 60);
@@ -1139,7 +1160,44 @@ function kraggCrash(g, b) {
   }
   b.bounced = false;
   b.act = 'stunned'; b.at = p2 ? 2.7 : 3.0;
-  fxText(g, b.x, GROUND_Y - KRAGG.h - 50, tr('fx.stunned'), '#ffd34a', 18, 1.4);
+  fxText(g, b.x, GROUND_Y - VHAROG.h - 50, tr('fx.stunned'), '#ffd34a', 18, 1.4);
+}
+
+// Kreischen ankündigen (rotes „!!“, Kopf in den Nacken)
+function vharogShriekWind(b, t) {
+  b.act = 'shriekWind'; b.at = b.cd(t); b.behindT = 0;
+  b.shriekCd = b.phase > 0 ? VHAROG.shriekCd2 : VHAROG.shriekCd;
+  Sfx.enemyWindup(true);
+}
+
+// Kreischen: raubt Ausdauer und stößt weg; die Rolle entgeht ihm, in Phase 2 schmerzt es
+function vharogShriek(g, b) {
+  const p = g.player;
+  Sfx.shriek();
+  addShake(g, 9);
+  fxText(g, b.x, GROUND_Y - VHAROG.h - 46, tr('fx.shriek'), '#ffe8a0', 18, 1.0);
+  const away = p.x >= b.x ? 1 : -1;
+  if (p.dead || Math.abs(p.x - b.x) > VHAROG.shriekR || p.y < GROUND_Y - 300) return;
+  if (b.phase > 0) {
+    if (bossHurt(g, b, 8, b.x, { unblockable: true, push: 420 }) === 'ignored') return;
+  } else {
+    if (damagePlayerImmune(g)) return;
+    p.kbVx = away * 420;
+    if (p.onGround) p.vy = -140;
+    p.blocking = false;
+  }
+  p.stamina = Math.max(0, p.stamina - 60);
+  p.staminaFlash = 0.45;
+}
+
+// wie damagePlayer: Rolle, Unverwundbarkeit, Wirbel und Erdspalter schützen
+function damagePlayerImmune(g) {
+  const p = g.player;
+  if (p.dodgeInvuln) {
+    if (!p.dodge.dodged) { p.dodge.dodged = true; fxText(g, p.x, p.y - 80, tr('fx.dodged'), '#c8e8b8', 13, 0.7); }
+    return true;
+  }
+  return p.invuln > 0 || p.whirl || p.smashInvuln;
 }
 
 /* ---------------- Baal ---------------- */

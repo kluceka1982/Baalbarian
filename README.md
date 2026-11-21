@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9**
+Aktuelle Version: **v1.0**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -118,7 +118,7 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 | Blutruinen | **Der Blutgötze** – riesig und unbeweglich | Hiebe klirren am Stein ab. Er schleudert brennende Schädel, die auf den Barbaren zurollen – ein **Tritt** schießt sie ihm ins Gesicht. Faustschläge schicken eine Bodenwelle (springen). | Doppelwürfe und **Stachelkugeln**, die man nicht treten darf (überspringen, durchrollen), Geröllregen beim Faustschlag |
 | Finsterwald | **Die Spinnenkönigin** | Hängt hoch oben am Faden, spuckt Gift und Netze. **Sprunghiebe** treffen ihren Leib – hoch oben nur aus dem Doppelsprung, leichter, wenn sie sich herablässt. | Eiersäcke (Spinnlinge), der Faden reißt: Sprünge quer durch die Arena (Schatten zeigt die Landestelle), danach steckt sie kurz fest – nur dann trifft man voll |
 | Totenmoor | **Die Moorhydra** – drei Köpfe | Die Köpfe holen aus und beißen zu. **Daneben gebissen** (oder perfekt geblockt) stecken sie im Morast fest und lassen sich abschlagen. | Der gekrönte Hauptkopf steigt auf; Nebenköpfe wachsen nach und halbieren seinen Schaden, solange sie leben. Giftatem über die halbe Arena |
-| Schwarze Stollen | **Kragg der Mauerbrecher** | Turmschild vorn – von vorn wirkungslos. Seinem **Ansturm** im letzten Moment ausweichen (überspringen oder durchrollen): Er kracht in die Wand und ist 3 s betäubt (Schaden ×1,5). | Stalaktiten bei jedem Aufprall, Goblins, jeder zweite Ansturm prallt ab und kommt sofort zurück |
+| Schwarze Stollen | **Vharog der Ausgezehrte** – ein hagerer Dämon | Knochenschild vorn – von vorn wirkungslos. Wer ihm zu nah kommt oder im Rücken klebt, wird **weggekreischt** (raubt Ausdauer, stößt weg; rot angekündigt, die Rolle entgeht ihm). Seinem **Ansturm** im letzten Moment ausweichen (überspringen oder durchrollen): Er kracht in die Wand und ist 3 s betäubt (Schaden ×1,5). | Stalaktiten bei jedem Aufprall, Goblins, jeder zweite Ansturm prallt ab und kommt sofort zurück, das Kreischen schmerzt, Krallenhiebe schicken Bodenwellen |
 | Höllengemäuer | **Baal, der Blutgott** – drei Phasen | Auf dem Thron: Höllenkugeln **zurücktreten**, Feuersäulen, Imps und Flammenbeschwörer. | Phase 2: Schwertduell – nur ein **perfekter Block** öffnet seine Deckung (sonst 25 % Schaden). Phase 3: die wahre Gestalt, Lava kriecht von den Rändern. Das Herz trifft nur ein **Doppelsprung-Hieb** – oder ein **Erdspalter** auf die festsitzende Faust lässt es herabsinken |
 
 ## Spielende & New Game+
@@ -211,7 +211,7 @@ Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeic
 Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jedem Grafikprogramm (Aseprite, GIMP, Photoshop …) bearbeiten oder ersetzen – einfach die Datei überschreiben und das Spiel neu laden.
 
 - **Ein Bogen pro Figur** (`player.png` und `axeman.png` für die beiden Barbaren, `ghoul.png`, `werewolf.png`, `treant.png` … sowie die Schilde `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): alle Animationsbilder in einem Raster aus gleich großen Zellen, zeilenweise von links nach rechts. Alle Figuren einer Kampfrolle haben dieselben Bildnamen.
-- **Bosse:** eigene Bögen mit wenigen Schlüsselposen – `idol.png` (Blutgötze: Körper, mit Rissen für Phase 2) und `idolarm.png` (sein vorderer Arm, Fußpunkt = Schulter), `queen.png` (Spinnenkönigin, Fußpunkt = Körpermitte), `hydrahead.png` (Neben- und Hauptkopf der Hydra, Fußpunkt = Halsansatz; die Hälse zeichnet das Spiel), `kragg.png`, `baal.png` (sitzend und als Krieger), `baalthrone.png` (Thron ganz und zerstört), `baalcolossus.png` (wahre Gestalt ohne Arme) und `baalfist.png`. Fehlt ein Boss-Bogen, zeichnet das Spiel den Boss wie bisher selbst.
+- **Bosse:** eigene Bögen mit wenigen Schlüsselposen – `idol.png` (Blutgötze: Körper, mit Rissen für Phase 2) und `idolarm.png` (sein vorderer Arm, Fußpunkt = Schulter), `queen.png` (Spinnenkönigin, Fußpunkt = Körpermitte), `hydrahead.png` (Neben- und Hauptkopf der Hydra, Fußpunkt = Halsansatz; die Hälse zeichnet das Spiel), `vharog.png`, `baal.png` (sitzend und als Krieger), `baalthrone.png` (Thron ganz und zerstört), `baalcolossus.png` (wahre Gestalt ohne Arme) und `baalfist.png`. Fehlt ein Boss-Bogen, zeichnet das Spiel den Boss wie bisher selbst.
 - **1 Bildpixel = 1 Spielpixel.** Alle Figuren schauen nach **rechts**; nach links spiegelt das Spiel selbst.
 - **Fußpunkt:** In jeder Zelle steht die Figur an derselben Stelle auf dem Boden. Zellgröße (`cell`), Fußpunkt (`foot`), Bilder pro Zeile (`cols`) und die Reihenfolge der Bilder (`frames`) stehen in `assets/sprites/manifest.js`.
 - **Vorlagen:** `assets/sprites/guides/*-guide.png` zeigen jeden Bogen vergrößert mit Bildnamen, Bodenlinie und rot markiertem Fußpunkt.
@@ -221,6 +221,12 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
+
+### v1.0 – Trials of Baal: Vharog der Ausgezehrte
+
+- **Neuer Boss der Schwarzen Stollen:** **Vharog der Ausgezehrte**, ein hagerer, gebeugter Dämon mit Schädelgesicht, kleinen schwarzen Hörnern und einem Schild aus verwachsenen Knochen, ersetzt Kragg den Mauerbrecher. Die Taktik bleibt: Von vorn hält sein Schild jeden Hieb, also seinen Ansturm in die Wand lenken – betäubt nimmt er 1,5-fachen Schaden.
+- **Krallen und Kreischen:** schneller Klauenstoß (blockbar) und Überkopf-Krallenhieb (nicht blockbar, in Phase 2 mit Bodenwellen). Wer ihm zu nah kommt oder im Rücken klebt, wird **weggekreischt** – rot angekündigt, raubt Ausdauer und stößt weg; die Rolle entgeht ihm. In Phase 2 schmerzt das Kreischen zusätzlich.
+- Neuer handgepixelter Sprite-Bogen `vharog.png` mit 15 Posen (Laufen, Klaue, Hieb, Kreischen, Ansturm, betäubt, taumelnd, Tod), eigener Kreisch-Ton, kleineres Bildnis in der Boss-Parade des Abspanns.
 
 ### v0.9 – Trials of Baal: Schwierigkeitsstufen
 
@@ -367,7 +373,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 
 ## English
 
-Current version: **v0.9**
+Current version: **v1.0**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -483,7 +489,7 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 | Blood Ruins | **The Blood Idol** – huge and immobile | Blades glance off the stone. It hurls burning skulls that roll towards you – a **kick** sends them back into its face. Fist slams send a ground wave (jump). | Double throws and **spiked balls** you must not kick (jump over, roll through), falling rubble on each slam |
 | Blackwood | **The Brood Queen** | Hangs high on her thread, spitting venom and webs. **Jumping strikes** reach her body – up high only from a double jump, more easily when she descends. | Egg sacs (spiderlings), the thread snaps: leaps across the arena (a shadow marks the landing spot), then she is briefly stuck – only then do blows land in full |
 | Deadmire | **The Mire Hydra** – three heads | The heads rear back and bite. When they **miss** (or are perfectly blocked) they stick in the mud and can be hacked off. | The crowned great head rises; lesser heads grow back and halve its damage while they live. Poison breath across half the arena |
-| Black Deeps | **Kragg the Wallbreaker** | A tower shield in front – useless to attack from the front. Dodge his **charge** at the last moment (jump over or roll through): he smashes into the wall and is stunned for 3 s (damage ×1.5). | Stalactites with every crash, goblins, every second charge bounces off and comes straight back |
+| Black Deeps | **Vharog the Withered** – a gaunt demon | A bone shield in front – useless to attack from the front. Crowd him or cling to his back and he **shrieks** you away (drains stamina, knocks you back; warned in red, a roll slips through it). Dodge his **charge** at the last moment (jump over or roll through): he smashes into the wall and is stunned for 3 s (damage ×1.5). | Stalactites with every crash, goblins, every second charge bounces off and comes straight back, the shriek wounds, claw slams send ground waves |
 | Infernal Keep | **Baal, the Blood God** – three phases | On the throne: **kick** his hellfire orbs back, fire pillars, imps and flame conjurers. | Phase 2: a sword duel – only a **perfect block** opens his guard (25% damage otherwise). Phase 3: his true form, lava creeps in from the edges. Only a **double-jump strike** reaches the heart – or an **Earthsplitter** on his stuck fist makes it sink within reach |
 
 ### Ending & New Game+
@@ -576,7 +582,7 @@ Make the top 10 and you carve your name into the list at the end of a run (up to
 Every character lives as a PNG sheet in `assets/sprites/` and can be edited or replaced with any image editor (Aseprite, GIMP, Photoshop …) – just overwrite the file and reload the game.
 
 - **One sheet per character** (`player.png` and `axeman.png` for the two barbarians, `ghoul.png`, `werewolf.png`, `treant.png` … plus the shields `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): all animation frames in a grid of equally sized cells, row by row from left to right. All characters of a combat role share the same frame names.
-- **Bosses:** sheets of their own with a few key poses – `idol.png` (Blood Idol: body, cracked for phase 2) and `idolarm.png` (its front arm, foot point = shoulder), `queen.png` (Brood Queen, foot point = body centre), `hydrahead.png` (the Hydra’s lesser and great head, foot point = neck joint; the game draws the necks), `kragg.png`, `baal.png` (seated and as a warrior), `baalthrone.png` (throne whole and shattered), `baalcolossus.png` (true form without arms) and `baalfist.png`. If a boss sheet is missing, the game draws the boss itself as before.
+- **Bosses:** sheets of their own with a few key poses – `idol.png` (Blood Idol: body, cracked for phase 2) and `idolarm.png` (its front arm, foot point = shoulder), `queen.png` (Brood Queen, foot point = body centre), `hydrahead.png` (the Hydra’s lesser and great head, foot point = neck joint; the game draws the necks), `vharog.png`, `baal.png` (seated and as a warrior), `baalthrone.png` (throne whole and shattered), `baalcolossus.png` (true form without arms) and `baalfist.png`. If a boss sheet is missing, the game draws the boss itself as before.
 - **1 image pixel = 1 game pixel.** All characters face **right**; the game mirrors them for facing left.
 - **Foot point:** in every cell the character stands on the ground at the same spot. Cell size (`cell`), foot point (`foot`), frames per row (`cols`) and frame order (`frames`) are listed in `assets/sprites/manifest.js`.
 - **Guides:** `assets/sprites/guides/*-guide.png` show each sheet enlarged with frame names, ground line and the foot point marked in red.
@@ -586,6 +592,12 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
+
+#### v1.0 – Trials of Baal: Vharog the Withered
+
+- **New boss of the Black Deeps:** **Vharog the Withered**, a gaunt, hunched demon with a skull face, little black horns and a shield of fused bones, takes the place of Kragg the Wallbreaker. The tactic stays: his shield stops every blow from the front, so lure his charge into the wall – stunned, he takes 1.5× damage.
+- **Claws and shriek:** a quick claw thrust (blockable) and an overhead claw slam (unblockable, ground waves in phase 2). Crowd him or cling to his back and he **shrieks** you away – announced in red, it drains stamina and knocks you back; a roll slips through it. In phase 2 the shriek wounds as well.
+- New hand-pixelled sprite sheet `vharog.png` with 15 poses (walk, claw, slam, shriek, charge, stunned, stagger, death), its own shriek sound, a smaller portrait in the credits boss parade.
 
 #### v0.9 – Trials of Baal: difficulty tiers
 

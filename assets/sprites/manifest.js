@@ -168,9 +168,9 @@ const SPRITE_MANIFEST = {
     frames: ['head', 'headOpen', 'headDown', 'main', 'mainOpen', 'mainDown'],
     variants: {  },
   },
-  kragg: {
-    sheet: 'kragg.png', cell: [168, 176], foot: [84, 169], cols: 8,
-    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'bashWind', 'bash', 'hammerWind', 'hammer', 'chargeWind', 'charge', 'stunned', 'stagger', 'dead'],
+  vharog: {
+    sheet: 'vharog.png', cell: [136, 144], foot: [71, 136], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'clawWind', 'claw', 'swipeWind', 'swipe', 'shriekWind', 'shriek', 'chargeWind', 'charge', 'stunned', 'stagger', 'dead'],
     variants: {  },
   },
   baalthrone: {

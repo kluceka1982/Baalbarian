@@ -2433,119 +2433,146 @@ const SpriteGen = (() => {
     mainDown: (G) => hydraHeadPx(G, { open: 0.4, down: true, main: true }),
   };
 
-  /* ---------------- Kragg der Mauerbrecher (Fußpunkt = Boden, schaut nach rechts) ---------------- */
-  PAL.kragg = {
-    k: '#060806', A: '#9aba5a', S: '#7a9a4a', s: '#5a7a3a', t: '#3a5426', T: '#24361a',
-    I: '#8a8e98', i: '#555a64', j: '#2c2e36', L: '#7a5030', l: '#4a2e18', o: '#2e1c0e',
-    C: '#56442e', c: '#34281a', F: '#2a1a14', R: '#c02424', r: '#6a1010', W: '#ece0c8', w: '#a89a80',
-    e: '#ff3a2a', E: '#8a8090', Y: '#c89a3a',
+  /* ---------------- Vharog der Ausgezehrte (Fußpunkt = Boden, schaut nach rechts) ----------------
+     Hager und gebeugt, fahles Fleisch über Rippen und Wirbeln, Schädelgesicht mit kleinen
+     schwarzen Hörnern und gelben Augen, Krallenhand hinten, Knochenschild vorn. */
+  PAL.vharog = {
+    k: '#0a0806', A: '#e2d6be', S: '#c4b49a', s: '#9a8a74', t: '#6e604e', T: '#463c30',
+    W: '#f2e8d2', w: '#c2b496', v: '#8a7c62', H: '#4a3e44', h: '#1c1418',
+    Y: '#ffe060', y: '#c8901e', E: '#6a6070', m: '#1a0806', L: '#4a3428', l: '#2e2018',
   };
-  Object.assign(GRID, { kragg: [240, 190, 110, 170] });
-  const ORC_SK = ['S', 's', 't'], ORC_SKd = ['s', 't', 'T'], ORC_IR = ['I', 'i', 'j'], ORC_WD = ['L', 'l', 'o'];
+  Object.assign(GRID, { vharog: [200, 170, 90, 150] });
+  const VH_FL = ['S', 's', 't'], VH_FLd = ['s', 't', 'T'], VH_BN = ['W', 'w', 'v'], VH_HN = ['H', 'h', 'h'], VH_CL = ['L', 'l', 'l'];
+  const vhLerp = (a, b, q) => [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
+  const VH_SKULL = { ax: 3, ay: 0, rows: ['.kkkkk.', 'kWWWWWk', 'kWmWmWk', 'kwWWWwk', '.kWkWk.', '..kkk..'] };
 
-  // Rumpf Zeile für Zeile, oben um lean verschoben (vorgebeugt/zurückgelehnt)
-  function krRumpf(G, hip, top, lean) {
-    for (let y = top; y <= hip; y++) {
-      const q = (y - top) / (hip - top), sh = Math.round(lean * (1 - q));
-      const x0 = sh + Math.round(lerp(-26, -22, q)), x1 = sh + Math.round(lerp(28, 23, q));
-      for (let x = x0; x <= x1; x++) {
-        const u = (x - x0) / (x1 - x0);
-        G.set(x, y, x === x0 || x === x1 || y === top ? 'k' : u < 0.15 ? 'T' : u < 0.35 ? 't' : u > 0.82 ? 'A' : u > 0.6 ? 'S' : 's');
-      }
+  // dürrer Rumpf: schmale Taille, eingefallene Brust mit Rippen, Wirbelbuckel am Rücken
+  function vhRumpf(G, hip, sh) {
+    const mid = [lerp(hip[0], sh[0], 0.45) - 2, lerp(hip[1], sh[1], 0.45)];
+    chain(G, [[hip, mid, 5, VH_FL], [mid, sh, 7, VH_FL]]);
+    const dx = sh[0] - hip[0], dy = sh[1] - hip[1], len = Math.hypot(dx, dy) || 1;
+    const bx = dy / len, by = -dx / len;            // Richtung Rücken
+    // Rippen quer über die Brust
+    for (let i = 0; i < 4; i++) {
+      const q = 0.5 + i * 0.13, c = vhLerp(hip, sh, q);
+      for (let s = -1; s <= 5; s++) G.set(c[0] - bx * s, c[1] - by * s, 't');
+      for (let s = 0; s <= 4; s++) G.set(c[0] - bx * s, c[1] - by * s - 1, 'A');
     }
-    // Brustpanzer und Gürtel
-    polyFill(G, [[lean * 0.85 - 20, top + 6], [lean * 0.85 + 22, top + 6], [lean * 0.4 + 20, hip - 10], [lean * 0.4 - 19, hip - 10]], ORC_IR);
-    for (let x = Math.round(lean * 0.6 - 16); x <= lean * 0.6 + 18; x += 7) G.set(x, top + 14, 'I');
-    for (let y = hip - 6; y <= hip - 1; y++) for (let x = -23; x <= 24; x++) G.set(x, y, y === hip - 6 || y === hip - 1 ? 'k' : 'l');
-    part(G, { ax: 3, ay: 3, rows: ['.kkkkk.', 'kWWWWWk', 'kWkWkWk', 'kWWWWWk', '.kWkWk.', '..kkk..'] }, 0, hip - 3);
+    // Wirbelbuckel
+    for (let i = 0; i < 6; i++) {
+      const q = 0.12 + i * 0.15, c = vhLerp(hip, sh, q), r = q < 0.45 ? 5 : 7;
+      G.set(c[0] + bx * (r + 0.6), c[1] + by * (r + 0.6), 'W');
+      G.set(c[0] + bx * (r + 1.6), c[1] + by * (r + 1.6), 'k');
+    }
+    // Lendentuch
+    polyFill(G, [[hip[0] - 6, hip[1] - 3], [hip[0] + 6, hip[1] - 3], [hip[0] + 5, hip[1] + 6], [hip[0], hip[1] + 10], [hip[0] - 5, hip[1] + 5]], VH_CL);
   }
 
-  function krKopf(G, h, stun) {
-    blob(G, h[0], h[1], 12, 11, ORC_SK);
-    for (let y = h[1] + 3; y <= h[1] + 9; y++) for (let x = h[0] - 4; x <= h[0] + 12; x++) G.set(x, y, x === h[0] + 12 || y === h[1] + 9 ? 'k' : x > h[0] + 6 ? 's' : 't');
-    // Hauer
-    for (const tx of [h[0] + 3, h[0] + 9]) for (let k = 0; k < 6; k++) { G.set(tx, h[1] + 4 - k, k === 5 ? 'k' : 'W'); G.set(tx + 1, h[1] + 4 - k, k === 5 ? 'k' : 'w'); }
-    // Helmband und Irokese
-    for (let x = h[0] - 12; x <= h[0] + 10; x++) { G.set(x, h[1] - 8, 'k'); G.set(x, h[1] - 7, 'I'); G.set(x, h[1] - 6, 'i'); G.set(x, h[1] - 5, 'k'); }
-    for (let i = 0; i < 6; i++) tri(G, [h[0] - 10 + i * 4, h[1] - 9], [h[0] - 7 + i * 4, h[1] - 9], [h[0] - 9 + i * 4, h[1] - 17 - (i === 2 || i === 3 ? 4 : 0)], 'R');
-    // Auge, darüber finsterer Brauenwulst
-    for (let x = h[0] + 3; x <= h[0] + 9; x++) G.set(x, h[1] - 3, 'T');
-    G.set(h[0] + 6, h[1] - 1, stun ? 'E' : 'e'); G.set(h[0] + 7, h[1] - 1, stun ? 'E' : 'e'); G.set(h[0] + 6, h[1], stun ? 'E' : 'e');
+  function vhKopf(G, h, o) {
+    const [x, y] = h;
+    // kleine schwarze Hörner, nach hinten gebogen
+    chain(G, [[[x - 2, y - 5], [x - 6, y - 11], 1.7, VH_HN], [[x - 6, y - 11], [x - 5, y - 16], 1.2, VH_HN]]);
+    chain(G, [[[x + 2, y - 6], [x + 1, y - 12], 1.5, VH_HN], [[x + 1, y - 12], [x + 3, y - 16], 1.0, VH_HN]]);
+    blob(G, x, y, 7, 6, ['A', 'S', 's']);
+    // Brauenwulst, Augenhöhle, Wangenloch
+    for (let i = 1; i <= 6; i++) G.set(x + i, y - 3, 'T');
+    for (let yy = y - 2; yy <= y; yy++) for (let xx = x + 2; xx <= x + 5; xx++) G.set(xx, yy, 'm');
+    G.set(x + 4, y - 1, o.stun ? 'E' : 'Y'); G.set(x + 3, y - 1, o.stun ? 'E' : 'y');
+    G.set(x + 1, y + 2, 't'); G.set(x + 2, y + 2, 't');
+    // Kiefer, offen je nach o.mouth (0…1)
+    const gap = Math.round(1 + (o.mouth || 0) * 5);
+    polyFill(G, [[x - 3, y + 4 + gap], [x + 8, y + 4 + gap], [x + 7, y + 7 + gap], [x - 2, y + 7 + gap]], VH_FL);
+    for (let yy = y + 4; yy < y + 4 + gap; yy++) for (let xx = x; xx <= x + 7; xx++) G.set(xx, yy, 'm');
+    for (let xx = x; xx <= x + 7; xx += 2) { G.set(xx, y + 4, 'W'); G.set(xx + 1, y + 3 + gap, 'W'); }
   }
 
-  function krSchild(G, c, flat) {
+  function vhSchild(G, c, flat) {
     const [cx, cy] = c;
     if (flat) {                     // liegt am Boden
-      polyFill(G, [[cx - 36, cy - 5], [cx + 36, cy - 5], [cx + 36, cy + 5], [cx - 36, cy + 5]], ORC_WD);
-      for (const x of [cx - 35, cx, cx + 34]) for (let y = cy - 4; y <= cy + 4; y++) G.set(x, y, 'i');
+      polyFill(G, [[cx - 30, cy - 4], [cx + 30, cy - 5], [cx + 31, cy + 4], [cx - 30, cy + 4]], VH_BN);
+      for (const x of [cx - 20, cx + 2, cx + 22]) for (let y = cy - 4; y <= cy + 3; y++) G.set(x, y, 'v');
+      part(G, VH_SKULL, cx - 10, cy - 3);
+      part(G, VH_SKULL, cx + 12, cy - 3);
       return;
     }
-    polyFill(G, [[cx - 8, cy - 36], [cx + 8, cy - 33], [cx + 8, cy + 35], [cx - 8, cy + 38]], ORC_WD);
-    for (const y of [cy - 33, cy, cy + 34]) for (let x = cx - 7; x <= cx + 7; x++) { G.set(x, y, 'I'); G.set(x, y + 1, 'i'); }
-    for (const y of [cy - 24, cy + 22]) tri(G, [cx + 8, y - 4], [cx + 8, y + 4], [cx + 17, y], 'I');
-    part(G, { ax: 4, ay: 5, rows: ['..kkkkk..', '.kWWWWWk.', 'kWWWWWWWk', 'kWkkWkkWk', 'kWkkWkkWk', 'kWWWkWWWk', '.kWWWWWk.', '..kWkWk..', '...kkk...'] }, cx, cy - 14);
+    polyFill(G, [[cx - 6, cy - 25], [cx + 6, cy - 23], [cx + 7, cy + 24], [cx - 5, cy + 26]], VH_BN);
+    for (const y of [cy - 15, cy + 1, cy + 16]) for (let x = cx - 5; x <= cx + 6; x++) { G.set(x, y, 'v'); G.set(x, y - 1, 'W'); }
+    for (const y of [cy - 21, cy + 20]) tri(G, [cx + 7, y - 3], [cx + 7, y + 3], [cx + 14, y], 'W');
+    for (const y of [cy - 12, cy + 4]) part(G, VH_SKULL, cx + 1, y);
   }
 
-  function krHammer(G, hand, head) {
-    chain(G, [[hand, head, 2, ORC_WD]]);
-    const a = Math.atan2(head[1] - hand[1], head[0] - hand[0]) + Math.PI / 2;
-    const corners = [[-14, -9], [14, -9], [14, 9], [-14, 9]].map((p) => { const r = rotP(p, a); return [head[0] + r[0], head[1] + r[1]]; });
-    polyFill(G, corners, ORC_IR);
-  }
-
-  /** o: { ph, lean, hip, head, sh (Schild), shFlat, hand, hammer, stun, legs: [[knie, fuß] hinten, vorn] } */
-  function kragg(G, o) {
-    const hip = o.hip ?? -44, lean = o.lean || 0, top = hip - 48;
-    const ph = o.ph || 0;
-    const legs = o.legs || [[[-13 - ph * 5, -22], [-12 - ph * 8, -4]], [[13 + ph * 5, -22], [15 + ph * 8, -4]]];
-    if (o.shFlat) krSchild(G, o.sh, true);
-    // hinteres Bein, hinterer Arm mit Hammer
-    chain(G, [[[-9, hip], legs[0][0], 6.5, ['C', 'c', 'c']], [legs[0][0], legs[0][1], 6, ['C', 'c', 'c']]]);
-    polyFill(G, [[legs[0][1][0] - 9, legs[0][1][1] - 4], [legs[0][1][0] + 9, legs[0][1][1] - 4], [legs[0][1][0] + 10, 0], [legs[0][1][0] - 9, 0]], ['F', 'F', 'F'], { flat: true });
-    const shB = [lean - 18, top + 8];
-    if (o.hammer) {
-      if (!o.hammerFront) krHammer(G, o.hand, o.hammer);
-      chain(G, [[shB, o.elbow || [shB[0] - 6, shB[1] + 18], 6.5, ORC_SKd], [o.elbow || [shB[0] - 6, shB[1] + 18], o.hand, 5.5, ORC_SKd]]);
-      blob(G, o.hand[0], o.hand[1], 6, 5, ORC_SKd);
-    }
-    // vorderes Bein
-    chain(G, [[[10, hip], legs[1][0], 6.8, ['C', 'C', 'c']], [legs[1][0], legs[1][1], 6.2, ['C', 'C', 'c']]]);
-    polyFill(G, [[legs[1][1][0] - 8, legs[1][1][1] - 4], [legs[1][1][0] + 11, legs[1][1][1] - 4], [legs[1][1][0] + 12, 0], [legs[1][1][0] - 8, 0]], ['F', 'F', 'F'], { flat: true });
-    krRumpf(G, hip, top, lean);
-    if (o.hammer && o.hammerFront) krHammer(G, o.hand, o.hammer);
-    // Schulterpanzer mit Dornen
-    blob(G, lean + 14, top + 2, 13, 8, ORC_IR);
-    tri(G, [lean + 8, top - 5], [lean + 13, top - 5], [lean + 10, top - 16], 'I');
-    tri(G, [lean + 17, top - 4], [lean + 22, top - 3], [lean + 23, top - 13], 'I');
-    krKopf(G, o.head || [lean + 10, top - 8], o.stun);
-    // vorderer Arm und Schild
-    if (!o.shFlat) {
-      const shF = [lean + 16, top + 8];
-      chain(G, [[shF, [o.sh[0] - 6, o.sh[1] + 2], 6.5, ORC_SK]]);
-      krSchild(G, o.sh, false);
-    } else {
-      chain(G, [[[lean + 12, top + 8], [lean + 8, top + 30], 6.5, ORC_SK], [[lean + 8, top + 30], [lean + 4, top + 50], 5.5, ORC_SK]]);
+  // Krallenhand: drei lange Knochenkrallen in Richtung ang
+  function vhKralle(G, hand, ang, ramp) {
+    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
+    blob(G, hand[0], hand[1], 2.6, 2.4, ramp);
+    for (let k = -1; k <= 1; k++) {
+      const a = [hand[0] + px * k * 1.6, hand[1] + py * k * 1.6];
+      const b = [hand[0] + ux * 6 + px * k * 2.6, hand[1] + uy * 6 + py * k * 2.6];
+      const e = [b[0] + ux * 3 - px * 1.5, b[1] + uy * 3 - py * 1.5];
+      chain(G, [[a, b, 0.9, VH_BN], [b, e, 0.6, VH_BN]]);
     }
   }
 
-  FRAMES.kragg = {};
+  /** o: { hip, sh, head, legs: [[knie, knöchel, zehe] hinten, vorn], elbow, hand, claw (Winkel),
+          felbow, fhand, shield, shFlat, mouth, stun } */
+  function vharog(G, o) {
+    const hip = o.hip || [0, -50], sh = o.sh || [12, -84];
+    const legs = o.legs || [[[0, -32], [-10, -12], [-3, -1]], [[14, -32], [4, -12], [11, -1]]];
+    if (o.shFlat) vhSchild(G, o.shield, true);
+    const leg = (L, dx, ramp) => {
+      chain(G, [[[hip[0] + dx, hip[1]], L[0], 3, ramp], [L[0], L[1], 2.3, ramp], [L[1], L[2], 1.8, ramp]]);
+      G.set(L[2][0] + 3, L[2][1], 'v'); G.set(L[2][0] + 4, L[2][1], 'k');
+    };
+    // hinteres Bein, hinterer Arm mit Krallen
+    leg(legs[0], -2, VH_FLd);
+    const shB = [sh[0] - 3, sh[1] + 2];
+    const hand = o.hand || [hip[0] - 2, hip[1] + 6];
+    const elbow = o.elbow || [lerp(shB[0], hand[0], 0.5) - 4, lerp(shB[1], hand[1], 0.5) + 2];
+    chain(G, [[shB, elbow, 2.5, VH_FLd], [elbow, hand, 2.0, VH_FLd]]);
+    vhKralle(G, hand, o.claw ?? Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]), VH_FLd);
+    // vorderes Bein, Rumpf, Kopf
+    leg(legs[1], 2, VH_FL);
+    vhRumpf(G, hip, sh);
+    vhKopf(G, o.head || [sh[0] + 12, sh[1] - 4], o);
+    // vorderer Arm, Knochenschild
+    const shF = [sh[0] + 3, sh[1] + 3];
+    const fhand = o.fhand || (o.shFlat ? [sh[0] + 8, sh[1] + 30] : [o.shield[0] - 4, o.shield[1] - 2]);
+    const felbow = o.felbow || [lerp(shF[0], fhand[0], 0.5) - 1, lerp(shF[1], fhand[1], 0.5) + 5];
+    chain(G, [[shF, felbow, 2.7, VH_FL], [felbow, fhand, 2.2, VH_FL]]);
+    if (o.shFlat) vhKralle(G, fhand, Math.atan2(fhand[1] - felbow[1], fhand[0] - felbow[0]), VH_FL);
+    else vhSchild(G, o.shield, false);
+  }
+
+  FRAMES.vharog = {};
   [1, 0, -1, 0].forEach((ph, i) => {
-    FRAMES.kragg['walk' + i] = (G) => kragg(G, { ph, lean: i % 2 ? 1 : 0, sh: [34, -62], hand: [-26, -54], hammer: [-38, -22] });
+    const up = i % 2 ? -1 : 0;
+    FRAMES.vharog['walk' + i] = (G) => vharog(G, {
+      hip: [2, -50 + up], sh: [12, -84 + up], head: [24, -88 + up],
+      legs: [[[0 - ph * 4, -32], [-10 - ph * 6, -12], [-3 - ph * 7, -1]], [[14 + ph * 4, -32], [4 + ph * 6, -12], [11 + ph * 7, -1]]],
+      hand: [-2 - ph * 3, -44], shield: [31, -52 + up],
+    });
   });
-  Object.assign(FRAMES.kragg, {
-    bashWind: (G) => kragg(G, { lean: -6, sh: [24, -66], hand: [-30, -56], hammer: [-44, -26] }),
-    bash: (G) => kragg(G, { lean: 10, ph: 0.6, sh: [46, -62], hand: [-20, -52], hammer: [-32, -20] }),
-    hammerWind: (G) => kragg(G, { lean: -5, sh: [30, -60], elbow: [-30, -110], hand: [-16, -126], hammer: [-32, -150] }),
-    hammer: (G) => kragg(G, { lean: 8, ph: 0.5, sh: [28, -66], elbow: [14, -70], hand: [36, -46], hammer: [62, -12], hammerFront: true }),
-    chargeWind: (G) => kragg(G, { hip: -38, lean: 14, head: [36, -76], sh: [46, -50], hand: [-16, -48], hammer: [-34, -26],
-      legs: [[[-20, -20], [-26, -4]], [[22, -20], [26, -4]]] }),
-    charge: (G) => kragg(G, { hip: -36, lean: 22, head: [44, -70], sh: [54, -46], hand: [-10, -44], hammer: [-30, -26],
-      legs: [[[-24, -16], [-34, -6]], [[24, -24], [30, -4]]] }),
-    stunned: (G) => kragg(G, { hip: -40, lean: 12, head: [38, -80], stun: true, shFlat: true, sh: [-44, -6],
-      legs: [[[-16, -20], [-14, -4]], [[16, -20], [18, -4]]] }),
-    stagger: (G) => kragg(G, { lean: -9, ph: -0.4, head: [-2, -102], sh: [26, -70], hand: [-34, -60], hammer: [-48, -32] }),
-    dead: (G) => kragg(G, { hip: -30, lean: 24, head: [50, -56], stun: true, shFlat: true, sh: [-44, -6],
-      legs: [[[-18, -14], [-22, -4]], [[18, -14], [24, -4]]] }),
+  Object.assign(FRAMES.vharog, {
+    clawWind: (G) => vharog(G, { sh: [8, -86], head: [20, -90], elbow: [-12, -70], hand: [-24, -60], claw: Math.PI * 0.85, shield: [27, -54] }),
+    claw: (G) => vharog(G, { hip: [4, -48], sh: [18, -80], head: [32, -82], elbow: [26, -76], hand: [48, -72], claw: 0,
+      legs: [[[-2, -30], [-14, -12], [-10, -1]], [[18, -30], [10, -12], [18, -1]]], shield: [34, -48] }),
+    swipeWind: (G) => vharog(G, { sh: [10, -86], head: [22, -90], elbow: [-2, -104], hand: [8, -118], claw: -Math.PI / 2, shield: [29, -54] }),
+    swipe: (G) => vharog(G, { hip: [4, -46], sh: [20, -78], head: [32, -80], elbow: [32, -66], hand: [50, -30], claw: Math.PI * 0.4,
+      legs: [[[-2, -28], [-14, -12], [-10, -1]], [[18, -28], [10, -12], [18, -1]]], shield: [30, -48] }),
+    shriekWind: (G) => vharog(G, { sh: [8, -86], head: [12, -98], elbow: [-12, -84], hand: [-24, -94], claw: -Math.PI * 0.75, shield: [25, -54], mouth: 0.4 }),
+    shriek: (G) => vharog(G, { sh: [14, -84], head: [30, -90], elbow: [-10, -90], hand: [-22, -102], claw: -Math.PI * 0.6, shield: [27, -54], mouth: 1 }),
+    chargeWind: (G) => vharog(G, { hip: [-4, -34], sh: [16, -44], head: [30, -42], elbow: [18, -22], hand: [24, -3], claw: 0,
+      legs: [[[-2, -22], [-14, -8], [-8, -1]], [[8, -20], [0, -8], [8, -1]]], shield: [40, -26] }),
+    charge: (G) => vharog(G, { hip: [-6, -36], sh: [18, -42], head: [34, -38], elbow: [24, -22], hand: [32, -4], claw: 0,
+      legs: [[[-10, -24], [-22, -10], [-28, -2]], [[12, -22], [6, -6], [14, -1]]], shield: [44, -26] }),
+    stunned: (G) => vharog(G, { hip: [-2, -30], sh: [12, -54], head: [24, -48], stun: true, shFlat: true, shield: [-34, -5],
+      elbow: [12, -28], hand: [16, -3], claw: 0.2, fhand: [24, -26], mouth: 0.6,
+      legs: [[[6, -4], [-8, -4], [-14, -1]], [[14, -18], [10, -6], [16, -1]]] }),
+    stagger: (G) => vharog(G, { hip: [-2, -50], sh: [0, -86], head: [10, -92], elbow: [-10, -66], hand: [-16, -56], shield: [23, -58], mouth: 0.5,
+      legs: [[[-4, -32], [-14, -12], [-8, -1]], [[10, -32], [0, -12], [8, -1]]] }),
+    dead: (G) => vharog(G, { hip: [-6, -18], sh: [16, -22], head: [32, -14], stun: true, shFlat: true, shield: [-36, -5],
+      elbow: [26, -10], hand: [38, -3], claw: 0, fhand: [8, -4], mouth: 0.8,
+      legs: [[[-14, -10], [-26, -6], [-30, -1]], [[-4, -6], [-18, -3], [-22, -1]]] }),
   });
 
   /* ---------------- Baal: Thron, sitzend, Krieger, wahre Gestalt, Faust ---------------- */

@@ -274,23 +274,24 @@ function makeBossArt(H) {
     ], 1);
   }
 
-  /* ---- Kragg als Sprite (kragg.png), Fußpunkt = Boden ---- */
-  function kraggFrame(b) {
+  /* ---- Vharog als Sprite (vharog.png), Fußpunkt = Boden ---- */
+  function vharogFrame(b) {
     if (b.dead) return 'dead';
     switch (b.act) {
-      case 'bashWind': case 'bash': case 'hammerWind': case 'chargeWind': case 'charge': case 'stunned': case 'stagger':
+      case 'clawWind': case 'claw': case 'swipeWind': case 'shriekWind': case 'shriek':
+      case 'chargeWind': case 'charge': case 'stunned': case 'stagger':
         return b.act;
-      case 'recover': return b.slam > 0 ? 'hammer' : 'walk0';
+      case 'recover': return b.slam > 0 ? 'swipe' : 'walk0';
     }
     return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 6) % 4) : 'walk0';
   }
-  function kraggSprite(c, b, t) {
-    if (!Sprites.has('kragg', 'walk0')) return false;
+  function vharogSprite(c, b, t) {
+    if (!Sprites.has('vharog', 'walk0')) return false;
     const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
-    clipGround(c, () => spr(c, Sprites.get('kragg', kraggFrame(b), { flip: b.facing < 0, white: b.flash > 0 }), b.x + shakeOf(b), G + sink, b));
+    clipGround(c, () => spr(c, Sprites.get('vharog', vharogFrame(b), { flip: b.facing < 0, white: b.flash > 0 }), b.x + shakeOf(b), G + sink, b));
     return true;
   }
-  const kraggPortrait = () => (Sprites.has('kragg', 'walk0') ? composePortrait([{ s: Sprites.get('kragg', 'walk0', { flip: true }), x: 0, y: 0 }], 1) : null);
+  const vharogPortrait = () => (Sprites.has('vharog', 'walk0') ? composePortrait([{ s: Sprites.get('vharog', 'walk0', { flip: true }), x: 0, y: 0 }], 0.7) : null);   // hoch und schmal: kleiner, damit er neben den anderen nicht übergroß wirkt
 
   /* ---- Baal: Thron, sitzend und Krieger ganz als Sprites; die wahre Gestalt mit
      Rumpf und Fäusten als Sprites, die Arme dazwischen im Code (Code-Zeichnung gebacken) ---- */
@@ -544,96 +545,135 @@ function makeBossArt(H) {
   }
 
   /* =========================================================
-     Kragg der Mauerbrecher
+     Vharog der Ausgezehrte (Code-Zeichnung, falls vharog.png fehlt)
      ========================================================= */
-  const ORC = { skin: '#5a7a3a', skinLt: '#7a9a4a', skinDk: '#3a5426', iron: '#4a4e58', ironLt: '#7a7e88', ironDk: '#2a2c34',
-    wood: '#5a3a22', woodDk: '#3a2414', boot: '#2a1a14', cloth: '#4a3a2a', hair: '#a02020', tusk: '#e8dcc8' };
+  const VH = { skin: '#b8a890', skinLt: '#d8ccb4', skinDk: '#7a6a58', shade: '#4a3e34', bone: '#e8dcc8', boneDk: '#a89a80',
+    boneSh: '#6a5e50', horn: '#1a1214', eye: '#ffd34a', eyeDim: '#5a5060', mouth: '#1a0a08' };
 
-  function kraggBody(c, b, t) {
+  // Schild aus verwachsenen Knochen und Schädeln (stehend: Mitte sx/sy; liegend am Boden)
+  function vhShield(c, sx, sy, flat) {
+    c.save();
+    c.translate(sx, sy);
+    c.scale(0.76, 0.76);
+    if (flat) c.rotate(Math.PI / 2);
+    poly(c, VH.boneSh, [-16, -66, 14, -60, 18, 62, -14, 68]);
+    poly(c, VH.boneDk, [-12, -62, 14, -58, 16, 58, -10, 64]);
+    for (const yy of [-40, -6, 28]) limb(c, VH.bone, 5, [-10, yy, 14, yy + 6]);
+    for (const [yy, r] of [[-46, 11], [0, 13], [42, 10]]) {
+      oval(c, VH.bone, 4, yy, r, r * 1.1);
+      box(c, 0, yy - 3, 3, 4, VH.mouth); box(c, 6, yy - 3, 3, 4, VH.mouth);
+      rect(c, VH.boneSh, -2, yy + r * 0.6, 12, 2);
+    }
+    for (const yy of [-56, 52]) poly(c, VH.bone, [14, yy - 5, 14, yy + 5, 30, yy]);
+    c.restore();
+  }
+
+  function vharogBody(c, b, t) {
     const a = b.act;
     const low = a === 'charge' || a === 'chargeWind';
     const stun = a === 'stunned' || b.dead;
-    const lean = a === 'bashWind' ? -0.12 : a === 'bash' ? 0.18 : low ? 0.35 : stun ? 0.25 : a === 'stagger' ? -0.15 : 0;
     const walkPh = Math.sin((b.walkT || 0) * 7);
     const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
     c.save();
     c.translate(b.x + shakeOf(b), G + sink);
     c.scale(b.facing, 1);
-    // umgestürzt im Tod
     if (b.dead) c.rotate(Math.min(1.35, b.dieT * 0.9) * -0.9);
 
-    // abgeworfener Schild (betäubt)
-    if (stun) {
-      poly(c, ORC.wood, [-140, -4, -40, -4, -36, -24, -136, -24]);
-      rect(c, ORC.ironLt, -140, -8, 104, 4);
-    }
-    // Beine
-    const st = low ? 18 : 0;
-    limb(c, ORC.cloth, 30, [-18, -88 + st, -26 - walkPh * 10, -40 + st * 0.5, -24 - walkPh * 14, -10]);
-    limb(c, ORC.cloth, 30, [20, -88 + st, 26 + walkPh * 10, -40 + st * 0.5, 30 + walkPh * 14, -10]);
-    rect(c, ORC.boot, -44 - walkPh * 14, -18, 38, 18);
-    rect(c, ORC.boot, 14 + walkPh * 14, -18, 40, 18);
+    const hipY = low ? -70 : stun ? -62 : -106;
+    const sh = low ? [40, -92] : stun ? [28, -114] : a === 'stagger' ? [2, -170] : [18, -170];
+    let hd = low ? [82, -84] : stun ? [54, -102] : [sh[0] + 26, sh[1] - 8];
+    if (a === 'shriekWind') hd = [sh[0] + 8, sh[1] - 26];
+    else if (a === 'shriek') hd = [sh[0] + 32, sh[1] - 16];
 
+    if (stun) vhShield(c, -92, -16, true);
+    // Beine: lang und dürr, Knie nach vorn, Ferse hoch
+    for (const [ox, s] of [[-10, -1], [10, 1]]) {
+      const sw = low ? s * 14 : walkPh * s * 12;
+      limb(c, s < 0 ? VH.skinDk : VH.skin, 11, [ox, hipY, ox + 20 + sw * 0.5, hipY * 0.55, ox - 4 + sw, -20, ox + 14 + sw, -3]);
+    }
+    // hinterer Arm mit Krallen
+    let hand = [sh[0] - 18, sh[1] + 84];
+    if (a === 'swipeWind') hand = [sh[0] - 14, sh[1] - 74];
+    else if (a === 'recover' && b.slam > 0) hand = [sh[0] + 104, -18];
+    else if (a === 'clawWind') hand = [sh[0] - 54, sh[1] + 34];
+    else if (a === 'claw') hand = [sh[0] + 112, sh[1] + 44];
+    else if (low) hand = [sh[0] + 24, -6];
+    else if (a === 'shriekWind' || a === 'shriek') hand = [sh[0] - 52, sh[1] - 18];
+    const elbow = [mix(sh[0], hand[0], 0.5) - 14, mix(sh[1], hand[1], 0.5) + 6];
+    limb(c, VH.skinDk, 9, [sh[0] - 6, sh[1] + 6, elbow[0], elbow[1], hand[0], hand[1]]);
+    for (let k = -1; k <= 1; k++) limb(c, VH.bone, 3, [hand[0], hand[1], hand[0] + 16, hand[1] + 6 + k * 8]);
+
+    // Rumpf: gebeugt, eingefallen, Rippen und Wirbelbuckel
+    poly(c, VH.skinDk, [-16, hipY + 4, 14, hipY + 4, sh[0] + 18, sh[1] + 14, sh[0] + 4, sh[1] - 10, sh[0] - 16, sh[1] - 4]);
+    poly(c, VH.skin, [0, hipY + 2, 14, hipY + 4, sh[0] + 18, sh[1] + 14, sh[0] + 6, sh[1] - 6]);
+    for (let i = 1; i <= 4; i++) {
+      const q = i / 5;
+      const x = mix(4, sh[0] + 6, q), y = mix(hipY, sh[1], q);
+      limb(c, VH.shade, 2, [x - 4, y, x + 12, y + 6]);
+    }
+    for (let i = 0; i < 5; i++) {
+      const q = (i + 0.5) / 5;
+      oval(c, VH.boneDk, mix(-14, sh[0] - 12, q), mix(hipY, sh[1] - 2, q), 4, 4);
+    }
+    rect(c, VH.shade, -16, hipY - 2, 32, 8);          // Lendentuch
+    // Kopf: Schädelgesicht, kleine schwarze Hörner, gelbe Augen
     c.save();
-    c.translate(0, -86 + st);
-    c.rotate(lean);
-    // hinterer Arm mit Hammer
-    const hamUp = a === 'hammerWind';
-    const hamDown = a === 'recover' && b.slam > 0;
-    let hx = -40, hy = -40;                      // Hand
-    if (hamUp) { hx = -30; hy = -150; }
-    else if (hamDown) { hx = 70; hy = 20; }
-    limb(c, ORC.skinDk, 22, [-36, -70, -50, -40, hx, hy]);
-    const hd = hamUp ? [-36, -230] : hamDown ? [120, 70] : [-70, 10];
-    limb(c, ORC.wood, 9, [hx, hy, hd[0], hd[1]]);
-    c.save(); c.translate(hd[0], hd[1]); c.rotate(Math.atan2(hd[1] - hy, hd[0] - hx) + Math.PI / 2);
-    rect(c, ORC.iron, -26, -16, 52, 32); rect(c, ORC.ironLt, -26, -16, 52, 6); rect(c, ORC.ironDk, -26, 12, 52, 4);
+    c.translate(hd[0], hd[1]);
+    poly(c, VH.horn, [-10, -12, -4, -16, -18, -34, -24, -30]);
+    poly(c, VH.horn, [2, -16, 8, -14, 4, -36, -2, -32]);
+    oval(c, VH.skinDk, 0, -2, 15, 15);
+    oval(c, VH.skinLt, 4, -4, 12, 12);
+    const open = a === 'shriek' ? 14 : a === 'shriekWind' ? 6 : 3;
+    poly(c, VH.skinDk, [-6, 6, 18, 6, 16, 10 + open, -4, 8 + open]);
+    rect(c, VH.mouth, 0, 8, 14, open);
+    for (let k = 0; k < 3; k++) rect(c, VH.bone, 1 + k * 5, 8, 2, 3);
+    box(c, 4, -8, 6, 5, VH.mouth);
+    box(c, 6, -7, 3, 3, stun ? VH.eyeDim : VH.eye);
     c.restore();
 
-    // Rumpf mit Panzer
-    poly(c, ORC.skinDk, [-44, 0, 44, 0, 52, -78, 30, -96, -30, -96, -50, -78]);
-    poly(c, ORC.skin, [0, 0, 44, 0, 52, -78, 30, -96, 0, -96]);
-    poly(c, ORC.iron, [-38, -10, 40, -10, 44, -64, -42, -64]);
-    rect(c, ORC.ironLt, 0, -64, 42, 5);
-    for (let i = 0; i < 4; i++) box(c, -30 + i * 20, -40, 4, 4, ORC.ironLt);
-    rect(c, ORC.woodDk, -44, -10, 88, 12);
-    oval(c, ORC.tusk, 0, -4, 8, 7);
-    // Schulterpanzer mit Dornen
-    oval(c, ORC.iron, 30, -88, 26, 16);
-    poly(c, ORC.ironLt, [24, -100, 34, -100, 30, -122]);
-    poly(c, ORC.ironLt, [40, -96, 48, -94, 50, -114]);
-    // Kopf
-    const hdx = low ? 54 : 18, hdy = low ? -78 : -110;
-    oval(c, ORC.skinDk, hdx, hdy, 24, 22);
-    oval(c, ORC.skin, hdx + 6, hdy - 4, 18, 16);
-    rect(c, ORC.skinDk, hdx - 6, hdy + 6, 30, 12);
-    poly(c, ORC.tusk, [hdx + 14, hdy + 8, hdx + 20, hdy + 8, hdx + 22, hdy - 6]);
-    poly(c, ORC.tusk, [hdx + 2, hdy + 8, hdx + 8, hdy + 8, hdx + 8, hdy - 4]);
-    rect(c, ORC.iron, hdx - 22, hdy - 22, 40, 10);
-    for (let i = 0; i < 5; i++) poly(c, ORC.hair, [hdx - 18 + i * 7, hdy - 22, hdx - 12 + i * 7, hdy - 22, hdx - 16 + i * 7, hdy - 38 - (i === 2 ? 6 : 0)]);
-    rect(c, stun ? '#5a5060' : '#ff3a2a', hdx + 10, hdy - 8, 6, 4);
-
-    // vorderer Arm mit Turmschild
+    // vorderer Arm mit Knochenschild
     if (!stun) {
-      const sx = a === 'bash' ? 88 : a === 'bashWind' ? 40 : low ? 84 : 66;
-      const sy = low ? -60 : -80;
-      limb(c, ORC.skin, 22, [30, -76, sx - 20, sy + 10]);
-      poly(c, ORC.wood, [sx - 6, sy - 66, sx + 22, sy - 60, sx + 22, sy + 70, sx - 6, sy + 76]);
-      rect(c, ORC.woodDk, sx - 6, sy - 66, 6, 142);
-      rect(c, ORC.ironLt, sx - 6, sy - 66, 28, 6);
-      rect(c, ORC.ironLt, sx - 6, sy + 66, 28, 6);
-      rect(c, ORC.ironLt, sx - 6, sy, 28, 5);
-      for (const yy of [-50, 40]) poly(c, ORC.ironLt, [sx + 22, sy + yy - 6, sx + 22, sy + yy + 6, sx + 38, sy + yy]);
-      oval(c, ORC.tusk, sx + 8, sy - 26, 9, 10);
-      box(c, sx + 4, sy - 28, 4, 4, '#140c10'); box(c, sx + 10, sy - 28, 4, 4, '#140c10');
+      const sx = a === 'claw' ? 68 : a === 'clawWind' ? 54 : low ? sh[0] + 44 : sh[0] + 44;
+      const sy = low ? -52 : a === 'stagger' ? -116 : -104;
+      limb(c, VH.skin, 9, [sh[0] + 8, sh[1] + 8, sx - 8, sy - 6]);
+      vhShield(c, sx, sy, false);
     }
-    c.restore();
     c.restore();
   }
 
-  function kraggFront(c, b, t) {
+  // Kopfmitte (Welteinheiten) für Kreischwellen
+  function vharogMouth(b) {
+    if (b.act === 'charge' || b.act === 'chargeWind') return [b.x + b.facing * 82, G - 84];
+    return [b.x + b.facing * (b.act === 'shriek' ? 50 : 30), G - (b.act === 'shriek' ? 184 : 190)];
+  }
+
+  function vharogFront(c, b, t) {
     if (b.act === 'chargeWind' || b.act === 'charge') glow(c, L().redAura, b.x, G - 60, 200, 140, 0.4 + 0.2 * Math.sin(t * 20));
     if (b.act === 'stunned') glow(c, L().bountyAura, b.x, G - 90, 220, 200, 0.2 + 0.1 * Math.sin(t * 8));
+    // Kreischen: Schallbögen fahren vom Maul nach außen (beidseitig – es trifft rundum)
+    if (b.act === 'shriekWind') {
+      const [mx, my] = vharogMouth(b);
+      glow(c, L().redAura, mx, my, 70, 60, 0.3 + 0.2 * Math.sin(t * 30));
+    }
+    if (b.act === 'shriek') {
+      const [mx, my] = vharogMouth(b);
+      const q = clamp(1 - b.at / 0.55, 0, 1);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) {
+        const k = clamp(q * 1.4 - i * 0.2, 0, 1);
+        if (k <= 0 || k >= 1) continue;
+        const r = 20 + k * (VHAROG.shriekR - 20);
+        c.strokeStyle = `rgba(255,232,160,${Math.ceil((1 - k) * 0.8 * 4) / 4})`;   // Alpha in festen Stufen
+        c.lineWidth = 4;
+        for (const a0 of [0, Math.PI]) {
+          c.beginPath();
+          c.ellipse(snap(mx), snap(my + 40), r, r * 0.75, 0, a0 - 0.9, a0 + 0.9);
+          c.stroke();
+        }
+      }
+      c.restore();
+    }
   }
 
   /* =========================================================
@@ -846,7 +886,7 @@ function makeBossArt(H) {
     ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
     forest: { body: queenBody, back: queenBack, front: queenFront, sprite: queenSprite, portrait: queenPortrait },
     swamp: { body: hydraBody, front: hydraFront, over: hydraOver, portrait: hydraPortrait },
-    cave: { body: kraggBody, front: kraggFront, sprite: kraggSprite, portrait: kraggPortrait },
+    cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait },
     hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };
 

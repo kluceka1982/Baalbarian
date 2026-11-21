@@ -17,7 +17,7 @@ Ein perfekt getimter Block lädt deine Wut auf. Die Ausdauer entscheidet über L
 Von den **Blutruinen** geht es durch den **Finsterwald**, das **Totenmoor** und die **Schwarzen Stollen** bis ins brennende **Höllengemäuer**. Jedes Reich hat eigene Kulissen und Monster. Ab dem Wald bringt jede Kreatur eine tückische Eigenheit mit: Werwölfe setzen nach, Moorleichen tauchen unter dir aus dem Schlamm, und Orkfürsten peitschen ihre Horde mit Kriegsschreien auf.
 
 #### 👹 Fünf Bosse mit eigener Taktik
-Am Ende jedes Reiches wartet ein Boss mit eigener Taktik. Den **Blutgötzen** besiegst du, indem du seine brennenden Schädel zurücktrittst. Die **Spinnenkönigin** hängt hoch über dem Boden und ist nur im Sprung zu erreichen. Der **Moorhydra** schlägst du die Köpfe ab, **Kragg den Mauerbrecher** lockst du in die Wand. Und dann kommt **Baal, der Blutgott**, der dich in drei Phasen bis an deine Grenzen bringt.
+Am Ende jedes Reiches wartet ein Boss mit eigener Taktik. Den **Blutgötzen** besiegst du, indem du seine brennenden Schädel zurücktrittst. Die **Spinnenkönigin** hängt hoch über dem Boden und ist nur im Sprung zu erreichen. Der **Moorhydra** schlägst du die Köpfe ab, den ausgezehrten Dämon **Vharog** lockst du in die Wand. Und dann kommt **Baal, der Blutgott**, der dich in drei Phasen bis an deine Grenzen bringt.
 
 #### 🌕 Böse Omen
 Wellen-Ereignisse stellen alles auf den Kopf: Ein **Blutmond** treibt die Gegner zur Raserei, **Nebel** nimmt dir die Sicht, beim **Kopfgeld** jagst du ein fliehendes, golden leuchtendes Ziel. Wer überlebt, wird mit Gold, Ruhm oder zusätzlichen Segen belohnt.
@@ -58,7 +58,7 @@ A perfectly timed block feeds your fury. Stamina decides between life and death,
 From the **Blood Ruins** you push through the **Blackwood**, the **Deadmire** and the **Black Deeps** into the burning **Infernal Keep**. Each realm has its own scenery and monsters. From the forest on, every creature brings a treacherous trait of its own: werewolves lunge again, bog corpses burst from the mud beneath you, and orc warlords whip their horde into a frenzy with war cries.
 
 #### 👹 Five Bosses, Five Tactics
-At the end of every realm waits a boss you can't simply hack apart. You beat the **Blood Idol** by kicking its burning skulls back in its face. The **Brood Queen** hangs high above the ground and can only be reached in mid-air. You strike the heads off the **Mire Hydra** and lure **Kragg the Wallbreaker** into the wall. And then comes **Baal, the Blood God**, who pushes you to your limits across three phases.
+At the end of every realm waits a boss you can't simply hack apart. You beat the **Blood Idol** by kicking its burning skulls back in its face. The **Brood Queen** hangs high above the ground and can only be reached in mid-air. You strike the heads off the **Mire Hydra** and lure the gaunt demon **Vharog** into the wall. And then comes **Baal, the Blood God**, who pushes you to your limits across three phases.
 
 #### 🌕 Evil Omens
 Wave events turn everything upside down. A **Blood Moon** drives your foes into a frenzy, **Fog** steals your sight, and a **Bounty** sends you hunting a fleeing, gold-glowing target. Survive, and you're rewarded with gold, glory or extra boons.
