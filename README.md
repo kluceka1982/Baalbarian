@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.4**
+Aktuelle Version: **v1.5**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -78,6 +78,31 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 Bis Welle 20 steigt die Schwierigkeit allmählich. Ab Welle 21 bleibt das Höllengemäuer, und das Spiel geht endlos weiter: Alle 20 Gegnertypen kehren zurück, jeder kann als Champion auftreten, und Zahl, Leben, Schaden und Tempo der Gegner wachsen nun steil an. Ziel bleibt der Highscore.
 
 Zum Ausprobieren eines Abschnitts lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten. Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+
+### Eigenheiten
+
+Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eigene Mechanik**. Die Gegner der Blutruinen bleiben ohne, dort lernst du die Grundregeln. Champions haben dieselbe Eigenheit, in der Hölle treffen alle aufeinander. Rot leuchtende Angriffe („!!“) sind auch hier unblockbar.
+
+| Gegner | Eigenheit | Konter |
+|---|---|---|
+| Werwolf | **Doppelsprung**: geht der Satz ins Leere oder wird geblockt, setzt er sofort nach | zweimal blocken oder rollen |
+| Geweihjäger | **Gegenhieb**: ein Hieb auf den Schild löst einen schnellen Konter aus | Tritt statt Hieb |
+| Riesenspinne | **Netz**: jeder zweite Schuss verlangsamt dich 2 s und verhindert die Rolle | ducken oder blocken |
+| Moderhüne | **Wurzelwelle**: stampft aus der Ferne, eine Welle läuft am Boden heran | springen oder rollen |
+| Moorleiche | **Abtauchen**: versinkt, wandert unsichtbar heran (nur Blasen) und bricht unter dir hervor | in Bewegung bleiben, rollen |
+| Echsenkrieger | **Schwanzfeger**: jeder dritte Angriff fegt flach über den Boden | springen oder rollen |
+| Sumpfhexe | **Giftlache**: jeder dritte Wurf geht im Bogen und hinterlässt 3 s lang eine Lache, die vergiftet | Zielmarke und Lache meiden |
+| Moortroll | **Regeneration**: heilt sich nach 2 s ohne Treffer | dranbleiben |
+| Schwarzgoblin | **Ausweichen**: springt manchen Hieben davon; Tritte treffen immer | treten |
+| Ork-Schildwache | **Schildstoß**: stürmt mit dem Schild heran; geblockt kostet das viel Ausdauer | springen oder rollen |
+| Goblin-Speerwerfer | **Bombe**: jeder dritte Wurf ist eine Bombe im Bogen, die kurz nach dem Aufschlag explodiert | raus aus dem Feuerkreis |
+| Ork-Kriegsherr | **Kriegsschrei**: macht alle Gegner ringsum 5 s schneller und angriffslustiger | ein Tritt unterbricht das Brüllen |
+| Feuerimp | **Feuertod**: zerplatzt kurz nach dem Tod | nach dem Kill zurückweichen |
+| Höllenritter | **Brennender Schild**: wer mit der Klinge auf den Schild schlägt, fängt Feuer | Tritt statt Hieb |
+| Flammenbeschwörer | **Feuersäule**: jeder zweite Zauber lässt unter dir Flammen aufsteigen (Glutkreis) | Platz wechseln |
+| Gehörnter Schlächter | **Ansturm**: stürmt aus der Ferne quer durch die Arena | durch ihn hindurchrollen oder springen |
+
+Gift und Brand zehren ein paar Sekunden an deinem Leben. Netz, Gift, Brand und alle Gefahrenzonen enden mit der Welle.
 
 ## Wellen-Ereignisse
 
@@ -163,6 +188,11 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich nummeriert.
+
+### v1.5 – Bestiary: Gegner-Eigenheiten
+- Jeder Gegner ab dem Finsterwald hat eine **eigene Mechanik**: Doppelsprung, Gegenhieb, Netz, Wurzelwelle, Abtauchen, Schwanzfeger, Giftlache, Regeneration, Ausweichen, Schildstoß, Bombe, Kriegsschrei, Feuertod, brennender Schild, Feuersäule und Ansturm.
+- Neue Zustände für den Barbaren (im Netz gefangen, vergiftet, in Flammen) und Gefahrenzonen am Boden mit Ankündigung, die auch im Nebel sichtbar bleibt.
+- Bogenwürfe mit Zielmarke, eigene Klänge für alle Eigenheiten, neue Abschnittshinweise mit dem jeweiligen Konter.
 
 ### v1.4 – Omens of Baal: Wellen-Ereignisse
 - Neue **Wellen-Ereignisse**: Blutmond, Belagerung, Hatz, Duell, Kopfgeld und Nebel verändern einzelne Wellen und bringen eigene Belohnungen (Punkte, doppeltes Gold, eine zusätzliche Segenswahl).
@@ -256,7 +286,7 @@ Die Versionsnummer gibt es seit v0.5; die Stände davor sind nachträglich numme
 
 ## English
 
-Current version: **v1.4**
+Current version: **v1.5**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -332,6 +362,31 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 Up to wave 20 the difficulty climbs gradually. From wave 21 on the Infernal Keep stays and the game goes on forever: all 20 enemy types return, any of them can appear as a champion, and enemy numbers, health, damage and speed now rise steeply. The goal is still the high score.
 
 To try out a region, start the game straight into a later wave with `index.html?wave=16`. Such practice runs don't count towards the high score or the Hall of Legends.
+
+#### Traits
+
+From the Blackwood on, every enemy has a **mechanic of its own** on top of its combat role. The foes of the Blood Ruins have none – that is where you learn the basics. Champions share their kind's trait, and in hell they all meet. Red-glowing attacks ("!!") are unblockable here too.
+
+| Enemy | Trait | Counter |
+|---|---|---|
+| Werewolf | **Double lunge**: if the leap misses or is blocked, it springs again at once | block twice or roll |
+| Antlered Hunter | **Counterstrike**: a blow to its shield triggers a swift riposte | kick instead of slash |
+| Giant Spider | **Web**: every second shot slows you for 2 s and stops you rolling | duck or block |
+| Mouldering Giant | **Root wave**: stomps from afar, a wave races along the ground | jump or roll |
+| Bog Corpse | **Submerge**: sinks, creeps closer unseen (only bubbles) and bursts up beneath you | keep moving, roll |
+| Lizard Warrior | **Tail sweep**: every third attack sweeps low across the ground | jump or roll |
+| Swamp Hag | **Poison pool**: every third throw arcs high and leaves a pool that poisons for 3 s | avoid the target mark and the pool |
+| Bog Troll | **Regeneration**: heals after 2 s without being hit | keep up the pressure |
+| Black Goblin | **Sidestep**: leaps away from some slashes; kicks always land | kick |
+| Orc Shieldguard | **Shield ram**: charges in behind its shield; blocking costs a lot of stamina | jump or roll |
+| Goblin Spear-Thrower | **Bomb**: every third throw is an arcing bomb that blows up shortly after landing | get out of the fire ring |
+| Orc Warlord | **War cry**: makes every foe nearby faster and fiercer for 5 s | a kick breaks off the roar |
+| Fire Imp | **Death blaze**: bursts shortly after dying | step back after the kill |
+| Hell Knight | **Burning shield**: strike the shield with your blade and you catch fire | kick instead of slash |
+| Flame Conjurer | **Fire pillar**: every second spell raises flames beneath you (glowing ring) | change your footing |
+| Horned Butcher | **Onslaught**: charges across the arena from afar | roll through it or jump |
+
+Poison and fire gnaw at your health for a few seconds. Webs, poison, fire and every hazard end with the wave.
 
 ### Wave events
 
@@ -417,6 +472,11 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 Version numbers exist since v0.5; earlier builds were numbered retroactively.
+
+#### v1.5 – Bestiary: enemy traits
+- Every enemy from the Blackwood on has a **mechanic of its own**: double lunge, counterstrike, web, root wave, submerge, tail sweep, poison pool, regeneration, sidestep, shield ram, bomb, war cry, death blaze, burning shield, fire pillar and onslaught.
+- New states for the barbarian (caught in a web, poisoned, ablaze) and ground hazards with warnings that stay visible in the fog.
+- Arcing throws with a target mark, sounds of their own for every trait, new region hints naming each counter.
 
 #### v1.4 – Omens of Baal: wave events
 - New **wave events**: Blood Moon, Siege, The Hunt, Duel, Bounty and Fog change single waves and pay rewards of their own (points, double gold, an extra boon choice).

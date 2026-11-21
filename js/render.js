@@ -840,6 +840,24 @@ const Render = (() => {
     }
     drawSpriteAt(c, Sprites.get(p.def.sprite, playerFrame(p, t), { flip: p.facing < 0, pal: full ? 'glow' : 'normal' }), p.x, p.y);
     drawPlayerFx(c, p, t);
+    if (p.slowT > 0 && !p.dead) drawWeb(c, p, t);
+  }
+
+  // Netz der Riesenspinne klebt am Barbaren: weiße Fäden kreuz und quer
+  function drawWeb(c, p, t) {
+    const a = Math.min(1, p.slowT * 2);
+    const top = p.y - p.bodyH;
+    c.save();
+    c.globalAlpha *= stepA(a * 0.85);
+    const col = '#e8e8f0', dim = '#a8a8b8';
+    for (let i = 0; i < 4; i++) {
+      const y = top + 10 + i * (p.bodyH - 16) / 3;
+      box(c, p.x - 22, snap(y), 44, 2, i % 2 ? dim : col);
+    }
+    box(c, p.x - 14, top + 4, 2, p.bodyH - 8, col);
+    box(c, p.x + 12, top + 6, 2, p.bodyH - 10, dim);
+    box(c, p.x - 2, top + 2, 2, p.bodyH - 4, Math.floor(t * 6) % 2 ? col : dim);
+    c.restore();
   }
 
   /* ---------------- Gegner ---------------- */
@@ -859,6 +877,11 @@ const Render = (() => {
         if (e.t > e.T.recover - 0.3) return 'shoot';
         break;
       case 'stagger': return 'stagger';
+      // Eigenheiten (js/traits.js) nutzen die vorhandenen Bilder
+      case 'roar': return role === 'heavy' ? 'windup1' : 'windup';
+      case 'charge': return 'walk' + (Math.floor(e.animT * e.T.walkFps * 3) % 4);
+      case 'burrow': return 'stagger';
+      case 'emerge': return 'windup';
     }
     if (Math.abs(e.vx) > 5) return 'walk' + (Math.floor(e.animT * e.T.walkFps) % 4);
     return 'walk0';
@@ -883,8 +906,26 @@ const Render = (() => {
   }
 
   function drawEnemy(c, e, t) {
+    // Moorleiche abgetaucht: nur ein dunkler, wandernder Fleck im Boden (Blasen sind Partikel)
+    if (e.state === 'submerged') {
+      pixEllipse(c, e.x, GROUND_Y + 2, e.w * 0.6, 5, 'rgba(10,20,14,0.55)');
+      return;
+    }
     shadow(c, e.x, e.w * 0.6, GROUND_Y - e.y);
-    const red = e.unblockable && (e.state === 'windup' || e.state === 'attack');
+    const red = e.unblockable && (e.state === 'windup' || e.state === 'attack' || e.state === 'charge');
+    if (e.rageT > 0 && !red) {     // Kriegsschrei: rötlicher Schein
+      const rad = e.h * 0.75;
+      glow(c, L.redAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.25 + 0.1 * Math.sin(t * 10)) * e.spawnAlpha);
+    }
+    if (e.state === 'roar') {       // Ringe des Brüllens
+      const q = (t * 2.5) % 1;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = `rgba(255,70,50,${(1 - q) * 0.6})`;
+      c.lineWidth = 4;
+      c.beginPath(); c.ellipse(snap(e.x), snap(e.y - e.h * 0.6), 30 + q * 90, 20 + q * 60, 0, 0, Math.PI * 2); c.stroke();
+      c.restore();
+    }
     if (e.elite || red) {
       const pulse = 0.7 + 0.3 * Math.sin(t * (red ? 20 : 5));
       const rad = e.h * 0.85;
@@ -914,6 +955,7 @@ const Render = (() => {
   // Ankündigung & Lebensleiste – auf der UI-Ebene (Kamera-Koordinaten)
   function drawEnemyOverlay(c, e, t, g) {
     // Kopfgeld-Ziel: Schriftzug und schrumpfende Frist
+    if (e.state === 'submerged') return;
     if (e.bounty && e.state !== 'spawn') {
       // am Arenarand nach innen gerückt, damit der Schriftzug lesbar bleibt
       const cx = clamp(e.x, g.cam.x + 50, g.cam.x + VIEW_W - 50);
@@ -950,7 +992,15 @@ const Render = (() => {
       const fd = (u, v, w, h, col) => box(c, dir > 0 ? x + u : x - u - w, y + v, w, h, col);
       const trail = (len, col) => { c.save(); c.globalCompositeOperation = 'lighter'; fd(-len - 14, 0, len, 2, col); c.restore(); };
       const wob = Math.floor(t * 12) % 2 ? 2 : 0;
+      if (a.lob) { drawLob(c, a, t); continue; }
       switch (a.kind) {
+        case 'web': {    // Netz der Riesenspinne: weißes Knäuel mit Fäden
+          trail(24, 'rgba(240,240,255,0.25)');
+          fd(-8, -6, 14, 12, '#6a6a7a');
+          fd(-6, -4, 10, 8, '#e8e8f0'); fd(-2, -8, 2, 16, '#ffffff'); fd(-10, -2, 18, 2, '#ffffff');
+          fd(-14, -6 + wob, 4, 2, '#c8c8d8'); fd(-16, 4 - wob, 6, 2, '#c8c8d8');
+          break;
+        }
         case 'venom':    // grüner Giftklumpen mit Tropfen
           glow(c, L.venomGlow, a.x, a.y, 60, 60);
           trail(26, 'rgba(160,255,90,0.3)');
@@ -987,6 +1037,94 @@ const Render = (() => {
         }
       }
     }
+  }
+
+  // Bogenwurf (Giftkugel der Hexe, Bombe des Speerwerfers) samt Zielmarke am Boden
+  function drawLob(c, a, t) {
+    const blink = Math.floor(t * 10) % 2;
+    const mc = a.kind === 'bomb' ? (blink ? '#ffb35a' : '#c85a1a') : (blink ? '#d090ff' : '#8a3ac8');
+    box(c, a.tx - 18, GROUND_Y - 2, 8, 2, mc); box(c, a.tx + 10, GROUND_Y - 2, 8, 2, mc);
+    box(c, a.tx - 2, GROUND_Y - 4, 4, 4, mc);
+    const x = a.x, y = a.y;
+    if (a.kind === 'bomb') {
+      pixEllipse(c, x, y, 11, 11, '#9a8a90');      // heller Rand, damit die Bombe vor dunkler Kulisse lesbar bleibt
+      pixEllipse(c, x, y, 9, 9, '#1a1418');
+      pixEllipse(c, x - 2, y - 2, 4, 4, '#5a5058');
+      box(c, x + 2, y - 14, 2, 6, '#8a6a4a');
+      glow(c, L.fireGlow, x + 3, y - 15, 26, 26, blink ? 1 : 0.6);
+      box(c, x + 2, y - 16, 2, 2, blink ? '#ffffff' : '#ffd34a');
+    } else {
+      glow(c, L.poisonGlow, x, y, 60, 60);
+      pixEllipse(c, x, y, 9, 9, '#3a1450');
+      pixEllipse(c, x, y, 7, 7, '#8a3ac8');
+      pixEllipse(c, x - 2, y - 2, 3, 3, '#f0d0ff');
+    }
+  }
+
+  // Gefahrenzonen der Eigenheiten (js/traits.js). warnOnly: nur Ankündigungen (über der Nebel-Dunkelheit)
+  function drawHazards(c, g, t, warnOnly = false) {
+    for (const h of g.hazards) {
+      const blink = Math.floor(t * 12) % 2;
+      switch (h.kind) {
+        case 'wave': {        // Wurzelwelle: Erdbrocken, die aus dem Boden brechen
+          if (warnOnly) break;
+          for (let i = 0; i < 4; i++) {
+            const x = h.x - h.dir * i * 12, hh = [22, 16, 10, 6][i];
+            box(c, x - 6, GROUND_Y - hh, 12, hh, i % 2 ? '#5a3a1e' : '#7a5a2e');
+            box(c, x - 4, GROUND_Y - hh, 6, 2, '#a08050');
+          }
+          break;
+        }
+        case 'puddle': {      // Giftlache
+          if (warnOnly) break;
+          const a = h.t > h.life - 0.6 ? (h.life - h.t) / 0.6 : Math.min(1, h.t * 4);
+          c.save(); c.globalAlpha *= stepA(a);
+          glow(c, L.poisonGlow, h.x, GROUND_Y - 4, HAZARD.puddle.w * 1.6, 40, 0.7);
+          pixEllipse(c, h.x, GROUND_Y + 2, HAZARD.puddle.w / 2, 7, '#3a1450');
+          pixEllipse(c, h.x, GROUND_Y + 1, HAZARD.puddle.w / 2 - 6, 5, '#6a2a9a');
+          pixEllipse(c, h.x - 12, GROUND_Y, 10, 2, '#a860d8');
+          c.restore();
+          break;
+        }
+        case 'bomb':          // liegende Bombe mit blinkender Lunte
+          pixEllipse(c, h.x, GROUND_Y - 9, 11, 11, '#9a8a90');
+          pixEllipse(c, h.x, GROUND_Y - 9, 9, 9, '#1a1418');
+          pixEllipse(c, h.x - 2, GROUND_Y - 11, 4, 4, '#5a5058');
+          glow(c, L.fireGlow, h.x + 3, GROUND_Y - 22, 40, 40, blink ? 1 : 0.5);
+          box(c, h.x + 2, GROUND_Y - 24, 2, 6, blink ? '#ffffff' : '#ffd34a');
+          if (blink) outlineRing(c, h.x, GROUND_Y, h.r, '#ff7a2a');
+          break;
+        case 'blast': {       // glühende Asche des Feuerimps, kurz vor dem Zerplatzen
+          const q = h.t / h.fuse;
+          glow(c, L.fireGlow, h.x, GROUND_Y - 20, 60 + q * 60, 60 + q * 60, blink ? 1 : 0.6);
+          pixEllipse(c, h.x, GROUND_Y - 12, 8 + q * 4, 8 + q * 4, blink ? '#ffe080' : '#ff7a2a');
+          if (blink) outlineRing(c, h.x, GROUND_Y, h.r, '#ff4a1a');
+          break;
+        }
+        case 'pillar': {      // Feuersäule: glühender Zielkreis, dann Flammen
+          if (!h.lit) {
+            const q = h.t / HAZARD.pillar.warn;
+            outlineRing(c, h.x, GROUND_Y, HAZARD.pillar.w / 2 + 8, blink || q > 0.7 ? '#ffb35a' : '#c84a1a');
+            glow(c, L.fireGlow, h.x, GROUND_Y - 4, 80, 30, 0.4 + q * 0.6);
+          } else if (!warnOnly) {
+            const q = (h.t - HAZARD.pillar.warn) / HAZARD.pillar.burn;
+            const hh = 170 * Math.min(1, q * 4);
+            glow(c, L.fireGlow, h.x, GROUND_Y - hh / 2, 120, hh + 60, 1);
+            box(c, h.x - 16, GROUND_Y - hh, 32, hh, '#ff5a1e');
+            box(c, h.x - 10, GROUND_Y - hh + 6, 20, hh - 6, '#ffa030');
+            box(c, h.x - 4, GROUND_Y - hh + 14, 8, hh - 14, '#ffe080');
+          }
+          break;
+        }
+      }
+    }
+  }
+  // flacher Ring am Boden (Explosionsradius, Zielkreis)
+  function outlineRing(c, x, y, r, col) {
+    c.save();
+    c.strokeStyle = col; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(snap(x), snap(y), r, Math.max(4, r * 0.18), 0, 0, Math.PI * 2); c.stroke();
+    c.restore();
   }
 
   function drawParticles(c, g) {
@@ -2197,6 +2335,7 @@ const Render = (() => {
     drawGate(c, g, t);
     drawMerchant(c, g, t);
     drawCoins(c, g, t);
+    drawHazards(c, g, t);
     for (const e of g.enemies) if (e.x > camX - 150 && e.x < camX + VIEW_W + 150) drawEnemy(c, e, t);
     shadow(c, p.x, 22, GROUND_Y - p.y);
     const blinkOff = p.invuln > 0 && !p.dead && Math.floor(t * 18) % 2 === 0;
@@ -2205,7 +2344,12 @@ const Render = (() => {
     drawAimLines(c, g);
     drawParticles(c, g);
     drawLights(c, g, t, biome);
-    if (g.event === 'fog') drawEventFog(c, g, t, camX, lb);
+    if (g.event === 'fog') {
+      drawEventFog(c, g, t, camX, lb);
+      wset(c);
+      drawHazards(c, g, t, true);     // Ankündigungen bleiben im Nebel sichtbar
+      for (const a of g.arrows) if (a.lob) drawLob(c, a, t);
+    }
 
     // Vordergrund
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);

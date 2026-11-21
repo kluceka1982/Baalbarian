@@ -15,7 +15,7 @@ const g = {
   state: 'INTRO', stateT: 0, time: 0,
   introPinged: false,   // Ping des Intros schon gespielt
   player: new Player(),
-  enemies: [], arrows: [], particles: [], texts: [], portals: [], banners: [],
+  enemies: [], arrows: [], particles: [], texts: [], portals: [], banners: [], hazards: [],
   cam: { x: (ARENA_W - VIEW_W) / 2 },
   shake: 0, hitstop: 0, hurtFlash: 0,
   wave: 0, queue: [], spawnT: 0, waveIntroT: 0, waveDamaged: false,
@@ -229,7 +229,7 @@ function importDone(n) {
 /* ---------- Durchlauf / Wellen ---------- */
 function resetRun() {
   g.player.reset();
-  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.banners = [];
+  g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.banners = []; g.hazards = [];
   g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.score = 0; g.comboHits = 0; g.bestMult = 1; g.kills = 0; g.perfectBlocks = 0;
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
@@ -308,6 +308,10 @@ function waveCleared() {
   });
   Sfx.waveClear();
   gatherCoins(g);
+  // Gefahrenzonen verlöschen, Gift, Brand und Netz lassen nach
+  for (const h of g.hazards) fxBurst(g, h.x, GROUND_Y - 6, { n: 6, jx: 16, colors: ['#3a3040', '#5a5060'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.6], grav: -20, ground: false });
+  g.hazards = [];
+  p.dot = null; p.slowT = 0;
   // Wellen-Ereignis überstanden: Belohnung (Kopfgeld nur, wenn das Ziel erlegt wurde)
   const ev = waveEvent(g);
   if (ev && (!ev.bounty || g.bountyCaught)) {
@@ -482,7 +486,7 @@ function passGate() {
   g.gate = null;
   p.x = ARENA_W / 2; p.vx = 0; p.kbVx = 0;
   g.cam.x = clamp(p.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
-  g.coins = [];
+  g.coins = []; g.hazards = [];
   g.mosaicT = Render.MOSAIC_DUR;
   startWave(g.wave + 1, 1.6);
 }
@@ -578,6 +582,7 @@ function updateWorld(dt) {
 
   // Pfeile
   for (const a of g.arrows) {
+    if (a.lob) { updateLob(g, a, wdt); continue; }   // Bogenwurf: trifft erst beim Aufschlag (js/traits.js)
     a.x += a.vx * wdt;
     a.life -= wdt;
     if (a.x < -60 || a.x > ARENA_W + 60 || a.life <= 0) { a.dead = true; continue; }
@@ -585,7 +590,7 @@ function updateWorld(dt) {
       // zurückgeworfenes Geschoss (Spiegelklinge) trifft Gegner, nicht den Barbaren –
       // nur waagerecht geprüft, sonst flöge es über kleine Schützen (Spinne, Goblin) hinweg
       for (const e of g.enemies) {
-        if (e.dead || e.state === 'spawn' || Math.abs(a.x - e.x) > e.w / 2 + 12) continue;
+        if (e.dead || e.ghost || Math.abs(a.x - e.x) > e.w / 2 + 12) continue;
         hitEnemy(g, e, a.dmg * 2, 200, Math.sign(a.vx) || 1, 'slash', 0.3);
         g.hitstop = Math.max(g.hitstop, 0.04);
         Sfx.hit();
@@ -603,7 +608,7 @@ function updateWorld(dt) {
     }
     const box = { x: a.x - 12, y: a.y - 2, w: 24, h: 4 };
     if (aabb(box, p.hurtbox())) {
-      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, {});
+      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow });
       if (r === 'perfect' && p.mods.mirror) {
         a.vx = -a.vx; a.friendly = true; a.life = 3;
         fxText(g, p.x, p.y - 132, tr('fx.reflect'), '#b8cfff', 14, 0.9);
@@ -612,6 +617,7 @@ function updateWorld(dt) {
   }
   g.arrows = g.arrows.filter((a) => !a.dead);
   g.enemies = g.enemies.filter((e) => !e.dead);
+  updateHazards(g, wdt);
   updateCoins(g, wdt);
 
   // Wellenablauf

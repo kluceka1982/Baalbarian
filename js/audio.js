@@ -277,6 +277,71 @@ const Sfx = (() => {
       tone({ f: 880, f2: 1320, dur: 0.7, vol: 0.03, a: 0.15, delay: 0.3 });
       noise({ ft: 'bandpass', f: 300, f2: 2400, q: 2, dur: 1.0, vol: 0.12, a: 0.1 });
     },
+    /* --- Gegner-Eigenheiten (js/traits.js) --- */
+    // Werwolf setzt nach: kurzes, steigendes Heulen
+    howl() {
+      tone({ type: 'sawtooth', f: 320, f2: 620, dur: 0.35, vol: 0.06, lp: 1400, a: 0.06 });
+      tone({ type: 'triangle', f: 480, f2: 900, dur: 0.3, vol: 0.05, a: 0.05, delay: 0.04 });
+    },
+    // Moderhüne stampft: dumpfer Schlag mit Erdrollen
+    stomp() {
+      tone({ f: 60, f2: 28, dur: 0.5, vol: 0.6 });
+      noise({ ft: 'lowpass', f: 380, f2: 90, dur: 0.7, vol: 0.4 });
+    },
+    // Moorleiche versinkt / bricht hervor
+    burrow() {
+      noise({ ft: 'lowpass', f: 700, f2: 150, dur: 0.45, vol: 0.25 });
+      tone({ f: 160, f2: 70, dur: 0.4, vol: 0.1 });
+    },
+    emerge() {
+      noise({ ft: 'bandpass', f: 300, f2: 1400, q: 1.2, dur: 0.35, vol: 0.3 });
+      tone({ type: 'triangle', f: 90, f2: 220, dur: 0.3, vol: 0.14 });
+    },
+    // Schwanzfeger: tiefes Fauchen über den Boden
+    sweep() { noise({ ft: 'bandpass', f: 260, f2: 900, q: 0.8, dur: 0.3, vol: 0.32 }); },
+    // Moortroll beginnt zu heilen: leises, feuchtes Gluckern
+    regen() {
+      tone({ f: 330, f2: 500, dur: 0.18, vol: 0.05 });
+      tone({ f: 420, f2: 640, dur: 0.18, vol: 0.04, delay: 0.12 });
+    },
+    // Schwarzgoblin springt davon
+    evade() {
+      noise({ ft: 'highpass', f: 1800, dur: 0.12, vol: 0.14 });
+      tone({ type: 'square', f: 700, f2: 1100, dur: 0.08, vol: 0.03 });
+    },
+    // Schildstoß: Anlauf mit Metallscheppern
+    bash() {
+      noise({ ft: 'bandpass', f: 400, f2: 1200, q: 1, dur: 0.3, vol: 0.25 });
+      tone({ type: 'triangle', f: 700, dur: 0.18, vol: 0.08, delay: 0.05 });
+    },
+    // Lunte zischt / Explosion
+    fuse() { noise({ ft: 'highpass', f: 4000, f2: 2500, dur: 0.45, vol: 0.08 }); },
+    boom() {
+      tone({ f: 80, f2: 30, dur: 0.6, vol: 0.55 });
+      noise({ ft: 'lowpass', f: 1800, f2: 120, dur: 0.8, vol: 0.5 });
+    },
+    // Kriegsschrei des Ork-Kriegsherrn
+    roar() {
+      tone({ type: 'sawtooth', f: 110, f2: 75, dur: 0.9, vol: 0.14, lp: 700, a: 0.05 });
+      tone({ type: 'sawtooth', f: 165, f2: 110, dur: 0.8, vol: 0.08, lp: 900, a: 0.05 });
+      noise({ ft: 'bandpass', f: 500, q: 1, dur: 0.8, vol: 0.18, a: 0.05 });
+    },
+    // Feuersäule bricht aus dem Boden
+    pillar() {
+      noise({ ft: 'bandpass', f: 600, f2: 2600, q: 0.8, dur: 0.5, vol: 0.32 });
+      tone({ type: 'sawtooth', f: 90, f2: 180, dur: 0.4, vol: 0.08, lp: 600 });
+    },
+    // Ansturm des Gehörnten Schlächters
+    charge() {
+      tone({ type: 'sawtooth', f: 70, f2: 140, dur: 0.5, vol: 0.14, lp: 500 });
+      noise({ ft: 'lowpass', f: 600, dur: 0.9, vol: 0.25, a: 0.05 });
+    },
+    // Brand / Gift am Barbaren
+    burn() { noise({ ft: 'bandpass', f: 1200, f2: 3000, q: 0.7, dur: 0.4, vol: 0.18 }); },
+    poison() {
+      tone({ f: 240, f2: 160, dur: 0.15, vol: 0.06 });
+      tone({ f: 300, f2: 200, dur: 0.15, vol: 0.05, delay: 0.1 });
+    },
     // Wellen-Ereignis: tiefer Gong mit dunklem Nachhall
     omen() {
       noise({ ft: 'lowpass', f: 600, f2: 120, dur: 0.6, vol: 0.18 });

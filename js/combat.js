@@ -24,9 +24,11 @@ function playerAttack(g, p, a) {
   let landed = false;
 
   for (const e of g.enemies) {
-    if (e.dead || e.state === 'spawn' || a.hit.has(e)) continue;
+    if (e.dead || e.ghost || a.hit.has(e)) continue;
     if (!aabb(box, e.hurtbox())) continue;
     a.hit.add(e);
+    const tt = trait(e);
+    if (tt && tt.evade && tt.evade(e, g, a.type)) continue;   // Schwarzgoblin springt davon
 
     if (e.shieldUp(p)) {
       const sx = e.x + e.facing * e.w * 0.45, sy = e.y - e.h * 0.55;
@@ -38,6 +40,7 @@ function playerAttack(g, p, a) {
         Sfx.clang();
         g.hitstop = Math.max(g.hitstop, 0.03);
         addShake(g, 2);
+        if (tt && tt.onShield) tt.onShield(e, g, 'slash');   // Gegenhieb, brennender Schild
         continue;
       }
       // Tritt bricht die Deckung
@@ -60,7 +63,7 @@ function playerAttack(g, p, a) {
   if (landed && a.type === 'kick' && p.mods.quake && !a.quaked) {
     a.quaked = true;
     for (const e of g.enemies) {
-      if (e.dead || e.state === 'spawn' || Math.abs(e.x - p.x) - e.w / 2 > 90 + p.w / 2) continue;
+      if (e.dead || e.ghost || Math.abs(e.x - p.x) - e.w / 2 > 90 + p.w / 2) continue;
       e.stagger(0.6);
       e.kbVx = (e.x >= p.x ? 1 : -1) * 160 * e.T.kbResist;
     }
@@ -76,7 +79,9 @@ function playerAttack(g, p, a) {
 }
 
 function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
-  let killed = e.takeHit(dmg, kb, dir, staggerT);
+  let killed = e.takeHit(dmg, kb, dir, staggerT, kind);
+  const tt = trait(e);
+  if (tt && tt.onHit) tt.onHit(e, g, kind);
   // Henkersstreich (Blutsegen): angeschlagene Gegner fallen durch jeden Treffer
   const ex = g.player.mods.execute;
   if (!killed && ex > 0 && e.hp <= e.maxHp * ex) {
@@ -123,6 +128,8 @@ function killEnemy(g, e) {
   else p.gainEnergy(ENERGY.kill);
 
   dropGold(g, e);
+  const tt = trait(e);
+  if (tt && tt.onDeath) tt.onDeath(e, g);   // Feuerimp zerplatzt
 
   // Blutdurst (Blutsegen): jede Tötung heilt
   if (p.mods.killHeal > 0) healPlayer(g, p.mods.killHeal, 15, 0.9);
@@ -143,7 +150,7 @@ function whirlHit(g, p) {
   const cy = p.y - 40;
   let any = false;
   for (const e of g.enemies) {
-    if (e.dead || e.state === 'spawn') continue;
+    if (e.dead || e.ghost) continue;
     const dx = e.x - p.x, dy = (e.y - e.h / 2) - cy;
     const rad = WHIRL.radius * p.mods.whirlRadius;
     if (Math.abs(dx) - e.w / 2 > rad || Math.abs(dy) > rad) continue;
@@ -201,6 +208,9 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       fxSparks(g, hx, hy, p.facing, ['#b8cfff', '#ffffff', '#7f9fd8'], 9);
       fxText(g, p.x, p.y - 100, tr('fx.block', { n: chip }), '#9fb4d8', 13, 0.7);
       addShake(g, 2);
+      // Schildstoß (Ork-Schildwache): zehrt zusätzlich an der Ausdauer und wirft zurück
+      if (opts.stamina) { p.stamina = Math.max(0, p.stamina - opts.stamina); p.staminaFlash = 0.45; }
+      if (opts.push) p.kbVx = -fromDir * opts.push;
       if (p.hp <= 0 && !cheatDeath(g)) playerDie(g);
       return 'blocked';
     }
@@ -217,7 +227,12 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   p.hp -= amount;
   p.invuln = PLAYER.invuln;
   p.hurtT = 0.25;
-  p.kbVx = -fromDir * (guardBroken ? 380 : 320);
+  p.kbVx = -fromDir * Math.max(opts.push || 0, guardBroken ? 380 : 320);
+  // Netz (Riesenspinne): verlangsamt, keine Rolle
+  if (opts.slow) {
+    if (p.slowT <= 0) fxText(g, p.x, p.y - 124, tr('fx.slowed'), '#e8e8f0', 14, 0.9);
+    p.slowT = Math.max(p.slowT, opts.slow);
+  }
   if (p.onGround) p.vy = -180;
   p.attack = null; p.buffer = null; p.blocking = false; p.dodge = null;
   g.comboHits = 0;

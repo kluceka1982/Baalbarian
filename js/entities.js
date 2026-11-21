@@ -69,6 +69,33 @@ class Player {
     this.potionCd = 0; this.potionFlash = 0;
     this.calmT = 0;            // Sekunden seit dem letzten Treffer (Trollblut)
     this.regenAcc = 0; this.regenShown = 0;   // Heilung in ganzen Punkten, Anzeige gebündelt
+    // Gegner-Eigenheiten (js/traits.js)
+    this.slowT = 0;            // Netz der Riesenspinne: langsamer, keine Rolle
+    this.dot = null;           // Gift oder Brand: { kind, t, dps, acc, shown }
+  }
+
+  // Gift/Brand: Schaden in ganzen Punkten, Anzeige gebündelt; zählt als Treffer für „makellos“
+  updateDot(dt, g) {
+    const d = this.dot;
+    if (!d) return;
+    d.t -= dt;
+    d.acc += d.dps * dt;
+    if (d.acc >= 1) {
+      const n = Math.floor(d.acc);
+      d.acc -= n;
+      this.hp -= n; d.shown += n;
+      this.calmT = 0;
+      g.waveDamaged = true;
+      if (Math.random() < 0.6) {
+        fxBurst(g, this.x + rand(-12, 12), this.y - rand(10, 70), { n: 2, colors: d.kind === 'fire' ? ['#ffb35a', '#ff7a2a', '#ff3c14'] : ['#b8ff7a', '#7ac83a', '#d090ff'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 70], life: [0.3, 0.6], size: [1, 2.2], grav: -60, add: d.kind === 'fire', ground: false });
+      }
+      if (this.hp <= 0 && !cheatDeath(g)) { playerDie(g); this.dot = null; return; }
+    }
+    if (d.shown >= 3 || (d.t <= 0 && d.shown > 0)) {
+      fxText(g, this.x, this.y - 96, '−' + d.shown, d.kind === 'fire' ? '#ffa040' : '#b8ff7a', 13, 0.6);
+      d.shown = 0;
+    }
+    if (d.t <= 0) this.dot = null;
   }
 
   get bodyH() { return this.crouching || this.dodge ? PLAYER.crouchH : PLAYER.h; }
@@ -102,7 +129,9 @@ class Player {
     this.maxHpFlash = Math.max(0, this.maxHpFlash - dt);
     this.potionCd = Math.max(0, this.potionCd - dt);
     this.potionFlash = Math.max(0, this.potionFlash - dt);
+    this.slowT = Math.max(0, this.slowT - dt);
     this.calmT += dt;
+    if (!this.dead) this.updateDot(dt, g);
     // Trollblut: nach 3 s ohne Treffer langsame Heilung, in ganzen Punkten (eine Zahl je 5 Leben)
     if (this.mods.regen > 0 && !this.dead && this.calmT >= 3 && this.hp < this.maxHp) {
       this.regenAcc += this.mods.regen * dt;
@@ -183,7 +212,7 @@ class Player {
     // --- Bewegung (in der Rolle bestimmt updateDodge das Tempo) ---
     const move = (right ? 1 : 0) - (left ? 1 : 0);
     if (!this.dodge) {
-      let speed = PLAYER.speed * this.mods.speed;
+      let speed = PLAYER.speed * this.mods.speed * (this.slowT > 0 ? SLOW.factor : 1);
       if (this.attack) speed = 0;
       else if (this.whirl) speed *= 0.5;
       else if (this.blocking) speed *= PLAYER.blockSpeed;
@@ -277,6 +306,11 @@ class Player {
   tryDodge(g, left, right) {
     if (this.dodge || this.whirl || !this.onGround || this.dodgeCd > 0) return;
     if (this.attack && this.attack.t < this.attack.cfg.windup + this.attack.cfg.active) return;
+    if (this.slowT > 0) {          // im Netz gefangen: keine Rolle
+      Sfx.denied();
+      fxText(g, this.x, this.y - 100, tr('fx.slowed'), '#e8e8f0', 13, 0.6);
+      return;
+    }
     if (!this.spendStamina(STAMINA.cost * this.mods.rollCost)) {
       Sfx.denied();
       fxText(g, this.x, this.y - 100, tr('fx.noStamina'), '#8a7f90', 13, 0.6);
@@ -365,7 +399,18 @@ class Enemy {
     this.animT = rand(0, 10);
     this.spawnAlpha = 0;
     this.dead = false;
+    // Eigenheiten (js/traits.js)
+    this.attackN = 0;        // Zahl der begonnenen Angriffe („jeder dritte …“)
+    this.traitT = rand(1, 3); // Abklingzeit der Eigenheit
+    this.special = null;     // laufender Sonderangriff: stomp | sweep | bash | charge
+    this.lastRes = null;     // Ergebnis des letzten Treffers (damagePlayer)
+    this.rageT = 0;          // Kriegsschrei: schneller und angriffslustiger
   }
+
+  // unberührbar: erscheint gerade oder ist abgetaucht
+  get ghost() { return this.state === 'spawn' || this.state === 'submerged'; }
+  // Lauftempo samt Kriegsschrei
+  get pace() { return this.speed * (this.rageT > 0 ? 1.25 : 1); }
 
   hurtbox() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
   onScreen(g) { return this.x > g.cam.x + 20 && this.x < g.cam.x + VIEW_W - 20; }
@@ -382,14 +427,23 @@ class Enemy {
     this.t = t;
     this.vx = 0;
     this.hasToken = false;
+    this.special = null;
+    this.spawnAlpha = 1;      // z. B. beim Versinken getroffen: wieder ganz sichtbar
+  }
+
+  // gepanzert: Schwergewichte beim Angriff, im Ansturm und im Kriegsschrei (nur ein Tritt unterbricht ihn)
+  armored(kind) {
+    if (this.state === 'charge') return true;
+    if (this.state === 'roar') return kind !== 'kick';
+    return this.T.armor && (this.state === 'windup' || this.state === 'attack');
   }
 
   // gibt true zurück, wenn der Gegner stirbt
-  takeHit(dmg, kb, dir, staggerT) {
+  takeHit(dmg, kb, dir, staggerT, kind) {
     this.hp -= dmg;
     this.flash = 0.09;
     this.hpShowT = 2.5;
-    const armored = this.T.armor && (this.state === 'windup' || this.state === 'attack');
+    const armored = this.armored(kind);
     this.kbVx = dir * kb * this.T.kbResist * (armored ? 0.25 : 1);
     if (this.hp <= 0) return true;
     if (!armored) this.stagger(staggerT);
@@ -400,11 +454,15 @@ class Enemy {
     this.animT += dt;
     this.flash = Math.max(0, this.flash - dt);
     this.shieldBroken = Math.max(0, this.shieldBroken - dt);
-    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.cooldown = Math.max(0, this.cooldown - dt * (this.rageT > 0 ? 1.6 : 1));
     this.hpShowT = Math.max(0, this.hpShowT - dt);
+    this.traitT = Math.max(0, this.traitT - dt);
+    this.rageT = Math.max(0, this.rageT - dt);
 
     const p = g.player;
     const dx = p.x - this.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
+    const tt = trait(this);
+    if (tt && tt.update) tt.update(this, g, dt);
 
     // Kopfgeld-Ziel: läuft die Zeit ab, entkommt es durch ein Portal
     this.leapT = Math.max(0, this.leapT - dt);
@@ -438,12 +496,14 @@ class Enemy {
       case 'attack':
         this.t -= dt;
         if (this.T.role === 'lunger' && dist < 24) this.vx = 0;
-        this.attackTick(g, p);
+        if (!(tt && tt.attackTick && tt.attackTick(this, g, p))) this.attackTick(g, p);
         if (this.t <= 0) {
           this.state = 'recover';
           this.t = this.T.recover * eventMod(g, 'recover');
           this.vx = 0;
           this.hasToken = false;
+          this.special = null;
+          if (tt && tt.attackEnd) tt.attackEnd(this, g, this.lastRes);
         }
         break;
       case 'recover':
@@ -456,6 +516,9 @@ class Enemy {
         this.t -= dt;
         if (this.t <= 0) { this.state = 'move'; this.cooldown = Math.max(this.cooldown, 0.3); }
         break;
+      default:             // eigene Zustände der Eigenheiten (abtauchen, brüllen, Ansturm)
+        if (tt && tt.state) tt.state(this, g, dt, p, dist, dir);
+        else this.state = 'move';
     }
 
     // Physik
@@ -485,9 +548,12 @@ class Enemy {
       return;
     }
 
+    const tt = trait(this);
+    if (tt && tt.think && tt.think(this, g, p, dist, dir)) return;
+
     if (T.ranged) {
-      if (dist > T.preferDist + 40) this.vx = dir * this.speed;
-      else if (dist < T.preferDist - 120) this.vx = -dir * this.speed;
+      if (dist > T.preferDist + 40) this.vx = dir * this.pace;
+      else if (dist < T.preferDist - 120) this.vx = -dir * this.pace;
       else this.vx = 0;
       if (dist < 620 && this.cooldown <= 0 && this.onScreen(g) && g.takeToken(this)) this.startWindup(g);
       return;
@@ -496,20 +562,26 @@ class Enemy {
     const engage = T.reach + p.w / 2 - 6;
     if (dist > engage) {
       const canPress = this.hasToken || g.tokensFree() > 0;
-      if (canPress || dist > this.waitDist + 20) this.vx = dir * this.speed;
-      else if (dist < this.waitDist - 40) this.vx = -dir * this.speed * 0.5;
-      else this.vx = Math.sin(this.animT * 2) * this.speed * 0.2;   // lauern
+      if (canPress || dist > this.waitDist + 20) this.vx = dir * this.pace;
+      else if (dist < this.waitDist - 40) this.vx = -dir * this.pace * 0.5;
+      else this.vx = Math.sin(this.animT * 2) * this.pace * 0.2;   // lauern
     } else this.vx = 0;
 
     if (dist <= engage + 4 && this.cooldown <= 0 && g.takeToken(this)) this.startWindup(g);
   }
 
-  startWindup(g) {
+  // o (optional, sonst aus der Eigenheit): { special, windup, unblockable }
+  startWindup(g, o = null) {
+    const tt = trait(this);
+    if (!o && tt && tt.windup) o = tt.windup(this, g);
+    o = o || {};
     this.state = 'windup';
-    this.windupDur = this.T.windup * eventMod(g, 'tempo');   // Blutmond: kürzeres Ausholen
+    this.special = o.special || null;
+    this.windupDur = (o.windup || this.T.windup) * eventMod(g, 'tempo');   // Blutmond: kürzeres Ausholen
     this.t = this.windupDur;
     this.vx = 0;
-    this.unblockable = this.T.role === 'heavy' && Math.random() < g.diff.unblock;
+    this.unblockable = o.unblockable !== undefined ? o.unblockable
+      : this.T.role === 'heavy' && Math.random() < g.diff.unblock;
     Sfx.enemyWindup(this.unblockable);
   }
 
@@ -517,11 +589,20 @@ class Enemy {
     this.state = 'attack';
     this.t = this.T.active;
     this.attackHit = false;
+    this.lastRes = null;
+    this.attackN++;
+    const tt = trait(this);
+    if (tt && tt.beginAttack && tt.beginAttack(this, g, p)) return;
     const role = this.T.role;
     if (role === 'lunger') { this.vx = this.facing * 230; this.vy = -200; }
     else if (role === 'guard') this.vx = this.facing * 80;
     else if (role === 'heavy') { addShake(g, 5); Sfx.kickHit(); }
-    else if (role === 'ranged') { spawnProjectile(g, this); this.attackHit = true; Sfx.shoot(this.T.proj); }
+    else if (role === 'ranged') {
+      const a = spawnProjectile(g, this);
+      if (tt && tt.projectile) tt.projectile(this, g, a);
+      this.attackHit = true;
+      Sfx.shoot(this.T.proj);
+    }
   }
 
   attackTick(g, p) {
@@ -530,14 +611,14 @@ class Enemy {
     const box = { x: this.facing > 0 ? this.x : this.x - r, y: this.y - this.h, w: r, h: this.h };
     if (aabb(box, p.hurtbox())) {
       this.attackHit = true;
-      damagePlayer(g, this.dmg, this.x, { unblockable: this.unblockable, attacker: this });
+      this.lastRes = damagePlayer(g, this.dmg, this.x, { unblockable: this.unblockable, attacker: this });
     }
   }
 }
 
-/* ---------- Geschosse (Pfeil, Gift, Speer, Feuer) ---------- */
+/* ---------- Geschosse (Pfeil, Gift, Speer, Feuer; Netz und Bogenwürfe: js/traits.js) ---------- */
 function spawnProjectile(g, e) {
-  g.arrows.push({
+  const a = {
     kind: e.T.proj || 'arrow',
     x: e.x + e.facing * 18,
     y: GROUND_Y - ARROW.height,
@@ -545,5 +626,7 @@ function spawnProjectile(g, e) {
     dmg: e.dmg,
     life: 4,
     dead: false,
-  });
+  };
+  g.arrows.push(a);
+  return a;
 }
