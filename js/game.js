@@ -2,7 +2,8 @@
 
 /* =========================================================
    Spielzustand, Zustandsmaschine & Spielschleife
-   INTRO (Studio-Logo, nur beim Start) → TITLE (Hauptmenü) → SELECT (Barbar wählen) → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER (Menü)
+   INTRO (Studio-Logo, nur beim Start) → TITLE (Hauptmenü) → SELECT (Barbar wählen) → [STORY: Storybild, nur beim
+   Start aus dem Hauptmenü] → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER (Menü)
    PLAYING → BOON (Segenswahl nach jeder Welle) → PLAYING
    nach der 5. Welle eines Abschnitts: BOON → Bosskampf (g.stage 'boss', js/bosses.js)
    → seltener Segen → PLAYING mit Händler ⇄ SHOP → Tor → nächster Abschnitt
@@ -53,6 +54,8 @@ const g = {
   bindingsFrom: 'OPTIONS', // woher die Tastenbelegung geöffnet wurde
   optionsFrom: 'TITLE', // woher die Optionen geöffnet wurden (TITLE / PAUSED)
   controlsFrom: 'SELECT', // SELECT = vor dem Kampf (mit Autostart), TITLE / PAUSED = nur ansehen
+  storyPending: false,  // „Kampf beginnen“ im Hauptmenü: nach der Barbarenwahl folgt das Storybild
+  story: { line: 0, t: 0 },   // Storybild: aktuelle Zeile, Zeit seit Beginn der Zeile
   menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
   confirm: false,       // Pause: Rückfrage „Lauf aufgeben?“ offen
   bind: { row: 0, col: 0, capturing: false },   // Auswahl im Belegungsmenü; Zeile 0 = Modus
@@ -203,12 +206,49 @@ function updateSelect() {
     g.hero = g.player.hero;
     Store.set('baalbarian.hero', g.hero);
     Sfx.select();
-    openControls('SELECT');
+    if (g.storyPending) openStory();
+    else openControls('SELECT');
   } else if (Input.wasPressed(KEYS.back)) {
     g.player.hero = g.hero;        // abgebrochen: bisherige Wahl bleibt
     Sfx.select();
     setState('TITLE');
   }
+}
+
+/* ---------- Storybild (nach der Barbarenwahl, nur beim Start aus dem Hauptmenü) ---------- */
+// Zeilen mit dem Namen des gewählten Barbaren
+function storyLines() {
+  const hero = tr('hero.' + g.hero + '.name');
+  return tr('story.lines').map((s) => s.replace('{hero}', hero));
+}
+const storyTypeDur = (i) => [...storyLines()[i]].length * STORY_CHAR;
+
+function openStory() {
+  g.storyPending = false;
+  g.story = { line: 0, t: 0 };
+  Render.prepare('hell');         // Kulisse des Thronsaals (Mosaik verdeckt das Backen)
+  setState('STORY');
+  Sfx.omen();
+}
+
+// ENTER / Klick: Zeile fertig schreiben, sonst nächste Zeile; ESC überspringt; sonst läuft es von selbst
+function updateStory(dt) {
+  const s = g.story, n = storyLines().length, last = s.line >= n - 1;
+  s.t += dt;
+  const typed = storyTypeDur(s.line);
+  const next = () => {
+    if (last) openControls('SELECT');
+    else { s.line++; s.t = 0; }
+  };
+  if (g.stateT > 0.3) {
+    if (Input.wasPressed(KEYS.back)) { Sfx.select(); openControls('SELECT'); return; }
+    if (Input.wasPressed(KEYS.start) || Controls.pressed('slash') || Hits.click('story')) {
+      if (s.t < typed) s.t = typed;
+      else { Sfx.select(); next(); }
+      return;
+    }
+  }
+  if (s.t >= typed + (last ? STORY_END : STORY_HOLD)) next();
 }
 
 /* ---------- Ruhmeshalle ---------- */
@@ -904,6 +944,10 @@ function step(dt) {
       g.player.animT += dt;
       updateFx(dt);
       if (g.stateT > 0.2) updateSelect();
+      break;
+
+    case 'STORY':
+      updateStory(dt);
       break;
 
     case 'CONTROLS':

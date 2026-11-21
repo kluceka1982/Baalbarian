@@ -16,7 +16,7 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 
 ## Menüs
 
-Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick oder Tastendruck – erst danach erlaubt der Browser Ton, so laufen Musik und Effekte von Anfang an (bei „Ton aus“ oder wenn der Browser Ton ohnehin zulässt, entfällt er). Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste oder ein Klick überspringt es) beginnt das Spiel im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen. Alle Menüs bedienst du gleich – **↑/↓** (oder W/S, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
+Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick oder Tastendruck – erst danach erlaubt der Browser Ton, so laufen Musik und Effekte von Anfang an (bei „Ton aus“ oder wenn der Browser Ton ohnehin zulässt, entfällt er). Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste oder ein Klick überspringt es) beginnt das Spiel im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen. Dahinter ragt Baals gehörnter Schatten mit glühenden Augen über dem Höllengemäuer auf, unter dem Blutmond stehen Korvan und Grakhul auf Felsvorsprüngen – der zuletzt gewählte im Feuerschein. Alle Menüs bedienst du gleich – **↑/↓** (oder W/S, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
 
 - **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
 - **Pause** (**P** / **Esc**): Weiterkämpfen · Steuerung · Optionen · Lauf aufgeben. Darunter stehen deine Blutsegen und deine Ausrüstung. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
@@ -25,7 +25,9 @@ Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick ode
 
 ## Barbaren
 
-Über **Kampf beginnen** wählst du deinen Barbaren: **←/→** (im Mausmodus auch das Mausrad) oder **1/2** wählt, **Enter** oder die Hieb-Taste zieht in den Kampf, **Esc** führt zurück. Die Wahl wird gespeichert und ist beim nächsten Mal vorausgewählt.
+Über **Kampf beginnen** wählst du deinen Barbaren: **←/→** (im Mausmodus auch das Mausrad) oder **1/2** wählt, **Enter** oder die Hieb-Taste bestätigt, **Esc** führt zurück. Die Wahl wird gespeichert und ist beim nächsten Mal vorausgewählt.
+
+Kommst du aus dem Hauptmenü, folgt ein kurzes **Storybild**: Baal auf seinem Thron im Höllengemäuer, darunter erzählen fünf Zeilen, wie der rote Mond die Horden der Nacht weckt – und wer sich ihnen entgegenstellt. **Enter**, die Hieb-Taste oder ein Klick schreibt die Zeile fertig bzw. blättert weiter, **Esc** überspringt; sonst läuft es von selbst. Danach zeigt die Steuerung die Tasten, und der Kampf beginnt. Bei „Erneut kämpfen“, „Barbar wechseln“ und New Game+ entfällt das Storybild.
 
 | Barbar | Waffe | Hieb |
 |---|---|---|
@@ -387,7 +389,7 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 
 ### Menus
 
-First a short screen (“Kindle the embers”) asks for a click or key press – browsers only allow sound after that, so music and effects play from the very start (it is skipped when sound is off or the browser allows sound anyway). After a short studio intro (GlowishCoding, about 3 seconds – any key or click skips it) the game opens on the **main menu**: Begin the battle · Hall of Legends · Controls · Options. Every menu works the same way – **↑/↓** (or W/S, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
+First a short screen (“Kindle the embers”) asks for a click or key press – browsers only allow sound after that, so music and effects play from the very start (it is skipped when sound is off or the browser allows sound anyway). After a short studio intro (GlowishCoding, about 3 seconds – any key or click skips it) the game opens on the **main menu**: Begin the battle · Hall of Legends · Controls · Options. Behind it Baal’s horned shadow looms over the Infernal Keep with glowing eyes, and beneath the blood moon Korvan and Grakhul stand on rocky ledges – the one you chose last lit by firelight. Every menu works the same way – **↑/↓** (or W/S, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
 
 - **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
 - **Pause** (**P** / **Esc**): Fight on · Controls · Options · Yield the run. Your blood boons and gear are listed below. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
@@ -396,7 +398,9 @@ First a short screen (“Kindle the embers”) asks for a click or key press –
 
 ### Barbarians
 
-Via **Begin the battle** you choose your barbarian: **←/→** (plus the mouse wheel in mouse mode) or **1/2** chooses, **Enter** or your slash key marches into battle, **Esc** goes back. Your choice is saved and preselected next time.
+Via **Begin the battle** you choose your barbarian: **←/→** (plus the mouse wheel in mouse mode) or **1/2** chooses, **Enter** or your slash key confirms, **Esc** goes back. Your choice is saved and preselected next time.
+
+Coming from the main menu, a short **story picture** follows: Baal on his throne in the Infernal Keep, while five lines tell how the red moon wakes the hordes of the night – and who stands against them. **Enter**, your slash key or a click finishes the line or turns to the next, **Esc** skips; otherwise it plays on by itself. Then the controls screen shows your keys and the battle begins. “Fight again”, “Change barbarian” and New Game+ skip the story picture.
 
 | Barbarian | Weapon | Strike |
 |---|---|---|

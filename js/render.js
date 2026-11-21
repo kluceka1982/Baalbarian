@@ -242,6 +242,20 @@ const Render = (() => {
     };
   }
 
+  /* ---------------- Titelbild des Hauptmenüs (Ebenen: js/titleart.js) ---------------- */
+  const TA = makeTitleArt({ snap, box, dither, bands, pixEllipse, ell });
+  let TL = null;      // erst beim ersten Titelbild gebacken
+  function prepareTitle() {
+    if (TL) return;
+    TL = {
+      sky: makeLayer(VIEW_W, VIEW_H, TA.sky),
+      far: makeLayer(VIEW_W, VIEW_H, TA.far),
+      mid: makeLayer(VIEW_W, VIEW_H, TA.mid),
+      ground: makeLayer(VIEW_W, VIEW_H, TA.ground),
+      groundGlow: makeLayer(VIEW_W, VIEW_H, TA.groundGlow, null),
+    };
+  }
+
   /* ---------------- Bosse (Zeichnungen: js/bossart.js) ---------------- */
   const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, layers: () => L });
   const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
@@ -2042,10 +2056,7 @@ const Render = (() => {
   }
 
   function drawTitle(c, g, t) {
-    c.save();
-    c.globalAlpha = 0.45; fill(c, 0, 0, VIEW_W, 260, '#000');
-    c.globalAlpha = 0.25; fill(c, 0, 260, VIEW_W, VIEW_H - 260, '#000');
-    c.restore();
+    // Hintergrund: Titel-Szene (drawTitleScene) – die Mitte ist dort schon dunkel
     // roter Schein hinter dem Logo
     c.save();
     c.globalCompositeOperation = 'lighter';
@@ -2865,6 +2876,253 @@ const Render = (() => {
     return { camX, shx, shy };
   }
 
+  /* ---------------- Titelbild ---------------- */
+  // Hauptmenü und die Untermenüs, die von dort geöffnet wurden, zeigen die Titel-Szene statt der Arena
+  function titleBackdrop(g) {
+    switch (g.state) {
+      case 'TITLE': return true;
+      case 'OPTIONS': case 'BINDINGS': return g.optionsFrom === 'TITLE';
+      case 'SCORES': return g.scoresFrom === 'TITLE';
+      case 'CONTROLS': return g.controlsFrom === 'TITLE';
+    }
+    return false;
+  }
+
+  function drawTitleScene(g, t) {
+    prepareTitle();
+    const c = W.c, u = () => c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    worldOX = 0; worldOY = 0;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+    c.drawImage(TL.sky.c, 0, 0);
+    u();
+
+    // Wetterleuchten in der Wolkenbank: kurzes Doppel-Flackern, das Baals Schatten aufscheinen lässt
+    const lt = (t + 2.4) % 8.7;
+    if (lt < 0.42) {
+      const a = lt < 0.06 ? 0.9 : lt < 0.14 ? 0.2 : lt < 0.22 ? 0.6 : 0.15;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = stepA(a);
+      box(c, 0, 0, VIEW_W, 250, '#2a0c1c');
+      c.restore();
+    }
+    // Mondschein atmet
+    const [mx, my, mr] = TA.MOON;
+    glow(c, L.moonGlow, mx, my, mr * 5, mr * 5, 0.5 + 0.2 * Math.sin(t * 1.1));
+    // Baals Augen glimmen langsam auf und ab, ab und zu ein Lidschlag
+    const ek = 0.55 + 0.45 * Math.sin(t * 0.8);
+    if ((t + 1.3) % 6.1 > 0.16) {
+      for (const [ex, ey] of TA.EYES) {
+        glow(c, L.redAura, ex, ey, 70, 44, 0.35 + 0.4 * ek);
+        box(c, ex - 8, ey - 2, 16, 4, ek > 0.5 ? '#ff4a24' : '#c0201a');
+        box(c, ex - 2, ey - 2, 6, 2, ek > 0.7 ? '#ffe090' : '#ff8a40');
+      }
+    }
+
+    // Ferne: Gemäuer mit flackernden Fenstern und glühendem Tor
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(TL.far.c, 0, 0);
+    u();
+    for (const [x, y, i] of TA.WINDOWS) {
+      const f = flick(t * 0.6, i);
+      box(c, x, y, 4, 6, f > 0.95 ? '#ffd060' : f > 0.86 ? '#ff7a2a' : '#8a2a10');
+    }
+    glow(c, L.fireGlow, TA.KEEP_X, TA.KEEP_BASE - 14, 140, 90, 0.6 + 0.25 * Math.sin(t * 2.3));
+    drawFog(c, t, 0, 0, TA.KEEP_BASE - 20, 0.12, 5, Lb.ruins.fog);
+
+    // Ruinen-Rahmen (sacht schwankend), Boden mit pulsierender Lava
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(TL.mid.c, Math.round(Math.sin(t * 0.23) * 2), 0);
+    c.drawImage(TL.ground.c, 0, 0);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = stepA(0.45 + 0.3 * Math.sin(t * 1.7));
+    c.drawImage(TL.groundGlow.c, 0, 0);
+    c.restore();
+    u();
+
+    // die beiden Barbaren auf den Felsvorsprüngen, zur Mitte gewandt; der zuletzt gewählte im Fackelschein
+    HERO_IDS.forEach((id, i) => {
+      const [x, y] = TA.HEROES_AT[i];
+      if (id === g.hero) glow(c, L.playerLight, x, y - 50, 300, 300, 0.75 + 0.1 * Math.sin(t * 3));
+      pixEllipse(c, x, y + 2, 30, 4, 'rgba(0,0,0,0.55)');
+      const fr = Math.floor(t * 1.6 + i * 0.5) % 2 ? 'idle1' : 'idle0';
+      drawSpriteAt(c, Sprites.get(HEROES[id].sprite, fr, { flip: i > 0 }), x, y);
+    });
+
+    // Glutfunken steigen aus der Lava
+    c.save();
+    for (let i = 0; i < 36; i++) {
+      const p = (t * (0.05 + (i % 7) * 0.012) + i * 0.173) % 1;
+      const x = ((i * 137.5) % VIEW_W) + Math.sin(t * 0.7 + i) * 18;
+      const y = VIEW_H + 10 - p * 440;
+      c.globalAlpha = stepA((1 - p) * 0.9);
+      box(c, x, y, i % 4 ? 2 : 4, i % 4 ? 2 : 4, i % 3 ? '#ff8a32' : '#ffd34a');
+    }
+    c.restore();
+
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(L.vignette.c, 0, 0);
+    return { camX: 0, shx: 0, shy: 0 };
+  }
+
+  /* ---------------- Storybild: Baal auf dem Thron im Höllengemäuer ---------------- */
+  // einfarbige Silhouette eines Sprites (nur Compositing, kein Auslesen – läuft per file://)
+  const silCache = {};
+  function silhouette(type, frame, flip, col) {
+    const key = [type, frame, flip, col].join('|');
+    if (silCache[key]) return silCache[key];
+    const s = Sprites.get(type, frame, { flip });
+    if (!s) return null;
+    const cv = document.createElement('canvas');
+    cv.width = s.cv.width; cv.height = s.cv.height;
+    const x = cv.getContext('2d');
+    x.drawImage(s.cv, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = col;
+    x.fillRect(0, 0, cv.width, cv.height);
+    return (silCache[key] = { cv, ax: s.ax, ay: s.ay });
+  }
+
+  const STORY_PAN = [320, 480], STORY_PAN_DUR = 16;   // Kameraschwenk zum Thron (Einheiten, s)
+  const STORY_THRONE = 960;
+  // knieende Kultisten vor dem Thron: x, zum Thron gewandt
+  const STORY_CULT = [700, 760, 816, 1104, 1160, 1220];
+
+  function drawStoryScene(g, t) {
+    const biome = 'hell';
+    prepare(biome);
+    const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha, s = g.story;
+    const q = clamp(g.stateT / STORY_PAN_DUR, 0, 1);
+    const camPx = Math.round(lerp(STORY_PAN[0], STORY_PAN[1], q * q * (3 - 2 * q)) / 2);
+    const camX = camPx * 2;
+    const c = W.c;
+
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+    c.drawImage(lb.sky.c, 0, 0);
+    const farX = Math.round(-camX * PAR_MOUNT / 2), midX = Math.round(-camX * PAR_RUINS / 2);
+    c.drawImage(lb.far.c, farX, 0);
+    c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    if (bd.farFx) bd.farFx(c, t, farX * 2, 0);
+    drawFog(c, t, camX, 0.3, GROUND_Y - 120, 0.14 * fogA, 5, lb.fog);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(lb.mid.c, midX, 0);
+    c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    if (bd.midFx) bd.midFx(c, t, midX * 2, 0);
+
+    worldOX = -camPx; worldOY = 0;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(lb.ground.c, worldOX, GROUND_Y / 2);
+    if (lb.groundGlow) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = stepA(0.45 + 0.3 * Math.sin(t * 1.7));
+      c.drawImage(lb.groundGlow.c, worldOX, GROUND_Y / 2);
+      c.restore();
+    }
+    wset(c);
+    drawTorches(c, t, camX, biome);
+
+    // Baal auf dem Thron; ab der zweiten Zeile („der rote Mond ist erwacht“) lodert sein Schein auf
+    const wake = s.line >= 1 ? clamp((s.line - 1 + s.t) / 1.2, 0, 1) : 0;
+    glow(c, L.redAura, STORY_THRONE, GROUND_Y - 230, 560, 460, 0.2 + 0.45 * wake * (0.85 + 0.15 * Math.sin(t * 2.4)));
+    drawSpriteAt(c, Sprites.get('baalthrone', 'intact'), STORY_THRONE, GROUND_Y);
+    drawSpriteAt(c, Sprites.get('baal', wake > 0.5 && s.line >= 1 && s.line <= 2 ? 'sitCast' : 'sit'), STORY_THRONE, GROUND_Y);
+
+    // Horden knien vor dem Thron
+    // (Silhouetten mit roter Kante zum Thron hin)
+    STORY_CULT.forEach((x) => {
+      const flip = x > STORY_THRONE;
+      drawSpriteAt(c, silhouette('cultist', 'stagger', flip, '#8a2010'), x + (flip ? -2 : 2), GROUND_Y);
+      drawSpriteAt(c, silhouette('cultist', 'stagger', flip, '#160608'), x, GROUND_Y);
+    });
+
+    // ab der vierten Zeile tritt der Barbar ins Bild: Silhouette mit Glutkante zum Thron hin
+    if (s.line >= 3) {
+      const a = s.line > 3 ? 1 : clamp(s.t / 1.0, 0, 1);
+      const hx = camX + 150, spr = HEROES[g.hero].sprite;
+      drawSpriteDissolve(c, silhouette(spr, 'idle0', false, '#ff6a2a'), hx + 2, GROUND_Y, a);
+      drawSpriteDissolve(c, silhouette(spr, 'idle0', false, '#0a0306'), hx, GROUND_Y, a);
+    }
+
+    // Glutfunken
+    c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    c.save();
+    for (let i = 0; i < 30; i++) {
+      const p = (t * (0.06 + (i % 5) * 0.014) + i * 0.211) % 1;
+      const x = ((i * 151.3) % VIEW_W) + Math.sin(t * 0.8 + i) * 16;
+      c.globalAlpha = stepA((1 - p) * 0.9);
+      box(c, x, VIEW_H - p * 460, i % 4 ? 2 : 4, i % 4 ? 2 : 4, i % 3 ? '#ff8a32' : '#ffd34a');
+    }
+    c.restore();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), 0);
+    c.drawImage(L.vignette.c, 0, 0);
+    return { camX, shx: 0, shy: 0 };
+  }
+
+  // Zeile so umbrechen, dass sich beim Schreiben nichts verschiebt
+  function storyWrap(c, str, maxW, scale) {
+    const out = [];
+    let cur = '';
+    for (const w of str.split(' ')) {
+      const nx = cur ? cur + ' ' + w : w;
+      if (cur && measure(c, nx, scale) > maxW) { out.push(cur); cur = w; } else cur = nx;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  const STORY_TOP = 56, STORY_BOT = 446;    // Kinobalken oben / unten (Einheiten)
+
+  function drawStory(c, g, t) {
+    const s = g.story, st = g.stateT;
+    // Kinobalken schieben sich herein
+    const k = easeOut(clamp(st / 0.5, 0, 1));
+    fill(c, 0, 0, VIEW_W, snap(STORY_TOP * k), INK);
+    fill(c, 0, snap(VIEW_H - (VIEW_H - STORY_BOT) * k), VIEW_W, VIEW_H, INK);
+    fill(c, 0, snap(STORY_TOP * k), VIEW_W, 2, '#3a0c0c');
+    fill(c, 0, snap(VIEW_H - (VIEW_H - STORY_BOT) * k) - 2, VIEW_W, 2, '#3a0c0c');
+
+    c.save();
+    c.globalAlpha = stepA((st - 0.4) / 0.5);
+    text(c, tr('story.title'), VIEW_W / 2, 38, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+
+    // aktuelle Zeile, Zeichen für Zeichen
+    const hero = tr('hero.' + g.hero + '.name');
+    const line = tr('story.lines')[s.line].replace('{hero}', hero);
+    const rows = storyWrap(c, line, VIEW_W - 120, 2);
+    let left = Math.floor(s.t / STORY_CHAR);
+    const lh = 26, y0 = snap(STORY_BOT + 36 - (rows.length - 1) * lh / 2);
+    const last = s.line >= tr('story.lines').length - 1;
+    rows.forEach((row, i) => {
+      const chars = [...row];
+      const shown = chars.slice(0, Math.max(0, left)).join('');
+      left -= chars.length + 1;
+      if (!shown) return;
+      // Name des Barbaren und die letzte Zeile in Glut
+      const col = last ? '#ffd34a' : '#e8d8bc';
+      const x0 = snap(VIEW_W / 2 - measure(c, row, 2) / 2);
+      text(c, shown, x0, y0 + i * lh, { scale: 2, align: 'left', baseline: 'middle', color: col, glow: last ? '#5a1a06' : null });
+    });
+    // fertig geschrieben: Zeiger blinkt
+    const done = s.t >= [...line].length * STORY_CHAR;
+    if (done && blink(t, 1.6, 0.6)) text(c, '▼', VIEW_W - 40, y0 + (rows.length - 1) * lh, { scale: 2, baseline: 'middle', color: '#ffb35a' });
+    // Fortschritt: eine Raute je Zeile (rechts im oberen Balken)
+    const n = tr('story.lines').length;
+    for (let i = 0; i < n; i++) {
+      const x = snap(VIEW_W - 40 - (n - 1 - i) * 16);
+      fill(c, x - 2, 26, 6, 6, i < s.line ? '#8a2a20' : i === s.line ? '#ffb35a' : '#2a2030');
+    }
+    text(c, tr('story.hint'), VIEW_W / 2, VIEW_H - 14, { scale: 1, color: '#6a6070' });
+    c.restore();
+    Hits.add('story', 0, 0, 0, VIEW_W, VIEW_H);
+  }
+
   function draw(g, screen) {
     if (!L) bake();
     const t = g.time;
@@ -2885,7 +3143,7 @@ const Render = (() => {
       return;
     }
 
-    const view = drawWorld(g, t);
+    const view = titleBackdrop(g) ? drawTitleScene(g, t) : g.state === 'STORY' ? drawStoryScene(g, t) : drawWorld(g, t);
 
     // Welt → Bildschirm (ganzzahlig vergrößert, ggf. Mosaik)
     screen.setTransform(1, 0, 0, 1, 0, 0);
@@ -2933,6 +3191,7 @@ const Render = (() => {
     switch (g.state) {
       case 'TITLE': drawTitle(screen, g, t); break;
       case 'SELECT': drawSelect(screen, g, t); break;
+      case 'STORY': drawStory(screen, g, t); break;
       case 'CONTROLS':
         if (g.controlsFrom === 'PAUSED') drawHUD(screen, g, t);
         drawControls(screen, g, t);

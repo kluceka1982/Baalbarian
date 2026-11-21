@@ -107,7 +107,7 @@ function volumeItem(id, get, set, preview) {
 
 const MENUS = {
   main: () => [
-    { id: 'start', label: () => tr('menu.start'), act: () => { Sfx.select(); setState('SELECT'); } },
+    { id: 'start', label: () => tr('menu.start'), act: () => { Sfx.select(); g.storyPending = true; setState('SELECT'); } },
     { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); } },
     { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('TITLE'); } },
     { id: 'options', label: () => tr('menu.options'), act: () => { Sfx.select(); g.menuSel.options = 0; openOptions('TITLE'); } },

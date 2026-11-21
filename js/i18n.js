@@ -521,6 +521,17 @@ const I18N = {
     'title.trueEnd.throne': 'Du hast Baals Thron bestiegen',
     'title.trueEnd.shatter': 'Du hast Baals Thron zerschlagen',
 
+    // Storybild nach der Barbarenwahl (nur beim Start aus dem Hauptmenü) – {hero} = Name des Barbaren
+    'story.title': 'DER ROTE MOND',
+    'story.lines': [
+      'Tausend Jahre schlief Baal, der Blutgott, im Höllengemäuer.',
+      'Nun ist der rote Mond erwacht – und mit ihm die Horden der Nacht.',
+      'Sie kriechen aus Wald, Moor und Stollen und fallen über die Ruinen her.',
+      'Nur einer stellt sich ihnen entgegen: {hero}.',
+      'Steig hinab. Stürz den Blutgott.',
+    ],
+    'story.hint': 'ENTER / Klick – weiter  ·  ESC – überspringen',
+
     // Abspann (js/credits.js) – {hero} = Name des Barbaren
     'credits.title': 'BAAL IST GEFALLEN',
     'credits.sub': 'Durchlauf {n} vollendet',
@@ -1073,6 +1084,17 @@ const I18N = {
     'ending.shatter.sub': 'True ending',
     'title.trueEnd.throne': 'You ascended Baal’s throne',
     'title.trueEnd.shatter': 'You shattered Baal’s throne',
+
+    // Story picture after choosing a barbarian (only when starting from the main menu) – {hero} = the barbarian’s name
+    'story.title': 'THE RED MOON',
+    'story.lines': [
+      'For a thousand years Baal, the Blood God, slept within the Infernal Keep.',
+      'Now the red moon has woken – and with it the hordes of the night.',
+      'They crawl from forest, mire and deep, and fall upon the ruins.',
+      'One alone stands against them: {hero}.',
+      'Descend. Cast down the Blood God.',
+    ],
+    'story.hint': 'ENTER / click – continue  ·  ESC – skip',
 
     // Credits (js/credits.js) – {hero} = the barbarian’s name
     'credits.title': 'BAAL HAS FALLEN',
