@@ -13,7 +13,7 @@
 
 ## Zweisprachig: Deutsch & Englisch (Pflicht)
 
-Das Spiel ist vollständig auf Deutsch **und** Englisch spielbar (Umschalten mit `T`, gespeichert unter `baalbarian.lang`). Jede Erweiterung oder Änderung muss beide Sprachen berücksichtigen:
+Das Spiel ist vollständig auf Deutsch **und** Englisch spielbar (Umschalten mit `T`, gespeichert unter `baalbarian.lang`). **Standardsprache ist Englisch** (`en`): ohne gespeicherte Wahl startet das Spiel auf Englisch, unabhängig von der Browsersprache. Jede Erweiterung oder Änderung muss beide Sprachen berücksichtigen:
 
 - **Kein sichtbarer Text im Code.** Alles, was Spieler sehen (HUD, Banner, Fließtexte per `fxText`, Toasts, Menüs, Tastenbeschriftungen, `aria-label`), läuft über `tr('schlüssel', { platzhalter })` aus `js/i18n.js`.
 - **Neue Schlüssel immer in `I18N.de` und `I18N.en` anlegen**, in derselben Reihenfolge/Gruppe. Beim Laden warnt die Konsole (`[i18n] …`), wenn ein Schlüssel in einer Sprache fehlt – die Konsole muss frei von diesen Warnungen sein.

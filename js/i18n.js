@@ -1128,7 +1128,7 @@ const LANGS = ['de', 'en'];
 const LOCALES = { de: 'de-DE', en: 'en-US' };
 
 const Lang = {
-  current: 'de',
+  current: 'en',
   get locale() { return LOCALES[this.current]; },
   set(code, persist = true) {
     if (!I18N[code]) return;
@@ -1172,7 +1172,6 @@ const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(Lang.locale, { 
     }
   }
   const saved = Store.get('baalbarian.lang', null);
-  const nav = (navigator.language || '').toLowerCase();
   if (I18N[saved]) Lang.set(saved);
-  else Lang.set(nav.startsWith('de') ? 'de' : 'en', false);   // Browsersprache, bis der Spieler wählt
+  else Lang.set('en', false);   // Standardsprache Englisch, bis der Spieler wählt
 })();

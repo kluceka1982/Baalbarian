@@ -62,7 +62,7 @@ Feste Tasten (in beiden Modi):
 | Händler ansprechen / Tor durchschreiten | Enter / E (davor stehend) |
 | Knochenwürfel werfen | R (bei der Segenswahl) |
 
-Die Sprache richtet sich beim ersten Start nach der Browsersprache; die Wahl (per **T** oder in den Optionen) wird gespeichert. Auch Röhrenbild (**C**, Scanlines) und Lautstärke merkt sich das Spiel.
+Beim ersten Start ist das Spiel auf Englisch; die Wahl (per **T** oder in den Optionen) wird gespeichert. Auch Röhrenbild (**C**, Scanlines) und Lautstärke merkt sich das Spiel.
 
 Im Menü **Tastenbelegung** wählst du mit **↑/↓** eine Aktion und mit **←/→** den ersten oder zweiten Platz (in der obersten Zeile wechselst du so den Modus). **Enter** oder ein Klick auf die Zelle belegt den Platz neu – einfach die gewünschte Taste bzw. Maustaste drücken, **Esc** bricht ab. **Entf** leert einen Platz, **R** stellt die Standardbelegung des Modus wieder her. Ist eine Taste schon vergeben, wandert sie zur neuen Aktion. Enter und Esc bleiben den Menüs vorbehalten; das Mausrad taugt nur für Aktionen, die man nicht halten muss. Belegt man eine feste Taste wie M oder H, hat im Kampf die Aktion Vorrang. Alle Hinweise im Spiel zeigen die aktuelle Belegung; sie wird im Browser gespeichert.
 
@@ -427,7 +427,7 @@ Fixed keys (in both modes):
 | Talk to the merchant / step through the gate | Enter / E (standing in front) |
 | Cast a bone die | R (during a boon choice) |
 
-On first launch the language follows your browser setting; your choice (via **T** or in the options) is saved. The CRT filter (**C**, scanlines) and the volume are remembered as well.
+On first launch the game is in English; your choice (via **T** or in the options) is saved. The CRT filter (**C**, scanlines) and the volume are remembered as well.
 
 In the **Key bindings** menu, **↑/↓** selects an action and **←/→** the first or second slot (on the top row this switches the mode). **Enter** or a click on the cell rebinds the slot – just press the key or mouse button you want, **Esc** cancels. **Del** clears a slot, **R** restores the mode's defaults. A key that is already taken moves over to the new action. Enter and Esc are reserved for the menus, and the mouse wheel only works for actions you don't have to hold. If you bind a fixed key such as M or H, the action wins during battle. Every hint in the game shows your current bindings, and they are saved in your browser.
 
