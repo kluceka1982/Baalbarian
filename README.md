@@ -40,7 +40,7 @@ Tritt, Block, Ausweichrolle, Wirbel, Segen und Händlerwaren sind für beide gle
 
 ## Steuerung
 
-Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tastatur + Maus**. Modus und Tasten stellst du unter **Optionen → Tastenbelegung** ein (aus dem Hauptmenü oder der Pause). Alle Aktionen der ersten beiden Tabellen lassen sich frei umbelegen. Standardbelegung im Kampf:
+Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tastatur + Maus**. Modus und Tasten stellst du unter **Optionen → Tastenbelegung** ein (aus dem Hauptmenü oder der Pause) oder direkt aus der Steuerungsübersicht (**Tab** oder Klick). Alle Aktionen der ersten beiden Tabellen lassen sich frei umbelegen. Standardbelegung im Kampf:
 
 | Aktion          | Nur Tastatur       | Tastatur + Maus             |
 |-----------------|--------------------|-----------------------------|
@@ -479,7 +479,7 @@ Kick, block, dodge roll, whirl, boons and the merchant's wares are the same for 
 
 ### Controls
 
-There are two control modes, each with its own bindings: **Keyboard only** and **Keyboard + Mouse**. Pick the mode and your keys under **Options → Key bindings** (from the main menu or while paused). Every action in the first two tables can be rebound freely. Default combat bindings:
+There are two control modes, each with its own bindings: **Keyboard only** and **Keyboard + Mouse**. Pick the mode and your keys under **Options → Key bindings** (from the main menu or while paused), or straight from the controls screen (**Tab** or a click). Every action in the first two tables can be rebound freely. Default combat bindings:
 
 | Action          | Keyboard only      | Keyboard + Mouse            |
 |-----------------|--------------------|-----------------------------|

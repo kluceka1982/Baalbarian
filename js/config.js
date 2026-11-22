@@ -31,6 +31,7 @@ const KEYS = {
   clear:   ['Backspace', 'Delete'],
   resetBinds: ['KeyR'],       // im Belegungsmenü: Standard wiederherstellen
   bindTab: ['Tab'],           // im Belegungsmenü: Reiter wechseln
+  openBinds: ['Tab'],         // in der Steuerungsübersicht: Tastenbelegung öffnen
   start:   ['Enter', 'NumpadEnter'],   // bestätigen – spricht auch Händler und Tor an
   pause:   ['Escape'],        // ESC pausiert immer; dazu die Aktion „pause“
   exportScores: ['KeyE'],

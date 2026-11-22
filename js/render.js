@@ -1557,7 +1557,8 @@ const Render = (() => {
     const sc = o.scale || 1, sep = '  ·  ';
     const sepW = measure(c, sep, sc), h = PixelFont.capHeight(c, sc) + 12;
     const ws = parts.map((p) => measure(c, p.label, sc));
-    let x = snap(VIEW_W / 2 - (ws.reduce((a, b) => a + b, 0) + sepW * (parts.length - 1)) / 2);
+    const total = ws.reduce((a, b) => a + b, 0) + sepW * (parts.length - 1);
+    let x = snap(o.right != null ? o.right - total : VIEW_W / 2 - total / 2);   // zentriert oder rechtsbündig
     parts.forEach((p, i) => {
       const over = mouseIn(x - 6, y - h / 2, ws[i] + 12, h);
       text(c, p.label, x, y, { scale: sc, align: 'left', baseline: 'middle', color: over ? '#ffd9a0' : (o.color || '#9a8fa0'), glow: over && sc > 1 ? '#7a2a08' : (o.glow || null) });
@@ -2181,10 +2182,12 @@ const Render = (() => {
       ty = wrap(c, tip, tx + 26, ty, tw - 26, 16, { scale: 1, align: 'left', color: '#d0c0a8' }) + 12;
     }
 
+    const binds = { id: 'binds', label: tr('controls.binds') };
     if (view) {
-      drawLinks(c, 'ctrlLinks', [{ id: 'back', label: tr('controls.back') }], py + ph - 34, { scale: 2, color: '#ffd9a0' });
+      drawLinks(c, 'ctrlLinks', [binds, { id: 'back', label: tr('controls.back') }], py + ph - 34, { scale: 2, color: '#ffd9a0' });
       return;
     }
+    drawLinks(c, 'ctrlLinks', [binds], py + ph - 20, { right: px + pw - 30, color: '#c8b8a0' });
     const sl = tr('controls.start'), sw = measure(c, sl, 2);
     const over = mouseIn(VIEW_W / 2 - sw / 2 - 8, py + ph - 52, sw + 16, 30);
     if (over || blink(t, 1.4, 0.72)) text(c, sl, VIEW_W / 2, py + ph - 36, { scale: 2, color: over ? '#fff0c0' : '#ffd9a0', glow: '#7a2a08' });
@@ -2627,7 +2630,7 @@ const Render = (() => {
       text(c, tr('bind.help'), VIEW_W / 2, fy, { scale: 1, color: '#c8b8a0' });
       drawLinks(c, 'bindLinks', [
         { id: 'reset', label: tr('bind.reset') },
-        { id: 'back', label: tr('bind.back') },
+        { id: 'back', label: tr(g.bindingsFrom === 'CONTROLS' ? 'bind.backControls' : 'bind.back') },
       ], py + ph - 26);
     }
   }
@@ -2985,7 +2988,8 @@ const Render = (() => {
   function titleBackdrop(g) {
     switch (g.state) {
       case 'TITLE': return true;
-      case 'OPTIONS': case 'BINDINGS': return g.optionsFrom === 'TITLE';
+      case 'OPTIONS': return g.optionsFrom === 'TITLE';
+      case 'BINDINGS': return bindingsOrigin() === 'TITLE';
       case 'SCORES': return g.scoresFrom === 'TITLE';
       case 'CONTROLS': return g.controlsFrom === 'TITLE';
     }
@@ -3522,7 +3526,7 @@ const Render = (() => {
         drawScores(screen, g, t);
         break;
       case 'BINDINGS':
-        if (fromPause) drawHUD(screen, g, t);
+        if (bindingsOrigin() === 'PAUSED') drawHUD(screen, g, t);
         drawBindings(screen, g, t);
         break;
     }

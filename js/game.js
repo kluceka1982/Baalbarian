@@ -117,6 +117,9 @@ function openBindings(from) {
   setState('BINDINGS');
 }
 
+// Von wo aus das Belegungsmenü letztlich erreicht wurde (TITLE / PAUSED / SELECT) – aus der Steuerung zählt deren Herkunft
+const bindingsOrigin = () => (g.bindingsFrom === 'CONTROLS' ? g.controlsFrom : g.optionsFrom);
+
 // Aktionen des gewählten Reiters im Belegungsmenü
 const bindActions = () => BIND_TABS[g.bind.tab].actions;
 
@@ -1127,7 +1130,7 @@ function step(dt) {
 
   // Untermenüs aus der Pause: die Arena bleibt eingefroren
   const fromPause = (g.state === 'OPTIONS' && g.optionsFrom === 'PAUSED')
-    || (g.state === 'BINDINGS' && g.optionsFrom === 'PAUSED')
+    || (g.state === 'BINDINGS' && bindingsOrigin() === 'PAUSED')
     || (g.state === 'CONTROLS' && g.controlsFrom === 'PAUSED');
 
   switch (g.state) {
@@ -1177,19 +1180,22 @@ function step(dt) {
       updateStory(dt);
       break;
 
-    case 'CONTROLS':
+    case 'CONTROLS': {
       if (!fromPause) { g.player.animT += dt; updateFx(dt); }
       if (g.stateT <= 0.2) break;
-      if (g.controlsFrom === 'SELECT') {
+      const link = Hits.click('ctrlLinks');
+      if (Input.wasPressed(KEYS.openBinds) || (link && link.id === 'binds')) { Sfx.select(); openBindings('CONTROLS'); }
+      else if (g.controlsFrom === 'SELECT') {
         // vor dem Kampf: ENTER, Wirbel oder Klick startet, sonst nach 15 s von selbst
-        if (Input.wasPressed(KEYS.start) || Controls.pressed('special') || Hits.click('ctrlLinks')) { Sfx.select(); resetRun(g.startTier); }
+        if (Input.wasPressed(KEYS.start) || Controls.pressed('special') || (link && link.id === 'start')) { Sfx.select(); resetRun(g.startTier); }
         else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState(ngUnlocked() > 0 ? 'TIER' : 'SELECT'); }
         else if (g.stateT > 15 && document.hasFocus()) resetRun(g.startTier);   // ohne Fokus warten, statt unbemerkt loszukämpfen
-      } else if (Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.back) || Hits.click('ctrlLinks')) {
+      } else if (Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.back) || (link && link.id === 'back')) {
         Sfx.select();
         setState(g.controlsFrom);
       }
       break;
+    }
 
     case 'OPTIONS':
       if (!fromPause) { g.player.animT += dt; updateFx(dt); }

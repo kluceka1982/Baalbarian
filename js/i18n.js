@@ -291,6 +291,7 @@ const I18N = {
     ],
     'controls.start': 'ENTER – In den Kampf',
     'controls.back': 'ESC – Zurück',
+    'controls.binds': 'TAB – Tastenbelegung',
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'WÄHLE DEINEN BARBAREN',
@@ -348,6 +349,7 @@ const I18N = {
     'bind.help': 'TAB Reiter  ·  ↑↓ wählen  ·  ←→ Spalte / Modus  ·  ENTER / Klick belegen  ·  ENTF leeren',
     'bind.reset': 'R – Standard',
     'bind.back': 'ESC – Zurück zu den Optionen',
+    'bind.backControls': 'ESC – Zurück zur Steuerung',
 
     // Pause & Game Over
     'pause.title': 'PAUSE',
@@ -934,6 +936,7 @@ const I18N = {
     ],
     'controls.start': 'ENTER – Into battle',
     'controls.back': 'ESC – Back',
+    'controls.binds': 'TAB – Key bindings',
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'CHOOSE YOUR BARBARIAN',
@@ -990,6 +993,7 @@ const I18N = {
     'bind.help': 'TAB tabs  ·  ↑↓ select  ·  ←→ column / mode  ·  ENTER / click bind  ·  DEL clear',
     'bind.reset': 'R – Defaults',
     'bind.back': 'ESC – Back to the options',
+    'bind.backControls': 'ESC – Back to the controls',
 
     'pause.title': 'PAUSE',
     'pause.hint': '{@pause} / ESC – fight on  ·  ↑↓ / mouse – choose  ·  ENTER / click – confirm',
