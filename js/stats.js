@@ -119,9 +119,40 @@ const Stats = (function () {
     Store.set(STATS_KEY, data);
   }
 
+  /* Stand aus einer Export-Datei übernehmen (Ruhmeshalle, js/highscores.js). Je Wert gilt der höhere Stand –
+     nicht die Summe –, damit dieselbe Datei beim zweiten Import nichts doppelt zählt.
+     „Kleiner ist besser“ (Bestzeiten): der kleinste Wert > 0. Rückgabe: true, wenn ein gültiger Stand vorlag. */
+  function merge(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.c) return false;   // alte Dateien ohne Statistik
+    const s = clean(raw);
+    const hi = (dst, src) => { for (const k of Object.keys(dst)) dst[k] = Math.max(dst[k], src[k] || 0); };
+    const lo = (a, b) => (a && b ? Math.min(a, b) : a || b);
+    hi(data.c, s.c);
+    const fast = lo(data.best.fastestClear, s.best.fastestClear);
+    hi(data.best, s.best);
+    data.best.fastestClear = fast;
+    for (const id of Object.keys(data.boss)) {
+      const best = lo(data.boss[id].best, s.boss[id].best);
+      hi(data.boss[id], s.boss[id]);
+      data.boss[id].best = best;
+    }
+    for (const id of Object.keys(data.hero)) hi(data.hero[id], s.hero[id]);
+    for (const id of Object.keys(data.foe)) hi(data.foe[id], s.foe[id]);
+    hi(data.biome, s.biome);
+    hi(data.ev, s.ev);
+    data.baal = data.baal.map((n, i) => Math.max(n, s.baal[i]));
+    data.unlocked = data.unlocked || s.unlocked;
+    data.legacy = data.legacy && s.legacy;
+    if (Date.parse(s.since) < Date.parse(data.since)) data.since = s.since;
+    dirty = true;
+    flush();
+    return true;
+  }
+
   return {
     get data() { return data; },
     unlocked: () => data.unlocked,
+    merge,
     add, max, heroAdd, flush,
 
     // Spielzeit im Kampf (läuft mit g.runTime)

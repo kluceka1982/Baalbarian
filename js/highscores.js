@@ -140,7 +140,9 @@ const Scores = (function () {
 
   function exportFile() {
     const now = new Date();
-    const data = { game: 'Baalbarian', version: 1, gameVersion: GAME_VERSION, exported: now.toISOString(), scores: list };
+    // version = Dateiformat (2: mit Statistik), nicht die Spielversion
+    Stats.flush();
+    const data = { game: 'Baalbarian', version: 2, gameVersion: GAME_VERSION, exported: now.toISOString(), scores: list, stats: Stats.data };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const pad = (n) => String(n).padStart(2, '0');
@@ -153,7 +155,7 @@ const Scores = (function () {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  // Öffnet den Dateidialog; done(n) mit Anzahl neuer Einträge, done(-1) bei Fehler
+  // Öffnet den Dateidialog; done(n, stats) mit Anzahl neuer Einträge und ob eine Statistik übernommen wurde, done(-1) bei Fehler
   function importFile(done) {
     const input = document.createElement('input');
     input.type = 'file';
@@ -165,9 +167,13 @@ const Scores = (function () {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        let n;
-        try { n = mergeFrom(JSON.parse(reader.result)); } catch (err) { n = -1; }
-        done(n);
+        let n, stats = false;
+        try {
+          const data = JSON.parse(reader.result);
+          n = mergeFrom(data);
+          stats = Stats.merge(data && data.stats);   // ab Dateiformat 2; ältere Dateien haben keine
+        } catch (err) { n = -1; }
+        done(n, stats);
       };
       reader.onerror = () => done(-1);
       reader.readAsText(file);

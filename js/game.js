@@ -421,10 +421,11 @@ function recordRun() {
   else if (Scores.qualifies(g.score)) g.entry = { name: Scores.sanitizeName(Store.get('baalbarian.name', '')), rank: Scores.rankFor(g.score) + 1, cur: { r: 0, c: 0 } };
 }
 
-function importDone(n) {
+function importDone(n, stats) {
   if (n < 0) { g.toast = { text: tr('toast.importError'), t: 2.2 }; return; }
   g.newRank = -1;
-  g.toast = { text: n === 0 ? tr('toast.importNone') : n === 1 ? tr('toast.importedOne') : tr('toast.imported', { n: fmtInt(n) }), t: 2.2 };
+  const text = n === 0 ? tr('toast.importNone') : n === 1 ? tr('toast.importedOne') : tr('toast.imported', { n: fmtInt(n) });
+  g.toast = { text: stats ? text + '  ·  ' + tr('toast.statsMerged') : text, t: stats ? 3 : 2.2 };
   if (Scores.best() > g.highscore) { g.highscore = Scores.best(); Store.set('baalbarian.highscore', g.highscore); }
   if (Scores.bestWave() > g.bestWave) { g.bestWave = Scores.bestWave(); Store.set('baalbarian.bestwave', g.bestWave); }
 }

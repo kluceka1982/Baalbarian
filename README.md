@@ -306,7 +306,7 @@ Gold, Tränke, Feder, Würfel und die wirkenden Vorräte zeigt das HUD unter der
 
 ## Ruhmeshalle (Bestenliste)
 
-Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeichen, **Enter** bestätigt, **Esc** verzichtet). Ein kleines Schwert- oder Axt-Symbol vor dem Namen zeigt, mit welchem Barbaren der Rekord errungen wurde, eine Krone in der Spalte „Siege“ jeden vollendeten Durchlauf (zerbrochen nach dem Zerschlagen des Throns). Ein Lauf steht nur einmal in der Liste: Spielt man nach dem Abspann in New Game+ weiter, wird sein Eintrag später mit der höheren Punktzahl aktualisiert. Die Liste wird im Browser gespeichert (`localStorage`). In der Ruhmeshalle exportiert **E** sie als `.json`-Datei, **I** importiert eine solche Datei und führt sie mit der vorhandenen Liste zusammen – etwa um die Bestenliste auf einen anderen Rechner mitzunehmen.
+Wer es unter die besten 10 schafft, trägt am Ende seinen Namen ein (bis 12 Zeichen, **Enter** bestätigt, **Esc** verzichtet). Ein kleines Schwert- oder Axt-Symbol vor dem Namen zeigt, mit welchem Barbaren der Rekord errungen wurde, eine Krone in der Spalte „Siege“ jeden vollendeten Durchlauf (zerbrochen nach dem Zerschlagen des Throns). Ein Lauf steht nur einmal in der Liste: Spielt man nach dem Abspann in New Game+ weiter, wird sein Eintrag später mit der höheren Punktzahl aktualisiert. Die Liste wird im Browser gespeichert (`localStorage`). In der Ruhmeshalle exportiert **E** sie als `.json`-Datei, **I** importiert eine solche Datei und führt sie mit der vorhandenen Liste zusammen – etwa um die Bestenliste auf einen anderen Rechner mitzunehmen. Die Datei enthält auch die [Statistik](#menüs); beim Import gilt je Wert der höhere Stand (nichts wird doppelt gezählt, auch wenn dieselbe Datei zweimal eingelesen wird). Ältere Dateien ohne Statistik lassen sich weiter importieren.
 
 ## Sprites austauschen
 
@@ -333,7 +333,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 - **Ausrüstung, Blutsegen, Vorräte:** jede gekaufte Ware, jeder Segen und jeder Vorrat mit Stufe und Beschreibung.
 - Bedienung mit ←/→ bzw. Tab (Reiter), ↑/↓, Maus und Controller; Esc führt zurück in die Pause.
 - Das Pausemenü ist wieder kompakt – die Listen von Segen und Ausrüstung sind in den Status-Bildschirm gewandert.
-- **Statistik** („Buch der Gefallenen“, Hauptmenü nach dem ersten beendeten Lauf): dauerhafte Zähler über alle Läufe in sieben Reitern – Chronik mit Rekorden, Kampf (auch Schaden, Hiebe, Tritte, Blocks, Ausweichen), Bestiarium (alle 20 Gegnerarten), Schicksal (Todesorte, ärgster Feind, Omen), Bosse (Kämpfe, Siegquote, Bestzeit, Niederlagen, Baal je Stufe; unbekannte Bosse verpixelt), Barbaren und Beute. Testläufe zählen nicht; ältere Spielstände übernehmen ihre Rekorde aus der Ruhmeshalle.
+- **Statistik** („Buch der Gefallenen“, Hauptmenü nach dem ersten beendeten Lauf): dauerhafte Zähler über alle Läufe in sieben Reitern – Chronik mit Rekorden, Kampf (auch Schaden, Hiebe, Tritte, Blocks, Ausweichen), Bestiarium (alle 20 Gegnerarten), Schicksal (Todesorte, ärgster Feind, Omen), Bosse (Kämpfe, Siegquote, Bestzeit, Niederlagen, Baal je Stufe; unbekannte Bosse verpixelt), Barbaren und Beute. Testläufe zählen nicht; ältere Spielstände übernehmen ihre Rekorde aus der Ruhmeshalle. Export und Import der Ruhmeshalle nehmen die Statistik mit.
 
 ### v1.3 – Bazaar of the Damned: neue Waren, mehr Stufen, höhere Preise
 
@@ -814,7 +814,7 @@ The HUD shows your gold, potions, feather, dice and active supplies below the st
 
 ### Hall of Legends (high scores)
 
-Make the top 10 and you carve your name into the list at the end of a run (up to 12 characters, **Enter** confirms, **Esc** skips). A small sword or axe icon before the name shows which barbarian earned the score, and a crown in the “Wins” column marks every completed run (broken after shattering the throne). A run appears only once: keep playing in New Game+ after the credits and its entry is later updated with the higher score. The list is stored in your browser (`localStorage`). In the Hall of Legends, **E** exports it as a `.json` file and **I** imports such a file, merging it with your current list – handy for taking your high scores to another computer.
+Make the top 10 and you carve your name into the list at the end of a run (up to 12 characters, **Enter** confirms, **Esc** skips). A small sword or axe icon before the name shows which barbarian earned the score, and a crown in the “Wins” column marks every completed run (broken after shattering the throne). A run appears only once: keep playing in New Game+ after the credits and its entry is later updated with the higher score. The list is stored in your browser (`localStorage`). In the Hall of Legends, **E** exports it as a `.json` file and **I** imports such a file, merging it with your current list – handy for taking your high scores to another computer. The file carries your [statistics](#menus) too; on import each value keeps the higher of the two (nothing is counted twice, even if you read in the same file again). Older files without statistics still import fine.
 
 ### Replacing sprites
 
@@ -841,7 +841,7 @@ All versions were renumbered retroactively to this scheme. Commit messages in th
 - **Gear, Blood Boons, Supplies:** every ware you bought, every boon and every supply with its rank and description.
 - Navigate with ←/→ or Tab (tabs), ↑/↓, mouse and controller; Esc returns to the pause menu.
 - The pause menu is compact again – the boon and gear lists have moved to the status screen.
-- **Statistics** (“Book of the Fallen”, main menu after your first finished run): lasting counters across all runs in seven tabs – Chronicle with records, Battle (including damage, strikes, kicks, blocks, evasions), Bestiary (all 20 kinds of foe), Fate (where you fall, your nemesis, omens), Bosses (fights, win rate, best time, defeats, Baal per tier; unknown bosses pixelated), Barbarians and Spoils. Test runs never count; older saves take their records from the Hall of Legends.
+- **Statistics** (“Book of the Fallen”, main menu after your first finished run): lasting counters across all runs in seven tabs – Chronicle with records, Battle (including damage, strikes, kicks, blocks, evasions), Bestiary (all 20 kinds of foe), Fate (where you fall, your nemesis, omens), Bosses (fights, win rate, best time, defeats, Baal per tier; unknown bosses pixelated), Barbarians and Spoils. Test runs never count; older saves take their records from the Hall of Legends. Exporting and importing the Hall of Legends carries the statistics along.
 
 #### v1.3 – Bazaar of the Damned: new wares, more ranks, higher prices
 
