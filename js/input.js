@@ -221,7 +221,7 @@ const Controls = {
         else if (e.key.length === 1) Input.typed.push(e.key);
       }
     } else if (handled().has(e.code)) e.preventDefault();
-    if (Input.onAnyKey) Input.onAnyKey();
+    if (Input.onAnyKey) Input.onAnyKey(e.code);
     if (!e.repeat) Input.pressed.add(e.code);
     Input.down.add(e.code);
   });
@@ -249,7 +249,7 @@ const Controls = {
 
   window.addEventListener('mousedown', (e) => {
     Input.device = 'keys';
-    if (Input.onAnyKey) Input.onAnyKey();
+    if (Input.onAnyKey) Input.onAnyKey('Mouse' + e.button);
     if (canvas) canvas.focus();
     track(e);
     if (e.button > 4) return;

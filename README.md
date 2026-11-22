@@ -18,7 +18,7 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 
 Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick oder Tastendruck – erst danach erlaubt der Browser Ton, so laufen Musik und Effekte von Anfang an (bei „Ton aus“ oder wenn der Browser Ton ohnehin zulässt, entfällt er). Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste oder ein Klick überspringt es) beginnt das Spiel im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen. Dahinter ragt Baals gehörnter Schatten mit glühenden Augen über dem Höllengemäuer auf, unter dem Blutmond stehen Korvan und Grakhul auf Felsvorsprüngen – der zuletzt gewählte im Feuerschein. Alle Menüs bedienst du gleich – **↑/↓** (oder deine Tasten für Springen/Ducken, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
 
-- **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
+- **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Vollbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
 - **Pause** (**P** / **Esc**, P umbelegbar): Weiterkämpfen · Steuerung · Optionen · Lauf aufgeben. Darunter stehen deine Blutsegen und deine Ausrüstung. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
 - **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü. Stirbst du in einer freigeschalteten NG+-Stufe, heißt der erste Eintrag „In New Game+1 erneut kämpfen“ (bzw. +2) und beginnt dort mit deinem Erbe.
 - **Sieg** (nach Baal und dem Abspann): Namenseingabe, Ruhmeshalle, dann New Game+ beginnen · Ruhmeshalle · Hauptmenü. Wer ins Hauptmenü geht, beendet den Lauf; die erreichte NG+-Stufe bleibt aber als Startpunkt freigeschaltet (siehe [Spielende & New Game+](#spielende--new-game)).
@@ -66,6 +66,7 @@ Allgemeine Aktionen (Standard in beiden Modi, ebenfalls umbelegbar):
 | Ton an/aus      | M                  |
 | Sprache DE/EN   | T                  |
 | Röhrenbild an/aus | C                |
+| Vollbild an/aus | F (Tastatur + Maus: V) |
 
 Feste Tasten (damit man sich nie aussperrt):
 
@@ -78,6 +79,8 @@ Feste Tasten (damit man sich nie aussperrt):
 | Laden verlassen | Esc, Rechtsklick oder Klick auf „Zurück in die Arena“ |
 
 Beim ersten Start ist das Spiel auf Englisch; die Wahl (per **T** oder in den Optionen) wird gespeichert. Auch Röhrenbild (**C**, Scanlines) und Lautstärke merkt sich das Spiel.
+
+**Vollbild** (**F**, im Modus Tastatur + Maus **V**, oder in den Optionen) ist echtes Spiel-Vollbild statt nur Browser-Vollbild: Das Bild füllt den ganzen Bildschirm (16:9, bei 1080p und 4K pixelgenau). In Chrome und Edge bleibt **Esc** dabei die Pausetaste – zum Verlassen **Esc gedrückt halten** oder erneut **F**. Endet das Vollbild mitten im Kampf, pausiert das Spiel. Das Spiel merkt sich die Wahl und kehrt beim nächsten Start mit der ersten Taste oder dem ersten Klick ins Vollbild zurück (Browser erlauben das Umschalten nur nach einer Eingabe per Tastatur oder Maus, nicht per Controller).
 
 Das Menü **Tastenbelegung** hat zwei Reiter, **Kampf** und **Allgemein**; du wechselst sie mit **Tab** oder per Klick. Mit **↑/↓** wählst du eine Aktion und mit **←/→** den ersten oder zweiten Platz (in der obersten Zeile wechselst du so den Modus). **Enter** oder ein Klick auf die Zelle belegt den Platz neu – einfach die gewünschte Taste bzw. Maustaste drücken, **Esc** bricht ab. **Entf** leert einen Platz, **R** stellt die Standardbelegung des Modus wieder her. Ist eine Taste schon vergeben, wandert sie zur neuen Aktion, und ein Hinweis nennt, wem sie vorher gehörte. Enter und Esc bleiben den Menüs vorbehalten; das Mausrad taugt nur für Aktionen, die man nicht halten muss. Die Menüs folgen zusätzlich zu den Pfeiltasten deinen Bewegungstasten. Alle Hinweise im Spiel zeigen die aktuelle Belegung; sie wird im Browser gespeichert.
 
@@ -502,7 +505,7 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 
 First a short screen (“Kindle the embers”) asks for a click or key press – browsers only allow sound after that, so music and effects play from the very start (it is skipped when sound is off or the browser allows sound anyway). After a short studio intro (GlowishCoding, about 3 seconds – any key or click skips it) the game opens on the **main menu**: Begin the battle · Hall of Legends · Controls · Options. Behind it Baal’s horned shadow looms over the Infernal Keep with glowing eyes, and beneath the blood moon Korvan and Grakhul stand on rocky ledges – the one you chose last lit by firelight. Every menu works the same way – **↑/↓** (or your jump/duck keys, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
 
-- **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
+- **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, fullscreen, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
 - **Pause** (**P** / **Esc**, P rebindable): Fight on · Controls · Options · Yield the run. Your blood boons and gear are listed below. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
 - **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu. If you fall in an unlocked NG+ tier, the first entry reads “Fight again in New Game+1” (or +2) and starts there with your legacy.
 - **Victory** (after Baal and the credits): name entry, Hall of Legends, then Begin New Game+ · Hall of Legends · Main menu. Going to the main menu ends the run, but the NG+ tier you reached stays unlocked as a starting point (see [Ending & New Game+](#ending--new-game)).
@@ -550,6 +553,7 @@ General actions (same defaults in both modes, also rebindable):
 | Sound on/off    | M                  |
 | Language DE/EN  | T                  |
 | CRT filter on/off | C                |
+| Fullscreen on/off | F (keyboard + mouse: V) |
 
 Fixed keys (so you can never lock yourself out):
 
@@ -562,6 +566,8 @@ Fixed keys (so you can never lock yourself out):
 | Leave the shop  | Esc, right-click or click “Back to the arena” |
 
 On first launch the game is in English; your choice (via **T** or in the options) is saved. The CRT filter (**C**, scanlines) and the volume are remembered as well.
+
+**Fullscreen** (**F**, **V** in keyboard + mouse mode, or in the options) is true game fullscreen rather than mere browser fullscreen: the picture fills the whole screen (16:9, pixel-perfect at 1080p and 4K). In Chrome and Edge **Esc** stays the pause key – **hold Esc** or press **F** again to leave. If fullscreen ends mid-battle, the game pauses. Your choice is remembered, and on the next launch the first key press or click takes you back into fullscreen (browsers only allow the switch after keyboard or mouse input, not from a controller).
 
 The **Key bindings** menu has two tabs, **Combat** and **General**; switch with **Tab** or a click. **↑/↓** selects an action and **←/→** the first or second slot (on the top row this switches the mode). **Enter** or a click on the cell rebinds the slot – just press the key or mouse button you want, **Esc** cancels. **Del** clears a slot, **R** restores the mode's defaults. A key that is already taken moves over to the new action, and a notice tells you which action it came from. Enter and Esc are reserved for the menus, and the mouse wheel only works for actions you don't have to hold. Menus follow your movement keys as well as the arrow keys. Every hint in the game shows your current bindings, and they are saved in your browser.
 

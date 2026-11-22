@@ -2256,10 +2256,10 @@ const Render = (() => {
     drawMenu(c, g, t, 'confirm', MENUS.confirm(), VIEW_W / 2, y + 132, { rowH: 34, minW: 240 });
   }
 
-  // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Steuerungsmodus, Tastenbelegung
+  // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Vollbild, Steuerungsmodus, Tastenbelegung
   function drawOptions(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const items = MENUS.options(), rowH = 36;
+    const items = MENUS.options(), rowH = 33;
     const pw = 640, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
     snesWindow(c, px, py, pw, ph);
     text(c, tr('opt.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });

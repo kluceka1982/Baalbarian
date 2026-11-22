@@ -1184,6 +1184,7 @@ function step(dt) {
   if (!Input.typing && Controls.pressed('mute')) toggleMute();
   if (!Input.typing && Controls.pressed('lang')) toggleLang();
   if (!Input.typing && Controls.pressed('crt')) toggleCrt();
+  if (!Input.typing && Controls.pressed('fullscreen')) toggleFullscreen();
 
   // Untermenüs aus der Pause: die Arena bleibt eingefroren
   const fromPause = (g.state === 'OPTIONS' && g.optionsFrom === 'PAUSED')
@@ -1385,21 +1386,95 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-/* ---------- Skalierung: ganzzahlig, damit jedes Weltpixel gleich groß ist ---------- */
+/* ---------- Vollbild ----------
+   Echtes Vollbild über die Fullscreen-API (nicht nur das Browser-Vollbild per F11).
+   Chrome/Edge: ESC wird per Keyboard Lock abgefangen und pausiert weiter – verlassen durch ESC halten.
+   Der Browser erlaubt das Umschalten nur kurz nach einer Taste oder einem Klick (Controller zählen nicht).
+   Der Wunsch wird gespeichert; beim nächsten Start schaltet die erste Taste bzw. der erste Klick zurück ins Vollbild. */
+const FS_KEY = 'baalbarian.fullscreen';
+const FullScreen = {
+  pending: false,     // Anfrage läuft – weitere Umschaltungen bis dahin ignorieren
+  autoTried: false,   // automatisches Wiederherstellen nur einmal je Sitzung
+  autoAt: -1e9,       // Zeitpunkt des automatischen Versuchs (dieselbe Eingabe soll nicht gleich wieder umschalten)
+  leaving: false,     // Seite wird verlassen: das Ende des Vollbilds nicht als Wunsch speichern
+
+  el() { return document.fullscreenElement || document.webkitFullscreenElement || null; },
+  available() { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); },
+  active() { return !!this.el(); },
+  // Bild füllt den Bildschirm: im Vollbild oder wenn das Fenster den ganzen Bildschirm bedeckt (F11)
+  filling() {
+    return this.active()
+      || (Math.abs(window.innerWidth - screen.width) <= 1 && Math.abs(window.innerHeight - screen.height) <= 1);
+  },
+
+  enter() {
+    const root = document.documentElement;
+    const req = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' })
+      : root.webkitRequestFullscreen ? root.webkitRequestFullscreen() : Promise.reject(new Error('unsupported'));
+    this.pending = true;
+    setTimeout(() => { this.pending = false; }, 2000);   // falls der Browser nie antwortet
+    return Promise.resolve(req)
+      .then(() => {
+        // ESC gehört dem Spiel (Pause); nur Chrome/Edge, sonst still weiter ohne
+        if (navigator.keyboard && navigator.keyboard.lock) return navigator.keyboard.lock(['Escape']).catch(() => {});
+      })
+      .catch(() => { g.toast = { text: tr('toast.fsDenied'), t: 2.2 }; })
+      .finally(() => { this.pending = false; });
+  },
+  exit() {
+    if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+    const p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen && document.webkitExitFullscreen();
+    return Promise.resolve(p).catch(() => {});
+  },
+  toggle() {
+    if (this.pending || performance.now() - this.autoAt < 500) return;
+    if (!this.available()) { g.toast = { text: tr('toast.fsDenied'), t: 2.2 }; return; }
+    if (this.active()) { Store.set(FS_KEY, false); this.exit(); }
+    else { Store.set(FS_KEY, true); this.enter(); }
+  },
+  // erste Eingabe der Sitzung: gespeichertes Vollbild wiederherstellen (code = auslösende Taste)
+  restore(code) {
+    if (this.autoTried) return;
+    this.autoTried = true;
+    if (!Store.get(FS_KEY, false) || this.active() || !this.available()) return;
+    if (code && Controls.codes('fullscreen').includes(code)) return;   // die Vollbildtaste schaltet ohnehin selbst
+    this.autoAt = performance.now();
+    this.enter();
+  },
+  changed() {
+    resize();
+    const on = this.active();
+    if (!on) {
+      if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+      if (!this.leaving && !document.hidden) Store.set(FS_KEY, false);   // z. B. ESC gehalten
+      if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');
+    }
+    Input.reset();
+    g.toast = { text: on ? tr('toast.fsOn') : tr('toast.fsOff'), t: 1.4 };
+  },
+};
+document.addEventListener('fullscreenchange', () => FullScreen.changed());
+document.addEventListener('webkitfullscreenchange', () => FullScreen.changed());
+window.addEventListener('pagehide', () => { FullScreen.leaving = true; });
+
+/* ---------- Skalierung: ganzzahlig, damit jedes Weltpixel gleich groß ist ----------
+   Im Vollbild füllt das Bild den Bildschirm (16:9 bleibt): passt kein ganzzahliger Faktor (z. B. 1440p),
+   wird eine Stufe größer gezeichnet und gleichmäßig verkleinert – so bleiben Pixel und Scanlines gleich dick. */
 function resize() {
   const dpr = window.devicePixelRatio || 1;
   const fitDev = Math.min(window.innerWidth * dpr / PIX_W, window.innerHeight * dpr / PIX_H);
-  const k = Math.max(2, Math.floor(fitDev));        // mind. 960×540, sonst wird die Schrift unlesbar
+  let k = Math.max(2, Math.floor(fitDev));          // mind. 960×540, sonst wird die Schrift unlesbar
+  let shown = Math.min(k, fitDev);                  // angezeigter Faktor (Gerätepixel je Weltpixel)
+  if (FullScreen.filling() && fitDev - k > 0.01) { k = Math.ceil(fitDev); shown = fitDev; }
   canvas.width = PIX_W * k;
   canvas.height = PIX_H * k;
-  const shrink = Math.min(1, fitDev / k);           // nur bei sehr kleinen Fenstern
-  canvas.style.width = (PIX_W * k * shrink / dpr) + 'px';
-  canvas.style.height = (PIX_H * k * shrink / dpr) + 'px';
-  canvas.style.imageRendering = shrink < 1 ? 'auto' : 'pixelated';
+  canvas.style.width = (PIX_W * shown / dpr) + 'px';
+  canvas.style.height = (PIX_H * shown / dpr) + 'px';
+  canvas.style.imageRendering = shown < k ? 'auto' : 'pixelated';
   Render.setScale(k);
 }
 
-Input.onAnyKey = () => Sfx.init();
+Input.onAnyKey = (code) => { Sfx.init(); FullScreen.restore(code); };
 Sfx.init();     // Musik schon im Intro – sofern der Browser Ton ohne Eingabe zulässt
 // sonst zuerst der Startbildschirm, der um den ersten Klick bittet (entfällt bei „Ton aus“ und ohne WebAudio)
 if (Sfx.available() && !Sfx.running() && !Sfx.muted) g.state = 'WAKE';

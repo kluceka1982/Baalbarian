@@ -51,6 +51,12 @@ function toggleCrt() {
   g.toast = { text: g.crt ? tr('toast.crtOn') : tr('toast.crtOff'), t: 1.4 };
 }
 
+// Toast kommt erst mit fullscreenchange (FullScreen in js/game.js), damit er den echten Zustand zeigt
+function toggleFullscreen() {
+  Sfx.select();
+  FullScreen.toggle();
+}
+
 function toggleRumble() {
   Pad.setRumble(!Pad.rumbleOn);
   Sfx.select();
@@ -127,6 +133,7 @@ const MENUS = {
       toggle('sound', () => onOff(!Sfx.muted), toggleMute),
       toggle('lang', () => tr('lang.name'), toggleLang),
       toggle('crt', () => onOff(g.crt), toggleCrt),
+      toggle('fullscreen', () => onOff(FullScreen.active()), toggleFullscreen),
       toggle('mode', () => tr('mode.' + Controls.mode), toggleControlMode),
       toggle('rumble', () => onOff(Pad.rumbleOn), toggleRumble),
       { id: 'bindings', label: () => tr('opt.bindings'), act: () => { Sfx.select(); openBindings('OPTIONS'); } },

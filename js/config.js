@@ -48,7 +48,7 @@ const KEYS = {
 // Kampfaktionen und allgemeine Aktionen teilen sich einen Pool: ein Code gehört immer nur einer Aktion.
 // Maus-Codes: Mouse0 links, Mouse1 Mitte, Mouse2 rechts, Mouse3/Mouse4 Daumentasten, WheelUp/WheelDown
 const COMBAT_ACTIONS = ['left', 'right', 'up', 'down', 'slash', 'kick', 'block', 'dodge', 'special', 'smash', 'potion'];
-const SYSTEM_ACTIONS = ['interact', 'reroll', 'pause', 'help', 'mute', 'lang', 'crt'];
+const SYSTEM_ACTIONS = ['interact', 'reroll', 'pause', 'help', 'mute', 'lang', 'crt', 'fullscreen'];
 const ACTIONS = [...COMBAT_ACTIONS, ...SYSTEM_ACTIONS];
 // Reiter im Belegungsmenü (Name: bind.tab.<id>)
 const BIND_TABS = [
@@ -66,6 +66,7 @@ const SYSTEM_DEFAULTS = {
   mute:    ['KeyM', null],
   lang:    ['KeyT', null],    // Sprache wechseln / switch language
   crt:     ['KeyC', null],    // Röhren-Filter / CRT filter
+  fullscreen: ['KeyF', null], // Vollbild (Fullscreen-API) / fullscreen
 };
 const DEFAULT_BINDINGS = {
   keyboard: {
@@ -95,6 +96,7 @@ const DEFAULT_BINDINGS = {
     smash:   [null, null],
     potion:  ['KeyQ', null],
     ...SYSTEM_DEFAULTS,
+    fullscreen: ['KeyV', null], // F ist hier Tritt
   },
   // Controller: gilt immer zusätzlich zum Tastaturmodus (eigene Seite im Belegungsmenü)
   gamepad: {
@@ -116,6 +118,7 @@ const DEFAULT_BINDINGS = {
     mute:    [null, null],
     lang:    [null, null],
     crt:     [null, null],
+    fullscreen: [null, null],   // Controller-Tasten gelten nicht als Nutzergeste – der Browser lehnt das Vollbild ab
   },
 };
 const HOLD_ACTIONS = ['left', 'right', 'down', 'block'];   // gehalten – das Mausrad kann sie nicht auslösen
