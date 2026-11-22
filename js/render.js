@@ -810,6 +810,18 @@ const Render = (() => {
     embers: ['...k....', '..kfk...', '..kfk.k.', '.kfFfkfk', '.kfFFfFk', 'kfFYFFfk', 'kfFYYFfk', '.kfFFfk.', '..kkkk..'],
     forbidden: ['.kk...kk.', 'kpPk.kpPk', 'kpPPkPPPk', 'kPPPPPPkk', '.kPPPPkk.', '..kPPkk..', '...kkk...', '....k....'],
     bloodpact: ['...k...', '..krk..', '..krk..', '.krRrk.', 'krRrrrk', 'krrrrmk', 'krrrmmk', '.kmmmk.', '..kkk..'],
+    stoneskin: ['..kkkk..', '.kbbbbk.', 'kkkkkkkk', 'kSsSSsSk', 'ksSSsSSk', 'kSSsSSsk', 'kSsSSsSk', '.kkkkkk.'],
+    crowcoin: ['..kkkk..', '.kyYyyk.', 'kyYkkyok', 'kykkkkok', 'kyykkyok', 'kyykyook', '.kooook.', '..kkkk..'],
+    bloodlust: ['..kkkk..', '..kbbk..', '..krRk..', '.kkrRkk.', 'krRrrrmk', 'kRrrrrmk', 'krrrrrmk', 'krrrrmmk', '.kmmmmk.', '..kkkk..'],
+    spurs: ['...k....', '..kyk...', 'kkyYykk.', '.kyyyk..', '..kyk...', 'kkkkkkkk', 'kSSSSSSk', '.kkkkkk.'],
+    ironlung: ['...kk...', '...kk...', '.kkkkkk.', 'kSskkSsk', 'kSSkkSSk', 'kSSkkSSk', 'kSskksSk', '.kk..kk.'],
+    fang: ['.kkkkkk.', 'keeeeeEk', '.keeeEk.', '..keeEk.', '..keEk..', '..kerk..', '...krk..', '...kk...'],
+    chain: ['kkk.....', 'ksk.....', 'kkkkk...', '..ksk...', '..kkkkk.', '....ksk.', '....kkk.'],
+    duelring: ['...kk...', '..kttk..', '.kkkkkk.', 'kyk..kyk', 'ky....yk', 'kyk..kok', '.kyyook.', '..kkkk..'],
+    fieldkit: ['..kkkk..', '.kb..bk.', 'kkkkkkkk', 'kbbwwbbk', 'kbwwwwbk', 'kbbwwbbk', 'kbbbbbbk', '.kkkkkk.'],
+    headsman: ['.kkkk...', 'kSSSSk..', 'kSSSSkk.', 'kSSSkpk.', '.kkkkpk.', '....kpk.', '....kpk.', '....kmk.', '.....k..'],
+    wrathcrown: ['k...k...k', 'kk.kyk.kk', 'kykyrykyk', 'kyyyyyyyk', 'kyRyyyRyk', 'kyyyyyyyk', 'kkkkkkkkk'],
+    oath: ['kkkkkkk', 'kpPPPpk', 'kpPwPpk', 'kpwwwpk', 'kpPwPpk', '.kpPpk.', '..kpk..', '...k...'],
     // Waffen der Barbaren (Ruhmeshalle)
     sword: ['..k..', '.kwk.', '.ksk.', '.kwk.', '.ksk.', 'kkykk', '.kbk.', '.kyk.', '..k..'],
     axe: ['...k...', '.kkbkk.', 'kwsbswk', 'kwsbswk', '.kkbkk.', '..kbk..', '..kbk..', '..kbk..', '...k...'],
@@ -2484,17 +2496,18 @@ const Render = (() => {
       Hits.add('shopTab', i, x0, ty, w0, th);
     });
 
-    // Warenliste des Reiters
+    // Warenliste des Reiters: SHOP_ROWS Zeilen ab g.shopTop, darüber hinaus scrollt sie
     const items = tabs[tabSel].items, hellTab = tabs[tabSel].id === 'hell';
-    const rowH = 30, y0 = ty + th + 26, ROWS = 7;
+    const rowH = 30, y0 = ty + th + 26, ROWS = SHOP_ROWS;
     const sel = clamp(g.shopSel, 0, items.length - 1);
+    const top = clamp(g.shopTop, 0, Math.max(0, items.length - ROWS));
     const fl = g.shopFlash;
-    items.forEach((id, i) => {
-      const it = SHOP_ITEMS[id], y = y0 + i * rowH, on = i === sel;
+    items.slice(top, top + ROWS).forEach((id, i) => {
+      const it = SHOP_ITEMS[id], y = y0 + i * rowH, on = top + i === sel;
       const flash = fl && fl.id === id && Math.floor(t * 16) % 2 === 0;
       if (flash) fill(c, lx, y - 13, lw, 26, fl.ok ? '#6a4a14' : '#5a1010');
       else if (on) fill(c, lx, y - 13, lw, 26, hellTab ? '#32143e' : '#3e2014');
-      else if (i % 2 === 0) fill(c, lx, y - 13, lw, 26, '#1e1628');
+      else if ((top + i) % 2 === 0) fill(c, lx, y - 13, lw, 26, '#1e1628');
       if (on) { const ec = hellTab ? '#a06ad0' : '#b07a3a'; fill(c, lx, y - 13, lw, 2, ec); fill(c, lx, y + 11, lw, 2, ec); }
       Hits.add('shop', i, lx, y - rowH / 2, lw, rowH);
 
@@ -2507,13 +2520,14 @@ const Render = (() => {
       const dim = locked || soldOut || full || active || taken;
       text(c, tr('shop.' + id + '.name'), lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: on ? (locked ? '#a898b0' : '#ffd9a0') : dim ? '#8a7f90' : '#f4e4c4' });
 
-      // Stufen bei Ausrüstung
+      // Stufen bei Ausrüstung: rechtsbündig vor dem Preis, bei vielen Stufen enger
       const mx = Shop.max(id);
       if (Number.isFinite(mx) && !locked) {
+        const pitch = mx > 5 ? 12 : 16, pw0 = pitch - 4;
         for (let k = 0; k < mx; k++) {
-          const bx = lx + lw - 176 + k * 18;
-          fill(c, bx, y - 4, 14, 8, INK);
-          fill(c, bx + 2, y - 2, 10, 4, k < lv ? (it.ng ? '#c88aff' : '#e04a32') : '#2a2030');
+          const bx = lx + lw - 104 - (mx - k) * pitch;
+          fill(c, bx, y - 4, pw0, 8, INK);
+          fill(c, bx + 2, y - 2, pw0 - 4, 4, k < lv ? (it.ng ? '#c88aff' : '#e04a32') : '#2a2030');
         }
       }
       const rx = lx + lw - 14;
@@ -2527,6 +2541,18 @@ const Render = (() => {
         icon(c, 'coin', rx - 6, y, 2);
       }
     });
+
+    // Bildlaufleiste rechts neben der Liste, mit ▲ / ▼, wenn oben bzw. unten mehr steht
+    if (items.length > ROWS) {
+      const sx0 = lx + lw + 6, trackY = y0 - 13, trackH = ROWS * rowH - 4;
+      fill(c, sx0, trackY, 6, trackH, '#1a1222');
+      const thH = Math.max(16, Math.round(trackH * ROWS / items.length));
+      const thY = trackY + Math.round((trackH - thH) * top / (items.length - ROWS));
+      fill(c, sx0, thY, 6, thH, hellTab ? '#a06ad0' : '#b07a3a');
+      const ac = hellTab ? '#c88aff' : '#ffb35a';
+      if (top > 0) text(c, '▲', sx0 + 3, trackY - 7, { scale: 1, baseline: 'middle', color: ac });
+      if (top + ROWS < items.length) text(c, '▼', sx0 + 3, trackY + trackH + 7, { scale: 1, baseline: 'middle', color: ac });
+    }
 
     // Beschreibung der Auswahl
     const id = items[sel], it = SHOP_ITEMS[id];

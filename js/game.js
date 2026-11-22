@@ -46,7 +46,7 @@ const g = {
   gold: 0, coins: [],   // Gold des Laufs, liegende Münzen (js/shop.js)
   merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
   gate: null,           // Tor zum nächsten Abschnitt: { x, t, state: open | idle | enter, biome }
-  shopTab: 0, shopSel: 0, shopSelBy: {}, shopFlash: null,   // Reiter, Auswahl (je Reiter gemerkt), Kauf-/Verweigerungsblitz { id, t, ok }
+  shopTab: 0, shopSel: 0, shopTop: 0, shopSelBy: {}, shopFlash: null,   // Reiter, Auswahl, erste sichtbare Zeile (je Reiter gemerkt), Kauf-/Verweigerungsblitz { id, t, ok }
   mosaicT: 0,                                 // SNES-Mosaik beim Zustandswechsel
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
@@ -443,7 +443,7 @@ function clearRunWorld() {
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
   g.event = null; g.eventBag = []; g.eventWave = 0; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
-  g.coins = []; g.merchant = null; g.gate = null; g.shopTab = 0; g.shopSel = 0; g.shopSelBy = {}; g.shopFlash = null;
+  g.coins = []; g.merchant = null; g.gate = null; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null;
   g.bossesSlain = []; g.credits = null;
 }
 
@@ -792,14 +792,16 @@ const GATE = { dist: 260, reach: 44, open: 1.0, enter: 0.7 };
 // ngStart = zu Beginn eines New Game+ (eigener Untertitel)
 function summonMerchant(ngStart) {
   const p = g.player;
-  // Abschnitts-Vorräte (Kriegsbemalung, Kriegshorn, Bannsiegel) verlöschen mit seinem Erscheinen
+  // Abschnitts-Vorräte (Kriegsbemalung, Steinhautsalbe …) verlöschen mit seinem Erscheinen
   const gone = expireBuffs(g);
   if (gone.length) g.toast = { text: tr('toast.buffsFade', { names: gone.map((id) => tr('shop.' + id + '.name')).join(', ') }), t: 2.6 };
   const side = p.x < ARENA_W / 2 ? 1 : -1;
   const x = clamp(p.x + side * MERCHANT.dist, 140, ARENA_W - 140);
   g.merchant = { x, t: 0, state: 'arrive', greet: (Math.random() * 1000) | 0, bought: {} };
-  g.shopTab = 0; g.shopSel = 0; g.shopSelBy = {};
+  g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {};
   g.sectionMouse = false;
+  // Schwur des Unbeugsamen (Höllenware): „Unbeugsam“ lädt sich neu
+  if (p.mods.oath) p.mods.undying = true;
   g.portals.push({ x, t: 0, dur: 1.3, h: 96 });
   fxBurst(g, x, GROUND_Y - 50, {
     n: 22, jx: 14, jy: 46, colors: ['#5a2a7a', '#8a4ab0', '#ffd34a'],
@@ -910,6 +912,12 @@ function passGate() {
   startWave(g.wave + 1, 1.6);
 }
 
+// Ausschnitt der Warenliste so verschieben, dass die Auswahl sichtbar bleibt
+function shopScrollTo(n) {
+  g.shopTop = clamp(g.shopTop, g.shopSel - SHOP_ROWS + 1, g.shopSel);
+  g.shopTop = clamp(g.shopTop, 0, Math.max(0, n - SHOP_ROWS));
+}
+
 // Waren des gewählten Reiters
 function shopItems() {
   const tabs = Shop.tabs();
@@ -922,9 +930,10 @@ function shopTabTo(i) {
   const tabs = Shop.tabs();
   i = (i + tabs.length) % tabs.length;
   if (i === g.shopTab) return;
-  g.shopSelBy[tabs[g.shopTab].id] = g.shopSel;
+  g.shopSelBy[tabs[g.shopTab].id] = { sel: g.shopSel, top: g.shopTop };
   g.shopTab = i;
-  g.shopSel = g.shopSelBy[tabs[i].id] || 0;
+  const memo = g.shopSelBy[tabs[i].id] || { sel: 0, top: 0 };
+  g.shopSel = memo.sel; g.shopTop = memo.top;
   g.shopFlash = null;
   Sfx.select();
 }
@@ -939,14 +948,16 @@ function updateShop() {
   if (navPressed('Right')) { shopTabTo(g.shopTab + 1); return; }
   const items = shopItems(), n = items.length;
   g.shopSel = clamp(g.shopSel, 0, n - 1);
+  // Zeilen-Hits zählen ab der ersten sichtbaren Zeile (g.shopTop)
   const hov = Hits.hover('shop'), click = Hits.click('shop');
-  if (hov && hov.i !== g.shopSel) { g.shopSel = hov.i; Sfx.select(); }
-  if (click) g.shopSel = click.i;
+  if (hov && g.shopTop + hov.i !== g.shopSel) { g.shopSel = g.shopTop + hov.i; Sfx.select(); }
+  if (click) g.shopSel = g.shopTop + click.i;
   if (navPressed('Up') || Input.wasPressed(['WheelUp'])) { g.shopSel = (g.shopSel + n - 1) % n; Sfx.select(); }
   else if (navPressed('Down') || Input.wasPressed(['WheelDown'])) { g.shopSel = (g.shopSel + 1) % n; Sfx.select(); }
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < Math.min(n, 9); i++) {
     if (Input.wasPressed(['Digit' + (i + 1), 'Numpad' + (i + 1)])) { g.shopSel = i; Sfx.select(); }
   }
+  shopScrollTo(n);
   if (!(Input.wasPressed(KEYS.start) || Controls.pressedKey('slash') || click)) return;
 
   const id = items[g.shopSel];

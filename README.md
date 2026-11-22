@@ -4,7 +4,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.2**
+Aktuelle Version: **v1.3**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -229,53 +229,65 @@ Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
 Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer, Champions das Vierfache, und mit jeder Welle etwas mehr. Münzen in deiner Nähe fliegen dir von selbst zu; was am Ende einer Welle noch liegt, sammelt sich ebenfalls bei dir. Liegengelassene Münzen verglühen erst nach einiger Zeit.
 
-Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln – oder klick ihn einfach an: Der Barbar läuft von selbst hin (jede eigene Bewegung bricht das ab). Im Laden wechselt **←/→** (oder ein Klick) den Reiter, **↑/↓** (oder das Mausrad, **1–7**) wählt, **Enter**, die Hieb-Taste oder ein Klick kauft; **Esc**, ein Rechtsklick oder „Zurück in die Arena“ führt zurück – der Händler wartet. Zugleich öffnet sich auf der anderen Seite ein **Tor**, in dem schon die Kulisse des nächsten Abschnitts zu sehen ist. Wenn du fertig bist, stell dich hinein und drücke **Enter** (oder **E**) oder klick das Tor an: Du schreitest hindurch, und die nächste Welle beginnt. Unter dem Mauszeiger leuchten Händler und Tor auf. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe. Alles auf einmal kann sich niemand leisten: Wähle.
+Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln – oder klick ihn einfach an: Der Barbar läuft von selbst hin (jede eigene Bewegung bricht das ab). Im Laden wechselt **←/→** (oder ein Klick) den Reiter, **↑/↓** (oder das Mausrad, **1–9**) wählt – längere Reiter scrollen –, **Enter**, die Hieb-Taste oder ein Klick kauft; **Esc**, ein Rechtsklick oder „Zurück in die Arena“ führt zurück – der Händler wartet. Zugleich öffnet sich auf der anderen Seite ein **Tor**, in dem schon die Kulisse des nächsten Abschnitts zu sehen ist. Wenn du fertig bist, stell dich hinein und drücke **Enter** (oder **E**) oder klick das Tor an: Du schreitest hindurch, und die nächste Welle beginnt. Unter dem Mauszeiger leuchten Händler und Tor auf. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe. Alles auf einmal kann sich niemand leisten: Wähle.
 
-**Vorräte** – Verbrauchsgüter; die letzten drei wirken bis zum nächsten Händler und verlöschen, sobald er erscheint.
+**Vorräte** – Verbrauchsgüter; alle ab der Kriegsbemalung wirken bis zum nächsten Händler und verlöschen, sobald er erscheint.
 
 | Ware | Wirkung | Preis |
 |---|---|---|
-| Heiltrank | heilt 40 % Leben auf Tastendruck (**Q**), höchstens 3 im Gepäck (mit Trankgürtel mehr) | 30 |
-| Phönixfeder | rettet einmal vor dem Tod (50 % Leben), danach neu kaufbar | 250, jedes Mal teurer |
-| Knochenwürfel | bei der Segenswahl mit **R** neue Karten ziehen, höchstens 3 | 40 |
-| Kriegsbemalung | +25 % auf allen ausgeteilten Schaden | 90 |
-| Kriegshorn | jede Welle und jeder Boss beginnt mit voller Wut | 80 |
-| Bannsiegel | Gift, Brand und Netz prallen ab | 60 |
+| Heiltrank | heilt 40 % Leben auf Tastendruck (**Q**), höchstens 3 im Gepäck (mit Trankgürtel mehr) | 40 |
+| Phönixfeder | rettet einmal vor dem Tod (50 % Leben), danach neu kaufbar | 300, jedes Mal teurer |
+| Knochenwürfel | bei der Segenswahl mit **R** neue Karten ziehen, höchstens 3 | 50 |
+| Kriegsbemalung | +25 % auf allen ausgeteilten Schaden | 110 |
+| Kriegshorn | jede Welle und jeder Boss beginnt mit voller Wut | 100 |
+| Bannsiegel | Gift, Brand und Netz prallen ab | 75 |
+| Steinhautsalbe | −20 % erlittener Schaden | 110 |
+| Krähenmünze | +50 % Gold | 90 |
+| Blutrauschtrunk | jeder Kill heilt 3 Leben | 100 |
 
-**Rüstzeug** – Ausrüstung mit Stufen.
+**Rüstzeug** – Ausrüstung mit je 5 Stufen.
 
 | Ware | Wirkung je Stufe | Preis |
 |---|---|---|
-| Geschmiedete Klinge | Hieb und Tritt +12 % Schaden | 60 / 110 / 180 |
-| Kettenpanzer | −10 % erlittener Schaden | 70 / 130 / 210 |
-| Bärenherz | +20 Lebensmaximum | 60 / 110 / 170 |
-| Trollblut | nach 3 s ohne Treffer +0,4 Leben pro Sekunde | 60 / 120 / 190 |
-| Wolfsläufe | +6 % Lauftempo, Rolle −10 % Ausdauer | 50 / 95 / 150 |
-| Eisenarmschienen | Block −15 % Ausdauer, −20 % Restschaden | 55 / 100 / 160 |
-| Salamanderhaut | Gift und Brand −25 % Schaden, Netze halten kürzer | 45 / 85 / 130 |
+| Geschmiedete Klinge | Hieb und Tritt +12 % Schaden | 75 / 140 / 225 / 330 / 460 |
+| Kettenpanzer | −10 % erlittener Schaden (Stufen multiplizieren sich) | 90 / 165 / 260 / 380 / 520 |
+| Bärenherz | +20 Lebensmaximum | 75 / 140 / 215 / 310 / 430 |
+| Trollblut | nach 3 s ohne Treffer +0,4 Leben pro Sekunde | 75 / 150 / 240 / 350 / 480 |
+| Wolfsläufe | +6 % Lauftempo, Rolle −10 % Ausdauer | 65 / 120 / 190 / 280 / 390 |
+| Eisenarmschienen | Block −15 % Ausdauer, −20 % Restschaden | 70 / 125 / 200 / 295 / 410 |
+| Salamanderhaut | Gift und Brand −25 % Schaden, Netze halten kürzer | 55 / 105 / 165 / 240 / 335 |
+| Eisensporen | Tritt +15 % Schaden, +20 % Rückstoß | 65 / 120 / 190 / 280 / 390 |
+| Eisenlunge | Ausdauer kehrt 15 % schneller zurück | 60 / 115 / 180 / 265 / 370 |
+| Vampirzahn | jeder Kill heilt 1 Leben | 80 / 150 / 235 / 345 / 480 |
 
-**Arkana** – Reliquien und Verbesserungen für Trank, Wirbel und Erdspalter.
+**Arkana** – Reliquien und Verbesserungen für Trank, Wirbel, Block und Erdspalter.
 
 | Ware | Wirkung | Preis |
 |---|---|---|
-| Blutreliquie | sofort ein zusätzlicher Blutsegen | 120, jedes Mal +60 |
-| Trankgürtel | +1 Trankplatz, gefüllt (2 Stufen) | 90 / 160 |
-| Alchemistenkessel | Tränke heilen +10 % des Lebens mehr (3 Stufen) | 70 / 120 / 180 |
-| Sturmrune | +15 % Wut, Wirbel +20 % Schaden (3 Stufen) | 80 / 140 / 210 |
-| Bebenstein | Erdspalter −1 s Abklingzeit (höchstens bis 2 s) und +25 % Schaden (3 Stufen) | 80 / 140 / 210 |
-| Rabenschwinge | +10 % Sprungkraft, Erdspalter +10 % Reichweite (3 Stufen) | 60 / 110 / 170 |
-| Geierkralle | +15 % Gold, Münzen fliegen von weiter her zu (3 Stufen) | 70 / 120 / 180 |
+| Blutreliquie | sofort ein zusätzlicher Blutsegen | 150, jedes Mal +75 |
+| Trankgürtel | +1 Trankplatz, gefüllt (3 Stufen) | 110 / 200 / 320 |
+| Alchemistenkessel | Tränke heilen +10 % des Lebens mehr (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
+| Sturmrune | +15 % Wut, Wirbel +20 % Schaden (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
+| Bebenstein | Erdspalter −1 s Abklingzeit (höchstens bis 2 s) und +25 % Schaden (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
+| Rabenschwinge | +10 % Sprungkraft, Erdspalter +10 % Reichweite (4 Stufen) | 75 / 140 / 215 / 310 |
+| Geierkralle | +15 % Gold, Münzen fliegen von weiter her zu (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
+| Wirbelkette | Wirbel +8 % Reichweite (5 Stufen) | 85 / 155 / 240 / 350 / 480 |
+| Duellantenring | Zeitfenster für den perfekten Block +20 % (3 Stufen) | 90 / 170 / 270 |
+| Feldscherbeutel | nach jeder Welle +5 % Leben zusätzlich geheilt (5 Stufen) | 70 / 130 / 205 / 300 / 420 |
 
 **Höllenwaren** – nur in New Game+; die Waren für NG+2 stehen in NG+1 schon gesperrt im Reiter.
 
 | Ware | ab | Wirkung | Preis |
 |---|---|---|---|
-| Höllenstahl | NG+1 | +20 % Schaden für Hieb, Tritt, Wirbel und Erdspalter (2 Stufen) | 300 / 450 |
-| Dornenpanzer | NG+1 | 40 % des erlittenen Nahkampfschadens trifft den Angreifer, auch durch den Block; Bosse sind gefeit (2 Stufen) | 260 / 400 |
-| Seelenkäfig | NG+1 | jeder erschlagene Champion füllt einen Heiltrank | 350 |
-| Ewige Glut | NG+1 | eine zweite Phönixfeder tragbar | 300 |
-| Verbotene Reliquie | NG+2 | sofort ein **seltener** Blutsegen, einmal je Händlerbesuch | 500, jedes Mal +250 |
-| Blutpakt | NG+2 | +35 % auf allen Schaden, dafür −20 % Lebensmaximum | 400 |
+| Höllenstahl | NG+1 | +20 % Schaden für Hieb, Tritt, Wirbel und Erdspalter (3 Stufen) | 375 / 560 / 800 |
+| Dornenpanzer | NG+1 | 40 % des erlittenen Nahkampfschadens trifft den Angreifer, auch durch den Block; Bosse sind gefeit (3 Stufen) | 325 / 500 / 720 |
+| Seelenkäfig | NG+1 | jeder erschlagene Champion füllt einen Heiltrank | 440 |
+| Ewige Glut | NG+1 | je Stufe eine weitere Phönixfeder tragbar (2 Stufen) | 375 / 600 |
+| Henkersmal | NG+1 | +5 % Hinrichtungsschwelle je Stufe: Feinde darunter fallen durch jeden Treffer, zusätzlich zum Henkersstreich; Bosse trotzen dem Mal (3 Stufen) | 350 / 525 / 750 |
+| Krone des Zorns | NG+1 | jede Combo-Stufe +4 % auf Hieb und Tritt, zusätzlich zum Schlächterrausch (2 Stufen) | 400 / 600 |
+| Verbotene Reliquie | NG+2 | sofort ein **seltener** Blutsegen, einmal je Händlerbesuch | 600, jedes Mal +300 |
+| Blutpakt | NG+2 | +35 % auf allen Schaden, dafür −20 % Lebensmaximum | 500 |
+| Schwur des Unbeugsamen | NG+2 | einmal je Abschnitt statt des Todes mit 30 % Leben aufstehen; lädt sich bei jedem Händler neu | 650 |
 
 Gold, Tränke, Feder, Würfel und die wirkenden Vorräte zeigt das HUD unter der Ausdauerleiste, die gekaufte Ausrüstung das Pausemenü. Zum Testen startet `index.html?wave=5&gold=500` mit Startgold (zählt nicht für Rekorde), `?ng=1` in New Game+.
 
@@ -298,6 +310,14 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
+
+### v1.3 – Bazaar of the Damned: neue Waren, mehr Stufen, höhere Preise
+
+- **12 neue Waren:** Steinhautsalbe, Krähenmünze und Blutrauschtrunk als Vorräte bis zum nächsten Händler; Eisensporen, Eisenlunge und Vampirzahn im Rüstzeug; Wirbelkette, Duellantenring und Feldscherbeutel bei den Arkana; Henkersmal, Krone des Zorns und Schwur des Unbeugsamen bei den Höllenwaren.
+- **Mehr Stufen:** Rüstzeug und Arkana haben 5 Stufen statt 3 (in New Game+ weiterhin eine mehr je NG+-Stufe), der Trankgürtel 3, die Rabenschwinge 4; Höllenstahl und Dornenpanzer 3, die Ewige Glut 2.
+- **Höhere Preise:** alle Waren rund 25 % teurer; der Kettenpanzer wirkt jetzt multiplikativ.
+- **Scrollende Warenliste:** Reiter mit mehr als 7 Waren scrollen, **1–9** wählt direkt.
+- Henkersstreich und Schlächterrausch addieren sich mit Henkersmal und Krone des Zorns.
 
 ### v1.2 – Bazaar of the Damned: volle Tastenbelegung, Händler und Tor per Maus, Controller
 
@@ -468,7 +488,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 
 ## English
 
-Current version: **v1.2**
+Current version: **v1.3**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -693,53 +713,65 @@ Once everything is used up, the **Blood Offering** remains: 30% health and 500 p
 
 Every foe you slay drops gold – heavyweights more than leapers, champions four times as much, and a little more with every wave. Coins near you fly to you on their own, and whatever is still lying around when a wave ends gathers to you as well. Coins left behind only burn away after a while.
 
-After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade – or simply click him: your barbarian walks over on his own (any movement of yours takes over again). In the shop **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–7**) chooses, **Enter**, your slash key or a click buys, and **Esc**, a right-click or “Back to the arena” takes you back – the merchant waits. At the same time a **gate** opens on your other side, already showing the scenery of the next region. When you are done, step into it and press **Enter** (or **E**) or click the gate: you pass through and the next wave begins. Merchant and gate light up under the mouse pointer. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level. No one can afford it all: choose.
+After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade – or simply click him: your barbarian walks over on his own (any movement of yours takes over again). In the shop **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–9**) chooses – longer tabs scroll –, **Enter**, your slash key or a click buys, and **Esc**, a right-click or “Back to the arena” takes you back – the merchant waits. At the same time a **gate** opens on your other side, already showing the scenery of the next region. When you are done, step into it and press **Enter** (or **E**) or click the gate: you pass through and the next wave begins. Merchant and gate light up under the mouse pointer. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level. No one can afford it all: choose.
 
-**Supplies** – consumables; the last three last until the next merchant and fade the moment he appears.
+**Supplies** – consumables; everything from War Paint on lasts until the next merchant and fades the moment he appears.
 
 | Ware | Effect | Price |
 |---|---|---|
-| Healing Potion | heals 40% health at the press of a key (**Q**), carry up to 3 (more with the Potion Belt) | 30 |
-| Phoenix Feather | saves you from death once (50% health), can be bought again afterwards | 250, dearer each time |
-| Bone Die | press **R** during a boon choice to draw new cards, carry up to 3 | 40 |
-| War Paint | +25% to all damage you deal | 90 |
-| War Horn | every wave and every boss begins with full fury | 80 |
-| Warding Sigil | poison, fire and webs cannot touch you | 60 |
+| Healing Potion | heals 40% health at the press of a key (**Q**), carry up to 3 (more with the Potion Belt) | 40 |
+| Phoenix Feather | saves you from death once (50% health), can be bought again afterwards | 300, dearer each time |
+| Bone Die | press **R** during a boon choice to draw new cards, carry up to 3 | 50 |
+| War Paint | +25% to all damage you deal | 110 |
+| War Horn | every wave and every boss begins with full fury | 100 |
+| Warding Sigil | poison, fire and webs cannot touch you | 75 |
+| Stoneskin Salve | −20% damage taken | 110 |
+| Crow’s Coin | +50% gold | 90 |
+| Bloodlust Draught | every kill heals 3 health | 100 |
 
-**Armory** – ranked gear.
+**Armory** – gear with 5 ranks each.
 
 | Ware | Effect per rank | Price |
 |---|---|---|
-| Forged Blade | slash and kick +12% damage | 60 / 110 / 180 |
-| Chainmail | −10% damage taken | 70 / 130 / 210 |
-| Bear Heart | +20 maximum health | 60 / 110 / 170 |
-| Troll Blood | after 3 s unharmed, +0.4 health per second | 60 / 120 / 190 |
-| Wolf Treads | +6% running speed, dodge roll −10% stamina | 50 / 95 / 150 |
-| Iron Bracers | block −15% stamina, −20% damage let through | 55 / 100 / 160 |
-| Salamander Hide | poison and fire −25% damage, webs hold you for less time | 45 / 85 / 130 |
+| Forged Blade | slash and kick +12% damage | 75 / 140 / 225 / 330 / 460 |
+| Chainmail | −10% damage taken (ranks multiply) | 90 / 165 / 260 / 380 / 520 |
+| Bear Heart | +20 maximum health | 75 / 140 / 215 / 310 / 430 |
+| Troll Blood | after 3 s unharmed, +0.4 health per second | 75 / 150 / 240 / 350 / 480 |
+| Wolf Treads | +6% running speed, dodge roll −10% stamina | 65 / 120 / 190 / 280 / 390 |
+| Iron Bracers | block −15% stamina, −20% damage let through | 70 / 125 / 200 / 295 / 410 |
+| Salamander Hide | poison and fire −25% damage, webs hold you for less time | 55 / 105 / 165 / 240 / 335 |
+| Iron Spurs | kick +15% damage, +20% knockback | 65 / 120 / 190 / 280 / 390 |
+| Iron Lungs | stamina returns 15% faster | 60 / 115 / 180 / 265 / 370 |
+| Vampire Fang | every kill heals 1 health | 80 / 150 / 235 / 345 / 480 |
 
-**Arcana** – relics and upgrades for potions, whirl and Earthsplitter.
+**Arcana** – relics and upgrades for potions, whirl, block and Earthsplitter.
 
 | Ware | Effect | Price |
 |---|---|---|
-| Blood Relic | an extra blood boon at once | 120, +60 each time |
-| Potion Belt | +1 potion slot, filled (2 ranks) | 90 / 160 |
-| Alchemist's Cauldron | potions heal +10% more health (3 ranks) | 70 / 120 / 180 |
-| Storm Rune | +15% fury, whirl +20% damage (3 ranks) | 80 / 140 / 210 |
-| Quake Stone | Earthsplitter −1 s cooldown (down to 2 s at most) and +25% damage (3 ranks) | 80 / 140 / 210 |
-| Raven Wing | +10% jump height, Earthsplitter +10% reach (3 ranks) | 60 / 110 / 170 |
-| Vulture Talon | +15% gold, coins fly to you from farther away (3 ranks) | 70 / 120 / 180 |
+| Blood Relic | an extra blood boon at once | 150, +75 each time |
+| Potion Belt | +1 potion slot, filled (3 ranks) | 110 / 200 / 320 |
+| Alchemist's Cauldron | potions heal +10% more health (5 ranks) | 90 / 150 / 225 / 330 / 460 |
+| Storm Rune | +15% fury, whirl +20% damage (5 ranks) | 100 / 175 / 265 / 380 / 520 |
+| Quake Stone | Earthsplitter −1 s cooldown (down to 2 s at most) and +25% damage (5 ranks) | 100 / 175 / 265 / 380 / 520 |
+| Raven Wing | +10% jump height, Earthsplitter +10% reach (4 ranks) | 75 / 140 / 215 / 310 |
+| Vulture Talon | +15% gold, coins fly to you from farther away (5 ranks) | 90 / 150 / 225 / 330 / 460 |
+| Whirling Chain | whirl +8% reach (5 ranks) | 85 / 155 / 240 / 350 / 480 |
+| Duelist’s Ring | perfect-block window +20% (3 ranks) | 90 / 170 / 270 |
+| Field Surgeon’s Kit | heal +5% more health after each wave (5 ranks) | 70 / 130 / 205 / 300 / 420 |
 
 **Infernal Wares** – New Game+ only; the NG+2 wares already show, locked, in NG+1.
 
 | Ware | From | Effect | Price |
 |---|---|---|---|
-| Hellforged Steel | NG+1 | +20% damage for slash, kick, whirl and Earthsplitter (2 ranks) | 300 / 450 |
-| Thornmail | NG+1 | 40% of the melee damage you take strikes the attacker, even through your block; bosses are immune (2 ranks) | 260 / 400 |
-| Soul Cage | NG+1 | every champion you slay fills a healing potion | 350 |
-| Undying Embers | NG+1 | carry a second Phoenix Feather | 300 |
-| Forbidden Relic | NG+2 | a **rare** blood boon at once, once per merchant visit | 500, +250 each time |
-| Blood Pact | NG+2 | +35% to all damage, at the cost of −20% maximum health | 400 |
+| Hellforged Steel | NG+1 | +20% damage for slash, kick, whirl and Earthsplitter (3 ranks) | 375 / 560 / 800 |
+| Thornmail | NG+1 | 40% of the melee damage you take strikes the attacker, even through your block; bosses are immune (3 ranks) | 325 / 500 / 720 |
+| Soul Cage | NG+1 | every champion you slay fills a healing potion | 440 |
+| Undying Embers | NG+1 | carry one more Phoenix Feather per rank (2 ranks) | 375 / 600 |
+| Headsman’s Brand | NG+1 | +5% execution threshold per rank: foes below it fall to any blow, on top of Headsman’s Stroke; bosses defy the brand (3 ranks) | 350 / 525 / 750 |
+| Crown of Wrath | NG+1 | every combo tier +4% to slash and kick, on top of Butcher’s Frenzy (2 ranks) | 400 / 600 |
+| Forbidden Relic | NG+2 | a **rare** blood boon at once, once per merchant visit | 600, +300 each time |
+| Blood Pact | NG+2 | +35% to all damage, at the cost of −20% maximum health | 500 |
+| Oath of the Unbroken | NG+2 | once per region, rise with 30% health instead of dying; renews at every merchant | 650 |
 
 The HUD shows your gold, potions, feather, dice and active supplies below the stamina bar; the pause menu lists the gear you bought. For testing, `index.html?wave=5&gold=500` starts with gold in your purse (not ranked), `?ng=1` in New Game+.
 
@@ -762,6 +794,14 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
+
+#### v1.3 – Bazaar of the Damned: new wares, more ranks, higher prices
+
+- **12 new wares:** Stoneskin Salve, Crow’s Coin and Bloodlust Draught as supplies until the next merchant; Iron Spurs, Iron Lungs and Vampire Fang in the armory; Whirling Chain, Duelist’s Ring and Field Surgeon’s Kit among the arcana; Headsman’s Brand, Crown of Wrath and Oath of the Unbroken among the infernal wares.
+- **More ranks:** armory and arcana wares have 5 ranks instead of 3 (still one more per NG+ level in New Game+), the Potion Belt 3, the Raven Wing 4; Hellforged Steel and Thornmail 3, Undying Embers 2.
+- **Higher prices:** every ware costs about 25% more; Chainmail now stacks multiplicatively.
+- **Scrolling ware list:** tabs with more than 7 wares scroll, **1–9** picks directly.
+- Headsman’s Stroke and Butcher’s Frenzy stack with Headsman’s Brand and Crown of Wrath.
 
 #### v1.2 – Bazaar of the Damned: fully rebindable controls, merchant and gate by mouse, controller support
 

@@ -21,6 +21,7 @@ const GOLD = {
 };
 
 const POTION = { max: 3, heal: 0.4, cd: 0.6 };
+const BLOODLUST_HEAL = 3;   // Blutrauschtrunk: Leben je Kill
 // Trankplätze samt Trankgürtel
 const potionMax = (p) => POTION.max + ((p.gear && p.gear.belt) || 0);
 
@@ -38,104 +39,139 @@ const tier = (list, lv) => (lv < list.length ? list[lv]
    full(p)  gerade nichts mehr tragbar */
 const SHOP_ITEMS = {
   /* ---- Vorräte ---- */
-  potion: { icon: 'potion', max: Infinity, price: () => 30,
+  potion: { icon: 'potion', max: Infinity, price: () => 40,
     desc: (p) => ({ n: fmtInt((POTION.heal + p.mods.potionHeal) * 100), max: fmtInt(potionMax(p)) }),
     full: (p) => p.potions >= potionMax(p),
     apply(g, p) { p.potions++; } },
-  phoenix: { icon: 'phoenix', max: Infinity, price: (lv) => Math.round(250 * Math.pow(1.5, lv) / 5) * 5,
+  phoenix: { icon: 'phoenix', max: Infinity, price: (lv) => Math.round(300 * Math.pow(1.5, lv) / 5) * 5,
     desc: () => ({ n: fmtInt(50) }),
     full: (p) => p.phoenix >= p.mods.phoenixMax,
     apply(g, p) { p.phoenix++; } },
-  dice: { icon: 'dice', max: Infinity, price: () => 40,
+  dice: { icon: 'dice', max: Infinity, price: () => 50,
     desc: () => ({ max: fmtInt(3) }),
     full: (p) => p.dice >= 3,
     apply(g, p) { p.dice++; } },
-  warpaint: { icon: 'warpaint', max: Infinity, buff: true, price: () => 90,
+  warpaint: { icon: 'warpaint', max: Infinity, buff: true, price: () => 110,
     desc: () => ({ n: fmtInt(25) }) },
-  warhorn: { icon: 'warhorn', max: Infinity, buff: true, price: () => 80,
+  warhorn: { icon: 'warhorn', max: Infinity, buff: true, price: () => 100,
     desc: () => ({}) },
-  ward: { icon: 'ward', max: Infinity, buff: true, price: () => 60,
+  ward: { icon: 'ward', max: Infinity, buff: true, price: () => 75,
     desc: () => ({}) },
+  stoneskin: { icon: 'stoneskin', max: Infinity, buff: true, price: () => 110,     // js/combat.js damagePlayer
+    desc: () => ({ n: fmtInt(20) }) },
+  crowcoin: { icon: 'crowcoin', max: Infinity, buff: true, price: () => 90,        // dropGold
+    desc: () => ({ n: fmtInt(50) }) },
+  bloodlust: { icon: 'bloodlust', max: Infinity, buff: true, price: () => 100,     // js/combat.js killEnemy
+    desc: () => ({ n: fmtInt(BLOODLUST_HEAL) }) },
 
   /* ---- Rüstzeug ---- */
-  blade: { icon: 'blade', max: 3, price: (lv) => tier([60, 110, 180], lv),
+  blade: { icon: 'blade', max: 5, price: (lv) => tier([75, 140, 225, 330, 460], lv),
     desc: () => ({ n: fmtInt(12) }),
     apply(g, p) { p.mods.slashDmg += 0.12; p.mods.kickDmg += 0.12; } },
-  armor: { icon: 'armor', max: 3, price: (lv) => tier([70, 130, 210], lv),
+  armor: { icon: 'armor', max: 5, price: (lv) => tier([90, 165, 260, 380, 520], lv),
     desc: () => ({ n: fmtInt(10) }),
-    apply(g, p) { p.mods.dmgTaken -= 0.1; } },
-  heart: { icon: 'heart', max: 3, price: (lv) => tier([60, 110, 170], lv),
+    apply(g, p) { p.mods.dmgTaken *= 0.9; } },       // multiplikativ: nähert sich nie 0
+  heart: { icon: 'heart', max: 5, price: (lv) => tier([75, 140, 215, 310, 430], lv),
     desc: () => ({ n: fmtInt(20) }),
     apply(g, p) { p.maxHp += 20; p.maxHpFlash = 1.2; p.hp = Math.min(p.maxHp, p.hp + 20); } },
-  trollblood: { icon: 'troll', max: 3, price: (lv) => tier([60, 120, 190], lv),
+  trollblood: { icon: 'troll', max: 5, price: (lv) => tier([75, 150, 240, 350, 480], lv),
     desc: () => ({ n: fmtDec1(0.4), s: fmtInt(3) }),
     apply(g, p) { p.mods.regen += 0.4; } },
-  boots: { icon: 'boots', max: 3, price: (lv) => tier([50, 95, 150], lv),
+  boots: { icon: 'boots', max: 5, price: (lv) => tier([65, 120, 190, 280, 390], lv),
     desc: () => ({ n: fmtInt(6), k: fmtInt(10) }),
     apply(g, p) { p.mods.speed += 0.06; p.mods.rollCost = Math.max(0.2, p.mods.rollCost - 0.1); } },
-  bracers: { icon: 'bracers', max: 3, price: (lv) => tier([55, 100, 160], lv),
+  bracers: { icon: 'bracers', max: 5, price: (lv) => tier([70, 125, 200, 295, 410], lv),
     desc: () => ({ n: fmtInt(15), k: fmtInt(20) }),
     apply(g, p) { p.mods.blockCost *= 0.85; p.mods.blockChip *= 0.8; } },
-  salamander: { icon: 'salamander', max: 3, price: (lv) => tier([45, 85, 130], lv),
+  salamander: { icon: 'salamander', max: 5, price: (lv) => tier([55, 105, 165, 240, 335], lv),
     desc: () => ({ n: fmtInt(25) }),
     apply(g, p) { p.mods.dotTaken *= 0.75; } },
+  spurs: { icon: 'spurs', max: 5, price: (lv) => tier([65, 120, 190, 280, 390], lv),
+    desc: () => ({ n: fmtInt(15), k: fmtInt(20) }),
+    apply(g, p) { p.mods.kickDmg += 0.15; p.mods.kickKb += 0.2; } },
+  ironlung: { icon: 'ironlung', max: 5, price: (lv) => tier([60, 115, 180, 265, 370], lv),
+    desc: () => ({ n: fmtInt(15) }),
+    apply(g, p) { p.mods.staminaRegen += 0.15; } },
+  fang: { icon: 'fang', max: 5, price: (lv) => tier([80, 150, 235, 345, 480], lv),
+    desc: () => ({ n: fmtInt(1) }),
+    apply(g, p) { p.mods.killHeal += 1; } },
 
-  /* ---- Handwerk ---- */
-  relic: { icon: 'relic', max: Infinity, price: (lv) => 120 + 60 * lv,
+  /* ---- Arkana ---- */
+  relic: { icon: 'relic', max: Infinity, price: (lv) => 150 + 75 * lv,
     desc: () => ({}),
     apply() { openBoonFromShop(false); } },
-  belt: { icon: 'belt', max: 2, fixedMax: true, price: (lv) => tier([90, 160], lv),
+  belt: { icon: 'belt', max: 3, fixedMax: true, price: (lv) => tier([110, 200, 320], lv),
     desc: () => ({}),
     apply(g, p) { p.potions++; } },      // der neue Platz kommt gefüllt
-  brew: { icon: 'brew', max: 3, price: (lv) => tier([70, 120, 180], lv),
+  brew: { icon: 'brew', max: 5, price: (lv) => tier([90, 150, 225, 330, 460], lv),
     desc: () => ({ n: fmtInt(10) }),
     apply(g, p) { p.mods.potionHeal += 0.1; } },
-  stormrune: { icon: 'stormrune', max: 3, price: (lv) => tier([80, 140, 210], lv),
+  stormrune: { icon: 'stormrune', max: 5, price: (lv) => tier([100, 175, 265, 380, 520], lv),
     desc: () => ({ n: fmtInt(15), k: fmtInt(20) }),
     apply(g, p) { p.mods.energyGain += 0.15; p.mods.whirlDmg += 0.2; } },
-  quakestone: { icon: 'quakestone', max: 3, price: (lv) => tier([80, 140, 210], lv),
+  quakestone: { icon: 'quakestone', max: 5, price: (lv) => tier([100, 175, 265, 380, 520], lv),
     desc: () => ({ s: fmtInt(1), n: fmtInt(25), min: fmtInt(SMASH.cdMin) }),
     apply(g, p) { p.mods.smashCdCut += 1; p.mods.smashDmg += 0.25; } },
-  ravenwing: { icon: 'ravenwing', max: 3, fixedMax: true, price: (lv) => tier([60, 110, 170], lv),
+  ravenwing: { icon: 'ravenwing', max: 4, fixedMax: true, price: (lv) => tier([75, 140, 215, 310], lv),
     desc: () => ({ n: fmtInt(10), k: fmtInt(10) }),
     apply(g, p) { p.mods.jump += 0.1; p.mods.smashRadius += 0.1; } },
-  greed: { icon: 'greed', max: 3, price: (lv) => tier([70, 120, 180], lv),
+  greed: { icon: 'greed', max: 5, price: (lv) => tier([90, 150, 225, 330, 460], lv),
     desc: () => ({ n: fmtInt(15) }),
     apply(g, p) { p.mods.goldMul += 0.15; p.mods.magnet += 40; } },
+  chain: { icon: 'chain', max: 5, price: (lv) => tier([85, 155, 240, 350, 480], lv),
+    desc: () => ({ n: fmtInt(8) }),
+    apply(g, p) { p.mods.whirlRadius += 0.08; } },
+  duelring: { icon: 'duelring', max: 3, fixedMax: true, price: (lv) => tier([90, 170, 270], lv),
+    desc: () => ({ n: fmtInt(20) }),
+    apply(g, p) { p.mods.perfectWindow += PLAYER.perfectWindow * 0.2; } },
+  fieldkit: { icon: 'fieldkit', max: 5, price: (lv) => tier([70, 130, 205, 300, 420], lv),
+    desc: () => ({ n: fmtInt(5) }),
+    apply(g, p) { p.mods.waveHeal += 0.05; } },
 
   /* ---- Höllenwaren (nur New Game+, feste Obergrenzen) ---- */
-  hellsteel: { icon: 'hellsteel', ng: 1, max: 2, fixedMax: true, price: (lv) => tier([300, 450], lv),
+  hellsteel: { icon: 'hellsteel', ng: 1, max: 3, fixedMax: true, price: (lv) => tier([375, 560, 800], lv),
     desc: () => ({ n: fmtInt(20) }),
     apply(g, p) { p.mods.allDmg += 0.2; } },
-  thorns: { icon: 'thorns', ng: 1, max: 2, fixedMax: true, price: (lv) => tier([260, 400], lv),
+  thorns: { icon: 'thorns', ng: 1, max: 3, fixedMax: true, price: (lv) => tier([325, 500, 720], lv),
     desc: () => ({ n: fmtInt(40) }),
     apply(g, p) { p.mods.thorns += 0.4; } },
-  soulcage: { icon: 'soulcage', ng: 1, max: 1, fixedMax: true, price: () => 350,
+  soulcage: { icon: 'soulcage', ng: 1, max: 1, fixedMax: true, price: () => 440,
     desc: () => ({}),
     apply(g, p) { p.mods.soulPotion = true; } },
-  embers: { icon: 'embers', ng: 1, max: 1, fixedMax: true, price: () => 300,
+  embers: { icon: 'embers', ng: 1, max: 2, fixedMax: true, price: (lv) => tier([375, 600], lv),
     desc: () => ({}),
-    apply(g, p) { p.mods.phoenixMax = 2; } },
-  forbidden: { icon: 'forbidden', ng: 2, max: Infinity, once: true, price: (lv) => 500 + 250 * lv,
+    apply(g, p) { p.mods.phoenixMax += 1; } },
+  headsman: { icon: 'headsman', ng: 1, max: 3, fixedMax: true, price: (lv) => tier([350, 525, 750], lv),
+    desc: (p) => ({ n: fmtInt(Math.round((p.mods.execute + 0.05) * 100)), k: fmtInt(5) }),   // Schwelle nach dem Kauf
+    apply(g, p) { p.mods.execute += 0.05; } },
+  wrathcrown: { icon: 'wrathcrown', ng: 1, max: 2, fixedMax: true, price: (lv) => tier([400, 600], lv),
+    desc: () => ({ n: fmtInt(4) }),
+    apply(g, p) { p.mods.frenzy += 0.04; } },
+  forbidden: { icon: 'forbidden', ng: 2, max: Infinity, once: true, price: (lv) => 600 + 300 * lv,
     desc: () => ({}),
     apply() { openBoonFromShop(true); } },
-  bloodpact: { icon: 'bloodpact', ng: 2, max: 1, fixedMax: true, price: () => 400,
+  bloodpact: { icon: 'bloodpact', ng: 2, max: 1, fixedMax: true, price: () => 500,
     desc: () => ({ n: fmtInt(35), k: fmtInt(20) }),
     apply(g, p) {
       p.mods.allDmg += 0.35;
       p.maxHp = Math.round(p.maxHp * 0.8); p.maxHpFlash = 1.2;
       p.hp = Math.min(p.hp, p.maxHp); p.hpLag = Math.min(p.hpLag, p.maxHp);
     } },
+  oath: { icon: 'oath', ng: 2, max: 1, fixedMax: true, price: () => 650,       // lädt „Unbeugsam“ bei jedem Händler neu (summonMerchant)
+    desc: () => ({ n: fmtInt(30) }),
+    apply(g, p) { p.mods.oath = true; p.mods.undying = true; } },
 };
 const SHOP_IDS = Object.keys(SHOP_ITEMS);
 
-// Reiter des Ladens (Name: shop.tab.<id>); ng = erst ab dieser NG+-Stufe sichtbar
+// Reiter des Ladens (Name: shop.tab.<id>); ng = erst ab dieser NG+-Stufe sichtbar.
+// Mehr als SHOP_ROWS Waren: die Liste scrollt (g.shopTop)
 const SHOP_TABS = [
-  { id: 'supplies', items: ['potion', 'phoenix', 'dice', 'warpaint', 'warhorn', 'ward'] },
-  { id: 'gear', items: ['blade', 'armor', 'heart', 'trollblood', 'boots', 'bracers', 'salamander'] },
-  { id: 'craft', items: ['relic', 'belt', 'brew', 'stormrune', 'quakestone', 'ravenwing', 'greed'] },
-  { id: 'hell', ng: 1, items: ['hellsteel', 'thorns', 'soulcage', 'embers', 'forbidden', 'bloodpact'] },
+  { id: 'supplies', items: ['potion', 'phoenix', 'dice', 'warpaint', 'warhorn', 'ward', 'stoneskin', 'crowcoin', 'bloodlust'] },
+  { id: 'gear', items: ['blade', 'armor', 'heart', 'trollblood', 'boots', 'bracers', 'salamander', 'spurs', 'ironlung', 'fang'] },
+  { id: 'craft', items: ['relic', 'belt', 'brew', 'stormrune', 'quakestone', 'ravenwing', 'greed', 'chain', 'duelring', 'fieldkit'] },
+  { id: 'hell', ng: 1, items: ['hellsteel', 'thorns', 'soulcage', 'embers', 'headsman', 'wrathcrown', 'forbidden', 'bloodpact', 'oath'] },
 ];
+const SHOP_ROWS = 7;       // sichtbare Zeilen der Warenliste
 
 const Shop = {
   level(p, id) { return p.gear[id] || 0; },
@@ -211,8 +247,9 @@ function spillGold(g, x, y, v, max = 8) {
 
 function dropGold(g, e) {
   // Champions und das Kopfgeld-Ziel zahlen vierfach, der Blutmond verdoppelt alles,
-  // New Game+ zahlt mehr (NG_PLUS.gold), die Geierkralle ebenso
-  const mult = (e.elite || e.bounty ? GOLD.elite : 1) * eventMod(g, 'gold') * ngOf(g.ng).gold * g.player.mods.goldMul;
+  // New Game+ zahlt mehr (NG_PLUS.gold), Geierkralle und Krähenmünze ebenso
+  const mult = (e.elite || e.bounty ? GOLD.elite : 1) * eventMod(g, 'gold') * ngOf(g.ng).gold * g.player.mods.goldMul
+    * (g.player.buffs.crowcoin ? 1.5 : 1);
   spillGold(g, e.x, e.y - e.h * 0.5, Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (g.wave - 1))));
   // einmalig: Hinweis, wofür das Gold gut ist
   if (!Store.get('baalbarian.goldHint', false)) {

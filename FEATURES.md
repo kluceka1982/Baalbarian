@@ -23,7 +23,7 @@ Am Ende jedes Reiches wartet ein Boss mit eigener Taktik. Den **Blutgötzen** be
 Wellen-Ereignisse stellen alles auf den Kopf: Ein **Blutmond** treibt die Gegner zur Raserei, **Nebel** nimmt dir die Sicht, beim **Kopfgeld** jagst du ein fliehendes, golden leuchtendes Ziel. Wer überlebt, wird mit Gold, Ruhm oder zusätzlichen Segen belohnt.
 
 #### 🎲 Blutsegen und der Händler aus der Hölle
-Nach jeder Welle bietet Baal dir drei dunkle Gaben an, von denen du eine wählst. So formst du deinen Barbaren in jedem Lauf neu. Nach den Bossen locken seltene Segen wie **Unbeugsam** oder **Henkersstreich**. Gefallene Gegner lassen Gold fallen, das du beim **Wanderhändler** eintauschst: über zwanzig Waren auf vier Reitern – Heiltränke und Kriegsbemalung, Rüstzeug, Runen für Wirbel und Erdspalter und, nur in New Game+, verbotene **Höllenwaren** wie den Blutpakt.
+Nach jeder Welle bietet Baal dir drei dunkle Gaben an, von denen du eine wählst. So formst du deinen Barbaren in jedem Lauf neu. Nach den Bossen locken seltene Segen wie **Unbeugsam** oder **Henkersstreich**. Gefallene Gegner lassen Gold fallen, das du beim **Wanderhändler** eintauschst: fast vierzig Waren auf vier Reitern – Heiltränke und Kriegsbemalung, Rüstzeug, Runen für Wirbel und Erdspalter und, nur in New Game+, verbotene **Höllenwaren** wie den Blutpakt.
 
 #### 👑 Durchspielbar, mit New Game+ und wahrem Ende
 Drei Schwierigkeitsstufen erwarten dich: **Normal**, **Hart** und **Albtraum**. Segen, Gold und Ausrüstung nimmst du in jede neue Runde mit. Wer Baal im Albtraum bezwingt, entscheidet über sein Schicksal: **den Thron besteigen** oder **den Thron zerschlagen**.
@@ -64,7 +64,7 @@ At the end of every realm waits a boss you can't simply hack apart. You beat the
 Wave events turn everything upside down. A **Blood Moon** drives your foes into a frenzy, **Fog** steals your sight, and a **Bounty** sends you hunting a fleeing, gold-glowing target. Survive, and you're rewarded with gold, glory or extra boons.
 
 #### 🎲 Blood Boons and the Merchant from Hell
-After every wave, Baal offers you three dark gifts, and you choose one. That way you forge your barbarian anew on every run. After the bosses, rare boons such as **Unbroken** or **Headsman's Stroke** beckon. Fallen foes drop gold, which you trade with the **wandering merchant**: more than twenty wares across four tabs – potions and war paint, armor, runes for whirl and Earthsplitter and, in New Game+ only, forbidden **infernal wares** such as the Blood Pact.
+After every wave, Baal offers you three dark gifts, and you choose one. That way you forge your barbarian anew on every run. After the bosses, rare boons such as **Unbroken** or **Headsman's Stroke** beckon. Fallen foes drop gold, which you trade with the **wandering merchant**: nearly forty wares across four tabs – potions and war paint, armor, runes for whirl and Earthsplitter and, in New Game+ only, forbidden **infernal wares** such as the Blood Pact.
 
 #### 👑 Beatable, with New Game+ and a True Ending
 Three difficulty tiers await: **Normal**, **Hard** and **Nightmare**. Your boons, gold and gear carry over into every new round. Defeat Baal on Nightmare and you decide your fate: **ascend the throne** or **shatter the throne**.

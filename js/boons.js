@@ -20,9 +20,12 @@ function newMods() {
     whirlRadius: 1, whirlHits: 3,
     smashCdCut: 0, smashRadius: 1, magma: false,   // Erdspalter: Abklingzeit −s, Reichweite, Glutkrater
     // Händler (js/shop.js): Kettenpanzer, Trollblut, Sturmrune, Bebenstein, Rabenschwinge, Salamanderhaut,
-    // Alchemistenkessel, Geierkralle, Höllenstahl/Blutpakt (allDmg), Dornenpanzer, Seelenkäfig, Ewige Glut
+    // Alchemistenkessel, Geierkralle, Höllenstahl/Blutpakt (allDmg), Dornenpanzer, Seelenkäfig, Ewige Glut;
+    // außerdem Eisensporen (kickDmg/kickKb), Eisenlunge (staminaRegen), Vampirzahn (killHeal), Wirbelkette (whirlRadius),
+    // Duellantenring (perfectWindow), Feldscherbeutel (waveHeal), Henkersmal (execute), Krone des Zorns (frenzy)
     dmgTaken: 1, regen: 0, whirlDmg: 1, smashDmg: 1, jump: 1, dotTaken: 1, potionHeal: 0,
     goldMul: 1, magnet: 0, allDmg: 1, thorns: 0, soulPotion: false, phoenixMax: 1,
+    oath: false,           // Schwur des Unbeugsamen: „Unbeugsam“ lädt sich bei jedem Händler neu
     mirror: false, quake: false, undying: false, frenzy: 0, execute: 0,
     stacks: {},            // id → wie oft gewählt
   };
@@ -49,8 +52,8 @@ const BOONS = {
   mirror:   { rare: true, max: 1, desc: () => ({}), apply(m) { m.mirror = true; } },
   quake:    { rare: true, max: 1, desc: () => ({}), apply(m) { m.quake = true; } },
   undying:  { rare: true, max: 1, desc: () => ({ n: fmtInt(30) }), apply(m) { m.undying = true; } },
-  frenzy:   { rare: true, max: 1, desc: () => ({ n: fmtInt(8) }), apply(m) { m.frenzy = 0.08; } },
-  execute:  { rare: true, max: 1, desc: () => ({ n: fmtInt(15) }), apply(m) { m.execute = 0.15; } },
+  frenzy:   { rare: true, max: 1, desc: () => ({ n: fmtInt(8) }), apply(m) { m.frenzy += 0.08; } },
+  execute:  { rare: true, max: 1, desc: () => ({ n: fmtInt(15) }), apply(m) { m.execute += 0.15; } },
   magma:    { rare: true, max: 1, desc: () => ({ s: fmtInt(CRATER.life), n: fmtInt(CRATER.dps) }), apply(m) { m.magma = true; } },
 
   /* ---- Ersatz, wenn nichts mehr übrig ist ---- */

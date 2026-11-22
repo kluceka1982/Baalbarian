@@ -136,8 +136,9 @@ function killEnemy(g, e) {
   const tt = trait(e);
   if (tt && tt.onDeath) tt.onDeath(e, g);   // Feuerimp zerplatzt
 
-  // Blutdurst (Blutsegen): jede Tötung heilt
-  if (p.mods.killHeal > 0) healPlayer(g, p.mods.killHeal, 15, 0.9);
+  // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt
+  const killHeal = p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0);
+  if (killHeal > 0) healPlayer(g, killHeal, 15, 0.9);
 
   if (e.elite) {
     addShake(g, 10);
@@ -229,7 +230,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     return 'ignored';
   }
 
-  amount = Math.max(1, Math.round(amount * p.mods.dmgTaken));   // Kettenpanzer
+  amount = Math.max(1, Math.round(amount * p.mods.dmgTaken * (p.buffs.stoneskin ? 0.8 : 1)));   // Kettenpanzer, Steinhautsalbe
   p.calmT = 0;
   const fromDir = srcX >= p.x ? 1 : -1;
   const frontal = fromDir === p.facing;
