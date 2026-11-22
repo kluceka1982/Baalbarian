@@ -224,15 +224,16 @@ const Sfx = (() => {
       { i: 'hat', p: '..o...o...o...o.', v: 0.05, L: 3 },
       { i: 'bell', p: '0...............|................', v: 0.07, o: 2, L: 4 },
     ] },
-    // Finsterwald: a-dorisch im Jagdrhythmus (Dreiertakt), gezupfte Arpeggien, hohle Flöte, ferne Hörner
-    forest: { bpm: 96, div: 3, root: 110, scale: 'dorian', prog: [0, 6, 3, 4], parts: [
-      { i: 'kick', p: 'x.....x..o..', v: 0.45 },
-      { i: 'bass', p: '0.....4.....', v: 0.12, len: 5, rel: 1, o: -1 },
-      { i: 'tom', p: '...o.....o.o', v: 0.25, L: 1 },
-      { i: 'pluck', p: '0.2.4.7.4.2.', v: 0.06, rel: 1, o: 1, L: 1 },
-      { i: 'flute', p: '7.....6..4..|6.....4.....|5..6..7..9..|7...........', v: 0.07, len: 5, o: 1, L: 2 },
-      { i: 'hat', p: 'o..o.oo..o.o', v: 0.045, L: 3 },
-      { i: 'horn', p: '0...........|............|4...........|............', v: 0.05, len: 10, L: 4 },
+    // Finsterwald: a-phrygisch, schleppender Dreiertakt wie ein Totentanz, kriechende Halbtöne
+    // (A–B♭–A–E°), klagende Flöte um die kleine Sekunde, tiefe Hörner, nervöses Streichertremolo
+    forest: { bpm: 72, div: 3, root: 110, scale: 'phrygian', prog: [0, 1, 0, 4], parts: [
+      { i: 'taiko', p: 'x.....x.....', v: 0.5 },
+      { i: 'bass', p: '0.....0..1..', v: 0.12, len: 5, rel: 1, o: -1 },
+      { i: 'tom', p: '.........o.o', v: 0.22, L: 1 },
+      { i: 'pluck', p: '4..3..1..0..', v: 0.05, rel: 1, L: 1 },
+      { i: 'flute', p: '4.....3..1..|1...........|0.....1..3..|1.....0.....', v: 0.06, len: 5, o: 1, L: 2 },
+      { i: 'trem', p: '000000000000', v: 0.016, rel: 1, L: 3 },
+      { i: 'horn', p: '0...........', v: 0.05, len: 10, rel: 1, o: -1, L: 4 },
     ] },
     // Totenmoor: e-lokrisch, schleppender Herzschlag, schwankende Fläche, tropfendes Pizzicato
     swamp: { bpm: 70, div: 4, root: 82.41, scale: 'locrian', prog: [0, 1, 0, 5], parts: [

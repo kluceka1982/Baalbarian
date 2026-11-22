@@ -95,7 +95,7 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 
 Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21–25) ist der letzte Abschnitt: Alle 20 Gegnertypen kehren zurück, jeder kann als Champion auftreten, und Zahl, Leben, Schaden und Tempo der Gegner wachsen steil an. Dahinter wartet Baal – wer ihn bezwingt, hat das Spiel durchgespielt.
 
-Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, Jagdrhythmus und Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
+Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, ein lauernder Totentanz und tiefe Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
 
 Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+ und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
@@ -534,7 +534,7 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 
 Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25) is the final region: all 20 enemy types return, any of them can appear as a champion, and enemy numbers, health, damage and speed rise steeply. Beyond it waits Baal – defeat him and you have beaten the game.
 
-Every region has **music of its own** – war drums and a death knell in the ruins, a hunting rhythm and distant horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
+Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
 
 To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
