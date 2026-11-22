@@ -140,8 +140,16 @@ const MENUS = {
     { id: 'yes', label: () => tr('menu.yes'), act: giveUp },
   ],
 
+  // Startstufe nach der Barbarenwahl: Normal und jede freigeschaltete NG+-Stufe
+  tier: () => tierList().map((n) => ({
+    id: 'tier' + n, tier: n,
+    label: () => (n === 0 ? tr('diff.0') : tr('hud.ng', { n: fmtInt(n), diff: tr('diff.' + n) })),
+    act: () => chooseTier(n),
+  })),
+
+  // „Erneut kämpfen“ beginnt wieder in der Stufe, in der der Barbar fiel (sofern dort ein Stand gespeichert ist)
   over: () => [
-    { id: 'retry', label: () => tr('menu.retry'), act: () => { Sfx.select(); resetRun(); } },
+    { id: 'retry', label: () => (retryTier() > 0 ? tr('menu.retryNg', { n: fmtInt(retryTier()) }) : tr('menu.retry')), act: () => { Sfx.select(); resetRun(retryTier()); } },
     { id: 'hero', label: () => tr('menu.changeHero'), act: () => { Sfx.select(); clearArena(); setState('SELECT'); } },
     { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); openScores('GAME_OVER'); } },
     { id: 'main', label: () => tr('menu.mainMenu'), act: () => { Sfx.select(); toMainMenu(); } },
@@ -162,6 +170,9 @@ const MENUS = {
     { id: 'shatter', label: () => tr('ending.shatter'), act: () => chooseEnding('shatter') },
   ],
 };
+
+// Stufe für „Erneut kämpfen“: die NG+-Stufe des Todes, wenn sie als Startpunkt gespeichert ist (Testläufe nie)
+const retryTier = () => (!g.practice && g.ng > 0 && loadNgStart(g.ng) ? g.ng : 0);
 
 function closeOptions() {
   Sfx.select();

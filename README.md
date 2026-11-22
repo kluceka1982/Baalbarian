@@ -20,14 +20,16 @@ Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick ode
 
 - **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
 - **Pause** (**P** / **Esc**): Weiterkämpfen · Steuerung · Optionen · Lauf aufgeben. Darunter stehen deine Blutsegen und deine Ausrüstung. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
-- **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü.
-- **Sieg** (nach Baal und dem Abspann): Namenseingabe, Ruhmeshalle, dann New Game+ beginnen · Ruhmeshalle · Hauptmenü. Wer ins Hauptmenü geht, beendet den Lauf – es gibt keinen Speicherstand.
+- **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü. Stirbst du in einer freigeschalteten NG+-Stufe, heißt der erste Eintrag „In New Game+1 erneut kämpfen“ (bzw. +2) und beginnt dort mit deinem Erbe.
+- **Sieg** (nach Baal und dem Abspann): Namenseingabe, Ruhmeshalle, dann New Game+ beginnen · Ruhmeshalle · Hauptmenü. Wer ins Hauptmenü geht, beendet den Lauf; die erreichte NG+-Stufe bleibt aber als Startpunkt freigeschaltet (siehe [Spielende & New Game+](#spielende--new-game)).
 
 ## Barbaren
 
 Über **Kampf beginnen** wählst du deinen Barbaren: **←/→** (im Mausmodus auch das Mausrad) oder **1/2** wählt, **Enter** oder die Hieb-Taste bestätigt, **Esc** führt zurück. Die Wahl wird gespeichert und ist beim nächsten Mal vorausgewählt.
 
-Kommst du aus dem Hauptmenü, folgt ein kurzes **Storybild**: Baal auf seinem Thron im Höllengemäuer, darunter erzählen fünf Zeilen, wie der rote Mond die Horden der Nacht weckt – und wer sich ihnen entgegenstellt. **Enter**, die Hieb-Taste oder ein Klick schreibt die Zeile fertig bzw. blättert weiter, **Esc** überspringt; sonst läuft es von selbst. Danach zeigt die Steuerung die Tasten, und der Kampf beginnt. Bei „Erneut kämpfen“, „Barbar wechseln“ und New Game+ entfällt das Storybild.
+Kommst du aus dem Hauptmenü, folgt ein kurzes **Storybild**: Baal auf seinem Thron im Höllengemäuer, darunter erzählen fünf Zeilen, wie der rote Mond die Horden der Nacht weckt – und wer sich ihnen entgegenstellt. **Enter**, die Hieb-Taste oder ein Klick schreibt die Zeile fertig bzw. blättert weiter, **Esc** überspringt; sonst läuft es von selbst. Danach zeigt die Steuerung die Tasten, und der Kampf beginnt. Bei „Erneut kämpfen“, „Barbar wechseln“, einem Start in NG+ und New Game+ entfällt das Storybild.
+
+Hast du schon einmal New Game+ erreicht, folgt auf die Barbarenwahl die **Stufenwahl** („Wähle deine Prüfung“): **Normal** oder jede freigeschaltete NG+-Stufe, darunter steht das Erbe der markierten Stufe. **↑/↓** oder die Maus wählt, **Enter** bzw. ein Klick bestätigt, **Esc** führt zurück zur Barbarenwahl. Die Wahl ist beim nächsten Mal vorausgewählt.
 
 | Barbar | Waffe | Hieb |
 |---|---|---|
@@ -137,6 +139,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Wird härter:** Gegner und Bosse haben in NG+1 ×1,6 Leben und ×1,35 Schaden, in NG+2 ×2,3 und ×1,7, sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; Bosse holen schneller aus.
 - **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte und Gold zählen ×1,5 bzw. ×2.
 - **Händler zum Neubeginn:** Vor der ersten Welle jedes New Game+ steht schon der Händler in der Arena – mit dem Reiter **Höllenwaren**, die es nur in NG+ gibt. Das Tor daneben führt zurück in die Ruinen.
+- **Startpunkt freischalten:** Wer NG+1 bzw. NG+2 erreicht, schaltet die Stufe dauerhaft frei. Gespeichert wird der Stand beim Eintritt: Blutsegen samt Lebensmaximum, gekaufte Waren und ihre Stufen, Tränke, Phönixfedern, Würfel und Gold. Ein neuer Lauf kann dann über die Stufenwahl oder „Erneut kämpfen“ direkt dort beginnen – mit genau diesem Erbe, dem Händler vor der ersten Welle und Punkten ab 0; er zählt normal für Rekord und Ruhmeshalle. Wer die Stufe erneut erreicht, überschreibt das Erbe. Testläufe (`?ng=…`, `?wave=…` usw.) speichern nichts.
 - **Obergrenzen:** Jede NG+-Stufe hebt die Obergrenze jedes stapelbaren Segens und jeder Ware mit Stufen um eins (seltene Segen bleiben einmalig; Trankgürtel, Rabenschwinge und die Höllenwaren haben feste Obergrenzen).
 - **Wahres Ende:** Nach Baal in NG+2 wählt der Barbar sein Schicksal – **den Thron besteigen** oder **den Thron zerschlagen**. Die Wahl fällt vor dem leeren, glühenden Thron. Jede Wahl hat ein eigenes Storybild mit Epilog – beim Besteigen steht der Barbar auf dem Thron, die Horden knien nieder und Gold lodert auf; beim Zerschlagen zerbricht der Thron unter seinem Hieb, die Höllenglut erlischt und die Morgenröte bricht herein –, dazu eigene Farben und Musik; danach trägt das Titelbild ein Abzeichen.
 
@@ -157,7 +160,7 @@ In den Blutruinen (Welle 1–5) gibt es keine Ereignisse. Danach trifft es in je
 
 ## Blutsegen
 
-Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten für den laufenden Lauf – auch über New Game+ hinweg. Jeder neue Lauf beginnt wieder beim nackten Barbaren, so bleibt die Ruhmeshalle vergleichbar. Welche Segen du schon hast, zeigt das Pausemenü.
+Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten für den laufenden Lauf – auch über New Game+ hinweg. Jeder neue Lauf beginnt wieder beim nackten Barbaren – außer er startet in einer freigeschalteten NG+-Stufe mit deren Erbe. Welche Segen du schon hast, zeigt das Pausemenü.
 
 Gewöhnliche Segen lassen sich mehrfach nehmen (in New Game+ je Stufe einmal mehr):
 
@@ -439,14 +442,16 @@ First a short screen (“Kindle the embers”) asks for a click or key press –
 
 - **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
 - **Pause** (**P** / **Esc**): Fight on · Controls · Options · Yield the run. Your blood boons and gear are listed below. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
-- **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu.
-- **Victory** (after Baal and the credits): name entry, Hall of Legends, then Begin New Game+ · Hall of Legends · Main menu. Going to the main menu ends the run – there is no save game.
+- **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu. If you fall in an unlocked NG+ tier, the first entry reads “Fight again in New Game+1” (or +2) and starts there with your legacy.
+- **Victory** (after Baal and the credits): name entry, Hall of Legends, then Begin New Game+ · Hall of Legends · Main menu. Going to the main menu ends the run, but the NG+ tier you reached stays unlocked as a starting point (see [Ending & New Game+](#ending--new-game)).
 
 ### Barbarians
 
 Via **Begin the battle** you choose your barbarian: **←/→** (plus the mouse wheel in mouse mode) or **1/2** chooses, **Enter** or your slash key confirms, **Esc** goes back. Your choice is saved and preselected next time.
 
-Coming from the main menu, a short **story picture** follows: Baal on his throne in the Infernal Keep, while five lines tell how the red moon wakes the hordes of the night – and who stands against them. **Enter**, your slash key or a click finishes the line or turns to the next, **Esc** skips; otherwise it plays on by itself. Then the controls screen shows your keys and the battle begins. “Fight again”, “Change barbarian” and New Game+ skip the story picture.
+Coming from the main menu, a short **story picture** follows: Baal on his throne in the Infernal Keep, while five lines tell how the red moon wakes the hordes of the night – and who stands against them. **Enter**, your slash key or a click finishes the line or turns to the next, **Esc** skips; otherwise it plays on by itself. Then the controls screen shows your keys and the battle begins. “Fight again”, “Change barbarian”, starting in NG+ and New Game+ skip the story picture.
+
+Once you have reached New Game+, choosing your barbarian is followed by the **tier choice** (“Choose your trial”): **Normal** or any unlocked NG+ tier, with the legacy of the highlighted tier shown below. **↑/↓** or the mouse chooses, **Enter** or a click confirms, **Esc** returns to the barbarian choice. Your choice is preselected next time.
 
 | Barbarian | Weapon | Strike |
 |---|---|---|
@@ -556,6 +561,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **Harder:** foes and bosses have ×1.6 health and ×1.35 damage in NG+1, ×2.3 and ×1.7 in NG+2, are a little faster, come in larger and denser numbers and more often as champions; bosses wind up faster.
 - **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points and gold count ×1.5 and ×2.
 - **A merchant for the new beginning:** before the first wave of every New Game+ the merchant already stands in the arena – with the **Infernal Wares** tab, sold only in NG+. The gate beside him leads back into the ruins.
+- **Unlocking a starting point:** reaching NG+1 or NG+2 unlocks that tier for good. What you carry as you enter is saved: blood boons including max health, the wares you bought and their ranks, potions, Phoenix Feathers, dice and gold. A new run can then begin right there via the tier choice or “Fight again” – with exactly that legacy, the merchant before the first wave and a score starting at 0; it counts normally for the high score and the Hall of Legends. Reaching the tier again overwrites the legacy. Practice runs (`?ng=…`, `?wave=…` and so on) save nothing.
 - **Caps:** every NG+ level raises the cap of each stackable boon and each ranked ware by one (rare boons stay once-only; Potion Belt, Raven Wing and the infernal wares have fixed caps).
 - **True ending:** after Baal in NG+2 the barbarian chooses his fate – **ascend the throne** or **shatter the throne**. The choice is made before the empty, glowing throne. Each has a story picture of its own with its epilogue – ascending, the barbarian stands upon the throne while the hordes kneel and gold flares up; shattering, the throne breaks beneath his blow, the fires of hell die out and dawn breaks – plus its own colours and music; afterwards the title screen bears a badge.
 
@@ -576,7 +582,7 @@ The Blood Ruins (waves 1–5) have no events. After that, exactly one wave per r
 
 ### Blood boons
 
-After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run – New Game+ included. Every new run starts with the bare barbarian again, which keeps the Hall of Legends fair. The pause menu lists the boons you hold.
+After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run – New Game+ included. Every new run starts with the bare barbarian again – unless it begins in an unlocked NG+ tier with that tier's legacy. The pause menu lists the boons you hold.
 
 Common boons can be taken several times (one more rank per New Game+ level):
 

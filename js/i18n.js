@@ -36,6 +36,7 @@ const I18N = {
     'menu.resume': 'Weiterkämpfen',
     'menu.giveUp': 'Lauf aufgeben',
     'menu.retry': 'Erneut kämpfen',
+    'menu.retryNg': 'In New Game+{n} erneut kämpfen',
     'menu.changeHero': 'Barbar wechseln',
     'menu.mainMenu': 'Hauptmenü',
     'menu.back': 'Zurück',
@@ -561,6 +562,12 @@ const I18N = {
     'diff.1': 'Hart',
     'diff.2': 'Albtraum',
     'pause.diff': 'Schwierigkeit: {diff}',
+    // Startstufe nach der Barbarenwahl (freigeschaltete NG+-Stufen mit ihrem Erbe)
+    'tier.title': 'WÄHLE DEINE PRÜFUNG',
+    'tier.sub': 'Wo du einst die Asche betratst, darfst du wieder beginnen',
+    'tier.fresh': 'Ein neuer Weg, ohne Erbe',
+    'tier.freshSub': 'Welle 1 in den Ruinen – nur Klinge, Wut und ein Heiltrank',
+    'tier.legacy': 'Dein Erbe – Segen: {boons}  ·  Waren: {gear}  ·  Gold: {gold}  ·  Leben: {hp}',
 
     // Wahres Ende (nach Baal in NG+2)
     'ending.title': 'DER LEERE THRON',
@@ -642,7 +649,7 @@ const I18N = {
     'victory.true': 'WAHRES ENDE',
     'victory.sub': 'Durchlauf {n} vollendet',
     'victory.stats': '{kills} Gegner bezwungen  ·  beste Combo ×{combo}  ·  Spielzeit {time}',
-    'victory.ngHint': 'Segen, Gold und Ausrüstung bleiben – die Gegner werden stärker (NG+{n} · {diff})',
+    'victory.ngHint': 'Segen, Gold und Ausrüstung bleiben, die Stufe wird zum Startpunkt – die Gegner werden stärker (NG+{n} · {diff})',
   },
 
   en: {
@@ -668,6 +675,7 @@ const I18N = {
     'menu.resume': 'Fight on',
     'menu.giveUp': 'Yield the run',
     'menu.retry': 'Fight again',
+    'menu.retryNg': 'Fight again in New Game+{n}',
     'menu.changeHero': 'Change barbarian',
     'menu.mainMenu': 'Main menu',
     'menu.back': 'Back',
@@ -1180,6 +1188,12 @@ const I18N = {
     'diff.1': 'Hard',
     'diff.2': 'Nightmare',
     'pause.diff': 'Difficulty: {diff}',
+    // Starting tier after choosing the barbarian (unlocked NG+ tiers with their legacy)
+    'tier.title': 'CHOOSE YOUR TRIAL',
+    'tier.sub': 'Where once you walked the ashes, you may rise again',
+    'tier.fresh': 'A new path, with no legacy',
+    'tier.freshSub': 'Wave 1 in the ruins – only steel, fury and a single potion',
+    'tier.legacy': 'Your legacy – boons: {boons}  ·  wares: {gear}  ·  gold: {gold}  ·  life: {hp}',
 
     // True ending (after Baal in NG+2)
     'ending.title': 'THE EMPTY THRONE',
@@ -1261,7 +1275,7 @@ const I18N = {
     'victory.true': 'TRUE ENDING',
     'victory.sub': 'Run {n} complete',
     'victory.stats': '{kills} enemies slain  ·  best combo ×{combo}  ·  time {time}',
-    'victory.ngHint': 'Boons, gold and gear carry over – the enemies grow stronger (NG+{n} · {diff})',
+    'victory.ngHint': 'Boons, gold and gear carry over, and the tier becomes a starting point – the enemies grow stronger (NG+{n} · {diff})',
   },
 };
 

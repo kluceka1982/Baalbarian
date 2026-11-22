@@ -2,8 +2,9 @@
 
 /* =========================================================
    Spielzustand, Zustandsmaschine & Spielschleife
-   INTRO (Studio-Logo, nur beim Start) → TITLE (Hauptmenü) → SELECT (Barbar wählen) → [STORY: Storybild, nur beim
-   Start aus dem Hauptmenü] → CONTROLS → PLAYING ⇄ PAUSED → GAME_OVER (Menü)
+   INTRO (Studio-Logo, nur beim Start) → TITLE (Hauptmenü) → SELECT (Barbar wählen) → [TIER: Startstufe, nur mit
+   freigeschalteter NG+-Stufe] → [STORY: Storybild, nur beim Start aus dem Hauptmenü bei Normal] → CONTROLS
+   → PLAYING ⇄ PAUSED → GAME_OVER (Menü)
    PLAYING → BOON (Segenswahl nach jeder Welle) → PLAYING
    nach der 5. Welle eines Abschnitts: BOON → Bosskampf (g.stage 'boss', js/bosses.js)
    → seltener Segen → PLAYING mit Händler ⇄ SHOP → Tor → nächster Abschnitt
@@ -65,6 +66,7 @@ const g = {
   boss: null,           // laufender Boss (js/bosses.js)
   ng: 0,                // New-Game+-Stufe (0 = erster Durchlauf, höchstens NG_MAX)
   clears: 0,            // vollendete Durchläufe dieses Laufs (Abspann gesehen)
+  startTier: 0,         // gewählte Startstufe des nächsten Laufs (Stufenwahl, js/menu.js MENUS.tier)
   runId: '',            // Kennung des Laufs für die Ruhmeshalle (ein Eintrag je Lauf)
   runName: null,        // Name, unter dem der Lauf schon eingetragen ist
   runTime: 0,           // gespielte Zeit des Laufs (s)
@@ -99,6 +101,7 @@ function setState(s) {
   if (s === 'GAME_OVER' && prev !== 'SCORES') g.menuSel.over = 0;
   if (s === 'VICTORY' && prev !== 'SCORES') g.menuSel.victory = 0;
   if (s === 'ENDING') g.menuSel.ending = 0;
+  if (s === 'TIER' && prev === 'SELECT') g.menuSel.tier = Math.max(0, tierList().indexOf(Store.get('baalbarian.startTier', 0)));
   canvas.style.cursor = s === 'PLAYING' ? 'none' : '';   // Zeiger nur in Menüs
 }
 
@@ -206,13 +209,38 @@ function updateSelect() {
     g.hero = g.player.hero;
     Store.set('baalbarian.hero', g.hero);
     Sfx.select();
-    if (g.storyPending) openStory('intro');
-    else openControls('SELECT');
+    if (ngUnlocked() > 0) setState('TIER');   // freigeschaltete NG+-Stufe: erst die Startstufe wählen
+    else beginFromTier(0);
   } else if (Input.wasPressed(KEYS.back)) {
     g.player.hero = g.hero;        // abgebrochen: bisherige Wahl bleibt
     Sfx.select();
     setState('TITLE');
   }
+}
+
+/* ---------- Startstufe wählen (nur mit freigeschalteter NG+-Stufe) ----------
+   Normal = frischer Lauf, NG+N = Lauf beginnt dort mit dem gespeicherten Stand (siehe NG+-Erbe). */
+function tierList() {
+  const list = [0];
+  for (let n = 1; n <= NG_MAX; n++) if (loadNgStart(n)) list.push(n);
+  return list;
+}
+
+// Startstufe festlegen; Storybild nur beim frischen Lauf aus dem Hauptmenü, sonst die Steuerung
+function beginFromTier(tier) {
+  g.startTier = tier;
+  if (g.storyPending && tier === 0) openStory('intro');
+  else { g.storyPending = false; openControls('SELECT'); }
+}
+
+function chooseTier(tier) {
+  Store.set('baalbarian.startTier', tier);
+  Sfx.select();
+  beginFromTier(tier);
+}
+
+function updateTier() {
+  if (menuNav('tier', MENUS.tier()) === 'back') { Sfx.select(); setState('SELECT'); }
 }
 
 /* ---------- Storybilder ----------
@@ -356,14 +384,86 @@ function clearRunWorld() {
   g.bossesSlain = []; g.credits = null;
 }
 
-function resetRun() {
+/* ---------- NG+-Erbe ----------
+   Beim Eintritt in NG+N wird der Stand des Barbaren gespeichert (Segen, Lebensmaximum, Waren, Vorräte, Gold).
+   Ein späterer Lauf kann direkt in dieser Stufe beginnen – mit genau diesem Stand, Punkte ab 0.
+   Neues Erreichen überschreibt den Stand. Testläufe (?ng=…, ?wave=… usw.) speichern nichts. */
+const NG_START_KEY = 'baalbarian.ngStart';
+
+function saveNgStart(n) {
+  if (g.practice || n < 1 || n > NG_MAX) return;
+  const p = g.player, all = Store.get(NG_START_KEY, {}) || {};
+  all[n] = {
+    mods: JSON.parse(JSON.stringify(p.mods)), maxHp: p.maxHp, gear: { ...p.gear },
+    potions: p.potions, phoenix: p.phoenix, dice: p.dice, gold: g.gold,
+    hero: p.hero, gameVersion: GAME_VERSION,
+  };
+  Store.set(NG_START_KEY, all);
+}
+
+// gespeicherter Stand einer Stufe, bereinigt (unbekannte Schlüssel fallen weg); ungültig → null
+function loadNgStart(n) {
+  const all = Store.get(NG_START_KEY, null);
+  const s = all && typeof all === 'object' ? all[n] : null;
+  if (!s || typeof s !== 'object' || !s.mods || typeof s.mods !== 'object') return null;
+  const num = (v, lo = 0) => (Number.isFinite(v) && v >= lo ? v : null);
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const mods = newMods();
+  for (const k of Object.keys(mods)) {
+    if (k === 'stacks' || !own(s.mods, k)) continue;
+    const v = s.mods[k];
+    if (typeof v === typeof mods[k] && (typeof v !== 'number' || Number.isFinite(v))) mods[k] = v;
+  }
+  const st = s.mods.stacks && typeof s.mods.stacks === 'object' ? s.mods.stacks : {};
+  for (const id of Object.keys(BOONS)) if (own(st, id) && num(st[id], 1) !== null) mods.stacks[id] = Math.floor(st[id]);
+  const gear = {}, sg = s.gear && typeof s.gear === 'object' ? s.gear : {};
+  for (const id of SHOP_IDS) if (own(sg, id) && num(sg[id], 1) !== null) gear[id] = Math.floor(sg[id]);
+  const maxHp = num(s.maxHp, 1);
+  if (maxHp === null) return null;
+  return {
+    mods, maxHp, gear,
+    potions: Math.floor(num(s.potions) || 0), phoenix: Math.floor(num(s.phoenix) || 0), dice: Math.floor(num(s.dice) || 0),
+    gold: Math.floor(num(s.gold) || 0),
+  };
+}
+
+// höchste freigeschaltete NG+-Stufe (0 = noch keine)
+function ngUnlocked() {
+  for (let n = NG_MAX; n >= 1; n--) if (loadNgStart(n)) return n;
+  return 0;
+}
+
+// gespeicherten Stand auf den frisch zurückgesetzten Barbaren legen
+function applyNgStart(s) {
+  const p = g.player;
+  p.mods = s.mods; p.maxHp = s.maxHp; p.gear = s.gear;
+  p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(3, s.dice);
+  if (p.mods.stacks.undying) p.mods.undying = true;
+  p.hp = p.maxHp; p.hpLag = p.maxHp;
+  g.gold = s.gold;
+}
+
+// Beginn einer NG+-Stufe: Banner, dann vor der ersten Welle der Händler mit seinen Höllenwaren, das Tor führt in die Ruinen
+function enterNgStage() {
+  g.mosaicT = Render.MOSAIC_DUR;
+  Render.prepare('ruins');
+  g.banners.push({ title: tr('ng.title', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
+  g.wave = 0;
+  g.stage = 'after';
+  g.queue = [];
+  summonMerchant(true);
+}
+
+// tier = gewählte Startstufe (0 = Normal); nur mit gespeichertem Stand, sonst Normal
+function resetRun(tier = 0) {
   g.player.reset();
   clearRunWorld();
   g.score = 0; g.bestMult = 1; g.kills = 0; g.perfectBlocks = 0;
   g.newRecord = false;
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0;
-  g.ng = START_NG; g.clears = START_NG; g.ending = null;
+  const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
+  g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   // Stufe Normal: ein Heiltrank für den Weg
   g.player.potions = Math.min(potionMax(g.player), ngOf(g.ng).potions);
   g.runId = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
@@ -371,6 +471,12 @@ function resetRun() {
   g.forceEvent = START_EVENT;
   g.gold = START_GOLD;
   setState('PLAYING');
+  if (legacy) {
+    applyNgStart(legacy);
+    g.hintT = 0;
+    enterNgStage();
+    return;
+  }
   if (START_CREDITS) { startCredits(START_CREDITS === 2 ? 'ending' : 'normal'); return; }
   if (START_BOSS) {
     // Testlauf: direkt zum Boss des gewählten Abschnitts
@@ -388,19 +494,13 @@ function resetRun() {
 function startNewGamePlus() {
   g.ng = Math.min(NG_MAX, g.ng + 1);
   g.player.carryOver();
+  saveNgStart(g.ng);   // diese Stufe ist ab jetzt als Startpunkt freigeschaltet
   clearRunWorld();
   g.ending = null;
   g.hintT = 0;
   g.newRank = -1;
   setState('PLAYING');
-  g.mosaicT = Render.MOSAIC_DUR;
-  Render.prepare('ruins');
-  g.banners.push({ title: tr('ng.title', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
-  // vor der ersten Welle: der Händler mit seinen Höllenwaren, das Tor führt in die Ruinen
-  g.wave = 0;
-  g.stage = 'after';
-  g.queue = [];
-  summonMerchant(true);
+  enterNgStage();
 }
 
 // Test-Hilfen (zählen nicht für Rekorde): index.html?wave=16 beginnt in Welle 16,
@@ -1018,6 +1118,12 @@ function step(dt) {
       if (g.stateT > 0.2) updateSelect();
       break;
 
+    case 'TIER':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT > 0.2) updateTier();
+      break;
+
     case 'STORY':
       updateStory(dt);
       break;
@@ -1027,9 +1133,9 @@ function step(dt) {
       if (g.stateT <= 0.2) break;
       if (g.controlsFrom === 'SELECT') {
         // vor dem Kampf: ENTER, Wirbel oder Klick startet, sonst nach 15 s von selbst
-        if (Input.wasPressed(KEYS.start) || Controls.pressed('special') || Hits.click('ctrlLinks')) { Sfx.select(); resetRun(); }
-        else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState('SELECT'); }
-        else if (g.stateT > 15 && document.hasFocus()) resetRun();   // ohne Fokus warten, statt unbemerkt loszukämpfen
+        if (Input.wasPressed(KEYS.start) || Controls.pressed('special') || Hits.click('ctrlLinks')) { Sfx.select(); resetRun(g.startTier); }
+        else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState(ngUnlocked() > 0 ? 'TIER' : 'SELECT'); }
+        else if (g.stateT > 15 && document.hasFocus()) resetRun(g.startTier);   // ohne Fokus warten, statt unbemerkt loszukämpfen
       } else if (Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.back) || Hits.click('ctrlLinks')) {
         Sfx.select();
         setState(g.controlsFrom);

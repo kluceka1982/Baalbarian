@@ -2395,6 +2395,33 @@ const Render = (() => {
     text(c, tr(Controls.mode === 'mouse' ? 'select.helpMouse' : 'select.help'), VIEW_W / 2, y0 + ch + 42, { scale: 1, color: '#c8b8a0' });
   }
 
+  // Startstufe nach der Barbarenwahl (nur mit freigeschalteter NG+-Stufe); darunter das Erbe der markierten Stufe
+  function drawTier(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    text(c, tr('tier.title'), VIEW_W / 2, 96, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, 110, 180);
+    text(c, tr('tier.sub'), VIEW_W / 2, 136, { scale: 1, color: '#c8a070' });
+
+    const items = MENUS.tier(), rowH = 40, y0 = 196;
+    band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
+    const yEnd = drawMenu(c, g, t, 'tier', items, VIEW_W / 2, y0, { rowH, minW: 420 });
+
+    const it = items[clamp(g.menuSel.tier || 0, 0, items.length - 1)];
+    const n = it ? it.tier : 0, s = n > 0 ? loadNgStart(n) : null;
+    const pw = 620, ph = 92, px = snap((VIEW_W - pw) / 2), py = snap(yEnd + 20);
+    snesWindow(c, px, py, pw, ph);
+    if (s) {
+      const boons = Object.values(s.mods.stacks).reduce((a, b) => a + b, 0);
+      const gear = Object.keys(s.gear).filter((id) => Number.isFinite(SHOP_ITEMS[id].max)).reduce((a, id) => a + s.gear[id], 0);
+      text(c, tr('ng.sub.' + n), VIEW_W / 2, py + 32, { scale: 1, color: '#ffd9a0' });
+      text(c, tr('tier.legacy', { boons: fmtInt(boons), gear: fmtInt(gear), gold: fmtInt(s.gold), hp: fmtInt(s.maxHp) }), VIEW_W / 2, py + 60, { scale: 1, color: '#d0c0a8' });
+    } else {
+      text(c, tr('tier.fresh'), VIEW_W / 2, py + 32, { scale: 1, color: '#ffd9a0' });
+      text(c, tr('tier.freshSub'), VIEW_W / 2, py + 60, { scale: 1, color: '#d0c0a8' });
+    }
+    text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
+  }
+
   function drawShop(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.6)');
     const p = g.player;
@@ -3427,6 +3454,7 @@ const Render = (() => {
     switch (g.state) {
       case 'TITLE': drawTitle(screen, g, t); break;
       case 'SELECT': drawSelect(screen, g, t); break;
+      case 'TIER': drawTier(screen, g, t); break;
       case 'STORY': drawStory(screen, g, t); break;
       case 'CONTROLS':
         if (g.controlsFrom === 'PAUSED') drawHUD(screen, g, t);
