@@ -183,6 +183,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Bleibt erhalten:** Blutsegen (samt Lebensmaximum), Gold, Ausrüstung, Tränke, Phönixfeder, Würfel und die Punkte. Unbeugsam lädt sich neu auf.
 - **Wird härter:** Gegner und Bosse haben in NG+1 ×1,6 Leben und ×1,35 Schaden, in NG+2 ×2,3 und ×1,7, sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; Bosse holen schneller aus.
 - **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte und Gold zählen ×1,5 bzw. ×2.
+- **Atmosphäre:** In Hart rieselt graue Asche durch einen fahlen Schleier, über dem Horizont flackert Wetterleuchten und fernes Donnergrollen folgt; im Albtraum fällt schwarze Asche, Glutfunken steigen vom Boden auf, Blutnebel kriecht über den Grund, das Licht färbt sich blutig und die Dunkelheit am Bildrand pocht im Takt eines dumpfen Herzschlags.
 - **Händler zum Neubeginn:** Vor der ersten Welle jedes New Game+ steht schon der Händler in der Arena – mit dem Reiter **Höllenwaren**, die es nur in NG+ gibt. Das Tor daneben führt zurück in die Ruinen.
 - **Startpunkt freischalten:** Wer NG+1 bzw. NG+2 erreicht, schaltet die Stufe dauerhaft frei. Gespeichert wird der Stand beim Eintritt: Blutsegen samt Lebensmaximum, gekaufte Waren und ihre Stufen, Tränke, Phönixfedern, Würfel und Gold. Ein neuer Lauf kann dann über die Stufenwahl oder „Erneut kämpfen“ direkt dort beginnen – mit genau diesem Erbe, dem Händler vor der ersten Welle und Punkten ab 0; er zählt normal für Rekord und Ruhmeshalle. Wer die Stufe erneut erreicht, überschreibt das Erbe. Testläufe (`?ng=…`, `?wave=…` usw.) speichern nichts.
 - **Obergrenzen:** Jede NG+-Stufe hebt die Obergrenze jedes stapelbaren Segens und jeder Ware mit Stufen um eins (seltene Segen bleiben einmalig; Trankgürtel, Rabenschwinge und die Höllenwaren haben feste Obergrenzen).
@@ -334,6 +335,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 - Bedienung mit ←/→ bzw. Tab (Reiter), ↑/↓, Maus und Controller; Esc führt zurück in die Pause.
 - Das Pausemenü ist wieder kompakt – die Listen von Segen und Ausrüstung sind in den Status-Bildschirm gewandert.
 - **Statistik** („Buch der Gefallenen“, Hauptmenü nach dem ersten beendeten Lauf): dauerhafte Zähler über alle Läufe in sieben Reitern – Chronik mit Rekorden, Kampf (auch Schaden, Hiebe, Tritte, Blocks, Ausweichen), Bestiarium (alle 20 Gegnerarten), Schicksal (Todesorte, ärgster Feind, Omen), Bosse (Kämpfe, Siegquote, Bestzeit, Niederlagen, Baal je Stufe; unbekannte Bosse verpixelt), Barbaren und Beute. Testläufe zählen nicht; ältere Spielstände übernehmen ihre Rekorde aus der Ruhmeshalle. Export und Import der Ruhmeshalle nehmen die Statistik mit.
+- **Atmosphäre je Stufe:** Hart mit Ascheregen, fahlem Schleier, Wetterleuchten und Donnergrollen, Albtraum mit schwarzer Asche, aufsteigender Glut, Blutnebel, blutigem Licht und einer Dunkelheit, die im Herzschlag pocht.
 
 ### v1.3 – Bazaar of the Damned: neue Waren, mehr Stufen, höhere Preise
 
@@ -691,6 +693,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **Carried over:** blood boons (including max health), gold, gear, potions, Phoenix Feather, dice and your score. Unbroken recharges.
 - **Harder:** foes and bosses have ×1.6 health and ×1.35 damage in NG+1, ×2.3 and ×1.7 in NG+2, are a little faster, come in larger and denser numbers and more often as champions; bosses wind up faster.
 - **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points and gold count ×1.5 and ×2.
+- **Atmosphere:** on Hard, grey ash drifts down through a pallid veil, heat lightning flickers on the horizon and distant thunder follows; on Nightmare, black ash falls, embers rise from the ground, blood mist crawls across the earth, the light turns to blood and the darkness at the edges throbs to a dull heartbeat.
 - **A merchant for the new beginning:** before the first wave of every New Game+ the merchant already stands in the arena – with the **Infernal Wares** tab, sold only in NG+. The gate beside him leads back into the ruins.
 - **Unlocking a starting point:** reaching NG+1 or NG+2 unlocks that tier for good. What you carry as you enter is saved: blood boons including max health, the wares you bought and their ranks, potions, Phoenix Feathers, dice and gold. A new run can then begin right there via the tier choice or “Fight again” – with exactly that legacy, the merchant before the first wave and a score starting at 0; it counts normally for the high score and the Hall of Legends. Reaching the tier again overwrites the legacy. Practice runs (`?ng=…`, `?wave=…` and so on) save nothing.
 - **Caps:** every NG+ level raises the cap of each stackable boon and each ranked ware by one (rare boons stay once-only; Potion Belt, Raven Wing and the infernal wares have fixed caps).
@@ -842,6 +845,7 @@ All versions were renumbered retroactively to this scheme. Commit messages in th
 - Navigate with ←/→ or Tab (tabs), ↑/↓, mouse and controller; Esc returns to the pause menu.
 - The pause menu is compact again – the boon and gear lists have moved to the status screen.
 - **Statistics** (“Book of the Fallen”, main menu after your first finished run): lasting counters across all runs in seven tabs – Chronicle with records, Battle (including damage, strikes, kicks, blocks, evasions), Bestiary (all 20 kinds of foe), Fate (where you fall, your nemesis, omens), Bosses (fights, win rate, best time, defeats, Baal per tier; unknown bosses pixelated), Barbarians and Spoils. Test runs never count; older saves take their records from the Hall of Legends. Exporting and importing the Hall of Legends carries the statistics along.
+- **Atmosphere per tier:** Hard with falling ash, a pallid veil, heat lightning and rolling thunder, Nightmare with black ash, rising embers, blood mist, blood-red light and darkness that throbs with a heartbeat.
 
 #### v1.3 – Bazaar of the Damned: new wares, more ranks, higher prices
 

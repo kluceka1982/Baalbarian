@@ -522,6 +522,80 @@ const Render = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0);
   }
 
+  // Atmosphäre der Schwierigkeitsstufe (NG+1 Hart: Ascheregen, NG+2 Albtraum: Höllenglut);
+  // rein deterministisch über i und t, ohne Zustand
+  // flash = Wetterleuchten am Himmel, bloodFog = roter Bodennebel, beat = Vignette pocht im Herzschlag
+  const TIER_FX = {
+    1: { ash: 54, ashFall: 0.05, ashCol: ['#8a8290', '#bab2bc'], embers: 0, veil: '#d2ccdc', flash: 1, bloodFog: 0, beat: 0 },
+    2: { ash: 44, ashFall: 0.07, ashCol: ['#4a2630', '#7a3a46'], embers: 30, veil: '#d0a4b4', flash: 0, bloodFog: 1, beat: 1 },
+  };
+  let bloodFogLayer = null;       // erst beim ersten Albtraum gebacken
+
+  // Hart: Wetterleuchten – Doppelblitz hinter Bergen und Ruinen (zwischen Himmel und lb.far gezeichnet)
+  function drawTierSky(c, g, t) {
+    const fx = TIER_FX[g.ng];
+    if (!fx || !fx.flash) return;
+    const s = tierFlash(t);
+    const k = s < 0.1 ? 1 : s < 0.2 ? 0.25 : s < 0.32 ? 0.75 : s < 1 ? 0.75 * (1 - (s - 0.32) / 0.68) : 0;
+    if (k <= 0) return;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = '#5a4a78';
+    c.globalAlpha = stepA(k * 0.6);
+    c.fillRect(0, 0, PIX_W, Math.round(PIX_H * 0.38));
+    c.globalAlpha = stepA(k * 0.3);
+    c.fillRect(0, Math.round(PIX_H * 0.38), PIX_W, Math.round(PIX_H * 0.2));
+    c.restore();
+  }
+
+  // Albtraum: Herzschlag – Doppelschlag, dann Abklingen (0 … 1)
+  function heartPulse(t) {
+    const b = tierBeat(t);
+    return b < 0.12 ? 1 : b < 0.28 ? 0.5 : b < 0.4 ? 0.85 : Math.max(0, 0.85 * (1 - (b - 0.4) / 1.6));
+  }
+
+  function drawTierAtmosphere(c, g, t, camX) {
+    const fx = TIER_FX[g.ng];
+    if (!fx) return;
+    const span = VIEW_W + 40, par = camX * 0.4;
+    c.save();
+    c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    // Albtraum: Blutnebel kriecht über den Boden
+    if (fx.bloodFog) {
+      if (!bloodFogLayer) bloodFogLayer = makeLayer(540, 90, bakeFog('#7a0c1a'), null);
+      drawFog(c, t * 0.9, camX, 1.05, GROUND_Y - 14, 0.22, 5, bloodFogLayer);
+    }
+    // Asche rieselt schräg im Wind herab
+    for (let i = 0; i < fx.ash; i++) {
+      const p = (t * (fx.ashFall + (i % 5) * 0.008) + i * 0.173) % 1;
+      const x = ((((i * 151.3) - p * 120 - par + Math.sin(t * 0.7 + i) * 14) % span) + span) % span - 20;
+      c.globalAlpha = stepA(0.9 - p * 0.35);
+      box(c, x, -10 + p * (VIEW_H + 20), i % 3 === 0 ? 2 : 4, i % 4 === 0 ? 4 : 2, fx.ashCol[i % 3 ? 0 : 1]);
+    }
+    // Glutfunken steigen flackernd vom Boden auf
+    for (let i = 0; i < fx.embers; i++) {
+      const p = (t * (0.09 + (i % 4) * 0.02) + i * 0.287) % 1;
+      const x = ((((i * 197.7) + Math.sin(t * 1.3 + i * 2.1) * 22 - par) % span) + span) % span - 20;
+      const flick = (Math.floor(t * 9 + i * 3) % 4) ? 1 : 0.5;
+      c.globalAlpha = stepA((1 - p) * 0.9 * flick);
+      const big = i % 3 === 0;
+      box(c, x, GROUND_Y + 20 - p * (GROUND_Y + 40), big ? 4 : 2, big ? 4 : 2, i % 3 ? '#ff8a32' : '#ffd34a');
+    }
+    // Schleier über dem ganzen Bild
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'multiply';
+    c.fillStyle = fx.veil;
+    c.fillRect(0, 0, PIX_W, PIX_H);
+    c.globalCompositeOperation = 'source-over';
+    // Albtraum: die Dunkelheit pocht im Herzschlag
+    if (fx.beat) {
+      c.globalAlpha = stepA(0.32 + 0.32 * heartPulse(t), 8);
+      c.drawImage(L.vignette.c, 0, 0);
+    }
+    c.restore();
+  }
+
   function flame(c, x, y, rx, h, sway, col) {
     c.fillStyle = col;
     c.beginPath();
@@ -3296,6 +3370,7 @@ const Render = (() => {
     const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha;
     c.drawImage(lb.sky.c, 0, 0);
     if (g.event === 'bloodmoon') drawBloodMoon(c, t, biome);
+    drawTierSky(c, g, t);
     const bx = Math.round(shx * 0.3), by = Math.round(shy * 0.3);
     const farX = Math.round(-camX * PAR_MOUNT / 2) + bx, midX = Math.round(-camX * PAR_RUINS / 2) + bx;
     c.drawImage(lb.far.c, farX, by);
@@ -3348,6 +3423,7 @@ const Render = (() => {
     drawFog(c, t * 1.4, camX, 1.1, GROUND_Y - 10, 0.05 * fogA, 4, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), 0);
+    drawTierAtmosphere(c, g, t, camX);
     if (g.event === 'bloodmoon') {     // rotes Mondlicht über allem
       c.save();
       c.globalCompositeOperation = 'multiply';

@@ -759,6 +759,17 @@ const Sfx = (() => {
       tone({ f: 220.6, dur: 1.4, vol: 0.05, a: 0.005, delay: 0.015 });   // leicht verstimmt: metallisch
       tone({ type: 'sawtooth', f: 55, dur: 1.6, vol: 0.05, lp: 300, a: 0.3, delay: 0.2 });
     },
+    // Hart: fernes Donnergrollen nach dem Wetterleuchten
+    thunder(delay = 0) {
+      noise({ ft: 'lowpass', f: 420, f2: 90, dur: 2.2, vol: 0.16, a: 0.12, delay });
+      noise({ ft: 'lowpass', f: 260, f2: 70, dur: 1.4, vol: 0.1, a: 0.05, delay: delay + 0.35 });
+      tone({ type: 'triangle', f: 46, f2: 34, dur: 1.8, vol: 0.06, a: 0.2, delay });
+    },
+    // Albtraum: dumpfer Herzschlag (lub-dub)
+    heartbeat() {
+      tone({ f: 62, f2: 40, dur: 0.16, vol: 0.16, lp: 220 });
+      tone({ f: 54, f2: 36, dur: 0.2, vol: 0.12, lp: 200, delay: 0.24 });
+    },
     // Knochenwürfel rollen
     dice() {
       [0, 0.06, 0.13, 0.17, 0.24].forEach((d) => noise({ ft: 'bandpass', f: 1800 + Math.random() * 1200, q: 6, dur: 0.03, vol: 0.25, delay: d }));

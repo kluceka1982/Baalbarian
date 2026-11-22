@@ -357,6 +357,16 @@ const NG_PLUS = [
 ];
 const ngOf = (n) => NG_PLUS[Math.max(0, Math.min(NG_MAX, n | 0))];
 
+/* Taktgeber der Stufen-Atmosphäre (reine Funktionen der Spielzeit g.time, damit Bild und Ton gleich laufen):
+   Hart: Wetterleuchten im Zyklus von 22 s, Blitze bei 0 und 9 s · Albtraum: Herzschlag alle 4 s */
+const TIER_FLASH_CYCLE = 22, TIER_FLASH_AT = [0, 9];
+const tierFlash = (t) => {      // Sekunden seit dem letzten Wetterleuchten
+  const p = ((t % TIER_FLASH_CYCLE) + TIER_FLASH_CYCLE) % TIER_FLASH_CYCLE;
+  return p >= TIER_FLASH_AT[1] ? p - TIER_FLASH_AT[1] : p;
+};
+const TIER_BEAT = 4;
+const tierBeat = (t) => ((t % TIER_BEAT) + TIER_BEAT) % TIER_BEAT;   // Sekunden seit dem letzten Herzschlag
+
 // Geschosse fliegen auf Kopfhöhe – Ducken weicht aus. Aussehen je kind (arrow, venom, poison, spear, fire)
 const ARROW = { speed: 430, height: 62 };
 

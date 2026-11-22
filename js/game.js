@@ -1204,6 +1204,11 @@ function step(dt) {
   g.time += dt;
   g.stateT += dt;
   g.mosaicT = Math.max(0, g.mosaicT - dt);
+  // Stufen-Atmosphäre (js/render.js drawTierSky / drawTierAtmosphere): Ton im Takt des Bildes, nur im Kampf
+  if (g.state === 'PLAYING' && !g.player.dead) {
+    if (g.ng === 1 && tierFlash(g.time) < dt) Sfx.thunder(0.8);
+    if (g.ng === 2 && tierBeat(g.time) < dt) Sfx.heartbeat();
+  }
 
   // Während der Namenseingabe sind M, T und C Buchstaben, keine Kürzel
   if (!Input.typing && Controls.pressed('mute')) toggleMute();
