@@ -51,6 +51,7 @@ const g = {
   statusTab: 0, statusSel: 0, statusTop: 0,   // Status-Bildschirm (js/status.js): Reiter, Auswahl, erste sichtbare Zeile
   statsTab: 0,                                // Statistik (js/stats.js): gewählter Reiter
   gaveUp: false,                              // Lauf wurde aufgegeben (Statistik: aufgegeben statt gefallen)
+  lastFoe: null,                              // Gegnerart des letzten Treffers (Statistik: Todesursache)
   mosaicT: 0,                                 // SNES-Mosaik beim Zustandswechsel
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
@@ -543,7 +544,7 @@ function resetRun(tier = 0) {
   g.runName = null; g.runTime = 0;
   g.forceEvent = START_EVENT;
   g.gold = START_GOLD;
-  g.gaveUp = false;
+  g.gaveUp = false; g.lastFoe = null;
   Stats.runStart();     // Testläufe zählen nicht
   setState('PLAYING');
   if (legacy) {
@@ -669,7 +670,7 @@ function waveCleared() {
   p.dot = null; p.slowT = 0;
   // Wellen-Ereignis überstanden: Belohnung (Kopfgeld nur, wenn das Ziel erlegt wurde)
   const ev = waveEvent(g);
-  if (ev) Stats.add('events');   // Ereignis-Welle überstanden
+  if (ev) Stats.event(g.event);   // Ereignis-Welle überstanden
   if (ev && (!ev.bounty || g.bountyCaught)) {
     if (ev.score) addScore(g, ev.score);
     if (ev.bounty) g.bonusBoon = true;
@@ -743,6 +744,7 @@ function startBoss() {
   healPlayer(g, p.maxHp, 18, 1.6);              // vor jedem Boss: volle Heilung
   blowWarhorn();
   g.boss = new Boss(id, g);
+  Stats.bossFight(id);
   g.bossStart = g.runTime;
   g.bossTip = 11;                                // Taktik-Hinweis über der Bossleiste
   g.mosaicT = Render.MOSAIC_DUR;
@@ -1080,7 +1082,7 @@ function updateWorld(dt) {
     }
     const box = { x: a.x - 12, y: a.y - 2, w: 24, h: 4 };
     if (aabb(box, p.hurtbox())) {
-      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow });
+      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow, src: a.src });
       if (r === 'perfect' && p.mods.mirror) {
         a.vx = -a.vx; a.friendly = true; a.life = 3;
         fxText(g, p.x, p.y - 132, tr('fx.reflect'), '#b8cfff', 14, 0.9);

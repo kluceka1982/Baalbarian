@@ -16,10 +16,12 @@ const STATS_COUNTERS = [
   'kills', 'champions', 'bounties', 'wavesCleared', 'flawless', 'events',
   'perfect', 'whirls', 'smashes', 'potions', 'phoenix', 'undying',
   'goldGained', 'goldSpent', 'bought', 'boons', 'dice',
+  'dmgDealt', 'dmgTaken', 'slashes', 'kicks', 'blocks', 'dodges', 'guardsBroken',
 ];
 // Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner
-const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun'];
-const STATS_BOSS = ['kills', 'deaths', 'best'];
+const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills'];
+const STATS_BOSS = ['fights', 'kills', 'deaths', 'best'];
+const STATS_FOE = ['kills', 'champs', 'slew'];   // slew = hat den Barbaren getötet
 const STATS_HERO = ['runs', 'wins', 'kills', 'best', 'time'];
 
 const Stats = (function () {
@@ -33,6 +35,10 @@ const Stats = (function () {
       best: { ...zeros(STATS_BESTS), fastestClear: 0 },
       boss: Object.fromEntries(BOSS_IDS.map((id) => [id, zeros(STATS_BOSS)])),
       hero: Object.fromEntries(HERO_IDS.map((id) => [id, zeros(STATS_HERO)])),
+      foe: Object.fromEntries(Object.keys(ENEMY_TYPES).map((id) => [id, zeros(STATS_FOE)])),
+      biome: zeros(BIOMES.map((b) => b.id)),               // Tode je Abschnitt
+      ev: zeros(Object.keys(WAVE_EVENTS)),                 // überstandene Ereignis-Wellen je Art
+      baal: [0, 0, 0],                                     // Siege über Baal je Stufe (Normal, Hart, Albtraum)
     };
   }
 
@@ -48,6 +54,10 @@ const Stats = (function () {
     take(out.best, s.best, STATS_BESTS.concat(['fastestClear']));
     for (const id of BOSS_IDS) take(out.boss[id], s.boss && s.boss[id], STATS_BOSS);
     for (const id of HERO_IDS) take(out.hero[id], s.hero && s.hero[id], STATS_HERO);
+    for (const id of Object.keys(out.foe)) take(out.foe[id], s.foe && s.foe[id], STATS_FOE);
+    take(out.biome, s.biome, Object.keys(out.biome));
+    take(out.ev, s.ev, Object.keys(out.ev));
+    if (Array.isArray(s.baal)) out.baal = out.baal.map((_, i) => num(s.baal[i]));
     return out;
   }
 
@@ -128,6 +138,28 @@ const Stats = (function () {
       heroAdd('kills');
       if (e.elite) add('champions');
       if (e.bounty) add('bounties');
+      const f = live() && data.foe[e.type];
+      if (f) { f.kills++; if (e.elite) f.champs++; }
+    },
+    // ausgeteilter Schaden (Gegner und Bosse) samt größtem Einzeltreffer
+    hit(dmg) {
+      if (!(dmg > 0)) return;
+      add('dmgDealt', dmg);
+      max('bigHit', Math.round(dmg));
+    },
+    hurt(n) { if (n > 0) add('dmgTaken', n); },
+    whirlEnd(kills) { max('whirlKills', kills); },
+    bossFight(id) {
+      if (!live() || !data.boss[id]) return;
+      data.boss[id].fights++;
+      touch();
+    },
+    // überstandene Ereignis-Welle
+    event(id) {
+      if (!live() || !(id in data.ev)) return;
+      data.c.events++;
+      data.ev[id]++;
+      touch();
     },
     bossKill(id, time) {
       if (!live() || !data.boss[id]) return;
@@ -141,6 +173,7 @@ const Stats = (function () {
       if (!live()) return;
       add('clears');
       heroAdd('wins');
+      data.baal[clamp(g.ng, 0, 2)]++;
       if (g.clears === 1 && g.runTime > 0 && (!data.best.fastestClear || g.runTime < data.best.fastestClear)) data.best.fastestClear = g.runTime;
       max('clearsInRun', g.clears);
       flush();
@@ -150,7 +183,12 @@ const Stats = (function () {
       if (!live()) return;
       if (kind === 'death') add('deaths');
       else if (kind === 'surrender') add('surrenders');
-      if (kind !== 'victory' && g.stage === 'boss' && g.boss && data.boss[g.boss.id]) data.boss[g.boss.id].deaths++;
+      if (kind !== 'victory') {
+        const inBoss = g.stage === 'boss' && g.boss && data.boss[g.boss.id];
+        if (inBoss) data.boss[g.boss.id].deaths++;
+        else if (g.lastFoe && data.foe[g.lastFoe]) data.foe[g.lastFoe].slew++;   // Todesursache: letzter Treffer eines Gegners
+        if (g.biome in data.biome) data.biome[g.biome]++;
+      }
       max('score', g.score);
       max('wave', g.wave);
       max('combo', g.bestMult);
@@ -203,17 +241,24 @@ const STATS_TABS = [
       { id: 'bounties', val: (S) => S.c.bounties },
       { id: 'wavesCleared', val: (S) => S.c.wavesCleared },
       { id: 'flawless', val: (S) => S.c.flawless },
-      { id: 'events', val: (S) => S.c.events },
+      { id: 'dmgDealt', val: (S) => S.c.dmgDealt },
+      { id: 'bigHit', val: (S) => S.best.bigHit },
+      { id: 'whirlKills', val: (S) => S.best.whirlKills },
     ] },
     { col: 1, group: 'art', rows: [
+      { id: 'slashes', val: (S) => S.c.slashes },
+      { id: 'kicks', val: (S) => S.c.kicks },
+      { id: 'blocks', val: (S) => S.c.blocks },
       { id: 'perfect', val: (S) => S.c.perfect },
+      { id: 'dodges', val: (S) => S.c.dodges },
+      { id: 'guardsBroken', val: (S) => S.c.guardsBroken },
       { id: 'whirls', val: (S) => S.c.whirls },
       { id: 'smashes', val: (S) => S.c.smashes },
-      { id: 'potions', val: (S) => S.c.potions },
-      { id: 'phoenix', val: (S) => S.c.phoenix },
-      { id: 'undying', val: (S) => S.c.undying },
+      { id: 'dmgTaken', val: (S) => S.c.dmgTaken },
     ] },
   ] },
+  { id: 'bestiary', table: 'foe' },
+  { id: 'fate', table: 'fate' },
   { id: 'bosses', table: 'boss' },
   { id: 'heroes', table: 'hero' },
   { id: 'spoils', groups: [
@@ -225,9 +270,19 @@ const STATS_TABS = [
     { col: 1, group: 'blood', rows: [
       { id: 'boons', val: (S) => S.c.boons },
       { id: 'dice', val: (S) => S.c.dice },
+      { id: 'potions', val: (S) => S.c.potions },
+      { id: 'phoenix', val: (S) => S.c.phoenix },
+      { id: 'undying', val: (S) => S.c.undying },
     ] },
   ] },
 ];
+
+// Schlüssel mit dem größten Wert (> 0), sonst null – „häufigster Todesort“, „ärgster Feind“
+function statsTop(obj, val = (v) => v) {
+  let best = null, n = 0;
+  for (const k of Object.keys(obj)) if (val(obj[k]) > n) { n = val(obj[k]); best = k; }
+  return best;
+}
 
 // Wert als Text; 0 → „–“ (die Stufe „Normal“ ist ein echter Wert)
 function statsFmt(fmt, v) {

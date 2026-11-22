@@ -348,6 +348,22 @@ const Render = (() => {
     return (portraits[id] = P.cv);
   }
 
+  // nie bekämpfter Boss (Statistik): Bildnis grob verpixelt und fast schwarz verschleiert
+  const veiled = {};
+  function bossPortraitVeiled(id) {
+    if (veiled[id]) return veiled[id];
+    const P = bossPortrait(id), w = P.width, h = P.height, f = 10;
+    const sm = mkCanvas(Math.max(1, Math.ceil(w / f)), Math.max(1, Math.ceil(h / f)));
+    sm.c.imageSmoothingEnabled = true;                 // Farben je Block mitteln
+    sm.c.drawImage(P, 0, 0, sm.cv.width, sm.cv.height);
+    const V = mkCanvas(w, h);
+    V.c.drawImage(sm.cv, 0, 0, w, h);                  // grobe Blöcke (Glättung aus)
+    V.c.globalCompositeOperation = 'source-atop';
+    V.c.fillStyle = 'rgba(22,10,30,0.72)';
+    V.c.fillRect(0, 0, w, h);
+    return (veiled[id] = V.cv);
+  }
+
   function setScale(s) {
     k = Math.max(2, Math.round(s));
     if (!L) bake();
@@ -3120,6 +3136,8 @@ const Render = (() => {
     drawTabs(c, 'statsTab', STATS_TABS.map((tb) => tr('stats.tab.' + tb.id)), sel, lx, ty, lw, th);
     const tab = STATS_TABS[sel], y0 = ty + th + 30;
     if (tab.table === 'boss') drawStatsBosses(c, S, lx, y0, lw);
+    else if (tab.table === 'foe') drawStatsBestiary(c, S, lx, y0, lw);
+    else if (tab.table === 'fate') drawStatsFate(c, S, lx, y0, lw);
     else if (tab.table === 'hero') drawStatsHeroes(c, S, lx, y0, lw);
     else drawStatsGroups(c, S, tab.groups, lx, y0, lw);
 
@@ -3142,7 +3160,7 @@ const Render = (() => {
       grp.rows.forEach((r, i) => {
         const v = r.val(S), txt = statsFmt(r.fmt, v), none = txt === tr('status.none');
         if (i % 2 === 0) fill(c, x, y - 10, cw, 20, '#1e1628');
-        text(c, tr('stats.row.' + r.id), x + 8, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+        text(c, r.label || tr('stats.row.' + r.id), x + 8, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
         text(c, txt, x + cw - 8, y, { scale: 2, align: 'right', baseline: 'middle', color: none ? '#6a6070' : '#f4e4c4' });
         y += RH;
       });
@@ -3156,27 +3174,86 @@ const Render = (() => {
     fill(c, lx, y + 8, lw, 2, '#4a3a50');
   }
 
-  // Bosse: Bildnis, Name, besiegt, Bestzeit, Niederlagen; nie bekämpfte als „???“
+  const statsNone = (str) => str === tr('status.none');
+  const statsVal = (c, str, x, y, sc = 2) => text(c, str, x, y, { scale: sc, align: 'right', baseline: 'middle', color: statsNone(str) ? '#6a6070' : '#f4e4c4' });
+
+  // Bosse: Bildnis, Name, Kämpfe, besiegt, Siegquote, Bestzeit, Niederlagen; nie bekämpfte verpixelt als „???“;
+  // darunter die Siege über Baal je Stufe
   function drawStatsBosses(c, S, lx, y0, lw) {
-    const cKills = lx + 470, cBest = lx + 620, cDeaths = lx + lw - 16, rowH = 50;
-    statsHead(c, [['stats.col.boss', lx + 80, 'left'], ['stats.col.slain', cKills, 'right'], ['stats.col.bestTime', cBest, 'right'], ['stats.col.deaths', cDeaths, 'right']], y0 - 6, lx, lw);
+    const cols = { fights: lx + 420, slain: lx + 500, rate: lx + 586, bestTime: lx + 690, deaths: lx + lw - 16 };
+    statsHead(c, [['stats.col.boss', lx + 80, 'left'], ...Object.entries(cols).map(([k, x]) => ['stats.col.' + k, x, 'right'])], y0 - 6, lx, lw);
+    const rowH = 44;
     BOSS_IDS.forEach((id, i) => {
-      const b = S.boss[id], seen = b.kills > 0 || b.deaths > 0;
-      const y = y0 + 32 + i * rowH;
+      const b = S.boss[id], seen = b.fights > 0 || b.kills > 0 || b.deaths > 0;
+      const y = y0 + 28 + i * rowH;
       if (i % 2 === 0) fill(c, lx, y - rowH / 2 + 2, lw, rowH - 4, '#1e1628');
-      // Bildnis auf 44 × 44 eingepasst
-      const P = bossPortrait(id), k = Math.min(44 / P.width, 44 / P.height);
+      // Bildnis auf 38 × 38 eingepasst
+      const P = seen ? bossPortrait(id) : bossPortraitVeiled(id), k = Math.min(38 / P.width, 38 / P.height);
       c.save();
       c.imageSmoothingEnabled = false;
-      if (!seen) c.globalAlpha = 0.18;
       c.drawImage(P, snap(lx + 40 - P.width * k / 2), snap(y - P.height * k / 2), Math.round(P.width * k), Math.round(P.height * k));
       c.restore();
       text(c, seen ? tr('boss.' + id) : tr('stats.unknown'), lx + 80, y, { scale: 2, align: 'left', baseline: 'middle', color: !seen ? '#5a5060' : b.kills ? '#ffd9a0' : '#d0c0a8' });
-      const val = (s, x) => text(c, s, x, y, { scale: 2, align: 'right', baseline: 'middle', color: s === tr('status.none') ? '#6a6070' : '#f4e4c4' });
-      val(statsFmt('int', b.kills), cKills);
-      val(statsFmt('time', b.best), cBest);
-      val(statsFmt('int', b.deaths), cDeaths);
+      const fights = Math.max(b.fights, b.kills + b.deaths);   // Altstände ohne Kampfzähler
+      statsVal(c, statsFmt('int', fights), cols.fights, y);
+      statsVal(c, statsFmt('int', b.kills), cols.slain, y);
+      statsVal(c, fights ? tr('opt.percent', { n: fmtInt(100 * b.kills / fights) }) : tr('status.none'), cols.rate, y);
+      statsVal(c, statsFmt('time', b.best), cols.bestTime, y);
+      statsVal(c, statsFmt('int', b.deaths), cols.deaths, y);
     });
+    // Baal gestürzt je Stufe
+    const by = y0 + 28 + BOSS_IDS.length * rowH + 4;
+    const parts = S.baal.map((n, i) => tr('diff.' + i) + ' ' + (n ? fmtInt(n) : tr('status.none')));
+    text(c, tr('stats.baalTiers', { list: parts.join('  ·  ') }), lx + lw / 2, by, { scale: 1, baseline: 'middle', color: '#c8b8a0' });
+  }
+
+  // Bestiarium: je Abschnitt seine vier Gegner – erschlagen, Champions, hat dich getötet; nie begegnete als „???“
+  function drawStatsBestiary(c, S, lx, y0, lw) {
+    const gap = 40, cw = Math.floor((lw - gap) / 2), RH = 16;
+    const split = Math.ceil(BIOMES.length / 2);
+    for (let col = 0; col < 2; col++) {
+      const x = lx + col * (cw + gap);
+      const cx = { kills: x + cw - 156, champs: x + cw - 82, slew: x + cw - 6 };
+      // Spaltenköpfe
+      text(c, tr('stats.col.foe'), x + 6, y0 - 6, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+      for (const [k, cxx] of Object.entries(cx)) text(c, tr('stats.col.' + k), cxx, y0 - 6, { scale: 1, align: 'right', baseline: 'middle', color: '#9a8fa0' });
+      fill(c, x, y0 + 2, cw, 2, '#4a3a50');
+      let y = y0 + 20;
+      for (const B of BIOMES.slice(col * split, col * split + split)) {
+        text(c, tr('biome.' + B.id), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
+        y += RH;
+        ROLES.forEach((role, i) => {
+          const type = B.roster[role], f = S.foe[type], met = f.kills > 0 || f.slew > 0;
+          if (i % 2 === 0) fill(c, x, y - 7, cw, 14, '#1e1628');
+          text(c, met ? tr('enemy.' + type) : tr('stats.unknown'), x + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: met ? '#d0c0a8' : '#5a5060' });
+          statsVal(c, statsFmt('int', f.kills), cx.kills, y, 1);
+          statsVal(c, statsFmt('int', f.champs), cx.champs, y, 1);
+          const sl = statsFmt('int', f.slew);
+          text(c, sl, cx.slew, y, { scale: 1, align: 'right', baseline: 'middle', color: statsNone(sl) ? '#6a6070' : '#ff8a6a' });
+          y += RH;
+        });
+        y += 6;
+      }
+    }
+  }
+
+  // Schicksal: Tode je Abschnitt mit häufigstem Todesort und ärgstem Feind · überstandene Omen je Art
+  function drawStatsFate(c, S, lx, y0, lw) {
+    const top = statsTop(S.biome), foe = statsTop(S.foe, (f) => f.slew);
+    drawStatsGroups(c, S, [
+      { col: 0, group: 'deaths', rows: BIOMES.map((B) => ({ label: tr('biome.' + B.id), val: (D) => D.biome[B.id] })) },
+      { col: 1, group: 'omens', rows: Object.keys(WAVE_EVENTS).map((id) => ({ label: tr('event.' + id), val: (D) => D.ev[id] })) },
+    ], lx, y0, lw);
+    // Spitzenreiter unter der linken Spalte
+    const cw = Math.floor((lw - 40) / 2);
+    let y = y0 + 25 + BIOMES.length * 22 + 14;
+    const line = (key, val) => {
+      text(c, tr(key), lx + 8, y, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+      text(c, val || tr('status.none'), lx + cw - 8, y, { scale: 1, align: 'right', baseline: 'middle', color: val ? '#ff8a6a' : '#6a6070' });
+      y += 20;
+    };
+    line('stats.deadliestPlace', top && tr('biome.' + top));
+    line('stats.worstFoe', foe && tr('enemy.' + foe));
   }
 
   // Barbaren: Symbol, Name und Beiname, Läufe, Siege, Gegner, Bestpunkte, Spielzeit

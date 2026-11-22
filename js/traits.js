@@ -50,13 +50,13 @@ const SLOW = { factor: 0.5 };
 const trait = (e) => (e.bounty ? null : TRAITS[e.type] || null);
 
 // Gift oder Brand am Barbaren: Schaden über Zeit in ganzen Punkten (Player.update)
-function afflict(g, kind, t, dps) {
+function afflict(g, kind, t, dps, src) {
   const p = g.player;
   if (p.dead) return;
   if (p.buffs.ward) { wardOff(g); return; }     // Bannsiegel
   dps *= p.mods.dotTaken;                         // Salamanderhaut
-  if (p.dot && p.dot.kind === kind) { p.dot.t = Math.max(p.dot.t, t); return; }
-  p.dot = { kind, t, dps, acc: 0, shown: 0 };
+  if (p.dot && p.dot.kind === kind) { p.dot.t = Math.max(p.dot.t, t); if (src) p.dot.src = src; return; }
+  p.dot = { kind, t, dps, acc: 0, shown: 0, src: src || null };   // src = Gegnerart (Statistik)
   fxText(g, p.x, p.y - 120, tr(kind === 'fire' ? 'fx.burning' : 'fx.poisoned'), kind === 'fire' ? '#ffa040' : '#b8ff7a', 14, 0.9);
   Sfx[kind === 'fire' ? 'burn' : 'poison']();
 }
@@ -80,19 +80,19 @@ function updateLob(g, a, dt) {
   if (a.y < GROUND_Y - 4 && a.life > 0) return;
   a.dead = true;
   if (a.land === 'puddle') {
-    g.hazards.push({ kind: 'puddle', x: a.x, t: 0, life: HAZARD.puddle.life });
+    g.hazards.push({ kind: 'puddle', x: a.x, t: 0, life: HAZARD.puddle.life, src: a.src });
     fxBurst(g, a.x, GROUND_Y - 4, { n: 14, jx: 20, colors: ['#8a3ac8', '#d090ff', '#3a1450'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 180], life: [0.3, 0.6], grav: 700 });
     Sfx.poison();
   } else {
-    g.hazards.push({ kind: 'bomb', x: a.x, t: 0, fuse: HAZARD.bomb.fuse, r: HAZARD.bomb.r, dmg: a.dmg });
+    g.hazards.push({ kind: 'bomb', x: a.x, t: 0, fuse: HAZARD.bomb.fuse, r: HAZARD.bomb.r, dmg: a.dmg, src: a.src });
     Sfx.fuse();
   }
 }
 
 // Explosion: trifft den Barbaren im Radius (unblockbar, die Rolle schützt)
-function explode(g, x, r, dmg, colors) {
+function explode(g, x, r, dmg, colors, src) {
   const p = g.player;
-  if (!p.dead && Math.abs(p.x - x) < r + p.w / 2 && p.y > GROUND_Y - r - 60) damagePlayer(g, dmg, x, { unblockable: true });
+  if (!p.dead && Math.abs(p.x - x) < r + p.w / 2 && p.y > GROUND_Y - r - 60) damagePlayer(g, dmg, x, { unblockable: true, src });
   fxBurst(g, x, GROUND_Y - 20, { n: 40, jx: 10, jy: 10, colors, angle: -Math.PI / 2, spread: Math.PI * 2, speed: [80, 320], life: [0.3, 0.8], size: [1.5, 3.5], grav: 300, add: true, ground: false });
   fxBurst(g, x, GROUND_Y, { n: 16, jx: r * 0.6, colors: ['#3a3040', '#5a5060', '#2a2428'], angle: -Math.PI / 2, spread: 1.2, speed: [60, 200], life: [0.4, 0.9], grav: 500 });
   addShake(g, 9);
@@ -108,21 +108,21 @@ function updateHazards(g, dt) {
         h.x += h.dir * HAZARD.wave.speed * dt;
         if (Math.random() < dt * 40) fxBurst(g, h.x, GROUND_Y, { n: 1, jx: 8, colors: ['#5a3a1e', '#8a6a3a', '#3a2a14'], angle: -Math.PI / 2, spread: 0.8, speed: [60, 160], life: [0.25, 0.5], size: [1.5, 3], grav: 700 });
         if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 22 + p.w / 2 && p.y > GROUND_Y - 26) {
-          if (damagePlayer(g, h.dmg, h.x - h.dir * 40, { unblockable: true }) !== 'ignored') h.hit = true;
+          if (damagePlayer(g, h.dmg, h.x - h.dir * 40, { unblockable: true, src: h.src }) !== 'ignored') h.hit = true;
         }
         if (h.t > HAZARD.wave.life || h.x < Arena.l || h.x > Arena.r) h.dead = true;
         break;
       }
       case 'puddle':        // Giftlache: vergiftet, solange man darin steht
-        if (!p.dead && p.onGround && Math.abs(p.x - h.x) < HAZARD.puddle.w / 2) afflict(g, 'poison', 0.8, HAZARD.puddle.dps);
+        if (!p.dead && p.onGround && Math.abs(p.x - h.x) < HAZARD.puddle.w / 2) afflict(g, 'poison', 0.8, HAZARD.puddle.dps, h.src);
         if (Math.random() < dt * 6) fxBurst(g, h.x + rand(-36, 36), GROUND_Y - 2, { n: 1, colors: ['#d090ff', '#8a3ac8'], angle: -Math.PI / 2, spread: 0.4, speed: [10, 40], life: [0.3, 0.6], size: [1, 2], grav: -20, ground: false });
         if (h.t > h.life) h.dead = true;
         break;
       case 'bomb':          // Bombe des Speerwerfers: Lunte, dann Explosion
-        if (h.t >= h.fuse) { explode(g, h.x, h.r, h.dmg, ['#ffd34a', '#ff7a2a', '#ffffff', '#c83a14']); h.dead = true; }
+        if (h.t >= h.fuse) { explode(g, h.x, h.r, h.dmg, ['#ffd34a', '#ff7a2a', '#ffffff', '#c83a14'], h.src); h.dead = true; }
         break;
       case 'blast':         // Feuerimp: glüht nach und zerplatzt
-        if (h.t >= h.fuse) { explode(g, h.x, h.r, h.dmg, ['#ff7a2a', '#ffb35a', '#ff3c14', '#ffe080']); h.dead = true; }
+        if (h.t >= h.fuse) { explode(g, h.x, h.r, h.dmg, ['#ff7a2a', '#ffb35a', '#ff3c14', '#ffe080'], h.src); h.dead = true; }
         break;
       case 'crater':        // Glutkrater des Barbaren (Blutsegen): versengt Gegner, die darin stehen
         for (const e of g.enemies) {
@@ -149,7 +149,7 @@ function updateHazards(g, dt) {
           h.lit = true;
           Sfx.pillar();
           addShake(g, 4);
-          if (!p.dead && Math.abs(p.x - h.x) < HAZARD.pillar.w / 2 + p.w / 2) damagePlayer(g, h.dmg, h.x, { unblockable: true });
+          if (!p.dead && Math.abs(p.x - h.x) < HAZARD.pillar.w / 2 + p.w / 2) damagePlayer(g, h.dmg, h.x, { unblockable: true, src: h.src });
         }
         if (h.lit && Math.random() < dt * 60) fxBurst(g, h.x + rand(-16, 16), GROUND_Y - rand(0, 140), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [80, 200], life: [0.2, 0.5], size: [1.5, 3], grav: -100, add: true, ground: false });
         if (h.t >= HAZARD.pillar.warn + HAZARD.pillar.burn) h.dead = true;
@@ -208,7 +208,7 @@ const TRAITS = {
     beginAttack(e, g) {
       if (e.special !== 'stomp') return false;
       e.attackHit = true;
-      g.hazards.push({ kind: 'wave', x: e.x + e.facing * 40, dir: e.facing, t: 0, dmg: Math.round(e.dmg * 0.7) });
+      g.hazards.push({ kind: 'wave', x: e.x + e.facing * 40, dir: e.facing, t: 0, dmg: Math.round(e.dmg * 0.7), src: e.type });
       fxBurst(g, e.x + e.facing * 30, GROUND_Y, { n: 20, jx: 20, colors: ['#5a3a1e', '#8a6a3a', '#3a2a14'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 240], life: [0.3, 0.7], size: [1.5, 3.5], grav: 700 });
       addShake(g, 7);
       Sfx.stomp();
@@ -389,7 +389,7 @@ const TRAITS = {
   // Feuerimp – Feuertod: zerplatzt kurz nach dem Tod
   imp: {
     onDeath(e, g) {
-      g.hazards.push({ kind: 'blast', x: e.x, t: 0, fuse: HAZARD.blast.fuse, r: HAZARD.blast.r, dmg: Math.round(e.dmg * 1.2) });
+      g.hazards.push({ kind: 'blast', x: e.x, t: 0, fuse: HAZARD.blast.fuse, r: HAZARD.blast.r, dmg: Math.round(e.dmg * 1.2), src: e.type });
       Sfx.fuse();
     },
   },
@@ -402,7 +402,7 @@ const TRAITS = {
       }
     },
     onShield(e, g, kind) {
-      if (kind === 'slash') afflict(g, 'fire', 2, 3);
+      if (kind === 'slash') afflict(g, 'fire', 2, 3, e.type);
     },
   },
 
@@ -411,7 +411,7 @@ const TRAITS = {
     beginAttack(e, g, p) {
       if (e.attackN % 2) return false;
       e.attackHit = true;
-      g.hazards.push({ kind: 'pillar', x: p.x, t: 0, dmg: Math.round(e.dmg * 1.1) });
+      g.hazards.push({ kind: 'pillar', x: p.x, t: 0, dmg: Math.round(e.dmg * 1.1), src: e.type });
       Sfx.shoot('fire');
       return true;
     },

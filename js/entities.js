@@ -103,7 +103,9 @@ class Player {
     if (d.acc >= 1) {
       const n = Math.floor(d.acc);
       d.acc -= n;
+      Stats.hurt(Math.min(n, this.hp));
       this.hp -= n; d.shown += n;
+      if (d.src) g.lastFoe = d.src;   // Gift/Brand: Quelle als Todesursache
       this.calmT = 0;
       g.waveDamaged = true;
       if (Math.random() < 0.6) {
@@ -351,6 +353,7 @@ class Player {
       dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy * this.outMul),
       kb: base.kb * (type === 'kick' ? m.kickKb : 1) };
     this.attack = { type, t: 0, cfg, hit: new Set(), swung: false };
+    Stats.add(type === 'kick' ? 'kicks' : 'slashes');
   }
 
   updateAttack(dt, g) {
@@ -461,6 +464,7 @@ class Player {
       w.idx++;
     }
     if (w.t >= WHIRL.duration) {
+      Stats.whirlEnd(w.kills);
       if (w.kills >= 3) {
         addScore(g, 200);
         fxText(g, this.x, this.y - 130, tr('fx.multiKill'), '#ffd34a', 18, 1.4);
@@ -738,6 +742,7 @@ function spawnProjectile(g, e) {
     dmg: e.dmg,
     life: 4,
     dead: false,
+    src: e.type,          // Gegnerart (Todesursache in der Statistik)
   };
   g.arrows.push(a);
   return a;

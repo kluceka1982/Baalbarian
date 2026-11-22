@@ -45,6 +45,7 @@ function playerAttack(g, p, a) {
       }
       // Tritt bricht die Deckung
       e.shieldBroken = 2.6;
+      Stats.add('guardsBroken');
       fxSparks(g, sx, sy, dir, ['#ffb35a', '#ffffff', '#ff7a2a'], 14);
       fxText(g, e.x, e.y - e.h - 30, tr('fx.shieldBroken'), '#ffb35a', 15, 1.1);
       Sfx.shieldBreak();
@@ -96,6 +97,7 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   }
   g.comboHits++;
   g.bestMult = Math.max(g.bestMult, comboMult(g));
+  Stats.hit(dmg);
 
   const hx = e.x - dir * e.w * 0.2, hy = e.y - e.h * 0.62;
   fxBurst(g, hx, hy, {
@@ -226,12 +228,16 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     // durch die Rolle ausgewichen (auch unblockbaren Hieben)
     if (!p.dodge.dodged) {
       p.dodge.dodged = true;
+      Stats.add('dodges');
       fxText(g, p.x, p.y - 80, tr('fx.dodged'), '#c8e8b8', 13, 0.7);
     }
     return 'ignored';
   }
 
   amount = Math.max(1, Math.round(amount * p.mods.dmgTaken * (p.buffs.stoneskin ? 0.8 : 1)));   // Kettenpanzer, Steinhautsalbe
+  // Todesursache für die Statistik: Gegnerart des Angreifers bzw. seines Geschosses / seiner Falle
+  const foe = opts.src || (opts.attacker instanceof Enemy ? opts.attacker.type : null);
+  if (foe) g.lastFoe = foe;
   p.calmT = 0;
   const fromDir = srcX >= p.x ? 1 : -1;
   const frontal = fromDir === p.facing;
@@ -261,6 +267,8 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     }
     if (p.spendStamina(STAMINA.cost * p.mods.blockCost)) {
       const chip = Math.max(1, Math.round(amount * (1 - PLAYER.blockReduce) * p.mods.blockChip));
+      Stats.add('blocks');
+      Stats.hurt(Math.min(chip, p.hp));   // nur echter Lebensverlust zählt
       p.hp -= chip;
       p.blockFlash = 0.18;
       Sfx.block();
@@ -284,6 +292,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   }
 
   // voller Treffer
+  Stats.hurt(Math.min(amount, p.hp));
   p.hp -= amount;
   p.invuln = PLAYER.invuln;
   p.hurtT = 0.25;

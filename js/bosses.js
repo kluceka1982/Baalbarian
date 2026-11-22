@@ -153,6 +153,7 @@ function bossDamage(g, b, dmg, x, y, kind) {
   if (!b || b.mode !== 'fight' || b.dead) return false;
   dmg = Math.max(1, Math.round(dmg));
   b.hp -= dmg;
+  Stats.hit(dmg);
   b.flash = 0.1;
   g.comboHits++;
   g.bestMult = Math.max(g.bestMult, comboMult(g));
@@ -1128,6 +1129,7 @@ function hydraHit(g, b, h, dmg, kind) {
     bossDamage(g, b, amt, h.x, h.y, kind);
   } else {
     h.hp -= dmg;
+    Stats.hit(dmg);
     bossHitFx(g, b, dmg, h.x, h.y, kind);
     g.comboHits++;
     if (h.hp <= 0) hydraSever(g, b, h);
@@ -1201,7 +1203,7 @@ function vharogShriek(g, b) {
 function damagePlayerImmune(g) {
   const p = g.player;
   if (p.dodgeInvuln) {
-    if (!p.dodge.dodged) { p.dodge.dodged = true; fxText(g, p.x, p.y - 80, tr('fx.dodged'), '#c8e8b8', 13, 0.7); }
+    if (!p.dodge.dodged) { p.dodge.dodged = true; Stats.add('dodges'); fxText(g, p.x, p.y - 80, tr('fx.dodged'), '#c8e8b8', 13, 0.7); }
     return true;
   }
   return p.invuln > 0 || p.whirl || p.smashInvuln;
