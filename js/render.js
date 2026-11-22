@@ -3157,7 +3157,7 @@ const Render = (() => {
       text(c, tr('stats.group.' + grp.group), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
       fill(c, x, y + 8, cw, 2, '#4a3a50');
       y += 25;
-      grp.rows.forEach((r, i) => {
+      grp.rows.filter((r) => !r.show || r.show(S)).forEach((r, i) => {   // show: Zeile erst unter Bedingung (wahres Ende)
         const v = r.val(S), txt = statsFmt(r.fmt, v), none = txt === tr('status.none');
         if (i % 2 === 0) fill(c, x, y - 10, cw, 20, '#1e1628');
         text(c, r.label || tr('stats.row.' + r.id), x + 8, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });

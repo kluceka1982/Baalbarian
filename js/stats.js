@@ -88,6 +88,9 @@ const Stats = (function () {
   let data = clean(stored);
   let dirty = false;
   if (!data) { data = migrate(); Store.set(STATS_KEY, data); }
+  // wahres Ende schon vor der Statistik gewählt: mindestens einmal gezählt (sonst bliebe die Zeile verborgen)
+  const trueEnd = Store.get('baalbarian.trueEnd', null);
+  if ((trueEnd === 'throne' || trueEnd === 'shatter') && !data.c[trueEnd]) { data.c[trueEnd] = 1; Store.set(STATS_KEY, data); }
 
   // Testläufe zählen nie (g gibt es erst ab js/game.js – gezählt wird nur zur Laufzeit)
   const live = () => typeof g !== 'undefined' && !g.practice;
@@ -219,8 +222,9 @@ const STATS_TABS = [
       { id: 'surrenders', val: (S) => S.c.surrenders },
       { id: 'clears', val: (S) => S.c.clears },
       { id: 'time', fmt: 'time', val: (S) => S.c.time },
-      { id: 'throne', val: (S) => S.c.throne },
-      { id: 'shatter', val: (S) => S.c.shatter },
+      // wahres Ende: erst sichtbar, wenn es einmal gewählt wurde (verrät es nicht vorab)
+      { id: 'throne', val: (S) => S.c.throne, show: (S) => S.c.throne > 0 },
+      { id: 'shatter', val: (S) => S.c.shatter, show: (S) => S.c.shatter > 0 },
     ] },
     { col: 1, group: 'records', rows: [
       { id: 'score', val: (S) => S.best.score },
