@@ -244,7 +244,7 @@ function bossWhirl(g, p) {
   for (const part of b.parts()) {
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x, dy = clamp(cy, part.y, part.y + part.h) - cy;
     if (Math.abs(dx) > rad || Math.abs(dy) > rad) continue;
-    return bossPartHit(g, b, part, WHIRL.dmg, 'whirl', dx >= 0 ? 1 : -1) === 'hit';
+    return bossPartHit(g, b, part, p.whirlDmg, 'whirl', dx >= 0 ? 1 : -1) === 'hit';
   }
   return false;
 }
@@ -258,7 +258,7 @@ function bossSmash(g, p, rad) {
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x;
     if (Math.abs(dx) > rad) continue;
     if (part.smash) { part.smash(g); return true; }
-    return bossPartHit(g, b, part, SMASH.dmg, 'smash', dx >= 0 ? 1 : -1) === 'hit';
+    return bossPartHit(g, b, part, p.smashDmg, 'smash', dx >= 0 ? 1 : -1) === 'hit';
   }
   return false;
 }
@@ -447,8 +447,7 @@ function updateBossHazard(g, h, dt) {
       break;
     case 'webzone':       // Netzteppich am Boden: verlangsamt
       if (!p.dead && p.onGround && Math.abs(p.x - h.x) < 56) {
-        if (p.slowT <= 0) fxText(g, p.x, p.y - 124, tr('fx.slowed'), '#e8e8f0', 13, 0.8);
-        p.slowT = Math.max(p.slowT, 0.3);
+        slowPlayer(g, 0.3, 13, 0.8);
       }
       if (h.t > h.life) h.dead = true;
       break;

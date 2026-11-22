@@ -19,7 +19,10 @@ function newMods() {
     killHeal: 0, energyGain: 1, perfectWindow: 0, waveHeal: 0.15, speed: 1,
     whirlRadius: 1, whirlHits: 3,
     smashCdCut: 0, smashRadius: 1, magma: false,   // Erdspalter: Abklingzeit −s, Reichweite, Glutkrater
-    dmgTaken: 1, regen: 0,   // Händler: Kettenpanzer, Trollblut (js/shop.js)
+    // Händler (js/shop.js): Kettenpanzer, Trollblut, Sturmrune, Bebenstein, Rabenschwinge, Salamanderhaut,
+    // Alchemistenkessel, Geierkralle, Höllenstahl/Blutpakt (allDmg), Dornenpanzer, Seelenkäfig, Ewige Glut
+    dmgTaken: 1, regen: 0, whirlDmg: 1, smashDmg: 1, jump: 1, dotTaken: 1, potionHeal: 0,
+    goldMul: 1, magnet: 0, allDmg: 1, thorns: 0, soulPotion: false, phoenixMax: 1,
     mirror: false, quake: false, undying: false, frenzy: 0, execute: 0,
     stacks: {},            // id → wie oft gewählt
   };

@@ -53,6 +53,8 @@ const trait = (e) => (e.bounty ? null : TRAITS[e.type] || null);
 function afflict(g, kind, t, dps) {
   const p = g.player;
   if (p.dead) return;
+  if (p.buffs.ward) { wardOff(g); return; }     // Bannsiegel
+  dps *= p.mods.dotTaken;                         // Salamanderhaut
   if (p.dot && p.dot.kind === kind) { p.dot.t = Math.max(p.dot.t, t); return; }
   p.dot = { kind, t, dps, acc: 0, shown: 0 };
   fxText(g, p.x, p.y - 120, tr(kind === 'fire' ? 'fx.burning' : 'fx.poisoned'), kind === 'fire' ? '#ffa040' : '#b8ff7a', 14, 0.9);

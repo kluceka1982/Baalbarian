@@ -778,6 +778,7 @@ const Render = (() => {
     k: INK, y: '#ffd34a', Y: '#fff0a0', o: '#b07a28', g: '#7ad07a', G: '#c8ffb0', d: '#2a6a2a',
     w: '#ffffff', s: '#c8ccd8', S: '#7a8090', b: '#7a5232', r: '#c83a2a', R: '#ff7a5a', m: '#6a1010',
     f: '#ff9a3a', F: '#ffe080', e: '#e8e0c8', E: '#a89e88', h: '#a8c84a', H: '#e0f090', v: '#4a6a20', t: '#9ad0e0',
+    p: '#c88aff', P: '#6a2a9a', n: '#4a3020',
   };
   const ICONS = {
     coin: ['..kkkk..', '.kyYyyk.', 'kyYyyyok', 'kyYyyyok', 'kyyyyyok', 'kyyyyook', '.kooook.', '..kkkk..'],
@@ -789,6 +790,26 @@ const Render = (() => {
     phoenix: ['......kk', '.....kFk', '....kfFk', '...kfFk.', '..krfFk.', '..krfk..', '.krfk...', '.krfk...', 'kmrk....', 'kbk.....', 'kk......'],
     relic: ['.kk...kk.', 'kRrk.kRrk', 'kRrrkrrrk', 'krrrrrrmk', '.krrrrmk.', '..krrmk..', '...kmk...', '....k....'],
     dice: ['kkkkkkkk', 'keeeeeEk', 'kekeeeEk', 'keeeeeEk', 'keeekeEk', 'keeeeeEk', 'keeeekEk', 'kEEEEEEk', 'kkkkkkkk'],
+    // Waren der Reiter (js/shop.js)
+    warpaint: ['..r...r..', '..kr.rk..', '.kkkkkkk.', 'kRRrRrRRk', 'kbbbbbbbk', 'kbnbbbbnk', '.kbbbbbk.', '..kkkkk..'],
+    warhorn: ['kk......', 'kEk.....', '.kek....', '.keEk..k', '..keEkkk', '..keeEEk', '...keeEk', '....kkkk'],
+    ward: ['..kkkk..', '.kppppk.', 'kpPkkPpk', 'kpkppkpk', 'kpkppkpk', 'kpPkkPpk', '.kppppk.', '..kkkk..'],
+    heart: ['.kk...kk.', 'kbbk.kbbk', 'kbrrkrrbk', 'kbrRrrrbk', '.kbrrrbk.', '..kbrbk..', '...kbk...', '....k....'],
+    boots: ['.kkkk...', '.kbbk...', '.kbbk...', '.kbbk...', '.kbnbk..', '.kbbbbkk', 'kbbbbbbk', 'kSSSSSSk', '.kkkkkk.'],
+    bracers: ['.kkkkk.', 'kssSssk', 'kbbbbbk', 'kssSssk', 'kbbbbbk', 'kssSssk', '.kkkkk.'],
+    salamander: ['kkkkkkk', 'kfFfFfk', 'kfffffk', 'kFfFfFk', 'kfffffk', '.kfFfk.', '..kfk..', '...k...'],
+    belt: ['.kk......', 'kgGk.....', 'kggk.....', 'kkkkkkkkk', 'bbkyyyykb', 'bbkykkykb', 'bbkyyyykb', 'kkkkkkkkk'],
+    brew: ['.g..G..g.', '..G..g...', 'kkkkkkkkk', 'kSgggggSk', 'kSSSSSSSk', 'kSSSSSSSk', '.kSSSSSk.', '.k.kkk.k.'],
+    stormrune: ['.kkkkk.', 'kSSSSSk', 'kSSStSk', 'kSSttSk', 'kSttSSk', 'kStSSSk', 'kSSSSSk', '.kkkkk.'],
+    quakestone: ['..kkkk..', '.kSSSSk.', 'kSSfSSSk', 'kSSSfSSk', 'kSSfSSSk', 'kSSSfSSk', '.kSSSSk.', '..kkkk..'],
+    ravenwing: ['......kk', '....kkSk', '...kSEk.', '..kSkEk.', '.kSkEk..', 'kSkEk...', 'kkEk....', '.kk.....'],
+    greed: ['..kk....', '.kyyk...', '.kyyk...', 'kyyyyk..', 'kyYyyyk.', 'kykykyyk', 'kk.k.kyk', '......k.'],
+    hellsteel: ['...k...', '..kRk..', '..krk..', '..kRk..', '..krk..', '..kRk..', '..krk..', 'kkkpkkk', 'kpppppk', '..kmk..', '..kmk..', '..kpk..', '...k...'],
+    thorns: ['k.k.k.k.k', 'kkkkkkkkk', 'kSSkkkSSk', 'kSSSSSSSk', 'kkSSpSSkk', '.kSpPpSk.', '.kSSpSSk.', '.kSSSSSk.', '.kkkkkkk.'],
+    soulcage: ['...kk...', '..kSSk..', '.kSkkSk.', 'kSkppkSk', 'kSpPPpSk', 'kSkppkSk', 'kSkkkkSk', 'kSSSSSSk', 'kkkkkkkk'],
+    embers: ['...k....', '..kfk...', '..kfk.k.', '.kfFfkfk', '.kfFFfFk', 'kfFYFFfk', 'kfFYYFfk', '.kfFFfk.', '..kkkk..'],
+    forbidden: ['.kk...kk.', 'kpPk.kpPk', 'kpPPkPPPk', 'kPPPPPPkk', '.kPPPPkk.', '..kPPkk..', '...kkk...', '....k....'],
+    bloodpact: ['...k...', '..krk..', '..krk..', '.krRrk.', 'krRrrrk', 'krrrrmk', 'krrrmmk', '.kmmmk.', '..kkk..'],
     // Waffen der Barbaren (Ruhmeshalle)
     sword: ['..k..', '.kwk.', '.ksk.', '.kwk.', '.ksk.', 'kkykk', '.kbk.', '.kyk.', '..k..'],
     axe: ['...k...', '.kkbkk.', 'kwsbswk', 'kwsbswk', '.kkbkk.', '..kbk..', '..kbk..', '..kbk..', '...k...'],
@@ -1625,16 +1646,19 @@ const Render = (() => {
     let ix = x + 18 + text(c, fmtInt(g.gold), x + 18, iy, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd34a' }) + 18;
     if (p.potions > 0 || Shop.level(p, 'potion') > 0) {
       const lit = p.potionFlash > 0 && Math.floor(t * 16) % 2 === 0;
-      for (let i = 0; i < POTION.max; i++) icon(c, i < p.potions || lit ? 'potion' : 'potionEmpty', ix + 8 + i * 20, iy, 2);
-      ix += POTION.max * 20 + 4;
+      const pm = potionMax(p);
+      for (let i = 0; i < pm; i++) icon(c, i < p.potions || lit ? 'potion' : 'potionEmpty', ix + 8 + i * 20, iy, 2);
+      ix += pm * 20 + 4;
       text(c, Controls.actionLabel('potion'), ix, iy, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
       ix += measure(c, Controls.actionLabel('potion'), 1) + 16;
     }
-    if (p.phoenix > 0) { icon(c, 'phoenix', ix + 8, iy, 2); ix += 26; }
+    for (let i = 0; i < p.phoenix; i++) { icon(c, 'phoenix', ix + 8, iy, 2); ix += 26; }
     if (p.dice > 0) {
       icon(c, 'dice', ix + 8, iy, 2);
       ix += 22 + text(c, '×' + fmtInt(p.dice), ix + 20, iy, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
     }
+    // Abschnitts-Vorräte (bis zum nächsten Händler)
+    for (const id of Object.keys(p.buffs)) { icon(c, id, ix + 12, iy, 2); ix += 24; }
 
     if (full && !p.dead && blink(t, 3, 0.65)) {
       text(c, tr('hero.' + heroId(p.hero) + '.hudWhirl'), x - 2, iy + 34, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
@@ -1652,7 +1676,8 @@ const Render = (() => {
 
     // Welle bzw. Bosskampf, dazu die New-Game+-Stufe
     const bossOn = g.stage === 'boss' && g.boss;
-    const head = bossOn ? tr('hud.boss') : tr('wave.title', { n: fmtInt(g.wave) });
+    // zu Beginn eines New Game+ (Welle 0) steht dort der Händler
+    const head = bossOn ? tr('hud.boss') : g.wave > 0 ? tr('wave.title', { n: fmtInt(g.wave) }) : tr('shop.arrive');
     const ww = text(c, head, VIEW_W / 2, 38, { scale: 2, color: bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
     if (g.ng > 0) text(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), VIEW_W / 2 + ww / 2 + 10, 38, { scale: 1, align: 'left', color: '#c88aff' });
     const left = g.queue.length + g.enemies.length;
@@ -2173,8 +2198,9 @@ const Render = (() => {
     overlay(c, 'rgba(0,0,0,0.55)');
     const taken = Boons.taken(g.player), gear = Shop.gearList(g.player);
     const items = MENUS.pause(), rowH = 34;
-    const boonList = taken.map(([id, n]) => tr('boon.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
-    const gearList = gear.map(([id, n]) => tr('shop.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
+    // geschütztes Leerzeichen vor „×n“: die Zahl bricht nicht vom Namen weg
+    const boonList = taken.map(([id, n]) => tr('boon.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
+    const gearList = gear.map(([id, n]) => tr('shop.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
     // Höhe aus dem Inhalt: Kopf + Menü, darunter Blutsegen und Ausrüstung, unten der Hinweis
     const LH = 15, menuEnd = 114 + items.length * rowH;
     let content = menuEnd;
@@ -2392,16 +2418,20 @@ const Render = (() => {
     const greet = tr('shop.greet');
     const gy = wrap(c, greet[(g.merchant ? g.merchant.greet : 0) % greet.length], cx, dy + dh + 22, 236, 15, { scale: 1, color: '#d8c8b0' });
 
-    // Vorräte
-    let ix = cx - 70;
+    // Vorräte: Tränke, Phönixfedern, Würfel; darunter die Abschnitts-Vorräte
+    const pm = potionMax(p);
+    const supW = pm * 20 + 10 + 44 + 44;
+    let ix = cx - supW / 2 + 10;
     const iy = gy + 14;
-    for (let i = 0; i < POTION.max; i++) icon(c, i < p.potions ? 'potion' : 'potionEmpty', ix + i * 20, iy, 2);
-    ix += POTION.max * 20 + 10;
+    for (let i = 0; i < pm; i++) icon(c, i < p.potions ? 'potion' : 'potionEmpty', ix + i * 20, iy, 2);
+    ix += pm * 20 + 10;
     icon(c, 'phoenix', ix, iy, 2);
     text(c, '×' + fmtInt(p.phoenix), ix + 12, iy, { scale: 1, align: 'left', baseline: 'middle', color: p.phoenix ? '#ffd9a0' : '#6a6070' });
     ix += 44;
     icon(c, 'dice', ix, iy, 2);
     text(c, '×' + fmtInt(p.dice), ix + 12, iy, { scale: 1, align: 'left', baseline: 'middle', color: p.dice ? '#e8e0c8' : '#6a6070' });
+    const buffs = Object.keys(p.buffs);
+    buffs.forEach((id, i) => icon(c, id, cx + (i - (buffs.length - 1) / 2) * 26, iy + 26, 2));
 
     // Beutel
     const purse = tr('shop.purse', { n: fmtInt(g.gold) });
@@ -2409,35 +2439,58 @@ const Render = (() => {
     icon(c, 'coin', cx - pwid / 2 - 6, py + ph - 52, 2);
     text(c, purse, cx + 8, py + ph - 52, { scale: 2, baseline: 'middle', color: '#ffd34a', glow: '#5a2a08' });
 
-    // Warenliste
-    const lx = px + 300, lw = pw - 300 - 30, rowH = 30, y0 = py + 92;
+    // Reiter
+    const lx = px + 300, lw = pw - 300 - 30;
+    const tabs = Shop.tabs(), tabSel = clamp(g.shopTab, 0, tabs.length - 1);
+    const tw = Math.floor(lw / tabs.length), ty = py + 76, th = 24;
+    tabs.forEach((tb, i) => {
+      const x0 = lx + i * tw, w0 = i === tabs.length - 1 ? lw - i * tw : tw - 4;
+      const on = i === tabSel, hell = tb.id === 'hell';
+      fill(c, x0, ty, w0, th, on ? (hell ? '#3a1650' : '#3e2014') : '#1a1222');
+      fill(c, x0, ty, w0, 2, on ? (hell ? '#c88aff' : '#b07a3a') : '#2e2438');
+      if (on) fill(c, x0, ty + th - 2, w0, 2, hell ? '#c88aff' : '#b07a3a');
+      text(c, tr('shop.tab.' + tb.id), x0 + w0 / 2, ty + th / 2 + 1, { scale: 1, baseline: 'middle',
+        color: on ? (hell ? '#e8c8ff' : '#ffd9a0') : hell ? '#8a5aa8' : '#8a7f90' });
+      Hits.add('shopTab', i, x0, ty, w0, th);
+    });
+
+    // Warenliste des Reiters
+    const items = tabs[tabSel].items, hellTab = tabs[tabSel].id === 'hell';
+    const rowH = 30, y0 = ty + th + 26, ROWS = 7;
+    const sel = clamp(g.shopSel, 0, items.length - 1);
     const fl = g.shopFlash;
-    SHOP_IDS.forEach((id, i) => {
-      const it = SHOP_ITEMS[id], y = y0 + i * rowH, sel = i === g.shopSel;
+    items.forEach((id, i) => {
+      const it = SHOP_ITEMS[id], y = y0 + i * rowH, on = i === sel;
       const flash = fl && fl.id === id && Math.floor(t * 16) % 2 === 0;
       if (flash) fill(c, lx, y - 13, lw, 26, fl.ok ? '#6a4a14' : '#5a1010');
-      else if (sel) fill(c, lx, y - 13, lw, 26, '#3e2014');
+      else if (on) fill(c, lx, y - 13, lw, 26, hellTab ? '#32143e' : '#3e2014');
       else if (i % 2 === 0) fill(c, lx, y - 13, lw, 26, '#1e1628');
-      if (sel) { fill(c, lx, y - 13, lw, 2, '#b07a3a'); fill(c, lx, y + 11, lw, 2, '#b07a3a'); }
+      if (on) { const ec = hellTab ? '#a06ad0' : '#b07a3a'; fill(c, lx, y - 13, lw, 2, ec); fill(c, lx, y + 11, lw, 2, ec); }
       Hits.add('shop', i, lx, y - rowH / 2, lw, rowH);
 
+      const locked = Shop.locked(id);
+      if (locked) { c.save(); c.globalAlpha = 0.4; }
       icon(c, it.icon, lx + 22, y, 2);
+      if (locked) c.restore();
       const lv = Shop.level(p, id);
-      const soldOut = Shop.soldOut(p, id), full = Shop.full(p, id);
-      const dim = soldOut || full;
-      text(c, tr('shop.' + id + '.name'), lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: sel ? '#ffd9a0' : dim ? '#8a7f90' : '#f4e4c4' });
+      const soldOut = Shop.soldOut(p, id), full = Shop.full(p, id), active = Shop.active(p, id), taken = Shop.boughtNow(g, id);
+      const dim = locked || soldOut || full || active || taken;
+      text(c, tr('shop.' + id + '.name'), lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: on ? (locked ? '#a898b0' : '#ffd9a0') : dim ? '#8a7f90' : '#f4e4c4' });
 
       // Stufen bei Ausrüstung
-      if (Number.isFinite(Shop.max(id))) {
-        for (let k = 0; k < Shop.max(id); k++) {
+      const mx = Shop.max(id);
+      if (Number.isFinite(mx) && !locked) {
+        for (let k = 0; k < mx; k++) {
           const bx = lx + lw - 176 + k * 18;
           fill(c, bx, y - 4, 14, 8, INK);
-          fill(c, bx + 2, y - 2, 10, 4, k < lv ? '#e04a32' : '#2a2030');
+          fill(c, bx + 2, y - 2, 10, 4, k < lv ? (it.ng ? '#c88aff' : '#e04a32') : '#2a2030');
         }
       }
       const rx = lx + lw - 14;
-      if (soldOut || full) {
-        text(c, tr(soldOut ? 'shop.soldOut' : 'shop.full'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#8a7f90' });
+      const tag = locked ? tr('shop.lockedNg', { n: fmtInt(it.ng) }) : soldOut ? tr('shop.soldOut') : active ? tr('shop.active')
+        : taken ? tr('shop.taken') : full ? tr('shop.full') : null;
+      if (tag) {
+        text(c, tag, rx, y, { scale: 1, align: 'right', baseline: 'middle', color: active ? '#ffb35a' : locked ? '#8a5aa8' : '#8a7f90' });
       } else {
         const price = Shop.price(p, id);
         text(c, fmtInt(price), rx - 18, y, { scale: 2, align: 'right', baseline: 'middle', color: g.gold >= price ? '#ffd34a' : '#c8503a' });
@@ -2446,18 +2499,21 @@ const Render = (() => {
     });
 
     // Beschreibung der Auswahl
-    const id = SHOP_IDS[g.shopSel], it = SHOP_ITEMS[id];
-    const dyy = y0 + SHOP_IDS.length * rowH + 4;
+    const id = items[sel], it = SHOP_ITEMS[id];
+    const dyy = y0 + ROWS * rowH - 11;
     fill(c, lx, dyy, lw, 2, '#4a3a50');
-    let ty = wrap(c, tr('shop.' + id + '.desc', it.desc()), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
-    const lv = Shop.level(p, id);
+    const ty2 = wrap(c, tr('shop.' + id + '.desc', it.desc(p)), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    const lv = Shop.level(p, id), mx = Shop.max(id);
     let info = null;
-    if (Number.isFinite(Shop.max(id))) info = tr('shop.tier', { n: fmtInt(Math.min(lv + 1, Shop.max(id))), max: fmtInt(Shop.max(id)) });
-    else if (id === 'potion') info = tr('shop.have', { n: fmtInt(p.potions) + ' / ' + fmtInt(POTION.max) });
+    if (Shop.locked(id)) info = tr('shop.lockedNg', { n: fmtInt(it.ng) });
+    else if (Number.isFinite(mx)) info = tr('shop.tier', { n: fmtInt(Math.min(lv + 1, mx)), max: fmtInt(mx) });
+    else if (id === 'potion') info = tr('shop.have', { n: fmtInt(p.potions) + ' / ' + fmtInt(potionMax(p)) });
     else if (id === 'dice') info = tr('shop.have', { n: fmtInt(p.dice) + ' / ' + fmtInt(3) });
-    else if (id === 'phoenix') info = tr('shop.have', { n: fmtInt(p.phoenix) + ' / ' + fmtInt(1) });
-    if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why), lx + lw / 2, ty + 6, { scale: 1, color: '#ff6a4a' });
-    else if (info) text(c, info, lx + lw / 2, ty + 6, { scale: 1, color: '#9a8fa0' });
+    else if (id === 'phoenix') info = tr('shop.have', { n: fmtInt(p.phoenix) + ' / ' + fmtInt(p.mods.phoenixMax) });
+    else if (it.buff) info = tr('shop.untilNext');
+    else if (it.once) info = tr('shop.oncePerVisit');
+    if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why, { n: fmtInt(it.ng || 0) }), lx + lw / 2, ty2 + 6, { scale: 1, color: '#ff6a4a' });
+    else if (info) text(c, info, lx + lw / 2, ty2 + 6, { scale: 1, color: Shop.locked(id) ? '#a87ad0' : '#9a8fa0' });
 
     text(c, tr(Controls.mode === 'mouse' ? 'shop.helpMouse' : 'shop.help'), VIEW_W / 2, py + ph - 20, { scale: 1, color: '#c8b8a0' });
   }

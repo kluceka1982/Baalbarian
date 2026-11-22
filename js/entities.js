@@ -71,6 +71,7 @@ class Player {
     // Händler (js/shop.js)
     this.gear = {};            // Ware → Anzahl der Käufe
     this.potions = 0; this.phoenix = 0; this.dice = 0;
+    this.buffs = {};           // Abschnitts-Vorräte bis zum nächsten Händler: warpaint, warhorn, ward
     this.potionCd = 0; this.potionFlash = 0;
     this.calmT = 0;            // Sekunden seit dem letzten Treffer (Trollblut)
     this.regenAcc = 0; this.regenShown = 0;   // Heilung in ganzen Punkten, Anzeige gebündelt
@@ -122,7 +123,11 @@ class Player {
   // im Schweben und Sturz des Erdspalters unverwundbar
   get smashInvuln() { return !!this.smash && this.smash.phase !== 'land'; }
   // Abklingzeit des Erdspalters samt Erdgrollen (Blutsegen)
-  get smashCdMax() { return SMASH.cd - this.mods.smashCdCut; }
+  get smashCdMax() { return Math.max(SMASH.cdMin, SMASH.cd - this.mods.smashCdCut); }
+  // Faktor auf allen ausgeteilten Schaden: Höllenstahl, Blutpakt, Kriegsbemalung
+  get outMul() { return this.mods.allDmg * (this.buffs.warpaint ? 1.25 : 1); }
+  get whirlDmg() { return Math.round(WHIRL.dmg * this.mods.whirlDmg * this.outMul); }
+  get smashDmg() { return Math.round(SMASH.dmg * this.mods.smashDmg * this.outMul); }
   // unverwundbar mitten in der Rolle
   get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd; }
 
@@ -263,14 +268,14 @@ class Player {
 
     if (Controls.pressed('up') && !this.attack && !this.dodge && !this.smash) {
       if (this.onGround) {
-        this.vy = -PLAYER.jumpV;
+        this.vy = -PLAYER.jumpV * this.mods.jump;
         this.onGround = false;
         this.crouching = false;
         Sfx.jump();
       } else if (this.airJumps < 1 && !this.whirl) {
         // Doppelsprung mit Salto, einmal pro Luftphase
         this.airJumps++;
-        this.vy = -PLAYER.jumpV2;
+        this.vy = -PLAYER.jumpV2 * this.mods.jump;
         this.flipT = SMASH.flip;
         Sfx.jump();
         fxBurst(g, this.x, this.y, { n: 10, colors: ['#e8dcc8', '#b8a890', '#ffe6b0'], angle: Math.PI / 2, spread: 2.4, speed: [40, 120], life: [0.2, 0.4], size: [1, 2.2], grav: 0, drag: 4, ground: false });
@@ -322,7 +327,7 @@ class Player {
     this.potions--;
     this.potionCd = POTION.cd;
     this.potionFlash = 0.5;
-    healPlayer(g, this.maxHp * POTION.heal, 18, 1.2);
+    healPlayer(g, this.maxHp * (POTION.heal + this.mods.potionHeal), 18, 1.2);
     Sfx.potion();
     fxBurst(g, this.x, this.y - 40, { n: 18, jx: 14, jy: 30, colors: ['#7ad07a', '#c8ffb0', '#3a9a3a'], angle: -Math.PI / 2, spread: 1.6, speed: [30, 120], life: [0.4, 0.8], size: [1, 2.4], grav: -60, add: true, ground: false });
   }
@@ -332,7 +337,7 @@ class Player {
     const m = this.mods, base = heroAttack(this.hero, type);
     const frenzy = 1 + m.frenzy * ((comboMult(g) - 1) / 0.5);
     const cfg = { ...base,
-      dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy),
+      dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy * this.outMul),
       kb: base.kb * (type === 'kick' ? m.kickKb : 1) };
     this.attack = { type, t: 0, cfg, hit: new Set(), swung: false };
   }

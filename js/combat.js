@@ -142,6 +142,12 @@ function killEnemy(g, e) {
   if (e.elite) {
     addShake(g, 10);
     fxText(g, e.x, e.y - e.h - 64, tr('fx.championSlain'), '#ffd34a', 20, 1.6);
+    // Seelenkäfig (Höllenware): die Seele des Champions füllt einen Heiltrank
+    if (p.mods.soulPotion && p.potions < potionMax(p)) {
+      p.potions++; p.potionFlash = 0.5;
+      fxText(g, p.x, p.y - 128, tr('fx.soulPotion'), '#c88aff', 14, 1.2);
+      Sfx.potion();
+    }
   }
   // Kopfgeld-Ziel erlegt (Wellen-Ereignis): Belohnung nach der Welle, Gold wie ein Champion
   if (e.bounty) {
@@ -160,7 +166,7 @@ function whirlHit(g, p) {
     const rad = WHIRL.radius * p.mods.whirlRadius;
     if (Math.abs(dx) - e.w / 2 > rad || Math.abs(dy) > rad) continue;
     if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 1.5);
-    hitEnemy(g, e, WHIRL.dmg, WHIRL.kb, dx >= 0 ? 1 : -1, 'whirl', 0.35);
+    hitEnemy(g, e, p.whirlDmg, WHIRL.kb, dx >= 0 ? 1 : -1, 'whirl', 0.35);
     any = true;
   }
   if (g.boss && bossWhirl(g, p)) any = true;
@@ -181,7 +187,7 @@ function smashImpact(g, p) {
     if (Math.abs(dx) - e.w / 2 > rad) continue;
     const dir = dx >= 0 ? 1 : -1;
     if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
-    hitEnemy(g, e, SMASH.dmg, SMASH.kb, dir, 'smash', 0.25);
+    hitEnemy(g, e, p.smashDmg, SMASH.kb, dir, 'smash', 0.25);
     if (!e.dead) {
       e.stun(SMASH.stun * (e.elite ? SMASH.eliteStun : 1));
       e.kbVx = dir * SMASH.kb * e.T.kbResist;   // auch gepanzerte werden zurückgestoßen
@@ -258,6 +264,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       fxSparks(g, hx, hy, p.facing, ['#b8cfff', '#ffffff', '#7f9fd8'], 9);
       fxText(g, p.x, p.y - 100, tr('fx.block', { n: fmtInt(chip) }), '#9fb4d8', 13, 0.7);
       addShake(g, 2);
+      thornsBack(g, opts.attacker, chip);
       // Schildstoß (Ork-Schildwache): zehrt zusätzlich an der Ausdauer und wirft zurück
       if (opts.stamina) { p.stamina = Math.max(0, p.stamina - opts.stamina); p.staminaFlash = 0.45; }
       if (opts.push) p.kbVx = -fromDir * opts.push;
@@ -278,11 +285,9 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   p.invuln = PLAYER.invuln;
   p.hurtT = 0.25;
   p.kbVx = -fromDir * Math.max(opts.push || 0, guardBroken ? 380 : 320);
-  // Netz (Riesenspinne): verlangsamt, keine Rolle
-  if (opts.slow) {
-    if (p.slowT <= 0) fxText(g, p.x, p.y - 124, tr('fx.slowed'), '#e8e8f0', 14, 0.9);
-    p.slowT = Math.max(p.slowT, opts.slow);
-  }
+  // Netz (Riesenspinne): verlangsamt, keine Rolle – das Bannsiegel wehrt es ab, die Salamanderhaut verkürzt es
+  if (opts.slow) slowPlayer(g, opts.slow, 14, 0.9);
+  thornsBack(g, opts.attacker, amount);
   if (p.onGround) p.vy = -180;
   p.attack = null; p.buffer = null; p.blocking = false; p.dodge = null; p.smash = null;
   g.comboHits = 0;
@@ -294,6 +299,34 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   fxText(g, p.x, p.y - 100, '−' + fmtInt(amount), '#ff5a4a', 20, 0.9);
   if (p.hp <= 0 && !cheatDeath(g)) playerDie(g);
   return 'hit';
+}
+
+// Netz am Barbaren (Riesenspinne, Netzteppich der Spinnenkönigin)
+function slowPlayer(g, t, size, life) {
+  const p = g.player;
+  if (p.buffs.ward) { wardOff(g); return; }
+  if (p.slowT <= 0) fxText(g, p.x, p.y - 124, tr('fx.slowed'), '#e8e8f0', size, life);
+  p.slowT = Math.max(p.slowT, t * p.mods.dotTaken);
+}
+
+// Bannsiegel: Gift, Brand und Netz prallen ab (Hinweis höchstens alle 1,5 s)
+function wardOff(g) {
+  const p = g.player;
+  if (g.runTime - (p.wardShown || -9) < 1.5) return;
+  p.wardShown = g.runTime;
+  fxText(g, p.x, p.y - 124, tr('fx.warded'), '#c8b0ff', 13, 0.8);
+}
+
+// Dornenpanzer: ein Teil des Nahkampfschadens trifft den Angreifer (nur Wellengegner, keine Bosse)
+function thornsBack(g, e, n) {
+  const p = g.player;
+  if (!p.mods.thorns || !(e instanceof Enemy) || e.dead) return;
+  // ohne Taumeln und Rückstoß: der Angriff des Gegners läuft weiter
+  const dmg = Math.max(1, Math.round(n * p.mods.thorns));
+  e.hp -= dmg; e.flash = 0.09; e.hpShowT = 2.5;
+  fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(dmg), '#c88aff', 14, 0.7);
+  fxBurst(g, e.x, e.y - e.h * 0.6, { n: 6, colors: ['#c88aff', '#7a3aa0', '#ffd34a'], spread: Math.PI * 2, speed: [40, 140], life: [0.2, 0.4], size: [1, 2], grav: 200, add: true });
+  if (e.hp <= 0) killEnemy(g, e);
 }
 
 // Heilung mit grüner Zahl und grün blinkender Lebensleiste (gedeckelt bei maxHp)

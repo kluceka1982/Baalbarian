@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '1.0';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '1.1';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -139,10 +139,11 @@ const DODGE = { dur: 0.36, speed: 560, iStart: 0.02, iEnd: 0.28, cd: 0.12 };
 // Erdspalter: nach dem Doppelsprung (unten drücken) stürzt der Barbar herab und betäubt alles ringsum.
 //   hang = Schweben vor dem Sturz, fallV = Sturztempo, recover = Erholung nach dem Aufprall (s),
 //   radius = Reichweite ab Körpermitte, stun = Betäubung (Champions × eliteStun), cd = Abklingzeit ab Aufprall,
-//   invuln = Unverwundbarkeit nach dem Aufprall (im Sturz ist er es ohnehin), flip = Dauer des Saltos beim Doppelsprung
+//   invuln = Unverwundbarkeit nach dem Aufprall (im Sturz ist er es ohnehin), flip = Dauer des Saltos beim Doppelsprung,
+//   cdMin = kürzeste Abklingzeit (Erdgrollen und Bebenstein zusammen)
 // Glutkrater (seltener Blutsegen): der Aufprall hinterlässt brennenden Boden, der Gegner darin versengt
 const CRATER = { life: 3, dps: 8, w: 150 };
-const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3 };
+const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3, cdMin: 2 };
 
 // Gegnertypen. role bestimmt Verhalten und Darstellung:
 //   lunger = Springer (Satz nach vorn), guard = Schildträger (Tritt bricht die Deckung),
@@ -294,15 +295,16 @@ const Arena = {
    alive/tokens werden addiert, elite = zusätzliche Champion-Chance in jeder Welle,
    tempo = Faktor auf die Pausen der Bosse, score = Punktefaktor,
    steep = Faktor auf die Steigung der Höllenwellen (ab Welle 21), unblock = Faktor auf den Anteil roter Hiebe,
-   heal = Zusatzheilung nach jeder Welle und jedem Boss (Anteil Leben), potions = Heiltränke zu Laufbeginn */
+   heal = Zusatzheilung nach jeder Welle und jedem Boss (Anteil Leben), potions = Heiltränke zu Laufbeginn,
+   gold = Faktor auf das Gold der Gegner (die Wellenzählung beginnt in NG+ wieder bei 1) */
 const NG_MAX = 2;
 const NG_PLUS = [
   { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
-    bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1 },
+    bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1 },
   { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5,
-    bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0 },
+    bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5 },
   { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
-    bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0 },
+    bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2 },
 ];
 const ngOf = (n) => NG_PLUS[Math.max(0, Math.min(NG_MAX, n | 0))];
 

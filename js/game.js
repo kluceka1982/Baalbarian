@@ -45,7 +45,7 @@ const g = {
   gold: 0, coins: [],   // Gold des Laufs, liegende Münzen (js/shop.js)
   merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
   gate: null,           // Tor zum nächsten Abschnitt: { x, t, state: open | idle | enter, biome }
-  shopSel: 0, shopFlash: null,   // Auswahl im Laden, Kauf-/Verweigerungsblitz { id, t, ok }
+  shopTab: 0, shopSel: 0, shopSelBy: {}, shopFlash: null,   // Reiter, Auswahl (je Reiter gemerkt), Kauf-/Verweigerungsblitz { id, t, ok }
   mosaicT: 0,                                 // SNES-Mosaik beim Zustandswechsel
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
@@ -352,7 +352,7 @@ function clearRunWorld() {
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
   g.event = null; g.eventBag = []; g.eventWave = 0; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
-  g.coins = []; g.merchant = null; g.gate = null; g.shopSel = 0; g.shopFlash = null;
+  g.coins = []; g.merchant = null; g.gate = null; g.shopTab = 0; g.shopSel = 0; g.shopSelBy = {}; g.shopFlash = null;
   g.bossesSlain = []; g.credits = null;
 }
 
@@ -365,7 +365,7 @@ function resetRun() {
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0;
   g.ng = START_NG; g.clears = START_NG; g.ending = null;
   // Stufe Normal: ein Heiltrank für den Weg
-  g.player.potions = Math.min(POTION.max, ngOf(g.ng).potions);
+  g.player.potions = Math.min(potionMax(g.player), ngOf(g.ng).potions);
   g.runId = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   g.runName = null; g.runTime = 0;
   g.forceEvent = START_EVENT;
@@ -396,7 +396,11 @@ function startNewGamePlus() {
   g.mosaicT = Render.MOSAIC_DUR;
   Render.prepare('ruins');
   g.banners.push({ title: tr('ng.title', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
-  startWave(1, 5.2);
+  // vor der ersten Welle: der Händler mit seinen Höllenwaren, das Tor führt in die Ruinen
+  g.wave = 0;
+  g.stage = 'after';
+  g.queue = [];
+  summonMerchant(true);
 }
 
 // Test-Hilfen (zählen nicht für Rekorde): index.html?wave=16 beginnt in Welle 16,
@@ -441,6 +445,7 @@ function startWave(n, intro) {
     Render.prepare(b.id);
   }
   g.waveIntroT = intro;
+  blowWarhorn();
   g.banners.push({ title: tr('wave.title', { n: fmtInt(n) }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
   Sfx.waveStart();
   // Wellen-Ereignis: eigenes Banner direkt danach, mit Gong
@@ -448,6 +453,14 @@ function startWave(n, intro) {
     g.banners.push({ title: tr('event.' + g.event), sub: tr('event.' + g.event + '.sub'), dur: 2.6, t: 0, event: g.event, sfx: 'omen' });
     g.waveIntroT += 2.4;
   }
+}
+
+// Kriegshorn (Abschnitts-Vorrat vom Händler): jede Welle und jeder Boss beginnt mit voller Wut
+function blowWarhorn() {
+  const p = g.player;
+  if (!p.buffs.warhorn || p.dead || p.energy >= ENERGY.max) return;
+  p.energy = ENERGY.max;
+  fxText(g, p.x, p.y - 128, tr('fx.warhorn'), '#ffb35a', 15, 1.2);
 }
 
 // Abschnitt wechseln: Mosaik-Übergang, neue Kulisse, nächste im Hintergrund vorbereiten
@@ -547,6 +560,7 @@ function startBoss() {
   g.cam.x = Arena.l;
   for (const c of g.coins) c.pull = true;
   healPlayer(g, p.maxHp, 18, 1.6);              // vor jedem Boss: volle Heilung
+  blowWarhorn();
   g.boss = new Boss(id, g);
   g.bossStart = g.runTime;
   g.bossTip = 11;                                // Taktik-Hinweis über der Bossleiste
@@ -575,10 +589,10 @@ function bossCleared() {
   g.boonT = 2.4;
 }
 
-// Blutreliquie: zusätzliche gewöhnliche Segenswahl mitten im Laden
-function openBoonFromShop() {
-  g.boonRare = false;
-  g.boonChoices = Boons.roll(g.player, false);
+// Blutreliquie: zusätzliche gewöhnliche Segenswahl mitten im Laden (verbotene Reliquie: seltene Segen)
+function openBoonFromShop(rare) {
+  g.boonRare = !!rare;
+  g.boonChoices = Boons.roll(g.player, !!rare);
   g.boonSel = 0;
   g.boonFrom = 'SHOP';
   setState('BOON');
@@ -612,12 +626,16 @@ const GATE = { dist: 260, reach: 44, open: 1.0, enter: 0.7 };
 
 // Händler tritt auf der einen Seite des Barbaren aus einem Portal, auf der anderen
 // öffnet sich das Tor zum nächsten Abschnitt (ist dort kein Platz: hinter dem Händler)
-function summonMerchant() {
+// ngStart = zu Beginn eines New Game+ (eigener Untertitel)
+function summonMerchant(ngStart) {
   const p = g.player;
+  // Abschnitts-Vorräte (Kriegsbemalung, Kriegshorn, Bannsiegel) verlöschen mit seinem Erscheinen
+  const gone = expireBuffs(g);
+  if (gone.length) g.toast = { text: tr('toast.buffsFade', { names: gone.map((id) => tr('shop.' + id + '.name')).join(', ') }), t: 2.6 };
   const side = p.x < ARENA_W / 2 ? 1 : -1;
   const x = clamp(p.x + side * MERCHANT.dist, 140, ARENA_W - 140);
-  g.merchant = { x, t: 0, state: 'arrive', greet: (Math.random() * 1000) | 0 };
-  g.shopSel = 0;
+  g.merchant = { x, t: 0, state: 'arrive', greet: (Math.random() * 1000) | 0, bought: {} };
+  g.shopTab = 0; g.shopSel = 0; g.shopSelBy = {};
   g.portals.push({ x, t: 0, dur: 1.3, h: 96 });
   fxBurst(g, x, GROUND_Y - 50, {
     n: 22, jx: 14, jy: 46, colors: ['#5a2a7a', '#8a4ab0', '#ffd34a'],
@@ -634,7 +652,7 @@ function summonMerchant() {
     angle: -Math.PI / 2, spread: 3, speed: [20, 110], life: [0.6, 1.3], grav: -30, add: true, ground: false,
   });
 
-  g.banners.push({ title: tr('shop.arrive'), sub: tr('shop.arriveSub'), dur: 2.8, t: 0, elite: true });
+  g.banners.push({ title: tr('shop.arrive'), sub: tr(ngStart ? 'shop.arriveNg' : 'shop.arriveSub'), dur: 2.8, t: 0, elite: true });
   Sfx.merchant();
   Sfx.gate();
 }
@@ -697,9 +715,33 @@ function passGate() {
   startWave(g.wave + 1, 1.6);
 }
 
+// Waren des gewählten Reiters
+function shopItems() {
+  const tabs = Shop.tabs();
+  g.shopTab = clamp(g.shopTab, 0, tabs.length - 1);
+  return tabs[g.shopTab].items;
+}
+
+// Reiter wechseln; die Auswahl je Reiter bleibt erhalten
+function shopTabTo(i) {
+  const tabs = Shop.tabs();
+  i = (i + tabs.length) % tabs.length;
+  if (i === g.shopTab) return;
+  g.shopSelBy[tabs[g.shopTab].id] = g.shopSel;
+  g.shopTab = i;
+  g.shopSel = g.shopSelBy[tabs[i].id] || 0;
+  g.shopFlash = null;
+  Sfx.select();
+}
+
 function updateShop() {
-  const n = SHOP_IDS.length;
   if (g.shopFlash) { g.shopFlash.t -= STEP; if (g.shopFlash.t <= 0) g.shopFlash = null; }
+  const tabClick = Hits.click('shopTab');
+  if (tabClick) { shopTabTo(tabClick.i); return; }
+  if (Input.wasPressed(KEYS.menuLeft)) { shopTabTo(g.shopTab - 1); return; }
+  if (Input.wasPressed(KEYS.menuRight)) { shopTabTo(g.shopTab + 1); return; }
+  const items = shopItems(), n = items.length;
+  g.shopSel = clamp(g.shopSel, 0, n - 1);
   const hov = Hits.hover('shop'), click = Hits.click('shop');
   if (hov && hov.i !== g.shopSel) { g.shopSel = hov.i; Sfx.select(); }
   if (click) g.shopSel = click.i;
@@ -711,7 +753,7 @@ function updateShop() {
   if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState('PLAYING'); return; }   // zurück in die Arena, der Händler wartet
   if (!(Input.wasPressed(KEYS.start) || Controls.pressedKey('slash') || click)) return;
 
-  const id = SHOP_IDS[g.shopSel];
+  const id = items[g.shopSel];
   const why = Shop.why(g, id);
   if (why) {
     Sfx.denied();
