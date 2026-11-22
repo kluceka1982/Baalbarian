@@ -35,7 +35,7 @@ function fxSparks(g, x, y, dir, colors = ['#ffffff', '#ffe6b0', '#ffc070'], n = 
   fxBurst(g, x, y, { n, colors, angle: dir > 0 ? 0 : Math.PI, spread: 2.2, speed: [120, 360], life: [0.12, 0.3], size: [1, 2.2], grav: 300, add: true, drag: 3 });
 }
 
-function addShake(g, m) { g.shake = Math.max(g.shake, m); }
+function addShake(g, m) { g.shake = Math.max(g.shake, m); Pad.rumble(m); }   // Controller rüttelt mit
 
 /* ---------- Spieler: der Barbar ---------- */
 class Player {

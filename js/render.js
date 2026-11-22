@@ -1455,8 +1455,7 @@ const Render = (() => {
         else if (all && ids.length === 1) out.push(...ls);
         else out.push(ls[0]);
       } else if (KEYS[id]) {
-        // feste Taste; im Kampf belegte Codes überspringen (dort hat die Kampfaktion Vorrang)
-        out.push(Controls.label(KEYS[id].find((k) => !Controls.isBound(k)) || KEYS[id][0]));
+        out.push(Controls.keyLabel(id));   // feste Taste, passend zum Gerät (Tastatur bzw. Controller)
       } else out.push(id);
     }
     out = [...new Set(out)];
@@ -2117,7 +2116,7 @@ const Render = (() => {
       icon(c, g.trueEnd === 'shatter' ? 'crownBroken' : 'crown', VIEW_W / 2 - lw / 2 - 12, VIEW_H - 70, 2);
       text(c, label, VIEW_W / 2 + 6, VIEW_H - 66, { scale: 1, color: g.trueEnd === 'shatter' ? '#ffc8a0' : '#ffd34a' });
     }
-    text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
+    text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
   }
 
   // Zeilenzahl, die wrap() für str bräuchte (ohne zu zeichnen)
@@ -2153,7 +2152,8 @@ const Render = (() => {
       for (const q of keyCaps(c, ids, true, 104)) kx += drawKey(c, q, kx, y) + 4;
       const tx = x + 110;
       const lw = text(c, label, tx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
-      if (sub) sub = sub.replace(/\{@(\w+)\}/g, (m, a) => (ACTIONS.includes(a) ? Controls.actionLabel(a) : m));   // tr() löst verschachtelte Listen nicht auf
+      if (ids[0] === 'pause' && Controls.padView()) sub = tr('controls.pauseSubPad');
+      else if (sub) sub = fillKeys(sub);   // tr() löst verschachtelte Listen nicht auf
       if (sub) text(c, '– ' + sub, tx + lw + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: '#a89fae' });
       y += rowH;
     }
@@ -2182,13 +2182,13 @@ const Render = (() => {
       ty = wrap(c, tip, tx + 26, ty, tw - 26, 16, { scale: 1, align: 'left', color: '#d0c0a8' }) + 12;
     }
 
-    const binds = { id: 'binds', label: tr('controls.binds') };
+    const binds = { id: 'binds', label: hint('controls.binds') };
     if (view) {
-      drawLinks(c, 'ctrlLinks', [binds, { id: 'back', label: tr('controls.back') }], py + ph - 34, { scale: 2, color: '#ffd9a0' });
+      drawLinks(c, 'ctrlLinks', [binds, { id: 'back', label: hint('controls.back') }], py + ph - 34, { scale: 2, color: '#ffd9a0' });
       return;
     }
     drawLinks(c, 'ctrlLinks', [binds], py + ph - 20, { right: px + pw - 30, color: '#c8b8a0' });
-    const sl = tr('controls.start'), sw = measure(c, sl, 2);
+    const sl = hint('controls.start'), sw = measure(c, sl, 2);
     const over = mouseIn(VIEW_W / 2 - sw / 2 - 8, py + ph - 52, sw + 16, 30);
     if (over || blink(t, 1.4, 0.72)) text(c, sl, VIEW_W / 2, py + ph - 36, { scale: 2, color: over ? '#fff0c0' : '#ffd9a0', glow: '#7a2a08' });
     Hits.add('ctrlLinks', 0, VIEW_W / 2 - sw / 2 - 8, py + ph - 52, sw + 16, 30, { id: 'start' });
@@ -2227,7 +2227,7 @@ const Render = (() => {
       text(c, tr('pause.gear'), VIEW_W / 2, gy + 6, { scale: 1, color: '#ffd34a' });
       wrap(c, gearList, VIEW_W / 2, gy + 24, 500, LH, { scale: 1, color: '#d0c0a8' });
     }
-    text(c, tr('pause.hint'), VIEW_W / 2, bottom - 22, { scale: 1, color: '#8a7f90' });
+    text(c, hint('pause.hint'), VIEW_W / 2, bottom - 22, { scale: 1, color: '#8a7f90' });
     // unten links die Schwierigkeitsstufe, rechts die Version
     text(c, tr('pause.diff', { diff: tr('diff.' + g.ng) }), VIEW_W / 2 - 274, bottom - 12, { scale: 1, align: 'left', color: g.ng > 0 ? '#c88aff' : '#6a6070' });
     text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, bottom - 12, { scale: 1, align: 'right', color: '#6a6070' });
@@ -2247,13 +2247,13 @@ const Render = (() => {
   // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Steuerungsmodus, Tastenbelegung
   function drawOptions(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const items = MENUS.options(), rowH = 38;
+    const items = MENUS.options(), rowH = 36;
     const pw = 640, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
     snesWindow(c, px, py, pw, ph);
     text(c, tr('opt.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, py + 64, 140);
     drawMenu(c, g, t, 'options', items, VIEW_W / 2, py + 104, { rowH, minW: pw - 72 });
-    text(c, tr('opt.hint'), VIEW_W / 2, py + ph - 26, { scale: 1, color: '#8a7f90' });
+    text(c, hint('opt.hint'), VIEW_W / 2, py + ph - 26, { scale: 1, color: '#8a7f90' });
   }
 
   // dünner Rahmen in einer Farbe (Auswahl, seltene Segen)
@@ -2309,7 +2309,7 @@ const Render = (() => {
       fill(c, x0 - 8, y0 - 16, n * cw + (n - 1) * gap + 16, ch + 24, '#fff6dc');
       c.restore();
     }
-    text(c, tr(Controls.mode === 'mouse' ? 'boon.helpMouse' : 'boon.help'), VIEW_W / 2, y0 + ch + 40, { scale: 1, color: '#c8b8a0' });
+    text(c, hint('boon.help'), VIEW_W / 2, y0 + ch + 40, { scale: 1, color: '#c8b8a0' });
     if (p.dice > 0) {
       const lw = measure(c, tr('boon.reroll', { n: fmtInt(p.dice) }), 1);
       icon(c, 'dice', VIEW_W / 2 - lw / 2 - 14, y0 + ch + 61, 2);
@@ -2395,7 +2395,7 @@ const Render = (() => {
     });
 
     text(c, tr('select.same'), VIEW_W / 2, y0 + ch + 22, { scale: 1, color: '#a89fae' });
-    text(c, tr(Controls.mode === 'mouse' ? 'select.helpMouse' : 'select.help'), VIEW_W / 2, y0 + ch + 42, { scale: 1, color: '#c8b8a0' });
+    text(c, hint('select.help'), VIEW_W / 2, y0 + ch + 42, { scale: 1, color: '#c8b8a0' });
   }
 
   // Startstufe nach der Barbarenwahl (nur mit freigeschalteter NG+-Stufe); darunter das Erbe der markierten Stufe
@@ -2422,7 +2422,7 @@ const Render = (() => {
       text(c, tr('tier.fresh'), VIEW_W / 2, py + 32, { scale: 1, color: '#ffd9a0' });
       text(c, tr('tier.freshSub'), VIEW_W / 2, py + 60, { scale: 1, color: '#d0c0a8' });
     }
-    text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
+    text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
   }
 
   function drawShop(c, g, t) {
@@ -2545,11 +2545,12 @@ const Render = (() => {
     if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why, { n: fmtInt(it.ng || 0) }), lx + lw / 2, ty2 + 6, { scale: 1, color: '#ff6a4a' });
     else if (info) text(c, info, lx + lw / 2, ty2 + 6, { scale: 1, color: Shop.locked(id) ? '#a87ad0' : '#9a8fa0' });
 
-    text(c, tr(Controls.mode === 'mouse' ? 'shop.helpMouse' : 'shop.help'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
-    drawLinks(c, 'shopLinks', [{ id: 'back', label: tr('shop.leave') }], py + ph - 19);
+    text(c, hint('shop.help'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
+    drawLinks(c, 'shopLinks', [{ id: 'back', label: hint('shop.leave') }], py + ph - 19);
   }
 
-  // Tastenbelegung: Zeile 0 = Modus, darunter Reiter (Kampf / Allgemein) mit einer Zeile je Aktion und zwei Plätzen
+  // Tastenbelegung: Zeile 0 = Seite (Tastatur / Tastatur + Maus / Controller), darunter Reiter (Kampf / Allgemein)
+  // mit einer Zeile je Aktion und zwei Plätzen
   function drawBindings(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
     const pw = 700, ph = 508, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
@@ -2568,7 +2569,7 @@ const Render = (() => {
     const my = py + 92;
     hl(my, b.row === 0);
     text(c, tr('bind.mode'), lx, my, { scale: 2, align: 'left', baseline: 'middle', color: '#ffb35a' });
-    const mt = tr('mode.' + Controls.mode);
+    const mt = tr('mode.' + b.page);
     const mcx = (c1 + c2) / 2;
     text(c, mt, mcx, my, { scale: 2, baseline: 'middle', color: b.row === 0 ? '#ffd9a0' : '#f4e4c4' });
     if (b.row === 0) {
@@ -2598,7 +2599,7 @@ const Render = (() => {
     text(c, tr('bind.col.key2'), c2, hy, head);
     fill(c, px + 40, hy + 8, pw - 80, 2, '#4a3a50');
 
-    const set = Controls.binds[Controls.mode];
+    const set = Controls.binds[b.page];
     const rowH = 24, y0 = hy + 26;
     BIND_TABS[b.tab].actions.forEach((a, i) => {
       const y = y0 + i * rowH, row = i + 1, sel = b.row === row;
@@ -2625,12 +2626,18 @@ const Render = (() => {
 
     const fy = py + ph - 46;
     if (b.capturing) {
-      if (blink(t, 1.4, 0.72)) text(c, tr(Controls.mode === 'mouse' ? 'bind.waitingMouse' : 'bind.waiting'), VIEW_W / 2, fy, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
+      const wait = b.page === PAD_PAGE ? 'bind.waitingPad' : b.page === 'mouse' ? 'bind.waitingMouse' : 'bind.waiting';
+      if (blink(t, 1.4, 0.72)) text(c, tr(wait), VIEW_W / 2, fy, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
     } else {
-      text(c, tr('bind.help'), VIEW_W / 2, fy, { scale: 1, color: '#c8b8a0' });
+      // Controller-Seite: woran man ist (verbunden / keins erkannt)
+      if (b.page === PAD_PAGE) {
+        const note = Pad.connected ? tr('bind.padNote', { name: Pad.name || tr('mode.gamepad') }) : tr('bind.padNone');
+        text(c, note, VIEW_W / 2, fy - 12, { scale: 1, color: Pad.connected ? '#9a8fa0' : '#c88a6a' });
+      }
+      text(c, hint('bind.help'), VIEW_W / 2, fy, { scale: 1, color: '#c8b8a0' });
       drawLinks(c, 'bindLinks', [
-        { id: 'reset', label: tr('bind.reset') },
-        { id: 'back', label: tr(g.bindingsFrom === 'CONTROLS' ? 'bind.backControls' : 'bind.back') },
+        { id: 'reset', label: hint('bind.reset') },
+        { id: 'back', label: hint(g.bindingsFrom === 'CONTROLS' ? 'bind.backControls' : 'bind.back') },
       ], py + ph - 26);
     }
   }
@@ -2659,7 +2666,7 @@ const Render = (() => {
       const items = MENUS.over(), rowH = 30, y0 = 382;
       band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
       drawMenu(c, g, t, 'over', items, VIEW_W / 2, y0, { rowH, minW: 340 });
-      text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
+      text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
     }
     c.restore();
   }
@@ -2749,7 +2756,7 @@ const Render = (() => {
     // Bedienhinweis oben, solange dort noch kein Text rollt
     if (g.stateT < 7) {
       c.save(); c.globalAlpha = stepA(clamp(7 - g.stateT, 0, 1));
-      text(c, tr('credits.hint'), VIEW_W - 20, 22, { scale: 1, align: 'right', color: '#8a7f90' });
+      text(c, hint('credits.hint'), VIEW_W - 20, 22, { scale: 1, align: 'right', color: '#8a7f90' });
       c.restore();
     }
   }
@@ -2773,7 +2780,7 @@ const Render = (() => {
       const sel = items[clamp(g.menuSel.ending || 0, 0, items.length - 1)];
       band(c, 406, 40, 0.9);
       wrap(c, tr('ending.' + sel.id + '.desc'), VIEW_W / 2, 400, 620, 18, { scale: 1, color: sel.id === 'throne' ? '#ffe070' : '#ffc8a0' });
-      text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
+      text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
     }
     c.restore();
   }
@@ -2799,7 +2806,7 @@ const Render = (() => {
       band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
       drawMenu(c, g, t, 'victory', items, VIEW_W / 2, y0, { rowH, minW: 360 });
       if (g.ng < NG_MAX) text(c, tr('victory.ngHint', { n: fmtInt(g.ng + 1), diff: tr('diff.' + (g.ng + 1)) }), VIEW_W / 2, y0 + items.length * rowH + 4, { scale: 1, color: '#c88aff' });
-      text(c, tr('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
+      text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
     }
     c.restore();
   }
@@ -2807,8 +2814,9 @@ const Render = (() => {
   // Namenseingabe für die Ruhmeshalle (im Game-Over-Bild)
   function drawNameEntry(c, g, t) {
     const active = g.stateT > 0.8;
-    text(c, tr('over.qualified', { rank: fmtInt(g.entry.rank) }), VIEW_W / 2, 384, { scale: 2, color: '#ffd34a', glow: '#7a3a08' });
-    const bw = 340, bh = 42, bx = VIEW_W / 2 - bw / 2, by = 398;
+    const pick = active && namePicker();
+    text(c, tr('over.qualified', { rank: fmtInt(g.entry.rank) }), VIEW_W / 2, pick ? 362 : 384, { scale: 2, color: '#ffd34a', glow: '#7a3a08' });
+    const bw = 340, bh = pick ? 34 : 42, bx = VIEW_W / 2 - bw / 2, by = pick ? 374 : 398;
     const lit = active && Math.floor(t * 3) % 2 === 0;
     frame(c, bx, by, bw, bh, lit ? '#ffc070' : '#b08a50', lit ? '#8a4a18' : '#3a2414');
     const name = g.entry.name;
@@ -2822,9 +2830,32 @@ const Render = (() => {
         : VIEW_W / 2 - measure(c, tr('scores.anon'), 2) / 2 - 12;
       fill(c, cx, cy - 8, 8, 16, '#ffd9a0');
     }
-    if (active) {
-      text(c, tr('over.nameHint'), VIEW_W / 2, by + bh + 26, { scale: 1, color: '#c8b8a0' });
+    if (pick) {
+      drawNamePicker(c, g.entry.cur, bx, by + bh + 8, bw);
+      text(c, hint('over.nameHint'), VIEW_W / 2, 520, { scale: 1, color: '#c8b8a0' });
+    } else if (active) {
+      text(c, hint('over.nameHint'), VIEW_W / 2, by + bh + 26, { scale: 1, color: '#c8b8a0' });
     }
+  }
+
+  // Buchstabenauswahl (NAME_GRID in js/game.js): Zeichen als Kästchen, Sonderfelder breit, Auswahl in Bronze
+  function drawNamePicker(c, cur, x0, y0, w) {
+    const ch = 20, gap = 2;
+    NAME_GRID.forEach((row, r) => {
+      const cw = w / row.length, y = y0 + r * (ch + gap);
+      row.forEach((cell, i) => {
+        const x = snap(x0 + i * cw), cwi = snap(x0 + (i + 1) * cw) - x - gap;
+        const on = r === cur.r && i === cur.c;
+        fill(c, x, y, cwi, ch, on ? '#3e2014' : '#1e1628');
+        if (on) frame(c, x - 1, y - 1, cwi + 2, ch + 2, '#ffc070', '#8a4a18');
+        const special = cell.length > 1;
+        const label = special ? tr('name.' + cell) : cell;
+        text(c, label, x + cwi / 2, y + ch / 2 + 1, {
+          scale: special ? 1 : 2, baseline: 'middle',
+          color: on ? '#fff0c0' : special ? (cell === 'ok' ? '#ffd34a' : '#c8b8a0') : '#e8d8b8',
+        });
+      });
+    });
   }
 
   function drawScores(c, g, t) {
@@ -2883,7 +2914,7 @@ const Render = (() => {
     drawLinks(c, 'scoreLinks', [
       { id: 'export', label: tr('scores.export') },
       { id: 'import', label: tr('scores.import') },
-      { id: 'back', label: tr('scores.back') },
+      { id: 'back', label: hint('scores.back') },
     ], py + ph - 34);
   }
 
@@ -3395,7 +3426,7 @@ const Render = (() => {
       const x = snap(VIEW_W - 40 - (n - 1 - i) * 16);
       fill(c, x - 2, 26, 6, 6, i < s.page ? '#8a2a20' : i === s.page ? '#ffb35a' : '#2a2030');
     }
-    text(c, tr('story.hint'), VIEW_W / 2, VIEW_H - 14, { scale: 1, color: '#6a6070' });
+    text(c, hint('story.hint'), VIEW_W / 2, VIEW_H - 14, { scale: 1, color: '#6a6070' });
     c.restore();
     Hits.add('story', 0, 0, 0, VIEW_W, VIEW_H);
   }

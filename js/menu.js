@@ -51,8 +51,14 @@ function toggleCrt() {
   g.toast = { text: g.crt ? tr('toast.crtOn') : tr('toast.crtOff'), t: 1.4 };
 }
 
-function toggleControlMode() {
-  Controls.toggleMode();
+function toggleRumble() {
+  Pad.setRumble(!Pad.rumbleOn);
+  Sfx.select();
+  g.toast = { text: Pad.rumbleOn ? tr('toast.rumbleOn') : tr('toast.rumbleOff'), t: 1.4 };
+}
+
+function toggleControlMode(dir = 1) {
+  Controls.toggleMode(dir < 0 ? -1 : 1);
   Sfx.select();
   g.toast = { text: tr('toast.mode', { mode: tr('mode.' + Controls.mode) }), t: 1.4 };
 }
@@ -122,6 +128,7 @@ const MENUS = {
       toggle('lang', () => tr('lang.name'), toggleLang),
       toggle('crt', () => onOff(g.crt), toggleCrt),
       toggle('mode', () => tr('mode.' + Controls.mode), toggleControlMode),
+      toggle('rumble', () => onOff(Pad.rumbleOn), toggleRumble),
       { id: 'bindings', label: () => tr('opt.bindings'), act: () => { Sfx.select(); openBindings('OPTIONS'); } },
       { id: 'back', label: () => tr('menu.back'), act: closeOptions },
     ];
@@ -188,10 +195,11 @@ function giveUp() {
 
 /* ---------- Menünavigation ----------
    Pfeiltasten (fest) und die Tastatur-Codes der Bewegungsaktionen: wer die Bewegung umlegt,
-   navigiert die Menüs mit denselben Tasten. dir: 'Up' | 'Down' | 'Left' | 'Right' */
+   navigiert die Menüs mit denselben Tasten. Controller: Steuerkreuz und Stick (fest in KEYS).
+   dir: 'Up' | 'Down' | 'Left' | 'Right' */
 const NAV_ACTION = { Up: 'up', Down: 'down', Left: 'left', Right: 'right' };
 function navPressed(dir) {
-  return Input.wasPressed(KEYS['menu' + dir]) || Controls.pressedKey(NAV_ACTION[dir]);
+  return Input.wasPressed(KEYS['menu' + dir]) || Controls.pressedKeyboard(NAV_ACTION[dir]);
 }
 
 /* ---------- Bedienung einer Liste ----------

@@ -22,21 +22,26 @@ const WAKE_WAIT = 1.5;         // gibt der Browser den Ton nach einer Eingabe so
 // Gleichzeitige Gegner und Angriffs-Token hängen von der Welle ab: siehe waveDifficulty() in js/waves.js
 
 // Feste Menü- und Systemtasten (nicht umbelegbar). Umbelegbare Aktionen: siehe DEFAULT_BINDINGS.
-// Menünavigation: Pfeiltasten fest, dazu die Tastatur-Codes der Bewegungsaktionen (navPressed in js/menu.js)
+// Menünavigation: Pfeiltasten fest, dazu die Tastatur-Codes der Bewegungsaktionen (navPressed in js/menu.js).
+// Controller (Pad…-Codes, js/gamepad.js): Steuerkreuz und linker Stick navigieren, A bestätigt, B geht zurück.
 const KEYS = {
-  menuUp:    ['ArrowUp'],
-  menuDown:  ['ArrowDown'],
-  menuLeft:  ['ArrowLeft'],
-  menuRight: ['ArrowRight'],
-  clear:   ['Backspace', 'Delete'],
-  resetBinds: ['KeyR'],       // im Belegungsmenü: Standard wiederherstellen
-  bindTab: ['Tab'],           // im Belegungsmenü: Reiter wechseln
-  openBinds: ['Tab'],         // in der Steuerungsübersicht: Tastenbelegung öffnen
-  start:   ['Enter', 'NumpadEnter'],   // bestätigen – spricht auch Händler und Tor an
-  pause:   ['Escape'],        // ESC pausiert immer; dazu die Aktion „pause“
+  menuUp:    ['ArrowUp', 'PadUp', 'PadLsUp'],
+  menuDown:  ['ArrowDown', 'PadDown', 'PadLsDown'],
+  menuLeft:  ['ArrowLeft', 'PadLeft', 'PadLsLeft'],
+  menuRight: ['ArrowRight', 'PadRight', 'PadLsRight'],
+  clear:   ['Backspace', 'Delete', 'PadX'],
+  resetBinds: ['KeyR', 'PadY'],   // im Belegungsmenü: Standard wiederherstellen
+  bindTab: ['Tab', 'PadRB', 'PadLB'],   // im Belegungsmenü: Reiter wechseln
+  openBinds: ['Tab', 'PadY'],     // in der Steuerungsübersicht: Tastenbelegung öffnen
+  start:   ['Enter', 'NumpadEnter', 'PadA'],   // bestätigen – ENTER spricht auch Händler und Tor an (A nicht: Sprung)
+  pause:   ['Escape', 'PadMenu'], // ESC / Start pausiert immer; dazu die Aktion „pause“
   exportScores: ['KeyE'],
   importScores: ['KeyI'],
-  back:    ['Escape'],
+  back:    ['Escape', 'PadB'],
+  // Namenseingabe der Ruhmeshalle: mit dem Pad wählt A Buchstaben, X löscht, Start meißelt ein
+  nameOk:   ['Enter', 'NumpadEnter', 'PadMenu'],
+  nameChar: ['PadA'],
+  nameDel:  ['PadX'],
 };
 
 // Umbelegbare Aktionen (Reihenfolge = Liste im Belegungsmenü), je Modus zwei Plätze.
@@ -50,7 +55,9 @@ const BIND_TABS = [
   { id: 'combat', actions: COMBAT_ACTIONS },
   { id: 'general', actions: SYSTEM_ACTIONS },
 ];
-const CONTROL_MODES = ['keyboard', 'mouse'];
+// Steuerungsmodi: der Controller funktioniert in jedem Modus zusätzlich; im Modus „Controller“ zeigen alle
+// Hinweise seine Tasten, die Tastatur gilt dort mit der Belegung von „Nur Tastatur“
+const CONTROL_MODES = ['keyboard', 'mouse', 'gamepad'];
 const SYSTEM_DEFAULTS = {
   interact: ['KeyE', null],   // Händler ansprechen, durchs Tor treten (ENTER geht immer)
   reroll:  ['KeyR', null],    // Segenswahl: Knochenwürfel einsetzen
@@ -89,9 +96,30 @@ const DEFAULT_BINDINGS = {
     potion:  ['KeyQ', null],
     ...SYSTEM_DEFAULTS,
   },
+  // Controller: gilt immer zusätzlich zum Tastaturmodus (eigene Seite im Belegungsmenü)
+  gamepad: {
+    left:    ['PadLsLeft', 'PadLeft'],
+    right:   ['PadLsRight', 'PadRight'],
+    up:      ['PadA', null],
+    down:    ['PadLsDown', 'PadDown'],
+    slash:   ['PadX', null],
+    kick:    ['PadY', null],
+    block:   ['PadLT', null],
+    dodge:   ['PadB', null],
+    special: ['PadRT', null],
+    smash:   [null, null],
+    potion:  ['PadLB', null],
+    interact: ['PadUp', 'PadLsUp'],   // beim Händler / vor dem Tor nach oben drücken
+    reroll:  ['PadRB', null],
+    pause:   [null, null],            // Start pausiert immer (KEYS.pause)
+    help:    ['PadView', null],
+    mute:    [null, null],
+    lang:    [null, null],
+    crt:     [null, null],
+  },
 };
 const HOLD_ACTIONS = ['left', 'right', 'down', 'block'];   // gehalten – das Mausrad kann sie nicht auslösen
-const RESERVED_CODES = ['Escape', 'Enter', 'NumpadEnter']; // Pause und Menüs bleiben immer erreichbar
+const RESERVED_CODES = ['Escape', 'Enter', 'NumpadEnter', 'PadMenu']; // Pause und Menüs bleiben immer erreichbar
 
 const PLAYER = {
   speed: 240,

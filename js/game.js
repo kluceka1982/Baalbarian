@@ -59,7 +59,7 @@ const g = {
   story: { kind: 'intro', page: 0, t: 0 },   // Storybild: Art (intro / normal / throne / shatter), Seite, Zeit seit Seitenbeginn
   menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
   confirm: false,       // Pause: Rückfrage „Lauf aufgeben?“ offen
-  bind: { tab: 0, row: 0, col: 0, capturing: false },   // Auswahl im Belegungsmenü; Zeile 0 = Modus, tab → BIND_TABS
+  bind: { tab: 0, row: 0, col: 0, capturing: false, page: 'keyboard' },   // Auswahl im Belegungsmenü; Zeile 0 = Seite (page → BIND_PAGES), tab → BIND_TABS
   hero: heroId(Store.get('baalbarian.hero', 'sword')),   // gewählter Barbar (HEROES in js/config.js)
   // Bosse & New Game+
   stage: 'wave',        // 'wave' = Wellen, 'boss' = Bosskampf, 'after' = Boss besiegt (Segen, Händler, Tor)
@@ -114,7 +114,14 @@ function openScores(from) {
 function openBindings(from) {
   g.bindingsFrom = from;
   g.bind.tab = 0; g.bind.row = 0; g.bind.col = 0; g.bind.capturing = false;
+  g.bind.page = Controls.mode;
   setState('BINDINGS');
+}
+
+// Seite des Belegungsmenüs = Steuerungsmodus (Tastatur / Tastatur + Maus / Controller)
+function bindPageTo(dir) {
+  toggleControlMode(dir);
+  g.bind.page = Controls.mode;
 }
 
 // Von wo aus das Belegungsmenü letztlich erreicht wurde (TITLE / PAUSED / SELECT) – aus der Steuerung zählt deren Herkunft
@@ -142,10 +149,11 @@ function startCapture() {
   const action = bindActions()[b.row - 1], slot = b.col;
   Sfx.select();
   b.capturing = true;
+  Input.captureMouse = b.page === 'mouse';
   Input.capture = (code, key) => {
     b.capturing = false;
-    if (code === 'Escape') { Sfx.select(); return; }
-    const err = Controls.assign(action, slot, code, key);
+    if (code === 'Escape' || code === 'PadMenu') { Sfx.select(); return; }
+    const err = Controls.assign(action, slot, code, key, b.page);
     if (err) { Sfx.denied(); g.toast = { text: tr(err), t: 1.8 }; return; }
     Sfx.select();
     const from = Controls.movedFrom;
@@ -154,9 +162,9 @@ function startCapture() {
 }
 
 function resetBindings() {
-  Controls.resetMode();
+  Controls.resetPage(g.bind.page);
   Sfx.select();
-  g.toast = { text: tr('toast.bindReset', { mode: tr('mode.' + Controls.mode) }), t: 1.8 };
+  g.toast = { text: tr('toast.bindReset', { mode: tr('mode.' + g.bind.page) }), t: 1.8 };
 }
 
 function updateBindings() {
@@ -173,10 +181,10 @@ function updateBindings() {
   const link = Hits.click('bindLinks');
   const tabClick = Hits.click('bindTab');
   if (tabClick) bindTabTo(tabClick.i);
-  else if (Input.wasPressed(KEYS.bindTab)) bindTabTo(b.tab + 1);
+  else if (Input.wasPressed(KEYS.bindTab)) bindTabTo(b.tab + (Input.wasPressed(['PadLB']) ? -1 : 1));
   else if (click) {
     b.row = click.i;
-    if (click.i === 0) toggleControlMode();
+    if (click.i === 0) bindPageTo(1);
     else { b.col = click.col; startCapture(); }
   } else if (link) {
     if (link.id === 'reset') resetBindings();
@@ -184,13 +192,13 @@ function updateBindings() {
   } else if (navPressed('Up') || Input.wasPressed(['WheelUp'])) { b.row = (b.row + rows - 1) % rows; Sfx.select(); }
   else if (navPressed('Down') || Input.wasPressed(['WheelDown'])) { b.row = (b.row + 1) % rows; Sfx.select(); }
   else if (navPressed('Left') || navPressed('Right')) {
-    if (b.row === 0) toggleControlMode();
+    if (b.row === 0) bindPageTo(navPressed('Left') ? -1 : 1);
     else { b.col = navPressed('Left') ? 0 : 1; Sfx.select(); }
   } else if (Input.wasPressed(KEYS.start)) {
-    if (b.row === 0) toggleControlMode();
+    if (b.row === 0) bindPageTo(1);
     else startCapture();
   } else if (Input.wasPressed(KEYS.clear) && b.row > 0) {
-    Controls.assign(bindActions()[b.row - 1], b.col, null);
+    Controls.assign(bindActions()[b.row - 1], b.col, null, null, b.page);
     Sfx.select();
   } else if (Input.wasPressed(KEYS.resetBinds)) {
     resetBindings();
@@ -201,7 +209,8 @@ function updateBindings() {
 }
 
 // Händler ansprechen / durchs Tor treten: ENTER (fest) oder die Aktion „interact“
-const interactPressed = () => Input.wasPressed(KEYS.start) || Controls.pressed('interact');
+// (A zählt hier nicht – auf dem Pad ist es der Sprung)
+const interactPressed = () => Input.wasPressed(KEYS.start.filter((c) => !isPadCode(c))) || Controls.pressed('interact');
 
 /* ---------- Barbar wählen ---------- */
 function selectHero(i) {
@@ -325,9 +334,45 @@ function updateStory(dt) {
   if (s.t >= typed + (last ? STORY_END : STORY_HOLD)) next();
 }
 
-/* ---------- Ruhmeshalle ---------- */
+/* ---------- Ruhmeshalle ----------
+   Namenseingabe per Tastatur; mit dem Controller (zuletzt benutztes Gerät) eine Buchstabenauswahl:
+   Steuerkreuz/Stick wählt, A setzt das Zeichen, X löscht, Start oder „✓“ meißelt ein, B verzichtet. */
+const NAME_GRID = [
+  [...'ABCDEFGHIJKLM'],
+  [...'NOPQRSTUVWXYZ'],
+  [..."0123456789-.'"],
+  ['space', 'del', 'ok'],      // Sonderfelder (Beschriftung: name.space / name.del / name.ok)
+];
+const namePicker = () => Controls.padView();
+
+// Bewegen und Auswählen; Zeichen gehen über Input.typed in die normale Eingabe. Rückgabe true = bestätigt
+function updateNamePicker() {
+  const cur = g.entry.cur;
+  const row = (r) => NAME_GRID[(r + NAME_GRID.length) % NAME_GRID.length];
+  const moveRow = (d) => {
+    const from = NAME_GRID[cur.r], to = row(cur.r + d);
+    // Spalte anteilig übernehmen (die Zeile mit den Sonderfeldern ist kürzer)
+    cur.c = Math.min(to.length - 1, Math.floor((cur.c + 0.5) * to.length / from.length));
+    cur.r = (cur.r + d + NAME_GRID.length) % NAME_GRID.length;
+    Sfx.select();
+  };
+  const moveCol = (d) => { const n = NAME_GRID[cur.r].length; cur.c = (cur.c + d + n) % n; Sfx.select(); };
+  if (Input.wasPressed(KEYS.menuUp)) moveRow(-1);
+  else if (Input.wasPressed(KEYS.menuDown)) moveRow(1);
+  else if (Input.wasPressed(KEYS.menuLeft)) moveCol(-1);
+  else if (Input.wasPressed(KEYS.menuRight)) moveCol(1);
+  if (Input.wasPressed(KEYS.nameDel)) Input.typed.push('\b');
+  if (Input.wasPressed(KEYS.nameChar)) {
+    const cell = NAME_GRID[cur.r][cur.c];
+    if (cell === 'ok') return true;
+    Input.typed.push(cell === 'del' ? '\b' : cell === 'space' ? ' ' : cell);
+  }
+  return false;
+}
+
 function updateNameEntry() {
   const en = g.entry;
+  const picked = namePicker() && updateNamePicker();
   for (const ch of Input.typed) {
     if (ch === '\b') en.name = [...en.name].slice(0, -1).join('');
     else if ([...en.name].length < Scores.NAME_MAX && Scores.isNameChar(ch)) {
@@ -336,7 +381,7 @@ function updateNameEntry() {
     }
   }
   const from = g.state;      // GAME_OVER oder VICTORY
-  if (Input.wasPressed(KEYS.start)) {
+  if (picked || Input.wasPressed(KEYS.nameOk)) {
     const name = Scores.sanitizeName(en.name);
     Store.set('baalbarian.name', name);
     g.runName = name;
@@ -368,7 +413,7 @@ function recordRun() {
   if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
   if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
   if (g.runName !== null && Scores.findRun(g.runId)) g.newRank = Scores.upsert(runEntry(g.runName));
-  else if (Scores.qualifies(g.score)) g.entry = { name: Scores.sanitizeName(Store.get('baalbarian.name', '')), rank: Scores.rankFor(g.score) + 1 };
+  else if (Scores.qualifies(g.score)) g.entry = { name: Scores.sanitizeName(Store.get('baalbarian.name', '')), rank: Scores.rankFor(g.score) + 1, cur: { r: 0, c: 0 } };
 }
 
 function importDone(n) {
@@ -1119,6 +1164,7 @@ function musicState(fromPause) {
 }
 
 function step(dt) {
+  Pad.poll();
   g.time += dt;
   g.stateT += dt;
   g.mosaicT = Math.max(0, g.mosaicT - dt);
@@ -1138,7 +1184,8 @@ function step(dt) {
     case 'WAKE': {
       const w = g.wake;
       if (!w.lit) {
-        if (w.waitT < 0 && Input.pressed.size > 0) w.waitT = 0;
+        // Controller-Tasten geben den Ton im Browser nicht frei – hier zählen nur Taste und Klick
+        if (w.waitT < 0 && [...Input.pressed].some((c) => !isPadCode(c))) w.waitT = 0;
         else if (w.waitT >= 0) w.waitT += dt;
         // erst zünden, wenn der Ton wirklich läuft (Esc gibt ihn z. B. nicht frei) – notfalls stumm weiter
         if (w.waitT >= 0 && (Sfx.running() || w.waitT > WAKE_WAIT)) {
@@ -1345,6 +1392,12 @@ Input.onAnyKey = () => Sfx.init();
 Sfx.init();     // Musik schon im Intro – sofern der Browser Ton ohne Eingabe zulässt
 // sonst zuerst der Startbildschirm, der um den ersten Klick bittet (entfällt bei „Ton aus“ und ohne WebAudio)
 if (Sfx.available() && !Sfx.running() && !Sfx.muted) g.state = 'WAKE';
+Pad.onConnect = (name) => { g.toast = { text: tr('toast.padOn', { name: name || tr('mode.gamepad') }), t: 2.2 }; };
+Pad.onDisconnect = () => {
+  g.toast = { text: tr('toast.padOff'), t: 2.2 };
+  if (g.bind.capturing) cancelCapture();
+  if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');
+};
 Input.onBlur = () => {
   if (g.bind.capturing) cancelCapture();
   if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');

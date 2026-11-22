@@ -43,6 +43,7 @@ const I18N = {
     'menu.yes': 'Ja, aufgeben',
     'menu.no': 'Nein, weiterkämpfen',
     'menu.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  ESC – zurück',
+    'menu.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#back} – zurück',
 
     // Optionen
     'opt.title': 'OPTIONEN',
@@ -52,11 +53,13 @@ const I18N = {
     'opt.lang': 'Sprache',
     'opt.crt': 'Röhrenbild',
     'opt.mode': 'Steuerungsart',
+    'opt.rumble': 'Vibration',
     'opt.bindings': 'Tastenbelegung …',
     'opt.on': 'An',
     'opt.off': 'Aus',
     'opt.percent': '{n} %',
     'opt.hint': '↑↓ wählen  ·  ←→ / Klick – ändern  ·  ESC – zurück  ·  Kurztasten: {@mute} Ton · {@lang} Sprache · {@crt} Röhre',
+    'opt.hintPad': '✚↑↓ wählen  ·  ✚←→ ändern  ·  {#start} – bestätigen  ·  {#back} – zurück',
 
     // Toasts
     'toast.soundOff': 'Ton aus ({@mute})',
@@ -64,6 +67,10 @@ const I18N = {
     'toast.lang': 'Sprache: Deutsch ({@lang})',
     'toast.crtOn': 'Röhrenbild an ({@crt})',
     'toast.crtOff': 'Röhrenbild aus ({@crt})',
+    'toast.rumbleOn': 'Vibration an',
+    'toast.rumbleOff': 'Vibration aus',
+    'toast.padOn': 'Controller erwacht: {name}',
+    'toast.padOff': 'Controller verstummt',
     'toast.exported': 'Ruhmeshalle exportiert',
     'toast.imported': '{n} Helden in die Ruhmeshalle aufgenommen',
     'toast.importedOne': 'Ein Held in die Ruhmeshalle aufgenommen',
@@ -73,6 +80,8 @@ const I18N = {
     'toast.bindReset': 'Standardbelegung wiederhergestellt ({mode})',
     'toast.bindReserved': 'Diese Taste ist den Menüs vorbehalten',
     'toast.bindNoMouse': 'Maustasten nur im Modus Tastatur + Maus',
+    'toast.bindPadOnly': 'Hier zählen nur Controller-Tasten',
+    'toast.bindNoPad': 'Controller-Tasten gehören auf die Seite „Controller“',
     'toast.bindWheelHold': 'Das Mausrad lässt sich nicht halten – wähle eine Taste',
     'toast.bindMoved': '{key} gehörte „{from}“ – dort ist der Platz nun frei',
     'toast.firstGold': 'Sammle Gold – am Ende des Abschnitts wartet ein Händler',
@@ -261,6 +270,39 @@ const I18N = {
     'key.wheelDown': 'Rad ↓',
     'key.numpad': 'Num {k}',
     'key.none': '—',
+    // Controller: Steuerkreuz (✚) und linker Stick (LS) sehen bei allen Herstellern gleich aus
+    'pad.Up': '✚↑',
+    'pad.Down': '✚↓',
+    'pad.Left': '✚←',
+    'pad.Right': '✚→',
+    'pad.LsUp': 'LS↑',
+    'pad.LsDown': 'LS↓',
+    'pad.LsLeft': 'LS←',
+    'pad.LsRight': 'LS→',
+    'pad.xbox.A': 'A',
+    'pad.xbox.B': 'B',
+    'pad.xbox.X': 'X',
+    'pad.xbox.Y': 'Y',
+    'pad.xbox.LB': 'LB',
+    'pad.xbox.RB': 'RB',
+    'pad.xbox.LT': 'LT',
+    'pad.xbox.RT': 'RT',
+    'pad.xbox.View': 'Ansicht',
+    'pad.xbox.Menu': 'Menü',
+    'pad.xbox.L3': 'L3',
+    'pad.xbox.R3': 'R3',
+    'pad.ps.A': '✕',
+    'pad.ps.B': '○',
+    'pad.ps.X': '□',
+    'pad.ps.Y': '△',
+    'pad.ps.LB': 'L1',
+    'pad.ps.RB': 'R1',
+    'pad.ps.LT': 'L2',
+    'pad.ps.RT': 'R2',
+    'pad.ps.View': 'Create',
+    'pad.ps.Menu': 'Options',
+    'pad.ps.L3': 'L3',
+    'pad.ps.R3': 'R3',
     // Tastenspalte: Aktions-IDs (aktuelle Belegung) bzw. feste Tasten aus KEYS (pause, help)
     'strip': [
       [['left', 'right'], 'Laufen'], [['up'], 'Springen'], [['down'], 'Ducken'],
@@ -291,12 +333,17 @@ const I18N = {
     ],
     'controls.start': 'ENTER – In den Kampf',
     'controls.back': 'ESC – Zurück',
+    'controls.startPad': '{#start} – In den Kampf',
+    'controls.backPad': '{#back} – Zurück',
     'controls.binds': 'TAB – Tastenbelegung',
+    'controls.bindsPad': '{#openBinds} – Tastenbelegung',
+    'controls.pauseSubPad': '{@help}: Tastenleiste · Ton, Sprache und Röhre in den Optionen',
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'WÄHLE DEINEN BARBAREN',
     'select.help': '←→ / 1–2 wählen  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
     'select.helpMouse': '←→ / Rad / 1–2 wählen  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
+    'select.helpPad': '✚ – wählen  ·  {#start} oder {@slash} – In den Kampf  ·  {#back} – zurück',
     'select.stat.dmg': 'Wucht',
     'select.stat.speed': 'Tempo',
     'select.stat.reach': 'Reichweite',
@@ -319,6 +366,7 @@ const I18N = {
     // Steuerungsmodi & Tastenbelegung
     'mode.keyboard': 'Nur Tastatur',
     'mode.mouse': 'Tastatur + Maus',
+    'mode.gamepad': 'Controller',
     'bind.title': 'TASTENBELEGUNG',
     'bind.mode': 'Modus',
     'bind.col.action': 'AKTION',
@@ -346,14 +394,22 @@ const I18N = {
     'bind.tab.general': 'ALLGEMEIN',
     'bind.waiting': 'Drücke die neue Taste …  (ESC bricht ab)',
     'bind.waitingMouse': 'Drücke Taste oder Maustaste …  (ESC bricht ab)',
+    'bind.waitingPad': 'Drücke die neue Controller-Taste …  ({#pause} bricht ab)',
     'bind.help': 'TAB Reiter  ·  ↑↓ wählen  ·  ←→ Spalte / Modus  ·  ENTER / Klick belegen  ·  ENTF leeren',
+    'bind.helpPad': '{#PadLB}/{#PadRB} Reiter  ·  ✚ wählen  ·  {#start} belegen  ·  {#clear} leeren',
+    'bind.padNote': 'Controller-Tasten wirken in jedem Modus  ·  {name}',
+    'bind.padNone': 'Kein Controller erkannt – drücke eine Taste am Pad',
     'bind.reset': 'R – Standard',
+    'bind.resetPad': '{#resetBinds} – Standard',
     'bind.back': 'ESC – Zurück zu den Optionen',
+    'bind.backPad': '{#back} – Zurück zu den Optionen',
     'bind.backControls': 'ESC – Zurück zur Steuerung',
+    'bind.backControlsPad': '{#back} – Zurück zur Steuerung',
 
     // Pause & Game Over
     'pause.title': 'PAUSE',
     'pause.hint': '{@pause} / ESC – weiterkämpfen  ·  ↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen',
+    'pause.hintPad': '{@pause} – weiterkämpfen  ·  ✚ – wählen  ·  {#start} – bestätigen',
     'pause.confirm': 'LAUF AUFGEBEN?',
     'pause.confirmSub': 'Der Kampf endet hier. Deine Punkte zählen – die Nacht aber gewinnt.',
     'pause.boons': 'DEINE BLUTSEGEN',
@@ -365,6 +421,7 @@ const I18N = {
     'boon.subRare': 'Ein Herr der Finsternis ist gefallen – eine seltene Gabe wartet.',
     'boon.help': '←→ / 1–3 wählen  ·  ENTER oder {@slash} – Segen annehmen',
     'boon.helpMouse': '←→ / Rad / 1–3 wählen  ·  ENTER oder {@slash} – Segen annehmen',
+    'boon.helpPad': '✚ – wählen  ·  {#start} oder {@slash} – Segen annehmen',
     'boon.stack': 'Stufe {n} von {max}',
     'boon.rare': 'SELTEN',
     'boon.reroll': '{@reroll} – Knochenwürfel werfen (noch {n})',
@@ -427,7 +484,9 @@ const I18N = {
     'gate.promptMouse': 'Klick – Durchschreiten',
     'shop.purse': 'Dein Beutel: {n} Gold',
     'shop.help': '←→ Reiter  ·  ↑↓ / 1–7 wählen  ·  ENTER oder {@slash} – kaufen',
+    'shop.helpPad': '✚←→ Reiter  ·  ✚↑↓ wählen  ·  {#start} oder {@slash} – kaufen',
     'shop.leave': 'ESC – Zurück in die Arena',
+    'shop.leavePad': '{#back} – Zurück in die Arena',
     'shop.helpMouse': '←→ / Klick Reiter  ·  ↑↓ / Rad / 1–7 wählen  ·  Klick – kaufen  ·  Rechtsklick – zurück',
     'shop.soldOut': 'AUSVERKAUFT',
     'shop.full': 'VOLL',
@@ -505,6 +564,10 @@ const I18N = {
     'over.stats': 'Welle {wave}  ·  {kills} Gegner bezwungen  ·  beste Combo ×{combo}  ·  {perfect} perfekte Blocks',
     'over.qualified': 'Platz {rank} in der Ruhmeshalle!',
     'over.nameHint': 'Nenne deinen Namen  ·  ENTER – in Stein meißeln  ·  ESC – verzichten',
+    'over.nameHintPad': '{#nameChar} – Zeichen  ·  {#nameDel} – löschen  ·  {#nameOk} – in Stein meißeln  ·  {#back} – verzichten',
+    'name.space': 'LEER',
+    'name.del': 'LÖSCHEN',
+    'name.ok': 'FERTIG',
 
     // Ruhmeshalle
     'scores.title': 'RUHMESHALLE',
@@ -518,6 +581,7 @@ const I18N = {
     'scores.export': 'E – Exportieren',
     'scores.import': 'I – Importieren',
     'scores.back': 'ESC – Zurück',
+    'scores.backPad': '{#back} – Zurück',
     'scores.col.runs': 'Siege',
 
     // Bosse (js/bosses.js): Name, Beiname, Taktik-Hinweis, Phasen, Abschied
@@ -609,6 +673,7 @@ const I18N = {
       'Steig hinab. Stürz den Blutgott.',
     ],
     'story.hint': 'ENTER / Klick – weiter  ·  ESC – überspringen',
+    'story.hintPad': '{#start} – weiter  ·  {#back} – überspringen',
 
     // Abspann (js/credits.js) – {hero} = Name des Barbaren
     'credits.title': 'BAAL IST GEFALLEN',
@@ -659,6 +724,7 @@ const I18N = {
     'credits.next': 'Die Nacht ist noch nicht vorbei …',
     'credits.thanks': 'Danke fürs Spielen',
     'credits.hint': 'ENTER halten – schneller  ·  ESC – überspringen',
+    'credits.hintPad': '{#start} halten – schneller  ·  {#back} – überspringen',
 
     // Siegesbild
     'victory.title': 'BAAL IST GEFALLEN',
@@ -698,6 +764,7 @@ const I18N = {
     'menu.yes': 'Yes, yield',
     'menu.no': 'No, fight on',
     'menu.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  ESC – back',
+    'menu.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#back} – back',
 
     'opt.title': 'OPTIONS',
     'opt.music': 'Music',
@@ -706,17 +773,23 @@ const I18N = {
     'opt.lang': 'Language',
     'opt.crt': 'CRT filter',
     'opt.mode': 'Input',
+    'opt.rumble': 'Rumble',
     'opt.bindings': 'Key bindings …',
     'opt.on': 'On',
     'opt.off': 'Off',
     'opt.percent': '{n}%',
     'opt.hint': '↑↓ choose  ·  ←→ / click – change  ·  ESC – back  ·  Shortcuts: {@mute} sound · {@lang} language · {@crt} CRT',
+    'opt.hintPad': '✚↑↓ choose  ·  ✚←→ change  ·  {#start} – confirm  ·  {#back} – back',
 
     'toast.soundOff': 'Sound off ({@mute})',
     'toast.soundOn': 'Sound on ({@mute})',
     'toast.lang': 'Language: English ({@lang})',
     'toast.crtOn': 'CRT filter on ({@crt})',
     'toast.crtOff': 'CRT filter off ({@crt})',
+    'toast.rumbleOn': 'Rumble on',
+    'toast.rumbleOff': 'Rumble off',
+    'toast.padOn': 'Controller awakened: {name}',
+    'toast.padOff': 'The controller has fallen silent',
     'toast.exported': 'Hall of Legends exported',
     'toast.imported': '{n} heroes added to the Hall of Legends',
     'toast.importedOne': 'One hero added to the Hall of Legends',
@@ -726,6 +799,8 @@ const I18N = {
     'toast.bindReset': 'Default bindings restored ({mode})',
     'toast.bindReserved': 'That key belongs to the menus',
     'toast.bindNoMouse': 'Mouse buttons only in Keyboard + Mouse mode',
+    'toast.bindPadOnly': 'Only controller buttons count here',
+    'toast.bindNoPad': 'Controller buttons belong on the “Controller” page',
     'toast.bindWheelHold': 'The wheel cannot be held – choose a key',
     'toast.bindMoved': '{key} was bound to “{from}” – that slot is free now',
     'toast.firstGold': 'Gather gold – a merchant waits at the end of the section',
@@ -907,6 +982,39 @@ const I18N = {
     'key.wheelDown': 'Wheel ↓',
     'key.numpad': 'Num {k}',
     'key.none': '—',
+    // Controller: D-pad (✚) and left stick (LS) look the same on every brand
+    'pad.Up': '✚↑',
+    'pad.Down': '✚↓',
+    'pad.Left': '✚←',
+    'pad.Right': '✚→',
+    'pad.LsUp': 'LS↑',
+    'pad.LsDown': 'LS↓',
+    'pad.LsLeft': 'LS←',
+    'pad.LsRight': 'LS→',
+    'pad.xbox.A': 'A',
+    'pad.xbox.B': 'B',
+    'pad.xbox.X': 'X',
+    'pad.xbox.Y': 'Y',
+    'pad.xbox.LB': 'LB',
+    'pad.xbox.RB': 'RB',
+    'pad.xbox.LT': 'LT',
+    'pad.xbox.RT': 'RT',
+    'pad.xbox.View': 'View',
+    'pad.xbox.Menu': 'Menu',
+    'pad.xbox.L3': 'L3',
+    'pad.xbox.R3': 'R3',
+    'pad.ps.A': '✕',
+    'pad.ps.B': '○',
+    'pad.ps.X': '□',
+    'pad.ps.Y': '△',
+    'pad.ps.LB': 'L1',
+    'pad.ps.RB': 'R1',
+    'pad.ps.LT': 'L2',
+    'pad.ps.RT': 'R2',
+    'pad.ps.View': 'Create',
+    'pad.ps.Menu': 'Options',
+    'pad.ps.L3': 'L3',
+    'pad.ps.R3': 'R3',
     'strip': [
       [['left', 'right'], 'Move'], [['up'], 'Jump'], [['down'], 'Duck'],
       [['slash'], 'Slash'], [['kick'], 'Kick'], [['block'], 'Block'], [['dodge'], 'Roll'],
@@ -936,12 +1044,17 @@ const I18N = {
     ],
     'controls.start': 'ENTER – Into battle',
     'controls.back': 'ESC – Back',
+    'controls.startPad': '{#start} – Into battle',
+    'controls.backPad': '{#back} – Back',
     'controls.binds': 'TAB – Key bindings',
+    'controls.bindsPad': '{#openBinds} – Key bindings',
+    'controls.pauseSubPad': '{@help}: Key bar · sound, language and CRT in the options',
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'CHOOSE YOUR BARBARIAN',
     'select.help': '←→ / 1–2 choose  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
     'select.helpMouse': '←→ / wheel / 1–2 choose  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
+    'select.helpPad': '✚ – choose  ·  {#start} or {@slash} – Into battle  ·  {#back} – back',
     'select.stat.dmg': 'Might',
     'select.stat.speed': 'Speed',
     'select.stat.reach': 'Reach',
@@ -963,6 +1076,7 @@ const I18N = {
 
     'mode.keyboard': 'Keyboard only',
     'mode.mouse': 'Keyboard + Mouse',
+    'mode.gamepad': 'Controller',
     'bind.title': 'KEY BINDINGS',
     'bind.mode': 'Mode',
     'bind.col.action': 'ACTION',
@@ -990,13 +1104,21 @@ const I18N = {
     'bind.tab.general': 'GENERAL',
     'bind.waiting': 'Press the new key …  (ESC cancels)',
     'bind.waitingMouse': 'Press a key or mouse button …  (ESC cancels)',
+    'bind.waitingPad': 'Press the new controller button …  ({#pause} cancels)',
     'bind.help': 'TAB tabs  ·  ↑↓ select  ·  ←→ column / mode  ·  ENTER / click bind  ·  DEL clear',
+    'bind.helpPad': '{#PadLB}/{#PadRB} tabs  ·  ✚ select  ·  {#start} bind  ·  {#clear} clear',
+    'bind.padNote': 'Controller buttons work in every mode  ·  {name}',
+    'bind.padNone': 'No controller found – press any button on the pad',
     'bind.reset': 'R – Defaults',
+    'bind.resetPad': '{#resetBinds} – Defaults',
     'bind.back': 'ESC – Back to the options',
+    'bind.backPad': '{#back} – Back to the options',
     'bind.backControls': 'ESC – Back to the controls',
+    'bind.backControlsPad': '{#back} – Back to the controls',
 
     'pause.title': 'PAUSE',
     'pause.hint': '{@pause} / ESC – fight on  ·  ↑↓ / mouse – choose  ·  ENTER / click – confirm',
+    'pause.hintPad': '{@pause} – fight on  ·  ✚ – choose  ·  {#start} – confirm',
     'pause.confirm': 'YIELD THE RUN?',
     'pause.confirmSub': 'The battle ends here. Your score will stand – but the night prevails.',
     'pause.boons': 'YOUR BLOOD BOONS',
@@ -1008,6 +1130,7 @@ const I18N = {
     'boon.subRare': 'A lord of darkness has fallen – a rare gift awaits.',
     'boon.help': '←→ / 1–3 choose  ·  ENTER or {@slash} – accept the boon',
     'boon.helpMouse': '←→ / wheel / 1–3 choose  ·  ENTER or {@slash} – accept the boon',
+    'boon.helpPad': '✚ – choose  ·  {#start} or {@slash} – accept the boon',
     'boon.stack': 'Rank {n} of {max}',
     'boon.rare': 'RARE',
     'boon.reroll': '{@reroll} – cast a bone die ({n} left)',
@@ -1070,7 +1193,9 @@ const I18N = {
     'gate.promptMouse': 'Click – Step through',
     'shop.purse': 'Your purse: {n} gold',
     'shop.help': '←→ tabs  ·  ↑↓ / 1–7 choose  ·  ENTER or {@slash} – buy',
+    'shop.helpPad': '✚←→ tabs  ·  ✚↑↓ choose  ·  {#start} or {@slash} – buy',
     'shop.leave': 'ESC – Back to the arena',
+    'shop.leavePad': '{#back} – Back to the arena',
     'shop.helpMouse': '←→ / click tabs  ·  ↑↓ / wheel / 1–7 choose  ·  click – buy  ·  right-click – back',
     'shop.soldOut': 'SOLD OUT',
     'shop.full': 'FULL',
@@ -1148,6 +1273,10 @@ const I18N = {
     'over.stats': 'Wave {wave}  ·  {kills} enemies slain  ·  best combo ×{combo}  ·  {perfect} perfect blocks',
     'over.qualified': 'Rank {rank} in the Hall of Legends!',
     'over.nameHint': 'Speak your name  ·  ENTER – carve it in stone  ·  ESC – remain unnamed',
+    'over.nameHintPad': '{#nameChar} – letter  ·  {#nameDel} – erase  ·  {#nameOk} – carve it in stone  ·  {#back} – remain unnamed',
+    'name.space': 'SPACE',
+    'name.del': 'ERASE',
+    'name.ok': 'DONE',
 
     'scores.title': 'HALL OF LEGENDS',
     'scores.col.rank': '#',
@@ -1160,6 +1289,7 @@ const I18N = {
     'scores.export': 'E – Export',
     'scores.import': 'I – Import',
     'scores.back': 'ESC – Back',
+    'scores.backPad': '{#back} – Back',
     'scores.col.runs': 'Wins',
 
     // Bosses (js/bosses.js): name, epithet, tactic tip, phases, farewell
@@ -1251,6 +1381,7 @@ const I18N = {
       'Descend. Cast down the Blood God.',
     ],
     'story.hint': 'ENTER / click – continue  ·  ESC – skip',
+    'story.hintPad': '{#start} – continue  ·  {#back} – skip',
 
     // Credits (js/credits.js) – {hero} = the barbarian’s name
     'credits.title': 'BAAL HAS FALLEN',
@@ -1301,6 +1432,7 @@ const I18N = {
     'credits.next': 'The night is not over yet …',
     'credits.thanks': 'Thank you for playing',
     'credits.hint': 'Hold ENTER – faster  ·  ESC – skip',
+    'credits.hintPad': 'Hold {#start} – faster  ·  {#back} – skip',
 
     // Victory screen
     'victory.title': 'BAAL HAS FALLEN',
@@ -1339,11 +1471,24 @@ function tr(key, params) {
     v = I18N.de[key] !== undefined ? I18N.de[key] : key;
   }
   if (params && typeof v === 'string') v = v.replace(/\{(\w+)\}/g, (m, k) => (k in params ? params[k] : m));
-  // {@aktion} → aktuell belegte Taste (z. B. {@kick} → K bzw. M4)
-  const keys = (s) => (typeof s === 'string' && typeof Controls !== 'undefined'
-    ? s.replace(/\{@(\w+)\}/g, (m, a) => (ACTIONS.includes(a) ? Controls.actionLabel(a) : m))
-    : s);
-  return Array.isArray(v) ? v.map(keys) : keys(v);
+  return Array.isArray(v) ? v.map(fillKeys) : fillKeys(v);
+}
+
+// Tasten in Texten, passend zum zuletzt benutzten Gerät (Tastatur/Maus oder Controller):
+// {@aktion} → aktuell belegte Taste (z. B. {@kick} → K, M4 bzw. Y / △)
+// {#id}     → feste Taste aus KEYS (z. B. {#start} → ENTER bzw. A / ✕); {#PadLB} → genau diese Pad-Taste
+function fillKeys(s) {
+  if (typeof s !== 'string' || typeof Controls === 'undefined') return s;
+  return s
+    .replace(/\{@(\w+)\}/g, (m, a) => (ACTIONS.includes(a) ? Controls.actionLabel(a) : m))
+    .replace(/\{#(\w+)\}/g, (m, id) => (id.startsWith('Pad') ? Controls.label(id) : KEYS[id] ? Controls.keyLabel(id) : m));
+}
+
+// Hinweiszeile: mit dem Controller die Fassung „…Pad“, im Modus Tastatur + Maus „…Mouse“ (falls vorhanden)
+function hint(key) {
+  if (typeof Controls !== 'undefined' && Controls.padView() && (key + 'Pad') in I18N.en) return tr(key + 'Pad');
+  if (typeof Controls !== 'undefined' && Controls.mode === 'mouse' && (key + 'Mouse') in I18N.en) return tr(key + 'Mouse');
+  return tr(key);
 }
 
 const fmtInt = (n) => Math.round(n).toLocaleString(Lang.locale);

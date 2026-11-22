@@ -6,6 +6,7 @@
    Maustasten laufen als Pseudo-Codes durch dieselben Sets:
    Mouse0 links, Mouse1 Mitte, Mouse2 rechts, Mouse3/Mouse4 Daumen,
    WheelUp/WheelDown (nur "gedrückt", nie gehalten).
+   Controller-Tasten kommen als Pad…-Codes aus js/gamepad.js dazu.
    ========================================================= */
 
 const Input = {
@@ -16,6 +17,8 @@ const Input = {
   typing: false,        // Texteingabe (Name für die Ruhmeshalle)
   typed: [],            // getippte Zeichen dieses Schritts; '\b' = Löschen
   capture: null,        // Neubelegung: nächster Code geht nur hierhin – fn(code, key)
+  captureMouse: false,  // … und Maustasten zählen dabei (Belegungsseite „Tastatur + Maus“)
+  device: 'keys',       // zuletzt benutztes Gerät: 'keys' (Tastatur/Maus) | 'pad' – bestimmt Beschriftungen
   // Mauszeiger in UI-Einheiten (960×540); moved = in diesem Schritt bewegt (nur dann wählt Hover aus)
   mouse: { x: -1, y: -1, moved: false, inside: false },
 
@@ -23,14 +26,28 @@ const Input = {
   wasPressed(codes) { return codes.some((c) => this.pressed.has(c)); },
   endStep() { this.pressed.clear(); this.typed.length = 0; this.mouse.moved = false; },
   reset() { this.down.clear(); this.pressed.clear(); this.typed.length = 0; },
+  // gemeinsamer Weg für Taste, Maus und Controller: Neubelegung fängt den Code ab
+  press(code, key) {
+    if (this.capture) {
+      const fn = this.capture;
+      this.capture = null;
+      fn(code, key);
+      return;
+    }
+    this.pressed.add(code);
+    this.down.add(code);
+  },
 };
 
 const isMouseCode = (c) => /^(Mouse\d|Wheel)/.test(c);
+const isPadCode = (c) => c.startsWith('Pad');
+const PAD_PAGE = 'gamepad';            // Modus und Belegungsseite des Controllers
+const BIND_PAGES = CONTROL_MODES;      // Seiten im Belegungsmenü = Modi
 
 /* ---------- Steuerungsmodus & Tastenbelegung ---------- */
 const Controls = {
-  mode: 'keyboard',     // 'keyboard' = nur Tastatur, 'mouse' = Tastatur + Maus
-  binds: null,          // { keyboard: { aktion: [code|null, code|null] }, mouse: {...} }
+  mode: 'keyboard',     // 'keyboard' = nur Tastatur, 'mouse' = Tastatur + Maus, 'gamepad' = Controller
+  binds: null,          // { keyboard: { aktion: [code|null, code|null] }, mouse: {...}, gamepad: {...} } – gamepad gilt immer zusätzlich
   labels: {},           // beim Zuweisen gemerkte Beschriftung je Code (e.key → richtige Taste auf QWERTZ/AZERTY)
 
   load() {
@@ -38,7 +55,7 @@ const Controls = {
     this.mode = CONTROL_MODES.includes(m) ? m : 'keyboard';
     const saved = Store.get('baalbarian.bindings', null);
     this.binds = {};
-    for (const mode of CONTROL_MODES) {
+    for (const mode of BIND_PAGES) {
       const set = this.binds[mode] = {};
       const missing = [];
       for (const a of ACTIONS) {
@@ -63,9 +80,23 @@ const Controls = {
     Store.set('baalbarian.keylabels', this.labels);
   },
 
-  // aktive Codes einer Aktion im aktuellen Modus (im Tastaturmodus nie Maus)
-  codes(action) {
-    return this.binds[this.mode][action].filter((c) => c && (this.mode === 'mouse' || !isMouseCode(c)));
+  // aktive Codes einer Aktion: Tastatur (nur im Modus Tastatur + Maus auch Maus) plus Controller;
+  // im Modus Controller gilt die Tastaturbelegung von „Nur Tastatur“
+  keyCodes(action) {
+    const set = this.binds[this.mode === PAD_PAGE ? 'keyboard' : this.mode];
+    return set[action].filter((c) => c && !isPadCode(c) && (this.mode === 'mouse' || !isMouseCode(c)));
+  },
+  // Controller-Tasten anzeigen: im Modus Controller immer, sonst wenn zuletzt das Pad benutzt wurde
+  padView() { return this.mode === PAD_PAGE || Input.device === 'pad'; },
+  padCodes(action) { return this.binds[PAD_PAGE][action].filter((c) => c && isPadCode(c)); },
+  codes(action) { return [...this.keyCodes(action), ...this.padCodes(action)]; },
+  // Codes für Beschriftungen: nur die des zuletzt benutzten Geräts; ohne Belegung die feste Taste
+  // aus KEYS gleichen Namens (pause → ESC bzw. Start)
+  labelCodes(action) {
+    const pad = this.padView();
+    const own = pad ? this.padCodes(action) : this.keyCodes(action);
+    if (own.length || !KEYS[action]) return own;
+    return KEYS[action].filter((c) => isPadCode(c) === pad).slice(0, 1);
   },
   down(action) { return Input.isDown(this.codes(action)); },
   pressed(action) { return Input.wasPressed(this.codes(action)); },
@@ -74,6 +105,9 @@ const Controls = {
   anyPressed(actions) { return actions.some((a) => this.pressed(a)); },
   // wie pressed, aber ohne Maustasten: in Auswahl-Menüs zählt ein Klick nur auf einer Trefferfläche
   pressedKey(action) { return Input.wasPressed(this.codes(action).filter((c) => !isMouseCode(c))); },
+  // nur Tastatur: Menünavigation über die Bewegungstasten (das Pad navigiert fest über KEYS.menu*,
+  // sonst würde z. B. A als Sprung im Menü nach oben springen)
+  pressedKeyboard(action) { return Input.wasPressed(this.keyCodes(action).filter((c) => !isMouseCode(c))); },
   isBound(code) { return ACTIONS.some((a) => this.codes(a).includes(code)); },
   allCodes() { return ACTIONS.flatMap((a) => this.codes(a)); },
 
@@ -82,21 +116,28 @@ const Controls = {
     Store.set('baalbarian.controlMode', m);
     Input.reset();
   },
-  toggleMode() { this.setMode(CONTROL_MODES[(CONTROL_MODES.indexOf(this.mode) + 1) % CONTROL_MODES.length]); },
-  resetMode() {
-    for (const a of ACTIONS) this.binds[this.mode][a] = DEFAULT_BINDINGS[this.mode][a].slice();
+  toggleMode(dir = 1) {
+    const n = CONTROL_MODES.length;
+    this.setMode(CONTROL_MODES[(CONTROL_MODES.indexOf(this.mode) + dir + n) % n]);
+  },
+  // Standardbelegung einer Seite (keyboard / mouse / gamepad) wiederherstellen
+  resetPage(page = this.mode) {
+    for (const a of ACTIONS) this.binds[page][a] = DEFAULT_BINDINGS[page][a].slice();
     this.save();
   },
 
   // Code zuweisen (null = Platz leeren). Rückgabe: null oder i18n-Schlüssel des Fehlers.
   // movedFrom: Aktion, der der Code dabei weggenommen wurde (sonst null)
   movedFrom: null,
-  assign(action, slot, code, key) {
-    const set = this.binds[this.mode];
+  // page: Seite des Belegungsmenüs (Standard: aktueller Tastaturmodus)
+  assign(action, slot, code, key, page = this.mode) {
+    const set = this.binds[page];
     this.movedFrom = null;
     if (code !== null) {
       if (RESERVED_CODES.includes(code)) return 'toast.bindReserved';
-      if (isMouseCode(code) && this.mode !== 'mouse') return 'toast.bindNoMouse';
+      if (page === PAD_PAGE && !isPadCode(code)) return 'toast.bindPadOnly';
+      if (page !== PAD_PAGE && isPadCode(code)) return 'toast.bindNoPad';
+      if (isMouseCode(code) && page !== 'mouse') return 'toast.bindNoMouse';
       if (code.startsWith('Wheel') && HOLD_ACTIONS.includes(action)) return 'toast.bindWheelHold';
       // Konflikt: Code wandert hierher, der alte Platz wird frei
       for (const a of ACTIONS) {
@@ -116,6 +157,12 @@ const Controls = {
   // Beschriftung einer Taste (über tr, also sprachabhängig)
   label(code) {
     if (!code) return tr('key.none');
+    if (isPadCode(code)) {
+      const n = code.slice(3);
+      // Steuerkreuz und Stick sehen überall gleich aus, Tasten je nach Hersteller
+      if (/^(Ls)?(Up|Down|Left|Right)$/.test(n)) return tr('pad.' + n);
+      return tr('pad.' + (typeof Pad !== 'undefined' ? Pad.kind : 'xbox') + '.' + n);
+    }
     const ARROWS = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
     if (ARROWS[code]) return ARROWS[code];
     const m = /^Mouse(\d)$/.exec(code);
@@ -140,10 +187,15 @@ const Controls = {
   },
   // Beschriftungen einer Aktion (doppelte wie Umschalt links/rechts nur einmal)
   actionLabels(action) {
-    return [...new Set(this.codes(action).map((c) => this.label(c)))];
+    return [...new Set(this.labelCodes(action).map((c) => this.label(c)))];
   },
   actionLabel(action) {
     return this.actionLabels(action)[0] || tr('key.none');
+  },
+  // feste Taste aus KEYS passend zum Gerät (z. B. start → ENTER bzw. A / ✕)
+  keyLabel(id) {
+    const pad = this.padView();
+    return this.label(KEYS[id].find((c) => isPadCode(c) === pad) || KEYS[id][0]);
   },
 };
 
@@ -152,19 +204,10 @@ const Controls = {
 
   const handled = () => new Set([...Object.values(KEYS).flat(), ...Controls.allCodes()]);
 
-  // gemeinsamer Weg für Taste und Maus: Neubelegung fängt den Code ab
-  function press(code, key) {
-    if (Input.capture) {
-      const fn = Input.capture;
-      Input.capture = null;
-      fn(code, key);
-      return;
-    }
-    Input.pressed.add(code);
-    Input.down.add(code);
-  }
+  const press = (code, key) => Input.press(code, key);
 
   window.addEventListener('keydown', (e) => {
+    Input.device = 'keys';
     if (Input.capture) {
       e.preventDefault();
       if (!e.repeat) press(e.code, e.key);
@@ -187,7 +230,7 @@ const Controls = {
     Input.down.delete(e.code);
   });
 
-  // Maus: im Tastaturmodus zählen Klicks nicht als Neubelegung
+  // Maus: nur auf der Belegungsseite „Tastatur + Maus“ zählen Klicks als Neubelegung
   const canvas = document.getElementById('game');
 
   // Zeigerposition ins Koordinatensystem der Oberfläche umrechnen
@@ -205,12 +248,13 @@ const Controls = {
   document.addEventListener('mouseleave', () => { Input.mouse.inside = false; });
 
   window.addEventListener('mousedown', (e) => {
+    Input.device = 'keys';
     if (Input.onAnyKey) Input.onAnyKey();
     if (canvas) canvas.focus();
     track(e);
     if (e.button > 4) return;
     e.preventDefault();                            // kein Markieren, kein Mittelklick-Scrollen
-    if (Input.capture && Controls.mode !== 'mouse') return;
+    if (Input.capture && !Input.captureMouse) return;
     press('Mouse' + e.button);
   });
   window.addEventListener('mouseup', (e) => {
@@ -223,7 +267,7 @@ const Controls = {
   window.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (!e.deltaY) return;
-    if (Input.capture && Controls.mode !== 'mouse') return;
+    if (Input.capture && !Input.captureMouse) return;
     const code = e.deltaY < 0 ? 'WheelUp' : 'WheelDown';
     if (Input.capture) press(code);
     else Input.pressed.add(code);                  // Rad hat keinen Haltezustand

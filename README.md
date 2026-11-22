@@ -40,7 +40,7 @@ Tritt, Block, Ausweichrolle, Wirbel, Segen und Händlerwaren sind für beide gle
 
 ## Steuerung
 
-Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tastatur + Maus**. Modus und Tasten stellst du unter **Optionen → Tastenbelegung** ein (aus dem Hauptmenü oder der Pause) oder direkt aus der Steuerungsübersicht (**Tab** oder Klick). Alle Aktionen der ersten beiden Tabellen lassen sich frei umbelegen. Standardbelegung im Kampf:
+Es gibt drei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur**, **Tastatur + Maus** und **Controller** (siehe unten). Modus und Tasten stellst du unter **Optionen → Tastenbelegung** ein (aus dem Hauptmenü oder der Pause) oder direkt aus der Steuerungsübersicht (**Tab** oder Klick). Alle Aktionen der ersten beiden Tabellen lassen sich frei umbelegen. Standardbelegung im Kampf:
 
 | Aktion          | Nur Tastatur       | Tastatur + Maus             |
 |-----------------|--------------------|-----------------------------|
@@ -80,6 +80,30 @@ Feste Tasten (damit man sich nie aussperrt):
 Beim ersten Start ist das Spiel auf Englisch; die Wahl (per **T** oder in den Optionen) wird gespeichert. Auch Röhrenbild (**C**, Scanlines) und Lautstärke merkt sich das Spiel.
 
 Das Menü **Tastenbelegung** hat zwei Reiter, **Kampf** und **Allgemein**; du wechselst sie mit **Tab** oder per Klick. Mit **↑/↓** wählst du eine Aktion und mit **←/→** den ersten oder zweiten Platz (in der obersten Zeile wechselst du so den Modus). **Enter** oder ein Klick auf die Zelle belegt den Platz neu – einfach die gewünschte Taste bzw. Maustaste drücken, **Esc** bricht ab. **Entf** leert einen Platz, **R** stellt die Standardbelegung des Modus wieder her. Ist eine Taste schon vergeben, wandert sie zur neuen Aktion, und ein Hinweis nennt, wem sie vorher gehörte. Enter und Esc bleiben den Menüs vorbehalten; das Mausrad taugt nur für Aktionen, die man nicht halten muss. Die Menüs folgen zusätzlich zu den Pfeiltasten deinen Bewegungstasten. Alle Hinweise im Spiel zeigen die aktuelle Belegung; sie wird im Browser gespeichert.
+
+### Controller
+
+Ein Gamepad (Xbox, PlayStation, 8BitDo … – alles, was der Browser als Standard-Controller meldet) funktioniert sofort und in **jedem** Modus zusätzlich zu Tastatur und Maus: einstecken bzw. koppeln, eine Taste drücken, losspielen. Sobald du den Controller benutzt, zeigen HUD, Tastenleiste und alle Hinweise seine Tasten – bei PlayStation-Pads mit ✕ ○ □ △ und L1/R1, sonst mit A B X Y und LB/RB. Im Modus **Controller** (Optionen → Steuerungsart) bleiben sie auch dann stehen, wenn du zwischendurch die Tastatur benutzt; die Tastatur gilt dort mit der Belegung von „Nur Tastatur“, Maustasten lösen im Kampf nichts aus. Standardbelegung (Seite **Controller** im Belegungsmenü, frei umbelegbar):
+
+| Aktion          | Controller (Xbox / PlayStation) |
+|-----------------|--------------------|
+| Bewegen         | Linker Stick / Steuerkreuz |
+| Springen / Doppelsprung | A / ✕ (in der Luft erneut) |
+| Ducken, Erdspalter in der Luft | Stick oder Steuerkreuz nach unten |
+| Schlag          | X / □              |
+| Tritt           | Y / △              |
+| Blocken         | LT / L2 (halten)   |
+| Ausweichrolle   | B / ○              |
+| Spezialangriff  | RT / R2            |
+| Heiltrank       | LB / L1            |
+| Händler ansprechen / Tor durchschreiten | Steuerkreuz oder Stick nach oben |
+| Knochenwürfel werfen | RB / R1 (bei der Segenswahl) |
+| Hilfe (Tastenleiste) | Ansicht / Create |
+| Pause           | Menü / Options (fest) |
+
+In allen Menüs wählst du mit Steuerkreuz oder Stick, **A / ✕** bestätigt, **B / ○** geht zurück. Im Belegungsmenü wechselst du in der obersten Zeile den Modus (und damit die Seite), die Reiter mit **LB/RB**; **A** belegt, **X** leert, **Y** stellt den Standard wieder her, **Menü** bricht eine Neubelegung ab. In der Steuerungsübersicht öffnet **Y** die Belegung. Für die Ruhmeshalle erscheint eine Buchstabenauswahl: **A** setzt das Zeichen, **X** löscht, **Menü** oder „Fertig“ meißelt den Namen ein. Bei schweren Treffern vibriert der Controller (abschaltbar unter **Optionen → Vibration**). Wird er im Kampf getrennt, pausiert das Spiel. Ton, Sprache und Röhrenbild stellst du mit dem Controller in den Optionen um.
+
+Den Ton gibt der Browser nur nach einer Taste oder einem Klick frei – beim allerersten Start also einmal Tastatur oder Maus benutzen; der Startbildschirm wartet darauf.
 
 ## Abschnitte & Gegner
 
@@ -275,7 +299,7 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
 
-### v1.2 – Bazaar of the Damned: volle Tastenbelegung, Händler und Tor per Maus
+### v1.2 – Bazaar of the Damned: volle Tastenbelegung, Händler und Tor per Maus, Controller
 
 - **Alles umbelegbar:** Neben den Kampfaktionen lassen sich jetzt auch Händler/Tor (E), Knochenwürfel (R), Pause (P), Tastenleiste (H), Ton (M), Sprache (T) und Röhrenbild (C) frei belegen – auch mit Maustasten. Fest bleiben nur Enter, Esc und die Pfeiltasten, damit man sich nicht aussperrt.
 - **Tastenbelegung mit Reitern** (Kampf / Allgemein, Wechsel mit **Tab** oder Klick); ein Hinweis nennt, wem eine übernommene Taste vorher gehörte. Ältere gespeicherte Belegungen werden ohne Doppelbelegung ergänzt.
@@ -283,6 +307,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 - **Menüs folgen den Bewegungstasten:** Wer die Bewegung umlegt, steuert auch die Menüs damit.
 - **Händler und Tor per Maus:** anklicken, und der Barbar läuft selbst hin und öffnet den Laden bzw. schreitet durchs Tor; unter dem Zeiger leuchten beide auf. Den Laden verlässt man auch per Rechtsklick oder „Zurück in die Arena“.
 - Alle Hinweise (Pause, Optionen, Steuerung, Segenswahl, Händler) zeigen die aktuelle Belegung.
+- **Controller-Unterstützung:** Gamepads funktionieren per Plug & Play im Kampf und in allen Menüs, parallel zu Tastatur und Maus. Neuer Steuerungsmodus **Controller** mit eigener, frei umbelegbarer Belegung; Tastensymbole passen sich an (Xbox bzw. PlayStation ✕ ○ □ △). Buchstabenauswahl für die Ruhmeshalle, Vibration bei schweren Treffern (abschaltbar), Pause beim Trennen.
 
 ### v1.1 – Bazaar of the Damned: Höllenwaren und Reiter beim Händler
 
@@ -479,7 +504,7 @@ Kick, block, dodge roll, whirl, boons and the merchant's wares are the same for 
 
 ### Controls
 
-There are two control modes, each with its own bindings: **Keyboard only** and **Keyboard + Mouse**. Pick the mode and your keys under **Options → Key bindings** (from the main menu or while paused), or straight from the controls screen (**Tab** or a click). Every action in the first two tables can be rebound freely. Default combat bindings:
+There are three control modes, each with its own bindings: **Keyboard only**, **Keyboard + Mouse** and **Controller** (see below). Pick the mode and your keys under **Options → Key bindings** (from the main menu or while paused), or straight from the controls screen (**Tab** or a click). Every action in the first two tables can be rebound freely. Default combat bindings:
 
 | Action          | Keyboard only      | Keyboard + Mouse            |
 |-----------------|--------------------|-----------------------------|
@@ -519,6 +544,30 @@ Fixed keys (so you can never lock yourself out):
 On first launch the game is in English; your choice (via **T** or in the options) is saved. The CRT filter (**C**, scanlines) and the volume are remembered as well.
 
 The **Key bindings** menu has two tabs, **Combat** and **General**; switch with **Tab** or a click. **↑/↓** selects an action and **←/→** the first or second slot (on the top row this switches the mode). **Enter** or a click on the cell rebinds the slot – just press the key or mouse button you want, **Esc** cancels. **Del** clears a slot, **R** restores the mode's defaults. A key that is already taken moves over to the new action, and a notice tells you which action it came from. Enter and Esc are reserved for the menus, and the mouse wheel only works for actions you don't have to hold. Menus follow your movement keys as well as the arrow keys. Every hint in the game shows your current bindings, and they are saved in your browser.
+
+#### Controller
+
+A gamepad (Xbox, PlayStation, 8BitDo … – anything the browser reports as a standard controller) works right away and in **every** mode alongside keyboard and mouse: plug it in or pair it, press a button, play. As soon as you use it, the HUD, the key bar and every hint show its buttons – ✕ ○ □ △ and L1/R1 on PlayStation pads, A B X Y and LB/RB otherwise. In **Controller** mode (Options → Input) they stay that way even when you touch the keyboard; the keyboard then uses the “Keyboard only” bindings, and mouse buttons do nothing in combat. Default bindings (the **Controller** page in the key bindings menu, freely rebindable):
+
+| Action          | Controller (Xbox / PlayStation) |
+|-----------------|--------------------|
+| Move            | Left stick / D-pad |
+| Jump / double jump | A / ✕ (again in mid-air) |
+| Duck, Earthsplitter in mid-air | Stick or D-pad down |
+| Slash           | X / □              |
+| Kick            | Y / △              |
+| Block           | LT / L2 (hold)     |
+| Dodge roll      | B / ○              |
+| Special attack  | RT / R2            |
+| Healing potion  | LB / L1            |
+| Talk to the merchant / step through the gate | D-pad or stick up |
+| Cast a bone die | RB / R1 (during a boon choice) |
+| Help (key bar)  | View / Create      |
+| Pause           | Menu / Options (fixed) |
+
+In every menu you choose with the D-pad or stick, **A / ✕** confirms and **B / ○** goes back. In the key bindings menu the top row switches the mode (and with it the page) and **LB/RB** switch the tabs; **A** rebinds, **X** clears, **Y** restores the defaults and **Menu** cancels a rebind. On the controls screen **Y** opens the bindings. For the Hall of Legends a letter picker appears: **A** sets a letter, **X** erases, **Menu** or “Done” carves the name in stone. Heavy blows make the controller rumble (switch it off under **Options → Rumble**). If it disconnects mid-fight, the game pauses. With a controller, sound, language and CRT filter are changed in the options.
+
+Browsers only allow sound after a key press or a click – so on the very first launch use the keyboard or mouse once; the start screen waits for it.
 
 ### Regions & enemies
 
@@ -714,7 +763,7 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 
 All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
 
-#### v1.2 – Bazaar of the Damned: fully rebindable controls, merchant and gate by mouse
+#### v1.2 – Bazaar of the Damned: fully rebindable controls, merchant and gate by mouse, controller support
 
 - **Rebind everything:** besides the combat actions you can now freely bind merchant/gate (E), bone die (R), pause (P), key bar (H), sound (M), language (T) and CRT filter (C) – mouse buttons included. Only Enter, Esc and the arrow keys stay fixed, so you can never lock yourself out.
 - **Key bindings with tabs** (Combat / General, switch with **Tab** or a click); a notice tells you which action a taken key came from. Older saved bindings are filled in without duplicates.
@@ -722,6 +771,7 @@ All versions were renumbered retroactively to this scheme. Commit messages in th
 - **Menus follow your movement keys:** rebind movement and the menus come along.
 - **Merchant and gate by mouse:** click one and your barbarian walks over, opens the shop or steps through the gate; both light up under the pointer. Leave the shop with a right-click or “Back to the arena” as well.
 - Every hint (pause, options, controls, boon choice, merchant) shows your current bindings.
+- **Controller support:** gamepads work plug-and-play in combat and in every menu, alongside keyboard and mouse. A new **Controller** control mode with its own freely rebindable bindings; button symbols adapt (Xbox or PlayStation ✕ ○ □ △). A letter picker for the Hall of Legends, rumble on heavy blows (can be switched off), and the game pauses if the pad disconnects.
 
 #### v1.1 – Bazaar of the Damned: infernal wares and merchant tabs
 

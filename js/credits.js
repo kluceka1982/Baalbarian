@@ -48,7 +48,7 @@ function chooseEnding(choice) {
 function updateCredits(dt) {
   const c = g.credits;
   if (!c) return;
-  const hold = Input.down.has('Enter') || Input.down.has('Space') || Controls.down('slash') || Input.down.has('Mouse0');
+  const hold = Input.down.has('Enter') || Input.down.has('Space') || Controls.down('slash') || Input.isDown(['Mouse0', 'PadA']);
   c.t += dt * (hold && g.stateT > 0.5 ? CREDITS.fast : 1);
   const skip = g.stateT > CREDITS.skipAfter && Input.wasPressed(KEYS.back);
   if (skip || c.t * CREDITS.speed > c.len + VIEW_H) finishCredits();
