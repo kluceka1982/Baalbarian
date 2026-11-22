@@ -16,11 +16,11 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 
 ## Menüs
 
-Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick oder Tastendruck – erst danach erlaubt der Browser Ton, so laufen Musik und Effekte von Anfang an (bei „Ton aus“ oder wenn der Browser Ton ohnehin zulässt, entfällt er). Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste oder ein Klick überspringt es) beginnt das Spiel im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen. Dahinter ragt Baals gehörnter Schatten mit glühenden Augen über dem Höllengemäuer auf, unter dem Blutmond stehen Korvan und Grakhul auf Felsvorsprüngen – der zuletzt gewählte im Feuerschein. Alle Menüs bedienst du gleich – **↑/↓** (oder deine Tasten für Springen/Ducken, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
+Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick oder Tastendruck – erst danach erlaubt der Browser Ton, so laufen Musik und Effekte von Anfang an (bei „Ton aus“ oder wenn der Browser Ton ohnehin zulässt, entfällt er). Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste oder ein Klick überspringt es) beginnt das Spiel im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen – liegt ein [Runenstein](#runenstein) bereit, steht **Fortsetzen** an erster Stelle, darunter Welle, Abschnitt und Punkte des gesicherten Laufs. Dahinter ragt Baals gehörnter Schatten mit glühenden Augen über dem Höllengemäuer auf, unter dem Blutmond stehen Korvan und Grakhul auf Felsvorsprüngen – der zuletzt gewählte im Feuerschein. Alle Menüs bedienst du gleich – **↑/↓** (oder deine Tasten für Springen/Ducken, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
 
 - **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Vollbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
-- **Pause** (**P** / **Esc**, P umbelegbar): Weiterkämpfen · Status · Steuerung · Optionen · Lauf aufgeben. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
-- **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü. Stirbst du in einer freigeschalteten NG+-Stufe, heißt der erste Eintrag „In New Game+1 erneut kämpfen“ (bzw. +2) und beginnt dort mit deinem Erbe.
+- **Pause** (**P** / **Esc**, P umbelegbar): Weiterkämpfen · Status · Steuerung · Optionen · Lauf aufgeben. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle. Nach einem Boss (solange Händler und Tor in der Arena stehen) kommt **Speichern & Beenden** hinzu – mit Rückfrage, danach geht es ins Hauptmenü.
+- **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü. Trägt der Lauf einen [Runenstein](#runenstein), steht **Vom Runenstein weiterkämpfen** davor. Stirbst du in einer freigeschalteten NG+-Stufe, heißt der erste Eintrag „In New Game+1 erneut kämpfen“ (bzw. +2) und beginnt dort mit deinem Erbe.
 - **Sieg** (nach Baal und dem Abspann): Namenseingabe, Ruhmeshalle, dann New Game+ beginnen · Ruhmeshalle · Hauptmenü. Wer ins Hauptmenü geht, beendet den Lauf; die erreichte NG+-Stufe bleibt aber als Startpunkt freigeschaltet (siehe [Spielende & New Game+](#spielende--new-game)).
 
 ## Barbaren
@@ -162,6 +162,15 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 | Totenmoor | **Die Moorhydra** – drei Köpfe | Die Köpfe holen aus und beißen zu. **Daneben gebissen** (oder perfekt geblockt) stecken sie im Morast fest und lassen sich abschlagen. | Der gekrönte Hauptkopf steigt auf; Nebenköpfe wachsen nach und halbieren seinen Schaden, solange sie leben. Giftatem über die halbe Arena |
 | Schwarze Stollen | **Vharog der Ausgezehrte** – ein hagerer Dämon | Knochenschild vorn – von vorn wirkungslos. Wer ihm zu nah kommt oder im Rücken klebt, wird **weggekreischt** (raubt Ausdauer, stößt weg; rot angekündigt, die Rolle entgeht ihm). Seinem **Ansturm** im letzten Moment ausweichen (überspringen oder durchrollen): Er kracht in die Wand und ist 3 s betäubt (Schaden ×1,5). | Stalaktiten bei jedem Aufprall, Goblins, jeder zweite Ansturm prallt ab und kommt sofort zurück, das Kreischen schmerzt, Krallenhiebe schicken Bodenwellen |
 | Höllengemäuer | **Baal, der Blutgott** – drei Phasen | Auf dem Thron: Höllenkugeln **zurücktreten**, Feuersäulen, Imps und Flammenbeschwörer. | Phase 2: Schwertduell – nur ein **perfekter Block** öffnet seine Deckung (sonst 25 % Schaden). Phase 3: die wahre Gestalt, Lava kriecht von den Rändern. Das Herz trifft nur ein **Doppelsprung-Hieb** – oder ein **Erdspalter** auf die festsitzende Faust lässt es herabsinken |
+
+### Runenstein
+
+Nach jedem Boss – sobald Händler und Tor erscheinen – und zu Beginn jedes New Game+ setzt das Spiel einen **Runenstein** (Banner „Runenstein gesetzt“). Er sichert den Lauf: Welle, Punkte, Gold, Blutsegen, Lebensmaximum und Leben, Waren, Vorräte und Abschnitts-Vorräte. Jeder Runenstein trägt dich **zweimal** zurück, jeweils nur **einmal**:
+
+- **Nach dem Beenden:** über **Speichern & Beenden** im Pausemenü (sichert auch, was du beim Händler gekauft hast) oder wenn du den Browser einfach schließt – danach im Hauptmenü **Fortsetzen**.
+- **Nach dem Tod:** im Game Over **Vom Runenstein weiterkämpfen** (verlässt du den Bildschirm, bleibt es über **Fortsetzen** im Hauptmenü erhalten).
+
+Fortgesetzt wird immer beim Händler vor dem Tor des gesicherten Abschnitts. Ist eine Ladung verbraucht, steht der Eintrag nicht mehr bereit bzw. „Speichern & Beenden (verbraucht)“ ist ausgegraut; der nächste Boss setzt einen frischen Runenstein mit beiden Ladungen. Ein neuer Lauf ersetzt den alten Runenstein erst mit seinem ersten Boss, nach dem Abspann verfällt er. Der Lauf behält seinen Eintrag in der Ruhmeshalle; Testläufe (`?wave=…`, `?boss=…` usw.) setzen keinen Runenstein.
 
 ## Spielende & New Game+
 
@@ -314,8 +323,9 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
 
-### v1.4 – Chronicle of Scars: Status-Bildschirm
+### v1.4 – Chronicle of Scars: Status-Bildschirm und Runenstein
 
+- **Runenstein:** nach jedem Boss und zu Beginn jedes New Game+ wird der Lauf gesichert. Einmal nach dem Tod (Game Over → Vom Runenstein weiterkämpfen) und einmal nach dem Beenden (Pause → Speichern & Beenden, Hauptmenü → Fortsetzen) geht es beim Händler weiter. Banner, Rückfrage und Hinweise im Hauptmenü und im Game Over weisen auf die einmalige Nutzung hin.
 - **Status-Bildschirm** (Pause → Status): links dein Barbar mit Leben, Gold, Welle, Erschlagenen, Schwierigkeit, Vorräten und wirkenden Abschnitts-Vorräten; rechts vier Reiter.
 - **Werte:** alle Kampfwerte auf einen Blick – Schaden von Hieb, Tritt, Wirbel und Erdspalter, Reichweiten, Abklingzeit, Schadensreduktion, Block, Ausdauer, Tempo, Heilung und Goldertrag. Was Segen, Ausrüstung oder Vorräte verändert haben, leuchtet golden (gestärkt) oder rot (geschwächt).
 - **Ausrüstung, Blutsegen, Vorräte:** jede gekaufte Ware, jeder Segen und jeder Vorrat mit Stufe und Beschreibung.
@@ -511,11 +521,11 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 
 ### Menus
 
-First a short screen (“Kindle the embers”) asks for a click or key press – browsers only allow sound after that, so music and effects play from the very start (it is skipped when sound is off or the browser allows sound anyway). After a short studio intro (GlowishCoding, about 3 seconds – any key or click skips it) the game opens on the **main menu**: Begin the battle · Hall of Legends · Controls · Options. Behind it Baal’s horned shadow looms over the Infernal Keep with glowing eyes, and beneath the blood moon Korvan and Grakhul stand on rocky ledges – the one you chose last lit by firelight. Every menu works the same way – **↑/↓** (or your jump/duck keys, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
+First a short screen (“Kindle the embers”) asks for a click or key press – browsers only allow sound after that, so music and effects play from the very start (it is skipped when sound is off or the browser allows sound anyway). After a short studio intro (GlowishCoding, about 3 seconds – any key or click skips it) the game opens on the **main menu**: Begin the battle · Hall of Legends · Controls · Options – when a [runestone](#runestone) awaits, **Continue** comes first, with the wave, region and score of the saved run below. Behind it Baal’s horned shadow looms over the Infernal Keep with glowing eyes, and beneath the blood moon Korvan and Grakhul stand on rocky ledges – the one you chose last lit by firelight. Every menu works the same way – **↑/↓** (or your jump/duck keys, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
 
 - **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, fullscreen, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
-- **Pause** (**P** / **Esc**, P rebindable): Fight on · Status · Controls · Options · Yield the run. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
-- **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu. If you fall in an unlocked NG+ tier, the first entry reads “Fight again in New Game+1” (or +2) and starts there with your legacy.
+- **Pause** (**P** / **Esc**, P rebindable): Fight on · Status · Controls · Options · Yield the run. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends. After a boss (while the merchant and the gate stand in the arena) **Save & quit** joins the list – it asks first, then takes you to the main menu.
+- **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu. If the run bears a [runestone](#runestone), **Rise at the runestone** comes first. If you fall in an unlocked NG+ tier, the first entry reads “Fight again in New Game+1” (or +2) and starts there with your legacy.
 - **Victory** (after Baal and the credits): name entry, Hall of Legends, then Begin New Game+ · Hall of Legends · Main menu. Going to the main menu ends the run, but the NG+ tier you reached stays unlocked as a starting point (see [Ending & New Game+](#ending--new-game)).
 
 ### Barbarians
@@ -657,6 +667,15 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 | Deadmire | **The Mire Hydra** – three heads | The heads rear back and bite. When they **miss** (or are perfectly blocked) they stick in the mud and can be hacked off. | The crowned great head rises; lesser heads grow back and halve its damage while they live. Poison breath across half the arena |
 | Black Deeps | **Vharog the Withered** – a gaunt demon | A bone shield in front – useless to attack from the front. Crowd him or cling to his back and he **shrieks** you away (drains stamina, knocks you back; warned in red, a roll slips through it). Dodge his **charge** at the last moment (jump over or roll through): he smashes into the wall and is stunned for 3 s (damage ×1.5). | Stalactites with every crash, goblins, every second charge bounces off and comes straight back, the shriek wounds, claw slams send ground waves |
 | Infernal Keep | **Baal, the Blood God** – three phases | On the throne: **kick** his hellfire orbs back, fire pillars, imps and flame conjurers. | Phase 2: a sword duel – only a **perfect block** opens his guard (25% damage otherwise). Phase 3: his true form, lava creeps in from the edges. Only a **double-jump strike** reaches the heart – or an **Earthsplitter** on his stuck fist makes it sink within reach |
+
+#### Runestone
+
+After every boss – as soon as the merchant and the gate appear – and at the start of every New Game+, the game raises a **runestone** (banner “Runestone raised”). It holds your run: wave, score, gold, blood boons, max and current health, wares, supplies and section supplies. Every runestone carries you back **twice**, each only **once**:
+
+- **After quitting:** via **Save & quit** in the pause menu (which also keeps what you bought from the merchant) or simply by closing the browser – then **Continue** in the main menu.
+- **After death:** **Rise at the runestone** on the game over screen (leave that screen and it stays available as **Continue** in the main menu).
+
+You always resume at the merchant before the gate of the saved region. Once a return is spent, its entry disappears or “Save & quit (spent)” is greyed out; the next boss raises a fresh runestone with both returns. A new run only replaces the old runestone with its first boss, and it crumbles after the credits. The run keeps its entry in the Hall of Legends; test runs (`?wave=…`, `?boss=…` etc.) raise no runestone.
 
 ### Ending & New Game+
 
@@ -809,8 +828,9 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 
 All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
 
-#### v1.4 – Chronicle of Scars: status screen
+#### v1.4 – Chronicle of Scars: status screen and runestone
 
+- **Runestone:** after every boss and at the start of every New Game+ your run is saved. Once after death (Game over → Rise at the runestone) and once after quitting (Pause → Save & quit, main menu → Continue) you pick up again at the merchant. A banner, a confirmation and notes in the main menu and on the game over screen point out that each return works only once.
 - **Status screen** (Pause → Status): on the left your barbarian with health, gold, wave, foes slain, difficulty, supplies and active section supplies; on the right four tabs.
 - **Attributes:** every combat value at a glance – damage of strike, kick, whirlwind and Earthsplitter, reach, cooldown, damage reduction, blocking, stamina, speed, healing and gold yield. Whatever your boons, gear or supplies have changed glows gold (empowered) or red (weakened).
 - **Gear, Blood Boons, Supplies:** every ware you bought, every boon and every supply with its rank and description.

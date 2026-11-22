@@ -23,6 +23,7 @@ const CREDITS = {
 function startCredits(kind) {
   const p = g.player;
   g.clears = Math.min(NG_MAX + 1, g.clears + 1);
+  Checkpoint.clear(g.runId);   // Lauf vollendet: sein Runenstein verfällt (New Game+ setzt einen neuen)
   g.enemies = []; g.arrows = []; g.hazards = []; g.coins = [];
   g.boss = null; g.stage = 'cleared';
   Arena.reset();

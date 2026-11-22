@@ -1,0 +1,166 @@
+'use strict';
+
+/* =========================================================
+   Runenstein (Checkpoint)
+   Nach jedem Boss – sobald Händler und Tor erscheinen – und beim Beginn eines New Game+
+   wird der Lauf gesichert. Jeder Runenstein trägt zwei Ladungen:
+     quit  – einmal fortsetzen nach dem Beenden (Speichern & Beenden im Pausemenü
+             oder einfach Browser schließen) – Hauptmenü „Fortsetzen“
+     death – einmal weiterkämpfen nach dem Tod – Game Over (oder Hauptmenü, falls der
+             Game-Over-Bildschirm verlassen wurde)
+   Der nächste Boss setzt einen frischen Runenstein mit beiden Ladungen.
+   Fortgesetzt wird immer in der Händler-/Tor-Phase des gesicherten Abschnitts.
+   Testläufe (?wave=…, ?boss=… usw.) sichern nichts.
+   ========================================================= */
+
+const CHECKPOINT_KEY = 'baalbarian.checkpoint';
+
+const Checkpoint = {
+  // Stand des laufenden Laufs schreiben; fresh = neuer Runenstein mit beiden Ladungen,
+  // sonst (Speichern & Beenden) bleiben die Ladungen des bisherigen erhalten
+  write(fresh) {
+    if (g.practice) return false;
+    const p = g.player;
+    const old = fresh ? null : this.load();
+    const keep = old && old.runId === g.runId ? old : null;
+    Store.set(CHECKPOINT_KEY, {
+      usedQuit: keep ? keep.usedQuit : false,
+      usedDeath: keep ? keep.usedDeath : false,
+      fallen: false,
+      hero: heroId(p.hero), ng: g.ng, clears: g.clears,
+      score: g.score, wave: g.wave, kills: g.kills, bestMult: g.bestMult, perfectBlocks: g.perfectBlocks,
+      runId: g.runId, runName: g.runName, runTime: g.runTime,
+      bossesSlain: g.bossesSlain.map((b) => ({ id: b.id, time: b.time })),
+      gold: g.gold, eventBag: g.eventBag.slice(), eventWave: g.eventWave,
+      ngStart: g.wave === 0, biome: g.biome,
+      mods: JSON.parse(JSON.stringify(p.mods)), maxHp: p.maxHp, hp: p.hp, gear: { ...p.gear },
+      potions: p.potions, phoenix: p.phoenix, dice: p.dice, buffs: { ...p.buffs },
+      bought: g.merchant ? { ...g.merchant.bought } : {},
+      gameVersion: GAME_VERSION, date: new Date().toISOString(),
+    });
+    return true;
+  },
+
+  // gesicherten Stand lesen und bereinigen; ungültig → null
+  load() {
+    const s = Store.get(CHECKPOINT_KEY, null);
+    if (!s || typeof s !== 'object') return null;
+    const kit = cleanKit(s);
+    if (!kit || typeof s.runId !== 'string' || !s.runId) return null;
+    const num = (v, lo, def) => (Number.isFinite(v) && v >= lo ? v : def);
+    const flags = (o, ids) => {
+      const out = {};
+      if (o && typeof o === 'object') for (const id of ids) if (o[id] === true) out[id] = true;
+      return out;
+    };
+    const ng = Math.floor(num(s.ng, 0, 0));
+    if (ng > NG_MAX) return null;
+    return {
+      usedQuit: s.usedQuit === true, usedDeath: s.usedDeath === true, fallen: s.fallen === true,
+      hero: heroId(s.hero), ng, clears: clamp(Math.floor(num(s.clears, 0, ng)), 0, NG_MAX + 1),
+      score: Math.floor(num(s.score, 0, 0)), wave: clamp(Math.floor(num(s.wave, 0, 0)), 0, LAST_WAVE),
+      kills: Math.floor(num(s.kills, 0, 0)), bestMult: num(s.bestMult, 1, 1), perfectBlocks: Math.floor(num(s.perfectBlocks, 0, 0)),
+      runId: s.runId, runName: typeof s.runName === 'string' ? Scores.sanitizeName(s.runName) : null, runTime: num(s.runTime, 0, 0),
+      bossesSlain: Array.isArray(s.bossesSlain)
+        ? s.bossesSlain.filter((b) => b && BOSS_IDS.includes(b.id)).map((b) => ({ id: b.id, time: num(b.time, 0, 0) })) : [],
+      eventBag: Array.isArray(s.eventBag) ? s.eventBag.filter((id) => typeof id === 'string' && WAVE_EVENTS[id]) : [],
+      eventWave: Math.floor(num(s.eventWave, 0, 0)),
+      ngStart: s.ngStart === true, biome: BIOME[s.biome] ? s.biome : 'ruins',
+      ...kit,
+      hp: num(s.hp, 1, kit.maxHp),
+      buffs: flags(s.buffs, SHOP_IDS), bought: flags(s.bought, SHOP_IDS),
+    };
+  },
+
+  save(s) {
+    if (s.usedQuit && s.usedDeath) Store.set(CHECKPOINT_KEY, null);
+    else Store.set(CHECKPOINT_KEY, s);
+  },
+
+  // Ladung für „Fortsetzen“ im Hauptmenü: nach einem Tod die Tod-Ladung, sonst die Beenden-Ladung
+  charge() {
+    const s = this.load();
+    if (!s) return null;
+    if (s.fallen) return s.usedDeath ? null : 'death';
+    return s.usedQuit ? null : 'quit';
+  },
+
+  // Game Over: Runenstein dieses Laufs mit freier Tod-Ladung
+  deathFor(runId) {
+    const s = this.load();
+    return s && s.runId === runId && !s.usedDeath ? s : null;
+  },
+
+  // Speichern & Beenden ist noch möglich (Beenden-Ladung des Runensteins dieses Laufs frei)
+  quitFree(runId) {
+    const s = this.load();
+    return !s || s.runId !== runId || !s.usedQuit;
+  },
+
+  // Der Barbar dieses Laufs ist gefallen: ab jetzt zählt nur noch die Tod-Ladung
+  markFallen(runId) {
+    const s = this.load();
+    if (!s || s.runId !== runId) return;
+    s.fallen = true;
+    this.save(s);
+  },
+
+  // Lauf vollendet (Abspann): sein Runenstein verfällt
+  clear(runId) {
+    const s = this.load();
+    if (s && s.runId === runId) Store.set(CHECKPOINT_KEY, null);
+  },
+
+  // Lauf am Runenstein fortsetzen; kind = 'quit' | 'death'
+  resume(kind) {
+    const s = this.load();
+    if (!s || (kind === 'death' ? s.usedDeath : s.usedQuit)) return false;
+    if (kind === 'death') s.usedDeath = true; else s.usedQuit = true;
+    s.fallen = false;
+    this.save(s);
+
+    const p = g.player;
+    p.reset();
+    g.hero = p.hero = s.hero;
+    clearRunWorld();
+    g.ng = s.ng; g.clears = s.clears; g.ending = null;
+    g.score = s.score; g.wave = s.wave; g.kills = s.kills; g.bestMult = s.bestMult; g.perfectBlocks = s.perfectBlocks;
+    g.runId = s.runId; g.runName = s.runName; g.runTime = s.runTime;
+    g.bossesSlain = s.bossesSlain;
+    g.eventBag = s.eventBag; g.eventWave = s.eventWave; g.forceEvent = null;
+    g.practice = false; g.newRecord = false; g.newRank = -1; g.hintT = 0;
+    g.diff = waveDifficulty(Math.max(1, g.wave), g.ng);
+    // wie applyNgStart, aber „Unbeugsam“ und Leben genau wie gesichert
+    p.mods = s.mods; p.maxHp = s.maxHp; p.gear = s.gear;
+    p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(3, s.dice);
+    p.hp = p.hpLag = Math.min(p.maxHp, s.hp);
+    g.gold = s.gold;
+    g.biome = g.nextBiome = s.biome;
+    Render.prepare(s.biome);
+    g.stage = 'after';
+    g.queue = [];
+    setState('PLAYING');
+    summonMerchant(s.ngStart);
+    // summonMerchant räumt Vorräte und Einkäufe des Besuchs ab – hier gelten die gesicherten
+    p.buffs = s.buffs;
+    g.merchant.bought = s.bought;
+    const left = !s.usedQuit ? 'quit' : !s.usedDeath ? 'death' : null;
+    g.toast = { text: left ? tr('toast.resumedLeft.' + left) : tr('toast.resumedLast'), t: 3.2 };
+    return true;
+  },
+};
+
+// Runenstein nach einem Boss setzen, mit Hinweis auf die beiden Ladungen
+function setRunestone() {
+  if (!Checkpoint.write(true)) return;
+  g.banners.push({ title: tr('banner.runestone'), sub: tr('banner.runestoneSub'), dur: 3.4, t: 0, elite: true });
+}
+
+// Pausemenü: Speichern & Beenden (nur in der Händler-/Tor-Phase)
+function saveAndQuit() {
+  g.confirm = null;
+  Checkpoint.write(false);
+  Sfx.select();
+  toMainMenu();
+  g.toast = { text: tr('toast.saved'), t: 2.6 };
+}

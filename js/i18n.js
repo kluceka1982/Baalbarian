@@ -24,6 +24,9 @@ const I18N = {
     // Titel
     'title.tagline': 'Halte stand gegen die Horden der Nacht',
     'title.record': 'Rekord: {score} Punkte · beste Welle {wave}',
+    'title.runestone': 'Runenstein: Welle {wave} · {biome} · {score} Punkte',
+    'title.runestoneQuit': 'einmal fortsetzbar',
+    'title.runestoneDeath': 'einmal nach dem Tod',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
     'title.update': 'CHRONICLE OF SCARS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
@@ -45,6 +48,12 @@ const I18N = {
     'menu.no': 'Nein, weiterkämpfen',
     'menu.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  ESC – zurück',
     'menu.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#back} – zurück',
+    'menu.continue': 'Fortsetzen (Runenstein)',
+    'menu.saveQuit': 'Speichern & Beenden',
+    'menu.saveQuitUsed': 'Speichern & Beenden (verbraucht)',
+    'menu.saveYes': 'Ja, sichern und gehen',
+    'menu.saveNo': 'Nein, weiterkämpfen',
+    'menu.runestone': 'Vom Runenstein weiterkämpfen (Welle {n})',
 
     // Optionen
     'opt.title': 'OPTIONEN',
@@ -67,6 +76,11 @@ const I18N = {
     'toast.soundOff': 'Ton aus ({@mute})',
     'toast.soundOn': 'Ton an ({@mute})',
     'toast.lang': 'Sprache: Deutsch ({@lang})',
+    'toast.saved': 'Runenstein versiegelt – „Fortsetzen“ im Hauptmenü (einmalig)',
+    'toast.saveQuitUsed': 'Schon genutzt – erst nach dem nächsten Boss wieder',
+    'toast.resumedLeft.quit': 'Der Runenstein erwacht – nach dem Beenden trägt er dich noch einmal zurück',
+    'toast.resumedLeft.death': 'Der Runenstein erwacht – nach dem Tod trägt er dich noch einmal zurück',
+    'toast.resumedLast': 'Der Runenstein erwacht – nun ist er verbraucht',
     'toast.crtOn': 'Röhrenbild an ({@crt})',
     'toast.crtOff': 'Röhrenbild aus ({@crt})',
     'toast.fsOn': 'Vollbild an ({@fullscreen})',
@@ -418,6 +432,8 @@ const I18N = {
     'pause.hintPad': '{@pause} – weiterkämpfen  ·  ✚ – wählen  ·  {#start} – bestätigen',
     'pause.confirm': 'LAUF AUFGEBEN?',
     'pause.confirmSub': 'Der Kampf endet hier. Deine Punkte zählen – die Nacht aber gewinnt.',
+    'pause.saveQuit': 'SPEICHERN & BEENDEN?',
+    'pause.saveQuitSub': 'Der Runenstein bewahrt deinen Lauf. Über „Fortsetzen“ im Hauptmenü kehrst du zurück – genau einmal.',
     // Status-Bildschirm (aus dem Pausemenü, js/status.js)
     'status.title': 'NARBENCHRONIK',
     'status.tab.stats': 'WERTE',
@@ -537,6 +553,8 @@ const I18N = {
     'shop.arrive': 'DER HÄNDLER',
     'shop.arriveSub': 'Gold gegen Stahl – und ein Tor in die Finsternis',
     'shop.arriveNg': 'Ein neuer Anfang – und Waren aus der Hölle selbst',
+    'banner.runestone': 'RUNENSTEIN GESETZT',
+    'banner.runestoneSub': 'Trägt dich zurück: einmal nach dem Tod, einmal nach Speichern & Beenden',
     'shop.greet': [
       '„Gold, Barbar. Alles andere verrottet.“',
       '„Die Toten brauchen ihre Münzen nicht mehr.“',
@@ -655,6 +673,7 @@ const I18N = {
     'over.qualified': 'Platz {rank} in der Ruhmeshalle!',
     'over.nameHint': 'Nenne deinen Namen  ·  ENTER – in Stein meißeln  ·  ESC – verzichten',
     'over.nameHintPad': '{#nameChar} – Zeichen  ·  {#nameDel} – löschen  ·  {#nameOk} – in Stein meißeln  ·  {#back} – verzichten',
+    'over.runestoneHint': 'Der Runenstein trägt dich nur einmal zurück – danach ist er verbraucht.',
     'name.space': 'LEER',
     'name.del': 'LÖSCHEN',
     'name.ok': 'FERTIG',
@@ -836,6 +855,9 @@ const I18N = {
 
     'title.tagline': 'Hold the line against the hordes of the night',
     'title.record': 'High score: {score} points · best wave {wave}',
+    'title.runestone': 'Runestone: wave {wave} · {biome} · {score} points',
+    'title.runestoneQuit': 'one return after quitting',
+    'title.runestoneDeath': 'one return after death',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
     'title.update': 'CHRONICLE OF SCARS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
@@ -856,6 +878,12 @@ const I18N = {
     'menu.no': 'No, fight on',
     'menu.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  ESC – back',
     'menu.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#back} – back',
+    'menu.continue': 'Continue (runestone)',
+    'menu.saveQuit': 'Save & quit',
+    'menu.saveQuitUsed': 'Save & quit (spent)',
+    'menu.saveYes': 'Yes, seal it and go',
+    'menu.saveNo': 'No, fight on',
+    'menu.runestone': 'Rise at the runestone (wave {n})',
 
     'opt.title': 'OPTIONS',
     'opt.music': 'Music',
@@ -876,6 +904,11 @@ const I18N = {
     'toast.soundOff': 'Sound off ({@mute})',
     'toast.soundOn': 'Sound on ({@mute})',
     'toast.lang': 'Language: English ({@lang})',
+    'toast.saved': 'Runestone sealed – “Continue” in the main menu (once)',
+    'toast.saveQuitUsed': 'Already spent – it returns after the next boss',
+    'toast.resumedLeft.quit': 'The runestone awakens – it will carry you back once more after quitting',
+    'toast.resumedLeft.death': 'The runestone awakens – it will carry you back once more after death',
+    'toast.resumedLast': 'The runestone awakens – now it has crumbled',
     'toast.crtOn': 'CRT filter on ({@crt})',
     'toast.crtOff': 'CRT filter off ({@crt})',
     'toast.fsOn': 'Fullscreen on ({@fullscreen})',
@@ -1217,6 +1250,8 @@ const I18N = {
     'pause.hintPad': '{@pause} – fight on  ·  ✚ – choose  ·  {#start} – confirm',
     'pause.confirm': 'YIELD THE RUN?',
     'pause.confirmSub': 'The battle ends here. Your score will stand – but the night prevails.',
+    'pause.saveQuit': 'SAVE & QUIT?',
+    'pause.saveQuitSub': 'The runestone holds your run. “Continue” in the main menu brings you back – once, and only once.',
     // Status screen (from the pause menu, js/status.js)
     'status.title': 'CHRONICLE OF SCARS',
     'status.tab.stats': 'ATTRIBUTES',
@@ -1336,6 +1371,8 @@ const I18N = {
     'shop.arrive': 'THE MERCHANT',
     'shop.arriveSub': 'Steel for gold – and a gate into the dark',
     'shop.arriveNg': 'A new beginning – and wares from hell itself',
+    'banner.runestone': 'RUNESTONE RAISED',
+    'banner.runestoneSub': 'Carries you back: once after death, once after save & quit',
     'shop.greet': [
       '“Gold, barbarian. Everything else rots.”',
       '“The dead have no need of coin.”',
@@ -1454,6 +1491,7 @@ const I18N = {
     'over.qualified': 'Rank {rank} in the Hall of Legends!',
     'over.nameHint': 'Speak your name  ·  ENTER – carve it in stone  ·  ESC – remain unnamed',
     'over.nameHintPad': '{#nameChar} – letter  ·  {#nameDel} – erase  ·  {#nameOk} – carve it in stone  ·  {#back} – remain unnamed',
+    'over.runestoneHint': 'The runestone carries you back only once – then it crumbles.',
     'name.space': 'SPACE',
     'name.del': 'ERASE',
     'name.ok': 'DONE',

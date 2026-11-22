@@ -119,6 +119,8 @@ function volumeItem(id, get, set, preview) {
 
 const MENUS = {
   main: () => [
+    // Runenstein mit freier Ladung (js/checkpoint.js): Lauf fortsetzen
+    ...(Checkpoint.charge() ? [{ id: 'continue', label: () => tr('menu.continue'), act: () => { Sfx.select(); Checkpoint.resume(Checkpoint.charge()); } }] : []),
     { id: 'start', label: () => tr('menu.start'), act: () => { Sfx.select(); g.storyPending = true; setState('SELECT'); } },
     { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); } },
     { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('TITLE'); } },
@@ -146,14 +148,21 @@ const MENUS = {
     { id: 'status', label: () => tr('menu.status'), act: openStatus },
     { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('PAUSED'); } },
     { id: 'options', label: () => tr('menu.options'), act: () => { Sfx.select(); g.menuSel.options = 0; openOptions('PAUSED'); } },
-    { id: 'giveUp', label: () => tr('menu.giveUp'), act: () => { Sfx.select(); g.confirm = true; g.menuSel.confirm = 0; } },
+    // nach einem Boss (Händler und Tor in der Arena): Speichern & Beenden – je Runenstein einmal
+    ...(g.gate && !g.practice ? [Checkpoint.quitFree(g.runId)
+      ? { id: 'saveQuit', label: () => tr('menu.saveQuit'), act: () => { Sfx.select(); g.confirm = 'saveQuit'; g.menuSel.confirm = 0; } }
+      : { id: 'saveQuit', dim: true, label: () => tr('menu.saveQuitUsed'), act: () => { Sfx.denied(); g.toast = { text: tr('toast.saveQuitUsed'), t: 2.4 }; } }] : []),
+    { id: 'giveUp', label: () => tr('menu.giveUp'), act: () => { Sfx.select(); g.confirm = 'giveUp'; g.menuSel.confirm = 0; } },
   ],
 
-  // Rückfrage „Lauf aufgeben?“ – Nein ist vorgewählt
-  confirm: () => [
-    { id: 'no', label: () => tr('menu.no'), act: () => { Sfx.select(); g.confirm = false; } },
-    { id: 'yes', label: () => tr('menu.yes'), act: giveUp },
-  ],
+  // Rückfrage „Lauf aufgeben?“ bzw. „Speichern & Beenden?“ – Nein ist vorgewählt
+  confirm: () => {
+    const save = g.confirm === 'saveQuit';
+    return [
+      { id: 'no', label: () => tr(save ? 'menu.saveNo' : 'menu.no'), act: () => { Sfx.select(); g.confirm = null; } },
+      { id: 'yes', label: () => tr(save ? 'menu.saveYes' : 'menu.yes'), act: save ? saveAndQuit : giveUp },
+    ];
+  },
 
   // Startstufe nach der Barbarenwahl: Normal und jede freigeschaltete NG+-Stufe
   tier: () => tierList().map((n) => ({
@@ -164,6 +173,8 @@ const MENUS = {
 
   // „Erneut kämpfen“ beginnt wieder in der Stufe, in der der Barbar fiel (sofern dort ein Stand gespeichert ist)
   over: () => [
+    // Runenstein dieses Laufs mit freier Tod-Ladung: dort weiterkämpfen
+    ...(Checkpoint.deathFor(g.runId) ? [{ id: 'runestone', label: () => tr('menu.runestone', { n: fmtInt(Checkpoint.deathFor(g.runId).wave) }), act: () => { Sfx.select(); Checkpoint.resume('death'); } }] : []),
     { id: 'retry', label: () => (retryTier() > 0 ? tr('menu.retryNg', { n: fmtInt(retryTier()) }) : tr('menu.retry')), act: () => { Sfx.select(); resetRun(retryTier()); } },
     { id: 'hero', label: () => tr('menu.changeHero'), act: () => { Sfx.select(); clearArena(); setState('SELECT'); } },
     { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); openScores('GAME_OVER'); } },
@@ -196,7 +207,7 @@ function closeOptions() {
 
 // Der Lauf endet wie ein Tod: Zeitlupe, dann Game Over mit Wertung und Ruhmeshalle
 function giveUp() {
-  g.confirm = false;
+  g.confirm = null;
   setState('PLAYING');
   playerDie(g);
 }

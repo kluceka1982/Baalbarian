@@ -59,7 +59,7 @@ const g = {
   storyPending: false,  // „Kampf beginnen“ im Hauptmenü: nach der Barbarenwahl folgt das Storybild
   story: { kind: 'intro', page: 0, t: 0 },   // Storybild: Art (intro / normal / throne / shatter), Seite, Zeit seit Seitenbeginn
   menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
-  confirm: false,       // Pause: Rückfrage „Lauf aufgeben?“ offen
+  confirm: null,        // Pause: offene Rückfrage – 'giveUp' („Lauf aufgeben?“) oder 'saveQuit' („Speichern & Beenden?“)
   bind: { tab: 0, row: 0, col: 0, capturing: false, page: 'keyboard' },   // Auswahl im Belegungsmenü; Zeile 0 = Seite (page → BIND_PAGES), tab → BIND_TABS
   hero: heroId(Store.get('baalbarian.hero', 'sword')),   // gewählter Barbar (HEROES in js/config.js)
   // Bosse & New Game+
@@ -98,7 +98,7 @@ function setState(s) {
   g.mosaicT = Render.MOSAIC_DUR;
   if (s !== 'GAME_OVER' && s !== 'VICTORY') Input.typing = false;
   // frisch geöffnete Menüs beginnen oben, Rückkehr aus Untermenüs behält die Auswahl
-  if (s === 'PAUSED') { g.confirm = false; if (prev === 'PLAYING') g.menuSel.pause = 0; }
+  if (s === 'PAUSED') { g.confirm = null; if (prev === 'PLAYING') g.menuSel.pause = 0; }
   if (s === 'GAME_OVER' && prev !== 'SCORES') g.menuSel.over = 0;
   if (s === 'VICTORY' && prev !== 'SCORES') g.menuSel.victory = 0;
   if (s === 'ENDING') g.menuSel.ending = 0;
@@ -469,7 +469,11 @@ function saveNgStart(n) {
 // gespeicherter Stand einer Stufe, bereinigt (unbekannte Schlüssel fallen weg); ungültig → null
 function loadNgStart(n) {
   const all = Store.get(NG_START_KEY, null);
-  const s = all && typeof all === 'object' ? all[n] : null;
+  return cleanKit(all && typeof all === 'object' ? all[n] : null);
+}
+
+// Stand des Barbaren (Segen, Lebensmaximum, Waren, Vorräte, Gold) bereinigen – für NG+-Erbe und Runenstein (js/checkpoint.js)
+function cleanKit(s) {
   if (!s || typeof s !== 'object' || !s.mods || typeof s.mods !== 'object') return null;
   const num = (v, lo = 0) => (Number.isFinite(v) && v >= lo ? v : null);
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -566,6 +570,7 @@ function startNewGamePlus() {
   g.newRank = -1;
   setState('PLAYING');
   enterNgStage();
+  setRunestone();      // nach Baal: Runenstein zum Beginn des New Game+
 }
 
 // Test-Hilfen (zählen nicht für Rekorde): index.html?wave=16 beginnt in Welle 16,
@@ -707,7 +712,7 @@ function chooseBoon(i) {
   g.boonExtra = false;
   setState('PLAYING');
   // Abschnittsende: nach der 5. Welle der Boss, nach dem Boss Händler und Tor, sonst die nächste Welle
-  if (g.stage === 'after') summonMerchant();
+  if (g.stage === 'after') { summonMerchant(); setRunestone(); }   // Runenstein: Checkpoint nach jedem Boss
   else if (g.wave % 5 === 0) startBoss();
   else startWave(g.wave + 1, 2.2);
 }
@@ -991,6 +996,7 @@ function spawnEnemy(entry) {
 }
 
 function endRun() {
+  Checkpoint.markFallen(g.runId);   // ab jetzt zählt die Tod-Ladung des Runensteins
   recordRun();          // Testläufe zählen nicht; ein schon eingetragener Lauf wird still aktualisiert
   setState('GAME_OVER');
 }
@@ -1294,8 +1300,8 @@ function step(dt) {
     case 'PAUSED':
       if (g.stateT <= 0.15) break;
       if (g.confirm) {
-        // Rückfrage „Lauf aufgeben?“: ESC / P heißt Nein
-        if (menuNav('confirm', MENUS.confirm()) === 'back' || Controls.pressedKey('pause')) { Sfx.select(); g.confirm = false; }
+        // Rückfrage („Lauf aufgeben?“ / „Speichern & Beenden?“): ESC / P heißt Nein
+        if (menuNav('confirm', MENUS.confirm()) === 'back' || Controls.pressedKey('pause')) { Sfx.select(); g.confirm = null; }
       } else if (Input.wasPressed(KEYS.pause) || Controls.pressedKey('pause')) { Sfx.select(); setState('PLAYING'); }
       else menuNav('pause', MENUS.pause());
       break;
@@ -1312,9 +1318,12 @@ function step(dt) {
       if (g.entry) {
         if (Input.typing) updateNameEntry();
         else Input.typing = true;   // erst ab jetzt tippen – Tasten aus dem Kampf zählen nicht
-      } else if (menuNav('over', MENUS.over()) === 'back' && g.menuSel.over !== 3) {
-        g.menuSel.over = 3;     // ESC: Zeiger springt auf „Hauptmenü“
-        Sfx.select();
+      } else {
+        const items = MENUS.over(), main = items.findIndex((it) => it.id === 'main');
+        if (menuNav('over', items) === 'back' && g.menuSel.over !== main) {
+          g.menuSel.over = main;     // ESC: Zeiger springt auf „Hauptmenü“
+          Sfx.select();
+        }
       }
       break;
 

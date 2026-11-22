@@ -1526,7 +1526,7 @@ const Render = (() => {
         fill(c, x, top + h - 2, w, 2, '#b07a3a');
         text(c, '▶', x + 16 + (Math.floor(t * 3) % 2) * 4, y, { scale: sc, baseline: 'middle', color: '#ffb35a' });
       } else if (o.zebra && i % 2 === 1) fill(c, x, top, w, h, '#1e1628');
-      const col = on ? '#ffd9a0' : (o.color || '#e8d8bc');
+      const col = it.dim ? (on ? '#a89fae' : '#6a6070') : on ? '#ffd9a0' : (o.color || '#e8d8bc');   // dim: verbraucht
       const lo = { scale: sc, baseline: 'middle', color: col, glow: on ? '#7a2a08' : null };
       if (hasVal) text(c, it.label(), x + 44, y, { ...lo, align: 'left' });
       else text(c, it.label(), cx, y, lo);
@@ -2115,9 +2115,19 @@ const Render = (() => {
 
     // Hauptmenü auf dunklem Band
     // (endet über dem Kopf des Barbaren)
-    const items = MENUS.main(), rowH = 30, y0 = 270;
+    const items = MENUS.main(), rowH = items.length > 4 ? 26 : 30, y0 = 270;
     band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
     drawMenu(c, g, t, 'main', items, VIEW_W / 2, y0, { rowH, minW: 360 });
+    // Runenstein: Stand und Hinweis auf die einmalige Ladung
+    const rs = Checkpoint.charge() && Checkpoint.load();
+    if (rs) {
+      const info = tr('title.runestone', { wave: fmtInt(rs.wave), biome: tr('biome.' + rs.biome), score: fmt(rs.score) })
+        + '  ·  ' + tr(Checkpoint.charge() === 'death' ? 'title.runestoneDeath' : 'title.runestoneQuit');
+      const iy = y0 + (items.length - 1) * rowH + rowH / 2 + 24;
+      const iw = measure(c, info, 1) + 24;
+      fill(c, snap(VIEW_W / 2 - iw / 2), snap(iy - 9), snap(iw), 18, 'rgba(8,4,12,0.82)');
+      text(c, info, VIEW_W / 2, iy, { scale: 1, baseline: 'middle', color: '#b8a0d8' });
+    }
     if (g.highscore > 0) {
       text(c, tr('title.record', { score: fmt(g.highscore), wave: fmtInt(g.bestWave) }), VIEW_W / 2, VIEW_H - 46, { scale: 1, color: '#a89fae' });
     }
@@ -2220,8 +2230,10 @@ const Render = (() => {
     overlay(c, 'rgba(0,0,0,0.5)');
     const w = 500, h = 236, x = (VIEW_W - w) / 2, y = (VIEW_H - h) / 2;
     snesWindow(c, x, y, w, h);
-    text(c, tr('pause.confirm'), VIEW_W / 2, y + 52, { scale: 3, color: ['#ffb0a0', '#ff6a50', '#e8402e', '#d0302a', '#b02020'], glow: '#2a0204' });
-    wrap(c, tr('pause.confirmSub'), VIEW_W / 2, y + 82, w - 80, 15, { scale: 1, color: '#c8b8a0' });
+    const key = g.confirm === 'saveQuit' ? 'pause.saveQuit' : 'pause.confirm';
+    const col = g.confirm === 'saveQuit' ? ['#f0e0ff', '#d0b0ff', '#b088f0', '#9068d0', '#7048b0'] : ['#ffb0a0', '#ff6a50', '#e8402e', '#d0302a', '#b02020'];
+    text(c, tr(key), VIEW_W / 2, y + 52, { scale: 3, color: col, glow: '#2a0204' });
+    wrap(c, tr(key + 'Sub'), VIEW_W / 2, y + 82, w - 80, 15, { scale: 1, color: '#c8b8a0' });
     drawMenu(c, g, t, 'confirm', MENUS.confirm(), VIEW_W / 2, y + 132, { rowH: 34, minW: 240 });
   }
 
@@ -2830,9 +2842,12 @@ const Render = (() => {
     if (g.entry) {
       drawNameEntry(c, g, t);
     } else if (g.stateT > 0.8) {
-      const items = MENUS.over(), rowH = 30, y0 = 382;
+      const items = MENUS.over(), rune = items[0].id === 'runestone';
+      const rowH = rune ? 24 : 30, y0 = rune ? 370 : 382;
       band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
-      drawMenu(c, g, t, 'over', items, VIEW_W / 2, y0, { rowH, minW: 340 });
+      drawMenu(c, g, t, 'over', items, VIEW_W / 2, y0, { rowH, minW: 380 });
+      // Runenstein: Hinweis auf die einmalige Ladung unter dem Menüband
+      if (rune) text(c, tr('over.runestoneHint'), VIEW_W / 2, y0 + (items.length - 1) * rowH + 34, { scale: 1, color: '#b8a0d8' });
       text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
     }
     c.restore();
