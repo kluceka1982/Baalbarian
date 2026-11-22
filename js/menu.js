@@ -143,6 +143,7 @@ const MENUS = {
 
   pause: () => [
     { id: 'resume', label: () => tr('menu.resume'), act: () => { Sfx.select(); setState('PLAYING'); } },
+    { id: 'status', label: () => tr('menu.status'), act: openStatus },
     { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('PAUSED'); } },
     { id: 'options', label: () => tr('menu.options'), act: () => { Sfx.select(); g.menuSel.options = 0; openOptions('PAUSED'); } },
     { id: 'giveUp', label: () => tr('menu.giveUp'), act: () => { Sfx.select(); g.confirm = true; g.menuSel.confirm = 0; } },

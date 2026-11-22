@@ -1,0 +1,153 @@
+'use strict';
+
+/* =========================================================
+   Status-Bildschirm (aus dem Pausemenü): Werte des Barbaren,
+   Ausrüstung, Blutsegen und Vorräte. Zeichnen: drawStatus in js/render.js.
+   Texte: status.* in js/i18n.js (Werte: status.stat.<id>, Gruppen: status.group.<id>).
+   ========================================================= */
+
+// Reiter (Name: status.tab.<id>); list = Reiter mit auswählbarer Liste
+const STATUS_TABS = [
+  { id: 'stats' },
+  { id: 'gear', list: true },
+  { id: 'boons', list: true },
+  { id: 'supplies', list: true },
+];
+const STATUS_ROWS = 7;     // sichtbare Zeilen der Listen
+
+/* Werte: val(S) rechnet aus einem Zustand S = { m: mods, buffs, maxHp, hero, ng }.
+   Der Grundwert ist dieselbe Rechnung mit frischen Mods, ohne Vorräte und mit dem
+   Start-Lebensmaximum – weicht der Wert ab, wird er hervorgehoben.
+   fmt: int | pct (Faktor → %) | dec1s (je Sekunde) | sec | ms | bool
+   lower: kleiner ist besser */
+const statusOut = (S) => S.m.allDmg * (S.buffs.warpaint ? 1.25 : 1);   // wie Player.outMul
+const STATUS_STATS = [
+  // Spalte 0
+  { col: 0, group: 'attack', stats: [
+    { id: 'slash', fmt: 'int', val: (S) => Math.round(heroAttack(S.hero, 'slash').dmg * S.m.slashDmg * statusOut(S)) },
+    { id: 'kick', fmt: 'int', val: (S) => Math.round(heroAttack(S.hero, 'kick').dmg * S.m.kickDmg * statusOut(S)) },
+    { id: 'kickKb', fmt: 'pct', val: (S) => S.m.kickKb },
+    { id: 'whirl', fmt: 'int', val: (S) => Math.round(WHIRL.dmg * S.m.whirlDmg * statusOut(S)) },
+    { id: 'whirlHits', fmt: 'int', val: (S) => S.m.whirlHits },
+    { id: 'whirlRadius', fmt: 'pct', val: (S) => S.m.whirlRadius },
+    { id: 'smash', fmt: 'int', val: (S) => Math.round(SMASH.dmg * S.m.smashDmg * statusOut(S)) },
+    { id: 'smashRadius', fmt: 'pct', val: (S) => S.m.smashRadius },
+    { id: 'smashCd', fmt: 'sec', lower: true, val: (S) => Math.max(SMASH.cdMin, SMASH.cd - S.m.smashCdCut) },
+    { id: 'allDmg', fmt: 'pct', val: (S) => statusOut(S) },
+    { id: 'energy', fmt: 'pct', val: (S) => S.m.energyGain },
+    { id: 'frenzy', fmt: 'pct', val: (S) => S.m.frenzy },
+    { id: 'execute', fmt: 'pct', val: (S) => S.m.execute },
+    { id: 'thorns', fmt: 'pct', val: (S) => S.m.thorns },
+  ] },
+  { col: 0, group: 'move', stats: [
+    { id: 'speed', fmt: 'pct', val: (S) => S.m.speed },
+    { id: 'jump', fmt: 'pct', val: (S) => S.m.jump },
+    { id: 'staminaRegen', fmt: 'dec1s', val: (S) => STAMINA.regen * S.m.staminaRegen },
+    { id: 'rollCost', fmt: 'int', lower: true, val: (S) => Math.round(STAMINA.cost * S.m.rollCost) },
+  ] },
+  // Spalte 1
+  { col: 1, group: 'defense', stats: [
+    { id: 'maxHp', fmt: 'int', val: (S) => S.maxHp },
+    { id: 'dmgTaken', fmt: 'pct', lower: true, val: (S) => S.m.dmgTaken * (S.buffs.stoneskin ? 0.8 : 1) },
+    { id: 'blockChip', fmt: 'pct', lower: true, val: (S) => (1 - PLAYER.blockReduce) * S.m.blockChip },
+    { id: 'blockCost', fmt: 'int', lower: true, val: (S) => Math.round(STAMINA.cost * S.m.blockCost) },
+    { id: 'perfect', fmt: 'ms', val: (S) => (PLAYER.perfectWindow + S.m.perfectWindow) * 1000 },
+    { id: 'dotTaken', fmt: 'pct', lower: true, val: (S) => S.m.dotTaken },
+    { id: 'undying', fmt: 'bool', val: (S) => (S.m.undying ? 1 : 0) },
+  ] },
+  { col: 1, group: 'heal', stats: [
+    { id: 'potion', fmt: 'pct', val: (S) => POTION.heal + S.m.potionHeal },
+    { id: 'killHeal', fmt: 'int', val: (S) => S.m.killHeal + (S.buffs.bloodlust ? BLOODLUST_HEAL : 0) },
+    { id: 'regen', fmt: 'dec1s', val: (S) => S.m.regen },
+    { id: 'waveHeal', fmt: 'pct', val: (S) => S.m.waveHeal + ngOf(S.ng).heal },
+    { id: 'gold', fmt: 'pct', val: (S) => S.m.goldMul * ngOf(S.ng).gold * (S.buffs.crowcoin ? 1.5 : 1) },
+    { id: 'magnet', fmt: 'pct', val: (S) => (GOLD.magnet + S.m.magnet) / GOLD.magnet },
+  ] },
+];
+
+const statusCtx = (p, ng) => ({ m: p.mods, buffs: p.buffs, maxHp: p.maxHp, hero: p.hero, ng });
+const statusBase = (p, ng) => ({ m: newMods(), buffs: {}, maxHp: PLAYER.maxHp, hero: p.hero, ng });
+
+// Wert als Text; 0 → „–“ (nicht vorhanden)
+function statusFmt(st, v) {
+  if (st.fmt === 'bool') return tr(v ? 'status.ready' : 'status.none');
+  if (!v) return tr('status.none');
+  switch (st.fmt) {
+    case 'pct': return tr('opt.percent', { n: fmtInt(v * 100) });
+    case 'dec1s': return tr('status.fmt.perSec', { n: fmtDec1(v) });
+    case 'sec': return tr('status.fmt.sec', { n: fmtInt(v) });
+    case 'ms': return tr('status.fmt.ms', { n: fmtInt(v) });
+    default: return fmtInt(v);
+  }
+}
+
+// Zeilen des Werte-Reiters: [{ col, group, rows: [{ id, text, d }] }], d = 1 besser, −1 schlechter, 0 unverändert
+function statusStats(p, ng) {
+  const S = statusCtx(p, ng), B = statusBase(p, ng);
+  return STATUS_STATS.map((grp) => ({
+    col: grp.col, group: grp.group,
+    rows: grp.stats.map((st) => {
+      const v = st.val(S), b = st.val(B);
+      const diff = Math.abs(v - b) < 1e-6 ? 0 : (v > b) !== !!st.lower ? 1 : -1;
+      return { id: st.id, text: statusFmt(st, v), d: diff, zero: !v };
+    }),
+  }));
+}
+
+/* Einträge der Listen-Reiter: { kind: 'gear' | 'boon' | 'supply' | 'buff', id, n, max, rare } */
+function statusList(tab, p) {
+  if (tab === 'gear') return Shop.gearList(p).map(([id, n]) => ({ kind: 'gear', id, n, max: Shop.max(id) }));
+  if (tab === 'boons') return Boons.taken(p).map(([id, n]) => ({ kind: 'boon', id, n, max: Boons.max(id), rare: !!BOONS[id].rare }));
+  if (tab === 'supplies') {
+    const out = [];
+    if (p.potions > 0) out.push({ kind: 'supply', id: 'potion', n: p.potions, max: potionMax(p) });
+    if (p.phoenix > 0) out.push({ kind: 'supply', id: 'phoenix', n: p.phoenix, max: p.mods.phoenixMax });
+    if (p.dice > 0) out.push({ kind: 'supply', id: 'dice', n: p.dice, max: 3 });
+    for (const id of Object.keys(p.buffs)) out.push({ kind: 'buff', id });
+    return out;
+  }
+  return [];
+}
+
+/* ---------- Öffnen & Bedienung ---------- */
+function openStatus() {
+  Sfx.select();
+  g.statusSel = 0; g.statusTop = 0;      // der Reiter bleibt vom letzten Öffnen
+  setState('STATUS');
+}
+
+function statusTabTo(i) {
+  const n = STATUS_TABS.length;
+  i = (i + n) % n;
+  if (i === g.statusTab) return;
+  g.statusTab = i; g.statusSel = 0; g.statusTop = 0;
+  Sfx.select();
+}
+
+function updateStatus() {
+  // zurück ins Pausemenü (Auswahl bleibt auf „Status“): ESC / B, Pause-Taste, Rechtsklick oder Link
+  if (Input.wasPressed(KEYS.back) || Controls.pressedKey('pause') || Input.wasPressed(['Mouse2']) || Hits.click('statusLinks')) {
+    Sfx.select();
+    setState('PAUSED');
+    return;
+  }
+  const tabClick = Hits.click('statusTab');
+  if (tabClick) { statusTabTo(tabClick.i); return; }
+  if (navPressed('Left')) { statusTabTo(g.statusTab - 1); return; }
+  if (navPressed('Right')) { statusTabTo(g.statusTab + 1); return; }
+  if (Input.wasPressed(KEYS.bindTab)) { statusTabTo(g.statusTab + (Input.wasPressed(['PadLB']) ? -1 : 1)); return; }
+
+  const tab = STATUS_TABS[g.statusTab];
+  if (!tab.list) return;
+  const n = statusList(tab.id, g.player).length;
+  if (!n) return;
+  g.statusSel = clamp(g.statusSel, 0, n - 1);
+  // Zeilen-Hits zählen ab der ersten sichtbaren Zeile (g.statusTop)
+  const hov = Hits.hover('status'), click = Hits.click('status');
+  if (hov && g.statusTop + hov.i !== g.statusSel) { g.statusSel = g.statusTop + hov.i; Sfx.select(); }
+  if (click) g.statusSel = g.statusTop + click.i;
+  if (navPressed('Up') || Input.wasPressed(['WheelUp'])) { g.statusSel = (g.statusSel + n - 1) % n; Sfx.select(); }
+  else if (navPressed('Down') || Input.wasPressed(['WheelDown'])) { g.statusSel = (g.statusSel + 1) % n; Sfx.select(); }
+  g.statusTop = clamp(g.statusTop, g.statusSel - STATUS_ROWS + 1, g.statusSel);
+  g.statusTop = clamp(g.statusTop, 0, Math.max(0, n - STATUS_ROWS));
+}

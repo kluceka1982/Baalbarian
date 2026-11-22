@@ -2131,16 +2131,6 @@ const Render = (() => {
     text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
   }
 
-  // Zeilenzahl, die wrap() für str bräuchte (ohne zu zeichnen)
-  function lineCount(c, str, maxW, scale) {
-    let n = 0, line = '';
-    for (const wd of str.split(' ')) {
-      const test = line ? line + ' ' + wd : wd;
-      if (measure(c, test, scale) > maxW && line) { n++; line = wd; } else line = test;
-    }
-    return n + (line ? 1 : 0);
-  }
-
   function wrap(c, str, x, y, maxW, lh, o) {
     const words = str.split(' ');
     let line = '';
@@ -2209,36 +2199,15 @@ const Render = (() => {
     fill(c, VIEW_W / 2 - 120, py + ph - 22, 240 * prog, 4, '#ffb45a');
   }
 
+  // Blutsegen, Ausrüstung und Werte zeigt der Status-Bildschirm (drawStatus)
   function drawPause(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const taken = Boons.taken(g.player), gear = Shop.gearList(g.player);
     const items = MENUS.pause(), rowH = 34;
-    // geschütztes Leerzeichen vor „×n“: die Zahl bricht nicht vom Namen weg
-    const boonList = taken.map(([id, n]) => tr('boon.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
-    const gearList = gear.map(([id, n]) => tr('shop.' + id + '.name') + (n > 1 ? ' ×' + fmtInt(n) : '')).join('  ·  ');
-    // Höhe aus dem Inhalt: Kopf + Menü, darunter Blutsegen und Ausrüstung, unten der Hinweis
-    const LH = 15, menuEnd = 114 + items.length * rowH;
-    let content = menuEnd;
-    if (taken.length || gear.length) content += 8;
-    if (taken.length) content += 24 + lineCount(c, boonList, 500, 1) * LH;
-    if (gear.length) content += 24 + lineCount(c, gearList, 500, 1) * LH;
-    const h = snap(content + 44), y = snap(Math.max(12, (VIEW_H - h) / 2)), bottom = y + h;
+    const h = snap(114 + items.length * rowH + 44), y = snap((VIEW_H - h) / 2), bottom = y + h;
     snesWindow(c, VIEW_W / 2 - 290, y, 580, h);
     text(c, tr('pause.title'), VIEW_W / 2, y + 62, { scale: 4, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, y + 78, 140);
-    let gy = drawMenu(c, g, t, 'pause', items, VIEW_W / 2, y + 114, { rowH, minW: 340 });
-    if (taken.length || gear.length) {
-      gy += 8;
-      fill(c, VIEW_W / 2 - 250, gy - 10, 500, 2, '#4a3a50');
-    }
-    if (taken.length) {
-      text(c, tr('pause.boons'), VIEW_W / 2, gy + 6, { scale: 1, color: '#ffb35a' });
-      gy = wrap(c, boonList, VIEW_W / 2, gy + 24, 500, LH, { scale: 1, color: '#d0c0a8' });
-    }
-    if (gear.length) {
-      text(c, tr('pause.gear'), VIEW_W / 2, gy + 6, { scale: 1, color: '#ffd34a' });
-      wrap(c, gearList, VIEW_W / 2, gy + 24, 500, LH, { scale: 1, color: '#d0c0a8' });
-    }
+    drawMenu(c, g, t, 'pause', items, VIEW_W / 2, y + 114, { rowH, minW: 340 });
     text(c, hint('pause.hint'), VIEW_W / 2, bottom - 22, { scale: 1, color: '#8a7f90' });
     // unten links die Schwierigkeitsstufe, rechts die Version
     text(c, tr('pause.diff', { diff: tr('diff.' + g.ng) }), VIEW_W / 2 - 274, bottom - 12, { scale: 1, align: 'left', color: g.ng > 0 ? '#c88aff' : '#6a6070' });
@@ -2254,6 +2223,178 @@ const Render = (() => {
     text(c, tr('pause.confirm'), VIEW_W / 2, y + 52, { scale: 3, color: ['#ffb0a0', '#ff6a50', '#e8402e', '#d0302a', '#b02020'], glow: '#2a0204' });
     wrap(c, tr('pause.confirmSub'), VIEW_W / 2, y + 82, w - 80, 15, { scale: 1, color: '#c8b8a0' });
     drawMenu(c, g, t, 'confirm', MENUS.confirm(), VIEW_W / 2, y + 132, { rowH: 34, minW: 240 });
+  }
+
+  /* ---------------- Status-Bildschirm (js/status.js) ---------------- */
+  // links der Barbar mit Leben, Gold, Welle und Vorräten; rechts Reiter: Werte, Ausrüstung, Blutsegen, Vorräte
+  const STATUS_UP = '#ffd34a', STATUS_DOWN = '#ff6a4a';   // gestärkt / geschwächt gegenüber dem Grundwert
+  function drawStatus(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    const p = g.player, hk = 'hero.' + heroId(p.hero);
+    const px = 50, py = 24, pw = VIEW_W - 100, ph = VIEW_H - 48;
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('status.title'), VIEW_W / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, py + 60, 200);
+
+    // Porträt mit Bodenschatten
+    const cx = px + 150, SC = 3, fy = py + 220;
+    fill(c, snap(cx - 52), fy - 2, 104, 4, '#120c18');
+    const s = Sprites.get(p.def.sprite, Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0');
+    if (s) {
+      c.save();
+      c.imageSmoothingEnabled = false;
+      c.drawImage(s.cv, snap(cx - 6 - s.ax * SC), snap(fy - s.ay * SC), s.cv.width * SC, s.cv.height * SC);
+      c.restore();
+    }
+    text(c, tr(hk + '.name'), cx, fy + 28, { scale: 3, color: '#ffd9a0', glow: '#6a2a08' });
+    text(c, tr(hk + '.epithet'), cx, fy + 48, { scale: 1, color: '#c8a070' });
+    fill(c, cx - 104, fy + 58, 208, 2, '#4a3a50');
+
+    // Kennzahlen: Bezeichnung links, Wert rechts
+    const kv = (key, val, y, col) => {
+      text(c, tr(key), cx - 104, y, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+      text(c, val, cx + 104, y, { scale: 1, align: 'right', baseline: 'middle', color: col || '#f4e4c4' });
+    };
+    let ky = fy + 76;
+    kv('status.life', fmtInt(Math.max(0, Math.ceil(p.hp))) + ' / ' + fmtInt(p.maxHp), ky); ky += 17;
+    kv('status.gold', fmtInt(g.gold), ky, '#ffd34a'); ky += 17;
+    kv('status.wave', g.wave > 0 ? fmtInt(g.wave) : tr('status.none'), ky); ky += 17;
+    kv('status.kills', fmtInt(g.kills), ky); ky += 17;
+    kv('status.diff', tr('diff.' + g.ng), ky, g.ng > 0 ? '#c88aff' : null); ky += 26;
+
+    // Vorräte: Tränke, Phönixfedern, Würfel; darunter die Abschnitts-Vorräte (wie im Laden)
+    const pm = potionMax(p);
+    let ix = cx - (pm * 20 + 10 + 44 + 44) / 2 + 10;
+    for (let i = 0; i < pm; i++) icon(c, i < p.potions ? 'potion' : 'potionEmpty', ix + i * 20, ky, 2);
+    ix += pm * 20 + 10;
+    icon(c, 'phoenix', ix, ky, 2);
+    text(c, '×' + fmtInt(p.phoenix), ix + 12, ky, { scale: 1, align: 'left', baseline: 'middle', color: p.phoenix ? '#ffd9a0' : '#6a6070' });
+    ix += 44;
+    icon(c, 'dice', ix, ky, 2);
+    text(c, '×' + fmtInt(p.dice), ix + 12, ky, { scale: 1, align: 'left', baseline: 'middle', color: p.dice ? '#e8e0c8' : '#6a6070' });
+    const buffs = Object.keys(p.buffs);
+    buffs.forEach((id, i) => icon(c, id, cx + (i - (buffs.length - 1) / 2) * 26, ky + 26, 2));
+
+    // Reiter
+    const lx = px + 300, lw = pw - 300 - 30, ty = py + 76, th = 24;
+    const tabSel = clamp(g.statusTab, 0, STATUS_TABS.length - 1);
+    const tw = Math.floor(lw / STATUS_TABS.length);
+    STATUS_TABS.forEach((tb, i) => {
+      const x0 = lx + i * tw, w0 = i === STATUS_TABS.length - 1 ? lw - i * tw : tw - 4, on = i === tabSel;
+      const over = !on && mouseIn(x0, ty, w0, th);
+      fill(c, x0, ty, w0, th, on ? '#3e2014' : over ? '#261a30' : '#1a1222');
+      fill(c, x0, ty, w0, 2, on ? '#b07a3a' : '#2e2438');
+      if (on) fill(c, x0, ty + th - 2, w0, 2, '#b07a3a');
+      text(c, tr('status.tab.' + tb.id), x0 + w0 / 2, ty + th / 2 + 1, { scale: 1, baseline: 'middle', color: on ? '#ffd9a0' : over ? '#d8c8b0' : '#8a7f90' });
+      Hits.add('statusTab', i, x0, ty, w0, th);
+    });
+    const tab = STATUS_TABS[tabSel];
+    if (tab.list) drawStatusList(c, g, t, tab.id, lx, ty + th + 26, lw);
+    else drawStatusStats(c, g, lx, ty + th + 18, lw);
+
+    text(c, hint('status.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
+    drawLinks(c, 'statusLinks', [{ id: 'back', label: hint('status.back') }], py + ph - 19);
+  }
+
+  // Werte in zwei Spalten, gruppiert; veränderte Werte golden (gestärkt) bzw. rot (geschwächt)
+  function drawStatusStats(c, g, lx, y0, lw) {
+    const gap = 28, cw = Math.floor((lw - gap) / 2), RH = 14;
+    const ys = [y0, y0];
+    let end = y0;
+    for (const grp of statusStats(g.player, g.ng)) {
+      const x = lx + grp.col * (cw + gap);
+      let y = ys[grp.col];
+      text(c, tr('status.group.' + grp.group), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
+      fill(c, x, y + 8, cw, 2, '#4a3a50');
+      y += 21;
+      grp.rows.forEach((r, i) => {
+        if (i % 2 === 0) fill(c, x, y - 7, cw, 14, '#1e1628');
+        text(c, tr('status.stat.' + r.id), x + 6, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+        const col = r.d > 0 ? STATUS_UP : r.d < 0 ? STATUS_DOWN : r.zero ? '#6a6070' : '#f4e4c4';
+        text(c, r.text, x + cw - 6, y, { scale: 1, align: 'right', baseline: 'middle', color: col });
+        y += RH;
+      });
+      end = Math.max(end, y);
+      ys[grp.col] = y + 14;
+    }
+    // Legende: Farbfelder vor den Texten
+    const up = tr('status.legendUp'), down = tr('status.legendDown'), sep = '     ';
+    const wU = measure(c, up, 1), wD = measure(c, down, 1), wS = measure(c, sep, 1);
+    let x = snap(lx + lw / 2 - (wU + wD + wS + 28) / 2);
+    const ly = end + 12;
+    fill(c, x, ly - 4, 8, 8, STATUS_UP);
+    text(c, up, x + 14, ly, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+    x += 14 + wU + wS;
+    fill(c, x, ly - 4, 8, 8, STATUS_DOWN);
+    text(c, down, x + 14, ly, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+  }
+
+  // kleine Raute als Zeichen eines Blutsegens (Segen haben kein eigenes Symbol)
+  function boonGem(c, x, y, col) {
+    fill(c, x - 6, y - 4, 12, 8, INK); fill(c, x - 4, y - 6, 8, 12, INK);
+    fill(c, x - 4, y - 2, 8, 4, col); fill(c, x - 2, y - 4, 4, 8, col);
+    fill(c, x - 2, y - 2, 2, 2, '#fff0c0');
+  }
+
+  // Ausrüstung, Blutsegen, Vorräte: Liste wie im Laden, darunter die Beschreibung der Auswahl
+  function drawStatusList(c, g, t, tabId, lx, y0, lw) {
+    const p = g.player, list = statusList(tabId, p), rowH = 30, ROWS = STATUS_ROWS;
+    if (!list.length) {
+      wrap(c, tr('status.empty.' + tabId), lx + lw / 2, y0 + 70, lw - 80, 16, { scale: 1, color: '#9a8fa0' });
+      return;
+    }
+    const sel = clamp(g.statusSel, 0, list.length - 1);
+    const top = clamp(g.statusTop, 0, Math.max(0, list.length - ROWS));
+    list.slice(top, top + ROWS).forEach((e, i) => {
+      const y = y0 + i * rowH, on = top + i === sel;
+      const hell = e.kind === 'gear' && !!SHOP_ITEMS[e.id].ng;
+      if (on) fill(c, lx, y - 13, lw, 26, hell ? '#32143e' : '#3e2014');
+      else if ((top + i) % 2 === 0) fill(c, lx, y - 13, lw, 26, '#1e1628');
+      if (on) { const ec = hell ? '#a06ad0' : e.rare ? '#d0a040' : '#b07a3a'; fill(c, lx, y - 13, lw, 2, ec); fill(c, lx, y + 11, lw, 2, ec); }
+      Hits.add('status', i, lx, y - rowH / 2, lw, rowH);
+
+      if (e.kind === 'boon') boonGem(c, lx + 22, y, e.rare ? '#ffd34a' : '#e04a32');
+      else icon(c, SHOP_ITEMS[e.id].icon, lx + 22, y, 2);
+      const name = tr((e.kind === 'boon' ? 'boon.' : 'shop.') + e.id + '.name');
+      text(c, name, lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: on ? '#ffd9a0' : e.rare ? '#ffd34a' : '#f4e4c4' });
+
+      const rx = lx + lw - 14;
+      if (e.kind === 'buff') text(c, tr('shop.active'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffb35a' });
+      else if (e.kind === 'supply') text(c, fmtInt(e.n) + ' / ' + fmtInt(e.max), rx, y, { scale: 2, align: 'right', baseline: 'middle', color: '#e8e0c8' });
+      else if (e.rare) text(c, tr('boon.rare'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
+      else {
+        // Stufen: rechtsbündig, bei vielen Stufen enger
+        const pitch = e.max > 5 ? 12 : 16, pw0 = pitch - 4;
+        for (let k = 0; k < e.max; k++) {
+          const bx = rx - (e.max - k) * pitch + 4;
+          fill(c, bx, y - 4, pw0, 8, INK);
+          fill(c, bx + 2, y - 2, pw0 - 4, 4, k < e.n ? (hell ? '#c88aff' : '#e04a32') : '#2a2030');
+        }
+      }
+    });
+
+    // Bildlaufleiste, wenn die Liste länger ist als das Fenster
+    if (list.length > ROWS) {
+      const sx0 = lx + lw + 6, trackY = y0 - 13, trackH = ROWS * rowH - 4;
+      fill(c, sx0, trackY, 6, trackH, '#1a1222');
+      const thH = Math.max(16, Math.round(trackH * ROWS / list.length));
+      const thY = trackY + Math.round((trackH - thH) * top / (list.length - ROWS));
+      fill(c, sx0, thY, 6, thH, '#b07a3a');
+      if (top > 0) text(c, '▲', sx0 + 3, trackY - 7, { scale: 1, baseline: 'middle', color: '#ffb35a' });
+      if (top + ROWS < list.length) text(c, '▼', sx0 + 3, trackY + trackH + 7, { scale: 1, baseline: 'middle', color: '#ffb35a' });
+    }
+
+    // Beschreibung der Auswahl
+    const e = list[sel], dyy = y0 + ROWS * rowH - 11;
+    fill(c, lx, dyy, lw, 2, '#4a3a50');
+    const desc = e.kind === 'boon' ? tr('boon.' + e.id + '.desc', BOONS[e.id].desc())
+      : tr('shop.' + e.id + '.desc', SHOP_ITEMS[e.id].desc(p, true));
+    const ty2 = wrap(c, desc, lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    const info = e.kind === 'buff' ? tr('shop.untilNext')
+      : e.kind === 'supply' ? tr('shop.have', { n: fmtInt(e.n) + ' / ' + fmtInt(e.max) })
+      : e.kind === 'boon' ? (e.rare ? tr('status.rareBoon') : tr('boon.stack', { n: fmtInt(e.n), max: fmtInt(e.max) }))
+      : tr('shop.tier', { n: fmtInt(e.n), max: fmtInt(e.max) });
+    text(c, info, lx + lw / 2, ty2 + 6, { scale: 1, color: e.rare ? '#d0a040' : '#9a8fa0' });
   }
 
   // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Vollbild, Steuerungsmodus, Tastenbelegung
@@ -3027,7 +3168,7 @@ const Render = (() => {
     }
     c.drawImage(L.vignette.c, 0, 0);
 
-    if ((g.state === 'PLAYING' || g.state === 'PAUSED') && p.hp / p.maxHp < 0.3 && !p.dead) {
+    if ((g.state === 'PLAYING' || g.state === 'PAUSED' || g.state === 'STATUS') && p.hp / p.maxHp < 0.3 && !p.dead) {
       c.globalAlpha = Math.floor(t * 2.5) % 2 ? 0.34 : 0.22;
       c.drawImage(L.red.c, 0, 0);
       c.globalAlpha = 1;
@@ -3518,7 +3659,7 @@ const Render = (() => {
       if (overM || blink(t, 1.6, 0.8)) text(screen, tr(overM ? 'shop.promptMouse' : 'shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, prompt);
     } else if (overM) text(screen, tr('shop.promptMouse'), g.merchant.x, GROUND_Y - 132, prompt);
     // Tor: Ziel immer lesbar, Aufforderung nur direkt davor
-    if ((g.state === 'PLAYING' || g.state === 'PAUSED') && g.gate && g.gate.state !== 'enter') {
+    if ((g.state === 'PLAYING' || g.state === 'PAUSED' || g.state === 'STATUS') && g.gate && g.gate.state !== 'enter') {
       const gt = g.gate;
       if (overG) glow(screen, L.lanternGlow, gt.x, GROUND_Y - 84, 260, 300, 0.45 + 0.15 * Math.sin(t * 6));
       text(screen, tr('biome.' + gt.biome), gt.x, GROUND_Y - 186, { scale: 1, color: BIOME[gt.biome].light.spark.colors[0], glow: '#2a0a2a' });
@@ -3559,6 +3700,10 @@ const Render = (() => {
       case 'PAUSED':
         drawHUD(screen, g, t);
         drawPause(screen, g, t);
+        break;
+      case 'STATUS':
+        drawHUD(screen, g, t);
+        drawStatus(screen, g, t);
         break;
       case 'BOON':
         drawHUD(screen, g, t);

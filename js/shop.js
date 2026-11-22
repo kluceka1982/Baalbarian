@@ -142,7 +142,7 @@ const SHOP_ITEMS = {
     desc: () => ({}),
     apply(g, p) { p.mods.phoenixMax += 1; } },
   headsman: { icon: 'headsman', ng: 1, max: 3, fixedMax: true, price: (lv) => tier([350, 525, 750], lv),
-    desc: (p) => ({ n: fmtInt(Math.round((p.mods.execute + 0.05) * 100)), k: fmtInt(5) }),   // Schwelle nach dem Kauf
+    desc: (p, owned) => ({ n: fmtInt(Math.round((p.mods.execute + (owned ? 0 : 0.05)) * 100)), k: fmtInt(5) }),   // Schwelle nach dem Kauf (im Status: die jetzige)
     apply(g, p) { p.mods.execute += 0.05; } },
   wrathcrown: { icon: 'wrathcrown', ng: 1, max: 2, fixedMax: true, price: (lv) => tier([400, 600], lv),
     desc: () => ({ n: fmtInt(4) }),
@@ -210,7 +210,7 @@ const Shop = {
     if (it.apply) it.apply(g, p);     // Reliquien wechseln selbst in die Segenswahl
   },
 
-  // gekaufte Ausrüstung mit Stufen, für das Pausemenü: [[id, n], …]
+  // gekaufte Ausrüstung mit Stufen, für den Status-Bildschirm: [[id, n], …]
   gearList(p) {
     return SHOP_IDS.filter((id) => Number.isFinite(SHOP_ITEMS[id].max) && this.level(p, id) > 0).map((id) => [id, this.level(p, id)]);
   },

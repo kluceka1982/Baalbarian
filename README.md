@@ -4,7 +4,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.3**
+Aktuelle Version: **v1.4**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -19,7 +19,7 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick oder Tastendruck – erst danach erlaubt der Browser Ton, so laufen Musik und Effekte von Anfang an (bei „Ton aus“ oder wenn der Browser Ton ohnehin zulässt, entfällt er). Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste oder ein Klick überspringt es) beginnt das Spiel im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen. Dahinter ragt Baals gehörnter Schatten mit glühenden Augen über dem Höllengemäuer auf, unter dem Blutmond stehen Korvan und Grakhul auf Felsvorsprüngen – der zuletzt gewählte im Feuerschein. Alle Menüs bedienst du gleich – **↑/↓** (oder deine Tasten für Springen/Ducken, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
 
 - **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Vollbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
-- **Pause** (**P** / **Esc**, P umbelegbar): Weiterkämpfen · Steuerung · Optionen · Lauf aufgeben. Darunter stehen deine Blutsegen und deine Ausrüstung. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
+- **Pause** (**P** / **Esc**, P umbelegbar): Weiterkämpfen · Status · Steuerung · Optionen · Lauf aufgeben. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
 - **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü. Stirbst du in einer freigeschalteten NG+-Stufe, heißt der erste Eintrag „In New Game+1 erneut kämpfen“ (bzw. +2) und beginnt dort mit deinem Erbe.
 - **Sieg** (nach Baal und dem Abspann): Namenseingabe, Ruhmeshalle, dann New Game+ beginnen · Ruhmeshalle · Hauptmenü. Wer ins Hauptmenü geht, beendet den Lauf; die erreichte NG+-Stufe bleibt aber als Startpunkt freigeschaltet (siehe [Spielende & New Game+](#spielende--new-game)).
 
@@ -195,7 +195,7 @@ In den Blutruinen (Welle 1–5) gibt es keine Ereignisse. Danach trifft es in je
 
 ## Blutsegen
 
-Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten für den laufenden Lauf – auch über New Game+ hinweg. Jeder neue Lauf beginnt wieder beim nackten Barbaren – außer er startet in einer freigeschalteten NG+-Stufe mit deren Erbe. Welche Segen du schon hast, zeigt das Pausemenü.
+Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten für den laufenden Lauf – auch über New Game+ hinweg. Jeder neue Lauf beginnt wieder beim nackten Barbaren – außer er startet in einer freigeschalteten NG+-Stufe mit deren Erbe. Welche Segen du schon hast, zeigt der Status-Bildschirm (Pause → Status).
 
 Gewöhnliche Segen lassen sich mehrfach nehmen (in New Game+ je Stufe einmal mehr):
 
@@ -292,7 +292,7 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 | Blutpakt | NG+2 | +35 % auf allen Schaden, dafür −20 % Lebensmaximum | 500 |
 | Schwur des Unbeugsamen | NG+2 | einmal je Abschnitt statt des Todes mit 30 % Leben aufstehen; lädt sich bei jedem Händler neu | 650 |
 
-Gold, Tränke, Feder, Würfel und die wirkenden Vorräte zeigt das HUD unter der Ausdauerleiste, die gekaufte Ausrüstung das Pausemenü. Zum Testen startet `index.html?wave=5&gold=500` mit Startgold (zählt nicht für Rekorde), `?ng=1` in New Game+.
+Gold, Tränke, Feder, Würfel und die wirkenden Vorräte zeigt das HUD unter der Ausdauerleiste, die gekaufte Ausrüstung der Status-Bildschirm (Pause → Status). Zum Testen startet `index.html?wave=5&gold=500` mit Startgold (zählt nicht für Rekorde), `?ng=1` in New Game+.
 
 ## Ruhmeshalle (Bestenliste)
 
@@ -313,6 +313,14 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
+
+### v1.4 – Chronicle of Scars: Status-Bildschirm
+
+- **Status-Bildschirm** (Pause → Status): links dein Barbar mit Leben, Gold, Welle, Erschlagenen, Schwierigkeit, Vorräten und wirkenden Abschnitts-Vorräten; rechts vier Reiter.
+- **Werte:** alle Kampfwerte auf einen Blick – Schaden von Hieb, Tritt, Wirbel und Erdspalter, Reichweiten, Abklingzeit, Schadensreduktion, Block, Ausdauer, Tempo, Heilung und Goldertrag. Was Segen, Ausrüstung oder Vorräte verändert haben, leuchtet golden (gestärkt) oder rot (geschwächt).
+- **Ausrüstung, Blutsegen, Vorräte:** jede gekaufte Ware, jeder Segen und jeder Vorrat mit Stufe und Beschreibung.
+- Bedienung mit ←/→ bzw. Tab (Reiter), ↑/↓, Maus und Controller; Esc führt zurück in die Pause.
+- Das Pausemenü ist wieder kompakt – die Listen von Segen und Ausrüstung sind in den Status-Bildschirm gewandert.
 
 ### v1.3 – Bazaar of the Damned: neue Waren, mehr Stufen, höhere Preise
 
@@ -491,7 +499,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 
 ## English
 
-Current version: **v1.3**
+Current version: **v1.4**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -506,7 +514,7 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 First a short screen (“Kindle the embers”) asks for a click or key press – browsers only allow sound after that, so music and effects play from the very start (it is skipped when sound is off or the browser allows sound anyway). After a short studio intro (GlowishCoding, about 3 seconds – any key or click skips it) the game opens on the **main menu**: Begin the battle · Hall of Legends · Controls · Options. Behind it Baal’s horned shadow looms over the Infernal Keep with glowing eyes, and beneath the blood moon Korvan and Grakhul stand on rocky ledges – the one you chose last lit by firelight. Every menu works the same way – **↑/↓** (or your jump/duck keys, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
 
 - **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, fullscreen, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
-- **Pause** (**P** / **Esc**, P rebindable): Fight on · Controls · Options · Yield the run. Your blood boons and gear are listed below. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
+- **Pause** (**P** / **Esc**, P rebindable): Fight on · Status · Controls · Options · Yield the run. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
 - **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu. If you fall in an unlocked NG+ tier, the first entry reads “Fight again in New Game+1” (or +2) and starts there with your legacy.
 - **Victory** (after Baal and the credits): name entry, Hall of Legends, then Begin New Game+ · Hall of Legends · Main menu. Going to the main menu ends the run, but the NG+ tier you reached stays unlocked as a starting point (see [Ending & New Game+](#ending--new-game)).
 
@@ -682,7 +690,7 @@ The Blood Ruins (waves 1–5) have no events. After that, exactly one wave per r
 
 ### Blood boons
 
-After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run – New Game+ included. Every new run starts with the bare barbarian again – unless it begins in an unlocked NG+ tier with that tier's legacy. The pause menu lists the boons you hold.
+After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run – New Game+ included. Every new run starts with the bare barbarian again – unless it begins in an unlocked NG+ tier with that tier's legacy. The status screen (Pause → Status) lists the boons you hold.
 
 Common boons can be taken several times (one more rank per New Game+ level):
 
@@ -779,7 +787,7 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 | Blood Pact | NG+2 | +35% to all damage, at the cost of −20% maximum health | 500 |
 | Oath of the Unbroken | NG+2 | once per region, rise with 30% health instead of dying; renews at every merchant | 650 |
 
-The HUD shows your gold, potions, feather, dice and active supplies below the stamina bar; the pause menu lists the gear you bought. For testing, `index.html?wave=5&gold=500` starts with gold in your purse (not ranked), `?ng=1` in New Game+.
+The HUD shows your gold, potions, feather, dice and active supplies below the stamina bar; the status screen (Pause → Status) lists the gear you bought. For testing, `index.html?wave=5&gold=500` starts with gold in your purse (not ranked), `?ng=1` in New Game+.
 
 ### Hall of Legends (high scores)
 
@@ -800,6 +808,14 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
+
+#### v1.4 – Chronicle of Scars: status screen
+
+- **Status screen** (Pause → Status): on the left your barbarian with health, gold, wave, foes slain, difficulty, supplies and active section supplies; on the right four tabs.
+- **Attributes:** every combat value at a glance – damage of strike, kick, whirlwind and Earthsplitter, reach, cooldown, damage reduction, blocking, stamina, speed, healing and gold yield. Whatever your boons, gear or supplies have changed glows gold (empowered) or red (weakened).
+- **Gear, Blood Boons, Supplies:** every ware you bought, every boon and every supply with its rank and description.
+- Navigate with ←/→ or Tab (tabs), ↑/↓, mouse and controller; Esc returns to the pause menu.
+- The pause menu is compact again – the boon and gear lists have moved to the status screen.
 
 #### v1.3 – Bazaar of the Damned: new wares, more ranks, higher prices
 

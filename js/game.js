@@ -47,6 +47,7 @@ const g = {
   merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
   gate: null,           // Tor zum nächsten Abschnitt: { x, t, state: open | idle | enter, biome }
   shopTab: 0, shopSel: 0, shopTop: 0, shopSelBy: {}, shopFlash: null,   // Reiter, Auswahl, erste sichtbare Zeile (je Reiter gemerkt), Kauf-/Verweigerungsblitz { id, t, ok }
+  statusTab: 0, statusSel: 0, statusTop: 0,   // Status-Bildschirm (js/status.js): Reiter, Auswahl, erste sichtbare Zeile
   mosaicT: 0,                                 // SNES-Mosaik beim Zustandswechsel
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
@@ -444,6 +445,7 @@ function clearRunWorld() {
   g.event = null; g.eventBag = []; g.eventWave = 0; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
   g.coins = []; g.merchant = null; g.gate = null; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null;
+  g.statusTab = 0; g.statusSel = 0; g.statusTop = 0;
   g.bossesSlain = []; g.credits = null;
 }
 
@@ -1189,7 +1191,8 @@ function step(dt) {
   // Untermenüs aus der Pause: die Arena bleibt eingefroren
   const fromPause = (g.state === 'OPTIONS' && g.optionsFrom === 'PAUSED')
     || (g.state === 'BINDINGS' && bindingsOrigin() === 'PAUSED')
-    || (g.state === 'CONTROLS' && g.controlsFrom === 'PAUSED');
+    || (g.state === 'CONTROLS' && g.controlsFrom === 'PAUSED')
+    || g.state === 'STATUS';
 
   switch (g.state) {
     // Startbildschirm: wartet auf die erste Eingabe, damit der Browser den Ton freigibt
@@ -1295,6 +1298,11 @@ function step(dt) {
         if (menuNav('confirm', MENUS.confirm()) === 'back' || Controls.pressedKey('pause')) { Sfx.select(); g.confirm = false; }
       } else if (Input.wasPressed(KEYS.pause) || Controls.pressedKey('pause')) { Sfx.select(); setState('PLAYING'); }
       else menuNav('pause', MENUS.pause());
+      break;
+
+    // Status-Bildschirm (js/status.js): die Arena bleibt eingefroren
+    case 'STATUS':
+      if (g.stateT > 0.15) updateStatus();
       break;
 
     case 'GAME_OVER':
