@@ -3144,7 +3144,11 @@ const Render = (() => {
     // Altstand: Summen zählen erst seit dem Update
     if (S.legacy) text(c, tr('stats.since', { date: fmtDate(S.since) }), VIEW_W / 2, py + ph - 58, { scale: 1, color: '#7a6f80' });
     text(c, hint('stats.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
-    drawLinks(c, 'statsLinks', [{ id: 'back', label: hint('stats.back') }], py + ph - 19);
+    drawLinks(c, 'statsLinks', [
+      { id: 'export', label: tr('scores.export') },
+      { id: 'import', label: tr('scores.import') },
+      { id: 'back', label: hint('stats.back') },
+    ], py + ph - 19);
   }
 
   // Werte in zwei Spalten, gruppiert (wie drawStatusStats, Werte größer); 0 → „–“ grau

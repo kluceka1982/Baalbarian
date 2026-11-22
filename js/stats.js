@@ -345,8 +345,23 @@ function statsTabTo(i) {
 }
 
 function updateStats() {
+  // Fußzeile wie in der Ruhmeshalle: E exportiert, I importiert (dieselbe Datei: Ruhmeshalle + Statistik)
+  const link = Hits.click('statsLinks');
+  const id = link ? link.id
+    : Input.wasPressed(KEYS.exportScores) ? 'export'
+    : Input.wasPressed(KEYS.importScores) ? 'import' : null;
+  if (id === 'export') {
+    Scores.exportFile();
+    g.toast = { text: tr('toast.exported'), t: 1.8 };
+    return;
+  }
+  if (id === 'import') {
+    Input.reset();
+    Scores.importFile(importDone);   // js/game.js – neue Werte erscheinen sofort im Bildschirm
+    return;
+  }
   // zurück ins Hauptmenü (Auswahl bleibt auf „Statistik“): ESC / B, Rechtsklick oder Link
-  if (Input.wasPressed(KEYS.back) || Input.wasPressed(KEYS.start) || Input.wasPressed(['Mouse2']) || Hits.click('statsLinks')) {
+  if (id === 'back' || Input.wasPressed(KEYS.back) || Input.wasPressed(KEYS.start) || Input.wasPressed(['Mouse2'])) {
     Sfx.select();
     setState('TITLE');
     return;
