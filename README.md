@@ -4,7 +4,7 @@
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.1**
+Aktuelle Version: **v1.2**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -16,10 +16,10 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 
 ## Menüs
 
-Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick oder Tastendruck – erst danach erlaubt der Browser Ton, so laufen Musik und Effekte von Anfang an (bei „Ton aus“ oder wenn der Browser Ton ohnehin zulässt, entfällt er). Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste oder ein Klick überspringt es) beginnt das Spiel im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen. Dahinter ragt Baals gehörnter Schatten mit glühenden Augen über dem Höllengemäuer auf, unter dem Blutmond stehen Korvan und Grakhul auf Felsvorsprüngen – der zuletzt gewählte im Feuerschein. Alle Menüs bedienst du gleich – **↑/↓** (oder W/S, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
+Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick oder Tastendruck – erst danach erlaubt der Browser Ton, so laufen Musik und Effekte von Anfang an (bei „Ton aus“ oder wenn der Browser Ton ohnehin zulässt, entfällt er). Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste oder ein Klick überspringt es) beginnt das Spiel im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen. Dahinter ragt Baals gehörnter Schatten mit glühenden Augen über dem Höllengemäuer auf, unter dem Blutmond stehen Korvan und Grakhul auf Felsvorsprüngen – der zuletzt gewählte im Feuerschein. Alle Menüs bedienst du gleich – **↑/↓** (oder deine Tasten für Springen/Ducken, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
 
 - **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
-- **Pause** (**P** / **Esc**): Weiterkämpfen · Steuerung · Optionen · Lauf aufgeben. Darunter stehen deine Blutsegen und deine Ausrüstung. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
+- **Pause** (**P** / **Esc**, P umbelegbar): Weiterkämpfen · Steuerung · Optionen · Lauf aufgeben. Darunter stehen deine Blutsegen und deine Ausrüstung. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle.
 - **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü. Stirbst du in einer freigeschalteten NG+-Stufe, heißt der erste Eintrag „In New Game+1 erneut kämpfen“ (bzw. +2) und beginnt dort mit deinem Erbe.
 - **Sieg** (nach Baal und dem Abspann): Namenseingabe, Ruhmeshalle, dann New Game+ beginnen · Ruhmeshalle · Hauptmenü. Wer ins Hauptmenü geht, beendet den Lauf; die erreichte NG+-Stufe bleibt aber als Startpunkt freigeschaltet (siehe [Spielende & New Game+](#spielende--new-game)).
 
@@ -40,13 +40,14 @@ Tritt, Block, Ausweichrolle, Wirbel, Segen und Händlerwaren sind für beide gle
 
 ## Steuerung
 
-Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tastatur + Maus**. Modus und Tasten stellst du unter **Optionen → Tastenbelegung** ein (aus dem Hauptmenü oder der Pause). Standardbelegung:
+Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tastatur + Maus**. Modus und Tasten stellst du unter **Optionen → Tastenbelegung** ein (aus dem Hauptmenü oder der Pause). Alle Aktionen der ersten beiden Tabellen lassen sich frei umbelegen. Standardbelegung im Kampf:
 
 | Aktion          | Nur Tastatur       | Tastatur + Maus             |
 |-----------------|--------------------|-----------------------------|
 | Bewegen         | WASD / Pfeiltasten | WASD                        |
 | Springen / Doppelsprung | W / ↑ (in der Luft erneut) | W (in der Luft erneut) |
 | Erdspalter (nach dem Doppelsprung) | S / ↓ in der Luft | S in der Luft |
+| Erdspalter, eigene Taste (optional) | unbelegt | unbelegt |
 | Schlag          | J                  | Linke Maustaste             |
 | Tritt           | K                  | F / Maustaste 4 (Daumen)    |
 | Blocken         | L                  | Rechte Maustaste (halten)   |
@@ -54,24 +55,31 @@ Es gibt zwei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur** und **Tast
 | Spezialangriff  | Leertaste          | Leertaste / Mittlere Maustaste |
 | Heiltrank       | Q / U              | Q                           |
 
-Feste Tasten (in beiden Modi):
+Allgemeine Aktionen (Standard in beiden Modi, ebenfalls umbelegbar):
 
 | Aktion          | Taste              |
 |-----------------|--------------------|
-| Menü: wählen / bestätigen / zurück | ↑↓ (W/S, Mausrad) / Enter oder Linksklick / Esc |
-| Pause           | P / Esc            |
+| Händler ansprechen / Tor durchschreiten | E (davor stehend; Enter geht immer) |
+| Knochenwürfel werfen | R (bei der Segenswahl) |
+| Pause           | P (Esc geht immer) |
+| Hilfe (Tastenleiste) | H             |
 | Ton an/aus      | M                  |
-| Hilfe           | H                  |
 | Sprache DE/EN   | T                  |
 | Röhrenbild an/aus | C                |
+
+Feste Tasten (damit man sich nie aussperrt):
+
+| Aktion          | Taste              |
+|-----------------|--------------------|
+| Menü: wählen / bestätigen / zurück | ↑↓ (oder die Bewegungstasten, Mausrad) / Enter oder Linksklick / Esc |
+| Pause           | Esc                |
 | Bestenliste exportieren / importieren | E / I (in der Ruhmeshalle) |
-| Händler ansprechen / Tor durchschreiten | Enter / E (davor stehend) |
-| Laden: Reiter wechseln | ←/→ (A/D) oder Klick auf den Reiter |
-| Knochenwürfel werfen | R (bei der Segenswahl) |
+| Laden: Reiter wechseln | ←/→ (oder die Lauftasten) oder Klick auf den Reiter |
+| Laden verlassen | Esc, Rechtsklick oder Klick auf „Zurück in die Arena“ |
 
 Beim ersten Start ist das Spiel auf Englisch; die Wahl (per **T** oder in den Optionen) wird gespeichert. Auch Röhrenbild (**C**, Scanlines) und Lautstärke merkt sich das Spiel.
 
-Im Menü **Tastenbelegung** wählst du mit **↑/↓** eine Aktion und mit **←/→** den ersten oder zweiten Platz (in der obersten Zeile wechselst du so den Modus). **Enter** oder ein Klick auf die Zelle belegt den Platz neu – einfach die gewünschte Taste bzw. Maustaste drücken, **Esc** bricht ab. **Entf** leert einen Platz, **R** stellt die Standardbelegung des Modus wieder her. Ist eine Taste schon vergeben, wandert sie zur neuen Aktion. Enter und Esc bleiben den Menüs vorbehalten; das Mausrad taugt nur für Aktionen, die man nicht halten muss. Belegt man eine feste Taste wie M oder H, hat im Kampf die Aktion Vorrang. Alle Hinweise im Spiel zeigen die aktuelle Belegung; sie wird im Browser gespeichert.
+Das Menü **Tastenbelegung** hat zwei Reiter, **Kampf** und **Allgemein**; du wechselst sie mit **Tab** oder per Klick. Mit **↑/↓** wählst du eine Aktion und mit **←/→** den ersten oder zweiten Platz (in der obersten Zeile wechselst du so den Modus). **Enter** oder ein Klick auf die Zelle belegt den Platz neu – einfach die gewünschte Taste bzw. Maustaste drücken, **Esc** bricht ab. **Entf** leert einen Platz, **R** stellt die Standardbelegung des Modus wieder her. Ist eine Taste schon vergeben, wandert sie zur neuen Aktion, und ein Hinweis nennt, wem sie vorher gehörte. Enter und Esc bleiben den Menüs vorbehalten; das Mausrad taugt nur für Aktionen, die man nicht halten muss. Die Menüs folgen zusätzlich zu den Pfeiltasten deinen Bewegungstasten. Alle Hinweise im Spiel zeigen die aktuelle Belegung; sie wird im Browser gespeichert.
 
 ## Abschnitte & Gegner
 
@@ -197,7 +205,7 @@ Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
 Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer, Champions das Vierfache, und mit jeder Welle etwas mehr. Münzen in deiner Nähe fliegen dir von selbst zu; was am Ende einer Welle noch liegt, sammelt sich ebenfalls bei dir. Liegengelassene Münzen verglühen erst nach einiger Zeit.
 
-Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln: **←/→** (oder ein Klick) wechselt den Reiter, **↑/↓** (oder das Mausrad, **1–7**) wählt, **Enter** oder die Hieb-Taste kauft, **Esc** führt zurück in die Arena – der Händler wartet. Zugleich öffnet sich auf der anderen Seite ein **Tor**, in dem schon die Kulisse des nächsten Abschnitts zu sehen ist. Wenn du fertig bist, stell dich hinein und drücke **Enter** (oder **E**): Du schreitest hindurch, und die nächste Welle beginnt. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe. Alles auf einmal kann sich niemand leisten: Wähle.
+Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln – oder klick ihn einfach an: Der Barbar läuft von selbst hin (jede eigene Bewegung bricht das ab). Im Laden wechselt **←/→** (oder ein Klick) den Reiter, **↑/↓** (oder das Mausrad, **1–7**) wählt, **Enter**, die Hieb-Taste oder ein Klick kauft; **Esc**, ein Rechtsklick oder „Zurück in die Arena“ führt zurück – der Händler wartet. Zugleich öffnet sich auf der anderen Seite ein **Tor**, in dem schon die Kulisse des nächsten Abschnitts zu sehen ist. Wenn du fertig bist, stell dich hinein und drücke **Enter** (oder **E**) oder klick das Tor an: Du schreitest hindurch, und die nächste Welle beginnt. Unter dem Mauszeiger leuchten Händler und Tor auf. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe. Alles auf einmal kann sich niemand leisten: Wähle.
 
 **Vorräte** – Verbrauchsgüter; die letzten drei wirken bis zum nächsten Händler und verlöschen, sobald er erscheint.
 
@@ -266,6 +274,15 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
+
+### v1.2 – Bazaar of the Damned: volle Tastenbelegung, Händler und Tor per Maus
+
+- **Alles umbelegbar:** Neben den Kampfaktionen lassen sich jetzt auch Händler/Tor (E), Knochenwürfel (R), Pause (P), Tastenleiste (H), Ton (M), Sprache (T) und Röhrenbild (C) frei belegen – auch mit Maustasten. Fest bleiben nur Enter, Esc und die Pfeiltasten, damit man sich nicht aussperrt.
+- **Tastenbelegung mit Reitern** (Kampf / Allgemein, Wechsel mit **Tab** oder Klick); ein Hinweis nennt, wem eine übernommene Taste vorher gehörte. Ältere gespeicherte Belegungen werden ohne Doppelbelegung ergänzt.
+- **Erdspalter auf eigener Taste:** Er lässt sich zusätzlich auf eine eigene Taste legen (weiterhin nach dem Doppelsprung); Ducken in der Luft löst ihn wie gewohnt aus.
+- **Menüs folgen den Bewegungstasten:** Wer die Bewegung umlegt, steuert auch die Menüs damit.
+- **Händler und Tor per Maus:** anklicken, und der Barbar läuft selbst hin und öffnet den Laden bzw. schreitet durchs Tor; unter dem Zeiger leuchten beide auf. Den Laden verlässt man auch per Rechtsklick oder „Zurück in die Arena“.
+- Alle Hinweise (Pause, Optionen, Steuerung, Segenswahl, Händler) zeigen die aktuelle Belegung.
 
 ### v1.1 – Bazaar of the Damned: Höllenwaren und Reiter beim Händler
 
@@ -426,7 +443,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 
 ## English
 
-Current version: **v1.1**
+Current version: **v1.2**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -438,10 +455,10 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 
 ### Menus
 
-First a short screen (“Kindle the embers”) asks for a click or key press – browsers only allow sound after that, so music and effects play from the very start (it is skipped when sound is off or the browser allows sound anyway). After a short studio intro (GlowishCoding, about 3 seconds – any key or click skips it) the game opens on the **main menu**: Begin the battle · Hall of Legends · Controls · Options. Behind it Baal’s horned shadow looms over the Infernal Keep with glowing eyes, and beneath the blood moon Korvan and Grakhul stand on rocky ledges – the one you chose last lit by firelight. Every menu works the same way – **↑/↓** (or W/S, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
+First a short screen (“Kindle the embers”) asks for a click or key press – browsers only allow sound after that, so music and effects play from the very start (it is skipped when sound is off or the browser allows sound anyway). After a short studio intro (GlowishCoding, about 3 seconds – any key or click skips it) the game opens on the **main menu**: Begin the battle · Hall of Legends · Controls · Options. Behind it Baal’s horned shadow looms over the Infernal Keep with glowing eyes, and beneath the blood moon Korvan and Grakhul stand on rocky ledges – the one you chose last lit by firelight. Every menu works the same way – **↑/↓** (or your jump/duck keys, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
 
 - **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
-- **Pause** (**P** / **Esc**): Fight on · Controls · Options · Yield the run. Your blood boons and gear are listed below. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
+- **Pause** (**P** / **Esc**, P rebindable): Fight on · Controls · Options · Yield the run. Your blood boons and gear are listed below. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends.
 - **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu. If you fall in an unlocked NG+ tier, the first entry reads “Fight again in New Game+1” (or +2) and starts there with your legacy.
 - **Victory** (after Baal and the credits): name entry, Hall of Legends, then Begin New Game+ · Hall of Legends · Main menu. Going to the main menu ends the run, but the NG+ tier you reached stays unlocked as a starting point (see [Ending & New Game+](#ending--new-game)).
 
@@ -462,13 +479,14 @@ Kick, block, dodge roll, whirl, boons and the merchant's wares are the same for 
 
 ### Controls
 
-There are two control modes, each with its own bindings: **Keyboard only** and **Keyboard + Mouse**. Pick the mode and your keys under **Options → Key bindings** (from the main menu or while paused). Default bindings:
+There are two control modes, each with its own bindings: **Keyboard only** and **Keyboard + Mouse**. Pick the mode and your keys under **Options → Key bindings** (from the main menu or while paused). Every action in the first two tables can be rebound freely. Default combat bindings:
 
 | Action          | Keyboard only      | Keyboard + Mouse            |
 |-----------------|--------------------|-----------------------------|
 | Move            | WASD / arrow keys  | WASD                        |
 | Jump / double jump | W / ↑ (again in mid-air) | W (again in mid-air) |
 | Earthsplitter (after the double jump) | S / ↓ in mid-air | S in mid-air |
+| Earthsplitter, own key (optional) | unbound | unbound |
 | Slash           | J                  | Left mouse button           |
 | Kick            | K                  | F / mouse button 4 (thumb)  |
 | Block           | L                  | Right mouse button (hold)   |
@@ -476,24 +494,31 @@ There are two control modes, each with its own bindings: **Keyboard only** and *
 | Special attack  | Space              | Space / middle mouse button |
 | Healing potion  | Q / U              | Q                           |
 
-Fixed keys (in both modes):
+General actions (same defaults in both modes, also rebindable):
 
 | Action          | Key                |
 |-----------------|--------------------|
-| Menus: choose / confirm / back | ↑↓ (W/S, mouse wheel) / Enter or left click / Esc |
-| Pause           | P / Esc            |
+| Talk to the merchant / step through the gate | E (standing in front; Enter always works) |
+| Cast a bone die | R (during a boon choice) |
+| Pause           | P (Esc always works) |
+| Help (key bar)  | H                  |
 | Sound on/off    | M                  |
-| Help            | H                  |
 | Language DE/EN  | T                  |
 | CRT filter on/off | C                |
+
+Fixed keys (so you can never lock yourself out):
+
+| Action          | Key                |
+|-----------------|--------------------|
+| Menus: choose / confirm / back | ↑↓ (or your movement keys, mouse wheel) / Enter or left click / Esc |
+| Pause           | Esc                |
 | Export / import high scores | E / I (in the Hall of Legends) |
-| Talk to the merchant / step through the gate | Enter / E (standing in front) |
-| Shop: switch tabs | ←/→ (A/D) or click a tab |
-| Cast a bone die | R (during a boon choice) |
+| Shop: switch tabs | ←/→ (or your run keys) or click a tab |
+| Leave the shop  | Esc, right-click or click “Back to the arena” |
 
 On first launch the game is in English; your choice (via **T** or in the options) is saved. The CRT filter (**C**, scanlines) and the volume are remembered as well.
 
-In the **Key bindings** menu, **↑/↓** selects an action and **←/→** the first or second slot (on the top row this switches the mode). **Enter** or a click on the cell rebinds the slot – just press the key or mouse button you want, **Esc** cancels. **Del** clears a slot, **R** restores the mode's defaults. A key that is already taken moves over to the new action. Enter and Esc are reserved for the menus, and the mouse wheel only works for actions you don't have to hold. If you bind a fixed key such as M or H, the action wins during battle. Every hint in the game shows your current bindings, and they are saved in your browser.
+The **Key bindings** menu has two tabs, **Combat** and **General**; switch with **Tab** or a click. **↑/↓** selects an action and **←/→** the first or second slot (on the top row this switches the mode). **Enter** or a click on the cell rebinds the slot – just press the key or mouse button you want, **Esc** cancels. **Del** clears a slot, **R** restores the mode's defaults. A key that is already taken moves over to the new action, and a notice tells you which action it came from. Enter and Esc are reserved for the menus, and the mouse wheel only works for actions you don't have to hold. Menus follow your movement keys as well as the arrow keys. Every hint in the game shows your current bindings, and they are saved in your browser.
 
 ### Regions & enemies
 
@@ -619,7 +644,7 @@ Once everything is used up, the **Blood Offering** remains: 30% health and 500 p
 
 Every foe you slay drops gold – heavyweights more than leapers, champions four times as much, and a little more with every wave. Coins near you fly to you on their own, and whatever is still lying around when a wave ends gathers to you as well. Coins left behind only burn away after a while.
 
-After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade: **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–7**) chooses, **Enter** or your slash key buys, **Esc** takes you back to the arena – the merchant waits. At the same time a **gate** opens on your other side, already showing the scenery of the next region. When you are done, step into it and press **Enter** (or **E**): you pass through and the next wave begins. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level. No one can afford it all: choose.
+After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade – or simply click him: your barbarian walks over on his own (any movement of yours takes over again). In the shop **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–7**) chooses, **Enter**, your slash key or a click buys, and **Esc**, a right-click or “Back to the arena” takes you back – the merchant waits. At the same time a **gate** opens on your other side, already showing the scenery of the next region. When you are done, step into it and press **Enter** (or **E**) or click the gate: you pass through and the next wave begins. Merchant and gate light up under the mouse pointer. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level. No one can afford it all: choose.
 
 **Supplies** – consumables; the last three last until the next merchant and fade the moment he appears.
 
@@ -688,6 +713,15 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
+
+#### v1.2 – Bazaar of the Damned: fully rebindable controls, merchant and gate by mouse
+
+- **Rebind everything:** besides the combat actions you can now freely bind merchant/gate (E), bone die (R), pause (P), key bar (H), sound (M), language (T) and CRT filter (C) – mouse buttons included. Only Enter, Esc and the arrow keys stay fixed, so you can never lock yourself out.
+- **Key bindings with tabs** (Combat / General, switch with **Tab** or a click); a notice tells you which action a taken key came from. Older saved bindings are filled in without duplicates.
+- **Earthsplitter on its own key:** it can also get a key of its own (still after the double jump); ducking in mid-air triggers it as before.
+- **Menus follow your movement keys:** rebind movement and the menus come along.
+- **Merchant and gate by mouse:** click one and your barbarian walks over, opens the shop or steps through the gate; both light up under the pointer. Leave the shop with a right-click or “Back to the arena” as well.
+- Every hint (pause, options, controls, boon choice, merchant) shows your current bindings.
 
 #### v1.1 – Bazaar of the Damned: infernal wares and merchant tabs
 

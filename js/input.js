@@ -39,11 +39,20 @@ const Controls = {
     const saved = Store.get('baalbarian.bindings', null);
     this.binds = {};
     for (const mode of CONTROL_MODES) {
-      this.binds[mode] = {};
+      const set = this.binds[mode] = {};
+      const missing = [];
       for (const a of ACTIONS) {
         const s = saved && saved[mode] && saved[mode][a];
         const ok = Array.isArray(s) && s.length === 2 && s.every((c) => c === null || typeof c === 'string');
-        this.binds[mode][a] = ok ? s.slice() : DEFAULT_BINDINGS[mode][a].slice();
+        if (ok) set[a] = s.slice();
+        else missing.push(a);
+      }
+      // Aktionen, die in einer älteren Belegung fehlen, erhalten den Standard –
+      // ohne Codes, die dort schon eine andere Aktion trägt (z. B. E als Tritt)
+      const used = new Set(Object.values(set).flat().filter(Boolean));
+      for (const a of missing) {
+        set[a] = DEFAULT_BINDINGS[mode][a].map((c) => (c && used.has(c) ? null : c));
+        set[a].forEach((c) => c && used.add(c));
       }
     }
     const lb = Store.get('baalbarian.keylabels', {});
@@ -60,6 +69,9 @@ const Controls = {
   },
   down(action) { return Input.isDown(this.codes(action)); },
   pressed(action) { return Input.wasPressed(this.codes(action)); },
+  // irgendeine der Aktionen gedrückt bzw. gehalten
+  anyDown(actions) { return actions.some((a) => this.down(a)); },
+  anyPressed(actions) { return actions.some((a) => this.pressed(a)); },
   // wie pressed, aber ohne Maustasten: in Auswahl-Menüs zählt ein Klick nur auf einer Trefferfläche
   pressedKey(action) { return Input.wasPressed(this.codes(action).filter((c) => !isMouseCode(c))); },
   isBound(code) { return ACTIONS.some((a) => this.codes(a).includes(code)); },
@@ -77,14 +89,23 @@ const Controls = {
   },
 
   // Code zuweisen (null = Platz leeren). Rückgabe: null oder i18n-Schlüssel des Fehlers.
+  // movedFrom: Aktion, der der Code dabei weggenommen wurde (sonst null)
+  movedFrom: null,
   assign(action, slot, code, key) {
     const set = this.binds[this.mode];
+    this.movedFrom = null;
     if (code !== null) {
       if (RESERVED_CODES.includes(code)) return 'toast.bindReserved';
       if (isMouseCode(code) && this.mode !== 'mouse') return 'toast.bindNoMouse';
       if (code.startsWith('Wheel') && HOLD_ACTIONS.includes(action)) return 'toast.bindWheelHold';
       // Konflikt: Code wandert hierher, der alte Platz wird frei
-      for (const a of ACTIONS) for (let i = 0; i < 2; i++) if (set[a][i] === code) set[a][i] = null;
+      for (const a of ACTIONS) {
+        for (let i = 0; i < 2; i++) {
+          if (set[a][i] !== code) continue;
+          set[a][i] = null;
+          if (a !== action) this.movedFrom = a;
+        }
+      }
       if (key && key.length === 1 && key !== ' ') this.labels[code] = key.toUpperCase();
     }
     set[action][slot] = code;

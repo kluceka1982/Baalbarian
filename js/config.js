@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '1.1';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '1.2';   // bei größeren Änderungen um 0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -21,31 +21,44 @@ const STORY_STRIKE = 0.6;      // … Ende „Thron zerschlagen“: Zeitpunkt de
 const WAKE_WAIT = 1.5;         // gibt der Browser den Ton nach einer Eingabe so lange nicht frei, geht es stumm weiter (s)
 // Gleichzeitige Gegner und Angriffs-Token hängen von der Welle ab: siehe waveDifficulty() in js/waves.js
 
-// Feste Menü- und Systemtasten (nicht umbelegbar). Kampfaktionen: siehe DEFAULT_BINDINGS.
+// Feste Menü- und Systemtasten (nicht umbelegbar). Umbelegbare Aktionen: siehe DEFAULT_BINDINGS.
+// Menünavigation: Pfeiltasten fest, dazu die Tastatur-Codes der Bewegungsaktionen (navPressed in js/menu.js)
 const KEYS = {
-  menuUp:    ['ArrowUp', 'KeyW'],
-  menuDown:  ['ArrowDown', 'KeyS'],
-  menuLeft:  ['ArrowLeft', 'KeyA'],
-  menuRight: ['ArrowRight', 'KeyD'],
+  menuUp:    ['ArrowUp'],
+  menuDown:  ['ArrowDown'],
+  menuLeft:  ['ArrowLeft'],
+  menuRight: ['ArrowRight'],
   clear:   ['Backspace', 'Delete'],
   resetBinds: ['KeyR'],       // im Belegungsmenü: Standard wiederherstellen
-  start:   ['Enter', 'NumpadEnter'],
-  pause:   ['KeyP', 'Escape'],
-  mute:    ['KeyM'],
-  help:    ['KeyH'],
-  lang:    ['KeyT'],          // Sprache wechseln / switch language
-  crt:     ['KeyC'],          // Röhren-Filter / CRT filter
+  bindTab: ['Tab'],           // im Belegungsmenü: Reiter wechseln
+  start:   ['Enter', 'NumpadEnter'],   // bestätigen – spricht auch Händler und Tor an
+  pause:   ['Escape'],        // ESC pausiert immer; dazu die Aktion „pause“
   exportScores: ['KeyE'],
   importScores: ['KeyI'],
   back:    ['Escape'],
-  trade:   ['Enter', 'NumpadEnter', 'KeyE'],   // Händler ansprechen
-  reroll:  ['KeyR'],          // Segenswahl: Knochenwürfel einsetzen
 };
 
-// Umbelegbare Kampfaktionen (Reihenfolge = Liste im Belegungsmenü), je Modus zwei Plätze.
+// Umbelegbare Aktionen (Reihenfolge = Liste im Belegungsmenü), je Modus zwei Plätze.
+// Kampfaktionen und allgemeine Aktionen teilen sich einen Pool: ein Code gehört immer nur einer Aktion.
 // Maus-Codes: Mouse0 links, Mouse1 Mitte, Mouse2 rechts, Mouse3/Mouse4 Daumentasten, WheelUp/WheelDown
-const ACTIONS = ['left', 'right', 'up', 'down', 'slash', 'kick', 'block', 'dodge', 'special', 'potion'];
+const COMBAT_ACTIONS = ['left', 'right', 'up', 'down', 'slash', 'kick', 'block', 'dodge', 'special', 'smash', 'potion'];
+const SYSTEM_ACTIONS = ['interact', 'reroll', 'pause', 'help', 'mute', 'lang', 'crt'];
+const ACTIONS = [...COMBAT_ACTIONS, ...SYSTEM_ACTIONS];
+// Reiter im Belegungsmenü (Name: bind.tab.<id>)
+const BIND_TABS = [
+  { id: 'combat', actions: COMBAT_ACTIONS },
+  { id: 'general', actions: SYSTEM_ACTIONS },
+];
 const CONTROL_MODES = ['keyboard', 'mouse'];
+const SYSTEM_DEFAULTS = {
+  interact: ['KeyE', null],   // Händler ansprechen, durchs Tor treten (ENTER geht immer)
+  reroll:  ['KeyR', null],    // Segenswahl: Knochenwürfel einsetzen
+  pause:   ['KeyP', null],    // ESC pausiert zusätzlich immer
+  help:    ['KeyH', null],    // Tastenleiste ein/aus
+  mute:    ['KeyM', null],
+  lang:    ['KeyT', null],    // Sprache wechseln / switch language
+  crt:     ['KeyC', null],    // Röhren-Filter / CRT filter
+};
 const DEFAULT_BINDINGS = {
   keyboard: {
     left:    ['KeyA', 'ArrowLeft'],
@@ -57,7 +70,9 @@ const DEFAULT_BINDINGS = {
     block:   ['KeyL', null],
     dodge:   ['ShiftLeft', 'ShiftRight'],
     special: ['Space', null],
+    smash:   [null, null],      // Erdspalter auf eigener Taste (Ducken in der Luft geht immer)
     potion:  ['KeyQ', 'KeyU'],
+    ...SYSTEM_DEFAULTS,
   },
   mouse: {
     left:    ['KeyA', null],
@@ -69,7 +84,9 @@ const DEFAULT_BINDINGS = {
     block:   ['Mouse2', null],
     dodge:   ['ShiftLeft', 'Mouse4'],
     special: ['Space', 'Mouse1'],
+    smash:   [null, null],
     potion:  ['KeyQ', null],
+    ...SYSTEM_DEFAULTS,
   },
 };
 const HOLD_ACTIONS = ['left', 'right', 'down', 'block'];   // gehalten – das Mausrad kann sie nicht auslösen

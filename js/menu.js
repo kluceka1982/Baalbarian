@@ -186,6 +186,14 @@ function giveUp() {
   playerDie(g);
 }
 
+/* ---------- Menünavigation ----------
+   Pfeiltasten (fest) und die Tastatur-Codes der Bewegungsaktionen: wer die Bewegung umlegt,
+   navigiert die Menüs mit denselben Tasten. dir: 'Up' | 'Down' | 'Left' | 'Right' */
+const NAV_ACTION = { Up: 'up', Down: 'down', Left: 'left', Right: 'right' };
+function navPressed(dir) {
+  return Input.wasPressed(KEYS['menu' + dir]) || Controls.pressedKey(NAV_ACTION[dir]);
+}
+
 /* ---------- Bedienung einer Liste ----------
    Gibt 'back' zurück, wenn ESC gedrückt wurde (der Aufrufer entscheidet, wohin). */
 function menuNav(kind, items) {
@@ -195,8 +203,8 @@ function menuNav(kind, items) {
 
   const hov = Hits.hover(kind);
   if (hov) pick(hov.i);
-  if (Input.wasPressed(KEYS.menuUp) || Input.wasPressed(['WheelUp'])) pick((sel + n - 1) % n);
-  else if (Input.wasPressed(KEYS.menuDown) || Input.wasPressed(['WheelDown'])) pick((sel + 1) % n);
+  if (navPressed('Up') || Input.wasPressed(['WheelUp'])) pick((sel + n - 1) % n);
+  else if (navPressed('Down') || Input.wasPressed(['WheelDown'])) pick((sel + 1) % n);
   g.menuSel[kind] = sel;
 
   const it = items[sel];
@@ -224,8 +232,8 @@ function menuNav(kind, items) {
     return null;
   }
 
-  if (it.adjust && Input.wasPressed(KEYS.menuLeft)) it.adjust(-1);
-  else if (it.adjust && Input.wasPressed(KEYS.menuRight)) it.adjust(1);
+  if (it.adjust && navPressed('Left')) it.adjust(-1);
+  else if (it.adjust && navPressed('Right')) it.adjust(1);
   else if (Input.wasPressed(KEYS.start) && it.act) it.act();
   else if (Input.wasPressed(KEYS.back)) return 'back';
   return null;

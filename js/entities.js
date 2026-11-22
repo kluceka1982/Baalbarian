@@ -52,6 +52,7 @@ class Player {
     this.maxHp = PLAYER.maxHp; this.hp = this.maxHp; this.hpLag = this.maxHp;
     this.energy = 0; this.energyReady = false;
     this.attack = null; this.buffer = null;
+    this.autoWalk = null;      // per Mausklick zum Händler / Tor: { target, x }
     this.blocking = false; this.blockTime = 0; this.blockCd = 0; this.blockFlash = 0; this.perfectFlash = 0;
     this.whirl = null;
     this.stamina = STAMINA.max; this.staminaLag = STAMINA.max; this.staminaFlash = 0;
@@ -184,6 +185,7 @@ class Player {
     else this.staminaLag = this.stamina;
 
     if (this.dead) {
+      this.autoWalk = null;
       this.deadT += dt;
       this.vx = 0;
       this.smash = null;
@@ -192,6 +194,10 @@ class Player {
     }
 
     const left = Controls.down('left'), right = Controls.down('right');
+
+    // Hinlaufen per Mausklick: jede eigene Bewegungs- oder Kampfeingabe übernimmt wieder
+    if (this.autoWalk && (Controls.anyDown(['left', 'right', 'down', 'block'])
+      || Controls.anyPressed(['up', 'slash', 'kick', 'dodge', 'special', 'smash', 'potion']))) this.autoWalk = null;
 
     // --- Spezialattacke ---
     if (Controls.pressed('special') && !this.whirl && !this.smash) {
@@ -212,8 +218,8 @@ class Player {
     if (Controls.pressed('slash')) this.buffer = { type: 'slash', t: PLAYER.buffer };
     if (Controls.pressed('kick')) this.buffer = { type: 'kick', t: PLAYER.buffer };
 
-    // --- Erdspalter: nach dem Doppelsprung nach unten ---
-    if (Controls.pressed('down') && !this.onGround && this.airJumps > 0 && !this.smash && !this.whirl && !this.dodge) this.trySmash(g);
+    // --- Erdspalter: nach dem Doppelsprung nach unten (oder eigene Taste) ---
+    if ((Controls.pressed('down') || Controls.pressed('smash')) && !this.onGround && this.airJumps > 0 && !this.smash && !this.whirl && !this.dodge) this.trySmash(g);
 
     if (this.smash) this.updateSmash(dt, g);
     else if (this.dodge) this.updateDodge(dt, g);
@@ -245,7 +251,11 @@ class Player {
     this.crouching = Controls.down('down') && this.onGround && !this.whirl && !this.dodge && !this.smash;
 
     // --- Bewegung (in Rolle und Erdspalter bestimmen updateDodge/updateSmash das Tempo) ---
-    const move = (right ? 1 : 0) - (left ? 1 : 0);
+    let move = (right ? 1 : 0) - (left ? 1 : 0);
+    if (this.autoWalk) {
+      const d = this.autoWalk.x - this.x;
+      move = Math.abs(d) > 6 ? Math.sign(d) : 0;
+    }
     if (!this.dodge && !this.smash) {
       let speed = PLAYER.speed * this.mods.speed * (this.slowT > 0 ? SLOW.factor : 1);
       if (this.attack) speed = 0;

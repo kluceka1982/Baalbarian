@@ -2542,13 +2542,14 @@ const Render = (() => {
     if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why, { n: fmtInt(it.ng || 0) }), lx + lw / 2, ty2 + 6, { scale: 1, color: '#ff6a4a' });
     else if (info) text(c, info, lx + lw / 2, ty2 + 6, { scale: 1, color: Shop.locked(id) ? '#a87ad0' : '#9a8fa0' });
 
-    text(c, tr(Controls.mode === 'mouse' ? 'shop.helpMouse' : 'shop.help'), VIEW_W / 2, py + ph - 20, { scale: 1, color: '#c8b8a0' });
+    text(c, tr(Controls.mode === 'mouse' ? 'shop.helpMouse' : 'shop.help'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
+    drawLinks(c, 'shopLinks', [{ id: 'back', label: tr('shop.leave') }], py + ph - 19);
   }
 
-  // Tastenbelegung: Zeile 0 = Modus, dann eine Zeile je Aktion mit zwei Plätzen
+  // Tastenbelegung: Zeile 0 = Modus, darunter Reiter (Kampf / Allgemein) mit einer Zeile je Aktion und zwei Plätzen
   function drawBindings(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const pw = 700, ph = 484, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
+    const pw = 700, ph = 508, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
     snesWindow(c, px, py, pw, ph);
     text(c, tr('bind.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, py + 64, 140);
@@ -2561,7 +2562,7 @@ const Render = (() => {
     };
 
     // Modus
-    const my = py + 98;
+    const my = py + 92;
     hl(my, b.row === 0);
     text(c, tr('bind.mode'), lx, my, { scale: 2, align: 'left', baseline: 'middle', color: '#ffb35a' });
     const mt = tr('mode.' + Controls.mode);
@@ -2574,8 +2575,20 @@ const Render = (() => {
     }
     Hits.add('bind', 0, px + 36, my - 13, pw - 72, 26);
 
+    // Reiter
+    const tlx = px + 40, tlw = pw - 80, tw = Math.floor(tlw / BIND_TABS.length), ty = py + 114, th = 24;
+    BIND_TABS.forEach((tb, i) => {
+      const x0 = tlx + i * tw, w0 = i === BIND_TABS.length - 1 ? tlw - i * tw : tw - 4, on = i === b.tab;
+      const over = !b.capturing && mouseIn(x0, ty, w0, th);
+      fill(c, x0, ty, w0, th, on ? '#3e2014' : over ? '#261a30' : '#1a1222');
+      fill(c, x0, ty, w0, 2, on ? '#b07a3a' : '#2e2438');
+      if (on) fill(c, x0, ty + th - 2, w0, 2, '#b07a3a');
+      text(c, tr('bind.tab.' + tb.id), x0 + w0 / 2, ty + th / 2 + 1, { scale: 1, baseline: 'middle', color: on ? '#ffd9a0' : over ? '#d8c8b0' : '#8a7f90' });
+      Hits.add('bindTab', i, x0, ty, w0, th);
+    });
+
     // Kopfzeile
-    const hy = py + 136;
+    const hy = py + 158;
     const head = { scale: 1, color: '#9a8fa0', baseline: 'middle' };
     text(c, tr('bind.col.action'), lx, hy, { ...head, align: 'left' });
     text(c, tr('bind.col.key1'), c1, hy, head);
@@ -2583,8 +2596,8 @@ const Render = (() => {
     fill(c, px + 40, hy + 8, pw - 80, 2, '#4a3a50');
 
     const set = Controls.binds[Controls.mode];
-    const rowH = 26, y0 = hy + 28;
-    ACTIONS.forEach((a, i) => {
+    const rowH = 24, y0 = hy + 26;
+    BIND_TABS[b.tab].actions.forEach((a, i) => {
       const y = y0 + i * rowH, row = i + 1, sel = b.row === row;
       if (sel || i % 2 === 0) hl(y, sel);
       text(c, tr('bind.action.' + a), lx, y, { scale: 2, align: 'left', baseline: 'middle', color: sel ? '#ffd9a0' : '#f4e4c4' });
@@ -3434,22 +3447,35 @@ const Render = (() => {
     screen.translate(-view.camX + view.shx * 2, view.shy * 2);
     for (const e of g.enemies) drawEnemyOverlay(screen, e, t, g);
     drawBossOverlay(screen, g, t);
-    if (g.state === 'PLAYING' && merchantNear() && !g.player.dead) {
-      const key = keyCaps(screen, ['trade'])[0];
-      if (blink(t, 1.6, 0.8)) text(screen, tr('shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
-    }
+    // Händler und Tor: Aufforderung direkt davor; unter dem Mauszeiger leuchten sie und nennen den Klick
+    const live = g.state === 'PLAYING' && !g.player.dead;
+    const overM = live && g.sectionMouse && Hits.at('merchant'), overG = live && g.sectionMouse && Hits.at('gate');
+    const prompt = { scale: 2, color: '#ffd9a0', glow: '#7a2a08' };
+    if (overM && g.merchant) glow(screen, L.lanternGlow, g.merchant.x, GROUND_Y - 60, 220, 220, 0.55 + 0.15 * Math.sin(t * 6));
+    if (live && g.merchant && merchantNear()) {
+      const key = keyCaps(screen, ['interact'])[0];
+      if (overM || blink(t, 1.6, 0.8)) text(screen, tr(overM ? 'shop.promptMouse' : 'shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, prompt);
+    } else if (overM) text(screen, tr('shop.promptMouse'), g.merchant.x, GROUND_Y - 132, prompt);
     // Tor: Ziel immer lesbar, Aufforderung nur direkt davor
     if ((g.state === 'PLAYING' || g.state === 'PAUSED') && g.gate && g.gate.state !== 'enter') {
       const gt = g.gate;
+      if (overG) glow(screen, L.lanternGlow, gt.x, GROUND_Y - 84, 260, 300, 0.45 + 0.15 * Math.sin(t * 6));
       text(screen, tr('biome.' + gt.biome), gt.x, GROUND_Y - 186, { scale: 1, color: BIOME[gt.biome].light.spark.colors[0], glow: '#2a0a2a' });
-      if (g.state === 'PLAYING' && gateNear() && !g.player.dead && blink(t, 1.6, 0.8)) {
-        text(screen, tr('gate.prompt', { key: keyCaps(screen, ['trade'])[0] }), gt.x, GROUND_Y - 206, { scale: 2, color: '#ffd9a0', glow: '#7a2a08' });
+      if (overG) text(screen, tr('gate.promptMouse'), gt.x, GROUND_Y - 206, prompt);
+      else if (live && gateNear() && blink(t, 1.6, 0.8)) {
+        text(screen, tr('gate.prompt', { key: keyCaps(screen, ['interact'])[0] }), gt.x, GROUND_Y - 206, prompt);
       }
     }
     drawTexts(screen, g);
     screen.restore();
 
     Hits.clear();             // anklickbare Flächen werden mit jedem Bild neu eingetragen
+    // Abschnittsende: Händler und Tor in der Arena anklickbar (Bildschirmkoordinaten)
+    if (g.state === 'PLAYING' && g.gate) {
+      const cx = view.camX - view.shx * 2;
+      if (g.merchant && g.merchant.state === 'idle') Hits.add('merchant', 0, g.merchant.x - cx - 42, GROUND_Y - 128, 84, 134);
+      if (g.gate.state === 'idle') Hits.add('gate', 0, g.gate.x - cx - 52, GROUND_Y - 176, 104, 182);
+    }
     const fromPause = g.optionsFrom === 'PAUSED';
     switch (g.state) {
       case 'TITLE': drawTitle(screen, g, t); break;
