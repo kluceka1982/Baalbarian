@@ -117,6 +117,7 @@ function killEnemy(g, e) {
   e.hasToken = false;
   const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * (e.elite ? 2 : 1));
   g.kills++;
+  Stats.killed(e);
   fxText(g, e.x, e.y - e.h - 36, '+' + fmtInt(pts), '#ffb35a', e.elite ? 24 : 18, 1.2);
 
   // zerfällt zu Asche und Glut
@@ -252,6 +253,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       }
       addScore(g, 25);
       g.perfectBlocks++;
+      Stats.add('perfect');
       g.hitstop = Math.max(g.hitstop, 0.06);
       addShake(g, 3);
       if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(0.7);
@@ -348,10 +350,10 @@ function cheatDeath(g) {
   let frac, label, colors;
   if (p.mods.undying) {
     p.mods.undying = false;
-    frac = 0.3; label = 'fx.undying'; colors = ['#ffd34a', '#ff7a2a', '#ffffff'];
+    frac = 0.3; label = 'fx.undying'; Stats.add('undying'); colors = ['#ffd34a', '#ff7a2a', '#ffffff'];
   } else if (p.phoenix > 0) {
     p.phoenix--;
-    frac = 0.5; label = 'fx.phoenix'; colors = ['#ff9a3a', '#ff4a1a', '#ffe080'];
+    frac = 0.5; label = 'fx.phoenix'; Stats.add('phoenix'); colors = ['#ff9a3a', '#ff4a1a', '#ffe080'];
   } else return false;
   p.hp = Math.round(p.maxHp * frac);
   p.invuln = 1.5;

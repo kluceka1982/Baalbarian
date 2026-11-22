@@ -203,7 +203,10 @@ const Shop = {
 
   buy(g, id) {
     const p = g.player, it = SHOP_ITEMS[id];
-    g.gold -= this.price(p, id);
+    const price = this.price(p, id);
+    g.gold -= price;
+    Stats.add('goldSpent', price);
+    Stats.add('bought');
     p.gear[id] = this.level(p, id) + 1;
     if (g.merchant) g.merchant.bought[id] = true;
     if (it.buff) p.buffs[id] = true;
@@ -275,6 +278,7 @@ function updateCoins(g, dt) {
       if (d < GOLD.pickup) {
         c.dead = true;
         g.gold += c.v;
+        Stats.add('goldGained', c.v);
         Sfx.coin(c.big);
         fxText(g, p.x + rand(-10, 10), p.y - 92, '+' + fmtInt(c.v), '#ffd34a', 12, 0.6);
         fxBurst(g, c.x, c.y, { n: 4, colors: ['#ffd34a', '#fff0a0'], spread: Math.PI * 2, speed: [30, 90], life: [0.15, 0.3], size: [1, 2], grav: 0, add: true, ground: false });

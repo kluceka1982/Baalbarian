@@ -2290,22 +2290,27 @@ const Render = (() => {
     // Reiter
     const lx = px + 300, lw = pw - 300 - 30, ty = py + 76, th = 24;
     const tabSel = clamp(g.statusTab, 0, STATUS_TABS.length - 1);
-    const tw = Math.floor(lw / STATUS_TABS.length);
-    STATUS_TABS.forEach((tb, i) => {
-      const x0 = lx + i * tw, w0 = i === STATUS_TABS.length - 1 ? lw - i * tw : tw - 4, on = i === tabSel;
-      const over = !on && mouseIn(x0, ty, w0, th);
-      fill(c, x0, ty, w0, th, on ? '#3e2014' : over ? '#261a30' : '#1a1222');
-      fill(c, x0, ty, w0, 2, on ? '#b07a3a' : '#2e2438');
-      if (on) fill(c, x0, ty + th - 2, w0, 2, '#b07a3a');
-      text(c, tr('status.tab.' + tb.id), x0 + w0 / 2, ty + th / 2 + 1, { scale: 1, baseline: 'middle', color: on ? '#ffd9a0' : over ? '#d8c8b0' : '#8a7f90' });
-      Hits.add('statusTab', i, x0, ty, w0, th);
-    });
+    drawTabs(c, 'statusTab', STATUS_TABS.map((tb) => tr('status.tab.' + tb.id)), tabSel, lx, ty, lw, th);
     const tab = STATUS_TABS[tabSel];
     if (tab.list) drawStatusList(c, g, t, tab.id, lx, ty + th + 26, lw);
     else drawStatusStats(c, g, lx, ty + th + 18, lw);
 
     text(c, hint('status.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
     drawLinks(c, 'statusLinks', [{ id: 'back', label: hint('status.back') }], py + ph - 19);
+  }
+
+  // Reiterleiste (Status-Bildschirm, Statistik): gewählter Reiter in Bronze, Zeiger hebt an; kind = Hits-Art
+  function drawTabs(c, kind, labels, sel, lx, ty, lw, th) {
+    const n = labels.length, tw = Math.floor(lw / n);
+    labels.forEach((label, i) => {
+      const x0 = lx + i * tw, w0 = i === n - 1 ? lw - i * tw : tw - 4, on = i === sel;
+      const over = !on && mouseIn(x0, ty, w0, th);
+      fill(c, x0, ty, w0, th, on ? '#3e2014' : over ? '#261a30' : '#1a1222');
+      fill(c, x0, ty, w0, 2, on ? '#b07a3a' : '#2e2438');
+      if (on) fill(c, x0, ty + th - 2, w0, 2, '#b07a3a');
+      text(c, label, x0 + w0 / 2, ty + th / 2 + 1, { scale: 1, baseline: 'middle', color: on ? '#ffd9a0' : over ? '#d8c8b0' : '#8a7f90' });
+      Hits.add(kind, i, x0, ty, w0, th);
+    });
   }
 
   // Werte in zwei Spalten, gruppiert; veränderte Werte golden (gestärkt) bzw. rot (geschwächt)
@@ -3100,6 +3105,97 @@ const Render = (() => {
     ], py + ph - 34);
   }
 
+  /* ---------------- Statistik (js/stats.js) ---------------- */
+  // Fenster wie der Status-Bildschirm: Reiter oben, darunter Werte in zwei Spalten oder eine Tabelle
+  function drawStats(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    const S = Stats.data;
+    const px = 50, py = 24, pw = VIEW_W - 100, ph = VIEW_H - 48;
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('stats.title'), VIEW_W / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, py + 60, 200);
+
+    const lx = px + 30, lw = pw - 60, ty = py + 76, th = 24;
+    const sel = clamp(g.statsTab, 0, STATS_TABS.length - 1);
+    drawTabs(c, 'statsTab', STATS_TABS.map((tb) => tr('stats.tab.' + tb.id)), sel, lx, ty, lw, th);
+    const tab = STATS_TABS[sel], y0 = ty + th + 30;
+    if (tab.table === 'boss') drawStatsBosses(c, S, lx, y0, lw);
+    else if (tab.table === 'hero') drawStatsHeroes(c, S, lx, y0, lw);
+    else drawStatsGroups(c, S, tab.groups, lx, y0, lw);
+
+    // Altstand: Summen zählen erst seit dem Update
+    if (S.legacy) text(c, tr('stats.since', { date: fmtDate(S.since) }), VIEW_W / 2, py + ph - 58, { scale: 1, color: '#7a6f80' });
+    text(c, hint('stats.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
+    drawLinks(c, 'statsLinks', [{ id: 'back', label: hint('stats.back') }], py + ph - 19);
+  }
+
+  // Werte in zwei Spalten, gruppiert (wie drawStatusStats, Werte größer); 0 → „–“ grau
+  function drawStatsGroups(c, S, groups, lx, y0, lw) {
+    const gap = 40, cw = Math.floor((lw - gap) / 2), RH = 22;
+    const ys = [y0, y0];
+    for (const grp of groups) {
+      const x = lx + grp.col * (cw + gap);
+      let y = ys[grp.col];
+      text(c, tr('stats.group.' + grp.group), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
+      fill(c, x, y + 8, cw, 2, '#4a3a50');
+      y += 25;
+      grp.rows.forEach((r, i) => {
+        const v = r.val(S), txt = statsFmt(r.fmt, v), none = txt === tr('status.none');
+        if (i % 2 === 0) fill(c, x, y - 10, cw, 20, '#1e1628');
+        text(c, tr('stats.row.' + r.id), x + 8, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+        text(c, txt, x + cw - 8, y, { scale: 2, align: 'right', baseline: 'middle', color: none ? '#6a6070' : '#f4e4c4' });
+        y += RH;
+      });
+      ys[grp.col] = y + 16;
+    }
+  }
+
+  // Tabellenkopf: [Text, x, Ausrichtung]
+  function statsHead(c, cols, y, lx, lw) {
+    for (const [key, x, align] of cols) text(c, tr(key), x, y, { scale: 1, align, baseline: 'middle', color: '#9a8fa0' });
+    fill(c, lx, y + 8, lw, 2, '#4a3a50');
+  }
+
+  // Bosse: Bildnis, Name, besiegt, Bestzeit, Niederlagen; nie bekämpfte als „???“
+  function drawStatsBosses(c, S, lx, y0, lw) {
+    const cKills = lx + 470, cBest = lx + 620, cDeaths = lx + lw - 16, rowH = 50;
+    statsHead(c, [['stats.col.boss', lx + 80, 'left'], ['stats.col.slain', cKills, 'right'], ['stats.col.bestTime', cBest, 'right'], ['stats.col.deaths', cDeaths, 'right']], y0 - 6, lx, lw);
+    BOSS_IDS.forEach((id, i) => {
+      const b = S.boss[id], seen = b.kills > 0 || b.deaths > 0;
+      const y = y0 + 32 + i * rowH;
+      if (i % 2 === 0) fill(c, lx, y - rowH / 2 + 2, lw, rowH - 4, '#1e1628');
+      // Bildnis auf 44 × 44 eingepasst
+      const P = bossPortrait(id), k = Math.min(44 / P.width, 44 / P.height);
+      c.save();
+      c.imageSmoothingEnabled = false;
+      if (!seen) c.globalAlpha = 0.18;
+      c.drawImage(P, snap(lx + 40 - P.width * k / 2), snap(y - P.height * k / 2), Math.round(P.width * k), Math.round(P.height * k));
+      c.restore();
+      text(c, seen ? tr('boss.' + id) : tr('stats.unknown'), lx + 80, y, { scale: 2, align: 'left', baseline: 'middle', color: !seen ? '#5a5060' : b.kills ? '#ffd9a0' : '#d0c0a8' });
+      const val = (s, x) => text(c, s, x, y, { scale: 2, align: 'right', baseline: 'middle', color: s === tr('status.none') ? '#6a6070' : '#f4e4c4' });
+      val(statsFmt('int', b.kills), cKills);
+      val(statsFmt('time', b.best), cBest);
+      val(statsFmt('int', b.deaths), cDeaths);
+    });
+  }
+
+  // Barbaren: Symbol, Name und Beiname, Läufe, Siege, Gegner, Bestpunkte, Spielzeit
+  function drawStatsHeroes(c, S, lx, y0, lw) {
+    const cols = [['runs', lx + 400], ['wins', lx + 490], ['kills', lx + 580], ['best', lx + 690], ['time', lx + lw - 16]];
+    statsHead(c, [['stats.col.hero', lx + 60, 'left'], ...cols.map(([id, x]) => ['stats.col.' + id, x, 'right'])], y0 - 6, lx, lw);
+    HERO_IDS.forEach((id, i) => {
+      const h = S.hero[id], hk = 'hero.' + id, y = y0 + 44 + i * 64;
+      if (i % 2 === 0) fill(c, lx, y - 28, lw, 56, '#1e1628');
+      icon(c, HEROES[id].icon, lx + 28, y, 3);
+      text(c, tr(hk + '.name'), lx + 60, y - 8, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd9a0' });
+      text(c, tr(hk + '.epithet'), lx + 60, y + 12, { scale: 1, align: 'left', baseline: 'middle', color: '#c8a070' });
+      for (const [f, x] of cols) {
+        const s = statsFmt(f === 'time' ? 'time' : 'int', h[f]);
+        text(c, s, x, y, { scale: 2, align: 'right', baseline: 'middle', color: s === tr('status.none') ? '#6a6070' : '#f4e4c4' });
+      }
+    });
+  }
+
   /* ---------------- Hauptzeichnung ---------------- */
   function drawWorld(g, t) {
     const c = W.c;
@@ -3204,6 +3300,7 @@ const Render = (() => {
       case 'OPTIONS': return g.optionsFrom === 'TITLE';
       case 'BINDINGS': return bindingsOrigin() === 'TITLE';
       case 'SCORES': return g.scoresFrom === 'TITLE';
+      case 'STATS': return true;
       case 'CONTROLS': return g.controlsFrom === 'TITLE';
     }
     return false;
@@ -3741,6 +3838,9 @@ const Render = (() => {
         break;
       case 'SCORES':
         drawScores(screen, g, t);
+        break;
+      case 'STATS':
+        drawStats(screen, g, t);
         break;
       case 'BINDINGS':
         if (bindingsOrigin() === 'PAUSED') drawHUD(screen, g, t);

@@ -1,0 +1,269 @@
+'use strict';
+
+/* =========================================================
+   Statistik („Buch der Gefallenen“, aus dem Hauptmenü): dauerhafte Zähler über alle Läufe.
+   Der Menüeintrag erscheint nach dem ersten beendeten Lauf (Tod, Aufgeben oder Sieg).
+   Testläufe (g.practice: ?wave=…, ?boss=… usw.) zählen nie.
+   Gespeichert wird nur an Haltepunkten (Wellenende, Boss, Lauf-Ende, Hauptmenü, Seite verlassen).
+   Zeichnen: drawStats in js/render.js. Texte: stats.* in js/i18n.js.
+   ========================================================= */
+
+const STATS_KEY = 'baalbarian.stats';
+
+// Summen über alle Läufe
+const STATS_COUNTERS = [
+  'runs', 'deaths', 'surrenders', 'clears', 'time', 'throne', 'shatter',
+  'kills', 'champions', 'bounties', 'wavesCleared', 'flawless', 'events',
+  'perfect', 'whirls', 'smashes', 'potions', 'phoenix', 'undying',
+  'goldGained', 'goldSpent', 'bought', 'boons', 'dice',
+];
+// Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner
+const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun'];
+const STATS_BOSS = ['kills', 'deaths', 'best'];
+const STATS_HERO = ['runs', 'wins', 'kills', 'best', 'time'];
+
+const Stats = (function () {
+  const num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
+  const zeros = (ids) => Object.fromEntries(ids.map((id) => [id, 0]));
+
+  function fresh() {
+    return {
+      v: 1, unlocked: false, legacy: false, since: new Date().toISOString(),
+      c: zeros(STATS_COUNTERS),
+      best: { ...zeros(STATS_BESTS), fastestClear: 0 },
+      boss: Object.fromEntries(BOSS_IDS.map((id) => [id, zeros(STATS_BOSS)])),
+      hero: Object.fromEntries(HERO_IDS.map((id) => [id, zeros(STATS_HERO)])),
+    };
+  }
+
+  // gespeicherten Stand bereinigen: unbekannte Schlüssel und kaputte Zahlen fallen weg
+  function clean(s) {
+    const out = fresh();
+    if (!s || typeof s !== 'object') return null;
+    out.unlocked = s.unlocked === true;
+    out.legacy = s.legacy === true;
+    if (typeof s.since === 'string' && !isNaN(Date.parse(s.since))) out.since = new Date(s.since).toISOString();
+    const take = (dst, src, ids) => { if (src && typeof src === 'object') for (const id of ids) dst[id] = num(src[id]); };
+    take(out.c, s.c, STATS_COUNTERS);
+    take(out.best, s.best, STATS_BESTS.concat(['fastestClear']));
+    for (const id of BOSS_IDS) take(out.boss[id], s.boss && s.boss[id], STATS_BOSS);
+    for (const id of HERO_IDS) take(out.hero[id], s.hero && s.hero[id], STATS_HERO);
+    return out;
+  }
+
+  // Altstand ohne Statistik: freischalten und Bestwerte aus Ruhmeshalle und Rekord übernehmen; Summen zählen ab jetzt
+  function migrate() {
+    const s = fresh();
+    const hs = num(Store.get('baalbarian.highscore', 0)), bw = num(Store.get('baalbarian.bestwave', 0));
+    const trueEnd = Store.get('baalbarian.trueEnd', null);
+    const list = Scores.list;
+    if (!list.length && !hs && !trueEnd) return s;
+    s.unlocked = true; s.legacy = true;
+    s.best.score = Math.max(hs, Scores.best());
+    s.best.wave = Math.max(bw, Scores.bestWave());
+    for (const e of list) {
+      s.best.combo = Math.max(s.best.combo, num(e.combo));
+      s.best.runKills = Math.max(s.best.runKills, num(e.kills));
+      s.best.clearsInRun = Math.max(s.best.clearsInRun, num(e.clears));
+      if (e.hero && s.hero[e.hero]) s.hero[e.hero].best = Math.max(s.hero[e.hero].best, e.score);
+    }
+    // erreichte NG+-Stufe: gespeichertes Erbe bzw. wahres Ende (nur nach Baal in NG+2)
+    const ngs = Store.get('baalbarian.ngStart', null);
+    if (ngs && typeof ngs === 'object') for (let n = 1; n <= NG_MAX; n++) if (ngs[n]) s.best.ng = Math.max(s.best.ng, n);
+    if (trueEnd === 'throne' || trueEnd === 'shatter') s.best.ng = NG_MAX;
+    return s;
+  }
+
+  const stored = Store.get(STATS_KEY, null);
+  let data = clean(stored);
+  let dirty = false;
+  if (!data) { data = migrate(); Store.set(STATS_KEY, data); }
+
+  // Testläufe zählen nie (g gibt es erst ab js/game.js – gezählt wird nur zur Laufzeit)
+  const live = () => typeof g !== 'undefined' && !g.practice;
+  const touch = () => { dirty = true; };
+
+  function add(id, n = 1) {
+    if (!live() || !n) return;
+    data.c[id] = (data.c[id] || 0) + n;
+    touch();
+  }
+  function max(id, v) {
+    if (!live() || !(v > data.best[id])) return;
+    data.best[id] = v;
+    touch();
+  }
+  function heroAdd(field, n = 1) {
+    if (!live()) return;
+    const h = data.hero[heroId(g.player.hero)];
+    h[field] += n;
+    touch();
+  }
+
+  function flush() {
+    if (!dirty) return;
+    dirty = false;
+    Store.set(STATS_KEY, data);
+  }
+
+  return {
+    get data() { return data; },
+    unlocked: () => data.unlocked,
+    add, max, heroAdd, flush,
+
+    // Spielzeit im Kampf (läuft mit g.runTime)
+    tick(dt) {
+      if (!live()) return;
+      data.c.time += dt;
+      data.hero[heroId(g.player.hero)].time += dt;
+      touch();
+    },
+    // neuer Lauf (nicht beim Fortsetzen am Runenstein)
+    runStart() {
+      add('runs');
+      heroAdd('runs');
+    },
+    killed(e) {
+      add('kills');
+      heroAdd('kills');
+      if (e.elite) add('champions');
+      if (e.bounty) add('bounties');
+    },
+    bossKill(id, time) {
+      if (!live() || !data.boss[id]) return;
+      const b = data.boss[id];
+      b.kills++;
+      if (time > 0 && (!b.best || time < b.best)) b.best = time;
+      touch(); flush();
+    },
+    // Baal gefallen: Durchlauf vollendet; schnellster Durchlauf nur für Läufe, die in Normal begannen (erster Abspann des Laufs)
+    cleared() {
+      if (!live()) return;
+      add('clears');
+      heroAdd('wins');
+      if (g.clears === 1 && g.runTime > 0 && (!data.best.fastestClear || g.runTime < data.best.fastestClear)) data.best.fastestClear = g.runTime;
+      max('clearsInRun', g.clears);
+      flush();
+    },
+    // Lauf vorbei: kind = 'death' | 'surrender' | 'victory'; Bestwerte übernehmen, Menüeintrag freischalten
+    runEnded(kind) {
+      if (!live()) return;
+      if (kind === 'death') add('deaths');
+      else if (kind === 'surrender') add('surrenders');
+      if (kind !== 'victory' && g.stage === 'boss' && g.boss && data.boss[g.boss.id]) data.boss[g.boss.id].deaths++;
+      max('score', g.score);
+      max('wave', g.wave);
+      max('combo', g.bestMult);
+      max('runKills', g.kills);
+      max('runPerfect', g.perfectBlocks);
+      max('runTime', g.runTime);
+      max('clearsInRun', g.clears);
+      const h = data.hero[heroId(g.player.hero)];
+      h.best = Math.max(h.best, g.score);
+      data.unlocked = true;
+      touch(); flush();
+    },
+  };
+})();
+
+// Haltepunkt beim Verlassen oder Verstecken der Seite
+window.addEventListener('pagehide', () => Stats.flush());
+document.addEventListener('visibilitychange', () => { if (document.hidden) Stats.flush(); });
+
+/* ---------- Reiter und Zeilen ----------
+   Reiter: groups = Werte in zwei Spalten, table = eigene Tabelle (Bosse, Barbaren).
+   Zeile: val(S) aus S = Stats.data; fmt: int | time | combo | diff */
+const STATS_TABS = [
+  { id: 'chronicle', groups: [
+    { col: 0, group: 'runs', rows: [
+      { id: 'runs', val: (S) => S.c.runs },
+      { id: 'deaths', val: (S) => S.c.deaths },
+      { id: 'surrenders', val: (S) => S.c.surrenders },
+      { id: 'clears', val: (S) => S.c.clears },
+      { id: 'time', fmt: 'time', val: (S) => S.c.time },
+      { id: 'throne', val: (S) => S.c.throne },
+      { id: 'shatter', val: (S) => S.c.shatter },
+    ] },
+    { col: 1, group: 'records', rows: [
+      { id: 'score', val: (S) => S.best.score },
+      { id: 'wave', val: (S) => S.best.wave },
+      { id: 'combo', fmt: 'combo', val: (S) => S.best.combo },
+      { id: 'runKills', val: (S) => S.best.runKills },
+      { id: 'runPerfect', val: (S) => S.best.runPerfect },
+      { id: 'runTime', fmt: 'time', val: (S) => S.best.runTime },
+      { id: 'fastestClear', fmt: 'time', val: (S) => S.best.fastestClear },
+      { id: 'clearsInRun', val: (S) => S.best.clearsInRun },
+      { id: 'ng', fmt: 'diff', val: (S) => S.best.ng },
+    ] },
+  ] },
+  { id: 'combat', groups: [
+    { col: 0, group: 'slaughter', rows: [
+      { id: 'kills', val: (S) => S.c.kills },
+      { id: 'champions', val: (S) => S.c.champions },
+      { id: 'bounties', val: (S) => S.c.bounties },
+      { id: 'wavesCleared', val: (S) => S.c.wavesCleared },
+      { id: 'flawless', val: (S) => S.c.flawless },
+      { id: 'events', val: (S) => S.c.events },
+    ] },
+    { col: 1, group: 'art', rows: [
+      { id: 'perfect', val: (S) => S.c.perfect },
+      { id: 'whirls', val: (S) => S.c.whirls },
+      { id: 'smashes', val: (S) => S.c.smashes },
+      { id: 'potions', val: (S) => S.c.potions },
+      { id: 'phoenix', val: (S) => S.c.phoenix },
+      { id: 'undying', val: (S) => S.c.undying },
+    ] },
+  ] },
+  { id: 'bosses', table: 'boss' },
+  { id: 'heroes', table: 'hero' },
+  { id: 'spoils', groups: [
+    { col: 0, group: 'gold', rows: [
+      { id: 'goldGained', val: (S) => S.c.goldGained },
+      { id: 'goldSpent', val: (S) => S.c.goldSpent },
+      { id: 'bought', val: (S) => S.c.bought },
+    ] },
+    { col: 1, group: 'blood', rows: [
+      { id: 'boons', val: (S) => S.c.boons },
+      { id: 'dice', val: (S) => S.c.dice },
+    ] },
+  ] },
+];
+
+// Wert als Text; 0 → „–“ (die Stufe „Normal“ ist ein echter Wert)
+function statsFmt(fmt, v) {
+  if (fmt === 'diff') return tr('diff.' + clamp(Math.round(v), 0, NG_MAX));
+  if (!v || (fmt === 'combo' && v <= 1)) return tr('status.none');
+  if (fmt === 'time') return fmtTime(v);
+  if (fmt === 'combo') return '×' + fmtDec1(v);
+  return fmtInt(v);
+}
+
+/* ---------- Öffnen & Bedienung ---------- */
+function openStats() {
+  Sfx.select();
+  Stats.flush();
+  g.statsTab = g.statsTab || 0;      // der Reiter bleibt vom letzten Öffnen
+  setState('STATS');
+}
+
+function statsTabTo(i) {
+  const n = STATS_TABS.length;
+  i = (i + n) % n;
+  if (i === g.statsTab) return;
+  g.statsTab = i;
+  Sfx.select();
+}
+
+function updateStats() {
+  // zurück ins Hauptmenü (Auswahl bleibt auf „Statistik“): ESC / B, Rechtsklick oder Link
+  if (Input.wasPressed(KEYS.back) || Input.wasPressed(KEYS.start) || Input.wasPressed(['Mouse2']) || Hits.click('statsLinks')) {
+    Sfx.select();
+    setState('TITLE');
+    return;
+  }
+  const tabClick = Hits.click('statsTab');
+  if (tabClick) { statsTabTo(tabClick.i); return; }
+  if (navPressed('Left') || Input.wasPressed(['WheelUp'])) { statsTabTo(g.statsTab - 1); return; }
+  if (navPressed('Right') || Input.wasPressed(['WheelDown'])) { statsTabTo(g.statsTab + 1); return; }
+  if (Input.wasPressed(KEYS.bindTab)) statsTabTo(g.statsTab + (Input.wasPressed(['PadLB']) ? -1 : 1));
+}

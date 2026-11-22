@@ -11,6 +11,7 @@
    nach Baal: [ENDING: Wahl nach NG+2] → STORY (Epilog als Storybild) → CREDITS (Abspann, js/credits.js) → VICTORY
    (Namenseingabe) → SCORES → VICTORY-Menü: New Game+ (max. NG+2) oder Hauptmenü
    Untermenüs: OPTIONS (aus Titel/Pause) → BINDINGS, SCORES, CONTROLS (nur ansehen) – Menüs in js/menu.js
+   STATS (Statistik, aus dem Hauptmenü nach dem ersten beendeten Lauf, js/stats.js)
    ========================================================= */
 
 const canvas = document.getElementById('game');
@@ -48,6 +49,8 @@ const g = {
   gate: null,           // Tor zum nächsten Abschnitt: { x, t, state: open | idle | enter, biome }
   shopTab: 0, shopSel: 0, shopTop: 0, shopSelBy: {}, shopFlash: null,   // Reiter, Auswahl, erste sichtbare Zeile (je Reiter gemerkt), Kauf-/Verweigerungsblitz { id, t, ok }
   statusTab: 0, statusSel: 0, statusTop: 0,   // Status-Bildschirm (js/status.js): Reiter, Auswahl, erste sichtbare Zeile
+  statsTab: 0,                                // Statistik (js/stats.js): gewählter Reiter
+  gaveUp: false,                              // Lauf wurde aufgegeben (Statistik: aufgegeben statt gefallen)
   mosaicT: 0,                                 // SNES-Mosaik beim Zustandswechsel
   crt: Store.get('baalbarian.crt', true),      // Röhren-Filter (Scanlines)
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
@@ -514,6 +517,7 @@ function applyNgStart(s) {
 
 // Beginn einer NG+-Stufe: Banner, dann vor der ersten Welle der Händler mit seinen Höllenwaren, das Tor führt in die Ruinen
 function enterNgStage() {
+  Stats.max('ng', g.ng);
   g.mosaicT = Render.MOSAIC_DUR;
   Render.prepare('ruins');
   g.banners.push({ title: tr('ng.title', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
@@ -539,6 +543,8 @@ function resetRun(tier = 0) {
   g.runName = null; g.runTime = 0;
   g.forceEvent = START_EVENT;
   g.gold = START_GOLD;
+  g.gaveUp = false;
+  Stats.runStart();     // Testläufe zählen nicht
   setState('PLAYING');
   if (legacy) {
     applyNgStart(legacy);
@@ -646,6 +652,8 @@ function waveCleared() {
   const p = g.player;
   const flawless = !g.waveDamaged;
   if (flawless) addScore(g, 500);
+  Stats.add('wavesCleared');
+  if (flawless) Stats.add('flawless');
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   healPlayer(g, p.maxHp * (p.mods.waveHeal + ngOf(g.ng).heal + (g.event ? EVENT_HEAL : 0)), 16, 1.2);
   g.banners.push({
@@ -661,6 +669,7 @@ function waveCleared() {
   p.dot = null; p.slowT = 0;
   // Wellen-Ereignis überstanden: Belohnung (Kopfgeld nur, wenn das Ziel erlegt wurde)
   const ev = waveEvent(g);
+  if (ev) Stats.add('events');   // Ereignis-Welle überstanden
   if (ev && (!ev.bounty || g.bountyCaught)) {
     if (ev.score) addScore(g, ev.score);
     if (ev.bounty) g.bonusBoon = true;
@@ -668,6 +677,7 @@ function waveCleared() {
     fxText(g, tx, p.y - 150, tr('event.' + g.event + '.reward', { n: fmtInt(ev.score || 0) }), '#d8a0ff', 16, 2.2);
   }
   g.event = null;
+  Stats.flush();
   // nach dem Banner: Blutsegen wählen (selten gibt es sie nur nach Bossen), dann nächste Welle oder der Boss
   g.boonRare = false;
   g.boonChoices = Boons.roll(p, g.boonRare);
@@ -685,6 +695,7 @@ function openBoon() {
 function chooseBoon(i) {
   const id = g.boonChoices[i];
   Boons.apply(g, id);
+  Stats.add('boons');
   Sfx.boon();
   const p = g.player;
   g.boonChoices = null;
@@ -744,6 +755,7 @@ function bossCleared() {
   // Spieler starb (oder gab auf), während der Boss noch zerfiel: kein Sieg, kein Abspann
   if (g.state !== 'PLAYING' || p.dead) return;
   g.bossesSlain.push({ id: b.id, time: g.runTime - g.bossStart });
+  Stats.bossKill(b.id, g.runTime - g.bossStart);
   gatherCoins(g);
   p.dot = null; p.slowT = 0;
   if (b.id === 'hell') { startCredits(g.ng >= NG_MAX ? 'ending' : 'normal'); return; }
@@ -773,6 +785,7 @@ function updateBoon() {
   // Knochenwürfel: neue Karten
   if (Controls.pressed('reroll') && g.player.dice > 0) {
     g.player.dice--;
+    Stats.add('dice');
     g.boonChoices = Boons.roll(g.player, g.boonRare);
     g.boonSel = 0;
     g.boonRollT = 0.35;
@@ -997,6 +1010,7 @@ function spawnEnemy(entry) {
 
 function endRun() {
   Checkpoint.markFallen(g.runId);   // ab jetzt zählt die Tod-Ladung des Runensteins
+  Stats.runEnded(g.gaveUp ? 'surrender' : 'death');   // vor recordRun: Bosskampf zählt als Niederlage
   recordRun();          // Testläufe zählen nicht; ein schon eingetragener Lauf wird still aktualisiert
   setState('GAME_OVER');
 }
@@ -1020,7 +1034,7 @@ function updateWorld(dt) {
   else p.update(wdt, g);
   for (const e of g.enemies) e.update(wdt, g);
   if (g.boss) g.boss.update(wdt, g);
-  if (!p.dead && g.state === 'PLAYING') g.runTime += dt;
+  if (!p.dead && g.state === 'PLAYING') { g.runTime += dt; Stats.tick(dt); }
   g.bossTip = Math.max(0, (g.bossTip || 0) - dt);
 
   // Gegner stapeln sich nicht
@@ -1236,6 +1250,13 @@ function step(dt) {
       g.player.animT += dt;
       updateFx(dt);
       if (g.stateT > 0.2) updateSelect();
+      break;
+
+    // Statistik (js/stats.js) vor der Titel-Szene
+    case 'STATS':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT > 0.2) updateStats();
       break;
 
     case 'TIER':

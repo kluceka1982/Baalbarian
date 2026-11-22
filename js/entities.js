@@ -335,6 +335,7 @@ class Player {
       return;
     }
     this.potions--;
+    Stats.add('potions');
     this.potionCd = POTION.cd;
     this.potionFlash = 0.5;
     healPlayer(g, this.maxHp * (POTION.heal + this.mods.potionHeal), 18, 1.2);
@@ -415,6 +416,7 @@ class Player {
       return;
     }
     this.smash = { phase: 'hang', t: 0, trail: [], ghostT: 0 };
+    Stats.add('smashes');
     this.attack = null; this.buffer = null; this.blocking = false; this.crouching = false;
     this.vx = 0; this.vy = 0; this.kbVx = 0; this.flipT = 0;
     Sfx.smashDive();
@@ -441,6 +443,7 @@ class Player {
 
   startWhirl(g) {
     this.whirl = { t: 0, idx: 0, kills: 0 };
+    Stats.add('whirls');
     this.energy = 0; this.energyReady = false;
     this.attack = null; this.buffer = null; this.blocking = false; this.dodge = null;
     Sfx.whirl();

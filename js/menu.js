@@ -93,6 +93,7 @@ function clearArena() {
 }
 
 function toMainMenu() {
+  Stats.flush();
   clearArena();
   g.menuSel.main = 0;
   setState('TITLE');
@@ -123,6 +124,8 @@ const MENUS = {
     ...(Checkpoint.charge() ? [{ id: 'continue', label: () => tr('menu.continue'), act: () => { Sfx.select(); Checkpoint.resume(Checkpoint.charge()); } }] : []),
     { id: 'start', label: () => tr('menu.start'), act: () => { Sfx.select(); g.storyPending = true; setState('SELECT'); } },
     { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); } },
+    // Statistik (js/stats.js): erst nach dem ersten beendeten Lauf
+    ...(Stats.unlocked() ? [{ id: 'stats', label: () => tr('menu.stats'), act: openStats }] : []),
     { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('TITLE'); } },
     { id: 'options', label: () => tr('menu.options'), act: () => { Sfx.select(); g.menuSel.options = 0; openOptions('TITLE'); } },
   ],
@@ -208,6 +211,7 @@ function closeOptions() {
 // Der Lauf endet wie ein Tod: Zeitlupe, dann Game Over mit Wertung und Ruhmeshalle
 function giveUp() {
   g.confirm = null;
+  g.gaveUp = true;      // Statistik: aufgegeben statt gefallen
   setState('PLAYING');
   playerDie(g);
 }
