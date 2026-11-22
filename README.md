@@ -318,6 +318,7 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 - **Vorlagen:** `assets/sprites/guides/*-guide.png` zeigen jeden Bogen vergrößert mit Bildnamen, Bodenlinie und rot markiertem Fußpunkt.
 - **Farbvarianten** sind eigene Bögen im selben Raster: `player-glow.png` und `axeman-glow.png` (glühende Klinge bzw. Axt bei voller Energie), `*-elite.png` (Champions), `*-rage.png` und `*-elite-rage.png` (unblockbarer Hieb der Schwergewichte). Sie sind optional – fehlt eine, nimmt das Spiel den normalen Bogen.
 - **Neu erzeugen:** `tools/sprite-export.html` im Browser öffnen; die Seite erzeugt alle Bögen, Vorlagen und `manifest.js` aus dem Generator (`tools/sprite-generator.js`) und bietet sie zum Herunterladen an. Achtung: Das überschreibt eigene Änderungen – vorher sichern.
+- **Programm-Icon:** `assets/icon/baalbarian.ico` (Hörnerhelm mit glühenden Augen, Pixel-Art, 16–256 px) dient als Favicon und als Symbol für eine Desktop-Verknüpfung. `node tools/icon-generator.js` erzeugt es neu (samt `baalbarian-256.png` und `favicon-32.png`).
 
 ## Versionsverlauf
 
@@ -823,6 +824,7 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 - **Guides:** `assets/sprites/guides/*-guide.png` show each sheet enlarged with frame names, ground line and the foot point marked in red.
 - **Colour variants** are separate sheets on the same grid: `player-glow.png` and `axeman-glow.png` (glowing blade or axe at full energy), `*-elite.png` (champions), `*-rage.png` and `*-elite-rage.png` (the heavyweights' unblockable blow). They are optional – if one is missing, the game uses the regular sheet.
 - **Regenerating:** open `tools/sprite-export.html` in your browser; it builds all sheets, guides and `manifest.js` from the generator (`tools/sprite-generator.js`) and offers them as downloads. Note: this overwrites your own edits – make a backup first.
+- **App icon:** `assets/icon/baalbarian.ico` (horned helm with glowing eyes, pixel art, 16–256 px) serves as favicon and as the icon for a desktop shortcut. `node tools/icon-generator.js` rebuilds it (along with `baalbarian-256.png` and `favicon-32.png`).
 
 ### Version history
 
