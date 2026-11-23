@@ -1810,10 +1810,13 @@ const Render = (() => {
     if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, hy, { scale: 1, color: '#c87a5a' });
   }
 
-  // breite Bossleiste unten: Name, Phasen-Kerben, Nachlauf; darüber kurz der Taktik-Hinweis
+  // breite Bossleiste unten: Name, Phasen-Kerben, Nachlauf; darüber kurz der Taktik-Hinweis.
+  // Sitzt unterhalb des Bodens, damit Warnkreise frei bleiben; ist die Tastenleiste eingeblendet,
+  // gleitet sie darüber.
   function drawBossBar(c, g, t) {
     const b = g.boss;
-    const w = 640, h = 16, x = (VIEW_W - w) / 2, y = VIEW_H - 66;
+    const stripA = g.state === 'PLAYING' ? (g.showHelp ? 1 : clamp(g.hintT, 0, 1)) : 0;
+    const w = 640, h = 16, x = (VIEW_W - w) / 2, y = snap(lerp(VIEW_H - 36, VIEW_H - 66, stripA));
     const appear = b.mode === 'intro' ? clamp(1 - b.t / BOSS.intro, 0, 1) : 1;
     const fade = b.dead ? clamp(1 - b.dieT / 1.2, 0, 1) : 1;
     c.save();
