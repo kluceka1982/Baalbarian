@@ -9,7 +9,7 @@
      ruins  – Blutgötze: nur zurückgetretene Schädel verletzen ihn
      forest – Spinnenkönigin: hängt hoch oben, nur Sprunghiebe treffen
      swamp  – Moorhydra: Köpfe, die danebenbeißen, stecken fest
-     cave   – Vharog: Knochenschild vorn, Ansturm in die Wand betäubt ihn, Kreischen stößt weg
+     cave   – Vharog: Knochenschild vorn, Rückentreffer reizen ihn zum Rückhieb, Ansturm in die Wand betäubt ihn, Kreischen stößt weg
      hell   – Baal: Kugeln zurücktreten → parieren → Herz und Erdspalter
 
    Ablauf (js/game.js): startBoss → Boss.update → bossDie → bossCleared.
@@ -489,7 +489,8 @@ function updateBossHazard(g, h, dt) {
 const GOETZE = { x: 1300, wall: 175, headY: 330, throwT: 1.0, rollV: 240, rollV2: 300, kick: 0.0625 };
 const QUEEN = { hangY: GROUND_Y - 285, lowY: GROUND_Y - 206, groundY: GROUND_Y - 48, w: 140, h: 92 };
 const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reach: 270 };
-const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5 };
+const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5,
+  backMul: 0.5, wrathWind: 0.35, wrathWind2: 0.28 };   // Rückentreffer ohne Betäubung: halber Schaden, Rückhieb
 const BAAL = { seat: 0.85, throneY: GROUND_Y - 102, w: 92, h: 214, heartHi: GROUND_Y - 248, heartLo: GROUND_Y - 96, kick: 0.05 };
 
 const BOSS_DEFS = {
@@ -798,6 +799,8 @@ const BOSS_DEFS = {
           const front = (p.x - b.x) * b.facing > 0;
           const cy = GROUND_Y - h * 0.55;
           if (!open && front) { bossClang(g, b, b.x + b.facing * VHAROG.w * 0.55, cy, 'fx.shielded'); p.kbVx = p.x < b.x ? -160 : 160; return 'clang'; }
+          // in den Rücken, ohne dass er betäubt ist: zähe Haut und ein wütender Rückhieb
+          if (!open) { const hit = bossDamage(g, b, dmg * VHAROG.backMul, b.x, cy, kind); if (hit && !b.dead && b.mode === 'fight') vharogWrath(g, b); return hit ? 'hit' : null; }
           return bossDamage(g, b, dmg * (b.act === 'stunned' ? 1.5 : 1), b.x, cy, kind) ? 'hit' : null;
         },
       }];
@@ -1170,6 +1173,23 @@ function vharogCrash(g, b) {
   b.bounced = false;
   b.act = 'stunned'; b.at = p2 ? 2.7 : 3.0;
   fxText(g, b.x, GROUND_Y - VHAROG.h - 50, tr('fx.stunned'), '#ffd34a', 18, 1.4);
+}
+
+// Rückhieb: wer ihn ungestraft von hinten schlägt, dem fährt er herumwirbelnd mit der Pranke entgegen
+const VHAROG_WRATH_ACTS = ['walk', 'recover', 'clawWind', 'claw', 'chargeWind'];
+function vharogWrath(g, b) {
+  if (!VHAROG_WRATH_ACTS.includes(b.act)) return;
+  const p = g.player;
+  b.facing = p.x >= b.x ? 1 : -1;
+  b.turnT = 0; b.behindT = 0; b.vx = 0;
+  b.act = 'swipeWind'; b.at = b.cd(b.phase > 0 ? VHAROG.wrathWind2 : VHAROG.wrathWind);
+  Sfx.roar();
+  addShake(g, 6);
+  fxBurst(g, b.x, GROUND_Y - VHAROG.h * 0.6, { n: 14, jx: 20, jy: 40, colors: ['#e8dcc8', '#6a5e60', '#3a2a20'], spread: Math.PI * 2, speed: [40, 160], life: [0.3, 0.6], size: [1.2, 2.8], grav: 300, ground: false });
+  if ((b.wrathT || 0) <= b.anim) {
+    b.wrathT = b.anim + 1.2;
+    fxText(g, b.x, GROUND_Y - VHAROG.h - 50, tr('fx.wrath'), '#ff6a4a', 18, 1.0);
+  }
 }
 
 // Kreischen ankündigen (rotes „!!“, Kopf in den Nacken)
