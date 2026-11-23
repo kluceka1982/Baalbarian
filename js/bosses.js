@@ -753,7 +753,7 @@ const BOSS_DEFS = {
         if (b.breathT <= 0 && !busy && m.alive && m.s === 'idle') {
           m.s = 'breathWind'; m.t = b.cd(1.2);
           m.side = p.x < 960 ? -1 : 1;
-          g.hazards.push({ kind: 'breath', l: m.side < 0 ? Arena.l : 960 - 40, r: m.side < 0 ? 960 + 40 : Arena.r, t: 0, warn: m.t, dur: 1.4, dps: 6 });
+          g.hazards.push({ kind: 'breath', l: m.side < 0 ? Arena.l : 960 - 40, r: m.side < 0 ? 960 + 40 : Arena.r, t: 0, warn: m.t, dur: 1.4, dps: 6, side: m.side });
           Sfx.roar();
           b.breathT = b.cd(9);
           return;

@@ -983,7 +983,24 @@ function makeBossArt(H) {
       }
       case 'breath': {
         if (h.t < h.warn) {
-          if (blink) { c.save(); c.globalAlpha = 0.25; box(c, h.l, G - 4, h.r - h.l, 6, '#9ae05a'); c.restore(); }
+          // Warnband wie die Warnkreise: getönte Fläche, Countdown vom Hydrakopf (Arenamitte) nach außen, Kontur
+          const q = clamp(h.t / h.warn, 0, 1), hot = !!blink;
+          const col = '#9ae05a', w = h.r - h.l, y0 = G - 10, hh = 20;
+          c.save();
+          c.globalAlpha = hot ? 0.26 : 0.16;
+          box(c, h.l, y0, w, hh, col);
+          if (q > 0.02) {
+            const fw = w * q;
+            c.globalAlpha = 0.3;
+            box(c, h.side < 0 ? h.r - fw : h.l, y0, fw, hh, col);
+          }
+          c.restore();
+          // dunkle Kontur, darauf der Farbrand
+          box(c, h.l - 2, y0 - 2, w + 4, 2, '#06040a'); box(c, h.l - 2, y0 + hh, w + 4, 2, '#06040a');
+          box(c, h.l - 2, y0, 2, hh, '#06040a'); box(c, h.r, y0, 2, hh, '#06040a');
+          box(c, h.l, y0, w, 2, col); box(c, h.l, y0 + hh - 2, w, 2, col);
+          box(c, h.l, y0, 2, hh, col); box(c, h.r - 2, y0, 2, hh, col);
+          if (hot) { box(c, h.l + 4, y0 + 4, w - 8, 2, '#f0ffc0'); box(c, h.l + 4, y0 + hh - 6, w - 8, 2, '#f0ffc0'); }
         } else if (!warnOnly) {
           c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.18;
           box(c, h.l, G - 170, h.r - h.l, 170, '#5aa03a');
