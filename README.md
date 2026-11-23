@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v1.4**
+Aktuelle Version: **v0.6.4**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -340,9 +340,9 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 ## Versionsverlauf
 
-Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern (v0.5–v1.6).
+Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
 
-### v1.4 – Chronicle of Scars: Status-Bildschirm, Runenstein und Statistik
+### v0.6.4 – Chronicle of Scars: Status-Bildschirm, Runenstein und Statistik
 
 - **Runenstein:** nach jedem Boss und zu Beginn jedes New Game+ wird der Lauf gesichert. Einmal nach dem Tod (Game Over → Vom Runenstein weiterkämpfen) und einmal nach dem Beenden (Pause → Speichern & Beenden, Hauptmenü → Fortsetzen) geht es beim Händler weiter. Banner, Rückfrage und Hinweise im Hauptmenü und im Game Over weisen auf die einmalige Nutzung hin.
 - **Status-Bildschirm** (Pause → Status): links dein Barbar mit Leben, Gold, Welle, Erschlagenen, Schwierigkeit, Vorräten und wirkenden Abschnitts-Vorräten; rechts vier Reiter.
@@ -353,16 +353,16 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 - **Statistik** („Buch der Gefallenen“, Hauptmenü nach dem ersten beendeten Lauf): dauerhafte Zähler über alle Läufe in sieben Reitern – Chronik mit Rekorden, Kampf (auch Schaden, Hiebe, Tritte, Blocks, Ausweichen), Bestiarium (alle 20 Gegnerarten), Schicksal (Todesorte, ärgster Feind, Omen), Bosse (Kämpfe, Siegquote, Bestzeit, Niederlagen, Baal je Stufe; unbekannte Bosse verpixelt), Barbaren und Beute. Testläufe zählen nicht; ältere Spielstände übernehmen ihre Rekorde aus der Ruhmeshalle. Export und Import der Ruhmeshalle nehmen die Statistik mit.
 - **Atmosphäre je Stufe:** Hart mit Ascheregen, fahlem Schleier, Wetterleuchten und Donnergrollen, Albtraum mit schwarzer Asche, aufsteigender Glut, Blutnebel, blutigem Licht und einer Dunkelheit, die im Herzschlag pocht.
 
-### v1.3 – Bazaar of the Damned: neue Waren, mehr Stufen, höhere Preise
+### v0.6.3 – Bazaar of the Damned: Händler mit Reitern, volle Tastenbelegung, Controller
 
+**Neue Waren, mehr Stufen, höhere Preise**
 - **12 neue Waren:** Steinhautsalbe, Krähenmünze und Blutrauschtrunk als Vorräte bis zum nächsten Händler; Eisensporen, Eisenlunge und Vampirzahn im Rüstzeug; Wirbelkette, Duellantenring und Feldscherbeutel bei den Arkana; Henkersmal, Krone des Zorns und Schwur des Unbeugsamen bei den Höllenwaren.
 - **Mehr Stufen:** Rüstzeug und Arkana haben 5 Stufen statt 3 (in New Game+ weiterhin eine mehr je NG+-Stufe), der Trankgürtel 3, die Rabenschwinge 4; Höllenstahl und Dornenpanzer 3, die Ewige Glut 2.
 - **Höhere Preise:** alle Waren rund 25 % teurer; der Kettenpanzer wirkt jetzt multiplikativ.
 - **Scrollende Warenliste:** Reiter mit mehr als 7 Waren scrollen, **1–9** wählt direkt.
 - Henkersstreich und Schlächterrausch addieren sich mit Henkersmal und Krone des Zorns.
 
-### v1.2 – Bazaar of the Damned: volle Tastenbelegung, Händler und Tor per Maus, Controller
-
+**Volle Tastenbelegung, Händler und Tor per Maus, Controller**
 - **Alles umbelegbar:** Neben den Kampfaktionen lassen sich jetzt auch Händler/Tor (E), Knochenwürfel (R), Pause (P), Tastenleiste (H), Ton (M), Sprache (T) und Röhrenbild (C) frei belegen – auch mit Maustasten. Fest bleiben nur Enter, Esc und die Pfeiltasten, damit man sich nicht aussperrt.
 - **Tastenbelegung mit Reitern** (Kampf / Allgemein, Wechsel mit **Tab** oder Klick); ein Hinweis nennt, wem eine übernommene Taste vorher gehörte. Ältere gespeicherte Belegungen werden ohne Doppelbelegung ergänzt.
 - **Erdspalter auf eigener Taste:** Er lässt sich zusätzlich auf eine eigene Taste legen (weiterhin nach dem Doppelsprung); Ducken in der Luft löst ihn wie gewohnt aus.
@@ -371,34 +371,32 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 - Alle Hinweise (Pause, Optionen, Steuerung, Segenswahl, Händler) zeigen die aktuelle Belegung.
 - **Controller-Unterstützung:** Gamepads funktionieren per Plug & Play im Kampf und in allen Menüs, parallel zu Tastatur und Maus. Neuer Steuerungsmodus **Controller** mit eigener, frei umbelegbarer Belegung; Tastensymbole passen sich an (Xbox bzw. PlayStation ✕ ○ □ △). Buchstabenauswahl für die Ruhmeshalle, Vibration bei schweren Treffern (abschaltbar), Pause beim Trennen.
 
-### v1.1 – Bazaar of the Damned: Höllenwaren und Reiter beim Händler
-
+**Höllenwaren und Reiter beim Händler**
 - **Der Laden hat Reiter:** Vorräte, Rüstzeug, Arkana und – nur in New Game+ – Höllenwaren. Wechsel mit **←/→** oder per Klick, die Auswahl je Reiter bleibt erhalten.
 - **19 neue Waren:** Abschnitts-Vorräte bis zum nächsten Händler (Kriegsbemalung, Kriegshorn, Bannsiegel), neues Rüstzeug (Bärenherz, Wolfsläufe, Eisenarmschienen, Salamanderhaut), Verbesserungen für Trank, Wirbel und Erdspalter (Trankgürtel, Alchemistenkessel, Sturmrune, Bebenstein, Rabenschwinge) und die Geierkralle für mehr Gold.
 - **Höllenwaren für New Game+:** Höllenstahl, Dornenpanzer, Seelenkäfig und Ewige Glut ab NG+1, Verbotene Reliquie (seltener Segen) und Blutpakt ab NG+2.
 - **New Game+ lohnt sich:** Gegner lassen in NG+1 das 1,5-fache, in NG+2 das Doppelte an Gold fallen, und vor der ersten Welle jedes NG+ wartet schon der Händler.
 - Neue Pixel-Symbole für alle Waren; wirkende Vorräte im HUD; die Abklingzeit des Erdspalters sinkt höchstens bis 2 s.
 
-### v1.0 – Trials of Baal: Vharog der Ausgezehrte
+### v0.6.2 – Trials of Baal: Schwierigkeitsstufen und Vharog der Ausgezehrte
 
+**Vharog der Ausgezehrte**
 - **Neuer Boss der Schwarzen Stollen:** **Vharog der Ausgezehrte**, ein hagerer, gebeugter Dämon mit Schädelgesicht, kleinen schwarzen Hörnern und einem Schild aus verwachsenen Knochen, ersetzt Kragg den Mauerbrecher. Die Taktik bleibt: Von vorn hält sein Schild jeden Hieb, also seinen Ansturm in die Wand lenken – betäubt nimmt er 1,5-fachen Schaden.
 - **Krallen und Kreischen:** schneller Klauenstoß (blockbar) und Überkopf-Krallenhieb (nicht blockbar, in Phase 2 mit Bodenwellen). Wer ihm zu nah kommt oder im Rücken klebt, wird **weggekreischt** – rot angekündigt, raubt Ausdauer und stößt weg; die Rolle entgeht ihm. In Phase 2 schmerzt das Kreischen zusätzlich.
 - Neuer handgepixelter Sprite-Bogen `vharog.png` mit 15 Posen (Laufen, Klaue, Hieb, Kreischen, Ansturm, betäubt, taumelnd, Tod), eigener Kreisch-Ton, kleineres Bildnis in der Boss-Parade des Abspanns.
 
-### v0.9 – Trials of Baal: Schwierigkeitsstufen
-
+**Schwierigkeitsstufen**
 - Die Durchläufe sind jetzt benannte **Schwierigkeitsstufen**: erster Durchlauf **Normal**, NG+1 **Hart**, NG+2 **Albtraum** – angezeigt im Pausemenü, im HUD, im NG+-Banner und im Siegesmenü.
 - **Normal ist gut schaffbar:** Wellengegner mit ×0,9 Leben und ×0,8 Schaden, seltener rote Hiebe, sanftere Höllenwellen, +10 % Heilung nach jeder Welle und jedem Boss, ein Heiltrank zum Start. Bosse unverändert.
 - Hart und Albtraum behalten die bisherigen NG+-Werte; Bosse haben eigene Faktoren für Leben und Schaden.
 - **Neue Musik:** ein eigenes Thema für jeden Abschnitt (wächst mit den Wellen) und für jeden Boss (zieht mit jeder Phase an), weiche Überblendungen, gedämpft in Pause und Menüs. **Kampfschreie** des Barbaren bei Wirbel und Erdspalter.
 
-### v0.8 – Beasts of Baal: handgepixelte Bosse
+### v0.6.1 – Fall of Baal: Bosse, Spielende, New Game+
 
+**Beasts of Baal: handgepixelte Bosse**
 - Alle fünf Bosse sind jetzt **handgepixelte Sprites** aus dem Sprite-Generator statt Laufzeit-Zeichnungen – im selben Stil wie die übrigen Monster, mit Schlüsselposen: Blutgötze (Körper mit Rissen in Phase 2, eigener Arm für Wurf und Faustschlag), Spinnenkönigin (hängend, Stich, Laufen, Sprung, feststeckend), Hydraköpfe (geschlossen, offen, Biss; Hauptkopf mit Knochenkrone), Kragg (Laufen, Schildstoß, Hammer, Ansturm, betäubt) und Baal (auf dem Thron, Krieger, wahre Gestalt und Fäuste).
 - Treffer-Blitz, Auftauchen und Verblassen funktionieren ohne Auslesen der Bilddateien und damit auch per Doppelklick (`file://`); fehlt ein Bogen, zeichnet das Spiel den Boss wie zuvor selbst.
 - Die Boss-Parade im Abspann zeigt die neuen Sprites. Der Generator kennt jetzt eigene Rastergrößen für große Figuren; Vorlagen für alle Boss-Bögen liegen in `assets/sprites/guides/`.
-
-### v0.7 – Fall of Baal: Bosse, Spielende, New Game+
 
 **Echte Bosse statt Champions**
 - Nach der fünften Welle jedes Abschnitts ein eigener **Bosskampf** in einer gesperrten Arena, mit voller Heilung davor, eigener breiter Lebensleiste mit Phasen-Kerben, Taktik-Hinweis, Titelkarte, Phasenwechsel und eigener Musik. Der Champion am Abschnittsende entfällt.
@@ -413,7 +411,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 - Ruhmeshalle: ein Eintrag je Lauf (wird in New Game+ aktualisiert), Kronen für vollendete Durchläufe.
 - Testparameter `?boss=<abschnitt>`, `?ng=1|2`, `?credits=1|2`.
 
-### v0.6 – Earthsplitter: Wellen-Ereignisse, Eigenheiten, Doppelsprung
+### v0.6.0 – Earthsplitter: Wellen-Ereignisse, Eigenheiten, Doppelsprung
 
 **Earthsplitter: Doppelsprung und Erdspalter**
 - **Doppelsprung**: ein zweiter Sprung mitten in der Luft, mit Salto – um Wurzelwellen, Schwanzfegern und Ansturm zu entgehen.
@@ -530,7 +528,7 @@ Die Versionen sind nachträglich auf diese Zählung umgestellt. Die Commit-Nachr
 
 ## English
 
-Current version: **v1.4**
+Current version: **v0.6.4**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -864,9 +862,9 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 
 ### Version history
 
-All versions were renumbered retroactively to this scheme. Commit messages in the Git history still carry the old numbers (v0.5–v1.6).
+All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
 
-#### v1.4 – Chronicle of Scars: status screen, runestone and statistics
+#### v0.6.4 – Chronicle of Scars: status screen, runestone and statistics
 
 - **Runestone:** after every boss and at the start of every New Game+ your run is saved. Once after death (Game over → Rise at the runestone) and once after quitting (Pause → Save & quit, main menu → Continue) you pick up again at the merchant. A banner, a confirmation and notes in the main menu and on the game over screen point out that each return works only once.
 - **Status screen** (Pause → Status): on the left your barbarian with health, gold, wave, foes slain, difficulty, supplies and active section supplies; on the right four tabs.
@@ -877,16 +875,16 @@ All versions were renumbered retroactively to this scheme. Commit messages in th
 - **Statistics** (“Book of the Fallen”, main menu after your first finished run): lasting counters across all runs in seven tabs – Chronicle with records, Battle (including damage, strikes, kicks, blocks, evasions), Bestiary (all 20 kinds of foe), Fate (where you fall, your nemesis, omens), Bosses (fights, win rate, best time, defeats, Baal per tier; unknown bosses pixelated), Barbarians and Spoils. Test runs never count; older saves take their records from the Hall of Legends. Exporting and importing the Hall of Legends carries the statistics along.
 - **Atmosphere per tier:** Hard with falling ash, a pallid veil, heat lightning and rolling thunder, Nightmare with black ash, rising embers, blood mist, blood-red light and darkness that throbs with a heartbeat.
 
-#### v1.3 – Bazaar of the Damned: new wares, more ranks, higher prices
+#### v0.6.3 – Bazaar of the Damned: merchant tabs, fully rebindable controls, controller support
 
+**New wares, more ranks, higher prices**
 - **12 new wares:** Stoneskin Salve, Crow’s Coin and Bloodlust Draught as supplies until the next merchant; Iron Spurs, Iron Lungs and Vampire Fang in the armory; Whirling Chain, Duelist’s Ring and Field Surgeon’s Kit among the arcana; Headsman’s Brand, Crown of Wrath and Oath of the Unbroken among the infernal wares.
 - **More ranks:** armory and arcana wares have 5 ranks instead of 3 (still one more per NG+ level in New Game+), the Potion Belt 3, the Raven Wing 4; Hellforged Steel and Thornmail 3, Undying Embers 2.
 - **Higher prices:** every ware costs about 25% more; Chainmail now stacks multiplicatively.
 - **Scrolling ware list:** tabs with more than 7 wares scroll, **1–9** picks directly.
 - Headsman’s Stroke and Butcher’s Frenzy stack with Headsman’s Brand and Crown of Wrath.
 
-#### v1.2 – Bazaar of the Damned: fully rebindable controls, merchant and gate by mouse, controller support
-
+**Fully rebindable controls, merchant and gate by mouse, controller support**
 - **Rebind everything:** besides the combat actions you can now freely bind merchant/gate (E), bone die (R), pause (P), key bar (H), sound (M), language (T) and CRT filter (C) – mouse buttons included. Only Enter, Esc and the arrow keys stay fixed, so you can never lock yourself out.
 - **Key bindings with tabs** (Combat / General, switch with **Tab** or a click); a notice tells you which action a taken key came from. Older saved bindings are filled in without duplicates.
 - **Earthsplitter on its own key:** it can also get a key of its own (still after the double jump); ducking in mid-air triggers it as before.
@@ -895,34 +893,32 @@ All versions were renumbered retroactively to this scheme. Commit messages in th
 - Every hint (pause, options, controls, boon choice, merchant) shows your current bindings.
 - **Controller support:** gamepads work plug-and-play in combat and in every menu, alongside keyboard and mouse. A new **Controller** control mode with its own freely rebindable bindings; button symbols adapt (Xbox or PlayStation ✕ ○ □ △). A letter picker for the Hall of Legends, rumble on heavy blows (can be switched off), and the game pauses if the pad disconnects.
 
-#### v1.1 – Bazaar of the Damned: infernal wares and merchant tabs
-
+**Infernal wares and merchant tabs**
 - **The shop has tabs:** Supplies, Armory, Arcana and – New Game+ only – Infernal Wares. Switch with **←/→** or a click; each tab remembers its selection.
 - **19 new wares:** supplies that last until the next merchant (War Paint, War Horn, Warding Sigil), new gear (Bear Heart, Wolf Treads, Iron Bracers, Salamander Hide), upgrades for potions, whirl and Earthsplitter (Potion Belt, Alchemist's Cauldron, Storm Rune, Quake Stone, Raven Wing) and the Vulture Talon for more gold.
 - **Infernal wares for New Game+:** Hellforged Steel, Thornmail, Soul Cage and Undying Embers from NG+1, Forbidden Relic (a rare boon) and Blood Pact from NG+2.
 - **New Game+ pays off:** foes drop 1.5 times the gold in NG+1 and twice as much in NG+2, and the merchant already waits before the first wave of every NG+.
 - New pixel icons for every ware; active supplies in the HUD; the Earthsplitter cooldown never drops below 2 s.
 
-#### v1.0 – Trials of Baal: Vharog the Withered
+#### v0.6.2 – Trials of Baal: difficulty tiers and Vharog the Withered
 
+**Vharog the Withered**
 - **New boss of the Black Deeps:** **Vharog the Withered**, a gaunt, hunched demon with a skull face, little black horns and a shield of fused bones, takes the place of Kragg the Wallbreaker. The tactic stays: his shield stops every blow from the front, so lure his charge into the wall – stunned, he takes 1.5× damage.
 - **Claws and shriek:** a quick claw thrust (blockable) and an overhead claw slam (unblockable, ground waves in phase 2). Crowd him or cling to his back and he **shrieks** you away – announced in red, it drains stamina and knocks you back; a roll slips through it. In phase 2 the shriek wounds as well.
 - New hand-pixelled sprite sheet `vharog.png` with 15 poses (walk, claw, slam, shriek, charge, stunned, stagger, death), its own shriek sound, a smaller portrait in the credits boss parade.
 
-#### v0.9 – Trials of Baal: difficulty tiers
-
+**Difficulty tiers**
 - Runs are now named **difficulty tiers**: first run **Normal**, NG+1 **Hard**, NG+2 **Nightmare** – shown in the pause menu, the HUD, the NG+ banner and the victory menu.
 - **Normal is very beatable:** wave foes with ×0.9 health and ×0.8 damage, fewer red blows, gentler hell waves, +10% healing after every wave and boss, one healing potion to start. Bosses unchanged.
 - Hard and Nightmare keep the previous NG+ values; bosses now have their own health and damage factors.
 - **New music:** a theme of its own for every region (growing with the waves) and for every boss (tightening with each phase), smooth crossfades, muffled while paused and in menus. **Battle cries** from the barbarian on the whirl and the Earthsplitter.
 
-#### v0.8 – Beasts of Baal: hand-pixelled bosses
+#### v0.6.1 – Fall of Baal: bosses, an ending, New Game+
 
+**Beasts of Baal: hand-pixelled bosses**
 - All five bosses are now **hand-pixelled sprites** from the sprite generator instead of runtime drawings – in the same style as every other monster, with key poses: the Blood Idol (body cracked in phase 2, its own arm for throws and fist slams), the Brood Queen (hanging, stab, walking, leap, stuck), the Hydra heads (closed, open, bite; the great head with a bone crown), Kragg (walk, shield bash, hammer, charge, stunned) and Baal (on the throne, as a warrior, his true form and fists).
 - Hit flash, rising from the ground and fading out work without reading the image files, so they also run with a double-click (`file://`); if a sheet is missing, the game draws the boss itself as before.
 - The boss parade in the credits shows the new sprites. The generator now supports custom grid sizes for large figures; guides for every boss sheet live in `assets/sprites/guides/`.
-
-#### v0.7 – Fall of Baal: bosses, an ending, New Game+
 
 **True bosses instead of champions**
 - After the fifth wave of every region a **boss fight** of its own in a locked arena, with a full heal beforehand, a wide health bar with phase notches, a tactic tip, a title card, phase changes and its own music. The champion at the end of a region is gone.
@@ -937,7 +933,7 @@ All versions were renumbered retroactively to this scheme. Commit messages in th
 - Hall of Legends: one entry per run (updated in New Game+), crowns for completed runs.
 - Test parameters `?boss=<region>`, `?ng=1|2`, `?credits=1|2`.
 
-#### v0.6 – Earthsplitter: wave events, traits, double jump
+#### v0.6.0 – Earthsplitter: wave events, traits, double jump
 
 **Earthsplitter: double jump and ground smash**
 - **Double jump**: a second leap in mid-air, with a somersault – to clear root waves, tail sweeps and onslaughts.

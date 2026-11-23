@@ -2062,7 +2062,7 @@ const SpriteGen = (() => {
   });
 
   /* =========================================================
-     Bosse (ab v0.7, js/bosses.js). Große Figuren mit eigenem
+     Bosse (ab v0.6.1, js/bosses.js). Große Figuren mit eigenem
      Rastermaß (GRID). Der Blutgötze besteht aus zwei Bögen:
      idol (Sockel, Rumpf, Kopf, hinterer Arm) und idolarm
      (vorderer Arm, Ankerpunkt = Schulter), den das Spiel ansetzt.

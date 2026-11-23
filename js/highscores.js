@@ -40,7 +40,7 @@ const Scores = (function () {
       combo: combo === null ? null : Math.round(combo * 10) / 10,
       hero: isHeroId(e.hero) ? e.hero : null,   // gewählter Barbar; fehlt bei alten Einträgen
       date: isoOrNull(e.date),
-      // ab v0.7 (alle optional): Kennung des Laufs, Zahl der vollendeten Durchläufe (Abspann 0–3), gewähltes wahres Ende
+      // ab v0.6.1 (alle optional): Kennung des Laufs, Zahl der vollendeten Durchläufe (Abspann 0–3), gewähltes wahres Ende
       runId: typeof e.runId === 'string' && /^[a-z0-9]{4,24}$/i.test(e.runId) ? e.runId : null,
       clears: Number.isFinite(e.clears) ? clamp(Math.round(e.clears), 0, NG_MAX + 1) : 0,
       ending: e.ending === 'throne' || e.ending === 'shatter' ? e.ending : null,
