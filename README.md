@@ -1,5 +1,7 @@
 # Baalbarian
 
+https://baalbarian.netlify.app/
+
 ![Baalbarian – box art](docs/boxart-en.png)
 
 **Deutsch** · [English](#english)
