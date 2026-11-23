@@ -98,6 +98,7 @@ class Player {
   updateDot(dt, g) {
     const d = this.dot;
     if (!d) return;
+    if (Dev.god) { this.dot = null; return; }   // Developer-Modus: Gottmodus – Gift und Brand prallen ab
     d.t -= dt;
     d.acc += d.dps * dt;
     if (d.acc >= 1) {

@@ -12,6 +12,7 @@
    (Namenseingabe) → SCORES → VICTORY-Menü: New Game+ (max. NG+2) oder Hauptmenü
    Untermenüs: OPTIONS (aus Titel/Pause) → BINDINGS, SCORES, CONTROLS (nur ansehen) – Menüs in js/menu.js
    STATS (Statistik, aus dem Hauptmenü nach dem ersten beendeten Lauf, js/stats.js)
+   DEV (Dev-Menü, nur mit ?dev=1, aus PLAYING / PAUSED, js/dev.js)
    ========================================================= */
 
 const canvas = document.getElementById('game');
@@ -536,7 +537,8 @@ function resetRun(tier = 0) {
   g.score = 0; g.bestMult = 1; g.kills = 0; g.perfectBlocks = 0;
   g.newRecord = false;
   g.hintT = 8;
-  g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0;
+  g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
+    || Dev.used();      // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   // Stufe Normal: ein Heiltrank für den Weg
@@ -1220,7 +1222,7 @@ function step(dt) {
   const fromPause = (g.state === 'OPTIONS' && g.optionsFrom === 'PAUSED')
     || (g.state === 'BINDINGS' && bindingsOrigin() === 'PAUSED')
     || (g.state === 'CONTROLS' && g.controlsFrom === 'PAUSED')
-    || g.state === 'STATUS';
+    || g.state === 'STATUS' || g.state === 'DEV';
 
   switch (g.state) {
     // Startbildschirm: wartet auf die erste Eingabe, damit der Browser den Ton freigibt
@@ -1307,6 +1309,8 @@ function step(dt) {
     case 'PLAYING':
       if ((Input.wasPressed(KEYS.pause) || Controls.pressed('pause')) && !g.player.dead) { setState('PAUSED'); break; }
       if (Controls.pressed('help')) g.showHelp = !g.showHelp;
+      if (Dev.keys()) break;   // Developer-Modus: Schnelltasten (Dev-Menü öffnet sich)
+      Dev.tick();
       g.hintT = Math.max(0, g.hintT - dt);
       updateWorld(dt);
       updateFx(dt);
@@ -1332,7 +1336,13 @@ function step(dt) {
         // Rückfrage („Lauf aufgeben?“ / „Speichern & Beenden?“): ESC / P heißt Nein
         if (menuNav('confirm', MENUS.confirm()) === 'back' || Controls.pressedKey('pause')) { Sfx.select(); g.confirm = null; }
       } else if (Input.wasPressed(KEYS.pause) || Controls.pressedKey('pause')) { Sfx.select(); setState('PLAYING'); }
+      else if (Dev.on && Input.wasPressed(DEV_KEYS.menu)) Dev.open();
       else menuNav('pause', MENUS.pause());
+      break;
+
+    // Dev-Menü (js/dev.js): die Arena bleibt eingefroren
+    case 'DEV':
+      if (g.stateT > 0.15) updateDev();
       break;
 
     // Status-Bildschirm (js/status.js): die Arena bleibt eingefroren
@@ -1423,7 +1433,8 @@ function frame(now) {
   let dt = (now - last) / 1000;
   last = now;
   if (dt > 0.25) dt = 0.25;
-  acc += dt;
+  Dev.frame(now);
+  acc += dt * Dev.speed;   // Developer-Modus: Zeitlupe / Zeitraffer
   while (acc >= STEP) {
     step(STEP);
     acc -= STEP;

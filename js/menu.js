@@ -151,6 +151,8 @@ const MENUS = {
     { id: 'status', label: () => tr('menu.status'), act: openStatus },
     { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('PAUSED'); } },
     { id: 'options', label: () => tr('menu.options'), act: () => { Sfx.select(); g.menuSel.options = 0; openOptions('PAUSED'); } },
+    // Developer-Modus (nur mit ?dev=1, js/dev.js) – so auch mit dem Controller erreichbar
+    ...(Dev.on ? [{ id: 'dev', label: () => tr('menu.dev'), act: () => Dev.open() }] : []),
     // nach einem Boss (Händler und Tor in der Arena): Speichern & Beenden – je Runenstein einmal
     ...(g.gate && !g.practice ? [Checkpoint.quitFree(g.runId)
       ? { id: 'saveQuit', label: () => tr('menu.saveQuit'), act: () => { Sfx.select(); g.confirm = 'saveQuit'; g.menuSel.confirm = 0; } }

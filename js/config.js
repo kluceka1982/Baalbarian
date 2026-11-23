@@ -121,6 +121,20 @@ const DEFAULT_BINDINGS = {
     fullscreen: [null, null],   // Controller-Tasten gelten nicht als Nutzergeste – der Browser lehnt das Vollbild ab
   },
 };
+// Developer-Modus (nur mit index.html?dev=1, js/dev.js): feste Schnelltasten im Kampf.
+// F1, F5, F11 und F12 bleiben dem Browser (Hilfe, Neuladen, Vollbild, Entwicklerwerkzeuge).
+const DEV_KEYS = {
+  menu:    ['Backquote'],   // ^ auf QWERTZ, ` auf QWERTY: Dev-Menü
+  god:     ['F2'],
+  oneHit:  ['F3'],
+  killAll: ['F4'],
+  skip:    ['F6'],          // Welle überspringen, im Bosskampf die Phase
+  refill:  ['F7'],          // heilen, volle Wut und Ausdauer
+  hitbox:  ['F8'],
+  speed:   ['F9'],          // Spieltempo durchschalten
+};
+const DEV_SPEEDS = [0.25, 0.5, 1, 2, 4];
+
 const HOLD_ACTIONS = ['left', 'right', 'down', 'block'];   // gehalten – das Mausrad kann sie nicht auslösen
 const RESERVED_CODES = ['Escape', 'Enter', 'NumpadEnter', 'PadMenu']; // Pause und Menüs bleiben immer erreichbar
 

@@ -129,6 +129,20 @@ Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in
 
 Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+ und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
+**Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle und jedem Boss, Heilen, Gold, Vorräte und beliebige Blutsegen. Schnelltasten im Kampf:
+
+| Taste | Wirkung |
+|---|---|
+| `F2` | Gottmodus an/aus |
+| `F3` | Ein Hieb tötet an/aus (Bosse: ein Hieb je Phase) |
+| `F4` | Alle Feinde vernichten |
+| `F6` | Welle überspringen, im Bosskampf die Phase |
+| `F7` | Leben, Wut und Ausdauer füllen |
+| `F8` | Trefferflächen an/aus |
+| `F9` | Spieltempo durchschalten |
+
+Schalter und Tempo bleiben über ein Neuladen erhalten. Sobald ein Cheat benutzt wird, gilt der Lauf als Testlauf; Trefferflächen und FPS-Anzeige zählen nicht als Cheat.
+
 ### Eigenheiten
 
 Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eigene Mechanik**. Die Gegner der Blutruinen bleiben ohne, dort lernst du die Grundregeln. Champions haben dieselbe Eigenheit, in der Hölle treffen alle aufeinander. Rot leuchtende Angriffe („!!“) sind auch hier unblockbar.
@@ -638,6 +652,20 @@ Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25)
 Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
 
 To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
+
+**Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave or boss, healing, gold, supplies and any blood boon. Battle shortcuts:
+
+| Key | Effect |
+|---|---|
+| `F2` | God mode on/off |
+| `F3` | One blow kills on/off (bosses: one blow per phase) |
+| `F4` | Slay all foes |
+| `F6` | Skip wave, or the phase in a boss fight |
+| `F7` | Restore life, rage and stamina |
+| `F8` | Hitboxes on/off |
+| `F9` | Cycle game speed |
+
+Toggles and speed survive a reload. As soon as a cheat is used, the run counts as a practice run; hitboxes and the frame-rate counter don't count as cheats.
 
 #### Traits
 

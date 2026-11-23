@@ -172,7 +172,7 @@ const Controls = {
       ControlLeft: 'key.ctrl', ControlRight: 'key.ctrl', AltLeft: 'key.alt', AltRight: 'key.alt',
       Escape: 'key.esc', Enter: 'key.enter', NumpadEnter: 'key.enter',
       Tab: 'key.tab', CapsLock: 'key.caps', Backspace: 'key.backspace', Delete: 'key.delete',
-      WheelUp: 'key.wheelUp', WheelDown: 'key.wheelDown',
+      WheelUp: 'key.wheelUp', WheelDown: 'key.wheelDown', Backquote: 'key.backquote',
     };
     if (NAMED[code]) return tr(NAMED[code]);
     if (this.labels[code]) return this.labels[code];
@@ -202,7 +202,9 @@ const Controls = {
 (function () {
   Controls.load();
 
-  const handled = () => new Set([...Object.values(KEYS).flat(), ...Controls.allCodes()]);
+  // Developer-Modus (js/dev.js): seine Schnelltasten lösen keine Browser-Funktion aus (F3 = Suche …)
+  const devCodes = () => (typeof Dev !== 'undefined' && Dev.on ? Object.values(DEV_KEYS).flat() : []);
+  const handled = () => new Set([...Object.values(KEYS).flat(), ...Controls.allCodes(), ...devCodes()]);
 
   const press = (code, key) => Input.press(code, key);
 

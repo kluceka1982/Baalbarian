@@ -86,6 +86,7 @@ function playerAttack(g, p, a) {
 }
 
 function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
+  if (Dev.oneHit) dmg = Math.max(dmg, e.hp);   // Developer-Modus: Ein-Treffer-Tod
   let killed = e.takeHit(dmg, kb, dir, staggerT, kind);
   const tt = trait(e);
   if (tt && tt.onHit) tt.onHit(e, g, kind);
@@ -234,6 +235,7 @@ function smashImpact(g, p) {
 function damagePlayer(g, amount, srcX, opts = {}) {
   const p = g.player;
   if (p.dead || p.invuln > 0 || p.whirl || p.smashInvuln) return 'ignored';
+  if (Dev.god) return 'ignored';                // Developer-Modus: Gottmodus
   if (p.dodgeInvuln) {
     // durch die Rolle ausgewichen (auch unblockbaren Hieben)
     if (!p.dodge.dodged) {

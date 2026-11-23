@@ -1808,6 +1808,11 @@ const Render = (() => {
     if (g.boss) drawBossBar(c, g, t);
     if (g.event) { text(c, tr('event.' + g.event), VIEW_W / 2, hy, { scale: 1, color: EVENT_COLOR }); hy += 16; }
     if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, hy, { scale: 1, color: '#c87a5a' });
+    // Developer-Modus (js/dev.js): aktive Cheats ganz oben, über der Wellenzeile
+    if (Dev.on) {
+      const parts = Dev.hudParts();
+      text(c, parts.length ? tr('dev.hud.on', { list: parts.join('  ·  ') }) : tr('dev.hud.idle', { menu: Controls.label(DEV_KEYS.menu[0]) }), VIEW_W / 2, 12, { scale: 1, color: '#7ad0c8' });
+    }
   }
 
   // breite Bossleiste unten: Name, Phasen-Kerben, Nachlauf; darüber kurz der Taktik-Hinweis.
@@ -2536,6 +2541,42 @@ const Render = (() => {
     divider(c, VIEW_W / 2, py + 64, 140);
     drawMenu(c, g, t, 'options', items, VIEW_W / 2, py + 104, { rowH, minW: pw - 72 });
     text(c, hint('opt.hint'), VIEW_W / 2, py + ph - 26, { scale: 1, color: '#8a7f90' });
+  }
+
+  /* ---------------- Dev-Menü (js/dev.js, nur mit ?dev=1) ---------------- */
+  function drawDev(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.55)');
+    const items = MENUS.dev(), rowH = 31;
+    const pw = 760, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;   // breit genug für „… (F7)“ samt Wertespalte
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('dev.title'), VIEW_W / 2, py + 46, { scale: 3, color: ['#e0fff8', '#a8f0e0', '#7ad0c8', '#4a9a98'], glow: '#0a2a2a' });
+    const lx = px + 36, lw = pw - 72, ty = py + 66, th = 24;
+    drawTabs(c, 'devTab', DEV_TABS.map((id) => tr('dev.tab.' + id)), clamp(Dev.tab, 0, DEV_TABS.length - 1), lx, ty, lw, th);
+    drawMenu(c, g, t, 'dev', items, VIEW_W / 2, ty + th + 30, { rowH, minW: lw });
+    text(c, hint('dev.hint'), VIEW_W / 2, py + ph - 44, { scale: 1, color: '#c8b8a0' });
+    text(c, tr('dev.keys', { menu: Controls.label(DEV_KEYS.menu[0]) }), VIEW_W / 2, py + ph - 24, { scale: 1, color: '#7ad0c8' });
+  }
+
+  // Developer-Modus: Trefferflächen (Weltkoordinaten, im Kamera-Block von draw)
+  // grün = Barbar, gelb = sein Angriff, rot = Gegner und Boss, orange = Geschosse
+  function drawHitboxes(c, g) {
+    const box = (b, col) => outline(c, Math.round(b.x), Math.round(b.y), Math.max(2, Math.round(b.w)), Math.max(2, Math.round(b.h)), col);
+    const p = g.player;
+    if (!p.dead) box(p.hurtbox(), '#5aff7a');
+    if (p.attack && p.attack.cfg) box(playerAttackBox(p, p.attack), '#ffe04a');
+    for (const e of g.enemies) if (!e.dead) box(e.hurtbox(), e.ghost ? '#8a6a9a' : '#ff4a4a');
+    const b = g.boss;
+    if (b && !b.dead) {
+      // Trefferzonen; ohne Zonen (Intro, Phasenwechsel) der Umriss des Bosses
+      const parts = b.parts();
+      if (parts.length) for (const part of parts) box(part, part.clang ? '#9fb4d8' : '#ff4a4a');
+      else box(b.D.bbox(b), '#ff7a9a');
+    }
+    for (const a of g.arrows) {
+      if (a.dead) continue;
+      if (a.r) box({ x: a.x - a.r, y: a.y - a.r, w: a.r * 2, h: a.r * 2 }, '#ffa040');
+      else box({ x: a.x - 12, y: a.y - 2, w: 24, h: 4 }, '#ffa040');
+    }
   }
 
   // dünner Rahmen in einer Farbe (Auswahl, seltene Segen)
@@ -3960,6 +4001,7 @@ const Render = (() => {
       }
     }
     drawTexts(screen, g);
+    if (Dev.hitbox && !titleBackdrop(g) && g.state !== 'STORY' && g.state !== 'ENDING') drawHitboxes(screen, g);
     screen.restore();
 
     Hits.clear();             // anklickbare Flächen werden mit jedem Bild neu eingetragen
@@ -3995,6 +4037,10 @@ const Render = (() => {
       case 'STATUS':
         drawHUD(screen, g, t);
         drawStatus(screen, g, t);
+        break;
+      case 'DEV':
+        drawHUD(screen, g, t);
+        drawDev(screen, g, t);
         break;
       case 'BOON':
         drawHUD(screen, g, t);
@@ -4034,6 +4080,9 @@ const Render = (() => {
       text(screen, g.toast.text, VIEW_W - 20, stripOn ? VIEW_H - 62 : VIEW_H - 20, { scale: 1, align: 'right', color: '#d8c8b0' });
       screen.restore();
     }
+
+    // Developer-Modus: Bilder je Sekunde oben rechts über allem
+    if (Dev.fps) text(screen, tr('dev.fpsShow', { n: fmtInt(Dev.fpsVal) }), VIEW_W - 12, 12, { scale: 1, align: 'right', color: '#7ad0c8' });
 
     drawCrt(screen, g);
   }

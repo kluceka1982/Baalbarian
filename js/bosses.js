@@ -151,6 +151,7 @@ function bossHitFx(g, b, dmg, x, y, kind) {
 // gibt true zurück, wenn der Treffer zählte
 function bossDamage(g, b, dmg, x, y, kind) {
   if (!b || b.mode !== 'fight' || b.dead) return false;
+  if (Dev.oneHit) dmg = Math.max(dmg, b.hp);   // Developer-Modus: jeder Hieb bis zur nächsten Phasengrenze
   dmg = Math.max(1, Math.round(dmg));
   b.hp -= dmg;
   Stats.hit(dmg);
@@ -1117,6 +1118,7 @@ function hydraTick(b, g, h, dt) {
 }
 
 function hydraHit(g, b, h, dmg, kind) {
+  if (Dev.oneHit && !h.main) dmg = Math.max(dmg, h.hp);   // Developer-Modus: Kopf fällt mit einem Hieb
   dmg = Math.max(1, Math.round(dmg));
   h.flash = 0.1;
   if (h.main) {
@@ -1222,6 +1224,7 @@ function vharogShriek(g, b) {
 // wie damagePlayer: Rolle, Unverwundbarkeit, Wirbel und Erdspalter schützen
 function damagePlayerImmune(g) {
   const p = g.player;
+  if (Dev.god) return true;                     // Developer-Modus: Gottmodus
   if (p.dodgeInvuln) {
     if (!p.dodge.dodged) { p.dodge.dodged = true; Stats.add('dodges'); fxText(g, p.x, p.y - 80, tr('fx.dodged'), '#c8e8b8', 13, 0.7); }
     return true;

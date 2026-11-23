@@ -1,0 +1,271 @@
+'use strict';
+
+/* =========================================================
+   Developer-Modus: Cheats zum Testen – nur mit index.html?dev=1
+   Schnelltasten im Kampf (DEV_KEYS in js/config.js) und ein Dev-Menü (Zustand DEV,
+   aus dem Kampf mit ^ bzw. aus der Pause). Die Arena bleibt im Menü eingefroren.
+   Jeder Lauf, in dem ein Cheat benutzt wird oder ein Kampf-Schalter an ist, wird zum
+   Testlauf (g.practice): kein Rekord, keine Ruhmeshalle, keine Statistik, kein Runenstein.
+   Hitboxen und FPS-Anzeige zählen nicht als Cheat.
+   Schalter und Tempo werden unter baalbarian.dev gemerkt (überleben ein Neuladen).
+   ========================================================= */
+
+const DEV_TABS = ['combat', 'flow', 'supplies'];
+const DEV_FLAGS = ['god', 'oneHit', 'stamina', 'rage', 'hitbox', 'fps'];
+const DEV_CHEATS = ['god', 'oneHit', 'stamina', 'rage'];   // machen den Lauf zum Testlauf
+const DEV_GOLD = 500;
+const DEV_STORE = 'baalbarian.dev';
+const devBoons = () => Object.keys(BOONS).filter((id) => !BOONS[id].fallback);
+
+const Dev = {
+  on: new URLSearchParams(location.search).get('dev') === '1',
+  god: false, oneHit: false, stamina: false, rage: false, hitbox: false, fps: false,
+  speedI: DEV_SPEEDS.indexOf(1),
+  tab: 0, from: 'PLAYING',
+  waveSel: 1, bossSel: 0, boonSel: 0,
+  fpsN: 0, fpsT: 0, fpsVal: 0,
+
+  get speed() { return this.on ? DEV_SPEEDS[this.speedI] : 1; },
+  speedLabel(s = this.speed) { return '×' + s.toLocaleString(Lang.locale, { maximumFractionDigits: 2 }); },
+  // ein Kampf-Schalter oder ein anderes Tempo als ×1 ist an
+  used() { return this.on && (DEV_CHEATS.some((k) => this[k]) || this.speed !== 1); },
+
+  load() {
+    if (!this.on) return;
+    const s = Store.get(DEV_STORE, null);
+    if (!s || typeof s !== 'object') return;
+    for (const k of DEV_FLAGS) if (typeof s[k] === 'boolean') this[k] = s[k];
+    if (Number.isInteger(s.speedI)) this.speedI = clamp(s.speedI, 0, DEV_SPEEDS.length - 1);
+  },
+  save() {
+    const o = { speedI: this.speedI };
+    for (const k of DEV_FLAGS) o[k] = this[k];
+    Store.set(DEV_STORE, o);
+  },
+
+  taint() { g.practice = true; },
+  toast(key, params) { g.toast = { text: tr(key, params), t: 1.8 }; },
+  // im Kampf ist eine Aktion nur sinnvoll, solange der Barbar lebt
+  alive() { return !g.player.dead; },
+
+  /* ---------- Schalter ---------- */
+  toggle(k) {
+    this[k] = !this[k];
+    this.save();
+    if (this[k] && DEV_CHEATS.includes(k)) this.taint();
+    Sfx.select();
+    this.toast('dev.toast.toggle', { name: tr('dev.' + k), state: onOff(this[k]) });
+  },
+  setSpeed(i) {
+    const n = DEV_SPEEDS.length;
+    this.speedI = ((i % n) + n) % n;
+    this.save();
+    if (this.speed !== 1) this.taint();
+    Sfx.select();
+    this.toast('dev.toast.speed', { n: this.speedLabel() });
+  },
+
+  /* ---------- Vorräte ---------- */
+  refill() {
+    const p = g.player;
+    if (!this.alive()) return;
+    this.taint();
+    healPlayer(g, p.maxHp, 16, 1.2);
+    p.dot = null; p.slowT = 0;
+    p.energy = ENERGY.max; p.stamina = STAMINA.max;
+    Sfx.potion();
+    this.toast('dev.toast.refill');
+  },
+  gold() {
+    this.taint();
+    g.gold += DEV_GOLD;
+    Sfx.select();
+    this.toast('dev.toast.gold', { n: fmtInt(DEV_GOLD) });
+  },
+  supplies() {
+    const p = g.player;
+    this.taint();
+    p.potions = Math.max(p.potions, potionMax(p));
+    p.phoenix = Math.max(p.phoenix, p.mods.phoenixMax);
+    p.dice = Math.max(p.dice, 3);
+    p.potionFlash = 0.5;
+    Sfx.potion();
+    this.toast('dev.toast.supplies');
+  },
+  giveBoon(id) {
+    const p = g.player, name = tr('boon.' + id + '.name');
+    if (Boons.stack(p, id) >= Boons.max(id)) { Sfx.denied(); this.toast('dev.toast.boonMax', { name }); return; }
+    this.taint();
+    Boons.apply(g, id);
+    Sfx.boon();
+    this.toast('dev.toast.boon', { name, n: fmtInt(Boons.stack(p, id)), max: fmtInt(Boons.max(id)) });
+  },
+
+  /* ---------- Ablauf ---------- */
+  killAll() {
+    if (!this.alive()) return;
+    this.taint();
+    let n = 0;
+    for (const e of g.enemies) if (!e.dead) { killEnemy(g, e); n++; }
+    const b = g.boss;
+    if (b && !b.dead) { bossDie(g, b); n++; }
+    this.toast('dev.toast.killed', { n: fmtInt(n) });
+  },
+  // Welle überspringen: Warteschlange leeren, alles töten – danach läuft das normale Wellenende
+  skip() {
+    if (!this.alive()) return;
+    if (g.boss) { this.skipPhase(); return; }
+    if (g.stage !== 'wave' || g.gate || g.boonT > 0) { Sfx.denied(); this.toast('dev.toast.noWave'); return; }
+    g.queue = []; g.waveIntroT = 0;
+    this.killAll();
+  },
+  // Boss bis zur nächsten Phasengrenze verwunden (in der letzten Phase: tödlich)
+  skipPhase() {
+    const b = g.boss;
+    if (!b || b.dead || !this.alive()) { Sfx.denied(); this.toast('dev.toast.noBoss'); return; }
+    if (b.mode !== 'fight') { Sfx.denied(); this.toast('dev.toast.bossBusy'); return; }
+    this.taint();
+    const next = b.phaseHp[b.phase], bb = b.D.bbox(b);
+    bossDamage(g, b, next !== undefined ? b.hp - next : b.hp, bb.x + bb.w / 2, bb.y + bb.h / 2, 'slash');
+  },
+  // Arena für einen Sprung räumen (wie vor einem Boss, dazu Händler, Tor und Segenswahl)
+  clearField() {
+    const p = g.player;
+    g.boss = null; Arena.reset();
+    g.enemies = []; g.arrows = []; g.hazards = []; g.queue = []; g.portals = []; g.rings = []; g.banners = [];
+    g.merchant = null; g.gate = null; g.sectionMouse = false;
+    g.boonT = 0; g.boonChoices = null; g.bonusBoon = false; g.boonExtra = false;
+    g.event = null; g.forceEvent = null;
+    for (const c of g.coins) c.pull = true;
+    p.dot = null; p.slowT = 0; p.attack = null; p.buffer = null; p.dodge = null; p.smash = null; p.autoWalk = null;
+    p.x = clamp(p.x, Arena.l + 60, Arena.r - 60);
+  },
+  jumpWave(n) {
+    if (!this.alive()) return;
+    this.taint();
+    this.clearField();
+    setState('PLAYING');
+    startWave(n, 1.2);
+  },
+  jumpBoss(i) {
+    if (!this.alive()) return;
+    const id = BOSS_IDS[i];
+    this.taint();
+    this.clearField();
+    setState('PLAYING');
+    g.wave = i * 5 + 5;
+    enterBiome(id);
+    g.nextBiome = id;
+    Render.prepare(id);
+    startBoss();
+  },
+
+  /* ---------- Menü ---------- */
+  open() {
+    this.from = g.state === 'PAUSED' ? 'PAUSED' : 'PLAYING';
+    Sfx.select();
+    setState('DEV');
+  },
+  close() {
+    Sfx.select();
+    setState(this.from);
+  },
+  tabTo(i) {
+    const n = DEV_TABS.length;
+    i = ((i % n) + n) % n;
+    if (i === this.tab) return;
+    this.tab = i;
+    g.menuSel.dev = 0;
+    Sfx.select();
+  },
+
+  /* ---------- je Schritt ---------- */
+  // Schnelltasten im Kampf; true, wenn das Dev-Menü aufging
+  keys() {
+    if (!this.on || Input.typing) return false;
+    const k = (id) => Input.wasPressed(DEV_KEYS[id]);
+    if (k('menu')) { this.open(); return true; }
+    if (k('god')) this.toggle('god');
+    if (k('oneHit')) this.toggle('oneHit');
+    if (k('hitbox')) this.toggle('hitbox');
+    if (k('speed')) this.setSpeed(this.speedI + 1);
+    if (k('killAll')) this.killAll();
+    if (k('skip')) this.skip();
+    if (k('refill')) this.refill();
+    return false;
+  },
+  // Dauerwirkung der Schalter (nur im Kampf)
+  tick() {
+    if (!this.on) return;
+    if (this.used()) g.practice = true;
+    const p = g.player;
+    if (p.dead) return;
+    if (this.stamina) p.stamina = STAMINA.max;
+    if (this.rage && !p.whirl) p.energy = ENERGY.max;
+  },
+  // Bilder je Sekunde, über eine halbe Sekunde gemittelt
+  frame(now) {
+    if (!this.on) return;
+    this.fpsN++;
+    if (!this.fpsT) this.fpsT = now;
+    if (now - this.fpsT >= 500) {
+      this.fpsVal = this.fpsN * 1000 / (now - this.fpsT);
+      this.fpsN = 0; this.fpsT = now;
+    }
+  },
+  // aktive Schalter für die HUD-Zeile
+  hudParts() {
+    const out = DEV_CHEATS.filter((k) => this[k]).map((k) => tr('dev.hud.' + k));
+    if (this.speed !== 1) out.push(this.speedLabel());
+    return out;
+  },
+};
+Dev.load();
+
+// Dev-Menü: drei Reiter, Einträge im Format von js/menu.js
+// Bezeichnung mit Schnelltaste in Klammern, z. B. „Gottmodus (F2)“
+const devLabel = (id, key) => (key ? tr('dev.withKey', { name: tr('dev.' + id), key: Controls.label(DEV_KEYS[key][0]) }) : tr('dev.' + id));
+
+MENUS.dev = () => {
+  const flag = (k, key) => ({ id: k, label: () => devLabel(k, key), value: () => onOff(Dev[k]), act: () => Dev.toggle(k), adjust: () => Dev.toggle(k) });
+  const action = (id, fn, key) => ({ id, label: () => devLabel(id, key), act: fn });
+  const close = { id: 'close', label: () => tr('dev.close'), act: () => Dev.close() };
+  const tab = DEV_TABS[clamp(Dev.tab, 0, DEV_TABS.length - 1)];
+  if (tab === 'combat') {
+    return [
+      flag('god', 'god'), flag('oneHit', 'oneHit'), flag('stamina'), flag('rage'), flag('hitbox', 'hitbox'), flag('fps'),
+      { id: 'speed', label: () => devLabel('speed', 'speed'), value: () => Dev.speedLabel(), act: () => Dev.setSpeed(Dev.speedI + 1), adjust: (d) => Dev.setSpeed(Dev.speedI + d) },
+      close,
+    ];
+  }
+  if (tab === 'flow') {
+    const pickWave = (d) => { Dev.waveSel = ((Dev.waveSel - 1 + d + LAST_WAVE) % LAST_WAVE) + 1; Sfx.select(); };
+    const pickBoss = (d) => { Dev.bossSel = (Dev.bossSel + d + BOSS_IDS.length) % BOSS_IDS.length; Sfx.select(); };
+    return [
+      action('killAll', () => Dev.killAll(), 'killAll'),
+      action('skipWave', () => Dev.skip(), 'skip'),
+      action('skipPhase', () => Dev.skipPhase(), 'skip'),
+      { id: 'jumpWave', label: () => tr('dev.jumpWave'), value: () => fmtInt(Dev.waveSel), adjust: pickWave, act: () => Dev.jumpWave(Dev.waveSel) },
+      { id: 'jumpBoss', label: () => tr('dev.jumpBoss'), value: () => tr('boss.' + BOSS_IDS[Dev.bossSel]), adjust: pickBoss, act: () => Dev.jumpBoss(Dev.bossSel) },
+      close,
+    ];
+  }
+  const list = devBoons();
+  Dev.boonSel = clamp(Dev.boonSel, 0, list.length - 1);
+  const pickBoon = (d) => { Dev.boonSel = (Dev.boonSel + d + list.length) % list.length; Sfx.select(); };
+  return [
+    action('refill', () => Dev.refill(), 'refill'),
+    { id: 'gold', label: () => tr('dev.gold', { n: fmtInt(DEV_GOLD) }), act: () => Dev.gold() },
+    action('supplies', () => Dev.supplies()),
+    { id: 'boon', label: () => tr('dev.boon'), value: () => tr('boon.' + list[Dev.boonSel] + '.name'), adjust: pickBoon, act: () => Dev.giveBoon(list[Dev.boonSel]) },
+    close,
+  ];
+};
+
+function updateDev() {
+  if (Input.wasPressed(DEV_KEYS.menu)) { Dev.close(); return; }
+  const tabClick = Hits.click('devTab');
+  if (tabClick) { Dev.tabTo(tabClick.i); return; }
+  if (Input.wasPressed(KEYS.bindTab)) { Dev.tabTo(Dev.tab + (Input.wasPressed(['PadLB']) ? -1 : 1)); return; }
+  if (menuNav('dev', MENUS.dev()) === 'back') Dev.close();
+}
