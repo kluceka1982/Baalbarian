@@ -1399,20 +1399,21 @@ const Render = (() => {
           pixEllipse(c, h.x - 2, GROUND_Y - 11, 4, 4, '#5a5058');
           glow(c, L.fireGlow, h.x + 3, GROUND_Y - 22, 40, 40, blink ? 1 : 0.5);
           box(c, h.x + 2, GROUND_Y - 24, 2, 6, blink ? '#ffffff' : '#ffd34a');
-          if (blink) outlineRing(c, h.x, GROUND_Y, h.r, '#ff7a2a');
+          outlineRing(c, h.x, GROUND_Y, h.r, '#ff7a2a', h.t / h.fuse, blink);
           break;
         case 'blast': {       // glühende Asche des Feuerimps, kurz vor dem Zerplatzen
           const q = h.t / h.fuse;
           glow(c, L.fireGlow, h.x, GROUND_Y - 20, 60 + q * 60, 60 + q * 60, blink ? 1 : 0.6);
           pixEllipse(c, h.x, GROUND_Y - 12, 8 + q * 4, 8 + q * 4, blink ? '#ffe080' : '#ff7a2a');
-          if (blink) outlineRing(c, h.x, GROUND_Y, h.r, '#ff4a1a');
+          outlineRing(c, h.x, GROUND_Y, h.r, '#ff4a1a', q, blink);
           break;
         }
         case 'pillar': {      // Feuersäule: glühender Zielkreis, dann Flammen
           if (h.t < 0) break;   // Reihe der Feuersäulen: noch nicht an der Reihe
           if (!h.lit) {
             const q = h.t / HAZARD.pillar.warn;
-            outlineRing(c, h.x, GROUND_Y, HAZARD.pillar.w / 2 + 8, blink || q > 0.7 ? '#ffb35a' : '#c84a1a');
+            const hot = !!blink || q > 0.7;
+            outlineRing(c, h.x, GROUND_Y, HAZARD.pillar.w / 2 + 8, hot ? '#ffb35a' : '#c84a1a', q, hot);
             glow(c, L.fireGlow, h.x, GROUND_Y - 4, 80, 30, 0.4 + q * 0.6);
           } else if (!warnOnly) {
             const q = (h.t - HAZARD.pillar.warn) / HAZARD.pillar.burn;
@@ -1429,11 +1430,29 @@ const Render = (() => {
       }
     }
   }
-  // flacher Ring am Boden (Explosionsradius, Zielkreis)
-  function outlineRing(c, x, y, r, col) {
+  // flacher Warnkreis am Boden (Explosionsradius, Zielkreis): getönte Fläche, dunkle Kontur, kräftiger Farbring.
+  // q (0…1, optional): Countdown – innere Füllung wächst bis zum Rand. hot: Aufblitzen (hellere Fläche, weißer Innenring)
+  function outlineRing(c, x, y, r, col, q = null, hot = false) {
+    const X = snap(x), Y = snap(y), ry = Math.max(6, r * 0.22);
     c.save();
-    c.strokeStyle = col; c.lineWidth = 2;
-    c.beginPath(); c.ellipse(snap(x), snap(y), r, Math.max(4, r * 0.18), 0, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = col;
+    c.globalAlpha = hot ? 0.26 : 0.16;
+    c.beginPath(); c.ellipse(X, Y, r, ry, 0, 0, Math.PI * 2); c.fill();
+    if (q !== null) {
+      const k = clamp(q, 0, 1);
+      if (k > 0.02) {
+        c.globalAlpha = 0.3;
+        c.beginPath(); c.ellipse(X, Y, r * k, ry * k, 0, 0, Math.PI * 2); c.fill();
+      }
+    }
+    c.globalAlpha = 1;
+    c.beginPath(); c.ellipse(X, Y, r, ry, 0, 0, Math.PI * 2);
+    c.strokeStyle = INK; c.lineWidth = 6; c.stroke();
+    c.strokeStyle = col; c.lineWidth = 4; c.stroke();
+    if (hot) {
+      c.strokeStyle = '#fff0c0'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(X, Y, Math.max(2, r - 4), Math.max(3, ry - 3), 0, 0, Math.PI * 2); c.stroke();
+    }
     c.restore();
   }
 

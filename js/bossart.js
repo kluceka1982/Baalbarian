@@ -453,7 +453,7 @@ function makeBossArt(H) {
       c.save(); c.globalAlpha = 0.3 + 0.35 * q;
       pixEllipse(c, b.shadowX, G + 2, 50 + 40 * q, 7, '#000000');
       c.restore();
-      if (blinkOn(t, 6)) outlineRing(c, b.shadowX, G, 100, '#ff5a3a');
+      outlineRing(c, b.shadowX, G, 100, '#ff5a3a', b.act === 'leap' ? q : null, blinkOn(t, 6));
     }
   }
 
@@ -540,7 +540,7 @@ function makeBossArt(H) {
       if (h.s === 'breathWind' || h.s === 'breath') glow(c, L().venomGlow, h.x + h.side * 40, h.y, 200, 120, 0.8);
       if (h.s === 'stuck') glow(c, L().bountyAura, h.x, h.y, 140, 90, 0.2 + 0.12 * Math.sin(t * 10));
       // Zielmarke des Bisses
-      if (h.s === 'windup' && blinkOn(t, 10)) outlineRing(c, h.tx, G, h.main ? 56 : 44, '#c8ff7a');
+      if (h.s === 'windup') outlineRing(c, h.tx, G, h.main ? 56 : 44, '#c8ff7a', null, blinkOn(t, 10));
     }
   }
 
@@ -875,7 +875,7 @@ function makeBossArt(H) {
       for (const f of b.fists) {
         if (f.s !== 'raise') continue;
         c.save(); c.globalAlpha = 0.45; pixEllipse(c, f.x, G + 2, 70, 8, '#000000'); c.restore();
-        if (blinkOn(t, 8)) outlineRing(c, f.x, G, 84, '#ff5a3a');
+        outlineRing(c, f.x, G, 84, '#ff5a3a', null, blinkOn(t, 8));
       }
       for (const f of b.fists) if (f.s === 'stuck') glow(c, L().bountyAura, f.x, G - 30, 160, 80, 0.2 + 0.1 * Math.sin(t * 8));
     }
@@ -953,7 +953,7 @@ function makeBossArt(H) {
         c.save(); c.globalAlpha = 0.25 + 0.45 * q;
         pixEllipse(c, h.x, G + 2, 14 + 18 * q, 5, '#000000');
         c.restore();
-        if (blink && q > 0.4) outlineRing(c, h.x, G, RUBBLE.w / 2 + 6, '#ffb35a');
+        if (q > 0.15) outlineRing(c, h.x, G, RUBBLE.w / 2 + 6, '#ffb35a', q, !!blink);
         if (warnOnly) break;
         if (q > 0.6) {
           const fy = mix(-40, G - 18, (q - 0.6) / 0.4);
