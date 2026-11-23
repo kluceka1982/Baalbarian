@@ -253,6 +253,7 @@ const I18N = {
     'fx.evaded': 'AUSGEWICHEN',
     'fx.counter': 'GEGENHIEB!',
     'fx.warcry': 'KRIEGSSCHREI!',
+    'fx.unshaken': 'UNERSCHÜTTERLICH!',
     'fx.smashCd': 'Erdspalter in {n} s',
     'fx.smashMulti': 'DIE ERDE BEBT!',
 
@@ -1162,6 +1163,7 @@ const I18N = {
     'fx.evaded': 'SIDESTEPPED',
     'fx.counter': 'COUNTER!',
     'fx.warcry': 'WAR CRY!',
+    'fx.unshaken': 'UNSHAKEN!',
     'fx.smashCd': 'Earthsplitter in {n}s',
     'fx.smashMulti': 'THE EARTH TREMBLES!',
 

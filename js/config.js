@@ -192,6 +192,10 @@ const DODGE = { dur: 0.36, speed: 560, iStart: 0.02, iEnd: 0.28, cd: 0.12 };
 //   cdMin = kürzeste Abklingzeit (Erdgrollen und Bebenstein zusammen)
 // Glutkrater (seltener Blutsegen): der Aufprall hinterlässt brennenden Boden, der Gegner darin versengt
 const CRATER = { life: 3, dps: 8, w: 150 };
+// Standfestigkeit der Schwergewichte: nach `hits` Taumlern in Folge (Abstand je < `window` s)
+// schütteln sie den nächsten Treffer ab, sind `armorT` s gepanzert und schlagen sofort zurück.
+// Erdspalter und Erdstoß betäuben sie trotzdem.
+const POISE = { hits: 2, window: 1.0, armorT: 1.4 };
 const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3, cdMin: 2 };
 
 // Gegnertypen. role bestimmt Verhalten und Darstellung:

@@ -509,6 +509,11 @@ class Enemy {
     this.lastRes = null;     // Ergebnis des letzten Treffers (damagePlayer)
     this.rageT = 0;          // Kriegsschrei: schneller und angriffslustiger
     this.stunned = false;    // vom Erdspalter betäubt (Zustand 'stagger')
+    // Standfestigkeit (nur Schwergewichte, POISE in js/config.js)
+    this.poiseN = 0;         // Taumler in Folge
+    this.poiseDecay = 0;     // verfällt, dann zählt die Folge neu
+    this.poiseT = 0;         // abgeschüttelt: so lange gepanzert
+    this.shrugged = false;   // gerade abgeschüttelt (liest hitEnemy in js/combat.js)
   }
 
   // unberührbar: erscheint gerade oder ist abgetaucht
@@ -548,7 +553,7 @@ class Enemy {
 
   // gepanzert: Schwergewichte beim Angriff, im Ansturm und im Kriegsschrei (nur ein Tritt unterbricht ihn)
   armored(kind) {
-    if (this.state === 'charge') return true;
+    if (this.state === 'charge' || this.poiseT > 0) return true;
     if (this.state === 'roar') return kind !== 'kick';
     return this.T.armor && (this.state === 'windup' || this.state === 'attack');
   }
@@ -561,7 +566,20 @@ class Enemy {
     const armored = this.armored(kind);
     this.kbVx = dir * kb * this.T.kbResist * (armored ? 0.25 : 1);
     if (this.hp <= 0) return true;
-    if (!armored) this.stagger(staggerT);
+    if (armored) return false;
+    if (this.T.role === 'heavy') {
+      // Standfestigkeit: eine lange Trefferfolge schüttelt das Schwergewicht ab
+      if (this.poiseN >= POISE.hits) {
+        this.poiseN = 0; this.poiseDecay = 0;
+        this.poiseT = POISE.armorT;
+        this.cooldown = 0;
+        this.shrugged = true;
+        return false;
+      }
+      this.poiseN++;
+      this.poiseDecay = POISE.window;
+    }
+    this.stagger(staggerT);
     return false;
   }
 
@@ -574,6 +592,8 @@ class Enemy {
     this.hpShowT = Math.max(0, this.hpShowT - dt);
     this.traitT = Math.max(0, this.traitT - dt);
     this.rageT = Math.max(0, this.rageT - dt);
+    this.poiseT = Math.max(0, this.poiseT - dt);
+    if (this.poiseDecay > 0) { this.poiseDecay -= dt; if (this.poiseDecay <= 0) this.poiseN = 0; }
 
     const p = g.player;
     const dx = p.x - this.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
@@ -615,6 +635,7 @@ class Enemy {
         if (!(tt && tt.attackTick && tt.attackTick(this, g, p))) this.attackTick(g, p);
         if (this.t <= 0) {
           this.state = 'recover';
+          this.poiseT = 0;     // nach dem Gegenschlag ist das Schwergewicht wieder verwundbar
           this.t = this.T.recover * eventMod(g, 'recover');
           this.vx = 0;
           this.hasToken = false;

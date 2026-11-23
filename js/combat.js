@@ -89,6 +89,16 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   let killed = e.takeHit(dmg, kb, dir, staggerT, kind);
   const tt = trait(e);
   if (tt && tt.onHit) tt.onHit(e, g, kind);
+  // Standfestigkeit: das Schwergewicht schüttelt die Trefferfolge ab und schlägt sofort zurück
+  if (e.shrugged) {
+    e.shrugged = false;
+    if (!killed) {
+      fxText(g, e.x, e.y - e.h - 30, tr('fx.unshaken'), '#d8d0c0', 15, 1.0);
+      Sfx.clang();
+      const free = e.state === 'move' || e.state === 'recover' || (e.state === 'stagger' && !e.stunned);
+      if (free && !g.player.dead) { e.hasToken = true; e.startWindup(g); }
+    }
+  }
   // Henkersstreich (Blutsegen): angeschlagene Gegner fallen durch jeden Treffer
   const ex = g.player.mods.execute;
   if (!killed && ex > 0 && e.hp <= e.maxHp * ex) {
