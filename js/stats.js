@@ -19,6 +19,8 @@ const STATS_COUNTERS = [
   'dmgDealt', 'dmgTaken', 'slashes', 'kicks', 'blocks', 'dodges', 'guardsBroken',
   // Aschenacht (Hart) und Baals Traum (Albtraum), seit v0.7.0
   'ashRisen', 'ashDoused', 'boltKills', 'pincers', 'pulses', 'shadows', 'tainted',
+  // Champion-Affixe, seit v0.7.2
+  'affixChamps',
 ];
 // Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner
 const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills'];
@@ -173,6 +175,7 @@ const Stats = (function () {
       add('kills');
       heroAdd('kills');
       if (e.elite) add('champions');
+      if (e.affixes) add('affixChamps');
       if (e.bounty) add('bounties');
       const f = live() && data.foe[e.type];
       if (f) { f.kills++; if (e.elite) f.champs++; }
@@ -275,6 +278,7 @@ const STATS_TABS = [
     { col: 0, group: 'slaughter', rows: [
       { id: 'kills', val: (S) => S.c.kills },
       { id: 'champions', val: (S) => S.c.champions },
+      { id: 'affixChamps', val: (S) => S.c.affixChamps },
       { id: 'bounties', val: (S) => S.c.bounties },
       { id: 'wavesCleared', val: (S) => S.c.wavesCleared },
       { id: 'flawless', val: (S) => S.c.flawless },

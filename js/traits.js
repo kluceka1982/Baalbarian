@@ -212,6 +212,7 @@ function updateHazards(g, dt) {
           e.burnShown = (e.burnShown || 0) + n;
           const tt = trait(e);
           if (tt && tt.onHit) tt.onHit(e, g, 'burn');   // stoppt z. B. die Regeneration des Moortrolls
+          affixDo(e, 'onHit', g, 'burn');
           if (e.burnShown >= 4 || e.hp <= 0) {
             fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(e.burnShown), '#ffa040', 13, 0.6);
             e.burnShown = 0;
@@ -231,6 +232,9 @@ function updateHazards(g, dt) {
         if (h.lit && Math.random() < dt * 60) fxBurst(g, h.x + rand(-16, 16), GROUND_Y - rand(0, 140), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [80, 200], life: [0.2, 0.5], size: [1.5, 3], grav: -100, add: true, ground: false });
         if (h.t >= HAZARD.pillar.warn + HAZARD.pillar.burn) h.dead = true;
         break;
+      case 'ember':         // Glutspur eines brennenden Champions (Affix, js/affixes.js)
+        updateEmber(g, h);
+        break;
       case 'bolt':          // Blitzschlag (Aschenacht): Warnkreis, dann Einschlag – trifft Barbar und Gegner
         if (!h.struck && h.t >= BOLT.warn) boltStrike(g, h);
         if (h.t >= BOLT.warn + 0.35) h.dead = true;
@@ -248,7 +252,7 @@ function updateHazards(g, dt) {
 
 // Tod eines Wellengegners: Aschehäufchen (Hart) oder Überreste (sobald die Eigenheiten erwacht sind)
 function leaveRemains(g, e) {
-  if (g.stage !== 'wave' || g.boss || e.bounty || e.ashen || e.duelist) return;
+  if (g.stage !== 'wave' || g.boss || e.bounty || e.ashen || e.duelist || e.summoned) return;   // beschworene Springer: nichts
   const N = ngOf(g.ng);
   if (!e.elite && N.ashen > 0 && (START_ASHEN || Math.random() < N.ashen)) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: true });
   else if (N.awake) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: false, life: ASH.remains });
@@ -310,6 +314,7 @@ function boltStrike(g, h) {
     const killed = e.takeHit(dmg, 240, e.x >= h.x ? 1 : -1, 0.6, 'bolt');
     const tt = trait(e);
     if (tt && tt.onHit) tt.onHit(e, g, 'bolt');
+    affixDo(e, 'onHit', g, 'bolt');
     fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(dmg), '#c8e0ff', 15, 0.7);
     if (killed) killEnemy(g, e, 'bolt');
   }

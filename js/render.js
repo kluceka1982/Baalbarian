@@ -224,6 +224,8 @@ const Render = (() => {
       glyphGlow: makeGlow(64, 36, [[0, '#3ad8ff', 0.32], [0.6, '#2a8ad8', 0.1], [1, '#2a6ad8', 0]], 4),
       // Baals Traum: Schimmer der fremden Seele in der Farbe ihres Herkunftsreichs
       soulGlow: Object.fromEntries(Object.entries(SOUL_COL).map(([id, col]) => [id, makeGlow(80, 80, [[0, col, 0.32], [1, col, 0]], 4)])),
+      // Champion-Affixe: Schein in der Farbe des Affixes (js/affixes.js)
+      affixGlow: Object.fromEntries(AFFIX_IDS.map((id) => [id, makeGlow(100, 100, [[0, AFFIXES[id].col, 0.34], [1, AFFIXES[id].col, 0]], 4)])),
     };
     prepare('ruins');
   }
@@ -1247,15 +1249,22 @@ const Render = (() => {
       c.beginPath(); c.ellipse(snap(e.x), snap(e.y - e.h * 0.6), 30 + q * 90, 20 + q * 60, 0, 0, Math.PI * 2); c.stroke();
       c.restore();
     }
+    const veil = veilAlpha(e);       // Schattenhaft (Affix): fast unsichtbar, Schein inklusive
     if (e.elite || red) {
       const pulse = 0.7 + 0.3 * Math.sin(t * (red ? 20 : 5));
-      const rad = e.h * 0.85;
-      glow(c, red ? L.redAura : L.eliteAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, pulse * e.spawnAlpha);
+      const rad = e.h * 0.85, a = pulse * e.spawnAlpha * veil;
+      if (red || !e.affixes) glow(c, red ? L.redAura : L.eliteAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, a);
+      else {
+        // Affix-Schein; bei zwei Affixen wechselt er langsam zwischen beiden Farben
+        const k = e.affixes.length > 1 ? 0.5 + 0.5 * Math.sin(t * 1.4 + e.animT) : 1;
+        glow(c, L.affixGlow[e.affixes[0]], e.x, e.y - e.h / 2, rad * 2, rad * 2, a * k);
+        if (k < 1) glow(c, L.affixGlow[e.affixes[1]], e.x, e.y - e.h / 2, rad * 2, rad * 2, a * (1 - k));
+      }
     }
     const soul = soulOf(e.type);
     if (soul !== e.type && !e.bounty) {   // Baals Traum: schwacher Schimmer der fremden Seele
       const rad = e.h * 0.8;
-      glow(c, L.soulGlow[biomeOfType(soul).id], e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.35 + 0.15 * Math.sin(t * 2.2 + e.animT)) * e.spawnAlpha);
+      glow(c, L.soulGlow[biomeOfType(soul).id], e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.35 + 0.15 * Math.sin(t * 2.2 + e.animT)) * e.spawnAlpha * veil);
     }
     if (e.bounty) {          // Kopfgeld-Ziel: goldener Schein
       const rad = e.h * 0.9;
@@ -1272,7 +1281,7 @@ const Render = (() => {
       if (busy && e.shieldBroken <= 0) layers.unshift(sh); else layers.push(sh);
     }
     // Aschegänger: halb durchscheinend (Bayer-Muster wie beim Erscheinen)
-    const alpha = e.spawnAlpha * (e.ashen ? 0.8 : 1);
+    const alpha = e.spawnAlpha * (e.ashen ? 0.8 : 1) * veil;
     for (const s of layers) {
       if (alpha < 1) drawSpriteDissolve(c, s, e.x, e.y, alpha);
       else drawSpriteAt(c, s, e.x, e.y);
@@ -1401,7 +1410,7 @@ const Render = (() => {
         box(c, sx, sy - 2, 2, 6, col);
       }
     }
-    if ((e.hpShowT > 0 || e.elite) && e.state !== 'spawn' && !hidden) {
+    if ((e.hpShowT > 0 || e.elite) && e.state !== 'spawn' && !hidden && veilAlpha(e) > 0.5) {
       if (!e.elite && e.hpShowT < 0.5 && Math.floor(t * 12) % 2) return;   // Ausblenden durch Blinken
       const w = e.elite || e.duelist ? 64 : 36, x = snap(e.x - w / 2), y = snap(e.y - e.h - (e.duelist ? 22 : 12));
       box(c, x - 2, y - 2, w + 4, 8, INK);
@@ -1409,7 +1418,12 @@ const Render = (() => {
       const fw = snap(w * clamp(e.hp / e.maxHp, 0, 1));
       box(c, x, y, fw, 4, e.elite ? '#ff7a2a' : '#c8302a');
       box(c, x, y, fw, 2, e.elite ? '#ffb060' : '#ff6a50');
-      if (e.elite) text(c, tr('hud.champion'), e.x, y - 6, { scale: 1, color: '#ffb35a' });
+      if (e.elite && e.affixes) {
+        // „CHAMPION · VAMPIRISCH · FLINK“ – in der Farbe des gerade leuchtenden Affixes
+        const i = e.affixes.length > 1 && Math.sin(t * 1.4 + e.animT) < 0 ? 1 : 0;
+        const label = [tr('hud.champion')].concat(e.affixes.map((id) => tr('affix.' + id))).join(' · ');
+        text(c, label, e.x, y - 6, { scale: 1, color: AFFIXES[e.affixes[i]].col });
+      } else if (e.elite) text(c, tr('hud.champion'), e.x, y - 6, { scale: 1, color: '#ffb35a' });
       else if (e.duelist) text(c, tr('hud.shadow'), e.x, y - 6, { scale: 1, color: '#ff6a6a' });
     }
   }
@@ -1569,6 +1583,18 @@ const Render = (() => {
           pixEllipse(c, h.x, GROUND_Y + 2, pw / 2, 7, '#3a1450');
           pixEllipse(c, h.x, GROUND_Y + 1, pw / 2 - 6, 5, '#6a2a9a');
           pixEllipse(c, h.x - 12, GROUND_Y, 10, 2, '#a860d8');
+          c.restore();
+          break;
+        }
+        case 'ember': {       // Glutspur eines brennenden Champions (Affix): glimmende Flecken am Boden
+          if (warnOnly) break;
+          const a = h.t > h.life - 0.5 ? (h.life - h.t) / 0.5 : Math.min(1, h.t * 6);
+          const hw = AFFIX.blazing.w / 2;
+          c.save(); c.globalAlpha *= stepA(clamp(a, 0, 1));
+          glow(c, L.fireGlow, h.x, GROUND_Y - 4, AFFIX.blazing.w * 1.6, 30, 0.5 + 0.15 * Math.sin(t * 11 + h.x));
+          pixEllipse(c, h.x, GROUND_Y + 1, hw, 4, '#3a1408');
+          box(c, h.x - hw + 6, GROUND_Y, hw - 4, 2, blink ? '#ffb35a' : '#ff7a2a');
+          box(c, h.x + 2, GROUND_Y - 2, hw - 8, 2, blink ? '#ff7a2a' : '#ffe080');
           c.restore();
           break;
         }

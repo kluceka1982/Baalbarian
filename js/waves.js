@@ -215,7 +215,10 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   const src = () => (hell ? pick(BIOMES) : biomeFor(n));
 
   // Duell: ein einzelner, besonders zäher Champion
-  if (ev && ev.duel) return [{ type: src().roster[pick(['guard', 'heavy'])], elite: true, hpMul: ev.hpMul }];
+  if (ev && ev.duel) {
+    const type = src().roster[pick(['guard', 'heavy'])];
+    return [{ type, elite: true, hpMul: ev.hpMul, affixes: rollAffixes(type, ng) }];
+  }
 
   const pool = wavePool(n);
   const base = Object.assign(
@@ -278,6 +281,15 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   const hpMul = ev && ev.hpMul ? ev.hpMul : 1;
   const queue = easy.map((type) => ({ type, elite: false, hpMul }))
     .concat(list.map((type) => ({ type, elite: Math.random() < D.elite, hpMul })));
+  // Champion-Affixe (js/affixes.js); Normal: ab Welle 6 ein gezeichneter Champion mitten in der Welle
+  // (vor Welle 21 gibt es dort sonst keine Champions) – ein gewöhnlicher Gegner wird zu ihm
+  const W = ngOf(ng).waves;
+  if (W.marked && n >= AFFIX.markedFrom && n <= 20 && queue.length > easy.length && !queue.some((q) => q.elite)) {
+    const lo = Math.max(easy.length, Math.floor(queue.length / 3)), hi = Math.max(lo, Math.floor(queue.length * 2 / 3));
+    const q = queue[lo + ((Math.random() * (hi - lo + 1)) | 0)];
+    q.elite = true; q.marked = true;
+  }
+  for (const q of queue) if (q.elite) q.affixes = rollAffixes(q.type, ng);
 
   // Kopfgeld: ein markierter Springer mitten in der Welle
   if (ev && ev.bounty) queue.splice(Math.floor(queue.length / 2), 0, { type: src().roster.lunger, elite: false, bounty: true });

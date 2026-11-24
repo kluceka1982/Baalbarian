@@ -733,6 +733,11 @@ const Sfx = (() => {
       tone({ f: 330, f2: 500, dur: 0.18, vol: 0.05 });
       tone({ f: 420, f2: 640, dur: 0.18, vol: 0.04, delay: 0.12 });
     },
+    // Stachelhaut (Champion-Affix): der Hieb sticht zurück – kurzes, spitzes Knistern
+    thorn() {
+      noise({ ft: 'highpass', f: 3000, f2: 1800, dur: 0.07, vol: 0.12 });
+      tone({ type: 'square', f: 1300, f2: 900, dur: 0.05, vol: 0.03 });
+    },
     // Schwarzgoblin springt davon
     evade() {
       noise({ ft: 'highpass', f: 1800, dur: 0.12, vol: 0.14 });

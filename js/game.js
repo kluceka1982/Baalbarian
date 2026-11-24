@@ -590,7 +590,7 @@ function resetRun(tier = 0) {
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
     || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
-    || !!START_FORMATION || !!START_THEME || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   rollDream();
@@ -644,7 +644,7 @@ function beginNgStage() {
 // Test-Hilfen (zählen nicht für Rekorde): index.html?wave=16 beginnt in Welle 16,
 // ?gold=500 mit 500 Gold, ?event=fog erzwingt ein Wellen-Ereignis in der ersten Welle
 // (?event=bloodmoon,fog ein Doppeltes Omen aus OMEN_PAIRS), ?formation=ambush bzw. ?theme=pack
-// legen Formation bzw. Wellenthema jeder Welle fest (FORMATIONS, THEMES in js/waves.js),
+// legen Formation bzw. Wellenthema jeder Welle fest (FORMATIONS, THEMES in js/waves.js), ?affix=swift die Affixe jedes Champions,
 // ?boss=swamp beginnt beim Boss eines Abschnitts (ruins, forest, swamp, cave, hell),
 // ?ng=1 / ?ng=2 spielt in New Game+, ?ai=0…2 nimmt die Gegner-KI einer anderen Stufe,
 // ?credits=1 zeigt den Abspann (2 = Wahl des wahren Endes)
@@ -667,6 +667,12 @@ const urlPick = (name, list) => {
 };
 const START_FORMATION = urlPick('formation', FORMATIONS);
 const START_THEME = urlPick('theme', THEMES);
+// ?affix=vampiric bzw. ?affix=vampiric,swift: jeder Champion trägt genau diese Affixe (AFFIXES in js/affixes.js, ohne Ausschlüsse)
+const START_AFFIX = (() => {
+  const v = new URLSearchParams(location.search).get('affix');
+  const list = v ? [...new Set(v.split(','))].filter((id) => AFFIX_IDS.includes(id)) : [];
+  return list.length ? list : null;
+})();
 const START_BOSS = (() => {
   const id = new URLSearchParams(location.search).get('boss');
   return id && BOSS_IDS.includes(id) ? id : null;

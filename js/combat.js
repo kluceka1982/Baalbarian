@@ -103,10 +103,12 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter
   const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl') && pulseNow(g);
   if (pulse) dmg *= DREAM.pulseMul;
+  dmg *= ironcladHit(g, e, kind);               // Gepanzert (Affix): Hiebe prallen ab, ein Tritt bricht die Panzerung
   if (Dev.oneHit) dmg = Math.max(dmg, e.hp);   // Developer-Modus: Ein-Treffer-Tod
   let killed = e.takeHit(dmg, kb, dir, staggerT, kind);
   const tt = trait(e);
   if (tt && tt.onHit) tt.onHit(e, g, kind);
+  affixDo(e, 'onHit', g, kind);                 // Beschwörer, Stachelhaut
   // Standfestigkeit: das Schwergewicht schüttelt die Trefferfolge ab und schlägt sofort zurück
   if (e.shrugged) {
     e.shrugged = false;
@@ -153,7 +155,8 @@ function killEnemy(g, e, how) {
   e.dead = true;
   e.hasToken = false;
   const mult = (e.elite ? 2 : 1) * (e.ashen ? ASH.score : 1) * (how === 'bolt' ? BOLT.score : 1);
-  const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * mult);
+  const nAff = e.affixes ? e.affixes.length : 0;   // Champion-Affixe: +AFFIX.score je Affix
+  const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * mult + AFFIX.score * nAff);
   g.kills++;
   Stats.killed(e);
   fxText(g, e.x, e.y - e.h - 36, '+' + fmtInt(pts), '#ffb35a', e.elite ? 24 : 18, 1.2);
@@ -175,6 +178,7 @@ function killEnemy(g, e, how) {
   if (!e.ashen) dropGold(g, e);              // Aschegänger zahlen kein Gold
   const tt = trait(e);
   if (tt && tt.onDeath) tt.onDeath(e, g);   // Feuerimp zerplatzt
+  affixDo(e, 'onDeath', g);                  // Rachsüchtig
   leaveRemains(g, e);                        // Aschenacht: Aschehäufchen oder Überreste (js/traits.js)
   if (e.duelist) shadowSlain(g, e);          // Schattenbarbar: zusätzliche Segenswahl (js/shadow.js)
 
@@ -342,6 +346,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   p.kbVx = -fromDir * Math.max(opts.push || 0, guardBroken ? 380 : 320);
   // Netz (Riesenspinne): verlangsamt, keine Rolle – das Bannsiegel wehrt es ab, die Salamanderhaut verkürzt es
   if (opts.slow) slowPlayer(g, opts.slow, 14, 0.9);
+  if (opts.attacker instanceof Enemy) affixDo(opts.attacker, 'onWound', g, amount);   // Vampirisch
   thornsBack(g, opts.attacker, amount);
   if (p.onGround) p.vy = -180;
   p.attack = null; p.buffer = null; p.blocking = false; p.dodge = null; p.smash = null;

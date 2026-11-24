@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.1**
+Aktuelle Version: **v0.7.2**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -127,7 +127,7 @@ Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21
 
 Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, ein lauernder Totentanz und tiefe Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
 
-Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?ng=2&realms=cave,forest,swamp` legst du in Albtraum die Reihenfolge der mittleren drei Reiche fest, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), mit `?formation=ambush` bzw. `?theme=pack` bekommt jede Welle diese Formation bzw. dieses Wellenthema (siehe „Gewürfelte Wellen“), und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?ng=2&realms=cave,forest,swamp` legst du in Albtraum die Reihenfolge der mittleren drei Reiche fest, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), mit `?formation=ambush` bzw. `?theme=pack` bekommt jede Welle diese Formation bzw. dieses Wellenthema (siehe „Gewürfelte Wellen“), mit `?affix=vampiric` bzw. `?affix=vampiric,swift` trägt jeder Champion genau diese Affixe (siehe „Champion-Affixe“), und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
 **Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle, jedem Boss und jeder New-Game+-Stufe, Heilen, Gold, Vorräte und beliebige Blutsegen. Schnelltasten im Kampf:
 
@@ -278,6 +278,28 @@ Keine Welle gleicht der anderen. Ab Welle 3 würfelt Baal still, ohne Banner, wi
 
 In Hart ruht der Zangenschlag in Wellen mit Hinterhalt. Zum Testen legen `?formation=` (`trickle`, `twin`, `surge`, `flank`, `ambush`) und `?theme=` (`ordinary`, `pack`, `strays`) Formation bzw. Thema jeder Welle fest (zählt nicht für Rekorde).
 
+## Champion-Affixe
+
+Champions tragen zufällige **Affixe** – Zusatzregeln, die sich mit ihrer Kampfrolle und Eigenheit mischen. Über dem Lebensbalken steht, womit du es zu tun hast („CHAMPION · VAMPIRISCH · FLINK“), und der Champion leuchtet in der Farbe seines Affixes, bei zweien im Wechsel.
+
+- **Normal:** Ab Welle 6 ist in jeder Welle ein Gegner ein **gezeichneter Champion** mit einem Affix; ab Welle 21 trägt jeder Champion eines.
+- **Hart:** jeder Champion ein Affix, jeder vierte zwei.
+- **Albtraum:** jeder Champion zwei – mehr nicht, er trägt ja schon eine fremde Seele.
+
+| Affix | Wirkung | Konter |
+|---|---|---|
+| **Vampirisch** | heilt sich um das Doppelte des Schadens, den er dir zufügt (kein Fernkämpfer) | blocken oder ausweichen |
+| **Rachsüchtig** | zerplatzt kurz nach dem Tod wie der Feuerimp | nach dem Todesstoß wegrollen |
+| **Flink** | rund 30 % schneller, holt kürzer aus | Abstand halten, auf das Ausholen achten |
+| **Gepanzert** | die ersten drei Hiebe prallen ab (wenig Schaden, kein Taumeln); ein Tritt oder der Erdspalter bricht die Panzerung sofort | treten |
+| **Beschwörer** | ruft bei halbem Leben zwei Springer seines Reichs herbei (ohne Aschehäufchen) | schnell niederringen |
+| **Brennend** | hinterlässt beim Laufen eine Glutspur, die dich in Brand setzt | nicht hinterherlaufen, springen |
+| **Schattenhaft** | wird alle 6 s für 1,5 s fast unsichtbar – bleibt aber treffbar | auf Staub und Schritte achten |
+| **Gebieter** | Gegner im Umkreis sind rasend, solange er lebt | ihn zuerst fällen |
+| **Stachelhaut** | jeder Hieb auf ihn kostet dich 2 Leben; Tritte und Fertigkeiten nicht | treten |
+
+Ein Affix verträgt sich nicht mit jeder Eigenheit: kein *Rachsüchtig* mit dem Feuertod, kein *Schattenhaft* mit dem Abtauchen, kein *Gebieter* mit dem Kriegsschrei, kein *Vampirisch* mit dem Opferruf – im Albtraum zählt die fremde Seele, die der Champion trägt. Jedes Affix bringt **+50 % Gold** und **+100 Punkte**. Die Statistik zählt die erschlagenen Affix-Champions. Bosse, Kopfgeld-Ziele, Aschegänger und der Schattenbarbar tragen keine Affixe.
+
 ## Blutsegen
 
 Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten für den laufenden Lauf – auch über New Game+ hinweg. Jeder neue Lauf beginnt wieder beim nackten Barbaren – außer er startet in einer freigeschalteten NG+-Stufe mit deren Erbe. Welche Segen du schon hast, zeigt der Status-Bildschirm (Pause → Status).
@@ -399,6 +421,13 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.7.2 – Ashes & Dreams: Champion-Affixe
+
+- **Champion-Affixe:** neun zufällige Zusatzregeln für Champions – Vampirisch, Rachsüchtig, Flink, Gepanzert, Beschwörer, Brennend, Schattenhaft, Gebieter, Stachelhaut –, mit eigener Farbe, Namenszeile über dem Lebensbalken und Ausschlüssen je Eigenheit.
+- Normal: ab Welle 6 ein **gezeichneter Champion** je Welle; Hart: ein Affix, jeder vierte Champion zwei; Albtraum: zwei.
+- Lohn je Affix +50 % Gold und +100 Punkte; neue Statistikzeile „Affix-Champions erschlagen“.
+- Testparameter `?affix=`.
 
 ### v0.7.1 – Ashes & Dreams: Gewürfelte Wellen
 
@@ -669,7 +698,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.1**
+Current version: **v0.7.2**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -790,7 +819,7 @@ Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25)
 
 Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
 
-To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms on Nightmare with `?ng=2&realms=cave,forest,swamp`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), with a fixed formation or wave theme for every wave with `?formation=ambush` or `?theme=pack` (see “Rolled waves”), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
+To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms on Nightmare with `?ng=2&realms=cave,forest,swamp`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), with a fixed formation or wave theme for every wave with `?formation=ambush` or `?theme=pack` (see “Rolled waves”), with exactly these affixes on every champion with `?affix=vampiric` or `?affix=vampiric,swift` (see “Champion affixes”), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
 **Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave, boss or New Game+ tier, healing, gold, supplies and any blood boon. Battle shortcuts:
 
@@ -941,6 +970,28 @@ No wave is like the last. From wave 3 on, Baal silently rolls – without a bann
 
 On Hard the pincer strike rests in waves with an ambush. For testing, `?formation=` (`trickle`, `twin`, `surge`, `flank`, `ambush`) and `?theme=` (`ordinary`, `pack`, `strays`) fix the formation or theme of every wave (not ranked).
 
+### Champion affixes
+
+Champions bear random **affixes** – extra rules that mix with their combat role and trait. Above the health bar you can read what you face (“CHAMPION · VAMPIRIC · SWIFT”), and the champion glows in the colour of its affix, alternating if it has two.
+
+- **Normal:** from wave 6 on, one foe in every wave is a **marked champion** with one affix; from wave 21 every champion bears one.
+- **Hard:** every champion one affix, one in four two.
+- **Nightmare:** every champion two – no more, it already carries a foreign soul.
+
+| Affix | Effect | Counter |
+|---|---|---|
+| **Vampiric** | heals for twice the damage it deals you (never a ranged foe) | block or dodge |
+| **Vengeful** | bursts shortly after death like the fire imp | roll away after the killing blow |
+| **Swift** | about 30% faster, shorter wind-up | keep your distance, watch the wind-up |
+| **Ironclad** | the first three slashes glance off (little damage, no stagger); a kick or the Earthsplitter shatters the armor at once | kick |
+| **Summoner** | at half health calls two leapers of its realm (they leave no ash) | bring it down fast |
+| **Blazing** | leaves a trail of embers that sets you ablaze | don't follow it, jump |
+| **Shrouded** | every 6 s turns almost invisible for 1.5 s – but can still be hit | watch for dust and footsteps |
+| **Commanding** | nearby foes are enraged as long as it lives | fell it first |
+| **Thorned** | every slash on it costs you 2 health; kicks and skills don't | kick |
+
+Not every affix goes with every trait: no *Vengeful* with the fire death, no *Shrouded* with burrowing, no *Commanding* with the war cry, no *Vampiric* with the blood offering – on Nightmare the foreign soul the champion carries is what counts. Each affix is worth **+50% gold** and **+100 points**. The statistics count the affixed champions you slay. Bosses, bounty targets, ash walkers and the Shadow Barbarian bear no affixes.
+
 ### Blood boons
 
 After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run – New Game+ included. Every new run starts with the bare barbarian again – unless it begins in an unlocked NG+ tier with that tier's legacy. The status screen (Pause → Status) lists the boons you hold.
@@ -1062,6 +1113,13 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.7.2 – Ashes & Dreams: champion affixes
+
+- **Champion affixes:** nine random extra rules for champions – Vampiric, Vengeful, Swift, Ironclad, Summoner, Blazing, Shrouded, Commanding, Thorned – each with its own colour, a name line above the health bar and exclusions by trait.
+- Normal: a **marked champion** in every wave from wave 6; Hard: one affix, every fourth champion two; Nightmare: two.
+- Each affix +50% gold and +100 points; new statistics line “Affixed champions slain”.
+- Test parameter `?affix=`.
 
 #### v0.7.1 – Ashes & Dreams: rolled waves
 

@@ -254,9 +254,9 @@ function spillGold(g, x, y, v, max = 8) {
 
 function dropGold(g, e) {
   // Champions, das Kopfgeld-Ziel und der Schattenbarbar zahlen vierfach, der Blutmond verdoppelt alles,
-  // New Game+ zahlt mehr (NG_PLUS.gold), Geierkralle und Krähenmünze ebenso
+  // New Game+ zahlt mehr (NG_PLUS.gold), Geierkralle und Krähenmünze ebenso, jedes Champion-Affix +50 % (AFFIX.gold)
   const mult = (e.elite || e.bounty || e.duelist ? GOLD.elite : 1) * eventMod(g, 'gold') * ngOf(g.ng).gold * g.player.mods.goldMul
-    * (g.player.buffs.crowcoin ? 1.5 : 1);
+    * (g.player.buffs.crowcoin ? 1.5 : 1) * (1 + AFFIX.gold * (e.affixes ? e.affixes.length : 0));
   spillGold(g, e.x, e.y - e.h * 0.5, Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (g.wave - 1))));
   // einmalig: Hinweis, wofür das Gold gut ist
   if (!Store.get('baalbarian.goldHint', false)) {

@@ -542,6 +542,10 @@ class Enemy {
     this.poiseDecay = 0;     // verfällt, dann zählt die Folge neu
     this.poiseT = 0;         // abgeschüttelt: so lange gepanzert
     this.shrugged = false;   // gerade abgeschüttelt (liest hitEnemy in js/combat.js)
+    // Champion-Affixe (js/affixes.js)
+    this.windupMul = 1;      // Faktor auf das Ausholen (Flink)
+    this.affixes = entry.affixes && entry.affixes.length ? entry.affixes.slice() : null;
+    if (this.affixes) affixDo(this, 'setup');
   }
 
   // unberührbar: erscheint gerade oder ist abgetaucht
@@ -582,6 +586,7 @@ class Enemy {
   // gepanzert: Schwergewichte beim Angriff, im Ansturm und im Kriegsschrei (nur ein Tritt unterbricht ihn)
   armored(kind) {
     if (this.state === 'charge' || this.poiseT > 0) return true;
+    if (this.platedHit) { this.platedHit = false; return true; }   // Gepanzert (Affix): der Hieb prallt ab
     if (this.state === 'roar') return kind !== 'kick';
     return this.T.armor && (this.state === 'windup' || this.state === 'attack');
   }
@@ -628,6 +633,7 @@ class Enemy {
     const dx = p.x - this.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
     const tt = trait(this);
     if (tt && tt.update) tt.update(this, g, dt);
+    affixDo(this, 'update', g, dt);
 
     // Kopfgeld-Ziel: läuft die Zeit ab, entkommt es durch ein Portal
     this.leapT = Math.max(0, this.leapT - dt);
@@ -792,7 +798,7 @@ class Enemy {
     o = o || {};
     this.state = 'windup';
     this.special = o.special || null;
-    this.windupDur = (o.windup || this.T.windup) * eventMod(g, 'tempo');   // Blutmond: kürzeres Ausholen
+    this.windupDur = (o.windup || this.T.windup) * eventMod(g, 'tempo') * this.windupMul;   // Blutmond, Flink: kürzeres Ausholen
     this.t = this.windupDur;
     this.vx = 0;
     this.blockWait = null;
