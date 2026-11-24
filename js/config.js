@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6.10'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.6.11'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;

@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.6.10**
+Aktuelle Version: **v0.6.11**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -191,6 +191,18 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 | Schwarze Stollen | **Vharog der Ausgezehrte** – ein hagerer Dämon | Knochenschild vorn – von vorn wirkungslos. Wer ihm zu nah kommt oder im Rücken klebt, wird **weggekreischt** (raubt Ausdauer, stößt weg; rot angekündigt, die Rolle entgeht ihm). Seinem **Ansturm** im letzten Moment ausweichen (überspringen oder durchrollen): Er kracht in die Wand und ist 3 s betäubt (Schaden ×1,5). | Stalaktiten bei jedem Aufprall, Goblins, jeder zweite Ansturm prallt ab und kommt sofort zurück, das Kreischen schmerzt, Krallenhiebe schicken Bodenwellen |
 | Höllengemäuer | **Baal, der Blutgott** – drei Phasen | Auf dem Thron: Höllenkugeln **zurücktreten**, Feuersäulen, Imps und Flammenbeschwörer. | Phase 2: Schwertduell – nur ein **perfekter Block** öffnet seine Deckung (sonst 25 % Schaden). Phase 3: die wahre Gestalt, Lava kriecht von den Rändern. Das Herz trifft nur ein **Doppelsprung-Hieb** – oder ein **Erdspalter** auf die festsitzende Faust lässt es herabsinken |
 
+**Erwachte Bosse (Hart und Albtraum).** Die zweite Phase beginnt schon bei 60 % Leben (Baal: 75 % und 40 %), das Banner heißt „PHASE 2 · ERWACHT“, und jeder Boss hat einen neuen Kniff:
+
+| Boss | Erwacht-Kniff |
+|---|---|
+| Blutgötze | wirft schon in Phase 1 Stachelkugeln zwischen die Schädel – erst hinsehen, dann treten |
+| Spinnenkönigin | wo sie nach dem Sprung landet, bleibt ein Netz am Boden liegen, das verlangsamt |
+| Moorhydra | sobald der Hauptkopf aufsteigt, wächst ein vierter Nebenkopf nach |
+| Vharog | kreischt nach jedem Wandaufprall einmal, bevor die Betäubung greift – Abstand halten, dann zuschlagen |
+| Baal | schon auf dem Thron kriecht Lava von den Rändern herein, die Arena ist schmaler |
+
+**Entfesselte Bosse (nur Albtraum).** Jeder Boss außer Baal bekommt eine **dritte Phase** bei einem Viertel seines Lebens (die Moorhydra, wenn ihr Hauptkopf unter ein Viertel fällt): „ENTFESSELT“, er holt schneller aus, und das **Echo des zuletzt besiegten Bosses** kämpft im Takt des Herzschlags mit – der Blutgötze schickt Bodenwellen vom Arenarand (springen), die Spinnenkönigin Netze und die Moorhydra Giftlachen unter dich (angekündigt durch einen Warnkreis), Vharog Geröll, Baal Feuersäulen. Weil die Reiche im Albtraum gewürfelt sind, trägt derselbe Boss in jedem Lauf ein anderes Echo; der erste Boss hat kein Vorbild und erinnert sich an Baal. Baal selbst ruft in seiner letzten Gestalt **alle vier Echos** im Wechsel, je vier Herzschläge lang.
+
 ### Runenstein
 
 Nach jedem Boss – sobald Händler und Tor erscheinen – und zu Beginn jedes New Game+ setzt das Spiel einen **Runenstein** (Banner „Runenstein gesetzt“). Er sichert den Lauf: Welle, Punkte, Gold, Blutsegen, Lebensmaximum und Leben, Waren, Vorräte und Abschnitts-Vorräte. Jeder Runenstein trägt dich **zweimal** zurück, jeweils nur **einmal**:
@@ -359,6 +371,11 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.6.11 – Chronicle of Scars: Erwacht und Entfesselt
+
+- **Erwachte Bosse (Hart, Albtraum):** zweite Phase schon bei 60 % (Baal 75 % / 40 %), Banner „PHASE 2 · ERWACHT“ und je ein neuer Kniff – Stachelkugeln in Phase 1, Netz an der Landestelle, vierter Hydrakopf, Kreischen nach dem Wandaufprall, Lava schon auf dem Thron.
+- **Entfesselte Bosse (Albtraum):** dritte Phase bei einem Viertel des Lebens; das Echo des zuletzt besiegten Bosses kämpft im Herzschlag mit (Bodenwelle, Netz, Giftlache, Geröll oder Feuersäule). Baal ruft in seiner letzten Gestalt alle vier Echos im Wechsel.
 
 ### v0.6.10 – Chronicle of Scars: Baals Traum
 
@@ -592,7 +609,7 @@ Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; d
 
 ## English
 
-Current version: **v0.6.10**
+Current version: **v0.6.11**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -777,6 +794,18 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 | Black Deeps | **Vharog the Withered** – a gaunt demon | A bone shield in front – useless to attack from the front. Crowd him or cling to his back and he **shrieks** you away (drains stamina, knocks you back; warned in red, a roll slips through it). Dodge his **charge** at the last moment (jump over or roll through): he smashes into the wall and is stunned for 3 s (damage ×1.5). | Stalactites with every crash, goblins, every second charge bounces off and comes straight back, the shriek wounds, claw slams send ground waves |
 | Infernal Keep | **Baal, the Blood God** – three phases | On the throne: **kick** his hellfire orbs back, fire pillars, imps and flame conjurers. | Phase 2: a sword duel – only a **perfect block** opens his guard (25% damage otherwise). Phase 3: his true form, lava creeps in from the edges. Only a **double-jump strike** reaches the heart – or an **Earthsplitter** on his stuck fist makes it sink within reach |
 
+**Awakened bosses (Hard and Nightmare).** The second phase starts as early as 60% health (Baal: 75% and 40%), the banner reads “PHASE 2 · AWAKENED”, and every boss has a new trick:
+
+| Boss | Awakened trick |
+|---|---|
+| Blood Idol | throws spiked balls among the skulls from phase 1 on – look before you kick |
+| Brood Queen | where she lands after a leap, a web stays on the ground and slows you |
+| Mire Hydra | as soon as the great head rises, a fourth lesser head grows back |
+| Vharog | shrieks once after every crash into the wall before the stun takes hold – keep your distance, then strike |
+| Baal | lava creeps in from the edges while he is still on his throne; the arena is narrower |
+
+**Unchained bosses (Nightmare only).** Every boss except Baal gains a **third phase** at a quarter of its health (the Mire Hydra when its great head drops below a quarter): “UNCHAINED”, it winds up faster, and the **echo of the last boss you slew** fights along to the beat of the heart – the Blood Idol sends ground waves from the edge of the arena (jump), the Brood Queen webs and the Mire Hydra poison pools beneath you (announced by a warning ring), Vharog falling rock, Baal fire pillars. Since the realms are shuffled on Nightmare, the same boss carries a different echo in every run; the first boss has no forebear and remembers Baal. In his last form Baal himself calls **all four echoes** in turn, four heartbeats each.
+
 #### Runestone
 
 After every boss – as soon as the merchant and the gate appear – and at the start of every New Game+, the game raises a **runestone** (banner “Runestone raised”). It holds your run: wave, score, gold, blood boons, max and current health, wares, supplies and section supplies. Every runestone carries you back **twice**, each only **once**:
@@ -945,6 +974,11 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.6.11 – Chronicle of Scars: awakened and unchained
+
+- **Awakened bosses (Hard, Nightmare):** the second phase starts at 60% (Baal 75% / 40%), the banner reads “PHASE 2 · AWAKENED”, and each boss has a new trick – spiked balls in phase 1, a web where the queen lands, a fourth hydra head, a shriek after the wall crash, lava while Baal is still enthroned.
+- **Unchained bosses (Nightmare):** a third phase at a quarter of their health; the echo of the last boss you slew fights along on the heartbeat (ground wave, web, poison pool, falling rock or fire pillar). In his last form Baal calls all four echoes in turn.
 
 #### v0.6.10 – Chronicle of Scars: Baal's dream
 

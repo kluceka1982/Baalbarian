@@ -842,6 +842,15 @@ const I18N = {
 
     // Bosse (js/bosses.js): Name, Beiname, Taktik-Hinweis, Phasen, Abschied
     'boss.phase': 'PHASE {n}',
+    'boss.phaseAwake': 'PHASE {n} · ERWACHT',
+    'boss.unchained': 'ENTFESSELT',
+    // Entfesselt (Albtraum): das Echo des zuletzt besiegten Bosses
+    'boss.echo.ruins': 'Das Echo des Blutgötzen – Bodenwellen im Herzschlag: spring!',
+    'boss.echo.forest': 'Das Echo der Spinnenkönigin – Netze im Herzschlag',
+    'boss.echo.swamp': 'Das Echo der Moorhydra – Giftlachen im Herzschlag',
+    'boss.echo.cave': 'Das Echo Vharogs – Geröll im Herzschlag',
+    'boss.echo.hell': 'Der Traum erinnert sich an Baal – Feuersäulen im Herzschlag',
+    'boss.echo.all': 'Alle Echos kehren wieder – im Takt des Herzschlags',
     'boss.slain': 'BOSS BEZWUNGEN',
     'boss.ruins': 'DER BLUTGÖTZE',
     'boss.ruins.sub': 'Stein, der nach Opfern hungert',
@@ -1807,6 +1816,15 @@ const I18N = {
 
     // Bosses (js/bosses.js): name, epithet, tactic tip, phases, farewell
     'boss.phase': 'PHASE {n}',
+    'boss.phaseAwake': 'PHASE {n} · AWAKENED',
+    'boss.unchained': 'UNCHAINED',
+    // Unchained (Nightmare): the echo of the last boss slain
+    'boss.echo.ruins': 'The Blood Idol’s echo – ground waves on the heartbeat: jump!',
+    'boss.echo.forest': 'The Brood Queen’s echo – webs on the heartbeat',
+    'boss.echo.swamp': 'The Mire Hydra’s echo – poison pools on the heartbeat',
+    'boss.echo.cave': 'Vharog’s echo – falling rock on the heartbeat',
+    'boss.echo.hell': 'The dream remembers Baal – fire pillars on the heartbeat',
+    'boss.echo.all': 'Every echo returns – to the beat of the heart',
     'boss.slain': 'BOSS SLAIN',
     'boss.ruins': 'THE BLOOD IDOL',
     'boss.ruins.sub': 'Stone that hungers for sacrifice',

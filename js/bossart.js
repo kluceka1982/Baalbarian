@@ -947,6 +947,11 @@ function makeBossArt(H) {
   function hazard(c, h, t, warnOnly) {
     const blink = Math.floor(t * 12) % 2;
     switch (h.kind) {
+      case 'echo': {        // Echo (Entfesselt): geisterhafter Warnkreis in der Farbe des Herkunftsbosses
+        const q = clamp(h.t / BOSS_WAKE.echoWarn, 0, 1);
+        outlineRing(c, h.x, G, 50, ECHO_COL[h.echo] || '#ffffff', q, !!blink || q > 0.7);
+        break;
+      }
       case 'rubble': {
         if (h.t < 0) break;
         const q = clamp(h.t / RUBBLE.warn, 0, 1);

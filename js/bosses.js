@@ -5,6 +5,11 @@
    Kampf in einer gesperrten Arena (ein Bildschirm breit).
    Jeder Boss verlangt eine eigene Taktik und hat zwei Phasen,
    Baal im Höllengemäuer drei.
+   Ab Hart sind die Bosse erwacht (NG_PLUS.awake): frühere Phasengrenzen
+   (wake) und je ein neuer Kniff (b.awake). Im Albtraum (NG_PLUS.dream)
+   sind sie zudem entfesselt: eine dritte Phase bei BOSS_WAKE.unchain,
+   in der das Echo des zuletzt besiegten Bosses im Herzschlag mitkämpft;
+   Baal ruft in seiner letzten Phase alle vier Echos im Wechsel.
 
      ruins  – Blutgötze: nur zurückgetretene Schädel verletzen ihn
      forest – Spinnenkönigin: hängt hoch oben, nur Sprunghiebe treffen
@@ -40,6 +45,13 @@ const BOSS = {
 };
 const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'hell'];
 const bossNo = (id) => BOSS_IDS.indexOf(id) + 1;
+/* Entfesselt (Albtraum): unchain = Lebensanteil, ab dem die dritte Phase beginnt, unchainTempo = Faktor auf die Pausen
+   in dieser Phase, echoWarn = Vorwarnung (s) der Echos ohne eigene (Netz, Giftlache), rotate = so viele Herzschläge
+   ruft Baal dasselbe Echo, bevor das nächste folgt */
+const BOSS_WAKE = { unchain: 0.25, unchainTempo: 0.85, echoWarn: 0.9, rotate: 4 };
+const ECHO_ROTATION = ['ruins', 'forest', 'swamp', 'cave'];
+// Farbe der Echo-Warnkreise je Herkunft
+const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', hell: '#ff8a2a' };
 
 /* ---------------- Hilfen ---------------- */
 function bossShot(g, o) {
@@ -82,6 +94,8 @@ class Boss {
     // die Erleichterungen der Stufe Normal nur die Wellen betreffen
     const N = ngOf(g.ng);
     this.N = { ...N, hp: N.bossHp, dmg: N.bossDmg };
+    this.awake = !!N.awake;      // Hart, Albtraum: frühere Phasengrenzen und ein neuer Kniff
+    this.unchained = !!N.dream;  // Albtraum: dritte Phase mit Echo
     this.maxHp = Math.round(this.D.hp * this.N.hp);
     this.mode = 'intro'; this.t = BOSS.intro;
     this.phase = 0;
@@ -92,8 +106,16 @@ class Boss {
     this.shake = 0;
     this.D.init(this, g);
     this.hp = this.maxHp; this.hpLag = this.maxHp;
-    // Lebensgrenzen der Phasen (absolute Werte; die Hydra legt sie selbst fest)
-    if (!this.phaseHp) this.phaseHp = (this.D.phases || []).map((f) => Math.round(this.maxHp * f));
+    // Lebensgrenzen der Phasen (absolute Werte; die Hydra legt sie selbst fest); erwacht früher
+    if (!this.phaseHp) this.phaseHp = ((this.awake && this.D.wake) || this.D.phases || []).map((f) => Math.round(this.maxHp * f));
+    // Entfesselt: eine weitere Phase gegen Ende (nicht Baal – er ruft in seiner letzten Phase alle Echos)
+    this.unchainPhase = -1;
+    if (this.unchained && this.id !== 'hell') {
+      const base = this.D.unchainBase ? this.D.unchainBase(this) : this.maxHp;
+      this.phaseHp.push(Math.round(base * BOSS_WAKE.unchain));
+      this.unchainPhase = this.phaseHp.length;
+    }
+    this.echo = null; this.echoAll = false; this.echoPrev = undefined;
   }
 
   // Pausen und Ausholzeiten werden in NG+ kürzer
@@ -134,6 +156,7 @@ class Boss {
       return;
     }
     if (g.player.dead) { this.tell = null; if (this.D.idle) this.D.idle(this, g, dt); return; }
+    if (this.echo || this.echoAll) bossEcho(g, this);
     this.D.update(this, g, dt);
   }
 }
@@ -181,15 +204,67 @@ function bossClang(g, b, x, y, key) {
 function bossPhase(g, b) {
   b.phase++;
   b.mode = 'phase'; b.t = BOSS.phaseT;
-  b.act = 'idle'; b.at = 1; b.tell = null;
+  b.tell = null;
   g.arrows = g.arrows.filter((a) => !a.boss);
   g.hazards = g.hazards.filter((h) => h.kind === 'lava' || h.kind === 'crater');
-  g.banners.push({ title: tr('boss.phase', { n: fmtInt(b.phase + 1) }), sub: tr('boss.' + b.id + '.p' + (b.phase + 1)), dur: 2.4, t: 0, boss: true });
   g.hitstop = Math.max(g.hitstop, 0.15);
   addShake(g, 14);
   b.shake = 10;
   Sfx.bossPhase();
+  if (b.phase === b.unchainPhase) { bossUnchain(g, b); return; }   // Albtraum: entfesselt, das Muster bleibt
+  b.act = 'idle'; b.at = 1;
+  const title = tr(b.awake ? 'boss.phaseAwake' : 'boss.phase', { n: fmtInt(b.phase + 1) });
+  g.banners.push({ title, sub: tr('boss.' + b.id + '.p' + (b.phase + 1)), dur: 2.4, t: 0, boss: true });
   if (b.D.phase) b.D.phase(b, g);
+  // Baal im Albtraum: in seiner letzten Gestalt kehren alle Echos wieder
+  if (b.unchained && b.id === 'hell' && b.phase === b.phaseHp.length) {
+    b.echoAll = true;
+    b.N.tempo *= BOSS_WAKE.unchainTempo;
+    g.banners.push({ title: tr('boss.unchained'), sub: tr('boss.echo.all'), dur: 2.6, t: 0, boss: true });
+  }
+}
+
+/* ---------------- Entfesselt (Albtraum): das Echo des vorigen Bosses ---------------- */
+// Echo = der zuletzt besiegte Boss dieses Durchlaufs; der erste Boss hat kein Vorbild – der Traum erinnert sich an Baal
+function bossUnchain(g, b) {
+  const last = g.bossesSlain.length ? g.bossesSlain[g.bossesSlain.length - 1].id : null;
+  b.echo = last && last !== b.id && BOSS_IDS.includes(last) ? last : 'hell';
+  b.N.tempo *= BOSS_WAKE.unchainTempo;            // holt schneller aus
+  g.banners.push({ title: tr('boss.unchained'), sub: tr('boss.echo.' + b.echo), dur: 2.6, t: 0, boss: true });
+}
+
+// im Takt des Herzschlags: das Echo schickt seine Gefahr (Baal: alle vier im Wechsel)
+function bossEcho(g, b) {
+  const f = tierBeat(g.time), wrapped = f < (b.echoPrev === undefined ? f : b.echoPrev);
+  b.echoPrev = f;
+  if (!wrapped) return;
+  const id = b.echoAll ? ECHO_ROTATION[Math.floor(g.time / (TIER_BEAT * BOSS_WAKE.rotate)) % ECHO_ROTATION.length] : b.echo;
+  spawnEcho(g, b, id);
+}
+
+function spawnEcho(g, b, id) {
+  const p = g.player, px = clamp(p.x, Arena.l + 40, Arena.r - 40);
+  const dmg = (n) => Math.round(n * b.N.dmg);
+  switch (id) {
+    case 'ruins': {        // Bodenwelle vom fernen Rand – springen
+      const from = p.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
+      g.hazards.push({ kind: 'wave', x: from > 0 ? Arena.r - 30 : Arena.l + 30, dir: -from, t: 0, dmg: dmg(14) });
+      Sfx.stomp(); addShake(g, 5);
+      break;
+    }
+    case 'forest':         // Netz am Boden unter dem Barbaren
+    case 'swamp':          // Giftlache unter dem Barbaren
+      g.hazards.push({ kind: 'echo', echo: id, x: px, t: 0 });
+      Sfx.burrow();
+      break;
+    case 'cave':           // Geröll: einer auf den Barbaren, einer daneben
+      g.hazards.push({ kind: 'rubble', cave: true, x: px, t: 0, dmg: dmg(14) });
+      g.hazards.push({ kind: 'rubble', cave: true, x: clamp(px + (Math.random() < 0.5 ? -1 : 1) * rand(120, 200), Arena.l + 40, Arena.r - 40), t: -0.3, dmg: dmg(14) });
+      break;
+    default:               // 'hell' – Feuersäule unter dem Barbaren
+      g.hazards.push({ kind: 'pillar', x: px, t: 0, dmg: dmg(18) });
+      Sfx.shoot('fire');
+  }
 }
 
 // Gefolge zerfällt zu Asche – ohne Punkte, Gold, Heilung oder Todeseffekte (Imp-Explosion)
@@ -440,6 +515,17 @@ const LAVA = { min: 40, max: 230, dps: 3 };
 function updateBossHazard(g, h, dt) {
   const p = g.player;
   switch (h.kind) {
+    case 'echo':          // Echo-Warnkreis: nach BOSS_WAKE.echoWarn erscheint Netz oder Giftlache
+      if (h.t >= BOSS_WAKE.echoWarn) {
+        h.dead = true;
+        if (h.echo === 'forest') g.hazards.push({ kind: 'webzone', x: h.x, t: 0, life: 3.5 });
+        else {
+          g.hazards.push({ kind: 'puddle', x: h.x, t: 0, life: 3.5 });
+          fxBurst(g, h.x, GROUND_Y - 4, { n: 14, jx: 20, colors: ['#7ac83a', '#b8ff7a', '#3a6a1a'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 180], life: [0.3, 0.6], grav: 700 });
+          Sfx.poison();
+        }
+      }
+      break;
     case 'rubble':        // Geröll / Stalaktit: Schatten wächst, dann schlägt der Brocken ein
       if (!h.hit && h.t >= RUBBLE.warn) {
         h.hit = true;
@@ -495,12 +581,13 @@ const QUEEN = { hangY: GROUND_Y - 285, lowY: GROUND_Y - 206, groundY: GROUND_Y -
 const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reach: 270 };
 const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5,
   backMul: 0.5, wrathWind: 0.35, wrathWind2: 0.28 };   // Rückentreffer ohne Betäubung: halber Schaden, Rückhieb
-const BAAL = { seat: 0.85, throneY: GROUND_Y - 102, w: 92, h: 214, heartHi: GROUND_Y - 248, heartLo: GROUND_Y - 96, kick: 0.05 };
+const BAAL = { seat: 0.85, throneY: GROUND_Y - 102, w: 92, h: 214, heartHi: GROUND_Y - 248, heartLo: GROUND_Y - 96, kick: 0.05,
+  awakeLava: 70 };   // erwacht: Lavabreite an jedem Rand schon ab Phase 1 (px)
 
 const BOSS_DEFS = {
   /* ---------------- Blutruinen: der Blutgötze ---------------- */
   ruins: {
-    hp: 600, phases: [0.5],
+    hp: 600, phases: [0.5], wake: [0.6],
     blood: ['#6a6270', '#8a8090', '#3a3440'],
     init(b) {
       b.x = GOETZE.x; b.act = 'idle'; b.at = 1.2;
@@ -533,7 +620,8 @@ const BOSS_DEFS = {
           b.arm = Math.min(1, b.arm + dt * 2.5);
           b.tell = { x: b.x - 150, y: GROUND_Y - 330, red: false };
           if (b.at > 0) break;
-          goetzeThrow(g, b, p2 && b.throws === 1 && Math.random() < 0.45);
+          // erwacht: Stachelkugeln schon in Phase 1 – erst hinsehen, dann treten
+          goetzeThrow(g, b, p2 ? b.throws === 1 && Math.random() < 0.45 : b.awake && Math.random() < 0.3);
           b.arm = 0;
           if (--b.throws > 0) { b.at = b.cd(0.5); b.arm = 0.4; }
           else { b.act = 'idle'; b.at = b.cd(p2 ? 1.7 : 2.3); }
@@ -560,7 +648,7 @@ const BOSS_DEFS = {
 
   /* ---------------- Finsterwald: die Spinnenkönigin ---------------- */
   forest: {
-    hp: 640, phases: [0.5],
+    hp: 640, phases: [0.5], wake: [0.6],
     blood: ['#7ab03a', '#a8d84a', '#3a5a1a'],
     init(b) {
       b.x = 1160; b.y = QUEEN.hangY - 260; b.vy = 0;
@@ -684,6 +772,7 @@ const BOSS_DEFS = {
             g.rings.push({ x: b.x, t: 0, dur: 0.35, r: 100 });
             fxBurst(g, b.x, GROUND_Y, { n: 26, jx: 50, colors: ['#3a3040', '#5a5060', '#2a3a14'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 240], life: [0.3, 0.7], grav: 800 });
             addShake(g, 12); Sfx.stomp();
+            if (b.awake) g.hazards.push({ kind: 'webzone', x: b.x, t: 0, life: 3.0 });   // erwacht: Netz an der Landestelle
             b.act = 'stuck'; b.at = 1.9;
           }
           break;
@@ -709,6 +798,7 @@ const BOSS_DEFS = {
   /* ---------------- Totenmoor: die Moorhydra ---------------- */
   swamp: {
     hp: 1, phases: [],
+    unchainBase: (b) => b.main.max,     // Entfesselt: wenn der Hauptkopf unter ein Viertel fällt
     blood: ['#3a5a4a', '#5a7a5a', '#1e2e24'],
     dieT: 3.6,
     init(b) {
@@ -738,6 +828,8 @@ const BOSS_DEFS = {
       const m = b.main;
       m.alive = true; m.s = 'rise'; m.t = 1.2; m.hp = m.max;
       b.heads.forEach((h, i) => { h.s = 'down'; h.t = 5 + i * 2.5; h.alive = false; h.max = Math.round(90 * b.N.hp); });
+      // erwacht: ein vierter Nebenkopf wächst neben dem Hauptkopf nach
+      if (b.awake) b.heads.push({ ...hydraHead(825, Math.round(90 * b.N.hp), false, 0), s: 'down', t: 3.5, alive: false });
       b.strikeT = 2.4; b.breathT = 5;
     },
     update(b, g, dt) {
@@ -781,7 +873,7 @@ const BOSS_DEFS = {
 
   /* ---------------- Schwarze Stollen: Vharog der Ausgezehrte ---------------- */
   cave: {
-    hp: 860, phases: [0.5],
+    hp: 860, phases: [0.5], wake: [0.6],
     blood: ['#5a4a3a', '#3a2a20', '#1a120c'],
     init(b) {
       b.x = Arena.r + 120; b.facing = -1; b.vx = 0; b.kb = 0;
@@ -883,7 +975,12 @@ const BOSS_DEFS = {
           vharogShriek(g, b);
           break;
         case 'shriek':
-          if (b.at <= 0) { b.facing = dir; b.act = 'recover'; b.at = b.cd(0.5); }
+          if (b.at > 0) break;
+          if (b.crashShriek) {    // erwacht: erst nach dem Kreischen greift die Betäubung des Wandaufpralls
+            b.crashShriek = false;
+            b.act = 'stunned'; b.at = p2 ? 2.7 : 3.0;
+            fxText(g, b.x, GROUND_Y - VHAROG.h - 50, tr('fx.stunned'), '#ffd34a', 18, 1.4);
+          } else { b.facing = dir; b.act = 'recover'; b.at = b.cd(0.5); }
           break;
         case 'chargeWind':
           b.tell = { x: b.x, y: GROUND_Y - VHAROG.h - 30, red: true };
@@ -938,7 +1035,7 @@ const BOSS_DEFS = {
 
   /* ---------------- Höllengemäuer: Baal ---------------- */
   hell: {
-    hp: 1500, phases: [0.66, 0.33],
+    hp: 1500, phases: [0.66, 0.33], wake: [0.75, 0.4],
     blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
     dieT: 4.6,
     init(b) {
@@ -950,6 +1047,12 @@ const BOSS_DEFS = {
       b.hand = 0; b.slump = 0; b.combo = 0;
       b.fists = [{ side: -1, x: 760, y: 0, s: 'up', t: 0 }, { side: 1, x: 1160, y: 0, s: 'up', t: 0 }];
       b.lavaT = 0;
+    },
+    // erwacht: schon auf dem Thron kriecht Lava von den Rändern herein – die Arena ist schmaler
+    start(b, g) {
+      if (!b.awake || b.lavaSet) return;
+      b.lavaSet = true;
+      for (const side of [-1, 1]) g.hazards.push({ kind: 'lava', side, t: 0, w: BAAL.awakeLava, dmg: Math.round(10 * b.N.dmg) });
     },
     bbox(b) {
       if (b.form === 'warrior') {      // Baal samt den Trümmern seines Throns
@@ -993,6 +1096,7 @@ const BOSS_DEFS = {
         b.form = 'colossus'; b.act = 'idle'; b.at = 1.4; b.rise = 0; b.x = 960; b.y = GROUND_Y;
         b.slump = 0; b.lavaT = 0;
         for (const f of b.fists) { f.s = 'up'; f.t = 0; }
+        g.hazards = g.hazards.filter((h) => h.kind !== 'lava');   // erwacht lag schon Lava – die neue übernimmt
         for (const side of [-1, 1]) g.hazards.push({ kind: 'lava', side, t: 0, w: 0, dmg: Math.round(10 * b.N.dmg) });
         dissolveAdds(g);
       }
@@ -1176,6 +1280,13 @@ function vharogCrash(g, b) {
     return;
   }
   b.bounced = false;
+  // erwacht: kreischt einmal, bevor die Betäubung greift – Abstand halten, dann zuschlagen
+  if (b.awake) {
+    b.crashShriek = true;
+    b.facing = g.player.x >= b.x ? 1 : -1;
+    vharogShriekWind(b, 0.4);
+    return;
+  }
   b.act = 'stunned'; b.at = p2 ? 2.7 : 3.0;
   fxText(g, b.x, GROUND_Y - VHAROG.h - 50, tr('fx.stunned'), '#ffd34a', 18, 1.4);
 }
