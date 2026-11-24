@@ -30,6 +30,16 @@ function playerAttack(g, p, a) {
     const tt = trait(e);
     if (tt && tt.evade && tt.evade(e, g, a.type)) continue;   // Schwarzgoblin springt davon
 
+    // Schattenbarbar (js/shadow.js): sein Block hält den Hieb ab, ein Tritt bricht ihn
+    const pr = e.duelist ? e.parry(g, p, a) : null;
+    if (pr === 'blocked') continue;
+    if (pr === 'broken') {
+      hitEnemy(g, e, a.cfg.dmg, a.cfg.kb, dir, 'kick', 0.7);
+      p.gainEnergy(a.cfg.energy);
+      landed = true;
+      continue;
+    }
+
     if (e.shieldUp(p)) {
       const sx = e.x + e.facing * e.w * 0.45, sy = e.y - e.h * 0.55;
       if (a.type === 'slash') {
@@ -165,6 +175,7 @@ function killEnemy(g, e, how) {
   const tt = trait(e);
   if (tt && tt.onDeath) tt.onDeath(e, g);   // Feuerimp zerplatzt
   leaveRemains(g, e);                        // Aschenacht: Aschehäufchen oder Überreste (js/traits.js)
+  if (e.duelist) shadowSlain(g, e);          // Schattenbarbar: zusätzliche Segenswahl (js/shadow.js)
 
   // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt
   const killHeal = p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0);

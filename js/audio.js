@@ -801,6 +801,18 @@ const Sfx = (() => {
       tone({ f: 70, f2: 38, dur: 0.22, vol: 0.32, lp: 300 });
       noise({ ft: 'lowpass', f: 500, f2: 120, dur: 0.15, vol: 0.18 });
     },
+    // Schattenbarbar tritt durchs Portal: anschwellendes Rauschen, darunter ein tiefer, fallender Ton
+    shadow() {
+      noise({ ft: 'bandpass', f: 300, f2: 1400, q: 0.9, dur: 0.7, vol: 0.18, a: 0.6 });
+      tone({ type: 'sawtooth', f: 110, f2: 55, dur: 0.9, vol: 0.08, lp: 420, a: 0.3 });
+      tone({ f: 58, f2: 44, dur: 0.5, vol: 0.22, lp: 200, delay: 0.62 });
+    },
+    // Schattenbarbar fällt: zerreißender Hall, dann Stille
+    shadowFall() {
+      noise({ ft: 'highpass', f: 1800, f2: 300, dur: 0.5, vol: 0.16 });
+      tone({ type: 'sawtooth', f: 220, f2: 40, dur: 0.8, vol: 0.09, lp: 600 });
+      tone({ f: 70, f2: 30, dur: 0.6, vol: 0.2, lp: 220, delay: 0.1 });
+    },
     // Knochenwürfel rollen
     dice() {
       [0, 0.06, 0.13, 0.17, 0.24].forEach((d) => noise({ ft: 'bandpass', f: 1800 + Math.random() * 1200, q: 6, dur: 0.03, vol: 0.25, delay: d }));

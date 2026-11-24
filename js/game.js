@@ -39,7 +39,7 @@ const g = {
   eventBag: [],         // noch nicht gezogene Ereignisse dieses Laufs
   eventWave: 0,         // Welle des letzten Ereignisses
   bountyCaught: false,  // Kopfgeld-Ziel dieser Welle erlegt
-  bonusBoon: false,     // nach der Segenswahl folgt noch eine (Kopfgeld)
+  bonusBoon: false,     // nach der Segenswahl folgt noch eine (Kopfgeld; 'shadow' = Schattenbarbar erschlagen)
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
   boonT: 0,             // Wartezeit bis zur Segenswahl nach einer Welle (js/boons.js)
   boonChoices: null, boonSel: 0, boonRare: false,
@@ -108,6 +108,7 @@ const g = {
   realmOrder: null,     // Baals Traum: gewürfelte Reihenfolge der Reiche (js/biomes.js), sonst null
   soulSwap: null,       // Baals Traum: Gegnertyp → Typ, dessen Eigenheit er trägt (js/traits.js), sonst null
   soulSeen: {},         // Baals Traum: Typen, deren fremde Seele die Rune schon gezeigt hat
+  shadowDone: {},       // Baals Traum: Reiche, in denen der Schattenbarbar schon auftrat (js/shadow.js)
   boltFlash: 0,         // Aufblitzen beim Blitzschlag
   pincerT: 0,           // Abklingzeit bis zum nächsten Zangenschlag
   takeToken(e) {
@@ -122,7 +123,7 @@ const g = {
     // Zange: greift auf dieser Seite schon ein Nahkämpfer an und wartet drüben einer, geht das Token dorthin
     if (!e.T.ranged && !e.bounty) {
       const px = this.player.x, side = e.x >= px ? 1 : -1;
-      const melee = (o) => o !== e && !o.dead && !o.bounty && !o.T.ranged;
+      const melee = (o) => o !== e && !o.dead && !o.bounty && !o.duelist && !o.T.ranged;   // der Schatten kämpft außerhalb des Pools
       const busyHere = this.enemies.some((o) => melee(o) && o.hasToken && (o.x >= px ? 1 : -1) === side);
       if (busyHere && this.enemies.some((o) => melee(o) && !o.hasToken && o.state === 'move' && (o.x >= px ? 1 : -1) !== side)) return false;
     }
@@ -575,7 +576,7 @@ function resetRun(tier = 0) {
   g.newRecord = false;
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || START_SHADOW > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   rollDream();
@@ -646,6 +647,8 @@ const START_CREDITS = urlInt('credits', 0, 2, 0);
 const START_AI = urlInt('ai', 0, NG_MAX, -1);
 // ?ashen=1: jeder gewöhnliche Gegner hinterlässt ein Aschehäufchen (wirkt nur in Hart, z. B. ?ng=1&ashen=1)
 const START_ASHEN = urlInt('ashen', 0, 1, 0);
+// ?shadow=1: der Schattenbarbar schon in der ersten Welle (in jeder Stufe), danach je Reich wie im Albtraum
+const START_SHADOW = urlInt('shadow', 0, 1, 0);
 // Baals Traum (nur Albtraum): ?realms=cave,forest,swamp legt die mittleren drei Reiche fest,
 // ?soul=ghoul:drowned,brute:demon die fremden Seelen (Typ:Spender, gleiche Kampfrolle)
 const START_REALMS = (() => {
@@ -668,6 +671,7 @@ const START_SOULS = (() => {
 // Baals Traum würfeln (beim Beginn eines Laufs bzw. einer Stufe): Reichsfolge und fremde Seelen – nur im Albtraum
 function rollDream() {
   g.soulSeen = {};
+  g.shadowDone = {};
   if (!ngOf(g.ng).dream) { g.realmOrder = null; g.soulSwap = null; return; }
   g.realmOrder = START_REALMS || shuffleRealms();
   g.soulSwap = Object.assign(rollSouls(), START_SOULS || {});
@@ -684,6 +688,11 @@ function startWave(n, intro) {
   const ev = waveEvent(g);
   g.diff = ev && ev.diff ? ev.diff(waveDifficulty(n, g.ng)) : waveDifficulty(n, g.ng);
   g.queue = buildWave(n, ev, g.ng);
+  // Baals Traum: der Schattenbarbar tritt mitten in der Welle durch ein Portal (js/shadow.js)
+  if (shadowDue(n)) {
+    g.shadowDone[biomeFor(n).id] = true;
+    g.queue.splice(Math.floor(g.queue.length / 2), 0, { type: 'shadow', shadow: true });
+  }
   g.bountyCaught = false;
   g.waveDamaged = false;
   g.pincer = null; g.pincerT = PINCER.first;   // Zangenschlag (Hart): nicht gleich zu Beginn
@@ -790,11 +799,11 @@ function chooseBoon(i) {
   fxText(g, tx, p.y - 128, tr('boon.' + id + '.desc', BOONS[id].desc()), '#e8d8b8', 12, 2.2);
   // Kopfgeld erlegt: gleich noch eine (gewöhnliche) Segenswahl
   if (g.bonusBoon) {
+    g.boonExtra = g.bonusBoon === 'shadow' ? 'shadow' : true;   // Untertitel der Segenswahl nennt Kopfgeld oder Schatten
     g.bonusBoon = false;
     g.boonRare = false;
     g.boonChoices = Boons.roll(p, false);
     g.boonSel = 0;
-    g.boonExtra = true;          // Untertitel der Segenswahl nennt das Kopfgeld
     setState('BOON');
     return;
   }
@@ -1073,6 +1082,11 @@ function updateShop() {
 
 function spawnEnemy(entry) {
   const p = g.player;
+  if (entry.shadow) {          // Schattenbarbar: auf der Seite gegenüber dem Barbaren, im Bild
+    const s = p.x < g.cam.x + VIEW_W / 2 ? 1 : -1;
+    spawnShadow(g, clamp(p.x + s * 300, g.cam.x + 60, g.cam.x + VIEW_W - 60));
+    return;
+  }
   // bevorzugt auf der Seite mit weniger Nahkämpfern, damit sie den Barbaren in die Zange nehmen
   let left = 0, right = 0;
   for (const o of g.enemies) if (!o.dead && !o.T.ranged) { if (o.x < p.x) left++; else right++; }

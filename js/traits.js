@@ -73,7 +73,7 @@ const SHARP = {
 function offerTarget(g, e) {
   let best = null, bd = AWAKE.offerReach;
   for (const o of g.enemies) {
-    if (o === e || o.dead || o.bounty || o.hp >= o.maxHp) continue;
+    if (o === e || o.dead || o.bounty || o.duelist || o.hp >= o.maxHp) continue;
     const d = Math.abs(o.x - e.x);
     if (d < bd) { bd = d; best = o; }
   }
@@ -248,7 +248,7 @@ function updateHazards(g, dt) {
 
 // Tod eines Wellengegners: Aschehäufchen (Hart) oder Überreste (sobald die Eigenheiten erwacht sind)
 function leaveRemains(g, e) {
-  if (g.stage !== 'wave' || g.boss || e.bounty || e.ashen) return;
+  if (g.stage !== 'wave' || g.boss || e.bounty || e.ashen || e.duelist) return;
   const N = ngOf(g.ng);
   if (!e.elite && N.ashen > 0 && (START_ASHEN || Math.random() < N.ashen)) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: true });
   else if (N.awake) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: false, life: ASH.remains });

@@ -852,7 +852,7 @@ class Enemy {
 const MOB_STATES = { move: true, recover: true, stagger: true, windup: true };
 function separateEnemies(g, dt) {
   const p = g.player;
-  const list = g.enemies.filter((e) => !e.dead && !e.bounty && MOB_STATES[e.state] && e.y >= GROUND_Y - 1);
+  const list = g.enemies.filter((e) => !e.dead && !e.bounty && !e.duelist && MOB_STATES[e.state] && e.y >= GROUND_Y - 1);
   const step = MOB.push * dt;
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
@@ -905,7 +905,7 @@ function updatePincer(g, dt) {
   // je Seite der nächste lauernde Nahkämpfer
   let left = null, right = null;
   for (const e of g.enemies) {
-    if (e.dead || e.bounty || e.T.ranged || e.state !== 'move' || e.hasToken || e.cooldown > 0 || e.feeding || !e.onScreen(g)) continue;
+    if (e.dead || e.bounty || e.duelist || e.T.ranged || e.state !== 'move' || e.hasToken || e.cooldown > 0 || e.feeding || !e.onScreen(g)) continue;
     const d = Math.abs(e.x - p.x);
     if (d > e.waitDist + 60) continue;
     if (e.x < p.x) { if (!left || d < Math.abs(left.x - p.x)) left = e; }

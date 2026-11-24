@@ -221,6 +221,9 @@ function bossPhase(g, b) {
     b.echoAll = true;
     b.N.tempo *= BOSS_WAKE.unchainTempo;
     g.banners.push({ title: tr('boss.unchained'), sub: tr('boss.echo.all'), dur: 2.6, t: 0, boss: true });
+    // und der Schattenbarbar tritt ein letztes Mal an seine Seite (js/shadow.js), mit Wirbel
+    const p = g.player;
+    spawnShadow(g, p.x < (Arena.l + Arena.r) / 2 ? Arena.r - 120 : Arena.l + 120, { realm: 'hell', whirl: true, hpMul: SHADOW.baalHp });
   }
 }
 

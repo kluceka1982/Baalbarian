@@ -213,6 +213,7 @@ const Render = (() => {
       moonGlow: makeGlow(120, 120, [[0, '#ff3a28', 0.35], [0.5, '#c81414', 0.12], [1, '#8a0a0a', 0]], 5),
       redAura: makeGlow(100, 100, [[0, '#ff1e14', 0.8], [0.5, '#ff1e14', 0.3], [1, '#ff1e14', 0]], 5),
       portal: makeGlow(44, 44, [[0, '#aa50e6', 0.6], [0.5, '#6428a0', 0.25], [1, '#3c1464', 0]], 5),
+      darkPortal: makeGlow(44, 44, [[0, '#e6283a', 0.55], [0.5, '#8a0a1e', 0.25], [1, '#3c0a14', 0]], 5),   // Schattenbarbar
       titleGlow: makeGlow(330, 70, [[0, '#c81914', 0.55], [0.6, '#8c0c10', 0.2], [1, '#5a0a0a', 0]], 5),
       fireGlow: makeGlow(40, 40, [[0, '#ff8a32', 0.5], [0.5, '#ff5a1e', 0.18], [1, '#ff3c14', 0]], 5),
       venomGlow: makeGlow(30, 30, [[0, '#9aff5a', 0.35], [1, '#5ac83a', 0]], 4),
@@ -671,7 +672,7 @@ const Render = (() => {
       const q = po.t / po.dur;
       const a = Math.sin(Math.min(1, q) * Math.PI);
       const hh = po.h * 0.75 + 24, cy = GROUND_Y - hh / 2 - 2;
-      glow(c, L.portal, po.x, cy, 88, 88 * hh / 60, a);
+      glow(c, po.dark ? L.darkPortal : L.portal, po.x, cy, 88, 88 * hh / 60, a);
       c.save();
       c.globalAlpha = stepA(0.8 * a);
       pixEllipse(c, po.x, cy, 11 * a, hh * 0.42, '#08040e');
@@ -1194,6 +1195,7 @@ const Render = (() => {
   }
 
   function drawEnemy(c, e, t) {
+    if (e.duelist) { drawShadow(c, e, t); return; }   // Schattenbarbar: Bilder des Barbaren
     // Moorleiche abgetaucht: nur ein dunkler, wandernder Fleck im Boden (Blasen sind Partikel)
     if (e.state === 'submerged') {
       pixEllipse(c, e.x, GROUND_Y + 2, e.w * 0.6, 5, 'rgba(10,20,14,0.55)');
@@ -1245,6 +1247,67 @@ const Render = (() => {
       else drawSpriteAt(c, s, e.x, e.y);
     }
     drawEnemyFx(c, e);
+  }
+
+  /* Schattenbarbar (Baals Traum, js/shadow.js): die Bilder des gewählten Barbaren, schwarz getönt, mit rot glühenden
+     Augen und schwarzroter Hiebspur. Er trägt dieselben Zustandsfelder wie der Barbar, daher dieselbe Bildwahl. */
+  function shadowTrail(c, cx, cy, a0, a1, alpha, rad) {
+    if (a1 <= a0 || alpha <= 0) return;
+    const al = stepA(alpha, 3);
+    c.save(); c.lineCap = 'butt';
+    c.strokeStyle = `rgba(14,2,8,${0.7 * al})`; c.lineWidth = 24;
+    c.beginPath(); c.arc(cx, cy, rad, a0, a1); c.stroke();
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = `rgba(200,20,40,${0.45 * al})`; c.lineWidth = 8;
+    c.beginPath(); c.arc(cx, cy, rad + 10, a0 + (a1 - a0) * 0.1, a1); c.stroke();
+    c.strokeStyle = `rgba(255,90,90,${0.9 * al})`; c.lineWidth = 3;
+    c.beginPath(); c.arc(cx, cy, rad + 16, a0 + (a1 - a0) * 0.25, a1); c.stroke();
+    c.restore();
+  }
+  function drawShadow(c, e, t) {
+    shadow(c, e.x, e.w * 0.6, GROUND_Y - e.y);
+    const sp = e.def.sprite, a = e.spawnAlpha;
+    const tell = e.state === 'windup' && e.unblockable;     // Wirbel kündigt sich an: rot pulsierend
+    // dunkler Schein, beim Ausholen des Wirbels rot
+    if (tell) glow(c, L.redAura, e.x, e.y - e.h / 2, e.h * 1.5, e.h * 1.5, (0.7 + 0.3 * Math.sin(t * 20)) * a);
+    if (e.dodge) e.dodge.trail.forEach((gh, i) => drawSpriteDissolve(c, Sprites.get(sp, rollFrame(gh.q), { flip: e.dodge.dir < 0, pal: 'shadowRim' }), gh.x, gh.y, (0.18 + 0.12 * i) * a));
+    const frame = e.state === 'salute' ? 'slashWind' : e.state === 'stagger' ? 'hurt' : playerFrame(e, t);
+    const o = { flip: e.facing < 0, pal: 'shadow', white: e.flash > 0 };
+    const s = Sprites.get(sp, frame, o), r = Sprites.get(sp, frame, { flip: o.flip, pal: 'shadowRim' });
+    // tiefroter Umriss: die Silhouette um ein Bildpixel versetzt rundherum, darüber die schwarze Gestalt
+    for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) {
+      if (a < 1) drawSpriteDissolve(c, r, e.x + ox, e.y + oy, a); else drawSpriteAt(c, r, e.x + ox, e.y + oy);
+    }
+    if (a < 1) drawSpriteDissolve(c, s, e.x, e.y, a); else drawSpriteAt(c, s, e.x, e.y);
+    // rot glühende Augen (nur aufrecht – in Rolle, Wirbel und Tritt nicht)
+    const upright = !e.dodge && !e.whirl && e.state !== 'stagger' && !(e.attack && e.attack.type === 'kick');
+    if (upright && a > 0.5) {
+      const ey = snap(e.y - (e.blocking ? 66 : 70)), ex = snap(e.x + e.facing * 6);
+      glow(c, L.redAura, ex, ey, 14, 10, 0.35 + 0.15 * Math.sin(t * 6));
+      box(c, ex - 1, ey, 2, 2, '#ff3a2a'); box(c, ex + e.facing * 5 - 1, ey, 2, 2, '#ff3a2a');
+    }
+    // Hiebspur, Wirbelring, Blockschild – wie beim Barbaren, aber schwarzrot
+    const P = playerPose(e, t);
+    c.save();
+    c.translate(snap(e.x), snap(e.y));
+    c.scale(e.facing, 1);
+    if (e.whirl) {
+      const w = e.whirl.t * 26;
+      shadowTrail(c, 0, -42, w - 2.4, w, 1, 62);
+      shadowTrail(c, 0, -42, w + Math.PI - 2.4, w + Math.PI, 0.8, 62);
+    }
+    if (P.trail) shadowTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA, e.def.trail.rad);
+    if (e.blocking) {
+      const pf = e.perfectFlash > 0, bf = e.blockFlash > 0;
+      const rgb = pf ? '255,200,200' : '220,40,60';
+      const al = pf ? 1 : bf ? 0.8 : (Math.floor(t * 8) % 2 ? 0.45 : 0.32);
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = `rgba(${rgb},${al * 0.16})`;
+      c.beginPath(); c.moveTo(4, -46); c.arc(4, -46, 40, -1.2, 1.2); c.closePath(); c.fill();
+      c.strokeStyle = `rgba(${rgb},${al})`; c.lineWidth = pf ? 6 : 4;
+      c.beginPath(); c.arc(4, -46, 40, -1.2, 1.2); c.stroke();
+    }
+    c.restore();
   }
 
   // Rune der fremden Seele: ein schwebendes Zeichen aus Strichen (Raute mit Kreuz), leicht pulsierend
@@ -1309,13 +1372,14 @@ const Render = (() => {
     }
     if ((e.hpShowT > 0 || e.elite) && e.state !== 'spawn' && !hidden) {
       if (!e.elite && e.hpShowT < 0.5 && Math.floor(t * 12) % 2) return;   // Ausblenden durch Blinken
-      const w = e.elite ? 64 : 36, x = snap(e.x - w / 2), y = snap(e.y - e.h - 12);
+      const w = e.elite || e.duelist ? 64 : 36, x = snap(e.x - w / 2), y = snap(e.y - e.h - (e.duelist ? 22 : 12));
       box(c, x - 2, y - 2, w + 4, 8, INK);
       box(c, x, y, w, 4, '#3a0c10');
       const fw = snap(w * clamp(e.hp / e.maxHp, 0, 1));
       box(c, x, y, fw, 4, e.elite ? '#ff7a2a' : '#c8302a');
       box(c, x, y, fw, 2, e.elite ? '#ffb060' : '#ff6a50');
       if (e.elite) text(c, tr('hud.champion'), e.x, y - 6, { scale: 1, color: '#ffb35a' });
+      else if (e.duelist) text(c, tr('hud.shadow'), e.x, y - 6, { scale: 1, color: '#ff6a6a' });
     }
   }
 
@@ -2718,7 +2782,7 @@ const Render = (() => {
     const p = g.player, choices = g.boonChoices || [], rare = g.boonRare;
     text(c, tr('boon.title'), VIEW_W / 2, 148, { scale: 4, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, 162, 180);
-    const sub = g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
+    const sub = g.boonExtra === 'shadow' ? 'boon.subShadow' : g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
     text(c, tr(sub), VIEW_W / 2, 190, { scale: 2, color: g.boonExtra ? '#ffd34a' : rare ? '#ffd34a' : '#d0c0a8' });
 
     const GOLD = ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40'];
@@ -3475,13 +3539,24 @@ const Render = (() => {
     text(c, tr('stats.baalTiers', { list: parts.join('  ·  ') }), lx + lw / 2, by, { scale: 1, baseline: 'middle', color: '#c8b8a0' });
   }
 
-  // Bestiarium: je Abschnitt seine vier Gegner – erschlagen, Champions, hat dich getötet; nie begegnete als „???“
+  // Bestiarium: je Abschnitt seine vier Gegner – erschlagen, Champions, hat dich getötet; nie begegnete als „???“.
+  // Unter den Reichen der rechten Spalte: Baals Traum mit dem Schattenbarbaren (js/shadow.js)
   function drawStatsBestiary(c, S, lx, y0, lw) {
     const gap = 40, cw = Math.floor((lw - gap) / 2), RH = 16;
     const split = Math.ceil(BIOMES.length / 2);
     for (let col = 0; col < 2; col++) {
       const x = lx + col * (cw + gap);
       const cx = { kills: x + cw - 156, champs: x + cw - 82, slew: x + cw - 6 };
+      // eine Gegnerzeile: Name (nie begegnet: „???“), erschlagen, Champions, hat dich getötet
+      const row = (type, y, i) => {
+        const f = S.foe[type], met = f.kills > 0 || f.slew > 0;
+        if (i % 2 === 0) fill(c, x, y - 7, cw, 14, '#1e1628');
+        text(c, met ? tr('enemy.' + type) : tr('stats.unknown'), x + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: met ? '#d0c0a8' : '#5a5060' });
+        statsVal(c, statsFmt('int', f.kills), cx.kills, y, 1);
+        statsVal(c, statsFmt('int', f.champs), cx.champs, y, 1);
+        const sl = statsFmt('int', f.slew);
+        text(c, sl, cx.slew, y, { scale: 1, align: 'right', baseline: 'middle', color: statsNone(sl) ? '#6a6070' : '#ff8a6a' });
+      };
       // Spaltenköpfe
       text(c, tr('stats.col.foe'), x + 6, y0 - 6, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
       for (const [k, cxx] of Object.entries(cx)) text(c, tr('stats.col.' + k), cxx, y0 - 6, { scale: 1, align: 'right', baseline: 'middle', color: '#9a8fa0' });
@@ -3490,17 +3565,13 @@ const Render = (() => {
       for (const B of BIOMES.slice(col * split, col * split + split)) {
         text(c, tr('biome.' + B.id), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
         y += RH;
-        ROLES.forEach((role, i) => {
-          const type = B.roster[role], f = S.foe[type], met = f.kills > 0 || f.slew > 0;
-          if (i % 2 === 0) fill(c, x, y - 7, cw, 14, '#1e1628');
-          text(c, met ? tr('enemy.' + type) : tr('stats.unknown'), x + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: met ? '#d0c0a8' : '#5a5060' });
-          statsVal(c, statsFmt('int', f.kills), cx.kills, y, 1);
-          statsVal(c, statsFmt('int', f.champs), cx.champs, y, 1);
-          const sl = statsFmt('int', f.slew);
-          text(c, sl, cx.slew, y, { scale: 1, align: 'right', baseline: 'middle', color: statsNone(sl) ? '#6a6070' : '#ff8a6a' });
-          y += RH;
-        });
+        ROLES.forEach((role, i) => { row(B.roster[role], y, i); y += RH; });
         y += 6;
+      }
+      if (col === 1) {
+        text(c, tr('stats.dream'), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ff6a6a' });
+        y += RH;
+        row('shadow', y, 0);
       }
     }
   }

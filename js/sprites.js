@@ -61,6 +61,25 @@ const Sprites = (() => {
     return cv;
   }
 
+  // Schattenbarbar (Baals Traum): fast schwarz, nur ein Hauch der Zeichnung bleibt (shadow);
+  // dazu eine tiefrote Silhouette (shadowRim), die um ihn herum als Umriss gezeichnet wird
+  function shade(src) {
+    const cv = canvas(src.width, src.height), c = cv.getContext('2d');
+    c.drawImage(src, 0, 0);
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = 'rgba(12,4,10,0.86)';
+    c.fillRect(0, 0, cv.width, cv.height);
+    return cv;
+  }
+  function rim(src) {
+    const cv = canvas(src.width, src.height), c = cv.getContext('2d');
+    c.drawImage(src, 0, 0);
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = '#8a0c1e';
+    c.fillRect(0, 0, cv.width, cv.height);
+    return cv;
+  }
+
   function addSheet(type, pal, img) {
     const S = sheets[type], m = S.m;
     const need = [m.cols * m.cell[0], Math.ceil(m.frames.length / m.cols) * m.cell[1]];
@@ -107,6 +126,8 @@ const Sprites = (() => {
     if (!f || !f.pal.normal) return null;
     const i = o.flip ? 1 : 0;
     if (o.pal === 'ash' && !f.pal.ash) f.pal.ash = f.pal.normal.map(ash);   // erst bei Bedarf erzeugt
+    if (o.pal === 'shadow' && !f.pal.shadow) f.pal.shadow = f.pal.normal.map(shade);
+    if (o.pal === 'shadowRim' && !f.pal.shadowRim) f.pal.shadowRim = f.pal.normal.map(rim);
     const cv = o.white ? f.white[i] : (f.pal[o.pal] || f.pal.normal)[i];
     const [fx, fy] = S.m.foot;
     return { cv, ax: o.flip ? S.m.cell[0] - 1 - fx : fx, ay: fy };

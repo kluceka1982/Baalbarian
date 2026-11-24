@@ -11,7 +11,7 @@
    ========================================================= */
 
 const GOLD = {
-  role: { lunger: 2, guard: 3, ranged: 3, heavy: 6 },   // Grundwert je Kampfrolle
+  role: { lunger: 2, guard: 3, ranged: 3, heavy: 6, duelist: SHADOW.gold },   // Grundwert je Kampfrolle (duelist = Schattenbarbar)
   elite: 4,              // Champions zahlen vierfach
   perWave: 0.04,         // +4 % je Welle
   magnet: 120,           // ab dieser Entfernung fliegen Münzen zum Barbaren
@@ -249,9 +249,9 @@ function spillGold(g, x, y, v, max = 8) {
 }
 
 function dropGold(g, e) {
-  // Champions und das Kopfgeld-Ziel zahlen vierfach, der Blutmond verdoppelt alles,
+  // Champions, das Kopfgeld-Ziel und der Schattenbarbar zahlen vierfach, der Blutmond verdoppelt alles,
   // New Game+ zahlt mehr (NG_PLUS.gold), Geierkralle und Krähenmünze ebenso
-  const mult = (e.elite || e.bounty ? GOLD.elite : 1) * eventMod(g, 'gold') * ngOf(g.ng).gold * g.player.mods.goldMul
+  const mult = (e.elite || e.bounty || e.duelist ? GOLD.elite : 1) * eventMod(g, 'gold') * ngOf(g.ng).gold * g.player.mods.goldMul
     * (g.player.buffs.crowcoin ? 1.5 : 1);
   spillGold(g, e.x, e.y - e.h * 0.5, Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (g.wave - 1))));
   // einmalig: Hinweis, wofür das Gold gut ist

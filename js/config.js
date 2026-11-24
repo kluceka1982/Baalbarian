@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6.11'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.6.12'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -369,6 +369,34 @@ const ENEMY_TYPES = {
     windup: 0.58, active: 0.15, recover: 1.0, score: 500, kbResist: 0.28, armor: true,
     blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
   },
+
+  /* ---- Baals Traum (Albtraum): der Schattenbarbar, ein Abbild des gewählten Barbaren (js/shadow.js) ----
+     Leben, Schaden, Reichweite und Tempo setzt die Klasse Shadow aus SHADOW und dem Reich; hier nur Maße und Punkte */
+  shadow: {
+    role: 'duelist', walkFps: 0,
+    hp: 1, dmg: 1, speed: 1, w: PLAYER.w, h: PLAYER.h, reach: ATTACKS.slash.reach,
+    windup: 0.34, active: 0.08, recover: 0.4, score: 800, kbResist: 0.7,
+    blood: ['#1a0a12', '#5a0a1a', '#0a0408'],
+  },
+};
+
+/* Der Schattenbarbar (Baals Traum, js/shadow.js): einmal je Reich ab dem zweiten in Abschnittswelle 3 oder 4
+   (sonst 5), nie zusammen mit Duell, Kopfgeld oder Nebel; ein letztes Mal an Baals Seite in dessen letzter Gestalt.
+   hp/dmg = Faktor auf Leben bzw. Hiebschaden des Schildträgers seines Reichs (samt Wellenwerten; 1,6 = wie ein Champion),
+   kick/whirl = Schaden von Tritt bzw. Wirbeltreffer (Anteil des Hiebs), tell = so viel länger (s) holt er aus als der
+   Barbar, recovery = Faktor auf die Erholung, speed = Lauftempo (Anteil des Barbaren), rise = Erscheinen (s),
+   block/roll = Chance, einen Angriff des Barbaren zu blocken bzw. ihm auszurollen, perfect = so lange (s) nach dem Heben
+   ist sein Block perfekt: der Barbar taumelt daze s, der Schatten kontert mit quick × Ausholen; guard = so lange hält er
+   den Block, space = so viel Abstand (px) über die Reichweite hinaus hält er zwischen zwei Angriffen, cd = Pause dazwischen,
+   kickMix = Anteil der Tritte, dash = Tempo beim Nachsetzen in eine Lücke, rollCd = Abklingzeit der Rolle,
+   escape = nach so vielen Treffern in Folge rollt er heraus, kickStamina/kickDaze = sein Tritt gegen einen Blockenden,
+   whirlFirst/whirlCd/whirlTell/whirlReach = Wirbel (Höllengemäuer und Baal), salute = Gruß in der Atempause (s),
+   gold = Grundwert der Münzen (× GOLD.elite wie ein Champion), baalHp = Faktor auf sein Leben an Baals Seite */
+const SHADOW = {
+  hp: 1.6, dmg: 1, kick: 0.45, whirl: 0.8, tell: 0.24, recovery: 1.5, speed: 0.92, rise: 1.0,
+  block: 0.45, roll: 0.15, perfect: 0.16, daze: 0.4, quick: 0.6, guard: 0.7, space: 40, cd: [0.6, 1.1], kickMix: 0.2,
+  dash: 1.5, rollCd: 1.4, escape: 2, kickStamina: 50, kickDaze: 0.3,
+  whirlFirst: 4, whirlCd: 9, whirlTell: 0.55, whirlReach: 130, salute: 0.9, gold: 4, baalHp: 0.5,
 };
 
 // Begehbarer Bereich: sonst die ganze Arena, im Bosskampf ein gesperrter Bildschirm (js/bosses.js).
@@ -390,21 +418,22 @@ const Arena = {
    ai = Abweichungen der Gegner-KI von AI_BASE (siehe unten),
    awake = Eigenheiten erwacht: die Blutruinen haben eigene, alle anderen eine verschärfte Stufe (js/traits.js),
    ashen = Chance auf ein Aschehäufchen je erschlagenem Gegner (Aschenacht, ASH), bolts = Blitzschlag statt Wetterleuchten (BOLT),
-   dream = Baals Traum (Albtraum): gewürfelte Reichsfolge, fremde Seelen, Pulshieb und Albdruck (DREAM) */
+   dream = Baals Traum (Albtraum): gewürfelte Reichsfolge, fremde Seelen, Pulshieb und Albdruck (DREAM),
+   shadow = der Schattenbarbar tritt in jedem Reich ab dem zweiten auf (SHADOW, js/shadow.js) */
 const NG_MAX = 2;
 const NG_PLUS = [
   { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
     bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
-    awake: false, ashen: 0, bolts: false, dream: false,
+    awake: false, ashen: 0, bolts: false, dream: false, shadow: false,
     ai: { relief: 2.5, lowHp: 0.35, dominate: 20, wait: [0.5, 1.1], heavyUnblock: 0.15, rollWindow: 0.25,
           backShot: 0.4, stagger: 0.45, spawnBias: 0.6 } },
   { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5,
     bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
-    awake: true, ashen: 0.3, bolts: true, dream: false,
+    awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false,
     ai: { pincer: 12 } },
   { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
     bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
-    awake: true, ashen: 0, bolts: false, dream: true,
+    awake: true, ashen: 0, bolts: false, dream: true, shadow: true,
     ai: { relief: 1.2, lowHp: 0.2, dominate: 12, wait: [0.3, 0.6], heavyUnblock: 0.35, rollWindow: 0.45,
           backShot: 0.9, stagger: 0.25, spawnBias: 0.85, beat: 0.3 } },
 ];
