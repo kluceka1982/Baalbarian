@@ -2174,7 +2174,7 @@ const Render = (() => {
     fill(c, kx, ky, kw, kh, '#1a1008');
     if (ready) fill(c, kx, ky, kw, kh, blink(t, 1.2, 0.5) ? '#ffd34a' : '#ffb030');
     else bar(c, kx, ky, kw, kh, kq, ['#d8c8a8', '#a89070', '#786048']);
-    text(c, tr('hud.smash'), kx + kw + 10, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: ready ? '#ffd34a' : '#8a7f70' });
+    const smashR = kx + kw + 10 + text(c, tr('hud.smash'), kx + kw + 10, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: ready ? '#ffd34a' : '#8a7f70' });
 
     // Gold und Vorräte vom Händler
     const iy = sy + sh + 20;
@@ -2223,7 +2223,12 @@ const Render = (() => {
     let hy = 72;
     if (g.boss) drawBossBar(c, g, t);
     if (g.event) { text(c, eventIds(g).map((id) => tr('event.' + id)).join(' + '), VIEW_W / 2, hy, { scale: 1, color: EVENT_COLOR }); hy += 16; }
-    if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, hy, { scale: 1, color: '#c87a5a' });
+    if (g.practice) {
+      // liegt die Zeile auf Höhe der Erdspalter-Beschriftung (unter einem Ereignis), rückt sie rechts daran vorbei
+      const pt = tr('hud.practice'), pw = measure(c, pt, 1);
+      const px = Math.abs(hy - (sy + sh / 2)) < 12 ? Math.max(VIEW_W / 2, smashR + 16 + pw / 2) : VIEW_W / 2;
+      text(c, pt, px, hy, { scale: 1, color: '#c87a5a' });
+    }
     // Developer-Modus (js/dev.js): aktive Cheats ganz oben, über der Wellenzeile
     if (Dev.on) {
       const parts = Dev.hudParts();
