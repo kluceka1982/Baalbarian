@@ -10,7 +10,7 @@
    Schalter und Tempo werden unter baalbarian.dev gemerkt (überleben ein Neuladen).
    ========================================================= */
 
-const DEV_TABS = ['combat', 'flow', 'supplies'];
+const DEV_TABS = ['combat', 'flow', 'supplies', 'chance'];
 const DEV_FLAGS = ['god', 'oneHit', 'stamina', 'rage', 'hitbox', 'fps'];
 const DEV_CHEATS = ['god', 'oneHit', 'stamina', 'rage'];   // machen den Lauf zum Testlauf
 const DEV_GOLD = 500;
@@ -22,7 +22,7 @@ const Dev = {
   god: false, oneHit: false, stamina: false, rage: false, hitbox: false, fps: false,
   speedI: DEV_SPEEDS.indexOf(1),
   tab: 0, from: 'PLAYING',
-  waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0,
+  waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0, incidentSel: 0, propSel: 0, affixSel: 0,
   fpsN: 0, fpsT: 0, fpsVal: 0,
 
   get speed() { return this.on ? DEV_SPEEDS[this.speedI] : 1; },
@@ -175,6 +175,54 @@ const Dev = {
     startWave(1, 1.2);
   },
 
+  /* ---------- Zufall in den Wellen (docs/zufalls-wellen.md) ---------- */
+  // nur mitten in einer Welle (kein Boss, kein Händler, keine Segenswahl)
+  inWave() {
+    if (this.alive() && g.stage === 'wave' && !g.boss && !g.gate && !(g.boonT > 0)) return true;
+    Sfx.denied(); this.toast('dev.toast.noWave');
+    return false;
+  },
+  // Zwischenfall sofort auslösen, auch außerhalb seines Reichs
+  incident(id) {
+    if (!this.inWave()) return;
+    this.taint();
+    g.incident = { id, at: 0, total: Math.max(1, g.queue.length + g.enemies.length), done: false };
+    fireIncident(g, g.incident);
+    this.close();
+  },
+  // Arena-Objekt eine Armlänge vor dem Barbaren aufstellen
+  prop(id) {
+    if (!this.inWave()) return;
+    const p = g.player;
+    this.taint();
+    g.props.push(newProp(id, clamp(p.x + (p.facing || 1) * 110, Arena.l + 40, Arena.r - 40)));
+    g.propLabelT = PROP.label;
+    this.close();
+  },
+  // Affix an den nächsten Gegner (er wird zum Champion); ohne Gegner im Feld an den nächsten aus der Warteschlange
+  affix(id) {
+    if (!this.inWave()) return;
+    const p = g.player;
+    let best = null;
+    for (const e of g.enemies) if (!e.dead && !e.duelist && !e.bounty && (!best || Math.abs(e.x - p.x) < Math.abs(best.x - p.x))) best = e;
+    const name = tr('affix.' + id);
+    if (best) {
+      if (best.affixes && best.affixes.includes(id)) { Sfx.denied(); this.toast('dev.toast.affixHas', { name }); return; }
+      this.taint();
+      best.elite = true;
+      best.affixes = (best.affixes || []).concat(id);
+      if (AFFIXES[id].setup) AFFIXES[id].setup(best, g);
+    } else {
+      const entry = g.queue.find((q) => !q.shadow);
+      if (!entry) { Sfx.denied(); this.toast('dev.toast.noFoe'); return; }
+      this.taint();
+      entry.elite = true;
+      entry.affixes = [...new Set((entry.affixes || []).concat(id))];
+    }
+    Sfx.boon();
+    this.toast('dev.toast.affix', { name });
+  },
+
   /* ---------- Menü ---------- */
   open() {
     this.from = g.state === 'PAUSED' ? 'PAUSED' : 'PLAYING';
@@ -266,6 +314,15 @@ MENUS.dev = () => {
       { id: 'jumpWave', label: () => tr('dev.jumpWave'), value: () => fmtInt(Dev.waveSel), adjust: pickWave, act: () => Dev.jumpWave(Dev.waveSel) },
       { id: 'jumpBoss', label: () => tr('dev.jumpBoss'), value: () => tr('boss.' + BOSS_IDS[Dev.bossSel]), adjust: pickBoss, act: () => Dev.jumpBoss(Dev.bossSel) },
       { id: 'jumpNg', label: () => tr('dev.jumpNg'), value: () => ngName(Dev.ngSel), adjust: pickNg, act: () => Dev.jumpNg(Dev.ngSel) },
+      close,
+    ];
+  }
+  if (tab === 'chance') {
+    const cycle = (k, n) => (d) => { Dev[k] = (Dev[k] + d + n) % n; Sfx.select(); };
+    return [
+      { id: 'incident', label: () => tr('dev.incident'), value: () => tr('incident.' + INCIDENT_IDS[Dev.incidentSel]), adjust: cycle('incidentSel', INCIDENT_IDS.length), act: () => Dev.incident(INCIDENT_IDS[Dev.incidentSel]) },
+      { id: 'prop', label: () => tr('dev.prop'), value: () => tr('prop.' + PROP_IDS[Dev.propSel]), adjust: cycle('propSel', PROP_IDS.length), act: () => Dev.prop(PROP_IDS[Dev.propSel]) },
+      { id: 'affix', label: () => tr('dev.affix'), value: () => tr('affix.' + AFFIX_IDS[Dev.affixSel]), adjust: cycle('affixSel', AFFIX_IDS.length), act: () => Dev.affix(AFFIX_IDS[Dev.affixSel]) },
       close,
     ];
   }

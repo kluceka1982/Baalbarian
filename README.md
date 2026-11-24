@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.4**
+Aktuelle Version: **v0.7.5**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -129,7 +129,7 @@ Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in
 
 Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?ng=2&realms=cave,forest,swamp` legst du in Albtraum die Reihenfolge der mittleren drei Reiche fest, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), mit `?formation=ambush` bzw. `?theme=pack` bekommt jede Welle diese Formation bzw. dieses Wellenthema (siehe „Gewürfelte Wellen“), mit `?affix=vampiric` bzw. `?affix=vampiric,swift` trägt jeder Champion genau diese Affixe (siehe „Champion-Affixe“), und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
-**Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle, jedem Boss und jeder New-Game+-Stufe, Heilen, Gold, Vorräte und beliebige Blutsegen. Schnelltasten im Kampf:
+**Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle, jedem Boss und jeder New-Game+-Stufe, Heilen, Gold, Vorräte und beliebige Blutsegen; im Reiter „Zufall“ einen Zwischenfall auslösen, ein Arena-Objekt vor dem Barbaren aufstellen und dem nächsten Gegner ein Affix verleihen. Schnelltasten im Kampf:
 
 | Taste | Wirkung |
 |---|---|
@@ -254,7 +254,7 @@ Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das 
 | **Champions-Nacht** | nur Champions, jeder mit Affix – dafür halb so viele (Albtraum: 40 %); nie mit dem Schattenbarbaren | Gold ×1,5, +1.000 Punkte |
 | **Erdbeben** | alle 8 s bebt die Erde (1 s vorher rieselt Staub); wer am Boden steht, taumelt – Gegner ebenso; springen weicht aus. Im Albtraum bebt es im Takt des Herzschlags, nie zugleich mit dem Albdruck | +750 Punkte |
 | **Goldrausch** | Münzen verglühen schon nach 5 s, und am Ende der Welle sammelt sich nichts von selbst; fällt mit dem Fluch *Verfluchtes Gold* aus | Gold ×2,5 |
-| **Baals Wette** | vor der Welle eine Wahl (5 s, ←/→ oder 1/2): **annehmen** – Gegner richten 25 % mehr Schaden an – oder **ablehnen** – eine gewöhnliche Welle. Auf Normal erst ab Welle 11 | angenommen: doppeltes Gold und eine **zusätzliche Segenswahl** |
+| **Baals Wette** | vor der Welle eine Wahl (5 s, ←/→ oder 1/2): **annehmen** – Gegner richten 25 % mehr Schaden an – oder **ablehnen** – eine gewöhnliche Welle. Auf Normal erst ab Welle 11. **Im Albtraum gilt sie immer:** Ablehnen ist versiegelt, nach 3 s beginnt die Welle | angenommen: doppeltes Gold und eine **zusätzliche Segenswahl** |
 
 In den Blutruinen (Welle 1–5) gibt es keine Ereignisse, ebenso wenig in der fünften Welle vor dem Boss, und nie zwei Ereignisse hintereinander. Wellen, in denen ein neuer Gegner auftritt, bekommen nur Ereignisse, die alle Gegner zulassen (alle außer Belagerung, Hatz und Duell). Kein Ereignis wiederholt sich, bevor alle elf an der Reihe waren. Wie oft das Omen zuschlägt, hängt von der Stufe ab:
 
@@ -267,7 +267,7 @@ Der Fluch *Dunkle Omen* verdoppelt die Chance (höchstens 90 %). Beim **Doppelte
 
 ### Zwischenfälle
 
-Ein **Zwischenfall** kommt ohne Banner und ohne Vorwarnung mitten in der Welle: Sobald 40–70 % der Gegner gefallen sind, steigt ein kurzer Schriftzug über dir auf, dazu ein tiefer Gong (Gefahr) oder eine helle Glocke (Gelegenheit). Höchstens einer je Welle, ab Welle 6 – nie im Duell, nie mit dem Schattenbarbaren, und er wartet, solange ein Albdruck oder ein angekündigter Zangenschlag läuft. Chance je Welle: Normal 20 %, Hart 25 %, Albtraum 35 %. Er zählt wie ein Ereignis als große Überraschung – auf Normal gibt es ihn also nur in Wellen ohne Ereignis.
+Ein **Zwischenfall** kommt ohne Banner und ohne Vorwarnung mitten in der Welle: Sobald 40–70 % der Gegner gefallen sind, steigt ein kurzer Schriftzug über dir auf, dazu ein tiefer Gong (Gefahr) oder eine helle Glocke (Gelegenheit). Höchstens einer je Welle, ab Welle 6 – nie im Duell. Er wartet, solange ein Albdruck oder ein angekündigter Zangenschlag läuft; spätestens beim letzten Gegner kommt er aber, und das Wellenende wartet auf ihn. Chance je Welle: Normal 20 %, Hart 25 %, Albtraum 35 %. Er zählt wie ein Ereignis als große Überraschung – auf Normal gibt es ihn also nur in Wellen ohne Ereignis. In Albtraum-Wellen mit dem Schattenbarbaren steigt das Budget auf drei: Schatten, Ereignis und Zwischenfall können zusammenkommen (ein Doppeltes Omen nie).
 
 | Zwischenfall | Wo | Wirkung |
 |---|---|---|
@@ -300,6 +300,8 @@ Ab Welle 3 liegen in jeder Welle **Arena-Objekte** des Reichs an zufälligen Ste
 | Schaden am Barbaren | halb | voll | voll |
 | Gegner lösen sie aus | – | – | Ansturm und Schildstoß werfen Säulen um, Bomben und Feuer zünden Fässer, der Schattenbarbar tritt sie |
 
+Schützen und Wächter meiden Treibsand, Dornenhecken und glühende Lavaspalten und bleiben davor stehen – außer sie greifen gerade an; Springer und Schwergewichte rennen blind hinein. Hineintreten lassen sich alle.
+
 Ein Kill durch ein Objekt ist ein **Umgebungs-Kill** wie der Blitz: **+50 % Punkte** und ein eigener Schriftzug („ZERMALMT“, „AUFGESPIESST“, „ZERFETZT“ …); die Statistik zählt ihn unter *Von der Arena erschlagen*. Zum Testen bringt `?prop=keg` dieses Objekt in jede Welle, `?prop=column,thorns` mehrere, auch außerhalb ihres Reichs (`column`, `thorns`, `quicksand`, `keg`, `fissure`; zählt nicht für Rekorde).
 
 ## Gewürfelte Wellen
@@ -318,7 +320,7 @@ Keine Welle gleicht der anderen. Ab Welle 3 würfelt Baal still, ohne Banner, wi
 | **Flanke** | die erste Hälfte der Welle kommt nur von einer Seite, dann wechselt sie | alle |
 | **Hinterhalt** | jeder vierte Gegner erscheint in deinem Rücken; sein Portal öffnet sich etwas länger | Hart, Albtraum (dort doppelt so oft) |
 
-In Hart ruht der Zangenschlag in Wellen mit Hinterhalt. Zum Testen legen `?formation=` (`trickle`, `twin`, `surge`, `flank`, `ambush`) und `?theme=` (`ordinary`, `pack`, `strays`) Formation bzw. Thema jeder Welle fest (zählt nicht für Rekorde).
+Ein kleines Symbol links neben der Wellenzahl zeigt die Formation (das Rinnsal ohne Symbol), das Pausemenü nennt sie beim Namen – zusammen mit dem Omen und den Affixen der Champions im Feld. In Hart ruht der Zangenschlag in Wellen mit Hinterhalt. Zum Testen legen `?formation=` (`trickle`, `twin`, `surge`, `flank`, `ambush`) und `?theme=` (`ordinary`, `pack`, `strays`) Formation bzw. Thema jeder Welle fest (zählt nicht für Rekorde).
 
 ## Champion-Affixe
 
@@ -463,6 +465,15 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.7.5 – Ashes & Dreams: Feinschliff des Zufalls
+
+- **Baals Wette im Albtraum Pflicht:** Ablehnen ist versiegelt, nach 3 s beginnt die Welle.
+- **Formationen sichtbar:** Symbol neben der Wellenzahl; das Pausemenü nennt Omen, Formation und die Affixe der Champions im Feld.
+- **Schützen und Wächter weichen Arena-Objekten aus**, Springer und Schwergewichte nicht.
+- Albtraum-Wellen mit dem Schattenbarbaren haben ein Budget von drei großen Überraschungen – mit Zwischenfall.
+- Ein Zwischenfall, der auf Albdruck oder Zangenschlag wartet, kommt spätestens beim letzten Gegner; das Wellenende wartet auf ihn.
+- Developer-Modus: neuer Reiter „Zufall“ (Zwischenfall, Arena-Objekt, Affix).
 
 ### v0.7.4 – Ashes & Dreams: Arena-Objekte
 
@@ -756,7 +767,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.4**
+Current version: **v0.7.5**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -879,7 +890,7 @@ Every region has **music of its own** – war drums and a death knell in the rui
 
 To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms on Nightmare with `?ng=2&realms=cave,forest,swamp`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), with a fixed formation or wave theme for every wave with `?formation=ambush` or `?theme=pack` (see “Rolled waves”), with exactly these affixes on every champion with `?affix=vampiric` or `?affix=vampiric,swift` (see “Champion affixes”), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
-**Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave, boss or New Game+ tier, healing, gold, supplies and any blood boon. Battle shortcuts:
+**Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave, boss or New Game+ tier, healing, gold, supplies and any blood boon; the “Fortune” tab triggers an incident, places an arena object in front of the barbarian and bestows an affix on the nearest foe. Battle shortcuts:
 
 | Key | Effect |
 |---|---|
@@ -1004,7 +1015,7 @@ Some waves fall under an evil omen. A violet banner heralds the **event**, and w
 | **Night of Champions** | champions only, each with an affix – but half as many (Nightmare: 40%); never with the Shadow Barbarian | gold ×1.5, +1,000 points |
 | **Earthquake** | the ground heaves every 8 s (dust trickles 1 s before); whoever stands on the ground staggers – foes too; jumping avoids it. On Nightmare it quakes to the heartbeat, never during the night terror | +750 points |
 | **Gold Rush** | coins fade after just 5 s, and nothing gathers by itself at the end of the wave; never comes under the *Cursed Gold* curse | gold ×2.5 |
-| **Baal's Wager** | a choice before the wave (5 s, ←/→ or 1/2): **accept** – foes deal 25% more damage – or **decline** – an ordinary wave. On Normal only from wave 11 | accepted: double gold and an **extra boon choice** |
+| **Baal's Wager** | a choice before the wave (5 s, ←/→ or 1/2): **accept** – foes deal 25% more damage – or **decline** – an ordinary wave. On Normal only from wave 11. **On Nightmare it always stands:** declining is sealed, the wave begins after 3 s | accepted: double gold and an **extra boon choice** |
 
 The Blood Ruins (waves 1–5) have no events, nor does the fifth wave before the boss, and never two events in a row. Waves in which a new foe appears only get events that allow every foe (all but Siege, The Hunt and Duel). No event repeats before all eleven have had their turn. How often the omen strikes depends on the tier:
 
@@ -1017,7 +1028,7 @@ The *Dark Omens* curse doubles the chance (at most 90%). Under a **Double Omen**
 
 #### Incidents
 
-An **incident** strikes without banner or warning in the middle of a wave: once 40–70% of the foes have fallen, a short line of text rises above you, with a deep gong (danger) or a bright bell (opportunity). At most one per wave, from wave 6 – never in a duel, never with the Shadow Barbarian, and it waits while a night terror or an announced pincer strike is running. Chance per wave: Normal 20%, Hard 25%, Nightmare 35%. Like an event it counts as a great surprise – so on Normal it only comes in waves without an event.
+An **incident** strikes without banner or warning in the middle of a wave: once 40–70% of the foes have fallen, a short line of text rises above you, with a deep gong (danger) or a bright bell (opportunity). At most one per wave, from wave 6 – never in a duel. It waits while a night terror or an announced pincer strike is running; but with the last foe at the latest it comes, and the end of the wave waits for it. Chance per wave: Normal 20%, Hard 25%, Nightmare 35%. Like an event it counts as a great surprise – so on Normal it only comes in waves without an event. In Nightmare waves with the Shadow Barbarian the budget rises to three: shadow, event and incident may come together (a Double Omen never).
 
 | Incident | Where | Effect |
 |---|---|---|
@@ -1050,6 +1061,8 @@ From wave 3, every wave scatters **arena objects** of the realm across the arena
 | Damage to the barbarian | half | full | full |
 | Foes trigger them | – | – | charges and shield bashes topple columns, bombs and fire light kegs, the Shadow Barbarian kicks them |
 
+Archers and guards shun quicksand, thornbushes and glowing lava fissures and stop before them – unless they are about to strike; leapers and heavies charge in blindly. Any of them can be kicked in.
+
 A kill by an object is an **environment kill** like the lightning kill: **+50% points** and a line of its own (“CRUSHED”, “IMPALED”, “BLOWN APART” …); the statistics count it under *Slain by the arena*. For testing, `?prop=keg` brings this object into every wave, `?prop=column,thorns` several, even outside their realm (`column`, `thorns`, `quicksand`, `keg`, `fissure`; not ranked).
 
 ### Rolled waves
@@ -1068,7 +1081,7 @@ No wave is like the last. From wave 3 on, Baal silently rolls – without a bann
 | **Flank** | the first half of the wave comes from one side only, then it switches | all |
 | **Ambush** | every fourth foe appears at your back; its portal stays open a little longer | Hard, Nightmare (twice as often there) |
 
-On Hard the pincer strike rests in waves with an ambush. For testing, `?formation=` (`trickle`, `twin`, `surge`, `flank`, `ambush`) and `?theme=` (`ordinary`, `pack`, `strays`) fix the formation or theme of every wave (not ranked).
+A small symbol left of the wave number shows the formation (Trickle has none), and the pause menu names it – along with the omen and the affixes of the champions on the field. On Hard the pincer strike rests in waves with an ambush. For testing, `?formation=` (`trickle`, `twin`, `surge`, `flank`, `ambush`) and `?theme=` (`ordinary`, `pack`, `strays`) fix the formation or theme of every wave (not ranked).
 
 ### Champion affixes
 
@@ -1213,6 +1226,15 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.7.5 – Ashes & Dreams: fine-tuning fortune
+
+- **Baal's Wager is mandatory on Nightmare:** declining is sealed, the wave begins after 3 s.
+- **Formations made visible:** a symbol beside the wave number; the pause menu names the omen, the formation and the affixes of the champions on the field.
+- **Archers and guards avoid arena objects**, leapers and heavies do not.
+- Nightmare waves with the Shadow Barbarian get a budget of three great surprises – incident included.
+- An incident waiting for a night terror or pincer strike comes with the last foe at the latest; the end of the wave waits for it.
+- Developer mode: new “Fortune” tab (incident, arena object, affix).
 
 #### v0.7.4 – Ashes & Dreams: arena objects
 

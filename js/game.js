@@ -762,9 +762,9 @@ function startWave(n, intro) {
     g.shadowDone[biomeFor(n).id] = true;
     g.queue.splice(Math.floor(g.queue.length / 2), 0, { type: 'shadow', shadow: true });
   }
-  // Zwischenfall (js/incidents.js): nur mit freiem Budget, nie mit dem Schattenbarbaren
+  // Zwischenfall (js/incidents.js): nur mit freiem Budget; mit dem Schattenbarbaren gilt im Albtraum ein größeres
   const used = eventIds(g).length + (shadow ? 1 : 0);
-  const inc = shadow ? null : pickIncident(n, g, W.surprises - used);
+  const inc = pickIncident(n, g, (shadow ? W.shadowSurprises || W.surprises : W.surprises) - used);
   g.incident = inc ? { id: inc, at: rand(INCIDENT.at[0], INCIDENT.at[1]), total: g.queue.length, done: false } : null;
   g.altar = null;
   // Arena-Objekte (js/arena.js): je Welle neu gewürfelt, ihre Namen stehen kurz über ihnen
@@ -1339,7 +1339,8 @@ function updateWorld(dt) {
       updateIncidents(g, wdt);                  // Zwischenfälle, Blutaltar, Lavaflut, Erdbeben (js/incidents.js)
       g.spawnT -= dt;
       if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) g.spawnT = spawnNext();
-      if (!g.queue.length && g.enemies.length === 0 && !ashPending(g)) waveCleared();   // glimmende Aschehäufchen halten das Ende auf
+      // glimmende Aschehäufchen und ein ausstehender Zwischenfall halten das Ende auf
+      if (!g.queue.length && g.enemies.length === 0 && !ashPending(g) && !incidentPending(g)) waveCleared();
     }
   } else {
     g.deathT += dt;

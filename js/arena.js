@@ -170,6 +170,21 @@ function propFire(g, x, r, by) {
   }
 }
 
+/* Ausweichen: Schützen und Wächter laufen nicht freiwillig in Treibsand, Dornenhecke oder eine glühende bzw. offene
+   Lavaspalte – sie bleiben davor stehen. Wer einen Angriff vorhat (hasToken), läuft durch; wer schon drinsteht, darf hinaus.
+   Springer und Schwergewichte rennen weiter blind hinein. Gibt das gekürzte Lauftempo zurück. */
+function propAvoid(g, e, vx) {
+  if (!vx || !g.props.length || e.hasToken || e.bounty || e.duelist || (e.T.role !== 'ranged' && e.T.role !== 'guard')) return vx;
+  const dir = Math.sign(vx), ahead = e.x + dir * (e.w / 2 + 12);
+  for (const o of g.props) {
+    if (o.dead || !(o.id === 'quicksand' || o.id === 'thorns' || (o.id === 'fissure' && (o.warn > 0 || o.open > 0)))) continue;
+    const hw = propW(o) / 2;
+    if (Math.abs(e.x - o.x) < hw) continue;                       // steht schon drin: hinaus darf er
+    if (Math.sign(o.x - e.x) === dir && Math.abs(ahead - o.x) < hw) return 0;
+  }
+  return vx;
+}
+
 // Erdbeben (Ereignis): alle Lavaspalten brechen sofort auf
 function propQuake(g) {
   for (const o of g.props) if (o.id === 'fissure' && !o.warn && !o.open) o.warn = 0.15;

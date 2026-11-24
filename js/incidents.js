@@ -21,6 +21,7 @@ const INCIDENT = {
   reinforce: 3, gas: 4, cavein: 6, fireRain: 5,
   dmg: { roots: 12, rubble: 14, fire: 14, lava: 10 },
   lava: { w: 0.28, in: 3, hold: 2, out: 1 },
+  settle: 2.5,     // so lange (s) wartet das Wellenende nach dem Zwischenfall, damit er sich entfalten kann
 };
 
 // Zufällige Stelle im Bild, mindestens min px vom Barbaren entfernt
@@ -132,6 +133,7 @@ function pickIncident(n, g, free) {
 
 function fireIncident(g, I) {
   I.done = true;
+  I.settle = INCIDENT.settle;
   g.incidentLast = I.id;
   const D = INCIDENTS[I.id], p = g.player;
   D.start(g);
@@ -145,9 +147,12 @@ function updateIncidents(g, dt) {
   const p = g.player, I = g.incident;
   if (I && !I.done && g.stage === 'wave' && g.waveIntroT <= 0 && !p.dead) {
     const left = g.queue.length + g.enemies.filter((e) => !e.dead && !e.summoned).length;
-    // wartet, solange ein Albdruck oder ein angekündigter Zangenschlag läuft
-    if (1 - left / Math.max(1, I.total) >= I.at && terrorK(g) <= 0 && !g.pincer) fireIncident(g, I);
+    // wartet, solange ein Albdruck oder ein angekündigter Zangenschlag läuft – spätestens beim letzten Gegner
+    // kommt er trotzdem (das Wellenende wartet auf ihn, incidentPending)
+    const last = !g.queue.length && left <= 1;
+    if ((1 - left / Math.max(1, I.total) >= I.at || last) && terrorK(g) <= 0 && !(g.pincer && !last)) fireIncident(g, I);
   }
+  if (I && I.done && I.settle > 0) I.settle -= dt;
   updateAltar(g, dt);
   for (const h of g.hazards) if (h.surge) lavaSurge(h);
   updateQuake(g, dt);
@@ -252,7 +257,12 @@ function wraithGold(g, e) {
 
 /* ---------- Baals Wette (Ereignis mit Omen-Wahl) ----------
    time = Bedenkzeit (s, danach abgelehnt), fromNormal = auf Normal erst ab dieser Welle */
-const WAGER = { time: 5, fromNormal: 11 };
+// ausgewürfelter Zwischenfall, der noch kommt oder sich gerade entfaltet: hält das Wellenende auf
+const incidentPending = (g) => !!g.incident && g.stage === 'wave' && (!g.incident.done || g.incident.settle > 0);
+
+// time = Bedenkzeit (s), forced = Pause vor der Welle, wenn die Wette gilt (Albtraum, waves.wagerForced),
+// fromNormal = auf Normal erst ab dieser Welle
+const WAGER = { time: 5, forced: 3, fromNormal: 11 };
 
 // darf das Ereignis in Welle n aus dem Beutel kommen?
 function eventAllowed(id, n, g) {
@@ -262,7 +272,8 @@ function eventAllowed(id, n, g) {
 }
 
 function openWager(n, intro) {
-  g.wager = { n, intro, t: WAGER.time, sel: 0 };
+  const forced = !!ngOf(g.ng).waves.wagerForced;   // Albtraum: die Wette gilt, Ablehnen ist versiegelt
+  g.wager = { n, intro, t: forced ? WAGER.forced : WAGER.time, max: forced ? WAGER.forced : WAGER.time, sel: 0, forced, deny: 0 };
   g.event = null; g.event2 = null;
   g.player.buffer = null;
   setState('WAGER');
@@ -285,6 +296,15 @@ function chooseWager(accept) {
 function updateWager(dt) {
   const w = g.wager;
   w.t -= dt;
+  w.deny = Math.max(0, w.deny - dt);
+  if (w.forced) {          // nur Annehmen: Ablehnen wird verweigert, nach der Pause beginnt die Welle
+    if (w.t <= 0) { chooseWager(true); return; }
+    const click = Hits.click('wager');
+    const no = (click && click.i === 1) || Input.wasPressed(['Digit2', 'Numpad2']) || navPressed('Left') || navPressed('Right');
+    if (no) { w.deny = 0.5; Sfx.denied(); return; }
+    if (click || Input.wasPressed(['Digit1', 'Numpad1']) || Input.wasPressed(KEYS.start) || Controls.pressedKey('slash')) chooseWager(true);
+    return;
+  }
   if (w.t <= 0) { chooseWager(false); return; }
   const hov = Hits.hover('wager'), click = Hits.click('wager');
   if (click) { chooseWager(click.i === 0); return; }

@@ -696,6 +696,9 @@ class Enemy {
         else this.state = 'move';
     }
 
+    // Arena-Objekte: Schützen und Wächter meiden Treibsand, Hecke und Lavaspalte (js/arena.js)
+    if (this.state === 'move') this.vx = propAvoid(g, this, this.vx);
+
     // Physik
     this.vy += 1900 * dt;
     this.x += (this.vx * (this.mireT > 0 ? this.mireK : 1) + this.kbVx) * dt;

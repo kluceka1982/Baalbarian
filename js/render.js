@@ -2216,6 +2216,7 @@ const Render = (() => {
     const head = bossOn ? tr('hud.boss') : g.wave > 0 ? tr('wave.title', { n: fmtInt(g.wave) }) : tr('shop.arrive');
     const ww = text(c, head, VIEW_W / 2, 38, { scale: 2, color: bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
     if (g.ng > 0) text(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), VIEW_W / 2 + ww / 2 + 10, 38, { scale: 1, align: 'left', color: '#c88aff' });
+    if (!bossOn && g.wave > 0 && g.stage === 'wave' && g.form && g.form.id !== 'trickle') formIcon(c, g.form.id, VIEW_W / 2 - ww / 2 - 30, 30);
     const left = g.queue.length + g.enemies.length + g.ashes.filter((h) => h.rise).length;   // glimmende Aschehäufchen zählen mit
     const sub = bossOn ? tr('boss.' + g.boss.id) : left > 0 ? tr('hud.left', { n: fmtInt(left) }) : g.gate ? tr('hud.gate') : tr('hud.waveDone');
     text(c, sub, VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : bossOn ? '#d0a890' : '#9a8fa0' });
@@ -2742,14 +2743,64 @@ const Render = (() => {
   }
 
   // Blutsegen, Ausrüstung und Werte zeigt der Status-Bildschirm (drawStatus)
+  /* Formation der Welle (FORMATIONS in js/waves.js) als kleines Symbol im HUD, 20 × 14 Pixel ab (x, y):
+     Doppelportal = zwei Portale, Sturmflut = drei Keile, Flanke = Pfeil von einer Seite, Hinterhalt = rotes Auge */
+  function formIcon(c, id, x, y) {
+    const P = '#a860d8', D = '#3a1450';
+    fill(c, x - 2, y - 2, 24, 18, 'rgba(10,4,16,0.7)');
+    if (id === 'twin') {
+      for (const dx of [0, 14]) { fill(c, x + dx, y, 6, 14, D); fill(c, x + dx + 2, y + 2, 2, 10, P); }
+    } else if (id === 'surge') {
+      for (const dx of [0, 7, 14]) for (let k = 0; k < 4; k++) { fill(c, x + dx + k, y + 2 + k * 2, 2, 2, P); fill(c, x + dx + k, y + 12 - k * 2, 2, 2, P); }
+    } else if (id === 'flank') {
+      fill(c, x, y + 6, 14, 2, P);
+      for (let k = 0; k < 5; k++) fill(c, x + 12 + k, y + 2 + k, 2, 10 - k * 2, P);
+      fill(c, x, y, 2, 14, D);
+    } else if (id === 'ambush') {
+      const R = '#ff6a5a';
+      fill(c, x + 4, y + 2, 12, 2, R); fill(c, x + 4, y + 10, 12, 2, R);
+      fill(c, x, y + 6, 4, 2, R); fill(c, x + 16, y + 6, 4, 2, R);
+      fill(c, x + 2, y + 4, 2, 2, R); fill(c, x + 16, y + 4, 2, 2, R); fill(c, x + 2, y + 8, 2, 2, R); fill(c, x + 16, y + 8, 2, 2, R);
+      fill(c, x + 8, y + 4, 4, 6, '#ffd34a');
+    }
+  }
+
+  // Zeilen eines umbrochenen Textes (ohne zu zeichnen)
+  function wrapLines(c, str, maxW, scale) {
+    const out = [];
+    let line = '';
+    for (const wd of str.split(' ')) {
+      const test = line ? line + ' ' + wd : wd;
+      if (measure(c, test, scale) > maxW && line) { out.push(line); line = wd; } else line = test;
+    }
+    if (line) out.push(line);
+    return out;
+  }
+
+  // Lage der Welle fürs Pausemenü: Omen, Formation, Affixe der Champions im Feld (mit Anzahl)
+  function pauseInfo(c, g) {
+    const rows = [];
+    if (g.stage !== 'wave' || g.boss || g.gate || !(g.wave > 0)) return rows;
+    const add = (str, col) => { for (const l of wrapLines(c, str, 520, 1)) rows.push([l, col]); };
+    if (g.event) add(tr('pause.event', { list: eventIds(g).map((id) => tr('event.' + id)).join(' + ') }), EVENT_COLOR);
+    if (g.form && g.form.id !== 'trickle') add(tr('pause.formation', { name: tr('formation.' + g.form.id) }), '#c8a0e8');
+    const n = {};
+    for (const e of g.enemies) if (!e.dead && e.affixes) for (const id of e.affixes) n[id] = (n[id] || 0) + 1;
+    const ids = AFFIX_IDS.filter((id) => n[id]);
+    if (ids.length) add(tr('pause.champions', { list: ids.map((id) => (n[id] > 1 ? tr('pause.count', { name: tr('affix.' + id), n: fmtInt(n[id]) }) : tr('affix.' + id))).join(' · ') }), '#ffd34a');
+    return rows;
+  }
+
   function drawPause(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
     const items = MENUS.pause(), rowH = 34;
-    const h = snap(114 + items.length * rowH + 44), y = snap((VIEW_H - h) / 2), bottom = y + h;
+    const info = pauseInfo(c, g), ih = info.length ? info.length * 15 + 12 : 0;
+    const h = snap(114 + ih + items.length * rowH + 44), y = snap((VIEW_H - h) / 2), bottom = y + h;
     snesWindow(c, VIEW_W / 2 - 290, y, 580, h);
     text(c, tr('pause.title'), VIEW_W / 2, y + 62, { scale: 4, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, y + 78, 140);
-    drawMenu(c, g, t, 'pause', items, VIEW_W / 2, y + 114, { rowH, minW: 340 });
+    info.forEach(([l, col], i) => text(c, l, VIEW_W / 2, y + 100 + i * 15, { scale: 1, color: col }));
+    drawMenu(c, g, t, 'pause', items, VIEW_W / 2, y + 114 + ih, { rowH, minW: 340 });
     text(c, hint('pause.hint'), VIEW_W / 2, bottom - 22, { scale: 1, color: '#8a7f90' });
     // unten links die Schwierigkeitsstufe, rechts die Version
     text(c, tr('pause.diff', { diff: tr('diff.' + g.ng) }), VIEW_W / 2 - 274, bottom - 12, { scale: 1, align: 'left', color: g.ng > 0 ? '#c88aff' : '#6a6070' });
@@ -3081,10 +3132,12 @@ const Render = (() => {
     overlay(c, 'rgba(6,0,10,0.66)');
     text(c, tr('wager.title'), VIEW_W / 2, 150, { scale: 4, color: '#e8c8ff', glow: '#3a0a5a' });
     divider(c, VIEW_W / 2, 164, 180);
-    text(c, tr('wager.sub'), VIEW_W / 2, 192, { scale: 2, color: '#c8a0e8' });
+    text(c, tr(w.forced ? 'wager.subForced' : 'wager.sub'), VIEW_W / 2, 192, { scale: 2, color: '#c8a0e8' });
     const cw = 300, ch = 190, gap = 30, x0 = (VIEW_W - 2 * cw - gap) / 2, y0 = 226;
     ['accept', 'decline'].forEach((id, i) => {
       const sel = i === w.sel, x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
+      const sealed = w.forced && i === 1;     // Albtraum: Ablehnen ist versiegelt
+      if (sealed) { c.save(); c.globalAlpha = stepA(0.45); }
       if (sel) outline(c, x - 6, y - 6, cw + 12, ch + 12, Math.floor(t * 4) % 2 ? '#c88aff' : '#8a4ac8', 4);
       snesWindow(c, x, y, cw, ch);
       c.save(); c.globalAlpha = stepA(0.55); fill(c, x + 4, y + 4, cw - 8, ch - 8, '#1a0624'); c.restore();
@@ -3095,13 +3148,23 @@ const Render = (() => {
       text(c, name, x + cw / 2, y + 66, { scale: measure(c, name, 2) <= cw - 40 ? 2 : 1, color: i ? '#c8b8d0' : '#e8c8ff', glow: i ? null : '#3a0a5a' });
       fill(c, x + cw / 2 - 60, y + 78, 120, 2, i ? '#4a3058' : '#7a3ab0');
       wrap(c, tr('wager.' + id + '.desc'), x + cw / 2, y + 102, cw - 44, 16, { scale: 1, color: '#d0c0d8' });
+      if (sealed) {
+        c.restore();
+        // Siegel: zwei rote Balken über Kreuz und der Hinweis darunter (blinkt bei einem Versuch)
+        const cx = x + cw / 2, cy = y + ch / 2, hot = w.deny > 0 && Math.floor(t * 12) % 2;
+        for (let k = -40; k <= 40; k += 4) {
+          fill(c, snap(cx + k) - 2, snap(cy + k * 0.6) - 2, 6, 6, hot ? '#ffffff' : '#c8281a');
+          fill(c, snap(cx + k) - 2, snap(cy - k * 0.6) - 2, 6, 6, hot ? '#ffffff' : '#c8281a');
+        }
+        text(c, tr('wager.sealed'), cx, y + ch - 20, { scale: 1, color: hot ? '#ffffff' : '#ff6a5a' });
+      }
     });
     // Frist: schrumpfender Balken, danach gilt die Wette als abgelehnt
-    const bw = 2 * cw + gap, by = y0 + ch + 26, q = clamp(w.t / WAGER.time, 0, 1);
+    const bw = 2 * cw + gap, by = y0 + ch + 26, q = clamp(w.t / (w.max || WAGER.time), 0, 1);
     fill(c, x0 - 2, by - 2, bw + 4, 8, INK);
     fill(c, x0, by, snap(bw * q), 4, q < 0.3 && Math.floor(t * 8) % 2 ? '#ff6a5a' : '#a860d8');
-    text(c, tr('wager.time', { n: fmtInt(Math.ceil(w.t)) }), VIEW_W / 2, by + 22, { scale: 1, color: '#b8a0d0' });
-    text(c, hint('wager.help'), VIEW_W / 2, by + 44, { scale: 1, color: '#c8b8a0' });
+    text(c, tr(w.forced ? 'wager.timeForced' : 'wager.time', { n: fmtInt(Math.ceil(w.t)) }), VIEW_W / 2, by + 22, { scale: 1, color: '#b8a0d0' });
+    text(c, hint(w.forced ? 'wager.helpForced' : 'wager.help'), VIEW_W / 2, by + 44, { scale: 1, color: '#c8b8a0' });
   }
 
   // Laden des Wanderhändlers: links Porträt, Spruch, Vorräte und Beutel; rechts die Waren
