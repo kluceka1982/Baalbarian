@@ -205,10 +205,12 @@ const Sfx = (() => {
     pad(d, f, v, len) {
       for (const k of [0.996, 1.004]) tone({ type: 'triangle', f: f * k, dur: len, vol: v, a: 0.4, vib: [0.35, 0.01], bus: tb, delay: d });
     },
+    // Totenglocke; in der Aschenacht dumpfer (ohne helle Obertöne)
     bell(d, f, v) {
-      tone({ f, dur: 2.4, vol: v, a: 0.003, bus: tb, delay: d });
-      tone({ f: f * 2.76, dur: 1.0, vol: v * 0.4, a: 0.003, bus: tb, delay: d });
-      tone({ f: f * 5.4, dur: 0.4, vol: v * 0.2, a: 0.003, bus: tb, delay: d });
+      const ash = tierMode === 1, lp = ash ? 520 : 0;
+      tone({ f, dur: 2.4, vol: v * (ash ? 1.2 : 1), a: 0.003, lp, bus: tb, delay: d });
+      tone({ f: f * 2.76, dur: 1.0, vol: v * 0.4, a: 0.003, lp, bus: tb, delay: d });
+      if (!ash) tone({ f: f * 5.4, dur: 0.4, vol: v * 0.2, a: 0.003, bus: tb, delay: d });
     },
   };
 
@@ -341,11 +343,17 @@ const Sfx = (() => {
     return T.root * Math.pow(2, (T.scale[i] + 12 * (o + oct) + up) / 12);
   }
 
-  function playStep(T, st, d, layer, up, sd) {
+  /* Stufen der Reichsthemen (nicht der Bossthemen): Aschenacht (Hart) einen Halbton tiefer,
+     Baals Traum (Albtraum) leicht verstimmt – jede zweite Stimme einen Viertelton höher */
+  let tierMode = 0;
+  function playStep(T, st, d, layer, up0, sd) {
     const bar = Math.floor(st / (T.div * 4));
     const cr = T.prog ? T.prog[bar % T.prog.length] : 0;
-    for (const P of T.parts) {
+    const tm = T.boss ? 0 : tierMode;
+    for (let pi = 0; pi < T.parts.length; pi++) {
+      const P = T.parts[pi];
       if ((P.L || 0) > layer) continue;
+      const up = up0 + (tm === 1 ? -1 : tm === 2 && pi % 2 ? 0.5 : 0);
       const s = st - (P.sh || 0);
       if (s < 0) continue;
       const c = P.p[s % P.p.length];
@@ -359,7 +367,7 @@ const Sfx = (() => {
   }
 
   let mus = null;          // laufendes Thema: { id, T, gain, step, nextT }
-  let muffled = false;
+  let muffled = 0;         // 0 = offen, 1 = gedämpft (Menüs), 2 = verstummt (Albdruck)
 
   // Themenwechsel: altes ausblenden, neues einblenden (Bosse setzen schneller ein)
   function setTrack(id) {
@@ -470,16 +478,18 @@ const Sfx = (() => {
       Store.set('baalbarian.vol.sfx', sfxVol);
       if (ac) sfxBus.gain.setTargetAtTime(SFX_BASE * sfxVol, ac.currentTime, 0.03);
     },
-    // Musik je Schritt: m = { track, layer, muffle } oder null (nur Drohne)
+    // Musik je Schritt: m = { track, layer, muffle, tier, hush } oder null (nur Drohne)
+    //   tier = Stufe (Reichsthemen je Stufe gestimmt), hush = Albdruck: alles verstummt außer dem Herzschlag
     update(dt, m) {
       if (!ac) return;
       const id = m && TRACKS[m.track] ? m.track : null;
       if ((mus ? mus.id : null) !== id) setTrack(id);
-      const now = ac.currentTime, mf = !!(m && m.muffle);
+      tierMode = m ? m.tier || 0 : 0;
+      const now = ac.currentTime, mf = m ? (m.hush ? 2 : m.muffle ? 1 : 0) : 0;
       if (mf !== muffled) {
         muffled = mf;
-        trackLp.frequency.setTargetAtTime(mf ? 650 : 16000, now, 0.12);
-        muffleG.gain.setTargetAtTime(mf ? 0.55 : 1, now, 0.12);
+        trackLp.frequency.setTargetAtTime(mf === 1 ? 650 : mf === 2 ? 300 : 16000, now, mf === 2 ? 0.08 : 0.12);
+        muffleG.gain.setTargetAtTime(mf === 1 ? 0.55 : mf === 2 ? 0.08 : 1, now, mf === 2 ? 0.08 : 0.12);
       }
       if (!mus) return;
       const T = mus.T, layer = Math.max(0, m.layer || 0);
@@ -812,6 +822,11 @@ const Sfx = (() => {
       noise({ ft: 'highpass', f: 1800, f2: 300, dur: 0.5, vol: 0.16 });
       tone({ type: 'sawtooth', f: 220, f2: 40, dur: 0.8, vol: 0.09, lp: 600 });
       tone({ f: 70, f2: 30, dur: 0.6, vol: 0.2, lp: 220, delay: 0.1 });
+    },
+    // verdorbene Gabe angenommen (Albtraumsegen): tiefer, schiefer Akkord, der in sich zusammenfällt
+    curse() {
+      for (const [f, k] of [[110, 0], [155.6, 0.02], [233, 0.04]]) tone({ type: 'sawtooth', f, f2: f * 0.7, dur: 0.9, vol: 0.06, lp: 900, a: 0.02, delay: k });
+      noise({ ft: 'bandpass', f: 600, f2: 200, q: 2, dur: 0.6, vol: 0.12 });
     },
     // Knochenwürfel rollen
     dice() {

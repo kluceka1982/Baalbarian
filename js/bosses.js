@@ -93,7 +93,7 @@ class Boss {
     // Faktoren der Schwierigkeitsstufe; Leben und Schaden der Bosse eigens (bossHp/bossDmg), damit
     // die Erleichterungen der Stufe Normal nur die Wellen betreffen
     const N = ngOf(g.ng);
-    this.N = { ...N, hp: N.bossHp, dmg: N.bossDmg };
+    this.N = { ...N, hp: N.bossHp * (cursed('lords') ? CURSE.lords : 1), dmg: N.bossDmg };   // Fluch Zorn der Fürsten
     this.awake = !!N.awake;      // Hart, Albtraum: frühere Phasengrenzen und ein neuer Kniff
     this.unchained = !!N.dream;  // Albtraum: dritte Phase mit Echo
     this.maxHp = Math.round(this.D.hp * this.N.hp);

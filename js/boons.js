@@ -28,6 +28,7 @@ function newMods() {
     oath: false,           // Schwur des Unbeugsamen: „Unbeugsam“ lädt sich bei jedem Händler neu
     mirror: false, quake: false, undying: false, frenzy: 0, execute: 0,
     stacks: {},            // id → wie oft gewählt
+    curses: {},            // Albtraumsegen: Fluch-id → 1 (bis zum Ende des Laufs, siehe CURSES)
   };
 }
 
@@ -61,6 +62,44 @@ const BOONS = {
     apply(m, p, g) { healPlayer(g, p.maxHp * 0.3, 16, 1.4); addScore(g, 500); } },
 };
 
+/* ---------- Albtraumsegen (Baals Traum, nur Albtraum: NG_PLUS.taint) ----------
+   In einer gewöhnlichen Segenswahl ist mit dieser Chance eine Karte verdorben: doppelte Wirkung (zwei Stufen),
+   dafür ein Fluch bis zum Ende des Laufs. Nur Segen, deren doppelte Stufe noch unter die Obergrenze passt;
+   jeder Fluch kommt einmal. Nie nach Bossen. Die Flüche sind die Kreisflüche aus docs/endlos-modus.md §4
+   und nutzen nur vorhandene Stellschrauben. Der Fluch liegt in p.mods.curses – Runenstein und Erbe tragen ihn mit.
+   CURSE = Stärke je Fluch (Faktor oder Zuschlag); Texte: curse.<id>.name / curse.<id>.desc */
+const CURSE = {
+  drought: 0.5,    // Blutdürre: Heilung nach der Welle × (waveCleared)
+  greed: 1.3,      // Gier des Händlers: Preise × (Shop.price)
+  restless: 1,     // Unruhe: Angriffs-Token + (g.attackers)
+  horde: 0.1,      // Champions-Horde: Champion-Chance + (waveDifficulty)
+  crimson: 0.15,   // Rote Klingen: Anteil roter Hiebe + (waveDifficulty)
+  gold: 2,         // Verfluchtes Gold: Münzen verglühen so viel schneller, am Wellenende wird nichts eingesammelt
+  omens: 2,        // Dunkle Omen: Ereignisse so viel häufiger, ohne Zusatzheilung (pickEvent, waveCleared)
+  toll: 0.5,       // Blutzoll: Heilung durch Kills × (killEnemy)
+  brittle: 1.15,   // Brüchiger Stahl: Ausdauerkosten × (Player.spendStamina)
+  lords: 1.25,     // Zorn der Fürsten: Leben der Bosse × (Boss)
+};
+const cursePct = (k) => fmtInt(Math.round(Math.abs(k) * 100));
+const CURSES = {
+  drought:  { desc: () => ({ n: cursePct(1 - CURSE.drought) }) },
+  greed:    { desc: () => ({ n: cursePct(CURSE.greed - 1) }) },
+  restless: { desc: () => ({ n: fmtInt(CURSE.restless) }) },
+  horde:    { desc: () => ({ n: cursePct(CURSE.horde) }) },
+  crimson:  { desc: () => ({ n: cursePct(CURSE.crimson) }) },
+  gold:     { desc: () => ({}) },
+  omens:    { desc: () => ({}) },
+  toll:     { desc: () => ({ n: cursePct(1 - CURSE.toll) }) },
+  brittle:  { desc: () => ({ n: cursePct(CURSE.brittle - 1) }) },
+  lords:    { desc: () => ({ n: cursePct(CURSE.lords - 1) }) },
+};
+const CURSE_IDS = Object.keys(CURSES);
+// liegt dieser Fluch auf dem Barbaren? (ältere Spielstände haben noch keine Flüche;
+// beim Laden von js/game.js ist g noch nicht angelegt – waveDifficulty läuft dort schon einmal)
+const cursed = (id) => {
+  try { return !!g.player && !!(g.player.mods.curses || {})[id]; } catch (e) { return false; }
+};
+
 const Boons = {
   stack(p, id) { return p.mods.stacks[id] || 0; },
   // Obergrenze: stapelbare gewöhnliche Segen erhalten je New-Game+-Stufe eine weitere
@@ -85,8 +124,27 @@ const Boons = {
     let list = shuffle(this.available(p, rare)).slice(0, 3);
     if (rare && list.length < 3) list = list.concat(shuffle(this.available(p, false)).slice(0, 3 - list.length));
     if (list.length < 3) list.push(BOON_FALLBACK);
+    if (!rare) this.taint(p, list);
     return list;
   },
+
+  // Albtraumsegen: eine Karte verdorben – list.taint = { i: Kartenindex, curse: Fluch-id } (?taint=1: jede Wahl)
+  taint(p, list) {
+    const chance = START_TAINT ? 1 : ngOf(g.ng).taint;
+    if (!chance || Math.random() >= chance) return;
+    const have = p.mods.curses || {};
+    const free = CURSE_IDS.filter((c) => !have[c]);
+    const can = list.map((id, i) => i).filter((i) => !BOONS[list[i]].fallback && this.stack(p, list[i]) + 2 <= this.max(list[i]));
+    if (!free.length || !can.length) return;
+    list.taint = { i: pick(can), curse: pick(free) };
+  },
+
+  curse(g, id) {
+    const m = g.player.mods;
+    m.curses = m.curses || {};
+    m.curses[id] = 1;
+  },
+  cursesOf(p) { return CURSE_IDS.filter((id) => (p.mods.curses || {})[id]); },
 
   apply(g, id) {
     const p = g.player;

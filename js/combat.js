@@ -178,7 +178,7 @@ function killEnemy(g, e, how) {
   if (e.duelist) shadowSlain(g, e);          // Schattenbarbar: zusätzliche Segenswahl (js/shadow.js)
 
   // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt
-  const killHeal = p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0);
+  const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0)) * (cursed('toll') ? CURSE.toll : 1);   // Fluch Blutzoll
   if (killHeal > 0) healPlayer(g, killHeal, 15, 0.9);
 
   if (e.elite) {

@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6.12'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.6.13'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -419,21 +419,22 @@ const Arena = {
    awake = Eigenheiten erwacht: die Blutruinen haben eigene, alle anderen eine verschärfte Stufe (js/traits.js),
    ashen = Chance auf ein Aschehäufchen je erschlagenem Gegner (Aschenacht, ASH), bolts = Blitzschlag statt Wetterleuchten (BOLT),
    dream = Baals Traum (Albtraum): gewürfelte Reichsfolge, fremde Seelen, Pulshieb und Albdruck (DREAM),
-   shadow = der Schattenbarbar tritt in jedem Reich ab dem zweiten auf (SHADOW, js/shadow.js) */
+   shadow = der Schattenbarbar tritt in jedem Reich ab dem zweiten auf (SHADOW, js/shadow.js),
+   taint = Chance auf eine verdorbene Karte in jeder gewöhnlichen Segenswahl (Albtraumsegen, CURSES in js/boons.js) */
 const NG_MAX = 2;
 const NG_PLUS = [
   { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
     bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
-    awake: false, ashen: 0, bolts: false, dream: false, shadow: false,
+    awake: false, ashen: 0, bolts: false, dream: false, shadow: false, taint: 0,
     ai: { relief: 2.5, lowHp: 0.35, dominate: 20, wait: [0.5, 1.1], heavyUnblock: 0.15, rollWindow: 0.25,
           backShot: 0.4, stagger: 0.45, spawnBias: 0.6 } },
   { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5,
     bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
-    awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false,
+    awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false, taint: 0,
     ai: { pincer: 12 } },
   { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
     bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
-    awake: true, ashen: 0, bolts: false, dream: true, shadow: true,
+    awake: true, ashen: 0, bolts: false, dream: true, shadow: true, taint: 0.3,
     ai: { relief: 1.2, lowHp: 0.2, dominate: 12, wait: [0.3, 0.6], heavyUnblock: 0.35, rollWindow: 0.45,
           backShot: 0.9, stagger: 0.25, spawnBias: 0.85, beat: 0.3 } },
 ];

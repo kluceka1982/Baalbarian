@@ -62,7 +62,7 @@ const g = {
   optionsFrom: 'TITLE', // woher die Optionen geöffnet wurden (TITLE / PAUSED)
   controlsFrom: 'SELECT', // SELECT = vor dem Kampf (mit Autostart), TITLE / PAUSED = nur ansehen
   storyPending: false,  // „Kampf beginnen“ im Hauptmenü: nach der Barbarenwahl folgt das Storybild
-  story: { kind: 'intro', page: 0, t: 0 },   // Storybild: Art (intro / normal / throne / shatter), Seite, Zeit seit Seitenbeginn
+  story: { kind: 'intro', page: 0, t: 0 },   // Storybild: Art (intro / ash / dream / normal / throne / shatter), Seite, Zeit seit Seitenbeginn
   menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
   confirm: null,        // Pause: offene Rückfrage – 'giveUp' („Lauf aufgeben?“) oder 'saveQuit' („Speichern & Beenden?“)
   bind: { tab: 0, row: 0, col: 0, capturing: false, page: 'keyboard' },   // Auswahl im Belegungsmenü; Zeile 0 = Seite (page → BIND_PAGES), tab → BIND_TABS
@@ -91,7 +91,7 @@ const g = {
   // mehr Druck, wer dominiert – und im Albtraum im Herzschlag (Herzschlag der Horde, nicht im Bosskampf).
   // Vergebene Token bleiben – es werden nur keine neuen ausgegeben.
   attackers() {
-    const p = this.player, base = this.diff.attackers, A = tierAI();
+    const p = this.player, base = this.diff.attackers + (cursed('restless') ? CURSE.restless : 0), A = tierAI();   // Fluch Unruhe
     if (p.hp < p.maxHp * A.lowHp || this.reliefT > 0) return Math.max(1, base - 1);
     if (this.comboHits >= A.dominate && p.calmT >= DIRECTOR.calm && p.hp > p.maxHp * 0.5) return base + 1;
     if (A.beat > 0 && !this.boss) {
@@ -315,12 +315,15 @@ function updateTier() {
 
 /* ---------- Storybilder ----------
    intro: nach der Barbarenwahl (nur beim Start aus dem Hauptmenü), danach die Steuerung.
+   ash / dream: beim Übergang in Hart (Aschenacht) bzw. Albtraum (Baals Traum) nach dem Abspann, danach die Stufe.
+   Beim Start einer Stufe aus der Stufenwahl entfallen sie (wie die Einleitung bei „Erneut kämpfen“).
    normal / throne / shatter: nach Baal bzw. nach der Schicksalswahl, danach der Abspann.
    Eine Seite = eine oder mehrere Zeilen, die Zeichen für Zeichen geschrieben werden. */
 function storyPages(kind) {
   const hero = tr('hero.' + heroId(g.player.hero) + '.name');
   const fill = (str) => str.replace('{hero}', hero);
   if (kind === 'intro') return tr('story.lines').map((ln) => [fill(ln)]);
+  if (kind === 'ash' || kind === 'dream') return tr('story.' + kind + '.lines').map((ln) => [fill(ln)]);
   // Epilog des Abspanns: Leerzeilen trennen die Strophen
   const pages = [[]];
   for (const ln of tr('credits.epilogue.' + kind)) {
@@ -339,18 +342,24 @@ function openStory(kind) {
   g.story = { kind, page: 0, t: 0 };
   Render.prepare('hell');         // Kulisse des Thronsaals (Mosaik verdeckt das Backen)
   setState('STORY');
-  if (kind === 'intro' || kind === 'normal') Sfx.omen();
+  if (kind === 'intro' || kind === 'normal' || kind === 'ash' || kind === 'dream') Sfx.omen();
 }
+const ngStory = (kind) => kind === 'ash' || kind === 'dream';
 
 function finishStory() {
   const kind = g.story.kind;
   if (kind === 'intro') { openControls('SELECT'); return; }
+  if (ngStory(kind)) { beginNgStage(); return; }
   g.credits = { t: 0, kind, len: 2000 };
   setState('CREDITS');
 }
 
 // Geräusche der End-Bilder (Bild dazu: drawStoryScene in js/render.js)
 function storySounds(s, t0) {
+  // Aschenacht: Donner zu Beginn jeder Seite · Baals Traum: der Herzschlag schlägt alle vier Sekunden
+  if (s.kind === 'ash' && t0 <= 0.05 && s.t > 0.05 && s.page !== 2) Sfx.thunder();
+  if (s.kind === 'ash' && s.page === 2 && Math.floor(t0 / 1.1) < Math.floor(s.t / 1.1)) Sfx.heartbeat();
+  if (s.kind === 'dream' && tierBeat(g.time) < STEP) Sfx.heartbeat(s.page >= 3);
   if (s.kind === 'shatter' && s.page === 1 && t0 < STORY_STRIKE && s.t >= STORY_STRIKE) { Sfx.smash(); Sfx.boom(); }
   if (s.kind === 'normal' && s.page === 2 && Math.floor(storyHeart(t0)) < Math.floor(storyHeart(s.t))) Sfx.land();
 }
@@ -576,7 +585,7 @@ function resetRun(tier = 0) {
   g.newRecord = false;
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || START_SHADOW > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   rollDream();
@@ -617,6 +626,11 @@ function startNewGamePlus() {
   g.ending = null;
   g.hintT = 0;
   g.newRank = -1;
+  openStory(g.ng >= NG_MAX ? 'dream' : 'ash');   // Storybild der Stufe, danach beginNgStage
+}
+
+// nach dem Storybild: die Stufe beginnt mit dem Händler
+function beginNgStage() {
   setState('PLAYING');
   enterNgStage();
   setRunestone();      // nach Baal: Runenstein zum Beginn des New Game+
@@ -649,6 +663,8 @@ const START_AI = urlInt('ai', 0, NG_MAX, -1);
 const START_ASHEN = urlInt('ashen', 0, 1, 0);
 // ?shadow=1: der Schattenbarbar schon in der ersten Welle (in jeder Stufe), danach je Reich wie im Albtraum
 const START_SHADOW = urlInt('shadow', 0, 1, 0);
+// ?taint=1: in jeder gewöhnlichen Segenswahl eine verdorbene Karte (in jeder Stufe)
+const START_TAINT = urlInt('taint', 0, 1, 0);
 // Baals Traum (nur Albtraum): ?realms=cave,forest,swamp legt die mittleren drei Reiche fest,
 // ?soul=ghoul:drowned,brute:demon die fremden Seelen (Typ:Spender, gleiche Kampfrolle)
 const START_REALMS = (() => {
@@ -703,7 +719,8 @@ function startWave(n, intro) {
   if (b.id !== g.nextBiome) {
     g.nextBiome = b.id;
     // in Baals Traum: „Traum vom …“ – die Ordnung der Reiche ist zerbrochen
-    g.banners.push({ title: tr('biome.' + b.id + (g.realmOrder ? '.dream' : '')), sub: tr('biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
+    // in der Aschenacht (Hart): „… in Asche“
+    g.banners.push({ title: tr('biome.' + b.id + (g.realmOrder ? '.dream' : g.ng === 1 ? '.ash' : '')), sub: tr('biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
     intro += 2.6;
     Render.prepare(b.id);
   }
@@ -742,14 +759,15 @@ function waveCleared() {
   Stats.add('wavesCleared');
   if (flawless) Stats.add('flawless');
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
-  healPlayer(g, p.maxHp * (p.mods.waveHeal + ngOf(g.ng).heal + (g.event ? EVENT_HEAL : 0)), 16, 1.2);
+  // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
+  healPlayer(g, p.maxHp * (p.mods.waveHeal + ngOf(g.ng).heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * (cursed('drought') ? CURSE.drought : 1), 16, 1.2);
   g.banners.push({
     title: tr('wave.cleared', { n: fmtInt(g.wave) }),
     sub: flawless ? tr('wave.flawless') : tr('wave.rest'),
     dur: 1.4, t: 0, clear: true,
   });
   Sfx.waveClear();
-  gatherCoins(g);
+  if (!cursed('gold')) gatherCoins(g);   // Verfluchtes Gold: Liegengebliebenes verglüht
   // Gefahrenzonen verlöschen, Gift, Brand und Netz lassen nach
   for (const h of g.hazards) fxBurst(g, h.x, GROUND_Y - 6, { n: 6, jx: 16, colors: ['#3a3040', '#5a5060'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.6], grav: -20, ground: false });
   g.hazards = [];
@@ -781,7 +799,10 @@ function openBoon() {
 
 function chooseBoon(i) {
   const id = g.boonChoices[i];
+  const tn = g.boonChoices.taint, curse = tn && tn.i === i ? tn.curse : null;
   Boons.apply(g, id);
+  // verdorbene Karte (Albtraumsegen): doppelte Wirkung, dafür ein Fluch bis zum Ende des Laufs
+  if (curse) { Boons.apply(g, id); Boons.curse(g, curse); Sfx.curse(); }
   Stats.add('boons');
   Sfx.boon();
   const p = g.player;
@@ -797,6 +818,7 @@ function chooseBoon(i) {
   const tx = clamp(p.x, g.cam.x + 270, g.cam.x + VIEW_W - 270);
   fxText(g, tx, p.y - 150, tr('boon.' + id + '.name'), BOONS[id].rare ? '#ffd34a' : '#ffb35a', 18, 2.2);
   fxText(g, tx, p.y - 128, tr('boon.' + id + '.desc', BOONS[id].desc()), '#e8d8b8', 12, 2.2);
+  if (curse) fxText(g, tx, p.y - 174, tr('curse.taken', { name: tr('curse.' + curse + '.name') }), '#c88aff', 15, 2.6);
   // Kopfgeld erlegt: gleich noch eine (gewöhnliche) Segenswahl
   if (g.bonusBoon) {
     g.boonExtra = g.bonusBoon === 'shadow' ? 'shadow' : true;   // Untertitel der Segenswahl nennt Kopfgeld oder Schatten
@@ -1302,7 +1324,8 @@ function musicState(fromPause) {
   if (!run || g.player.dead) return null;
   const muffle = g.state !== 'PLAYING', b = g.boss;
   if (b) return b.dead ? null : { track: 'boss.' + b.id, layer: b.phase, muffle };
-  return { track: g.biome, layer: g.stage === 'after' ? 0 : Math.max(0, (g.wave - 1) % 5), muffle };
+  // Reichsthemen je Stufe gestimmt; im Albdruck (Baals Traum) verstummt alles außer dem Herzschlag
+  return { track: g.biome, layer: g.stage === 'after' ? 0 : Math.max(0, (g.wave - 1) % 5), muffle, tier: g.ng, hush: !muffle && terrorK(g) > 0.5 };
 }
 
 function step(dt) {
@@ -1525,7 +1548,7 @@ function step(dt) {
 
   Sfx.update(dt, musicState(fromPause));
   if (g.state === 'CREDITS') Sfx.creditsTheme(dt, g.credits && g.credits.kind);
-  else if (g.state === 'STORY' && g.story.kind !== 'intro') Sfx.creditsTheme(dt, g.story.kind);   // Abspann-Musik beginnt schon im Epilog
+  else if (g.state === 'STORY' && g.story.kind !== 'intro' && !ngStory(g.story.kind)) Sfx.creditsTheme(dt, g.story.kind);   // Abspann-Musik beginnt schon im Epilog
   Input.endStep();
 }
 

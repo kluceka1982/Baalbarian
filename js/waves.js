@@ -26,8 +26,9 @@ function waveDifficulty(n, ng = 0) {
     maxAlive: (n <= 20 ? 6 : 7) + N.alive,            // gleichzeitig auf dem Feld
     attackers: 2 + N.tokens,                          // Angriffs-Token
     spawn: (n <= 20 ? 1.4 - 0.03 * a : Math.max(0.45, 0.83 - 0.04 * b)) * N.spawn,
-    elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21) * N.steep) + N.elite),   // Elite-Chance je Gegner
-    unblock: (n < 9 ? 0 : n <= 10 ? 0.3 : n <= 15 ? 0.35 : n <= 20 ? 0.4 : 0.5) * N.unblock,   // rote Hiebe der Schwergewichte
+    // Flüche (Albtraumsegen): Champions-Horde, Rote Klingen
+    elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21) * N.steep) + N.elite + (cursed('horde') ? CURSE.horde : 0)),   // Elite-Chance je Gegner
+    unblock: (n < 9 ? 0 : n <= 10 ? 0.3 : n <= 15 ? 0.35 : n <= 20 ? 0.4 : 0.5) * N.unblock + (cursed('crimson') ? CURSE.crimson : 0),   // rote Hiebe der Schwergewichte
   };
 }
 
@@ -107,10 +108,10 @@ function pickEvent(n, g) {
   if (n <= 20) {
     const k = n - realmFrom(biomeFor(n));
     if (k === 2) {
-      if (Math.random() < 0.5) return null;
+      if (Math.random() < 0.5 / (cursed('omens') ? CURSE.omens : 1)) return null;   // Fluch Dunkle Omen: häufiger
       rosterOnly = true;
     } else if (k !== 3 || afterEvent) return null;
-  } else if (afterEvent || Math.random() >= 0.35) return null;
+  } else if (afterEvent || Math.random() >= 0.35 * (cursed('omens') ? CURSE.omens : 1)) return null;
 
   if (!g.eventBag.length) {
     g.eventBag = EVENT_IDS.slice();

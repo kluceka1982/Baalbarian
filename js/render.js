@@ -542,9 +542,40 @@ const Render = (() => {
   // rein deterministisch über i und t, ohne Zustand
   // flash = Wetterleuchten am Himmel, bloodFog = roter Bodennebel, beat = Vignette pocht im Herzschlag
   const TIER_FX = {
-    1: { ash: 54, ashFall: 0.05, ashCol: ['#8a8290', '#bab2bc'], embers: 0, veil: '#d2ccdc', flash: 1, bloodFog: 0, beat: 0 },
-    2: { ash: 44, ashFall: 0.07, ashCol: ['#4a2630', '#7a3a46'], embers: 30, veil: '#d0a4b4', flash: 0, bloodFog: 1, beat: 1 },
+    1: { ash: 72, ashFall: 0.05, ashCol: ['#8a8290', '#bab2bc'], embers: 0, veil: '#d2ccdc', flash: 1, bloodFog: 0, beat: 0,
+         bleach: 0.55, haze: '#2a2830', hazeA: 0.35 },
+    2: { ash: 44, ashFall: 0.07, ashCol: ['#4a2630', '#7a3a46'], embers: 30, veil: '#d0a4b4', flash: 0, bloodFog: 1, beat: 1,
+         bleach: 0.5, tint: '#dca8b0', farFog: 1 },
   };
+  /* Kulisse je Stufe (nur Himmel und Hintergrund, vor der Spielebene): bleach = Anteil der Entsättigung,
+     haze = Dunst (aufgehellt, Aschenacht), tint = Blutstich (multipliziert, Baals Traum), farFog = roter Nebel in der Ferne */
+  function drawTierBackdrop(c, g, t, camX) {
+    const fx = TIER_FX[g.ng];
+    if (!fx || !fx.bleach) return;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'saturation';
+    c.globalAlpha = stepA(fx.bleach);
+    c.fillStyle = '#808080'; c.fillRect(0, 0, PIX_W, PIX_H);
+    if (fx.haze) {
+      c.globalCompositeOperation = 'screen';
+      c.globalAlpha = stepA(fx.hazeA);
+      c.fillStyle = fx.haze; c.fillRect(0, 0, PIX_W, PIX_H);
+    }
+    if (fx.tint) {
+      c.globalCompositeOperation = 'multiply';
+      c.globalAlpha = 1;
+      c.fillStyle = fx.tint; c.fillRect(0, 0, PIX_W, PIX_H);
+    }
+    c.restore();
+    if (fx.farFog) {
+      if (!bloodFogLayer) bloodFogLayer = makeLayer(540, 90, bakeFog('#7a0c1a'), null);
+      c.save();
+      c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      drawFog(c, t * 0.6, camX, 0.5, GROUND_Y - 110, 0.16, 5, bloodFogLayer);
+      c.restore();
+    }
+  }
   let bloodFogLayer = null;       // erst beim ersten Albtraum gebacken
 
   // Hart: Wetterleuchten – Doppelblitz hinter Bergen und Ruinen (zwischen Himmel und lb.far gezeichnet)
@@ -2679,12 +2710,14 @@ const Render = (() => {
       Hits.add('status', i, lx, y - rowH / 2, lw, rowH);
 
       if (e.kind === 'boon') boonGem(c, lx + 22, y, e.rare ? '#ffd34a' : '#e04a32');
+      else if (e.kind === 'curse') boonGem(c, lx + 22, y, '#a05ae0');
       else icon(c, SHOP_ITEMS[e.id].icon, lx + 22, y, 2);
-      const name = tr((e.kind === 'boon' ? 'boon.' : 'shop.') + e.id + '.name');
-      text(c, name, lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: on ? '#ffd9a0' : e.rare ? '#ffd34a' : '#f4e4c4' });
+      const name = tr((e.kind === 'boon' ? 'boon.' : e.kind === 'curse' ? 'curse.' : 'shop.') + e.id + '.name');
+      text(c, name, lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: on ? '#ffd9a0' : e.rare ? '#ffd34a' : e.kind === 'curse' ? '#c88aff' : '#f4e4c4' });
 
       const rx = lx + lw - 14;
-      if (e.kind === 'buff') text(c, tr('shop.active'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffb35a' });
+      if (e.kind === 'curse') text(c, tr('status.curse'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
+      else if (e.kind === 'buff') text(c, tr('shop.active'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffb35a' });
       else if (e.kind === 'supply') text(c, fmtInt(e.n) + ' / ' + fmtInt(e.max), rx, y, { scale: 2, align: 'right', baseline: 'middle', color: '#e8e0c8' });
       else if (e.rare) text(c, tr('boon.rare'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
       else {
@@ -2713,9 +2746,11 @@ const Render = (() => {
     const e = list[sel], dyy = y0 + ROWS * rowH - 11;
     fill(c, lx, dyy, lw, 2, '#4a3a50');
     const desc = e.kind === 'boon' ? tr('boon.' + e.id + '.desc', BOONS[e.id].desc())
+      : e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc())
       : tr('shop.' + e.id + '.desc', SHOP_ITEMS[e.id].desc(p, true));
     const ty2 = wrap(c, desc, lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
-    const info = e.kind === 'buff' ? tr('shop.untilNext')
+    const info = e.kind === 'curse' ? tr('status.curseInfo')
+      : e.kind === 'buff' ? tr('shop.untilNext')
       : e.kind === 'supply' ? tr('shop.have', { n: fmtInt(e.n) + ' / ' + fmtInt(e.max) })
       : e.kind === 'boon' ? (e.rare ? tr('status.rareBoon') : tr('boon.stack', { n: fmtInt(e.n), max: fmtInt(e.max) }))
       : tr('shop.tier', { n: fmtInt(e.n), max: fmtInt(e.max) });
@@ -2788,32 +2823,47 @@ const Render = (() => {
     const GOLD = ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40'];
     const cw = 270, ch = 232, gap = 24, n = choices.length;
     const x0 = (VIEW_W - (n * cw + (n - 1) * gap)) / 2, y0 = 220;
+    const tn = choices.taint;
     choices.forEach((id, i) => {
       const B = BOONS[id], sel = i === g.boonSel;
+      const bad = !!tn && tn.i === i;      // verdorbene Karte (Albtraumsegen): violett-schwarz, doppelte Wirkung, ein Fluch
       const x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
-      if (sel) outline(c, x - 6, y - 6, cw + 12, ch + 12, Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a', 4);
+      if (sel) outline(c, x - 6, y - 6, cw + 12, ch + 12, bad ? (Math.floor(t * 4) % 2 ? '#c88aff' : '#8a4ac8') : Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a', 4);
       snesWindow(c, x, y, cw, ch);
+      if (bad) {
+        c.save(); c.globalAlpha = stepA(0.55); fill(c, x + 4, y + 4, cw - 8, ch - 8, '#1a0624'); c.restore();
+        outline(c, x + 10, y + 10, cw - 20, ch - 20, Math.floor(t * 3) % 2 ? '#7a3ab0' : '#5a2088', 2);
+      }
       Hits.add('boon', i, x, y0 - 8, cw, ch + 8);
       if (B.rare) outline(c, x + 10, y + 10, cw - 20, ch - 20, '#b08a40', 2);
       drawKey(c, String(i + 1), x + 18, y + 30);
       if (B.rare) text(c, tr('boon.rare'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
+      if (bad) text(c, tr('boon.tainted'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
 
       const name = tr('boon.' + id + '.name');
       const ns = measure(c, name, 2) <= cw - 40 ? 2 : 1;
-      text(c, name, x + cw / 2, y + 76, { scale: ns, color: B.rare ? GOLD : sel ? '#ffd9a0' : '#f4e4c4', glow: B.rare ? '#6a2a08' : null });
-      fill(c, x + cw / 2 - 60, y + 88, 120, 2, B.rare ? '#b08a40' : '#6a2a20');
-      wrap(c, tr('boon.' + id + '.desc', B.desc()), x + cw / 2, y + 112, cw - 44, 16, { scale: 1, color: '#d0c0a8' });
+      text(c, name, x + cw / 2, y + (bad ? 64 : 76), { scale: ns, color: B.rare ? GOLD : bad ? '#e8c8ff' : sel ? '#ffd9a0' : '#f4e4c4', glow: B.rare ? '#6a2a08' : bad ? '#3a0a5a' : null });
+      fill(c, x + cw / 2 - 60, y + (bad ? 76 : 88), 120, 2, B.rare ? '#b08a40' : bad ? '#7a3ab0' : '#6a2a20');
+      if (bad) text(c, tr('boon.twice'), x + cw / 2, y + 90, { scale: 1, color: '#ffd34a' });
+      wrap(c, tr('boon.' + id + '.desc', B.desc()), x + cw / 2, y + (bad ? 108 : 112), cw - 44, bad ? 14 : 16, { scale: 1, color: '#d0c0a8' });
 
-      // Stufe: Kästchen je Stapel, das neue blinkt
+      // verdorben: der Fluch, der mit der Gabe kommt
+      if (bad) {
+        fill(c, x + 24, y + ch - 82, cw - 48, 2, '#5a2088');
+        text(c, tr('curse.label', { name: tr('curse.' + tn.curse + '.name') }), x + cw / 2, y + ch - 70, { scale: 1, color: '#c88aff' });
+        wrap(c, tr('curse.' + tn.curse + '.desc', CURSES[tn.curse].desc()), x + cw / 2, y + ch - 54, cw - 44, 14, { scale: 1, color: '#b8a0d0' });
+      }
+
+      // Stufe: Kästchen je Stapel, das neue blinkt (verdorben: die beiden neuen)
       if (!B.fallback && Boons.max(id) > 1) {
-        const have = Boons.stack(p, id), pw = 14, pg = 4, bm = Boons.max(id);
-        const px = x + cw / 2 - (bm * (pw + pg) - pg) / 2, py = y + ch - 48;
+        const have = Boons.stack(p, id), pw = 14, pg = 4, bm = Boons.max(id), add = bad ? 2 : 1;
+        const px = x + cw / 2 - (bm * (pw + pg) - pg) / 2, py = bad ? y + ch - 22 : y + ch - 48;
         for (let k = 0; k < bm; k++) {
-          const col = k < have ? '#e04a32' : k === have ? (Math.floor(t * 4) % 2 ? '#ffd34a' : '#ff9a3a') : '#2a2030';
+          const col = k < have ? '#e04a32' : k < have + add ? (Math.floor(t * 4) % 2 ? (bad ? '#c88aff' : '#ffd34a') : (bad ? '#7a3ab0' : '#ff9a3a')) : '#2a2030';
           fill(c, px + k * (pw + pg), py, pw, 8, INK);
           fill(c, px + k * (pw + pg) + 2, py + 2, pw - 4, 4, col);
         }
-        text(c, tr('boon.stack', { n: fmtInt(have + 1), max: fmtInt(bm) }), x + cw / 2, y + ch - 24, { scale: 1, color: '#9a8fa0' });
+        if (!bad) text(c, tr('boon.stack', { n: fmtInt(have + 1), max: fmtInt(bm) }), x + cw / 2, y + ch - 24, { scale: 1, color: '#9a8fa0' });
       }
     });
 
@@ -3643,6 +3693,7 @@ const Render = (() => {
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     if (bd.midFx) bd.midFx(c, t, midX * 2, by * 2);
     drawFog(c, t, camX, 0.7, GROUND_Y - 50, 0.1 * fogA, 6, lb.fog);
+    drawTierBackdrop(c, g, t, camX);   // Kulisse je Stufe: Asche bzw. Traum
 
     // Spielebene
     worldOX = -camPx + shx; worldOY = shy;
@@ -3849,9 +3900,11 @@ const Render = (() => {
   const smooth = (q) => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
 
   // Bühne je Art: Kamera, Hitze (Glut der Hölle), Art der Teilchen
-  // kind: intro / normal / throne / shatter (Storybilder) oder choice (Schicksalswahl, ENDING)
+  // kind: intro / ash / dream / normal / throne / shatter (Storybilder) oder choice (Schicksalswahl, ENDING)
   function storyStage(kind, page, pt, st) {
     switch (kind) {
+      case 'ash': return { cam: lerp(500, 470, smooth(st / 20)), heat: page < 2 ? 0 : page === 2 ? 0.3 : 0.8, motes: 'ash' };
+      case 'dream': return { cam: 480, heat: 0.4, motes: 'ember' };
       case 'intro': return { cam: lerp(STORY_PAN[0], STORY_PAN[1], smooth(st / STORY_PAN_DUR)), heat: 1, motes: 'ember' };
       case 'normal': return {
         cam: page === 1 ? lerp(480, 400, smooth(pt / 6)) : page === 2 ? lerp(400, 480, smooth(pt / 3)) : 480,
@@ -3923,6 +3976,7 @@ const Render = (() => {
     const throne = (broken) => drawSpriteAt(c, Sprites.get('baalthrone', broken ? 'broken' : 'intact'), STORY_THRONE, GROUND_Y);
     const hero = (frame, x, y, o) => drawSpriteAt(c, heroSprite(g, frame, o), x, y);
     const idle = () => (Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0');
+    const late = [];   // Baals Traum: erst nach dem Entsättigen zeichnen (behält seine Farbe)
 
     switch (kind) {
       case 'intro': {
@@ -3939,6 +3993,75 @@ const Render = (() => {
           drawSpriteDissolve(c, silhouette(spr, 'idle0', false, '#ff6a2a'), hx + 2, GROUND_Y, a);
           drawSpriteDissolve(c, silhouette(spr, 'idle0', false, '#0a0306'), hx, GROUND_Y, a);
         }
+        break;
+      }
+
+      // Aschenacht: der zerbrochene Thron in grauer Asche; darunter glimmt Glut, ein Herz aus Feuer schlägt,
+      // aus der Asche erhebt sich Baal – der Barbar steht davor
+      case 'ash': {
+        throne(true);
+        const ember = page >= 1 ? clamp((page - 1 + pt) / 1.5, 0, 1) : 0;
+        const hx = STORY_THRONE, hy = GROUND_Y - 18;
+        if (ember > 0 && page < 3) {
+          const beat = page === 2 ? (pt / 1.1) % 1 : 0.6;
+          const pulse = page === 2 ? Math.pow(Math.max(0, 1 - beat * 3), 2) : 0;
+          glow(c, L.fireGlow, hx, hy, 60 + 120 * ember + 80 * pulse, 30 + 50 * ember + 50 * pulse, 0.4 + 0.5 * ember + 0.4 * pulse);
+          for (let i = 0; i < 5; i++) box(c, hx - 24 + i * 12, hy + ((i * 7) % 5) - 2, 4, 2, Math.floor(t * 6 + i) % 3 ? '#ff7a2a' : '#ffd34a');
+        }
+        if (page >= 3) {
+          // Baal steigt aus der Asche: erst glühende Silhouette, dann seine Gestalt
+          const rise = page > 3 ? 1 : smooth(pt / 2.2);
+          glow(c, L.redAura, STORY_THRONE, GROUND_Y - 230, 560, 460, (0.15 + 0.4 * rise) * (0.85 + 0.15 * Math.sin(t * 2.4)));
+          const lift = Math.round((1 - rise) * 40);
+          drawSpriteDissolve(c, silhouette('baal', 'sit', false, '#ff6a2a'), STORY_THRONE + 2, GROUND_Y + lift, rise);
+          drawSpriteDissolve(c, Sprites.get('baal', page > 3 ? 'sitCast' : 'sit', { pal: 'ash' }), STORY_THRONE, GROUND_Y + lift, rise * (page > 3 ? 1 : 0.85));
+        }
+        hero(idle(), 780, GROUND_Y);
+        break;
+      }
+
+      // Baals Traum: der Barbar schläft vor dem zerbrochenen Thron, die Reiche treiben als Bruchstücke um ihn,
+      // und in der Tiefe wartet sein Schatten
+      case 'dream': {
+        const beat = tierBeat(g.time), pulse = beat < 0.12 ? 1 : beat < 0.28 ? 0.5 : beat < 0.4 ? 0.85 : Math.max(0, 0.85 * (1 - (beat - 0.4) / 1.6));
+        glow(c, L.redAura, STORY_THRONE, GROUND_Y - 200, 520, 420, 0.18 + 0.3 * pulse);
+        throne(true);
+        hero('dieLie', 860, GROUND_Y);
+        // Bruchstücke der Reiche und der Schatten kommen erst nach dem Entsättigen (late) – sie behalten ihre Farbe
+        // Bruchstücke der Reiche: zackige Scherben in der Farbe ihres Reichs, schweben um den Thron
+        if (page >= 2) late.push(() => {
+          const a = page > 2 ? 1 : smooth(pt / 1.5);
+          REALM_IDS.forEach((id, i) => {
+            const ang = t * 0.25 + (i * Math.PI * 2) / REALM_IDS.length;
+            const x = snap(STORY_THRONE + Math.cos(ang) * 300), y = snap(GROUND_Y - 200 + Math.sin(ang) * 80 + Math.sin(t * 1.3 + i) * 8);
+            const col = SOUL_COL[id], w = 40 + (i % 3) * 12, flip = i % 2 ? -1 : 1;
+            c.save(); c.globalAlpha = stepA(a);
+            glow(c, L.soulGlow[id], x, y, 150, 100, 0.9);
+            // Scherbe: Reihen, die nach unten schmaler werden und seitlich versetzt sind
+            [[w, 0], [w - 10, 4], [w - 22, 10], [w - 34, 14]].forEach(([rw, off], r) => {
+              if (rw <= 4) return;
+              const rx = x - w / 2 + (flip > 0 ? off : w - rw - off);
+              box(c, rx - 2, y - 8 + r * 6, rw + 4, 8, INK);
+            });
+            [[w, 0], [w - 10, 4], [w - 22, 10], [w - 34, 14]].forEach(([rw, off], r) => {
+              if (rw <= 4) return;
+              const rx = x - w / 2 + (flip > 0 ? off : w - rw - off);
+              box(c, rx, y - 6 + r * 6, rw, 6, r === 0 ? col : r === 1 ? '#3a2a34' : '#22181e');
+            });
+            box(c, x - w / 2 + 6, y + 2, Math.round(w * 0.3), 2, col);
+            c.restore();
+          });
+        });
+        // der Schatten: schwarze Gestalt mit rotem Umriss und glühenden Augen
+        if (page >= 3) late.push(() => {
+          const a = page > 3 ? 1 : smooth(pt / 1.5), spr = HEROES[heroId(g.player.hero)].sprite, sx = 640;
+          for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) drawSpriteDissolve(c, Sprites.get(spr, 'idle0', { pal: 'shadowRim' }), sx + ox, GROUND_Y + oy, a);
+          drawSpriteDissolve(c, Sprites.get(spr, 'idle0', { pal: 'shadow' }), sx, GROUND_Y, a);
+          if (a > 0.6) {
+            glow(c, L.redAura, sx + 8, GROUND_Y - 70, 18, 12, 0.5);
+            box(c, sx + 5, GROUND_Y - 70, 2, 2, '#ff3a2a'); box(c, sx + 10, GROUND_Y - 70, 2, 2, '#ff3a2a');
+          }
+        });
         break;
       }
 
@@ -4034,6 +4157,21 @@ const Render = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), -lift);
 
+    // Aschenacht: das Bild ist ausgeblichen, nur die Glut behält ihre Farbe (vorn gezeichnet ist sie schon)
+    if (kind === 'ash' || kind === 'dream') {
+      c.save();
+      c.globalCompositeOperation = 'saturation';
+      c.globalAlpha = stepA(kind === 'ash' ? (page >= 3 ? 0.5 : 0.8) : 0.6);
+      c.fillStyle = '#808080'; c.fillRect(0, 0, PIX_W, PIX_H);
+      c.globalCompositeOperation = 'multiply';
+      c.globalAlpha = 1;
+      c.fillStyle = kind === 'ash' ? '#c8c4d0' : '#d098a8';
+      c.fillRect(0, 0, PIX_W, PIX_H);
+      c.restore();
+      wset(c);
+      for (const f of late) f();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+    }
     // Zerschlagen: Blitz des Hiebs, dann kühlt das Bild ab und die Morgenröte bricht herein
     if (kind === 'shatter') {
       if (page === 1 && pt >= STORY_STRIKE && pt < STORY_STRIKE + 0.35) {
@@ -4115,7 +4253,8 @@ const Render = (() => {
 
     c.save();
     c.globalAlpha = stepA((st - 0.4) / 0.5);
-    const title = kind === 'intro' ? 'story.title' : kind === 'normal' ? 'credits.title' : 'ending.' + kind + '.title';
+    const title = kind === 'intro' ? 'story.title' : kind === 'normal' ? 'credits.title'
+      : kind === 'ash' || kind === 'dream' ? 'story.' + kind + '.title' : 'ending.' + kind + '.title';
     text(c, tr(title), VIEW_W / 2, 38, { scale: 3, color: pal, glow: '#2a0204' });
 
     // aktuelle Seite, Zeichen für Zeichen über alle Zeilen (Zählung wie storyChars in js/game.js)

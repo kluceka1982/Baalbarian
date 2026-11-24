@@ -94,10 +94,12 @@ function statusStats(p, ng) {
   }));
 }
 
-/* Einträge der Listen-Reiter: { kind: 'gear' | 'boon' | 'supply' | 'buff', id, n, max, rare } */
+/* Einträge der Listen-Reiter: { kind: 'gear' | 'boon' | 'curse' | 'supply' | 'buff', id, n, max, rare } */
 function statusList(tab, p) {
   if (tab === 'gear') return Shop.gearList(p).map(([id, n]) => ({ kind: 'gear', id, n, max: Shop.max(id) }));
-  if (tab === 'boons') return Boons.taken(p).map(([id, n]) => ({ kind: 'boon', id, n, max: Boons.max(id), rare: !!BOONS[id].rare }));
+  // Blutsegen, darunter die Flüche verdorbener Segen (Albtraumsegen)
+  if (tab === 'boons') return Boons.taken(p).map(([id, n]) => ({ kind: 'boon', id, n, max: Boons.max(id), rare: !!BOONS[id].rare }))
+    .concat(Boons.cursesOf(p).map((id) => ({ kind: 'curse', id })));
   if (tab === 'supplies') {
     const out = [];
     if (p.potions > 0) out.push({ kind: 'supply', id: 'potion', n: p.potions, max: potionMax(p) });

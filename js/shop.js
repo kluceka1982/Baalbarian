@@ -175,7 +175,11 @@ const SHOP_ROWS = 7;       // sichtbare Zeilen der Warenliste
 
 const Shop = {
   level(p, id) { return p.gear[id] || 0; },
-  price(p, id) { return SHOP_ITEMS[id].price(this.level(p, id)); },
+  // Fluch Gier des Händlers (Albtraumsegen): alle Preise höher, auf 5 gerundet
+  price(p, id) {
+    const v = SHOP_ITEMS[id].price(this.level(p, id));
+    return cursed('greed') ? Math.round(v * CURSE.greed / 5) * 5 : v;
+  },
   // Obergrenze: Waren mit Stufen erhalten je New-Game+-Stufe eine weitere (außer fixedMax)
   max(id) {
     const it = SHOP_ITEMS[id], m = it.max;
@@ -242,7 +246,7 @@ function spillGold(g, x, y, v, max = 8) {
     g.coins.push({
       x: x + rand(-8, 8) * (big ? 6 : 1), y,
       vx: rand(-150, 150) * (big ? 1.8 : 1), vy: rand(-420, -240) * (big ? 1.3 : 1),
-      v: c, big: c >= GOLD.big, t: 0, life: GOLD.life,
+      v: c, big: c >= GOLD.big, t: 0, life: GOLD.life / (cursed('gold') ? CURSE.gold : 1),   // Fluch Verfluchtes Gold
       ground: false, pull: false, spin: rand(0, 6),
     });
   }
