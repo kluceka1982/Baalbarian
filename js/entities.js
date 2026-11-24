@@ -617,6 +617,7 @@ class Enemy {
     this.shieldBroken = Math.max(0, this.shieldBroken - dt);
     this.cooldown = Math.max(0, this.cooldown - dt * (this.rageT > 0 ? 1.6 : 1));
     this.hpShowT = Math.max(0, this.hpShowT - dt);
+    if (this.soulT > 0) this.soulT -= dt;           // Rune der fremden Seele (Baals Traum)
     this.traitT = Math.max(0, this.traitT - dt);
     this.rageT = Math.max(0, this.rageT - dt);
     this.poiseT = Math.max(0, this.poiseT - dt);

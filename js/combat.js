@@ -90,6 +90,9 @@ function playerAttack(g, p, a) {
 }
 
 function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
+  // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter
+  const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl') && pulseNow(g);
+  if (pulse) dmg *= DREAM.pulseMul;
   if (Dev.oneHit) dmg = Math.max(dmg, e.hp);   // Developer-Modus: Ein-Treffer-Tod
   let killed = e.takeHit(dmg, kb, dir, staggerT, kind);
   const tt = trait(e);
@@ -122,8 +125,13 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   });
   fxSparks(g, hx, hy, dir, undefined, kind === 'kick' ? 4 : 7);
   fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(Math.round(dmg)),
-    kind === 'whirl' || kind === 'smash' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
-    kind === 'slash' ? 19 : 15, 0.7);
+    pulse ? '#ff4a4a' : kind === 'whirl' || kind === 'smash' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
+    kind === 'slash' || pulse ? 19 : 15, 0.7);
+  if (pulse) {      // rotes Aufblitzen, tiefer Schlag
+    fxBurst(g, hx, hy, { n: 16, jx: 6, jy: 6, colors: ['#ff2a2a', '#ff6a5a', '#8a0a14'], angle: 0, spread: Math.PI * 2, speed: [80, 220], life: [0.15, 0.35], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
+    fxText(g, e.x, e.y - e.h - 30, tr('fx.pulse'), '#ff6a5a', 13, 0.6);
+    Sfx.pulse();
+  }
 
   if (killed) killEnemy(g, e);
 }

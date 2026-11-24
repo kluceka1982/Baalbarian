@@ -234,7 +234,10 @@ function bossStrike(g, p, a, box) {
   for (const part of b.parts()) {
     if (!aabb(box, part)) continue;
     a.hit.add(b);
-    return bossPartHit(g, b, part, a.cfg.dmg, a.type, p.facing);
+    // Pulshieb (Baals Traum): auch gegen Bosse, aber schwächer
+    const pulse = pulseNow(g);
+    if (pulse) Sfx.pulse();
+    return bossPartHit(g, b, part, a.cfg.dmg * (pulse ? DREAM.pulseBoss : 1), a.type, p.facing);
   }
   return null;
 }
@@ -246,7 +249,7 @@ function bossWhirl(g, p) {
   for (const part of b.parts()) {
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x, dy = clamp(cy, part.y, part.y + part.h) - cy;
     if (Math.abs(dx) > rad || Math.abs(dy) > rad) continue;
-    return bossPartHit(g, b, part, p.whirlDmg, 'whirl', dx >= 0 ? 1 : -1) === 'hit';
+    return bossPartHit(g, b, part, p.whirlDmg * (pulseNow(g) ? DREAM.pulseBoss : 1), 'whirl', dx >= 0 ? 1 : -1) === 'hit';
   }
   return false;
 }

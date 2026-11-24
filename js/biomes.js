@@ -97,11 +97,35 @@ const BIOMES = [
 ];
 
 const BIOME = Object.fromEntries(BIOMES.map((b) => [b.id, b]));
+const REALM_IDS = BIOMES.map((b) => b.id);   // feste Reihenfolge: ruins, forest, swamp, cave, hell
+
+/* Reihenfolge der Reiche: sonst fest, in Baals Traum (Albtraum) gewürfelt – Ruinen vorn, Hölle hinten (g.realmOrder).
+   Jedes Reich umfasst fünf Wellen; ab Welle 21 bleibt die Hölle. */
+const realmOrder = () => (typeof g !== 'undefined' && g.realmOrder) || REALM_IDS;
+// erste Welle eines Reichs
+const realmFrom = (b) => realmOrder().indexOf(b.id) * 5 + 1;
 
 function biomeFor(wave) {
-  let b = BIOMES[0];
-  for (const x of BIOMES) if (wave >= x.from) b = x;
-  return b;
+  const order = realmOrder();
+  return BIOME[order[clamp(Math.ceil(wave / 5) - 1, 0, order.length - 1)]];
+}
+
+// gewürfelte Reihenfolge der mittleren drei Reiche – nie die gewohnte
+function shuffleRealms() {
+  const mid = REALM_IDS.slice(1, -1);
+  let out;
+  do {
+    out = mid.slice();
+    for (let i = out.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
+  } while (out.every((id, i) => id === mid[i]));
+  return [REALM_IDS[0], ...out, REALM_IDS[REALM_IDS.length - 1]];
+}
+
+// gültige Reihenfolge (Runenstein, Testparameter): Ruinen vorn, Hölle hinten, die mittleren drei je einmal
+function validRealms(list) {
+  if (!Array.isArray(list) || list.length !== REALM_IDS.length) return false;
+  return list[0] === REALM_IDS[0] && list[list.length - 1] === REALM_IDS[REALM_IDS.length - 1]
+    && REALM_IDS.every((id) => list.includes(id));
 }
 
 // Abschnitt, aus dem ein Gegnertyp stammt

@@ -786,9 +786,20 @@ const Sfx = (() => {
       tone({ type: 'triangle', f: 46, f2: 34, dur: 1.8, vol: 0.06, a: 0.2, delay });
     },
     // Albtraum: dumpfer Herzschlag (lub-dub)
-    heartbeat() {
-      tone({ f: 62, f2: 40, dur: 0.16, vol: 0.16, lp: 220 });
-      tone({ f: 54, f2: 36, dur: 0.2, vol: 0.12, lp: 200, delay: 0.24 });
+    // strong = letzter Schlag vor dem Albdruck (Baals Traum): lauter und doppelt
+    heartbeat(strong = false) {
+      const v = strong ? 1.6 : 1;
+      tone({ f: 62, f2: 40, dur: 0.16, vol: 0.16 * v, lp: 220 });
+      tone({ f: 54, f2: 36, dur: 0.2, vol: 0.12 * v, lp: 200, delay: 0.24 });
+      if (strong) {
+        tone({ f: 62, f2: 40, dur: 0.16, vol: 0.2, lp: 220, delay: 0.62 });
+        tone({ f: 54, f2: 36, dur: 0.2, vol: 0.16, lp: 200, delay: 0.86 });
+      }
+    },
+    // Pulshieb (Baals Traum): tiefer, dumpfer Schlag unter dem Treffer
+    pulse() {
+      tone({ f: 70, f2: 38, dur: 0.22, vol: 0.32, lp: 300 });
+      noise({ ft: 'lowpass', f: 500, f2: 120, dur: 0.15, vol: 0.18 });
     },
     // Knochenwürfel rollen
     dice() {

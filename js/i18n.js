@@ -181,6 +181,12 @@ const I18N = {
     'biome.cave.sub': 'Tief unten hausen Goblins und Orks',
     'biome.hell': 'DAS HÖLLENGEMÄUER',
     'biome.hell.sub': 'Alle Schrecken kehren zurück – stärker als je zuvor',
+    // Baals Traum (Albtraum): die Reiche in gewürfelter Reihenfolge
+    'biome.ruins.dream': 'TRAUM VON DEN BLUTRUINEN',
+    'biome.forest.dream': 'TRAUM VOM FINSTERWALD',
+    'biome.swamp.dream': 'TRAUM VOM TOTENMOOR',
+    'biome.cave.dream': 'TRAUM VON DEN SCHWARZEN STOLLEN',
+    'biome.hell.dream': 'TRAUM VOM HÖLLENGEMÄUER',
 
     // Wellen-Ereignisse: Name, Ankündigung, Belohnung ({n} = Punkte)
     'event.bloodmoon': 'BLUTMOND',
@@ -258,6 +264,8 @@ const I18N = {
     'fx.struckDown': 'VOM BLITZ ERSCHLAGEN',
     'fx.gorged': 'VOLLGEFRESSEN!',
     'fx.offering': 'BLUTOPFER!',
+    'fx.soul': 'SEELE: {name}',
+    'fx.pulse': 'PULS',
     'fx.unshaken': 'UNERSCHÜTTERLICH!',
     'fx.smashCd': 'Erdspalter in {n} s',
     'fx.smashMulti': 'DIE ERDE BEBT!',
@@ -1147,6 +1155,12 @@ const I18N = {
     'biome.cave.sub': 'Goblins and orcs dwell far below',
     'biome.hell': 'THE INFERNAL KEEP',
     'biome.hell.sub': 'Every horror returns – stronger than ever',
+    // Baal's Dream (Nightmare): the realms in a shuffled order
+    'biome.ruins.dream': 'DREAM OF THE BLOOD RUINS',
+    'biome.forest.dream': 'DREAM OF THE BLACKWOOD',
+    'biome.swamp.dream': 'DREAM OF THE DEADMIRE',
+    'biome.cave.dream': 'DREAM OF THE BLACK DEEPS',
+    'biome.hell.dream': 'DREAM OF THE INFERNAL KEEP',
 
     'event.bloodmoon': 'BLOOD MOON',
     'event.bloodmoon.sub': 'The moon bleeds – they rage, and their gold counts twice',
@@ -1221,6 +1235,8 @@ const I18N = {
     'fx.struckDown': 'STRUCK DOWN',
     'fx.gorged': 'GORGED!',
     'fx.offering': 'BLOOD OFFERING!',
+    'fx.soul': 'SOUL: {name}',
+    'fx.pulse': 'PULSE',
     'fx.unshaken': 'UNSHAKEN!',
     'fx.smashCd': 'Earthsplitter in {n}s',
     'fx.smashMulti': 'THE EARTH TREMBLES!',

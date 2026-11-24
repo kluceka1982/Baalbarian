@@ -188,6 +188,8 @@ const Render = (() => {
   // Wellen-Ereignis Nebel: Dunkelheit mit Sichtkreis in der Mitte (doppelte Bildgröße,
   // damit sie dem Barbaren überallhin folgen kann); erst beim ersten Nebel gebacken
   const FOG_SIGHT = 170;
+  // Baals Traum: Farbe der fremden Seele je Herkunftsreich (Schimmer und Rune)
+  const SOUL_COL = { ruins: '#ff5a4a', forest: '#7ad05a', swamp: '#5ad0b0', cave: '#e0a84a', hell: '#ff8a2a' };
   let darkLayer = null;
   function bakeDarkness(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, (y - h / 2) * 1.25) - FOG_SIGHT + 40) / 120,
@@ -219,6 +221,8 @@ const Render = (() => {
       coinGlow: makeGlow(16, 16, [[0, '#ffd34a', 0.45], [1, '#ffb030', 0]], 3),
       introGlow: makeGlow(190, 120, [[0, '#ff7a2a', 0.3], [0.5, '#c83a14', 0.12], [1, '#7a1a0a', 0]], 5),
       glyphGlow: makeGlow(64, 36, [[0, '#3ad8ff', 0.32], [0.6, '#2a8ad8', 0.1], [1, '#2a6ad8', 0]], 4),
+      // Baals Traum: Schimmer der fremden Seele in der Farbe ihres Herkunftsreichs
+      soulGlow: Object.fromEntries(Object.entries(SOUL_COL).map(([id, col]) => [id, makeGlow(80, 80, [[0, col, 0.32], [1, col, 0]], 4)])),
     };
     prepare('ruins');
   }
@@ -521,6 +525,17 @@ const Render = (() => {
     drawFog(c, t * 1.1, camX, 1.0, GROUND_Y - 60, 0.45, 7, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
   }
+
+  // Albdruck (Baals Traum): dieselbe Dunkelheit wie im Nebel, deren Sichtkreis sich zusammenzieht (k 0 → 1)
+  function drawTerror(c, g, k) {
+    if (!darkLayer) darkLayer = makeLayer(VIEW_W * 2, VIEW_H * 2, bakeDarkness, null);
+    const p = g.player, s = terrorScale(k), cv = darkLayer.c;
+    const w = cv.width * s, h = cv.height * s;
+    const cx = Math.round(p.x / 2) + worldOX, cy = Math.round((p.y - 50) / 2) + worldOY;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(cv, Math.round(cx - w / 2), Math.round(cy - h / 2), Math.round(w), Math.round(h));
+  }
+  const terrorScale = (k) => lerp(6, 1, easeOut(clamp(k, 0, 1)));
 
   // Atmosphäre der Schwierigkeitsstufe (NG+1 Hart: Ascheregen, NG+2 Albtraum: Höllenglut);
   // rein deterministisch über i und t, ohne Zustand
@@ -1204,6 +1219,11 @@ const Render = (() => {
       const rad = e.h * 0.85;
       glow(c, red ? L.redAura : L.eliteAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, pulse * e.spawnAlpha);
     }
+    const soul = soulOf(e.type);
+    if (soul !== e.type && !e.bounty) {   // Baals Traum: schwacher Schimmer der fremden Seele
+      const rad = e.h * 0.8;
+      glow(c, L.soulGlow[biomeOfType(soul).id], e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.35 + 0.15 * Math.sin(t * 2.2 + e.animT)) * e.spawnAlpha);
+    }
     if (e.bounty) {          // Kopfgeld-Ziel: goldener Schein
       const rad = e.h * 0.9;
       glow(c, L.bountyAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.75 + 0.25 * Math.sin(t * 8)) * e.spawnAlpha);
@@ -1227,6 +1247,15 @@ const Render = (() => {
     drawEnemyFx(c, e);
   }
 
+  // Rune der fremden Seele: ein schwebendes Zeichen aus Strichen (Raute mit Kreuz), leicht pulsierend
+  function drawSoulRune(c, x, y, col, t) {
+    const bob = Math.round(Math.sin(t * 3) * 2), X = snap(x), Y = snap(y + bob);
+    box(c, X - 1, Y - 9, 2, 18, INK); box(c, X - 7, Y - 1, 14, 2, INK);
+    for (const [dx, dy] of [[-5, -4], [-3, -6], [3, -6], [5, -4], [-5, 2], [-3, 4], [3, 4], [5, 2]]) box(c, X + dx - 1, Y + dy - 1, 3, 3, INK);
+    box(c, X, Y - 8, 1, 16, col); box(c, X - 6, Y, 12, 1, col);
+    for (const [dx, dy] of [[-5, -4], [-3, -6], [3, -6], [5, -4], [-5, 2], [-3, 4], [3, 4], [5, 2]]) box(c, X + dx, Y + dy, 1, 1, col);
+  }
+
   // Ankündigung & Lebensleiste – auf der UI-Ebene (Kamera-Koordinaten)
   function drawEnemyOverlay(c, e, t, g) {
     // Kopfgeld-Ziel: Schriftzug und schrumpfende Frist
@@ -1240,13 +1269,24 @@ const Render = (() => {
       box(c, x, y, snap(w * clamp(e.bountyT / BOUNTY.time, 0, 1)), 2, '#ffd34a');
     }
     // Nebel: nur das Aufblitzen der Angriffe verrät Gegner außerhalb des Sichtkreises
-    const hidden = g.event === 'fog' && Math.abs(e.x - g.player.x) > FOG_SIGHT;
+    const tk = terrorK(g), dx = Math.abs(e.x - g.player.x);
+    const hidden = (g.event === 'fog' && dx > FOG_SIGHT) || (tk > 0.5 && dx > FOG_SIGHT * terrorScale(tk));
     if (e.state === 'windup') {
       const q = windupK(e);
       const y = e.y - e.h - (e.T.role === 'heavy' ? 72 : 20);
       if (Math.floor(t * 16) % 2 === 0 || q > 0.6) {
         text(c, e.unblockable ? '!!' : '!', e.x, y, { scale: q > 0.5 ? 3 : 2, color: e.unblockable ? '#ff3a2a' : '#ffffff' });
       }
+    }
+    // Baals Traum: Rune der fremden Seele beim ersten Auftreten eines Typs, darunter ihr Name
+    if (e.soulT > 0 && !hidden) {
+      const col = SOUL_COL[biomeOfType(soulOf(e.type)).id];
+      const a = Math.min(1, e.soulT / 0.5, (DREAM.soulShow - e.soulT) / 0.3 + 0.2);
+      const y = snap(e.y - e.h - (e.T.role === 'heavy' ? 96 : 46));
+      c.save(); c.globalAlpha *= stepA(clamp(a, 0, 1));
+      drawSoulRune(c, e.x, y - 22, col, t);
+      text(c, tr('fx.soul', { name: tr('enemy.' + soulOf(e.type)) }), e.x, y, { scale: 1, color: col });
+      c.restore();
     }
     // Opferruf des Kultisten (Hart): rot angekündigt – ein Treffer unterbricht ihn
     if (e.state === 'offer' && (Math.floor(t * 16) % 2 === 0 || e.t < 0.3)) {
@@ -3570,6 +3610,14 @@ const Render = (() => {
       drawAshes(c, g, t);
       drawPincer(c, g, t);
       for (const a of g.arrows) if (a.lob) drawLob(c, a, t);
+    }
+    const tk = terrorK(g);
+    if (tk > 0) {     // Albdruck: Ankündigungen und Geschosse bleiben sichtbar
+      drawTerror(c, g, tk);
+      wset(c);
+      drawHazards(c, g, t, true);
+      drawPincer(c, g, t);
+      drawProjectiles(c, g, t);
     }
 
     // Vordergrund

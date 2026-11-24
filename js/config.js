@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6.9'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.6.10'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -389,21 +389,22 @@ const Arena = {
    gold = Faktor auf das Gold der Gegner (die Wellenzählung beginnt in NG+ wieder bei 1),
    ai = Abweichungen der Gegner-KI von AI_BASE (siehe unten),
    awake = Eigenheiten erwacht: die Blutruinen haben eigene, alle anderen eine verschärfte Stufe (js/traits.js),
-   ashen = Chance auf ein Aschehäufchen je erschlagenem Gegner (Aschenacht, ASH), bolts = Blitzschlag statt Wetterleuchten (BOLT) */
+   ashen = Chance auf ein Aschehäufchen je erschlagenem Gegner (Aschenacht, ASH), bolts = Blitzschlag statt Wetterleuchten (BOLT),
+   dream = Baals Traum (Albtraum): gewürfelte Reichsfolge, fremde Seelen, Pulshieb und Albdruck (DREAM) */
 const NG_MAX = 2;
 const NG_PLUS = [
   { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
     bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
-    awake: false, ashen: 0, bolts: false,
+    awake: false, ashen: 0, bolts: false, dream: false,
     ai: { relief: 2.5, lowHp: 0.35, dominate: 20, wait: [0.5, 1.1], heavyUnblock: 0.15, rollWindow: 0.25,
           backShot: 0.4, stagger: 0.45, spawnBias: 0.6 } },
   { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5,
     bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
-    awake: true, ashen: 0.3, bolts: true,
+    awake: true, ashen: 0.3, bolts: true, dream: false,
     ai: { pincer: 12 } },
   { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
     bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
-    awake: true, ashen: 0, bolts: false,
+    awake: true, ashen: 0, bolts: false, dream: true,
     ai: { relief: 1.2, lowHp: 0.2, dominate: 12, wait: [0.3, 0.6], heavyUnblock: 0.35, rollWindow: 0.45,
           backShot: 0.9, stagger: 0.25, spawnBias: 0.85, beat: 0.3 } },
 ];
@@ -443,6 +444,13 @@ const TIER_BEAT = 4;
           fromWave = erst ab dieser Welle, score = Punkteaufschlag für einen Blitz-Kill */
 const ASH = { rise: 3, hp: 0.5, score: 0.5, rage: 5, roll: 26, kick: 30, remains: 4 };
 const BOLT = { warn: 1.0, r: 46, dmg: 16, foe: 0.4, elite: 0.2, near: 200, fromWave: 3, score: 1.5 };
+
+/* Baals Traum (Albtraum):
+   pulse = Fenster um jeden Herzschlag (s), in dem ein Hieb, Tritt oder Wirbel ein Pulshieb ist,
+   pulseMul / pulseBoss = Schadensfaktor gegen Gegner bzw. Bosse,
+   terrorEvery = jeder n-te Herzschlag bringt den Albdruck, terror = seine Dauer (s), terrorIn/terrorOut = Zuziehen
+   und Öffnen (s), soulShow = so lange (s) zeigt die Rune beim ersten Auftreten eines Typs seine fremde Seele */
+const DREAM = { pulse: 0.2, pulseMul: 1.5, pulseBoss: 1.25, terrorEvery: 4, terror: 2, terrorIn: 0.3, terrorOut: 0.4, soulShow: 3 };
 const tierBeat = (t) => ((t % TIER_BEAT) + TIER_BEAT) % TIER_BEAT;   // Sekunden seit dem letzten Herzschlag
 
 // Geschosse fliegen auf Kopfhöhe – Ducken weicht aus. Aussehen je kind (arrow, venom, poison, spear, fire)

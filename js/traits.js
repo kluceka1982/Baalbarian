@@ -82,12 +82,42 @@ function offerTarget(g, e) {
 
 // Eigenheiten erwacht (Hart und Albtraum, NG_PLUS.awake): die Blutruinen haben eigene, alle anderen eine verschärfte Stufe
 const awake = () => typeof g !== 'undefined' && !!ngOf(g.ng).awake;
-// Kopfgeld-Ziele und Aschegänger haben keine Eigenheit; die der Blutruinen erwachen erst ab Hart
+// Kopfgeld-Ziele und Aschegänger haben keine Eigenheit; die der Blutruinen erwachen erst ab Hart.
+// In Baals Traum (Albtraum) trägt jeder Typ die Eigenheit eines anderen (soulOf, g.soulSwap).
 const trait = (e) => {
   if (e.bounty || e.ashen) return null;
-  const tt = TRAITS[e.type];
+  const tt = TRAITS[soulOf(e.type)];
   return tt && (!tt.awakeOnly || awake()) ? tt : null;
 };
+// Typ, dessen Eigenheit ein Gegnertyp trägt (sonst er selbst)
+const soulOf = (type) => (typeof g !== 'undefined' && g.soulSwap && g.soulSwap[type]) || type;
+
+/* Fremde Seelen würfeln: je Kampfrolle bekommt jeder der fünf Typen (einer je Reich) die Eigenheit eines anderen
+   derselben Rolle – keiner behält seine eigene. Rollengleiche Eigenheiten nutzen dieselben Hooks. */
+function rollSouls() {
+  const out = {};
+  for (const r of ROLES) {
+    const types = BIOMES.map((b) => b.roster[r]);
+    let donors;
+    do {
+      donors = types.slice();
+      for (let i = donors.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [donors[i], donors[j]] = [donors[j], donors[i]]; }
+    } while (donors.some((d, i) => d === types[i]));
+    types.forEach((t, i) => { out[t] = donors[i]; });
+  }
+  return out;
+}
+
+// gültige Seelenzuordnung (Runenstein): bekannte Typen, gleiche Kampfrolle
+function validSouls(o) {
+  if (!o || typeof o !== 'object') return null;
+  const out = {};
+  for (const [t, d] of Object.entries(o)) {
+    if (Object.prototype.hasOwnProperty.call(ENEMY_TYPES, t) && Object.prototype.hasOwnProperty.call(ENEMY_TYPES, d)
+        && ENEMY_TYPES[t].role === ENEMY_TYPES[d].role) out[t] = d;
+  }
+  return Object.keys(out).length ? out : null;
+}
 
 // Gift oder Brand am Barbaren: Schaden über Zeit in ganzen Punkten (Player.update)
 function afflict(g, kind, t, dps, src) {
@@ -317,6 +347,36 @@ function updateAshNight(g, dt) {
 
 // rückt noch ein Aschegänger nach? (hält das Wellenende auf)
 const ashPending = (g) => g.ashes.some((h) => h.rise && !h.dead);
+
+/* ---------- Baals Traum (Albtraum): der Herzschlag als Takt ----------
+   Pulshieb: Hieb, Tritt oder Wirbel im Herzschlag (±DREAM.pulse s) trifft härter.
+   Albdruck: jeder DREAM.terrorEvery-te Schlag zieht die Sicht DREAM.terror s lang eng um den Barbaren zusammen –
+   nur in Wellen, nicht im Bosskampf und nicht im Nebel (dort ist es ohnehin dunkel). Beides hängt an tierBeat(g.time). */
+function pulseNow(g) {
+  if (!ngOf(g.ng).dream) return false;
+  const b = tierBeat(g.time);
+  return b < DREAM.pulse || b > TIER_BEAT - DREAM.pulse;
+}
+
+const terrorCycle = () => TIER_BEAT * DREAM.terrorEvery;
+const terrorOn = (g) => ngOf(g.ng).dream && g.stage === 'wave' && !g.boss && g.event !== 'fog';
+
+// Stärke des Albdrucks: 0 = offen, 1 = so eng wie im Nebel (zieht sich zu, hält, öffnet sich)
+function terrorK(g) {
+  if (!terrorOn(g)) return 0;
+  const c = terrorCycle(), ph = ((g.time % c) + c) % c;
+  if (ph >= DREAM.terror) return 0;
+  if (ph < DREAM.terrorIn) return ph / DREAM.terrorIn;
+  if (ph > DREAM.terror - DREAM.terrorOut) return (DREAM.terror - ph) / DREAM.terrorOut;
+  return 1;
+}
+
+// ist der Herzschlag gerade der letzte vor dem Albdruck? (doppelt und lauter – die Vorwarnung)
+function terrorWarnBeat(g) {
+  if (!terrorOn(g)) return false;
+  const c = terrorCycle(), ph = ((g.time % c) + c) % c;
+  return ph >= c - TIER_BEAT && ph < c - TIER_BEAT + 0.5;
+}
 
 // Schritte über den Boden: kurzer Staub (Schwanzfeger, Ansturm)
 const dust = (g, x, n = 1) => fxBurst(g, x, GROUND_Y, { n, jx: 10, colors: ['#3a3040', '#5a5060', '#4a4050'], angle: -Math.PI / 2, spread: 1.4, speed: [30, 110], life: [0.25, 0.5], grav: 300 });

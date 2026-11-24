@@ -153,7 +153,7 @@ const Dev = {
     this.taint();
     this.clearField();
     setState('PLAYING');
-    g.wave = i * 5 + 5;
+    g.wave = realmOrder().indexOf(id) * 5 + 5;   // in Baals Traum liegt das Reich an anderer Stelle
     enterBiome(id);
     g.nextBiome = id;
     Render.prepare(id);

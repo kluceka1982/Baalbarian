@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.6.9**
+Aktuelle Version: **v0.6.10**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -127,7 +127,7 @@ Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21
 
 Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, ein lauernder Totentanz und tiefe Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
 
-Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?ng=2&realms=cave,forest,swamp` legst du in Albtraum die Reihenfolge der mittleren drei Reiche fest, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
 **Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle und jedem Boss, Heilen, Gold, Vorräte und beliebige Blutsegen. Schnelltasten im Kampf:
 
@@ -168,7 +168,7 @@ Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eige
 
 Gift und Brand zehren ein paar Sekunden an deinem Leben. Netz, Gift, Brand und alle Gefahrenzonen enden mit der Welle.
 
-**Erwachte Eigenheiten (Hart und Albtraum).** Auch die Blutruinen haben dann eigene Kniffe:
+**Erwachte Eigenheiten (Hart und Albtraum).** Auch die Blutruinen haben dann eigene Kniffe (im Albtraum tragen die Gegner sie allerdings vertauscht, siehe [Baals Traum](#spielende--new-game)):
 
 | Gegner | Eigenheit | Konter |
 |---|---|---|
@@ -211,6 +211,11 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Wird härter:** Gegner und Bosse haben in NG+1 ×1,6 Leben und ×1,35 Schaden, in NG+2 ×2,3 und ×1,7, sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; Bosse holen schneller aus.
 - **Die Horde kämpft je Stufe anders:** Auf **Normal** lässt sie dir mehr Luft – längere Atempause nach einem Treffer und schon unter 35 % Leben, geduldigeres Aussitzen eines Blocks, seltener rote Hiebe gegen Blockende, gemächlichere Hiebfolge. **Hart:** Zwei Nahkämpfer auf gegenüberliegenden Seiten stimmen sich höchstens alle 12 s zum **Zangenschlag** ab (ab Welle 3): Rote Warnkreise unter beiden zeigen, wer heranrückt; dann wächst ein flackernder Strich am Boden über beide hinweg, ein Zischen ertönt, und beide holen im selben Augenblick aus. Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten; springen hilft nicht. **Albtraum:** kürzere Atempause (erst unter 20 % Leben), ungeduldigere Gegner, mehr rote Hiebe gegen Blockende, Schützen nutzen deinen Rücken stärker – und im **Herzschlag** greift ein Gegner mehr an (nicht im Bosskampf).
 - **Aschenacht (nur Hart):** Ein Teil der erschlagenen gewöhnlichen Gegner (30 %) hinterlässt ein glimmendes **Aschehäufchen**. Es glüht immer heller, in der letzten Sekunde schlagen Funken hoch und es knistert – nach 3 s steigt ein **Aschegänger** auf: grau, halb durchscheinend, halbes Leben, ohne Eigenheit, kein Gold, halbe Punkte. Ein **Tritt**, ein **Erdspalter** in Reichweite oder eine **Rolle** darüber löscht das Häufchen und gibt Wut. Glimmende Häufchen zählen in der Anzeige der übrigen Gegner mit und halten das Wellenende auf. Dazu wird das Wetterleuchten zum **Blitzschlag** (ab Welle 3, nicht im Bosskampf): bei jedem Blitz schlagen ein bis zwei Blitze ein – angekündigt 1 s vorher durch fahlblaue Warnkreise, einer nahe bei dir, einer mitten in der lauernden Meute. Sie treffen alle darin, dich wie die Gegner, am Boden wie in der Luft; ein Gegner, den der Blitz fällt, bringt +50 % Punkte („VOM BLITZ ERSCHLAGEN“). Trifft ein Blitz ein Aschehäufchen, steigt der Aschegänger sofort und mit vollem Leben auf.
+- **Baals Traum (nur Albtraum):** Die Welt ist Baals Traum und gehorcht ihren Regeln nicht mehr.
+  - **Verzerrte Reiche:** Finsterwald, Totenmoor und Schwarze Stollen kommen in gewürfelter Reihenfolge – nie in der gewohnten; die Blutruinen bleiben vorn, das Höllengemäuer hinten. Bosse und neue Gegner folgen ihrem Reich, das Banner heißt „Traum vom Finsterwald“ usw. Jeder Lauf in Albtraum würfelt neu, der Runenstein hält die Reihenfolge fest.
+  - **Fremde Seelen:** Jeder Gegnertyp trägt die Eigenheit eines anderen derselben Kampfrolle (in ihrer erwachten Fassung) – ein Ghul taucht ab wie die Moorleiche, ein Kultist brennt wie der Höllenritter. Beim ersten Auftreten eines Typs zeigt eine Rune über seinem Kopf, wessen Seele er trägt („SEELE: Moorleiche“); danach verrät ihn ein Schimmer in der Farbe des Herkunftsreichs.
+  - **Pulshieb:** Ein Hieb, Tritt oder Wirbel im Herzschlag (±0,2 s) macht ×1,5 Schaden – rot aufblitzend, mit dumpfem Schlag; gegen Bosse ×1,25.
+  - **Albdruck:** Jeder vierte Herzschlag (alle 16 s) zieht die Sicht 2 s lang eng um dich zusammen wie im Nebel; aufblitzende Angriffe, Warnkreise und Geschosse bleiben sichtbar. Der Schlag davor kommt doppelt und lauter. Nicht im Bosskampf und nicht in Nebel-Wellen.
 - **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte und Gold zählen ×1,5 bzw. ×2.
 - **Atmosphäre:** In Hart rieselt graue Asche durch einen fahlen Schleier, über dem Horizont flackert Wetterleuchten und fernes Donnergrollen folgt; im Albtraum fällt schwarze Asche, Glutfunken steigen vom Boden auf, Blutnebel kriecht über den Grund, das Licht färbt sich blutig und die Dunkelheit am Bildrand pocht im Takt eines dumpfen Herzschlags.
 - **Händler zum Neubeginn:** Vor der ersten Welle jedes New Game+ steht schon der Händler in der Arena – mit dem Reiter **Höllenwaren**, die es nur in NG+ gibt. Das Tor daneben führt zurück in die Ruinen.
@@ -354,6 +359,14 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.6.10 – Chronicle of Scars: Baals Traum
+
+- **Verzerrte Reiche (Albtraum):** Finsterwald, Totenmoor und Schwarze Stollen kommen in gewürfelter Reihenfolge, Banner „Traum vom …“.
+- **Fremde Seelen (Albtraum):** jeder Gegnertyp trägt die Eigenheit eines anderen derselben Rolle; Rune beim ersten Auftreten, Schimmer in der Farbe des Herkunftsreichs.
+- **Pulshieb (Albtraum):** Treffer im Herzschlag machen ×1,5 Schaden (Bosse ×1,25).
+- **Albdruck (Albtraum):** alle 16 s zieht sich die Sicht 2 s lang eng zusammen, angekündigt durch einen doppelten Herzschlag.
+- Der Runenstein sichert Reichsfolge und Seelen; Testparameter `?realms=…` und `?soul=…`.
 
 ### v0.6.9 – Chronicle of Scars: Die Aschenacht
 
@@ -579,7 +592,7 @@ Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; d
 
 ## English
 
-Current version: **v0.6.9**
+Current version: **v0.6.10**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -700,7 +713,7 @@ Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25)
 
 Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
 
-To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
+To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms on Nightmare with `?ng=2&realms=cave,forest,swamp`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
 **Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave or boss, healing, gold, supplies and any blood boon. Battle shortcuts:
 
@@ -741,7 +754,7 @@ From the Blackwood on, every enemy has a **mechanic of its own** on top of its c
 
 Poison and fire gnaw at your health for a few seconds. Webs, poison, fire and every hazard end with the wave.
 
-**Awakened traits (Hard and Nightmare).** The Blood Ruins learn tricks of their own:
+**Awakened traits (Hard and Nightmare).** The Blood Ruins learn tricks of their own (on Nightmare, though, the foes wear them swapped – see [Baal's Dream](#ending--new-game)):
 
 | Enemy | Trait | Counter |
 |---|---|---|
@@ -784,6 +797,11 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **Harder:** foes and bosses have ×1.6 health and ×1.35 damage in NG+1, ×2.3 and ×1.7 in NG+2, are a little faster, come in larger and denser numbers and more often as champions; bosses wind up faster.
 - **The horde fights differently on every tier:** on **Normal** it gives you more room – a longer breather after a hit and already below 35% health, more patience before it sits out your block, fewer red blows against a blocker, a slower rhythm of blows. **Hard:** at most every 12 s, two melee foes on opposite sides coordinate a **pincer strike** (from wave 3): red warning rings beneath both show who is closing in; then a flickering line grows across the ground over both of them, a hiss sounds, and both wind up at the same instant. Your block covers only one side – roll, or kick one away first; jumping won't help. **Nightmare:** a shorter breather (only below 20% health), more impatient foes, more red blows against a blocker, archers exploit your back harder – and on every **heartbeat** one more foe attacks (not in boss fights).
 - **Ash night (Hard only):** some of the ordinary foes you slay (30%) leave a smouldering **ash heap**. It glows ever brighter, sparks fly and it crackles in its last second – after 3 s an **ash walker** rises from it: grey, half-translucent, half health, no trait, no gold, half the points. A **kick**, an **Earthsplitter** in range or a **roll** across it snuffs the heap out and grants rage. Smouldering heaps count towards the foes still left and hold back the end of the wave. On top of that, the heat lightning turns into **lightning strikes** (from wave 3, not in boss fights): with every flash one or two bolts come down – announced 1 s ahead by pale blue warning rings, one close to you, one right in the lurking pack. They strike everyone inside, you and your foes alike, on the ground or in the air; a foe felled by lightning is worth +50% points (“STRUCK DOWN”). If a bolt hits an ash heap, the ash walker rises at once and at full health.
+- **Baal's Dream (Nightmare only):** the world is Baal's dream and no longer obeys its own rules.
+  - **Distorted realms:** the Blackwood, the Deadmire and the Black Deeps come in a shuffled order – never the usual one; the Blood Ruins stay first, the Infernal Keep last. Bosses and new foes follow their realm, and the banner reads “Dream of the Blackwood” and so on. Every Nightmare run shuffles anew; the runestone keeps the order.
+  - **Foreign souls:** every kind of foe carries the trait of another of the same combat role (in its awakened form) – a ghoul dives like the bog corpse, a cultist burns like the hell knight. The first time a kind appears, a rune above its head shows whose soul it carries (“SOUL: Bog Corpse”); after that a shimmer in the colour of its home realm gives it away.
+  - **Pulse strike:** a slash, kick or whirl on the heartbeat (±0.2 s) deals ×1.5 damage – with a red flash and a dull thud; ×1.25 against bosses.
+  - **Night terror:** every fourth heartbeat (every 16 s) your sight closes in tight around you for 2 s, as in the fog; flashing attacks, warning rings and projectiles stay visible. The beat before comes doubled and louder. Not in boss fights and not in fog waves.
 - **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points and gold count ×1.5 and ×2.
 - **Atmosphere:** on Hard, grey ash drifts down through a pallid veil, heat lightning flickers on the horizon and distant thunder follows; on Nightmare, black ash falls, embers rise from the ground, blood mist crawls across the earth, the light turns to blood and the darkness at the edges throbs to a dull heartbeat.
 - **A merchant for the new beginning:** before the first wave of every New Game+ the merchant already stands in the arena – with the **Infernal Wares** tab, sold only in NG+. The gate beside him leads back into the ruins.
@@ -927,6 +945,14 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.6.10 – Chronicle of Scars: Baal's dream
+
+- **Distorted realms (Nightmare):** the Blackwood, the Deadmire and the Black Deeps come in a shuffled order, with “Dream of the …” banners.
+- **Foreign souls (Nightmare):** every kind of foe carries the trait of another of the same role; a rune on first sight, a shimmer in the colour of its home realm.
+- **Pulse strike (Nightmare):** blows on the heartbeat deal ×1.5 damage (bosses ×1.25).
+- **Night terror (Nightmare):** every 16 s your sight closes in for 2 s, announced by a doubled heartbeat.
+- The runestone keeps the realm order and the souls; test parameters `?realms=…` and `?soul=…`.
 
 #### v0.6.9 – Chronicle of Scars: the ash night
 

@@ -35,7 +35,7 @@ function waveDifficulty(n, ng = 0) {
 function introWave(type) {
   const b = biomeOfType(type), role = ENEMY_TYPES[type].role;
   if (b.id === 'ruins') return { lunger: 1, guard: 2, ranged: 3, heavy: 4 }[role];
-  return b.from + { lunger: 0, guard: 0, ranged: 1, heavy: 2 }[role];
+  return realmFrom(b) + { lunger: 0, guard: 0, ranged: 1, heavy: 2 }[role];
 }
 
 // Gegnertypen dieser Welle je Rolle: [{ type, w }]; in der Hölle aus allen Abschnitten
@@ -105,7 +105,7 @@ function pickEvent(n, g) {
   const afterEvent = g.eventWave === n - 1;
   let rosterOnly = false;
   if (n <= 20) {
-    const k = n - biomeFor(n).from;
+    const k = n - realmFrom(biomeFor(n));
     if (k === 2) {
       if (Math.random() < 0.5) return null;
       rosterOnly = true;
@@ -179,7 +179,7 @@ function buildWave(n, ev = null, ng = 0) {
 }
 
 function waveHint(n) {
-  const b = biomeFor(n), k = n - b.from;
+  const b = biomeFor(n), k = n - realmFrom(b);
   if (n === 9) return tr('hint.9');
   if (n % 5 === 0) return tr('hint.boss.' + b.id);    // der Boss kündigt sich an
   if (b.id === 'ruins' && k <= 3) return tr('hint.' + n);

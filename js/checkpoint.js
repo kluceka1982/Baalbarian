@@ -36,6 +36,8 @@ const Checkpoint = {
       mods: JSON.parse(JSON.stringify(p.mods)), maxHp: p.maxHp, hp: p.hp, gear: { ...p.gear },
       potions: p.potions, phoenix: p.phoenix, dice: p.dice, buffs: { ...p.buffs },
       bought: g.merchant ? { ...g.merchant.bought } : {},
+      // Baals Traum: Reichsfolge und fremde Seelen gelten für den ganzen Lauf
+      realms: g.realmOrder ? g.realmOrder.slice() : null, souls: g.soulSwap ? { ...g.soulSwap } : null,
       gameVersion: GAME_VERSION, date: new Date().toISOString(),
     });
     return true;
@@ -69,6 +71,7 @@ const Checkpoint = {
       ...kit,
       hp: num(s.hp, 1, kit.maxHp),
       buffs: flags(s.buffs, SHOP_IDS), bought: flags(s.bought, SHOP_IDS),
+      realms: validRealms(s.realms) ? s.realms.slice() : null, souls: validSouls(s.souls),
     };
   },
 
@@ -136,6 +139,10 @@ const Checkpoint = {
     p.hp = p.hpLag = Math.min(p.maxHp, s.hp);
     g.gold = s.gold;
     g.biome = g.nextBiome = s.biome;
+    // Baals Traum: gesicherte Reichsfolge und Seelen; fehlen sie (älterer Runenstein), wird neu gewürfelt
+    rollDream();
+    if (g.realmOrder && s.realms) g.realmOrder = s.realms;
+    if (g.soulSwap && s.souls) g.soulSwap = s.souls;
     Render.prepare(s.biome);
     g.stage = 'after';
     g.queue = [];

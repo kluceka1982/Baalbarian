@@ -105,6 +105,9 @@ const g = {
   pincer: null,         // laufender Zangenschlag (Hart): { a, b, sa, sb, t } – siehe updatePincer (js/entities.js)
   pincerFx: null,       // Bodenstrich des ausgelösten Zangenschlags: { a, b, t, dur }
   ashes: [],            // Aschenacht: Aschehäufchen und Überreste (js/traits.js)
+  realmOrder: null,     // Baals Traum: gewürfelte Reihenfolge der Reiche (js/biomes.js), sonst null
+  soulSwap: null,       // Baals Traum: Gegnertyp → Typ, dessen Eigenheit er trägt (js/traits.js), sonst null
+  soulSeen: {},         // Baals Traum: Typen, deren fremde Seele die Rune schon gezeigt hat
   boltFlash: 0,         // Aufblitzen beim Blitzschlag
   pincerT: 0,           // Abklingzeit bis zum nächsten Zangenschlag
   takeToken(e) {
@@ -554,6 +557,7 @@ function applyNgStart(s) {
 // Beginn einer NG+-Stufe: Banner, dann vor der ersten Welle der Händler mit seinen Höllenwaren, das Tor führt in die Ruinen
 function enterNgStage() {
   Stats.max('ng', g.ng);
+  rollDream();
   g.mosaicT = Render.MOSAIC_DUR;
   Render.prepare('ruins');
   g.banners.push({ title: tr('ng.title', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
@@ -571,9 +575,10 @@ function resetRun(tier = 0) {
   g.newRecord = false;
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || START_ASHEN > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
+  rollDream();
   // Stufe Normal: ein Heiltrank für den Weg
   g.player.potions = Math.min(potionMax(g.player), ngOf(g.ng).potions);
   g.runId = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
@@ -593,7 +598,7 @@ function resetRun(tier = 0) {
   if (START_BOSS) {
     // Testlauf: direkt zum Boss des gewählten Abschnitts
     const b = BIOME[START_BOSS];
-    g.wave = BOSS_IDS.indexOf(START_BOSS) * 5 + 5;
+    g.wave = realmOrder().indexOf(START_BOSS) * 5 + 5;
     g.biome = g.nextBiome = b.id;
     Render.prepare(b.id);
     startBoss();
@@ -641,6 +646,32 @@ const START_CREDITS = urlInt('credits', 0, 2, 0);
 const START_AI = urlInt('ai', 0, NG_MAX, -1);
 // ?ashen=1: jeder gewöhnliche Gegner hinterlässt ein Aschehäufchen (wirkt nur in Hart, z. B. ?ng=1&ashen=1)
 const START_ASHEN = urlInt('ashen', 0, 1, 0);
+// Baals Traum (nur Albtraum): ?realms=cave,forest,swamp legt die mittleren drei Reiche fest,
+// ?soul=ghoul:drowned,brute:demon die fremden Seelen (Typ:Spender, gleiche Kampfrolle)
+const START_REALMS = (() => {
+  const v = new URLSearchParams(location.search).get('realms');
+  if (!v) return null;
+  const list = [REALM_IDS[0], ...v.split(','), REALM_IDS[REALM_IDS.length - 1]];
+  return validRealms(list) ? list : null;
+})();
+const START_SOULS = (() => {
+  const v = new URLSearchParams(location.search).get('soul');
+  if (!v) return null;
+  const out = {};
+  for (const pair of v.split(',')) {
+    const [type, donor] = pair.split(':');
+    if (ENEMY_TYPES[type] && ENEMY_TYPES[donor] && ENEMY_TYPES[type].role === ENEMY_TYPES[donor].role) out[type] = donor;
+  }
+  return Object.keys(out).length ? out : null;
+})();
+
+// Baals Traum würfeln (beim Beginn eines Laufs bzw. einer Stufe): Reichsfolge und fremde Seelen – nur im Albtraum
+function rollDream() {
+  g.soulSeen = {};
+  if (!ngOf(g.ng).dream) { g.realmOrder = null; g.soulSwap = null; return; }
+  g.realmOrder = START_REALMS || shuffleRealms();
+  g.soulSwap = Object.assign(rollSouls(), START_SOULS || {});
+}
 // Gegner-KI der laufenden Stufe (AI_TIERS in js/config.js)
 const tierAI = () => aiOf(START_AI >= 0 ? START_AI : g.ng);
 
@@ -662,7 +693,8 @@ function startWave(n, intro) {
   const b = biomeFor(n);
   if (b.id !== g.nextBiome) {
     g.nextBiome = b.id;
-    g.banners.push({ title: tr('biome.' + b.id), sub: tr('biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
+    // in Baals Traum: „Traum vom …“ – die Ordnung der Reiche ist zerbrochen
+    g.banners.push({ title: tr('biome.' + b.id + (g.realmOrder ? '.dream' : '')), sub: tr('biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
     intro += 2.6;
     Render.prepare(b.id);
   }
@@ -690,8 +722,8 @@ function enterBiome(id) {
   g.biome = id;
   g.emitT = [];
   g.mosaicT = Render.MOSAIC_DUR;
-  const i = BIOMES.findIndex((b) => b.id === id);
-  if (BIOMES[i + 1]) setTimeout(() => Render.prepare(BIOMES[i + 1].id), 1500);
+  const order = realmOrder(), i = order.indexOf(id);   // nächstes Reich vorbereiten (in Baals Traum gewürfelt)
+  if (order[i + 1]) setTimeout(() => Render.prepare(order[i + 1]), 1500);
 }
 
 function waveCleared() {
@@ -776,7 +808,7 @@ function chooseBoon(i) {
 
 /* ---------- Bosskampf (js/bosses.js) ---------- */
 function startBoss() {
-  const p = g.player, id = BOSS_IDS[clamp(Math.ceil(g.wave / 5) - 1, 0, BOSS_IDS.length - 1)];
+  const p = g.player, id = biomeFor(g.wave).id;   // der Boss des Reichs (die Boss-IDs sind die Reichs-IDs)
   g.stage = 'boss';
   g.queue = []; g.enemies = []; g.arrows = []; g.hazards = [];
   g.event = null;
@@ -1051,6 +1083,8 @@ function spawnEnemy(entry) {
   const x = xFor(side);
   const e = new Enemy(entry.type, x, g.diff, entry);
   e.facing = p.x >= x ? 1 : -1;
+  // Baals Traum: beim ersten Auftreten eines Typs zeigt eine Rune, wessen Seele er trägt
+  if (g.soulSwap && g.soulSwap[e.type] && !e.bounty && !g.soulSeen[e.type]) { g.soulSeen[e.type] = true; e.soulT = DREAM.soulShow; }
   g.enemies.push(e);
   g.portals.push({ x, t: 0, dur: 1.1, h: e.h });
   fxBurst(g, x, GROUND_Y - e.h / 2, {
@@ -1265,7 +1299,7 @@ function step(dt) {
   // Stufen-Atmosphäre (js/render.js drawTierSky / drawTierAtmosphere): Ton im Takt des Bildes, nur im Kampf
   if (g.state === 'PLAYING' && !g.player.dead) {
     if (g.ng === 1 && tierFlash(g.time) < dt) Sfx.thunder(0.8);
-    if (g.ng === 2 && tierBeat(g.time) < dt) Sfx.heartbeat();
+    if (g.ng === 2 && tierBeat(g.time) < dt) Sfx.heartbeat(terrorWarnBeat(g));   // vor dem Albdruck doppelt und lauter
   }
 
   // Während der Namenseingabe sind M, T und C Buchstaben, keine Kürzel
