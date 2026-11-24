@@ -877,7 +877,15 @@ function separateEnemies(g, dt) {
    des Angriffsdirektors, nie im Bosskampf. Bricht ab, wenn einer taumelt, fällt, die Seite wechselt oder zu lange braucht. */
 function updatePincer(g, dt) {
   const p = g.player, A = tierAI();
-  if (g.pincerFx) { g.pincerFx.t += dt; if (g.pincerFx.t >= g.pincerFx.dur) g.pincerFx = null; }
+  if (g.pincerFx) {
+    const fx = g.pincerFx;
+    fx.t += dt;
+    if (fx.t >= fx.dur) {
+      // überstanden: keiner der beiden hat voll getroffen (Statistik)
+      if (!p.dead && fx.a.lastRes !== 'hit' && fx.b.lastRes !== 'hit') Stats.add('pincers');
+      g.pincerFx = null;
+    }
+  }
   const pc = g.pincer;
   if (pc) {
     const sideOf = (e) => (e.x >= p.x ? 1 : -1);

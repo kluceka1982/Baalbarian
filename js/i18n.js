@@ -29,7 +29,7 @@ const I18N = {
     'title.runestoneDeath': 'einmal nach dem Tod',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'CHRONICLE OF SCARS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'ASHES & DREAMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     // Menüs (js/menu.js)
     'menu.start': 'Kampf beginnen',
@@ -581,6 +581,7 @@ const I18N = {
     'stats.tab.bosses': 'BOSSE',
     'stats.tab.heroes': 'BARBAREN',
     'stats.tab.spoils': 'BEUTE',
+    'stats.tab.ngplus': 'NG+',
     'stats.group.runs': 'LÄUFE',
     'stats.group.records': 'REKORDE',
     'stats.group.slaughter': 'GEMETZEL',
@@ -589,6 +590,8 @@ const I18N = {
     'stats.group.blood': 'BLUT & VORRÄTE',
     'stats.group.deaths': 'GEFALLEN IN',
     'stats.group.omens': 'BÖSE OMEN ÜBERSTANDEN',
+    'stats.group.ash': 'DIE ASCHENACHT (HART)',
+    'stats.group.dream': 'BAALS TRAUM (ALBTRAUM)',
     'stats.row.runs': 'Läufe begonnen',
     'stats.row.deaths': 'Gefallen',
     'stats.row.surrenders': 'Aufgegeben',
@@ -616,6 +619,13 @@ const I18N = {
     'stats.row.potions': 'Heiltränke getrunken',
     'stats.row.phoenix': 'Von Phönixfedern gerettet',
     'stats.row.undying': 'Vom Tod verschmäht (Unbeugsam)',
+    'stats.row.ashRisen': 'Aschegänger aufgestanden',
+    'stats.row.ashDoused': 'Aschehäufchen gelöscht',
+    'stats.row.boltKills': 'Vom Blitz erschlagen',
+    'stats.row.pincers': 'Zangenschläge überstanden',
+    'stats.row.pulses': 'Pulshiebe',
+    'stats.row.shadows': 'Schattenbarbaren besiegt',
+    'stats.row.tainted': 'Verdorbene Segen genommen',
     'stats.row.goldGained': 'Gold aufgelesen',
     'stats.row.goldSpent': 'Gold beim Händler gelassen',
     'stats.row.bought': 'Waren gekauft',
@@ -1073,7 +1083,7 @@ const I18N = {
     'title.runestoneDeath': 'one return after death',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'CHRONICLE OF SCARS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'ASHES & DREAMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
 
     'menu.start': 'Begin the battle',
     'menu.scores': 'Hall of Legends',
@@ -1612,6 +1622,7 @@ const I18N = {
     'stats.tab.bosses': 'BOSSES',
     'stats.tab.heroes': 'BARBARIANS',
     'stats.tab.spoils': 'SPOILS',
+    'stats.tab.ngplus': 'NG+',
     'stats.group.runs': 'RUNS',
     'stats.group.records': 'RECORDS',
     'stats.group.slaughter': 'CARNAGE',
@@ -1620,6 +1631,8 @@ const I18N = {
     'stats.group.blood': 'BLOOD & SUPPLIES',
     'stats.group.deaths': 'FALLEN IN',
     'stats.group.omens': 'DARK OMENS ENDURED',
+    'stats.group.ash': 'THE NIGHT OF ASH (HARD)',
+    'stats.group.dream': "BAAL'S DREAM (NIGHTMARE)",
     'stats.row.runs': 'Runs begun',
     'stats.row.deaths': 'Fallen',
     'stats.row.surrenders': 'Yielded',
@@ -1647,6 +1660,13 @@ const I18N = {
     'stats.row.potions': 'Potions drunk',
     'stats.row.phoenix': 'Saved by phoenix feathers',
     'stats.row.undying': 'Spurned by death (Undying)',
+    'stats.row.ashRisen': 'Ash walkers risen',
+    'stats.row.ashDoused': 'Ash heaps doused',
+    'stats.row.boltKills': 'Foes struck down by lightning',
+    'stats.row.pincers': 'Pincer strikes survived',
+    'stats.row.pulses': 'Pulse strikes',
+    'stats.row.shadows': 'Shadow Barbarians slain',
+    'stats.row.tainted': 'Tainted boons taken',
     'stats.row.goldGained': 'Gold gathered',
     'stats.row.goldSpent': 'Gold left with the merchant',
     'stats.row.bought': 'Wares bought',

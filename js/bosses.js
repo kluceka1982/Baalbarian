@@ -314,7 +314,7 @@ function bossStrike(g, p, a, box) {
     a.hit.add(b);
     // Pulshieb (Baals Traum): auch gegen Bosse, aber schwächer
     const pulse = pulseNow(g);
-    if (pulse) Sfx.pulse();
+    if (pulse) { Sfx.pulse(); Stats.add('pulses'); }
     return bossPartHit(g, b, part, a.cfg.dmg * (pulse ? DREAM.pulseBoss : 1), a.type, p.facing);
   }
   return null;

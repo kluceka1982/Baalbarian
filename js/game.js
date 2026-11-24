@@ -802,7 +802,7 @@ function chooseBoon(i) {
   const tn = g.boonChoices.taint, curse = tn && tn.i === i ? tn.curse : null;
   Boons.apply(g, id);
   // verdorbene Karte (Albtraumsegen): doppelte Wirkung, dafür ein Fluch bis zum Ende des Laufs
-  if (curse) { Boons.apply(g, id); Boons.curse(g, curse); Sfx.curse(); }
+  if (curse) { Boons.apply(g, id); Boons.curse(g, curse); Sfx.curse(); Stats.add('tainted'); }
   Stats.add('boons');
   Sfx.boon();
   const p = g.player;

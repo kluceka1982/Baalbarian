@@ -138,6 +138,7 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
     pulse ? '#ff4a4a' : kind === 'whirl' || kind === 'smash' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
     kind === 'slash' || pulse ? 19 : 15, 0.7);
   if (pulse) {      // rotes Aufblitzen, tiefer Schlag
+    Stats.add('pulses');
     fxBurst(g, hx, hy, { n: 16, jx: 6, jy: 6, colors: ['#ff2a2a', '#ff6a5a', '#8a0a14'], angle: 0, spread: Math.PI * 2, speed: [80, 220], life: [0.15, 0.35], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
     fxText(g, e.x, e.y - e.h - 30, tr('fx.pulse'), '#ff6a5a', 13, 0.6);
     Sfx.pulse();
@@ -156,7 +157,7 @@ function killEnemy(g, e, how) {
   g.kills++;
   Stats.killed(e);
   fxText(g, e.x, e.y - e.h - 36, '+' + fmtInt(pts), '#ffb35a', e.elite ? 24 : 18, 1.2);
-  if (how === 'bolt') fxText(g, e.x, e.y - e.h - 58, tr('fx.struckDown'), '#c8e0ff', 15, 1.2);
+  if (how === 'bolt') { fxText(g, e.x, e.y - e.h - 58, tr('fx.struckDown'), '#c8e0ff', 15, 1.2); Stats.add('boltKills'); }
 
   // zerfällt zu Asche und Glut
   fxBurst(g, e.x, e.y - e.h / 2, {

@@ -396,6 +396,7 @@ function spawnShadow(g, x, o = {}) {
 
 // Schatten fällt: Gold wie ein Champion (dropGold), in einer Welle eine zusätzliche Segenswahl
 function shadowSlain(g, e) {
+  Stats.add('shadows');
   addShake(g, 10);
   fxText(g, e.x, e.y - e.h - 64, tr('fx.shadowFalls'), '#ff8a8a', 20, 1.8);
   fxBurst(g, e.x, e.y - e.h / 2, { n: 40, jx: e.w / 2, jy: e.h / 2, colors: ['#0a0408', '#1a0a12', '#5a0a1a', '#ff3a3a'], angle: -Math.PI / 2, spread: 2.2, speed: [30, 160], life: [0.6, 1.4], size: [1.5, 3.5], grav: -80, drag: 1.2, ground: false });

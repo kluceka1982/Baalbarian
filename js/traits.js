@@ -257,6 +257,7 @@ function leaveRemains(g, e) {
 // Aschegänger steigt auf: gleicher Typ, ohne Eigenheit, kein Gold; full = mit vollem Leben (Blitz, Feuertod)
 function riseAsh(g, h, full) {
   h.dead = true;
+  Stats.add('ashRisen');
   const e = new Enemy(h.type, h.x, g.diff, { hpMul: full ? 1 : ASH.hp });
   e.ashen = true;
   e.facing = g.player.x >= h.x ? 1 : -1;
@@ -276,7 +277,7 @@ function douseAshes(g, x0, x1) {
     fxText(g, h.x, GROUND_Y - 40, tr('fx.doused'), '#c8c0c8', 13, 0.8);
     g.player.gainEnergy(ASH.rage);
   }
-  if (n) Sfx.ashOut();
+  if (n) { Sfx.ashOut(); Stats.add('ashDoused', n); }
   return n;
 }
 

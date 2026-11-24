@@ -17,6 +17,8 @@ const STATS_COUNTERS = [
   'perfect', 'whirls', 'smashes', 'potions', 'phoenix', 'undying',
   'goldGained', 'goldSpent', 'bought', 'boons', 'dice',
   'dmgDealt', 'dmgTaken', 'slashes', 'kicks', 'blocks', 'dodges', 'guardsBroken',
+  // Aschenacht (Hart) und Baals Traum (Albtraum), seit v0.7.0
+  'ashRisen', 'ashDoused', 'boltKills', 'pincers', 'pulses', 'shadows', 'tainted',
 ];
 // Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner
 const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills'];
@@ -296,6 +298,20 @@ const STATS_TABS = [
   { id: 'fate', table: 'fate' },
   { id: 'bosses', table: 'boss' },
   { id: 'heroes', table: 'hero' },
+  // Regeln der NG+-Stufen: Aschenacht (Hart) und Baals Traum (Albtraum)
+  { id: 'ngplus', groups: [
+    { col: 0, group: 'ash', rows: [
+      { id: 'ashRisen', val: (S) => S.c.ashRisen },
+      { id: 'ashDoused', val: (S) => S.c.ashDoused },
+      { id: 'boltKills', val: (S) => S.c.boltKills },
+      { id: 'pincers', val: (S) => S.c.pincers },
+    ] },
+    { col: 1, group: 'dream', rows: [
+      { id: 'pulses', val: (S) => S.c.pulses },
+      { id: 'shadows', val: (S) => S.c.shadows },
+      { id: 'tainted', val: (S) => S.c.tainted },
+    ] },
+  ] },
   { id: 'spoils', groups: [
     { col: 0, group: 'gold', rows: [
       { id: 'goldGained', val: (S) => S.c.goldGained },
