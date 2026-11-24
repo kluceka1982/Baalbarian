@@ -87,16 +87,24 @@ const g = {
     for (const e of this.enemies) if (e.hasToken && !e.dead) used++;
     return this.attackers() - used;
   },
-  // Angriffsdirektor (DIRECTOR): Luft zum Atmen nach einem Treffer oder bei wenig Leben, mehr Druck, wer dominiert.
+  // Angriffsdirektor (DIRECTOR, Werte je Stufe über tierAI): Luft zum Atmen nach einem Treffer oder bei wenig Leben,
+  // mehr Druck, wer dominiert – und im Albtraum im Herzschlag (Herzschlag der Horde, nicht im Bosskampf).
   // Vergebene Token bleiben – es werden nur keine neuen ausgegeben.
   attackers() {
-    const p = this.player, base = this.diff.attackers;
-    if (p.hp < p.maxHp * DIRECTOR.lowHp || this.reliefT > 0) return Math.max(1, base - 1);
-    if (this.comboHits >= DIRECTOR.dominate && p.calmT >= DIRECTOR.calm && p.hp > p.maxHp * 0.5) return base + 1;
+    const p = this.player, base = this.diff.attackers, A = tierAI();
+    if (p.hp < p.maxHp * A.lowHp || this.reliefT > 0) return Math.max(1, base - 1);
+    if (this.comboHits >= A.dominate && p.calmT >= DIRECTOR.calm && p.hp > p.maxHp * 0.5) return base + 1;
+    if (A.beat > 0 && !this.boss) {
+      const b = tierBeat(this.time);
+      if (b < A.beat || b > TIER_BEAT - A.beat) return base + 1;
+    }
     return base;
   },
   meleeGapT: 0,         // Staffelung der Nahkampf-Angriffe (MOB.stagger)
   reliefT: 0,           // Angriffsdirektor: Atempause nach einem vollen Treffer
+  pincer: null,         // laufender Zangenschlag (Hart): { a, b, sa, sb, t } – siehe updatePincer (js/entities.js)
+  pincerFx: null,       // Bodenstrich des ausgelösten Zangenschlags: { a, b, t, dur }
+  pincerT: 0,           // Abklingzeit bis zum nächsten Zangenschlag
   takeToken(e) {
     if (!this.canToken(e)) return false;
     e.hasToken = true;
@@ -467,7 +475,7 @@ function clearRunWorld() {
   g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.boss = null; g.stage = 'wave'; Arena.reset();
   g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
-  g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0;
+  g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null;
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.showHelp = false;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
@@ -561,7 +569,7 @@ function resetRun(tier = 0) {
   g.newRecord = false;
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || Dev.used();      // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || START_AI >= 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   // Stufe Normal: ein Heiltrank für den Weg
@@ -609,7 +617,8 @@ function startNewGamePlus() {
 // Test-Hilfen (zählen nicht für Rekorde): index.html?wave=16 beginnt in Welle 16,
 // ?gold=500 mit 500 Gold, ?event=fog erzwingt ein Wellen-Ereignis in der ersten Welle,
 // ?boss=swamp beginnt beim Boss eines Abschnitts (ruins, forest, swamp, cave, hell),
-// ?ng=1 / ?ng=2 spielt in New Game+, ?credits=1 zeigt den Abspann (2 = Wahl des wahren Endes)
+// ?ng=1 / ?ng=2 spielt in New Game+, ?ai=0…2 nimmt die Gegner-KI einer anderen Stufe,
+// ?credits=1 zeigt den Abspann (2 = Wahl des wahren Endes)
 const urlInt = (name, lo, hi, def) => {
   const n = parseInt(new URLSearchParams(location.search).get(name), 10);
   return Number.isFinite(n) ? clamp(n, lo, hi) : def;
@@ -626,6 +635,10 @@ const START_BOSS = (() => {
 })();
 const START_NG = urlInt('ng', 0, NG_MAX, 0);
 const START_CREDITS = urlInt('credits', 0, 2, 0);
+// ?ai=2: Gegner-KI einer Stufe unabhängig von der Stufe selbst (zum Abstimmen)
+const START_AI = urlInt('ai', 0, NG_MAX, -1);
+// Gegner-KI der laufenden Stufe (AI_TIERS in js/config.js)
+const tierAI = () => aiOf(START_AI >= 0 ? START_AI : g.ng);
 
 function startWave(n, intro) {
   g.wave = n;
@@ -638,6 +651,7 @@ function startWave(n, intro) {
   g.queue = buildWave(n, ev, g.ng);
   g.bountyCaught = false;
   g.waveDamaged = false;
+  g.pincer = null; g.pincerT = PINCER.first;   // Zangenschlag (Hart): nicht gleich zu Beginn
   g.spawnT = 0.2;
   // neuer Abschnitt: eigenes Banner; die Kulisse wechselt, sobald es erscheint (siehe updateFx)
   const b = biomeFor(n);
@@ -1026,7 +1040,7 @@ function spawnEnemy(entry) {
   let left = 0, right = 0;
   for (const o of g.enemies) if (!o.dead && !o.T.ranged) { if (o.x < p.x) left++; else right++; }
   const fewer = left < right ? -1 : 1;
-  let side = left === right ? (Math.random() < 0.5 ? -1 : 1) : (Math.random() < MOB.spawnBias ? fewer : -fewer);
+  let side = left === right ? (Math.random() < 0.5 ? -1 : 1) : (Math.random() < tierAI().spawnBias ? fewer : -fewer);
   const xFor = (s) => clamp(s < 0 ? g.cam.x + 34 : g.cam.x + VIEW_W - 34, Arena.l + 30, Arena.r - 30);
   if (Math.abs(xFor(side) - p.x) < 220) side = -side;
   const x = xFor(side);
@@ -1068,6 +1082,7 @@ function updateWorld(dt) {
   g.reliefT = Math.max(0, g.reliefT - wdt);
   for (const e of g.enemies) e.update(wdt, g);
   separateEnemies(g, wdt);
+  updatePincer(g, wdt);
   if (g.boss) g.boss.update(wdt, g);
   if (!p.dead && g.state === 'PLAYING') { g.runTime += dt; Stats.tick(dt); }
   g.bossTip = Math.max(0, (g.bossTip || 0) - dt);

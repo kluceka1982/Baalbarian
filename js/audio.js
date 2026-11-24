@@ -691,6 +691,12 @@ const Sfx = (() => {
       noise({ ft: 'bandpass', f: 300, f2: 1400, q: 1.2, dur: 0.35, vol: 0.3 });
       tone({ type: 'triangle', f: 90, f2: 220, dur: 0.3, vol: 0.14 });
     },
+    // Zangenschlag (Hart): zwei Klingen zischen von beiden Seiten zugleich
+    pincer() {
+      noise({ ft: 'highpass', f: 2600, f2: 5200, dur: 0.22, vol: 0.12 });
+      noise({ ft: 'bandpass', f: 900, f2: 2400, q: 1.4, dur: 0.18, vol: 0.1, delay: 0.03 });
+      tone({ type: 'square', f: 220, f2: 330, dur: 0.12, vol: 0.03 });
+    },
     // Schwanzfeger: tiefes Fauchen über den Boden
     sweep() { noise({ ft: 'bandpass', f: 260, f2: 900, q: 0.8, dur: 0.3, vol: 0.32 }); },
     // Moortroll beginnt zu heilen: leises, feuchtes Gluckern

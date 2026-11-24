@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6.7'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.6.8'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -386,17 +386,39 @@ const Arena = {
    tempo = Faktor auf die Pausen der Bosse, score = Punktefaktor,
    steep = Faktor auf die Steigung der Höllenwellen (ab Welle 21), unblock = Faktor auf den Anteil roter Hiebe,
    heal = Zusatzheilung nach jeder Welle und jedem Boss (Anteil Leben), potions = Heiltränke zu Laufbeginn,
-   gold = Faktor auf das Gold der Gegner (die Wellenzählung beginnt in NG+ wieder bei 1) */
+   gold = Faktor auf das Gold der Gegner (die Wellenzählung beginnt in NG+ wieder bei 1),
+   ai = Abweichungen der Gegner-KI von AI_BASE (siehe unten) */
 const NG_MAX = 2;
 const NG_PLUS = [
   { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
-    bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1 },
+    bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
+    ai: { relief: 2.5, lowHp: 0.35, dominate: 20, wait: [0.5, 1.1], heavyUnblock: 0.15, rollWindow: 0.25,
+          backShot: 0.4, stagger: 0.45, spawnBias: 0.6 } },
   { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5,
-    bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5 },
+    bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
+    ai: { pincer: 12 } },
   { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
-    bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2 },
+    bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
+    ai: { relief: 1.2, lowHp: 0.2, dominate: 12, wait: [0.3, 0.6], heavyUnblock: 0.35, rollWindow: 0.45,
+          backShot: 0.9, stagger: 0.25, spawnBias: 0.85, beat: 0.3 } },
 ];
 const ngOf = (n) => NG_PLUS[Math.max(0, Math.min(NG_MAX, n | 0))];
+
+/* Gegner-KI je Stufe: AI_BASE sind die Werte von Hart (= MOB, READ, RANGED_AI, DIRECTOR), NG_PLUS[n].ai weicht davon ab.
+   Gelesen über tierAI() in js/game.js (Testparameter ?ai=…). Zusätzlich je Stufe:
+   pincer = Zangenschlag (Hart): höchstens alle so viele Sekunden greifen zwei Nahkämpfer von beiden Seiten zugleich an (0 = aus),
+   beat   = Herzschlag der Horde (Albtraum): so viele Sekunden um jeden Herzschlag ein Angreifer mehr (0 = aus) */
+const AI_BASE = {
+  relief: DIRECTOR.relief, lowHp: DIRECTOR.lowHp, dominate: DIRECTOR.dominate,
+  wait: READ.wait, heavyUnblock: READ.heavyUnblock, rollWindow: READ.rollWindow,
+  backShot: RANGED_AI.backShot, stagger: MOB.stagger, spawnBias: MOB.spawnBias,
+  pincer: 0, beat: 0,
+};
+// Zangenschlag: frühestens ab dieser Welle, so lange (s) dürfen beide brauchen, um heranzukommen,
+// so viel (s) nach dem Wellenbeginn bzw. nach einem abgebrochenen Versuch geht es frühestens wieder
+const PINCER = { fromWave: 3, gather: 2.5, first: 6, retry: 4 };
+const AI_TIERS = NG_PLUS.map((N) => Object.freeze({ ...AI_BASE, ...(N.ai || {}) }));
+const aiOf = (n) => AI_TIERS[Math.max(0, Math.min(NG_MAX, n | 0))];
 
 /* Taktgeber der Stufen-Atmosphäre (reine Funktionen der Spielzeit g.time, damit Bild und Ton gleich laufen):
    Hart: Wetterleuchten im Zyklus von 22 s, Blitze bei 0 und 9 s · Albtraum: Herzschlag alle 4 s */

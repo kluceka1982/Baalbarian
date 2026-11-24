@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.6.7**
+Aktuelle Version: **v0.6.8**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -127,7 +127,7 @@ Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21
 
 Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, ein lauernder Totentanz und tiefe Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
 
-Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+ und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal) und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
 **Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle und jedem Boss, Heilen, Gold, Vorräte und beliebige Blutsegen. Schnelltasten im Kampf:
 
@@ -198,6 +198,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Normal (erster Durchlauf):** Wellengegner haben ×0,9 Leben und ×0,8 Schaden, rote unblockbare Hiebe kommen seltener (×0,7), die Höllenwellen ab Welle 21 steigen langsamer an, jede überstandene Welle und jeder Boss heilt zusätzlich 10 %, und der Barbar beginnt mit einem Heiltrank. Die Bosse selbst bleiben unverändert.
 - **Bleibt erhalten:** Blutsegen (samt Lebensmaximum), Gold, Ausrüstung, Tränke, Phönixfeder, Würfel und die Punkte. Unbeugsam lädt sich neu auf.
 - **Wird härter:** Gegner und Bosse haben in NG+1 ×1,6 Leben und ×1,35 Schaden, in NG+2 ×2,3 und ×1,7, sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; Bosse holen schneller aus.
+- **Die Horde kämpft je Stufe anders:** Auf **Normal** lässt sie dir mehr Luft – längere Atempause nach einem Treffer und schon unter 35 % Leben, geduldigeres Aussitzen eines Blocks, seltener rote Hiebe gegen Blockende, gemächlichere Hiebfolge. **Hart:** Zwei Nahkämpfer auf gegenüberliegenden Seiten stimmen sich höchstens alle 12 s zum **Zangenschlag** ab (ab Welle 3): Rote Warnkreise unter beiden zeigen, wer heranrückt; dann wächst ein flackernder Strich am Boden über beide hinweg, ein Zischen ertönt, und beide holen im selben Augenblick aus. Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten; springen hilft nicht. **Albtraum:** kürzere Atempause (erst unter 20 % Leben), ungeduldigere Gegner, mehr rote Hiebe gegen Blockende, Schützen nutzen deinen Rücken stärker – und im **Herzschlag** greift ein Gegner mehr an (nicht im Bosskampf).
 - **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte und Gold zählen ×1,5 bzw. ×2.
 - **Atmosphäre:** In Hart rieselt graue Asche durch einen fahlen Schleier, über dem Horizont flackert Wetterleuchten und fernes Donnergrollen folgt; im Albtraum fällt schwarze Asche, Glutfunken steigen vom Boden auf, Blutnebel kriecht über den Grund, das Licht färbt sich blutig und die Dunkelheit am Bildrand pocht im Takt eines dumpfen Herzschlags.
 - **Händler zum Neubeginn:** Vor der ersten Welle jedes New Game+ steht schon der Händler in der Arena – mit dem Reiter **Höllenwaren**, die es nur in NG+ gibt. Das Tor daneben führt zurück in die Ruinen.
@@ -341,6 +342,13 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.6.8 – Chronicle of Scars: Jede Stufe ein eigener Feind
+
+- **Gegner-KI je Stufe:** Atempause, Geduld beim Aussitzen eines Blocks, rote Hiebe gegen Blockende, Nachsetzen nach der Rolle, Schüsse in den Rücken, Hiebfolge und Seitenwahl beim Erscheinen haben jetzt eigene Werte für Normal, Hart und Albtraum. Normal wird dadurch etwas nachsichtiger, Hart bleibt beim bisherigen Stand.
+- **Zangenschlag (Hart):** Zwei Nahkämpfer von beiden Seiten holen gleichzeitig aus – angekündigt durch rote Warnkreise unter beiden, einen flackernden Strich am Boden und ein Zischen.
+- **Herzschlag der Horde (Albtraum):** Im Takt des Herzschlags greift ein Gegner mehr an.
+- Testparameter `?ai=0` bis `?ai=2`: Gegner-KI einer anderen Stufe.
 
 ### v0.6.7 – Chronicle of Scars: Keine Zuflucht in der Luft
 
@@ -551,7 +559,7 @@ Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; d
 
 ## English
 
-Current version: **v0.6.7**
+Current version: **v0.6.8**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -672,7 +680,7 @@ Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25)
 
 Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
 
-To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
+To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
 **Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave or boss, healing, gold, supplies and any blood boon. Battle shortcuts:
 
@@ -743,6 +751,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **Normal (first run):** wave foes have ×0.9 health and ×0.8 damage, red unblockable blows come less often (×0.7), the hell waves from wave 21 climb more gently, every wave and every boss you survive heals an extra 10%, and the barbarian starts with one healing potion. The bosses themselves stay as they are.
 - **Carried over:** blood boons (including max health), gold, gear, potions, Phoenix Feather, dice and your score. Unbroken recharges.
 - **Harder:** foes and bosses have ×1.6 health and ×1.35 damage in NG+1, ×2.3 and ×1.7 in NG+2, are a little faster, come in larger and denser numbers and more often as champions; bosses wind up faster.
+- **The horde fights differently on every tier:** on **Normal** it gives you more room – a longer breather after a hit and already below 35% health, more patience before it sits out your block, fewer red blows against a blocker, a slower rhythm of blows. **Hard:** at most every 12 s, two melee foes on opposite sides coordinate a **pincer strike** (from wave 3): red warning rings beneath both show who is closing in; then a flickering line grows across the ground over both of them, a hiss sounds, and both wind up at the same instant. Your block covers only one side – roll, or kick one away first; jumping won't help. **Nightmare:** a shorter breather (only below 20% health), more impatient foes, more red blows against a blocker, archers exploit your back harder – and on every **heartbeat** one more foe attacks (not in boss fights).
 - **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points and gold count ×1.5 and ×2.
 - **Atmosphere:** on Hard, grey ash drifts down through a pallid veil, heat lightning flickers on the horizon and distant thunder follows; on Nightmare, black ash falls, embers rise from the ground, blood mist crawls across the earth, the light turns to blood and the darkness at the edges throbs to a dull heartbeat.
 - **A merchant for the new beginning:** before the first wave of every New Game+ the merchant already stands in the arena – with the **Infernal Wares** tab, sold only in NG+. The gate beside him leads back into the ruins.
@@ -886,6 +895,13 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.6.8 – Chronicle of Scars: every tier a foe of its own
+
+- **Enemy AI per tier:** the breather after a hit, patience before sitting out your block, red blows against a blocker, chasing after a roll, shots into your back, the rhythm of blows and which side foes appear on now have their own values on Normal, Hard and Nightmare. Normal becomes a little more forgiving; Hard keeps the previous behaviour.
+- **Pincer strike (Hard):** two melee foes wind up from both sides at once – announced by red warning rings beneath both, a flickering line on the ground and a hiss.
+- **Heartbeat of the horde (Nightmare):** on every heartbeat one more foe attacks.
+- Test parameter `?ai=0` to `?ai=2`: enemy AI of another tier.
 
 #### v0.6.7 – Chronicle of Scars: no refuge in the air
 

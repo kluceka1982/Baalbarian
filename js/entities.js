@@ -430,7 +430,7 @@ class Player {
     if (d.t >= DODGE.dur) {
       this.dodge = null;
       this.dodgeCd = DODGE.cd;
-      this.rollEndT = READ.rollWindow;
+      this.rollEndT = tierAI().rollWindow;
     }
   }
 
@@ -712,6 +712,12 @@ class Enemy {
       return;
     }
 
+    // Zangenschlag (Hart, updatePincer in js/game.js): heranrücken und auf den Partner warten – den Hieb löst der Takt beider aus
+    if (g.pincer && (g.pincer.a === this || g.pincer.b === this)) {
+      this.vx = dist > T.reach + p.w / 2 - 10 ? dir * this.pace : 0;
+      return;
+    }
+
     const tt = trait(this);
     if (tt && tt.think && tt.think(this, g, p, dist, dir)) return;
 
@@ -733,7 +739,7 @@ class Enemy {
       else if (!edgeAhead && (dist < want - 120 || (front > 0 && dist < front + RANGED_AI.behind / 2))) this.vx = -dir * this.pace;
       else this.vx = 0;
       // kehrt ihm der Barbar den Rücken zu, ist der nächste Schuss schneller bereit
-      if (p.facing !== side) this.cooldown = Math.max(0, this.cooldown - dt * RANGED_AI.backShot);
+      if (p.facing !== side) this.cooldown = Math.max(0, this.cooldown - dt * tierAI().backShot);
       if (dist < 620 && this.cooldown <= 0 && this.onScreen(g) && g.takeToken(this)) this.startWindup(g);
       return;
     }
@@ -752,7 +758,7 @@ class Enemy {
     let burst = false;
     const guarded = p.blocking && p.blockTime > READ.blockHold && p.facing === -dir;
     if (T.role !== 'heavy' && guarded && dist <= engage + 4) {
-      if (this.blockWait === null) this.blockWait = rand(READ.wait[0], READ.wait[1]);
+      if (this.blockWait === null) { const w = tierAI().wait; this.blockWait = rand(w[0], w[1]); }
       this.blockWait = Math.max(0, this.blockWait - dt);
     } else if (this.blockWait !== null) {
       burst = this.blockWait > 0 && !p.blocking;   // die Deckung fällt: sofort hinein
@@ -772,7 +778,7 @@ class Enemy {
     // Nahkampf-Angriffe gestaffelt: nie zwei im selben Augenblick (außer beim Hineinstoßen in eine Lücke)
     if ((dist <= engage + 4 || chase) && this.cooldown <= 0 && !holding
         && (burst || (g.meleeGapT || 0) <= 0) && g.takeToken(this)) {
-      g.meleeGapT = MOB.stagger;
+      g.meleeGapT = tierAI().stagger;
       this.startWindup(g);
     }
   }
@@ -791,7 +797,7 @@ class Enemy {
     // Schwergewichte gegen einen Blockenden: öfter der rote Hieb (erst ab den Wellen mit roten Hieben)
     const p = g.player;
     let unblock = g.diff.unblock;
-    if (unblock > 0 && p.blocking && p.facing === (this.x >= p.x ? 1 : -1)) unblock += READ.heavyUnblock;
+    if (unblock > 0 && p.blocking && p.facing === (this.x >= p.x ? 1 : -1)) unblock += tierAI().heavyUnblock;
     this.unblockable = o.unblockable !== undefined ? o.unblockable
       : this.T.role === 'heavy' && Math.random() < unblock;
     Sfx.enemyWindup(this.unblockable);
@@ -859,6 +865,53 @@ function separateEnemies(g, dt) {
       out.x = clamp(out.x + side * Math.min(need - d, step), Arena.l + 20, Arena.r - 20);
     }
   }
+}
+
+/* ---------- Zangenschlag (nur Hart, tierAI().pincer) ----------
+   Höchstens alle tierAI().pincer Sekunden stimmen sich zwei lauernde Nahkämpfer auf gegenüberliegenden Seiten ab:
+   beide bekommen ein Token (auch über die Zahl der Angreifer hinaus), rücken heran und holen im selben Augenblick aus.
+   Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten. Nie zwei Schwergewichte, nie in der Atempause
+   des Angriffsdirektors, nie im Bosskampf. Bricht ab, wenn einer taumelt, fällt, die Seite wechselt oder zu lange braucht. */
+function updatePincer(g, dt) {
+  const p = g.player, A = tierAI();
+  if (g.pincerFx) { g.pincerFx.t += dt; if (g.pincerFx.t >= g.pincerFx.dur) g.pincerFx = null; }
+  const pc = g.pincer;
+  if (pc) {
+    const sideOf = (e) => (e.x >= p.x ? 1 : -1);
+    const fine = (e, s) => !e.dead && e.state === 'move' && sideOf(e) === s && g.enemies.includes(e);
+    pc.t -= dt;
+    if (p.dead || g.stage !== 'wave' || pc.t <= 0 || !fine(pc.a, pc.sa) || !fine(pc.b, pc.sb)) {
+      for (const e of [pc.a, pc.b]) if (e.state === 'move') e.hasToken = false;
+      g.pincer = null;
+      g.pincerT = PINCER.retry;
+      return;
+    }
+    const ready = (e) => Math.abs(p.x - e.x) <= e.T.reach + p.w / 2 - 2;
+    if (p.onGround && ready(pc.a) && ready(pc.b)) {
+      pc.a.startWindup(g); pc.b.startWindup(g);
+      g.pincerFx = { a: pc.a, b: pc.b, t: 0, dur: Math.max(pc.a.windupDur, pc.b.windupDur) + 0.15 };
+      g.meleeGapT = A.stagger;
+      g.pincer = null;
+      g.pincerT = A.pincer;
+      Sfx.pincer();
+    }
+    return;
+  }
+  if (A.pincer <= 0 || g.stage !== 'wave' || g.wave < PINCER.fromWave || p.dead || g.state !== 'PLAYING') return;
+  g.pincerT -= dt;
+  if (g.pincerT > 0 || g.reliefT > 0 || p.hp < p.maxHp * A.lowHp) return;
+  // je Seite der nächste lauernde Nahkämpfer
+  let left = null, right = null;
+  for (const e of g.enemies) {
+    if (e.dead || e.bounty || e.T.ranged || e.state !== 'move' || e.hasToken || e.cooldown > 0 || !e.onScreen(g)) continue;
+    const d = Math.abs(e.x - p.x);
+    if (d > e.waitDist + 60) continue;
+    if (e.x < p.x) { if (!left || d < Math.abs(left.x - p.x)) left = e; }
+    else if (!right || d < Math.abs(right.x - p.x)) right = e;
+  }
+  if (!left || !right || (left.T.role === 'heavy' && right.T.role === 'heavy')) return;
+  left.hasToken = right.hasToken = true;
+  g.pincer = { a: left, b: right, sa: -1, sb: 1, t: PINCER.gather };
 }
 
 /* ---------- Geschosse (Pfeil, Gift, Speer, Feuer; Netz und Bogenwürfe: js/traits.js) ---------- */

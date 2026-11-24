@@ -1349,6 +1349,30 @@ const Render = (() => {
   }
 
   // Gefahrenzonen der Eigenheiten (js/traits.js). warnOnly: nur Ankündigungen (über der Nebel-Dunkelheit)
+  // Zangenschlag (Hart): solange die beiden heranrücken, pulsiert unter ihnen eine rote Marke;
+  // holen sie aus, wächst ein flackernder Strich von außen über beide hinweg aufeinander zu
+  function drawPincer(c, g, t) {
+    const pc = g.pincer, fx = g.pincerFx;
+    if (pc) {   // Warnkreise wie bei den Gefahrenzonen, aber rot und unter den Angreifern mitwandernd
+      const q = 1 - pc.t / PINCER.gather, hot = Math.floor(t * 10) % 2 === 0;
+      for (const e of [pc.a, pc.b]) outlineRing(c, e.x, GROUND_Y, e.w / 2 + 14, hot ? '#ff6a4a' : '#c8281a', q, hot);
+    }
+    if (!fx) return;
+    const k = Math.min(1, fx.t / 0.2);
+    const a = fx.t > fx.dur - 0.2 ? Math.max(0, (fx.dur - fx.t) / 0.2) : 1;
+    const x0 = Math.min(fx.a.x, fx.b.x) - 40, x1 = Math.max(fx.a.x, fx.b.x) + 40, mid = (x0 + x1) / 2;
+    const blink = Math.floor(t * 14) % 2;
+    c.save(); c.globalAlpha *= stepA(a);
+    glow(c, L.redAura, mid, GROUND_Y - 2, (x1 - x0) * k + 40, 40, 0.5);
+    for (let x = x0; x < x1; x += 14) {
+      if (x > x0 + (mid - x0) * k && x < x1 - (x1 - mid) * k) continue;
+      const i = Math.round((x - x0) / 14);
+      box(c, x - 1, GROUND_Y - 5, 12, 8, INK);
+      box(c, x, GROUND_Y - 4, 10, 6, (i + blink) % 2 ? '#ffffff' : '#ff3a1a');
+    }
+    c.restore();
+  }
+
   function drawHazards(c, g, t, warnOnly = false) {
     for (const h of g.hazards) {
       const blink = Math.floor(t * 12) % 2;
@@ -3464,6 +3488,7 @@ const Render = (() => {
     drawMerchant(c, g, t);
     drawCoins(c, g, t);
     drawHazards(c, g, t);
+    drawPincer(c, g, t);
     if (g.boss) { drawBoss(c, g, t); wset(c); }
     for (const e of g.enemies) if (e.x > camX - 150 && e.x < camX + VIEW_W + 150) drawEnemy(c, e, t);
     shadow(c, p.x, 22, GROUND_Y - p.y);
@@ -3478,6 +3503,7 @@ const Render = (() => {
       drawEventFog(c, g, t, camX, lb);
       wset(c);
       drawHazards(c, g, t, true);     // Ankündigungen bleiben im Nebel sichtbar
+      drawPincer(c, g, t);
       for (const a of g.arrows) if (a.lob) drawLob(c, a, t);
     }
 
