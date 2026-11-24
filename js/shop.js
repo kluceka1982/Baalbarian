@@ -246,7 +246,7 @@ function spillGold(g, x, y, v, max = 8) {
     g.coins.push({
       x: x + rand(-8, 8) * (big ? 6 : 1), y,
       vx: rand(-150, 150) * (big ? 1.8 : 1), vy: rand(-420, -240) * (big ? 1.3 : 1),
-      v: c, big: c >= GOLD.big, t: 0, life: GOLD.life / (cursed('gold') ? CURSE.gold : 1),   // Fluch Verfluchtes Gold
+      v: c, big: c >= GOLD.big, t: 0, life: (hasEvent(g, 'goldrush') ? GOLD_RUSH.life : GOLD.life) / (cursed('gold') ? CURSE.gold : 1),   // Goldrausch, Fluch Verfluchtes Gold
       ground: false, pull: false, spin: rand(0, 6),
     });
   }

@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.2**
+Aktuelle Version: **v0.7.3**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -250,15 +250,37 @@ Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das 
 | **Duell** | ein einzelner, besonders zäher Champion | +1.000 Punkte |
 | **Kopfgeld** | ein golden leuchtender Gezeichneter flieht vor dir und entkommt nach 15 s durch ein Portal; in die Ecke gedrängt springt er über dich hinweg | erlegt: Gold wie ein Champion und eine **zusätzliche Segenswahl** |
 | **Nebel** | Sicht nur in einem engen Kreis um den Barbaren; außerhalb verrät nur das Aufblitzen der Angriffe (!) die Gegner, mehr Fernkämpfer | +750 Punkte |
+| **Seuche** | jeder Gefallene verrottet zu einer kleinen Giftlache (in Hart entweder Lache oder Aschehäufchen) | +750 Punkte |
+| **Champions-Nacht** | nur Champions, jeder mit Affix – dafür halb so viele (Albtraum: 40 %); nie mit dem Schattenbarbaren | Gold ×1,5, +1.000 Punkte |
+| **Erdbeben** | alle 8 s bebt die Erde (1 s vorher rieselt Staub); wer am Boden steht, taumelt – Gegner ebenso; springen weicht aus. Im Albtraum bebt es im Takt des Herzschlags, nie zugleich mit dem Albdruck | +750 Punkte |
+| **Goldrausch** | Münzen verglühen schon nach 5 s, und am Ende der Welle sammelt sich nichts von selbst; fällt mit dem Fluch *Verfluchtes Gold* aus | Gold ×2,5 |
+| **Baals Wette** | vor der Welle eine Wahl (5 s, ←/→ oder 1/2): **annehmen** – Gegner richten 25 % mehr Schaden an – oder **ablehnen** – eine gewöhnliche Welle. Auf Normal erst ab Welle 11 | angenommen: doppeltes Gold und eine **zusätzliche Segenswahl** |
 
-In den Blutruinen (Welle 1–5) gibt es keine Ereignisse, ebenso wenig in der fünften Welle vor dem Boss, und nie zwei Ereignisse hintereinander. Wellen, in denen ein neuer Gegner auftritt, bekommen nur Ereignisse, die alle Gegner zulassen (Blutmond, Kopfgeld, Nebel). Kein Ereignis wiederholt sich, bevor alle sechs an der Reihe waren. Wie oft das Omen zuschlägt, hängt von der Stufe ab:
+In den Blutruinen (Welle 1–5) gibt es keine Ereignisse, ebenso wenig in der fünften Welle vor dem Boss, und nie zwei Ereignisse hintereinander. Wellen, in denen ein neuer Gegner auftritt, bekommen nur Ereignisse, die alle Gegner zulassen (alle außer Belagerung, Hatz und Duell). Kein Ereignis wiederholt sich, bevor alle elf an der Reihe waren. Wie oft das Omen zuschlägt, hängt von der Stufe ab:
 
 | | Normal | Hart | Albtraum |
 |---|---|---|---|
 | Welle 6–20 | genau eine Welle je Abschnitt, die dritte oder vierte | zweite bis vierte Welle je 35 %, höchstens zwei je Abschnitt, mindestens eine | zweite bis vierte Welle je 50 %, höchstens zwei je Abschnitt, mindestens eine |
 | Welle 21–24 | 35 % je Welle | 50 % je Welle | 60 % je Welle, davon jedes fünfte als **Doppeltes Omen** |
 
-Der Fluch *Dunkle Omen* verdoppelt die Chance (höchstens 90 %). Beim **Doppelten Omen** (nur Albtraum, ab Welle 21) liegen zwei verträgliche Ereignisse zugleich über der Welle – Blutmond und Nebel, Blutmond und Hatz, Belagerung und Nebel oder Kopfgeld und Nebel. Beide Belohnungen werden gezahlt, die Zusatzheilung nur einmal. Jede Welle verträgt nur eine bestimmte Zahl großer Überraschungen (Normal eine, Hart und Albtraum zwei): Ein Ereignis und der Schattenbarbar zählen je eine, das Doppelte Omen zwei – kommt der Schatten, gibt es kein Doppeltes Omen. Zum Testen erzwingt `index.html?wave=8&event=fog` ein Ereignis in der ersten Welle (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`), `?event=bloodmoon,fog` ein Doppeltes Omen (zählt nicht für Rekorde).
+Der Fluch *Dunkle Omen* verdoppelt die Chance (höchstens 90 %). Beim **Doppelten Omen** (nur Albtraum, ab Welle 21) liegen zwei verträgliche Ereignisse zugleich über der Welle – Blutmond und Nebel, Blutmond und Hatz, Belagerung und Nebel, Kopfgeld und Nebel, Goldrausch und Blutmond, Erdbeben und Hatz oder Seuche und Belagerung. Beide Belohnungen werden gezahlt, die Zusatzheilung nur einmal. Jede Welle verträgt nur eine bestimmte Zahl großer Überraschungen (Normal eine, Hart und Albtraum zwei): Ein Ereignis und der Schattenbarbar zählen je eine, das Doppelte Omen zwei – kommt der Schatten, gibt es kein Doppeltes Omen. Zum Testen erzwingt `index.html?wave=8&event=fog` ein Ereignis in der ersten Welle (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`, `plague`, `champions`, `quake`, `goldrush`, `wager`), `?event=bloodmoon,fog` ein Doppeltes Omen (zählt nicht für Rekorde).
+
+### Zwischenfälle
+
+Ein **Zwischenfall** kommt ohne Banner und ohne Vorwarnung mitten in der Welle: Sobald 40–70 % der Gegner gefallen sind, steigt ein kurzer Schriftzug über dir auf, dazu ein tiefer Gong (Gefahr) oder eine helle Glocke (Gelegenheit). Höchstens einer je Welle, ab Welle 6 – nie im Duell, nie mit dem Schattenbarbaren, und er wartet, solange ein Albdruck oder ein angekündigter Zangenschlag läuft. Chance je Welle: Normal 20 %, Hart 25 %, Albtraum 35 %. Er zählt wie ein Ereignis als große Überraschung – auf Normal gibt es ihn also nur in Wellen ohne Ereignis.
+
+| Zwischenfall | Wo | Wirkung |
+|---|---|---|
+| **Verstärkung** | überall | drei Springer brechen zugleich aus Portalen, auch über die übliche Höchstzahl hinaus |
+| **Goldgeist** | überall | ein goldenes Wesen greift nie an und entkommt nach 10 s durchs Portal – erlegt zerplatzt es in einen Goldregen |
+| **Blutaltar** | überall | wer 2 s daneben steht, bekommt volle Wut und 15 % Leben – aber alle Gegner rasen 8 s lang; nach 12 s versinkt er |
+| **Wurzelbruch** | Finsterwald | zwei Wurzelwellen laufen von beiden Bildrändern aufeinander zu – springen |
+| **Faulgas** | Totenmoor | vier Giftlachen blubbern nach einem Warnkreis hoch |
+| **Steinschlag** | Schwarze Stollen | sechs Brocken fallen nacheinander, der erste nahe bei dir |
+| **Feuerregen** | Höllengemäuer | fünf Feuersäulen, eine immer unter dir (in Hart seltener – dort blitzt es schon) |
+| **Lavaflut** | Höllengemäuer | Lava kriecht 6 s lang von beiden Arenarändern herein und weicht wieder zurück |
+
+Auf Normal kommen Goldgeist und Altar am häufigsten, im Albtraum die Gefahren. Zum Testen bringt `?incident=cavein` diesen Zwischenfall in jede Welle (`reinforce`, `wraith`, `altar`, `roots`, `gas`, `cavein`, `firerain`, `lavasurge`; zählt nicht für Rekorde). Die Statistik zählt überstandene Zwischenfälle, gefangene Goldgeister sowie angenommene und gewonnene Wetten.
 
 ## Gewürfelte Wellen
 
@@ -421,6 +443,14 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.7.3 – Ashes & Dreams: Zwischenfälle und Baals Wette
+
+- **Zwischenfälle:** unangekündigt mitten in der Welle – Verstärkung, Goldgeist, Blutaltar und je Reich Wurzelbruch, Faulgas, Steinschlag, Feuerregen und Lavaflut; Chance je Stufe 20 / 25 / 35 %, eingebunden ins Überraschungs-Budget.
+- **Fünf neue Wellen-Ereignisse:** Seuche, Champions-Nacht, Erdbeben (im Albtraum im Herzschlag), Goldrausch und **Baals Wette** – eine Omen-Wahl vor der Welle: mehr Schaden gegen doppeltes Gold und eine weitere Gabe. Der Beutel wächst auf elf Ereignisse.
+- Drei neue Paare für das Doppelte Omen.
+- Neue Statistikgruppe „Zufall“: Zwischenfälle, Goldgeister, Wetten.
+- Testparameter `?incident=` und `?event=wager`.
 
 ### v0.7.2 – Ashes & Dreams: Champion-Affixe
 
@@ -698,7 +728,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.2**
+Current version: **v0.7.3**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -942,15 +972,37 @@ Some waves fall under an evil omen. A violet banner heralds the **event**, and w
 | **Duel** | a single, especially tough champion | +1,000 points |
 | **Bounty** | a gold-glowing marked foe flees from you and escapes through a portal after 15 s; cornered, it leaps over you | slain: gold like a champion and an **extra boon choice** |
 | **Fog** | you only see a narrow circle around the barbarian; beyond it only the flash of their attacks (!) gives foes away, more ranged foes | +750 points |
+| **Plague** | every fallen foe rots into a small pool of venom (on Hard either a pool or an ash pile) | +750 points |
+| **Night of Champions** | champions only, each with an affix – but half as many (Nightmare: 40%); never with the Shadow Barbarian | gold ×1.5, +1,000 points |
+| **Earthquake** | the ground heaves every 8 s (dust trickles 1 s before); whoever stands on the ground staggers – foes too; jumping avoids it. On Nightmare it quakes to the heartbeat, never during the night terror | +750 points |
+| **Gold Rush** | coins fade after just 5 s, and nothing gathers by itself at the end of the wave; never comes under the *Cursed Gold* curse | gold ×2.5 |
+| **Baal's Wager** | a choice before the wave (5 s, ←/→ or 1/2): **accept** – foes deal 25% more damage – or **decline** – an ordinary wave. On Normal only from wave 11 | accepted: double gold and an **extra boon choice** |
 
-The Blood Ruins (waves 1–5) have no events, nor does the fifth wave before the boss, and never two events in a row. Waves in which a new foe appears only get events that allow every foe (Blood Moon, Bounty, Fog). No event repeats before all six have had their turn. How often the omen strikes depends on the tier:
+The Blood Ruins (waves 1–5) have no events, nor does the fifth wave before the boss, and never two events in a row. Waves in which a new foe appears only get events that allow every foe (all but Siege, The Hunt and Duel). No event repeats before all eleven have had their turn. How often the omen strikes depends on the tier:
 
 | | Normal | Hard | Nightmare |
 |---|---|---|---|
 | Waves 6–20 | exactly one wave per region, the third or fourth | second to fourth wave 35% each, at most two per region, at least one | second to fourth wave 50% each, at most two per region, at least one |
 | Waves 21–24 | 35% per wave | 50% per wave | 60% per wave, one in five of them a **Double Omen** |
 
-The *Dark Omens* curse doubles the chance (at most 90%). Under a **Double Omen** (Nightmare only, from wave 21) two compatible events darken the wave at once – Blood Moon and Fog, Blood Moon and The Hunt, Siege and Fog, or Bounty and Fog. Both rewards are paid, the extra healing only once. Every wave only bears a certain number of great surprises (one on Normal, two on Hard and Nightmare): an event and the Shadow Barbarian count one each, a Double Omen two – if the Shadow comes, there is no Double Omen. For testing, `index.html?wave=8&event=fog` forces an event in the first wave (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`), `?event=bloodmoon,fog` a Double Omen (not ranked).
+The *Dark Omens* curse doubles the chance (at most 90%). Under a **Double Omen** (Nightmare only, from wave 21) two compatible events darken the wave at once – Blood Moon and Fog, Blood Moon and The Hunt, Siege and Fog, Bounty and Fog, Gold Rush and Blood Moon, Earthquake and The Hunt, or Plague and Siege. Both rewards are paid, the extra healing only once. Every wave only bears a certain number of great surprises (one on Normal, two on Hard and Nightmare): an event and the Shadow Barbarian count one each, a Double Omen two – if the Shadow comes, there is no Double Omen. For testing, `index.html?wave=8&event=fog` forces an event in the first wave (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`, `plague`, `champions`, `quake`, `goldrush`, `wager`), `?event=bloodmoon,fog` a Double Omen (not ranked).
+
+#### Incidents
+
+An **incident** strikes without banner or warning in the middle of a wave: once 40–70% of the foes have fallen, a short line of text rises above you, with a deep gong (danger) or a bright bell (opportunity). At most one per wave, from wave 6 – never in a duel, never with the Shadow Barbarian, and it waits while a night terror or an announced pincer strike is running. Chance per wave: Normal 20%, Hard 25%, Nightmare 35%. Like an event it counts as a great surprise – so on Normal it only comes in waves without an event.
+
+| Incident | Where | Effect |
+|---|---|---|
+| **Reinforcements** | everywhere | three leapers burst from portals at once, even beyond the usual maximum |
+| **Gold Wraith** | everywhere | a golden creature never attacks and escapes through a portal after 10 s – slain, it bursts into a rain of gold |
+| **Blood Altar** | everywhere | stand beside it for 2 s for full rage and 15% health – but every foe rages for 8 s; it sinks after 12 s |
+| **Root Upheaval** | Blackwood | two root waves run towards each other from both edges of the screen – jump |
+| **Bog Gas** | Deadmire | four pools of venom bubble up after a warning ring |
+| **Cave-in** | Black Deeps | six boulders fall one after another, the first close to you |
+| **Rain of Fire** | Infernal Keep | five fire pillars, one always beneath you (rarer on Hard – lightning already strikes there) |
+| **Lava Surge** | Infernal Keep | lava creeps in from both edges of the arena for 6 s and then recedes |
+
+On Normal the Gold Wraith and the Altar come most often, on Nightmare the dangers. For testing, `?incident=cavein` brings this incident into every wave (`reinforce`, `wraith`, `altar`, `roots`, `gas`, `cavein`, `firerain`, `lavasurge`; not ranked). The statistics count incidents survived, gold wraiths caught, and wagers accepted and won.
 
 ### Rolled waves
 
@@ -1113,6 +1165,14 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.7.3 – Ashes & Dreams: incidents and Baal's Wager
+
+- **Incidents:** unannounced, in the middle of a wave – Reinforcements, Gold Wraith, Blood Altar and per realm Root Upheaval, Bog Gas, Cave-in, Rain of Fire and Lava Surge; chance per tier 20 / 25 / 35%, part of the surprise budget.
+- **Five new wave events:** Plague, Night of Champions, Earthquake (on Nightmare to the heartbeat), Gold Rush and **Baal's Wager** – an omen choice before the wave: more damage for double gold and one more gift. The bag grows to eleven events.
+- Three new pairs for the Double Omen.
+- New statistics group “Fortune”: incidents, gold wraiths, wagers.
+- Test parameters `?incident=` and `?event=wager`.
 
 #### v0.7.2 – Ashes & Dreams: champion affixes
 

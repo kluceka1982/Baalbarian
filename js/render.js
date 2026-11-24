@@ -1270,7 +1270,7 @@ const Render = (() => {
       const rad = e.h * 0.9;
       glow(c, L.bountyAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.75 + 0.25 * Math.sin(t * 8)) * e.spawnAlpha);
     }
-    let pal = e.ashen ? 'ash' : e.elite ? 'elite' : 'normal';
+    let pal = e.ashen ? 'ash' : e.elite || e.wraith ? 'elite' : 'normal';   // Goldgeist: in Gold
     if (red && Math.floor(t * 12) % 2 === 0) pal = e.elite ? 'eliteRage' : 'rage';
     const o = { flip: e.facing < 0, pal, white: e.flash > 0 };
     const layers = [Sprites.get(e.type, enemyFrame(e), o)];
@@ -1281,7 +1281,7 @@ const Render = (() => {
       if (busy && e.shieldBroken <= 0) layers.unshift(sh); else layers.push(sh);
     }
     // Aschegänger: halb durchscheinend (Bayer-Muster wie beim Erscheinen)
-    const alpha = e.spawnAlpha * (e.ashen ? 0.8 : 1) * veil;
+    const alpha = e.spawnAlpha * (e.ashen ? 0.8 : e.wraith ? 0.75 : 1) * veil;
     for (const s of layers) {
       if (alpha < 1) drawSpriteDissolve(c, s, e.x, e.y, alpha);
       else drawSpriteAt(c, s, e.x, e.y);
@@ -1367,9 +1367,9 @@ const Render = (() => {
       // am Arenarand nach innen gerückt, damit der Schriftzug lesbar bleibt
       const cx = clamp(e.x, g.cam.x + 50, g.cam.x + VIEW_W - 50);
       const w = 48, x = snap(cx - w / 2), y = snap(e.y - e.h - 22);
-      text(c, tr('hud.bounty'), cx, y - 6, { scale: 1, color: blink(t, 4, 0.7) || e.bountyT > 4 ? '#ffd34a' : '#ff7a2a' });
+      text(c, tr(e.wraith ? 'hud.wraith' : 'hud.bounty'), cx, y - 6, { scale: 1, color: blink(t, 4, 0.7) || e.bountyT > 4 ? '#ffd34a' : '#ff7a2a' });
       box(c, x - 2, y - 2, w + 4, 6, INK);
-      box(c, x, y, snap(w * clamp(e.bountyT / BOUNTY.time, 0, 1)), 2, '#ffd34a');
+      box(c, x, y, snap(w * clamp(e.bountyT / (e.bountyMax || BOUNTY.time), 0, 1)), 2, '#ffd34a');
     }
     // Nebel: nur das Aufblitzen der Angriffe verrät Gegner außerhalb des Sichtkreises
     const tk = terrorK(g), dx = Math.abs(e.x - g.player.x);
@@ -1539,6 +1539,27 @@ const Render = (() => {
 
   // Zangenschlag (Hart): solange die beiden heranrücken, pulsiert unter ihnen eine rote Marke;
   // holen sie aus, wächst ein flackernder Strich von außen über beide hinweg aufeinander zu
+  // Blutaltar (Zwischenfall, js/incidents.js): Steinblock mit Blutschale, steigt aus dem Boden und versinkt wieder
+  function drawAltar(c, g, t) {
+    const a = g.altar, A = INCIDENT.altar;
+    if (!a) return;
+    const k = a.sinkT > 0 ? a.sinkT / A.sink : Math.min(1, a.t / A.rise);
+    const h = snap(46 * k), x = snap(a.x);
+    if (h <= 0) return;
+    if (!a.used) glow(c, L.moonGlow, x, GROUND_Y - h, 110, 80, (0.45 + 0.2 * Math.sin(t * 5)) * k);
+    if (!a.used && a.hold > 0) outlineRing(c, x, GROUND_Y, A.reach, '#ff4a3a', a.hold / A.hold, Math.floor(t * 10) % 2 === 0);
+    box(c, x - 20, GROUND_Y - h, 40, h, INK);
+    box(c, x - 18, GROUND_Y - h + 2, 36, h - 2, '#4a3a40');
+    box(c, x - 18, GROUND_Y - h + 2, 6, h - 2, '#6a5a60');
+    box(c, x - 26, GROUND_Y - h - 4, 52, 8, INK);
+    box(c, x - 24, GROUND_Y - h - 2, 48, 4, '#5a4a50');
+    if (!a.used) {
+      box(c, x - 14, GROUND_Y - h - 6, 28, 4, '#8a0a14');
+      box(c, x - 10, GROUND_Y - h - 6, 20, 2, Math.floor(t * 3) % 2 ? '#ff3a2a' : '#c81a1a');
+      box(c, x - 2, GROUND_Y - h + 2, 4, Math.min(h - 4, 18), '#8a0a14');   // Blut rinnt über den Stein
+    }
+  }
+
   function drawPincer(c, g, t) {
     const pc = g.pincer, fx = g.pincerFx;
     if (pc) {   // Warnkreise wie bei den Gefahrenzonen, aber rot und unter den Angreifern mitwandernd
@@ -2843,7 +2864,7 @@ const Render = (() => {
     const p = g.player, choices = g.boonChoices || [], rare = g.boonRare;
     text(c, tr('boon.title'), VIEW_W / 2, 148, { scale: 4, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, 162, 180);
-    const sub = g.boonExtra === 'shadow' ? 'boon.subShadow' : g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
+    const sub = g.boonExtra === 'shadow' ? 'boon.subShadow' : g.boonExtra === 'wager' ? 'event.wager.boon' : g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
     text(c, tr(sub), VIEW_W / 2, 190, { scale: 2, color: g.boonExtra ? '#ffd34a' : rare ? '#ffd34a' : '#d0c0a8' });
 
     const GOLD = ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40'];
@@ -2905,6 +2926,36 @@ const Render = (() => {
       icon(c, 'dice', VIEW_W / 2 - lw / 2 - 14, y0 + ch + 61, 2);
       text(c, tr('boon.reroll', { n: fmtInt(p.dice) }), VIEW_W / 2 + 4, y0 + ch + 62, { scale: 1, color: '#e8e0c8', baseline: 'middle' });
     }
+  }
+
+  // Baals Wette (js/incidents.js): zwei schmale Karten in Violett-Schwarz – annehmen oder ablehnen –, darunter die Frist
+  function drawWager(c, g, t) {
+    const w = g.wager;
+    if (!w) return;
+    overlay(c, 'rgba(6,0,10,0.66)');
+    text(c, tr('wager.title'), VIEW_W / 2, 150, { scale: 4, color: '#e8c8ff', glow: '#3a0a5a' });
+    divider(c, VIEW_W / 2, 164, 180);
+    text(c, tr('wager.sub'), VIEW_W / 2, 192, { scale: 2, color: '#c8a0e8' });
+    const cw = 300, ch = 190, gap = 30, x0 = (VIEW_W - 2 * cw - gap) / 2, y0 = 226;
+    ['accept', 'decline'].forEach((id, i) => {
+      const sel = i === w.sel, x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
+      if (sel) outline(c, x - 6, y - 6, cw + 12, ch + 12, Math.floor(t * 4) % 2 ? '#c88aff' : '#8a4ac8', 4);
+      snesWindow(c, x, y, cw, ch);
+      c.save(); c.globalAlpha = stepA(0.55); fill(c, x + 4, y + 4, cw - 8, ch - 8, '#1a0624'); c.restore();
+      outline(c, x + 10, y + 10, cw - 20, ch - 20, i ? '#4a3058' : (Math.floor(t * 3) % 2 ? '#7a3ab0' : '#5a2088'), 2);
+      Hits.add('wager', i, x, y0 - 8, cw, ch + 8);
+      drawKey(c, String(i + 1), x + 18, y + 30);
+      const name = tr('wager.' + id);
+      text(c, name, x + cw / 2, y + 66, { scale: measure(c, name, 2) <= cw - 40 ? 2 : 1, color: i ? '#c8b8d0' : '#e8c8ff', glow: i ? null : '#3a0a5a' });
+      fill(c, x + cw / 2 - 60, y + 78, 120, 2, i ? '#4a3058' : '#7a3ab0');
+      wrap(c, tr('wager.' + id + '.desc'), x + cw / 2, y + 102, cw - 44, 16, { scale: 1, color: '#d0c0d8' });
+    });
+    // Frist: schrumpfender Balken, danach gilt die Wette als abgelehnt
+    const bw = 2 * cw + gap, by = y0 + ch + 26, q = clamp(w.t / WAGER.time, 0, 1);
+    fill(c, x0 - 2, by - 2, bw + 4, 8, INK);
+    fill(c, x0, by, snap(bw * q), 4, q < 0.3 && Math.floor(t * 8) % 2 ? '#ff6a5a' : '#a860d8');
+    text(c, tr('wager.time', { n: fmtInt(Math.ceil(w.t)) }), VIEW_W / 2, by + 22, { scale: 1, color: '#b8a0d0' });
+    text(c, hint('wager.help'), VIEW_W / 2, by + 44, { scale: 1, color: '#c8b8a0' });
   }
 
   // Laden des Wanderhändlers: links Porträt, Spruch, Vorräte und Beutel; rechts die Waren
@@ -3740,6 +3791,7 @@ const Render = (() => {
     drawCoins(c, g, t);
     drawAshes(c, g, t);
     drawHazards(c, g, t);
+    drawAltar(c, g, t);
     drawPincer(c, g, t);
     if (g.boss) { drawBoss(c, g, t); wset(c); }
     for (const e of g.enemies) if (e.x > camX - 150 && e.x < camX + VIEW_W + 150) drawEnemy(c, e, t);
@@ -3755,6 +3807,7 @@ const Render = (() => {
       drawEventFog(c, g, t, camX, lb);
       wset(c);
       drawHazards(c, g, t, true);     // Ankündigungen bleiben im Nebel sichtbar
+      drawAltar(c, g, t);
       drawAshes(c, g, t);
       drawPincer(c, g, t);
       for (const a of g.arrows) if (a.lob) drawLob(c, a, t);
@@ -3764,6 +3817,7 @@ const Render = (() => {
       drawTerror(c, g, tk);
       wset(c);
       drawHazards(c, g, t, true);
+      drawAltar(c, g, t);
       drawPincer(c, g, t);
       drawProjectiles(c, g, t);
     }
@@ -4362,6 +4416,7 @@ const Render = (() => {
     screen.save();
     screen.translate(-view.camX + view.shx * 2, view.shy * 2);
     for (const e of g.enemies) drawEnemyOverlay(screen, e, t, g);
+    if (g.altar && !g.altar.used && !(g.altar.sinkT > 0)) text(screen, tr('hud.altar'), g.altar.x, GROUND_Y - 74, { scale: 1, color: '#ff6a5a' });
     drawBossOverlay(screen, g, t);
     // Händler und Tor: Aufforderung direkt davor; unter dem Mauszeiger leuchten sie und nennen den Klick
     const live = g.state === 'PLAYING' && !g.player.dead;
@@ -4427,6 +4482,10 @@ const Render = (() => {
       case 'BOON':
         drawHUD(screen, g, t);
         drawBoon(screen, g, t);
+        break;
+      case 'WAGER':
+        drawHUD(screen, g, t);
+        drawWager(screen, g, t);
         break;
       case 'SHOP':
         drawShop(screen, g, t);

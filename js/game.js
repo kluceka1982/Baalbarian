@@ -42,8 +42,14 @@ const g = {
   eventCount: {},       // Ereignisse je Reich in diesem Durchlauf (Obergrenze NG_PLUS[n].waves.eventMax)
   theme: 'ordinary',    // Wellenthema (THEMES in js/waves.js)
   form: { id: 'trickle', n: 0, burst: 0, side: 1, half: 0 },   // Formation der Welle (FORMATIONS) und ihr Zählstand
+  incident: null,       // Zwischenfall der Welle: { id, at, total, done } (INCIDENTS in js/incidents.js)
+  incidentLast: null,   // zuletzt ausgelöster Zwischenfall (kommt selten zweimal hintereinander)
+  altar: null,          // Blutaltar (Zwischenfall): { x, t, hold, used, sinkT }
+  wager: null,          // offene Omen-Wahl (Baals Wette): { n, intro, t, sel }
+  wagerChosen: false,   // startWave nach der Wahl: keine zweite Wahl
+  quakeT: 0,            // Erdbeben (Ereignis): Sekunden bis zum nächsten Beben
   bountyCaught: false,  // Kopfgeld-Ziel dieser Welle erlegt
-  bonusBoon: false,     // nach der Segenswahl folgt noch eine (Kopfgeld; 'shadow' = Schattenbarbar erschlagen)
+  bonusBoon: false,     // nach der Segenswahl folgt noch eine (Kopfgeld; 'shadow' = Schattenbarbar erschlagen, 'wager' = Wette gewonnen)
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
   boonT: 0,             // Wartezeit bis zur Segenswahl nach einer Welle (js/boons.js)
   boonChoices: null, boonSel: 0, boonRare: false,
@@ -499,6 +505,7 @@ function clearRunWorld() {
   g.showHelp = false;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
   g.event = null; g.event2 = null; g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
+  g.incident = null; g.incidentLast = null; g.altar = null; g.wager = null; g.wagerChosen = false;
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
   g.coins = []; g.merchant = null; g.gate = null; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null;
   g.statusTab = 0; g.statusSel = 0; g.statusTop = 0;
@@ -590,7 +597,7 @@ function resetRun(tier = 0) {
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
     || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
-    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   rollDream();
@@ -647,7 +654,7 @@ function beginNgStage() {
 // legen Formation bzw. Wellenthema jeder Welle fest (FORMATIONS, THEMES in js/waves.js), ?affix=swift die Affixe jedes Champions,
 // ?boss=swamp beginnt beim Boss eines Abschnitts (ruins, forest, swamp, cave, hell),
 // ?ng=1 / ?ng=2 spielt in New Game+, ?ai=0…2 nimmt die Gegner-KI einer anderen Stufe,
-// ?credits=1 zeigt den Abspann (2 = Wahl des wahren Endes)
+// ?credits=1 zeigt den Abspann (2 = Wahl des wahren Endes), ?event=wager öffnet Baals Wette, ?incident=… siehe unten
 const urlInt = (name, lo, hi, def) => {
   const n = parseInt(new URLSearchParams(location.search).get(name), 10);
   return Number.isFinite(n) ? clamp(n, lo, hi) : def;
@@ -666,6 +673,8 @@ const urlPick = (name, list) => {
   return v && list.includes(v) ? v : null;
 };
 const START_FORMATION = urlPick('formation', FORMATIONS);
+// ?incident=cavein: dieser Zwischenfall in jeder Welle (INCIDENTS in js/incidents.js)
+const START_INCIDENT = urlPick('incident', INCIDENT_IDS);
 const START_THEME = urlPick('theme', THEMES);
 // ?affix=vampiric bzw. ?affix=vampiric,swift: jeder Champion trägt genau diese Affixe (AFFIXES in js/affixes.js, ohne Ausschlüsse)
 const START_AFFIX = (() => {
@@ -722,7 +731,7 @@ function startWave(n, intro) {
   g.stage = 'wave';
   const forced = g.forceEvent;
   g.forceEvent = null;
-  g.event = forced ? forced[0] : pickEvent(n, g);
+  g.event = forced ? forced[0] || null : pickEvent(n, g);
   g.event2 = forced ? forced[1] || null : null;
   // Budget großer Überraschungen (NG_PLUS[n].waves.surprises): Ereignis und Schattenbarbar je 1, Doppeltes Omen 2.
   // Der Schatten hat Vorrang; ein Doppeltes Omen gibt es nur in Wellen ohne ihn.
@@ -732,6 +741,8 @@ function startWave(n, intro) {
     if (shadow && W.surprises < 2) { g.eventBag.push(g.event); g.event = null; }
     else if (!shadow && W.surprises >= 2) g.event2 = pickOmen2(n, g, g.event);
   }
+  // Baals Wette: erst die Omen-Wahl (js/incidents.js), danach beginnt die Welle mit oder ohne Ereignis
+  if (g.event === 'wager' && !g.wagerChosen) { openWager(n, intro); return; }
   if (g.event) {
     g.eventWave = n;
     const bid = biomeFor(n).id;
@@ -749,6 +760,12 @@ function startWave(n, intro) {
     g.shadowDone[biomeFor(n).id] = true;
     g.queue.splice(Math.floor(g.queue.length / 2), 0, { type: 'shadow', shadow: true });
   }
+  // Zwischenfall (js/incidents.js): nur mit freiem Budget, nie mit dem Schattenbarbaren
+  const used = eventIds(g).length + (shadow ? 1 : 0);
+  const inc = shadow ? null : pickIncident(n, g, W.surprises - used);
+  g.incident = inc ? { id: inc, at: rand(INCIDENT.at[0], INCIDENT.at[1]), total: g.queue.length, done: false } : null;
+  g.altar = null;
+  g.quakeT = QUAKE.every; g.quakePrev = undefined; g.quakeWarned = false;
   g.bountyCaught = false;
   g.waveDamaged = false;
   g.pincer = null; g.pincerT = PINCER.first;   // Zangenschlag (Hart): nicht gleich zu Beginn
@@ -807,7 +824,9 @@ function waveCleared() {
     dur: 1.4, t: 0, clear: true,
   });
   Sfx.waveClear();
-  if (!cursed('gold')) gatherCoins(g);   // Verfluchtes Gold: Liegengebliebenes verglüht
+  if (!cursed('gold') && !hasEvent(g, 'goldrush')) gatherCoins(g);   // Verfluchtes Gold, Goldrausch: Liegengebliebenes verglüht
+  if (g.incident && g.incident.done) Stats.add('incidents');   // Zwischenfall überstanden
+  g.incident = null; g.altar = null;
   // Gefahrenzonen verlöschen, Gift, Brand und Netz lassen nach
   for (const h of g.hazards) fxBurst(g, h.x, GROUND_Y - 6, { n: 6, jx: 16, colors: ['#3a3040', '#5a5060'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.6], grav: -20, ground: false });
   g.hazards = [];
@@ -821,6 +840,7 @@ function waveCleared() {
     if (ev.bounty && !g.bountyCaught) continue;
     if (ev.score) addScore(g, ev.score);
     if (ev.bounty) g.bonusBoon = true;
+    if (ev.wager) { g.bonusBoon = 'wager'; Stats.add('wagersWon'); }
     fxText(g, tx, p.y - 150 - 20 * line++, tr('event.' + id + '.reward', { n: fmtInt(ev.score || 0) }), '#d8a0ff', 16, 2.2);
   }
   g.event = null; g.event2 = null;
@@ -863,7 +883,7 @@ function chooseBoon(i) {
   if (curse) fxText(g, tx, p.y - 174, tr('curse.taken', { name: tr('curse.' + curse + '.name') }), '#c88aff', 15, 2.6);
   // Kopfgeld erlegt: gleich noch eine (gewöhnliche) Segenswahl
   if (g.bonusBoon) {
-    g.boonExtra = g.bonusBoon === 'shadow' ? 'shadow' : true;   // Untertitel der Segenswahl nennt Kopfgeld oder Schatten
+    g.boonExtra = g.bonusBoon === 'shadow' || g.bonusBoon === 'wager' ? g.bonusBoon : true;   // Untertitel der Segenswahl nennt Kopfgeld, Schatten oder Wette
     g.bonusBoon = false;
     g.boonRare = false;
     g.boonChoices = Boons.roll(p, false);
@@ -884,7 +904,7 @@ function startBoss() {
   const p = g.player, id = biomeFor(g.wave).id;   // der Boss des Reichs (die Boss-IDs sind die Reichs-IDs)
   g.stage = 'boss';
   g.queue = []; g.enemies = []; g.arrows = []; g.hazards = [];
-  g.event = null; g.event2 = null;
+  g.event = null; g.event2 = null; g.incident = null; g.altar = null;
   g.diff = waveDifficulty(g.wave, g.ng);
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
   p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.slowT = 0;
@@ -1309,6 +1329,7 @@ function updateWorld(dt) {
     } else if (g.stage !== 'wave') { /* Bosskampf: der Boss lenkt sich selbst (js/bosses.js) */ }
     else if (g.waveIntroT > 0) g.waveIntroT -= dt;
     else {
+      updateIncidents(g, wdt);                  // Zwischenfälle, Blutaltar, Lavaflut, Erdbeben (js/incidents.js)
       g.spawnT -= dt;
       if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) g.spawnT = spawnNext();
       if (!g.queue.length && g.enemies.length === 0 && !ashPending(g)) waveCleared();   // glimmende Aschehäufchen halten das Ende auf
@@ -1394,7 +1415,7 @@ function updateFx(dt) {
 // Musik (js/audio.js): Thema des Abschnitts oder des Bosses; Pause, Segenswahl und Händler dämpfen nur.
 // Schicht: Welle im Abschnitt (nach dem Boss nur die Grundschicht) bzw. Phase des Bosses.
 function musicState(fromPause) {
-  const run = g.state === 'PLAYING' || g.state === 'BOON' || g.state === 'SHOP' || g.state === 'PAUSED' || fromPause;
+  const run = g.state === 'PLAYING' || g.state === 'BOON' || g.state === 'WAGER' || g.state === 'SHOP' || g.state === 'PAUSED' || fromPause;
   if (!run || g.player.dead) return null;
   const muffle = g.state !== 'PLAYING', b = g.boss;
   if (b) return b.dead ? null : { track: 'boss.' + b.id, layer: b.phase, muffle };
@@ -1521,6 +1542,11 @@ function step(dt) {
       updateFx(dt);
       g.boonRollT = Math.max(0, g.boonRollT - dt);
       if (g.stateT > 0.5) updateBoon();   // Sperrfenster: ein Hieb aus dem Kampf wählt nicht aus Versehen
+      break;
+
+    case 'WAGER':         // Baals Wette (js/incidents.js): die Arena steht still, bis gewählt ist
+      updateFx(dt);
+      if (g.stateT > 0.5) updateWager(dt);   // Sperrfenster wie bei der Segenswahl
       break;
 
     case 'SHOP':

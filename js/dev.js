@@ -135,7 +135,7 @@ const Dev = {
     g.enemies = []; g.arrows = []; g.hazards = []; g.queue = []; g.portals = []; g.rings = []; g.banners = [];
     g.merchant = null; g.gate = null; g.sectionMouse = false;
     g.boonT = 0; g.boonChoices = null; g.bonusBoon = false; g.boonExtra = false;
-    g.event = null; g.event2 = null; g.forceEvent = null;
+    g.event = null; g.event2 = null; g.forceEvent = null; g.incident = null; g.altar = null;
     for (const c of g.coins) c.pull = true;
     p.dot = null; p.slowT = 0; p.attack = null; p.buffer = null; p.dodge = null; p.smash = null; p.autoWalk = null;
     p.x = clamp(p.x, Arena.l + 60, Arena.r - 60);

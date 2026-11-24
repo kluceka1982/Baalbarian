@@ -175,11 +175,14 @@ function killEnemy(g, e, how) {
   if (p.whirl) p.whirl.kills++;
   else p.gainEnergy(ENERGY.kill);
 
-  if (!e.ashen) dropGold(g, e);              // Aschegänger zahlen kein Gold
+  if (e.wraith) wraithGold(g, e);            // Goldgeist (Zwischenfall): ein Goldregen
+  else if (!e.ashen) dropGold(g, e);         // Aschegänger zahlen kein Gold
   const tt = trait(e);
   if (tt && tt.onDeath) tt.onDeath(e, g);   // Feuerimp zerplatzt
   affixDo(e, 'onDeath', g);                  // Rachsüchtig
+  const ash0 = g.ashes.length;
   leaveRemains(g, e);                        // Aschenacht: Aschehäufchen oder Überreste (js/traits.js)
+  plagueDeath(g, e, g.ashes.length > ash0 && g.ashes[g.ashes.length - 1].rise);   // Seuche: Giftlache statt Häufchen
   if (e.duelist) shadowSlain(g, e);          // Schattenbarbar: zusätzliche Segenswahl (js/shadow.js)
 
   // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt
@@ -197,7 +200,7 @@ function killEnemy(g, e, how) {
     }
   }
   // Kopfgeld-Ziel erlegt (Wellen-Ereignis): Belohnung nach der Welle, Gold wie ein Champion
-  if (e.bounty) {
+  if (e.bounty && !e.wraith) {
     g.bountyCaught = true;
     addShake(g, 8);
     fxText(g, e.x, e.y - e.h - 64, tr('fx.bountyClaimed'), '#ffd34a', 20, 1.6);

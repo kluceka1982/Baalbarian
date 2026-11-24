@@ -733,6 +733,23 @@ const Sfx = (() => {
       tone({ f: 330, f2: 500, dur: 0.18, vol: 0.05 });
       tone({ f: 420, f2: 640, dur: 0.18, vol: 0.04, delay: 0.12 });
     },
+    // Zwischenfall (js/incidents.js): tiefer Gong für Gefahren, helle Glocke für Goldgeist und Altar
+    incident(danger) {
+      if (danger) {
+        tone({ f: 82, f2: 60, dur: 1.4, vol: 0.3 });
+        tone({ type: 'triangle', f: 164, f2: 120, dur: 0.9, vol: 0.08 });
+        noise({ ft: 'lowpass', f: 300, f2: 120, dur: 0.6, vol: 0.12 });
+      } else {
+        tone({ type: 'triangle', f: 1046, dur: 0.9, vol: 0.07 });
+        tone({ type: 'triangle', f: 1568, dur: 0.7, vol: 0.05, delay: 0.12 });
+      }
+    },
+    // Erdbeben: Grollen als Vorwarnung, dann der Stoß
+    rumble() { noise({ ft: 'lowpass', f: 160, f2: 90, dur: 1.0, vol: 0.22 }); },
+    quake() {
+      tone({ f: 55, f2: 32, dur: 0.9, vol: 0.5 });
+      noise({ ft: 'lowpass', f: 400, f2: 80, dur: 0.8, vol: 0.35 });
+    },
     // Stachelhaut (Champion-Affix): der Hieb sticht zurück – kurzes, spitzes Knistern
     thorn() {
       noise({ ft: 'highpass', f: 3000, f2: 1800, dur: 0.07, vol: 0.12 });

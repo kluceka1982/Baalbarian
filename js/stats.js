@@ -19,8 +19,8 @@ const STATS_COUNTERS = [
   'dmgDealt', 'dmgTaken', 'slashes', 'kicks', 'blocks', 'dodges', 'guardsBroken',
   // Aschenacht (Hart) und Baals Traum (Albtraum), seit v0.7.0
   'ashRisen', 'ashDoused', 'boltKills', 'pincers', 'pulses', 'shadows', 'tainted',
-  // Champion-Affixe, seit v0.7.2
-  'affixChamps',
+  // Champion-Affixe, seit v0.7.2; Zwischenfälle und Baals Wette, seit v0.7.3
+  'affixChamps', 'incidents', 'wraiths', 'wagers', 'wagersWon',
 ];
 // Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner
 const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills'];
@@ -176,7 +176,7 @@ const Stats = (function () {
       heroAdd('kills');
       if (e.elite) add('champions');
       if (e.affixes) add('affixChamps');
-      if (e.bounty) add('bounties');
+      if (e.bounty && !e.wraith) add('bounties');
       const f = live() && data.foe[e.type];
       if (f) { f.kills++; if (e.elite) f.champs++; }
     },
@@ -321,6 +321,13 @@ const STATS_TABS = [
       { id: 'goldGained', val: (S) => S.c.goldGained },
       { id: 'goldSpent', val: (S) => S.c.goldSpent },
       { id: 'bought', val: (S) => S.c.bought },
+    ] },
+    // Zufall in den Wellen (docs/zufalls-wellen.md §7)
+    { col: 0, group: 'chance', rows: [
+      { id: 'incidents', val: (S) => S.c.incidents },
+      { id: 'wraiths', val: (S) => S.c.wraiths },
+      { id: 'wagers', val: (S) => S.c.wagers },
+      { id: 'wagersWon', val: (S) => S.c.wagersWon },
     ] },
     { col: 1, group: 'blood', rows: [
       { id: 'boons', val: (S) => S.c.boons },

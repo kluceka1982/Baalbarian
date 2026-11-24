@@ -74,6 +74,8 @@ function pickFrom(list) {
    weights     = andere Rollengewichte, hpMul = Faktor auf das Leben
    tempo / recover = Faktor auf Ausholen bzw. Erholung der Gegner, gold = Faktor auf Münzen
    score       = Punkte beim Überstehen
+   champions   = alle Gegner sind Champions (Champions-Nacht), wager = Baals Wette (Omen-Wahl vor der Welle, js/incidents.js)
+   Laufzeitlogik von Seuche, Erdbeben, Goldrausch und Wette: js/incidents.js
    Texte: event.<id>, event.<id>.sub, event.<id>.reward in js/i18n.js */
 // Zusätzliche Heilung (Anteil des Lebens) nach jeder überstandenen Ereignis-Welle, zur normalen Wellenheilung hinzu
 const EVENT_HEAL = 0.1;
@@ -87,13 +89,20 @@ const WAVE_EVENTS = {
   duel: { duel: true, hpMul: 2, score: 1000 },
   bounty: { keepsRoster: true, bounty: true },
   fog: { keepsRoster: true, weights: { ranged: 0.35 }, score: 750 },
+  // seit v0.7.3 (docs/zufalls-wellen.md §6)
+  plague: { keepsRoster: true, score: 750 },
+  champions: { keepsRoster: true, champions: true, count: 0.5, gold: 1.5, score: 1000 },
+  quake: { keepsRoster: true, score: 750 },
+  goldrush: { keepsRoster: true, gold: 2.5 },
+  wager: { keepsRoster: true, wager: true, gold: 2, diff: (D) => ({ ...D, dmg: D.dmg * 1.25 }) },
 };
 const EVENT_IDS = Object.keys(WAVE_EVENTS);
 const BOUNTY = { flee: 0.95, time: 15 };   // Kopfgeld-Ziel: Fluchttempo, Sekunden bis zur Flucht durchs Portal
 
 /* ---------- Doppeltes Omen (Albtraum, ab Welle 21) ----------
    Zwei verträgliche Ereignisse zugleich – dieselben Paare wie im Endlosen Abstieg (docs/endlos-modus.md §7). */
-const OMEN_PAIRS = [['bloodmoon', 'fog'], ['bloodmoon', 'hunt'], ['siege', 'fog'], ['bounty', 'fog']];
+const OMEN_PAIRS = [['bloodmoon', 'fog'], ['bloodmoon', 'hunt'], ['siege', 'fog'], ['bounty', 'fog'],
+  ['goldrush', 'bloodmoon'], ['quake', 'hunt'], ['plague', 'siege']];
 const omenPair = (a, b) => a !== b && OMEN_PAIRS.some((p) => p.includes(a) && p.includes(b));
 
 // zwei Ereignisse zu einem verbinden: Faktoren multiplizieren, Rollen schneiden, Gewichte und Deckel zusammenlegen
@@ -104,6 +113,7 @@ function combineEvents(a, b) {
   }
   out.keepsRoster = !!(a.keepsRoster && b.keepsRoster);
   out.bounty = !!(a.bounty || b.bounty);
+  out.champions = !!(a.champions || b.champions);
   if (a.roles && b.roles) out.roles = a.roles.filter((r) => b.roles.includes(r));
   else out.roles = a.roles || b.roles;
   out.weights = Object.assign({}, a.weights, b.weights);
@@ -134,8 +144,8 @@ function introducesType(n) {
   return ROLES.some((r) => pool[r].some((x) => introWave(x.type) === n));
 }
 
-// nächstes Ereignis aus dem gemischten Beutel
-function drawEvent(g, rosterOnly) {
+// nächstes Ereignis aus dem gemischten Beutel (eventAllowed in js/incidents.js: Wette, Goldrausch)
+function drawEvent(g, rosterOnly, n) {
   if (!g.eventBag.length) {
     g.eventBag = EVENT_IDS.slice();
     for (let i = g.eventBag.length - 1; i > 0; i--) {
@@ -143,8 +153,9 @@ function drawEvent(g, rosterOnly) {
       [g.eventBag[i], g.eventBag[j]] = [g.eventBag[j], g.eventBag[i]];
     }
   }
-  const i = g.eventBag.findIndex((id) => !rosterOnly || WAVE_EVENTS[id].keepsRoster);
-  if (i < 0) return pick(EVENT_IDS.filter((id) => WAVE_EVENTS[id].keepsRoster));
+  const ok = (id) => (!rosterOnly || WAVE_EVENTS[id].keepsRoster) && eventAllowed(id, n, g);
+  const i = g.eventBag.findIndex(ok);
+  if (i < 0) return pick(EVENT_IDS.filter(ok));
   return g.eventBag.splice(i, 1)[0];
 }
 
@@ -166,7 +177,7 @@ function pickEvent(n, g) {
     else chance = k === 3 && !had ? 1 : Math.min(0.9, W.eventRate * omens);
   } else chance = Math.min(0.9, W.eventHell * omens);
   if (Math.random() >= chance) return null;
-  return drawEvent(g, introducesType(n));
+  return drawEvent(g, introducesType(n), n);
 }
 
 // Doppeltes Omen: Partner zum Ereignis id (Albtraum ab Welle 21, Anteil W.omen) oder null
@@ -174,7 +185,7 @@ function pickOmen2(n, g, id) {
   const W = ngOf(g.ng).waves;
   if (n <= 20 || !W.omen || Math.random() >= W.omen) return null;
   const ro = introducesType(n);
-  const mates = EVENT_IDS.filter((x) => omenPair(id, x) && (!ro || WAVE_EVENTS[x].keepsRoster));
+  const mates = EVENT_IDS.filter((x) => omenPair(id, x) && (!ro || WAVE_EVENTS[x].keepsRoster) && eventAllowed(x, n, g));
   if (!mates.length) return null;
   const inBag = mates.filter((x) => g.eventBag.includes(x));
   const mate = pick(inBag.length ? inBag : mates);
@@ -242,7 +253,8 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   const capped = (r) => caps[r] !== undefined && counts[r] >= caps[r];
   // Ausweichrolle, wenn die gewürfelte gedeckelt ist: im Rudel dessen Rolle, sonst wie bisher die erste freie
   const spare = (r) => (packRole && !capped(packRole) ? packRole : Object.keys(weights).find((k) => !capped(k)) || r);
-  const total = Math.round(D.count * (ev && ev.count ? ev.count : 1));
+  // Champions-Nacht im Albtraum: nur 40 % statt der Hälfte
+  const total = Math.round(D.count * (ev && ev.count ? ev.count : 1) * (ev && ev.champions && ng >= NG_MAX ? 0.8 : 1));
   const list = [];
 
   // neu freigeschaltete Typen tauchen garantiert auf (sofern das Ereignis ihre Rolle zulässt)
@@ -289,6 +301,7 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
     const q = queue[lo + ((Math.random() * (hi - lo + 1)) | 0)];
     q.elite = true; q.marked = true;
   }
+  if (ev && ev.champions) for (const q of queue) q.elite = true;   // Champions-Nacht: alle Gegner sind Champions
   for (const q of queue) if (q.elite) q.affixes = rollAffixes(q.type, ng);
 
   // Kopfgeld: ein markierter Springer mitten in der Welle

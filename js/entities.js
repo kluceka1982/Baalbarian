@@ -642,7 +642,7 @@ class Enemy {
       if (this.bountyT <= 0) {
         this.dead = true;
         g.portals.push({ x: this.x, t: 0, dur: 1.1, h: this.h });
-        fxText(g, this.x, this.y - this.h - 30, tr('fx.bountyEscaped'), '#c8a0e8', 16, 1.6);
+        fxText(g, this.x, this.y - this.h - 30, tr(this.wraith ? 'fx.wraithEscaped' : 'fx.bountyEscaped'), '#c8a0e8', 16, 1.6);
         Sfx.merchant();
         return;
       }
