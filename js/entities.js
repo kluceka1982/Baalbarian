@@ -194,7 +194,8 @@ class Player {
     if (this.hpLag > this.hp) this.hpLag = Math.max(this.hp, this.hpLag - 35 * dt);
     else this.hpLag = this.hp;
     // regeneriert ständig – nur während der Rolle nicht, damit volle Ausdauer genau 4 Rollen am Stück trägt
-    if (!this.dead && !this.dodge) this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.regen * this.mods.staminaRegen * dt);
+    // in der Luft kein Nachladen (Dauerspringen kostet), im Bosskampf schon
+    if (!this.dead && !this.dodge && (this.onGround || (g && g.boss))) this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.regen * this.mods.staminaRegen * dt);
     if (this.staminaLag > this.stamina) this.staminaLag = Math.max(this.stamina, this.staminaLag - 60 * dt);
     else this.staminaLag = this.stamina;
 

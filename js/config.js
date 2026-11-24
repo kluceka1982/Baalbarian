@@ -229,9 +229,10 @@ const DIRECTOR = { lowHp: 0.3, relief: 2.0, dominate: 15, calm: 8 };
 // Gegen das Dauerspringen (js/entities.js, js/game.js):
 //   leapMax = so hoch (px) springen Springer einem Barbaren in der Luft höchstens nach,
 //   heavyUp = so viel höher (px) reicht der Hieb der Schwergewichte, aimVyMax = steilste Flugbahn gezielter Geschosse (px/s),
-//   jump2Cost = Ausdauer für den Doppelsprung (verhindert ihn nie, im Bosskampf frei, der Erdspalter erstattet sie),
+//   jump2Cost = Ausdauer für den Doppelsprung (so viel wie eine Rolle; verhindert ihn nie, im Bosskampf frei, der Erdspalter erstattet sie),
+//   in der Luft lädt die Ausdauer nicht nach (außer im Bosskampf, js/entities.js Player.update),
 //   landLag = nach der Landung aus dem Doppelsprung so lange (s) kein Angriff, Block, Rolle oder Sprung
-const AIR = { leapMax: 140, heavyUp: 40, aimVyMax: 300, jump2Cost: 12, landLag: 0.12 };
+const AIR = { leapMax: 140, heavyUp: 40, aimVyMax: 300, jump2Cost: STAMINA.cost, landLag: 0.12 };
 const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3, cdMin: 2 };
 
 // Gegnertypen. role bestimmt Verhalten und Darstellung:

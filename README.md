@@ -48,7 +48,7 @@ Es gibt drei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur**, **Tastatu
 | Aktion          | Nur Tastatur       | Tastatur + Maus             |
 |-----------------|--------------------|-----------------------------|
 | Bewegen         | WASD / Pfeiltasten | WASD                        |
-| Springen / Doppelsprung (kostet etwas Ausdauer) | W / ↑ (in der Luft erneut) | W (in der Luft erneut) |
+| Springen / Doppelsprung (kostet Ausdauer) | W / ↑ (in der Luft erneut) | W (in der Luft erneut) |
 | Erdspalter (nach dem Doppelsprung) | S / ↓ in der Luft | S in der Luft |
 | Erdspalter, eigene Taste (optional) | unbelegt | unbelegt |
 | Schlag          | J                  | Linke Maustaste             |
@@ -94,7 +94,7 @@ Ein Gamepad (Xbox, PlayStation, 8BitDo … – alles, was der Browser als Standa
 | Aktion          | Controller (Xbox / PlayStation) |
 |-----------------|--------------------|
 | Bewegen         | Linker Stick / Steuerkreuz |
-| Springen / Doppelsprung (kostet etwas Ausdauer) | A / ✕ (in der Luft erneut) |
+| Springen / Doppelsprung (kostet Ausdauer) | A / ✕ (in der Luft erneut) |
 | Ducken, Erdspalter in der Luft | Stick oder Steuerkreuz nach unten |
 | Schlag          | X / □              |
 | Tritt           | Y / △              |
@@ -347,7 +347,7 @@ Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; d
 - **Landung abpassen:** Springt der Barbar, holen Nahkämpfer nicht mehr ins Leere aus – sie warten und schlagen so zu, dass der Hieb bei der Landung trifft. Das „!“ erscheint kurz davor: nach der Landung blocken oder rollen.
 - **Springer setzen nach oben nach:** Ghul, Werwolf und ihre Verwandten passen ihren Satz der Höhe des Barbaren an; der Hieb der Schwergewichte reicht höher.
 - **Schützen zielen nach oben:** Pfeile, Speere und Gift fliegen auf die Höhe, in der der Barbar beim Eintreffen sein wird. Am Boden fliegen sie flach wie bisher – Ducken hilft weiter.
-- **Der Doppelsprung kostet:** Er zehrt etwas Ausdauer (verhindert wird er nie) und bindet den Barbaren nach der Landung einen Wimpernschlag lang. Löst du aus ihm den Erdspalter aus, gibt es die Ausdauer zurück; im Bosskampf ist er frei.
+- **Der Doppelsprung kostet:** Er zehrt so viel Ausdauer wie eine Rolle (verhindert wird er nie), in der Luft lädt die Ausdauer nicht nach, und nach der Landung ist der Barbar einen Wimpernschlag lang gebunden. Löst du aus ihm den Erdspalter aus, gibt es die Ausdauer zurück; im Bosskampf ist er frei.
 - Bodenwellen, Feger, Pfützen und Stampfer lassen sich weiterhin überspringen.
 
 ### v0.6.6 – Chronicle of Scars: Gegner lesen den Kampf
@@ -593,7 +593,7 @@ There are three control modes, each with its own bindings: **Keyboard only**, **
 | Action          | Keyboard only      | Keyboard + Mouse            |
 |-----------------|--------------------|-----------------------------|
 | Move            | WASD / arrow keys  | WASD                        |
-| Jump / double jump (costs a little stamina) | W / ↑ (again in mid-air) | W (again in mid-air) |
+| Jump / double jump (costs stamina) | W / ↑ (again in mid-air) | W (again in mid-air) |
 | Earthsplitter (after the double jump) | S / ↓ in mid-air | S in mid-air |
 | Earthsplitter, own key (optional) | unbound | unbound |
 | Slash           | J                  | Left mouse button           |
@@ -639,7 +639,7 @@ A gamepad (Xbox, PlayStation, 8BitDo … – anything the browser reports as a s
 | Action          | Controller (Xbox / PlayStation) |
 |-----------------|--------------------|
 | Move            | Left stick / D-pad |
-| Jump / double jump (costs a little stamina) | A / ✕ (again in mid-air) |
+| Jump / double jump (costs stamina) | A / ✕ (again in mid-air) |
 | Duck, Earthsplitter in mid-air | Stick or D-pad down |
 | Slash           | X / □              |
 | Kick            | Y / △              |
@@ -892,7 +892,7 @@ All versions have been renumbered retroactively twice to arrive at this scheme; 
 - **Waiting for the landing:** when the barbarian leaps, melee foes no longer swing at empty air – they wait and time their blow to strike as he lands. The “!” appears just before: block or roll once you touch down.
 - **Leapers follow you up:** ghouls, werewolves and their kin match their pounce to the barbarian’s height; the blows of the heavies reach higher.
 - **Marksmen aim high:** arrows, spears and venom fly to where the barbarian will be when they arrive. Against a grounded barbarian they still fly flat – ducking still works.
-- **The double jump has a price:** it drains a little stamina (it is never denied) and binds the barbarian for a heartbeat after landing. Unleash the Earthsplitter from it and the stamina returns; in boss fights it is free.
+- **The double jump has a price:** it drains as much stamina as a roll (it is never denied), stamina does not recover in mid-air, and the barbarian is bound for a heartbeat after landing. Unleash the Earthsplitter from it and the stamina returns; in boss fights it is free.
 - Ground waves, sweeps, pools and stomps can still be leapt over.
 
 #### v0.6.6 – Chronicle of Scars: foes read the fight
