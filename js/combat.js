@@ -315,6 +315,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   if (p.onGround) p.vy = -180;
   p.attack = null; p.buffer = null; p.blocking = false; p.dodge = null; p.smash = null;
   g.comboHits = 0;
+  g.reliefT = DIRECTOR.relief;   // Angriffsdirektor: kurz ein Angreifer weniger
   g.waveDamaged = true;
   g.hurtFlash = 0.45;
   addShake(g, opts.unblockable ? 12 : 8);

@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.6.5**
+Aktuelle Version: **v0.6.6**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -342,6 +342,14 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
 
+### v0.6.6 – Chronicle of Scars: Gegner lesen den Kampf
+
+- **Block aussitzen:** Wer seine Deckung lange hält, wird nicht mehr stur bearbeitet – Nahkämpfer warten auf die Lücke und stoßen hinein, sobald der Block fällt; nach kurzer Zeit schlagen sie trotzdem zu.
+- **Schwergewichte durchbrechen:** Gegen einen Blockenden holen sie öfter zum roten, unblockbaren Hieb aus (erst ab den Wellen, in denen es rote Hiebe gibt).
+- **Nachsetzen:** Springer nutzen das Ende einer Rolle und setzen sofort nach.
+- **Klügere Fernkämpfer:** Schützen und Werfer bleiben hinter den eigenen Nahkämpfern, weichen vor einem Ansturm zurück (bis sie am Rand stehen) und schießen schneller, wenn du ihnen den Rücken zukehrst.
+- **Angriffsdirektor:** Nach einem vollen Treffer und bei wenig Leben greift kurz einer weniger an; wer mit langer Combo unberührt dominiert, bekommt einen Angreifer mehr.
+
 ### v0.6.5 – Chronicle of Scars: Gegner kreisen ein
 
 - **Zange statt Klumpen:** Nahkämpfer greifen bevorzugt von der Seite an, auf der gerade niemand zuschlägt, und neue Gegner erscheinen eher dort, wo weniger stehen.
@@ -535,7 +543,7 @@ Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; d
 
 ## English
 
-Current version: **v0.6.5**
+Current version: **v0.6.6**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -870,6 +878,14 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.6.6 – Chronicle of Scars: foes read the fight
+
+- **Waiting out the guard:** hold your guard for long and foes stop hammering it blindly – melee foes wait for the opening and lunge in the moment it drops; after a short while they strike anyway.
+- **Heavies break through:** against a blocking barbarian they wind up the red, unblockable blow more often (only from the waves that bring red blows).
+- **Pressing the attack:** leapers seize the end of a roll and strike at once.
+- **Cannier marksmen:** archers and throwers keep behind their own melee kin, give ground before a charge (until their backs hit the edge) and loose faster when you turn your back on them.
+- **Battle director:** after a full hit and while your life runs low, one attacker fewer presses in for a moment; whoever dominates untouched with a long combo draws one more.
 
 #### v0.6.5 – Chronicle of Scars: foes close in
 

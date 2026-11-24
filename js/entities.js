@@ -58,6 +58,7 @@ class Player {
     this.stamina = STAMINA.max; this.staminaLag = STAMINA.max; this.staminaFlash = 0;
     this.staminaGain = 0;      // Ausdauerleiste blinkt grün (perfekter Block gibt Ausdauer zurück)
     this.dodge = null; this.dodgeCd = 0;
+    this.rollEndT = 0;         // gerade aus der Rolle: Springer setzen nach (READ.rollWindow)
     this.airJumps = 0;         // Doppelsprung schon verbraucht?
     this.flipT = 0;            // Salto des Doppelsprungs (Restzeit)
     this.smash = null;         // Erdspalter: { phase: 'hang' | 'fall' | 'land', t, trail, ghostT }
@@ -155,6 +156,7 @@ class Player {
     this.perfectFlash = Math.max(0, this.perfectFlash - dt);
     this.hurtT = Math.max(0, this.hurtT - dt);
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
+    this.rollEndT = Math.max(0, this.rollEndT - dt);
     this.staminaFlash = Math.max(0, this.staminaFlash - dt);
     this.staminaGain = Math.max(0, this.staminaGain - dt);
     this.healFlash = Math.max(0, this.healFlash - dt);
@@ -409,6 +411,7 @@ class Player {
     if (d.t >= DODGE.dur) {
       this.dodge = null;
       this.dodgeCd = DODGE.cd;
+      this.rollEndT = READ.rollWindow;
     }
   }
 
@@ -499,6 +502,7 @@ class Enemy {
     this.hasToken = false;
     this.flash = 0; this.shieldBroken = 0; this.hpShowT = 0;
     this.waitDist = rand(MOB.lurk[0], MOB.lurk[1]);
+    this.blockWait = null;   // sitzt gerade einen gehaltenen Block aus: Restzeit (s), 0 = Geduld am Ende
     this.attackHit = false; this.unblockable = false;
     this.animT = rand(0, 10);
     this.spawnAlpha = 0;
@@ -623,7 +627,7 @@ class Enemy {
         break;
       case 'move':
         this.facing = dir;
-        this.think(g, p, dist, dir);
+        this.think(g, p, dist, dir, dt);
         break;
       case 'windup':
         this.vx = 0;
@@ -668,7 +672,7 @@ class Enemy {
     this.x = clamp(this.x, Arena.l + 20, Arena.r - 20);
   }
 
-  think(g, p, dist, dir) {
+  think(g, p, dist, dir, dt) {
     const T = this.T;
     if (p.dead) { this.vx = 0; return; }
 
@@ -690,9 +694,24 @@ class Enemy {
     if (tt && tt.think && tt.think(this, g, p, dist, dir)) return;
 
     if (T.ranged) {
-      if (dist > T.preferDist + 40) this.vx = dir * this.pace;
-      else if (dist < T.preferDist - 120) this.vx = -dir * this.pace;
+      // hinter den eigenen Nahkämpfern bleiben, aber im Bild
+      const side = -dir;
+      let front = 0;
+      for (const o of g.enemies) {
+        if (o === this || o.dead || o.ghost || o.T.ranged || (o.x >= p.x ? 1 : -1) !== side) continue;
+        front = Math.max(front, Math.abs(o.x - p.x));
+      }
+      const want = Math.min(RANGED_AI.maxDist, Math.max(T.preferDist, front + RANGED_AI.behind));
+      // stürmt der Barbar heran, weicht der Schütze zurück – außer er steht schon am Rand
+      const rush = p.dodge ? p.dodge.dir === side : Math.sign(p.vx) === side && Math.abs(p.vx) > 40;
+      const edgeAhead = side < 0 ? this.x <= Math.max(Arena.l, g.cam.x) + 40
+        : this.x >= Math.min(Arena.r, g.cam.x + VIEW_W) - 40;
+      if (dist > want + 40) this.vx = dir * this.pace;
+      else if (!edgeAhead && rush && dist < want - 60) this.vx = -dir * this.pace * RANGED_AI.flee;
+      else if (!edgeAhead && (dist < want - 120 || (front > 0 && dist < front + RANGED_AI.behind / 2))) this.vx = -dir * this.pace;
       else this.vx = 0;
+      // kehrt ihm der Barbar den Rücken zu, ist der nächste Schuss schneller bereit
+      if (p.facing !== side) this.cooldown = Math.max(0, this.cooldown - dt * RANGED_AI.backShot);
       if (dist < 620 && this.cooldown <= 0 && this.onScreen(g) && g.takeToken(this)) this.startWindup(g);
       return;
     }
@@ -706,8 +725,25 @@ class Enemy {
       else this.vx = Math.sin(this.animT * 2) * this.pace * 0.2;   // lauern
     } else this.vx = 0;
 
-    // Nahkampf-Angriffe gestaffelt: nie zwei im selben Augenblick
-    if (dist <= engage + 4 && this.cooldown <= 0 && (g.meleeGapT || 0) <= 0 && g.takeToken(this)) {
+    // Block aussitzen: hält der Barbar seine Deckung gegen ihn, wartet der Gegner auf die Lücke –
+    // höchstens READ.wait s, dann schlägt er doch zu. Schwergewichte warten nicht (roter Hieb, startWindup).
+    let burst = false;
+    const guarded = p.blocking && p.blockTime > READ.blockHold && p.facing === -dir;
+    if (T.role !== 'heavy' && guarded && dist <= engage + 4) {
+      if (this.blockWait === null) this.blockWait = rand(READ.wait[0], READ.wait[1]);
+      this.blockWait = Math.max(0, this.blockWait - dt);
+    } else if (this.blockWait !== null) {
+      burst = this.blockWait > 0 && !p.blocking;   // die Deckung fällt: sofort hinein
+      this.blockWait = null;
+    }
+    const holding = this.blockWait !== null && this.blockWait > 0;
+    // Springer setzen nach einer Rolle nach
+    const chase = T.role === 'lunger' && p.rollEndT > 0 && dist <= engage + READ.rollChase;
+    if (chase) burst = true;
+
+    // Nahkampf-Angriffe gestaffelt: nie zwei im selben Augenblick (außer beim Hineinstoßen in eine Lücke)
+    if ((dist <= engage + 4 || chase) && this.cooldown <= 0 && !holding
+        && (burst || (g.meleeGapT || 0) <= 0) && g.takeToken(this)) {
       g.meleeGapT = MOB.stagger;
       this.startWindup(g);
     }
@@ -723,8 +759,13 @@ class Enemy {
     this.windupDur = (o.windup || this.T.windup) * eventMod(g, 'tempo');   // Blutmond: kürzeres Ausholen
     this.t = this.windupDur;
     this.vx = 0;
+    this.blockWait = null;
+    // Schwergewichte gegen einen Blockenden: öfter der rote Hieb (erst ab den Wellen mit roten Hieben)
+    const p = g.player;
+    let unblock = g.diff.unblock;
+    if (unblock > 0 && p.blocking && p.facing === (this.x >= p.x ? 1 : -1)) unblock += READ.heavyUnblock;
     this.unblockable = o.unblockable !== undefined ? o.unblockable
-      : this.T.role === 'heavy' && Math.random() < g.diff.unblock;
+      : this.T.role === 'heavy' && Math.random() < unblock;
     Sfx.enemyWindup(this.unblockable);
   }
 
@@ -772,7 +813,8 @@ function separateEnemies(g, dt) {
     for (let j = i + 1; j < list.length; j++) {
       const a = list[i], b = list[j];
       const side = a.x >= p.x ? 1 : -1;
-      if ((b.x >= p.x ? 1 : -1) !== side || a.hasToken !== b.hasToken) continue;
+      // Schützen weichen selbst hinter die Nahkämpfer zurück (Enemy.think) – zwischen beiden keine Abstoßung
+      if ((b.x >= p.x ? 1 : -1) !== side || a.hasToken !== b.hasToken || !!a.T.ranged !== !!b.T.ranged) continue;
       const need = (a.w + b.w) / 2 + MOB.gap, d = Math.abs(a.x - b.x);
       if (d >= need) continue;
       const out = Math.abs(a.x - p.x) >= Math.abs(b.x - p.x) ? a : b;

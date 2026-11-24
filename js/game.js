@@ -85,9 +85,18 @@ const g = {
   tokensFree() {
     let used = 0;
     for (const e of this.enemies) if (e.hasToken && !e.dead) used++;
-    return this.diff.attackers - used;
+    return this.attackers() - used;
+  },
+  // Angriffsdirektor (DIRECTOR): Luft zum Atmen nach einem Treffer oder bei wenig Leben, mehr Druck, wer dominiert.
+  // Vergebene Token bleiben – es werden nur keine neuen ausgegeben.
+  attackers() {
+    const p = this.player, base = this.diff.attackers;
+    if (p.hp < p.maxHp * DIRECTOR.lowHp || this.reliefT > 0) return Math.max(1, base - 1);
+    if (this.comboHits >= DIRECTOR.dominate && p.calmT >= DIRECTOR.calm && p.hp > p.maxHp * 0.5) return base + 1;
+    return base;
   },
   meleeGapT: 0,         // Staffelung der Nahkampf-Angriffe (MOB.stagger)
+  reliefT: 0,           // Angriffsdirektor: Atempause nach einem vollen Treffer
   takeToken(e) {
     if (!this.canToken(e)) return false;
     e.hasToken = true;
@@ -458,7 +467,7 @@ function clearRunWorld() {
   g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.boss = null; g.stage = 'wave'; Arena.reset();
   g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
-  g.comboHits = 0;
+  g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0;
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.showHelp = false;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
@@ -1056,6 +1065,7 @@ function updateWorld(dt) {
   if (g.gate && g.gate.state === 'enter') { p.animT += wdt; p.vx = 0; }   // schreitet durchs Tor: keine Eingaben
   else p.update(wdt, g);
   g.meleeGapT = Math.max(0, g.meleeGapT - wdt);
+  g.reliefT = Math.max(0, g.reliefT - wdt);
   for (const e of g.enemies) e.update(wdt, g);
   separateEnemies(g, wdt);
   if (g.boss) g.boss.update(wdt, g);
@@ -1066,6 +1076,7 @@ function updateWorld(dt) {
   for (let i = 0; i < g.enemies.length; i++) {
     for (let j = i + 1; j < g.enemies.length; j++) {
       const a = g.enemies[i], b = g.enemies[j];
+      if (!!a.T.ranged !== !!b.T.ranged) continue;   // Schützen treten hinter die Nahkämpfer, ohne sie zu schieben
       const min = (a.w + b.w) * 0.35;
       const d = b.x - a.x;
       if (Math.abs(d) < min) {

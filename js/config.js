@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6.5'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.6.6'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -215,6 +215,17 @@ const POISE = { hits: 2, window: 1.0, armorT: 1.4 };
 //   außerhalb der Erdstoß-Reichweite), lurkIn = so weit darunter weicht ein Lauernder zurück, backoff = Tempo dabei,
 //   stagger = Mindestabstand zwischen zwei Nahkampf-Angriffen (s), spawnBias = Chance, auf der leereren Seite zu erscheinen
 const MOB = { gap: 14, lurk: [170, 250], lurkIn: 25, backoff: 0.85, stagger: 0.35, spawnBias: 0.7, push: 240 };
+// Gegner lesen den Kampf (js/entities.js):
+//   blockHold = so lange (s) muss ein Block stehen, bis Nahkämpfer ihn aussitzen, wait = so lange warten sie höchstens (s),
+//   heavyUnblock = Zusatzchance der Schwergewichte auf den roten Hieb gegen einen Blockenden (erst ab Welle mit diff.unblock > 0),
+//   rollWindow = so lange nach einer Rolle setzen Springer nach (s), rollChase = zusätzliche Reichweite dabei (px)
+const READ = { blockHold: 0.35, wait: [0.4, 0.9], heavyUnblock: 0.25, rollWindow: 0.35, rollChase: 40 };
+// Fernkämpfer: behind = so weit (px) hinter dem äußersten Nahkämpfer ihrer Seite, maxDist = höchstens so weit vom Barbaren,
+//   flee = Tempo beim Zurückweichen vor einem Ansturm, backShot = zusätzliches Abklingen, wenn der Barbar ihnen den Rücken zukehrt
+const RANGED_AI = { behind: 70, maxDist: 440, flee: 1.2, backShot: 0.6 };
+// Angriffsdirektor (js/game.js): ein Token weniger bei Leben unter lowHp oder relief s nach einem vollen Treffer,
+//   eines mehr bei einer Combo ab dominate Treffern, calm s ohne Treffer und mehr als der Hälfte Leben
+const DIRECTOR = { lowHp: 0.3, relief: 2.0, dominate: 15, calm: 8 };
 const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3, cdMin: 2 };
 
 // Gegnertypen. role bestimmt Verhalten und Darstellung:
