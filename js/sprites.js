@@ -46,6 +46,21 @@ const Sprites = (() => {
     return cv;
   }
 
+  // Aschegänger (Aschenacht): entsättigt und fahl – nur per Compositing (Sättigung 0), ohne Pixel auszulesen
+  function ash(src) {
+    const cv = canvas(src.width, src.height), c = cv.getContext('2d');
+    c.drawImage(src, 0, 0);
+    c.globalCompositeOperation = 'saturation';
+    c.fillStyle = '#808080';
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = 'rgba(190,180,176,0.28)';
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.globalCompositeOperation = 'destination-in';
+    c.drawImage(src, 0, 0);
+    return cv;
+  }
+
   function addSheet(type, pal, img) {
     const S = sheets[type], m = S.m;
     const need = [m.cols * m.cell[0], Math.ceil(m.frames.length / m.cols) * m.cell[1]];
@@ -91,6 +106,7 @@ const Sprites = (() => {
     const S = sheets[type], f = S && S.frames[frame];
     if (!f || !f.pal.normal) return null;
     const i = o.flip ? 1 : 0;
+    if (o.pal === 'ash' && !f.pal.ash) f.pal.ash = f.pal.normal.map(ash);   // erst bei Bedarf erzeugt
     const cv = o.white ? f.white[i] : (f.pal[o.pal] || f.pal.normal)[i];
     const [fx, fy] = S.m.foot;
     return { cv, ax: o.flip ? S.m.cell[0] - 1 - fx : fx, ay: fy };

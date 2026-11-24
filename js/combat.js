@@ -50,6 +50,7 @@ function playerAttack(g, p, a) {
       fxText(g, e.x, e.y - e.h - 30, tr('fx.shieldBroken'), '#ffb35a', 15, 1.1);
       Sfx.shieldBreak();
       hitEnemy(g, e, a.cfg.dmg, a.cfg.kb, dir, 'kick', 0.55);
+      if (!e.dead && tt && tt.onShield) tt.onShield(e, g, 'kick');   // erwachter Geweihjäger kontert auch den Tritt
       p.gainEnergy(a.cfg.energy);
       landed = true;
       continue;
@@ -59,6 +60,9 @@ function playerAttack(g, p, a) {
     p.gainEnergy(a.cfg.energy);
     landed = true;
   }
+
+  // Aschenacht: ein Tritt löscht Aschehäufchen vor dem Barbaren
+  if (a.type === 'kick' && g.ashes.length) douseAshes(g, box.x - ASH.kick / 2, box.x + box.w + ASH.kick / 2);
 
   // Boss (js/bosses.js): Trefferzonen, dazu tritt der Tritt Geschosse zurück
   if (g.boss) {
@@ -124,14 +128,17 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   if (killed) killEnemy(g, e);
 }
 
-function killEnemy(g, e) {
+// how: 'bolt' = vom Blitzschlag erschlagen (Umgebungs-Kill, Aschenacht)
+function killEnemy(g, e, how) {
   if (e.dead) return;
   e.dead = true;
   e.hasToken = false;
-  const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * (e.elite ? 2 : 1));
+  const mult = (e.elite ? 2 : 1) * (e.ashen ? ASH.score : 1) * (how === 'bolt' ? BOLT.score : 1);
+  const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * mult);
   g.kills++;
   Stats.killed(e);
   fxText(g, e.x, e.y - e.h - 36, '+' + fmtInt(pts), '#ffb35a', e.elite ? 24 : 18, 1.2);
+  if (how === 'bolt') fxText(g, e.x, e.y - e.h - 58, tr('fx.struckDown'), '#c8e0ff', 15, 1.2);
 
   // zerfällt zu Asche und Glut
   fxBurst(g, e.x, e.y - e.h / 2, {
@@ -146,9 +153,10 @@ function killEnemy(g, e) {
   if (p.whirl) p.whirl.kills++;
   else p.gainEnergy(ENERGY.kill);
 
-  dropGold(g, e);
+  if (!e.ashen) dropGold(g, e);              // Aschegänger zahlen kein Gold
   const tt = trait(e);
   if (tt && tt.onDeath) tt.onDeath(e, g);   // Feuerimp zerplatzt
+  leaveRemains(g, e);                        // Aschenacht: Aschehäufchen oder Überreste (js/traits.js)
 
   // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt
   const killHeal = p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0);
@@ -211,6 +219,7 @@ function smashImpact(g, p) {
     n++;
   }
   if (g.boss && bossSmash(g, p, rad)) { p.gainEnergy(SMASH.energy); n++; }
+  douseAshes(g, p.x - rad, p.x + rad);       // Aschenacht: der Aufprall löscht Aschehäufchen ringsum
   p.smashCd = p.smashCdMax;
   p.invuln = Math.max(p.invuln, SMASH.invuln);
   g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad });
@@ -291,6 +300,8 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       // Schildstoß (Ork-Schildwache): zehrt zusätzlich an der Ausdauer und wirft zurück
       if (opts.stamina) { p.stamina = Math.max(0, p.stamina - opts.stamina); p.staminaFlash = 0.45; }
       if (opts.push) p.kbVx = -fromDir * opts.push;
+      // erwachter Schildstoß: kurz taumeln (kein Angriff, Block, Rolle oder Sprung)
+      if (opts.daze) { p.landT = Math.max(p.landT, opts.daze); p.hurtT = Math.max(p.hurtT, opts.daze); p.blocking = false; }
       if (p.hp <= 0 && !cheatDeath(g)) playerDie(g);
       return 'blocked';
     }

@@ -797,7 +797,8 @@ class Enemy {
     // Schwergewichte gegen einen Blockenden: öfter der rote Hieb (erst ab den Wellen mit roten Hieben)
     const p = g.player;
     let unblock = g.diff.unblock;
-    if (unblock > 0 && p.blocking && p.facing === (this.x >= p.x ? 1 : -1)) unblock += tierAI().heavyUnblock;
+    // (nicht die erwachte Brut: sie hat dafür den Kettenhieb)
+    if (unblock > 0 && p.blocking && p.facing === (this.x >= p.x ? 1 : -1) && !(tt && tt.noBlockBreak)) unblock += tierAI().heavyUnblock;
     this.unblockable = o.unblockable !== undefined ? o.unblockable
       : this.T.role === 'heavy' && Math.random() < unblock;
     Sfx.enemyWindup(this.unblockable);
@@ -903,7 +904,7 @@ function updatePincer(g, dt) {
   // je Seite der nächste lauernde Nahkämpfer
   let left = null, right = null;
   for (const e of g.enemies) {
-    if (e.dead || e.bounty || e.T.ranged || e.state !== 'move' || e.hasToken || e.cooldown > 0 || !e.onScreen(g)) continue;
+    if (e.dead || e.bounty || e.T.ranged || e.state !== 'move' || e.hasToken || e.cooldown > 0 || e.feeding || !e.onScreen(g)) continue;
     const d = Math.abs(e.x - p.x);
     if (d > e.waitDist + 60) continue;
     if (e.x < p.x) { if (!left || d < Math.abs(left.x - p.x)) left = e; }

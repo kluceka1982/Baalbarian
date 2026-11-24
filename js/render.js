@@ -1153,6 +1153,8 @@ const Render = (() => {
       case 'charge': return 'walk' + (Math.floor(e.animT * e.T.walkFps * 3) % 4);
       case 'burrow': return 'stagger';
       case 'emerge': return 'windup';
+      case 'feed': return 'stagger';      // Leichenfresser kauert über den Überresten
+      case 'offer': return 'windup';      // Opferruf
     }
     if (Math.abs(e.vx) > 5) return 'walk' + (Math.floor(e.animT * e.T.walkFps) % 4);
     return 'walk0';
@@ -1206,7 +1208,7 @@ const Render = (() => {
       const rad = e.h * 0.9;
       glow(c, L.bountyAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.75 + 0.25 * Math.sin(t * 8)) * e.spawnAlpha);
     }
-    let pal = e.elite ? 'elite' : 'normal';
+    let pal = e.ashen ? 'ash' : e.elite ? 'elite' : 'normal';
     if (red && Math.floor(t * 12) % 2 === 0) pal = e.elite ? 'eliteRage' : 'rage';
     const o = { flip: e.facing < 0, pal, white: e.flash > 0 };
     const layers = [Sprites.get(e.type, enemyFrame(e), o)];
@@ -1216,8 +1218,10 @@ const Render = (() => {
       const sh = Sprites.get(e.T.shieldSprite, e.shieldBroken > 0 ? 'broken' : busy ? 'aside' : 'up', o);
       if (busy && e.shieldBroken <= 0) layers.unshift(sh); else layers.push(sh);
     }
+    // Aschegänger: halb durchscheinend (Bayer-Muster wie beim Erscheinen)
+    const alpha = e.spawnAlpha * (e.ashen ? 0.8 : 1);
     for (const s of layers) {
-      if (e.spawnAlpha < 1) drawSpriteDissolve(c, s, e.x, e.y, e.spawnAlpha);
+      if (alpha < 1) drawSpriteDissolve(c, s, e.x, e.y, alpha);
       else drawSpriteAt(c, s, e.x, e.y);
     }
     drawEnemyFx(c, e);
@@ -1243,6 +1247,10 @@ const Render = (() => {
       if (Math.floor(t * 16) % 2 === 0 || q > 0.6) {
         text(c, e.unblockable ? '!!' : '!', e.x, y, { scale: q > 0.5 ? 3 : 2, color: e.unblockable ? '#ff3a2a' : '#ffffff' });
       }
+    }
+    // Opferruf des Kultisten (Hart): rot angekündigt – ein Treffer unterbricht ihn
+    if (e.state === 'offer' && (Math.floor(t * 16) % 2 === 0 || e.t < 0.3)) {
+      text(c, '!!', e.x, e.y - e.h - 20, { scale: 3, color: '#ff3a2a' });
     }
     // Moorleiche bricht hervor: Warnung wie beim Ausholen
     if (e.state === 'emerge' && (Math.floor(t * 16) % 2 === 0 || e.t < WARN.emerge * 0.4)) {
@@ -1349,6 +1357,37 @@ const Render = (() => {
   }
 
   // Gefahrenzonen der Eigenheiten (js/traits.js). warnOnly: nur Ankündigungen (über der Nebel-Dunkelheit)
+  // Aschenacht: glimmende Aschehäufchen (werden heller, kurz vor dem Aufsteigen pulsieren sie) und Überreste
+  function drawAshes(c, g, t) {
+    for (const h of g.ashes) {
+      if (h.rise) {
+        const q = clamp(h.t / ASH.rise, 0, 1);
+        const pulse = q > 0.66 ? 0.5 + 0.5 * Math.sin(t * 22) : 0;
+        // über der Bodenkante, sonst verdeckt sie die Vordergrund-Ebene
+        const y = GROUND_Y - 6;
+        glow(c, L.fireGlow, h.x, y - 4, 50 + q * 60, 30 + q * 20, 0.35 + q * 0.6 + pulse * 0.3);
+        pixEllipse(c, h.x, y + 2, 24, 8, INK);
+        pixEllipse(c, h.x, y + 1, 22, 7, '#2a2428');
+        pixEllipse(c, h.x - 3, y - 3, 16, 6, '#4a4248');
+        pixEllipse(c, h.x + 3, y - 8, 9, 4, '#6a6068');
+        const hot = q > 0.33, hotter = q > 0.66;
+        box(c, h.x - 12, y - 3, 6, 4, hot ? '#ff7a2a' : '#8a3a1a');
+        box(c, h.x + 7, y - 7, 4, 4, hotter ? '#ffd34a' : '#c84a1a');
+        box(c, h.x - 2, y + 1, 6, 4, hot ? (hotter && pulse > 0.5 ? '#fff0c0' : '#ff9a3a') : '#6a2a14');
+      } else {
+        const a = h.t > h.life - 0.6 ? (h.life - h.t) / 0.6 : 1;
+        const y = GROUND_Y - 4;
+        c.save(); c.globalAlpha *= stepA(a);
+        pixEllipse(c, h.x, y + 1, 18, 6, '#2a2428');
+        pixEllipse(c, h.x + 2, y - 2, 12, 4, '#3e363c');
+        box(c, h.x - 12, y - 4, 12, 4, '#c8c0b0');      // ein Knochen
+        box(c, h.x - 14, y - 6, 4, 8, '#c8c0b0');
+        box(c, h.x - 2, y - 6, 4, 8, '#c8c0b0');
+        c.restore();
+      }
+    }
+  }
+
   // Zangenschlag (Hart): solange die beiden heranrücken, pulsiert unter ihnen eine rote Marke;
   // holen sie aus, wächst ein flackernder Strich von außen über beide hinweg aufeinander zu
   function drawPincer(c, g, t) {
@@ -1378,7 +1417,7 @@ const Render = (() => {
       const blink = Math.floor(t * 12) % 2;
       switch (h.kind) {
         case 'wave': {        // Wurzelwelle: Erdbrocken, die aus dem Boden brechen
-          if (warnOnly) break;
+          if (warnOnly || h.delay > 0) break;
           for (let i = 0; i < 4; i++) {
             const x = h.x - h.dir * i * 12, hh = [22, 16, 10, 6][i];
             box(c, x - 6, GROUND_Y - hh, 12, hh, i % 2 ? '#5a3a1e' : '#7a5a2e');
@@ -1390,9 +1429,10 @@ const Render = (() => {
           if (warnOnly) break;
           const a = h.t > h.life - 0.6 ? (h.life - h.t) / 0.6 : Math.min(1, h.t * 4);
           c.save(); c.globalAlpha *= stepA(a);
-          glow(c, L.poisonGlow, h.x, GROUND_Y - 4, HAZARD.puddle.w * 1.6, 40, 0.7);
-          pixEllipse(c, h.x, GROUND_Y + 2, HAZARD.puddle.w / 2, 7, '#3a1450');
-          pixEllipse(c, h.x, GROUND_Y + 1, HAZARD.puddle.w / 2 - 6, 5, '#6a2a9a');
+          const pw = h.w || HAZARD.puddle.w;   // die erwachte Sumpfhexe wirft größere Lachen
+          glow(c, L.poisonGlow, h.x, GROUND_Y - 4, pw * 1.6, 40, 0.7);
+          pixEllipse(c, h.x, GROUND_Y + 2, pw / 2, 7, '#3a1450');
+          pixEllipse(c, h.x, GROUND_Y + 1, pw / 2 - 6, 5, '#6a2a9a');
           pixEllipse(c, h.x - 12, GROUND_Y, 10, 2, '#a860d8');
           c.restore();
           break;
@@ -1430,6 +1470,29 @@ const Render = (() => {
           glow(c, L.fireGlow, h.x, GROUND_Y - 20, 60 + q * 60, 60 + q * 60, blink ? 1 : 0.6);
           pixEllipse(c, h.x, GROUND_Y - 12, 8 + q * 4, 8 + q * 4, blink ? '#ffe080' : '#ff7a2a');
           outlineRing(c, h.x, GROUND_Y, h.r, '#ff4a1a', q, blink);
+          break;
+        }
+        case 'bolt': {        // Blitzschlag (Aschenacht): fahlblauer Warnkreis, dann ein gezackter Strahl
+          if (!h.struck) {
+            const q = h.t / BOLT.warn, hot = !!blink || q > 0.7;
+            outlineRing(c, h.x, GROUND_Y, BOLT.r + 6, hot ? '#e8f0ff' : '#7aa0e8', q, hot);
+            glow(c, L.glyphGlow, h.x, GROUND_Y - 4, 90, 30, 0.3 + q * 0.5);
+          } else if (!warnOnly) {
+            const q = (h.t - BOLT.warn) / 0.35;
+            c.save(); c.globalAlpha *= stepA(1 - q);
+            glow(c, L.glyphGlow, h.x, GROUND_Y - 200, 160, 460, 1);
+            let x = h.x, y = GROUND_Y;
+            const rng = mulberry32(Math.floor(h.x) * 7 + Math.floor(h.t * 20));
+            while (y > -40) {
+              const nx = h.x + (rng() - 0.5) * 36, ny = y - 18 - rng() * 22;
+              const x0 = Math.min(x, nx), w = Math.max(4, Math.abs(nx - x));
+              box(c, x0 - 2, ny, w + 4, y - ny, '#9ab8ff');
+              box(c, Math.round((x + nx) / 2) - 2, ny, 4, y - ny, '#ffffff');
+              x = nx; y = ny;
+            }
+            pixEllipse(c, h.x, GROUND_Y + 2, BOLT.r, 6, '#c8d8ff');
+            c.restore();
+          }
           break;
         }
         case 'pillar': {      // Feuersäule: glühender Zielkreis, dann Flammen
@@ -1825,7 +1888,7 @@ const Render = (() => {
     const head = bossOn ? tr('hud.boss') : g.wave > 0 ? tr('wave.title', { n: fmtInt(g.wave) }) : tr('shop.arrive');
     const ww = text(c, head, VIEW_W / 2, 38, { scale: 2, color: bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
     if (g.ng > 0) text(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), VIEW_W / 2 + ww / 2 + 10, 38, { scale: 1, align: 'left', color: '#c88aff' });
-    const left = g.queue.length + g.enemies.length;
+    const left = g.queue.length + g.enemies.length + g.ashes.filter((h) => h.rise).length;   // glimmende Aschehäufchen zählen mit
     const sub = bossOn ? tr('boss.' + g.boss.id) : left > 0 ? tr('hud.left', { n: fmtInt(left) }) : g.gate ? tr('hud.gate') : tr('hud.waveDone');
     text(c, sub, VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : bossOn ? '#d0a890' : '#9a8fa0' });
     let hy = 72;
@@ -3487,6 +3550,7 @@ const Render = (() => {
     drawGate(c, g, t);
     drawMerchant(c, g, t);
     drawCoins(c, g, t);
+    drawAshes(c, g, t);
     drawHazards(c, g, t);
     drawPincer(c, g, t);
     if (g.boss) { drawBoss(c, g, t); wset(c); }
@@ -3503,6 +3567,7 @@ const Render = (() => {
       drawEventFog(c, g, t, camX, lb);
       wset(c);
       drawHazards(c, g, t, true);     // Ankündigungen bleiben im Nebel sichtbar
+      drawAshes(c, g, t);
       drawPincer(c, g, t);
       for (const a of g.arrows) if (a.lob) drawLob(c, a, t);
     }
@@ -3534,6 +3599,13 @@ const Render = (() => {
       c.globalAlpha = stepA(Math.min(1, g.hurtFlash * 1.6));
       c.drawImage(L.red.c, 0, 0);
       c.globalAlpha = 1;
+    }
+    if (g.boltFlash > 0) {           // Blitzschlag (Aschenacht): fahles Aufblitzen
+      c.save();
+      c.globalAlpha = stepA(Math.min(0.35, g.boltFlash * 3));
+      c.fillStyle = '#dce8ff';
+      c.fillRect(0, 0, PIX_W, PIX_H);
+      c.restore();
     }
     return { camX, shx, shy };
   }

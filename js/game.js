@@ -104,6 +104,8 @@ const g = {
   reliefT: 0,           // Angriffsdirektor: Atempause nach einem vollen Treffer
   pincer: null,         // laufender Zangenschlag (Hart): { a, b, sa, sb, t } – siehe updatePincer (js/entities.js)
   pincerFx: null,       // Bodenstrich des ausgelösten Zangenschlags: { a, b, t, dur }
+  ashes: [],            // Aschenacht: Aschehäufchen und Überreste (js/traits.js)
+  boltFlash: 0,         // Aufblitzen beim Blitzschlag
   pincerT: 0,           // Abklingzeit bis zum nächsten Zangenschlag
   takeToken(e) {
     if (!this.canToken(e)) return false;
@@ -475,7 +477,7 @@ function clearRunWorld() {
   g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.boss = null; g.stage = 'wave'; Arena.reset();
   g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
-  g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null;
+  g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null; g.ashes = []; g.boltFlash = 0;
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.showHelp = false;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
@@ -569,7 +571,7 @@ function resetRun(tier = 0) {
   g.newRecord = false;
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || START_AI >= 0 || START_ASHEN > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   // Stufe Normal: ein Heiltrank für den Weg
@@ -637,6 +639,8 @@ const START_NG = urlInt('ng', 0, NG_MAX, 0);
 const START_CREDITS = urlInt('credits', 0, 2, 0);
 // ?ai=2: Gegner-KI einer Stufe unabhängig von der Stufe selbst (zum Abstimmen)
 const START_AI = urlInt('ai', 0, NG_MAX, -1);
+// ?ashen=1: jeder gewöhnliche Gegner hinterlässt ein Aschehäufchen (wirkt nur in Hart, z. B. ?ng=1&ashen=1)
+const START_ASHEN = urlInt('ashen', 0, 1, 0);
 // Gegner-KI der laufenden Stufe (AI_TIERS in js/config.js)
 const tierAI = () => aiOf(START_AI >= 0 ? START_AI : g.ng);
 
@@ -652,6 +656,7 @@ function startWave(n, intro) {
   g.bountyCaught = false;
   g.waveDamaged = false;
   g.pincer = null; g.pincerT = PINCER.first;   // Zangenschlag (Hart): nicht gleich zu Beginn
+  g.ashes = [];         // Überreste der vorigen Welle verwehen
   g.spawnT = 0.2;
   // neuer Abschnitt: eigenes Banner; die Kulisse wechselt, sobald es erscheint (siehe updateFx)
   const b = biomeFor(n);
@@ -1145,6 +1150,7 @@ function updateWorld(dt) {
   g.arrows = g.arrows.filter((a) => !a.dead);
   g.enemies = g.enemies.filter((e) => !e.dead);
   updateHazards(g, wdt);
+  updateAshNight(g, wdt);
   updateCoins(g, wdt);
 
   // Wellenablauf
@@ -1161,7 +1167,7 @@ function updateWorld(dt) {
         spawnEnemy(g.queue.shift());
         g.spawnT = g.diff.spawn;
       }
-      if (!g.queue.length && g.enemies.length === 0) waveCleared();
+      if (!g.queue.length && g.enemies.length === 0 && !ashPending(g)) waveCleared();   // glimmende Aschehäufchen halten das Ende auf
     }
   } else {
     g.deathT += dt;

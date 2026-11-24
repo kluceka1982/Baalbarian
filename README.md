@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.6.8**
+Aktuelle Version: **v0.6.9**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -127,7 +127,7 @@ Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21
 
 Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, ein lauernder Totentanz und tiefe Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
 
-Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal) und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
 **Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle und jedem Boss, Heilen, Gold, Vorräte und beliebige Blutsegen. Schnelltasten im Kampf:
 
@@ -145,7 +145,7 @@ Schalter und Tempo bleiben über ein Neuladen erhalten. Sobald ein Cheat benutzt
 
 ### Eigenheiten
 
-Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eigene Mechanik**. Die Gegner der Blutruinen bleiben ohne, dort lernst du die Grundregeln. Champions haben dieselbe Eigenheit, in der Hölle treffen alle aufeinander. Rot leuchtende Angriffe („!!“) sind auch hier unblockbar.
+Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eigene Mechanik**. Die Gegner der Blutruinen bleiben auf Normal ohne, dort lernst du die Grundregeln; ab Hart sind alle Eigenheiten **erwacht** (siehe unten). Champions haben dieselbe Eigenheit, in der Hölle treffen alle aufeinander. Rot leuchtende Angriffe („!!“) sind auch hier unblockbar.
 
 | Gegner | Eigenheit | Konter |
 |---|---|---|
@@ -167,6 +167,17 @@ Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eige
 | Gehörnter Schlächter | **Ansturm**: stürmt aus der Ferne quer durch die Arena | durch ihn hindurchrollen oder springen |
 
 Gift und Brand zehren ein paar Sekunden an deinem Leben. Netz, Gift, Brand und alle Gefahrenzonen enden mit der Welle.
+
+**Erwachte Eigenheiten (Hart und Albtraum).** Auch die Blutruinen haben dann eigene Kniffe:
+
+| Gegner | Eigenheit | Konter |
+|---|---|---|
+| Ghul | **Leichenfresser**: kauert 1,5 s über frischen Überresten (Knochen oder Aschehäufchen); ununterbrochen heilt er voll und wächst zum Champion | jeder Treffer unterbricht ihn |
+| Kultist | **Blutopfer**: unter 30 % Leben ritzt er sich (rot „!!“, 0,8 s) und heilt den nächsten verletzten Gegner um die Hälfte seines Lebens | ein Treffer unterbricht ihn; ihn zuerst fällen |
+| Skelettschütze | **Salve**: jeder dritte Schuss sind drei Pfeile – flach, auf Kopfhöhe und hoch (bzw. auf den Springenden) | blocken oder durchrollen |
+| Brut | **Kettenhieb**: wird ihr Hieb geblockt, folgt sofort ein zweiter, roter; dafür holt sie gegen einen Blockenden nicht öfter rot aus | nach dem Block rollen |
+
+Alle übrigen Eigenheiten werden **verschärft**: der Werwolf setzt zweimal nach, der Geweihjäger kontert auch einen Tritt von vorn (etwas später), jeder Schuss der Riesenspinne ist ein Netz (1,5 s), der Moderhüne schickt zwei Wurzelwellen, die Moorleiche taucht nach einem Fehlgriff sofort wieder ab, der Echsenkrieger fegt jeden zweiten Angriff, die Giftlache der Sumpfhexe ist größer und bleibt 4 s, der Moortroll heilt schon nach 1,5 s, der Schwarzgoblin weicht öfter aus und kontert nach der Landung, der Schildstoß der Ork-Schildwache wirft weiter zurück und lässt dich auch durch den Block kurz taumeln, der Goblin-Speerwerfer wirft zwei Bomben, der Kriegsschrei hält 7 s bei kürzerem Brüllen, der Feuertod reißt einen größeren Kreis und entzündet Aschehäufchen, der brennende Schild brennt länger, der Flammenbeschwörer ruft zwei Feuersäulen, und der Gehörnte Schlächter dreht nach dem Ansturm um und stürmt ein zweites Mal.
 
 ## Bosse
 
@@ -199,6 +210,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Bleibt erhalten:** Blutsegen (samt Lebensmaximum), Gold, Ausrüstung, Tränke, Phönixfeder, Würfel und die Punkte. Unbeugsam lädt sich neu auf.
 - **Wird härter:** Gegner und Bosse haben in NG+1 ×1,6 Leben und ×1,35 Schaden, in NG+2 ×2,3 und ×1,7, sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; Bosse holen schneller aus.
 - **Die Horde kämpft je Stufe anders:** Auf **Normal** lässt sie dir mehr Luft – längere Atempause nach einem Treffer und schon unter 35 % Leben, geduldigeres Aussitzen eines Blocks, seltener rote Hiebe gegen Blockende, gemächlichere Hiebfolge. **Hart:** Zwei Nahkämpfer auf gegenüberliegenden Seiten stimmen sich höchstens alle 12 s zum **Zangenschlag** ab (ab Welle 3): Rote Warnkreise unter beiden zeigen, wer heranrückt; dann wächst ein flackernder Strich am Boden über beide hinweg, ein Zischen ertönt, und beide holen im selben Augenblick aus. Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten; springen hilft nicht. **Albtraum:** kürzere Atempause (erst unter 20 % Leben), ungeduldigere Gegner, mehr rote Hiebe gegen Blockende, Schützen nutzen deinen Rücken stärker – und im **Herzschlag** greift ein Gegner mehr an (nicht im Bosskampf).
+- **Aschenacht (nur Hart):** Ein Teil der erschlagenen gewöhnlichen Gegner (30 %) hinterlässt ein glimmendes **Aschehäufchen**. Es glüht immer heller, in der letzten Sekunde schlagen Funken hoch und es knistert – nach 3 s steigt ein **Aschegänger** auf: grau, halb durchscheinend, halbes Leben, ohne Eigenheit, kein Gold, halbe Punkte. Ein **Tritt**, ein **Erdspalter** in Reichweite oder eine **Rolle** darüber löscht das Häufchen und gibt Wut. Glimmende Häufchen zählen in der Anzeige der übrigen Gegner mit und halten das Wellenende auf. Dazu wird das Wetterleuchten zum **Blitzschlag** (ab Welle 3, nicht im Bosskampf): bei jedem Blitz schlagen ein bis zwei Blitze ein – angekündigt 1 s vorher durch fahlblaue Warnkreise, einer nahe bei dir, einer mitten in der lauernden Meute. Sie treffen alle darin, dich wie die Gegner, am Boden wie in der Luft; ein Gegner, den der Blitz fällt, bringt +50 % Punkte („VOM BLITZ ERSCHLAGEN“). Trifft ein Blitz ein Aschehäufchen, steigt der Aschegänger sofort und mit vollem Leben auf.
 - **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte und Gold zählen ×1,5 bzw. ×2.
 - **Atmosphäre:** In Hart rieselt graue Asche durch einen fahlen Schleier, über dem Horizont flackert Wetterleuchten und fernes Donnergrollen folgt; im Albtraum fällt schwarze Asche, Glutfunken steigen vom Boden auf, Blutnebel kriecht über den Grund, das Licht färbt sich blutig und die Dunkelheit am Bildrand pocht im Takt eines dumpfen Herzschlags.
 - **Händler zum Neubeginn:** Vor der ersten Welle jedes New Game+ steht schon der Händler in der Arena – mit dem Reiter **Höllenwaren**, die es nur in NG+ gibt. Das Tor daneben führt zurück in die Ruinen.
@@ -342,6 +354,14 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.6.9 – Chronicle of Scars: Die Aschenacht
+
+- **Aschegänger (Hart):** Erschlagene Gegner hinterlassen manchmal ein glimmendes Aschehäufchen, aus dem nach 3 s ein grauer Aschegänger aufsteigt – Tritt, Erdspalter oder Rolle löschen es und geben Wut.
+- **Blitzschlag (Hart):** Das Wetterleuchten schlägt ein – fahlblaue Warnkreise, dann trifft der Blitz Barbar und Gegner; Blitz-Kills bringen +50 % Punkte, ein Blitz in ein Aschehäufchen weckt den Aschegänger sofort.
+- **Erwachte Blutruinen (Hart, Albtraum):** Ghul (Leichenfresser), Kultist (Blutopfer), Skelettschütze (Salve) und Brut (Kettenhieb) bekommen eigene Eigenheiten.
+- **Verschärfte Eigenheiten (Hart, Albtraum):** alle 16 übrigen Eigenheiten bekommen eine härtere Stufe.
+- Testparameter `?ashen=1`: in Hart hinterlässt jeder gewöhnliche Gegner ein Aschehäufchen.
 
 ### v0.6.8 – Chronicle of Scars: Jede Stufe ein eigener Feind
 
@@ -559,7 +579,7 @@ Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; d
 
 ## English
 
-Current version: **v0.6.8**
+Current version: **v0.6.9**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -680,7 +700,7 @@ Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25)
 
 Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
 
-To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
+To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
 **Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave or boss, healing, gold, supplies and any blood boon. Battle shortcuts:
 
@@ -698,7 +718,7 @@ Toggles and speed survive a reload. As soon as a cheat is used, the run counts a
 
 #### Traits
 
-From the Blackwood on, every enemy has a **mechanic of its own** on top of its combat role. The foes of the Blood Ruins have none – that is where you learn the basics. Champions share their kind's trait, and in hell they all meet. Red-glowing attacks ("!!") are unblockable here too.
+From the Blackwood on, every enemy has a **mechanic of its own** on top of its combat role. On Normal the foes of the Blood Ruins have none – that is where you learn the basics; from Hard on every trait is **awakened** (see below). Champions share their kind's trait, and in hell they all meet. Red-glowing attacks ("!!") are unblockable here too.
 
 | Enemy | Trait | Counter |
 |---|---|---|
@@ -720,6 +740,17 @@ From the Blackwood on, every enemy has a **mechanic of its own** on top of its c
 | Horned Butcher | **Onslaught**: charges across the arena from afar | roll through it or jump |
 
 Poison and fire gnaw at your health for a few seconds. Webs, poison, fire and every hazard end with the wave.
+
+**Awakened traits (Hard and Nightmare).** The Blood Ruins learn tricks of their own:
+
+| Enemy | Trait | Counter |
+|---|---|---|
+| Ghoul | **Corpse eater**: crouches over fresh remains (bones or an ash heap) for 1.5 s; left alone, it heals fully and grows into a champion | any blow breaks it off |
+| Cultist | **Blood offering**: below 30% health it cuts itself (red "!!", 0.8 s) and heals the nearest wounded foe by half its health | any blow breaks it off; slay it first |
+| Skeleton Archer | **Volley**: every third shot is three arrows – low, at head height and high (or at you mid-jump) | block or roll through |
+| Brood | **Chain blow**: if its blow is blocked, a second, red one follows at once; in return it no longer reaches for red blows more often against a blocker | roll after the block |
+
+Every other trait is **sharpened**: the werewolf springs again twice, the antlered hunter also counters a kick from the front (a little later), every shot of the giant spider is a web (1.5 s), the mouldering giant sends two root waves, the bog corpse dives again at once after a miss, the lizard warrior sweeps every second attack, the swamp hag's pool is larger and lasts 4 s, the bog troll heals after just 1.5 s, the black goblin sidesteps more often and strikes back after landing, the orc shieldguard's ram throws you further and staggers you briefly even through your block, the goblin spear-thrower hurls two bombs, the war cry lasts 7 s with a shorter roar, the death blaze tears a wider ring and ignites ash heaps, the burning shield burns longer, the flame conjurer raises two fire pillars, and the horned butcher turns after its onslaught and charges a second time.
 
 ### Bosses
 
@@ -752,6 +783,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **Carried over:** blood boons (including max health), gold, gear, potions, Phoenix Feather, dice and your score. Unbroken recharges.
 - **Harder:** foes and bosses have ×1.6 health and ×1.35 damage in NG+1, ×2.3 and ×1.7 in NG+2, are a little faster, come in larger and denser numbers and more often as champions; bosses wind up faster.
 - **The horde fights differently on every tier:** on **Normal** it gives you more room – a longer breather after a hit and already below 35% health, more patience before it sits out your block, fewer red blows against a blocker, a slower rhythm of blows. **Hard:** at most every 12 s, two melee foes on opposite sides coordinate a **pincer strike** (from wave 3): red warning rings beneath both show who is closing in; then a flickering line grows across the ground over both of them, a hiss sounds, and both wind up at the same instant. Your block covers only one side – roll, or kick one away first; jumping won't help. **Nightmare:** a shorter breather (only below 20% health), more impatient foes, more red blows against a blocker, archers exploit your back harder – and on every **heartbeat** one more foe attacks (not in boss fights).
+- **Ash night (Hard only):** some of the ordinary foes you slay (30%) leave a smouldering **ash heap**. It glows ever brighter, sparks fly and it crackles in its last second – after 3 s an **ash walker** rises from it: grey, half-translucent, half health, no trait, no gold, half the points. A **kick**, an **Earthsplitter** in range or a **roll** across it snuffs the heap out and grants rage. Smouldering heaps count towards the foes still left and hold back the end of the wave. On top of that, the heat lightning turns into **lightning strikes** (from wave 3, not in boss fights): with every flash one or two bolts come down – announced 1 s ahead by pale blue warning rings, one close to you, one right in the lurking pack. They strike everyone inside, you and your foes alike, on the ground or in the air; a foe felled by lightning is worth +50% points (“STRUCK DOWN”). If a bolt hits an ash heap, the ash walker rises at once and at full health.
 - **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points and gold count ×1.5 and ×2.
 - **Atmosphere:** on Hard, grey ash drifts down through a pallid veil, heat lightning flickers on the horizon and distant thunder follows; on Nightmare, black ash falls, embers rise from the ground, blood mist crawls across the earth, the light turns to blood and the darkness at the edges throbs to a dull heartbeat.
 - **A merchant for the new beginning:** before the first wave of every New Game+ the merchant already stands in the arena – with the **Infernal Wares** tab, sold only in NG+. The gate beside him leads back into the ruins.
@@ -895,6 +927,14 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.6.9 – Chronicle of Scars: the ash night
+
+- **Ash walkers (Hard):** slain foes sometimes leave a smouldering ash heap, and after 3 s a grey ash walker rises from it – a kick, the Earthsplitter or a roll snuffs it out and grants rage.
+- **Lightning strikes (Hard):** the heat lightning comes down – pale blue warning rings, then the bolt strikes barbarian and foes alike; lightning kills are worth +50% points, and a bolt in an ash heap wakes the ash walker at once.
+- **Awakened Blood Ruins (Hard, Nightmare):** ghoul (corpse eater), cultist (blood offering), skeleton archer (volley) and brood (chain blow) get traits of their own.
+- **Sharpened traits (Hard, Nightmare):** all 16 other traits get a harder stage.
+- Test parameter `?ashen=1`: on Hard every ordinary foe leaves an ash heap.
 
 #### v0.6.8 – Chronicle of Scars: every tier a foe of its own
 

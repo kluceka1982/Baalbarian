@@ -4,7 +4,10 @@
    Gegner-Eigenheiten: ab dem Finsterwald hat jeder Gegnertyp
    eine eigene Mechanik zusätzlich zu seiner Kampfrolle.
    Die Blutruinen (Ghul, Kultist, Skelettschütze, Brut) bleiben
-   ohne Eigenheit – dort lernt man die Grundregeln.
+   auf Normal ohne Eigenheit – dort lernt man die Grundregeln.
+   Ab Hart sind die Eigenheiten erwacht (NG_PLUS.awake, awake()):
+   die Ruinen bekommen eigene (awakeOnly), alle anderen eine
+   verschärfte Stufe. Dazu die Aschenacht: Aschegänger und Blitzschlag.
 
    Hooks (alle optional), aufgerufen aus Enemy (js/entities.js)
    und dem Kampfsystem (js/combat.js):
@@ -46,8 +49,45 @@ const WARN = {
   charge: 0.9,       // Gehörnter Schlächter: Ansturm
 };
 const SLOW = { factor: 0.5 };
+/* Erwachte Eigenheiten (Hart, Albtraum):
+   Blutruinen – feedReach = so weit (px) wittert der Ghul Überreste, feed = so lange (s) frisst er,
+   offerAt = Kultist ritzt sich unter diesem Lebensanteil, offer = Dauer des Opferrufs (s), offerHeal = Heilung des Nächsten
+   (Anteil seines Lebens), offerReach = Reichweite (px), chain = Ausholen des Kettenhiebs der Brut (s) */
+const AWAKE = { feedReach: 260, feed: 1.5, offerAt: 0.3, offer: 0.8, offerHeal: 0.5, offerReach: 420, chain: 0.4 };
+/* Verschärfte Stufe der übrigen Eigenheiten (Hart, Albtraum):
+   lunges = Nachsätze des Werwolfs, kickCounter = Ausholen des Gegenhiebs auf einen Tritt (× WARN.counter),
+   web = Netz-Dauer der Spinne (s, dafür jeder Schuss), wave2 = Abstand der zweiten Wurzelwelle (s),
+   reburrow = so schnell taucht die Moorleiche nach einem Fehlgriff erneut ab (s), sweepEvery = jeder n-te Angriff fegt,
+   puddleW/puddleLife = größere, längere Giftlache, regen = Ruhezeit des Moortrolls (s), evade/evadeCd = Ausweichen
+   des Goblins (Chance, Abklingzeit), counter = Ausholen seines Konters (s), bashStamina/bashPush/bashDaze = Schildstoß,
+   bomb2 = Abstand der zweiten Bombe (px), roar/rage = Brüllen kürzer, Kriegsschrei länger (s), blastR = Radius des
+   Feuertods, burn = Brand am brennenden Schild (s), pillar2 = Abstand der zweiten Feuersäule (px),
+   recharge = Ausholen des zweiten Ansturms (× WARN.charge) */
+const SHARP = {
+  lunges: 2, kickCounter: 1.5, web: 1.5, wave2: 0.35, reburrow: 0.6, sweepEvery: 2, puddleW: 1.35, puddleLife: 4,
+  regen: 1.5, evade: 0.55, evadeCd: 2, counter: 0.28, bashStamina: 65, bashPush: 620, bashDaze: 0.35, bomb2: 80,
+  roar: 0.75, rage: 7, blastR: 95, burn: 3.5, pillar2: 90, recharge: 0.6,
+};
 
-const trait = (e) => (e.bounty ? null : TRAITS[e.type] || null);
+// Opferruf: der nächste verletzte Gegner in Reichweite
+function offerTarget(g, e) {
+  let best = null, bd = AWAKE.offerReach;
+  for (const o of g.enemies) {
+    if (o === e || o.dead || o.bounty || o.hp >= o.maxHp) continue;
+    const d = Math.abs(o.x - e.x);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
+// Eigenheiten erwacht (Hart und Albtraum, NG_PLUS.awake): die Blutruinen haben eigene, alle anderen eine verschärfte Stufe
+const awake = () => typeof g !== 'undefined' && !!ngOf(g.ng).awake;
+// Kopfgeld-Ziele und Aschegänger haben keine Eigenheit; die der Blutruinen erwachen erst ab Hart
+const trait = (e) => {
+  if (e.bounty || e.ashen) return null;
+  const tt = TRAITS[e.type];
+  return tt && (!tt.awakeOnly || awake()) ? tt : null;
+};
 
 // Gift oder Brand am Barbaren: Schaden über Zeit in ganzen Punkten (Player.update)
 function afflict(g, kind, t, dps, src) {
@@ -80,7 +120,8 @@ function updateLob(g, a, dt) {
   if (a.y < GROUND_Y - 4 && a.life > 0) return;
   a.dead = true;
   if (a.land === 'puddle') {
-    g.hazards.push({ kind: 'puddle', x: a.x, t: 0, life: HAZARD.puddle.life, src: a.src });
+    // erwachte Sumpfhexe: größere Lache, die länger bleibt
+    g.hazards.push({ kind: 'puddle', x: a.x, t: 0, life: a.big ? SHARP.puddleLife : HAZARD.puddle.life, w: a.big ? HAZARD.puddle.w * SHARP.puddleW : HAZARD.puddle.w, src: a.src });
     fxBurst(g, a.x, GROUND_Y - 4, { n: 14, jx: 20, colors: ['#8a3ac8', '#d090ff', '#3a1450'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 180], life: [0.3, 0.6], grav: 700 });
     Sfx.poison();
   } else {
@@ -105,6 +146,7 @@ function updateHazards(g, dt) {
     h.t += dt;
     switch (h.kind) {
       case 'wave': {        // Wurzelwelle: läuft am Boden, wer nicht springt, wird getroffen
+        if (h.delay > 0) { h.delay -= dt; h.t = 0; break; }   // zweite Welle der erwachten Moderhüne
         h.x += h.dir * HAZARD.wave.speed * dt;
         if (Math.random() < dt * 40) fxBurst(g, h.x, GROUND_Y, { n: 1, jx: 8, colors: ['#5a3a1e', '#8a6a3a', '#3a2a14'], angle: -Math.PI / 2, spread: 0.8, speed: [60, 160], life: [0.25, 0.5], size: [1.5, 3], grav: 700 });
         if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 22 + p.w / 2 && p.y > GROUND_Y - 26) {
@@ -114,7 +156,7 @@ function updateHazards(g, dt) {
         break;
       }
       case 'puddle':        // Giftlache: vergiftet, solange man darin steht
-        if (!p.dead && p.onGround && Math.abs(p.x - h.x) < HAZARD.puddle.w / 2) afflict(g, 'poison', 0.8, HAZARD.puddle.dps, h.src);
+        if (!p.dead && p.onGround && Math.abs(p.x - h.x) < (h.w || HAZARD.puddle.w) / 2) afflict(g, 'poison', 0.8, HAZARD.puddle.dps, h.src);
         if (Math.random() < dt * 6) fxBurst(g, h.x + rand(-36, 36), GROUND_Y - 2, { n: 1, colors: ['#d090ff', '#8a3ac8'], angle: -Math.PI / 2, spread: 0.4, speed: [10, 40], life: [0.3, 0.6], size: [1, 2], grav: -20, ground: false });
         if (h.t > h.life) h.dead = true;
         break;
@@ -122,7 +164,12 @@ function updateHazards(g, dt) {
         if (h.t >= h.fuse) { explode(g, h.x, h.r, h.dmg, ['#ffd34a', '#ff7a2a', '#ffffff', '#c83a14'], h.src); h.dead = true; }
         break;
       case 'blast':         // Feuerimp: glüht nach und zerplatzt
-        if (h.t >= h.fuse) { explode(g, h.x, h.r, h.dmg, ['#ff7a2a', '#ffb35a', '#ff3c14', '#ffe080'], h.src); h.dead = true; }
+        if (h.t >= h.fuse) {
+          explode(g, h.x, h.r, h.dmg, ['#ff7a2a', '#ffb35a', '#ff3c14', '#ffe080'], h.src);
+          h.dead = true;
+          // erwachter Feuerimp: entzündet Aschehäufchen – der Aschegänger steigt sofort auf
+          if (h.ignite) for (const a of g.ashes) if (!a.dead && a.rise && Math.abs(a.x - h.x) < h.r + 10) riseAsh(g, a, true);
+        }
         break;
       case 'crater':        // Glutkrater des Barbaren (Blutsegen): versengt Gegner, die darin stehen
         for (const e of g.enemies) {
@@ -154,6 +201,10 @@ function updateHazards(g, dt) {
         if (h.lit && Math.random() < dt * 60) fxBurst(g, h.x + rand(-16, 16), GROUND_Y - rand(0, 140), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [80, 200], life: [0.2, 0.5], size: [1.5, 3], grav: -100, add: true, ground: false });
         if (h.t >= HAZARD.pillar.warn + HAZARD.pillar.burn) h.dead = true;
         break;
+      case 'bolt':          // Blitzschlag (Aschenacht): Warnkreis, dann Einschlag – trifft Barbar und Gegner
+        if (!h.struck && h.t >= BOLT.warn) boltStrike(g, h);
+        if (h.t >= BOLT.warn + 0.35) h.dead = true;
+        break;
       default:              // Geröll, Netze, Eier, Giftatem, Lava der Bosse (js/bosses.js)
         updateBossHazard(g, h, dt);
     }
@@ -161,16 +212,229 @@ function updateHazards(g, dt) {
   g.hazards = g.hazards.filter((h) => !h.dead);
 }
 
+/* ---------- Aschenacht (Hart): Aschegänger und Blitzschlag ----------
+   g.ashes: { x, type, t, rise } – rise = glimmendes Aschehäufchen, aus dem nach ASH.rise s ein Aschegänger steigt;
+   sonst gewöhnliche Überreste (life), an denen der Ghul frisst (Leichenfresser). */
+
+// Tod eines Wellengegners: Aschehäufchen (Hart) oder Überreste (sobald die Eigenheiten erwacht sind)
+function leaveRemains(g, e) {
+  if (g.stage !== 'wave' || g.boss || e.bounty || e.ashen) return;
+  const N = ngOf(g.ng);
+  if (!e.elite && N.ashen > 0 && (START_ASHEN || Math.random() < N.ashen)) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: true });
+  else if (N.awake) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: false, life: ASH.remains });
+}
+
+// Aschegänger steigt auf: gleicher Typ, ohne Eigenheit, kein Gold; full = mit vollem Leben (Blitz, Feuertod)
+function riseAsh(g, h, full) {
+  h.dead = true;
+  const e = new Enemy(h.type, h.x, g.diff, { hpMul: full ? 1 : ASH.hp });
+  e.ashen = true;
+  e.facing = g.player.x >= h.x ? 1 : -1;
+  g.enemies.push(e);
+  fxBurst(g, h.x, GROUND_Y - 10, { n: 26, jx: 16, colors: ['#3a3438', '#6a6268', '#ff7a2a', '#ffb35a'], angle: -Math.PI / 2, spread: 0.9, speed: [60, 220], life: [0.4, 0.9], size: [1.5, 3], grav: 200, ground: false });
+  Sfx.ashRise();
+}
+
+// Aschehäufchen in Reichweite löschen (Tritt, Erdspalter, Rolle): +Wut; Rückgabe = Anzahl
+function douseAshes(g, x0, x1) {
+  let n = 0;
+  for (const h of g.ashes) {
+    if (h.dead || !h.rise || h.x < x0 || h.x > x1) continue;
+    h.dead = true;
+    n++;
+    fxBurst(g, h.x, GROUND_Y - 6, { n: 22, jx: 14, colors: ['#4a4448', '#7a7278', '#2a2428', '#9a9098'], angle: -Math.PI / 2, spread: 1.6, speed: [40, 160], life: [0.4, 0.9], size: [1.5, 3], grav: 120, drag: 1.5, ground: false });
+    fxText(g, h.x, GROUND_Y - 40, tr('fx.doused'), '#c8c0c8', 13, 0.8);
+    g.player.gainEnergy(ASH.rage);
+  }
+  if (n) Sfx.ashOut();
+  return n;
+}
+
+// Blitze im Takt des Wetterleuchtens: der erste nahe beim Barbaren, der zweite mitten in den Lauernden
+function spawnBolts(g) {
+  const p = g.player;
+  const view = (x) => clamp(x, Math.max(Arena.l + 40, g.cam.x + 40), Math.min(Arena.r - 40, g.cam.x + VIEW_W - 40));
+  const dmg = Math.round(BOLT.dmg * g.diff.dmg);
+  const xs = [view(p.x + rand(-BOLT.near, BOLT.near))];
+  const lurk = [[], []];
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || e.T.ranged || e.hasToken) continue;
+    const d = Math.abs(e.x - p.x);
+    if (d >= MOB.lurk[0] - 40 && d <= MOB.lurk[1] + 40) lurk[e.x < p.x ? 0 : 1].push(e.x);
+  }
+  const pack = lurk[0].length >= lurk[1].length ? lurk[0] : lurk[1];
+  let x2 = pack.length ? pack.reduce((s, x) => s + x, 0) / pack.length : p.x + (Math.random() < 0.5 ? -1 : 1) * rand(260, 400);
+  x2 = view(x2);
+  if (Math.abs(x2 - xs[0]) > BOLT.r * 2.2) xs.push(x2);
+  for (const x of xs) g.hazards.push({ kind: 'bolt', x, t: 0, dmg });
+}
+
+function boltStrike(g, h) {
+  h.struck = true;
+  const p = g.player;
+  if (!p.dead && Math.abs(p.x - h.x) < BOLT.r + p.w / 2) damagePlayer(g, h.dmg, h.x, { unblockable: true });
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || Math.abs(e.x - h.x) - e.w / 2 > BOLT.r) continue;
+    const dmg = Math.max(1, Math.round(e.maxHp * (e.elite ? BOLT.elite : BOLT.foe)));
+    const killed = e.takeHit(dmg, 240, e.x >= h.x ? 1 : -1, 0.6, 'bolt');
+    const tt = trait(e);
+    if (tt && tt.onHit) tt.onHit(e, g, 'bolt');
+    fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(dmg), '#c8e0ff', 15, 0.7);
+    if (killed) killEnemy(g, e, 'bolt');
+  }
+  // ein Blitz in ein Aschehäufchen: der Aschegänger steigt sofort und mit vollem Leben auf
+  for (const a of g.ashes) if (!a.dead && a.rise && Math.abs(a.x - h.x) < BOLT.r + 10) riseAsh(g, a, true);
+  fxBurst(g, h.x, GROUND_Y - 6, { n: 30, jx: 12, colors: ['#ffffff', '#c8e0ff', '#7aa8ff'], angle: -Math.PI / 2, spread: 2.2, speed: [80, 320], life: [0.15, 0.45], size: [1, 2.5], grav: 500, add: true });
+  addShake(g, 7);
+  g.boltFlash = 0.12;
+  Sfx.bolt();
+}
+
+// je Schritt im Kampf (js/game.js updateWorld)
+function updateAshNight(g, dt) {
+  const p = g.player;
+  for (const h of g.ashes) {
+    if (h.dead) continue;
+    h.t += dt;
+    if (!h.rise) { if (h.t >= h.life) h.dead = true; continue; }
+    // Überrollen löscht das Häufchen
+    if (p.dodge && p.onGround && Math.abs(p.x - h.x) < ASH.roll) { douseAshes(g, h.x - 1, h.x + 1); continue; }
+    if (h.t > ASH.rise - 1 && Math.random() < dt * 30) {   // letzte Sekunde: Funken schlagen hoch
+      fxBurst(g, h.x + rand(-10, 10), GROUND_Y - 4, { n: 1, colors: ['#ffb35a', '#ff7a2a', '#ffe080'], angle: -Math.PI / 2, spread: 0.5, speed: [60, 160], life: [0.2, 0.5], size: [1, 2], grav: 100, add: true, ground: false });
+      if (!h.warned) { h.warned = true; Sfx.ashCrackle(); }
+    }
+    if (h.t >= ASH.rise) riseAsh(g, h, false);
+  }
+  g.ashes = g.ashes.filter((h) => !h.dead);
+  g.boltFlash = Math.max(0, (g.boltFlash || 0) - dt);
+  // Blitzschlag: BOLT.warn s vor jedem Wetterleuchten erscheinen die Warnkreise
+  // (der Zähler springt beim Blitz zurück – so geht keiner verloren, auch wenn Schritte ausfallen)
+  const f = tierFlash(g.time + BOLT.warn), wrapped = f < (g.boltPrev === undefined ? f : g.boltPrev);
+  g.boltPrev = f;
+  if (wrapped && ngOf(g.ng).bolts && g.stage === 'wave' && !g.boss && g.wave >= BOLT.fromWave && g.waveIntroT <= 0
+      && !g.gate && !(g.boonT > 0) && !p.dead) spawnBolts(g);
+}
+
+// rückt noch ein Aschegänger nach? (hält das Wellenende auf)
+const ashPending = (g) => g.ashes.some((h) => h.rise && !h.dead);
+
 // Schritte über den Boden: kurzer Staub (Schwanzfeger, Ansturm)
 const dust = (g, x, n = 1) => fxBurst(g, x, GROUND_Y, { n, jx: 10, colors: ['#3a3040', '#5a5060', '#4a4050'], angle: -Math.PI / 2, spread: 1.4, speed: [30, 110], life: [0.25, 0.5], grav: 300 });
 
 const TRAITS = {
+  /* ---------------- Blutruinen (erst ab Hart, awakeOnly) ---------------- */
+  // Ghul – Leichenfresser: kauert über frischen Überresten; ununterbrochen heilt er voll und wächst zum Champion
+  ghoul: {
+    awakeOnly: true,
+    think(e, g, p) {
+      let h = e.feeding;
+      if (h && (h.dead || !g.ashes.includes(h))) { e.feeding = null; h = null; }
+      if (!h) {
+        if (e.elite || e.hasToken || e.traitT > 0 || e.cooldown > 0) return false;
+        let best = AWAKE.feedReach;
+        for (const a of g.ashes) {
+          const d = Math.abs(a.x - e.x);
+          if (!a.dead && !a.eater && d < best) { best = d; h = a; }
+        }
+        if (!h) return false;
+        h.eater = e; e.feeding = h;
+      }
+      const dx = h.x - e.x;
+      if (Math.abs(dx) > 6) { e.vx = Math.sign(dx) * e.pace * 1.15; e.facing = Math.sign(dx); return true; }
+      e.state = 'feed'; e.t = AWAKE.feed; e.vx = 0;
+      Sfx.burrow();
+      return true;
+    },
+    state(e, g, dt) {
+      e.vx = 0;
+      const h = e.feeding;
+      if (!h || h.dead || !g.ashes.includes(h)) { e.feeding = null; e.state = 'move'; return; }
+      e.t -= dt;
+      if (Math.random() < dt * 10) fxBurst(g, e.x + e.facing * 14, GROUND_Y - 10, { n: 1, colors: e.T.blood, angle: -Math.PI / 2, spread: 1.2, speed: [40, 120], life: [0.2, 0.5], grav: 600 });
+      if (e.t > 0) return;
+      h.dead = true;      // verschlungen: aus diesem Häufchen steigt nichts mehr
+      e.feeding = null;
+      e.traitT = 99;      // nur einmal
+      e.elite = true; e.scale = 1.18;
+      e.w = e.T.w * e.scale; e.h = e.T.h * e.scale;
+      e.maxHp = Math.round(e.maxHp * 1.6); e.hp = e.maxHp;
+      e.dmg = Math.round(e.dmg * 1.25);
+      e.hpShowT = 2.5;
+      fxText(g, e.x, e.y - e.h - 40, tr('fx.gorged'), '#ff7a2a', 16, 1.2);
+      Sfx.howl();
+      e.state = 'recover'; e.t = 0.5;
+    },
+    onHit(e) {
+      if (e.feeding) { e.feeding.eater = null; e.feeding = null; e.traitT = 2; }
+    },
+    onDeath(e) { if (e.feeding) e.feeding.eater = null; },
+  },
+
+  // Kultist – Opferruf: angeschlagen ritzt er sich und heilt den nächsten Gegner; ein Treffer unterbricht ihn
+  cultist: {
+    awakeOnly: true,
+    think(e, g) {
+      if (e.offered || e.hp > e.maxHp * AWAKE.offerAt || e.cooldown > 0 || !e.onScreen(g)) return false;
+      if (!offerTarget(g, e)) return false;
+      e.offered = true;                     // ein Versuch – unterbrochen ist unterbrochen
+      e.hasToken = false;
+      e.state = 'offer'; e.t = AWAKE.offer; e.vx = 0;
+      fxText(g, e.x, e.y - e.h - 40, tr('fx.offering'), '#ff4a3a', 15, 1.0);
+      Sfx.enemyWindup(true);
+      return true;
+    },
+    state(e, g, dt) {
+      e.vx = 0;
+      e.t -= dt;
+      if (Math.random() < dt * 16) fxBurst(g, e.x + rand(-6, 6), e.y - e.h * 0.55, { n: 1, colors: e.T.blood, angle: Math.PI / 2, spread: 0.6, speed: [20, 80], life: [0.3, 0.6], grav: 500 });
+      if (e.t > 0) return;
+      const o = offerTarget(g, e);
+      if (o) {
+        const n = Math.round(Math.min(o.maxHp - o.hp, o.maxHp * AWAKE.offerHeal));
+        o.hp += n; o.hpShowT = 2.5;
+        fxText(g, o.x, o.y - o.h - 24, '+' + fmtInt(n), '#ff6a5a', 15, 1.0);
+        fxBurst(g, o.x, o.y - o.h / 2, { n: 18, jx: o.w / 2, jy: o.h / 2, colors: ['#ff3a2a', '#ff8a6a', '#8a0a0a'], angle: -Math.PI / 2, spread: 0.8, speed: [30, 90], life: [0.4, 0.8], grav: -60, add: true, ground: false });
+        Sfx.regen();
+      }
+      e.hp = Math.max(1, e.hp - Math.round(e.maxHp * 0.1));   // der Preis des Opfers
+      e.hpShowT = 2.5;
+      e.state = 'recover'; e.t = 0.6;
+    },
+  },
+
+  // Skelettschütze – Salve: jeder dritte Schuss sind drei Pfeile – flach, Kopfhöhe und hoch bzw. auf den Springenden
+  archer: {
+    awakeOnly: true,
+    projectile(e, g, a) {
+      if (e.attackN % 3) return;
+      const flat = { ...a, y: GROUND_Y - 24, vy: 0, x: a.x - e.facing * 10 };
+      const second = a.vy ? { ...a, y: GROUND_Y - ARROW.height, vy: 0 } : { ...a, y: GROUND_Y - 118, vy: 0 };
+      second.x = a.x - e.facing * 20;
+      g.arrows.push(flat, second);
+    },
+  },
+
+  // Brut – Kettenhieb: wird ein Hieb geblockt, folgt sofort ein zweiter, roter
+  brute: {
+    awakeOnly: true,
+    noBlockBreak: true,     // dafür kein Zusatz auf rote Hiebe gegen Blockende (READ.heavyUnblock)
+    attackEnd(e, g, res) {
+      if (e.chain) { e.chain = false; return; }
+      if (res !== 'blocked' || e.dead || g.player.dead) return;
+      e.chain = true;
+      e.hasToken = true;
+      e.startWindup(g, { windup: AWAKE.chain, unblockable: true });
+    },
+  },
+
   /* ---------------- Finsterwald ---------------- */
   // Werwolf – Doppelsprung: geht der Satz ins Leere oder wird geblockt, folgt sofort ein zweiter
   werewolf: {
     attackEnd(e, g, res) {
-      if (e.second) { e.second = false; return; }
-      if (res === 'hit' || res === 'perfect' || g.player.dead || e.dead) return;
+      if (!e.second) e.leaps = 0;           // neuer Angriff (auch nach einem unterbrochenen Satz)
+      const max = awake() ? SHARP.lunges : 1;   // erwacht: setzt zweimal nach
+      if (res === 'hit' || res === 'perfect' || g.player.dead || e.dead || e.leaps >= max) { e.second = false; e.leaps = 0; return; }
+      e.leaps++;
       e.second = true;
       e.hasToken = true;
       e.startWindup(g, { windup: WARN.lunge2 });
@@ -180,20 +444,23 @@ const TRAITS = {
 
   // Geweihjäger – Gegenhieb: ein Hieb auf den erhobenen Schild löst sofort einen Konter aus
   huntsman: {
+    // erwacht: kontert auch einen Tritt von vorn – etwas später, nachdem der Schild zerbricht
     onShield(e, g, kind) {
-      if (kind !== 'slash' || e.traitT > 0) return;
+      if (e.traitT > 0 || !(kind === 'slash' || (kind === 'kick' && awake()))) return;
       e.traitT = 1.2;
       e.hasToken = true;
-      e.startWindup(g, { windup: WARN.counter });
+      e.startWindup(g, { windup: WARN.counter * (kind === 'kick' ? SHARP.kickCounter : 1) });
       fxText(g, e.x, e.y - e.h - 44, tr('fx.counter'), '#ffd34a', 15, 0.9);
     },
   },
 
   // Riesenspinne – Netz: jeder zweite Schuss verlangsamt
   spider: {
+    // erwacht: jeder Schuss ist ein Netz, dafür hält es kürzer
     projectile(e, g, a) {
-      if (e.attackN % 2) return;
-      a.kind = 'web'; a.dmg = Math.max(1, Math.round(e.dmg * 0.4)); a.slow = 2;
+      const sharp = awake();
+      if (!sharp && e.attackN % 2) return;
+      a.kind = 'web'; a.dmg = Math.max(1, Math.round(e.dmg * 0.4)); a.slow = sharp ? SHARP.web : 2;
     },
   },
 
@@ -209,6 +476,8 @@ const TRAITS = {
       if (e.special !== 'stomp') return false;
       e.attackHit = true;
       g.hazards.push({ kind: 'wave', x: e.x + e.facing * 40, dir: e.facing, t: 0, dmg: Math.round(e.dmg * 0.7), src: e.type });
+      // erwacht: eine zweite Welle folgt dicht dahinter
+      if (awake()) g.hazards.push({ kind: 'wave', x: e.x + e.facing * 40, dir: e.facing, t: 0, delay: SHARP.wave2, dmg: Math.round(e.dmg * 0.7), src: e.type });
       fxBurst(g, e.x + e.facing * 30, GROUND_Y, { n: 20, jx: 20, colors: ['#5a3a1e', '#8a6a3a', '#3a2a14'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 240], life: [0.3, 0.7], size: [1.5, 3.5], grav: 700 });
       addShake(g, 7);
       Sfx.stomp();
@@ -220,7 +489,7 @@ const TRAITS = {
   // Moorleiche – Abtauchen: versinkt, wandert unsichtbar heran und bricht unter dem Barbaren hervor
   drowned: {
     think(e, g, p, dist) {
-      if (dist < 140 || dist > 520 || e.traitT > 0 || e.y < GROUND_Y || !e.onScreen(g)) return false;
+      if (dist < (e.reburrow ? 0 : 140) || dist > 520 || e.traitT > 0 || e.y < GROUND_Y || !e.onScreen(g)) return false;
       e.state = 'burrow'; e.t = 0.45; e.vx = 0;
       Sfx.burrow();
       return true;
@@ -244,6 +513,7 @@ const TRAITS = {
         if (e.t <= 0) {
           e.spawnAlpha = 1;
           e.traitT = rand(5, 7);
+          e.emerged = true;
           e.facing = dir;
           e.hasToken = true;
           e.beginAttack(g, p);
@@ -251,12 +521,19 @@ const TRAITS = {
         }
       }
     },
+    // erwacht: greift sie nach dem Auftauchen daneben, taucht sie sofort erneut ab (einmal je Anlauf)
+    attackEnd(e, g, res) {
+      if (!e.emerged) return;
+      e.emerged = false;
+      if (awake() && !e.reburrow && res !== 'hit' && res !== 'perfect') { e.reburrow = true; e.traitT = SHARP.reburrow; }
+      else e.reburrow = false;
+    },
   },
 
-  // Echsenkrieger – Schwanzfeger: jeder dritte Angriff fegt flach über den Boden (unblockbar)
+  // Echsenkrieger – Schwanzfeger: jeder dritte Angriff fegt flach über den Boden (unblockbar), erwacht jeder zweite
   lizard: {
     windup(e) {
-      if ((e.attackN + 1) % 3) return null;
+      if ((e.attackN + 1) % (awake() ? SHARP.sweepEvery : 3)) return null;
       return { special: 'sweep', windup: e.T.windup * WARN.sweep, unblockable: true };
     },
     update(e, g, dt) {
@@ -288,6 +565,7 @@ const TRAITS = {
     projectile(e, g, a) {
       if (e.attackN % 3) return;
       makeLob(g, a, 'lobPoison', 'puddle');
+      a.big = awake();       // erwacht: größere Lache, die länger bleibt
     },
   },
 
@@ -295,7 +573,7 @@ const TRAITS = {
   troll: {
     update(e, g, dt) {
       e.calmT = (e.calmT || 0) + dt;
-      if (e.calmT < 2 || e.hp >= e.maxHp || e.ghost) return;
+      if (e.calmT < (awake() ? SHARP.regen : 2) || e.hp >= e.maxHp || e.ghost) return;
       if (!e.regen) { e.regen = true; Sfx.regen(); }
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.03 * dt);
       e.hpShowT = Math.max(e.hpShowT, 0.6);
@@ -307,9 +585,12 @@ const TRAITS = {
   /* ---------------- Schwarze Stollen ---------------- */
   // Schwarzgoblin – Ausweichen: springt einem Hieb davon (Tritte treffen immer)
   goblin: {
+    // erwacht: weicht öfter aus und kontert nach der Landung
     evade(e, g, kind) {
-      if (kind !== 'slash' || e.traitT > 0 || (e.state !== 'move' && e.state !== 'recover') || Math.random() >= 0.35) return false;
-      e.traitT = 3;
+      const sharp = awake();
+      if (kind !== 'slash' || e.traitT > 0 || (e.state !== 'move' && e.state !== 'recover') || Math.random() >= (sharp ? SHARP.evade : 0.35)) return false;
+      e.traitT = sharp ? SHARP.evadeCd : 3;
+      e.counterT = sharp ? 0.45 : 0;
       const away = e.x >= g.player.x ? 1 : -1;
       e.kbVx = away * 420; e.vy = -360;
       e.state = 'move'; e.cooldown = Math.max(e.cooldown, 0.4);
@@ -317,6 +598,12 @@ const TRAITS = {
       fxText(g, e.x, e.y - e.h - 16, tr('fx.evaded'), '#c8e8b8', 13, 0.7);
       Sfx.evade();
       return true;
+    },
+    update(e, g, dt) {
+      if (!(e.counterT > 0)) return;
+      e.counterT -= dt;
+      if (e.counterT > 0) return;
+      if (e.state === 'move' && e.y >= GROUND_Y && !g.player.dead) { e.hasToken = true; e.startWindup(g, { windup: SHARP.counter }); }
     },
   },
 
@@ -345,7 +632,9 @@ const TRAITS = {
       if (aabb(box, p.hurtbox())) {
         e.attackHit = true;
         e.vx = 0;
-        e.lastRes = damagePlayer(g, e.dmg, e.x, { attacker: e, stamina: 50, push: 460 });
+        // erwacht: der Stoß schleudert weiter und lässt den Barbaren kurz taumeln, auch durch den Block
+        const sharp = awake();
+        e.lastRes = damagePlayer(g, e.dmg, e.x, { attacker: e, stamina: sharp ? SHARP.bashStamina : 50, push: sharp ? SHARP.bashPush : 460, daze: sharp ? SHARP.bashDaze : 0 });
         addShake(g, 6);
         Sfx.kickHit();
       }
@@ -359,6 +648,11 @@ const TRAITS = {
       if (e.attackN % 3) return;
       makeLob(g, a, 'bomb', 'bomb');
       a.dmg = Math.round(e.dmg * 1.4);
+      if (!awake()) return;
+      // erwacht: eine zweite Bombe, etwas weiter geworfen
+      const b = { ...a, tx: clamp(a.tx + e.facing * SHARP.bomb2, Arena.l + 30, Arena.r - 30) };
+      b.vx = (b.tx - b.x) / LOB.t;
+      g.arrows.push(b);
     },
   },
 
@@ -367,7 +661,7 @@ const TRAITS = {
     think(e, g, p, dist) {
       if (e.traitT > 0 || e.cooldown > 0 || dist > 520 || !e.onScreen(g)) return false;
       if (!g.enemies.some((o) => o !== e && !o.dead && Math.abs(o.x - e.x) < 400)) return false;
-      e.state = 'roar'; e.t = WARN.roar; e.vx = 0;
+      e.state = 'roar'; e.t = WARN.roar * (awake() ? SHARP.roar : 1); e.vx = 0;
       e.traitT = rand(9, 12);
       Sfx.enemyWindup(false);
       return true;
@@ -377,7 +671,8 @@ const TRAITS = {
       e.t -= dt;
       if (Math.random() < dt * 12) fxBurst(g, e.x + e.facing * 20, e.y - e.h * 0.8, { n: 1, colors: ['#ff4a3a', '#ff8a5a'], angle: -Math.PI / 2, spread: 2.4, speed: [40, 110], life: [0.3, 0.6], size: [1, 2], grav: 0, add: true, ground: false });
       if (e.t > 0) return;
-      for (const o of g.enemies) if (!o.dead && Math.abs(o.x - e.x) < 400) o.rageT = 5;
+      const rage = awake() ? SHARP.rage : 5;
+      for (const o of g.enemies) if (!o.dead && Math.abs(o.x - e.x) < 400) o.rageT = rage;
       fxText(g, e.x, e.y - e.h - 40, tr('fx.warcry'), '#ff6a4a', 18, 1.2);
       addShake(g, 7);
       Sfx.roar();
@@ -389,7 +684,8 @@ const TRAITS = {
   // Feuerimp – Feuertod: zerplatzt kurz nach dem Tod
   imp: {
     onDeath(e, g) {
-      g.hazards.push({ kind: 'blast', x: e.x, t: 0, fuse: HAZARD.blast.fuse, r: HAZARD.blast.r, dmg: Math.round(e.dmg * 1.2), src: e.type });
+      const sharp = awake();   // erwacht: größere Explosion, entzündet Aschehäufchen
+      g.hazards.push({ kind: 'blast', x: e.x, t: 0, fuse: HAZARD.blast.fuse, r: sharp ? SHARP.blastR : HAZARD.blast.r, dmg: Math.round(e.dmg * 1.2), src: e.type, ignite: sharp });
       Sfx.fuse();
     },
   },
@@ -402,7 +698,7 @@ const TRAITS = {
       }
     },
     onShield(e, g, kind) {
-      if (kind === 'slash') afflict(g, 'fire', 2, 3, e.type);
+      if (kind === 'slash') afflict(g, 'fire', awake() ? SHARP.burn : 2, 3, e.type);
     },
   },
 
@@ -412,6 +708,11 @@ const TRAITS = {
       if (e.attackN % 2) return false;
       e.attackHit = true;
       g.hazards.push({ kind: 'pillar', x: p.x, t: 0, dmg: Math.round(e.dmg * 1.1), src: e.type });
+      // erwacht: eine zweite Säule daneben, auf der Seite, zu der der Barbar läuft
+      if (awake()) {
+        const side = p.vx ? Math.sign(p.vx) : (Math.random() < 0.5 ? -1 : 1);
+        g.hazards.push({ kind: 'pillar', x: clamp(p.x + side * SHARP.pillar2, Arena.l + 30, Arena.r - 30), t: 0, dmg: Math.round(e.dmg * 1.1), src: e.type });
+      }
       Sfx.shoot('fire');
       return true;
     },
@@ -422,6 +723,7 @@ const TRAITS = {
     think(e, g, p, dist) {
       if (dist < 250 || dist > 900 || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || !g.takeToken(e)) return false;
       e.traitT = rand(6, 8);
+      e.recharged = false;
       e.startWindup(g, { special: 'charge', windup: WARN.charge, unblockable: true });
       return true;
     },
@@ -454,6 +756,15 @@ const TRAITS = {
       if (e.t <= 0 || e.x <= Arena.l + 26 || e.x >= Arena.r - 26 || past) {
         if (e.x <= Arena.l + 26 || e.x >= Arena.r - 26) { addShake(g, 8); Sfx.kickHit(); }
         e.vx = 0;
+        // erwacht: dreht um und stürmt ein zweites Mal
+        if (awake() && !e.recharged && !p.dead) {
+          e.recharged = true;
+          e.attackHit = false;
+          e.facing = p.x >= e.x ? 1 : -1;
+          e.hasToken = true;
+          e.startWindup(g, { special: 'charge', windup: WARN.charge * SHARP.recharge, unblockable: true });
+          return;
+        }
         e.state = 'recover'; e.t = 0.9;
         e.hasToken = false;
       }

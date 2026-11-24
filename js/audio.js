@@ -691,6 +691,20 @@ const Sfx = (() => {
       noise({ ft: 'bandpass', f: 300, f2: 1400, q: 1.2, dur: 0.35, vol: 0.3 });
       tone({ type: 'triangle', f: 90, f2: 220, dur: 0.3, vol: 0.14 });
     },
+    // Aschenacht: Häufchen knistert anschwellend, Aschegänger steigt auf, Häufchen gelöscht, Blitzeinschlag
+    ashCrackle() {
+      for (let i = 0; i < 6; i++) noise({ ft: 'highpass', f: 2800 + i * 300, dur: 0.05, vol: 0.03 + i * 0.012, delay: i * 0.15 });
+    },
+    ashRise() {
+      noise({ ft: 'bandpass', f: 500, f2: 1600, q: 0.8, dur: 0.45, vol: 0.22 });
+      tone({ type: 'sawtooth', f: 70, f2: 140, dur: 0.4, vol: 0.06 });
+    },
+    ashOut() { noise({ ft: 'lowpass', f: 1400, f2: 300, dur: 0.25, vol: 0.18 }); },
+    bolt() {
+      noise({ ft: 'highpass', f: 1800, f2: 600, dur: 0.18, vol: 0.4 });
+      noise({ ft: 'lowpass', f: 900, f2: 80, dur: 0.7, vol: 0.45, delay: 0.04 });
+      tone({ f: 60, f2: 30, dur: 0.5, vol: 0.3 });
+    },
     // Zangenschlag (Hart): zwei Klingen zischen von beiden Seiten zugleich
     pincer() {
       noise({ ft: 'highpass', f: 2600, f2: 5200, dur: 0.22, vol: 0.12 });
