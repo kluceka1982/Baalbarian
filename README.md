@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.6.4**
+Aktuelle Version: **v0.6.5**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -342,6 +342,13 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
 
+### v0.6.5 – Chronicle of Scars: Gegner kreisen ein
+
+- **Zange statt Klumpen:** Nahkämpfer greifen bevorzugt von der Seite an, auf der gerade niemand zuschlägt, und neue Gegner erscheinen eher dort, wo weniger stehen.
+- **Abstand untereinander:** Gegner auf derselben Seite stehen nicht mehr ineinander; wer angreifen darf, drängt sich durch die Wartenden nach vorn.
+- **Gestaffelte Angriffe:** zwei Nahkampf-Hiebe beginnen nie im selben Augenblick.
+- **Lauern auf Abstand:** wer nicht angreift, wartet außer Reichweite des Erdstoßes und zieht sich nach dem eigenen Angriff zügig dorthin zurück – ein Tritt erwischt nicht mehr die ganze Meute.
+
 ### v0.6.4 – Chronicle of Scars: Status-Bildschirm, Runenstein und Statistik
 
 - **Runenstein:** nach jedem Boss und zu Beginn jedes New Game+ wird der Lauf gesichert. Einmal nach dem Tod (Game Over → Vom Runenstein weiterkämpfen) und einmal nach dem Beenden (Pause → Speichern & Beenden, Hauptmenü → Fortsetzen) geht es beim Händler weiter. Banner, Rückfrage und Hinweise im Hauptmenü und im Game Over weisen auf die einmalige Nutzung hin.
@@ -528,7 +535,7 @@ Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; d
 
 ## English
 
-Current version: **v0.6.4**
+Current version: **v0.6.5**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -863,6 +870,13 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.6.5 – Chronicle of Scars: foes close in
+
+- **Pincers, not a pile:** melee foes prefer to strike from the side where no one is attacking, and new foes rather emerge where fewer stand.
+- **Room to breathe:** foes on the same side no longer stand inside each other; whoever may attack shoulders past those who wait.
+- **Staggered assaults:** two melee blows never begin in the same instant.
+- **Lurking at a distance:** foes who are not attacking wait beyond the reach of the Earthshaker and fall back there swiftly after their own strike – one kick no longer catches the whole pack.
 
 #### v0.6.4 – Chronicle of Scars: status screen, runestone and statistics
 

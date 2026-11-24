@@ -87,10 +87,24 @@ const g = {
     for (const e of this.enemies) if (e.hasToken && !e.dead) used++;
     return this.diff.attackers - used;
   },
+  meleeGapT: 0,         // Staffelung der Nahkampf-Angriffe (MOB.stagger)
   takeToken(e) {
+    if (!this.canToken(e)) return false;
+    e.hasToken = true;
+    return true;
+  },
+  // bekäme e jetzt ein Token? (ohne es zu nehmen; Enemy.think entscheidet damit, ob er vorrückt)
+  canToken(e) {
     if (e.hasToken) return true;
-    if (this.tokensFree() > 0) { e.hasToken = true; return true; }
-    return false;
+    if (this.tokensFree() <= 0) return false;
+    // Zange: greift auf dieser Seite schon ein Nahkämpfer an und wartet drüben einer, geht das Token dorthin
+    if (!e.T.ranged && !e.bounty) {
+      const px = this.player.x, side = e.x >= px ? 1 : -1;
+      const melee = (o) => o !== e && !o.dead && !o.bounty && !o.T.ranged;
+      const busyHere = this.enemies.some((o) => melee(o) && o.hasToken && (o.x >= px ? 1 : -1) === side);
+      if (busyHere && this.enemies.some((o) => melee(o) && !o.hasToken && o.state === 'move' && (o.x >= px ? 1 : -1) !== side)) return false;
+    }
+    return true;
   },
 };
 
@@ -999,7 +1013,11 @@ function updateShop() {
 
 function spawnEnemy(entry) {
   const p = g.player;
-  let side = Math.random() < 0.5 ? -1 : 1;
+  // bevorzugt auf der Seite mit weniger Nahkämpfern, damit sie den Barbaren in die Zange nehmen
+  let left = 0, right = 0;
+  for (const o of g.enemies) if (!o.dead && !o.T.ranged) { if (o.x < p.x) left++; else right++; }
+  const fewer = left < right ? -1 : 1;
+  let side = left === right ? (Math.random() < 0.5 ? -1 : 1) : (Math.random() < MOB.spawnBias ? fewer : -fewer);
   const xFor = (s) => clamp(s < 0 ? g.cam.x + 34 : g.cam.x + VIEW_W - 34, Arena.l + 30, Arena.r - 30);
   if (Math.abs(xFor(side) - p.x) < 220) side = -side;
   const x = xFor(side);
@@ -1037,7 +1055,9 @@ function updateWorld(dt) {
   if (g.gate && g.state === 'PLAYING' && !p.dead) sectionMouse();
   if (g.gate && g.gate.state === 'enter') { p.animT += wdt; p.vx = 0; }   // schreitet durchs Tor: keine Eingaben
   else p.update(wdt, g);
+  g.meleeGapT = Math.max(0, g.meleeGapT - wdt);
   for (const e of g.enemies) e.update(wdt, g);
+  separateEnemies(g, wdt);
   if (g.boss) g.boss.update(wdt, g);
   if (!p.dead && g.state === 'PLAYING') { g.runTime += dt; Stats.tick(dt); }
   g.bossTip = Math.max(0, (g.bossTip || 0) - dt);

@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6.4'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.6.5'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -210,6 +210,11 @@ const CRATER = { life: 3, dps: 8, w: 150 };
 // schütteln sie den nächsten Treffer ab, sind `armorT` s gepanzert und schlagen sofort zurück.
 // Erdspalter und Erdstoß betäuben sie trotzdem.
 const POISE = { hits: 2, window: 1.0, armorT: 1.4 };
+// Schwarmverhalten der Nahkämpfer (js/entities.js, js/game.js):
+//   gap = Mindestlücke zwischen zwei Gegnern auf derselben Seite (px), lurk = Lauerabstand zum Barbaren (px,
+//   außerhalb der Erdstoß-Reichweite), lurkIn = so weit darunter weicht ein Lauernder zurück, backoff = Tempo dabei,
+//   stagger = Mindestabstand zwischen zwei Nahkampf-Angriffen (s), spawnBias = Chance, auf der leereren Seite zu erscheinen
+const MOB = { gap: 14, lurk: [170, 250], lurkIn: 25, backoff: 0.85, stagger: 0.35, spawnBias: 0.7, push: 240 };
 const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3, cdMin: 2 };
 
 // Gegnertypen. role bestimmt Verhalten und Darstellung:

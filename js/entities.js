@@ -498,7 +498,7 @@ class Enemy {
     this.cooldown = rand(0.3, 0.9);
     this.hasToken = false;
     this.flash = 0; this.shieldBroken = 0; this.hpShowT = 0;
-    this.waitDist = rand(150, 240);
+    this.waitDist = rand(MOB.lurk[0], MOB.lurk[1]);
     this.attackHit = false; this.unblockable = false;
     this.animT = rand(0, 10);
     this.spawnAlpha = 0;
@@ -699,13 +699,18 @@ class Enemy {
 
     const engage = T.reach + p.w / 2 - 6;
     if (dist > engage) {
-      const canPress = this.hasToken || g.tokensFree() > 0;
+      const canPress = g.canToken(this);
       if (canPress || dist > this.waitDist + 20) this.vx = dir * this.pace;
-      else if (dist < this.waitDist - 40) this.vx = -dir * this.pace * 0.5;
+      // ohne Token zügig zurück auf Lauerabstand (z. B. nach dem eigenen Angriff), außerhalb der Erdstoß-Reichweite
+      else if (dist < this.waitDist - MOB.lurkIn) this.vx = -dir * this.pace * MOB.backoff;
       else this.vx = Math.sin(this.animT * 2) * this.pace * 0.2;   // lauern
     } else this.vx = 0;
 
-    if (dist <= engage + 4 && this.cooldown <= 0 && g.takeToken(this)) this.startWindup(g);
+    // Nahkampf-Angriffe gestaffelt: nie zwei im selben Augenblick
+    if (dist <= engage + 4 && this.cooldown <= 0 && (g.meleeGapT || 0) <= 0 && g.takeToken(this)) {
+      g.meleeGapT = MOB.stagger;
+      this.startWindup(g);
+    }
   }
 
   // o (optional, sonst aus der Eigenheit): { special, windup, unblockable }
@@ -750,6 +755,29 @@ class Enemy {
     if (aabb(box, p.hurtbox())) {
       this.attackHit = true;
       this.lastRes = damagePlayer(g, this.dmg, this.x, { unblockable: this.unblockable, attacker: this });
+    }
+  }
+}
+
+/* ---------- Schwarm: Abstand der Gegner untereinander (MOB in js/config.js) ---------- */
+// Zwei Gegner auf derselben Seite des Barbaren stehen nie ineinander: der weiter entfernte weicht nach außen.
+// Wer ein Angriffs-Token hat, läuft durch Gegner ohne Token hindurch – sonst versperrt ihm ein Zurückweichender den Weg.
+// Wer gerade ausholt oder zuschlägt, wird nicht verschoben; Eigenheiten-Zustände (abtauchen, brüllen, Ansturm) ebenso wenig.
+const MOB_STATES = { move: true, recover: true, stagger: true, windup: true };
+function separateEnemies(g, dt) {
+  const p = g.player;
+  const list = g.enemies.filter((e) => !e.dead && !e.bounty && MOB_STATES[e.state] && e.y >= GROUND_Y - 1);
+  const step = MOB.push * dt;
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      const side = a.x >= p.x ? 1 : -1;
+      if ((b.x >= p.x ? 1 : -1) !== side || a.hasToken !== b.hasToken) continue;
+      const need = (a.w + b.w) / 2 + MOB.gap, d = Math.abs(a.x - b.x);
+      if (d >= need) continue;
+      const out = Math.abs(a.x - p.x) >= Math.abs(b.x - p.x) ? a : b;
+      if (out.state === 'windup') continue;
+      out.x = clamp(out.x + side * Math.min(need - d, step), Arena.l + 20, Arena.r - 20);
     }
   }
 }
