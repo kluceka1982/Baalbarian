@@ -36,8 +36,12 @@ const g = {
   nextBiome: 'ruins',    // Abschnitt der zuletzt gestarteten Welle (Banner evtl. noch ausstehend)
   diff: waveDifficulty(1),
   event: null,          // Wellen-Ereignis der laufenden Welle (Schlüssel in WAVE_EVENTS, js/waves.js)
+  event2: null,         // zweites Ereignis beim Doppelten Omen (Albtraum ab Welle 21), sonst null
   eventBag: [],         // noch nicht gezogene Ereignisse dieses Laufs
   eventWave: 0,         // Welle des letzten Ereignisses
+  eventCount: {},       // Ereignisse je Reich in diesem Durchlauf (Obergrenze NG_PLUS[n].waves.eventMax)
+  theme: 'ordinary',    // Wellenthema (THEMES in js/waves.js)
+  form: { id: 'trickle', n: 0, burst: 0, side: 1, half: 0 },   // Formation der Welle (FORMATIONS) und ihr Zählstand
   bountyCaught: false,  // Kopfgeld-Ziel dieser Welle erlegt
   bonusBoon: false,     // nach der Segenswahl folgt noch eine (Kopfgeld; 'shadow' = Schattenbarbar erschlagen)
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
@@ -494,7 +498,7 @@ function clearRunWorld() {
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.showHelp = false;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
-  g.event = null; g.eventBag = []; g.eventWave = 0; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
+  g.event = null; g.event2 = null; g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
   g.coins = []; g.merchant = null; g.gate = null; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null;
   g.statusTab = 0; g.statusSel = 0; g.statusTop = 0;
@@ -585,7 +589,8 @@ function resetRun(tier = 0) {
   g.newRecord = false;
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
+    || !!START_FORMATION || !!START_THEME || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   rollDream();
@@ -637,7 +642,9 @@ function beginNgStage() {
 }
 
 // Test-Hilfen (zählen nicht für Rekorde): index.html?wave=16 beginnt in Welle 16,
-// ?gold=500 mit 500 Gold, ?event=fog erzwingt ein Wellen-Ereignis in der ersten Welle,
+// ?gold=500 mit 500 Gold, ?event=fog erzwingt ein Wellen-Ereignis in der ersten Welle
+// (?event=bloodmoon,fog ein Doppeltes Omen aus OMEN_PAIRS), ?formation=ambush bzw. ?theme=pack
+// legen Formation bzw. Wellenthema jeder Welle fest (FORMATIONS, THEMES in js/waves.js),
 // ?boss=swamp beginnt beim Boss eines Abschnitts (ruins, forest, swamp, cave, hell),
 // ?ng=1 / ?ng=2 spielt in New Game+, ?ai=0…2 nimmt die Gegner-KI einer anderen Stufe,
 // ?credits=1 zeigt den Abspann (2 = Wahl des wahren Endes)
@@ -648,9 +655,18 @@ const urlInt = (name, lo, hi, def) => {
 const START_WAVE = urlInt('wave', 1, LAST_WAVE, 1);
 const START_GOLD = urlInt('gold', 0, 99999, 0);
 const START_EVENT = (() => {
-  const id = new URLSearchParams(location.search).get('event');
-  return id && WAVE_EVENTS[id] ? id : null;
+  const v = new URLSearchParams(location.search).get('event');
+  if (!v) return null;
+  const [a, b] = v.split(',');
+  if (!WAVE_EVENTS[a]) return null;
+  return b && omenPair(a, b) ? [a, b] : [a];
 })();
+const urlPick = (name, list) => {
+  const v = new URLSearchParams(location.search).get(name);
+  return v && list.includes(v) ? v : null;
+};
+const START_FORMATION = urlPick('formation', FORMATIONS);
+const START_THEME = urlPick('theme', THEMES);
 const START_BOSS = (() => {
   const id = new URLSearchParams(location.search).get('boss');
   return id && BOSS_IDS.includes(id) ? id : null;
@@ -698,14 +714,32 @@ const tierAI = () => aiOf(START_AI >= 0 ? START_AI : g.ng);
 function startWave(n, intro) {
   g.wave = n;
   g.stage = 'wave';
-  g.event = g.forceEvent || pickEvent(n, g);
+  const forced = g.forceEvent;
   g.forceEvent = null;
-  if (g.event) g.eventWave = n;
+  g.event = forced ? forced[0] : pickEvent(n, g);
+  g.event2 = forced ? forced[1] || null : null;
+  // Budget großer Überraschungen (NG_PLUS[n].waves.surprises): Ereignis und Schattenbarbar je 1, Doppeltes Omen 2.
+  // Der Schatten hat Vorrang; ein Doppeltes Omen gibt es nur in Wellen ohne ihn.
+  const W = ngOf(g.ng).waves;
+  const shadow = shadowDue(n);
+  if (!forced && g.event) {
+    if (shadow && W.surprises < 2) { g.eventBag.push(g.event); g.event = null; }
+    else if (!shadow && W.surprises >= 2) g.event2 = pickOmen2(n, g, g.event);
+  }
+  if (g.event) {
+    g.eventWave = n;
+    const bid = biomeFor(n).id;
+    g.eventCount[bid] = (g.eventCount[bid] || 0) + 1;
+  }
   const ev = waveEvent(g);
   g.diff = ev && ev.diff ? ev.diff(waveDifficulty(n, g.ng)) : waveDifficulty(n, g.ng);
-  g.queue = buildWave(n, ev, g.ng);
+  // Mischung und Formation (js/waves.js): still gewürfelt, ohne Banner
+  g.theme = START_THEME && n >= THEME.from && !(ev && (ev.roles || ev.duel)) ? START_THEME : pickTheme(n, ev);
+  g.queue = buildWave(n, ev, g.ng, g.theme);
+  const fid = START_FORMATION && !(ev && ev.duel) ? START_FORMATION : pickFormation(n, ev, g.ng);
+  g.form = { id: fid, n: 0, burst: 0, side: Math.random() < 0.5 ? -1 : 1, half: Math.ceil(g.queue.length / 2) };
   // Baals Traum: der Schattenbarbar tritt mitten in der Welle durch ein Portal (js/shadow.js)
-  if (shadowDue(n)) {
+  if (shadow) {
     g.shadowDone[biomeFor(n).id] = true;
     g.queue.splice(Math.floor(g.queue.length / 2), 0, { type: 'shadow', shadow: true });
   }
@@ -728,9 +762,9 @@ function startWave(n, intro) {
   blowWarhorn();
   g.banners.push({ title: tr('wave.title', { n: fmtInt(n) }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
   Sfx.waveStart();
-  // Wellen-Ereignis: eigenes Banner direkt danach, mit Gong
-  if (ev) {
-    g.banners.push({ title: tr('event.' + g.event), sub: tr('event.' + g.event + '.sub'), dur: 2.6, t: 0, event: g.event, sfx: 'omen' });
+  // Wellen-Ereignis: eigenes Banner direkt danach, mit Gong (Doppeltes Omen: zwei Banner)
+  for (const id of eventIds(g)) {
+    g.banners.push({ title: tr('event.' + id), sub: tr('event.' + id + '.sub'), dur: 2.6, t: 0, event: id, sfx: 'omen' });
     g.waveIntroT += 2.4;
   }
 }
@@ -772,16 +806,18 @@ function waveCleared() {
   for (const h of g.hazards) fxBurst(g, h.x, GROUND_Y - 6, { n: 6, jx: 16, colors: ['#3a3040', '#5a5060'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.6], grav: -20, ground: false });
   g.hazards = [];
   p.dot = null; p.slowT = 0;
-  // Wellen-Ereignis überstanden: Belohnung (Kopfgeld nur, wenn das Ziel erlegt wurde)
-  const ev = waveEvent(g);
-  if (ev) Stats.event(g.event);   // Ereignis-Welle überstanden
-  if (ev && (!ev.bounty || g.bountyCaught)) {
+  // Wellen-Ereignis überstanden: Belohnung je Ereignis (Kopfgeld nur, wenn das Ziel erlegt wurde)
+  const tx = clamp(p.x, g.cam.x + 320, g.cam.x + VIEW_W - 320);
+  let line = 0;
+  for (const id of eventIds(g)) {
+    const ev = WAVE_EVENTS[id];
+    Stats.event(id);   // Ereignis-Welle überstanden
+    if (ev.bounty && !g.bountyCaught) continue;
     if (ev.score) addScore(g, ev.score);
     if (ev.bounty) g.bonusBoon = true;
-    const tx = clamp(p.x, g.cam.x + 320, g.cam.x + VIEW_W - 320);
-    fxText(g, tx, p.y - 150, tr('event.' + g.event + '.reward', { n: fmtInt(ev.score || 0) }), '#d8a0ff', 16, 2.2);
+    fxText(g, tx, p.y - 150 - 20 * line++, tr('event.' + id + '.reward', { n: fmtInt(ev.score || 0) }), '#d8a0ff', 16, 2.2);
   }
-  g.event = null;
+  g.event = null; g.event2 = null;
   Stats.flush();
   // nach dem Banner: Blutsegen wählen (selten gibt es sie nur nach Bossen), dann nächste Welle oder der Boss
   g.boonRare = false;
@@ -842,7 +878,7 @@ function startBoss() {
   const p = g.player, id = biomeFor(g.wave).id;   // der Boss des Reichs (die Boss-IDs sind die Reichs-IDs)
   g.stage = 'boss';
   g.queue = []; g.enemies = []; g.arrows = []; g.hazards = [];
-  g.event = null;
+  g.event = null; g.event2 = null;
   g.diff = waveDifficulty(g.wave, g.ng);
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
   p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.slowT = 0;
@@ -1102,31 +1138,66 @@ function updateShop() {
   g.shopFlash = { id, t: 0.4, ok: true };
 }
 
-function spawnEnemy(entry) {
+/* Nächster Gegner nach der Formation der Welle (FORMATIONS, FORM in js/waves.js).
+   Gibt die Wartezeit bis zum nächsten Spawn zurück. */
+function spawnNext() {
+  const f = g.form, D = g.diff, p = g.player;
+  switch (f.id) {
+    case 'twin': {          // Doppelportal: zwei zugleich, links und rechts
+      const s = spawnEnemy(g.queue.shift()) || 1;
+      if (g.queue.length && g.enemies.length < D.maxAlive) spawnEnemy(g.queue.shift(), -s);
+      return D.spawn * FORM.twinDelay;
+    }
+    case 'surge':           // Sturmflut: Stöße zu drei, dann eine lange Pause
+      if (!f.burst) Sfx.surge();
+      spawnEnemy(g.queue.shift());
+      f.burst = (f.burst + 1) % FORM.surge;
+      return f.burst ? FORM.surgeGap : D.spawn * FORM.surgeRest;
+    case 'flank':           // Flanke: erst die eine Seite, ab der Hälfte die andere
+      spawnEnemy(g.queue.shift(), f.n++ < f.half ? f.side : -f.side);
+      return D.spawn;
+    case 'ambush':          // Hinterhalt: jeder vierte in den Rücken des Barbaren
+      spawnEnemy(g.queue.shift(), ++f.n % FORM.ambushEvery ? 0 : -(p.facing || 1), !(f.n % FORM.ambushEvery));
+      return D.spawn;
+    default:                // Rinnsal
+      spawnEnemy(g.queue.shift());
+      return D.spawn;
+  }
+}
+
+// side: -1/1 gibt die Seite vor (Formation), 0 = Seitenwahl nach spawnBias; ambush = Hinterhalt mit längerer Vorwarnung.
+// Gibt die Seite zurück (Schattenbarbar: undefined).
+function spawnEnemy(entry, force = 0, ambush = false) {
   const p = g.player;
   if (entry.shadow) {          // Schattenbarbar: auf der Seite gegenüber dem Barbaren, im Bild
     const s = p.x < g.cam.x + VIEW_W / 2 ? 1 : -1;
     spawnShadow(g, clamp(p.x + s * 300, g.cam.x + 60, g.cam.x + VIEW_W - 60));
     return;
   }
-  // bevorzugt auf der Seite mit weniger Nahkämpfern, damit sie den Barbaren in die Zange nehmen
-  let left = 0, right = 0;
-  for (const o of g.enemies) if (!o.dead && !o.T.ranged) { if (o.x < p.x) left++; else right++; }
-  const fewer = left < right ? -1 : 1;
-  let side = left === right ? (Math.random() < 0.5 ? -1 : 1) : (Math.random() < tierAI().spawnBias ? fewer : -fewer);
+  let side = force;
+  if (!side) {
+    // bevorzugt auf der Seite mit weniger Nahkämpfern, damit sie den Barbaren in die Zange nehmen
+    let left = 0, right = 0;
+    for (const o of g.enemies) if (!o.dead && !o.T.ranged) { if (o.x < p.x) left++; else right++; }
+    const fewer = left < right ? -1 : 1;
+    side = left === right ? (Math.random() < 0.5 ? -1 : 1) : (Math.random() < tierAI().spawnBias ? fewer : -fewer);
+  }
   const xFor = (s) => clamp(s < 0 ? g.cam.x + 34 : g.cam.x + VIEW_W - 34, Arena.l + 30, Arena.r - 30);
-  if (Math.abs(xFor(side) - p.x) < 220) side = -side;
+  // zu nah am Barbaren: die andere Seite (ein Hinterhalt wird dann zum gewöhnlichen Auftritt)
+  if (Math.abs(xFor(side) - p.x) < (ambush ? FORM.ambushMin : 220)) { side = -side; ambush = false; }
   const x = xFor(side);
   const e = new Enemy(entry.type, x, g.diff, entry);
   e.facing = p.x >= x ? 1 : -1;
+  if (ambush) e.t += FORM.ambushWarn;   // länger im Portal: Zeit, sich umzudrehen
   // Baals Traum: beim ersten Auftreten eines Typs zeigt eine Rune, wessen Seele er trägt
   if (g.soulSwap && g.soulSwap[e.type] && !e.bounty && !g.soulSeen[e.type]) { g.soulSeen[e.type] = true; e.soulT = DREAM.soulShow; }
   g.enemies.push(e);
-  g.portals.push({ x, t: 0, dur: 1.1, h: e.h });
+  g.portals.push({ x, t: 0, dur: 1.1 + (ambush ? FORM.ambushWarn : 0), h: e.h });
   fxBurst(g, x, GROUND_Y - e.h / 2, {
     n: 14, jx: 10, jy: e.h / 2, colors: ['#5a2a7a', '#8a4ab0', '#2a1438'],
     angle: -Math.PI / 2, spread: 2.5, speed: [10, 60], life: [0.5, 1.0], grav: -40, add: true, ground: false,
   });
+  return side;
 }
 
 function endRun() {
@@ -1233,10 +1304,7 @@ function updateWorld(dt) {
     else if (g.waveIntroT > 0) g.waveIntroT -= dt;
     else {
       g.spawnT -= dt;
-      if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) {
-        spawnEnemy(g.queue.shift());
-        g.spawnT = g.diff.spawn;
-      }
+      if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) g.spawnT = spawnNext();
       if (!g.queue.length && g.enemies.length === 0 && !ashPending(g)) waveCleared();   // glimmende Aschehäufchen halten das Ende auf
     }
   } else {

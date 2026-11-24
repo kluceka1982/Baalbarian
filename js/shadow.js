@@ -370,7 +370,7 @@ function shadowDue(n) {
   const b = biomeFor(n);
   if (g.shadowDone[b.id]) return false;
   if (START_SHADOW > 0 && n === START_WAVE) return true;
-  if (b.id === realmOrder()[0] || SHADOW_NO_EVENT[g.event]) return false;
+  if (b.id === realmOrder()[0] || eventIds(g).some((id) => SHADOW_NO_EVENT[id])) return false;
   const k = n - realmFrom(b);
   return (k === 2 && Math.random() < 0.5) || k >= 3;
 }

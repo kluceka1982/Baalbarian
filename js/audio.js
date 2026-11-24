@@ -716,6 +716,11 @@ const Sfx = (() => {
       tone({ f: 60, f2: 30, dur: 0.5, vol: 0.3 });
     },
     // Zangenschlag (Hart): zwei Klingen zischen von beiden Seiten zugleich
+    // Sturmflut (Formation): kurzes Kriegshorn vor jedem Stoß
+    surge() {
+      drum(0, 0.45); drum(0.14, 0.35);
+      tone({ type: 'sawtooth', f: 110, f2: 123.5, dur: 0.5, vol: 0.05, lp: 600, a: 0.06, delay: 0.05 });
+    },
     pincer() {
       noise({ ft: 'highpass', f: 2600, f2: 5200, dur: 0.22, vol: 0.12 });
       noise({ ft: 'bandpass', f: 900, f2: 2400, q: 1.4, dur: 0.18, vol: 0.1, delay: 0.03 });

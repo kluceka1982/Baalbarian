@@ -91,28 +91,51 @@ const WAVE_EVENTS = {
 const EVENT_IDS = Object.keys(WAVE_EVENTS);
 const BOUNTY = { flee: 0.95, time: 15 };   // Kopfgeld-Ziel: Fluchttempo, Sekunden bis zur Flucht durchs Portal
 
-// aktives Ereignis der laufenden Welle (oder null)
-const waveEvent = (g) => (g.event ? WAVE_EVENTS[g.event] : null);
+/* ---------- Doppeltes Omen (Albtraum, ab Welle 21) ----------
+   Zwei verträgliche Ereignisse zugleich – dieselben Paare wie im Endlosen Abstieg (docs/endlos-modus.md §7). */
+const OMEN_PAIRS = [['bloodmoon', 'fog'], ['bloodmoon', 'hunt'], ['siege', 'fog'], ['bounty', 'fog']];
+const omenPair = (a, b) => a !== b && OMEN_PAIRS.some((p) => p.includes(a) && p.includes(b));
+
+// zwei Ereignisse zu einem verbinden: Faktoren multiplizieren, Rollen schneiden, Gewichte und Deckel zusammenlegen
+function combineEvents(a, b) {
+  const out = Object.assign({}, a, b);
+  for (const k of ['gold', 'tempo', 'recover', 'count', 'hpMul']) {
+    if (a[k] !== undefined || b[k] !== undefined) out[k] = (a[k] !== undefined ? a[k] : 1) * (b[k] !== undefined ? b[k] : 1);
+  }
+  out.keepsRoster = !!(a.keepsRoster && b.keepsRoster);
+  out.bounty = !!(a.bounty || b.bounty);
+  if (a.roles && b.roles) out.roles = a.roles.filter((r) => b.roles.includes(r));
+  else out.roles = a.roles || b.roles;
+  out.weights = Object.assign({}, a.weights, b.weights);
+  out.capsAdd = Object.assign({}, a.capsAdd);
+  for (const r in b.capsAdd || {}) out.capsAdd[r] = (out.capsAdd[r] || 0) + b.capsAdd[r];
+  out.diff = a.diff && b.diff ? (D) => b.diff(a.diff(D)) : a.diff || b.diff;
+  delete out.score;      // Belohnungen zahlt waveCleared je Ereignis einzeln
+  return out;
+}
+const comboCache = {};
+
+// aktives Ereignis der laufenden Welle (oder null); beim Doppelten Omen beide verbunden
+const waveEvent = (g) => {
+  if (!g.event) return null;
+  if (!g.event2) return WAVE_EVENTS[g.event];
+  const key = g.event + '+' + g.event2;
+  return comboCache[key] || (comboCache[key] = combineEvents(WAVE_EVENTS[g.event], WAVE_EVENTS[g.event2]));
+};
+// IDs der aktiven Ereignisse (0–2) und ob ein bestimmtes darunter ist
+const eventIds = (g) => (g.event ? (g.event2 ? [g.event, g.event2] : [g.event]) : []);
+const hasEvent = (g, id) => !!id && (g.event === id || g.event2 === id);
 // Zahlenwert des aktiven Ereignisses, sonst def
 const eventMod = (g, key, def = 1) => { const ev = waveEvent(g); return ev && ev[key] !== undefined ? ev[key] : def; };
 
-/**
- * Ereignis für Welle n: Ruinen und Champion-Wellen nie. Welle 6–20: genau eines je Abschnitt,
- * in Abschnittswelle 3 (nur Ereignisse, die alle Rollen zulassen – dort kommt das neue Schwergewicht)
- * oder 4. Ab Welle 21: 35 % je Welle, nie zweimal hintereinander. Gezogen aus einem gemischten Beutel.
- */
-function pickEvent(n, g) {
-  if (n <= 5 || n % 5 === 0) return null;
-  const afterEvent = g.eventWave === n - 1;
-  let rosterOnly = false;
-  if (n <= 20) {
-    const k = n - realmFrom(biomeFor(n));
-    if (k === 2) {
-      if (Math.random() < 0.5 / (cursed('omens') ? CURSE.omens : 1)) return null;   // Fluch Dunkle Omen: häufiger
-      rosterOnly = true;
-    } else if (k !== 3 || afterEvent) return null;
-  } else if (afterEvent || Math.random() >= 0.35 * (cursed('omens') ? CURSE.omens : 1)) return null;
+// führt Welle n einen neuen Gegnertyp ein? Dann nur Ereignisse, die alle Rollen zulassen
+function introducesType(n) {
+  const pool = wavePool(n);
+  return ROLES.some((r) => pool[r].some((x) => introWave(x.type) === n));
+}
 
+// nächstes Ereignis aus dem gemischten Beutel
+function drawEvent(g, rosterOnly) {
   if (!g.eventBag.length) {
     g.eventBag = EVENT_IDS.slice();
     for (let i = g.eventBag.length - 1; i > 0; i--) {
@@ -125,7 +148,68 @@ function pickEvent(n, g) {
   return g.eventBag.splice(i, 1)[0];
 }
 
-function buildWave(n, ev = null, ng = 0) {
+/**
+ * Ereignis für Welle n: Ruinen und Champion-Wellen nie, nie zweimal hintereinander.
+ * Welle 6–20 je Stufe (NG_PLUS[n].waves): Normal klassisch genau eines je Reich (Abschnittswelle 3 zur Hälfte,
+ * sonst 4); Hart und Albtraum in Abschnittswelle 2–4 je eventRate, höchstens eventMax je Reich, mindestens eines
+ * (spätestens Abschnittswelle 4). Ab Welle 21: eventHell je Welle. Fluch Dunkle Omen: doppelt so oft (höchstens 90 %).
+ */
+function pickEvent(n, g) {
+  if (n <= 5 || n % 5 === 0 || g.eventWave === n - 1) return null;
+  const W = ngOf(g.ng).waves, omens = cursed('omens') ? CURSE.omens : 1;
+  let chance;
+  if (n <= 20) {
+    const b = biomeFor(n), k = n - realmFrom(b), had = g.eventCount[b.id] || 0;
+    if (had >= W.eventMax) return null;
+    if (!W.eventRate) chance = k === 2 ? 1 - 0.5 / omens : k === 3 ? 1 : 0;
+    else if (k < 1 || k > 3) return null;
+    else chance = k === 3 && !had ? 1 : Math.min(0.9, W.eventRate * omens);
+  } else chance = Math.min(0.9, W.eventHell * omens);
+  if (Math.random() >= chance) return null;
+  return drawEvent(g, introducesType(n));
+}
+
+// Doppeltes Omen: Partner zum Ereignis id (Albtraum ab Welle 21, Anteil W.omen) oder null
+function pickOmen2(n, g, id) {
+  const W = ngOf(g.ng).waves;
+  if (n <= 20 || !W.omen || Math.random() >= W.omen) return null;
+  const ro = introducesType(n);
+  const mates = EVENT_IDS.filter((x) => omenPair(id, x) && (!ro || WAVE_EVENTS[x].keepsRoster));
+  if (!mates.length) return null;
+  const inBag = mates.filter((x) => g.eventBag.includes(x));
+  const mate = pick(inBag.length ? inBag : mates);
+  const i = g.eventBag.indexOf(mate);
+  if (i >= 0) g.eventBag.splice(i, 1);
+  return mate;
+}
+
+/* ---------- Mischung: Streuung und Wellenthema ----------
+   Ab Welle 3 werden die Rollengewichte je Welle gestreut (NG_PLUS[n].waves.jitter). Ab Welle 6 kann eine Welle
+   ein Thema tragen: Rudel = eine Rolle ×2,5 (Deckel +2, Überschuss gedeckelter Rollen geht an sie),
+   Streuner = 1–3 Gegner aus früheren Reichen dieses Laufs. */
+const THEMES = ['ordinary', 'pack', 'strays'];
+const THEME = { pack: 2.5, packCaps: 2, strays: [1, 3], jitterFrom: 3, from: 6 };
+
+function pickTheme(n, ev) {
+  if (n < THEME.from || (ev && (ev.roles || ev.duel))) return 'ordinary';
+  const r = Math.random();
+  if (n > 20) return r < 0.35 ? 'pack' : 'ordinary';       // in der Hölle mischen sich die Reiche ohnehin
+  return r < 0.6 ? 'ordinary' : r < 0.85 ? 'pack' : 'strays';
+}
+
+/* ---------- Formationen: Spawn-Muster der Welle (gelesen in spawnNext, js/game.js) ----------
+   trickle = einer nach dem anderen, Seite nach spawnBias · twin = Doppelportal, je zwei zugleich links und rechts
+   surge = Sturmflut, Stöße zu drei mit Pause · flank = erste Hälfte von einer Seite, dann von der anderen
+   ambush = Hinterhalt, jeder vierte hinter dem Barbaren (nur Hart und Albtraum, NG_PLUS[n].waves.formations) */
+const FORMATIONS = ['trickle', 'twin', 'surge', 'flank', 'ambush'];
+const FORM = { from: 3, twinDelay: 1.6, surge: 3, surgeGap: 0.3, surgeRest: 3, ambushEvery: 4, ambushMin: 260, ambushWarn: 0.4 };
+
+function pickFormation(n, ev, ng) {
+  if (n < FORM.from || (ev && ev.duel)) return 'trickle';
+  return pickWeighted(ngOf(ng).waves.formations);
+}
+
+function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   const D = waveDifficulty(n, ng);
   const hell = n > 20;
   const src = () => (hell ? pick(BIOMES) : biomeFor(n));
@@ -139,24 +223,46 @@ function buildWave(n, ev = null, ng = 0) {
     ev && ev.weights);
   const allowed = (r) => !ev || !ev.roles || ev.roles.includes(r);
   const weights = {};
-  for (const r of ROLES) if (pool[r].length && allowed(r)) weights[r] = base[r];
+  const j = n >= THEME.jitterFrom ? ngOf(ng).waves.jitter : 0;    // Streuung je Stufe
+  for (const r of ROLES) if (pool[r].length && allowed(r)) weights[r] = base[r] * (j ? rand(1 - j, 1 + j) : 1);
   const caps = hell
     ? { ranged: 4 + Math.floor((n - 21) / 5), heavy: 3 + Math.floor((n - 21) / 5) }
     : { ranged: 2 + Math.floor(n / 8), heavy: 1 + Math.floor((n - 1) / 7) };
   if (ev && ev.capsAdd) for (const r in ev.capsAdd) caps[r] += ev.capsAdd[r];
+  // Rudel: eine Rolle beherrscht die Welle (gedeckelte Rollen bekommen einen höheren Deckel)
+  const packRole = theme === 'pack' ? pick(Object.keys(weights)) : null;
+  if (packRole) {
+    weights[packRole] *= THEME.pack;
+    if (caps[packRole] !== undefined) caps[packRole] += THEME.packCaps;
+  }
   const counts = { lunger: 0, guard: 0, ranged: 0, heavy: 0 };
   const capped = (r) => caps[r] !== undefined && counts[r] >= caps[r];
+  // Ausweichrolle, wenn die gewürfelte gedeckelt ist: im Rudel dessen Rolle, sonst wie bisher die erste freie
+  const spare = (r) => (packRole && !capped(packRole) ? packRole : Object.keys(weights).find((k) => !capped(k)) || r);
   const total = Math.round(D.count * (ev && ev.count ? ev.count : 1));
   const list = [];
 
   // neu freigeschaltete Typen tauchen garantiert auf (sofern das Ereignis ihre Rolle zulässt)
   for (const r of ROLES) if (allowed(r)) for (const x of pool[r]) if (introWave(x.type) === n) { list.push(x.type); counts[r]++; }
+  const intros = list.length;
 
   while (list.length < total) {
     let r = pickWeighted(weights);
-    if (capped(r)) r = Object.keys(weights).find((k) => !capped(k)) || r;
+    if (capped(r)) r = spare(r);
     counts[r]++;
     list.push(pickFrom(pool[r]));
+  }
+
+  // Streuner: Gegner derselben Rolle aus Reichen, die dieser Lauf schon hinter sich hat (in Baals Traum gewürfelt)
+  if (theme === 'strays') {
+    const order = realmOrder(), earlier = order.slice(0, order.indexOf(biomeFor(n).id)).map((id) => BIOME[id]);
+    const idx = [];
+    for (let i = intros; i < list.length; i++) idx.push(i);
+    const m = Math.min(idx.length, THEME.strays[0] + ((Math.random() * (THEME.strays[1] - THEME.strays[0] + 1)) | 0));
+    for (let s = 0; s < m && earlier.length; s++) {
+      const i = idx.splice((Math.random() * idx.length) | 0, 1)[0];
+      list[i] = pick(earlier).roster[ENEMY_TYPES[list[i]].role];
+    }
   }
 
   // mischen, aber mit zwei leichten Gegnern (Springern) beginnen

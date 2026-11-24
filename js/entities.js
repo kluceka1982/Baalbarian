@@ -908,7 +908,8 @@ function updatePincer(g, dt) {
     }
     return;
   }
-  if (A.pincer <= 0 || g.stage !== 'wave' || g.wave < PINCER.fromWave || p.dead || g.state !== 'PLAYING') return;
+  // ruht in Wellen mit der Formation Hinterhalt (sonst Angriff von zwei Seiten und im Rücken zugleich)
+  if (A.pincer <= 0 || g.stage !== 'wave' || g.wave < PINCER.fromWave || g.form.id === 'ambush' || p.dead || g.state !== 'PLAYING') return;
   g.pincerT -= dt;
   if (g.pincerT > 0 || g.reliefT > 0 || p.hp < p.maxHp * A.lowHp) return;
   // je Seite der nächste lauernde Nahkämpfer

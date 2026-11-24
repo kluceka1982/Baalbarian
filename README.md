@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.0**
+Aktuelle Version: **v0.7.1**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -127,7 +127,7 @@ Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21
 
 Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, ein lauernder Totentanz und tiefe Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
 
-Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?ng=2&realms=cave,forest,swamp` legst du in Albtraum die Reihenfolge der mittleren drei Reiche fest, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?ng=2&realms=cave,forest,swamp` legst du in Albtraum die Reihenfolge der mittleren drei Reiche fest, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), mit `?formation=ambush` bzw. `?theme=pack` bekommt jede Welle diese Formation bzw. dieses Wellenthema (siehe „Gewürfelte Wellen“), und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
 **Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle und jedem Boss, Heilen, Gold, Vorräte und beliebige Blutsegen. Schnelltasten im Kampf:
 
@@ -251,7 +251,32 @@ Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das 
 | **Kopfgeld** | ein golden leuchtender Gezeichneter flieht vor dir und entkommt nach 15 s durch ein Portal; in die Ecke gedrängt springt er über dich hinweg | erlegt: Gold wie ein Champion und eine **zusätzliche Segenswahl** |
 | **Nebel** | Sicht nur in einem engen Kreis um den Barbaren; außerhalb verrät nur das Aufblitzen der Angriffe (!) die Gegner, mehr Fernkämpfer | +750 Punkte |
 
-In den Blutruinen (Welle 1–5) gibt es keine Ereignisse. Danach trifft es in jedem Abschnitt genau eine Welle, die dritte oder vierte. Die fünfte Welle vor dem Boss und das Auftreten neuer Gegner bleiben unberührt. In Welle 21–24 droht in jeder Welle mit 35 % ein Ereignis, nie zweimal hintereinander. Kein Ereignis wiederholt sich, bevor alle sechs an der Reihe waren. Zum Testen erzwingt `index.html?wave=8&event=fog` ein Ereignis in der ersten Welle (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`; zählt nicht für Rekorde).
+In den Blutruinen (Welle 1–5) gibt es keine Ereignisse, ebenso wenig in der fünften Welle vor dem Boss, und nie zwei Ereignisse hintereinander. Wellen, in denen ein neuer Gegner auftritt, bekommen nur Ereignisse, die alle Gegner zulassen (Blutmond, Kopfgeld, Nebel). Kein Ereignis wiederholt sich, bevor alle sechs an der Reihe waren. Wie oft das Omen zuschlägt, hängt von der Stufe ab:
+
+| | Normal | Hart | Albtraum |
+|---|---|---|---|
+| Welle 6–20 | genau eine Welle je Abschnitt, die dritte oder vierte | zweite bis vierte Welle je 35 %, höchstens zwei je Abschnitt, mindestens eine | zweite bis vierte Welle je 50 %, höchstens zwei je Abschnitt, mindestens eine |
+| Welle 21–24 | 35 % je Welle | 50 % je Welle | 60 % je Welle, davon jedes fünfte als **Doppeltes Omen** |
+
+Der Fluch *Dunkle Omen* verdoppelt die Chance (höchstens 90 %). Beim **Doppelten Omen** (nur Albtraum, ab Welle 21) liegen zwei verträgliche Ereignisse zugleich über der Welle – Blutmond und Nebel, Blutmond und Hatz, Belagerung und Nebel oder Kopfgeld und Nebel. Beide Belohnungen werden gezahlt, die Zusatzheilung nur einmal. Jede Welle verträgt nur eine bestimmte Zahl großer Überraschungen (Normal eine, Hart und Albtraum zwei): Ein Ereignis und der Schattenbarbar zählen je eine, das Doppelte Omen zwei – kommt der Schatten, gibt es kein Doppeltes Omen. Zum Testen erzwingt `index.html?wave=8&event=fog` ein Ereignis in der ersten Welle (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`), `?event=bloodmoon,fog` ein Doppeltes Omen (zählt nicht für Rekorde).
+
+## Gewürfelte Wellen
+
+Keine Welle gleicht der anderen. Ab Welle 3 würfelt Baal still, ohne Banner, wie sich die Horde zusammensetzt und wie sie anrückt.
+
+- **Streuung:** Der Anteil von Springern, Schildträgern, Fernkämpfern und Schwergewichten schwankt von Welle zu Welle – in Normal um ±20 %, in Hart um ±30 %, im Albtraum um ±40 %. Die Obergrenzen für Fernkämpfer und Schwergewichte bleiben.
+- **Wellenthema** (ab Welle 6, nicht bei Belagerung, Hatz und Duell): meist gewöhnlich; als **Rudel** beherrscht eine Kampfrolle die Welle (×2,5, Fernkämpfer und Schwergewichte bis zu zwei mehr als sonst); als **Streuner** mischen sich ein bis drei Gegner aus Reichen darunter, die du in diesem Lauf schon hinter dir hast (im Albtraum in der gewürfelten Reihenfolge). Im Höllengemäuer, wo sich ohnehin alle Reiche mischen, gibt es nur das Rudel.
+- **Formationen** – so treten die Gegner durch die Portale:
+
+| Formation | Ablauf | Stufen |
+|---|---|---|
+| **Rinnsal** | einer nach dem anderen, bevorzugt auf der Seite mit weniger Nahkämpfern | alle (Normal 40 %, sonst 30 %) |
+| **Doppelportal** | immer zwei zugleich, einer links, einer rechts, dafür seltener | alle |
+| **Sturmflut** | Stöße zu dreien, jeder mit einem kurzen Kriegshorn, dann eine lange Pause | alle |
+| **Flanke** | die erste Hälfte der Welle kommt nur von einer Seite, dann wechselt sie | alle |
+| **Hinterhalt** | jeder vierte Gegner erscheint in deinem Rücken; sein Portal öffnet sich etwas länger | Hart, Albtraum (dort doppelt so oft) |
+
+In Hart ruht der Zangenschlag in Wellen mit Hinterhalt. Zum Testen legen `?formation=` (`trickle`, `twin`, `surge`, `flank`, `ambush`) und `?theme=` (`ordinary`, `pack`, `strays`) Formation bzw. Thema jeder Welle fest (zählt nicht für Rekorde).
 
 ## Blutsegen
 
@@ -374,6 +399,15 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.7.1 – Ashes & Dreams: Gewürfelte Wellen
+
+- **Ereignisse je Stufe:** Hart und Albtraum werden in Welle 6–20 öfter heimgesucht (zweite bis vierte Welle je 35 % bzw. 50 %, höchstens zwei je Abschnitt), ab Welle 21 zu 50 % bzw. 60 %; Normal bleibt wie bisher.
+- **Doppeltes Omen (Albtraum):** ab Welle 21 zwei verträgliche Ereignisse zugleich, beide Belohnungen.
+- **Überraschungen mit Maß:** Jede Welle verträgt eine (Normal) bzw. zwei große Überraschungen; der Schattenbarbar zählt mit.
+- **Gewürfelte Wellen:** Streuung der Kampfrollen je Stufe, Wellenthemen Rudel und Streuner, fünf Formationen (Rinnsal, Doppelportal, Sturmflut, Flanke, Hinterhalt); in Hart ruht der Zangenschlag während eines Hinterhalts.
+- Wellen mit einem neuen Gegner bringen nur Ereignisse, die alle Gegner zulassen – jetzt auch im Höllengemäuer.
+- Testparameter `?formation=`, `?theme=` und `?event=bloodmoon,fog`.
 
 ### v0.7.0 – Ashes & Dreams: Hart und Albtraum mit eigenem Gesicht
 
@@ -635,7 +669,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.0**
+Current version: **v0.7.1**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -756,7 +790,7 @@ Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25)
 
 Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
 
-To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms on Nightmare with `?ng=2&realms=cave,forest,swamp`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
+To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms on Nightmare with `?ng=2&realms=cave,forest,swamp`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), with a fixed formation or wave theme for every wave with `?formation=ambush` or `?theme=pack` (see “Rolled waves”), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
 **Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave or boss, healing, gold, supplies and any blood boon. Battle shortcuts:
 
@@ -880,7 +914,32 @@ Some waves fall under an evil omen. A violet banner heralds the **event**, and w
 | **Bounty** | a gold-glowing marked foe flees from you and escapes through a portal after 15 s; cornered, it leaps over you | slain: gold like a champion and an **extra boon choice** |
 | **Fog** | you only see a narrow circle around the barbarian; beyond it only the flash of their attacks (!) gives foes away, more ranged foes | +750 points |
 
-The Blood Ruins (waves 1–5) have no events. After that, exactly one wave per region is struck, the third or fourth. The fifth wave before the boss and the arrival of new enemies are never affected. In waves 21–24 every wave has a 35% chance of an event, never twice in a row. No event repeats before all six have had their turn. For testing, `index.html?wave=8&event=fog` forces an event in the first wave (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`; not ranked).
+The Blood Ruins (waves 1–5) have no events, nor does the fifth wave before the boss, and never two events in a row. Waves in which a new foe appears only get events that allow every foe (Blood Moon, Bounty, Fog). No event repeats before all six have had their turn. How often the omen strikes depends on the tier:
+
+| | Normal | Hard | Nightmare |
+|---|---|---|---|
+| Waves 6–20 | exactly one wave per region, the third or fourth | second to fourth wave 35% each, at most two per region, at least one | second to fourth wave 50% each, at most two per region, at least one |
+| Waves 21–24 | 35% per wave | 50% per wave | 60% per wave, one in five of them a **Double Omen** |
+
+The *Dark Omens* curse doubles the chance (at most 90%). Under a **Double Omen** (Nightmare only, from wave 21) two compatible events darken the wave at once – Blood Moon and Fog, Blood Moon and The Hunt, Siege and Fog, or Bounty and Fog. Both rewards are paid, the extra healing only once. Every wave only bears a certain number of great surprises (one on Normal, two on Hard and Nightmare): an event and the Shadow Barbarian count one each, a Double Omen two – if the Shadow comes, there is no Double Omen. For testing, `index.html?wave=8&event=fog` forces an event in the first wave (`bloodmoon`, `siege`, `hunt`, `duel`, `bounty`, `fog`), `?event=bloodmoon,fog` a Double Omen (not ranked).
+
+### Rolled waves
+
+No wave is like the last. From wave 3 on, Baal silently rolls – without a banner – what the horde is made of and how it marches in.
+
+- **Spread:** the share of leapers, shield-bearers, ranged foes and heavies varies from wave to wave – by ±20% on Normal, ±30% on Hard, ±40% on Nightmare. The caps on ranged foes and heavies remain.
+- **Wave theme** (from wave 6, not with Siege, The Hunt or Duel): mostly ordinary; as a **Pack** one combat role rules the wave (×2.5, up to two more ranged foes or heavies than usual); as **Strays** one to three foes from realms you have already left behind in this run join in (on Nightmare in the shuffled order). In the Infernal Keep, where all realms mix anyway, there is only the Pack.
+- **Formations** – how the foes come through the portals:
+
+| Formation | Pattern | Tiers |
+|---|---|---|
+| **Trickle** | one after another, preferably on the side with fewer melee foes | all (Normal 40%, otherwise 30%) |
+| **Twin Gates** | always two at once, one left, one right, but less often | all |
+| **Surge** | bursts of three, each with a short war horn, then a long pause | all |
+| **Flank** | the first half of the wave comes from one side only, then it switches | all |
+| **Ambush** | every fourth foe appears at your back; its portal stays open a little longer | Hard, Nightmare (twice as often there) |
+
+On Hard the pincer strike rests in waves with an ambush. For testing, `?formation=` (`trickle`, `twin`, `surge`, `flank`, `ambush`) and `?theme=` (`ordinary`, `pack`, `strays`) fix the formation or theme of every wave (not ranked).
 
 ### Blood boons
 
@@ -1003,6 +1062,15 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.7.1 – Ashes & Dreams: rolled waves
+
+- **Events per tier:** Hard and Nightmare are struck more often in waves 6–20 (second to fourth wave 35% or 50% each, at most two per region), from wave 21 at 50% or 60%; Normal stays as it was.
+- **Double Omen (Nightmare):** from wave 21 two compatible events at once, both rewards.
+- **Surprises in measure:** every wave bears one (Normal) or two great surprises; the Shadow Barbarian counts.
+- **Rolled waves:** combat roles spread per tier, the wave themes Pack and Strays, five formations (Trickle, Twin Gates, Surge, Flank, Ambush); on Hard the pincer strike rests during an ambush.
+- Waves that introduce a new foe only get events that allow every foe – now in the Infernal Keep too.
+- Test parameters `?formation=`, `?theme=` and `?event=bloodmoon,fog`.
 
 #### v0.7.0 – Ashes & Dreams: Hard and Nightmare with faces of their own
 

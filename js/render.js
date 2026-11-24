@@ -1364,7 +1364,7 @@ const Render = (() => {
     }
     // Nebel: nur das Aufblitzen der Angriffe verrät Gegner außerhalb des Sichtkreises
     const tk = terrorK(g), dx = Math.abs(e.x - g.player.x);
-    const hidden = (g.event === 'fog' && dx > FOG_SIGHT) || (tk > 0.5 && dx > FOG_SIGHT * terrorScale(tk));
+    const hidden = (hasEvent(g, 'fog') && dx > FOG_SIGHT) || (tk > 0.5 && dx > FOG_SIGHT * terrorScale(tk));
     if (e.state === 'windup') {
       const q = windupK(e);
       const y = e.y - e.h - (e.T.role === 'heavy' ? 72 : 20);
@@ -2028,7 +2028,7 @@ const Render = (() => {
     text(c, sub, VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : bossOn ? '#d0a890' : '#9a8fa0' });
     let hy = 72;
     if (g.boss) drawBossBar(c, g, t);
-    if (g.event) { text(c, tr('event.' + g.event), VIEW_W / 2, hy, { scale: 1, color: EVENT_COLOR }); hy += 16; }
+    if (g.event) { text(c, eventIds(g).map((id) => tr('event.' + id)).join(' + '), VIEW_W / 2, hy, { scale: 1, color: EVENT_COLOR }); hy += 16; }
     if (g.practice) text(c, tr('hud.practice'), VIEW_W / 2, hy, { scale: 1, color: '#c87a5a' });
     // Developer-Modus (js/dev.js): aktive Cheats ganz oben, über der Wellenzeile
     if (Dev.on) {
@@ -3680,7 +3680,7 @@ const Render = (() => {
     prepare(biome);
     const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha;
     c.drawImage(lb.sky.c, 0, 0);
-    if (g.event === 'bloodmoon') drawBloodMoon(c, t, biome);
+    if (hasEvent(g, 'bloodmoon')) drawBloodMoon(c, t, biome);
     drawTierSky(c, g, t);
     const bx = Math.round(shx * 0.3), by = Math.round(shy * 0.3);
     const farX = Math.round(-camX * PAR_MOUNT / 2) + bx, midX = Math.round(-camX * PAR_RUINS / 2) + bx;
@@ -3725,7 +3725,7 @@ const Render = (() => {
     drawParticles(c, g);
     drawRings(c, g);
     drawLights(c, g, t, biome);
-    if (g.event === 'fog') {
+    if (hasEvent(g, 'fog')) {
       drawEventFog(c, g, t, camX, lb);
       wset(c);
       drawHazards(c, g, t, true);     // Ankündigungen bleiben im Nebel sichtbar
@@ -3748,7 +3748,7 @@ const Render = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), 0);
     drawTierAtmosphere(c, g, t, camX);
-    if (g.event === 'bloodmoon') {     // rotes Mondlicht über allem
+    if (hasEvent(g, 'bloodmoon')) {     // rotes Mondlicht über allem
       c.save();
       c.globalCompositeOperation = 'multiply';
       c.fillStyle = '#ffa090';

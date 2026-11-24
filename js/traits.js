@@ -360,7 +360,7 @@ function pulseNow(g) {
 }
 
 const terrorCycle = () => TIER_BEAT * DREAM.terrorEvery;
-const terrorOn = (g) => ngOf(g.ng).dream && g.stage === 'wave' && !g.boss && g.event !== 'fog';
+const terrorOn = (g) => ngOf(g.ng).dream && g.stage === 'wave' && !g.boss && !hasEvent(g, 'fog');
 
 // Stärke des Albdrucks: 0 = offen, 1 = so eng wie im Nebel (zieht sich zu, hält, öffnet sich)
 function terrorK(g) {
