@@ -22,7 +22,7 @@ const Dev = {
   god: false, oneHit: false, stamina: false, rage: false, hitbox: false, fps: false,
   speedI: DEV_SPEEDS.indexOf(1),
   tab: 0, from: 'PLAYING',
-  waveSel: 1, bossSel: 0, boonSel: 0,
+  waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0,
   fpsN: 0, fpsT: 0, fpsVal: 0,
 
   get speed() { return this.on ? DEV_SPEEDS[this.speedI] : 1; },
@@ -159,10 +159,26 @@ const Dev = {
     Render.prepare(id);
     startBoss();
   },
+  // in eine New-Game+-Stufe wechseln (0 = Normal): wie das echte NG+, aber ohne Storybild und ohne gespeichertes Erbe;
+  // der Barbar behält Segen, Gold und Waren
+  jumpNg(n) {
+    if (!this.alive()) return;
+    this.taint();                 // vor enterNgStage, damit Stats.max('ng') nicht zählt
+    this.clearField();
+    clearRunWorld();
+    setState('PLAYING');
+    g.ng = clamp(n, 0, NG_MAX); g.clears = Math.max(g.clears, g.ng); g.ending = null;
+    if (g.ng > 0) { enterNgStage(); return; }   // Banner, Händler, Tor in die Ruinen; würfelt Baals Traum
+    rollDream();
+    enterBiome('ruins');
+    Render.prepare('ruins');
+    startWave(1, 1.2);
+  },
 
   /* ---------- Menü ---------- */
   open() {
     this.from = g.state === 'PAUSED' ? 'PAUSED' : 'PLAYING';
+    this.ngSel = g.ng;
     Sfx.select();
     setState('DEV');
   },
@@ -241,12 +257,15 @@ MENUS.dev = () => {
   if (tab === 'flow') {
     const pickWave = (d) => { Dev.waveSel = ((Dev.waveSel - 1 + d + LAST_WAVE) % LAST_WAVE) + 1; Sfx.select(); };
     const pickBoss = (d) => { Dev.bossSel = (Dev.bossSel + d + BOSS_IDS.length) % BOSS_IDS.length; Sfx.select(); };
+    const pickNg = (d) => { Dev.ngSel = (Dev.ngSel + d + NG_MAX + 1) % (NG_MAX + 1); Sfx.select(); };
+    const ngName = (n) => (n > 0 ? tr('hud.ng', { n: fmtInt(n), diff: tr('diff.' + n) }) : tr('diff.0'));
     return [
       action('killAll', () => Dev.killAll(), 'killAll'),
       action('skipWave', () => Dev.skip(), 'skip'),
       action('skipPhase', () => Dev.skipPhase(), 'skip'),
       { id: 'jumpWave', label: () => tr('dev.jumpWave'), value: () => fmtInt(Dev.waveSel), adjust: pickWave, act: () => Dev.jumpWave(Dev.waveSel) },
       { id: 'jumpBoss', label: () => tr('dev.jumpBoss'), value: () => tr('boss.' + BOSS_IDS[Dev.bossSel]), adjust: pickBoss, act: () => Dev.jumpBoss(Dev.bossSel) },
+      { id: 'jumpNg', label: () => tr('dev.jumpNg'), value: () => ngName(Dev.ngSel), adjust: pickNg, act: () => Dev.jumpNg(Dev.ngSel) },
       close,
     ];
   }
