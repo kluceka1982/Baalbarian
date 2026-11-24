@@ -60,6 +60,8 @@ class Player {
     this.dodge = null; this.dodgeCd = 0;
     this.rollEndT = 0;         // gerade aus der Rolle: Springer setzen nach (READ.rollWindow)
     this.airJumps = 0;         // Doppelsprung schon verbraucht?
+    this.jump2Paid = 0;        // für den laufenden Doppelsprung bezahlte Ausdauer (der Erdspalter erstattet sie)
+    this.landT = 0;            // Landung aus dem Doppelsprung: so lange kein Angriff, Block, Rolle oder Sprung
     this.flipT = 0;            // Salto des Doppelsprungs (Restzeit)
     this.smash = null;         // Erdspalter: { phase: 'hang' | 'fall' | 'land', t, trail, ghostT }
     this.smashCd = 0;
@@ -124,7 +126,13 @@ class Player {
 
   get bodyH() { return this.crouching || this.dodge ? PLAYER.crouchH : PLAYER.h; }
   hurtbox() { return { x: this.x - this.w / 2, y: this.y - this.bodyH, w: this.w, h: this.bodyH }; }
-  busy() { return !!this.attack || !!this.whirl || !!this.dodge || !!this.smash; }
+  busy() { return !!this.attack || !!this.whirl || !!this.dodge || !!this.smash || this.landT > 0; }
+  // Zeit (s) bis zur Landung bei freiem Fall – 0 am Boden (Gegner passen die Landung ab)
+  landIn() {
+    if (this.onGround) return 0;
+    const h = Math.max(0, GROUND_Y - this.y), vy = this.vy, gr = PLAYER.gravity;
+    return (-vy + Math.sqrt(vy * vy + 2 * gr * h)) / gr;
+  }
   // im Schweben und Sturz des Erdspalters unverwundbar
   get smashInvuln() { return !!this.smash && this.smash.phase !== 'land'; }
   // Abklingzeit des Erdspalters samt Erdgrollen (Blutsegen)
@@ -157,6 +165,7 @@ class Player {
     this.hurtT = Math.max(0, this.hurtT - dt);
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.rollEndT = Math.max(0, this.rollEndT - dt);
+    this.landT = Math.max(0, this.landT - dt);
     this.staminaFlash = Math.max(0, this.staminaFlash - dt);
     this.staminaGain = Math.max(0, this.staminaGain - dt);
     this.healFlash = Math.max(0, this.healFlash - dt);
@@ -281,7 +290,7 @@ class Player {
       if (a.t >= a.cfg.windup && a.t < a.cfg.windup + a.cfg.active) this.vx = this.facing * 70;
     }
 
-    if (Controls.pressed('up') && !this.attack && !this.dodge && !this.smash) {
+    if (Controls.pressed('up') && !this.attack && !this.dodge && !this.smash && this.landT <= 0) {
       if (this.onGround) {
         this.vy = -PLAYER.jumpV * this.mods.jump;
         this.onGround = false;
@@ -291,6 +300,13 @@ class Player {
         // Doppelsprung mit Salto, einmal pro Luftphase
         this.airJumps++;
         this.vy = -PLAYER.jumpV2 * this.mods.jump;
+        // kostet Ausdauer, soweit vorhanden – verhindert wird er nie (Erdspalter), im Bosskampf frei
+        this.jump2Paid = 0;
+        if (!(g && g.boss)) {
+          this.jump2Paid = Math.min(this.stamina, AIR.jump2Cost);
+          this.stamina -= this.jump2Paid;
+          if (this.jump2Paid < AIR.jump2Cost) this.staminaFlash = 0.45;
+        }
         this.flipT = SMASH.flip;
         Sfx.jump();
         fxBurst(g, this.x, this.y, { n: 10, colors: ['#e8dcc8', '#b8a890', '#ffe6b0'], angle: Math.PI / 2, spread: 2.4, speed: [40, 120], life: [0.2, 0.4], size: [1, 2.2], grav: 0, drag: 4, ground: false });
@@ -318,7 +334,9 @@ class Player {
     this.kbVx *= Math.max(0, 1 - 9 * dt);
     if (this.y >= GROUND_Y) {
       this.y = GROUND_Y; this.vy = 0; this.onGround = true;
-      this.airJumps = 0; this.flipT = 0;
+      // Landung aus dem Doppelsprung (ohne Erdspalter, nicht im Bosskampf): kurz gebunden
+      if (wasAir && this.airJumps > 0 && !sm && !(g && g.boss)) this.landT = AIR.landLag;
+      this.airJumps = 0; this.flipT = 0; this.jump2Paid = 0;
       if (sm && sm.phase !== 'land' && g) {
         sm.phase = 'land'; sm.t = 0;
         smashImpact(g, this);
@@ -374,7 +392,7 @@ class Player {
   // Rolle in Laufrichtung (ohne Richtungstaste in Blickrichtung);
   // aus der Erholphase eines Angriffs heraus erlaubt, nicht aus Ausholen/Treffer
   tryDodge(g, left, right) {
-    if (this.dodge || this.whirl || this.smash || !this.onGround || this.dodgeCd > 0) return;
+    if (this.dodge || this.whirl || this.smash || !this.onGround || this.dodgeCd > 0 || this.landT > 0) return;
     if (this.attack && this.attack.t < this.attack.cfg.windup + this.attack.cfg.active) return;
     if (this.slowT > 0) {          // im Netz gefangen: keine Rolle
       Sfx.denied();
@@ -423,6 +441,9 @@ class Player {
       return;
     }
     this.smash = { phase: 'hang', t: 0, trail: [], ghostT: 0 };
+    // der Doppelsprung, aus dem der Erdspalter kommt, kostet nichts
+    this.stamina = Math.min(STAMINA.max, this.stamina + this.jump2Paid);
+    this.jump2Paid = 0;
     Stats.add('smashes');
     this.attack = null; this.buffer = null; this.blocking = false; this.crouching = false;
     this.vx = 0; this.vy = 0; this.kbVx = 0; this.flipT = 0;
@@ -736,7 +757,13 @@ class Enemy {
       burst = this.blockWait > 0 && !p.blocking;   // die Deckung fällt: sofort hinein
       this.blockWait = null;
     }
-    const holding = this.blockWait !== null && this.blockWait > 0;
+    // Landung abpassen: springt der Barbar, holt der Gegner erst so aus, dass der Hieb bei der Landung trifft
+    let airWait = false;
+    if (!p.onGround && !p.smash) {
+      const tl = p.landIn(), landX = p.x + p.vx * tl;
+      airWait = tl > T.windup * eventMod(g, 'tempo') + T.active / 2 || Math.abs(landX - this.x) > engage + 4;
+    }
+    const holding = (this.blockWait !== null && this.blockWait > 0) || airWait;
     // Springer setzen nach einer Rolle nach
     const chase = T.role === 'lunger' && p.rollEndT > 0 && dist <= engage + READ.rollChase;
     if (chase) burst = true;
@@ -778,7 +805,15 @@ class Enemy {
     const tt = trait(this);
     if (tt && tt.beginAttack && tt.beginAttack(this, g, p)) return;
     const role = this.T.role;
-    if (role === 'lunger') { this.vx = this.facing * 230; this.vy = -200; }
+    if (role === 'lunger') {
+      this.vx = this.facing * 230; this.vy = -200;
+      // Barbar in der Luft: der Satz geht ihm nach oben hinterher
+      const feet = GROUND_Y - p.y;
+      if (!p.onGround && feet > 30) {
+        const rise = clamp(feet - this.h + 20, 0, AIR.leapMax);
+        this.vy = -Math.max(200, Math.sqrt(2 * 1900 * rise));
+      }
+    }
     else if (role === 'guard') this.vx = this.facing * 80;
     else if (role === 'heavy') { addShake(g, 5); Sfx.kickHit(); }
     else if (role === 'ranged') {
@@ -792,7 +827,8 @@ class Enemy {
   attackTick(g, p) {
     if (this.attackHit || p.dead) return;
     const r = this.T.reach * this.scale;
-    const box = { x: this.facing > 0 ? this.x : this.x - r, y: this.y - this.h, w: r, h: this.h };
+    const up = this.T.role === 'heavy' ? AIR.heavyUp : 0;   // Überkopfhieb der Schwergewichte reicht höher
+    const box = { x: this.facing > 0 ? this.x : this.x - r, y: this.y - this.h - up, w: r, h: this.h + up };
     if (aabb(box, p.hurtbox())) {
       this.attackHit = true;
       this.lastRes = damagePlayer(g, this.dmg, this.x, { unblockable: this.unblockable, attacker: this });
@@ -836,6 +872,15 @@ function spawnProjectile(g, e) {
     dead: false,
     src: e.type,          // Gegnerart (Todesursache in der Statistik)
   };
+  // Barbar in der Luft: auf die Höhe zielen, in der er beim Eintreffen sein wird (landet er vorher, bleibt der Schuss flach)
+  const p = g.player;
+  if (!p.onGround && !p.smash) {
+    const t = Math.max(0.05, Math.abs(p.x - a.x) / ARROW.speed);
+    if (t < p.landIn()) {
+      const feet = p.y + p.vy * t + 0.5 * PLAYER.gravity * t * t;
+      a.vy = clamp((feet - p.bodyH / 2 - a.y) / t, -AIR.aimVyMax, AIR.aimVyMax);
+    }
+  }
   g.arrows.push(a);
   return a;
 }

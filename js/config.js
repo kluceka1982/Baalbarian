@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.6.6'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.6.7'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -226,6 +226,12 @@ const RANGED_AI = { behind: 70, maxDist: 440, flee: 1.2, backShot: 0.6 };
 // Angriffsdirektor (js/game.js): ein Token weniger bei Leben unter lowHp oder relief s nach einem vollen Treffer,
 //   eines mehr bei einer Combo ab dominate Treffern, calm s ohne Treffer und mehr als der Hälfte Leben
 const DIRECTOR = { lowHp: 0.3, relief: 2.0, dominate: 15, calm: 8 };
+// Gegen das Dauerspringen (js/entities.js, js/game.js):
+//   leapMax = so hoch (px) springen Springer einem Barbaren in der Luft höchstens nach,
+//   heavyUp = so viel höher (px) reicht der Hieb der Schwergewichte, aimVyMax = steilste Flugbahn gezielter Geschosse (px/s),
+//   jump2Cost = Ausdauer für den Doppelsprung (verhindert ihn nie, im Bosskampf frei, der Erdspalter erstattet sie),
+//   landLag = nach der Landung aus dem Doppelsprung so lange (s) kein Angriff, Block, Rolle oder Sprung
+const AIR = { leapMax: 140, heavyUp: 40, aimVyMax: 300, jump2Cost: 12, landLag: 0.12 };
 const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3, cdMin: 2 };
 
 // Gegnertypen. role bestimmt Verhalten und Darstellung:

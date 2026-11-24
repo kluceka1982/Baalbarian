@@ -1091,6 +1091,10 @@ function updateWorld(dt) {
     if (a.boss) { updateBossShot(g, a, wdt); continue; }   // Geschosse der Bosse (js/bosses.js)
     if (a.lob) { updateLob(g, a, wdt); continue; }   // Bogenwurf: trifft erst beim Aufschlag (js/traits.js)
     a.x += a.vx * wdt;
+    if (a.vy) {                        // auf einen Springenden gezielt (spawnProjectile)
+      a.y += a.vy * wdt;
+      if (a.y > GROUND_Y - 20) { a.y = GROUND_Y - 20; a.vy = 0; }
+    }
     a.life -= wdt;
     if (a.x < Arena.l - 60 || a.x > Arena.r + 60 || a.life <= 0) { a.dead = true; continue; }
     if (a.friendly) {
@@ -1118,7 +1122,7 @@ function updateWorld(dt) {
     if (aabb(box, p.hurtbox())) {
       const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow, src: a.src });
       if (r === 'perfect' && p.mods.mirror) {
-        a.vx = -a.vx; a.friendly = true; a.life = 3;
+        a.vx = -a.vx; a.vy = 0; a.friendly = true; a.life = 3;
         fxText(g, p.x, p.y - 132, tr('fx.reflect'), '#b8cfff', 14, 0.9);
       } else if (r !== 'ignored') a.dead = true;
     }

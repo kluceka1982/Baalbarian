@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.6.6**
+Aktuelle Version: **v0.6.7**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -48,7 +48,7 @@ Es gibt drei Steuerungsmodi mit je eigener Belegung: **Nur Tastatur**, **Tastatu
 | Aktion          | Nur Tastatur       | Tastatur + Maus             |
 |-----------------|--------------------|-----------------------------|
 | Bewegen         | WASD / Pfeiltasten | WASD                        |
-| Springen / Doppelsprung | W / ↑ (in der Luft erneut) | W (in der Luft erneut) |
+| Springen / Doppelsprung (kostet etwas Ausdauer) | W / ↑ (in der Luft erneut) | W (in der Luft erneut) |
 | Erdspalter (nach dem Doppelsprung) | S / ↓ in der Luft | S in der Luft |
 | Erdspalter, eigene Taste (optional) | unbelegt | unbelegt |
 | Schlag          | J                  | Linke Maustaste             |
@@ -94,7 +94,7 @@ Ein Gamepad (Xbox, PlayStation, 8BitDo … – alles, was der Browser als Standa
 | Aktion          | Controller (Xbox / PlayStation) |
 |-----------------|--------------------|
 | Bewegen         | Linker Stick / Steuerkreuz |
-| Springen / Doppelsprung | A / ✕ (in der Luft erneut) |
+| Springen / Doppelsprung (kostet etwas Ausdauer) | A / ✕ (in der Luft erneut) |
 | Ducken, Erdspalter in der Luft | Stick oder Steuerkreuz nach unten |
 | Schlag          | X / □              |
 | Tritt           | Y / △              |
@@ -342,6 +342,14 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
 
+### v0.6.7 – Chronicle of Scars: Keine Zuflucht in der Luft
+
+- **Landung abpassen:** Springt der Barbar, holen Nahkämpfer nicht mehr ins Leere aus – sie warten und schlagen so zu, dass der Hieb bei der Landung trifft. Das „!“ erscheint kurz davor: nach der Landung blocken oder rollen.
+- **Springer setzen nach oben nach:** Ghul, Werwolf und ihre Verwandten passen ihren Satz der Höhe des Barbaren an; der Hieb der Schwergewichte reicht höher.
+- **Schützen zielen nach oben:** Pfeile, Speere und Gift fliegen auf die Höhe, in der der Barbar beim Eintreffen sein wird. Am Boden fliegen sie flach wie bisher – Ducken hilft weiter.
+- **Der Doppelsprung kostet:** Er zehrt etwas Ausdauer (verhindert wird er nie) und bindet den Barbaren nach der Landung einen Wimpernschlag lang. Löst du aus ihm den Erdspalter aus, gibt es die Ausdauer zurück; im Bosskampf ist er frei.
+- Bodenwellen, Feger, Pfützen und Stampfer lassen sich weiterhin überspringen.
+
 ### v0.6.6 – Chronicle of Scars: Gegner lesen den Kampf
 
 - **Block aussitzen:** Wer seine Deckung lange hält, wird nicht mehr stur bearbeitet – Nahkämpfer warten auf die Lücke und stoßen hinein, sobald der Block fällt; nach kurzer Zeit schlagen sie trotzdem zu.
@@ -543,7 +551,7 @@ Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; d
 
 ## English
 
-Current version: **v0.6.6**
+Current version: **v0.6.7**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -585,7 +593,7 @@ There are three control modes, each with its own bindings: **Keyboard only**, **
 | Action          | Keyboard only      | Keyboard + Mouse            |
 |-----------------|--------------------|-----------------------------|
 | Move            | WASD / arrow keys  | WASD                        |
-| Jump / double jump | W / ↑ (again in mid-air) | W (again in mid-air) |
+| Jump / double jump (costs a little stamina) | W / ↑ (again in mid-air) | W (again in mid-air) |
 | Earthsplitter (after the double jump) | S / ↓ in mid-air | S in mid-air |
 | Earthsplitter, own key (optional) | unbound | unbound |
 | Slash           | J                  | Left mouse button           |
@@ -631,7 +639,7 @@ A gamepad (Xbox, PlayStation, 8BitDo … – anything the browser reports as a s
 | Action          | Controller (Xbox / PlayStation) |
 |-----------------|--------------------|
 | Move            | Left stick / D-pad |
-| Jump / double jump | A / ✕ (again in mid-air) |
+| Jump / double jump (costs a little stamina) | A / ✕ (again in mid-air) |
 | Duck, Earthsplitter in mid-air | Stick or D-pad down |
 | Slash           | X / □              |
 | Kick            | Y / △              |
@@ -878,6 +886,14 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.6.7 – Chronicle of Scars: no refuge in the air
+
+- **Waiting for the landing:** when the barbarian leaps, melee foes no longer swing at empty air – they wait and time their blow to strike as he lands. The “!” appears just before: block or roll once you touch down.
+- **Leapers follow you up:** ghouls, werewolves and their kin match their pounce to the barbarian’s height; the blows of the heavies reach higher.
+- **Marksmen aim high:** arrows, spears and venom fly to where the barbarian will be when they arrive. Against a grounded barbarian they still fly flat – ducking still works.
+- **The double jump has a price:** it drains a little stamina (it is never denied) and binds the barbarian for a heartbeat after landing. Unleash the Earthsplitter from it and the stamina returns; in boss fights it is free.
+- Ground waves, sweeps, pools and stomps can still be leapt over.
 
 #### v0.6.6 – Chronicle of Scars: foes read the fight
 
