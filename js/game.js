@@ -48,6 +48,8 @@ const g = {
   wager: null,          // offene Omen-Wahl (Baals Wette): { n, intro, t, sel }
   wagerChosen: false,   // startWave nach der Wahl: keine zweite Wahl
   quakeT: 0,            // Erdbeben (Ereignis): Sekunden bis zum nächsten Beben
+  props: [],            // Arena-Objekte der Welle (js/arena.js)
+  propLabelT: 0,        // so lange stehen ihre Namen über ihnen
   bountyCaught: false,  // Kopfgeld-Ziel dieser Welle erlegt
   bonusBoon: false,     // nach der Segenswahl folgt noch eine (Kopfgeld; 'shadow' = Schattenbarbar erschlagen, 'wager' = Wette gewonnen)
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
@@ -505,7 +507,7 @@ function clearRunWorld() {
   g.showHelp = false;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
   g.event = null; g.event2 = null; g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
-  g.incident = null; g.incidentLast = null; g.altar = null; g.wager = null; g.wagerChosen = false;
+  g.incident = null; g.incidentLast = null; g.altar = null; g.wager = null; g.wagerChosen = false; g.props = [];
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
   g.coins = []; g.merchant = null; g.gate = null; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null;
   g.statusTab = 0; g.statusSel = 0; g.statusTop = 0;
@@ -597,7 +599,7 @@ function resetRun(tier = 0) {
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
     || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
-    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   rollDream();
@@ -765,6 +767,9 @@ function startWave(n, intro) {
   const inc = shadow ? null : pickIncident(n, g, W.surprises - used);
   g.incident = inc ? { id: inc, at: rand(INCIDENT.at[0], INCIDENT.at[1]), total: g.queue.length, done: false } : null;
   g.altar = null;
+  // Arena-Objekte (js/arena.js): je Welle neu gewürfelt, ihre Namen stehen kurz über ihnen
+  g.props = rollProps(n, g);
+  g.propLabelT = PROP.label;
   g.quakeT = QUAKE.every; g.quakePrev = undefined; g.quakeWarned = false;
   g.bountyCaught = false;
   g.waveDamaged = false;
@@ -827,6 +832,7 @@ function waveCleared() {
   if (!cursed('gold') && !hasEvent(g, 'goldrush')) gatherCoins(g);   // Verfluchtes Gold, Goldrausch: Liegengebliebenes verglüht
   if (g.incident && g.incident.done) Stats.add('incidents');   // Zwischenfall überstanden
   g.incident = null; g.altar = null;
+  clearProps(g);                 // Arena-Objekte versinken in Staub
   // Gefahrenzonen verlöschen, Gift, Brand und Netz lassen nach
   for (const h of g.hazards) fxBurst(g, h.x, GROUND_Y - 6, { n: 6, jx: 16, colors: ['#3a3040', '#5a5060'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.6], grav: -20, ground: false });
   g.hazards = [];
@@ -904,7 +910,7 @@ function startBoss() {
   const p = g.player, id = biomeFor(g.wave).id;   // der Boss des Reichs (die Boss-IDs sind die Reichs-IDs)
   g.stage = 'boss';
   g.queue = []; g.enemies = []; g.arrows = []; g.hazards = [];
-  g.event = null; g.event2 = null; g.incident = null; g.altar = null;
+  g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.props = [];
   g.diff = waveDifficulty(g.wave, g.ng);
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
   p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.slowT = 0;
@@ -1211,7 +1217,7 @@ function spawnEnemy(entry, force = 0, ambush = false) {
   const xFor = (s) => clamp(s < 0 ? g.cam.x + 34 : g.cam.x + VIEW_W - 34, Arena.l + 30, Arena.r - 30);
   // zu nah am Barbaren: die andere Seite (ein Hinterhalt wird dann zum gewöhnlichen Auftritt)
   if (Math.abs(xFor(side) - p.x) < (ambush ? FORM.ambushMin : 220)) { side = -side; ambush = false; }
-  const x = xFor(side);
+  const x = propClear(g, xFor(side));   // nicht mitten in ein Arena-Objekt
   const e = new Enemy(entry.type, x, g.diff, entry);
   e.facing = p.x >= x ? 1 : -1;
   if (ambush) e.t += FORM.ambushWarn;   // länger im Portal: Zeit, sich umzudrehen
@@ -1317,6 +1323,7 @@ function updateWorld(dt) {
   g.arrows = g.arrows.filter((a) => !a.dead);
   g.enemies = g.enemies.filter((e) => !e.dead);
   updateHazards(g, wdt);
+  updateProps(g, wdt);           // Arena-Objekte (js/arena.js)
   updateAshNight(g, wdt);
   updateCoins(g, wdt);
 

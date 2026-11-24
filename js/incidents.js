@@ -226,6 +226,7 @@ function quakeStrike(g) {
   for (let i = 0; i < 10; i++) fxBurst(g, g.cam.x + rand(0, VIEW_W), GROUND_Y, { n: 3, jx: 20, colors: ['#3a3040', '#5a5060', '#7a6a50', '#9a8a70'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 220], life: [0.4, 0.8], grav: 700 });
   addShake(g, 12);
   Sfx.quake();
+  propQuake(g);                // Lavaspalten brechen sofort auf (js/arena.js)
 }
 
 /* ---------- Seuche (Ereignis): jeder Gefallene hinterlässt eine kleine Giftlache ----------

@@ -1560,6 +1560,152 @@ const Render = (() => {
     }
   }
 
+  /* Arena-Objekte (js/arena.js) hinter den Figuren. warnOnly: nur Vorwarnungen (über Nebel und Albdruck):
+     Warnband der stürzenden Säule, Lunte des Fasses, Glühen der Lavaspalte */
+  function drawProps(c, g, t, warnOnly = false) {
+    const G = GROUND_Y, blink = Math.floor(t * 12) % 2;
+    for (const o of g.props) {
+      switch (o.id) {
+        case 'column': {
+          const C = PROP.column;
+          if (o.state === 'fall') {
+            const q = o.fallT / C.fall, hot = !!blink || q > 0.6;
+            outlineRing(c, o.x + o.dir * C.len / 2, G, C.len / 2, hot ? '#ffb35a' : '#c84a1a', q, hot);
+          }
+          if (warnOnly) break;
+          if (o.state === 'down') {        // Trümmer liegen in Fallrichtung, dann zerfallen sie
+            const a = clamp((C.rubble - o.downT) / 0.6, 0, 1);
+            c.save(); c.globalAlpha *= stepA(a);
+            for (const [k, h, w] of [[0.08, 26, 40], [0.42, 22, 44], [0.78, 18, 34]]) {
+              const x = snap(o.x + o.dir * C.len * k - w / 2);
+              box(c, x - 2, G - h - 2, w + 4, h + 2, INK);
+              box(c, x, G - h, w, h, '#7a6a5e');
+              box(c, x, G - h, w, 4, '#a89888');
+              box(c, x + 6, G - h + 8, w - 14, 2, '#4a3e36');
+            }
+            c.restore();
+            break;
+          }
+          const ang = o.state === 'fall' ? o.dir * (Math.PI / 2) * Math.pow(Math.min(1, o.fallT / C.fall), 2)
+            : Math.sin(t * 38) * o.wob * 0.08;
+          c.save();
+          c.translate(snap(o.x), G);
+          c.rotate(ang);
+          drawColumnShape(c, o.hits);
+          c.restore();
+          break;
+        }
+        case 'thorns': {
+          if (warnOnly) break;
+          const hw = PROP.thorns.w / 2, hs = [18, 26, 22, 30, 20, 24];
+          const bx = (i) => o.x - hw + 10 + i * ((hw * 2 - 20) / 5);
+          for (let i = 0; i < 6; i++) pixEllipse(c, bx(i), G - hs[i] / 2, 14, hs[i] / 2 + 2, INK);
+          for (let i = 0; i < 6; i++) {
+            const x = bx(i), h = hs[i];
+            pixEllipse(c, x, G - h / 2, 12, h / 2, i % 2 ? '#2a3a1a' : '#33461e');
+            pixEllipse(c, x - 3, G - h + 6, 6, 4, '#4a6a2a');
+            box(c, x - 14, G - h / 2 - 2, 4, 2, '#d8d0a0');      // Dornen
+            box(c, x + 10, G - h + 6, 4, 2, '#d8d0a0');
+            box(c, x - 2, G - h - 2, 2, 4, '#d8d0a0');
+          }
+          box(c, snap(o.x) - 8, G - 20, 4, 4, '#a01818');          // Beeren
+          box(c, snap(o.x) + 22, G - 14, 4, 4, '#a01818');
+          break;
+        }
+        case 'quicksand': {
+          if (warnOnly) break;
+          const hw = PROP.quicksand.w / 2;
+          pixEllipse(c, o.x, G + 2, hw, 9, INK);
+          pixEllipse(c, o.x, G + 2, hw - 2, 8, '#2a2418');
+          pixEllipse(c, o.x, G + 1, hw - 12, 6, '#4a3e2a');
+          pixEllipse(c, o.x, G + 1, hw - 30, 4, '#5a4c32');
+          for (let i = 0; i < 5; i++) {      // Strudel: Schlieren kreisen langsam
+            const a = t * 0.9 + i * 1.26, r = (hw - 18) * (0.4 + 0.12 * i);
+            box(c, snap(o.x + Math.cos(a) * r) - 4, snap(G + 1 + Math.sin(a) * 4), 8, 2, i % 2 ? '#6a5a3a' : '#3a3020');
+          }
+          const b = (t * 1.3 + o.x * 0.01) % 1;   // eine Blase steigt und platzt
+          if (b < 0.7) pixEllipse(c, o.x + 20 * Math.sin(o.x + Math.floor(t * 1.3 + o.x * 0.01)), G - 2, 2 + b * 4, 1 + b * 3, '#8a7a4a');
+          break;
+        }
+        case 'keg': {
+          const K = PROP.keg;
+          if (o.fuse > 0) {
+            outlineRing(c, o.x, G, K.r, '#ff7a2a', 1 - o.fuse / (o.fuseMax || K.fuse), !!blink);
+            glow(c, L.fireGlow, o.x + 2, G - 40, 40, 40, blink ? 1 : 0.5);
+          }
+          if (warnOnly) break;
+          if (o.state === 'roll') {          // rollt: liegend, man sieht den Boden mit den Reifen
+            const X = snap(o.x), Y = G - 16, a = o.spin / 16;
+            pixEllipse(c, X, Y, 16, 16, INK);
+            pixEllipse(c, X, Y, 14, 14, '#6a3e1c');
+            pixEllipse(c, X, Y, 10, 10, '#4a4a52');
+            pixEllipse(c, X, Y, 8, 8, '#7a4a22');
+            for (const d of [0, Math.PI / 2]) {
+              box(c, snap(X + Math.cos(a + d) * 6) - 2, snap(Y + Math.sin(a + d) * 6) - 2, 4, 4, '#3a2210');
+              box(c, snap(X - Math.cos(a + d) * 6) - 2, snap(Y - Math.sin(a + d) * 6) - 2, 4, 4, '#3a2210');
+            }
+            break;
+          }
+          const X = snap(o.x);
+          box(c, X - 15, G - 34, 30, 34, INK);
+          box(c, X - 13, G - 32, 26, 32, '#7a4a22');
+          box(c, X - 13, G - 32, 4, 32, '#9a6a32');
+          box(c, X + 5, G - 32, 4, 32, '#5a3418');
+          box(c, X - 14, G - 28, 28, 4, '#4a4a52');
+          box(c, X - 14, G - 10, 28, 4, '#4a4a52');
+          box(c, X - 5, G - 22, 10, 8, '#2a1a0e');          // Brandzeichen
+          box(c, X - 3, G - 20, 6, 4, '#c83a14');
+          box(c, X + 2, G - 40, 2, 6, '#c8b890');           // Lunte
+          if (o.fuse > 0) box(c, X + 1, G - 42, 4, 4, blink ? '#ffffff' : '#ffd34a');
+          break;
+        }
+        case 'fissure': {
+          const F = PROP.fissure, hw = F.w / 2;
+          if (o.warn > 0) {
+            const q = 1 - o.warn / F.warn, hot = !!blink || q > 0.7;
+            outlineRing(c, o.x, G, hw + 10, hot ? '#ffb35a' : '#c84a1a', q, hot);
+            glow(c, L.fireGlow, o.x, G - 4, F.w * 1.8, 34, 0.4 + q * 0.6);
+          }
+          if (warnOnly) break;
+          const hot = o.open > 0;
+          glow(c, L.fireGlow, o.x, G - 4, F.w * 1.4, 26, hot ? 0.9 : 0.25 + 0.1 * Math.sin(t * 3 + o.x));
+          for (const [dx, w, dy] of [[-hw, 14, 0], [-hw + 12, 12, 2], [-hw + 22, 16, 0], [-6, 14, 2], [6, 14, 0], [18, 12, 2], [hw - 14, 14, 0]]) {
+            box(c, snap(o.x + dx) - 2, G - 2 + dy, w + 4, 6, INK);          // gezackter Riss im Boden
+            box(c, snap(o.x + dx), G + dy, w, 2, hot ? '#ffe080' : blink && o.warn > 0 ? '#ffb35a' : '#a8341a');
+          }
+          if (hot) {        // Glut schießt hoch
+            const q = 1 - o.open / F.open, hh = snap(96 * Math.min(1, (1 - q) * 3) * (0.8 + 0.2 * Math.sin(t * 30)));
+            glow(c, L.fireGlow, o.x, G - hh / 2, F.w * 2, hh + 50, 1);
+            box(c, o.x - hw + 6, G - hh, F.w - 12, hh, '#ff5a1e');
+            box(c, o.x - hw + 14, G - hh + 8, F.w - 28, Math.max(0, hh - 8), '#ffa030');
+            box(c, o.x - 6, G - hh + 18, 12, Math.max(0, hh - 18), '#ffe080');
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  // Wankende Säule im eigenen Koordinatensystem (Fußpunkt 0/0); cracks = bisherige Tritte
+  function drawColumnShape(c, cracks) {
+    box(c, -24, -16, 48, 16, INK);
+    box(c, -22, -14, 44, 14, '#6a5a50');
+    box(c, -22, -14, 44, 2, '#8a7a6e');
+    box(c, -16, -150, 32, 136, INK);
+    box(c, -14, -148, 28, 134, '#7a6a5e');
+    box(c, -14, -148, 6, 134, '#9a8a7c');
+    box(c, 6, -148, 4, 134, '#5e5046');
+    for (let y = -136; y < -20; y += 28) box(c, -14, y, 28, 2, '#5e5046');   // Fugen der Trommeln
+    box(c, -24, -162, 48, 14, INK);
+    box(c, -22, -160, 44, 10, '#6a5a50');
+    box(c, -22, -160, 44, 2, '#8a7a6e');
+    box(c, -10, -172, 12, 12, '#5e5046');                                      // Rest des Gebälks
+    box(c, -2, -110, 4, 10, '#5a1a14');                                       // alter Blutfleck
+    if (cracks > 0) {                                                         // nach dem ersten Tritt: ein klaffender Riss
+      for (const [x, y] of [[-12, -96], [-8, -90], [-4, -84], [-6, -78], [-2, -72], [2, -66], [0, -60]]) box(c, x, y, 4, 6, '#2a201c');
+    }
+  }
+
   function drawPincer(c, g, t) {
     const pc = g.pincer, fx = g.pincerFx;
     if (pc) {   // Warnkreise wie bei den Gefahrenzonen, aber rot und unter den Angreifern mitwandernd
@@ -3790,6 +3936,7 @@ const Render = (() => {
     drawMerchant(c, g, t);
     drawCoins(c, g, t);
     drawAshes(c, g, t);
+    drawProps(c, g, t);
     drawHazards(c, g, t);
     drawAltar(c, g, t);
     drawPincer(c, g, t);
@@ -3807,6 +3954,7 @@ const Render = (() => {
       drawEventFog(c, g, t, camX, lb);
       wset(c);
       drawHazards(c, g, t, true);     // Ankündigungen bleiben im Nebel sichtbar
+      drawProps(c, g, t, true);
       drawAltar(c, g, t);
       drawAshes(c, g, t);
       drawPincer(c, g, t);
@@ -3817,6 +3965,7 @@ const Render = (() => {
       drawTerror(c, g, tk);
       wset(c);
       drawHazards(c, g, t, true);
+      drawProps(c, g, t, true);
       drawAltar(c, g, t);
       drawPincer(c, g, t);
       drawProjectiles(c, g, t);
@@ -4417,6 +4566,16 @@ const Render = (() => {
     screen.translate(-view.camX + view.shx * 2, view.shy * 2);
     for (const e of g.enemies) drawEnemyOverlay(screen, e, t, g);
     if (g.altar && !g.altar.used && !(g.altar.sinkT > 0)) text(screen, tr('hud.altar'), g.altar.x, GROUND_Y - 74, { scale: 1, color: '#ff6a5a' });
+    // Arena-Objekte: zu Wellenbeginn steht kurz ihr Name über ihnen
+    if (g.propLabelT > 0 && g.props.length) {
+      screen.save();
+      screen.globalAlpha = stepA(Math.min(1, g.propLabelT / 0.6));
+      for (const o of g.props) {
+        if (o.id === 'column' && o.state !== 'stand') continue;
+        text(screen, tr('prop.' + o.id), o.x, GROUND_Y - (o.id === 'column' ? 186 : o.id === 'keg' ? 58 : 46), { scale: 1, color: '#ffd9a0' });
+      }
+      screen.restore();
+    }
     drawBossOverlay(screen, g, t);
     // Händler und Tor: Aufforderung direkt davor; unter dem Mauszeiger leuchten sie und nennen den Klick
     const live = g.state === 'PLAYING' && !g.player.dead;

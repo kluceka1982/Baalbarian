@@ -1,0 +1,417 @@
+'use strict';
+
+/* =========================================================
+   Zufall in den Wellen, Paket (d) (docs/zufalls-wellen.md §5): Arena-Objekte
+   Ab Welle 3 würfelt startWave Objekte des Reichs an zufällige Stellen (g.props):
+     column    – Wankende Säule (Blutruinen): zwei Tritte oder ein Erdspalter werfen sie um
+     thorns    – Dornenhecke (Finsterwald): wer hineingeschleudert wird, bleibt hängen
+     quicksand – Treibsand (Totenmoor): verlangsamt, Hineingetretene stecken fest
+     keg       – Pulverfass (Schwarze Stollen): ein Tritt lässt es rollen, Feuer zündet es
+     fissure   – Lavaspalte (Höllengemäuer): bricht regelmäßig auf
+   In der Hölle kommen zur Lavaspalte Objekte der früheren Reiche. Nie in Bosswellen.
+   Stufenwerte in NG_PLUS[n].waves: props, propsHurt, propsFoes (js/config.js).
+   Ein Kill durch ein Objekt ist ein Umgebungs-Kill (killEnemy(g, e, 'prop'), +50 % Punkte).
+   Texte: prop.*, fx.prop.*, fx.mired in js/i18n.js
+   ========================================================= */
+
+/* from = erste Welle, near/gap/edge = Abstand zum Barbaren, zueinander, zum Arenarand (px),
+   fling = ab diesem Rückstoß (px/s) gilt ein Körper als geschleudert, score = Punkteaufschlag des Umgebungs-Kills,
+   label = so lange (s) nach der Wellenankündigung steht der Name über dem Objekt.
+   Schaden an Gegnern als Anteil ihres Lebens (foe, Champions elite), am Barbaren dmg × Wellenschaden × propsHurt.
+   column: kicks = Tritte bis zum Sturz, fall = Fallzeit (s), len = Länge am Boden, stun = Betäubung, rubble = Liegezeit
+   thorns: w = Breite, hold = Festhängen (s), slow = Tempo beim Durchqueren, cd = Abklingzeit je Körper
+   quicksand: w = Breite, slow = Tempo darin, roll = Faktor auf die Rolle, hold = Festhängen Hineingetretener (s)
+   keg: roll = Rolltempo, rollMax = längste Rollzeit, r = Explosionsradius, fuse = Lunte bei Feuer, chain = Lunte
+        in der Kettenreaktion, kb = Rückstoß
+   fissure: w = Breite, every = Abstand des Aufbrechens (s; im Albtraum jeder zweite Herzschlag), warn = Vorwarnung,
+            open = so lange steht die Glut, burn = Brand am Barbaren (s, dps) */
+const PROP = {
+  from: 3, near: 300, gap: 250, edge: 120, fling: 90, score: 1.5, label: 3,
+  column: { kicks: 2, fall: 0.6, len: 160, foe: 1, elite: 0.6, dmg: 18, stun: 1.2, rubble: 3 },
+  thorns: { w: 96, foe: 0.25, elite: 0.15, dmg: 6, hold: 0.6, slow: 0.7, cd: 0.8 },
+  quicksand: { w: 140, slow: 0.5, roll: 0.6, hold: 1.5 },
+  keg: { roll: 420, rollMax: 1.6, r: 80, fuse: 0.8, chain: 0.25, foe: 0.8, elite: 0.5, dmg: 18, kb: 340 },
+  fissure: { w: 70, every: [6, 8], warn: 1, open: 0.6, foe: 0.3, elite: 0.18, dmg: 12, burn: 2.5, dps: 3 },
+};
+const PROP_REALM = { ruins: 'column', forest: 'thorns', swamp: 'quicksand', cave: 'keg', hell: 'fissure' };
+const PROP_IDS = ['column', 'thorns', 'quicksand', 'keg', 'fissure'];
+// Breite am Boden (für Abstände, Portale und Kontakt)
+const propW = (o) => ({ column: 32, thorns: PROP.thorns.w, quicksand: PROP.quicksand.w, keg: 30, fissure: PROP.fissure.w }[o.id]);
+
+// ?prop=keg bzw. ?prop=column,thorns: diese Objekte in jeder Welle, auch außerhalb ihres Reichs (zählt nicht für Rekorde)
+const START_PROP = (() => {
+  const v = new URLSearchParams(location.search).get('prop');
+  const list = v ? [...new Set(v.split(','))].filter((id) => PROP_IDS.includes(id)) : [];
+  return list.length ? list : null;
+})();
+
+/* ---------- Würfeln (startWave) ---------- */
+function rollProps(n, g) {
+  if (g.stage !== 'wave' || g.boss) return [];
+  const W = ngOf(g.ng).waves;
+  let k = W.props[0] + ((Math.random() * (W.props[1] - W.props[0] + 1)) | 0);
+  let ids;
+  if (START_PROP) {
+    k = Math.max(k, START_PROP.length);
+    ids = Array.from({ length: k }, (_, i) => START_PROP[i % START_PROP.length]);
+  } else {
+    if (n < PROP.from) return [];
+    const b = biomeFor(n).id;
+    // Höllengemäuer: die Lavaspalte und dazu Objekte der früheren Reiche (wie die Gegner dort)
+    if (b === 'hell') ids = ['fissure', ...Array.from({ length: k }, () => pick(['column', 'thorns', 'quicksand', 'keg']))];
+    else ids = Array.from({ length: k }, () => PROP_REALM[b] || 'column');
+  }
+  const p = g.player, out = [];
+  for (const id of ids) {
+    for (let tries = 0; tries < 60; tries++) {
+      const x = rand(Arena.l + PROP.edge, Arena.r - PROP.edge);
+      if (Math.abs(x - p.x) < PROP.near || out.some((o) => Math.abs(o.x - x) < PROP.gap)) continue;
+      out.push(newProp(id, x));
+      break;
+    }
+  }
+  return out;
+}
+
+function newProp(id, x) {
+  const o = { id, x, t: 0, dead: false };
+  if (id === 'column') Object.assign(o, { state: 'stand', hits: 0, wob: 0, dir: 1, fallT: 0, downT: 0 });
+  if (id === 'keg') Object.assign(o, { state: 'idle', vx: 0, rollT: 0, fuse: 0, spin: 0 });
+  if (id === 'fissure') Object.assign(o, { cd: rand(2, PROP.fissure.every[0]), warn: 0, open: 0, hit: null });
+  return o;
+}
+
+// Wellenende: was übrig ist, versinkt in Staub
+function clearProps(g) {
+  for (const o of g.props) {
+    fxBurst(g, o.x, GROUND_Y - 6, { n: 12, jx: propW(o) / 2, colors: ['#3a3040', '#5a5060', '#7a6a50'], angle: -Math.PI / 2, spread: 1, speed: [20, 80], life: [0.4, 0.8], grav: -20, ground: false });
+  }
+  g.props = [];
+}
+
+// Portal fällt in ein Objekt: zur Seite rücken (zum nächsten Rand des Objekts)
+function propClear(g, x) {
+  for (const o of g.props) {
+    const hw = propW(o) / 2 + 24;
+    if (Math.abs(x - o.x) >= hw) continue;
+    const l = o.x - hw, r = o.x + hw;
+    x = (x - l < r - x && l > Arena.l + 30) || r > Arena.r - 30 ? l : r;
+  }
+  return clamp(x, Arena.l + 30, Arena.r - 30);
+}
+
+/* ---------- Schaden ---------- */
+const propFoes = (g) => !!ngOf(g.ng).waves.propsFoes;
+const propDmg = (g, base) => Math.max(1, Math.round(base * g.diff.dmg * ngOf(g.ng).waves.propsHurt));
+
+// Treffer an einem Gegner; Rückgabe: erschlagen?
+function propHit(g, e, id, kb, dir, staggerT) {
+  const P = PROP[id];
+  const dmg = Math.max(1, Math.round(e.maxHp * (e.elite ? P.elite : P.foe)));
+  const killed = e.takeHit(dmg, kb, dir, staggerT, 'prop');
+  const tt = trait(e);
+  if (tt && tt.onHit) tt.onHit(e, g, 'prop');
+  affixDo(e, 'onHit', g, 'prop');
+  fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(dmg), '#ffcf6a', 15, 0.7);
+  if (killed) { e.propKill = id; killEnemy(g, e, 'prop'); }
+  return killed;
+}
+
+// Schaden am Barbaren, der gerade von einem Treffer geschleudert wird (seine Unverwundbarkeit läuft schon):
+// zählt trotzdem, nur Rolle, Wirbel, Erdspalter und Gottmodus schützen
+function propHurtPlayer(g, n) {
+  const p = g.player;
+  if (p.dead || Dev.god || p.whirl || p.smashInvuln || p.dodgeInvuln) return;
+  Stats.hurt(Math.min(n, p.hp));
+  p.hp -= n;
+  p.calmT = 0;
+  g.waveDamaged = true;
+  g.hurtFlash = Math.max(g.hurtFlash, 0.3);
+  fxText(g, p.x, p.y - 100, '−' + fmtInt(n), '#ff5a4a', 18, 0.8);
+  if (p.hp <= 0 && !cheatDeath(g)) playerDie(g);
+}
+
+/* ---------- Auslöser von außen ---------- */
+// Tritt (Barbar oder Schattenbarbar): a = laufender Angriff (jedes Objekt nur einmal je Tritt)
+function propKick(g, box, dir, a) {
+  if (!g.props.length) return;
+  a.props = a.props || new Set();
+  for (const o of g.props) {
+    if (o.dead || a.props.has(o)) continue;
+    const hw = propW(o) / 2;
+    if (o.x + hw < box.x - 8 || o.x - hw > box.x + box.w + 8) continue;
+    if (o.id === 'column' && o.state === 'stand') {
+      a.props.add(o);
+      columnKicked(g, o, dir);
+    } else if (o.id === 'keg' && o.state !== 'roll') {
+      a.props.add(o);
+      kegRoll(g, o, dir);
+    }
+  }
+}
+
+// Erdspalter: Säulen stürzen vom Barbaren weg, Fässer rollen davon
+function propSmash(g, p, rad) {
+  for (const o of g.props) {
+    if (o.dead || Math.abs(o.x - p.x) - propW(o) / 2 > rad) continue;
+    const dir = o.x >= p.x ? 1 : -1;
+    if (o.id === 'column' && o.state === 'stand') columnFall(g, o, dir);
+    else if (o.id === 'keg' && o.state !== 'roll') kegRoll(g, o, dir);
+  }
+}
+
+// Feuer an Stelle x im Radius r: Fässer fangen Feuer. by = 'foe' (Feuer eines Gegners: zündet nur, wenn propsFoes),
+// 'chain' (Explosion eines Fasses: kurze Lunte) oder 'world' (Barbar, Blitz, Zwischenfälle)
+function propFire(g, x, r, by) {
+  if (!g.props || !g.props.length || (by === 'foe' && !propFoes(g))) return;
+  for (const o of g.props) {
+    if (o.dead || o.id !== 'keg' || o.fuse > 0 || Math.abs(o.x - x) > r + 14) continue;
+    kegLight(g, o, by === 'chain' ? PROP.keg.chain : PROP.keg.fuse);
+  }
+}
+
+// Erdbeben (Ereignis): alle Lavaspalten brechen sofort auf
+function propQuake(g) {
+  for (const o of g.props) if (o.id === 'fissure' && !o.warn && !o.open) o.warn = 0.15;
+}
+
+/* ---------- Wankende Säule ---------- */
+function columnKicked(g, o, dir) {
+  o.hits++;
+  o.wob = 0.5; o.dir = dir;
+  fxBurst(g, o.x, GROUND_Y - 60, { n: 10, jx: 12, jy: 40, colors: ['#8a7a6a', '#5a4e44', '#b8a890'], angle: -Math.PI / 2, spread: 2, speed: [40, 140], life: [0.3, 0.6], grav: 700 });
+  if (o.hits >= PROP.column.kicks) columnFall(g, o, dir);
+  else Sfx.propCreak();
+}
+
+function columnFall(g, o, dir) {
+  o.state = 'fall'; o.dir = dir; o.fallT = 0;
+  Sfx.propCreak();
+}
+
+function columnImpact(g, o) {
+  const C = PROP.column, p = g.player;
+  o.state = 'down'; o.downT = 0;
+  const x0 = Math.min(o.x, o.x + o.dir * C.len), x1 = Math.max(o.x, o.x + o.dir * C.len);
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || e.x + e.w / 2 < x0 || e.x - e.w / 2 > x1) continue;
+    if (!propHit(g, e, 'column', 200, o.dir, 0.4)) e.stun(C.stun);
+  }
+  if (!p.dead && p.x + p.w / 2 > x0 && p.x - p.w / 2 < x1 && p.y > GROUND_Y - 70) {
+    damagePlayer(g, propDmg(g, C.dmg), o.x, { unblockable: true });
+  }
+  douseAshes(g, x0, x1);      // Trümmerstaub löscht Aschehäufchen
+  for (let x = x0; x < x1; x += 24) fxBurst(g, x, GROUND_Y - 6, { n: 4, jx: 12, colors: ['#8a7a6a', '#5a4e44', '#b8a890', '#3a3040'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 240], life: [0.4, 0.9], grav: 700 });
+  addShake(g, 10);
+  Sfx.propCrash();
+}
+
+/* ---------- Pulverfass ---------- */
+function kegRoll(g, o, dir) {
+  o.state = 'roll'; o.vx = dir * PROP.keg.roll; o.rollT = 0;
+  Sfx.kegRoll();
+}
+
+function kegLight(g, o, fuse) {
+  o.fuse = o.fuseMax = fuse;
+  if (o.state === 'idle') o.state = 'lit';
+  Sfx.fuse();
+}
+
+function kegBlast(g, o) {
+  const K = PROP.keg;
+  o.dead = true;
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || Math.abs(e.x - o.x) - e.w / 2 > K.r) continue;
+    propHit(g, e, 'keg', K.kb, e.x >= o.x ? 1 : -1, 0.6);
+  }
+  // trifft den Barbaren im Radius (unblockbar, die Rolle schützt); zündet weitere Fässer (propFire über explode)
+  explode(g, o.x, K.r, propDmg(g, K.dmg), ['#ffd34a', '#ff7a2a', '#ffffff', '#c83a14'], undefined, 'chain');
+}
+
+/* ---------- je Schritt (js/game.js updateWorld) ---------- */
+function updateProps(g, dt) {
+  const p = g.player;
+  if (!g.props.length) return;
+  g.propLabelT = Math.max(0, (g.propLabelT || 0) - (g.waveIntroT > 0 ? 0 : dt));
+  const live = g.stage === 'wave' && !g.boss && g.waveIntroT <= 0 && !g.gate && !p.dead;
+  for (const o of g.props) {
+    if (o.dead) continue;
+    o.t += dt;
+    const hw = propW(o) / 2;
+    const over = (x, w) => Math.abs(x - o.x) < hw + w / 2;
+    switch (o.id) {
+      case 'column': updateColumn(g, o, dt); break;
+      case 'thorns':
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.y < GROUND_Y - 40 || !over(e.x, e.w * 0.5)) continue;
+          setMire(e, PROP.thorns.slow);
+          if (Math.abs(e.kbVx) > PROP.fling && !(e.propCd > 0)) {   // hineingeschleudert: aufgespießt
+            e.propCd = PROP.thorns.cd;
+            const dir = Math.sign(e.kbVx) || 1;
+            thornFx(g, e.x, e.y - e.h * 0.4);
+            if (!propHit(g, e, 'thorns', 0, dir, PROP.thorns.hold)) e.kbVx = 0;
+          }
+        }
+        if (!p.dead && p.y > GROUND_Y - 40 && over(p.x, p.w * 0.5)) {
+          setMire(p, PROP.thorns.slow);
+          if (Math.abs(p.kbVx) > PROP.fling && !(p.propCd > 0)) {
+            p.propCd = PROP.thorns.cd;
+            p.kbVx = 0;
+            p.landT = Math.max(p.landT, PROP.thorns.hold);
+            thornFx(g, p.x, p.y - 40);
+            fxText(g, p.x, p.y - 124, tr('fx.prop.thorns'), '#9ad84a', 13, 0.8);
+            propHurtPlayer(g, propDmg(g, PROP.thorns.dmg));
+          }
+        }
+        break;
+      case 'quicksand': {
+        const Q = PROP.quicksand;
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.y < GROUND_Y - 4 || !over(e.x, e.w * 0.3)) continue;
+          setMire(e, Q.slow);
+          if (Math.abs(e.kbVx) > PROP.fling && !(e.propCd > 0)) {   // hineingetreten: steckt fest
+            e.propCd = Q.hold + 0.5;
+            e.kbVx = 0;
+            e.stagger(Q.hold);
+            e.mired = Q.hold;
+            mudFx(g, e.x);
+            fxText(g, e.x, e.y - e.h - 30, tr('fx.mired'), '#b8a878', 14, 1.0);
+            Sfx.squelch();
+          }
+        }
+        if (!p.dead && p.onGround && over(p.x, p.w * 0.3)) setMire(p, Q.slow);
+        // Aschehäufchen versinken
+        for (const a of g.ashes) {
+          if (a.dead || !a.rise || Math.abs(a.x - o.x) > hw) continue;
+          a.dead = true;
+          mudFx(g, a.x);
+          Sfx.squelch();
+        }
+        break;
+      }
+      case 'keg': updateKeg(g, o, dt); break;
+      case 'fissure': updateFissure(g, o, dt, live); break;
+    }
+  }
+  // Feuerquellen zünden Fässer: Feuersäule, Glutkrater, Glutspur, Blitz, Lavaflut
+  if (g.props.some((o) => o.id === 'keg' && !o.dead && !(o.fuse > 0))) {
+    for (const h of g.hazards) {
+      if (h.kind === 'pillar' && h.lit) propFire(g, h.x, HAZARD.pillar.w / 2, h.src ? 'foe' : 'world');
+      else if (h.kind === 'crater') propFire(g, h.x, CRATER.w / 2, 'world');
+      else if (h.kind === 'ember') propFire(g, h.x, AFFIX.blazing.w / 2, 'foe');
+      else if (h.kind === 'bolt' && h.struck) propFire(g, h.x, BOLT.r, 'world');
+      else if (h.kind === 'lava' && h.w > 0) {
+        const edge = h.side < 0 ? Arena.l + h.w * ARENA_W : Arena.r - h.w * ARENA_W;
+        for (const o of g.props) if (o.id === 'keg' && !o.dead && !(o.fuse > 0) && (h.side < 0 ? o.x < edge : o.x > edge)) kegLight(g, o, PROP.keg.fuse);
+      }
+    }
+  }
+  for (const e of g.enemies) if (e.propCd > 0) e.propCd -= dt;
+  if (p.propCd > 0) p.propCd -= dt;
+  g.props = g.props.filter((o) => !o.dead);
+}
+
+// verlangsamt (Hecke, Treibsand): wirkt einen kurzen Moment, solange man darin steht
+function setMire(o, k) {
+  if (!(o.mireT > 0)) o.mireK = 1;
+  o.mireT = 0.1;
+  o.mireK = Math.min(o.mireK, k);
+}
+
+function updateColumn(g, o, dt) {
+  const C = PROP.column;
+  o.wob = Math.max(0, o.wob - dt);
+  if (o.state === 'stand') {
+    // Albtraum: Ansturm und Schildstoß werfen die Säule um – in Laufrichtung
+    if (propFoes(g)) {
+      for (const e of g.enemies) {
+        if (e.dead || Math.abs(e.x - o.x) > e.w / 2 + 16) continue;
+        if (e.state === 'charge' || (e.state === 'attack' && e.special === 'bash')) { columnFall(g, o, e.facing); break; }
+      }
+    }
+  } else if (o.state === 'fall') {
+    o.fallT += dt;
+    if (o.fallT >= C.fall) columnImpact(g, o);
+  } else {
+    o.downT += dt;
+    if (o.downT >= C.rubble) o.dead = true;
+  }
+}
+
+function updateKeg(g, o, dt) {
+  const K = PROP.keg;
+  if (o.fuse > 0) {
+    o.fuse -= dt;
+    if (Math.random() < dt * 30) fxBurst(g, o.x + 4, GROUND_Y - 34, { n: 1, colors: ['#ffe080', '#ffb35a', '#ffffff'], angle: -Math.PI / 2, spread: 1.4, speed: [30, 90], life: [0.15, 0.3], size: [1, 2], grav: 200, add: true, ground: false });
+    if (o.fuse <= 0) { kegBlast(g, o); return; }
+  }
+  if (o.state !== 'roll') return;
+  o.rollT += dt;
+  o.x += o.vx * dt;
+  o.spin += o.vx * dt;
+  if (Math.random() < dt * 20) dust(g, o.x);
+  let hit = o.x < Arena.l + 20 || o.x > Arena.r - 20 || o.rollT >= K.rollMax;
+  if (!hit) {
+    for (const e of g.enemies) {
+      if (e.dead || e.ghost || e.y < GROUND_Y - 30 || Math.abs(e.x - o.x) > e.w / 2 + 14) continue;
+      hit = true; break;
+    }
+  }
+  if (hit) { o.x = clamp(o.x, Arena.l + 20, Arena.r - 20); kegBlast(g, o); }
+}
+
+function updateFissure(g, o, dt, live) {
+  const F = PROP.fissure, p = g.player;
+  if (o.open > 0) {
+    o.open -= dt;
+    // wer jetzt darüber steht (oder hineingetreten wird), brennt – jeder nur einmal je Aufbrechen
+    const hw = F.w / 2;
+    for (const e of g.enemies) {
+      if (e.dead || e.ghost || o.hit.has(e) || e.y < GROUND_Y - 30 || Math.abs(e.x - o.x) > hw + e.w * 0.25) continue;
+      o.hit.add(e);
+      fireFx(g, e.x, e.y - e.h * 0.4);
+      for (const a of g.ashes) if (!a.dead && a.rise && Math.abs(a.x - o.x) < hw + 10) riseAsh(g, a, true);
+      propHit(g, e, 'fissure', 160, e.x >= o.x ? 1 : -1, 0.5);
+    }
+    if (!p.dead && !o.hit.has(p) && p.y > GROUND_Y - 40 && Math.abs(p.x - o.x) < hw + p.w * 0.25) {
+      o.hit.add(p);
+      if (damagePlayer(g, propDmg(g, F.dmg), o.x, { unblockable: true }) === 'hit') afflict(g, 'fire', F.burn, F.dps);
+    }
+    if (Math.random() < dt * 60) fxBurst(g, o.x + rand(-hw, hw), GROUND_Y - rand(0, 90), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [80, 220], life: [0.2, 0.5], size: [1.5, 3], grav: -100, add: true, ground: false });
+    if (o.open <= 0) { o.open = 0; o.cd = rand(F.every[0], F.every[1]); }
+    return;
+  }
+  if (o.warn > 0) {
+    o.warn -= dt;
+    if (Math.random() < dt * 20) fxBurst(g, o.x + rand(-F.w / 2, F.w / 2), GROUND_Y - 2, { n: 1, colors: ['#ffb35a', '#ff7a2a'], angle: -Math.PI / 2, spread: 0.5, speed: [30, 90], life: [0.2, 0.4], size: [1, 2], grav: 100, add: true, ground: false });
+    if (o.warn <= 0) {
+      o.warn = 0; o.open = F.open; o.hit = new Set();
+      for (const a of g.ashes) if (!a.dead && a.rise && Math.abs(a.x - o.x) < F.w / 2 + 10) riseAsh(g, a, true);   // Asche steht sofort auf
+      addShake(g, 4);
+      Sfx.pillar();
+    }
+    return;
+  }
+  if (!live) return;
+  if (ngOf(g.ng).dream) {
+    // Albtraum: auf jeden zweiten Herzschlag (die ungeraden – nicht mit dem Albdruck auf Schlag 0)
+    const c = TIER_BEAT * 2, ph = (((g.time + F.warn - TIER_BEAT) % c) + c) % c;
+    if (o.beatPrev !== undefined && ph < o.beatPrev) { o.warn = F.warn; Sfx.rumble(); }
+    o.beatPrev = ph;
+    return;
+  }
+  o.cd -= dt;
+  if (o.cd <= 0) { o.warn = F.warn; Sfx.rumble(); }
+}
+
+function thornFx(g, x, y) {
+  fxBurst(g, x, y, { n: 12, jx: 10, jy: 12, colors: ['#9ad84a', '#4a6a2a', '#a01818', '#e8ffb0'], angle: -Math.PI / 2, spread: 2.4, speed: [40, 180], life: [0.2, 0.5], size: [1, 2.4], grav: 500 });
+  Sfx.thorn();
+}
+function mudFx(g, x) {
+  fxBurst(g, x, GROUND_Y - 4, { n: 16, jx: 14, colors: ['#4a3e2a', '#6a5a3a', '#2a2418', '#8a7a4a'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 200], life: [0.3, 0.7], grav: 800 });
+}
+function fireFx(g, x, y) {
+  fxBurst(g, x, y, { n: 14, jx: 10, jy: 16, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 1.2, speed: [40, 160], life: [0.3, 0.6], size: [1.5, 3], grav: -80, add: true, ground: false });
+}

@@ -20,7 +20,7 @@ const STATS_COUNTERS = [
   // Aschenacht (Hart) und Baals Traum (Albtraum), seit v0.7.0
   'ashRisen', 'ashDoused', 'boltKills', 'pincers', 'pulses', 'shadows', 'tainted',
   // Champion-Affixe, seit v0.7.2; Zwischenfälle und Baals Wette, seit v0.7.3
-  'affixChamps', 'incidents', 'wraiths', 'wagers', 'wagersWon',
+  'affixChamps', 'incidents', 'wraiths', 'wagers', 'wagersWon', 'propKills',
 ];
 // Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner
 const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills'];
@@ -328,6 +328,7 @@ const STATS_TABS = [
       { id: 'wraiths', val: (S) => S.c.wraiths },
       { id: 'wagers', val: (S) => S.c.wagers },
       { id: 'wagersWon', val: (S) => S.c.wagersWon },
+      { id: 'propKills', val: (S) => S.c.propKills },
     ] },
     { col: 1, group: 'blood', rows: [
       { id: 'boons', val: (S) => S.c.boons },

@@ -130,7 +130,7 @@ const Checkpoint = {
     g.score = s.score; g.wave = s.wave; g.kills = s.kills; g.bestMult = s.bestMult; g.perfectBlocks = s.perfectBlocks;
     g.runId = s.runId; g.runName = s.runName; g.runTime = s.runTime;
     g.bossesSlain = s.bossesSlain;
-    g.eventBag = s.eventBag; g.eventWave = s.eventWave; g.eventCount = {}; g.forceEvent = null; g.incident = null; g.altar = null; g.wager = null;
+    g.eventBag = s.eventBag; g.eventWave = s.eventWave; g.eventCount = {}; g.forceEvent = null; g.incident = null; g.altar = null; g.wager = null; g.props = [];
     g.practice = false; g.gaveUp = false; g.lastFoe = null; g.newRecord = false; g.newRank = -1; g.hintT = 0;
     g.diff = waveDifficulty(Math.max(1, g.wave), g.ng);
     // wie applyNgStart, aber „Unbeugsam“ und Leben genau wie gesichert

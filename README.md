@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.3**
+Aktuelle Version: **v0.7.4**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -282,6 +282,26 @@ Ein **Zwischenfall** kommt ohne Banner und ohne Vorwarnung mitten in der Welle: 
 
 Auf Normal kommen Goldgeist und Altar am häufigsten, im Albtraum die Gefahren. Zum Testen bringt `?incident=cavein` diesen Zwischenfall in jede Welle (`reinforce`, `wraith`, `altar`, `roots`, `gas`, `cavein`, `firerain`, `lavasurge`; zählt nicht für Rekorde). Die Statistik zählt überstandene Zwischenfälle, gefangene Goldgeister sowie angenommene und gewonnene Wetten.
 
+### Arena-Objekte
+
+Ab Welle 3 liegen in jeder Welle **Arena-Objekte** des Reichs an zufälligen Stellen – vor allem neue Ziele für den Tritt. Zu Wellenbeginn steht kurz ihr Name über ihnen; am Wellenende versinken sie in Staub, die nächste Welle würfelt neu. Nie in Bosskämpfen.
+
+| Reich | Objekt | Wirkung |
+|---|---|---|
+| Blutruinen | **Wankende Säule** | zwei Tritte oder ein Erdspalter werfen sie um; ein Warnband zeigt, wohin sie fällt. Sie erschlägt gewöhnliche Gegner auf 160 px, Champions überleben betäubt; ihr Staub löscht Aschehäufchen |
+| Finsterwald | **Dornenhecke** | wer hineingeschleudert wird, bleibt hängen und nimmt Schaden – Gegner per Tritt, aber auch du, wenn dich ein Treffer hineinwirft; hindurchlaufen bremst nur, darüberspringen geht |
+| Totenmoor | **Treibsand** | alle darin halb so schnell, die Rolle ist kürzer; hineingetretene Gegner stecken 1,5 s fest; Aschehäufchen versinken |
+| Schwarze Stollen | **Pulverfass** | ein Tritt lässt es rollen, bis es einen Gegner oder die Wand trifft – dann explodiert es (auch für dich, Radius 80). Feuer zündet es mit kurzer Lunte: Glutkrater, Blitz, Feuerregen, Lava, ein anderes Fass |
+| Höllengemäuer | **Lavaspalte** | bricht alle 6–8 s auf (im Albtraum auf jeden zweiten Herzschlag), 1 s vorher glüht ein Warnkreis; wer darübersteht, brennt; Aschehäufchen stehen sofort auf. Jedes Erdbeben reißt sie sofort auf |
+
+| | Normal | Hart | Albtraum |
+|---|---|---|---|
+| Objekte je Welle (Hölle: eines mehr, dazu Objekte früherer Reiche) | 1 | 1–2 | 2 |
+| Schaden am Barbaren | halb | voll | voll |
+| Gegner lösen sie aus | – | – | Ansturm und Schildstoß werfen Säulen um, Bomben und Feuer zünden Fässer, der Schattenbarbar tritt sie |
+
+Ein Kill durch ein Objekt ist ein **Umgebungs-Kill** wie der Blitz: **+50 % Punkte** und ein eigener Schriftzug („ZERMALMT“, „AUFGESPIESST“, „ZERFETZT“ …); die Statistik zählt ihn unter *Von der Arena erschlagen*. Zum Testen bringt `?prop=keg` dieses Objekt in jede Welle, `?prop=column,thorns` mehrere, auch außerhalb ihres Reichs (`column`, `thorns`, `quicksand`, `keg`, `fissure`; zählt nicht für Rekorde).
+
 ## Gewürfelte Wellen
 
 Keine Welle gleicht der anderen. Ab Welle 3 würfelt Baal still, ohne Banner, wie sich die Horde zusammensetzt und wie sie anrückt.
@@ -443,6 +463,14 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.7.4 – Ashes & Dreams: Arena-Objekte
+
+- **Arena-Objekte** ab Welle 3, je Welle neu gewürfelt: Wankende Säule (Blutruinen), Dornenhecke (Finsterwald), Treibsand (Totenmoor), Pulverfass (Schwarze Stollen), Lavaspalte (Höllengemäuer); in der Hölle dazu Objekte früherer Reiche.
+- Vor allem Ziele für den Tritt: Säulen umwerfen, Gegner in Hecken und Treibsand treten, Fässer in die Meute rollen. Der Erdspalter wirft Säulen um und lässt Fässer rollen.
+- Je Stufe: Normal 1 Objekt mit halbem Schaden am Barbaren, Hart 1–2, Albtraum 2 – dort lösen auch Gegner sie aus, und die Lavaspalte bricht im Herzschlag auf.
+- Umgebungs-Kills: +50 % Punkte, eigene Schriftzüge, Statistikzeile „Von der Arena erschlagen“.
+- Testparameter `?prop=`.
 
 ### v0.7.3 – Ashes & Dreams: Zwischenfälle und Baals Wette
 
@@ -728,7 +756,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.3**
+Current version: **v0.7.4**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1004,6 +1032,26 @@ An **incident** strikes without banner or warning in the middle of a wave: once 
 
 On Normal the Gold Wraith and the Altar come most often, on Nightmare the dangers. For testing, `?incident=cavein` brings this incident into every wave (`reinforce`, `wraith`, `altar`, `roots`, `gas`, `cavein`, `firerain`, `lavasurge`; not ranked). The statistics count incidents survived, gold wraiths caught, and wagers accepted and won.
 
+#### Arena objects
+
+From wave 3, every wave scatters **arena objects** of the realm across the arena – above all, new targets for your kick. When the wave begins their names hang briefly above them; at the end of the wave they sink into dust and the next wave rolls anew. Never in boss fights.
+
+| Realm | Object | Effect |
+|---|---|---|
+| Blood Ruins | **Crumbling Column** | two kicks or an Earthsplitter topple it; a warning band shows where it falls. It slays ordinary foes along 160 px, champions survive stunned; its dust puts out ash piles |
+| Blackwood | **Thornbush** | whoever is flung into it gets caught and takes damage – foes you kick, but you too when a blow hurls you in; walking through only slows you, and you can jump over it |
+| Deadmire | **Quicksand** | everyone inside moves at half speed and your roll is shorter; foes kicked in are stuck for 1.5 s; ash piles sink |
+| Black Deeps | **Powder Keg** | a kick sends it rolling until it hits a foe or the wall – then it explodes (for you too, radius 80). Fire lights it with a short fuse: ember crater, lightning, rain of fire, lava, another keg |
+| Infernal Keep | **Lava Fissure** | bursts open every 6–8 s (on Nightmare on every second heartbeat), a warning ring glows 1 s before; whoever stands above it burns; ash piles rise at once. Every earthquake tears it open immediately |
+
+| | Normal | Hard | Nightmare |
+|---|---|---|---|
+| Objects per wave (Keep: one more, plus objects of earlier realms) | 1 | 1–2 | 2 |
+| Damage to the barbarian | half | full | full |
+| Foes trigger them | – | – | charges and shield bashes topple columns, bombs and fire light kegs, the Shadow Barbarian kicks them |
+
+A kill by an object is an **environment kill** like the lightning kill: **+50% points** and a line of its own (“CRUSHED”, “IMPALED”, “BLOWN APART” …); the statistics count it under *Slain by the arena*. For testing, `?prop=keg` brings this object into every wave, `?prop=column,thorns` several, even outside their realm (`column`, `thorns`, `quicksand`, `keg`, `fissure`; not ranked).
+
 ### Rolled waves
 
 No wave is like the last. From wave 3 on, Baal silently rolls – without a banner – what the horde is made of and how it marches in.
@@ -1165,6 +1213,14 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.7.4 – Ashes & Dreams: arena objects
+
+- **Arena objects** from wave 3, rolled anew every wave: Crumbling Column (Blood Ruins), Thornbush (Blackwood), Quicksand (Deadmire), Powder Keg (Black Deeps), Lava Fissure (Infernal Keep); in the Keep, objects of earlier realms as well.
+- Above all, targets for your kick: topple columns, kick foes into thorns and quicksand, roll kegs into the pack. The Earthsplitter topples columns and sends kegs rolling.
+- Per tier: Normal 1 object with half damage to the barbarian, Hard 1–2, Nightmare 2 – there foes trigger them too, and the lava fissure bursts to the heartbeat.
+- Environment kills: +50% points, lines of their own, statistics row “Slain by the arena”.
+- Test parameter `?prop=`.
 
 #### v0.7.3 – Ashes & Dreams: incidents and Baal's Wager
 

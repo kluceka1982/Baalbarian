@@ -73,6 +73,8 @@ function playerAttack(g, p, a) {
 
   // Aschenacht: ein Tritt löscht Aschehäufchen vor dem Barbaren
   if (a.type === 'kick' && g.ashes.length) douseAshes(g, box.x - ASH.kick / 2, box.x + box.w + ASH.kick / 2);
+  // Arena-Objekte (js/arena.js): der Tritt wirft Säulen um und lässt Pulverfässer rollen
+  if (a.type === 'kick') propKick(g, box, dir, a);
 
   // Boss (js/bosses.js): Trefferzonen, dazu tritt der Tritt Geschosse zurück
   if (g.boss) {
@@ -149,18 +151,19 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   if (killed) killEnemy(g, e);
 }
 
-// how: 'bolt' = vom Blitzschlag erschlagen (Umgebungs-Kill, Aschenacht)
+// how: 'bolt' = vom Blitzschlag erschlagen (Umgebungs-Kill, Aschenacht), 'prop' = von einem Arena-Objekt (e.propKill, js/arena.js)
 function killEnemy(g, e, how) {
   if (e.dead) return;
   e.dead = true;
   e.hasToken = false;
-  const mult = (e.elite ? 2 : 1) * (e.ashen ? ASH.score : 1) * (how === 'bolt' ? BOLT.score : 1);
+  const mult = (e.elite ? 2 : 1) * (e.ashen ? ASH.score : 1) * (how === 'bolt' ? BOLT.score : how === 'prop' ? PROP.score : 1);
   const nAff = e.affixes ? e.affixes.length : 0;   // Champion-Affixe: +AFFIX.score je Affix
   const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * mult + AFFIX.score * nAff);
   g.kills++;
   Stats.killed(e);
   fxText(g, e.x, e.y - e.h - 36, '+' + fmtInt(pts), '#ffb35a', e.elite ? 24 : 18, 1.2);
   if (how === 'bolt') { fxText(g, e.x, e.y - e.h - 58, tr('fx.struckDown'), '#c8e0ff', 15, 1.2); Stats.add('boltKills'); }
+  if (how === 'prop') { fxText(g, e.x, e.y - e.h - 58, tr('fx.prop.' + e.propKill), '#ffcf6a', 15, 1.2); Stats.add('propKills'); }
 
   // zerfällt zu Asche und Glut
   fxBurst(g, e.x, e.y - e.h / 2, {
@@ -247,6 +250,7 @@ function smashImpact(g, p) {
   }
   if (g.boss && bossSmash(g, p, rad)) { p.gainEnergy(SMASH.energy); n++; }
   douseAshes(g, p.x - rad, p.x + rad);       // Aschenacht: der Aufprall löscht Aschehäufchen ringsum
+  propSmash(g, p, rad);                      // Arena-Objekte: Säulen stürzen, Fässer rollen davon
   p.smashCd = p.smashCdMax;
   p.invuln = Math.max(p.invuln, SMASH.invuln);
   g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad });

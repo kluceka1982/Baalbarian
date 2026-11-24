@@ -86,7 +86,7 @@ function clearArena() {
   g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.coins = []; g.merchant = null; g.gate = null; g.boonChoices = null; g.boonT = 0;
   g.boss = null; g.stage = 'wave'; g.credits = null; Arena.reset();
-  g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.wager = null;   // keine Nebel- oder Blutmond-Tönung hinter dem Titel
+  g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.wager = null; g.props = [];   // keine Nebel- oder Blutmond-Tönung hinter dem Titel
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
   g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);

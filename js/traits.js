@@ -160,14 +160,16 @@ function updateLob(g, a, dt) {
   }
 }
 
-// Explosion: trifft den Barbaren im Radius (unblockbar, die Rolle schützt)
-function explode(g, x, r, dmg, colors, src) {
+// Explosion: trifft den Barbaren im Radius (unblockbar, die Rolle schützt) und zündet Pulverfässer (js/arena.js);
+// fire = wer zündet ('foe', 'chain', 'world'), ohne Angabe ein Gegner, sobald src gesetzt ist
+function explode(g, x, r, dmg, colors, src, fire) {
   const p = g.player;
   if (!p.dead && Math.abs(p.x - x) < r + p.w / 2 && p.y > GROUND_Y - r - 60) damagePlayer(g, dmg, x, { unblockable: true, src });
   fxBurst(g, x, GROUND_Y - 20, { n: 40, jx: 10, jy: 10, colors, angle: -Math.PI / 2, spread: Math.PI * 2, speed: [80, 320], life: [0.3, 0.8], size: [1.5, 3.5], grav: 300, add: true, ground: false });
   fxBurst(g, x, GROUND_Y, { n: 16, jx: r * 0.6, colors: ['#3a3040', '#5a5060', '#2a2428'], angle: -Math.PI / 2, spread: 1.2, speed: [60, 200], life: [0.4, 0.9], grav: 500 });
   addShake(g, 9);
   Sfx.boom();
+  propFire(g, x, r, fire || (src ? 'foe' : 'world'));
 }
 
 function updateHazards(g, dt) {

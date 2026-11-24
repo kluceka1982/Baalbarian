@@ -174,6 +174,7 @@ class Player {
     this.potionCd = Math.max(0, this.potionCd - dt);
     this.potionFlash = Math.max(0, this.potionFlash - dt);
     this.slowT = Math.max(0, this.slowT - dt);
+    this.mireT = Math.max(0, (this.mireT || 0) - dt);   // Dornenhecke, Treibsand (js/arena.js)
     this.smashCd = Math.max(0, this.smashCd - dt);
     this.flipT = Math.max(0, this.flipT - dt);
     this.calmT += dt;
@@ -273,7 +274,7 @@ class Player {
       move = Math.abs(d) > 6 ? Math.sign(d) : 0;
     }
     if (!this.dodge && !this.smash) {
-      let speed = PLAYER.speed * this.mods.speed * (this.slowT > 0 ? SLOW.factor : 1);
+      let speed = PLAYER.speed * this.mods.speed * (this.slowT > 0 ? SLOW.factor : 1) * (this.mireT > 0 ? this.mireK : 1);
       if (this.attack) speed = 0;
       else if (this.whirl) speed *= 0.5;
       else if (this.blocking) speed *= PLAYER.blockSpeed;
@@ -420,7 +421,7 @@ class Player {
     const d = this.dodge;
     d.t += dt;
     const q = Math.min(1, d.t / DODGE.dur);
-    this.vx = d.dir * DODGE.speed * lerp(1.15, 0.55, q);
+    this.vx = d.dir * DODGE.speed * lerp(1.15, 0.55, q) * (this.mireT > 0 && this.mireK <= PROP.quicksand.slow ? PROP.quicksand.roll : 1);   // im Treibsand kürzer
     // Nachbilder: letzte Positionen samt Rollfortschritt
     d.ghostT -= dt;
     if (d.ghostT <= 0) {
@@ -627,6 +628,8 @@ class Enemy {
     this.traitT = Math.max(0, this.traitT - dt);
     this.rageT = Math.max(0, this.rageT - dt);
     this.poiseT = Math.max(0, this.poiseT - dt);
+    this.mireT = Math.max(0, (this.mireT || 0) - dt);   // Dornenhecke, Treibsand (js/arena.js)
+    if (this.mired > 0) this.mired -= dt;
     if (this.poiseDecay > 0) { this.poiseDecay -= dt; if (this.poiseDecay <= 0) this.poiseN = 0; }
 
     const p = g.player;
@@ -695,7 +698,7 @@ class Enemy {
 
     // Physik
     this.vy += 1900 * dt;
-    this.x += (this.vx + this.kbVx) * dt;
+    this.x += (this.vx * (this.mireT > 0 ? this.mireK : 1) + this.kbVx) * dt;
     this.y += this.vy * dt;
     this.kbVx *= Math.max(0, 1 - 8 * dt);
     if (this.y >= GROUND_Y) { this.y = GROUND_Y; this.vy = 0; }

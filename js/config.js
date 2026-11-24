@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.3'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.4'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -427,13 +427,16 @@ const Arena = {
      (0 = klassisch: genau eines je Reich), eventMax = höchstens so viele je Reich, eventHell = Chance ab Welle 21,
      omen = Anteil Doppelter Omen an den Ereignissen ab Welle 21, formations = Gewichte der Spawn-Muster,
      affixes = Affixe je Champion, affix2 = Chance auf ein weiteres, marked = Normal: ab Welle 6 ein gezeichneter
-     Champion je Welle (AFFIXES in js/affixes.js), incident = Chance auf einen Zwischenfall (INCIDENTS in js/incidents.js) */
+     Champion je Welle (AFFIXES in js/affixes.js), incident = Chance auf einen Zwischenfall (INCIDENTS in js/incidents.js),
+     props = Arena-Objekte je Welle [min, max] (in der Hölle eines mehr), propsHurt = Faktor auf ihren Schaden am Barbaren,
+     propsFoes = auch Gegner lösen sie aus (Ansturm, Schildstoß, Feuer, Tritt des Schattenbarbaren; PROPS in js/arena.js) */
 const NG_MAX = 2;
 const NG_PLUS = [
   { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
     bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
     awake: false, ashen: 0, bolts: false, dream: false, shadow: false, taint: 0,
     waves: { surprises: 1, jitter: 0.2, eventRate: 0, eventMax: 1, eventHell: 0.35, omen: 0, affixes: 1, affix2: 0, marked: true, incident: 0.2,
+             props: [1, 1], propsHurt: 0.5, propsFoes: false,
              formations: { trickle: 4, twin: 2, surge: 2, flank: 2 } },
     ai: { relief: 2.5, lowHp: 0.35, dominate: 20, wait: [0.5, 1.1], heavyUnblock: 0.15, rollWindow: 0.25,
           backShot: 0.4, stagger: 0.45, spawnBias: 0.6 } },
@@ -441,12 +444,14 @@ const NG_PLUS = [
     bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
     awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false, taint: 0,
     waves: { surprises: 2, jitter: 0.3, eventRate: 0.35, eventMax: 2, eventHell: 0.5, omen: 0, affixes: 1, affix2: 0.25, marked: false, incident: 0.25,
+             props: [1, 2], propsHurt: 1, propsFoes: false,
              formations: { trickle: 3, twin: 2, surge: 2, flank: 1.5, ambush: 1.5 } },
     ai: { pincer: 12 } },
   { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
     bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
     awake: true, ashen: 0, bolts: false, dream: true, shadow: true, taint: 0.3,
     waves: { surprises: 2, jitter: 0.4, eventRate: 0.5, eventMax: 2, eventHell: 0.6, omen: 0.2, affixes: 2, affix2: 0, marked: false, incident: 0.35,
+             props: [2, 2], propsHurt: 1, propsFoes: true,
              formations: { trickle: 3, twin: 1.5, surge: 1.5, flank: 1, ambush: 3 } },
     ai: { relief: 1.2, lowHp: 0.2, dominate: 12, wait: [0.3, 0.6], heavyUnblock: 0.35, rollWindow: 0.45,
           backShot: 0.9, stagger: 0.25, spawnBias: 0.85, beat: 0.3 } },

@@ -755,6 +755,24 @@ const Sfx = (() => {
       noise({ ft: 'highpass', f: 3000, f2: 1800, dur: 0.07, vol: 0.12 });
       tone({ type: 'square', f: 1300, f2: 900, dur: 0.05, vol: 0.03 });
     },
+    // Arena-Objekte (js/arena.js): Säule ächzt und kracht, Fass rollt, Treibsand schmatzt
+    propCreak() {
+      noise({ ft: 'lowpass', f: 700, f2: 220, dur: 0.3, vol: 0.2 });
+      tone({ type: 'square', f: 95, f2: 70, dur: 0.22, vol: 0.05, lp: 500 });
+    },
+    propCrash() {
+      noise({ ft: 'lowpass', f: 1200, f2: 60, dur: 1.0, vol: 0.5 });
+      tone({ f: 70, f2: 32, dur: 0.7, vol: 0.45 });
+      noise({ ft: 'highpass', f: 2400, f2: 900, dur: 0.25, vol: 0.12, delay: 0.05 });
+    },
+    kegRoll() {
+      noise({ ft: 'lowpass', f: 420, f2: 260, dur: 0.6, vol: 0.18 });
+      tone({ type: 'triangle', f: 80, f2: 95, dur: 0.5, vol: 0.06 });
+    },
+    squelch() {
+      tone({ f: 190, f2: 55, dur: 0.2, vol: 0.14 });
+      noise({ ft: 'lowpass', f: 800, f2: 180, dur: 0.22, vol: 0.16 });
+    },
     // Schwarzgoblin springt davon
     evade() {
       noise({ ft: 'highpass', f: 1800, dur: 0.12, vol: 0.14 });
