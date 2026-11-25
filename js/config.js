@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.5'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.6'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -162,25 +162,36 @@ const ATTACKS = {
   kick:  { windup: 0.06, active: 0.08, recovery: 0.20, dmg: 6,  reach: 45, kb: 420, hitstop: 0.03, shake: 3, energy: 4, top: -56, bottom: -14 },
 };
 
-// Wählbare Barbaren. attacks überschreibt einzelne Angriffe aus ATTACKS (sonst gilt der Standard);
-// Tritt, Block, Rolle und Wirbel sind für alle gleich.
+// Wählbare Barbaren. attacks überschreibt einzelne Angriffe aus ATTACKS, whirl und smash einzelne Werte aus WHIRL
+// und SMASH (sonst gilt der Standard); perks = Eigenheiten. Tritt, Block, Rolle und Doppelsprung sind für alle gleich.
 //   sprite = Bogen in assets/sprites/manifest.js, trail = Farbe (r,g,b) und Radius der Hiebspur,
 //   sfx = Namen der Töne in Sfx, icon = Symbol in der Ruhmeshalle (ICONS in js/render.js),
 //   voice = Stimmlage der Kampfschreie (1 = normal, kleiner = tiefer)
+//   perks: riposte (RIPOSTE), chain (Klingenkette, CHAIN), ironWill (IRONWILL), cleave (Schildspalter, CLEAVE)
 const HEROES = {
+  // Korvan, der Duellant: schnelle Klinge, Riposte nach dem perfekten Block, Ausfallstich am Ende der Klingenkette;
+  // Klingensturm (mehr, leichtere Treffer, volles Lauftempo), Sturzklinge (kleiner, kürzer betäubt, schneller bereit)
   sword: {
     sprite: 'player', icon: 'sword', voice: 1,
     attacks: {},
+    whirl: { duration: 0.9, hits: 5, dmg: 10, kb: 80, move: 1, style: 'storm' },
+    smash: { radius: 100, stun: 1.2, cd: 5 },
+    perks: { riposte: true, chain: true },
     trail: { rgb: '255,200,140', rad: 52 },
     sfx: { swing: 'swing', hit: 'hit' },
   },
-  // zweihändige Kriegsaxt: langes Ausholen, verheerender Treffer
-  // (Energie je Treffer höher, damit der Wirbel etwa gleich schnell lädt)
+  // Grakhul, der Unaufhaltsame: zweihändige Kriegsaxt, langes Ausholen, verheerender Treffer
+  // (Energie je Treffer höher, damit der Wirbel etwa gleich schnell lädt); Eiserner Wille, Schildspalter;
+  // Schlachtmühle (steht still, weiter, Endschlag), Erdriss (Schockwelle über den Boden, länger Abklingzeit)
   axe: {
     sprite: 'axeman', icon: 'axe', voice: 0.88,
     attacks: {
       slash: { windup: 0.22, active: 0.10, recovery: 0.50, dmg: 30, reach: 84, kb: 320, hitstop: 0.08, shake: 8, energy: 12, top: -96, bottom: -6 },
     },
+    whirl: { duration: 1.0, hits: 3, radius: 140, kb: 90, move: 0, style: 'mill',
+      finisher: { at: 0.85, dmg: 30, stagger: 0.8, kb: 420 } },
+    smash: { cd: 10, rift: { reach: 240, speed: 800, stun: 1.0 } },
+    perks: { ironWill: true, cleave: true },
     trail: { rgb: '255,160,110', rad: 64 },
     sfx: { swing: 'axeSwing', hit: 'axeHit' },
   },
@@ -189,9 +200,22 @@ const HERO_IDS = Object.keys(HEROES);
 const isHeroId = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(HEROES, id);   // nie Object-Erbstücke wie „toString“
 const heroId = (id) => (isHeroId(id) ? id : 'sword');
 const heroAttack = (id, type) => HEROES[heroId(id)].attacks[type] || ATTACKS[type];
+const heroPerk = (id, perk) => !!(HEROES[heroId(id)].perks || {})[perk];
 
-// Treffer des Wirbels: player.mods.whirlHits (3, mit Sturmwirbel 4), gleichmäßig über die Dauer verteilt
-const WHIRL = { duration: 0.6, dmg: 15, radius: 110, kb: 380 };
+// Wirbel: hits Treffer (Sturmwirbel +1), gleichmäßig über die Dauer verteilt; move = Lauftempo im Wirbel (Faktor)
+//   finisher = Endschlag bei at·Dauer (Schaden, Taumeln, Rückstoß), style = Zeichnung des Rings
+const WHIRL = { duration: 0.6, hits: 3, dmg: 15, radius: 110, kb: 380, move: 0.5, style: 'ring' };
+const heroWhirl = (id) => ({ ...WHIRL, ...(HEROES[heroId(id)].whirl || {}) });
+// Eigenheiten der Barbaren (perks in HEROES):
+//   Riposte: nach einem perfekten Block ist der nächste Hieb binnen window s eine Riposte (Schaden × mul, bricht die Deckung)
+//   Klingenkette: der n. treffende Hieb in Folge (Start ≤ gap s nach dem Ende des vorigen) wird zum Ausfallstich:
+//     Reichweite +reach, Schaden × mul, Rückstoß × kb, Satz nach vorn mit lunge px/s
+//   Eiserner Wille: ein voller Treffer im Ausholen oder Treffen des Hiebs bricht ihn nicht ab, Schaden × mul
+//   Schildspalter: hits Axthiebe auf denselben Schild binnen window s brechen die Deckung
+const RIPOSTE = { window: 1.2, mul: 2 };
+const CHAIN = { gap: 0.5, n: 3, reach: 40, mul: 1.5, kb: 1.5, lunge: 260 };
+const IRONWILL = { mul: 0.7 };
+const CLEAVE = { hits: 2, window: 2 };
 const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
 
 // Ausdauer für Rolle und Block: volle Leiste = 4 Aktionen, leer → voll in ca. 7 s
@@ -234,6 +258,9 @@ const DIRECTOR = { lowHp: 0.3, relief: 2.0, dominate: 15, calm: 8 };
 //   landLag = nach der Landung aus dem Doppelsprung so lange (s) kein Angriff, Block, Rolle oder Sprung
 const AIR = { leapMax: 140, heavyUp: 40, aimVyMax: 300, jump2Cost: STAMINA.cost, landLag: 0.12 };
 const SMASH = { hang: 0.08, fallV: 1500, recover: 0.25, radius: 130, dmg: 12, stun: 1.6, eliteStun: 0.6, kb: 200, energy: 4, cd: 8, invuln: 0.3, flip: 0.3, cdMin: 2 };
+// Erdspalter je Barbar: Overrides aus HEROES.smash; rift = Erdriss (Schockwelle läuft bis reach px je Seite mit speed px/s,
+//   betäubt am Boden stun s, Champions × eliteStun)
+const heroSmash = (id) => ({ ...SMASH, ...(HEROES[heroId(id)].smash || {}) });
 
 // Gegnertypen. role bestimmt Verhalten und Darstellung:
 //   lunger = Springer (Satz nach vorn), guard = Schildträger (Tritt bricht die Deckung),

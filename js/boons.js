@@ -17,7 +17,7 @@ function newMods() {
     slashDmg: 1, kickDmg: 1, kickKb: 1,
     staminaRegen: 1, rollCost: 1, blockCost: 1, blockChip: 1,   // blockChip: Faktor auf den Restschaden beim Blocken
     killHeal: 0, energyGain: 1, perfectWindow: 0, waveHeal: 0.15, speed: 1,
-    whirlRadius: 1, whirlHits: 3,
+    whirlRadius: 1, whirlHits: 3,   // whirlHits: 3 = Grundzahl des Barbaren (heroWhirl), Sturmwirbel +1
     smashCdCut: 0, smashRadius: 1, magma: false,   // Erdspalter: Abklingzeit −s, Reichweite, Glutkrater
     // Händler (js/shop.js): Kettenpanzer, Trollblut, Sturmrune, Bebenstein, Rabenschwinge, Salamanderhaut,
     // Alchemistenkessel, Geierkralle, Höllenstahl/Blutpakt (allDmg), Dornenpanzer, Seelenkäfig, Ewige Glut;
@@ -49,7 +49,7 @@ const BOONS = {
   rift:     { max: 3, desc: () => ({ n: fmtInt(1), k: fmtInt(10) }), apply(m) { m.smashCdCut += 1; m.smashRadius += 0.1; } },
 
   /* ---- selten (nach Bossen) ---- */
-  storm:    { rare: true, max: 1, desc: () => ({ n: fmtInt(35) }), apply(m) { m.whirlRadius += 0.35; m.whirlHits = 4; } },
+  storm:    { rare: true, max: 1, desc: () => ({ n: fmtInt(35) }), apply(m) { m.whirlRadius += 0.35; m.whirlHits += 1; } },
   mirror:   { rare: true, max: 1, desc: () => ({}), apply(m) { m.mirror = true; } },
   quake:    { rare: true, max: 1, desc: () => ({}), apply(m) { m.quake = true; } },
   undying:  { rare: true, max: 1, desc: () => ({ n: fmtInt(30) }), apply(m) { m.undying = true; } },

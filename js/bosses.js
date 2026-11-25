@@ -320,14 +320,15 @@ function bossStrike(g, p, a, box) {
   return null;
 }
 
-function bossWhirl(g, p) {
+// Wirbel (dmg: Endschlag der Schlachtmühle, sonst ein gewöhnlicher Wirbeltreffer)
+function bossWhirl(g, p, dmg = p.whirlDmg) {
   const b = g.boss;
   if (!b) return false;
-  const rad = WHIRL.radius * p.mods.whirlRadius, cy = p.y - 40;
+  const rad = p.whirlRadius, cy = p.y - 40;
   for (const part of b.parts()) {
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x, dy = clamp(cy, part.y, part.y + part.h) - cy;
     if (Math.abs(dx) > rad || Math.abs(dy) > rad) continue;
-    return bossPartHit(g, b, part, p.whirlDmg * (pulseNow(g) ? DREAM.pulseBoss : 1), 'whirl', dx >= 0 ? 1 : -1) === 'hit';
+    return bossPartHit(g, b, part, dmg * (pulseNow(g) ? DREAM.pulseBoss : 1), 'whirl', dx >= 0 ? 1 : -1) === 'hit';
   }
   return false;
 }
@@ -494,7 +495,7 @@ function updateBossShot(g, s, dt) {
 
   if (p.dead) return;
   // Wirbel zerschlägt Geschosse
-  if (p.whirl && Math.abs(s.x - p.x) < WHIRL.radius && Math.abs(s.y - (p.y - 40)) < 80) {
+  if (p.whirl && Math.abs(s.x - p.x) < p.whirl.cfg.radius && Math.abs(s.y - (p.y - 40)) < 80) {
     shotBreak(g, s);
     Sfx.clang();
     return;

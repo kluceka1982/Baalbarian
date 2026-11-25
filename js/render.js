@@ -1003,6 +1003,10 @@ const Render = (() => {
     trailRaw(c, cx, cy, a0, a1, alpha, rgb, rad);
   }
 
+  // Drehwinkel des Wirbels: Klingensturm schneller, Schlachtmühle schwerfälliger (auch für den Schattenbarbaren)
+  const WHIRL_SPIN = { ring: 26, storm: 34, mill: 18 };
+  const whirlSpin = (w) => w.t * (WHIRL_SPIN[(w.cfg || WHIRL).style] || 26);
+
   /* ---------------- der Barbar ---------------- */
   function playerPose(p, t) {
     const P = {
@@ -1030,7 +1034,7 @@ const Render = (() => {
     if (p.dodge) {
       P.bob = 0;   // Rolle: keine Spur, kein Blockschild
     } else if (p.whirl) {
-      const a = p.whirl.t * 26;
+      const a = whirlSpin(p.whirl);
       P.arm = a; P.sword = a; P.whirl = true; P.back = [-24, -58]; P.lean = 0;
     } else if (p.attack) {
       const a = p.attack, c = a.cfg, tt = a.t;
@@ -1081,7 +1085,7 @@ const Render = (() => {
     if (p.dodge) return rollFrame(p.dodge.t / DODGE.dur);
     if (p.smash) return smashFrame(p.smash.phase);
     if (p.whirl) {
-      const a = (((p.whirl.t * 26) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const a = ((whirlSpin(p.whirl) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       return 'whirl' + (Math.floor(a / (Math.PI / 2) + 0.5) % 4);
     }
     if (p.attack) {
@@ -1117,11 +1121,39 @@ const Render = (() => {
     c.translate(snap(p.x), snap(p.y));
     c.scale(p.facing, 1);
     if (P.whirl) {
-      const a = p.whirl.t * 26, rad = 62 * p.mods.whirlRadius;   // Sturmwirbel vergrößert den Ring
-      drawTrail(c, 0, -42, a - 2.4, a, 1, '255,190,110', rad);
-      drawTrail(c, 0, -42, a + Math.PI - 2.4, a + Math.PI, 0.8, '255,190,110', rad);
+      // Ring wächst mit der Reichweite des Wirbels (Schlachtmühle, Sturmwirbel)
+      const W = p.whirl.cfg, a = whirlSpin(p.whirl), rad = 62 * (p.whirlRadius / WHIRL.radius);
+      if (W.style === 'storm') {      // Klingensturm: drei schnelle, schmale Klingenbögen
+        for (let i = 0; i < 3; i++) drawTrail(c, 0, -42, a + i * 2.09 - 1.6, a + i * 2.09, 0.9, '255,220,160', rad);
+      } else {
+        drawTrail(c, 0, -42, a - 2.4, a, 1, '255,190,110', rad);
+        drawTrail(c, 0, -42, a + Math.PI - 2.4, a + Math.PI, 0.8, '255,190,110', rad);
+        if (W.style === 'mill') drawTrail(c, 0, -42, a - 1.2, a, 0.5, '255,140,80', rad * 0.7);   // Schlachtmühle: schwerer Innenring
+      }
     }
-    if (P.trail) drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA, p.def.trail.rgb, p.def.trail.rad);
+    const pa = p.attack;
+    if (pa && pa.lunge && P.trail) {
+      // Ausfallstich (Klingenkette): gerader Stich statt Bogen
+      const reach = p.w / 2 + pa.cfg.reach, q = clamp((pa.t - pa.cfg.windup) / pa.cfg.active, 0, 1);
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = `rgba(255,230,180,${0.75 * P.trailA})`;
+      c.fillRect(8, -52, snap(reach * (0.4 + 0.6 * q)), 4);
+      c.fillStyle = `rgba(255,255,255,${0.9 * P.trailA})`;
+      c.fillRect(8, -51, snap(reach * (0.4 + 0.6 * q)), 2);
+      c.globalCompositeOperation = 'source-over';
+    } else if (P.trail) {
+      // Riposte: weiß glühende, weitere Spur
+      if (pa && pa.riposte) drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA, '255,255,255', p.def.trail.rad + 10);
+      else drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA, p.def.trail.rgb, p.def.trail.rad);
+    }
+    // Riposte bereit: die Klinge blitzt weiß auf
+    if (p.riposteT > 0 && !pa) {
+      c.globalCompositeOperation = 'lighter';
+      glow(c, L.aura, 14, -66, 30, 30, 0.5 + 0.5 * (Math.floor(t * 14) % 2));
+      c.fillStyle = 'rgba(255,255,255,0.9)';
+      c.fillRect(12, -70, 4, 4);
+      c.globalCompositeOperation = 'source-over';
+    }
     if (P.block) {
       const pf = p.perfectFlash > 0, bf = p.blockFlash > 0;
       const rgb = pf ? '255,255,255' : '130,175,255';
@@ -1332,9 +1364,9 @@ const Render = (() => {
     c.translate(snap(e.x), snap(e.y));
     c.scale(e.facing, 1);
     if (e.whirl) {
-      const w = e.whirl.t * 26;
-      shadowTrail(c, 0, -42, w - 2.4, w, 1, 62);
-      shadowTrail(c, 0, -42, w + Math.PI - 2.4, w + Math.PI, 0.8, 62);
+      const w = whirlSpin(e.whirl), rad = 62 * ((e.whirl.cfg || WHIRL).radius / WHIRL.radius);
+      shadowTrail(c, 0, -42, w - 2.4, w, 1, rad);
+      shadowTrail(c, 0, -42, w + Math.PI - 2.4, w + Math.PI, 0.8, rad);
     }
     if (P.trail) shadowTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA, e.def.trail.rad);
     if (e.blocking) {
@@ -1762,6 +1794,27 @@ const Render = (() => {
           pixEllipse(c, h.x, GROUND_Y + 1, hw, 4, '#3a1408');
           box(c, h.x - hw + 6, GROUND_Y, hw - 4, 2, blink ? '#ffb35a' : '#ff7a2a');
           box(c, h.x + 2, GROUND_Y - 2, hw - 8, 2, blink ? '#ff7a2a' : '#ffe080');
+          c.restore();
+          break;
+        }
+        case 'rift': {        // Erdriss (Grakhul): glühender Riss läuft nach beiden Seiten, brechende Schollen an der Front
+          if (warnOnly) break;
+          const a = h.hold ? 1 - h.hold / 0.5 : 1;
+          c.save(); c.globalAlpha *= stepA(clamp(a, 0, 1));
+          for (const s of [-1, 1]) {
+            for (let d = 10; d < h.front; d += 8) {
+              const x = h.x + s * d, j = ((d * 7) % 5) - 2;
+              box(c, snap(x - 4), GROUND_Y - 1 + j, 8, 2, d > h.front - 24 ? '#ffe080' : blink ? '#ff7a2a' : '#c83a14');
+            }
+            if (!h.hold) {
+              const fx = h.x + s * h.front;
+              glow(c, L.fireGlow, fx, GROUND_Y - 8, 50, 30, 0.8);
+              for (let i = 0; i < 3; i++) {
+                const hh = [16, 11, 6][i];
+                box(c, snap(fx - s * i * 10 - 5), GROUND_Y - hh, 10, hh, i % 2 ? '#5a4a3a' : '#7a6a50');
+              }
+            }
+          }
           c.restore();
           break;
         }
@@ -2695,9 +2748,11 @@ const Render = (() => {
   function drawControlRows(c, x, y, rowH, heroKey) {
     const hero = 'hero.' + heroId(heroKey);
     for (let [ids, label, sub] of tr('controls.rows')) {
-      // Hieb und Wirbel heißen je nach Waffe des gewählten Barbaren
+      // Hieb, Wirbel und Erdspalter heißen je nach gewähltem Barbaren
       if (ids[0] === 'slash') { label = tr(hero + '.slash'); sub = tr(hero + '.slashSub'); }
-      else if (ids[0] === 'special') label = tr(hero + '.whirl');
+      else if (ids[0] === 'special') { label = tr(hero + '.whirl'); sub = tr(hero + '.whirlSub'); }
+      else if (ids[0] === 'up') sub = tr(hero + '.jumpSub');
+      else if (ids[0] === 'block') sub = tr(hero + '.blockSub');
       let kx = x;
       for (const q of keyCaps(c, ids, true, 104)) kx += drawKey(c, q, kx, y) + 4;
       const tx = x + 110;
@@ -3209,8 +3264,8 @@ const Render = (() => {
     divider(c, VIEW_W / 2, 80, 180);
 
     const stats = heroStats(), n = HERO_IDS.length;
-    const cw = 340, ch = 372, gap = 40;
-    const x0 = (VIEW_W - (n * cw + (n - 1) * gap)) / 2, y0 = 108;
+    const cw = 340, ch = 384, gap = 40;
+    const x0 = (VIEW_W - (n * cw + (n - 1) * gap)) / 2, y0 = 100;
     const SC = 4;   // Einheiten je Spritepixel (doppelte Weltgröße)
     HERO_IDS.forEach((id, i) => {
       const sel = id === g.player.hero, H = HEROES[id], key = 'hero.' + id;
@@ -3235,11 +3290,12 @@ const Render = (() => {
       text(c, tr(key + '.name'), x + cw / 2, y + 258, { scale: 3, color: sel ? '#ffd9a0' : '#f4e4c4', glow: sel ? '#6a2a08' : null });
       text(c, tr(key + '.epithet'), x + cw / 2, y + 280, { scale: 1, color: '#c8a070' });
       fill(c, x + cw / 2 - 60, y + 290, 120, 2, '#6a2a20');
-      text(c, tr(key + '.weapon'), x + cw / 2, y + 306, { scale: 1, color: '#d0c0a8' });
+      text(c, tr(key + '.weapon'), x + cw / 2, y + 304, { scale: 1, color: '#d0c0a8' });
+      text(c, tr(key + '.perks'), x + cw / 2, y + 320, { scale: 1, color: sel ? '#ffcf6a' : '#b89a6a' });   // Eigenheiten
 
       // Werte des Hiebs
       ['dmg', 'speed', 'reach'].forEach((k, j) => {
-        const ry = y + 326 + j * 16;
+        const ry = y + 340 + j * 14;
         text(c, tr('select.stat.' + k), x + 40, ry, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
         for (let q = 0; q < 5; q++) {
           const bx = x + cw - 40 - (5 - q) * 22;
@@ -3951,6 +4007,8 @@ const Render = (() => {
         text(c, s, x, y, { scale: 2, align: 'right', baseline: 'middle', color: s === tr('status.none') ? '#6a6070' : '#f4e4c4' });
       }
     });
+    // darunter die Eigenheiten der Barbaren
+    drawStatsGroups(c, S, STATS_HERO_ARTS, lx, y0 + 44 + HERO_IDS.length * 64, lw);
   }
 
   /* ---------------- Hauptzeichnung ---------------- */

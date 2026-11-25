@@ -1305,7 +1305,7 @@ function updateWorld(dt) {
       continue;
     }
     if (p.dead) continue;
-    if (p.whirl && Math.abs(a.x - p.x) < WHIRL.radius && Math.abs(a.y - (p.y - 40)) < 70) {
+    if (p.whirl && Math.abs(a.x - p.x) < p.whirl.cfg.radius && Math.abs(a.y - (p.y - 40)) < 70) {
       a.dead = true;
       fxSparks(g, a.x, a.y, -Math.sign(a.vx));
       Sfx.clang();

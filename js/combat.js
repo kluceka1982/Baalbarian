@@ -34,7 +34,7 @@ function playerAttack(g, p, a) {
     const pr = e.duelist ? e.parry(g, p, a) : null;
     if (pr === 'blocked') continue;
     if (pr === 'broken') {
-      hitEnemy(g, e, a.cfg.dmg, a.cfg.kb, dir, 'kick', 0.7);
+      hitEnemy(g, e, a.cfg.dmg, a.cfg.kb, dir, a.type, 0.7);
       p.gainEnergy(a.cfg.energy);
       landed = true;
       continue;
@@ -42,25 +42,29 @@ function playerAttack(g, p, a) {
 
     if (e.shieldUp(p)) {
       const sx = e.x + e.facing * e.w * 0.45, sy = e.y - e.h * 0.55;
-      if (a.type === 'slash') {
-        // Schild hält den Hieb ab
+      const cleaved = a.type === 'slash' && !a.riposte && cleaveCount(g, e, p);   // Schildspalter (Grakhul)
+      if (a.type === 'slash' && !a.riposte && !cleaved) {
+        // Schild hält den Hieb ab – der erste Axthieb reißt ihn schon an
         e.kbVx = dir * 160;
         fxSparks(g, sx, sy, -dir, ['#ffffff', '#b8cfff', '#8fa8d8'], 10);
-        fxText(g, e.x, e.y - e.h - 16, tr('fx.blockedKick'), '#9fb4d8', 13, 0.9);
+        fxText(g, e.x, e.y - e.h - 16, tr(e.cleaveN ? 'fx.shieldCracked' : 'fx.blockedKick'), '#9fb4d8', 13, 0.9);
         Sfx.clang();
         g.hitstop = Math.max(g.hitstop, 0.03);
         addShake(g, 2);
         if (tt && tt.onShield) tt.onShield(e, g, 'slash');   // Gegenhieb, brennender Schild
         continue;
       }
-      // Tritt bricht die Deckung
+      // Tritt, Riposte (Korvan) oder der zweite Axthieb (Grakhul) brechen die Deckung
+      if (cleaved && tt && tt.onShield) tt.onShield(e, g, 'slash');   // die Axt trifft den Schild trotzdem: Brand, Gegenhieb
       e.shieldBroken = 2.6;
-      Stats.add('guardsBroken');
-      fxSparks(g, sx, sy, dir, ['#ffb35a', '#ffffff', '#ff7a2a'], 14);
-      fxText(g, e.x, e.y - e.h - 30, tr('fx.shieldBroken'), '#ffb35a', 15, 1.1);
+      e.cleaveN = 0;
+      Stats.add(cleaved ? 'shieldsCleaved' : 'guardsBroken');
+      fxSparks(g, sx, sy, dir, ['#ffb35a', '#ffffff', '#ff7a2a'], cleaved ? 22 : 14);
+      fxText(g, e.x, e.y - e.h - 30, tr(cleaved ? 'fx.shieldCleaved' : 'fx.shieldBroken'), '#ffb35a', 15, 1.1);
       Sfx.shieldBreak();
-      hitEnemy(g, e, a.cfg.dmg, a.cfg.kb, dir, 'kick', 0.55);
-      if (!e.dead && tt && tt.onShield) tt.onShield(e, g, 'kick');   // erwachter Geweihjäger kontert auch den Tritt
+      if (cleaved) { Sfx.shieldSplit(); addShake(g, 6); }
+      hitEnemy(g, e, a.cfg.dmg, a.cfg.kb, dir, a.type, 0.55);
+      if (!e.dead && a.type === 'kick' && tt && tt.onShield) tt.onShield(e, g, 'kick');   // erwachter Geweihjäger kontert auch den Tritt
       p.gainEnergy(a.cfg.energy);
       landed = true;
       continue;
@@ -95,10 +99,20 @@ function playerAttack(g, p, a) {
   }
 
   if (landed) {
-    g.hitstop = Math.max(g.hitstop, a.cfg.hitstop);
+    a.landed = true;   // Klingenkette: der Hieb hat getroffen
+    g.hitstop = Math.max(g.hitstop, a.cfg.hitstop * (a.riposte || a.lunge ? 1.6 : 1));
     addShake(g, a.cfg.shake);
     if (a.type === 'slash') Sfx[p.def.sfx.hit](); else Sfx.kickHit();
   }
+}
+
+// Schildspalter (Grakhul): zählt Axthiebe auf denselben Schild; true = dieser Hieb bricht ihn
+// (auch für den Block des Schattenbarbaren, js/shadow.js)
+function cleaveCount(g, e, p) {
+  if (!p.perk('cleave')) return false;
+  e.cleaveN = g.runTime - (e.cleaveAt ?? -99) <= CLEAVE.window ? (e.cleaveN || 0) + 1 : 1;
+  e.cleaveAt = g.runTime;
+  return e.cleaveN >= CLEAVE.hits;
 }
 
 function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
@@ -210,16 +224,16 @@ function killEnemy(g, e, how) {
   }
 }
 
+// ein Treffer des Wirbels (Klingensturm, Schlachtmühle: Werte aus p.whirl.cfg)
 function whirlHit(g, p) {
-  const cy = p.y - 40;
+  const cy = p.y - 40, W = p.whirl ? p.whirl.cfg : p.whirlCfg, rad = p.whirlRadius;
   let any = false;
   for (const e of g.enemies) {
     if (e.dead || e.ghost) continue;
     const dx = e.x - p.x, dy = (e.y - e.h / 2) - cy;
-    const rad = WHIRL.radius * p.mods.whirlRadius;
     if (Math.abs(dx) - e.w / 2 > rad || Math.abs(dy) > rad) continue;
     if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 1.5);
-    hitEnemy(g, e, p.whirlDmg, WHIRL.kb, dx >= 0 ? 1 : -1, 'whirl', 0.35);
+    hitEnemy(g, e, p.whirlDmg, W.kb, dx >= 0 ? 1 : -1, 'whirl', 0.35);
     any = true;
   }
   if (g.boss && bossWhirl(g, p)) any = true;
@@ -230,25 +244,52 @@ function whirlHit(g, p) {
   }
 }
 
+// Endschlag der Schlachtmühle (Grakhul): die Axt fährt zum Abschluss herab, wirft alles ringsum um
+function whirlFinisher(g, p) {
+  const F = p.whirl.cfg.finisher, cy = p.y - 40, rad = p.whirlRadius;
+  const dmg = Math.round(F.dmg * p.mods.whirlDmg * p.outMul);
+  let n = 0;
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost) continue;
+    const dx = e.x - p.x, dy = (e.y - e.h / 2) - cy;
+    if (Math.abs(dx) - e.w / 2 > rad || Math.abs(dy) > rad) continue;
+    const dir = dx >= 0 ? 1 : -1;
+    if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
+    hitEnemy(g, e, dmg, F.kb, dir, 'whirl', F.stagger);
+    n++;
+  }
+  if (g.boss && bossWhirl(g, p, dmg)) n++;
+  g.rings.push({ x: p.x, t: 0, dur: 0.3, r: rad });
+  g.hitstop = Math.max(g.hitstop, n ? 0.09 : 0.04);
+  addShake(g, n ? 12 : 8);
+  Sfx.smash();
+  Sfx.smashGrunt(p.def.voice);
+  fxBurst(g, p.x + p.facing * 40, GROUND_Y, { n: 26, jx: 40, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#ffb35a'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 280], life: [0.3, 0.7], size: [1.5, 3.2], grav: 800 });
+  fxText(g, p.x, p.y - 124, tr('fx.millSlam'), '#ffcf6a', 16, 0.9);
+}
+
 // Erdspalter: Aufprall nach dem Sturz – betäubt alles ringsum, durchschlägt Panzer, Schild und Ausweichen
+// (Sturzklinge: kleiner und kürzer; Erdriss: danach läuft eine Schockwelle über den Boden, siehe riftUpdate)
 function smashImpact(g, p) {
   let n = 0;
-  const rad = SMASH.radius * p.mods.smashRadius;   // Erdgrollen (Blutsegen) vergrößert die Reichweite
+  const S = p.smashCfg;
+  const rad = S.radius * p.mods.smashRadius;   // Erdgrollen (Blutsegen) vergrößert die Reichweite
+  const hit = new Set();
   for (const e of g.enemies) {
     if (e.dead || e.ghost) continue;
     const dx = e.x - p.x;
     if (Math.abs(dx) - e.w / 2 > rad) continue;
-    const dir = dx >= 0 ? 1 : -1;
-    if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
-    hitEnemy(g, e, p.smashDmg, SMASH.kb, dir, 'smash', 0.25);
-    if (!e.dead) {
-      e.stun(SMASH.stun * (e.elite ? SMASH.eliteStun : 1));
-      e.kbVx = dir * SMASH.kb * e.T.kbResist;   // auch gepanzerte werden zurückgestoßen
-    }
-    p.gainEnergy(SMASH.energy);
+    hit.add(e);
+    smashHitEnemy(g, p, e, dx >= 0 ? 1 : -1, S.stun, S.kb);
     n++;
   }
-  if (g.boss && bossSmash(g, p, rad)) { p.gainEnergy(SMASH.energy); n++; }
+  // Erdriss: die Welle trifft Boss-Zonen auf ihrer ganzen Länge
+  const reach = S.rift ? Math.max(rad, S.rift.reach * p.mods.smashRadius) : rad;
+  if (g.boss && bossSmash(g, p, reach)) { p.gainEnergy(SMASH.energy); n++; }
+  if (S.rift) {
+    g.hazards.push({ kind: 'rift', x: p.x, t: 0, front: rad, reach, speed: S.rift.speed, stun: S.rift.stun, hit, dmg: p.smashDmg });
+    Sfx.rift();
+  }
   douseAshes(g, p.x - rad, p.x + rad);       // Aschenacht: der Aufprall löscht Aschehäufchen ringsum
   propSmash(g, p, rad);                      // Arena-Objekte: Säulen stürzen, Fässer rollen davon
   p.smashCd = p.smashCdMax;
@@ -269,6 +310,43 @@ function smashImpact(g, p) {
     addScore(g, 100);
     fxText(g, p.x, p.y - 130, tr('fx.smashMulti'), '#ffd34a', 18, 1.3);
   }
+}
+
+// ein Gegner im Erdspalter (Aufprall oder Erdriss-Welle): Schaden, Betäubung, Rückstoß, Wut
+function smashHitEnemy(g, p, e, dir, stun, kb) {
+  if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
+  hitEnemy(g, e, p.smashDmg, kb, dir, 'smash', 0.25);
+  if (!e.dead) {
+    e.stun(stun * (e.elite ? SMASH.eliteStun : 1));
+    e.kbVx = dir * kb * e.T.kbResist;   // auch gepanzerte werden zurückgestoßen
+  }
+  p.gainEnergy(SMASH.energy);
+}
+
+// Erdriss (Grakhul): die Schockwelle läuft nach beiden Seiten über den Boden und trifft jeden Gegner einmal –
+// wer springt oder fliegt, entgeht ihr. Löscht Aschehäufchen und stößt Arena-Objekte an (wie der Erdspalter).
+function riftUpdate(g, h, dt) {
+  const p = g.player, from = h.front;
+  h.front = Math.min(h.reach, h.front + h.speed * dt);
+  if (h.front >= h.reach && from >= h.reach) {   // ausgelaufen: der Riss glimmt noch kurz nach
+    h.hold = (h.hold || 0) + dt;
+    if (h.hold > 0.5) h.dead = true;
+    return;
+  }
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || h.hit.has(e) || e.y < GROUND_Y - 4) continue;
+    const dx = e.x - h.x;
+    if (Math.abs(dx) - e.w / 2 > h.front) continue;
+    h.hit.add(e);
+    smashHitEnemy(g, p, e, dx >= 0 ? 1 : -1, h.stun, SMASH.kb * 0.6);
+    Stats.add('riftHits');
+  }
+  for (const s of [-1, 1]) {
+    const a = h.x + s * from, b = h.x + s * h.front;
+    douseAshes(g, Math.min(a, b), Math.max(a, b));
+    if (Math.random() < 0.7) fxBurst(g, b, GROUND_Y, { n: 2, jx: 6, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#ffb35a'], angle: -Math.PI / 2, spread: 0.8, speed: [80, 220], life: [0.25, 0.5], size: [1.5, 3], grav: 800 });
+  }
+  propRift(g, h, from);
 }
 
 // Ergebnis: 'ignored' | 'blocked' | 'perfect' | 'hit'
@@ -304,6 +382,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       fxSparks(g, hx, hy, p.facing, ['#ffffff', '#dfe8ff', '#a8c4ff'], 18);
       p.gainEnergy(ENERGY.perfectBlock);
       p.perfectFlash = 0.3;
+      if (p.perk('riposte')) p.riposteT = RIPOSTE.window;   // Korvan: der nächste Hieb ist eine Riposte
       // gibt eine Ausdauer-Ladung zurück (Ausdauerleiste blinkt grün)
       if (p.stamina < STAMINA.max) {
         p.stamina = Math.min(STAMINA.max, p.stamina + STAMINA.cost * STAMINA.perfectBack);
@@ -345,18 +424,32 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     fxText(g, p.x, p.y - 124, tr('fx.guardBreak'), '#ffb35a', 15, 1.1);
   }
 
-  // voller Treffer
+  // voller Treffer – Eiserner Wille (Grakhul): im Ausholen oder Treffen des Hiebs bricht er nicht ab
+  const pa = p.attack;
+  const iron = !!pa && pa.type === 'slash' && pa.t < pa.cfg.windup + pa.cfg.active && p.perk('ironWill');
+  if (iron) amount = Math.max(1, Math.round(amount * IRONWILL.mul));
   Stats.hurt(Math.min(amount, p.hp));
   p.hp -= amount;
   p.invuln = PLAYER.invuln;
-  p.hurtT = 0.25;
-  p.kbVx = -fromDir * Math.max(opts.push || 0, guardBroken ? 380 : 320);
+  p.chainN = 0; p.riposteT = 0;
+  if (!iron) {
+    p.hurtT = 0.25;
+    p.kbVx = -fromDir * Math.max(opts.push || 0, guardBroken ? 380 : 320);
+  }
   // Netz (Riesenspinne): verlangsamt, keine Rolle – das Bannsiegel wehrt es ab, die Salamanderhaut verkürzt es
   if (opts.slow) slowPlayer(g, opts.slow, 14, 0.9);
   if (opts.attacker instanceof Enemy) affixDo(opts.attacker, 'onWound', g, amount);   // Vampirisch
   thornsBack(g, opts.attacker, amount);
-  if (p.onGround) p.vy = -180;
-  p.attack = null; p.buffer = null; p.blocking = false; p.dodge = null; p.smash = null;
+  if (iron) {
+    Stats.add('ironWill');
+    Sfx.clang();
+    fxSparks(g, hx, hy, p.facing, ['#ffffff', '#d8d0c0', '#ffb35a'], 10);
+    fxText(g, p.x, p.y - 124, tr('fx.ironWill'), '#e8d8b8', 15, 0.9);
+  } else {
+    if (p.onGround) p.vy = -180;
+    p.attack = null;
+  }
+  p.buffer = null; p.blocking = false; p.dodge = null; p.smash = null;
   g.comboHits = 0;
   g.reliefT = tierAI().relief;   // Angriffsdirektor: kurz ein Angreifer weniger
   g.waveDamaged = true;

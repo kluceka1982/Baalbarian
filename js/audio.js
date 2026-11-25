@@ -542,6 +542,22 @@ const Sfx = (() => {
       noise({ ft: 'bandpass', f: 800, f2: 200, dur: 0.3, vol: 0.45 });
       tone({ type: 'sawtooth', f: 320, f2: 80, dur: 0.25, vol: 0.1, lp: 1200 });
     },
+    // Korvan: Riposte (heller Klingenklang), Ausfallstich (scharfes Zischen)
+    riposte() {
+      tone({ type: 'triangle', f: 1760, f2: 2200, dur: 0.22, vol: 0.12 });
+      tone({ type: 'triangle', f: 2640, dur: 0.3, vol: 0.06, delay: 0.03 });
+      noise({ ft: 'highpass', f: 5000, dur: 0.06, vol: 0.14 });
+    },
+    lunge() { noise({ ft: 'bandpass', f: 2600, f2: 5200, q: 1.4, dur: 0.14, vol: 0.22 }); },
+    // Grakhul: der Schild birst unter der Axt, Erdriss grollt über den Boden
+    shieldSplit() {
+      noise({ ft: 'lowpass', f: 1800, f2: 200, dur: 0.35, vol: 0.4, delay: 0.02 });
+      tone({ type: 'square', f: 210, f2: 60, dur: 0.16, vol: 0.08 });
+    },
+    rift() {
+      noise({ ft: 'lowpass', f: 260, f2: 70, dur: 0.6, vol: 0.4 });
+      tone({ f: 48, f2: 30, dur: 0.6, vol: 0.4, delay: 0.05 });
+    },
     whirl() {
       noise({ ft: 'bandpass', f: 400, f2: 3200, q: 2, dur: 0.6, vol: 0.35 });
       tone({ type: 'sawtooth', f: 110, f2: 440, dur: 0.6, vol: 0.09, lp: 1500 });

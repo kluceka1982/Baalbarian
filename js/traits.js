@@ -234,6 +234,9 @@ function updateHazards(g, dt) {
         if (h.lit && Math.random() < dt * 60) fxBurst(g, h.x + rand(-16, 16), GROUND_Y - rand(0, 140), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [80, 200], life: [0.2, 0.5], size: [1.5, 3], grav: -100, add: true, ground: false });
         if (h.t >= HAZARD.pillar.warn + HAZARD.pillar.burn) h.dead = true;
         break;
+      case 'rift':          // Erdriss des Barbaren (Grakhul): Schockwelle über den Boden (js/combat.js)
+        riftUpdate(g, h, dt);
+        break;
       case 'ember':         // Glutspur eines brennenden Champions (Affix, js/affixes.js)
         updateEmber(g, h);
         break;

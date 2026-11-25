@@ -65,6 +65,9 @@ class Player {
     this.flipT = 0;            // Salto des Doppelsprungs (Restzeit)
     this.smash = null;         // Erdspalter: { phase: 'hang' | 'fall' | 'land', t, trail, ghostT }
     this.smashCd = 0;
+    this.riposteT = 0;         // Riposte (Korvan): so lange ist der nächste Hieb eine Riposte
+    this.chainN = 0;           // Klingenkette (Korvan): treffende Hiebe in Folge
+    this.chainT = 0;           // … so lange darf der nächste Hieb noch anschließen
     this.invuln = 0; this.hurtT = 0;
     this.crouching = false;
     this.dead = false; this.deadT = 0;
@@ -135,12 +138,20 @@ class Player {
   }
   // im Schweben und Sturz des Erdspalters unverwundbar
   get smashInvuln() { return !!this.smash && this.smash.phase !== 'land'; }
+  // Wirbel und Erdspalter des gewählten Barbaren (heroWhirl / heroSmash in js/config.js)
+  get whirlCfg() { return heroWhirl(this.hero); }
+  get smashCfg() { return heroSmash(this.hero); }
+  perk(id) { return heroPerk(this.hero, id); }
+  // Treffer des Wirbels: Grundzahl des Barbaren, Sturmwirbel +1
+  get whirlHits() { return this.whirlCfg.hits + (this.mods.whirlHits - WHIRL.hits); }
+  // Reichweite des Wirbels samt Sturmwirbel und Wirbelkette
+  get whirlRadius() { return this.whirlCfg.radius * this.mods.whirlRadius; }
   // Abklingzeit des Erdspalters samt Erdgrollen (Blutsegen)
-  get smashCdMax() { return Math.max(SMASH.cdMin, SMASH.cd - this.mods.smashCdCut); }
+  get smashCdMax() { return Math.max(SMASH.cdMin, this.smashCfg.cd - this.mods.smashCdCut); }
   // Faktor auf allen ausgeteilten Schaden: Höllenstahl, Blutpakt, Kriegsbemalung
   get outMul() { return this.mods.allDmg * (this.buffs.warpaint ? 1.25 : 1); }
-  get whirlDmg() { return Math.round(WHIRL.dmg * this.mods.whirlDmg * this.outMul); }
-  get smashDmg() { return Math.round(SMASH.dmg * this.mods.smashDmg * this.outMul); }
+  get whirlDmg() { return Math.round(this.whirlCfg.dmg * this.mods.whirlDmg * this.outMul); }
+  get smashDmg() { return Math.round(this.smashCfg.dmg * this.mods.smashDmg * this.outMul); }
   // unverwundbar mitten in der Rolle
   get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd; }
 
@@ -177,6 +188,8 @@ class Player {
     this.mireT = Math.max(0, (this.mireT || 0) - dt);   // Dornenhecke, Treibsand (js/arena.js)
     this.smashCd = Math.max(0, this.smashCd - dt);
     this.flipT = Math.max(0, this.flipT - dt);
+    this.riposteT = Math.max(0, this.riposteT - dt);
+    if (!this.attack && this.chainN > 0) { this.chainT -= dt; if (this.chainT <= 0) this.chainN = 0; }
     this.calmT += dt;
     if (!this.dead) this.updateDot(dt, g);
     // Trollblut: nach 3 s ohne Treffer langsame Heilung, in ganzen Punkten (eine Zahl je 5 Leben)
@@ -276,7 +289,7 @@ class Player {
     if (!this.dodge && !this.smash) {
       let speed = PLAYER.speed * this.mods.speed * (this.slowT > 0 ? SLOW.factor : 1) * (this.mireT > 0 ? this.mireK : 1);
       if (this.attack) speed = 0;
-      else if (this.whirl) speed *= 0.5;
+      else if (this.whirl) speed *= this.whirl.cfg.move;   // Klingensturm: volles Tempo, Schlachtmühle: steht
       else if (this.blocking) speed *= PLAYER.blockSpeed;
       else if (this.crouching) speed *= PLAYER.crouchSpeed;
       this.vx = move * speed;
@@ -287,10 +300,10 @@ class Player {
       if (move !== 0 && !swinging && !this.blocking && !this.whirl) this.facing = move;
     }
 
-    // kleiner Ausfallschritt beim Hieb
+    // kleiner Ausfallschritt beim Hieb, beim Ausfallstich (Klingenkette) ein weiter Satz
     if (this.attack && this.attack.type === 'slash') {
       const a = this.attack;
-      if (a.t >= a.cfg.windup && a.t < a.cfg.windup + a.cfg.active) this.vx = this.facing * 70;
+      if (a.t >= a.cfg.windup && a.t < a.cfg.windup + a.cfg.active) this.vx = this.facing * (a.lunge ? CHAIN.lunge : 70);
     }
 
     if (Controls.pressed('up') && !this.attack && !this.dodge && !this.smash && this.landT <= 0) {
@@ -370,13 +383,28 @@ class Player {
   }
 
   // Werte des Angriffs samt Blutsegen (Schaden, Rückstoß, Schlächterrausch je Kombo-Stufe)
+  // Korvan: Riposte nach dem perfekten Block, Ausfallstich am Ende der Klingenkette
   startAttack(type, g) {
     const m = this.mods, base = heroAttack(this.hero, type);
     const frenzy = 1 + m.frenzy * ((comboMult(g) - 1) / 0.5);
     const cfg = { ...base,
       dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy * this.outMul),
       kb: base.kb * (type === 'kick' ? m.kickKb : 1) };
-    this.attack = { type, t: 0, cfg, hit: new Set(), swung: false };
+    const a = { type, t: 0, cfg, hit: new Set(), swung: false };
+    if (type === 'slash' && this.riposteT > 0 && this.perk('riposte')) {
+      a.riposte = true;
+      this.riposteT = 0;
+      cfg.dmg = Math.round(cfg.dmg * RIPOSTE.mul);
+      Stats.add('ripostes');
+    } else if (type === 'slash' && this.perk('chain') && this.chainN >= CHAIN.n - 1 && this.chainT > 0) {
+      a.lunge = true;
+      cfg.dmg = Math.round(cfg.dmg * CHAIN.mul);
+      cfg.reach += CHAIN.reach;
+      cfg.kb *= CHAIN.kb;
+      Stats.add('lunges');
+    }
+    if (type !== 'slash') this.chainN = 0;   // ein Tritt reißt die Klingenkette
+    this.attack = a;
     Stats.add(type === 'kick' ? 'kicks' : 'slashes');
   }
 
@@ -386,10 +414,22 @@ class Player {
     const aStart = c.windup, aEnd = c.windup + c.active;
     if (a.t >= aStart && !a.swung) {
       a.swung = true;
-      if (a.type === 'slash') Sfx[this.def.sfx.swing](); else Sfx.kickWhoosh();
+      if (a.type === 'slash') {
+        Sfx[this.def.sfx.swing]();
+        if (a.lunge) Sfx.lunge();
+        if (a.riposte) Sfx.riposte();
+      } else Sfx.kickWhoosh();
+      if (a.riposte) fxText(g, this.x + this.facing * 20, this.y - 112, tr('fx.riposte'), '#ffffff', 17, 0.8);
+      else if (a.lunge) fxText(g, this.x + this.facing * 20, this.y - 112, tr('fx.lunge'), '#ffe6b0', 15, 0.7);
     }
     if (a.t >= aStart && a.t < aEnd) playerAttack(g, this, a);
-    if (a.t >= aEnd + c.recovery) this.attack = null;
+    if (a.t >= aEnd + c.recovery) {
+      this.attack = null;
+      // Klingenkette: treffende Hiebe zählen hoch, der Ausfallstich schließt sie ab
+      if (a.type === 'slash' && this.perk('chain')) {
+        if (a.landed && !a.lunge) { this.chainN++; this.chainT = CHAIN.gap; } else this.chainN = 0;
+      }
+    }
   }
 
   // Rolle in Laufrichtung (ohne Richtungstaste in Blickrichtung);
@@ -411,7 +451,7 @@ class Player {
     const dir = move || this.facing;
     this.facing = dir;
     this.dodge = { t: 0, dir, dodged: false, ghostT: 0, trail: [] };
-    this.attack = null; this.buffer = null;
+    this.attack = null; this.buffer = null; this.chainN = 0;
     this.blocking = false; this.crouching = false;
     Sfx.dodge();
     fxBurst(g, this.x - dir * 10, GROUND_Y, { n: 8, colors: ['#3a3040', '#4a4050', '#5a5060'], angle: dir > 0 ? Math.PI + 0.4 : -0.4, spread: 1.2, speed: [40, 130], life: [0.25, 0.5], grav: 200 });
@@ -473,7 +513,8 @@ class Player {
   }
 
   startWhirl(g) {
-    this.whirl = { t: 0, idx: 0, kills: 0 };
+    this.whirl = { t: 0, idx: 0, kills: 0, cfg: this.whirlCfg, n: this.whirlHits, fin: false };
+    this.chainN = 0;
     Stats.add('whirls');
     this.energy = 0; this.energyReady = false;
     this.attack = null; this.buffer = null; this.blocking = false; this.dodge = null;
@@ -483,15 +524,17 @@ class Player {
   }
 
   updateWhirl(dt, g) {
-    const w = this.whirl;
+    const w = this.whirl, W = w.cfg;
     w.t += dt;
-    // Treffer gleichmäßig über die Dauer verteilt (3 → 0,1 / 0,3 / 0,5 s; Sturmwirbel: 4)
-    const n = this.mods.whirlHits;
-    while (w.idx < n && w.t >= ((w.idx + 0.5) * WHIRL.duration) / n) {
+    // Treffer gleichmäßig über die Dauer verteilt (3 → 0,1 / 0,3 / 0,5 s; Sturmwirbel: +1);
+    // mit Endschlag (Schlachtmühle) verteilen sie sich auf die Zeit davor
+    const n = w.n, span = W.finisher ? W.duration * W.finisher.at : W.duration;
+    while (w.idx < n && w.t >= ((w.idx + 0.5) * span) / n) {
       whirlHit(g, this);
       w.idx++;
     }
-    if (w.t >= WHIRL.duration) {
+    if (W.finisher && !w.fin && w.t >= span) { w.fin = true; whirlFinisher(g, this); }
+    if (w.t >= W.duration) {
       Stats.whirlEnd(w.kills);
       if (w.kills >= 3) {
         addScore(g, 200);

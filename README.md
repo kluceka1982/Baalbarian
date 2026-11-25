@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.5**
+Aktuelle Version: **v0.7.6**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -34,12 +34,15 @@ Kommst du aus dem Hauptmenü, folgt ein kurzes **Storybild**: Baal auf seinem Th
 
 Hast du schon einmal New Game+ erreicht, folgt auf die Barbarenwahl die **Stufenwahl** („Wähle deine Prüfung“): **Normal** oder jede freigeschaltete NG+-Stufe, darunter steht das Erbe der markierten Stufe. **↑/↓** oder die Maus wählt, **Enter** bzw. ein Klick bestätigt, **Esc** führt zurück zur Barbarenwahl. Die Wahl ist beim nächsten Mal vorausgewählt.
 
-| Barbar | Waffe | Hieb |
+| | **Korvan** – Die Klinge der Ruinen | **Grakhul** – Der Schlächter |
 |---|---|---|
-| **Korvan** – Die Klinge der Ruinen | Breitschwert | 20 Schaden, schnell (0,46 s) |
-| **Grakhul** – Der Schlächter | zweihändige Kriegsaxt | 30 Schaden, weit ausholend und träge (0,82 s), etwas mehr Reichweite und Rückstoß |
+| Waffe | Breitschwert | zweihändige Kriegsaxt |
+| Hieb | 20 Schaden, schnell (0,46 s) | 30 Schaden, weit ausholend und träge (0,82 s), etwas mehr Reichweite und Rückstoß |
+| Eigenheiten | **Riposte:** Nach einem perfekten Block ist der nächste Hieb binnen 1,2 s eine Riposte – doppelter Schaden, bricht Schilde und den Block des Schattenbarbaren.<br>**Klingenkette:** Der dritte treffende Hieb in Folge (je höchstens 0,5 s Pause) wird zum **Ausfallstich**: +40 Reichweite, ×1,5 Schaden und Rückstoß, ein Satz nach vorn. Ein Tritt, eine Rolle oder ein voller Treffer reißt die Kette. | **Eiserner Wille:** Trifft ihn ein voller Treffer im Ausholen oder Zuschlagen, läuft der Hieb weiter – 30 % weniger Schaden, kein Rückstoß. Die Combo reißt trotzdem.<br>**Schildspalter:** Zwei Axthiebe binnen 2 s auf denselben Schild brechen die Deckung wie ein Tritt (auch beim Schattenbarbaren). Der erste prallt noch ab. |
+| Wirbel | **Klingensturm:** 0,9 s, 5 Treffer à 10, wenig Rückstoß – er läuft dabei mit vollem Tempo | **Schlachtmühle:** 1,0 s, steht fest, Radius 140, 3 Treffer à 15, dann ein **Endschlag** (30 Schaden, wirft um) |
+| Erdspalter | **Sturzklinge:** kleinerer Kreis (100), 1,2 s betäubt, schon nach **5 s** wieder bereit | **Erdriss:** Aufprall wie gewohnt, dann läuft eine **Schockwelle** 240 px nach beiden Seiten über den Boden (betäubt 1 s, springende Gegner entgehen ihr); Abklingzeit **10 s** |
 
-Tritt, Block, Ausweichrolle, Wirbel, Segen und Händlerwaren sind für beide gleich. Damit der Wirbel trotz der langsameren Axt gleich schnell bereit ist, bringt jeder Axttreffer etwas mehr Energie. Beim Wirbel und beim Erdspalter stößt der Barbar einen **Kampfschrei** aus – Grakhul mit tieferer Stimme.
+Tritt, Block, Ausweichrolle, Doppelsprung, Segen und Händlerwaren sind für beide gleich (Sturmwirbel gibt jedem Wirbel einen Treffer mehr). Damit der Wirbel trotz der langsameren Axt gleich schnell bereit ist, bringt jeder Axttreffer etwas mehr Energie. Beim Wirbel und beim Erdspalter stößt der Barbar einen **Kampfschrei** aus – Grakhul mit tieferer Stimme.
 
 ## Steuerung
 
@@ -228,7 +231,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
   - **Fremde Seelen:** Jeder Gegnertyp trägt die Eigenheit eines anderen derselben Kampfrolle (in ihrer erwachten Fassung) – ein Ghul taucht ab wie die Moorleiche, ein Kultist brennt wie der Höllenritter. Beim ersten Auftreten eines Typs zeigt eine Rune über seinem Kopf, wessen Seele er trägt („SEELE: Moorleiche“); danach verrät ihn ein Schimmer in der Farbe des Herkunftsreichs.
   - **Pulshieb:** Ein Hieb, Tritt oder Wirbel im Herzschlag (±0,2 s) macht ×1,5 Schaden – rot aufblitzend, mit dumpfem Schlag; gegen Bosse ×1,25.
   - **Albdruck:** Jeder vierte Herzschlag (alle 16 s) zieht die Sicht 2 s lang eng um dich zusammen wie im Nebel; aufblitzende Angriffe, Warnkreise und Geschosse bleiben sichtbar. Der Schlag davor kommt doppelt und lauter. Nicht im Bosskampf und nicht in Nebel-Wellen.
-  - **Der Schattenbarbar:** Baal träumt von dem, der ihn zweimal erschlagen hat. In jedem Reich nach dem ersten tritt mitten in der dritten oder vierten Welle (sonst der fünften, nie mit Duell, Kopfgeld oder Nebel) ein schwarzes Abbild deines Barbaren durch ein rotes Portal – mit seinen Hieben (Korvan schnell, Grakhul schwer), Tritt, Block samt perfektem Block, Ausweichrolle und im Höllengemäuer auch dem Wirbel. Er springt nie, kämpft außerhalb der Angriffs-Token und liest dich: Er blockt deine Hiebe, sitzt deinen Block aus und bricht ihn mit dem Tritt, setzt nach deiner Rolle nach und passt deine Landung ab. Trifft er dich voll, tritt er zurück und hebt die Klinge zum Gruß. Konter: Ein **Tritt bricht seinen Block**; nach seinem Angriff ist er lange offen, nach zwei Treffern in Folge rollt er heraus. Ein perfekter Block von ihm lässt dich kurz taumeln, dann kontert er. Er hat das Leben eines Champions, zahlt Gold wie einer, und fällt er, folgt nach der Welle eine **zusätzliche Segenswahl**. In Baals letzter Gestalt tritt er ein letztes Mal an dessen Seite.
+  - **Der Schattenbarbar:** Baal träumt von dem, der ihn zweimal erschlagen hat. In jedem Reich nach dem ersten tritt mitten in der dritten oder vierten Welle (sonst der fünften, nie mit Duell, Kopfgeld oder Nebel) ein schwarzes Abbild deines Barbaren durch ein rotes Portal – mit seinen Hieben (Korvan schnell, Grakhul schwer), Tritt, Block samt perfektem Block, Ausweichrolle und im Höllengemäuer auch dem Wirbel in der Form seines Vorbilds (Klingensturm bzw. Schlachtmühle mit Endschlag). Er springt nie, kämpft außerhalb der Angriffs-Token und liest dich: Er blockt deine Hiebe, sitzt deinen Block aus und bricht ihn mit dem Tritt, setzt nach deiner Rolle nach und passt deine Landung ab. Trifft er dich voll, tritt er zurück und hebt die Klinge zum Gruß. Konter: Ein **Tritt bricht seinen Block**, ebenso Korvans Riposte und Grakhuls zweiter Axthieb in Folge; nach seinem Angriff ist er lange offen, nach zwei Treffern in Folge rollt er heraus. Ein perfekter Block von ihm lässt dich kurz taumeln, dann kontert er. Er hat das Leben eines Champions, zahlt Gold wie einer, und fällt er, folgt nach der Welle eine **zusätzliche Segenswahl**. In Baals letzter Gestalt tritt er ein letztes Mal an dessen Seite.
   - **Albtraumsegen:** In jeder gewöhnlichen Segenswahl ist zu 30 % eine Karte **verdorben** – violett-schwarz, mit **doppelter Wirkung** (zwei Stufen auf einmal), dafür mit einem **Fluch** bis zum Ende des Laufs. Niemand zwingt dich: Nimm eine andere Karte oder wirf die Knochenwürfel. Nie nach Bossen, nur bei Segen, deren doppelte Stufe noch passt, jeder Fluch höchstens einmal. Die zehn Flüche: Blutdürre (Wellenheilung −50 %), Gier des Händlers (Preise +30 %), Unruhe (ein Angreifer mehr), Champions-Horde (+10 % Champions), Rote Klingen (+15 Punkte rote Hiebe, schon ab Welle 1), Verfluchtes Gold (Münzen verglühen doppelt so schnell, kein Einsammeln am Wellenende), Dunkle Omen (doppelt so viele Ereignisse, ohne Zusatzheilung), Blutzoll (Heilung durch Tötungen −50 %), Brüchiger Stahl (Rolle und Block +15 % Ausdauer), Zorn der Fürsten (Bosse +25 % Leben). Die Flüche stehen in der Narbenchronik unter den Blutsegen.
 - **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte und Gold zählen ×1,5 bzw. ×2.
 - **Atmosphäre:** In Hart rieselt graue Asche durch einen fahlen Schleier, über dem Horizont flackert Wetterleuchten und fernes Donnergrollen folgt; im Albtraum fällt schwarze Asche, Glutfunken steigen vom Boden auf, Blutnebel kriecht über den Grund, das Licht färbt sich blutig und die Dunkelheit am Bildrand pocht im Takt eines dumpfen Herzschlags.
@@ -369,7 +372,7 @@ Nach jedem Boss stehen stattdessen **seltene Segen** zur Wahl, jeder nur einmal 
 
 | Segen | Wirkung |
 |---|---|
-| Sturmwirbel | Wirbelangriff mit 35 % mehr Reichweite und vier statt drei Treffern |
+| Sturmwirbel | Wirbelangriff mit 35 % mehr Reichweite und einem Treffer mehr |
 | Spiegelklinge | ein perfekter Block wirft Geschosse mit doppelter Wucht auf die Gegner zurück |
 | Erdstoß | ein Tritt lässt alle Gegner in der Nähe taumeln |
 | Unbeugsam | einmal pro Lauf: ein tödlicher Treffer lässt dich mit 30 % Leben zurück |
@@ -465,6 +468,15 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.7.6 – Ashes & Dreams: Klinge und Schlächter
+
+Korvan und Grakhul unterscheiden sich jetzt nicht mehr nur im Hieb.
+- **Korvan, der Duellant:** **Riposte** nach dem perfekten Block (doppelter Schaden, bricht Schilde), **Klingenkette** (jeder dritte treffende Hieb in Folge wird zum Ausfallstich mit mehr Reichweite), **Klingensturm** (5 schnelle Treffer in vollem Lauf) und **Sturzklinge** (kleinerer Erdspalter, schon nach 5 s wieder bereit).
+- **Grakhul, der Unaufhaltsame:** **Eiserner Wille** (Treffer im Ausholen brechen den Axthieb nicht ab, −30 % Schaden), **Schildspalter** (zwei Axthiebe brechen einen Schild), **Schlachtmühle** (steht fest, weiter Kreis, Endschlag wirft um) und **Erdriss** (Schockwelle über den Boden, 10 s Abklingzeit).
+- Der Schattenbarbar wirbelt in der Form seines Vorbilds; Riposte und Schildspalter brechen auch seinen Block.
+- Barbarenwahl, Steuerungsübersicht und Statusbildschirm zeigen die Eigenheiten; das Buch der Gefallenen zählt Riposten, Ausfallstiche, gespaltene Schilde, weggesteckte Treffer und Erdriss-Treffer.
+- Sturmwirbel gibt jetzt jedem Wirbel einen Treffer mehr (statt fest vier).
 
 ### v0.7.5 – Ashes & Dreams: Feinschliff des Zufalls
 
@@ -767,7 +779,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.5**
+Current version: **v0.7.6**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -795,12 +807,15 @@ Coming from the main menu, a short **story picture** follows: Baal on his throne
 
 Once you have reached New Game+, choosing your barbarian is followed by the **tier choice** (“Choose your trial”): **Normal** or any unlocked NG+ tier, with the legacy of the highlighted tier shown below. **↑/↓** or the mouse chooses, **Enter** or a click confirms, **Esc** returns to the barbarian choice. Your choice is preselected next time.
 
-| Barbarian | Weapon | Strike |
+| | **Korvan** – Blade of the Ruins | **Grakhul** – The Butcher |
 |---|---|---|
-| **Korvan** – Blade of the Ruins | broadsword | 20 damage, swift (0.46 s) |
-| **Grakhul** – The Butcher | two-handed war axe | 30 damage, a wide and sluggish swing (0.82 s), a little more reach and knockback |
+| Weapon | broadsword | two-handed war axe |
+| Strike | 20 damage, swift (0.46 s) | 30 damage, a wide and sluggish swing (0.82 s), a little more reach and knockback |
+| Traits | **Riposte:** after a perfect block, your next slash within 1.2 s is a riposte – double damage, breaks shields and the Shadow Barbarian's guard.<br>**Blade chain:** the third landed slash in a row (at most 0.5 s apart) becomes a **lunge**: +40 reach, ×1.5 damage and knockback, a leap forward. A kick, a roll or a full hit breaks the chain. | **Iron will:** a full hit taken while winding up or striking does not stop the swing – 30% less damage, no knockback. The combo still breaks.<br>**Shieldsplitter:** two axe blows within 2 s on the same shield break the guard like a kick (the Shadow Barbarian's too). The first still glances off. |
+| Whirl | **Blade storm:** 0.9 s, 5 hits of 10, little knockback – he keeps moving at full speed | **Slaughter mill:** 1.0 s, stands firm, radius 140, 3 hits of 15, then a **final blow** (30 damage, fells everyone) |
+| Earthsplitter | **Falling blade:** smaller ring (100), 1.2 s stun, ready again after just **5 s** | **Earthrift:** the usual impact, then a **shockwave** runs 240 px along the ground to both sides (1 s stun, leaping foes escape it); cooldown **10 s** |
 
-Kick, block, dodge roll, whirl, boons and the merchant's wares are the same for both. So that the whirl charges just as fast despite the slower axe, every axe hit grants a little more energy. The whirl and the Earthsplitter tear a **battle cry** from the barbarian's throat – Grakhul's runs deeper.
+Kick, block, dodge roll, double jump, boons and the merchant's wares are the same for both (Stormwhirl grants every whirl one more hit). So that the whirl charges just as fast despite the slower axe, every axe hit grants a little more energy. The whirl and the Earthsplitter tear a **battle cry** from the barbarian's throat – Grakhul's runs deeper.
 
 ### Controls
 
@@ -989,7 +1004,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
   - **Foreign souls:** every kind of foe carries the trait of another of the same combat role (in its awakened form) – a ghoul dives like the bog corpse, a cultist burns like the hell knight. The first time a kind appears, a rune above its head shows whose soul it carries (“SOUL: Bog Corpse”); after that a shimmer in the colour of its home realm gives it away.
   - **Pulse strike:** a slash, kick or whirl on the heartbeat (±0.2 s) deals ×1.5 damage – with a red flash and a dull thud; ×1.25 against bosses.
   - **Night terror:** every fourth heartbeat (every 16 s) your sight closes in tight around you for 2 s, as in the fog; flashing attacks, warning rings and projectiles stay visible. The beat before comes doubled and louder. Not in boss fights and not in fog waves.
-  - **The Shadow Barbarian:** Baal dreams of the one who slew him twice. In every realm after the first, halfway through the third or fourth wave (otherwise the fifth, never alongside a duel, bounty or fog), a black likeness of your barbarian steps through a red portal – with his slashes (Korvan fast, Grakhul heavy), kick, block including the perfect block, dodge roll and, in the Infernal Keep, the whirl as well. He never jumps, fights outside the attack tokens and reads you: he blocks your slashes, waits out your guard and breaks it with a kick, follows up on your roll and times your landing. When he lands a full hit, he steps back and raises his blade in salute. Counter: a **kick breaks his block**; after his own attack he stays open for long, and after two hits in a row he rolls out. A perfect block of his makes you stagger briefly, then he strikes back. He has a champion's health, pays gold like one, and if he falls, an **extra boon choice** follows the wave. In Baal's last form he stands at his side one final time.
+  - **The Shadow Barbarian:** Baal dreams of the one who slew him twice. In every realm after the first, halfway through the third or fourth wave (otherwise the fifth, never alongside a duel, bounty or fog), a black likeness of your barbarian steps through a red portal – with his slashes (Korvan fast, Grakhul heavy), kick, block including the perfect block, dodge roll and, in the Infernal Keep, the whirl as well, in the form of his original (blade storm or slaughter mill with its final blow). He never jumps, fights outside the attack tokens and reads you: he blocks your slashes, waits out your guard and breaks it with a kick, follows up on your roll and times your landing. When he lands a full hit, he steps back and raises his blade in salute. Counter: a **kick breaks his block**, and so do Korvan's riposte and Grakhul's second axe blow in a row; after his own attack he stays open for long, and after two hits in a row he rolls out. A perfect block of his makes you stagger briefly, then he strikes back. He has a champion's health, pays gold like one, and if he falls, an **extra boon choice** follows the wave. In Baal's last form he stands at his side one final time.
   - **Nightmare boons:** in every ordinary boon choice, there is a 30% chance that one card is **tainted** – violet and black, with a **double effect** (two ranks at once) but bearing a **curse** until the end of the run. Nothing forces you: take another card or throw the bone dice. Never after bosses, only for boons whose double rank still fits, each curse at most once. The ten curses: Bloodthirst Drought (wave healing −50%), Merchant's Greed (prices +30%), Restless Horde (one more attacker), Horde of Champions (+10% champions), Crimson Blades (+15 points of red blows, from wave 1 on), Cursed Gold (coins burn away twice as fast, nothing gathered at the end of a wave), Dark Omens (twice as many omens, without extra healing), Blood Toll (healing from kills −50%), Brittle Steel (rolling and blocking +15% stamina), Wrath of the Lords (bosses +25% health). Your curses are listed in the Chronicle of Scars below your blood boons.
 - **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points and gold count ×1.5 and ×2.
 - **Atmosphere:** on Hard, grey ash drifts down through a pallid veil, heat lightning flickers on the horizon and distant thunder follows; on Nightmare, black ash falls, embers rise from the ground, blood mist crawls across the earth, the light turns to blood and the darkness at the edges throbs to a dull heartbeat.
@@ -1130,7 +1145,7 @@ After every boss you choose from **rare boons** instead, each once per run:
 
 | Boon | Effect |
 |---|---|
-| Stormwhirl | whirlwind with 35% more reach and four hits instead of three |
+| Stormwhirl | whirlwind with 35% more reach and one more hit |
 | Mirror Blade | a perfect block hurls missiles back at the enemy with double force |
 | Earthshaker | a kick staggers every foe nearby |
 | Unbroken | once per run, a killing blow leaves you at 30% health instead |
@@ -1226,6 +1241,15 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.7.6 – Ashes & Dreams: Blade and Butcher
+
+Korvan and Grakhul no longer differ in their strike alone.
+- **Korvan, the duellist:** **riposte** after a perfect block (double damage, breaks shields), **blade chain** (every third landed slash in a row becomes a far-reaching lunge), **blade storm** (5 swift hits at full stride) and **falling blade** (a smaller Earthsplitter, ready again after just 5 s).
+- **Grakhul, the unstoppable:** **iron will** (blows taken mid-swing do not stop the axe, −30% damage), **shieldsplitter** (two axe blows break a shield), **slaughter mill** (stands firm, wide ring, a final blow fells everyone) and **Earthrift** (a shockwave along the ground, 10 s cooldown).
+- The Shadow Barbarian whirls in the form of his original; riposte and shieldsplitter break his guard as well.
+- Barbarian selection, controls overview and status screen show the traits; the Book of the Fallen counts ripostes, lunges, cleaved shields, blows shrugged off and Earthrift hits.
+- Stormwhirl now grants every whirl one more hit (instead of a flat four).
 
 #### v0.7.5 – Ashes & Dreams: fine-tuning fortune
 

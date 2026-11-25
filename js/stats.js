@@ -21,6 +21,20 @@ const STATS_COUNTERS = [
   'ashRisen', 'ashDoused', 'boltKills', 'pincers', 'pulses', 'shadows', 'tainted',
   // Champion-Affixe, seit v0.7.2; Zwischenfälle und Baals Wette, seit v0.7.3
   'affixChamps', 'incidents', 'wraiths', 'wagers', 'wagersWon', 'propKills',
+  // Eigenheiten der Barbaren, seit v0.7.6
+  'ripostes', 'lunges', 'shieldsCleaved', 'ironWill', 'riftHits',
+];
+// Kampfkunst je Barbar: unter der Barbaren-Tabelle (drawStatsHeroes in js/render.js)
+const STATS_HERO_ARTS = [
+  { col: 0, group: 'artSword', rows: [
+    { id: 'ripostes', val: (S) => S.c.ripostes },
+    { id: 'lunges', val: (S) => S.c.lunges },
+  ] },
+  { col: 1, group: 'artAxe', rows: [
+    { id: 'shieldsCleaved', val: (S) => S.c.shieldsCleaved },
+    { id: 'ironWill', val: (S) => S.c.ironWill },
+    { id: 'riftHits', val: (S) => S.c.riftHits },
+  ] },
 ];
 // Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner
 const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills'];

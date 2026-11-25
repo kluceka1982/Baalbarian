@@ -4,7 +4,9 @@
    Der Schattenbarbar (Baals Traum, nur Albtraum)
    Baal träumt von dem, der ihn zweimal erschlagen hat: ein schwarzes Abbild des gewählten Barbaren.
    Gleiche Bilder, gleiche Angriffe (heroAttack – Korvan schnell, Grakhul schwer, nur etwas länger angekündigt),
-   Block mit perfektem Block, Ausweichrolle, im Höllengemäuer und an Baals Seite auch der Wirbel. Er springt nie.
+   Block mit perfektem Block, Ausweichrolle, im Höllengemäuer und an Baals Seite auch der Wirbel in der Form seines
+   Vorbilds (heroWhirl: Klingensturm bzw. Schlachtmühle mit Endschlag). Er springt nie.
+   Riposte (Korvan) und der zweite Axthieb in Folge (Grakhul) brechen seinen Block wie ein Tritt.
    Er kämpft außerhalb des Angriffsdirektors (eigenes, festes Token) und liest den Barbaren immer mit den
    Albtraum-Werten der Gegner-KI: sitzt einen Block aus und bricht ihn mit dem Tritt, setzt nach der Rolle nach,
    passt die Landung ab. Nach einem vollen Treffer am Barbaren (Atempause) tritt er zurück und hebt die Klinge zum Gruß.
@@ -30,7 +32,10 @@ class Shadow extends Enemy {
       this.cfg[type] = { ...h, windup: h.windup + S.tell, recovery: h.recovery * S.recovery,
         dmg: Math.round(type === 'slash' ? base * (h.dmg / ATTACKS.slash.dmg) : base * S.kick) };
     }
-    this.whirlDmg = Math.round(base * S.whirl);
+    // Wirbel in der Form des Vorbilds; Schaden je Treffer im Verhältnis zum Standard-Wirbel
+    this.W = heroWhirl(hero);
+    this.whirlDmg = Math.round(base * S.whirl * (this.W.dmg / WHIRL.dmg));
+    this.finDmg = this.W.finisher ? Math.round(base * S.whirl * (this.W.finisher.dmg / WHIRL.dmg)) : 0;
     this.whirlOn = !!o.whirl;
     this.speed = PLAYER.speed * S.speed * Math.min(1.1, D.speed);
     // dieselben Felder wie der Barbar – die Zeichnung (playerFrame in js/render.js) liest sie
@@ -74,7 +79,8 @@ class Shadow extends Enemy {
   parry(g, p, a) {
     if (!this.blocking || (p.x >= this.x ? 1 : -1) !== this.facing) return null;
     const sx = this.x + this.facing * 18, sy = this.y - 50;
-    if (a.type === 'kick') {
+    if (a.type === 'kick' || a.riposte || cleaveCount(g, this, p)) {
+      this.cleaveN = 0;
       this.blocking = false; this.state = 'move'; this.guardT = 0;
       fxSparks(g, sx, sy, p.facing, ['#ffb35a', '#ffffff', '#ff7a2a'], 14);
       fxText(g, this.x, this.y - this.h - 30, tr('fx.guardBreak'), '#ffb35a', 15, 1.1);
@@ -168,16 +174,24 @@ class Shadow extends Enemy {
         break;
       }
       case 'whirl': {
-        const w = this.whirl;
+        const w = this.whirl, W = this.W;
+        const near = () => Math.abs(p.x - this.x) < W.radius + p.w / 2 && Math.abs((p.y - 40) - (this.y - 40)) < W.radius;
+        const span = W.finisher ? W.duration * W.finisher.at : W.duration;
         w.t += dt;
-        this.vx = dir * this.pace * 0.5;
-        while (w.idx < 3 && w.t >= ((w.idx + 0.5) * WHIRL.duration) / 3) {
+        this.vx = dir * this.pace * W.move;
+        while (w.idx < W.hits && w.t >= ((w.idx + 0.5) * span) / W.hits) {
           w.idx++;
-          if (Math.abs(p.x - this.x) < WHIRL.radius + p.w / 2 && Math.abs((p.y - 40) - (this.y - 40)) < WHIRL.radius) {
-            damagePlayer(g, this.whirlDmg, this.x, { unblockable: true, attacker: this });
-          }
+          if (near()) damagePlayer(g, this.whirlDmg, this.x, { unblockable: true, attacker: this });
         }
-        if (w.t >= WHIRL.duration) { this.whirl = null; this.state = 'move'; this.cooldown = 0.8; this.whirlT = S.whirlCd; }
+        // Endschlag der Schlachtmühle: herausrollen oder darüberspringen
+        if (W.finisher && !w.fin && w.t >= span) {
+          w.fin = true;
+          g.rings.push({ x: this.x, t: 0, dur: 0.3, r: W.radius });
+          addShake(g, 8);
+          Sfx.smash();
+          if (near()) damagePlayer(g, this.finDmg, this.x, { unblockable: true, attacker: this, push: 420 });
+        }
+        if (w.t >= W.duration) { this.whirl = null; this.state = 'move'; this.cooldown = 0.8; this.whirlT = S.whirlCd; }
         break;
       }
       case 'salute':
@@ -217,8 +231,8 @@ class Shadow extends Enemy {
     if (p.dead) { this.vx = 0; return; }
 
     // 1. ausweichen: Wirbel oder Erdspalter des Barbaren
-    if ((p.whirl && dist < WHIRL.radius * p.mods.whirlRadius + 50)
-        || (p.smash && p.smash.phase !== 'land' && dist < SMASH.radius * p.mods.smashRadius + 30)) {
+    if ((p.whirl && dist < p.whirlRadius + 50)
+        || (p.smash && p.smash.phase !== 'land' && dist < p.smashCfg.radius * p.mods.smashRadius + 30)) {
       if (this.tryRoll(g, -dir)) return;
     }
     // 2. Atempause nach einem vollen Treffer am Barbaren: zurücktreten und grüßen
@@ -326,7 +340,7 @@ class Shadow extends Enemy {
     if (a.type === 'whirl') {
       // aus dem Ausholen in den Wirbel
       this.attack = null; this.unblockable = false;
-      this.whirl = { t: 0, idx: 0 };
+      this.whirl = { t: 0, idx: 0, fin: false, cfg: this.W };
       this.state = 'whirl';
       Sfx.whirl();
       addShake(g, 4);

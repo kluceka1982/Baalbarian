@@ -160,6 +160,18 @@ function propSmash(g, p, rad) {
   }
 }
 
+// Erdriss (Grakhul): die Schockwelle stößt Objekte an, sobald ihre Front sie erreicht (from = Front im letzten Schritt)
+function propRift(g, h, from) {
+  for (const o of g.props) {
+    if (o.dead) continue;
+    const d = Math.abs(o.x - h.x) - propW(o) / 2;
+    if (d > h.front || d <= from) continue;
+    const dir = o.x >= h.x ? 1 : -1;
+    if (o.id === 'column' && o.state === 'stand') columnFall(g, o, dir);
+    else if (o.id === 'keg' && o.state !== 'roll') kegRoll(g, o, dir);
+  }
+}
+
 // Feuer an Stelle x im Radius r: Fässer fangen Feuer. by = 'foe' (Feuer eines Gegners: zündet nur, wenn propsFoes),
 // 'chain' (Explosion eines Fasses: kurze Lunte) oder 'world' (Barbar, Blitz, Zwischenfälle)
 function propFire(g, x, r, by) {
