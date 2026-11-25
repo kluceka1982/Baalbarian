@@ -1236,6 +1236,7 @@ const Render = (() => {
       case 'emerge': return 'windup';
       case 'feed': return 'stagger';      // Leichenfresser kauert über den Überresten
       case 'offer': return 'windup';      // Opferruf
+      case 'kneel': return 'stagger';     // Blutpilger kniet vor dem Götzen
     }
     if (Math.abs(e.vx) > 5) return 'walk' + (Math.floor(e.animT * e.T.walkFps) % 4);
     return 'walk0';
@@ -1306,7 +1307,7 @@ const Render = (() => {
     if (red && Math.floor(t * 12) % 2 === 0) pal = e.elite ? 'eliteRage' : 'rage';
     const o = { flip: e.facing < 0, pal, white: e.flash > 0 };
     const layers = [Sprites.get(e.type, enemyFrame(e), o)];
-    if (e.T.shieldSprite) {
+    if (e.T.shieldSprite && !e.pilgrim) {   // Blutpilger des Götzen tragen keinen Schild
       // Schild vorn; beim Angriff zur Seite genommen und hinter dem Körper
       const busy = e.state === 'windup' || e.state === 'attack' || e.state === 'recover';
       const sh = Sprites.get(e.T.shieldSprite, e.shieldBroken > 0 ? 'broken' : busy ? 'aside' : 'up', o);
@@ -1424,7 +1425,7 @@ const Render = (() => {
       c.restore();
     }
     // Opferruf des Kultisten (Hart): rot angekündigt – ein Treffer unterbricht ihn
-    if (e.state === 'offer' && (Math.floor(t * 16) % 2 === 0 || e.t < 0.3)) {
+    if ((e.state === 'offer' || e.state === 'kneel') && (Math.floor(t * 16) % 2 === 0 || e.t < 0.3)) {
       text(c, '!!', e.x, e.y - e.h - 20, { scale: 3, color: '#ff3a2a' });
     }
     // Moorleiche bricht hervor: Warnung wie beim Ausholen

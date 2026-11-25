@@ -11,7 +11,8 @@
    in der das Echo des zuletzt besiegten Bosses im Herzschlag mitkämpft;
    Baal ruft in seiner letzten Phase alle vier Echos im Wechsel.
 
-     ruins  – Blutgötze: nur zurückgetretene Schädel verletzen ihn
+     ruins  – Blutgötze: zurückgetretene Schädel verletzen ihn und brechen sein Siegel auf (Nahkampf-Fenster);
+              Blutsichel (ducken), in Phase 2 rückt er vor, Schädel treiben ihn zurück, Blutpilger heilen ihn
      forest – Spinnenkönigin: hängt hoch oben, nur Sprunghiebe treffen
      swamp  – Moorhydra: Köpfe, die danebenbeißen, stecken fest
      cave   – Vharog: Knochenschild vorn, Rückentreffer reizen ihn zum Rückhieb, Ansturm in die Wand betäubt ihn, Kreischen stößt weg
@@ -400,7 +401,8 @@ function kickBack(g, p, s) {
 function shotBreak(g, s) {
   s.dead = true;
   const col = s.kind === 'orb' ? ['#ffe080', '#ff9a3a', '#ff4a1a'] : s.kind === 'spike' ? ['#c8ccd8', '#7a8090', '#ffffff']
-    : s.kind === 'web' ? ['#ffffff', '#c8c8d8'] : s.kind === 'venom' ? ['#b8ff7a', '#7ac83a'] : ['#e8dcc8', '#ff7a2a', '#ffb35a'];
+    : s.kind === 'web' ? ['#ffffff', '#c8c8d8'] : s.kind === 'venom' ? ['#b8ff7a', '#7ac83a']
+    : s.kind === 'sickle' ? ['#ff3a2a', '#ff8a6a', '#8a0a0a'] : ['#e8dcc8', '#ff7a2a', '#ffb35a'];
   fxBurst(g, s.x, s.y, { n: 14, colors: col, spread: Math.PI * 2, speed: [60, 220], life: [0.2, 0.5], size: [1.2, 3], grav: 400, add: s.kind === 'orb' || s.kind === 'skull' });
 }
 
@@ -580,7 +582,21 @@ function updateBossHazard(g, h, dt) {
 /* =========================================================
    Die einzelnen Bosse
    ========================================================= */
-const GOETZE = { x: 1300, wall: 175, headY: 330, throwT: 1.0, rollV: 240, rollV2: 300, kick: 0.0625 };
+/* Blutgötze: pat1/pat2 = Angriffsfolge je Phase.
+   SEAL: Siegelbruch – so viele Risse (zurückgetretene Schädel) lassen ihn vornübersacken; dann trifft jeder Hieb das offene
+     Siegel (Zone sx/sy/sw/sh relativ zu Fuß und Absinken), bis time s um sind oder cap (Anteil Leben) erreicht ist.
+     sink = so tief sackt er ab, in/out = Ab- und Aufrichten (s).
+   ADVANCE (Phase 2): alle every s rückt er step px vor (dur s lang), bis vor ihm nur noch minRoom px Arena bleiben;
+     jeder zurückgetretene Schädel drückt ihn push px zurück. An der Untergrenze holt er schneller aus (tempo).
+   SICKLE: Blutsichel auf Kopfhöhe (y über dem Boden; ducken) bzw. am Boden (yLow; springen), gap = Abstand der Doppelsichel.
+   PILGRIM (Phase 2): alle every s (zuerst nach first s) n Blutpilger vom linken Rand; wer den Götzen erreicht, kniet
+     kneel s und heilt ihn um heal (nie über die Phasengrenze). */
+const GOETZE = { x: 1300, wall: 175, headY: 330, throwT: 1.0, rollV: 240, rollV2: 300, kick: 0.045,
+  pat1: ['throw', 'throw', 'slam', 'throw', 'sickle'], pat2: ['throw', 'sickle', 'throw', 'slam', 'throw', 'sickle'] };
+const SEAL = { cracks: 3, time: 3.2, cap: 0.12, sink: 90, in: 0.4, out: 0.7, sx: -150, sy: 230, sw: 120, sh: 120 };
+const ADVANCE = { every: 7, first: 2.5, step: 70, dur: 0.9, push: 50, shove: 320, minRoom: 300, tempo: 0.8 };
+const SICKLE = { y: 84, yLow: 20, speed: 560, r: 14, dmg: 14, gap: 0.45, x: 250 };
+const PILGRIM = { every: 15, first: 4, n: 2, heal: 0.05, kneel: 1.2, hp: 0.8, pace: 0.8 };
 const QUEEN = { hangY: GROUND_Y - 285, lowY: GROUND_Y - 206, groundY: GROUND_Y - 48, w: 140, h: 92 };
 const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reach: 270 };
 const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5,
@@ -597,29 +613,104 @@ const BOSS_DEFS = {
       b.x = GOETZE.x; b.act = 'idle'; b.at = 1.2;
       b.arm = 0;         // 0 = Ruhe, 1 = ausgeholt (Wurf)
       b.fist = 0;        // 0 = Ruhe, 1 = erhoben, -1 = aufgeschlagen
+      b.sweep = null;    // Armhaltung der Blutsichel: 'sweepWind' | 'sweep' | 'sweepLow'
       b.kickDmg = kickDmg(b, GOETZE.kick);
+      b.cracks = 0;      // Risse im Brustsiegel (Siegelbruch)
+      b.sink = 0;        // so tief ist er vornübergesackt (Einheiten)
+      b.sealDmg = 0;     // Schaden am offenen Siegel in diesem Fenster
+      b.advT = ADVANCE.every; b.shove = 0;     // Phase 2: Vorrücken, Rückdruck durch Schädel
+      b.pilgrimT = PILGRIM.first;
     },
     bbox: (b) => ({ x: b.x - 260, y: GROUND_Y - 430, w: 420, h: 440 }),
-    target: (b) => ({ x: b.x - 6, y: GROUND_Y - GOETZE.headY }),
-    // der ganze Götze ist Stein: Hiebe klirren ab
-    parts: (b) => [{ x: b.x - 150, y: GROUND_Y - 420, w: 300, h: 420, clang: 'fx.stone' }],
-    idle(b) { b.arm = Math.max(0, b.arm - 0.05); b.fist = 0; },
+    target: (b) => ({ x: b.x - 6, y: GROUND_Y - GOETZE.headY + b.sink }),
+    // der ganze Götze ist Stein: Hiebe klirren ab – nur vornübergesackt liegt das offene Siegel frei
+    parts(b) {
+      const stone = { x: b.x - 150, y: GROUND_Y - 420 + b.sink, w: 300, h: 420 - b.sink, clang: 'fx.stone' };
+      if (b.act !== 'slump') return [stone];
+      const seal = { x: b.x + SEAL.sx, y: GROUND_Y - SEAL.sy + b.sink, w: SEAL.sw, h: SEAL.sh };
+      seal.hit = (g, kind, dmg) => goetzeSealHit(g, b, seal, dmg, kind);
+      return [seal, stone];
+    },
+    idle(b, g, dt) {
+      b.arm = Math.max(0, b.arm - dt * 3); b.fist = 0; b.sweep = null;
+      // ein Phasenwechsel (auch Entfesselt) beendet das Siegelfenster – er richtet sich auf
+      if (b.act === 'slumpIn' || b.act === 'slump' || b.act === 'slumpOut') { b.act = 'idle'; b.at = 1; b.cracks = 0; }
+      b.sink = Math.max(0, b.sink - dt * SEAL.sink / SEAL.out);
+    },
+    kickHit(b, g, s) {
+      if (!bossDamage(g, b, b.kickDmg, s.x, s.y, 'back') || b.mode !== 'fight') return;
+      // Phase 2: der eigene Zorn treibt ihn zurück
+      if (b.phase > 0 && b.x + b.shove < GOETZE.x) {
+        b.shove = Math.min(GOETZE.x - b.x, b.shove + ADVANCE.push);
+        fxText(g, b.x - 150, GROUND_Y - 200, tr('fx.idolPushed'), '#ffd34a', 16, 0.9);
+      }
+      if (b.act === 'slumpIn' || b.act === 'slump' || b.act === 'slumpOut') return;
+      b.cracks++;
+      if (b.cracks < SEAL.cracks) {
+        fxText(g, b.x - 40, GROUND_Y - 250, tr('fx.sealCrack', { n: fmtInt(b.cracks), max: fmtInt(SEAL.cracks) }), '#ff7a4a', 16, 1.0);
+        return;
+      }
+      // Siegelbruch: er sackt vornüber, das Siegel liegt offen
+      b.act = 'slumpIn'; b.at = SEAL.in; b.sealDmg = 0;
+      b.arm = 0; b.fist = 0; b.sweep = null; b.tell = null; b.throws = 0;
+      fxText(g, b.x - 60, GROUND_Y - 280, tr('fx.sealOpen'), '#ffd34a', 22, 1.6);
+      g.hitstop = Math.max(g.hitstop, 0.12);
+      addShake(g, 10); b.shake = 8;
+      Sfx.quake();
+    },
     update(b, g, dt) {
       const p = g.player, p2 = b.phase > 0;
+      const minX = Arena.l + ADVANCE.minRoom + GOETZE.wall;
+      const crowded = p2 && b.x <= minX + 1;
+      const cd = (s) => b.cd(s) * (crowded ? ADVANCE.tempo : 1);   // an die Wand gedrängt: schneller
+      // Rückdruck zurückgetretener Schädel (Phase 2)
+      if (b.shove > 0) {
+        const d = Math.min(b.shove, ADVANCE.shove * dt);
+        b.x += d; b.shove -= d;
+        if (Math.random() < dt * 30) fxBurst(g, b.x - 150, GROUND_Y - 4, { n: 1, colors: ['#4a4450', '#6a6270', '#8a8090'], angle: -Math.PI / 2, spread: 1.2, speed: [30, 110], life: [0.3, 0.6], grav: 500 });
+      }
       // niemand kommt am Götzen vorbei
       const wall = b.x - GOETZE.wall;
       if (p.x > wall) { p.x = wall; if (p.kbVx > 0) p.kbVx = -p.kbVx * 0.4; }
       b.at -= dt;
+      if (p2) {
+        b.advT -= dt;
+        b.pilgrimT -= dt;
+        if (b.pilgrimT <= 0) { b.pilgrimT = PILGRIM.every; if (!g.enemies.some((e) => !e.dead && e.pilgrim)) goetzePilgrims(g, b); }
+      }
+      if (b.act !== 'slumpIn' && b.act !== 'slump' && b.act !== 'slumpOut') b.sink = Math.max(0, b.sink - dt * SEAL.sink / SEAL.out);
       switch (b.act) {
-        case 'idle':
-          b.tell = null;
+        case 'idle': {
+          b.tell = null; b.sweep = null;
           b.arm = Math.max(0, b.arm - dt * 3);
           if (b.fist < 0) b.fist = Math.min(0, b.fist + dt * 2);
           if (b.at > 0) break;
-          b.n++;
-          if (b.n % 3 === 0) { b.act = 'slamWind'; b.at = b.cd(p2 ? 0.9 : 1.05); Sfx.enemyWindup(true); }
-          else { b.act = 'throwWind'; b.at = b.cd(0.75); b.throws = p2 ? 2 : 1; Sfx.enemyWindup(false); }
+          // Phase 2: er reißt sich vorwärts, solange vor ihm noch Platz ist
+          if (p2 && b.advT <= 0 && b.x > minX + 1 && b.shove <= 0) {
+            b.act = 'advance'; b.at = ADVANCE.dur; b.x0 = b.x; b.x1 = Math.max(minX, b.x - ADVANCE.step);
+            b.tell = { x: b.x - 150, y: GROUND_Y - 330, red: false };
+            Sfx.rumble(); addShake(g, 6);
+            break;
+          }
+          const pat = p2 ? GOETZE.pat2 : GOETZE.pat1;
+          const next = pat[b.n++ % pat.length];
+          if (next === 'slam') { b.act = 'slamWind'; b.at = cd(p2 ? 0.9 : 1.05); Sfx.enemyWindup(true); }
+          else if (next === 'sickle') { b.act = 'sickleWind'; b.at = cd(0.75); b.sweep = 'sweepWind'; Sfx.enemyWindup(false); }
+          else { b.act = 'throwWind'; b.at = cd(0.75); b.throws = p2 ? 2 : 1; Sfx.enemyWindup(false); }
           break;
+        }
+        case 'advance': {
+          const q = clamp(1 - b.at / ADVANCE.dur, 0, 1);
+          b.x = lerp(b.x0, b.x1, easeOut(q));
+          if (Math.random() < dt * 40) fxBurst(g, b.x - 160 + rand(-10, 10), GROUND_Y - 4, { n: 2, colors: ['#4a4450', '#6a6270', '#8a8090', '#3a3440'], angle: -Math.PI / 2, spread: 1.4, speed: [40, 160], life: [0.3, 0.7], size: [1.5, 3.5], grav: 600 });
+          if (Math.random() < dt * 8) addShake(g, 3);
+          if (b.at > 0) break;
+          b.x = b.x1; b.tell = null;
+          b.advT = ADVANCE.every;
+          Sfx.stomp(); addShake(g, 8);
+          b.act = 'idle'; b.at = cd(0.6);
+          break;
+        }
         case 'throwWind':
           b.arm = Math.min(1, b.arm + dt * 2.5);
           b.tell = { x: b.x - 150, y: GROUND_Y - 330, red: false };
@@ -627,8 +718,8 @@ const BOSS_DEFS = {
           // erwacht: Stachelkugeln schon in Phase 1 – erst hinsehen, dann treten
           goetzeThrow(g, b, p2 ? b.throws === 1 && Math.random() < 0.45 : b.awake && Math.random() < 0.3);
           b.arm = 0;
-          if (--b.throws > 0) { b.at = b.cd(0.5); b.arm = 0.4; }
-          else { b.act = 'idle'; b.at = b.cd(p2 ? 1.7 : 2.3); }
+          if (--b.throws > 0) { b.at = cd(0.5); b.arm = 0.4; }
+          else { b.act = 'idle'; b.at = cd(p2 ? 1.7 : 2.3); }
           break;
         case 'slamWind':
           b.fist = Math.min(1, b.fist + dt * 2);
@@ -640,14 +731,58 @@ const BOSS_DEFS = {
           fxBurst(g, b.x - 190, GROUND_Y, { n: 30, jx: 30, colors: ['#4a4450', '#6a6270', '#8a1a1a'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.4, 0.8], size: [1.5, 3.5], grav: 800 });
           addShake(g, 12);
           Sfx.stomp();
-          b.act = 'slamRec'; b.at = b.cd(0.7);
+          b.act = 'slamRec'; b.at = cd(0.7);
           break;
         case 'slamRec':
-          if (b.at <= 0) { b.act = 'idle'; b.at = b.cd(p2 ? 1.0 : 1.4); }
+          if (b.at <= 0) { b.act = 'idle'; b.at = cd(p2 ? 1.0 : 1.4); }
+          break;
+        case 'sickleWind':
+          b.tell = { x: b.x - 150, y: GROUND_Y - 330, red: false };
+          if (b.at > 0) break;
+          b.tell = null;
+          goetzeSickle(g, b, false);
+          b.sweep = 'sweep';
+          // Phase 2: gleich darauf eine zweite Sichel am Boden – erst ducken, dann springen
+          if (p2) { b.act = 'sickleGap'; b.at = SICKLE.gap; }
+          else { b.act = 'sickleRec'; b.at = 0.35; }
+          break;
+        case 'sickleGap':
+          if (b.at > SICKLE.gap * 0.5) break;
+          b.sweep = 'sweepLow';
+          if (b.at > 0) break;
+          goetzeSickle(g, b, true);
+          b.act = 'sickleRec'; b.at = 0.35;
+          break;
+        case 'sickleRec':
+          if (b.at > 0) break;
+          b.sweep = null;
+          b.act = 'idle'; b.at = cd(p2 ? 1.5 : 1.9);
+          break;
+        case 'slumpIn':
+          b.sink = SEAL.sink * clamp(1 - b.at / SEAL.in, 0, 1);
+          if (b.at <= 0) { b.sink = SEAL.sink; b.act = 'slump'; b.at = SEAL.time; }
+          break;
+        case 'slump':
+          b.sink = SEAL.sink;
+          if (Math.random() < dt * 20) fxBurst(g, b.x + SEAL.sx + SEAL.sw * 0.6 + rand(-12, 12), GROUND_Y - SEAL.sy + b.sink + SEAL.sh * 0.5, { n: 1, colors: ['#ff3a2a', '#ffd34a', '#ff8a4a'], angle: -Math.PI / 2, spread: 1.2, speed: [20, 80], life: [0.3, 0.7], size: [1, 2.6], grav: -40, add: true, ground: false });
+          if (b.at > 0 && b.sealDmg < b.maxHp * SEAL.cap) break;
+          // das Siegel schließt sich – er richtet sich wieder auf
+          if (b.sealDmg >= b.maxHp * SEAL.cap) fxText(g, b.x - 60, GROUND_Y - 250, tr('fx.sealShut'), '#ffb35a', 18, 1.2);
+          b.cracks = 0;
+          b.act = 'slumpOut'; b.at = SEAL.out;
+          Sfx.rumble(); addShake(g, 5);
+          break;
+        case 'slumpOut':
+          b.sink = SEAL.sink * clamp(b.at / SEAL.out, 0, 1);
+          if (b.at <= 0) { b.sink = 0; b.act = 'idle'; b.at = cd(0.8); }
           break;
       }
     },
-    phase(b) { b.arm = 0; b.fist = 0; },
+    phase(b) {
+      b.arm = 0; b.fist = 0; b.sweep = null;
+      b.cracks = 0; b.sealDmg = 0; b.n = 0;
+      b.advT = ADVANCE.first; b.pilgrimT = PILGRIM.first;
+    },
   },
 
   /* ---------------- Finsterwald: die Spinnenkönigin ---------------- */
@@ -1131,6 +1266,75 @@ function goetzeThrow(g, b, spiked) {
   });
   lobShot(s, lx, GROUND_Y - s.r, GOETZE.throwT, 1300);
   Sfx.shoot(spiked ? 'spear' : 'fire');
+}
+
+// Treffer auf das offene Siegel: voller Schaden, bis der Deckel (SEAL.cap) des Fensters erreicht ist
+function goetzeSealHit(g, b, part, dmg, kind) {
+  const before = b.hp;
+  if (!bossDamage(g, b, dmg, part.x + part.w * 0.6, part.y + part.h * 0.4, kind)) return null;
+  b.sealDmg += Math.max(0, before - b.hp);
+  g.hitstop = Math.max(g.hitstop, 0.05);
+  return 'hit';
+}
+
+// Blutsichel: fliegt waagerecht quer durch die Arena – hoch (ducken) oder am Boden (springen)
+function goetzeSickle(g, b, low) {
+  bossShot(g, {
+    kind: 'sickle', low, x: b.x - SICKLE.x, y: GROUND_Y - (low ? SICKLE.yLow : SICKLE.y), r: SICKLE.r,
+    vx: -SICKLE.speed, dmg: Math.round(SICKLE.dmg * b.N.dmg), life: 4,
+  });
+  Sfx.sweep();
+  addShake(g, 3);
+  if (!low && !b.sickleTold) {   // einmal pro Kampf: Hinweis zum Ducken
+    b.sickleTold = true;
+    fxText(g, g.player.x, g.player.y - 130, tr('fx.duck'), '#ffe0a0', 15, 1.4);
+  }
+}
+
+// Blutpilger (Phase 2): schreiten vom linken Rand zum Götzen und opfern sich ihm
+function goetzePilgrims(g, b) {
+  for (let i = 0; i < PILGRIM.n; i++) {
+    const e = bossSpawnAdd(g, 'cultist', Arena.l + 50 + i * 80, { hpMul: PILGRIM.hp });
+    e.pilgrim = true;
+    e.facing = 1;
+  }
+  fxText(g, Arena.l + 120, GROUND_Y - 160, tr('fx.pilgrims'), '#ff6a5a', 18, 1.6);
+  Sfx.enemyWindup(true);
+}
+
+// Verhalten der Pilger (aus Enemy.update): zur Wand vor dem Götzen gehen, dort knien
+function pilgrimWalk(e, g) {
+  const b = g.boss;
+  if (!b || b.dead || b.id !== 'ruins') { e.vx = 0; return; }
+  const tx = b.x - GOETZE.wall - 6, d = tx - e.x;
+  e.facing = d >= 0 ? 1 : -1;
+  if (Math.abs(d) > 10) { e.vx = e.facing * e.speed * PILGRIM.pace; return; }
+  e.vx = 0;
+  e.state = 'kneel'; e.t = PILGRIM.kneel;
+  fxText(g, e.x, e.y - e.h - 40, tr('fx.offering'), '#ff4a3a', 15, 1.0);
+  Sfx.enemyWindup(true);
+}
+
+function pilgrimKneel(e, g, dt) {
+  e.vx = 0;
+  e.t -= dt;
+  if (Math.random() < dt * 16) fxBurst(g, e.x + rand(-6, 6), e.y - e.h * 0.55, { n: 1, colors: e.T.blood, angle: Math.PI / 2, spread: 0.6, speed: [20, 80], life: [0.3, 0.6], grav: 500 });
+  if (e.t > 0) return;
+  // das Opfer: der Pilger vergeht, der Götze trinkt
+  e.dead = true;
+  const b = g.boss;
+  fxBurst(g, e.x, e.y - e.h / 2, { n: 26, jx: e.w / 2, jy: e.h / 2, colors: ['#ff3a2a', '#ff8a6a', '#8a0a0a'], angle: -Math.PI / 2, spread: 1.2, speed: [40, 160], life: [0.4, 0.9], grav: -80, add: true, ground: false });
+  if (b && !b.dead) bossHeal(g, b, PILGRIM.heal, e.x + 60, e.y - e.h - 40);
+}
+
+// Boss heilen – nie über die Grenze der laufenden Phase
+function bossHeal(g, b, frac, x, y) {
+  const cap = b.phase > 0 ? b.phaseHp[b.phase - 1] : b.maxHp;
+  const n = Math.round(Math.min(cap - b.hp, b.maxHp * frac));
+  if (n <= 0) return;
+  b.hp += n;
+  fxText(g, x, y, tr('fx.pilgrimSacrifice', { n: fmtInt(n) }), '#ff6a5a', 16, 1.3);
+  Sfx.regen();
 }
 
 /* ---------------- Spinnenkönigin ---------------- */

@@ -74,10 +74,17 @@ function makeBossArt(H) {
   const STONE = { dk: '#2e2a34', md: '#4a4450', lt: '#6a6270', hi: '#8a8090' };
 
   // Arm des Götzen (vorn, zum Barbaren): Ruhe, Wurf, Faust erhoben, Faust aufgeschlagen
+  const IDOL_SWEEP = {
+    sweepWind: { ex: -80, ey: -192, hx: -28, hy: -220 },
+    sweep: { ex: -176, ey: -180, hx: -252, hy: -104 },
+    sweepLow: { ex: -172, ey: -132, hx: -224, hy: -12 },
+  };
   function goetzeArm(b) {
     const rest = { ex: -152, ey: -172, hx: -152, hy: -104 };
     let tg = rest, k = 0;
-    if (b.fist > 0) { tg = { ex: -178, ey: -300, hx: -205, hy: -385 }; k = b.fist; }
+    if (b.sweep) { tg = IDOL_SWEEP[b.sweep]; k = 1; }
+    else if (b.act === 'slump' || b.act === 'slumpIn' || b.act === 'slumpOut') { tg = { ex: -188, ey: -150, hx: -196, hy: -24 - b.sink }; k = clamp(b.sink / SEAL.sink, 0, 1); }
+    else if (b.fist > 0) { tg = { ex: -178, ey: -300, hx: -205, hy: -385 }; k = b.fist; }
     else if (b.fist < 0) { tg = { ex: -188, ey: -150, hx: -196, hy: -34 }; k = -b.fist; }
     else if (b.arm > 0) { tg = { ex: -172, ey: -250, hx: -176, hy: -332 }; k = b.arm; }
     return { sx: -100, sy: -232, ex: mix(rest.ex, tg.ex, k), ey: mix(rest.ey, tg.ey, k), hx: mix(rest.hx, tg.hx, k), hy: mix(rest.hy, tg.hy, k) };
@@ -86,7 +93,7 @@ function makeBossArt(H) {
   function goetzeBody(c, b, t) {
     const p2 = b.phase > 0 || b.dead;
     const rise = (1 - b.introK) * 440;
-    const sink = b.dead ? Math.pow(b.dieT, 2) * 34 : 0;
+    const sink = (b.dead ? Math.pow(b.dieT, 2) * 34 : 0) + (b.sink || 0);
     c.save();
     c.beginPath(); c.rect(b.x - 420, -200, 840, G + 8 + 200); c.clip();
     c.translate(b.x + shakeOf(b), G + rise + sink);
@@ -198,9 +205,13 @@ function makeBossArt(H) {
   }
 
   const IDOL_SHOULDER = [-100, -232];            // Schulter in Einheiten (Götze schaut nach links)
+  const IDOL_SHOULDER_SLUMP = [-138, -218];      // vornübergesackt (IDOL_LEAN in tools/sprite-generator.js)
   const idolReady = () => Sprites.has('idol', 'body0') && Sprites.has('idolarm', 'rest');
+  const idolSlumped = (b) => (b.sink || 0) > SEAL.sink * 0.4 && Sprites.has('idol', 'slump0');
 
   function goetzeArmFrame(b) {
+    if (idolSlumped(b)) return 'fistSlam';
+    if (b.sweep && Sprites.has('idolarm', b.sweep)) return b.sweep;
     if (b.fist < 0) return 'fistSlam';
     if (b.fist > 0.5) return 'fistUp';
     if (b.fist > 0) return 'raise';
@@ -211,14 +222,16 @@ function makeBossArt(H) {
   function goetzeSprite(c, b, t) {
     if (!idolReady()) return false;
     const p2 = b.phase > 0 || b.dead;
-    const rise = (1 - b.introK) * 440, sink = b.dead ? Math.pow(b.dieT, 2) * 34 : 0;
+    const rise = (1 - b.introK) * 440, sink = (b.dead ? Math.pow(b.dieT, 2) * 34 : 0) + (b.sink || 0);
     const x = b.x + shakeOf(b), y = G + rise + sink;
     const o = { flip: true, white: b.flash > 0 };
-    const body = Sprites.get('idol', (p2 ? 'cracked' : 'body') + (Math.floor(b.anim * 1.6) % 2), o);
+    const slump = idolSlumped(b);
+    const body = Sprites.get('idol', (slump ? 'slump' : p2 ? 'cracked' : 'body') + (Math.floor(b.anim * (slump ? 3 : 1.6)) % 2), o);
     const arm = Sprites.get('idolarm', goetzeArmFrame(b), o);
+    const sh = slump ? IDOL_SHOULDER_SLUMP : IDOL_SHOULDER;
     clipGround(c, () => {
       spr(c, body, x, y, b);
-      spr(c, arm, x + IDOL_SHOULDER[0], y + IDOL_SHOULDER[1], b);
+      spr(c, arm, x + sh[0], y + sh[1], b);
     });
     return true;
   }
@@ -340,21 +353,35 @@ function makeBossArt(H) {
   function goetzeFront(c, b, t) {
     if (b.dead && b.dieT > 2.2) return;
     const p2 = b.phase > 0;
-    const rise = (1 - b.introK) * 440;
-    const y = G - 325 + rise;
+    const rise = (1 - b.introK) * 440, sink = b.sink || 0;
+    const y = G - 325 + rise + sink;
     if (y > G) return;
-    // glühende Augen
+    const slump = b.act === 'slump' || b.act === 'slumpIn' || b.act === 'slumpOut';
+    // glühende Augen (vornübergesackt erloschen)
     const k = 0.75 + 0.25 * Math.sin(t * (p2 ? 9 : 4));
-    glow(c, L().fireGlow, b.x - 31, y, p2 ? 90 : 60, p2 ? 70 : 46, k);
-    glow(c, L().fireGlow, b.x + 31, y, p2 ? 90 : 60, p2 ? 70 : 46, k);
-    box(c, b.x - 38, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
-    box(c, b.x + 26, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
-    // Siegel und Glut in der Wurfhand
-    if (p2) glow(c, L().redAura, b.x, G - 168 + rise, 120, 120, 0.25 + 0.15 * Math.sin(t * 6));
+    if (!slump) {
+      glow(c, L().fireGlow, b.x - 31, y, p2 ? 90 : 60, p2 ? 70 : 46, k);
+      glow(c, L().fireGlow, b.x + 31, y, p2 ? 90 : 60, p2 ? 70 : 46, k);
+      box(c, b.x - 38, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
+      box(c, b.x + 26, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
+    }
+    // Brustsiegel: glüht mit jedem Riss stärker; offen pulsiert es weit sichtbar
+    if (slump) {
+      const beat = 0.75 + 0.25 * Math.abs(Math.sin(t * 7));
+      glow(c, L().redAura, b.x - 20, G - 158 + rise + sink, 190 * beat, 170 * beat, 0.9);
+      glow(c, L().fireGlow, b.x - 20, G - 158 + rise + sink, 90 * beat, 90 * beat, 0.8);
+    } else {
+      const crack = (b.cracks || 0) / SEAL.cracks;
+      const a = (p2 ? 0.25 : 0) + crack * 0.5;
+      if (a > 0) glow(c, L().redAura, b.x, G - 168 + rise + sink, 110 + 60 * crack, 110 + 60 * crack, a + 0.15 * Math.sin(t * (6 + crack * 8)));
+    }
+    // Glut in der Wurfhand
     if (b.act === 'throwWind' && b.arm > 0.3) {
       const a = goetzeArm(b);
       glow(c, L().fireGlow, b.x + a.hx, G + a.hy - 40, 90, 90, 1);
     }
+    // Blutsichel: die ausholende Hand glüht rot
+    if (b.act === 'sickleWind') glow(c, L().redAura, b.x - 40, G - 220, 120, 120, 0.4 + 0.4 * Math.abs(Math.sin(t * 14)));
     // Ankündigung des Faustschlags: Schatten am Boden
     if (b.act === 'slamWind') {
       c.save(); c.globalAlpha = 0.35 + 0.3 * b.fist;
@@ -940,7 +967,29 @@ function makeBossArt(H) {
         pixEllipse(c, x, y, 14, 16, '#c8c0a8');
         pixEllipse(c, x + 3, y - 4, 6, 6, '#e8e0c8');
         break;
+      case 'sickle': {      // Blutsichel des Götzen: Mondsichel aus Blut, Wölbung in Flugrichtung, mit Schweif
+        const dir = s.vx < 0 ? -1 : 1;
+        glow(c, L().redAura, x, y, 110, 60, 0.9);
+        for (let i = 3; i >= 0; i--) {
+          c.save(); c.globalAlpha *= i ? 0.18 * (4 - i) : 1;
+          sickleShape(c, x - dir * i * 16, y, dir, i ? 1 : 1, t);
+          c.restore();
+        }
+        break;
+      }
     }
+  }
+  // Mondsichel: äußerer Bogen (rx, ry), innen ausgeschnitten; dir = Flugrichtung
+  function sickleShape(c, x, y, dir, k, t) {
+    const crescent = (col, rx, ry, cut) => {
+      const pts = [];
+      for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + Math.PI * i / 10; pts.push(x + dir * Math.cos(a) * rx, y + Math.sin(a) * ry); }
+      for (let i = 10; i >= 0; i--) { const a = -Math.PI / 2 + Math.PI * i / 10; pts.push(x - dir * cut + dir * Math.cos(a) * rx * 0.7, y + Math.sin(a) * ry * 0.86); }
+      poly(c, col, pts);
+    };
+    crescent('#5a0808', 22 * k, 17 * k, 2);
+    crescent('#c8180e', 19 * k, 15 * k, 3);
+    crescent(Math.floor(t * 20) % 2 ? '#ff6a4a' : '#ff9a7a', 13 * k, 11 * k, 2);
   }
 
   /* ---------------- Gefahren ---------------- */

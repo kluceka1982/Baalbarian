@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.6**
+Aktuelle Version: **v0.7.7**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -188,7 +188,7 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 
 | Abschnitt | Boss | Taktik | Phase 2 |
 |---|---|---|---|
-| Blutruinen | **Der Blutgötze** – riesig und unbeweglich | Hiebe klirren am Stein ab. Er schleudert brennende Schädel, die auf den Barbaren zurollen – ein **Tritt** schießt sie ihm ins Gesicht. Faustschläge schicken eine Bodenwelle (springen). | Doppelwürfe und **Stachelkugeln**, die man nicht treten darf (überspringen, durchrollen), Geröllregen beim Faustschlag |
+| Blutruinen | **Der Blutgötze** – ein riesiges Steinbild | Hiebe klirren am Stein ab. Er schleudert brennende Schädel, die auf den Barbaren zurollen – ein **Tritt** schießt sie ihm ins Gesicht. Drei Treffer brechen sein **Brustsiegel** auf: Er sackt vornüber, und kurz treffen Hiebe, Wirbel und Erdspalter voll. Faustschläge schicken eine Bodenwelle (springen), die **Blutsichel** fliegt auf Kopfhöhe (ducken). | Er **rückt auf dem Sockel vor** und engt die Arena ein – zurückgetretene Schädel drücken ihn zurück. Doppelwürfe, **Stachelkugeln**, die man nicht treten darf, Geröllregen, Doppelsichel (ducken, dann springen) und **Blutpilger**, die ihn heilen, wenn sie ihn erreichen |
 | Finsterwald | **Die Spinnenkönigin** | Hängt hoch oben am Faden, spuckt Gift und Netze. **Sprunghiebe** treffen ihren Leib – hoch oben nur aus dem Doppelsprung, leichter, wenn sie sich herablässt. | Eiersäcke (Spinnlinge), der Faden reißt: Sprünge quer durch die Arena (Schatten zeigt die Landestelle), danach steckt sie kurz fest – nur dann trifft man voll |
 | Totenmoor | **Die Moorhydra** – drei Köpfe | Die Köpfe holen aus und beißen zu. **Daneben gebissen** (oder perfekt geblockt) stecken sie im Morast fest und lassen sich abschlagen. | Der gekrönte Hauptkopf steigt auf; Nebenköpfe wachsen nach und halbieren seinen Schaden, solange sie leben. Giftatem über die halbe Arena |
 | Schwarze Stollen | **Vharog der Ausgezehrte** – ein hagerer Dämon | Knochenschild vorn – von vorn wirkungslos. Wer ihm zu nah kommt oder im Rücken klebt, wird **weggekreischt** (raubt Ausdauer, stößt weg; rot angekündigt, die Rolle entgeht ihm). Seinem **Ansturm** im letzten Moment ausweichen (überspringen oder durchrollen): Er kracht in die Wand und ist 3 s betäubt (Schaden ×1,5). | Stalaktiten bei jedem Aufprall, Goblins, jeder zweite Ansturm prallt ab und kommt sofort zurück, das Kreischen schmerzt, Krallenhiebe schicken Bodenwellen |
@@ -468,6 +468,15 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.7.7 – Ashes & Dreams: Der Blutgötze erwacht neu
+
+Der erste Boss ist kein Steinblock mehr, an dem man nur Schädel zurücktritt.
+- **Siegelbruch:** Jeder zurückgetretene Schädel schlägt einen Riss in sein Brustsiegel. Beim dritten sackt der Götze vornüber, das Siegel klafft glühend auf, und gut 3 Sekunden lang treffen **Hiebe, Wirbel und Erdspalter** voll – bis das Siegel sich wieder schließt.
+- **Blutsichel:** Er holt quer vor der Brust aus und schleudert eine Sichel aus Blut auf Kopfhöhe durch die Arena – **ducken**, rollen oder drüberspringen. In Phase 2 folgt eine zweite am Boden: erst ducken, dann springen.
+- **Phase 2 – er reißt sich los:** Alle paar Sekunden rückt der Götze auf seinem Sockel vor und engt die Arena ein (bis auf 300 px); jeder zurückgetretene Schädel drückt ihn ein Stück zurück. An die Wand gedrängt holt er schneller aus.
+- **Blutpilger:** In Phase 2 schreiten immer wieder zwei schildlose Kultisten vom linken Rand zum Götzen. Wer ihn erreicht, kniet nieder und opfert sich – der Götze heilt um 5 % (nie über die Phasengrenze). Ein Treffer unterbricht das Opfer.
+- Neue Posen im Sprite-Generator: vornübergesackter Götze mit aufgebrochenem Siegel, Armhaltungen für die Blutsichel.
 
 ### v0.7.6 – Ashes & Dreams: Klinge und Schlächter
 
@@ -779,7 +788,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.6**
+Current version: **v0.7.7**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -961,7 +970,7 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 
 | Region | Boss | Tactic | Phase 2 |
 |---|---|---|---|
-| Blood Ruins | **The Blood Idol** – huge and immobile | Blades glance off the stone. It hurls burning skulls that roll towards you – a **kick** sends them back into its face. Fist slams send a ground wave (jump). | Double throws and **spiked balls** you must not kick (jump over, roll through), falling rubble on each slam |
+| Blood Ruins | **The Blood Idol** – a towering stone effigy | Blades glance off the stone. It hurls burning skulls that roll towards you – a **kick** sends them back into its face. Three hits crack its **chest seal** open: it slumps forward, and for a moment blades, whirlwinds and the Earthsplitter land in full. Fist slams send a ground wave (jump), the **blood sickle** flies at head height (duck). | It **grinds forward on its plinth** and narrows the arena – skulls you kick back drive it back. Double throws, **spiked balls** you must not kick, falling rubble, a double sickle (duck, then jump) and **blood pilgrims** that heal it if they reach it |
 | Blackwood | **The Brood Queen** | Hangs high on her thread, spitting venom and webs. **Jumping strikes** reach her body – up high only from a double jump, more easily when she descends. | Egg sacs (spiderlings), the thread snaps: leaps across the arena (a shadow marks the landing spot), then she is briefly stuck – only then do blows land in full |
 | Deadmire | **The Mire Hydra** – three heads | The heads rear back and bite. When they **miss** (or are perfectly blocked) they stick in the mud and can be hacked off. | The crowned great head rises; lesser heads grow back and halve its damage while they live. Poison breath across half the arena |
 | Black Deeps | **Vharog the Withered** – a gaunt demon | A bone shield in front – useless to attack from the front. Crowd him or cling to his back and he **shrieks** you away (drains stamina, knocks you back; warned in red, a roll slips through it). Dodge his **charge** at the last moment (jump over or roll through): he smashes into the wall and is stunned for 3 s (damage ×1.5). | Stalactites with every crash, goblins, every second charge bounces off and comes straight back, the shriek wounds, claw slams send ground waves |
@@ -1241,6 +1250,15 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.7.7 – Ashes & Dreams: The Blood Idol Reawakened
+
+The first boss is no longer a block of stone you merely kick skulls at.
+- **Seal break:** every skull you kick back cracks the seal on its chest. On the third crack the idol slumps forward, the seal gapes open in a glowing wound, and for a little over 3 seconds **blades, whirlwinds and the Earthsplitter** strike in full – until the seal closes again.
+- **Blood sickle:** it winds up across its chest and hurls a sickle of blood through the arena at head height – **duck**, roll or leap over it. In phase 2 a second one follows along the ground: duck first, then jump.
+- **Phase 2 – it tears free:** every few seconds the idol grinds forward on its plinth and narrows the arena (down to 300 px); every skull you kick back drives it back a step. Pressed to the wall, it strikes faster.
+- **Blood pilgrims:** in phase 2 pairs of shieldless cultists keep marching from the left edge towards the idol. Whoever reaches it kneels and offers itself up – the idol heals 5 % (never past the phase threshold). A single blow breaks the offering.
+- New poses from the sprite generator: the idol slumped forward with its seal torn open, arm poses for the blood sickle.
 
 #### v0.7.6 – Ashes & Dreams: Blade and Butcher
 

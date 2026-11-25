@@ -149,13 +149,13 @@ const SPRITE_MANIFEST = {
     variants: { elite: 'demon-elite.png', rage: 'demon-rage.png', eliteRage: 'demon-elite-rage.png' },
   },
   idol: {
-    sheet: 'idol.png', cell: [176, 240], foot: [94, 237], cols: 4,
-    frames: ['body0', 'body1', 'cracked0', 'cracked1'],
+    sheet: 'idol.png', cell: [200, 240], foot: [94, 237], cols: 6,
+    frames: ['body0', 'body1', 'cracked0', 'cracked1', 'slump0', 'slump1'],
     variants: {  },
   },
   idolarm: {
-    sheet: 'idolarm.png', cell: [88, 216], foot: [15, 99], cols: 5,
-    frames: ['rest', 'raise', 'throw', 'fistUp', 'fistSlam'],
+    sheet: 'idolarm.png', cell: [152, 224], foot: [55, 96], cols: 8,
+    frames: ['rest', 'raise', 'throw', 'fistUp', 'fistSlam', 'sweepWind', 'sweep', 'sweepLow'],
     variants: {  },
   },
   queen: {

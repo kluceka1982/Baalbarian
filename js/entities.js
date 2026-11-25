@@ -601,7 +601,7 @@ class Enemy {
   onScreen(g) { return this.x > g.cam.x + 20 && this.x < g.cam.x + VIEW_W - 20; }
 
   shieldUp(p) {
-    if (!this.T.shield || this.shieldBroken > 0) return false;
+    if (!this.T.shield || this.shieldBroken > 0 || this.pilgrim) return false;   // Blutpilger tragen keinen Schild
     if (this.state === 'windup' || this.state === 'attack' || this.state === 'recover') return false;
     const toPlayer = p.x >= this.x ? 1 : -1;
     return toPlayer === this.facing;
@@ -703,7 +703,12 @@ class Enemy {
         break;
       case 'move':
         this.facing = dir;
+        if (this.pilgrim) { pilgrimWalk(this, g); break; }   // Blutpilger des Götzen (js/bosses.js)
         this.think(g, p, dist, dir, dt);
+        break;
+      case 'kneel':          // Blutpilger opfert sich dem Götzen – ein Treffer unterbricht ihn
+        pilgrimKneel(this, g, dt);
+        if (this.dead) return;
         break;
       case 'windup':
         this.vx = 0;

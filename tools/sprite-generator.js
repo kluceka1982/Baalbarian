@@ -2069,7 +2069,7 @@ const SpriteGen = (() => {
      ========================================================= */
   const GRID = {
     idol: [224, 244, 112, 234],      // Breite, Höhe, Ursprung x, Ursprung y
-    idolarm: [130, 240, 34, 112],
+    idolarm: [160, 240, 60, 112],     // Platz links für das Ausholen der Blutsichel (sweepWind)
   };
 
   // Steinfarben: A Glanz, S hell, s mittel, t dunkel, T tief; R/r Blutrunen, G/g Glut (Phase 2)
@@ -2159,10 +2159,11 @@ const SpriteGen = (() => {
     // Stirnwulst
     slab(G, -180, -170, 41, 41);
     for (let x = 0; x <= 39; x++) G.set(x, -178, 'A');
-    // Augenhöhlen
-    const eye = o.cracked ? IDOL_FACE.eyeGlow : IDOL_FACE.eye;
-    part(G, { ax: 0, ay: 0, rows: eye }, -25, -169);
-    part(G, { ax: 0, ay: 0, rows: eye }, 7, -169);
+    // Augenhöhlen (vornübergesackt: nur noch schwache Glut)
+    const eye = o.cracked && !o.slump ? IDOL_FACE.eyeGlow : IDOL_FACE.eye;
+    const dim = o.slump ? { map: { e: 'f' } } : {};
+    part(G, { ax: 0, ay: 0, rows: eye }, -25, -169, dim);
+    part(G, { ax: 0, ay: 0, rows: eye }, 7, -169, dim);
     // Nase
     for (let y = -158; y <= -146; y++) {
       const w = Math.round((y + 158) / 3);
@@ -2222,6 +2223,18 @@ const SpriteGen = (() => {
       for (let x = -w; x <= w; x++) G.set(x, y, x > 0 ? sig[1] : sig[0]);
     }
     if (o.breath) for (const [x, y] of [[0, -84], [1, -85], [-1, -83]]) G.set(x, y, o.cracked ? 'Y' : 'G');
+    // Siegelbruch: das Siegel klafft glühend auf, Risse strahlen nach außen
+    if (o.slump) {
+      for (let y = -97; y <= -71; y++) for (let x = -13; x <= 13; x++) {
+        const r = Math.hypot(x, y + 84);
+        if (r > 12) continue;
+        G.set(x, y, r < 4 ? (o.breath ? 'W' : 'Y') : r < 7 ? 'Y' : r < 10 ? 'G' : 'g');
+      }
+      crack(G, [[10, -92], [22, -104], [30, -110]], 'c', 'G');
+      crack(G, [[-11, -90], [-24, -100], [-30, -112]], 'c', 'G');
+      crack(G, [[12, -76], [24, -66], [34, -60]], 'c', 'g');
+      crack(G, [[-10, -74], [-22, -62], [-26, -48]], 'c', 'g');
+    }
     // Moos an der Schulter, Risse in Phase 2
     for (const [x, y] of [[-40, -124], [-39, -124], [-36, -123], [30, -125]]) G.set(x, y, 'v');
     if (o.cracked) {
@@ -2260,11 +2273,24 @@ const SpriteGen = (() => {
     }
   }
 
+  // vornübergeneigt: alles oberhalb von pivot rückt nach vorn (k je Zeile) und sackt ab (drop je Zeile)
+  const leaned = (G, pivot, k, drop) => ({
+    set(x, y, ch) {
+      if (y < pivot) { const u = pivot - y; x += u * k; y += u * drop; }
+      G.set(x, y, ch);
+    },
+  });
+  // Siegelbruch (js/bosses.js SEAL): Rumpf und Kopf sacken nach vorn, die Schulter liegt bei IDOL_SHOULDER_SLUMP (js/bossart.js)
+  const IDOL_LEAN = [-40, 0.22, 0.12];
+  const idolSlump = (G, breath) => idolBody(leaned(G, ...IDOL_LEAN), { cracked: true, slump: true, breath });
+
   FRAMES.idol = {
     body0: (G) => idolBody(G, {}),
     body1: (G) => idolBody(G, { breath: true }),
     cracked0: (G) => idolBody(G, { cracked: true }),
     cracked1: (G) => idolBody(G, { cracked: true, breath: true }),
+    slump0: (G) => idolSlump(G, false),
+    slump1: (G) => idolSlump(G, true),
   };
   FRAMES.idolarm = {
     rest: (G) => idolArm(G, { el: [26, 30], ha: [26, 64] }),
@@ -2272,6 +2298,10 @@ const SpriteGen = (() => {
     throw: (G) => idolArm(G, { el: [36, -9], ha: [38, -50], skull: true }),
     fistUp: (G) => idolArm(G, { el: [39, -34], ha: [52, -76], fist: true }),
     fistSlam: (G) => idolArm(G, { el: [44, 41], ha: [48, 99], fist: true }),
+    // Blutsichel: quer vor der Brust ausholen, dann nach vorn fegen (Kopfhöhe bzw. am Boden)
+    sweepWind: (G) => idolArm(G, { el: [-10, 20], ha: [-36, 6], fist: true }),
+    sweep: (G) => idolArm(G, { el: [38, 26], ha: [76, 64] }),
+    sweepLow: (G) => idolArm(G, { el: [36, 50], ha: [62, 110] }),
   };
 
   /* ---------------- Helfer für die Bosse ---------------- */
