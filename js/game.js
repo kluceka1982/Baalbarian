@@ -1483,7 +1483,17 @@ function step(dt) {
     case 'TITLE':
       g.player.animT += dt;
       updateFx(dt);
+      // Versions-Plakette: Zeiger wird zur Hand, Klick oder N öffnet die Chronik
+      canvas.style.cursor = Hits.at('badge') ? 'pointer' : '';
+      if (g.stateT > 0.2 && (Hits.click('badge') || Input.wasPressed(KEYS.changelog))) { openChangelog(); break; }
       if (g.stateT > 0.2) menuNav('main', MENUS.main());
+      break;
+
+    // Chronik der Versionen (js/menu.js) vor der Titel-Szene
+    case 'CHANGELOG':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT > 0.2) updateChangelog(dt);
       break;
 
     case 'SELECT':

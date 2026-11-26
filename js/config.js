@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.7'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.8'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -37,7 +37,8 @@ const KEYS = {
   pause:   ['Escape', 'PadMenu'], // ESC / Start pausiert immer; dazu die Aktion „pause“
   exportScores: ['KeyE'],
   importScores: ['KeyI'],
-  back:    ['Escape', 'PadB'],
+  changelog: ['KeyN', 'PadView'],   // im Hauptmenü: Chronik der Versionen (V ist im Mausmodus Vollbild)
+  back:   ['Escape', 'PadB'],
   // Namenseingabe der Ruhmeshalle: mit dem Pad wählt A Buchstaben, X löscht, Start meißelt ein
   nameOk:   ['Enter', 'NumpadEnter', 'PadMenu'],
   nameChar: ['PadA'],

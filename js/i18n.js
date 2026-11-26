@@ -30,6 +30,87 @@ const I18N = {
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
     'title.update': 'ASHES & DREAMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
+    'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
+
+    // Chronik der Versionen (Klick auf die Versions-Plakette, js/menu.js openChangelog)
+    'changelog.title': 'CHRONIK DER VERSIONEN',
+    'changelog.new': 'NEU',
+    'changelog.open': 'Klick – Chronik der Versionen',
+    'changelog.hint': '↑↓ / Rad – blättern',
+    'changelog.hintPad': '✚↑↓ – blättern',
+    'changelog.back': 'ESC – Zurück zum Hauptmenü',
+    'changelog.backPad': '{#back} – Zurück zum Hauptmenü',
+    // [Update-Name, [[Version, Titel, [Punkte …]], …]] – neueste zuerst; Versionen wie in I18N.en,
+    // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen.
+    'changelog.entries': [
+      ['ASHES & DREAMS', [
+        ['0.7.8', 'Die Chronik', [
+          'Ein Klick auf die Versions-Plakette (oder {#changelog}) öffnet diese Chronik.',
+        ]],
+        ['0.7.7', 'Der Blutgötze erwacht neu', [
+          'Siegelbruch: Drei zurückgetretene Schädel reißen sein Brustsiegel auf – dann treffen Hiebe, Wirbel und Erdspalter voll.',
+          'Blutsichel auf Kopfhöhe: ducken, rollen oder springen. In Phase 2 folgt eine zweite am Boden.',
+          'Phase 2: Der Götze rückt auf seinem Sockel vor und engt die Arena ein.',
+          'Blutpilger opfern sich dem Götzen und heilen ihn – ein Treffer bricht das Opfer.',
+        ]],
+        ['0.7.6', 'Klinge und Schlächter', [
+          'Korvan der Duellant: Riposte, Klingenkette, Klingensturm, Sturzklinge.',
+          'Grakhul der Unaufhaltsame: Eiserner Wille, Schildspalter, Schlachtmühle, Erdriss.',
+        ]],
+        ['0.7.5', 'Feinschliff des Zufalls', [
+          'Baals Wette im Albtraum Pflicht; Formationen als Symbol im HUD und im Pausemenü.',
+        ]],
+        ['0.7.4', 'Arena-Objekte', [
+          'Säule, Dornenhecke, Treibsand, Pulverfass und Lavaspalte – Ziele für den Tritt.',
+        ]],
+        ['0.7.3', 'Zwischenfälle und Baals Wette', [
+          'Unangekündigte Zwischenfälle mitten in der Welle und fünf neue Wellen-Ereignisse.',
+        ]],
+        ['0.7.2', 'Champion-Affixe', [
+          'Neun zufällige Zusatzregeln für Champions, je mit eigener Farbe.',
+        ]],
+        ['0.7.1', 'Gewürfelte Wellen', [
+          'Ereignisse je Stufe, Doppeltes Omen im Albtraum und fünf Formationen.',
+        ]],
+        ['0.7.0', 'Hart und Albtraum mit eigenem Gesicht', [
+          'Die Aschenacht, Baals Traum, erwachte und entfesselte Bosse.',
+        ]],
+      ]],
+      ['CHRONICLE OF SCARS', [
+        ['0.6.13', 'Asche und Traum', []],
+        ['0.6.12', 'Der Schattenbarbar', []],
+        ['0.6.11', 'Erwacht und Entfesselt', []],
+        ['0.6.10', 'Baals Traum', []],
+        ['0.6.9', 'Die Aschenacht', []],
+        ['0.6.8', 'Jede Stufe ein eigener Feind', []],
+        ['0.6.7', 'Keine Zuflucht in der Luft', []],
+        ['0.6.6', 'Gegner lesen den Kampf', []],
+        ['0.6.5', 'Gegner kreisen ein', []],
+        ['0.6.4', 'Status-Bildschirm, Runenstein und Statistik', []],
+      ]],
+      ['BAZAAR OF THE DAMNED', [
+        ['0.6.3', 'Händler mit Reitern, volle Tastenbelegung, Controller', []],
+      ]],
+      ['TRIALS OF BAAL', [
+        ['0.6.2', 'Schwierigkeitsstufen und Vharog der Ausgezehrte', []],
+      ]],
+      ['FALL OF BAAL', [
+        ['0.6.1', 'Bosse, Spielende, New Game+', []],
+      ]],
+      ['EARTHSPLITTER', [
+        ['0.6.0', 'Wellen-Ereignisse, Eigenheiten, Doppelsprung', []],
+      ]],
+      ['SHOP FROM HELL', [
+        ['0.5', 'Händler, zweiter Barbar, Menüs', []],
+      ]],
+      ['FRÜHE TAGE', [
+        ['0.4', 'Abschnitte und Blutsegen', []],
+        ['0.3', 'Ausweichrolle, Ausdauer und Steuerung', []],
+        ['0.2', '16-Bit-Optik und Sprites', []],
+        ['0.1', 'Erste Fassung: Kampf, Sprachen, Ruhmeshalle', []],
+      ]],
+    ],
 
     // Menüs (js/menu.js)
     'menu.start': 'Kampf beginnen',
@@ -1210,6 +1291,84 @@ const I18N = {
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
     'title.update': 'ASHES & DREAMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
+    'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
+
+    'changelog.title': 'CHRONICLE OF AGES',
+    'changelog.new': 'NEW',
+    'changelog.open': 'Click – chronicle of ages',
+    'changelog.hint': '↑↓ / wheel – scroll',
+    'changelog.hintPad': '✚↑↓ – scroll',
+    'changelog.back': 'ESC – Back to main menu',
+    'changelog.backPad': '{#back} – Back to main menu',
+    'changelog.entries': [
+      ['ASHES & DREAMS', [
+        ['0.7.8', 'The Chronicle', [
+          'Click the version badge (or press {#changelog}) to open this chronicle.',
+        ]],
+        ['0.7.7', 'The Blood Idol Reawakened', [
+          'Seal break: three skulls kicked back tear open the seal on its chest – then blades, whirlwinds and the Earthsplitter strike in full.',
+          'A sickle of blood at head height: duck, roll or leap. In phase 2 a second one follows along the ground.',
+          'Phase 2: the idol grinds forward on its plinth and narrows the arena.',
+          'Blood pilgrims offer themselves up to heal the idol – a single blow breaks the offering.',
+        ]],
+        ['0.7.6', 'Blade and Butcher', [
+          'Korvan the duellist: riposte, blade chain, blade storm, falling blade.',
+          'Grakhul the unstoppable: iron will, shieldsplitter, slaughter mill, Earthrift.',
+        ]],
+        ['0.7.5', 'Fine-tuning Fortune', [
+          'Baal’s Wager is mandatory on Nightmare; formations shown in the HUD and the pause menu.',
+        ]],
+        ['0.7.4', 'Arena Objects', [
+          'Columns, thornbushes, quicksand, powder kegs and lava fissures – targets for your kick.',
+        ]],
+        ['0.7.3', 'Incidents and Baal’s Wager', [
+          'Unannounced incidents in the middle of a wave and five new wave events.',
+        ]],
+        ['0.7.2', 'Champion Affixes', [
+          'Nine random extra rules for champions, each with its own colour.',
+        ]],
+        ['0.7.1', 'Rolled Waves', [
+          'Events per tier, the Double Omen on Nightmare and five formations.',
+        ]],
+        ['0.7.0', 'Hard and Nightmare Show Their Faces', [
+          'The Ash Night, Baal’s Dream, awakened and unchained bosses.',
+        ]],
+      ]],
+      ['CHRONICLE OF SCARS', [
+        ['0.6.13', 'Ash and Dream', []],
+        ['0.6.12', 'The Shadow Barbarian', []],
+        ['0.6.11', 'Awakened and Unchained', []],
+        ['0.6.10', 'Baal’s Dream', []],
+        ['0.6.9', 'The Ash Night', []],
+        ['0.6.8', 'Every Tier a Foe of Its Own', []],
+        ['0.6.7', 'No Refuge in the Air', []],
+        ['0.6.6', 'Foes Read the Fight', []],
+        ['0.6.5', 'Foes Close In', []],
+        ['0.6.4', 'Status Screen, Runestone and Statistics', []],
+      ]],
+      ['BAZAAR OF THE DAMNED', [
+        ['0.6.3', 'Merchant Tabs, Full Key Bindings, Controller', []],
+      ]],
+      ['TRIALS OF BAAL', [
+        ['0.6.2', 'Difficulty Tiers and Vharog the Withered', []],
+      ]],
+      ['FALL OF BAAL', [
+        ['0.6.1', 'Bosses, an Ending, New Game+', []],
+      ]],
+      ['EARTHSPLITTER', [
+        ['0.6.0', 'Wave Events, Traits, Double Jump', []],
+      ]],
+      ['SHOP FROM HELL', [
+        ['0.5', 'Merchant, a Second Barbarian, Menus', []],
+      ]],
+      ['EARLY DAYS', [
+        ['0.4', 'Regions and Blood Boons', []],
+        ['0.3', 'Dodge Roll, Stamina and Controls', []],
+        ['0.2', '16-Bit Look and Sprites', []],
+        ['0.1', 'First Build: Combat, Languages, Hall of Legends', []],
+      ]],
+    ],
 
     'menu.start': 'Begin the battle',
     'menu.scores': 'Hall of Legends',
@@ -2410,6 +2569,12 @@ const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(Lang.locale, { 
     for (const k of Object.keys(I18N[a])) {
       if (!(k in I18N[b])) console.warn(`[i18n] key "${k}" exists in "${a}" but is missing in "${b}"`);
     }
+  }
+  // Chronik der Versionen: gleiche Versionen in allen Sprachen, die oberste ist die aktuelle
+  const clVersions = (l) => (I18N[l]['changelog.entries'] || []).flatMap(([, vs]) => vs.map(([v]) => v)).join(',');
+  for (const l of LANGS) {
+    if (clVersions(l) !== clVersions(LANGS[0])) console.warn(`[i18n] changelog.entries: versions in "${l}" differ from "${LANGS[0]}"`);
+    if (clVersions(l).split(',')[0] !== GAME_VERSION) console.warn(`[i18n] changelog.entries in "${l}" does not start with GAME_VERSION ${GAME_VERSION}`);
   }
   const saved = Store.get('baalbarian.lang', null);
   if (I18N[saved]) Lang.set(saved);

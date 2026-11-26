@@ -80,6 +80,36 @@ function openControls(from) {
   setState('CONTROLS');
 }
 
+/* ---------- Chronik der Versionen (Klick auf die Versions-Plakette im Titel, Taste N) ----------
+   Inhalt: changelog.entries in js/i18n.js; die Höhe der Liste trägt Render in g.changelogMax ein. */
+function openChangelog() {
+  Sfx.select();
+  g.changelogTop = 0;
+  g.changelogMax = 0;
+  setState('CHANGELOG');
+}
+
+function updateChangelog(dt) {
+  const link = Hits.click('changelogLinks');
+  if ((link && link.id === 'back') || Input.wasPressed(KEYS.back) || Input.wasPressed(KEYS.start)
+    || Input.wasPressed(KEYS.changelog) || Input.wasPressed(['Mouse2'])) {
+    Sfx.select();
+    setState('TITLE');
+    return;
+  }
+  let d = 0;
+  if (navPressed('Up')) d -= 32;
+  if (navPressed('Down')) d += 32;
+  if (Input.wasPressed(['WheelUp'])) d -= 64;
+  if (Input.wasPressed(['WheelDown'])) d += 64;
+  // gehaltene Pfeiltasten scrollen nach kurzer Verzögerung gleichmäßig weiter
+  const held = (ids) => ids.some((k) => Input.down.has(k));
+  const dir = held(KEYS.menuUp) ? -1 : held(KEYS.menuDown) ? 1 : 0;
+  g.changelogHold = dir ? (g.changelogHold || 0) + dt : 0;
+  if (!d && dir && g.changelogHold > 0.35) d = dir * 360 * dt;
+  if (d) g.changelogTop = clamp((g.changelogTop || 0) + d, 0, g.changelogMax || 0);
+}
+
 // Arena für Titel und Barbarenwahl räumen (nach einem Lauf)
 function clearArena() {
   g.player.reset();

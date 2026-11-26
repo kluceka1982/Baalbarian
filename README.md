@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.7**
+Aktuelle Version: **v0.7.8**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -21,6 +21,7 @@ Die Optik ist an 16-Bit-Konsolenspiele angelehnt: Die Welt wird in 480×270 Pixe
 Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick oder Tastendruck – erst danach erlaubt der Browser Ton, so laufen Musik und Effekte von Anfang an (bei „Ton aus“ oder wenn der Browser Ton ohnehin zulässt, entfällt er). Nach einem kurzen Studio-Intro (GlowishCoding, etwa 3 Sekunden – jede Taste oder ein Klick überspringt es) beginnt das Spiel im **Hauptmenü**: Kampf beginnen · Ruhmeshalle · Statistik · Steuerung · Optionen (die Statistik erst nach deinem ersten beendeten Lauf) – liegt ein [Runenstein](#runenstein) bereit, steht **Fortsetzen** an erster Stelle, darunter Welle, Abschnitt und Punkte des gesicherten Laufs. Dahinter ragt Baals gehörnter Schatten mit glühenden Augen über dem Höllengemäuer auf, unter dem Blutmond stehen Korvan und Grakhul auf Felsvorsprüngen – der zuletzt gewählte im Feuerschein. Alle Menüs bedienst du gleich – **↑/↓** (oder deine Tasten für Springen/Ducken, Mausrad) wählt, **Enter** bestätigt, **Esc** führt zurück. Auch die Maus funktioniert überall: Zeiger auf einen Eintrag markiert ihn, ein Linksklick wählt ihn aus (auch in Barbarenwahl, Segenswahl, Händler und Tastenbelegung).
 
 - **Statistik** („Buch der Gefallenen“): erscheint im Hauptmenü, sobald dein erster Lauf geendet hat – durch Tod, Aufgeben oder den Sieg über Baal. Sie zählt über alle Läufe hinweg, in acht Reitern: **Chronik** (Läufe, Tode, Siege, Spielzeit, Rekorde wie Bestpunkte, höchste Welle, beste Combo, schnellster Sieg über Baal), **Kampf** (Gegner, Champions, Kopfgelder, Wellen, Schaden ausgeteilt und eingesteckt, wuchtigster Treffer, Hiebe, Tritte, Blocks, Ausweichrollen, zertretene Deckungen, Wirbel, Erdspalter), **Bestiarium** (je Gegnerart erschlagen, davon Champions und wie oft sie dich getötet hat – nie begegnete Gegner bleiben „???“; unter „Baals Traum“ steht der Schattenbarbar), **Schicksal** (Tode je Abschnitt, häufigster Todesort, ärgster Feind, überstandene Omen je Art), **Bosse** (je Boss Kämpfe, Siege, Siegquote, Bestzeit und Niederlagen, dazu die Siege über Baal je Stufe – nie bekämpfte Bosse zeigen nur ein verpixeltes Schattenbild), **Barbaren** (Läufe, Siege, Erschlagene, Bestpunkte und Spielzeit je Barbar), **NG+** (die Regeln der Aschenacht und von Baals Traum: Aschegänger aufgestanden und Aschehäufchen gelöscht, vom Blitz Erschlagene, überstandene Zangenschläge, Pulshiebe, besiegte Schattenbarbaren, genommene verdorbene Segen) und **Beute** (Gold, Waren, Blutsegen, Knochenwürfel, Tränke, Phönixfedern). Reiter mit **←/→**, Tab, Mausrad oder Klick, **Esc** führt zurück. Wie in der Ruhmeshalle exportiert **E** Ruhmeshalle und Statistik als `.json`-Datei, **I** importiert eine solche Datei. Testläufe (`?wave=…`, `?boss=…` usw.) zählen nicht. Wer schon vor der Statistik gespielt hat, findet sie sofort; die Rekorde stammen dann aus der Ruhmeshalle, die Summen zählen ab dem Update.
+- **Chronik der Versionen:** Ein Klick auf die Versions-Plakette am Titel-Logo (oder **N**, am Controller **Ansicht / Create**) öffnet ein Fenster mit der Versionsgeschichte in Kurzform – die jüngsten Updates mit Stichpunkten, ältere Versionen je eine Zeile. Blättern mit **↑/↓** oder dem Mausrad, **Esc**, **Enter**, Rechtsklick oder erneut **N** führt zurück.
 - **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Vollbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause.
 - **Pause** (**P** / **Esc**, P umbelegbar): Weiterkämpfen · Status · Steuerung · Optionen · Lauf aufgeben. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle. Nach einem Boss (solange Händler und Tor in der Arena stehen) kommt **Speichern & Beenden** hinzu – mit Rückfrage, danach geht es ins Hauptmenü.
 - **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü. Trägt der Lauf einen [Runenstein](#runenstein), steht **Vom Runenstein weiterkämpfen** davor. Stirbst du in einer freigeschalteten NG+-Stufe, heißt der erste Eintrag „In New Game+1 erneut kämpfen“ (bzw. +2) und beginnt dort mit deinem Erbe.
@@ -81,6 +82,7 @@ Feste Tasten (damit man sich nie aussperrt):
 | Menü: wählen / bestätigen / zurück | ↑↓ (oder die Bewegungstasten, Mausrad) / Enter oder Linksklick / Esc |
 | Pause           | Esc                |
 | Bestenliste exportieren / importieren | E / I (in der Ruhmeshalle) |
+| Chronik der Versionen | N (im Hauptmenü) oder Klick auf die Versions-Plakette |
 | Laden: Reiter wechseln | ←/→ (oder die Lauftasten) oder Klick auf den Reiter |
 | Laden verlassen | Esc, Rechtsklick oder Klick auf „Zurück in die Arena“ |
 
@@ -108,6 +110,7 @@ Ein Gamepad (Xbox, PlayStation, 8BitDo … – alles, was der Browser als Standa
 | Händler ansprechen / Tor durchschreiten | Steuerkreuz oder Stick nach oben |
 | Knochenwürfel werfen | RB / R1 (bei der Segenswahl) |
 | Hilfe (Tastenleiste) | Ansicht / Create |
+| Chronik der Versionen (Hauptmenü) | Ansicht / Create |
 | Pause           | Menü / Options (fest) |
 
 In allen Menüs wählst du mit Steuerkreuz oder Stick, **A / ✕** bestätigt, **B / ○** geht zurück. Im Belegungsmenü wechselst du in der obersten Zeile den Modus (und damit die Seite), die Reiter mit **LB/RB**; **A** belegt, **X** leert, **Y** stellt den Standard wieder her, **Menü** bricht eine Neubelegung ab. In der Steuerungsübersicht öffnet **Y** die Belegung. Für die Ruhmeshalle erscheint eine Buchstabenauswahl: **A** setzt das Zeichen, **X** löscht, **Menü** oder „Fertig“ meißelt den Namen ein. Bei schweren Treffern vibriert der Controller (abschaltbar unter **Optionen → Vibration**). Wird er im Kampf getrennt, pausiert das Spiel. Ton, Sprache und Röhrenbild stellst du mit dem Controller in den Optionen um.
@@ -469,6 +472,11 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
 
+### v0.7.8 – Ashes & Dreams: Die Chronik
+
+- **Chronik der Versionen:** Die Versions-Plakette am Titel-Logo ist anklickbar (Zeiger darüber: goldener Rahmen und Hinweis) und öffnet ein Fenster mit der Versionsgeschichte in Kurzform – nach Updates gruppiert, die jüngsten mit Stichpunkten, ältere je eine Zeile, mit Bildlaufleiste.
+- Im Hauptmenü öffnet auch **N** (Controller: **Ansicht / Create**) die Chronik; die Hinweiszeile nennt die Taste.
+
 ### v0.7.7 – Ashes & Dreams: Der Blutgötze erwacht neu
 
 Der erste Boss ist kein Steinblock mehr, an dem man nur Schädel zurücktritt.
@@ -788,7 +796,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.7**
+Current version: **v0.7.8**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -803,6 +811,7 @@ Open `index.html` in your browser – it also works with a double-click (`file:/
 First a short screen (“Kindle the embers”) asks for a click or key press – browsers only allow sound after that, so music and effects play from the very start (it is skipped when sound is off or the browser allows sound anyway). After a short studio intro (GlowishCoding, about 3 seconds – any key or click skips it) the game opens on the **main menu**: Begin the battle · Hall of Legends · Statistics · Controls · Options (Statistics only after your first finished run) – when a [runestone](#runestone) awaits, **Continue** comes first, with the wave, region and score of the saved run below. Behind it Baal’s horned shadow looms over the Infernal Keep with glowing eyes, and beneath the blood moon Korvan and Grakhul stand on rocky ledges – the one you chose last lit by firelight. Every menu works the same way – **↑/↓** (or your jump/duck keys, mouse wheel) chooses, **Enter** confirms, **Esc** goes back. The mouse works everywhere too: point at an entry to highlight it, left-click to pick it (also for the barbarian choice, boon cards, the merchant and key bindings).
 
 - **Statistics** (“Book of the Fallen”): appears in the main menu once your first run has ended – by death, by yielding or by defeating Baal. It counts across all runs, in eight tabs: **Chronicle** (runs, deaths, victories, time played, records such as best score, highest wave, best combo, swiftest victory over Baal), **Battle** (foes, champions, bounties, waves, damage dealt and taken, mightiest blow, strikes, kicks, blocks, evasions, guards kicked apart, whirlwinds, Earthsplitters), **Bestiary** (per foe: slain, champions among them and how often it slew you – foes you never met stay “???”; the Shadow Barbarian is listed under “Baal's Dream”), **Fate** (deaths per region, deadliest ground, your nemesis, dark omens endured by kind), **Bosses** (fights, victories, win rate, best time and defeats per boss, plus your victories over Baal per tier – bosses you never fought show only a pixelated shadow), **Barbarians** (runs, victories, foes slain, best score and time played per barbarian), **NG+** (the rules of the Night of Ash and of Baal's Dream: ash walkers risen and ash heaps doused, foes struck down by lightning, pincer strikes survived, pulse strikes, Shadow Barbarians slain, tainted boons taken) and **Spoils** (gold, wares, blood boons, bone dice, potions, phoenix feathers). Switch tabs with **←/→**, Tab, the mouse wheel or a click; **Esc** goes back. Just like in the Hall of Legends, **E** exports the Hall of Legends and your statistics as a `.json` file and **I** imports such a file. Test runs (`?wave=…`, `?boss=…` etc.) never count. If you played before the statistics existed, you will find them right away; records are then taken from the Hall of Legends, totals count from the update on.
+- **Chronicle of Ages:** click the version badge on the title logo (or press **N**, **View / Create** on a controller) to open a window with the version history in brief – the latest updates with key points, older versions one line each. Scroll with **↑/↓** or the mouse wheel; **Esc**, **Enter**, right-click or **N** again leads back.
 - **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, fullscreen, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused.
 - **Pause** (**P** / **Esc**, P rebindable): Fight on · Status · Controls · Options · Yield the run. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends. After a boss (while the merchant and the gate stand in the arena) **Save & quit** joins the list – it asks first, then takes you to the main menu.
 - **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu. If the run bears a [runestone](#runestone), **Rise at the runestone** comes first. If you fall in an unlocked NG+ tier, the first entry reads “Fight again in New Game+1” (or +2) and starts there with your legacy.
@@ -863,6 +872,7 @@ Fixed keys (so you can never lock yourself out):
 | Menus: choose / confirm / back | ↑↓ (or your movement keys, mouse wheel) / Enter or left click / Esc |
 | Pause           | Esc                |
 | Export / import high scores | E / I (in the Hall of Legends) |
+| Chronicle of Ages | N (in the main menu) or click the version badge |
 | Shop: switch tabs | ←/→ (or your run keys) or click a tab |
 | Leave the shop  | Esc, right-click or click “Back to the arena” |
 
@@ -890,6 +900,7 @@ A gamepad (Xbox, PlayStation, 8BitDo … – anything the browser reports as a s
 | Talk to the merchant / step through the gate | D-pad or stick up |
 | Cast a bone die | RB / R1 (during a boon choice) |
 | Help (key bar)  | View / Create      |
+| Chronicle of Ages (main menu) | View / Create |
 | Pause           | Menu / Options (fixed) |
 
 In every menu you choose with the D-pad or stick, **A / ✕** confirms and **B / ○** goes back. In the key bindings menu the top row switches the mode (and with it the page) and **LB/RB** switch the tabs; **A** rebinds, **X** clears, **Y** restores the defaults and **Menu** cancels a rebind. On the controls screen **Y** opens the bindings. For the Hall of Legends a letter picker appears: **A** sets a letter, **X** erases, **Menu** or “Done” carves the name in stone. Heavy blows make the controller rumble (switch it off under **Options → Rumble**). If it disconnects mid-fight, the game pauses. With a controller, sound, language and CRT filter are changed in the options.
@@ -1250,6 +1261,11 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.7.8 – Ashes & Dreams: The Chronicle
+
+- **Chronicle of Ages:** the version badge on the title logo can be clicked (hovering shows a golden frame and a hint) and opens a window with the version history in brief – grouped by update, the latest with key points, older ones a line each, with a scroll bar.
+- In the main menu **N** (controller: **View / Create**) opens the chronicle as well; the hint line names the key.
 
 #### v0.7.7 – Ashes & Dreams: The Blood Idol Reawakened
 

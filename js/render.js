@@ -2488,6 +2488,19 @@ const Render = (() => {
     text(c, label, x + w / 2, y + h / 2 + 1, { scale: s, color: LOGO, glow: '#2a0404', baseline: 'middle' });
 
     if (st < BADGE_HIT) return;
+    // anklickbar: öffnet die Chronik der Versionen (js/menu.js openChangelog)
+    Hits.add('badge', 0, x - 4, y - 4, w + 8, h + 12);
+    if (mouseIn(x - 4, y - 4, w + 8, h + 12)) {
+      // Zeiger darüber: goldener Rahmen, Hinweis darüber (unten liegt das Logo)
+      fill(c, x - 2, y - 2, w + 4, 2, '#fff0c0');
+      fill(c, x - 2, y + h, w + 4, 2, '#fff0c0');
+      fill(c, x - 2, y - 2, 2, h + 4, '#fff0c0');
+      fill(c, x + w, y - 2, 2, h + 4, '#fff0c0');
+      const hintTxt = tr('changelog.open'), hw = measure(c, hintTxt, 1);
+      const hx = snap(Math.min(x + w / 2, VIEW_W - 12 - hw / 2)), hy = y - 16;
+      fill(c, snap(hx - hw / 2 - 6), hy - 8, snap(hw + 12), 16, 'rgba(8,4,12,0.85)');
+      text(c, hintTxt, hx, hy, { scale: 1, baseline: 'middle', color: '#ffd9a0' });
+    }
     const p = (st - BADGE_HIT) % GLINT_PERIOD;
     if (p < GLINT_DUR) {
       // diagonaler Glanzstreifen, auf die Plakette begrenzt
@@ -2730,7 +2743,7 @@ const Render = (() => {
       icon(c, g.trueEnd === 'shatter' ? 'crownBroken' : 'crown', VIEW_W / 2 - lw / 2 - 12, VIEW_H - 70, 2);
       text(c, label, VIEW_W / 2 + 6, VIEW_H - 66, { scale: 1, color: g.trueEnd === 'shatter' ? '#ffc8a0' : '#ffd34a' });
     }
-    text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
+    text(c, hint('title.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
   }
 
   function wrap(c, str, x, y, maxW, lh, o) {
@@ -3877,6 +3890,89 @@ const Render = (() => {
     ], py + ph - 19);
   }
 
+  /* ---------------- Chronik der Versionen (Klick auf die Versions-Plakette) ---------------- */
+  // Zeilenliste aus changelog.entries: [Update-Name, [[Version, Titel, [Punkte…]], …]], je Sprache einmal gebaut
+  const CL_W = VIEW_W - 100 - 120;                 // Textbreite im Fenster
+  let clCache = null;
+  function changelogRows(c) {
+    const key = Lang.current + (Controls.padView() ? ':pad' : '');   // Tastennamen ({#…}) je Gerät
+    if (clCache && clCache.key === key) return clCache;
+    const rows = [];
+    let y = 0, first = true;
+    for (const [group, versions] of tr('changelog.entries')) {
+      if (rows.length) y += 10;
+      rows.push({ kind: 'group', y: y + 14, label: group });
+      y += 36;
+      for (const [v, title, items] of versions) {
+        const vl = tr('title.version', { v }), vw = measure(c, vl, 2) + 14;
+        const tl = wrapLines(c, title, CL_W - vw - (first ? 60 : 0), 2);
+        rows.push({ kind: 'version', y: y + 10, label: vl, vw, lines: tl, isNew: first });
+        y += 10 + tl.length * 20 - 4;
+        for (const it of items || []) {
+          const ls = wrapLines(c, fillKeys(it), CL_W - 40, 1);
+          rows.push({ kind: 'item', y: y + 8, lines: ls });
+          y += ls.length * 15 + 2;
+        }
+        y += items && items.length ? 10 : 4;
+        first = false;
+      }
+    }
+    clCache = { key, rows, h: y };
+    return clCache;
+  }
+
+  function drawChangelog(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    const px = 50, py = 24, pw = VIEW_W - 100, ph = VIEW_H - 48;
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('changelog.title'), VIEW_W / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, py + 60, 200);
+
+    const cl = changelogRows(c);
+    const vx = px + 60, vy = py + 76, vh = ph - 76 - 52;      // sichtbarer Bereich
+    g.changelogMax = Math.max(0, cl.h - vh + 8);
+    const top = clamp(g.changelogTop || 0, 0, g.changelogMax);
+    const oy = snap(vy - top);
+
+    c.save();
+    c.beginPath(); c.rect(px + 8, vy, pw - 16, vh); c.clip();
+    for (const r of cl.rows) {
+      const y = oy + r.y;
+      if (y < vy - 60 || y > vy + vh + 40) continue;
+      if (r.kind === 'group') {
+        const w = measure(c, r.label, 2);
+        fill(c, VIEW_W / 2 - w / 2 - 120, y - 1, 100, 2, '#8a2a20');
+        fill(c, VIEW_W / 2 + w / 2 + 20, y - 1, 100, 2, '#8a2a20');
+        text(c, r.label, VIEW_W / 2, y, { scale: 2, baseline: 'middle', color: FIRE, glow: '#2a0404' });
+      } else if (r.kind === 'version') {
+        text(c, r.label, vx, y, { scale: 2, align: 'left', baseline: 'middle', color: LOGO, glow: '#2a0404' });
+        r.lines.forEach((l, i) => {
+          const lw = text(c, l, vx + r.vw, y + i * 20, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
+          // jüngste Version: Marke „NEU“ hinter dem Titel
+          if (r.isNew && i === r.lines.length - 1 && blink(t, 1.6, 0.8)) {
+            text(c, tr('changelog.new'), vx + r.vw + lw + 14, y + i * 20, { scale: 1, align: 'left', baseline: 'middle', color: '#ffd34a', glow: '#5a1a06' });
+          }
+        });
+      } else {
+        fill(c, vx + 22, y - 2, 4, 4, '#b0704a');
+        r.lines.forEach((l, i) => text(c, l, vx + 34, y + i * 15, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' }));
+      }
+    }
+    c.restore();
+
+    // Bildlaufleiste rechts; ▼ solange unten noch etwas folgt
+    if (g.changelogMax > 0) {
+      const bx = px + pw - 30, bh = vh - 8;
+      fill(c, bx, vy + 4, 4, bh, '#2a2030');
+      const kh = Math.max(24, snap(bh * vh / cl.h)), ky = snap(vy + 4 + (bh - kh) * (top / g.changelogMax));
+      fill(c, bx, ky, 4, kh, '#ffb45a');
+      if (top < g.changelogMax && blink(t, 1.2, 0.7)) text(c, '▼', bx + 2, vy + vh + 8, { scale: 1, baseline: 'middle', color: '#ffb35a' });
+    }
+
+    text(c, hint('changelog.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
+    drawLinks(c, 'changelogLinks', [{ id: 'back', label: hint('changelog.back') }], py + ph - 19);
+  }
+
   // Werte in zwei Spalten, gruppiert (wie drawStatusStats, Werte größer); 0 → „–“ grau
   function drawStatsGroups(c, S, groups, lx, y0, lw) {
     const gap = 40, cw = Math.floor((lw - gap) / 2), RH = 22;
@@ -4146,6 +4242,7 @@ const Render = (() => {
       case 'SCORES': return g.scoresFrom === 'TITLE';
       case 'STATS': return true;
       case 'CONTROLS': return g.controlsFrom === 'TITLE';
+      case 'CHANGELOG': return true;
     }
     return false;
   }
@@ -4793,6 +4890,9 @@ const Render = (() => {
         break;
       case 'STATS':
         drawStats(screen, g, t);
+        break;
+      case 'CHANGELOG':
+        drawChangelog(screen, g, t);
         break;
       case 'BINDINGS':
         if (bindingsOrigin() === 'PAUSED') drawHUD(screen, g, t);
