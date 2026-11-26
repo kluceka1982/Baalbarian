@@ -176,7 +176,7 @@ class Shadow extends Enemy {
       case 'whirl': {
         const w = this.whirl, W = this.W;
         const near = () => Math.abs(p.x - this.x) < W.radius + p.w / 2 && Math.abs((p.y - 40) - (this.y - 40)) < W.radius;
-        const span = W.finisher ? W.duration * W.finisher.at : W.duration;
+        const span = whirlSpan(W);
         w.t += dt;
         this.vx = dir * this.pace * W.move;
         while (w.idx < W.hits && w.t >= ((w.idx + 0.5) * span) / W.hits) {
@@ -184,7 +184,7 @@ class Shadow extends Enemy {
           if (near()) damagePlayer(g, this.whirlDmg, this.x, { unblockable: true, attacker: this });
         }
         // Endschlag der Schlachtmühle: herausrollen oder darüberspringen
-        if (W.finisher && !w.fin && w.t >= span) {
+        if (W.finisher && !w.fin && w.t >= W.duration * W.finisher.at) {
           w.fin = true;
           g.rings.push({ x: this.x, t: 0, dur: 0.3, r: W.radius });
           addShake(g, 8);

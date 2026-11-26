@@ -527,13 +527,13 @@ class Player {
     const w = this.whirl, W = w.cfg;
     w.t += dt;
     // Treffer gleichmäßig über die Dauer verteilt (3 → 0,1 / 0,3 / 0,5 s; Sturmwirbel: +1);
-    // mit Endschlag (Schlachtmühle) verteilen sie sich auf die Zeit davor
-    const n = w.n, span = W.finisher ? W.duration * W.finisher.at : W.duration;
+    // mit Endschlag (Schlachtmühle) nur über die Drehphase, danach Ausholen und Schlag
+    const n = w.n, span = whirlSpan(W);
     while (w.idx < n && w.t >= ((w.idx + 0.5) * span) / n) {
       whirlHit(g, this);
       w.idx++;
     }
-    if (W.finisher && !w.fin && w.t >= span) { w.fin = true; whirlFinisher(g, this); }
+    if (W.finisher && !w.fin && w.t >= W.duration * W.finisher.at) { w.fin = true; whirlFinisher(g, this); }
     if (w.t >= W.duration) {
       Stats.whirlEnd(w.kills);
       if (w.kills >= 3) {

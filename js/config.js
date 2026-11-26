@@ -189,8 +189,8 @@ const HEROES = {
     attacks: {
       slash: { windup: 0.22, active: 0.10, recovery: 0.50, dmg: 30, reach: 84, kb: 320, hitstop: 0.08, shake: 8, energy: 12, top: -96, bottom: -6 },
     },
-    whirl: { duration: 1.0, hits: 3, radius: 140, kb: 90, move: 0, style: 'mill',
-      finisher: { at: 0.85, dmg: 30, stagger: 0.8, kb: 420 } },
+    whirl: { duration: 1.1, hits: 3, radius: 140, kb: 40, move: 0, style: 'mill',
+      finisher: { raise: 0.65, at: 0.85, dmg: 30, stagger: 0.8, kb: 420 } },
     smash: { cd: 10, rift: { reach: 240, speed: 800, stun: 1.0 } },
     perks: { ironWill: true, cleave: true },
     trail: { rgb: '255,160,110', rad: 64 },
@@ -204,9 +204,12 @@ const heroAttack = (id, type) => HEROES[heroId(id)].attacks[type] || ATTACKS[typ
 const heroPerk = (id, perk) => !!(HEROES[heroId(id)].perks || {})[perk];
 
 // Wirbel: hits Treffer (Sturmwirbel +1), gleichmäßig über die Dauer verteilt; move = Lauftempo im Wirbel (Faktor)
-//   finisher = Endschlag bei at·Dauer (Schaden, Taumeln, Rückstoß), style = Zeichnung des Rings
+//   finisher = Endschlag: bis raise·Dauer drehen (dort fallen die Treffer), dann Ausholen, bei at·Dauer der Schlag
+//     (Schaden, Taumeln, Rückstoß), danach geduckt bis zum Ende; style = Zeichnung des Rings
 const WHIRL = { duration: 0.6, hits: 3, dmg: 15, radius: 110, kb: 380, move: 0.5, style: 'ring' };
 const heroWhirl = (id) => ({ ...WHIRL, ...(HEROES[heroId(id)].whirl || {}) });
+// Zeitspanne, über die sich die Treffer des Wirbels verteilen (mit Endschlag: nur die Drehphase)
+const whirlSpan = (W) => W.duration * (W.finisher ? W.finisher.raise : 1);
 // Eigenheiten der Barbaren (perks in HEROES):
 //   Riposte: nach einem perfekten Block ist der nächste Hieb binnen window s eine Riposte (Schaden × mul, bricht die Deckung)
 //   Klingenkette: der n. treffende Hieb in Folge (Start ≤ gap s nach dem Ende des vorigen) wird zum Ausfallstich:

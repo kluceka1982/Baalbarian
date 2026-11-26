@@ -1004,8 +1004,46 @@ const Render = (() => {
   }
 
   // Drehwinkel des Wirbels: Klingensturm schneller, Schlachtmühle schwerfälliger (auch für den Schattenbarbaren)
+  // Schlachtmühle: nach der Drehphase steht die Axt still (Ausholen, Endschlag)
   const WHIRL_SPIN = { ring: 26, storm: 34, mill: 18 };
-  const whirlSpin = (w) => w.t * (WHIRL_SPIN[(w.cfg || WHIRL).style] || 26);
+  const whirlSpin = (w) => Math.min(w.t, whirlSpan(w.cfg || WHIRL)) * (WHIRL_SPIN[(w.cfg || WHIRL).style] || 26);
+  // Phase des Wirbels: spin | raise (Axt über dem Kopf) | slam (Schlag) | recover (geduckt); ohne Endschlag immer spin
+  function millPhase(w) {
+    const W = w.cfg || WHIRL, F = W.finisher;
+    if (!F || w.t < W.duration * F.raise) return 'spin';
+    if (w.t < W.duration * F.at) return 'raise';
+    return w.t < W.duration * F.at + 0.08 ? 'slam' : 'recover';
+  }
+
+  /* Schlachtmühle (Grakhul): ein schwerer, flach kreisender Axtbogen in voller Reichweite, vorn das Axtblatt,
+     am Boden ein glimmender Ring, wie weit sie reicht. R = Trefferradius, trail(c, cx, cy, a0, a1, alpha, rad) zeichnet
+     den Bogen (Barbar: Glut, Schattenbarbar: schwarzrot), steel = Farbe des Axtblatts */
+  function drawMillRing(c, w, R, t, trail, steel, ground) {
+    if (millPhase(w) !== 'spin') return;
+    const a = whirlSpin(w), rad = R - 16, tick = Math.floor(t * 18);
+    // Bodenring: glimmende Striche in voller Reichweite, an den Rändern aufzüngelnde Glut
+    for (const s of [-1, 1]) glow(c, L.fireGlow, s * R, -6, 60, 40, 0.7);
+    for (let i = 0; i < 48; i++) {
+      if ((i + tick) % 4 === 0) continue;
+      const an = (i / 48) * Math.PI * 2;
+      box(c, snap(Math.cos(an) * R) - 3, snap(Math.sin(an) * 8) - 2, 6, 3, ground[i % 2]);
+    }
+    for (const s of [-1, 1]) {
+      const fh = 8 + (tick % 3) * 4;
+      box(c, snap(s * R) - 2, -fh, 4, fh, ground[0]);
+      box(c, snap(s * R) - 1, -fh + 2, 2, fh - 2, '#ffe080');
+    }
+    c.save();
+    c.translate(0, -40); c.scale(1, 0.55);   // flach: die Axt kreist waagerecht um ihn
+    trail(c, 0, 0, a - 2.3, a, 1, rad);
+    trail(c, 0, 0, a - 1.1, a, 0.55, rad * 0.62);
+    c.restore();
+    // Axtblatt an der Spitze des Bogens
+    const hx = snap(Math.cos(a) * (rad + 8)), hy = snap(-40 + Math.sin(a) * (rad + 8) * 0.55);
+    box(c, hx - 10, hy - 12, 20, 24, INK);
+    box(c, hx - 8, hy - 10, 16, 20, steel);
+    box(c, hx - 8, hy - 10, 4, 20, '#e8e8f0');
+  }
 
   /* ---------------- der Barbar ---------------- */
   function playerPose(p, t) {
@@ -1034,8 +1072,13 @@ const Render = (() => {
     if (p.dodge) {
       P.bob = 0;   // Rolle: keine Spur, kein Blockschild
     } else if (p.whirl) {
-      const a = whirlSpin(p.whirl);
-      P.arm = a; P.sword = a; P.whirl = true; P.back = [-24, -58]; P.lean = 0;
+      const a = whirlSpin(p.whirl), ph = millPhase(p.whirl);
+      if (ph === 'spin') { P.arm = a; P.sword = a; P.whirl = true; P.back = [-24, -58]; P.lean = 0; }
+      else if (ph === 'raise') { P.arm = -2.3; P.sword = -2.1; P.lean = -0.1; P.back = [-14, -50]; }   // Axt über dem Kopf
+      else {                                                                                                  // Endschlag nach unten
+        P.arm = 1.25; P.sword = 1.15; P.lean = 0.18; P.back = [-14, -50];
+        if (ph === 'slam') { P.trail = [-2.2, 1.2]; P.trailA = 1; }
+      }
     } else if (p.attack) {
       const a = p.attack, c = a.cfg, tt = a.t;
       if (a.type === 'slash') {
@@ -1085,6 +1128,10 @@ const Render = (() => {
     if (p.dodge) return rollFrame(p.dodge.t / DODGE.dur);
     if (p.smash) return smashFrame(p.smash.phase);
     if (p.whirl) {
+      const ph = millPhase(p.whirl);   // Schlachtmühle: Ausholen, Schlag und Ducken wie beim Erdspalter
+      if (ph === 'raise') return 'slashWind';
+      if (ph === 'slam') return 'slashHit';
+      if (ph === 'recover') return 'crouch';
       const a = ((whirlSpin(p.whirl) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       return 'whirl' + (Math.floor(a / (Math.PI / 2) + 0.5) % 4);
     }
@@ -1120,15 +1167,18 @@ const Render = (() => {
     c.save();
     c.translate(snap(p.x), snap(p.y));
     c.scale(p.facing, 1);
-    if (P.whirl) {
-      // Ring wächst mit der Reichweite des Wirbels (Schlachtmühle, Sturmwirbel)
+    if (p.whirl && p.whirl.cfg.style === 'mill') {
+      // Schlachtmühle: Ring in voller Reichweite; beim Ausholen glüht die Axt über dem Kopf
+      drawMillRing(c, p.whirl, p.whirlRadius, t, (c2, x, y, a0, a1, al, r) => drawTrail(c2, x, y, a0, a1, al, '255,120,60', r), '#a8a8b8', ['#ff7a2a', '#c83a14']);
+      if (millPhase(p.whirl) === 'raise') glow(c, L.fireGlow, 12, -100, 70, 70, 0.6 + 0.4 * (Math.floor(t * 16) % 2));
+    } else if (P.whirl) {
+      // Ring wächst mit der Reichweite des Wirbels (Sturmwirbel)
       const W = p.whirl.cfg, a = whirlSpin(p.whirl), rad = 62 * (p.whirlRadius / WHIRL.radius);
       if (W.style === 'storm') {      // Klingensturm: drei schnelle, schmale Klingenbögen
         for (let i = 0; i < 3; i++) drawTrail(c, 0, -42, a + i * 2.09 - 1.6, a + i * 2.09, 0.9, '255,220,160', rad);
       } else {
         drawTrail(c, 0, -42, a - 2.4, a, 1, '255,190,110', rad);
         drawTrail(c, 0, -42, a + Math.PI - 2.4, a + Math.PI, 0.8, '255,190,110', rad);
-        if (W.style === 'mill') drawTrail(c, 0, -42, a - 1.2, a, 0.5, '255,140,80', rad * 0.7);   // Schlachtmühle: schwerer Innenring
       }
     }
     const pa = p.attack;
@@ -1364,7 +1414,10 @@ const Render = (() => {
     c.save();
     c.translate(snap(e.x), snap(e.y));
     c.scale(e.facing, 1);
-    if (e.whirl) {
+    if (e.whirl && (e.whirl.cfg || WHIRL).style === 'mill') {
+      drawMillRing(c, e.whirl, e.whirl.cfg.radius, t, shadowTrail, '#3a1418', ['#c8283a', '#5a0a14']);
+      if (millPhase(e.whirl) === 'raise') glow(c, L.redAura, 12, -100, 70, 70, 0.6 + 0.4 * (Math.floor(t * 16) % 2));
+    } else if (e.whirl) {
       const w = whirlSpin(e.whirl), rad = 62 * ((e.whirl.cfg || WHIRL).radius / WHIRL.radius);
       shadowTrail(c, 0, -42, w - 2.4, w, 1, rad);
       shadowTrail(c, 0, -42, w + Math.PI - 2.4, w + Math.PI, 0.8, rad);

@@ -237,9 +237,14 @@ function whirlHit(g, p) {
     any = true;
   }
   if (g.boss && bossWhirl(g, p)) any = true;
+  // Schlachtmühle: die Axt reißt am Rand ihrer Reichweite den Boden auf
+  if (W.style === 'mill') {
+    for (const s of [-1, 1]) fxBurst(g, p.x + s * rad, GROUND_Y, { n: 7, jx: 12, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#ffb35a'], angle: -Math.PI / 2, spread: 0.9, speed: [60, 200], life: [0.25, 0.5], size: [1.5, 3], grav: 700 });
+    addShake(g, 4);
+  }
   if (any) {
     g.hitstop = Math.max(g.hitstop, 0.035);
-    addShake(g, 6);
+    addShake(g, W.style === 'mill' ? 8 : 6);
     Sfx.hit();
   }
 }
