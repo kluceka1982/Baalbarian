@@ -175,6 +175,18 @@ const Dev = {
     startWave(1, 1.2);
   },
 
+  /* ---------- Portale: Trugportal am offenen Tor-Paar an- bzw. abschalten ---------- */
+  lie() {
+    const gt = g.gate;
+    if (!gt || gt.state === 'enter' || gt.list.length < 2 || !g.offer) { Sfx.denied(); this.toast('dev.toast.noGates'); return; }
+    const rest = offerPool(gt.ns).filter((id) => !g.offer.list.includes(id));
+    if (!g.offer.lie && !rest.length) { Sfx.denied(); this.toast('dev.toast.noLie'); return; }
+    this.taint();
+    g.offer.lie = g.offer.lie ? null : { i: Math.random() < 0.5 ? 0 : 1, to: pick(rest) };
+    openGates(gt.list.map((o) => o.x));
+    Sfx.select();
+  },
+
   /* ---------- Zufall in den Wellen (docs/zufalls-wellen.md) ---------- */
   // nur mitten in einer Welle (kein Boss, kein Händler, keine Segenswahl)
   inWave() {
@@ -335,6 +347,8 @@ MENUS.dev = () => {
       { id: 'incident', label: () => tr('dev.incident'), value: () => tr('incident.' + INCIDENT_IDS[Dev.incidentSel]), adjust: cycle('incidentSel', INCIDENT_IDS.length), act: () => Dev.incident(INCIDENT_IDS[Dev.incidentSel]) },
       { id: 'prop', label: () => tr('dev.prop'), value: () => tr('prop.' + PROP_IDS[Dev.propSel]), adjust: cycle('propSel', PROP_IDS.length), act: () => Dev.prop(PROP_IDS[Dev.propSel]) },
       { id: 'affix', label: () => tr('dev.affix'), value: () => tr('affix.' + AFFIX_IDS[Dev.affixSel]), adjust: cycle('affixSel', AFFIX_IDS.length), act: () => Dev.affix(AFFIX_IDS[Dev.affixSel]) },
+      // Portale am Abschnittsende: Trugportal an/aus
+      { id: 'lie', label: () => tr('dev.lie'), value: () => onOff(!!(g.offer && g.offer.lie)), act: () => Dev.lie(), adjust: () => Dev.lie() },
       close,
     ];
   }

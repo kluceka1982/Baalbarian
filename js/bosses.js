@@ -39,18 +39,28 @@ const BOSS = {
   intro: 2.8,           // Auftritt: unverwundbar, greift nicht an
   phaseT: 2.2,          // Phasenwechsel
   dieT: 3.4,            // Todeskampf, danach Belohnung (Baal: länger)
-  score: 5000,          // Punkte × Nummer des Abschnitts
-  gold: 45,             // Gold × Nummer des Abschnitts
+  score: 5000,          // Punkte × Platz im Durchgang (1 = Ruinen … 5 = Hölle)
+  gold: 45,             // Gold × Platz im Durchgang
   backT: 0.42,          // Flugzeit eines zurückgetretenen Geschosses
   kickPad: 20,          // der Tritt erreicht Geschosse etwas großzügiger
 };
 const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'hell'];
-const bossNo = (id) => BOSS_IDS.indexOf(id) + 1;
+const bossNo = (id) => BOSS_IDS.indexOf(id) + 1;   // Heimatplatz (gewohnte Folge)
+/* Tiefenfaktor: die Portale stellen jeden mittleren Boss an jeden Platz. Leben und Schaden skalieren mit
+   k[Platz] / k[Heimatplatz], die Pausen gedämpft (÷ Faktor^tempoExp). Ruinen und Hölle stehen immer gleich. */
+const BOSS_DEPTH = { k: { 2: 0.85, 3: 1.0, 4: 1.15 }, tempoExp: 0.5 };
+// Platz des Bosses in diesem Durchgang (?depth= erzwingt ihn für den Boss aus ?boss=)
+const bossPos = (id) => (typeof START_DEPTH !== 'undefined' && START_DEPTH && id === START_BOSS ? START_DEPTH : realmPos(id) || bossNo(id));
+function bossDepth(id, D) {
+  const k = BOSS_DEPTH.k, at = k[bossPos(id)], home = k[D.home || bossNo(id)];
+  return at && home ? at / home : 1;
+}
 /* Entfesselt (Albtraum): unchain = Lebensanteil, ab dem die dritte Phase beginnt, unchainTempo = Faktor auf die Pausen
    in dieser Phase, echoWarn = Vorwarnung (s) der Echos ohne eigene (Netz, Giftlache), rotate = so viele Herzschläge
    ruft Baal dasselbe Echo, bevor das nächste folgt */
 const BOSS_WAKE = { unchain: 0.25, unchainTempo: 0.85, echoWarn: 0.9, rotate: 4 };
-const ECHO_ROTATION = ['ruins', 'forest', 'swamp', 'cave'];
+// Baals letzte Gestalt ruft die vier Echos dieses Durchgangs in Pfadfolge
+const echoRotation = () => realmOrder().slice(0, 4);
 // Farbe der Echo-Warnkreise je Herkunft
 const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', hell: '#ff8a2a' };
 
@@ -95,6 +105,9 @@ class Boss {
     // die Erleichterungen der Stufe Normal nur die Wellen betreffen
     const N = ngOf(g.ng);
     this.N = { ...N, hp: N.bossHp * (cursed('lords') ? CURSE.lords : 1), dmg: N.bossDmg };   // Fluch Zorn der Fürsten
+    // Tiefenfaktor: ein Boss fern seines gewohnten Platzes wird zäher bzw. schwächer
+    this.depth = bossDepth(id, this.D);
+    this.N.hp *= this.depth; this.N.dmg *= this.depth; this.N.tempo /= this.depth ** BOSS_DEPTH.tempoExp;
     this.awake = !!N.awake;      // Hart, Albtraum: frühere Phasengrenzen und ein neuer Kniff
     this.unchained = !!N.dream;  // Albtraum: dritte Phase mit Echo
     this.maxHp = Math.round(this.D.hp * this.N.hp);
@@ -242,7 +255,8 @@ function bossEcho(g, b) {
   const f = tierBeat(g.time), wrapped = f < (b.echoPrev === undefined ? f : b.echoPrev);
   b.echoPrev = f;
   if (!wrapped) return;
-  const id = b.echoAll ? ECHO_ROTATION[Math.floor(g.time / (TIER_BEAT * BOSS_WAKE.rotate)) % ECHO_ROTATION.length] : b.echo;
+  const rot = echoRotation();
+  const id = b.echoAll ? rot[Math.floor(g.time / (TIER_BEAT * BOSS_WAKE.rotate)) % rot.length] : b.echo;
   spawnEcho(g, b, id);
 }
 
@@ -289,7 +303,7 @@ function bossDie(g, b) {
   g.hitstop = Math.max(g.hitstop, 0.3);
   addShake(g, 18);
   Sfx.bossDie();
-  const no = bossNo(b.id);
+  const no = bossPos(b.id);   // Lohn nach Platz im Durchgang – die Summe je Durchgang bleibt gleich
   const pts = addScore(g, BOSS.score * no);
   const bb = b.D.bbox(b), cx = clamp(bb.x + bb.w / 2, g.cam.x + 200, g.cam.x + VIEW_W - 200);
   fxText(g, cx, bb.y + 40, tr('fx.bossSlain'), '#ffd34a', 26, 2.4);

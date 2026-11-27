@@ -39,10 +39,10 @@ function introWave(type) {
   return realmFrom(b) + { lunger: 0, guard: 0, ranged: 1, heavy: 2 }[role];
 }
 
-// Gegnertypen dieser Welle je Rolle: [{ type, w }]; in der Hölle aus allen Abschnitten
+// Gegnertypen dieser Welle je Rolle: [{ type, w }]; in der Hölle aus allen Reichen dieses Durchgangs
 function wavePool(n) {
   const cur = biomeFor(n);
-  const sources = cur.id === 'hell' ? BIOMES : [cur];
+  const sources = cur.id === 'hell' ? pathRealms() : [cur];
   const pool = {};
   for (const r of ROLES) {
     pool[r] = [];
@@ -223,7 +223,7 @@ function pickFormation(n, ev, ng) {
 function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   const D = waveDifficulty(n, ng);
   const hell = n > 20;
-  const src = () => (hell ? pick(BIOMES) : biomeFor(n));
+  const src = () => (hell ? pick(pathRealms()) : biomeFor(n));
 
   // Duell: ein einzelner, besonders zäher Champion
   if (ev && ev.duel) {
@@ -268,7 +268,7 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
     list.push(pickFrom(pool[r]));
   }
 
-  // Streuner: Gegner derselben Rolle aus Reichen, die dieser Lauf schon hinter sich hat (in Baals Traum gewürfelt)
+  // Streuner: Gegner derselben Rolle aus Reichen, die dieser Durchgang schon hinter sich hat (Pfad der Portale)
   if (theme === 'strays') {
     const order = realmOrder(), earlier = order.slice(0, order.indexOf(biomeFor(n).id)).map((id) => BIOME[id]);
     const idx = [];

@@ -34,7 +34,7 @@ function incidentSpot(g, min = 0) {
   return clamp(p.x + (p.x < (lo + hi) / 2 ? 1 : -1) * min, lo, hi);
 }
 // Springer-Typ der laufenden Welle (in der Hölle aus einem beliebigen Reich)
-const incidentLunger = (g) => (biomeFor(g.wave).id === 'hell' ? pick(BIOMES) : biomeFor(g.wave)).roster.lunger;
+const incidentLunger = (g) => (biomeFor(g.wave).id === 'hell' ? pick(pathRealms()) : biomeFor(g.wave)).roster.lunger;
 // mehrere Stellen im Bild mit Mindestabstand zueinander
 function incidentSpots(g, n, gap, first) {
   const xs = first !== undefined ? [first] : [];

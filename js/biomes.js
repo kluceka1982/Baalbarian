@@ -99,33 +99,30 @@ const BIOMES = [
 const BIOME = Object.fromEntries(BIOMES.map((b) => [b.id, b]));
 const REALM_IDS = BIOMES.map((b) => b.id);   // feste Reihenfolge: ruins, forest, swamp, cave, hell
 
-/* Reihenfolge der Reiche: sonst fest, in Baals Traum (Albtraum) gewürfelt – Ruinen vorn, Hölle hinten (g.realmOrder).
+/* Reihenfolge der Reiche (g.realmOrder, auf jeder Stufe): Ruinen vorn, Hölle hinten, dazwischen drei mittlere.
+   Die Plätze bis zum laufenden Reich sind der gegangene Pfad, die späteren vorläufig mit den übrigen Reichen belegt –
+   die Portalwahl nach jedem Boss (js/game.js, summonMerchant) tauscht das gewählte Reich auf den nächsten Platz.
    Jedes Reich umfasst fünf Wellen; ab Welle 21 bleibt die Hölle. */
+const MID_REALMS = REALM_IDS.slice(1, -1);   // Reiche, zwischen denen die Portale wählen
 const realmOrder = () => (typeof g !== 'undefined' && g.realmOrder) || REALM_IDS;
+// Reiche dieses Durchgangs (für die Hölle: Gegner, Objekte und Verstärkung nur aus ihnen)
+const pathRealms = () => realmOrder().map((id) => BIOME[id]);
 // erste Welle eines Reichs
 const realmFrom = (b) => realmOrder().indexOf(b.id) * 5 + 1;
+// Platz eines Reichs im Durchgang (1 = Ruinen … 5 = Hölle)
+const realmPos = (id) => realmOrder().indexOf(id) + 1;
 
 function biomeFor(wave) {
   const order = realmOrder();
   return BIOME[order[clamp(Math.ceil(wave / 5) - 1, 0, order.length - 1)]];
 }
 
-// gewürfelte Reihenfolge der mittleren drei Reiche – nie die gewohnte
-function shuffleRealms() {
-  const mid = REALM_IDS.slice(1, -1);
-  let out;
-  do {
-    out = mid.slice();
-    for (let i = out.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
-  } while (out.every((id, i) => id === mid[i]));
-  return [REALM_IDS[0], ...out, REALM_IDS[REALM_IDS.length - 1]];
-}
-
-// gültige Reihenfolge (Runenstein, Testparameter): Ruinen vorn, Hölle hinten, die mittleren drei je einmal
+// gültige Reihenfolge (Runenstein, Testparameter): Ruinen vorn, Hölle hinten, dazwischen drei verschiedene mittlere
 function validRealms(list) {
-  if (!Array.isArray(list) || list.length !== REALM_IDS.length) return false;
-  return list[0] === REALM_IDS[0] && list[list.length - 1] === REALM_IDS[REALM_IDS.length - 1]
-    && REALM_IDS.every((id) => list.includes(id));
+  if (!Array.isArray(list) || list.length !== 5) return false;
+  const mid = list.slice(1, -1);
+  return list[0] === REALM_IDS[0] && list[4] === REALM_IDS[REALM_IDS.length - 1]
+    && mid.every((id) => MID_REALMS.includes(id)) && new Set(mid).size === mid.length;
 }
 
 // Abschnitt, aus dem ein Gegnertyp stammt

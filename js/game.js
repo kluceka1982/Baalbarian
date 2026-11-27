@@ -118,7 +118,11 @@ const g = {
   pincer: null,         // laufender Zangenschlag (Hart): { a, b, sa, sb, t } – siehe updatePincer (js/entities.js)
   pincerFx: null,       // Bodenstrich des ausgelösten Zangenschlags: { a, b, t, dur }
   ashes: [],            // Aschenacht: Aschehäufchen und Überreste (js/traits.js)
-  realmOrder: null,     // Baals Traum: gewürfelte Reihenfolge der Reiche (js/biomes.js), sonst null
+  realmOrder: null,     // Reichsfolge dieses Durchgangs (js/biomes.js): gegangener Pfad + vorläufige Plätze, die Portale tauschen
+  offer: null,          // Portalwahl am Abschnittsende: { ns, list, lie, rerolled } – der Runenstein hält sie fest
+  visited: {},          // Reiche, die dieser Lauf betreten hat (über alle NG+-Stufen): id → laufende Nummer
+  visitSeq: 0,
+  lied: false,          // Trugportal durchschritten: das nächste Reichsbanner verrät die Täuschung
   soulSwap: null,       // Baals Traum: Gegnertyp → Typ, dessen Eigenheit er trägt (js/traits.js), sonst null
   soulSeen: {},         // Baals Traum: Typen, deren fremde Seele die Rune schon gezeigt hat
   shadowDone: {},       // Baals Traum: Reiche, in denen der Schattenbarbar schon auftrat (js/shadow.js)
@@ -510,7 +514,7 @@ function clearRunWorld() {
   g.event = null; g.event2 = null; g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
   g.incident = null; g.incidentLast = null; g.altar = null; g.wager = null; g.wagerChosen = false; g.props = [];
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
-  g.coins = []; g.merchant = null; g.gate = null; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null;
+  g.coins = []; g.merchant = null; g.gate = null; g.offer = null; g.lied = false; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null;
   g.statusTab = 0; g.statusSel = 0; g.statusTop = 0;
   g.bossesSlain = []; g.credits = null;
 }
@@ -599,10 +603,13 @@ function resetRun(tier = 0) {
   g.newRecord = false;
   g.hintT = 8;
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
+    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
     || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
+  // Portale: „Neues zuerst“ gilt für den ganzen Lauf – auch ein Start aus dem NG+-Erbe beginnt ohne Besuche
+  g.visited = {}; g.visitSeq = 0;
+  for (const id of START_VISITED || []) g.visited[id] = ++g.visitSeq;
   rollDream();
   // Stufe Normal: ein Heiltrank für den Weg
   g.player.potions = Math.min(potionMax(g.player), ngOf(g.ng).potions);
@@ -699,8 +706,19 @@ const START_ASHEN = urlInt('ashen', 0, 1, 0);
 const START_SHADOW = urlInt('shadow', 0, 1, 0);
 // ?taint=1: in jeder gewöhnlichen Segenswahl eine verdorbene Karte (in jeder Stufe)
 const START_TAINT = urlInt('taint', 0, 1, 0);
-// Baals Traum (nur Albtraum): ?realms=cave,forest,swamp legt die mittleren drei Reiche fest,
-// ?soul=ghoul:drowned,brute:demon die fremden Seelen (Typ:Spender, gleiche Kampfrolle)
+// Portale: ?realms=cave,forest,swamp legt die mittleren drei Reiche fest (jede Stufe, je Wahl nur ein Tor),
+// ?portals=swamp,cave erzwingt das Angebot, ?lie=1 / ?lie=0 Trugportal an / aus (jede Stufe),
+// ?visited=forest gilt als schon besucht („Neues zuerst“), ?depth=4 setzt den Boss aus ?boss= an diese Stelle (Tiefenfaktor)
+// Baals Traum (nur Albtraum): ?soul=ghoul:drowned,brute:demon die fremden Seelen (Typ:Spender, gleiche Kampfrolle)
+const urlRealms = (name) => {
+  const v = new URLSearchParams(location.search).get(name);
+  const list = v ? [...new Set(v.split(','))].filter((id) => MID_REALMS.includes(id)) : [];
+  return list.length ? list : null;
+};
+const START_PORTALS = urlRealms('portals');
+const START_VISITED = urlRealms('visited');
+const START_LIE = urlInt('lie', 0, 1, -1);
+const START_DEPTH = urlInt('depth', 2, 4, 0);
 const START_REALMS = (() => {
   const v = new URLSearchParams(location.search).get('realms');
   if (!v) return null;
@@ -718,13 +736,14 @@ const START_SOULS = (() => {
   return Object.keys(out).length ? out : null;
 })();
 
-// Baals Traum würfeln (beim Beginn eines Laufs bzw. einer Stufe): Reichsfolge und fremde Seelen – nur im Albtraum
+// Beginn eines Durchgangs (Lauf bzw. NG+-Stufe): vorläufige Reichsfolge (die Portale wählen den Pfad),
+// in Baals Traum (Albtraum) dazu die fremden Seelen
 function rollDream() {
   g.soulSeen = {};
   g.shadowDone = {};
-  if (!ngOf(g.ng).dream) { g.realmOrder = null; g.soulSwap = null; return; }
-  g.realmOrder = START_REALMS || shuffleRealms();
-  g.soulSwap = Object.assign(rollSouls(), START_SOULS || {});
+  g.realmOrder = (START_REALMS || REALM_IDS).slice();
+  g.offer = null; g.lied = false;
+  g.soulSwap = ngOf(g.ng).dream ? Object.assign(rollSouls(), START_SOULS || {}) : null;
 }
 // Gegner-KI der laufenden Stufe (AI_TIERS in js/config.js)
 const tierAI = () => aiOf(START_AI >= 0 ? START_AI : g.ng);
@@ -782,9 +801,10 @@ function startWave(n, intro) {
   const b = biomeFor(n);
   if (b.id !== g.nextBiome) {
     g.nextBiome = b.id;
-    // in Baals Traum: „Traum vom …“ – die Ordnung der Reiche ist zerbrochen
-    // in der Aschenacht (Hart): „… in Asche“
-    g.banners.push({ title: tr('biome.' + b.id + (g.realmOrder ? '.dream' : g.ng === 1 ? '.ash' : '')), sub: tr('biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
+    // in Baals Traum: „Traum vom …“, in der Aschenacht (Hart): „… in Asche“; nach einem Trugportal verrät der Untertitel die Täuschung
+    const dream = ngOf(g.ng).dream;
+    g.banners.push({ title: tr('biome.' + b.id + (dream ? '.dream' : g.ng === 1 ? '.ash' : '')), sub: tr(g.lied ? 'gate.lied' : 'biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
+    g.lied = false;
     intro += 2.6;
     Render.prepare(b.id);
   }
@@ -810,9 +830,10 @@ function blowWarhorn() {
 // Abschnitt wechseln: Mosaik-Übergang, neue Kulisse, nächste im Hintergrund vorbereiten
 function enterBiome(id) {
   g.biome = id;
+  if (MID_REALMS.includes(id)) g.visited[id] = ++g.visitSeq;   // Portale: „Neues zuerst“
   g.emitT = [];
   g.mosaicT = Render.MOSAIC_DUR;
-  const order = realmOrder(), i = order.indexOf(id);   // nächstes Reich vorbereiten (in Baals Traum gewürfelt)
+  const order = realmOrder(), i = order.indexOf(id);   // nächstes Reich vorbereiten (vorläufig – die Portale können tauschen)
   if (order[i + 1]) setTimeout(() => Render.prepare(order[i + 1]), 1500);
 }
 
@@ -983,12 +1004,77 @@ function updateBoon() {
   if (Input.wasPressed(KEYS.start) || Controls.pressedKey('slash')) chooseBoon(g.boonSel);
 }
 
-/* ---------- Abschnittsende: Händler und Tor ---------- */
+/* ---------- Abschnittsende: Händler und Tore ---------- */
 const MERCHANT = { dist: 260, reach: 100, arrive: 1.0 };
-const GATE = { dist: 260, reach: 44, open: 1.0, enter: 0.7 };
+// gap = Abstand zweier Tore, lieBeat = so lange flackert ein Trugportal nach jedem Herzschlag in sein wahres Ziel
+const GATE = { dist: 260, gap: 200, reach: 44, open: 1.0, enter: 0.7, lieBeat: 0.15 };
+
+/* ---------- Portalwahl (Reichsfolge g.realmOrder, js/biomes.js) ----------
+   ns = Platz des nächsten Reichs (0 = Ruinen beim NG+-Start, 1–3 = mittlere Reiche, 4 = Hölle).
+   Angeboten werden mittlere Reiche, die dieser Durchgang noch nicht betreten hat, unbesuchte zuerst. */
+const offerPool = (ns) => { const done = realmOrder().slice(0, ns); return MID_REALMS.filter((id) => !done.includes(id)); };
+// zufällig gemischt, dann stabil nach Besuch sortiert: unbesucht vorn, danach das am längsten nicht gesehene
+const offerRank = (ids) => ids.map((id) => [Math.random(), id]).sort((a, b) => a[0] - b[0]).map((e) => e[1])
+  .sort((a, b) => (g.visited[a] || 0) - (g.visited[b] || 0));
+
+// Angebot für Platz ns (1–2 Reiche); avoid = bisheriges Paar (Knochenwürfel: ein anderes Paar)
+function rollOffer(ns, avoid) {
+  if (ns <= 0) return [REALM_IDS[0]];
+  if (ns >= 4) return [REALM_IDS[REALM_IDS.length - 1]];
+  if (START_REALMS) return [START_REALMS[ns]];
+  const pool = offerPool(ns);
+  const forced = START_PORTALS && START_PORTALS.filter((id) => pool.includes(id));
+  if (forced && forced.length) return forced.slice(0, 2);
+  const r = offerRank(pool);
+  if (r.length <= 2) return r;
+  for (let i = 0; i < r.length; i++) {
+    for (let j = i + 1; j < r.length; j++) {
+      if (!avoid || !(avoid.includes(r[i]) && avoid.includes(r[j]))) return Math.random() < 0.5 ? [r[i], r[j]] : [r[j], r[i]];
+    }
+  }
+  return r.slice(0, 2);
+}
+
+// Trugportal (Albtraum, ?lie=1 auf jeder Stufe): ein Tor zeigt sein Reich, führt aber in ein drittes – { i, to } oder null
+function rollLie(list, ns) {
+  if (list.length < 2 || START_REALMS || START_LIE === 0 || !(ngOf(g.ng).dream || START_LIE === 1)) return null;
+  const rest = offerRank(offerPool(ns).filter((id) => !list.includes(id)));
+  return rest.length ? { i: Math.random() < 0.5 ? 0 : 1, to: rest[0] } : null;
+}
+
+// Knochenwürfel vor den Toren: einmal je Händler, nur wenn es ein anderes Paar geben kann
+const gateRerollable = () => {
+  const gt = g.gate;
+  return !!gt && gt.list.length === 2 && !gt.rerolled && !START_REALMS && !START_PORTALS && offerPool(gt.ns).length > 2;
+};
+
+// Plätze der Tore: gegenüber dem Händler, sonst hinter ihm (wie früher das einzelne Tor)
+function gateSpots(p, side, mx, n) {
+  const fit = (xs) => xs.every((x) => x >= 140 && x <= ARENA_W - 140);
+  let xs = (n === 1 ? [GATE.dist] : [GATE.dist - GATE.gap / 2, GATE.dist + GATE.gap / 2]).map((d) => p.x - side * d);
+  if (!fit(xs)) xs = (n === 1 ? [GATE.dist] : [GATE.gap, 2 * GATE.gap]).map((d) => mx + side * d);
+  return xs.map((x) => clamp(x, 140, ARENA_W - 140));
+}
+
+// Tore nach dem Angebot g.offer aufstellen (bzw. mit neuem Angebot an denselben Plätzen neu öffnen)
+function openGates(xs) {
+  const off = g.offer;
+  g.gate = {
+    t: 0, state: 'open', ns: off.ns, rerolled: off.rerolled, sel: -1,
+    list: off.list.map((id, i) => ({ x: xs[i], biome: id, to: off.lie && off.lie.i === i ? off.lie.to : id })),
+  };
+  for (const gt of g.gate.list) {
+    Render.prepare(gt.biome);
+    Render.prepare(gt.to);
+    fxBurst(g, gt.x, GROUND_Y - 80, {
+      n: 30, jx: 10, jy: 70, colors: gateColors(gt.biome),
+      angle: -Math.PI / 2, spread: 3, speed: [20, 110], life: [0.6, 1.3], grav: -30, add: true, ground: false,
+    });
+  }
+}
 
 // Händler tritt auf der einen Seite des Barbaren aus einem Portal, auf der anderen
-// öffnet sich das Tor zum nächsten Abschnitt (ist dort kein Platz: hinter dem Händler)
+// öffnen sich die Tore zur Wahl des nächsten Reichs (ist dort kein Platz: hinter dem Händler)
 // ngStart = zu Beginn eines New Game+ (eigener Untertitel)
 function summonMerchant(ngStart) {
   const p = g.player;
@@ -1008,18 +1094,31 @@ function summonMerchant(ngStart) {
     angle: -Math.PI / 2, spread: 2.5, speed: [10, 70], life: [0.5, 1.1], grav: -40, add: true, ground: false,
   });
 
-  let gx = p.x - side * GATE.dist;
-  if (gx < 140 || gx > ARENA_W - 140) gx = clamp(p.x + side * 2 * GATE.dist, 140, ARENA_W - 140);
-  const biome = biomeFor(g.wave + 1).id;
-  Render.prepare(biome);
-  g.gate = { x: gx, t: 0, state: 'open', biome };
-  fxBurst(g, gx, GROUND_Y - 80, {
-    n: 30, jx: 10, jy: 70, colors: gateColors(biome),
-    angle: -Math.PI / 2, spread: 3, speed: [20, 110], life: [0.6, 1.3], grav: -30, add: true, ground: false,
-  });
+  // Angebot: vom Runenstein übernommen oder neu gewürfelt
+  const ns = clamp(Math.floor(g.wave / 5), 0, 4);
+  const valid = (o) => o && o.ns === ns && Array.isArray(o.list) && o.list.length
+    && o.list.every((id) => (ns === 0 || ns === 4 ? id === realmOrder()[ns] : offerPool(ns).includes(id)));
+  if (!valid(g.offer)) {
+    const list = rollOffer(ns);
+    g.offer = { ns, list, lie: rollLie(list, ns), rerolled: false };
+  }
+  openGates(gateSpots(p, side, x, g.offer.list.length));
 
   g.banners.push({ title: tr('shop.arrive'), sub: tr(ngStart ? 'shop.arriveNg' : 'shop.arriveSub'), dur: 2.8, t: 0, elite: true });
   Sfx.merchant();
+  Sfx.gate();
+}
+
+// Knochenwürfel vor den Toren: neues Paar (und neue Lüge), die Tore schließen sich und gehen neu auf
+function rerollGates() {
+  const p = g.player, gt = g.gate;
+  p.dice--;
+  Stats.add('dice');
+  const list = rollOffer(gt.ns, gt.list.map((o) => o.biome));
+  g.offer = { ns: gt.ns, list, lie: rollLie(list, gt.ns), rerolled: true };
+  p.autoWalk = null;
+  openGates(gt.list.map((o) => o.x));
+  Sfx.dice();
   Sfx.gate();
 }
 
@@ -1027,7 +1126,14 @@ function summonMerchant(ngStart) {
 const gateColors = (id) => BIOME[id].embers[0].o.colors.concat(['#ffd34a']);
 
 const merchantNear = () => !!g.merchant && g.merchant.state === 'idle' && Math.abs(g.player.x - g.merchant.x) < MERCHANT.reach;
-const gateNear = () => !!g.gate && g.gate.state === 'idle' && g.player.onGround && Math.abs(g.player.x - g.gate.x) < GATE.reach;
+// Tor direkt vor dem Barbaren: Index in g.gate.list, sonst -1
+function gateNear() {
+  const gt = g.gate, p = g.player;
+  if (!gt || gt.state !== 'idle' || !p.onGround) return -1;
+  let best = -1, bd = GATE.reach;
+  gt.list.forEach((o, i) => { const d = Math.abs(p.x - o.x); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
 
 function updateSectionEnd(dt) {
   const m = g.merchant, gt = g.gate;
@@ -1038,24 +1144,33 @@ function updateSectionEnd(dt) {
   gt.t += dt;
   if (gt.state === 'open' && gt.t >= GATE.open) { gt.state = 'idle'; gt.t = 0; }
 
-  // Funken des Zielabschnitts quellen aus dem Tor
-  if (gt.state !== 'open' && Math.random() < dt * (gt.state === 'enter' ? 60 : 8)) {
-    fxBurst(g, gt.x + rand(-24, 24), GROUND_Y - rand(20, 150), {
-      n: 1, colors: gateColors(gt.biome), spread: Math.PI * 2, speed: [10, 50],
-      life: [0.6, 1.4], size: [1, 2.4], grav: -20, drag: 0.6, add: true, ground: false,
-    });
-  }
+  // Funken des Zielabschnitts quellen aus den Toren (beim Durchschreiten nur aus dem gewählten)
+  gt.list.forEach((o, i) => {
+    if (gt.state === 'open' || (gt.state === 'enter' && i !== gt.sel)) return;
+    if (Math.random() < dt * (gt.state === 'enter' ? 60 : 8)) {
+      fxBurst(g, o.x + rand(-24, 24), GROUND_Y - rand(20, 150), {
+        n: 1, colors: gateColors(o.biome), spread: Math.PI * 2, speed: [10, 50],
+        life: [0.6, 1.4], size: [1, 2.4], grav: -20, drag: 0.6, add: true, ground: false,
+      });
+    }
+  });
 
   if (gt.state === 'enter') {
     if (gt.t >= GATE.enter) passGate();
     return;
   }
+  // Knochenwürfel: neue Portale (einmal je Händler)
+  if (gt.state === 'idle' && gt.list.length > 1 && Controls.pressed('reroll')) {
+    if (gateRerollable() && g.player.dice > 0) rerollGates();
+    else Sfx.denied();
+    return;
+  }
   // per Klick angesteuert: am Ziel angekommen öffnet sich der Laden bzw. der Barbar tritt ins Tor
-  const aw = g.player.autoWalk;
+  const aw = g.player.autoWalk, near = gateNear();
   if (aw && aw.target === 'merchant' && merchantNear()) openShop();
-  else if (aw && aw.target === 'gate' && gateNear()) enterGate();
+  else if (aw && aw.target === 'gate' && near >= 0 && near === aw.i) enterGate(near);
   else if (merchantNear() && interactPressed()) openShop();
-  else if (gateNear() && interactPressed()) enterGate();
+  else if (near >= 0 && interactPressed()) enterGate(near);
 }
 
 function openShop() {
@@ -1077,27 +1192,33 @@ function sectionMouse() {
   g.sectionMouse = true;
   Input.pressed.delete('Mouse0');
   const p = g.player, target = click.kind;
-  if (target === 'merchant' ? merchantNear() : gateNear()) {
-    if (target === 'merchant') openShop(); else enterGate();
+  if (target === 'merchant' ? merchantNear() : gateNear() === click.i) {
+    if (target === 'merchant') openShop(); else enterGate(click.i);
   } else {
-    p.autoWalk = { target, x: target === 'merchant' ? g.merchant.x : g.gate.x };
+    p.autoWalk = { target, i: click.i, x: target === 'merchant' ? g.merchant.x : g.gate.list[click.i].x };
     Sfx.select();
   }
 }
 
-// Barbar tritt ins Tor: es flammt auf, kurz darauf beginnt der nächste Abschnitt
-function enterGate() {
+// Barbar tritt ins Tor i: es flammt auf, kurz darauf beginnt der nächste Abschnitt
+function enterGate(i) {
   const p = g.player, gt = g.gate;
-  gt.state = 'enter'; gt.t = 0;
+  gt.state = 'enter'; gt.t = 0; gt.sel = i;
   p.autoWalk = null;
   p.buffer = null; p.attack = null; p.blocking = false; p.crouching = false; p.dodge = null;
-  p.facing = gt.x >= p.x ? 1 : -1;
+  p.facing = gt.list[i].x >= p.x ? 1 : -1;
   addShake(g, 4);
   Sfx.gate();
 }
 
 function passGate() {
-  const p = g.player, m = g.merchant;
+  const p = g.player, m = g.merchant, gt = g.gate, pick = gt.list[Math.max(0, gt.sel)];
+  // Portalwahl: das Ziel rückt auf den nächsten Platz der Reichsfolge (ein Trugportal führt woandershin, als es zeigt)
+  if (!g.realmOrder) g.realmOrder = REALM_IDS.slice();
+  const order = g.realmOrder, j = order.indexOf(pick.to);
+  if (j >= 0 && j !== gt.ns) [order[gt.ns], order[j]] = [order[j], order[gt.ns]];
+  g.lied = pick.to !== pick.biome;
+  g.offer = null;
   if (m) {
     g.portals.push({ x: m.x, t: 0, dur: 1.2, h: 96 });
     g.merchant = null;

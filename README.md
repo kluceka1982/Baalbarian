@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.8.1**
+Aktuelle Version: **v0.9.0**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -67,7 +67,7 @@ Allgemeine Aktionen (Standard in beiden Modi, ebenfalls umbelegbar):
 | Aktion          | Taste              |
 |-----------------|--------------------|
 | Händler ansprechen / Tor durchschreiten | E (davor stehend; Enter geht immer) |
-| Knochenwürfel werfen | R (bei der Segenswahl) |
+| Knochenwürfel werfen | R (bei der Segenswahl und vor den Toren) |
 | Pause           | P (Esc geht immer) |
 | Hilfe (Tastenleiste) | H             |
 | Ton an/aus      | M                  |
@@ -108,7 +108,7 @@ Ein Gamepad (Xbox, PlayStation, 8BitDo … – alles, was der Browser als Standa
 | Spezialangriff  | RT / R2            |
 | Heiltrank       | LB / L1            |
 | Händler ansprechen / Tor durchschreiten | Steuerkreuz oder Stick nach oben |
-| Knochenwürfel werfen | RB / R1 (bei der Segenswahl) |
+| Knochenwürfel werfen | RB / R1 (bei der Segenswahl und vor den Toren) |
 | Hilfe (Tastenleiste) | Ansicht / Create |
 | Chronik der Versionen (Hauptmenü) | Ansicht / Create |
 | Pause           | Menü / Options (fest) |
@@ -129,15 +129,22 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 | 16–20 | Die Schwarzen Stollen | Schwarzgoblin | Ork-Schildwache | Goblin-Speerwerfer | Ork-Kriegsherr |
 | 21–25 | Das Höllengemäuer | Feuerimp | Höllenritter | Flammenbeschwörer | Gehörnter Schlächter |
 
+**Portalwahl:** Die Blutruinen stehen immer am Anfang, das Höllengemäuer immer am Ende – den Weg dazwischen wählst du (die Tabelle zeigt die gewohnte Folge). Nach dem Boss der Ruinen öffnen sich neben dem Händler **zwei Tore**. Jedes zeigt die Kulisse seines Reichs, darüber schwebt eine Plakette mit dem Reichsnamen und der Silhouette seines Bosses. Durch welches du schreitest, dieses Reich kommt als nächstes; nach dessen Boss wählst du zwischen den beiden übrigen, nach dem dritten bleibt ein Tor. Kein Reich kommt in einem Durchgang zweimal.
+- **Neues zuerst:** Die Tore zeigen bevorzugt Reiche, die dein Lauf noch nicht betreten hat – über alle NG+-Stufen hinweg –, danach die am längsten nicht gesehenen.
+- **Knochenwürfel:** Einmal je Händler würfelt **R** (Controller: RB) ein anderes Tor-Paar, solange es eines gibt. Der Hinweis steht unter den Toren.
+- **Tiefenfaktor:** Ein Boss fern seines gewohnten Platzes wird zäher oder schwächer. Leben und Schaden wachsen mit dem Platz (×0,85 an 2., ×1,0 an 3., ×1,15 an 4. Stelle), gerechnet gegen seinen gewohnten Platz – die Spinnenkönigin an 4. Stelle hat etwa Vharogs Leben, Vharog an 2. Stelle etwa ihres. Sein Ausholtempo ändert sich nur gedämpft.
+- **Lohn nach Platz:** Punkte und Gold eines Bosses richten sich nach seinem Platz im Durchgang, nicht nach seinem Reich – die Summe je Durchgang bleibt gleich.
+- Das Pausemenü nennt die Reiche hinter den Toren, der [Runenstein](#runenstein) hält Weg und Angebot fest.
+
 **Gedränge:** Nahkämpfer auf derselben Seite stehen nicht ineinander. Wer zum Angriff vorrückt und fast eine halbe Sekunde hinter einem Verbündeten feststeckt, drängelt nach seiner Rolle. **Springer** ducken sich kurz und setzen über den Vordermann hinweg; triffst du sie in der Luft, stürzen sie ab und taumeln eine Sekunde („AUS DER LUFT GEHOLT!“). **Schwergewichte** stoßen Kleinere grob beiseite („AUS DEM WEG!“) – der Gestoßene fliegt ohne Schaden nach hinten und taumelt kurz, ein angefangener Hieb von ihm bricht ab. **Schildträger** sind eine Wand: Kein Schwergewicht stößt sie fort, nur Springer kommen über sie hinweg. Je Seite gibt es höchstens alle paar Sekunden ein solches Manöver (Normal 6 s, Hart 3,5 s, Albtraum 2,5 s), so bleibt die Ecke ein wenig Schutz. Nur in den Wellen, nie im Bosskampf.
 
-Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21–25) ist der letzte Abschnitt: Alle 20 Gegnertypen kehren zurück, jeder kann als Champion auftreten, und Zahl, Leben, Schaden und Tempo der Gegner wachsen steil an. Dahinter wartet Baal – wer ihn bezwingt, hat das Spiel durchgespielt.
+Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21–25) ist der letzte Abschnitt: Die Gegnertypen aller Reiche dieses Durchgangs kehren zurück (alle 20), jeder kann als Champion auftreten, und Zahl, Leben, Schaden und Tempo der Gegner wachsen steil an. Dahinter wartet Baal – wer ihn bezwingt, hat das Spiel durchgespielt.
 
 Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, ein lauernder Totentanz und tiefe Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
 
-Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?ng=2&realms=cave,forest,swamp` legst du in Albtraum die Reihenfolge der mittleren drei Reiche fest, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), mit `?formation=ambush` bzw. `?theme=pack` bekommt jede Welle diese Formation bzw. dieses Wellenthema (siehe „Gewürfelte Wellen“), mit `?affix=vampiric` bzw. `?affix=vampiric,swift` trägt jeder Champion genau diese Affixe (siehe „Champion-Affixe“), und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?realms=cave,forest,swamp` legst du die Reihenfolge der mittleren drei Reiche fest (in jeder Stufe; jede Wahl zeigt dann nur ein Tor), mit `?portals=swamp,cave` das nächste Tor-Paar, mit `?lie=1` bzw. `?lie=0` ein Trugportal an bzw. aus (in jeder Stufe), mit `?visited=forest` gelten Reiche als schon betreten, mit `?boss=forest&depth=4` kämpft der Boss mit dem Tiefenfaktor dieses Platzes, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), mit `?formation=ambush` bzw. `?theme=pack` bekommt jede Welle diese Formation bzw. dieses Wellenthema (siehe „Gewürfelte Wellen“), mit `?affix=vampiric` bzw. `?affix=vampiric,swift` trägt jeder Champion genau diese Affixe (siehe „Champion-Affixe“), und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
-**Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle, jedem Boss und jeder New-Game+-Stufe, den Barbaren wechseln, Heilen, Gold, Vorräte und beliebige Blutsegen; im Reiter „Zufall“ einen Zwischenfall auslösen, ein Arena-Objekt vor dem Barbaren aufstellen und dem nächsten Gegner ein Affix verleihen. Schnelltasten im Kampf:
+**Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle, jedem Boss und jeder New-Game+-Stufe, den Barbaren wechseln, Heilen, Gold, Vorräte und beliebige Blutsegen; im Reiter „Zufall“ einen Zwischenfall auslösen, ein Arena-Objekt vor dem Barbaren aufstellen, dem nächsten Gegner ein Affix verleihen und an den offenen Toren ein Trugportal an- oder abschalten. Schnelltasten im Kampf:
 
 | Taste | Wirkung |
 |---|---|
@@ -189,7 +196,7 @@ Alle übrigen Eigenheiten werden **verschärft**: der Werwolf setzt zweimal nach
 
 ## Bosse
 
-Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **voll geheilt**, die Arena schließt sich auf einen Bildschirm, und der Boss des Abschnitts tritt auf – mit eigener breiter Lebensleiste am unteren Rand (Kerben markieren die Phasen) und einem Taktik-Hinweis darüber. Jeder Boss verlangt eine eigene Taktik und wechselt bei halbem Leben in eine zweite Phase (kurz unverwundbar, Banner, Geschosse verlöschen). Wer im Bosskampf fällt, beendet den Lauf wie sonst auch; Phönixfeder und Unbeugsam retten wie gewohnt. Nach dem Sieg folgen Münzregen, Punkte (5.000 × Abschnitt), eine **seltene** Segenswahl und dann Händler und Tor. Jeder Boss hat ein **eigenes, schnelleres Kampfthema**, das mit jeder Phase anzieht (Baals letzte Phase steigt einen Halbton höher).
+Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **voll geheilt**, die Arena schließt sich auf einen Bildschirm, und der Boss des Abschnitts tritt auf – mit eigener breiter Lebensleiste am unteren Rand (Kerben markieren die Phasen) und einem Taktik-Hinweis darüber. Jeder Boss verlangt eine eigene Taktik und wechselt bei halbem Leben in eine zweite Phase (kurz unverwundbar, Banner, Geschosse verlöschen). Wer im Bosskampf fällt, beendet den Lauf wie sonst auch; Phönixfeder und Unbeugsam retten wie gewohnt. Nach dem Sieg folgen Münzregen, Punkte (5.000 × Platz im Durchgang), eine **seltene** Segenswahl und dann Händler und Tore. Jeder Boss hat ein **eigenes, schnelleres Kampfthema**, das mit jeder Phase anzieht (Baals letzte Phase steigt einen Halbton höher).
 
 | Abschnitt | Boss | Taktik | Phase 2 |
 |---|---|---|---|
@@ -209,16 +216,16 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 | Vharog | kreischt nach jedem Wandaufprall einmal, bevor die Betäubung greift – Abstand halten, dann zuschlagen |
 | Baal | schon auf dem Thron kriecht Lava von den Rändern herein, die Arena ist schmaler |
 
-**Entfesselte Bosse (nur Albtraum).** Jeder Boss außer Baal bekommt eine **dritte Phase** bei einem Viertel seines Lebens (die Moorhydra, wenn ihr Hauptkopf unter ein Viertel fällt): „ENTFESSELT“, er holt schneller aus, und das **Echo des zuletzt besiegten Bosses** kämpft im Takt des Herzschlags mit – der Blutgötze schickt Bodenwellen vom Arenarand (springen), die Spinnenkönigin Netze und die Moorhydra Giftlachen unter dich (angekündigt durch einen Warnkreis), Vharog Geröll, Baal Feuersäulen. Weil die Reiche im Albtraum gewürfelt sind, trägt derselbe Boss in jedem Lauf ein anderes Echo; der erste Boss hat kein Vorbild und erinnert sich an Baal. Baal selbst ruft in seiner letzten Gestalt **alle vier Echos** im Wechsel, je vier Herzschläge lang.
+**Entfesselte Bosse (nur Albtraum).** Jeder Boss außer Baal bekommt eine **dritte Phase** bei einem Viertel seines Lebens (die Moorhydra, wenn ihr Hauptkopf unter ein Viertel fällt): „ENTFESSELT“, er holt schneller aus, und das **Echo des zuletzt besiegten Bosses** kämpft im Takt des Herzschlags mit – der Blutgötze schickt Bodenwellen vom Arenarand (springen), die Spinnenkönigin Netze und die Moorhydra Giftlachen unter dich (angekündigt durch einen Warnkreis), Vharog Geröll, Baal Feuersäulen. Weil die Portale den Weg bestimmen, trägt derselbe Boss in jedem Lauf ein anderes Echo; der erste Boss hat kein Vorbild und erinnert sich an Baal. Baal selbst ruft in seiner letzten Gestalt **alle vier Echos** dieses Durchgangs im Wechsel, in der Folge des gegangenen Wegs, je vier Herzschläge lang.
 
 ### Runenstein
 
-Nach jedem Boss – sobald Händler und Tor erscheinen – und zu Beginn jedes New Game+ setzt das Spiel einen **Runenstein** (Banner „Runenstein gesetzt“). Er sichert den Lauf: Welle, Punkte, Gold, Blutsegen, Lebensmaximum und Leben, Waren, Vorräte und Abschnitts-Vorräte. Jeder Runenstein trägt dich **zweimal** zurück, jeweils nur **einmal**:
+Nach jedem Boss – sobald Händler und Tore erscheinen – und zu Beginn jedes New Game+ setzt das Spiel einen **Runenstein** (Banner „Runenstein gesetzt“). Er sichert den Lauf: Welle, Punkte, Gold, Blutsegen, Lebensmaximum und Leben, Waren, Vorräte und Abschnitts-Vorräte, dazu den gegangenen Weg, das Tor-Angebot samt Trugportal, ob der Knochenwürfel vor den Toren schon fiel, und die bisher betretenen Reiche. Jeder Runenstein trägt dich **zweimal** zurück, jeweils nur **einmal**:
 
 - **Nach dem Beenden:** über **Speichern & Beenden** im Pausemenü (sichert auch, was du beim Händler gekauft hast) oder wenn du den Browser einfach schließt – danach im Hauptmenü **Fortsetzen**.
 - **Nach dem Tod:** im Game Over **Vom Runenstein weiterkämpfen** (verlässt du den Bildschirm, bleibt es über **Fortsetzen** im Hauptmenü erhalten).
 
-Fortgesetzt wird immer beim Händler vor dem Tor des gesicherten Abschnitts. Ist eine Ladung verbraucht, steht der Eintrag nicht mehr bereit bzw. „Speichern & Beenden (verbraucht)“ ist ausgegraut; der nächste Boss setzt einen frischen Runenstein mit beiden Ladungen. Ein neuer Lauf ersetzt den alten Runenstein erst mit seinem ersten Boss, nach dem Abspann verfällt er. Der Lauf behält seinen Eintrag in der Ruhmeshalle; Testläufe (`?wave=…`, `?boss=…` usw.) setzen keinen Runenstein.
+Fortgesetzt wird immer beim Händler vor den Toren des gesicherten Abschnitts – mit demselben Angebot. Ist eine Ladung verbraucht, steht der Eintrag nicht mehr bereit bzw. „Speichern & Beenden (verbraucht)“ ist ausgegraut; der nächste Boss setzt einen frischen Runenstein mit beiden Ladungen. Ein neuer Lauf ersetzt den alten Runenstein erst mit seinem ersten Boss, nach dem Abspann verfällt er. Der Lauf behält seinen Eintrag in der Ruhmeshalle; Testläufe (`?wave=…`, `?boss=…` usw.) setzen keinen Runenstein.
 
 ## Spielende & New Game+
 
@@ -232,7 +239,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Die Horde kämpft je Stufe anders:** Auf **Normal** lässt sie dir mehr Luft – längere Atempause nach einem Treffer und schon unter 35 % Leben, geduldigeres Aussitzen eines Blocks, seltener rote Hiebe gegen Blockende, gemächlichere Hiebfolge, seltener **Gedränge** (je Seite alle 6 s statt 3,5 s). **Hart:** Zwei Nahkämpfer auf gegenüberliegenden Seiten stimmen sich höchstens alle 12 s zum **Zangenschlag** ab (ab Welle 3): Rote Warnkreise unter beiden zeigen, wer heranrückt; dann wächst ein flackernder Strich am Boden über beide hinweg, ein Zischen ertönt, und beide holen im selben Augenblick aus. Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten; springen hilft nicht. **Albtraum:** kürzere Atempause (erst unter 20 % Leben), ungeduldigere Gegner, mehr rote Hiebe gegen Blockende, Schützen nutzen deinen Rücken stärker, öfter Gedränge (je Seite alle 2,5 s) – und im **Herzschlag** greift ein Gegner mehr an (nicht im Bosskampf).
 - **Aschenacht (nur Hart):** Ein Teil der erschlagenen gewöhnlichen Gegner (30 %) hinterlässt ein glimmendes **Aschehäufchen**. Es glüht immer heller, in der letzten Sekunde schlagen Funken hoch und es knistert – nach 3 s steigt ein **Aschegänger** auf: grau, halb durchscheinend, halbes Leben, ohne Eigenheit, kein Gold, halbe Punkte. Ein **Tritt**, ein **Erdspalter** in Reichweite oder eine **Rolle** darüber löscht das Häufchen und gibt Wut. Glimmende Häufchen zählen in der Anzeige der übrigen Gegner mit und halten das Wellenende auf. Dazu wird das Wetterleuchten zum **Blitzschlag** (ab Welle 3, nicht im Bosskampf): bei jedem Blitz schlagen ein bis zwei Blitze ein – angekündigt 1 s vorher durch fahlblaue Warnkreise, einer nahe bei dir, einer mitten in der lauernden Meute. Sie treffen alle darin, dich wie die Gegner, am Boden wie in der Luft; ein Gegner, den der Blitz fällt, bringt +50 % Punkte („VOM BLITZ ERSCHLAGEN“). Trifft ein Blitz ein Aschehäufchen, steigt der Aschegänger sofort und mit vollem Leben auf.
 - **Baals Traum (nur Albtraum):** Die Welt ist Baals Traum und gehorcht ihren Regeln nicht mehr.
-  - **Verzerrte Reiche:** Finsterwald, Totenmoor und Schwarze Stollen kommen in gewürfelter Reihenfolge – nie in der gewohnten; die Blutruinen bleiben vorn, das Höllengemäuer hinten. Bosse und neue Gegner folgen ihrem Reich, das Banner heißt „Traum vom Finsterwald“ usw. Jeder Lauf in Albtraum würfelt neu, der Runenstein hält die Reihenfolge fest.
+  - **Trugportale:** Bei der Portalwahl lügt eines der beiden Tore: Es zeigt ein Reich, führt aber in ein drittes, das noch nicht an der Reihe war. Kurz nach jedem Herzschlag flackert seine Vorschau in die Kulisse des wahren Ziels, und seine Plakette zittert – wer hinsieht, erkennt die Lüge. Die Reichsbanner heißen „Traum vom Finsterwald“ usw.; nach einer Täuschung steht darunter „Baal hat dich getäuscht“. Der Knochenwürfel würfelt auch die Lüge neu, der Runenstein hält sie fest. Mit den drei mittleren Reichen kann nur die erste Wahl lügen – für die zweite bleibt kein drittes Reich.
   - **Fremde Seelen:** Jeder Gegnertyp trägt die Eigenheit eines anderen derselben Kampfrolle (in ihrer erwachten Fassung) – ein Ghul taucht ab wie die Moorleiche, ein Kultist brennt wie der Höllenritter. Beim ersten Auftreten eines Typs zeigt eine Rune über seinem Kopf, wessen Seele er trägt („SEELE: Moorleiche“); danach verrät ihn ein Schimmer in der Farbe des Herkunftsreichs.
   - **Pulshieb:** Ein Hieb, Tritt oder Wirbel im Herzschlag (±0,2 s) macht ×1,5 Schaden – rot aufblitzend, mit dumpfem Schlag; gegen Bosse ×1,25.
   - **Albdruck:** Jeder vierte Herzschlag (alle 16 s) zieht die Sicht 2 s lang eng um dich zusammen wie im Nebel; aufblitzende Angriffe, Warnkreise und Geschosse bleiben sichtbar. Der Schlag davor kommt doppelt und lauter. Nicht im Bosskampf und nicht in Nebel-Wellen.
@@ -391,7 +398,7 @@ Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
 Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer, Champions das Vierfache, und mit jeder Welle etwas mehr. Münzen in deiner Nähe fliegen dir von selbst zu; was am Ende einer Welle noch liegt, sammelt sich ebenfalls bei dir. Liegengelassene Münzen verglühen erst nach einiger Zeit.
 
-Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln – oder klick ihn einfach an: Der Barbar läuft von selbst hin (jede eigene Bewegung bricht das ab). Im Laden wechselt **←/→** (oder ein Klick) den Reiter, **↑/↓** (oder das Mausrad, **1–9**) wählt – längere Reiter scrollen –, **Enter**, die Hieb-Taste oder ein Klick kauft; **Esc**, ein Rechtsklick oder „Zurück in die Arena“ führt zurück – der Händler wartet. Zugleich öffnet sich auf der anderen Seite ein **Tor**, in dem schon die Kulisse des nächsten Abschnitts zu sehen ist. Wenn du fertig bist, stell dich hinein und drücke **Enter** (oder **E**) oder klick das Tor an: Du schreitest hindurch, und die nächste Welle beginnt. Unter dem Mauszeiger leuchten Händler und Tor auf. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe. Alles auf einmal kann sich niemand leisten: Wähle.
+Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln – oder klick ihn einfach an: Der Barbar läuft von selbst hin (jede eigene Bewegung bricht das ab). Im Laden wechselt **←/→** (oder ein Klick) den Reiter, **↑/↓** (oder das Mausrad, **1–9**) wählt – längere Reiter scrollen –, **Enter**, die Hieb-Taste oder ein Klick kauft; **Esc**, ein Rechtsklick oder „Zurück in die Arena“ führt zurück – der Händler wartet. Zugleich öffnen sich auf der anderen Seite die **Tore** der Portalwahl (siehe „Abschnitte & Gegner“), in denen schon die Kulisse des nächsten Reichs zu sehen ist. Wenn du fertig bist, stell dich in eines hinein und drücke **Enter** (oder **E**) oder klick es an: Du schreitest hindurch, und die nächste Welle beginnt. Unter dem Mauszeiger leuchten Händler und Tore auf. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe. Alles auf einmal kann sich niemand leisten: Wähle.
 
 **Vorräte** – Verbrauchsgüter; alle ab der Kriegsbemalung wirken bis zum nächsten Händler und verlöschen, sobald er erscheint.
 
@@ -399,7 +406,7 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 |---|---|---|
 | Heiltrank | heilt 40 % Leben auf Tastendruck (**Q**), höchstens 3 im Gepäck (mit Trankgürtel mehr) | 40 |
 | Phönixfeder | rettet einmal vor dem Tod (50 % Leben), danach neu kaufbar | 300, jedes Mal teurer |
-| Knochenwürfel | bei der Segenswahl mit **R** neue Karten ziehen, höchstens 3 | 50 |
+| Knochenwürfel | bei der Segenswahl mit **R** neue Karten ziehen – oder einmal je Händler ein anderes Tor-Paar; höchstens 3 | 50 |
 | Kriegsbemalung | +25 % auf allen ausgeteilten Schaden | 110 |
 | Kriegshorn | jede Welle und jeder Boss beginnt mit voller Wut | 100 |
 | Bannsiegel | Gift, Brand und Netz prallen ab | 75 |
@@ -484,6 +491,18 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.9.0 – Shattered Realms: die Portalwahl
+
+Der Weg durch Baals Reiche ist nicht mehr vorgezeichnet. Das neue Update „SHATTERED REALMS“ beginnt mit dem Portalsystem – noch mit den drei bekannten mittleren Reichen, bereit für neue.
+- **Zwei Tore nach jedem Boss:** Neben dem Händler stehen zwei Tore mit Vorschau und einer Plakette aus Reichsname und Boss-Silhouette. Das gewählte Reich kommt als nächstes; nach dem zweiten Boss entscheidest du zwischen den beiden übrigen, danach bleibt ein Tor. Die Blutruinen bleiben vorn, das Höllengemäuer hinten, kein Reich kommt doppelt.
+- **Neues zuerst:** Die Tore bevorzugen Reiche, die der Lauf noch nicht betreten hat, über alle NG+-Stufen hinweg.
+- **Knochenwürfel vor den Toren:** einmal je Händler ein anderes Tor-Paar (**R** / RB).
+- **Tiefenfaktor und Lohn nach Platz:** Bosse fern ihres gewohnten Platzes werden zäher oder schwächer (×0,85 / ×1,0 / ×1,15, gegen den gewohnten Platz gerechnet, Tempo gedämpft). Punkte und Gold zählen nach dem Platz im Durchgang, die Summe bleibt gleich.
+- **Baals Traum: Trugportale statt Verzerrter Reiche.** Ein Tor lügt und führt in ein drittes Reich; im Herzschlag flackert seine Vorschau in das wahre Ziel, das Banner verrät die Täuschung danach.
+- **Folgen des Wegs:** Die Echos der entfesselten Bosse und Baals letzte Gestalt folgen dem gegangenen Weg; die Hölle mischt Gegner, Objekte und Verstärkung aus den Reichen dieses Durchgangs.
+- **Runenstein** sichert Weg, Tor-Angebot, Trugportal, Würfel und betretene Reiche; ältere Runensteine laden weiter. Das Pausemenü nennt die Reiche hinter den Toren.
+- Neue Testparameter `?portals=`, `?lie=`, `?visited=`, `?depth=`; `?realms=` gilt in jeder Stufe. Dev-Menü: Trugportal an/aus. Banderole „SHATTERED REALMS UPDATE“, neue Gruppe in der Chronik der Versionen.
 
 ### v0.8.1 – Blood & Claw: Rhazka, die Krallenbestie
 
@@ -835,7 +854,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.8.1**
+Current version: **v0.9.0**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -896,7 +915,7 @@ General actions (same defaults in both modes, also rebindable):
 | Action          | Key                |
 |-----------------|--------------------|
 | Talk to the merchant / step through the gate | E (standing in front; Enter always works) |
-| Cast a bone die | R (during a boon choice) |
+| Cast a bone die | R (during a boon choice and before the gates) |
 | Pause           | P (Esc always works) |
 | Help (key bar)  | H                  |
 | Sound on/off    | M                  |
@@ -937,7 +956,7 @@ A gamepad (Xbox, PlayStation, 8BitDo … – anything the browser reports as a s
 | Special attack  | RT / R2            |
 | Healing potion  | LB / L1            |
 | Talk to the merchant / step through the gate | D-pad or stick up |
-| Cast a bone die | RB / R1 (during a boon choice) |
+| Cast a bone die | RB / R1 (during a boon choice and before the gates) |
 | Help (key bar)  | View / Create      |
 | Chronicle of Ages (main menu) | View / Create |
 | Pause           | Menu / Options (fixed) |
@@ -958,15 +977,22 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 | 16–20 | The Black Deeps | Black Goblin | Orc Shieldguard | Goblin Spear-Thrower | Orc Warlord |
 | 21–25 | The Infernal Keep | Fire Imp | Hell Knight | Flame Conjurer | Horned Butcher |
 
+**Choosing the portal:** the Blood Ruins always come first and the Infernal Keep always comes last – the road between them is yours to choose (the table shows the usual order). After the boss of the ruins, **two gates** open beside the merchant. Each shows the scenery of its realm, and above it floats a plaque with the realm's name and the silhouette of its boss. Whichever you step through, that realm comes next; after its boss you choose between the remaining two, and after the third only one gate is left. No realm comes twice in one pass.
+- **New ground first:** the gates favour realms your run has not yet entered – across every NG+ tier – and after those the ones you have not seen for longest.
+- **Bone die:** once per merchant, **R** (controller: RB) rolls a different pair of gates, as long as there is one. The hint sits beneath the gates.
+- **Depth:** a boss far from its usual place grows tougher or weaker. Health and damage scale with the place (×0.85 2nd, ×1.0 3rd, ×1.15 4th), measured against its usual place – the Brood Queen in 4th place has about Vharog's health, Vharog in 2nd place about hers. Its wind-up speed changes only gently.
+- **Reward by place:** a boss's score and gold follow its place in the pass, not its realm – the total per pass stays the same.
+- The pause menu names the realms behind the gates, and the runestone keeps your road and the offer.
+
 **The crush:** melee foes on the same side never stand inside one another. Whoever advances to attack and is stuck behind an ally for almost half a second jostles according to his role. **Lungers** crouch briefly and vault over the one in front; strike them in mid-air and they crash down, reeling for a second (“SWATTED DOWN!”). **Heavies** shove smaller kin brutally aside (“OUT OF MY WAY!”) – the one shoved flies backwards without damage and staggers briefly, cancelling any blow he had begun. **Shield bearers** hold the line: no heavy shoves them away, only lungers get over them. Each side allows at most one such move every few seconds (Normal 6 s, Hard 3.5 s, Nightmare 2.5 s), so a corner still offers a little cover. Waves only, never in boss fights.
 
-Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25) is the final region: all 20 enemy types return, any of them can appear as a champion, and enemy numbers, health, damage and speed rise steeply. Beyond it waits Baal – defeat him and you have beaten the game.
+Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25) is the final region: the enemy types of every realm on this pass return (all 20), any of them can appear as a champion, and enemy numbers, health, damage and speed rise steeply. Beyond it waits Baal – defeat him and you have beaten the game.
 
 Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
 
-To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms on Nightmare with `?ng=2&realms=cave,forest,swamp`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), with a fixed formation or wave theme for every wave with `?formation=ambush` or `?theme=pack` (see “Rolled waves”), with exactly these affixes on every champion with `?affix=vampiric` or `?affix=vampiric,swift` (see “Champion affixes”), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
+To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms with `?realms=cave,forest,swamp` (on any tier; every choice then shows a single gate), with a forced pair of gates with `?portals=swamp,cave`, with a false portal switched on or off with `?lie=1` or `?lie=0` (on any tier), with realms counted as already entered with `?visited=forest`, with a boss fought at the depth of a given place with `?boss=forest&depth=4`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), with a fixed formation or wave theme for every wave with `?formation=ambush` or `?theme=pack` (see “Rolled waves”), with exactly these affixes on every champion with `?affix=vampiric` or `?affix=vampiric,swift` (see “Champion affixes”), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
-**Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave, boss or New Game+ tier, switching barbarians, healing, gold, supplies and any blood boon; the “Fortune” tab triggers an incident, places an arena object in front of the barbarian and bestows an affix on the nearest foe. Battle shortcuts:
+**Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave, boss or New Game+ tier, switching barbarians, healing, gold, supplies and any blood boon; the “Fortune” tab triggers an incident, places an arena object in front of the barbarian, bestows an affix on the nearest foe and switches a false portal on or off at the open gates. Battle shortcuts:
 
 | Key | Effect |
 |---|---|
@@ -1018,7 +1044,7 @@ Every other trait is **sharpened**: the werewolf springs again twice, the antler
 
 ### Bosses
 
-After the fifth wave of a region and your boon choice, the barbarian is **fully healed**, the arena closes to a single screen and the region's boss appears – with a wide health bar of its own along the bottom (notches mark the phases) and a tactic tip above it. Every boss demands its own tactic and enters a second phase at half health (briefly untouchable, banner, missiles fade away). Fall in a boss fight and the run ends as usual; the Phoenix Feather and Unbroken save you as always. Victory brings a shower of coins, points (5,000 × region), a **rare** boon choice, then the merchant and the gate. Every boss has a **battle theme of its own**, faster and fiercer, that tightens with each phase (Baal's last phase climbs a semitone).
+After the fifth wave of a region and your boon choice, the barbarian is **fully healed**, the arena closes to a single screen and the region's boss appears – with a wide health bar of its own along the bottom (notches mark the phases) and a tactic tip above it. Every boss demands its own tactic and enters a second phase at half health (briefly untouchable, banner, missiles fade away). Fall in a boss fight and the run ends as usual; the Phoenix Feather and Unbroken save you as always. Victory brings a shower of coins, points (5,000 × place in the pass), a **rare** boon choice, then the merchant and the gates. Every boss has a **battle theme of its own**, faster and fiercer, that tightens with each phase (Baal's last phase climbs a semitone).
 
 | Region | Boss | Tactic | Phase 2 |
 |---|---|---|---|
@@ -1038,16 +1064,16 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 | Vharog | shrieks once after every crash into the wall before the stun takes hold – keep your distance, then strike |
 | Baal | lava creeps in from the edges while he is still on his throne; the arena is narrower |
 
-**Unchained bosses (Nightmare only).** Every boss except Baal gains a **third phase** at a quarter of its health (the Mire Hydra when its great head drops below a quarter): “UNCHAINED”, it winds up faster, and the **echo of the last boss you slew** fights along to the beat of the heart – the Blood Idol sends ground waves from the edge of the arena (jump), the Brood Queen webs and the Mire Hydra poison pools beneath you (announced by a warning ring), Vharog falling rock, Baal fire pillars. Since the realms are shuffled on Nightmare, the same boss carries a different echo in every run; the first boss has no forebear and remembers Baal. In his last form Baal himself calls **all four echoes** in turn, four heartbeats each.
+**Unchained bosses (Nightmare only).** Every boss except Baal gains a **third phase** at a quarter of its health (the Mire Hydra when its great head drops below a quarter): “UNCHAINED”, it winds up faster, and the **echo of the last boss you slew** fights along to the beat of the heart – the Blood Idol sends ground waves from the edge of the arena (jump), the Brood Queen webs and the Mire Hydra poison pools beneath you (announced by a warning ring), Vharog falling rock, Baal fire pillars. Since the portals decide the road, the same boss carries a different echo in every run; the first boss has no forebear and remembers Baal. In his last form Baal himself calls **all four echoes** of this pass in turn, in the order of the road you took, four heartbeats each.
 
 #### Runestone
 
-After every boss – as soon as the merchant and the gate appear – and at the start of every New Game+, the game raises a **runestone** (banner “Runestone raised”). It holds your run: wave, score, gold, blood boons, max and current health, wares, supplies and section supplies. Every runestone carries you back **twice**, each only **once**:
+After every boss – as soon as the merchant and the gates appear – and at the start of every New Game+, the game raises a **runestone** (banner “Runestone raised”). It holds your run: wave, score, gold, blood boons, max and current health, wares, supplies and section supplies, plus the road so far, the offer of gates including any false portal, whether the bone die has already been cast before the gates, and the realms entered so far. Every runestone carries you back **twice**, each only **once**:
 
 - **After quitting:** via **Save & quit** in the pause menu (which also keeps what you bought from the merchant) or simply by closing the browser – then **Continue** in the main menu.
 - **After death:** **Rise at the runestone** on the game over screen (leave that screen and it stays available as **Continue** in the main menu).
 
-You always resume at the merchant before the gate of the saved region. Once a return is spent, its entry disappears or “Save & quit (spent)” is greyed out; the next boss raises a fresh runestone with both returns. A new run only replaces the old runestone with its first boss, and it crumbles after the credits. The run keeps its entry in the Hall of Legends; test runs (`?wave=…`, `?boss=…` etc.) raise no runestone.
+You always resume at the merchant before the gates of the saved region – with the same offer. Once a return is spent, its entry disappears or “Save & quit (spent)” is greyed out; the next boss raises a fresh runestone with both returns. A new run only replaces the old runestone with its first boss, and it crumbles after the credits. The run keeps its entry in the Hall of Legends; test runs (`?wave=…`, `?boss=…` etc.) raise no runestone.
 
 ### Ending & New Game+
 
@@ -1061,7 +1087,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **The horde fights differently on every tier:** on **Normal** it gives you more room – a longer breather after a hit and already below 35% health, more patience before it sits out your block, fewer red blows against a blocker, a slower rhythm of blows, less **jostling** (every 6 s per side instead of 3.5 s). **Hard:** at most every 12 s, two melee foes on opposite sides coordinate a **pincer strike** (from wave 3): red warning rings beneath both show who is closing in; then a flickering line grows across the ground over both of them, a hiss sounds, and both wind up at the same instant. Your block covers only one side – roll, or kick one away first; jumping won't help. **Nightmare:** a shorter breather (only below 20% health), more impatient foes, more red blows against a blocker, archers exploit your back harder, more jostling (every 2.5 s per side) – and on every **heartbeat** one more foe attacks (not in boss fights).
 - **Ash night (Hard only):** some of the ordinary foes you slay (30%) leave a smouldering **ash heap**. It glows ever brighter, sparks fly and it crackles in its last second – after 3 s an **ash walker** rises from it: grey, half-translucent, half health, no trait, no gold, half the points. A **kick**, an **Earthsplitter** in range or a **roll** across it snuffs the heap out and grants rage. Smouldering heaps count towards the foes still left and hold back the end of the wave. On top of that, the heat lightning turns into **lightning strikes** (from wave 3, not in boss fights): with every flash one or two bolts come down – announced 1 s ahead by pale blue warning rings, one close to you, one right in the lurking pack. They strike everyone inside, you and your foes alike, on the ground or in the air; a foe felled by lightning is worth +50% points (“STRUCK DOWN”). If a bolt hits an ash heap, the ash walker rises at once and at full health.
 - **Baal's Dream (Nightmare only):** the world is Baal's dream and no longer obeys its own rules.
-  - **Distorted realms:** the Blackwood, the Deadmire and the Black Deeps come in a shuffled order – never the usual one; the Blood Ruins stay first, the Infernal Keep last. Bosses and new foes follow their realm, and the banner reads “Dream of the Blackwood” and so on. Every Nightmare run shuffles anew; the runestone keeps the order.
+  - **False portals:** when you choose a portal, one of the two gates lies: it shows one realm but leads into a third that was not yet due. Just after every heartbeat its preview flickers into the scenery of its true destination and its plaque trembles – look closely and you will see the lie. The realm banners read “Dream of the Blackwood” and so on; after a deception the line beneath reads “Baal deceived you”. The bone die rolls the lie anew as well, and the runestone keeps it. With the three middle realms only the first choice can lie – the second leaves no third realm.
   - **Foreign souls:** every kind of foe carries the trait of another of the same combat role (in its awakened form) – a ghoul dives like the bog corpse, a cultist burns like the hell knight. The first time a kind appears, a rune above its head shows whose soul it carries (“SOUL: Bog Corpse”); after that a shimmer in the colour of its home realm gives it away.
   - **Pulse strike:** a slash, kick or whirl on the heartbeat (±0.2 s) deals ×1.5 damage – with a red flash and a dull thud; ×1.25 against bosses.
   - **Night terror:** every fourth heartbeat (every 16 s) your sight closes in tight around you for 2 s, as in the fog; flashing attacks, warning rings and projectiles stay visible. The beat before comes doubled and louder. Not in boss fights and not in fog waves.
@@ -1220,7 +1246,7 @@ Once everything is used up, the **Blood Offering** remains: 30% health and 500 p
 
 Every foe you slay drops gold – heavyweights more than leapers, champions four times as much, and a little more with every wave. Coins near you fly to you on their own, and whatever is still lying around when a wave ends gathers to you as well. Coins left behind only burn away after a while.
 
-After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade – or simply click him: your barbarian walks over on his own (any movement of yours takes over again). In the shop **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–9**) chooses – longer tabs scroll –, **Enter**, your slash key or a click buys, and **Esc**, a right-click or “Back to the arena” takes you back – the merchant waits. At the same time a **gate** opens on your other side, already showing the scenery of the next region. When you are done, step into it and press **Enter** (or **E**) or click the gate: you pass through and the next wave begins. Merchant and gate light up under the mouse pointer. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level. No one can afford it all: choose.
+After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade – or simply click him: your barbarian walks over on his own (any movement of yours takes over again). In the shop **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–9**) chooses – longer tabs scroll –, **Enter**, your slash key or a click buys, and **Esc**, a right-click or “Back to the arena” takes you back – the merchant waits. At the same time the **gates** of the portal choice open on your other side (see the realm table), already showing the scenery of the next realm. When you are done, step into one and press **Enter** (or **E**) or click it: you pass through and the next wave begins. Merchant and gates light up under the mouse pointer. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level. No one can afford it all: choose.
 
 **Supplies** – consumables; everything from War Paint on lasts until the next merchant and fades the moment he appears.
 
@@ -1228,7 +1254,7 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 |---|---|---|
 | Healing Potion | heals 40% health at the press of a key (**Q**), carry up to 3 (more with the Potion Belt) | 40 |
 | Phoenix Feather | saves you from death once (50% health), can be bought again afterwards | 300, dearer each time |
-| Bone Die | press **R** during a boon choice to draw new cards, carry up to 3 | 50 |
+| Bone Die | press **R** during a boon choice to draw new cards – or once per merchant for a different pair of gates; carry up to 3 | 50 |
 | War Paint | +25% to all damage you deal | 110 |
 | War Horn | every wave and every boss begins with full fury | 100 |
 | Warding Sigil | poison, fire and webs cannot touch you | 75 |
@@ -1313,6 +1339,18 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.9.0 – Shattered Realms: choosing the portal
+
+The road through Baal's realms is no longer drawn for you. The new “SHATTERED REALMS” update begins with the portal system – still with the three familiar middle realms, ready for new ones.
+- **Two gates after every boss:** beside the merchant stand two gates with a preview and a plaque bearing the realm's name and its boss's silhouette. The realm you choose comes next; after the second boss you decide between the remaining two, then a single gate is left. The Blood Ruins stay first, the Infernal Keep last, and no realm comes twice.
+- **New ground first:** the gates favour realms the run has not yet entered, across every NG+ tier.
+- **Bone die before the gates:** once per merchant, a different pair of gates (**R** / RB).
+- **Depth and reward by place:** bosses far from their usual place grow tougher or weaker (×0.85 / ×1.0 / ×1.15, measured against their usual place, speed eased). Score and gold follow the place in the pass; the total stays the same.
+- **Baal's Dream: false portals instead of distorted realms.** One gate lies and leads into a third realm; on the heartbeat its preview flickers into the true destination, and the banner reveals the deception afterwards.
+- **The road matters:** the echoes of unchained bosses and Baal's last form follow the road you took; hell mixes foes, objects and reinforcements from the realms of this pass.
+- The **runestone** keeps the road, the offer of gates, the false portal, the die and the realms entered; older runestones still load. The pause menu names the realms behind the gates.
+- New test parameters `?portals=`, `?lie=`, `?visited=`, `?depth=`; `?realms=` works on every tier. Dev menu: false portal on/off. Ribbon “SHATTERED REALMS UPDATE”, a new group in the chronicle of ages.
 
 #### v0.8.1 – Blood & Claw: Rhazka, the Clawbeast
 

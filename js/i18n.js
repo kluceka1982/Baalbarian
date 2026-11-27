@@ -29,7 +29,7 @@ const I18N = {
     'title.runestoneDeath': 'einmal nach dem Tod',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'BLOOD & CLAW UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'SHATTERED REALMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
     'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
 
@@ -44,15 +44,19 @@ const I18N = {
     // [Update-Name, [[Version, Titel, [Punkte …]], …]] – neueste zuerst; Versionen wie in I18N.en,
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen.
     'changelog.entries': [
+      ['SHATTERED REALMS', [
+        ['0.9.0', 'Zerbrochene Reiche', [
+          'Nach jedem Boss zwei Tore: Du wählst, welches Reich als nächstes kommt – jeder Durchgang nimmt einen anderen Weg.',
+          'Unbetretene Reiche locken zuerst, auch über New Game+ hinweg; ein Knochenwürfel öffnet einmal je Händler andere Portale.',
+          'Bosse fern ihres gewohnten Platzes werden zäher oder schwächer, Punkte und Gold zählen nach dem Platz.',
+          'Baals Traum: Ein Tor lügt – wer im Herzschlag genau hinsieht, erkennt, wohin es wirklich führt.',
+        ]],
+      ]],
       ['BLOOD & CLAW', [
         ['0.8.1', 'Rhazka, die Krallenbestie', [
           'Eine vierte Kämpferin: Rhazka mit zwei Metallklauen – zwei Schnitte je Hieb, jeder lässt bluten.',
-          'Raserei: Mit jeder Kombo-Stufe wird sie schneller, bis ein Treffer sie zurückwirft.',
-          'Der Reißwirbel bohrt sich quer durch die Arena, der Raubvogelsturz spießt den Gegner am Landepunkt auf.',
         ]],
-        ['0.8.0', 'Vesh’kar, der Blutrufer', [
-          'Der Hexer Vesh’kar: Fluchmale zerbersten durch Panzer und Schilde, Seelensog und Blutbann halten die Horde nieder.',
-        ]],
+        ['0.8.0', 'Vesh’kar, der Blutrufer', []],
       ]],
       ['ASHES & DREAMS', [
         ['0.7.9', 'Gedränge', []],
@@ -251,7 +255,7 @@ const I18N = {
     'biome.cave.sub': 'Tief unten hausen Goblins und Orks',
     'biome.hell': 'DAS HÖLLENGEMÄUER',
     'biome.hell.sub': 'Alle Schrecken kehren zurück – stärker als je zuvor',
-    // Baals Traum (Albtraum): die Reiche in gewürfelter Reihenfolge
+    // Baals Traum (Albtraum): Banner der Reiche („Traum vom …“)
     'biome.ruins.dream': 'TRAUM VON DEN BLUTRUINEN',
     'biome.forest.dream': 'TRAUM VOM FINSTERWALD',
     'biome.swamp.dream': 'TRAUM VOM TOTENMOOR',
@@ -508,6 +512,7 @@ const I18N = {
     'dev.prop': 'Arena-Objekt aufstellen',
     'dev.affix': 'Affix an den nächsten Gegner',
     'dev.hero': 'Barbar',
+    'dev.lie': 'Trugportal (Tore)',
     'dev.close': 'Zurück',
     'dev.hint': '↑↓ wählen  ·  ←→ ändern  ·  ENTER auslösen  ·  {#bindTab} Reiter  ·  ESC zurück',
     'dev.hintPad': '✚↑↓ wählen  ·  ✚←→ ändern  ·  {#start} auslösen  ·  {#PadLB} {#PadRB} Reiter  ·  {#back} zurück',
@@ -522,6 +527,8 @@ const I18N = {
     'dev.toast.boonMax': '{name} ist bereits voll ausgeschöpft',
     'dev.toast.killed': '{n} Feinde zu Asche',
     'dev.toast.noWave': 'Gerade tobt keine Welle',
+    'dev.toast.noGates': 'Keine zwei Tore offen',
+    'dev.toast.noLie': 'Kein drittes Reich für eine Lüge',
     'dev.toast.affix': '{name} verliehen',
     'dev.toast.affixHas': 'Der Gegner trägt {name} schon',
     'dev.toast.noFoe': 'Kein Gegner in Sicht',
@@ -989,6 +996,8 @@ const I18N = {
     'gate.prompt': '{key} – Durchschreiten',
     'shop.promptMouse': 'Klick – Handeln',
     'gate.promptMouse': 'Klick – Durchschreiten',
+    'gate.reroll': '{@reroll} – Knochenwürfel: neue Portale (noch {n})',
+    'gate.lied': 'Baal hat dich getäuscht – das Tor zeigte ein anderes Reich',
     'shop.purse': 'Dein Beutel: {n} Gold',
     'shop.help': '←→ Reiter  ·  ↑↓ / 1–9 wählen  ·  ENTER oder {@slash} – kaufen',
     'shop.helpPad': '✚←→ Reiter  ·  ✚↑↓ wählen  ·  {#start} oder {@slash} – kaufen',
@@ -1024,7 +1033,7 @@ const I18N = {
     'shop.relic.name': 'Blutreliquie',
     'shop.relic.desc': 'Ein vertrocknetes Herz voll alter Macht: Wähle sofort einen weiteren Blutsegen.',
     'shop.dice.name': 'Knochenwürfel',
-    'shop.dice.desc': 'Wirf ihn bei der Segenswahl ({@reroll}), um neue Gaben zu ziehen. Du trägst höchstens {max}.',
+    'shop.dice.desc': 'Wirf ihn bei der Segenswahl ({@reroll}), um neue Gaben zu ziehen – oder einmal je Händler vor den Toren, um andere Portale zu öffnen. Du trägst höchstens {max}.',
     'shop.warpaint.name': 'Kriegsbemalung',
     'shop.warpaint.desc': 'Blut und Asche auf der Haut: Bis zum nächsten Händler richtest du {n} % mehr Schaden an.',
     'shop.warhorn.name': 'Kriegshorn',
@@ -1194,6 +1203,8 @@ const I18N = {
     // Lage der Welle im Pausemenü
     'pause.event': 'Omen: {list}',
     'pause.formation': 'Formation: {name}',
+    'pause.portals': 'Portale: {a} oder {b}',
+    'pause.portal': 'Tor: {name}',
     'pause.champions': 'Champions: {list}',
     'pause.count': '{name} ×{n}',
     // Startstufe nach der Barbarenwahl (freigeschaltete NG+-Stufen mit ihrem Erbe)
@@ -1322,7 +1333,7 @@ const I18N = {
     'title.runestoneDeath': 'one return after death',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'BLOOD & CLAW UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'SHATTERED REALMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
     'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
 
@@ -1334,15 +1345,19 @@ const I18N = {
     'changelog.back': 'ESC – Back to main menu',
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
+      ['SHATTERED REALMS', [
+        ['0.9.0', 'Shattered Realms', [
+          'Two gates after every boss: you choose which realm comes next – every pass takes a different road.',
+          'Untrodden realms beckon first, even across New Game+; a bone die opens other portals once per merchant.',
+          'Bosses far from their usual place grow tougher or weaker, and score and gold follow the place.',
+          'Baal’s Dream: one gate lies – look closely on the heartbeat and you will see where it truly leads.',
+        ]],
+      ]],
       ['BLOOD & CLAW', [
         ['0.8.1', 'Rhazka, the Clawbeast', [
           'A fourth fighter: Rhazka and her two steel claws – two cuts per strike, and every one draws blood.',
-          'Frenzy: each combo tier makes her faster, until a blow knocks her back down.',
-          'Rending whirl drills straight across the arena; Raptor dive impales whoever stands where she lands.',
         ]],
-        ['0.8.0', 'Vesh’kar, the Bloodcaller', [
-          'The hexer Vesh’kar: hex marks burst through armour and shields, soul vortex and blood ward hold the horde down.',
-        ]],
+        ['0.8.0', 'Vesh’kar, the Bloodcaller', []],
       ]],
       ['ASHES & DREAMS', [
         ['0.7.9', 'The Crush', []],
@@ -1536,7 +1551,7 @@ const I18N = {
     'biome.cave.sub': 'Goblins and orcs dwell far below',
     'biome.hell': 'THE INFERNAL KEEP',
     'biome.hell.sub': 'Every horror returns – stronger than ever',
-    // Baal's Dream (Nightmare): the realms in a shuffled order
+    // Baal's Dream (Nightmare): realm banners (“Dream of the …”)
     'biome.ruins.dream': 'DREAM OF THE BLOOD RUINS',
     'biome.forest.dream': 'DREAM OF THE BLACKWOOD',
     'biome.swamp.dream': 'DREAM OF THE DEADMIRE',
@@ -1781,6 +1796,7 @@ const I18N = {
     'dev.prop': 'Place arena object',
     'dev.affix': 'Affix to the nearest foe',
     'dev.hero': 'Barbarian',
+    'dev.lie': 'False portal (gates)',
     'dev.close': 'Back',
     'dev.hint': '↑↓ choose  ·  ←→ change  ·  ENTER trigger  ·  {#bindTab} tabs  ·  ESC back',
     'dev.hintPad': '✚↑↓ choose  ·  ✚←→ change  ·  {#start} trigger  ·  {#PadLB} {#PadRB} tabs  ·  {#back} back',
@@ -1795,6 +1811,8 @@ const I18N = {
     'dev.toast.boonMax': '{name} is already at its peak',
     'dev.toast.killed': '{n} foes turned to ash',
     'dev.toast.noWave': 'No wave is raging right now',
+    'dev.toast.noGates': 'No pair of gates is open',
+    'dev.toast.noLie': 'No third realm left for a lie',
     'dev.toast.affix': '{name} bestowed',
     'dev.toast.affixHas': 'The foe already bears {name}',
     'dev.toast.noFoe': 'No foe in sight',
@@ -2259,6 +2277,8 @@ const I18N = {
     'gate.prompt': '{key} – Step through',
     'shop.promptMouse': 'Click – Trade',
     'gate.promptMouse': 'Click – Step through',
+    'gate.reroll': '{@reroll} – bone die: new portals ({n} left)',
+    'gate.lied': 'Baal deceived you – the gate showed another realm',
     'shop.purse': 'Your purse: {n} gold',
     'shop.help': '←→ tabs  ·  ↑↓ / 1–9 choose  ·  ENTER or {@slash} – buy',
     'shop.helpPad': '✚←→ tabs  ·  ✚↑↓ choose  ·  {#start} or {@slash} – buy',
@@ -2294,7 +2314,7 @@ const I18N = {
     'shop.relic.name': 'Blood Relic',
     'shop.relic.desc': 'A withered heart of old power: choose another blood boon at once.',
     'shop.dice.name': 'Bone Die',
-    'shop.dice.desc': 'Cast it during a boon choice ({@reroll}) to draw new gifts. Carry up to {max}.',
+    'shop.dice.desc': 'Cast it during a boon choice ({@reroll}) to draw new gifts – or once per merchant before the gates to open other portals. Carry up to {max}.',
     'shop.warpaint.name': 'War Paint',
     'shop.warpaint.desc': 'Blood and ash upon your skin: until the next merchant you deal {n}% more damage.',
     'shop.warhorn.name': 'War Horn',
@@ -2462,6 +2482,8 @@ const I18N = {
     'pause.diff': 'Difficulty: {diff}',
     'pause.event': 'Omen: {list}',
     'pause.formation': 'Formation: {name}',
+    'pause.portals': 'Portals: {a} or {b}',
+    'pause.portal': 'Gate: {name}',
     'pause.champions': 'Champions: {list}',
     'pause.count': '{name} ×{n}',
     // Starting tier after choosing the barbarian (unlocked NG+ tiers with their legacy)

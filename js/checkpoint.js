@@ -36,8 +36,11 @@ const Checkpoint = {
       mods: JSON.parse(JSON.stringify(p.mods)), maxHp: p.maxHp, hp: p.hp, gear: { ...p.gear },
       potions: p.potions, phoenix: p.phoenix, dice: p.dice, buffs: { ...p.buffs },
       bought: g.merchant ? { ...g.merchant.bought } : {},
-      // Baals Traum: Reichsfolge und fremde Seelen gelten für den ganzen Lauf
+      // Reichsfolge (Pfad + vorläufige Plätze), offenes Portal-Angebot samt Trugportal und Würfel, besuchte Reiche;
+      // Baals Traum: fremde Seelen
       realms: g.realmOrder ? g.realmOrder.slice() : null, souls: g.soulSwap ? { ...g.soulSwap } : null,
+      offer: g.offer ? JSON.parse(JSON.stringify(g.offer)) : null,
+      visited: { ...g.visited }, visitSeq: g.visitSeq,
       gameVersion: GAME_VERSION, date: new Date().toISOString(),
     });
     return true;
@@ -71,7 +74,9 @@ const Checkpoint = {
       ...kit,
       hp: num(s.hp, 1, kit.maxHp),
       buffs: flags(s.buffs, SHOP_IDS), bought: flags(s.bought, SHOP_IDS),
-      realms: validRealms(s.realms) ? s.realms.slice() : null, souls: validSouls(s.souls),
+      // ältere Runensteine: ohne Reichsfolge die gewohnte (der Pfad bis hierher war ohnehin fest)
+      realms: validRealms(s.realms) ? s.realms.slice() : REALM_IDS.slice(), souls: validSouls(s.souls),
+      offer: validOffer(s.offer), visited: validVisited(s.visited), visitSeq: Math.floor(num(s.visitSeq, 0, 0)),
     };
   },
 
@@ -139,9 +144,13 @@ const Checkpoint = {
     p.hp = p.hpLag = Math.min(p.maxHp, s.hp);
     g.gold = s.gold;
     g.biome = g.nextBiome = s.biome;
-    // Baals Traum: gesicherte Reichsfolge und Seelen; fehlen sie (älterer Runenstein), wird neu gewürfelt
+    // Reichsfolge, Portal-Angebot (summonMerchant übernimmt es, sofern es noch passt) und Besuche;
+    // Baals Traum: Seelen – fehlen sie (älterer Runenstein), wird neu gewürfelt
     rollDream();
-    if (g.realmOrder && s.realms) g.realmOrder = s.realms;
+    g.realmOrder = s.realms;
+    g.offer = s.offer;
+    g.visited = s.visited;
+    g.visitSeq = Math.max(s.visitSeq, ...Object.values(s.visited), 0);
     if (g.soulSwap && s.souls) g.soulSwap = s.souls;
     Render.prepare(s.biome);
     g.stage = 'after';
@@ -156,6 +165,22 @@ const Checkpoint = {
     return true;
   },
 };
+
+// Portal-Angebot des Runensteins prüfen (summonMerchant prüft zusätzlich, ob es zum Platz passt); ungültig → null
+function validOffer(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.list)) return null;
+  const ns = Math.floor(o.ns);
+  const list = o.list.filter((id) => BIOME[id]);
+  if (!(ns >= 0 && ns <= 4) || !list.length || list.length > 2 || list.length !== o.list.length || new Set(list).size !== list.length) return null;
+  const lie = o.lie && typeof o.lie === 'object' && (o.lie.i === 0 || o.lie.i === 1) && o.lie.i < list.length
+    && MID_REALMS.includes(o.lie.to) && !list.includes(o.lie.to) ? { i: o.lie.i, to: o.lie.to } : null;
+  return { ns, list, lie, rerolled: o.rerolled === true };
+}
+function validVisited(v) {
+  const out = {};
+  if (v && typeof v === 'object') for (const id of MID_REALMS) if (Number.isFinite(v[id]) && v[id] > 0) out[id] = Math.floor(v[id]);
+  return out;
+}
 
 // Runenstein nach einem Boss setzen, mit Hinweis auf die beiden Ladungen
 function setRunestone() {

@@ -357,6 +357,47 @@ const Render = (() => {
     return (portraits[id] = P.cv);
   }
 
+  // Portal-Plakette: Bildnis des Bosses als schwarze Silhouette mit Rand in der Reichsfarbe (~44 px hoch)
+  const silhouettes = {};
+  function bossSilhouette(id) {
+    if (silhouettes[id]) return silhouettes[id];
+    const P = bossPortrait(id);
+    const k = Math.min(44 / P.height, 72 / P.width);
+    const w = Math.max(1, Math.round(P.width * k)), h = Math.max(1, Math.round(P.height * k));
+    const ink = mkCanvas(w, h, true);
+    ink.c.drawImage(P, 0, 0, w, h);
+    ink.c.globalCompositeOperation = 'source-in';
+    ink.c.fillStyle = '#08040c';
+    ink.c.fillRect(0, 0, w, h);
+    const S = mkCanvas(w + 2, h + 2, true);
+    for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) S.c.drawImage(P, dx, dy, w, h);
+    S.c.globalCompositeOperation = 'source-in';
+    S.c.fillStyle = BIOME[id].light.spark.colors[0];
+    S.c.fillRect(0, 0, w + 2, h + 2);
+    S.c.globalCompositeOperation = 'source-over';
+    S.c.drawImage(ink.cv, 1, 1);
+    return (silhouettes[id] = S.cv);
+  }
+
+  // Plakette über einem Tor: Reichsname (höchstens zwei Zeilen, festes Raster), darunter die Boss-Silhouette
+  const PLAQUE = { w: 168, sil: GROUND_Y - 184, silH: 46, line: 14 };
+  const plaqueWarned = {};
+  function drawPlaque(c, g, t, o) {
+    const shake = gateLieFlick(g, o) ? (Math.floor(t * 30) % 2 ? 1 : -1) : 0;   // Trugportal: die Plakette zittert
+    const x = o.x + shake, B = BIOME[o.biome];
+    let lines = wrapLines(c, tr('biome.' + o.biome), PLAQUE.w, 1);
+    if (lines.length > 2) {
+      const key = Lang.current + ':' + o.biome;
+      if (!plaqueWarned[key]) { plaqueWarned[key] = true; console.warn('[portal] biome.' + o.biome + ' braucht ' + lines.length + ' Zeilen – höchstens 2 passen auf die Plakette'); }
+      lines = lines.slice(0, 2);
+    }
+    const S = bossSilhouette(o.biome);
+    c.drawImage(S, snap(x - S.width / 2), PLAQUE.sil - S.height);
+    const base = PLAQUE.sil - PLAQUE.silH - 8;              // unterste Namenszeile, immer gleich hoch
+    lines.forEach((l, k) => text(c, l, x, base - (lines.length - 1 - k) * PLAQUE.line, { scale: 1, color: B.light.spark.colors[0], glow: '#2a0a2a' }));
+    return base - (lines.length - 1) * PLAQUE.line - 20;   // Höhe für die Aufforderung darüber
+  }
+
   // nie bekämpfter Boss (Statistik): Bildnis grob verpixelt und fast schwarz verschleiert
   const veiled = {};
   function bossPortraitVeiled(id) {
@@ -804,19 +845,30 @@ const Render = (() => {
     }
   }
 
+  // Trugportal: kurz nach jedem Herzschlag flackert die Vorschau in das wahre Ziel
+  const gateLieFlick = (g, o) => o.to !== o.biome && tierBeat(g.time) < GATE.lieBeat;
+
   function drawGate(c, g, t) {
-    const gt = g.gate;
-    if (!gt) return;
+    const G = g.gate;
+    if (!G) return;
+    G.list.forEach((o, i) => drawPortal(c, g, t, G, o, i));
+  }
+
+  // ein Tor der Portalwahl: o = { x, biome (gezeigt), to (Ziel) }
+  function drawPortal(c, g, t, G, o, i) {
+    const enter = G.state === 'enter' && i === G.sel;
+    const gt = { x: o.x, state: G.state === 'enter' && !enter ? 'idle' : G.state, t: G.t };
     const s = gateScale(gt);
     if (s <= 0) return;
     const rx = Math.max(1, Math.round(GATE_RX * s)), ry = Math.max(1, Math.round(GATE_RY * s));
     const gx = Math.round(gt.x / 2) + worldOX, foot = GROUND_Y / 2 + worldOY;
     const cy = foot - ry - 1;
-    const B = BIOME[gt.biome], lb = Lb[gt.biome];
+    const view = gateLieFlick(g, o) ? o.to : o.biome;
+    const B = BIOME[view], lb = Lb[view];
     const light = B.light.stops[0][1];
 
     // Licht des Zielabschnitts fällt in die Arena (hinter dem Tor, damit die Vorschau klar bleibt)
-    if (lb) glow(c, lb.light[0], gt.x, GROUND_Y - 80, 260 * s, 260 * s, gt.state === 'enter' ? 1 : 0.6);
+    if (lb) glow(c, lb.light[0], gt.x, GROUND_Y - 80, 260 * s, 260 * s, enter ? 1 : 0.6);
 
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -877,7 +929,7 @@ const Render = (() => {
     }
 
     // Durchschreiten: das Innere glüht weiß auf
-    if (gt.state === 'enter') {
+    if (enter) {
       c.globalAlpha = stepA(clamp(gt.t / 0.7, 0, 1));
       c.fillStyle = '#fff6e0';
       ovalRows(cy, rx, ry, (y, hw) => c.fillRect(gx - hw, y, hw * 2, 1));
@@ -3090,8 +3142,14 @@ const Render = (() => {
   // Lage der Welle fürs Pausemenü: Omen, Formation, Affixe der Champions im Feld (mit Anzahl)
   function pauseInfo(c, g) {
     const rows = [];
-    if (g.stage !== 'wave' || g.boss || g.gate || !(g.wave > 0)) return rows;
     const add = (str, col) => { for (const l of wrapLines(c, str, 520, 1)) rows.push([l, col]); };
+    // Abschnittsende: wohin die Tore führen (wie sie sich zeigen – ein Trugportal verrät sich hier nicht)
+    if (g.gate && g.gate.list.length) {
+      const names = g.gate.list.map((o) => tr('biome.' + o.biome));
+      add(names.length > 1 ? tr('pause.portals', { a: names[0], b: names[1] }) : tr('pause.portal', { name: names[0] }), '#ffd34a');
+      return rows;
+    }
+    if (g.stage !== 'wave' || g.boss || !(g.wave > 0)) return rows;
     if (g.event) add(tr('pause.event', { list: eventIds(g).map((id) => tr('event.' + id)).join(' + ') }), EVENT_COLOR);
     if (g.form && g.form.id !== 'trickle') add(tr('pause.formation', { name: tr('formation.' + g.form.id) }), '#c8a0e8');
     const n = {};
@@ -5063,14 +5121,20 @@ const Render = (() => {
       const key = keyCaps(screen, ['interact'])[0];
       if (overM || blink(t, 1.6, 0.8)) text(screen, tr(overM ? 'shop.promptMouse' : 'shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, prompt);
     } else if (overM) text(screen, tr('shop.promptMouse'), g.merchant.x, GROUND_Y - 132, prompt);
-    // Tor: Ziel immer lesbar, Aufforderung nur direkt davor
+    // Tore: Plakette (Reich und Boss) immer lesbar, Aufforderung nur direkt davor bzw. unter dem Mauszeiger
     if ((g.state === 'PLAYING' || g.state === 'PAUSED' || g.state === 'STATUS') && g.gate && g.gate.state !== 'enter') {
-      const gt = g.gate;
-      if (overG) glow(screen, L.lanternGlow, gt.x, GROUND_Y - 84, 260, 300, 0.45 + 0.15 * Math.sin(t * 6));
-      text(screen, tr('biome.' + gt.biome), gt.x, GROUND_Y - 186, { scale: 1, color: BIOME[gt.biome].light.spark.colors[0], glow: '#2a0a2a' });
-      if (overG) text(screen, tr('gate.promptMouse'), gt.x, GROUND_Y - 206, prompt);
-      else if (live && gateNear() && blink(t, 1.6, 0.8)) {
-        text(screen, tr('gate.prompt', { key: keyCaps(screen, ['interact'])[0] }), gt.x, GROUND_Y - 206, prompt);
+      const G = g.gate, near = live ? gateNear() : -1;
+      G.list.forEach((o, i) => {
+        const over = overG && overG.i === i;
+        if (over) glow(screen, L.lanternGlow, o.x, GROUND_Y - 84, 260, 300, 0.45 + 0.15 * Math.sin(t * 6));
+        const py = drawPlaque(screen, g, t, o);
+        if (over) text(screen, tr('gate.promptMouse'), o.x, py, prompt);
+        else if (near === i && blink(t, 1.6, 0.8)) text(screen, tr('gate.prompt', { key: keyCaps(screen, ['interact'])[0] }), o.x, py, prompt);
+      });
+      // Knochenwürfel: neue Portale (einmal je Händler)
+      if (G.state === 'idle' && g.player.dice > 0 && gateRerollable()) {
+        const mx = (G.list[0].x + G.list[1].x) / 2;
+        text(screen, tr('gate.reroll', { n: fmtInt(g.player.dice) }), mx, GROUND_Y + 30, { scale: 1, color: '#e8e0c8', glow: '#2a0a2a' });
       }
     }
     drawTexts(screen, g);
@@ -5082,7 +5146,7 @@ const Render = (() => {
     if (g.state === 'PLAYING' && g.gate) {
       const cx = view.camX - view.shx * 2;
       if (g.merchant && g.merchant.state === 'idle') Hits.add('merchant', 0, g.merchant.x - cx - 42, GROUND_Y - 128, 84, 134);
-      if (g.gate.state === 'idle') Hits.add('gate', 0, g.gate.x - cx - 52, GROUND_Y - 176, 104, 182);
+      if (g.gate.state === 'idle') g.gate.list.forEach((o, i) => Hits.add('gate', i, o.x - cx - 52, GROUND_Y - 176, 104, 182));
     }
     const fromPause = g.optionsFrom === 'PAUSED';
     switch (g.state) {

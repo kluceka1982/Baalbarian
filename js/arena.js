@@ -57,8 +57,9 @@ function rollProps(n, g) {
   } else {
     if (n < PROP.from) return [];
     const b = biomeFor(n).id;
-    // Höllengemäuer: die Lavaspalte und dazu Objekte der früheren Reiche (wie die Gegner dort)
-    if (b === 'hell') ids = ['fissure', ...Array.from({ length: k }, () => pick(['column', 'thorns', 'quicksand', 'keg']))];
+    // Höllengemäuer: die Lavaspalte und dazu Objekte der früheren Reiche dieses Durchgangs (wie die Gegner dort)
+    const earlier = realmOrder().slice(0, -1).map((id) => PROP_REALM[id]).filter(Boolean);
+    if (b === 'hell') ids = ['fissure', ...Array.from({ length: k }, () => pick(earlier))];
     else ids = Array.from({ length: k }, () => PROP_REALM[b] || 'column');
   }
   const p = g.player, out = [];
