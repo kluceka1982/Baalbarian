@@ -26,8 +26,8 @@ const Hits = {
     }
     return null;
   },
-  // Zeiger wurde auf eine Fläche bewegt
-  hover(kind) { return Input.mouse.moved ? this.at(kind) : null; },
+  // Zeiger wurde auf eine Fläche bewegt (Touch: kein Zeiger, nur Antippen zählt)
+  hover(kind) { return Input.mouse.moved && !Controls.touchView() ? this.at(kind) : null; },
   // Linksklick auf eine Fläche
   click(kind) { return Input.wasPressed(['Mouse0']) ? this.at(kind) : null; },
 };
@@ -107,6 +107,8 @@ function updateChangelog(dt) {
   const dir = held(KEYS.menuUp) ? -1 : held(KEYS.menuDown) ? 1 : 0;
   g.changelogHold = dir ? (g.changelogHold || 0) + dt : 0;
   if (!d && dir && g.changelogHold > 0.35) d = dir * 360 * dt;
+  if (Touch.dragging()) d -= Touch.takeDrag();   // Touch: mit dem Finger schieben
+  else Touch.takeDrag();
   if (d) g.changelogTop = clamp((g.changelogTop || 0) + d, 0, g.changelogMax || 0);
 }
 
@@ -168,7 +170,8 @@ const MENUS = {
       toggle('sound', () => onOff(!Sfx.muted), toggleMute),
       toggle('lang', () => tr('lang.name'), toggleLang),
       toggle('crt', () => onOff(g.crt), toggleCrt),
-      toggle('fullscreen', () => onOff(FullScreen.active()), toggleFullscreen),
+      // ohne Fullscreen-API (z. B. iPhone) entfällt der Eintrag
+      ...(FullScreen.available() ? [toggle('fullscreen', () => onOff(FullScreen.active()), toggleFullscreen)] : []),
       toggle('mode', () => tr('mode.' + Controls.mode), toggleControlMode),
       toggle('rumble', () => onOff(Pad.rumbleOn), toggleRumble),
       { id: 'bindings', label: () => tr('opt.bindings'), act: () => { Sfx.select(); openBindings('OPTIONS'); } },

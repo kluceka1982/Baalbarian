@@ -2307,15 +2307,16 @@ const Render = (() => {
       text(c, tr('hero.' + heroId(p.hero) + '.hudWhirl'), x - 2, iy + 34, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
     }
 
-    // Punkte & Combo
-    text(c, fmt(g.score), VIEW_W - 22, 46, { scale: 3, align: 'right', color: ['#fff6dc', '#fff0c8', '#f3e2bc', '#e8d0a0', '#d8b880', '#c8a068', '#b08850'], shadow: '#3a1a10' });
+    // Punkte & Combo (Touch: links neben dem Pause-Knopf)
+    const rx = Controls.touchView() ? VIEW_W - 66 : VIEW_W - 22;
+    text(c, fmt(g.score), rx, 46, { scale: 3, align: 'right', color: ['#fff6dc', '#fff0c8', '#f3e2bc', '#e8d0a0', '#d8b880', '#c8a068', '#b08850'], shadow: '#3a1a10' });
     const mult = comboMult(g);
     if (g.comboHits > 0) {
       const mc = mult >= 3.5 ? '#ff4a3a' : mult >= 2.5 ? '#ff9a3a' : mult >= 1.5 ? '#ffd34a' : '#c8b8a0';
-      text(c, tr('hud.combo', { m: fmtDec1(mult) }), VIEW_W - 22, 74, { scale: mult >= 2.5 ? 3 : 2, align: 'right', color: mc });
-      text(c, tr('hud.hits', { n: fmtInt(g.comboHits) }), VIEW_W - 22, 92, { scale: 1, align: 'right', color: '#9a8fa0' });
+      text(c, tr('hud.combo', { m: fmtDec1(mult) }), rx, 74, { scale: mult >= 2.5 ? 3 : 2, align: 'right', color: mc });
+      text(c, tr('hud.hits', { n: fmtInt(g.comboHits) }), rx, 92, { scale: 1, align: 'right', color: '#9a8fa0' });
     }
-    if (g.highscore > 0) text(c, tr('hud.record', { score: fmt(g.highscore) }), VIEW_W - 22, g.comboHits > 0 ? 108 : 66, { scale: 1, align: 'right', color: '#8a7f90' });
+    if (g.highscore > 0) text(c, tr('hud.record', { score: fmt(g.highscore) }), rx, g.comboHits > 0 ? 108 : 66, { scale: 1, align: 'right', color: '#8a7f90' });
 
     // Welle bzw. Bosskampf, dazu die New-Game+-Stufe
     const bossOn = g.stage === 'boss' && g.boss;
@@ -2348,8 +2349,9 @@ const Render = (() => {
   // gleitet sie darüber.
   function drawBossBar(c, g, t) {
     const b = g.boss;
-    const stripA = g.state === 'PLAYING' ? (g.showHelp ? 1 : clamp(g.hintT, 0, 1)) : 0;
-    const w = 640, h = 16, x = (VIEW_W - w) / 2, y = snap(lerp(VIEW_H - 36, VIEW_H - 66, stripA));
+    const touch = Controls.touchView();
+    const stripA = g.state === 'PLAYING' && !touch ? (g.showHelp ? 1 : clamp(g.hintT, 0, 1)) : 0;
+    const w = touch ? 380 : 640, h = 16, x = (VIEW_W - w) / 2, y = snap(lerp(VIEW_H - 36, VIEW_H - 66, stripA));
     const appear = b.mode === 'intro' ? clamp(1 - b.t / BOSS.intro, 0, 1) : 1;
     const fade = b.dead ? clamp(1 - b.dieT / 1.2, 0, 1) : 1;
     c.save();
@@ -2824,7 +2826,8 @@ const Render = (() => {
       for (const q of keyCaps(c, ids, true, 104)) kx += drawKey(c, q, kx, y) + 4;
       const tx = x + 110;
       const lw = text(c, label, tx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
-      if (ids[0] === 'pause' && Controls.padView()) sub = tr('controls.pauseSubPad');
+      if (ids[0] === 'pause' && Controls.touchView()) sub = tr('controls.pauseSubTouch');
+      else if (ids[0] === 'pause' && Controls.padView()) sub = tr('controls.pauseSubPad');
       else if (sub) sub = fillKeys(sub);   // tr() löst verschachtelte Listen nicht auf
       if (sub) text(c, '– ' + sub, tx + lw + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: '#a89fae' });
       y += rowH;
@@ -3246,9 +3249,10 @@ const Render = (() => {
     }
     text(c, hint('boon.help'), VIEW_W / 2, y0 + ch + 40, { scale: 1, color: '#c8b8a0' });
     if (p.dice > 0) {
-      const lw = measure(c, tr('boon.reroll', { n: fmtInt(p.dice) }), 1);
+      const lw = measure(c, hint('boon.reroll', { n: fmtInt(p.dice) }), 1);
       icon(c, 'dice', VIEW_W / 2 - lw / 2 - 14, y0 + ch + 61, 2);
-      text(c, tr('boon.reroll', { n: fmtInt(p.dice) }), VIEW_W / 2 + 4, y0 + ch + 62, { scale: 1, color: '#e8e0c8', baseline: 'middle' });
+      text(c, hint('boon.reroll', { n: fmtInt(p.dice) }), VIEW_W / 2 + 4, y0 + ch + 62, { scale: 1, color: '#e8e0c8', baseline: 'middle' });
+      Hits.add('boonDice', 0, VIEW_W / 2 - lw / 2 - 30, y0 + ch + 48, lw + 44, 28);
     }
   }
 
@@ -3749,10 +3753,13 @@ const Render = (() => {
     cr.len = y - y0 + VIEW_H * 0.45;
 
     // Bedienhinweis oben, solange dort noch kein Text rollt
-    if (g.stateT < 7) {
-      c.save(); c.globalAlpha = stepA(clamp(7 - g.stateT, 0, 1));
-      text(c, hint('credits.hint'), VIEW_W - 20, 22, { scale: 1, align: 'right', color: '#8a7f90' });
+    // Touch: der Hinweis bleibt als Überspringen-Fläche stehen
+    const touch = Controls.touchView();
+    if (g.stateT < 7 || touch) {
+      c.save(); c.globalAlpha = stepA(touch ? 0.8 : clamp(7 - g.stateT, 0, 1));
+      const hw = text(c, hint('credits.hint'), VIEW_W - 20, 22, { scale: 1, align: 'right', color: '#8a7f90' });
       c.restore();
+      if (touch) Hits.add('creditsSkip', 0, VIEW_W - 32 - hw, 4, hw + 32, 34);
     }
   }
 
@@ -3826,7 +3833,8 @@ const Render = (() => {
       fill(c, cx, cy - 8, 8, 16, '#ffd9a0');
     }
     if (pick) {
-      drawNamePicker(c, g.entry.cur, bx, by + bh + 8, bw);
+      const gw = Controls.touchView() ? 640 : bw;   // Touch: breitere Kästchen für Finger
+      drawNamePicker(c, g.entry.cur, VIEW_W / 2 - gw / 2, by + bh + 8, gw);
       text(c, hint('over.nameHint'), VIEW_W / 2, 520, { scale: 1, color: '#c8b8a0' });
     } else if (active) {
       text(c, hint('over.nameHint'), VIEW_W / 2, by + bh + 26, { scale: 1, color: '#c8b8a0' });
@@ -3841,6 +3849,7 @@ const Render = (() => {
       row.forEach((cell, i) => {
         const x = snap(x0 + i * cw), cwi = snap(x0 + (i + 1) * cw) - x - gap;
         const on = r === cur.r && i === cur.c;
+        Hits.add('nameGrid', r * 100 + i, x, y, cwi + gap, ch + gap, { r, c: i });
         fill(c, x, y, cwi, ch, on ? '#3e2014' : '#1e1628');
         if (on) frame(c, x - 1, y - 1, cwi + 2, ch + 2, '#ffc070', '#8a4a18');
         const special = cell.length > 1;
@@ -3907,8 +3916,8 @@ const Render = (() => {
     });
 
     drawLinks(c, 'scoreLinks', [
-      { id: 'export', label: tr('scores.export') },
-      { id: 'import', label: tr('scores.import') },
+      { id: 'export', label: hint('scores.export') },
+      { id: 'import', label: hint('scores.import') },
       { id: 'back', label: hint('scores.back') },
     ], py + ph - 34);
   }
@@ -3937,8 +3946,8 @@ const Render = (() => {
     if (S.legacy) text(c, tr('stats.since', { date: fmtDate(S.since) }), VIEW_W / 2, py + ph - 58, { scale: 1, color: '#7a6f80' });
     text(c, hint('stats.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
     drawLinks(c, 'statsLinks', [
-      { id: 'export', label: tr('scores.export') },
-      { id: 'import', label: tr('scores.import') },
+      { id: 'export', label: hint('scores.export') },
+      { id: 'import', label: hint('scores.import') },
       { id: 'back', label: hint('stats.back') },
     ], py + ph - 19);
   }
@@ -4790,6 +4799,12 @@ const Render = (() => {
     text(c, hint('story.hint'), VIEW_W / 2, VIEW_H - 14, { scale: 1, color: '#6a6070' });
     c.restore();
     Hits.add('story', 0, 0, 0, VIEW_W, VIEW_H);
+    // Touch: Überspringen als eigene Fläche unten rechts (liegt über der Weiter-Fläche)
+    if (Controls.touchView()) {
+      const sk = tr('story.skipTouch'), sw = measure(c, sk, 1);
+      text(c, sk, VIEW_W - 24, VIEW_H - 14, { scale: 1, align: 'right', color: '#a89fae' });
+      Hits.add('storySkip', 0, VIEW_W - 36 - sw, VIEW_H - 34, sw + 36, 34);
+    }
   }
 
   function draw(g, screen) {
@@ -4808,6 +4823,7 @@ const Render = (() => {
       Hits.clear();
       if (g.state === 'WAKE') drawWake(screen, g, t);
       else drawIntro(screen, g, t);
+      if (Touch.portrait()) drawRotate(screen, t);
       drawCrt(screen, g);
       return;
     }
@@ -4856,12 +4872,13 @@ const Render = (() => {
     drawBossOverlay(screen, g, t);
     // Händler und Tor: Aufforderung direkt davor; unter dem Mauszeiger leuchten sie und nennen den Klick
     const live = g.state === 'PLAYING' && !g.player.dead;
-    const overM = live && g.sectionMouse && Hits.at('merchant'), overG = live && g.sectionMouse && Hits.at('gate');
+    const pointer = live && g.sectionMouse && !Controls.touchView();   // Touch: kein Zeiger, der leuchten lässt
+    const overM = pointer && Hits.at('merchant'), overG = pointer && Hits.at('gate');
     const prompt = { scale: 2, color: '#ffd9a0', glow: '#7a2a08' };
     if (overM && g.merchant) glow(screen, L.lanternGlow, g.merchant.x, GROUND_Y - 60, 220, 220, 0.55 + 0.15 * Math.sin(t * 6));
     if (live && g.merchant && merchantNear()) {
       const key = keyCaps(screen, ['interact'])[0];
-      if (overM || blink(t, 1.6, 0.8)) text(screen, tr(overM ? 'shop.promptMouse' : 'shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, prompt);
+      if (overM || blink(t, 1.6, 0.8)) text(screen, tr(overM ? 'shop.promptMouse' : Controls.touchView() ? 'shop.promptTouch' : 'shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, prompt);
     } else if (overM) text(screen, tr('shop.promptMouse'), g.merchant.x, GROUND_Y - 132, prompt);
     // Tor: Ziel immer lesbar, Aufforderung nur direkt davor
     if ((g.state === 'PLAYING' || g.state === 'PAUSED' || g.state === 'STATUS') && g.gate && g.gate.state !== 'enter') {
@@ -4870,7 +4887,7 @@ const Render = (() => {
       text(screen, tr('biome.' + gt.biome), gt.x, GROUND_Y - 186, { scale: 1, color: BIOME[gt.biome].light.spark.colors[0], glow: '#2a0a2a' });
       if (overG) text(screen, tr('gate.promptMouse'), gt.x, GROUND_Y - 206, prompt);
       else if (live && gateNear() && blink(t, 1.6, 0.8)) {
-        text(screen, tr('gate.prompt', { key: keyCaps(screen, ['interact'])[0] }), gt.x, GROUND_Y - 206, prompt);
+        text(screen, tr(Controls.touchView() ? 'gate.promptTouch' : 'gate.prompt', { key: keyCaps(screen, ['interact'])[0] }), gt.x, GROUND_Y - 206, prompt);
       }
     }
     drawTexts(screen, g);
@@ -4901,7 +4918,8 @@ const Render = (() => {
       case 'PLAYING':
         drawHUD(screen, g, t);
         if (g.banners.length) drawBanner(screen, g.banners[0]);
-        drawStrip(screen, VIEW_H - 24, g.showHelp ? 1 : clamp(g.hintT, 0, 1));
+        if (Controls.touchView()) drawTouchControls(screen, g, t);
+        else drawStrip(screen, VIEW_H - 24, g.showHelp ? 1 : clamp(g.hintT, 0, 1));
         break;
       case 'PAUSED':
         drawHUD(screen, g, t);
@@ -4955,16 +4973,94 @@ const Render = (() => {
 
     if (g.toast) {
       screen.save(); screen.globalAlpha = stepA(g.toast.t * 2);
-      // über der Tastenleiste, falls diese sichtbar ist
-      const stripOn = g.state === 'PLAYING' && (g.showHelp || g.hintT > 0);
-      text(screen, g.toast.text, VIEW_W - 20, stripOn ? VIEW_H - 62 : VIEW_H - 20, { scale: 1, align: 'right', color: '#d8c8b0' });
+      // über der Tastenleiste, falls diese sichtbar ist; bei Touch-Knöpfen oben rechts unter den Punkten
+      const touchOn = Controls.touchView() && g.state === 'PLAYING';
+      const stripOn = g.state === 'PLAYING' && !touchOn && (g.showHelp || g.hintT > 0);
+      text(screen, g.toast.text, touchOn ? VIEW_W - 22 : VIEW_W - 20, touchOn ? 132 : stripOn ? VIEW_H - 62 : VIEW_H - 20, { scale: 1, align: 'right', color: '#d8c8b0' });
       screen.restore();
     }
 
     // Developer-Modus: Bilder je Sekunde oben rechts über allem
     if (Dev.fps) text(screen, tr('dev.fpsShow', { n: fmtInt(Dev.fpsVal) }), VIEW_W - 12, 12, { scale: 1, align: 'right', color: '#7ad0c8' });
 
+    if (Touch.portrait()) drawRotate(screen, t);
     drawCrt(screen, g);
+  }
+
+  // Handy hochkant: Bitte ums Drehen über allem (der Kampf ist pausiert, Eingaben ruhen)
+  function drawRotate(c, t) {
+    overlay(c, '#040306');
+    // Gerät, das sich in die Waagerechte neigt
+    // groß, denn hochkant ist das 16:9-Bild nur ein schmaler Streifen
+    const q = (Math.sin(t * 2.2) + 1) / 2, cx = VIEW_W / 2, cy = 170;
+    const pw = snap(lerp(110, 200, q)), ph = snap(lerp(200, 110, q));
+    fill(c, cx - pw / 2 - 6, cy - ph / 2 - 6, pw + 12, ph + 12, '#b08a50');
+    fill(c, cx - pw / 2, cy - ph / 2, pw, ph, '#1e1628');
+    fill(c, cx - pw / 2 + 8, cy - ph / 2 + 8, pw - 16, ph - 16, '#3a1010');
+    text(c, tr('rotate.title'), cx, 350, { scale: 5, color: LOGO, glow: '#6a0a0a' });
+    text(c, tr('rotate.sub'), cx, 420, { scale: 3, color: '#c8b8a0' });
+  }
+
+  /* ---------- Touch-Steuerung (js/touch.js) ----------
+     Halbtransparente Knöpfe unten rechts, Pause oben rechts, links der schwebende Stick
+     (ohne Finger als blasser Ring an seiner Ruheposition). Gedrückte Knöpfe leuchten. */
+  function touchDisc(c, x, y, r, rim, face, alpha) {
+    c.save();
+    c.globalAlpha = alpha;
+    pixEllipse(c, x, y, r + 2, r + 2, INK);
+    pixEllipse(c, x, y, r, r, rim);
+    pixEllipse(c, x, y, r - 4, r - 4, face);
+    c.restore();
+  }
+  function drawTouchControls(c, g, t) {
+    const p = g.player;
+    if (p.dead) return;
+    // Stick
+    const s = Touch.stick, R = TOUCH.stickR;
+    const ox = s ? s.ox : TOUCH.stickHome.x, oy = s ? s.oy : TOUCH.stickHome.y;
+    touchDisc(c, ox, oy, R + 8, s ? '#b08a50' : '#6a5a48', '#140e1a', s ? 0.5 : 0.22);
+    const arrows = [['TouchLeft', '←', -1, 0], ['TouchRight', '→', 1, 0], ['TouchUp', '↑', 0, -1], ['TouchDown', '↓', 0, 1]];
+    c.save();
+    for (const [code, a, ax, ay] of arrows) {
+      const lit = Touch.dirs.has(code);
+      c.globalAlpha = lit ? 1 : s ? 0.6 : 0.3;
+      text(c, a, ox + ax * (R - 6), oy + ay * (R - 6), { scale: 2, baseline: 'middle', color: lit ? '#ffd34a' : '#c8b8a0' });
+    }
+    c.restore();
+    let kx = ox, ky = oy;
+    if (s) {
+      const dx = s.x - ox, dy = s.y - oy, d = Math.hypot(dx, dy), m = d > R ? R / d : 1;
+      kx = ox + dx * m; ky = oy + dy * m;
+    }
+    touchDisc(c, kx, ky, 26, s ? '#ffc070' : '#8a7a60', s ? '#5a2a14' : '#2a2030', s ? 0.85 : 0.3);
+
+    // Knöpfe
+    for (const b of TOUCH.buttons) {
+      if (!Touch.visible(b)) continue;
+      const on = Touch.held.has(TOUCH_BINDINGS[b.id][0]);
+      let ready = true, rim = '#b08a50';
+      if (b.id === 'special') {
+        ready = p.energy >= ENERGY.max;
+        rim = ready ? (blink(t, 2, 0.5) ? '#ffd34a' : '#ffa830') : '#5a4a3a';
+      } else if (b.id === 'potion') {
+        ready = p.potions > 0;
+        if (!ready) rim = '#5a4a3a';
+      } else if (b.id === 'interact') rim = blink(t, 1.6, 0.6) ? '#ffd34a' : '#d8a050';
+      touchDisc(c, b.x, b.y, b.r, on ? '#fff0c0' : rim, on ? '#6a3014' : '#1e1628', on ? 0.85 : ready ? 0.5 : 0.28);
+      c.save();
+      c.globalAlpha = on ? 1 : ready ? 0.9 : 0.45;
+      const col = on ? '#fff0c0' : b.id === 'special' && ready ? '#ffd34a' : '#e8d8b8';
+      if (b.id === 'pause') {
+        fill(c, b.x - 7, b.y - 8, 4, 16, col);
+        fill(c, b.x + 3, b.y - 8, 4, 16, col);
+      } else {
+        const label = b.id === 'interact' ? tr(merchantNear() ? 'touch.trade' : 'touch.gate') : Controls.label(TOUCH_BINDINGS[b.id][0]);
+        const sc = b.r >= 40 && measure(c, label, 2) <= b.r * 2 - 18 ? 2 : 1;
+        text(c, label, b.x, b.y + (b.id === 'potion' ? -4 : 0), { scale: sc, baseline: 'middle', color: col });
+        if (b.id === 'potion') text(c, '×' + fmtInt(p.potions), b.x, b.y + 10, { scale: 1, baseline: 'middle', color: ready ? '#ff8a6a' : '#8a7f70' });
+      }
+      c.restore();
+    }
   }
 
   // Röhren-Filter: Scanlines + Randabdunklung

@@ -53,7 +53,7 @@ function updateCredits(dt) {
   if (!c) return;
   const hold = Input.down.has('Enter') || Input.down.has('Space') || Controls.down('slash') || Input.isDown(['Mouse0', 'PadA']);
   c.t += dt * (hold && g.stateT > 0.5 ? CREDITS.fast : 1);
-  const skip = g.stateT > CREDITS.skipAfter && Input.wasPressed(KEYS.back);
+  const skip = g.stateT > CREDITS.skipAfter && (Input.wasPressed(KEYS.back) || Hits.click('creditsSkip'));
   if (skip || c.t * CREDITS.speed > c.len + VIEW_H) finishCredits();
 }
 

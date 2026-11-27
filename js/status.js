@@ -150,6 +150,7 @@ function updateStatus() {
   if (click) g.statusSel = g.statusTop + click.i;
   if (navPressed('Up') || Input.wasPressed(['WheelUp'])) { g.statusSel = (g.statusSel + n - 1) % n; Sfx.select(); }
   else if (navPressed('Down') || Input.wasPressed(['WheelDown'])) { g.statusSel = (g.statusSel + 1) % n; Sfx.select(); }
+  touchScroll('statusSel', 'statusTop', n, STATUS_ROWS, 30);
   g.statusTop = clamp(g.statusTop, g.statusSel - STATUS_ROWS + 1, g.statusSel);
   g.statusTop = clamp(g.statusTop, 0, Math.max(0, n - STATUS_ROWS));
 }

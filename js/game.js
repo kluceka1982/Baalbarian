@@ -277,10 +277,25 @@ function selectHero(i) {
   Sfx.select();
 }
 
+// Touch: ohne Zeiger keine Vorschau – das erste Antippen wählt, erst ein zweites auf dieselbe Karte bestätigt
+const tapPreview = (click, cur) => !!click && Controls.touchView() && click.i !== cur;
+
+// Touch: Liste mit dem Finger schieben (Zeilenhöhe rowH); die Auswahl bleibt im sichtbaren Bereich
+function touchScroll(selKey, topKey, n, rows, rowH) {
+  if (!Touch.dragging()) { g.dragAcc = 0; Touch.takeDrag(); return; }
+  g.dragAcc = (g.dragAcc || 0) - Touch.takeDrag();   // Finger nach oben = Liste rückt nach
+  let moved = false;
+  for (; g.dragAcc >= rowH; g.dragAcc -= rowH) if (g[topKey] < n - rows) { g[topKey]++; moved = true; }
+  for (; g.dragAcc <= -rowH; g.dragAcc += rowH) if (g[topKey] > 0) { g[topKey]--; moved = true; }
+  if (moved) g[selKey] = clamp(g[selKey], g[topKey], g[topKey] + rows - 1);
+}
+
 function updateSelect() {
   const i = HERO_IDS.indexOf(g.player.hero);
-  const hov = Hits.hover('hero'), click = Hits.click('hero');
+  const hov = Hits.hover('hero');
+  let click = Hits.click('hero');
   if (hov) selectHero(hov.i);
+  if (tapPreview(click, i)) { selectHero(click.i); Sfx.select(); click = null; }
   if (click) selectHero(click.i);
   if (navPressed('Left') || Input.wasPressed(['WheelUp'])) selectHero(i - 1);
   else if (navPressed('Right') || Input.wasPressed(['WheelDown'])) selectHero(i + 1);
@@ -388,7 +403,7 @@ function updateStory(dt) {
     else { s.page++; s.t = 0; }
   };
   if (g.stateT > 0.3) {
-    if (Input.wasPressed(KEYS.back)) { Sfx.select(); finishStory(); return; }
+    if (Input.wasPressed(KEYS.back) || Hits.click('storySkip')) { Sfx.select(); finishStory(); return; }
     if (Input.wasPressed(KEYS.start) || Controls.pressed('slash') || Hits.click('story')) {
       if (s.t < typed) s.t = typed;
       else { Sfx.select(); next(); }
@@ -407,7 +422,7 @@ const NAME_GRID = [
   [..."0123456789-.'"],
   ['space', 'del', 'ok'],      // Sonderfelder (Beschriftung: name.space / name.del / name.ok)
 ];
-const namePicker = () => Controls.padView();
+const namePicker = () => Controls.padView() || Controls.touchView();
 
 // Bewegen und Auswählen; Zeichen gehen über Input.typed in die normale Eingabe. Rückgabe true = bestätigt
 function updateNamePicker() {
@@ -426,7 +441,10 @@ function updateNamePicker() {
   else if (Input.wasPressed(KEYS.menuLeft)) moveCol(-1);
   else if (Input.wasPressed(KEYS.menuRight)) moveCol(1);
   if (Input.wasPressed(KEYS.nameDel)) Input.typed.push('\b');
-  if (Input.wasPressed(KEYS.nameChar)) {
+  // Touch / Maus: Antippen eines Kästchens wählt und setzt es zugleich
+  const tap = Hits.click('nameGrid');
+  if (tap) { cur.r = tap.r; cur.c = tap.c; }
+  if (tap || Input.wasPressed(KEYS.nameChar)) {
     const cell = NAME_GRID[cur.r][cur.c];
     if (cell === 'ok') return true;
     Input.typed.push(cell === 'del' ? '\b' : cell === 'space' ? ' ' : cell);
@@ -958,19 +976,22 @@ function openBoonFromShop(rare) {
   setState('BOON');
 }
 
+function rerollBoons() {
+  g.player.dice--;
+  Stats.add('dice');
+  g.boonChoices = Boons.roll(g.player, g.boonRare);
+  g.boonSel = 0;
+  g.boonRollT = 0.35;
+  Sfx.dice();
+}
+
 function updateBoon() {
   const n = g.boonChoices.length;
   // Knochenwürfel: neue Karten
-  if (Controls.pressed('reroll') && g.player.dice > 0) {
-    g.player.dice--;
-    Stats.add('dice');
-    g.boonChoices = Boons.roll(g.player, g.boonRare);
-    g.boonSel = 0;
-    g.boonRollT = 0.35;
-    Sfx.dice();
-    return;
-  }
+  if (Controls.pressed('reroll') && g.player.dice > 0) { rerollBoons(); return; }
+  if (Hits.click('boonDice') && g.player.dice > 0) { rerollBoons(); return; }
   const hov = Hits.hover('boon'), click = Hits.click('boon');
+  if (tapPreview(click, g.boonSel)) { g.boonSel = click.i; Sfx.select(); return; }
   if (click) { chooseBoon(click.i); return; }
   if (hov && hov.i !== g.boonSel) { g.boonSel = hov.i; Sfx.select(); }
   if (navPressed('Left') || Input.wasPressed(['WheelUp'])) { g.boonSel = (g.boonSel + n - 1) % n; Sfx.select(); }
@@ -1147,9 +1168,12 @@ function updateShop() {
   const items = shopItems(), n = items.length;
   g.shopSel = clamp(g.shopSel, 0, n - 1);
   // Zeilen-Hits zählen ab der ersten sichtbaren Zeile (g.shopTop)
-  const hov = Hits.hover('shop'), click = Hits.click('shop');
+  const hov = Hits.hover('shop');
+  let click = Hits.click('shop');
   if (hov && g.shopTop + hov.i !== g.shopSel) { g.shopSel = g.shopTop + hov.i; Sfx.select(); }
+  if (click && tapPreview({ i: g.shopTop + click.i }, g.shopSel)) { g.shopSel = g.shopTop + click.i; Sfx.select(); click = null; }
   if (click) g.shopSel = g.shopTop + click.i;
+  touchScroll('shopSel', 'shopTop', n, SHOP_ROWS, 30);
   if (navPressed('Up') || Input.wasPressed(['WheelUp'])) { g.shopSel = (g.shopSel + n - 1) % n; Sfx.select(); }
   else if (navPressed('Down') || Input.wasPressed(['WheelDown'])) { g.shopSel = (g.shopSel + 1) % n; Sfx.select(); }
   for (let i = 0; i < Math.min(n, 9); i++) {
@@ -1433,6 +1457,9 @@ function musicState(fromPause) {
 
 function step(dt) {
   Pad.poll();
+  Touch.poll();
+  // Handy hochkant: der Kampf pausiert, bis das Gerät gedreht ist (Hinweis: drawRotate in js/render.js)
+  if (Touch.portrait() && g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');
   g.time += dt;
   g.stateT += dt;
   g.mosaicT = Math.max(0, g.mosaicT - dt);
@@ -1684,6 +1711,7 @@ function frame(now) {
     step(STEP);
     acc -= STEP;
   }
+  refit();
   Render.draw(g, ctx);
   requestAnimationFrame(frame);
 }
@@ -1764,16 +1792,31 @@ window.addEventListener('pagehide', () => { FullScreen.leaving = true; });
    wird eine Stufe größer gezeichnet und gleichmäßig verkleinert – so bleiben Pixel und Scanlines gleich dick. */
 function resize() {
   const dpr = window.devicePixelRatio || 1;
-  const fitDev = Math.min(window.innerWidth * dpr / PIX_W, window.innerHeight * dpr / PIX_H);
+  // verfügbare Fläche ohne Kerbe und Home-Leiste (safe-area-Polster am body, index.html)
+  const cs = getComputedStyle(document.body);
+  const aw = window.innerWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  const ah = window.innerHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+  const fitDev = Math.min(aw * dpr / PIX_W, ah * dpr / PIX_H);
   let k = Math.max(2, Math.floor(fitDev));          // mind. 960×540, sonst wird die Schrift unlesbar
   let shown = Math.min(k, fitDev);                  // angezeigter Faktor (Gerätepixel je Weltpixel)
-  if (FullScreen.filling() && fitDev - k > 0.01) { k = Math.ceil(fitDev); shown = fitDev; }
+  if (Controls.touchView()) {
+    // Handy/Tablet: immer füllen (kein Rand um ein kleines Bild); die Auflösung bleibt gedeckelt,
+    // damit schwächere Grafikchips nicht an Riesenleinwänden ersticken
+    k = clamp(Math.ceil(fitDev - 0.01), 2, TOUCH.maxScale);
+    shown = fitDev;
+  } else if (FullScreen.filling() && fitDev - k > 0.01) { k = Math.ceil(fitDev); shown = fitDev; }
   canvas.width = PIX_W * k;
   canvas.height = PIX_H * k;
   canvas.style.width = (PIX_W * shown / dpr) + 'px';
   canvas.style.height = (PIX_H * shown / dpr) + 'px';
-  canvas.style.imageRendering = shown < k ? 'auto' : 'pixelated';
+  canvas.style.imageRendering = Math.abs(shown - k) > 0.01 ? 'auto' : 'pixelated';
   Render.setScale(k);
+  lastFit = { touch: Controls.touchView(), w: window.innerWidth, h: window.innerHeight };
+}
+let lastFit = null;
+// Gerätewechsel (Berührung ↔ Tastatur) oder gedrehter Bildschirm ohne resize-Ereignis: neu einpassen
+function refit() {
+  if (!lastFit || lastFit.touch !== Controls.touchView() || lastFit.w !== window.innerWidth || lastFit.h !== window.innerHeight) resize();
 }
 
 Input.onAnyKey = (code) => { Sfx.init(); FullScreen.restore(code); };
@@ -1787,10 +1830,16 @@ Pad.onDisconnect = () => {
   if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');
 };
 Input.onBlur = () => {
+  Touch.release();
   if (g.bind.capturing) cancelCapture();
   if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');
 };
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+// Touch (js/touch.js): Knöpfe nur im laufenden Kampf; „Handeln“ nur vor Händler oder Tor
+Touch.fight = () => g.state === 'PLAYING' && !g.player.dead && Controls.touchView();
+Touch.visible = (b) => (b.only === 'interact' ? merchantNear() || gateNear() : true);
 resize();
 canvas.focus();
 requestAnimationFrame(frame);

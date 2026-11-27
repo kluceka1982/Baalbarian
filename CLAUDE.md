@@ -20,7 +20,8 @@ Das Spiel ist vollständig auf Deutsch **und** Englisch spielbar (Umschalten mit
 - **Neue Schlüssel immer in `I18N.de` und `I18N.en` anlegen**, in derselben Reihenfolge/Gruppe. Beim Laden warnt die Konsole (`[i18n] …`), wenn ein Schlüssel in einer Sprache fehlt – die Konsole muss frei von diesen Warnungen sein.
 - Die Übersetzungsfunktion heißt `tr`, nicht `t` – `t` ist im Render-Code die Zeitvariable.
 - Zahlen über `fmtInt(n)` bzw. `fmtDec1(n)` formatieren (Locale `de-DE` / `en-US`), nie `toFixed` + manuelles Komma.
-- Listen (Wellen-Sprüche, Tastenleiste, Steuerungszeilen, Tipps) sind Arrays pro Sprache; die Leertaste heißt dort `'{space}'` und wird sprachabhängig beschriftet.
+- Listen (Wellen-Sprüche, Tastenleiste, Steuerungszeilen, Tipps) sind Arrays pro Sprache; Tasten stehen dort als Aktions-IDs (`[['special'], 'Wirbel']`) bzw. im Text als `{@aktion}` / `{#KEYS-id}` und werden passend zum Gerät beschriftet.
+- Hinweiszeilen per `hint('schlüssel')`: Varianten `…Touch` (Handy/Tablet), `…Pad` (Controller) und `…Mouse` werden automatisch gewählt. Neue Bedienhinweise brauchen eine `…Touch`-Fassung, wenn sie Tasten oder Klicks nennen; neue Kampfaktionen einen Eintrag in `TOUCH_BINDINGS` (`js/config.js`) und ggf. einen Knopf in `TOUCH.buttons`.
 - Englische Texte sind meist länger: Layout (Panels, Tastenleiste, Banner) in **beiden** Sprachen im Browser prüfen.
 - Ton der Texte: düster-episch; Englisch sinngemäß übersetzen, nicht wörtlich.
 - `README.md` hat einen deutschen und einen englischen Teil – Änderungen in beiden nachziehen (z. B. neue Tasten in beiden Tabellen).
