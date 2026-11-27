@@ -2978,16 +2978,20 @@ const Render = (() => {
     text(c, hint('title.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
   }
 
-  function wrap(c, str, x, y, maxW, lh, o) {
-    const words = str.split(' ');
+  // Wortumbruch: Zeilen, die je höchstens maxW breit sind (ein einzelnes zu langes Wort bleibt eine Zeile)
+  function wrapLines(c, str, maxW, scale = 1) {
+    const out = [];
     let line = '';
-    for (const wd of words) {
+    for (const wd of str.split(' ')) {
       const test = line ? line + ' ' + wd : wd;
-      if (measure(c, test, o.scale) > maxW && line) {
-        text(c, line, x, y, o); y += lh; line = wd;
-      } else line = test;
+      if (measure(c, test, scale) > maxW && line) { out.push(line); line = wd; } else line = test;
     }
-    if (line) { text(c, line, x, y, o); y += lh; }
+    if (line) out.push(line);
+    return out;
+  }
+
+  function wrap(c, str, x, y, maxW, lh, o) {
+    for (const line of wrapLines(c, str, maxW, o.scale)) { text(c, line, x, y, o); y += lh; }
     return y;
   }
 
@@ -3504,6 +3508,7 @@ const Render = (() => {
     return 'idle0';
   }
 
+  const SELECT_WARNED = new Set();   // Warnung zu langer Waffentexte nur einmal je Barbar und Sprache
   function drawSelect(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
     text(c, tr('select.title'), VIEW_W / 2, 66, { scale: 3, color: LOGO, glow: '#6a0a0a' });
@@ -3524,7 +3529,9 @@ const Render = (() => {
       drawKey(c, String(i + 1), x + 18, y + 30);
 
       // Porträt mit Bodenschatten
-      const fx = x + cw / 2 - 8, fy = y + 222;
+      // festes Raster (Versatz zu y): Porträt-Fuß 212, Name 246, Beiname 264, Trennlinie 272, Waffe darunter
+      // (ein- oder zweizeilig), Eigenheiten 314 und Werte 330/344/358 auf allen Karten gleich hoch
+      const fx = x + cw / 2 - 8, fy = y + 212;
       fill(c, snap(fx - 64), fy - 2, 128, 4, '#120c18');
       const s = Sprites.get(H.sprite, selectFrame(id, sel, g.stateT));
       if (s) {
@@ -3535,17 +3542,22 @@ const Render = (() => {
         c.restore();
       }
 
-      text(c, tr(key + '.name'), x + cw / 2, y + 258, { scale: 3, color: sel ? '#ffd9a0' : '#f4e4c4', glow: sel ? '#6a2a08' : null });
-      text(c, tr(key + '.epithet'), x + cw / 2, y + 280, { scale: 1, color: '#c8a070' });
-      fill(c, x + cw / 2 - 60, y + 290, 120, 2, '#6a2a20');
-      // Waffe – auf schmalen Karten (vier Barbaren) notfalls zweizeilig, dann rückt der Rest etwas zusammen
-      const two = measure(c, tr(key + '.weapon'), 1) > cw - 20;
-      wrap(c, tr(key + '.weapon'), x + cw / 2, y + (two ? 298 : 304), cw - 20, 13, { scale: 1, color: '#d0c0a8' });
-      text(c, tr(key + '.perks'), x + cw / 2, y + (two ? 327 : 320), { scale: 1, color: sel ? '#ffcf6a' : '#b89a6a' });   // Eigenheiten
+      text(c, tr(key + '.name'), x + cw / 2, y + 246, { scale: 3, color: sel ? '#ffd9a0' : '#f4e4c4', glow: sel ? '#6a2a08' : null });
+      text(c, tr(key + '.epithet'), x + cw / 2, y + 264, { scale: 1, color: '#c8a070' });
+      fill(c, x + cw / 2 - 60, y + 272, 120, 2, '#6a2a20');
+      // Waffe – auf schmalen Karten (vier Barbaren) zweizeilig; mehr als zwei Zeilen hat keinen Platz
+      const wl = wrapLines(c, tr(key + '.weapon'), cw - 20, 1);
+      if (wl.length > 2 && !SELECT_WARNED.has(key + Lang.current)) {
+        SELECT_WARNED.add(key + Lang.current);
+        console.warn(`[select] ${key}.weapon braucht ${wl.length} Zeilen – höchstens 2 passen auf die Karte`);
+      }
+      const wy = wl.length > 1 ? 286 : 293;
+      wl.slice(0, 2).forEach((ln, i) => text(c, ln, x + cw / 2, y + wy + i * 13, { scale: 1, color: '#d0c0a8' }));
+      text(c, tr(key + '.perks'), x + cw / 2, y + 314, { scale: 1, color: sel ? '#ffcf6a' : '#b89a6a' });   // Eigenheiten
 
       // Werte des Hiebs
       ['dmg', 'speed', 'reach'].forEach((k, j) => {
-        const ry = y + (two ? 344 : 340) + j * 14;
+        const ry = y + 330 + j * 14;
         text(c, tr('select.stat.' + k), x + pad, ry, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
         for (let q = 0; q < 5; q++) {
           const bx = x + cw - pad - (5 - q) * step;
