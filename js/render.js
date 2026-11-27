@@ -1287,6 +1287,9 @@ const Render = (() => {
       case 'feed': return 'stagger';      // Leichenfresser kauert über den Überresten
       case 'offer': return 'windup';      // Opferruf
       case 'kneel': return 'stagger';     // Blutpilger kniet vor dem Götzen
+      // Gedränge (updateJostle in js/entities.js): Ducken, dann die Sprungpose; das Schwergewicht holt zum Stoß aus
+      case 'vault': return e.vault && e.vault.air ? 'attack' : 'windup';
+      case 'shove': return 'windup1';
     }
     if (Math.abs(e.vx) > 5) return 'walk' + (Math.floor(e.animT * e.T.walkFps) % 4);
     return 'walk0';
@@ -4217,7 +4220,10 @@ const Render = (() => {
     drawAltar(c, g, t);
     drawPincer(c, g, t);
     if (g.boss) { drawBoss(c, g, t); wset(c); }
-    for (const e of g.enemies) if (e.x > camX - 150 && e.x < camX + VIEW_W + 150) drawEnemy(c, e, t);
+    // wer im Gedränge über seinen Vordermann setzt, wird zuletzt gezeichnet – über ihm
+    const inView = (e) => e.x > camX - 150 && e.x < camX + VIEW_W + 150;
+    for (const e of g.enemies) if (e.state !== 'vault' && inView(e)) drawEnemy(c, e, t);
+    for (const e of g.enemies) if (e.state === 'vault' && inView(e)) drawEnemy(c, e, t);
     shadow(c, p.x, 22, GROUND_Y - p.y);
     const blinkOff = p.invuln > 0 && !p.dead && Math.floor(t * 18) % 2 === 0;
     if (!blinkOff) drawPlayerSprite(c, p, t);

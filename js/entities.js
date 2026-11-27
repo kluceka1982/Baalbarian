@@ -611,6 +611,9 @@ class Enemy {
     // eine laufende Betäubung (Erdspalter) wird durch gewöhnliche Treffer nicht verkürzt
     if (this.stunned && this.state === 'stagger') t = Math.max(this.t, t);
     else this.stunned = false;
+    // Gedränge: mitten im Übersprung getroffen – stürzt ab und taumelt länger (Text in update, dort ist g bekannt)
+    if (this.state === 'vault' && this.y < GROUND_Y - 1) { t = Math.max(t, JOSTLE.downed); this.downedFx = true; }
+    this.vault = null; this.shoveAt = null;
     this.state = 'stagger';
     this.t = t;
     this.vx = 0;
@@ -680,6 +683,10 @@ class Enemy {
     const tt = trait(this);
     if (tt && tt.update) tt.update(this, g, dt);
     affixDo(this, 'update', g, dt);
+    if (this.downedFx) {     // Gedränge: im Übersprung getroffen (stagger)
+      this.downedFx = false;
+      fxText(g, this.x, this.y - this.h - 24, tr('fx.vaultDowned'), '#ffd34a', 15, 1.0);
+    }
 
     // Kopfgeld-Ziel: läuft die Zeit ab, entkommt es durch ein Portal
     this.leapT = Math.max(0, this.leapT - dt);
@@ -739,7 +746,54 @@ class Enemy {
         this.t -= dt;
         if (this.t <= 0) { this.state = 'move'; this.stunned = false; this.cooldown = Math.max(this.cooldown, 0.3); }
         break;
-      default:             // eigene Zustände der Eigenheiten (abtauchen, brüllen, Ansturm)
+      case 'vault': {        // Gedränge: der Springer setzt über seinen Vordermann (startVault)
+        const v = this.vault;
+        this.facing = dir;
+        if (!v) { this.state = 'move'; break; }
+        if (!v.air) {
+          this.vx = 0;
+          v.crouch -= dt;
+          if (v.crouch > 0) break;
+          // Absprung: Scheitel über dem Kopf des Vordermanns, Landung dicht vor dem Barbaren – nie hinter ihm
+          const v0 = Math.sqrt(2 * 1900 * v.h), air = 2 * v0 / 1900;
+          this.vy = -v0;
+          this.vx = (vaultLand(p, this, v.side) - this.x) / air;
+          v.air = true;
+          dust(g, this.x, 4);
+          Sfx.dodge();
+          break;
+        }
+        v.airT += dt;
+        if (v.airT > 0.05 && this.y >= GROUND_Y) {
+          this.state = 'move'; this.vault = null; this.vx = 0;
+          this.cooldown = Math.max(this.cooldown, JOSTLE.land);
+          dust(g, this.x, 4);
+        }
+        break;
+      }
+      case 'shove': {        // Gedränge: das Schwergewicht stößt den Vordermann beiseite (startShove) – ohne Schaden
+        this.vx = 0;
+        this.facing = dir;
+        this.t -= dt;
+        if (this.t > 0) break;
+        const b = this.shoveAt, side = this.x >= p.x ? 1 : -1;
+        this.shoveAt = null;
+        this.state = 'move';
+        if (b && !b.dead && MOB_STATES[b.state] && b.y >= GROUND_Y - 1
+            && Math.abs(b.x - this.x) < (b.w + this.w) / 2 + MOB.gap + 30) {
+          b.stagger(JOSTLE.shove.stagger);
+          // fliegt mit einem Hüpfer am Schwergewicht vorbei nach hinten: der Rückstoß klingt mit 8/s ab (Physik in update),
+          // zurückgelegt werden also kbVx / 8 px – so viel, dass er `past` px hinter dem Schwergewicht aufkommt
+          const go = side * (this.x - b.x) + (b.w + this.w) / 2 + MOB.gap + JOSTLE.shove.past;
+          b.kbVx = side * go * 8;
+          b.vy = -JOSTLE.shove.hop;
+          fxText(g, this.x, this.y - this.h - 20, tr('fx.shoved'), '#ffb35a', 15, 0.9);
+          Sfx.bash();
+          addShake(g, 2);
+        }
+        break;
+      }
+      default:            // eigene Zustände der Eigenheiten (abtauchen, brüllen, Ansturm)
         if (tt && tt.state) tt.state(this, g, dt, p, dist, dir);
         else this.state = 'move';
     }
@@ -758,6 +812,7 @@ class Enemy {
 
   think(g, p, dist, dir, dt) {
     const T = this.T;
+    this.pressing = false;   // rückt auf einen Angriff vor (Gedränge, updateJostle)
     if (p.dead) { this.vx = 0; return; }
 
     // Kopfgeld-Ziel: flieht; sitzt es in der Ecke, springt es über den Barbaren hinweg
@@ -809,6 +864,7 @@ class Enemy {
     const engage = T.reach + p.w / 2 - 6;
     if (dist > engage) {
       const canPress = g.canToken(this);
+      this.pressing = canPress;
       if (canPress || dist > this.waitDist + 20) this.vx = dir * this.pace;
       // ohne Token zügig zurück auf Lauerabstand (z. B. nach dem eigenen Angriff), außerhalb der Erdstoß-Reichweite
       else if (dist < this.waitDist - MOB.lurkIn) this.vx = -dir * this.pace * MOB.backoff;
@@ -928,6 +984,59 @@ function separateEnemies(g, dt) {
       out.x = clamp(out.x + side * Math.min(need - d, step), Arena.l + 20, Arena.r - 20);
     }
   }
+}
+
+/* ---------- Gedränge (JOSTLE in js/config.js, nur in Wellen) ----------
+   Steckt ein Vorrückender (pressing, Enemy.think) hinter einem Verbündeten fest, drängelt er nach seiner Rolle:
+   Springer setzen über den Vordermann hinweg, Schwergewichte stoßen Kleinere beiseite (ohne Schaden).
+   Schildträger sind eine Wand – an ihnen kommt nur ein Springer vorbei. Je Seite höchstens ein Manöver
+   je tierAI().jostle Sekunden, damit die Ecke ein wenig Schutz bleibt. Nie im Bosskampf (auch nicht die Blutpilger). */
+function updateJostle(g, dt) {
+  const cd = g.jostleCd;
+  cd[-1] = Math.max(0, cd[-1] - dt); cd[1] = Math.max(0, cd[1] - dt);
+  const p = g.player;
+  if (g.boss || g.stage !== 'wave' || g.state !== 'PLAYING' || p.dead) return;
+  const mob = g.enemies.filter((e) => !e.dead && !e.bounty && !e.duelist && !e.pilgrim && !e.T.ranged
+    && MOB_STATES[e.state] && e.y >= GROUND_Y - 1);
+  for (const e of mob) {
+    if (e.state !== 'move' || !e.pressing) { e.jostleT = 0; continue; }
+    const side = e.x >= p.x ? 1 : -1, de = Math.abs(e.x - p.x);
+    let b = null;      // der Verbündete direkt vor ihm
+    for (const o of mob) {
+      if (o === e || (o.x >= p.x ? 1 : -1) !== side) continue;
+      const d = de - Math.abs(o.x - p.x);
+      if (d <= 0 || d >= (e.w + o.w) / 2 + MOB.gap + 4) continue;
+      if (o.state === 'move' && o.pressing && o.pace >= e.pace * 0.8) continue;   // läuft selbst zügig vor
+      if (!b || Math.abs(o.x - p.x) > Math.abs(b.x - p.x)) b = o;
+    }
+    if (!b) { e.jostleT = 0; continue; }
+    e.jostleT = (e.jostleT || 0) + dt;
+    if (e.jostleT < JOSTLE.wait || cd[side] > 0 || e.cooldown > 0 || !e.onScreen(g)) continue;
+    const role = e.T.role, br = b.T.role;
+    let done = false;
+    if (role === 'lunger') done = startVault(g, e, b, side);
+    else if (role === 'heavy' && br !== 'guard' && br !== 'heavy') done = startShove(e, b);
+    if (done) { cd[side] = tierAI().jostle; e.jostleT = 0; }
+  }
+}
+
+// Übersprung: der Springer landet dicht vor dem Barbaren (vaultLand), also vor seinem Vordermann –
+// der rückt danach nach außen (separateEnemies), beide tauschen die Plätze.
+function vaultLand(p, e, side) {
+  return clamp(p.x + side * ((p.w + e.w) / 2 + 2), Arena.l + 20, Arena.r - 20);
+}
+function startVault(g, e, b, side) {
+  if (side * (e.x - vaultLand(g.player, e, side)) < e.w) return false;   // lohnt keinen Sprung
+  e.state = 'vault'; e.vx = 0; e.hasToken = false;
+  e.vault = { side, h: b.h + JOSTLE.vault.over, crouch: JOSTLE.vault.crouch, air: false, airT: 0 };
+  return true;
+}
+
+// Stoß: kurzes Ausholen, dann fliegt der Vordermann beiseite (Enemy.update, Zustand 'shove')
+function startShove(e, b) {
+  e.state = 'shove'; e.t = JOSTLE.shove.windup; e.vx = 0; e.hasToken = false;
+  e.shoveAt = b;
+  return true;
 }
 
 /* ---------- Zangenschlag (nur Hart, tierAI().pincer) ----------

@@ -113,7 +113,8 @@ const g = {
     return base;
   },
   meleeGapT: 0,         // Staffelung der Nahkampf-Angriffe (MOB.stagger)
-  reliefT: 0,           // Angriffsdirektor: Atempause nach einem vollen Treffer
+  jostleCd: { '-1': 0, '1': 0 },   // Gedränge: Pause je Seite des Barbaren bis zum nächsten Manöver (updateJostle)
+  reliefT: 0,          // Angriffsdirektor: Atempause nach einem vollen Treffer
   pincer: null,         // laufender Zangenschlag (Hart): { a, b, sa, sb, t } – siehe updatePincer (js/entities.js)
   pincerFx: null,       // Bodenstrich des ausgelösten Zangenschlags: { a, b, t, dur }
   ashes: [],            // Aschenacht: Aschehäufchen und Überreste (js/traits.js)
@@ -774,6 +775,7 @@ function startWave(n, intro) {
   g.bountyCaught = false;
   g.waveDamaged = false;
   g.pincer = null; g.pincerT = PINCER.first;   // Zangenschlag (Hart): nicht gleich zu Beginn
+  g.jostleCd = { '-1': 0, '1': 0 };            // Gedränge: beide Seiten frei
   g.ashes = [];         // Überreste der vorigen Welle verwehen
   g.spawnT = 0.2;
   // neuer Abschnitt: eigenes Banner; die Kulisse wechselt, sobald es erscheint (siehe updateFx)
@@ -1260,6 +1262,7 @@ function updateWorld(dt) {
   g.reliefT = Math.max(0, g.reliefT - wdt);
   for (const e of g.enemies) e.update(wdt, g);
   separateEnemies(g, wdt);
+  updateJostle(g, wdt);
   updatePincer(g, wdt);
   if (g.boss) g.boss.update(wdt, g);
   if (!p.dead && g.state === 'PLAYING') { g.runTime += dt; Stats.tick(dt); }
@@ -1270,6 +1273,7 @@ function updateWorld(dt) {
     for (let j = i + 1; j < g.enemies.length; j++) {
       const a = g.enemies[i], b = g.enemies[j];
       if (!!a.T.ranged !== !!b.T.ranged) continue;   // Schützen treten hinter die Nahkämpfer, ohne sie zu schieben
+      if (a.y < GROUND_Y - 1 || b.y < GROUND_Y - 1) continue;   // wer in der Luft ist, schiebt nicht (Übersprung, Stoß im Gedränge)
       const min = (a.w + b.w) * 0.35;
       const d = b.x - a.x;
       if (Math.abs(d) < min) {

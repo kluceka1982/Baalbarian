@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.8'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.9'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -243,6 +243,15 @@ const POISE = { hits: 2, window: 1.0, armorT: 1.4 };
 //   außerhalb der Erdstoß-Reichweite), lurkIn = so weit darunter weicht ein Lauernder zurück, backoff = Tempo dabei,
 //   stagger = Mindestabstand zwischen zwei Nahkampf-Angriffen (s), spawnBias = Chance, auf der leereren Seite zu erscheinen
 const MOB = { gap: 14, lurk: [170, 250], lurkIn: 25, backoff: 0.85, stagger: 0.35, spawnBias: 0.7, push: 240 };
+// Gedränge (nur in Wellen, updateJostle in js/entities.js): steckt ein Vorrückender hinter einem Verbündeten fest,
+//   drängelt er je nach Rolle – Springer springen über ihn, Schwergewichte stoßen Kleinere beiseite, Schildträger sind eine Wand.
+//   wait = so lange (s) muss er feststecken, cd = Pause je Seite nach einem Manöver (Hart; je Stufe über tierAI().jostle),
+//   vault = Übersprung (crouch = Ducken vorher, s; over = Scheitel so hoch über dem Kopf des Vordermanns, px – daraus die Flugzeit),
+//   shove = Stoß (windup = Ausholen, past = so weit hinter dem Schwergewicht landet der Gestoßene, px – daraus sein Rückstoß,
+//   hop = sein Hüpfer, stagger = sein Taumeln; kein Schaden),
+//   downed = Taumeln eines in der Luft getroffenen Springers (s), land = Atempause nach der Landung (cooldown, s)
+const JOSTLE = { wait: 0.4, cd: 3.5, vault: { crouch: 0.2, over: 30 },
+  shove: { windup: 0.25, past: 24, hop: 420, stagger: 0.6 }, downed: 1.0, land: 0.3 };
 // Gegner lesen den Kampf (js/entities.js):
 //   blockHold = so lange (s) muss ein Block stehen, bis Nahkämpfer ihn aussitzen, wait = so lange warten sie höchstens (s),
 //   heavyUnblock = Zusatzchance der Schwergewichte auf den roten Hieb gegen einen Blockenden (erst ab Welle mit diff.unblock > 0),
@@ -471,7 +480,7 @@ const NG_PLUS = [
              props: [1, 1], propsHurt: 0.5, propsFoes: false,
              formations: { trickle: 4, twin: 2, surge: 2, flank: 2 } },
     ai: { relief: 2.5, lowHp: 0.35, dominate: 20, wait: [0.5, 1.1], heavyUnblock: 0.15, rollWindow: 0.25,
-          backShot: 0.4, stagger: 0.45, spawnBias: 0.6 } },
+          backShot: 0.4, stagger: 0.45, spawnBias: 0.6, jostle: 6 } },
   { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5,
     bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
     awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false, taint: 0,
@@ -486,19 +495,20 @@ const NG_PLUS = [
              props: [2, 2], propsHurt: 1, propsFoes: true, shadowSurprises: 3, wagerForced: true,
              formations: { trickle: 3, twin: 1.5, surge: 1.5, flank: 1, ambush: 3 } },
     ai: { relief: 1.2, lowHp: 0.2, dominate: 12, wait: [0.3, 0.6], heavyUnblock: 0.35, rollWindow: 0.45,
-          backShot: 0.9, stagger: 0.25, spawnBias: 0.85, beat: 0.3 } },
+          backShot: 0.9, stagger: 0.25, spawnBias: 0.85, beat: 0.3, jostle: 2.5 } },
 ];
 const ngOf = (n) => NG_PLUS[Math.max(0, Math.min(NG_MAX, n | 0))];
 
 /* Gegner-KI je Stufe: AI_BASE sind die Werte von Hart (= MOB, READ, RANGED_AI, DIRECTOR), NG_PLUS[n].ai weicht davon ab.
    Gelesen über tierAI() in js/game.js (Testparameter ?ai=…). Zusätzlich je Stufe:
    pincer = Zangenschlag (Hart): höchstens alle so viele Sekunden greifen zwei Nahkämpfer von beiden Seiten zugleich an (0 = aus),
-   beat   = Herzschlag der Horde (Albtraum): so viele Sekunden um jeden Herzschlag ein Angreifer mehr (0 = aus) */
+   beat   = Herzschlag der Horde (Albtraum): so viele Sekunden um jeden Herzschlag ein Angreifer mehr (0 = aus),
+   jostle = Gedränge: Pause (s) je Seite zwischen zwei Manövern (Übersprung, Stoß; JOSTLE.cd) */
 const AI_BASE = {
   relief: DIRECTOR.relief, lowHp: DIRECTOR.lowHp, dominate: DIRECTOR.dominate,
   wait: READ.wait, heavyUnblock: READ.heavyUnblock, rollWindow: READ.rollWindow,
   backShot: RANGED_AI.backShot, stagger: MOB.stagger, spawnBias: MOB.spawnBias,
-  pincer: 0, beat: 0,
+  pincer: 0, beat: 0, jostle: JOSTLE.cd,
 };
 // Zangenschlag: frühestens ab dieser Welle, so lange (s) dürfen beide brauchen, um heranzukommen,
 // so viel (s) nach dem Wellenbeginn bzw. nach einem abgebrochenen Versuch geht es frühestens wieder

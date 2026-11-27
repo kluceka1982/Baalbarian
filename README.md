@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.8**
+Aktuelle Version: **v0.7.9**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -129,6 +129,8 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 | 16–20 | Die Schwarzen Stollen | Schwarzgoblin | Ork-Schildwache | Goblin-Speerwerfer | Ork-Kriegsherr |
 | 21–25 | Das Höllengemäuer | Feuerimp | Höllenritter | Flammenbeschwörer | Gehörnter Schlächter |
 
+**Gedränge:** Nahkämpfer auf derselben Seite stehen nicht ineinander. Wer zum Angriff vorrückt und fast eine halbe Sekunde hinter einem Verbündeten feststeckt, drängelt nach seiner Rolle. **Springer** ducken sich kurz und setzen über den Vordermann hinweg; triffst du sie in der Luft, stürzen sie ab und taumeln eine Sekunde („AUS DER LUFT GEHOLT!“). **Schwergewichte** stoßen Kleinere grob beiseite („AUS DEM WEG!“) – der Gestoßene fliegt ohne Schaden nach hinten und taumelt kurz, ein angefangener Hieb von ihm bricht ab. **Schildträger** sind eine Wand: Kein Schwergewicht stößt sie fort, nur Springer kommen über sie hinweg. Je Seite gibt es höchstens alle paar Sekunden ein solches Manöver (Normal 6 s, Hart 3,5 s, Albtraum 2,5 s), so bleibt die Ecke ein wenig Schutz. Nur in den Wellen, nie im Bosskampf.
+
 Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21–25) ist der letzte Abschnitt: Alle 20 Gegnertypen kehren zurück, jeder kann als Champion auftreten, und Zahl, Leben, Schaden und Tempo der Gegner wachsen steil an. Dahinter wartet Baal – wer ihn bezwingt, hat das Spiel durchgespielt.
 
 Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, ein lauernder Totentanz und tiefe Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
@@ -227,7 +229,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Normal (erster Durchlauf):** Wellengegner haben ×0,9 Leben und ×0,8 Schaden, rote unblockbare Hiebe kommen seltener (×0,7), die Höllenwellen ab Welle 21 steigen langsamer an, jede überstandene Welle und jeder Boss heilt zusätzlich 10 %, und der Barbar beginnt mit einem Heiltrank. Die Bosse selbst bleiben unverändert.
 - **Bleibt erhalten:** Blutsegen (samt Lebensmaximum), Gold, Ausrüstung, Tränke, Phönixfeder, Würfel und die Punkte. Unbeugsam lädt sich neu auf.
 - **Wird härter:** Gegner und Bosse haben in NG+1 ×1,6 Leben und ×1,35 Schaden, in NG+2 ×2,3 und ×1,7, sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; Bosse holen schneller aus.
-- **Die Horde kämpft je Stufe anders:** Auf **Normal** lässt sie dir mehr Luft – längere Atempause nach einem Treffer und schon unter 35 % Leben, geduldigeres Aussitzen eines Blocks, seltener rote Hiebe gegen Blockende, gemächlichere Hiebfolge. **Hart:** Zwei Nahkämpfer auf gegenüberliegenden Seiten stimmen sich höchstens alle 12 s zum **Zangenschlag** ab (ab Welle 3): Rote Warnkreise unter beiden zeigen, wer heranrückt; dann wächst ein flackernder Strich am Boden über beide hinweg, ein Zischen ertönt, und beide holen im selben Augenblick aus. Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten; springen hilft nicht. **Albtraum:** kürzere Atempause (erst unter 20 % Leben), ungeduldigere Gegner, mehr rote Hiebe gegen Blockende, Schützen nutzen deinen Rücken stärker – und im **Herzschlag** greift ein Gegner mehr an (nicht im Bosskampf).
+- **Die Horde kämpft je Stufe anders:** Auf **Normal** lässt sie dir mehr Luft – längere Atempause nach einem Treffer und schon unter 35 % Leben, geduldigeres Aussitzen eines Blocks, seltener rote Hiebe gegen Blockende, gemächlichere Hiebfolge, seltener **Gedränge** (je Seite alle 6 s statt 3,5 s). **Hart:** Zwei Nahkämpfer auf gegenüberliegenden Seiten stimmen sich höchstens alle 12 s zum **Zangenschlag** ab (ab Welle 3): Rote Warnkreise unter beiden zeigen, wer heranrückt; dann wächst ein flackernder Strich am Boden über beide hinweg, ein Zischen ertönt, und beide holen im selben Augenblick aus. Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten; springen hilft nicht. **Albtraum:** kürzere Atempause (erst unter 20 % Leben), ungeduldigere Gegner, mehr rote Hiebe gegen Blockende, Schützen nutzen deinen Rücken stärker, öfter Gedränge (je Seite alle 2,5 s) – und im **Herzschlag** greift ein Gegner mehr an (nicht im Bosskampf).
 - **Aschenacht (nur Hart):** Ein Teil der erschlagenen gewöhnlichen Gegner (30 %) hinterlässt ein glimmendes **Aschehäufchen**. Es glüht immer heller, in der letzten Sekunde schlagen Funken hoch und es knistert – nach 3 s steigt ein **Aschegänger** auf: grau, halb durchscheinend, halbes Leben, ohne Eigenheit, kein Gold, halbe Punkte. Ein **Tritt**, ein **Erdspalter** in Reichweite oder eine **Rolle** darüber löscht das Häufchen und gibt Wut. Glimmende Häufchen zählen in der Anzeige der übrigen Gegner mit und halten das Wellenende auf. Dazu wird das Wetterleuchten zum **Blitzschlag** (ab Welle 3, nicht im Bosskampf): bei jedem Blitz schlagen ein bis zwei Blitze ein – angekündigt 1 s vorher durch fahlblaue Warnkreise, einer nahe bei dir, einer mitten in der lauernden Meute. Sie treffen alle darin, dich wie die Gegner, am Boden wie in der Luft; ein Gegner, den der Blitz fällt, bringt +50 % Punkte („VOM BLITZ ERSCHLAGEN“). Trifft ein Blitz ein Aschehäufchen, steigt der Aschegänger sofort und mit vollem Leben auf.
 - **Baals Traum (nur Albtraum):** Die Welt ist Baals Traum und gehorcht ihren Regeln nicht mehr.
   - **Verzerrte Reiche:** Finsterwald, Totenmoor und Schwarze Stollen kommen in gewürfelter Reihenfolge – nie in der gewohnten; die Blutruinen bleiben vorn, das Höllengemäuer hinten. Bosse und neue Gegner folgen ihrem Reich, das Banner heißt „Traum vom Finsterwald“ usw. Jeder Lauf in Albtraum würfelt neu, der Runenstein hält die Reihenfolge fest.
@@ -471,6 +473,13 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.7.9 – Ashes & Dreams: Gedränge
+
+- **Gedränge:** Nahkämpfer, die hinter einem Verbündeten feststecken, drängeln nach ihrer Rolle – der Stau in der Ecke löst sich, und auch Schwergewichte kommen nach vorn.
+- **Springer** setzen über den Vordermann hinweg; in der Luft getroffen stürzen sie ab und taumeln eine Sekunde.
+- **Schwergewichte** stoßen Kleinere ohne Schaden beiseite; der Gestoßene taumelt kurz, sein angefangener Hieb bricht ab.
+- **Schildträger** sind eine Wand, an der nur Springer vorbeikommen. Höchstens ein Manöver je Seite alle 6 s (Normal), 3,5 s (Hart) bzw. 2,5 s (Albtraum); nur in den Wellen.
 
 ### v0.7.8 – Ashes & Dreams: Die Chronik
 
@@ -796,7 +805,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.8**
+Current version: **v0.7.9**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -919,6 +928,8 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 | 16–20 | The Black Deeps | Black Goblin | Orc Shieldguard | Goblin Spear-Thrower | Orc Warlord |
 | 21–25 | The Infernal Keep | Fire Imp | Hell Knight | Flame Conjurer | Horned Butcher |
 
+**The crush:** melee foes on the same side never stand inside one another. Whoever advances to attack and is stuck behind an ally for almost half a second jostles according to his role. **Lungers** crouch briefly and vault over the one in front; strike them in mid-air and they crash down, reeling for a second (“SWATTED DOWN!”). **Heavies** shove smaller kin brutally aside (“OUT OF MY WAY!”) – the one shoved flies backwards without damage and staggers briefly, cancelling any blow he had begun. **Shield bearers** hold the line: no heavy shoves them away, only lungers get over them. Each side allows at most one such move every few seconds (Normal 6 s, Hard 3.5 s, Nightmare 2.5 s), so a corner still offers a little cover. Waves only, never in boss fights.
+
 Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25) is the final region: all 20 enemy types return, any of them can appear as a champion, and enemy numbers, health, damage and speed rise steeply. Beyond it waits Baal – defeat him and you have beaten the game.
 
 Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
@@ -1017,7 +1028,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **Normal (first run):** wave foes have ×0.9 health and ×0.8 damage, red unblockable blows come less often (×0.7), the hell waves from wave 21 climb more gently, every wave and every boss you survive heals an extra 10%, and the barbarian starts with one healing potion. The bosses themselves stay as they are.
 - **Carried over:** blood boons (including max health), gold, gear, potions, Phoenix Feather, dice and your score. Unbroken recharges.
 - **Harder:** foes and bosses have ×1.6 health and ×1.35 damage in NG+1, ×2.3 and ×1.7 in NG+2, are a little faster, come in larger and denser numbers and more often as champions; bosses wind up faster.
-- **The horde fights differently on every tier:** on **Normal** it gives you more room – a longer breather after a hit and already below 35% health, more patience before it sits out your block, fewer red blows against a blocker, a slower rhythm of blows. **Hard:** at most every 12 s, two melee foes on opposite sides coordinate a **pincer strike** (from wave 3): red warning rings beneath both show who is closing in; then a flickering line grows across the ground over both of them, a hiss sounds, and both wind up at the same instant. Your block covers only one side – roll, or kick one away first; jumping won't help. **Nightmare:** a shorter breather (only below 20% health), more impatient foes, more red blows against a blocker, archers exploit your back harder – and on every **heartbeat** one more foe attacks (not in boss fights).
+- **The horde fights differently on every tier:** on **Normal** it gives you more room – a longer breather after a hit and already below 35% health, more patience before it sits out your block, fewer red blows against a blocker, a slower rhythm of blows, less **jostling** (every 6 s per side instead of 3.5 s). **Hard:** at most every 12 s, two melee foes on opposite sides coordinate a **pincer strike** (from wave 3): red warning rings beneath both show who is closing in; then a flickering line grows across the ground over both of them, a hiss sounds, and both wind up at the same instant. Your block covers only one side – roll, or kick one away first; jumping won't help. **Nightmare:** a shorter breather (only below 20% health), more impatient foes, more red blows against a blocker, archers exploit your back harder, more jostling (every 2.5 s per side) – and on every **heartbeat** one more foe attacks (not in boss fights).
 - **Ash night (Hard only):** some of the ordinary foes you slay (30%) leave a smouldering **ash heap**. It glows ever brighter, sparks fly and it crackles in its last second – after 3 s an **ash walker** rises from it: grey, half-translucent, half health, no trait, no gold, half the points. A **kick**, an **Earthsplitter** in range or a **roll** across it snuffs the heap out and grants rage. Smouldering heaps count towards the foes still left and hold back the end of the wave. On top of that, the heat lightning turns into **lightning strikes** (from wave 3, not in boss fights): with every flash one or two bolts come down – announced 1 s ahead by pale blue warning rings, one close to you, one right in the lurking pack. They strike everyone inside, you and your foes alike, on the ground or in the air; a foe felled by lightning is worth +50% points (“STRUCK DOWN”). If a bolt hits an ash heap, the ash walker rises at once and at full health.
 - **Baal's Dream (Nightmare only):** the world is Baal's dream and no longer obeys its own rules.
   - **Distorted realms:** the Blackwood, the Deadmire and the Black Deeps come in a shuffled order – never the usual one; the Blood Ruins stay first, the Infernal Keep last. Bosses and new foes follow their realm, and the banner reads “Dream of the Blackwood” and so on. Every Nightmare run shuffles anew; the runestone keeps the order.
@@ -1261,6 +1272,13 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.7.9 – Ashes & Dreams: The Crush
+
+- **The crush:** melee foes stuck behind an ally jostle according to their role – the jam in the corner breaks up, and heavies make it to the front as well.
+- **Lungers** vault over the one in front; struck in mid-air they crash down and reel for a second.
+- **Heavies** shove smaller kin aside without damage; the one shoved staggers briefly and any blow he had begun is cancelled.
+- **Shield bearers** hold the line, passable only by lungers. At most one move per side every 6 s (Normal), 3.5 s (Hard) or 2.5 s (Nightmare); waves only.
 
 #### v0.7.8 – Ashes & Dreams: The Chronicle
 

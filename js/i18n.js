@@ -45,14 +45,16 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen.
     'changelog.entries': [
       ['ASHES & DREAMS', [
+        ['0.7.9', 'Gedränge', [
+          'Springer setzen über einen Vordermann hinweg – triffst du sie in der Luft, stürzen sie taumelnd ab.',
+          'Schwergewichte stoßen Kleinere grob beiseite und stapfen nach vorn.',
+          'Schildträger bleiben eine Wand: Nur Springer kommen über sie hinweg.',
+        ]],
         ['0.7.8', 'Die Chronik', [
           'Ein Klick auf die Versions-Plakette (oder {#changelog}) öffnet diese Chronik.',
         ]],
         ['0.7.7', 'Der Blutgötze erwacht neu', [
-          'Siegelbruch: Drei zurückgetretene Schädel reißen sein Brustsiegel auf – dann treffen Hiebe, Wirbel und Erdspalter voll.',
-          'Blutsichel auf Kopfhöhe: ducken, rollen oder springen. In Phase 2 folgt eine zweite am Boden.',
-          'Phase 2: Der Götze rückt auf seinem Sockel vor und engt die Arena ein.',
-          'Blutpilger opfern sich dem Götzen und heilen ihn – ein Treffer bricht das Opfer.',
+          'Siegelbruch, Blutsichel und Vorrücken; Blutpilger heilen den Götzen.',
         ]],
         ['0.7.6', 'Klinge und Schlächter', [
           'Korvan der Duellant: Riposte, Klingenkette, Klingensturm, Sturzklinge.',
@@ -406,6 +408,8 @@ const I18N = {
     'fx.burning': 'IN FLAMMEN',
     'fx.evaded': 'AUSGEWICHEN',
     'fx.counter': 'GEGENHIEB!',
+    'fx.shoved': 'AUS DEM WEG!',
+    'fx.vaultDowned': 'AUS DER LUFT GEHOLT!',
     'fx.warcry': 'KRIEGSSCHREI!',
     'fx.doused': 'GELÖSCHT',
     'fx.struckDown': 'VOM BLITZ ERSCHLAGEN',
@@ -1303,14 +1307,16 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['ASHES & DREAMS', [
+        ['0.7.9', 'The Crush', [
+          'Lungers vault over the one in their way – strike them in mid-air and they crash down reeling.',
+          'Heavies shove smaller kin brutally aside and stomp to the front.',
+          'Shield bearers hold the line: only lungers make it over them.',
+        ]],
         ['0.7.8', 'The Chronicle', [
           'Click the version badge (or press {#changelog}) to open this chronicle.',
         ]],
         ['0.7.7', 'The Blood Idol Reawakened', [
-          'Seal break: three skulls kicked back tear open the seal on its chest – then blades, whirlwinds and the Earthsplitter strike in full.',
-          'A sickle of blood at head height: duck, roll or leap. In phase 2 a second one follows along the ground.',
-          'Phase 2: the idol grinds forward on its plinth and narrows the arena.',
-          'Blood pilgrims offer themselves up to heal the idol – a single blow breaks the offering.',
+          'Seal break, blood sickle and the advancing plinth; blood pilgrims heal the idol.',
         ]],
         ['0.7.6', 'Blade and Butcher', [
           'Korvan the duellist: riposte, blade chain, blade storm, falling blade.',
@@ -1651,6 +1657,8 @@ const I18N = {
     'fx.burning': 'ABLAZE',
     'fx.evaded': 'SIDESTEPPED',
     'fx.counter': 'COUNTER!',
+    'fx.shoved': 'OUT OF MY WAY!',
+    'fx.vaultDowned': 'SWATTED DOWN!',
     'fx.warcry': 'WAR CRY!',
     'fx.doused': 'SNUFFED OUT',
     'fx.struckDown': 'STRUCK DOWN',
