@@ -1,7 +1,8 @@
 'use strict';
 
 /* =========================================================
-   Sound: komplett per WebAudio synthetisiert (keine Dateien).
+   Sound: komplett per WebAudio synthetisiert (das Spiel lädt keine Dateien).
+   assets/music/*.wav sind nur ein Export der Themen (renderTrack, tools/music-export.html).
    Wird schon beim Laden gestartet. Verbietet der Browser Ton ohne Eingabe,
    bittet der Startbildschirm (Zustand WAKE) um den ersten Klick/Tastendruck.
    Hinweis: "Sfx" statt "Audio", um window.Audio nicht zu überschreiben.
@@ -37,11 +38,15 @@ const Sfx = (() => {
     muffleG = ac.createGain(); muffleG.connect(musicBus);
     trackLp = ac.createBiquadFilter(); trackLp.type = 'lowpass'; trackLp.frequency.value = 16000; trackLp.connect(muffleG);
 
-    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    noiseBuf = makeNoise();
+    drone = startDrone();
+  }
 
-    startDrone();
+  function makeNoise() {
+    const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return b;
   }
 
   function env(gain, t0, vol, a, dur) {
@@ -109,14 +114,19 @@ const Sfx = (() => {
       return o;
     });
     lp.connect(g); g.connect(musicBus);
-    drone = { oscs, lp, g };
+    return { oscs, lp, g, lfo };
+  }
+
+  function droneRoot(T) {
+    let r = T ? T.root : 55;
+    while (r > 62) r /= 2;
+    while (r < 40) r *= 2;
+    return r;
   }
 
   function tuneDrone(T) {
     if (!drone) return;
-    let r = T ? T.root : 55;
-    while (r > 62) r /= 2;
-    while (r < 40) r *= 2;
+    const r = droneRoot(T);
     const now = ac.currentTime;
     drone.oscs.forEach((o, i) => o.frequency.setTargetAtTime(r * DRONE[i][0], now, 0.6));
     drone.lp.frequency.setTargetAtTime(T && T.boss ? 260 : 170, now, 0.6);
@@ -389,6 +399,91 @@ const Sfx = (() => {
       mus = { id, T, gain: gn, step: 0, nextT: now + 0.08 };
     }
     tuneDrone(T);
+  }
+
+  // Abspann: langsame Moll-Arpeggien (normal), Dur in Gold (Thron), helle Quinten im Morgen (zerschlagen)
+  const CREDIT_SCALES = {
+    normal: [110, 130.8, 164.8, 196, 164.8, 130.8],
+    throne: [130.8, 164.8, 196, 261.6, 196, 164.8],
+    shatter: [146.8, 220, 293.7, 329.6, 293.7, 220],
+  };
+  const CREDIT_STEP = 0.55;
+  function creditNote(kind, step, delay = 0) {
+    const sc = CREDIT_SCALES[kind] || CREDIT_SCALES.normal;
+    const f = sc[step % sc.length];
+    tone({ type: 'triangle', f, dur: 1.4, vol: 0.09, a: 0.05, bus: musicBus, delay });
+    tone({ type: 'sine', f: f * 2, dur: 1.0, vol: 0.04, a: 0.05, bus: musicBus, delay: delay + 0.02 });
+    if (step % 6 === 0) {
+      tone({ type: 'sawtooth', f: sc[0] / 2, dur: 3.2, vol: 0.06, lp: 500, a: 0.4, bus: musicBus, delay });
+      drum(delay, 0.35);
+    }
+  }
+
+  /* ---------------- Export (tools/music-export.html) ----------------
+     Rendert ein Thema in voller Besetzung (höchste Schicht bzw. letzte Bossphase,
+     Grundstimmung) per OfflineAudioContext als nahtlose Schleife. Dazu werden die
+     Variablen der Klangerzeuger kurz auf den Offline-Kontext umgebogen, alle Noten
+     synchron geplant und sofort zurückgesetzt – das laufende Spiel merkt davon nichts. */
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const lcm = (a, b) => a / gcd(a, b) * b;
+
+  function trackInfo(id) {
+    if (id.startsWith('credits.')) {
+      const kind = id.slice(8);
+      if (!CREDIT_SCALES[kind]) return null;
+      return { id, kind, T: null, layer: 0, up: 0, sd: CREDIT_STEP, loopSteps: 6, bpm: 60 / CREDIT_STEP };
+    }
+    const T = TRACKS[id];
+    if (!T) return null;
+    let layer = 0, n = T.div * 4 * (T.prog ? T.prog.length : 1);
+    for (const P of T.parts) { layer = Math.max(layer, P.L || 0); n = lcm(n, P.p.length); }
+    const bpm = T.bpm * (T.boss ? 1 + 0.06 * layer : 1);
+    return { id, T, layer, up: T.up ? T.up[Math.min(layer, T.up.length - 1)] : 0, sd: 60 / bpm / T.div, loopSteps: n, bpm };
+  }
+
+  function renderTrack(id, opt = {}) {
+    const I = trackInfo(id);
+    if (!I) return Promise.reject(new Error('[sfx] unbekanntes Thema: ' + id));
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) return Promise.reject(new Error('[sfx] OfflineAudioContext fehlt'));
+    const sr = opt.sampleRate || 44100, minSec = opt.minSec || 45;
+    const loopSec = I.loopSteps * I.sd;
+    const loops = Math.max(1, Math.ceil(minSec / loopSec));
+    const pre = Math.max(1, Math.ceil(6 / loopSec));       // Vorlauf: Nachhall am Anfang = Nachhall am Ende
+    const bodySec = loops * loopSec, startSec = pre * loopSec;
+    const off = new OAC(1, Math.ceil((startSec + bodySec) * sr) + 1, sr);
+
+    const keep = { ac, noiseBuf, musicBus, tb, tierMode };
+    try {
+      ac = off;
+      noiseBuf = makeNoise();
+      musicBus = off.createGain(); musicBus.connect(off.destination);
+      tb = musicBus; tierMode = 0;
+      // Drohne wie im Spiel, aber Frequenzen auf ganze Schwingungen je Ausschnitt gerundet (keine Naht)
+      const snap = (f) => Math.max(1, Math.round(f * bodySec)) / bodySec;
+      const dr = startDrone(), r = droneRoot(I.T);
+      dr.oscs.forEach((o, i) => { o.frequency.value = snap(r * DRONE[i][0]); });
+      dr.lfo.frequency.value = snap(0.07);
+      dr.lp.frequency.value = I.T && I.T.boss ? 260 : 170;
+      dr.g.gain.value = I.T && I.T.boss ? 0.18 : 0.22;
+      const steps = (pre + loops) * I.loopSteps;
+      for (let st = 0; st < steps; st++) {
+        if (I.T) playStep(I.T, st, st * I.sd, I.layer, I.up, I.sd);
+        else creditNote(I.kind, st, st * I.sd);
+      }
+    } finally {
+      ({ ac, noiseBuf, musicBus, tb, tierMode } = keep);
+    }
+
+    return off.startRendering().then((buf) => {
+      const all = buf.getChannelData(0), s0 = Math.round(startSec * sr);
+      const samples = all.slice(s0, s0 + Math.round(bodySec * sr));
+      let peak = 0;
+      for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+      const k = peak > 0 ? Math.pow(10, -1 / 20) / peak : 1;   // Spitze auf −1 dBFS
+      for (let i = 0; i < samples.length; i++) samples[i] *= k;
+      return { id, samples, sampleRate: sr, loopSec, loops, seconds: bodySec, bpm: I.bpm, layer: I.layer };
+    });
   }
 
   /* ---------------- Stimme des Barbaren (Formant-Synthese) ----------------
@@ -1005,26 +1100,21 @@ const Sfx = (() => {
       noise({ ft: 'bandpass', f: 600, f2: 2400, q: 1.2, dur: 0.2, vol: 0.35 });
       tone({ type: 'triangle', f: 880, dur: 0.18, vol: 0.08, delay: 0.03 });
     },
-    // Abspann: langsame Moll-Arpeggien (normal), Dur in Gold (Thron), helle Quinten im Morgen (zerschlagen)
+    // Abspann-Thema (creditNote), auch schon im Epilog
     creditsTheme(dt, kind) {
       if (!ac) return;
       creditT -= dt;
       if (creditT > 0) return;
-      const SCALES = {
-        normal: [110, 130.8, 164.8, 196, 164.8, 130.8],
-        throne: [130.8, 164.8, 196, 261.6, 196, 164.8],
-        shatter: [146.8, 220, 293.7, 329.6, 293.7, 220],
-      };
-      const sc = SCALES[kind] || SCALES.normal;
-      const f = sc[creditStep % sc.length];
-      tone({ type: 'triangle', f, dur: 1.4, vol: 0.09, a: 0.05, bus: musicBus });
-      tone({ type: 'sine', f: f * 2, dur: 1.0, vol: 0.04, a: 0.05, bus: musicBus, delay: 0.02 });
-      if (creditStep % 6 === 0) {
-        tone({ type: 'sawtooth', f: sc[0] / 2, dur: 3.2, vol: 0.06, lp: 500, a: 0.4, bus: musicBus });
-        drum(0, 0.35);
-      }
-      creditStep++;
-      creditT = 0.55;
+      creditNote(kind, creditStep++);
+      creditT = CREDIT_STEP;
     },
+
+    /* ---- Export der Musik (tools/music-export.html) ---- */
+    trackIds() { return Object.keys(TRACKS).concat(Object.keys(CREDIT_SCALES).map((k) => 'credits.' + k)); },
+    trackInfo(id) {
+      const I = trackInfo(id);
+      return I && { id, bpm: I.bpm, layer: I.layer, loopSec: I.loopSteps * I.sd, boss: !!(I.T && I.T.boss) };
+    },
+    renderTrack,
   };
 })();

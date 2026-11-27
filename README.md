@@ -470,6 +470,17 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 - **Neu erzeugen:** `tools/sprite-export.html` im Browser öffnen; die Seite erzeugt alle Bögen, Vorlagen und `manifest.js` aus dem Generator (`tools/sprite-generator.js`) und bietet sie zum Herunterladen an. Achtung: Das überschreibt eigene Änderungen – vorher sichern.
 - **Programm-Icon:** `assets/icon/baalbarian.ico` (Hörnerhelm mit glühenden Augen, Pixel-Art, 16–256 px) dient als Favicon und als Symbol für eine Desktop-Verknüpfung. `node tools/icon-generator.js` erzeugt es neu (samt `baalbarian-256.png` und `favicon-32.png`).
 
+## Soundtrack
+
+Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle um eine Schicht, Bosse werden je Phase schneller. Zum Anhören außerhalb des Spiels liegt jedes Thema zusätzlich als WAV-Datei in `assets/music/` (16 Bit, mono, 44,1 kHz, je ca. 45–55 s):
+
+- **Reiche:** `ruins.wav`, `forest.wav`, `swamp.wav`, `cave.wav`, `hell.wav` – in voller Besetzung (alle fünf Schichten).
+- **Bosse:** `boss-ruins.wav` … `boss-hell.wav` – in der letzten Phase.
+- **Abspann:** `credits-normal.wav`, `credits-throne.wav`, `credits-shatter.wav` – je Ende eine Fassung.
+- Jede Datei ist eine **nahtlose Schleife** (ganze Durchläufe des Themas) und auf −1 dBFS normalisiert.
+- **Nur ein Export:** Das Spiel liest diese Dateien nicht; sie zu ändern oder zu löschen ändert nichts am Spiel.
+- **Neu erzeugen:** `tools/music-export.html` im Browser öffnen; die Seite rendert alle Themen aus `js/audio.js`, spielt sie zur Vorschau ab und bietet sie zum Herunterladen an.
+
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
@@ -1287,6 +1298,17 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 - **Colour variants** are separate sheets on the same grid: `player-glow.png`, `axeman-glow.png`, `hexer-glow.png` and `clawer-glow.png` (glowing blade, axe, blazing blood crystal or ice-blue claws at full energy), `*-elite.png` (champions), `*-rage.png` and `*-elite-rage.png` (the heavyweights' unblockable blow). They are optional – if one is missing, the game uses the regular sheet.
 - **Regenerating:** open `tools/sprite-export.html` in your browser; it builds all sheets, guides and `manifest.js` from the generator (`tools/sprite-generator.js`) and offers them as downloads. Note: this overwrites your own edits – make a backup first.
 - **App icon:** `assets/icon/baalbarian.ico` (horned helm with glowing eyes, pixel art, 16–256 px) serves as favicon and as the icon for a desktop shortcut. `node tools/icon-generator.js` rebuilds it (along with `baalbarian-256.png` and `favicon-32.png`).
+
+### Soundtrack
+
+The game creates its music live with WebAudio – it gains a layer with every wave, and bosses speed up with each phase. To listen outside the game, every theme is also available as a WAV file in `assets/music/` (16-bit, mono, 44.1 kHz, about 45–55 s each):
+
+- **Realms:** `ruins.wav`, `forest.wav`, `swamp.wav`, `cave.wav`, `hell.wav` – in their full arrangement (all five layers).
+- **Bosses:** `boss-ruins.wav` … `boss-hell.wav` – in the final phase.
+- **Credits:** `credits-normal.wav`, `credits-throne.wav`, `credits-shatter.wav` – one version per ending.
+- Every file is a **seamless loop** (whole passes of the theme), normalized to −1 dBFS.
+- **Export only:** the game does not read these files; editing or deleting them changes nothing in the game.
+- **Regenerating:** open `tools/music-export.html` in your browser; it renders every theme from `js/audio.js`, plays it as a preview and offers it as a download.
 
 ### Version history
 
