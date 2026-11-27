@@ -85,6 +85,7 @@ class Player {
     // Gegner-Eigenheiten (js/traits.js)
     this.slowT = 0;            // Netz der Riesenspinne: langsamer, keine Rolle
     this.dot = null;           // Gift oder Brand: { kind, t, dps, acc, shown }
+    this.shade = null;         // Schattenfluch des Schattens von Vesh'kar: { n, t, pop } (shadeMark in js/shadow.js)
   }
 
   // New Game+: alles Vorläufige zurücksetzen, aber Blutsegen, Lebensmaximum, Ausrüstung
@@ -189,6 +190,7 @@ class Player {
     this.smashCd = Math.max(0, this.smashCd - dt);
     this.flipT = Math.max(0, this.flipT - dt);
     this.riposteT = Math.max(0, this.riposteT - dt);
+    if (this.shade) { this.shade.pop = Math.max(0, this.shade.pop - dt); if ((this.shade.t -= dt) <= 0) this.shade = null; }
     if (!this.attack && this.chainN > 0) { this.chainT -= dt; if (this.chainT <= 0) this.chainN = 0; }
     this.calmT += dt;
     if (!this.dead) this.updateDot(dt, g);
@@ -518,7 +520,7 @@ class Player {
     Stats.add('whirls');
     this.energy = 0; this.energyReady = false;
     this.attack = null; this.buffer = null; this.blocking = false; this.dodge = null;
-    Sfx.whirl();
+    if (this.whirl.cfg.pull) Sfx.vortex(); else Sfx.whirl();
     Sfx.shoutWhirl(this.def.voice);
     addShake(g, 4);
   }
@@ -588,6 +590,10 @@ class Enemy {
     this.shrugged = false;   // gerade abgeschüttelt (liest hitEnemy in js/combat.js)
     // Champion-Affixe (js/affixes.js)
     this.windupMul = 1;      // Faktor auf das Ausholen (Flink)
+    // Vesh'kar (js/combat.js, js/traits.js)
+    this.hex = null;         // Fluchmale: { n, t, pop }
+    this.wardT = 0;          // steht im Bannkreis: so lange noch (s) – langsamer, holt langsamer aus, springt nicht
+    this.wardK = 1;          // … Faktor aufs Lauftempo
     this.affixes = entry.affixes && entry.affixes.length ? entry.affixes.slice() : null;
     if (this.affixes) affixDo(this, 'setup');
   }
@@ -632,7 +638,9 @@ class Enemy {
 
   // gepanzert: Schwergewichte beim Angriff, im Ansturm und im Kriegsschrei (nur ein Tritt unterbricht ihn)
   armored(kind) {
-    if (this.state === 'charge' || this.poiseT > 0) return true;
+    if (this.state === 'charge') return true;
+    if (kind === 'hex') return this.state === 'roar';   // Fluchbruch: durch Panzer und Standfestigkeit, nicht durchs Brüllen
+    if (this.poiseT > 0) return true;
     if (this.platedHit) { this.platedHit = false; return true; }   // Gepanzert (Affix): der Hieb prallt ab
     if (this.state === 'roar') return kind !== 'kick';
     return this.T.armor && (this.state === 'windup' || this.state === 'attack');
@@ -647,7 +655,7 @@ class Enemy {
     this.kbVx = dir * kb * this.T.kbResist * (armored ? 0.25 : 1);
     if (this.hp <= 0) return true;
     if (armored) return false;
-    if (this.T.role === 'heavy') {
+    if (this.T.role === 'heavy' && kind !== 'hex') {
       // Standfestigkeit: eine lange Trefferfolge schüttelt das Schwergewicht ab
       if (this.poiseN >= POISE.hits) {
         this.poiseN = 0; this.poiseDecay = 0;
@@ -677,6 +685,8 @@ class Enemy {
     this.mireT = Math.max(0, (this.mireT || 0) - dt);   // Dornenhecke, Treibsand (js/arena.js)
     if (this.mired > 0) this.mired -= dt;
     if (this.poiseDecay > 0) { this.poiseDecay -= dt; if (this.poiseDecay <= 0) this.poiseN = 0; }
+    if (this.wardT > 0) this.wardT -= dt;
+    if (this.hex) { this.hex.pop = Math.max(0, this.hex.pop - dt); if ((this.hex.t -= dt) <= 0) this.hex = null; }
 
     const p = g.player;
     const dx = p.x - this.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
@@ -719,7 +729,7 @@ class Enemy {
         break;
       case 'windup':
         this.vx = 0;
-        this.t -= dt;
+        this.t -= dt * (this.wardT > 0 ? WARD.windup : 1);   // im Bannkreis holt er langsamer aus
         if (this.t <= 0) this.beginAttack(g, p);
         break;
       case 'attack':
@@ -803,7 +813,7 @@ class Enemy {
 
     // Physik
     this.vy += 1900 * dt;
-    this.x += (this.vx * (this.mireT > 0 ? this.mireK : 1) + this.kbVx) * dt;
+    this.x += (this.vx * (this.mireT > 0 ? this.mireK : 1) * (this.wardT > 0 ? this.wardK : 1) + this.kbVx) * dt;
     this.y += this.vy * dt;
     this.kbVx *= Math.max(0, 1 - 8 * dt);
     if (this.y >= GROUND_Y) { this.y = GROUND_Y; this.vy = 0; }
@@ -819,7 +829,7 @@ class Enemy {
     if (this.bounty) {
       if (this.leapT > 0) return;
       const cornered = (this.x < Arena.l + 60 && dir > 0) || (this.x > Arena.r - 60 && dir < 0);
-      if (cornered && dist < 120 && this.cooldown <= 0 && this.y >= GROUND_Y) {
+      if (cornered && dist < 120 && this.cooldown <= 0 && this.y >= GROUND_Y && !(this.wardT > 0)) {
         this.vx = dir * this.speed * 1.7; this.vy = -620;
         this.leapT = 0.55; this.cooldown = rand(2.5, 3.5);
         Sfx.dodge();
@@ -939,6 +949,7 @@ class Enemy {
         const rise = clamp(feet - this.h + 20, 0, AIR.leapMax);
         this.vy = -Math.max(200, Math.sqrt(2 * 1900 * rise));
       }
+      if (this.wardT > 0) this.vy = 0;   // im Bannkreis: kein Satz, nur ein Stoß am Boden
     }
     else if (role === 'guard') this.vx = this.facing * 80;
     else if (role === 'heavy') { addShake(g, 5); Sfx.kickHit(); }
@@ -1014,7 +1025,7 @@ function updateJostle(g, dt) {
     if (e.jostleT < JOSTLE.wait || cd[side] > 0 || e.cooldown > 0 || !e.onScreen(g)) continue;
     const role = e.T.role, br = b.T.role;
     let done = false;
-    if (role === 'lunger') done = startVault(g, e, b, side);
+    if (role === 'lunger') done = !(e.wardT > 0) && startVault(g, e, b, side);   // im Bannkreis kein Übersprung
     else if (role === 'heavy' && br !== 'guard' && br !== 'heavy') done = startShove(e, b);
     if (done) { cd[side] = tierAI().jostle; e.jostleT = 0; }
   }

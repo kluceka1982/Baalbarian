@@ -29,7 +29,7 @@ const I18N = {
     'title.runestoneDeath': 'einmal nach dem Tod',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'ASHES & DREAMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'BLOOD & CLAW UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
     'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
 
@@ -44,40 +44,24 @@ const I18N = {
     // [Update-Name, [[Version, Titel, [Punkte …]], …]] – neueste zuerst; Versionen wie in I18N.en,
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen.
     'changelog.entries': [
+      ['BLOOD & CLAW', [
+        ['0.8.0', 'Vesh’kar, der Blutrufer', [
+          'Ein dritter Barbar: der Hexer Vesh’kar mit dem Knochenstab – die größte Reichweite, dafür leichte Hiebe.',
+          'Fluchmal: Drei Male zerbersten durch Panzer und Standfestigkeit; das Mal sickert sogar durch Schilde.',
+          'Seelensog reißt die Horde heran, der Blutbann hinterlässt einen Bannkreis, der sie niederhält.',
+        ]],
+      ]],
       ['ASHES & DREAMS', [
-        ['0.7.9', 'Gedränge', [
-          'Springer setzen über einen Vordermann hinweg – triffst du sie in der Luft, stürzen sie taumelnd ab.',
-          'Schwergewichte stoßen Kleinere grob beiseite und stapfen nach vorn.',
-          'Schildträger bleiben eine Wand: Nur Springer kommen über sie hinweg.',
-        ]],
-        ['0.7.8', 'Die Chronik', [
-          'Ein Klick auf die Versions-Plakette (oder {#changelog}) öffnet diese Chronik.',
-        ]],
-        ['0.7.7', 'Der Blutgötze erwacht neu', [
-          'Siegelbruch, Blutsichel und Vorrücken; Blutpilger heilen den Götzen.',
-        ]],
-        ['0.7.6', 'Klinge und Schlächter', [
-          'Korvan der Duellant: Riposte, Klingenkette, Klingensturm, Sturzklinge.',
-          'Grakhul der Unaufhaltsame: Eiserner Wille, Schildspalter, Schlachtmühle, Erdriss.',
-        ]],
-        ['0.7.5', 'Feinschliff des Zufalls', [
-          'Baals Wette im Albtraum Pflicht; Formationen als Symbol im HUD und im Pausemenü.',
-        ]],
-        ['0.7.4', 'Arena-Objekte', [
-          'Säule, Dornenhecke, Treibsand, Pulverfass und Lavaspalte – Ziele für den Tritt.',
-        ]],
-        ['0.7.3', 'Zwischenfälle und Baals Wette', [
-          'Unangekündigte Zwischenfälle mitten in der Welle und fünf neue Wellen-Ereignisse.',
-        ]],
-        ['0.7.2', 'Champion-Affixe', [
-          'Neun zufällige Zusatzregeln für Champions, je mit eigener Farbe.',
-        ]],
-        ['0.7.1', 'Gewürfelte Wellen', [
-          'Ereignisse je Stufe, Doppeltes Omen im Albtraum und fünf Formationen.',
-        ]],
-        ['0.7.0', 'Hart und Albtraum mit eigenem Gesicht', [
-          'Die Aschenacht, Baals Traum, erwachte und entfesselte Bosse.',
-        ]],
+        ['0.7.9', 'Gedränge', []],
+        ['0.7.8', 'Die Chronik', []],
+        ['0.7.7', 'Der Blutgötze erwacht neu', []],
+        ['0.7.6', 'Klinge und Schlächter', []],
+        ['0.7.5', 'Feinschliff des Zufalls', []],
+        ['0.7.4', 'Arena-Objekte', []],
+        ['0.7.3', 'Zwischenfälle und Baals Wette', []],
+        ['0.7.2', 'Champion-Affixe', []],
+        ['0.7.1', 'Gewürfelte Wellen', []],
+        ['0.7.0', 'Hart und Albtraum mit eigenem Gesicht', []],
       ]],
       ['CHRONICLE OF SCARS', [
         ['0.6.13', 'Asche und Traum', []],
@@ -426,6 +410,9 @@ const I18N = {
     'fx.lunge': 'AUSFALL!',
     'fx.ironWill': 'EISERNER WILLE!',
     'fx.millSlam': 'ZERMALMT!',
+    'fx.hexBurst': 'FLUCHBRUCH!',
+    'fx.hexQuenched': 'DIE GLUT FRISST DEN FLUCH',
+    'fx.shadeBurst': 'SCHATTENFLUCH!',
     'fx.summon': 'HERBEI, MEINE BRUT!',
     'fx.armorBroken': 'PANZER GEBROCHEN',
     'fx.glances': 'PRALLT AB',
@@ -610,13 +597,13 @@ const I18N = {
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'WÄHLE DEINEN BARBAREN',
-    'select.help': '←→ / 1–2 wählen  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
-    'select.helpMouse': '←→ / Rad / 1–2 wählen  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
+    'select.help': '←→ / 1–3 wählen  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
+    'select.helpMouse': '←→ / Rad / 1–3 wählen  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
     'select.helpPad': '✚ – wählen  ·  {#start} oder {@slash} – In den Kampf  ·  {#back} – zurück',
     'select.stat.dmg': 'Wucht',
     'select.stat.speed': 'Tempo',
     'select.stat.reach': 'Reichweite',
-    'select.same': 'Tritt, Block und Rolle beherrschen beide – Wirbel und Erdspalter führt jeder auf seine Art.',
+    'select.same': 'Tritt, Block und Rolle beherrschen alle – Wirbel und Erdspalter führt jeder auf seine Art.',
     'hero.sword.name': 'KORVAN',
     'hero.sword.epithet': 'Die Klinge der Ruinen',
     'hero.sword.weapon': 'Breitschwert – schnell und präzise',
@@ -639,6 +626,17 @@ const I18N = {
     'hero.axe.whirl': 'Schlachtmühle',
     'hero.axe.whirlSub': 'fester Stand, der Endschlag wirft um',
     'hero.axe.hudWhirl': '{@special} – SCHLACHTMÜHLE!',
+    'hero.staff.name': 'VESH’KAR',
+    'hero.staff.epithet': 'Der Blutrufer',
+    'hero.staff.weapon': 'Knochenstab – weit reichend, doch leicht',
+    'hero.staff.perks': 'Fluchmal · Seelenernte',
+    'hero.staff.slash': 'Fluchstab',
+    'hero.staff.slashSub': 'jeder Treffer ein Mal, das dritte zerbirst',
+    'hero.staff.blockSub': 'Treffer kosten Ausdauer · knapp: PERFEKT',
+    'hero.staff.jumpSub': 'in der Luft: Doppelsprung, dann {@down}: Blutbann',
+    'hero.staff.whirl': 'Seelensog',
+    'hero.staff.whirlSub': 'reißt die Horde heran und zeichnet sie',
+    'hero.staff.hudWhirl': '{@special} – SEELENSOG!',
 
     // Steuerungsmodi & Tastenbelegung
     'mode.keyboard': 'Nur Tastatur',
@@ -780,6 +778,7 @@ const I18N = {
     'stats.group.dream': 'BAALS TRAUM (ALBTRAUM)',
     'stats.group.artSword': 'KORVANS KLINGENKUNST',
     'stats.group.artAxe': 'GRAKHULS SCHLACHTHANDWERK',
+    'stats.group.artStaff': 'VESH’KARS BLUTMAGIE',
     'stats.row.runs': 'Läufe begonnen',
     'stats.row.deaths': 'Gefallen',
     'stats.row.surrenders': 'Aufgegeben',
@@ -839,6 +838,8 @@ const I18N = {
     'stats.row.shieldsCleaved': 'Schilde gespalten',
     'stats.row.ironWill': 'Treffer weggesteckt',
     'stats.row.riftHits': 'Vom Erdriss erfasst',
+    'stats.row.hexBursts': 'Flüche zerborsten',
+    'stats.row.wards': 'Bannkreise gezogen',
     'stats.col.boss': 'Boss',
     'stats.col.slain': 'Besiegt',
     'stats.col.bestTime': 'Bestzeit',
@@ -1294,7 +1295,7 @@ const I18N = {
     'title.runestoneDeath': 'one return after death',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'ASHES & DREAMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'BLOOD & CLAW UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
     'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
 
@@ -1306,40 +1307,24 @@ const I18N = {
     'changelog.back': 'ESC – Back to main menu',
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
+      ['BLOOD & CLAW', [
+        ['0.8.0', 'Vesh’kar, the Bloodcaller', [
+          'A third barbarian: the hexer Vesh’kar and his bone staff – the longest reach, but light blows.',
+          'Hex marks: three marks burst through armour and poise – a mark even seeps through shields.',
+          'Soul vortex drags the horde in; Blood ward leaves a binding circle that holds them down.',
+        ]],
+      ]],
       ['ASHES & DREAMS', [
-        ['0.7.9', 'The Crush', [
-          'Lungers vault over the one in their way – strike them in mid-air and they crash down reeling.',
-          'Heavies shove smaller kin brutally aside and stomp to the front.',
-          'Shield bearers hold the line: only lungers make it over them.',
-        ]],
-        ['0.7.8', 'The Chronicle', [
-          'Click the version badge (or press {#changelog}) to open this chronicle.',
-        ]],
-        ['0.7.7', 'The Blood Idol Reawakened', [
-          'Seal break, blood sickle and the advancing plinth; blood pilgrims heal the idol.',
-        ]],
-        ['0.7.6', 'Blade and Butcher', [
-          'Korvan the duellist: riposte, blade chain, blade storm, falling blade.',
-          'Grakhul the unstoppable: iron will, shieldsplitter, slaughter mill, Earthrift.',
-        ]],
-        ['0.7.5', 'Fine-tuning Fortune', [
-          'Baal’s Wager is mandatory on Nightmare; formations shown in the HUD and the pause menu.',
-        ]],
-        ['0.7.4', 'Arena Objects', [
-          'Columns, thornbushes, quicksand, powder kegs and lava fissures – targets for your kick.',
-        ]],
-        ['0.7.3', 'Incidents and Baal’s Wager', [
-          'Unannounced incidents in the middle of a wave and five new wave events.',
-        ]],
-        ['0.7.2', 'Champion Affixes', [
-          'Nine random extra rules for champions, each with its own colour.',
-        ]],
-        ['0.7.1', 'Rolled Waves', [
-          'Events per tier, the Double Omen on Nightmare and five formations.',
-        ]],
-        ['0.7.0', 'Hard and Nightmare Show Their Faces', [
-          'The Ash Night, Baal’s Dream, awakened and unchained bosses.',
-        ]],
+        ['0.7.9', 'The Crush', []],
+        ['0.7.8', 'The Chronicle', []],
+        ['0.7.7', 'The Blood Idol Reawakened', []],
+        ['0.7.6', 'Blade and Butcher', []],
+        ['0.7.5', 'Fine-tuning Fortune', []],
+        ['0.7.4', 'Arena Objects', []],
+        ['0.7.3', 'Incidents and Baal’s Wager', []],
+        ['0.7.2', 'Champion Affixes', []],
+        ['0.7.1', 'Rolled Waves', []],
+        ['0.7.0', 'Hard and Nightmare Show Their Faces', []],
       ]],
       ['CHRONICLE OF SCARS', [
         ['0.6.13', 'Ash and Dream', []],
@@ -1675,6 +1660,9 @@ const I18N = {
     'fx.lunge': 'LUNGE!',
     'fx.ironWill': 'IRON WILL!',
     'fx.millSlam': 'CRUSHED!',
+    'fx.hexBurst': 'HEX BURST!',
+    'fx.hexQuenched': 'THE EMBERS DEVOUR THE HEX',
+    'fx.shadeBurst': 'SHADOW HEX!',
     'fx.summon': 'TO ME, MY BROOD!',
     'fx.armorBroken': 'ARMOR SHATTERED',
     'fx.glances': 'GLANCES OFF',
@@ -1854,13 +1842,13 @@ const I18N = {
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'CHOOSE YOUR BARBARIAN',
-    'select.help': '←→ / 1–2 choose  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
-    'select.helpMouse': '←→ / wheel / 1–2 choose  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
+    'select.help': '←→ / 1–3 choose  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
+    'select.helpMouse': '←→ / wheel / 1–3 choose  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
     'select.helpPad': '✚ – choose  ·  {#start} or {@slash} – Into battle  ·  {#back} – back',
     'select.stat.dmg': 'Might',
     'select.stat.speed': 'Speed',
     'select.stat.reach': 'Reach',
-    'select.same': 'Both have mastered kick, block and roll – but each wields whirl and Earthsplitter his own way.',
+    'select.same': 'All have mastered kick, block and roll – but each wields whirl and Earthsplitter his own way.',
     'hero.sword.name': 'KORVAN',
     'hero.sword.epithet': 'Blade of the Ruins',
     'hero.sword.weapon': 'Broadsword – swift and precise',
@@ -1883,6 +1871,17 @@ const I18N = {
     'hero.axe.whirl': 'Slaughter mill',
     'hero.axe.whirlSub': 'stands firm, a final blow fells all',
     'hero.axe.hudWhirl': '{@special} – SLAUGHTER MILL!',
+    'hero.staff.name': 'VESH’KAR',
+    'hero.staff.epithet': 'The Bloodcaller',
+    'hero.staff.weapon': 'Bone staff – long reach, light blows',
+    'hero.staff.perks': 'Hex mark · Soul harvest',
+    'hero.staff.slash': 'Hexing staff',
+    'hero.staff.slashSub': 'each hit a mark, the third one bursts',
+    'hero.staff.blockSub': 'each hit costs stamina · just in time: PERFECT',
+    'hero.staff.jumpSub': 'in mid-air: double jump, then {@down}: Blood ward',
+    'hero.staff.whirl': 'Soul vortex',
+    'hero.staff.whirlSub': 'drags the horde in and marks it',
+    'hero.staff.hudWhirl': '{@special} – SOUL VORTEX!',
 
     'mode.keyboard': 'Keyboard only',
     'mode.mouse': 'Keyboard + Mouse',
@@ -2022,6 +2021,7 @@ const I18N = {
     'stats.group.dream': "BAAL'S DREAM (NIGHTMARE)",
     'stats.group.artSword': "KORVAN'S BLADECRAFT",
     'stats.group.artAxe': "GRAKHUL'S BUTCHERY",
+    'stats.group.artStaff': 'VESH’KAR’S BLOOD MAGIC',
     'stats.row.runs': 'Runs begun',
     'stats.row.deaths': 'Fallen',
     'stats.row.surrenders': 'Yielded',
@@ -2081,6 +2081,8 @@ const I18N = {
     'stats.row.shieldsCleaved': 'Shields cleaved',
     'stats.row.ironWill': 'Blows shrugged off',
     'stats.row.riftHits': 'Caught by the Earthrift',
+    'stats.row.hexBursts': 'Hexes burst',
+    'stats.row.wards': 'Wards drawn',
     'stats.col.boss': 'Boss',
     'stats.col.slain': 'Slain',
     'stats.col.bestTime': 'Best time',

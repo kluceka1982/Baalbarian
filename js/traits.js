@@ -237,6 +237,16 @@ function updateHazards(g, dt) {
       case 'rift':          // Erdriss des Barbaren (Grakhul): Schockwelle über den Boden (js/combat.js)
         riftUpdate(g, h, dt);
         break;
+      case 'ward':          // Bannkreis des Blutbanns (Vesh'kar): bremst, verlangsamt das Ausholen, verbietet Sprünge
+        for (const e of g.enemies) {
+          if (e.dead || e.duelist || Math.abs(e.x - h.x) - e.w / 2 > h.w) continue;
+          e.wardT = 0.12;
+          e.wardK = e.bounty ? WARD.fleeSlow : WARD.slow;
+          if (Math.random() < dt * 6) fxBurst(g, e.x + rand(-e.w / 2, e.w / 2), GROUND_Y - 2, { n: 1, colors: ['#c890ff', '#8a3ae0', '#ff3a5a'], angle: -Math.PI / 2, spread: 0.3, speed: [30, 80], life: [0.3, 0.6], size: [1, 2], grav: -40, add: true, ground: false });
+        }
+        if (g.ashes.length) douseAshes(g, h.x - h.w, h.x + h.w);   // Aschenacht: kein Häufchen glimmt im Kreis
+        if (h.t > h.life) h.dead = true;
+        break;
       case 'ember':         // Glutspur eines brennenden Champions (Affix, js/affixes.js)
         updateEmber(g, h);
         break;
@@ -420,6 +430,7 @@ const TRAITS = {
       e.vx = 0;
       const h = e.feeding;
       if (!h || h.dead || !g.ashes.includes(h)) { e.feeding = null; e.state = 'move'; return; }
+      if (e.wardT > 0) { h.eater = null; e.feeding = null; e.state = 'move'; e.traitT = 1; return; }   // der Bannkreis verwehrt das Mahl
       e.t -= dt;
       if (Math.random() < dt * 10) fxBurst(g, e.x + e.facing * 14, GROUND_Y - 10, { n: 1, colors: e.T.blood, angle: -Math.PI / 2, spread: 1.2, speed: [40, 120], life: [0.2, 0.5], grav: 600 });
       if (e.t > 0) return;
@@ -461,7 +472,8 @@ const TRAITS = {
       if (e.t > 0) return;
       const o = offerTarget(g, e);
       if (o) {
-        const n = Math.round(Math.min(o.maxHp - o.hp, o.maxHp * AWAKE.offerHeal));
+        // ein Fluchmal am Kultisten (Vesh'kar) halbiert das Blut, das er opfert
+        const n = Math.round(Math.min(o.maxHp - o.hp, o.maxHp * AWAKE.offerHeal * (e.hex ? 0.5 : 1)));
         o.hp += n; o.hpShowT = 2.5;
         fxText(g, o.x, o.y - o.h - 24, '+' + fmtInt(n), '#ff6a5a', 15, 1.0);
         fxBurst(g, o.x, o.y - o.h / 2, { n: 18, jx: o.w / 2, jy: o.h / 2, colors: ['#ff3a2a', '#ff8a6a', '#8a0a0a'], angle: -Math.PI / 2, spread: 0.8, speed: [30, 90], life: [0.4, 0.8], grav: -60, add: true, ground: false });
@@ -560,7 +572,7 @@ const TRAITS = {
   // Moorleiche – Abtauchen: versinkt, wandert unsichtbar heran und bricht unter dem Barbaren hervor
   drowned: {
     think(e, g, p, dist) {
-      if (dist < (e.reburrow ? 0 : 140) || dist > 520 || e.traitT > 0 || e.y < GROUND_Y || !e.onScreen(g)) return false;
+      if (dist < (e.reburrow ? 0 : 140) || dist > 520 || e.traitT > 0 || e.y < GROUND_Y || !e.onScreen(g) || e.wardT > 0) return false;   // im Bannkreis kein Abtauchen
       e.state = 'burrow'; e.t = 0.45; e.vx = 0;
       Sfx.burrow();
       return true;
@@ -659,7 +671,7 @@ const TRAITS = {
     // erwacht: weicht öfter aus und kontert nach der Landung
     evade(e, g, kind) {
       const sharp = awake();
-      if (kind !== 'slash' || e.traitT > 0 || (e.state !== 'move' && e.state !== 'recover') || Math.random() >= (sharp ? SHARP.evade : 0.35)) return false;
+      if (kind !== 'slash' || e.wardT > 0 || e.traitT > 0 || (e.state !== 'move' && e.state !== 'recover') || Math.random() >= (sharp ? SHARP.evade : 0.35)) return false;
       e.traitT = sharp ? SHARP.evadeCd : 3;
       e.counterT = sharp ? 0.45 : 0;
       const away = e.x >= g.player.x ? 1 : -1;
@@ -763,13 +775,15 @@ const TRAITS = {
 
   // Höllenritter – Brennender Schild: wer mit der Klinge auf den Schild schlägt, fängt Feuer
   hellknight: {
+    burnShield: true,        // Fluchmal (Vesh'kar): die Glut frisst das Mal statt den Stab zu entzünden (js/combat.js)
     update(e, g, dt) {
       if (e.shieldUp(g.player) && Math.random() < dt * 8) {
         fxBurst(g, e.x + e.facing * e.w * 0.45, e.y - e.h * rand(0.3, 0.8), { n: 1, colors: ['#ffb35a', '#ff7a2a', '#ff3c14'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 60], life: [0.3, 0.6], size: [1, 2], grav: -40, add: true, ground: false });
       }
     },
     onShield(e, g, kind) {
-      if (kind === 'slash') afflict(g, 'fire', awake() ? SHARP.burn : 2, 3, e.type);
+      // Holz statt Klinge: der Knochenstab des Hexers fängt kein Feuer
+      if (kind === 'slash' && !g.player.perk('curse')) afflict(g, 'fire', awake() ? SHARP.burn : 2, 3, e.type);
     },
   },
 

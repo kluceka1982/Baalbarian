@@ -182,10 +182,10 @@ function veilAlpha(e) {
   return 1 - k * (1 - S.alpha);
 }
 
-// Gepanzert: Hieb oder Wirbel prallt ab (gibt den Schadensfaktor zurück); Tritt und Erdspalter brechen die Panzerung
+// Gepanzert: Hieb oder Wirbel prallt ab (gibt den Schadensfaktor zurück); Tritt, Erdspalter und Fluchbruch brechen die Panzerung
 function ironcladHit(g, e, kind) {
   if (!(e.plates > 0)) return 1;
-  if (kind === 'kick' || kind === 'smash') {
+  if (kind === 'kick' || kind === 'smash' || kind === 'hex') {
     e.plates = 0;
     fxText(g, e.x, e.y - e.h - 30, tr('fx.armorBroken'), AFFIXES.ironclad.col, 15, 1.1);
     fxSparks(g, e.x, e.y - e.h * 0.55, g.player.facing, ['#ffffff', '#c8d8f0', '#7a8aa8'], 14);

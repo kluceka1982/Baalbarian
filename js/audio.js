@@ -562,6 +562,41 @@ const Sfx = (() => {
       noise({ ft: 'bandpass', f: 400, f2: 3200, q: 2, dur: 0.6, vol: 0.35 });
       tone({ type: 'sawtooth', f: 110, f2: 440, dur: 0.6, vol: 0.09, lp: 1500 });
     },
+    // Vesh'kar: Knochenstab (hohles Sausen, dumpfer Schlag mit Knochenklappern), Fluchmal (Glockenton, je Mal höher),
+    // Fluchbruch (bersten und Seufzen), Seelensog (heulender, nach innen fallender Strudel), Blutbann (tiefer Gong)
+    staffSwing() { noise({ ft: 'bandpass', f: 520, f2: 1700, q: 1.6, dur: 0.22, vol: 0.26 }); },
+    staffHit() {
+      noise({ ft: 'lowpass', f: 1500, f2: 350, dur: 0.12, vol: 0.4 });
+      tone({ f: 150, f2: 60, dur: 0.14, vol: 0.45 });
+      tone({ type: 'triangle', f: 640, f2: 420, dur: 0.06, vol: 0.08 });
+      tone({ type: 'triangle', f: 980, dur: 0.04, vol: 0.05, delay: 0.03 });
+    },
+    hexMark(n = 1) {
+      tone({ type: 'triangle', f: 330 * (1 + 0.26 * n), dur: 0.35, vol: 0.08, vib: [7, 0.02] });
+      tone({ f: 660 * (1 + 0.26 * n), dur: 0.25, vol: 0.04, delay: 0.02 });
+    },
+    hexBurst() {
+      noise({ ft: 'bandpass', f: 1200, f2: 300, q: 1.2, dur: 0.35, vol: 0.38 });
+      tone({ type: 'sawtooth', f: 520, f2: 90, dur: 0.4, vol: 0.12, lp: 1800 });
+      tone({ f: 180, f2: 60, dur: 0.3, vol: 0.4 });
+      tone({ type: 'triangle', f: 990, f2: 1480, dur: 0.5, vol: 0.06, delay: 0.05, vib: [9, 0.03] });
+    },
+    vortex() {
+      noise({ ft: 'bandpass', f: 2600, f2: 300, q: 2.4, dur: 0.9, vol: 0.32 });
+      tone({ type: 'sine', f: 520, f2: 180, dur: 0.85, vol: 0.12, vib: [6, 0.06] });
+      tone({ type: 'sine', f: 784, f2: 262, dur: 0.8, vol: 0.06, delay: 0.06, vib: [5, 0.08] });
+    },
+    vortexHit() {
+      noise({ ft: 'lowpass', f: 1200, f2: 300, dur: 0.12, vol: 0.32 });
+      tone({ f: 140, f2: 55, dur: 0.14, vol: 0.4 });
+      tone({ type: 'triangle', f: 700, f2: 350, dur: 0.12, vol: 0.06 });
+    },
+    ward() {
+      tone({ f: 82, f2: 70, dur: 1.4, vol: 0.32 });
+      tone({ type: 'triangle', f: 164, dur: 1.1, vol: 0.1, vib: [4, 0.01] });
+      tone({ type: 'triangle', f: 247, dur: 0.9, vol: 0.06, delay: 0.04 });
+      noise({ ft: 'bandpass', f: 600, f2: 200, q: 1, dur: 0.5, vol: 0.18 });
+    },
     /* --- Kampfschreie des Barbaren (k = Stimmlage aus HEROES) --- */
     // Wirbel: langgezogenes „HRAAAH!“ – steigt an, bricht am Ende ab
     shoutWhirl(k = 1) {

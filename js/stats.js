@@ -23,6 +23,8 @@ const STATS_COUNTERS = [
   'affixChamps', 'incidents', 'wraiths', 'wagers', 'wagersWon', 'propKills',
   // Eigenheiten der Barbaren, seit v0.7.6
   'ripostes', 'lunges', 'shieldsCleaved', 'ironWill', 'riftHits',
+  // Vesh'kar, seit v0.8.0
+  'hexBursts', 'wards',
 ];
 // Kampfkunst je Barbar: unter der Barbaren-Tabelle (drawStatsHeroes in js/render.js)
 const STATS_HERO_ARTS = [
@@ -34,6 +36,10 @@ const STATS_HERO_ARTS = [
     { id: 'shieldsCleaved', val: (S) => S.c.shieldsCleaved },
     { id: 'ironWill', val: (S) => S.c.ironWill },
     { id: 'riftHits', val: (S) => S.c.riftHits },
+  ] },
+  { col: 2, group: 'artStaff', rows: [
+    { id: 'hexBursts', val: (S) => S.c.hexBursts },
+    { id: 'wards', val: (S) => S.c.wards },
   ] },
 ];
 // Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner

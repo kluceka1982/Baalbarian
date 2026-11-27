@@ -51,6 +51,23 @@ const SpriteGen = (() => {
     R: '#b0201a',                                              // Kriegsbemalung
     T: '#8a6038', t: '#56391e',                                // Holzschaft
   };
+  // Hexer (Vesh'kar): dieselben Farbbuchstaben (Abdunkeln & Glüh-Variante greifen) – aschfahle, bemalte Haut,
+  // schwarzes Haar, Widderschädel als Maske, dunkle Kutte (M/m/n), Beinwickel (F/f/g), Knochenarmschienen (L/l),
+  // Blutkristall am Stab (B/b/c), violette Runen (P/p), Blutbemalung (R), Knochen (W/w/v)
+  PAL.hexer = {
+    k: '#120a12',
+    H: '#cfc2c8', s: '#9c8c98', S: '#6a5a6c', q: '#3e3246',    // aschfahle Haut
+    h: '#181018', j: '#3a2838',                                // Haar
+    F: '#5e3e62', f: '#3c2642', g: '#24142a',                  // Beinwickel
+    L: '#a89878', l: '#6a5c48',                                // Knochenarmschienen (vergilbt)
+    G: '#d8304a', y: '#7a1024',                                // Blutkristall am Gürtel
+    M: '#54405c', m: '#33243c', n: '#1e1426',                  // Kutte
+    W: '#f2ead6', w: '#cabe9e', v: '#8a7e62',                  // Widderschädel & Knochen
+    e: '#d080ff',                                              // glühende Augenhöhle
+    B: '#ffb8d0', b: '#e0304a', c: '#8a1030',                  // Blutkristall am Stab
+    P: '#b468ff', p: '#6a2aa8',                                // Runen
+    R: '#a01a2c',                                              // Blutbemalung
+  };
   PAL.ghoul = {
     k: '#10140e',
     G: '#aec09a', g: '#76866f', d: '#4b5848', D: '#2c3829',     // fahle Haut
@@ -93,6 +110,9 @@ const SpriteGen = (() => {
     },
     axeman: {
       glow: { B: '#fffbe8', b: '#ffd88a', c: '#e88a30' },       // Axtblatt glüht bei voller Energie
+    },
+    hexer: {
+      glow: { B: '#ffffff', b: '#f0a0ff', c: '#b040ff', P: '#f0c8ff', p: '#c060ff', e: '#ffe0ff' },   // Kristall und Runen lodern
     },
     ghoul: { elite: { G: '#e08a70', g: '#a4443a', d: '#682220', D: '#3a1010', e: '#ffd040', c: '#2a1a0a', C: '#5a3a14', W: '#fff0b0', w: '#e0b860' } },
     cultist: { elite: ELITE_CULT },
@@ -266,6 +286,91 @@ const SpriteGen = (() => {
       '.kmmmmnk.',
       '..knnnk..',
       '...kkk...',
+    ] },
+  };
+
+  // Hexer: Widderschädel als Maske mit gewundenem Horn, darunter bemaltes Kinn, langes schwarzes Haar;
+  // Kutte über dem Rücken, nackte Brust mit Rune und Knochenkette, Strickgürtel mit Blutkristall
+  PARTS.hexer = {
+    // Anker: Halsansatz
+    head: { ax: 7, ay: 15, rows: [
+      '.....kkkkkk.......',
+      '...kkWWWWWWkk.....',
+      '..kWWWWWWWWWWk....',
+      '.kwkkkWWWWWwWWk...',
+      'kwkWWWkWWWWWWWWk..',
+      'kwkWvwWkWWWkkkWk..',
+      'kwkwkvWkWWkeekwWk.',
+      'kvwkvwkWWWkkkwwWWk',
+      '.kvwwkWwwWWwwwwwk.',
+      '..kkkkvvwvkvkvkk..',
+      '..khhhkSssssHsk...',
+      '..khhhkSsRRsssHk..',
+      '..khjhkqSssssk....',
+      '.khhjhkqSSSsk.....',
+      '.khhhhhkqSsk......',
+      '.khjhhjhkk........',
+      '..khhhhk..........',
+      '..khjhk...........',
+      '...khhk...........',
+      '....kk............',
+    ] },
+    // Anker: Hüftmitte (Gürtelunterkante)
+    torso: { ax: 9, ay: 14, rows: [
+      '...kkkkkk..kkkkk..',
+      '..knMMmMMk.kSsHHk.',
+      '.knmMmMMmMkkSssHHk',
+      'knmmMmMmMmnkSWkWHk',
+      'knmnmMmnmnmkSsWsHk',
+      '.knnmnmnkLlSsPsHsk',
+      '..kqSSsssLlssPPHsk',
+      '..kqSRssssLlSPSSsk',
+      '..kqSRsSssLlsHsHsk',
+      '..kqSssSSSsLlsHssk',
+      '..kqSssSssssLlHssk',
+      '..kqqSssSSsssLlsSk',
+      '..knnnnnnGGGnnnnnk',
+      '..knMMMMMGyGMMMMnk',
+      '...kkkkkkkkkkkkkk.',
+    ] },
+    // lange Kutte bis zu den Knien, Runen am Saum. Anker: Mitte der Oberkante.
+    loin: { ax: 8, ay: 0, rows: [
+      '.knmMmMMmMmMmMnk.',
+      '.knmmMmMmMmMmMnk.',
+      '..knmnmmMmMmMnk..',
+      '..knmnPmmMmpMnk..',
+      '..knmkpkmMmkPmk..',
+      '..knk.knmMnk.kk..',
+      '.......knnk......',
+    ] },
+    // Beinwickel. Anker: Knöchel.
+    foot: { ax: 2, ay: 0, rows: [
+      'kfFfk..',
+      'kgfFFfk',
+      'kkkkkkk',
+    ] },
+    footToe: { ax: 1, ay: 0, rows: [
+      'kfFk',
+      'kgfFk',
+      '.kgFk',
+      '..kk',
+    ] },
+    footKick: { ax: 1, ay: 2, rows: [
+      '.kk',
+      'kfFk',
+      'kfFk',
+      'kgFk',
+      'kgFk',
+      '.kk.',
+    ] },
+    // kleiner Schädel als Schulterstück über der vorderen Schulter. Anker: Schultergelenk.
+    pauldron: { ax: 4, ay: 3, rows: [
+      '..kkkkk..',
+      '.kWWWWwk.',
+      'kWkkWkkwk',
+      'kWWWWWwwk',
+      '.kwkwkvk.',
+      '..kkkkk..',
     ] },
   };
 
@@ -579,6 +684,23 @@ const SpriteGen = (() => {
     chain(G, [[P(HC + 4), P(HC + 7), 0.7, IRON]]);       // Spitze
   }
 
+  /*
+   * Knochenstab des Hexers: langer Schaft aus Knochen (Hand etwa im unteren Drittel), oben ein kleiner Widderschädel,
+   * darüber der Blutkristall aus B/b/c → die Glüh-Variante lässt ihn lodern. Unten eine Knochenspitze.
+   */
+  const BONE_STAFF = ['W', 'w', 'v'], CRYSTAL = ['B', 'b', 'c'];
+  function drawStaffPx(G, hand, ang) {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const P = (d, side = 0) => [hand[0] + dx * d - dy * side, hand[1] + dy * d + dx * side];
+    chain(G, [[P(-13), P(24), 0.95, BONE_STAFF]]);                       // Schaft
+    chain(G, [[P(-15), P(-13), 0.6, BONE_STAFF]]);                       // Spitze
+    chain(G, [[P(-2.5), P(2.5), 1.25, LEA]]);                            // Griff (Knochenschiene)
+    chain(G, [[P(8), P(9.5), 1.3, ['G', 'G', 'y']]]);                    // Blutschnur
+    chain(G, [[P(24.5), P(29.5), 3.1, BONE_STAFF], [P(27), P(29, 3.2), 1.6, BONE_STAFF]]);   // Schädel mit Horn
+    G.set(...rnd(P(27.5, -1.2)), 'k'); G.set(...rnd(P(27.5, 1.2)), 'e');   // Augenhöhlen
+    chain(G, [[P(31), P(36.5), 1.5, CRYSTAL], [P(36.5), P(38.5), 0.7, CRYSTAL]]);   // Blutkristall
+  }
+
   /**
    * Pose des Barbaren → Raster.
    * o: { lx, up (Oberkörper tiefer), legF/legB: [a, beugung], toeF/toeB, footF (Teilname),
@@ -596,6 +718,8 @@ const SpriteGen = (() => {
     parts: PARTS.axeman, weapon: drawAxePx, twoHanded: true, grip: 5, gripShoulder: 1,
     dropped: { at: [7, -5], ang: Math.PI - 0.04 },   // liegt auf dem Dorn, Blatt nach oben
   };
+
+  const KIT_STAFF = { parts: PARTS.hexer, weapon: drawStaffPx, dropped: { at: [-14, -2], ang: -0.04 } };
 
   function barbarian(G, o) {
     const kit = o.kit || KIT_SWORD, P = kit.parts;
@@ -761,6 +885,20 @@ const SpriteGen = (() => {
     rollTuck: { ...ROLL_TUCK, grip: false },
   };
 
+  // Posen des Hexers: der Stab steht im Ruhen fast senkrecht neben ihm, sonst wie das Schwert geführt
+  // (ein langer Überkopfschlag), im Sturz voran nach unten
+  const STAFF_POSES = {
+    ...SWORD_POSES,
+    idle0: { ...STANCE, armF: [[3, 5], [5, 9]], armB: ARM_B_IDLE, sword: -1.42 },
+    idle1: { ...STANCE, up: 1, armF: [[3, 5], [5, 8]], armB: [[-2, 5], [-2, 10]], sword: -1.44 },
+    jumpUp: { ...SWORD_POSES.jumpUp, sword: -1.25 },
+    fall: { ...SWORD_POSES.fall, sword: -1.05 },
+    crouch: { ...SWORD_POSES.crouch, sword: -0.12 },
+    slashWind: { ...SWORD_POSES.slashWind, sword: -2.45 },
+    block: { lx: -1, legF: [0.45, 0.4], legB: [-0.4, 0.15], armF: [[4, 3], [7, 1]], armB: [[-2, 6], [-1, 10]], sword: -1.62 },
+    run: SWORD_POSES.run.map((r, i) => ({ ...r, sword: -1.3 + RUN[i].sw * 0.06 })),
+  };
+
   // Bildfolge eines Barbaren (Reihenfolge = Bildnamen im Manifest, render.js wählt nach Namen)
   function heroFrames(kit, X) {
     const f = (pose) => (G) => barbarian(G, { kit, ...pose });
@@ -777,6 +915,7 @@ const SpriteGen = (() => {
   const FRAMES = {
     player: heroFrames(KIT_SWORD, SWORD_POSES),
     axeman: heroFrames(KIT_AXE, AXE_POSES),
+    hexer: heroFrames(KIT_STAFF, STAFF_POSES),
   };
 
   /* ---------------- Monster-Helfer ---------------- */

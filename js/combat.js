@@ -52,6 +52,11 @@ function playerAttack(g, p, a) {
         g.hitstop = Math.max(g.hitstop, 0.03);
         addShake(g, 2);
         if (tt && tt.onShield) tt.onShield(e, g, 'slash');   // Gegenhieb, brennender Schild
+        // Fluchmal (Vesh'kar): das Mal sickert durch den Schild – die Glut des brennenden Schilds frisst es
+        if (a.type === 'slash' && p.perk('curse')) {
+          if (tt && tt.burnShield) hexQuench(g, e);
+          else hexMark(g, e, dir);
+        }
         continue;
       }
       // Tritt, Riposte (Korvan) oder der zweite Axthieb (Grakhul) brechen die Deckung
@@ -115,9 +120,67 @@ function cleaveCount(g, e, p) {
   return e.cleaveN >= CLEAVE.hits;
 }
 
+/* ---------- Fluchmal (Vesh'kar, HEX in js/config.js) ----------
+   Hieb, Seelensog und Blutbann setzen je ein Mal; beim letzten zerbirst der Fluch (Treffer der Art 'hex':
+   durchschlägt Panzer und Standfestigkeit, bricht Gepanzert, stoppt Regeneration). Seelenernte: Wut je Fluchbruch. */
+const HEX_KINDS = { slash: true, whirl: true, smash: true };
+// true = der Fluch ist zerborsten
+function hexMark(g, e, dir) {
+  const p = g.player;
+  if (!p.perk('curse') || e.dead || e.ghost) return false;
+  const h = e.hex || (e.hex = { n: 0, t: 0, pop: 0 });
+  h.n++; h.t = HEX.fade; h.pop = 0.25;
+  if (h.n < HEX.max) { Sfx.hexMark(h.n); return false; }
+  hexBurst(g, e, dir);
+  return true;
+}
+
+function hexBurst(g, e, dir) {
+  const p = g.player;
+  e.hex = null;
+  Stats.add('hexBursts');
+  e.calmT = Math.min(e.calmT || 0, 2 - HEX.calm);   // Moortroll: Regeneration ruht (setzt nach 2 s Ruhe ein)
+  e.regen = false;
+  if (p.perk('harvest')) p.gainEnergy(HEX.energy);  // Seelenernte
+  const x = e.x, y = e.y - e.h * 0.6;
+  fxBurst(g, x, y, { n: 26, jx: e.w / 3, jy: e.h / 4, colors: ['#e0b0ff', '#a050e0', '#ff3a5a', '#5a1a8a'], angle: -Math.PI / 2, spread: Math.PI * 2, speed: [60, 240], life: [0.25, 0.6], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
+  fxText(g, x, e.y - e.h - 44, tr('fx.hexBurst'), '#d8a0ff', 16, 1.0);
+  g.rings.push({ x, t: 0, dur: 0.25, r: 46, hex: true });
+  g.hitstop = Math.max(g.hitstop, 0.06);
+  addShake(g, 5);
+  Sfx.hexBurst();
+  hitEnemy(g, e, Math.round(HEX.dmg * p.mods.slashDmg * p.outMul), HEX.kb, dir, 'hex', HEX.stagger);
+}
+
+// Brennender Schild (Höllenritter): die Glut frisst das Mal, der Stab fängt kein Feuer
+function hexQuench(g, e) {
+  if (!e.hex) return;
+  e.hex = null;
+  fxText(g, e.x, e.y - e.h - 44, tr('fx.hexQuenched'), '#ff9a5a', 13, 0.9);
+  fxBurst(g, e.x, e.y - e.h - 20, { n: 10, colors: ['#ffb35a', '#a050e0', '#3a2a30'], angle: -Math.PI / 2, spread: 0.8, speed: [30, 90], life: [0.3, 0.6], size: [1, 2], grav: -60, ground: false });
+}
+
+// Fluchmal am Boss: dieselbe Zählung, der Fluchbruch trifft dieselbe Zone (nur nach einem echten Treffer)
+function bossHex(g, b, part, dir) {
+  const p = g.player;
+  if (!p.perk('curse') || !b || b.dead) return;
+  if (g.runTime - (b.hexAt ?? -99) > HEX.fade) b.hexN = 0;
+  b.hexAt = g.runTime;
+  b.hexN = (b.hexN || 0) + 1;
+  if (b.hexN < HEX.max) { Sfx.hexMark(b.hexN); return; }
+  b.hexN = 0;
+  Stats.add('hexBursts');
+  if (p.perk('harvest')) p.gainEnergy(HEX.energy);
+  const x = part.x + part.w / 2, y = part.y + part.h / 2;
+  fxBurst(g, x, y, { n: 26, jx: 16, jy: 16, colors: ['#e0b0ff', '#a050e0', '#ff3a5a', '#5a1a8a'], angle: -Math.PI / 2, spread: Math.PI * 2, speed: [60, 240], life: [0.25, 0.6], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
+  fxText(g, x, y - 50, tr('fx.hexBurst'), '#d8a0ff', 16, 1.0);
+  Sfx.hexBurst();
+  bossPartHit(g, b, part, HEX.dmg * p.mods.slashDmg * p.outMul, 'hex', dir);
+}
+
 function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
-  // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter
-  const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl') && pulseNow(g);
+  // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter (der Fluchbruch eines solchen Hiebs auch)
+  const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl' || kind === 'hex') && pulseNow(g);
   if (pulse) dmg *= DREAM.pulseMul;
   dmg *= ironcladHit(g, e, kind);               // Gepanzert (Affix): Hiebe prallen ab, ein Tritt bricht die Panzerung
   if (Dev.oneHit) dmg = Math.max(dmg, e.hp);   // Developer-Modus: Ein-Treffer-Tod
@@ -153,8 +216,8 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   });
   fxSparks(g, hx, hy, dir, undefined, kind === 'kick' ? 4 : 7);
   fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(Math.round(dmg)),
-    pulse ? '#ff4a4a' : kind === 'whirl' || kind === 'smash' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
-    kind === 'slash' || pulse ? 19 : 15, 0.7);
+    pulse ? '#ff4a4a' : kind === 'hex' ? '#e0b0ff' : kind === 'whirl' || kind === 'smash' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
+    kind === 'slash' || kind === 'hex' || pulse ? 19 : 15, 0.7);
   if (pulse) {      // rotes Aufblitzen, tiefer Schlag
     Stats.add('pulses');
     fxBurst(g, hx, hy, { n: 16, jx: 6, jy: 6, colors: ['#ff2a2a', '#ff6a5a', '#8a0a14'], angle: 0, spread: Math.PI * 2, speed: [80, 220], life: [0.15, 0.35], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
@@ -163,6 +226,8 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   }
 
   if (killed) killEnemy(g, e);
+  // Fluchmal (Vesh'kar): Hieb, Seelensog und Blutbann zeichnen den Überlebenden
+  else if (HEX_KINDS[kind] && !e.dead && g.player.perk('curse')) hexMark(g, e, dir);
 }
 
 // how: 'bolt' = vom Blitzschlag erschlagen (Umgebungs-Kill, Aschenacht), 'prop' = von einem Arena-Objekt (e.propKill, js/arena.js)
@@ -234,6 +299,12 @@ function whirlHit(g, p) {
     if (Math.abs(dx) - e.w / 2 > rad || Math.abs(dy) > rad) continue;
     if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 1.5);
     hitEnemy(g, e, p.whirlDmg, W.kb, dx >= 0 ? 1 : -1, 'whirl', 0.35);
+    // Seelensog (Vesh'kar): zieht den Getroffenen bis an seinen Rand heran – Rückstoß klingt mit 8/s ab
+    if (W.pull && !e.dead && !e.bounty && !e.duelist) {
+      const go = Math.max(0, Math.abs(dx) - (e.w + p.w) / 2 - VORTEX.gap);
+      e.kbVx = -(dx >= 0 ? 1 : -1) * go * 8;
+      fxBurst(g, e.x, e.y - e.h * 0.5, { n: 5, jx: e.w / 3, jy: e.h / 3, colors: ['#d8b0ff', '#9a5ae0', '#ffffff'], angle: dx >= 0 ? Math.PI : 0, spread: 0.6, speed: [120, 260], life: [0.2, 0.4], size: [1, 2], grav: 0, add: true, drag: 2, ground: false });
+    }
     any = true;
   }
   if (g.boss && bossWhirl(g, p)) any = true;
@@ -245,7 +316,7 @@ function whirlHit(g, p) {
   if (any) {
     g.hitstop = Math.max(g.hitstop, 0.035);
     addShake(g, W.style === 'mill' ? 8 : 6);
-    Sfx.hit();
+    if (W.pull) Sfx.vortexHit(); else Sfx.hit();
   }
 }
 
@@ -295,11 +366,18 @@ function smashImpact(g, p) {
     g.hazards.push({ kind: 'rift', x: p.x, t: 0, front: rad, reach, speed: S.rift.speed, stun: S.rift.stun, hit, dmg: p.smashDmg });
     Sfx.rift();
   }
+  // Blutbann (Vesh'kar): ein Bannkreis bleibt liegen und hält die Gegner darin nieder (traits.js, updateHazards)
+  if (S.ward) {
+    g.hazards = g.hazards.filter((h) => h.kind !== 'ward');   // nie zwei Kreise übereinander
+    g.hazards.push({ kind: 'ward', x: p.x, t: 0, life: WARD.life, w: rad });
+    Stats.add('wards');
+    Sfx.ward();
+  }
   douseAshes(g, p.x - rad, p.x + rad);       // Aschenacht: der Aufprall löscht Aschehäufchen ringsum
   propSmash(g, p, rad);                      // Arena-Objekte: Säulen stürzen, Fässer rollen davon
   p.smashCd = p.smashCdMax;
   p.invuln = Math.max(p.invuln, SMASH.invuln);
-  g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad });
+  g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad, hex: !!S.ward });
   // Glutkrater (seltener Blutsegen): brennender Boden an der Aufschlagstelle
   if (p.mods.magma) {
     g.hazards.push({ kind: 'crater', x: p.x, t: 0, life: CRATER.life });
@@ -310,7 +388,7 @@ function smashImpact(g, p) {
   Sfx.smash();
   Sfx.smashGrunt(p.def.voice);
   fxBurst(g, p.x, GROUND_Y, { n: 34, jx: 50, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#9a8a70'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 320], life: [0.35, 0.8], size: [1.5, 3.5], grav: 900 });
-  fxBurst(g, p.x, GROUND_Y - 4, { n: 18, jx: 30, colors: ['#ffe6b0', '#ffb35a', '#ff7a2a'], angle: -Math.PI / 2, spread: 2.6, speed: [120, 380], life: [0.15, 0.35], size: [1, 2.2], grav: 300, add: true, drag: 3 });
+  fxBurst(g, p.x, GROUND_Y - 4, { n: 18, jx: 30, colors: S.ward ? ['#f0d0ff', '#b060ff', '#ff3a5a'] : ['#ffe6b0', '#ffb35a', '#ff7a2a'], angle: -Math.PI / 2, spread: 2.6, speed: [120, 380], life: [0.15, 0.35], size: [1, 2.2], grav: 300, add: true, drag: 3 });
   if (n >= 3) {
     addScore(g, 100);
     fxText(g, p.x, p.y - 130, tr('fx.smashMulti'), '#ffd34a', 18, 1.3);

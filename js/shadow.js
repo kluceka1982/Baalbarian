@@ -6,7 +6,9 @@
    Gleiche Bilder, gleiche Angriffe (heroAttack – Korvan schnell, Grakhul schwer, nur etwas länger angekündigt),
    Block mit perfektem Block, Ausweichrolle, im Höllengemäuer und an Baals Seite auch der Wirbel in der Form seines
    Vorbilds (heroWhirl: Klingensturm bzw. Schlachtmühle mit Endschlag). Er springt nie.
-   Riposte (Korvan) und der zweite Axthieb in Folge (Grakhul) brechen seinen Block wie ein Tritt.
+   Riposte (Korvan) und der zweite Axthieb in Folge (Grakhul) brechen seinen Block wie ein Tritt; bei Vesh'kar sickert
+   das Fluchmal durch den Block, und das letzte Mal bricht ihn. Sein eigener Stab zeichnet den Barbaren (Schattenfluch),
+   sein Seelensog zieht ihn heran.
    Er kämpft außerhalb des Angriffsdirektors (eigenes, festes Token) und liest den Barbaren immer mit den
    Albtraum-Werten der Gegner-KI: sitzt einen Block aus und bricht ihn mit dem Tritt, setzt nach der Rolle nach,
    passt die Landung ab. Nach einem vollen Treffer am Barbaren (Atempause) tritt er zurück und hebt die Klinge zum Gruß.
@@ -79,7 +81,9 @@ class Shadow extends Enemy {
   parry(g, p, a) {
     if (!this.blocking || (p.x >= this.x ? 1 : -1) !== this.facing) return null;
     const sx = this.x + this.facing * 18, sy = this.y - 50;
-    if (a.type === 'kick' || a.riposte || cleaveCount(g, this, p)) {
+    // Vesh'kar: das letzte Fluchmal bricht die Deckung (der Fluch zerbirst dann im Hieb, hitEnemy in js/combat.js)
+    const hexBreak = a.type === 'slash' && p.perk('curse') && (this.hex ? this.hex.n : 0) >= HEX.max - 1;
+    if (a.type === 'kick' || a.riposte || hexBreak || cleaveCount(g, this, p)) {
       this.cleaveN = 0;
       this.blocking = false; this.state = 'move'; this.guardT = 0;
       fxSparks(g, sx, sy, p.facing, ['#ffb35a', '#ffffff', '#ff7a2a'], 14);
@@ -109,6 +113,7 @@ class Shadow extends Enemy {
       g.hitstop = Math.max(g.hitstop, 0.03);
       addShake(g, 2);
     }
+    if (a.type === 'slash' && p.perk('curse')) hexMark(g, this, p.facing);   // das Mal sickert durch den Block
     return 'blocked';
   }
 
@@ -124,6 +129,7 @@ class Shadow extends Enemy {
     this.rollCd = Math.max(0, this.rollCd - dt);
     if (this.whirlOn) this.whirlT -= dt;
     if (this.hitsT > 0) { this.hitsT -= dt; if (this.hitsT <= 0) this.hitsN = 0; }
+    if (this.hex) { this.hex.pop = Math.max(0, this.hex.pop - dt); if ((this.hex.t -= dt) <= 0) this.hex = null; }
     if (g.reliefT <= 0) this.saluted = false;
     this.hpShowT = 1;            // Lebensleiste immer sichtbar (wie bei Champions)
 
@@ -181,7 +187,11 @@ class Shadow extends Enemy {
         this.vx = dir * this.pace * W.move;
         while (w.idx < W.hits && w.t >= ((w.idx + 0.5) * span) / W.hits) {
           w.idx++;
-          if (near()) damagePlayer(g, this.whirlDmg, this.x, { unblockable: true, attacker: this });
+          if (near()) {
+            const res = damagePlayer(g, this.whirlDmg, this.x, { unblockable: true, attacker: this });
+            // Seelensog: reißt den Barbaren an sich heran – herausrollen
+            if (W.pull && res !== 'ignored') p.kbVx = Math.sign(this.x - p.x) * Math.max(0, Math.abs(this.x - p.x) - (this.w + p.w) / 2 - VORTEX.gap) * 9;
+          }
         }
         // Endschlag der Schlachtmühle: herausrollen oder darüberspringen
         if (W.finisher && !w.fin && w.t >= W.duration * W.finisher.at) {
@@ -342,7 +352,7 @@ class Shadow extends Enemy {
       this.attack = null; this.unblockable = false;
       this.whirl = { t: 0, idx: 0, fin: false, cfg: this.W };
       this.state = 'whirl';
-      Sfx.whirl();
+      if (this.W.pull) Sfx.vortex(); else Sfx.whirl();
       addShake(g, 4);
       return;
     }
@@ -364,6 +374,7 @@ class Shadow extends Enemy {
           g.hitstop = Math.max(g.hitstop, c.hitstop);
           if (a.type === 'slash') Sfx[this.def.sfx.hit](); else Sfx.kickHit();
         }
+        if (res === 'hit' && a.type === 'slash' && heroPerk(this.hero, 'curse')) shadeMark(g, this);   // Schattenfluch
       }
     }
     if (a.t >= c.windup + c.active + c.recovery) {
@@ -372,6 +383,28 @@ class Shadow extends Enemy {
       this.cooldown = rand(SHADOW.cd[0], SHADOW.cd[1]);
     }
   }
+}
+
+/* Schattenfluch (Schatten des Vesh'kar): jeder volle Stabhieb zeichnet den Barbaren, beim HEX.max. Mal zerbirst
+   der Fluch – Zusatzschaden (× Kettenpanzer & Co.) und kurzes Taumeln. Male verblassen wie bei den Gegnern. */
+function shadeMark(g, s) {
+  const p = g.player;
+  if (p.dead) return;
+  const h = p.shade || (p.shade = { n: 0, t: 0, pop: 0 });
+  h.n++; h.t = HEX.fade; h.pop = 0.25;
+  if (h.n < HEX.max) { Sfx.hexMark(h.n); return; }
+  p.shade = null;
+  const n = Math.min(p.hp, Math.max(1, Math.round(s.cfg.slash.dmg * HEX.shade * p.mods.dmgTaken)));
+  if (!Dev.god) { Stats.hurt(n); p.hp -= n; p.calmT = 0; g.waveDamaged = true; }
+  p.landT = Math.max(p.landT, HEX.daze); p.hurtT = Math.max(p.hurtT, HEX.daze);
+  p.attack = null; p.buffer = null; p.blocking = false;
+  fxBurst(g, p.x, p.y - 48, { n: 24, jx: 12, jy: 24, colors: ['#ff6a8a', '#8a1a3a', '#1a0a12', '#c050e0'], angle: -Math.PI / 2, spread: Math.PI * 2, speed: [60, 220], life: [0.25, 0.6], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
+  fxText(g, p.x, p.y - 124, tr('fx.shadeBurst'), '#ff8aa8', 16, 1.0);
+  if (!Dev.god) fxText(g, p.x, p.y - 100, '−' + fmtInt(n), '#ff5a4a', 20, 0.9);
+  g.hurtFlash = 0.35;
+  addShake(g, 6);
+  Sfx.hexBurst();
+  if (p.hp <= 0 && !cheatDeath(g)) playerDie(g);
 }
 
 /* ---------- Auftritt ---------- */

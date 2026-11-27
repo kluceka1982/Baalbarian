@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.9'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.8.0'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -168,7 +168,8 @@ const ATTACKS = {
 //   sprite = Bogen in assets/sprites/manifest.js, trail = Farbe (r,g,b) und Radius der Hiebspur,
 //   sfx = Namen der Töne in Sfx, icon = Symbol in der Ruhmeshalle (ICONS in js/render.js),
 //   voice = Stimmlage der Kampfschreie (1 = normal, kleiner = tiefer)
-//   perks: riposte (RIPOSTE), chain (Klingenkette, CHAIN), ironWill (IRONWILL), cleave (Schildspalter, CLEAVE)
+//   perks: riposte (RIPOSTE), chain (Klingenkette, CHAIN), ironWill (IRONWILL), cleave (Schildspalter, CLEAVE),
+//          curse (Fluchmal, HEX), harvest (Seelenernte: Wut je Fluchbruch, HEX.energy)
 const HEROES = {
   // Korvan, der Duellant: schnelle Klinge, Riposte nach dem perfekten Block, Ausfallstich am Ende der Klingenkette;
   // Klingensturm (mehr, leichtere Treffer, volles Lauftempo), Sturzklinge (kleiner, kürzer betäubt, schneller bereit)
@@ -196,6 +197,19 @@ const HEROES = {
     trail: { rgb: '255,160,110', rad: 64 },
     sfx: { swing: 'axeSwing', hit: 'axeHit' },
   },
+  // Vesh'kar, der Blutrufer: Knochenstab auf mittlere Reichweite, Fluchmale (HEX) und Seelenernte;
+  // Seelensog (zieht heran statt wegzustoßen, pull), Blutbann (kürzer betäubt, dafür ein Bannkreis, WARD)
+  staff: {
+    sprite: 'hexer', icon: 'staff', voice: 0.8, aura: 'hexGlow',
+    attacks: {
+      slash: { windup: 0.16, active: 0.10, recovery: 0.30, dmg: 14, reach: 90, kb: 200, hitstop: 0.05, shake: 5, energy: 9, top: -96, bottom: -8 },
+    },
+    whirl: { duration: 0.9, hits: 3, dmg: 10, radius: 125, kb: 0, move: 0.35, style: 'vortex', pull: true },
+    smash: { dmg: 10, stun: 0.8, ward: true },
+    perks: { curse: true, harvest: true },
+    trail: { rgb: '190,110,255', rad: 60 },
+    sfx: { swing: 'staffSwing', hit: 'staffHit' },
+  },
 };
 const HERO_IDS = Object.keys(HEROES);
 const isHeroId = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(HEROES, id);   // nie Object-Erbstücke wie „toString“
@@ -220,6 +234,17 @@ const RIPOSTE = { window: 1.2, mul: 2 };
 const CHAIN = { gap: 0.5, n: 3, reach: 40, mul: 1.5, kb: 1.5, lunge: 260 };
 const IRONWILL = { mul: 0.7 };
 const CLEAVE = { hits: 2, window: 2 };
+//   Fluchmal (Vesh'kar): Hieb, Seelensog und Blutbann setzen je ein Mal (auch durch einen Schild), höchstens max;
+//     das max. Mal lässt den Fluch zerbersten: dmg Schaden (× Hiebschaden-Segen), durchschlägt Panzer und Standfestigkeit,
+//     bricht die Panzerung von Gepanzert, stoppt Regeneration calm s; Male verblassen nach fade s ohne neues Mal.
+//     Seelenernte: jeder Fluchbruch gibt energy Wut. shade = Schattenfluch des Schattenbarbaren am Barbaren
+//     (Schaden × Hiebschaden des Schattens, Taumeln daze s)
+//   Seelensog: zieht jeden Getroffenen bis auf gap px an den Rand des Barbaren heran (nicht Bosse, Kopfgeld, Schatten)
+//   Bannkreis (Blutbann): liegt life s in der Breite des Aufpralls; Gegner darin laufen mit slow (Kopfgeld-Ziel,
+//     Goldgeist: fleeSlow), holen mit windup-fachem Tempo aus, springen und tauchen nicht
+const HEX = { max: 3, fade: 4, dmg: 25, kb: 160, stagger: 0.6, calm: 3, energy: 10, shade: 1.2, daze: 0.35 };
+const VORTEX = { gap: 6 };
+const WARD = { life: 3, slow: 0.4, fleeSlow: 0.7, windup: 0.5 };
 const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
 
 // Ausdauer für Rolle und Block: volle Leiste = 4 Aktionen, leer → voll in ca. 7 s

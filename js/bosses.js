@@ -316,7 +316,9 @@ function bossStrike(g, p, a, box) {
     // Pulshieb (Baals Traum): auch gegen Bosse, aber schwächer
     const pulse = pulseNow(g);
     if (pulse) { Sfx.pulse(); Stats.add('pulses'); }
-    return bossPartHit(g, b, part, a.cfg.dmg * (pulse ? DREAM.pulseBoss : 1), a.type, p.facing);
+    const res = bossPartHit(g, b, part, a.cfg.dmg * (pulse ? DREAM.pulseBoss : 1), a.type, p.facing);
+    if (res === 'hit' && a.type === 'slash') bossHex(g, b, part, p.facing);   // Fluchmal (Vesh'kar, js/combat.js)
+    return res;
   }
   return null;
 }
@@ -329,7 +331,9 @@ function bossWhirl(g, p, dmg = p.whirlDmg) {
   for (const part of b.parts()) {
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x, dy = clamp(cy, part.y, part.y + part.h) - cy;
     if (Math.abs(dx) > rad || Math.abs(dy) > rad) continue;
-    return bossPartHit(g, b, part, dmg * (pulseNow(g) ? DREAM.pulseBoss : 1), 'whirl', dx >= 0 ? 1 : -1) === 'hit';
+    const hit = bossPartHit(g, b, part, dmg * (pulseNow(g) ? DREAM.pulseBoss : 1), 'whirl', dx >= 0 ? 1 : -1) === 'hit';
+    if (hit) bossHex(g, b, part, dx >= 0 ? 1 : -1);
+    return hit;
   }
   return false;
 }
@@ -343,7 +347,9 @@ function bossSmash(g, p, rad) {
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x;
     if (Math.abs(dx) > rad) continue;
     if (part.smash) { part.smash(g); return true; }
-    return bossPartHit(g, b, part, p.smashDmg, 'smash', dx >= 0 ? 1 : -1) === 'hit';
+    const hit = bossPartHit(g, b, part, p.smashDmg, 'smash', dx >= 0 ? 1 : -1) === 'hit';
+    if (hit) bossHex(g, b, part, dx >= 0 ? 1 : -1);
+    return hit;
   }
   return false;
 }

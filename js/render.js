@@ -218,6 +218,7 @@ const Render = (() => {
       fireGlow: makeGlow(40, 40, [[0, '#ff8a32', 0.5], [0.5, '#ff5a1e', 0.18], [1, '#ff3c14', 0]], 5),
       venomGlow: makeGlow(30, 30, [[0, '#9aff5a', 0.35], [1, '#5ac83a', 0]], 4),
       poisonGlow: makeGlow(34, 34, [[0, '#d07aff', 0.4], [1, '#7a3ab0', 0]], 4),
+      hexGlow: makeGlow(80, 80, [[0, '#b45aff', 0.4], [0.6, '#7a28c8', 0.14], [1, '#5a1a8a', 0]], 5),   // Vesh'kar
       lanternGlow: makeGlow(130, 130, [[0, '#ffc864', 0.3], [0.45, '#ff9a3c', 0.1], [1, '#ff7a28', 0]], 5),
       coinGlow: makeGlow(16, 16, [[0, '#ffd34a', 0.45], [1, '#ffb030', 0]], 3),
       introGlow: makeGlow(190, 120, [[0, '#ff7a2a', 0.3], [0.5, '#c83a14', 0.12], [1, '#7a1a0a', 0]], 5),
@@ -692,9 +693,9 @@ const Render = (() => {
       const rx = 24 + (rg.r + 10) * easeOut(q), ry = 6 + 16 * easeOut(q);
       c.save();
       c.globalCompositeOperation = 'lighter';
-      c.strokeStyle = `rgba(255,180,90,${stepA(a * 0.9)})`; c.lineWidth = 6;
+      c.strokeStyle = rg.hex ? `rgba(190,110,255,${stepA(a * 0.9)})` : `rgba(255,180,90,${stepA(a * 0.9)})`; c.lineWidth = 6;
       c.beginPath(); c.ellipse(snap(rg.x), GROUND_Y - 2, rx, ry, 0, Math.PI, Math.PI * 2); c.stroke();
-      c.strokeStyle = `rgba(255,240,210,${stepA(a * 0.7)})`; c.lineWidth = 2;
+      c.strokeStyle = rg.hex ? `rgba(240,210,255,${stepA(a * 0.7)})` : `rgba(255,240,210,${stepA(a * 0.7)})`; c.lineWidth = 2;
       c.beginPath(); c.ellipse(snap(rg.x), GROUND_Y - 2, rx * 0.8, ry * 0.8, 0, Math.PI, Math.PI * 2); c.stroke();
       c.restore();
     }
@@ -964,6 +965,7 @@ const Render = (() => {
     // Waffen der Barbaren (Ruhmeshalle)
     sword: ['..k..', '.kwk.', '.ksk.', '.kwk.', '.ksk.', 'kkykk', '.kbk.', '.kyk.', '..k..'],
     axe: ['...k...', '.kkbkk.', 'kwsbswk', 'kwsbswk', '.kkbkk.', '..kbk..', '..kbk..', '..kbk..', '...k...'],
+    staff: ['..kpk..', '.kpPpk.', '.keeek.', 'kekEkek', '.keeek.', '..kek..', '..kEk..', '..kek..', '...k...'],   // Knochenstab (Vesh'kar)
     // vollendete Durchläufe (Ruhmeshalle) und wahres Ende (Titel)
     crown: ['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yYyyryyYy', 'yyyyyyyyy', 'ooooooooo'],
     crownBroken: ['y.......y', 'yy.y..yyy', 'yyy..yyyy', 'yYy..ryYy', 'yyy.yyyyy', 'ooo.ooooo'],
@@ -1005,7 +1007,7 @@ const Render = (() => {
 
   // Drehwinkel des Wirbels: Klingensturm schneller, Schlachtmühle schwerfälliger (auch für den Schattenbarbaren)
   // Schlachtmühle: nach der Drehphase steht die Axt still (Ausholen, Endschlag)
-  const WHIRL_SPIN = { ring: 26, storm: 34, mill: 18 };
+  const WHIRL_SPIN = { ring: 26, storm: 34, mill: 18, vortex: 20 };
   const whirlSpin = (w) => Math.min(w.t, whirlSpan(w.cfg || WHIRL)) * (WHIRL_SPIN[(w.cfg || WHIRL).style] || 26);
   // Phase des Wirbels: spin | raise (Axt über dem Kopf) | slam (Schlag) | recover (geduckt); ohne Endschlag immer spin
   function millPhase(w) {
@@ -1043,6 +1045,72 @@ const Render = (() => {
     box(c, hx - 10, hy - 12, 20, 24, INK);
     box(c, hx - 8, hy - 10, 16, 20, steel);
     box(c, hx - 8, hy - 10, 4, 20, '#e8e8f0');
+  }
+
+  /* Seelensog (Vesh'kar): Geister fallen auf einer Spirale von außen nach innen um ihn, am Boden ein Runenring
+     in voller Reichweite. R = Trefferradius, col = [Rune hell, Rune dunkel, Geist, Schleier (r,g,b), Augen] */
+  const VORTEX_COL = ['#c890ff', '#6a2ab0', '#f0e0ff', '150,90,230', '#ff3a5a'];
+  const VORTEX_SHADE = ['#c8283a', '#5a0a14', '#3a1418', '200,30,50', '#ff3a2a'];   // Schatten des Vesh'kar
+  function drawVortex(c, w, R, t, col) {
+    const W = w.cfg || WHIRL, q = clamp(w.t / W.duration, 0, 1), a = whirlSpin(w);
+    const fade = q > 0.85 ? (1 - q) / 0.15 : Math.min(1, q * 8);
+    const tick = Math.floor(t * 12);
+    c.save();
+    c.globalAlpha *= stepA(fade);
+    for (let i = 0; i < 36; i++) {      // Runenring am Boden, er dreht sich langsam gegen den Sog
+      if ((i + tick) % 3 === 0) continue;
+      const an = (i / 36) * Math.PI * 2 - a * 0.15;
+      box(c, snap(Math.cos(an) * R) - 4, snap(Math.sin(an) * 8) - 2, 8, 4, col[i % 2]);
+    }
+    for (const s of [-1, 1]) {           // Lichtsäulen am Rand der Reichweite
+      const fh = 30 + (tick % 3) * 8;
+      box(c, snap(s * R) - 2, -fh, 4, fh, col[1]);
+      box(c, snap(s * R) - 1, -fh + 4, 2, fh - 4, col[0]);
+    }
+    if (col === VORTEX_COL) glow(c, L.hexGlow, 0, -44, R * 2.2, 150, 0.8);
+    else glow(c, L.redAura, 0, -44, R * 1.6, 110, 0.35);
+    for (let i = 0; i < 7; i++) {       // Geister: jeder fällt nach innen und beginnt außen von vorn
+      const ph = (q * 2.4 + i / 7) % 1;
+      const r = lerp(R, 16, ph * ph);
+      const an = a + i * ((Math.PI * 2) / 7) + ph * 2.6;
+      const gx = Math.cos(an) * r, gy = -44 + Math.sin(an) * r * 0.42;
+      const al = Math.sin(ph * Math.PI);
+      c.globalCompositeOperation = 'lighter';
+      for (let k = 4; k >= 1; k--) {   // Schleier hinter dem Kopf
+        const an2 = an - k * 0.18, r2 = Math.min(R, r + k * 8);
+        c.fillStyle = `rgba(${col[3]},${(0.6 - k * 0.12) * al})`;
+        c.fillRect(snap(Math.cos(an2) * r2) - 5, snap(-44 + Math.sin(an2) * r2 * 0.42) - 4, 10, 8);
+      }
+      c.globalCompositeOperation = 'source-over';
+      if (al < 0.2) continue;
+      const X = snap(gx), Y = snap(gy);
+      box(c, X - 7, Y - 7, 14, 14, INK);   // Geisterschädel
+      box(c, X - 5, Y - 5, 10, 8, col[2]);
+      box(c, X - 3, Y + 3, 6, 2, col[2]);
+      box(c, X - 4, Y - 2, 3, 3, col[4]); box(c, X + 1, Y - 2, 3, 3, col[4]);
+      box(c, X - 3, Y + 3, 2, 2, INK); box(c, X + 1, Y + 3, 2, 2, INK);
+    }
+    c.restore();
+  }
+
+  // Fluchmale: Runen über dem Kopf (je Mal eine Raute mit Kreuz); pop = gerade gesetzt (blitzt größer auf)
+  function drawHexMarks(c, x, y, h, t, col = ['#e0b0ff', '#8a3ae0']) {
+    if (!h || h.n <= 0) return;
+    const n = h.n, fade = h.t < 0.8 && Math.floor(t * 10) % 2 ? 0.45 : 1;
+    c.save();
+    c.globalAlpha *= stepA(fade);
+    for (let i = 0; i < n; i++) {
+      const X = snap(x + (i - (n - 1) / 2) * 12), Y = snap(y + Math.round(Math.sin(t * 4 + i) * 1.5));
+      const big = i === n - 1 && h.pop > 0 ? 2 : 0;
+      glow(c, L.hexGlow, X, Y, 26 + big * 6, 26 + big * 6, 0.55);
+      box(c, X - 1, Y - 5 - big, 2, 10 + big * 2, INK);
+      box(c, X - 4 - big, Y - 1, 8 + big * 2, 2, INK);
+      box(c, X - 3, Y - 3, 6, 6, INK);
+      box(c, X - 2, Y - 2, 4, 4, col[1]);
+      box(c, X - 1, Y - 4 - big, 2, 8 + big * 2, col[0]);
+      box(c, X - 3 - big, Y, 6 + big * 2, 1, col[0]);
+    }
+    c.restore();
   }
 
   /* ---------------- der Barbar ---------------- */
@@ -1171,6 +1239,8 @@ const Render = (() => {
       // Schlachtmühle: Ring in voller Reichweite; beim Ausholen glüht die Axt über dem Kopf
       drawMillRing(c, p.whirl, p.whirlRadius, t, (c2, x, y, a0, a1, al, r) => drawTrail(c2, x, y, a0, a1, al, '255,120,60', r), '#a8a8b8', ['#ff7a2a', '#c83a14']);
       if (millPhase(p.whirl) === 'raise') glow(c, L.fireGlow, 12, -100, 70, 70, 0.6 + 0.4 * (Math.floor(t * 16) % 2));
+    } else if (p.whirl && p.whirl.cfg.style === 'vortex') {
+      drawVortex(c, p.whirl, p.whirlRadius, t, VORTEX_COL);   // Seelensog: Geisterstrudel in voller Reichweite
     } else if (P.whirl) {
       // Ring wächst mit der Reichweite des Wirbels (Sturmwirbel)
       const W = p.whirl.cfg, a = whirlSpin(p.whirl), rad = 62 * (p.whirlRadius / WHIRL.radius);
@@ -1219,7 +1289,7 @@ const Render = (() => {
 
   function drawPlayerSprite(c, p, t) {
     const full = p.energy >= ENERGY.max && !p.dead;
-    if (full) glow(c, L.aura, p.x, p.y - 42, 152, 152, 0.7 + 0.3 * Math.sin(t * 8));
+    if (full) glow(c, L[p.def.aura || 'aura'], p.x, p.y - 42, 152, 152, 0.7 + 0.3 * Math.sin(t * 8));
     if (p.dodge) {
       // Nachbilder der Rolle, älteste am blassesten
       const tr0 = p.dodge.trail;
@@ -1236,13 +1306,14 @@ const Render = (() => {
       c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 3; i++) {
         const h = 90 + i * 30;
-        box(c, p.x - 10 + i * 8, snap(p.y - 60 - h), 2, h, `rgba(255,${200 - i * 40},${120 - i * 30},${0.5 - i * 0.12})`);
+        box(c, p.x - 10 + i * 8, snap(p.y - 60 - h), 2, h, p.smashCfg.ward ? `rgba(${200 - i * 30},${120 - i * 30},255,${0.5 - i * 0.12})` : `rgba(255,${200 - i * 40},${120 - i * 30},${0.5 - i * 0.12})`);
       }
       c.restore();
     }
     drawSpriteAt(c, Sprites.get(p.def.sprite, playerFrame(p, t), { flip: p.facing < 0, pal: full ? 'glow' : 'normal' }), p.x, p.y);
     drawPlayerFx(c, p, t);
     if (p.slowT > 0 && !p.dead) drawWeb(c, p, t);
+    if (p.shade && !p.dead) drawHexMarks(c, p.x, p.y - 104, p.shade, t, ['#ff8aa8', '#8a1a3a']);   // Schattenfluch
   }
 
   // Netz der Riesenspinne klebt am Barbaren: weiße Fäden kreuz und quer
@@ -1420,6 +1491,8 @@ const Render = (() => {
     if (e.whirl && (e.whirl.cfg || WHIRL).style === 'mill') {
       drawMillRing(c, e.whirl, e.whirl.cfg.radius, t, shadowTrail, '#3a1418', ['#c8283a', '#5a0a14']);
       if (millPhase(e.whirl) === 'raise') glow(c, L.redAura, 12, -100, 70, 70, 0.6 + 0.4 * (Math.floor(t * 16) % 2));
+    } else if (e.whirl && (e.whirl.cfg || WHIRL).style === 'vortex') {
+      drawVortex(c, e.whirl, e.whirl.cfg.radius, t, VORTEX_SHADE);
     } else if (e.whirl) {
       const w = whirlSpin(e.whirl), rad = 62 * ((e.whirl.cfg || WHIRL).radius / WHIRL.radius);
       shadowTrail(c, 0, -42, w - 2.4, w, 1, rad);
@@ -1452,6 +1525,8 @@ const Render = (() => {
   function drawEnemyOverlay(c, e, t, g) {
     // Kopfgeld-Ziel: Schriftzug und schrumpfende Frist
     if (e.state === 'submerged') return;
+    // Fluchmale (Vesh'kar): über dem Kopf – bleiben im Nebel, im Albdruck und bei Schattenhaft sichtbar
+    if (e.hex && e.state !== 'spawn') drawHexMarks(c, e.x, e.y - e.h - (e.elite || e.duelist ? 44 : 28), e.hex, t);
     if (e.bounty && e.state !== 'spawn') {
       // am Arenarand nach innen gerückt, damit der Schriftzug lesbar bleibt
       const cx = clamp(e.x, g.cam.x + 50, g.cam.x + VIEW_W - 50);
@@ -1871,6 +1946,36 @@ const Render = (() => {
                 box(c, snap(fx - s * i * 10 - 5), GROUND_Y - hh, 10, hh, i % 2 ? '#5a4a3a' : '#7a6a50');
               }
             }
+          }
+          c.restore();
+          break;
+        }
+        case 'ward': {        // Bannkreis des Blutbanns (Vesh'kar): Runenkreis am Boden, an den Rändern violette Lichtsäulen
+          if (warnOnly) break;
+          const a = h.t > h.life - 0.6 ? (h.life - h.t) / 0.6 : Math.min(1, h.t * 5);
+          const hw = h.w, tick = Math.floor(t * 10);
+          c.save(); c.globalAlpha *= stepA(clamp(a, 0, 1));
+          glow(c, L.hexGlow, h.x, GROUND_Y - 10, hw * 2.4, 60, 0.55 + 0.15 * Math.sin(t * 5));
+          pixEllipse(c, h.x, GROUND_Y + 2, hw, 7, '#1e0c2a');
+          pixEllipse(c, h.x, GROUND_Y + 1, hw - 8, 4, '#3a1458');
+          // Runen auf dem Ring, einzelne flackern auf
+          const n = Math.max(8, Math.round(hw / 12));
+          for (let i = 0; i < n; i++) {
+            const x = snap(h.x - hw + 8 + (i / (n - 1)) * (hw * 2 - 16));
+            const lit = (i + tick) % 4 === 0;
+            box(c, x - 1, GROUND_Y - 3, 2, 5, lit ? '#f0d8ff' : '#a060e0');
+            box(c, x - 3, GROUND_Y - 1, 6, 1, lit ? '#f0d8ff' : '#7a3ab8');
+          }
+          c.globalCompositeOperation = 'lighter';
+          for (const s of [-1, 1]) {     // Lichtsäulen an den Rändern
+            const x = snap(h.x + s * hw), ph = 50 + Math.round((Math.sin(t * 7 + s) * 0.5 + 0.5) * 20);
+            box(c, x - 3, GROUND_Y - ph, 6, ph, 'rgba(160,80,255,0.35)');
+            box(c, x - 1, GROUND_Y - ph + 6, 2, ph - 6, 'rgba(240,210,255,0.55)');
+          }
+          for (let i = 0; i < 5; i++) {   // aufsteigende Funken über dem Kreis
+            const fx = snap(h.x - hw + ((i * 53 + tick * 7) % (hw * 2)));
+            const fy = snap(GROUND_Y - ((t * 40 + i * 17) % 40));
+            box(c, fx - 1, fy, 2, 2, i % 2 ? 'rgba(255,90,120,0.7)' : 'rgba(200,140,255,0.8)');
           }
           c.restore();
           break;
@@ -3334,9 +3439,10 @@ const Render = (() => {
     divider(c, VIEW_W / 2, 80, 180);
 
     const stats = heroStats(), n = HERO_IDS.length;
-    const cw = 340, ch = 384, gap = 40;
+    // ab drei Barbaren schmalere Karten und etwas kleinere Porträts, damit alle nebeneinander passen
+    const cw = n > 2 ? 286 : 340, ch = 384, gap = n > 2 ? 20 : 40;
     const x0 = (VIEW_W - (n * cw + (n - 1) * gap)) / 2, y0 = 100;
-    const SC = 4;   // Einheiten je Spritepixel (doppelte Weltgröße)
+    const SC = n > 2 ? 3 : 4;   // Einheiten je Spritepixel (doppelte bzw. anderthalbfache Weltgröße)
     HERO_IDS.forEach((id, i) => {
       const sel = id === g.player.hero, H = HEROES[id], key = 'hero.' + id;
       const x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
@@ -4030,9 +4136,10 @@ const Render = (() => {
   }
 
   // Werte in zwei Spalten, gruppiert (wie drawStatusStats, Werte größer); 0 → „–“ grau
-  function drawStatsGroups(c, S, groups, lx, y0, lw) {
-    const gap = 40, cw = Math.floor((lw - gap) / 2), RH = 22;
-    const ys = [y0, y0];
+  // ncol = Zahl der Spalten (Kampfkunst der Barbaren: eine je Barbar)
+  function drawStatsGroups(c, S, groups, lx, y0, lw, ncol = 2) {
+    const gap = ncol > 2 ? 24 : 40, cw = Math.floor((lw - gap * (ncol - 1)) / ncol), RH = 22;
+    const ys = new Array(ncol).fill(y0);
     for (const grp of groups) {
       const x = lx + grp.col * (cw + gap);
       let y = ys[grp.col];
@@ -4149,9 +4256,10 @@ const Render = (() => {
   function drawStatsHeroes(c, S, lx, y0, lw) {
     const cols = [['runs', lx + 400], ['wins', lx + 490], ['kills', lx + 580], ['best', lx + 690], ['time', lx + lw - 16]];
     statsHead(c, [['stats.col.hero', lx + 60, 'left'], ...cols.map(([id, x]) => ['stats.col.' + id, x, 'right'])], y0 - 6, lx, lw);
+    const rh = HERO_IDS.length > 2 ? 52 : 64;   // ab drei Barbaren enger, damit die Kampfkunst darunter Platz hat
     HERO_IDS.forEach((id, i) => {
-      const h = S.hero[id], hk = 'hero.' + id, y = y0 + 44 + i * 64;
-      if (i % 2 === 0) fill(c, lx, y - 28, lw, 56, '#1e1628');
+      const h = S.hero[id], hk = 'hero.' + id, y = y0 + 44 + i * rh;
+      if (i % 2 === 0) fill(c, lx, y - rh / 2 + 4, lw, rh - 8, '#1e1628');
       icon(c, HEROES[id].icon, lx + 28, y, 3);
       text(c, tr(hk + '.name'), lx + 60, y - 8, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd9a0' });
       text(c, tr(hk + '.epithet'), lx + 60, y + 12, { scale: 1, align: 'left', baseline: 'middle', color: '#c8a070' });
@@ -4160,8 +4268,8 @@ const Render = (() => {
         text(c, s, x, y, { scale: 2, align: 'right', baseline: 'middle', color: s === tr('status.none') ? '#6a6070' : '#f4e4c4' });
       }
     });
-    // darunter die Eigenheiten der Barbaren
-    drawStatsGroups(c, S, STATS_HERO_ARTS, lx, y0 + 44 + HERO_IDS.length * 64, lw);
+    // darunter die Eigenheiten der Barbaren, eine Spalte je Barbar
+    drawStatsGroups(c, S, STATS_HERO_ARTS, lx, y0 + 44 + HERO_IDS.length * rh - 10, lw, Math.max(...STATS_HERO_ARTS.map((gr) => gr.col)) + 1);
   }
 
   /* ---------------- Hauptzeichnung ---------------- */
@@ -4361,7 +4469,7 @@ const Render = (() => {
     c.restore();
     u();
 
-    // die beiden Barbaren auf den Felsvorsprüngen, zur Mitte gewandt; der zuletzt gewählte im Fackelschein
+    // die Barbaren auf den Felsvorsprüngen, zur Mitte gewandt; der zuletzt gewählte im Fackelschein
     HERO_IDS.forEach((id, i) => {
       const [x, y] = TA.HEROES_AT[i];
       if (id === g.hero) glow(c, L.playerLight, x, y - 50, 300, 300, 0.75 + 0.1 * Math.sin(t * 3));
