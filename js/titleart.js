@@ -19,7 +19,7 @@ function makeTitleArt(P) {
   const LEDGE_Y = 470;               // Standhöhe der Barbaren
   const MOON = [168, 116, 62];       // x, y, Radius
   const EYES = [[458, 66], [502, 66]];
-  const HEROES_AT = [[186, LEDGE_Y], [774, LEDGE_Y], [884, LEDGE_Y]];   // Korvan links, Grakhul und Vesh'kar rechts
+  const HEROES_AT = [[186, LEDGE_Y], [774, LEDGE_Y], [884, LEDGE_Y], [86, LEDGE_Y]];   // Korvan und Rhazka links, Grakhul und Vesh'kar rechts
 
   // Fenster des Höllengemäuers (flackern zur Laufzeit)
   const WINDOWS = [];

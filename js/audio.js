@@ -597,6 +597,37 @@ const Sfx = (() => {
       tone({ type: 'triangle', f: 247, dur: 0.9, vol: 0.06, delay: 0.04 });
       noise({ ft: 'bandpass', f: 600, f2: 200, q: 1, dur: 0.5, vol: 0.18 });
     },
+    // Rhazka: Krallen (zwei helle, scharfe Schnitte, der zweite höher), Treffer (Reißen mit Metallklirren),
+    // Reißwirbel (kreischender Bohrer), Raubvogelsturz (Greifvogelschrei), Aufspießen (nasser, tiefer Stoß),
+    // Raserei (rauer Anstieg, je Stufe höher)
+    clawSwing(k = 0) {
+      noise({ ft: 'bandpass', f: 3200 + k * 900, f2: 6400 + k * 900, q: 2.2, dur: 0.09, vol: 0.2 });
+      tone({ type: 'triangle', f: 2100 + k * 400, f2: 2900 + k * 400, dur: 0.06, vol: 0.035 });
+    },
+    clawHit(k = 0) {
+      noise({ ft: 'bandpass', f: 1800, f2: 700, q: 1.2, dur: 0.1, vol: 0.34 });
+      tone({ f: 190 - k * 20, f2: 80, dur: 0.09, vol: 0.32 });
+      tone({ type: 'triangle', f: 2400, f2: 1900, dur: 0.05, vol: 0.05, delay: 0.01 });
+    },
+    drill() {
+      noise({ ft: 'bandpass', f: 1400, f2: 4200, q: 3, dur: 0.6, vol: 0.32 });
+      tone({ type: 'sawtooth', f: 220, f2: 660, dur: 0.6, vol: 0.08, lp: 2400, vib: [28, 0.06] });
+      tone({ type: 'square', f: 1320, f2: 1760, dur: 0.5, vol: 0.02, vib: [32, 0.04] });
+    },
+    diveScreech() {
+      tone({ type: 'sawtooth', f: 1900, f2: 1100, dur: 0.32, vol: 0.06, lp: 4200, vib: [22, 0.05] });
+      tone({ type: 'triangle', f: 2600, f2: 1500, dur: 0.28, vol: 0.05, delay: 0.03 });
+      noise({ ft: 'highpass', f: 3500, dur: 0.18, vol: 0.1 });
+    },
+    impale() {
+      noise({ ft: 'lowpass', f: 900, f2: 200, dur: 0.22, vol: 0.45 });
+      tone({ f: 110, f2: 40, dur: 0.25, vol: 0.5 });
+      tone({ type: 'triangle', f: 1700, f2: 1200, dur: 0.12, vol: 0.06 });
+    },
+    rage(n = 1) {
+      tone({ type: 'sawtooth', f: 160 + n * 30, f2: 320 + n * 50, dur: 0.18, vol: 0.07, lp: 1400 });
+      noise({ ft: 'bandpass', f: 900, f2: 1800, q: 1.5, dur: 0.12, vol: 0.12 });
+    },
     /* --- Kampfschreie des Barbaren (k = Stimmlage aus HEROES) --- */
     // Wirbel: langgezogenes „HRAAAH!“ – steigt an, bricht am Ende ab
     shoutWhirl(k = 1) {

@@ -86,6 +86,7 @@ class Player {
     this.slowT = 0;            // Netz der Riesenspinne: langsamer, keine Rolle
     this.dot = null;           // Gift oder Brand: { kind, t, dps, acc, shown }
     this.shade = null;         // Schattenfluch des Schattens von Vesh'kar: { n, t, pop } (shadeMark in js/shadow.js)
+    this.rageLv = 0;           // Raserei (Rhazka): zuletzt angezeigte Stufe
   }
 
   // New Game+: alles Vorläufige zurücksetzen, aber Blutsegen, Lebensmaximum, Ausrüstung
@@ -117,12 +118,13 @@ class Player {
       this.calmT = 0;
       g.waveDamaged = true;
       if (Math.random() < 0.6) {
-        fxBurst(g, this.x + rand(-12, 12), this.y - rand(10, 70), { n: 2, colors: d.kind === 'fire' ? ['#ffb35a', '#ff7a2a', '#ff3c14'] : ['#b8ff7a', '#7ac83a', '#d090ff'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 70], life: [0.3, 0.6], size: [1, 2.2], grav: -60, add: d.kind === 'fire', ground: false });
+        if (d.kind === 'bleed') fxBurst(g, this.x + rand(-12, 12), this.y - rand(30, 70), { n: 2, colors: ['#a01818', '#701010', '#c02a2a'], angle: Math.PI / 2, spread: 0.5, speed: [10, 40], life: [0.3, 0.6], size: [1.5, 2.5], grav: 600 });
+        else fxBurst(g, this.x + rand(-12, 12), this.y - rand(10, 70), { n: 2, colors: d.kind === 'fire' ? ['#ffb35a', '#ff7a2a', '#ff3c14'] : ['#b8ff7a', '#7ac83a', '#d090ff'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 70], life: [0.3, 0.6], size: [1, 2.2], grav: -60, add: d.kind === 'fire', ground: false });
       }
       if (this.hp <= 0 && !cheatDeath(g)) { playerDie(g); this.dot = null; return; }
     }
     if (d.shown >= 3 || (d.t <= 0 && d.shown > 0)) {
-      fxText(g, this.x, this.y - 96, '−' + fmtInt(d.shown), d.kind === 'fire' ? '#ffa040' : '#b8ff7a', 13, 0.6);
+      fxText(g, this.x, this.y - 96, '−' + fmtInt(d.shown), d.kind === 'fire' ? '#ffa040' : d.kind === 'bleed' ? '#ff5a4a' : '#b8ff7a', 13, 0.6);
       d.shown = 0;
     }
     if (d.t <= 0) this.dot = null;
@@ -153,6 +155,9 @@ class Player {
   get outMul() { return this.mods.allDmg * (this.buffs.warpaint ? 1.25 : 1); }
   get whirlDmg() { return Math.round(this.whirlCfg.dmg * this.mods.whirlDmg * this.outMul); }
   get smashDmg() { return Math.round(this.smashCfg.dmg * this.mods.smashDmg * this.outMul); }
+  // Raserei (Rhazka): Stufe 0..RAGE.max/RAGE.step nach der Kombo, Faktor aufs Tempo von Hieb, Tritt und Lauf
+  rageStage(g) { return this.perk('rage') && g ? Math.min(Math.round(RAGE.max / RAGE.step), Math.floor((comboMult(g) - 1) / 0.5)) : 0; }
+  rageK(g) { return 1 + this.rageStage(g) * RAGE.step; }
   // unverwundbar mitten in der Rolle
   get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd; }
 
@@ -192,6 +197,16 @@ class Player {
     this.riposteT = Math.max(0, this.riposteT - dt);
     if (this.shade) { this.shade.pop = Math.max(0, this.shade.pop - dt); if ((this.shade.t -= dt) <= 0) this.shade = null; }
     if (!this.attack && this.chainN > 0) { this.chainT -= dt; if (this.chainT <= 0) this.chainN = 0; }
+    // Raserei (Rhazka): jede neue Stufe flammt kurz auf; reißt die Kombo, sinkt sie still auf 0
+    if (g && this.perk('rage')) {
+      const lv = this.rageStage(g);
+      if (lv > this.rageLv && !this.dead) {
+        fxText(g, this.x, this.y - 118, tr('fx.rage', { n: fmtInt(Math.round(lv * RAGE.step * 100)) }), '#ff6a5a', 14, 0.9);
+        fxBurst(g, this.x, this.y - 50, { n: 12, jx: 12, jy: 24, colors: ['#ff4a3a', '#ff9a6a', '#a8d8ff'], angle: -Math.PI / 2, spread: 1.4, speed: [40, 140], life: [0.25, 0.5], size: [1, 2], grav: -40, add: true, ground: false });
+        Sfx.rage(lv);
+      }
+      this.rageLv = lv;
+    }
     this.calmT += dt;
     if (!this.dead) this.updateDot(dt, g);
     // Trollblut: nach 3 s ohne Treffer langsame Heilung, in ganzen Punkten (eine Zahl je 5 Leben)
@@ -289,12 +304,15 @@ class Player {
       move = Math.abs(d) > 6 ? Math.sign(d) : 0;
     }
     if (!this.dodge && !this.smash) {
-      let speed = PLAYER.speed * this.mods.speed * (this.slowT > 0 ? SLOW.factor : 1) * (this.mireT > 0 ? this.mireK : 1);
+      let speed = PLAYER.speed * this.mods.speed * (this.slowT > 0 ? SLOW.factor : 1) * (this.mireT > 0 ? this.mireK : 1) * this.rageK(g);
       if (this.attack) speed = 0;
       else if (this.whirl) speed *= this.whirl.cfg.move;   // Klingensturm: volles Tempo, Schlachtmühle: steht
       else if (this.blocking) speed *= PLAYER.blockSpeed;
       else if (this.crouching) speed *= PLAYER.crouchSpeed;
       this.vx = move * speed;
+      // Reißwirbel (Rhazka): bohrt sich in der Blickrichtung vom Start durch die Arena, bis er abprallt
+      const w = this.whirl;
+      if (w && w.cfg.drill) this.vx = w.stop ? 0 : w.dir * w.speed * (this.mireT > 0 ? this.mireK : 1);
       // Drehen nur im Trefferfenster gesperrt – in Ausholen und Erholphase reagiert die Richtungstaste sofort,
       // damit auch beim Angriffsspam (Puffer startet den nächsten Hieb im selben Frame) ein Seitenwechsel klappt
       const a = this.attack;
@@ -392,7 +410,10 @@ class Player {
     const cfg = { ...base,
       dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy * this.outMul),
       kb: base.kb * (type === 'kick' ? m.kickKb : 1) };
-    const a = { type, t: 0, cfg, hit: new Set(), swung: false };
+    // Raserei (Rhazka): Ausholen, Treffen und Erholen schneller
+    const rk = this.rageK(g);
+    if (rk > 1) { cfg.windup /= rk; cfg.active /= rk; cfg.recovery /= rk; }
+    const a = { type, t: 0, cfg, hit: new Set(), swung: false, cut: 0 };
     if (type === 'slash' && this.riposteT > 0 && this.perk('riposte')) {
       a.riposte = true;
       this.riposteT = 0;
@@ -423,6 +444,11 @@ class Player {
       } else Sfx.kickWhoosh();
       if (a.riposte) fxText(g, this.x + this.facing * 20, this.y - 112, tr('fx.riposte'), '#ffffff', 17, 0.8);
       else if (a.lunge) fxText(g, this.x + this.facing * 20, this.y - 112, tr('fx.lunge'), '#ffe6b0', 15, 0.7);
+    }
+    // Doppelschnitt (Rhazka): das Trefferfenster zerfällt in cuts Schnitte, jeder trifft jeden Gegner einmal
+    if (c.cuts > 1 && a.t >= aStart && a.t < aEnd) {
+      const k = Math.min(c.cuts - 1, Math.floor(((a.t - aStart) / c.active) * c.cuts));
+      if (k > a.cut) { a.cut = k; a.hit = new Set(); Sfx[this.def.sfx.swing](k); }
     }
     if (a.t >= aStart && a.t < aEnd) playerAttack(g, this, a);
     if (a.t >= aEnd + c.recovery) {
@@ -486,6 +512,12 @@ class Player {
       return;
     }
     this.smash = { phase: 'hang', t: 0, trail: [], ghostT: 0 };
+    // Raubvogelsturz (Rhazka): Landepunkt voraus, schon im Schweben als Schatten am Boden zu sehen
+    if (this.smashCfg.dive) {
+      this.smash.dive = true;
+      this.smash.landX = clamp(this.x + this.facing * DIVE.dist * this.mods.jump, Arena.l + 30, Arena.r - 30);
+      Sfx.diveScreech();
+    }
     // der Doppelsprung, aus dem der Erdspalter kommt, kostet nichts
     this.stamina = Math.min(STAMINA.max, this.stamina + this.jump2Paid);
     this.jump2Paid = 0;
@@ -502,9 +534,14 @@ class Player {
     this.vx = 0;
     if (s.phase === 'hang') {
       this.vy = 0;
-      if (s.t >= SMASH.hang) { s.phase = 'fall'; s.t = 0; }
+      if (s.t >= SMASH.hang) {
+        s.phase = 'fall'; s.t = 0;
+        // schräger Sturz: so schnell zur Seite, dass er genau am Landepunkt aufkommt
+        if (s.dive) s.vx = (s.landX - this.x) / Math.max(0.06, (GROUND_Y - this.y) / DIVE.fallV);
+      }
     } else if (s.phase === 'fall') {
-      this.vy = SMASH.fallV;
+      this.vy = s.dive ? DIVE.fallV : SMASH.fallV;
+      if (s.dive) this.vx = s.vx;
       s.ghostT -= dt;
       if (s.ghostT <= 0) {
         s.ghostT = 0.03;
@@ -516,11 +553,16 @@ class Player {
 
   startWhirl(g) {
     this.whirl = { t: 0, idx: 0, kills: 0, cfg: this.whirlCfg, n: this.whirlHits, fin: false };
+    // Reißwirbel (Rhazka): Richtung und Tempo stehen beim Start fest; hitN = Treffer je Gegner (höchstens DRILL.perFoe)
+    if (this.whirl.cfg.drill) {
+      Object.assign(this.whirl, { dir: this.facing, speed: DRILL.dist * this.mods.whirlRadius / this.whirl.cfg.duration, hitN: new Map(), stop: false, x0: this.x });
+      Stats.add('drills');
+    }
     this.chainN = 0;
     Stats.add('whirls');
     this.energy = 0; this.energyReady = false;
     this.attack = null; this.buffer = null; this.blocking = false; this.dodge = null;
-    if (this.whirl.cfg.pull) Sfx.vortex(); else Sfx.whirl();
+    if (this.whirl.cfg.pull) Sfx.vortex(); else if (this.whirl.cfg.drill) Sfx.drill(); else Sfx.whirl();
     Sfx.shoutWhirl(this.def.voice);
     addShake(g, 4);
   }
@@ -528,6 +570,7 @@ class Player {
   updateWhirl(dt, g) {
     const w = this.whirl, W = w.cfg;
     w.t += dt;
+    if (W.drill) drillStep(g, this, w);   // Reißwirbel: Weg frei? Asche, Säulen, Fässer (js/combat.js)
     // Treffer gleichmäßig über die Dauer verteilt (3 → 0,1 / 0,3 / 0,5 s; Sturmwirbel: +1);
     // mit Endschlag (Schlachtmühle) nur über die Drehphase, danach Ausholen und Schlag
     const n = w.n, span = whirlSpan(W);
@@ -592,6 +635,7 @@ class Enemy {
     this.windupMul = 1;      // Faktor auf das Ausholen (Flink)
     // Vesh'kar (js/combat.js, js/traits.js)
     this.hex = null;         // Fluchmale: { n, t, pop }
+    this.bleed = null;       // Blutung (Rhazka): { t, acc, shown } (bleedTick in js/combat.js)
     this.wardT = 0;          // steht im Bannkreis: so lange noch (s) – langsamer, holt langsamer aus, springt nicht
     this.wardK = 1;          // … Faktor aufs Lauftempo
     this.affixes = entry.affixes && entry.affixes.length ? entry.affixes.slice() : null;
@@ -687,6 +731,7 @@ class Enemy {
     if (this.poiseDecay > 0) { this.poiseDecay -= dt; if (this.poiseDecay <= 0) this.poiseN = 0; }
     if (this.wardT > 0) this.wardT -= dt;
     if (this.hex) { this.hex.pop = Math.max(0, this.hex.pop - dt); if ((this.hex.t -= dt) <= 0) this.hex = null; }
+    if (this.bleed) { bleedTick(g, this, dt); if (this.dead) return; }
 
     const p = g.player;
     const dx = p.x - this.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;

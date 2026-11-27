@@ -168,8 +168,8 @@ function bossHitFx(g, b, dmg, x, y, kind) {
   fxBurst(g, x, y, { n: kind === 'kick' ? 6 : 12, colors: b.D.blood, spread: Math.PI * 2, speed: [80, 300], life: [0.35, 0.7], size: [1.5, 3.2], grav: 800 });
   fxSparks(g, x, y, x >= g.player.x ? 1 : -1, undefined, 6);
   fxText(g, x + rand(-10, 10), y - 20, fmtInt(Math.round(dmg)),
-    kind === 'whirl' || kind === 'smash' || kind === 'back' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
-    kind === 'slash' || kind === 'back' ? 20 : 15, 0.7);
+    kind === 'bleed' ? '#ff5a5a' : kind === 'whirl' || kind === 'smash' || kind === 'back' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
+    kind === 'slash' || kind === 'back' ? 20 : kind === 'bleed' ? 13 : 15, 0.7);
 }
 
 // gibt true zurück, wenn der Treffer zählte
@@ -317,7 +317,10 @@ function bossStrike(g, p, a, box) {
     const pulse = pulseNow(g);
     if (pulse) { Sfx.pulse(); Stats.add('pulses'); }
     const res = bossPartHit(g, b, part, a.cfg.dmg * (pulse ? DREAM.pulseBoss : 1), a.type, p.facing);
-    if (res === 'hit' && a.type === 'slash') bossHex(g, b, part, p.facing);   // Fluchmal (Vesh'kar, js/combat.js)
+    if (res === 'hit' && a.type === 'slash') {
+      bossHex(g, b, part, p.facing);        // Fluchmal (Vesh'kar, js/combat.js)
+      bossBleedOn(g, b, part);              // Blutung (Rhazka)
+    }
     return res;
   }
   return null;
@@ -332,7 +335,7 @@ function bossWhirl(g, p, dmg = p.whirlDmg) {
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x, dy = clamp(cy, part.y, part.y + part.h) - cy;
     if (Math.abs(dx) > rad || Math.abs(dy) > rad) continue;
     const hit = bossPartHit(g, b, part, dmg * (pulseNow(g) ? DREAM.pulseBoss : 1), 'whirl', dx >= 0 ? 1 : -1) === 'hit';
-    if (hit) bossHex(g, b, part, dx >= 0 ? 1 : -1);
+    if (hit) { bossHex(g, b, part, dx >= 0 ? 1 : -1); bossBleedOn(g, b, part); }
     return hit;
   }
   return false;
@@ -1039,6 +1042,7 @@ const BOSS_DEFS = {
           const open = b.act === 'stunned' || b.act === 'stagger';
           const front = (p.x - b.x) * b.facing > 0;
           const cy = GROUND_Y - h * 0.55;
+          if (kind === 'bleed') return bossDamage(g, b, dmg, b.x, cy, kind) ? 'hit' : null;   // Blutung (Rhazka): weder Schild noch Zorn
           if (!open && front) { bossClang(g, b, b.x + b.facing * VHAROG.w * 0.55, cy, 'fx.shielded'); p.kbVx = p.x < b.x ? -160 : 160; return 'clang'; }
           // in den Rücken, ohne dass er betäubt ist: zähe Haut und ein wütender Rückhieb
           if (!open) { const hit = bossDamage(g, b, dmg * VHAROG.backMul, b.x, cy, kind); if (hit && !b.dead && b.mode === 'fight') vharogWrath(g, b); return hit ? 'hit' : null; }
@@ -1278,8 +1282,8 @@ function goetzeThrow(g, b, spiked) {
 function goetzeSealHit(g, b, part, dmg, kind) {
   const before = b.hp;
   if (!bossDamage(g, b, dmg, part.x + part.w * 0.6, part.y + part.h * 0.4, kind)) return null;
-  b.sealDmg += Math.max(0, before - b.hp);
-  g.hitstop = Math.max(g.hitstop, 0.05);
+  b.sealDmg += Math.max(0, before - b.hp);   // auch Blutung (Rhazka) zählt zur Schadensgrenze des Fensters
+  if (kind !== 'bleed') g.hitstop = Math.max(g.hitstop, 0.05);
   return 'hit';
 }
 

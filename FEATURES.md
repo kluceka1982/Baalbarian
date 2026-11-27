@@ -7,8 +7,8 @@
 
 **Baalbarian** ist ein 2D-Arena-Brawler im Stil der 16-Bit-Klassiker. Er läuft direkt im Browser, ohne Installation. Ein einsamer Barbar, fünf verfluchte Reiche, Welle um Welle von Monstern, und am Ende wartet Baal auf seinem Thron aus Knochen.
 
-#### ⚔️ Drei Barbaren, drei Kampfstile
-Du kämpfst als **Korvan, die Klinge der Ruinen**, mit schnellem Breitschwert. Oder als **Grakhul, der Schlächter**, dessen zweihändige Kriegsaxt langsam ausholt und hart trifft. Oder als **Vesh’kar, der Blutrufer**, ein Hexer mit Knochenstab, dessen Flüche durch Panzer und Schilde fressen und dessen Seelensog die Horde zu ihm heranreißt. Alle verfügen über Hieb, Tritt, Block, Ausweichrolle, Doppelsprung und einen verheerenden Wirbelangriff – jeder auf seine Art. Mit dem **Erdspalter** stürzt du aus der Luft herab und betäubst alles in deiner Nähe.
+#### ⚔️ Vier Barbaren, vier Kampfstile
+Du kämpfst als **Korvan, die Klinge der Ruinen**, mit schnellem Breitschwert. Oder als **Grakhul, der Schlächter**, dessen zweihändige Kriegsaxt langsam ausholt und hart trifft. Oder als **Vesh’kar, der Blutrufer**, ein Hexer mit Knochenstab, dessen Flüche durch Panzer und Schilde fressen und dessen Seelensog die Horde zu ihm heranreißt. Oder als **Rhazka, die Krallenbestie**, eine Grubenkämpferin mit zwei Metallklauen, die doppelt schneidet, ihre Gegner ausbluten lässt und mit jeder Kombo rasender wird. Alle verfügen über Hieb, Tritt, Block, Ausweichrolle, Doppelsprung und einen verheerenden Wirbelangriff – jede und jeder auf eigene Art. Mit dem **Erdspalter** stürzt du aus der Luft herab und betäubst alles in deiner Nähe.
 
 #### 🩸 Kampf mit Tiefe
 Ein perfekt getimter Block lädt deine Wut auf. Die Ausdauer entscheidet über Leben und Tod, und jeder Gegner verlangt die richtige Antwort: Tritte brechen Schilde, unter Pfeilen duckst du dich weg, und Ansturm und Bodenwellen umgehst du mit Sprung oder Rolle. Combos treiben den Punktemultiplikator in die Höhe.
@@ -48,8 +48,8 @@ Du steuerst wahlweise nur mit der Tastatur oder mit Tastatur und Maus. Die Taste
 
 **Baalbarian** is a 2D arena brawler in the spirit of the 16-bit classics. It runs right in your browser, with nothing to install. One lone barbarian, five cursed realms and wave after wave of monsters. At the end, Baal waits on his throne of bone.
 
-#### ⚔️ Three Barbarians, Three Ways to Kill
-Fight as **Korvan, Blade of the Ruins**, with a swift broadsword. Or take up the arms of **Grakhul, the Butcher**, whose two-handed war axe swings slowly but strikes like a falling tree. Or become **Vesh’kar, the Bloodcaller**, a hexer with a bone staff whose curses eat through armour and shields and whose soul vortex drags the horde to him. All of them can slash, kick, block, dodge roll, double jump and unleash a devastating whirlwind – each in his own way. With the **Earthsplitter** you plunge from the sky and stun everything around you.
+#### ⚔️ Four Barbarians, Four Ways to Kill
+Fight as **Korvan, Blade of the Ruins**, with a swift broadsword. Or take up the arms of **Grakhul, the Butcher**, whose two-handed war axe swings slowly but strikes like a falling tree. Or become **Vesh’kar, the Bloodcaller**, a hexer with a bone staff whose curses eat through armour and shields and whose soul vortex drags the horde to him. Or unleash **Rhazka, the Clawbeast**, a pit fighter with twin steel claws who cuts twice, bleeds her foes dry and grows more frenzied with every combo. All of them can slash, kick, block, dodge roll, double jump and unleash a devastating whirlwind – each in their own way. With the **Earthsplitter** you plunge from the sky and stun everything around you.
 
 #### 🩸 Combat with Bite
 A perfectly timed block feeds your fury. Stamina decides between life and death, and every foe calls for the right answer: kicks shatter shields, you duck under arrows, and you jump or roll past charges and shockwaves. Combos drive your score multiplier ever higher.

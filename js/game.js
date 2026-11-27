@@ -1265,6 +1265,7 @@ function updateWorld(dt) {
   updateJostle(g, wdt);
   updatePincer(g, wdt);
   if (g.boss) g.boss.update(wdt, g);
+  if (g.boss && g.boss.bleed) bossBleedTick(g, g.boss, wdt);   // Blutung am Boss (Rhazka, js/combat.js)
   if (!p.dead && g.state === 'PLAYING') { g.runTime += dt; Stats.tick(dt); }
   g.bossTip = Math.max(0, (g.bossTip || 0) - dt);
 

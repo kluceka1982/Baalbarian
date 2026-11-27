@@ -8,7 +8,8 @@
    Vorbilds (heroWhirl: Klingensturm bzw. Schlachtmühle mit Endschlag). Er springt nie.
    Riposte (Korvan) und der zweite Axthieb in Folge (Grakhul) brechen seinen Block wie ein Tritt; bei Vesh'kar sickert
    das Fluchmal durch den Block, und das letzte Mal bricht ihn. Sein eigener Stab zeichnet den Barbaren (Schattenfluch),
-   sein Seelensog zieht ihn heran.
+   sein Seelensog zieht ihn heran. Der Schatten der Rhazka schlägt doppelt (ein voller Treffer lässt bluten) und bohrt
+   sich mit dem Reißwirbel quer durch die Arena – darüberspringen oder durchrollen; ihren Block bricht nur der Tritt.
    Er kämpft außerhalb des Angriffsdirektors (eigenes, festes Token) und liest den Barbaren immer mit den
    Albtraum-Werten der Gegner-KI: sitzt einen Block aus und bricht ihn mit dem Tritt, setzt nach der Rolle nach,
    passt die Landung ab. Nach einem vollen Treffer am Barbaren (Atempause) tritt er zurück und hebt die Klinge zum Gruß.
@@ -130,6 +131,7 @@ class Shadow extends Enemy {
     if (this.whirlOn) this.whirlT -= dt;
     if (this.hitsT > 0) { this.hitsT -= dt; if (this.hitsT <= 0) this.hitsN = 0; }
     if (this.hex) { this.hex.pop = Math.max(0, this.hex.pop - dt); if ((this.hex.t -= dt) <= 0) this.hex = null; }
+    if (this.bleed) { bleedTick(g, this, dt); if (this.dead) return; }
     if (g.reliefT <= 0) this.saluted = false;
     this.hpShowT = 1;            // Lebensleiste immer sichtbar (wie bei Champions)
 
@@ -185,8 +187,18 @@ class Shadow extends Enemy {
         const span = whirlSpan(W);
         w.t += dt;
         this.vx = dir * this.pace * W.move;
+        // Reißwirbel: in der Startrichtung quer durch die Arena, an der Wand dreht er aus; trifft höchstens perFoe-mal
+        if (W.drill) {
+          const wall = (w.dir > 0 && this.x >= Arena.r - 21) || (w.dir < 0 && this.x <= Arena.l + 21);
+          this.vx = wall ? 0 : w.dir * DRILL.dist / W.duration;
+        }
         while (w.idx < W.hits && w.t >= ((w.idx + 0.5) * span) / W.hits) {
           w.idx++;
+          if (W.drill) {       // Reißwirbel: trifft den Barbaren höchstens DRILL.perFoe-mal, nicht wenn er darüber springt
+            if ((w.n || 0) < DRILL.perFoe && Math.abs(p.x - this.x) < W.radius + p.w / 2 && p.y > this.y - 70
+                && damagePlayer(g, this.whirlDmg, this.x, { unblockable: true, attacker: this }) !== 'ignored') w.n = (w.n || 0) + 1;
+            continue;
+          }
           if (near()) {
             const res = damagePlayer(g, this.whirlDmg, this.x, { unblockable: true, attacker: this });
             // Seelensog: reißt den Barbaren an sich heran – herausrollen
@@ -350,9 +362,9 @@ class Shadow extends Enemy {
     if (a.type === 'whirl') {
       // aus dem Ausholen in den Wirbel
       this.attack = null; this.unblockable = false;
-      this.whirl = { t: 0, idx: 0, fin: false, cfg: this.W };
+      this.whirl = { t: 0, idx: 0, fin: false, cfg: this.W, dir: this.facing };
       this.state = 'whirl';
-      if (this.W.pull) Sfx.vortex(); else Sfx.whirl();
+      if (this.W.pull) Sfx.vortex(); else if (this.W.drill) Sfx.drill(); else Sfx.whirl();
       addShake(g, 4);
       return;
     }
@@ -360,6 +372,11 @@ class Shadow extends Enemy {
     if (!a.swung) {
       a.swung = true;
       if (a.type === 'slash') Sfx[this.def.sfx.swing](); else Sfx.kickWhoosh();
+    }
+    // Doppelschnitt (Schatten der Rhazka): der zweite Schnitt darf noch einmal treffen
+    if (c.cuts > 1 && a.t < c.windup + c.active) {
+      const k = Math.min(c.cuts - 1, Math.floor(((a.t - c.windup) / c.active) * c.cuts));
+      if (k > (a.cut || 0)) { a.cut = k; a.hit = false; Sfx[this.def.sfx.swing](k); }
     }
     if (a.t < c.windup + c.active) {
       if (a.type === 'slash') this.vx = this.facing * 70;   // kleiner Ausfallschritt wie beim Barbaren
@@ -375,6 +392,9 @@ class Shadow extends Enemy {
           if (a.type === 'slash') Sfx[this.def.sfx.hit](); else Sfx.kickHit();
         }
         if (res === 'hit' && a.type === 'slash' && heroPerk(this.hero, 'curse')) shadeMark(g, this);   // Schattenfluch
+        // Schattenblut: jeder volle Krallentreffer reißt den Barbaren auf (der zweite Schnitt trifft ihn in der
+        // Unverwundbarkeit nach dem ersten nicht mehr – er zählt, wenn der erste abgeblockt wurde)
+        if (res === 'hit' && a.type === 'slash' && heroPerk(this.hero, 'bleed')) afflict(g, 'bleed', BLEED.shadeT, BLEED.shade, 'shadow');
       }
     }
     if (a.t >= c.windup + c.active + c.recovery) {

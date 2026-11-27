@@ -68,6 +68,22 @@ const SpriteGen = (() => {
     P: '#b468ff', p: '#6a2aa8',                                // Runen
     R: '#a01a2c',                                              // Blutbemalung
   };
+  // Krallenbestie (Rhazka): dieselben Farbbuchstaben – bronzene Haut, wilde kupferrote Mähne mit Zopf, blaue
+  // Kriegsbemalung (R), Wolfsfell über der Schulter (F/f/g, auch Beinwickel), Brust- und Hüftleder (M/m/n),
+  // eiserne Fesseln als Armschienen (L/l), Kettenschnalle (G/y), Reißzahnkette (W/w/v), Klauen aus B/b/c
+  PAL.clawer = {
+    k: '#140a0c',
+    H: '#e8ac84', s: '#b87652', S: '#844a32', q: '#4e281c',    // Haut
+    h: '#8a2414', j: '#d0582a',                                // Mähne
+    F: '#5c5258', f: '#3a3238', g: '#211c22',                  // Wolfsfell, Beinwickel
+    L: '#9298a4', l: '#545a66',                                // Eisenfesseln
+    G: '#b8bcc6', y: '#5e626c',                                // Kettenschnalle
+    M: '#4a4e5e', m: '#30323e', n: '#1c1d26',                  // dunkles Leder
+    W: '#f4ecd4', w: '#cabe9a', v: '#86785a',                  // Reißzähne
+    e: '#ffc83a',                                              // Raubtierauge
+    B: '#f4f8ff', b: '#a8b8d0', c: '#56647c',                  // Klauen
+    R: '#3a72d8',                                              // Kriegsbemalung
+  };
   PAL.ghoul = {
     k: '#10140e',
     G: '#aec09a', g: '#76866f', d: '#4b5848', D: '#2c3829',     // fahle Haut
@@ -113,6 +129,9 @@ const SpriteGen = (() => {
     },
     hexer: {
       glow: { B: '#ffffff', b: '#f0a0ff', c: '#b040ff', P: '#f0c8ff', p: '#c060ff', e: '#ffe0ff' },   // Kristall und Runen lodern
+    },
+    clawer: {
+      glow: { B: '#ffffff', b: '#c8e8ff', c: '#5aa0ff', R: '#8ac8ff', e: '#fff0a0' },   // Klauen und Bemalung glühen eisblau
     },
     ghoul: { elite: { G: '#e08a70', g: '#a4443a', d: '#682220', D: '#3a1010', e: '#ffd040', c: '#2a1a0a', C: '#5a3a14', W: '#fff0b0', w: '#e0b860' } },
     cultist: { elite: ELITE_CULT },
@@ -371,6 +390,82 @@ const SpriteGen = (() => {
       'kWWWWWwwk',
       '.kwkwkvk.',
       '..kkkkk..',
+    ] },
+  };
+
+  // Krallenbestie: kein Helm – wilde Mähne, ein langer Zopf über den Rücken, blauer Streifen über den Augen,
+  // gefletschte Zähne; Wolfsfell über der hinteren Schulter, Brustleder, Reißzahnkette, Lederstreifen an der Hüfte
+  PARTS.clawer = {
+    // Anker: Halsansatz
+    head: { ax: 7, ay: 15, rows: [
+      '.....k..k.........',
+      '....kjkkjk.k......',
+      '...khhjhhjkjk.....',
+      '..khjhhhhhjhhk....',
+      '.khhhhjhhhhhjhk...',
+      '.khjhhhhhjhhhhhk..',
+      'khhhhjhhhhhjhhhjk.',
+      'khjhhhhhjhhhhhjhhk',
+      '.khhhjhkkkkkkhhhk.',
+      '..khhhhSsssssshk..',
+      '..khhhSRRRReRRk...',
+      '..khjhSsssssHsk...',
+      '..khhhSssssSsk....',
+      '..khhhqSsWkWSk....',
+      '.khhjhkqSWWWk.....',
+      '.khhhhkqSsk.......',
+      '.khjhhk...........',
+      '..khjhk...........',
+      '..khhk............',
+      '.khjk.............',
+      '.kjhk.............',
+      '..kk..............',
+    ] },
+    // Anker: Hüftmitte (Gürtelunterkante)
+    torso: { ax: 9, ay: 14, rows: [
+      '...kkkkkk..kkkkk..',
+      '..kgFFfFFk.kSsHHk.',
+      '.kgfFfFFfFkkSWsWHk',
+      'kgffFfFfknMMMMMMMk',
+      'kgfgfFfknmMMmMMMmk',
+      '.kggfgfknmmmmmmmnk',
+      '..kqSSssskkkkkkHsk',
+      '..kqSRssssssSSSssk',
+      '..kqSRsSssssHsHssk',
+      '..kqSsssSSssHsHssk',
+      '..kqSssSsssssHHssk',
+      '..kqqSssSSsssSssSk',
+      '..kmmmmmmGGGmmmmmk',
+      '..knMMMMMGyGMMMMnk',
+      '...kkkkkkkkkkkkkk.',
+    ] },
+    // Lederstreifen. Anker: Mitte der Oberkante.
+    loin: { ax: 7, ay: 0, rows: [
+      '.knmMmMMmMmMmnk.',
+      '.knmmMmMmMmMmnk.',
+      '..knmkMmkmMknk..',
+      '..knk.kmk.kmk...',
+      '......kmk.......',
+    ] },
+    // Beinwickel aus Fell. Anker: Knöchel.
+    foot: { ax: 2, ay: 0, rows: [
+      'kfFfk..',
+      'kgfFFfk',
+      'kkkkkkk',
+    ] },
+    footToe: { ax: 1, ay: 0, rows: [
+      'kfFk',
+      'kgfFk',
+      '.kgFk',
+      '..kk',
+    ] },
+    footKick: { ax: 1, ay: 2, rows: [
+      '.kk',
+      'kfFk',
+      'kfFk',
+      'kgFk',
+      'kgFk',
+      '.kk.',
     ] },
   };
 
@@ -701,6 +796,24 @@ const SpriteGen = (() => {
     chain(G, [[P(31), P(36.5), 1.5, CRYSTAL], [P(36.5), P(38.5), 0.7, CRYSTAL]]);   // Blutkristall
   }
 
+  /*
+   * Metallklaue der Krallenbestie: eine Eisenschelle um die Faust (die gesprengte Fessel), davor drei lange,
+   * leicht gekrümmte Klingen aus B/b/c (die Glüh-Variante lässt sie eisblau leuchten). back = hintere Hand (dunkler).
+   */
+  const CLAW_BACK = ['b', 'c', 'c'];
+  function drawClawPx(G, hand, ang, back = false) {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const P = (d, side = 0) => [hand[0] + dx * d - dy * side, hand[1] + dy * d + dx * side];
+    const ramp = back ? CLAW_BACK : BLADE;
+    const segs = [];
+    for (const s of [-2.2, 0, 2.2]) {
+      const len = s === 0 ? 18 : 15.5;
+      segs.push([P(2, s * 0.7), P(len - 4, s), 0.55, ramp], [P(len - 4, s), P(len, s + 1.6), 0.45, ramp]);
+    }
+    chain(G, segs);
+    chain(G, [[P(-1.5), P(1.5), 2.0, back ? ['l', 'l', 'g'] : ['L', 'l', 'l']]]);   // Eisenschelle
+  }
+
   /**
    * Pose des Barbaren → Raster.
    * o: { lx, up (Oberkörper tiefer), legF/legB: [a, beugung], toeF/toeB, footF (Teilname),
@@ -720,6 +833,8 @@ const SpriteGen = (() => {
   };
 
   const KIT_STAFF = { parts: PARTS.hexer, weapon: drawStaffPx, dropped: { at: [-14, -2], ang: -0.04 } };
+  // dual: auch die hintere Hand trägt die Waffe (Winkel swordB, sonst in Unterarmrichtung)
+  const KIT_CLAW = { parts: PARTS.clawer, weapon: drawClawPx, dual: true, dropped: { at: [-14, -1], ang: -0.08 } };
 
   function barbarian(G, o) {
     const kit = o.kit || KIT_SWORD, P = kit.parts;
@@ -756,6 +871,7 @@ const SpriteGen = (() => {
 
     if (o.armBehind) { sword(); frontArm(); drawFist(G, haF, false); }
     drawArm(G, shB, elB, haB, true);
+    if (kit.dual && hasWeapon) kit.weapon(G, haB, o.swordB ?? Math.atan2(haB[1] - elB[1], haB[0] - elB[0]), true);
     drawFist(G, haB, true);
     drawLeg(G, P, mv(legB), true, o.toeB);
     drawLeg(G, P, mv(legF), false, o.toeF, o.footF);
@@ -899,6 +1015,28 @@ const SpriteGen = (() => {
     run: SWORD_POSES.run.map((r, i) => ({ ...r, sword: -1.3 + RUN[i].sw * 0.06 })),
   };
 
+  // Posen der Krallenbestie: geduckter Raubtierstand, beide Klauen nach vorn; der Hieb ist ein Doppelschnitt –
+  // slashHit reißt die vordere Klaue herab, slashFollow stößt die hintere nach (zweiter Schnitt)
+  const CLAW_POSES = {
+    ...SWORD_POSES,
+    idle0: { lx: 1, up: 2, legF: [0.45, 0.5], legB: [-0.4, 0.35], armF: [[4, 4], [8, 7]], armB: [[2, 5], [5, 9]], sword: 0.35, swordB: 0.55 },
+    idle1: { lx: 1, up: 3, legF: [0.45, 0.55], legB: [-0.4, 0.4], armF: [[4, 4], [8, 6]], armB: [[2, 5], [5, 8]], sword: 0.3, swordB: 0.5 },
+    jumpUp: { ...SWORD_POSES.jumpUp, sword: -0.7, swordB: 0.9 },
+    fall: { ...SWORD_POSES.fall, sword: -0.4, swordB: 0.3 },
+    crouch: { ...SWORD_POSES.crouch, sword: 0.05, swordB: 0.25 },
+    slashWind: { lx: -1, legF: [0.5, 0.4], legB: [-0.4, 0.2], armF: [[-1, -6], [-5, -10]], armB: [[-3, 4], [-7, 6]], sword: -2.2, swordB: Math.PI - 0.3, swordBehind: true },
+    slashHit: { lx: 3, legF: [0.85, 0.5], legB: [-0.6, 0.15], toeB: true, armF: [[6, 2], [11, 6]], armB: [[-4, 4], [-8, 6]], sword: 0.8, swordB: Math.PI - 0.5 },
+    slashFollow: { lx: 4, up: 1, legF: [0.9, 0.55], legB: [-0.65, 0.2], toeB: true, head: [1, 0], armF: [[2, 6], [3, 11]], armB: [[5, 2], [11, 3]], sword: 1.3, swordB: 0.15 },
+    kickWind: { ...SWORD_POSES.kickWind, sword: -0.6, swordB: 0.6 },
+    kickHit: { ...SWORD_POSES.kickHit, sword: -0.7, swordB: 0.5 },
+    // Block: beide Klauen gekreuzt vor der Brust
+    block: { lx: -1, legF: [0.45, 0.4], legB: [-0.4, 0.15], armF: [[4, 3], [6, -1]], armB: [[3, 5], [7, 2]], sword: -1.1, swordB: -0.6 },
+    hurt: { ...SWORD_POSES.hurt, sword: -1.7, swordB: Math.PI + 0.6 },
+    dieFall: { ...SWORD_POSES.dieFall, sword: 1.2, swordB: 1.5 },
+    run: SWORD_POSES.run.map((r, i) => ({ ...r, up: 1, sword: 0.45 + RUN[i].sw * 0.15, swordB: 0.7 - RUN[i].sw * 0.2 })),
+    whirl: WHIRL_POSES.map((w, i) => ({ legF: [0.5, 0.5], legB: [-0.45, 0.3], armB: [[-4, 3], [-8, 5]], ...w, swordB: [Math.PI, Math.PI + 0.8, 0, -0.8][i] })),
+  };
+
   // Bildfolge eines Barbaren (Reihenfolge = Bildnamen im Manifest, render.js wählt nach Namen)
   function heroFrames(kit, X) {
     const f = (pose) => (G) => barbarian(G, { kit, ...pose });
@@ -916,6 +1054,7 @@ const SpriteGen = (() => {
     player: heroFrames(KIT_SWORD, SWORD_POSES),
     axeman: heroFrames(KIT_AXE, AXE_POSES),
     hexer: heroFrames(KIT_STAFF, STAFF_POSES),
+    clawer: heroFrames(KIT_CLAW, CLAW_POSES),
   };
 
   /* ---------------- Monster-Helfer ---------------- */

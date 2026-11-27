@@ -28,7 +28,8 @@ function playerAttack(g, p, a) {
     if (!aabb(box, e.hurtbox())) continue;
     a.hit.add(e);
     const tt = trait(e);
-    if (tt && tt.evade && tt.evade(e, g, a.type)) continue;   // Schwarzgoblin springt davon
+    // Schwarzgoblin springt davon – dem zweiten Schnitt der Doppelkralle (Rhazka) entkommt er nicht mehr
+    if (tt && tt.evade && !(a.cut > 0) && tt.evade(e, g, a.type)) continue;
 
     // Schattenbarbar (js/shadow.js): sein Block hält den Hieb ab, ein Tritt bricht ihn
     const pr = e.duelist ? e.parry(g, p, a) : null;
@@ -51,7 +52,10 @@ function playerAttack(g, p, a) {
         Sfx.clang();
         g.hitstop = Math.max(g.hitstop, 0.03);
         addShake(g, 2);
-        if (tt && tt.onShield) tt.onShield(e, g, 'slash');   // Gegenhieb, brennender Schild
+        // Gegenhieb, brennender Schild – je Angriff nur einmal (der Doppelschnitt kratzt zweimal am selben Schild)
+        a.shielded = a.shielded || new Set();
+        if (tt && tt.onShield && !a.shielded.has(e)) tt.onShield(e, g, 'slash');
+        a.shielded.add(e);
         // Fluchmal (Vesh'kar): das Mal sickert durch den Schild – die Glut des brennenden Schilds frisst es
         if (a.type === 'slash' && p.perk('curse')) {
           if (tt && tt.burnShield) hexQuench(g, e);
@@ -226,8 +230,74 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   }
 
   if (killed) killEnemy(g, e);
-  // Fluchmal (Vesh'kar): Hieb, Seelensog und Blutbann zeichnen den Überlebenden
-  else if (HEX_KINDS[kind] && !e.dead && g.player.perk('curse')) hexMark(g, e, dir);
+  else if (!e.dead) {
+    // Fluchmal (Vesh'kar): Hieb, Seelensog und Blutbann zeichnen den Überlebenden
+    if (HEX_KINDS[kind] && g.player.perk('curse')) hexMark(g, e, dir);
+    // Blutung (Rhazka): jeder Krallenschnitt und der Reißwirbel lassen bluten
+    if (BLEED_KINDS[kind] && g.player.perk('bleed')) bleedOn(g, e);
+  }
+}
+
+/* ---------- Blutung (Rhazka, BLEED in js/config.js) ----------
+   Schaden über Zeit: kein Treffer (kein Taumeln, keine Kombo, kein Pulshieb), geht durch jeden Panzer,
+   stoppt die Regeneration des Moortrolls; Henkersstreich richtet auch hier hin. */
+const BLEED_KINDS = { slash: true, whirl: true };
+function bleedOn(g, e, t = BLEED.t) {
+  if (e.dead || e.ghost) return;
+  if (e.bleed) { e.bleed.t = Math.max(e.bleed.t, t); return; }
+  e.bleed = { t, acc: 0, shown: 0 };
+  fxBurst(g, e.x, e.y - e.h * 0.6, { n: 8, jx: e.w / 3, jy: e.h / 4, colors: e.T.blood, angle: -Math.PI / 2, spread: 2.4, speed: [40, 160], life: [0.3, 0.6], size: [1, 2.4], grav: 700 });
+}
+
+function bleedTick(g, e, dt) {
+  const d = e.bleed;
+  d.t -= dt;
+  d.acc += BLEED.dps * dt;
+  e.calmT = 0; e.regen = false;   // Moortroll: keine Regeneration, solange er blutet
+  if (Math.random() < dt * 10) fxBurst(g, e.x + rand(-e.w / 3, e.w / 3), e.y - e.h * rand(0.35, 0.75), { n: 1, colors: e.T.blood, angle: Math.PI / 2, spread: 0.4, speed: [10, 40], life: [0.4, 0.7], size: [1.5, 2.5], grav: 600 });
+  if (d.acc >= 1) {
+    const n = Math.floor(d.acc);
+    d.acc -= n;
+    e.hp -= n; e.hpShowT = 2.5; d.shown += n;
+    Stats.add('dmgDealt', n);
+    const ex = g.player.mods.execute;
+    if (e.hp <= 0 || (ex > 0 && e.hp <= e.maxHp * ex)) {
+      if (e.hp > 0) fxText(g, e.x, e.y - e.h - 52, tr('fx.execute'), '#ff6a4a', 15, 1.0);
+      fxText(g, e.x, e.y - e.h - 10, fmtInt(d.shown), '#ff5a5a', 14, 0.7);
+      e.bleed = null;
+      Stats.add('bleedKills');
+      killEnemy(g, e);
+      return;
+    }
+  }
+  if (d.shown >= 3 || (d.t <= 0 && d.shown > 0)) {
+    fxText(g, e.x + rand(-6, 6), e.y - e.h - 10, fmtInt(d.shown), '#ff5a5a', 13, 0.6);
+    d.shown = 0;
+  }
+  if (d.t <= 0) e.bleed = null;
+}
+
+// Blutung am Boss: tickt an der getroffenen Zone (Index in b.parts()), solange die Zone verwundbar bleibt
+function bossBleedOn(g, b, part) {
+  if (!g.player.perk('bleed') || !b || b.dead) return;
+  const i = b.parts().indexOf(part);
+  if (i < 0) return;
+  if (b.bleed && b.bleed.i === i) { b.bleed.t = Math.max(b.bleed.t, BLEED.t); return; }
+  b.bleed = { i, t: BLEED.t, acc: 0 };
+}
+
+function bossBleedTick(g, b, dt) {
+  const d = b.bleed;
+  if (b.dead || b.mode !== 'fight') { b.bleed = null; return; }
+  d.t -= dt;
+  d.acc += BLEED.dps * dt;
+  if (d.acc >= 3 || (d.t <= 0 && d.acc >= 1)) {   // gebündelt, damit nicht jeder Punkt einen Treffer auslöst
+    const n = Math.floor(d.acc);
+    d.acc -= n;
+    const part = b.parts()[d.i];
+    if (!part || part.clang || bossPartHit(g, b, part, n, 'bleed', 0) !== 'hit') { b.bleed = null; return; }
+  }
+  if (d.t <= 0) b.bleed = null;
 }
 
 // how: 'bolt' = vom Blitzschlag erschlagen (Umgebungs-Kill, Aschenacht), 'prop' = von einem Arena-Objekt (e.propKill, js/arena.js)
@@ -291,12 +361,17 @@ function killEnemy(g, e, how) {
 
 // ein Treffer des Wirbels (Klingensturm, Schlachtmühle: Werte aus p.whirl.cfg)
 function whirlHit(g, p) {
-  const cy = p.y - 40, W = p.whirl ? p.whirl.cfg : p.whirlCfg, rad = p.whirlRadius;
+  const cy = p.y - 40, W = p.whirl ? p.whirl.cfg : p.whirlCfg, rad = W.drill ? W.radius : p.whirlRadius;
+  const hitN = W.drill && p.whirl ? p.whirl.hitN : null;   // Reißwirbel: jeder Gegner höchstens DRILL.perFoe-mal
   let any = false;
   for (const e of g.enemies) {
     if (e.dead || e.ghost) continue;
     const dx = e.x - p.x, dy = (e.y - e.h / 2) - cy;
     if (Math.abs(dx) - e.w / 2 > rad || Math.abs(dy) > rad) continue;
+    if (hitN) {
+      if ((hitN.get(e) || 0) >= DRILL.perFoe) continue;
+      hitN.set(e, (hitN.get(e) || 0) + 1);
+    }
     if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 1.5);
     hitEnemy(g, e, p.whirlDmg, W.kb, dx >= 0 ? 1 : -1, 'whirl', 0.35);
     // Seelensog (Vesh'kar): zieht den Getroffenen bis an seinen Rand heran – Rückstoß klingt mit 8/s ab
@@ -314,10 +389,34 @@ function whirlHit(g, p) {
     addShake(g, 4);
   }
   if (any) {
-    g.hitstop = Math.max(g.hitstop, 0.035);
+    g.hitstop = Math.max(g.hitstop, W.drill ? 0.02 : 0.035);
     addShake(g, W.style === 'mill' ? 8 : 6);
-    if (W.pull) Sfx.vortexHit(); else Sfx.hit();
+    if (W.pull) Sfx.vortexHit(); else if (W.drill) Sfx.clawHit(1); else Sfx.hit();
   }
+}
+
+/* Reißwirbel (Rhazka): jeden Schritt vor der Bewegung – prallt an Arenawand, stehender Säule, einem Stürmenden oder
+   einem gehobenen Schild vor ihr ab und dreht dort aus; löscht Aschehäufchen und stößt Fässer und Säulen an. */
+function drillStep(g, p, w) {
+  if (w.stop) return;
+  const d = w.dir, front = p.x + d * (p.w / 2 + 6);
+  let why = null;
+  if ((d > 0 && p.x >= Arena.r - 31) || (d < 0 && p.x <= Arena.l + 31)) why = 'wall';
+  for (const e of g.enemies) {
+    if (why || e.dead || e.ghost) continue;
+    if (Math.abs(e.x - front) > e.w / 2 + 4 || (e.x - p.x) * d < 0) continue;
+    if (e.state === 'charge' || (e.T.shield && e.shieldUp(p))) why = 'foe';
+  }
+  const box = { x: d > 0 ? p.x : p.x - p.w / 2 - 30, y: p.y - 80, w: p.w / 2 + 30, h: 80 };
+  if (!why && g.props.some((o) => !o.dead && o.id === 'column' && o.state === 'stand' && Math.abs(o.x - front) < propW(o) / 2 + 4)) why = 'column';
+  if (g.props.length) propKick(g, box, d, w);       // Säule fällt (zählt als Tritt), Fass rollt voraus
+  if (g.ashes.length) douseAshes(g, p.x - 30, p.x + 30);
+  if (!why) return;
+  w.stop = true;
+  fxSparks(g, front, p.y - 46, -d, ['#ffffff', '#a8d8ff', '#6a8ab8'], 14);
+  Sfx.clang();
+  addShake(g, 4);
+  if (why === 'foe') fxText(g, front, p.y - 120, tr('fx.drillStopped'), '#a8d8ff', 13, 0.8);
 }
 
 // Endschlag der Schlachtmühle (Grakhul): die Axt fährt zum Abschluss herab, wirft alles ringsum um
@@ -351,12 +450,23 @@ function smashImpact(g, p) {
   const S = p.smashCfg;
   const rad = S.radius * p.mods.smashRadius;   // Erdgrollen (Blutsegen) vergrößert die Reichweite
   const hit = new Set();
+  // Raubvogelsturz (Rhazka): wer genau am Landepunkt steht, wird aufgespießt
+  let impaled = null;
+  if (S.dive) {
+    let best = DIVE.reach;
+    for (const e of g.enemies) {
+      if (e.dead || e.ghost) continue;
+      const d = Math.abs(e.x - p.x) - e.w / 2;
+      if (d <= best) { best = d; impaled = e; }
+    }
+  }
   for (const e of g.enemies) {
     if (e.dead || e.ghost) continue;
     const dx = e.x - p.x;
     if (Math.abs(dx) - e.w / 2 > rad) continue;
     hit.add(e);
-    smashHitEnemy(g, p, e, dx >= 0 ? 1 : -1, S.stun, S.kb);
+    if (e === impaled) impale(g, p, e, dx >= 0 ? 1 : -1);
+    else smashHitEnemy(g, p, e, dx >= 0 ? 1 : -1, S.stun, S.kb);
     n++;
   }
   // Erdriss: die Welle trifft Boss-Zonen auf ihrer ganzen Länge
@@ -377,7 +487,7 @@ function smashImpact(g, p) {
   propSmash(g, p, rad);                      // Arena-Objekte: Säulen stürzen, Fässer rollen davon
   p.smashCd = p.smashCdMax;
   p.invuln = Math.max(p.invuln, SMASH.invuln);
-  g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad, hex: !!S.ward });
+  g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad, hex: !!S.ward, steel: !!S.dive });
   // Glutkrater (seltener Blutsegen): brennender Boden an der Aufschlagstelle
   if (p.mods.magma) {
     g.hazards.push({ kind: 'crater', x: p.x, t: 0, life: CRATER.life });
@@ -388,11 +498,26 @@ function smashImpact(g, p) {
   Sfx.smash();
   Sfx.smashGrunt(p.def.voice);
   fxBurst(g, p.x, GROUND_Y, { n: 34, jx: 50, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#9a8a70'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 320], life: [0.35, 0.8], size: [1.5, 3.5], grav: 900 });
-  fxBurst(g, p.x, GROUND_Y - 4, { n: 18, jx: 30, colors: S.ward ? ['#f0d0ff', '#b060ff', '#ff3a5a'] : ['#ffe6b0', '#ffb35a', '#ff7a2a'], angle: -Math.PI / 2, spread: 2.6, speed: [120, 380], life: [0.15, 0.35], size: [1, 2.2], grav: 300, add: true, drag: 3 });
+  fxBurst(g, p.x, GROUND_Y - 4, { n: 18, jx: 30, colors: S.ward ? ['#f0d0ff', '#b060ff', '#ff3a5a'] : S.dive ? ['#ffffff', '#a8d8ff', '#ff4a3a'] : ['#ffe6b0', '#ffb35a', '#ff7a2a'], angle: -Math.PI / 2, spread: 2.6, speed: [120, 380], life: [0.15, 0.35], size: [1, 2.2], grav: 300, add: true, drag: 3 });
   if (n >= 3) {
     addScore(g, 100);
     fxText(g, p.x, p.y - 130, tr('fx.smashMulti'), '#ffd34a', 18, 1.3);
   }
+}
+
+// Aufspießen (Raubvogelsturz): mehrfacher Erdspalter-Schaden, lange Betäubung, Blutung; kein Rückstoß – sie steht auf ihm
+function impale(g, p, e, dir) {
+  if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
+  Stats.add('impales');
+  hitEnemy(g, e, p.smashDmg * DIVE.impale, 0, dir, 'smash', 0.25);
+  fxText(g, e.x, e.y - e.h - 40, tr('fx.impaled'), '#ff6a5a', 18, 1.1);
+  fxBurst(g, e.x, e.y - e.h * 0.5, { n: 26, jx: e.w / 3, jy: e.h / 4, colors: e.T.blood, angle: -Math.PI / 2, spread: 1.6, speed: [120, 360], life: [0.35, 0.8], size: [1.5, 3.5], grav: 900 });
+  Sfx.impale();
+  if (!e.dead) {
+    e.stun(DIVE.stun * (e.elite ? SMASH.eliteStun : 1));
+    if (p.perk('bleed')) bleedOn(g, e);
+  }
+  p.gainEnergy(SMASH.energy);
 }
 
 // ein Gegner im Erdspalter (Aufprall oder Erdriss-Welle): Schaden, Betäubung, Rückstoß, Wut

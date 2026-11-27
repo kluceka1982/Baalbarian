@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.8.0'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.8.1'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -169,7 +169,9 @@ const ATTACKS = {
 //   sfx = Namen der Töne in Sfx, icon = Symbol in der Ruhmeshalle (ICONS in js/render.js),
 //   voice = Stimmlage der Kampfschreie (1 = normal, kleiner = tiefer)
 //   perks: riposte (RIPOSTE), chain (Klingenkette, CHAIN), ironWill (IRONWILL), cleave (Schildspalter, CLEAVE),
-//          curse (Fluchmal, HEX), harvest (Seelenernte: Wut je Fluchbruch, HEX.energy)
+//          curse (Fluchmal, HEX), harvest (Seelenernte: Wut je Fluchbruch, HEX.energy),
+//          bleed (Blutung, BLEED), rage (Raserei: schneller je Kombo-Stufe, RAGE)
+//   attacks.slash.cuts = so viele Schnitte in einem Hieb (jeder trifft jeden Gegner einmal)
 const HEROES = {
   // Korvan, der Duellant: schnelle Klinge, Riposte nach dem perfekten Block, Ausfallstich am Ende der Klingenkette;
   // Klingensturm (mehr, leichtere Treffer, volles Lauftempo), Sturzklinge (kleiner, kürzer betäubt, schneller bereit)
@@ -210,6 +212,20 @@ const HEROES = {
     trail: { rgb: '190,110,255', rad: 60 },
     sfx: { swing: 'staffSwing', hit: 'staffHit' },
   },
+  // Rhazka, die Krallenbestie: zwei Metallklauen, Doppelschnitt auf kurze Reichweite (wenig Energie je Schnitt),
+  // Blutung (BLEED) und Raserei (RAGE); Reißwirbel (bohrt sich waagerecht durch die Arena, DRILL),
+  // Raubvogelsturz (schräg voraus, der Gegner am Landepunkt wird aufgespießt, DIVE)
+  claw: {
+    sprite: 'clawer', icon: 'claw', voice: 1.25, aura: 'clawGlow',
+    attacks: {
+      slash: { windup: 0.07, active: 0.14, recovery: 0.13, dmg: 9, reach: 55, kb: 110, hitstop: 0.03, shake: 3, energy: 4, top: -86, bottom: -12, cuts: 2 },
+    },
+    whirl: { duration: 0.6, hits: 6, dmg: 7, radius: 58, kb: 150, move: 0, style: 'drill', drill: true },
+    smash: { radius: 90, stun: 1.0, dive: true },
+    perks: { bleed: true, rage: true },
+    trail: { rgb: '150,205,255', rad: 46 },
+    sfx: { swing: 'clawSwing', hit: 'clawHit' },
+  },
 };
 const HERO_IDS = Object.keys(HEROES);
 const isHeroId = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(HEROES, id);   // nie Object-Erbstücke wie „toString“
@@ -245,6 +261,18 @@ const CLEAVE = { hits: 2, window: 2 };
 const HEX = { max: 3, fade: 4, dmg: 25, kb: 160, stagger: 0.6, calm: 3, energy: 10, shade: 1.2, daze: 0.35 };
 const VORTEX = { gap: 6 };
 const WARD = { life: 3, slow: 0.4, fleeSlow: 0.7, windup: 0.5 };
+//   Blutung (Rhazka): Krallenhieb, Reißwirbel und Aufspießen lassen bluten – t s lang dps Schaden je Sekunde, stapelt
+//     nicht (frischt nur auf), stoppt die Regeneration, geht durch jeden Panzer; shade = Blutung des Schattens am Barbaren
+//   Raserei: je Kombo-Stufe (alle 5 Treffer) step schneller (Hieb, Tritt, Lauf), höchstens max; ein voller Treffer am
+//     Barbaren reißt die Kombo und damit die Raserei ab
+//   Reißwirbel: bohrt sich dist px (× Sturmwirbel/Wirbelkette) in Blickrichtung durch die Arena, trifft jeden Gegner
+//     höchstens perFoe-mal; prallt an Arenawand, Säule, Stürmendem und gehobenem Schild ab und dreht dort aus
+//   Raubvogelsturz: stürzt schräg mit fallV px/s, Landepunkt dist px voraus (Rabenschwinge: × Sprungkraft); wer am Landepunkt
+//     steht (reach px), wird aufgespießt: Erdspalter-Schaden × impale, Betäubung stun s (Champions × SMASH.eliteStun)
+const BLEED = { t: 2, dps: 3, shade: 2.5, shadeT: 2 };
+const RAGE = { step: 0.05, max: 0.2 };
+const DRILL = { dist: 260, perFoe: 2 };
+const DIVE = { dist: 120, fallV: 1150, reach: 28, impale: 3, stun: 2.2 };
 const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
 
 // Ausdauer für Rolle und Block: volle Leiste = 4 Aktionen, leer → voll in ca. 7 s

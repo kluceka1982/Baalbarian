@@ -219,6 +219,7 @@ const Render = (() => {
       venomGlow: makeGlow(30, 30, [[0, '#9aff5a', 0.35], [1, '#5ac83a', 0]], 4),
       poisonGlow: makeGlow(34, 34, [[0, '#d07aff', 0.4], [1, '#7a3ab0', 0]], 4),
       hexGlow: makeGlow(80, 80, [[0, '#b45aff', 0.4], [0.6, '#7a28c8', 0.14], [1, '#5a1a8a', 0]], 5),   // Vesh'kar
+      clawGlow: makeGlow(80, 80, [[0, '#6ab4ff', 0.38], [0.6, '#3a78d8', 0.13], [1, '#1a3a8a', 0]], 5),   // Rhazka
       lanternGlow: makeGlow(130, 130, [[0, '#ffc864', 0.3], [0.45, '#ff9a3c', 0.1], [1, '#ff7a28', 0]], 5),
       coinGlow: makeGlow(16, 16, [[0, '#ffd34a', 0.45], [1, '#ffb030', 0]], 3),
       introGlow: makeGlow(190, 120, [[0, '#ff7a2a', 0.3], [0.5, '#c83a14', 0.12], [1, '#7a1a0a', 0]], 5),
@@ -693,9 +694,9 @@ const Render = (() => {
       const rx = 24 + (rg.r + 10) * easeOut(q), ry = 6 + 16 * easeOut(q);
       c.save();
       c.globalCompositeOperation = 'lighter';
-      c.strokeStyle = rg.hex ? `rgba(190,110,255,${stepA(a * 0.9)})` : `rgba(255,180,90,${stepA(a * 0.9)})`; c.lineWidth = 6;
+      c.strokeStyle = rg.hex ? `rgba(190,110,255,${stepA(a * 0.9)})` : rg.steel ? `rgba(130,190,255,${stepA(a * 0.9)})` : `rgba(255,180,90,${stepA(a * 0.9)})`; c.lineWidth = 6;
       c.beginPath(); c.ellipse(snap(rg.x), GROUND_Y - 2, rx, ry, 0, Math.PI, Math.PI * 2); c.stroke();
-      c.strokeStyle = rg.hex ? `rgba(240,210,255,${stepA(a * 0.7)})` : `rgba(255,240,210,${stepA(a * 0.7)})`; c.lineWidth = 2;
+      c.strokeStyle = rg.hex ? `rgba(240,210,255,${stepA(a * 0.7)})` : rg.steel ? `rgba(225,240,255,${stepA(a * 0.7)})` : `rgba(255,240,210,${stepA(a * 0.7)})`; c.lineWidth = 2;
       c.beginPath(); c.ellipse(snap(rg.x), GROUND_Y - 2, rx * 0.8, ry * 0.8, 0, Math.PI, Math.PI * 2); c.stroke();
       c.restore();
     }
@@ -966,6 +967,7 @@ const Render = (() => {
     sword: ['..k..', '.kwk.', '.ksk.', '.kwk.', '.ksk.', 'kkykk', '.kbk.', '.kyk.', '..k..'],
     axe: ['...k...', '.kkbkk.', 'kwsbswk', 'kwsbswk', '.kkbkk.', '..kbk..', '..kbk..', '..kbk..', '...k...'],
     staff: ['..kpk..', '.kpPpk.', '.keeek.', 'kekEkek', '.keeek.', '..kek..', '..kEk..', '..kek..', '...k...'],   // Knochenstab (Vesh'kar)
+    claw: ['k.k.k..', 'wkwkwk.', 'wkwkwk.', 'skskskk', 'skskskk', '.sksksk', '.kkkkkk', '.kSSSSk', '.kSSSSk', '..kkkk.'],   // Metallklaue (Rhazka)
     // vollendete Durchläufe (Ruhmeshalle) und wahres Ende (Titel)
     crown: ['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yYyyryyYy', 'yyyyyyyyy', 'ooooooooo'],
     crownBroken: ['y.......y', 'yy.y..yyy', 'yyy..yyyy', 'yYy..ryYy', 'yyy.yyyyy', 'ooo.ooooo'],
@@ -1007,7 +1009,7 @@ const Render = (() => {
 
   // Drehwinkel des Wirbels: Klingensturm schneller, Schlachtmühle schwerfälliger (auch für den Schattenbarbaren)
   // Schlachtmühle: nach der Drehphase steht die Axt still (Ausholen, Endschlag)
-  const WHIRL_SPIN = { ring: 26, storm: 34, mill: 18, vortex: 20 };
+  const WHIRL_SPIN = { ring: 26, storm: 34, mill: 18, vortex: 20, drill: 42 };
   const whirlSpin = (w) => Math.min(w.t, whirlSpan(w.cfg || WHIRL)) * (WHIRL_SPIN[(w.cfg || WHIRL).style] || 26);
   // Phase des Wirbels: spin | raise (Axt über dem Kopf) | slam (Schlag) | recover (geduckt); ohne Endschlag immer spin
   function millPhase(w) {
@@ -1093,6 +1095,51 @@ const Render = (() => {
     c.restore();
   }
 
+  /* Reißwirbel (Rhazka): ein waagerechter Klingenkreisel – vorn eng, hinten weit –, dahinter Fahrtlinien, solange
+     sie bohrt. col = [Klinge hell, Klinge dunkel, Fahrtlinie (r,g,b)], aura = Leuchten */
+  const DRILL_COL = ['#f4f8ff', '#7aa8e0', '150,200,255'];
+  const DRILL_SHADE = ['#ff8a8a', '#8a1a2a', '200,30,50'];   // Schatten der Rhazka
+  function drawDrill(c, w, t, col, aura) {
+    const W = w.cfg || WHIRL, q = clamp(w.t / W.duration, 0, 1), a = whirlSpin(w);
+    const fade = q > 0.85 ? (1 - q) / 0.15 : Math.min(1, q * 8);
+    const tick = Math.floor(t * 30);
+    c.save();
+    c.globalAlpha *= stepA(fade);
+    glow(c, aura, 0, -44, 170, 120, 0.6);
+    if (!w.stop) {          // Fahrtlinien hinter ihr
+      for (let i = 0; i < 6; i++) {
+        const y = -86 + i * 15 + ((i * 3 + tick) % 4), len = 26 + ((i * 53 + tick * 7) % 46);
+        box(c, -34 - len, y, len, 2, `rgba(${col[2]},${0.25 + 0.1 * (i % 3)})`);
+      }
+    }
+    for (let k = 3; k >= 0; k--) {   // vier Klingenringe, hinten weit, vorn eng
+      const cx = 22 - k * 13, R = 22 + k * 8;
+      for (let i = 0; i < 5; i++) {
+        const an = a * (1 + k * 0.08) + i * ((Math.PI * 2) / 5) + k * 0.6;
+        const depth = Math.cos(an);
+        if (depth < -0.3) continue;                    // hinter ihr verdeckt
+        const y = -44 + Math.sin(an) * R;
+        box(c, snap(cx + depth * 3) - 4, snap(y) - 2, 9, 4, INK);
+        box(c, snap(cx + depth * 3) - 3, snap(y) - 1, 7, 2, depth > 0.5 ? col[0] : col[1]);
+      }
+    }
+    c.restore();
+  }
+
+  // Blutung (Rhazka): ein pulsierender Blutstropfen über dem Kopf – bleibt im Nebel und bei Schattenhaft sichtbar
+  function drawBleedDrop(c, x, y, t) {
+    const X = snap(x), Y = snap(y + Math.round(Math.sin(t * 5) * 1.5));
+    box(c, X - 1, Y - 6, 2, 2, INK);
+    box(c, X - 3, Y - 4, 6, 3, INK);
+    box(c, X - 4, Y - 1, 8, 5, INK);
+    box(c, X - 3, Y + 4, 6, 2, INK);
+    box(c, X - 1, Y - 4, 2, 2, '#e0303a');
+    box(c, X - 2, Y - 2, 4, 2, '#e0303a');
+    box(c, X - 3, Y, 6, 4, '#b01822');
+    box(c, X - 2, Y, 2, 2, '#ff8a8a');
+    if (Math.floor(t * 4) % 3 === 0) box(c, X - 1, Y + 7, 2, 3, '#b01822');   // ein Tropfen fällt
+  }
+
   // Fluchmale: Runen über dem Kopf (je Mal eine Raute mit Kreuz); pop = gerade gesetzt (blitzt größer auf)
   function drawHexMarks(c, x, y, h, t, col = ['#e0b0ff', '#8a3ae0']) {
     if (!h || h.n <= 0) return;
@@ -1154,7 +1201,8 @@ const Render = (() => {
           const q = easeOut(tt / c.windup);
           P.arm = lerp(1.0, -2.3, q); P.sword = lerp(-0.55, -2.1, q); P.lean = -0.08 * q;
         } else if (tt < c.windup + c.active) {
-          const q = (tt - c.windup) / c.active;
+          let q = (tt - c.windup) / c.active;
+          if (c.cuts > 1) q = (q * c.cuts) % 1;   // Doppelschnitt: jeder Schnitt ein eigener Bogen
           P.arm = lerp(-2.3, 1.25, q); P.sword = lerp(-2.1, 1.15, q); P.lean = 0.14;
           P.trail = [-2.2, (P.arm + P.sword) / 2]; P.trailA = 1;
         } else {
@@ -1207,7 +1255,7 @@ const Render = (() => {
       const a = p.attack, c = a.cfg, tt = a.t;
       if (a.type === 'slash') {
         if (tt < c.windup) return 'slashWind';
-        if (tt < c.windup + c.active) return 'slashHit';
+        if (tt < c.windup + c.active) return c.cuts > 1 && a.cut > 0 ? 'slashFollow' : 'slashHit';   // Doppelschnitt: die hintere Klaue folgt
         if (tt < c.windup + c.active + c.recovery * 0.55) return 'slashFollow';
         return 'idle0';
       }
@@ -1241,6 +1289,8 @@ const Render = (() => {
       if (millPhase(p.whirl) === 'raise') glow(c, L.fireGlow, 12, -100, 70, 70, 0.6 + 0.4 * (Math.floor(t * 16) % 2));
     } else if (p.whirl && p.whirl.cfg.style === 'vortex') {
       drawVortex(c, p.whirl, p.whirlRadius, t, VORTEX_COL);   // Seelensog: Geisterstrudel in voller Reichweite
+    } else if (p.whirl && p.whirl.cfg.style === 'drill') {
+      drawDrill(c, p.whirl, t, DRILL_COL, L.clawGlow);        // Reißwirbel: Klingenkreisel in Bohrrichtung
     } else if (P.whirl) {
       // Ring wächst mit der Reichweite des Wirbels (Sturmwirbel)
       const W = p.whirl.cfg, a = whirlSpin(p.whirl), rad = 62 * (p.whirlRadius / WHIRL.radius);
@@ -1264,7 +1314,11 @@ const Render = (() => {
     } else if (P.trail) {
       // Riposte: weiß glühende, weitere Spur
       if (pa && pa.riposte) drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA, '255,255,255', p.def.trail.rad + 10);
-      else drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA, p.def.trail.rgb, p.def.trail.rad);
+      else if (pa && pa.cfg.cuts > 1) {
+        // Krallen: drei parallele Risse; der zweite Schnitt (hintere Klaue) tiefer und flacher
+        const lo = pa.cut > 0, cy = lo ? -48 : -60, d = lo ? 0.5 : 0;
+        for (let k = 0; k < 3; k++) drawTrail(c, 10, cy, P.trail[0] + d, P.trail[1] + d * 0.5, P.trailA * (1 - k * 0.25), p.def.trail.rgb, p.def.trail.rad - k * 7);
+      } else drawTrail(c, 10, -60, P.trail[0], P.trail[1], P.trailA, p.def.trail.rgb, p.def.trail.rad);
     }
     // Riposte bereit: die Klinge blitzt weiß auf
     if (p.riposteT > 0 && !pa) {
@@ -1304,11 +1358,23 @@ const Render = (() => {
       p.smash.trail.forEach((gh, i) => drawSpriteDissolve(c, s, gh.x, gh.y, 0.12 + 0.1 * i));
       c.save();
       c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 3; i++) {
+      if (p.smash.dive) {
+        // Raubvogelsturz: schräge Bahn zurück zum Absprung
+        const k = -Math.sign(p.smash.vx || p.facing);
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 8; j++) box(c, snap(p.x + k * (j * 9 + i * 4)), snap(p.y - 50 - j * 14 - i * 5), 3, 3, `rgba(${150 - i * 30},${200 - i * 30},255,${(0.5 - i * 0.12) * (1 - j / 8)})`);
+      } else for (let i = 0; i < 3; i++) {
         const h = 90 + i * 30;
         box(c, p.x - 10 + i * 8, snap(p.y - 60 - h), 2, h, p.smashCfg.ward ? `rgba(${200 - i * 30},${120 - i * 30},255,${0.5 - i * 0.12})` : `rgba(255,${200 - i * 40},${120 - i * 30},${0.5 - i * 0.12})`);
       }
       c.restore();
+    }
+    // Raubvogelsturz: der Landepunkt als Schatten mit Fadenkreuz am Boden
+    if (p.smash && p.smash.dive && p.smash.phase !== 'land') {
+      const lx = p.smash.landX, bl = Math.floor(t * 12) % 2;
+      pixEllipse(c, lx, GROUND_Y + 1, 22, 4, 'rgba(0,0,0,0.5)');
+      box(c, lx - 14, GROUND_Y - 1, 10, 2, bl ? '#ff5a4a' : '#a8d8ff');
+      box(c, lx + 4, GROUND_Y - 1, 10, 2, bl ? '#ff5a4a' : '#a8d8ff');
+      box(c, lx - 1, GROUND_Y - 9, 2, 6, bl ? '#ff5a4a' : '#a8d8ff');
     }
     drawSpriteAt(c, Sprites.get(p.def.sprite, playerFrame(p, t), { flip: p.facing < 0, pal: full ? 'glow' : 'normal' }), p.x, p.y);
     drawPlayerFx(c, p, t);
@@ -1493,6 +1559,8 @@ const Render = (() => {
       if (millPhase(e.whirl) === 'raise') glow(c, L.redAura, 12, -100, 70, 70, 0.6 + 0.4 * (Math.floor(t * 16) % 2));
     } else if (e.whirl && (e.whirl.cfg || WHIRL).style === 'vortex') {
       drawVortex(c, e.whirl, e.whirl.cfg.radius, t, VORTEX_SHADE);
+    } else if (e.whirl && (e.whirl.cfg || WHIRL).style === 'drill') {
+      drawDrill(c, e.whirl, t, DRILL_SHADE, L.redAura);
     } else if (e.whirl) {
       const w = whirlSpin(e.whirl), rad = 62 * ((e.whirl.cfg || WHIRL).radius / WHIRL.radius);
       shadowTrail(c, 0, -42, w - 2.4, w, 1, rad);
@@ -1527,6 +1595,8 @@ const Render = (() => {
     if (e.state === 'submerged') return;
     // Fluchmale (Vesh'kar): über dem Kopf – bleiben im Nebel, im Albdruck und bei Schattenhaft sichtbar
     if (e.hex && e.state !== 'spawn') drawHexMarks(c, e.x, e.y - e.h - (e.elite || e.duelist ? 44 : 28), e.hex, t);
+    // Blutung (Rhazka): ein Tropfen über dem Kopf verrät auch Unsichtbare
+    if (e.bleed && e.state !== 'spawn') drawBleedDrop(c, e.x, e.y - e.h - (e.elite || e.duelist ? 44 : 28), t);
     if (e.bounty && e.state !== 'spawn') {
       // am Arenarand nach innen gerückt, damit der Schriftzug lesbar bleibt
       const cx = clamp(e.x, g.cam.x + 50, g.cam.x + VIEW_W - 50);
@@ -3440,9 +3510,10 @@ const Render = (() => {
 
     const stats = heroStats(), n = HERO_IDS.length;
     // ab drei Barbaren schmalere Karten und etwas kleinere Porträts, damit alle nebeneinander passen
-    const cw = n > 2 ? 286 : 340, ch = 384, gap = n > 2 ? 20 : 40;
+    const cw = n > 3 ? 222 : n > 2 ? 286 : 340, ch = 384, gap = n > 3 ? 10 : n > 2 ? 20 : 40;
     const x0 = (VIEW_W - (n * cw + (n - 1) * gap)) / 2, y0 = 100;
     const SC = n > 2 ? 3 : 4;   // Einheiten je Spritepixel (doppelte bzw. anderthalbfache Weltgröße)
+    const pad = n > 3 ? 16 : 40, step = n > 3 ? 18 : 22;   // Rand und Kästchenabstand der Werte
     HERO_IDS.forEach((id, i) => {
       const sel = id === g.player.hero, H = HEROES[id], key = 'hero.' + id;
       const x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
@@ -3466,17 +3537,19 @@ const Render = (() => {
       text(c, tr(key + '.name'), x + cw / 2, y + 258, { scale: 3, color: sel ? '#ffd9a0' : '#f4e4c4', glow: sel ? '#6a2a08' : null });
       text(c, tr(key + '.epithet'), x + cw / 2, y + 280, { scale: 1, color: '#c8a070' });
       fill(c, x + cw / 2 - 60, y + 290, 120, 2, '#6a2a20');
-      text(c, tr(key + '.weapon'), x + cw / 2, y + 304, { scale: 1, color: '#d0c0a8' });
-      text(c, tr(key + '.perks'), x + cw / 2, y + 320, { scale: 1, color: sel ? '#ffcf6a' : '#b89a6a' });   // Eigenheiten
+      // Waffe – auf schmalen Karten (vier Barbaren) notfalls zweizeilig, dann rückt der Rest etwas zusammen
+      const two = measure(c, tr(key + '.weapon'), 1) > cw - 20;
+      wrap(c, tr(key + '.weapon'), x + cw / 2, y + (two ? 298 : 304), cw - 20, 13, { scale: 1, color: '#d0c0a8' });
+      text(c, tr(key + '.perks'), x + cw / 2, y + (two ? 327 : 320), { scale: 1, color: sel ? '#ffcf6a' : '#b89a6a' });   // Eigenheiten
 
       // Werte des Hiebs
       ['dmg', 'speed', 'reach'].forEach((k, j) => {
-        const ry = y + 340 + j * 14;
-        text(c, tr('select.stat.' + k), x + 40, ry, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+        const ry = y + (two ? 344 : 340) + j * 14;
+        text(c, tr('select.stat.' + k), x + pad, ry, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
         for (let q = 0; q < 5; q++) {
-          const bx = x + cw - 40 - (5 - q) * 22;
-          fill(c, bx, ry - 4, 18, 8, INK);
-          fill(c, bx + 2, ry - 2, 14, 4, q < stats[id][k] ? (sel ? '#ffb35a' : '#b0704a') : '#2a2030');
+          const bx = x + cw - pad - (5 - q) * step;
+          fill(c, bx, ry - 4, step - 4, 8, INK);
+          fill(c, bx + 2, ry - 2, step - 8, 4, q < stats[id][k] ? (sel ? '#ffb35a' : '#b0704a') : '#2a2030');
         }
       });
     });
@@ -4256,7 +4329,7 @@ const Render = (() => {
   function drawStatsHeroes(c, S, lx, y0, lw) {
     const cols = [['runs', lx + 400], ['wins', lx + 490], ['kills', lx + 580], ['best', lx + 690], ['time', lx + lw - 16]];
     statsHead(c, [['stats.col.hero', lx + 60, 'left'], ...cols.map(([id, x]) => ['stats.col.' + id, x, 'right'])], y0 - 6, lx, lw);
-    const rh = HERO_IDS.length > 2 ? 52 : 64;   // ab drei Barbaren enger, damit die Kampfkunst darunter Platz hat
+    const rh = HERO_IDS.length > 3 ? 44 : HERO_IDS.length > 2 ? 52 : 64;   // je mehr Barbaren, desto enger – die Kampfkunst braucht darunter Platz
     HERO_IDS.forEach((id, i) => {
       const h = S.hero[id], hk = 'hero.' + id, y = y0 + 44 + i * rh;
       if (i % 2 === 0) fill(c, lx, y - rh / 2 + 4, lw, rh - 8, '#1e1628');
@@ -4475,7 +4548,7 @@ const Render = (() => {
       if (id === g.hero) glow(c, L.playerLight, x, y - 50, 300, 300, 0.75 + 0.1 * Math.sin(t * 3));
       pixEllipse(c, x, y + 2, 30, 4, 'rgba(0,0,0,0.55)');
       const fr = Math.floor(t * 1.6 + i * 0.5) % 2 ? 'idle1' : 'idle0';
-      drawSpriteAt(c, Sprites.get(HEROES[id].sprite, fr, { flip: i > 0 }), x, y);
+      drawSpriteAt(c, Sprites.get(HEROES[id].sprite, fr, { flip: x > VIEW_W / 2 }), x, y);
     });
 
     // Glutfunken steigen aus der Lava

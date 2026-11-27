@@ -127,8 +127,9 @@ function afflict(g, kind, t, dps, src) {
   dps *= p.mods.dotTaken;                         // Salamanderhaut
   if (p.dot && p.dot.kind === kind) { p.dot.t = Math.max(p.dot.t, t); if (src) p.dot.src = src; return; }
   p.dot = { kind, t, dps, acc: 0, shown: 0, src: src || null };   // src = Gegnerart (Statistik)
-  fxText(g, p.x, p.y - 120, tr(kind === 'fire' ? 'fx.burning' : 'fx.poisoned'), kind === 'fire' ? '#ffa040' : '#b8ff7a', 14, 0.9);
-  Sfx[kind === 'fire' ? 'burn' : 'poison']();
+  // kind: 'fire' | 'poison' | 'bleed' (Schatten der Rhazka, js/shadow.js)
+  fxText(g, p.x, p.y - 120, tr(kind === 'fire' ? 'fx.burning' : kind === 'bleed' ? 'fx.bleeding' : 'fx.poisoned'), kind === 'fire' ? '#ffa040' : kind === 'bleed' ? '#ff5a4a' : '#b8ff7a', 14, 0.9);
+  Sfx[kind === 'fire' ? 'burn' : kind === 'bleed' ? 'impale' : 'poison']();
 }
 
 // Geschoss in einen Bogenwurf verwandeln, der dort landet, wo der Barbar gerade steht
@@ -467,6 +468,7 @@ const TRAITS = {
     },
     state(e, g, dt) {
       e.vx = 0;
+      if (e.bleed) { e.state = 'recover'; e.t = 0.6; return; }   // blutet er schon (Rhazka), versiegt das Opfer
       e.t -= dt;
       if (Math.random() < dt * 16) fxBurst(g, e.x + rand(-6, 6), e.y - e.h * 0.55, { n: 1, colors: e.T.blood, angle: Math.PI / 2, spread: 0.6, speed: [20, 80], life: [0.3, 0.6], grav: 500 });
       if (e.t > 0) return;

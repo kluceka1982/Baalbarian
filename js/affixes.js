@@ -133,11 +133,13 @@ const AFFIXES = {
     },
   },
   // Stachelhaut: jeder Hieb auf ihn kostet den Barbaren Leben – Tritte und Erdspalter nicht
+  // (der Doppelschnitt der Krallen kostet nur einmal je Angriff)
   thorned: {
     col: '#9ad84a',
     onHit(e, g, kind) {
-      const p = g.player;
+      const p = g.player, a = p.attack;
       if (kind !== 'slash' || p.dead || Dev.god) return;
+      if (a) { a.thorned = a.thorned || new Set(); if (a.thorned.has(e)) return; a.thorned.add(e); }
       const n = Math.min(AFFIX.thorned.dmg, p.hp);
       Stats.hurt(n);
       p.hp -= n;
