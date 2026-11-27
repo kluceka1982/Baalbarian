@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.9**
+Aktuelle Version: **v0.7.8**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -116,23 +116,6 @@ Ein Gamepad (Xbox, PlayStation, 8BitDo … – alles, was der Browser als Standa
 In allen Menüs wählst du mit Steuerkreuz oder Stick, **A / ✕** bestätigt, **B / ○** geht zurück. Im Belegungsmenü wechselst du in der obersten Zeile den Modus (und damit die Seite), die Reiter mit **LB/RB**; **A** belegt, **X** leert, **Y** stellt den Standard wieder her, **Menü** bricht eine Neubelegung ab. In der Steuerungsübersicht öffnet **Y** die Belegung. Für die Ruhmeshalle erscheint eine Buchstabenauswahl: **A** setzt das Zeichen, **X** löscht, **Menü** oder „Fertig“ meißelt den Namen ein. Bei schweren Treffern vibriert der Controller (abschaltbar unter **Optionen → Vibration**). Wird er im Kampf getrennt, pausiert das Spiel. Ton, Sprache und Röhrenbild stellst du mit dem Controller in den Optionen um.
 
 Den Ton gibt der Browser nur nach einer Taste oder einem Klick frei – beim allerersten Start also einmal Tastatur oder Maus benutzen; der Startbildschirm wartet darauf.
-
-### Handy & Tablet (Touch)
-
-Auf Handy und Tablet spielst du im **Querformat** mit dem Finger; hochkant pausiert der Kampf, und das Spiel bittet ums Drehen. Das Bild füllt den Bildschirm (Kerbe und Home-Leiste bleiben frei). Sobald du den Bildschirm berührst, erscheinen im Kampf die Knöpfe; tippst du wieder auf der Tastatur, verschwinden sie. Die Touch-Belegung ist fest:
-
-| Aktion          | Touch |
-|-----------------|-------|
-| Bewegen         | Stick: irgendwo in der linken Hälfte auflegen und ziehen |
-| Springen / Doppelsprung | Stick nach oben (für den Doppelsprung erneut nach oben schnippen) |
-| Ducken, Erdspalter in der Luft | Stick nach unten |
-| Hieb · Tritt · Blocken · Ausweichrolle | große Knöpfe unten rechts (Finger kann zum Nachbarknopf gleiten) |
-| Spezialangriff  | **Wirbel** (leuchtet bei voller Energie) |
-| Heiltrank       | **Trank** (mit Vorrat) |
-| Händler ansprechen / Tor durchschreiten | **Handel** bzw. **Tor** (erscheint davor) – oder Händler bzw. Tor antippen |
-| Pause           | ❚❚ oben rechts |
-
-In Menüs wählt ein Antippen. Bei Barbaren, Segenskarten und Waren zeigt das **erste** Tippen die Auswahl, das **zweite** auf dieselbe Karte bestätigt. Listen (Händler, Status, Chronik) schiebst du mit dem Finger. Für die Ruhmeshalle erscheint die Buchstabenauswahl, Story und Abspann haben eine Fläche zum Überspringen. Ton, Sprache und Röhrenbild stellst du in den Optionen um. Zum Testen am Rechner: `index.html?touch=1` behandelt die Maus wie einen Finger.
 
 ## Abschnitte & Gegner
 
@@ -489,12 +472,6 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
 
-### v0.7.9 – Ashes & Dreams: Krieg auf dem Glas
-
-- **Touch-Steuerung für Handy und Tablet:** Im Kampf links ein frei schwebender Stick (hoch = Springen und Doppelsprung, runter = Ducken und Erdspalter), unten rechts halbtransparente Knöpfe für Hieb, Tritt, Blocken, Rolle, Wirbel und Trank, oben rechts Pause; vor Händler und Tor erscheint ein eigener Knopf. Mehrere Finger zugleich, gedrückte Knöpfe leuchten.
-- **Alle Menüs per Antippen:** Barbaren, Segenskarten und Waren erst ansehen, mit dem zweiten Tippen wählen; Listen und Chronik mit dem Finger schieben; Buchstabenauswahl für die Ruhmeshalle; Überspringen in Story und Abspann; der Knochenwürfel ist antippbar. Alle Hinweise nennen die Touch-Bedienung.
-- **Handy-Bildschirm:** Das Bild füllt den Bildschirm (Kerbe ausgespart, Auflösung gedeckelt), hochkant pausiert der Kampf mit der Bitte ums Drehen; kein Zoomen, Scrollen oder Markieren. Ohne Vollbild-Unterstützung (iPhone) entfällt der Eintrag in den Optionen. Zum Testen: `index.html?touch=1`.
-
 ### v0.7.8 – Ashes & Dreams: Die Chronik
 
 - **Chronik der Versionen:** Die Versions-Plakette am Titel-Logo ist anklickbar (Zeiger darüber: goldener Rahmen und Hinweis) und öffnet ein Fenster mit der Versionsgeschichte in Kurzform – nach Updates gruppiert, die jüngsten mit Stichpunkten, ältere je eine Zeile, mit Bildlaufleiste.
@@ -819,7 +796,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.9**
+Current version: **v0.7.8**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -929,23 +906,6 @@ A gamepad (Xbox, PlayStation, 8BitDo … – anything the browser reports as a s
 In every menu you choose with the D-pad or stick, **A / ✕** confirms and **B / ○** goes back. In the key bindings menu the top row switches the mode (and with it the page) and **LB/RB** switch the tabs; **A** rebinds, **X** clears, **Y** restores the defaults and **Menu** cancels a rebind. On the controls screen **Y** opens the bindings. For the Hall of Legends a letter picker appears: **A** sets a letter, **X** erases, **Menu** or “Done” carves the name in stone. Heavy blows make the controller rumble (switch it off under **Options → Rumble**). If it disconnects mid-fight, the game pauses. With a controller, sound, language and CRT filter are changed in the options.
 
 Browsers only allow sound after a key press or a click – so on the very first launch use the keyboard or mouse once; the start screen waits for it.
-
-#### Phone & tablet (touch)
-
-On phones and tablets you play in **landscape** with your fingers; held upright, the fight pauses and the game asks you to turn your device. The picture fills the screen (notch and home bar stay clear). As soon as you touch the screen, the buttons appear in battle; type on a keyboard again and they vanish. The touch layout is fixed:
-
-| Action          | Touch |
-|-----------------|-------|
-| Move            | Stick: put a finger down anywhere on the left half and drag |
-| Jump / double jump | Stick up (flick up again for the double jump) |
-| Duck, Earthsplitter in mid-air | Stick down |
-| Slash · Kick · Block · Dodge roll | large buttons bottom right (a finger can slide to the next button) |
-| Special attack  | **Whirl** (glows at full energy) |
-| Healing potion  | **Potion** (with your stock) |
-| Talk to the merchant / step through the gate | **Trade** or **Gate** (appears in front of them) – or tap the merchant or gate |
-| Pause           | ❚❚ top right |
-
-In menus a tap chooses. For barbarians, boon cards and wares the **first** tap shows the choice, a **second** tap on the same card confirms. Lists (merchant, status, chronicle) are swiped with a finger. The Hall of Legends shows the letter picker; story and credits have an area to skip. Sound, language and CRT filter are changed in the options. To test on a computer: `index.html?touch=1` treats the mouse like a finger.
 
 ### Regions & enemies
 
@@ -1301,12 +1261,6 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
-
-#### v0.7.9 – Ashes & Dreams: War on Glass
-
-- **Touch controls for phones and tablets:** in battle a floating stick on the left (up = jump and double jump, down = duck and Earthsplitter), translucent buttons bottom right for slash, kick, block, roll, whirl and potion, pause top right; in front of the merchant and the gate a button of its own appears. Several fingers at once; pressed buttons glow.
-- **Every menu by tapping:** barbarians, boon cards and wares are shown on the first tap and chosen on the second; lists and the chronicle are swiped with a finger; letter picker for the Hall of Legends; skip areas in story and credits; the bone die can be tapped. All hints describe the touch controls.
-- **Phone screen:** the picture fills the screen (notch left clear, resolution capped); held upright, the fight pauses and asks you to turn the device; no zooming, scrolling or text selection. Without fullscreen support (iPhone) the options entry is hidden. For testing: `index.html?touch=1`.
 
 #### v0.7.8 – Ashes & Dreams: The Chronicle
 

@@ -18,7 +18,7 @@ const Input = {
   typed: [],            // getippte Zeichen dieses Schritts; '\b' = Löschen
   capture: null,        // Neubelegung: nächster Code geht nur hierhin – fn(code, key)
   captureMouse: false,  // … und Maustasten zählen dabei (Belegungsseite „Tastatur + Maus“)
-  device: 'keys',       // zuletzt benutztes Gerät: 'keys' (Tastatur/Maus) | 'pad' | 'touch' – bestimmt Beschriftungen
+  device: 'keys',       // zuletzt benutztes Gerät: 'keys' (Tastatur/Maus) | 'pad' – bestimmt Beschriftungen
   // Mauszeiger in UI-Einheiten (960×540); moved = in diesem Schritt bewegt (nur dann wählt Hover aus)
   mouse: { x: -1, y: -1, moved: false, inside: false },
 
@@ -26,14 +26,6 @@ const Input = {
   wasPressed(codes) { return codes.some((c) => this.pressed.has(c)); },
   endStep() { this.pressed.clear(); this.typed.length = 0; this.mouse.moved = false; },
   reset() { this.down.clear(); this.pressed.clear(); this.typed.length = 0; },
-  // Bildschirmpunkt (clientX/Y) → UI-Einheiten (960×540); null, solange die Leinwand keine Größe hat
-  uiPos(cx, cy) {
-    const cv = document.getElementById('game');
-    if (!cv) return null;
-    const r = cv.getBoundingClientRect();
-    if (!r.width || !r.height) return null;
-    return { x: (cx - r.left) / r.width * VIEW_W, y: (cy - r.top) / r.height * VIEW_H };
-  },
   // gemeinsamer Weg für Taste, Maus und Controller: Neubelegung fängt den Code ab
   press(code, key) {
     if (this.capture) {
@@ -95,17 +87,12 @@ const Controls = {
     return set[action].filter((c) => c && !isPadCode(c) && (this.mode === 'mouse' || !isMouseCode(c)));
   },
   // Controller-Tasten anzeigen: im Modus Controller immer, sonst wenn zuletzt das Pad benutzt wurde
-  padView() { return !this.touchView() && (this.mode === PAD_PAGE || Input.device === 'pad'); },
-  // Touch-Steuerung anzeigen: zuletzt per Berührung gespielt (js/touch.js)
-  touchView() { return Input.device === 'touch'; },
-  touchCodes(action) { return TOUCH_BINDINGS[action] || []; },
+  padView() { return this.mode === PAD_PAGE || Input.device === 'pad'; },
   padCodes(action) { return this.binds[PAD_PAGE][action].filter((c) => c && isPadCode(c)); },
-  codes(action) { return [...this.keyCodes(action), ...this.padCodes(action), ...this.touchCodes(action)]; },
+  codes(action) { return [...this.keyCodes(action), ...this.padCodes(action)]; },
   // Codes für Beschriftungen: nur die des zuletzt benutzten Geräts; ohne Belegung die feste Taste
   // aus KEYS gleichen Namens (pause → ESC bzw. Start)
   labelCodes(action) {
-    // Touch: Name des Knopfs; Aktionen ohne Knopf (Ton, Sprache …) zeigen die Tastaturtaste
-    if (this.touchView() && this.touchCodes(action).length) return this.touchCodes(action);
     const pad = this.padView();
     const own = pad ? this.padCodes(action) : this.keyCodes(action);
     if (own.length || !KEYS[action]) return own;
@@ -150,7 +137,6 @@ const Controls = {
       if (RESERVED_CODES.includes(code)) return 'toast.bindReserved';
       if (page === PAD_PAGE && !isPadCode(code)) return 'toast.bindPadOnly';
       if (page !== PAD_PAGE && isPadCode(code)) return 'toast.bindNoPad';
-      if (isTouchCode(code)) return 'toast.bindReserved';
       if (isMouseCode(code) && page !== 'mouse') return 'toast.bindNoMouse';
       if (code.startsWith('Wheel') && HOLD_ACTIONS.includes(action)) return 'toast.bindWheelHold';
       // Konflikt: Code wandert hierher, der alte Platz wird frei
@@ -171,7 +157,6 @@ const Controls = {
   // Beschriftung einer Taste (über tr, also sprachabhängig)
   label(code) {
     if (!code) return tr('key.none');
-    if (isTouchCode(code)) return tr('touch.' + code.slice(5).toLowerCase());
     if (isPadCode(code)) {
       const n = code.slice(3);
       // Steuerkreuz und Stick sehen überall gleich aus, Tasten je nach Hersteller
@@ -250,24 +235,21 @@ const Controls = {
   // Maus: nur auf der Belegungsseite „Tastatur + Maus“ zählen Klicks als Neubelegung
   const canvas = document.getElementById('game');
 
-  // Maus-Ersatzereignisse einer Berührung gehören der Touch-Steuerung (js/touch.js)
-  const fromTouch = () => typeof Touch !== 'undefined' && Touch.recent();
-
   // Zeigerposition ins Koordinatensystem der Oberfläche umrechnen
   function track(e) {
-    const p = Input.uiPos(e.clientX, e.clientY);
-    if (!p) return;
-    const { x, y } = p;
+    if (!canvas) return;
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = (e.clientX - r.left) / r.width * VIEW_W, y = (e.clientY - r.top) / r.height * VIEW_H;
     const m = Input.mouse;
     if (Math.abs(x - m.x) > 0.5 || Math.abs(y - m.y) > 0.5) m.moved = true;
     m.x = x; m.y = y;
     m.inside = x >= 0 && y >= 0 && x < VIEW_W && y < VIEW_H;
   }
-  window.addEventListener('mousemove', (e) => { if (!fromTouch()) track(e); });
+  window.addEventListener('mousemove', track);
   document.addEventListener('mouseleave', () => { Input.mouse.inside = false; });
 
   window.addEventListener('mousedown', (e) => {
-    if (fromTouch()) { e.preventDefault(); return; }
     Input.device = 'keys';
     if (Input.onAnyKey) Input.onAnyKey('Mouse' + e.button);
     if (canvas) canvas.focus();
@@ -278,7 +260,7 @@ const Controls = {
     press('Mouse' + e.button);
   });
   window.addEventListener('mouseup', (e) => {
-    if (e.button > 4 || fromTouch()) return;
+    if (e.button > 4) return;
     if (e.button >= 3) e.preventDefault();         // Daumentasten: kein Browser-Zurück/Vor
     Input.down.delete('Mouse' + e.button);
   });

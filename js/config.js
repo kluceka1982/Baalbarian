@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.9'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.8'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -122,44 +122,6 @@ const DEFAULT_BINDINGS = {
     fullscreen: [null, null],   // Controller-Tasten gelten nicht als Nutzergeste – der Browser lehnt das Vollbild ab
   },
 };
-// Touch (js/touch.js): feste Codes der Bildschirm-Steuerung, nicht umbelegbar. Gilt immer zusätzlich,
-// liefert aber nur im Kampf Codes – in Menüs ist ein Antippen ein Linksklick (Mouse0).
-const TOUCH_BINDINGS = {
-  left:    ['TouchLeft'],
-  right:   ['TouchRight'],
-  up:      ['TouchUp'],
-  down:    ['TouchDown'],
-  slash:   ['TouchSlash'],
-  kick:    ['TouchKick'],
-  block:   ['TouchBlock'],
-  dodge:   ['TouchDodge'],
-  special: ['TouchSpecial'],
-  potion:  ['TouchPotion'],
-  interact: ['TouchInteract'],
-  pause:   ['TouchPause'],
-};
-// Bildschirm-Steuerung (Einheiten 960×540): Knöpfe unten rechts, Pause oben rechts, Stick links frei schwebend
-const TOUCH = {
-  maxScale: 4,         // höchster Leinwand-Faktor auf Touch-Geräten (4 = 1920×1080)
-  stickZone: 520,     // Finger links davon (und nicht auf einem Knopf) setzen den Stick
-  stickR: 58,          // Auslenkung bis Vollausschlag; weiter weg zieht der Stick nach
-  stickHome: { x: 140, y: 430 },   // Ruheposition (blasser Ring als Hinweis)
-  axisOn: 0.42, axisOff: 0.28,     // links/rechts: Hysterese gegen Flattern
-  vertOn: 0.58, vertOff: 0.36,     // hoch/runter: etwas schwerer, damit Laufen nicht springt
-  buttons: [
-    // id = Aktion; r = Radius; nur: wann sichtbar (sonst immer)
-    { id: 'slash',    x: 872, y: 452, r: 48 },
-    { id: 'kick',     x: 768, y: 482, r: 38 },
-    { id: 'dodge',    x: 782, y: 386, r: 33 },
-    { id: 'block',    x: 878, y: 346, r: 33 },
-    { id: 'special',  x: 686, y: 486, r: 29 },
-    { id: 'potion',   x: 920, y: 262, r: 24 },
-    { id: 'interact', x: 806, y: 296, r: 31, only: 'interact' },
-    { id: 'pause',    x: 930, y: 28,  r: 21 },
-  ],
-};
-const isTouchCode = (c) => typeof c === 'string' && c.startsWith('Touch');
-
 // Developer-Modus (nur mit index.html?dev=1, js/dev.js): feste Schnelltasten im Kampf.
 // F1, F5, F11 und F12 bleiben dem Browser (Hilfe, Neuladen, Vollbild, Entwicklerwerkzeuge).
 const DEV_KEYS = {

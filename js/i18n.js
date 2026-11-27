@@ -31,7 +31,6 @@ const I18N = {
     'title.version': 'v{v}',
     'title.update': 'ASHES & DREAMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
-    'title.hintTouch': 'Antippen – wählen  ·  Plakette – Chronik',
     'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
 
     // Chronik der Versionen (Klick auf die Versions-Plakette, js/menu.js openChangelog)
@@ -39,26 +38,21 @@ const I18N = {
     'changelog.new': 'NEU',
     'changelog.open': 'Klick – Chronik der Versionen',
     'changelog.hint': '↑↓ / Rad – blättern',
-    'changelog.hintTouch': 'Wischen – blättern',
     'changelog.hintPad': '✚↑↓ – blättern',
     'changelog.back': 'ESC – Zurück zum Hauptmenü',
-    'changelog.backTouch': 'Zurück zum Hauptmenü',
     'changelog.backPad': '{#back} – Zurück zum Hauptmenü',
     // [Update-Name, [[Version, Titel, [Punkte …]], …]] – neueste zuerst; Versionen wie in I18N.en,
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen.
     'changelog.entries': [
       ['ASHES & DREAMS', [
-        ['0.7.9', 'Krieg auf dem Glas', [
-          'Touch-Steuerung für Handy und Tablet: links ein schwebender Stick, rechts die Kampfknöpfe.',
-          'Alle Menüs per Antippen – das erste Tippen zeigt eine Karte, das zweite wählt sie; Listen lassen sich wischen.',
-          'Das Bild füllt den Bildschirm; hochkant bittet das Spiel ums Drehen.',
-        ]],
         ['0.7.8', 'Die Chronik', [
           'Ein Klick auf die Versions-Plakette (oder {#changelog}) öffnet diese Chronik.',
         ]],
         ['0.7.7', 'Der Blutgötze erwacht neu', [
           'Siegelbruch: Drei zurückgetretene Schädel reißen sein Brustsiegel auf – dann treffen Hiebe, Wirbel und Erdspalter voll.',
-          'Blutsichel, Vorrücken auf dem Sockel und Blutpilger, die ihn heilen.',
+          'Blutsichel auf Kopfhöhe: ducken, rollen oder springen. In Phase 2 folgt eine zweite am Boden.',
+          'Phase 2: Der Götze rückt auf seinem Sockel vor und engt die Arena ein.',
+          'Blutpilger opfern sich dem Götzen und heilen ihn – ein Treffer bricht das Opfer.',
         ]],
         ['0.7.6', 'Klinge und Schlächter', [
           'Korvan der Duellant: Riposte, Klingenkette, Klingensturm, Sturzklinge.',
@@ -136,7 +130,6 @@ const I18N = {
     'menu.yes': 'Ja, aufgeben',
     'menu.no': 'Nein, weiterkämpfen',
     'menu.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  ESC – zurück',
-    'menu.hintTouch': 'Antippen – wählen',
     'menu.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#back} – zurück',
     'menu.continue': 'Fortsetzen (Runenstein)',
     'menu.saveQuit': 'Speichern & Beenden',
@@ -160,7 +153,6 @@ const I18N = {
     'opt.off': 'Aus',
     'opt.percent': '{n} %',
     'opt.hint': '↑↓ wählen  ·  ←→ / Klick – ändern  ·  ESC – zurück  ·  Kurztasten: {@mute} Ton · {@lang} Sprache · {@crt} Röhre · {@fullscreen} Vollbild',
-    'opt.hintTouch': 'Antippen – ändern  ·  Regler ziehen',
     'opt.hintPad': '✚↑↓ wählen  ·  ✚←→ ändern  ·  {#start} – bestätigen  ·  {#back} – zurück',
 
     // Toasts
@@ -328,14 +320,12 @@ const I18N = {
     'wager.decline.desc': 'Eine gewöhnliche Welle – Baal wendet sich ab.',
     'wager.time': 'Noch {n} s – dann gilt sie als abgelehnt',
     'wager.help': '←→ / 1–2 wählen  ·  ENTER oder {@slash} – bestätigen',
-    'wager.helpTouch': 'Annehmen oder ablehnen – antippen',
     'wager.declined': 'Baal lacht über deine Vorsicht.',
     // Albtraum: die Wette gilt immer
     'wager.subForced': 'Im Traum gilt Baals Wette – du kannst sie nicht ausschlagen',
     'wager.sealed': 'IM TRAUM GIBT ES KEIN ZURÜCK',
     'wager.timeForced': 'Noch {n} s – dann beginnt die Welle',
     'wager.helpForced': 'ENTER oder {@slash} – die Wette annehmen',
-    'wager.helpForcedTouch': 'Antippen – die Wette annehmen',
     // Formationen der Welle (Pausemenü; im HUD als Symbol)
     'formation.trickle': 'Rinnsal',
     'formation.twin': 'Doppelportal',
@@ -491,24 +481,6 @@ const I18N = {
     'key.numpad': 'Num {k}',
     'key.none': '—',
     'key.backquote': '^',
-    // Touch-Steuerung (js/touch.js): Beschriftung der Bildschirmknöpfe und des Sticks
-    'touch.left': 'Stick ←',
-    'touch.right': 'Stick →',
-    'touch.up': 'Stick ↑',
-    'touch.down': 'Stick ↓',
-    'touch.slash': 'HIEB',
-    'touch.kick': 'TRITT',
-    'touch.block': 'BLOCK',
-    'touch.dodge': 'ROLLE',
-    'touch.special': 'WIRBEL',
-    'touch.potion': 'TRANK',
-    'touch.interact': 'AKTION',
-    'touch.pause': 'PAUSE',
-    'touch.trade': 'HANDEL',
-    'touch.gate': 'TOR',
-    'rotate.title': 'DREH DEIN GERÄT',
-    'rotate.sub': 'Die Arena verlangt das Querformat',
-    'story.skipTouch': 'Überspringen ▶',
 
     // Developer-Modus (js/dev.js, nur mit index.html?dev=1)
     'dev.title': 'DEV-MENÜ',
@@ -625,21 +597,16 @@ const I18N = {
       'Jede überstandene Welle heilt 15 % Leben und gewährt einen Blutsegen. Das Gold der Gefallenen nimmt der Händler am Ende jedes Abschnitts.',
     ],
     'controls.start': 'ENTER – In den Kampf',
-    'controls.startTouch': 'Antippen – In den Kampf',
     'controls.back': 'ESC – Zurück',
-    'controls.backTouch': 'Zurück',
     'controls.startPad': '{#start} – In den Kampf',
     'controls.backPad': '{#back} – Zurück',
     'controls.binds': 'TAB – Tastenbelegung',
-    'controls.bindsTouch': 'Tastenbelegung',
     'controls.bindsPad': '{#openBinds} – Tastenbelegung',
     'controls.pauseSubPad': '{@help}: Tastenleiste · Ton, Sprache und Röhre in den Optionen',
-    'controls.pauseSubTouch': 'Ton, Sprache und Röhre in den Optionen',
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'WÄHLE DEINEN BARBAREN',
     'select.help': '←→ / 1–2 wählen  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
-    'select.helpTouch': 'Barbar antippen – wählen  ·  erneut antippen – In den Kampf',
     'select.helpMouse': '←→ / Rad / 1–2 wählen  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
     'select.helpPad': '✚ – wählen  ·  {#start} oder {@slash} – In den Kampf  ·  {#back} – zurück',
     'select.stat.dmg': 'Wucht',
@@ -716,7 +683,6 @@ const I18N = {
     // Pause & Game Over
     'pause.title': 'PAUSE',
     'pause.hint': '{@pause} / ESC – weiterkämpfen  ·  ↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen',
-    'pause.hintTouch': 'Antippen – wählen',
     'pause.hintPad': '{@pause} – weiterkämpfen  ·  ✚ – wählen  ·  {#start} – bestätigen',
     'pause.confirm': 'LAUF AUFGEBEN?',
     'pause.confirmSub': 'Der Kampf endet hier. Deine Punkte zählen – die Nacht aber gewinnt.',
@@ -782,11 +748,9 @@ const I18N = {
     'status.empty.boons': 'Noch kein Blut hat dich gesegnet. Überstehe eine Welle.',
     'status.empty.supplies': 'Dein Gepäck ist leer – keine Tränke, keine Tinkturen.',
     'status.hint': '←→ / {#bindTab} Reiter  ·  ↑↓ wählen',
-    'status.hintTouch': 'Reiter antippen  ·  Liste wischen',
     'status.hintPad': '✚←→ / {#PadLB} {#PadRB} Reiter  ·  ✚↑↓ wählen',
     'status.hintMouse': '←→ / Klick Reiter  ·  ↑↓ / Rad / Maus wählen  ·  Rechtsklick – zurück',
     'status.back': 'ESC – Zurück zur Pause',
-    'status.backTouch': 'Zurück zur Pause',
     'status.backPad': '{#back} – Zurück zur Pause',
 
     // Statistik (aus dem Hauptmenü, js/stats.js)
@@ -893,11 +857,9 @@ const I18N = {
     'stats.worstFoe': 'Ärgster Feind',
     'stats.since': 'Summen werden seit dem {date} gezählt – Rekorde stammen aus der Ruhmeshalle.',
     'stats.hint': '←→ / {#bindTab} Reiter',
-    'stats.hintTouch': 'Reiter antippen',
     'stats.hintPad': '✚←→ / {#PadLB} {#PadRB} Reiter',
     'stats.hintMouse': '←→ / Rad / Klick Reiter  ·  Rechtsklick – zurück',
     'stats.back': 'ESC – Zurück zum Hauptmenü',
-    'stats.backTouch': 'Zurück zum Hauptmenü',
     'stats.backPad': '{#back} – Zurück zum Hauptmenü',
 
     // Blutsegen (js/boons.js)
@@ -906,7 +868,6 @@ const I18N = {
     'boon.subRare': 'Ein Herr der Finsternis ist gefallen – eine seltene Gabe wartet.',
     'boon.subShadow': 'Dein Schatten ist gefallen – wähle eine weitere Gabe',
     'boon.help': '←→ / 1–3 wählen  ·  ENTER oder {@slash} – Segen annehmen',
-    'boon.helpTouch': 'Karte antippen – lesen  ·  erneut antippen – Segen annehmen',
     'boon.helpMouse': '←→ / Rad / 1–3 wählen  ·  ENTER oder {@slash} – Segen annehmen',
     'boon.helpPad': '✚ – wählen  ·  {#start} oder {@slash} – Segen annehmen',
     'boon.stack': 'Stufe {n} von {max}',
@@ -937,7 +898,6 @@ const I18N = {
     'curse.lords.name': 'Zorn der Fürsten',
     'curse.lords.desc': 'Jeder Boss hat {n} % mehr Leben.',
     'boon.reroll': '{@reroll} – Knochenwürfel werfen (noch {n})',
-    'boon.rerollTouch': 'Antippen – Knochenwürfel werfen (noch {n})',
     'boon.ironhide.name': 'Eisenhaut',
     'boon.ironhide.desc': '+{n} maximale Lebenskraft. Deine Wunden schließen sich sofort um {n}.',
     'boon.steel.name': 'Schwerer Stahl',
@@ -996,15 +956,11 @@ const I18N = {
     'shop.prompt': '{key} – Handeln',
     'gate.prompt': '{key} – Durchschreiten',
     'shop.promptMouse': 'Klick – Handeln',
-    'shop.promptTouch': 'Antippen – Handeln',
     'gate.promptMouse': 'Klick – Durchschreiten',
-    'gate.promptTouch': 'Antippen – Durchschreiten',
     'shop.purse': 'Dein Beutel: {n} Gold',
     'shop.help': '←→ Reiter  ·  ↑↓ / 1–9 wählen  ·  ENTER oder {@slash} – kaufen',
-    'shop.helpTouch': 'Ware antippen – ansehen, erneut – kaufen',
     'shop.helpPad': '✚←→ Reiter  ·  ✚↑↓ wählen  ·  {#start} oder {@slash} – kaufen',
     'shop.leave': 'ESC – Zurück in die Arena',
-    'shop.leaveTouch': 'Zurück in die Arena',
     'shop.leavePad': '{#back} – Zurück in die Arena',
     'shop.helpMouse': '←→ / Klick Reiter  ·  ↑↓ / Rad / 1–9 wählen  ·  Klick – kaufen  ·  Rechtsklick – zurück',
     'shop.soldOut': 'AUSVERKAUFT',
@@ -1107,7 +1063,6 @@ const I18N = {
     'over.stats': 'Welle {wave}  ·  {kills} Gegner bezwungen  ·  beste Combo ×{combo}  ·  {perfect} perfekte Blocks',
     'over.qualified': 'Platz {rank} in der Ruhmeshalle!',
     'over.nameHint': 'Nenne deinen Namen  ·  ENTER – in Stein meißeln  ·  ESC – verzichten',
-    'over.nameHintTouch': 'Zeichen antippen  ·  FERTIG – in Stein meißeln',
     'over.nameHintPad': '{#nameChar} – Zeichen  ·  {#nameDel} – löschen  ·  {#nameOk} – in Stein meißeln  ·  {#back} – verzichten',
     'over.runestoneHint': 'Der Runenstein trägt dich nur einmal zurück – danach ist er verbraucht.',
     'name.space': 'LEER',
@@ -1124,11 +1079,8 @@ const I18N = {
     'scores.anon': 'Namenloser',
     'scores.empty': 'Noch hat niemand der Nacht getrotzt.',
     'scores.export': 'E – Exportieren',
-    'scores.exportTouch': 'Exportieren',
     'scores.import': 'I – Importieren',
-    'scores.importTouch': 'Importieren',
     'scores.back': 'ESC – Zurück',
-    'scores.backTouch': 'Zurück',
     'scores.backPad': '{#back} – Zurück',
     'scores.col.runs': 'Siege',
 
@@ -1243,7 +1195,6 @@ const I18N = {
       'Steig hinab. Stürz den Blutgott.',
     ],
     'story.hint': 'ENTER / Klick – weiter  ·  ESC – überspringen',
-    'story.hintTouch': 'Antippen – weiter',
     'story.hintPad': '{#start} – weiter  ·  {#back} – überspringen',
     // Storybilder beim Übergang in Hart und Albtraum
     'story.ash.title': 'DIE ASCHENACHT',
@@ -1312,7 +1263,6 @@ const I18N = {
     'credits.next': 'Die Nacht ist noch nicht vorbei …',
     'credits.thanks': 'Danke fürs Spielen',
     'credits.hint': 'ENTER halten – schneller  ·  ESC – überspringen',
-    'credits.hintTouch': 'Halten – schneller  ·  hier tippen – überspringen',
     'credits.hintPad': '{#start} halten – schneller  ·  {#back} – überspringen',
 
     // Siegesbild
@@ -1342,31 +1292,25 @@ const I18N = {
     'title.version': 'v{v}',
     'title.update': 'ASHES & DREAMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
-    'title.hintTouch': 'Tap – choose  ·  badge – chronicle',
     'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
 
     'changelog.title': 'CHRONICLE OF AGES',
     'changelog.new': 'NEW',
     'changelog.open': 'Click – chronicle of ages',
     'changelog.hint': '↑↓ / wheel – scroll',
-    'changelog.hintTouch': 'Swipe – scroll',
     'changelog.hintPad': '✚↑↓ – scroll',
     'changelog.back': 'ESC – Back to main menu',
-    'changelog.backTouch': 'Back to main menu',
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['ASHES & DREAMS', [
-        ['0.7.9', 'War on Glass', [
-          'Touch controls for phones and tablets: a floating stick on the left, battle buttons on the right.',
-          'Every menu works by tapping – the first tap shows a card, the second chooses it; lists can be swiped.',
-          'The picture fills the screen; held upright, the game asks you to turn it.',
-        ]],
         ['0.7.8', 'The Chronicle', [
           'Click the version badge (or press {#changelog}) to open this chronicle.',
         ]],
         ['0.7.7', 'The Blood Idol Reawakened', [
           'Seal break: three skulls kicked back tear open the seal on its chest – then blades, whirlwinds and the Earthsplitter strike in full.',
-          'A sickle of blood, an idol grinding forward on its plinth, and blood pilgrims who heal it.',
+          'A sickle of blood at head height: duck, roll or leap. In phase 2 a second one follows along the ground.',
+          'Phase 2: the idol grinds forward on its plinth and narrows the arena.',
+          'Blood pilgrims offer themselves up to heal the idol – a single blow breaks the offering.',
         ]],
         ['0.7.6', 'Blade and Butcher', [
           'Korvan the duellist: riposte, blade chain, blade storm, falling blade.',
@@ -1443,7 +1387,6 @@ const I18N = {
     'menu.yes': 'Yes, yield',
     'menu.no': 'No, fight on',
     'menu.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  ESC – back',
-    'menu.hintTouch': 'Tap – choose',
     'menu.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#back} – back',
     'menu.continue': 'Continue (runestone)',
     'menu.saveQuit': 'Save & quit',
@@ -1466,7 +1409,6 @@ const I18N = {
     'opt.off': 'Off',
     'opt.percent': '{n}%',
     'opt.hint': '↑↓ choose  ·  ←→ / click – change  ·  ESC – back  ·  Shortcuts: {@mute} sound · {@lang} language · {@crt} CRT · {@fullscreen} fullscreen',
-    'opt.hintTouch': 'Tap – change  ·  drag the sliders',
     'opt.hintPad': '✚↑↓ choose  ·  ✚←→ change  ·  {#start} – confirm  ·  {#back} – back',
 
     'toast.soundOff': 'Sound off ({@mute})',
@@ -1629,13 +1571,11 @@ const I18N = {
     'wager.decline.desc': 'An ordinary wave – Baal turns away.',
     'wager.time': '{n}s left – then it counts as declined',
     'wager.help': '←→ / 1–2 choose  ·  ENTER or {@slash} – confirm',
-    'wager.helpTouch': 'Tap to accept or refuse',
     'wager.declined': 'Baal laughs at your caution.',
     'wager.subForced': "In the dream, Baal's wager stands – you cannot refuse it",
     'wager.sealed': 'IN THE DREAM THERE IS NO WAY BACK',
     'wager.timeForced': '{n}s left – then the wave begins',
     'wager.helpForced': 'ENTER or {@slash} – accept the wager',
-    'wager.helpForcedTouch': 'Tap – accept the wager',
     'formation.trickle': 'Trickle',
     'formation.twin': 'Twin Gates',
     'formation.surge': 'Surge',
@@ -1782,24 +1722,6 @@ const I18N = {
     'key.numpad': 'Num {k}',
     'key.none': '—',
     'key.backquote': '`',
-    // Touch controls (js/touch.js): labels of the on-screen buttons and the stick
-    'touch.left': 'Stick ←',
-    'touch.right': 'Stick →',
-    'touch.up': 'Stick ↑',
-    'touch.down': 'Stick ↓',
-    'touch.slash': 'SLASH',
-    'touch.kick': 'KICK',
-    'touch.block': 'BLOCK',
-    'touch.dodge': 'ROLL',
-    'touch.special': 'WHIRL',
-    'touch.potion': 'POTION',
-    'touch.interact': 'ACT',
-    'touch.pause': 'PAUSE',
-    'touch.trade': 'TRADE',
-    'touch.gate': 'GATE',
-    'rotate.title': 'TURN YOUR DEVICE',
-    'rotate.sub': 'The arena demands landscape',
-    'story.skipTouch': 'Skip ▶',
 
     // Developer mode (js/dev.js, only with index.html?dev=1)
     'dev.title': 'DEV MENU',
@@ -1915,21 +1837,16 @@ const I18N = {
       'Every wave you survive heals 15% of your health and grants a blood boon. The merchant takes the gold of the fallen at the end of each section.',
     ],
     'controls.start': 'ENTER – Into battle',
-    'controls.startTouch': 'Tap – Into battle',
     'controls.back': 'ESC – Back',
-    'controls.backTouch': 'Back',
     'controls.startPad': '{#start} – Into battle',
     'controls.backPad': '{#back} – Back',
     'controls.binds': 'TAB – Key bindings',
-    'controls.bindsTouch': 'Key bindings',
     'controls.bindsPad': '{#openBinds} – Key bindings',
     'controls.pauseSubPad': '{@help}: Key bar · sound, language and CRT in the options',
-    'controls.pauseSubTouch': 'sound, language and CRT in the options',
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'CHOOSE YOUR BARBARIAN',
     'select.help': '←→ / 1–2 choose  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
-    'select.helpTouch': 'Tap a barbarian – choose  ·  tap again – Into battle',
     'select.helpMouse': '←→ / wheel / 1–2 choose  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
     'select.helpPad': '✚ – choose  ·  {#start} or {@slash} – Into battle  ·  {#back} – back',
     'select.stat.dmg': 'Might',
@@ -2004,7 +1921,6 @@ const I18N = {
 
     'pause.title': 'PAUSE',
     'pause.hint': '{@pause} / ESC – fight on  ·  ↑↓ / mouse – choose  ·  ENTER / click – confirm',
-    'pause.hintTouch': 'Tap – choose',
     'pause.hintPad': '{@pause} – fight on  ·  ✚ – choose  ·  {#start} – confirm',
     'pause.confirm': 'YIELD THE RUN?',
     'pause.confirmSub': 'The battle ends here. Your score will stand – but the night prevails.',
@@ -2070,11 +1986,9 @@ const I18N = {
     'status.empty.boons': 'No blood has blessed you yet. Survive a wave.',
     'status.empty.supplies': 'Your pack is empty – no potions, no tinctures.',
     'status.hint': '←→ / {#bindTab} tabs  ·  ↑↓ choose',
-    'status.hintTouch': 'Tap the tabs  ·  swipe the list',
     'status.hintPad': '✚←→ / {#PadLB} {#PadRB} tabs  ·  ✚↑↓ choose',
     'status.hintMouse': '←→ / click tabs  ·  ↑↓ / wheel / mouse choose  ·  right-click – back',
     'status.back': 'ESC – Back to pause',
-    'status.backTouch': 'Back to pause',
     'status.backPad': '{#back} – Back to pause',
 
     // Statistics (from the main menu, js/stats.js)
@@ -2181,11 +2095,9 @@ const I18N = {
     'stats.worstFoe': 'Your nemesis',
     'stats.since': 'Totals counted since {date} – records taken from the Hall of Legends.',
     'stats.hint': '←→ / {#bindTab} tabs',
-    'stats.hintTouch': 'Tap the tabs',
     'stats.hintPad': '✚←→ / {#PadLB} {#PadRB} tabs',
     'stats.hintMouse': '←→ / wheel / click tabs  ·  right-click – back',
     'stats.back': 'ESC – Back to main menu',
-    'stats.backTouch': 'Back to main menu',
     'stats.backPad': '{#back} – Back to main menu',
 
     // Blood boons (js/boons.js)
@@ -2194,7 +2106,6 @@ const I18N = {
     'boon.subRare': 'A lord of darkness has fallen – a rare gift awaits.',
     'boon.subShadow': 'Your shadow has fallen – choose one more gift',
     'boon.help': '←→ / 1–3 choose  ·  ENTER or {@slash} – accept the boon',
-    'boon.helpTouch': 'Tap a card – read it  ·  tap again – accept the boon',
     'boon.helpMouse': '←→ / wheel / 1–3 choose  ·  ENTER or {@slash} – accept the boon',
     'boon.helpPad': '✚ – choose  ·  {#start} or {@slash} – accept the boon',
     'boon.stack': 'Rank {n} of {max}',
@@ -2225,7 +2136,6 @@ const I18N = {
     'curse.lords.name': 'Wrath of the Lords',
     'curse.lords.desc': 'Every boss has {n}% more health.',
     'boon.reroll': '{@reroll} – cast a bone die ({n} left)',
-    'boon.rerollTouch': 'Tap – cast a bone die ({n} left)',
     'boon.ironhide.name': 'Iron Hide',
     'boon.ironhide.desc': '+{n} maximum health. Your wounds close by {n} at once.',
     'boon.steel.name': 'Heavy Steel',
@@ -2284,15 +2194,11 @@ const I18N = {
     'shop.prompt': '{key} – Trade',
     'gate.prompt': '{key} – Step through',
     'shop.promptMouse': 'Click – Trade',
-    'shop.promptTouch': 'Tap – Trade',
     'gate.promptMouse': 'Click – Step through',
-    'gate.promptTouch': 'Tap – Step through',
     'shop.purse': 'Your purse: {n} gold',
     'shop.help': '←→ tabs  ·  ↑↓ / 1–9 choose  ·  ENTER or {@slash} – buy',
-    'shop.helpTouch': 'Tap an item – inspect, again – buy',
     'shop.helpPad': '✚←→ tabs  ·  ✚↑↓ choose  ·  {#start} or {@slash} – buy',
     'shop.leave': 'ESC – Back to the arena',
-    'shop.leaveTouch': 'Back to the arena',
     'shop.leavePad': '{#back} – Back to the arena',
     'shop.helpMouse': '←→ / click tabs  ·  ↑↓ / wheel / 1–9 choose  ·  click – buy  ·  right-click – back',
     'shop.soldOut': 'SOLD OUT',
@@ -2395,7 +2301,6 @@ const I18N = {
     'over.stats': 'Wave {wave}  ·  {kills} enemies slain  ·  best combo ×{combo}  ·  {perfect} perfect blocks',
     'over.qualified': 'Rank {rank} in the Hall of Legends!',
     'over.nameHint': 'Speak your name  ·  ENTER – carve it in stone  ·  ESC – remain unnamed',
-    'over.nameHintTouch': 'Tap the letters  ·  DONE – carve it in stone',
     'over.nameHintPad': '{#nameChar} – letter  ·  {#nameDel} – erase  ·  {#nameOk} – carve it in stone  ·  {#back} – remain unnamed',
     'over.runestoneHint': 'The runestone carries you back only once – then it crumbles.',
     'name.space': 'SPACE',
@@ -2411,11 +2316,8 @@ const I18N = {
     'scores.anon': 'Nameless',
     'scores.empty': 'None have yet defied the night.',
     'scores.export': 'E – Export',
-    'scores.exportTouch': 'Export',
     'scores.import': 'I – Import',
-    'scores.importTouch': 'Import',
     'scores.back': 'ESC – Back',
-    'scores.backTouch': 'Back',
     'scores.backPad': '{#back} – Back',
     'scores.col.runs': 'Wins',
 
@@ -2529,7 +2431,6 @@ const I18N = {
       'Descend. Cast down the Blood God.',
     ],
     'story.hint': 'ENTER / click – continue  ·  ESC – skip',
-    'story.hintTouch': 'Tap – continue',
     'story.hintPad': '{#start} – continue  ·  {#back} – skip',
     // Storybilder beim Übergang in Hart und Albtraum
     'story.ash.title': 'THE NIGHT OF ASH',
@@ -2598,7 +2499,6 @@ const I18N = {
     'credits.next': 'The night is not over yet …',
     'credits.thanks': 'Thank you for playing',
     'credits.hint': 'Hold ENTER – faster  ·  ESC – skip',
-    'credits.hintTouch': 'Hold – faster  ·  tap here – skip',
     'credits.hintPad': 'Hold {#start} – faster  ·  {#back} – skip',
 
     // Victory screen
@@ -2651,13 +2551,11 @@ function fillKeys(s) {
     .replace(/\{#(\w+)\}/g, (m, id) => (id.startsWith('Pad') ? Controls.label(id) : KEYS[id] ? Controls.keyLabel(id) : m));
 }
 
-// Hinweiszeile: per Berührung die Fassung „…Touch“, mit dem Controller „…Pad“, im Modus Tastatur + Maus „…Mouse“
-// (jeweils falls vorhanden)
-function hint(key, params) {
-  if (typeof Controls !== 'undefined' && Controls.touchView() && (key + 'Touch') in I18N.en) return tr(key + 'Touch', params);
-  if (typeof Controls !== 'undefined' && Controls.padView() && (key + 'Pad') in I18N.en) return tr(key + 'Pad', params);
-  if (typeof Controls !== 'undefined' && Controls.mode === 'mouse' && (key + 'Mouse') in I18N.en) return tr(key + 'Mouse', params);
-  return tr(key, params);
+// Hinweiszeile: mit dem Controller die Fassung „…Pad“, im Modus Tastatur + Maus „…Mouse“ (falls vorhanden)
+function hint(key) {
+  if (typeof Controls !== 'undefined' && Controls.padView() && (key + 'Pad') in I18N.en) return tr(key + 'Pad');
+  if (typeof Controls !== 'undefined' && Controls.mode === 'mouse' && (key + 'Mouse') in I18N.en) return tr(key + 'Mouse');
+  return tr(key);
 }
 
 const fmtInt = (n) => Math.round(n).toLocaleString(Lang.locale);
