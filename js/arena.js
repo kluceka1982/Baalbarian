@@ -151,10 +151,11 @@ function propKick(g, box, dir, a) {
 }
 
 // Erdspalter: Säulen stürzen vom Barbaren weg, Fässer rollen davon
-function propSmash(g, p, rad) {
+// dir: feste Fallrichtung (Raubvogelsturz), sonst vom Aufprall weg
+function propSmash(g, p, rad, dir0 = 0) {
   for (const o of g.props) {
     if (o.dead || Math.abs(o.x - p.x) - propW(o) / 2 > rad) continue;
-    const dir = o.x >= p.x ? 1 : -1;
+    const dir = dir0 || (o.x >= p.x ? 1 : -1);
     if (o.id === 'column' && o.state === 'stand') columnFall(g, o, dir);
     else if (o.id === 'keg' && o.state !== 'roll') kegRoll(g, o, dir);
   }
@@ -326,6 +327,7 @@ function updateProps(g, dt) {
     for (const h of g.hazards) {
       if (h.kind === 'pillar' && h.lit) propFire(g, h.x, HAZARD.pillar.w / 2, h.src ? 'foe' : 'world');
       else if (h.kind === 'crater') propFire(g, h.x, CRATER.w / 2, 'world');
+      else if (h.kind === 'ward' && h.burn) propFire(g, h.x, h.w, 'world');   // brennender Bannkreis (Vesh'kar + Glutkrater)
       else if (h.kind === 'ember') propFire(g, h.x, AFFIX.blazing.w / 2, 'foe');
       else if (h.kind === 'bolt' && h.struck) propFire(g, h.x, BOLT.r, 'world');
       else if (h.kind === 'lava' && h.w > 0) {

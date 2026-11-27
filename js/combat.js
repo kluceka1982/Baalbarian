@@ -409,6 +409,13 @@ function drillStep(g, p, w) {
   }
   const box = { x: d > 0 ? p.x : p.x - p.w / 2 - 30, y: p.y - 80, w: p.w / 2 + 30, h: 80 };
   if (!why && g.props.some((o) => !o.dead && o.id === 'column' && o.state === 'stand' && Math.abs(o.x - front) < propW(o) / 2 + 4)) why = 'column';
+  // Boss-Zonen: Stein (clang) und Vharogs Knochenschild von vorn (wall) halten den Bohrer auf
+  if (!why && g.boss && g.boss.mode === 'fight') {
+    for (const part of g.boss.parts()) {
+      if (part.y + part.h < p.y - 80 || part.y > p.y || front < part.x - 4 || front > part.x + part.w + 4) continue;
+      if (part.clang || (part.wall && part.wall(g))) { why = 'foe'; break; }
+    }
+  }
   if (g.props.length) propKick(g, box, d, w);       // Säule fällt (zählt als Tritt), Fass rollt voraus
   if (g.ashes.length) douseAshes(g, p.x - 30, p.x + 30);
   if (!why) return;
@@ -479,17 +486,19 @@ function smashImpact(g, p) {
   // Blutbann (Vesh'kar): ein Bannkreis bleibt liegen und hält die Gegner darin nieder (traits.js, updateHazards)
   if (S.ward) {
     g.hazards = g.hazards.filter((h) => h.kind !== 'ward');   // nie zwei Kreise übereinander
-    g.hazards.push({ kind: 'ward', x: p.x, t: 0, life: WARD.life, w: rad });
+    // Glutkrater (Blutsegen): der Bannkreis brennt in voller Breite und zündet Fässer (statt des gewöhnlichen Kraters)
+    g.hazards.push({ kind: 'ward', x: p.x, t: 0, life: WARD.life, w: rad, burn: !!p.mods.magma });
     Stats.add('wards');
     Sfx.ward();
   }
   douseAshes(g, p.x - rad, p.x + rad);       // Aschenacht: der Aufprall löscht Aschehäufchen ringsum
-  propSmash(g, p, rad);                      // Arena-Objekte: Säulen stürzen, Fässer rollen davon
+  // Arena-Objekte: Säulen stürzen, Fässer rollen davon – beim Raubvogelsturz in Sturzrichtung
+  propSmash(g, p, rad, S.dive && p.smash ? Math.sign(p.smash.vx || p.facing) || p.facing : 0);
   p.smashCd = p.smashCdMax;
   p.invuln = Math.max(p.invuln, SMASH.invuln);
   g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad, hex: !!S.ward, steel: !!S.dive });
   // Glutkrater (seltener Blutsegen): brennender Boden an der Aufschlagstelle
-  if (p.mods.magma) {
+  if (p.mods.magma && !S.ward) {
     g.hazards.push({ kind: 'crater', x: p.x, t: 0, life: CRATER.life });
     Sfx.burn();
   }

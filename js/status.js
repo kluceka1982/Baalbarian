@@ -19,12 +19,15 @@ const STATUS_ROWS = 7;     // sichtbare Zeilen der Listen
    Der Grundwert ist dieselbe Rechnung mit frischen Mods, ohne Vorräte und mit dem
    Start-Lebensmaximum – weicht der Wert ab, wird er hervorgehoben.
    fmt: int | pct (Faktor → %) | dec1s (je Sekunde) | sec | ms | bool
-   lower: kleiner ist besser */
+   lower: kleiner ist besser · only(S): Zeile nur dann (Eigenheiten eines Barbaren; leere Gruppen fallen weg)
+   text(S, v): eigener Text statt fmt */
 const statusOut = (S) => S.m.allDmg * (S.buffs.warpaint ? 1.25 : 1);   // wie Player.outMul
 const STATUS_STATS = [
   // Spalte 0
   { col: 0, group: 'attack', stats: [
-    { id: 'slash', fmt: 'int', val: (S) => Math.round(heroAttack(S.hero, 'slash').dmg * S.m.slashDmg * statusOut(S)) },
+    // Doppelschnitt (Rhazka): „2 × 9“
+    { id: 'slash', fmt: 'int', val: (S) => Math.round(heroAttack(S.hero, 'slash').dmg * S.m.slashDmg * statusOut(S)),
+      text: (S, v) => ((heroAttack(S.hero, 'slash').cuts || 1) > 1 && v ? tr('status.fmt.cuts', { n: fmtInt(heroAttack(S.hero, 'slash').cuts), d: fmtInt(v) }) : null) },
     { id: 'kick', fmt: 'int', val: (S) => Math.round(heroAttack(S.hero, 'kick').dmg * S.m.kickDmg * statusOut(S)) },
     { id: 'kickKb', fmt: 'pct', val: (S) => S.m.kickKb },
     { id: 'whirl', fmt: 'int', val: (S) => Math.round(heroWhirl(S.hero).dmg * S.m.whirlDmg * statusOut(S)) },
@@ -54,6 +57,12 @@ const STATUS_STATS = [
     { id: 'perfect', fmt: 'ms', val: (S) => (PLAYER.perfectWindow + S.m.perfectWindow) * 1000 },
     { id: 'dotTaken', fmt: 'pct', lower: true, val: (S) => S.m.dotTaken },
     { id: 'undying', fmt: 'bool', val: (S) => (S.m.undying ? 1 : 0) },
+  ] },
+  // Kampfkunst des gewählten Barbaren (nur Zeilen, die zu ihm gehören)
+  { col: 1, group: 'art', stats: [
+    { id: 'hexBurst', fmt: 'int', only: (S) => heroPerk(S.hero, 'curse'), val: (S) => Math.round(HEX.dmg * S.m.slashDmg * statusOut(S)) },
+    { id: 'bleed', fmt: 'dec1s', only: (S) => heroPerk(S.hero, 'bleed'), val: () => BLEED.dps },
+    { id: 'rage', fmt: 'pct', only: (S) => heroPerk(S.hero, 'rage'), val: () => RAGE.max },
   ] },
   { col: 1, group: 'heal', stats: [
     { id: 'potion', fmt: 'pct', val: (S) => POTION.heal + S.m.potionHeal },
@@ -86,12 +95,12 @@ function statusStats(p, ng) {
   const S = statusCtx(p, ng), B = statusBase(p, ng);
   return STATUS_STATS.map((grp) => ({
     col: grp.col, group: grp.group,
-    rows: grp.stats.map((st) => {
+    rows: grp.stats.filter((st) => !st.only || st.only(S)).map((st) => {
       const v = st.val(S), b = st.val(B);
       const diff = Math.abs(v - b) < 1e-6 ? 0 : (v > b) !== !!st.lower ? 1 : -1;
-      return { id: st.id, text: statusFmt(st, v), d: diff, zero: !v };
+      return { id: st.id, text: (st.text && st.text(S, v)) || statusFmt(st, v), d: diff, zero: !v };
     }),
-  }));
+  })).filter((grp) => grp.rows.length);
 }
 
 /* Einträge der Listen-Reiter: { kind: 'gear' | 'boon' | 'curse' | 'supply' | 'buff', id, n, max, rare } */

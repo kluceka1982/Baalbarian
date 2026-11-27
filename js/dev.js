@@ -286,6 +286,16 @@ const Dev = {
 };
 Dev.load();
 
+// Barbar wechseln (Dev-Menü): laufender Angriff, Wirbel und Sturz enden, Eigenheiten und Bilder wechseln sofort
+function devHero(d) {
+  const p = g.player, n = HERO_IDS.length;
+  const id = HERO_IDS[(HERO_IDS.indexOf(heroId(p.hero)) + d + n) % n];
+  p.attack = null; p.buffer = null; p.whirl = null; p.smash = null; p.blocking = false;
+  p.chainN = 0; p.riposteT = 0; p.rageLv = 0; p.shade = null;
+  p.hero = g.hero = id;
+  Sfx.select();
+}
+
 // Dev-Menü: drei Reiter, Einträge im Format von js/menu.js
 // Bezeichnung mit Schnelltaste in Klammern, z. B. „Gottmodus (F2)“
 const devLabel = (id, key) => (key ? tr('dev.withKey', { name: tr('dev.' + id), key: Controls.label(DEV_KEYS[key][0]) }) : tr('dev.' + id));
@@ -299,6 +309,8 @@ MENUS.dev = () => {
     return [
       flag('god', 'god'), flag('oneHit', 'oneHit'), flag('stamina'), flag('rage'), flag('hitbox', 'hitbox'), flag('fps'),
       { id: 'speed', label: () => devLabel('speed', 'speed'), value: () => Dev.speedLabel(), act: () => Dev.setSpeed(Dev.speedI + 1), adjust: (d) => Dev.setSpeed(Dev.speedI + d) },
+      // Barbar mitten im Lauf wechseln (die gespeicherte Wahl bleibt unberührt)
+      { id: 'hero', label: () => tr('dev.hero'), value: () => tr('hero.' + heroId(g.player.hero) + '.name'), act: () => devHero(1), adjust: (d) => devHero(d) },
       close,
     ];
   }

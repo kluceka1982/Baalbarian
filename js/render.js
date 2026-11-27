@@ -2042,6 +2042,7 @@ const Render = (() => {
             box(c, x - 3, GROUND_Y - ph, 6, ph, 'rgba(160,80,255,0.35)');
             box(c, x - 1, GROUND_Y - ph + 6, 2, ph - 6, 'rgba(240,210,255,0.55)');
           }
+          if (h.burn) glow(c, L.fireGlow, h.x, GROUND_Y - 8, hw * 2.2, 50, 0.45 + 0.2 * (tick % 2));   // brennender Bannkreis
           for (let i = 0; i < 5; i++) {   // aufsteigende Funken über dem Kreis
             const fx = snap(h.x - hw + ((i * 53 + tick * 7) % (hw * 2)));
             const fy = snap(GROUND_Y - ((t * 40 + i * 17) % 40));

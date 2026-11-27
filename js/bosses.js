@@ -1037,6 +1037,8 @@ const BOSS_DEFS = {
       const h = charge ? VHAROG.chargeH : VHAROG.h;
       return [{
         x: b.x - VHAROG.w / 2, y: GROUND_Y - h, w: VHAROG.w, h,
+        // Wand: von vorn hält der Knochenschild (der Reißwirbel prallt ab, drillStep in js/combat.js)
+        wall: (g) => !(b.act === 'stunned' || b.act === 'stagger') && (g.player.x - b.x) * b.facing > 0,
         hit: (g, kind, dmg) => {
           const p = g.player;
           const open = b.act === 'stunned' || b.act === 'stagger';

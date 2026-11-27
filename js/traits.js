@@ -205,24 +205,7 @@ function updateHazards(g, dt) {
         }
         break;
       case 'crater':        // Glutkrater des Barbaren (Blutsegen): versengt Gegner, die darin stehen
-        for (const e of g.enemies) {
-          if (e.dead || e.ghost || e.y < GROUND_Y - 4 || Math.abs(e.x - h.x) - e.w / 2 > CRATER.w / 2) continue;
-          e.burnAcc = (e.burnAcc || 0) + CRATER.dps * dt;
-          if (e.burnAcc < 1) continue;
-          const n = Math.floor(e.burnAcc);
-          e.burnAcc -= n;
-          e.hp -= n; e.hpShowT = 2.5;
-          e.burnShown = (e.burnShown || 0) + n;
-          const tt = trait(e);
-          if (tt && tt.onHit) tt.onHit(e, g, 'burn');   // stoppt z. B. die Regeneration des Moortrolls
-          affixDo(e, 'onHit', g, 'burn');
-          if (e.burnShown >= 4 || e.hp <= 0) {
-            fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(e.burnShown), '#ffa040', 13, 0.6);
-            e.burnShown = 0;
-          }
-          if (e.hp <= 0) killEnemy(g, e);
-        }
-        if (Math.random() < dt * 24) fxBurst(g, h.x + rand(-CRATER.w / 2, CRATER.w / 2), GROUND_Y - 2, { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [30, 110], life: [0.25, 0.6], size: [1, 2.4], grav: -80, add: true, ground: false });
+        scorch(g, h.x, CRATER.w / 2, dt);
         if (h.t > h.life) h.dead = true;
         break;
       case 'pillar':        // Feuersäule: Zielkreis, dann Flammen
@@ -243,9 +226,11 @@ function updateHazards(g, dt) {
           if (e.dead || e.duelist || Math.abs(e.x - h.x) - e.w / 2 > h.w) continue;
           e.wardT = 0.12;
           e.wardK = e.bounty ? WARD.fleeSlow : WARD.slow;
+          // nie langsamer als der Bannkreis selbst (Treibsand darunter verrechnet sich, Enemy.update)
           if (Math.random() < dt * 6) fxBurst(g, e.x + rand(-e.w / 2, e.w / 2), GROUND_Y - 2, { n: 1, colors: ['#c890ff', '#8a3ae0', '#ff3a5a'], angle: -Math.PI / 2, spread: 0.3, speed: [30, 80], life: [0.3, 0.6], size: [1, 2], grav: -40, add: true, ground: false });
         }
         if (g.ashes.length) douseAshes(g, h.x - h.w, h.x + h.w);   // Aschenacht: kein Häufchen glimmt im Kreis
+        if (h.burn) scorch(g, h.x, h.w, dt);                       // Glutkrater: der Bannkreis brennt
         if (h.t > h.life) h.dead = true;
         break;
       case 'ember':         // Glutspur eines brennenden Champions (Affix, js/affixes.js)
@@ -287,6 +272,28 @@ function riseAsh(g, h, full) {
 }
 
 // Aschehäufchen in Reichweite löschen (Tritt, Erdspalter, Rolle): +Wut; Rückgabe = Anzahl
+// Glut am Boden (Glutkrater, brennender Bannkreis): CRATER.dps für jeden Gegner am Boden im Halbbreite hw um x
+function scorch(g, x, hw, dt) {
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || e.y < GROUND_Y - 4 || Math.abs(e.x - x) - e.w / 2 > hw) continue;
+    e.burnAcc = (e.burnAcc || 0) + CRATER.dps * dt;
+    if (e.burnAcc < 1) continue;
+    const n = Math.floor(e.burnAcc);
+    e.burnAcc -= n;
+    e.hp -= n; e.hpShowT = 2.5;
+    e.burnShown = (e.burnShown || 0) + n;
+    const tt = trait(e);
+    if (tt && tt.onHit) tt.onHit(e, g, 'burn');   // stoppt z. B. die Regeneration des Moortrolls
+    affixDo(e, 'onHit', g, 'burn');
+    if (e.burnShown >= 4 || e.hp <= 0) {
+      fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(e.burnShown), '#ffa040', 13, 0.6);
+      e.burnShown = 0;
+    }
+    if (e.hp <= 0) killEnemy(g, e);
+  }
+  if (Math.random() < dt * 24 * Math.max(1, hw / (CRATER.w / 2))) fxBurst(g, x + rand(-hw, hw), GROUND_Y - 2, { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [30, 110], life: [0.25, 0.6], size: [1, 2.4], grav: -80, add: true, ground: false });
+}
+
 function douseAshes(g, x0, x1) {
   let n = 0;
   for (const h of g.ashes) {

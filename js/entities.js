@@ -312,7 +312,11 @@ class Player {
       this.vx = move * speed;
       // Reißwirbel (Rhazka): bohrt sich in der Blickrichtung vom Start durch die Arena, bis er abprallt
       const w = this.whirl;
-      if (w && w.cfg.drill) this.vx = w.stop ? 0 : w.dir * w.speed * (this.mireT > 0 ? this.mireK : 1);
+      // im Treibsand und im Bodennetz der Spinnenkönigin halbe Strecke
+      if (w && w.cfg.drill) {
+        const web = g && g.hazards.some((h) => h.kind === 'webzone' && Math.abs(this.x - h.x) < 56);
+        this.vx = w.stop ? 0 : w.dir * w.speed * (this.mireT > 0 ? this.mireK : 1) * (web ? 0.5 : 1);
+      }
       // Drehen nur im Trefferfenster gesperrt – in Ausholen und Erholphase reagiert die Richtungstaste sofort,
       // damit auch beim Angriffsspam (Puffer startet den nächsten Hieb im selben Frame) ein Seitenwechsel klappt
       const a = this.attack;
@@ -858,7 +862,10 @@ class Enemy {
 
     // Physik
     this.vy += 1900 * dt;
-    this.x += (this.vx * (this.mireT > 0 ? this.mireK : 1) * (this.wardT > 0 ? this.wardK : 1) + this.kbVx) * dt;
+    // Treibsand und Bannkreis verrechnet – im Bannkreis nie langsamer als dessen eigener Faktor (≥ WARD.slow)
+    let slowK = (this.mireT > 0 ? this.mireK : 1) * (this.wardT > 0 ? this.wardK : 1);
+    if (this.wardT > 0) slowK = Math.max(slowK, Math.min(this.wardK, WARD.slow));
+    this.x += (this.vx * slowK + this.kbVx) * dt;
     this.y += this.vy * dt;
     this.kbVx *= Math.max(0, 1 - 8 * dt);
     if (this.y >= GROUND_Y) { this.y = GROUND_Y; this.vy = 0; }
