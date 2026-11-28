@@ -5421,28 +5421,87 @@ const SpriteGen = (() => {
     baalfist: [90, 80, 45, 40],
   });
   const BSK = ['A', 'S', 's'], BSKd = ['s', 't', 'T'], BWING = ['N', 'n', 'o'], BSTONE = ['X', 'x', 'z'];
+  POST.baal = { ramps: [['A', 'S', 's', 't', 'T'], ['I', 'i', 'j'], ['H', 'h', 'v'], ['N', 'n', 'o'], ['X', 'x', 'z'], ['Y', 'G', 'g'], ['W', 'h']], rim: true, shade: true, dith: true, grain: 0.05, sel: true, seed: 16 };
+  POST.baalthrone = { ...POST.baal, grain: 0.1, seed: 17 };
+  POST.baalcolossus = { ...POST.baal, seed: 18 };
+  POST.baalfist = { ...POST.baal, seed: 19 };
+
+  // Muskelbrust auf einem Rumpf (Mitte cx, Brustlinie y, halbe Breite w, Höhe h bis zum Gürtel; k = Maßstab):
+  // zwei Brustmuskeln mit Schatten darunter, Bauchsegmente, schräge Flanken, Glutadern
+  function baalMuscles(G, cx, y, w, h, k, ln = 0) {
+    const at = (q) => ln * q;                                  // Neigung: oben verschoben, unten nicht
+    for (const d of [-1, 1]) {
+      for (let a = 0.15; a <= 1.0; a += 0.04 / k) {           // Brustbogen
+        const x = cx + at(1) + d * w * a * 0.92, yy = y + Math.sin(a * Math.PI) * 6 * k;
+        G.set(x, yy, 't'); if (a > 0.3 && a < 0.8) G.set(x, yy - 1, d > 0 ? 'A' : 'S');
+      }
+      for (let i = 0; i < 3; i++) {                            // Bauchsegmente
+        const yy = y + (12 + i * 9) * k, xx = cx + at(0.5 - i * 0.15);
+        for (let x = 2 * k; x <= w * 0.42; x += 0.5) G.set(xx + d * x, yy, 't');
+        G.set(xx + d * w * 0.2, yy - 1, d > 0 ? 'A' : 'S');
+      }
+      crack(G, [[Math.round(cx + at(0.8) + d * w * 0.78), Math.round(y + 6 * k)], [Math.round(cx + d * w * 0.55), Math.round(y + h * 0.9)]], 't', null);   // Flanke
+    }
+    crack(G, [[Math.round(cx + at(1)), Math.round(y + 4 * k)], [Math.round(cx), Math.round(y + h * 0.95)]], 't', null);   // Mittellinie
+    // Glutadern: dünne glühende Risse, die vom Herz nach außen laufen
+    for (const [dx, dy, ex, ey] of [[-0.3, 0.2, -0.75, 0.55], [0.35, 0.15, 0.8, 0.5], [-0.15, 0.6, -0.45, 0.95]]) {
+      crack(G, [[Math.round(cx + at(0.6) + dx * w), Math.round(y + dy * h)], [Math.round(cx + (dx + ex) * w * 0.5 + 2 * k), Math.round(y + (dy + ey) * h * 0.5)], [Math.round(cx + ex * w), Math.round(y + ey * h)]], 'f', null);
+    }
+  }
+  // Knochendornen auf einer Schulterplatte (von x0 bis x1 auf Höhe y, nach oben)
+  function baalSpikes(G, x0, x1, y, n, len) {
+    for (let i = 0; i < n; i++) {
+      const x = lerp(x0, x1, n > 1 ? i / (n - 1) : 0.5), l = len * (i % 2 ? 0.7 : 1);
+      tri(G, [x - len * 0.22, y], [x + len * 0.22, y], [x + len * 0.12, y - l], 'H');
+    }
+  }
 
   // Kopf (von vorn), Kinn bei (cx, cy), Maßstab s: Hörner, Goldkrone, glühende Augen
   function baalHeadPx(G, cx, cy, s, o = {}) {
     const P = (x, y) => [cx + x * s, cy + y * s];
+    const tn = o.turn || 0, F = (x, y) => P(x + tn, y);       // Gesichtszüge leicht zur Blickrichtung
     for (const d of [-1, 1]) {
       chain(G, [[P(d * 9, -24), P(d * 22, -34), 4.2 * s, ['H', 'h', 'v']], [P(d * 22, -34), P(d * 33, -44), 3 * s, ['H', 'h', 'v']], [P(d * 33, -44), P(d * 37, -55), 1.8 * s, ['H', 'h', 'v']]]);
+      for (const q of [0.3, 0.6, 0.85]) {                     // Rillen im Horn
+        const a = P(d * lerp(9, 33, q), lerp(-24, -44, q)), r = lerp(4.2, 2.4, q) * s;
+        for (let k = -r; k <= r; k += 0.5) G.set(a[0] + k * 0.6, a[1] + k * 0.8 * d, 'v');
+      }
     }
-    polyFill(G, [P(-12, 0), P(12, 0), P(14, -22), P(9, -30), P(-9, -30), P(-14, -22)], BSK);
-    // Brauenwulst, Augen, Maul
-    polyFill(G, [P(-14, -21), P(14, -21), P(13, -18), P(-13, -18)], ['s', 't', 't'], { flat: true });
-    for (const d of [-1, 1]) polyFill(G, [P(d * 3, -17), P(d * 10, -17), P(d * 10, -14), P(d * 3, -14)], ['e', 'e', 'e'], { flat: true });
+    // kantiger Schädel: schmales Kinn, breite Wangenknochen
+    polyFill(G, [P(-6, 0), P(6, 0), P(13, -8), P(14, -22), P(9, -30), P(-9, -30), P(-14, -22), P(-13, -8)], BSK);
+    for (const d of [-1, 1]) {                                  // Wangen: Knochenkante hell, Mulde dunkel
+      crack(G, [F(d * 12, -12), F(d * 7, -8)].map((q) => q.map(Math.round)), d > 0 ? 'A' : 's', null);
+      crack(G, [F(d * 11, -10), F(d * 7, -5)].map((q) => q.map(Math.round)), 't', null);
+    }
+    crack(G, [F(0, -22), F(0, -13)].map((q) => q.map(Math.round)), 's', null);   // Nasenrücken
+    G.set(...F(1, -12).map(Math.round), 't'); G.set(...F(-1, -12).map(Math.round), 't');
+    // Brauenwulst, tiefe Augenhöhlen mit Glut, Maul mit Hauern
+    polyFill(G, [F(-14, -21), F(14, -21), F(13, -18), F(-13, -18)], ['s', 't', 't'], { flat: true });
+    for (let x = -12; x <= 12; x += 0.5) G.set(...F(x, -22).map(Math.round), x > 0 ? 'A' : 'S');
+    for (const d of [-1, 1]) {
+      polyFill(G, [F(d * 2, -18), F(d * 11, -18), F(d * 11, -13), F(d * 2, -13)], ['m', 'm', 'm'], { flat: true });
+      polyFill(G, [F(d * 3, -17), F(d * 10, -17), F(d * 10, -14), F(d * 3, -14)], ['e', 'e', 'e'], { flat: true });
+      G.set(...F(d * 6.5, -15.5).map(Math.round), 'E');
+    }
     const mo = o.roar ? 6 : 3;
-    polyFill(G, [P(-6, -9), P(6, -9), P(6, -9 + mo), P(-6, -9 + mo)], ['m', 'm', 'm'], { flat: true });
-    for (let i = -2; i <= 2; i++) { const p = P(i * 2.4, -9); G.set(Math.round(p[0]), Math.round(p[1]) + 1, 'W'); }
-    // Goldkrone
+    polyFill(G, [F(-6, -9), F(6, -9), F(6, -9 + mo), F(-6, -9 + mo)], ['m', 'm', 'm'], { flat: true });
+    for (let i = -2; i <= 2; i++) { const q = F(i * 2.4, -9); G.set(Math.round(q[0]), Math.round(q[1]) + 1, 'W'); }
+    for (const d of [-1, 1]) tri(G, F(d * 5.5 - 1, -9 + mo), F(d * 5.5 + 1, -9 + mo), F(d * 5.5, -4 + mo), 'W');    // Hauer
+    if (o.roar) { const q = F(0, -9 + mo * 0.6); G.set(Math.round(q[0]), Math.round(q[1]), 'f'); }
+    // Goldkrone mit Reif
+    for (let x = -11; x <= 11; x += 0.5) { G.set(...P(x, -29).map(Math.round), 'G'); G.set(...P(x, -28).map(Math.round), 'g'); }
     for (let i = 0; i < 5; i++) tri(G, P(-10 + i * 5, -29), P(-7 + i * 5, -29), P(-8.5 + i * 5, -37 - (i === 2 ? 4 : 0)), 'Y');
+    G.set(...P(0, -31).map(Math.round), 'f');
   }
 
   function baalWingsPx(G, sc, spread, cx = 0, cy = 0) {
     for (const d of [-1, 1]) {
       const P = (x, y) => [cx + d * x * sc, cy + y * sc];
-      polyFill(G, [P(20, -150), P(120 + spread * 60, -230), P(190 + spread * 80, -170), P(150 + spread * 60, -120), P(120 + spread * 40, -60), P(40, -90)], BWING);
+      const t1 = P(190 + spread * 80, -170), t2 = P(150 + spread * 60, -120), t3 = P(120 + spread * 40, -60), rt = P(20, -150);
+      const inner = (a, b, k = 0.16) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return [lerp(m[0], rt[0], k), lerp(m[1], rt[1], k)]; };
+      polyFill(G, [rt, P(120 + spread * 60, -230), t1, inner(t1, t2), t2, inner(t2, t3), t3, inner(t3, P(40, -90), 0.1), P(40, -90)], BWING);
+      const th = P(120 + spread * 60, -230);
+      tri(G, [th[0] - 2, th[1] + 1], [th[0] + 2, th[1] + 1], [th[0] + d * 3, th[1] - 6 * Math.max(0.6, sc)], 'H');
       chain(G, [[P(20, -150), P(120 + spread * 60, -230), 2.2 * sc + 0.6, ['N', 'N', 'n']], [P(120 + spread * 60, -230), P(190 + spread * 80, -170), 1.4 * sc + 0.6, ['N', 'N', 'n']]]);
       chain(G, [[P(120 + spread * 60, -230), P(150 + spread * 60, -120), 0.8 * sc + 0.5, ['n', 'n', 'o']], [P(120 + spread * 60, -230), P(120 + spread * 40, -60), 0.8 * sc + 0.5, ['n', 'n', 'o']]]);
     }
@@ -5474,12 +5533,14 @@ const SpriteGen = (() => {
     }
     polyFill(G, [[-34, -64], [34, -64], [34, -49], [-34, -49]], ['I', 'i', 'j']);
     polyFill(G, [[-30, -55], [30, -55], [36, -115], [17, -128], [-17, -128], [-36, -115]], BSK);
-    for (let i = 0; i < 3; i++) for (let x = -16; x <= 16; x++) G.set(x, -72 - i * 13, x % 8 === 0 ? 't' : 's');
+    baalMuscles(G, 0, -110, 30, 50, 1.2);
     baalRune(G, 0, -100, 1.2);
     for (let y = -112; y >= -128; y--) G.set(0, y + 18, 't');
     polyFill(G, [[-38, -115], [38, -115], [30, -132], [-30, -132]], ['I', 'i', 'j']);
     for (let x = -38; x <= 38; x++) G.set(x, -116, 'G');
-    chain(G, [[[34, -115], [60, -89], 6.5, BSKd], [[60, -89], [64, -73], 6, BSKd]]);
+    for (const d of [-1, 1]) baalSpikes(G, d * 22, d * 34, -131, 3, 9);
+    for (const x of [-30, -16, 16, 30]) G.set(x, -124, 'Y');
+    chain(G, [[[34, -115], [60, -89], 6.5, BSK], [[60, -89], [64, -73], 6, BSK]]);   // vorderer Arm im Licht (vorher ganz dunkel)
     blob(G, 64, -71, 8, 7, BSK);
     const el = cast ? [-64, -110] : [-60, -89], ha = cast ? [-51, -123] : [-64, -73];
     chain(G, [[[-34, -115], el, 6.5, BSKd], [el, ha, 6, BSKd]]);
@@ -5501,11 +5562,12 @@ const SpriteGen = (() => {
     polyFill(G, [[-17, -61], [17, -61], [17, -53], [-17, -53]], ['I', 'i', 'j']);
     for (let x = -17; x <= 17; x++) G.set(x, -61, 'G');
     polyFill(G, [[-16, -58], [16, -58], [21 + ln, -96], [10 + ln, -104], [-10 + ln, -104], [-21 + ln, -96]], BSK);
-    for (const y of [-70, -78, -86]) for (let x = -9; x <= 9; x++) G.set(x + Math.round(ln * (-y - 58) / 46), y, 's');
+    baalMuscles(G, 0, -94, 17, 34, 0.75, ln);
     baalRune(G, ln * 0.6, -85, 0.75);
     polyFill(G, [[-24 + ln, -96], [24 + ln, -96], [18 + ln, -107], [-18 + ln, -107]], ['I', 'i', 'j']);
     for (let x = -24; x <= 24; x++) G.set(x + ln, -97, 'G');
-    baalHeadPx(G, 3 + ln, -105, 0.75, { roar: o.roar });
+    for (const d of [-1, 1]) baalSpikes(G, d * 14 + ln, d * 22 + ln, -106, 2, 7);
+    baalHeadPx(G, 3 + ln, -105, 0.75, { roar: o.roar, turn: 3 });
     // Schwertarm mit Flammenklinge
     const sw = o.sw ?? 0.3, sh = [14 + ln, -98];
     const hand = [sh[0] + Math.cos(sw) * 15 + 4, sh[1] + Math.sin(sw) * 15 + 8];
@@ -5514,6 +5576,11 @@ const SpriteGen = (() => {
     chain(G, [[hand, tip, 3.4, ['B', 'B', 'B']]]);
     crack(G, [[hand[0] + Math.cos(sw) * 4 - Math.sin(sw), hand[1] + Math.sin(sw) * 4 + Math.cos(sw)], [tip[0] - Math.sin(sw), tip[1] + Math.cos(sw)]], 'f', null);
     crack(G, [[hand[0] + Math.cos(sw) * 4, hand[1] + Math.sin(sw) * 4], tip], 'b', null);
+    for (let q = 0.2; q < 0.95; q += 0.18) {                    // Flammenzungen an der Schneide
+      const b0 = [lerp(hand[0], tip[0], q), lerp(hand[1], tip[1], q)], nx = Math.sin(sw), ny = -Math.cos(sw);
+      G.set(b0[0] + nx * 4, b0[1] + ny * 4, 'F'); G.set(b0[0] + nx * 5 + Math.cos(sw), b0[1] + ny * 5 + Math.sin(sw), 'f');
+    }
+    G.set(Math.round(tip[0]), Math.round(tip[1]), 'Y');
     chain(G, [[[hand[0] - Math.sin(sw) * 6, hand[1] + Math.cos(sw) * 6], [hand[0] + Math.sin(sw) * 6, hand[1] - Math.cos(sw) * 6], 1.5, ['Y', 'G', 'g']]]);
     blob(G, hand[0], hand[1], 5, 4, BSK);
   }
@@ -5522,12 +5589,19 @@ const SpriteGen = (() => {
   function baalKoloss(G, roar) {
     baalWingsPx(G, 0.9, 0.4);
     polyFill(G, [[-100, 24], [100, 24], [115, -130], [75, -170], [-75, -170], [-115, -130]], BSK);
-    for (let i = 0; i < 4; i++) for (let x = -55; x <= 55; x++) G.set(x, -30 - i * 21, x % 9 === 0 ? 't' : 's');
+    baalMuscles(G, 0, -140, 92, 150, 2.6);
+    for (const d of [-1, 1]) for (let i = 0; i < 4; i++) {      // Rippenbögen an den Flanken
+      const y = -110 + i * 16;
+      for (let a = 0; a <= 1; a += 0.03) G.set(Math.round(d * (60 + a * 34)), Math.round(y + Math.sin(a * Math.PI) * 6 - a * 6), 't');
+    }
     polyFill(G, [[-75, -150], [75, -150], [60, -180], [-60, -180]], ['I', 'i', 'j']);
+    for (const d of [-1, 1]) baalSpikes(G, d * 40, d * 70, -178, 4, 22);
     for (let x = -75; x <= 75; x++) { G.set(x, -151, 'G'); G.set(x, -150, 'g'); }
     for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) G.set(sx * (20 + i * 18), -164, 'Y');
     blob(G, 0, -124, 23, 20, ['o', 'o', 'o']);
+    blob(G, 0, -122, 12, 10, ['f', 'b', 'o']);                    // Glut tief im offenen Brustkorb
     for (let i = -2; i <= 2; i++) chain(G, [[[i * 9, -145], [i * 11, -124], 1.6, ['W', 'W', 'h']], [[i * 11, -124], [i * 9, -103], 1.6, ['W', 'h', 'h']]]);
+    for (const d of [-1, 1]) for (let k = 0; k < 3; k++) crack(G, [[d * 24, -130 + k * 9], [d * (34 + k * 4), -138 + k * 12], [d * (44 + k * 6), -132 + k * 14]], 'f', null);
     baalHeadPx(G, 0, -176, 2.6, { roar });
   }
 
@@ -5536,23 +5610,38 @@ const SpriteGen = (() => {
       polyFill(G, [[-85, 0], [-30, 0], [-40, -75], [-65, -115], [-80, -60]], BSTONE);
       polyFill(G, [[30, 0], [85, 0], [75, -55], [60, -130], [45, -70]], BSTONE);
       for (const [x, y] of [[-55, -40], [-48, -80], [62, -50], [56, -100]]) crack(G, [[x, y], [x + 5, y + 8], [x + 2, y + 16]], 'z', null);
+      for (const [x, y] of [[-20, -6], [14, -6], [-4, -7]]) { blob(G, x, y, 4, 3, ['W', 'h', 'h']); G.set(x - 1, y - 1, 'k'); G.set(x + 1, y - 1, 'k'); }
+      for (const [x, y] of [[-60, -96], [60, -84]]) crack(G, [[x, y], [x + 3, y + 10]], 'f', null);   // Glut in den Bruchkanten
       return;
     }
     polyFill(G, [[-68, 0], [68, 0], [64, -162], [47, -183], [30, -170], [0, -196], [-30, -170], [-47, -183], [-64, -162]], BSTONE);
-    for (let i = 0; i < 5; i++) {
-      const x = -42 + i * 21;
-      blob(G, x, -153, 4, 5, ['W', 'W', 'h']);
-      G.set(x - 2, -154, 'k'); G.set(x + 1, -154, 'k');
+    for (let y = -140; y <= -60; y += 20) for (let x = -64; x <= 64; x++) G.set(x, y + Math.round(x / 40), 'z');           // Quaderfugen
+    for (let y = -140, r = 0; y < -60; y += 20, r++) for (let x = -50 + (r % 2) * 18; x <= 60; x += 36) for (let k = 1; k < 20; k++) G.set(x, y + k, 'z');
+    for (const [x, y] of [[-47, -183], [47, -183], [0, -196]]) tri(G, [x - 4, y + 2], [x + 4, y + 2], [x + (x < 0 ? -3 : 3), y - 14], 'H');   // Hörner
+    for (const [row, n, r] of [[-153, 5, 4], [-171, 3, 3]]) for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * (row === -153 ? 21 : 26);
+      blob(G, x, row, r, r + 1, ['W', 'W', 'h']);
+      G.set(x - 2, row - 1, 'k'); G.set(x + 1, row - 1, 'k'); G.set(x, row + 2, 'k');
+    }
+    baalRune(G, 0, -110, 1.6);
+    for (const d of [-1, 1]) for (let i = 0; i <= 12; i++) {         // Ketten, die von den Lehnen hängen
+      const x = d * (58 - i * 0.6), y = -150 + i * 6 + Math.sin(i / 12 * Math.PI) * 3;
+      G.set(Math.round(x), Math.round(y), i % 2 ? 'x' : 'X'); G.set(Math.round(x) + 1, Math.round(y), 'k'); G.set(Math.round(x), Math.round(y) + 1, 'k');
     }
     for (const d of [-1, 1]) polyFill(G, [[d * 51, -77], [d * 81, -77], [d * 81, 0], [d * 51, 0]].map(([x, y]) => [x, y]), BSTONE);
     for (let x = -51; x <= 51; x++) { G.set(x, -52, 'G'); G.set(x, -51, 'g'); }
     for (const d of [-1, 1]) for (let x = 51; x <= 81; x++) G.set(d * x, -77, 'X');
+    for (const d of [-1, 1]) { blob(G, d * 66, -84, 7, 6, ['W', 'W', 'h']); G.set(d * 66 - 2, -85, 'k'); G.set(d * 66 + 2, -85, 'k'); }   // Schädel auf den Lehnen
+    for (let i = 0; i < 6; i++) { const x = -30 + i * 12; blob(G, x, -6, 4, 3, ['W', 'h', 'h']); G.set(x - 1, -7, 'k'); G.set(x + 1, -7, 'k'); }   // Gebeine am Fuß
   }
 
   function baalFaust(G) {
     blob(G, 0, 0, 25, 21, BSK);
     for (let i = 0; i < 4; i++) for (let k = 0; k < 8; k++) G.set(-17 + i * 9, 7 + k, k === 7 ? 'k' : 't');
     blob(G, 8, -9, 9, 5, ['A', 'A', 'S']);
+    crack(G, [[-18, -6], [-8, 0], [-2, -4], [8, 2]], 't', null);
+    crack(G, [[-12, 4], [-4, 8]], 'f', null);
+    for (let i = 0; i < 4; i++) { G.set(-17 + i * 9, 5, 'A'); G.set(-16 + i * 9, 5, 'S'); }
     for (let x = -20; x <= 20; x++) { G.set(x, -21, 'k'); G.set(x, -20, 'G'); G.set(x, -19, 'Y'); G.set(x, -18, 'g'); }
   }
 

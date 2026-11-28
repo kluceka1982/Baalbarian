@@ -439,7 +439,7 @@ const SPRITE_MANIFEST = {
     variants: { wrath: 'valdrekbanner-wrath.png' },
   },
   baalthrone: {
-    sheet: 'baalthrone.png', cell: [176, 208], foot: [87, 205], cols: 2,
+    sheet: 'baalthrone.png', cell: [176, 224], foot: [87, 221], cols: 2,
     frames: ['intact', 'broken'],
     variants: {  },
   },

@@ -338,7 +338,7 @@ function makeBossArt(H) {
     const o = { white: b.flash > 0 };
     if (b.form === 'throne') {
       spr(c, Sprites.get('baalthrone', 'intact'), 960, G, b);
-      spr(c, Sprites.get('baal', b.hand > 0.3 ? 'sitCast' : 'sit', o), b.x, G, b);
+      spr(c, Sprites.get('baal', b.hand > 0.3 ? 'sitCast' : 'sit', o), b.x + shakeOf(b), G, b);
     } else {
       spr(c, Sprites.get('baalthrone', 'broken'), 960, G, b);
       spr(c, Sprites.get('baal', baalWarriorFrame(b), { ...o, flip: b.facing < 0 }), b.x + shakeOf(b), b.y, b);
@@ -357,7 +357,7 @@ function makeBossArt(H) {
     for (const f of b.fists) {
       const x = f.s === 'up' ? 960 + f.side * 280 : f.x;
       const y = f.s === 'stuck' ? G - 36 : f.s === 'raise' ? G - 330 + off : G - 150 + off;
-      spr(c, Sprites.get('baalfist', 'fist', { flip: f.side < 0, white: b.flash > 0 }), x, y, b);
+      spr(c, Sprites.get('baalfist', 'fist', { flip: f.side < 0, white: b.flash > 0 }), x + (f.s === 'stuck' ? 0 : shakeOf(b)), y, b);
     }
   }
   const baalPortrait = () => (baalSprites() ? composePortrait([
@@ -923,10 +923,10 @@ function makeBossArt(H) {
   function baalFront(c, b, t) {
     if (b.dead && b.dieT > 3.2) return;
     if (b.form === 'throne') {
-      const s = BAAL.seat, ey = G - 333 * s;
-      glow(c, L().fireGlow, b.x - 15 * s, ey, 40, 26, 0.9); glow(c, L().fireGlow, b.x + 15 * s, ey, 40, 26, 0.9);
-      box(c, b.x - 20 * s, ey - 4, 8, 6, '#ffd34a'); box(c, b.x + 10 * s, ey - 4, 8, 6, '#ffd34a');
-      if (b.hand > 0.3) glow(c, L().fireGlow, b.x - 120 * s, G - 290 * s, 120, 120, b.hand);
+      // Augen und Orb-Hand nach dem Sprite (baalSitting: Kopf bei −128 px, Maßstab 1,06; Orb über der Hand bei [−51, −135] px)
+      const x = b.x + shakeOf(b), ey = G - 289;
+      glow(c, L().fireGlow, x - 14, ey, 40, 26, 0.9); glow(c, L().fireGlow, x + 14, ey, 40, 26, 0.9);
+      if (b.hand > 0.3) glow(c, L().fireGlow, x - 102, G - 270, 120, 120, b.hand);
     } else if (b.form === 'warrior') {
       if (b.act === 'stagger') glow(c, L().bountyAura, b.x, G - 110, 220, 260, 0.25 + 0.12 * Math.sin(t * 9));
       if (b.act === 'combo') H.drawTrail(c, b.x + b.facing * 20, G - 170, b.facing > 0 ? -1.2 : Math.PI - 0.8, b.facing > 0 ? 0.8 : Math.PI + 1.2, 0.9, '255,110,40', 110);

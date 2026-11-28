@@ -46,10 +46,11 @@ const I18N = {
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
         ['0.7.11', 'Die Herren erwachen', [
+          'Alle dreizehn Bosse sind feiner gezeichnet: Kantenlicht, Stein- und Schuppenstruktur, Gelenke, Falten und Runen; Baal trägt Muskeln, Glutadern und Hauer.',
           'Bosskämpfe bekommen Atmosphäre: Jeder Herr taucht die Arena in seine Farbe, mit Glut, Sporen, Geisterlichtern, Schnee oder Sternenstaub.',
           'Auftritt mit Kino-Balken und Titelkarte, Phasenwechsel mit Lichtstoß; im Todeskampf brechen Lichtstrahlen aus dem Leib.',
           'Neue Boss-Lebensleiste mit Wappen, Runen an den Phasengrenzen und Glutschimmer ab der zweiten Phase.',
-          'Behoben: Augen und Glühen zittern und sinken mit ihrem Boss und sitzen bei Königin und Dünenschlund wieder am Kopf.',
+          'Behoben: Augen und Glühen sitzen fest am Boss, nichts wird mehr abgeschnitten, und Malakars Krone schwebt nicht mehr über dem Kopf.',
         ]],
         ['0.7.10', 'Die lange Chronik', [
           'Die Chronik erzählt jetzt jede Version mit eigenen Stichpunkten, zurück bis zur ersten Fassung.',
@@ -1907,10 +1908,11 @@ const I18N = {
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
         ['0.7.11', 'The Lords Awaken', [
+          'All thirteen bosses are drawn in finer detail: rim light, stone and scale texture, joints, folds and runes; Baal now bears muscle, ember veins and tusks.',
           'Boss fights gain atmosphere: each lord bathes the arena in its own colour, with embers, spores, ghostlights, snow or stardust.',
           'Entrances with cinema bars and a title card, phase shifts with a burst of light; in the death throes, beams tear from the body.',
           'A new boss health bar with a crest, runes at the phase marks and an ember sheen from the second phase on.',
-          'Fixed: eyes and glows now shake and sink with their boss, and sit on the head again for the Queen and the Dune Maw.',
+          'Fixed: eyes and glows stay fixed to their boss, nothing gets clipped any more, and Malakar’s crown no longer floats above his head.',
         ]],
         ['0.7.10', 'The Long Chronicle', [
           'The chronicle now tells every version with key points of its own, all the way back to the first build.',
