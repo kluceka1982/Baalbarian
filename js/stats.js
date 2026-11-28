@@ -27,6 +27,8 @@ const STATS_COUNTERS = [
   'hexBursts', 'wards',
   // Rhazka, seit v0.8.1
   'drills', 'impales', 'bleedKills',
+  // Zerbrochene Reiche, seit v0.9.1
+  'soulsLocked', 'ratsCrushed',
 ];
 // Kampfkunst je Barbar: unter der Barbaren-Tabelle (drawStatsHeroes in js/render.js)
 const STATS_HERO_ARTS = [

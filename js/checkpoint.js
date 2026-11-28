@@ -75,7 +75,7 @@ const Checkpoint = {
       hp: num(s.hp, 1, kit.maxHp),
       buffs: flags(s.buffs, SHOP_IDS), bought: flags(s.bought, SHOP_IDS),
       // ältere Runensteine: ohne Reichsfolge die gewohnte (der Pfad bis hierher war ohnehin fest)
-      realms: validRealms(s.realms) ? s.realms.slice() : REALM_IDS.slice(), souls: validSouls(s.souls),
+      realms: validRealms(s.realms) ? s.realms.slice() : RUN_ORDER.slice(), souls: validSouls(s.souls),
       offer: validOffer(s.offer), visited: validVisited(s.visited), visitSeq: Math.floor(num(s.visitSeq, 0, 0)),
     };
   },

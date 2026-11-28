@@ -18,8 +18,9 @@ const INCIDENT = {
   from: 6, at: [0.4, 0.7],
   wraith: { time: 10, gold: 40 },
   altar: { rise: 0.6, life: 12, hold: 2, reach: 46, heal: 0.15, rage: 8, sink: 0.6 },
-  reinforce: 3, gas: 4, cavein: 6, fireRain: 5,
-  dmg: { roots: 12, rubble: 14, fire: 14, lava: 10 },
+  reinforce: 3, gas: 4, cavein: 6, fireRain: 5, gravebreak: 3,
+  dmg: { roots: 12, rubble: 14, fire: 14, lava: 10, rats: 8 },
+  rattide: { speed: 480, band: 90 },
   lava: { w: 0.28, in: 3, hold: 2, out: 1 },
   settle: 2.5,     // so lange (s) wartet das Wellenende nach dem Zwischenfall, damit er sich entfalten kann
 };
@@ -100,6 +101,22 @@ const INCIDENTS = {
       const dmg = Math.round(INCIDENT.dmg.rubble * g.diff.dmg);
       incidentSpots(g, INCIDENT.cavein, 70, clamp(g.player.x + rand(-40, 40), Arena.l + 50, Arena.r - 50))
         .forEach((x, i) => g.hazards.push({ kind: 'rubble', cave: true, x, t: -i * 0.35, dmg }));
+    } },
+  // Krähenfriedhof: drei Grabhunde brechen ohne Portal mitten im Feld aus dem Boden (aufspringende Erde warnt)
+  gravebreak: { biome: 'graveyard', weight: [1, 1.5, 2], danger: true,
+    start(g) {
+      incidentSpots(g, INCIDENT.gravebreak, 120).forEach((x, i) => {
+        const away = Math.abs(x - g.player.x) < 100 ? clamp(x + (x < g.player.x ? -120 : 120), Arena.l + 40, Arena.r - 40) : x;
+        g.hazards.push({ kind: 'gravebreak', x: away, t: -i * 0.25, warn: 1 });
+      });
+    } },
+  // Pestdorf: ein Rattenschwarm flutet von einem Rand zum anderen – springen, sonst Fäulnis
+  rattide: { biome: 'blight', weight: [1, 1.5, 2], danger: true,
+    start(g) {
+      const dir = g.player.x < (g.cam.x + VIEW_W / 2) ? -1 : 1;    // aus der Richtung, in die der Barbar blickt
+      const x = dir > 0 ? Math.max(Arena.l, g.cam.x) - 60 : Math.min(Arena.r, g.cam.x + VIEW_W) + 60;
+      g.hazards.push({ kind: 'rattide', x, dir, t: 0, warn: 0.8, dmg: Math.round(INCIDENT.dmg.rats * g.diff.dmg) });
+      Sfx.squelch();
     } },
   // Höllengemäuer: Feuersäulen mit Warnkreis, eine immer unter dem Barbaren (in Hart halb so oft – dort blitzt es schon)
   firerain: { biome: 'hell', weight: [1, 0.75, 2], danger: true,
@@ -239,8 +256,10 @@ function quakeStrike(g) {
 const PLAGUE = { w: 70, life: 2.5 };
 function plagueDeath(g, e, ashed) {
   if (!hasEvent(g, 'plague') || ashed || e.duelist || g.stage !== 'wave') return;
-  g.hazards.push({ kind: 'puddle', x: e.x, t: 0, life: PLAGUE.life, w: PLAGUE.w, src: e.type });
-  fxBurst(g, e.x, GROUND_Y - 4, { n: 10, jx: 14, colors: ['#8a3ac8', '#d090ff', '#3a1450'], angle: -Math.PI / 2, spread: 1.4, speed: [40, 140], life: [0.3, 0.6], grav: 600 });
+  // im Pestdorf und bei Gegnern aus ihm: Fäulnis- statt Giftlachen
+  const blight = biomeFor(g.wave).id === 'blight' || biomeOfType(e.type).id === 'blight';
+  g.hazards.push({ kind: 'puddle', x: e.x, t: 0, life: PLAGUE.life, w: PLAGUE.w, src: e.type, blight });
+  fxBurst(g, e.x, GROUND_Y - 4, { n: 10, jx: 14, colors: blight ? ['#7a9a3a', '#c8e05a', '#3a4a1a'] : ['#8a3ac8', '#d090ff', '#3a1450'], angle: -Math.PI / 2, spread: 1.4, speed: [40, 140], life: [0.3, 0.6], grav: 600 });
 }
 
 // Goldrausch (Ereignis): Münzen verglühen nach life s statt nach GOLD.life

@@ -630,6 +630,11 @@ function resetRun(tier = 0) {
   if (START_BOSS) {
     // Testlauf: direkt zum Boss des gewählten Abschnitts
     const b = BIOME[START_BOSS];
+    // mittleres Reich: an den Platz aus ?depth= (sonst bleibt es, wo es steht, bzw. kommt als 2. Reich)
+    if (MID_REALMS.includes(START_BOSS)) {
+      const at = realmOrder().indexOf(START_BOSS);
+      if (START_DEPTH || at < 0) placeRealm(START_BOSS, START_DEPTH ? START_DEPTH - 1 : 1);
+    }
     g.wave = realmOrder().indexOf(START_BOSS) * 5 + 5;
     g.biome = g.nextBiome = b.id;
     Render.prepare(b.id);
@@ -741,7 +746,7 @@ const START_SOULS = (() => {
 function rollDream() {
   g.soulSeen = {};
   g.shadowDone = {};
-  g.realmOrder = (START_REALMS || REALM_IDS).slice();
+  g.realmOrder = (START_REALMS || RUN_ORDER).slice();
   g.offer = null; g.lied = false;
   g.soulSwap = ngOf(g.ng).dream ? Object.assign(rollSouls(), START_SOULS || {}) : null;
 }
@@ -814,7 +819,9 @@ function startWave(n, intro) {
   Sfx.waveStart();
   // Wellen-Ereignis: eigenes Banner direkt danach, mit Gong (Doppeltes Omen: zwei Banner)
   for (const id of eventIds(g)) {
-    g.banners.push({ title: tr('event.' + id), sub: tr('event.' + id + '.sub'), dur: 2.6, t: 0, event: id, sfx: 'omen' });
+    // Nebel auf dem Krähenfriedhof: Grabnebel (gleiche Regeln)
+    const key = id === 'fog' && biomeFor(n).id === 'graveyard' ? 'event.gravefog' : 'event.' + id;
+    g.banners.push({ title: tr(key), sub: tr(key + '.sub'), dur: 2.6, t: 0, event: id, sfx: 'omen' });
     g.waveIntroT += 2.4;
   }
 }
@@ -859,7 +866,7 @@ function waveCleared() {
   // Gefahrenzonen verlöschen, Gift, Brand und Netz lassen nach
   for (const h of g.hazards) fxBurst(g, h.x, GROUND_Y - 6, { n: 6, jx: 16, colors: ['#3a3040', '#5a5060'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.6], grav: -20, ground: false });
   g.hazards = [];
-  p.dot = null; p.slowT = 0;
+  p.dot = null; p.blight = null; p.slowT = 0;
   // Wellen-Ereignis überstanden: Belohnung je Ereignis (Kopfgeld nur, wenn das Ziel erlegt wurde)
   const tx = clamp(p.x, g.cam.x + 320, g.cam.x + VIEW_W - 320);
   let line = 0;
@@ -936,7 +943,7 @@ function startBoss() {
   g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.props = [];
   g.diff = waveDifficulty(g.wave, g.ng);
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
-  p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.slowT = 0;
+  p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.blight = null; p.slowT = 0;
   p.buffer = null; p.attack = null; p.dodge = null; p.smash = null;
   g.cam.x = Arena.l;
   for (const c of g.coins) c.pull = true;
@@ -958,7 +965,7 @@ function bossCleared() {
   g.bossesSlain.push({ id: b.id, time: g.runTime - g.bossStart });
   Stats.bossKill(b.id, g.runTime - g.bossStart);
   gatherCoins(g);
-  p.dot = null; p.slowT = 0;
+  p.dot = null; p.blight = null; p.slowT = 0;
   if (b.id === 'hell') { startCredits(g.ng >= NG_MAX ? 'ending' : 'normal'); return; }
   g.boss = null;
   Arena.reset();
@@ -1214,9 +1221,7 @@ function enterGate(i) {
 function passGate() {
   const p = g.player, m = g.merchant, gt = g.gate, pick = gt.list[Math.max(0, gt.sel)];
   // Portalwahl: das Ziel rückt auf den nächsten Platz der Reichsfolge (ein Trugportal führt woandershin, als es zeigt)
-  if (!g.realmOrder) g.realmOrder = REALM_IDS.slice();
-  const order = g.realmOrder, j = order.indexOf(pick.to);
-  if (j >= 0 && j !== gt.ns) [order[gt.ns], order[j]] = [order[j], order[gt.ns]];
+  placeRealm(pick.to, gt.ns);
   g.lied = pick.to !== pick.biome;
   g.offer = null;
   if (m) {
@@ -1347,6 +1352,12 @@ function spawnEnemy(entry, force = 0, ambush = false) {
   // Baals Traum: beim ersten Auftreten eines Typs zeigt eine Rune, wessen Seele er trägt
   if (g.soulSwap && g.soulSwap[e.type] && !e.bounty && !g.soulSeen[e.type]) { g.soulSeen[e.type] = true; e.soulT = DREAM.soulShow; }
   g.enemies.push(e);
+  // erwachte Pestratten kommen paarweise aus demselben Portal
+  if (soulOf(e.type) === 'plaguerat' && awake() && !entry.twin && !entry.bounty && !entry.elite) {
+    const t2 = new Enemy(entry.type, clamp(x + (x < p.x ? -26 : 26), Arena.l + 30, Arena.r - 30), g.diff, { ...entry, twin: true });
+    t2.facing = e.facing; t2.t += 0.25;
+    g.enemies.push(t2);
+  }
   g.portals.push({ x, t: 0, dur: 1.1 + (ambush ? FORM.ambushWarn : 0), h: e.h });
   fxBurst(g, x, GROUND_Y - e.h / 2, {
     n: 14, jx: 10, jy: e.h / 2, colors: ['#5a2a7a', '#8a4ab0', '#2a1438'],
@@ -1437,9 +1448,18 @@ function updateWorld(dt) {
       Sfx.clang();
       continue;
     }
+    // Barrikade des Pestbüttels: hält jedes Geschoss auf
+    if (g.hazards.length && barrierAt(g, a.x)) { a.dead = true; fxSparks(g, a.x, a.y, -Math.sign(a.vx)); Sfx.clang(); continue; }
     const box = { x: a.x - 12, y: a.y - 2, w: 24, h: 4 };
     if (aabb(box, p.hurtbox())) {
-      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow, src: a.src });
+      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow, src: a.src, unblockable: a.unblockable });
+      // Klageschrei der Banshee: raubt Wut, verschärft taumelt der Barbar kurz
+      if (a.drain && (r === 'hit' || r === 'blocked')) {
+        p.energy = Math.max(0, p.energy - a.drain);
+        if (p.energy < ENERGY.max) p.energyReady = false;
+        if (a.daze) { p.landT = Math.max(p.landT, a.daze); p.hurtT = Math.max(p.hurtT, a.daze); }
+        fxText(g, p.x, p.y - 132, tr('fx.wailed'), '#c8d8ff', 14, 0.9);
+      }
       if (r === 'perfect' && p.mods.mirror) {
         a.vx = -a.vx; a.vy = 0; a.friendly = true; a.life = 3;
         fxText(g, p.x, p.y - 132, tr('fx.reflect'), '#b8cfff', 14, 0.9);

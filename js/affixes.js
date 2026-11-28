@@ -54,7 +54,7 @@ const AFFIXES = {
   },
   // Rachsüchtig: zerplatzt kurz nach dem Tod wie der Feuerimp (nach dem Todesstoß wegrollen)
   vengeful: {
-    col: '#ffd34a', notSoul: 'imp',
+    col: '#ffd34a', notSoul: ['imp', 'colossus'],   // platzen ohnehin
     onDeath(e, g) {
       g.hazards.push({ kind: 'blast', x: e.x, t: 0, fuse: HAZARD.blast.fuse, r: AFFIX.vengeful.r, dmg: Math.round(e.dmg * AFFIX.vengeful.dmg), src: e.type });
       Sfx.fuse();
@@ -108,7 +108,7 @@ const AFFIXES = {
   },
   // Schattenhaft: wird alle paar Sekunden fast unsichtbar – bleibt aber treffbar
   shrouded: {
-    col: '#9a6aff', notSoul: 'drowned',
+    col: '#9a6aff', notSoul: ['drowned', 'phantom'],   // abgetaucht bzw. körperlos
     update(e, g, dt) {
       const S = AFFIX.shrouded;
       if (e.veilCd === undefined) e.veilCd = rand(1.5, S.every);
@@ -123,7 +123,7 @@ const AFFIXES = {
   },
   // Gebieter: Gegner ringsum sind rasend, solange er lebt (wie beim Kriegsschrei)
   commanding: {
-    col: '#f0e0b0', notSoul: 'warlord',
+    col: '#f0e0b0', notSoul: ['warlord', 'gravehound'],   // Kriegsschrei bzw. Rudelheulen
     update(e, g) {
       if (e.ghost) return;
       for (const o of g.enemies) {
@@ -157,7 +157,8 @@ const AFFIX_IDS = Object.keys(AFFIXES);
 // darf dieser Gegnertyp das Affix tragen? (Ausschlüsse nach getragener Eigenheit und Kampfrolle)
 function affixAllowed(id, type) {
   const A = AFFIXES[id];
-  return !(A.notSoul && soulOf(type) === A.notSoul) && !(A.notRole && ENEMY_TYPES[type].role === A.notRole);
+  const no = A.notSoul ? [].concat(A.notSoul) : [];
+  return !no.includes(soulOf(type)) && !(A.notRole && ENEMY_TYPES[type].role === A.notRole);
 }
 
 // Affixe für einen Champion würfeln (zwei gleiche gibt es nicht); ?affix=… legt sie fest

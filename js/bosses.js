@@ -44,7 +44,7 @@ const BOSS = {
   backT: 0.42,          // Flugzeit eines zurückgetretenen Geschosses
   kickPad: 20,          // der Tritt erreicht Geschosse etwas großzügiger
 };
-const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'hell'];
+const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'graveyard', 'blight', 'hell'];   // Boss-ID = Reichs-ID
 const bossNo = (id) => BOSS_IDS.indexOf(id) + 1;   // Heimatplatz (gewohnte Folge)
 /* Tiefenfaktor: die Portale stellen jeden mittleren Boss an jeden Platz. Leben und Schaden skalieren mit
    k[Platz] / k[Heimatplatz], die Pausen gedämpft (÷ Faktor^tempoExp). Ruinen und Hölle stehen immer gleich. */
@@ -62,7 +62,7 @@ const BOSS_WAKE = { unchain: 0.25, unchainTempo: 0.85, echoWarn: 0.9, rotate: 4 
 // Baals letzte Gestalt ruft die vier Echos dieses Durchgangs in Pfadfolge
 const echoRotation = () => realmOrder().slice(0, 4);
 // Farbe der Echo-Warnkreise je Herkunft
-const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', hell: '#ff8a2a' };
+const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', graveyard: '#9affc0', blight: '#b8d040', hell: '#ff8a2a' };
 
 /* ---------------- Hilfen ---------------- */
 function bossShot(g, o) {
@@ -275,6 +275,14 @@ function spawnEcho(g, b, id) {
       g.hazards.push({ kind: 'echo', echo: id, x: px, t: 0 });
       Sfx.burrow();
       break;
+    case 'graveyard':      // Geisterhand aus dem Boden – hält kurz fest
+      g.hazards.push({ kind: 'ghosthand', x: px, t: 0, warn: BOSS_WAKE.echoWarn, dmg: dmg(12), hold: AZHUL.hold });
+      Sfx.burrow();
+      break;
+    case 'blight':         // Pestwolke unter dem Barbaren
+      g.hazards.push({ kind: 'echo', echo: id, x: px, t: 0 });
+      Sfx.poison();
+      break;
     case 'cave':           // Geröll: einer auf den Barbaren, einer daneben
       g.hazards.push({ kind: 'rubble', cave: true, x: px, t: 0, dmg: dmg(14) });
       g.hazards.push({ kind: 'rubble', cave: true, x: clamp(px + (Math.random() < 0.5 ? -1 : 1) * rand(120, 200), Arena.l + 40, Arena.r - 40), t: -0.3, dmg: dmg(14) });
@@ -299,7 +307,7 @@ function bossDie(g, b) {
   dissolveAdds(g);        // Gefolge zerfällt mit seinem Herrn
   g.arrows = g.arrows.filter((a) => !a.boss);
   g.hazards = [];
-  g.player.dot = null;      // Brand/Gift des Bosses erlischt mit ihm – sonst stirbt man noch im Todeskampf
+  g.player.dot = null; g.player.blight = null;   // Brand/Gift/Fäulnis des Bosses erlischt mit ihm – sonst stirbt man noch im Todeskampf
   g.hitstop = Math.max(g.hitstop, 0.3);
   addShake(g, 18);
   Sfx.bossDie();
@@ -359,6 +367,7 @@ function bossWhirl(g, p, dmg = p.whirlDmg) {
 function bossSmash(g, p, rad) {
   const b = g.boss;
   if (!b) return false;
+  if (b.D.smashAll && b.mode === 'fight') b.D.smashAll(b, g, p, rad);   // Rattenkönig: Ratten am Boden
   for (const part of b.parts()) {
     if (part.y + part.h < GROUND_Y - 40) continue;
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x;
@@ -548,12 +557,24 @@ function updateBossHazard(g, h, dt) {
       if (h.t >= BOSS_WAKE.echoWarn) {
         h.dead = true;
         if (h.echo === 'forest') g.hazards.push({ kind: 'webzone', x: h.x, t: 0, life: 3.5 });
+        else if (h.echo === 'blight') g.hazards.push({ kind: 'miasma', x: h.x, t: 0, life: 3, r: 50, speed: 0, src: 'blight' });
         else {
           g.hazards.push({ kind: 'puddle', x: h.x, t: 0, life: 3.5 });
           fxBurst(g, h.x, GROUND_Y - 4, { n: 14, jx: 20, colors: ['#7ac83a', '#b8ff7a', '#3a6a1a'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 180], life: [0.3, 0.6], grav: 700 });
           Sfx.poison();
         }
       }
+      break;
+    case 'ghosthand':     // Grabesstoß (Azhul): Warnkreis, dann greifen Geisterhände nach dem Barbaren
+      if (!h.done && h.t >= h.warn) {
+        h.done = true;
+        if (!p.dead && Math.abs(p.x - h.x) < 30 + p.w / 2 && playerLow(p, 40)) {
+          if (damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'graveyard' }) === 'hit') holdPlayer(g, h.hold, 'fx.grabbed');
+        }
+        fxBurst(g, h.x, GROUND_Y - 6, { n: 16, jx: 20, colors: ['#8affd8', '#c8fff0', '#2a6a6a'], angle: -Math.PI / 2, spread: 0.8, speed: [80, 200], life: [0.3, 0.6], grav: 200, add: true, ground: false });
+        Sfx.emerge();
+      }
+      if (h.t >= h.warn + 0.6) h.dead = true;
       break;
     case 'rubble':        // Geröll / Stalaktit: Schatten wächst, dann schlägt der Brocken ein
       if (!h.hit && h.t >= RUBBLE.warn) {
@@ -1199,6 +1220,195 @@ const BOSS_DEFS = {
   },
 
   /* ---------------- Höllengemäuer: Baal ---------------- */
+  /* ---------------- Azhul, der Gruftkönig (Krähenfriedhof, v0.9.1) ----------------
+     Bei 75, 50 und 25 % fährt die Seele aus dem Körper und fliegt zu einem leuchtenden Sarg (b.seq).
+     Ein Tritt bzw. ein Erdspalter schließt den Deckel: die Seele prallt ab und liegt wehrlos (×2).
+     Erreicht sie einen offenen Sarg, steigt sie in einen neuen Körper und heilt. */
+  graveyard: {
+    hp: 720, home: 3, phases: [0.5], wake: [0.6],
+    blood: ['#8affd8', '#4a8a7a', '#2a3a38'],
+    init(b) {
+      b.x = Arena.r - 220; b.facing = -1; b.vx = 0; b.y = 0;
+      b.act = 'walk'; b.at = 1.0; b.n = 0; b.cN = 0;
+      b.soulN = 0; b.seq = null; b.bellT = AZHUL.bell;
+      b.coffins = AZHUL.coffins.map((dx) => ({ x: (Arena.l + Arena.r) / 2 + dx, open: true, glow: false, shut: 0 }));
+    },
+    phase(b, g) {
+      if (!b.seq) { b.act = 'walk'; b.at = b.cd(0.6); }
+      azhulBell(g, b);
+    },
+    bbox: (b) => ({ x: Math.min(b.x, ...b.coffins.map((c) => c.x)) - 110, y: GROUND_Y - 250, w: Math.max(b.x, ...b.coffins.map((c) => c.x)) - Math.min(b.x, ...b.coffins.map((c) => c.x)) + 220, h: 260 }),
+    target: () => null,
+    parts(b) {
+      const out = [];
+      const s = b.seq;
+      // Särge: nur während des Seelenflugs (ein Tritt, Erdspalter oder Reißwirbel schließt den Deckel)
+      if (s && s.stage === 'fly') {
+        for (const cf of b.coffins) {
+          out.push({ x: cf.x - AZHUL.coffinW / 2, y: GROUND_Y - AZHUL.coffinH, w: AZHUL.coffinW, h: AZHUL.coffinH,
+            hit: (g, kind) => (kind === 'kick' && azhulShut(g, b, cf) ? 'hit' : null),
+            smash: (g) => azhulShut(g, b, cf),
+            wall: () => cf.open,
+            drill: (g) => azhulShut(g, b, cf) });
+        }
+      }
+      if (s && s.stage === 'down') out.push({ x: s.x - 34, y: GROUND_Y - 40, w: 68, h: 40, mul: AZHUL.downMul });
+      if (!s || s.stage === 'rise') out.push({ x: b.x - AZHUL.w / 2, y: GROUND_Y - AZHUL.h + (b.y || 0), w: AZHUL.w, h: AZHUL.h });
+      return out;
+    },
+    idle(b, g, dt) {
+      if (b.mode === 'intro') b.x = lerp(Arena.r + 80, Arena.r - 220, easeOut(b.introK));
+      b.vx = 0;
+    },
+    update(b, g, dt) {
+      const p = g.player, p2 = b.phase > 0;
+      // erwacht: zugetretene Deckel springen nach 4 s wieder auf
+      if (b.awake) for (const cf of b.coffins) if (!cf.open && (cf.shut -= dt) <= 0) { cf.open = true; Sfx.burrow(); }
+      if (b.seq) { azhulSeq(g, b, dt); return; }
+      // Seelenflug bei 75, 50, 25 %
+      if (b.soulN < AZHUL.soulAt.length && b.hp <= b.maxHp * AZHUL.soulAt[b.soulN]) { azhulSoulStart(g, b); return; }
+      // Phase 2: die Totenglocke ruft Grabhunde nach
+      if (p2 && (b.bellT -= dt) <= 0) azhulBell(g, b);
+      b.at -= dt;
+      const dx = p.x - b.x, dist = Math.abs(dx);
+      switch (b.act) {
+        case 'walk':
+          b.facing = dx >= 0 ? 1 : -1;
+          b.vx = dist > 120 ? b.facing * AZHUL.speed * (p2 ? 1.2 : 1) : 0;
+          b.walkT = (b.walkT || 0) + dt;
+          if (b.at > 0) break;
+          b.vx = 0; b.n++;
+          if (dist < 190) {
+            if (p2 && b.n % 3 === 0) { b.act = 'scytheWind'; b.at = b.cd(0.75); Sfx.enemyWindup(true); }
+            else { b.act = 'comboWind'; b.cN = 0; b.at = b.cd(0.5); Sfx.enemyWindup(false); }
+          } else if (b.n % 2) { b.act = 'thrustWind'; b.at = b.cd(0.6); Sfx.enemyWindup(false); }
+          else { b.act = 'leapWind'; b.at = b.cd(0.55); b.leapX = clamp(p.x, Arena.l + 60, Arena.r - 60); Sfx.enemyWindup(true); }
+          break;
+        case 'comboWind': {
+          const red = b.cN === 2;
+          b.tell = { x: b.x, y: GROUND_Y - AZHUL.h - 30, red };
+          if (b.at > 0) break;
+          b.act = 'combo'; b.at = 0.16; b.hitDone = false;
+          b.vx = b.facing * 160;
+          Sfx.sweep();
+          break;
+        }
+        case 'combo': {
+          b.vx *= 0.85;
+          const r = 150, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 140, w: r, h: 140 };
+          if (!b.hitDone && aabb(box, p.hurtbox())) {
+            b.hitDone = true;
+            const red = b.cN === 2;
+            bossHurt(g, b, red ? 24 : 16, b.x, { unblockable: red, stamina: red ? 0 : 30, push: 380,
+              attacker: { dead: false, stagger: () => { b.act = 'recover'; b.at = 1.0; b.seqStun = true; } } });
+          }
+          if (b.at > 0) break;
+          b.cN++;
+          if (b.act !== 'combo') break;           // pariert: taumelt
+          if (b.cN < 3) { b.act = 'comboWind'; b.at = b.cd(b.cN === 2 ? 0.55 : 0.32); Sfx.enemyWindup(b.cN === 2); }
+          else { b.act = 'recover'; b.at = b.cd(0.9); }
+          break;
+        }
+        case 'thrustWind':
+          b.tell = { x: b.x, y: GROUND_Y - AZHUL.h - 30, red: false };
+          if (b.at > 0) break;
+          // Grabesstoß: Geisterhände brechen unter dem Barbaren hervor (Phase 2: zwei)
+          g.hazards.push({ kind: 'ghosthand', x: clamp(p.x, Arena.l + 30, Arena.r - 30), t: 0, warn: AZHUL.handWarn, dmg: Math.round(12 * b.N.dmg), hold: AZHUL.hold });
+          if (p2) g.hazards.push({ kind: 'ghosthand', x: clamp(p.x + (p.vx >= 0 ? 1 : -1) * 110, Arena.l + 30, Arena.r - 30), t: -0.3, warn: AZHUL.handWarn, dmg: Math.round(12 * b.N.dmg), hold: AZHUL.hold });
+          Sfx.burrow();
+          b.act = 'recover'; b.at = b.cd(0.8);
+          break;
+        case 'leapWind':
+          b.tell = { x: b.x, y: GROUND_Y - AZHUL.h - 30, red: true };
+          if (b.at > 0) break;
+          b.act = 'leap'; b.at = AZHUL.leapT; b.leapFrom = b.x;
+          Sfx.dodge();
+          break;
+        case 'leap': {
+          const q = clamp(1 - b.at / AZHUL.leapT, 0, 1);
+          b.x = lerp(b.leapFrom, b.leapX, q);
+          b.y = -Math.sin(q * Math.PI) * 170;
+          b.facing = b.leapX >= b.leapFrom ? 1 : -1;
+          if (b.at > 0) break;
+          b.y = 0;
+          // Landung: wer darunter steht, wird getroffen (rollen oder weglaufen)
+          if (!p.dead && Math.abs(p.x - b.x) < AZHUL.landR + p.w / 2 && playerLow(p, 80)) bossHurt(g, b, 22, b.x, { unblockable: true });
+          fxBurst(g, b.x, GROUND_Y, { n: 24, jx: 40, colors: ['#3a3e44', '#5a5e64', '#8affd8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], size: [1.5, 3.5], grav: 800 });
+          addShake(g, 9);
+          Sfx.stomp();
+          b.act = 'recover'; b.at = b.cd(0.9);
+          break;
+        }
+        case 'scytheWind':
+          b.tell = { x: b.x, y: GROUND_Y - AZHUL.h - 30, red: true };
+          if (b.at > 0) break;
+          b.act = 'scythe'; b.at = 0.22; b.hitDone = false;
+          Sfx.sweep();
+          break;
+        case 'scythe': {
+          // Sensenhieb auf Kniehöhe quer vor ihm – springen
+          const r = AZHUL.scytheR, box = { x: b.facing > 0 ? b.x - 40 : b.x - r, y: GROUND_Y - 34, w: r + 40, h: 34 };
+          if (!b.hitDone && aabb(box, p.hurtbox())) { b.hitDone = true; bossHurt(g, b, 20, b.x, { unblockable: true }); }
+          if (b.at > 0) break;
+          b.act = 'recover'; b.at = b.cd(0.8);
+          break;
+        }
+        case 'recover':
+          b.vx = 0;
+          if (b.at > 0) break;
+          b.seqStun = false;
+          b.act = 'walk'; b.at = b.cd(rand(0.5, 0.9));
+          break;
+        default: b.act = 'walk'; b.at = 0.5;
+      }
+      b.x = clamp(b.x + b.vx * dt, Arena.l + 50, Arena.r - 50);
+    },
+  },
+
+  /* ---------------- Der Rattenkönig (Pestdorf, v0.9.1) ----------------
+     Ein Knoten aus Ratten (b.kings: erst einer, in Phase 2 zwei kleinere mit geteilter Leiste).
+     Jeder Treffer schlägt Ratten ab (b.rats), die zurückkriechen und ihn heilen; Erdspalter, Erdriss,
+     Wirbel, Tritte und Hiebe zerquetschen sie. */
+  blight: {
+    hp: 680, home: 3, phases: [0.5], wake: [0.6],
+    blood: ['#5a4a3a', '#7a6a50', '#3a4a1a'],
+    init(b) {
+      b.facing = -1; b.rats = []; b.splitT = 0; b.split = false; b.joined = false;
+      b.kings = [{ x: Arena.r - 220, facing: -1, act: 'walk', at: 1.0, vx: 0, n: 0, k: 1, walkT: 0 }];
+      b.x = b.kings[0].x;
+    },
+    phase(b, g) {
+      if (b.phase === 1 && !b.split && b.kings.length === 1) ratKingSplit(g, b);
+    },
+    bbox: (b) => {
+      const xs = b.kings.map((k) => k.x);
+      return { x: Math.min(...xs) - 120, y: GROUND_Y - 200, w: Math.max(...xs) - Math.min(...xs) + 240, h: 210 };
+    },
+    target: () => null,
+    parts(b) {
+      return b.kings.map((k) => {
+        const w = RATKING.w * k.k, h = RATKING.h * k.k;
+        return { x: k.x - w / 2, y: GROUND_Y - h, w, h,
+          hit: (g, kind, dmg, dir) => ratKingHit(g, b, k, kind, dmg, dir) };
+      });
+    },
+    // Hieb oder Tritt erwischt auch Ratten am Boden (playerAttack, js/combat.js)
+    strike(b, g, p, a, box) { ratsHit(g, b, (r) => r.x >= box.x - 6 && r.x <= box.x + box.w + 6 && box.y + box.h >= GROUND_Y - 20, a.type === 'kick' ? 1 : 1); },
+    // Erdspalter: jede Form zerquetscht alle verstreuten Ratten im Radius
+    smashAll(b, g, p, rad) { ratsHit(g, b, (r) => Math.abs(r.x - p.x) <= rad + 10, RATKING.smashRage); },
+    idle(b, g) {
+      if (b.mode === 'intro') b.kings[0].x = lerp(Arena.r + 80, Arena.r - 220, easeOut(b.introK));
+      b.x = b.kings[0].x;
+    },
+    update(b, g, dt) {
+      ratsUpdate(g, b, dt);
+      for (const k of b.kings.slice()) ratKingThink(g, b, k, dt);
+      b.x = b.kings[0].x; b.facing = b.kings[0].facing;
+      // Phase 2: leben nach 10 s noch beide, vereinen sie sich wieder
+      if (b.split && b.kings.length === 2 && (b.splitT -= dt) <= 0) ratKingJoin(g, b);
+    },
+  },
+
   hell: {
     hp: 1500, phases: [0.66, 0.33], wake: [0.75, 0.4],
     blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
@@ -1360,6 +1570,299 @@ function bossHeal(g, b, frac, x, y) {
   if (n <= 0) return;
   b.hp += n;
   fxText(g, x, y, tr('fx.pilgrimSacrifice', { n: fmtInt(n) }), '#ff6a5a', 16, 1.3);
+  Sfx.regen();
+}
+
+/* ---------------- Azhul, der Gruftkönig ----------------
+   coffins = Abstand der drei Sarkophage zur Arenamitte, soulAt = Lebensanteile des Seelenflugs, fly/fly2 = Flugzeit (s)
+   in Phase 1/2 (mindestens so lang, dass der Barbar den Sarg erreichen kann), downT/downMul = wehrlose Seele,
+   riseT = so lange steigt er aus dem Sarg, heal = Heilung beim neuen Körper, handWarn/hold = Grabesstoß,
+   landR = Radius der Sprunglandung, scytheR = Reichweite des Sensenhiebs, bell = Totenglocke ruft nach (s),
+   shut = so lange bleibt ein Deckel zu, wenn Azhul erwacht ist (s) */
+const AZHUL = {
+  w: 64, h: 150, speed: 80, coffins: [-330, 0, 330], coffinW: 66, coffinH: 76,
+  soulAt: [0.75, 0.5, 0.25], fly: 2.0, fly2: 1.4, downT: 3, downMul: 2, riseT: 0.9, heal: 0.1,
+  handWarn: 1.0, hold: 0.5, leapT: 0.7, landR: 80, scytheR: 240, bell: 15, shut: 4,
+};
+
+// Heilung des Bosses (Seele im offenen Sarg, Ratten): höchstens bis zur letzten Phasengrenze
+function bossMend(g, b, frac, x, y, key) {
+  const cap = b.phase > 0 ? b.phaseHp[b.phase - 1] : b.maxHp;
+  const n = Math.round(Math.min(cap - b.hp, b.maxHp * frac));
+  if (n <= 0) return 0;
+  b.hp += n;
+  if (key) fxText(g, x, y, tr(key, { n: fmtInt(n) }), '#8affd8', 15, 1.2);
+  return n;
+}
+
+// Deckel zutreten (Tritt, Erdspalter, Reißwirbel)
+function azhulShut(g, b, cf) {
+  if (!cf.open) return false;
+  cf.open = false; cf.shut = AZHUL.shut;
+  fxBurst(g, cf.x, GROUND_Y - AZHUL.coffinH, { n: 16, jx: 26, colors: ['#3a3e44', '#6a6e74', '#8affd8'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 200], life: [0.3, 0.6], grav: 700 });
+  fxText(g, cf.x, GROUND_Y - AZHUL.coffinH - 30, tr('fx.lidShut'), '#c8e8e0', 14, 0.9);
+  addShake(g, 4);
+  Sfx.kickHit();
+  return true;
+}
+
+// Die Seele fährt aus: der Körper bricht zusammen, ein Sarg leuchtet (Phase 2: zwei, einer ist eine Finte)
+function azhulSoulStart(g, b) {
+  const p = g.player, p2 = b.phase > 0;
+  b.soulN++;
+  b.vx = 0; b.tell = null; b.act = 'walk';
+  for (const cf of b.coffins) { cf.open = true; cf.glow = false; }
+  const idx = [0, 1, 2], tgt = idx[(Math.random() * 3) | 0];
+  const others = idx.filter((i) => i !== tgt);
+  const fake = p2 ? others[(Math.random() * 2) | 0] : -1;
+  b.coffins[tgt].glow = true;
+  if (fake >= 0) b.coffins[fake].glow = true;
+  const far = Math.max(...[tgt, fake].filter((i) => i >= 0).map((i) => Math.abs(b.coffins[i].x - p.x)));
+  const dur = Math.max(p2 ? AZHUL.fly2 : AZHUL.fly, far / 230 + 0.45);
+  b.seq = { stage: 'fall', t: 0.55, tgt, fake, dur, x: b.x, y: GROUND_Y - 110, fx0: b.x, fy0: GROUND_Y - 110 };
+  fxText(g, b.x, GROUND_Y - AZHUL.h - 40, tr('fx.soulFlees'), '#8affd8', 16, 1.2);
+  Sfx.bossPhase();
+}
+
+function azhulSeq(g, b, dt) {
+  const s = b.seq;
+  b.tell = null;
+  switch (s.stage) {
+    case 'fall':          // der Körper sackt zusammen
+      s.t -= dt;
+      if (s.t > 0) return;
+      s.stage = 'fly'; s.t = 0;
+      Sfx.howl();
+      return;
+    case 'fly': {         // die Seele fliegt zum Sarg (gestrichelte Linie zeigt den Weg)
+      s.t += dt;
+      const q = clamp(s.t / s.dur, 0, 1), T = b.coffins[s.tgt], top = GROUND_Y - AZHUL.coffinH - 10;
+      if (s.fake >= 0 && q < 0.7) {
+        const F = b.coffins[s.fake], k = (q / 0.7) * 0.85;
+        s.x = lerp(s.fx0, F.x, k); s.y = lerp(s.fy0, top, k) - Math.sin(k * Math.PI) * 60;
+        s.sx = s.x; s.sy = s.y;
+      } else if (s.fake >= 0) {
+        if (b.coffins[s.fake].glow) { b.coffins[s.fake].glow = false; Sfx.dodge(); }   // die Finte: die Seele dreht ab
+        const k = (q - 0.7) / 0.3;
+        s.x = lerp(s.sx, T.x, k); s.y = lerp(s.sy, top, k) - Math.sin(k * Math.PI) * 40;
+      } else {
+        s.x = lerp(s.fx0, T.x, q); s.y = lerp(s.fy0, top, q) - Math.sin(q * Math.PI) * 70;
+      }
+      if (Math.random() < dt * 30) fxBurst(g, s.x, s.y, { n: 1, colors: ['#8affd8', '#c8fff0', '#4ac0b0'], spread: Math.PI * 2, speed: [10, 40], life: [0.3, 0.6], size: [1, 2.4], grav: -20, add: true, ground: false });
+      if (q < 1) return;
+      T.glow = false;
+      if (!T.open) {        // Deckel zu: die Seele prallt ab und liegt wehrlos am Boden
+        s.stage = 'down'; s.t = AZHUL.downT;
+        s.x = clamp(T.x + (T.x > (Arena.l + Arena.r) / 2 ? -60 : 60), Arena.l + 40, Arena.r - 40);
+        fxText(g, T.x, GROUND_Y - AZHUL.coffinH - 40, tr('fx.soulLocked'), '#ffd34a', 17, 1.3);
+        Stats.add('soulsLocked');
+        addShake(g, 6);
+        Sfx.shieldBreak();
+      } else {              // offener Sarg: ein neuer Körper, die Wunden schließen sich
+        s.stage = 'rise'; s.t = AZHUL.riseT; s.x = T.x;
+        bossMend(g, b, AZHUL.heal, T.x, GROUND_Y - AZHUL.h - 30, 'fx.soulRises');
+        Sfx.regen();
+      }
+      return;
+    }
+    case 'down':          // wehrlose Seele
+      s.t -= dt;
+      if (s.t > 0) return;
+      s.stage = 'rise'; s.t = AZHUL.riseT;
+      return;
+    case 'rise':          // steigt in einen Körper
+      b.x = s.x;
+      s.t -= dt;
+      if (s.t > 0) return;
+      b.seq = null;
+      for (const cf of b.coffins) { cf.open = true; cf.glow = false; }
+      b.facing = g.player.x >= b.x ? 1 : -1;
+      b.act = 'walk'; b.at = b.cd(0.6);
+  }
+}
+
+// Totenglocke (Phase 2): zwei Grabhunde steigen aus dem Boden
+function azhulBell(g, b) {
+  b.bellT = AZHUL.bell;
+  Sfx.toll();
+  addShake(g, 3);
+  for (let i = addsAlive(g); i < 2; i++) bossSpawnAdd(g, 'gravehound', i ? Arena.l + 60 : Arena.r - 60, { hpMul: 0.7 });
+}
+
+/* ---------------- Der Rattenkönig ----------------
+   w/h = Maße des Rattenknotens (in Phase 2 je König × 0.75), speed = Tempo, crawl = Tempo der zurückkriechenden Ratten
+   (erwacht × 2), heal = Heilung je Ratte, max = höchstens so viele Ratten am Boden, smashRage = Wut je zerquetschter Ratte
+   (Erdspalter), joinT = so lange getrennt, bis sich beide wieder vereinen (s), fall = unter diesem Anteil seiner Hälfte
+   bricht ein König zusammen, joinHeal = Heilung beim Vereinen, rollV = Tempo des Wälzens */
+const RATKING = {
+  w: 120, h: 130, speed: 70, crawl: 46, heal: 0.01, max: 60, smashRage: 3,
+  joinT: 10, fall: 0.1, joinHeal: 0.1, rollV: 420,
+};
+
+// Treffer am König: Schaden an der gemeinsamen Leiste (und seiner Hälfte), dazu fallen Ratten ab
+function ratKingHit(g, b, k, kind, dmg, dir) {
+  const before = b.hp, h = RATKING.h * k.k;
+  if (!bossDamage(g, b, dmg, k.x, GROUND_Y - h / 2, kind)) return null;
+  const lost = before - b.hp;
+  if (b.kings.length > 1 && lost > 0) {
+    k.hp -= lost;
+    if (k.hp <= k.hp0 * RATKING.fall && !b.dead) ratKingFalls(g, b, k);
+  }
+  if (kind === 'bleed') return 'hit';
+  const n = clamp(Math.round(dmg / 5), 1, kind === 'smash' ? 5 : 4);
+  for (let i = 0; i < n && b.rats.length < RATKING.max; i++) {
+    b.rats.push({ x: k.x + rand(-20, 20), y: GROUND_Y - h * 0.6, vx: (dir || 1) * rand(60, 240) + rand(-80, 80), vy: -rand(160, 320), air: true, t: 0, dead: false });
+  }
+  return 'hit';
+}
+
+// Ratten erledigen, auf die pred zutrifft; rage = Wut je Ratte
+function ratsHit(g, b, pred, rage) {
+  let n = 0;
+  for (const r of b.rats) {
+    if (r.dead || r.air || !pred(r)) continue;
+    r.dead = true; n++;
+    fxBurst(g, r.x, GROUND_Y - 4, { n: 5, jx: 4, colors: ['#5a4a3a', '#8a2a1a', '#3a4a1a'], angle: -Math.PI / 2, spread: 1.6, speed: [40, 140], life: [0.2, 0.5], grav: 700 });
+  }
+  if (!n) return 0;
+  b.rats = b.rats.filter((r) => !r.dead);
+  g.player.gainEnergy(n * rage);
+  Stats.add('ratsCrushed', n);
+  if (n >= 3) fxText(g, g.player.x, g.player.y - 130, tr('fx.ratsCrushed', { n: fmtInt(n) }), '#c8e05a', 14, 0.9);
+  Sfx.squelch();
+  return n;
+}
+
+function ratsUpdate(g, b, dt) {
+  const p = g.player, speed = RATKING.crawl * (b.awake ? 2 : 1);
+  const ward = g.hazards.find((h) => h.kind === 'ward');
+  for (const r of b.rats) {
+    if (r.air) {
+      r.vy += 900 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+      r.x = clamp(r.x, Arena.l + 10, Arena.r - 10);
+      if (r.y >= GROUND_Y) { r.y = GROUND_Y; r.air = false; r.t = 0.35; }
+      continue;
+    }
+    if ((r.t -= dt) > 0) continue;
+    // Seelensog (Vesh'kar) zieht sie zu ihm heran
+    if (p.whirl && p.whirl.cfg.pull && Math.abs(r.x - p.x) < 280) { r.x += Math.sign(p.x - r.x) * 300 * dt; continue; }
+    if (ward && Math.abs(r.x - ward.x) < ward.w) continue;          // im Bannkreis kriechen sie nicht weiter
+    let k = b.kings[0];
+    for (const o of b.kings) if (Math.abs(o.x - r.x) < Math.abs(k.x - r.x)) k = o;
+    r.x += Math.sign(k.x - r.x) * speed * dt;
+    r.face = Math.sign(k.x - r.x) || 1;
+    if (Math.abs(k.x - r.x) < RATKING.w * k.k * 0.35) {            // zurück im Knoten: heilt ihn
+      r.dead = true;
+      const n = bossMend(g, b, RATKING.heal, k.x, GROUND_Y - RATKING.h * k.k - 10, null);
+      if (n > 0 && b.kings.length > 1) k.hp += n;
+      if (n > 0) { b.mendShown = (b.mendShown || 0) + n; }
+    }
+  }
+  if (b.mendShown && Math.random() < dt * 3) { fxText(g, b.x, GROUND_Y - RATKING.h - 30, '+' + fmtInt(b.mendShown), '#8acc5a', 13, 0.8); b.mendShown = 0; }
+  // Wirbel, Reißwirbel und Erdriss erledigen Ratten am Boden
+  if (p.whirl) ratsHit(g, b, (r) => Math.abs(r.x - p.x) < (p.whirl.cfg.pull ? 40 : p.whirlRadius + 10), 1);
+  for (const h of g.hazards) if (h.kind === 'rift') ratsHit(g, b, (r) => Math.abs(r.x - h.x) <= h.front, RATKING.smashRage);
+  b.rats = b.rats.filter((r) => !r.dead);
+}
+
+function ratKingThink(g, b, k, dt) {
+  const p = g.player, dx = p.x - k.x, dist = Math.abs(dx), small = k.k < 1;
+  const w = RATKING.w * k.k, h = RATKING.h * k.k;
+  k.at -= dt;
+  switch (k.act) {
+    case 'walk':
+      k.facing = dx >= 0 ? 1 : -1;
+      k.vx = dist > w * 0.6 ? k.facing * RATKING.speed * (small ? 1.3 : 1) * (b.phase > 0 ? 1.15 : 1) : 0;
+      k.walkT += dt;
+      if (k.at > 0) break;
+      k.vx = 0; k.n++;
+      if (dist < w * 0.6 + 80) { k.act = 'biteWind'; k.at = b.cd(0.45); Sfx.enemyWindup(false); }
+      else if (k.n % 3 === 2 && (b.kings.length === 1 || k.n % 6 === 2)) { k.act = 'rollWind'; k.at = b.cd(0.8); Sfx.enemyWindup(true); }
+      else { k.act = 'carpetWind'; k.at = b.cd(0.7); Sfx.enemyWindup(true); }
+      break;
+    case 'biteWind':
+      b.tell = { x: k.x, y: GROUND_Y - h - 26, red: false };
+      if (k.at > 0) break;
+      k.act = 'bite'; k.at = 0.18; k.hitDone = false;
+      Sfx.sweep();
+      break;
+    case 'bite': {
+      const r = w * 0.5 + 70, box = { x: k.facing > 0 ? k.x : k.x - r, y: GROUND_Y - h * 0.8, w: r, h: h * 0.8 };
+      if (!k.hitDone && aabb(box, p.hurtbox())) {
+        k.hitDone = true;
+        const res = bossHurt(g, b, small ? 12 : 16, k.x, { push: 320, attacker: { dead: false, stagger: () => { k.act = 'recover'; k.at = 1.0; } } });
+        if (res === 'hit') blightPlayer(g, BLIGHT.t, 'blight');
+      }
+      if (k.at > 0) break;
+      if (k.act === 'bite') { k.act = 'recover'; k.at = b.cd(0.8); }
+      break;
+    }
+    case 'carpetWind':
+      b.tell = { x: k.x, y: GROUND_Y - h - 26, red: true };
+      if (k.at > 0) break;
+      // Rattenteppich: eine Welle Ratten läuft am Boden heran – springen
+      g.hazards.push({ kind: 'wave', rats: true, x: k.x + k.facing * w * 0.5, dir: k.facing, t: 0, dmg: Math.round((small ? 10 : 14) * b.N.dmg), src: 'blight' });
+      Sfx.squelch();
+      k.act = 'recover'; k.at = b.cd(0.7);
+      break;
+    case 'rollWind':
+      b.tell = { x: k.x, y: GROUND_Y - h - 26, red: true };
+      if (k.at > 0) break;
+      k.act = 'roll'; k.at = 1.8; k.hitDone = false; k.rollDir = k.facing;
+      Sfx.charge();
+      break;
+    case 'roll': {        // Wälzen: quer durch die Arena – durchrollen
+      k.vx = k.rollDir * RATKING.rollV * (small ? 1.1 : 1);
+      if (Math.random() < dt * 20) fxBurst(g, k.x - k.rollDir * w * 0.4, GROUND_Y, { n: 1, jx: 6, colors: ['#3a3020', '#5a4a3a'], angle: -Math.PI / 2, spread: 0.8, speed: [40, 120], life: [0.3, 0.5], grav: 600 });
+      const box = { x: k.x - w / 2, y: GROUND_Y - h, w, h };
+      if (!k.hitDone && aabb(box, p.hurtbox()) && bossHurt(g, b, small ? 16 : 22, k.x - k.rollDir * 40, { unblockable: true }) !== 'ignored') k.hitDone = true;
+      const edge = (k.rollDir > 0 && k.x >= Arena.r - w / 2 - 10) || (k.rollDir < 0 && k.x <= Arena.l + w / 2 + 10);
+      if (k.at > 0 && !edge) break;
+      if (edge) { addShake(g, 7); Sfx.kickHit(); }
+      k.vx = 0; k.act = 'recover'; k.at = b.cd(1.1);
+      break;
+    }
+    case 'recover':
+      k.vx = 0;
+      if (k.at > 0) break;
+      k.act = 'walk'; k.at = b.cd(rand(0.4, 0.8));
+      break;
+    default: k.act = 'walk'; k.at = 0.5;
+  }
+  k.x = clamp(k.x + k.vx * dt, Arena.l + w / 2, Arena.r - w / 2);
+}
+
+// Phase 2: der Knoten reißt in zwei kleinere Könige auseinander
+function ratKingSplit(g, b) {
+  const k0 = b.kings[0], half = b.hp / 2;
+  const mk = (dx) => ({ ...k0, x: clamp(k0.x + dx, Arena.l + 60, Arena.r - 60), k: 0.75, hp: half, hp0: half, act: 'recover', at: 0.6, vx: 0 });
+  b.kings = [mk(-80), mk(80)];
+  b.split = true; b.splitT = RATKING.joinT;
+  fxBurst(g, k0.x, GROUND_Y - 60, { n: 40, jx: 50, jy: 40, colors: ['#5a4a3a', '#7a6a50', '#8a2a1a'], spread: Math.PI * 2, speed: [80, 280], life: [0.4, 0.8], grav: 600 });
+  g.banners.push({ title: tr('fx.kingSplits'), sub: tr('fx.kingSplitsSub'), dur: 2.2, t: 0, boss: true });
+}
+
+// ein König bricht zusammen: der andere kämpft allein weiter
+function ratKingFalls(g, b, k) {
+  b.kings = b.kings.filter((o) => o !== k);
+  const rest = b.kings[0];
+  b.hp = Math.max(1, Math.round(rest.hp));
+  rest.k = 0.85;
+  fxBurst(g, k.x, GROUND_Y - 50, { n: 36, jx: 40, jy: 30, colors: ['#5a4a3a', '#7a6a50', '#8a2a1a'], spread: Math.PI * 2, speed: [80, 260], life: [0.4, 0.8], grav: 600 });
+  fxText(g, k.x, GROUND_Y - 150, tr('fx.kingFalls'), '#ffd34a', 17, 1.3);
+  addShake(g, 8);
+  Sfx.enemyDie(true);
+}
+
+// zehn Sekunden vorbei und beide leben: sie vereinen sich wieder und heilen
+function ratKingJoin(g, b) {
+  const [a, c] = b.kings;
+  const k = { ...a, x: (a.x + c.x) / 2, k: 1, act: 'recover', at: 0.8, vx: 0 };
+  delete k.hp; delete k.hp0;
+  b.kings = [k];
+  b.joined = true;
+  bossMend(g, b, RATKING.joinHeal, k.x, GROUND_Y - RATKING.h - 40, 'fx.kingsJoin');
+  addShake(g, 6);
   Sfx.regen();
 }
 

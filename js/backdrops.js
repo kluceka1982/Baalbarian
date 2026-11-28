@@ -1042,11 +1042,282 @@ function makeBackdrops(P) {
     flame(c, 0, -70, 7, 22 * f, sway * 0.5, '#fff0b0');
   }
 
+  /* =========================================================
+     KRÄHENFRIEDHOF – Zerbrochene Reiche (v0.9.1)
+     ========================================================= */
+  function graveyardSky(c, w, h) {
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
+      [0, '#05060c'], [0.45, '#0c1220'], [0.8, '#18222e'], [1, '#26303a'],
+    ], 9));
+    stars(c, w, 70, 211, ['#2a3446', '#4a5670', '#8a96b0'], h * 0.5);
+    // Mondsichel hinter Wolkenfetzen
+    const mx = 560, my = 118;
+    halo(c, mx, my, 200, [[0, '#a8c0d0', 0.3], [0.4, '#6a8aa0', 0.12], [1, '#3a5068', 0]]);
+    disc(c, mx, my, 38, [[0, '#f0f6ff'], [0.5, '#c8d8e8'], [1, '#7a8aa0']]);
+    pixEllipse(c, mx + 14, my - 6, 34, 34, '#0c1220');      // die Sichel
+    const cloud = (x, y, len, col) => {
+      for (let i = 0; i < 3; i++) box(c, x + i * 12, y + i * 4 - 4, len - i * 24, 4, col);
+      box(c, x - 10, y + 8, len + 20, 4, col);
+    };
+    cloud(mx - 120, my + 10, 180, '#0a0e18');
+    cloud(mx + 30, my - 26, 120, '#0e1420');
+    cloud(80, 150, 300, '#101824');
+    cloud(w - 420, 96, 260, '#0e1420');
+  }
+
+  function graveyardFar(c, w, h) {
+    const r = mulberry32(223);
+    const line = ridgeFn(332, 30, 12, 4, 223);
+    fillRidge(c, w, h, line, '#0c1018', '#1a2230');
+    // Friedhofskapelle mit spitzem Turm auf dem Hügel
+    const cx = snap(w * 0.4), by = snap(line(cx) + 6);
+    box(c, cx - 40, by - 60, 80, 60, '#0a0e16');
+    for (let k = -40; k < 40; k += 4) box(c, cx + k, by - 60 - (20 - Math.abs(k) / 2), 4, 20 - Math.abs(k) / 2, '#0a0e16');
+    box(c, cx + 20, by - 130, 24, 70, '#0a0e16');
+    for (let k = 0; k < 24; k += 2) box(c, cx + 20 + k, by - 130 - (12 - Math.abs(k - 11)), 2, 12 - Math.abs(k - 11), '#0a0e16');
+    box(c, cx + 31, by - 158, 2, 16, '#0a0e16'); box(c, cx + 27, by - 152, 10, 2, '#0a0e16');
+    box(c, cx + 28, by - 112, 8, 12, '#2a3a40');                // dunkles Turmfenster
+    box(c, cx - 8, by - 34, 12, 20, '#3a5a5a');                 // fahles Kapellenfenster
+    // Kreuze und Grabsteine auf dem Kamm, Krähen darauf
+    for (let x = 20; x < w; x += 24 + r() * 50) {
+      const y = snap(line(x));
+      if (r() < 0.5) { box(c, x, y - 20, 4, 20, '#0c1018'); box(c, x - 6, y - 14, 16, 4, '#0c1018'); if (r() < 0.3) box(c, x - 2, y - 24, 6, 4, '#05060a'); }
+      else { box(c, x - 4, y - 12, 10, 12, '#0c1018'); box(c, x - 2, y - 14, 6, 2, '#0c1018'); }
+    }
+    // kahle Eiben
+    for (let x = 60; x < w; x += 160 + r() * 200) branchTree(c, r, x, line(x) + 2, -Math.PI / 2 + (r() - 0.5) * 0.2, 40 + r() * 30, 8, 4, '#0a0e14', 0.5);
+  }
+
+  function graveyardMid(c, w, h) {
+    const r = mulberry32(239);
+    const base = GROUND_Y - 6;
+    box(c, 0, base - 6, w, h - base + 6, '#0a0c10');
+    const STONE = '#141a22', RIM = '#2a3440', DARK = '#0a0e14';
+    // Mausoleen mit eingesunkenen Dächern
+    for (let x = 80 + r() * 120; x < w; x += 420 + r() * 300) {
+      const mw = 110 + r() * 50, mh = 90 + r() * 30;
+      box(c, x, base - mh, mw, mh, STONE);
+      box(c, x, base - mh, 2, mh, RIM);
+      for (let k = 0; k < mw; k += 2) box(c, x + k, base - mh - (k < mw / 2 ? k * 0.4 : (mw - k) * 0.4) + (k > mw * 0.6 ? 6 : 0), 2, 6, STONE);
+      box(c, x + mw / 2 - 14, base - 50, 28, 50, DARK);
+      box(c, x + mw / 2 - 2, base - 46, 4, 18, '#3a5a5a');
+      for (let k = 10; k < mw - 10; k += 22) box(c, x + k, base - mh + 14, 6, mh - 14, '#10161e');
+    }
+    // schiefe Grabsteine und Kreuze
+    for (let x = 10; x < w; x += 30 + r() * 60) {
+      c.save(); c.translate(snap(x), base); c.rotate((r() - 0.5) * 0.3);
+      if (r() < 0.45) { c.fillStyle = STONE; c.fillRect(-3, -40, 6, 40); c.fillRect(-12, -32, 24, 6); c.fillStyle = RIM; c.fillRect(-3, -40, 2, 40); }
+      else {
+        const sw = 18 + r() * 12, sh = 24 + r() * 20;
+        c.fillStyle = STONE; c.fillRect(-sw / 2, -sh, sw, sh);
+        c.fillRect(-sw / 2 + 2, -sh - 4, sw - 4, 4);
+        c.fillStyle = RIM; c.fillRect(-sw / 2, -sh, 2, sh);
+        c.fillStyle = DARK; c.fillRect(-4, -sh + 8, 8, 2); c.fillRect(-1, -sh + 5, 2, 8);
+      }
+      c.restore();
+    }
+    // Eisenzaun mit Spitzen
+    for (let x = 0; x < w; x += 10) {
+      box(c, x, base - 34, 2, 34, '#0e1218');
+      box(c, x - 1, base - 38, 4, 4, '#0e1218');
+    }
+    box(c, 0, base - 28, w, 2, '#0e1218'); box(c, 0, base - 12, w, 2, '#0e1218');
+    // tiefer Bodennebel zwischen den Gräbern
+    dither(c, 0, base - 60, w, 60, (x, y) => (y - (base - 60)) / 60, bands([[0, '#6a7a90', 0], [0.6, '#6a7a90', 0.14], [1, '#8a9ab0', 0.26]], 4), true);
+  }
+
+  function graveyardGround(c, w, h) {
+    const r = mulberry32(251);
+    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#1a1c1e'], [0.4, '#121416'], [1, '#060708']], 6));
+    box(c, 0, 0, w, 4, '#262a2e');
+    box(c, 0, 0, w, 2, '#343a40');
+    // eingesunkene Gräber (Erdhügel mit Grabplatte)
+    for (let i = 0; i < 14; i++) {
+      const x = r() * w, y = 16 + r() * 26;
+      pixEllipse(c, x, y, 26, 5, '#201a16');
+      box(c, x - 18, y - 3, 36, 2, '#2e2620');
+      if (r() < 0.5) box(c, x - 10, y - 2, 20, 4, '#3a3e44');
+    }
+    rubble(c, r, w, 50, ['#262626', '#1a1c1e']);
+    for (let i = 0; i < 90; i++) box(c, r() * w, 2 + r() * 10, 2, 4 + r() * 6, r() < 0.5 ? '#1e2a22' : '#2a3428');
+    bones(c, r, w, 18, '#6a6a62');
+    for (let i = 0; i < 6; i++) skull(c, r() * w, 10 + r() * 10, '#8a8a80', '#b0b0a6');
+    // schwarze Federn
+    for (let i = 0; i < 30; i++) box(c, r() * w, 4 + r() * 40, 4, 2, '#0a0a10');
+  }
+
+  function graveyardFront(c) {
+    const r = mulberry32(263);
+    const span = ARENA_W * PAR_FRONT + VIEW_W;
+    c.fillStyle = '#020304';
+    for (let i = 0; i < 14; i++) {
+      const x = 30 + i * (span / 14) + r() * 80;
+      c.save(); c.translate(x, VIEW_H + 6); c.rotate((r() - 0.5) * 0.4);
+      if (r() < 0.5) { c.fillRect(-5, -70, 10, 70); c.fillRect(-22, -56, 44, 10); }
+      else { c.fillRect(-20, -54, 40, 54); c.fillRect(-16, -62, 32, 8); }
+      c.restore();
+      // Grasbüschel
+      c.strokeStyle = '#020304'; c.lineWidth = 3; c.lineCap = 'round';
+      for (let k = 0; k < 5; k++) {
+        const gx = x + 30 + k * 5, hh = 16 + r() * 22;
+        c.beginPath(); c.moveTo(gx, VIEW_H + 4); c.quadraticCurveTo(gx, VIEW_H - hh * 0.5, gx + (r() - 0.5) * 14, VIEW_H + 4 - hh); c.stroke();
+      }
+    }
+  }
+
+  // Grablaterne: Pfahl mit Querholz, die Laterne hängt an einer Kette, fahlgrünes Licht
+  function graveyardLight(c, i, t) {
+    c.fillStyle = '#1e1a18'; c.fillRect(-10, -6, 20, 6);
+    c.fillStyle = '#2a221c'; c.fillRect(-3, -150, 6, 150);
+    c.fillStyle = '#3e3228'; c.fillRect(-3, -150, 2, 150);
+    c.fillStyle = '#2a221c'; c.fillRect(-3, -150, 22, 4);
+    const sw = Math.round(Math.sin(t * 1.4 + i) * 2);
+    c.fillStyle = '#4a4a50'; c.fillRect(15 + sw, -146, 2, 10);
+    c.fillStyle = '#1a1a1e'; c.fillRect(8 + sw, -136, 16, 22);
+    c.fillStyle = '#3a3a42'; c.fillRect(8 + sw, -136, 16, 2); c.fillRect(8 + sw, -116, 16, 2);
+    const f = Math.round(flick(t, i) * 6) / 6;
+    c.fillStyle = '#2a6a6a'; c.fillRect(10 + sw, -132, 12, 14);
+    flame(c, 16 + sw, -118, 6, 12 * f, 0, '#3ac0a8');
+    flame(c, 16 + sw, -118, 3, 7 * f, 0, '#c8fff0');
+  }
+
+  /* =========================================================
+     PESTDORF – Zerbrochene Reiche (v0.9.1)
+     ========================================================= */
+  function blightSky(c, w, h) {
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
+      [0, '#08080a'], [0.45, '#141610'], [0.8, '#26281a'], [1, '#3a3a20'],
+    ], 9));
+    stars(c, w, 24, 307, ['#2a2a1e', '#4a4a32'], h * 0.3);
+    const mx = 780, my = 130;
+    halo(c, mx, my, 230, [[0, '#c8c070', 0.34], [0.35, '#a09a4a', 0.14], [1, '#6a6a2a', 0]]);
+    disc(c, mx, my, 40, [[0, '#f0e8b0'], [0.5, '#d0c070'], [1, '#7a6a30']]);
+    // Rauchsäulen der Pestfeuer quer über den Himmel
+    for (let i = 0; i < 7; i++) {
+      const y = 90 + i * 22;
+      for (let x = 0; x < w; x += 2) {
+        const v = Math.sin(x * 0.009 + i * 2.1) + Math.sin(x * 0.027 + i * 0.7);
+        if (v > 0.5) box(c, x, y + Math.round(Math.sin(x * 0.015 + i) * 6), 2, 6, i % 2 ? '#1a1a12' : '#202016');
+      }
+    }
+  }
+
+  function blightFar(c, w, h) {
+    const r = mulberry32(311);
+    const line = ridgeFn(360, 10, 6, 2, 311);
+    // Dächer des Dorfs, ein Kirchturm ohne Glocke
+    let x = 0;
+    while (x < w) {
+      const hw = 40 + r() * 50, hh = 30 + r() * 40, base = snap(line(x));
+      box(c, x, base - hh, hw, hh + 60, '#121410');
+      for (let k = 0; k < hw; k += 2) box(c, x + k, base - hh - Math.min(k, hw - k) * 0.7, 2, Math.min(k, hw - k) * 0.7 + 2, '#121410');
+      if (r() < 0.4) box(c, x + hw * 0.6, base - hh - 26, 8, 20, '#121410');   // Schornstein
+      if (r() < 0.5) box(c, x + hw * 0.3, base - hh + 10, 6, 8, '#5a5020');   // ein Licht
+      x += hw + r() * 20;
+    }
+    const cx = snap(w * 0.55), cb = snap(line(cx));
+    box(c, cx - 16, cb - 170, 32, 170, '#0e100c');
+    for (let k = 0; k < 32; k += 2) box(c, cx - 16 + k, cb - 170 - (30 - Math.abs(k - 15) * 2), 2, 30 - Math.abs(k - 15) * 2, '#0e100c');
+    box(c, cx - 8, cb - 150, 16, 18, '#2a2a18');                   // leerer Glockenstuhl
+    box(c, cx - 1, cb - 210, 2, 14, '#0e100c');
+    // Rauchsäulen
+    for (let i = 0; i < 5; i++) {
+      const sx = r() * w, sb = line(sx) - 40;
+      for (let k = 0; k < 18; k++) pixEllipse(c, sx + Math.sin(k * 0.7 + i) * 8 + k * 3, sb - k * 10, 8 + k, 6 + k * 0.6, '#1a1a12');
+    }
+  }
+
+  function blightMid(c, w, h) {
+    const r = mulberry32(331);
+    const base = GROUND_Y - 6;
+    box(c, 0, base - 6, w, h - base + 6, '#0c0c08');
+    const WALL = '#1a1810', BEAM = '#0e0c08', RIM = '#2e2a1c';
+    // vernagelte Fachwerkhäuser mit roten Pestkreuzen
+    for (let x = 40 + r() * 80; x < w; x += 260 + r() * 200) {
+      const hw = 120 + r() * 60, hh = 110 + r() * 40;
+      box(c, x, base - hh, hw, hh, WALL);
+      box(c, x, base - hh, 2, hh, RIM);
+      for (let k = 0; k < hw + 20; k += 2) box(c, x - 10 + k, base - hh - Math.min(k, hw + 20 - k) * 0.55, 2, Math.min(k, hw + 20 - k) * 0.55 + 2, '#14120c');
+      // Fachwerk
+      box(c, x, base - hh + 40, hw, 4, BEAM); box(c, x, base - 8, hw, 4, BEAM);
+      for (let k = 0; k < hw; k += 30) box(c, x + k, base - hh, 4, hh, BEAM);
+      c.strokeStyle = BEAM; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(x, base - hh + 40); c.lineTo(x + 30, base - 8); c.stroke();
+      // Tür mit Pestkreuz, vernagelte Fenster
+      const dx = x + hw / 2 - 14;
+      box(c, dx, base - 50, 28, 50, '#24180e');
+      box(c, dx + 12, base - 44, 4, 30, '#9a1a14'); box(c, dx + 4, base - 34, 20, 4, '#9a1a14');
+      box(c, x + 14, base - hh + 54, 22, 18, '#0a0a06');
+      box(c, x + 12, base - hh + 58, 26, 3, '#3a2a18'); box(c, x + 12, base - hh + 66, 26, 3, '#3a2a18');
+    }
+    // Galgen
+    const gx = snap(w * 0.3);
+    box(c, gx, base - 150, 8, 150, BEAM); box(c, gx, base - 150, 60, 6, BEAM);
+    c.strokeStyle = BEAM; c.lineWidth = 4; c.beginPath(); c.moveTo(gx + 4, base - 110); c.lineTo(gx + 40, base - 146); c.stroke();
+    box(c, gx + 50, base - 144, 2, 30, '#2a2418');
+    // Leichenkarren
+    const kx = snap(w * 0.72);
+    box(c, kx, base - 34, 80, 14, '#1e160e'); box(c, kx, base - 34, 80, 2, RIM);
+    for (const wx of [kx + 14, kx + 64]) { pixEllipse(c, wx, base - 14, 14, 14, BEAM); pixEllipse(c, wx, base - 14, 4, 4, '#2a2418'); }
+    for (let k = 0; k < 5; k++) pixEllipse(c, kx + 14 + k * 12, base - 40, 8, 5, k % 2 ? '#3a3628' : '#2a2a1e');
+    box(c, kx + 80, base - 30, 40, 3, BEAM);
+    // Bodendunst
+    dither(c, 0, base - 50, w, 50, (x, y) => (y - (base - 50)) / 50, bands([[0, '#8a9050', 0], [0.6, '#8a9050', 0.12], [1, '#9aa060', 0.22]], 4), true);
+  }
+
+  function blightGround(c, w, h) {
+    const r = mulberry32(347);
+    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#22200e'], [0.4, '#161408'], [1, '#070604']], 6));
+    box(c, 0, 0, w, 4, '#2e2c18');
+    box(c, 0, 0, w, 2, '#3e3a20');
+    // Schlammpfützen mit grünem Schimmer
+    for (let i = 0; i < 14; i++) {
+      const x = r() * w, y = 18 + r() * 30, rx = 24 + r() * 50, ry = 3 + r() * 4;
+      pixEllipse(c, x, y, rx, ry, '#141808');
+      box(c, x - rx * 0.4, y - ry + 2, rx * 0.8, 2, '#3a4a1a');
+    }
+    // Stroh, Bretter, Knochen
+    for (let i = 0; i < 70; i++) box(c, r() * w, 2 + r() * 30, 4 + r() * 6, 2, r() < 0.5 ? '#4a4020' : '#3a3218');
+    for (let i = 0; i < 10; i++) box(c, r() * w, 10 + r() * 30, 22 + r() * 20, 4, '#2a2010');
+    rubble(c, r, w, 40, ['#2a2614', '#1a180c']);
+    bones(c, r, w, 12, '#6a6650');
+    for (let i = 0; i < 3; i++) skull(c, r() * w, 12 + r() * 8, '#8a8670', '#a8a488');
+  }
+
+  function blightFront(c) {
+    const r = mulberry32(359);
+    const span = ARENA_W * PAR_FRONT + VIEW_W;
+    c.fillStyle = '#030302';
+    for (let i = 0; i < 10; i++) {
+      const x = 40 + i * (span / 10) + r() * 120;
+      // schiefer Zaunpfahl mit Lumpen
+      c.save(); c.translate(x, VIEW_H + 6); c.rotate((r() - 0.5) * 0.5);
+      c.fillRect(-4, -90, 8, 90);
+      c.fillRect(-26, -70, 52, 6);
+      c.fillRect(6, -64, 12, 26 + r() * 14);
+      c.restore();
+    }
+  }
+
+  // Pestfeuer: Eisenkorb auf einem Pfahl, kränklich gelbe Flamme
+  function blightLight(c, i, t) {
+    c.fillStyle = '#1e1a10'; c.fillRect(-10, -6, 20, 6);
+    c.fillStyle = '#2a2014'; c.fillRect(-3, -122, 6, 122);
+    c.fillStyle = '#3e3020'; c.fillRect(-3, -122, 2, 122);
+    c.fillStyle = '#2a2a2e'; c.fillRect(-12, -134, 24, 4); c.fillRect(-12, -134, 4, 14); c.fillRect(8, -134, 4, 14); c.fillRect(-12, -122, 24, 2);
+    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 9) + i) * 2);
+    flame(c, 0, -133, 10, 28 * f, sway, '#8a7a1a');
+    flame(c, 0, -133, 7, 19 * f, sway * 0.8, '#d0c040');
+    flame(c, 0, -133, 3, 10 * f, sway * 0.5, '#f8f0a0');
+  }
+
   return {
     ruins: { sky: bakeSky, far: bakeMountains, mid: bakeRuins, ground: bakeGround, front: bakeBranches, light: drawTorch },
     forest: { sky: forestSky, far: forestFar, mid: forestMid, ground: forestGround, front: forestFront, light: forestLight },
     swamp: { sky: swampSky, far: swampFar, mid: swampMid, ground: swampGround, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos },
     cave: { sky: caveSky, far: caveFar, mid: caveMid, ground: caveGround, front: caveFront, light: caveLight },
+    graveyard: { sky: graveyardSky, far: graveyardFar, mid: graveyardMid, ground: graveyardGround, front: graveyardFront, light: graveyardLight },
+    blight: { sky: blightSky, far: blightFar, mid: blightMid, ground: blightGround, front: blightFront, light: blightLight },
     hell: { sky: hellSky, far: hellFar, mid: hellMid, ground: hellGround, groundGlow: hellGroundGlow, front: hellFront, light: hellLight, midFx: hellMidFx },
   };
 }

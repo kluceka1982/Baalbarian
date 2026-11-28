@@ -49,6 +49,9 @@ const WARN = {
   charge: 0.9,       // Gehörnter Schlächter: Ansturm
 };
 const SLOW = { factor: 0.5 };
+/* Fäulnis (Pestdorf, v0.9.1): t = Dauer (s), dps = Schaden je Sekunde, heal = Faktor auf jede Heilung,
+   pyre = so schnell brennt sie neben dem Scheiterhaufen aus (s), pyreReach = Abstand zum Scheiterhaufen (px) */
+const BLIGHT = { t: 6, dps: 1, heal: 0.5, pyre: 1, pyreReach: 80 };
 /* Erwachte Eigenheiten (Hart, Albtraum):
    Blutruinen – feedReach = so weit (px) wittert der Ghul Überreste, feed = so lange (s) frisst er,
    offerAt = Kultist ritzt sich unter diesem Lebensanteil, offer = Dauer des Opferrufs (s), offerHeal = Heilung des Nächsten
@@ -68,6 +71,101 @@ const SHARP = {
   regen: 1.5, evade: 0.55, evadeCd: 2, counter: 0.28, bashStamina: 65, bashPush: 620, bashDaze: 0.35, bomb2: 80,
   roar: 0.75, rage: 7, blastR: 95, burn: 3.5, pillar2: 90, recharge: 0.6,
 };
+
+/* ---------- Zerbrochene Reiche (v0.9.1) – Werte der neuen Eigenheiten, jeweils normal / verschärft (Hart, Albtraum) ----------
+   HOWL  Grabhund:   t = Dauer des Heulens (s), reach = so weit reißt es das Rudel mit (px), cd = Abklingzeit (s)
+   PHASE Geisterritter: solid = so lange körperlich nach seinem Angriff bzw. einem Tritt (s)
+   WAIL  Banshee:    every = jeder n-te Schuss ist ein Klageschrei, rage = geraubte Wut, daze = Taumeln (s), speed = Faktor aufs Tempo
+   PIT   Totengräber: every = jeder n-te Hieb, life = so lange bleibt das Grab offen (s), w = Breite (px), off = Abstand vor ihm,
+                     hold = so lange hängt der Barbar fest, foeHold = so lange Hineingetretene (s)
+   HOLD  Festhalten (Grube, Geisterhand): guard = Schutz vor dem nächsten Festhalten danach (s)
+   WALL  Pestbüttel: every = Abklingzeit der Barrikade (s), hp = Tritte, bis sie bricht, w/h = Maße, off = Abstand, life = Dauer (s)
+   MIASMA Pestdoktor: every = jede n-te Phiole, life = Dauer der Wolke (s), r = Radius, speed = Tempo, mit dem sie folgt (px/s)
+   BLOAT Seuchenkoloss: at = Lebensanteil, ab dem er sich aufbläht, t = bis er platzt (s), r = Radius der Fäulnis, roll = Tempo,
+                     wenn er getreten wird (px/s), foe = Schaden an Gegnern (Anteil ihres Lebens) */
+const HOWL = { t: 0.8, sharpT: 0.5, reach: 400, sharpReach: 600, cd: [7, 9], leap: [260, 560] };
+const PHASE = { solid: 2, sharpSolid: 1.5 };
+const WAIL = { every: 3, rage: 30, sharpRage: 50, daze: 0.3, speed: 0.8 };
+const PIT = { every: 3, life: 3, w: 56, off: 62, hold: 0.8, foeHold: 2 };
+const HOLD = { guard: 2 };
+const WALL = { every: 10, hp: 1, sharpHp: 2, w: 22, h: 56, off: 48, life: 14 };
+const MIASMA = { every: 3, life: 6, r: 52, sharpR: 72, speed: 38, sharpSpeed: 66 };
+const BLOAT = { at: 0.5, t: 4, sharpT: 3, r: 120, sharpR: 160, roll: 440, rollT: 1.3, foe: 0.45 };
+
+// Festhalten (Grube, Geisterhand): kurz am Boden gebannt, danach HOLD.guard s Schutz – nie eine Kette
+function holdPlayer(g, t, key) {
+  const p = g.player;
+  if (p.dead || Dev.god || p.dodgeInvuln || p.holdCd > 0 || !p.onGround) return false;
+  p.landT = Math.max(p.landT, t);
+  p.mireT = Math.max(p.mireT || 0, t); p.mireK = 0;
+  p.vx = 0; p.kbVx = 0; p.dodge = null;
+  p.holdCd = t + HOLD.guard;
+  fxText(g, p.x, p.y - 120, tr(key), '#b8a878', 14, 0.9);
+  Sfx.squelch();
+  return true;
+}
+
+// Barrikaden des Pestbüttels: halten Gegner (und den Barbaren am Boden) auf – x1 wird an der nächsten Bohle gestoppt
+function barrierStop(g, x0, x1, half) {
+  for (const h of g.hazards) {
+    if (h.kind !== 'barricade' || h.dead) continue;
+    const l = h.x - WALL.w / 2 - half, r = h.x + WALL.w / 2 + half;
+    if (x0 <= l && x1 > l) x1 = l;
+    else if (x0 >= r && x1 < r) x1 = r;
+  }
+  return x1;
+}
+// Barrikade an dieser Stelle (für Geschosse)
+const barrierAt = (g, x) => g.hazards.some((h) => h.kind === 'barricade' && !h.dead && Math.abs(h.x - x) < WALL.w / 2 + 4);
+
+// Barrikade zerschlagen (Tritt, Erdspalter); true = getroffen
+function hitBarricade(g, h, n = 1) {
+  h.hp -= n;
+  fxBurst(g, h.x, GROUND_Y - WALL.h / 2, { n: 10, jx: 8, jy: 20, colors: ['#7a5a3a', '#5a3e24', '#a08058'], angle: -Math.PI / 2, spread: 2, speed: [60, 200], life: [0.3, 0.6], size: [1.5, 3], grav: 700 });
+  if (h.hp > 0) { Sfx.clang(); return true; }
+  h.dead = true;
+  fxText(g, h.x, GROUND_Y - WALL.h - 20, tr('fx.barricadeBroken'), '#ffb35a', 14, 0.9);
+  Sfx.shieldBreak();
+  addShake(g, 3);
+  return true;
+}
+// Tritt bzw. Erdspalter gegen Barrikaden im Bereich [x0, x1]
+function breakBarricades(g, x0, x1, n = 1) {
+  let any = false;
+  for (const h of g.hazards) if (h.kind === 'barricade' && !h.dead && h.x + WALL.w / 2 >= x0 && h.x - WALL.w / 2 <= x1) any = hitBarricade(g, h, n) || any;
+  return any;
+}
+
+// Miasma zerstreuen (Wirbel, Erdspalter)
+function disperseMiasma(g, x, r) {
+  for (const h of g.hazards) {
+    if (h.kind !== 'miasma' || h.dead || Math.abs(h.x - x) > r + h.r) continue;
+    h.dead = true;
+    fxBurst(g, h.x, GROUND_Y - 40, { n: 24, jx: h.r * 0.7, jy: 30, colors: ['#9ab04a', '#c8e05a', '#5a7a2a'], spread: Math.PI * 2, speed: [60, 200], life: [0.4, 0.8], size: [2, 4], grav: -20, drag: 1.5, ground: false });
+    fxText(g, h.x, GROUND_Y - 110, tr('fx.miasmaGone'), '#c8e05a', 13, 0.8);
+  }
+}
+
+// Seuchenkoloss platzt: Fäulnis-Kreis, Schaden am Barbaren und an Gegnern ringsum
+function bloatBurst(g, e) {
+  if (e.burst) return;
+  e.burst = true;
+  const sharp = awake(), r = sharp ? BLOAT.sharpR : BLOAT.r, p = g.player;
+  if (!p.dead && Math.abs(p.x - e.x) < r + p.w / 2 && p.y > GROUND_Y - 140) {
+    damagePlayer(g, e.dmg, e.x, { unblockable: true, src: e.type });
+    blightPlayer(g, BLIGHT.t, e.type);
+  }
+  for (const o of g.enemies) {
+    if (o === e || o.dead || o.ghost || o.duelist || Math.abs(o.x - e.x) > r + o.w / 2) continue;
+    const dir = o.x >= e.x ? 1 : -1;
+    if (o.takeHit(Math.round(o.maxHp * (o.elite ? BLOAT.foe * 0.6 : BLOAT.foe)), 300, dir, 0.8, 'burst')) { o.propKill = 'burst'; killEnemy(g, o, 'prop'); }
+  }
+  g.hazards.push({ kind: 'blightcloud', x: e.x, t: 0, life: 1.2, r });
+  fxBurst(g, e.x, e.y - e.h / 2, { n: 50, jx: e.w / 2, jy: e.h / 2, colors: ['#9ab04a', '#c8e05a', '#5a7a2a', '#3a4a1a'], spread: Math.PI * 2, speed: [80, 320], life: [0.4, 1.0], size: [2, 4], grav: 200, drag: 1, ground: false });
+  addShake(g, 9);
+  Sfx.boom();
+  if (!e.dead) { e.hp = 0; killEnemy(g, e); }
+}
 
 // Opferruf: der nächste verletzte Gegner in Reichweite
 function offerTarget(g, e) {
@@ -132,6 +230,22 @@ function afflict(g, kind, t, dps, src) {
   Sfx[kind === 'fire' ? 'burn' : kind === 'bleed' ? 'impale' : 'poison']();
 }
 
+// Fäulnis am Barbaren: Schaden über Zeit und halbe Heilung (läuft neben Gift und Brand, Player.updateBlight).
+// Das Bannsiegel lässt sie abprallen, die Salamanderhaut mindert Schaden und Dauer.
+function blightPlayer(g, t = BLIGHT.t, src) {
+  const p = g.player;
+  if (p.dead || Dev.god) return;
+  if (p.buffs.ward) { wardOff(g); return; }
+  t *= p.mods.dotTaken;
+  if (p.blight) { p.blight.t = Math.max(p.blight.t, t); if (src) p.blight.src = src; return; }
+  p.blight = { t, acc: 0, shown: 0, src: src || null, burn: 0 };
+  fxText(g, p.x, p.y - 120, tr('fx.blighted'), '#c8e05a', 14, 0.9);
+  Sfx.poison();
+}
+
+// Faktor auf jede Heilung des Barbaren (Fäulnis halbiert sie)
+const healMul = (p) => (p.blight ? BLIGHT.heal : 1);
+
 // Geschoss in einen Bogenwurf verwandeln, der dort landet, wo der Barbar gerade steht
 function makeLob(g, a, kind, land) {
   const p = g.player;
@@ -150,6 +264,13 @@ function updateLob(g, a, dt) {
   a.life -= dt;
   if (a.y < GROUND_Y - 4 && a.life > 0) return;
   a.dead = true;
+  if (a.land === 'miasma') {
+    const sharp = !!a.big;
+    g.hazards.push({ kind: 'miasma', x: a.x, t: 0, life: MIASMA.life, r: sharp ? MIASMA.sharpR : MIASMA.r, speed: sharp ? MIASMA.sharpSpeed : MIASMA.speed, src: a.src });
+    fxBurst(g, a.x, GROUND_Y - 6, { n: 18, jx: 16, colors: ['#9ab04a', '#c8e05a', '#3a4a1a'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 180], life: [0.3, 0.6], grav: 600 });
+    Sfx.poison();
+    return;
+  }
   if (a.land === 'puddle') {
     // erwachte Sumpfhexe: größere Lache, die länger bleibt
     g.hazards.push({ kind: 'puddle', x: a.x, t: 0, life: a.big ? SHARP.puddleLife : HAZARD.puddle.life, w: a.big ? HAZARD.puddle.w * SHARP.puddleW : HAZARD.puddle.w, src: a.src });
@@ -188,9 +309,11 @@ function updateHazards(g, dt) {
         if (h.t > HAZARD.wave.life || h.x < Arena.l || h.x > Arena.r) h.dead = true;
         break;
       }
-      case 'puddle':        // Giftlache: vergiftet, solange man darin steht
-        if (!p.dead && p.onGround && Math.abs(p.x - h.x) < (h.w || HAZARD.puddle.w) / 2) afflict(g, 'poison', 0.8, HAZARD.puddle.dps, h.src);
-        if (Math.random() < dt * 6) fxBurst(g, h.x + rand(-36, 36), GROUND_Y - 2, { n: 1, colors: ['#d090ff', '#8a3ac8'], angle: -Math.PI / 2, spread: 0.4, speed: [10, 40], life: [0.3, 0.6], size: [1, 2], grav: -20, ground: false });
+      case 'puddle':        // Giftlache: vergiftet, solange man darin steht (im Pestdorf: Fäulnis statt Gift)
+        if (!p.dead && p.onGround && Math.abs(p.x - h.x) < (h.w || HAZARD.puddle.w) / 2) {
+          if (h.blight) blightPlayer(g, BLIGHT.t, h.src); else afflict(g, 'poison', 0.8, HAZARD.puddle.dps, h.src);
+        }
+        if (Math.random() < dt * 6) fxBurst(g, h.x + rand(-36, 36), GROUND_Y - 2, { n: 1, colors: h.blight ? ['#c8e05a', '#7a9a3a'] : ['#d090ff', '#8a3ac8'], angle: -Math.PI / 2, spread: 0.4, speed: [10, 40], life: [0.3, 0.6], size: [1, 2], grav: -20, ground: false });
         if (h.t > h.life) h.dead = true;
         break;
       case 'bomb':          // Bombe des Speerwerfers: Lunte, dann Explosion
@@ -231,6 +354,58 @@ function updateHazards(g, dt) {
         }
         if (g.ashes.length) douseAshes(g, h.x - h.w, h.x + h.w);   // Aschenacht: kein Häufchen glimmt im Kreis
         if (h.burn) scorch(g, h.x, h.w, dt);                       // Glutkrater: der Bannkreis brennt
+        if (h.t > h.life) h.dead = true;
+        break;
+      case 'grave': {       // offenes Grab des Totengräbers: der Barbar hängt fest, hineingetretene Gegner stecken fest
+        const hw = PIT.w / 2;
+        if (!p.dead && p.onGround && Math.abs(p.x - h.x) < hw - 6 && !h.caught) { if (holdPlayer(g, PIT.hold, 'fx.pit')) h.caught = true; }
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.duelist || e.y < GROUND_Y - 4 || Math.abs(e.x - h.x) > hw || !(Math.abs(e.kbVx) > PROP.fling) || e.propCd > 0) continue;
+          e.propCd = PIT.foeHold + 0.5; e.kbVx = 0; e.x = h.x;
+          e.stagger(PIT.foeHold);
+          fxText(g, e.x, e.y - e.h - 30, tr('fx.buried'), '#b8a878', 14, 1.0);
+          dust(g, e.x, 6);
+          Sfx.squelch();
+        }
+        if (h.t > h.life) { h.dead = true; dust(g, h.x, 4); }
+        break;
+      }
+      case 'barricade':     // Bohlenbarrikade des Pestbüttels: hält Geschosse und Gegner auf, ein Tritt zerschlägt sie
+        if (h.t > h.life) { h.dead = true; dust(g, h.x, 4); }
+        break;
+      case 'miasma': {      // Miasma des Pestdoktors: grüne Wolke folgt dem Barbaren und macht Fäulnis; Wirbel und Erdspalter zerstreuen sie
+        if (!p.dead) h.x += clamp(p.x - h.x, -1, 1) * h.speed * dt;
+        if (p.whirl && Math.abs(p.x - h.x) < h.r + p.whirl.cfg.radius) { disperseMiasma(g, p.x, p.whirl.cfg.radius); break; }
+        if (!p.dead && Math.abs(p.x - h.x) < h.r && p.y > GROUND_Y - 110) blightPlayer(g, BLIGHT.t, h.src);
+        if (Math.random() < dt * 14) fxBurst(g, h.x + rand(-h.r, h.r), GROUND_Y - rand(10, 80), { n: 1, colors: ['#9ab04a', '#7a9a3a', '#c8e05a'], spread: Math.PI * 2, speed: [5, 20], life: [0.6, 1.2], size: [2, 4], grav: -10, drag: 0.6, ground: false });
+        if (h.t > h.life) h.dead = true;
+        break;
+      }
+      case 'gravebreak':    // Grabbruch (Zwischenfall): die Erde springt auf, dann bricht ein Grabhund hervor
+        if (h.t < 0) break;
+        if (Math.random() < dt * 30) dust(g, h.x + rand(-14, 14), 2);
+        if (h.t >= h.warn) {
+          h.dead = true;
+          const e = new Enemy('gravehound', h.x, g.diff, {});
+          e.summoned = true;
+          e.facing = p.x >= h.x ? 1 : -1;
+          g.enemies.push(e);
+          fxBurst(g, h.x, GROUND_Y - 4, { n: 20, jx: 16, colors: ['#3a2a20', '#5a4a3a', '#8affd8'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 240], life: [0.3, 0.7], size: [1.5, 3.5], grav: 700 });
+          Sfx.emerge();
+        }
+        break;
+      case 'rattide': {     // Rattenflut (Zwischenfall): ein Schwarm am Boden von Rand zu Rand – springen
+        if (h.t < h.warn) { if (Math.random() < dt * 8) Sfx.squelch(); break; }
+        h.x += h.dir * INCIDENT.rattide.speed * dt;
+        const band = INCIDENT.rattide.band;
+        if (!h.hit && !p.dead && Math.abs(p.x - (h.x - h.dir * band / 2)) < band / 2 + p.w / 2 && p.y > GROUND_Y - 26) {
+          if (damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'plaguerat' }) !== 'ignored') { h.hit = true; blightPlayer(g, BLIGHT.t, 'plaguerat'); }
+        }
+        // von Bildrand zu Bildrand (spätestens am Arenarand)
+        if ((h.dir > 0 && h.x > Math.min(Arena.r, g.cam.x + VIEW_W) + band + 40) || (h.dir < 0 && h.x < Math.max(Arena.l, g.cam.x) - band - 40)) h.dead = true;
+        break;
+      }
+      case 'blightcloud':   // Fäulnis-Kreis des platzenden Seuchenkolosses (nur Bild)
         if (h.t > h.life) h.dead = true;
         break;
       case 'ember':         // Glutspur eines brennenden Champions (Affix, js/affixes.js)
@@ -863,5 +1038,158 @@ const TRAITS = {
         e.hasToken = false;
       }
     },
+  },
+  /* ---------------- Krähenfriedhof (Zerbrochene Reiche) ---------------- */
+  // Grabhund – Rudelheulen: heult, dann setzen alle Grabhunde ringsum zugleich zum Satz an – ein Treffer bricht das Heulen
+  gravehound: {
+    think(e, g, p, dist) {
+      if (dist < 150 || dist > 520 || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || e.y < GROUND_Y || e.wardT > 0) return false;
+      const sharp = awake();
+      e.state = 'howl'; e.t = sharp ? HOWL.sharpT : HOWL.t; e.vx = 0;
+      e.howlR = sharp ? HOWL.sharpReach : HOWL.reach;
+      for (const o of g.enemies) if (!o.dead && soulOf(o.type) === 'gravehound' && Math.abs(o.x - e.x) < e.howlR) o.traitT = rand(HOWL.cd[0], HOWL.cd[1]);
+      fxText(g, e.x, e.y - e.h - 40, tr('fx.howl'), '#c8d8ff', 15, 0.9);
+      Sfx.howl();
+      return true;
+    },
+    state(e, g, dt, p, dist, dir) {
+      e.vx = 0; e.facing = dir;
+      e.t -= dt;
+      if (e.t > 0) return;
+      // das Rudel springt: jeder Grabhund im Umkreis, der frei ist, setzt zum Barbaren an
+      for (const o of g.enemies) {
+        if (o.dead || o.ghost || soulOf(o.type) !== 'gravehound' || Math.abs(o.x - e.x) > e.howlR || o.y < GROUND_Y - 1) continue;
+        if (o !== e && !(o.state === 'move' || o.state === 'recover')) continue;
+        o.facing = p.x >= o.x ? 1 : -1;
+        o.hasToken = true;
+        o.startWindup(g, { special: 'pack', windup: 0.12 });
+      }
+      if (e.state === 'howl') e.state = 'move';
+    },
+    beginAttack(e, g, p) {
+      if (e.special !== 'pack') return false;
+      const d = Math.abs(p.x - e.x);
+      e.t = clamp(d / 600, 0.3, 0.75);
+      e.vx = e.facing * clamp(d / e.t, HOWL.leap[0], HOWL.leap[1]);
+      e.vy = e.wardT > 0 ? 0 : -320;
+      dust(g, e.x, 3);
+      return true;
+    },
+  },
+
+  // Geisterritter – Körperlos: Hiebe gleiten durch Schild und Leib; nach seinem Angriff und nach einem Tritt ist er kurz körperlich
+  phantom: {
+    update(e, g, dt) {
+      e.solidT = Math.max(0, (e.solidT || 0) - dt);
+      e.incorporeal = !(e.solidT > 0) && e.state !== 'spawn' && !e.ashen;
+    },
+    beginAttack(e) { e.solidT = awake() ? PHASE.sharpSolid : PHASE.solid; e.incorporeal = false; return false; },
+    intangible(e, g, kind) { return e.incorporeal && kind !== 'kick' && kind !== 'smash' && kind !== 'burst'; },
+    onHit(e, g, kind) { if (kind === 'kick' || kind === 'smash') { e.solidT = awake() ? PHASE.sharpSolid : PHASE.solid; e.incorporeal = false; } },
+  },
+
+  // Banshee – Klageschrei: jeder dritte Angriff ist ein Schrei auf Kopfhöhe, der durch den Block geht und Wut raubt
+  banshee: {
+    projectile(e, g, a) {
+      if (e.attackN % WAIL.every) return;
+      const sharp = awake();
+      a.kind = 'wail'; a.unblockable = true;
+      a.drain = sharp ? WAIL.sharpRage : WAIL.rage; a.daze = sharp ? WAIL.daze : 0;
+      a.vx *= WAIL.speed; a.vy = 0;
+      a.dmg = Math.max(1, Math.round(e.dmg * 0.6));
+    },
+  },
+
+  // Totengräber – Grube: jeder dritte Hieb reißt vor ihm ein offenes Grab auf (verschärft: links und rechts)
+  gravedigger: {
+    beginAttack(e, g) {
+      if (e.attackN % PIT.every) return false;
+      const xs = awake() ? [e.x - PIT.off, e.x + PIT.off] : [e.x + e.facing * PIT.off];
+      for (const x of xs) {
+        const cx = clamp(x, Arena.l + 40, Arena.r - 40);
+        g.hazards.push({ kind: 'grave', x: cx, t: 0, life: PIT.life, src: e.type });
+        fxBurst(g, cx, GROUND_Y, { n: 14, jx: 22, colors: ['#5a4a3a', '#3a2a20', '#7a6a50'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 220], life: [0.3, 0.6], size: [1.5, 3], grav: 700 });
+      }
+      Sfx.stomp();
+      return false;      // der Hieb selbst trifft wie gewohnt
+    },
+  },
+
+  /* ---------------- Pestdorf (Zerbrochene Reiche) ---------------- */
+  // Pestratte – Pestbiss: jeder Treffer verursacht Fäulnis (verschärft: sie kommen paarweise, spawnEnemy in js/game.js)
+  plaguerat: {
+    attackEnd(e, g, res) { if (res === 'hit') blightPlayer(g, BLIGHT.t, e.type); },
+  },
+
+  // Pestbüttel – Barrikade: stellt alle 10 s eine Bohlenbarrikade neben sich, die Geschosse und Gegner aufhält; ein Tritt zerschlägt sie
+  warden: {
+    think(e, g, p, dist) {
+      if (dist < 120 || dist > 640 || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || e.wardT > 0) return false;
+      if (g.hazards.some((h) => h.kind === 'barricade' && !h.dead && h.owner === e)) return false;
+      e.state = 'plant'; e.t = 0.5; e.vx = 0;
+      e.traitT = WALL.every;
+      Sfx.bash();
+      return true;
+    },
+    state(e, g, dt, p, dist, dir) {
+      e.vx = 0; e.facing = dir;
+      e.t -= dt;
+      if (e.t > 0) return;
+      const x = clamp(e.x + dir * WALL.off, Arena.l + 30, Arena.r - 30);
+      if (Math.abs(p.x - x) > p.w / 2 + WALL.w) {
+        g.hazards.push({ kind: 'barricade', x, t: 0, life: WALL.life, hp: awake() ? WALL.sharpHp : WALL.hp, hpMax: awake() ? WALL.sharpHp : WALL.hp, owner: e });
+        // Belagerung im Pestdorf: eine zweite Barrikade auf der anderen Seite
+        if (hasEvent(g, 'siege')) g.hazards.push({ kind: 'barricade', x: clamp(e.x - dir * WALL.off, Arena.l + 30, Arena.r - 30), t: 0, life: WALL.life, hp: awake() ? WALL.sharpHp : WALL.hp, hpMax: awake() ? WALL.sharpHp : WALL.hp, owner: e });
+        dust(g, x, 6);
+        addShake(g, 3);
+        Sfx.kickHit();
+      }
+      e.state = 'recover'; e.t = 0.4;
+    },
+  },
+
+  // Pestdoktor – Miasma: jede dritte Phiole setzt eine Wolke frei, die dem Barbaren langsam folgt
+  plaguedoc: {
+    projectile(e, g, a) {
+      if (e.attackN % MIASMA.every) return;
+      makeLob(g, a, 'lobVial', 'miasma');
+      a.big = awake();
+    },
+  },
+
+  // Seuchenkoloss – Blähbauch: bei halbem Leben bläht er sich auf; ein Tritt lässt ihn davonrollen, sonst platzt er bei dir
+  colossus: {
+    update(e, g, dt) {
+      if (e.inBloat) { if (e.state !== 'roll') e.bloatT -= dt; return; }
+      if (e.dead || e.ghost || e.hp > e.maxHp * BLOAT.at || e.state === 'spawn') return;
+      e.inBloat = true; e.bloated = true;
+      e.bloatT = awake() ? BLOAT.sharpT : BLOAT.t;
+      e.state = 'bloat'; e.special = null; e.hasToken = false;
+      fxText(g, e.x, e.y - e.h - 40, tr('fx.bloat'), '#c8e05a', 16, 1.1);
+      Sfx.regen();
+    },
+    state(e, g, dt, p, dist, dir) {
+      if (e.state === 'bloat') {            // schwillt an und schleppt sich heran
+        e.facing = dir;
+        e.vx = dist > 40 ? dir * e.pace * 0.8 : 0;
+        if (Math.random() < dt * 16) fxBurst(g, e.x + rand(-e.w / 2, e.w / 2), e.y - rand(20, e.h), { n: 1, colors: ['#9ab04a', '#c8e05a'], spread: Math.PI * 2, speed: [10, 40], life: [0.4, 0.7], size: [1, 2.4], grav: -20, ground: false });
+        if (e.bloatT <= 0 || dist < 34) bloatBurst(g, e);
+      } else if (e.state === 'roll') {      // getreten: rollt davon und platzt bei den Gegnern
+        e.t -= dt;
+        e.vx = e.rollDir * BLOAT.roll;
+        if (Math.random() < dt * 30) dust(g, e.x - e.rollDir * 20, 2);
+        const hit = g.enemies.some((o) => o !== e && !o.dead && !o.ghost && Math.abs(o.x - e.x) < (o.w + e.w) / 2);
+        if (e.t <= 0 || hit || e.x <= Arena.l + 30 || e.x >= Arena.r - 30) bloatBurst(g, e);
+      }
+    },
+    // aufgebläht halten ihn Hiebe nicht auf; ein Tritt lässt ihn davonrollen
+    onHit(e, g, kind) {
+      if (!e.inBloat || e.burst || e.dead || e.state === 'roll') return;
+      if (kind !== 'kick') { e.state = 'bloat'; return; }
+      e.state = 'roll'; e.t = BLOAT.rollT; e.shrugged = false;
+      e.rollDir = e.x >= g.player.x ? 1 : -1;
+      fxText(g, e.x, e.y - e.h - 30, tr('fx.rolled'), '#ffb35a', 15, 0.9);
+    },
+    onDeath(e, g) { if (e.bloated && !e.burst) bloatBurst(g, e); },
   },
 };

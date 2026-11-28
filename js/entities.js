@@ -85,6 +85,7 @@ class Player {
     // Gegner-Eigenheiten (js/traits.js)
     this.slowT = 0;            // Netz der Riesenspinne: langsamer, keine Rolle
     this.dot = null;           // Gift oder Brand: { kind, t, dps, acc, shown }
+    this.blight = null;        // Fäulnis (Pestdorf): { t, acc, shown, src } – neben Gift und Brand, halbiert die Heilung
     this.shade = null;         // Schattenfluch des Schattens von Vesh'kar: { n, t, pop } (shadeMark in js/shadow.js)
     this.rageLv = 0;           // Raserei (Rhazka): zuletzt angezeigte Stufe
   }
@@ -128,6 +129,31 @@ class Player {
       d.shown = 0;
     }
     if (d.t <= 0) this.dot = null;
+  }
+
+  // Fäulnis: 1 Schaden/s (Salamanderhaut: weniger), neben dem Scheiterhaufen brennt sie aus (js/arena.js)
+  updateBlight(dt, g) {
+    const d = this.blight;
+    if (!d) return;
+    if (Dev.god) { this.blight = null; return; }
+    d.t -= dt;
+    d.acc += BLIGHT.dps * this.mods.dotTaken * dt;
+    if (Math.random() < dt * 5) fxBurst(g, this.x + rand(-12, 12), this.y - rand(10, 70), { n: 1, colors: ['#9ab04a', '#c8e05a', '#5a7a2a'], angle: -Math.PI / 2, spread: 0.5, speed: [10, 40], life: [0.4, 0.8], size: [1, 2], grav: -30, ground: false });
+    if (d.acc >= 1) {
+      const n = Math.floor(d.acc);
+      d.acc -= n;
+      Stats.hurt(Math.min(n, this.hp));
+      this.hp -= n; d.shown += n;
+      if (d.src) g.lastFoe = d.src;
+      this.calmT = 0;
+      g.waveDamaged = true;
+      if (this.hp <= 0 && !cheatDeath(g)) { playerDie(g); this.blight = null; return; }
+    }
+    if (d.shown >= 3 || (d.t <= 0 && d.shown > 0)) {
+      fxText(g, this.x, this.y - 96, '−' + fmtInt(d.shown), '#c8e05a', 13, 0.6);
+      d.shown = 0;
+    }
+    if (d.t <= 0) this.blight = null;
   }
 
   get bodyH() { return this.crouching || this.dodge ? PLAYER.crouchH : PLAYER.h; }
@@ -208,10 +234,12 @@ class Player {
       this.rageLv = lv;
     }
     this.calmT += dt;
+    if (this.holdCd > 0) this.holdCd -= dt;   // Festhalten (Grube, Geisterhand): Schutz vor dem nächsten
     if (!this.dead) this.updateDot(dt, g);
+    if (!this.dead) this.updateBlight(dt, g);
     // Trollblut: nach 3 s ohne Treffer langsame Heilung, in ganzen Punkten (eine Zahl je 5 Leben)
     if (this.mods.regen > 0 && !this.dead && this.calmT >= 3 && this.hp < this.maxHp) {
-      this.regenAcc += this.mods.regen * dt;
+      this.regenAcc += this.mods.regen * healMul(this) * dt;   // Fäulnis: halbe Heilung
       if (this.regenAcc >= 1) {
         const n = Math.floor(this.regenAcc);
         this.regenAcc -= n;
@@ -369,8 +397,11 @@ class Player {
     const wasAir = !this.onGround;
     const sm = this.smash;
     if (!(sm && sm.phase === 'hang')) this.vy += PLAYER.gravity * dt;   // im Schweben hält er inne
+    const x0 = this.x;
     this.x += (this.vx + this.kbVx) * dt;
     this.y += this.vy * dt;
+    // Barrikade des Pestbüttels: am Boden eine Wand – darüber springen oder sie zertreten
+    if (g && g.hazards.length && this.y > GROUND_Y - WALL.h) this.x = barrierStop(g, x0, this.x, this.w / 2);
     this.kbVx *= Math.max(0, 1 - 9 * dt);
     if (this.y >= GROUND_Y) {
       this.y = GROUND_Y; this.vy = 0; this.onGround = true;
@@ -656,6 +687,7 @@ class Enemy {
 
   shieldUp(p) {
     if (!this.T.shield || this.shieldBroken > 0 || this.pilgrim) return false;   // Blutpilger tragen keinen Schild
+    if (this.incorporeal) return false;      // Geisterritter: körperlos gleitet der Hieb auch durch den Schild
     if (this.state === 'windup' || this.state === 'attack' || this.state === 'recover') return false;
     const toPlayer = p.x >= this.x ? 1 : -1;
     return toPlayer === this.facing;
@@ -865,10 +897,13 @@ class Enemy {
     // Treibsand und Bannkreis verrechnet – im Bannkreis nie langsamer als dessen eigener Faktor (≥ WARD.slow)
     let slowK = (this.mireT > 0 ? this.mireK : 1) * (this.wardT > 0 ? this.wardK : 1);
     if (this.wardT > 0) slowK = Math.max(slowK, Math.min(this.wardK, WARD.slow));
+    const x0 = this.x;
     this.x += (this.vx * slowK + this.kbVx) * dt;
     this.y += this.vy * dt;
     this.kbVx *= Math.max(0, 1 - 8 * dt);
     if (this.y >= GROUND_Y) { this.y = GROUND_Y; this.vy = 0; }
+    // Barrikaden des Pestbüttels: am Boden kommt niemand durch (ein Sprung darüber schon)
+    if (g.hazards.length && this.y > GROUND_Y - WALL.h && !this.incorporeal) this.x = barrierStop(g, x0, this.x, this.w / 2);
     this.x = clamp(this.x, Arena.l + 20, Arena.r - 20);
   }
 
@@ -1066,7 +1101,7 @@ function updateJostle(g, dt) {
     const side = e.x >= p.x ? 1 : -1, de = Math.abs(e.x - p.x);
     let b = null;      // der Verbündete direkt vor ihm
     for (const o of mob) {
-      if (o === e || (o.x >= p.x ? 1 : -1) !== side) continue;
+      if (o === e || o.incorporeal || (o.x >= p.x ? 1 : -1) !== side) continue;   // durch den Geisterritter läuft man hindurch
       const d = de - Math.abs(o.x - p.x);
       if (d <= 0 || d >= (e.w + o.w) / 2 + MOB.gap + 4) continue;
       if (o.state === 'move' && o.pressing && o.pace >= e.pace * 0.8) continue;   // läuft selbst zügig vor

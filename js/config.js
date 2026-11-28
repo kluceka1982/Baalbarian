@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.0'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.1'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -461,6 +461,58 @@ const ENEMY_TYPES = {
     hp: 175, dmg: 32, speed: 62, w: 70, h: 120, reach: 110,
     windup: 0.58, active: 0.15, recover: 1.0, score: 500, kbResist: 0.28, armor: true,
     blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
+  },
+
+  /* ---- Krähenfriedhof (Zerbrochene Reiche, v0.9.1) ---- */
+  gravehound: {
+    role: 'lunger', walkFps: 12,
+    hp: 36, dmg: 9, speed: 176, w: 40, h: 50, reach: 48,
+    windup: 0.34, active: 0.22, recover: 0.55, score: 160, kbResist: 0.95,
+    blood: ['#4a4a5a', '#6a6a7a', '#2a2a36'],
+  },
+  phantom: {
+    role: 'guard', walkFps: 5, shieldSprite: 'shieldgrave', trail: '160,240,220',
+    hp: 50, dmg: 13, speed: 90, w: 40, h: 80, reach: 62,
+    windup: 0.44, active: 0.12, recover: 0.7, score: 210, kbResist: 0.85, shield: true,
+    blood: ['#8affd8', '#4ac0b0', '#2a6a6a'],
+  },
+  banshee: {
+    role: 'ranged', walkFps: 6, proj: 'soul',
+    hp: 32, dmg: 10, speed: 95, w: 32, h: 74, reach: 0,
+    windup: 0.65, active: 0.1, recover: 1.2, score: 190, kbResist: 1.1, ranged: true, preferDist: 380,
+    blood: ['#c8d8e8', '#8a9ab0', '#4a5a6a'],
+  },
+  gravedigger: {
+    role: 'heavy', walkFps: 5, trail: '210,200,170',
+    hp: 140, dmg: 25, speed: 55, w: 64, h: 104, reach: 100,
+    windup: 0.62, active: 0.15, recover: 1.0, score: 380, kbResist: 0.3, armor: true,
+    blood: ['#5a4a3a', '#3a2a20', '#1e140e'],
+  },
+
+  /* ---- Pestdorf (Zerbrochene Reiche, v0.9.1) ---- */
+  plaguerat: {
+    role: 'lunger', walkFps: 14,
+    hp: 28, dmg: 8, speed: 196, w: 34, h: 44, reach: 42,
+    windup: 0.3, active: 0.2, recover: 0.5, score: 140, kbResist: 1.1,
+    blood: ['#5a6a2a', '#8a9a3a', '#2a3414'],
+  },
+  warden: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shieldplague', trail: '210,220,150',
+    hp: 60, dmg: 14, speed: 88, w: 42, h: 80, reach: 62,
+    windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.8, shield: true,
+    blood: ['#6a1a1a', '#9a2a1a', '#3a0a0a'],
+  },
+  plaguedoc: {
+    role: 'ranged', walkFps: 6, proj: 'vial',
+    hp: 36, dmg: 11, speed: 90, w: 32, h: 76, reach: 0,
+    windup: 0.65, active: 0.1, recover: 1.2, score: 200, kbResist: 1.1, ranged: true, preferDist: 380,
+    blood: ['#7a9a3a', '#5a7a2a', '#2a3414'],
+  },
+  colossus: {
+    role: 'heavy', walkFps: 4, trail: '190,220,120',
+    hp: 150, dmg: 26, speed: 50, w: 70, h: 108, reach: 100,
+    windup: 0.64, active: 0.15, recover: 1.0, score: 400, kbResist: 0.28, armor: true,
+    blood: ['#7a9a3a', '#5a7a2a', '#2a3a14'],
   },
 
   /* ---- Baals Traum (Albtraum): der Schattenbarbar, ein Abbild des gewählten Barbaren (js/shadow.js) ----

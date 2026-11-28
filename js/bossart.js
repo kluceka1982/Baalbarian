@@ -908,12 +908,204 @@ function makeBossArt(H) {
     }
   }
 
+  /* =========================================================
+     Azhul, der Gruftkönig (Krähenfriedhof, v0.9.1)
+     ========================================================= */
+  const AZ = { armor: '#3a4448', armorLt: '#5a666a', armorDk: '#20282c', cloth: '#22302e', clothLt: '#34463e',
+    bone: '#d8d4c4', boneDk: '#9a9488', soul: '#8affd8', soulLt: '#e0fff8', blade: '#b8c8cc', bladeDk: '#6a7a80',
+    stone: '#2a3036', stoneLt: '#4a5258', stoneDk: '#161a1e', rust: '#5a3a2a' };
+  // Hand und Klingenwinkel je Haltung (lokal, Blick nach rechts)
+  const AZ_POSE = {
+    walk: [36, -82, 0.95], recover: [52, -62, 1.2], comboWind: [-12, -152, -2.2], combo: [62, -92, 0.25],
+    thrustWind: [22, -66, 1.57], leapWind: [-8, -142, -2.0], leap: [30, -150, -1.2], scytheWind: [-34, -58, 2.8], scythe: [72, -30, 0.08],
+  };
+
+  function azhulBody(c, b, t) {
+    const s = b.seq;
+    if (s && (s.stage === 'fly' || s.stage === 'down')) return;    // der Körper liegt verlassen – nur die Seele zählt
+    const fall = s && s.stage === 'fall' ? 1 - s.t / 0.55 : 0;
+    const rise = s && s.stage === 'rise' ? clamp(s.t / AZHUL.riseT, 0, 1) : 0;
+    const sink = b.dead ? Math.min(70, b.dieT * b.dieT * 14) : fall * 30 + rise * 150;
+    c.save();
+    if (rise > 0) { c.beginPath(); c.rect(b.x - 200, G - 400, 400, 400); c.clip(); }
+    c.translate(b.x + shakeOf(b), G + (b.y || 0) + sink);
+    c.scale(b.facing, 1);
+    if (b.dead) c.rotate(Math.min(1.2, b.dieT * 0.8) * -0.8);
+    else if (fall > 0) c.rotate(-0.4 * fall);
+    const a = b.seqStun ? 'recover' : b.act;
+    const crouch = a === 'leapWind' || a === 'scytheWind' ? 12 : 0;
+    const walk = a === 'walk' ? Math.sin((b.walkT || 0) * 6) : 0;
+    const hip = -78 + crouch;
+    // Beine in Beinschienen
+    for (const [ox, sgn, col] of [[-10, -1, AZ.armorDk], [10, 1, AZ.armor]]) {
+      const sw = walk * sgn * 10;
+      limb(c, col, 15, [ox, hip, ox + 6 + sw * 0.5, hip * 0.5 + crouch * 0.5, ox + sw, -6]);
+      rect(c, AZ.armorDk, ox + sw - 9, -8, 22, 8);
+    }
+    // hinterer Arm
+    limb(c, AZ.armorDk, 13, [-22, -128 + crouch, -34, -96 + crouch, -28, -64 + crouch]);
+    // Rumpf: zerfetzter Wappenrock über dem Panzer
+    poly(c, AZ.armorDk, [-26, hip, 24, hip, 34, -130 + crouch, -30, -130 + crouch]);
+    poly(c, AZ.armor, [-10, hip, 24, hip, 34, -130 + crouch, -6, -130 + crouch]);
+    rect(c, AZ.armorLt, 22, -128 + crouch, 10, 40);
+    poly(c, AZ.cloth, [-20, -104 + crouch, 18, -104 + crouch, 20, hip + 30, 6, hip + 18, -4, hip + 34, -18, hip + 22]);
+    poly(c, AZ.clothLt, [0, -104 + crouch, 18, -104 + crouch, 20, hip + 30, 6, hip + 18]);
+    // Schulterstücke
+    oval(c, AZ.armorDk, -22, -128 + crouch, 16, 10);
+    oval(c, AZ.armorLt, 26, -130 + crouch, 18, 11);
+    // Kopf: Totenschädel unter einer zerbrochenen Krone
+    c.save(); c.translate(8, -148 + crouch);
+    oval(c, AZ.boneDk, 0, 0, 15, 16);
+    oval(c, AZ.bone, 3, -2, 12, 13);
+    rect(c, AZ.boneDk, -6, 8, 18, 8);
+    for (let k = 0; k < 4; k++) rect(c, '#0a0c0e', -4 + k * 4, 10, 2, 5);
+    oval(c, '#0a0c0e', -1, -2, 4, 5); oval(c, '#0a0c0e', 8, -2, 4, 5);
+    const eye = b.dead ? '#2a4a44' : AZ.soul;
+    rect(c, eye, -2, -3, 3, 3); rect(c, eye, 7, -3, 3, 3);
+    rect(c, AZ.rust, -14, -18, 30, 5);
+    for (const kx of [-12, -4, 4, 12]) poly(c, AZ.rust, [kx - 3, -18, kx + 3, -18, kx, -28 - (kx === 4 ? 0 : 4)]);
+    c.restore();
+    // vorderer Arm mit dem Zweihänder
+    const P = AZ_POSE[a] || AZ_POSE.walk;
+    const sh = [20, -124 + crouch], hand = [P[0], P[1] + crouch], ang = P[2];
+    const el = [mix(sh[0], hand[0], 0.5) + 8, mix(sh[1], hand[1], 0.5) + 8];
+    limb(c, AZ.armor, 13, [sh[0], sh[1], el[0], el[1], hand[0], hand[1]]);
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    limb(c, AZ.rust, 5, [hand[0] - dx * 10, hand[1] - dy * 10, hand[0] + dx * 8, hand[1] + dy * 8]);
+    limb(c, AZ.armorDk, 4, [hand[0] + dx * 8 - dy * 12, hand[1] + dy * 8 + dx * 12, hand[0] + dx * 8 + dy * 12, hand[1] + dy * 8 - dx * 12]);
+    limb(c, AZ.bladeDk, 9, [hand[0] + dx * 10, hand[1] + dy * 10, hand[0] + dx * 96, hand[1] + dy * 96]);
+    limb(c, AZ.blade, 4, [hand[0] + dx * 12, hand[1] + dy * 12 - 1, hand[0] + dx * 100, hand[1] + dy * 100 - 1]);
+    oval(c, AZ.armorLt, hand[0], hand[1], 7, 7);
+    c.restore();
+  }
+
+  // Sarkophage hinten in der Arena (immer da); im Seelenflug die gestrichelte Bahn zum Zielsarg
+  function azhulBack(c, b, t) {
+    const s = b.seq;
+    for (const cf of b.coffins) {
+      const x = cf.x, W = AZHUL.coffinW, H = AZHUL.coffinH;
+      if (cf.glow) glow(c, L().spiritGlow, x, G - H / 2, 200, 200, 0.6 + 0.3 * Math.sin(t * 9));
+      rect(c, AZ.stoneDk, x - W / 2 - 2, G - H, W + 4, H);
+      rect(c, AZ.stone, x - W / 2, G - H + 2, W, H - 2);
+      rect(c, AZ.stoneLt, x + W / 2 - 8, G - H + 2, 6, H - 2);
+      rect(c, AZ.stoneDk, x - W / 2, G - 12, W, 4);
+      if (cf.open) {
+        rect(c, '#060808', x - W / 2 + 6, G - H + 2, W - 12, 10);
+        if (cf.glow) rect(c, blinkOn(t, 6) ? AZ.soul : '#4ac0b0', x - W / 2 + 10, G - H + 4, W - 20, 4);
+        // Deckel lehnt daneben
+        c.save(); c.translate(x + W / 2 + 6, G); c.rotate(0.22);
+        rect(c, AZ.stoneDk, -6, -H - 10, 14, H + 10); rect(c, AZ.stoneLt, -4, -H - 8, 4, H + 6);
+        c.restore();
+      } else {
+        rect(c, AZ.stoneDk, x - W / 2 - 6, G - H - 10, W + 12, 12);
+        rect(c, AZ.stoneLt, x - W / 2 - 4, G - H - 10, W + 8, 4);
+        rect(c, '#0a0c0e', x - 2, G - H - 8, 4, 8);
+      }
+      // eingemeißeltes Kreuz
+      rect(c, AZ.stoneDk, x - 3, G - H + 18, 6, 30); rect(c, AZ.stoneDk, x - 12, G - H + 26, 24, 5);
+    }
+    if (s && s.stage === 'fly') {
+      const dash = (x0, y0, x1, y1, col) => {
+        const n = Math.max(2, Math.floor(Math.hypot(x1 - x0, y1 - y0) / 18));
+        for (let i = 0; i < n; i += 2) {
+          const q0 = i / n, q1 = Math.min(1, (i + 1) / n);
+          limb(c, col, 3, [mix(x0, x1, q0), mix(y0, y1, q0), mix(x0, x1, q1), mix(y0, y1, q1)]);
+        }
+      };
+      for (const cf of b.coffins) if (cf.glow) dash(s.x, s.y, cf.x, G - AZHUL.coffinH - 10, blinkOn(t, 6) ? AZ.soul : '#4ac0b0');
+    }
+  }
+
+  // die Seele: im Flug ein glimmender Schädel mit Schweif, nach dem Abprall ein liegender Schemen
+  function azhulFront(c, b, t) {
+    const s = b.seq;
+    if (!s || b.dead) return;
+    if (s.stage === 'fly') {
+      glow(c, L().spiritGlow, s.x, s.y, 120, 120, 0.9);
+      oval(c, AZ.soul, s.x, s.y, 12, 13);
+      oval(c, AZ.soulLt, s.x + 2, s.y - 2, 8, 8);
+      rect(c, '#0a3a34', s.x - 5, s.y - 2, 3, 4); rect(c, '#0a3a34', s.x + 3, s.y - 2, 3, 4);
+    } else if (s.stage === 'down') {
+      glow(c, L().spiritGlow, s.x, G - 20, 140, 60, 0.5 + 0.2 * Math.sin(t * 6));
+      c.save(); c.globalAlpha = 0.85;
+      oval(c, AZ.soul, s.x, G - 12, 34, 11);
+      oval(c, AZ.soulLt, s.x + 18, G - 18, 11, 10);
+      rect(c, '#0a3a34', s.x + 14, G - 20, 3, 3); rect(c, '#0a3a34', s.x + 21, G - 20, 3, 3);
+      c.restore();
+    } else if (s.stage === 'fall') {
+      glow(c, L().spiritGlow, b.x, G - 110, 120, 120, (1 - s.t / 0.55) * 0.8);
+    }
+  }
+
+  /* =========================================================
+     Der Rattenkönig (Pestdorf, v0.9.1)
+     ========================================================= */
+  const RK = { fur: ['#4a3e32', '#5a4a3a', '#3a3028', '#6a5a46'], belly: '#7a6a50', tail: '#b87a72', eye: '#c8ff4a',
+    bone: '#d8d0b0', boneDk: '#9a9070', mask: '#c8b890', maskDk: '#8a7a5a', dark: '#1a1410' };
+  const ratDot = (c, x, y, s, col, face, t, i) => {
+    oval(c, col, x, y, 7 * s, 4.5 * s);
+    oval(c, col, x + face * 6 * s, y - 1 * s, 3.5 * s, 3 * s);
+    limb(c, RK.tail, Math.max(1, 1.5 * s), [x - face * 6 * s, y, x - face * 12 * s, y + Math.sin(t * 9 + i) * 3 * s]);
+    rect(c, RK.eye, x + face * 7 * s, y - 2 * s, 1.5, 1.5);
+  };
+
+  function ratKingBody(c, b, t) {
+    const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
+    b.kings.forEach((k, ki) => {
+      const W = RATKING.w * k.k, H = RATKING.h * k.k;
+      c.save();
+      c.translate(k.x + shakeOf(b), G + sink);
+      c.scale(k.facing, 1);
+      if (k.act === 'roll') c.rotate(((k.x * 0.03) % (Math.PI * 2)) * k.rollDir);
+      const breathe = 1 + 0.03 * Math.sin(t * 3 + ki);
+      const lean = k.act === 'bite' ? 10 : k.act === 'biteWind' ? -6 : 0;
+      // der Knoten: dunkler Hügel, darauf Dutzende Ratten
+      oval(c, RK.dark, lean * 0.5, -H * 0.45, W * 0.55 * breathe, H * 0.5);
+      for (let i = 0; i < 46; i++) {
+        const u = ((i * 37) % 100) / 100, v = ((i * 61) % 100) / 100;
+        const ax = (u - 0.5) * W * 0.95, ay = -H * (0.08 + v * 0.8);
+        const inside = (ax * ax) / (W * W * 0.3) + ((ay + H * 0.45) ** 2) / (H * H * 0.26) < 1;
+        if (!inside) continue;
+        const wig = Math.sin(t * 7 + i * 1.7) * 2;
+        ratDot(c, ax + lean * (1 - v) * 0.5 + wig, ay, 1.1 * k.k + 0.3, RK.fur[i % 4], i % 3 ? 1 : -1, t, i);
+      }
+      // verwachsene Schwänze unten
+      for (let i = 0; i < 7; i++) limb(c, RK.tail, 2, [(i - 3) * W * 0.12, -4, (i - 3) * W * 0.16 + Math.sin(t * 4 + i) * 6, 4]);
+      // Pestdoktormaske als Gesicht, darüber eine Krone aus Knochen
+      c.save(); c.translate(W * 0.18 + lean, -H * 0.62);
+      oval(c, RK.maskDk, 0, 0, 16 * k.k + 4, 15 * k.k + 4);
+      oval(c, RK.mask, 2, -2, 13 * k.k + 3, 12 * k.k + 3);
+      poly(c, RK.maskDk, [10, -4, 44 * k.k + 6, 8, 10, 12]);
+      poly(c, RK.mask, [10, -3, 40 * k.k + 6, 7, 10, 6]);
+      const eye = b.dead ? '#3a4a1a' : RK.eye;
+      oval(c, '#0a0806', -2, -4, 5, 5); oval(c, eye, -2, -4, 2.5, 2.5);
+      oval(c, '#0a0806', 8, -4, 4, 4); oval(c, eye, 8, -4, 2, 2);
+      c.restore();
+      c.save(); c.translate(lean * 0.6, -H * 0.94);
+      rect(c, RK.boneDk, -22 * k.k, 0, 44 * k.k, 6);
+      for (let i = 0; i < 5; i++) {
+        const x = (-18 + i * 9) * k.k;
+        poly(c, RK.bone, [x - 3, 0, x + 3, 0, x, -12 - (i % 2) * 6]);
+      }
+      c.restore();
+      c.restore();
+    });
+  }
+
+  // abgeschlagene Ratten am Boden: kriechen zum König zurück
+  function ratKingFront(c, b, t) {
+    if (b.dead) return;
+    b.rats.forEach((r, i) => ratDot(c, r.x, r.air ? r.y - 4 : G - 4, 1, RK.fur[i % 4], r.face || 1, t, i));
+  }
+
   /* ---------------- Verteiler ---------------- */
   const ART = {
     ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
     forest: { body: queenBody, back: queenBack, front: queenFront, sprite: queenSprite, portrait: queenPortrait },
     swamp: { body: hydraBody, front: hydraFront, over: hydraOver, portrait: hydraPortrait },
     cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait },
+    graveyard: { body: azhulBody, back: azhulBack, front: azhulFront },
+    blight: { body: ratKingBody, front: ratKingFront },
     hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };
 
@@ -999,6 +1191,20 @@ function makeBossArt(H) {
       case 'echo': {        // Echo (Entfesselt): geisterhafter Warnkreis in der Farbe des Herkunftsbosses
         const q = clamp(h.t / BOSS_WAKE.echoWarn, 0, 1);
         outlineRing(c, h.x, G, 50, ECHO_COL[h.echo] || '#ffffff', q, !!blink || q > 0.7);
+        break;
+      }
+      case 'ghosthand': {   // Grabesstoß / Echo Azhuls: Warnkreis, dann krallen Geisterhände aus dem Boden
+        if (h.t < 0) break;
+        const q = clamp(h.t / h.warn, 0, 1);
+        if (!h.done) { outlineRing(c, h.x, G, 32, '#8affd8', q, !!blink || q > 0.7); break; }
+        if (warnOnly) break;
+        const k = clamp((h.t - h.warn) / 0.25, 0, 1) * clamp((h.warn + 0.6 - h.t) / 0.25, 0, 1);
+        glow(c, L().spiritGlow, h.x, G - 30, 120, 90, 0.8 * k);
+        for (const [dx, a] of [[-14, -0.3], [0, 0], [14, 0.3]]) {
+          const hx = h.x + dx, top = G - 46 * k;
+          limb(c, '#4ac0b0', 6, [hx, G, hx + a * 20, top]);
+          for (let f = -1; f <= 1; f++) limb(c, '#c8fff0', 2, [hx + a * 20, top, hx + a * 20 + f * 5, top - 8 * k]);
+        }
         break;
       }
       case 'rubble': {

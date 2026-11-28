@@ -88,9 +88,12 @@ function playerAttack(g, p, a) {
   if (a.type === 'kick' && g.ashes.length) douseAshes(g, box.x - ASH.kick / 2, box.x + box.w + ASH.kick / 2);
   // Arena-Objekte (js/arena.js): der Tritt wirft Säulen um und lässt Pulverfässer rollen
   if (a.type === 'kick') propKick(g, box, dir, a);
+  // Barrikade des Pestbüttels: ein Tritt zerschlägt sie (verschärft: zwei)
+  if (a.type === 'kick' && !a.walled && breakBarricades(g, box.x, box.x + box.w)) { a.walled = true; landed = true; }
 
   // Boss (js/bosses.js): Trefferzonen, dazu tritt der Tritt Geschosse zurück
   if (g.boss) {
+    if (g.boss.D.strike && g.boss.mode === 'fight') g.boss.D.strike(g.boss, g, p, a, box);   // Rattenkönig: Ratten am Boden
     if (bossStrike(g, p, a, box) === 'hit') { p.gainEnergy(a.cfg.energy); landed = true; }
     if (a.type === 'kick') bossKick(g, p, a, box);
   }
@@ -183,6 +186,17 @@ function bossHex(g, b, part, dir) {
 }
 
 function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
+  // Körperlos (Geisterritter): Hiebe, Wirbel und Fluchbruch gleiten durch ihn hindurch – kein Schaden, kein Mal, keine Blutung
+  const tt0 = trait(e);
+  if (tt0 && tt0.intangible && tt0.intangible(e, g, kind)) {
+    if (!(e.phasedT > g.runTime)) {
+      e.phasedT = g.runTime + 0.5;
+      fxText(g, e.x, e.y - e.h - 20, tr('fx.phased'), '#a8ffe8', 13, 0.7);
+      fxBurst(g, e.x, e.y - e.h * 0.55, { n: 8, jx: e.w / 3, jy: e.h / 3, colors: ['#a8ffe8', '#5ad0c0', '#e0fff8'], spread: Math.PI * 2, speed: [20, 70], life: [0.3, 0.6], size: [1, 2], grav: -30, add: true, ground: false });
+      Sfx.evade();
+    }
+    return;
+  }
   // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter (der Fluchbruch eines solchen Hiebs auch)
   const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl' || kind === 'hex') && pulseNow(g);
   if (pulse) dmg *= DREAM.pulseMul;
@@ -328,7 +342,7 @@ function killEnemy(g, e, how) {
   else p.gainEnergy(ENERGY.kill);
 
   if (e.wraith) wraithGold(g, e);            // Goldgeist (Zwischenfall): ein Goldregen
-  else if (!e.ashen) dropGold(g, e);         // Aschegänger zahlen kein Gold
+  else if (!e.ashen && !e.noGold) dropGold(g, e);   // Aschegänger und Glockenhunde zahlen kein Gold
   const tt = trait(e);
   if (tt && tt.onDeath) tt.onDeath(e, g);   // Feuerimp zerplatzt
   affixDo(e, 'onDeath', g);                  // Rachsüchtig
@@ -409,11 +423,12 @@ function drillStep(g, p, w) {
   }
   const box = { x: d > 0 ? p.x : p.x - p.w / 2 - 30, y: p.y - 80, w: p.w / 2 + 30, h: 80 };
   if (!why && g.props.some((o) => !o.dead && o.id === 'column' && o.state === 'stand' && Math.abs(o.x - front) < propW(o) / 2 + 4)) why = 'column';
+  if (!why && barrierAt(g, front)) why = 'column';   // Barrikade des Pestbüttels
   // Boss-Zonen: Stein (clang) und Vharogs Knochenschild von vorn (wall) halten den Bohrer auf
   if (!why && g.boss && g.boss.mode === 'fight') {
     for (const part of g.boss.parts()) {
       if (part.y + part.h < p.y - 80 || part.y > p.y || front < part.x - 4 || front > part.x + part.w + 4) continue;
-      if (part.clang || (part.wall && part.wall(g))) { why = 'foe'; break; }
+      if (part.clang || (part.wall && part.wall(g))) { if (part.drill) part.drill(g); why = 'foe'; break; }   // Azhuls Sargdeckel schlägt dabei zu
     }
   }
   if (g.props.length) propKick(g, box, d, w);       // Säule fällt (zählt als Tritt), Fass rollt voraus
@@ -492,6 +507,8 @@ function smashImpact(g, p) {
     Sfx.ward();
   }
   douseAshes(g, p.x - rad, p.x + rad);       // Aschenacht: der Aufprall löscht Aschehäufchen ringsum
+  breakBarricades(g, p.x - rad, p.x + rad, 2); // Barrikaden des Pestbüttels zerbersten
+  disperseMiasma(g, p.x, rad);               // Miasma des Pestdoktors verweht
   // Arena-Objekte: Säulen stürzen, Fässer rollen davon – beim Raubvogelsturz in Sturzrichtung
   propSmash(g, p, rad, S.dive && p.smash ? Math.sign(p.smash.vx || p.facing) || p.facing : 0);
   p.smashCd = p.smashCdMax;
@@ -710,7 +727,7 @@ function thornsBack(g, e, n) {
 // Heilung mit grüner Zahl und grün blinkender Lebensleiste (gedeckelt bei maxHp)
 function healPlayer(g, amount, size = 15, life = 1.0) {
   const p = g.player;
-  const n = Math.min(Math.round(amount), p.maxHp - p.hp);
+  const n = Math.min(Math.round(amount * healMul(p)), p.maxHp - p.hp);   // Fäulnis: halbe Heilung
   if (n <= 0 || p.dead) return 0;
   p.hp += n;
   p.healFlash = 0.35;

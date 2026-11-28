@@ -2340,6 +2340,339 @@ const SpriteGen = (() => {
   });
 
   /* =========================================================
+     Zerbrochene Reiche (v0.9.1): Krähenfriedhof und Pestdorf.
+     Auf den gewohnten Rollen-Posen (crawlerFrames, guardFrames,
+     casterFrames, heavyFrames) mit eigenen Rastern und Paletten.
+     ========================================================= */
+
+  /* --- Grabhund: Knochenhund mit fahlem Blick und Knochenschwanz --- */
+  PARTS.gravehound = {
+    body: { ax: 4, ay: 8, rows: [
+      '.....k.k.k........',
+      '....kGkGkGkkk.....',
+      '...kGgGgGgGGGkk...',
+      '..kgWgWgWgGGGGGk..',
+      '.kdgWdWdWgggGGGGk.',
+      '.kddWdWdWgggggGGk.',
+      'kDddddgdgggggggGk.',
+      'kDDdddddddgggggdk.',
+      '.kcccDdddddddddk..',
+      '.kcCccccCckkkkk...',
+      '..kcCck.kCck......',
+      '..kkkk...kkk......',
+    ] },
+    headClosed: { ax: 1, ay: 5, rows: [
+      '.k..k........',
+      'kGkkGk.......',
+      'kgWWWWkk.....',
+      'kgWkeWWWkkkk.',
+      'kdgWWWWWWWWWk',
+      'kDdgwwwwwwWkk',
+      '.kDdWkWkWkk..',
+      '..kkkkkkkk...',
+    ] },
+    headOpen: { ax: 1, ay: 5, rows: [
+      '.k..k........',
+      'kGkkGk.......',
+      'kgWWWWkk.....',
+      'kgWkeWWWkkkk.',
+      'kdgWWWWWWWWWk',
+      'kDdgwwWkWkWkk',
+      'kDdRRRRRRRk..',
+      '.kDdWkWkWk...',
+      '..kkkkkkk....',
+    ] },
+  };
+  const GRAVEHOUND = {
+    body: PARTS.gravehound.body, headClosed: PARTS.gravehound.headClosed, headOpen: PARTS.gravehound.headOpen,
+    l1: 5, l2: 6, legR: [2.2, 1.6], arm: 1.9, claws: true,
+    behind: (G, c) => tail(G, c.hip, [[-3, -3], [-8, -5 - (c.o.flap || 0)], [-12, -3 - (c.o.flap || 0) * 2], [-15, 0]], 1.5, ['W', 'w', 'w']),
+  };
+
+  /* --- Pestratte: gebückter Rattenmensch mit nacktem Schwanz --- */
+  PARTS.plaguerat = {
+    body: { ax: 4, ay: 7, rows: [
+      '......kkkk......',
+      '....kkGGGGkk....',
+      '...kGGgGgGGGk...',
+      '..kgGgggggGGGk..',
+      '.kdgggggggggGk..',
+      '.kDdddgdggggGk..',
+      '.kDDddddddggk...',
+      '.kcccccccckk....',
+      '.kcCcCcCck......',
+      '..kkkkkkk.......',
+    ] },
+    headClosed: { ax: 3, ay: 5, rows: [
+      '.kk...........',
+      'kGGk.kkk......',
+      'kgGkkGGGkk....',
+      '.kkGGGeGGGk...',
+      '..kgGGGGGGGkk.',
+      '..kdggggggGGRk',
+      '...kdgWWkkkkk.',
+      '....kkkk......',
+    ] },
+    headOpen: { ax: 3, ay: 5, rows: [
+      '.kk...........',
+      'kGGk.kkk......',
+      'kgGkkGGGkk....',
+      '.kkGGGeGGGk...',
+      '..kgGGGGGGGkk.',
+      '..kdgggggWkRk.',
+      '...kdRRRRRk...',
+      '...kdWWkkk....',
+      '....kkkk......',
+    ] },
+  };
+  const PLAGUERAT = {
+    body: PARTS.plaguerat.body, headClosed: PARTS.plaguerat.headClosed, headOpen: PARTS.plaguerat.headOpen,
+    l1: 4, l2: 5, legR: [1.8, 1.3], arm: 1.5, claws: true,
+    behind: (G, c) => tail(G, c.hip, [[-3, -2], [-8, 0], [-13, -1 - (c.o.flap || 0)], [-17, -3 - (c.o.flap || 0)], [-20, -6]], 1.3, ['P', 'p', 'p']),
+  };
+
+  /* --- Geisterritter: Helm mit leeren, glühenden Augen, Geisterklinge, Grabplatte als Schild --- */
+  PARTS.phantom = {
+    head: { ax: 6, ay: 11, rows: [
+      '....kkkkk.....',
+      '...kMMMmmk....',
+      '..kMMMMmmmk...',
+      '..kMmmmmmmk...',
+      '..kMkkkkkmk...',
+      '..kMkekekmk...',
+      '..kMkkkkkmk...',
+      '..kMmmmmmmk...',
+      '..kmMmMmmk....',
+      '...kmmmmk.....',
+      '..kRRrrrrRk...',
+      '.kRRrrrrrrRk..',
+    ] },
+  };
+  function ghostSword(G, sh, wa) {
+    const hand = weaponArm(G, sh, wa);
+    const ha = wa - 0.2, dx = Math.cos(ha), dy = Math.sin(ha), nx = -dy, ny = dx;
+    chain(G, [[add(hand, [-dx * 2, -dy * 2]), add(hand, [dx * 2, dy * 2]), 0.8, ['L', 'l', 'l']]]);
+    chain(G, [[add(hand, [dx * 2 - nx * 3, dy * 2 - ny * 3]), add(hand, [dx * 2 + nx * 3, dy * 2 + ny * 3]), 0.7, ['M', 'm', 'm']]]);
+    chain(G, [[add(hand, [dx * 3, dy * 3]), add(hand, [dx * 19, dy * 19]), 0.9, ['B', 'b', 'b']], [add(hand, [dx * 19, dy * 19]), add(hand, [dx * 21, dy * 21]), 0.5, ['B', 'b', 'b']]]);
+    chain(G, [[hand, hand, 1.5, ['r', 'q', 'q']]]);
+  }
+  const PHANTOM = { head: PARTS.phantom.head, weapon: ghostSword };
+  // Grabplatte: oben gerundet, eingemeißeltes Kreuz, unten Moos
+  PARTS.shieldgrave = shieldParts(rowsFrom(12, 24, (r, c) => {
+    const lo = [3, 2, 1][r] ?? 0, hi = [8, 9, 10][r] ?? 11;
+    if (c < lo || c > hi) return '.';
+    if (c === lo || c === hi || r === 0 || r === 23) return 'k';
+    if ((c === 5 || c === 6) && r >= 5 && r <= 15) return 'X';
+    if ((r === 8 || r === 9) && c >= 3 && c <= 8) return 'X';
+    if (r >= 19 && (c + r) % 3 === 0) return 'x';
+    return c >= 9 ? 'G' : c <= 2 ? 'z' : 'g';
+  }));
+
+  /* --- Pestbüttel: Kapuze und Ledermaske, Stachelkeule, Tür mit Pestkreuz als Schild --- */
+  PARTS.warden = {
+    head: { ax: 6, ay: 11, rows: [
+      '....kkkk......',
+      '...kRRrrk.....',
+      '..kRrrrrrk....',
+      '.kRrLLLLLrk...',
+      '.kRLLLLLLLk...',
+      'kRrLkeLLLLkk..',
+      'kRrLLLLLLLLLk.',
+      'kRrLlllLLkkk..',
+      'kRrLLlllLk....',
+      'kRrrLLllk.....',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+  function cudgel(G, sh, wa) {
+    const hand = weaponArm(G, sh, wa);
+    const ha = wa - 0.2, dx = Math.cos(ha), dy = Math.sin(ha);
+    chain(G, [[add(hand, [-dx * 2, -dy * 2]), add(hand, [dx * 12, dy * 12]), 1.0, ['L', 'l', 'l']]]);
+    const tip = add(hand, [dx * 14, dy * 14]);
+    blob(G, tip[0], tip[1], 3, 3, ['S', 's', 's']);
+    for (const a of [0, 1.6, 3.2, 4.7]) G.set(Math.round(tip[0] + Math.cos(ha + a) * 4), Math.round(tip[1] + Math.sin(ha + a) * 4), 'S');
+    chain(G, [[hand, hand, 1.5, ['r', 'q', 'q']]]);
+  }
+  const WARDEN = { head: PARTS.warden.head, weapon: cudgel };
+  // Haustür mit Pestkreuz: senkrechte Bohlen, zwei Eisenbänder
+  PARTS.shieldplague = shieldParts(rowsFrom(12, 26, (r, c) => {
+    if ((r === 0 || r === 25) && (c === 0 || c === 11)) return '.';
+    if (r === 0 || r === 25 || c === 0 || c === 11) return 'k';
+    if ((c === 5 || c === 6) && r >= 7 && r <= 18) return 'X';
+    if ((r === 11 || r === 12) && c >= 2 && c <= 9) return 'X';
+    if (r === 4 || r === 5 || r === 20 || r === 21) return c === 10 ? 'S' : 's';
+    return c % 4 === 0 ? 'z' : c % 4 === 1 ? 'M' : 'm';
+  }));
+
+  /* --- Banshee: Klagende mit weißem Haar und offenem Mund --- */
+  PARTS.banshee = {
+    head: { ax: 6, ay: 11, rows: [
+      '....kkkk......',
+      '...kYYYyk.....',
+      '..kYYyyyyk....',
+      '.kYyHHHHyyk...',
+      '.kYyHeHeHyk...',
+      'kYyyHHHHHyk...',
+      'kYyyHkkkHyk...',
+      'kYyyHkkkHyyk..',
+      'kYyyyHHHyyyk..',
+      'kYyyyyyyyyyk..',
+      '.kYyyRrrryyyk.',
+      'kYYyrrrrrrryyk',
+    ] },
+  };
+
+  /* --- Pestdoktor: Krempenhut und Schnabelmaske, Gehstock --- */
+  PARTS.plaguedoc = {
+    head: { ax: 6, ay: 11, rows: [
+      '..kkkkkkkk....',
+      '.kRRRRRRRRk...',
+      'kRRrrrrrrRRk..',
+      '.kkkRrrrkkk...',
+      '..kYYYYYYk....',
+      '..kYkeYYYYkk..',
+      '..kYYYYYYYYYk.',
+      '..kYyYYYyyyyk.',
+      '..kYyyYyykk...',
+      '...kYyyyk.....',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+
+  /* --- Totengräber: Kapuze, fahle Haut, Schaufel --- */
+  function shovel(G, hand, ang) {
+    const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
+    chain(G, [[P(-8, -3), P(-8, 3), 0.8, ['L', 'l', 'l']]]);
+    chain(G, [[P(-7), P(21), 1.1, ['L', 'l', 'l']]]);
+    chain(G, [[P(21), P(28), 3.8, ['M', 'm', 'n']], [P(28), P(31), 2.4, ['M', 'm', 'n']]]);
+    G.set(...P(26, -2), 'n'); G.set(...P(29, 1), 'W');
+  }
+  PARTS.gravedigger = {
+    head: { ax: 5, ay: 11, rows: [
+      '...kkkkkk...',
+      '..kIIIIIik..',
+      '.kIIiiiiijk.',
+      'kIIiSSSssijk',
+      'kIiSSSSSsijk',
+      'kIiSeSSesijk',
+      'kIiSSSSSstjk',
+      'kIisSSSsttjk',
+      'kIiksWWWkijk',
+      '.kiitttttjk.',
+      '..kjjjjjjk..',
+      '...kkkkkk...',
+    ] },
+    belt: PARTS.brute.belt,
+    boot: PARTS.brute.boot,
+    pauldron: null,
+  };
+  const GRAVEDIGGER = {
+    parts: PARTS.gravedigger, weapon: shovel,
+    behind: (G, hipY, lean) => {   // Laterne am Gürtel hinten
+      const x = lean - 13, y = hipY - 4;
+      chain(G, [[[x, y - 6], [x, y - 2], 0.5, ['i', 'i', 'i']]], false);
+      blob(G, x, y + 1, 2, 3, ['e', 'e', 'i']);
+    },
+  };
+
+  /* --- Seuchenkoloss: aufgedunsen, Beulen, Hackbeil --- */
+  PARTS.colossus = {
+    head: { ax: 5, ay: 11, rows: [
+      '..kkkkkkkk..',
+      '.kSSSSSSssk.',
+      'kSSsVsssssTk',
+      'kSssssVsstTk',
+      'kSskeSskestk',
+      'kSsssSSSsstk',
+      'kssVssSSsstk',
+      'kssskkkkkstk',
+      'kssskRRRkstk',
+      '.ksssssssTk.',
+      '..kTTTTTTk..',
+      '...kkkkkk...',
+    ] },
+    belt: PARTS.brute.belt,
+    boot: PARTS.troll.boot,
+    pauldron: null,
+  };
+  const COLOSSUS = {
+    parts: PARTS.colossus, weapon: cleaver, bootShade: { s: 't', t: 'T' },
+    behind: (G, hipY, lean) => {   // Beulen auf dem Rücken
+      for (const [dx, dy, r] of [[-12, -18, 2.2], [-10, -10, 1.6], [-13, -5, 1.4]]) blob(G, lean + dx, hipY + dy, r, r, ['V', 'V', 't']);
+    },
+  };
+
+  Object.assign(PAL, {
+    gravehound: {
+      k: '#0a0a0e', G: '#8a8a96', g: '#5e5e6a', d: '#3a3a46', D: '#22222c',
+      c: '#1a1a22', C: '#2a2a36', W: '#d8d4c4', w: '#9a9488', R: '#2a0e10', e: '#8affd8', E: '#ffffff',
+    },
+    plaguerat: {
+      k: '#0a0806', G: '#8a7a66', g: '#62564a', d: '#40382e', D: '#26201a',
+      c: '#3a3a1e', C: '#5a5a2a', W: '#e8d890', w: '#a89a60', R: '#c87a7a', e: '#c8ff4a', E: '#ffffff', P: '#c88080', p: '#8a4a4a',
+    },
+    phantom: {
+      k: '#081012', R: '#5a8a8a', r: '#3a6064', q: '#203a3e', B: '#d8f0f0', b: '#8aa8b0',
+      M: '#c8d8d8', m: '#8aa0a4', L: '#3a4a4e', l: '#22282a', e: '#8affd8', E: '#ffffff',
+      G: '#9aa4a8', g: '#6a7478', z: '#3e464a', X: '#2a3236', x: '#4a6a3a', o: '#8affd8',
+    },
+    warden: {
+      k: '#0a0806', R: '#5a5a3a', r: '#3a3a24', q: '#22220f', B: '#6a4a2a', b: '#3e2a16',
+      L: '#7a5a3a', l: '#4a3420', S: '#8a8a94', s: '#4a4a54', e: '#c8e05a', E: '#ffffff',
+      M: '#7a5a3a', m: '#5a3e24', z: '#3a2a18', X: '#b02020', x: '#6a1010', o: '#ffb050',
+    },
+    banshee: {
+      k: '#0a0c10', R: '#4a5a6a', r: '#2e3a46', q: '#18202a', B: '#8a9aa8', b: '#5a6a78',
+      H: '#c8d0d8', h: '#8a96a2', Y: '#e8ecf0', y: '#a8b0b8', O: '#b0fff0', o: '#4ac0b0', e: '#8affd8', E: '#ffffff',
+    },
+    plaguedoc: {
+      k: '#080806', R: '#2a2a26', r: '#1a1a16', q: '#0c0c0a', B: '#5a4a32', b: '#3a2e1c',
+      H: '#3a3a32', h: '#22221c', Y: '#c8b890', y: '#8a7a5a', O: '#c8e05a', o: '#7a9a3a', e: '#e03a2a', E: '#ffb0a0',
+    },
+    gravedigger: {
+      k: '#0a0806', S: '#b0a89a', s: '#847c70', t: '#5a544c', T: '#36322c',
+      I: '#4a3e34', i: '#2e261e', j: '#1a140e', M: '#a8aab0', m: '#6a6e76', n: '#3a3e46',
+      L: '#7a5a3a', l: '#4a3420', F: '#3a3230', f: '#221c1a', W: '#d8d0b8', e: '#8affd8', E: '#ffffff',
+    },
+    colossus: {
+      k: '#080a06', S: '#9ab07a', s: '#728a5a', t: '#4e6240', T: '#2e3c26', V: '#d8e05a',
+      I: '#5a4a30', i: '#3a2e1c', j: '#22180c', L: '#6a5a3a', l: '#3e3220', F: '#3a3a28', f: '#22221a',
+      M: '#9a9088', m: '#6a5e54', n: '#3e3630', R: '#5a1a1a', W: '#e0d8a0', e: '#ffe040', E: '#ffffff',
+    },
+  });
+  PAL.shieldgrave = PAL.phantom;
+  PAL.shieldplague = PAL.warden;
+
+  const EL_PHANTOM = { R: '#8a7a4a', r: '#5a4e2a', q: '#2e2614', M: '#ffe080', m: '#c09a48', B: '#fff6c0', b: '#c09a48', e: '#ffd040', G: '#c8b070', g: '#8a7a40', z: '#5a4a20', X: '#e8b848' };
+  const EL_WARDEN = { R: '#6a3a2a', r: '#4a2418', q: '#2a120a', L: '#c09a48', l: '#7a5a20', M: '#a08850', m: '#70582a', X: '#e8b848', x: '#8a5a10', e: '#ffd040', S: '#e8b848', s: '#a07a28' };
+  const EL_DIGGER = { S: '#c8b08a', s: '#9a7a5a', t: '#6a4a30', I: '#7a5a2a', i: '#5a3e18', M: '#ffe080', m: '#c09a48', e: '#ffd040' };
+  const EL_COLOSSUS = { S: '#c0a870', s: '#9a7a48', t: '#6a4a28', T: '#3a2810', V: '#ff8a3a', e: '#ff5a2a' };
+  Object.assign(VARIANTS, {
+    gravehound: { elite: { G: '#a89a70', g: '#7a6a40', d: '#4e4220', D: '#2e260e', e: '#ffd040', W: '#fff0b0', w: '#e0b860' } },
+    plaguerat: { elite: { G: '#a8885a', g: '#7a5a30', d: '#4e3618', D: '#2e1e0a', e: '#ffd040', c: '#6a5a1a', C: '#a08a30' } },
+    phantom: { elite: EL_PHANTOM }, shieldgrave: { elite: EL_PHANTOM },
+    warden: { elite: EL_WARDEN }, shieldplague: { elite: EL_WARDEN },
+    banshee: { elite: { R: '#5a2a3a', r: '#3a1a24', q: '#200a10', Y: '#ffe080', y: '#c09a48', O: '#ffd060', o: '#c07a1a', e: '#ff5a2a' } },
+    plaguedoc: { elite: { R: '#4a3a1a', r: '#2e240e', q: '#160e04', Y: '#ffe080', y: '#c09a48', O: '#ffd060', o: '#c07a1a', e: '#ffd040' } },
+    gravedigger: { elite: EL_DIGGER, rage: RAGE, eliteRage: { ...EL_DIGGER, ...RAGE } },
+    colossus: { elite: EL_COLOSSUS, rage: RAGE, eliteRage: { ...EL_COLOSSUS, ...RAGE } },
+  });
+  Object.assign(FRAMES, {
+    gravehound: crawlerFrames(GRAVEHOUND),
+    phantom: guardFrames(PHANTOM),
+    shieldgrave: shieldFrames(PARTS.shieldgrave),
+    banshee: casterFrames({ head: PARTS.banshee.head }),
+    gravedigger: heavyFrames(GRAVEDIGGER),
+    plaguerat: crawlerFrames(PLAGUERAT),
+    warden: guardFrames(WARDEN),
+    shieldplague: shieldFrames(PARTS.shieldplague),
+    plaguedoc: casterFrames({ head: PARTS.plaguedoc.head, staff: true }),
+    colossus: heavyFrames(COLOSSUS),
+  });
+
+  /* =========================================================
      Bosse (ab v0.6.1, js/bosses.js). Große Figuren mit eigenem
      Rastermaß (GRID). Der Blutgötze besteht aus zwei Bögen:
      idol (Sockel, Rumpf, Kopf, hinterer Arm) und idolarm

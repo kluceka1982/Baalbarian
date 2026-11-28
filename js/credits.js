@@ -28,7 +28,7 @@ function startCredits(kind) {
   g.enemies = []; g.arrows = []; g.hazards = []; g.coins = [];
   g.boss = null; g.stage = 'cleared';
   Arena.reset();
-  p.dot = null; p.slowT = 0; p.attack = null; p.whirl = null; p.dodge = null; p.smash = null; p.blocking = false;
+  p.dot = null; p.blight = null; p.slowT = 0; p.attack = null; p.whirl = null; p.dodge = null; p.smash = null; p.blocking = false;
   p.x = ARENA_W / 2; p.vx = 0; p.kbVx = 0; p.y = GROUND_Y; p.vy = 0; p.facing = 1;
   g.cam.x = clamp(p.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.banners = [];

@@ -158,6 +158,56 @@ const SPRITE_MANIFEST = {
     frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
     variants: { elite: 'demon-elite.png', rage: 'demon-rage.png', eliteRage: 'demon-elite-rage.png' },
   },
+  gravehound: {
+    sheet: 'gravehound.png', cell: [56, 40], foot: [22, 37], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'gravehound-elite.png' },
+  },
+  phantom: {
+    sheet: 'phantom.png', cell: [64, 56], foot: [31, 46], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'phantom-elite.png' },
+  },
+  shieldgrave: {
+    sheet: 'shieldgrave.png', cell: [32, 40], foot: [10, 38], cols: 3,
+    frames: ['up', 'aside', 'broken'],
+    variants: { elite: 'shieldgrave-elite.png' },
+  },
+  banshee: {
+    sheet: 'banshee.png', cell: [32, 48], foot: [13, 45], cols: 8,
+    frames: ['draw0', 'draw1', 'draw2', 'shoot', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'banshee-elite.png' },
+  },
+  gravedigger: {
+    sheet: 'gravedigger.png', cell: [96, 88], foot: [34, 85], cols: 8,
+    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'gravedigger-elite.png', rage: 'gravedigger-rage.png', eliteRage: 'gravedigger-elite-rage.png' },
+  },
+  plaguerat: {
+    sheet: 'plaguerat.png', cell: [56, 40], foot: [25, 36], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'plaguerat-elite.png' },
+  },
+  warden: {
+    sheet: 'warden.png', cell: [56, 56], foot: [28, 50], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'warden-elite.png' },
+  },
+  shieldplague: {
+    sheet: 'shieldplague.png', cell: [40, 40], foot: [13, 38], cols: 3,
+    frames: ['up', 'aside', 'broken'],
+    variants: { elite: 'shieldplague-elite.png' },
+  },
+  plaguedoc: {
+    sheet: 'plaguedoc.png', cell: [32, 48], foot: [13, 45], cols: 8,
+    frames: ['draw0', 'draw1', 'draw2', 'shoot', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'plaguedoc-elite.png' },
+  },
+  colossus: {
+    sheet: 'colossus.png', cell: [88, 88], foot: [30, 85], cols: 8,
+    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'colossus-elite.png', rage: 'colossus-rage.png', eliteRage: 'colossus-elite-rage.png' },
+  },
   idol: {
     sheet: 'idol.png', cell: [200, 240], foot: [94, 237], cols: 6,
     frames: ['body0', 'body1', 'cracked0', 'cracked1', 'slump0', 'slump1'],

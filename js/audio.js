@@ -266,6 +266,25 @@ const Sfx = (() => {
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.035, L: 3 },
       { i: 'anvil', p: '..x.............|..........x.....', v: 0.03, L: 4 },
     ] },
+    /* ---- Zerbrochene Reiche (v0.9.1) ---- */
+    // Krähenfriedhof: h-harmonisch Moll, Orgelbordun, verstimmte Spieluhr, gemurmelter Grabgesang, ab der vierten Welle eine ferne Glocke
+    graveyard: { bpm: 66, div: 4, root: 61.74, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
+      { i: 'organ', p: '0...............', v: 0.05, len: 16, rel: 1, chord: [0, 4] },
+      { i: 'tom', p: 'x...........o...', v: 0.22 },
+      { i: 'pluck', p: '4.2.0.2.4...3...|2.0.6.0.2...1...', v: 0.05, o: 3, L: 1 },
+      { i: 'choir', p: '0.......2.......', v: 0.03, len: 8, rel: 1, chord: [0, 2], o: 1, L: 2 },
+      { i: 'bell', p: '0...............|................', v: 0.06, o: 1, L: 3 },
+      { i: 'hat', p: '....o.......o...', v: 0.03, L: 4 },
+    ] },
+    // Pestdorf: d-phrygisch, Drehleier als Bordun, Pestklapper, dumpfe Trommel, ein Kinderreim, der immer schiefer klingt
+    blight: { bpm: 92, div: 4, root: 73.42, scale: 'phrygian', prog: [0, 1, 0, 4], parts: [
+      { i: 'bow', p: '0...0...1...0...', v: 0.05, len: 4, rel: 1, o: 1 },
+      { i: 'hat', p: 'x.o.x.o.x.o.xoo.', v: 0.04 },
+      { i: 'tom', p: 'x.......x..x....', v: 0.25, L: 1 },
+      { i: 'pluck', p: '0.1.2.1.0...4...|3.2.1.0.1...0...', v: 0.05, o: 2, L: 2 },
+      { i: 'trem', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 1], o: 1, L: 3 },
+      { i: 'kick', p: 'x...............', v: 0.3, L: 4 },
+    ] },
     // Höllengemäuer: b-harmonisch Moll, treibende Doppelpauke, Tritonus im Bass, Chor
     hell: { bpm: 120, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
       { i: 'kick', p: 'x.x.....x.x.x...', v: 0.45 },
@@ -324,6 +343,26 @@ const Sfx = (() => {
       { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 1 },
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.04, L: 1 },
       { i: 'anvil', p: '..x...x...x...x.', v: 0.03, L: 1 },
+    ] },
+    // Azhul: Orgel, Glocke und Grabchor, die Spieluhr rast
+    'boss.graveyard': { boss: 1, bpm: 138, div: 4, root: 61.74, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
+      { i: 'kick', p: 'x.....x.x.......', v: 0.46 },
+      { i: 'snare', p: '....x.......x..o', v: 0.22 },
+      { i: 'organ', p: '0...4...3...2...|0...4...5...4...', v: 0.045, len: 3, o: 1, rel: 1 },
+      { i: 'bell', p: '0...............', v: 0.06, o: 1 },
+      { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 1 },
+      { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.04, L: 1 },
+      { i: 'pluck', p: '4.4.2.2.4.4.6.4.', v: 0.04, o: 3, L: 2 },
+    ] },
+    // Rattenkönig: hastige Klapper, kratzende Drehleier, Tremolo wie Gewimmel
+    'boss.blight': { boss: 1, bpm: 150, div: 4, root: 73.42, scale: 'phrygian', prog: [0, 1, 0, 4], parts: [
+      { i: 'kick', p: 'x...x...x...x...', v: 0.46 },
+      { i: 'hat', p: 'xoxoxoxoxoxoxoxo', v: 0.035 },
+      { i: 'grit', p: '0.00.00.10.01.0.', v: 0.05, rel: 1 },
+      { i: 'bow', p: '0...1...0...4...|3...1...0.......', v: 0.045, len: 2, o: 1, rel: 1 },
+      { i: 'snare', p: '....x.......x.x.', v: 0.22, L: 1 },
+      { i: 'trem', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 1, 4], o: 1, L: 1 },
+      { i: 'tom', p: 'x..x..x.x..x..x.', v: 0.2, L: 2 },
     ] },
     // Baal: Doppelpauke, Tritonus-Riff, Orgel, Glocke und Chor; in der dritten Phase einen Halbton höher
     'boss.hell': { boss: 1, bpm: 160, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], up: [0, 0, 1], parts: [
@@ -779,6 +818,19 @@ const Sfx = (() => {
           tone({ type: 'sine', f: 180, f2: 420, dur: 0.18, vol: 0.1 });
           noise({ ft: 'bandpass', f: 900, q: 3, dur: 0.15, vol: 0.12 });
           break;
+        case 'soul':     // Banshee: Seelenlicht
+          tone({ type: 'sine', f: 520, f2: 880, dur: 0.18, vol: 0.06 });
+          noise({ ft: 'bandpass', f: 2600, q: 4, dur: 0.12, vol: 0.06 });
+          break;
+        case 'wail':     // Banshee: Klageschrei
+          tone({ type: 'sawtooth', f: 980, f2: 620, dur: 0.55, vol: 0.05, lp: 2400 });
+          tone({ type: 'sine', f: 1320, f2: 760, dur: 0.6, vol: 0.05 });
+          noise({ ft: 'bandpass', f: 3000, q: 2, dur: 0.4, vol: 0.06 });
+          break;
+        case 'vial':     // Pestdoktor wirft eine Phiole
+          tone({ type: 'triangle', f: 700, f2: 1100, dur: 0.06, vol: 0.06 });
+          noise({ ft: 'bandpass', f: 1400, q: 3, dur: 0.1, vol: 0.08 });
+          break;
         case 'spear':    // Wurfspeer
           noise({ ft: 'bandpass', f: 500, f2: 1600, q: 1, dur: 0.16, vol: 0.22 });
           break;
@@ -853,6 +905,13 @@ const Sfx = (() => {
     },
     /* --- Gegner-Eigenheiten (js/traits.js) --- */
     // Werwolf setzt nach: kurzes, steigendes Heulen
+    // Totenglocke (Krähenfriedhof): tiefer Schlag mit langem Nachhall
+    toll() {
+      tone({ type: 'sine', f: 98, dur: 2.2, vol: 0.22, a: 0.003 });
+      tone({ type: 'sine', f: 98 * 2.76, dur: 1.2, vol: 0.08, a: 0.003 });
+      tone({ type: 'triangle', f: 196, dur: 1.6, vol: 0.08, a: 0.003 });
+      noise({ ft: 'bandpass', f: 1200, q: 3, dur: 0.08, vol: 0.1 });
+    },
     howl() {
       tone({ type: 'sawtooth', f: 320, f2: 620, dur: 0.35, vol: 0.06, lp: 1400, a: 0.06 });
       tone({ type: 'triangle', f: 480, f2: 900, dur: 0.3, vol: 0.05, a: 0.05, delay: 0.04 });

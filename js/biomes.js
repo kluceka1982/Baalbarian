@@ -78,6 +78,39 @@ const BIOMES = [
     ],
     fog: { color: '#5a5268', alpha: 0.8 },
   },
+  // ---- Zerbrochene Reiche (v0.9.1): kommen nur über die Portalwahl, an jede mittlere Stelle ----
+  {
+    id: 'graveyard',
+    roster: { lunger: 'gravehound', guard: 'phantom', ranged: 'banshee', heavy: 'gravedigger' },
+    light: {
+      kind: 'gravelantern', y: 128, r: 200,
+      stops: [[0, '#8affd8', 0.2], [0.45, '#4ac0b0', 0.08], [1, '#2a7a8a', 0]],
+      spark: { y: 124, colors: ['#c0fff0', '#8affd8'], rate: 1.5 },
+    },
+    embers: [
+      // treibende Seelenlichter
+      { every: 0.18, at: 'air', o: { colors: ['#b0ffe8', '#7ae8d0', '#e0fff8'], spread: Math.PI * 2, speed: [3, 12], life: [2.5, 5], size: [0.8, 1.6], grav: -3, drag: 0.15, add: true, ground: false } },
+      // fallende schwarze Federn
+      { every: 0.5, at: 'top', o: { colors: ['#1a1820', '#2a2632', '#121016'], angle: Math.PI / 2, spread: 1.6, speed: [8, 22], life: [6, 9], size: [1.6, 2.6], grav: 10, drag: 0.5, ground: true } },
+    ],
+    fog: { color: '#7a8aa0', alpha: 1.6 },
+  },
+  {
+    id: 'blight',
+    roster: { lunger: 'plaguerat', guard: 'warden', ranged: 'plaguedoc', heavy: 'colossus' },
+    light: {
+      kind: 'pyre', y: 132, r: 230,
+      stops: [[0, '#e0c850', 0.22], [0.4, '#c0a030', 0.09], [1, '#8a7a1a', 0]],
+      spark: { y: 126, colors: ['#f0e070', '#c8d050'], rate: 3 },
+    },
+    embers: [
+      // Fliegenschwärme
+      { every: 0.09, at: 'air', o: { colors: ['#1a1a12', '#2a2a1a', '#3a3a22'], spread: Math.PI * 2, speed: [20, 60], life: [0.8, 1.6], size: [0.8, 1.2], grav: 0, drag: 0.05, ground: false } },
+      // grünliche Miasma-Schwaden
+      { every: 0.2, at: 'ground', o: { colors: ['#7a9a3a', '#5a7a2a', '#9ab04a'], angle: -Math.PI / 2, spread: 0.6, speed: [5, 14], life: [2, 4], size: [2, 3.4], grav: -3, drag: 0.4, ground: false } },
+    ],
+    fog: { color: '#9aa060', alpha: 1.4 },
+  },
   {
     id: 'hell', from: 21,
     roster: { lunger: 'imp', guard: 'hellknight', ranged: 'pyromancer', heavy: 'demon' },
@@ -97,24 +130,38 @@ const BIOMES = [
 ];
 
 const BIOME = Object.fromEntries(BIOMES.map((b) => [b.id, b]));
-const REALM_IDS = BIOMES.map((b) => b.id);   // feste Reihenfolge: ruins, forest, swamp, cave, hell
+const REALM_IDS = BIOMES.map((b) => b.id);   // alle Reiche: Ruinen, die mittleren, zuletzt die Hölle
 
 /* Reihenfolge der Reiche (g.realmOrder, auf jeder Stufe): Ruinen vorn, Hölle hinten, dazwischen drei mittlere.
    Die Plätze bis zum laufenden Reich sind der gegangene Pfad, die späteren vorläufig mit den übrigen Reichen belegt –
    die Portalwahl nach jedem Boss (js/game.js, summonMerchant) tauscht das gewählte Reich auf den nächsten Platz.
    Jedes Reich umfasst fünf Wellen; ab Welle 21 bleibt die Hölle. */
 const MID_REALMS = REALM_IDS.slice(1, -1);   // Reiche, zwischen denen die Portale wählen
-const realmOrder = () => (typeof g !== 'undefined' && g.realmOrder) || REALM_IDS;
+// gewohnte Folge eines Durchgangs (Start der vorläufigen Plätze; Titelbild, Testläufe)
+const RUN_ORDER = [REALM_IDS[0], ...MID_REALMS.slice(0, 3), REALM_IDS[REALM_IDS.length - 1]];
+const realmOrder = () => (typeof g !== 'undefined' && g.realmOrder) || RUN_ORDER;
 // Reiche dieses Durchgangs (für die Hölle: Gegner, Objekte und Verstärkung nur aus ihnen)
 const pathRealms = () => realmOrder().map((id) => BIOME[id]);
-// erste Welle eines Reichs
-const realmFrom = (b) => realmOrder().indexOf(b.id) * 5 + 1;
+// erste Welle eines Reichs (nicht im Durchgang: wie an seinem Platz in der gewohnten Folge bzw. als 2. Reich)
+const realmFrom = (b) => {
+  const i = realmOrder().indexOf(b.id);
+  return (i >= 0 ? i : Math.max(1, RUN_ORDER.indexOf(b.id))) * 5 + 1;
+};
 // Platz eines Reichs im Durchgang (1 = Ruinen … 5 = Hölle)
 const realmPos = (id) => realmOrder().indexOf(id) + 1;
 
 function biomeFor(wave) {
   const order = realmOrder();
   return BIOME[order[clamp(Math.ceil(wave / 5) - 1, 0, order.length - 1)]];
+}
+
+// ein Reich auf einen Platz des Durchgangs setzen (Testläufe, Dev-Sprünge): steht es schon im Durchgang, tauscht es
+function placeRealm(id, slot) {
+  if (!g.realmOrder) g.realmOrder = RUN_ORDER.slice();
+  const order = g.realmOrder, j = order.indexOf(id);
+  if (j === slot) return;
+  if (j >= 0) [order[slot], order[j]] = [order[j], order[slot]];
+  else order[slot] = id;
 }
 
 // gültige Reihenfolge (Runenstein, Testparameter): Ruinen vorn, Hölle hinten, dazwischen drei verschiedene mittlere

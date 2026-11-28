@@ -189,7 +189,7 @@ const Render = (() => {
   // damit sie dem Barbaren überallhin folgen kann); erst beim ersten Nebel gebacken
   const FOG_SIGHT = 170;
   // Baals Traum: Farbe der fremden Seele je Herkunftsreich (Schimmer und Rune)
-  const SOUL_COL = { ruins: '#ff5a4a', forest: '#7ad05a', swamp: '#5ad0b0', cave: '#e0a84a', hell: '#ff8a2a' };
+  const SOUL_COL = { ruins: '#ff5a4a', forest: '#7ad05a', swamp: '#5ad0b0', cave: '#e0a84a', graveyard: '#9affc0', blight: '#c8d040', hell: '#ff8a2a' };
   let darkLayer = null;
   function bakeDarkness(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, (y - h / 2) * 1.25) - FOG_SIGHT + 40) / 120,
@@ -218,6 +218,8 @@ const Render = (() => {
       fireGlow: makeGlow(40, 40, [[0, '#ff8a32', 0.5], [0.5, '#ff5a1e', 0.18], [1, '#ff3c14', 0]], 5),
       venomGlow: makeGlow(30, 30, [[0, '#9aff5a', 0.35], [1, '#5ac83a', 0]], 4),
       poisonGlow: makeGlow(34, 34, [[0, '#d07aff', 0.4], [1, '#7a3ab0', 0]], 4),
+      blightGlow: makeGlow(40, 40, [[0, '#c8e05a', 0.38], [0.6, '#7a9a3a', 0.12], [1, '#3a4a1a', 0]], 4),
+      spiritGlow: makeGlow(34, 34, [[0, '#b0fff0', 0.42], [1, '#4ac0b0', 0]], 4),
       hexGlow: makeGlow(80, 80, [[0, '#b45aff', 0.4], [0.6, '#7a28c8', 0.14], [1, '#5a1a8a', 0]], 5),   // Vesh'kar
       clawGlow: makeGlow(80, 80, [[0, '#6ab4ff', 0.38], [0.6, '#3a78d8', 0.13], [1, '#1a3a8a', 0]], 5),   // Rhazka
       lanternGlow: makeGlow(130, 130, [[0, '#ffc864', 0.3], [0.45, '#ff9a3c', 0.1], [1, '#ff7a28', 0]], 5),
@@ -346,7 +348,8 @@ const Render = (() => {
     }
     if (id === 'cave') { fake.x = 960; fake.facing = -1; }
     const bb = fake.D.bbox(fake);
-    const box0 = id === 'hell' ? { x: 760, y: GROUND_Y - 470, w: 400, h: 480 } : id === 'swamp' ? { x: 600, y: GROUND_Y - 360, w: 720, h: 380 } : bb;
+    const box0 = id === 'hell' ? { x: 760, y: GROUND_Y - 470, w: 400, h: 480 } : id === 'swamp' ? { x: 600, y: GROUND_Y - 360, w: 720, h: 380 }
+      : id === 'graveyard' ? { x: fake.x - 110, y: GROUND_Y - 200, w: 220, h: 210 } : bb;
     const s = 150 / Math.max(box0.w, box0.h);           // Zielgröße ca. 150 Einheiten
     const w = Math.ceil(box0.w * s / 2) + 4, h = Math.ceil(box0.h * s / 2) + 4;
     const P = mkCanvas(w, h, true);
@@ -546,7 +549,7 @@ const Render = (() => {
 
   // Wellen-Ereignis Blutmond: der Mond der Kulisse färbt sich rot (Lage aus js/backdrops.js;
   // die Ruinen haben schon einen roten Mond, in Stollen und Hölle gibt es keinen)
-  const MOON_AT = { forest: [250, 96, 32], swamp: [660, 150, 44] };
+  const MOON_AT = { forest: [250, 96, 32], swamp: [660, 150, 44], graveyard: [560, 118, 38], blight: [780, 130, 40] };
   function drawBloodMoon(c, t, biome) {
     const m = MOON_AT[biome];
     if (!m) return;
@@ -1476,6 +1479,11 @@ const Render = (() => {
       case 'feed': return 'stagger';      // Leichenfresser kauert über den Überresten
       case 'offer': return 'windup';      // Opferruf
       case 'kneel': return 'stagger';     // Blutpilger kniet vor dem Götzen
+      // Zerbrochene Reiche: Rudelheulen, Barrikade aufstellen, Blähbauch, davonrollen
+      case 'howl': return 'windup';
+      case 'plant': return 'windup';
+      case 'bloat': return Math.floor(e.animT * 4) % 2 ? 'windup0' : 'walk' + (Math.floor(e.animT * e.T.walkFps) % 4);
+      case 'roll': return 'stagger';
       // Gedränge (updateJostle in js/entities.js): Ducken, dann die Sprungpose; das Schwergewicht holt zum Stoß aus
       case 'vault': return e.vault && e.vault.air ? 'attack' : 'windup';
       case 'shove': return 'windup1';
@@ -1515,11 +1523,15 @@ const Render = (() => {
       const rad = e.h * 0.75;
       glow(c, L.redAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.25 + 0.1 * Math.sin(t * 10)) * e.spawnAlpha);
     }
-    if (e.state === 'roar') {       // Ringe des Brüllens
+    if (e.state === 'bloat' || e.state === 'roll') {   // Seuchenkoloss bläht sich: pulsierender grüner Schein
+      const rad = e.h * (0.8 + 0.12 * Math.sin(t * 14));
+      glow(c, L.blightGlow, e.x, e.y - e.h / 2, rad * 2.4, rad * 2.4, 0.7 + 0.2 * Math.sin(t * 14));
+    }
+    if (e.state === 'roar' || e.state === 'howl') {   // Ringe des Brüllens bzw. des Rudelheulens (fahl)
       const q = (t * 2.5) % 1;
       c.save();
       c.globalCompositeOperation = 'lighter';
-      c.strokeStyle = `rgba(255,70,50,${(1 - q) * 0.6})`;
+      c.strokeStyle = e.state === 'howl' ? `rgba(190,210,255,${(1 - q) * 0.6})` : `rgba(255,70,50,${(1 - q) * 0.6})`;
       c.lineWidth = 4;
       c.beginPath(); c.ellipse(snap(e.x), snap(e.y - e.h * 0.6), 30 + q * 90, 20 + q * 60, 0, 0, Math.PI * 2); c.stroke();
       c.restore();
@@ -1556,7 +1568,7 @@ const Render = (() => {
       if (busy && e.shieldBroken <= 0) layers.unshift(sh); else layers.push(sh);
     }
     // Aschegänger: halb durchscheinend (Bayer-Muster wie beim Erscheinen)
-    const alpha = e.spawnAlpha * (e.ashen ? 0.8 : e.wraith ? 0.75 : 1) * veil;
+    const alpha = e.spawnAlpha * (e.ashen ? 0.8 : e.wraith ? 0.75 : e.incorporeal ? 0.5 : 1) * veil;   // körperlos: halb durchscheinend
     for (const s of layers) {
       if (alpha < 1) drawSpriteDissolve(c, s, e.x, e.y, alpha);
       else drawSpriteAt(c, s, e.x, e.y);
@@ -1677,8 +1689,8 @@ const Render = (() => {
       text(c, tr('fx.soul', { name: tr('enemy.' + soulOf(e.type)) }), e.x, y, { scale: 1, color: col });
       c.restore();
     }
-    // Opferruf des Kultisten (Hart): rot angekündigt – ein Treffer unterbricht ihn
-    if ((e.state === 'offer' || e.state === 'kneel') && (Math.floor(t * 16) % 2 === 0 || e.t < 0.3)) {
+    // Opferruf des Kultisten (Hart), Rudelheulen des Grabhunds: rot angekündigt – ein Treffer unterbricht sie
+    if ((e.state === 'offer' || e.state === 'kneel' || e.state === 'howl') && (Math.floor(t * 16) % 2 === 0 || e.t < 0.3)) {
       text(c, '!!', e.x, e.y - e.h - 20, { scale: 3, color: '#ff3a2a' });
     }
     // Moorleiche bricht hervor: Warnung wie beim Ausholen
@@ -1745,6 +1757,30 @@ const Render = (() => {
           fd(-8, -6, 14, 12, '#8a3ac8'); fd(-6, -6, 8, 6, '#d090ff'); fd(-4, -4, 4, 2, '#f8e0ff');
           fd(-18, -4 + wob, 4, 4, '#6a2a9a'); fd(-26, 2 - wob, 4, 2, '#5a2088');
           break;
+        case 'soul':     // Seelenlicht der Banshee: fahlgrüne Kugel mit Schweif
+          glow(c, L.spiritGlow, a.x, a.y, 60, 60);
+          trail(28, 'rgba(170,255,230,0.3)');
+          fd(-6, -6, 12, 12, '#2a6a6a'); fd(-8, -4, 16, 8, '#2a6a6a');
+          fd(-6, -4, 10, 8, '#7ae8d0'); fd(-4, -4, 6, 4, '#e0fff8');
+          fd(-16, -2 + wob, 4, 4, '#4ac0b0'); fd(-24, 2 - wob, 2, 2, '#7ae8d0');
+          break;
+        case 'wail': {   // Klageschrei: drei fahle Schallbögen auf Kopfhöhe
+          c.save(); c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 3; i++) {
+            const u = -i * 10 - wob, hh = 10 + i * 6;
+            fd(u, -hh, 2, hh * 2, `rgba(200,220,255,${0.8 - i * 0.22})`);
+            fd(u - 2, -hh - 2, 2, 2, `rgba(200,220,255,${0.6 - i * 0.18})`);
+            fd(u - 2, hh, 2, 2, `rgba(200,220,255,${0.6 - i * 0.18})`);
+          }
+          c.restore();
+          break;
+        }
+        case 'vial':     // Phiole des Pestdoktors: grünes Glas mit Korken
+          glow(c, L.blightGlow, a.x, a.y, 44, 44, 0.6);
+          trail(20, 'rgba(200,224,90,0.25)');
+          fd(-4, -6, 8, 12, '#1a2a10'); fd(-2, -4, 4, 8, '#9ab04a'); fd(-2, -4, 2, 4, '#e0f8a0');
+          fd(-2, -8, 4, 2, '#7a5a3a');
+          break;
         case 'spear':    // Wurfspeer mit Eisenspitze und Federn
           trail(30, 'rgba(255,220,180,0.25)');
           fd(-30, 0, 44, 2, '#6a4a2a'); fd(-30, 2, 44, 2, '#3a2a1a');
@@ -1772,7 +1808,7 @@ const Render = (() => {
   // Bogenwurf (Giftkugel der Hexe, Bombe des Speerwerfers) samt Zielmarke am Boden
   function drawLob(c, a, t) {
     const blink = Math.floor(t * 10) % 2;
-    const mc = a.kind === 'bomb' ? (blink ? '#ffb35a' : '#c85a1a') : (blink ? '#d090ff' : '#8a3ac8');
+    const mc = a.kind === 'bomb' ? (blink ? '#ffb35a' : '#c85a1a') : a.kind === 'lobVial' ? (blink ? '#c8e05a' : '#7a9a3a') : (blink ? '#d090ff' : '#8a3ac8');
     box(c, a.tx - 18, GROUND_Y - 2, 8, 2, mc); box(c, a.tx + 10, GROUND_Y - 2, 8, 2, mc);
     box(c, a.tx - 2, GROUND_Y - 4, 4, 4, mc);
     const x = a.x, y = a.y;
@@ -1898,6 +1934,42 @@ const Render = (() => {
           box(c, snap(o.x) + 22, G - 14, 4, 4, '#a01818');
           break;
         }
+        case 'bell': {        // Totenglocke im Glockenstuhl: schwingt nach dem Schlag
+          if (warnOnly) break;
+          const x = snap(o.x), sw = o.ringT > 0 ? Math.sin(o.ringT * 18) * o.ringT * 0.5 : 0;
+          box(c, x - 22, G - 110, 6, 110, INK); box(c, x + 16, G - 110, 6, 110, INK);
+          box(c, x - 20, G - 108, 2, 108, '#4a3626'); box(c, x + 18, G - 108, 2, 108, '#4a3626');
+          box(c, x - 26, G - 116, 52, 8, INK); box(c, x - 24, G - 114, 48, 4, '#5a4230');
+          c.save(); c.translate(x, G - 108); c.rotate(sw);
+          box(c, -2, 0, 4, 10, '#2a2a2e');
+          box(c, -12, 10, 24, 6, INK); box(c, -16, 16, 32, 20, INK); box(c, -20, 34, 40, 6, INK);
+          box(c, -10, 12, 20, 4, '#a07a3a'); box(c, -14, 16, 28, 18, '#8a6a30'); box(c, -18, 34, 36, 4, '#6a4e20');
+          box(c, 6, 16, 4, 18, '#c89a50');
+          box(c, -2, 40, 4, 4, '#3a2a1a');
+          c.restore();
+          if (o.rings > 0) box(c, x - 4, G - 80, 2, 12, INK);    // ein Sprung im Erz
+          break;
+        }
+        case 'pyre': {        // Scheiterhaufen: gestapelte Scheite, darin ein Pfahl, Flammen
+          const hw = PROP.pyre.w / 2;
+          glow(c, L.fireGlow, o.x, G - 30, 220, 160, 0.6 + 0.15 * Math.sin(t * 9 + o.x));
+          if (warnOnly) break;
+          box(c, snap(o.x) - 2, G - 86, 4, 86, '#2a1a10');
+          for (let i = 0; i < 4; i++) {
+            const y = G - 8 - i * 8, w = hw * 2 - i * 10;
+            box(c, snap(o.x - w / 2) - 2, y - 2, w + 4, 10, INK);
+            box(c, snap(o.x - w / 2), y, w, 6, i % 2 ? '#5a3a22' : '#6a4a2a');
+            box(c, snap(o.x - w / 2), y, 4, 6, '#8a6a42');
+          }
+          for (let i = 0; i < 5; i++) {
+            const fx = o.x - hw * 0.7 + i * hw * 0.35, fl = Math.floor(t * 12 + i * 3) % 3;
+            const fh = 26 + ((i * 7) % 3) * 8 + fl * 4;
+            box(c, snap(fx) - 4, G - 30 - fh, 8, fh, '#c8341a');
+            box(c, snap(fx) - 2, G - 26 - fh * 0.7, 4, fh * 0.6, '#ff8a2a');
+            box(c, snap(fx) - 2, G - 22 - fh * 0.35, 4, fh * 0.3, '#ffe080');
+          }
+          break;
+        }
         case 'quicksand': {
           if (warnOnly) break;
           const hw = PROP.quicksand.w / 2;
@@ -2020,6 +2092,15 @@ const Render = (() => {
       switch (h.kind) {
         case 'wave': {        // Wurzelwelle: Erdbrocken, die aus dem Boden brechen
           if (warnOnly || h.delay > 0) break;
+          if (h.rats) {        // Rattenteppich des Rattenkönigs: ein Pulk Ratten am Boden
+            for (let i = 0; i < 9; i++) {
+              const x = h.x - h.dir * (i % 5) * 9, y = GROUND_Y - 4 - Math.floor(i / 5) * 6 - (Math.floor(t * 14 + i) % 2) * 2;
+              box(c, snap(x - 7), snap(y - 4), 14, 6, i % 2 ? '#4a3e32' : '#5a4a3a');
+              box(c, snap(x + h.dir * 7 - 2), snap(y - 4), 4, 4, '#3a3028');
+              box(c, snap(x - h.dir * 12), snap(y), 6, 2, '#b87a72');
+            }
+            break;
+          }
           for (let i = 0; i < 4; i++) {
             const x = h.x - h.dir * i * 12, hh = [22, 16, 10, 6][i];
             box(c, x - 6, GROUND_Y - hh, 12, hh, i % 2 ? '#5a3a1e' : '#7a5a2e');
@@ -2032,10 +2113,81 @@ const Render = (() => {
           const a = h.t > h.life - 0.6 ? (h.life - h.t) / 0.6 : Math.min(1, h.t * 4);
           c.save(); c.globalAlpha *= stepA(a);
           const pw = h.w || HAZARD.puddle.w;   // die erwachte Sumpfhexe wirft größere Lachen
-          glow(c, L.poisonGlow, h.x, GROUND_Y - 4, pw * 1.6, 40, 0.7);
-          pixEllipse(c, h.x, GROUND_Y + 2, pw / 2, 7, '#3a1450');
-          pixEllipse(c, h.x, GROUND_Y + 1, pw / 2 - 6, 5, '#6a2a9a');
-          pixEllipse(c, h.x - 12, GROUND_Y, 10, 2, '#a860d8');
+          const B = h.blight;                   // Fäulnislache (Seuche im Pestdorf)
+          glow(c, B ? L.blightGlow : L.poisonGlow, h.x, GROUND_Y - 4, pw * 1.6, 40, 0.7);
+          pixEllipse(c, h.x, GROUND_Y + 2, pw / 2, 7, B ? '#2a3414' : '#3a1450');
+          pixEllipse(c, h.x, GROUND_Y + 1, pw / 2 - 6, 5, B ? '#5a7a2a' : '#6a2a9a');
+          pixEllipse(c, h.x - 12, GROUND_Y, 10, 2, B ? '#9ab04a' : '#a860d8');
+          c.restore();
+          break;
+        }
+        case 'gravebreak': {  // Grabbruch: aufspringende Erde, darüber ein Warnkreis
+          if (h.t < 0) break;
+          outlineRing(c, h.x, GROUND_Y, 30, '#8affd8', clamp(h.t / h.warn, 0, 1), !!blink);
+          if (warnOnly) break;
+          for (let i = 0; i < 3; i++) box(c, snap(h.x - 14 + i * 12), GROUND_Y - 4 - ((i + Math.floor(t * 14)) % 2) * 4, 8, 4, '#5a4a3a');
+          break;
+        }
+        case 'rattide': {     // Rattenflut: der Schwarm rauscht am Boden heran
+          if (h.t < h.warn) {
+            const ex = h.dir > 0 ? g.cam.x + 30 : g.cam.x + VIEW_W - 30;
+            if (blink) text(c, '!!', ex, GROUND_Y - 40, { scale: 3, color: '#ff3a2a' });
+            break;
+          }
+          if (warnOnly) break;
+          const band = INCIDENT.rattide.band;
+          for (let i = 0; i < 22; i++) {
+            const x = h.x - h.dir * ((i * 37) % band), y = GROUND_Y - 4 - ((i * 13) % 3) * 4 - (Math.floor(t * 16 + i) % 2) * 2;
+            box(c, snap(x - 6), snap(y - 4), 12, 6, i % 3 ? '#4a3e32' : '#5a4a3a');
+            box(c, snap(x + h.dir * 6 - 2), snap(y - 4), 4, 4, '#3a3028');
+            box(c, snap(x - h.dir * 11), snap(y), 6, 2, '#b87a72');
+          }
+          break;
+        }
+        case 'grave': {       // offenes Grab des Totengräbers: dunkle Grube mit Erdwall
+          if (warnOnly) break;
+          const a = h.t > h.life - 0.5 ? (h.life - h.t) / 0.5 : Math.min(1, h.t * 5);
+          const hw = PIT.w / 2;
+          c.save(); c.globalAlpha *= stepA(clamp(a, 0, 1));
+          pixEllipse(c, h.x, GROUND_Y + 3, hw, 7, '#0c0806');
+          pixEllipse(c, h.x, GROUND_Y + 2, hw - 6, 4, '#000000');
+          box(c, snap(h.x - hw - 6), GROUND_Y - 4, 10, 4, '#5a4a3a'); box(c, snap(h.x + hw - 4), GROUND_Y - 6, 12, 6, '#5a4a3a');
+          box(c, snap(h.x - hw - 4), GROUND_Y - 6, 6, 2, '#7a6a50'); box(c, snap(h.x + hw - 2), GROUND_Y - 8, 8, 2, '#7a6a50');
+          c.restore();
+          break;
+        }
+        case 'barricade': {   // Bohlenbarrikade des Pestbüttels (rotes Pestkreuz), angeschlagen mit Rissen
+          if (warnOnly) break;
+          const a = h.t > h.life - 0.5 ? (h.life - h.t) / 0.5 : 1;
+          const rise = Math.min(1, h.t * 6), H = snap(WALL.h * rise), x0 = snap(h.x - WALL.w / 2);
+          c.save(); c.globalAlpha *= stepA(clamp(a, 0, 1));
+          box(c, x0 - 2, GROUND_Y - H - 2, WALL.w + 4, H + 2, INK);
+          for (let i = 0; i < 3; i++) box(c, x0 + i * 8, GROUND_Y - H, 6, H, i % 2 ? '#5a3e24' : '#7a5a3a');
+          box(c, x0 - 4, GROUND_Y - H + 10, WALL.w + 8, 4, '#3a2a18');
+          box(c, x0 - 4, GROUND_Y - 18, WALL.w + 8, 4, '#3a2a18');
+          if (H > 30) { box(c, snap(h.x - 1), GROUND_Y - H + 18, 2, 14, '#b02020'); box(c, snap(h.x - 6), GROUND_Y - H + 22, 12, 2, '#b02020'); }
+          if (h.hp < (h.hpMax || h.hp)) box(c, x0 + 4, GROUND_Y - H + 6, 2, H - 12, INK);
+          c.restore();
+          break;
+        }
+        case 'miasma': {      // Miasma: grüne Wolke, die dem Barbaren folgt
+          if (warnOnly) break;
+          const a = h.t > h.life - 0.8 ? (h.life - h.t) / 0.8 : Math.min(1, h.t * 3);
+          glow(c, L.blightGlow, h.x, GROUND_Y - 40, h.r * 3, 140, clamp(a, 0, 1) * (0.8 + 0.15 * Math.sin(t * 5)));
+          c.save(); c.globalAlpha *= stepA(clamp(a, 0, 1) * 0.8);
+          for (let i = 0; i < 6; i++) {
+            const u = Math.sin(t * 1.3 + i * 1.7) * h.r * 0.6, v = 20 + ((i * 17 + t * 12) % 60);
+            pixEllipse(c, h.x + u, GROUND_Y - v, 12 + (i % 3) * 4, 8, i % 2 ? '#7a9a3a' : '#5a7a2a');
+          }
+          c.restore();
+          break;
+        }
+        case 'blightcloud': { // Fäulnis-Kreis des platzenden Seuchenkolosses
+          if (warnOnly) break;
+          const a = 1 - h.t / h.life;
+          glow(c, L.blightGlow, h.x, GROUND_Y - 30, h.r * 2.6, 120, a);
+          c.save(); c.globalAlpha *= stepA(clamp(a, 0, 1));
+          pixEllipse(c, h.x, GROUND_Y + 1, h.r * (0.6 + 0.4 * h.t / h.life), 6, '#5a7a2a');
           c.restore();
           break;
         }
@@ -2533,6 +2685,14 @@ const Render = (() => {
     }
     // Abschnitts-Vorräte (bis zum nächsten Händler)
     for (const id of Object.keys(p.buffs)) { icon(c, id, ix + 12, iy, 2); ix += 24; }
+    // Zustände am Barbaren mit Restzeit: Fäulnis (halbe Heilung), Gift, Brand, Blutung, Netz
+    const states = [];
+    if (p.blight) states.push(['blight', p.blight.t, '#c8e05a']);
+    if (p.dot) states.push([p.dot.kind, p.dot.t, p.dot.kind === 'fire' ? '#ffa040' : p.dot.kind === 'bleed' ? '#ff5a4a' : '#b8ff7a']);
+    if (p.slowT > 0) states.push(['web', p.slowT, '#e8e8f0']);
+    for (const [id, left, col] of states) {
+      ix += 10 + text(c, tr('hud.state', { name: tr('hud.state.' + id), s: fmtDec1(Math.max(0, left)) }), ix + 10, iy, { scale: 1, align: 'left', baseline: 'middle', color: col, glow: '#1a0c08' });
+    }
 
     if (full && !p.dead && blink(t, 3, 0.65)) {
       text(c, tr('hero.' + heroId(p.hero) + '.hudWhirl'), x - 2, iy + 34, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
@@ -2621,6 +2781,8 @@ const Render = (() => {
     // Sterne über betäubten Bossen
     let sx = null, sy = 0, rx = 40;
     if (b.id === 'cave' && b.act === 'stunned') { sx = b.x; sy = GROUND_Y - VHAROG.h + 30; }
+    else if (b.id === 'graveyard' && b.seq && b.seq.stage === 'down') { sx = b.seq.x; sy = GROUND_Y - 50; }
+    else if (b.id === 'blight') for (const k of b.kings) if (k.act === 'recover' && k.at > 0.8) stars(c, k.x, GROUND_Y - RATKING.h * k.k - 20, 34, t);
     else if (b.id === 'forest' && b.act === 'stuck') { sx = b.x; sy = b.y - 70; }
     else if (b.id === 'hell' && (b.act === 'stagger' || b.act === 'stunned')) { sx = b.form === 'warrior' ? b.x : 960; sy = b.form === 'warrior' ? GROUND_Y - BAAL.h - 20 : baalHeartY(b) - 80; rx = 50; }
     if (b.id === 'swamp') for (const h of hydraAll(b)) if (h.alive && h.s === 'stuck') stars(c, h.x, h.y - 46, 30, t);
@@ -4315,13 +4477,13 @@ const Render = (() => {
   function drawStatsBosses(c, S, lx, y0, lw) {
     const cols = { fights: lx + 420, slain: lx + 500, rate: lx + 586, bestTime: lx + 690, deaths: lx + lw - 16 };
     statsHead(c, [['stats.col.boss', lx + 80, 'left'], ...Object.entries(cols).map(([k, x]) => ['stats.col.' + k, x, 'right'])], y0 - 6, lx, lw);
-    const rowH = 44;
+    const rowH = Math.min(44, Math.floor((VIEW_H - 150 - y0) / BOSS_IDS.length));   // mehr Bosse: engere Zeilen
     BOSS_IDS.forEach((id, i) => {
       const b = S.boss[id], seen = b.fights > 0 || b.kills > 0 || b.deaths > 0;
       const y = y0 + 28 + i * rowH;
       if (i % 2 === 0) fill(c, lx, y - rowH / 2 + 2, lw, rowH - 4, '#1e1628');
       // Bildnis auf 38 × 38 eingepasst
-      const P = seen ? bossPortrait(id) : bossPortraitVeiled(id), k = Math.min(38 / P.width, 38 / P.height);
+      const ps = Math.min(38, rowH - 6), P = seen ? bossPortrait(id) : bossPortraitVeiled(id), k = Math.min(ps / P.width, ps / P.height);
       c.save();
       c.imageSmoothingEnabled = false;
       c.drawImage(P, snap(lx + 40 - P.width * k / 2), snap(y - P.height * k / 2), Math.round(P.width * k), Math.round(P.height * k));
@@ -4343,15 +4505,17 @@ const Render = (() => {
   // Bestiarium: je Abschnitt seine vier Gegner – erschlagen, Champions, hat dich getötet; nie begegnete als „???“.
   // Unter den Reichen der rechten Spalte: Baals Traum mit dem Schattenbarbaren (js/shadow.js)
   function drawStatsBestiary(c, S, lx, y0, lw) {
-    const gap = 40, cw = Math.floor((lw - gap) / 2), RH = 16;
+    const gap = 40, cw = Math.floor((lw - gap) / 2);
     const split = Math.ceil(BIOMES.length / 2);
+    // Zeilenhöhe: mit mehr Reichen (Zerbrochene Reiche) rücken die Zeilen zusammen, damit alles auf die Seite passt
+    const RH = Math.min(16, Math.floor((VIEW_H - 70 - y0 - 20 - split * 4) / (split * 5 + 2)));
     for (let col = 0; col < 2; col++) {
       const x = lx + col * (cw + gap);
       const cx = { kills: x + cw - 156, champs: x + cw - 82, slew: x + cw - 6 };
       // eine Gegnerzeile: Name (nie begegnet: „???“), erschlagen, Champions, hat dich getötet
       const row = (type, y, i) => {
         const f = S.foe[type], met = f.kills > 0 || f.slew > 0;
-        if (i % 2 === 0) fill(c, x, y - 7, cw, 14, '#1e1628');
+        if (i % 2 === 0) fill(c, x, y - Math.floor(RH / 2) + 1, cw, RH - 2, '#1e1628');
         text(c, met ? tr('enemy.' + type) : tr('stats.unknown'), x + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: met ? '#d0c0a8' : '#5a5060' });
         statsVal(c, statsFmt('int', f.kills), cx.kills, y, 1);
         statsVal(c, statsFmt('int', f.champs), cx.champs, y, 1);
@@ -4367,7 +4531,7 @@ const Render = (() => {
         text(c, tr('biome.' + B.id), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
         y += RH;
         ROLES.forEach((role, i) => { row(B.roster[role], y, i); y += RH; });
-        y += 6;
+        y += 4;
       }
       if (col === 1) {
         text(c, tr('stats.dream'), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ff6a6a' });
@@ -5107,7 +5271,7 @@ const Render = (() => {
       screen.globalAlpha = stepA(Math.min(1, g.propLabelT / 0.6));
       for (const o of g.props) {
         if (o.id === 'column' && o.state !== 'stand') continue;
-        text(screen, tr('prop.' + o.id), o.x, GROUND_Y - (o.id === 'column' ? 186 : o.id === 'keg' ? 58 : 46), { scale: 1, color: '#ffd9a0' });
+        text(screen, tr('prop.' + o.id), o.x, GROUND_Y - (o.id === 'column' ? 186 : o.id === 'bell' ? 128 : o.id === 'pyre' ? 104 : o.id === 'keg' ? 58 : 46), { scale: 1, color: '#ffd9a0' });
       }
       screen.restore();
     }

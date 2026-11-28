@@ -8,6 +8,8 @@
      quicksand – Treibsand (Totenmoor): verlangsamt, Hineingetretene stecken fest
      keg       – Pulverfass (Schwarze Stollen): ein Tritt lässt es rollen, Feuer zündet es
      fissure   – Lavaspalte (Höllengemäuer): bricht regelmäßig auf
+     bell      – Totenglocke (Krähenfriedhof): ein Tritt läutet sie – Gegner ringsum taumeln, ein Grabhund steigt auf
+     pyre      – Scheiterhaufen (Pestdorf): brennt dauerhaft, Hineingetretene fangen Feuer, daneben brennt Fäulnis aus
    In der Hölle kommen zur Lavaspalte Objekte der früheren Reiche. Nie in Bosswellen.
    Stufenwerte in NG_PLUS[n].waves: props, propsHurt, propsFoes (js/config.js).
    Ein Kill durch ein Objekt ist ein Umgebungs-Kill (killEnemy(g, e, 'prop'), +50 % Punkte).
@@ -24,7 +26,9 @@
    keg: roll = Rolltempo, rollMax = längste Rollzeit, r = Explosionsradius, fuse = Lunte bei Feuer, chain = Lunte
         in der Kettenreaktion, kb = Rückstoß
    fissure: w = Breite, every = Abstand des Aufbrechens (s; im Albtraum jeder zweite Herzschlag), warn = Vorwarnung,
-            open = so lange steht die Glut, burn = Brand am Barbaren (s, dps) */
+            open = so lange steht die Glut, burn = Brand am Barbaren (s, dps)
+   bell: w = Breite, r = Reichweite des Schlags, stagger = Taumeln (s), rings = Schläge, bis sie zerbricht
+   pyre: w = Breite, burn = Brand am Barbaren (s, dps), cleanse = so nah brennt die Fäulnis aus (px) */
 const PROP = {
   from: 3, near: 300, gap: 250, edge: 120, fling: 90, score: 1.5, label: 3,
   column: { kicks: 2, fall: 0.6, len: 160, foe: 1, elite: 0.6, dmg: 18, stun: 1.2, rubble: 3 },
@@ -32,11 +36,13 @@ const PROP = {
   quicksand: { w: 140, slow: 0.5, roll: 0.6, hold: 1.5 },
   keg: { roll: 420, rollMax: 1.6, r: 80, fuse: 0.8, chain: 0.25, foe: 0.8, elite: 0.5, dmg: 18, kb: 340 },
   fissure: { w: 70, every: [6, 8], warn: 1, open: 0.6, foe: 0.3, elite: 0.18, dmg: 12, burn: 2.5, dps: 3 },
+  bell: { w: 40, r: 200, stagger: 1.2, rings: 2 },
+  pyre: { w: 60, foe: 0.35, elite: 0.2, burn: [2.5, 4], cleanse: 80 },
 };
-const PROP_REALM = { ruins: 'column', forest: 'thorns', swamp: 'quicksand', cave: 'keg', hell: 'fissure' };
-const PROP_IDS = ['column', 'thorns', 'quicksand', 'keg', 'fissure'];
+const PROP_REALM = { ruins: 'column', forest: 'thorns', swamp: 'quicksand', cave: 'keg', graveyard: 'bell', blight: 'pyre', hell: 'fissure' };
+const PROP_IDS = ['column', 'thorns', 'quicksand', 'keg', 'bell', 'pyre', 'fissure'];
 // Breite am Boden (für Abstände, Portale und Kontakt)
-const propW = (o) => ({ column: 32, thorns: PROP.thorns.w, quicksand: PROP.quicksand.w, keg: 30, fissure: PROP.fissure.w }[o.id]);
+const propW = (o) => ({ column: 32, thorns: PROP.thorns.w, quicksand: PROP.quicksand.w, keg: 30, bell: PROP.bell.w, pyre: PROP.pyre.w, fissure: PROP.fissure.w }[o.id]);
 
 // ?prop=keg bzw. ?prop=column,thorns: diese Objekte in jeder Welle, auch außerhalb ihres Reichs (zählt nicht für Rekorde)
 const START_PROP = (() => {
@@ -79,6 +85,7 @@ function newProp(id, x) {
   if (id === 'column') Object.assign(o, { state: 'stand', hits: 0, wob: 0, dir: 1, fallT: 0, downT: 0 });
   if (id === 'keg') Object.assign(o, { state: 'idle', vx: 0, rollT: 0, fuse: 0, spin: 0 });
   if (id === 'fissure') Object.assign(o, { cd: rand(2, PROP.fissure.every[0]), warn: 0, open: 0, hit: null });
+  if (id === 'bell') Object.assign(o, { rings: 0, ringT: 0 });
   return o;
 }
 
@@ -147,6 +154,9 @@ function propKick(g, box, dir, a) {
     } else if (o.id === 'keg' && o.state !== 'roll') {
       a.props.add(o);
       kegRoll(g, o, dir);
+    } else if (o.id === 'bell' && !(o.ringT > 0)) {
+      a.props.add(o);
+      bellRing(g, o);
     }
   }
 }
@@ -159,6 +169,35 @@ function propSmash(g, p, rad, dir0 = 0) {
     const dir = dir0 || (o.x >= p.x ? 1 : -1);
     if (o.id === 'column' && o.state === 'stand') columnFall(g, o, dir);
     else if (o.id === 'keg' && o.state !== 'roll') kegRoll(g, o, dir);
+    else if (o.id === 'bell' && !(o.ringT > 0)) bellRing(g, o);
+  }
+}
+
+// Totenglocke läutet (Tritt, Erdspalter, Schatten): Gegner ringsum taumeln, aber ein Grabhund steigt neben ihr auf (ohne Gold);
+// nach dem zweiten Schlag zerbricht sie
+function bellRing(g, o) {
+  const B = PROP.bell;
+  o.rings++; o.ringT = 0.9;
+  Sfx.toll();
+  addShake(g, 4);
+  g.rings.push({ x: o.x, t: 0, dur: 0.5, r: B.r });
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || e.duelist || e.bounty || Math.abs(e.x - o.x) > B.r) continue;
+    e.stagger(B.stagger);
+    fxText(g, e.x, e.y - e.h - 20, tr('fx.tolled'), '#c8d8ff', 13, 0.8);
+  }
+  if (g.stage === 'wave' && !g.boss) {
+    const side = g.player.x >= o.x ? -1 : 1;
+    const e = new Enemy('gravehound', clamp(o.x + side * 40, Arena.l + 30, Arena.r - 30), g.diff, {});
+    e.summoned = true; e.noGold = true;
+    e.facing = -side;
+    g.enemies.push(e);
+    dust(g, e.x, 8);
+  }
+  if (o.rings >= B.rings) {
+    o.dead = true;
+    fxBurst(g, o.x, GROUND_Y - 60, { n: 26, jx: 20, jy: 30, colors: ['#8a6a3a', '#c89a50', '#4a3a2a'], angle: -Math.PI / 2, spread: 2, speed: [60, 220], life: [0.4, 0.8], size: [1.5, 3.5], grav: 700 });
+    fxText(g, o.x, GROUND_Y - 120, tr('fx.bellBroken'), '#ffcf6a', 14, 1.0);
   }
 }
 
@@ -171,6 +210,7 @@ function propRift(g, h, from) {
     const dir = o.x >= h.x ? 1 : -1;
     if (o.id === 'column' && o.state === 'stand') columnFall(g, o, dir);
     else if (o.id === 'keg' && o.state !== 'roll') kegRoll(g, o, dir);
+    else if (o.id === 'bell' && !(o.ringT > 0)) bellRing(g, o);
   }
 }
 
@@ -191,7 +231,7 @@ function propAvoid(g, e, vx) {
   if (!vx || !g.props.length || e.hasToken || e.bounty || e.duelist || (e.T.role !== 'ranged' && e.T.role !== 'guard')) return vx;
   const dir = Math.sign(vx), ahead = e.x + dir * (e.w / 2 + 12);
   for (const o of g.props) {
-    if (o.dead || !(o.id === 'quicksand' || o.id === 'thorns' || (o.id === 'fissure' && (o.warn > 0 || o.open > 0)))) continue;
+    if (o.dead || !(o.id === 'quicksand' || o.id === 'thorns' || o.id === 'pyre' || (o.id === 'fissure' && (o.warn > 0 || o.open > 0)))) continue;
     const hw = propW(o) / 2;
     if (Math.abs(e.x - o.x) < hw) continue;                       // steht schon drin: hinaus darf er
     if (Math.sign(o.x - e.x) === dir && Math.abs(ahead - o.x) < hw) return 0;
@@ -321,6 +361,24 @@ function updateProps(g, dt) {
       }
       case 'keg': updateKeg(g, o, dt); break;
       case 'fissure': updateFissure(g, o, dt, live); break;
+      case 'bell': if (o.ringT > 0) o.ringT -= dt; break;
+      case 'pyre': {        // Scheiterhaufen: brennt, verbrennt Hineingetretene, frisst Aschehäufchen und Fäulnis
+        const P = PROP.pyre;
+        scorch(g, o.x, hw, dt);
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.y < GROUND_Y - 30 || !over(e.x, e.w * 0.5)) continue;
+          if (e.hex) e.hex = null;                                  // das Fluchmal verbrennt
+          if (Math.abs(e.kbVx) > PROP.fling && !(e.propCd > 0)) { e.propCd = 1; propHit(g, e, 'pyre', 0, Math.sign(e.kbVx) || 1, 0.8); }
+        }
+        for (const a of g.ashes) if (!a.dead && Math.abs(a.x - o.x) < hw) { a.dead = true; fxBurst(g, a.x, GROUND_Y - 6, { n: 10, jx: 8, colors: ['#ffb35a', '#ff7a2a', '#3a3438'], angle: -Math.PI / 2, spread: 0.6, speed: [40, 120], life: [0.3, 0.6], grav: -60, add: true, ground: false }); }
+        if (!p.dead && p.onGround && over(p.x, p.w * 0.5)) afflict(g, 'fire', P.burn[0], P.burn[1]);
+        if (p.blight && !p.dead && Math.abs(p.x - o.x) < P.cleanse + hw) {
+          p.blight.burn = (p.blight.burn || 0) + dt;
+          if (p.blight.burn >= BLIGHT.pyre) { p.blight = null; fxText(g, p.x, p.y - 120, tr('fx.blightBurned'), '#ffcf6a', 14, 0.9); Sfx.burn(); }
+        }
+        if (Math.random() < dt * 30) fxBurst(g, o.x + rand(-hw * 0.6, hw * 0.6), GROUND_Y - rand(10, 50), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [40, 120], life: [0.3, 0.7], size: [1.5, 3], grav: -60, add: true, ground: false });
+        break;
+      }
     }
   }
   // Feuerquellen zünden Fässer: Feuersäule, Glutkrater, Glutspur, Blitz, Lavaflut

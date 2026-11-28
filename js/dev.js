@@ -71,7 +71,7 @@ const Dev = {
     if (!this.alive()) return;
     this.taint();
     healPlayer(g, p.maxHp, 16, 1.2);
-    p.dot = null; p.slowT = 0;
+    p.dot = null; p.blight = null; p.slowT = 0;
     p.energy = ENERGY.max; p.stamina = STAMINA.max;
     Sfx.potion();
     this.toast('dev.toast.refill');
@@ -137,7 +137,7 @@ const Dev = {
     g.boonT = 0; g.boonChoices = null; g.bonusBoon = false; g.boonExtra = false;
     g.event = null; g.event2 = null; g.forceEvent = null; g.incident = null; g.altar = null; g.props = [];
     for (const c of g.coins) c.pull = true;
-    p.dot = null; p.slowT = 0; p.attack = null; p.buffer = null; p.dodge = null; p.smash = null; p.autoWalk = null;
+    p.dot = null; p.blight = null; p.slowT = 0; p.attack = null; p.buffer = null; p.dodge = null; p.smash = null; p.autoWalk = null;
     p.x = clamp(p.x, Arena.l + 60, Arena.r - 60);
   },
   jumpWave(n) {
@@ -153,7 +153,9 @@ const Dev = {
     this.taint();
     this.clearField();
     setState('PLAYING');
-    g.wave = realmOrder().indexOf(id) * 5 + 5;   // in Baals Traum liegt das Reich an anderer Stelle
+    // ein mittleres Reich, das nicht im Durchgang steht, rückt an den laufenden bzw. nächsten mittleren Platz
+    if (MID_REALMS.includes(id) && realmOrder().indexOf(id) < 0) placeRealm(id, clamp(Math.ceil(Math.max(1, g.wave) / 5) - 1, 1, 3));
+    g.wave = realmOrder().indexOf(id) * 5 + 5;   // die Portale stellen das Reich an wechselnde Plätze
     enterBiome(id);
     g.nextBiome = id;
     Render.prepare(id);
