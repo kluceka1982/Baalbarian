@@ -14,6 +14,8 @@
      catapult  – Verwaistes Katapult (Feld der Gefallenen): ein Tritt löst den Wurfarm, der Brocken trifft alle am Einschlag
      ice       – Eisfläche (Frostpass): alle rutschen, Hineingetretene schlittern bis zur Wand oder zum nächsten Objekt
      bones     – Knochenhügel (Knochenwüste): ein Tritt schleudert einen Fächer aus Knochensplittern in Blickrichtung
+     egg       – Drachenei (Drachenhort): ein Tritt zerschmettert es (Gold und Wut), sonst schlüpft ein Drakling
+     mirror    – Runenspiegel (Sternenturm): wirft Geschosse zurück, auch die der Gegner; ein Tritt dreht ihn, zwei Hiebe zerschlagen ihn
    In der Hölle kommen zur Lavaspalte Objekte der früheren Reiche. Nie in Bosswellen.
    Stufenwerte in NG_PLUS[n].waves: props, propsHurt, propsFoes (js/config.js).
    Ein Kill durch ein Objekt ist ein Umgebungs-Kill (killEnemy(g, e, 'prop'), +50 % Punkte).
@@ -38,7 +40,10 @@
              dmg = Grundschaden am Barbaren, stun = Betäubung Überlebender (s)
    ice: w = Breite, foe/elite = Aufprall Hineingetretener an Wand oder Objekt, ash = so viel langsamer glimmen Aschehäufchen darauf
    bones: w = Breite, kicks = Tritte, bis er verbraucht ist, n = Splitter je Tritt, range = Reichweite (px), speed = Flugtempo
-   snowball: Aufprall der von der Schneewalze (Frostoger) Mitgerissenen */
+   snowball: Aufprall der von der Schneewalze (Frostoger) Mitgerissenen
+   egg: w = Breite, gold = Gold beim Zerschmettern, rage = Wut, hatch = so lange (s), bis ein Drakling schlüpft
+   mirror: w = Breite, h = Höhe der Spiegelfläche (px), hits = Hiebe, bis er zerspringt, foe/elite = Schaden zurückgeworfener Geschosse
+   wyrmfire, gravwell: Schaden an Gegnern durch den Drachenruf des Schuppenritters bzw. die Schwerkraftkugel des Sternensehers */
 const PROP = {
   from: 3, near: 300, gap: 250, edge: 120, fling: 90, score: 1.5, label: 3,
   column: { kicks: 2, fall: 0.6, len: 160, foe: 1, elite: 0.6, dmg: 18, stun: 1.2, rubble: 3 },
@@ -53,11 +58,16 @@ const PROP = {
   ice: { w: 140, foe: 0.45, elite: 0.28, ash: 0.5 },
   bones: { w: 50, kicks: 2, n: 5, range: 260, speed: 720, foe: 0.4, elite: 0.22 },
   snowball: { foe: 0.4, elite: 0.25 },
+  egg: { w: 28, gold: 30, rage: 20, hatch: 20 },
+  mirror: { w: 30, h: 96, hits: 2, foe: 0.6, elite: 0.35 },
+  wyrmfire: { foe: 0.5, elite: 0.3 },
+  gravwell: { foe: 0.45, elite: 0.25 },
+  wyrmshadow: { foe: 0.6, elite: 0.35 },   // Feuerstreifen des Zwischenfalls (Kill „VERBRANNT AUS DER HÖHE“)
 };
-const PROP_REALM = { ruins: 'column', forest: 'thorns', swamp: 'quicksand', cave: 'keg', graveyard: 'bell', blight: 'pyre', shore: 'tidepool', field: 'catapult', pass: 'ice', desert: 'bones', hell: 'fissure' };
-const PROP_IDS = ['column', 'thorns', 'quicksand', 'keg', 'bell', 'pyre', 'tidepool', 'catapult', 'ice', 'bones', 'fissure'];
+const PROP_REALM = { ruins: 'column', forest: 'thorns', swamp: 'quicksand', cave: 'keg', graveyard: 'bell', blight: 'pyre', shore: 'tidepool', field: 'catapult', pass: 'ice', desert: 'bones', lair: 'egg', spire: 'mirror', hell: 'fissure' };
+const PROP_IDS = ['column', 'thorns', 'quicksand', 'keg', 'bell', 'pyre', 'tidepool', 'catapult', 'ice', 'bones', 'egg', 'mirror', 'fissure'];
 // Breite am Boden (für Abstände, Portale und Kontakt)
-const propW = (o) => ({ column: 32, thorns: PROP.thorns.w, quicksand: PROP.quicksand.w, keg: 30, bell: PROP.bell.w, pyre: PROP.pyre.w, tidepool: PROP.tidepool.w, catapult: PROP.catapult.w, ice: PROP.ice.w, bones: PROP.bones.w, fissure: PROP.fissure.w }[o.id]);
+const propW = (o) => ({ column: 32, thorns: PROP.thorns.w, quicksand: PROP.quicksand.w, keg: 30, bell: PROP.bell.w, pyre: PROP.pyre.w, tidepool: PROP.tidepool.w, catapult: PROP.catapult.w, ice: PROP.ice.w, bones: PROP.bones.w, egg: PROP.egg.w, mirror: PROP.mirror.w, fissure: PROP.fissure.w }[o.id]);
 
 // ?prop=keg bzw. ?prop=column,thorns: diese Objekte in jeder Welle, auch außerhalb ihres Reichs (zählt nicht für Rekorde)
 const START_PROP = (() => {
@@ -103,6 +113,8 @@ function newProp(id, x) {
   if (id === 'bell') Object.assign(o, { rings: 0, ringT: 0 });
   if (id === 'catapult') Object.assign(o, { fired: false, arm: 0, dir: 1 });
   if (id === 'bones') Object.assign(o, { kicks: 0, cd: 0 });
+  if (id === 'egg') Object.assign(o, { hatchT: PROP.egg.hatch, wob: 0 });
+  if (id === 'mirror') Object.assign(o, { face: Math.random() < 0.5 ? -1 : 1, hits: 0, flash: 0, turn: 0 });
   return o;
 }
 
@@ -181,7 +193,28 @@ function propKick(g, box, dir, a) {
       a.props.add(o);
       if (a.cfg && a.cfg.drill) bonesScatter(g, o);   // der Reißwirbel bohrt hindurch: er zerstiebt ohne Splitter
       else bonesKick(g, o, dir);
+    } else if (o.id === 'egg') {
+      a.props.add(o);
+      eggSmash(g, o, !a.byShadow);                   // der Schattenbarbar zertritt es ohne Lohn; der Reißwirbel durchbohrt es
+    } else if (o.id === 'mirror' && !(a.cfg && a.cfg.drill)) {   // am Spiegel prallt der Reißwirbel ab (drillStep)
+      a.props.add(o);
+      mirrorTurn(g, o, -o.face);
     }
+  }
+}
+
+// Hieb: zwei Hiebe zerschlagen den Runenspiegel
+function propSlash(g, box, a) {
+  if (!g.props.length) return;
+  a.props = a.props || new Set();
+  for (const o of g.props) {
+    if (o.dead || o.id !== 'mirror' || a.props.has(o)) continue;
+    if (o.x + propW(o) / 2 < box.x - 4 || o.x - propW(o) / 2 > box.x + box.w + 4) continue;
+    a.props.add(o);
+    o.hits++; o.flash = 0.2;
+    fxSparks(g, o.x, GROUND_Y - 60, -(Math.sign(o.x - g.player.x) || 1), ['#ffffff', '#e0c8ff', '#a070ff'], 10);
+    Sfx.mirrorChime();
+    if (o.hits >= PROP.mirror.hits) mirrorShatter(g, o);
   }
 }
 
@@ -196,6 +229,8 @@ function propSmash(g, p, rad, dir0 = 0) {
     else if (o.id === 'bell' && !(o.ringT > 0)) bellRing(g, o);
     else if (o.id === 'catapult' && !o.fired) catapultFire(g, o, dir);
     else if (o.id === 'bones') { if (dir0) bonesKick(g, o, dir0); bonesScatter(g, o); }   // Raubvogelsturz: der Fächer fliegt nach vorn
+    else if (o.id === 'egg') eggSmash(g, o, true);
+    else if (o.id === 'mirror') mirrorTurn(g, o, dir);   // Raubvogelsturz: in Sturzrichtung, sonst vom Aufprall weg
   }
 }
 
@@ -239,6 +274,8 @@ function propRift(g, h, from) {
     else if (o.id === 'bell' && !(o.ringT > 0)) bellRing(g, o);
     else if (o.id === 'catapult' && !o.fired) catapultFire(g, o, dir);
     else if (o.id === 'bones') bonesScatter(g, o);
+    else if (o.id === 'egg') eggSmash(g, o, true);
+    else if (o.id === 'mirror') mirrorTurn(g, o, dir);
   }
 }
 
@@ -302,10 +339,87 @@ function updateSplinters(g, h, dt) {
   if (h.front >= B.range) h.dead = true;
 }
 
+/* ---------- Drachenei (Drachenhort) ---------- */
+// zerschmettert (Tritt, Erdspalter, Reißwirbel): Gold und Wut – zertreten Gegner es, bleibt nur Schale
+function eggSmash(g, o, reward) {
+  if (o.dead) return;
+  o.dead = true;
+  const E = PROP.egg;
+  fxBurst(g, o.x, GROUND_Y - 16, { n: 24, jx: 10, jy: 10, colors: ['#e8d8a0', '#a8402a', '#ffd34a', '#5a2a14'], angle: -Math.PI / 2, spread: 1.8, speed: [60, 240], life: [0.3, 0.7], size: [1.5, 3], grav: 700 });
+  Sfx.eggCrack();
+  addShake(g, 2);
+  if (!reward) return;
+  spillGold(g, o.x, GROUND_Y - 24, Math.round(E.gold * ngOf(g.ng).gold * g.player.mods.goldMul));
+  g.player.gainEnergy(E.rage);
+  fxText(g, o.x, GROUND_Y - 70, tr('fx.eggSmashed'), '#ffd34a', 14, 1.0);
+}
+// die Zeit ist um (oder Feuer): ein Drakling schlüpft – mit Gold
+function eggHatch(g, o) {
+  if (o.dead) return;
+  o.dead = true;
+  fxBurst(g, o.x, GROUND_Y - 16, { n: 18, jx: 10, jy: 10, colors: ['#e8d8a0', '#c8b080', '#5a2a14'], angle: -Math.PI / 2, spread: 1.6, speed: [40, 180], life: [0.3, 0.6], size: [1.5, 3], grav: 700 });
+  Sfx.eggCrack();
+  if (g.stage !== 'wave' || g.boss) return;
+  const e = new Enemy('drakeling', o.x, g.diff, {});
+  e.summoned = true;
+  e.facing = g.player.x >= o.x ? 1 : -1;
+  e.state = 'move'; e.spawnAlpha = 1;
+  g.enemies.push(e);
+  fxText(g, o.x, GROUND_Y - 70, tr('fx.eggHatch'), '#ff9a5a', 14, 1.0);
+}
+function updateEgg(g, o, dt, live) {
+  o.wob = Math.max(0, o.wob - dt);
+  // zerdrückt: Ansturm und Schneewalze (Albtraum: Gegner lösen Objekte aus)
+  if (propFoes(g)) {
+    for (const e of g.enemies) if (!e.dead && e.state === 'charge' && Math.abs(e.x - o.x) < e.w / 2 + PROP.egg.w / 2) { eggSmash(g, o, false); return; }
+    for (const h of g.hazards) if (h.kind === 'snowball' && !h.dead && !(h.delay > 0) && Math.abs(h.x - o.x) < h.r + PROP.egg.w / 2) { eggSmash(g, o, false); return; }
+  }
+  if (!live) return;
+  // im brennenden Bannkreis schlüpft es doppelt so schnell – eine bewusste Falle
+  const warm = g.hazards.some((h) => h.kind === 'ward' && h.burn && Math.abs(h.x - o.x) < h.w);
+  o.hatchT -= dt * (warm ? 2 : 1);
+  if (o.hatchT < 4 && Math.random() < dt * (6 - o.hatchT)) o.wob = 0.15;   // es rührt sich
+  if (o.hatchT <= 0) eggHatch(g, o);
+}
+
+/* ---------- Runenspiegel (Sternenturm) ---------- */
+// die Spiegelseite zeigt nach o.face; ein Tritt dreht sie um, Erdspalter vom Aufprall weg (Raubvogelsturz in Sturzrichtung)
+function mirrorTurn(g, o, face) {
+  if (o.dead || o.face === face) return;
+  o.face = face; o.turn = 0.25;
+  fxText(g, o.x, GROUND_Y - 120, tr('fx.mirrorTurn'), '#d8c0ff', 13, 0.8);
+  Sfx.mirrorChime();
+}
+function mirrorShatter(g, o) {
+  if (o.dead) return;
+  o.dead = true;
+  fxBurst(g, o.x, GROUND_Y - 60, { n: 30, jx: 12, jy: 40, colors: ['#ffffff', '#e0c8ff', '#a070ff', '#5a3a8a'], spread: Math.PI * 2, speed: [80, 280], life: [0.3, 0.7], size: [1, 2.6], grav: 700 });
+  fxText(g, o.x, GROUND_Y - 130, tr('fx.mirrorBroken'), '#d8c0ff', 14, 1.0);
+  Sfx.glassBreak();
+  addShake(g, 3);
+}
+// wirft Geschosse zurück, die auf die Spiegelseite treffen – gegnerische treffen dann Gegner (Umgebungs-Kill „GESPIEGELT“)
+function updateMirror(g, o, dt) {
+  o.flash = Math.max(0, o.flash - dt); o.turn = Math.max(0, o.turn - dt);
+  for (const a of g.arrows) {
+    if (a.dead || a.boss || a.lob || a.friendly || a.mirrorAt === o) continue;
+    if (a.y < GROUND_Y - PROP.mirror.h - 10 || Math.abs(a.x - o.x) > 14) continue;
+    if (Math.sign(a.vx) !== -o.face || (a.x - o.x) * o.face < -6) continue;   // nur von der Spiegelseite her
+    a.vx = -a.vx; a.vy = 0; a.friendly = true; a.mirrored = true; a.life = 3; a.line = false; a.mirrorAt = o;
+    a.x = o.x + o.face * 16;
+    o.flash = 0.3;
+    fxSparks(g, o.x + o.face * 8, a.y, o.face, ['#ffffff', '#e0c8ff', '#a070ff'], 10);
+    Sfx.mirrorChime();
+  }
+}
+// steht ein Spiegel zwischen Schütze und Barbar, dessen Spiegelseite zum Schützen zeigt? (Schützen meiden die Schusslinie)
+const mirrorBetween = (g, x0, x1) => !!g.props && g.props.some((o) => !o.dead && o.id === 'mirror'
+  && (o.x - x0) * (o.x - x1) < 0 && Math.sign(x0 - o.x) === o.face);
+
 /* ---------- Eisfläche (Frostpass) ---------- */
 // ein festes Objekt bei x (Aufprall schlitternder Gegner, Schneewalze des Frostogers)
 const solidPropAt = (g, x, r) => g.props.find((o) => !o.dead && Math.abs(o.x - x) < propW(o) / 2 + r
-  && ((o.id === 'column' && o.state === 'stand') || o.id === 'keg' || o.id === 'bell' || o.id === 'catapult' || o.id === 'bones'));
+  && ((o.id === 'column' && o.state === 'stand') || o.id === 'keg' || o.id === 'bell' || o.id === 'catapult' || o.id === 'bones' || o.id === 'mirror'));
 // taut: aus der Eisfläche wird ein Gezeitentümpel
 function iceThaw(g, o) {
   o.id = 'tidepool';
@@ -342,6 +456,8 @@ const inTidepool = (g, x) => !!g.props && g.props.some((o) => !o.dead && o.id ==
 function propFire(g, x, r, by) {
   if (!g.props || !g.props.length || (by === 'foe' && !propFoes(g))) return;
   for (const o of g.props) if (!o.dead && o.id === 'ice' && Math.abs(o.x - x) < r + PROP.ice.w / 2) iceThaw(g, o);   // Feuer taut die Eisfläche
+  // Feuer lässt Dracheneier sofort schlüpfen – im brennenden Bannkreis nur doppelt so schnell (updateEgg)
+  if (by !== 'ward') for (const o of g.props) if (!o.dead && o.id === 'egg' && Math.abs(o.x - x) < r + PROP.egg.w / 2) eggHatch(g, o);
   for (const o of g.props) {
     if (o.dead || o.id !== 'keg' || o.fuse > 0 || Math.abs(o.x - x) > r + 14) continue;
     kegLight(g, o, by === 'chain' ? PROP.keg.chain : PROP.keg.fuse);
@@ -547,15 +663,17 @@ function updateProps(g, dt) {
         if (o.meal && o.meal.dead) bonesScatter(g, o);
         else if (!o.meal) { o.meal = { x: o.x, type: 'bonecolossus', t: 0, rise: false, life: 1e9, mound: true }; g.ashes.push(o.meal); }
         break;
+      case 'egg': updateEgg(g, o, dt, live); break;
+      case 'mirror': updateMirror(g, o, dt); break;
     }
   }
   updateIceSlides(g);
   // Feuerquellen zünden Fässer: Feuersäule, Glutkrater, Glutspur, Blitz, Lavaflut
-  if (g.props.some((o) => !o.dead && ((o.id === 'keg' && !(o.fuse > 0)) || o.id === 'ice'))) {
+  if (g.props.some((o) => !o.dead && ((o.id === 'keg' && !(o.fuse > 0)) || o.id === 'ice' || o.id === 'egg'))) {
     for (const h of g.hazards) {
       if (h.kind === 'pillar' && h.lit) propFire(g, h.x, HAZARD.pillar.w / 2, h.src ? 'foe' : 'world');
       else if (h.kind === 'crater') propFire(g, h.x, CRATER.w / 2, 'world');
-      else if (h.kind === 'ward' && h.burn) propFire(g, h.x, h.w, 'world');   // brennender Bannkreis (Vesh'kar + Glutkrater)
+      else if (h.kind === 'ward' && h.burn) propFire(g, h.x, h.w, 'ward');    // brennender Bannkreis (Vesh'kar + Glutkrater)
       else if (h.kind === 'ember') propFire(g, h.x, AFFIX.blazing.w / 2, 'foe');
       else if (h.kind === 'bolt' && h.struck) propFire(g, h.x, BOLT.r, 'world');
       else if (h.kind === 'lava' && h.w > 0) {

@@ -1769,6 +1769,224 @@ function makeBackdrops(P) {
       c.restore();
     }
   }
+  /* =========================================================
+     DRACHENHORT – Zerbrochene Reiche (v0.9.6)
+     Eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold – bewusst ohne Lava (kein zweites Höllengemäuer)
+     ========================================================= */
+  function lairSky(c, w, h) {
+    // keine Himmel: die Höhlendecke verliert sich im Schwarz, unten der Widerschein des Golds
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
+      [0, '#040304'], [0.45, '#0e0a08'], [0.78, '#2a1a0c'], [1, '#5a3a14'],
+    ], 9));
+    const r = mulberry32(701);
+    // Tropfsteine hängen aus dem Dunkel
+    for (let x = 0; x < w; x += 30 + r() * 60) {
+      const len = 30 + r() * 120;
+      c.fillStyle = '#0a0706';
+      c.beginPath(); c.moveTo(x - 10 - r() * 8, 0); c.lineTo(x + 10 + r() * 8, 0); c.lineTo(x + r() * 4, len); c.closePath(); c.fill();
+    }
+    // vereinzelte Glitzerpunkte: Gold in den Wänden
+    for (let i = 0; i < 40; i++) box(c, snap(r() * w), snap(120 + r() * 200), 2, 2, r() < 0.5 ? '#6a4a1a' : '#a8782a');
+  }
+  function lairFar(c, w, h) {
+    const r = mulberry32(709);
+    // Höhlenwände, dahinter ferne Goldberge im Widerschein
+    for (let x = 0; x < w; x += 2) {
+      const top = Math.round(300 - Math.abs(Math.sin(x * 0.005 + 0.3)) * 70 - Math.sin(x * 0.017) * 12);
+      box(c, x, top, 2, h - top, '#2a1a0c');
+      box(c, x, top, 2, 2, '#8a6224');
+      if ((x * 7) % 26 === 0) box(c, x, top + 6 + ((x * 3) % 20), 2, 2, '#c89a3a');
+    }
+    // ein Drachenschädel als Torbogen in der Mitte
+    const sx = snap(w * 0.5), sy = 330;
+    c.fillStyle = '#140c08';
+    c.beginPath(); c.ellipse(sx, sy - 90, 150, 100, 0, Math.PI, 0); c.fill();
+    c.fillRect(sx - 150, sy - 90, 40, 90); c.fillRect(sx + 110, sy - 90, 40, 90);
+    c.fillStyle = '#04030a'; c.beginPath(); c.ellipse(sx, sy - 40, 96, 80, 0, Math.PI, 0); c.fill();
+    for (const s of [-1, 1]) {        // Augenhöhlen und Hörner
+      pixEllipse(c, sx + s * 70, sy - 140, 22, 16, '#04030a');
+      c.fillStyle = '#140c08';
+      c.beginPath(); c.moveTo(sx + s * 110, sy - 160); c.quadraticCurveTo(sx + s * 200, sy - 230, sx + s * 160, sy - 300); c.lineTo(sx + s * 150, sy - 290); c.quadraticCurveTo(sx + s * 180, sy - 220, sx + s * 100, sy - 150); c.closePath(); c.fill();
+    }
+    for (let i = 0; i < 9; i++) { const x = sx - 90 + i * 22; c.fillStyle = '#2a1e14'; c.beginPath(); c.moveTo(x, sy - 40); c.lineTo(x + 8, sy - 40); c.lineTo(x + 4, sy - 12); c.closePath(); c.fill(); }   // Zähne
+    for (let i = 0; i < 30; i++) box(c, r() * w, 300 + r() * 60, 4, 2, '#6a4a1a');
+  }
+  function lairMid(c, w, h) {
+    const r = mulberry32(719);
+    const base = GROUND_Y - 6;
+    dither(c, 0, base - 80, w, 80, (x, y) => (y - (base - 80)) / 80, bands([[0, '#3a2810'], [1, '#1a1208']], 4));
+    box(c, 0, base - 6, w, h - base + 6, '#140c06');
+    // Berge aus Gold und Geschmeide
+    for (let k = 0; k < 7; k++) {
+      const cx = 90 + k * (w / 7) + r() * 80, hw = 90 + r() * 70, hh = 50 + r() * 50;
+      for (let x = -hw; x <= hw; x += 2) {
+        const top = Math.round(base - hh * Math.cos((x / hw) * Math.PI / 2));
+        box(c, snap(cx + x), top, 2, base - top, x > 0 ? '#8a6020' : '#a87a2a');
+        box(c, snap(cx + x), top, 2, 2, '#ffd34a');
+      }
+      for (let i = 0; i < 26; i++) {   // Münzen, Kelche, Edelsteine
+        const x = cx + (r() - 0.5) * hw * 1.6, y = base - r() * hh * 0.8;
+        box(c, snap(x), snap(y), 4, 2, r() < 0.15 ? '#c83a2a' : r() < 0.3 ? '#3aa8d8' : '#ffe080');
+      }
+    }
+    // verkohlte Ritterskelette in geschmolzenen Rüstungen
+    for (let i = 0; i < 4; i++) {
+      const x = snap(160 + i * (w / 4) + r() * 120);
+      c.fillStyle = '#1a1414'; c.fillRect(x - 18, base - 10, 36, 10);
+      pixEllipse(c, x + 22, base - 12, 9, 8, '#2a2220');
+      box(c, x + 18, base - 14, 3, 3, '#000000');
+      c.fillStyle = '#3a3a40'; c.fillRect(x - 30, base - 4, 70, 4);                 // geschmolzener Stahl
+      box(c, x - 26, base - 4, 20, 2, '#6a6a72');
+      c.save(); c.translate(x - 30, base - 2); c.rotate(-0.4); c.fillStyle = '#4a4a52'; c.fillRect(0, -2, 50, 3); c.restore();   // Schwert
+    }
+    // Schuppen glitzern im Glutlicht
+    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#ffc84a', 0], [0.6, '#ffc84a', 0.06], [1, '#ffe0a0', 0.12]], 4), true);
+  }
+  function lairGround(c, w, h) {
+    const r = mulberry32(733);
+    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#6a4a1e'], [0.3, '#4a3214'], [0.7, '#24180a'], [1, '#0c0804']], 6));
+    box(c, 0, 0, w, 4, '#a87a2a'); box(c, 0, 0, w, 2, '#e0b050');
+    for (let i = 0; i < 200; i++) box(c, r() * w, 4 + r() * 46, 2 + (r() < 0.3 ? 2 : 0), 2, r() < 0.5 ? '#c89a3a' : '#7a5418');   // Münzen
+    for (let i = 0; i < 30; i++) box(c, r() * w, 6 + r() * 40, 2, 2, r() < 0.5 ? '#c83a2a' : '#3aa8d8');
+    bones(c, r, w, 10, '#5a4a3a');
+    for (let i = 0; i < 3; i++) skull(c, r() * w, 12 + r() * 12, '#4a3e30', '#6a5a46');
+  }
+  function lairFront(c) {
+    const r = mulberry32(743);
+    const span = ARENA_W * PAR_FRONT + VIEW_W;
+    c.fillStyle = '#060402';
+    for (let i = 0; i < 9; i++) {
+      const x = 30 + i * (span / 9) + r() * 100;
+      // Goldhaufen und ein Tropfstein im Vordergrund
+      c.beginPath(); c.moveTo(x - 90, VIEW_H + 6); c.quadraticCurveTo(x, VIEW_H - 50 - r() * 20, x + 90, VIEW_H + 6); c.closePath(); c.fill();
+      c.fillStyle = '#4a3410'; c.fillRect(x - 20, VIEW_H - 40, 4, 2); c.fillRect(x + 14, VIEW_H - 34, 4, 2); c.fillStyle = '#060402';
+      c.beginPath(); c.moveTo(x + 60, VIEW_H + 6); c.lineTo(x + 76, VIEW_H - 90 - r() * 40); c.lineTo(x + 92, VIEW_H + 6); c.closePath(); c.fill();
+    }
+  }
+  // Widerschein: eine Schale voller Gold auf einem Steinsockel, darin glimmt ein Feuer
+  function lairLight(c, i, t) {
+    c.fillStyle = '#1a1208'; c.fillRect(-10, -120, 20, 120);
+    c.fillStyle = '#3a2810'; c.fillRect(-10, -120, 4, 120);
+    c.fillStyle = '#2a1e10'; c.fillRect(-20, -134, 40, 14);
+    c.fillStyle = '#c89a3a'; c.fillRect(-20, -136, 40, 3);
+    for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? '#ffd34a' : '#a87a2a'; c.fillRect(-16 + k * 6, -140, 4, 4); }
+    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 8) + i) * 2);
+    flame(c, 0, -138, 10, 18 * f, sway, '#8a4a0a');
+    flame(c, 0, -138, 6, 12 * f, sway * 0.8, '#ffb030');
+    flame(c, 0, -138, 3, 6 * f, sway * 0.5, '#fff0a0');
+  }
+
+  /* =========================================================
+     STERNENTURM – Zerbrochene Reiche (v0.9.6)
+     Die zerborstene Sternwarte eines Hexenmeisters hoch über dem Abgrund
+     ========================================================= */
+  function spireSky(c, w, h) {
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
+      [0, '#05040e'], [0.45, '#120a2a'], [0.78, '#2a1450'], [1, '#4a2a6a'],
+    ], 9));
+    const r = mulberry32(801);
+    const STAR = ['#4a4472', '#7a74b8', '#c8c0ff', '#ffffff'];
+    for (let i = 0; i < 160; i++) {
+      const b = r(), x = snap(r() * w), y = snap(r() * h * 0.7);
+      c.fillStyle = STAR[Math.min(3, Math.floor(b * 4))];
+      c.fillRect(x, y, 2, 2);
+    }
+    // fremde Sternbilder: verbundene Sterne
+    for (let k = 0; k < 5; k++) {
+      let x = 80 + k * (w / 5) + r() * 60, y = 40 + r() * 120;
+      c.strokeStyle = '#5a4a9a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y);
+      for (let i = 0; i < 4; i++) { x += 20 + r() * 40; y += (r() - 0.5) * 60; c.lineTo(snap(x), snap(y)); box(c, snap(x) - 2, snap(y) - 2, 4, 4, '#e8e0ff'); }
+      c.stroke();
+    }
+    // violette Risse in der Luft
+    for (let k = 0; k < 3; k++) {
+      let x = 200 + k * (w / 3) + r() * 100, y = 60 + r() * 80;
+      halo(c, x + 30, y + 60, 90, [[0, '#c08aff', 0.22], [1, '#6a3ad8', 0]]);
+      c.strokeStyle = '#e0c8ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y);
+      for (let i = 0; i < 6; i++) { x += (r() - 0.3) * 24; y += 20 + r() * 10; c.lineTo(snap(x), snap(y)); }
+      c.stroke();
+    }
+  }
+  function spireFar(c, w, h) {
+    const r = mulberry32(809);
+    // schwebende Gesteinsbrocken über dem Abgrund
+    for (let i = 0; i < 12; i++) {
+      const x = r() * w, y = 160 + r() * 140, rw = 20 + r() * 50;
+      c.fillStyle = '#1a1230';
+      c.beginPath(); c.moveTo(x - rw, y); c.lineTo(x + rw, y); c.lineTo(x + rw * 0.3, y + rw * 0.9); c.lineTo(x - rw * 0.4, y + rw * 0.6); c.closePath(); c.fill();
+      box(c, snap(x - rw), snap(y), snap(rw * 2), 2, '#5a4a8a');
+    }
+    // der zerborstene Turm mit dem Messingfernrohr
+    const tx = snap(w * 0.58), base = 340;
+    c.fillStyle = '#120c22';
+    c.beginPath(); c.moveTo(tx - 70, base); c.lineTo(tx + 70, base); c.lineTo(tx + 50, base - 220); c.lineTo(tx + 20, base - 250); c.lineTo(tx - 10, base - 230); c.lineTo(tx - 50, base - 260); c.closePath(); c.fill();
+    for (let i = 0; i < 4; i++) box(c, tx - 30 + i * 18, base - 160, 8, 14, '#c08aff');            // erleuchtete Fenster
+    c.save(); c.translate(tx + 20, base - 240); c.rotate(-0.6);
+    c.fillStyle = '#8a6a2a'; c.fillRect(0, -8, 110, 16); c.fillStyle = '#c8a04a'; c.fillRect(0, -8, 110, 4);   // Fernrohr
+    c.fillStyle = '#5a4018'; c.fillRect(100, -12, 20, 24);
+    c.restore();
+    for (let x = 0; x < w; x += 2) {   // ferner Abgrundrand
+      const top = Math.round(350 - Math.sin(x * 0.01) * 10);
+      box(c, x, top, 2, h - top, '#0e0a1c');
+    }
+  }
+  function spireMid(c, w, h) {
+    const r = mulberry32(819);
+    const base = GROUND_Y - 6;
+    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#2a1a4a'], [1, '#140a24']], 4));
+    box(c, 0, base - 6, w, h - base + 6, '#0e0818');
+    // zerbrochene Säulen der Sternwarte, Bücherregale, zerrissene Folianten
+    for (let x = 100 + r() * 100; x < w; x += 300 + r() * 220) {
+      const ph = 100 + r() * 140;
+      c.fillStyle = '#1e1436'; c.fillRect(snap(x) - 16, base - ph, 32, ph);
+      c.fillStyle = '#3a2a5a'; c.fillRect(snap(x) - 16, base - ph, 6, ph);
+      c.fillStyle = '#1e1436'; c.beginPath(); c.moveTo(x - 16, base - ph); c.lineTo(x + 16, base - ph); c.lineTo(x + 6, base - ph - 20); c.closePath(); c.fill();
+      for (let i = 0; i < 3; i++) box(c, snap(x) - 4, base - ph + 20 + i * 30, 8, 8, '#7a5ad8');           // Runen
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = snap(r() * w);
+      c.fillStyle = '#2a1a1a'; c.fillRect(x, base - 50, 60, 50);
+      for (let k = 0; k < 8; k++) box(c, x + 4 + k * 7, base - 46 + (k % 3) * 16, 5, 12, ['#5a2a2a', '#2a3a5a', '#4a4a2a'][k % 3]);   // Bücher
+    }
+    dither(c, 0, base - 60, w, 60, (x, y) => (y - (base - 60)) / 60, bands([[0, '#a070ff', 0], [0.6, '#a070ff', 0.06], [1, '#d0b0ff', 0.12]], 4), true);
+  }
+  function spireGround(c, w, h) {
+    const r = mulberry32(833);
+    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#3a2a5a'], [0.3, '#24183e'], [0.7, '#120c22'], [1, '#06040e']], 6));
+    box(c, 0, 0, w, 4, '#6a5a9a'); box(c, 0, 0, w, 2, '#9a8ac8');
+    // Bodenplatten mit arkanen Kreisen
+    for (let x = 0; x < w; x += 80) box(c, x, 4, 2, 40, '#1a1230');
+    for (let k = 0; k < 5; k++) {
+      const cx = 120 + k * (w / 5) + r() * 80;
+      c.strokeStyle = '#7a5ad8'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(snap(cx), 22, 70, 12, 0, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(snap(cx), 22, 44, 7, 0, 0, Math.PI * 2); c.stroke();
+      for (let i = 0; i < 8; i++) box(c, snap(cx + Math.cos(i * 0.78) * 58), snap(22 + Math.sin(i * 0.78) * 10), 4, 2, '#c8b0ff');
+    }
+    for (let i = 0; i < 40; i++) box(c, r() * w, 6 + r() * 40, 6, 2, '#e0d8c8');   // zerrissene Seiten
+  }
+  function spireFront(c) {
+    const r = mulberry32(847);
+    const span = ARENA_W * PAR_FRONT + VIEW_W;
+    c.fillStyle = '#04020a';
+    for (let i = 0; i < 9; i++) {
+      const x = 30 + i * (span / 9) + r() * 100;
+      // Trümmer der Sternwarte und ein schwebender Brocken im Vordergrund
+      c.beginPath(); c.moveTo(x - 60, VIEW_H + 6); c.lineTo(x - 40, VIEW_H - 40 - r() * 20); c.lineTo(x + 10, VIEW_H - 30); c.lineTo(x + 50, VIEW_H + 6); c.closePath(); c.fill();
+      const fy = VIEW_H - 130 - r() * 60;
+      c.beginPath(); c.moveTo(x + 50, fy); c.lineTo(x + 100, fy); c.lineTo(x + 80, fy + 30); c.closePath(); c.fill();
+    }
+  }
+  // schwebender Kristall auf einem Messingständer: kalt violettes Licht
+  function spireLight(c, i, t) {
+    c.fillStyle = '#1a1424'; c.fillRect(-4, -104, 8, 104);
+    c.fillStyle = '#8a6a2a'; c.fillRect(-12, -6, 24, 6); c.fillRect(-10, -108, 20, 4);
+    const bob = Math.round(Math.sin(t * 2 + i) * 3);
+    c.fillStyle = '#3a1a7a'; c.beginPath(); c.moveTo(0, -150 + bob); c.lineTo(10, -128 + bob); c.lineTo(0, -114 + bob); c.lineTo(-10, -128 + bob); c.closePath(); c.fill();
+    c.fillStyle = '#c08aff'; c.beginPath(); c.moveTo(0, -146 + bob); c.lineTo(6, -128 + bob); c.lineTo(0, -118 + bob); c.closePath(); c.fill();
+    c.fillStyle = '#ffffff'; c.fillRect(-2, -138 + bob, 2, 4);
+  }
+
   // Glutschale auf einem Obeliskstumpf: rotes Feuer
   function desertLight(c, i, t) {
     c.fillStyle = '#1a0c08'; c.fillRect(-12, -100, 24, 100);
@@ -1785,6 +2003,8 @@ function makeBackdrops(P) {
   return {
     shore: { sky: shoreSky, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, ground: shoreGround, front: shoreFront, light: shoreLight },
     pass: { sky: passSky, far: passFar, mid: passMid, ground: passGround, front: passFront, light: passLight },
+    lair: { sky: lairSky, far: lairFar, mid: lairMid, ground: lairGround, front: lairFront, light: lairLight },
+    spire: { sky: spireSky, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
     desert: { sky: desertSky, far: desertFar, mid: desertMid, ground: desertGround, front: desertFront, light: desertLight },
     field: { sky: fieldSky, far: fieldFar, mid: fieldMid, ground: fieldGround, front: fieldFront, light: fieldLight },
     ruins: { sky: bakeSky, far: bakeMountains, mid: bakeRuins, ground: bakeGround, front: bakeBranches, light: drawTorch },

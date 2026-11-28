@@ -332,6 +332,28 @@ const Sfx = (() => {
       { i: 'taiko', p: 'x.......x...x...', v: 0.38, L: 3 },
       { i: 'pluck', p: '0..1..0.2..1..0.', v: 0.035, rel: 1, o: 2, L: 4 },
     ] },
+    /* ---- Zerbrochene Reiche (v0.9.6) ---- */
+    // Drachenhort: e-harmonisch Moll, tiefe Blechbläser, Paukenwirbel; der Atem-Bordun (der schlafende Drache) schwillt je Welle an
+    lair: { bpm: 72, div: 4, root: 82.41, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
+      { i: 'sub', p: '0...............', v: 0.05, len: 16, rel: 1, o: -1 },
+      { i: 'horn', p: '0.......2...1...|0.......4...3...', v: 0.045, len: 4, o: -1 },
+      { i: 'tom', p: 'x...........oooo', v: 0.16 },
+      { i: 'sub', p: '0...............', v: 0.05, len: 16, rel: 1, o: -1, L: 1 },
+      { i: 'bell', p: '4.......7.......|....6.......4...', v: 0.03, o: 2, L: 2 },
+      { i: 'choir', p: '0...............', v: 0.028, len: 16, rel: 1, chord: [0, 2, 4], o: -1, L: 3 },
+      { i: 'taiko', p: 'x.......x...x.x.', v: 0.4, L: 3 },
+      { i: 'organ', p: '0...2...4...2...', v: 0.025, len: 4, rel: 1, L: 4 },
+    ] },
+    // Sternenturm: g-lokrisch, Glasharmonika, Orgelarpeggien, ein verzerrter Chor; Uhrenticken als Takt
+    spire: { bpm: 76, div: 4, root: 98, scale: 'locrian', prog: [0, 1, 4, 3], parts: [
+      { i: 'hat', p: 'o...o...o...o...', v: 0.03 },
+      { i: 'bell', p: '0.......4.......|2.......6.......', v: 0.035, len: 8, rel: 1, o: 1 },
+      { i: 'organ', p: '0.2.4.2.0.2.4.6.', v: 0.022, len: 1, o: 0, L: 1 },
+      { i: 'pad', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2], o: -1, L: 2 },
+      { i: 'choir', p: '0...............', v: 0.026, len: 16, rel: 1, chord: [0, 1, 4], L: 3 },
+      { i: 'pluck', p: '4..2..0...4..6..', v: 0.03, rel: 1, o: 2, L: 3 },
+      { i: 'tom', p: 'x.......o.......', v: 0.16, L: 4 },
+    ] },
     // Höllengemäuer: b-harmonisch Moll, treibende Doppelpauke, Tritonus im Bass, Chor
     hell: { bpm: 120, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
       { i: 'kick', p: 'x.x.....x.x.x...', v: 0.45 },
@@ -453,6 +475,26 @@ const Sfx = (() => {
       { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4], L: 1 },
       { i: 'taiko', p: 'x.......x...x...', v: 0.5, L: 1 },
       { i: 'hat', p: 'oooooooooooooooo', v: 0.025, L: 1 },
+    ] },
+    // Ignareth: Blechbläser über rollenden Pauken, ein brüllender Bass, der Chor wie Flammen
+    'boss.lair': { boss: 1, bpm: 140, div: 4, root: 82.41, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
+      { i: 'taiko', p: 'x.....x...x...x.', v: 0.58 },
+      { i: 'kick', p: 'x.......x..x....', v: 0.36 },
+      { i: 'bass', p: '0..0..0.0..0.6..', v: 0.1, len: 2, rel: 1, o: -1 },
+      { i: 'horn', p: '0.......2...3...|4.......3...2...|0.......2...3...|6...4...3...2...', v: 0.05, len: 3, o: -1 },
+      { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], o: -1, L: 1 },
+      { i: 'tom', p: '....oooo....oooo', v: 0.2, L: 1 },
+      { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.03, L: 1 },
+    ] },
+    // Malakar: rasende Orgelarpeggien, Glasharmonika und ein Uhrwerk, das immer schneller tickt
+    'boss.spire': { boss: 1, bpm: 150, div: 4, root: 98, scale: 'locrian', prog: [0, 1, 4, 3], parts: [
+      { i: 'kick', p: 'x.......x.......', v: 0.4 },
+      { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.04 },
+      { i: 'organ', p: '0.2.4.6.4.2.0.2.', v: 0.03, len: 1 },
+      { i: 'bass', p: '0...0...1...0...', v: 0.1, len: 2, rel: 1, o: -1 },
+      { i: 'bell', p: '4.......2.......|6.......4.......', v: 0.035, len: 6, rel: 1, o: 2, L: 1 },
+      { i: 'choir', p: '0...............', v: 0.032, len: 16, rel: 1, chord: [0, 1, 4], L: 1 },
+      { i: 'snare', p: '....x.......x.x.', v: 0.12, L: 1 },
     ] },
     // Baal: Doppelpauke, Tritonus-Riff, Orgel, Glocke und Chor; in der dritten Phase einen Halbton höher
     'boss.hell': { boss: 1, bpm: 160, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], up: [0, 0, 1], parts: [
@@ -1219,6 +1261,87 @@ const Sfx = (() => {
       for (let i = 0; i < 5; i++) noise({ ft: 'highpass', f: 2000 + i * 300, dur: 0.05, vol: 0.08, delay: i * 0.03 });
       tone({ type: 'square', f: 300, f2: 180, dur: 0.1, vol: 0.06, lp: 1200 });
     },
+    /* --- Drachenhort und Sternenturm (v0.9.6) --- */
+    // Münzen fliegen zum Drakling
+    goldSteal() {
+      for (let i = 0; i < 5; i++) tone({ type: 'triangle', f: 1600 - i * 140, dur: 0.05, vol: 0.05, delay: i * 0.04 });
+      noise({ ft: 'highpass', f: 3600, dur: 0.12, vol: 0.04 });
+    },
+    // Hortgolem frisst Münzen
+    coinMunch() {
+      tone({ type: 'square', f: 420, f2: 260, dur: 0.08, vol: 0.05, lp: 1600 });
+      tone({ type: 'triangle', f: 1400, dur: 0.05, vol: 0.04, delay: 0.05 });
+    },
+    // Schuppensegen: helles Schimmern
+    scaleBless() { for (let i = 0; i < 3; i++) tone({ type: 'sine', f: 1200 + i * 300, dur: 0.18, vol: 0.035, delay: i * 0.06 }); },
+    // Drachenruf des Schuppenritters
+    dragonCall() {
+      tone({ type: 'sawtooth', f: 180, f2: 120, a: 0.1, dur: 0.6, vol: 0.06, lp: 900 });
+      noise({ ft: 'lowpass', f: 600, f2: 200, a: 0.2, dur: 0.6, vol: 0.12 });
+    },
+    // Drachenatem: tosendes Feuer
+    wyrmBreath() {
+      noise({ ft: 'lowpass', f: 900, f2: 2400, a: 0.1, dur: 1.2, vol: 0.32 });
+      tone({ f: 70, f2: 50, dur: 1.0, vol: 0.18 });
+    },
+    // Ignareth holt Luft (Aufbäumen)
+    wyrmInhale() { noise({ ft: 'bandpass', f: 400, f2: 1400, q: 1.2, a: 1.0, dur: 1.1, vol: 0.16 }); },
+    // Brüllen (Drachenschatten, Abflug, Landung)
+    wyrmRoar() {
+      tone({ type: 'sawtooth', f: 110, f2: 60, a: 0.15, dur: 1.2, vol: 0.09, lp: 700, vib: [6, 0.08] });
+      noise({ ft: 'lowpass', f: 500, f2: 150, a: 0.3, dur: 1.2, vol: 0.2 });
+    },
+    wyrmWings() { for (let i = 0; i < 2; i++) noise({ ft: 'lowpass', f: 500, f2: 160, dur: 0.25, vol: 0.28, delay: i * 0.32 }); },
+    wyrmLand() {
+      noise({ ft: 'lowpass', f: 900, f2: 120, dur: 0.8, vol: 0.5 });
+      tone({ f: 50, f2: 26, dur: 0.7, vol: 0.5 });
+    },
+    // Drachenei bricht auf
+    eggCrack() {
+      for (let i = 0; i < 4; i++) noise({ ft: 'bandpass', f: 1800 + i * 300, q: 3, dur: 0.04, vol: 0.1, delay: i * 0.05 });
+      tone({ type: 'square', f: 260, f2: 160, dur: 0.12, vol: 0.05, lp: 1200 });
+    },
+    // Leerenpirscher blinzelt; Malakar teleportiert
+    blink() {
+      tone({ type: 'sine', f: 300, f2: 1800, dur: 0.18, vol: 0.06 });
+      noise({ ft: 'highpass', f: 3000, dur: 0.1, vol: 0.04, delay: 0.1 });
+    },
+    // Runenwächter: Rune lädt (je Rune höher), entlädt, wird entladen
+    runeCharge(n = 1) { tone({ type: 'triangle', f: 520 * (1 + n * 0.25), dur: 0.16, vol: 0.05 }); },
+    runeBurst() {
+      tone({ type: 'sawtooth', f: 900, f2: 120, dur: 0.4, vol: 0.07, lp: 2400 });
+      noise({ ft: 'lowpass', f: 1600, f2: 200, dur: 0.4, vol: 0.25 });
+    },
+    runeDefuse() { tone({ type: 'sine', f: 700, f2: 200, dur: 0.25, vol: 0.05 }); },
+    // Schwerkraftkugel: tiefes Summen; Implosion
+    gravWell() { tone({ type: 'sine', f: 90, f2: 60, a: 0.3, dur: 1.8, vol: 0.12, vib: [5, 0.1] }); },
+    implode() {
+      tone({ f: 200, f2: 40, dur: 0.35, vol: 0.3 });
+      noise({ ft: 'lowpass', f: 2000, f2: 200, dur: 0.3, vol: 0.25 });
+    },
+    // Zeitbann und Zeitriss: verzogenes Uhrwerk, eine helle Glocke
+    timeBan() {
+      for (let i = 0; i < 4; i++) tone({ type: 'square', f: 1200, dur: 0.02, vol: 0.04, lp: 3000, delay: i * (0.12 + i * 0.05) });
+      tone({ type: 'sine', f: 220, f2: 110, dur: 0.8, vol: 0.1 });
+    },
+    timeRift() {
+      for (let i = 0; i < 3; i++) tone({ type: 'sine', f: [1320, 1760, 2640][i], dur: 1.2, vol: 0.04, delay: i * 0.1 });
+      tone({ type: 'sine', f: 440, f2: 220, a: 0.2, dur: 1.4, vol: 0.06 });
+    },
+    // Runenspiegel: Glasklang; Glas zerspringt (auch Malakars Barriere)
+    mirrorChime() { tone({ type: 'sine', f: 2400, dur: 0.3, vol: 0.04 }); tone({ type: 'sine', f: 3600, dur: 0.2, vol: 0.025 }); },
+    glassBreak() {
+      for (let i = 0; i < 8; i++) tone({ type: 'triangle', f: 2600 + ((i * 397) % 1600), dur: 0.06, vol: 0.04, delay: i * 0.02 });
+      noise({ ft: 'highpass', f: 3000, f2: 1200, dur: 0.35, vol: 0.16 });
+    },
+    // Malakar: Arkankugel; Ballwechsel (Glasharmonika, je Wechsel höher); die Barriere schließt sich
+    arcaneCast() { tone({ type: 'sine', f: 600, f2: 1200, dur: 0.22, vol: 0.06 }); noise({ ft: 'bandpass', f: 2400, q: 4, dur: 0.15, vol: 0.04 }); },
+    rally(n = 1) {
+      const f = 880 * Math.pow(2, Math.min(6, n) / 6);
+      tone({ type: 'sine', f, dur: 0.5, vol: 0.06 });
+      tone({ type: 'sine', f: f * 1.5, dur: 0.4, vol: 0.03 });
+    },
+    barrierUp() { for (let i = 0; i < 4; i++) tone({ type: 'sine', f: 600 + i * 220, dur: 0.2, vol: 0.035, delay: i * 0.05 }); },
     // Schwarzgoblin springt davon
     evade() {
       noise({ ft: 'highpass', f: 1800, dur: 0.12, vol: 0.14 });

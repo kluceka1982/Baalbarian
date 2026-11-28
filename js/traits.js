@@ -145,6 +145,78 @@ const DEVIL = { every: 3, life: 4, speed: 110, r: 22, toss: 780, gap: 0.6 };
 const BONES = { t: 3, sharpT: 2, hp: 0.5, max: 1, sharpMax: 2 };
 const WIND = { storm: 70, jarl: 55 };
 
+/* ---------- Drachenhort und Sternenturm (v0.9.6) – jeweils normal / verschärft ----------
+   HOARD     Drakling: steal = Anteil des Golds, max = höchstens, flee = so lange flieht er zum Rand (s), fleeSpeed = Tempo
+   DRAGONCALL Schuppenritter: at = Lebensgrenzen für den Ruf, call = Ruf (s), warn = Warnband (s), burn = so lange brennt
+                     das Band (s), w = Breite (px), n = Bänder (verschärft zwei)
+   SCALEWARD Wyrmpriesterin: every = Abstand (s), n = geschützte Treffer, mul = Schaden darauf, reach = Reichweite (px)
+   GOLDHIDE  Hortgolem: heal = Leben je gefressener Münze (Anteil), pull = so weit zieht er Münzen an (verschärft, px),
+                     cd = Abstand abplatzender Münzen (s), hexStop = so lange stoppt ein Fluchbruch die Heilung (s)
+   BLINK     Leerenpirscher: every = vor jedem n-ten Satz, warn = Flackern am Zielort (s), feint = erste Flackerstelle
+                     (verschärft, s), behind = so weit hinter dem Barbaren (px), reach = Abstand [min, max]
+   RUNECHARGE Runenwächter: max = Runen bis zur Entladung, push = Stoß, stamina = Ausdauer, fade = Runen verblassen (s), r = Reichweite
+   GRAVWELL  Sternenseher: every = jede n-te Kugel, fly = Flugzeit, bis sie steht (s), speed = Flugtempo, pull = Sog (s),
+                     r = Umkreis (px), force = Zug (px/s), core = Implosion (px)
+   TIMEBAN   Leerenkoloss: every = jeder n-te Angriff, windup = Ausholen (s), r = Kreis (px), life = Dauer (s), slow = Faktor
+   TIMERIFT  Zeitriss (Zwischenfall): life = Dauer (s), slow = Faktor auf Gegner und ihre Geschosse */
+const HOARD = { steal: 0.05, sharpSteal: 0.08, max: 60, sharpMax: 100, flee: 2.2, fleeSpeed: 1.35, sharpFleeSpeed: 1.65 };
+const DRAGONCALL = { at: [0.5], sharpAt: [0.5, 0.25], call: 0.5, warn: 1.2, burn: 0.6, w: 340, n: 1, sharpN: 2 };
+const SCALEWARD = { every: 6, n: 3, mul: 0.5, reach: 420 };
+const GOLDHIDE = { heal: 0.02, sharpHeal: 0.03, pull: 60, cd: 0.3, hexStop: 3 };
+const BLINK = { every: 2, warn: 0.5, feint: 0.35, behind: 70, reach: [90, 380] };
+const RUNECHARGE = { max: 3, sharpMax: 2, push: 900, stamina: 30, fade: 5, r: 110 };
+const GRAVWELL = { every: 3, fly: 0.55, speed: 320, pull: 2, r: 220, sharpR: 300, force: 120, core: 60 };
+const TIMEBAN = { every: 3, windup: 0.8, r: 180, sharpR: 240, life: 4, slow: 0.55 };
+const TIMERIFT = { life: 5, slow: 0.5 };
+
+// Zeitriss (Zwischenfall): Gegner und ihre Geschosse halb so schnell
+const riftOn = (g) => !!(g && g.timeRift && g.timeRift > g.time);
+// steht x in einem Zeitbann-Kreis (außer dem des Leerenkolosses skip selbst)?
+const inTimeban = (g, x, skip) => g.hazards.some((h) => h.kind === 'timeban' && h.owner !== skip && Math.abs(x - h.x) < h.r);
+// Faktor auf gegnerische Geschosse an x (Zeitriss, Zeitbann)
+const shotSlow = (g, x) => (riftOn(g) ? TIMERIFT.slow : 1) * (g.hazards.length && inTimeban(g, x) ? TIMEBAN.slow : 1);
+
+// Hortdieb (Drakling): stiehlt Gold – die Münzen fliegen sichtbar zu ihm –, dann flieht er zum Rand
+function hoardSteal(g, e) {
+  const p = g.player, sharp = awake();
+  const n = Math.min(sharp ? HOARD.sharpMax : HOARD.max, Math.floor(g.gold * (sharp ? HOARD.sharpSteal : HOARD.steal)));
+  if (n <= 0) return;
+  g.gold -= n;
+  e.loot = (e.loot || 0) + n;
+  fxText(g, p.x, p.y - 128, tr('fx.goldStolen', { n: fmtInt(n) }), '#ffd34a', 15, 1.0);
+  const ang = Math.atan2((e.y - e.h * 0.5) - (p.y - 50), e.x - p.x);
+  fxBurst(g, p.x, p.y - 50, { n: Math.min(24, 6 + Math.round(n / 3)), jx: 8, jy: 14, colors: ['#ffd34a', '#fff0a0', '#c89a2a'], angle: ang, spread: 0.35, speed: [260, 420], life: [0.2, 0.35], size: [1.5, 2.6], grav: 0, add: true, ground: false });
+  Sfx.goldSteal();
+  e.state = 'flee'; e.t = HOARD.flee; e.fleeDir = e.x >= p.x ? 1 : -1; e.hasToken = false; e.vx = 0;
+}
+
+// Blinzeln (Leerenpirscher): Zielort neben dem Barbaren (side = 1 rechts, −1 links)
+const blinkSpot = (p, side) => clamp(p.x + side * BLINK.behind, Arena.l + 30, Arena.r - 30);
+function blinkStart(g, e, p) {
+  const sharp = awake();
+  e.state = 'blink'; e.vx = 0; e.spawnAlpha = 0;
+  e.blinkFeint = sharp;                                    // verschärft: die erste Flackerstelle vor ihm ist eine Finte
+  e.blinkX = blinkSpot(p, sharp ? p.facing : -p.facing);
+  e.t = BLINK.warn + (sharp ? BLINK.feint : 0);
+  fxBurst(g, e.x, e.y - e.h * 0.5, { n: 16, jx: e.w / 3, jy: e.h / 3, colors: ['#c08aff', '#7a4ad8', '#ffffff'], spread: Math.PI * 2, speed: [40, 160], life: [0.2, 0.4], size: [1, 2.4], grav: 0, add: true, ground: false });
+  Sfx.blink();
+}
+
+// Runenwächter: der geladene Schild entlädt sich – stößt weg und kostet Ausdauer
+function runeBurst(g, e) {
+  const p = g.player, R = RUNECHARGE;
+  e.runes = 0; e.runePop = 0.3;
+  g.rings.push({ x: e.x + e.facing * 20, t: 0, dur: 0.35, r: R.r, hex: true });
+  fxBurst(g, e.x + e.facing * e.w * 0.45, e.y - e.h * 0.55, { n: 26, jx: 8, jy: 20, colors: ['#e0c0ff', '#a070ff', '#80d8ff', '#ffffff'], spread: Math.PI * 2, speed: [80, 300], life: [0.2, 0.5], size: [1, 2.6], grav: 0, add: true, ground: false });
+  fxText(g, e.x, e.y - e.h - 36, tr('fx.runeBurst'), '#d8b0ff', 15, 1.0);
+  addShake(g, 5);
+  Sfx.runeBurst();
+  if (p.dead || Math.abs(p.x - e.x) > R.r + p.w / 2 || p.y < GROUND_Y - 160) return;
+  p.kbVx = (p.x >= e.x ? 1 : -1) * R.push;
+  p.stamina = Math.max(0, p.stamina - R.stamina);
+  p.blocking = false;
+}
+
 // Schneewalze: ein Schneeball rollt vom Frostoger los (delay = zweiter Ball, verschärft)
 function rollSnowball(g, e, delay) {
   g.hazards.push({ kind: 'snowball', x: e.x + e.facing * (e.w / 2 + 14), dir: e.facing, t: 0, delay, r: SNOWBALL.r0, spin: 0,
@@ -727,6 +799,75 @@ function updateHazards(g, dt) {
         break;
       case 'splinters':     // Knochensplitter des Knochenhügels (js/arena.js)
         updateSplinters(g, h, dt);
+        break;
+      case 'wyrmband': {    // Feuerband aus der Höhe (Drachenruf, Drachenschatten, Ignareth): Warnband, dann brennt es – hinaus!
+        if (h.delay > 0) { h.delay -= dt; h.t = 0; break; }
+        if (h.t < h.warn) break;
+        const hw = h.w / 2, lo = h.x - hw, hi = h.x + hw;
+        if (!h.lit) {
+          h.lit = true;
+          addShake(g, 6);
+          Sfx.wyrmBreath();
+          propFire(g, h.x, hw, 'world');                  // Fässer zünden, Eier schlüpfen, Eis taut
+          if (h.ashRise) for (const a of g.ashes) if (!a.dead && a.rise && a.x > lo && a.x < hi) riseAsh(g, a, true);   // Drachenschatten weckt die Asche
+        }
+        if (!h.hit.has(p) && !p.dead && !p.dodgeInvuln && p.x > lo - p.w / 2 && p.x < hi + p.w / 2 && p.y > GROUND_Y - 220) {
+          h.hit.add(p);
+          if (damagePlayer(g, h.dmg, h.x, { unblockable: true, src: h.src }) === 'hit') afflict(g, 'fire', 2, 3, h.src);
+        }
+        if (h.foes) {
+          for (const e of g.enemies) {
+            if (e.dead || e.ghost || e.duelist || e === h.owner || h.hit.has(e) || e.x < lo || e.x > hi) continue;
+            h.hit.add(e);
+            propHit(g, e, h.kill || 'wyrmfire', 120, e.x >= h.x ? 1 : -1, 0.5);
+          }
+        }
+        if (h.linger) scorch(g, h.x, hw, dt);           // erwachte Aschenschwinge: der Boden brennt nach
+        if (Math.random() < dt * 90) fxBurst(g, rand(lo, hi), GROUND_Y - rand(0, 200), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a', '#c02a10'], angle: Math.PI / 2 + rand(-0.2, 0.2), spread: 0.3, speed: [200, 420], life: [0.2, 0.45], size: [2, 4], grav: 0, add: true, ground: false });
+        if (h.t > h.warn + h.burn) h.dead = true;
+        break;
+      }
+      case 'gravwell': {    // Schwerkraftkugel des Sternensehers: fliegt, bleibt stehen, zieht alles heran und implodiert
+        const G = GRAVWELL;
+        if (h.t < G.fly) {
+          h.x += h.dir * G.speed * dt * shotSlow(g, h.x);
+          if (h.x < Arena.l + 30 || h.x > Arena.r - 30) h.t = G.fly;
+          break;
+        }
+        if (!h.stood) { h.stood = true; fxText(g, h.x, h.y - 40, tr('fx.gravWell'), '#d8b0ff', 14, 0.9); Sfx.gravWell(); }
+        if (h.t < G.fly + G.pull) {
+          const k = (h.t - G.fly) / G.pull;
+          if (!p.dead && !p.dodgeInvuln && !p.grip && Math.abs(p.x - h.x) < h.r) p.x += Math.sign(h.x - p.x) * Math.min(Math.abs(h.x - p.x), G.force * (0.6 + k * 0.6) * dt);
+          for (const e of g.enemies) {
+            if (e.dead || e.ghost || e.duelist || e === h.owner || Math.abs(e.x - h.x) > h.r) continue;
+            e.x += Math.sign(h.x - e.x) * Math.min(Math.abs(h.x - e.x), G.force * (0.6 + k * 0.6) * e.T.kbResist * dt);
+          }
+          if (Math.random() < dt * 40) {
+            const a = rand(0, Math.PI * 2), r = h.r * rand(0.4, 1);
+            fxBurst(g, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.4, { n: 1, colors: ['#e0c0ff', '#a070ff', '#ffffff'], angle: a + Math.PI, spread: 0.1, speed: [r * 1.6, r * 2], life: [0.4, 0.5], size: [1, 2], grav: 0, add: true, ground: false });
+          }
+          break;
+        }
+        if (!h.done) {
+          h.done = true;
+          if (!p.dead && Math.abs(p.x - h.x) < G.core + p.w / 2) damagePlayer(g, h.dmg, h.x, { unblockable: true, src: h.src });
+          for (const e of g.enemies) {
+            if (e.dead || e.ghost || e.duelist || e === h.owner || Math.abs(e.x - h.x) > G.core + e.w / 2) continue;
+            propHit(g, e, 'gravwell', 260, e.x >= h.x ? 1 : -1, 0.6);
+          }
+          fxBurst(g, h.x, h.y, { n: 34, jx: 6, jy: 6, colors: ['#ffffff', '#e0c0ff', '#a070ff', '#3a1a7a'], spread: Math.PI * 2, speed: [80, 320], life: [0.25, 0.6], size: [1.5, 3], grav: 0, add: true, ground: false });
+          g.rings.push({ x: h.x, t: 0, dur: 0.3, r: G.core + 20, hex: true });
+          addShake(g, 6);
+          Sfx.implode();
+        }
+        if (h.t > G.fly + G.pull + 0.3) h.dead = true;
+        break;
+      }
+      case 'timeban':       // Zeitbann des Leerenkolosses: im Kreis sind Barbar, Geschosse und andere Gegner halb so schnell
+        if (!p.dead && Math.abs(p.x - h.x) < h.r) setMire(p, TIMEBAN.slow);
+        for (const e of g.enemies) if (!e.dead && !e.ghost && e !== h.owner && Math.abs(e.x - h.x) < h.r) setMire(e, TIMEBAN.slow);
+        if (Math.random() < dt * 20) fxBurst(g, h.x + rand(-h.r, h.r), GROUND_Y - rand(4, 120), { n: 1, colors: ['#c8b0ff', '#8a6ad8', '#e8e0ff'], angle: -Math.PI / 2, spread: 0.6, speed: [4, 14], life: [0.8, 1.4], size: [1, 2], grav: 0, add: true, ground: false });
+        if (h.t > h.life) h.dead = true;
         break;
       case 'avalanche': {   // Lawine (Zwischenfall): ein Schneebrett rauscht heran – ein Sprung mildert sie
         const A = INCIDENT.avalanche;
@@ -1943,6 +2084,194 @@ const TRAITS = {
       if (!e.wightRage) return;
       g.player.gainEnergy(e.wightRage);
       fxText(g, e.x, e.y - e.h - 50, tr('fx.wightRage'), '#ffd34a', 13, 0.9);
+    },
+  },
+
+  /* ---------------- Drachenhort (Zerbrochene Reiche, v0.9.6) ---------------- */
+  // Drakling – Hortdieb: trifft sein Satz, stiehlt er Gold und flieht zum Rand (nie durch ein Portal); erschlagen gibt er
+  // das Doppelte zurück. Im Goldrausch stiehlt er auch liegende Münzen; er trägt sein Diebesgut bei sich.
+  drakeling: {
+    attackEnd(e, g, res) { if (res === 'hit') hoardSteal(g, e); },
+    state(e, g, dt) {      // 'flee': zum Rand, dort kämpft er weiter
+      e.t -= dt;
+      const edge = e.fleeDir > 0 ? Arena.r - 40 : Arena.l + 40;
+      e.facing = e.fleeDir;
+      e.vx = Math.abs(edge - e.x) > 12 ? e.fleeDir * e.speed * (awake() ? HOARD.sharpFleeSpeed : HOARD.fleeSpeed) : 0;
+      if (e.loot && Math.random() < dt * 10) fxBurst(g, e.x, e.y - e.h * 0.5, { n: 1, colors: ['#ffd34a', '#fff0a0'], angle: -Math.PI / 2, spread: 2, speed: [20, 60], life: [0.2, 0.4], size: [1, 2], grav: 300 });
+      if (e.t <= 0 || !e.vx) { e.state = 'move'; e.cooldown = 0.4; }
+    },
+    update(e, g) {
+      if (!hasEvent(g, 'goldrush') || e.ghost || e.dead || !g.coins.length) return;
+      for (const c of g.coins) {
+        if (c.dead || c.pull || !c.ground || Math.abs(c.x - e.x) > e.w / 2 + 6) continue;
+        c.dead = true;
+        e.loot = (e.loot || 0) + c.v;
+        Sfx.goldSteal();
+      }
+    },
+    onDeath(e, g) {
+      if (!(e.loot > 0)) return;
+      spillGold(g, e.x, e.y - e.h * 0.5, e.loot * 2);
+      fxText(g, e.x, e.y - e.h - 58, tr('fx.goldBack'), '#ffd34a', 15, 1.2);
+    },
+  },
+
+  // Schuppenritter – Drachenruf: unter halbem Leben ruft er einmal den Atem von der Höhlendecke – ein Feuerband über seiner
+  // Seite der Arena, das dich und Gegner trifft (verschärft: zwei Bänder, ein zweiter Ruf bei 25 %)
+  scaleguard: {
+    update(e, g) {
+      if (e.dead || e.ghost || e.duelist || g.stage !== 'wave' || g.player.dead) return;
+      const at = awake() ? DRAGONCALL.sharpAt : DRAGONCALL.at;
+      e.callN = e.callN || 0;
+      if (e.callN >= at.length || e.hp > e.maxHp * at[e.callN] || !MOB_STATES[e.state] || e.state === 'windup') return;
+      e.callN++;
+      e.state = 'dragoncall'; e.t = DRAGONCALL.call; e.vx = 0; e.hasToken = false; e.special = null;
+      fxText(g, e.x, e.y - e.h - 30, tr('fx.dragonCall'), '#ff9a5a', 15, 1.0);
+      Sfx.dragonCall();
+    },
+    state(e, g, dt, p, dist, dir) {
+      e.vx = 0; e.facing = dir;
+      e.t -= dt;
+      if (e.t > 0) return;
+      const W = DRAGONCALL.w, n = awake() ? DRAGONCALL.sharpN : DRAGONCALL.n;
+      for (let i = 0; i < n; i++) {
+        const x = clamp(e.x + dir * W * (i + 0.15), Arena.l + W / 2, Arena.r - W / 2);
+        g.hazards.push({ kind: 'wyrmband', x, w: W, t: 0, delay: i * 0.3, warn: DRAGONCALL.warn, burn: DRAGONCALL.burn, dmg: Math.round(e.dmg * 1.2), src: e.type, owner: e, foes: true, hit: new Set() });
+      }
+      e.state = 'recover'; e.t = 0.5;
+    },
+  },
+
+  // Wyrmpriesterin – Schuppensegen: segnet alle 6 s einen Verbündeten (verschärft zwei) – dessen nächste drei Treffer werden
+  // halbiert (goldener Schimmer). Ein Tritt bricht den Segen sofort (hitEnemy in js/combat.js).
+  wyrmspeaker: {
+    update(e, g, dt) {
+      if (e.dead || e.ghost || g.stage !== 'wave') return;
+      e.blessT = (e.blessT === undefined ? rand(2, 4) : e.blessT) - dt;
+      if (e.blessT > 0 || !e.onScreen(g)) return;
+      e.blessT = SCALEWARD.every;
+      const cand = g.enemies.filter((o) => o !== e && !o.dead && !o.ghost && !o.duelist && !o.bounty && !(o.scaleWard > 0) && Math.abs(o.x - e.x) < SCALEWARD.reach)
+        .sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x)).slice(0, awake() ? 2 : 1);
+      for (const o of cand) {
+        o.scaleWard = SCALEWARD.n;
+        fxText(g, o.x, o.y - o.h - 30, tr('fx.scaleWard'), '#ffd34a', 13, 0.9);
+        const steps = 10;
+        for (let i = 1; i < steps; i++) {
+          const q = i / steps;
+          fxBurst(g, lerp(e.x, o.x, q), lerp(e.y - e.h * 0.7, o.y - o.h * 0.6, q) - Math.sin(q * Math.PI) * 40, { n: 1, colors: ['#ffd34a', '#fff0a0'], spread: Math.PI * 2, speed: [5, 20], life: [0.3, 0.5], size: [1, 2], grav: 0, add: true, ground: false });
+        }
+      }
+      if (cand.length) Sfx.scaleBless();
+    },
+  },
+
+  // Hortgolem – Goldhaut: jeder Treffer lässt Münzen abplatzen; läuft er über liegende Münzen, heilt er sich daran
+  // (verschärft mehr und er zieht sie an). Fluchbruch stoppt die Heilung 3 s, Blutung, solange sie tickt.
+  hoardgolem: {
+    onHit(e, g, kind) {
+      if (kind === 'hex') e.mendStopT = GOLDHIDE.hexStop;
+      if (e.dead || kind === 'burn' || kind === 'bolt' || (e.coinCd || 0) > 0) return;
+      e.coinCd = GOLDHIDE.cd;
+      spillGold(g, e.x, e.y - e.h * 0.6, 1 + (Math.random() < 0.5 ? 1 : 0));
+    },
+    update(e, g, dt) {
+      e.coinCd = Math.max(0, (e.coinCd || 0) - dt);
+      e.mendStopT = Math.max(0, (e.mendStopT || 0) - dt);
+      if (e.ghost || e.dead || !g.coins.length) return;
+      const sharp = awake();
+      let healed = 0;
+      for (const c of g.coins) {
+        if (c.dead || c.pull || !c.ground) continue;
+        const d = Math.abs(c.x - e.x);
+        if (sharp && d < e.w / 2 + GOLDHIDE.pull) c.x += Math.sign(e.x - c.x) * Math.min(d, 90 * dt);
+        if (d > e.w / 2) continue;
+        c.dead = true;
+        fxBurst(g, c.x, GROUND_Y - 6, { n: 4, colors: ['#ffd34a', '#fff0a0'], angle: -Math.PI / 2, spread: 1, speed: [30, 80], life: [0.2, 0.35], size: [1, 2], grav: 300 });
+        if (e.mendStopT > 0 || e.bleed || e.hp >= e.maxHp) continue;
+        const n = Math.max(1, Math.round(e.maxHp * (sharp ? GOLDHIDE.sharpHeal : GOLDHIDE.heal)));
+        e.hp = Math.min(e.maxHp, e.hp + n); e.hpShowT = 2.5;
+        healed += n;
+      }
+      if (healed) {
+        fxText(g, e.x, e.y - e.h - 24, '+' + fmtInt(healed), '#ffd34a', 14, 0.8);
+        if (!(e.mendFxT > g.time)) { e.mendFxT = g.time + 2; fxText(g, e.x, e.y - e.h - 44, tr('fx.goldMend'), '#ffd34a', 13, 0.9); }
+        Sfx.coinMunch();
+      }
+    },
+  },
+
+  /* ---------------- Sternenturm (Zerbrochene Reiche, v0.9.6) ---------------- */
+  // Leerenpirscher – Blinzeln: vor jedem zweiten Satz teleportiert er sich hinter den Barbaren (violettes Flackern am Zielort),
+  // verschärft mit einer Finte davor. Im Bannkreis blinzelt er nicht.
+  voidstalker: {
+    think(e, g, p, dist) {
+      if (e.wardT > 0 || e.traitT > 0 || e.cooldown > 0 || p.dead || !e.onScreen(g) || e.y < GROUND_Y) return false;
+      if (e.attackN % BLINK.every !== 1 || dist < BLINK.reach[0] || dist > BLINK.reach[1] || !g.takeToken(e)) return false;
+      blinkStart(g, e, p);
+      return true;
+    },
+    state(e, g, dt, p) {   // 'blink'
+      e.vx = 0; e.spawnAlpha = 0;
+      e.t -= dt;
+      if (e.blinkFeint && e.t <= BLINK.warn) {     // die Finte: er taucht doch auf der anderen Seite auf
+        e.blinkFeint = false;
+        e.blinkX = blinkSpot(p, -p.facing);
+        Sfx.blink();
+      }
+      if (e.t > 0) return;
+      e.x = e.blinkX; e.facing = p.x >= e.x ? 1 : -1; e.spawnAlpha = 1; e.traitT = 1;
+      fxBurst(g, e.x, e.y - e.h * 0.5, { n: 18, jx: e.w / 3, jy: e.h / 3, colors: ['#c08aff', '#7a4ad8', '#ffffff'], spread: Math.PI * 2, speed: [40, 160], life: [0.2, 0.4], size: [1, 2.4], grav: 0, add: true, ground: false });
+      fxText(g, e.x, e.y - e.h - 24, tr('fx.blink'), '#d8b0ff', 13, 0.7);
+      e.hasToken = true;
+      e.startWindup(g);
+    },
+  },
+
+  // Runenwächter – Aufladen: jeder Hieb auf seinen Schild lädt eine Rune; nach drei (verschärft zwei) entlädt er eine Druckwelle.
+  // Ein Tritt bricht die Deckung und entlädt ihn harmlos. Der Doppelschnitt lädt nur eine Rune (je Angriff einmal).
+  runesentinel: {
+    onShield(e, g, kind) {
+      if (kind === 'kick') {
+        if (e.runes > 0) { e.runes = 0; fxText(g, e.x, e.y - e.h - 44, tr('fx.runeDefused'), '#c8d8ff', 13, 0.8); Sfx.runeDefuse(); }
+        return;
+      }
+      const max = awake() ? RUNECHARGE.sharpMax : RUNECHARGE.max;
+      e.runes = (e.runes || 0) + 1; e.runeT = RUNECHARGE.fade; e.runePop = 0.25;
+      fxText(g, e.x, e.y - e.h - 44, tr('fx.runeCharge', { n: fmtInt(e.runes), m: fmtInt(max) }), '#d8b0ff', 13, 0.7);
+      Sfx.runeCharge(e.runes);
+      if (e.runes >= max) runeBurst(g, e);
+    },
+    update(e, g, dt) {
+      e.runePop = Math.max(0, (e.runePop || 0) - dt);
+      if (e.runes > 0 && (e.runeT -= dt) <= 0) e.runes = 0;
+    },
+  },
+
+  // Sternenseher – Schwerkraftkugel: jede dritte Kugel bleibt in der Luft stehen, zieht 2 s lang alles heran und implodiert
+  starseer: {
+    projectile(e, g, a) {
+      if (e.attackN % GRAVWELL.every) return;
+      a.dead = true;
+      g.hazards.push({ kind: 'gravwell', x: a.x, y: GROUND_Y - 70, dir: e.facing, t: 0, r: awake() ? GRAVWELL.sharpR : GRAVWELL.r, dmg: Math.round(e.dmg * 1.3), src: e.type, owner: e });
+    },
+  },
+
+  // Leerenkoloss – Zeitbann: jeder dritte Angriff stampft einen Kreis, in dem Barbar, Geschosse und andere Gegner halb so
+  // schnell sind (er selbst nicht) – hinausrollen
+  voidcolossus: {
+    windup(e) {
+      if ((e.attackN + 1) % TIMEBAN.every) return null;
+      return { special: 'timeban', windup: TIMEBAN.windup, unblockable: false };
+    },
+    beginAttack(e, g) {
+      if (e.special !== 'timeban') return false;
+      e.attackHit = true;
+      g.hazards.push({ kind: 'timeban', x: e.x, t: 0, r: awake() ? TIMEBAN.sharpR : TIMEBAN.r, life: TIMEBAN.life, owner: e });
+      g.rings.push({ x: e.x, t: 0, dur: 0.45, r: awake() ? TIMEBAN.sharpR : TIMEBAN.r, hex: true });
+      fxText(g, e.x, e.y - e.h - 30, tr('fx.timeBan'), '#c8b0ff', 15, 1.0);
+      addShake(g, 6);
+      Sfx.timeBan();
+      return true;
     },
   },
 

@@ -23,6 +23,10 @@
      pass   – Hrimgar: Eispanzer, an dem Hiebe nur kratzen – jeder Wirbel sprengt ihn, dann ist er kurz nackt
      desert – Dünenschlund: spürt Erschütterungen und bricht dort hervor – wer stillsteht, lockt ihn mit offenem Schlund
               heraus; ein Erdspalter ködert ihn an den Aufprallpunkt
+     lair   – Ignareth: Schuppen halten Hiebe ab – bäumt sie sich zum Feueratem auf, unter ihren Bauch rollen;
+              in Phase 2 fliegt sie auf, nach der Landung liegt der Bauch offen
+     spire  – Malakar: hinter der Runenbarriere unverwundbar – seine Arkankugeln per Hieb zurückschlagen (Ballwechsel),
+              bis er verfehlt und die Barriere bricht; in Phase 2 zwei Trugbilder (nur der echte wirft einen Schatten)
      hell   – Baal: Kugeln zurücktreten → parieren → Erdspalter auf die Faust, dann das gesunkene Herz
    Zähe Zonen: mul < 1 und tough = Hinweistext (bossTough); key = fester Name der Zone (Blutung, js/combat.js).
 
@@ -52,7 +56,7 @@ const BOSS = {
   backT: 0.42,          // Flugzeit eines zurückgetretenen Geschosses
   kickPad: 20,          // der Tritt erreicht Geschosse etwas großzügiger
 };
-const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'graveyard', 'blight', 'shore', 'field', 'pass', 'desert', 'hell'];   // Boss-ID = Reichs-ID
+const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'graveyard', 'blight', 'shore', 'field', 'pass', 'desert', 'lair', 'spire', 'hell'];   // Boss-ID = Reichs-ID
 const bossNo = (id) => BOSS_IDS.indexOf(id) + 1;   // Heimatplatz (gewohnte Folge)
 /* Tiefenfaktor: die Portale stellen jeden mittleren Boss an jeden Platz. Leben und Schaden skalieren mit
    k[Platz] / k[Heimatplatz], die Pausen gedämpft (÷ Faktor^tempoExp). Ruinen und Hölle stehen immer gleich. */
@@ -70,7 +74,7 @@ const BOSS_WAKE = { unchain: 0.25, unchainTempo: 0.85, echoWarn: 0.9, rotate: 4 
 // Baals letzte Gestalt ruft die vier Echos dieses Durchgangs in Pfadfolge
 const echoRotation = () => realmOrder().slice(0, 4);
 // Farbe der Echo-Warnkreise je Herkunft
-const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', graveyard: '#9affc0', blight: '#b8d040', shore: '#7ac8ff', field: '#d06a4a', pass: '#c8eaff', desert: '#e0b070', hell: '#ff8a2a' };
+const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', graveyard: '#9affc0', blight: '#b8d040', shore: '#7ac8ff', field: '#d06a4a', pass: '#c8eaff', desert: '#e0b070', lair: '#ffc83a', spire: '#c08aff', hell: '#ff8a2a' };
 
 /* ---------------- Hilfen ---------------- */
 function bossShot(g, o) {
@@ -311,6 +315,16 @@ function spawnEcho(g, b, id) {
       g.hazards.push({ kind: 'sandpit', x: px, t: 0, warn: BOSS_WAKE.echoWarn, dur: 1, dmg: dmg(10) });
       Sfx.burrowSand();
       break;
+    case 'lair':           // Feuerstreifen im Überflug: ein Warnband über der Hälfte des Barbaren
+      g.hazards.push({ kind: 'wyrmband', x: clamp(px, Arena.l + 210, Arena.r - 210), w: 420, t: 0, warn: BOSS_WAKE.echoWarn + 0.3, burn: 0.5, dmg: dmg(14), src: 'lair', hit: new Set() });
+      Sfx.wyrmRoar();
+      break;
+    case 'spire': {        // Arkankugel vom fernen Arenarand auf Kopfhöhe – ducken
+      const from = p.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
+      bossShot(g, { kind: 'voidorb', x: from > 0 ? Arena.r - 20 : Arena.l + 20, y: GROUND_Y - SICKLE.y, r: 14, vx: -from * 520, dmg: dmg(13), life: 4 });
+      Sfx.arcaneCast();
+      break;
+    }
     case 'cave':           // Geröll: einer auf den Barbaren, einer daneben
       g.hazards.push({ kind: 'rubble', cave: true, x: px, t: 0, dmg: dmg(14) });
       g.hazards.push({ kind: 'rubble', cave: true, x: clamp(px + (Math.random() < 0.5 ? -1 : 1) * rand(120, 200), Arena.l + 40, Arena.r - 40), t: -0.3, dmg: dmg(14) });
@@ -415,6 +429,22 @@ function bossSmash(g, p, rad) {
     return hit;
   }
   return false;
+}
+
+// Hieb gegen Malakars Arkankugeln: im Trefferrahmen des Hiebs schlägt sie zurück (js/combat.js, playerAttack)
+function bossSlashReturn(g, p, a, box) {
+  if (a.returned || a.type !== 'slash' || a.cut > 0) return;   // Rhazka: nur der erste Schnitt schlägt zurück
+  // kurze Waffen bekommen etwas mehr Spielraum vor der Klinge – das Fenster wird für alle vier ähnlich lang
+  const pad = Math.max(0, MALA.padRef - a.cfg.reach) * 0.8 + 10;
+  const kb = { x: p.facing > 0 ? box.x : box.x - pad, y: box.y - 16, w: box.w + pad, h: box.h + 32 };
+  for (const s of g.arrows) {
+    if (!s.arcane || !s.returnable || s.dead || s.mode !== 'fly') continue;
+    if (!aabb(kb, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) continue;
+    if (Math.sign(s.vx) === p.facing) continue;                  // nur auf ihn zufliegende Kugeln
+    a.returned = true;
+    arcaneBack(g, s, heroId(p.hero) === 'axe' ? MALA.axeMul : 1);  // Grakhul holt lange aus, dafür fliegt sie schneller
+    return;
+  }
 }
 
 // zurückgeworfenes Geschoss der Spiegelklinge
@@ -525,6 +555,7 @@ function shotGround(g, s) {
 function updateBossShot(g, s, dt) {
   const p = g.player, b = g.boss;
   s.t += dt; s.life -= dt;
+  if (s.arcane) { updateArcane(g, s, dt); return; }   // Malakars Arkankugeln: eigener Ballwechsel
   if (!b || b.dead || s.life <= 0) { shotBreak(g, s); return; }
 
   // zurückgetreten: fliegt im flachen Bogen auf die Schwachstelle
@@ -664,6 +695,37 @@ function updateBossHazard(g, h, dt) {
       }
       if (h.done && h.t < h.warn + 0.5 && Math.random() < dt * 80) fxBurst(g, h.x + rand(-14, 14), GROUND_Y - 4, { n: 1, colors: ['#c8a070', '#a88050', '#e0c090'], angle: -Math.PI / 2, spread: 0.25, speed: [300, 520], life: [0.3, 0.6], size: [1.5, 3], grav: 700 });
       if (h.t >= h.warn + 0.6) h.dead = true;
+      break;
+    case 'wyrmbreath': {  // Feueratem Ignareths: brennt die ganze Breite vor ihrem Kopf – nur unter ihr ist man sicher
+      const b = g.boss;
+      if (b && b.D === BOSS_DEFS.lair && b.act === 'breath') h.x = ignaHead(b);
+      // erwacht: der Atem schwenkt langsam nach außen (er beginnt kurz vor ihr)
+      const len = h.sweep ? h.len * clamp(0.35 + h.t / (h.dur * 0.5), 0, 1) : h.len;
+      const lo = Math.min(h.x, h.x + h.dir * len), hi = Math.max(h.x, h.x + h.dir * len);
+      h.tick -= dt;
+      if (!p.dead && !p.dodgeInvuln && p.x + p.w / 2 > lo && p.x - p.w / 2 < hi && h.tick <= 0) {
+        h.tick = 0.4;
+        if (damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'lair', push: 260 }) === 'hit') afflict(g, 'fire', 2, 3, 'lair');
+      }
+      if (Math.random() < dt * 90) fxBurst(g, h.x + h.dir * rand(10, 60), GROUND_Y - rand(60, 200), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a', '#ffffff'], angle: h.dir > 0 ? rand(-0.2, 0.5) : Math.PI - rand(-0.2, 0.5), spread: 0.3, speed: [420, 640], life: [0.5, 0.8], size: [2, 4.5], grav: 0, drag: 0.4, add: true, ground: false });
+      if (h.t >= h.dur || !b || b.act !== 'breath') h.dead = true;
+      break;
+    }
+    case 'emberfloor':    // Nachglut des erwachten Atems: wer am Boden darin steht, fängt Feuer
+      if (!p.dead && p.onGround && Math.abs(p.x - h.x) < h.w / 2 && (h.tick -= dt) <= 0) { h.tick = 0.5; afflict(g, 'fire', 1.2, 4, 'lair'); }
+      if (Math.random() < dt * 30) fxBurst(g, h.x + rand(-h.w / 2, h.w / 2), GROUND_Y - 2, { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [30, 110], life: [0.25, 0.6], size: [1, 2.4], grav: -80, add: true, ground: false });
+      if (h.t >= h.life) h.dead = true;
+      break;
+    case 'starfall':      // Sternenfall (Malakar): Warnkreis, dann schlägt ein Stern ein
+      if (h.t < 0) break;
+      if (!h.done && h.t >= h.warn) {
+        h.done = true;
+        if (!p.dead && Math.abs(p.x - h.x) < 34 + p.w / 2 && p.y > GROUND_Y - 200) damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'spire' });
+        fxBurst(g, h.x, GROUND_Y - 10, { n: 26, jx: 10, colors: ['#ffffff', '#e0c8ff', '#a070ff'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 300], life: [0.3, 0.6], size: [1.5, 3], grav: 300, add: true, ground: false });
+        addShake(g, 4);
+        Sfx.implode();
+      }
+      if (h.t >= h.warn + 0.5) h.dead = true;
       break;
     case 'mawmound':      // Hügel über dem Dünenschlund: wölbt sich vor dem Durchbruch (nur Bild und Staub)
       if (Math.random() < dt * 30) sandPuff(g, h.x + rand(-30, 30));
@@ -1693,6 +1755,88 @@ const BOSS_DEFS = {
       } else { b.rise = Math.max(0, b.rise - dt * 2); b.vx = 0; }
     },
     update(b, g, dt) { maweThink(g, b, dt); },
+  },
+
+  /* ---------------- Ignareth, die Aschenschwinge (Drachenhort, v0.9.6) ----------------
+     Eine alte Drachin: die Schuppen halten Hiebe ab (×0,3), nur der Bauch ist weich. Bäumt sie sich zum Feueratem auf,
+     unter sie rollen – dort trifft man voll (×1,5), solange sie speit. Hinter ihr wartet der Schwanzhieb (springen).
+     Phase 2: Sie fliegt auf, Feuerregen fällt in Warnbändern, dann landet sie krachend und liegt mit offenem Bauch. */
+  lair: {
+    hp: 780, home: 3, phases: [0.5], wake: [0.6],
+    blood: ['#8a1a0a', '#c0401a', '#ffd34a'],
+    init(b) {
+      b.x = Arena.r - 300; b.facing = -1; b.vx = 0; b.alt = 0;
+      b.act = 'walk'; b.at = 1.2; b.n = 0; b.underT = 0; b.backT = 0; b.flights = 0;
+    },
+    phase(b) { b.act = 'walk'; b.at = b.cd(0.6); b.n = 0; b.alt = 0; },
+    bbox: (b) => ({ x: b.x - IGNA.w / 2 - 60, y: GROUND_Y - IGNA.h - 120 - (b.alt || 0), w: IGNA.w + 120, h: IGNA.h + 130 }),
+    target: () => null,
+    parts(b) {
+      if (b.alt > 40) return [];                        // in der Luft: unerreichbar
+      const open = b.act === 'rear' || b.act === 'breath', side = b.act === 'side';
+      const out = [];
+      if (open || side) {
+        const bw = side ? IGNA.w * 0.7 : IGNA.bellyW;
+        out.push({ key: 'belly', x: b.x - bw / 2, y: GROUND_Y - (side ? 130 : 160), w: bw, h: side ? 120 : 120, mul: IGNA.bellyMul });
+      }
+      const body = { key: 'body', x: b.x - IGNA.w / 2, y: GROUND_Y - IGNA.h * 0.9, w: IGNA.w, h: IGNA.h * 0.9,
+        mul: side ? 1 : IGNA.scaleMul, tough: side ? null : 'fx.wyrmScales' };
+      // der Reißwirbel prallt von vorn an den Schuppen ab, solange sie steht
+      body.wall = (g) => !side && !open && (g.player.x - b.x) * b.facing > 0;
+      out.push(body);
+      return out;
+    },
+    idle(b, g, dt) {
+      if (b.mode === 'intro') {
+        // Auftritt: sie landet aus dem Dunkel der Höhlendecke
+        const k = b.introK;
+        b.alt = (1 - easeOut(Math.min(1, k / 0.7))) * 320;
+        if (k > 0.7 && !b.landed) { b.landed = true; addShake(g, 12); Sfx.wyrmLand(); dust(g, b.x, 20); }
+        b.act = k < 0.7 ? 'fly' : 'walk'; b.vx = 0;
+      } else { b.vx = 0; b.alt = Math.max(0, b.alt - dt * 400); }
+    },
+    update(b, g, dt) { ignarethThink(g, b, dt); },
+  },
+
+  /* ---------------- Malakar, der Sternenfresser (Sternenturm, v0.9.6) ----------------
+     Ein ausgezehrter Hexenmeister hinter einer Runenbarriere: unverwundbar, bis man seine Arkankugeln per Hieb
+     zurückschlägt. Er spielt sie zurück, jedes Mal schneller, bis er verfehlt – die Kugel zerschlägt die Barriere,
+     und er ist kurz verwundbar. Phase 2: zwei Trugbilder; nur der echte wirft einen Schatten, ihre Kugeln sind violett. */
+  spire: {
+    hp: 700, home: 3, phases: [0.5], wake: [0.6],
+    blood: ['#5a2a8a', '#a070ff', '#ffffff'],
+    init(b) {
+      b.x = Arena.r - 280; b.facing = -1; b.vx = 0; b.hover = 0;
+      b.act = 'float'; b.at = 1.4; b.n = 0; b.barrier = true; b.openT = 0; b.rallyN = 0; b.fade = 1;
+      b.images = [];
+    },
+    phase(b, g) {
+      b.act = 'float'; b.at = b.cd(0.8); b.barrier = true; b.openT = 0; b.rallyN = 0;
+      // Phase 2: zwei Trugbilder an den anderen Plätzen
+      b.images = malakarSlots(g, b).slice(1).map((x) => ({ x, alive: true, at: rand(1.2, 2.2), respawnT: 0, cast: 0 }));
+    },
+    bbox: (b) => ({ x: b.x - 140, y: GROUND_Y - MALA.h - 110, w: 280, h: MALA.h + 120 }),
+    target: () => null,
+    parts(b) {
+      if (b.fade < 0.5) return [];                       // mitten im Teleport
+      const y = GROUND_Y - MALA.h - MALA.hover;
+      const out = [];
+      for (const im of b.images) {
+        if (!im.alive) continue;
+        const part = { key: 'image', x: im.x - MALA.w / 2, y, w: MALA.w, h: MALA.h };
+        part.hit = (g) => { malakarImageGone(g, b, im); return 'hit'; };
+        out.push(part);
+      }
+      const body = { key: 'body', x: b.x - MALA.w / 2, y, w: MALA.w, h: MALA.h };
+      if (b.barrier) { body.clang = 'fx.runeBarrier'; body.wall = () => true; }
+      out.push(body);
+      return out;
+    },
+    idle(b, g, dt) {
+      if (b.mode === 'intro') { b.fade = clamp(b.introK * 1.4, 0, 1); b.act = 'float'; }
+      b.hover += dt; b.vx = 0;
+    },
+    update(b, g, dt) { malakarThink(g, b, dt); },
   },
 
   hell: {
@@ -2849,6 +2993,380 @@ function hrimgarThink(g, b, dt) {
     default: b.act = 'walk'; b.at = 0.5;
   }
   b.x = clamp(b.x + b.vx * dt, Arena.l + 100, Arena.r - 100);
+}
+
+/* ---------------- Ignareth, die Aschenschwinge (Drachenhort) ----------------
+   w/h = Leib, bellyW = Breite des Bauchs beim Aufbäumen, speed = Gehtempo, scaleMul/bellyMul = Schaden an Schuppen bzw. Bauch,
+   rear = Aufbäumen vor dem Atem (s), breath = Dauer des Atems (s), breathLen = Reichweite vor dem Kopf, clawR/biteR = Reichweite
+   vor dem Kopf, tailR = Schwanzhieb hinter ihr, flapPush = Rückstoß des Flügelschlags, under = so lange darf man unter ihr
+   stehen, bevor sie stampft (s), alt = Flughöhe, rain = Feuerregen-Bänder im Überflug, rainW = Breite, down = so lange liegt sie
+   nach der Landung (s), coins = Gold, das bei der Landung aus dem Hort fliegt, floor = Nachglut des erwachten Atems (s) */
+const IGNA = { w: 400, h: 250, bellyW: 160, speed: 52, scaleMul: 0.3, bellyMul: 1.5, rear: 1.2, breath: 2, breathLen: 560,
+  clawR: 190, biteR: 250, tailR: 190, flapPush: 1500, under: 0.9, alt: 280, rain: 4, rainW: 150, down: 2, coins: 24, floor: 2 };
+
+const ignaHead = (b) => b.x + b.facing * (IGNA.w / 2 - 30);
+// steht der Barbar unter ihrem Bauch (zwischen Kopf und Schwanzansatz)?
+const ignaUnder = (b, p) => Math.abs(p.x - b.x) < IGNA.w / 2 - 50;
+
+function ignarethThink(g, b, dt) {
+  const p = g.player, p2 = b.phase > 0;
+  const dx = p.x - b.x, front = dx * b.facing, dist = Math.abs(dx);
+  b.at -= dt;
+  b.vx = 0;
+  b.underT = ignaUnder(b, p) && p.onGround ? b.underT + dt : 0;
+  b.backT = front < -IGNA.w / 2 + 40 ? b.backT + dt : 0;
+  switch (b.act) {
+    case 'walk': {
+      const want = front > 0 ? front - IGNA.w / 2 : 0;   // Abstand des Barbaren vor ihrem Kopf
+      b.vx = front > 0 && want > 150 ? b.facing * IGNA.speed * (p2 ? 1.2 : 1) : 0;
+      b.walkT = (b.walkT || 0) + (b.vx ? dt : 0);
+      if (b.at > 0) break;
+      b.n++;
+      // Phase 2: sie fliegt auf (jede vierte Wahl, versetzt zum Feueratem)
+      if (p2 && b.n % 4 === 2) { b.act = 'takeoff'; b.at = 0.8; Sfx.wyrmWings(); break; }
+      if (b.underT > IGNA.under) { b.act = 'stompWind'; b.at = b.cd(0.6); Sfx.enemyWindup(true); break; }
+      if (b.backT > 0.4 && -front < IGNA.w / 2 + IGNA.tailR) { b.act = 'tailWind'; b.at = b.cd(0.55); Sfx.enemyWindup(true); break; }
+      if (b.backT > 1.2) { b.act = 'turn'; b.at = 0.6; break; }
+      if (b.n % 3 === 0 || (front > 0 && want > IGNA.biteR)) { b.act = 'rear'; b.at = b.cd(IGNA.rear); Sfx.wyrmInhale();
+        fxText(g, ignaHead(b), GROUND_Y - IGNA.h - 40, tr('fx.wyrmRears'), '#ffb35a', 15, 1.2); break; }
+      if (front > 0 && want < IGNA.clawR) { b.act = b.n % 2 ? 'clawWind' : 'flapWind'; b.at = b.cd(b.act === 'clawWind' ? 0.5 : 0.6); Sfx.enemyWindup(false); break; }
+      if (front > 0 && want < IGNA.biteR) { b.act = 'biteWind'; b.at = b.cd(0.55); Sfx.enemyWindup(false); break; }
+      b.at = 0.3;
+      break;
+    }
+    case 'clawWind': case 'biteWind': case 'flapWind':
+      b.tell = { x: ignaHead(b), y: GROUND_Y - IGNA.h - 60, red: false };
+      if (b.at > 0) break;
+      b.tell = null;
+      if (b.act === 'flapWind') {
+        // Flügelschlag: stößt zurück und verweht Münzen
+        b.act = 'flap'; b.at = 0.5;
+        if (!p.dead && front > 0 && front < IGNA.w / 2 + 320 && !p.dodgeInvuln) {
+          if (bossHurt(g, b, 8, b.x, { push: 500 }) !== 'ignored') p.kbVx = b.facing * IGNA.flapPush;
+        }
+        for (const c of g.coins) if (!c.pull && (c.x - b.x) * b.facing > 0) { c.vx += b.facing * 520; c.vy = -260; c.ground = false; }
+        for (let i = 0; i < 20; i++) fxBurst(g, b.x + b.facing * rand(IGNA.w / 2, IGNA.w / 2 + 300), GROUND_Y - rand(0, 120), { n: 1, colors: ['#5a4a3a', '#8a7a60', '#ffd34a'], angle: b.facing > 0 ? 0 : Math.PI, spread: 0.3, speed: [300, 520], life: [0.3, 0.5], grav: 0, ground: false });
+        addShake(g, 5);
+        Sfx.wyrmWings();
+        break;
+      }
+      b.act = b.act === 'clawWind' ? 'claw' : 'bite'; b.at = 0.2; b.hitDone = false;
+      Sfx.sweep();
+      break;
+    case 'claw': case 'bite': {
+      const bite = b.act === 'bite', r = bite ? IGNA.biteR : IGNA.clawR, hx = ignaHead(b) - b.facing * 40;
+      const box = { x: b.facing > 0 ? hx : hx - r, y: GROUND_Y - (bite ? 200 : 160), w: r, h: bite ? 200 : 160 };
+      if (!b.hitDone && aabb(box, p.hurtbox())) {
+        b.hitDone = true;
+        bossHurt(g, b, bite ? 22 : 16, b.x, { push: 380 });
+      }
+      if (b.at > 0) break;
+      addShake(g, bite ? 5 : 3);
+      b.act = 'recover'; b.at = b.cd(0.7);
+      break;
+    }
+    case 'flap':
+      if (b.at <= 0) { b.act = 'recover'; b.at = b.cd(0.5); }
+      break;
+    case 'rear':              // bäumt sich auf: die Brust glüht – jetzt unter sie!
+      b.tell = { x: ignaHead(b), y: GROUND_Y - IGNA.h - 90, red: true };
+      if (Math.random() < dt * 30) fxBurst(g, ignaHead(b), GROUND_Y - IGNA.h + 30, { n: 1, colors: ['#ffe080', '#ff9a3a'], angle: -Math.PI / 2, spread: 1, speed: [20, 80], life: [0.2, 0.4], size: [1, 2], grav: -60, add: true, ground: false });
+      if (b.at > 0) break;
+      b.tell = null;
+      b.act = 'breath'; b.at = IGNA.breath;
+      g.hazards.push({ kind: 'wyrmbreath', x: ignaHead(b), dir: b.facing, t: 0, dur: IGNA.breath, len: IGNA.breathLen, tick: 0,
+        sweep: b.awake, dmg: Math.round(12 * b.N.dmg) });
+      Sfx.wyrmBreath();
+      addShake(g, 6);
+      break;
+    case 'breath':
+      if (b.at > 0) break;
+      // erwacht: der Boden, über den der Atem strich, brennt nach
+      if (b.awake) g.hazards.push({ kind: 'emberfloor', x: ignaHead(b) + b.facing * IGNA.breathLen / 2, w: IGNA.breathLen, t: 0, life: IGNA.floor, tick: 0, dmg: Math.round(6 * b.N.dmg) });
+      b.act = 'recover'; b.at = b.cd(0.9);
+      break;
+    case 'tailWind':
+      b.tell = { x: b.x - b.facing * (IGNA.w / 2 + 40), y: GROUND_Y - 160, red: true };
+      if (b.at > 0) break;
+      b.tell = null;
+      b.act = 'tail'; b.at = 0.25; b.hitDone = false;
+      Sfx.sweep();
+      break;
+    case 'tail': {            // Schwanzhieb flach nach hinten – springen
+      const x0 = b.x - b.facing * IGNA.w / 2, box = { x: b.facing > 0 ? x0 - IGNA.tailR : x0, y: GROUND_Y - 60, w: IGNA.tailR, h: 60 };
+      if (!b.hitDone && aabb(box, p.hurtbox())) { b.hitDone = true; bossHurt(g, b, 18, x0, { unblockable: true, push: 520 }); }
+      if (b.at > 0) break;
+      dust(g, x0 - b.facing * 80, 10);
+      b.act = 'turn'; b.at = 0.6;
+      break;
+    }
+    case 'turn':
+      if (b.at > 0) break;
+      b.facing = dx >= 0 ? 1 : -1; b.backT = 0;
+      b.act = 'walk'; b.at = b.cd(0.4);
+      break;
+    case 'stompWind':
+      b.tell = { x: b.x, y: GROUND_Y - IGNA.h - 60, red: true };
+      if (b.at > 0) break;
+      b.tell = null;
+      if (!p.dead && ignaUnder(b, p) && playerLow(p, 80)) bossHurt(g, b, 16, b.x, { unblockable: true, push: 600 });
+      for (const d of [-1, 1]) dust(g, b.x + d * 80, 14);
+      addShake(g, 9);
+      Sfx.stomp();
+      b.underT = 0;
+      b.act = 'recover'; b.at = b.cd(0.7);
+      break;
+    case 'takeoff':
+      b.alt = Math.min(IGNA.alt, b.alt + dt * IGNA.alt / 0.8);
+      if (Math.random() < dt * 30) dust(g, b.x + rand(-160, 160), 2);
+      if (b.at > 0) break;
+      b.act = 'fly'; b.at = 0; b.rainN = 0; b.flyDir = p.x >= (Arena.l + Arena.r) / 2 ? -1 : 1;
+      b.facing = b.flyDir;
+      break;
+    case 'fly': {             // Überflug: Feuerregen in Warnbändern um den Barbaren
+      b.vx = b.flyDir * 240;
+      b.walkT = (b.walkT || 0) + dt;
+      if (b.at <= 0 && b.rainN < IGNA.rain) {
+        b.rainN++; b.at = 0.45;
+        const x = clamp(p.x + (b.rainN === 1 ? 0 : rand(-120, 120)), Arena.l + 80, Arena.r - 80);
+        g.hazards.push({ kind: 'wyrmband', x, w: IGNA.rainW, t: 0, warn: 0.9, burn: 0.4, dmg: Math.round(16 * b.N.dmg), src: 'lair', hit: new Set() });
+      }
+      const edge = (b.flyDir > 0 && b.x > Arena.r - 220) || (b.flyDir < 0 && b.x < Arena.l + 220);
+      if (b.rainN >= IGNA.rain && (edge || b.at < -1.2)) {
+        b.act = 'landWind'; b.at = 1.0; b.landX = clamp(p.x, Arena.l + IGNA.w / 2, Arena.r - IGNA.w / 2);
+        Sfx.wyrmRoar();
+      }
+      break;
+    }
+    case 'landWind':          // Schatten am Landepunkt – dann stürzt sie herab
+      b.x = lerp(b.x, b.landX, Math.min(1, dt * 4));
+      b.facing = p.x >= b.x ? 1 : -1;
+      if (b.at > 0) break;
+      b.x = b.landX; b.alt = 0;
+      if (!p.dead && Math.abs(p.x - b.x) < IGNA.w / 2 && playerLow(p, 120)) bossHurt(g, b, 22, b.x, { unblockable: true, push: 700 });
+      for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + d * (IGNA.w / 2 - 20), dir: d, t: 0, dmg: Math.round(14 * b.N.dmg) });
+      spillGold(g, b.x, GROUND_Y - 80, Math.round(IGNA.coins * ngOf(g.ng).gold));
+      fxText(g, b.x, GROUND_Y - IGNA.h - 30, tr('fx.wyrmDown'), '#ffd34a', 17, 1.4);
+      fxBurst(g, b.x, GROUND_Y - 10, { n: 40, jx: IGNA.w / 2, colors: ['#5a4a3a', '#8a7a60', '#ffd34a', '#3a3040'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 300], life: [0.4, 0.9], size: [1.5, 3.5], grav: 600 });
+      addShake(g, 16); b.shake = 8;
+      Sfx.wyrmLand();
+      b.act = 'side'; b.at = IGNA.down;
+      break;
+    case 'side':              // auf der Seite: der Bauch liegt offen
+      if (b.at > 0) break;
+      b.facing = dx >= 0 ? 1 : -1;
+      b.act = 'recover'; b.at = b.cd(0.5);
+      break;
+    case 'recover':
+      if (b.at > 0) break;
+      b.act = 'walk'; b.at = b.cd(rand(0.4, 0.8));
+      break;
+    default: b.act = 'walk'; b.at = 0.5;
+  }
+  if (b.act !== 'fly' && b.act !== 'landWind' && b.act !== 'takeoff') b.alt = Math.max(0, b.alt - dt * 600);
+  b.x = clamp(b.x + b.vx * dt, Arena.l + IGNA.w / 2 - 40, Arena.r - IGNA.w / 2 + 40);
+}
+
+/* ---------------- Malakar, der Sternenfresser (Sternenturm) ----------------
+   w/h = Trefferzone, hover = schwebt so hoch über dem Boden, orbY = Höhe der weißen Kugeln über dem Boden, speed = Tempo der
+   ersten Kugel, speedup = schneller je Wechsel, axeMul = Grakhuls Rückschlag, padRef = Bezugsreichweite für das Hiebfenster,
+   rallies = so oft spielt er zurück, bevor er verfehlt [Phase 1, Phase 2] (erwacht einer mehr), open = so lange ist er nach dem
+   Barrierebruch verwundbar (s), breakDmg = Anteil des Lebens, den die durchbrechende Kugel kostet, keep = Wunschabstand,
+   imageBack = so lange bis ein Trugbild neu entsteht (s) */
+const MALA = { w: 110, h: 250, hover: 26, orbY: 56, speed: 420, speedup: 1.22, axeMul: 1.3, padRef: 80, rallies: [2, 3], open: 4,
+  breakDmg: 0.05, keep: 380, imageBack: 6 };
+
+// drei Plätze: der echte zuerst (sein jetziger), dann zwei für die Trugbilder
+function malakarSlots(g, b) {
+  const p = g.player, side = p.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
+  const far = clamp(p.x + side * MALA.keep, Arena.l + 90, Arena.r - 90);
+  const xs = [far, clamp(far - side * 220, Arena.l + 90, Arena.r - 90), clamp(p.x - side * 300, Arena.l + 90, Arena.r - 90)];
+  return [b.x, ...xs.filter((x) => Math.abs(x - b.x) > 120).slice(0, 2)];
+}
+
+// eine Arkankugel werfen (white = zurückschlagbar; Trugbilder werfen violette auf Kopfhöhe – ducken)
+function malakarOrb(g, b, x, white) {
+  const p = g.player, dir = p.x >= x ? 1 : -1;
+  bossShot(g, { kind: white ? 'arcane' : 'voidorb', arcane: white, returnable: white, x: x + dir * 40,
+    y: GROUND_Y - (white ? MALA.orbY : SICKLE.y), r: 13, vx: dir * MALA.speed * (white ? 1 : 1.15), dmg: Math.round((white ? 16 : 12) * b.N.dmg), life: 6, rally: 0 });
+  Sfx.arcaneCast();
+}
+
+// eine weiße Kugel fliegt zurück zu Malakar (Hieb des Barbaren oder Spiegelklinge)
+function arcaneBack(g, s, mul = 1) {
+  const b = g.boss, p = g.player;
+  if (!b) return;
+  s.mode = 'back'; s.rally++;
+  s.vx = (b.x >= s.x ? 1 : -1) * Math.abs(s.vx) * MALA.speedup * mul;
+  g.hitstop = Math.max(g.hitstop, 0.06);
+  addShake(g, 4);
+  p.gainEnergy(5);
+  fxText(g, p.x + p.facing * 30, p.y - 120, tr('fx.rally', { n: fmtInt(s.rally) }), '#e8e0ff', 16, 0.8);
+  fxBurst(g, s.x, s.y, { n: 16, colors: ['#ffffff', '#e0c8ff', '#a070ff'], spread: Math.PI * 2, speed: [60, 220], life: [0.15, 0.35], size: [1, 2.4], grav: 0, add: true, ground: false });
+  Sfx.rally(s.rally);
+}
+
+function updateArcane(g, s, dt) {
+  const p = g.player, b = g.boss;
+  if (!b || b.dead || s.life <= 0) { shotBreak(g, s); return; }
+  s.x += s.vx * dt;
+  s.spin = (s.spin || 0) + dt * 12;
+  if (s.x < Arena.l - 40 || s.x > Arena.r + 40) { s.dead = true; return; }
+  if (s.mode === 'back') {    // zurückgeschlagen: zu Malakar
+    if (Math.abs(s.x - b.x) < 34 || (s.vx > 0 ? s.x > b.x : s.x < b.x)) malakarCatch(g, b, s);
+    return;
+  }
+  if (p.dead) return;
+  if (p.whirl && Math.abs(s.x - p.x) < p.whirl.cfg.radius && Math.abs(s.y - (p.y - 40)) < 80) { shotBreak(g, s); Sfx.clang(); return; }
+  const box = { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 };
+  if (!aabb(box, p.hurtbox())) return;
+  const res = damagePlayer(g, s.dmg, s.vx > 0 ? s.x - 200 : s.x + 200, { src: 'spire' });
+  if (res === 'ignored') return;
+  // Spiegelklinge: auch ein perfekter Block schlägt die Kugel zurück
+  if (res === 'perfect' && p.mods.mirror && s.returnable) { arcaneBack(g, s); return; }
+  shotBreak(g, s);
+}
+
+// die Kugel kommt bei Malakar an: er spielt sie zurück – oder verfehlt, und sie zerschlägt seine Barriere
+function malakarCatch(g, b, s) {
+  if (b.mode !== 'fight') { shotBreak(g, s); return; }
+  const need = MALA.rallies[b.phase > 0 ? 1 : 0] + (b.awake ? 1 : 0);
+  if (b.barrier && s.rally < need) {
+    s.mode = 'fly'; s.x = b.x + (g.player.x >= b.x ? 1 : -1) * 40;
+    s.vx = (g.player.x >= b.x ? 1 : -1) * Math.abs(s.vx) * MALA.speedup;
+    b.act = 'rally'; b.at = 0.3; b.facing = g.player.x >= b.x ? 1 : -1;
+    Sfx.rally(s.rally);
+    return;
+  }
+  s.dead = true;
+  if (!b.barrier) { bossDamage(g, b, kickDmg(b, MALA.breakDmg), b.x, GROUND_Y - MALA.h * 0.6, 'back'); return; }
+  b.barrier = false; b.openT = MALA.open;
+  b.act = 'dazed'; b.at = MALA.open;
+  g.arrows = g.arrows.filter((a) => !(a.boss && a.arcane && a !== s));
+  fxText(g, b.x, GROUND_Y - MALA.h - 60, tr('fx.rallyMiss'), '#ffffff', 16, 1.0);
+  fxText(g, b.x, GROUND_Y - MALA.h - 30, tr('fx.barrierBroken'), '#e8d8ff', 20, 1.4);
+  fxBurst(g, b.x, GROUND_Y - MALA.h * 0.55, { n: 60, jx: 50, jy: 90, colors: ['#ffffff', '#e0c8ff', '#a070ff', '#5a3a8a'], spread: Math.PI * 2, speed: [100, 380], life: [0.4, 0.9], size: [1.5, 3.5], grav: 200, add: true, ground: false });
+  g.hitstop = Math.max(g.hitstop, 0.12);
+  addShake(g, 10); b.shake = 6;
+  Sfx.glassBreak(); Sfx.shieldBreak();
+  bossDamage(g, b, kickDmg(b, MALA.breakDmg), b.x, GROUND_Y - MALA.h * 0.6, 'back');
+}
+
+// ein Trugbild wird getroffen: es zerstiebt und entsteht nach MALA.imageBack s neu
+function malakarImageGone(g, b, im) {
+  if (!im.alive) return;
+  im.alive = false; im.respawnT = MALA.imageBack;
+  fxBurst(g, im.x, GROUND_Y - MALA.h * 0.55, { n: 30, jx: 30, jy: 80, colors: ['#c08aff', '#7a4ad8', '#ffffff'], spread: Math.PI * 2, speed: [60, 240], life: [0.3, 0.7], size: [1, 2.6], grav: 0, add: true, ground: false });
+  fxText(g, im.x, GROUND_Y - MALA.h - 30, tr('fx.imageGone'), '#d8c0ff', 14, 1.0);
+  Sfx.glassBreak();
+}
+
+function malakarThink(g, b, dt) {
+  const p = g.player, p2 = b.phase > 0;
+  const dx = p.x - b.x, dist = Math.abs(dx);
+  b.at -= dt;
+  b.hover += dt;
+  b.vx = 0;
+  if (b.act !== 'rally' && b.act !== 'cast') b.facing = dx >= 0 ? 1 : -1;
+  // die Barriere schließt sich wieder
+  if (!b.barrier) {
+    b.openT -= dt;
+    if (b.openT <= 0) {
+      b.barrier = true;
+      fxText(g, b.x, GROUND_Y - MALA.h - 30, tr('fx.barrierBack'), '#c8b0ff', 15, 1.0);
+      Sfx.barrierUp();
+      if (b.act === 'dazed') { b.act = 'float'; b.at = b.cd(0.6); }
+    }
+  }
+  // Trugbilder: werfen violette Kugeln (ducken), entstehen nach einem Treffer neu
+  for (const im of b.images) {
+    if (!im.alive) {
+      if ((im.respawnT -= dt) <= 0) { im.alive = true; im.at = rand(1, 2); fxText(g, im.x, GROUND_Y - MALA.h - 30, tr('fx.imageBack'), '#c8b0ff', 13, 0.9); Sfx.arcaneCast(); }
+      continue;
+    }
+    im.cast = Math.max(0, im.cast - dt);
+    if ((im.at -= dt) <= 0 && b.act !== 'teleOut' && b.act !== 'teleIn') {
+      im.at = b.cd(rand(2.2, 3.2)); im.cast = 0.35;
+      malakarOrb(g, b, im.x, false);
+    }
+  }
+  switch (b.act) {
+    case 'float': {
+      // hält Abstand: kommt der Barbar zu nah, teleportiert er an den anderen Rand
+      const want = clamp(p.x - (dx >= 0 ? 1 : -1) * MALA.keep, Arena.l + 90, Arena.r - 90);
+      b.vx = Math.abs(want - b.x) > 30 ? Math.sign(want - b.x) * 70 : 0;
+      if (b.at > 0) break;
+      b.n++;
+      if (dist < 170) { b.act = 'teleOut'; b.at = 0.4; Sfx.blink(); break; }
+      if (b.n % 4 === 2) { b.act = 'salvoWind'; b.at = b.cd(0.6); b.salvo = 0; Sfx.enemyWindup(false); break; }
+      if (b.n % 4 === 0) { b.act = 'starWind'; b.at = b.cd(0.7); Sfx.enemyWindup(false); break; }
+      // die weiße Kugel (nie zwei zugleich)
+      if (g.arrows.some((a) => a.boss && a.arcane)) { b.at = 0.4; break; }
+      b.act = 'cast'; b.at = b.cd(0.7);
+      break;
+    }
+    case 'cast':
+      b.tell = { x: b.x, y: GROUND_Y - MALA.h - 80, red: false };
+      if (b.at > 0) break;
+      b.tell = null;
+      malakarOrb(g, b, b.x, true);
+      b.act = 'recover'; b.at = b.cd(0.6);
+      break;
+    case 'rally':             // spielt die Kugel zurück (Stabhieb)
+      if (b.at <= 0) { b.act = 'float'; b.at = b.cd(0.5); }
+      break;
+    case 'salvoWind':
+      b.tell = { x: b.x, y: GROUND_Y - MALA.h - 80, red: false };
+      if (b.at > 0) break;
+      // Kugelsalve: drei Kugeln auf Kopfhöhe – ducken
+      bossShot(g, { kind: 'voidorb', x: b.x + b.facing * 40, y: GROUND_Y - SICKLE.y, r: 12, vx: b.facing * 480, dmg: Math.round(11 * b.N.dmg), life: 4 });
+      Sfx.arcaneCast();
+      b.salvo++;
+      b.at = 0.28;
+      if (b.salvo >= 3) { b.tell = null; b.act = 'recover'; b.at = b.cd(0.8); }
+      break;
+    case 'starWind':
+      b.tell = { x: b.x, y: GROUND_Y - MALA.h - 80, red: false };
+      if (b.at > 0) break;
+      b.tell = null;
+      // Sternenfall: Warnkreise, einer auf dem Barbaren, die anderen dorthin, wohin er läuft
+      for (let i = 0; i < 3; i++) {
+        const x = clamp(p.x + (p.vx >= 0 ? 1 : -1) * i * 110 * (p2 ? 1.2 : 1), Arena.l + 40, Arena.r - 40);
+        g.hazards.push({ kind: 'starfall', x, t: -i * 0.35, warn: 0.9, dmg: Math.round(14 * b.N.dmg) });
+      }
+      Sfx.arcaneCast();
+      b.act = 'recover'; b.at = b.cd(0.9);
+      break;
+    case 'teleOut':           // verblasst, taucht am anderen Rand wieder auf (Phase 2: die Plätze werden neu verteilt)
+      b.fade = clamp(b.at / 0.4, 0, 1);
+      if (b.at > 0) break;
+      {
+        const side = p.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
+        b.x = clamp(p.x + side * MALA.keep, Arena.l + 90, Arena.r - 90);
+        if (b.images.length) {
+          const slots = malakarSlots(g, b).slice(1);
+          b.images.forEach((im, i) => { if (slots[i] !== undefined) im.x = slots[i]; });
+        }
+      }
+      b.act = 'teleIn'; b.at = 0.4;
+      Sfx.blink();
+      break;
+    case 'teleIn':
+      b.fade = clamp(1 - b.at / 0.4, 0, 1);
+      if (b.at > 0) break;
+      b.fade = 1;
+      b.act = 'float'; b.at = b.cd(0.5);
+      break;
+    case 'dazed':             // die Barriere ist gebrochen: er taumelt in der Luft
+      if (Math.random() < dt * 14) fxBurst(g, b.x + rand(-40, 40), GROUND_Y - rand(60, MALA.h), { n: 1, colors: ['#e0c8ff', '#ffffff'], spread: Math.PI * 2, speed: [10, 40], life: [0.3, 0.6], size: [1, 2], grav: 0, add: true, ground: false });
+      break;
+    case 'recover':
+      if (b.at > 0) break;
+      b.act = 'float'; b.at = b.cd(rand(0.4, 0.9));
+      break;
+    default: b.act = 'float'; b.at = 0.5;
+  }
+  b.x = clamp(b.x + b.vx * dt, Arena.l + 80, Arena.r - 80);
 }
 
 /* ---------------- Der Dünenschlund (Knochenwüste) ----------------

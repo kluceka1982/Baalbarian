@@ -19,7 +19,8 @@ const INCIDENT = {
   wraith: { time: 10, gold: 40 },
   altar: { rise: 0.6, life: 12, hold: 2, reach: 46, heal: 0.15, rage: 8, sink: 0.6 },
   reinforce: 3, gas: 4, cavein: 6, fireRain: 5, gravebreak: 3,
-  dmg: { roots: 12, rubble: 14, fire: 14, lava: 10, rats: 8, surge: 10, arrows: 12, avalanche: 10 },
+  dmg: { roots: 12, rubble: 14, fire: 14, lava: 10, rats: 8, surge: 10, arrows: 12, avalanche: 10, wyrmfire: 14 },
+  wyrmshadow: { warn: 1.2, burn: 0.7, w: 1 / 3 },              // Drachenschatten: Warnband (s), Brenndauer, Breite (Anteil des Bildes)
   rattide: { speed: 480, band: 90 },
   stormsurge: { speed: 420, band: 140, drag: 200, warn: 1 },   // Springflut: mitgerissen um drag px
   arrowhail: { volleys: 3, gap: 0.55, w: 200 },                // Pfeilhagel: Salven, Abstand (s), Breite der Bänder
@@ -147,6 +148,23 @@ const INCIDENTS = {
       g.hazards.push({ kind: 'avalanche', x, dir, t: 0, warn: INCIDENT.avalanche.warn, dmg: Math.round(INCIDENT.dmg.avalanche * g.diff.dmg), hit: new Set() });
       Sfx.avalanche();
     } },
+  // Drachenhort: ein Schatten zieht über die Arena, dann fegt ein Feuerstreifen aus der Höhe über ein Drittel des Bildes –
+  // er trifft dich und Gegner, Aschehäufchen darin stehen sofort auf
+  wyrmshadow: { biome: 'lair', weight: [1, 1.5, 2], danger: true,
+    start(g) {
+      const S = INCIDENT.wyrmshadow, w = Math.round(VIEW_W * S.w);
+      const x = clamp(g.player.x + rand(-90, 90), Math.max(Arena.l, g.cam.x) + w / 2, Math.min(Arena.r, g.cam.x + VIEW_W) - w / 2);
+      g.hazards.push({ kind: 'wyrmband', x, w, t: 0, warn: S.warn, burn: S.burn, dmg: Math.round(INCIDENT.dmg.wyrmfire * g.diff.dmg),
+        foes: true, kill: 'wyrmshadow', ashRise: true, shadow: true, dir: Math.random() < 0.5 ? -1 : 1, hit: new Set() });
+      Sfx.wyrmRoar();
+    } },
+  // Sternenturm (Gelegenheit): ein Riss öffnet sich über der Arena – 5 s sind alle Gegner und ihre Geschosse halb so schnell
+  timerift: { biome: 'spire', weight: [1, 1, 0.75],
+    start(g) {
+      g.timeRift = g.time + TIMERIFT.life;
+      fxText(g, clamp(g.player.x, g.cam.x + 220, g.cam.x + VIEW_W - 220), g.player.y - 126, tr('fx.timeSlowed'), '#d8c0ff', 15, 1.6);
+      Sfx.timeRift();
+    } },
   // Knochenwüste: 6 s enge Sicht, der Wind schiebt alle am Boden in eine Richtung (Pfeile im Sand zeigen sie)
   sandstorm: { biome: 'desert', weight: [1, 1.5, 2], danger: true,
     start(g) {
@@ -180,6 +198,7 @@ function pickIncident(n, g, free) {
     if (I.biome && b !== 'hell' && I.biome !== b) continue;
     if (id === 'sandstorm' && (hasEvent(g, 'fog') || terrorOn(g))) continue;   // nie in einer Nebelwelle, nie gegen den Albdruck
     if (id === 'avalanche' && hasEvent(g, 'quake')) continue;                 // keine Lawine während eines Erdbebens
+    if (id === 'timerift' && hasEvent(g, 'bloodmoon')) continue;              // kein Zeitriss im Blutmond (hebt sich auf)
     w[id] = I.weight[ng] * (id === g.incidentLast ? 0.25 : 1);   // derselbe selten zweimal hintereinander
   }
   return pickWeighted(w);

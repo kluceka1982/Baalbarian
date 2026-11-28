@@ -1515,6 +1515,151 @@ function makeBossArt(H) {
   }
   const mawPortrait = () => (mawReady() ? composePortrait([{ s: Sprites.get('dunemaw', 'open0', { flip: true }), x: 0, y: 0 }], 0.55) : null);
 
+  /* =========================================================
+     Ignareth, die Aschenschwinge (Drachenhort, v0.9.6)
+     Sprites: ignareth.png (Wut: ignareth-wrath.png) – Fußpunkt = Boden unter der Leibmitte, schaut nach rechts;
+     im Flug wird sie um b.alt angehoben
+     ========================================================= */
+  const IG = { scale: '#2a1c1a', scaleLt: '#4a2e26', scaleDk: '#140c0c', belly: '#c89a5a', bellyLt: '#e8c080', wing: '#3a1e1a',
+    wingLt: '#5a2e24', horn: '#d8c8a8', eye: '#ffb030', ember: '#ff7a2a' };
+  const igReady = () => Sprites.has('ignareth', 'walk0');
+  // Kopfmitte je Bild in Bildpixeln (aus tools/sprite-generator.js), für das Glühen der Augen und den Rachen
+  const IG_HEAD = { walk0: [92, -92], walk1: [92, -94], walk2: [92, -92], walk3: [92, -94], rear: [72, -150], breath: [96, -128],
+    clawWind: [80, -100], claw: [100, -76], biteWind: [78, -96], bite: [112, -82], flap: [90, -100], tailWind: [90, -92],
+    tail: [88, -90], side: [96, -40], fly0: [96, -84], fly1: [96, -84] };
+  function igFrame(b) {
+    if (b.dead) return 'dead';
+    switch (b.act) {
+      case 'rear': case 'stompWind': return 'rear';
+      case 'breath': return 'breath';
+      case 'clawWind': case 'claw': case 'biteWind': case 'bite': case 'tailWind': case 'tail': case 'side': return b.act;
+      case 'flapWind': case 'flap': return 'flap';
+      case 'takeoff': case 'fly': case 'landWind': return 'fly' + (Math.floor(b.anim * 6) % 2);
+    }
+    if (b.mode === 'intro' && b.alt > 20) return 'fly' + (Math.floor(b.anim * 6) % 2);
+    return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 4) % 4) : 'walk0';
+  }
+  // ohne Bogen: Code-Zeichnung – ein schwarz verkrusteter Leib, heller Bauch, Hals nach vorn, Schwanz nach hinten
+  function igBody(c, b, t) {
+    const sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0, rear = b.act === 'rear' || b.act === 'breath';
+    c.save();
+    c.translate(b.x + shakeOf(b), G - (b.alt || 0) + sink);
+    c.scale(b.facing, 1);
+    if (b.alt > 20 || b.act === 'flap') for (const s of [-1, 1]) poly(c, IG.wing, [-40, -150, 40 * s - 20, -300, 120, -170]);
+    limb(c, IG.scale, 46, [-140, -70, -220, -50, -260, -20]);                          // Schwanz
+    oval(c, IG.scale, 0, -110, 170, 80);                                              // Leib
+    oval(c, IG.belly, 10, rear ? -90 : -72, 120, rear ? 40 : 26);                     // Bauch
+    for (const x of [-90, -40, 60, 110]) limb(c, IG.scaleDk, 26, [x, -80, x + 8, -4]);   // Beine
+    const hx = rear ? 150 : 180, hy = rear ? -280 : -200;
+    limb(c, IG.scale, 50, [100, -150, hx - 40, hy + 40, hx, hy]);                    // Hals
+    oval(c, IG.scale, hx + 20, hy, 46, 28);                                           // Kopf
+    for (const s of [-1, 1]) poly(c, IG.horn, [hx - 10, hy - 20 + s * 6, hx - 60, hy - 50 + s * 10, hx - 4, hy - 4]);
+    rect(c, IG.eye, hx + 26, hy - 10, 8, 5);
+    c.restore();
+  }
+  function igSprite(c, b, t) {
+    if (!igReady()) return false;
+    const sink = b.dead ? Math.min(30, b.dieT * b.dieT * 8) : 0;
+    const o = { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' };
+    const s = Sprites.get('ignareth', igFrame(b), o), x = b.x + shakeOf(b), y = G - (b.alt || 0) + sink;
+    if (b.alt > 2) spr(c, s, x, y, b);
+    else clipGround(c, () => spr(c, s, x, y, b));
+    return true;
+  }
+  // hinten: ihr Schatten am Boden (im Flug kleiner), vor der Landung ein Warnkreis
+  function igBack(c, b, t) {
+    if (b.dead) return;
+    const k = clamp(1 - (b.alt || 0) / 420, 0.3, 1);
+    c.save(); c.globalAlpha *= 0.45 * k;
+    pixEllipse(c, b.x, G + 2, IGNA.w * 0.5 * k, 10 * k, '#000000');
+    c.restore();
+    if (b.act === 'landWind') outlineRing(c, b.landX, G, IGNA.w / 2, blinkOn(t, 12) ? '#ffe0a0' : '#ff7a2a', clamp(1 - b.at / 1.0, 0, 1), blinkOn(t, 12));
+  }
+  // vorn: glühende Augen, die Brust glüht vor dem Atem, Glut aus den Nüstern
+  function igFront(c, b, t) {
+    if (b.dead) return;
+    const h = IG_HEAD[igFrame(b)];
+    const hx = h ? b.x + shakeOf(b) + b.facing * h[0] * 2 : b.x + b.facing * 180, hy = h ? G - (b.alt || 0) + h[1] * 2 : G - 200 - (b.alt || 0);
+    glow(c, L().fireGlow, hx, hy, b.phase > 0 ? 110 : 80, b.phase > 0 ? 70 : 50, 0.55 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
+    if (b.act === 'rear') glow(c, L().fireGlow, b.x + b.facing * 70, G - 170, 260, 200, 0.5 + 0.4 * clamp(1 - b.at / IGNA.rear, 0, 1) + 0.1 * Math.sin(t * 24));
+    if (b.act === 'side' || b.act === 'rear' || b.act === 'breath') glow(c, L().goldGlow, b.x, G - 110, 220, 120, 0.25 + 0.1 * Math.sin(t * 6));
+  }
+  const igPortrait = () => (igReady() ? composePortrait([{ s: Sprites.get('ignareth', 'walk0', { flip: true }), x: 0, y: 0 }], 0.5) : null);
+
+  /* =========================================================
+     Malakar, der Sternenfresser (Sternenturm, v0.9.6)
+     Sprites: malakar.png (Wut: malakar-wrath.png) – Fußpunkt = Saum der Kutte, er schwebt MALA.hover darüber.
+     Die Trugbilder (Phase 2) sind dieselben Bilder, halb durchscheinend und ohne Schatten.
+     ========================================================= */
+  const MK = { robe: '#2a1a3a', robeLt: '#4a2e62', robeDk: '#140a20', skin: '#b8a8b0', star: '#e8e0ff', rune: '#c08aff', staff: '#5a4a3a' };
+  const mkReady = () => Sprites.has('malakar', 'float0');
+  const mkY = (b, k = 0) => G - MALA.hover + Math.sin(b.hover * 2 + k) * 5;
+  function mkFrame(b) {
+    if (b.dead) return 'dead';
+    switch (b.act) {
+      case 'cast': case 'salvoWind': return 'cast';
+      case 'rally': return 'rally';
+      case 'starWind': return 'star';
+      case 'dazed': return 'dazed';
+    }
+    return 'float' + (Math.floor(b.hover * 2) % 2);
+  }
+  // ohne Bogen: Code-Zeichnung – hagere Gestalt in zerschlissener Kutte, Sternenlicht leckt aus der Brust
+  function mkBody(c, b, t) {
+    c.save();
+    c.translate(b.x + shakeOf(b), mkY(b));
+    c.scale(b.facing, 1);
+    poly(c, MK.robe, [-40, 0, 40, 0, 26, -170, -26, -170]);
+    poly(c, MK.robeLt, [6, 0, 40, 0, 26, -170, 8, -170]);
+    oval(c, MK.skin, 4, -196, 18, 22);
+    poly(c, MK.robeDk, [-24, -180, 26, -180, 10, -226, -14, -224]);
+    oval(c, MK.star, 4, -130, 12, 16);
+    limb(c, MK.staff, 6, [30, -40, 44, -230]);
+    oval(c, MK.rune, 44, -236, 10, 10);
+    c.restore();
+  }
+  function mkSprite(c, b, t) {
+    if (!mkReady()) return false;
+    const pal = b.phase > 0 ? 'wrath' : 'normal';
+    for (const im of b.images) {     // Trugbilder: halb durchscheinend
+      if (!im.alive) continue;
+      const s = Sprites.get('malakar', im.cast > 0 ? 'cast' : 'float' + (Math.floor(b.hover * 2 + 1) % 2), { flip: g.player.x < im.x, pal });
+      if (s) H.drawSpriteDissolve(c, s, im.x, mkY(b, im.x * 0.01), 0.72);
+    }
+    const s = Sprites.get('malakar', mkFrame(b), { flip: b.facing < 0, white: b.flash > 0, pal });
+    const a = (b.fade ?? 1) * (b.dead ? clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1) : 1);
+    if (!s) return true;
+    if (a < 1) H.drawSpriteDissolve(c, s, b.x + shakeOf(b), mkY(b), a);
+    else H.drawSpriteAt(c, s, b.x + shakeOf(b), mkY(b));
+    return true;
+  }
+  // hinten: nur der echte Malakar wirft einen Schatten
+  function mkBack(c, b, t) {
+    if (b.dead || (b.fade ?? 1) < 0.3) return;
+    c.save(); c.globalAlpha *= 0.4;
+    pixEllipse(c, b.x, G + 2, 44, 7, '#000000');
+    c.restore();
+  }
+  // vorn: die kreisende Runenbarriere, das Sternenlicht in der Brust, Schimmer der Trugbilder
+  function mkFront(c, b, t) {
+    if (b.dead) return;
+    const cy = G - MALA.hover - MALA.h * 0.5;
+    for (const im of b.images) if (im.alive) glow(c, L().arcaneGlow, im.x, cy, 180, 260, 0.25 + 0.08 * Math.sin(t * 3 + im.x));
+    const a = b.fade ?? 1;
+    glow(c, L().arcaneGlow, b.x + b.facing * 6, G - MALA.hover - 130, 90, 90, (0.6 + 0.2 * Math.sin(t * 6)) * a);
+    if (!b.barrier) return;
+    const n = 12, rx = 90, ry = 140;
+    glow(c, L().arcaneGlow, b.x, cy, rx * 2.6, ry * 2.2, 0.22 * a);
+    for (let i = 0; i < n; i++) {
+      const an = t * 0.9 + i * Math.PI * 2 / n, x = b.x + Math.cos(an) * rx, y = cy + Math.sin(an) * ry * 0.92;
+      const near = Math.sin(an) > 0;   // vordere Runen heller
+      box(c, snap(x) - 4, snap(y) - 4, 8, 8, '#06040a');
+      box(c, snap(x) - 3, snap(y) - 3, 6, 6, near ? '#e8dcff' : '#7a5ad8');
+      if (near && blinkOn(t + i * 0.13, 4)) box(c, snap(x) - 1, snap(y) - 1, 2, 2, '#ffffff');
+    }
+  }
+  const mkPortrait = () => (mkReady() ? composePortrait([{ s: Sprites.get('malakar', 'float0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
+
   /* ---------------- Verteiler ---------------- */
   const ART = {
     ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
@@ -1527,6 +1672,8 @@ function makeBossArt(H) {
     field: { body: valdBody, back: valdBack, front: valdFront, sprite: valdSprite, portrait: valdPortrait },
     pass: { body: hrimBody, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },
     desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },
+    lair: { body: igBody, back: igBack, front: igFront, sprite: igSprite, portrait: igPortrait },
+    spire: { body: mkBody, back: mkBack, front: mkFront, sprite: mkSprite, portrait: mkPortrait },
     hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };
 
@@ -1592,6 +1739,25 @@ function makeBossArt(H) {
           outlineRing(c, s.tx, G, DRAUG.blastR, mc, null, !!(Math.floor(t * 10) % 2));
           box(c, s.tx - 2, G - 4, 4, 4, mc);
         }
+        break;
+      }
+      case 'arcane': {      // Malakars weiße Arkankugel: blitzt auf, sobald sie in Reichweite des Hiebs kommt
+        const p = g.player, near = s.mode === 'fly' && Math.abs(s.x - p.x) < 150 && Math.sign(p.x - s.x) === Math.sign(s.vx);
+        const k = near ? 1.4 : 1;
+        glow(c, L().arcaneGlow, x, y, 90 * k, 90 * k, near && blinkOn(t, 14) ? 1 : 0.75);
+        if (Sprites.has('malakarorb', 'white')) H.drawSpriteAt(c, Sprites.get('malakarorb', near ? 'flash' : 'white', {}), x, y + 13);
+        else { pixEllipse(c, x, y, 13, 13, '#3a1a7a'); pixEllipse(c, x, y, 11, 11, '#e8e0ff'); pixEllipse(c, x - 3, y - 3, 5, 5, '#ffffff'); }
+        if (s.rally > 0) {   // Ballwechsel: Spur hinter der Kugel
+          c.save(); c.globalCompositeOperation = 'lighter';
+          for (let i = 1; i < 5; i++) box(c, snap(x - Math.sign(s.vx) * i * 12) - 3, snap(y) - 3, 6, 6, `rgba(220,200,255,${0.5 - i * 0.1})`);
+          c.restore();
+        }
+        break;
+      }
+      case 'voidorb': {     // violette Kugel (Salve, Trugbilder, Echo): auf Kopfhöhe – ducken
+        glow(c, L().arcaneGlow, x, y, 70, 70, 0.6);
+        if (Sprites.has('malakarorb', 'violet')) H.drawSpriteAt(c, Sprites.get('malakarorb', 'violet', {}), x, y + 13);
+        else { pixEllipse(c, x, y, 12, 12, '#1a0a3a'); pixEllipse(c, x, y, 10, 10, '#8a4ad8'); pixEllipse(c, x - 3, y - 3, 4, 4, '#e0c8ff'); }
         break;
       }
       case 'mawstone': {    // Steinspucke des Dünenschlunds: ein Brocken im Bogen, Zielmarke am Boden
@@ -1676,6 +1842,43 @@ function makeBossArt(H) {
         if (Sprites.has('valdrek', 'charge0')) H.drawSpriteDissolve(c, Sprites.get('valdrek', 'charge' + (Math.floor(t * 10) % 2), { flip: h.dir < 0, pal: 'wrath' }), h.x, G, 0.6);
         else { oval(c, '#ffb08a', h.x, G - 90, 70, 26); oval(c, '#ffd0b0', h.x + h.dir * 60, G - 140, 16, 12); }
         c.restore();
+        break;
+      }
+      case 'wyrmbreath': {  // Feueratem Ignareths: ein Flammenstrom vor ihrem Kopf, quer über den Boden
+        if (warnOnly) break;
+        const b = g.boss, len = h.sweep ? h.len * clamp(0.35 + h.t / (h.dur * 0.5), 0, 1) : h.len;
+        const x0 = h.dir > 0 ? h.x : h.x - len;
+        c.save(); c.globalCompositeOperation = 'lighter';
+        glow(c, L().fireGlow, h.x + h.dir * len / 2, G - 110, len * 1.2, 280, 0.9);
+        for (let i = 0; i < Math.round(len / 22); i++) {
+          const fx = x0 + 11 + i * 22, q = h.dir > 0 ? (fx - x0) / len : 1 - (fx - x0) / len;
+          H.flame(c, fx, G, 14 + q * 6, 90 + q * 120 + Math.sin(t * 16 + i) * 18, Math.sin(t * 12 + i) * 6, i % 2 ? 'rgba(255,140,40,0.7)' : 'rgba(255,210,90,0.55)');
+        }
+        c.restore();
+        if (b && b.D === BOSS_DEFS.lair) box(c, snap(h.x) - 2, G - 200, 4, 2, '#ffffff');
+        break;
+      }
+      case 'emberfloor': {  // Nachglut: niedrige Flammen am Boden
+        if (warnOnly) break;
+        const a = clamp((h.life - h.t) / 0.5, 0, 1);
+        c.save(); c.globalAlpha *= a; c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < Math.round(h.w / 30); i++) H.flame(c, h.x - h.w / 2 + 15 + i * 30, G, 9, 24 + Math.sin(t * 14 + i * 1.7) * 8, Math.sin(t * 9 + i) * 3, 'rgba(255,120,40,0.6)');
+        c.restore();
+        break;
+      }
+      case 'starfall': {    // Sternenfall: Warnkreis, darüber fällt ein Stern
+        if (h.t < 0) break;
+        const q = clamp(h.t / h.warn, 0, 1);
+        if (!h.done) {
+          outlineRing(c, h.x, G, 34, '#c8b0ff', q, !!blink || q > 0.7);
+          if (warnOnly) break;
+          const y = lerp(G - 520, G - 20, q * q);
+          glow(c, L().arcaneGlow, h.x, y, 60, 60, 0.9);
+          box(c, snap(h.x) - 4, snap(y) - 4, 8, 8, '#ffffff'); box(c, snap(h.x) - 1, snap(y) - 22, 2, 18, '#c8b0ff');
+          break;
+        }
+        if (warnOnly) break;
+        glow(c, L().arcaneGlow, h.x, G - 30, 120, 90, clamp(1 - (h.t - h.warn) / 0.5, 0, 1));
         break;
       }
       case 'icespear': {    // Eisspeer: Warnkreis, dann sticht ein Speer aus dem Boden

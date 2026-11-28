@@ -112,6 +112,7 @@ function playerAttack(g, p, a) {
   if (a.type === 'kick' && g.ashes.length) douseAshes(g, box.x - ASH.kick / 2, box.x + box.w + ASH.kick / 2);
   // Arena-Objekte (js/arena.js): der Tritt wirft Säulen um und lässt Pulverfässer rollen
   if (a.type === 'kick') propKick(g, box, dir, a);
+  else if (a.type === 'slash' && g.props.length) propSlash(g, box, a);   // zwei Hiebe zerschlagen den Runenspiegel
   // Barrikade des Pestbüttels: ein Tritt zerschlägt sie (verschärft: zwei)
   if (a.type === 'kick' && !a.walled && breakBarricades(g, box.x, box.x + box.w)) { a.walled = true; landed = true; }
 
@@ -120,6 +121,7 @@ function playerAttack(g, p, a) {
     if (g.boss.D.strike && g.boss.mode === 'fight') g.boss.D.strike(g.boss, g, p, a, box);   // Rattenkönig: Ratten am Boden
     if (bossStrike(g, p, a, box) === 'hit') { p.gainEnergy(a.cfg.energy); landed = true; }
     if (a.type === 'kick') bossKick(g, p, a, box);
+    else if (a.type === 'slash') bossSlashReturn(g, p, a, box);   // Malakars Arkankugeln zurückschlagen
   }
 
   // Erdstoß (Blutsegen): ein Tritt lässt alle Gegner ringsum taumeln
@@ -234,6 +236,20 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
     return;
   }
   if (tt0 && tt0.taken) dmg *= tt0.taken(e, g, kind);   // auf dem Rücken (Schlickkrabbe): mehr Schaden
+  // Schuppensegen (Wyrmpriesterin): die nächsten Treffer halbiert – ein Tritt bricht den Segen
+  if (e.scaleWard > 0) {
+    if (kind === 'kick') {
+      e.scaleWard = 0;
+      fxText(g, e.x, e.y - e.h - 40, tr('fx.scaleWardBroken'), '#ffd34a', 14, 0.9);
+      fxBurst(g, e.x, e.y - e.h * 0.55, { n: 16, jx: e.w / 3, jy: e.h / 3, colors: ['#ffd34a', '#fff0a0', '#c89a2a'], spread: Math.PI * 2, speed: [60, 200], life: [0.2, 0.45], size: [1, 2.4], grav: 300 });
+      Sfx.shieldBreak();
+    } else {
+      dmg *= SCALEWARD.mul;
+      e.scaleWard--;
+      fxSparks(g, e.x - dir * e.w * 0.3, e.y - e.h * 0.55, -dir, ['#ffffff', '#ffd34a', '#c89a2a'], 6);
+      if (!(e.wardFxT > g.runTime)) { e.wardFxT = g.runTime + 1.5; fxText(g, e.x, e.y - e.h - 40, tr('fx.scaleWarded'), '#ffd34a', 13, 0.8); }
+    }
+  }
   // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter (der Fluchbruch eines solchen Hiebs auch)
   const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl' || kind === 'hex') && pulseNow(g);
   if (pulse) dmg *= DREAM.pulseMul;
@@ -464,7 +480,7 @@ function drillStep(g, p, w) {
     if (e.state === 'charge' || (e.T.shield && e.shieldUp(p))) why = 'foe';
   }
   const box = { x: d > 0 ? p.x : p.x - p.w / 2 - 30, y: p.y - 80, w: p.w / 2 + 30, h: 80 };
-  if (!why && g.props.some((o) => !o.dead && ((o.id === 'column' && o.state === 'stand') || o.id === 'catapult') && Math.abs(o.x - front) < propW(o) / 2 + 4)) why = 'column';   // Säule, Katapult
+  if (!why && g.props.some((o) => !o.dead && ((o.id === 'column' && o.state === 'stand') || o.id === 'catapult' || o.id === 'mirror') && Math.abs(o.x - front) < propW(o) / 2 + 4)) why = 'column';   // Säule, Katapult, Runenspiegel
   if (!why && barrierAt(g, front)) why = 'column';   // Barrikade des Pestbüttels
   // Boss-Zonen: Stein (clang) und Vharogs Knochenschild von vorn (wall) halten den Bohrer auf
   if (!why && g.boss && g.boss.mode === 'fight') {

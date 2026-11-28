@@ -177,6 +177,39 @@ const BIOMES = [
     ],
     fog: { color: '#c09a6a', alpha: 1.0 },
   },
+  // ---- v0.9.6 ----
+  {
+    id: 'lair',
+    roster: { lunger: 'drakeling', guard: 'scaleguard', ranged: 'wyrmspeaker', heavy: 'hoardgolem' },
+    light: {
+      kind: 'hoard', y: 150, r: 250,
+      stops: [[0, '#ffc84a', 0.22], [0.42, '#e0902a', 0.08], [1, '#8a4a1a', 0]],
+      spark: { y: 150, colors: ['#fff0a0', '#ffd34a'], rate: 3 },
+    },
+    embers: [
+      // glitzernder Goldstaub
+      { every: 0.07, at: 'air', o: { colors: ['#fff0a0', '#ffd34a', '#ffe8c0'], spread: Math.PI * 2, speed: [3, 14], life: [2, 4], size: [0.7, 1.6], grav: 2, drag: 0.2, add: true, ground: false } },
+      // Rauchfäden aus den Goldbergen
+      { every: 0.14, at: 'ground', o: { colors: ['#3a3028', '#4a3e34', '#2a221c'], angle: -Math.PI / 2, spread: 0.3, speed: [10, 26], life: [2.5, 4], size: [1.4, 2.8], grav: -6, drag: 0.3, ground: false } },
+    ],
+    fog: { color: '#b08040', alpha: 0.8 },
+  },
+  {
+    id: 'spire',
+    roster: { lunger: 'voidstalker', guard: 'runesentinel', ranged: 'starseer', heavy: 'voidcolossus' },
+    light: {
+      kind: 'crystal', y: 118, r: 220,
+      stops: [[0, '#c08aff', 0.22], [0.42, '#7a4ad8', 0.08], [1, '#3a1a7a', 0]],
+      spark: { y: 116, colors: ['#e8d0ff', '#c08aff'], rate: 3 },
+    },
+    embers: [
+      // aufsteigende Runenfunken
+      { every: 0.09, at: 'ground', o: { colors: ['#e0c0ff', '#a070ff', '#80d8ff'], angle: -Math.PI / 2, spread: 0.4, speed: [20, 50], life: [1.8, 3.2], size: [0.8, 1.8], grav: -8, drag: 0.15, add: true, ground: false } },
+      // langsam treibender Sternenstaub
+      { every: 0.08, at: 'air', o: { colors: ['#ffffff', '#d8e4ff', '#c8b0ff'], spread: Math.PI * 2, speed: [2, 9], life: [3, 5], size: [0.6, 1.4], grav: 0, drag: 0.1, add: true, ground: false } },
+    ],
+    fog: { color: '#7a5ab0', alpha: 0.8 },
+  },
   {
     id: 'hell', from: 21,
     roster: { lunger: 'imp', guard: 'hellknight', ranged: 'pyromancer', heavy: 'demon' },

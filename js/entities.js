@@ -703,7 +703,7 @@ class Enemy {
   }
 
   // unberührbar: erscheint gerade oder ist abgetaucht
-  get ghost() { return this.state === 'spawn' || this.state === 'submerged'; }
+  get ghost() { return this.state === 'spawn' || this.state === 'submerged' || this.state === 'blink'; }   // Leerenpirscher: mitten im Blinzeln
   // Lauftempo samt Kriegsschrei
   get pace() { return this.speed * (this.rageT > 0 ? 1.25 : 1); }
 
@@ -836,7 +836,7 @@ class Enemy {
         break;
       case 'windup':
         this.vx = 0;
-        this.t -= dt * (this.wardT > 0 ? WARD.windup : 1);   // im Bannkreis holt er langsamer aus
+        this.t -= dt * (this.wardT > 0 ? WARD.windup : 1) * (riftOn(g) ? TIMERIFT.slow : 1);   // im Bannkreis (und im Zeitriss) holt er langsamer aus
         if (this.t <= 0) this.beginAttack(g, p);
         break;
       case 'attack':
@@ -921,7 +921,8 @@ class Enemy {
     // Physik – Flieger (Gipfelharpyie) steuern ihre Höhe selbst (js/traits.js)
     if (!this.fly) this.vy += 1900 * dt;
     // Treibsand und Bannkreis verrechnet – im Bannkreis nie langsamer als dessen eigener Faktor (≥ WARD.slow)
-    let slowK = (this.mireT > 0 ? this.mireK : 1) * (this.wardT > 0 ? this.wardK : 1);
+    // (dazu Zeitriss und Zeitbann: wie der Treibsand verrechnet)
+    let slowK = (this.mireT > 0 ? this.mireK : 1) * (this.wardT > 0 ? this.wardK : 1) * (riftOn(g) ? TIMERIFT.slow : 1);
     if (this.wardT > 0) slowK = Math.max(slowK, Math.min(this.wardK, WARD.slow));
     const x0 = this.x;
     // Wind (Sandsturm, Schneesturm): schiebt alle am Boden, Schwergewichte weniger
@@ -983,6 +984,8 @@ class Enemy {
       else this.vx = 0;
       // kehrt ihm der Barbar den Rücken zu, ist der nächste Schuss schneller bereit
       if (p.facing !== side) this.cooldown = Math.max(0, this.cooldown - dt * tierAI().backShot);
+      // Runenspiegel in der Schusslinie: er geht erst um ihn herum (js/arena.js)
+      if (g.props.length && mirrorBetween(g, this.x, p.x)) { this.vx = dir * this.pace; return; }
       if (dist < 620 && this.cooldown <= 0 && this.onScreen(g) && g.takeToken(this)) this.startWindup(g);
       return;
     }
@@ -1141,7 +1144,7 @@ function updateJostle(g, dt) {
     if (e.jostleT < JOSTLE.wait || cd[side] > 0 || e.cooldown > 0 || !e.onScreen(g)) continue;
     const role = e.T.role, br = b.T.role;
     let done = false;
-    if (role === 'lunger') done = !(e.wardT > 0) && startVault(g, e, b, side);   // im Bannkreis kein Übersprung
+    if (role === 'lunger') done = !(e.wardT > 0) && !e.T.noJostle && startVault(g, e, b, side);   // im Bannkreis kein Übersprung; der Leerenpirscher blinzelt stattdessen
     else if (role === 'heavy' && br !== 'guard' && br !== 'heavy') done = startShove(e, b);
     if (done) { cd[side] = tierAI().jostle; e.jostleT = 0; }
   }

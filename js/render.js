@@ -189,7 +189,7 @@ const Render = (() => {
   // damit sie dem Barbaren überallhin folgen kann); erst beim ersten Nebel gebacken
   const FOG_SIGHT = 170;
   // Baals Traum: Farbe der fremden Seele je Herkunftsreich (Schimmer und Rune)
-  const SOUL_COL = { ruins: '#ff5a4a', forest: '#7ad05a', swamp: '#5ad0b0', cave: '#e0a84a', graveyard: '#9affc0', blight: '#c8d040', shore: '#7ac8ff', field: '#d06a4a', pass: '#c8eaff', desert: '#e0b070', hell: '#ff8a2a' };
+  const SOUL_COL = { ruins: '#ff5a4a', forest: '#7ad05a', swamp: '#5ad0b0', cave: '#e0a84a', graveyard: '#9affc0', blight: '#c8d040', shore: '#7ac8ff', field: '#d06a4a', pass: '#c8eaff', desert: '#e0b070', lair: '#ffc83a', spire: '#c08aff', hell: '#ff8a2a' };
   // Sandsturm, Schneesturm (js/traits.js stormOn): enge Sicht, weiter als im Nebel; Blendung (Sonnenlegionär): enger Kreis mit hellem Rand
   const STORM_SIGHT = 240, GLARE_SIGHT = 120;
   const stormLayers = {};
@@ -239,6 +239,8 @@ const Render = (() => {
       frostGlow: makeGlow(60, 60, [[0, '#d8f4ff', 0.38], [0.6, '#8ac8f0', 0.12], [1, '#4a8ac0', 0]], 5),   // Frostpass
       glareGlow: makeGlow(60, 60, [[0, '#fffae0', 0.6], [0.5, '#ffe08a', 0.2], [1, '#ffb030', 0]], 5),     // Blendschild
       sandGlow: makeGlow(80, 80, [[0, '#ffd8a0', 0.3], [0.6, '#e0a060', 0.1], [1, '#8a5a2a', 0]], 5),      // Knochenwüste
+      goldGlow: makeGlow(80, 80, [[0, '#fff0a0', 0.4], [0.6, '#ffc83a', 0.13], [1, '#a8701a', 0]], 5),     // Drachenhort
+      arcaneGlow: makeGlow(80, 80, [[0, '#ecdcff', 0.42], [0.6, '#a070ff', 0.14], [1, '#4a1a9a', 0]], 5),  // Sternenturm
       hexGlow: makeGlow(80, 80, [[0, '#b45aff', 0.4], [0.6, '#7a28c8', 0.14], [1, '#5a1a8a', 0]], 5),   // Vesh'kar
       clawGlow: makeGlow(80, 80, [[0, '#6ab4ff', 0.38], [0.6, '#3a78d8', 0.13], [1, '#1a3a8a', 0]], 5),   // Rhazka
       lanternGlow: makeGlow(130, 130, [[0, '#ffc864', 0.3], [0.45, '#ff9a3c', 0.1], [1, '#ff7a28', 0]], 5),
@@ -628,6 +630,27 @@ const Render = (() => {
       }
     }
     c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // Zeitriss: violetter Schleier über allem, oben ein gezackter Riss mit Sternenlicht (Weltkoordinaten)
+  function drawRift(c, g, t, camX) {
+    const left = (g.timeRift - g.time), a = clamp(Math.min(left / 0.5, (TIMERIFT.life - left) / 0.4), 0, 1);
+    wset(c);
+    c.save();
+    c.globalAlpha = stepA(a) * 0.14;
+    c.fillStyle = '#6a3ad8';
+    c.fillRect(camX, 0, VIEW_W, VIEW_H);
+    c.globalAlpha = stepA(a);
+    const cx = camX + VIEW_W / 2;
+    glow(c, L.arcaneGlow, cx, 70, 520, 120, 0.9);
+    let x = cx - 220, y = 60;
+    for (let i = 0; i < 22; i++) {
+      const nx = x + 20, ny = 60 + Math.sin(i * 2.3) * 14 + ((i * 7) % 3) * 4;
+      c.strokeStyle = INK; c.lineWidth = 8; c.beginPath(); c.moveTo(snap(x), snap(y)); c.lineTo(snap(nx), snap(ny)); c.stroke();
+      c.strokeStyle = i % 2 ? '#e0c8ff' : '#ffffff'; c.lineWidth = 3; c.stroke();
+      x = nx; y = ny;
+    }
+    for (let i = 0; i < 10; i++) box(c, snap(cx - 200 + ((i * 47 + t * 20) % 400)), snap(52 + ((i * 13) % 30)), 2, 2, '#ffffff');
+    c.restore();
   }
   // Blendung: der Sichtkreis zieht sich rasch zusammen und öffnet sich am Ende wieder (ohne Flackern)
   function drawGlare(c, g) {
@@ -1546,6 +1569,10 @@ const Render = (() => {
       case 'erupt': return 'windup';
       case 'glare': return 'walk0';
       case 'bones': return 'stagger';
+      // Drachenhort, Sternenturm: Flucht des Draklings, Drachenruf, Blinzeln (unsichtbar)
+      case 'flee': return 'walk' + (Math.floor(e.animT * e.T.walkFps * 1.6) % 4);
+      case 'dragoncall': return 'windup';
+      case 'blink': return 'windup';
       case 'feed': return 'stagger';      // Leichenfresser kauert über den Überresten
       case 'offer': return 'windup';      // Opferruf
       case 'kneel': return 'stagger';     // Blutpilger kniet vor dem Götzen
@@ -1612,6 +1639,17 @@ const Render = (() => {
     box(c, sx - 5, sy + 6, 10, 2, INK);
   }
 
+  // Leerenpirscher mitten im Blinzeln: violettes Flackern am Zielort (verschärft zuerst an der Finte)
+  function drawBlink(c, e, t) {
+    const x = e.blinkX, on = Math.floor(t * 16) % 2;
+    glow(c, L.arcaneGlow, x, GROUND_Y - e.h / 2, e.w * 2.4, e.h * 1.8, on ? 0.9 : 0.5);
+    outlineRing(c, x, GROUND_Y, 26, on ? '#e0c8ff' : '#8a5ad8', null, !!on);
+    for (let i = 0; i < 4; i++) {
+      const y = snap(GROUND_Y - 10 - ((i * 17 + t * 90) % e.h));
+      box(c, snap(x - e.w / 2 + ((i * 13) % e.w)), y, 2, 6, i % 2 ? '#c08aff' : '#ffffff');
+    }
+  }
+
   function drawEnemy(c, e, t) {
     if (e.duelist) { drawShadow(c, e, t); return; }   // Schattenbarbar: Bilder des Barbaren
     // Moorleiche abgetaucht: nur ein dunkler, wandernder Fleck im Boden (Blasen sind Partikel)
@@ -1625,6 +1663,8 @@ const Render = (() => {
     if (e.state === 'dive' && e.diveX !== undefined) outlineRing(c, e.diveX, GROUND_Y, 30, '#ffb35a', clamp(1 - e.t / HARPY.warn, 0, 1), !!(Math.floor(t * 12) % 2));
     // Knochenkoloss als Haufen: Knochen mit dem Schädel obenauf (der Schädel klappert, kurz bevor er sich zusammensetzt)
     if (e.state === 'bones') { drawBonePile(c, e, t); return; }
+    // Leerenpirscher blinzelt: fort – nur das violette Flackern am Zielort
+    if (e.state === 'blink') { drawBlink(c, e, t); return; }
     shadow(c, e.x, e.w * 0.6, GROUND_Y - e.y);
     const red = (e.unblockable && (e.state === 'windup' || e.state === 'attack' || e.state === 'charge')) || e.state === 'laststand';
     if (e.rageT > 0 && !red) {     // Kriegsschrei: rötlicher Schein
@@ -1697,6 +1737,19 @@ const Render = (() => {
         box(c, sx - 12 + i * 6, e.y - hh, 4, 2, '#ffffff');
       }
     }
+    if (e.scaleWard > 0) {       // Schuppensegen der Wyrmpriesterin: goldener Schuppenschimmer
+      glow(c, L.goldGlow, e.x, e.y - e.h / 2, e.w * 2.2, e.h * 1.6, (0.3 + 0.1 * e.scaleWard + 0.1 * Math.sin(t * 6)) * e.spawnAlpha);
+      for (let i = 0; i < e.scaleWard; i++) box(c, snap(e.x - 8 + i * 6), snap(e.y - e.h - 12), 4, 4, Math.floor(t * 6 + i) % 3 ? '#ffd34a' : '#fff0a0');
+    }
+    if (e.state === 'dragoncall') {   // Schuppenritter ruft den Drachen: Glut steigt aus seinem Schild
+      glow(c, L.fireGlow, e.x, e.y - e.h, 120, 160, 0.6 + 0.3 * Math.sin(t * 20));
+    }
+    if (e.runes > 0) {           // Runenwächter: geladene Runen leuchten auf dem Schild
+      const sx = snap(e.x + e.facing * e.w * 0.45), pop = e.runePop > 0 ? 1.4 : 1;
+      glow(c, L.arcaneGlow, sx, e.y - e.h * 0.55, 50 * pop + e.runes * 18, 70 * pop + e.runes * 18, 0.4 + 0.15 * e.runes);
+      for (let i = 0; i < e.runes; i++) { box(c, sx - 3, snap(e.y - e.h * 0.75 + i * 12), 6, 6, INK); box(c, sx - 2, snap(e.y - e.h * 0.75 + i * 12) + 1, 4, 4, '#e0c8ff'); }
+    }
+    if (e.loot > 0 && Math.floor(t * 4 + e.animT) % 4 === 0) glow(c, L.coinGlow, e.x, e.y - e.h * 0.4, 40, 40, 0.8);   // Drakling mit Diebesgut
     if (e.state === 'glare') {   // Sonnenlegionär hebt den Spiegelschild: grelles Funkeln
       const k = clamp(1 - e.t / GLARE.t, 0, 1);
       glow(c, L.glareGlow, e.x + e.facing * e.w * 0.5, e.y - e.h * 0.6, 60 + 120 * k, 60 + 120 * k, 0.5 + 0.5 * k);
@@ -1950,6 +2003,18 @@ const Render = (() => {
           fd(14, -2, 4, 8, '#9aa2ae'); fd(18, 0, 4, 4, '#d8dee8'); fd(22, 2, 2, 2, '#ffffff');
           fd(-34, -4, 6, 2, '#2a2a2a'); fd(-34, 6, 6, 2, '#2a2a2a');
           break;
+        case 'wyrmfire': // Drachenfeuer der Wyrmpriesterin: goldene Flamme mit Glutschweif
+          glow(c, L.fireGlow, a.x, a.y, 70, 70, 0.7 + 0.2 * Math.sin(t * 30));
+          trail(28, 'rgba(255,200,80,0.35)');
+          fd(-8, -6, 16, 12, '#8a3a0a'); fd(-6, -4, 14, 8, '#ff9a2a'); fd(-2, -4, 8, 6, '#ffe080'); fd(2, -2, 4, 2, '#ffffff');
+          fd(-16, -2 + wob, 4, 4, '#ff7a2a'); fd(-24, 2 - wob, 4, 2, '#ffc83a');
+          break;
+        case 'starbolt': // Sternenseher: kalter Stern mit Funkenschweif
+          glow(c, L.arcaneGlow, a.x, a.y, 64, 64, 0.8);
+          trail(30, 'rgba(200,170,255,0.35)');
+          fd(-6, -6, 12, 12, '#3a1a7a'); fd(-8, -2, 16, 4, '#c8b0ff'); fd(-2, -8, 4, 16, '#c8b0ff'); fd(-2, -2, 4, 4, '#ffffff');
+          fd(-16, -2 + wob, 2, 2, '#e0d0ff'); fd(-24, 2 - wob, 2, 2, '#a070ff');
+          break;
         case 'fire':     // Feuerball mit flackernder Glut
           glow(c, L.fireGlow, a.x, a.y, 96, 96, 0.8 + 0.2 * Math.sin(t * 30));
           c.save(); c.globalCompositeOperation = 'lighter';
@@ -2144,6 +2209,34 @@ const Render = (() => {
           for (const [dx, w] of [[-40, 14], [10, 18], [36, 10]]) box(c, snap(o.x + dx), G + 1, w, 1, '#4a7aa0');
           const q = (t * 0.4 + o.x * 0.001) % 1;   // Glanzlicht wandert über das Eis
           box(c, snap(o.x - hw + 10 + q * (hw * 2 - 20)), G, 6, 1, '#ffffff');
+          break;
+        }
+        case 'egg': {         // Drachenei: rotgoldene Schuppenschale, die kurz vor dem Schlüpfen zittert und reißt
+          if (warnOnly) break;
+          const x = snap(o.x + (o.wob > 0 ? Math.round(Math.sin(t * 60) * 2) : 0)), crack = clamp(1 - o.hatchT / 8, 0, 1);
+          glow(c, L.goldGlow, o.x, G - 20, 70, 60, 0.25 + 0.1 * Math.sin(t * 3 + o.x));
+          pixEllipse(c, x, G + 1, 18, 4, INK);
+          pixEllipse(c, x, G - 18, 15, 20, INK);
+          pixEllipse(c, x, G - 18, 13, 18, '#8a2a14');
+          pixEllipse(c, x + 3, G - 22, 8, 12, '#c84a1a');
+          pixEllipse(c, x + 5, G - 28, 3, 4, '#ffb35a');
+          for (const [dx, dy] of [[-6, -10], [2, -6], [-4, -24], [6, -14]]) box(c, x + dx, G + dy, 4, 2, '#ffd34a');
+          if (crack > 0.2) { box(c, x - 6, G - 30, 2, 6, INK); box(c, x - 4, G - 26, 2, 6, INK); box(c, x - 2, G - 22, 4, 2, INK); }
+          if (crack > 0.6) { box(c, x + 2, G - 34, 2, 8, INK); box(c, x + 4, G - 28, 4, 2, INK); if (blink) box(c, x - 1, G - 27, 2, 2, '#ffe080'); }
+          break;
+        }
+        case 'mirror': {      // Runenspiegel: Steinrahmen auf einem Sockel, die Spiegelseite leuchtet zur Seite o.face
+          if (warnOnly) break;
+          const x = snap(o.x), H = PROP.mirror.h, f = o.face, k = o.turn > 0 ? 1 - o.turn / 0.25 : 1;
+          box(c, x - 16, G - 10, 32, 10, INK); box(c, x - 14, G - 8, 28, 6, '#4a4058');
+          box(c, x - 8, G - H - 4, 16, H - 4, INK);
+          box(c, x - 6, G - H - 2, 12, H - 8, '#5a5070');
+          const pw = Math.max(2, Math.round(6 * k));
+          box(c, f > 0 ? x : x - pw, G - H + 2, pw, H - 16, o.flash > 0 ? '#ffffff' : '#c8b0ff');
+          box(c, f > 0 ? x + pw - 2 : x - pw, G - H + 6, 2, H - 26, '#ffffff');
+          for (let i = 0; i < 4; i++) box(c, x - 2, G - H + 10 + i * 18, 4, 4, Math.floor(t * 3 + i) % 4 ? '#7a5ad8' : '#e0c8ff');
+          if (o.hits > 0) { box(c, x - 4, G - H + 20, 2, 18, INK); box(c, x - 2, G - H + 36, 2, 10, INK); }
+          glow(c, L.arcaneGlow, o.x + f * 10, G - H / 2, 60, H * 1.2, (o.flash > 0 ? 0.9 : 0.3) + 0.1 * Math.sin(t * 4));
           break;
         }
         case 'bones': {       // Knochenhügel: Gebeine und Schädel aufgetürmt
@@ -2427,6 +2520,63 @@ const Render = (() => {
             }
             c.restore();
           }
+          break;
+        }
+        case 'wyrmband': {    // Feuerband aus der Höhe: Warnband (beim Drachenschatten zieht ein Schatten darüber), dann Flammen
+          if (h.delay > 0) break;
+          const hw = h.w / 2;
+          if (h.t < h.warn) {
+            const q = h.t / h.warn, hot = !!blink || q > 0.7;
+            outlineRing(c, h.x, GROUND_Y, hw, hot ? '#ffe0a0' : '#ff7a2a', q, hot);
+            if (warnOnly) break;
+            if (h.shadow) {     // Drachenschatten: ein dunkler Schemen zieht über die Arena
+              const sx = h.x + (h.dir || 1) * lerp(-VIEW_W * 0.6, VIEW_W * 0.6, q);
+              c.save(); c.globalAlpha *= 0.35;
+              pixEllipse(c, sx, GROUND_Y + 2, 180, 10, '#000000');
+              pixEllipse(c, sx - (h.dir || 1) * 60, GROUND_Y + 2, 70, 6, '#000000');
+              c.restore();
+            }
+            break;
+          }
+          if (warnOnly) break;
+          const a = clamp((h.warn + h.burn - h.t) / 0.25, 0, 1);
+          c.save(); c.globalAlpha *= stepA(a); c.globalCompositeOperation = 'lighter';
+          glow(c, L.fireGlow, h.x, GROUND_Y - 90, h.w * 1.3, 260, 0.9);
+          for (let i = 0; i < Math.round(h.w / 26); i++) {
+            const fx = h.x - hw + 13 + i * 26 + Math.sin(t * 9 + i) * 4;
+            flame(c, fx, GROUND_Y, 12, 60 + ((i * 37) % 50) + Math.sin(t * 14 + i * 2) * 14, Math.sin(t * 11 + i) * 4, i % 2 ? 'rgba(255,140,40,0.7)' : 'rgba(255,200,80,0.6)');
+          }
+          c.restore();
+          break;
+        }
+        case 'gravwell': {    // Schwerkraftkugel: dunkler Kern mit violettem Sog-Ring
+          const pull = h.t >= GRAVWELL.fly && h.t < GRAVWELL.fly + GRAVWELL.pull;
+          if (pull) outlineRing(c, h.x, GROUND_Y, h.r, blink ? '#e0c8ff' : '#8a5ad8', (h.t - GRAVWELL.fly) / GRAVWELL.pull, !!blink);
+          if (warnOnly || h.done) break;
+          const s = pull ? 1 + 0.15 * Math.sin(t * 20) : 0.8;
+          glow(c, L.arcaneGlow, h.x, h.y, 90 * s, 90 * s, 0.9);
+          pixEllipse(c, h.x, h.y, 13 * s, 13 * s, INK);
+          pixEllipse(c, h.x, h.y, 11 * s, 11 * s, '#1a0a3a');
+          pixEllipse(c, h.x - 3, h.y - 3, 4, 4, '#a070ff');
+          if (pull) for (let i = 0; i < 6; i++) {
+            const an = t * 4 + i * Math.PI / 3, r = 20 + ((t * 40 + i * 9) % 26);
+            box(c, snap(h.x + Math.cos(an) * r), snap(h.y + Math.sin(an) * r * 0.6), 2, 2, i % 2 ? '#e0c8ff' : '#a070ff');
+          }
+          break;
+        }
+        case 'timeban': {     // Zeitbann: ein Kreis am Boden, darüber stehende Funken und eine fahle Kuppel
+          const a = clamp(Math.min(h.t * 4, (h.life - h.t) / 0.4), 0, 1);
+          c.save(); c.globalAlpha *= stepA(a);
+          outlineRing(c, h.x, GROUND_Y, h.r, '#a080e0', null, false);
+          if (!warnOnly) {
+            c.globalCompositeOperation = 'lighter';
+            glow(c, L.arcaneGlow, h.x, GROUND_Y - 60, h.r * 2, 180, 0.35 + 0.08 * Math.sin(t * 2));
+            for (let i = 0; i < 12; i++) {      // Zeiger einer Uhr am Boden: drehen sich langsam
+              const an = t * 0.6 + i * Math.PI / 6;
+              box(c, snap(h.x + Math.cos(an) * h.r * 0.9), snap(GROUND_Y + Math.sin(an) * h.r * 0.2), 4, 2, i % 3 ? '#8a6ad8' : '#e8e0ff');
+            }
+          }
+          c.restore();
           break;
         }
         case 'rime': {        // Raureif: vereister Boden unter dem Barbaren
@@ -5064,6 +5214,7 @@ const Render = (() => {
       drawHazards(c, g, t, true);
       drawProjectiles(c, g, t);
     }
+    if (riftOn(g)) drawRift(c, g, t, camX);   // Zeitriss (Sternenturm): die Welt stockt, ein Riss klafft über der Arena
 
     // Vordergrund
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);

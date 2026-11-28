@@ -3434,6 +3434,313 @@ const SpriteGen = (() => {
   });
 
   /* =========================================================
+     Zerbrochene Reiche (v0.9.6): Drachenhort und Sternenturm.
+     Drakling (Schwingen und Schwanz), Schuppenritter, Wyrmpriesterin, Hortgolem;
+     Leerenpirscher (schattenhafte Bestie), Runenwächter, Sternenseher, Leerenkoloss.
+     ========================================================= */
+
+  /* --- Drakling: kleiner Drache mit Hörnern, Schwingen und Schwanz --- */
+  PARTS.drakeling = {
+    body: { ax: 4, ay: 7, rows: [
+      '....kkkkk.......',
+      '..kkGkGkGkk.....',
+      '.kGgGgGgGGGk....',
+      'kgGgSgSgGGGGk...',
+      'kdgSSSSSgGGGk...',
+      'kddgSSSSggGk....',
+      '.kDddgdgdggk....',
+      '..kcCcCcCck.....',
+      '...kkkkkkk......',
+    ] },
+    headClosed: { ax: 1, ay: 5, rows: [
+      '.k..k.....',
+      'kYk.kYk...',
+      'kGGGGGkk..',
+      'kGgGeGGGk.',
+      'kdgGGGGWWk',
+      'kDdgggkkk.',
+      '.kkkkk....',
+    ] },
+    headOpen: { ax: 1, ay: 5, rows: [
+      '.k..k.....',
+      'kYk.kYk...',
+      'kGGGGGkk..',
+      'kGgGEGGGWk',
+      'kdgGGkkRRk',
+      'kDdggWRRk.',
+      '.kkkkkkk..',
+    ] },
+  };
+  const DRAKELING = {
+    body: PARTS.drakeling.body, headClosed: PARTS.drakeling.headClosed, headOpen: PARTS.drakeling.headOpen,
+    l1: 4, l2: 4, legR: [1.6, 1.2], arm: 1.5, claws: true,
+    behind: (G, c) => {
+      const f = c.o.flap || 0, r = add(c.sh, [-4, 0]);
+      // Schwingen: lederne Haut zwischen drei Fingerknochen
+      const fan = [[-16, -16 - f * 8], [-21, -8 - f * 5], [-18, 0 - f * 2]];
+      for (let i = 0; i < fan.length - 1; i++) tri(G, r, add(r, fan[i]), add(r, fan[i + 1]), i % 2 ? 'F' : 'f');
+      for (const p of fan) chain(G, [[r, add(r, p), 0.6, ['Y', 'Y', 'y']]], false);
+      // Schwanz mit Hornspitze
+      tail(G, c.hip, [[-8, 0], [-14, -2], [-19, -6], [-23, -12]], 2.0, ['G', 'g', 'd'], (p) => tri(G, add(p, [-2, 2]), add(p, [2, -1]), add(p, [-1, -6]), 'Y'));
+    },
+  };
+
+  /* --- Schuppenritter: Helm mit Drachenkamm, Goldbesatz, Axt; Schild aus Drachenschuppen --- */
+  PARTS.scaleguard = {
+    head: { ax: 6, ay: 11, rows: [
+      '...kYk........',
+      '..kYYYk.......',
+      '.kMMYMMk......',
+      'kMMmmmmMk.....',
+      'kMmkkkkkMk....',
+      'kMmkeYYYMk....',
+      'kMmkYYYYmk....',
+      'kMmMYyyMk.....',
+      '.kmMmmmMk.....',
+      '..kmYYmk......',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+  const SCALEGUARD = { head: PARTS.scaleguard.head, weapon: (G, sh, wa) => axeOn(G, sh, wa, false) };
+  PARTS.shieldlair = shieldParts(rowsFrom(14, 20, (r, c) => {
+    const half = r < 13 ? 6.6 : 6.6 - (r - 12) * 0.85, dx = c - 6.5;   // Drachenform: oben breit, unten spitz
+    if (Math.abs(dx) > half + 0.6 || r > 19) return '.';
+    if (Math.abs(dx) > half - 0.4 || r === 0) return 'k';
+    if (Math.abs(dx) < 1 && r > 2 && r < 16) return 'Y';                         // goldener Mittelgrat
+    return (r + (c % 2) * 2) % 4 === 0 ? 'k' : dx > 0 ? (r % 4 < 2 ? 'S' : 's') : (r % 4 < 2 ? 's' : 'z');   // Schuppenreihen
+  }));
+
+  /* --- Wyrmpriesterin: Kapuze mit Hornkrone, Schleier aus Goldketten, Stab mit Drachenfeuer --- */
+  PARTS.wyrmspeaker = {
+    head: { ax: 6, ay: 11, rows: [
+      'k.....k.......',
+      'kWk..kWk......',
+      '.kRRRRRk......',
+      'kRrrrrrrk.....',
+      'kRrHHHHHrk....',
+      'kRrHkeHHHk....',
+      'kRrHHHHHHk....',
+      'kRrBbBbBk.....',
+      'kRrrBhhhk.....',
+      '.kRrrrrrrk....',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+
+  /* --- Hortgolem: Leib aus Gold und Gestein, Edelsteinaugen, Keule aus einem Goldbarren --- */
+  PARTS.hoardgolem = {
+    head: { ax: 5, ay: 11, rows: [
+      '..kkkkkkkk..',
+      '.kSSWSSSSsk.',
+      'kSSsSSSSsstk',
+      'kSsssSSSsstk',
+      'kSskekSkestk',
+      'kSssSSSSsstk',
+      'kSsVsSSsVstk',
+      'kSsssSSsssk.',
+      '.kSsTTTTstk.',
+      '..kssssssk..',
+      '...kTTTTk...',
+      '....kkkk....',
+    ] },
+    belt: PARTS.brute.belt,
+    boot: PARTS.troll.boot,
+    pauldron: null,
+  };
+  const HOARDGOLEM = {
+    parts: PARTS.hoardgolem, weapon: club, bootShade: { s: 't', t: 'T' },
+    behind: (G, hipY, lean) => {   // Münzen und Kelche, im Rücken festgebacken
+      for (const [dx, dy, r] of [[-12, -20, 2.2], [-14, -12, 1.8], [-10, -27, 1.6]]) blob(G, lean + dx, hipY + dy, r, r, ['W', 'S', 's']);
+    },
+  };
+
+  /* --- Leerenpirscher: schattenhafte Bestie aus Sternenstaub, dürre Läufe, glühende Augen --- */
+  PARTS.voidstalker = {
+    body: { ax: 4, ay: 7, rows: [
+      '..k.k.k.k.......',
+      '.kGkGkGkGkk.....',
+      'kGgGgSgGgGGk....',
+      'kgggggggSgGGk...',
+      'kdggSgggggGGk...',
+      'kddgggggggGk....',
+      '.kDddSdddggk....',
+      '..kDDDDDDk......',
+      '...kkkkkkk......',
+    ] },
+    headClosed: { ax: 1, ay: 5, rows: [
+      '..k......',
+      '.kGk.....',
+      'kGGGGkk..',
+      'kgeGeGGk.',
+      'kdgggGWk.',
+      '.kDdkkk..',
+      '..kk.....',
+    ] },
+    headOpen: { ax: 1, ay: 5, rows: [
+      '..k......',
+      '.kGk.....',
+      'kGGGGkk..',
+      'kgEGEGGk.',
+      'kdgkRRRk.',
+      '.kDdWkWk.',
+      '..kkkk...',
+    ] },
+  };
+  const VOIDSTALKER = {
+    body: PARTS.voidstalker.body, headClosed: PARTS.voidstalker.headClosed, headOpen: PARTS.voidstalker.headOpen,
+    l1: 5, l2: 6, legR: [1.3, 1.0], arm: 1.4, claws: true,
+    behind: (G, c) => {
+      const f = c.o.flap || 0;   // dürrer Schwanz mit leuchtender Spitze
+      tail(G, c.hip, [[-8, 0], [-15, -1], [-21, -5 - f], [-25, -11 - f * 2]], 1.4, ['g', 'd', 'D'], (p) => blob(G, p[0], p[1], 1.6, 1.6, ['E', 'S', 'S']));
+    },
+  };
+
+  /* --- Runenwächter: Steinhelm mit leuchtender Rune, Hellebarde; runder Runenschild --- */
+  PARTS.runesentinel = {
+    head: { ax: 6, ay: 11, rows: [
+      '..kkkkkk......',
+      '.kMMMMMMk.....',
+      'kMMmPmmmMk....',
+      'kMmmPPmmMk....',
+      'kMmkkkkkMk....',
+      'kMmkekYYMk....',
+      'kMmkYYYYmk....',
+      'kMmMYyyMk.....',
+      '.kmMmmmMk.....',
+      '..kmmmmk......',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+  const RUNESENTINEL = { head: PARTS.runesentinel.head, weapon: (G, sh, wa) => axeOn(G, sh, wa, true) };
+  PARTS.shieldspire = shieldParts(rowsFrom(14, 20, (r, c) => {
+    const dx = c - 6.5, dy = (r - 9.5) * 0.72, d = Math.hypot(dx, dy);
+    if (d > 7.3) return '.';
+    if (d > 6.4) return 'k';
+    if (d > 5.5) return dx + dy > 1 ? 'S' : 's';
+    if (Math.abs(d - 3.6) < 0.55) return 'P';                                    // Runenkreis
+    if (d < 1.2 || (d < 3 && Math.abs(dx) < 0.6)) return 'P';                    // Runenzeichen
+    return dx + dy < 0 ? 'M' : c % 3 === 1 ? 'z' : 'm';
+  }));
+
+  /* --- Sternenseher: Kapuze mit Sternenkrone, verhülltes Gesicht, Stab mit Sternkugel --- */
+  PARTS.starseer = {
+    head: { ax: 6, ay: 11, rows: [
+      '.k...k...k....',
+      'kOk.kOk.kOk...',
+      '.kRRRRRRRk....',
+      'kRrrrrrrrk....',
+      'kRrkkkkkrrk...',
+      'kRrkOkOkkrk...',
+      'kRrkkkkkkkk...',
+      'kRrrkkkkk.....',
+      'kRrrrHhhk.....',
+      '.kRrrrrrrk....',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+
+  /* --- Leerenkoloss: dunkle Rüstung voller Sterne, gehörnter Helm mit glühendem Sehschlitz --- */
+  PARTS.voidcolossus = {
+    head: { ax: 5, ay: 11, rows: [
+      'k..........k',
+      'kWk.kkkk.kWk',
+      '.kWkSSSSkWk.',
+      '..kSSSSSSsk.',
+      '.kSskkkkkstk',
+      '.kSsEeeeEstk',
+      '.kSskkkkkstk',
+      '.kSssSVSsstk',
+      '..kSsssssTk.',
+      '..kSsTTTstk.',
+      '...kTTTTk...',
+      '....kkkk....',
+    ] },
+    belt: PARTS.brute.belt,
+    boot: PARTS.troll.boot,
+    pauldron: null,
+  };
+  const VOIDCOLOSSUS = {
+    parts: PARTS.voidcolossus, weapon: club, bootShade: { s: 't', t: 'T' },
+    behind: (G, hipY, lean) => {   // ein zerrissener Umhang mit Sternen
+      polyFill(G, [[lean - 8, hipY - 22], [lean - 14, hipY - 20], [lean - 20, hipY + 6], [lean - 12, hipY + 10], [lean - 6, hipY - 4]], ['L', 'l', 'l']);
+      for (const [dx, dy] of [[-14, -10], [-16, 0], [-11, -16]]) G.set(lean + dx, hipY + dy, 'V');
+    },
+  };
+
+  Object.assign(PAL, {
+    drakeling: {
+      k: '#0e0606', G: '#a8301a', g: '#7a1e10', d: '#4e1208', D: '#2a0804', S: '#e0b070', c: '#3a1a10', C: '#5a2a1a',
+      Y: '#e8d8a8', y: '#a8946a', R: '#5a0a04', W: '#f4ecd8', w: '#b8ac90', F: '#8a2a1a', f: '#5a1a10',
+      e: '#ffd040', E: '#ffffff',
+    },
+    scaleguard: {
+      k: '#0e0806', R: '#6a1a14', r: '#46100c', q: '#260806', B: '#d8a040', b: '#8a5a1a',
+      M: '#8a3a24', m: '#5a2214', Y: '#ffd34a', y: '#a87a28', W: '#e8ecf0', w: '#b8c0c8',
+      L: '#6a4a2a', l: '#3e2a18', S: '#c84a2a', s: '#8a2a18', z: '#4a1a10', e: '#ffb040', E: '#ffffff',
+    },
+    wyrmspeaker: {
+      k: '#0e0608', R: '#5a1a2a', r: '#3a0e1a', q: '#1e060c', B: '#ffd34a', b: '#a87a28', W: '#e8d8b0',
+      H: '#d8b0a0', h: '#a07a6a', y: '#8a6a3a', O: '#ffb030', o: '#e0501a', e: '#ffcc40', E: '#ffffff',
+    },
+    hoardgolem: {
+      k: '#0e0a04', S: '#d8a840', s: '#a87a28', t: '#7a5418', T: '#4a3010', W: '#fff0a0', w: '#e0c070',
+      I: '#5a4a3a', i: '#3a2e22', j: '#221a12', L: '#6a5a4a', l: '#3e3426', F: '#5a4a3a', f: '#3a2e22',
+      M: '#ffe080', m: '#c89a3a', n: '#7a5418', V: '#3ad0ff', e: '#ff3a3a', E: '#ffd0d0',
+    },
+    voidstalker: {
+      k: '#06040c', G: '#4a3a7a', g: '#2e2452', d: '#1c1638', D: '#0e0a20', S: '#c8b0ff', R: '#7a1a8a',
+      W: '#e8e0ff', w: '#a090d0', e: '#e0a0ff', E: '#ffffff',
+    },
+    runesentinel: {
+      k: '#080610', R: '#3a2a5a', r: '#261a3e', q: '#120c22', B: '#8a7ab0', b: '#5a4a80',
+      M: '#8a8a9a', m: '#5a5a6a', P: '#c08aff', Y: '#b0a0a0', y: '#7a6a6a', W: '#e0e4ec', w: '#a8b0bc',
+      L: '#4a3a2a', l: '#2a2018', S: '#9a9aaa', s: '#5a5a6a', z: '#3a3a4a', e: '#c08aff', E: '#ffffff',
+    },
+    starseer: {
+      k: '#06060e', R: '#2a2a5a', r: '#1a1a3e', q: '#0c0c22', B: '#c8b0ff', b: '#7a5ad8',
+      H: '#c8c0d8', h: '#8a80a0', y: '#8a7a5a', O: '#ffffff', o: '#a070ff', e: '#e0d0ff', E: '#ffffff',
+    },
+    voidcolossus: {
+      k: '#06040c', S: '#4a3a6a', s: '#32264a', t: '#201834', T: '#120c20', W: '#c8b0ff', w: '#8a6ad8',
+      I: '#2a2240', i: '#1a142a', j: '#0e0a18', L: '#3a2a5a', l: '#221838', F: '#2a2240', f: '#1a142a',
+      M: '#a070ff', m: '#6a3ad8', n: '#3a1a7a', V: '#ffffff', e: '#e0a0ff', E: '#ffffff',
+    },
+  });
+  PAL.shieldlair = PAL.scaleguard;
+  PAL.shieldspire = PAL.runesentinel;
+
+  const EL_SCALEG = { R: '#2a2a2a', r: '#1a1a1a', q: '#0a0a0a', M: '#ffe080', m: '#c09a48', S: '#ffd34a', s: '#c09a30', e: '#ff4a2a' };
+  const EL_RUNES = { R: '#5a4a2a', r: '#3e3018', q: '#20180a', M: '#ffe080', m: '#c09a48', P: '#ffd34a', e: '#ffd040', S: '#e8c060', s: '#a08030' };
+  const EL_HGOLEM = { S: '#f0f0f8', s: '#c0c4d0', t: '#8a8e9a', T: '#5a5e6a', W: '#ffffff', M: '#ffffff', m: '#c0c4d0', V: '#ff3a8a', e: '#ffd040' };
+  const EL_VCOL = { S: '#6a4a2a', s: '#4a3018', t: '#2e1c0c', W: '#ffe080', w: '#c09a48', M: '#ffd34a', m: '#c09a30', e: '#ffd040' };
+  Object.assign(VARIANTS, {
+    drakeling: { elite: { G: '#c89a3a', g: '#8a6a20', d: '#5a4210', F: '#c89a3a', f: '#8a6a20', e: '#ff3a2a' } },
+    scaleguard: { elite: EL_SCALEG }, shieldlair: { elite: EL_SCALEG },
+    wyrmspeaker: { elite: { R: '#2a2a2a', r: '#1a1a1a', q: '#0a0a0a', B: '#ffffff', O: '#fff0a0', o: '#ffb030', e: '#ff4a2a' } },
+    hoardgolem: { elite: EL_HGOLEM, rage: RAGE, eliteRage: { ...EL_HGOLEM, ...RAGE } },
+    voidstalker: { elite: { G: '#c89a3a', g: '#8a6a20', d: '#5a4210', S: '#ffe080', e: '#ff4a2a' } },
+    runesentinel: { elite: EL_RUNES }, shieldspire: { elite: EL_RUNES },
+    starseer: { elite: { R: '#5a4a2a', r: '#3e3018', q: '#20180a', O: '#ffe080', o: '#ffb030', e: '#ffd040' } },
+    voidcolossus: { elite: EL_VCOL, rage: RAGE, eliteRage: { ...EL_VCOL, ...RAGE } },
+  });
+  Object.assign(FRAMES, {
+    drakeling: crawlerFrames(DRAKELING),
+    scaleguard: guardFrames(SCALEGUARD),
+    shieldlair: shieldFrames(PARTS.shieldlair),
+    wyrmspeaker: casterFrames({ head: PARTS.wyrmspeaker.head, staff: true }),
+    hoardgolem: heavyFrames(HOARDGOLEM),
+    voidstalker: crawlerFrames(VOIDSTALKER),
+    runesentinel: guardFrames(RUNESENTINEL),
+    shieldspire: shieldFrames(PARTS.shieldspire),
+    starseer: casterFrames({ head: PARTS.starseer.head, staff: true }),
+    voidcolossus: heavyFrames(VOIDCOLOSSUS),
+  });
+
+  /* =========================================================
      Bosse (ab v0.6.1, js/bosses.js). Große Figuren mit eigenem
      Rastermaß (GRID). Der Blutgötze besteht aus zwei Bögen:
      idol (Sockel, Rumpf, Kopf, hinterer Arm) und idolarm
@@ -5081,6 +5388,219 @@ const SpriteGen = (() => {
   };
   FRAMES.baalcolossus = { torso: (G) => baalKoloss(G, false), roar: (G) => baalKoloss(G, true) };
   FRAMES.baalfist = { fist: (G) => baalFaust(G) };
+
+  /* ---------------- Ignareth, die Aschenschwinge (Fußpunkt = Boden unter der Leibmitte, schaut nach rechts) ----------------
+     Eine alte Drachin (~200 × 125 px = 400 × 250 Einheiten): schwarz verkrustete Schuppen (S/s/t/T), ein heller, vernarbter
+     Bauch (B/b), Hörner und Zähne (W/w), Flughaut (F/f), Glut in Augen und Rachen (O/o/E/e). Kopfmitte je Pose steht in
+     IG_HEAD (js/bossart.js). Phase 2: Variante wrath (die Glut lodert, die Schuppen glühen an den Kanten). */
+  PAL.ignareth = {
+    k: '#060304',
+    S: '#4a2e26', s: '#2a1c1a', t: '#1c1210', T: '#100a08',                        // Schuppen
+    B: '#e8c080', b: '#c89a5a', c: '#8a6038',                                     // Bauch
+    W: '#e8dcc0', w: '#a8987a',                                                   // Hörner, Zähne, Krallen
+    F: '#5a2e24', f: '#3a1e1a', q: '#24120e',                                     // Flughaut
+    O: '#ffd080', o: '#ff7a2a', R: '#6a0e08', E: '#ffffff', e: '#ffb030',         // Glut, Rachen, Augen
+    G: '#ffd34a', g: '#a8782a',                                                   // Gold im Bauchpanzer
+  };
+  VARIANTS.ignareth = { wrath: { S: '#6a2e1e', s: '#3e1c14', o: '#ff4a1a', O: '#ffb07a', e: '#ff5a2a', F: '#7a2a1a', f: '#4e1a10' } };
+  Object.assign(GRID, { ignareth: [340, 260, 170, 236] });
+  const IG_SC = ['S', 's', 't'], IG_SCd = ['s', 't', 'T'], IG_BE = ['B', 'b', 'c'], IG_WG = ['F', 'f', 'q'];
+  function igLeg(G, hip, foot, ramp, r = 5) {
+    const knee = [lerp(hip[0], foot[0], 0.45) + 4, lerp(hip[1], foot[1], 0.5) - 2];
+    chain(G, [[hip, knee, r + 1, ramp], [knee, foot, r, ramp]]);
+    const [fx, fy] = foot.map(Math.round);
+    for (const dx of [0, 4, 8]) tri(G, [fx + dx - 1, fy - 2], [fx + dx + 2, fy - 2], [fx + dx + 3, fy + 1], 'W');
+  }
+  function igWing(G, root, tip, span, up) {
+    // Flughaut zwischen vier Fingerknochen, von der Schulter nach hinten/oben gefächert
+    const fingers = [0, 0.33, 0.66, 1].map((q) => [root[0] + (tip[0] - root[0]) * (1 - q * 0.6) - q * span, root[1] + (tip[1] - root[1]) * (1 - q * 0.7) + q * span * 0.25 * (up ? -1 : 1)]);
+    for (let i = 0; i < fingers.length - 1; i++) tri(G, root, fingers[i], fingers[i + 1], i % 2 ? 'F' : 'f');
+    for (const f of fingers) chain(G, [[root, f, 1.1, ['S', 's', 's']]], false);
+    chain(G, [[root, tip, 2.2, IG_SC]]);
+  }
+  function igHead(G, h, ang, o = {}) {
+    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
+    const P = (a, n = 0) => [h[0] + ux * a + px * n, h[1] + uy * a + py * n];
+    // Hörner nach hinten
+    for (const [n, l] of [[-9, 34], [-3, 26]]) chain(G, [[P(-8, n), P(-8 - l, n - 10), 3, ['W', 'w', 'w']], [P(-8 - l, n - 10), P(-14 - l, n - 4), 1.6, ['W', 'w', 'w']]]);
+    blob(G, h[0], h[1], 18, 14, IG_SC);
+    // Schnauze, Unterkiefer (offen: der Rachen glüht)
+    polyFill(G, [P(4, -10), P(36, -6), P(38, 2), P(6, 5)], IG_SC);
+    const jaw = o.open ? 0.5 : 0;
+    polyFill(G, [P(2, 5), P(32, 4 + jaw * 16), P(30, 9 + jaw * 18), P(0, 11)], IG_SCd);
+    if (o.open) {
+      polyFill(G, [P(6, 4), P(32, 3), P(30, 3 + jaw * 15), P(6, 9)], ['o', 'R', 'R'], { outline: false });
+      for (let i = 0; i < 6; i++) { G.set(...P(10 + i * 4, 4).map(Math.round), 'W'); G.set(...P(12 + i * 4, 3 + jaw * 14).map(Math.round), 'W'); }
+    } else for (let i = 0; i < 6; i++) G.set(...P(10 + i * 4, 5).map(Math.round), 'W');
+    // Auge unter dem Brauenwulst
+    const eye = P(8, -6).map(Math.round);
+    G.set(eye[0], eye[1], o.dim ? 'k' : 'E'); G.set(eye[0] + 1, eye[1], o.dim ? 'k' : 'e'); G.set(eye[0] - 1, eye[1], o.dim ? 'k' : 'e');
+    for (let dx = -2; dx <= 2; dx++) G.set(eye[0] + dx, eye[1] - 2, 'k');
+    G.set(...P(34, -4).map(Math.round), 'k');                                // Nüster
+  }
+  /** o: { body: [x, y] Leibmitte, tilt (Brust hoch), head, hAng, neck (Stützpunkt), legsF/legsB (Füße), wing: 'fold'|'up'|'down',
+          tail: [[x, y] …], open, dim, belly (Bauch zeigt nach oben, auf der Seite liegend) } */
+  function ignareth(G, o) {
+    const [bx, by] = o.body || [0, -56], tilt = o.tilt || 0;
+    const R = (p) => rotP(p, tilt, [bx, by]);
+    const shoulder = R([bx + 40, by - 10]), hip = R([bx - 40, by + 2]);
+    // Schwanz hinter allem
+    const tl = o.tail || [[-52, -50], [-84, -40], [-112, -24], [-134, -10], [-150, -4]];
+    const tp = tl.map((p) => R(p));
+    chain(G, tp.slice(1).map((p, i) => [tp[i], p, lerp(9, 2.5, i / (tp.length - 2)), IG_SC]));
+    const tip = tp[tp.length - 1], pre = tp[tp.length - 2], d = Math.sign(tip[0] - pre[0]) || -1;
+    tri(G, add(tip, [0, -4]), add(tip, [0, 4]), add(tip, [d * 10, 0]), 'W');
+    // hintere Beine (dunkel)
+    const LB = o.legsB || [[-48, -2], [18, -2]];
+    igLeg(G, hip, LB[0], IG_SCd, 9);
+    igLeg(G, add(shoulder, [-6, 4]), LB[1], IG_SCd, 7.5);
+    // hinterer Flügel
+    if (o.wing === 'up') igWing(G, add(shoulder, [-14, -14]), [shoulder[0] - 50, shoulder[1] - 110], 70, true);
+    else if (o.wing === 'down') igWing(G, add(shoulder, [-14, -14]), [shoulder[0] - 80, shoulder[1] + 30], 60, false);
+    // Leib: großer Rumpf, Rückenzacken
+    const body = [R([bx - 70, by + 4]), R([bx - 54, by - 30]), R([bx + 20, by - 38]), R([bx + 62, by - 22]), R([bx + 66, by + 10]), R([bx + 30, by + 30]), R([bx - 50, by + 26])];
+    polyFill(G, body, IG_SC);
+    { const hb = R([bx - 40, by - 2]), cb = R([bx + 36, by - 6]); blob(G, hb[0], hb[1], 30, 26, IG_SC); blob(G, cb[0], cb[1], 32, 30, IG_SC); }
+    for (let i = 0; i < 7; i++) { const p = R([bx - 50 + i * 16, by - 34 - (i % 2) * 2]); tri(G, add(p, [-4, 2]), add(p, [4, 2]), add(p, [-2, -9]), 'w'); }
+    // Bauch: helle, vernarbte Platten (auf der Seite liegend oben)
+    const bel = o.belly
+      ? [R([bx - 50, by - 20]), R([bx + 50, by - 26]), R([bx + 46, by - 6]), R([bx - 46, by - 2])]
+      : [R([bx - 44, by + 16]), R([bx + 40, by + 12]), R([bx + 30, by + 30]), R([bx - 40, by + 28])];
+    polyFill(G, bel, IG_BE);
+    for (let i = 0; i < 6; i++) {        // Plattenfugen und eingebackene Münzen
+      const q = (i + 0.5) / 6, a = [lerp(bel[0][0], bel[1][0], q), lerp(bel[0][1], bel[1][1], q)], b = [lerp(bel[3][0], bel[2][0], q), lerp(bel[3][1], bel[2][1], q)];
+      chain(G, [[a, b, 0.4, ['c', 'c', 'c']]], false);
+      if (i % 2) G.set(Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2), 'G');
+    }
+    // Hals zum Kopf
+    const head = o.head || [92, -92], nk = o.neck || [72, -78];
+    chain(G, [[R([bx + 46, by - 18]), nk, 15, IG_SC], [nk, head, 11, IG_SC]]);
+    for (let i = 1; i < 5; i++) { const q = i / 5, p = [lerp(R([bx + 46, by - 18])[0], head[0], q), lerp(R([bx + 46, by - 18])[1], head[1], q) - 9]; tri(G, add(p, [-3, 1]), add(p, [3, 1]), add(p, [-1, -6]), 'w'); }
+    igHead(G, head, o.hAng ?? 0.15, o);
+    // vordere Beine
+    const LF = o.legsF || [[-30, -2], [40, -2]];
+    igLeg(G, add(hip, [10, 4]), LF[0], IG_SC, 9);
+    igLeg(G, add(shoulder, [4, 6]), LF[1], IG_SC, 7.5);
+    // vorderer Flügel (zusammengelegt: auf dem Rücken)
+    if (o.wing === 'up') igWing(G, add(shoulder, [-6, -16]), [shoulder[0] - 10, shoulder[1] - 120], 80, true);
+    else if (o.wing === 'down') igWing(G, add(shoulder, [-6, -16]), [shoulder[0] - 40, shoulder[1] + 40], 70, false);
+    else {
+      const r0 = add(shoulder, [-8, -22]);
+      polyFill(G, [r0, R([bx - 40, by - 52]), R([bx - 62, by - 36]), R([bx - 20, by - 28])], IG_WG);
+      chain(G, [[r0, R([bx - 40, by - 54]), 2.2, IG_SC], [R([bx - 40, by - 54]), R([bx - 64, by - 38]), 1.4, IG_SC]]);
+    }
+    if (!o.air) groundClip(G);
+  }
+  FRAMES.ignareth = {};
+  [0, 1, 0, -1].forEach((ph, i) => {
+    const up = i % 2 ? -2 : 0;
+    FRAMES.ignareth['walk' + i] = (G) => ignareth(G, {
+      body: [0, -56 + up], head: [92, -92 + up], neck: [70, -80 + up],
+      legsF: [[-30 + ph * 8, -2], [40 - ph * 8, -2]], legsB: [[-48 - ph * 8, -2], [18 + ph * 8, -2]],
+      tail: [[-52, -50], [-84, -40 + ph * 3], [-112, -24 + ph * 4], [-134, -10], [-150, -4]],
+    });
+  });
+  Object.assign(FRAMES.ignareth, {
+    // aufgebäumt: die Brust hoch, der Bauch offen, der Kopf zurückgezogen – die Glut sammelt sich
+    rear: (G) => ignareth(G, { body: [-6, -70], tilt: -0.35, head: [72, -150], neck: [60, -128], hAng: -0.5,
+      legsF: [[-36, -2], [62, -40]], legsB: [[-56, -2], [30, -36]], wing: 'up' }),
+    breath: (G) => ignareth(G, { body: [-4, -66], tilt: -0.22, head: [96, -128], neck: [74, -122], hAng: 0.35, open: true,
+      legsF: [[-34, -2], [56, -24]], legsB: [[-54, -2], [26, -22]], wing: 'up' }),
+    clawWind: (G) => ignareth(G, { body: [-2, -60], tilt: -0.12, head: [80, -100], neck: [64, -86], legsF: [[-32, -2], [52, -56]], legsB: [[-50, -2], [16, -2]] }),
+    claw: (G) => ignareth(G, { body: [6, -54], tilt: 0.08, head: [100, -76], neck: [78, -70], legsF: [[-26, -2], [76, -6]], legsB: [[-44, -2], [22, -2]] }),
+    biteWind: (G) => ignareth(G, { body: [-4, -58], head: [78, -96], neck: [62, -96], hAng: -0.3, legsF: [[-32, -2], [36, -2]] }),
+    bite: (G) => ignareth(G, { body: [8, -54], head: [112, -82], neck: [86, -76], hAng: 0.25, open: true, legsF: [[-26, -2], [46, -2]], legsB: [[-42, -2], [24, -2]] }),
+    flap: (G) => ignareth(G, { body: [0, -60], head: [90, -100], neck: [70, -86], wing: 'up', open: true }),
+    tailWind: (G) => ignareth(G, { body: [0, -56], head: [90, -92], neck: [70, -80],
+      tail: [[-52, -50], [-80, -56], [-100, -70], [-112, -90], [-110, -110]] }),
+    tail: (G) => ignareth(G, { body: [0, -56], head: [88, -90], neck: [70, -80],
+      tail: [[-52, -46], [-90, -30], [-124, -14], [-156, -6], [-178, -6]] }),
+    // auf der Seite: der Bauch liegt offen nach oben, die Beine zappeln
+    side: (G) => ignareth(G, { body: [0, -32], belly: true, head: [96, -40], neck: [74, -40], hAng: 0.4, open: true,
+      legsF: [[-30, -60], [40, -62]], legsB: [[-48, -56], [18, -58]], tail: [[-52, -26], [-90, -18], [-124, -10], [-150, -6], [-170, -4]] }),
+    fly0: (G) => ignareth(G, { air: true, body: [0, -56], head: [96, -84], neck: [72, -76], hAng: 0.25, wing: 'up',
+      legsF: [[-20, -24], [50, -28]], legsB: [[-40, -22], [24, -26]], tail: [[-52, -50], [-88, -50], [-120, -46], [-146, -42], [-164, -40]] }),
+    fly1: (G) => ignareth(G, { air: true, body: [0, -56], head: [96, -84], neck: [72, -76], hAng: 0.25, wing: 'down',
+      legsF: [[-20, -24], [50, -28]], legsB: [[-40, -22], [24, -26]], tail: [[-52, -50], [-88, -54], [-120, -52], [-146, -50], [-164, -50]] }),
+    dead: (G) => ignareth(G, { body: [0, -30], head: [100, -14], neck: [76, -20], hAng: 0.5, dim: true,
+      legsF: [[-24, -2], [44, -2]], legsB: [[-44, -2], [16, -2]], tail: [[-52, -24], [-90, -14], [-124, -8], [-150, -4], [-170, -2]] }),
+  });
+
+  /* ---------------- Malakar, der Sternenfresser (Fußpunkt = Saum der Kutte, schaut nach rechts) ----------------
+     Ein ausgezehrter Hexenmeister (~125 px = 250 Einheiten) in zerschlissener Kutte (R/r/q) mit Goldborte (B/b),
+     fahles Gesicht (H/h), weißer Bart (W/w), Stab (S/s) mit violettem Kristall (O/o); aus seiner Brust leckt
+     Sternenlicht (P/p). Er schwebt – die Kutte endet in Fetzen. Phase 2: Variante wrath. Kleinteile: malakarorb. */
+  PAL.malakar = {
+    k: '#05040a',
+    R: '#3a2a5a', r: '#241a3e', q: '#120c22', B: '#d8b060', b: '#8a6a2a',
+    H: '#c8bcc8', h: '#8a7c90', W: '#eae6f0', w: '#b0a8c0',
+    S: '#6a5038', s: '#3e2c1e', O: '#e0c8ff', o: '#8a4ad8', P: '#ffffff', p: '#c8b0ff',
+    E: '#ffffff', e: '#c08aff',
+  };
+  VARIANTS.malakar = { wrath: { R: '#4a1a3a', r: '#2e0e24', q: '#180612', e: '#ff6ad8', o: '#c03ad8', p: '#ffb0f0' } };
+  Object.assign(GRID, { malakar: [180, 180, 90, 160] });
+  const MK_RO = ['R', 'r', 'q'], MK_SK = ['H', 'H', 'h'];
+  /** o: { lean, staff: [Hand vorn], staffAng, handB, star (Sternenlicht, 0..1), hood, slump } */
+  function malakar(G, o) {
+    const lean = o.lean || 0, sl = o.slump || 0;
+    const sh = [lean + 4, -86 + sl], head = [lean + 8, -100 + sl];
+    // Kutte: unten in Fetzen
+    // hoher Kragen mit Dornen hinter dem Kopf
+    polyFill(G, [[lean - 16, -84 + sl], [lean - 20, -112 + sl], [lean - 10, -100 + sl], [lean - 6, -118 + sl], [lean + 2, -98 + sl], [lean + 6, -88 + sl]], MK_RO);
+    polyFill(G, [[lean - 14, -94 + sl], [lean + 22, -94 + sl], [38, -12], [34, 0], [24, -7], [14, 2], [4, -5], [-6, 2], [-16, -6], [-26, 1], [-32, -10]], MK_RO);
+    for (let i = 0; i < 7; i++) chain(G, [[[-24 + i * 9, -44], [-26 + i * 9, -8], 0.4, ['q', 'q', 'q']]], false);
+    for (const y of [-88 + sl, -86 + sl]) for (let x = lean - 12; x <= lean + 20; x++) G.set(x, y, 'B');
+    for (let x = -30; x <= 36; x += 3) G.set(x, -14 + ((x / 3) % 2 ? 1 : 0), 'b');
+    // Sternenlicht aus der Brust
+    const st = o.star ?? 0.6;
+    blob(G, lean + 8, -66 + sl, 4 + st * 3, 6 + st * 3, ['P', 'p', 'p']);
+    for (const [dx, dy] of [[-6, -4], [8, 2], [2, -12], [-2, 10]]) G.set(lean + 8 + dx, -66 + sl + dy, 'p');
+    // hinterer Arm
+    const hb = o.handB || [lean - 12, -56 + sl];
+    chain(G, [[add(sh, [-10, 2]), hb, 5, MK_RO]]);
+    blob(G, hb[0], hb[1], 2.2, 2.2, MK_SK);
+    // Kopf: hagere Züge, langer Bart, spitze Kapuze
+    blob(G, head[0], head[1], 7, 9, MK_SK);
+    for (let i = 0; i < 6; i++) chain(G, [[[head[0] - 3 + i * 1.6, head[1] + 5], [head[0] - 5 + i * 1.8, head[1] + 24 + (i % 2) * 4], 0.9, ['W', 'w', 'w']]], false);
+    G.set(head[0] + 3, head[1] - 2, 'E'); G.set(head[0] + 4, head[1] - 2, 'e'); G.set(head[0] - 1, head[1] - 2, 'e');
+    polyFill(G, [[head[0] - 11, head[1] + 4], [head[0] - 9, head[1] - 10], [head[0] - 2, head[1] - 22 - (o.hood || 0)], [head[0] + 8, head[1] - 12], [head[0] + 2, head[1] - 9], [head[0] - 4, head[1] + 6]], MK_RO);
+    // Stab mit Kristall
+    const hand = o.staff || [lean + 22, -60 + sl], a = o.staffAng ?? -1.45;
+    const top = [hand[0] + Math.cos(a) * 52, hand[1] + Math.sin(a) * 52], bot = [hand[0] - Math.cos(a) * 34, hand[1] - Math.sin(a) * 34];
+    chain(G, [[bot, top, 1.4, ['S', 's', 's']]]);
+    blob(G, top[0], top[1], 4.5, 6, ['O', 'o', 'o']);
+    G.set(Math.round(top[0]) - 1, Math.round(top[1]) - 2, 'P');
+    chain(G, [[add(sh, [8, 2]), hand, 5, MK_RO]]);
+    blob(G, hand[0], hand[1], 2.4, 2.4, MK_SK);
+    if (o.orb) blob(G, o.orb[0], o.orb[1], 5, 5, ['P', 'P', 'p']);
+    // eine Krone aus schwebenden Sternsplittern über dem Kopf
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i - 2) * 0.42, x = head[0] - 2 + Math.cos(a) * 20, y = head[1] - 10 + Math.sin(a) * 14 - 6;
+      tri(G, [x - 2, y + 2], [x + 2, y + 2], [x, y - 5 - (i === 2 ? 3 : 0)], i % 2 ? 'p' : 'P');
+    }
+  }
+  FRAMES.malakar = {
+    float0: (G) => malakar(G, {}),
+    float1: (G) => malakar(G, { lean: 1, staff: [23, -62], hood: 1, star: 0.8 }),
+    cast: (G) => malakar(G, { lean: -1, staff: [12, -58], staffAng: -1.7, handB: [-4, -108], orb: [-3, -116], star: 1 }),
+    rally: (G) => malakar(G, { lean: 3, staff: [30, -70], staffAng: -0.35, handB: [-14, -60] }),
+    star: (G) => malakar(G, { lean: 0, staff: [20, -96], staffAng: -1.6, handB: [-8, -110], hood: 2, star: 1 }),
+    dazed: (G) => malakar(G, { lean: -4, slump: 8, staff: [16, -40], staffAng: -0.9, handB: [-18, -40], star: 0.2 }),
+    dead: (G) => {   // zusammengesunkene Kutte, der Stab daneben, der Kristall erloschen
+      polyFill(G, [[-30, 0], [-20, -14], [10, -20], [30, -8], [34, 0]], MK_RO);
+      blob(G, 20, -18, 6, 7, MK_SK);
+      chain(G, [[[-50, -2], [10, -4], 1.4, ['S', 's', 's']]]);
+      blob(G, -54, -4, 4, 5, ['o', 'q', 'q']);
+    },
+  };
+  // Kleinteile: Arkankugeln (weiß, aufblitzend, violett)
+  PAL.malakarorb = PAL.malakar;
+  Object.assign(GRID, { malakarorb: [40, 40, 20, 26] });
+  FRAMES.malakarorb = {
+    white: (G) => { blob(G, 0, -13, 6, 6, ['P', 'p', 'o']); G.set(-2, -16, 'P'); },
+    flash: (G) => { blob(G, 0, -13, 7, 7, ['P', 'P', 'p']); for (const [dx, dy] of [[-10, -13], [10, -13], [0, -24], [0, -2]]) G.set(dx, dy, 'P'); },
+    violet: (G) => { blob(G, 0, -13, 6, 6, ['O', 'o', 'q']); G.set(-2, -16, 'p'); },
+  };
 
   /* ---------------- Export: Bögen im festen Raster ---------------- */
   const COLS = 8, MARGIN = 2;

@@ -380,7 +380,7 @@ class Shadow extends Enemy {
     }
     if (a.t < c.windup + c.active) {
       if (a.type === 'slash') this.vx = this.facing * 70;   // kleiner Ausfallschritt wie beim Barbaren
-      if (a.type === 'kick' && propFoes(g)) propKick(g, playerAttackBox(this, a), this.facing, a);   // tritt Säulen und Fässer (js/arena.js)
+      if (a.type === 'kick' && propFoes(g)) { a.byShadow = true; propKick(g, playerAttackBox(this, a), this.facing, a); }   // tritt Säulen und Fässer (js/arena.js)
       if (!a.hit && !p.dead && aabb(playerAttackBox(this, a), p.hurtbox())) {
         a.hit = true;
         const o = { attacker: this };

@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.5'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.6'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -625,6 +625,58 @@ const ENEMY_TYPES = {
     hp: 140, dmg: 25, speed: 52, w: 74, h: 112, reach: 100,
     windup: 0.64, active: 0.15, recover: 1.0, score: 400, kbResist: 0.28, armor: true,
     blood: ['#d8d0b8', '#a89a80', '#5a5040'],
+  },
+
+  /* ---- Drachenhort (Zerbrochene Reiche, v0.9.6) ---- */
+  drakeling: {
+    role: 'lunger', walkFps: 12,
+    hp: 30, dmg: 9, speed: 182, w: 46, h: 42, reach: 46,
+    windup: 0.32, active: 0.22, recover: 0.55, score: 170, kbResist: 1.0,
+    blood: ['#8a1a0a', '#c0401a', '#4a0a04'],
+  },
+  scaleguard: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shieldlair', trail: '255,200,90',
+    hp: 60, dmg: 13, speed: 86, w: 40, h: 80, reach: 62,
+    windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.8, shield: true,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  wyrmspeaker: {
+    role: 'ranged', walkFps: 6, proj: 'wyrmfire',
+    hp: 32, dmg: 10, speed: 90, w: 32, h: 76, reach: 0,
+    windup: 0.65, active: 0.1, recover: 1.2, score: 200, kbResist: 1.1, ranged: true, preferDist: 400,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  hoardgolem: {
+    role: 'heavy', walkFps: 4, trail: '255,210,110',
+    hp: 160, dmg: 25, speed: 48, w: 76, h: 112, reach: 100,
+    windup: 0.66, active: 0.15, recover: 1.0, score: 400, kbResist: 0.24, armor: true,
+    blood: ['#ffd34a', '#c89a2a', '#6a4a14'],
+  },
+
+  /* ---- Sternenturm (Zerbrochene Reiche, v0.9.6) ---- */
+  voidstalker: {
+    role: 'lunger', walkFps: 12, noJostle: true,   // blinzelt hinter den Barbaren, steckt nie fest (Gedränge)
+    hp: 32, dmg: 10, speed: 176, w: 42, h: 58, reach: 46,
+    windup: 0.32, active: 0.22, recover: 0.55, score: 170, kbResist: 1.0,
+    blood: ['#5a2a8a', '#8a4ad0', '#2a0a4a'],
+  },
+  runesentinel: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shieldspire', trail: '190,150,255',
+    hp: 58, dmg: 13, speed: 86, w: 40, h: 80, reach: 62,
+    windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.8, shield: true,
+    blood: ['#5a2a8a', '#8a4ad0', '#2a0a4a'],
+  },
+  starseer: {
+    role: 'ranged', walkFps: 6, proj: 'starbolt',
+    hp: 32, dmg: 10, speed: 90, w: 32, h: 76, reach: 0,
+    windup: 0.65, active: 0.1, recover: 1.2, score: 200, kbResist: 1.1, ranged: true, preferDist: 400,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  voidcolossus: {
+    role: 'heavy', walkFps: 4, trail: '170,120,255',
+    hp: 150, dmg: 26, speed: 50, w: 74, h: 112, reach: 100,
+    windup: 0.64, active: 0.15, recover: 1.0, score: 400, kbResist: 0.26, armor: true,
+    blood: ['#5a2a8a', '#8a4ad0', '#2a0a4a'],
   },
 
   /* ---- Baals Traum (Albtraum): der Schattenbarbar, ein Abbild des gewählten Barbaren (js/shadow.js) ----

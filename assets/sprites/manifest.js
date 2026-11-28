@@ -313,6 +313,56 @@ const SPRITE_MANIFEST = {
     frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
     variants: { elite: 'bonecolossus-elite.png', rage: 'bonecolossus-rage.png', eliteRage: 'bonecolossus-elite-rage.png' },
   },
+  drakeling: {
+    sheet: 'drakeling.png', cell: [64, 48], foot: [31, 43], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'drakeling-elite.png' },
+  },
+  scaleguard: {
+    sheet: 'scaleguard.png', cell: [48, 48], foot: [24, 45], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'scaleguard-elite.png' },
+  },
+  shieldlair: {
+    sheet: 'shieldlair.png', cell: [32, 40], foot: [11, 38], cols: 3,
+    frames: ['up', 'aside', 'broken'],
+    variants: { elite: 'shieldlair-elite.png' },
+  },
+  wyrmspeaker: {
+    sheet: 'wyrmspeaker.png', cell: [32, 48], foot: [13, 45], cols: 8,
+    frames: ['draw0', 'draw1', 'draw2', 'shoot', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'wyrmspeaker-elite.png' },
+  },
+  hoardgolem: {
+    sheet: 'hoardgolem.png', cell: [88, 88], foot: [29, 85], cols: 8,
+    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'hoardgolem-elite.png', rage: 'hoardgolem-rage.png', eliteRage: 'hoardgolem-elite-rage.png' },
+  },
+  voidstalker: {
+    sheet: 'voidstalker.png', cell: [64, 40], foot: [32, 37], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'voidstalker-elite.png' },
+  },
+  runesentinel: {
+    sheet: 'runesentinel.png', cell: [48, 56], foot: [24, 53], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'runesentinel-elite.png' },
+  },
+  shieldspire: {
+    sheet: 'shieldspire.png', cell: [32, 40], foot: [11, 38], cols: 3,
+    frames: ['up', 'aside', 'broken'],
+    variants: { elite: 'shieldspire-elite.png' },
+  },
+  starseer: {
+    sheet: 'starseer.png', cell: [32, 48], foot: [13, 45], cols: 8,
+    frames: ['draw0', 'draw1', 'draw2', 'shoot', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'starseer-elite.png' },
+  },
+  voidcolossus: {
+    sheet: 'voidcolossus.png', cell: [88, 88], foot: [29, 85], cols: 8,
+    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'voidcolossus-elite.png', rage: 'voidcolossus-rage.png', eliteRage: 'voidcolossus-elite-rage.png' },
+  },
   idol: {
     sheet: 'idol.png', cell: [200, 240], foot: [94, 237], cols: 6,
     frames: ['body0', 'body1', 'cracked0', 'cracked1', 'slump0', 'slump1'],
@@ -406,6 +456,21 @@ const SPRITE_MANIFEST = {
   baalfist: {
     sheet: 'baalfist.png', cell: [64, 56], foot: [31, 31], cols: 1,
     frames: ['fist'],
+    variants: {  },
+  },
+  ignareth: {
+    sheet: 'ignareth.png', cell: [328, 224], foot: [174, 221], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'rear', 'breath', 'clawWind', 'claw', 'biteWind', 'bite', 'flap', 'tailWind', 'tail', 'side', 'fly0', 'fly1', 'dead'],
+    variants: { wrath: 'ignareth-wrath.png' },
+  },
+  malakar: {
+    sheet: 'malakar.png', cell: [152, 168], foot: [63, 163], cols: 7,
+    frames: ['float0', 'float1', 'cast', 'rally', 'star', 'dazed', 'dead'],
+    variants: { wrath: 'malakar-wrath.png' },
+  },
+  malakarorb: {
+    sheet: 'malakarorb.png', cell: [32, 32], foot: [15, 30], cols: 3,
+    frames: ['white', 'flash', 'violet'],
     variants: {  },
   },
 };

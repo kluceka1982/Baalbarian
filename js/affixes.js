@@ -41,7 +41,7 @@ const AFFIX = {
 const AFFIXES = {
   // Vampirisch: heilt sich um das Doppelte des Schadens, den er am Barbaren anrichtet (blocken oder ausweichen)
   vampiric: {
-    col: '#e8283c', notSoul: 'cultist', notRole: 'ranged',   // Geschosse tragen keinen Angreifer
+    col: '#e8283c', notSoul: ['cultist', 'drakeling'], notRole: 'ranged',   // Geschosse tragen keinen Angreifer; Hortdieb: zu viel Ausgleich
     onWound(e, g, n) {
       if (e.dead) return;
       const h = Math.min(e.maxHp - e.hp, Math.round(n * AFFIX.vampiric.heal));
@@ -108,7 +108,7 @@ const AFFIXES = {
   },
   // Schattenhaft: wird alle paar Sekunden fast unsichtbar – bleibt aber treffbar
   shrouded: {
-    col: '#9a6aff', notSoul: ['drowned', 'phantom', 'dunestalker'],   // abgetaucht bzw. körperlos
+    col: '#9a6aff', notSoul: ['drowned', 'phantom', 'dunestalker', 'voidstalker'],   // abgetaucht, körperlos bzw. blinzelt
     update(e, g, dt) {
       const S = AFFIX.shrouded;
       if (e.veilCd === undefined) e.veilCd = rand(1.5, S.every);
@@ -123,7 +123,7 @@ const AFFIXES = {
   },
   // Gebieter: Gegner ringsum sind rasend, solange er lebt (wie beim Kriegsschrei)
   commanding: {
-    col: '#f0e0b0', notSoul: ['warlord', 'gravehound'],   // Kriegsschrei bzw. Rudelheulen
+    col: '#f0e0b0', notSoul: ['warlord', 'gravehound', 'wyrmspeaker'],   // Kriegsschrei, Rudelheulen bzw. Schuppensegen
     update(e, g) {
       if (e.ghost) return;
       for (const o of g.enemies) {

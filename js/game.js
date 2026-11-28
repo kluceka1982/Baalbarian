@@ -867,6 +867,7 @@ function waveCleared() {
   for (const h of g.hazards) fxBurst(g, h.x, GROUND_Y - 6, { n: 6, jx: 16, colors: ['#3a3040', '#5a5060'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.6], grav: -20, ground: false });
   g.hazards = [];
   p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
+  g.timeRift = 0;
   // Wellen-Ereignis überstanden: Belohnung je Ereignis (Kopfgeld nur, wenn das Ziel erlegt wurde)
   const tx = clamp(p.x, g.cam.x + 320, g.cam.x + VIEW_W - 320);
   let line = 0;
@@ -940,7 +941,7 @@ function startBoss() {
   const p = g.player, id = biomeFor(g.wave).id;   // der Boss des Reichs (die Boss-IDs sind die Reichs-IDs)
   g.stage = 'boss';
   g.queue = []; g.enemies = []; g.arrows = []; g.hazards = [];
-  g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.props = [];
+  g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.props = []; g.timeRift = 0;
   g.diff = waveDifficulty(g.wave, g.ng);
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
   p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
@@ -1420,9 +1421,10 @@ function updateWorld(dt) {
   for (const a of g.arrows) {
     if (a.boss) { updateBossShot(g, a, wdt); continue; }   // Geschosse der Bosse (js/bosses.js)
     if (a.lob) { updateLob(g, a, wdt); continue; }   // Bogenwurf: trifft erst beim Aufschlag (js/traits.js)
-    a.x += a.vx * wdt;
+    const slowA = a.friendly ? 1 : shotSlow(g, a.x);   // Zeitriss, Zeitbann des Leerenkolosses: gegnerische Geschosse halb so schnell
+    a.x += a.vx * wdt * slowA;
     if (a.vy) {                        // auf einen Springenden gezielt (spawnProjectile)
-      a.y += a.vy * wdt;
+      a.y += a.vy * wdt * slowA;
       if (a.y > GROUND_Y - 20) { a.y = GROUND_Y - 20; a.vy = 0; }
     }
     a.life -= wdt;
@@ -1433,7 +1435,9 @@ function updateWorld(dt) {
       // nur waagerecht geprüft, sonst flöge es über kleine Schützen (Spinne, Goblin) hinweg
       for (const e of g.enemies) {
         if (e.dead || e.ghost || Math.abs(a.x - e.x) > e.w / 2 + 12) continue;
-        hitEnemy(g, e, a.dmg * 2, 200, Math.sign(a.vx) || 1, 'slash', 0.3);
+        // vom Runenspiegel zurückgeworfen: ein Umgebungs-Kill („GESPIEGELT“)
+        if (a.mirrored) propHit(g, e, 'mirror', 200, Math.sign(a.vx) || 1, 0.3);
+        else hitEnemy(g, e, a.dmg * 2, 200, Math.sign(a.vx) || 1, 'slash', 0.3);
         g.hitstop = Math.max(g.hitstop, 0.04);
         Sfx.hit();
         a.dead = true;
