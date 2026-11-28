@@ -37,79 +37,254 @@ const I18N = {
     'changelog.title': 'CHRONIK DER VERSIONEN',
     'changelog.new': 'NEU',
     'changelog.open': 'Klick – Chronik der Versionen',
-    'changelog.hint': '↑↓ / Rad – blättern',
-    'changelog.hintPad': '✚↑↓ – blättern',
+    'changelog.hint': '↑↓ / Rad – blättern  ·  ←→ – Update  ·  Bild↑↓ / Pos1 / Ende – Seite',
+    'changelog.hintPad': '✚↑↓ – blättern  ·  ✚←→ / {#PadLB} {#PadRB} – Update',
     'changelog.back': 'ESC – Zurück zum Hauptmenü',
     'changelog.backPad': '{#back} – Zurück zum Hauptmenü',
-    // [Update-Name, [[Version, Titel, [Punkte …]], …]] – neueste zuerst; Versionen wie in I18N.en,
-    // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen.
+    // [Update-Name, Einleitung, [[Version, Titel, [Punkte …]], …]] – neueste zuerst; Versionen wie in I18N.en,
+    // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, nichts kürzen.
     'changelog.entries': [
-      ['SHATTERED REALMS', [
+      ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
+        ['0.7.10', 'Die lange Chronik', [
+          'Die Chronik erzählt jetzt jede Version mit eigenen Stichpunkten, zurück bis zur ersten Fassung.',
+          'Unter jedem Update steht ein Satz, worum es darin ging.',
+          '←→ springt von Update zu Update (Controller: Steuerkreuz oder Schultertasten), Bild↑↓, Pos1 und Ende blättern seitenweise.',
+        ]],
         ['0.7.9', 'Das Buch der dreizehn Reiche', [
-          'Das Buch der Gefallenen blättert durch alle dreizehn Reiche, ihre Bestien und Bosse.',
-          'Neu verzeichnet: betretene Reiche, gefolgte Trugportale, häufigster Pfad, liebstes Reich jedes Barbaren, gewonnene Ballwechsel.',
+          'Das Buch der Gefallenen blättert durch alle dreizehn Reiche: 52 Gegner und 13 Bosse auf drei Seiten.',
+          'Neue Zähler: betretene Reiche, gefolgte Trugportale, neu gewürfelte Tore, der häufigste Pfad und das liebste Reich jedes Barbaren.',
+          '„Kniffe der Herren“ zählt gesperrte Seelen, zerquetschte Ratten und gewonnene Ballwechsel.',
           'Die Ruhmeshalle zeigt den Pfad jedes Laufs, und der Abspann ehrt alle Bosse, die ein Lauf über die Stufen bezwang.',
         ]],
         ['0.7.8', 'Gold und Sterne', [
-          'Zwei neue Reiche hinter den Toren: der Drachenhort und der Sternenturm, mit Ignareth und Malakar.',
+          'Der Drachenhort: Draklinge stehlen dein Gold, Wyrmpriesterinnen segnen ihre Brut, der Hortgolem heilt sich an liegenden Münzen.',
+          'Ignareth, die Aschenschwinge: Ihre Schuppen halten jeden Hieb – bäumt sie sich zum Atem auf, roll unter ihren Bauch.',
+          'Der Sternenturm: Leerenpirscher blinzeln in deinen Rücken, Runenwächter laden ihre Schilde, Sternenseher rufen die Schwerkraft.',
+          'Malakar, der Sternenfresser: Schlag seine Arkankugeln zurück, bis er verfehlt und die Barriere bricht. Nur der echte wirft einen Schatten.',
+          'Neu in der Arena: Drachenei und Runenspiegel, dazu die Zwischenfälle Drachenschatten und Zeitriss.',
         ]],
         ['0.7.7', 'Eis und Sand', [
-          'Zwei neue Reiche hinter den Toren: der Frostpass und die Knochenwüste, mit Hrimgar und dem Dünenschlund.',
+          'Der Frostpass: Gipfelharpyien stürzen aus der Luft, Frostwächter frieren ihre Schilde fest, und Frost lässt dich zu Eis erstarren.',
+          'Hrimgar, der Frostjarl: Hiebe kratzen nur an seinem Eispanzer – jeder Wirbel sprengt ihn. In Phase 2 tobt der Schneesturm.',
+          'Die Knochenwüste: Sandkriecher springen aus dem Boden, Sonnenlegionäre blenden, der Knochenkoloss setzt sich wieder zusammen.',
+          'Der Dünenschlund spürt jeden Schritt: Steh still, dann lauscht er mit offenem Schlund – ein Erdspalter lockt ihn an.',
+          'Neu in der Arena: Eisfläche und Knochenhügel, Lawine und Sandsturm.',
         ]],
-        ['0.7.6', 'Die Taktik zählt', []],
-        ['0.7.5', 'Brandung und Banner', []],
-        ['0.7.4', 'Gruft und Knoten', []],
-        ['0.7.3', 'Krähen und Pest', []],
-        ['0.7.2', 'Zerbrochene Reiche', []],
+        ['0.7.6', 'Die Taktik zählt', [
+          'Wer bei Bossen nur drauflos hackt, kämpft lange: Panzer, Sattel und Siegel schlucken die meisten Hiebe, ein Hinweis verrät es.',
+          'Azhul: Eine eingesperrte Seele kehrt in einen spröden Leib zurück, die wehrlose Seele nimmt mehr als doppelten Schaden.',
+          'Die Moorhydra öffnet sich nur noch, wenn ein Kopf sich festgebissen hat – nach einem Fehlbiss oder einem perfekten Block.',
+        ]],
+        ['0.7.5', 'Brandung und Banner', [
+          'Die Wrackküste: Schlickkrabben igeln sich ein, Harpuniere reißen dich heran, der Seepockenhüne packt zum Würgegriff zu.',
+          'Draugmar, der Ertrunkene Kapitän: Duck dich unter seinen Anker, dann verhakt er sich im Wrack, und der Kapitän zerrt wehrlos an der Kette.',
+          'Das Feld der Gefallenen: Berserker stürmen noch nach dem Todesstoß, Geisterlegionäre bilden einen Schildwall, Pfeile regnen ins Warnband.',
+          'Valdrek, der Ewige Feldherr: Nur ein perfekter Block holt ihn aus dem Sattel. Zu Fuß weckt sein Banner die Gefallenen – tritt es um.',
+          'Neu in der Arena: Gezeitentümpel und Verwaistes Katapult, Springflut und Pfeilhagel.',
+        ]],
+        ['0.7.4', 'Gruft und Knoten', [
+          'Azhul, der Gruftkönig, erhebt sich in wahrer Gestalt: Zackenkrone, Seelenlicht im Brustpanzer, ein Rabe auf der Schulter.',
+          'Der Rattenkönig wird zum buckligen Berg aus Ratten mit Pestmaske und Knochenkrone, in drei Größen für die Teilung.',
+          'Beide Bosse sind größer und gefährlicher, und in Phase 2 glühen sie vor Wut.',
+        ]],
+        ['0.7.3', 'Krähen und Pest', [
+          'Der Krähenfriedhof: Grabhunde heulen im Rudel, Geisterritter werden erst nach einem Tritt greifbar, Banshees rauben dir die Wut.',
+          'Azhul, der Gruftkönig: Seine Seele flieht zu einem Sarkophag – tritt den Deckel zu, sonst steigt sie in einen neuen Leib.',
+          'Das Pestdorf: Pestratten beißen Fäulnis in die Wunde, die jede Heilung halbiert; Pestdoktoren ziehen ihr Miasma hinter dir her.',
+          'Der Rattenkönig: Abgeschlagene Ratten kriechen zurück und heilen ihn. In Phase 2 reißt er sich in zwei Könige.',
+          'Neu in der Arena: Totenglocke und Scheiterhaufen, Grabbruch und Rattenflut.',
+        ]],
+        ['0.7.2', 'Zerbrochene Reiche', [
+          'Nach jedem Boss stehen zwei Tore neben dem Händler: Du wählst, welches Reich als nächstes kommt, und keines kommt doppelt.',
+          'Die Tore bevorzugen Reiche, die dein Lauf noch nicht betreten hat; der Knochenwürfel bietet einmal ein anderes Paar an.',
+          'Bosse fern ihres gewohnten Platzes werden zäher oder schwächer, Punkte und Gold richten sich nach dem Platz im Durchgang.',
+          'In Baals Traum lügt ein Tor und führt in ein drittes Reich – im Herzschlag flackert die Wahrheit durch.',
+          'Echos, Baals letzte Gestalt und die Hölle folgen dem Weg, den du gegangen bist.',
+        ]],
       ]],
-      ['BLOOD & CLAW', [
-        ['0.7.1', 'Rhazka, die Krallenbestie', []],
-        ['0.7.0', 'Vesh’kar, der Blutrufer', []],
+      ['BLOOD & CLAW', 'Zwei neue Kämpfer schließen sich dem Bund an: ein Hexer, der die Horde verflucht, und eine Bestie mit Klauen.', [
+        ['0.7.1', 'Rhazka, die Krallenbestie', [
+          'Rhazka, eine Grubenkämpferin aus den Schwarzen Stollen, reißt sich aus den Ketten der Orks: zwei Klauen, jeder Hieb schneidet doppelt.',
+          'Jeder Schnitt lässt bluten, durch jeden Panzer; jede Kombo-Stufe macht sie schneller.',
+          'Der Reißwirbel bohrt sich quer durch die Arena, der Raubvogelsturz spießt den Gegner am Landepunkt auf.',
+          'Im Albtraum lauert auch ihr Schatten, mit einem Doppelschnitt, der bluten lässt.',
+        ]],
+        ['0.7.0', 'Vesh’kar, der Blutrufer', [
+          'Vesh’kar, ein Hexer mit Widderschädel und Knochenstab, betritt die Arena: Sein Hieb reicht am weitesten, trifft aber leicht.',
+          'Jeder Treffer setzt ein Fluchmal; das dritte zerbirst durch Panzer und Schild und gibt Wut.',
+          'Der Seelensog zieht die Horde heran, der Blutbann hinterlässt einen Kreis, der bremst und Sprünge verbietet.',
+          'Im Albtraum tritt auch sein Schatten an, mit Schattenfluch und Seelensog.',
+        ]],
       ]],
-      ['ASHES & DREAMS', [
-        ['0.6.9', 'Gedränge', []],
-        ['0.6.8', 'Die Chronik', []],
-        ['0.6.7', 'Der Blutgötze erwacht neu', []],
-        ['0.6.6', 'Klinge und Schlächter', []],
-        ['0.6.5', 'Feinschliff des Zufalls', []],
-        ['0.6.4', 'Arena-Objekte', []],
-        ['0.6.3', 'Zwischenfälle und Baals Wette', []],
-        ['0.6.2', 'Champion-Affixe', []],
-        ['0.6.1', 'Gewürfelte Wellen', []],
-        ['0.6.0', 'Hart und Albtraum mit eigenem Gesicht', []],
+      ['ASHES & DREAMS', 'Hart und Albtraum bekommen eigene Regeln, und jede Welle wird neu gewürfelt – Affixe, Zwischenfälle, Arena-Objekte.', [
+        ['0.6.9', 'Gedränge', [
+          'Nahkämpfer, die hinter Verbündeten feststecken, drängeln nach vorn – der Stau in der Ecke löst sich.',
+          'Springer setzen über den Vordermann hinweg; in der Luft getroffen, stürzen sie ab.',
+          'Schwergewichte stoßen Kleinere beiseite, Schildträger stehen wie eine Wand.',
+        ]],
+        ['0.6.8', 'Die Chronik', [
+          'Die Versions-Plakette am Titel ist anklickbar und öffnet diese Chronik der Versionen.',
+          'Im Hauptmenü öffnet sie auch eine eigene Taste, am Controller Ansicht / Create.',
+          'Die Versionen stehen nach Updates gruppiert, mit Bildlaufleiste.',
+        ]],
+        ['0.6.7', 'Der Blutgötze erwacht neu', [
+          'Jeder zurückgetretene Schädel reißt sein Brustsiegel weiter auf; beim dritten liegt es offen, und er nimmt vollen Schaden.',
+          'Die Blutsichel fegt auf Kopfhöhe durch die Arena – ducken, rollen oder springen.',
+          'In Phase 2 rückt der Götze auf seinem Sockel vor und engt die Arena ein.',
+          'Blutpilger schreiten zu ihm und opfern sich, um ihn zu heilen – ein Hieb unterbricht das Opfer.',
+        ]],
+        ['0.6.6', 'Klinge und Schlächter', [
+          'Korvan wird zum Duellanten: Riposte nach dem perfekten Block, Klingenkette, Klingensturm und Sturzklinge.',
+          'Grakhul wird unaufhaltsam: Eiserner Wille, Schildspalter, Schlachtmühle und Erdriss.',
+          'Barbarenwahl, Statusbildschirm und das Buch der Gefallenen zeigen die neuen Eigenheiten.',
+          'Der Schattenbarbar wirbelt in der Form seines Vorbilds.',
+        ]],
+        ['0.6.5', 'Feinschliff des Zufalls', [
+          'Im Albtraum ist Baals Wette Pflicht – Ablehnen ist versiegelt.',
+          'Ein Symbol neben der Wellenzahl verrät die Formation; das Pausemenü nennt Omen, Formation und Champion-Affixe.',
+          'Schützen und Wächter weichen Arena-Objekten aus, Springer und Schwergewichte nicht.',
+        ]],
+        ['0.6.4', 'Arena-Objekte', [
+          'Ab Welle 3 stehen Objekte in der Arena: Wankende Säule, Dornenhecke, Treibsand, Pulverfass und Lavaspalte.',
+          'Vor allem Ziele für den Tritt: Säulen umwerfen, Gegner in Dornen treten, Fässer in die Meute rollen.',
+          'Von der Arena Erschlagene bringen mehr Punkte; im Albtraum lösen auch Gegner die Objekte aus.',
+        ]],
+        ['0.6.3', 'Zwischenfälle und Baals Wette', [
+          'Zwischenfälle brechen unangekündigt in die Welle: Verstärkung, Goldgeist, Blutaltar und die Plagen jedes Reichs.',
+          'Fünf neue Wellen-Ereignisse: Seuche, Champions-Nacht, Erdbeben, Goldrausch und Baals Wette.',
+          'Baals Wette: mehr Schaden gegen doppeltes Gold und eine weitere Gabe – nimmst du an?',
+        ]],
+        ['0.6.2', 'Champion-Affixe', [
+          'Champions tragen zufällige Affixe: Vampirisch, Rachsüchtig, Flink, Gepanzert, Beschwörer, Brennend, Schattenhaft, Gebieter, Stachelhaut.',
+          'Normal bringt ab Welle 6 einen gezeichneten Champion je Welle, Hart und Albtraum ein oder zwei Affixe.',
+          'Jedes Affix zahlt mehr Gold und Punkte.',
+        ]],
+        ['0.6.1', 'Gewürfelte Wellen', [
+          'Hart und Albtraum werden öfter von Wellen-Ereignissen heimgesucht.',
+          'Im Albtraum fallen ab Welle 21 zwei Omen zugleich – mit beiden Belohnungen.',
+          'Wellen werden gewürfelt: Rollen, Themen wie Rudel und Streuner, Formationen wie Sturmflut, Flanke und Hinterhalt.',
+        ]],
+        ['0.6.0', 'Hart und Albtraum mit eigenem Gesicht', [
+          'Hart wird zur Aschenacht: Aschegänger, Blitze, erwachte Eigenheiten und der Zangenschlag der Horde.',
+          'Albtraum wird zu Baals Traum: gewürfelte Reiche, fremde Seelen, Herzschlag, Schattenbarbar und verdorbene Segen.',
+          'Bosse erwachen in Hart, im Albtraum werden sie entfesselt.',
+          'Das Buch der Gefallenen bekommt einen eigenen Reiter für New Game+.',
+        ]],
       ]],
-      ['CHRONICLE OF SCARS', [
-        ['0.5.13', 'Asche und Traum', []],
-        ['0.5.12', 'Der Schattenbarbar', []],
-        ['0.5.11', 'Erwacht und Entfesselt', []],
-        ['0.5.10', 'Baals Traum', []],
-        ['0.5.9', 'Die Aschenacht', []],
-        ['0.5.8', 'Jede Stufe ein eigener Feind', []],
-        ['0.5.7', 'Keine Zuflucht in der Luft', []],
-        ['0.5.6', 'Gegner lesen den Kampf', []],
-        ['0.5.5', 'Gegner kreisen ein', []],
-        ['0.5.4', 'Status-Bildschirm, Runenstein und Statistik', []],
+      ['CHRONICLE OF SCARS', 'Die Horde lernt zu kämpfen, der Runenstein bewahrt deinen Lauf, und die höheren Stufen zeigen ihre Narben.', [
+        ['0.5.13', 'Asche und Traum', [
+          'Im Albtraum ist manche Segenskarte verdorben: doppelte Wirkung, dafür ein Fluch bis zum Ende des Laufs.',
+          'Eigene Storybilder beim Übergang in Hart und Albtraum.',
+          'Hart liegt in Asche und Grau, der Albtraum trägt einen Blutstich, und seine Musik ist verstimmt.',
+        ]],
+        ['0.5.12', 'Der Schattenbarbar', [
+          'Im Albtraum tritt dir ein schwarzes Abbild deines Barbaren entgegen, mit deinen Hieben, deinem Block und deiner Rolle.',
+          'Er liest Block, Rolle und Landung; ein Tritt bricht seine Deckung.',
+          'Sein Tod zahlt Gold wie ein Champion und eine zusätzliche Segenswahl – in Baals letzter Gestalt steht er an dessen Seite.',
+        ]],
+        ['0.5.11', 'Erwacht und Entfesselt', [
+          'In Hart und Albtraum erwachen die Bosse: Phase 2 kommt früher, und jeder hat einen neuen Kniff.',
+          'Im Albtraum werden sie entfesselt: eine dritte Phase, und das Echo des vorigen Bosses kämpft mit.',
+          'Baal ruft in seiner letzten Gestalt alle Echos im Wechsel.',
+        ]],
+        ['0.5.10', 'Baals Traum', [
+          'Im Albtraum kommen die Reiche in gewürfelter Reihenfolge.',
+          'Fremde Seelen: Jeder Gegner trägt die Eigenheit eines anderen.',
+          'Treffer im Herzschlag schlagen härter zu, und alle 16 Sekunden zieht sich die Sicht eng zusammen.',
+        ]],
+        ['0.5.9', 'Die Aschenacht', [
+          'In Hart steigen Aschegänger aus den Gefallenen – Tritt, Rolle oder Erdspalter löschen die Glut.',
+          'Blitze schlagen ein und treffen Barbar und Gegner gleichermaßen.',
+          'Die Gegner der Blutruinen erwachen mit eigenen Eigenheiten, alle übrigen werden verschärft.',
+        ]],
+        ['0.5.8', 'Jede Stufe ein eigener Feind', [
+          'Die Gegner kämpfen je Stufe anders: Normal wird etwas nachsichtiger, Hart bleibt hart.',
+          'In Hart greifen zwei Nahkämpfer im Zangenschlag von beiden Seiten zugleich an.',
+          'Im Albtraum greift im Takt des Herzschlags ein Gegner mehr an.',
+        ]],
+        ['0.5.7', 'Keine Zuflucht in der Luft', [
+          'Nahkämpfer warten auf deine Landung und schlagen genau dann zu.',
+          'Springer setzen nach oben nach, Schützen zielen dorthin, wo du sein wirst.',
+          'Der Doppelsprung kostet Ausdauer wie eine Rolle, und in der Luft lädt sie nicht nach.',
+        ]],
+        ['0.5.6', 'Gegner lesen den Kampf', [
+          'Wer lange blockt, wird nicht mehr stur bearbeitet – die Gegner warten auf die Lücke.',
+          'Schwergewichte durchbrechen Blocks mit roten Hieben, Springer setzen nach der Rolle nach.',
+          'Schützen halten Abstand und schießen schneller in deinen Rücken.',
+          'Ein Angriffsdirektor schont dich bei wenig Leben und fordert dich, wenn du die Arena beherrschst.',
+        ]],
+        ['0.5.5', 'Gegner kreisen ein', [
+          'Nahkämpfer greifen von der freien Seite an und nehmen dich in die Zange.',
+          'Gegner stehen nicht mehr ineinander, und zwei Hiebe beginnen nie im selben Augenblick.',
+          'Wer wartet, lauert außer Reichweite – ein Tritt erwischt nicht mehr die ganze Meute.',
+        ]],
+        ['0.5.4', 'Status-Bildschirm, Runenstein und Statistik', [
+          'Der Runenstein sichert deinen Lauf nach jedem Boss: einmal nach dem Tod und einmal nach dem Beenden geht es weiter.',
+          'Der Status-Bildschirm zeigt alle Kampfwerte, Ausrüstung, Segen und Vorräte.',
+          'Das Buch der Gefallenen zählt über alle Läufe: Rekorde, Bestiarium, Schicksal, Bosse und Beute.',
+          'Hart und Albtraum bekommen ihre Stimmung: Ascheregen und Donner, Blutnebel und pochende Dunkelheit.',
+        ]],
       ]],
-      ['BAZAAR OF THE DAMNED', [
-        ['0.5.3', 'Händler mit Reitern, volle Tastenbelegung, Controller', []],
+      ['BAZAAR OF THE DAMNED', 'Der Händler öffnet seine Reiter, jede Taste gehorcht dir, und auch der Controller findet seinen Weg in die Arena.', [
+        ['0.5.3', 'Händler mit Reitern, volle Tastenbelegung, Controller', [
+          'Der Händler bekommt Reiter: Vorräte, Rüstzeug, Arkana und in New Game+ die Höllenwaren.',
+          'Über 30 neue Waren, mehr Stufen und höhere Preise; in New Game+ fällt mehr Gold.',
+          'Jede Taste lässt sich umbelegen, auch mit Maustasten; Händler und Tor öffnen sich per Klick.',
+          'Controller funktionieren in Kampf und Menüs, mit eigener Belegung, passenden Tastensymbolen und Vibration.',
+        ]],
       ]],
-      ['TRIALS OF BAAL', [
-        ['0.5.2', 'Schwierigkeitsstufen und Vharog der Ausgezehrte', []],
+      ['TRIALS OF BAAL', 'Die Durchläufe bekommen Namen – Normal, Hart, Albtraum –, und in den Stollen haust ein neuer Herr.', [
+        ['0.5.2', 'Schwierigkeitsstufen und Vharog der Ausgezehrte', [
+          'Vharog der Ausgezehrte ersetzt Kragg in den Schwarzen Stollen: Knochenschild von vorn, Krallen und ein Kreischen, das dich fortstößt.',
+          'Die Durchläufe heißen jetzt Normal, Hart und Albtraum; Normal ist gut schaffbar.',
+          'Jeder Abschnitt und jeder Boss hat ein eigenes Musikthema, und der Barbar stößt Kampfschreie aus.',
+        ]],
       ]],
-      ['FALL OF BAAL', [
-        ['0.5.1', 'Bosse, Spielende, New Game+', []],
+      ['FALL OF BAAL', 'Aus der endlosen Hatz wird eine Reise mit Ende: fünf Bosse, Baal auf seinem Thron und der Weg zurück durch New Game+.', [
+        ['0.5.1', 'Bosse, Spielende, New Game+', [
+          'Am Ende jedes Abschnitts wartet ein Boss: Blutgötze, Spinnenkönigin, Moorhydra, Kragg der Mauerbrecher und Baal selbst.',
+          'Das Höllengemäuer endet mit Welle 25, Baal und einem Abspann.',
+          'New Game+ bis zur zweiten Stufe – danach das wahre Ende: Thron besteigen oder zerschlagen.',
+          'Geschosse lassen sich mit dem Tritt zurückschleudern.',
+        ]],
       ]],
-      ['EARTHSPLITTER', [
-        ['0.5.0', 'Wellen-Ereignisse, Eigenheiten, Doppelsprung', []],
+      ['EARTHSPLITTER', 'Der Barbar lernt den Doppelsprung und den Erdspalter, die Gegner ihre Eigenheiten und Baal seine Omen.', [
+        ['0.5.0', 'Wellen-Ereignisse, Eigenheiten, Doppelsprung', [
+          'Doppelsprung mit Salto, und aus ihm heraus der Erdspalter: ein Sturz, der alle Gegner ringsum betäubt.',
+          'Jeder Gegner ab dem Finsterwald hat eine eigene Eigenheit, vom Netz über die Giftlache bis zur Feuersäule.',
+          'Baals Omen verändern einzelne Wellen: Blutmond, Belagerung, Hatz, Duell, Kopfgeld und Nebel.',
+          'Neue Blutsegen: Erdgrollen und der seltene Glutkrater.',
+        ]],
       ]],
-      ['SHOP FROM HELL', [
-        ['0.4.1', 'Händler, zweiter Barbar, Menüs', []],
+      ['SHOP FROM HELL', 'Gold klimpert, ein Wanderhändler zieht durch die Arena, und ein zweiter Barbar greift zur Axt.', [
+        ['0.4.1', 'Händler, zweiter Barbar, Menüs', [
+          'Gegner lassen Gold fallen, und nach jeder Champion-Welle hält ein Wanderhändler seinen Karren an.',
+          'Heiltränke, Klinge, Kettenpanzer, Phönixfeder und Knochenwürfel stehen zum Verkauf.',
+          'Grakhul, der Schlächter, greift zur Kriegsaxt; der erste Barbar heißt jetzt Korvan.',
+          'Hauptmenü und Optionen, und die Maus wirkt in allen Menüs.',
+        ]],
       ]],
-      ['FRÜHE TAGE', [
-        ['0.4.0', 'Abschnitte und Blutsegen', []],
-        ['0.3', 'Ausweichrolle, Ausdauer und Steuerung', []],
-        ['0.2', '16-Bit-Optik und Sprites', []],
-        ['0.1', 'Erste Fassung: Kampf, Sprachen, Ruhmeshalle', []],
+      ['FRÜHE TAGE', 'Die ersten Schritte: ein Barbar, vier Gegner, eine Arena – dann Rolle, Pixel, Segen und die ersten Reiche.', [
+        ['0.4.0', 'Abschnitte und Blutsegen', [
+          'Nach jeder Welle wählst du einen von drei Blutsegen, nach Champion-Wellen einen seltenen.',
+          'Alle fünf Wellen ein neues Reich: Finsterwald, Totenmoor, Schwarze Stollen und das Höllengemäuer.',
+          '16 neue Gegner, je vier pro Reich – Springer, Schildträger, Fernkämpfer und Schwergewicht.',
+        ]],
+        ['0.3', 'Ausweichrolle, Ausdauer und Steuerung', [
+          'Die Ausweichrolle: kurz unverwundbar, flach genug für Pfeile, mitten durch die Gegner.',
+          'Eine Ausdauerleiste begrenzt Rollen und Blocks; ist sie leer, bricht die Deckung.',
+          'Steuerung mit Tastatur oder Tastatur und Maus, jede Taste frei belegbar.',
+        ]],
+        ['0.2', '16-Bit-Optik und Sprites', [
+          'Handgepixelte 16-Bit-Sprites ersetzen die alten Vektorfiguren.',
+          'Die Welt wird pixelscharf im SNES-Stil gezeichnet, mit eigener Pixelschrift und Röhrenbild.',
+          'Alle Figuren liegen als austauschbare Sprite-Bögen bereit.',
+        ]],
+        ['0.1', 'Erste Fassung: Kampf, Sprachen, Ruhmeshalle', [
+          'Ein Barbar, eine Arena und endlose Wellen: Hieb, Tritt, Block und der Wirbel bei voller Energie.',
+          'Vier Gegner: Ghul, Schildkultist, Skelettschütze und die gepanzerte Brut.',
+          'Die Ruhmeshalle bewahrt die zehn Besten, auf Deutsch und Englisch.',
+        ]],
       ]],
     ],
 
@@ -1719,77 +1894,252 @@ const I18N = {
     'changelog.title': 'CHRONICLE OF AGES',
     'changelog.new': 'NEW',
     'changelog.open': 'Click – chronicle of ages',
-    'changelog.hint': '↑↓ / wheel – scroll',
-    'changelog.hintPad': '✚↑↓ – scroll',
+    'changelog.hint': '↑↓ / wheel – scroll  ·  ←→ – update  ·  PgUp/PgDn / Home / End – page',
+    'changelog.hintPad': '✚↑↓ – scroll  ·  ✚←→ / {#PadLB} {#PadRB} – update',
     'changelog.back': 'ESC – Back to main menu',
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
-      ['SHATTERED REALMS', [
+      ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
+        ['0.7.10', 'The Long Chronicle', [
+          'The chronicle now tells every version with key points of its own, all the way back to the first build.',
+          'Beneath every update stands a line about what it brought.',
+          '←→ leaps from update to update (controller: d-pad or shoulder buttons); PgUp/PgDn, Home and End turn whole pages.',
+        ]],
         ['0.7.9', 'The Book of Thirteen Realms', [
-          'The Book of the Fallen now leafs through all thirteen realms, their beasts and their bosses.',
-          'Newly recorded: realms entered, false gates followed, your most travelled path, each barbarian’s favourite realm, rallies won.',
+          'The Book of the Fallen leafs through all thirteen realms: 52 foes and 13 bosses across three pages.',
+          'New counters: realms entered, false gates followed, gates recast, your most travelled path and each barbarian’s favourite realm.',
+          '“The Lords’ Undoing” counts souls sealed, rats crushed and rallies won.',
           'The Hall of Legends shows the path of every run, and the credits honour every boss a run felled across its tiers.',
         ]],
         ['0.7.8', 'Gold and Stars', [
-          'Two new realms behind the gates: the Wyrm’s Hoard and the Star-Sundered Spire, with Ignareth and Malakar.',
+          'The Wyrm’s Hoard: drakelings steal your gold, wyrmspeakers bless their kin, and the hoard golem heals on coins lying about.',
+          'Ignareth, the Ashwing: her scales turn every blow – when she rears to breathe, roll beneath her belly.',
+          'The Star-Sundered Spire: void stalkers blink into your back, rune sentinels charge their shields, starseers call on gravity.',
+          'Malakar, the Star-Eater: strike his arcane orbs back until he misses and the barrier breaks. Only the true one casts a shadow.',
+          'New in the arena: dragon egg and rune mirror, along with the wyrm’s shadow and time rift incidents.',
         ]],
         ['0.7.7', 'Ice and Sand', [
-          'Two new realms behind the gates: the Frostfang Pass and the Bone Wastes, with Hrimgar and the Dune Maw.',
+          'The Frostfang Pass: peak harpies swoop from the sky, frostwardens freeze their shields to the ground, and frost turns you to ice.',
+          'Hrimgar, the Frost Jarl: blows only scratch his ice armour – any whirl shatters it. In phase 2 the blizzard rages.',
+          'The Bone Wastes: dune stalkers leap from the sand, sun legionnaires blind you, the bone colossus pulls itself back together.',
+          'The Dune Maw feels every step: stand still and it listens with its maw agape – an Earthsplitter lures it in.',
+          'New in the arena: ice sheet and bone mound, avalanche and sandstorm.',
         ]],
-        ['0.7.6', 'Tactics Matter', []],
-        ['0.7.5', 'Surf and Banner', []],
-        ['0.7.4', 'Crypt and Knot', []],
-        ['0.7.3', 'Crows and Plague', []],
-        ['0.7.2', 'Shattered Realms', []],
+        ['0.7.6', 'Tactics Matter', [
+          'Hack blindly at a boss and the fight drags on: armour, saddle and seal swallow most blows, and a cue tells you so.',
+          'Azhul: a caged soul returns to brittle flesh, and the defenceless soul takes more than double damage.',
+          'The Mire Hydra only opens up once a head has bitten itself stuck – after a miss or a perfect block.',
+        ]],
+        ['0.7.5', 'Surf and Banner', [
+          'The Wreckshore: reefclaws shell up, harpooners haul you in, the barnacle brute locks you in a chokehold.',
+          'Draugmar, the Drowned Captain: duck beneath his anchor and it snags in the wreck, leaving him tugging helplessly at the chain.',
+          'The Field of the Fallen: berserkers charge even after the killing blow, phantom legionnaires form a shield wall, arrows rain into a marked band.',
+          'Valdrek, the Undying Marshal: only a perfect block unhorses him. On foot his banner raises the fallen – kick it down.',
+          'New in the arena: tide pool and abandoned catapult, storm surge and arrow hail.',
+        ]],
+        ['0.7.4', 'Crypt and Knot', [
+          'Azhul, the Crypt King, rises in his true shape: a spiked crown, soul-light in his breastplate, a raven on his shoulder.',
+          'The Rat King becomes a hunched mound of rats with a plague mask and a crown of bone, in three sizes for the split.',
+          'Both bosses grow bigger and deadlier, and in phase 2 they glow with wrath.',
+        ]],
+        ['0.7.3', 'Crows and Plague', [
+          'The Crowgraves: gravehounds howl as a pack, phantom knights turn solid only after a kick, banshees steal your fury.',
+          'Azhul, the Crypt King: his soul flees to a sarcophagus – kick the lid shut, or it rises in new flesh.',
+          'Blightholm: plague rats bite blight into the wound, halving all healing; plague doctors drag their miasma after you.',
+          'The Rat King: rats knocked loose crawl back and heal him. In phase 2 he tears himself into two kings.',
+          'New in the arena: death bell and pyre, gravebreak and rat tide.',
+        ]],
+        ['0.7.2', 'Shattered Realms', [
+          'After every boss two gates stand beside the merchant: you choose which realm comes next, and none comes twice.',
+          'The gates favour realms your run has not yet entered; the bone die offers a different pair once.',
+          'Bosses far from their usual place grow tougher or weaker, and score and gold follow the place in the pass.',
+          'In Baal’s Dream one gate lies and leads into a third realm – on the heartbeat the truth flickers through.',
+          'Echoes, Baal’s last form and hell itself follow the road you took.',
+        ]],
       ]],
-      ['BLOOD & CLAW', [
-        ['0.7.1', 'Rhazka, the Clawbeast', []],
-        ['0.7.0', 'Vesh’kar, the Bloodcaller', []],
+      ['BLOOD & CLAW', 'Two new fighters join the band: a hexer who curses the horde and a beast with claws.', [
+        ['0.7.1', 'Rhazka, the Clawbeast', [
+          'Rhazka, a pit fighter from the Black Deeps, tears free of the orcs’ chains: twin claws, and every strike cuts twice.',
+          'Every cut bleeds, through any armour; every combo tier makes her faster.',
+          'The rending whirl drills straight across the arena, the raptor dive impales the foe at its landing point.',
+          'On Nightmare her shadow lurks as well, with a double cut that makes you bleed.',
+        ]],
+        ['0.7.0', 'Vesh’kar, the Bloodcaller', [
+          'Vesh’kar, a hexer with a ram skull and a bone staff, enters the arena: his strike reaches furthest but hits lightly.',
+          'Every hit sets a hex mark; the third one bursts through armour and shield and grants fury.',
+          'The soul vortex drags the horde in, the blood ward leaves a circle that slows foes and forbids leaping.',
+          'On Nightmare his shadow takes the field too, with the shadow hex and a soul vortex.',
+        ]],
       ]],
-      ['ASHES & DREAMS', [
-        ['0.6.9', 'The Crush', []],
-        ['0.6.8', 'The Chronicle', []],
-        ['0.6.7', 'The Blood Idol Reawakened', []],
-        ['0.6.6', 'Blade and Butcher', []],
-        ['0.6.5', 'Fine-tuning Fortune', []],
-        ['0.6.4', 'Arena Objects', []],
-        ['0.6.3', 'Incidents and Baal’s Wager', []],
-        ['0.6.2', 'Champion Affixes', []],
-        ['0.6.1', 'Rolled Waves', []],
-        ['0.6.0', 'Hard and Nightmare Show Their Faces', []],
+      ['ASHES & DREAMS', 'Hard and Nightmare gain rules of their own, and every wave is rolled anew – affixes, incidents, arena objects.', [
+        ['0.6.9', 'The Crush', [
+          'Melee foes stuck behind an ally jostle their way forward – the jam in the corner breaks up.',
+          'Lungers vault over the one in front; struck in mid-air, they crash down.',
+          'Heavies shove smaller kin aside, and shield bearers stand like a wall.',
+        ]],
+        ['0.6.8', 'The Chronicle', [
+          'The version badge on the title screen can be clicked and opens this chronicle of ages.',
+          'In the main menu a key of its own opens it as well, View / Create on a controller.',
+          'The versions are grouped by update, with a scroll bar.',
+        ]],
+        ['0.6.7', 'The Blood Idol Reawakened', [
+          'Every skull you kick back cracks the seal on its chest; on the third it lies open, and the idol takes full damage.',
+          'The blood sickle sweeps through the arena at head height – duck, roll or leap.',
+          'In phase 2 the idol grinds forward on its plinth and narrows the arena.',
+          'Blood pilgrims march to it and offer themselves up to heal it – a single blow breaks the offering.',
+        ]],
+        ['0.6.6', 'Blade and Butcher', [
+          'Korvan becomes a duellist: riposte after a perfect block, blade chain, blade storm and falling blade.',
+          'Grakhul becomes unstoppable: iron will, shieldsplitter, slaughter mill and Earthrift.',
+          'Barbarian choice, status screen and the Book of the Fallen show the new traits.',
+          'The Shadow Barbarian whirls in the form of his original.',
+        ]],
+        ['0.6.5', 'Fine-tuning Fortune', [
+          'On Nightmare Baal’s Wager is mandatory – declining is sealed.',
+          'A symbol beside the wave number reveals the formation; the pause menu names omen, formation and champion affixes.',
+          'Archers and guards avoid arena objects, leapers and heavies do not.',
+        ]],
+        ['0.6.4', 'Arena Objects', [
+          'From wave 3, objects stand in the arena: Crumbling Column, Thornbush, Quicksand, Powder Keg and Lava Fissure.',
+          'Above all, targets for your kick: topple columns, kick foes into thorns, roll kegs into the pack.',
+          'Foes slain by the arena are worth more points; on Nightmare foes set off the objects too.',
+        ]],
+        ['0.6.3', 'Incidents and Baal’s Wager', [
+          'Incidents break into a wave unannounced: reinforcements, gold wraith, blood altar and the plagues of each realm.',
+          'Five new wave events: Plague, Night of Champions, Earthquake, Gold Rush and Baal’s Wager.',
+          'Baal’s Wager: more damage for double gold and one more gift – will you take it?',
+        ]],
+        ['0.6.2', 'Champion Affixes', [
+          'Champions bear random affixes: Vampiric, Vengeful, Swift, Ironclad, Summoner, Blazing, Shrouded, Commanding, Thorned.',
+          'Normal brings a marked champion in every wave from wave 6, Hard and Nightmare one or two affixes.',
+          'Every affix pays more gold and points.',
+        ]],
+        ['0.6.1', 'Rolled Waves', [
+          'Hard and Nightmare are struck by wave events more often.',
+          'On Nightmare, from wave 21, two omens fall at once – with both rewards.',
+          'Waves are rolled: roles, themes such as Pack and Strays, formations such as Surge, Flank and Ambush.',
+        ]],
+        ['0.6.0', 'Hard and Nightmare Show Their Faces', [
+          'Hard becomes the Night of Ash: ash walkers, lightning, awakened traits and the horde’s pincer strike.',
+          'Nightmare becomes Baal’s Dream: shuffled realms, foreign souls, the heartbeat, the Shadow Barbarian and tainted boons.',
+          'Bosses awaken on Hard, and on Nightmare they are unchained.',
+          'The Book of the Fallen gains a tab of its own for New Game+.',
+        ]],
       ]],
-      ['CHRONICLE OF SCARS', [
-        ['0.5.13', 'Ash and Dream', []],
-        ['0.5.12', 'The Shadow Barbarian', []],
-        ['0.5.11', 'Awakened and Unchained', []],
-        ['0.5.10', 'Baal’s Dream', []],
-        ['0.5.9', 'The Ash Night', []],
-        ['0.5.8', 'Every Tier a Foe of Its Own', []],
-        ['0.5.7', 'No Refuge in the Air', []],
-        ['0.5.6', 'Foes Read the Fight', []],
-        ['0.5.5', 'Foes Close In', []],
-        ['0.5.4', 'Status Screen, Runestone and Statistics', []],
+      ['CHRONICLE OF SCARS', 'The horde learns to fight, the runestone keeps your run, and the higher tiers bare their scars.', [
+        ['0.5.13', 'Ash and Dream', [
+          'On Nightmare some boon cards are tainted: double effect, but a curse until the end of the run.',
+          'Story scenes of their own when you cross into Hard and Nightmare.',
+          'Hard lies in ash and grey, Nightmare bears a tinge of blood, and its music is detuned.',
+        ]],
+        ['0.5.12', 'The Shadow Barbarian', [
+          'On Nightmare a black likeness of your barbarian stands against you, with your slashes, your block and your roll.',
+          'He reads your block, your roll and your landing; a kick breaks his guard.',
+          'His death pays gold like a champion and an extra boon choice – in Baal’s last form he stands at his side.',
+        ]],
+        ['0.5.11', 'Awakened and Unchained', [
+          'On Hard and Nightmare the bosses awaken: phase 2 comes sooner, and each has a new trick.',
+          'On Nightmare they are unchained: a third phase, and the echo of the previous boss fights along.',
+          'In his last form Baal calls every echo in turn.',
+        ]],
+        ['0.5.10', 'Baal’s Dream', [
+          'On Nightmare the realms come in a shuffled order.',
+          'Foreign souls: every foe carries the trait of another.',
+          'Blows on the heartbeat strike harder, and every 16 seconds your sight closes in.',
+        ]],
+        ['0.5.9', 'The Ash Night', [
+          'On Hard ash walkers rise from the fallen – a kick, a roll or the Earthsplitter snuffs out the embers.',
+          'Lightning comes down and strikes barbarian and foe alike.',
+          'The foes of the Blood Ruins awaken with traits of their own, all others grow sharper.',
+        ]],
+        ['0.5.8', 'Every Tier a Foe of Its Own', [
+          'Foes fight differently on every tier: Normal grows a little more forgiving, Hard stays hard.',
+          'On Hard two melee foes strike from both sides at once in a pincer.',
+          'On Nightmare one more foe attacks with every heartbeat.',
+        ]],
+        ['0.5.7', 'No Refuge in the Air', [
+          'Melee foes wait for your landing and strike right then.',
+          'Leapers follow you upward, and marksmen aim where you will be.',
+          'The double jump costs stamina like a roll, and stamina does not recover in mid-air.',
+        ]],
+        ['0.5.6', 'Foes Read the Fight', [
+          'Hold your guard for long and foes stop hammering it – they wait for the opening.',
+          'Heavies break through blocks with red blows, leapers strike as your roll ends.',
+          'Marksmen keep their distance and loose faster into your back.',
+          'A battle director spares you when your life runs low and tests you when you rule the arena.',
+        ]],
+        ['0.5.5', 'Foes Close In', [
+          'Melee foes strike from the open side and catch you in a pincer.',
+          'Foes no longer stand inside each other, and two blows never begin in the same instant.',
+          'Those who wait lurk out of reach – one kick no longer catches the whole pack.',
+        ]],
+        ['0.5.4', 'Status Screen, Runestone and Statistics', [
+          'The runestone saves your run after every boss: once after death and once after quitting, you rise again.',
+          'The status screen shows every combat value, your gear, boons and supplies.',
+          'The Book of the Fallen keeps count across all runs: records, bestiary, fate, bosses and spoils.',
+          'Hard and Nightmare find their mood: falling ash and thunder, blood mist and throbbing darkness.',
+        ]],
       ]],
-      ['BAZAAR OF THE DAMNED', [
-        ['0.5.3', 'Merchant Tabs, Full Key Bindings, Controller', []],
+      ['BAZAAR OF THE DAMNED', 'The merchant opens his tabs, every key obeys you, and the controller finds its way into the arena.', [
+        ['0.5.3', 'Merchant Tabs, Full Key Bindings, Controller', [
+          'The merchant gains tabs: supplies, armory, arcana and, in New Game+, infernal wares.',
+          'Over 30 new wares, more ranks and higher prices; in New Game+ more gold falls.',
+          'Every key can be rebound, mouse buttons included; merchant and gate open with a click.',
+          'Controllers work in battle and menus, with their own bindings, matching button symbols and rumble.',
+        ]],
       ]],
-      ['TRIALS OF BAAL', [
-        ['0.5.2', 'Difficulty Tiers and Vharog the Withered', []],
+      ['TRIALS OF BAAL', 'The runs gain names – Normal, Hard, Nightmare – and a new lord dwells in the Deeps.', [
+        ['0.5.2', 'Difficulty Tiers and Vharog the Withered', [
+          'Vharog the Withered replaces Kragg in the Black Deeps: a bone shield in front, claws, and a shriek that hurls you back.',
+          'The runs are now called Normal, Hard and Nightmare; Normal is very beatable.',
+          'Every region and every boss has a music theme of its own, and the barbarian roars his battle cries.',
+        ]],
       ]],
-      ['FALL OF BAAL', [
-        ['0.5.1', 'Bosses, an Ending, New Game+', []],
+      ['FALL OF BAAL', 'The endless hunt becomes a journey with an end: five bosses, Baal upon his throne and the way back through New Game+.', [
+        ['0.5.1', 'Bosses, an Ending, New Game+', [
+          'A boss awaits at the end of every region: the Blood Idol, the Brood Queen, the Mire Hydra, Kragg the Wallbreaker and Baal himself.',
+          'The Infernal Keep ends with wave 25, Baal and the credits.',
+          'New Game+ up to its second tier – then the true ending: ascend the throne or shatter it.',
+          'Missiles can be kicked back.',
+        ]],
       ]],
-      ['EARTHSPLITTER', [
-        ['0.5.0', 'Wave Events, Traits, Double Jump', []],
+      ['EARTHSPLITTER', 'The barbarian learns the double jump and the Earthsplitter, the foes their traits, and Baal his omens.', [
+        ['0.5.0', 'Wave Events, Traits, Double Jump', [
+          'A double jump with a somersault, and from it the Earthsplitter: a plunge that stuns every foe around you.',
+          'Every foe from the Blackwood on has a trait of its own, from webs and poison pools to fire pillars.',
+          'Baal’s omens change single waves: Blood Moon, Siege, The Hunt, Duel, Bounty and Fog.',
+          'New blood boons: Rumbling Earth and the rare Magma Crater.',
+        ]],
       ]],
-      ['SHOP FROM HELL', [
-        ['0.4.1', 'Merchant, a Second Barbarian, Menus', []],
+      ['SHOP FROM HELL', 'Gold rings, a wandering merchant roams the arena, and a second barbarian takes up the axe.', [
+        ['0.4.1', 'Merchant, a Second Barbarian, Menus', [
+          'Foes drop gold, and after every champion wave a wandering merchant halts his cart.',
+          'Healing potions, blade, chainmail, phoenix feather and bone die are for sale.',
+          'Grakhul, the Butcher, takes up the war axe; the first barbarian is now called Korvan.',
+          'A main menu and options, and the mouse works in every menu.',
+        ]],
       ]],
-      ['EARLY DAYS', [
-        ['0.4.0', 'Regions and Blood Boons', []],
-        ['0.3', 'Dodge Roll, Stamina and Controls', []],
-        ['0.2', '16-Bit Look and Sprites', []],
-        ['0.1', 'First Build: Combat, Languages, Hall of Legends', []],
+      ['EARLY DAYS', 'The first steps: one barbarian, four foes, one arena – then the roll, the pixels, the boons and the first realms.', [
+        ['0.4.0', 'Regions and Blood Boons', [
+          'After every wave you choose one of three blood boons, after champion waves a rare one.',
+          'A new realm every five waves: the Blackwood, the Deadmire, the Black Deeps and the Infernal Keep.',
+          '16 new foes, four per realm – leaper, shield bearer, marksman and heavy.',
+        ]],
+        ['0.3', 'Dodge Roll, Stamina and Controls', [
+          'The dodge roll: briefly untouchable, low enough for arrows, straight through the foes.',
+          'A stamina bar limits rolls and blocks; once it runs dry, your guard breaks.',
+          'Play with the keyboard or keyboard and mouse, every key freely bound.',
+        ]],
+        ['0.2', '16-Bit Look and Sprites', [
+          'Hand-pixelled 16-bit sprites replace the old vector figures.',
+          'The world is drawn pixel-sharp in SNES style, with a pixel font of its own and a CRT filter.',
+          'Every figure lies ready as a replaceable sprite sheet.',
+        ]],
+        ['0.1', 'First Build: Combat, Languages, Hall of Legends', [
+          'One barbarian, one arena and endless waves: slash, kick, block and the whirlwind at full energy.',
+          'Four foes: the ghoul, the shield cultist, the skeleton archer and the armoured Brood.',
+          'The Hall of Legends keeps the ten best, in German and English.',
+        ]],
       ]],
     ],
 
@@ -3415,8 +3765,14 @@ const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(Lang.locale, { 
     }
   }
   // Chronik der Versionen: gleiche Versionen in allen Sprachen, die oberste ist die aktuelle
-  const clVersions = (l) => (I18N[l]['changelog.entries'] || []).flatMap(([, vs]) => vs.map(([v]) => v)).join(',');
+  // Gruppenformat: [Update-Name, Einleitung, [[Version, Titel, [Punkte …]], …]]
+  const clVersions = (l) => (I18N[l]['changelog.entries'] || []).flatMap(([, , vs]) => vs.map(([v]) => v)).join(',');
   for (const l of LANGS) {
+    const groups = I18N[l]['changelog.entries'] || [];
+    if (groups.length !== (I18N[LANGS[0]]['changelog.entries'] || []).length) console.warn(`[i18n] changelog.entries: number of updates in "${l}" differs from "${LANGS[0]}"`);
+    for (const [name, intro, vs] of groups) {
+      if (typeof intro !== 'string' || !intro || !Array.isArray(vs)) console.warn(`[i18n] changelog.entries in "${l}": update "${name}" needs [name, intro, versions]`);
+    }
     if (clVersions(l) !== clVersions(LANGS[0])) console.warn(`[i18n] changelog.entries: versions in "${l}" differ from "${LANGS[0]}"`);
     if (clVersions(l).split(',')[0] !== GAME_VERSION) console.warn(`[i18n] changelog.entries in "${l}" does not start with GAME_VERSION ${GAME_VERSION}`);
   }

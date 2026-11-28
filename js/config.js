@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.9'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.10'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -38,6 +38,13 @@ const KEYS = {
   exportScores: ['KeyE'],
   importScores: ['KeyI'],
   changelog: ['KeyN', 'PadView'],   // im Hauptmenü: Chronik der Versionen (V ist im Mausmodus Vollbild)
+  // lange Listen (Chronik): seitenweise blättern, an Anfang / Ende springen, Gruppe vor / zurück am Pad
+  pageUp:   ['PageUp'],
+  pageDown: ['PageDown'],
+  listHome: ['Home'],
+  listEnd:  ['End'],
+  groupPrev: ['PadLB'],
+  groupNext: ['PadRB'],
   back:   ['Escape', 'PadB'],
   // Namenseingabe der Ruhmeshalle: mit dem Pad wählt A Buchstaben, X löscht, Start meißelt ein
   nameOk:   ['Enter', 'NumpadEnter', 'PadMenu'],

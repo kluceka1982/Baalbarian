@@ -4929,18 +4929,23 @@ const Render = (() => {
   }
 
   /* ---------------- Chronik der Versionen (Klick auf die Versions-Plakette) ---------------- */
-  // Zeilenliste aus changelog.entries: [Update-Name, [[Version, Titel, [Punkte…]], …]], je Sprache einmal gebaut
+  // Zeilenliste aus changelog.entries: [Update-Name, Einleitung, [[Version, Titel, [Punkte…]], …]], je Sprache einmal gebaut;
+  // groups: Oberkante jeder Update-Überschrift (Sprung mit ←/→, js/menu.js updateChangelog)
   const CL_W = VIEW_W - 100 - 120;                 // Textbreite im Fenster
   let clCache = null;
   function changelogRows(c) {
     const key = Lang.current + (Controls.padView() ? ':pad' : '');   // Tastennamen ({#…}) je Gerät
     if (clCache && clCache.key === key) return clCache;
-    const rows = [];
+    const rows = [], groups = [];
     let y = 0, first = true;
-    for (const [group, versions] of tr('changelog.entries')) {
+    for (const [group, intro, versions] of tr('changelog.entries')) {
       if (rows.length) y += 10;
+      groups.push(y);
       rows.push({ kind: 'group', y: y + 14, label: group });
-      y += 36;
+      y += 30;
+      const il = wrapLines(c, fillKeys(intro || ''), CL_W - 40, 1);
+      rows.push({ kind: 'intro', y: y + 2, lines: il });
+      y += il.length * 15 + 12;
       for (const [v, title, items] of versions) {
         const vl = tr('title.version', { v }), vw = measure(c, vl, 2) + 14;
         const tl = wrapLines(c, title, CL_W - vw - (first ? 60 : 0), 2);
@@ -4955,7 +4960,7 @@ const Render = (() => {
         first = false;
       }
     }
-    clCache = { key, rows, h: y };
+    clCache = { key, rows, groups, h: y };
     return clCache;
   }
 
@@ -4969,6 +4974,8 @@ const Render = (() => {
     const cl = changelogRows(c);
     const vx = px + 60, vy = py + 76, vh = ph - 76 - 52;      // sichtbarer Bereich
     g.changelogMax = Math.max(0, cl.h - vh + 8);
+    g.changelogGroups = cl.groups;
+    g.changelogPage = vh;
     const top = clamp(g.changelogTop || 0, 0, g.changelogMax);
     const oy = snap(vy - top);
 
@@ -4982,6 +4989,8 @@ const Render = (() => {
         fill(c, VIEW_W / 2 - w / 2 - 120, y - 1, 100, 2, '#8a2a20');
         fill(c, VIEW_W / 2 + w / 2 + 20, y - 1, 100, 2, '#8a2a20');
         text(c, r.label, VIEW_W / 2, y, { scale: 2, baseline: 'middle', color: FIRE, glow: '#2a0404' });
+      } else if (r.kind === 'intro') {
+        r.lines.forEach((l, i) => text(c, l, VIEW_W / 2, y + i * 15, { scale: 1, baseline: 'middle', color: '#c8a46a' }));
       } else if (r.kind === 'version') {
         text(c, r.label, vx, y, { scale: 2, align: 'left', baseline: 'middle', color: LOGO, glow: '#2a0404' });
         r.lines.forEach((l, i) => {

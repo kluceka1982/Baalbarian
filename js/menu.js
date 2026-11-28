@@ -97,7 +97,24 @@ function updateChangelog(dt) {
     setState('TITLE');
     return;
   }
+  const max = g.changelogMax || 0, top = g.changelogTop || 0;
+  // ←/→ (Pad: LB/RB): zur vorigen / nächsten Update-Überschrift (Positionen trägt Render in g.changelogGroups ein)
+  const groups = g.changelogGroups || [];
+  const goPrev = navPressed('Left') || Input.wasPressed(KEYS.groupPrev);
+  const goNext = navPressed('Right') || Input.wasPressed(KEYS.groupNext);
+  if (goPrev || goNext) {
+    const to = goNext ? groups.find((y) => y > top + 1) : [...groups].reverse().find((y) => y < top - 1);
+    const dest = to === undefined ? (goNext ? max : 0) : clamp(to, 0, max);
+    if (dest !== top) { g.changelogTop = dest; Sfx.select(); }
+    return;
+  }
+  // Bild↑/Bild↓ seitenweise, Pos1/Ende an Anfang und Ende
+  const page = Math.max(64, (g.changelogPage || 200) - 40);
+  if (Input.wasPressed(KEYS.listHome)) { g.changelogTop = 0; return; }
+  if (Input.wasPressed(KEYS.listEnd)) { g.changelogTop = max; return; }
   let d = 0;
+  if (Input.wasPressed(KEYS.pageUp)) d -= page;
+  if (Input.wasPressed(KEYS.pageDown)) d += page;
   if (navPressed('Up')) d -= 32;
   if (navPressed('Down')) d += 32;
   if (Input.wasPressed(['WheelUp'])) d -= 64;
