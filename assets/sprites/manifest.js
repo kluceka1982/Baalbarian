@@ -233,6 +233,26 @@ const SPRITE_MANIFEST = {
     frames: ['walk0', 'walk1', 'walk2', 'walk3', 'clawWind', 'claw', 'swipeWind', 'swipe', 'shriekWind', 'shriek', 'chargeWind', 'charge', 'stunned', 'stagger', 'dead'],
     variants: {  },
   },
+  azhul: {
+    sheet: 'azhul.png', cell: [184, 160], foot: [80, 157], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'comboWind', 'combo', 'thrustWind', 'leapWind', 'leap', 'scytheWind', 'scythe', 'recover', 'collapse', 'rise', 'dead'],
+    variants: { wrath: 'azhul-wrath.png' },
+  },
+  azhulsoul: {
+    sheet: 'azhulsoul.png', cell: [48, 24], foot: [24, 14], cols: 3,
+    frames: ['fly0', 'fly1', 'down'],
+    variants: {  },
+  },
+  ratking: {
+    sheet: 'ratking.png', cell: [128, 120], foot: [54, 117], cols: 8,
+    frames: ['walk0', 'walk1', 'biteWind', 'bite', 'carpetWind', 'rollWind', 'recover', 'dead', 'roll0', 'roll1', 'roll2', 'roll3', 'walk0M', 'walk1M', 'biteWindM', 'biteM', 'carpetWindM', 'rollWindM', 'recoverM', 'deadM', 'roll0M', 'roll1M', 'roll2M', 'roll3M', 'walk0S', 'walk1S', 'biteWindS', 'biteS', 'carpetWindS', 'rollWindS', 'recoverS', 'deadS', 'roll0S', 'roll1S', 'roll2S', 'roll3S'],
+    variants: { wrath: 'ratking-wrath.png' },
+  },
+  ratkingrat: {
+    sheet: 'ratkingrat.png', cell: [32, 16], foot: [18, 12], cols: 5,
+    frames: ['crawl0', 'crawl1', 'grey0', 'grey1', 'air'],
+    variants: {  },
+  },
   baalthrone: {
     sheet: 'baalthrone.png', cell: [176, 208], foot: [87, 205], cols: 2,
     frames: ['intact', 'broken'],

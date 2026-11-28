@@ -3216,6 +3216,415 @@ const SpriteGen = (() => {
       legs: [[[-14, -10], [-26, -6], [-30, -1]], [[-4, -6], [-18, -3], [-22, -1]]] }),
   });
 
+  /* ---------------- Azhul, der Gruftkönig (Fußpunkt = Boden, schaut nach rechts) ----------------
+     Hoch aufragender Totenkönig (~125 px = 250 Einheiten): Schädel unter einer rostigen Zackenkrone,
+     Dornen-Schulterstücke, aufgebrochener Brustpanzer mit Seelenlicht, zerrissener Umhang,
+     schartiger Zweihänder, ein Rabe auf der hinteren Schulter. Phase 2: Variante wrath. */
+  PAL.azhul = {
+    k: '#060808',
+    A: '#8a969a', B: '#5e6a6e', b: '#3c464a', d: '#232a2e', D: '#12171a',        // Rüstung
+    C: '#3a4e44', c: '#25342e', q: '#141e1a', h: '#1e2c26',                       // Wappenrock, Umhang, Saum
+    W: '#ece6d2', w: '#b8b2a0', v: '#76705f',                                     // Knochen
+    S: '#8affd8', s: '#3ab89a', E: '#e8fff8', o: '#0a1e1a',                       // Seelenlicht
+    L: '#dce6ea', l: '#9aaab0', m: '#5a6a72',                                     // Klinge
+    R: '#9a6a40', r: '#64402a', u: '#3a2418',                                     // Rost (Krone, Parierstange, Gurt)
+    N: '#2e2e3a', n: '#17171f', y: '#a89a7a',                                     // Rabe
+  };
+  PAL.azhulsoul = PAL.azhul;
+  VARIANTS.azhul = { wrath: { S: '#d8fff2', s: '#8affd8', E: '#ffffff', o: '#1a5a48', h: '#5affc0', C: '#40604f' } };
+  Object.assign(GRID, { azhul: [280, 200, 130, 184], azhulsoul: [80, 60, 40, 40] });
+  const AZ_AR = ['A', 'B', 'b'], AZ_ARD = ['b', 'd', 'D'], AZ_CL = ['C', 'c', 'q'], AZ_CLd = ['c', 'q', 'q'];
+  const AZ_BN = ['W', 'w', 'v'], AZ_BL = ['L', 'l', 'm'], AZ_RU = ['R', 'r', 'u'], AZ_CR = ['N', 'n', 'n'];
+  const az2 = (a, b, q) => [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
+  // alles unter der Bodenzeile verwerfen (Klingenspitzen, Schwänze, Ratten)
+  function groundClip(G) { for (let r = G.oy + 1; r < G.h; r++) for (let c = 0; c < G.w; c++) G.d[r * G.w + c] = null; }
+
+  // Zweihänder an der Hand, Winkel sw (0 = nach rechts), Klingenlänge len
+  function azSword(G, hand, sw, len = 60) {
+    const ux = Math.cos(sw), uy = Math.sin(sw), px = -uy, py = ux;
+    const P = (a, n = 0) => [hand[0] + ux * a + px * n, hand[1] + uy * a + py * n];
+    chain(G, [[P(-7), P(-1), 1.3, AZ_RU]]);
+    blob(G, ...P(-8), 1.7, 1.7, AZ_RU);
+    chain(G, [[P(3, -6), P(3, 6), 1.4, AZ_RU]]);
+    chain(G, [[P(5), P(len - 8), 2.4, AZ_BL], [P(len - 8), P(len), 1.1, AZ_BL]]);
+    crack(G, [P(7, -0.6), P(len - 7, -0.6)], 'L', null);
+    for (const a of [0.3, 0.52, 0.74]) { const q = P(len * a, 2.2); G.set(q[0], q[1], 'k'); const q2 = P(len * a + 1, 2.2); G.set(q2[0], q2[1], 'k'); }
+  }
+
+  function azLeg(G, hipJ, knee, ankle, ramp, toe) {
+    chain(G, [[hipJ, knee, 4.6, ramp], [knee, ankle, 3.8, ramp]]);
+    blob(G, knee[0] + 1, knee[1], 3.4, 2.8, ramp);
+    const [ax, ay] = ankle;
+    if (toe) polyFill(G, [[ax - 4, ay - 2], [ax + 3, ay - 2], [ax + 8, ay + 1], [ax + 9, ay + 4], [ax - 4, ay + 4]], ramp);
+    else polyFill(G, [[ax - 5, ay - 2], [ax + 2, ay - 2], [ax + 2, ay + 4], [ax - 5, ay + 4]], ramp);
+  }
+
+  function azArm(G, sh, hand, ramp, bend) {
+    const el = [lerp(sh[0], hand[0], 0.5) + 2 * bend, lerp(sh[1], hand[1], 0.5) + 5];
+    chain(G, [[sh, el, 3.9, ramp], [el, hand, 3.4, ramp]]);
+    blob(G, hand[0], hand[1], 3.6, 3.3, ramp);
+  }
+
+  // Panzer mit Gürtel, Plattenkanten und aufgebrochener Brust (Rippen, Seelenlicht)
+  function azRumpf(G, hip, sh) {
+    polyFill(G, [[hip[0] - 10, hip[1] + 1], [hip[0] + 10, hip[1] + 1], [sh[0] + 13, sh[1] + 12], [sh[0] + 17, sh[1] + 4], [sh[0] + 12, sh[1] - 2], [sh[0] - 13, sh[1] - 2], [sh[0] - 17, sh[1] + 4], [sh[0] - 13, sh[1] + 12]], AZ_AR);
+    for (const q of [0.3, 0.5]) {
+      const c = az2(hip, sh, q);
+      for (let x = -10; x <= 11; x++) G.set(c[0] + x, c[1], 'd');
+    }
+    for (let x = -11; x <= 11; x++) { G.set(hip[0] + x, hip[1] - 1, 'r'); G.set(hip[0] + x, hip[1] - 2, 'u'); }
+    G.set(hip[0] + 2, hip[1] - 1, 'R'); G.set(hip[0] + 3, hip[1] - 1, 'R');
+    const c = az2(hip, sh, 0.72).map(Math.round);
+    c[0] += 4;
+    blob(G, c[0], c[1], 4.6, 5.6, ['o', 'o', 'o']);
+    for (const [x, y] of [[-5, -4], [5, -3], [-4, 5], [4, 5], [6, 1]]) G.set(c[0] + x, c[1] + y, 'b');   // ausgebrochene Kanten
+    for (const dy of [-3, 3]) for (let dx = -3; dx <= 3; dx++) if (dx) G.set(c[0] + dx, c[1] + dy, 'w');
+    for (const [x, y, ch] of [[0, 0, 'E'], [1, 0, 'S'], [-1, 0, 'S'], [0, 1, 'S'], [0, -1, 'S'], [0, -2, 's'], [0, 2, 's'], [2, 0, 's'], [-2, 0, 's'], [1, 1, 's'], [-1, -1, 's']]) G.set(c[0] + x, c[1] + y, ch);
+  }
+
+  function azWappenrock(G, hip, sh) {
+    const t = az2(hip, sh, 0.42), b = hip[1] + Math.min(18, -hip[1] - 4);
+    polyFill(G, [[t[0] - 8, t[1]], [t[0] + 9, t[1]], [hip[0] + 10, b - 4], [hip[0] + 7, b], [hip[0] + 4, b - 3], [hip[0] + 1, b + 1], [hip[0] - 3, b - 4], [hip[0] - 6, b - 1], [hip[0] - 9, b - 5]], AZ_CL);
+    crack(G, [[hip[0] + 10, b - 5], [hip[0] + 7, b - 1], [hip[0] + 4, b - 4], [hip[0] + 1, b], [hip[0] - 3, b - 5], [hip[0] - 6, b - 2], [hip[0] - 8, b - 5]], 'h', null);
+    // verblichenes Wappen: gekrönter Schädel
+    const e = az2(t, [hip[0], b], 0.32).map(Math.round);
+    for (const [x, y] of [[-1, 0], [0, 0], [1, 0], [-1, 1], [1, 1], [0, 2], [-1, -2], [1, -2], [0, -3]]) G.set(e[0] + x, e[1] + y, 'v');
+  }
+
+  // zerrissener Umhang hinter dem Rücken (o.cape = Schwung, o.capeUp = weht hoch)
+  function azUmhang(G, hip, sh, o) {
+    const sw = o.cape || 0, bot = o.capeUp ? hip[1] + 30 : Math.min(-1, hip[1] + 47);
+    const x = hip[0] - 8 + sw;
+    const hem = [[x - 24, bot - 1], [x - 20, bot - 7], [x - 16, bot], [x - 12, bot - 8], [x - 7, bot], [x - 3, bot - 6], [x + 2, bot - 1]];
+    polyFill(G, [[sh[0] - 1, sh[1] - 2], [sh[0] - 17, sh[1] + 3], [x - 18 + sw * 0.4, lerp(sh[1], bot, 0.55)], ...hem, [hip[0] - 2, hip[1] - 4]], AZ_CLd);
+    crack(G, hem.map(([a, b]) => [a + 1, b - 1]), 'h', null);
+    for (let i = 0; i < 3; i++) crack(G, [[sh[0] - 12 + i * 3, sh[1] + 8], [x - 15 + i * 5, bot - 10]], 'q', null);   // Falten
+  }
+
+  function azRabe(G, x, y) {
+    tri(G, [x - 3, y - 2], [x - 3, y + 1], [x - 9, y + 2], 'n');
+    blob(G, x, y - 1, 3.6, 2.6, AZ_CR);
+    blob(G, x + 3, y - 4, 2.2, 2, AZ_CR);
+    G.set(x + 5, y - 4, 'y'); G.set(x + 6, y - 4, 'y'); G.set(x + 7, y - 3, 'y');
+    G.set(x + 4, y - 5, 'S');
+    G.set(x - 1, y + 2, 'y'); G.set(x + 1, y + 2, 'y');
+  }
+
+  // Schädel unter der Zackenkrone (o.dim = Seele ist fort, o.noCrown)
+  function azKopf(G, h, o = {}) {
+    const [x, y] = h.map(Math.round);
+    if (!o.noCrown) {        // zerschlissene Kapuze hinter dem Schädel
+      blob(G, x - 3, y + 2, 10.5, 11.5, AZ_CLd);
+      tri(G, [x - 12, y + 4], [x - 4, y + 10], [x - 10, y + 16], 'q');
+    }
+    blob(G, x, y, 8, 8.5, AZ_BN);
+    for (let dy = -6; dy <= 2; dy += 4) G.set(x - 6, y + dy, 'v');
+    polyFill(G, [[x - 5, y + 5], [x + 7, y + 5], [x + 6, y + 11], [x - 4, y + 11]], ['w', 'v', 'v']);
+    for (let i = -4; i <= 6; i++) { G.set(x + i, y + 6, i % 2 ? 'k' : 'W'); G.set(x + i, y + 8, i % 2 ? 'W' : 'k'); }
+    for (const ex of [x, x + 5]) {
+      for (let dy = -3; dy <= 0; dy++) for (let dx = -1; dx <= 1; dx++) G.set(ex + dx, y + dy, 'k');
+      if (o.dim) G.set(ex, y - 1, 'o');
+      else { G.set(ex, y - 2, 'E'); G.set(ex, y - 1, 'S'); G.set(ex + 1, y - 2, 'S'); G.set(ex - 1, y - 1, 's'); G.set(ex, y, 's'); }
+    }
+    G.set(x + 3, y + 2, 'k'); G.set(x + 2, y + 3, 'k'); G.set(x + 3, y + 3, 'k');
+    if (o.noCrown) return;
+    polyFill(G, [[x - 8, y - 11], [x + 9, y - 11], [x + 9, y - 6], [x - 8, y - 6]], AZ_RU);
+    const hs = [6, 10, 13, 10, 4];
+    for (let i = 0; i < 5; i++) {
+      const bx = x - 7 + i * 4.2;
+      tri(G, [bx - 1.8, y - 11], [bx + 1.8, y - 11], [bx + (i === 4 ? 2 : (i - 2) * 0.6), y - 11 - hs[i]], i % 2 ? 'r' : 'R');
+    }
+    G.set(x + 1, y - 9, 'S'); G.set(x, y - 9, 's'); G.set(x + 2, y - 9, 's');
+    for (const gx of [x - 5, x + 6]) G.set(gx, y - 9, 'u');
+  }
+  /** o: { hip, sh, head, legs: [[knie, knöchel] hinten, vorn], hand, sw (Klingenwinkel), len, kneel, cape, capeUp, dim, noCrow } */
+  function azhul(G, o) {
+    const hip = o.hip || [0, -50], sh = o.sh || [2, -88], head = o.head || [sh[0] + 3, sh[1] - 13];
+    const legs = o.legs || [[[-5, -27], [-8, -4]], [[7, -27], [8, -4]]];
+    const sw = o.sw ?? 0.72, hand = o.hand || [18, -48];
+    const grip2 = [hand[0] - Math.cos(sw) * 5, hand[1] - Math.sin(sw) * 5];
+    azUmhang(G, hip, sh, o);
+    azLeg(G, [hip[0] - 5, hip[1]], legs[0][0], legs[0][1], AZ_ARD, !o.kneel);
+    azArm(G, [sh[0] - 10, sh[1] + 3], grip2, AZ_ARD, -1);
+    // hinteres Schulterstück mit Dornen (und dem Raben)
+    for (const [dx, hh] of [[-15, 7], [-10, 9]]) tri(G, [sh[0] + dx - 1.6, sh[1] - 2], [sh[0] + dx + 1.6, sh[1] - 2], [sh[0] + dx - 3, sh[1] - 2 - hh], 'b');
+    blob(G, sh[0] - 10, sh[1] + 1, 8.5, 6, AZ_ARD);
+    azRumpf(G, hip, sh);
+    azLeg(G, [hip[0] + 5, hip[1]], legs[1][0], legs[1][1], AZ_AR, true);
+    azWappenrock(G, hip, sh);
+    if (!o.noCrow) azRabe(G, sh[0] - 17, sh[1] - 5);
+    azKopf(G, head, o);
+    azSword(G, hand, sw, o.len || 60);
+    azArm(G, [sh[0] + 10, sh[1] + 3], hand, AZ_AR, 1);
+    // vorderes Schulterstück mit drei Dornen
+    for (const [dx, hh] of [[4, 9], [10, 13], [16, 8]]) tri(G, [sh[0] + dx - 2, sh[1] - 3], [sh[0] + dx + 2, sh[1] - 3], [sh[0] + dx + 3, sh[1] - 3 - hh], 'B');
+    blob(G, sh[0] + 10, sh[1] + 1, 10, 6.5, AZ_AR);
+    for (let x = 2; x <= 18; x++) G.set(sh[0] + x, sh[1] + 5, 'b');
+    for (let x = -5; x <= 5; x += 5) G.set(sh[0] + 10 + x, sh[1] + 4, 'd');
+    groundClip(G);
+  }
+
+  // gefallen: Rüstung am Boden, der Schädel ohne Krone, Krone und Klinge daneben
+  function azhulDead(G) {
+    polyFill(G, [[-46, -2], [8, -4], [12, 0], [-50, 0]], AZ_CLd);
+    azSword(G, [34, -3], 0.02, 52);
+    blob(G, -34, -4, 4, 4, AZ_ARD);
+    polyFill(G, [[-30, -1], [14, -1], [12, -15], [-26, -13]], AZ_AR);
+    for (let x = -24; x <= 10; x += 2) G.set(x, -8, 'd');
+    blob(G, 12, -13, 7, 4.5, AZ_AR);
+    blob(G, -6, -8, 4, 3.4, ['o', 'o', 'o']);
+    azKopf(G, [26, -9], { dim: true, noCrown: true });
+    polyFill(G, [[38, -5], [50, -3], [49, 0], [37, -2]], AZ_RU);
+    for (let i = 0; i < 3; i++) tri(G, [40 + i * 4, -4], [43 + i * 4, -4], [44 + i * 4, -11 + i * 2], 'R');
+    groundClip(G);
+  }
+
+  FRAMES.azhul = {};
+  [1, 0, -1, 0].forEach((ph, i) => {
+    const up = i % 2 ? -1 : 0;
+    FRAMES.azhul['walk' + i] = (G) => azhul(G, {
+      hip: [0, -50 + up], sh: [2, -88 + up], head: [5, -101 + up],
+      legs: [[[-5 - ph * 4, -27], [-8 - ph * 8, -4]], [[7 + ph * 4, -27], [8 + ph * 8, -4]]],
+      hand: [18, -48 + up], sw: 0.72, cape: ph * 2,
+    });
+  });
+  Object.assign(FRAMES.azhul, {
+    comboWind: (G) => azhul(G, { hip: [-1, -49], sh: [-2, -89], head: [2, -102], hand: [-8, -100], sw: -2.3, cape: 2,
+      legs: [[[-8, -27], [-13, -4]], [[8, -27], [12, -4]]] }),
+    combo: (G) => azhul(G, { hip: [3, -47], sh: [10, -84], head: [15, -96], hand: [34, -60], sw: 0.15, cape: -4,
+      legs: [[[-6, -26], [-14, -4]], [[12, -27], [17, -4]]] }),
+    thrustWind: (G) => azhul(G, { hip: [-2, -32], sh: [4, -70], head: [8, -83], hand: [20, -42], sw: Math.PI / 2, len: 41, kneel: true,
+      legs: [[[-10, -4], [-24, -4]], [[10, -30], [11, -4]]] }),
+    leapWind: (G) => azhul(G, { hip: [-2, -40], sh: [-1, -78], head: [3, -91], hand: [-6, -90], sw: -2.0,
+      legs: [[[-10, -22], [-12, -4]], [[9, -24], [11, -4]]] }),
+    leap: (G) => azhul(G, { hip: [0, -52], sh: [4, -90], head: [8, -103], hand: [14, -102], sw: -1.0, capeUp: true, cape: -8, noCrow: true,
+      legs: [[[-6, -36], [-12, -26]], [[10, -38], [8, -28]]] }),
+    scytheWind: (G) => azhul(G, { hip: [-2, -46], sh: [-5, -84], head: [-1, -97], hand: [-20, -38], sw: 2.75, cape: 3,
+      legs: [[[-9, -26], [-15, -4]], [[8, -26], [13, -4]]] }),
+    scythe: (G) => azhul(G, { hip: [4, -42], sh: [14, -76], head: [20, -88], hand: [38, -20], sw: 0.06, cape: -6,
+      legs: [[[-6, -22], [-18, -4]], [[14, -24], [20, -4]]] }),
+    recover: (G) => azhul(G, { hip: [-2, -50], sh: [-6, -87], head: [-5, -100], hand: [16, -44], sw: 0.8, cape: 4,
+      legs: [[[-8, -27], [-12, -4]], [[6, -27], [8, -4]]] }),
+    collapse: (G) => azhul(G, { hip: [-2, -30], sh: [6, -64], head: [12, -70], hand: [18, -26], sw: 0.3, len: 58, kneel: true, dim: true, noCrow: true,
+      legs: [[[-10, -4], [-24, -4]], [[10, -28], [12, -4]]] }),
+    rise: (G) => azhul(G, { hip: [0, -51], sh: [2, -90], head: [5, -103], hand: [20, -60], sw: 1.35, cape: 1, noCrow: true }),
+    dead: (G) => azhulDead(G),
+  });
+
+  // Seele (Ankerpunkt = Schädelmitte; liegend: Boden)
+  function azSeele(G, ph) {
+    polyFill(G, [[-3, -4], [-3, 4], [-11, 3 + ph], [-17, 5 - ph], [-15, 1], [-21, -1 - ph], [-13, -3], [-17, -6 + ph]], ['S', 's', 'o'], { outline: false });
+    blob(G, 0, 0, 6, 6.5, ['E', 'S', 's']);
+    for (const ex of [1, 4]) { G.set(ex, -1, 'o'); G.set(ex, 0, 'o'); G.set(ex - 1, -1, 'o'); }
+    for (let i = -2; i <= 3; i++) G.set(i + 1, 4, i % 2 ? 'o' : 'E');
+  }
+  FRAMES.azhulsoul = {
+    fly0: (G) => azSeele(G, 0),
+    fly1: (G) => azSeele(G, 2),
+    down: (G) => {
+      polyFill(G, [[-17, -1], [16, -2], [18, -7], [8, -10], [-10, -7], [-18, -4]], ['S', 's', 'o'], { outline: false });
+      blob(G, 14, -7, 4.5, 4.5, ['E', 'S', 's']);
+      G.set(15, -8, 'o'); G.set(17, -8, 'o');
+    },
+  };
+
+  /* ---------------- Der Rattenkönig (Fußpunkt = Boden, schaut nach rechts) ----------------
+     Ein aufragender Berg aus Dutzenden Ratten (~78 × 86 px), verknotete Schwänze, zwei Arme aus
+     Rattenleibern mit Knochenkrallen, eine geborstene Pestdoktormaske als Gesicht, darüber eine
+     Knochenkrone. Drei feste Größen (Suffix '', M, S) statt Skalierung; Phase 2: Variante wrath. */
+  PAL.ratking = {
+    k: '#0a0806',
+    F: '#86745a', f: '#5e4e3c', g: '#3a3028',          // braune Ratten
+    G: '#8e8676', j: '#625c52', J: '#3e3a34',          // graue Ratten
+    b: '#2e2620', d: '#1e1814', D: '#110d0a',          // Knoten
+    t: '#d0948a', T: '#8a5a54', p: '#e0a49a',          // Schwänze, Ohren
+    e: '#c8ff4a', E: '#f4ffc0',                         // Augen
+    M: '#dccca4', m: '#a8987a', n: '#6a5c44', x: '#4a3a26',   // Pestmaske, Risse
+    L: '#2a3a14',                                       // Augengläser
+    W: '#ece4cc', w: '#bcb296', v: '#7a7058',           // Knochen, Zähne, Krallen
+    o: '#1a0806',                                       // Maul
+  };
+  PAL.ratkingrat = PAL.ratking;
+  VARIANTS.ratking = { wrath: { e: '#f4ff6a', E: '#ffffff', x: '#c8ff4a', L: '#6a8a1a', o: '#3a4a08', T: '#b85a4a' } };
+  Object.assign(GRID, { ratking: [220, 160, 104, 140], ratkingrat: [40, 30, 20, 20] });
+  const RK_FUR = [['F', 'f', 'g'], ['G', 'j', 'J'], ['f', 'g', 'D']];
+  const rkHash = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+
+  // eine Ratte: face = Blickrichtung, s = Größe, ramp = Fell, o.tw = Schwanzschlag, o.dim = Augen erloschen
+  function rkRatte(G, x, y, face, s, ramp, o = {}) {
+    const tw = o.tw || 0;
+    crack(G, [[x - face * 4 * s, y + 1], [x - face * 8 * s, y + 1 + tw], [x - face * 11 * s, y - 1 + tw]], o.tail || 't', null);
+    blob(G, x, y, 4.2 * s, 2.6 * s, ramp);
+    blob(G, x + face * 4 * s, y - 0.6 * s, 2.3 * s, 1.9 * s, ramp);
+    G.set(x + face * 6.5 * s, y - 0.2 * s, 'k');
+    G.set(x + face * 3.2 * s, y - 2.6 * s, 'p');
+    G.set(x + face * 4.6 * s, y - 1.2 * s, o.dim ? 'k' : 'e');
+  }
+
+  function rkArm(G, sh, claw, k, back) {
+    const ramp = back ? ['f', 'g', 'D'] : ['F', 'f', 'g'];
+    const el = [lerp(sh[0], claw[0], 0.5), lerp(sh[1], claw[1], 0.5) - 4 * k];
+    chain(G, [[sh, el, 6.5 * k, ramp], [el, claw, 5 * k, ramp]]);
+    const face = claw[0] >= sh[0] ? 1 : -1;
+    for (const q of [0.2, 0.45, 0.72]) { const p = q < 0.5 ? az2(sh, el, q * 2) : az2(el, claw, (q - 0.5) * 2); rkRatte(G, p[0], p[1] - 3 * k, face, 1.05 * k, back ? RK_FUR[2] : RK_FUR[q < 0.5 ? 1 : 0], { dim: back, tail: 'T' }); }
+    const ang = Math.atan2(claw[1] - el[1], claw[0] - el[0]);
+    for (let i = -1; i <= 1; i++) {
+      const a = ang + i * 0.45, s = Math.sin(a), c = Math.cos(a);
+      tri(G, [claw[0] - s * 1.5, claw[1] + c * 1.5], [claw[0] + s * 1.5, claw[1] - c * 1.5], [claw[0] + c * 10 * k, claw[1] + s * 10 * k], back ? 'w' : 'W');
+    }
+  }
+
+  // Pestmaske, Mitte (cx, cy), gedreht um rot; o.dead = Gläser erloschen
+  function rkMaske(G, cx, cy, k, rot, o = {}) {
+    const T = (x, y) => { const p = rotP([x * k, y * k], rot); return [cx + p[0], cy + p[1]]; };
+    polyFill(G, [T(4, -5), T(31, 7), T(29, 10), T(4, 8)], ['M', 'm', 'n']);
+    crack(G, [T(7, 1), T(29, 8)], 'n', null);
+    blob(G, ...T(0, 0), 10 * k, 10 * k, ['M', 'm', 'n']);
+    crack(G, [T(-7, -6), T(-3, -1), T(-5, 4), T(-2, 8)], 'x', null);
+    crack(G, [T(12, -3), T(17, 2), T(15, 5)], 'x', null);
+    for (const [ex, ey, r] of [[-3, -2, 3.3], [5, -3, 2.9]]) {
+      const p = T(ex, ey);
+      blob(G, p[0], p[1], r * k, r * k, ['L', 'L', 'L']);
+      G.set(p[0], p[1], o.dead ? 'L' : 'E'); G.set(p[0] + 1, p[1], o.dead ? 'L' : 'e'); G.set(p[0], p[1] + 1, o.dead ? 'L' : 'e');
+    }
+  }
+
+  // aufgerissenes Maul unter dem Schnabel (q = wie weit offen)
+  function rkMaul(G, cx, cy, k, q) {
+    const T = (x, y) => [cx + x * k, cy + y * k];
+    polyFill(G, [T(-9, 8), T(16, 9), T(13, 12 + 9 * q), T(-7, 11 + 7 * q)], ['o', 'o', 'o'], { flat: true });
+    for (let i = 0; i < 6; i++) {
+      const a = T(-6 + i * 4, 9.5), b = T(-5 + i * 4, 10.5 + 7 * q);
+      G.set(a[0], a[1], 'W'); G.set(a[0], a[1] + 1, 'W'); G.set(a[0], a[1] + 2, 'w');
+      if (q > 0.4) { G.set(b[0], b[1], 'W'); G.set(b[0], b[1] - 1, 'w'); }
+    }
+  }
+
+  function rkKrone(G, cx, cy, k, rot) {
+    const T = (x, y) => { const p = rotP([x * k, y * k], rot); return [cx + p[0], cy + p[1]]; };
+    polyFill(G, [T(-13, 0), T(13, 0), T(12, 4), T(-12, 4)], ['W', 'w', 'v']);
+    const hs = [8, 13, 18, 13, 8];
+    for (let i = 0; i < 5; i++) { const x = -10 + i * 5; tri(G, T(x - 2, 0.5), T(x + 2, 0.5), T(x + (i - 2) * 0.8, -hs[i]), i % 2 ? 'w' : 'W'); }
+    for (const x of [-8, 0, 8]) { const p = T(x, 2); G.set(p[0], p[1], 'k'); G.set(p[0] + 1, p[1], 'k'); }
+  }
+
+  // Umriss des Knotens: breit am Boden, buckelig nach oben (Anteile von W/H); ln neigt ihn nach vorn
+  const RK_HULL = [[-1, 0], [1, 0], [0.97, -0.32], [0.78, -0.62], [0.46, -0.86], [0.08, -0.98], [-0.36, -0.93], [-0.74, -0.7], [-0.96, -0.38]];
+  const rkHull = (W, H, ln) => RK_HULL.map(([x, y]) => [x * W - ln * y, y * H]);
+  function rkInside(pts, x, y) {
+    let c = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  // Ratten innen (zufällig im Umriss) und am Rand (halb überstehend, buckelige Silhouette)
+  function rkFuellung(hull, n, rim, box) {
+    const out = [];
+    for (let i = 0; out.length < n && i < n * 6; i++) {
+      const x = box[0] + rkHash(i, 1) * (box[2] - box[0]), y = box[1] + rkHash(i, 2) * (box[3] - box[1]);
+      if (rkInside(hull, x, y)) out.push({ x, y, i, rim: false });
+    }
+    const edges = hull.slice(1).map((p, i) => [p, hull[(i + 2) % hull.length]]).filter(([a, b]) => a[1] < -1 || b[1] < -1);
+    const len = edges.reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+    for (let r = 0; r < rim; r++) {
+      let d = ((r + 0.5) / rim) * len;
+      for (const [a, b] of edges) {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (d > l) { d -= l; continue; }
+        out.push({ x: lerp(a[0], b[0], d / l), y: Math.min(-3, lerp(a[1], b[1], d / l)), i: n + r, rim: true });
+        break;
+      }
+    }
+    return out;
+  }
+  function rkSchwarm(G, list, k, o) {
+    list.sort((p, q) => p.y - q.y);
+    const sh = o.ph ? 1 : 0, s = 1.15 + 0.35 * k;
+    for (const r of list) {
+      const face = r.rim ? (r.x >= (o.cx || 0) ? 1 : -1) * (rkHash(r.i, 4) < 0.25 ? -1 : 1) : rkHash(r.i, 3) < 0.5 ? 1 : -1;
+      rkRatte(G, r.x + (r.i % 2 ? sh : -sh), r.y, face, s * (r.rim ? 1 : 0.9 + 0.2 * rkHash(r.i, 5)), RK_FUR[r.i % 3], { dim: o.dead, tw: ((r.i + sh) % 3) - 1, tail: r.rim ? 't' : 'T' });
+    }
+  }
+
+  /** o: { ph, lean, tall, wide, mouth, claw/bclaw ([x, y] als Anteil von W/H), dead } */
+  function ratKing(G, o, k) {
+    const W = 39 * k * (o.wide || 1), H = 86 * k * (o.tall || 1), ln = (o.lean || 0) * k;
+    for (let i = 0; i < 9; i++) {
+      const x0 = (i - 4) * W * 0.2;
+      crack(G, [[x0, -2], [x0 + (i % 2 ? 4 : -4) * k, 0], [x0 + ((i % 3) - 1) * 8 * k, -1], [x0 + (i % 2 ? -3 : 3) * k, -2]], i % 2 ? 't' : 'T', null);
+    }
+    const bc = o.bclaw || [-0.95, -0.15], fc = o.claw || [0.9, -0.18];
+    rkArm(G, [-W * 0.62 + ln * 0.5, -H * 0.58], [W * bc[0] + ln * 0.3, H * bc[1]], k, true);
+    const hull = rkHull(W * 0.86, H * (o.dead ? 0.8 : 0.84), ln);
+    polyFill(G, hull, ['b', 'd', 'D']);
+    rkSchwarm(G, rkFuellung(hull, Math.round(46 * k * k * (o.wide || 1) * (o.tall || 1)), Math.round(15 * k), [-W, -H * 0.84, W + Math.abs(ln), 0]), k, { ph: o.ph, dead: o.dead, cx: ln * 0.4 });
+    rkArm(G, [W * 0.58 + ln * 0.5, -H * 0.58], [W * fc[0] + ln, H * fc[1]], k, false);
+    if (o.dead) {
+      rkMaske(G, W * 0.78, -10 * k, k, 0.45, { dead: true });
+      rkKrone(G, -W * 0.8, -4 * k, k * 0.9, -1.2);
+      groundClip(G);
+      return;
+    }
+    const mx = W * 0.44 + ln, my = -H * 0.68;
+    if (o.mouth) rkMaul(G, mx, my, k, o.mouth);
+    rkMaske(G, mx, my, k, 0, o);
+    rkKrone(G, ln * 0.7 - W * 0.04, -H * 0.85, k, 0);
+    groundClip(G);
+  }
+
+  // Wälzen: eine Kugel aus Ratten, Maske und Krone drehen mit (i = Viertelumdrehung)
+  function ratKingRoll(G, k, i) {
+    const R = 36 * k, cy = -R - 1, rot = i * Math.PI / 2;
+    for (let j = 0; j < 7; j++) {
+      const a = rot + j * 0.9 + 0.3, p0 = [Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9], p1 = [Math.cos(a + 0.25) * (R + 8 * k), cy + Math.sin(a + 0.25) * (R + 8 * k)];
+      crack(G, [p0, p1], 't', null);
+    }
+    const hull = [];
+    for (let a = 0; a < 16; a++) hull.push([Math.cos(a * Math.PI / 8) * R * 0.9, cy + Math.sin(a * Math.PI / 8) * R * 0.9]);
+    polyFill(G, hull, ['b', 'd', 'D']);
+    const list = rkFuellung(hull, Math.round(40 * k * k), Math.round(16 * k), [-R, cy - R, R, cy + R]).map((r) => {
+      const p = rotP([r.x, r.y - cy], rot);
+      return { ...r, x: p[0], y: Math.min(-3, cy + p[1]) };
+    });
+    rkSchwarm(G, list, k, {});
+    const m = rotP([R * 0.42, -R * 0.12], rot), c = rotP([-R * 0.05, -R * 0.78], rot);
+    rkMaske(G, m[0], cy + m[1], k * 0.9, rot);
+    rkKrone(G, c[0], cy + c[1], k * 0.85, rot);
+    groundClip(G);
+  }
+
+  FRAMES.ratking = {};
+  for (const [sfx, k] of [['', 1], ['M', 0.85], ['S', 0.75]]) {
+    const P = (o) => (G) => ratKing(G, o, k);
+    Object.assign(FRAMES.ratking, {
+      ['walk0' + sfx]: P({}),
+      ['walk1' + sfx]: P({ ph: 1, claw: [0.88, -0.24], bclaw: [-0.92, -0.1] }),
+      ['biteWind' + sfx]: P({ lean: -4, tall: 1.04, mouth: 0.3, claw: [0.7, -0.8], bclaw: [-0.8, -0.72] }),
+      ['bite' + sfx]: P({ lean: 8, mouth: 1, claw: [1.3, -0.42], bclaw: [-0.35, -0.4] }),
+      ['carpetWind' + sfx]: P({ tall: 1.15, wide: 0.92, mouth: 0.7, claw: [0.9, -1.02], bclaw: [-0.95, -0.96] }),
+      ['rollWind' + sfx]: P({ tall: 0.82, wide: 1.06, lean: 3, claw: [0.92, -0.1], bclaw: [-0.92, -0.1] }),
+      ['recover' + sfx]: P({ lean: -3, tall: 0.95, claw: [0.75, -0.12], bclaw: [-0.85, -0.1] }),
+      ['dead' + sfx]: P({ tall: 0.42, wide: 1.1, dead: true, claw: [1.05, -0.05], bclaw: [-1.05, -0.05] }),
+    });
+    for (let i = 0; i < 4; i++) FRAMES.ratking['roll' + i + sfx] = (G) => ratKingRoll(G, k, i);
+  }
+
+  // einzelne Ratte (abgeschlagen, Rattenteppich, Rattenflut); Fußpunkt = Boden
+  function rkLaeufer(G, ramp, ph, air) {
+    if (air) { rkRatte(G, 0, -5, 1, 1.25, ramp, { tw: -2 }); for (const [x, y] of [[-3, -1], [-1, -2], [2, -2], [4, -1]]) G.set(x, y, 'g'); return; }
+    for (const [x, y] of ph ? [[-4, 0], [-1, -1], [2, 0], [4, -1]] : [[-3, -1], [-1, 0], [3, -1], [5, 0]]) G.set(x, y, 'g');
+    rkRatte(G, 0, -3, 1, 1.25, ramp, { tw: ph ? 1 : -1 });
+  }
+  FRAMES.ratkingrat = {
+    crawl0: (G) => rkLaeufer(G, RK_FUR[0], 0),
+    crawl1: (G) => rkLaeufer(G, RK_FUR[0], 1),
+    grey0: (G) => rkLaeufer(G, RK_FUR[1], 0),
+    grey1: (G) => rkLaeufer(G, RK_FUR[1], 1),
+    air: (G) => rkLaeufer(G, RK_FUR[0], 0, true),
+  };
+
   /* ---------------- Baal: Thron, sitzend, Krieger, wahre Gestalt, Faust ---------------- */
   PAL.baal = {
     k: '#0a0204', A: '#d0482e', S: '#a8301e', s: '#7a1a14', t: '#4e0c0a', T: '#2a0404',

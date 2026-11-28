@@ -45,15 +45,14 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen.
     'changelog.entries': [
       ['SHATTERED REALMS', [
+        ['0.9.2', 'Gruft und Knoten', [
+          'Azhul und der Rattenkönig in neuer Gestalt: gut ein Drittel größer, mit weiterer Reichweite.',
+          'In Phase 2 lodern Seelenfeuer und Pestmaske giftig auf.',
+        ]],
         ['0.9.1', 'Krähen und Pest', [
-          'Zwei neue Reiche hinter den Toren: der Krähenfriedhof und das Pestdorf, mit acht neuen Bestien.',
-          'Azhul, der Gruftkönig: Tritt den Sargdeckel zu, bevor seine Seele einen neuen Leib findet.',
-          'Der Rattenkönig: Abgeschlagene Ratten heilen ihn – zerquetsch sie mit dem Erdspalter.',
-          'Neuer Zustand Fäulnis halbiert jede Heilung; am Scheiterhaufen brennt sie aus.',
+          'Zwei neue Reiche hinter den Toren: der Krähenfriedhof und das Pestdorf, mit Azhul und dem Rattenkönig.',
         ]],
-        ['0.9.0', 'Zerbrochene Reiche', [
-          'Nach jedem Boss zwei Tore: Du wählst, welches Reich als nächstes kommt – in Baals Traum lügt eines.',
-        ]],
+        ['0.9.0', 'Zerbrochene Reiche', []],
       ]],
       ['BLOOD & CLAW', [
         ['0.8.1', 'Rhazka, die Krallenbestie', [
@@ -1434,15 +1433,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SHATTERED REALMS', [
+        ['0.9.2', 'Crypt and Knot', [
+          'Azhul and the Rat King take on new shapes: a good third larger, with a longer reach.',
+          'In phase 2 their soulfire and plague mask flare with venom.',
+        ]],
         ['0.9.1', 'Crows and Plague', [
-          'Two new realms behind the gates: the Crowgraves and Blightholm, with eight new beasts.',
-          'Azhul, the Crypt King: kick the coffin lid shut before his soul finds new flesh.',
-          'The Rat King: rats knocked loose heal him – crush them with the Earthsplitter.',
-          'A new affliction, blight, halves all healing; a pyre burns it away.',
+          'Two new realms behind the gates: the Crowgraves and Blightholm, with Azhul and the Rat King.',
         ]],
-        ['0.9.0', 'Shattered Realms', [
-          'Two gates after every boss: you choose which realm comes next – in Baal’s Dream, one of them lies.',
-        ]],
+        ['0.9.0', 'Shattered Realms', []],
       ]],
       ['BLOOD & CLAW', [
         ['0.8.1', 'Rhazka, the Clawbeast', [

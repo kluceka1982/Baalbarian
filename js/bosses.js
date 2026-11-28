@@ -1237,7 +1237,7 @@ const BOSS_DEFS = {
       if (!b.seq) { b.act = 'walk'; b.at = b.cd(0.6); }
       azhulBell(g, b);
     },
-    bbox: (b) => ({ x: Math.min(b.x, ...b.coffins.map((c) => c.x)) - 110, y: GROUND_Y - 250, w: Math.max(b.x, ...b.coffins.map((c) => c.x)) - Math.min(b.x, ...b.coffins.map((c) => c.x)) + 220, h: 260 }),
+    bbox: (b) => ({ x: Math.min(b.x, ...b.coffins.map((c) => c.x)) - 170, y: GROUND_Y - 330, w: Math.max(b.x, ...b.coffins.map((c) => c.x)) - Math.min(b.x, ...b.coffins.map((c) => c.x)) + 340, h: 340 }),
     target: () => null,
     parts(b) {
       const out = [];
@@ -1295,7 +1295,7 @@ const BOSS_DEFS = {
         }
         case 'combo': {
           b.vx *= 0.85;
-          const r = 150, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 140, w: r, h: 140 };
+          const r = AZHUL.comboR, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 180, w: r, h: 180 };
           if (!b.hitDone && aabb(box, p.hurtbox())) {
             b.hitDone = true;
             const red = b.cN === 2;
@@ -1382,7 +1382,7 @@ const BOSS_DEFS = {
     },
     bbox: (b) => {
       const xs = b.kings.map((k) => k.x);
-      return { x: Math.min(...xs) - 120, y: GROUND_Y - 200, w: Math.max(...xs) - Math.min(...xs) + 240, h: 210 };
+      return { x: Math.min(...xs) - 170, y: GROUND_Y - 260, w: Math.max(...xs) - Math.min(...xs) + 340, h: 270 };
     },
     target: () => null,
     parts(b) {
@@ -1580,9 +1580,9 @@ function bossHeal(g, b, frac, x, y) {
    landR = Radius der Sprunglandung, scytheR = Reichweite des Sensenhiebs, bell = Totenglocke ruft nach (s),
    shut = so lange bleibt ein Deckel zu, wenn Azhul erwacht ist (s) */
 const AZHUL = {
-  w: 64, h: 150, speed: 80, coffins: [-330, 0, 330], coffinW: 66, coffinH: 76,
+  w: 84, h: 200, speed: 80, coffins: [-330, 0, 330], coffinW: 82, coffinH: 96,
   soulAt: [0.75, 0.5, 0.25], fly: 2.0, fly2: 1.4, downT: 3, downMul: 2, riseT: 0.9, heal: 0.1,
-  handWarn: 1.0, hold: 0.5, leapT: 0.7, landR: 80, scytheR: 240, bell: 15, shut: 4,
+  handWarn: 1.0, hold: 0.5, leapT: 0.7, landR: 100, scytheR: 270, bell: 15, shut: 4, comboR: 185,
 };
 
 // Heilung des Bosses (Seele im offenen Sarg, Ratten): höchstens bis zur letzten Phasengrenze
@@ -1695,7 +1695,7 @@ function azhulBell(g, b) {
    (Erdspalter), joinT = so lange getrennt, bis sich beide wieder vereinen (s), fall = unter diesem Anteil seiner Hälfte
    bricht ein König zusammen, joinHeal = Heilung beim Vereinen, rollV = Tempo des Wälzens */
 const RATKING = {
-  w: 120, h: 130, speed: 70, crawl: 46, heal: 0.01, max: 60, smashRage: 3,
+  w: 156, h: 172, speed: 70, crawl: 46, heal: 0.01, max: 60, smashRage: 3,
   joinT: 10, fall: 0.1, joinHeal: 0.1, rollV: 420,
 };
 

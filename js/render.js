@@ -349,7 +349,7 @@ const Render = (() => {
     if (id === 'cave') { fake.x = 960; fake.facing = -1; }
     const bb = fake.D.bbox(fake);
     const box0 = id === 'hell' ? { x: 760, y: GROUND_Y - 470, w: 400, h: 480 } : id === 'swamp' ? { x: 600, y: GROUND_Y - 360, w: 720, h: 380 }
-      : id === 'graveyard' ? { x: fake.x - 110, y: GROUND_Y - 200, w: 220, h: 210 } : bb;
+      : id === 'graveyard' ? { x: fake.x - 150, y: GROUND_Y - 270, w: 300, h: 280 } : bb;
     const s = 150 / Math.max(box0.w, box0.h);           // Zielgröße ca. 150 Einheiten
     const w = Math.ceil(box0.w * s / 2) + 4, h = Math.ceil(box0.h * s / 2) + 4;
     const P = mkCanvas(w, h, true);
@@ -2092,6 +2092,13 @@ const Render = (() => {
       switch (h.kind) {
         case 'wave': {        // Wurzelwelle: Erdbrocken, die aus dem Boden brechen
           if (warnOnly || h.delay > 0) break;
+          if (h.rats && Sprites.has('ratkingrat', 'crawl0')) {   // Rattenteppich des Rattenkönigs (Sprites)
+            for (let i = 0; i < 11; i++) {
+              const x = h.x - h.dir * (i % 6) * 16, y = GROUND_Y - Math.floor(i / 6) * 8;
+              drawSpriteAt(c, Sprites.get('ratkingrat', (i % 3 ? 'crawl' : 'grey') + (Math.floor(t * 14 + i) % 2), { flip: h.dir < 0 }), x, y);
+            }
+            break;
+          }
           if (h.rats) {        // Rattenteppich des Rattenkönigs: ein Pulk Ratten am Boden
             for (let i = 0; i < 9; i++) {
               const x = h.x - h.dir * (i % 5) * 9, y = GROUND_Y - 4 - Math.floor(i / 5) * 6 - (Math.floor(t * 14 + i) % 2) * 2;
@@ -2136,6 +2143,13 @@ const Render = (() => {
           }
           if (warnOnly) break;
           const band = INCIDENT.rattide.band;
+          if (Sprites.has('ratkingrat', 'crawl0')) {
+            for (let i = 0; i < 22; i++) {
+              const x = h.x - h.dir * ((i * 37) % band), y = GROUND_Y - ((i * 13) % 3) * 6;
+              drawSpriteAt(c, Sprites.get('ratkingrat', (i % 3 ? 'crawl' : 'grey') + (Math.floor(t * 16 + i) % 2), { flip: h.dir < 0 }), x, y);
+            }
+            break;
+          }
           for (let i = 0; i < 22; i++) {
             const x = h.x - h.dir * ((i * 37) % band), y = GROUND_Y - 4 - ((i * 13) % 3) * 4 - (Math.floor(t * 16 + i) % 2) * 2;
             box(c, snap(x - 6), snap(y - 4), 12, 6, i % 3 ? '#4a3e32' : '#5a4a3a');
@@ -2782,7 +2796,7 @@ const Render = (() => {
     let sx = null, sy = 0, rx = 40;
     if (b.id === 'cave' && b.act === 'stunned') { sx = b.x; sy = GROUND_Y - VHAROG.h + 30; }
     else if (b.id === 'graveyard' && b.seq && b.seq.stage === 'down') { sx = b.seq.x; sy = GROUND_Y - 50; }
-    else if (b.id === 'blight') for (const k of b.kings) if (k.act === 'recover' && k.at > 0.8) stars(c, k.x, GROUND_Y - RATKING.h * k.k - 20, 34, t);
+    else if (b.id === 'blight') { for (const k of b.kings) if (k.act === 'recover' && k.at > 0.8) stars(c, k.x, GROUND_Y - RATKING.h * k.k - 20, 34, t); }
     else if (b.id === 'forest' && b.act === 'stuck') { sx = b.x; sy = b.y - 70; }
     else if (b.id === 'hell' && (b.act === 'stagger' || b.act === 'stunned')) { sx = b.form === 'warrior' ? b.x : 960; sy = b.form === 'warrior' ? GROUND_Y - BAAL.h - 20 : baalHeartY(b) - 80; rx = 50; }
     if (b.id === 'swamp') for (const h of hydraAll(b)) if (h.alive && h.s === 'stuck') stars(c, h.x, h.y - 46, 30, t);

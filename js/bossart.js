@@ -929,7 +929,7 @@ function makeBossArt(H) {
     c.save();
     if (rise > 0) { c.beginPath(); c.rect(b.x - 200, G - 400, 400, 400); c.clip(); }
     c.translate(b.x + shakeOf(b), G + (b.y || 0) + sink);
-    c.scale(b.facing, 1);
+    c.scale(b.facing * AZHUL.h / 150, AZHUL.h / 150);      // gezeichnet für 150 Einheiten Höhe
     if (b.dead) c.rotate(Math.min(1.2, b.dieT * 0.8) * -0.8);
     else if (fall > 0) c.rotate(-0.4 * fall);
     const a = b.seqStun ? 'recover' : b.act;
@@ -1019,8 +1019,16 @@ function makeBossArt(H) {
   // die Seele: im Flug ein glimmender Schädel mit Schweif, nach dem Abprall ein liegender Schemen
   function azhulFront(c, b, t) {
     const s = b.seq;
-    if (!s || b.dead) return;
-    if (s.stage === 'fly') {
+    if (!s || b.dead) { azhulEyes(c, b, t); return; }
+    const soul = Sprites.has('azhulsoul', 'fly0');
+    if (s.stage === 'fly' && soul) {
+      const tx = s.fake >= 0 && b.coffins[s.fake].glow ? b.coffins[s.fake].x : b.coffins[s.tgt].x;
+      glow(c, L().spiritGlow, s.x, s.y, 140, 140, 0.9);
+      spr(c, Sprites.get('azhulsoul', 'fly' + (Math.floor(t * 10) % 2), { flip: tx < s.x }), s.x, s.y, null);
+    } else if (s.stage === 'down' && soul) {
+      glow(c, L().spiritGlow, s.x, G - 20, 160, 70, 0.5 + 0.2 * Math.sin(t * 6));
+      spr(c, Sprites.get('azhulsoul', 'down', { flip: s.x > (Arena.l + Arena.r) / 2 }), s.x, G, null);
+    } else if (s.stage === 'fly') {
       glow(c, L().spiritGlow, s.x, s.y, 120, 120, 0.9);
       oval(c, AZ.soul, s.x, s.y, 12, 13);
       oval(c, AZ.soulLt, s.x + 2, s.y - 2, 8, 8);
@@ -1034,7 +1042,7 @@ function makeBossArt(H) {
       c.restore();
     } else if (s.stage === 'fall') {
       glow(c, L().spiritGlow, b.x, G - 110, 120, 120, (1 - s.t / 0.55) * 0.8);
-    }
+    } else azhulEyes(c, b, t);
   }
 
   /* =========================================================
@@ -1095,8 +1103,80 @@ function makeBossArt(H) {
   // abgeschlagene Ratten am Boden: kriechen zum König zurück
   function ratKingFront(c, b, t) {
     if (b.dead) return;
-    b.rats.forEach((r, i) => ratDot(c, r.x, r.air ? r.y - 4 : G - 4, 1, RK.fur[i % 4], r.face || 1, t, i));
+    if (Sprites.has('ratkingrat', 'crawl0')) {
+      b.rats.forEach((r, i) => spr(c, Sprites.get('ratkingrat', r.air ? 'air' : (i % 2 ? 'grey' : 'crawl') + (Math.floor(t * 10 + i) % 2), { flip: (r.face || 1) < 0 }), r.x, r.air ? r.y : G, null));
+      ratKingEyes(c, b, t);
+    } else b.rats.forEach((r, i) => ratDot(c, r.x, r.air ? r.y - 4 : G - 4, 1, RK.fur[i % 4], r.face || 1, t, i));
   }
+
+  /* ---- Azhul und der Rattenkönig als Sprites (azhul.png, azhulsoul.png, ratking.png, ratkingrat.png) ----
+     Fußpunkt = Boden; Phase 2 nimmt die Wut-Fassung (…-wrath.png). Fehlt ein Bogen, gilt die Code-Zeichnung. */
+  const azhulReady = () => Sprites.has('azhul', 'walk0');
+  // Kopfmitte je Bild in Bildpixeln (aus tools/sprite-generator.js), für das Glimmen der Augen
+  const AZ_HEAD = { walk0: [5, -101], walk1: [5, -102], walk2: [5, -101], walk3: [5, -102], comboWind: [2, -102], combo: [15, -96],
+    thrustWind: [8, -83], leapWind: [3, -91], leap: [8, -103], scytheWind: [-1, -97], scythe: [20, -88], recover: [-5, -100], rise: [5, -103] };
+  function azhulFrame(b) {
+    if (b.dead) return 'dead';
+    const s = b.seq;
+    if (s && s.stage === 'fall') return 'collapse';
+    if (s && s.stage === 'rise') return 'rise';
+    if (b.seqStun) return 'recover';
+    switch (b.act) {
+      case 'comboWind': case 'combo': case 'thrustWind': case 'leapWind': case 'leap': case 'scytheWind': case 'scythe': return b.act;
+    }
+    return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 6) % 4) : 'walk0';
+  }
+  const azhulRise = (b) => (b.seq && b.seq.stage === 'rise' ? clamp(b.seq.t / AZHUL.riseT, 0, 1) : 0);
+  function azhulSprite(c, b, t) {
+    if (!azhulReady()) return false;
+    const s = b.seq;
+    if (s && (s.stage === 'fly' || s.stage === 'down')) return true;      // der Körper liegt verlassen – nur die Seele (front)
+    const sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : azhulRise(b) * 260;
+    const o = { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' };
+    clipGround(c, () => spr(c, Sprites.get('azhul', azhulFrame(b), o), b.x + shakeOf(b), G + (b.y || 0) + sink, b));
+    return true;
+  }
+  // glimmende Augenhöhlen unter der Krone (in Phase 2 heller)
+  function azhulEyes(c, b, t) {
+    if (!azhulReady() || b.dead) return;
+    const h = AZ_HEAD[azhulFrame(b)];
+    if (!h || azhulRise(b) > 0.5) return;
+    const x = b.x + shakeOf(b) + b.facing * (h[0] + 3) * 2, y = G + (b.y || 0) + (h[1] - 2) * 2 + azhulRise(b) * 260;
+    glow(c, L().spiritGlow, x, y, b.phase > 0 ? 70 : 50, b.phase > 0 ? 50 : 36, 0.55 + 0.25 * Math.sin(t * (b.phase > 0 ? 11 : 5)));
+  }
+  const azhulPortrait = () => (azhulReady() ? composePortrait([{ s: Sprites.get('azhul', 'walk0', { flip: true }), x: 0, y: 0 }], 0.75) : null);
+
+  const ratKingReady = () => Sprites.has('ratking', 'walk0');
+  const rkSize = (k) => (k >= 0.95 ? '' : k >= 0.8 ? 'M' : 'S');      // feste Größen statt Skalierung (Pixelraster)
+  function ratKingFrame(b, k) {
+    const sz = rkSize(k.k);
+    if (b.dead) return 'dead' + sz;
+    switch (k.act) {
+      case 'roll': return 'roll' + (((Math.floor((k.x * k.rollDir * 0.03) / (Math.PI / 2)) % 4) + 4) % 4) + sz;
+      case 'biteWind': case 'bite': case 'carpetWind': case 'rollWind': case 'recover': return k.act + sz;
+    }
+    return 'walk' + (k.vx ? Math.floor(k.walkT * 5) % 2 : 0) + sz;
+  }
+  function ratKingSprite(c, b, t) {
+    if (!ratKingReady()) return false;
+    const pal = b.phase > 0 ? 'wrath' : 'normal', sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0;
+    clipGround(c, () => {
+      for (const k of b.kings) spr(c, Sprites.get('ratking', ratKingFrame(b, k), { flip: k.facing < 0, white: b.flash > 0, pal }), k.x + shakeOf(b), G + sink, b);
+    });
+    return true;
+  }
+  // grüner Schein hinter den Gläsern der Pestmaske
+  const RK_POSE = { carpetWind: [1.15, 0], rollWind: [0.82, 3], biteWind: [1.04, -4], bite: [1, 8], recover: [0.95, -3] };
+  function ratKingEyes(c, b, t) {
+    if (!ratKingReady()) return;
+    for (const k of b.kings) {
+      if (k.act === 'roll') continue;
+      const [tall, lean] = RK_POSE[k.act] || [1, 0];
+      const x = k.x + k.facing * (39 * 0.44 + lean) * 2 * k.k, y = G - 86 * 0.68 * 2 * k.k * tall;
+      glow(c, L().venomGlow, x, y, 60 * k.k, 40 * k.k, (b.phase > 0 ? 0.6 : 0.4) + 0.2 * Math.sin(t * 6 + k.x));
+    }
+  }
+  const ratKingPortrait = () => (ratKingReady() ? composePortrait([{ s: Sprites.get('ratking', 'walk0', { flip: true }), x: 0, y: 0 }], 1) : null);
 
   /* ---------------- Verteiler ---------------- */
   const ART = {
@@ -1104,8 +1184,8 @@ function makeBossArt(H) {
     forest: { body: queenBody, back: queenBack, front: queenFront, sprite: queenSprite, portrait: queenPortrait },
     swamp: { body: hydraBody, front: hydraFront, over: hydraOver, portrait: hydraPortrait },
     cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait },
-    graveyard: { body: azhulBody, back: azhulBack, front: azhulFront },
-    blight: { body: ratKingBody, front: ratKingFront },
+    graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait },
+    blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait },
     hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };
 

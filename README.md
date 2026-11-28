@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.1**
+Aktuelle Version: **v0.9.2**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -216,8 +216,8 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 | Finsterwald | **Die Spinnenkönigin** | Hängt hoch oben am Faden, spuckt Gift und Netze. **Sprunghiebe** treffen ihren Leib – hoch oben nur aus dem Doppelsprung, leichter, wenn sie sich herablässt. | Eiersäcke (Spinnlinge), der Faden reißt: Sprünge quer durch die Arena (Schatten zeigt die Landestelle), danach steckt sie kurz fest – nur dann trifft man voll |
 | Totenmoor | **Die Moorhydra** – drei Köpfe | Die Köpfe holen aus und beißen zu. **Daneben gebissen** (oder perfekt geblockt) stecken sie im Morast fest und lassen sich abschlagen. | Der gekrönte Hauptkopf steigt auf; Nebenköpfe wachsen nach und halbieren seinen Schaden, solange sie leben. Giftatem über die halbe Arena |
 | Schwarze Stollen | **Vharog der Ausgezehrte** – ein hagerer Dämon | Knochenschild vorn – von vorn wirkungslos. Wer ihm zu nah kommt oder im Rücken klebt, wird **weggekreischt** (raubt Ausdauer, stößt weg; rot angekündigt, die Rolle entgeht ihm). Seinem **Ansturm** im letzten Moment ausweichen (überspringen oder durchrollen): Er kracht in die Wand und ist 3 s betäubt (Schaden ×1,5). | Stalaktiten bei jedem Aufprall, Goblins, jeder zweite Ansturm prallt ab und kommt sofort zurück, das Kreischen schmerzt, Krallenhiebe schicken Bodenwellen |
-| Krähenfriedhof | **Azhul, der Gruftkönig** – ein hünenhafter Leichenritter | Bei 75, 50 und 25 % fährt seine **Seele** aus und fliegt zu einem leuchtenden **Sarkophag** (gestrichelte Bahn). Ein **Tritt** (oder ein Erdspalter, der Reißwirbel) schlägt den Deckel zu: Die Seele prallt ab und liegt 3 s wehrlos (Schaden ×2). Erreicht sie einen offenen Sarg, steigt sie in einen neuen Leib und heilt 10 %. Dazu eine Zweihänder-Kombo (die dritte rot), Geisterhände aus dem Boden und ein Sprung auf dich. | Die Totenglocke ruft Grabhunde, die Seele fliegt schneller, zwei Särge leuchten – einer ist eine Finte. Ein **Sensenhieb** auf Kniehöhe (springen) |
-| Pestdorf | **Der Rattenkönig** – ein Knoten aus Hunderten Ratten | Jeder Treffer schlägt Ratten ab, die zu ihm **zurückkriechen** und je 1 % heilen. Der **Erdspalter** zerquetscht alle im Umkreis (+3 Wut je Ratte), der Erdriss entlang der Welle, Wirbel und Tritte erledigen sie, im Bannkreis kriechen sie nicht weiter. Dazu Rattenteppich (springen), Biss mit Fäulnis und Wälzen quer durch die Arena (durchrollen). | Er **reißt sich entzwei**: zwei kleinere Könige mit geteilter Leiste. Leben nach 10 s noch beide, vereinen sie sich und heilen 10 % – wer einen vorher fällt, kämpft danach nur gegen den anderen |
+| Krähenfriedhof | **Azhul, der Gruftkönig** – ein hünenhafter Leichenritter unter rostiger Zackenkrone, ein Rabe auf der Schulter | Bei 75, 50 und 25 % fährt seine **Seele** aus und fliegt zu einem leuchtenden **Sarkophag** (gestrichelte Bahn). Ein **Tritt** (oder ein Erdspalter, der Reißwirbel) schlägt den Deckel zu: Die Seele prallt ab und liegt 3 s wehrlos (Schaden ×2). Erreicht sie einen offenen Sarg, steigt sie in einen neuen Leib und heilt 10 %. Dazu eine Zweihänder-Kombo (die dritte rot), Geisterhände aus dem Boden und ein Sprung auf dich. | Die Totenglocke ruft Grabhunde, die Seele fliegt schneller, zwei Särge leuchten – einer ist eine Finte. Ein **Sensenhieb** auf Kniehöhe (springen) |
+| Pestdorf | **Der Rattenkönig** – ein buckliger Berg aus Hunderten Ratten unter Pestmaske und Knochenkrone | Jeder Treffer schlägt Ratten ab, die zu ihm **zurückkriechen** und je 1 % heilen. Der **Erdspalter** zerquetscht alle im Umkreis (+3 Wut je Ratte), der Erdriss entlang der Welle, Wirbel und Tritte erledigen sie, im Bannkreis kriechen sie nicht weiter. Dazu Rattenteppich (springen), Biss mit Fäulnis und Wälzen quer durch die Arena (durchrollen). | Er **reißt sich entzwei**: zwei kleinere Könige mit geteilter Leiste. Leben nach 10 s noch beide, vereinen sie sich und heilen 10 % – wer einen vorher fällt, kämpft danach nur gegen den anderen |
 | Höllengemäuer | **Baal, der Blutgott** – drei Phasen | Auf dem Thron: Höllenkugeln **zurücktreten**, Feuersäulen, Imps und Flammenbeschwörer. | Phase 2: Schwertduell – nur ein **perfekter Block** öffnet seine Deckung (sonst 25 % Schaden). Phase 3: die wahre Gestalt, Lava kriecht von den Rändern. Das Herz trifft nur ein **Doppelsprung-Hieb** – oder ein **Erdspalter** auf die festsitzende Faust lässt es herabsinken |
 
 **Erwachte Bosse (Hart und Albtraum).** Die zweite Phase beginnt schon bei 60 % Leben (Baal: 75 % und 40 %), das Banner heißt „PHASE 2 · ERWACHT“, und jeder Boss hat einen neuen Kniff:
@@ -509,6 +509,15 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.9.2 – Shattered Realms: Gruft und Knoten
+
+Die Herren der ersten beiden Zerbrochenen Reiche bekommen ihre wahre Gestalt.
+- **Azhul, der Gruftkönig**, als eigener Sprite-Bogen: ein Totenkönig von gut 250 Einheiten Höhe unter rostiger Zackenkrone, mit Dornen-Schulterstücken, aufgebrochenem Brustpanzer voller Seelenlicht, zerrissenem Umhang, schartigem Zweihänder und einem Raben auf der Schulter. Seine Seele fliegt als glimmender Schädel.
+- **Der Rattenkönig** als eigener Bogen: ein buckliger Berg aus Ratten mit Pestmaske, Knochenkrone und Armen aus Rattenleibern – in drei festen Größen für die Teilung. Abgeschlagene Ratten, Rattenteppich und Rattenflut laufen als Sprites.
+- **Größer und gefährlicher:** Beide Bosse sind etwa 1,3-mal so groß; Trefferzonen, Kombo- und Sensenreichweite, Sprunglandung und Särge wachsen mit.
+- **Wut-Fassung in Phase 2:** Seelenfeuer und Umhangsaum Azhuls glühen weißgrün, Augen und Maskenrisse des Rattenkönigs giftig gelb.
+- **Behoben:** Über der betäubten Spinnenkönigin und Baal kreisen wieder die Sterne.
 
 ### v0.9.1 – Shattered Realms: Krähen und Pest
 
@@ -883,7 +892,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.1**
+Current version: **v0.9.2**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1093,8 +1102,8 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 | Blackwood | **The Brood Queen** | Hangs high on her thread, spitting venom and webs. **Jumping strikes** reach her body – up high only from a double jump, more easily when she descends. | Egg sacs (spiderlings), the thread snaps: leaps across the arena (a shadow marks the landing spot), then she is briefly stuck – only then do blows land in full |
 | Deadmire | **The Mire Hydra** – three heads | The heads rear back and bite. When they **miss** (or are perfectly blocked) they stick in the mud and can be hacked off. | The crowned great head rises; lesser heads grow back and halve its damage while they live. Poison breath across half the arena |
 | Black Deeps | **Vharog the Withered** – a gaunt demon | A bone shield in front – useless to attack from the front. Crowd him or cling to his back and he **shrieks** you away (drains stamina, knocks you back; warned in red, a roll slips through it). Dodge his **charge** at the last moment (jump over or roll through): he smashes into the wall and is stunned for 3 s (damage ×1.5). | Stalactites with every crash, goblins, every second charge bounces off and comes straight back, the shriek wounds, claw slams send ground waves |
-| Crowgraves | **Azhul, the Crypt King** – a hulking corpse knight | At 75, 50 and 25% his **soul** flees and flies to a glowing **sarcophagus** (dashed path). A **kick** (or an Earthsplitter, the rending whirl) slams the lid: the soul bounces off and lies defenceless for 3 s (damage ×2). If it reaches an open coffin, it rises in new flesh and heals 10%. Plus a greatsword combo (the third one red), ghostly hands from the ground and a leap onto you. | The death bell calls gravehounds, the soul flies faster, two coffins glow – one is a feint. A **scythe sweep** at knee height (jump) |
-| Blightholm | **The Rat King** – a knot of hundreds of rats | Every hit knocks rats loose that **crawl back** and heal him 1% each. The **Earthsplitter** crushes all of them nearby (+3 fury per rat), the earth rift along its wave, whirls and kicks finish them, in a binding circle they stop crawling. Plus a rat carpet (jump), a bite with blight and a roll across the arena (roll through). | He **tears himself in two**: two smaller kings with a shared bar. If both still live after 10 s, they join and heal 10% – fell one first and only the other fights on |
+| Crowgraves | **Azhul, the Crypt King** – a hulking corpse knight beneath a rusted spiked crown, a raven on his shoulder | At 75, 50 and 25% his **soul** flees and flies to a glowing **sarcophagus** (dashed path). A **kick** (or an Earthsplitter, the rending whirl) slams the lid: the soul bounces off and lies defenceless for 3 s (damage ×2). If it reaches an open coffin, it rises in new flesh and heals 10%. Plus a greatsword combo (the third one red), ghostly hands from the ground and a leap onto you. | The death bell calls gravehounds, the soul flies faster, two coffins glow – one is a feint. A **scythe sweep** at knee height (jump) |
+| Blightholm | **The Rat King** – a hunched mound of hundreds of rats beneath a plague mask and a crown of bone | Every hit knocks rats loose that **crawl back** and heal him 1% each. The **Earthsplitter** crushes all of them nearby (+3 fury per rat), the earth rift along its wave, whirls and kicks finish them, in a binding circle they stop crawling. Plus a rat carpet (jump), a bite with blight and a roll across the arena (roll through). | He **tears himself in two**: two smaller kings with a shared bar. If both still live after 10 s, they join and heal 10% – fell one first and only the other fights on |
 | Infernal Keep | **Baal, the Blood God** – three phases | On the throne: **kick** his hellfire orbs back, fire pillars, imps and flame conjurers. | Phase 2: a sword duel – only a **perfect block** opens his guard (25% damage otherwise). Phase 3: his true form, lava creeps in from the edges. Only a **double-jump strike** reaches the heart – or an **Earthsplitter** on his stuck fist makes it sink within reach |
 
 **Awakened bosses (Hard and Nightmare).** The second phase starts as early as 60% health (Baal: 75% and 40%), the banner reads “PHASE 2 · AWAKENED”, and every boss has a new trick:
@@ -1386,6 +1395,15 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.9.2 – Shattered Realms: Crypt and Knot
+
+The lords of the first two Shattered Realms take on their true shapes.
+- **Azhul, the Crypt King**, as a sprite sheet of his own: a dead king a good 250 units tall beneath a rusted spiked crown, with spiked pauldrons, a broken breastplate full of soul-light, a torn cloak, a notched greatsword and a raven on his shoulder. His soul flies as a glowing skull.
+- **The Rat King** as a sheet of his own: a hunched mound of rats with a plague mask, a crown of bone and arms made of rat bodies – in three fixed sizes for the split. Rats knocked loose, the rat carpet and the rat tide now run as sprites.
+- **Bigger and deadlier:** both bosses are about 1.3 times their former size; hit zones, combo and scythe reach, the leap's landing and the coffins grow with them.
+- **Wrath in phase 2:** Azhul's soulfire and cloak hem glow white-green, the Rat King's eyes and mask cracks a venomous yellow.
+- **Fixed:** stars circle the stunned Brood Queen and Baal again.
 
 #### v0.9.1 – Shattered Realms: Crows and Plague
 
