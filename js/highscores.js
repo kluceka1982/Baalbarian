@@ -25,6 +25,8 @@ const Scores = (function () {
 
   const num = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : null);
   const isoOrNull = (v) => (typeof v === 'string' && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+  // Pfad des letzten Durchgangs (ab v0.9.7): bis zu drei verschiedene mittlere Reiche; fehlt bei älteren Einträgen → []
+  const cleanPath = (v) => (Array.isArray(v) ? [...new Set(v.filter((id) => MID_REALMS.includes(id)))].slice(0, 3) : []);
 
   // Eintrag prüfen und in eine saubere Form bringen; ungültig → null
   function clean(e) {
@@ -44,6 +46,7 @@ const Scores = (function () {
       runId: typeof e.runId === 'string' && /^[a-z0-9]{4,24}$/i.test(e.runId) ? e.runId : null,
       clears: Number.isFinite(e.clears) ? clamp(Math.round(e.clears), 0, NG_MAX + 1) : 0,
       ending: e.ending === 'throne' || e.ending === 'shatter' ? e.ending : null,
+      path: cleanPath(e.path),
     };
   }
 
@@ -106,6 +109,7 @@ const Scores = (function () {
     old.combo = Math.max(old.combo || 0, e.combo || 0);
     old.clears = Math.max(old.clears, e.clears);
     old.ending = e.ending || old.ending;
+    if (e.path.length) old.path = e.path;   // Pfad des letzten Durchgangs; ein Tod in den Ruinen einer NG+-Stufe löscht ihn nicht
     if (e.name) old.name = e.name;
     list.sort(compare);
     save();
@@ -123,7 +127,9 @@ const Scores = (function () {
       // derselbe Lauf aus einem älteren/neueren Export: zusammenführen wie upsert, nicht doppelt eintragen
       const same = e.runId ? pool.find((x) => x.runId === e.runId) : null;
       if (same) {
-        if (e.score > same.score) { same.score = e.score; same.wave = e.wave; same.kills = e.kills; same.date = e.date; }
+        // der Pfad folgt dem Stand mit mehr Punkten (also dem späteren); fehlt er dort, bleibt der andere
+        if (e.score > same.score) { same.score = e.score; same.wave = e.wave; same.kills = e.kills; same.date = e.date; if (e.path.length) same.path = e.path; }
+        if (!same.path.length) same.path = e.path;
         same.combo = Math.max(same.combo || 0, e.combo || 0);
         same.clears = Math.max(same.clears, e.clears);
         same.ending = same.ending || e.ending;
@@ -140,9 +146,9 @@ const Scores = (function () {
 
   function exportFile() {
     const now = new Date();
-    // version = Dateiformat (2: mit Statistik), nicht die Spielversion
+    // version = Dateiformat (2: mit Statistik, 3: Einträge mit Pfad), nicht die Spielversion
     Stats.flush();
-    const data = { game: 'Baalbarian', version: 2, gameVersion: GAME_VERSION, exported: now.toISOString(), scores: list, stats: Stats.data };
+    const data = { game: 'Baalbarian', version: 3, gameVersion: GAME_VERSION, exported: now.toISOString(), scores: list, stats: Stats.data };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const pad = (n) => String(n).padStart(2, '0');

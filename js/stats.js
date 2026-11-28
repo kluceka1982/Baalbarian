@@ -29,7 +29,18 @@ const STATS_COUNTERS = [
   'drills', 'impales', 'bleedKills',
   // Zerbrochene Reiche, seit v0.9.1
   'soulsLocked', 'ratsCrushed',
+  // Portale und Ballwechsel, seit v0.9.7
+  'lies', 'portalDice', 'rallies',
 ];
+// Seiten im Bestiarium und bei den Bossen: die alten Reiche, dann die Zerbrochenen Reiche paarweise nach Update
+// ('dream' = Baals Traum mit dem Schattenbarbaren, nur im Bestiarium)
+const STATS_PAGES = [
+  ['ruins', 'forest', 'swamp', 'cave', 'hell', 'dream'],
+  ['graveyard', 'blight', 'shore', 'field'],
+  ['pass', 'desert', 'lair', 'spire'],
+];
+// gültiger Pfad-Schlüssel: drei verschiedene mittlere Reiche, mit '>' verbunden
+const statsPathKey = (list) => (Array.isArray(list) && list.length === 3 && new Set(list).size === 3 && list.every((id) => MID_REALMS.includes(id)) ? list.join('>') : null);
 // Kampfkunst je Barbar: unter der Barbaren-Tabelle (drawStatsHeroes in js/render.js)
 const STATS_HERO_ARTS = [
   { col: 0, group: 'artSword', rows: [
@@ -71,6 +82,10 @@ const Stats = (function () {
       biome: zeros(BIOMES.map((b) => b.id)),               // Tode je Abschnitt
       ev: zeros(Object.keys(WAVE_EVENTS)),                 // überstandene Ereignis-Wellen je Art
       baal: [0, 0, 0],                                     // Siege über Baal je Stufe (Normal, Hart, Albtraum)
+      // Zerbrochene Reiche (seit v0.9.7): Betretungen je mittlerem Reich, vollständige Pfade, Bossiege je Barbar und Reich
+      realm: zeros(MID_REALMS),
+      paths: {},
+      heroRealm: Object.fromEntries(HERO_IDS.map((id) => [id, zeros(MID_REALMS)])),
     };
   }
 
@@ -90,6 +105,13 @@ const Stats = (function () {
     take(out.biome, s.biome, Object.keys(out.biome));
     take(out.ev, s.ev, Object.keys(out.ev));
     if (Array.isArray(s.baal)) out.baal = out.baal.map((_, i) => num(s.baal[i]));
+    // Stand von vor v0.9.7 ohne Reichszähler: ein Reich, dessen Boss bekämpft wurde, gilt als betreten
+    if (s.realm && typeof s.realm === 'object') take(out.realm, s.realm, MID_REALMS);
+    else for (const id of MID_REALMS) if (out.boss[id] && out.boss[id].fights + out.boss[id].kills + out.boss[id].deaths > 0) out.realm[id] = 1;
+    if (s.paths && typeof s.paths === 'object') {
+      for (const [k, v] of Object.entries(s.paths)) if (statsPathKey(k.split('>')) && num(v) > 0) out.paths[k] = num(v);
+    }
+    for (const id of HERO_IDS) take(out.heroRealm[id], s.heroRealm && s.heroRealm[id], MID_REALMS);
     return out;
   }
 
@@ -173,6 +195,9 @@ const Stats = (function () {
     hi(data.biome, s.biome);
     hi(data.ev, s.ev);
     data.baal = data.baal.map((n, i) => Math.max(n, s.baal[i]));
+    hi(data.realm, s.realm);
+    for (const [k, v] of Object.entries(s.paths)) data.paths[k] = Math.max(data.paths[k] || 0, v);
+    for (const id of Object.keys(data.heroRealm)) hi(data.heroRealm[id], s.heroRealm[id]);
     data.unlocked = data.unlocked || s.unlocked;
     data.legacy = data.legacy && s.legacy;
     if (Date.parse(s.since) < Date.parse(data.since)) data.since = s.since;
@@ -233,7 +258,21 @@ const Stats = (function () {
       const b = data.boss[id];
       b.kills++;
       if (time > 0 && (!b.best || time < b.best)) b.best = time;
+      if (id in data.realm) data.heroRealm[heroId(g.player.hero)][id]++;   // liebstes Reich des Barbaren
       touch(); flush();
+    },
+    // mittleres Reich betreten (Portalwahl)
+    realm(id) {
+      if (!live() || !(id in data.realm)) return;
+      data.realm[id]++;
+      touch();
+    },
+    // Durchgang erreicht das Höllengemäuer: sein Pfad aus drei mittleren Reichen zählt
+    path(list) {
+      const k = statsPathKey(list);
+      if (!live() || !k) return;
+      data.paths[k] = (data.paths[k] || 0) + 1;
+      touch();
     },
     // Baal gefallen: Durchlauf vollendet; schnellster Durchlauf nur für Läufe, die in Normal begannen (erster Abspann des Laufs)
     cleared() {
@@ -277,9 +316,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) Stats
 
 /* ---------- Reiter und Zeilen ----------
    Reiter: groups = Werte in zwei Spalten, table = eigene Tabelle (Bosse, Barbaren).
-   Zeile: val(S) aus S = Stats.data; fmt: int | time | combo | diff */
+   Zeile: val(S) aus S = Stats.data; fmt: int | time | combo | diff | of (x / r.of) | realm (Reichsname).
+   pages = Zahl der Seiten (Bestiarium, Bosse: STATS_PAGES), rh = Zeilenhöhe der Gruppen (Standard 22) */
 const STATS_TABS = [
-  { id: 'chronicle', groups: [
+  { id: 'chronicle', rh: 20, groups: [
     { col: 0, group: 'runs', rows: [
       { id: 'runs', val: (S) => S.c.runs },
       { id: 'deaths', val: (S) => S.c.deaths },
@@ -301,8 +341,14 @@ const STATS_TABS = [
       { id: 'clearsInRun', val: (S) => S.best.clearsInRun },
       { id: 'ng', fmt: 'diff', val: (S) => S.best.ng },
     ] },
+    // Zerbrochene Reiche: wie viele der elf mittleren Reiche je betreten, Trugportale, Portal-Würfel
+    { col: 0, group: 'realms', rows: [
+      { id: 'realmsEntered', fmt: 'of', of: MID_REALMS.length, val: (S) => MID_REALMS.filter((id) => S.realm[id] > 0).length },
+      { id: 'lies', val: (S) => S.c.lies },
+      { id: 'portalDice', val: (S) => S.c.portalDice },
+    ] },
   ] },
-  { id: 'combat', groups: [
+  { id: 'combat', rh: 18, groups: [
     { col: 0, group: 'slaughter', rows: [
       { id: 'kills', val: (S) => S.c.kills },
       { id: 'champions', val: (S) => S.c.champions },
@@ -325,10 +371,16 @@ const STATS_TABS = [
       { id: 'smashes', val: (S) => S.c.smashes },
       { id: 'dmgTaken', val: (S) => S.c.dmgTaken },
     ] },
+    // Kniffe der neuen Bosse: Azhuls Seele ausgesperrt, Ratten zerquetscht, Malakars Barriere per Ballwechsel gebrochen
+    { col: 1, group: 'tactics', rows: [
+      { id: 'soulsLocked', val: (S) => S.c.soulsLocked },
+      { id: 'ratsCrushed', val: (S) => S.c.ratsCrushed },
+      { id: 'rallies', val: (S) => S.c.rallies },
+    ] },
   ] },
-  { id: 'bestiary', table: 'foe' },
+  { id: 'bestiary', table: 'foe', pages: STATS_PAGES.length },
   { id: 'fate', table: 'fate' },
-  { id: 'bosses', table: 'boss' },
+  { id: 'bosses', table: 'boss', pages: STATS_PAGES.length },
   { id: 'heroes', table: 'hero' },
   // Regeln der NG+-Stufen: Aschenacht (Hart) und Baals Traum (Albtraum)
   { id: 'ngplus', groups: [
@@ -376,8 +428,10 @@ function statsTop(obj, val = (v) => v) {
 }
 
 // Wert als Text; 0 → „–“ (die Stufe „Normal“ ist ein echter Wert)
-function statsFmt(fmt, v) {
+function statsFmt(fmt, v, r) {
   if (fmt === 'diff') return tr('diff.' + clamp(Math.round(v), 0, NG_MAX));
+  if (fmt === 'realm') return v && BIOME[v] ? tr('biome.' + v) : tr('status.none');
+  if (fmt === 'of') return v ? tr('stats.of', { n: fmtInt(v), of: fmtInt(r.of) }) : tr('status.none');
   if (!v || (fmt === 'combo' && v <= 1)) return tr('status.none');
   if (fmt === 'time') return fmtTime(v);
   if (fmt === 'combo') return '×' + fmtDec1(v);
@@ -389,6 +443,7 @@ function openStats() {
   Sfx.select();
   Stats.flush();
   g.statsTab = g.statsTab || 0;      // der Reiter bleibt vom letzten Öffnen
+  g.statsPage = g.statsPage || 0;    // ebenso die Seite (Bestiarium, Bosse)
   setState('STATS');
 }
 
@@ -397,6 +452,17 @@ function statsTabTo(i) {
   i = (i + n) % n;
   if (i === g.statsTab) return;
   g.statsTab = i;
+  g.statsPage = 0;
+  Sfx.select();
+}
+
+// Seite blättern (nur Reiter mit pages); am Ende geht es wieder von vorn los
+function statsPageTo(i) {
+  const n = STATS_TABS[g.statsTab].pages || 1;
+  if (n < 2) return;
+  i = (i + n) % n;
+  if (i === g.statsPage) return;
+  g.statsPage = i;
   Sfx.select();
 }
 
@@ -424,6 +490,10 @@ function updateStats() {
   }
   const tabClick = Hits.click('statsTab');
   if (tabClick) { statsTabTo(tabClick.i); return; }
+  const pageClick = Hits.click('statsPage');
+  if (pageClick) { statsPageTo(g.statsPage + (pageClick.id === 'prev' ? -1 : 1)); return; }
+  if (navPressed('Up')) { statsPageTo(g.statsPage - 1); return; }
+  if (navPressed('Down')) { statsPageTo(g.statsPage + 1); return; }
   if (navPressed('Left') || Input.wasPressed(['WheelUp'])) { statsTabTo(g.statsTab - 1); return; }
   if (navPressed('Right') || Input.wasPressed(['WheelDown'])) { statsTabTo(g.statsTab + 1); return; }
   if (Input.wasPressed(KEYS.bindTab)) statsTabTo(g.statsTab + (Input.wasPressed(['PadLB']) ? -1 : 1));

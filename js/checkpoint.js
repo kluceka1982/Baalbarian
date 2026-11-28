@@ -31,6 +31,7 @@ const Checkpoint = {
       score: g.score, wave: g.wave, kills: g.kills, bestMult: g.bestMult, perfectBlocks: g.perfectBlocks,
       runId: g.runId, runName: g.runName, runTime: g.runTime,
       bossesSlain: g.bossesSlain.map((b) => ({ id: b.id, time: b.time })),
+      runBosses: g.runBosses.map((b) => ({ id: b.id, time: b.time, ng: b.ng })),
       gold: g.gold, eventBag: g.eventBag.slice(), eventWave: g.eventWave,
       ngStart: g.wave === 0, biome: g.biome,
       mods: JSON.parse(JSON.stringify(p.mods)), maxHp: p.maxHp, hp: p.hp, gear: { ...p.gear },
@@ -68,6 +69,10 @@ const Checkpoint = {
       runId: s.runId, runName: typeof s.runName === 'string' ? Scores.sanitizeName(s.runName) : null, runTime: num(s.runTime, 0, 0),
       bossesSlain: Array.isArray(s.bossesSlain)
         ? s.bossesSlain.filter((b) => b && BOSS_IDS.includes(b.id)).map((b) => ({ id: b.id, time: num(b.time, 0, 0) })) : [],
+      // Bossparade des ganzen Laufs (ab v0.9.7); älterer Runenstein: die Bosse dieses Durchgangs
+      runBosses: Array.isArray(s.runBosses)
+        ? s.runBosses.filter((b) => b && BOSS_IDS.includes(b.id)).map((b) => ({ id: b.id, time: num(b.time, 0, 0), ng: clamp(Math.floor(num(b.ng, 0, 0)), 0, ng) }))
+        : Array.isArray(s.bossesSlain) ? s.bossesSlain.filter((b) => b && BOSS_IDS.includes(b.id)).map((b) => ({ id: b.id, time: num(b.time, 0, 0), ng })) : [],
       eventBag: Array.isArray(s.eventBag) ? s.eventBag.filter((id) => typeof id === 'string' && WAVE_EVENTS[id]) : [],
       eventWave: Math.floor(num(s.eventWave, 0, 0)),
       ngStart: s.ngStart === true, biome: BIOME[s.biome] ? s.biome : 'ruins',
@@ -135,6 +140,7 @@ const Checkpoint = {
     g.score = s.score; g.wave = s.wave; g.kills = s.kills; g.bestMult = s.bestMult; g.perfectBlocks = s.perfectBlocks;
     g.runId = s.runId; g.runName = s.runName; g.runTime = s.runTime;
     g.bossesSlain = s.bossesSlain;
+    g.runBosses = s.runBosses;
     g.eventBag = s.eventBag; g.eventWave = s.eventWave; g.eventCount = {}; g.forceEvent = null; g.incident = null; g.altar = null; g.wager = null; g.props = [];
     g.practice = false; g.gaveUp = false; g.lastFoe = null; g.newRecord = false; g.newRank = -1; g.hintT = 0;
     g.diff = waveDifficulty(Math.max(1, g.wave), g.ng);

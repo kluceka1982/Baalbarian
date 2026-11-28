@@ -89,6 +89,7 @@ const g = {
   runName: null,        // Name, unter dem der Lauf schon eingetragen ist
   runTime: 0,           // gespielte Zeit des Laufs (s)
   bossesSlain: [],      // besiegte Bosse dieses Durchlaufs: [{ id, time }]
+  runBosses: [],        // besiegte Bosse des ganzen Laufs über alle NG+-Stufen (Bossparade im Abspann): [{ id, time, ng }]
   bossStart: 0,         // runTime beim Beginn des laufenden Bosskampfs
   ending: null,         // nach NG+2 gewähltes Ende: 'throne' | 'shatter'
   credits: null,        // Abspann: { t, kind: 'normal' | 'throne' | 'shatter' } (js/credits.js)
@@ -465,11 +466,14 @@ function updateNameEntry() {
   }
 }
 
-// Eintrag dieses Laufs für die Ruhmeshalle
+// Eintrag dieses Laufs für die Ruhmeshalle; path = die schon betretenen mittleren Reiche des laufenden Durchgangs
+// (die Plätze hinter dem laufenden Reich sind nur vorläufig belegt)
 function runEntry(name) {
+  const order = realmOrder(), at = order.indexOf(g.biome);
   return {
     name, score: g.score, wave: g.wave, kills: g.kills, combo: g.bestMult, hero: g.player.hero, date: new Date().toISOString(),
     runId: g.runId, clears: g.clears, ending: g.ending,
+    path: order.slice(1, at < 0 ? 1 : Math.min(4, at + 1)),
   };
 }
 
@@ -602,6 +606,7 @@ function resetRun(tier = 0) {
   g.score = 0; g.bestMult = 1; g.kills = 0; g.perfectBlocks = 0;
   g.newRecord = false;
   g.hintT = 8;
+  g.runBosses = [];
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
     || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
     || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
@@ -837,7 +842,8 @@ function blowWarhorn() {
 // Abschnitt wechseln: Mosaik-Übergang, neue Kulisse, nächste im Hintergrund vorbereiten
 function enterBiome(id) {
   g.biome = id;
-  if (MID_REALMS.includes(id)) g.visited[id] = ++g.visitSeq;   // Portale: „Neues zuerst“
+  if (MID_REALMS.includes(id)) { g.visited[id] = ++g.visitSeq; Stats.realm(id); }   // Portale: „Neues zuerst“; Buch der Gefallenen
+  else if (id === REALM_IDS[REALM_IDS.length - 1]) Stats.path(realmOrder().slice(1, 4));   // Höllengemäuer: der Pfad des Durchgangs steht
   g.emitT = [];
   g.mosaicT = Render.MOSAIC_DUR;
   const order = realmOrder(), i = order.indexOf(id);   // nächstes Reich vorbereiten (vorläufig – die Portale können tauschen)
@@ -964,6 +970,7 @@ function bossCleared() {
   // Spieler starb (oder gab auf), während der Boss noch zerfiel: kein Sieg, kein Abspann
   if (g.state !== 'PLAYING' || p.dead) return;
   g.bossesSlain.push({ id: b.id, time: g.runTime - g.bossStart });
+  g.runBosses.push({ id: b.id, time: g.runTime - g.bossStart, ng: g.ng });
   Stats.bossKill(b.id, g.runTime - g.bossStart);
   gatherCoins(g);
   p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
@@ -1122,6 +1129,7 @@ function rerollGates() {
   const p = g.player, gt = g.gate;
   p.dice--;
   Stats.add('dice');
+  Stats.add('portalDice');
   const list = rollOffer(gt.ns, gt.list.map((o) => o.biome));
   g.offer = { ns: gt.ns, list, lie: rollLie(list, gt.ns), rerolled: true };
   p.autoWalk = null;
@@ -1224,6 +1232,7 @@ function passGate() {
   // Portalwahl: das Ziel rückt auf den nächsten Platz der Reichsfolge (ein Trugportal führt woandershin, als es zeigt)
   placeRealm(pick.to, gt.ns);
   g.lied = pick.to !== pick.biome;
+  if (g.lied) Stats.add('lies');
   g.offer = null;
   if (m) {
     g.portals.push({ x: m.x, t: 0, dur: 1.2, h: 96 });

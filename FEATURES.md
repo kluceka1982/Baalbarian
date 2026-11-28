@@ -32,7 +32,7 @@ Drei Schwierigkeitsstufen erwarten dich: **Normal**, **Hart** und **Albtraum**. 
 Alle Figuren sind von Hand gepixelt. Dazu kommen Dithering, Mosaik-Übergänge, eine eigene Pixelschrift und ein zuschaltbarer Röhrenbild-Filter. Jedes Reich und jeder Boss hat ein **eigenes Musikthema**, das mit jeder Welle und jeder Phase wächst.
 
 #### 🏆 Ruhmeshalle
-Trag deinen Namen bei den zehn Besten ein, mit Waffenzeichen und Kronen für vollendete Durchläufe. Die Bestenliste lässt sich exportieren, sodass du sie auf einen anderen Rechner mitnehmen kannst.
+Trag deinen Namen bei den zehn Besten ein, mit Waffenzeichen, dem Pfad deines Laufs durch die Reiche und Kronen für vollendete Durchläufe. Die Bestenliste lässt sich exportieren, sodass du sie auf einen anderen Rechner mitnehmen kannst.
 
 #### 🌍 Komplett auf Deutsch und Englisch
 Du steuerst wahlweise nur mit der Tastatur oder mit Tastatur und Maus. Die Tasten sind frei belegbar, und mit **T** wechselst du die Sprache.
@@ -73,7 +73,7 @@ Three difficulty tiers await: **Normal**, **Hard** and **Nightmare**. Your boons
 Every character is pixelled by hand. On top of that come dithering, mosaic transitions, a custom pixel font and an optional CRT filter. Every realm and every boss has a **theme of its own** that swells with each wave and each phase.
 
 #### 🏆 Hall of Legends
-Carve your name among the top ten, marked with your weapon and with crowns for completed runs. You can export the leaderboard to take it to another computer.
+Carve your name among the top ten, marked with your weapon, the path your run took through the realms and crowns for completed runs. You can export the leaderboard to take it to another computer.
 
 #### 🌍 Fully in English and German
 Play with keyboard only or with keyboard and mouse. Every key can be rebound, and **T** switches the language.

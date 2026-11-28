@@ -3243,6 +3243,7 @@ function malakarCatch(g, b, s) {
   b.barrier = false; b.openT = MALA.open;
   b.act = 'dazed'; b.at = MALA.open;
   g.arrows = g.arrows.filter((a) => !(a.boss && a.arcane && a !== s));
+  Stats.add('rallies');   // Ballwechsel gewonnen: die Barriere bricht
   fxText(g, b.x, GROUND_Y - MALA.h - 60, tr('fx.rallyMiss'), '#ffffff', 16, 1.0);
   fxText(g, b.x, GROUND_Y - MALA.h - 30, tr('fx.barrierBroken'), '#e8d8ff', 20, 1.4);
   fxBurst(g, b.x, GROUND_Y - MALA.h * 0.55, { n: 60, jx: 50, jy: 90, colors: ['#ffffff', '#e0c8ff', '#a070ff', '#5a3a8a'], spread: Math.PI * 2, speed: [100, 380], life: [0.4, 0.9], size: [1.5, 3.5], grav: 200, add: true, ground: false });

@@ -4640,15 +4640,23 @@ const Render = (() => {
     // (der Epilog läuft vorher als Storybild, siehe drawStory)
     y += 40;
 
-    // Parade der besiegten Bosse
-    if (g.bossesSlain.length) {
+    // Parade der besiegten Bosse des ganzen Laufs; in New Game+ je Stufe mit einer Zwischenzeile
+    const slain = g.runBosses.length ? g.runBosses : g.bossesSlain.map((s) => ({ ...s, ng: g.ng }));
+    if (slain.length) {
       line(tr('credits.bosses'), { scale: 3, color: pal, glow: '#2a0204' }, 22);
       if (on()) divider(c, VIEW_W / 2, y, 140);
       y += 40;
-      g.bossesSlain.forEach((s, i) => {
+      const tiers = new Set(slain.map((s) => s.ng)).size;
+      let stage = -1, stageN = 0, k = 0;
+      slain.forEach((s) => {
+        if (tiers > 1 && s.ng !== stage) {
+          stage = s.ng; stageN++; k = 0;
+          if (stageN > 1) y += 10;
+          line(tr('credits.stage', { n: fmtInt(stageN), diff: tr('diff.' + clamp(stage, 0, NG_MAX)) }), { scale: 2, color: '#d0a070' }, 40);
+        }
         const P = bossPortrait(s.id);
         const pw = P.width * 2, ph = P.height * 2;
-        const dx = (i % 2 ? 1 : -1) * 130;      // Bild und Name wechseln die Seiten
+        const dx = (k++ % 2 ? 1 : -1) * 130;    // Bild und Name wechseln die Seiten
         if (y + ph > -40 && y < VIEW_H + 40) {
           c.drawImage(P, snap(VIEW_W / 2 + dx - pw / 2), snap(y), pw, ph);
           text(c, tr('boss.' + s.id), VIEW_W / 2 - dx, y + ph / 2 - 6, { scale: 2, color: '#ffd9a0' });
@@ -4792,19 +4800,20 @@ const Render = (() => {
 
   function drawScores(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const pw = 720, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
+    const pw = 800, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
     snesWindow(c, px, py, pw, ph);
     text(c, tr('scores.title'), VIEW_W / 2, py + 54, { scale: 3, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, py + 68, 140);
 
-    // Spalten: Platz | Name | Punkte | Welle | Durchläufe (Kronen) | Datum
-    const colRank = px + 70, colName = px + 96, colScore = px + 430, colWave = px + 492, colRuns = px + 512, colDate = px + pw - 50;
+    // Spalten: Platz | Name | Punkte | Welle | Pfad (drei Farbtupfer) | Durchläufe (Kronen) | Datum
+    const colRank = px + 70, colName = px + 96, colScore = px + 430, colWave = px + 492, colPath = px + 516, colRuns = px + 590, colDate = px + pw - 50;
     const head = { scale: 1, color: '#9a8fa0' };
     const hy = py + 100;
     text(c, tr('scores.col.rank'), colRank, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.name'), colName, hy, { ...head, align: 'left' });
     text(c, tr('scores.col.score'), colScore, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.wave'), colWave, hy, { ...head, align: 'right' });
+    text(c, tr('scores.col.path'), colPath, hy, { ...head, align: 'left' });
     text(c, tr('scores.col.runs'), colRuns, hy, { ...head, align: 'left' });
     text(c, tr('scores.col.date'), colDate, hy, { ...head, align: 'right' });
     fill(c, px + 40, hy + 6, pw - 80, 2, '#4a3a50');
@@ -4815,9 +4824,12 @@ const Render = (() => {
       text(c, tr('scores.empty'), VIEW_W / 2, y0 + rowH * 4, { scale: 2, color: '#a89fae' });
     }
     const medal = ['#ffd34a', '#e0e0ea', '#e09a58'];
+    let shown = null;   // Eintrag, dessen Pfad unter der Liste ausgeschrieben steht: unter dem Zeiger, sonst der neue
     list.forEach((e, i) => {
       const y = y0 + i * rowH;
       const isNew = i === g.newRank;
+      if (mouseIn(px + 36, y - 20, pw - 72, rowH - 2)) shown = e;
+      else if (isNew && !shown) shown = e;
       if (isNew) {
         const on = Math.floor(t * 4) % 2 === 0;
         fill(c, px + 36, y - 20, pw - 72, rowH - 2, on ? '#5a2e18' : '#3e2014');
@@ -4835,6 +4847,14 @@ const Render = (() => {
       text(c, fmtInt(e.score), colScore, y, { ...row, align: 'right' });
       const small = { scale: 1, color: isNew ? '#ffd9a0' : '#a89fae', align: 'right' };
       text(c, e.wave === null ? '–' : fmtInt(e.wave), colWave, y, small);
+      // Pfad des letzten Durchgangs: je Reich ein Tupfer in seiner Echo-Farbe, noch nicht betretene Plätze grau
+      const path = e.path || [];
+      for (let k = 0; k < 3; k++) {
+        const dx = colPath + k * 14, id = path[k];
+        fill(c, dx, y - 11, 10, 10, '#0a0610');
+        fill(c, dx + 1, y - 10, 8, 8, id ? ECHO_COL[id] : '#3a3040');
+        if (id) fill(c, dx + 1, y - 10, 8, 2, '#ffffff40');
+      }
       // je vollendetem Durchlauf eine Krone; nach dem Zerschlagen des Throns eine zerbrochene
       for (let r = 0; r < (e.clears || 0); r++) {
         const last = r === e.clears - 1 && e.ending === 'shatter';
@@ -4842,6 +4862,7 @@ const Render = (() => {
       }
       text(c, fmtDate(e.date), colDate, y, small);
     });
+    if (shown && shown.path && shown.path.length) drawRealmPath(c, shown.path, VIEW_W / 2, y0 + Scores.MAX * rowH - 8, pw - 100, 'center');
 
     drawLinks(c, 'scoreLinks', [
       { id: 'export', label: tr('scores.export') },
@@ -4864,20 +4885,38 @@ const Render = (() => {
     const sel = clamp(g.statsTab, 0, STATS_TABS.length - 1);
     drawTabs(c, 'statsTab', STATS_TABS.map((tb) => tr('stats.tab.' + tb.id)), sel, lx, ty, lw, th);
     const tab = STATS_TABS[sel], y0 = ty + th + 30;
-    if (tab.table === 'boss') drawStatsBosses(c, S, lx, y0, lw);
-    else if (tab.table === 'foe') drawStatsBestiary(c, S, lx, y0, lw);
+    const page = tab.pages ? clamp(g.statsPage || 0, 0, tab.pages - 1) : 0;
+    if (tab.table === 'boss') drawStatsBosses(c, S, lx, y0, lw, page);
+    else if (tab.table === 'foe') drawStatsBestiary(c, S, lx, y0, lw, page);
     else if (tab.table === 'fate') drawStatsFate(c, S, lx, y0, lw);
     else if (tab.table === 'hero') drawStatsHeroes(c, S, lx, y0, lw);
-    else drawStatsGroups(c, S, tab.groups, lx, y0, lw);
+    else drawStatsGroups(c, S, tab.groups, lx, y0, lw, 2, tab.rh);
+    // Seitenanzeige rechts neben dem Titel: ◀ Seite 2 / 3 ▶ (Pfeile anklickbar)
+    if (tab.pages > 1) drawStatsPager(c, page, tab.pages, px + pw - 34, py + 46);
 
     // Altstand: Summen zählen erst seit dem Update
     if (S.legacy) text(c, tr('stats.since', { date: fmtDate(S.since) }), VIEW_W / 2, py + ph - 58, { scale: 1, color: '#7a6f80' });
-    text(c, hint('stats.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
+    text(c, hint(tab.pages > 1 ? 'stats.pageHint' : 'stats.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
     drawLinks(c, 'statsLinks', [
       { id: 'export', label: tr('scores.export') },
       { id: 'import', label: tr('scores.import') },
       { id: 'back', label: hint('stats.back') },
     ], py + ph - 19);
+  }
+
+  // Blätterleiste der Statistik, rechtsbündig an x: ◀ und ▶ sind Klickflächen (Hits 'statsPage', id prev/next)
+  function drawStatsPager(c, page, n, x, y) {
+    const label = tr('stats.page', { n: fmtInt(page + 1), of: fmtInt(n) });
+    const aw = measure(c, '▶', 2), lw = measure(c, label, 1), gap = 10, h = 22;
+    const xNext = x - aw, xLabel = xNext - gap - lw, xPrev = xLabel - gap - aw;
+    const arrow = (str, ax, id, i) => {
+      const over = mouseIn(ax - 6, y - h / 2, aw + 12, h);
+      text(c, str, ax, y, { scale: 2, align: 'left', baseline: 'middle', color: over ? '#ffd9a0' : '#ffb35a' });
+      Hits.add('statsPage', i, ax - 6, y - h / 2, aw + 12, h, { id });
+    };
+    arrow('◀', xPrev, 'prev', 0);
+    text(c, label, xLabel, y, { scale: 1, align: 'left', baseline: 'middle', color: '#c8b8a0' });
+    arrow('▶', xNext, 'next', 1);
   }
 
   /* ---------------- Chronik der Versionen (Klick auf die Versions-Plakette) ---------------- */
@@ -4964,9 +5003,10 @@ const Render = (() => {
   }
 
   // Werte in zwei Spalten, gruppiert (wie drawStatusStats, Werte größer); 0 → „–“ grau
-  // ncol = Zahl der Spalten (Kampfkunst der Barbaren: eine je Barbar)
-  function drawStatsGroups(c, S, groups, lx, y0, lw, ncol = 2) {
-    const gap = ncol > 2 ? 24 : 40, cw = Math.floor((lw - gap * (ncol - 1)) / ncol), RH = 22;
+  // ncol = Zahl der Spalten (Kampfkunst der Barbaren: eine je Barbar), rh = Zeilenhöhe;
+  // Rückgabe: je Spalte die Höhe unter ihrer letzten Gruppe
+  function drawStatsGroups(c, S, groups, lx, y0, lw, ncol = 2, rh = 22) {
+    const gap = ncol > 2 ? 24 : 40, cw = Math.floor((lw - gap * (ncol - 1)) / ncol), RH = rh;
     const ys = new Array(ncol).fill(y0);
     for (const grp of groups) {
       const x = lx + grp.col * (cw + gap);
@@ -4975,14 +5015,15 @@ const Render = (() => {
       fill(c, x, y + 8, cw, 2, '#4a3a50');
       y += 25;
       grp.rows.filter((r) => !r.show || r.show(S)).forEach((r, i) => {   // show: Zeile erst unter Bedingung (wahres Ende)
-        const v = r.val(S), txt = statsFmt(r.fmt, v), none = txt === tr('status.none');
-        if (i % 2 === 0) fill(c, x, y - 10, cw, 20, '#1e1628');
+        const v = r.val(S), txt = statsFmt(r.fmt, v, r), none = txt === tr('status.none');
+        if (i % 2 === 0) fill(c, x, y - Math.floor(RH / 2) + 1, cw, RH - 2, '#1e1628');
         text(c, r.label || tr('stats.row.' + r.id), x + 8, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
         text(c, txt, x + cw - 8, y, { scale: 2, align: 'right', baseline: 'middle', color: none ? '#6a6070' : '#f4e4c4' });
         y += RH;
       });
       ys[grp.col] = y + 16;
     }
+    return ys;
   }
 
   // Tabellenkopf: [Text, x, Ausrichtung]
@@ -4995,12 +5036,12 @@ const Render = (() => {
   const statsVal = (c, str, x, y, sc = 2) => text(c, str, x, y, { scale: sc, align: 'right', baseline: 'middle', color: statsNone(str) ? '#6a6070' : '#f4e4c4' });
 
   // Bosse: Bildnis, Name, Kämpfe, besiegt, Siegquote, Bestzeit, Niederlagen; nie bekämpfte verpixelt als „???“;
-  // darunter die Siege über Baal je Stufe
-  function drawStatsBosses(c, S, lx, y0, lw) {
+  // darunter die Siege über Baal je Stufe; page = Seite aus STATS_PAGES (alte Reiche, dann je vier Zerbrochene)
+  function drawStatsBosses(c, S, lx, y0, lw, page) {
     const cols = { fights: lx + 420, slain: lx + 500, rate: lx + 586, bestTime: lx + 690, deaths: lx + lw - 16 };
     statsHead(c, [['stats.col.boss', lx + 80, 'left'], ...Object.entries(cols).map(([k, x]) => ['stats.col.' + k, x, 'right'])], y0 - 6, lx, lw);
-    const rowH = Math.min(44, Math.floor((VIEW_H - 150 - y0) / BOSS_IDS.length));   // mehr Bosse: engere Zeilen
-    BOSS_IDS.forEach((id, i) => {
+    const ids = STATS_PAGES[page].filter((id) => BOSS_IDS.includes(id)), rowH = 44;
+    ids.forEach((id, i) => {
       const b = S.boss[id], seen = b.fights > 0 || b.kills > 0 || b.deaths > 0;
       const y = y0 + 28 + i * rowH;
       if (i % 2 === 0) fill(c, lx, y - rowH / 2 + 2, lw, rowH - 4, '#1e1628');
@@ -5019,18 +5060,16 @@ const Render = (() => {
       statsVal(c, statsFmt('int', b.deaths), cols.deaths, y);
     });
     // Baal gestürzt je Stufe
-    const by = y0 + 28 + BOSS_IDS.length * rowH + 4;
+    const by = y0 + 28 + Math.max(...STATS_PAGES.map((pg) => pg.filter((id) => BOSS_IDS.includes(id)).length)) * rowH + 4;   // auf jeder Seite gleich hoch
     const parts = S.baal.map((n, i) => tr('diff.' + i) + ' ' + (n ? fmtInt(n) : tr('status.none')));
     text(c, tr('stats.baalTiers', { list: parts.join('  ·  ') }), lx + lw / 2, by, { scale: 1, baseline: 'middle', color: '#c8b8a0' });
   }
 
-  // Bestiarium: je Abschnitt seine vier Gegner – erschlagen, Champions, hat dich getötet; nie begegnete als „???“.
-  // Unter den Reichen der rechten Spalte: Baals Traum mit dem Schattenbarbaren (js/shadow.js)
-  function drawStatsBestiary(c, S, lx, y0, lw) {
-    const gap = 40, cw = Math.floor((lw - gap) / 2);
-    const split = Math.ceil(BIOMES.length / 2);
-    // Zeilenhöhe: mit mehr Reichen (Zerbrochene Reiche) rücken die Zeilen zusammen, damit alles auf die Seite passt
-    const RH = Math.min(16, Math.floor((VIEW_H - 70 - y0 - 20 - split * 4) / (split * 5 + 2)));
+  // Bestiarium: je Reich seine vier Gegner – erschlagen, Champions, hat dich getötet; nie begegnete als „???“.
+  // page = Seite aus STATS_PAGES, je Spalte höchstens drei Reiche; 'dream' = Baals Traum mit dem Schattenbarbaren (js/shadow.js)
+  function drawStatsBestiary(c, S, lx, y0, lw, page) {
+    const gap = 40, cw = Math.floor((lw - gap) / 2), RH = 16;
+    const blocks = STATS_PAGES[page], split = Math.ceil(blocks.length / 2);
     for (let col = 0; col < 2; col++) {
       const x = lx + col * (cw + gap);
       const cx = { kills: x + cw - 156, champs: x + cw - 82, slew: x + cw - 6 };
@@ -5049,43 +5088,68 @@ const Render = (() => {
       for (const [k, cxx] of Object.entries(cx)) text(c, tr('stats.col.' + k), cxx, y0 - 6, { scale: 1, align: 'right', baseline: 'middle', color: '#9a8fa0' });
       fill(c, x, y0 + 2, cw, 2, '#4a3a50');
       let y = y0 + 20;
-      for (const B of BIOMES.slice(col * split, col * split + split)) {
-        text(c, tr('biome.' + B.id), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
+      for (const id of blocks.slice(col * split, col * split + split)) {
+        if (id === 'dream') {
+          text(c, tr('stats.dream'), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ff6a6a' });
+          y += RH;
+          row('shadow', y, 0);
+          y += RH + 4;
+          continue;
+        }
+        const B = BIOME[id];
+        text(c, tr('biome.' + id), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
         y += RH;
         ROLES.forEach((role, i) => { row(B.roster[role], y, i); y += RH; });
         y += 4;
-      }
-      if (col === 1) {
-        text(c, tr('stats.dream'), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ff6a6a' });
-        y += RH;
-        row('shadow', y, 0);
       }
     }
   }
 
   // Schicksal: Tode je Abschnitt mit häufigstem Todesort und ärgstem Feind · überstandene Omen je Art
   function drawStatsFate(c, S, lx, y0, lw) {
-    const top = statsTop(S.biome), foe = statsTop(S.foe, (f) => f.slew);
-    drawStatsGroups(c, S, [
+    const top = statsTop(S.biome), foe = statsTop(S.foe, (f) => f.slew), path = statsTop(S.paths);
+    const ys = drawStatsGroups(c, S, [
       { col: 0, group: 'deaths', rows: BIOMES.map((B) => ({ label: tr('biome.' + B.id), val: (D) => D.biome[B.id] })) },
       { col: 1, group: 'omens', rows: Object.keys(WAVE_EVENTS).map((id) => ({ label: tr('event.' + id), val: (D) => D.ev[id] })) },
-    ], lx, y0, lw);
-    // Spitzenreiter unter der linken Spalte
-    const cw = Math.floor((lw - 40) / 2);
-    let y = y0 + 25 + BIOMES.length * 22 + 14;
-    const line = (key, val) => {
-      text(c, tr(key), lx + 8, y, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
-      text(c, val || tr('status.none'), lx + cw - 8, y, { scale: 1, align: 'right', baseline: 'middle', color: val ? '#ff8a6a' : '#6a6070' });
-      y += 20;
+    ], lx, y0, lw, 2, 18);
+    // Spitzenreiter unter der rechten Spalte (die Tode je Reich füllen die linke)
+    const cw = Math.floor((lw - 40) / 2), x = lx + cw + 40;
+    let y = ys[1] - 12;   // eng gesetzt: ein zweizeiliger Pfad darf die Altstand-Zeile darunter nicht berühren
+    const line = (key, val, col = '#ff8a6a') => {
+      text(c, tr(key), x + 8, y, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+      text(c, val || tr('status.none'), x + cw - 8, y, { scale: 1, align: 'right', baseline: 'middle', color: val ? col : '#6a6070' });
+      y += 16;
     };
     line('stats.deadliestPlace', top && tr('biome.' + top));
     line('stats.worstFoe', foe && tr('enemy.' + foe));
+    line('stats.commonPath', path && '×' + fmtInt(S.paths[path]), '#f4e4c4');
+    if (path) drawRealmPath(c, path.split('>'), x + 8, y - 2, cw - 16);
+  }
+
+  // Pfad als Reichsnamen in ihren Echo-Farben, mit grauen Pfeilen; passt er nicht in eine Zeile, bricht er vor dem letzten Reich um.
+  // align 'center': x ist die Mitte (Ruhmeshalle)
+  function drawRealmPath(c, ids, x, y, maxW, align = 'left') {
+    const arrow = '  →  ', aw = measure(c, arrow, 1);
+    const names = ids.map((id) => tr('biome.' + id)), ws = names.map((n) => measure(c, n, 1));
+    const width = (k0, k1) => ws.slice(k0, k1).reduce((a, b) => a + b, 0) + aw * Math.max(0, k1 - k0 - 1);
+    const rows = width(0, ids.length) <= maxW || ids.length < 2 ? [[0, ids.length]] : [[0, ids.length - 1], [ids.length - 1, ids.length]];
+    rows.forEach(([k0, k1], r) => {
+      const w = width(k0, k1) + (r === 0 && rows.length > 1 ? aw : 0);
+      let cx = align === 'center' ? snap(x - w / 2) : x;
+      const yy = y + r * 14;
+      for (let k = k0; k < k1; k++) {
+        text(c, names[k], cx, yy, { scale: 1, align: 'left', baseline: 'middle', color: ECHO_COL[ids[k]] || '#d0c0a8' });
+        cx += ws[k];
+        if (k < ids.length - 1) { text(c, arrow, cx, yy, { scale: 1, align: 'left', baseline: 'middle', color: '#6a6070' }); cx += aw; }
+      }
+    });
   }
 
   // Barbaren: Symbol, Name und Beiname, Läufe, Siege, Gegner, Bestpunkte, Spielzeit
   function drawStatsHeroes(c, S, lx, y0, lw) {
     const cols = [['runs', lx + 400], ['wins', lx + 490], ['kills', lx + 580], ['best', lx + 690], ['time', lx + lw - 16]];
-    statsHead(c, [['stats.col.hero', lx + 60, 'left'], ...cols.map(([id, x]) => ['stats.col.' + id, x, 'right'])], y0 - 6, lx, lw);
+    const favX = lx + 216, favW = 126;   // liebstes Reich: mittleres Reich mit den meisten Bossiegen (höchstens zwei Zeilen)
+    statsHead(c, [['stats.col.hero', lx + 60, 'left'], ['stats.col.favRealm', favX, 'left'], ...cols.map(([id, x]) => ['stats.col.' + id, x, 'right'])], y0 - 6, lx, lw);
     const rh = HERO_IDS.length > 3 ? 44 : HERO_IDS.length > 2 ? 52 : 64;   // je mehr Barbaren, desto enger – die Kampfkunst braucht darunter Platz
     HERO_IDS.forEach((id, i) => {
       const h = S.hero[id], hk = 'hero.' + id, y = y0 + 44 + i * rh;
@@ -5093,13 +5157,18 @@ const Render = (() => {
       icon(c, HEROES[id].icon, lx + 28, y, 3);
       text(c, tr(hk + '.name'), lx + 60, y - 8, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd9a0' });
       text(c, tr(hk + '.epithet'), lx + 60, y + 12, { scale: 1, align: 'left', baseline: 'middle', color: '#c8a070' });
+      const fav = statsTop(S.heroRealm[id]);
+      if (fav) {
+        const ls = wrapLines(c, tr('biome.' + fav), favW, 1).slice(0, 2);
+        ls.forEach((l, k) => text(c, l, favX, y + (k - (ls.length - 1) / 2) * 13, { scale: 1, align: 'left', baseline: 'middle', color: ECHO_COL[fav] }));
+      } else text(c, tr('status.none'), favX, y, { scale: 1, align: 'left', baseline: 'middle', color: '#6a6070' });
       for (const [f, x] of cols) {
         const s = statsFmt(f === 'time' ? 'time' : 'int', h[f]);
         text(c, s, x, y, { scale: 2, align: 'right', baseline: 'middle', color: s === tr('status.none') ? '#6a6070' : '#f4e4c4' });
       }
     });
     // darunter die Eigenheiten der Barbaren, eine Spalte je Barbar
-    drawStatsGroups(c, S, STATS_HERO_ARTS, lx, y0 + 44 + HERO_IDS.length * rh - 10, lw, Math.max(...STATS_HERO_ARTS.map((gr) => gr.col)) + 1);
+    drawStatsGroups(c, S, STATS_HERO_ARTS, lx, y0 + 44 + HERO_IDS.length * rh - 10, lw, Math.max(...STATS_HERO_ARTS.map((gr) => gr.col)) + 1, 20);
   }
 
   /* ---------------- Hauptzeichnung ---------------- */
