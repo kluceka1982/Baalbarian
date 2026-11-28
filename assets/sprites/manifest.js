@@ -459,12 +459,12 @@ const SPRITE_MANIFEST = {
     variants: {  },
   },
   ignareth: {
-    sheet: 'ignareth.png', cell: [328, 224], foot: [174, 221], cols: 8,
+    sheet: 'ignareth.png', cell: [344, 232], foot: [192, 229], cols: 8,
     frames: ['walk0', 'walk1', 'walk2', 'walk3', 'rear', 'breath', 'clawWind', 'claw', 'biteWind', 'bite', 'flap', 'tailWind', 'tail', 'side', 'fly0', 'fly1', 'dead'],
     variants: { wrath: 'ignareth-wrath.png' },
   },
   malakar: {
-    sheet: 'malakar.png', cell: [152, 168], foot: [63, 163], cols: 7,
+    sheet: 'malakar.png', cell: [160, 168], foot: [70, 163], cols: 7,
     frames: ['float0', 'float1', 'cast', 'rally', 'star', 'dazed', 'dead'],
     variants: { wrath: 'malakar-wrath.png' },
   },

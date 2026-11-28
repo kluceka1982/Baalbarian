@@ -5038,6 +5038,7 @@ const SpriteGen = (() => {
   const HG_NAKED = { I: '#7a6450', i: '#5a4838', j: '#3a2c22', J: '#8a7460' };
   const HG_WRATH = { e: '#c8f4ff', E: '#ffffff', o: '#2a6a9a', F: '#5a3a2a', f: '#3e281c', C: '#c8ecff', c: '#7ab8e8' };
   VARIANTS.hrimgar = { naked: HG_NAKED, wrath: HG_WRATH, wrathNaked: { ...HG_WRATH, ...HG_NAKED } };
+  POST.hrimgar = { ramps: [['F', 'f', 'q'], ['S', 's', 't', 'T'], ['W', 'w'], ['N', 'n'], ['Y', 'y'], ['J', 'I', 'i', 'j'], ['B', 'C', 'c']], rim: true, shade: true, dith: true, grain: 0.06, sel: true, seed: 14 };
   Object.assign(GRID, { hrimgar: [320, 240, 150, 222] });
   const HG_FU = ['F', 'f', 'q'], HG_SK = ['S', 's', 't'], HG_SKd = ['s', 't', 'T'], HG_ICE = ['I', 'i', 'j'], HG_CL = ['C', 'c', 'c'];
   const HK = 1.35;                     // Hrimgar ist um dieses Maß größer gezeichnet als seine Posen
@@ -5078,8 +5079,13 @@ const SpriteGen = (() => {
       G.set(ex, y - 2, o.dim ? 'o' : 'E'); G.set(ex + 1, y - 2, o.dim ? 'k' : 'e'); G.set(ex - 1, y - 2, o.dim ? 'k' : 'e');
     }
     // Bart bis zur Brust (beim Frostatem offen: Rachen glimmt)
+    // geschlossene Bartfläche hinter den Strähnen (vorher schimmerte der Hintergrund durch)
+    const sw = o.sway || 0;
+    polyFill(G, [[x - 6, y + 7], [x + 15, y + 7], [x + 14 + sw, y + 30], [x + 6 + sw, y + 37], [x - 2 + sw, y + 32], [x - 7 + sw, y + 24]], ['W', 'w', 'w']);
     if (o.open) { blob(G, x + 7, y + 8, 4.5, 3.5, ['o', 'o', 'o']); G.set(x + 7, y + 8, 'E'); G.set(x + 8, y + 8, 'e'); }
-    for (let i = 0; i < 9; i++) chain(G, [[[x - 4 + i * 2.2, y + 9 + (o.open && i > 4 ? 3 : 0)], [x - 7 + i * 2.4 + (o.sway || 0), y + 30 + (i % 2) * 6], 1.3, ['W', 'w', 'w']]], false);
+    for (let i = 0; i < 9; i++) chain(G, [[[x - 4 + i * 2.2, y + 9 + (o.open && i > 4 ? 3 : 0)], [x - 7 + i * 2.4 + sw, y + 30 + (i % 2) * 6], 0.5, ['w', 'w', 'w']]], false);
+    for (let i = 0; i < 5; i++) G.set(x - 2 + i * 3 + sw, y + 32 + (i % 2) * 3, 'J');   // Raureif in den Spitzen
+    for (const [dx, dy] of [[1, -6], [2, -6], [8, -6], [9, -6]]) G.set(x + dx, y + dy, 'w');   // Brauenschatten
     // Krone aus Eiszacken (Teil des Panzers)
     polyFill(G, [[x - 13, y - 9], [x + 13, y - 10], [x + 12, y - 15], [x - 12, y - 14]], HG_ICE);
     for (const [dx, hh] of [[-10, 9], [-4, 14], [2, 18], [8, 13], [12, 8]]) tri(G, [x + dx - 3, y - 14], [x + dx + 3, y - 14], [x + dx, y - 14 - hh], dx === 2 ? 'J' : 'I');
@@ -5159,6 +5165,7 @@ const SpriteGen = (() => {
     O: '#ffd0a0', o: '#ff7a3a', E: '#fff0c0', e: '#ffb04a',                       // Rachenglut, Augen
   };
   VARIANTS.dunemaw = { wrath: { e: '#ff5a2a', E: '#ffd0a0', o: '#ff3a1a', O: '#ffb07a', H: '#b07040', h: '#84502c', P: '#e0b080' } };
+  POST.dunemaw = { ramps: [['P', 'p'], ['H', 'h', 'j'], ['W', 'w'], ['M', 'm']], rim: true, shade: true, dith: true, grain: 0.08, sel: true, seed: 15 };
   Object.assign(GRID, { dunemaw: [340, 220, 170, 200] });
   const DM_HI = ['H', 'h', 'j'], DM_PL = ['P', 'p', 'h'];
   // Leib: Ringe entlang der Punkte pts (vom Sand zum Kopf), Radius r0 → r1, Rückenstacheln
@@ -5170,6 +5177,10 @@ const SpriteGen = (() => {
       if (i < n - 1) {
         const [nx, ny] = pts[i + 1], a = Math.atan2(ny - y, nx - x), px = -Math.sin(a), py = Math.cos(a);
         chain(G, [[[x + px * r * 0.95, y + py * r * 0.95], [x - px * r * 0.95, y - py * r * 0.95], 1.4, DM_PL]]);   // Panzerring
+        // überlappende Platte: dunkler Schatten unter der Ringkante, Sandkörner auf dem Panzer
+        const bx2 = Math.cos(a), by2 = Math.sin(a);
+        for (let k = -r * 0.8; k <= r * 0.8; k += 0.7) G.set(x + px * k - bx2 * 2.5, y + py * k - by2 * 2.5, 'j');
+        for (let k = 0; k < 4; k++) { const u = ((i * 7 + k * 13) % 17) / 17 - 0.5; G.set(x + px * u * r * 1.2 - bx2 * r * 0.4, y + py * u * r * 1.2 - by2 * r * 0.4, k % 2 ? 'P' : 'h'); }
         tri(G, [x - px * r - 3, y - py * r], [x - px * r + 3, y - py * r], [x - px * (r + 8), y - py * (r + 8)], 'p');   // Stachel
       }
     }
@@ -5567,15 +5578,28 @@ const SpriteGen = (() => {
      IG_HEAD (js/bossart.js). Phase 2: Variante wrath (die Glut lodert, die Schuppen glühen an den Kanten). */
   PAL.ignareth = {
     k: '#060304',
-    S: '#4a2e26', s: '#2a1c1a', t: '#1c1210', T: '#100a08',                        // Schuppen
+    S: '#7a4630', s: '#4e2c22', t: '#2e1a16', T: '#180e0c', U: '#9a5c3a',          // Schuppen (U: Glanz)
     B: '#e8c080', b: '#c89a5a', c: '#8a6038',                                     // Bauch
     W: '#e8dcc0', w: '#a8987a',                                                   // Hörner, Zähne, Krallen
-    F: '#5a2e24', f: '#3a1e1a', q: '#24120e',                                     // Flughaut
+    F: '#7a3a2c', f: '#4e241c', q: '#2a1210',                                     // Flughaut
     O: '#ffd080', o: '#ff7a2a', R: '#6a0e08', E: '#ffffff', e: '#ffb030',         // Glut, Rachen, Augen
     G: '#ffd34a', g: '#a8782a',                                                   // Gold im Bauchpanzer
   };
-  VARIANTS.ignareth = { wrath: { S: '#6a2e1e', s: '#3e1c14', o: '#ff4a1a', O: '#ffb07a', e: '#ff5a2a', F: '#7a2a1a', f: '#4e1a10' } };
-  Object.assign(GRID, { ignareth: [340, 260, 170, 236] });
+  VARIANTS.ignareth = { wrath: { S: '#9a3e24', s: '#5e2416', U: '#c8643a', o: '#ff4a1a', O: '#ffb07a', e: '#ff5a2a', F: '#9a3420', f: '#5e1e12' } };
+  Object.assign(GRID, { ignareth: [380, 260, 200, 236] });
+  POST.ignareth = { ramps: [['U', 'S', 's', 't', 'T'], ['B', 'b', 'c'], ['W', 'w'], ['F', 'f', 'q'], ['G', 'g']], rim: true, shade: true, dith: true, grain: 0.06, sel: true, seed: 12 };
+  // Schuppenreihen: kleine Bögen im Raster (nur auf Schuppenfarben, liest das fertige Raster)
+  function scaleRows(G, x0, y0, x1, y1, step = 6) {
+    if (!G.d) return;
+    const at = (x, y) => { const c = Math.round(x) + G.ox, r = Math.round(y) + G.oy; return c < 0 || r < 0 || c >= G.w || r >= G.h ? null : G.d[r * G.w + c]; };
+    const sc = (ch) => ch === 'S' || ch === 's' || ch === 't';
+    for (let y = y0, row = 0; y <= y1; y += 4, row++) for (let x = x0 + (row % 2) * (step / 2); x <= x1; x += step) {
+      if (!sc(at(x, y)) || !sc(at(x - 2, y)) || !sc(at(x + 2, y)) || !sc(at(x, y + 2))) continue;
+      const base = at(x, y), dk = base === 'S' ? 's' : 't';
+      G.set(x - 2, y, dk); G.set(x - 1, y + 1, dk); G.set(x, y + 1, dk); G.set(x + 1, y + 1, dk); G.set(x + 2, y, dk);
+      if (base === 'S') G.set(x, y - 1, 'U');
+    }
+  }
   const IG_SC = ['S', 's', 't'], IG_SCd = ['s', 't', 'T'], IG_BE = ['B', 'b', 'c'], IG_WG = ['F', 'f', 'q'];
   function igLeg(G, hip, foot, ramp, r = 5) {
     const knee = [lerp(hip[0], foot[0], 0.45) + 4, lerp(hip[1], foot[1], 0.5) - 2];
@@ -5587,8 +5611,23 @@ const SpriteGen = (() => {
     // Flughaut zwischen vier Fingerknochen, von der Schulter nach hinten/oben gefächert
     const fingers = [0, 0.33, 0.66, 1].map((q) => [root[0] + (tip[0] - root[0]) * (1 - q * 0.6) - q * span, root[1] + (tip[1] - root[1]) * (1 - q * 0.7) + q * span * 0.25 * (up ? -1 : 1)]);
     for (let i = 0; i < fingers.length - 1; i++) tri(G, root, fingers[i], fingers[i + 1], i % 2 ? 'F' : 'f');
-    for (const f of fingers) chain(G, [[root, f, 1.1, ['S', 's', 's']]], false);
-    chain(G, [[root, tip, 2.2, IG_SC]]);
+    // Hinterkante zwischen zwei Fingerspitzen bogenförmig ausgeschnitten, Adern zur Wurzel
+    // nur Flughaut (und ihre Kontur am Rand) ausschneiden, nie den Leib dahinter
+    const memb = (x, y) => { if (!G.d) return false; const c = Math.round(x) + G.ox, r = Math.round(y) + G.oy; const ch = c < 0 || r < 0 || c >= G.w || r >= G.h ? null : G.d[r * G.w + c]; return ch === 'F' || ch === 'f' || ch === 'k'; };
+    for (let i = 0; i < fingers.length - 1; i++) {
+      const a = fingers[i], b = fingers[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dl = Math.hypot(root[0] - m[0], root[1] - m[1]) || 1, ix = (root[0] - m[0]) / dl, iy = (root[1] - m[1]) / dl;
+      for (let q = 0.06; q <= 0.94; q += 0.5 / Math.max(8, L)) {
+        const e = [lerp(a[0], b[0], q), lerp(a[1], b[1], q)], dep = Math.sin(q * Math.PI) * L * 0.18;
+        for (let k = -1; k < dep; k += 0.5) if (memb(e[0] + ix * k, e[1] + iy * k)) G.set(e[0] + ix * k, e[1] + iy * k, null);
+        if (memb(e[0] + ix * dep, e[1] + iy * dep)) G.set(e[0] + ix * dep, e[1] + iy * dep, 'k');
+      }
+      const v = [lerp(m[0], root[0], 0.25), lerp(m[1], root[1], 0.25)];
+      crack(G, [[Math.round(v[0]), Math.round(v[1])], [Math.round(lerp(v[0], root[0], 0.6)), Math.round(lerp(v[1], root[1], 0.6))]], 'q', null);
+    }
+    for (const f of fingers) chain(G, [[root, f, 1.6, ['S', 's', 's']]], true);
+    for (const f of fingers) tri(G, [f[0] - 1.5, f[1] + 1], [f[0] + 1.5, f[1] + 1], [f[0], f[1] - 4], 'W');
+    chain(G, [[root, tip, 2.6, IG_SC]]);
   }
   function igHead(G, h, ang, o = {}) {
     const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
@@ -5601,13 +5640,17 @@ const SpriteGen = (() => {
     const jaw = o.open ? 0.5 : 0;
     polyFill(G, [P(2, 5), P(32, 4 + jaw * 16), P(30, 9 + jaw * 18), P(0, 11)], IG_SCd);
     if (o.open) {
-      polyFill(G, [P(6, 4), P(32, 3), P(30, 3 + jaw * 15), P(6, 9)], ['o', 'R', 'R'], { outline: false });
+      polyFill(G, [P(6, 4), P(32, 3), P(30, 3 + jaw * 15), P(6, 9)], ['O', 'o', 'R'], { outline: false });
       for (let i = 0; i < 6; i++) { G.set(...P(10 + i * 4, 4).map(Math.round), 'W'); G.set(...P(12 + i * 4, 3 + jaw * 14).map(Math.round), 'W'); }
     } else for (let i = 0; i < 6; i++) G.set(...P(10 + i * 4, 5).map(Math.round), 'W');
     // Auge unter dem Brauenwulst
     const eye = P(8, -6).map(Math.round);
+    for (let dx = -2; dx <= 2; dx++) G.set(eye[0] + dx, eye[1] + 1, 'k');
     G.set(eye[0], eye[1], o.dim ? 'k' : 'E'); G.set(eye[0] + 1, eye[1], o.dim ? 'k' : 'e'); G.set(eye[0] - 1, eye[1], o.dim ? 'k' : 'e');
-    for (let dx = -2; dx <= 2; dx++) G.set(eye[0] + dx, eye[1] - 2, 'k');
+    G.set(eye[0] + 2, eye[1], o.dim ? 'k' : 'o'); G.set(eye[0], eye[1] - 1, o.dim ? 'k' : 'e');
+    for (let dx = -3; dx <= 3; dx++) { G.set(eye[0] + dx, eye[1] - 2, 'k'); G.set(eye[0] + dx, eye[1] - 3, 'U'); }
+    // Kieferkante und Schuppenhöcker auf der Schnauze
+    for (let a = 8; a <= 30; a += 5) G.set(...P(a, -8).map(Math.round), 'U');
     G.set(...P(34, -4).map(Math.round), 'k');                                // Nüster
   }
   /** o: { body: [x, y] Leibmitte, tilt (Brust hoch), head, hAng, neck (Stützpunkt), legsF/legsB (Füße), wing: 'fold'|'up'|'down',
@@ -5633,6 +5676,7 @@ const SpriteGen = (() => {
     const body = [R([bx - 70, by + 4]), R([bx - 54, by - 30]), R([bx + 20, by - 38]), R([bx + 62, by - 22]), R([bx + 66, by + 10]), R([bx + 30, by + 30]), R([bx - 50, by + 26])];
     polyFill(G, body, IG_SC);
     { const hb = R([bx - 40, by - 2]), cb = R([bx + 36, by - 6]); blob(G, hb[0], hb[1], 30, 26, IG_SC); blob(G, cb[0], cb[1], 32, 30, IG_SC); }
+    scaleRows(G, Math.round(bx - 76), Math.round(by - 44), Math.round(bx + 70), Math.round(by + 30));
     for (let i = 0; i < 7; i++) { const p = R([bx - 50 + i * 16, by - 34 - (i % 2) * 2]); tri(G, add(p, [-4, 2]), add(p, [4, 2]), add(p, [-2, -9]), 'w'); }
     // Bauch: helle, vernarbte Platten (auf der Seite liegend oben)
     const bel = o.belly
@@ -5711,6 +5755,7 @@ const SpriteGen = (() => {
   };
   VARIANTS.malakar = { wrath: { R: '#4a1a3a', r: '#2e0e24', q: '#180612', e: '#ff6ad8', o: '#c03ad8', p: '#ffb0f0' } };
   Object.assign(GRID, { malakar: [180, 180, 90, 160] });
+  POST.malakar = { ramps: [['R', 'r', 'q'], ['B', 'b'], ['H', 'h'], ['W', 'w'], ['S', 's']], rim: true, shade: true, dith: true, grain: 0.04, sel: true, seed: 13 };
   const MK_RO = ['R', 'r', 'q'], MK_SK = ['H', 'H', 'h'];
   /** o: { lean, staff: [Hand vorn], staffAng, handB, star (Sternenlicht, 0..1), hood, slump } */
   function malakar(G, o) {
@@ -5721,6 +5766,11 @@ const SpriteGen = (() => {
     polyFill(G, [[lean - 16, -84 + sl], [lean - 20, -112 + sl], [lean - 10, -100 + sl], [lean - 6, -118 + sl], [lean + 2, -98 + sl], [lean + 6, -88 + sl]], MK_RO);
     polyFill(G, [[lean - 14, -94 + sl], [lean + 22, -94 + sl], [38, -12], [34, 0], [24, -7], [14, 2], [4, -5], [-6, 2], [-16, -6], [-26, 1], [-32, -10]], MK_RO);
     for (let i = 0; i < 7; i++) chain(G, [[[-24 + i * 9, -44], [-26 + i * 9, -8], 0.4, ['q', 'q', 'q']]], false);
+    for (const [x0, x1] of [[lean - 6, -14], [lean + 10, 6], [lean + 18, 24]]) {          // lange Falten von der Brust zum Saum
+      crack(G, [[x0, -80 + sl], [lerp(x0, x1, 0.5) - 1, -46], [x1, -10]], 'q', null);
+      crack(G, [[x0 + 1, -78 + sl], [lerp(x0, x1, 0.5), -48]], 'R', null);
+    }
+    for (let x = lean - 10; x <= lean + 22; x++) G.set(x, -50 + Math.round(Math.abs(x - lean - 6) / 8), 'b');   // Gürtelschnur
     for (const y of [-88 + sl, -86 + sl]) for (let x = lean - 12; x <= lean + 20; x++) G.set(x, y, 'B');
     for (let x = -30; x <= 36; x += 3) G.set(x, -14 + ((x / 3) % 2 ? 1 : 0), 'b');
     // Sternenlicht aus der Brust
@@ -5731,25 +5781,29 @@ const SpriteGen = (() => {
     const hb = o.handB || [lean - 12, -56 + sl];
     chain(G, [[add(sh, [-10, 2]), hb, 5, MK_RO]]);
     blob(G, hb[0], hb[1], 2.2, 2.2, MK_SK);
+    for (const d of [-1, 1]) { G.set(hb[0] + d, hb[1] + 3, 'h'); G.set(hb[0] + d, hb[1] + 4, 'k'); }
     // Kopf: hagere Züge, langer Bart, spitze Kapuze
     blob(G, head[0], head[1], 7, 9, MK_SK);
     for (let i = 0; i < 6; i++) chain(G, [[[head[0] - 3 + i * 1.6, head[1] + 5], [head[0] - 5 + i * 1.8, head[1] + 24 + (i % 2) * 4], 0.9, ['W', 'w', 'w']]], false);
-    G.set(head[0] + 3, head[1] - 2, 'E'); G.set(head[0] + 4, head[1] - 2, 'e'); G.set(head[0] - 1, head[1] - 2, 'e');
+    for (let dx = -5; dx <= 6; dx++) for (const dy of [-7, -6, -5]) G.set(head[0] + dx, head[1] + dy, dy === -5 ? 'h' : 'q');   // Schatten der Kapuze
+    for (const ex of [head[0] - 1, head[0] + 4]) { G.set(ex - 1, head[1] - 3, 'k'); G.set(ex + 1, head[1] - 3, 'k'); G.set(ex, head[1] - 3, 'k'); G.set(ex, head[1] - 2, ex > head[0] ? 'E' : 'e'); G.set(ex + 1, head[1] - 2, 'e'); }
+    G.set(head[0] + 6, head[1] + 1, 'h'); G.set(head[0] + 5, head[1] + 2, 'h'); G.set(head[0] - 3, head[1] + 2, 'h');   // Nase, eingefallene Wangen
     polyFill(G, [[head[0] - 11, head[1] + 4], [head[0] - 9, head[1] - 10], [head[0] - 2, head[1] - 22 - (o.hood || 0)], [head[0] + 8, head[1] - 12], [head[0] + 2, head[1] - 9], [head[0] - 4, head[1] + 6]], MK_RO);
+    // Sternenkrone: ein Goldreif auf der Kapuze, aus dem die Sternsplitter wachsen
+    for (let dx = -8; dx <= 7; dx++) { G.set(head[0] + dx, head[1] - 11 + Math.round(dx / 6), 'B'); G.set(head[0] + dx, head[1] - 10 + Math.round(dx / 6), 'b'); }
+    for (let i = 0; i < 5; i++) {
+      const x = head[0] - 7 + i * 3.6, y = head[1] - 12 + Math.round((i * 3.6 - 7) / 6), hgt = i === 2 ? 9 : i % 2 ? 6 : 4;
+      tri(G, [x - 1.6, y], [x + 1.6, y], [x, y - hgt], i % 2 ? 'p' : 'P');
+    }
     // Stab mit Kristall
     const hand = o.staff || [lean + 22, -60 + sl], a = o.staffAng ?? -1.45;
     const top = [hand[0] + Math.cos(a) * 52, hand[1] + Math.sin(a) * 52], bot = [hand[0] - Math.cos(a) * 34, hand[1] - Math.sin(a) * 34];
     chain(G, [[bot, top, 1.4, ['S', 's', 's']]]);
     blob(G, top[0], top[1], 4.5, 6, ['O', 'o', 'o']);
-    G.set(Math.round(top[0]) - 1, Math.round(top[1]) - 2, 'P');
+    G.set(Math.round(top[0]) + 1, Math.round(top[1]) - 2, 'P'); G.set(Math.round(top[0]) + 2, Math.round(top[1]) - 1, 'O');
     chain(G, [[add(sh, [8, 2]), hand, 5, MK_RO]]);
     blob(G, hand[0], hand[1], 2.4, 2.4, MK_SK);
     if (o.orb) blob(G, o.orb[0], o.orb[1], 5, 5, ['P', 'P', 'p']);
-    // eine Krone aus schwebenden Sternsplittern über dem Kopf
-    for (let i = 0; i < 5; i++) {
-      const a = -Math.PI / 2 + (i - 2) * 0.42, x = head[0] - 2 + Math.cos(a) * 20, y = head[1] - 10 + Math.sin(a) * 14 - 6;
-      tri(G, [x - 2, y + 2], [x + 2, y + 2], [x, y - 5 - (i === 2 ? 3 : 0)], i % 2 ? 'p' : 'P');
-    }
   }
   FRAMES.malakar = {
     float0: (G) => malakar(G, {}),
@@ -5759,19 +5813,25 @@ const SpriteGen = (() => {
     star: (G) => malakar(G, { lean: 0, staff: [20, -96], staffAng: -1.6, handB: [-8, -110], hood: 2, star: 1 }),
     dazed: (G) => malakar(G, { lean: -4, slump: 8, staff: [16, -40], staffAng: -0.9, handB: [-18, -40], star: 0.2 }),
     dead: (G) => {   // zusammengesunkene Kutte, der Stab daneben, der Kristall erloschen
-      polyFill(G, [[-30, 0], [-20, -14], [10, -20], [30, -8], [34, 0]], MK_RO);
-      blob(G, 20, -18, 6, 7, MK_SK);
-      chain(G, [[[-50, -2], [10, -4], 1.4, ['S', 's', 's']]]);
-      blob(G, -54, -4, 4, 5, ['o', 'q', 'q']);
+      chain(G, [[[-56, -2], [6, -4], 1.4, ['S', 's', 's']]]);
+      blob(G, -60, -4, 4, 5, ['o', 'q', 'q']); G.set(-58, -7, 'r');
+      polyFill(G, [[-34, 0], [-28, -10], [-12, -18], [10, -22], [26, -16], [36, -6], [38, 0]], MK_RO);
+      for (const [x0, x1] of [[-20, -26], [-4, -8], [12, 14]]) crack(G, [[x0, -16], [x1, -1]], 'q', null);
+      for (let x = -32; x <= 36; x += 3) G.set(x, -2 + ((x / 3) % 2 ? 1 : 0), 'b');
+      blob(G, 24, -18, 6, 6, MK_SK);
+      polyFill(G, [[16, -12], [18, -26], [28, -30], [36, -22], [34, -12]], MK_RO);
+      for (let i = 0; i < 5; i++) chain(G, [[[22 + i * 1.5, -14], [30 + i * 2, -4], 0.9, ['W', 'w', 'w']]], false);
+      G.set(26, -19, 'k'); G.set(27, -19, 'k');
+      for (const [x, y] of [[44, -2], [50, -3], [-40, -2], [56, -2]]) tri(G, [x - 1.5, y + 1], [x + 1.5, y + 1], [x, y - 3], 'p');
     },
   };
   // Kleinteile: Arkankugeln (weiß, aufblitzend, violett)
   PAL.malakarorb = PAL.malakar;
   Object.assign(GRID, { malakarorb: [40, 40, 20, 26] });
   FRAMES.malakarorb = {
-    white: (G) => { blob(G, 0, -13, 6, 6, ['P', 'p', 'o']); G.set(-2, -16, 'P'); },
+    white: (G) => { blob(G, 0, -13, 6, 6, ['P', 'p', 'o']); G.set(2, -16, 'P'); },
     flash: (G) => { blob(G, 0, -13, 7, 7, ['P', 'P', 'p']); for (const [dx, dy] of [[-10, -13], [10, -13], [0, -24], [0, -2]]) G.set(dx, dy, 'P'); },
-    violet: (G) => { blob(G, 0, -13, 6, 6, ['O', 'o', 'q']); G.set(-2, -16, 'p'); },
+    violet: (G) => { blob(G, 0, -13, 6, 6, ['O', 'o', 'q']); G.set(2, -16, 'p'); },
   };
 
   /* ---------------- Export: Bögen im festen Raster ---------------- */
