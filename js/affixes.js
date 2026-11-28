@@ -54,7 +54,7 @@ const AFFIXES = {
   },
   // Rachsüchtig: zerplatzt kurz nach dem Tod wie der Feuerimp (nach dem Todesstoß wegrollen)
   vengeful: {
-    col: '#ffd34a', notSoul: ['imp', 'colossus'],   // platzen ohnehin
+    col: '#ffd34a', notSoul: ['imp', 'colossus', 'berserker'],   // platzen ohnehin bzw. stürmen nach dem Tod noch einmal
     onDeath(e, g) {
       g.hazards.push({ kind: 'blast', x: e.x, t: 0, fuse: HAZARD.blast.fuse, r: AFFIX.vengeful.r, dmg: Math.round(e.dmg * AFFIX.vengeful.dmg), src: e.type });
       Sfx.fuse();
@@ -72,7 +72,7 @@ const AFFIXES = {
   },
   // Gepanzert: die ersten Hiebe prallen ab (kein Taumeln, wenig Schaden) – ein Tritt bricht die Panzerung sofort
   ironclad: {
-    col: '#a8bcd8',
+    col: '#a8bcd8', notSoul: 'reefclaw',   // igelt sich ohnehin ein
     setup(e) { e.plates = AFFIX.ironclad.plates; },
   },
   // Beschwörer: ruft bei halbem Leben zwei Springer seines Reichs durch Portale (ohne Aschehäufchen)

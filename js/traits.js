@@ -92,6 +92,27 @@ const WALL = { every: 10, hp: 1, sharpHp: 2, w: 22, h: 56, off: 48, life: 14 };
 const MIASMA = { every: 3, life: 6, r: 52, sharpR: 72, speed: 38, sharpSpeed: 66 };
 const BLOAT = { at: 0.5, t: 4, sharpT: 3, r: 120, sharpR: 160, roll: 440, rollT: 1.3, foe: 0.45 };
 
+/* ---------- Wrackküste und Feld der Gefallenen (v0.9.3) – jeweils normal / verschärft ----------
+   SHELL  Schlickkrabbe: t = so lange nach einem Treffer im Panzer (s), flip = auf dem Rücken (s), flipMul = Schaden dabei,
+                     counter = Ausholen des Scherenkonters (verschärft, s)
+   HATCH  Wrackplünderer: windup = Ausholen des Wurfs (s), out = Flugzeit hinaus (s), speed = Tempo (px/s), cd = Abklingzeit (s)
+   LINE   Harpunier: every = jede n-te Harpune hängt an der Leine, gap = so dicht zieht sie heran (px), stab = Ausholen des Stoßes
+   GRIP   Seepockenhüne: every = jeder n-te Angriff ist ein Griff, windup = rote Ankündigung (s), t = so lange hält er (s),
+                     mash = jeder Tritt-Druck kürzt um (s), dps = Schaden je Sekunde (× sein Schaden), throw = Wurf (verschärft)
+   STAND  Gefallener Berserker: t = so lange stürmt er nach dem Todesstoß (s), speed = Faktor aufs Tempo, dmg = Faktor auf den Schaden
+   SHIELDWALL Geisterlegionär: reach = Abstand zum Nachbarn (px), split = so lange getrennt nach einem Erdspalter (s)
+   VOLLEY Belagerungsschütze: every = jede n-te Salve geht in den Himmel, warn = Fallzeit (s), w = Breite des Bands (px)
+   HOOF   Kadaverross: reach = so weit hinter ihm trifft der Huftritt (px), t = Ausholen (s), push = Wurfweite (px), cd = Pause (s),
+                     rearEvery = jeder n-te Angriff ist Aufbäumen und Stampfen, rearWarn = rote Ankündigung (s), open = offen danach (s) */
+const SHELL = { t: 1, sharpT: 1.5, flip: 2, flipMul: 1.5, counter: 0.2 };
+const HATCH = { windup: 0.55, out: 0.75, speed: 520, cd: [4, 6] };
+const LINE = { every: 2, gap: 46, stab: 0.28 };
+const GRIP = { every: 3, windup: 0.8, t: 1.5, mash: 0.2, dps: 0.3, throw: 2200 };
+const STAND = { t: 1.5, sharpT: 2, speed: 1.6, sharpSpeed: 1.9, dmg: 1.2 };
+const SHIELDWALL = { reach: 80, sharpReach: 120, split: 3 };
+const VOLLEY = { every: 3, warn: 1.2, w: 180, sharpW: 240 };
+const HOOF = { reach: 70, t: 0.14, push: 2400, cd: 1.4, rearEvery: 3, rearWarn: 0.85, open: 1.6 };
+
 // Festhalten (Grube, Geisterhand): kurz am Boden gebannt, danach HOLD.guard s Schutz – nie eine Kette
 function holdPlayer(g, t, key) {
   const p = g.player;
@@ -103,6 +124,77 @@ function holdPlayer(g, t, key) {
   fxText(g, p.x, p.y - 120, tr(key), '#b8a878', 14, 0.9);
   Sfx.squelch();
   return true;
+}
+
+// Leinenharpune: der Barbar wird zum Schützen herangerissen (Rückstoß klingt mit 9/s ab, Player.physics)
+function pullPlayer(g, e) {
+  const p = g.player;
+  if (p.dead || Dev.god || !e || e.dead || p.dodgeInvuln || p.grip) return false;
+  const d = e.x - p.x, go = Math.abs(d) - (e.w + p.w) / 2 - LINE.gap;
+  if (go < 12) return false;
+  p.kbVx = Math.sign(d) * go * 9;
+  p.landT = Math.max(p.landT, 0.3);
+  p.blocking = false; p.attack = null; p.buffer = null;
+  fxText(g, p.x, p.y - 128, tr('fx.hooked'), '#a8d8ff', 14, 0.9);
+  Sfx.chain();
+  // verschärft: ein Stoß, sobald er heran ist
+  if (awake() && e.state !== 'windup' && e.state !== 'attack') e.stabT = 0.35;
+  return true;
+}
+
+// Würgegriff des Seepockenhünen: hält und schüttelt (Schaden über Zeit), Tritt-Hämmern befreit schneller.
+// Teilt sich die Schutzzeit mit Grube und Geisterhand (holdPlayer, HOLD.guard) – nie eine Kette.
+function gripPlayer(g, e) {
+  const p = g.player;
+  if (!holdPlayer(g, GRIP.t, 'fx.gripped')) return false;
+  p.grip = { t: GRIP.t, by: e, acc: 0, shown: 0, mash: 0 };
+  p.kbVx = 0; p.vy = 0; p.blocking = false; p.attack = null; p.buffer = null;
+  p.x = clamp(e.x + e.facing * (e.w / 2 + p.w / 2 - 4), Arena.l + 30, Arena.r - 30);
+  e.state = 'grip'; e.t = GRIP.t; e.vx = 0; e.hasToken = true;
+  Sfx.grab();
+  return true;
+}
+
+// je Schritt (Player.update): Schütteln, Tritt-Hämmern, Ende des Griffs
+function updateGrip(g, p, dt) {
+  const G = p.grip, e = G.by;
+  if (Controls.pressed('kick')) {
+    G.t -= GRIP.mash; G.mash++;
+    fxBurst(g, p.x, p.y - 50, { n: 5, jx: 10, jy: 16, colors: ['#d8c8b0', '#ffffff', '#a8c8d8'], spread: Math.PI * 2, speed: [60, 160], life: [0.15, 0.3], size: [1, 2], grav: 300 });
+    Sfx.kickHit();
+  }
+  p.buffer = null;
+  G.t -= dt;
+  p.landT = Math.max(0, Math.min(p.landT, G.t)); p.mireT = Math.max(0, Math.min(p.mireT, G.t));
+  if (!e.dead && e.state === 'grip') {
+    G.acc += e.dmg * GRIP.dps * p.mods.dmgTaken * dt;
+    if (G.acc >= 1) {
+      const n = Math.floor(G.acc);
+      G.acc -= n;
+      Stats.hurt(Math.min(n, p.hp));
+      p.hp -= n; G.shown += n; p.calmT = 0;
+      g.lastFoe = e.type; g.waveDamaged = true;
+      if (p.hp <= 0 && !cheatDeath(g)) { p.grip = null; playerDie(g); return; }
+    }
+    if (G.shown >= 3) { fxText(g, p.x, p.y - 96, '−' + fmtInt(G.shown), '#ff5a4a', 13, 0.6); G.shown = 0; }
+    p.x = clamp(e.x + e.facing * (e.w / 2 + p.w / 2 - 4) + Math.sin(g.time * 40) * 3, Arena.l + 30, Arena.r - 30);
+  }
+  if (G.t > 0 && !e.dead && e.state === 'grip' && !p.dead) return;
+  p.grip = null; p.landT = 0; p.mireT = 0;
+  if (G.mash) fxText(g, p.x, p.y - 128, tr('fx.gripBroken'), '#ffd34a', 14, 0.9);
+  if (e.dead || e.state !== 'grip') return;
+  e.state = 'recover'; e.t = 0.8; e.hasToken = false;
+  // verschärft: er schleudert den Barbaren dorthin, wo die meisten Gegner stehen
+  if (awake() && !p.dead) {
+    let l = 0, r = 0;
+    for (const o of g.enemies) if (!o.dead && o !== e) { if (o.x < p.x) l++; else r++; }
+    const side = l === r ? -e.facing : (l > r ? -1 : 1);
+    p.kbVx = side * GRIP.throw; p.vy = -340; p.onGround = false;
+    p.invuln = Math.max(p.invuln, 0.3);
+    fxText(g, p.x, p.y - 128, tr('fx.flung'), '#ffb35a', 15, 0.9);
+    addShake(g, 6);
+    Sfx.bash();
+  }
 }
 
 // Barrikaden des Pestbüttels: halten Gegner (und den Barbaren am Boden) auf – x1 wird an der nächsten Bohle gestoppt
@@ -381,6 +473,75 @@ function updateHazards(g, dt) {
         if (h.t > h.life) h.dead = true;
         break;
       }
+      case 'hatch': {       // Lukendeckel des Wrackplünderers: fliegt flach (Kniehöhe) hinaus und kehrt zurück – springen
+        const o = h.owner;
+        h.spin += dt * 18;
+        if (o.dead) { h.dead = true; dust(g, h.x, 4); break; }
+        if (h.phase === 'out') {
+          h.x += h.dir * HATCH.speed * dt;
+          const wall = h.x <= Arena.l + 24 || h.x >= Arena.r - 24;
+          if (wall) { h.x = clamp(h.x, Arena.l + 24, Arena.r - 24); addShake(g, 2); Sfx.clang(); }
+          // verschärft: fliegt bis zur Wand und prallt dort ab
+          if ((h.bounce ? wall : h.t >= HATCH.out) || (h.bounce && h.t > 3)) { h.phase = 'back'; h.hit = false; }
+        } else {
+          const d = o.x - h.x;
+          h.x += Math.sign(d) * Math.min(Math.abs(d), HATCH.speed * dt);
+          if (Math.abs(d) < 18) { h.dead = true; o.hatchOut = false; o.shieldBroken = 0; Sfx.clang(); break; }
+        }
+        if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 18 + p.w / 2 && p.y > GROUND_Y - 26) {
+          if (damagePlayer(g, h.dmg, h.x - (h.phase === 'out' ? h.dir : -h.dir) * 40, { unblockable: true, src: h.src }) !== 'ignored') h.hit = true;
+        }
+        if (Math.random() < dt * 20) dust(g, h.x);
+        break;
+      }
+      case 'stormsurge': {  // Springflut (Zwischenfall): ein Brecher rollt über die ganze Arena – wer am Boden steht, wird mitgerissen
+        const S = INCIDENT.stormsurge;
+        if (h.t < h.warn) break;
+        h.x += h.dir * S.speed * dt;
+        const front = h.x, back = h.x - h.dir * S.band;
+        const inBand = (x) => (h.dir > 0 ? x <= front && x >= back : x >= front && x <= back);
+        if (!h.hit.has(p) && !p.dead && p.y > GROUND_Y - 30 && inBand(p.x)) {
+          h.hit.add(p);
+          if (damagePlayer(g, h.dmg, h.x - h.dir * 60, { unblockable: true, push: S.drag * 9 }) === 'hit') p.kbVx = h.dir * S.drag * 9;
+          else if (!p.dodgeInvuln) p.kbVx = h.dir * S.drag * 9;
+          fxText(g, p.x, p.y - 128, tr('fx.swept'), '#a8d8ff', 14, 0.9);
+        }
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.duelist || h.hit.has(e) || e.y < GROUND_Y - 30 || !inBand(e.x)) continue;
+          h.hit.add(e);
+          e.stagger(0.8); e.kbVx = h.dir * S.drag * 8 * e.T.kbResist;
+        }
+        for (const c of g.coins) if (c.ground && inBand(c.x) && !h.hit.has(c)) { h.hit.add(c); c.x = clamp(c.x + h.dir * S.drag, Arena.l + 20, Arena.r - 20); }
+        if (g.ashes.length) douseAshes(g, Math.min(front, back), Math.max(front, back));
+        if (Math.random() < dt * 40) fxBurst(g, front, GROUND_Y - rand(10, 40), { n: 1, colors: ['#d8f0ff', '#a8d8f0', '#ffffff'], angle: -Math.PI / 2 + h.dir * 0.6, spread: 0.8, speed: [80, 220], life: [0.3, 0.6], size: [1.5, 3], grav: 500 });
+        if ((h.dir > 0 && back > Math.min(Arena.r, g.cam.x + VIEW_W) + 40) || (h.dir < 0 && back < Math.max(Arena.l, g.cam.x) - 40)) h.dead = true;
+        break;
+      }
+      case 'boulder':       // Brocken des Katapults: Warnband am Einschlag, dann trifft er alle dort (js/arena.js)
+        if (!h.struck && h.t >= h.warn) { h.struck = true; boulderImpact(g, h); }
+        if (h.t >= h.warn + 0.3) h.dead = true;
+        break;
+      case 'volley': {      // Pfeilregen (Belagerungsschütze, Pfeilhagel): Warnband, dann fallen die Pfeile – ducken und Block nützen nichts
+        if (h.delay > 0) { h.delay -= dt; h.t = 0; break; }
+        if (!h.struck && h.t >= h.warn) {
+          h.struck = true;
+          if (!p.dead && Math.abs(p.x - h.x) < h.w / 2 + p.w / 2) damagePlayer(g, h.dmg, h.x, { unblockable: true, src: h.src });
+          if (h.foes) {
+            for (const e of g.enemies) {
+              if (e.dead || e.ghost || e.duelist || Math.abs(e.x - h.x) - e.w / 2 > h.w / 2) continue;
+              const dmg = Math.max(1, Math.round(e.maxHp * (e.elite ? 0.15 : 0.3)));
+              const killed = e.takeHit(dmg, 120, e.x >= h.x ? 1 : -1, 0.5, 'prop');
+              fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(dmg), '#ffcf6a', 14, 0.7);
+              if (killed) { e.propKill = 'arrowhail'; killEnemy(g, e, 'prop'); }
+            }
+          }
+          for (let i = 0; i < 14; i++) fxBurst(g, h.x + rand(-h.w / 2, h.w / 2), GROUND_Y - 4, { n: 1, colors: ['#8a7a60', '#d8c8a8', '#5a4a3a'], angle: -Math.PI / 2, spread: 1.2, speed: [40, 140], life: [0.2, 0.5], size: [1, 2.4], grav: 700 });
+          addShake(g, 4);
+          Sfx.volley();
+        }
+        if (h.t >= h.warn + 0.4) h.dead = true;
+        break;
+      }
       case 'gravebreak':    // Grabbruch (Zwischenfall): die Erde springt auf, dann bricht ein Grabhund hervor
         if (h.t < 0) break;
         if (Math.random() < dt * 30) dust(g, h.x + rand(-14, 14), 2);
@@ -499,6 +660,11 @@ function spawnBolts(g) {
   let x2 = pack.length ? pack.reduce((s, x) => s + x, 0) / pack.length : p.x + (Math.random() < 0.5 ? -1 : 1) * rand(260, 400);
   x2 = view(x2);
   if (Math.abs(x2 - xs[0]) > BOLT.r * 2.2) xs.push(x2);
+  // Wrackküste: über dem Meer schlägt je Gewitter einer mehr ein
+  if (biomeFor(g.wave).id === 'shore') {
+    const x3 = view(p.x + (Math.random() < 0.5 ? -1 : 1) * rand(180, 380));
+    if (xs.every((x) => Math.abs(x - x3) > BOLT.r * 2.2)) xs.push(x3);
+  }
   for (const x of xs) g.hazards.push({ kind: 'bolt', x, t: 0, dmg });
 }
 
@@ -515,6 +681,18 @@ function boltStrike(g, h) {
     affixDo(e, 'onHit', g, 'bolt');
     fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(dmg), '#c8e0ff', 15, 0.7);
     if (killed) killEnemy(g, e, 'bolt');
+  }
+  // Gezeitentümpel (Wrackküste): das Wasser leitet – der Blitz trifft jeden, der in einem Tümpel steht
+  const pools = g.props ? g.props.filter((o) => !o.dead && o.id === 'tidepool') : [];
+  for (const o of pools) {
+    const hw = PROP.tidepool.w / 2;
+    if (Math.abs(o.x - h.x) < BOLT.r + hw) continue;    // liegt im Warnkreis: schon getroffen
+    if (!p.dead && p.onGround && Math.abs(p.x - o.x) < hw) damagePlayer(g, h.dmg, o.x, { unblockable: true });
+    for (const e of g.enemies) {
+      if (e.dead || e.ghost || e.y < GROUND_Y - 4 || Math.abs(e.x - o.x) > hw) continue;
+      propHit(g, e, 'tidepool', 200, e.x >= o.x ? 1 : -1, 0.6);
+    }
+    fxBurst(g, o.x, GROUND_Y - 4, { n: 24, jx: hw * 0.8, colors: ['#ffffff', '#c8e0ff', '#7aa8ff'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 240], life: [0.15, 0.4], size: [1, 2.4], grav: 400, add: true });
   }
   // ein Blitz in ein Aschehäufchen: der Aschegänger steigt sofort und mit vollem Leben auf
   for (const a of g.ashes) if (!a.dead && a.rise && Math.abs(a.x - h.x) < BOLT.r + 10) riseAsh(g, a, true);
@@ -1191,5 +1369,228 @@ const TRAITS = {
       fxText(g, e.x, e.y - e.h - 30, tr('fx.rolled'), '#ffb35a', 15, 0.9);
     },
     onDeath(e, g) { if (e.bloated && !e.burst) bloatBurst(g, e); },
+  },
+
+  /* ---------------- Wrackküste (Zerbrochene Reiche, v0.9.3) ---------------- */
+  // Schlickkrabbe – Einigeln: nach jedem Treffer kurz im Panzer (Hiebe prallen ab); ein Tritt dreht sie auf den Rücken
+  reefclaw: {
+    deflect(e, g, kind) { return e.state === 'shell' && (kind === 'slash' || kind === 'whirl') ? 'fx.shellClang' : null; },
+    taken(e, g) { return e.flipUntil > g.runTime ? SHELL.flipMul : 1; },
+    onHit(e, g, kind) {
+      if (e.dead) return;
+      if (kind === 'kick' || kind === 'smash') {
+        if (e.flipUntil > g.runTime) { if (kind === 'kick') { e.state = 'flipped'; e.t = e.flipUntil - g.runTime; } return; }
+        e.flipUntil = g.runTime + SHELL.flip;
+        if (kind === 'kick') { e.state = 'flipped'; e.t = SHELL.flip; e.vx = 0; e.hasToken = false; }
+        fxText(g, e.x, e.y - e.h - 30, tr('fx.flipped'), '#ffb35a', 15, 1.0);
+        Sfx.kickHit();
+        return;
+      }
+      if (e.flipUntil > g.runTime) { e.state = 'flipped'; e.t = e.flipUntil - g.runTime; return; }   // auf dem Rücken bleibt sie liegen
+      if (kind !== 'slash' && kind !== 'whirl' && kind !== 'hex') return;
+      if (e.wardT > 0) return;       // im Bannkreis kein Einigeln
+      e.state = 'shell'; e.t = awake() ? SHELL.sharpT : SHELL.t; e.vx = 0; e.hasToken = false; e.special = null;
+    },
+    state(e, g, dt, p, dist, dir) {
+      e.vx = 0;
+      e.t -= dt;
+      if (e.t > 0) return;
+      if (e.state === 'flipped') { e.state = 'recover'; e.t = 0.35; dust(g, e.x, 4); return; }
+      e.state = 'move';
+      // verschärft: aus dem Panzer heraus ein schneller Scherenkonter
+      if (awake() && !p.dead && dist < e.T.reach + 60) { e.facing = dir; e.hasToken = true; e.startWindup(g, { windup: SHELL.counter }); }
+    },
+  },
+
+  // Wrackplünderer – Lukendeckelwurf: wirft den Schild flach über den Boden, er kehrt zurück; bis dahin ist er ungedeckt
+  wrecker: {
+    think(e, g, p, dist) {
+      if (dist < 150 || dist > 560 || e.hatchOut || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || e.y < GROUND_Y || !g.takeToken(e)) return false;
+      e.traitT = rand(HATCH.cd[0], HATCH.cd[1]);
+      e.startWindup(g, { special: 'hatch', windup: HATCH.windup });
+      return true;
+    },
+    beginAttack(e, g) {
+      if (e.special !== 'hatch') return false;
+      e.attackHit = true;
+      e.hatchOut = true;
+      g.hazards.push({ kind: 'hatch', x: e.x + e.facing * 24, dir: e.facing, t: 0, phase: 'out', owner: e, bounce: awake(),
+        dmg: Math.round(e.dmg * 0.9), src: e.type, spin: 0 });
+      Sfx.throwHatch();
+      return true;
+    },
+    onDeath(e) { e.hatchOut = false; },
+  },
+
+  // Harpunier – Leinenharpune: jede zweite Harpune hängt an einer Leine und reißt den Barbaren heran
+  harpooner: {
+    projectile(e, g, a) {
+      if (!awake() && e.attackN % LINE.every) return;
+      a.line = true; a.owner = e;
+    },
+    update(e, g, dt) {
+      if (!(e.stabT > 0)) return;
+      e.stabT -= dt;
+      if (e.stabT > 0 || e.dead || g.player.dead || (e.state !== 'move' && e.state !== 'recover')) return;
+      if (Math.abs(g.player.x - e.x) > (e.w + g.player.w) / 2 + LINE.gap + 40) return;
+      e.facing = g.player.x >= e.x ? 1 : -1;
+      e.hasToken = true;
+      e.startWindup(g, { special: 'stab', windup: LINE.stab });
+    },
+    beginAttack(e) { if (e.special !== 'stab') return false; e.t = 0.14; return true; },
+    attackTick(e, g, p) {
+      if (e.special !== 'stab') return false;
+      if (e.attackHit || p.dead) return true;
+      const r = 70;
+      const box = { x: e.facing > 0 ? e.x : e.x - r, y: e.y - e.h * 0.8, w: r, h: e.h * 0.5 };
+      if (aabb(box, p.hurtbox())) { e.attackHit = true; e.lastRes = damagePlayer(g, e.dmg, e.x, { attacker: e }); }
+      return true;
+    },
+  },
+
+  // Seepockenhüne – Würgegriff: rot angekündigter Griff, der hält und schüttelt; Tritt-Hämmern befreit schneller
+  barnacle: {
+    noBlockBreak: true,
+    windup(e) { return (e.attackN + 1) % GRIP.every ? null : { special: 'grab', windup: GRIP.windup, unblockable: true }; },
+    beginAttack(e) { if (e.special !== 'grab') return false; e.t = 0.22; e.vx = e.facing * 90; return true; },
+    attackTick(e, g, p) {
+      if (e.special !== 'grab') return false;
+      if (e.attackHit || p.dead) return true;
+      const r = e.T.reach * e.scale;
+      const box = { x: e.facing > 0 ? e.x : e.x - r, y: e.y - e.h, w: r, h: e.h };
+      if (aabb(box, p.hurtbox())) {
+        e.attackHit = true;
+        e.lastRes = damagePlayer(g, Math.round(e.dmg * 0.5), e.x, { unblockable: true, attacker: e });
+        if (e.lastRes === 'hit' && !e.dead) gripPlayer(g, e);
+      }
+      return true;
+    },
+    state(e, g, dt, p, dist, dir) {    // 'grip': hält den Barbaren (updateGrip in Player.update löst ihn)
+      e.vx = 0; e.facing = dir;
+      if (!p.grip || p.grip.by !== e) { e.state = 'recover'; e.t = 0.6; e.hasToken = false; }
+    },
+  },
+
+  /* ---------------- Feld der Gefallenen (Zerbrochene Reiche, v0.9.3) ---------------- */
+  // Gefallener Berserker – Letzter Ansturm: der Todesstoß fällt ihn nicht sofort, er stürmt noch einmal rot heran
+  berserker: {
+    undying(e, g) {
+      if (e.lastStood || e.ghost || e.duelist) return false;
+      const sharp = awake();
+      e.lastStood = true;
+      e.hp = 1; e.hpShowT = 2.5;
+      e.state = 'laststand'; e.t = sharp ? STAND.sharpT : STAND.t;
+      e.stunned = false; e.special = null; e.hasToken = true; e.attackHit = false; e.bleed = null;
+      e.standK = sharp ? STAND.sharpSpeed : STAND.speed;
+      fxText(g, e.x, e.y - e.h - 40, tr('fx.lastStand'), '#ff4a3a', 16, 1.1);
+      Sfx.roar();
+      return true;
+    },
+    deflect(e) { return e.state === 'laststand' ? 'fx.undying' : null; },
+    update(e, g) { if (e.lastStood && e.state !== 'laststand' && !e.dead) { e.hp = 0; killEnemy(g, e); } },
+    state(e, g, dt, p, dist, dir) {
+      e.t -= dt;
+      e.facing = dir;
+      e.vx = dir * e.speed * e.standK;
+      if (Math.random() < dt * 24) fxBurst(g, e.x, e.y - e.h * 0.6, { n: 1, jx: e.w / 3, jy: e.h / 3, colors: ['#ff3a2a', '#ff8a5a', '#8a0a0a'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 70], life: [0.3, 0.6], size: [1, 2.4], grav: -40, add: true, ground: false });
+      if (!e.attackHit && !p.dead && Math.abs(p.x - e.x) < (e.w + p.w) / 2 + 6 && p.y > e.y - e.h) {
+        const res = damagePlayer(g, Math.round(e.dmg * STAND.dmg), e.x, { attacker: { dead: false, stagger() {} }, src: e.type });
+        if (res !== 'ignored') { e.attackHit = true; e.t = Math.min(e.t, 0.15); }
+      }
+      if (e.t > 0) return;
+      e.hp = 0;
+      e.state = 'recover';
+      fxText(g, e.x, e.y - e.h - 30, tr('fx.falls'), '#c8a8a0', 13, 0.9);
+      killEnemy(g, e);
+    },
+  },
+
+  // Geisterlegionär – Schildwall: steht ein zweiter dicht neben ihm, verschränken sie die Schilde – Tritte brechen sie nicht
+  legionnaire: {
+    update(e, g, dt) {
+      e.wallSplit = Math.max(0, (e.wallSplit || 0) - dt);
+      const reach = awake() ? SHIELDWALL.sharpReach : SHIELDWALL.reach;
+      const p = g.player;
+      e.walled = null;
+      if (e.wallSplit > 0 || !e.shieldUp(p)) return;
+      for (const o of g.enemies) {
+        if (o === e || o.dead || o.ghost || soulOf(o.type) !== 'legionnaire' || o.wallSplit > 0 || Math.abs(o.x - e.x) > reach + (o.w + e.w) / 2) continue;
+        if (o.facing !== e.facing || !o.shieldUp(p)) continue;
+        e.walled = o;
+        break;
+      }
+    },
+    // jeder Erdspalter stößt den Wall auseinander
+    onHit(e, g, kind) {
+      if (kind !== 'smash' && kind !== 'burst') return;
+      if (e.walled && !e.walled.dead) e.walled.wallSplit = SHIELDWALL.split;
+      e.wallSplit = SHIELDWALL.split; e.walled = null;
+    },
+  },
+
+  // Belagerungsschütze – Pfeilregen: jede dritte Salve geht steil in den Himmel und fällt in ein Warnband um den Barbaren
+  siegearcher: {
+    projectile(e, g, a) {
+      const siege = hasEvent(g, 'siege');
+      if (e.attackN % (siege ? 2 : VOLLEY.every)) return;
+      a.dead = true;   // der Pfeil geht in den Himmel
+      const p = g.player;
+      g.hazards.push({ kind: 'volley', x: clamp(p.x + p.vx * 0.35, Arena.l + 40, Arena.r - 40), t: 0, warn: VOLLEY.warn,
+        w: awake() ? VOLLEY.sharpW : VOLLEY.w, dmg: Math.round(e.dmg * 1.1), src: e.type });
+      fxBurst(g, e.x + e.facing * 10, e.y - e.h * 0.8, { n: 8, jx: 4, colors: ['#d8c8a8', '#8a7a60'], angle: -Math.PI / 2 + e.facing * 0.25, spread: 0.15, speed: [600, 760], life: [0.3, 0.45], size: [1, 1.6], grav: 0, ground: false });
+    },
+  },
+
+  // Kadaverross – Hinterhuf: wer hinter ihm steht, bekommt einen schnellen Huftritt; dazu Aufbäumen und Stampfen
+  carrion: {
+    windup(e) { return (e.attackN + 1) % HOOF.rearEvery ? null : { special: 'rear', windup: HOOF.rearWarn, unblockable: true }; },
+    update(e, g, dt) {
+      e.hoofCd = Math.max(0, (e.hoofCd || 0) - dt);
+      const p = g.player;
+      if (e.hoofCd > 0 || p.dead || e.ghost || (e.state !== 'recover' && e.state !== 'attack' && e.state !== 'move')) return;
+      const behind = (p.x - e.x) * e.facing < 0 && Math.abs(p.x - e.x) < e.w / 2 + HOOF.reach + p.w / 2;
+      // auch ein Verbündeter, der sich hinter ihm staut
+      const ally = g.enemies.find((o) => o !== e && !o.dead && !o.ghost && (o.x - e.x) * e.facing < 0 && Math.abs(o.x - e.x) < (e.w + o.w) / 2 + 12 && o.y >= GROUND_Y - 1);
+      if (!behind && !(ally && e.state === 'move' && g.stage === 'wave')) return;
+      e.state = 'hoof'; e.t = HOOF.t; e.vx = 0; e.hoofN = awake() ? 2 : 1; e.hoofHit = false;
+      e.hoofCd = HOOF.cd;
+      Sfx.enemyWindup(false);
+    },
+    state(e, g, dt, p) {
+      e.vx = 0;
+      e.t -= dt;
+      if (e.t > 0) return;
+      const back = -e.facing, reach = e.w / 2 + HOOF.reach;
+      const box = { x: back > 0 ? e.x : e.x - reach, y: e.y - e.h * 0.6, w: reach, h: e.h * 0.6 };
+      if (!e.hoofHit && !p.dead && aabb(box, p.hurtbox())) {
+        const res = damagePlayer(g, e.dmg, e.x, { attacker: e });
+        if (res === 'hit' || res === 'blocked') {
+          e.hoofHit = true;
+          p.kbVx = back * HOOF.push * (res === 'blocked' ? 0.4 : 1);
+          if (res === 'hit') { p.vy = -300; p.onGround = false; }
+          fxText(g, p.x, p.y - 128, tr('fx.hoofed'), '#ffb35a', 15, 0.9);
+        }
+      }
+      for (const o of g.enemies) {
+        if (o === e || o.dead || o.ghost || o.duelist || !aabb(box, o.hurtbox())) continue;
+        o.stagger(0.7); o.kbVx = back * 900 * o.T.kbResist;
+      }
+      fxBurst(g, e.x + back * reach * 0.8, GROUND_Y - 20, { n: 10, jx: 10, colors: ['#5a3a2a', '#8a6a4a', '#3a2a1a'], angle: back > 0 ? 0 : Math.PI, spread: 0.8, speed: [80, 240], life: [0.2, 0.4], grav: 600 });
+      addShake(g, 4);
+      Sfx.kickHit();
+      if (--e.hoofN > 0) { e.t = 0.32; return; }
+      e.state = 'recover'; e.t = 0.5;
+    },
+    beginAttack(e, g) {
+      if (e.special !== 'rear') return false;
+      e.attackHit = true;
+      e.reared = true;
+      g.hazards.push({ kind: 'wave', x: e.x + e.facing * 46, dir: e.facing, t: 0, dmg: Math.round(e.dmg * 0.7), src: e.type });
+      fxBurst(g, e.x + e.facing * 40, GROUND_Y, { n: 22, jx: 26, colors: ['#5a3a2a', '#8a6a4a', '#3a2a1a'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 240], life: [0.3, 0.7], size: [1.5, 3.5], grav: 700 });
+      addShake(g, 8);
+      Sfx.stomp();
+      return true;
+    },
+    attackEnd(e) { if (e.reared) { e.reared = false; e.t = HOOF.open; } },
   },
 };

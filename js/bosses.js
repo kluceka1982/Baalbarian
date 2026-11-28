@@ -44,7 +44,7 @@ const BOSS = {
   backT: 0.42,          // Flugzeit eines zurückgetretenen Geschosses
   kickPad: 20,          // der Tritt erreicht Geschosse etwas großzügiger
 };
-const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'graveyard', 'blight', 'hell'];   // Boss-ID = Reichs-ID
+const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'graveyard', 'blight', 'shore', 'field', 'hell'];   // Boss-ID = Reichs-ID
 const bossNo = (id) => BOSS_IDS.indexOf(id) + 1;   // Heimatplatz (gewohnte Folge)
 /* Tiefenfaktor: die Portale stellen jeden mittleren Boss an jeden Platz. Leben und Schaden skalieren mit
    k[Platz] / k[Heimatplatz], die Pausen gedämpft (÷ Faktor^tempoExp). Ruinen und Hölle stehen immer gleich. */
@@ -62,7 +62,7 @@ const BOSS_WAKE = { unchain: 0.25, unchainTempo: 0.85, echoWarn: 0.9, rotate: 4 
 // Baals letzte Gestalt ruft die vier Echos dieses Durchgangs in Pfadfolge
 const echoRotation = () => realmOrder().slice(0, 4);
 // Farbe der Echo-Warnkreise je Herkunft
-const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', graveyard: '#9affc0', blight: '#b8d040', hell: '#ff8a2a' };
+const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', graveyard: '#9affc0', blight: '#b8d040', shore: '#7ac8ff', field: '#d06a4a', hell: '#ff8a2a' };
 
 /* ---------------- Hilfen ---------------- */
 function bossShot(g, o) {
@@ -283,6 +283,18 @@ function spawnEcho(g, b, id) {
       g.hazards.push({ kind: 'echo', echo: id, x: px, t: 0 });
       Sfx.poison();
       break;
+    case 'shore': {        // Ankerschwung vom fernen Arenarand auf Kopfhöhe – ducken
+      const from = p.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
+      bossShot(g, { kind: 'anchorecho', x: from > 0 ? Arena.r - 20 : Arena.l + 20, y: GROUND_Y - SICKLE.y, r: 16, vx: -from * 600, dmg: dmg(14), life: 4 });
+      Sfx.chain();
+      break;
+    }
+    case 'field': {        // Geisterreiter sprengt quer über die Arena – durchrollen oder springen
+      const from = p.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
+      g.hazards.push({ kind: 'ghostrider', x: from > 0 ? Arena.r + 60 : Arena.l - 60, dir: -from, t: 0, warn: BOSS_WAKE.echoWarn, dmg: dmg(16) });
+      Sfx.hooves();
+      break;
+    }
     case 'cave':           // Geröll: einer auf den Barbaren, einer daneben
       g.hazards.push({ kind: 'rubble', cave: true, x: px, t: 0, dmg: dmg(14) });
       g.hazards.push({ kind: 'rubble', cave: true, x: clamp(px + (Math.random() < 0.5 ? -1 : 1) * rand(120, 200), Arena.l + 40, Arena.r - 40), t: -0.3, dmg: dmg(14) });
@@ -470,6 +482,10 @@ function shotGround(g, s) {
       s.dead = true;
       g.hazards.push({ kind: 'webzone', x: s.x, t: 0, life: 4.5 });
       return;
+    case 'blast':          // Kanonenkugel Draugmars: schlägt mit einer Explosion ein
+      s.dead = true;
+      explode(g, s.x, DRAUG.blastR, s.dmg, ['#ffe080', '#ff9a3a', '#ffffff', '#5a5060']);
+      return;
     case 'egg':
       s.dead = true;
       g.hazards.push({ kind: 'egg', x: s.x, t: 0, fuse: 1.6 });
@@ -576,6 +592,16 @@ function updateBossHazard(g, h, dt) {
       }
       if (h.t >= h.warn + 0.6) h.dead = true;
       break;
+    case 'ghostrider': {  // Echo Valdreks: Warnband über die ganze Arena, dann sprengt ein Geisterreiter hindurch
+      if (h.t < h.warn) break;
+      h.x += h.dir * 950 * dt;
+      if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 50 + p.w / 2 && playerLow(p, 70)) {
+        if (damagePlayer(g, h.dmg, h.x - h.dir * 60, { unblockable: true, push: 500 }) !== 'ignored') h.hit = true;
+      }
+      if (Math.random() < dt * 30) dust(g, h.x - h.dir * 30, 2);
+      if ((h.dir > 0 && h.x > Arena.r + 80) || (h.dir < 0 && h.x < Arena.l - 80)) h.dead = true;
+      break;
+    }
     case 'rubble':        // Geröll / Stalaktit: Schatten wächst, dann schlägt der Brocken ein
       if (!h.hit && h.t >= RUBBLE.warn) {
         h.hit = true;
@@ -1407,6 +1433,92 @@ const BOSS_DEFS = {
       // Phase 2: leben nach 10 s noch beide, vereinen sie sich wieder
       if (b.split && b.kings.length === 2 && (b.splitT -= dt) <= 0) ratKingJoin(g, b);
     },
+  },
+
+  /* ---------------- Draugmar, der Ertrunkene Kapitän (Wrackküste, v0.9.3) ----------------
+     Der Ankerschwung fegt auf Kopf- und Sprunghöhe zum Arenarand: wer sich duckt oder durchrollt, lässt ihn ins Wrack
+     krachen – der Anker verhakt sich, Draugmar zerrt wehrlos an der Kette (b.anchor). Phase 2: Sturm mit Flutwellen und
+     Blitzen; ein Blitz unter der gespannten Kette fährt in den Kapitän. */
+  shore: {
+    hp: 700, home: 3, phases: [0.5], wake: [0.6],
+    blood: ['#5a7a7a', '#3a5a5a', '#c8d8c8'],
+    init(b) {
+      b.x = Arena.r - 240; b.facing = -1; b.vx = 0;
+      b.act = 'walk'; b.at = 1.0; b.n = 0; b.cN = 0;
+      b.anchor = null; b.floodT = DRAUG.flood; b.boltT = DRAUG.bolt; b.addT = 0;
+    },
+    phase(b, g) {
+      b.act = 'walk'; b.at = b.cd(0.6); b.anchor = null;
+      b.floodT = 2.5; b.boltT = 1.5;
+      for (const s of [-1, 1]) bossSpawnAdd(g, 'wrecker', (Arena.l + Arena.r) / 2 + s * 360, { hpMul: 0.8 });
+      b.addT = DRAUG.adds;
+    },
+    bbox: (b) => ({ x: Math.min(b.x, b.anchor ? b.anchor.x : b.x) - 180, y: GROUND_Y - 330, w: Math.abs((b.anchor ? b.anchor.x : b.x) - b.x) + 360, h: 340 }),
+    target: () => null,
+    parts(b) {
+      const hooked = b.act === 'hooked', open = hooked || b.act === 'stagger';
+      return [{
+        x: b.x - DRAUG.w / 2, y: GROUND_Y - DRAUG.h, w: DRAUG.w, h: DRAUG.h,
+        mul: hooked ? DRAUG.hookMul : 1,
+        // stehend hält der Anker vor ihm den Reißwirbel auf; zerrt er an der Kette, bohrt er durch
+        wall: (g) => !open && (g.player.x - b.x) * b.facing > 0,
+      }, {
+        // Wrackteile an beiden Rändern: Holz und Eisen, Hiebe prallen ab
+        x: Arena.l, y: GROUND_Y - DRAUG.wreckH, w: DRAUG.wreckW, h: DRAUG.wreckH, clang: 'fx.wreck',
+      }, {
+        x: Arena.r - DRAUG.wreckW, y: GROUND_Y - DRAUG.wreckH, w: DRAUG.wreckW, h: DRAUG.wreckH, clang: 'fx.wreck',
+      }];
+    },
+    idle(b, g, dt) {
+      if (b.mode === 'intro') { b.x = lerp(Arena.r + 120, Arena.r - 240, easeOut(b.introK)); b.walkT = (b.walkT || 0) + dt; b.vx = -1; }
+      else b.vx = 0;
+    },
+    update(b, g, dt) { draugmarThink(g, b, dt); },
+  },
+
+  /* ---------------- Valdrek, der Ewige Feldherr (Feld der Gefallenen, v0.9.3) ----------------
+     Zu Pferd: der Lanzenangriff quer durch die Arena – nur ein perfekter Block splittert die Lanze, das Ross strauchelt,
+     Valdrek liegt am Boden. Phase 2 zu Fuß: das Banner in der Arenamitte erhebt gefallene Geisterlegionäre; ein Tritt
+     wirft es um. */
+  field: {
+    hp: 740, home: 3, phases: [0.5], wake: [0.6],
+    blood: ['#c8a890', '#8a6a5a', '#3a2a24'],
+    init(b) {
+      b.x = Arena.r - 260; b.facing = -1; b.vx = 0;
+      b.act = 'walk'; b.at = 1.2; b.n = 0; b.cN = 0;
+      b.mounted = true; b.banner = null; b.riseT = 0; b.pass = 0;
+    },
+    phase(b, g) {
+      // das Ross zerfällt: Valdrek kämpft zu Fuß weiter und pflanzt sein Banner
+      b.mounted = false; b.act = 'plant'; b.at = 1.0; b.vx = 0;
+      fxBurst(g, b.x, GROUND_Y - 60, { n: 40, jx: 70, jy: 40, colors: ['#d8d0b8', '#8a7a6a', '#3a3030'], angle: -Math.PI / 2, spread: 2, speed: [60, 240], life: [0.4, 1.0], size: [1.5, 3.5], grav: 600 });
+      fxText(g, b.x, GROUND_Y - 280, tr('fx.steedFalls'), '#ffd0b0', 16, 1.4);
+    },
+    bbox: (b) => ({ x: b.x - 200, y: GROUND_Y - 340, w: 400, h: 350 }),
+    target: () => null,
+    parts(b) {
+      const out = [];
+      const W = b.mounted ? VALDREK.wMount : VALDREK.w, H = b.mounted ? VALDREK.hMount : VALDREK.h;
+      if (b.act === 'fallen') out.push({ x: b.x - 70, y: GROUND_Y - 70, w: 140, h: 70, mul: VALDREK.downMul });
+      else {
+        if (b.act === 'charge') out.push({ x: b.facing > 0 ? b.x + W / 2 : b.x - W / 2 - 90, y: GROUND_Y - 170, w: 90, h: 30, clang: 'fx.lance' });
+        out.push({ x: b.x - W / 2, y: GROUND_Y - H, w: W, h: H,
+          wall: (g) => b.mounted && (g.player.x - b.x) * b.facing > 0 });
+      }
+      const bn = b.banner;
+      if (bn && bn.up) {
+        out.push({ x: bn.x - 18, y: GROUND_Y - VALDREK.bannerH, w: 36, h: VALDREK.bannerH,
+          hit: (g, kind) => (kind === 'kick' && valdrekBannerDown(g, b) ? 'hit' : null),
+          smash: (g) => valdrekBannerDown(g, b),
+          drill: (g) => valdrekBannerDown(g, b), wall: () => true });
+      }
+      return out;
+    },
+    idle(b, g, dt) {
+      if (b.mode === 'intro') { b.x = lerp(Arena.r + 160, Arena.r - 260, easeOut(b.introK)); b.walkT = (b.walkT || 0) + dt; b.vx = -1; }
+      else b.vx = 0;
+    },
+    update(b, g, dt) { valdrekThink(g, b, dt); },
   },
 
   hell: {
@@ -2268,4 +2380,397 @@ function baalColossus(b, g, dt, p) {
       if (b.at <= 0) { b.act = 'idle'; b.at = b.cd(1.2); }
       break;
   }
+}
+
+/* ---------------- Draugmar, der Ertrunkene Kapitän (Wrackküste) ----------------
+   w/h = Trefferzone, speed = Gehtempo, comboR = Reichweite der Säbelkombo, swingWarn = Ankündigung des Ankerschwungs (s),
+   swing = Tempo des Ankers (px/s), band = Schwunghöhe über dem Boden [unten, oben] – unten knapp über der Duckhöhe, oben über
+   dem Doppelsprung, hook = so lange zerrt er an der verhakten Kette (s), hookMul = Schaden dabei, wreckW/wreckH = Wrackteile
+   an den Rändern, cannon = Flugzeit des Kanonenschusses (s), blastR = Radius, spitR = Reichweite des Salzwasserspuckens,
+   spitSlow = [Tempo, Dauer], flood = Abstand der Flutwellen in Phase 2 (s), bolt = Abstand der Sturmblitze (s),
+   boltHit = Anteil seines Lebens, den ein Blitz in die Kette kostet, adds = Abstand der Wrackplünderer (s) */
+const DRAUG = { w: 104, h: 250, speed: 70, comboR: 210, swingWarn: 1.0, swing: 1150, band: [58, 300], hook: 3, hookMul: 1.5,
+  wreckW: 70, wreckH: 150, cannon: 1.2, blastR: 64, spitR: 170, spitSlow: [0.55, 1], flood: 10, bolt: 4.5, boltHit: 0.1, adds: 20 };
+// Hand mit dem Anker (Einheiten)
+const draugHand = (b) => (b.act === 'hooked' ? [b.x + b.facing * 118, GROUND_Y - 190]
+  : b.act === 'anchorSwing' || b.act === 'recall' ? [b.x + b.facing * 97, GROUND_Y - 194]
+  : b.act === 'anchorWind' ? [b.x - b.facing * 15, GROUND_Y - 330] : [b.x + b.facing * 54, GROUND_Y - 150]);
+
+function draugmarThink(g, b, dt) {
+  const p = g.player, p2 = b.phase > 0;
+  const dx = p.x - b.x, dist = Math.abs(dx);
+  b.at -= dt;
+  b.vx = 0;
+  if (p2) draugmarStorm(g, b, dt);
+  const a = b.anchor;
+  switch (b.act) {
+    case 'walk':
+      b.facing = dx >= 0 ? 1 : -1;
+      b.vx = dist > 150 ? b.facing * DRAUG.speed * (p2 ? 1.2 : 1) : 0;
+      b.walkT = (b.walkT || 0) + (b.vx ? dt : 0);
+      if (b.at > 0) break;
+      b.vx = 0; b.n++;
+      if (b.n % 3 === 0) {          // der Ankerschwung: das Herzstück des Kampfs
+        b.act = 'anchorWind'; b.at = Math.max(0.8, b.cd(DRAUG.swingWarn));
+        Sfx.chain(); Sfx.enemyWindup(true);
+        if (!b.duckTold) { b.duckTold = true; fxText(g, p.x, p.y - 130, tr('fx.duckAnchor'), '#ffe0a0', 15, 1.6); }
+      } else if (dist < 210) {
+        if (b.n % 4 === 1) { b.act = 'spitWind'; b.at = b.cd(0.45); Sfx.enemyWindup(false); }
+        else { b.act = 'sabreWind'; b.cN = 0; b.at = b.cd(0.5); Sfx.enemyWindup(false); }
+      } else { b.act = 'cannonWind'; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
+      break;
+    case 'sabreWind':
+      b.tell = { x: b.x, y: GROUND_Y - DRAUG.h - 90, red: b.cN === 2 };
+      if (b.at > 0) break;
+      b.act = 'sabre'; b.at = 0.16; b.hitDone = false;
+      b.lunge = b.facing * 170;
+      Sfx.sweep();
+      break;
+    case 'sabre': {
+      b.vx = b.lunge; b.lunge *= 0.85;
+      const r = DRAUG.comboR, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 200, w: r, h: 200 };
+      if (!b.hitDone && aabb(box, p.hurtbox())) {
+        b.hitDone = true;
+        const red = b.cN === 2;
+        bossHurt(g, b, red ? 24 : 15, b.x, { unblockable: red, stamina: red ? 0 : 30, push: 380,
+          attacker: { dead: false, stagger: () => { b.act = 'stagger'; b.at = 1.0; } } });
+      }
+      if (b.at > 0 || b.act !== 'sabre') break;
+      b.cN++;
+      if (b.cN < 3) { b.act = 'sabreWind'; b.at = b.cd(b.cN === 2 ? 0.55 : 0.3); Sfx.enemyWindup(b.cN === 2); }
+      else { b.act = 'recover'; b.at = b.cd(0.9); }
+      break;
+    }
+    case 'spitWind':
+      b.tell = { x: b.x, y: GROUND_Y - DRAUG.h - 90, red: false };
+      if (b.at > 0) break;
+      {
+        const r = DRAUG.spitR, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 190, w: r, h: 150 };
+        fxBurst(g, b.x + b.facing * 60, GROUND_Y - 190, { n: 30, jx: 6, colors: ['#a8d8e8', '#d8f0f8', '#5a8a9a'], angle: b.facing > 0 ? 0.25 : Math.PI - 0.25, spread: 0.6, speed: [200, 420], life: [0.25, 0.5], size: [1.5, 3], grav: 500 });
+        Sfx.splash();
+        if (aabb(box, p.hurtbox()) && bossHurt(g, b, 12, b.x, {}) === 'hit') {
+          p.mireT = Math.max(p.mireT || 0, DRAUG.spitSlow[1]); p.mireK = DRAUG.spitSlow[0];
+          fxText(g, p.x, p.y - 128, tr('fx.brine'), '#a8d8ff', 14, 0.9);
+        }
+      }
+      b.act = 'recover'; b.at = b.cd(0.7); b.tell = null;
+      break;
+    case 'cannonWind':
+      b.tell = { x: b.x, y: GROUND_Y - DRAUG.h - 90, red: false };
+      if (b.at > 0) break;
+      draugmarCannon(g, b, p.x);
+      if (p2) draugmarCannon(g, b, clamp(p.x + (p.vx >= 0 ? 1 : -1) * 140, Arena.l + 60, Arena.r - 60), 0.35);
+      b.act = 'recover'; b.at = b.cd(0.8); b.tell = null;
+      break;
+    case 'anchorWind': {
+      b.tell = { x: b.x, y: GROUND_Y - DRAUG.h - 90, red: true };
+      const hd = draugHand(b);
+      if (Math.random() < dt * 10) fxBurst(g, hd[0], hd[1], { n: 1, colors: ['#ffffff', '#e8f4ff'], spread: Math.PI * 2, speed: [10, 50], life: [0.2, 0.4], size: [1, 2], grav: 0, add: true, ground: false });
+      if (b.at > 0) break;
+      b.anchor = { x: hd[0], dir: b.facing, pass: 1, hit: false, recall: false };
+      b.act = 'anchorSwing'; b.tell = null;
+      addShake(g, 4);
+      Sfx.sweep();
+      break;
+    }
+    case 'anchorSwing': {
+      a.x += a.dir * DRAUG.swing * dt;
+      const box = { x: a.x - 26, y: GROUND_Y - DRAUG.band[1], w: 52, h: DRAUG.band[1] - DRAUG.band[0] };
+      if (!a.hit && !p.dead && aabb(box, p.hurtbox())) {
+        const res = bossHurt(g, b, 26, a.x - a.dir * 80, { stamina: 70, push: 620 });
+        if (res !== 'ignored') { a.hit = true; a.recall = true; }
+      }
+      if (Math.random() < 0.6) fxBurst(g, a.x, GROUND_Y - 150, { n: 1, colors: ['#c8d0d8', '#8a949e'], spread: Math.PI * 2, speed: [20, 60], life: [0.15, 0.3], size: [1, 2], grav: 0, ground: false });
+      const edge = a.dir > 0 ? Arena.r - DRAUG.wreckW / 2 : Arena.l + DRAUG.wreckW / 2;
+      if ((a.dir > 0 && a.x < edge) || (a.dir < 0 && a.x > edge)) break;
+      a.x = edge;
+      if (a.recall) { b.act = 'recall'; break; }
+      // erwacht: der Schwung kommt in Gegenrichtung zurück, verhakt wird erst der zweite
+      if (b.awake && a.pass === 1) { a.pass = 2; a.dir = -a.dir; a.hit = false; Sfx.chain(); Sfx.sweep(); break; }
+      b.act = 'hooked'; b.at = DRAUG.hook; b.facing = a.x >= b.x ? 1 : -1;
+      fxBurst(g, a.x, GROUND_Y - 120, { n: 30, jx: 20, jy: 40, colors: ['#5a4026', '#3a2a18', '#8a929a', '#ffffff'], angle: -Math.PI / 2, spread: 2.4, speed: [80, 300], life: [0.3, 0.7], size: [1.5, 3.5], grav: 700 });
+      fxText(g, a.x - a.dir * 80, GROUND_Y - 210, tr('fx.anchorHooked'), '#ffd34a', 16, 1.2);
+      addShake(g, 10);
+      Sfx.propCrash();
+      break;
+    }
+    case 'hooked':
+      b.tell = null;
+      // Phase 2: ein Blitz unter der gespannten Kette fährt in den Kapitän
+      for (const h of g.hazards) {
+        if (h.kind !== 'bolt' || !h.struck || h.chained) continue;
+        h.chained = true;
+        if ((h.x - b.x) * (h.x - a.x) > 0) continue;
+        fxText(g, (b.x + a.x) / 2, GROUND_Y - 230, tr('fx.chainBolt'), '#c8e0ff', 16, 1.2);
+        bossDamage(g, b, b.maxHp * DRAUG.boltHit, b.x, GROUND_Y - 160, 'bolt');
+        if (b.dead || b.mode !== 'fight') return;
+      }
+      if (b.at > 0) break;
+      b.act = 'recall';
+      break;
+    case 'recall': {      // der Anker fliegt zurück in die Hand
+      const hand = draugHand(b), d = hand[0] - a.x;
+      a.x += Math.sign(d) * Math.min(Math.abs(d), 1400 * dt);
+      if (Math.abs(d) < 24) { b.anchor = null; b.act = 'recover'; b.at = b.cd(0.8); Sfx.clang(); }
+      break;
+    }
+    case 'stagger':
+      if (b.at <= 0) { b.act = 'walk'; b.at = b.cd(0.5); }
+      break;
+    case 'recover':
+      if (b.at > 0) break;
+      b.act = 'walk'; b.at = b.cd(rand(0.5, 0.9));
+      break;
+    default: b.act = 'walk'; b.at = 0.5;
+  }
+  b.x = clamp(b.x + b.vx * dt, Arena.l + DRAUG.wreckW + 20, Arena.r - DRAUG.wreckW - 20);
+}
+
+// Kanonenschuss vom Wrack: im Bogen auf eine Zielmarke, schlägt mit einer Explosion ein
+function draugmarCannon(g, b, tx, delay = 0) {
+  const fromL = Math.abs(tx - Arena.l) > Math.abs(tx - Arena.r);
+  const x0 = fromL ? Arena.l + 40 : Arena.r - 40;
+  const s = bossShot(g, { kind: 'cannonball', land: 'blast', x: x0, y: GROUND_Y - 150, r: 12, dmg: Math.round(18 * b.N.dmg), life: 5 });
+  lobShot(s, tx, GROUND_Y - s.r, DRAUG.cannon + delay, 1300);
+  fxBurst(g, x0, GROUND_Y - 150, { n: 18, jx: 6, colors: ['#ffe080', '#ff9a3a', '#5a5060', '#3a3040'], angle: fromL ? -0.6 : Math.PI + 0.6, spread: 0.8, speed: [60, 220], life: [0.3, 0.7], size: [1.5, 3.5], grav: -40, ground: false });
+  addShake(g, 5);
+  Sfx.cannon();
+}
+
+// Phase 2: der Sturm – Flutwellen von der See, Blitze, Wrackplünderer an Land
+function draugmarStorm(g, b, dt) {
+  const p = g.player;
+  if ((b.floodT -= dt) <= 0) {
+    b.floodT = DRAUG.flood;
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    g.hazards.push({ kind: 'stormsurge', x: dir > 0 ? Arena.l - 40 : Arena.r + 40, dir, t: 0, warn: 1, dmg: Math.round(12 * b.N.dmg), hit: new Set() });
+    Sfx.surf();
+  }
+  if ((b.boltT -= dt) <= 0) {
+    b.boltT = DRAUG.bolt * rand(0.8, 1.2);
+    g.hazards.push({ kind: 'bolt', x: clamp(p.x + rand(-70, 70), Arena.l + 40, Arena.r - 40), t: 0, dmg: Math.round(14 * b.N.dmg) });
+    Sfx.rumble();
+  }
+  if ((b.addT -= dt) <= 0) {
+    b.addT = DRAUG.adds;
+    if (addsAlive(g) < 2) bossSpawnAdd(g, 'wrecker', p.x < (Arena.l + Arena.r) / 2 ? Arena.r - 120 : Arena.l + 120, { hpMul: 0.8 });
+  }
+}
+
+/* ---------------- Valdrek, der Ewige Feldherr (Feld der Gefallenen) ----------------
+   wMount/hMount = Zone zu Pferd, w/h = zu Fuß, speed/footSpeed = Tempo, lanceWarn = Ankündigung des Lanzenangriffs (s),
+   charge = Tempo des Angriffs (px/s), stabR = Reichweite des Lanzenstichs, downT/downMul = gestürzt, bannerH = Höhe des
+   Banners, bannerDown = so lange liegt es nach einem Tritt (s), rise = so schnell stehen Legionäre wieder auf (s),
+   legions = höchstens so viele zugleich, duelR = Reichweite der Schwerthiebe zu Fuß */
+const VALDREK = { wMount: 170, hMount: 262, w: 96, h: 250, speed: 120, footSpeed: 92, lanceWarn: 1.0, charge: 820, stabR: 250,
+  downT: 4, downMul: 1.5, bannerH: 210, bannerDown: 12, rise: 4, legions: 2, duelR: 240 };
+
+function valdrekThink(g, b, dt) {
+  const p = g.player, dx = p.x - b.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
+  b.at -= dt;
+  b.vx = 0;
+  if (b.banner) valdrekBanner(g, b, dt);
+  if (b.mounted) valdrekMounted(g, b, dt, p, dist, dir); else valdrekFoot(g, b, dt, p, dist, dir);
+  if (b.dead || b.mode !== 'fight') return;
+  const W = b.mounted ? VALDREK.wMount : VALDREK.w;
+  b.x = clamp(b.x + b.vx * dt, Arena.l + W / 2, Arena.r - W / 2);
+  // das Ross versperrt den Weg: am Pferd kommt der Barbar nur rollend vorbei
+  if (b.mounted && b.act !== 'charge' && b.act !== 'fallen' && !p.dodge && p.y > GROUND_Y - 140) {
+    const min = W / 2 + p.w / 2 + 2;
+    if (Math.abs(p.x - b.x) < min) {
+      let nx = b.x + (p.x >= b.x ? min : -min);
+      if (nx < Arena.l + 30 || nx > Arena.r - 30) nx = b.x + (p.x >= b.x ? -min : min);
+      p.x = clamp(nx, Arena.l + 30, Arena.r - 30);
+    }
+  }
+}
+
+function valdrekMounted(g, b, dt, p, dist, dir) {
+  switch (b.act) {
+    case 'walk':
+      b.facing = dir;
+      b.vx = dist > 260 ? dir * VALDREK.speed : dist < 170 ? -dir * VALDREK.speed * 0.6 : 0;
+      b.walkT = (b.walkT || 0) + (b.vx ? dt : 0);
+      if (b.at > 0) break;
+      b.vx = 0; b.n++;
+      if (dist > 280 || b.n % 2) {
+        b.act = 'lanceWind'; b.at = Math.max(0.8, b.cd(VALDREK.lanceWarn)); b.pass = 1;
+        Sfx.hooves(); Sfx.enemyWindup(false);
+        if (!b.blockTold) { b.blockTold = true; fxText(g, p.x, p.y - 130, tr('fx.perfectLance'), '#ffe0a0', 15, 1.6); }
+      } else if (b.n % 4 === 0) { b.act = 'stompWind'; b.at = b.cd(0.7); Sfx.enemyWindup(true); }
+      else { b.act = 'stabWind'; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
+      break;
+    case 'lanceWind':
+      b.tell = { x: b.x, y: GROUND_Y - VALDREK.hMount - 60, red: false };
+      if (Math.random() < dt * 20) dust(g, b.x - b.facing * 60, 2);   // das Ross scharrt
+      if (b.at > 0) break;
+      b.act = 'charge'; b.hitDone = false; b.tell = null;
+      addShake(g, 5); Sfx.charge();
+      break;
+    case 'charge': {
+      b.vx = b.facing * VALDREK.charge;
+      b.walkT = (b.walkT || 0) + dt * 2;
+      if (Math.random() < dt * 30) dust(g, b.x - b.facing * 60, 2);
+      const box = { x: b.x - VALDREK.wMount / 2 - (b.facing < 0 ? 40 : 0), y: GROUND_Y - VALDREK.hMount + 60, w: VALDREK.wMount + 40, h: VALDREK.hMount - 60 };
+      if (!b.hitDone && !p.dead && aabb(box, p.hurtbox())) {
+        let split = false;
+        const res = bossHurt(g, b, 28, b.x - b.facing * 100, { stamina: 95, push: 900, interrupt: true,
+          attacker: { dead: false, stagger: () => { split = true; } } });
+        if (res !== 'ignored') b.hitDone = true;
+        if (split && (!b.awake || b.pass === 2)) { valdrekUnhorse(g, b); break; }
+        if (split) fxText(g, p.x, p.y - 130, tr('fx.lanceHolds'), '#ffd0b0', 14, 1.0);
+      }
+      const wall = (b.facing < 0 && b.x <= Arena.l + VALDREK.wMount / 2 + 4) || (b.facing > 0 && b.x >= Arena.r - VALDREK.wMount / 2 - 4);
+      if (!wall) break;
+      addShake(g, 4);
+      // erwacht: hin und zurück – gesplittert wird erst beim Rückweg
+      if (b.awake && b.pass === 1) { b.act = 'turnCharge'; b.at = 0.45; break; }
+      b.act = 'turn'; b.at = b.cd(0.7);
+      break;
+    }
+    case 'turnCharge':
+      if (b.at > 0) break;
+      b.facing = -b.facing; b.pass = 2; b.hitDone = false;
+      b.act = 'charge'; Sfx.charge();
+      break;
+    case 'turn':
+      if (b.at > 0) break;
+      b.facing = dir; b.act = 'walk'; b.at = b.cd(0.8);
+      break;
+    case 'stabWind':
+      b.tell = { x: b.x, y: GROUND_Y - VALDREK.hMount - 60, red: false };
+      if (b.at > 0) break;
+      b.act = 'stab'; b.at = 0.22; b.hitDone = false;
+      Sfx.sweep();
+      break;
+    case 'stab': {        // Lanzenstich auf Brusthöhe – ducken oder blocken
+      const r = VALDREK.stabR, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 170, w: r, h: 110 };
+      if (!b.hitDone && aabb(box, p.hurtbox())) {
+        b.hitDone = true;
+        bossHurt(g, b, 18, b.x, { stamina: 35, push: 420, attacker: { dead: false, stagger: () => { b.act = 'stagger'; b.at = 0.9; } } });
+      }
+      if (b.at > 0 || b.act !== 'stab') break;
+      b.act = 'recover'; b.at = b.cd(0.8);
+      break;
+    }
+    case 'stompWind':
+      b.tell = { x: b.x, y: GROUND_Y - VALDREK.hMount - 60, red: true };
+      if (b.at > 0) break;
+      for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + d * 70, dir: d, t: 0, dmg: Math.round(14 * b.N.dmg) });
+      fxBurst(g, b.x + b.facing * 40, GROUND_Y, { n: 26, jx: 40, colors: ['#5a3a2a', '#8a6a4a', '#d8d0b8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], grav: 800 });
+      addShake(g, 9); Sfx.stomp();
+      b.act = 'recover'; b.at = b.cd(0.9); b.tell = null; b.stompT = 0.4;
+      break;
+    case 'fallen':        // gestürzt: liegt wehrlos, das Ross rappelt sich auf
+      b.tell = null;
+      if (b.at > 0) break;
+      b.act = 'mount'; b.at = 0.8; Sfx.hooves();
+      break;
+    case 'mount':
+      if (b.at > 0) break;
+      b.act = 'walk'; b.at = b.cd(0.8);
+      break;
+    case 'stagger':
+      if (b.at <= 0) { b.act = 'walk'; b.at = b.cd(0.5); }
+      break;
+    case 'recover':
+      b.stompT = Math.max(0, (b.stompT || 0) - dt);
+      if (b.at > 0) break;
+      b.act = 'walk'; b.at = b.cd(rand(0.5, 0.9));
+      break;
+    default: b.act = 'walk'; b.at = 0.5;
+  }
+}
+
+// perfekter Block gegen den Lanzenangriff: die Lanze splittert, das Ross strauchelt, Valdrek stürzt
+function valdrekUnhorse(g, b) {
+  b.act = 'fallen'; b.at = VALDREK.downT; b.vx = 0; b.tell = null;
+  fxBurst(g, b.x + b.facing * 90, GROUND_Y - 150, { n: 36, jx: 20, jy: 20, colors: ['#8a6a3a', '#c8a060', '#5a4026', '#ffffff'], spread: Math.PI * 2, speed: [80, 360], life: [0.3, 0.8], size: [1.5, 3.5], grav: 700 });
+  fxText(g, b.x, GROUND_Y - 200, tr('fx.unhorsed'), '#ffd34a', 18, 1.4);
+  g.hitstop = Math.max(g.hitstop, 0.12);
+  addShake(g, 12);
+  Sfx.shieldBreak(); Sfx.propCrash();
+}
+
+function valdrekFoot(g, b, dt, p, dist, dir) {
+  switch (b.act) {
+    case 'plant':         // pflanzt das Banner in die Arenamitte
+      if (b.at > 0) break;
+      b.banner = { x: (Arena.l + Arena.r) / 2, up: true, downT: 0, t: 0 };
+      for (const s of [-1, 1]) bossSpawnAdd(g, 'legionnaire', b.banner.x + s * 140, { hpMul: 0.7 });
+      fxBurst(g, b.banner.x, GROUND_Y - 6, { n: 26, jx: 20, colors: ['#5a3a2a', '#8a6a4a', '#d06a4a'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 220], life: [0.3, 0.7], grav: 700 });
+      fxText(g, b.banner.x, GROUND_Y - VALDREK.bannerH - 30, tr('fx.bannerRaised'), '#ff9a6a', 16, 1.3);
+      addShake(g, 6); Sfx.stomp();
+      b.act = 'walk'; b.at = b.cd(0.8);
+      break;
+    case 'walk':
+      b.facing = dir;
+      b.vx = dist > 150 ? dir * VALDREK.footSpeed : 0;
+      b.walkT = (b.walkT || 0) + (b.vx ? dt : 0);
+      if (b.at > 0) break;
+      b.vx = 0; b.n++;
+      if (dist < 280) { b.act = 'duelWind'; b.cN = 0; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
+      else b.at = 0.3;
+      break;
+    case 'duelWind':
+      b.tell = { x: b.x, y: GROUND_Y - VALDREK.h - 50, red: b.cN === 2 };
+      if (b.at > 0) break;
+      b.act = 'duel'; b.at = 0.2; b.hitDone = false; b.lunge = b.facing * 240;
+      Sfx.sweep();
+      break;
+    case 'duel': {        // weite Schwünge, der dritte rot
+      b.vx = b.lunge; b.lunge *= 0.86;
+      const r = VALDREK.duelR, box = { x: b.facing > 0 ? b.x - 20 : b.x - r, y: GROUND_Y - 210, w: r + 20, h: 210 };
+      if (!b.hitDone && aabb(box, p.hurtbox())) {
+        b.hitDone = true;
+        const red = b.cN === 2;
+        bossHurt(g, b, red ? 24 : 16, b.x, { unblockable: red, stamina: red ? 0 : 30, push: 400,
+          attacker: { dead: false, stagger: () => { b.act = 'stagger'; b.at = 1.0; } } });
+      }
+      if (b.at > 0 || b.act !== 'duel') break;
+      b.cN++;
+      if (b.cN < 3) { b.act = 'duelWind'; b.at = b.cd(b.cN === 2 ? 0.6 : 0.34); Sfx.enemyWindup(b.cN === 2); }
+      else { b.act = 'recover'; b.at = b.cd(0.9); }
+      break;
+    }
+    case 'stagger':
+      if (b.at <= 0) { b.act = 'walk'; b.at = b.cd(0.5); }
+      break;
+    case 'recover':
+      if (b.at > 0) break;
+      b.act = 'walk'; b.at = b.cd(rand(0.5, 0.9));
+      break;
+    default: b.act = 'walk'; b.at = 0.5;
+  }
+}
+
+// Banner: solange es steht, erheben sich gefallene Geisterlegionäre; umgeworfen richtet Valdrek es nach 12 s neu auf
+function valdrekBanner(g, b, dt) {
+  const bn = b.banner;
+  bn.t += dt;
+  if (!bn.up) {
+    if ((bn.downT -= dt) > 0) return;
+    bn.up = true; bn.t = 0;
+    fxText(g, bn.x, GROUND_Y - VALDREK.bannerH - 30, tr('fx.bannerRaised'), '#ff9a6a', 15, 1.2);
+    Sfx.stomp();
+    return;
+  }
+  const alive = g.enemies.filter((e) => !e.dead && e.type === 'legionnaire').length;
+  if (alive >= VALDREK.legions) { b.riseT = 0; return; }
+  if ((b.riseT += dt) < VALDREK.rise) return;
+  b.riseT = 0;
+  const e = bossSpawnAdd(g, 'legionnaire', bn.x + (Math.random() < 0.5 ? -1 : 1) * rand(110, 180), { hpMul: 0.7 });
+  fxText(g, e.x, GROUND_Y - e.h - 40, tr('fx.fallenRise'), '#ffb08a', 14, 1.0);
+}
+
+function valdrekBannerDown(g, b) {
+  const bn = b.banner;
+  if (!bn || !bn.up) return false;
+  bn.up = false; bn.downT = VALDREK.bannerDown; bn.t = 0;
+  b.riseT = 0;
+  fxBurst(g, bn.x, GROUND_Y - 100, { n: 24, jx: 16, jy: 60, colors: ['#d06a4a', '#8a2a1a', '#5a3a2a'], angle: -Math.PI / 2, spread: 2, speed: [60, 220], life: [0.3, 0.7], grav: 600 });
+  fxText(g, bn.x, GROUND_Y - VALDREK.bannerH - 30, tr('fx.bannerDown'), '#ffd34a', 15, 1.2);
+  addShake(g, 6);
+  Sfx.propCrash();
+  return true;
 }

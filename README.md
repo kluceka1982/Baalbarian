@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.2**
+Aktuelle Version: **v0.9.3**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -130,8 +130,10 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 | 21–25 | Das Höllengemäuer | Feuerimp | Höllenritter | Flammenbeschwörer | Gehörnter Schlächter |
 | Portal | Der Krähenfriedhof | Grabhund | Geisterritter | Banshee | Totengräber |
 | Portal | Das Pestdorf | Pestratte | Pestbüttel | Pestdoktor | Seuchenkoloss |
+| Portal | Die Wrackküste | Schlickkrabbe | Wrackplünderer | Harpunier | Seepockenhüne |
+| Portal | Das Feld der Gefallenen | Gefallener Berserker | Geisterlegionär | Belagerungsschütze | Kadaverross |
 
-Die **Zerbrochenen Reiche** (seit v0.9.1) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (vernagelte Fachwerkhäuser mit Pestkreuzen, Galgen, Pestfeuer, Drehleier und Pestklapper).
+Die **Zerbrochenen Reiche** (seit v0.9.1) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (vernagelte Fachwerkhäuser mit Pestkreuzen, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.9.3 die **Wrackküste** (schwarzer Kiesstrand, ein gestrandetes Kriegsschiff, ein erloschener Leuchtturm, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (blutroter Abendhimmel, zerbrochene Belagerungstürme, Speerwälder und zerfetzte Banner, Pechfackeln auf Lanzen, Marschtrommel und Fanfare).
 
 **Portalwahl:** Die Blutruinen stehen immer am Anfang, das Höllengemäuer immer am Ende – den Weg dazwischen wählst du (die Tabelle zeigt die gewohnte Folge). Nach dem Boss der Ruinen öffnen sich neben dem Händler **zwei Tore**. Jedes zeigt die Kulisse seines Reichs, darüber schwebt eine Plakette mit dem Reichsnamen und der Silhouette seines Bosses. Durch welches du schreitest, dieses Reich kommt als nächstes; nach dessen Boss wählst du zwischen den beiden übrigen, nach dem dritten bleibt ein Tor. Kein Reich kommt in einem Durchgang zweimal.
 - **Neues zuerst:** Die Tore zeigen bevorzugt Reiche, die dein Lauf noch nicht betreten hat – über alle NG+-Stufen hinweg –, danach die am längsten nicht gesehenen.
@@ -146,7 +148,7 @@ Bis Welle 20 steigt die Schwierigkeit allmählich. Das Höllengemäuer (Welle 21
 
 Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in den Ruinen, ein lauernder Totentanz und tiefe Hörner im Finsterwald, schleppender Herzschlag im Moor, Amboss und Stammestrommeln in den Stollen, Chor und Doppelpauke in der Hölle. Mit jeder Welle im Abschnitt kommt eine Stimme dazu; Pause, Segenswahl und Händler dämpfen sie nur.
 
-Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?realms=cave,forest,swamp` legst du die Reihenfolge der mittleren drei Reiche fest (in jeder Stufe; jede Wahl zeigt dann nur ein Tor), mit `?portals=swamp,cave` das nächste Tor-Paar, mit `?lie=1` bzw. `?lie=0` ein Trugportal an bzw. aus (in jeder Stufe), mit `?visited=forest` gelten Reiche als schon betreten, mit `?boss=forest&depth=4` kämpft der Boss mit dem Tiefenfaktor dieses Platzes, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), mit `?formation=ambush` bzw. `?theme=pack` bekommt jede Welle diese Formation bzw. dieses Wellenthema (siehe „Gewürfelte Wellen“), mit `?affix=vampiric` bzw. `?affix=vampiric,swift` trägt jeder Champion genau diese Affixe (siehe „Champion-Affixe“), und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
+Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `shore`, `field`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?realms=cave,forest,swamp` legst du die Reihenfolge der mittleren drei Reiche fest (in jeder Stufe; jede Wahl zeigt dann nur ein Tor), mit `?portals=swamp,cave` das nächste Tor-Paar, mit `?lie=1` bzw. `?lie=0` ein Trugportal an bzw. aus (in jeder Stufe), mit `?visited=forest` gelten Reiche als schon betreten, mit `?boss=forest&depth=4` kämpft der Boss mit dem Tiefenfaktor dieses Platzes, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), mit `?formation=ambush` bzw. `?theme=pack` bekommt jede Welle diese Formation bzw. dieses Wellenthema (siehe „Gewürfelte Wellen“), mit `?affix=vampiric` bzw. `?affix=vampiric,swift` trägt jeder Champion genau diese Affixe (siehe „Champion-Affixe“), und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle.
 
 **Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle, jedem Boss und jeder New-Game+-Stufe, den Barbaren wechseln, Heilen, Gold, Vorräte und beliebige Blutsegen; im Reiter „Zufall“ einen Zwischenfall auslösen, ein Arena-Objekt vor dem Barbaren aufstellen, dem nächsten Gegner ein Affix verleihen und an den offenen Toren ein Trugportal an- oder abschalten. Schnelltasten im Kampf:
 
@@ -192,6 +194,14 @@ Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eige
 | Pestbüttel | **Barrikade**: stellt alle 10 s eine Bohlenbarrikade neben sich, die jedes Geschoss und jeden am Boden aufhält | ein Tritt oder Erdspalter zerschlägt sie, darüber springen |
 | Pestdoktor | **Miasma**: jede dritte Phiole setzt eine grüne Wolke frei, die dir 6 s lang folgt und Fäulnis bringt | Wirbel oder Erdspalter zerstreuen sie, sonst ausweichen |
 | Seuchenkoloss | **Blähbauch**: bei halbem Leben bläht er sich 4 s auf und platzt bei dir (Fäulnis-Kreis 120 px) – ein Tritt lässt ihn davonrollen und zwischen den Gegnern platzen | im richtigen Moment treten |
+| Schlickkrabbe | **Einigeln**: nach jedem Treffer 1 s im Panzer – Hiebe und Wirbel prallen ab; ein Tritt (oder Erdspalter) dreht sie 2 s auf den Rücken, dann trifft alles ×1,5 | treten, dann zuschlagen |
+| Wrackplünderer | **Lukendeckelwurf**: wirft seinen Schild flach über den Boden (Kniehöhe), der kehrt nach 1,5 s zurück und trifft auch auf dem Rückweg; solange ist er ungedeckt | zweimal springen, dann zuschlagen |
+| Harpunier | **Leinenharpune**: jede zweite Harpune hängt an einer Kette – trifft sie voll, reißt sie dich zu ihm heran | ducken oder blocken (geblockt zieht nicht) |
+| Seepockenhüne | **Würgegriff**: ein rot angekündigter Griff hält dich 1,5 s und schüttelt dich (Schaden über Zeit); jeder Tritt-Druck befreit 0,2 s schneller. Teilt sich die Schutzzeit mit Grube und Geisterhand | rollen, nicht blocken – gepackt: Tritt hämmern |
+| Gefallener Berserker | **Letzter Ansturm**: der Todesstoß fällt ihn nicht sofort – er stürmt noch 1,5 s rot heran (Hiebe prallen ab) und sinkt dann | blocken (er ist nicht unblockbar) oder ausweichen |
+| Geisterlegionär | **Schildwall**: steht ein zweiter Legionär dicht neben ihm, verschränken sie die Schilde – Tritte lassen keinen taumeln | jeder Erdspalter trennt sie 3 s; Riposte und Schildspalter brechen einen Schild |
+| Belagerungsschütze | **Pfeilregen**: jede dritte Salve geht in den Himmel und fällt 1,2 s später in ein Warnband um dich – Ducken und Block nützen nichts | aus dem Band laufen oder rollen |
+| Kadaverross | **Hinterhuf**: wer hinter ihm steht, bekommt einen schnellen Huftritt, der weit wirft (auch Verbündete, die sich dort stauen); dazu Aufbäumen (rot) mit Bodenstoß | von vorn angreifen, wenn es sich aufgebäumt hat (danach 1,6 s offen) |
 
 Gift und Brand zehren ein paar Sekunden an deinem Leben. **Fäulnis** (Pestdorf) kostet 6 s lang 1 Leben je Sekunde und **halbiert jede Heilung** (Tränke, Wellenheilung, Blutdurst, Trollblut); das Bannsiegel lässt sie abprallen, die Salamanderhaut mildert sie, neben dem Scheiterhaufen brennt sie in 1 s aus. Welche Zustände gerade wirken, steht mit Restzeit neben deinen Vorräten. Netz, Gift, Brand, Fäulnis und alle Gefahrenzonen enden mit der Welle.
 
@@ -206,6 +216,8 @@ Gift und Brand zehren ein paar Sekunden an deinem Leben. **Fäulnis** (Pestdorf)
 
 Alle übrigen Eigenheiten werden **verschärft**: der Werwolf setzt zweimal nach, der Geweihjäger kontert auch einen Tritt von vorn (etwas später), jeder Schuss der Riesenspinne ist ein Netz (1,5 s), der Moderhüne schickt zwei Wurzelwellen, die Moorleiche taucht nach einem Fehlgriff sofort wieder ab, der Echsenkrieger fegt jeden zweiten Angriff, die Giftlache der Sumpfhexe ist größer und bleibt 4 s, der Moortroll heilt schon nach 1,5 s, der Schwarzgoblin weicht öfter aus und kontert nach der Landung, der Schildstoß der Ork-Schildwache wirft weiter zurück und lässt dich auch durch den Block kurz taumeln, der Goblin-Speerwerfer wirft zwei Bomben, der Kriegsschrei hält 7 s bei kürzerem Brüllen, der Feuertod reißt einen größeren Kreis und entzündet Aschehäufchen, der brennende Schild brennt länger, der Flammenbeschwörer ruft zwei Feuersäulen, und der Gehörnte Schlächter dreht nach dem Ansturm um und stürmt ein zweites Mal.
 
+In den Reichen von v0.9.3: Die Schlickkrabbe bleibt 1,5 s im Panzer und kontert danach mit der Schere, der Lukendeckel fliegt bis zur Wand und prallt zurück, jede Harpune zieht und nach dem Heranziehen folgt ein Stoß, der Seepockenhüne schleudert dich nach dem Griff dorthin, wo die meisten Gegner stehen, der Berserker stürmt 2 s und schneller, bis zu drei Legionäre bilden einen Wall (120 px Reichweite), das Pfeilband ist 240 px breit, und das Kadaverross tritt zweimal aus.
+
 ## Bosse
 
 Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **voll geheilt**, die Arena schließt sich auf einen Bildschirm, und der Boss des Abschnitts tritt auf – mit eigener breiter Lebensleiste am unteren Rand (Kerben markieren die Phasen) und einem Taktik-Hinweis darüber. Jeder Boss verlangt eine eigene Taktik und wechselt bei halbem Leben in eine zweite Phase (kurz unverwundbar, Banner, Geschosse verlöschen). Wer im Bosskampf fällt, beendet den Lauf wie sonst auch; Phönixfeder und Unbeugsam retten wie gewohnt. Nach dem Sieg folgen Münzregen, Punkte (5.000 × Platz im Durchgang), eine **seltene** Segenswahl und dann Händler und Tore. Jeder Boss hat ein **eigenes, schnelleres Kampfthema**, das mit jeder Phase anzieht (Baals letzte Phase steigt einen Halbton höher).
@@ -218,6 +230,8 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 | Schwarze Stollen | **Vharog der Ausgezehrte** – ein hagerer Dämon | Knochenschild vorn – von vorn wirkungslos. Wer ihm zu nah kommt oder im Rücken klebt, wird **weggekreischt** (raubt Ausdauer, stößt weg; rot angekündigt, die Rolle entgeht ihm). Seinem **Ansturm** im letzten Moment ausweichen (überspringen oder durchrollen): Er kracht in die Wand und ist 3 s betäubt (Schaden ×1,5). | Stalaktiten bei jedem Aufprall, Goblins, jeder zweite Ansturm prallt ab und kommt sofort zurück, das Kreischen schmerzt, Krallenhiebe schicken Bodenwellen |
 | Krähenfriedhof | **Azhul, der Gruftkönig** – ein hünenhafter Leichenritter unter rostiger Zackenkrone, ein Rabe auf der Schulter | Bei 75, 50 und 25 % fährt seine **Seele** aus und fliegt zu einem leuchtenden **Sarkophag** (gestrichelte Bahn). Ein **Tritt** (oder ein Erdspalter, der Reißwirbel) schlägt den Deckel zu: Die Seele prallt ab und liegt 3 s wehrlos (Schaden ×2). Erreicht sie einen offenen Sarg, steigt sie in einen neuen Leib und heilt 10 %. Dazu eine Zweihänder-Kombo (die dritte rot), Geisterhände aus dem Boden und ein Sprung auf dich. | Die Totenglocke ruft Grabhunde, die Seele fliegt schneller, zwei Särge leuchten – einer ist eine Finte. Ein **Sensenhieb** auf Kniehöhe (springen) |
 | Pestdorf | **Der Rattenkönig** – ein buckliger Berg aus Hunderten Ratten unter Pestmaske und Knochenkrone | Jeder Treffer schlägt Ratten ab, die zu ihm **zurückkriechen** und je 1 % heilen. Der **Erdspalter** zerquetscht alle im Umkreis (+3 Wut je Ratte), der Erdriss entlang der Welle, Wirbel und Tritte erledigen sie, im Bannkreis kriechen sie nicht weiter. Dazu Rattenteppich (springen), Biss mit Fäulnis und Wälzen quer durch die Arena (durchrollen). | Er **reißt sich entzwei**: zwei kleinere Könige mit geteilter Leiste. Leben nach 10 s noch beide, vereinen sie sich und heilen 10 % – wer einen vorher fällt, kämpft danach nur gegen den anderen |
+| Wrackküste | **Draugmar, der Ertrunkene Kapitän** – aufgedunsen, Tangbart, Dreispitz, ein Anker an rostiger Kette | Der **Ankerschwung** (1 s Ankündigung: die Kette klirrt, der Anker glüht weiß) fegt auf Kopf- und Sprunghöhe bis zum Arenarand – **duck dich** oder **roll durch**: Der Anker kracht ins Wrack und verhakt sich, Draugmar zerrt 3 s wehrlos an der Kette (Schaden ×1,5). Ein Sprung reicht nicht, ein Block kostet viel Ausdauer. Dazu Entersäbel-Kombo (die dritte rot), Kanonenschüsse vom Wrack mit Zielmarke und Salzwasser, das dich bremst. | Der Sturm bricht los: Flutwellen von der See (springen), Blitze, zwei Wrackplünderer – und ein Blitz unter der gespannten Kette fährt in den Kapitän (10 % seines Lebens) |
+| Feld der Gefallenen | **Valdrek, der Ewige Feldherr** – ein Geist in zerschlagener Prunkrüstung auf einem knöchernen Schlachtross | Der **Lanzenangriff** quer durch die Arena (1 s Ankündigung: das Ross scharrt, die Lanze senkt sich): Nur ein **perfekter Block** splittert die Lanze – das Ross strauchelt, Valdrek liegt 4 s im Staub (Schaden ×1,5; Korvans Riposte trifft doppelt). Ein normaler Block kostet fast alle Ausdauer, Eiserner Wille hält den Stoß nicht aus. Dazu Lanzenstich auf Brusthöhe (ducken) und Hufstampfen (springen). | Das Ross zerfällt, Valdrek kämpft zu Fuß mit weiten Schwerthieben und pflanzt sein **Banner** in die Arenamitte: Solange es steht, erheben sich gefallene Geisterlegionäre nach 4 s wieder. **Ein Tritt wirft es um** – nach 12 s richtet er es neu auf |
 | Höllengemäuer | **Baal, der Blutgott** – drei Phasen | Auf dem Thron: Höllenkugeln **zurücktreten**, Feuersäulen, Imps und Flammenbeschwörer. | Phase 2: Schwertduell – nur ein **perfekter Block** öffnet seine Deckung (sonst 25 % Schaden). Phase 3: die wahre Gestalt, Lava kriecht von den Rändern. Das Herz trifft nur ein **Doppelsprung-Hieb** – oder ein **Erdspalter** auf die festsitzende Faust lässt es herabsinken |
 
 **Erwachte Bosse (Hart und Albtraum).** Die zweite Phase beginnt schon bei 60 % Leben (Baal: 75 % und 40 %), das Banner heißt „PHASE 2 · ERWACHT“, und jeder Boss hat einen neuen Kniff:
@@ -229,8 +243,12 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **vo
 | Moorhydra | sobald der Hauptkopf aufsteigt, wächst ein vierter Nebenkopf nach |
 | Vharog | kreischt nach jedem Wandaufprall einmal, bevor die Betäubung greift – Abstand halten, dann zuschlagen |
 | Baal | schon auf dem Thron kriecht Lava von den Rändern herein, die Arena ist schmaler |
+| Draugmar | der Ankerschwung kommt in Gegenrichtung zurück – zweimal ducken, verhakt wird erst der zweite |
+| Valdrek | der Lanzenangriff kommt hin und zurück – gesplittert wird erst beim Rückweg |
 
 **Entfesselte Bosse (nur Albtraum).** Jeder Boss außer Baal bekommt eine **dritte Phase** bei einem Viertel seines Lebens (die Moorhydra, wenn ihr Hauptkopf unter ein Viertel fällt): „ENTFESSELT“, er holt schneller aus, und das **Echo des zuletzt besiegten Bosses** kämpft im Takt des Herzschlags mit – der Blutgötze schickt Bodenwellen vom Arenarand (springen), die Spinnenkönigin Netze und die Moorhydra Giftlachen unter dich (angekündigt durch einen Warnkreis), Vharog Geröll, Baal Feuersäulen. Weil die Portale den Weg bestimmen, trägt derselbe Boss in jedem Lauf ein anderes Echo; der erste Boss hat kein Vorbild und erinnert sich an Baal. Baal selbst ruft in seiner letzten Gestalt **alle vier Echos** dieses Durchgangs im Wechsel, in der Folge des gegangenen Wegs, je vier Herzschläge lang.
+
+Die Echos der Wrackküste und des Felds der Gefallenen: Draugmars Echo schickt einen geisterhaften Ankerschwung auf Kopfhöhe vom fernen Arenarand (ducken), Valdreks Echo einen Geisterreiter, der nach einem Warnband quer über die Arena sprengt (durchrollen oder springen).
 
 ### Runenstein
 
@@ -310,8 +328,10 @@ Ein **Zwischenfall** kommt ohne Banner und ohne Vorwarnung mitten in der Welle: 
 | **Lavaflut** | Höllengemäuer | Lava kriecht 6 s lang von beiden Arenarändern herein und weicht wieder zurück |
 | **Grabbruch** | Krähenfriedhof | drei Grabhunde brechen ohne Portal mitten im Feld aus dem Boden – aufspringende Erde warnt 1 s vorher |
 | **Rattenflut** | Pestdorf | ein Schwarm flutet am Boden von einem Bildrand zum anderen (rot „!!“ vorher) – springen, sonst Fäulnis |
+| **Springflut** | Wrackküste | ein Brecher rollt nach 1 s Rauschen über die ganze Arena – springen, sonst reißt er dich 200 px mit (Gegner und liegende Münzen ebenso) |
+| **Pfeilhagel** | Feld der Gefallenen | Geisterschützen am Horizont: drei Salven fallen nacheinander in Warnbänder, die erste nahe bei dir – sie treffen dich und die Gegner |
 
-Auf Normal kommen Goldgeist und Altar am häufigsten, im Albtraum die Gefahren. Zum Testen bringt `?incident=cavein` diesen Zwischenfall in jede Welle (`reinforce`, `wraith`, `altar`, `roots`, `gas`, `cavein`, `gravebreak`, `rattide`, `firerain`, `lavasurge`; zählt nicht für Rekorde). Die Statistik zählt überstandene Zwischenfälle, gefangene Goldgeister sowie angenommene und gewonnene Wetten.
+Auf Normal kommen Goldgeist und Altar am häufigsten, im Albtraum die Gefahren. Zum Testen bringt `?incident=cavein` diesen Zwischenfall in jede Welle (`reinforce`, `wraith`, `altar`, `roots`, `gas`, `cavein`, `gravebreak`, `rattide`, `stormsurge`, `arrowhail`, `firerain`, `lavasurge`; zählt nicht für Rekorde). Die Statistik zählt überstandene Zwischenfälle, gefangene Goldgeister sowie angenommene und gewonnene Wetten.
 
 ### Arena-Objekte
 
@@ -325,6 +345,8 @@ Ab Welle 3 liegen in jeder Welle **Arena-Objekte** des Reichs an zufälligen Ste
 | Schwarze Stollen | **Pulverfass** | ein Tritt lässt es rollen, bis es einen Gegner oder die Wand trifft – dann explodiert es (auch für dich, Radius 80). Feuer zündet es mit kurzer Lunte: Glutkrater, Blitz, Feuerregen, Lava, ein anderes Fass |
 | Krähenfriedhof | **Totenglocke** | ein Tritt oder Erdspalter läutet sie: alle Gegner im Umkreis von 200 px taumeln 1,2 s – aber neben ihr steigt ein Grabhund auf (ohne Gold). Nach dem zweiten Schlag zerspringt sie |
 | Pestdorf | **Scheiterhaufen** | brennt dauerhaft: hineingetretene Gegner verbrennen („VERBRANNT“), das Fluchmal verglüht, Aschehäufchen vergehen; wer selbst hineinläuft, brennt. Daneben (80 px) brennt die Fäulnis in 1 s aus |
+| Wrackküste | **Gezeitentümpel** | wer darin steht, ist durchnässt: Brand erlischt, Aschehäufchen darin erlöschen; hineingetretene Gegner rutschen aus (1 s). **Blitze** treffen jeden im Tümpel, auch wenn der Warnkreis woanders liegt („GEGRILLT“) – an der Küste schlägt je Gewitter ein Blitz mehr ein |
+| Feld der Gefallenen | **Verwaistes Katapult** | ein Tritt oder Erdspalter löst den Wurfarm: ein Felsbrocken fliegt in Blickrichtung (beim Raubvogelsturz in Sturzrichtung) und trifft nach einem Warnband alle am Einschlag, dich eingeschlossen („ZERSCHMETTERT“). Einmal je Welle |
 | Höllengemäuer | **Lavaspalte** | bricht alle 6–8 s auf (im Albtraum auf jeden zweiten Herzschlag), 1 s vorher glüht ein Warnkreis; wer darübersteht, brennt; Aschehäufchen stehen sofort auf. Jedes Erdbeben reißt sie sofort auf |
 
 | | Normal | Hart | Albtraum |
@@ -335,7 +357,7 @@ Ab Welle 3 liegen in jeder Welle **Arena-Objekte** des Reichs an zufälligen Ste
 
 Schützen und Wächter meiden Treibsand, Dornenhecken und glühende Lavaspalten und bleiben davor stehen – außer sie greifen gerade an; Springer und Schwergewichte rennen blind hinein. Hineintreten lassen sich alle.
 
-Ein Kill durch ein Objekt ist ein **Umgebungs-Kill** wie der Blitz: **+50 % Punkte** und ein eigener Schriftzug („ZERMALMT“, „AUFGESPIESST“, „ZERFETZT“ …); die Statistik zählt ihn unter *Von der Arena erschlagen*. Zum Testen bringt `?prop=keg` dieses Objekt in jede Welle, `?prop=column,thorns` mehrere, auch außerhalb ihres Reichs (`column`, `thorns`, `quicksand`, `keg`, `bell`, `pyre`, `fissure`; zählt nicht für Rekorde).
+Ein Kill durch ein Objekt ist ein **Umgebungs-Kill** wie der Blitz: **+50 % Punkte** und ein eigener Schriftzug („ZERMALMT“, „AUFGESPIESST“, „ZERFETZT“ …); die Statistik zählt ihn unter *Von der Arena erschlagen*. Zum Testen bringt `?prop=keg` dieses Objekt in jede Welle, `?prop=column,thorns` mehrere, auch außerhalb ihres Reichs (`column`, `thorns`, `quicksand`, `keg`, `bell`, `pyre`, `tidepool`, `catapult`, `fissure`; zählt nicht für Rekorde).
 
 ## Gewürfelte Wellen
 
@@ -499,8 +521,8 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle um eine Schicht, Bosse werden je Phase schneller. Zum Anhören außerhalb des Spiels liegt jedes Thema zusätzlich als WAV-Datei in `assets/music/` (16 Bit, mono, 44,1 kHz, je ca. 45–55 s):
 
-- **Reiche:** `ruins.wav`, `forest.wav`, `swamp.wav`, `cave.wav`, `graveyard.wav`, `blight.wav`, `hell.wav` – in voller Besetzung (alle fünf Schichten).
-- **Bosse:** `boss-ruins.wav` … `boss-hell.wav`, dazu `boss-graveyard.wav` und `boss-blight.wav` – in der letzten Phase.
+- **Reiche:** `ruins.wav`, `forest.wav`, `swamp.wav`, `cave.wav`, `graveyard.wav`, `blight.wav`, `shore.wav`, `field.wav`, `hell.wav` – in voller Besetzung (alle fünf Schichten).
+- **Bosse:** `boss-ruins.wav` … `boss-hell.wav`, dazu `boss-graveyard.wav`, `boss-blight.wav`, `boss-shore.wav` und `boss-field.wav` – in der letzten Phase.
 - **Abspann:** `credits-normal.wav`, `credits-throne.wav`, `credits-shatter.wav` – je Ende eine Fassung.
 - Jede Datei ist eine **nahtlose Schleife** (ganze Durchläufe des Themas) und auf −1 dBFS normalisiert.
 - **Nur ein Export:** Das Spiel liest diese Dateien nicht; sie zu ändern oder zu löschen ändert nichts am Spiel.
@@ -509,6 +531,16 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+### v0.9.3 – Shattered Realms: Brandung und Banner
+
+Zwei weitere Zerbrochene Reiche öffnen sich hinter den Toren – mit ihren Herren gleich in großer Sprite-Gestalt.
+- **Die Wrackküste:** Schlickkrabbe (igelt sich ein – tritt sie auf den Rücken), Wrackplünderer (wirft seinen Lukendeckel flach über den Boden), Harpunier (reißt dich an der Leine heran) und Seepockenhüne (Würgegriff, Tritt-Hämmern befreit). Kulisse mit Wrack, Leuchtturm und Wetterleuchten, ein Shanty mit Brandung.
+- **Draugmar, der Ertrunkene Kapitän:** Duck dich unter seinen Ankerschwung, dann verhakt sich der Anker im Wrack und er zerrt wehrlos an der Kette. Phase 2 mit Sturm, Flutwellen und Blitzen, die durch die Kette in ihn fahren.
+- **Das Feld der Gefallenen:** Gefallener Berserker (Letzter Ansturm nach dem Todesstoß), Geisterlegionär (Schildwall – der Erdspalter trennt), Belagerungsschütze (Pfeilregen ins Warnband) und Kadaverross (Hinterhuf, Aufbäumen). Kulisse unter blutroter Sonne, Marschtrommel und Fanfare.
+- **Valdrek, der Ewige Feldherr:** Nur ein perfekter Block gegen seinen Lanzenangriff holt ihn aus dem Sattel. Zu Fuß pflanzt er ein Banner, das die Gefallenen wieder aufstehen lässt – tritt es um.
+- **Objekte und Zwischenfälle:** Gezeitentümpel (löscht Brand, leitet Blitze) und Verwaistes Katapult, Springflut und Pfeilhagel.
+- **Einbindung:** Echos beider Bosse (Geisterankerschwung, Geisterreiter), Seelen- und Echo-Farben, Affix-Ausschlüsse (Rachsüchtig, Gepanzert), 31 neue Sprite-Bögen samt Wut-Fassungen, vier neue Musikthemen samt WAV-Export.
 
 ### v0.9.2 – Shattered Realms: Gruft und Knoten
 
@@ -892,7 +924,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.2**
+Current version: **v0.9.3**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1016,8 +1048,10 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 | 21–25 | The Infernal Keep | Fire Imp | Hell Knight | Flame Conjurer | Horned Butcher |
 | Portal | The Crowgraves | Gravehound | Phantom Knight | Banshee | Gravedigger |
 | Portal | Blightholm | Plague Rat | Plague Warden | Plague Doctor | Blight Colossus |
+| Portal | The Wreckshore | Reefclaw | Wrecker | Harpooner | Barnacle Brute |
+| Portal | The Field of the Fallen | Fallen Berserker | Phantom Legionnaire | Siege Archer | Carrion Steed |
 
-The **Shattered Realms** (since v0.9.1) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers).
+The **Shattered Realms** (since v0.9.1) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.9.3 also the **Wreckshore** (a black shingle beach, a stranded warship, a dead lighthouse, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a blood-red evening sky, broken siege towers, forests of spears and torn banners, pitch torches on lances, marching drum and fanfare).
 
 **Choosing the portal:** the Blood Ruins always come first and the Infernal Keep always comes last – the road between them is yours to choose (the table shows the usual order). After the boss of the ruins, **two gates** open beside the merchant. Each shows the scenery of its realm, and above it floats a plaque with the realm's name and the silhouette of its boss. Whichever you step through, that realm comes next; after its boss you choose between the remaining two, and after the third only one gate is left. No realm comes twice in one pass.
 - **New ground first:** the gates favour realms your run has not yet entered – across every NG+ tier – and after those the ones you have not seen for longest.
@@ -1032,7 +1066,7 @@ Up to wave 20 the difficulty climbs gradually. The Infernal Keep (waves 21–25)
 
 Every region has **music of its own** – war drums and a death knell in the ruins, a lurking dance of the dead and low horns in the Blackwood, a dragging heartbeat in the mire, anvils and tribal drums in the deeps, choir and pounding double drums in hell. Each wave of a region adds another voice; pausing, choosing a boon or visiting the merchant only muffles it.
 
-To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms with `?realms=cave,forest,swamp` (on any tier; every choice then shows a single gate), with a forced pair of gates with `?portals=swamp,cave`, with a false portal switched on or off with `?lie=1` or `?lie=0` (on any tier), with realms counted as already entered with `?visited=forest`, with a boss fought at the depth of a given place with `?boss=forest&depth=4`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), with a fixed formation or wave theme for every wave with `?formation=ambush` or `?theme=pack` (see “Rolled waves”), with exactly these affixes on every champion with `?affix=vampiric` or `?affix=vampiric,swift` (see “Champion affixes”), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
+To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `shore`, `field`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms with `?realms=cave,forest,swamp` (on any tier; every choice then shows a single gate), with a forced pair of gates with `?portals=swamp,cave`, with a false portal switched on or off with `?lie=1` or `?lie=0` (on any tier), with realms counted as already entered with `?visited=forest`, with a boss fought at the depth of a given place with `?boss=forest&depth=4`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), with a fixed formation or wave theme for every wave with `?formation=ambush` or `?theme=pack` (see “Rolled waves”), with exactly these affixes on every champion with `?affix=vampiric` or `?affix=vampiric,swift` (see “Champion affixes”), and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends.
 
 **Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave, boss or New Game+ tier, switching barbarians, healing, gold, supplies and any blood boon; the “Fortune” tab triggers an incident, places an arena object in front of the barbarian, bestows an affix on the nearest foe and switches a false portal on or off at the open gates. Battle shortcuts:
 
@@ -1078,6 +1112,14 @@ From the Blackwood on, every enemy has a **mechanic of its own** on top of its c
 | Plague Warden | **Barricade**: every 10 s he sets up a plank barricade that stops every missile and everyone on the ground | a kick or Earthsplitter smashes it, or jump over |
 | Plague Doctor | **Miasma**: every third vial releases a green cloud that follows you for 6 s and brings blight | a whirl or Earthsplitter scatters it, otherwise dodge |
 | Blight Colossus | **Bloated belly**: at half health he swells for 4 s and bursts on you (blight ring 120 px) – a kick sends him rolling to burst among the others | kick at the right moment |
+| Reefclaw | **Shell up**: for 1 s after every hit it hides in its shell – strikes and whirls glance off; a kick (or Earthsplitter) flips it onto its back for 2 s, and then everything hits ×1.5 | kick, then strike |
+| Wrecker | **Hatch throw**: hurls his shield flat across the ground (knee height); it returns after 1.5 s and hits on the way back too – meanwhile he is open | jump twice, then strike |
+| Harpooner | **Line harpoon**: every second harpoon trails a chain – a clean hit hauls you in to him | duck or block (a blocked one doesn't pull) |
+| Barnacle Brute | **Chokehold**: a grab announced in red holds you for 1.5 s and shakes you (damage over time); every kick press frees you 0.2 s sooner. Shares its protection time with pits and ghost hands | roll, don't block – once seized, hammer kick |
+| Fallen Berserker | **Last charge**: the killing blow doesn't fell him at once – he charges in red for another 1.5 s (strikes glance off) and then sinks | block (he is not unblockable) or dodge |
+| Phantom Legionnaire | **Shield wall**: with a second legionnaire close beside him they lock shields – kicks stagger neither | any Earthsplitter splits them for 3 s; a riposte or shield-splitter breaks one shield |
+| Siege Archer | **Arrow rain**: every third volley goes into the sky and falls 1.2 s later into a marked band around you – ducking and blocking won't help | leave the band or roll |
+| Carrion Steed | **Rear hoof**: stand behind it and a fast hoof kick throws you far (allies crowding there too); also rears up (red) and stamps a ground wave | strike from the front once it has reared (open for 1.6 s) |
 
 Poison and fire gnaw at your health for a few seconds. **Blight** (Blightholm) costs 1 health per second for 6 s and **halves all healing** (potions, wave healing, bloodthirst, troll blood); the Warding Sigil repels it, Salamander Hide softens it, and next to a pyre it burns away in 1 s. The afflictions currently on you are listed beside your supplies with their remaining time. Webs, poison, fire, blight and every hazard end with the wave.
 
@@ -1092,6 +1134,8 @@ Poison and fire gnaw at your health for a few seconds. **Blight** (Blightholm) c
 
 Every other trait is **sharpened**: the werewolf springs again twice, the antlered hunter also counters a kick from the front (a little later), every shot of the giant spider is a web (1.5 s), the mouldering giant sends two root waves, the bog corpse dives again at once after a miss, the lizard warrior sweeps every second attack, the swamp hag's pool is larger and lasts 4 s, the bog troll heals after just 1.5 s, the black goblin sidesteps more often and strikes back after landing, the orc shieldguard's ram throws you further and staggers you briefly even through your block, the goblin spear-thrower hurls two bombs, the war cry lasts 7 s with a shorter roar, the death blaze tears a wider ring and ignites ash heaps, the burning shield burns longer, the flame conjurer raises two fire pillars, and the horned butcher turns after its onslaught and charges a second time.
 
+In the realms of v0.9.3: the reefclaw stays shelled for 1.5 s and then counters with its claw, the hatch flies all the way to the wall and bounces back, every harpoon pulls and a thrust follows the haul, the barnacle brute flings you towards the thickest crowd after a grab, the berserker charges for 2 s and faster, up to three legionnaires form a wall (120 px reach), the arrow band is 240 px wide, and the carrion steed kicks out twice.
+
 ### Bosses
 
 After the fifth wave of a region and your boon choice, the barbarian is **fully healed**, the arena closes to a single screen and the region's boss appears – with a wide health bar of its own along the bottom (notches mark the phases) and a tactic tip above it. Every boss demands its own tactic and enters a second phase at half health (briefly untouchable, banner, missiles fade away). Fall in a boss fight and the run ends as usual; the Phoenix Feather and Unbroken save you as always. Victory brings a shower of coins, points (5,000 × place in the pass), a **rare** boon choice, then the merchant and the gates. Every boss has a **battle theme of its own**, faster and fiercer, that tightens with each phase (Baal's last phase climbs a semitone).
@@ -1104,6 +1148,8 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 | Black Deeps | **Vharog the Withered** – a gaunt demon | A bone shield in front – useless to attack from the front. Crowd him or cling to his back and he **shrieks** you away (drains stamina, knocks you back; warned in red, a roll slips through it). Dodge his **charge** at the last moment (jump over or roll through): he smashes into the wall and is stunned for 3 s (damage ×1.5). | Stalactites with every crash, goblins, every second charge bounces off and comes straight back, the shriek wounds, claw slams send ground waves |
 | Crowgraves | **Azhul, the Crypt King** – a hulking corpse knight beneath a rusted spiked crown, a raven on his shoulder | At 75, 50 and 25% his **soul** flees and flies to a glowing **sarcophagus** (dashed path). A **kick** (or an Earthsplitter, the rending whirl) slams the lid: the soul bounces off and lies defenceless for 3 s (damage ×2). If it reaches an open coffin, it rises in new flesh and heals 10%. Plus a greatsword combo (the third one red), ghostly hands from the ground and a leap onto you. | The death bell calls gravehounds, the soul flies faster, two coffins glow – one is a feint. A **scythe sweep** at knee height (jump) |
 | Blightholm | **The Rat King** – a hunched mound of hundreds of rats beneath a plague mask and a crown of bone | Every hit knocks rats loose that **crawl back** and heal him 1% each. The **Earthsplitter** crushes all of them nearby (+3 fury per rat), the earth rift along its wave, whirls and kicks finish them, in a binding circle they stop crawling. Plus a rat carpet (jump), a bite with blight and a roll across the arena (roll through). | He **tears himself in two**: two smaller kings with a shared bar. If both still live after 10 s, they join and heal 10% – fell one first and only the other fights on |
+| Wreckshore | **Draugmar, the Drowned Captain** – bloated, kelp-bearded, a tricorn hat, an anchor on a rusted chain | The **anchor swing** (1 s warning: the chain rattles, the anchor glows white) sweeps at head and jump height to the edge of the arena – **duck** or **roll through**: the anchor crashes into the wreck and snags, and Draugmar tugs at the chain for 3 s, defenceless (damage ×1.5). A jump isn't enough, a block costs a lot of stamina. Plus a cutlass combo (the third one red), cannon shots from the wreck with a target mark and brine that slows you. | The storm breaks: flood waves from the sea (jump), lightning, two wreckers – and lightning beneath the taut chain runs into the captain (10% of his health) |
+| Field of the Fallen | **Valdrek, the Undying Marshal** – a ghost in shattered parade armour on a skeletal warhorse | The **lance charge** across the arena (1 s warning: the steed paws, the lance lowers): only a **perfect block** splinters the lance – the steed stumbles and Valdrek lies in the dust for 4 s (damage ×1.5; Korvan's riposte hits double). A normal block costs nearly all your stamina, and Iron Will can't withstand the blow. Plus a lance thrust at chest height (duck) and a hoof stamp (jump). | The steed crumbles, Valdrek fights on foot with wide sword cuts and plants his **banner** mid-arena: while it stands, fallen phantom legionnaires rise again after 4 s. **A kick knocks it down** – after 12 s he raises it again |
 | Infernal Keep | **Baal, the Blood God** – three phases | On the throne: **kick** his hellfire orbs back, fire pillars, imps and flame conjurers. | Phase 2: a sword duel – only a **perfect block** opens his guard (25% damage otherwise). Phase 3: his true form, lava creeps in from the edges. Only a **double-jump strike** reaches the heart – or an **Earthsplitter** on his stuck fist makes it sink within reach |
 
 **Awakened bosses (Hard and Nightmare).** The second phase starts as early as 60% health (Baal: 75% and 40%), the banner reads “PHASE 2 · AWAKENED”, and every boss has a new trick:
@@ -1115,8 +1161,12 @@ After the fifth wave of a region and your boon choice, the barbarian is **fully 
 | Mire Hydra | as soon as the great head rises, a fourth lesser head grows back |
 | Vharog | shrieks once after every crash into the wall before the stun takes hold – keep your distance, then strike |
 | Baal | lava creeps in from the edges while he is still on his throne; the arena is narrower |
+| Draugmar | the anchor swing comes back the other way – duck twice, only the second one snags |
+| Valdrek | the lance charge comes there and back – it only splinters on the return |
 
 **Unchained bosses (Nightmare only).** Every boss except Baal gains a **third phase** at a quarter of its health (the Mire Hydra when its great head drops below a quarter): “UNCHAINED”, it winds up faster, and the **echo of the last boss you slew** fights along to the beat of the heart – the Blood Idol sends ground waves from the edge of the arena (jump), the Brood Queen webs and the Mire Hydra poison pools beneath you (announced by a warning ring), Vharog falling rock, Baal fire pillars. Since the portals decide the road, the same boss carries a different echo in every run; the first boss has no forebear and remembers Baal. In his last form Baal himself calls **all four echoes** of this pass in turn, in the order of the road you took, four heartbeats each.
+
+The echoes of the Wreckshore and the Field of the Fallen: Draugmar's echo sends a ghostly anchor swing at head height from the far edge of the arena (duck), Valdrek's a ghost rider who charges across the arena after a warning band (roll through or jump).
 
 #### Runestone
 
@@ -1196,8 +1246,10 @@ An **incident** strikes without banner or warning in the middle of a wave: once 
 | **Lava Surge** | Infernal Keep | lava creeps in from both edges of the arena for 6 s and then recedes |
 | **Gravebreak** | Crowgraves | three gravehounds burst from the ground mid-field without a portal – leaping earth warns 1 s ahead |
 | **Rat Tide** | Blightholm | a swarm floods along the ground from one edge of the screen to the other (red “!!” first) – jump, or suffer blight |
+| **Storm Surge** | Wreckshore | after 1 s of roaring a breaker rolls across the whole arena – jump, or it sweeps you 200 px along (foes and coins on the ground too) |
+| **Arrow Hail** | Field of the Fallen | ghost archers on the horizon: three volleys fall one after another into marked bands, the first close to you – they hit you and your foes |
 
-On Normal the Gold Wraith and the Altar come most often, on Nightmare the dangers. For testing, `?incident=cavein` brings this incident into every wave (`reinforce`, `wraith`, `altar`, `roots`, `gas`, `cavein`, `gravebreak`, `rattide`, `firerain`, `lavasurge`; not ranked). The statistics count incidents survived, gold wraiths caught, and wagers accepted and won.
+On Normal the Gold Wraith and the Altar come most often, on Nightmare the dangers. For testing, `?incident=cavein` brings this incident into every wave (`reinforce`, `wraith`, `altar`, `roots`, `gas`, `cavein`, `gravebreak`, `rattide`, `stormsurge`, `arrowhail`, `firerain`, `lavasurge`; not ranked). The statistics count incidents survived, gold wraiths caught, and wagers accepted and won.
 
 #### Arena objects
 
@@ -1211,6 +1263,8 @@ From wave 3, every wave scatters **arena objects** of the realm across the arena
 | Black Deeps | **Powder Keg** | a kick sends it rolling until it hits a foe or the wall – then it explodes (for you too, radius 80). Fire lights it with a short fuse: ember crater, lightning, rain of fire, lava, another keg |
 | Crowgraves | **Death Bell** | a kick or Earthsplitter rings it: every foe within 200 px staggers for 1.2 s – but a gravehound rises beside it (no gold). After the second toll it cracks |
 | Blightholm | **Pyre** | burns for good: foes kicked in burn (“BURNED”), hex marks burn off, ash heaps vanish; step in yourself and you burn. Beside it (80 px) blight burns away in 1 s |
+| Wreckshore | **Tide Pool** | standing in it soaks you: burning goes out, ash heaps in it are doused; foes kicked in slip (1 s). **Lightning** strikes everyone in the pool, even when the warning ring lies elsewhere (“FRIED”) – on the shore every storm brings one more bolt |
+| Field of the Fallen | **Abandoned Catapult** | a kick or Earthsplitter releases the arm: a boulder flies the way you face (with the raptor dive, the way you dived) and after a warning band hits everyone at the impact, you included (“CRUSHED”). Once per wave |
 | Infernal Keep | **Lava Fissure** | bursts open every 6–8 s (on Nightmare on every second heartbeat), a warning ring glows 1 s before; whoever stands above it burns; ash piles rise at once. Every earthquake tears it open immediately |
 
 | | Normal | Hard | Nightmare |
@@ -1221,7 +1275,7 @@ From wave 3, every wave scatters **arena objects** of the realm across the arena
 
 Archers and guards shun quicksand, thornbushes and glowing lava fissures and stop before them – unless they are about to strike; leapers and heavies charge in blindly. Any of them can be kicked in.
 
-A kill by an object is an **environment kill** like the lightning kill: **+50% points** and a line of its own (“CRUSHED”, “IMPALED”, “BLOWN APART” …); the statistics count it under *Slain by the arena*. For testing, `?prop=keg` brings this object into every wave, `?prop=column,thorns` several, even outside their realm (`column`, `thorns`, `quicksand`, `keg`, `bell`, `pyre`, `fissure`; not ranked).
+A kill by an object is an **environment kill** like the lightning kill: **+50% points** and a line of its own (“CRUSHED”, “IMPALED”, “BLOWN APART” …); the statistics count it under *Slain by the arena*. For testing, `?prop=keg` brings this object into every wave, `?prop=column,thorns` several, even outside their realm (`column`, `thorns`, `quicksand`, `keg`, `bell`, `pyre`, `tidepool`, `catapult`, `fissure`; not ranked).
 
 ### Rolled waves
 
@@ -1385,8 +1439,8 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 
 The game creates its music live with WebAudio – it gains a layer with every wave, and bosses speed up with each phase. To listen outside the game, every theme is also available as a WAV file in `assets/music/` (16-bit, mono, 44.1 kHz, about 45–55 s each):
 
-- **Realms:** `ruins.wav`, `forest.wav`, `swamp.wav`, `cave.wav`, `graveyard.wav`, `blight.wav`, `hell.wav` – in their full arrangement (all five layers).
-- **Bosses:** `boss-ruins.wav` … `boss-hell.wav`, plus `boss-graveyard.wav` and `boss-blight.wav` – in the final phase.
+- **Realms:** `ruins.wav`, `forest.wav`, `swamp.wav`, `cave.wav`, `graveyard.wav`, `blight.wav`, `shore.wav`, `field.wav`, `hell.wav` – in their full arrangement (all five layers).
+- **Bosses:** `boss-ruins.wav` … `boss-hell.wav`, plus `boss-graveyard.wav`, `boss-blight.wav`, `boss-shore.wav` and `boss-field.wav` – in the final phase.
 - **Credits:** `credits-normal.wav`, `credits-throne.wav`, `credits-shatter.wav` – one version per ending.
 - Every file is a **seamless loop** (whole passes of the theme), normalized to −1 dBFS.
 - **Export only:** the game does not read these files; editing or deleting them changes nothing in the game.
@@ -1395,6 +1449,16 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+
+#### v0.9.3 – Shattered Realms: Surf and Banner
+
+Two more Shattered Realms open behind the gates – and their lords arrive straight away in large sprite form.
+- **The Wreckshore:** reefclaw (shells up – kick it onto its back), wrecker (hurls his hatch cover flat across the ground), harpooner (hauls you in on the line) and barnacle brute (chokehold – hammer kick to break free). Scenery with a wreck, a lighthouse and sheet lightning, a shanty with the surf.
+- **Draugmar, the Drowned Captain:** duck beneath his anchor swing and the anchor snags in the wreck while he tugs at the chain, defenceless. Phase 2 brings a storm with flood waves and lightning that runs down the chain into him.
+- **The Field of the Fallen:** fallen berserker (a last charge after the killing blow), phantom legionnaire (shield wall – the Earthsplitter splits it), siege archer (arrow rain into a marked band) and carrion steed (rear hoof, rearing). Scenery beneath a blood-red sun, marching drum and fanfare.
+- **Valdrek, the Undying Marshal:** only a perfect block against his lance charge unhorses him. On foot he plants a banner that raises the fallen – kick it down.
+- **Objects and incidents:** tide pool (douses fire, conducts lightning) and abandoned catapult, storm surge and arrow hail.
+- **Integration:** echoes of both bosses (ghostly anchor swing, ghost rider), soul and echo colours, affix exclusions (Vengeful, Ironclad), 31 new sprite sheets with wrath variants, four new music themes with WAV export.
 
 #### v0.9.2 – Shattered Realms: Crypt and Knot
 

@@ -111,6 +111,39 @@ const BIOMES = [
     ],
     fog: { color: '#9aa060', alpha: 1.4 },
   },
+  // ---- v0.9.3 ----
+  {
+    id: 'shore',
+    roster: { lunger: 'reefclaw', guard: 'wrecker', ranged: 'harpooner', heavy: 'barnacle' },
+    light: {
+      kind: 'beacon', y: 130, r: 220,
+      stops: [[0, '#ffa860', 0.2], [0.42, '#e07a3a', 0.08], [1, '#a04a2a', 0]],
+      spark: { y: 124, colors: ['#ffd0a0', '#ffa860'], rate: 5 },
+    },
+    embers: [
+      // schräger Regen im Wind
+      { every: 0.025, at: 'top', o: { colors: ['#8aa8c0', '#a8c4d8', '#6a88a0'], angle: Math.PI / 2 - 0.35, spread: 0.06, speed: [420, 520], life: [0.9, 1.2], size: [0.8, 1.2], grav: 0, drag: 0, ground: false } },
+      // Gischt am Boden
+      { every: 0.14, at: 'ground', o: { colors: ['#d8eaf4', '#a8c8dc', '#ffffff'], angle: -Math.PI / 2 - 0.3, spread: 0.7, speed: [30, 90], life: [0.4, 0.9], size: [1, 2], grav: 160, drag: 0.4, ground: false } },
+    ],
+    fog: { color: '#7a90a8', alpha: 1.5 },
+  },
+  {
+    id: 'field',
+    roster: { lunger: 'berserker', guard: 'legionnaire', ranged: 'siegearcher', heavy: 'carrion' },
+    light: {
+      kind: 'lancefire', y: 118, r: 230,
+      stops: [[0, '#ff8a3a', 0.24], [0.4, '#e0501e', 0.09], [1, '#a02a14', 0]],
+      spark: { y: 110, colors: ['#ffb35a', '#ff7a2a'], rate: 4 },
+    },
+    embers: [
+      // Krähenfedern
+      { every: 0.45, at: 'top', o: { colors: ['#1a1418', '#2a2026', '#120c10'], angle: Math.PI / 2, spread: 1.6, speed: [8, 22], life: [6, 9], size: [1.6, 2.6], grav: 10, drag: 0.5, ground: true } },
+      // glimmende Asche
+      { every: 0.08, at: 'ground', o: { colors: ['#ff7a2a', '#ffb35a', '#c84a1a'], angle: -Math.PI / 2, spread: 0.6, speed: [12, 40], life: [2, 4], size: [0.8, 1.8], grav: -5, drag: 0.15, add: true, ground: false } },
+    ],
+    fog: { color: '#a05a4a', alpha: 1.2 },
+  },
   {
     id: 'hell', from: 21,
     roster: { lunger: 'imp', guard: 'hellknight', ranged: 'pyromancer', heavy: 'demon' },

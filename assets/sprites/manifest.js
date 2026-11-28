@@ -208,6 +208,56 @@ const SPRITE_MANIFEST = {
     frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
     variants: { elite: 'colossus-elite.png', rage: 'colossus-rage.png', eliteRage: 'colossus-elite-rage.png' },
   },
+  reefclaw: {
+    sheet: 'reefclaw.png', cell: [56, 48], foot: [18, 38], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'reefclaw-elite.png' },
+  },
+  wrecker: {
+    sheet: 'wrecker.png', cell: [56, 56], foot: [28, 52], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'wrecker-elite.png' },
+  },
+  shieldshore: {
+    sheet: 'shieldshore.png', cell: [32, 32], foot: [12, 30], cols: 3,
+    frames: ['up', 'aside', 'broken'],
+    variants: { elite: 'shieldshore-elite.png' },
+  },
+  harpooner: {
+    sheet: 'harpooner.png', cell: [32, 48], foot: [13, 45], cols: 8,
+    frames: ['draw0', 'draw1', 'draw2', 'shoot', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'harpooner-elite.png' },
+  },
+  barnacle: {
+    sheet: 'barnacle.png', cell: [96, 96], foot: [34, 93], cols: 8,
+    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'barnacle-elite.png', rage: 'barnacle-rage.png', eliteRage: 'barnacle-elite-rage.png' },
+  },
+  berserker: {
+    sheet: 'berserker.png', cell: [56, 40], foot: [17, 37], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'berserker-elite.png' },
+  },
+  legionnaire: {
+    sheet: 'legionnaire.png', cell: [56, 48], foot: [28, 43], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'legionnaire-elite.png' },
+  },
+  shieldfield: {
+    sheet: 'shieldfield.png', cell: [40, 40], foot: [13, 38], cols: 3,
+    frames: ['up', 'aside', 'broken'],
+    variants: { elite: 'shieldfield-elite.png' },
+  },
+  carrion: {
+    sheet: 'carrion.png', cell: [80, 80], foot: [39, 75], cols: 8,
+    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'kick', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'carrion-elite.png', rage: 'carrion-rage.png', eliteRage: 'carrion-elite-rage.png' },
+  },
+  siegearcher: {
+    sheet: 'siegearcher.png', cell: [48, 48], foot: [17, 45], cols: 8,
+    frames: ['draw0', 'draw1', 'draw2', 'shoot', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'siegearcher-elite.png' },
+  },
   idol: {
     sheet: 'idol.png', cell: [200, 240], foot: [94, 237], cols: 6,
     frames: ['body0', 'body1', 'cracked0', 'cracked1', 'slump0', 'slump1'],
@@ -251,6 +301,26 @@ const SPRITE_MANIFEST = {
   ratkingrat: {
     sheet: 'ratkingrat.png', cell: [32, 16], foot: [18, 12], cols: 5,
     frames: ['crawl0', 'crawl1', 'grey0', 'grey1', 'air'],
+    variants: {  },
+  },
+  draugmar: {
+    sheet: 'draugmar.png', cell: [152, 208], foot: [66, 205], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'sabreWind', 'sabre', 'spitWind', 'cannonWind', 'anchorWind', 'anchorSwing', 'hooked0', 'hooked1', 'recover', 'stagger', 'dead'],
+    variants: { wrath: 'draugmar-wrath.png' },
+  },
+  draugmaranchor: {
+    sheet: 'draugmaranchor.png', cell: [48, 48], foot: [23, 38], cols: 3,
+    frames: ['anchor', 'link', 'ball'],
+    variants: { hot: 'draugmaranchor-hot.png' },
+  },
+  valdrek: {
+    sheet: 'valdrek.png', cell: [248, 240], foot: [108, 237], cols: 8,
+    frames: ['ride0', 'ride1', 'ride2', 'ride3', 'lanceWind', 'charge0', 'charge1', 'stabWind', 'stab', 'stompWind', 'mount', 'fallen', 'foot0', 'foot1', 'foot2', 'foot3', 'plant', 'duelWind', 'duel', 'footRecover', 'footStagger', 'dead'],
+    variants: { wrath: 'valdrek-wrath.png' },
+  },
+  valdrekbanner: {
+    sheet: 'valdrekbanner.png', cell: [104, 128], foot: [11, 125], cols: 3,
+    frames: ['up0', 'up1', 'down'],
     variants: {  },
   },
   baalthrone: {

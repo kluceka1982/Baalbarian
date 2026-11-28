@@ -19,8 +19,10 @@ const INCIDENT = {
   wraith: { time: 10, gold: 40 },
   altar: { rise: 0.6, life: 12, hold: 2, reach: 46, heal: 0.15, rage: 8, sink: 0.6 },
   reinforce: 3, gas: 4, cavein: 6, fireRain: 5, gravebreak: 3,
-  dmg: { roots: 12, rubble: 14, fire: 14, lava: 10, rats: 8 },
+  dmg: { roots: 12, rubble: 14, fire: 14, lava: 10, rats: 8, surge: 10, arrows: 12 },
   rattide: { speed: 480, band: 90 },
+  stormsurge: { speed: 420, band: 140, drag: 200, warn: 1 },   // Springflut: mitgerissen um drag px
+  arrowhail: { volleys: 3, gap: 0.55, w: 200 },                // Pfeilhagel: Salven, Abstand (s), Breite der Bänder
   lava: { w: 0.28, in: 3, hold: 2, out: 1 },
   settle: 2.5,     // so lange (s) wartet das Wellenende nach dem Zwischenfall, damit er sich entfalten kann
 };
@@ -117,6 +119,22 @@ const INCIDENTS = {
       const x = dir > 0 ? Math.max(Arena.l, g.cam.x) - 60 : Math.min(Arena.r, g.cam.x + VIEW_W) + 60;
       g.hazards.push({ kind: 'rattide', x, dir, t: 0, warn: 0.8, dmg: Math.round(INCIDENT.dmg.rats * g.diff.dmg) });
       Sfx.squelch();
+    } },
+  // Wrackküste: ein Brecher rollt von der Seeseite über die ganze Arena – springen, sonst mitgerissen
+  stormsurge: { biome: 'shore', weight: [1, 1.5, 2], danger: true,
+    start(g) {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      const x = dir > 0 ? Math.max(Arena.l, g.cam.x) - 40 : Math.min(Arena.r, g.cam.x + VIEW_W) + 40;
+      g.hazards.push({ kind: 'stormsurge', x, dir, t: 0, warn: INCIDENT.stormsurge.warn, dmg: Math.round(INCIDENT.dmg.surge * g.diff.dmg), hit: new Set() });
+      Sfx.surf();
+    } },
+  // Feld der Gefallenen: Geisterschützen am Horizont – drei Salven fallen in Warnbänder, die erste nahe beim Barbaren
+  arrowhail: { biome: 'field', weight: [1, 1.5, 2], danger: true,
+    start(g) {
+      const A = INCIDENT.arrowhail, dmg = Math.round(INCIDENT.dmg.arrows * g.diff.dmg);
+      incidentSpots(g, A.volleys, A.w + 20, clamp(g.player.x + rand(-40, 40), Arena.l + 60, Arena.r - 60))
+        .forEach((x, i) => g.hazards.push({ kind: 'volley', x, t: 0, delay: i * A.gap, warn: VOLLEY.warn, w: A.w, dmg, foes: true }));
+      Sfx.volley();
     } },
   // Höllengemäuer: Feuersäulen mit Warnkreis, eine immer unter dem Barbaren (in Hart halb so oft – dort blitzt es schon)
   firerain: { biome: 'hell', weight: [1, 0.75, 2], danger: true,

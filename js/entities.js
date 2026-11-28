@@ -86,6 +86,7 @@ class Player {
     this.slowT = 0;            // Netz der Riesenspinne: langsamer, keine Rolle
     this.dot = null;           // Gift oder Brand: { kind, t, dps, acc, shown }
     this.blight = null;        // Fäulnis (Pestdorf): { t, acc, shown, src } – neben Gift und Brand, halbiert die Heilung
+    this.grip = null;          // Würgegriff des Seepockenhünen: { t, by, acc, shown, mash } (updateGrip in js/traits.js)
     this.shade = null;         // Schattenfluch des Schattens von Vesh'kar: { n, t, pop } (shadeMark in js/shadow.js)
     this.rageLv = 0;           // Raserei (Rhazka): zuletzt angezeigte Stufe
   }
@@ -273,6 +274,12 @@ class Player {
     // Hinlaufen per Mausklick: jede eigene Bewegungs- oder Kampfeingabe übernimmt wieder
     if (this.autoWalk && (Controls.anyDown(['left', 'right', 'down', 'block'])
       || Controls.anyPressed(['up', 'slash', 'kick', 'dodge', 'special', 'smash', 'potion']))) this.autoWalk = null;
+
+    // Würgegriff: Tritt-Hämmern befreit, sonst keine Eingaben außer dem Trank
+    if (this.grip) {
+      updateGrip(g, this, dt);
+      if (this.grip) { if (Controls.pressed('potion')) this.drinkPotion(g); this.vx = 0; this.physics(dt, g); return; }
+    }
 
     // --- Spezialattacke ---
     if (Controls.pressed('special') && !this.whirl && !this.smash) {
@@ -688,6 +695,7 @@ class Enemy {
   shieldUp(p) {
     if (!this.T.shield || this.shieldBroken > 0 || this.pilgrim) return false;   // Blutpilger tragen keinen Schild
     if (this.incorporeal) return false;      // Geisterritter: körperlos gleitet der Hieb auch durch den Schild
+    if (this.hatchOut) return false;         // Wrackplünderer: der Lukendeckel ist unterwegs
     if (this.state === 'windup' || this.state === 'attack' || this.state === 'recover') return false;
     const toPlayer = p.x >= this.x ? 1 : -1;
     return toPlayer === this.facing;

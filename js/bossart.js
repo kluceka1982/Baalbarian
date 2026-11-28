@@ -1178,6 +1178,215 @@ function makeBossArt(H) {
   }
   const ratKingPortrait = () => (ratKingReady() ? composePortrait([{ s: Sprites.get('ratking', 'walk0', { flip: true }), x: 0, y: 0 }], 1) : null);
 
+  /* =========================================================
+     Draugmar, der Ertrunkene Kapitän (Wrackküste, v0.9.3)
+     Sprites: draugmar.png (Wut: draugmar-wrath.png), draugmaranchor.png (Anker, Kettenglied, Kanonenkugel)
+     ========================================================= */
+  const DG = { coat: '#24383c', coatLt: '#3a5458', skin: '#8a9a7a', skinLt: '#aab89a', hat: '#1a2224', weed: '#3a5a2a',
+    iron: '#5a6068', ironLt: '#8a929a', rust: '#7a4a2a', eye: '#7affe0', wood: '#4a3420', woodLt: '#6a4c30' };
+  const draugReady = () => Sprites.has('draugmar', 'walk0');
+  // Kopfmitte je Bild in Bildpixeln (aus tools/sprite-generator.js), für das Glimmen der Augen
+  // Augenmitte je Bild in Bildpixeln (Kopf der Pose × 1,28 aus tools/sprite-generator.js), für das Glimmen der Augen
+  const DG_HEAD = { walk0: [12, -136], walk1: [12, -137], walk2: [12, -136], walk3: [12, -137], sabreWind: [7, -136], sabre: [22, -128],
+    spitWind: [20, -131], cannonWind: [10, -136], anchorWind: [2, -136], anchorSwing: [25, -128], hooked0: [-3, -128], hooked1: [-6, -126],
+    recover: [2, -134], stagger: [-6, -132] };
+  function draugFrame(b) {
+    if (b.dead) return 'dead';
+    switch (b.act) {
+      case 'sabreWind': case 'sabre': case 'spitWind': case 'cannonWind': case 'anchorWind': case 'recover': case 'stagger': return b.act;
+      case 'anchorSwing': case 'recall': return 'anchorSwing';
+      case 'hooked': return 'hooked' + (Math.floor(b.anim * 6) % 2);
+    }
+    return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 5) % 4) : 'walk0';
+  }
+  // ohne Bogen: grobe Code-Zeichnung (aufgedunsener Kapitän mit Dreispitz)
+  function draugBody(c, b, t) {
+    const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0, k = DRAUG.h / 150;
+    c.save();
+    c.translate(b.x + shakeOf(b), G + sink);
+    c.scale(b.facing * k, k);
+    const walk = b.vx ? Math.sin((b.walkT || 0) * 6) : 0;
+    for (const s of [-1, 1]) limb(c, DG.coat, 14, [s * 12, -62, s * 12 + walk * s * 6, -6]);
+    poly(c, DG.coat, [-34, -60, 34, -60, 26, -118, -26, -118]);
+    oval(c, DG.skin, 6, -76, 26, 22);
+    oval(c, DG.skinLt, 12, -82, 14, 10);
+    poly(c, DG.coatLt, [10, -60, 34, -60, 26, -118, 14, -118]);
+    oval(c, DG.skin, 6, -132, 15, 16);
+    for (let i = 0; i < 5; i++) limb(c, DG.weed, 3, [-4 + i * 4, -122, -6 + i * 4 + Math.sin(t * 3 + i) * 2, -100]);
+    poly(c, DG.hat, [-26, -144, 34, -144, 22, -158, 4, -168, -14, -158]);
+    rect(c, DG.eye, 4, -138, 4, 3); rect(c, DG.eye, 14, -138, 4, 3);
+    const a = b.act;
+    const hand = a === 'anchorWind' ? [-20, -176] : a === 'anchorSwing' || a === 'recall' || a === 'hooked' ? [44, -110] : [30, -90];
+    limb(c, DG.coat, 12, [22, -112, hand[0], hand[1]]);
+    if (!b.anchor) draugAnchorShape(c, hand[0], hand[1] + 18, 1, a === 'anchorWind' && blinkOn(t, 10));
+    limb(c, DG.coat, 11, [-22, -112, -34, -78]);
+    limb(c, DG.ironLt, 4, [-34, -78, -6, -50]);
+    c.restore();
+  }
+  // Anker (Code): Schaft, Stock, Flunken mit Spitzen; hot = glüht weiß
+  function draugAnchorShape(c, x, y, s, hot) {
+    const col = hot ? '#ffffff' : DG.iron, lt = hot ? '#e8f4ff' : DG.ironLt;
+    limb(c, col, 6 * s, [x, y - 30 * s, x, y + 24 * s]);
+    limb(c, col, 4 * s, [x - 14 * s, y - 22 * s, x + 14 * s, y - 22 * s]);
+    oval(c, lt, x, y - 34 * s, 6 * s, 6 * s);
+    bend(c, col, 6 * s, x - 22 * s, y + 8 * s, x, y + 34 * s, x + 22 * s, y + 8 * s);
+    poly(c, lt, [x - 26 * s, y + 4 * s, x - 18 * s, y + 6 * s, x - 22 * s, y - 4 * s]);
+    poly(c, lt, [x + 26 * s, y + 4 * s, x + 18 * s, y + 6 * s, x + 22 * s, y - 4 * s]);
+  }
+  function draugSprite(c, b, t) {
+    if (!draugReady()) return false;
+    const sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0;
+    const o = { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' };
+    clipGround(c, () => spr(c, Sprites.get('draugmar', draugFrame(b), o), b.x + shakeOf(b), G + sink, b));
+    return true;
+  }
+  // Wrackteile an beiden Rändern: links ein Stück Rumpf mit Spanten, rechts ein Mastbruch mit Tauwerk
+  function draugBack(c, b, t) {
+    const W = DRAUG.wreckW, H = DRAUG.wreckH;
+    const xl = Arena.l, xr = Arena.r - W;
+    poly(c, '#06080a', [xl - 4, G, xl + W + 6, G, xl + W - 6, G - H + 20, xl + 20, G - H - 8, xl - 4, G - H + 10]);
+    poly(c, DG.wood, [xl, G, xl + W, G, xl + W - 10, G - H + 22, xl + 20, G - H - 2, xl, G - H + 14]);
+    for (let i = 0; i < 4; i++) rect(c, i % 2 ? DG.woodLt : '#2e2014', xl + 4, G - 26 - i * 30, W - 14, 4);
+    for (const sx of [xl + 16, xl + 44]) rect(c, '#1a120a', sx, G - H + 10, 5, H - 10);
+    rect(c, DG.iron, xl + W - 22, G - 70, 18, 10);   // Kanonenluke
+    rect(c, '#0a0a0c', xl + W - 18, G - 68, 10, 6);
+    poly(c, '#06080a', [xr + 18, G, xr + W, G, xr + W - 6, G - H - 30, xr + 28, G - H - 40]);
+    poly(c, DG.wood, [xr + 22, G, xr + W - 4, G, xr + W - 10, G - H - 26, xr + 30, G - H - 34]);
+    rect(c, DG.woodLt, xr + W - 18, G - H - 24, 4, H + 20);
+    limb(c, '#8a7a5a', 2, [xr + 30, G - H - 30, xr + 4, G - 20]);
+    limb(c, '#8a7a5a', 2, [xr + 40, G - H - 20, xr - 8, G - 40]);
+  }
+  // vorn: der Anker im Flug bzw. verhakt, die Kette zur Hand; glimmende Augen
+  function draugFront(c, b, t) {
+    const a = b.anchor;
+    if (a && !b.dead) {
+      const hand = draugHand(b), tug = b.act === 'hooked' ? Math.sin(t * 18) * 3 : 0;
+      const n = Math.max(2, Math.floor(Math.abs(a.x - hand[0]) / 12));
+      const sag = b.act === 'hooked' ? 6 : 24;
+      for (let i = 1; i < n; i++) {
+        const q = i / n, x = mix(hand[0], a.x, q), y = mix(hand[1], G - 150, q) + Math.sin(q * Math.PI) * sag + tug;
+        if (Sprites.has('draugmaranchor', 'link')) spr(c, Sprites.get('draugmaranchor', 'link', {}), x, y + 4, null);
+        else { box(c, snap(x) - 4, snap(y) - 2, 8, 4, DG.iron); box(c, snap(x) - 2, snap(y) - 1, 4, 2, '#0a0a0c'); }
+      }
+      const hot = b.act === 'anchorSwing';
+      if (hot) glow(c, L().glyphGlow, a.x, G - 150, 120, 80, 0.7);
+      if (Sprites.has('draugmaranchor', 'anchor')) spr(c, Sprites.get('draugmaranchor', 'anchor', { flip: a.dir < 0, pal: hot ? 'hot' : 'normal' }), a.x, G - 150 + 60, null);
+      else draugAnchorShape(c, a.x, G - 150, 1.6, hot);
+    }
+    if (b.act === 'anchorWind' && !b.dead) {
+      const hd = draugHand(b);
+      glow(c, L().glyphGlow, hd[0], hd[1] - 30, 150, 150, 0.5 + 0.3 * Math.sin(t * 20));
+    }
+    if (!draugReady() || b.dead) return;
+    const h = DG_HEAD[draugFrame(b)];
+    if (!h) return;
+    const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + h[1] * 2;
+    glow(c, L().spiritGlow, x, y, b.phase > 0 ? 80 : 60, b.phase > 0 ? 50 : 38, 0.5 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
+  }
+  const draugPortrait = () => (draugReady() ? composePortrait([{ s: Sprites.get('draugmar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.75) : null);
+
+  /* =========================================================
+     Valdrek, der Ewige Feldherr (Feld der Gefallenen, v0.9.3)
+     Sprites: valdrek.png (zu Pferd und zu Fuß, Wut: valdrek-wrath.png), valdrekbanner.png
+     ========================================================= */
+  const VD = { bone: '#d8d0b8', boneDk: '#8a826e', armor: '#9a8a7a', armorDk: '#5a4e44', cloth: '#7a2a1e', clothLt: '#a8402a',
+    ghost: '#ffb08a', lance: '#6a4a2a', steel: '#c8ccd4' };
+  const valdReady = () => Sprites.has('valdrek', 'ride0');
+  // Mitte des Sehschlitzes je Bild in Bildpixeln (aus tools/sprite-generator.js), für das Geisterfeuer im Helm
+  const VD_HEAD = { ride0: [7, -140], ride1: [7, -140], ride2: [7, -140], ride3: [7, -140], lanceWind: [7, -140], charge0: [14, -136], charge1: [14, -136],
+    stabWind: [3, -140], stab: [14, -138], stompWind: [-8, -146], mount: [4, -136],
+    foot0: [10, -133], foot1: [10, -134], foot2: [10, -133], foot3: [10, -134], plant: [14, -125], duelWind: [6, -132], duel: [25, -122], footRecover: [4, -130], footStagger: [-6, -128] };
+  function valdFrame(b) {
+    if (b.dead) return 'dead';
+    if (b.mounted) {
+      switch (b.act) {
+        case 'lanceWind': case 'stabWind': case 'stab': case 'stompWind': case 'fallen': case 'mount': return b.act;
+        case 'charge': return 'charge' + (Math.floor((b.walkT || 0) * 8) % 2);
+        case 'recover': return b.stompT > 0 ? 'stompWind' : 'ride0';
+        case 'stagger': return 'stabWind';
+      }
+      return 'ride' + (b.vx ? Math.floor((b.walkT || 0) * 7) % 4 : 0);
+    }
+    switch (b.act) {
+      case 'plant': case 'duelWind': case 'duel': return b.act;
+      case 'recover': return 'footRecover';
+      case 'stagger': return 'footStagger';
+    }
+    return 'foot' + (b.vx ? Math.floor((b.walkT || 0) * 5) % 4 : 0);
+  }
+  function valdBody(c, b, t) {
+    const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
+    c.save();
+    c.translate(b.x + shakeOf(b), G + sink);
+    c.scale(b.facing, 1);
+    if (b.mounted && b.act !== 'fallen') {
+      const gal = b.vx ? Math.sin((b.walkT || 0) * 10) : 0;
+      for (const [hx, s] of [[-50, 1], [-34, -1], [40, 1], [56, -1]]) limb(c, VD.boneDk, 8, [hx, -96, hx + gal * s * 14, -50, hx + gal * s * 8, -2]);
+      oval(c, VD.boneDk, 0, -110, 70, 30);
+      poly(c, VD.cloth, [-50, -124, 50, -124, 46, -84, 24, -92, 0, -80, -24, -92, -46, -84]);
+      limb(c, VD.boneDk, 14, [56, -120, 84, -168]);
+      oval(c, VD.bone, 92, -168, 18, 12);
+      rect(c, '#ff7a4a', 94, -174, 6, 4);
+      poly(c, VD.armorDk, [-14, -132, 18, -132, 14, -200, -10, -200]);
+      oval(c, VD.armor, 2, -214, 14, 16);
+      rect(c, VD.cloth, -6, -246, 8, 22);
+      rect(c, VD.ghost, 4, -218, 8, 3);
+      const lowered = b.act === 'lanceWind' || b.act === 'charge' || b.act === 'stab';
+      limb(c, VD.lance, 6, lowered ? [10, -160, 200, -150] : [16, -150, 30, -320]);
+      rect(c, VD.steel, lowered ? 196 : 26, lowered ? -156 : -336, 14, 10);
+    } else if (b.act === 'fallen') {
+      oval(c, VD.boneDk, 30, -40, 70, 26);
+      poly(c, VD.armorDk, [-90, -6, -20, -10, -20, -30, -90, -26]);
+      oval(c, VD.armor, -100, -18, 14, 13);
+    } else {
+      const walk = b.vx ? Math.sin((b.walkT || 0) * 6) : 0;
+      for (const s of [-1, 1]) limb(c, VD.armorDk, 14, [s * 10, -110, s * 10 + walk * s * 8, -4]);
+      poly(c, VD.armorDk, [-26, -110, 26, -110, 22, -190, -22, -190]);
+      poly(c, VD.armor, [2, -110, 26, -110, 22, -190, 6, -190]);
+      oval(c, VD.armor, 4, -208, 15, 17);
+      rect(c, VD.cloth, -4, -244, 8, 24);
+      rect(c, VD.ghost, 6, -212, 8, 3);
+      const sw = b.act === 'duelWind' ? -2.2 : b.act === 'duel' ? 0.2 : 0.9;
+      limb(c, VD.armor, 11, [20, -180, 20 + Math.cos(sw) * 30, -180 + Math.sin(sw) * 30]);
+      limb(c, VD.steel, 6, [20 + Math.cos(sw) * 30, -180 + Math.sin(sw) * 30, 20 + Math.cos(sw) * 140, -180 + Math.sin(sw) * 140]);
+    }
+    c.restore();
+  }
+  function valdSprite(c, b, t) {
+    if (!valdReady()) return false;
+    const sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0;
+    const o = { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' };
+    clipGround(c, () => spr(c, Sprites.get('valdrek', valdFrame(b), o), b.x + shakeOf(b), G + sink, b));
+    return true;
+  }
+  // hinten: das Feldzeichen in der Arenamitte (Phase 2)
+  function valdBack(c, b, t) {
+    const bn = b.banner;
+    if (!bn) return;
+    if (bn.up) glow(c, L().rustGlow, bn.x, G - 150, 220, 260, 0.45 + 0.15 * Math.sin(t * 4));
+    if (Sprites.has('valdrekbanner', 'up0')) {
+      spr(c, Sprites.get('valdrekbanner', bn.up ? 'up' + (Math.floor(t * 3) % 2) : 'down', {}), bn.x, G, null);
+      return;
+    }
+    if (bn.up) {
+      rect(c, '#06080a', bn.x - 4, G - VALDREK.bannerH, 8, VALDREK.bannerH);
+      rect(c, VD.lance, bn.x - 2, G - VALDREK.bannerH, 4, VALDREK.bannerH);
+      poly(c, VD.cloth, [bn.x + 2, G - VALDREK.bannerH + 6, bn.x + 70 + Math.sin(t * 3) * 6, G - VALDREK.bannerH + 20, bn.x + 60, G - VALDREK.bannerH + 70, bn.x + 2, G - VALDREK.bannerH + 80]);
+      rect(c, VD.bone, bn.x + 24, G - VALDREK.bannerH + 34, 14, 14);
+    } else {
+      rect(c, VD.lance, bn.x - 100, G - 6, 200, 5);
+      poly(c, VD.cloth, [bn.x + 40, G - 4, bn.x + 110, G - 4, bn.x + 104, G + 2, bn.x + 40, G + 2]);
+    }
+  }
+  function valdFront(c, b, t) {
+    if (!valdReady() || b.dead) return;
+    const h = VD_HEAD[valdFrame(b)];
+    if (!h || b.act === 'fallen') return;
+    const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + h[1] * 2;
+    glow(c, L().rustGlow, x, y, b.phase > 0 ? 80 : 58, b.phase > 0 ? 40 : 28, 0.5 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
+  }
+  const valdPortrait = () => (valdReady() ? composePortrait([{ s: Sprites.get('valdrek', 'ride0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
+
   /* ---------------- Verteiler ---------------- */
   const ART = {
     ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
@@ -1186,6 +1395,8 @@ function makeBossArt(H) {
     cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait },
     graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait },
     blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait },
+    shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait },
+    field: { body: valdBody, back: valdBack, front: valdFront, sprite: valdSprite, portrait: valdPortrait },
     hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };
 
@@ -1239,6 +1450,28 @@ function makeBossArt(H) {
         pixEllipse(c, x, y, 14, 16, '#c8c0a8');
         pixEllipse(c, x + 3, y - 4, 6, 6, '#e8e0c8');
         break;
+      case 'cannonball': {  // Kanonenkugel vom Wrack: schwarze Eisenkugel mit Rauchschweif, Zielmarke am Boden
+        if (s.t < 0) break;
+        c.save(); c.globalAlpha *= 0.5;
+        pixEllipse(c, x - (s.vx || 0) * 0.03, y + 4, 8, 6, '#5a5060');
+        c.restore();
+        if (Sprites.has('draugmaranchor', 'ball')) H.drawSpriteAt(c, Sprites.get('draugmaranchor', 'ball', {}), x, y + 12);
+        else { pixEllipse(c, x, y, 12, 12, '#06080a'); pixEllipse(c, x, y, 10, 10, '#2a2a30'); pixEllipse(c, x - 3, y - 3, 3, 3, '#6a6a72'); }
+        if (s.tx !== undefined) {
+          const mc = Math.floor(t * 10) % 2 ? '#ffd0a0' : '#c86a3a';
+          outlineRing(c, s.tx, G, DRAUG.blastR, mc, null, !!(Math.floor(t * 10) % 2));
+          box(c, s.tx - 2, G - 4, 4, 4, mc);
+        }
+        break;
+      }
+      case 'anchorecho': {  // Echo Draugmars: ein geisterhafter Anker auf Kopfhöhe
+        glow(c, L().seaGlow, x, y, 110, 70, 0.8);
+        c.save(); c.globalAlpha *= 0.8;
+        if (Sprites.has('draugmaranchor', 'anchor')) H.drawSpriteAt(c, Sprites.get('draugmaranchor', 'anchor', { flip: s.vx < 0, pal: 'hot' }), x, y + 60);
+        else draugAnchorShape(c, x, y, 1.2, true);
+        c.restore();
+        break;
+      }
       case 'sickle': {      // Blutsichel des Götzen: Mondsichel aus Blut, Wölbung in Flugrichtung, mit Schweif
         const dir = s.vx < 0 ? -1 : 1;
         glow(c, L().redAura, x, y, 110, 60, 0.9);
@@ -1285,6 +1518,24 @@ function makeBossArt(H) {
           limb(c, '#4ac0b0', 6, [hx, G, hx + a * 20, top]);
           for (let f = -1; f <= 1; f++) limb(c, '#c8fff0', 2, [hx + a * 20, top, hx + a * 20 + f * 5, top - 8 * k]);
         }
+        break;
+      }
+      case 'ghostrider': {  // Echo Valdreks: Warnband über die Arena, dann ein geisterhafter Reiter
+        if (h.t < h.warn) {
+          const q = clamp(h.t / h.warn, 0, 1);
+          c.save(); c.globalAlpha = blink ? 0.24 : 0.14;
+          box(c, Arena.l, G - 70, Arena.r - Arena.l, 70, ECHO_COL.field);
+          c.restore();
+          box(c, Arena.l, G - 72, Arena.r - Arena.l, 2, ECHO_COL.field);
+          if (q > 0.02) { c.save(); c.globalAlpha = 0.3; box(c, h.dir > 0 ? Arena.l : Arena.r - (Arena.r - Arena.l) * q, G - 70, (Arena.r - Arena.l) * q, 70, ECHO_COL.field); c.restore(); }
+          break;
+        }
+        if (warnOnly) break;
+        glow(c, L().rustGlow, h.x, G - 90, 220, 180, 0.9);
+        c.save(); c.globalAlpha *= 0.75;
+        if (Sprites.has('valdrek', 'charge0')) H.drawSpriteDissolve(c, Sprites.get('valdrek', 'charge' + (Math.floor(t * 10) % 2), { flip: h.dir < 0, pal: 'wrath' }), h.x, G, 0.6);
+        else { oval(c, '#ffb08a', h.x, G - 90, 70, 26); oval(c, '#ffd0b0', h.x + h.dir * 60, G - 140, 16, 12); }
+        c.restore();
         break;
       }
       case 'rubble': {

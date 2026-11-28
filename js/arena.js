@@ -10,6 +10,8 @@
      fissure   – Lavaspalte (Höllengemäuer): bricht regelmäßig auf
      bell      – Totenglocke (Krähenfriedhof): ein Tritt läutet sie – Gegner ringsum taumeln, ein Grabhund steigt auf
      pyre      – Scheiterhaufen (Pestdorf): brennt dauerhaft, Hineingetretene fangen Feuer, daneben brennt Fäulnis aus
+     tidepool  – Gezeitentümpel (Wrackküste): löscht Brand und Asche, Hineingetretene rutschen aus, Blitze treffen jeden darin
+     catapult  – Verwaistes Katapult (Feld der Gefallenen): ein Tritt löst den Wurfarm, der Brocken trifft alle am Einschlag
    In der Hölle kommen zur Lavaspalte Objekte der früheren Reiche. Nie in Bosswellen.
    Stufenwerte in NG_PLUS[n].waves: props, propsHurt, propsFoes (js/config.js).
    Ein Kill durch ein Objekt ist ein Umgebungs-Kill (killEnemy(g, e, 'prop'), +50 % Punkte).
@@ -28,7 +30,10 @@
    fissure: w = Breite, every = Abstand des Aufbrechens (s; im Albtraum jeder zweite Herzschlag), warn = Vorwarnung,
             open = so lange steht die Glut, burn = Brand am Barbaren (s, dps)
    bell: w = Breite, r = Reichweite des Schlags, stagger = Taumeln (s), rings = Schläge, bis sie zerbricht
-   pyre: w = Breite, burn = Brand am Barbaren (s, dps), cleanse = so nah brennt die Fäulnis aus (px) */
+   pyre: w = Breite, burn = Brand am Barbaren (s, dps), cleanse = so nah brennt die Fäulnis aus (px)
+   tidepool: w = Breite, slip = so lange liegen Hineingetretene (s), foe/elite = Schaden eines Blitzes im Tümpel
+   catapult: w = Breite, range = Wurfweite (px), warn = Warnband am Einschlag (s), r = halbe Breite des Einschlags,
+             dmg = Grundschaden am Barbaren, stun = Betäubung Überlebender (s) */
 const PROP = {
   from: 3, near: 300, gap: 250, edge: 120, fling: 90, score: 1.5, label: 3,
   column: { kicks: 2, fall: 0.6, len: 160, foe: 1, elite: 0.6, dmg: 18, stun: 1.2, rubble: 3 },
@@ -38,11 +43,13 @@ const PROP = {
   fissure: { w: 70, every: [6, 8], warn: 1, open: 0.6, foe: 0.3, elite: 0.18, dmg: 12, burn: 2.5, dps: 3 },
   bell: { w: 40, r: 200, stagger: 1.2, rings: 2 },
   pyre: { w: 60, foe: 0.35, elite: 0.2, burn: [2.5, 4], cleanse: 80 },
+  tidepool: { w: 100, slip: 1, foe: 0.5, elite: 0.3 },
+  catapult: { w: 56, range: 420, warn: 0.8, r: 70, foe: 0.9, elite: 0.55, dmg: 20, stun: 1.0 },
 };
-const PROP_REALM = { ruins: 'column', forest: 'thorns', swamp: 'quicksand', cave: 'keg', graveyard: 'bell', blight: 'pyre', hell: 'fissure' };
-const PROP_IDS = ['column', 'thorns', 'quicksand', 'keg', 'bell', 'pyre', 'fissure'];
+const PROP_REALM = { ruins: 'column', forest: 'thorns', swamp: 'quicksand', cave: 'keg', graveyard: 'bell', blight: 'pyre', shore: 'tidepool', field: 'catapult', hell: 'fissure' };
+const PROP_IDS = ['column', 'thorns', 'quicksand', 'keg', 'bell', 'pyre', 'tidepool', 'catapult', 'fissure'];
 // Breite am Boden (für Abstände, Portale und Kontakt)
-const propW = (o) => ({ column: 32, thorns: PROP.thorns.w, quicksand: PROP.quicksand.w, keg: 30, bell: PROP.bell.w, pyre: PROP.pyre.w, fissure: PROP.fissure.w }[o.id]);
+const propW = (o) => ({ column: 32, thorns: PROP.thorns.w, quicksand: PROP.quicksand.w, keg: 30, bell: PROP.bell.w, pyre: PROP.pyre.w, tidepool: PROP.tidepool.w, catapult: PROP.catapult.w, fissure: PROP.fissure.w }[o.id]);
 
 // ?prop=keg bzw. ?prop=column,thorns: diese Objekte in jeder Welle, auch außerhalb ihres Reichs (zählt nicht für Rekorde)
 const START_PROP = (() => {
@@ -86,6 +93,7 @@ function newProp(id, x) {
   if (id === 'keg') Object.assign(o, { state: 'idle', vx: 0, rollT: 0, fuse: 0, spin: 0 });
   if (id === 'fissure') Object.assign(o, { cd: rand(2, PROP.fissure.every[0]), warn: 0, open: 0, hit: null });
   if (id === 'bell') Object.assign(o, { rings: 0, ringT: 0 });
+  if (id === 'catapult') Object.assign(o, { fired: false, arm: 0, dir: 1 });
   return o;
 }
 
@@ -157,6 +165,9 @@ function propKick(g, box, dir, a) {
     } else if (o.id === 'bell' && !(o.ringT > 0)) {
       a.props.add(o);
       bellRing(g, o);
+    } else if (o.id === 'catapult' && !o.fired) {
+      a.props.add(o);
+      catapultFire(g, o, dir);
     }
   }
 }
@@ -170,6 +181,7 @@ function propSmash(g, p, rad, dir0 = 0) {
     if (o.id === 'column' && o.state === 'stand') columnFall(g, o, dir);
     else if (o.id === 'keg' && o.state !== 'roll') kegRoll(g, o, dir);
     else if (o.id === 'bell' && !(o.ringT > 0)) bellRing(g, o);
+    else if (o.id === 'catapult' && !o.fired) catapultFire(g, o, dir);
   }
 }
 
@@ -211,8 +223,37 @@ function propRift(g, h, from) {
     if (o.id === 'column' && o.state === 'stand') columnFall(g, o, dir);
     else if (o.id === 'keg' && o.state !== 'roll') kegRoll(g, o, dir);
     else if (o.id === 'bell' && !(o.ringT > 0)) bellRing(g, o);
+    else if (o.id === 'catapult' && !o.fired) catapultFire(g, o, dir);
   }
 }
+
+// Verwaistes Katapult: der Wurfarm schnellt hoch, ein Brocken fliegt im Bogen in Wurfrichtung (einmal je Welle)
+function catapultFire(g, o, dir) {
+  const C = PROP.catapult;
+  o.fired = true; o.arm = 0; o.dir = dir;
+  const tx = clamp(o.x + dir * C.range, Arena.l + 40, Arena.r - 40);
+  g.hazards.push({ kind: 'boulder', x0: o.x, x: tx, t: 0, warn: C.warn, r: C.r });
+  addShake(g, 3);
+  Sfx.catapult();
+}
+
+// Brocken schlägt ein: trifft alle im Einschlag, den Barbaren eingeschlossen (Umgebungs-Kill „ZERSCHMETTERT“)
+function boulderImpact(g, h) {
+  const C = PROP.catapult, p = g.player;
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || Math.abs(e.x - h.x) - e.w / 2 > h.r) continue;
+    if (!propHit(g, e, 'catapult', 260, e.x >= h.x ? 1 : -1, 0.5)) e.stun(C.stun);
+  }
+  if (!p.dead && Math.abs(p.x - h.x) < h.r + p.w / 2 && p.y > GROUND_Y - 120) damagePlayer(g, propDmg(g, C.dmg), h.x, { unblockable: true });
+  douseAshes(g, h.x - h.r, h.x + h.r);
+  breakBarricades(g, h.x - h.r, h.x + h.r, 2);
+  fxBurst(g, h.x, GROUND_Y - 6, { n: 34, jx: h.r * 0.6, colors: ['#8a7a6a', '#5a4e44', '#b8a890', '#3a3040'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 320], life: [0.4, 0.9], size: [1.5, 3.5], grav: 800 });
+  addShake(g, 12);
+  Sfx.propCrash();
+}
+
+// steht x in einem Gezeitentümpel? (Blitze treffen jeden darin, js/traits.js)
+const inTidepool = (g, x) => !!g.props && g.props.some((o) => !o.dead && o.id === 'tidepool' && Math.abs(x - o.x) < PROP.tidepool.w / 2);
 
 // Feuer an Stelle x im Radius r: Fässer fangen Feuer. by = 'foe' (Feuer eines Gegners: zündet nur, wenn propsFoes),
 // 'chain' (Explosion eines Fasses: kurze Lunte) oder 'world' (Barbar, Blitz, Zwischenfälle)
@@ -231,7 +272,7 @@ function propAvoid(g, e, vx) {
   if (!vx || !g.props.length || e.hasToken || e.bounty || e.duelist || (e.T.role !== 'ranged' && e.T.role !== 'guard')) return vx;
   const dir = Math.sign(vx), ahead = e.x + dir * (e.w / 2 + 12);
   for (const o of g.props) {
-    if (o.dead || !(o.id === 'quicksand' || o.id === 'thorns' || o.id === 'pyre' || (o.id === 'fissure' && (o.warn > 0 || o.open > 0)))) continue;
+    if (o.dead || !(o.id === 'quicksand' || o.id === 'thorns' || o.id === 'pyre' || o.id === 'tidepool' || (o.id === 'fissure' && (o.warn > 0 || o.open > 0)))) continue;
     const hw = propW(o) / 2;
     if (Math.abs(e.x - o.x) < hw) continue;                       // steht schon drin: hinaus darf er
     if (Math.sign(o.x - e.x) === dir && Math.abs(ahead - o.x) < hw) return 0;
@@ -379,6 +420,29 @@ function updateProps(g, dt) {
         if (Math.random() < dt * 30) fxBurst(g, o.x + rand(-hw * 0.6, hw * 0.6), GROUND_Y - rand(10, 50), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [40, 120], life: [0.3, 0.7], size: [1.5, 3], grav: -60, add: true, ground: false });
         break;
       }
+      case 'tidepool': {    // Gezeitentümpel: durchnässt – Brand erlischt, Asche erlischt, Hineingetretene rutschen aus
+        const T = PROP.tidepool;
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.y < GROUND_Y - 4 || !over(e.x, e.w * 0.3)) continue;
+          if (Math.abs(e.kbVx) > PROP.fling && !(e.propCd > 0)) {
+            e.propCd = T.slip + 0.6;
+            e.stagger(T.slip);
+            fxBurst(g, e.x, GROUND_Y - 4, { n: 16, jx: 14, colors: ['#a8d8f0', '#e0f4ff', '#5a8aa8'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 220], life: [0.3, 0.6], grav: 800 });
+            fxText(g, e.x, e.y - e.h - 30, tr('fx.slipped'), '#a8d8ff', 14, 1.0);
+            Sfx.splash();
+          }
+        }
+        if (!p.dead && p.onGround && over(p.x, p.w * 0.3)) {
+          if (p.dot && p.dot.kind === 'fire') { p.dot = null; fxText(g, p.x, p.y - 120, tr('fx.doused'), '#a8d8ff', 13, 0.8); Sfx.splash(); }
+          if (Math.abs(p.vx) > 40 && Math.random() < dt * 10) fxBurst(g, p.x, GROUND_Y - 2, { n: 2, jx: 8, colors: ['#a8d8f0', '#e0f4ff'], angle: -Math.PI / 2, spread: 1, speed: [40, 120], life: [0.2, 0.4], grav: 600 });
+        }
+        if (g.ashes.length) douseAshes(g, o.x - hw, o.x + hw);   // Aschehäufchen darin erlöschen
+        break;
+      }
+      case 'catapult':
+        if (o.fired) o.arm = Math.min(1, o.arm + dt * 6);
+        else updateCatapult(g, o);
+        break;
     }
   }
   // Feuerquellen zünden Fässer: Feuersäule, Glutkrater, Glutspur, Blitz, Lavaflut
@@ -405,6 +469,15 @@ function setMire(o, k) {
   if (!(o.mireT > 0)) o.mireK = 1;
   o.mireT = 0.1;
   o.mireK = Math.min(o.mireK, k);
+}
+
+// Albtraum: Ansturm, Schildstoß und Letzter Ansturm lösen das Katapult aus – es wirft in ihre Laufrichtung
+function updateCatapult(g, o) {
+  if (!propFoes(g)) return;
+  for (const e of g.enemies) {
+    if (e.dead || Math.abs(e.x - o.x) > e.w / 2 + 16) continue;
+    if (e.state === 'charge' || e.state === 'laststand' || (e.state === 'attack' && e.special === 'bash')) { catapultFire(g, o, e.facing); break; }
+  }
 }
 
 function updateColumn(g, o, dt) {

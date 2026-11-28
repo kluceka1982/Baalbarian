@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.2'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.3'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -513,6 +513,58 @@ const ENEMY_TYPES = {
     hp: 150, dmg: 26, speed: 50, w: 70, h: 108, reach: 100,
     windup: 0.64, active: 0.15, recover: 1.0, score: 400, kbResist: 0.28, armor: true,
     blood: ['#7a9a3a', '#5a7a2a', '#2a3a14'],
+  },
+
+  /* ---- Wrackküste (Zerbrochene Reiche, v0.9.3) ---- */
+  reefclaw: {
+    role: 'lunger', walkFps: 12,
+    hp: 38, dmg: 9, speed: 168, w: 46, h: 40, reach: 46,
+    windup: 0.34, active: 0.22, recover: 0.55, score: 160, kbResist: 0.9,
+    blood: ['#c86a3a', '#8a3a1e', '#e8a070'],
+  },
+  wrecker: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shieldshore', trail: '150,200,230',
+    hp: 56, dmg: 13, speed: 92, w: 40, h: 80, reach: 62,
+    windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.85, shield: true,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  harpooner: {
+    role: 'ranged', walkFps: 7, proj: 'harpoon',
+    hp: 34, dmg: 11, speed: 92, w: 32, h: 76, reach: 0,
+    windup: 0.7, active: 0.1, recover: 1.3, score: 200, kbResist: 1.05, ranged: true, preferDist: 360,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  barnacle: {
+    role: 'heavy', walkFps: 4, trail: '170,210,220',
+    hp: 150, dmg: 25, speed: 52, w: 70, h: 110, reach: 100,
+    windup: 0.64, active: 0.15, recover: 1.0, score: 400, kbResist: 0.28, armor: true,
+    blood: ['#3a5a6a', '#5a7a8a', '#1a2a34'],
+  },
+
+  /* ---- Feld der Gefallenen (Zerbrochene Reiche, v0.9.3) ---- */
+  berserker: {
+    role: 'lunger', walkFps: 12,
+    hp: 36, dmg: 10, speed: 180, w: 36, h: 62, reach: 50,
+    windup: 0.32, active: 0.22, recover: 0.55, score: 170, kbResist: 0.95,
+    blood: ['#7a1414', '#a02020', '#4a0a0a'],
+  },
+  legionnaire: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shieldfield', trail: '230,140,110',
+    hp: 56, dmg: 13, speed: 88, w: 40, h: 80, reach: 64,
+    windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.85, shield: true,
+    blood: ['#d0a08a', '#8a5a4a', '#4a2a22'],
+  },
+  siegearcher: {
+    role: 'ranged', walkFps: 7, proj: 'arrow',
+    hp: 32, dmg: 10, speed: 92, w: 32, h: 76, reach: 0,
+    windup: 0.65, active: 0.1, recover: 1.25, score: 200, kbResist: 1.1, ranged: true, preferDist: 400,
+    blood: ['#7a1414', '#a02020', '#4a0a0a'],
+  },
+  carrion: {
+    role: 'heavy', walkFps: 6, trail: '220,150,120',
+    hp: 145, dmg: 25, speed: 64, w: 92, h: 104, reach: 100,
+    windup: 0.62, active: 0.15, recover: 1.0, score: 400, kbResist: 0.28, armor: true,
+    blood: ['#5a3a2a', '#8a5a3a', '#2a1a12'],
   },
 
   /* ---- Baals Traum (Albtraum): der Schattenbarbar, ein Abbild des gewählten Barbaren (js/shadow.js) ----

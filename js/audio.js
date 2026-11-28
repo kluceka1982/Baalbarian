@@ -162,7 +162,7 @@ const Sfx = (() => {
   };
 
   let tb = null;   // Bus des Themas, das gerade Noten plant
-  const DRUMS = new Set(['kick', 'taiko', 'snare', 'tom', 'hat', 'anvil']);
+  const DRUMS = new Set(['kick', 'taiko', 'snare', 'tom', 'hat', 'anvil', 'surf']);
   const INST = {
     kick(d, f, v) {
       tone({ f: 70, f2: 36, dur: 0.34, vol: v, bus: tb, delay: d });
@@ -182,6 +182,11 @@ const Sfx = (() => {
       noise({ ft: 'lowpass', f: 600, dur: 0.05, vol: v * 0.3, bus: tb, delay: d });
     },
     hat(d, f, v) { noise({ ft: 'highpass', f: 6500, dur: 0.035, vol: v, bus: tb, delay: d }); },
+    // Brandung: ein Brecher schwillt an und läuft aus (Wrackküste)
+    surf(d, f, v) {
+      noise({ ft: 'lowpass', f: 260, f2: 1300, dur: 2.4, vol: v, a: 0.9, bus: tb, delay: d });
+      noise({ ft: 'highpass', f: 2400, f2: 1400, dur: 1.6, vol: v * 0.25, a: 0.8, bus: tb, delay: d + 0.4 });
+    },
     // Amboss der Orkschmiede
     anvil(d, f, v) {
       tone({ type: 'triangle', f: 1180, dur: 0.5, vol: v, bus: tb, delay: d });
@@ -285,6 +290,27 @@ const Sfx = (() => {
       { i: 'trem', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 1], o: 1, L: 3 },
       { i: 'kick', p: 'x...............', v: 0.3, L: 4 },
     ] },
+    /* ---- Zerbrochene Reiche (v0.9.3) ---- */
+    // Wrackküste: e-dorisch im wiegenden Sechsachtel, Brandung als Fläche, Ruderschlag-Trommel, Nebelhorn,
+    // ein Shanty in Moll, der mit jeder Welle eine Stimme mehr bekommt
+    shore: { bpm: 74, div: 3, root: 82.41, scale: 'dorian', prog: [0, 6, 3, 4], parts: [
+      { i: 'surf', p: 'x...........|......x.....', v: 0.2 },
+      { i: 'taiko', p: 'x.....x.....', v: 0.42 },
+      { i: 'horn', p: '0...........|............', v: 0.05, len: 12, rel: 1, o: -1, L: 1 },
+      { i: 'bow', p: '0..2..4..3..|2..1..0.....|4..5..4..2..|1..0..1.....', v: 0.05, len: 2, o: 1, L: 2 },
+      { i: 'choir', p: '0...........', v: 0.03, len: 12, rel: 1, chord: [0, 2, 4], L: 3 },
+      { i: 'pluck', p: '0.2..2.4..2.', v: 0.04, rel: 1, o: 2, L: 4 },
+    ] },
+    // Feld der Gefallenen: f-Moll, Marschtrommel, verstimmte Fanfare, Soldatenchor, Kriegshorn – jede Welle ein Trommler mehr
+    field: { bpm: 88, div: 4, root: 87.31, scale: 'minor', prog: [0, 5, 6, 4], parts: [
+      { i: 'snare', p: 'x..ox..ox.x.x...', v: 0.16 },
+      { i: 'kick', p: 'x.......x.......', v: 0.4 },
+      { i: 'horn', p: '4...4.4.7.......|6...4...3.......', v: 0.045, len: 2, o: 1, L: 1 },
+      { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], L: 2 },
+      { i: 'snare', p: '..o...o...o.o.o.', v: 0.11, L: 3 },
+      { i: 'taiko', p: 'x...........x...', v: 0.45, L: 4 },
+      { i: 'tom', p: '....o.......o.o.', v: 0.2, L: 4 },
+    ] },
     // Höllengemäuer: b-harmonisch Moll, treibende Doppelpauke, Tritonus im Bass, Chor
     hell: { bpm: 120, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
       { i: 'kick', p: 'x.x.....x.x.x...', v: 0.45 },
@@ -363,6 +389,28 @@ const Sfx = (() => {
       { i: 'snare', p: '....x.......x.x.', v: 0.22, L: 1 },
       { i: 'trem', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 1, 4], o: 1, L: 1 },
       { i: 'tom', p: 'x..x..x.x..x..x.', v: 0.2, L: 2 },
+    ] },
+    // Draugmar: Ruderschlag im Sturm, Nebelhorn, der Shanty rast; Brandung in jeder Phase
+    'boss.shore': { boss: 1, bpm: 144, div: 3, root: 82.41, scale: 'dorian', prog: [0, 6, 3, 4], parts: [
+      { i: 'taiko', p: 'x.....x..x..', v: 0.6 },
+      { i: 'kick', p: '...x.....x..', v: 0.38 },
+      { i: 'snare', p: '......x.....', v: 0.22 },
+      { i: 'bass', p: '0..0..0..4..', v: 0.11, len: 2, rel: 1, o: -1 },
+      { i: 'bow', p: '4..5..7..5..|4..2..0.....|4..5..7..9..|7..5..4.....', v: 0.045, len: 2, o: 1 },
+      { i: 'surf', p: 'x...........|............', v: 0.16 },
+      { i: 'horn', p: '0...........', v: 0.05, len: 10, rel: 1, o: -1, L: 1 },
+      { i: 'trem', p: '000000000000', v: 0.02, rel: 1, o: 1, L: 1 },
+      { i: 'hat', p: 'o.oo.oo.oo.o', v: 0.035, L: 1 },
+    ] },
+    // Valdrek: galoppierende Pauken, Fanfare und Kriegschor, der Marsch wird zum Sturmangriff
+    'boss.field': { boss: 1, bpm: 150, div: 4, root: 87.31, scale: 'minor', prog: [0, 5, 6, 4], parts: [
+      { i: 'kick', p: 'x.xx.xx.x.xx.xx.', v: 0.42 },
+      { i: 'snare', p: '....x.......x.oo', v: 0.24 },
+      { i: 'bass', p: '0.00.00.0.00.40.', v: 0.1, rel: 1, o: -1 },
+      { i: 'horn', p: '4...4.4.7...6...|4...3...2.......|4...4.4.7...9...|7...6...4.......', v: 0.045, len: 2, o: 1 },
+      { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], L: 1 },
+      { i: 'taiko', p: 'x.......x.......', v: 0.5, L: 1 },
+      { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.035, L: 1 },
     ] },
     // Baal: Doppelpauke, Tritonus-Riff, Orgel, Glocke und Chor; in der dritten Phase einen Halbton höher
     'boss.hell': { boss: 1, bpm: 160, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], up: [0, 0, 1], parts: [
@@ -1008,6 +1056,57 @@ const Sfx = (() => {
     squelch() {
       tone({ f: 190, f2: 55, dur: 0.2, vol: 0.14 });
       noise({ ft: 'lowpass', f: 800, f2: 180, dur: 0.22, vol: 0.16 });
+    },
+    /* --- Wrackküste und Feld der Gefallenen (v0.9.3) --- */
+    // Kette klirrt: rasselnde Glieder
+    chain() {
+      for (let i = 0; i < 5; i++) {
+        tone({ type: 'triangle', f: 1400 + i * 170, dur: 0.06, vol: 0.05, delay: i * 0.05 });
+        noise({ ft: 'highpass', f: 3200, dur: 0.03, vol: 0.06, delay: i * 0.05 });
+      }
+    },
+    // Würgegriff: dumpfer Griff, Knarzen
+    grab() {
+      tone({ f: 120, f2: 60, dur: 0.3, vol: 0.3 });
+      noise({ ft: 'bandpass', f: 500, f2: 260, q: 1.2, dur: 0.35, vol: 0.2 });
+    },
+    // Lukendeckel fliegt: hölzernes Surren
+    throwHatch() {
+      noise({ ft: 'bandpass', f: 380, f2: 900, q: 1.5, dur: 0.4, vol: 0.2 });
+      tone({ type: 'square', f: 140, f2: 180, dur: 0.3, vol: 0.04, lp: 600 });
+    },
+    // Pfeilregen: viele Sehnen, dann ein Zischen
+    volley() {
+      for (let i = 0; i < 6; i++) noise({ ft: 'highpass', f: 2400 + i * 260, dur: 0.06, vol: 0.06, delay: i * 0.04 });
+      noise({ ft: 'bandpass', f: 1600, f2: 600, q: 0.8, dur: 0.5, vol: 0.12, delay: 0.2 });
+    },
+    // Katapult: Knarren des Wurfarms, Schlag gegen den Querbalken
+    catapult() {
+      noise({ ft: 'lowpass', f: 600, f2: 200, dur: 0.3, vol: 0.25 });
+      tone({ f: 90, f2: 50, dur: 0.35, vol: 0.4, delay: 0.12 });
+      noise({ ft: 'bandpass', f: 800, f2: 2600, q: 0.8, dur: 0.4, vol: 0.12, delay: 0.15 });
+    },
+    // Wasser spritzt
+    splash() {
+      noise({ ft: 'bandpass', f: 1800, f2: 600, q: 0.7, dur: 0.35, vol: 0.2 });
+      noise({ ft: 'lowpass', f: 500, f2: 200, dur: 0.25, vol: 0.12 });
+    },
+    // Brecher rollt heran: anschwellendes Rauschen
+    surf() {
+      noise({ ft: 'lowpass', f: 300, f2: 1600, a: 0.6, dur: 1.4, vol: 0.32 });
+      noise({ ft: 'highpass', f: 2200, f2: 1200, a: 0.5, dur: 1.1, vol: 0.08, delay: 0.3 });
+    },
+    // Kanone des Wracks
+    cannon() {
+      tone({ f: 72, f2: 28, dur: 0.7, vol: 0.55 });
+      noise({ ft: 'lowpass', f: 2200, f2: 100, dur: 0.9, vol: 0.5 });
+    },
+    // Hufgetrappel
+    hooves() {
+      for (let i = 0; i < 4; i++) {
+        tone({ f: 140 - i * 8, f2: 70, dur: 0.08, vol: 0.22, delay: i * 0.11 + (i % 2) * 0.03 });
+        noise({ ft: 'lowpass', f: 900, dur: 0.05, vol: 0.12, delay: i * 0.11 + (i % 2) * 0.03 });
+      }
     },
     // Schwarzgoblin springt davon
     evade() {

@@ -1460,8 +1460,10 @@ function updateWorld(dt) {
         if (a.daze) { p.landT = Math.max(p.landT, a.daze); p.hurtT = Math.max(p.hurtT, a.daze); }
         fxText(g, p.x, p.y - 132, tr('fx.wailed'), '#c8d8ff', 14, 0.9);
       }
+      // Leinenharpune: ein voller Treffer reißt den Barbaren zum Harpunier heran (geblockt oder geduckt nicht)
+      if (a.line && r === 'hit') pullPlayer(g, a.owner);
       if (r === 'perfect' && p.mods.mirror) {
-        a.vx = -a.vx; a.vy = 0; a.friendly = true; a.life = 3;
+        a.vx = -a.vx; a.vy = 0; a.friendly = true; a.life = 3; a.line = false;
         fxText(g, p.x, p.y - 132, tr('fx.reflect'), '#b8cfff', 14, 0.9);
       } else if (r !== 'ignored') a.dead = true;
     }

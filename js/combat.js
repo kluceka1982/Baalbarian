@@ -44,6 +44,16 @@ function playerAttack(g, p, a) {
     if (e.shieldUp(p)) {
       const sx = e.x + e.facing * e.w * 0.45, sy = e.y - e.h * 0.55;
       const cleaved = a.type === 'slash' && !a.riposte && cleaveCount(g, e, p);   // Schildspalter (Grakhul)
+      // Schildwall der Geisterlegionäre: verschränkte Schilde – ein Tritt lässt keinen der beiden taumeln
+      if (a.type === 'kick' && e.walled && !e.walled.dead) {
+        e.kbVx = dir * 60; e.walled.kbVx = dir * 60;
+        fxSparks(g, sx, sy, -dir, ['#ffffff', '#ffd0b0', '#d06a4a'], 12);
+        fxText(g, e.x, e.y - e.h - 16, tr('fx.shieldWall'), '#ffb08a', 14, 0.9);
+        Sfx.clang();
+        g.hitstop = Math.max(g.hitstop, 0.04);
+        addShake(g, 3);
+        continue;
+      }
       if (a.type === 'slash' && !a.riposte && !cleaved) {
         // Schild hält den Hieb ab – der erste Axthieb reißt ihn schon an
         e.kbVx = dir * 160;
@@ -197,6 +207,19 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
     }
     return;
   }
+  // Einigeln (Schlickkrabbe), Letzter Ansturm (Berserker): der Treffer prallt ab
+  const defl = tt0 && tt0.deflect && tt0.deflect(e, g, kind);
+  if (defl) {
+    if (!(e.phasedT > g.runTime)) {
+      e.phasedT = g.runTime + 0.35;
+      fxText(g, e.x, e.y - e.h - 20, tr(defl), '#d8d0c0', 13, 0.7);
+      fxSparks(g, e.x - dir * e.w * 0.3, e.y - e.h * 0.5, -dir, ['#ffffff', '#d8d0c0', '#a8b8c8'], 8);
+      Sfx.clang();
+    }
+    e.kbVx = dir * 60;
+    return;
+  }
+  if (tt0 && tt0.taken) dmg *= tt0.taken(e, g, kind);   // auf dem Rücken (Schlickkrabbe): mehr Schaden
   // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter (der Fluchbruch eines solchen Hiebs auch)
   const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl' || kind === 'hex') && pulseNow(g);
   if (pulse) dmg *= DREAM.pulseMul;
@@ -317,6 +340,8 @@ function bossBleedTick(g, b, dt) {
 // how: 'bolt' = vom Blitzschlag erschlagen (Umgebungs-Kill, Aschenacht), 'prop' = von einem Arena-Objekt (e.propKill, js/arena.js)
 function killEnemy(g, e, how) {
   if (e.dead) return;
+  const tu = trait(e);
+  if (tu && tu.undying && tu.undying(e, g, how)) return;   // Letzter Ansturm (Berserker): stürmt noch einmal heran
   e.dead = true;
   e.hasToken = false;
   const mult = (e.elite ? 2 : 1) * (e.ashen ? ASH.score : 1) * (how === 'bolt' ? BOLT.score : how === 'prop' ? PROP.score : 1);
@@ -422,7 +447,7 @@ function drillStep(g, p, w) {
     if (e.state === 'charge' || (e.T.shield && e.shieldUp(p))) why = 'foe';
   }
   const box = { x: d > 0 ? p.x : p.x - p.w / 2 - 30, y: p.y - 80, w: p.w / 2 + 30, h: 80 };
-  if (!why && g.props.some((o) => !o.dead && o.id === 'column' && o.state === 'stand' && Math.abs(o.x - front) < propW(o) / 2 + 4)) why = 'column';
+  if (!why && g.props.some((o) => !o.dead && ((o.id === 'column' && o.state === 'stand') || o.id === 'catapult') && Math.abs(o.x - front) < propW(o) / 2 + 4)) why = 'column';   // Säule, Katapult
   if (!why && barrierAt(g, front)) why = 'column';   // Barrikade des Pestbüttels
   // Boss-Zonen: Stein (clang) und Vharogs Knochenschild von vorn (wall) halten den Bohrer auf
   if (!why && g.boss && g.boss.mode === 'fight') {
@@ -660,7 +685,8 @@ function damagePlayer(g, amount, srcX, opts = {}) {
 
   // voller Treffer – Eiserner Wille (Grakhul): im Ausholen oder Treffen des Hiebs bricht er nicht ab
   const pa = p.attack;
-  const iron = !!pa && pa.type === 'slash' && pa.t < pa.cfg.windup + pa.cfg.active && p.perk('ironWill');
+  // (nicht gegen einen Lanzenangriff: opts.interrupt unterbricht jeden Hieb)
+  const iron = !opts.interrupt && !!pa && pa.type === 'slash' && pa.t < pa.cfg.windup + pa.cfg.active && p.perk('ironWill');
   if (iron) amount = Math.max(1, Math.round(amount * IRONWILL.mul));
   Stats.hurt(Math.min(amount, p.hp));
   p.hp -= amount;
