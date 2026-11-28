@@ -3786,6 +3786,14 @@ const SpriteGen = (() => {
     }
   }
 
+  // Flechten und Moos: kleiner Fleck aus v/V um (x, y), nur auf Stein (nicht über Kontur oder Glut)
+  function mossPatch(G, x, y, n, seed) {
+    for (let i = 0; i < n; i++) {
+      const a = (i * 2.399) + seed, r = Math.sqrt(i) * 1.3;
+      G.set(Math.round(x + Math.cos(a) * r * 1.6), Math.round(y + Math.sin(a) * r * 0.7), i % 3 ? 'v' : 'V');
+    }
+  }
+
   // Blutrunen (5×7): r = Rune, im Glutzustand G
   const IDOL_RUNES = [
     ['r...r', '.r.r.', '..r..', '.rrr.', '..r..', '.r.r.', 'r...r'],
@@ -3914,18 +3922,24 @@ const SpriteGen = (() => {
       crack(G, [[12, -76], [24, -66], [34, -60]], 'c', 'g');
       crack(G, [[-10, -74], [-22, -62], [-26, -48]], 'c', 'g');
     }
-    // Moos an der Schulter, Risse in Phase 2
+    // Moos und Flechten auf den Quadern, Risse in Phase 2
     for (const [x, y] of [[-40, -124], [-39, -124], [-36, -123], [30, -125]]) G.set(x, y, 'v');
+    mossPatch(G, -38, -40, 9, 1); mossPatch(G, 34, -36, 6, 2); mossPatch(G, -44, -92, 5, 3);
+    // abgeplatzte Ecken an den Quadern: dunkle Kerben mit hellem Bruch
+    for (const [x, y] of [[-46, -108], [44, -70], [-50, -54], [40, -100]]) { G.set(x, y, 'T'); G.set(x + 1, y, 't'); G.set(x, y + 1, 't'); G.set(x + 1, y - 1, 'A'); }
     if (o.cracked) {
       crack(G, [[-30, -120], [-20, -101], [-28, -82], [-16, -56], [-22, -40]], 'c', 'G');
       crack(G, [[36, -114], [26, -96], [38, -72], [30, -50]], 'c', 'g');
       crack(G, [[-60, -30], [-52, -16], [-58, -4]], 'c', 'g');
       crack(G, [[48, -28], [56, -14]], 'c', null);
     }
-    // Schultern
+    // Schultern mit Fuge und Moos
     blob(G, -52, -118, 21, 15, ['s', 't', 'T']);
     blob(G, 52, -118, 21, 15, ['A', 'S', 's']);
+    for (let x = 36; x <= 66; x++) G.set(x, -112 + Math.round(Math.abs(x - 52) / 6), 's');
+    mossPatch(G, 46, -130, 7, 4); mossPatch(G, -58, -129, 5, 5);
     idolHead(G, o);
+    mossPatch(G, -20, -198, 6, 6); mossPatch(G, 22, -132, 4, 7);
   }
 
   // Schädel in der Wurfhand (13×13)
@@ -3942,10 +3956,22 @@ const SpriteGen = (() => {
     // Runenband am Handgelenk
     const wr = [lerp(el[0], ha[0], 0.72), lerp(el[1], ha[1], 0.72)];
     chain(G, [[wr, wr, 10.8, ['R', 'R', 'r']]]);
+    // Quaderfuge quer über den Oberarm und eine Blutrune darauf
+    const ux = el[0] - sh[0], uy = el[1] - sh[1], ul = Math.hypot(ux, uy) || 1, nx = -uy / ul, ny = ux / ul;
+    const mid = [lerp(sh[0], el[0], 0.5), lerp(sh[1], el[1], 0.5)];
+    for (let k = -11; k <= 11; k++) { G.set(mid[0] + nx * k, mid[1] + ny * k, 't'); G.set(mid[0] + nx * k + ux / ul, mid[1] + ny * k + uy / ul, 'A'); }
+    rune(G, 1, Math.round(lerp(sh[0], el[0], 0.25)) - 2, Math.round(lerp(sh[1], el[1], 0.25)) - 3, o.glow);
+    // Ellbogenfuge
+    for (let k = -9; k <= 9; k++) G.set(el[0] + nx * k, el[1] + ny * k, 's');
     blob(G, ha[0], ha[1], 16, 14, ['A', 'S', 's']);
-    // Knöchel
+    // Finger als Steinwülste, Daumen seitlich; Knöchel zur Schlagrichtung
     const kn = o.fist ? 1 : -1;
-    for (const dx of [-9, -3, 3, 9]) { G.set(ha[0] + dx, ha[1] + kn * 6, 't'); G.set(ha[0] + dx, ha[1] + kn * 7, 't'); }
+    for (const dx of [-8, -2, 4, 10]) for (let dy = -7; dy <= 7; dy++) {
+      if ((dx / 16) ** 2 + (dy / 14) ** 2 > 0.78) continue;
+      G.set(ha[0] + dx, ha[1] + dy, dy * kn > 3 ? 't' : 's');
+    }
+    for (const dx of [-9, -3, 3, 9]) { G.set(ha[0] + dx, ha[1] + kn * 6, 't'); G.set(ha[0] + dx, ha[1] + kn * 7, 'T'); G.set(ha[0] + dx + 1, ha[1] + kn * 5, 'A'); }
+    blob(G, ha[0] - 12, ha[1] - kn * 4, 5, 6, ['S', 's', 't']);
     if (o.skull) {
       part(G, { ax: 6, ay: 12, rows: IDOL_SKULL }, ha[0], ha[1] - 12);
       part(G, { ax: 4, ay: 4, rows: IDOL_FLAME }, ha[0], ha[1] - 25);
@@ -3983,6 +4009,55 @@ const SpriteGen = (() => {
     sweepLow: (G) => idolArm(G, { el: [36, 50], ha: [62, 110] }),
   };
 
+  /* ---------------- Nachbearbeitung der Boss-Bilder (v0.7.11) ----------------
+     Läuft auf dem fertigen Raster eines Bildes (rasterize), fügt keine Pixel hinzu und
+     nimmt keine weg – Umriss, Zellgröße und Fußpunkt bleiben gleich. Verändert werden nur
+     Zeichen, die in einer der Rampen (hell → dunkel) stehen; Glut, Augen und Kontur bleiben.
+       rim    Kantenlicht: Rand oben/rechts eine Stufe heller (Licht von oben rechts)
+       shade  Schattenkante: Rand unten/links eine Stufe dunkler
+       dith   weicher Übergang: an Stufen derselben Rampe ein Schachbrett-Saum
+       grain  Körnung (Anteil 0…1): einzelne Pixel eine Stufe dunkler bzw. heller
+       sel    farbige Kontur: Außenkontur oben/rechts in der dunkelsten Stufe der Rampe
+       seed   Versatz der Körnung (je Figur anders) */
+  const POST = {};
+  const pHash = (x, y, s) => { const v = Math.sin(x * 12.9898 + y * 78.233 + s * 37.719) * 43758.5453; return v - Math.floor(v); };
+  function postPass(G, P) {
+    const { w, h } = G, src = G.d.slice(), d = G.d;
+    const up = {}, dn = {}, last = {};
+    for (const r of P.ramps) r.forEach((c, i) => { if (i > 0 && !(c in up)) up[c] = r[i - 1]; if (i < r.length - 1 && !(c in dn)) dn[c] = r[i + 1]; if (!(c in last)) last[c] = r[r.length - 1]; });
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? null : src[y * w + x]);
+    const edge = (c) => c === null || c === 'k';
+    const inRamp = (c) => c !== null && c in last;
+    const seed = P.seed || 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = src[y * w + x];
+      if (c === null) continue;
+      if (c === 'k') {
+        // farbige Kontur: außen (Leerraum oben/rechts), innen eine mindestens 2 px dicke Fläche unten/links
+        if (!P.sel || !(at(x, y - 1) === null || at(x + 1, y) === null)) continue;
+        const fb = at(x, y + 1), fl = at(x - 1, y);
+        const f = inRamp(fb) && inRamp(at(x, y + 2)) ? fb : inRamp(fl) && inRamp(at(x - 2, y)) ? fl : null;
+        if (f && at(x, y - 1) === null && at(x + 1, y) === null) d[y * w + x] = last[f];
+        continue;
+      }
+      if (!inRamp(c)) continue;
+      const eu = edge(at(x, y - 1)), er = edge(at(x + 1, y)), ed = edge(at(x, y + 1)), el = edge(at(x - 1, y));
+      let out = c;
+      if (P.rim && up[c] && (eu || er) && !(ed || el)) out = up[c];
+      else if (P.shade && dn[c] && (ed || el) && !(eu || er)) out = dn[c];
+      else if (P.dith && up[c] && (x + y) % 2 === 0 && (at(x + 1, y) === up[c] || at(x, y - 1) === up[c])) out = up[c];
+      else if (P.grain) {
+        const q = pHash(x, y, seed);
+        if (q < P.grain * 0.65 && dn[c]) out = dn[c];
+        else if (q < P.grain && up[c]) out = up[c];
+      }
+      d[y * w + x] = out;
+    }
+  }
+  // Blutgötze: Stein mit Körnung, Kantenlicht und farbiger Kontur; Hörner und Zähne mit Kantenlicht
+  POST.idol = { ramps: [STONE, ['H', 'h', 'j'], ['W', 'w'], ['V', 'v']], rim: true, shade: true, dith: true, grain: 0.1, sel: true, seed: 1 };
+  POST.idolarm = { ...POST.idol, seed: 2 };
+
   /* ---------------- Helfer für die Bosse ---------------- */
   // gefülltes Vieleck mit Kontur; Schattierung nach Lage im Umriss (Licht von oben rechts)
   function polyFill(G, pts, ramp, o = {}) {
@@ -4016,7 +4091,10 @@ const SpriteGen = (() => {
     k: '#08060a', A: '#7e5e88', B: '#574262', b: '#3a2a46', d: '#241a2e', D: '#140e1a',
     M: '#d83a3a', m: '#7a1a1a', F: '#e2d6ba', f: '#a89a7a', e: '#ff4a3a', E: '#ffd0a0', V: '#9aff5a',
   };
+  // Phase 2: das Brutmal glüht, die Augen brennen gelb
+  VARIANTS.queen = { wrath: { M: '#ff5a3a', m: '#b0201a', e: '#ffb040', E: '#ffffff', A: '#8e6898' } };
   Object.assign(GRID, { queen: [190, 170, 95, 90] });
+  POST.queen = { ramps: [['A', 'B', 'b', 'd', 'D'], ['F', 'f']], rim: true, shade: true, dith: true, grain: 0.07, sel: true, seed: 3 };
   // Beine fächern weit auf: Knie (x, Höhe) und Fuß (x) je Bein, 0 = vorderstes
   const QKX = [30, 14, -16, -34], QKY = [-26, -32, -32, -24], QFX = [54, 26, -30, -58];
 
@@ -4048,8 +4126,21 @@ const SpriteGen = (() => {
         const [kn, ft] = queenLeg(o, i, side);
         const base = [18 - i * 9, 4 + by + (side ? 2 : -2)];
         const ramp = side ? ['B', 'b', 'd'] : ['b', 'd', 'D'];
-        chain(G, [[base, kn, 2.4, ramp], [kn, ft, 1.8, ramp]]);
-        G.set(Math.round(ft[0]), Math.round(ft[1]), side ? 'f' : 'd');
+        chain(G, [[base, kn, 2.8, ramp], [kn, ft, 2.0, ramp]]);
+        // Gelenkknoten, Ring am Unterschenkel, Borsten am Oberschenkel, Klaue am Fuß
+        blob(G, kn[0], kn[1], 2.6, 2.6, side ? ['A', 'B', 'b'] : ['B', 'b', 'd']);
+        const seg = (a, b, q) => [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
+        const nrm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
+        const [lx, ly] = nrm(kn, ft), ring = seg(kn, ft, 0.45);
+        for (let k = -2; k <= 2; k++) G.set(ring[0] + lx * k, ring[1] + ly * k, side ? 'd' : 'D');
+        let [ux, uy] = nrm(base, kn);
+        if (uy > 0) { ux = -ux; uy = -uy; }                 // Borsten zeigen nach oben
+        for (const q of [0.3, 0.55, 0.8]) {
+          const p = seg(base, kn, q);
+          G.set(p[0] + ux * 3.6, p[1] + uy * 3.6, 'k'); G.set(p[0] + ux * 4.6 + 0.5, p[1] + uy * 4.6, side ? 'b' : 'd');
+        }
+        const fx = Math.round(ft[0]), fy = Math.round(ft[1]);
+        G.set(fx, fy, side ? 'F' : 'f'); G.set(fx + 1, fy, side ? 'f' : 'd'); G.set(fx, fy - 1, side ? 'f' : 'd');
       }
     };
     legs(0);
@@ -4060,6 +4151,11 @@ const SpriteGen = (() => {
     }
     blob(G, -26, -4 + by, 32, 24, ['A', 'B', 'b']);
     for (let a = -0.6; a <= 0.6; a += 0.3) for (let r = 18; r <= 22; r++) G.set(Math.round(-26 + Math.sin(a) * r), Math.round(-4 + by - Math.cos(a) * r * 0.75), 'b');
+    // Chitin-Bänder quer über den Hinterleib, Glanzlicht oben rechts, Spinnwarzen hinten
+    for (const [r0, ch] of [[27, 'b'], [14, 'B']]) for (let a = -1.2; a <= 1.2; a += 0.04) G.set(Math.round(-26 + Math.sin(a) * r0 * 1.1), Math.round(-4 + by + Math.cos(a) * r0 * 0.62), ch);
+    for (let a = -0.5; a <= 0.1; a += 0.05) G.set(Math.round(-26 + 26 * Math.cos(a - 0.9)), Math.round(-4 + by + 18 * Math.sin(a - 0.9)), 'A');
+    for (const [x, y] of [[-14, -18], [-13, -18], [-12, -19], [-11, -19], [-13, -17]]) G.set(x, y + by, 'A');
+    for (const dy of [-2, 2]) { G.set(-58, dy + by, 'k'); G.set(-59, dy + by, 'k'); G.set(-57, dy + by, 'f'); }
     part(G, { ax: 3, ay: 4, rows: ['MMMMMMM', '.MMMMM.', '..mMm..', '...M...', '..mMm..', '.MMMMM.', 'MMMMMMM'] }, -26, -2 + by);
     // Kopfbrust mit Knochenkrone
     for (let i = 0; i < 5; i++) {
@@ -4067,6 +4163,9 @@ const SpriteGen = (() => {
       tri(G, [x - 2.5, -9 + by], [x + 2.5, -9 + by], [x, -20 + by - (i === 2 ? 6 : i % 2 ? 0 : 3)], 'F');
     }
     blob(G, 13, 3 + by, 20, 15, ['A', 'B', 'b']);
+    // Kopfbrust: Mittelnaht und Glanz
+    for (let x = 0; x <= 22; x++) G.set(x, -1 + by - Math.round(Math.abs(x - 11) / 6), 'b');
+    for (const [x, y] of [[18, -8], [19, -8], [20, -7], [21, -7]]) G.set(x, y + by, 'A');
     // Augenhaufen
     for (const [x, y, ch] of [[24, -1, 'e'], [27, -3, 'e'], [29, 0, 'e'], [26, 2, 'e'], [22, 1, 'e'], [30, -2, 'e'], [27, -4, 'E'], [24, -2, 'E']]) G.set(x, y + by, o.dead ? 'd' : ch);
     // Giftklauen
@@ -4094,7 +4193,10 @@ const SpriteGen = (() => {
     k: '#060a08', A: '#6e9e6a', B: '#40704e', b: '#2a4a3a', d: '#1a2c22', m: '#160a0e', r: '#7a1414',
     W: '#e8e0c8', w: '#a8a088', e: '#e8ff7a', E: '#ffffff', F: '#dccaa0', f: '#a8987a',
   };
+  // Phase 2: giftiger Zorn – rote Augen, glimmender Schlund, fahlere Schuppen
+  VARIANTS.hydrahead = { wrath: { e: '#ff5a2a', E: '#ffe08a', m: '#3a0c08', A: '#7eae6e' } };
   Object.assign(GRID, { hydrahead: [150, 130, 55, 60] });
+  POST.hydrahead = { ramps: [['A', 'B', 'b', 'd'], ['W', 'w'], ['F', 'f']], rim: true, shade: true, dith: true, grain: 0.06, sel: true, seed: 4 };
 
   function hydraHeadPx(G, o) {
     const k = o.main ? 1.45 : 1, rot = o.down ? 0.95 : 0, open = o.open;
@@ -4120,9 +4222,20 @@ const SpriteGen = (() => {
       const p = T([lerp(6, 26, t), lerp(1, 0, t)]);
       G.set(Math.round(p[0]), Math.round(p[1]) + 1, 'W'); G.set(Math.round(p[0]), Math.round(p[1]) + 2, 'w');
     }
-    // Schuppenreihe, Nüster, Auge
-    for (let i = 0; i < 4; i++) { const p = T([-8 + i * 6, -4]); G.set(Math.round(p[0]), Math.round(p[1]), 'b'); }
-    const n = T([24, -3]); G.set(Math.round(n[0]), Math.round(n[1]), 'k');
+    // Schuppen: versetzte Reihen kleiner Bögen (dunkle Kante, helles Glanzpixel)
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 5 - j; i++) {
+      const p = T([-10 + i * 6 + j * 3, -5 + j * 3]);
+      const px = Math.round(p[0]), py = Math.round(p[1]);
+      G.set(px - 1, py, 'b'); G.set(px, py + 1, 'b'); G.set(px + 1, py, 'b'); G.set(px, py - 1, 'A');
+    }
+    // Brauenwulst über dem Auge, Kiemenlappen hinten am Kiefer
+    for (let i = 0; i <= 6; i++) { const p = T([4 + i, -8 - (i > 1 && i < 5 ? 1 : 0)]); G.set(Math.round(p[0]), Math.round(p[1]), i < 3 ? 'B' : 'A'); }
+    tri(G, T([-13, 2]), T([-13, 7]), T([-20, 8]), 'b');
+    tri(G, T([-12, -2]), T([-12, 2]), T([-19, 1]), 'B');
+    // Nüster, Auge
+    const n = T([24, -3]); G.set(Math.round(n[0]), Math.round(n[1]), 'k'); G.set(Math.round(n[0]) - 1, Math.round(n[1]), 'k');
+    // Geifer am Kieferrand
+    if (open > 0.3) { const q = T(rotP([20, 7], open, hinge)); G.set(Math.round(q[0]), Math.round(q[1]) + 1, 'e'); }
     const ey = T([8, -5]);
     for (const [dx, dy] of [[-2, -1], [-1, -1], [0, -1], [1, -1], [-2, 1], [-1, 1], [0, 1], [1, 1], [-3, 0], [2, 0]]) G.set(Math.round(ey[0]) + dx, Math.round(ey[1]) + dy, 'k');
     for (const dx of [-2, -1, 0, 1]) G.set(Math.round(ey[0]) + dx, Math.round(ey[1]), dx === 0 ? 'E' : 'e');
@@ -4150,7 +4263,10 @@ const SpriteGen = (() => {
     W: '#f2e8d2', w: '#c2b496', v: '#8a7c62', H: '#4a3e44', h: '#1c1418',
     Y: '#ffe060', y: '#c8901e', E: '#6a6070', m: '#1a0806', L: '#4a3428', l: '#2e2018',
   };
+  // Phase 2: ausgezehrt bis aufs Blut – rote Glut in den Augen, fiebrig gerötetes Fleisch
+  VARIANTS.vharog = { wrath: { Y: '#ff5a3a', y: '#a8180e', m: '#3a0806', S: '#c8aa94', s: '#a07e6c', t: '#74544a', A: '#e8d0bc' } };
   Object.assign(GRID, { vharog: [200, 170, 90, 150] });
+  POST.vharog = { ramps: [['A', 'S', 's', 't', 'T'], ['W', 'w', 'v'], ['H', 'h'], ['L', 'l']], rim: true, shade: true, dith: true, grain: 0.06, sel: true, seed: 5 };
   const VH_FL = ['S', 's', 't'], VH_FLd = ['s', 't', 'T'], VH_BN = ['W', 'w', 'v'], VH_HN = ['H', 'h', 'h'], VH_CL = ['L', 'l', 'l'];
   const vhLerp = (a, b, q) => [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
   const VH_SKULL = { ax: 3, ay: 0, rows: ['.kkkkk.', 'kWWWWWk', 'kWmWmWk', 'kwWWWwk', '.kWkWk.', '..kkk..'] };
@@ -4183,11 +4299,15 @@ const SpriteGen = (() => {
     chain(G, [[[x - 2, y - 5], [x - 6, y - 11], 1.7, VH_HN], [[x - 6, y - 11], [x - 5, y - 16], 1.2, VH_HN]]);
     chain(G, [[[x + 2, y - 6], [x + 1, y - 12], 1.5, VH_HN], [[x + 1, y - 12], [x + 3, y - 16], 1.0, VH_HN]]);
     blob(G, x, y, 7, 6, ['A', 'S', 's']);
-    // Brauenwulst, Augenhöhle, Wangenloch
-    for (let i = 1; i <= 6; i++) G.set(x + i, y - 3, 'T');
+    // Schläfennaht und eingefallene Schläfe
+    for (let i = -5; i <= -1; i++) G.set(x + i, y - 2 + Math.round(Math.abs(i + 3) / 2), 't');
+    G.set(x - 3, y + 1, 'T'); G.set(x - 2, y + 2, 'T');
+    // Brauenwulst (Kantenlicht oben), Augenhöhle, Wangenloch, Nasenloch
+    for (let i = 1; i <= 6; i++) { G.set(x + i, y - 3, 'T'); G.set(x + i, y - 4, 'A'); }
     for (let yy = y - 2; yy <= y; yy++) for (let xx = x + 2; xx <= x + 5; xx++) G.set(xx, yy, 'm');
-    G.set(x + 4, y - 1, o.stun ? 'E' : 'Y'); G.set(x + 3, y - 1, o.stun ? 'E' : 'y');
+    G.set(x + 4, y - 1, o.stun ? 'E' : 'Y'); G.set(x + 3, y - 1, o.stun ? 'E' : 'y'); G.set(x + 4, y - 2, o.stun ? 'm' : 'y');
     G.set(x + 1, y + 2, 't'); G.set(x + 2, y + 2, 't');
+    G.set(x + 6, y + 1, 'm'); G.set(x + 7, y + 1, 'k');
     // Kiefer, offen je nach o.mouth (0…1)
     const gap = Math.round(1 + (o.mouth || 0) * 5);
     polyFill(G, [[x - 3, y + 4 + gap], [x + 8, y + 4 + gap], [x + 7, y + 7 + gap], [x - 2, y + 7 + gap]], VH_FL);
@@ -4206,6 +4326,10 @@ const SpriteGen = (() => {
     }
     polyFill(G, [[cx - 6, cy - 25], [cx + 6, cy - 23], [cx + 7, cy + 24], [cx - 5, cy + 26]], VH_BN);
     for (const y of [cy - 15, cy + 1, cy + 16]) for (let x = cx - 5; x <= cx + 6; x++) { G.set(x, y, 'v'); G.set(x, y - 1, 'W'); }
+    // Lederriemen quer, Risse im Knochen
+    for (let x = cx - 5; x <= cx + 6; x++) { G.set(x, cy - 6 + Math.round((x - cx) / 4), 'L'); G.set(x, cy - 5 + Math.round((x - cx) / 4), 'l'); }
+    crack(G, [[cx + 3, cy - 22], [cx + 1, cy - 18], [cx + 4, cy - 16]], 'v');
+    crack(G, [[cx - 3, cy + 6], [cx, cy + 10], [cx - 2, cy + 14]], 'v');
     for (const y of [cy - 21, cy + 20]) tri(G, [cx + 7, y - 3], [cx + 7, y + 3], [cx + 14, y], 'W');
     for (const y of [cy - 12, cy + 4]) part(G, VH_SKULL, cx + 1, y);
   }
@@ -4230,6 +4354,10 @@ const SpriteGen = (() => {
     if (o.shFlat) vhSchild(G, o.shield, true);
     const leg = (L, dx, ramp) => {
       chain(G, [[[hip[0] + dx, hip[1]], L[0], 3, ramp], [L[0], L[1], 2.3, ramp], [L[1], L[2], 1.8, ramp]]);
+      // knochige Knie und Knöchel, Sehne am Schienbein
+      blob(G, L[0][0], L[0][1], 2.6, 2.4, [ramp[0] === 'S' ? 'A' : 'S', ramp[0], ramp[1]]);
+      blob(G, L[1][0], L[1][1], 1.8, 1.8, [ramp[0] === 'S' ? 'A' : 'S', ramp[0], ramp[1]]);
+      for (let q = 0.2; q <= 0.8; q += 0.2) G.set(lerp(L[0][0], L[1][0], q) + 1, lerp(L[0][1], L[1][1], q), ramp[0] === 'S' ? 'A' : 'S');
       G.set(L[2][0] + 3, L[2][1], 'v'); G.set(L[2][0] + 4, L[2][1], 'k');
     };
     // hinteres Bein, hinterer Arm mit Krallen
@@ -5621,9 +5749,10 @@ const SpriteGen = (() => {
   }
 
   // size: [Breite, Höhe, Ursprung x, Ursprung y] – Bosse brauchen ein größeres Raster (GRID)
-  function rasterize(fn, size = [160, 128, 80, 112]) {
+  function rasterize(fn, size = [160, 128, 80, 112], post = null) {
     const G = new Grid(size[0], size[1], size[2], size[3]);
     fn(G);
+    if (post) postPass(G, post);
     let x0 = G.w, x1 = -1, y0 = G.h, y1 = -1;
     for (let r = 0; r < G.h; r++) for (let c = 0; c < G.w; c++) {
       if (G.d[r * G.w + c] === null) continue;
@@ -5643,7 +5772,7 @@ const SpriteGen = (() => {
   function layout(type) {
     if (cache[type]) return cache[type];
     const names = Object.keys(FRAMES[type]);
-    const imgs = names.map((n) => rasterize(FRAMES[type][n], GRID[type]));
+    const imgs = names.map((n) => rasterize(FRAMES[type][n], GRID[type], POST[type]));
     let left = 0, right = 0, up = 0, down = 0;
     for (const im of imgs) {
       left = Math.max(left, im.ax); right = Math.max(right, im.w - im.ax);

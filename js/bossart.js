@@ -271,7 +271,7 @@ function makeBossArt(H) {
   }
   function queenSprite(c, b, t) {
     if (!Sprites.has('queen', 'walk0')) return false;
-    spr(c, Sprites.get('queen', queenFrame(b), { flip: b.facing < 0, white: b.flash > 0 }), b.x + shakeOf(b), b.y, b);
+    spr(c, Sprites.get('queen', queenFrame(b), { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' }), b.x + shakeOf(b), b.y, b);
     return true;
   }
   const queenPortrait = () => (Sprites.has('queen', 'hang0') ? composePortrait([{ s: Sprites.get('queen', 'hang0', { flip: true }), x: 0, y: 0 }], 1) : null);
@@ -289,7 +289,7 @@ function makeBossArt(H) {
       const open = h.s === 'windup' || h.s === 'breathWind' || h.s === 'breath';
       const name = (h.main ? 'main' : 'head') + (low ? 'Down' : open ? 'Open' : '');
       const right = low ? h.tx >= h.bx : h.s === 'breathWind' || h.s === 'breath' ? h.side > 0 : g.player.x >= h.x;
-      spr(c, Sprites.get('hydrahead', name, { flip: !right, white: h.flash > 0 }), h.x, h.y, b);
+      spr(c, Sprites.get('hydrahead', name, { flip: !right, white: h.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' }), h.x, h.y, b);
     }
     c.restore();
   }
@@ -316,7 +316,7 @@ function makeBossArt(H) {
   function vharogSprite(c, b, t) {
     if (!Sprites.has('vharog', 'walk0')) return false;
     const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
-    clipGround(c, () => spr(c, Sprites.get('vharog', vharogFrame(b), { flip: b.facing < 0, white: b.flash > 0 }), b.x + shakeOf(b), G + sink, b));
+    clipGround(c, () => spr(c, Sprites.get('vharog', vharogFrame(b), { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' }), b.x + shakeOf(b), G + sink, b));
     return true;
   }
   const vharogPortrait = () => (Sprites.has('vharog', 'walk0') ? composePortrait([{ s: Sprites.get('vharog', 'walk0', { flip: true }), x: 0, y: 0 }], 0.7) : null);   // hoch und schmal: kleiner, damit er neben den anderen nicht übergroß wirkt
@@ -519,6 +519,18 @@ function makeBossArt(H) {
     const cx = mix(bx, h.x, 0.3);
     bend(c, HYD.md, w, bx, by, cx, cy, h.x, h.y);
     bend(c, HYD.lt, w * 0.45, bx + w * 0.15, by, cx + w * 0.2, cy - w * 0.15, h.x + 4, h.y - 6);
+    // Bauchplatten an der Unterseite, Schuppenbänder quer über den Hals (Punkte entlang der Kurve)
+    const q2 = (u) => [(1 - u) * (1 - u) * bx + 2 * (1 - u) * u * cx + u * u * h.x, (1 - u) * (1 - u) * by + 2 * (1 - u) * u * cy + u * u * h.y];
+    for (let i = 1; i < 12; i++) {
+      const u = i / 12, [px, py] = q2(u), [qx, qy] = q2(u + 0.01);
+      let nx = -(qy - py), ny = qx - px;
+      const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      if (ny < 0) { nx = -nx; ny = -ny; }                 // Normale zur Unterseite
+      if (py > G - 4) continue;                          // unter Wasser nichts
+      rect(c, HYD.belly, px + nx * w * 0.32 - 3, py + ny * w * 0.32 - 2, 6, 4);
+      rect(c, HYD.dk, px + nx * w * 0.32 - 3, py + ny * w * 0.32 + 2, 6, 2);
+      if (i % 2) for (const s of [-0.1, 0.12]) rect(c, HYD.dk, px - nx * w * s - 2, py - ny * w * s - 2, 4, 2);
+    }
     return Math.atan2(h.y - cy, h.x - cx);
   }
 
@@ -685,13 +697,23 @@ function makeBossArt(H) {
   }
 
   // Kopfmitte (Welteinheiten) für Kreischwellen
+  // Maul in Einheiten, abgestimmt auf die Köpfe der Sprite-Posen (VH_HEAD; Maul ≈ Kopf + [3, 6] px)
   function vharogMouth(b) {
-    if (b.act === 'charge' || b.act === 'chargeWind') return [b.x + b.facing * 82, G - 84];
-    return [b.x + b.facing * (b.act === 'shriek' ? 50 : 30), G - (b.act === 'shriek' ? 184 : 190)];
+    if (b.act === 'charge' || b.act === 'chargeWind') return [b.x + b.facing * 74, G - 66];
+    return [b.x + b.facing * (b.act === 'shriek' ? 66 : 30), G - (b.act === 'shriek' ? 170 : 186)];
   }
+  // Kopfmitte je Pose in Bildpixeln (vharog() in tools/sprite-generator.js), für das Glimmen der Augen
+  const VH_HEAD = { walk0: [24, -88], walk1: [24, -89], walk2: [24, -88], walk3: [24, -89], clawWind: [20, -90], claw: [32, -82],
+    swipeWind: [22, -90], swipe: [32, -80], shriekWind: [12, -98], shriek: [30, -90], chargeWind: [30, -42], charge: [34, -38], stagger: [10, -92] };
 
   function vharogFront(c, b, t) {
     if (b.dead) return;
+    // glimmende Augen (Phase 2 rot), sitzen auf dem Sprite-Kopf und zittern mit ihm
+    const hd = Sprites.has('vharog', 'walk0') && VH_HEAD[vharogFrame(b)];
+    if (hd) {
+      const p2 = b.phase > 0, ex = b.x + shakeOf(b) + b.facing * (hd[0] + 3.5) * 2, ey = G + (hd[1] - 1) * 2;
+      glow(c, p2 ? L().redAura : L().fireGlow, ex, ey, p2 ? 34 : 30, p2 ? 24 : 22, (p2 ? 0.45 : 0.55) + 0.2 * Math.sin(t * (p2 ? 9 : 4)));
+    }
     if (b.act === 'chargeWind' || b.act === 'charge') glow(c, L().redAura, b.x, G - 60, 200, 140, 0.4 + 0.2 * Math.sin(t * 20));
     if (b.act === 'stunned') glow(c, L().bountyAura, b.x, G - 90, 220, 200, 0.2 + 0.1 * Math.sin(t * 8));
     // Kreischen: Schallbögen fahren vom Maul nach außen (beidseitig – es trifft rundum)
@@ -1681,34 +1703,34 @@ function makeBossArt(H) {
      Farbwelt je Boss, Schein hinter ihm, Bodenschatten, Partikel,
      Lichtstoß beim Phasenwechsel und Lichtstrahlen im Todeskampf.
      ========================================================= */
-  // glow: Lichtschein aus render.js (ga = Stärke), kind: Partikelart, cols: Partikelfarben (add = leuchtend),
+  // ga: Stärke des eigenen Lichtscheins (H.auraGlow, in render.js aus acc/hot gebacken), kind: Partikelart, cols: Partikelfarben (add = leuchtend),
   // acc/hot/dark: Akzent-, Glut- und Schattenfarbe (Arena-Licht, Titelkarte), bar: Lebensleiste hell → dunkel, frame: Rahmen
   const LOOK = {
-    ruins: { glow: 'redAura', ga: 0.32, kind: 'ember', cols: ['#ff6a3a', '#ffb35a', '#e0302a'], add: true, n: 12,
+    ruins: { ga: 1, kind: 'ember', cols: ['#ff6a3a', '#ffb35a', '#e0302a'], add: true, n: 12,
       acc: '#e0402a', hot: '#ffb07a', dark: '#2a0406', bar: ['#ff7a4a', '#d8302a', '#a81e1e', '#6a1010'], frame: '#c86a3a' },
-    forest: { glow: 'poisonGlow', ga: 0.7, kind: 'spore', cols: ['#d8a8ff', '#9a5ac8', '#efe4f8'], add: true, n: 12,
+    forest: { ga: 1, kind: 'spore', cols: ['#d8a8ff', '#9a5ac8', '#efe4f8'], add: true, n: 12,
       acc: '#a050c8', hot: '#e8c0ff', dark: '#14061c', bar: ['#e090ff', '#b050d8', '#7a2a9a', '#4a1460'], frame: '#9a5ab8' },
-    swamp: { glow: 'venomGlow', ga: 0.9, kind: 'bubble', cols: ['#9aff7a', '#5ac85a', '#c8ffb0'], add: true, n: 14,
+    swamp: { ga: 1, kind: 'bubble', cols: ['#9aff7a', '#5ac85a', '#c8ffb0'], add: true, n: 14,
       acc: '#4aa06a', hot: '#c8ffb0', dark: '#06140a', bar: ['#a8f07a', '#5ab04a', '#2e7a2e', '#14461a'], frame: '#6a9a5a' },
-    cave: { glow: 'sandGlow', ga: 0.5, kind: 'dust', cols: ['#d8c8a8', '#a89878', '#e8dcc0'], add: false, n: 14,
+    cave: { ga: 1, kind: 'dust', cols: ['#d8c8a8', '#a89878', '#e8dcc0'], add: false, n: 14,
       acc: '#b8905a', hot: '#f0d8a8', dark: '#140c06', bar: ['#f0d8a8', '#c8a070', '#8a6a40', '#4a3420'], frame: '#a88a5a' },
-    graveyard: { glow: 'spiritGlow', ga: 0.8, kind: 'spirit', cols: ['#b0fff0', '#5ad0b0', '#e0fff8'], add: true, n: 10,
+    graveyard: { ga: 1, kind: 'spirit', cols: ['#b0fff0', '#5ad0b0', '#e0fff8'], add: true, n: 10,
       acc: '#4ac8a0', hot: '#c8fff0', dark: '#04120e', bar: ['#b0fff0', '#5ad0b0', '#2a8a7a', '#144a44'], frame: '#5aa898' },
-    blight: { glow: 'blightGlow', ga: 0.7, kind: 'fly', cols: ['#14140a', '#2e2e18', '#c8e05a'], add: false, n: 16,
+    blight: { ga: 1, kind: 'fly', cols: ['#14140a', '#2e2e18', '#c8e05a'], add: false, n: 16,
       acc: '#98b030', hot: '#e8f8a0', dark: '#0c1004', bar: ['#d8f07a', '#a8c03a', '#6a7a20', '#343c10'], frame: '#8a9a3a' },
-    shore: { glow: 'seaGlow', ga: 0.55, kind: 'spray', cols: ['#c8ecff', '#8ac8f0', '#ffffff'], add: true, n: 14,
+    shore: { ga: 1, kind: 'spray', cols: ['#c8ecff', '#8ac8f0', '#ffffff'], add: true, n: 14,
       acc: '#4a98d0', hot: '#d8f4ff', dark: '#040c18', bar: ['#a8e0ff', '#5aa8e0', '#2a6aa8', '#143a64'], frame: '#5a8ab0' },
-    field: { glow: 'rustGlow', ga: 0.55, kind: 'ember', cols: ['#ff9a6a', '#ffd08a', '#d06a4a'], add: true, n: 12,
+    field: { ga: 1, kind: 'ember', cols: ['#ff9a6a', '#ffd08a', '#d06a4a'], add: true, n: 12,
       acc: '#c8603a', hot: '#ffd0a8', dark: '#160604', bar: ['#ffa87a', '#d06a4a', '#9a3a24', '#5a1a10'], frame: '#b07a5a' },
-    pass: { glow: 'frostGlow', ga: 0.6, kind: 'snow', cols: ['#ffffff', '#e0f4ff', '#a8d8f8'], add: false, n: 18,
+    pass: { ga: 1, kind: 'snow', cols: ['#ffffff', '#e0f4ff', '#a8d8f8'], add: false, n: 18,
       acc: '#7ab8e8', hot: '#e8f8ff', dark: '#060c16', bar: ['#e8f8ff', '#8ac8f0', '#4a8ac0', '#24486a'], frame: '#8ab0c8' },
-    desert: { glow: 'sandGlow', ga: 0.55, kind: 'dust', cols: ['#f0d8a0', '#d8b070', '#fff0c8'], add: false, n: 16,
+    desert: { ga: 1, kind: 'dust', cols: ['#f0d8a0', '#d8b070', '#fff0c8'], add: false, n: 16,
       acc: '#d89850', hot: '#fff0c0', dark: '#180c04', bar: ['#ffe0a0', '#e0a060', '#a06a30', '#5a3818'], frame: '#c8a060' },
-    lair: { glow: 'fireGlow', ga: 0.9, kind: 'ember', cols: ['#ffd34a', '#ff8a32', '#ff5a1e', '#fff0a0'], add: true, n: 16,
+    lair: { ga: 1, kind: 'ember', cols: ['#ffd34a', '#ff8a32', '#ff5a1e', '#fff0a0'], add: true, n: 16,
       acc: '#f07a28', hot: '#fff0a0', dark: '#180602', bar: ['#ffd070', '#ff8a32', '#c84a14', '#7a2008'], frame: '#d8a040' },
-    spire: { glow: 'arcaneGlow', ga: 0.6, kind: 'star', cols: ['#ffffff', '#ecdcff', '#c8a0ff'], add: true, n: 14,
+    spire: { ga: 1, kind: 'star', cols: ['#ffffff', '#ecdcff', '#c8a0ff'], add: true, n: 14,
       acc: '#9060f0', hot: '#f0e4ff', dark: '#0a0418', bar: ['#e0c8ff', '#a070ff', '#6a3ac8', '#3a1a7a'], frame: '#9a7ad8' },
-    hell: { glow: 'redAura', ga: 0.38, kind: 'ember', cols: ['#ffd34a', '#ff7a2a', '#ff3a1e'], add: true, n: 18,
+    hell: { ga: 1, kind: 'ember', cols: ['#ffd34a', '#ff7a2a', '#ff3a1e'], add: true, n: 18,
       acc: '#f0401a', hot: '#ffd08a', dark: '#200402', bar: ['#ffb04a', '#ff5a1e', '#c81e0e', '#6a0a06'], frame: '#d85a2a' },
   };
   const TAU = Math.PI * 2;
@@ -1854,7 +1876,7 @@ function makeBossArt(H) {
     }
     c.restore();
     const gr = core.r * 3.2 * (0.6 + q);
-    glow(c, L()[look.glow], core.x, core.y, gr, gr, Math.min(1, a * look.ga * 2.2));
+    glow(c, H.auraGlow(b.id), core.x, core.y, gr, gr, Math.min(1, a * 1.4));
   }
 
   // Phasenwechsel: Lichtstoß und zwei Ringe, die vom Boss aus über die Arena laufen
@@ -1876,7 +1898,7 @@ function makeBossArt(H) {
       c.restore();
     }
     const gr = core.r * 4 * (0.6 + e);
-    glow(c, L()[look.glow], core.x, core.y, gr, gr, Math.min(1, (1 - p) * look.ga * 1.4));
+    glow(c, H.auraGlow(b.id), core.x, core.y, gr, gr, Math.min(1, (1 - p) * 1.2));
   }
 
   // layer 'back': Schein hinter dem Boss und Bodenschatten; 'front': Partikel, Phasenwechsel, Todeskampf
@@ -1888,8 +1910,8 @@ function makeBossArt(H) {
       if (!b.dead) auraShadow(c, b, core);
       if (k > 0.02) {
         const p2 = b.phase > 0;
-        const a = (0.55 + (p2 ? 0.35 : 0) + 0.12 * Math.sin(t * (p2 ? 3.4 : 1.6))) * look.ga * k;
-        glow(c, L()[look.glow], core.x, core.y, core.r * 3.4, core.r * 2.8, a);
+        const a = (0.5 + (p2 ? 0.3 : 0) + 0.12 * Math.sin(t * (p2 ? 3.4 : 1.6))) * look.ga * k;
+        glow(c, H.auraGlow(b.id), core.x, core.y, core.r * 3.4, core.r * 2.8, a);
       }
       return;
     }

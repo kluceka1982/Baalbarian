@@ -369,24 +369,24 @@ const SPRITE_MANIFEST = {
     variants: {  },
   },
   idolarm: {
-    sheet: 'idolarm.png', cell: [152, 224], foot: [55, 96], cols: 8,
+    sheet: 'idolarm.png', cell: [152, 224], foot: [56, 96], cols: 8,
     frames: ['rest', 'raise', 'throw', 'fistUp', 'fistSlam', 'sweepWind', 'sweep', 'sweepLow'],
     variants: {  },
   },
   queen: {
     sheet: 'queen.png', cell: [192, 104], foot: [95, 43], cols: 8,
     frames: ['hang0', 'hang1', 'stab', 'walk0', 'walk1', 'crouch', 'leap', 'stuck', 'dead'],
-    variants: {  },
+    variants: { wrath: 'queen-wrath.png' },
   },
   hydrahead: {
-    sheet: 'hydrahead.png', cell: [72, 80], foot: [26, 40], cols: 6,
+    sheet: 'hydrahead.png', cell: [80, 80], foot: [35, 40], cols: 6,
     frames: ['head', 'headOpen', 'headDown', 'main', 'mainOpen', 'mainDown'],
-    variants: {  },
+    variants: { wrath: 'hydrahead-wrath.png' },
   },
   vharog: {
     sheet: 'vharog.png', cell: [136, 144], foot: [71, 136], cols: 8,
     frames: ['walk0', 'walk1', 'walk2', 'walk3', 'clawWind', 'claw', 'swipeWind', 'swipe', 'shriekWind', 'shriek', 'chargeWind', 'charge', 'stunned', 'stagger', 'dead'],
-    variants: {  },
+    variants: { wrath: 'vharog-wrath.png' },
   },
   azhul: {
     sheet: 'azhul.png', cell: [184, 160], foot: [80, 157], cols: 8,
