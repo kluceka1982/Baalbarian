@@ -45,6 +45,12 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, nichts kürzen.
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
+        ['0.7.12', 'Asche zu Asche', [
+          'Neu in den Optionen (aus dem Hauptmenü): „Fortschritt zurücksetzen …“.',
+          'Statistik, Ruhmeshalle oder gleich alles löschen – samt NG+-Stufen, wahrem Ende und Runenstein.',
+          'Jede Löschung warnt und fragt nach; „Nein“ ist vorgewählt, ESC bricht ab.',
+          'Wer seine Taten bewahren will, exportiert sie dort vorher als Sicherung. Einstellungen und Tastenbelegung bleiben unberührt.',
+        ]],
         ['0.7.11', 'Die Herren erwachen', [
           'Alle dreizehn Bosse sind feiner gezeichnet: Kantenlicht, Stein- und Schuppenstruktur, Gelenke, Falten und Runen; Baal trägt Muskeln, Glutadern und Hauer.',
           'Bosskämpfe bekommen Atmosphäre: Jeder Herr taucht die Arena in seine Farbe, mit Glut, Sporen, Geisterlichtern, Schnee oder Sternenstaub.',
@@ -332,11 +338,30 @@ const I18N = {
     'opt.mode': 'Steuerungsart',
     'opt.rumble': 'Vibration',
     'opt.bindings': 'Tastenbelegung …',
+    'opt.reset': 'Fortschritt zurücksetzen …',
     'opt.on': 'An',
     'opt.off': 'Aus',
     'opt.percent': '{n} %',
     'opt.hint': '↑↓ wählen  ·  ←→ / Klick – ändern  ·  ESC – zurück  ·  Kurztasten: {@mute} Ton · {@lang} Sprache · {@crt} Röhre · {@fullscreen} Vollbild',
     'opt.hintPad': '✚↑↓ wählen  ·  ✚←→ ändern  ·  {#start} – bestätigen  ·  {#back} – zurück',
+
+    // Fortschritt zurücksetzen (Optionen, nur aus dem Hauptmenü); Einstellungen bleiben
+    'reset.title': 'ZURÜCKSETZEN',
+    'reset.warn': 'Was hier gelöscht wird, kehrt nie zurück. Wer seine Taten bewahren will, exportiert sie zuvor als Sicherung.',
+    'reset.export': 'Sicherung exportieren',
+    'reset.stats': 'Statistik löschen',
+    'reset.scores': 'Ruhmeshalle leeren',
+    'reset.all': 'Gesamten Fortschritt löschen',
+    'reset.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  ESC – zurück',
+    'reset.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#back} – zurück',
+    'reset.confirm.stats': 'STATISTIK LÖSCHEN?',
+    'reset.confirm.statsSub': 'Das Buch der Gefallenen wird geleert: alle Zähler, Bestwerte, Bosse und Barbaren. Das lässt sich nicht rückgängig machen.',
+    'reset.confirm.scores': 'RUHMESHALLE LEEREN?',
+    'reset.confirm.scoresSub': 'Alle Namen und Punkte verschwinden aus der Ruhmeshalle, auch der Rekord im Titel. Das lässt sich nicht rückgängig machen.',
+    'reset.confirm.all': 'ALLES LÖSCHEN?',
+    'reset.confirm.allSub': 'Statistik, Ruhmeshalle, freigeschaltete NG+-Stufen, das wahre Ende und der Runenstein vergehen. Einstellungen und Tastenbelegung bleiben. Das lässt sich nicht rückgängig machen.',
+    'reset.no': 'Nein, behalten',
+    'reset.yes': 'Ja, löschen',
 
     // Toasts
     'toast.soundOff': 'Ton aus ({@mute})',
@@ -357,6 +382,10 @@ const I18N = {
     'toast.padOn': 'Controller erwacht: {name}',
     'toast.padOff': 'Controller verstummt',
     'toast.exported': 'Ruhmeshalle und Statistik exportiert',
+    'toast.reset.stats': 'Die Statistik ist ausgelöscht',
+    'toast.reset.scores': 'Die Ruhmeshalle steht leer',
+    'toast.reset.all': 'Alles vergangen – die Nacht beginnt von vorn',
+    'toast.reset.empty': 'Hier gibt es nichts zu löschen',
     'toast.imported': '{n} Helden in die Ruhmeshalle aufgenommen',
     'toast.importedOne': 'Ein Held in die Ruhmeshalle aufgenommen',
     'toast.importNone': 'Keine neuen Helden in der Datei',
@@ -1907,6 +1936,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
+        ['0.7.12', 'Ashes to Ashes', [
+          'New in the options (from the main menu): “Reset progress …”.',
+          'Erase the statistics, the Hall of Legends or everything at once – NG+ tiers, true ending and runestone included.',
+          'Every erasure warns and asks first; “No” is preselected, ESC backs out.',
+          'Whoever would keep their deeds can export a backup there first. Settings and key bindings stay untouched.',
+        ]],
         ['0.7.11', 'The Lords Awaken', [
           'All thirteen bosses are drawn in finer detail: rim light, stone and scale texture, joints, folds and runes; Baal now bears muscle, ember veins and tusks.',
           'Boss fights gain atmosphere: each lord bathes the arena in its own colour, with embers, spores, ghostlights, snow or stardust.',
@@ -2192,11 +2227,29 @@ const I18N = {
     'opt.mode': 'Input',
     'opt.rumble': 'Rumble',
     'opt.bindings': 'Key bindings …',
+    'opt.reset': 'Reset progress …',
     'opt.on': 'On',
     'opt.off': 'Off',
     'opt.percent': '{n}%',
     'opt.hint': '↑↓ choose  ·  ←→ / click – change  ·  ESC – back  ·  Shortcuts: {@mute} sound · {@lang} language · {@crt} CRT · {@fullscreen} fullscreen',
     'opt.hintPad': '✚↑↓ choose  ·  ✚←→ change  ·  {#start} – confirm  ·  {#back} – back',
+
+    'reset.title': 'RESET',
+    'reset.warn': 'What is erased here never returns. Whoever would keep their deeds should export a backup first.',
+    'reset.export': 'Export a backup',
+    'reset.stats': 'Erase statistics',
+    'reset.scores': 'Clear the Hall of Legends',
+    'reset.all': 'Erase all progress',
+    'reset.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  ESC – back',
+    'reset.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#back} – back',
+    'reset.confirm.stats': 'ERASE STATISTICS?',
+    'reset.confirm.statsSub': 'The Book of the Fallen is wiped clean: every tally, record, boss and barbarian. This cannot be undone.',
+    'reset.confirm.scores': 'CLEAR THE HALL?',
+    'reset.confirm.scoresSub': 'Every name and score vanishes from the Hall of Legends, the record on the title screen too. This cannot be undone.',
+    'reset.confirm.all': 'ERASE EVERYTHING?',
+    'reset.confirm.allSub': 'Statistics, the Hall of Legends, unlocked NG+ tiers, the true ending and the runestone all fade away. Settings and key bindings remain. This cannot be undone.',
+    'reset.no': 'No, keep it',
+    'reset.yes': 'Yes, erase it',
 
     'toast.soundOff': 'Sound off ({@mute})',
     'toast.soundOn': 'Sound on ({@mute})',
@@ -2216,6 +2269,10 @@ const I18N = {
     'toast.padOn': 'Controller awakened: {name}',
     'toast.padOff': 'The controller has fallen silent',
     'toast.exported': 'Hall of Legends and statistics exported',
+    'toast.reset.stats': 'The statistics are wiped out',
+    'toast.reset.scores': 'The Hall of Legends stands empty',
+    'toast.reset.all': 'All is gone – the night begins anew',
+    'toast.reset.empty': 'There is nothing here to erase',
     'toast.imported': '{n} heroes added to the Hall of Legends',
     'toast.importedOne': 'One hero added to the Hall of Legends',
     'toast.importNone': 'No new heroes in that file',

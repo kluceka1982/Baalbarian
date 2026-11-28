@@ -138,13 +138,26 @@ const Stats = (function () {
     return s;
   }
 
+  // wahres Ende schon vor der Statistik gewählt: mindestens einmal gezählt (sonst bliebe die Zeile verborgen)
+  function countTrueEnd() {
+    const trueEnd = Store.get('baalbarian.trueEnd', null);
+    if ((trueEnd === 'throne' || trueEnd === 'shatter') && !data.c[trueEnd]) { data.c[trueEnd] = 1; Store.set(STATS_KEY, data); }
+  }
+
   const stored = Store.get(STATS_KEY, null);
   let data = clean(stored);
   let dirty = false;
   if (!data) { data = migrate(); Store.set(STATS_KEY, data); }
-  // wahres Ende schon vor der Statistik gewählt: mindestens einmal gezählt (sonst bliebe die Zeile verborgen)
-  const trueEnd = Store.get('baalbarian.trueEnd', null);
-  if ((trueEnd === 'throne' || trueEnd === 'shatter') && !data.c[trueEnd]) { data.c[trueEnd] = 1; Store.set(STATS_KEY, data); }
+  countTrueEnd();
+
+  // Statistik leeren (Optionen → Fortschritt zurücksetzen, js/menu.js) – ohne migrate(),
+  // sonst kämen die Bestwerte aus der Ruhmeshalle zurück
+  function reset() {
+    data = fresh();
+    dirty = false;
+    Store.set(STATS_KEY, data);
+    countTrueEnd();
+  }
 
   // Testläufe zählen nie (g gibt es erst ab js/game.js – gezählt wird nur zur Laufzeit)
   const live = () => typeof g !== 'undefined' && !g.practice;
@@ -209,7 +222,9 @@ const Stats = (function () {
   return {
     get data() { return data; },
     unlocked: () => data.unlocked,
-    merge,
+    // nichts gezählt (Zurücksetzen-Menü: Eintrag gedimmt)
+    empty: () => !data.unlocked && !data.c.runs,
+    merge, reset,
     add, max, heroAdd, flush,
 
     // Spielzeit im Kampf (läuft mit g.runTime)

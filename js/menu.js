@@ -189,7 +189,29 @@ const MENUS = {
       toggle('mode', () => tr('mode.' + Controls.mode), toggleControlMode),
       toggle('rumble', () => onOff(Pad.rumbleOn), toggleRumble),
       { id: 'bindings', label: () => tr('opt.bindings'), act: () => { Sfx.select(); openBindings('OPTIONS'); } },
+      // Fortschritt zurücksetzen: nur aus dem Hauptmenü, nie mitten im Lauf
+      ...(g.optionsFrom === 'TITLE' ? [{ id: 'reset', label: () => tr('opt.reset'), act: openReset }] : []),
       { id: 'back', label: () => tr('menu.back'), act: closeOptions },
+    ];
+  },
+
+  // Fortschritt zurücksetzen (aus den Optionen): Sicherung, dann je Teil eine Rückfrage
+  reset: () => {
+    const wipe = (id, kind, empty) => ({
+      id, dim: empty, label: () => tr('reset.' + id),
+      act: () => {
+        if (empty) { Sfx.denied(); g.toast = { text: tr('toast.reset.empty'), t: 1.8 }; return; }
+        Sfx.select(); g.confirm = kind; g.menuSel.confirm = 0;
+      },
+    });
+    const noStats = Stats.empty(), noScores = !Scores.list.length && !g.highscore;
+    const noProgress = !g.trueEnd && !ngUnlocked() && !Checkpoint.load() && !Store.get('baalbarian.goldHint', false);
+    return [
+      { id: 'export', label: () => tr('reset.export'), act: () => { Sfx.select(); Scores.exportFile(); g.toast = { text: tr('toast.exported'), t: 1.8 }; } },
+      wipe('stats', 'resetStats', noStats),
+      wipe('scores', 'resetScores', noScores),
+      wipe('all', 'resetAll', noStats && noScores && noProgress),
+      { id: 'back', label: () => tr('menu.back'), act: closeReset },
     ];
   },
 
@@ -207,8 +229,13 @@ const MENUS = {
     { id: 'giveUp', label: () => tr('menu.giveUp'), act: () => { Sfx.select(); g.confirm = 'giveUp'; g.menuSel.confirm = 0; } },
   ],
 
-  // Rückfrage „Lauf aufgeben?“ bzw. „Speichern & Beenden?“ – Nein ist vorgewählt
+  // Rückfrage „Lauf aufgeben?“ bzw. „Speichern & Beenden?“ bzw. „… löschen?“ – Nein ist vorgewählt
   confirm: () => {
+    const wipe = RESET_KIND[g.confirm];
+    if (wipe) return [
+      { id: 'no', label: () => tr('reset.no'), act: () => { Sfx.select(); g.confirm = null; } },
+      { id: 'yes', label: () => tr('reset.yes'), act: () => doReset(wipe) },
+    ];
     const save = g.confirm === 'saveQuit';
     return [
       { id: 'no', label: () => tr(save ? 'menu.saveNo' : 'menu.no'), act: () => { Sfx.select(); g.confirm = null; } },
@@ -255,6 +282,51 @@ const retryTier = () => (!g.practice && g.ng > 0 && loadNgStart(g.ng) ? g.ng : 0
 function closeOptions() {
   Sfx.select();
   setState(g.optionsFrom);
+}
+
+/* ---------- Fortschritt zurücksetzen (Optionen, nur aus dem Hauptmenü) ----------
+   Einstellungen (Lautstärke, Sprache, Belegung, Röhre, gewählter Barbar, letzter Name) bleiben. */
+const RESET_KIND = { resetStats: 'stats', resetScores: 'scores', resetAll: 'all' };
+
+function openReset() {
+  Sfx.select();
+  g.confirm = null;
+  g.menuSel.reset = 0;
+  setState('RESET');
+}
+
+function closeReset() {
+  Sfx.select();
+  g.confirm = null;
+  setState('OPTIONS');
+}
+
+function doReset(kind) {
+  if (kind === 'all') {
+    // zuerst das wahre Ende, damit Stats.reset es nicht wieder mitzählt
+    for (const key of ['baalbarian.trueEnd', NG_START_KEY, 'baalbarian.startTier', CHECKPOINT_KEY, 'baalbarian.goldHint']) Store.remove(key);
+    g.trueEnd = null;
+    g.startTier = 0;
+  }
+  if (kind === 'scores' || kind === 'all') {
+    Scores.clear();
+    // auch den alten Einzel-Rekord: sonst baut die Migration in js/highscores.js ihn beim nächsten Laden neu
+    Store.remove('baalbarian.highscore');
+    Store.remove('baalbarian.bestwave');
+    g.highscore = 0; g.bestWave = 0; g.newRank = -1;
+  }
+  if (kind === 'stats' || kind === 'all') Stats.reset();
+  g.confirm = null;
+  g.menuSel.main = 0;          // „Fortsetzen“ und „Statistik“ können aus dem Hauptmenü verschwinden
+  Sfx.toll();                  // Totenglocke: es ist vorbei
+  g.toast = { text: tr('toast.reset.' + kind), t: 2.2 };
+}
+
+function updateReset() {
+  if (g.confirm) {
+    // ESC heißt Nein
+    if (menuNav('confirm', MENUS.confirm()) === 'back') { Sfx.select(); g.confirm = null; }
+  } else if (menuNav('reset', MENUS.reset()) === 'back') closeReset();
 }
 
 // Der Lauf endet wie ein Tod: Zeitlupe, dann Game Over mit Wertung und Ruhmeshalle

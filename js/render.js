@@ -4007,16 +4007,23 @@ const Render = (() => {
     if (g.confirm) drawConfirm(c, g, t);
   }
 
-  // Rückfrage „Lauf aufgeben?“ über der Pause
+  // Rückfrage über der Pause („Lauf aufgeben?“, „Speichern & Beenden?“) bzw. dem Zurücksetzen („… löschen?“)
+  const CONFIRM_RED = ['#ffb0a0', '#ff6a50', '#e8402e', '#d0302a', '#b02020'];
+  const CONFIRM_KEY = {
+    giveUp: 'pause.confirm', saveQuit: 'pause.saveQuit',
+    resetStats: 'reset.confirm.stats', resetScores: 'reset.confirm.scores', resetAll: 'reset.confirm.all',
+  };
   function drawConfirm(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.5)');
-    const w = 500, h = 236, x = (VIEW_W - w) / 2, y = (VIEW_H - h) / 2;
+    const key = CONFIRM_KEY[g.confirm] || 'pause.confirm';
+    const col = g.confirm === 'saveQuit' ? ['#f0e0ff', '#d0b0ff', '#b088f0', '#9068d0', '#7048b0'] : CONFIRM_RED;
+    // Fensterhöhe folgt dem umbrochenen Untertext (ab drei Zeilen wächst es)
+    const w = 500, sub = tr(key + 'Sub'), lines = wrapLines(c, sub, w - 80, 1).length;
+    const extra = Math.max(0, lines - 2) * 15, h = 236 + extra, x = (VIEW_W - w) / 2, y = snap((VIEW_H - h) / 2);
     snesWindow(c, x, y, w, h);
-    const key = g.confirm === 'saveQuit' ? 'pause.saveQuit' : 'pause.confirm';
-    const col = g.confirm === 'saveQuit' ? ['#f0e0ff', '#d0b0ff', '#b088f0', '#9068d0', '#7048b0'] : ['#ffb0a0', '#ff6a50', '#e8402e', '#d0302a', '#b02020'];
     text(c, tr(key), VIEW_W / 2, y + 52, { scale: 3, color: col, glow: '#2a0204' });
-    wrap(c, tr(key + 'Sub'), VIEW_W / 2, y + 82, w - 80, 15, { scale: 1, color: '#c8b8a0' });
-    drawMenu(c, g, t, 'confirm', MENUS.confirm(), VIEW_W / 2, y + 132, { rowH: 34, minW: 240 });
+    wrap(c, sub, VIEW_W / 2, y + 82, w - 80, 15, { scale: 1, color: '#c8b8a0' });
+    drawMenu(c, g, t, 'confirm', MENUS.confirm(), VIEW_W / 2, y + 132 + extra, { rowH: 34, minW: 240 });
   }
 
   /* ---------------- Status-Bildschirm (js/status.js) ---------------- */
@@ -4204,12 +4211,27 @@ const Render = (() => {
   function drawOptions(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
     const items = MENUS.options(), rowH = 33;
-    const pw = 640, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
+    // aus dem Titel kommt „Fortschritt zurücksetzen …“ hinzu: das Fenster wächst mit
+    const pw = 640, ph = 470 + Math.max(0, items.length - 10) * rowH, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
     snesWindow(c, px, py, pw, ph);
     text(c, tr('opt.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, py + 64, 140);
     drawMenu(c, g, t, 'options', items, VIEW_W / 2, py + 104, { rowH, minW: pw - 72 });
     text(c, hint('opt.hint'), VIEW_W / 2, py + ph - 26, { scale: 1, color: '#8a7f90' });
+  }
+
+  // Fortschritt zurücksetzen (js/menu.js): Warnung, Sicherung, drei Löschstufen; Rückfrage darüber
+  function drawReset(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.55)');
+    const items = MENUS.reset(), rowH = 36;
+    const pw = 600, ph = 400, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('reset.title'), VIEW_W / 2, py + 50, { scale: 3, color: CONFIRM_RED, glow: '#2a0204' });
+    divider(c, VIEW_W / 2, py + 64, 140);
+    wrap(c, tr('reset.warn'), VIEW_W / 2, py + 90, pw - 90, 15, { scale: 1, color: '#e0a090' });
+    drawMenu(c, g, t, 'reset', items, VIEW_W / 2, py + 150, { rowH, minW: pw - 120 });
+    text(c, hint('reset.hint'), VIEW_W / 2, py + ph - 26, { scale: 1, color: '#8a7f90' });
+    if (g.confirm) drawConfirm(c, g, t);
   }
 
   /* ---------------- Dev-Menü (js/dev.js, nur mit ?dev=1) ---------------- */
@@ -5490,6 +5512,7 @@ const Render = (() => {
       case 'BINDINGS': return bindingsOrigin() === 'TITLE';
       case 'SCORES': return g.scoresFrom === 'TITLE';
       case 'STATS': return true;
+      case 'RESET': return true;
       case 'CONTROLS': return g.controlsFrom === 'TITLE';
       case 'CHANGELOG': return true;
     }
@@ -6100,6 +6123,7 @@ const Render = (() => {
         if (fromPause) drawHUD(screen, g, t);
         drawOptions(screen, g, t);
         break;
+      case 'RESET': drawReset(screen, g, t); break;
       case 'PLAYING':
         drawHUD(screen, g, t);
         if (g.banners.length) drawBanner(screen, g.banners[0], g, t);

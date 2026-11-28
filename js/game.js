@@ -11,6 +11,7 @@
    nach Baal: [ENDING: Wahl nach NG+2] → STORY (Epilog als Storybild) → CREDITS (Abspann, js/credits.js) → VICTORY
    (Namenseingabe) → SCORES → VICTORY-Menü: New Game+ (max. NG+2) oder Hauptmenü
    Untermenüs: OPTIONS (aus Titel/Pause) → BINDINGS, SCORES, CONTROLS (nur ansehen) – Menüs in js/menu.js
+   OPTIONS (nur aus dem Titel) → RESET (Fortschritt zurücksetzen, mit Rückfrage)
    STATS (Statistik, aus dem Hauptmenü nach dem ersten beendeten Lauf, js/stats.js)
    DEV (Dev-Menü, nur mit ?dev=1, aus PLAYING / PAUSED, js/dev.js)
    ========================================================= */
@@ -76,7 +77,8 @@ const g = {
   storyPending: false,  // „Kampf beginnen“ im Hauptmenü: nach der Barbarenwahl folgt das Storybild
   story: { kind: 'intro', page: 0, t: 0 },   // Storybild: Art (intro / ash / dream / normal / throne / shatter), Seite, Zeit seit Seitenbeginn
   menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
-  confirm: null,        // Pause: offene Rückfrage – 'giveUp' („Lauf aufgeben?“) oder 'saveQuit' („Speichern & Beenden?“)
+  confirm: null,        // offene Rückfrage – Pause: 'giveUp' („Lauf aufgeben?“) oder 'saveQuit' („Speichern & Beenden?“);
+                        // Zurücksetzen: 'resetStats' | 'resetScores' | 'resetAll'
   bind: { tab: 0, row: 0, col: 0, capturing: false, page: 'keyboard' },   // Auswahl im Belegungsmenü; Zeile 0 = Seite (page → BIND_PAGES), tab → BIND_TABS
   hero: heroId(Store.get('baalbarian.hero', 'sword')),   // gewählter Barbar (HEROES in js/config.js)
   // Bosse & New Game+
@@ -1711,6 +1713,13 @@ function step(dt) {
     case 'OPTIONS':
       if (!fromPause) { g.player.animT += dt; updateFx(dt); }
       if (g.stateT > 0.2 && menuNav('options', MENUS.options()) === 'back') closeOptions();
+      break;
+
+    // Fortschritt zurücksetzen (js/menu.js) vor der Titel-Szene
+    case 'RESET':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT > 0.2) updateReset();
       break;
 
     case 'BINDINGS':

@@ -189,12 +189,18 @@ const Scores = (function () {
     input.click();
   }
 
+  // Ruhmeshalle leeren (Optionen → Fortschritt zurücksetzen, js/menu.js)
+  function clear() {
+    list = [];
+    save();
+  }
+
   return {
     MAX, NAME_MAX,
     get list() { return list; },
     best() { return list.length ? list[0].score : 0; },
     bestWave() { return list.reduce((m, e) => Math.max(m, e.wave || 0), 0); },
     isNameChar: (ch) => NAME_CHAR.test(ch),
-    sanitizeName, qualifies, rankFor, add, upsert, findRun, mergeFrom, exportFile, importFile,
+    sanitizeName, qualifies, rankFor, add, upsert, findRun, mergeFrom, exportFile, importFile, clear,
   };
 })();
