@@ -1022,7 +1022,7 @@ function updateBoon() {
 /* ---------- Abschnittsende: Händler und Tore ---------- */
 const MERCHANT = { dist: 260, reach: 100, arrive: 1.0 };
 // gap = Abstand zweier Tore, lieBeat = so lange flackert ein Trugportal nach jedem Herzschlag in sein wahres Ziel
-const GATE = { dist: 260, gap: 200, reach: 44, open: 1.0, enter: 0.7, lieBeat: 0.15 };
+const GATE = { dist: 260, gap: 200, reach: 44, open: 1.0, enter: 0.7, shut: 0.3, lieBeat: 0.15 };   // shut = Knochenwürfel: so lange schließen sich die Tore
 
 /* ---------- Portalwahl (Reichsfolge g.realmOrder, js/biomes.js) ----------
    ns = Platz des nächsten Reichs (0 = Ruinen beim NG+-Start, 1–3 = mittlere Reiche, 4 = Hölle).
@@ -1032,14 +1032,17 @@ const offerPool = (ns) => { const done = realmOrder().slice(0, ns); return MID_R
 const offerRank = (ids) => ids.map((id) => [Math.random(), id]).sort((a, b) => a[0] - b[0]).map((e) => e[1])
   .sort((a, b) => (g.visited[a] || 0) - (g.visited[b] || 0));
 
-// Angebot für Platz ns (1–2 Reiche); avoid = bisheriges Paar (Knochenwürfel: ein anderes Paar)
+// Angebot für Platz ns (1–2 Reiche); avoid = bisheriges Paar (Knochenwürfel: ein anderes Paar).
+// ?portals=a,b erzwingt nur das nächste Angebot dieses Seitenaufrufs (rollOffer.forced = dieses Angebot war erzwungen)
+let portalsLeft = !!START_PORTALS;
 function rollOffer(ns, avoid) {
+  rollOffer.forced = false;
   if (ns <= 0) return [REALM_IDS[0]];
   if (ns >= 4) return [REALM_IDS[REALM_IDS.length - 1]];
   if (START_REALMS) return [START_REALMS[ns]];
   const pool = offerPool(ns);
-  const forced = START_PORTALS && START_PORTALS.filter((id) => pool.includes(id));
-  if (forced && forced.length) return forced.slice(0, 2);
+  const forced = portalsLeft && START_PORTALS.filter((id) => pool.includes(id));
+  if (forced && forced.length) { portalsLeft = false; rollOffer.forced = true; return forced.slice(0, 2); }
   const r = offerRank(pool);
   if (r.length <= 2) return r;
   for (let i = 0; i < r.length; i++) {
@@ -1060,7 +1063,7 @@ function rollLie(list, ns) {
 // Knochenwürfel vor den Toren: einmal je Händler, nur wenn es ein anderes Paar geben kann
 const gateRerollable = () => {
   const gt = g.gate;
-  return !!gt && gt.list.length === 2 && !gt.rerolled && !START_REALMS && !START_PORTALS && offerPool(gt.ns).length > 2;
+  return !!gt && gt.list.length === 2 && !gt.rerolled && !START_REALMS && !(g.offer && g.offer.forced) && offerPool(gt.ns).length > 2;
 };
 
 // Plätze der Tore: gegenüber dem Händler, sonst hinter ihm (wie früher das einzelne Tor)
@@ -1115,7 +1118,7 @@ function summonMerchant(ngStart) {
     && o.list.every((id) => (ns === 0 || ns === 4 ? id === realmOrder()[ns] : offerPool(ns).includes(id)));
   if (!valid(g.offer)) {
     const list = rollOffer(ns);
-    g.offer = { ns, list, lie: rollLie(list, ns), rerolled: false };
+    g.offer = { ns, list, lie: rollLie(list, ns), rerolled: false, forced: rollOffer.forced };
   }
   openGates(gateSpots(p, side, x, g.offer.list.length));
 
@@ -1133,9 +1136,8 @@ function rerollGates() {
   const list = rollOffer(gt.ns, gt.list.map((o) => o.biome));
   g.offer = { ns: gt.ns, list, lie: rollLie(list, gt.ns), rerolled: true };
   p.autoWalk = null;
-  openGates(gt.list.map((o) => o.x));
+  gt.state = 'close'; gt.t = 0;     // die Tore schließen sich kurz, dann öffnen sie sich mit neuer Vorschau (updateGate)
   Sfx.dice();
-  Sfx.gate();
 }
 
 // Funkenfarben des Zielabschnitts (erster Partikel-Emitter) plus Torgold
@@ -1159,6 +1161,10 @@ function updateSectionEnd(dt) {
   }
   gt.t += dt;
   if (gt.state === 'open' && gt.t >= GATE.open) { gt.state = 'idle'; gt.t = 0; }
+  if (gt.state === 'close') {
+    if (gt.t >= GATE.shut) { openGates(gt.list.map((o) => o.x)); Sfx.gate(); }
+    return;
+  }
 
   // Funken des Zielabschnitts quellen aus den Toren (beim Durchschreiten nur aus dem gewählten)
   gt.list.forEach((o, i) => {
@@ -1202,7 +1208,7 @@ function sectionMouse() {
   if (Input.mouse.moved) g.sectionMouse = true;      // Zeiger erst zeigen, wenn die Maus benutzt wird
   const over = Hits.at('merchant') || Hits.at('gate');
   canvas.style.cursor = !g.sectionMouse ? 'none' : over ? 'pointer' : '';
-  if (g.gate.state === 'enter') return;
+  if (g.gate.state === 'enter' || g.gate.state === 'close') return;
   const click = Input.wasPressed(['Mouse0']) ? over : null;
   if (!click) return;
   g.sectionMouse = true;
@@ -1355,9 +1361,12 @@ function spawnEnemy(entry, force = 0, ambush = false) {
   const xFor = (s) => clamp(s < 0 ? g.cam.x + 34 : g.cam.x + VIEW_W - 34, Arena.l + 30, Arena.r - 30);
   // zu nah am Barbaren: die andere Seite (ein Hinterhalt wird dann zum gewöhnlichen Auftritt)
   if (Math.abs(xFor(side) - p.x) < (ambush ? FORM.ambushMin : 220)) { side = -side; ambush = false; }
-  const x = propClear(g, xFor(side));   // nicht mitten in ein Arena-Objekt
+  // Hinterhalt einer Gipfelharpyie: nicht im Rücken, sondern über dem Barbaren (Portal in der Luft)
+  const air = ambush && soulOf(entry.type) === 'harpy' && !entry.bounty;
+  const x = air ? clamp(p.x - (p.facing || 1) * rand(20, 60), Arena.l + 40, Arena.r - 40) : propClear(g, xFor(side));   // nicht mitten in ein Arena-Objekt
   const e = new Enemy(entry.type, x, g.diff, entry);
   e.facing = p.x >= x ? 1 : -1;
+  if (air) { e.y = GROUND_Y - HARPY.alt; e.fly = true; e.airSpawn = true; }
   if (ambush) e.t += FORM.ambushWarn;   // länger im Portal: Zeit, sich umzudrehen
   // Baals Traum: beim ersten Auftreten eines Typs zeigt eine Rune, wessen Seele er trägt
   if (g.soulSwap && g.soulSwap[e.type] && !e.bounty && !g.soulSeen[e.type]) { g.soulSeen[e.type] = true; e.soulT = DREAM.soulShow; }
@@ -1368,8 +1377,8 @@ function spawnEnemy(entry, force = 0, ambush = false) {
     t2.facing = e.facing; t2.t += 0.25;
     g.enemies.push(t2);
   }
-  g.portals.push({ x, t: 0, dur: 1.1 + (ambush ? FORM.ambushWarn : 0), h: e.h });
-  fxBurst(g, x, GROUND_Y - e.h / 2, {
+  g.portals.push({ x, t: 0, dur: 1.1 + (ambush ? FORM.ambushWarn : 0), h: e.h, air: air ? HARPY.alt : 0 });
+  fxBurst(g, x, (air ? e.y : GROUND_Y) - e.h / 2, {
     n: 14, jx: 10, jy: e.h / 2, colors: ['#5a2a7a', '#8a4ab0', '#2a1438'],
     angle: -Math.PI / 2, spread: 2.5, speed: [10, 60], life: [0.5, 1.0], grav: -40, add: true, ground: false,
   });

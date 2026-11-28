@@ -56,8 +56,13 @@ const STATUS_STATS = [
     { id: 'blockCost', fmt: 'int', lower: true, val: (S) => Math.round(STAMINA.cost * S.m.blockCost) },
     { id: 'perfect', fmt: 'ms', val: (S) => (PLAYER.perfectWindow + S.m.perfectWindow) * 1000 },
     { id: 'dotTaken', fmt: 'pct', lower: true, val: (S) => S.m.dotTaken },
-    // Frost (Frostpass): so lange hält ein Stapel – nur, wenn die Salamanderhaut ihn verkürzt oder der Pass im Durchgang liegt
-    { id: 'frostThaw', fmt: 'ms', lower: true, only: (S) => S.m.dotTaken < 1 || realmOrder().includes('pass'), val: (S) => FROST.thaw * S.m.dotTaken * 1000 },
+    // Frost (Frostpass) und Fäulnis (Pestdorf): wie lange sie halten – nur, wenn ein Schutz sie verändert (Salamanderhaut
+    // verkürzt, das Bannsiegel lässt sie abprallen) oder das Reich im Durchgang liegt
+    { id: 'frostThaw', fmt: 'ms', lower: true, only: (S) => S.m.dotTaken < 1 || S.buffs.ward || realmOrder().includes('pass'),
+      val: (S) => FROST.thaw * S.m.dotTaken * 1000, text: (S) => (S.buffs.ward ? tr('status.fmt.warded') : null) },
+    { id: 'blight', fmt: 'ms', lower: true, only: (S) => S.m.dotTaken < 1 || S.buffs.ward || realmOrder().includes('blight'),
+      val: (S) => BLIGHT.t * S.m.dotTaken * 1000, text: (S) => (S.buffs.ward ? tr('status.fmt.warded') : null) },
+    { id: 'blightHeal', fmt: 'pct', only: (S) => !S.buffs.ward && realmOrder().includes('blight'), val: () => BLIGHT.heal },
     { id: 'undying', fmt: 'bool', val: (S) => (S.m.undying ? 1 : 0) },
   ] },
   // Kampfkunst des gewählten Barbaren (nur Zeilen, die zu ihm gehören)

@@ -232,6 +232,16 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   }
 
   const pool = wavePool(n);
+  // Hatz (nur Springer): ohne Gipfelharpyien – zu viele Flieger auf einmal. Im Frostpass hetzen dafür die Springer
+  // der Reiche, die dieser Durchgang schon hinter sich hat
+  if (ev && ev.roles && ev.roles.length === 1 && ev.roles[0] === 'lunger') {
+    pool.lunger = pool.lunger.filter((x) => x.type !== 'harpy');
+    if (!pool.lunger.length) {
+      const order = realmOrder(), here = order.indexOf(biomeFor(n).id);
+      const earlier = order.slice(0, Math.max(1, here)).map((id) => BIOME[id]).filter((b) => b.roster.lunger !== 'harpy');
+      pool.lunger = (earlier.length ? earlier : [BIOME.ruins]).map((b) => ({ type: b.roster.lunger, w: 1 }));
+    }
+  }
   const base = Object.assign(
     hell ? { lunger: 0.32, guard: 0.26, ranged: 0.2, heavy: 0.22 } : { lunger: 0.4, guard: 0.25, ranged: 0.2, heavy: 0.15 },
     ev && ev.weights);

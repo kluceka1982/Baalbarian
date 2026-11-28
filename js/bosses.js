@@ -74,7 +74,7 @@ const BOSS_WAKE = { unchain: 0.25, unchainTempo: 0.85, echoWarn: 0.9, rotate: 4 
 // Baals letzte Gestalt ruft die vier Echos dieses Durchgangs in Pfadfolge
 const echoRotation = () => realmOrder().slice(0, 4);
 // Farbe der Echo-Warnkreise je Herkunft
-const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', graveyard: '#9affc0', blight: '#b8d040', shore: '#7ac8ff', field: '#d06a4a', pass: '#c8eaff', desert: '#e0b070', lair: '#ffc83a', spire: '#c08aff', hell: '#ff8a2a' };
+const ECHO_COL = { ruins: '#ff6a5a', forest: '#b8a8ff', swamp: '#9ae05a', cave: '#e0a84a', graveyard: '#9affc0', blight: '#8aa030', shore: '#5ab0ff', field: '#d06a4a', pass: '#e8f8ff', desert: '#f0e0b0', lair: '#ffe23a', spire: '#e070ff', hell: '#ff8a2a' };
 
 /* ---------------- Hilfen ---------------- */
 function bossShot(g, o) {
@@ -415,20 +415,32 @@ function bossWhirl(g, p, dmg = p.whirlDmg) {
 }
 
 // Erdspalter: trifft Zonen nahe am Boden; manche reagieren eigens (Baals Faust)
+// Raubvogelsturz: eine liegende Zone (prone) genau am Landepunkt wird aufgespießt (DIVE.impale)
 function bossSmash(g, p, rad) {
   const b = g.boss;
   if (!b) return false;
   if (b.D.smashAll && b.mode === 'fight') b.D.smashAll(b, g, p, rad);   // Rattenkönig: Ratten am Boden
+  let many = false;
   for (const part of b.parts()) {
     if (part.y + part.h < GROUND_Y - 40) continue;
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x;
     if (Math.abs(dx) > rad) continue;
+    // smashMany (Azhuls Särge): der Erdspalter erfasst jede solche Zone in Reichweite, nicht nur die erste
+    if (part.smash && part.smashMany) { part.smash(g); many = true; continue; }
+    if (many) continue;
     if (part.smash) { part.smash(g); return true; }
-    const hit = bossPartHit(g, b, part, p.smashDmg, 'smash', dx >= 0 ? 1 : -1) === 'hit';
+    const pierce = part.prone && p.smashCfg.dive && Math.abs(dx) <= DIVE.reach;
+    const hit = bossPartHit(g, b, part, p.smashDmg * (pierce ? DIVE.impale : 1), 'smash', dx >= 0 ? 1 : -1) === 'hit';
     if (hit) bossHex(g, b, part, dx >= 0 ? 1 : -1);
+    if (hit && pierce) {
+      Stats.add('impales');
+      fxText(g, p.x, part.y - 40, tr('fx.impaled'), '#ff6a5a', 18, 1.1);
+      Sfx.impale();
+      bossBleedOn(g, b, part);
+    }
     return hit;
   }
-  return false;
+  return many;
 }
 
 // Hieb gegen Malakars Arkankugeln: im Trefferrahmen des Hiebs schlägt sie zurück (js/combat.js, playerAttack)
@@ -1414,12 +1426,12 @@ const BOSS_DEFS = {
         for (const cf of b.coffins) {
           out.push({ key: cf, x: cf.x - AZHUL.coffinW / 2, y: GROUND_Y - AZHUL.coffinH, w: AZHUL.coffinW, h: AZHUL.coffinH,
             hit: (g, kind) => (kind === 'kick' && azhulShut(g, b, cf) ? 'hit' : null),
-            smash: (g) => azhulShut(g, b, cf),
+            smash: (g) => azhulShut(g, b, cf), smashMany: true,
             wall: () => cf.open,
             drill: (g) => azhulShut(g, b, cf) });
         }
       }
-      if (s && s.stage === 'down') out.push({ key: 'soul', x: s.x - 34, y: GROUND_Y - 40, w: 68, h: 40, mul: AZHUL.downMul });
+      if (s && s.stage === 'down') out.push({ key: 'soul', x: s.x - 34, y: GROUND_Y - 40, w: 68, h: 40, mul: AZHUL.downMul, noBleed: true });   // die Seele hat keinen Leib, der bluten könnte
       // der geliehene Leib ist totes, zähes Fleisch – spröde nur, wenn die Seele eingesperrt war
       if (!s || s.stage === 'rise') {
         const brittle = b.brittle > 0;
@@ -1434,7 +1446,7 @@ const BOSS_DEFS = {
     },
     update(b, g, dt) {
       const p = g.player, p2 = b.phase > 0;
-      // erwacht: zugetretene Deckel springen nach 4 s wieder auf
+      // erwacht: ein zugetretener Deckel springt nach AZHUL.shut wieder auf – im Flug noch einmal treten
       if (b.awake) for (const cf of b.coffins) if (!cf.open && (cf.shut -= dt) <= 0) { cf.open = true; Sfx.burrow(); }
       if (b.seq) { azhulSeq(g, b, dt); return; }
       b.brittle = Math.max(0, (b.brittle || 0) - dt);
@@ -1608,8 +1620,9 @@ const BOSS_DEFS = {
         key: 'body', x: b.x - DRAUG.w / 2, y: GROUND_Y - DRAUG.h, w: DRAUG.w, h: DRAUG.h,
         // aufgedunsen und salzverkrustet: zäh – nur an der Kette zerrend (oder pariert taumelnd) liegt er offen
         mul: hooked ? DRAUG.hookMul : open ? 1 : DRAUG.bodyMul, tough: open ? null : 'fx.drowned',
-        // stehend hält der Anker vor ihm den Reißwirbel auf; zerrt er an der Kette, bohrt er durch
-        wall: (g) => !open && (g.player.x - b.x) * b.facing > 0,
+        // stehend hält der Anker in seiner Hand den Reißwirbel von vorn auf; ist der Anker geworfen oder zerrt er an
+        // der Kette, bohrt er durch
+        wall: (g) => !open && !b.anchor && (g.player.x - b.x) * b.facing > 0,
       }, {
         // Wrackteile an beiden Rändern: Holz und Eisen, Hiebe prallen ab
         x: Arena.l, y: GROUND_Y - DRAUG.wreckH, w: DRAUG.wreckW, h: DRAUG.wreckH, clang: 'fx.wreck',
@@ -1647,7 +1660,7 @@ const BOSS_DEFS = {
     parts(b) {
       const out = [];
       const W = b.mounted ? VALDREK.wMount : VALDREK.w, H = b.mounted ? VALDREK.hMount : VALDREK.h;
-      if (b.act === 'fallen') out.push({ key: 'body', x: b.x - 70, y: GROUND_Y - 70, w: 140, h: 70, mul: VALDREK.downMul });
+      if (b.act === 'fallen') out.push({ key: 'body', x: b.x - 70, y: GROUND_Y - 70, w: 140, h: 70, mul: VALDREK.downMul, prone: true });   // prone: der Raubvogelsturz spießt ihn auf
       else {
         if (b.act === 'charge') out.push({ key: 'lance', x: b.facing > 0 ? b.x + W / 2 : b.x - W / 2 - 90, y: GROUND_Y - 170, w: 90, h: 30, clang: 'fx.lance' });
         // zu Pferd schützen Ross und Harnisch, zu Fuß stärkt ihn das stehende Banner; eine Parade lässt ihn offen taumeln
@@ -1730,8 +1743,10 @@ const BOSS_DEFS = {
       const mawMul = b.act === 'listen' ? MAW.listenMul : b.act === 'baited' ? MAW.baitMul : 1;
       const out = [];
       if (open) out.push({ key: 'maw', x: b.x + b.facing * 96 - 46, y: GROUND_Y - 152, w: 92, h: 104, mul: mawMul });
+      // der Panzer aus Sand und Zahnringen: Hiebe kratzen nur, der Reißwirbel prallt ab – außer er lauscht oder taumelt
+      const soft = open || b.act === 'stagger';
       out.push({ key: 'body', x: b.x - MAW.w / 2, y: GROUND_Y - MAW.h * b.rise, w: MAW.w, h: MAW.h * b.rise,
-        mul: b.act === 'stagger' ? 1 : MAW.hideMul, tough: b.act === 'stagger' ? null : 'fx.mawHide' });
+        mul: b.act === 'stagger' ? 1 : MAW.hideMul, tough: b.act === 'stagger' ? null : 'fx.mawHide', wall: () => !soft });
       return out;
     },
     // jeder Erdspalter ist eine laute Erschütterung: er bricht 1 s später am Aufprallpunkt hervor
@@ -2010,13 +2025,13 @@ function bossHeal(g, b, frac, x, y) {
    in Phase 1/2 (mindestens so lang, dass der Barbar den Sarg erreichen kann), downT/downMul = wehrlose Seele,
    riseT = so lange steigt er aus dem Sarg, heal = Heilung beim neuen Körper, handWarn/hold = Grabesstoß,
    landR = Radius der Sprunglandung, scytheR = Reichweite des Sensenhiebs, bell = Totenglocke ruft nach (s),
-   shut = so lange bleibt ein Deckel zu, wenn Azhul erwacht ist (s),
+   shut = so lange bleibt ein Deckel zu, wenn Azhul erwacht ist (s; kürzer als jeder Flug: erst kurz vor der Ankunft treten),
    bodyMul = Schaden am geliehenen Leib (totes Fleisch), brittleT/brittleMul = nach einer eingesperrten Seele ist der neue
    Leib so lange spröde und nimmt vollen Schaden */
 const AZHUL = {
   w: 84, h: 200, speed: 80, coffins: [-330, 0, 330], coffinW: 82, coffinH: 96,
   soulAt: [0.75, 0.5, 0.25], fly: 2.0, fly2: 1.4, downT: 3, downMul: 2.5, riseT: 0.9, heal: 0.1,
-  handWarn: 1.0, hold: 0.5, leapT: 0.7, landR: 100, scytheR: 270, bell: 15, shut: 4, comboR: 185,
+  handWarn: 1.0, hold: 0.5, leapT: 0.7, landR: 100, scytheR: 270, bell: 15, shut: 1.0, comboR: 185,
   bodyMul: 0.45, brittleT: 5, brittleMul: 1,
 };
 
@@ -2201,6 +2216,8 @@ function ratsUpdate(g, b, dt) {
   // Wirbel, Reißwirbel und Erdriss erledigen Ratten am Boden
   if (p.whirl) ratsHit(g, b, (r) => Math.abs(r.x - p.x) < (p.whirl.cfg.pull ? 40 : p.whirlRadius + 10), 1);
   for (const h of g.hazards) if (h.kind === 'rift') ratsHit(g, b, (r) => Math.abs(r.x - h.x) <= h.front, RATKING.smashRage);
+  // brennender Bannkreis (Glutkrater): Ratten darin verbrennen, statt nur stillzuliegen
+  if (ward && ward.burn) ratsHit(g, b, (r) => Math.abs(r.x - ward.x) < ward.w, 1);
   b.rats = b.rats.filter((r) => !r.dead);
 }
 
@@ -3383,8 +3400,11 @@ function maweThink(g, b, dt) {
   const p = g.player, p2 = b.phase > 0;
   b.at -= dt;
   b.vx = 0;
-  // Erschütterung: jede Laufbewegung am Boden verrät den Barbaren (Staubringe unter den Füßen)
-  const moving = p.onGround && (Math.abs(p.vx) > 30 || p.dodge);
+  // Erschütterung: jede Laufbewegung am Boden verrät den Barbaren (Staubringe unter den Füßen). Hiebe und Block sind
+  // erlaubt (der Ausfallschritt zählt nicht); Klingensturm und Reißwirbel sind Bewegung, die Schlachtmühle steht
+  const w = p.whirl && p.whirl.cfg;
+  const stepping = Math.abs(p.vx) > 30 && !(p.attack && p.attack.type === 'slash');
+  const moving = p.onGround && (!!p.dodge || (w ? w.style === 'storm' || !!w.drill || (w.move > 0 && stepping) : stepping));
   if (moving) { b.stillT = 0; b.tx = p.x; } else b.stillT += dt;
   if (moving && (b.ringT -= dt) <= 0) { b.ringT = 0.22; g.rings.push({ x: p.x, t: 0, dur: 0.3, r: 34, sand: true }); }
   if (p2) { blowWind(g, b.windDir * MAW.wind, 0.2); stormSight(g, 'sand', b.windDir); }

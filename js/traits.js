@@ -115,7 +115,36 @@ const HATCH = { windup: 0.55, out: 0.75, speed: 520, cd: [4, 6] };
 const LINE = { every: 2, gap: 46, stab: 0.28 };
 const GRIP = { every: 3, windup: 0.8, t: 1.5, mash: 0.2, dps: 0.3, throw: 2200 };
 const STAND = { t: 1.5, sharpT: 2, speed: 1.6, sharpSpeed: 1.9, dmg: 1.2 };
-const SHIELDWALL = { reach: 80, sharpReach: 120, split: 3 };
+const SHIELDWALL = { reach: 80, sharpReach: 120, split: 3, max: 2, sharpMax: 3 };
+
+// Schildwall: Geisterlegionäre mit gehobenem Schild, gleicher Blickrichtung und höchstens reach Abstand bilden
+// Reihen; eine Reihe zählt höchstens max Schilde (verschärft sharpMax), längere zerfallen in mehrere Walle.
+// e.walled = ein Nachbar im selben Wall (der Tritt stößt beide an), sonst null.
+function shieldWalls(g) {
+  const sharp = awake(), reach = sharp ? SHIELDWALL.sharpReach : SHIELDWALL.reach, max = sharp ? SHIELDWALL.sharpMax : SHIELDWALL.max;
+  const p = g.player, row = [];
+  for (const e of g.enemies) {
+    if (e.dead || soulOf(e.type) !== 'legionnaire') continue;
+    e.walled = null;
+    if (!e.ghost && !(e.wallSplit > 0) && e.shieldUp(p)) row.push(e);
+  }
+  row.sort((a, b) => a.x - b.x);
+  let run = [];
+  const close = () => {
+    for (let i = 0; i + 1 < run.length; i += max) {
+      const grp = run.slice(i, i + max);
+      if (grp.length < 2) break;
+      grp.forEach((e, j) => { e.walled = grp[j + 1] || grp[j - 1]; });   // der rechte Nachbar (für die Schildlinie), am Ende der linke
+    }
+    run = [];
+  };
+  for (const e of row) {
+    const last = run[run.length - 1];
+    if (last && (last.facing !== e.facing || e.x - last.x > reach + (e.w + last.w) / 2)) close();
+    run.push(e);
+  }
+  close();
+}
 const VOLLEY = { every: 3, warn: 1.2, w: 180, sharpW: 240 };
 const HOOF = { reach: 70, t: 0.14, push: 2400, cd: 1.4, rearEvery: 3, rearWarn: 0.85, open: 1.6 };
 
@@ -220,7 +249,8 @@ function runeBurst(g, e) {
 // Schneewalze: ein Schneeball rollt vom Frostoger los (delay = zweiter Ball, verschärft)
 function rollSnowball(g, e, delay) {
   g.hazards.push({ kind: 'snowball', x: e.x + e.facing * (e.w / 2 + 14), dir: e.facing, t: 0, delay, r: SNOWBALL.r0, spin: 0,
-    dmg: Math.round(e.dmg * 0.8), src: e.type, owner: e, carry: [], hit: false });
+    dmg: Math.round(e.dmg * 0.8), src: e.type, owner: e, carry: [], hit: false,
+    blaze: !!(e.affixes && e.affixes.includes('blazing')) });   // Brennend: der Ball zieht eine Glutspur
   if (!delay) Sfx.snowRoll();
 }
 // der Schneeball zerschellt: Mitgerissene nehmen Schaden (an Wand oder Objekt; Umgebungs-Kill)
@@ -312,6 +342,7 @@ function updateGrip(g, p, dt) {
   }
   if (G.t > 0 && !e.dead && e.state === 'grip' && !p.dead) return;
   p.grip = null; p.landT = 0; p.mireT = 0;
+  p.holdCd = Math.max(p.holdCd || 0, HOLD.guard);   // der Schutz läuft ab dem Loslassen – auch wer sich freihämmert
   if (G.mash) fxText(g, p.x, p.y - 128, tr('fx.gripBroken'), '#ffd34a', 14, 0.9);
   if (e.dead || e.state !== 'grip') return;
   e.state = 'recover'; e.t = 0.8; e.hasToken = false;
@@ -486,8 +517,12 @@ function frostPlayer(g, src, n = 1) {
   F.t = FROST.thaw * p.mods.dotTaken;
   if (src) F.src = src;
   fxBurst(g, p.x, p.y - 50, { n: 8, jx: 12, jy: 30, colors: ['#ffffff', '#c8ecff', '#7ac0f0'], spread: Math.PI * 2, speed: [20, 90], life: [0.3, 0.6], size: [1, 2], grav: 60, ground: false });
+  // Eingefroren zählt zum Festhalten (Grube, Griff, Geisterhand): nicht, solange er festgehalten wird, und danach
+  // HOLD.guard s Schutz vor dem nächsten Festhalten – nie eine Kette
+  if (F.n >= FROST.max && p.holdCd > HOLD.guard) F.n = FROST.max - 1;
   if (F.n >= FROST.max) {
     F.frozenT = FROST.freeze;
+    p.holdCd = Math.max(p.holdCd || 0, FROST.freeze + HOLD.guard);
     p.vx = 0; p.kbVx *= 0.3; p.dodge = null; p.attack = null; p.blocking = false;
     fxText(g, p.x, p.y - 128, tr('fx.frozen'), '#ffffff', 16, 1.0);
     addShake(g, 3);
@@ -649,6 +684,12 @@ function updateHazards(g, dt) {
         }
         if (g.ashes.length) douseAshes(g, h.x - h.w, h.x + h.w);   // Aschenacht: kein Häufchen glimmt im Kreis
         if (h.burn) scorch(g, h.x, h.w, dt);                       // Glutkrater: der Bannkreis brennt
+        // im eigenen brennenden Kreis brennt die Fäulnis des Barbaren aus (wie am Scheiterhaufen)
+        if (h.burn && g.player.blight && !g.player.dead && Math.abs(g.player.x - h.x) < h.w) {
+          g.player.blight = null;
+          fxText(g, g.player.x, g.player.y - 120, tr('fx.blightBurned'), '#ffcf6a', 14, 0.9);
+          Sfx.burn();
+        }
         if (h.t > h.life) h.dead = true;
         break;
       case 'grave': {       // offenes Grab des Totengräbers: der Barbar hängt fest, hineingetretene Gegner stecken fest
@@ -760,13 +801,20 @@ function updateHazards(g, dt) {
         if (h.delay > 0) { h.delay -= dt; h.t = 0; if (h.delay <= 0) Sfx.snowRoll(); break; }
         h.x += h.dir * SNOWBALL.speed * dt;
         h.r = Math.min(SNOWBALL.r1, h.r + SNOWBALL.grow * dt);
+        if (h.blaze && Math.abs(h.x - (h.emberX ?? -1e9)) >= AFFIX.blazing.gap) {
+          h.emberX = h.x;
+          g.hazards.push({ kind: 'ember', x: h.x, t: 0, life: AFFIX.blazing.life, src: h.src });
+        }
         h.spin += h.dir * SNOWBALL.speed * dt / h.r;
         if (!h.hit && !p.dead && p.y > GROUND_Y - h.r * 2 + 6 && Math.abs(p.x - h.x) < h.r + p.w / 2) {
           const res = damagePlayer(g, h.dmg, h.x - h.dir * 40, { unblockable: true, src: h.src, push: 300 });
           if (res !== 'ignored') { h.hit = true; if (res === 'hit') frostPlayer(g, h.src); }
         }
-        // ein Wirbel zerschlägt ihn (Seelensog: er zerplatzt am Barbaren)
-        if (p.whirl && Math.abs(p.x - h.x) < h.r + p.whirlRadius && p.y > GROUND_Y - 140) { snowballBurst(g, h, false); break; }
+        // ein Wirbel zerschlägt ihn; der Seelensog zieht ihn heran, er zerplatzt am Barbaren, und die Mitgerissenen prallen auf
+        if (p.whirl && p.whirl.cfg.pull && Math.abs(p.x - h.x) < h.r + p.whirlRadius * 2 && p.y > GROUND_Y - 140) {
+          h.x += Math.sign(p.x - h.x) * 300 * dt;
+          if (Math.abs(p.x - h.x) < h.r + p.w / 2) { snowballBurst(g, h, true); break; }
+        } else if (p.whirl && Math.abs(p.x - h.x) < h.r + p.whirlRadius && p.y > GROUND_Y - 140) { snowballBurst(g, h, false); break; }
         for (const e of g.enemies) {
           if (e.dead || e.ghost || e.duelist || e === h.owner || h.carry.includes(e) || e.y < GROUND_Y - 30 || Math.abs(e.x - h.x) > h.r + e.w / 2) continue;
           h.carry.push(e);
@@ -823,6 +871,7 @@ function updateHazards(g, dt) {
           }
         }
         if (h.linger) scorch(g, h.x, hw, dt);           // erwachte Aschenschwinge: der Boden brennt nach
+        else if (h.foes) scorch(g, h.x, hw, dt, h.kill || 'wyrmfire');   // das Band brennt, solange es lodert
         if (Math.random() < dt * 90) fxBurst(g, rand(lo, hi), GROUND_Y - rand(0, 200), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a', '#c02a10'], angle: Math.PI / 2 + rand(-0.2, 0.2), spread: 0.3, speed: [200, 420], life: [0.2, 0.45], size: [2, 4], grav: 0, add: true, ground: false });
         if (h.t > h.warn + h.burn) h.dead = true;
         break;
@@ -976,8 +1025,9 @@ function riseAsh(g, h, full) {
 }
 
 // Aschehäufchen in Reichweite löschen (Tritt, Erdspalter, Rolle): +Wut; Rückgabe = Anzahl
-// Glut am Boden (Glutkrater, brennender Bannkreis): CRATER.dps für jeden Gegner am Boden im Halbbreite hw um x
-function scorch(g, x, hw, dt) {
+// Glut am Boden (Glutkrater, brennender Bannkreis, Scheiterhaufen, Feuerband): CRATER.dps für jeden Gegner am Boden
+// in Halbbreite hw um x; kill = Arena-Objekt, dessen Kill-Schriftzug ein Brandtod trägt (Umgebungs-Kill, z. B. 'pyre')
+function scorch(g, x, hw, dt, kill) {
   for (const e of g.enemies) {
     if (e.dead || e.ghost || e.y < GROUND_Y - 4 || Math.abs(e.x - x) - e.w / 2 > hw) continue;
     e.burnAcc = (e.burnAcc || 0) + CRATER.dps * dt;
@@ -993,7 +1043,7 @@ function scorch(g, x, hw, dt) {
       fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(e.burnShown), '#ffa040', 13, 0.6);
       e.burnShown = 0;
     }
-    if (e.hp <= 0) killEnemy(g, e);
+    if (e.hp <= 0) { if (kill) { e.propKill = kill; killEnemy(g, e, 'prop'); } else killEnemy(g, e); }
   }
   if (Math.random() < dt * 24 * Math.max(1, hw / (CRATER.w / 2))) fxBurst(g, x + rand(-hw, hw), GROUND_Y - 2, { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [30, 110], life: [0.25, 0.6], size: [1, 2.4], grav: -80, add: true, ground: false });
 }
@@ -1058,7 +1108,7 @@ function boltStrike(g, h) {
     if (!p.dead && p.onGround && Math.abs(p.x - o.x) < hw) damagePlayer(g, h.dmg, o.x, { unblockable: true });
     for (const e of g.enemies) {
       if (e.dead || e.ghost || e.y < GROUND_Y - 4 || Math.abs(e.x - o.x) > hw) continue;
-      propHit(g, e, 'tidepool', 200, e.x >= o.x ? 1 : -1, 0.6);
+      if (propHit(g, e, 'tidepool', 200, e.x >= o.x ? 1 : -1, 0.6)) Stats.add('boltKills');   // gegrillt: zählt auch als Blitztod
     }
     fxBurst(g, o.x, GROUND_Y - 4, { n: 24, jx: hw * 0.8, colors: ['#ffffff', '#c8e0ff', '#7aa8ff'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 240], life: [0.15, 0.4], size: [1, 2.4], grav: 400, add: true });
   }
@@ -1590,7 +1640,7 @@ const TRAITS = {
   // Grabhund – Rudelheulen: heult, dann setzen alle Grabhunde ringsum zugleich zum Satz an – ein Treffer bricht das Heulen
   gravehound: {
     think(e, g, p, dist) {
-      if (dist < 150 || dist > 520 || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || e.y < GROUND_Y || e.wardT > 0) return false;
+      if (dist < 150 || dist > 520 || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || e.y < GROUND_Y) return false;   // heulen darf er auch im Bannkreis
       const sharp = awake();
       e.state = 'howl'; e.t = sharp ? HOWL.sharpT : HOWL.t; e.vx = 0;
       e.howlR = sharp ? HOWL.sharpReach : HOWL.reach;
@@ -1605,7 +1655,8 @@ const TRAITS = {
       if (e.t > 0) return;
       // das Rudel springt: jeder Grabhund im Umkreis, der frei ist, setzt zum Barbaren an
       for (const o of g.enemies) {
-        if (o.dead || o.ghost || soulOf(o.type) !== 'gravehound' || Math.abs(o.x - e.x) > e.howlR || o.y < GROUND_Y - 1) continue;
+        // im Bannkreis (Vesh'kar) springt keiner – das Heulen verhallt dort
+        if (o.dead || o.ghost || soulOf(o.type) !== 'gravehound' || Math.abs(o.x - e.x) > e.howlR || o.y < GROUND_Y - 1 || o.wardT > 0) continue;
         if (o !== e && !(o.state === 'move' || o.state === 'recover')) continue;
         o.facing = p.x >= o.x ? 1 : -1;
         o.hasToken = true;
@@ -1685,8 +1736,9 @@ const TRAITS = {
       const x = clamp(e.x + dir * WALL.off, Arena.l + 30, Arena.r - 30);
       if (Math.abs(p.x - x) > p.w / 2 + WALL.w) {
         g.hazards.push({ kind: 'barricade', x, t: 0, life: WALL.life, hp: awake() ? WALL.sharpHp : WALL.hp, hpMax: awake() ? WALL.sharpHp : WALL.hp, owner: e });
-        // Belagerung im Pestdorf: eine zweite Barrikade auf der anderen Seite
-        if (hasEvent(g, 'siege')) g.hazards.push({ kind: 'barricade', x: clamp(e.x - dir * WALL.off, Arena.l + 30, Arena.r - 30), t: 0, life: WALL.life, hp: awake() ? WALL.sharpHp : WALL.hp, hpMax: awake() ? WALL.sharpHp : WALL.hp, owner: e });
+        // Belagerung im Pestdorf (und im Höllengemäuer, wo der Pestbüttel mitkämpft): eine zweite Barrikade auf der
+        // anderen Seite – nicht, wenn er im Albtraum nur als fremde Seele in einem anderen Reich steht
+        if (hasEvent(g, 'siege') && ['blight', 'hell'].includes(biomeFor(g.wave).id)) g.hazards.push({ kind: 'barricade', x: clamp(e.x - dir * WALL.off, Arena.l + 30, Arena.r - 30), t: 0, life: WALL.life, hp: awake() ? WALL.sharpHp : WALL.hp, hpMax: awake() ? WALL.sharpHp : WALL.hp, owner: e });
         dust(g, x, 6);
         addShake(g, 3);
         Sfx.kickHit();
@@ -1878,16 +1930,7 @@ const TRAITS = {
   legionnaire: {
     update(e, g, dt) {
       e.wallSplit = Math.max(0, (e.wallSplit || 0) - dt);
-      const reach = awake() ? SHIELDWALL.sharpReach : SHIELDWALL.reach;
-      const p = g.player;
-      e.walled = null;
-      if (e.wallSplit > 0 || !e.shieldUp(p)) return;
-      for (const o of g.enemies) {
-        if (o === e || o.dead || o.ghost || soulOf(o.type) !== 'legionnaire' || o.wallSplit > 0 || Math.abs(o.x - e.x) > reach + (o.w + e.w) / 2) continue;
-        if (o.facing !== e.facing || !o.shieldUp(p)) continue;
-        e.walled = o;
-        break;
-      }
+      if (g.wallT !== g.runTime || g.player.dead) { g.wallT = g.runTime; shieldWalls(g); }   // einmal je Schritt für alle
     },
     // jeder Erdspalter stößt den Wall auseinander
     onHit(e, g, kind) {
@@ -1974,6 +2017,12 @@ const TRAITS = {
       return true;
     },
     update(e, g) {
+      // Hinterhalt: aus dem Portal in der Luft geht sie gleich in den Kreisflug über
+      if (e.airSpawn) {
+        if (e.state === 'spawn') return;
+        e.airSpawn = false;
+        if (e.state === 'move' && e.fly) { e.state = 'soar'; e.t = rand(HARPY.cd[0], HARPY.cd[1]); e.hoverD = rand(HARPY.hover[0], HARPY.hover[1]); return; }
+      }
       // aus der Luft geholt (Taumeln, Zwischenfall, Seelensog): sie stürzt ab
       if (e.fly && !HARPY_AIR[e.state]) { e.fly = false; e.vy = Math.max(e.vy, 0); }
     },
@@ -2184,7 +2233,7 @@ const TRAITS = {
         if (c.dead || c.pull || !c.ground) continue;
         const d = Math.abs(c.x - e.x);
         if (sharp && d < e.w / 2 + GOLDHIDE.pull) c.x += Math.sign(e.x - c.x) * Math.min(d, 90 * dt);
-        if (d > e.w / 2) continue;
+        if (d > e.w / 2 || e.hp >= e.maxHp) continue;   // satt (volles Leben): die Münze bleibt liegen
         c.dead = true;
         fxBurst(g, c.x, GROUND_Y - 6, { n: 4, colors: ['#ffd34a', '#fff0a0'], angle: -Math.PI / 2, spread: 1, speed: [30, 80], life: [0.2, 0.35], size: [1, 2], grav: 300 });
         if (e.mendStopT > 0 || e.bleed || e.hp >= e.maxHp) continue;

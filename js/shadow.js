@@ -212,6 +212,12 @@ class Shadow extends Enemy {
           addShake(g, 8);
           Sfx.smash();
           if (near()) damagePlayer(g, this.finDmg, this.x, { unblockable: true, attacker: this, push: 420 });
+          // der Schatten Grakhuls: sein Endschlag läutet die Totenglocke und löst das Katapult aus (Albtraum, js/arena.js)
+          if (propFoes(g)) for (const o of g.props) {
+            if (o.dead || Math.abs(o.x - this.x) - propW(o) / 2 > W.radius) continue;
+            if (o.id === 'bell' && !(o.ringT > 0)) bellRing(g, o);
+            else if (o.id === 'catapult' && !o.fired) catapultFire(g, o, o.x >= this.x ? 1 : -1);
+          }
         }
         if (w.t >= W.duration) { this.whirl = null; this.state = 'move'; this.cooldown = 0.8; this.whirlT = S.whirlCd; }
         break;

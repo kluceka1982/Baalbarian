@@ -61,6 +61,14 @@ const Checkpoint = {
     };
     const ng = Math.floor(num(s.ng, 0, 0));
     if (ng > NG_MAX) return null;
+    const realms = validRealms(s.realms) ? s.realms.slice() : RUN_ORDER.slice();
+    let visited = validVisited(s.visited), visitSeq = Math.floor(num(s.visitSeq, 0, 0));
+    // ältere Runensteine (vor v0.9.0) kennen kein visited: die Reiche des alten Pfads bis zur aktuellen Welle gelten als besucht
+    if (!s.visited || typeof s.visited !== 'object') {
+      const wave = clamp(Math.floor(num(s.wave, 0, 0)), 0, LAST_WAVE), upto = clamp(Math.ceil(Math.max(1, wave) / 5) - 1, 0, realms.length - 1);
+      visited = {}; visitSeq = 0;
+      for (const id of realms.slice(0, upto + 1)) if (MID_REALMS.includes(id)) visited[id] = ++visitSeq;
+    }
     return {
       usedQuit: s.usedQuit === true, usedDeath: s.usedDeath === true, fallen: s.fallen === true,
       hero: heroId(s.hero), ng, clears: clamp(Math.floor(num(s.clears, 0, ng)), 0, NG_MAX + 1),
@@ -80,8 +88,8 @@ const Checkpoint = {
       hp: num(s.hp, 1, kit.maxHp),
       buffs: flags(s.buffs, SHOP_IDS), bought: flags(s.bought, SHOP_IDS),
       // ältere Runensteine: ohne Reichsfolge die gewohnte (der Pfad bis hierher war ohnehin fest)
-      realms: validRealms(s.realms) ? s.realms.slice() : RUN_ORDER.slice(), souls: validSouls(s.souls),
-      offer: validOffer(s.offer), visited: validVisited(s.visited), visitSeq: Math.floor(num(s.visitSeq, 0, 0)),
+      realms, souls: validSouls(s.souls),
+      offer: validOffer(s.offer), visited, visitSeq,
     };
   },
 

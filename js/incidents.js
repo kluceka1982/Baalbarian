@@ -196,7 +196,7 @@ function pickIncident(n, g, free) {
   for (const id of INCIDENT_IDS) {
     const I = INCIDENTS[id];
     if (I.biome && b !== 'hell' && I.biome !== b) continue;
-    if (id === 'sandstorm' && (hasEvent(g, 'fog') || terrorOn(g))) continue;   // nie in einer Nebelwelle, nie gegen den Albdruck
+    if (id === 'sandstorm' && (hasEvent(g, 'fog') || terrorK(g) > 0)) continue;   // nie in einer Nebelwelle, nie während eines Albdrucks
     if (id === 'avalanche' && hasEvent(g, 'quake')) continue;                 // keine Lawine während eines Erdbebens
     if (id === 'timerift' && hasEvent(g, 'bloodmoon')) continue;              // kein Zeitriss im Blutmond (hebt sich auf)
     w[id] = I.weight[ng] * (id === g.incidentLast ? 0.25 : 1);   // derselbe selten zweimal hintereinander
@@ -358,7 +358,6 @@ const WAGER = { time: 5, forced: 3, fromNormal: 11 };
 function eventAllowed(id, n, g) {
   if (id === 'wager' && g.ng === 0 && n < WAGER.fromNormal) return false;
   if (id === 'goldrush' && cursed('gold')) return false;   // Verfluchtes Gold: kein Goldrausch
-  if (id === 'hunt' && biomeFor(n).id === 'pass') return false;   // Frostpass: keine Hatz (zu viele Flieger auf einmal)
   return true;
 }
 

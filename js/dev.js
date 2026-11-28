@@ -22,7 +22,7 @@ const Dev = {
   god: false, oneHit: false, stamina: false, rage: false, hitbox: false, fps: false,
   speedI: DEV_SPEEDS.indexOf(1),
   tab: 0, from: 'PLAYING',
-  waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0, incidentSel: 0, propSel: 0, affixSel: 0,
+  waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0, incidentSel: 0, propSel: 0, affixSel: 0, realmSel: 0, offerSel: 0, afflictSel: 0,
   fpsN: 0, fpsT: 0, fpsVal: 0,
 
   get speed() { return this.on ? DEV_SPEEDS[this.speedI] : 1; },
@@ -161,6 +161,16 @@ const Dev = {
     Render.prepare(id);
     startBoss();
   },
+  // zum ersten Wellenplatz eines Reichs springen; ein mittleres Reich außerhalb des Durchgangs rückt an den laufenden
+  // bzw. nächsten mittleren Platz (wie beim Bosssprung)
+  jumpRealm(id) {
+    if (!this.alive()) return;
+    this.taint();
+    this.clearField();
+    setState('PLAYING');
+    if (MID_REALMS.includes(id) && realmOrder().indexOf(id) < 0) placeRealm(id, clamp(Math.ceil(Math.max(1, g.wave) / 5) - 1, 1, 3));
+    startWave(realmOrder().indexOf(id) * 5 + 1, 1.2);
+  },
   // in eine New-Game+-Stufe wechseln (0 = Normal): wie das echte NG+, aber ohne Storybild und ohne gespeichertes Erbe;
   // der Barbar behält Segen, Gold und Waren
   jumpNg(n) {
@@ -187,6 +197,25 @@ const Dev = {
     g.offer.lie = g.offer.lie ? null : { i: Math.random() < 0.5 ? 0 : 1, to: pick(rest) };
     openGates(gt.list.map((o) => o.x));
     Sfx.select();
+  },
+
+  // Angebot am offenen Tor-Paar: das gewählte Reich steht im linken Tor (ohne Lüge)
+  offer(id) {
+    const gt = g.gate;
+    if (!gt || (gt.state !== 'idle' && gt.state !== 'open') || gt.list.length < 2 || !g.offer) { Sfx.denied(); this.toast('dev.toast.noGates'); return; }
+    const pool = offerPool(gt.ns);
+    if (!pool.includes(id)) { Sfx.denied(); this.toast('dev.toast.noOffer', { name: tr('biome.' + id) }); return; }
+    this.taint();
+    const other = g.offer.list.find((x) => x !== id && pool.includes(x)) || pool.find((x) => x !== id);
+    g.offer.list = [id, other]; g.offer.lie = null;
+    openGates(gt.list.map((o) => o.x));
+    Sfx.select();
+  },
+  // Frost (ein Stapel) oder Fäulnis auf den Barbaren legen
+  afflict(kind) {
+    if (!this.alive()) return;
+    this.taint();
+    if (kind === 'frost') frostPlayer(g, null); else blightPlayer(g);
   },
 
   /* ---------- Zufall in den Wellen (docs/zufalls-wellen.md) ---------- */
@@ -310,6 +339,10 @@ function devHero(d) {
   Sfx.select();
 }
 
+// Reiche für „Zum Reich springen“ (Ruinen, die elf mittleren, Hölle) und die Zustände für „Zustand auflegen“
+const DEV_REALMS = ['ruins', ...MID_REALMS, 'hell'];
+const DEV_AFFLICT = ['frost', 'blight'];
+
 // Dev-Menü: drei Reiter, Einträge im Format von js/menu.js
 // Bezeichnung mit Schnelltaste in Klammern, z. B. „Gottmodus (F2)“
 const devLabel = (id, key) => (key ? tr('dev.withKey', { name: tr('dev.' + id), key: Controls.label(DEV_KEYS[key][0]) }) : tr('dev.' + id));
@@ -332,12 +365,14 @@ MENUS.dev = () => {
     const pickWave = (d) => { Dev.waveSel = ((Dev.waveSel - 1 + d + LAST_WAVE) % LAST_WAVE) + 1; Sfx.select(); };
     const pickBoss = (d) => { Dev.bossSel = (Dev.bossSel + d + BOSS_IDS.length) % BOSS_IDS.length; Sfx.select(); };
     const pickNg = (d) => { Dev.ngSel = (Dev.ngSel + d + NG_MAX + 1) % (NG_MAX + 1); Sfx.select(); };
+    const pickRealm = (d) => { Dev.realmSel = (Dev.realmSel + d + DEV_REALMS.length) % DEV_REALMS.length; Sfx.select(); };
     const ngName = (n) => (n > 0 ? tr('hud.ng', { n: fmtInt(n), diff: tr('diff.' + n) }) : tr('diff.0'));
     return [
       action('killAll', () => Dev.killAll(), 'killAll'),
       action('skipWave', () => Dev.skip(), 'skip'),
       action('skipPhase', () => Dev.skipPhase(), 'skip'),
       { id: 'jumpWave', label: () => tr('dev.jumpWave'), value: () => fmtInt(Dev.waveSel), adjust: pickWave, act: () => Dev.jumpWave(Dev.waveSel) },
+      { id: 'jumpRealm', label: () => tr('dev.jumpRealm'), value: () => tr('biome.' + DEV_REALMS[Dev.realmSel]), adjust: pickRealm, act: () => Dev.jumpRealm(DEV_REALMS[Dev.realmSel]) },
       { id: 'jumpBoss', label: () => tr('dev.jumpBoss'), value: () => tr('boss.' + BOSS_IDS[Dev.bossSel]), adjust: pickBoss, act: () => Dev.jumpBoss(Dev.bossSel) },
       { id: 'jumpNg', label: () => tr('dev.jumpNg'), value: () => ngName(Dev.ngSel), adjust: pickNg, act: () => Dev.jumpNg(Dev.ngSel) },
       close,
@@ -351,6 +386,8 @@ MENUS.dev = () => {
       { id: 'affix', label: () => tr('dev.affix'), value: () => tr('affix.' + AFFIX_IDS[Dev.affixSel]), adjust: cycle('affixSel', AFFIX_IDS.length), act: () => Dev.affix(AFFIX_IDS[Dev.affixSel]) },
       // Portale am Abschnittsende: Trugportal an/aus
       { id: 'lie', label: () => tr('dev.lie'), value: () => onOff(!!(g.offer && g.offer.lie)), act: () => Dev.lie(), adjust: () => Dev.lie() },
+      { id: 'offer', label: () => tr('dev.offer'), value: () => tr('biome.' + MID_REALMS[Dev.offerSel]), adjust: cycle('offerSel', MID_REALMS.length), act: () => Dev.offer(MID_REALMS[Dev.offerSel]) },
+      { id: 'afflict', label: () => tr('dev.afflict'), value: () => tr('hud.state.' + DEV_AFFLICT[Dev.afflictSel]), adjust: cycle('afflictSel', DEV_AFFLICT.length), act: () => Dev.afflict(DEV_AFFLICT[Dev.afflictSel]) },
       close,
     ];
   }

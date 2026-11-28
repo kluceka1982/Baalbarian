@@ -364,7 +364,8 @@ class Player {
       const w = this.whirl;
       // im Treibsand und im Bodennetz der Spinnenkönigin halbe Strecke
       if (w && w.cfg.drill) {
-        const web = g && g.hazards.some((h) => h.kind === 'webzone' && Math.abs(this.x - h.x) < 56);
+        // ebenso im Rattenteppich des Rattenkönigs (den Zeitbann verrechnet schon mireK)
+        const web = g && g.hazards.some((h) => (h.kind === 'webzone' && Math.abs(this.x - h.x) < 56) || (h.kind === 'wave' && h.rats && Math.abs(this.x - h.x) < 60));
         this.vx = w.stop ? 0 : w.dir * w.speed * (this.mireT > 0 ? this.mireK : 1) * (web ? 0.5 : 1) * (this.iceT > 0 ? ICE.drill : 1);
       }
       // Drehen nur im Trefferfenster gesperrt – in Ausholen und Erholphase reagiert die Richtungstaste sofort,
@@ -925,8 +926,8 @@ class Enemy {
     let slowK = (this.mireT > 0 ? this.mireK : 1) * (this.wardT > 0 ? this.wardK : 1) * (riftOn(g) ? TIMERIFT.slow : 1);
     if (this.wardT > 0) slowK = Math.max(slowK, Math.min(this.wardK, WARD.slow));
     const x0 = this.x;
-    // Wind (Sandsturm, Schneesturm): schiebt alle am Boden, Schwergewichte weniger
-    const wind = this.y >= GROUND_Y - 1 && !this.ghost ? windVx(g) * this.T.kbResist * 0.7 : 0;
+    // Wind (Sandsturm, Schneesturm): schiebt alle am Boden, Schwergewichte weniger – wen der Bannkreis niederhält, den nicht
+    const wind = this.y >= GROUND_Y - 1 && !this.ghost && !(this.wardT > 0) ? windVx(g) * this.T.kbResist * 0.7 : 0;
     this.x += (this.vx * slowK + this.kbVx + wind) * dt;
     this.y += this.vy * dt;
     this.iceT = Math.max(0, (this.iceT || 0) - dt);
@@ -1213,12 +1214,27 @@ function updatePincer(g, dt) {
   if (g.pincerT > 0 || g.reliefT > 0 || p.hp < p.maxHp * A.lowHp) return;
   // je Seite der nächste lauernde Nahkämpfer
   let left = null, right = null;
+  // Flieger (Harpyie), Eingegrabene und körperlose Geisterritter nehmen nicht teil
+  const free = (e) => !(e.dead || e.bounty || e.duelist || e.T.ranged || e.state !== 'move' || e.hasToken || e.cooldown > 0 || e.feeding
+    || e.fly || e.incorporeal || e.ghost || !e.onScreen(g));
   for (const e of g.enemies) {
-    if (e.dead || e.bounty || e.duelist || e.T.ranged || e.state !== 'move' || e.hasToken || e.cooldown > 0 || e.feeding || !e.onScreen(g)) continue;
+    if (!free(e)) continue;
     const d = Math.abs(e.x - p.x);
     if (d > e.waitDist + 60) continue;
     if (e.x < p.x) { if (!left || d < Math.abs(left.x - p.x)) left = e; }
     else if (!right || d < Math.abs(right.x - p.x)) right = e;
+  }
+  // fehlt eine Seite, kann ein Leerenpirscher der zweite Partner sein: er blinzelt auf die Gegenseite
+  if (!!left !== !!right) {
+    const have = left || right, side = left ? 1 : -1;
+    const vs = g.enemies.find((e) => e !== have && soulOf(e.type) === 'voidstalker' && free(e) && !(e.wardT > 0) && Math.abs(e.x - p.x) < 600);
+    if (vs) {
+      vs.x = clamp(p.x + side * vs.waitDist, Arena.l + 30, Arena.r - 30);
+      vs.facing = p.x >= vs.x ? 1 : -1;
+      fxBurst(g, vs.x, vs.y - vs.h * 0.5, { n: 18, jx: vs.w / 3, jy: vs.h / 3, colors: ['#c08aff', '#7a4ad8', '#ffffff'], spread: Math.PI * 2, speed: [40, 160], life: [0.2, 0.4], size: [1, 2.4], grav: 0, add: true, ground: false });
+      Sfx.blink();
+      if (left) right = vs; else left = vs;
+    }
   }
   if (!left || !right || (left.T.role === 'heavy' && right.T.role === 'heavy')) return;
   left.hasToken = right.hasToken = true;

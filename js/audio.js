@@ -162,7 +162,7 @@ const Sfx = (() => {
   };
 
   let tb = null;   // Bus des Themas, das gerade Noten plant
-  const DRUMS = new Set(['kick', 'taiko', 'snare', 'tom', 'hat', 'anvil', 'surf']);
+  const DRUMS = new Set(['kick', 'taiko', 'snare', 'tom', 'hat', 'anvil', 'surf', 'clap', 'frame', 'tick', 'gust']);
   const INST = {
     kick(d, f, v) {
       tone({ f: 70, f2: 36, dur: 0.34, vol: v, bus: tb, delay: d });
@@ -187,6 +187,27 @@ const Sfx = (() => {
       noise({ ft: 'lowpass', f: 260, f2: 1300, dur: 2.4, vol: v, a: 0.9, bus: tb, delay: d });
       noise({ ft: 'highpass', f: 2400, f2: 1400, dur: 1.6, vol: v * 0.25, a: 0.8, bus: tb, delay: d + 0.4 });
     },
+    // Sturmbö: heulender Wind, der anschwillt und wieder abflaut (Draugmar)
+    gust(d, f, v) {
+      noise({ ft: 'bandpass', f: 380, f2: 1700, q: 3, dur: 1.4, vol: v, a: 0.5, bus: tb, delay: d });
+    },
+    // Pestklapper: Holzbrettchen, die drei Mal nachschlagen (Rattenkönig)
+    clap(d, f, v) {
+      for (const [x, k] of [[0, 1], [0.028, 0.65], [0.054, 0.4]]) {
+        noise({ ft: 'bandpass', f: 2300, q: 5, dur: 0.03, vol: v * k, bus: tb, delay: d + x });
+        tone({ type: 'triangle', f: 820, dur: 0.025, vol: v * k * 0.5, bus: tb, delay: d + x });
+      }
+    },
+    // Rahmentrommel: kurzer, tiefer Bauch und ein trockener Schlag aufs Fell (Dünenschlund)
+    frame(d, f, v) {
+      tone({ f: 105, f2: 68, dur: 0.22, vol: v, bus: tb, delay: d });
+      noise({ ft: 'bandpass', f: 1100, q: 1.5, dur: 0.06, vol: v * 0.6, bus: tb, delay: d });
+    },
+    // Uhrwerk: hartes, kurzes Ticken (Malakar)
+    tick(d, f, v) {
+      tone({ type: 'triangle', f: 2600, dur: 0.018, vol: v, bus: tb, delay: d });
+      noise({ ft: 'highpass', f: 5000, dur: 0.012, vol: v * 0.7, bus: tb, delay: d });
+    },
     // Amboss der Orkschmiede
     anvil(d, f, v) {
       tone({ type: 'triangle', f: 1180, dur: 0.5, vol: v, bus: tb, delay: d });
@@ -208,6 +229,15 @@ const Sfx = (() => {
       noise({ ft: 'bandpass', f: f * 2, q: 6, dur: len * 0.6, vol: v * 0.25, a: 0.05, bus: tb, delay: d });
     },
     horn(d, f, v, len) { tone({ type: 'sawtooth', f, dur: len, vol: v, lp: 700, a: 0.18, bus: tb, delay: d }); },
+    // Nebelhorn: tiefer, rauer Stoß mit Unteroktave, der am Ende leicht absackt
+    fog(d, f, v, len) {
+      tone({ type: 'sawtooth', f, f2: f * 0.96, dur: len, vol: v, lp: 420, a: 0.22, bus: tb, delay: d });
+      tone({ type: 'square', f: f / 2, f2: f * 0.48, dur: len, vol: v * 0.5, lp: 220, a: 0.25, bus: tb, delay: d });
+    },
+    // Blechbläser: zwei leicht verstimmte Sägezähne, heller und härter angeblasen als das Horn
+    brass(d, f, v, len) {
+      for (const k of [0.997, 1.003]) tone({ type: 'sawtooth', f: f * k, dur: len, vol: v, lp: 2200, a: 0.035, vib: [5.5, 0.004], bus: tb, delay: d });
+    },
     bow(d, f, v, len) { tone({ type: 'sawtooth', f, dur: len, vol: v, lp: 1200, a: 0.05, vib: [5, 0.008], bus: tb, delay: d }); },
     trem(d, f, v, len) { tone({ type: 'sawtooth', f, dur: len, vol: v, lp: 1500, a: 0.01, bus: tb, delay: d }); },
     organ(d, f, v, len) {
@@ -365,7 +395,8 @@ const Sfx = (() => {
       { i: 'bell', p: '0...............|................', v: 0.06, o: 1, L: 4 },
     ] },
 
-    /* ---- Bosse: schneller, härter, mit Leitmelodie; jede Phase legt nach ---- */
+    /* ---- Bosse: schneller, härter, mit Leitmelodie; jede Phase legt nach
+       (L 1 = zweite Phase, L 2 = dritte, entfesselte Phase im Albtraum) ---- */
     // Blutgötze: Steinhammer, phrygische Orgel, Chor
     'boss.ruins': { boss: 1, bpm: 132, div: 4, root: 73.42, scale: 'phrygian', prog: [0, 1, 0, 6], parts: [
       { i: 'taiko', p: 'x...............', v: 0.7 },
@@ -413,7 +444,8 @@ const Sfx = (() => {
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.04, L: 1 },
       { i: 'anvil', p: '..x...x...x...x.', v: 0.03, L: 1 },
     ] },
-    // Azhul: Orgel, Glocke und Grabchor, die Spieluhr rast
+    // Azhul: Orgel, Glocke und Grabchor, die Spieluhr rast;
+    // erwacht läutet die tiefe Totenglocke dagegen, entfesselt wird daraus Sturmläuten über Grabtrommeln
     'boss.graveyard': { boss: 1, bpm: 138, div: 4, root: 61.74, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
       { i: 'kick', p: 'x.....x.x.......', v: 0.46 },
       { i: 'snare', p: '....x.......x..o', v: 0.22 },
@@ -421,9 +453,14 @@ const Sfx = (() => {
       { i: 'bell', p: '0...............', v: 0.06, o: 1 },
       { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 1 },
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.04, L: 1 },
+      { i: 'bell', p: '........0.......|........4.......', v: 0.055, rel: 1, L: 1 },
       { i: 'pluck', p: '4.4.2.2.4.4.6.4.', v: 0.04, o: 3, L: 2 },
+      { i: 'bell', p: '0...4...0...4...', v: 0.028, o: 2, rel: 1, L: 2 },
+      { i: 'taiko', p: 'x.......x...x...', v: 0.45, L: 2 },
     ] },
-    // Rattenkönig: hastige Klapper, kratzende Drehleier, Tremolo wie Gewimmel
+    // Rattenkönig: hastige Klapper, kratzende Drehleier, Tremolo wie Gewimmel;
+    // erwacht schlagen Pestklapper und Leichenkarren-Trommel, entfesselt rattert die Klapper wie ein Schwarm,
+    // die Drehleier kreischt eine Oktave höher und der Kinderreim mit
     'boss.blight': { boss: 1, bpm: 150, div: 4, root: 73.42, scale: 'phrygian', prog: [0, 1, 0, 4], parts: [
       { i: 'kick', p: 'x...x...x...x...', v: 0.46 },
       { i: 'hat', p: 'xoxoxoxoxoxoxoxo', v: 0.035 },
@@ -431,9 +468,15 @@ const Sfx = (() => {
       { i: 'bow', p: '0...1...0...4...|3...1...0.......', v: 0.045, len: 2, o: 1, rel: 1 },
       { i: 'snare', p: '....x.......x.x.', v: 0.22, L: 1 },
       { i: 'trem', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 1, 4], o: 1, L: 1 },
-      { i: 'tom', p: 'x..x..x.x..x..x.', v: 0.2, L: 2 },
+      { i: 'clap', p: 'x..x..x...x..x..', v: 0.11, L: 1 },
+      { i: 'taiko', p: 'x.......x.......', v: 0.4, L: 1 },
+      { i: 'tom', p: 'x..x..x.x..x..x.', v: 0.22, L: 2 },
+      { i: 'clap', p: '..x.x..xx.x.x.xx', v: 0.08, L: 2 },
+      { i: 'bow', p: '0...1...0...4...|3...1...0.......', v: 0.04, len: 2, o: 2, rel: 1, L: 2 },
+      { i: 'pluck', p: '0.1.2.1.0...4...|3.2.1.0.1...0...', v: 0.045, o: 3, L: 2 },
     ] },
-    // Draugmar: Ruderschlag im Sturm, Nebelhorn, der Shanty rast; Brandung in jeder Phase
+    // Draugmar: Ruderschlag im Sturm, der Shanty rast; Brandung in jeder Phase,
+    // erwacht ruft das Nebelhorn, entfesselt bricht der Sturm los (Böen, Brecher, Donnertrommeln) und das Horn ruft in jedem Takt
     'boss.shore': { boss: 1, bpm: 144, div: 3, root: 82.41, scale: 'dorian', prog: [0, 6, 3, 4], parts: [
       { i: 'taiko', p: 'x.....x..x..', v: 0.6 },
       { i: 'kick', p: '...x.....x..', v: 0.38 },
@@ -441,11 +484,17 @@ const Sfx = (() => {
       { i: 'bass', p: '0..0..0..4..', v: 0.11, len: 2, rel: 1, o: -1 },
       { i: 'bow', p: '4..5..7..5..|4..2..0.....|4..5..7..9..|7..5..4.....', v: 0.045, len: 2, o: 1 },
       { i: 'surf', p: 'x...........|............', v: 0.16 },
-      { i: 'horn', p: '0...........', v: 0.05, len: 10, rel: 1, o: -1, L: 1 },
+      { i: 'fog', p: '0.....0.....|............', v: 0.06, len: 5, rel: 1, L: 1 },
       { i: 'trem', p: '000000000000', v: 0.02, rel: 1, o: 1, L: 1 },
       { i: 'hat', p: 'o.oo.oo.oo.o', v: 0.035, L: 1 },
+      { i: 'gust', p: 'x...........|......x.....', v: 0.2, L: 2 },
+      { i: 'surf', p: '............|x...........', v: 0.18, L: 2 },
+      { i: 'fog', p: '............|0.....0.....', v: 0.06, len: 5, rel: 1, L: 2 },
+      { i: 'taiko', p: '...x.....x.x', v: 0.42, L: 2 },
+      { i: 'tom', p: '.........ooo', v: 0.22, L: 2 },
     ] },
-    // Valdrek: galoppierende Pauken, Fanfare und Kriegschor, der Marsch wird zum Sturmangriff
+    // Valdrek: galoppierende Pauken, Kriegschor, der Marsch wird zum Sturmangriff;
+    // erwacht schmettert die Fanfare, entfesselt wirbeln die Trommler
     'boss.field': { boss: 1, bpm: 150, div: 4, root: 87.31, scale: 'minor', prog: [0, 5, 6, 4], parts: [
       { i: 'kick', p: 'x.xx.xx.x.xx.xx.', v: 0.42 },
       { i: 'snare', p: '....x.......x.oo', v: 0.24 },
@@ -454,8 +503,12 @@ const Sfx = (() => {
       { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], L: 1 },
       { i: 'taiko', p: 'x.......x.......', v: 0.5, L: 1 },
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.035, L: 1 },
+      { i: 'brass', p: '0...0.0.4.......|................', v: 0.02, len: 2, rel: 1, chord: [0, 2, 4], o: 1, L: 1 },
+      { i: 'snare', p: '..o.oooo..o.oooo', v: 0.12, L: 2 },
+      { i: 'tom', p: 'x...x...x...x.xx', v: 0.22, L: 2 },
     ] },
-    // Hrimgar: Kriegstrommeln im Schneesturm, Alphorn, Eisglocken; der Kehlgesang schwillt an
+    // Hrimgar: Kriegstrommeln im Schneesturm, Alphorn, Eisglocken; der Kehlgesang schwillt an;
+    // erwacht schlägt eine zweite Kriegstrommel, entfesselt marschiert das ganze Heer, das Alphorn ruft höher
     'boss.pass': { boss: 1, bpm: 138, div: 4, root: 73.42, scale: 'minor', prog: [0, 3, 5, 4], parts: [
       { i: 'taiko', p: 'x.....x...x.....', v: 0.6 },
       { i: 'kick', p: '...x.......x..x.', v: 0.36 },
@@ -465,8 +518,13 @@ const Sfx = (() => {
       { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 4], o: -1, L: 1 },
       { i: 'surf', p: 'x...............', v: 0.12, L: 1 },
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.03, L: 1 },
+      { i: 'taiko', p: '..x.......x...xx', v: 0.42, L: 1 },
+      { i: 'tom', p: '....xoxo....xoxx', v: 0.24, L: 2 },
+      { i: 'kick', p: 'x.x.x.x.x.x.x.x.', v: 0.24, L: 2 },
+      { i: 'horn', p: '7...........6...|4.......3.......', v: 0.04, len: 4, o: 1, L: 2 },
     ] },
-    // Dünenschlund: dröhnende Rahmentrommeln, eine rasende Rohrflöte über phrygischem Bass, Klagechor
+    // Dünenschlund: dröhnende Rahmentrommeln, eine rasende Rohrflöte über phrygischem Bass, Klagechor;
+    // erwacht setzt eine zweite Rahmentrommel ein, entfesselt wirbeln beide und die Flöte rast im Kanon
     'boss.desert': { boss: 1, bpm: 146, div: 4, root: 69.3, scale: 'phrygian', prog: [0, 1, 0, 6], parts: [
       { i: 'tom', p: 'x.ox.ox.x.ox.oxo', v: 0.24 },
       { i: 'kick', p: 'x.......x.......', v: 0.42 },
@@ -475,8 +533,12 @@ const Sfx = (() => {
       { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4], L: 1 },
       { i: 'taiko', p: 'x.......x...x...', v: 0.5, L: 1 },
       { i: 'hat', p: 'oooooooooooooooo', v: 0.025, L: 1 },
+      { i: 'frame', p: '..x..x.x..x..xx.', v: 0.24, L: 1 },
+      { i: 'frame', p: 'xoxxoxoxxoxxoxox', v: 0.13, L: 2 },
+      { i: 'flute', p: '0.1.2.1.0.1.4.3.|2.1.0...1.0.....', v: 0.03, len: 1, o: 2, sh: 8, L: 2 },
     ] },
-    // Ignareth: Blechbläser über rollenden Pauken, ein brüllender Bass, der Chor wie Flammen
+    // Ignareth: Blechbläser über rollenden Pauken, ein brüllender Bass, der Chor wie Flammen;
+    // erwacht schmettern Blechbläser-Akkorde, entfesselt reißt die Bläsermelodie nach oben aus
     'boss.lair': { boss: 1, bpm: 140, div: 4, root: 82.41, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
       { i: 'taiko', p: 'x.....x...x...x.', v: 0.58 },
       { i: 'kick', p: 'x.......x..x....', v: 0.36 },
@@ -485,8 +547,12 @@ const Sfx = (() => {
       { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], o: -1, L: 1 },
       { i: 'tom', p: '....oooo....oooo', v: 0.2, L: 1 },
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.03, L: 1 },
+      { i: 'brass', p: '0.....0.0.......', v: 0.02, len: 2, rel: 1, chord: [0, 2, 4], o: 1, L: 1 },
+      { i: 'brass', p: '4...4.5.7.......|6...5...4...2...', v: 0.03, len: 2, o: 2, L: 2 },
+      { i: 'taiko', p: '..x...x...x...x.', v: 0.4, L: 2 },
     ] },
-    // Malakar: rasende Orgelarpeggien, Glasharmonika und ein Uhrwerk, das immer schneller tickt
+    // Malakar: rasende Orgelarpeggien, Glasharmonika und ein Uhrwerk, das immer schneller tickt;
+    // erwacht tickt die Uhr doppelt so schnell, entfesselt singt ein hoher Chor die Klage über Grabpauken
     'boss.spire': { boss: 1, bpm: 150, div: 4, root: 98, scale: 'locrian', prog: [0, 1, 4, 3], parts: [
       { i: 'kick', p: 'x.......x.......', v: 0.4 },
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.04 },
@@ -495,6 +561,9 @@ const Sfx = (() => {
       { i: 'bell', p: '4.......2.......|6.......4.......', v: 0.035, len: 6, rel: 1, o: 2, L: 1 },
       { i: 'choir', p: '0...............', v: 0.032, len: 16, rel: 1, chord: [0, 1, 4], L: 1 },
       { i: 'snare', p: '....x.......x.x.', v: 0.12, L: 1 },
+      { i: 'tick', p: 'xoxoxoxoxoxoxoxo', v: 0.05, L: 1 },
+      { i: 'choir', p: '4.......3.......|1.......0.......', v: 0.022, len: 8, o: 1, L: 2 },
+      { i: 'taiko', p: 'x.......x.....x.', v: 0.4, L: 2 },
     ] },
     // Baal: Doppelpauke, Tritonus-Riff, Orgel, Glocke und Chor; in der dritten Phase einen Halbton höher
     'boss.hell': { boss: 1, bpm: 160, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], up: [0, 0, 1], parts: [

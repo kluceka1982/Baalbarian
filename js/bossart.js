@@ -1744,7 +1744,7 @@ function makeBossArt(H) {
       case 'arcane': {      // Malakars weiße Arkankugel: blitzt auf, sobald sie in Reichweite des Hiebs kommt
         const p = g.player, near = s.mode === 'fly' && Math.abs(s.x - p.x) < 150 && Math.sign(p.x - s.x) === Math.sign(s.vx);
         const k = near ? 1.4 : 1;
-        glow(c, L().arcaneGlow, x, y, 90 * k, 90 * k, near && blinkOn(t, 14) ? 1 : 0.75);
+        glow(c, L().arcaneGlow, x, y, 90 * k, 90 * k, near ? 0.8 + 0.2 * Math.sin(t * Math.PI * 6) : 0.75);   // weicher Puls (3 Hz) statt Flackern
         if (Sprites.has('malakarorb', 'white')) H.drawSpriteAt(c, Sprites.get('malakarorb', near ? 'flash' : 'white', {}), x, y + 13);
         else { pixEllipse(c, x, y, 13, 13, '#3a1a7a'); pixEllipse(c, x, y, 11, 11, '#e8e0ff'); pixEllipse(c, x - 3, y - 3, 5, 5, '#ffffff'); }
         if (s.rally > 0) {   // Ballwechsel: Spur hinter der Kugel

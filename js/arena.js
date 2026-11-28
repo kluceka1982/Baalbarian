@@ -56,7 +56,7 @@ const PROP = {
   tidepool: { w: 100, slip: 1, foe: 0.5, elite: 0.3 },
   catapult: { w: 56, range: 420, warn: 0.8, r: 70, foe: 0.9, elite: 0.55, dmg: 20, stun: 1.0 },
   ice: { w: 140, foe: 0.45, elite: 0.28, ash: 0.5 },
-  bones: { w: 50, kicks: 2, n: 5, range: 260, speed: 720, foe: 0.4, elite: 0.22 },
+  bones: { w: 50, kicks: 2, n: 5, range: 260, speed: 720, foe: 0.22, elite: 0.12, hits: 2, trail: 70 },
   snowball: { foe: 0.4, elite: 0.25 },
   egg: { w: 28, gold: 30, rage: 20, hatch: 20 },
   mirror: { w: 30, h: 96, hits: 2, foe: 0.6, elite: 0.35 },
@@ -309,7 +309,7 @@ function boulderImpact(g, h) {
 function bonesKick(g, o, dir) {
   const B = PROP.bones;
   o.kicks++; o.cd = 0.35;
-  g.hazards.push({ kind: 'splinters', x: o.x, dir, t: 0, front: 0, hit: new Set(), n: B.n });
+  g.hazards.push({ kind: 'splinters', x: o.x, dir, t: 0, front: 0, hit: new Map(), n: B.n });
   fxBurst(g, o.x, GROUND_Y - 14, { n: 14, jx: 14, colors: ['#e8e0c8', '#b8ac90', '#7a705c'], angle: dir > 0 ? -0.3 : Math.PI + 0.3, spread: 0.7, speed: [120, 320], life: [0.25, 0.5], size: [1, 2.4], grav: 600 });
   addShake(g, 3);
   Sfx.bonesKick();
@@ -323,20 +323,24 @@ function bonesScatter(g, o) {
   fxBurst(g, o.x, GROUND_Y - 10, { n: 26, jx: 20, colors: ['#e8e0c8', '#b8ac90', '#7a705c', '#4a4234'], angle: -Math.PI / 2, spread: 2, speed: [60, 220], life: [0.4, 0.8], size: [1.5, 3], grav: 700 });
   Sfx.bones();
 }
-// je Schritt (js/traits.js updateHazards): die Splitterfront fliegt bis zur Reichweite
+// je Schritt (js/traits.js updateHazards): die Splitterfront fliegt bis zur Reichweite. Der Fächer trifft mehrfach:
+// wen die Front erfasst, den treffen die nachfliegenden Splitter B.trail px später noch einmal (höchstens B.hits)
 function updateSplinters(g, h, dt) {
   const B = PROP.bones;
   const from = h.front;
   h.front = Math.min(B.range, h.front + B.speed * dt);
   const a = h.x + h.dir * from, b = h.x + h.dir * h.front, lo = Math.min(a, b), hi = Math.max(a, b);
   for (const e of g.enemies) {
-    if (e.dead || e.ghost || e.duelist || h.hit.has(e) || e.y < GROUND_Y - 90) continue;
-    if (e.x + e.w / 2 < lo || e.x - e.w / 2 > hi) continue;
-    h.hit.add(e);
+    if (e.dead || e.ghost || e.duelist || e.y < GROUND_Y - 90) continue;
+    const seen = h.hit.get(e);
+    if (seen) {
+      if (seen.n >= B.hits || h.front < Math.min(seen.at + B.trail, B.range)) continue;
+    } else if (e.x + e.w / 2 < lo || e.x - e.w / 2 > hi) continue;
+    h.hit.set(e, { n: (seen ? seen.n : 0) + 1, at: seen ? seen.at : h.front });
     propHit(g, e, 'bones', 160, h.dir, 0.45);
     fxBurst(g, e.x, e.y - e.h * 0.5, { n: 6, jx: e.w / 3, jy: e.h / 4, colors: e.T.blood, angle: h.dir > 0 ? 0 : Math.PI, spread: 1, speed: [60, 200], life: [0.2, 0.4], grav: 700 });
   }
-  if (h.front >= B.range) h.dead = true;
+  if (h.front >= B.range && (h.endT = (h.endT || 0) + dt) > 0.05) h.dead = true;   // ein Schritt Nachlauf für die letzten Splitter
 }
 
 /* ---------- Drachenei (Drachenhort) ---------- */
@@ -454,6 +458,12 @@ const inTidepool = (g, x) => !!g.props && g.props.some((o) => !o.dead && o.id ==
 // Feuer an Stelle x im Radius r: Fässer fangen Feuer. by = 'foe' (Feuer eines Gegners: zündet nur, wenn propsFoes),
 // 'chain' (Explosion eines Fasses: kurze Lunte) oder 'world' (Barbar, Blitz, Zwischenfälle)
 function propFire(g, x, r, by) {
+  // Raureif des Eisschamanen taut unter jedem Feuer (auch im brennenden Bannkreis)
+  for (const h of g.hazards) {
+    if (h.kind !== 'rime' || h.dead || h.delay > 0 || Math.abs(h.x - x) > r + h.w / 2) continue;
+    h.dead = true;
+    fxBurst(g, h.x, GROUND_Y - 4, { n: 12, jx: h.w * 0.4, colors: ['#e8f6ff', '#a8d8f0', '#ffffff'], angle: -Math.PI / 2, spread: 0.8, speed: [20, 70], life: [0.4, 0.8], size: [1, 2.4], grav: -30, ground: false });
+  }
   if (!g.props || !g.props.length || (by === 'foe' && !propFoes(g))) return;
   for (const o of g.props) if (!o.dead && o.id === 'ice' && Math.abs(o.x - x) < r + PROP.ice.w / 2) iceThaw(g, o);   // Feuer taut die Eisfläche
   // Feuer lässt Dracheneier sofort schlüpfen – im brennenden Bannkreis nur doppelt so schnell (updateEgg)
@@ -604,7 +614,7 @@ function updateProps(g, dt) {
       case 'bell': if (o.ringT > 0) o.ringT -= dt; break;
       case 'pyre': {        // Scheiterhaufen: brennt, verbrennt Hineingetretene, frisst Aschehäufchen und Fäulnis
         const P = PROP.pyre;
-        scorch(g, o.x, hw, dt);
+        scorch(g, o.x, hw, dt, 'pyre');                            // wer darin verbrennt: Umgebungs-Kill „VERBRANNT“
         for (const e of g.enemies) {
           if (e.dead || e.ghost || e.y < GROUND_Y - 30 || !over(e.x, e.w * 0.5)) continue;
           if (e.hex) e.hex = null;                                  // das Fluchmal verbrennt
@@ -613,9 +623,9 @@ function updateProps(g, dt) {
         for (const a of g.ashes) if (!a.dead && Math.abs(a.x - o.x) < hw) { a.dead = true; fxBurst(g, a.x, GROUND_Y - 6, { n: 10, jx: 8, colors: ['#ffb35a', '#ff7a2a', '#3a3438'], angle: -Math.PI / 2, spread: 0.6, speed: [40, 120], life: [0.3, 0.6], grav: -60, add: true, ground: false }); }
         if (!p.dead && p.onGround && over(p.x, p.w * 0.5)) afflict(g, 'fire', P.burn[0], P.burn[1]);
         if (p.blight && !p.dead && Math.abs(p.x - o.x) < P.cleanse + hw) {
-          p.blight.burn = (p.blight.burn || 0) + dt;
+          p.blight.burn = (p.blight.burn || 0) + dt; p.blight.pyreAt = g.time;
           if (p.blight.burn >= BLIGHT.pyre) { p.blight = null; fxText(g, p.x, p.y - 120, tr('fx.blightBurned'), '#ffcf6a', 14, 0.9); Sfx.burn(); }
-        }
+        } else if (p.blight && g.time - (p.blight.pyreAt || 0) > 0.2) p.blight.burn = 0;   // wer weggeht, fängt von vorn an
         if (Math.random() < dt * 30) fxBurst(g, o.x + rand(-hw * 0.6, hw * 0.6), GROUND_Y - rand(10, 50), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [40, 120], life: [0.3, 0.7], size: [1.5, 3], grav: -60, add: true, ground: false });
         break;
       }

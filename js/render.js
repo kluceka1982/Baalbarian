@@ -189,7 +189,7 @@ const Render = (() => {
   // damit sie dem Barbaren überallhin folgen kann); erst beim ersten Nebel gebacken
   const FOG_SIGHT = 170;
   // Baals Traum: Farbe der fremden Seele je Herkunftsreich (Schimmer und Rune)
-  const SOUL_COL = { ruins: '#ff5a4a', forest: '#7ad05a', swamp: '#5ad0b0', cave: '#e0a84a', graveyard: '#9affc0', blight: '#c8d040', shore: '#7ac8ff', field: '#d06a4a', pass: '#c8eaff', desert: '#e0b070', lair: '#ffc83a', spire: '#c08aff', hell: '#ff8a2a' };
+  const SOUL_COL = { ruins: '#ff5a4a', forest: '#7ad05a', swamp: '#5ad0b0', cave: '#e0a84a', graveyard: '#9affc0', blight: '#8aa030', shore: '#5ab0ff', field: '#d06a4a', pass: '#e8f8ff', desert: '#f0e0b0', lair: '#ffe23a', spire: '#e070ff', hell: '#ff8a2a' };
   // Sandsturm, Schneesturm (js/traits.js stormOn): enge Sicht, weiter als im Nebel; Blendung (Sonnenlegionär): enger Kreis mit hellem Rand
   const STORM_SIGHT = 240, GLARE_SIGHT = 120;
   const stormLayers = {};
@@ -381,26 +381,51 @@ const Render = (() => {
     return (portraits[id] = P.cv);
   }
 
-  // Portal-Plakette: Bildnis des Bosses als schwarze Silhouette mit Rand in der Reichsfarbe (~44 px hoch)
+  // Silhouette eines Bossbildnisses in w × h: schwarz, 1 px Rand in der Reichsfarbe, und wo das Bildnis in seiner
+  // oberen Hälfte am hellsten glüht (Augen, Seelenlicht), glimmen ein paar Pixel in der Reichsfarbe
+  function inkSilhouette(id, P, w, h) {
+    const col = BIOME[id].light.spark.colors[0];
+    const ink = mkCanvas(w, h, true);
+    ink.c.drawImage(P, 0, 0, w, h);
+    // im vollen Bildnis suchen (beim Verkleinern fielen die wenigen Augenpixel sonst heraus), dann übertragen;
+    // bevorzugt in der oberen Hälfte – glüht dort nichts (Ignareth, Dünenschlund), dann das hellste Glühen im ganzen Bild
+    const W0 = P.width, H0 = P.height, top = Math.max(1, Math.ceil(H0 * 0.55));
+    const full = mkCanvas(W0, H0, true);
+    full.c.drawImage(P, 0, 0);
+    const d = full.c.getImageData(0, 0, W0, H0).data, seen = new Set(), eyes = [];
+    for (let j = 0; j < W0 * H0; j++) {
+      const i = j * 4;
+      if (d[i + 3] < 200) continue;
+      const hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]);
+      if (hi < 150 || (hi - lo < 60 && lo < 200)) continue;
+      const y0 = (j / W0) | 0, x = Math.min(w - 1, Math.floor((j % W0) * w / W0)), y = Math.min(h - 1, Math.floor(y0 * h / H0));
+      eyes.push([hi + (hi - lo) + (y0 < top ? 1000 : 0), x, y]);
+    }
+    eyes.sort((a, b) => b[0] - a[0]);
+    const spots = eyes.filter(([, x, y]) => { const key = x + ',' + y; if (seen.has(key)) return false; seen.add(key); return true; });
+    ink.c.globalCompositeOperation = 'source-in';
+    ink.c.fillStyle = '#08040c';
+    ink.c.fillRect(0, 0, w, h);
+    ink.c.globalCompositeOperation = 'source-over';
+    ink.c.fillStyle = col;
+    for (const [, x, y] of spots.slice(0, clamp(Math.round(w * h * 0.004), 2, 8))) ink.c.fillRect(x, y, 1, 1);
+    const S = mkCanvas(w + 2, h + 2, true);
+    for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) S.c.drawImage(P, dx, dy, w, h);
+    S.c.globalCompositeOperation = 'source-in';
+    S.c.fillStyle = col;
+    S.c.fillRect(0, 0, w + 2, h + 2);
+    S.c.globalCompositeOperation = 'source-over';
+    S.c.drawImage(ink.cv, 1, 1);
+    return S.cv;
+  }
+
+  // Portal-Plakette: Bildnis des Bosses als schwarze Silhouette mit glühenden Augen (~44 px hoch)
   const silhouettes = {};
   function bossSilhouette(id) {
     if (silhouettes[id]) return silhouettes[id];
     const P = bossPortrait(id);
     const k = Math.min(44 / P.height, 72 / P.width);
-    const w = Math.max(1, Math.round(P.width * k)), h = Math.max(1, Math.round(P.height * k));
-    const ink = mkCanvas(w, h, true);
-    ink.c.drawImage(P, 0, 0, w, h);
-    ink.c.globalCompositeOperation = 'source-in';
-    ink.c.fillStyle = '#08040c';
-    ink.c.fillRect(0, 0, w, h);
-    const S = mkCanvas(w + 2, h + 2, true);
-    for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) S.c.drawImage(P, dx, dy, w, h);
-    S.c.globalCompositeOperation = 'source-in';
-    S.c.fillStyle = BIOME[id].light.spark.colors[0];
-    S.c.fillRect(0, 0, w + 2, h + 2);
-    S.c.globalCompositeOperation = 'source-over';
-    S.c.drawImage(ink.cv, 1, 1);
-    return (silhouettes[id] = S.cv);
+    return (silhouettes[id] = inkSilhouette(id, P, Math.max(1, Math.round(P.width * k)), Math.max(1, Math.round(P.height * k))));
   }
 
   // Plakette über einem Tor: Reichsname (höchstens zwei Zeilen, festes Raster), darunter die Boss-Silhouette
@@ -422,19 +447,14 @@ const Render = (() => {
     return base - (lines.length - 1) * PLAQUE.line - 20;   // Höhe für die Aufforderung darüber
   }
 
-  // nie bekämpfter Boss (Statistik): Bildnis grob verpixelt und fast schwarz verschleiert
+  // nie bekämpfter Boss (Statistik): dieselbe Silhouette wie auf der Portal-Plakette, grob verpixelt
   const veiled = {};
   function bossPortraitVeiled(id) {
     if (veiled[id]) return veiled[id];
-    const P = bossPortrait(id), w = P.width, h = P.height, f = 10;
-    const sm = mkCanvas(Math.max(1, Math.ceil(w / f)), Math.max(1, Math.ceil(h / f)));
-    sm.c.imageSmoothingEnabled = true;                 // Farben je Block mitteln
-    sm.c.drawImage(P, 0, 0, sm.cv.width, sm.cv.height);
-    const V = mkCanvas(w, h);
-    V.c.drawImage(sm.cv, 0, 0, w, h);                  // grobe Blöcke (Glättung aus)
-    V.c.globalCompositeOperation = 'source-atop';
-    V.c.fillStyle = 'rgba(22,10,30,0.72)';
-    V.c.fillRect(0, 0, w, h);
+    const P = bossPortrait(id), w = P.width, h = P.height, f = 3;
+    const S = inkSilhouette(id, P, Math.max(1, Math.ceil(w / f)), Math.max(1, Math.ceil(h / f)));
+    const V = mkCanvas(S.width * f, S.height * f);
+    V.c.drawImage(S, 0, 0, V.cv.width, V.cv.height);   // grobe Blöcke (Glättung aus)
     return (veiled[id] = V.cv);
   }
 
@@ -835,7 +855,7 @@ const Render = (() => {
     for (const po of g.portals) {
       const q = po.t / po.dur;
       const a = Math.sin(Math.min(1, q) * Math.PI);
-      const hh = po.h * 0.75 + 24, cy = GROUND_Y - hh / 2 - 2;
+      const hh = po.h * 0.75 + 24, cy = GROUND_Y - (po.air || 0) - hh / 2 - 2;   // air: Portal in der Luft (Harpyie im Hinterhalt)
       glow(c, po.dark ? L.darkPortal : L.portal, po.x, cy, 88, 88 * hh / 60, a);
       c.save();
       c.globalAlpha = stepA(0.8 * a);
@@ -921,6 +941,7 @@ const Render = (() => {
   function gateScale(gt) {
     if (gt.state === 'open') return Math.ceil(easeOut(clamp(gt.t / 1.0, 0, 1)) * 6) / 6;
     if (gt.state === 'enter') return 1 + Math.ceil(clamp(gt.t / 0.7, 0, 1) * 4) / 16;
+    if (gt.state === 'close') return Math.ceil((1 - easeOut(clamp(gt.t / 0.3, 0, 1))) * 6) / 6;   // Knochenwürfel: schließt sich
     return 1;
   }
 
@@ -3809,18 +3830,6 @@ const Render = (() => {
       fill(c, x + 2, y + 4, 2, 2, R); fill(c, x + 16, y + 4, 2, 2, R); fill(c, x + 2, y + 8, 2, 2, R); fill(c, x + 16, y + 8, 2, 2, R);
       fill(c, x + 8, y + 4, 4, 6, '#ffd34a');
     }
-  }
-
-  // Zeilen eines umbrochenen Textes (ohne zu zeichnen)
-  function wrapLines(c, str, maxW, scale) {
-    const out = [];
-    let line = '';
-    for (const wd of str.split(' ')) {
-      const test = line ? line + ' ' + wd : wd;
-      if (measure(c, test, scale) > maxW && line) { out.push(line); line = wd; } else line = test;
-    }
-    if (line) out.push(line);
-    return out;
   }
 
   // Lage der Welle fürs Pausemenü: Omen, Formation, Affixe der Champions im Feld (mit Anzahl)

@@ -30,6 +30,8 @@ function playerAttack(g, p, a) {
     const tt = trait(e);
     // Schwarzgoblin springt davon – dem zweiten Schnitt der Doppelkralle (Rhazka) entkommt er nicht mehr
     if (tt && tt.evade && !(a.cut > 0) && tt.evade(e, g, a.type)) continue;
+    // Körperlos (Geisterritter): der Hieb gleitet durch Schild und Leib – kein Treffer, keine Wut, keine Klingenkette
+    if (tt && tt.intangible && tt.intangible(e, g, a.type)) { hitEnemy(g, e, 0, 0, dir, a.type, 0); continue; }
 
     // Schattenbarbar (js/shadow.js): sein Block hält den Hieb ab, ein Tritt bricht ihn
     const pr = e.duelist ? e.parry(g, p, a) : null;
@@ -55,6 +57,7 @@ function playerAttack(g, p, a) {
         if (tt.onShield && !a.shielded.has(e)) tt.onShield(e, g, a.type);
         a.shielded.add(e);
         if (a.type === 'slash' && p.perk('curse')) hexMark(g, e, dir);   // das Fluchmal sickert auch durch den Eisschild
+        if (a.type === 'slash' && p.perk('bleed')) bleedOn(g, e);       // die Krallen finden die Fugen: Blutung trifft durch
         continue;
       }
       const cleaved = a.type === 'slash' && !a.riposte && cleaveCount(g, e, p);   // Schildspalter (Grakhul)
@@ -348,7 +351,7 @@ function bleedTick(g, e, dt) {
 // (part.key), sonst ihr Index in b.parts() – die Liste ändert sich mitten im Kampf (Hydraköpfe, Särge, Lanze, Fäuste)
 const bossPartKey = (part, i) => (part.key !== undefined ? part.key : i);
 function bossBleedOn(g, b, part) {
-  if (!g.player.perk('bleed') || !b || b.dead) return;
+  if (!g.player.perk('bleed') || !b || b.dead || part.noBleed) return;
   const i = b.parts().indexOf(part);
   if (i < 0) return;
   const key = bossPartKey(part, i);
@@ -444,7 +447,9 @@ function whirlHit(g, p) {
       if ((hitN.get(e) || 0) >= DRILL.perFoe) continue;
       hitN.set(e, (hitN.get(e) || 0) + 1);
     }
-    if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 1.5);
+    // Schildwall der Geisterlegionäre: Klingensturm, Mühlenrunden, Seelensog und Reißwirbel trennen ihn nicht
+    // (erst der Endschlag der Schlachtmühle, ein Erdspalter, Riposte oder Schildspalter) – der Treffer selbst sitzt
+    if (e.T.shield && !(e.walled && !e.walled.dead)) e.shieldBroken = Math.max(e.shieldBroken, 1.5);
     hitEnemy(g, e, p.whirlDmg, W.kb, dx >= 0 ? 1 : -1, 'whirl', 0.35);
     // Seelensog (Vesh'kar): zieht den Getroffenen bis an seinen Rand heran – Rückstoß klingt mit 8/s ab
     if (W.pull && !e.dead && !e.bounty && !e.duelist) {
@@ -480,7 +485,7 @@ function drillStep(g, p, w) {
     if (e.state === 'charge' || (e.T.shield && e.shieldUp(p))) why = 'foe';
   }
   const box = { x: d > 0 ? p.x : p.x - p.w / 2 - 30, y: p.y - 80, w: p.w / 2 + 30, h: 80 };
-  if (!why && g.props.some((o) => !o.dead && ((o.id === 'column' && o.state === 'stand') || o.id === 'catapult' || o.id === 'mirror') && Math.abs(o.x - front) < propW(o) / 2 + 4)) why = 'column';   // Säule, Katapult, Runenspiegel
+  if (!why && g.props.some((o) => !o.dead && ((o.id === 'column' && o.state === 'stand') || o.id === 'catapult' || o.id === 'mirror' || o.id === 'bell') && Math.abs(o.x - front) < propW(o) / 2 + 4)) why = 'column';   // Säule, Katapult, Runenspiegel, Glockenstuhl (läutet dabei)
   if (!why && barrierAt(g, front)) why = 'column';   // Barrikade des Pestbüttels
   // Boss-Zonen: Stein (clang) und Vharogs Knochenschild von vorn (wall) halten den Bohrer auf
   if (!why && g.boss && g.boss.mode === 'fight') {
@@ -550,7 +555,17 @@ function smashImpact(g, p) {
     n++;
   }
   // Erdriss: die Welle trifft Boss-Zonen auf ihrer ganzen Länge
-  const reach = S.rift ? Math.max(rad, S.rift.reach * p.mods.smashRadius) : rad;
+  let reach = S.rift ? Math.max(rad, S.rift.reach * p.mods.smashRadius) : rad;
+  // über eine Eisfläche läuft die Schockwelle doppelt so weit: jede Eisstrecke in Reichweite zählt noch einmal
+  if (S.rift && g.props.length) {
+    let more = 0;
+    for (const o of g.props) {
+      if (o.dead || o.id !== 'ice') continue;
+      const hw = PROP.ice.w / 2, lo = Math.max(o.x - hw, p.x - reach), hi = Math.min(o.x + hw, p.x + reach);
+      if (hi > lo) more = Math.max(more, hi - lo);
+    }
+    reach += more;
+  }
   if (g.boss && bossSmash(g, p, reach)) { p.gainEnergy(SMASH.energy); n++; }
   if (S.rift) {
     g.hazards.push({ kind: 'rift', x: p.x, t: 0, front: rad, reach, speed: S.rift.speed, stun: S.rift.stun, hit, dmg: p.smashDmg });
