@@ -301,7 +301,7 @@ const Sfx = (() => {
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.035, L: 3 },
       { i: 'anvil', p: '..x.............|..........x.....', v: 0.03, L: 4 },
     ] },
-    /* ---- Zerbrochene Reiche (v0.9.1) ---- */
+    /* ---- Zerbrochene Reiche (v0.7.3) ---- */
     // Krähenfriedhof: h-harmonisch Moll, Orgelbordun, verstimmte Spieluhr, gemurmelter Grabgesang, ab der vierten Welle eine ferne Glocke
     graveyard: { bpm: 66, div: 4, root: 61.74, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
       { i: 'organ', p: '0...............', v: 0.05, len: 16, rel: 1, chord: [0, 4] },
@@ -320,7 +320,7 @@ const Sfx = (() => {
       { i: 'trem', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 1], o: 1, L: 3 },
       { i: 'kick', p: 'x...............', v: 0.3, L: 4 },
     ] },
-    /* ---- Zerbrochene Reiche (v0.9.3) ---- */
+    /* ---- Zerbrochene Reiche (v0.7.5) ---- */
     // Wrackküste: e-dorisch im wiegenden Sechsachtel, Brandung als Fläche, Ruderschlag-Trommel, Nebelhorn,
     // ein Shanty in Moll, der mit jeder Welle eine Stimme mehr bekommt
     shore: { bpm: 74, div: 3, root: 82.41, scale: 'dorian', prog: [0, 6, 3, 4], parts: [
@@ -341,7 +341,7 @@ const Sfx = (() => {
       { i: 'taiko', p: 'x...........x...', v: 0.45, L: 4 },
       { i: 'tom', p: '....o.......o.o.', v: 0.2, L: 4 },
     ] },
-    /* ---- Zerbrochene Reiche (v0.9.5) ---- */
+    /* ---- Zerbrochene Reiche (v0.7.7) ---- */
     // Frostpass: d-Moll, Alphornbordun, Kehlgesang, klirrendes Glockenspiel, Windheulen; ab der dritten Welle eine Kriegstrommel
     pass: { bpm: 68, div: 4, root: 73.42, scale: 'minor', prog: [0, 3, 5, 4], parts: [
       { i: 'surf', p: 'x...............|.......x........', v: 0.12 },
@@ -362,7 +362,7 @@ const Sfx = (() => {
       { i: 'taiko', p: 'x.......x...x...', v: 0.38, L: 3 },
       { i: 'pluck', p: '0..1..0.2..1..0.', v: 0.035, rel: 1, o: 2, L: 4 },
     ] },
-    /* ---- Zerbrochene Reiche (v0.9.6) ---- */
+    /* ---- Zerbrochene Reiche (v0.7.8) ---- */
     // Drachenhort: e-harmonisch Moll, tiefe Blechbläser, Paukenwirbel; der Atem-Bordun (der schlafende Drache) schwillt je Welle an
     lair: { bpm: 72, div: 4, root: 82.41, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
       { i: 'sub', p: '0...............', v: 0.05, len: 16, rel: 1, o: -1 },
@@ -1210,7 +1210,7 @@ const Sfx = (() => {
       tone({ f: 190, f2: 55, dur: 0.2, vol: 0.14 });
       noise({ ft: 'lowpass', f: 800, f2: 180, dur: 0.22, vol: 0.16 });
     },
-    /* --- Wrackküste und Feld der Gefallenen (v0.9.3) --- */
+    /* --- Wrackküste und Feld der Gefallenen (v0.7.5) --- */
     // Kette klirrt: rasselnde Glieder
     chain() {
       for (let i = 0; i < 5; i++) {
@@ -1261,7 +1261,7 @@ const Sfx = (() => {
         noise({ ft: 'lowpass', f: 900, dur: 0.05, vol: 0.12, delay: i * 0.11 + (i % 2) * 0.03 });
       }
     },
-    /* --- Frostpass und Knochenwüste (v0.9.5) --- */
+    /* --- Frostpass und Knochenwüste (v0.7.7) --- */
     // Frost-Stapel: helles Klirren
     frost() {
       tone({ type: 'triangle', f: 1800, f2: 2400, dur: 0.12, vol: 0.05 });
@@ -1330,7 +1330,7 @@ const Sfx = (() => {
       for (let i = 0; i < 5; i++) noise({ ft: 'highpass', f: 2000 + i * 300, dur: 0.05, vol: 0.08, delay: i * 0.03 });
       tone({ type: 'square', f: 300, f2: 180, dur: 0.1, vol: 0.06, lp: 1200 });
     },
-    /* --- Drachenhort und Sternenturm (v0.9.6) --- */
+    /* --- Drachenhort und Sternenturm (v0.7.8) --- */
     // Münzen fliegen zum Drakling
     goldSteal() {
       for (let i = 0; i < 5; i++) tone({ type: 'triangle', f: 1600 - i * 140, dur: 0.05, vol: 0.05, delay: i * 0.04 });

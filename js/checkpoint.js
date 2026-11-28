@@ -63,7 +63,7 @@ const Checkpoint = {
     if (ng > NG_MAX) return null;
     const realms = validRealms(s.realms) ? s.realms.slice() : RUN_ORDER.slice();
     let visited = validVisited(s.visited), visitSeq = Math.floor(num(s.visitSeq, 0, 0));
-    // ältere Runensteine (vor v0.9.0) kennen kein visited: die Reiche des alten Pfads bis zur aktuellen Welle gelten als besucht
+    // ältere Runensteine (vor v0.7.2) kennen kein visited: die Reiche des alten Pfads bis zur aktuellen Welle gelten als besucht
     if (!s.visited || typeof s.visited !== 'object') {
       const wave = clamp(Math.floor(num(s.wave, 0, 0)), 0, LAST_WAVE), upto = clamp(Math.ceil(Math.max(1, wave) / 5) - 1, 0, realms.length - 1);
       visited = {}; visitSeq = 0;
@@ -77,7 +77,7 @@ const Checkpoint = {
       runId: s.runId, runName: typeof s.runName === 'string' ? Scores.sanitizeName(s.runName) : null, runTime: num(s.runTime, 0, 0),
       bossesSlain: Array.isArray(s.bossesSlain)
         ? s.bossesSlain.filter((b) => b && BOSS_IDS.includes(b.id)).map((b) => ({ id: b.id, time: num(b.time, 0, 0) })) : [],
-      // Bossparade des ganzen Laufs (ab v0.9.7); älterer Runenstein: die Bosse dieses Durchgangs
+      // Bossparade des ganzen Laufs (ab v0.7.9); älterer Runenstein: die Bosse dieses Durchgangs
       runBosses: Array.isArray(s.runBosses)
         ? s.runBosses.filter((b) => b && BOSS_IDS.includes(b.id)).map((b) => ({ id: b.id, time: num(b.time, 0, 0), ng: clamp(Math.floor(num(b.ng, 0, 0)), 0, ng) }))
         : Array.isArray(s.bossesSlain) ? s.bossesSlain.filter((b) => b && BOSS_IDS.includes(b.id)).map((b) => ({ id: b.id, time: num(b.time, 0, 0), ng })) : [],

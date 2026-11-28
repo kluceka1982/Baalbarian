@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.7**
+Aktuelle Version: **v0.7.9**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -137,7 +137,7 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 | Portal | Der Drachenhort | Drakling | Schuppenritter | Wyrmpriesterin | Hortgolem |
 | Portal | Der Sternenturm | Leerenpirscher | Runenwächter | Sternenseher | Leerenkoloss |
 
-Die **Zerbrochenen Reiche** (seit v0.9.1) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (vernagelte Fachwerkhäuser mit Pestkreuzen, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.9.3 die **Wrackküste** (schwarzer Kiesstrand, ein gestrandetes Kriegsschiff, ein erloschener Leuchtturm, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (blutroter Abendhimmel, zerbrochene Belagerungstürme, Speerwälder und zerfetzte Banner, Pechfackeln auf Lanzen, Marschtrommel und Fanfare); seit v0.9.5 der **Frostpass** (steile Felswände, verschneite Tannen, ein verfallener Grenzturm mit zerrissenem Banner, eine Hängebrücke im Sturm, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.9.6 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, ein Drachenschädel als Torbogen – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (die zerborstene Sternwarte eines Hexenmeisters über dem Abgrund, schwebende Brocken, fremde Sternbilder, violette Risse in der Luft, schwebende Kristalle, Glasharmonika und Uhrenticken).
+Die **Zerbrochenen Reiche** (seit v0.7.3) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (vernagelte Fachwerkhäuser mit Pestkreuzen, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.7.5 die **Wrackküste** (schwarzer Kiesstrand, ein gestrandetes Kriegsschiff, ein erloschener Leuchtturm, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (blutroter Abendhimmel, zerbrochene Belagerungstürme, Speerwälder und zerfetzte Banner, Pechfackeln auf Lanzen, Marschtrommel und Fanfare); seit v0.7.7 der **Frostpass** (steile Felswände, verschneite Tannen, ein verfallener Grenzturm mit zerrissenem Banner, eine Hängebrücke im Sturm, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.7.8 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, ein Drachenschädel als Torbogen – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (die zerborstene Sternwarte eines Hexenmeisters über dem Abgrund, schwebende Brocken, fremde Sternbilder, violette Risse in der Luft, schwebende Kristalle, Glasharmonika und Uhrenticken).
 
 **Portalwahl:** Die Blutruinen stehen immer am Anfang, das Höllengemäuer immer am Ende – den Weg dazwischen wählst du (die Tabelle zeigt die gewohnte Folge). Nach dem Boss der Ruinen öffnen sich neben dem Händler **zwei Tore**. Jedes zeigt die Kulisse seines Reichs, darüber schwebt eine Plakette mit dem Reichsnamen und der Silhouette seines Bosses. Durch welches du schreitest, dieses Reich kommt als nächstes; nach dessen Boss wählst du zwischen den beiden übrigen, nach dem dritten bleibt ein Tor. Kein Reich kommt in einem Durchgang zweimal.
 - **Neues zuerst:** Die Tore zeigen bevorzugt Reiche, die dein Lauf noch nicht betreten hat – über alle NG+-Stufen hinweg –, danach die am längsten nicht gesehenen.
@@ -236,11 +236,11 @@ Gift und Brand zehren ein paar Sekunden an deinem Leben. **Fäulnis** (Pestdorf)
 
 Alle übrigen Eigenheiten werden **verschärft**: der Werwolf setzt zweimal nach, der Geweihjäger kontert auch einen Tritt von vorn (etwas später), jeder Schuss der Riesenspinne ist ein Netz (1,5 s), der Moderhüne schickt zwei Wurzelwellen, die Moorleiche taucht nach einem Fehlgriff sofort wieder ab, der Echsenkrieger fegt jeden zweiten Angriff, die Giftlache der Sumpfhexe ist größer und bleibt 4 s, der Moortroll heilt schon nach 1,5 s, der Schwarzgoblin weicht öfter aus und kontert nach der Landung, der Schildstoß der Ork-Schildwache wirft weiter zurück und lässt dich auch durch den Block kurz taumeln, der Goblin-Speerwerfer wirft zwei Bomben, der Kriegsschrei hält 7 s bei kürzerem Brüllen, der Feuertod reißt einen größeren Kreis und entzündet Aschehäufchen, der brennende Schild brennt länger, der Flammenbeschwörer ruft zwei Feuersäulen, und der Gehörnte Schlächter dreht nach dem Ansturm um und stürmt ein zweites Mal.
 
-In den Reichen von v0.9.5: Die Harpyie stürzt zweimal hintereinander, wer gegen den festgefrorenen Schild schlägt, bekommt Frost, die Raureif-Fläche ist 160 px breit, der Frostoger rollt zwei Bälle, der Sandkriecher gräbt sich nach einem Fehlgriff sofort wieder ein, die Blendung hält 1,6 s, es kommen zwei Staubteufel, und der Knochenkoloss setzt sich nach 2 s und ein zweites Mal zusammen.
+In den Reichen von v0.7.7: Die Harpyie stürzt zweimal hintereinander, wer gegen den festgefrorenen Schild schlägt, bekommt Frost, die Raureif-Fläche ist 160 px breit, der Frostoger rollt zwei Bälle, der Sandkriecher gräbt sich nach einem Fehlgriff sofort wieder ein, die Blendung hält 1,6 s, es kommen zwei Staubteufel, und der Knochenkoloss setzt sich nach 2 s und ein zweites Mal zusammen.
 
-In den Reichen von v0.9.6: Der Drakling stiehlt 8 % (höchstens 100) und flieht schneller, der Schuppenritter ruft zwei Feuerbänder und ein zweites Mal bei 25 %, die Wyrmpriesterin segnet zwei Verbündete zugleich, der Hortgolem heilt 3 % je Münze und zieht Münzen aus 60 px an, der Leerenpirscher blinzelt zweimal (einmal als Finte), der Runenwächter entlädt schon nach zwei Hieben, die Schwerkraftkugel zieht aus 300 px, und der Zeitbann misst 240 px.
+In den Reichen von v0.7.8: Der Drakling stiehlt 8 % (höchstens 100) und flieht schneller, der Schuppenritter ruft zwei Feuerbänder und ein zweites Mal bei 25 %, die Wyrmpriesterin segnet zwei Verbündete zugleich, der Hortgolem heilt 3 % je Münze und zieht Münzen aus 60 px an, der Leerenpirscher blinzelt zweimal (einmal als Finte), der Runenwächter entlädt schon nach zwei Hieben, die Schwerkraftkugel zieht aus 300 px, und der Zeitbann misst 240 px.
 
-In den Reichen von v0.9.3: Die Schlickkrabbe bleibt 1,5 s im Panzer und kontert danach mit der Schere, der Lukendeckel fliegt bis zur Wand und prallt zurück, jede Harpune zieht und nach dem Heranziehen folgt ein Stoß, der Seepockenhüne schleudert dich nach dem Griff dorthin, wo die meisten Gegner stehen, der Berserker stürmt 2 s und schneller, bis zu drei Legionäre bilden einen Wall (120 px Reichweite), das Pfeilband ist 240 px breit, und das Kadaverross tritt zweimal aus.
+In den Reichen von v0.7.5: Die Schlickkrabbe bleibt 1,5 s im Panzer und kontert danach mit der Schere, der Lukendeckel fliegt bis zur Wand und prallt zurück, jede Harpune zieht und nach dem Heranziehen folgt ein Stoß, der Seepockenhüne schleudert dich nach dem Griff dorthin, wo die meisten Gegner stehen, der Berserker stürmt 2 s und schneller, bis zu drei Legionäre bilden einen Wall (120 px Reichweite), das Pfeilband ist 240 px breit, und das Kadaverross tritt zweimal aus.
 
 ## Bosse
 
@@ -572,9 +572,9 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 ## Versionsverlauf
 
-Die Versionen sind nachträglich zweimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.6.0, v0.7 und v0.8 → v0.6.1, v0.9 und v1.0 → v0.6.2, v1.1 bis v1.3 → v0.6.3, v1.4 → v0.6.4.
+Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
-### v0.9.7 – Shattered Realms: Das Buch der dreizehn Reiche
+### v0.7.9 – Shattered Realms: Das Buch der dreizehn Reiche
 
 Abschluss der Zerbrochenen Reiche: Buch der Gefallenen, Ruhmeshalle und Abspann kennen jetzt alle dreizehn Reiche.
 - **Buch der Gefallenen:** Bestiarium (52 Gegner) und Bosse (13) zum Blättern auf drei Seiten – die alten Reiche, dann je vier Zerbrochene; **↑/↓** oder ◀ ▶. Schicksal mit Toden je Reich in engeren Zeilen und dem **häufigsten Pfad**.
@@ -582,7 +582,7 @@ Abschluss der Zerbrochenen Reiche: Buch der Gefallenen, Ruhmeshalle und Abspann 
 - **Ruhmeshalle mit Pfad:** drei Farbtupfer je Eintrag, die Reichsnamen unter dem Mauszeiger. Exportformat `version: 3`; ältere Dateien ohne Pfad lassen sich weiter importieren.
 - **Abspann:** Die Bossparade zeigt alle Bosse des Laufs über alle NG+-Stufen, je Durchlauf mit Zwischenzeile (auch nach dem Fortsetzen am Runenstein).
 
-### v0.9.6 – Shattered Realms: Gold und Sterne
+### v0.7.8 – Shattered Realms: Gold und Sterne
 
 Zwei weitere Zerbrochene Reiche öffnen sich hinter den Toren – damit stehen neun der elf mittleren Reiche zur Wahl.
 - **Der Drachenhort:** Drakling (Hortdieb – stiehlt Gold und flieht zum Rand), Schuppenritter (Drachenruf), Wyrmpriesterin (Schuppensegen – ein Tritt bricht ihn) und Hortgolem (heilt sich an liegenden Münzen). Kulisse mit Goldbergen und Drachenschädel, tiefe Blechbläser.
@@ -592,7 +592,7 @@ Zwei weitere Zerbrochene Reiche öffnen sich hinter den Toren – damit stehen n
 - **Objekte und Zwischenfälle:** Drachenei (Gold und Wut, sonst schlüpft ein Drakling) und Runenspiegel (wirft Geschosse zurück), Drachenschatten und Zeitriss; im Goldrausch stehlen Draklinge auch liegendes Gold, im Blutmond gibt es keinen Zeitriss.
 - Testparameter `?boss=lair`, `?boss=spire`, `?prop=egg`, `?prop=mirror`, `?incident=wyrmshadow`, `?incident=timerift`; vier neue Musikthemen samt WAV-Export.
 
-### v0.9.5 – Shattered Realms: Eis und Sand
+### v0.7.7 – Shattered Realms: Eis und Sand
 
 Zwei weitere Zerbrochene Reiche öffnen sich hinter den Toren, mit ihren Herren als große Sprite-Bosse.
 - **Der Frostpass:** Gipfelharpyie (der erste Fluggegner – Sturzflug, in der Luft nur per Sprunghieb zu treffen), Frostwächter (friert seinen Schild fest – in den Rücken springen), Eisschamane (Frost und Raureif) und Frostoger (Schneewalze). Kulisse mit Grenzturm, Hängebrücke und Schneetreiben, Alphorn und Kehlgesang.
@@ -603,7 +603,7 @@ Zwei weitere Zerbrochene Reiche öffnen sich hinter den Toren, mit ihren Herren 
 - **Objekte und Zwischenfälle:** Eisfläche (schlittern, taut zum Tümpel) und Knochenhügel (Splitterfächer), Lawine und Sandsturm; im Frostpass löst ein Erdbeben Lawinenbrocken, in der Wüste schüttelt es die Sandkriecher heraus, und die Hatz bleibt dort aus.
 - Testparameter `?boss=pass`, `?boss=desert`, `?prop=ice`, `?prop=bones`, `?incident=avalanche`, `?incident=sandstorm`; vier neue Musikthemen samt WAV-Export.
 
-### v0.9.4 – Shattered Realms: Die Taktik zählt
+### v0.7.6 – Shattered Realms: Die Taktik zählt
 
 Alle Bosse geprüft: Wer nur drauflos hackt, kämpft jetzt lange – die Taktik ist der Weg.
 - **Zähe Bosse:** Azhuls Leib (×0,45), Draugmar (×0,3, außer verhakt oder pariert), Valdrek im Sattel (×0,25) und zu Fuß bei stehendem Banner (×0,4), Baals versiegeltes Herz (×0,25, gesunken ×1,5) und die Spinnenkönigin am Boden (×0,15). Ein kurzer Hinweis zeigt, dass der Hieb kaum durchdringt.
@@ -611,7 +611,7 @@ Alle Bosse geprüft: Wer nur drauflos hackt, kämpft jetzt lange – die Taktik 
 - **Moorhydra:** Ein getroffener oder normal geblockter Biss bietet kein Fenster mehr – nur festgebissen (danebengebissen oder perfekt geblockt).
 - **Behoben:** Azhuls Seele heilte an einer Phasengrenze (50 %, im Albtraum auch 25 %) nicht; die Blutung am Boss traf bei wechselnden Trefferzonen die falsche Stelle; fiel im Albtraum ein Rattenkönig unter die Entfesselungsgrenze, hob der nächste Treffer das Leben wieder an.
 
-### v0.9.3 – Shattered Realms: Brandung und Banner
+### v0.7.5 – Shattered Realms: Brandung und Banner
 
 Zwei weitere Zerbrochene Reiche öffnen sich hinter den Toren – mit ihren Herren gleich in großer Sprite-Gestalt.
 - **Die Wrackküste:** Schlickkrabbe (igelt sich ein – tritt sie auf den Rücken), Wrackplünderer (wirft seinen Lukendeckel flach über den Boden), Harpunier (reißt dich an der Leine heran) und Seepockenhüne (Würgegriff, Tritt-Hämmern befreit). Kulisse mit Wrack, Leuchtturm und Wetterleuchten, ein Shanty mit Brandung.
@@ -621,7 +621,7 @@ Zwei weitere Zerbrochene Reiche öffnen sich hinter den Toren – mit ihren Herr
 - **Objekte und Zwischenfälle:** Gezeitentümpel (löscht Brand, leitet Blitze) und Verwaistes Katapult, Springflut und Pfeilhagel.
 - **Einbindung:** Echos beider Bosse (Geisterankerschwung, Geisterreiter), Seelen- und Echo-Farben, Affix-Ausschlüsse (Rachsüchtig, Gepanzert), 31 neue Sprite-Bögen samt Wut-Fassungen, vier neue Musikthemen samt WAV-Export.
 
-### v0.9.2 – Shattered Realms: Gruft und Knoten
+### v0.7.4 – Shattered Realms: Gruft und Knoten
 
 Die Herren der ersten beiden Zerbrochenen Reiche bekommen ihre wahre Gestalt.
 - **Azhul, der Gruftkönig**, als eigener Sprite-Bogen: ein Totenkönig von gut 250 Einheiten Höhe unter rostiger Zackenkrone, mit Dornen-Schulterstücken, aufgebrochenem Brustpanzer voller Seelenlicht, zerrissenem Umhang, schartigem Zweihänder und einem Raben auf der Schulter. Seine Seele fliegt als glimmender Schädel.
@@ -630,7 +630,7 @@ Die Herren der ersten beiden Zerbrochenen Reiche bekommen ihre wahre Gestalt.
 - **Wut-Fassung in Phase 2:** Seelenfeuer und Umhangsaum Azhuls glühen weißgrün, Augen und Maskenrisse des Rattenkönigs giftig gelb.
 - **Behoben:** Über der betäubten Spinnenkönigin und Baal kreisen wieder die Sterne.
 
-### v0.9.1 – Shattered Realms: Krähen und Pest
+### v0.7.3 – Shattered Realms: Krähen und Pest
 
 Hinter den Toren warten die ersten beiden Zerbrochenen Reiche – sie passen an jede mittlere Stelle des Wegs.
 - **Der Krähenfriedhof:** Grabhund (Rudelheulen), Geisterritter (körperlos, nur der Tritt macht ihn greifbar), Banshee (Klageschrei raubt Wut, durch den Block) und Totengräber (Gruben, in denen du festhängst und Gegner stecken bleiben). Kulisse mit Kapelle, Mausoleen und Grablaternen, eigenes Thema mit Orgel und Spieluhr.
@@ -641,7 +641,7 @@ Hinter den Toren warten die ersten beiden Zerbrochenen Reiche – sie passen an 
 - **Objekte und Zwischenfälle:** Totenglocke und Scheiterhaufen, Grabbruch und Rattenflut. Nebel heißt auf dem Friedhof Grabnebel, die Seuche hinterlässt im Pestdorf Fäulnislachen, Belagerungen bringen dort doppelte Barrikaden.
 - **Einbindung:** Echos beider Bosse (Geisterhand, Pestwolke), Seelen- und Echo-Farben, Affix-Ausschlüsse (Rachsüchtig, Schattenhaft, Gebieter), Buch der Gefallenen mit enger gesetzten Zeilen für sieben Reiche, 24 neue Sprite-Bögen, vier neue Musikthemen samt WAV-Export.
 
-### v0.9.0 – Shattered Realms: die Portalwahl
+### v0.7.2 – Shattered Realms: die Portalwahl
 
 Der Weg durch Baals Reiche ist nicht mehr vorgezeichnet. Das neue Update „SHATTERED REALMS“ beginnt mit dem Portalsystem – noch mit den drei bekannten mittleren Reichen, bereit für neue.
 - **Zwei Tore nach jedem Boss:** Neben dem Händler stehen zwei Tore mit Vorschau und einer Plakette aus Reichsname und Boss-Silhouette. Das gewählte Reich kommt als nächstes; nach dem zweiten Boss entscheidest du zwischen den beiden übrigen, danach bleibt ein Tor. Die Blutruinen bleiben vorn, das Höllengemäuer hinten, kein Reich kommt doppelt.
@@ -653,7 +653,7 @@ Der Weg durch Baals Reiche ist nicht mehr vorgezeichnet. Das neue Update „SHAT
 - **Runenstein** sichert Weg, Tor-Angebot, Trugportal, Würfel und betretene Reiche; ältere Runensteine laden weiter. Das Pausemenü nennt die Reiche hinter den Toren.
 - Neue Testparameter `?portals=`, `?lie=`, `?visited=`, `?depth=`; `?realms=` gilt in jeder Stufe. Dev-Menü: Trugportal an/aus. Banderole „SHATTERED REALMS UPDATE“, neue Gruppe in der Chronik der Versionen.
 
-### v0.8.1 – Blood & Claw: Rhazka, die Krallenbestie
+### v0.7.1 – Blood & Claw: Rhazka, die Krallenbestie
 
 Die vierte im Bund: eine Grubenkämpferin aus den Schwarzen Stollen, die sich aus den Ketten der Orks gerissen hat.
 - **Rhazka, die Krallenbestie:** wilde Mähne, blaue Kriegsbemalung, zwei Metallklauen an den gesprengten Fesseln. Der **Krallenhieb** schneidet zweimal (2 × 9, 0,34 s, Reichweite 55). Neuer Sprite-Bogen `clawer.png` samt eisblauer Glüh-Variante, eigene Klänge für Krallen, Bohrer, Sturz und Aufspießen, eine hohe, fauchende Stimme.
@@ -663,7 +663,7 @@ Die vierte im Bund: eine Grubenkämpferin aus den Schwarzen Stollen, die sich au
 - Barbarenwahl mit vier Karten (**1–4**), Rhazka im Titelbild, Klauen-Symbol in der Ruhmeshalle, „Rhazkas Krallen“ im Buch der Gefallenen (Aufgespießt, Ausgeblutet). Storybild ohne „Nur einer …“.
 - Feinschliff für Vesh’kar und Rhazka: Der Statusbildschirm zeigt die **Kampfkunst** des Barbaren (Fluchbruch, Blutung, Raserei) und den Krallenhieb als „2 × 9“; der Reißwirbel prallt an Vharogs Knochenschild und am Stein des Blutgötzen ab, im Bodennetz der Spinnenkönigin bohrt er nur halb so weit; mit Glutkrater brennt der Bannkreis, mit Treibsand wird er nie langsamer als 40 %; beim Raubvogelsturz fällt die Säule in Sturzrichtung. Das Dev-Menü wechselt den Barbaren mitten im Lauf.
 
-### v0.8.0 – Blood & Claw: Vesh’kar, der Blutrufer
+### v0.7.0 – Blood & Claw: Vesh’kar, der Blutrufer
 
 Ein dritter Barbar betritt die Arena – kein Fernkämpfer, sondern ein Hexer, der die Horde verflucht und an sich reißt.
 - **Vesh’kar, der Blutrufer:** Widderschädel als Maske, Knochenstab mit Blutkristall; der Hieb reicht am weitesten (90), trifft aber leicht (14). Neuer Sprite-Bogen `hexer.png` samt Glüh-Variante, eigene Klänge für Stab, Fluchmal, Fluchbruch, Seelensog und Blutbann, die tiefste Stimme.
@@ -672,19 +672,19 @@ Ein dritter Barbar betritt die Arena – kein Fernkämpfer, sondern ein Hexer, d
 - **Schatten des Vesh’kar** (Albtraum): Schattenfluch und ein Seelensog, der dich heranreißt; Vesh’kars drittes Mal bricht seinen Block.
 - Barbarenwahl mit drei Karten, Vesh’kar im Titelbild, Stab-Symbol in der Ruhmeshalle, „Vesh’kars Blutmagie“ im Buch der Gefallenen (Flüche zerborsten, Bannkreise gezogen).
 
-### v0.7.9 – Ashes & Dreams: Gedränge
+### v0.6.9 – Ashes & Dreams: Gedränge
 
 - **Gedränge:** Nahkämpfer, die hinter einem Verbündeten feststecken, drängeln nach ihrer Rolle – der Stau in der Ecke löst sich, und auch Schwergewichte kommen nach vorn.
 - **Springer** setzen über den Vordermann hinweg; in der Luft getroffen stürzen sie ab und taumeln eine Sekunde.
 - **Schwergewichte** stoßen Kleinere ohne Schaden beiseite; der Gestoßene taumelt kurz, sein angefangener Hieb bricht ab.
 - **Schildträger** sind eine Wand, an der nur Springer vorbeikommen. Höchstens ein Manöver je Seite alle 6 s (Normal), 3,5 s (Hart) bzw. 2,5 s (Albtraum); nur in den Wellen.
 
-### v0.7.8 – Ashes & Dreams: Die Chronik
+### v0.6.8 – Ashes & Dreams: Die Chronik
 
 - **Chronik der Versionen:** Die Versions-Plakette am Titel-Logo ist anklickbar (Zeiger darüber: goldener Rahmen und Hinweis) und öffnet ein Fenster mit der Versionsgeschichte in Kurzform – nach Updates gruppiert, die jüngsten mit Stichpunkten, ältere je eine Zeile, mit Bildlaufleiste.
 - Im Hauptmenü öffnet auch **N** (Controller: **Ansicht / Create**) die Chronik; die Hinweiszeile nennt die Taste.
 
-### v0.7.7 – Ashes & Dreams: Der Blutgötze erwacht neu
+### v0.6.7 – Ashes & Dreams: Der Blutgötze erwacht neu
 
 Der erste Boss ist kein Steinblock mehr, an dem man nur Schädel zurücktritt.
 - **Siegelbruch:** Jeder zurückgetretene Schädel schlägt einen Riss in sein Brustsiegel. Beim dritten sackt der Götze vornüber, das Siegel klafft glühend auf, und gut 3 Sekunden lang treffen **Hiebe, Wirbel und Erdspalter** voll – bis das Siegel sich wieder schließt.
@@ -693,7 +693,7 @@ Der erste Boss ist kein Steinblock mehr, an dem man nur Schädel zurücktritt.
 - **Blutpilger:** In Phase 2 schreiten immer wieder zwei schildlose Kultisten vom linken Rand zum Götzen. Wer ihn erreicht, kniet nieder und opfert sich – der Götze heilt um 5 % (nie über die Phasengrenze). Ein Treffer unterbricht das Opfer.
 - Neue Posen im Sprite-Generator: vornübergesackter Götze mit aufgebrochenem Siegel, Armhaltungen für die Blutsichel.
 
-### v0.7.6 – Ashes & Dreams: Klinge und Schlächter
+### v0.6.6 – Ashes & Dreams: Klinge und Schlächter
 
 Korvan und Grakhul unterscheiden sich jetzt nicht mehr nur im Hieb.
 - **Korvan, der Duellant:** **Riposte** nach dem perfekten Block (doppelter Schaden, bricht Schilde), **Klingenkette** (jeder dritte treffende Hieb in Folge wird zum Ausfallstich mit mehr Reichweite), **Klingensturm** (5 schnelle Treffer in vollem Lauf) und **Sturzklinge** (kleinerer Erdspalter, schon nach 5 s wieder bereit).
@@ -702,7 +702,7 @@ Korvan und Grakhul unterscheiden sich jetzt nicht mehr nur im Hieb.
 - Barbarenwahl, Steuerungsübersicht und Statusbildschirm zeigen die Eigenheiten; das Buch der Gefallenen zählt Riposten, Ausfallstiche, gespaltene Schilde, weggesteckte Treffer und Erdriss-Treffer.
 - Sturmwirbel gibt jetzt jedem Wirbel einen Treffer mehr (statt fest vier).
 
-### v0.7.5 – Ashes & Dreams: Feinschliff des Zufalls
+### v0.6.5 – Ashes & Dreams: Feinschliff des Zufalls
 
 - **Baals Wette im Albtraum Pflicht:** Ablehnen ist versiegelt, nach 3 s beginnt die Welle.
 - **Formationen sichtbar:** Symbol neben der Wellenzahl; das Pausemenü nennt Omen, Formation und die Affixe der Champions im Feld.
@@ -711,7 +711,7 @@ Korvan und Grakhul unterscheiden sich jetzt nicht mehr nur im Hieb.
 - Ein Zwischenfall, der auf Albdruck oder Zangenschlag wartet, kommt spätestens beim letzten Gegner; das Wellenende wartet auf ihn.
 - Developer-Modus: neuer Reiter „Zufall“ (Zwischenfall, Arena-Objekt, Affix).
 
-### v0.7.4 – Ashes & Dreams: Arena-Objekte
+### v0.6.4 – Ashes & Dreams: Arena-Objekte
 
 - **Arena-Objekte** ab Welle 3, je Welle neu gewürfelt: Wankende Säule (Blutruinen), Dornenhecke (Finsterwald), Treibsand (Totenmoor), Pulverfass (Schwarze Stollen), Lavaspalte (Höllengemäuer); in der Hölle dazu Objekte früherer Reiche.
 - Vor allem Ziele für den Tritt: Säulen umwerfen, Gegner in Hecken und Treibsand treten, Fässer in die Meute rollen. Der Erdspalter wirft Säulen um und lässt Fässer rollen.
@@ -719,7 +719,7 @@ Korvan und Grakhul unterscheiden sich jetzt nicht mehr nur im Hieb.
 - Umgebungs-Kills: +50 % Punkte, eigene Schriftzüge, Statistikzeile „Von der Arena erschlagen“.
 - Testparameter `?prop=`.
 
-### v0.7.3 – Ashes & Dreams: Zwischenfälle und Baals Wette
+### v0.6.3 – Ashes & Dreams: Zwischenfälle und Baals Wette
 
 - **Zwischenfälle:** unangekündigt mitten in der Welle – Verstärkung, Goldgeist, Blutaltar und je Reich Wurzelbruch, Faulgas, Steinschlag, Feuerregen und Lavaflut; Chance je Stufe 20 / 25 / 35 %, eingebunden ins Überraschungs-Budget.
 - **Fünf neue Wellen-Ereignisse:** Seuche, Champions-Nacht, Erdbeben (im Albtraum im Herzschlag), Goldrausch und **Baals Wette** – eine Omen-Wahl vor der Welle: mehr Schaden gegen doppeltes Gold und eine weitere Gabe. Der Beutel wächst auf elf Ereignisse.
@@ -727,14 +727,14 @@ Korvan und Grakhul unterscheiden sich jetzt nicht mehr nur im Hieb.
 - Neue Statistikgruppe „Zufall“: Zwischenfälle, Goldgeister, Wetten.
 - Testparameter `?incident=` und `?event=wager`.
 
-### v0.7.2 – Ashes & Dreams: Champion-Affixe
+### v0.6.2 – Ashes & Dreams: Champion-Affixe
 
 - **Champion-Affixe:** neun zufällige Zusatzregeln für Champions – Vampirisch, Rachsüchtig, Flink, Gepanzert, Beschwörer, Brennend, Schattenhaft, Gebieter, Stachelhaut –, mit eigener Farbe, Namenszeile über dem Lebensbalken und Ausschlüssen je Eigenheit.
 - Normal: ab Welle 6 ein **gezeichneter Champion** je Welle; Hart: ein Affix, jeder vierte Champion zwei; Albtraum: zwei.
 - Lohn je Affix +50 % Gold und +100 Punkte; neue Statistikzeile „Affix-Champions erschlagen“.
 - Testparameter `?affix=`.
 
-### v0.7.1 – Ashes & Dreams: Gewürfelte Wellen
+### v0.6.1 – Ashes & Dreams: Gewürfelte Wellen
 
 - **Ereignisse je Stufe:** Hart und Albtraum werden in Welle 6–20 öfter heimgesucht (zweite bis vierte Welle je 35 % bzw. 50 %, höchstens zwei je Abschnitt), ab Welle 21 zu 50 % bzw. 60 %; Normal bleibt wie bisher.
 - **Doppeltes Omen (Albtraum):** ab Welle 21 zwei verträgliche Ereignisse zugleich, beide Belohnungen.
@@ -743,35 +743,35 @@ Korvan und Grakhul unterscheiden sich jetzt nicht mehr nur im Hieb.
 - Wellen mit einem neuen Gegner bringen nur Ereignisse, die alle Gegner zulassen – jetzt auch im Höllengemäuer.
 - Testparameter `?formation=`, `?theme=` und `?event=bloodmoon,fog`.
 
-### v0.7.0 – Ashes & Dreams: Hart und Albtraum mit eigenem Gesicht
+### v0.6.0 – Ashes & Dreams: Hart und Albtraum mit eigenem Gesicht
 
-Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unterscheiden sich nicht mehr nur in Zahlen, sondern in ihren Regeln.
+Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unterscheiden sich nicht mehr nur in Zahlen, sondern in ihren Regeln.
 
 - **Hart – Die Aschenacht:** Aschegänger steigen aus den Gefallenen, Blitze schlagen ein, die Blutruinen haben erwachte Eigenheiten, alle übrigen eine verschärfte Stufe, die Horde greift im Zangenschlag an.
 - **Albtraum – Baals Traum:** gewürfelte Reiche, fremde Seelen, Pulshieb und Albdruck, der Herzschlag der Horde, der Schattenbarbar und verdorbene Segen mit Flüchen.
 - **Bosse:** erwacht in Hart und Albtraum, im Albtraum zusätzlich entfesselt mit dem Echo des vorigen Bosses.
 - **Gesicht der Stufen:** eigene Storybilder, Banner, Kulissen und Stimmung der Musik.
-- **Neu in v0.7.0:** Reiter **NG+** im Buch der Gefallenen mit sieben Zählern zu den neuen Regeln (Aschegänger, Aschehäufchen, Blitz-Kills, Zangenschläge, Pulshiebe, Schattenbarbaren, verdorbene Segen); Banderole „ASHES & DREAMS UPDATE“.
+- **Neu in v0.6.0:** Reiter **NG+** im Buch der Gefallenen mit sieben Zählern zu den neuen Regeln (Aschegänger, Aschehäufchen, Blitz-Kills, Zangenschläge, Pulshiebe, Schattenbarbaren, verdorbene Segen); Banderole „ASHES & DREAMS UPDATE“.
 
-### v0.6.13 – Chronicle of Scars: Asche und Traum
+### v0.5.13 – Chronicle of Scars: Asche und Traum
 
 - **Albtraumsegen (Albtraum):** In jeder gewöhnlichen Segenswahl ist zu 30 % eine Karte verdorben – doppelte Wirkung, dafür einer von zehn Flüchen bis zum Ende des Laufs. Flüche in der Narbenchronik; Testparameter `?taint=1`.
 - **Storybilder** beim Übergang in Hart („Die Aschenacht“) und Albtraum („Baals Traum“).
 - **Hart:** Reichsbanner „… in Asche“, ausgeblichene, grau verhangene Kulissen, Reichsthemen einen Halbton tiefer, dumpfere Totenglocke.
 - **Albtraum:** entsättigte Kulissen mit Blutstich und rotem Nebel, verstimmte Reichsthemen, im Albdruck verstummt die Musik.
 
-### v0.6.12 – Chronicle of Scars: Der Schattenbarbar
+### v0.5.12 – Chronicle of Scars: Der Schattenbarbar
 
 - **Schattenbarbar (Albtraum):** ein schwarzes Abbild des gewählten Barbaren mit dessen Hieben, Tritt, Block samt perfektem Block, Ausweichrolle und im Höllengemäuer dem Wirbel – einmal je Reich nach dem ersten, mitten in der dritten oder vierten Welle. Er kämpft außerhalb der Angriffs-Token, liest Block, Rolle und Landung und grüßt nach einem vollen Treffer. Ein Tritt bricht seinen Block. Lohn: Gold wie ein Champion und eine zusätzliche Segenswahl. In Baals letzter Gestalt tritt er ein letztes Mal an dessen Seite.
 - Das Bestiarium führt ihn unter „Baals Traum“.
 - Testparameter `?shadow=1`.
 
-### v0.6.11 – Chronicle of Scars: Erwacht und Entfesselt
+### v0.5.11 – Chronicle of Scars: Erwacht und Entfesselt
 
 - **Erwachte Bosse (Hart, Albtraum):** zweite Phase schon bei 60 % (Baal 75 % / 40 %), Banner „PHASE 2 · ERWACHT“ und je ein neuer Kniff – Stachelkugeln in Phase 1, Netz an der Landestelle, vierter Hydrakopf, Kreischen nach dem Wandaufprall, Lava schon auf dem Thron.
 - **Entfesselte Bosse (Albtraum):** dritte Phase bei einem Viertel des Lebens; das Echo des zuletzt besiegten Bosses kämpft im Herzschlag mit (Bodenwelle, Netz, Giftlache, Geröll oder Feuersäule). Baal ruft in seiner letzten Gestalt alle vier Echos im Wechsel.
 
-### v0.6.10 – Chronicle of Scars: Baals Traum
+### v0.5.10 – Chronicle of Scars: Baals Traum
 
 - **Verzerrte Reiche (Albtraum):** Finsterwald, Totenmoor und Schwarze Stollen kommen in gewürfelter Reihenfolge, Banner „Traum vom …“.
 - **Fremde Seelen (Albtraum):** jeder Gegnertyp trägt die Eigenheit eines anderen derselben Rolle; Rune beim ersten Auftreten, Schimmer in der Farbe des Herkunftsreichs.
@@ -779,7 +779,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - **Albdruck (Albtraum):** alle 16 s zieht sich die Sicht 2 s lang eng zusammen, angekündigt durch einen doppelten Herzschlag.
 - Der Runenstein sichert Reichsfolge und Seelen; Testparameter `?realms=…` und `?soul=…`.
 
-### v0.6.9 – Chronicle of Scars: Die Aschenacht
+### v0.5.9 – Chronicle of Scars: Die Aschenacht
 
 - **Aschegänger (Hart):** Erschlagene Gegner hinterlassen manchmal ein glimmendes Aschehäufchen, aus dem nach 3 s ein grauer Aschegänger aufsteigt – Tritt, Erdspalter oder Rolle löschen es und geben Wut.
 - **Blitzschlag (Hart):** Das Wetterleuchten schlägt ein – fahlblaue Warnkreise, dann trifft der Blitz Barbar und Gegner; Blitz-Kills bringen +50 % Punkte, ein Blitz in ein Aschehäufchen weckt den Aschegänger sofort.
@@ -787,14 +787,14 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - **Verschärfte Eigenheiten (Hart, Albtraum):** alle 16 übrigen Eigenheiten bekommen eine härtere Stufe.
 - Testparameter `?ashen=1`: in Hart hinterlässt jeder gewöhnliche Gegner ein Aschehäufchen.
 
-### v0.6.8 – Chronicle of Scars: Jede Stufe ein eigener Feind
+### v0.5.8 – Chronicle of Scars: Jede Stufe ein eigener Feind
 
 - **Gegner-KI je Stufe:** Atempause, Geduld beim Aussitzen eines Blocks, rote Hiebe gegen Blockende, Nachsetzen nach der Rolle, Schüsse in den Rücken, Hiebfolge und Seitenwahl beim Erscheinen haben jetzt eigene Werte für Normal, Hart und Albtraum. Normal wird dadurch etwas nachsichtiger, Hart bleibt beim bisherigen Stand.
 - **Zangenschlag (Hart):** Zwei Nahkämpfer von beiden Seiten holen gleichzeitig aus – angekündigt durch rote Warnkreise unter beiden, einen flackernden Strich am Boden und ein Zischen.
 - **Herzschlag der Horde (Albtraum):** Im Takt des Herzschlags greift ein Gegner mehr an.
 - Testparameter `?ai=0` bis `?ai=2`: Gegner-KI einer anderen Stufe.
 
-### v0.6.7 – Chronicle of Scars: Keine Zuflucht in der Luft
+### v0.5.7 – Chronicle of Scars: Keine Zuflucht in der Luft
 
 - **Landung abpassen:** Springt der Barbar, holen Nahkämpfer nicht mehr ins Leere aus – sie warten und schlagen so zu, dass der Hieb bei der Landung trifft. Das „!“ erscheint kurz davor: nach der Landung blocken oder rollen.
 - **Springer setzen nach oben nach:** Ghul, Werwolf und ihre Verwandten passen ihren Satz der Höhe des Barbaren an; der Hieb der Schwergewichte reicht höher.
@@ -802,7 +802,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - **Der Doppelsprung kostet:** Er zehrt so viel Ausdauer wie eine Rolle (verhindert wird er nie), in der Luft lädt die Ausdauer nicht nach, und nach der Landung ist der Barbar einen Wimpernschlag lang gebunden. Löst du aus ihm den Erdspalter aus, gibt es die Ausdauer zurück; im Bosskampf ist er frei.
 - Bodenwellen, Feger, Pfützen und Stampfer lassen sich weiterhin überspringen.
 
-### v0.6.6 – Chronicle of Scars: Gegner lesen den Kampf
+### v0.5.6 – Chronicle of Scars: Gegner lesen den Kampf
 
 - **Block aussitzen:** Wer seine Deckung lange hält, wird nicht mehr stur bearbeitet – Nahkämpfer warten auf die Lücke und stoßen hinein, sobald der Block fällt; nach kurzer Zeit schlagen sie trotzdem zu.
 - **Schwergewichte durchbrechen:** Gegen einen Blockenden holen sie öfter zum roten, unblockbaren Hieb aus (erst ab den Wellen, in denen es rote Hiebe gibt).
@@ -810,14 +810,14 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - **Klügere Fernkämpfer:** Schützen und Werfer bleiben hinter den eigenen Nahkämpfern, weichen vor einem Ansturm zurück (bis sie am Rand stehen) und schießen schneller, wenn du ihnen den Rücken zukehrst.
 - **Angriffsdirektor:** Nach einem vollen Treffer und bei wenig Leben greift kurz einer weniger an; wer mit langer Combo unberührt dominiert, bekommt einen Angreifer mehr.
 
-### v0.6.5 – Chronicle of Scars: Gegner kreisen ein
+### v0.5.5 – Chronicle of Scars: Gegner kreisen ein
 
 - **Zange statt Klumpen:** Nahkämpfer greifen bevorzugt von der Seite an, auf der gerade niemand zuschlägt, und neue Gegner erscheinen eher dort, wo weniger stehen.
 - **Abstand untereinander:** Gegner auf derselben Seite stehen nicht mehr ineinander; wer angreifen darf, drängt sich durch die Wartenden nach vorn.
 - **Gestaffelte Angriffe:** zwei Nahkampf-Hiebe beginnen nie im selben Augenblick.
 - **Lauern auf Abstand:** wer nicht angreift, wartet außer Reichweite des Erdstoßes und zieht sich nach dem eigenen Angriff zügig dorthin zurück – ein Tritt erwischt nicht mehr die ganze Meute.
 
-### v0.6.4 – Chronicle of Scars: Status-Bildschirm, Runenstein und Statistik
+### v0.5.4 – Chronicle of Scars: Status-Bildschirm, Runenstein und Statistik
 
 - **Runenstein:** nach jedem Boss und zu Beginn jedes New Game+ wird der Lauf gesichert. Einmal nach dem Tod (Game Over → Vom Runenstein weiterkämpfen) und einmal nach dem Beenden (Pause → Speichern & Beenden, Hauptmenü → Fortsetzen) geht es beim Händler weiter. Banner, Rückfrage und Hinweise im Hauptmenü und im Game Over weisen auf die einmalige Nutzung hin.
 - **Status-Bildschirm** (Pause → Status): links dein Barbar mit Leben, Gold, Welle, Erschlagenen, Schwierigkeit, Vorräten und wirkenden Abschnitts-Vorräten; rechts vier Reiter.
@@ -828,7 +828,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - **Statistik** („Buch der Gefallenen“, Hauptmenü nach dem ersten beendeten Lauf): dauerhafte Zähler über alle Läufe in sieben Reitern – Chronik mit Rekorden, Kampf (auch Schaden, Hiebe, Tritte, Blocks, Ausweichen), Bestiarium (alle 20 Gegnerarten), Schicksal (Todesorte, ärgster Feind, Omen), Bosse (Kämpfe, Siegquote, Bestzeit, Niederlagen, Baal je Stufe; unbekannte Bosse verpixelt), Barbaren und Beute. Testläufe zählen nicht; ältere Spielstände übernehmen ihre Rekorde aus der Ruhmeshalle. Export und Import der Ruhmeshalle nehmen die Statistik mit.
 - **Atmosphäre je Stufe:** Hart mit Ascheregen, fahlem Schleier, Wetterleuchten und Donnergrollen, Albtraum mit schwarzer Asche, aufsteigender Glut, Blutnebel, blutigem Licht und einer Dunkelheit, die im Herzschlag pocht.
 
-### v0.6.3 – Bazaar of the Damned: Händler mit Reitern, volle Tastenbelegung, Controller
+### v0.5.3 – Bazaar of the Damned: Händler mit Reitern, volle Tastenbelegung, Controller
 
 **Neue Waren, mehr Stufen, höhere Preise**
 - **12 neue Waren:** Steinhautsalbe, Krähenmünze und Blutrauschtrunk als Vorräte bis zum nächsten Händler; Eisensporen, Eisenlunge und Vampirzahn im Rüstzeug; Wirbelkette, Duellantenring und Feldscherbeutel bei den Arkana; Henkersmal, Krone des Zorns und Schwur des Unbeugsamen bei den Höllenwaren.
@@ -853,7 +853,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - **New Game+ lohnt sich:** Gegner lassen in NG+1 das 1,5-fache, in NG+2 das Doppelte an Gold fallen, und vor der ersten Welle jedes NG+ wartet schon der Händler.
 - Neue Pixel-Symbole für alle Waren; wirkende Vorräte im HUD; die Abklingzeit des Erdspalters sinkt höchstens bis 2 s.
 
-### v0.6.2 – Trials of Baal: Schwierigkeitsstufen und Vharog der Ausgezehrte
+### v0.5.2 – Trials of Baal: Schwierigkeitsstufen und Vharog der Ausgezehrte
 
 **Vharog der Ausgezehrte**
 - **Neuer Boss der Schwarzen Stollen:** **Vharog der Ausgezehrte**, ein hagerer, gebeugter Dämon mit Schädelgesicht, kleinen schwarzen Hörnern und einem Schild aus verwachsenen Knochen, ersetzt Kragg den Mauerbrecher. Die Taktik bleibt: Von vorn hält sein Schild jeden Hieb, also seinen Ansturm in die Wand lenken – betäubt nimmt er 1,5-fachen Schaden.
@@ -866,7 +866,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - Hart und Albtraum behalten die bisherigen NG+-Werte; Bosse haben eigene Faktoren für Leben und Schaden.
 - **Neue Musik:** ein eigenes Thema für jeden Abschnitt (wächst mit den Wellen) und für jeden Boss (zieht mit jeder Phase an), weiche Überblendungen, gedämpft in Pause und Menüs. **Kampfschreie** des Barbaren bei Wirbel und Erdspalter.
 
-### v0.6.1 – Fall of Baal: Bosse, Spielende, New Game+
+### v0.5.1 – Fall of Baal: Bosse, Spielende, New Game+
 
 **Beasts of Baal: handgepixelte Bosse**
 - Alle fünf Bosse sind jetzt **handgepixelte Sprites** aus dem Sprite-Generator statt Laufzeit-Zeichnungen – im selben Stil wie die übrigen Monster, mit Schlüsselposen: Blutgötze (Körper mit Rissen in Phase 2, eigener Arm für Wurf und Faustschlag), Spinnenkönigin (hängend, Stich, Laufen, Sprung, feststeckend), Hydraköpfe (geschlossen, offen, Biss; Hauptkopf mit Knochenkrone), Kragg (Laufen, Schildstoß, Hammer, Ansturm, betäubt) und Baal (auf dem Thron, Krieger, wahre Gestalt und Fäuste).
@@ -886,7 +886,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - Ruhmeshalle: ein Eintrag je Lauf (wird in New Game+ aktualisiert), Kronen für vollendete Durchläufe.
 - Testparameter `?boss=<abschnitt>`, `?ng=1|2`, `?credits=1|2`.
 
-### v0.6.0 – Earthsplitter: Wellen-Ereignisse, Eigenheiten, Doppelsprung
+### v0.5.0 – Earthsplitter: Wellen-Ereignisse, Eigenheiten, Doppelsprung
 
 **Earthsplitter: Doppelsprung und Erdspalter**
 - **Doppelsprung**: ein zweiter Sprung mitten in der Luft, mit Salto – um Wurzelwellen, Schwanzfegern und Ansturm zu entgehen.
@@ -907,7 +907,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - Eigenes violettes Banner mit Gong, Anzeige im HUD, rotes Mondlicht beim Blutmond, Dunkelheit mit Sichtkreis beim Nebel, ein fliehendes, golden leuchtendes Kopfgeld-Ziel mit Frist.
 - Testparameter `?event=<id>`.
 
-### v0.5 – Shop from Hell: Händler, zweiter Barbar, Menüs
+### v0.4.1 – Shop from Hell: Händler, zweiter Barbar, Menüs
 
 **Throne Room: klassisches Menüsystem**
 - Neues **Hauptmenü** statt Kurztasten auf dem Titelbild: Kampf beginnen · Ruhmeshalle · Steuerung · Optionen.
@@ -929,7 +929,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 - Neue Kampfaktion **Heiltrank** (Q / U), frei belegbar; Tränke, Feder und Würfel im HUD, gekaufte Ausrüstung im Pausemenü.
 - Eigene Klänge für Münzen, Kauf, Trank, Würfel und den Händler. Testlauf mit Startgold über `index.html?gold=N`.
 
-### v0.4 – Abschnitte und Blutsegen
+### v0.4.0 – Abschnitte und Blutsegen
 
 **Blutsegen**
 - Nach jeder Welle wählst du 1 aus 3 Blutsegen. Elf gewöhnliche Segen sind stapelbar: mehr Leben, Hieb- und Trittschaden, Ausdauer, Energie, Tempo, ein stärkerer Block, Heilung durch Tötungen.
@@ -1003,7 +1003,7 @@ Das Großupdate fasst v0.6.8–v0.6.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.7**
+Current version: **v0.7.9**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1134,7 +1134,7 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 | Portal | The Wyrm’s Hoard | Drakeling | Scaleguard | Wyrmspeaker | Hoard Golem |
 | Portal | The Star-Sundered Spire | Void Stalker | Rune Sentinel | Starseer | Void Colossus |
 
-The **Shattered Realms** (since v0.9.1) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.9.3 also the **Wreckshore** (a black shingle beach, a stranded warship, a dead lighthouse, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a blood-red evening sky, broken siege towers, forests of spears and torn banners, pitch torches on lances, marching drum and fanfare); since v0.9.5 the **Frostfang Pass** (sheer cliffs, snow-laden firs, a crumbling border tower with a torn banner, a rope bridge in the storm, braziers in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.9.6 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, a dragon skull as an archway – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a warlock’s shattered observatory above the abyss, floating rocks, alien constellations, violet rifts in the air, floating crystals, glass harmonica and a ticking clock).
+The **Shattered Realms** (since v0.7.3) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.7.5 also the **Wreckshore** (a black shingle beach, a stranded warship, a dead lighthouse, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a blood-red evening sky, broken siege towers, forests of spears and torn banners, pitch torches on lances, marching drum and fanfare); since v0.7.7 the **Frostfang Pass** (sheer cliffs, snow-laden firs, a crumbling border tower with a torn banner, a rope bridge in the storm, braziers in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.7.8 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, a dragon skull as an archway – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a warlock’s shattered observatory above the abyss, floating rocks, alien constellations, violet rifts in the air, floating crystals, glass harmonica and a ticking clock).
 
 **Choosing the portal:** the Blood Ruins always come first and the Infernal Keep always comes last – the road between them is yours to choose (the table shows the usual order). After the boss of the ruins, **two gates** open beside the merchant. Each shows the scenery of its realm, and above it floats a plaque with the realm's name and the silhouette of its boss. Whichever you step through, that realm comes next; after its boss you choose between the remaining two, and after the third only one gate is left. No realm comes twice in one pass.
 - **New ground first:** the gates favour realms your run has not yet entered – across every NG+ tier – and after those the ones you have not seen for longest.
@@ -1233,11 +1233,11 @@ Poison and fire gnaw at your health for a few seconds. **Blight** (Blightholm) c
 
 Every other trait is **sharpened**: the werewolf springs again twice, the antlered hunter also counters a kick from the front (a little later), every shot of the giant spider is a web (1.5 s), the mouldering giant sends two root waves, the bog corpse dives again at once after a miss, the lizard warrior sweeps every second attack, the swamp hag's pool is larger and lasts 4 s, the bog troll heals after just 1.5 s, the black goblin sidesteps more often and strikes back after landing, the orc shieldguard's ram throws you further and staggers you briefly even through your block, the goblin spear-thrower hurls two bombs, the war cry lasts 7 s with a shorter roar, the death blaze tears a wider ring and ignites ash heaps, the burning shield burns longer, the flame conjurer raises two fire pillars, and the horned butcher turns after its onslaught and charges a second time.
 
-In the realms of v0.9.5: the harpy dives twice in a row, striking the frozen shield gives you frost, the rime patch is 160 px wide, the frost ogre rolls two balls, the dune stalker burrows again at once after a miss, the glare lasts 1.6 s, two dust devils come, and the bone colossus rises after 2 s and a second time.
+In the realms of v0.7.7: the harpy dives twice in a row, striking the frozen shield gives you frost, the rime patch is 160 px wide, the frost ogre rolls two balls, the dune stalker burrows again at once after a miss, the glare lasts 1.6 s, two dust devils come, and the bone colossus rises after 2 s and a second time.
 
-In the realms of v0.9.6: the drakeling steals 8% (at most 100) and flees faster, the scaleguard calls two bands of fire and a second time at 25%, the wyrmspeaker blesses two allies at once, the hoard golem heals 3% per coin and pulls coins in from 60 px, the void stalker blinks twice (once as a feint), the rune sentinel discharges after only two slashes, the gravity orb pulls from 300 px, and the time-binding spans 240 px.
+In the realms of v0.7.8: the drakeling steals 8% (at most 100) and flees faster, the scaleguard calls two bands of fire and a second time at 25%, the wyrmspeaker blesses two allies at once, the hoard golem heals 3% per coin and pulls coins in from 60 px, the void stalker blinks twice (once as a feint), the rune sentinel discharges after only two slashes, the gravity orb pulls from 300 px, and the time-binding spans 240 px.
 
-In the realms of v0.9.3: the reefclaw stays shelled for 1.5 s and then counters with its claw, the hatch flies all the way to the wall and bounces back, every harpoon pulls and a thrust follows the haul, the barnacle brute flings you towards the thickest crowd after a grab, the berserker charges for 2 s and faster, up to three legionnaires form a wall (120 px reach), the arrow band is 240 px wide, and the carrion steed kicks out twice.
+In the realms of v0.7.5: the reefclaw stays shelled for 1.5 s and then counters with its claw, the hatch flies all the way to the wall and bounces back, every harpoon pulls and a thrust follows the haul, the barnacle brute flings you towards the thickest crowd after a grab, the berserker charges for 2 s and faster, up to three legionnaires form a wall (120 px reach), the arrow band is 240 px wide, and the carrion steed kicks out twice.
 
 ### Bosses
 
@@ -1569,9 +1569,9 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 
 ### Version history
 
-All versions have been renumbered retroactively twice to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.6.0, v0.7 and v0.8 → v0.6.1, v0.9 and v1.0 → v0.6.2, v1.1 to v1.3 → v0.6.3, v1.4 → v0.6.4.
+All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
 
-#### v0.9.7 – Shattered Realms: The Book of Thirteen Realms
+#### v0.7.9 – Shattered Realms: The Book of Thirteen Realms
 
 The Shattered Realms are complete: the Book of the Fallen, the Hall of Legends and the credits now know all thirteen realms.
 - **Book of the Fallen:** the bestiary (52 foes) and the bosses (13) leaf across three pages – the old realms, then four Shattered Realms each; **↑/↓** or ◀ ▶. Fate lists deaths per realm in tighter rows and your **most travelled path**.
@@ -1579,7 +1579,7 @@ The Shattered Realms are complete: the Book of the Fallen, the Hall of Legends a
 - **Hall of Legends with paths:** three coloured dots per entry, the realm names under the mouse pointer. Export format `version: 3`; older files without a path still import fine.
 - **Credits:** the boss parade shows every boss of the run across all NG+ tiers, each run with its own heading (also after resuming at a runestone).
 
-#### v0.9.6 – Shattered Realms: Gold and Stars
+#### v0.7.8 – Shattered Realms: Gold and Stars
 
 Two more Shattered Realms open behind the gates – nine of the eleven middle realms are now on offer.
 - **The Wyrm’s Hoard:** drakeling (hoard thief – steals gold and flees to the edge), scaleguard (wyrmcall), wyrmspeaker (scale blessing – a kick breaks it) and hoard golem (heals on coins lying about). Scenery with mountains of gold and a dragon skull, deep brass.
@@ -1589,7 +1589,7 @@ Two more Shattered Realms open behind the gates – nine of the eleven middle re
 - **Objects and incidents:** dragon egg (gold and rage, or a drakeling hatches) and rune mirror (throws projectiles back), wyrm’s shadow and time rift; during a gold rush drakelings also steal coins on the ground, and blood-moon waves bring no time rift.
 - Test parameters `?boss=lair`, `?boss=spire`, `?prop=egg`, `?prop=mirror`, `?incident=wyrmshadow`, `?incident=timerift`; four new music themes with their WAV exports.
 
-#### v0.9.5 – Shattered Realms: Ice and Sand
+#### v0.7.7 – Shattered Realms: Ice and Sand
 
 Two more Shattered Realms open behind the gates, their lords as large sprite bosses.
 - **The Frostfang Pass:** peak harpy (the first flying foe – swoop, in the air only a jumping slash reaches her), frostwarden (freezes his shield to the ground – leap into his back), rimeshaman (frost and rime) and frost ogre (snow roller). Scenery with a border tower, a rope bridge and driving snow, alphorn and throat singing.
@@ -1600,7 +1600,7 @@ Two more Shattered Realms open behind the gates, their lords as large sprite bos
 - **Objects and incidents:** ice sheet (skid, thaws into a pool) and bone mound (fan of splinters), avalanche and sandstorm; in the pass an earthquake shakes rocks loose, in the wastes it shakes the dune stalkers out, and the hunt stays away from the pass.
 - Test parameters `?boss=pass`, `?boss=desert`, `?prop=ice`, `?prop=bones`, `?incident=avalanche`, `?incident=sandstorm`; four new music themes with their WAV exports.
 
-#### v0.9.4 – Shattered Realms: Tactics Matter
+#### v0.7.6 – Shattered Realms: Tactics Matter
 
 Every boss reviewed: hacking away blindly now makes for a long fight – the tactic is the way.
 - **Tough bosses:** Azhul's flesh (×0.45), Draugmar (×0.3 unless snagged or parried), Valdrek in the saddle (×0.25) and on foot while his banner stands (×0.4), Baal's sealed heart (×0.25, ×1.5 once sunk) and the Brood Queen on the ground (×0.15). A short cue shows the blow barely bites.
@@ -1608,7 +1608,7 @@ Every boss reviewed: hacking away blindly now makes for a long fight – the tac
 - **Mire Hydra:** a bite that lands or is merely blocked no longer opens a window – only a stuck head does (a miss or a perfect block).
 - **Fixed:** Azhul's soul failed to heal at a phase threshold (50%, in Nightmare also 25%); bleeding on a boss struck the wrong spot when its hit zones changed; if a Rat King fell below the unchaining threshold in Nightmare, the next hit raised his health back up.
 
-#### v0.9.3 – Shattered Realms: Surf and Banner
+#### v0.7.5 – Shattered Realms: Surf and Banner
 
 Two more Shattered Realms open behind the gates – and their lords arrive straight away in large sprite form.
 - **The Wreckshore:** reefclaw (shells up – kick it onto its back), wrecker (hurls his hatch cover flat across the ground), harpooner (hauls you in on the line) and barnacle brute (chokehold – hammer kick to break free). Scenery with a wreck, a lighthouse and sheet lightning, a shanty with the surf.
@@ -1618,7 +1618,7 @@ Two more Shattered Realms open behind the gates – and their lords arrive strai
 - **Objects and incidents:** tide pool (douses fire, conducts lightning) and abandoned catapult, storm surge and arrow hail.
 - **Integration:** echoes of both bosses (ghostly anchor swing, ghost rider), soul and echo colours, affix exclusions (Vengeful, Ironclad), 31 new sprite sheets with wrath variants, four new music themes with WAV export.
 
-#### v0.9.2 – Shattered Realms: Crypt and Knot
+#### v0.7.4 – Shattered Realms: Crypt and Knot
 
 The lords of the first two Shattered Realms take on their true shapes.
 - **Azhul, the Crypt King**, as a sprite sheet of his own: a dead king a good 250 units tall beneath a rusted spiked crown, with spiked pauldrons, a broken breastplate full of soul-light, a torn cloak, a notched greatsword and a raven on his shoulder. His soul flies as a glowing skull.
@@ -1627,7 +1627,7 @@ The lords of the first two Shattered Realms take on their true shapes.
 - **Wrath in phase 2:** Azhul's soulfire and cloak hem glow white-green, the Rat King's eyes and mask cracks a venomous yellow.
 - **Fixed:** stars circle the stunned Brood Queen and Baal again.
 
-#### v0.9.1 – Shattered Realms: Crows and Plague
+#### v0.7.3 – Shattered Realms: Crows and Plague
 
 Behind the gates wait the first two Shattered Realms – they fit any middle place on the road.
 - **The Crowgraves:** gravehound (pack howl), phantom knight (incorporeal, only a kick makes him solid), banshee (her wail steals fury, through your guard) and gravedigger (pits that hold you and trap foes). Scenery with a chapel, mausoleums and grave lanterns, a theme of its own with organ and music box.
@@ -1638,7 +1638,7 @@ Behind the gates wait the first two Shattered Realms – they fit any middle pla
 - **Objects and incidents:** death bell and pyre, gravebreak and rat tide. Fog becomes grave mist in the graveyard, the plague leaves blight pools in Blightholm, sieges bring double barricades there.
 - **Integration:** echoes of both bosses (ghostly hand, plague cloud), soul and echo colours, affix exclusions (vengeful, shrouded, commanding), the Book of the Fallen with tighter rows for seven realms, 24 new sprite sheets, four new music themes with WAV export.
 
-#### v0.9.0 – Shattered Realms: choosing the portal
+#### v0.7.2 – Shattered Realms: choosing the portal
 
 The road through Baal's realms is no longer drawn for you. The new “SHATTERED REALMS” update begins with the portal system – still with the three familiar middle realms, ready for new ones.
 - **Two gates after every boss:** beside the merchant stand two gates with a preview and a plaque bearing the realm's name and its boss's silhouette. The realm you choose comes next; after the second boss you decide between the remaining two, then a single gate is left. The Blood Ruins stay first, the Infernal Keep last, and no realm comes twice.
@@ -1650,7 +1650,7 @@ The road through Baal's realms is no longer drawn for you. The new “SHATTERED 
 - The **runestone** keeps the road, the offer of gates, the false portal, the die and the realms entered; older runestones still load. The pause menu names the realms behind the gates.
 - New test parameters `?portals=`, `?lie=`, `?visited=`, `?depth=`; `?realms=` works on every tier. Dev menu: false portal on/off. Ribbon “SHATTERED REALMS UPDATE”, a new group in the chronicle of ages.
 
-#### v0.8.1 – Blood & Claw: Rhazka, the Clawbeast
+#### v0.7.1 – Blood & Claw: Rhazka, the Clawbeast
 
 The fourth of the band: a pit fighter from the Black Deeps who tore herself free of the orcs' chains.
 - **Rhazka, the Clawbeast:** a wild mane, blue war paint, twin steel claws on her broken shackles. Her **claw strike** cuts twice (2 × 9, 0.34 s, reach 55). New sprite sheet `clawer.png` with an ice-blue glow variant, her own sounds for claws, drill, dive and impaling, a high, snarling voice.
@@ -1660,7 +1660,7 @@ The fourth of the band: a pit fighter from the Black Deeps who tore herself free
 - Barbarian choice with four cards (**1–4**), Rhazka on the title screen, a claw icon in the Hall of Legends, “Rhazka's claws” in the Book of the Fallen (impaled, bled out).
 - Polish for Vesh’kar and Rhazka: the status screen shows the barbarian's **fighting art** (hex burst, bleed, frenzy) and the claw strike as “2 × 9”; the rending whirl is deflected by Vharog's bone shield and the Blood Idol's stone and drills only half as far in the Spider Queen's ground web; with Magma Crater the binding circle burns, and with quicksand it never slows below 40%; the raptor dive topples columns in the direction of the dive. The dev menu switches barbarians mid-run.
 
-#### v0.8.0 – Blood & Claw: Vesh’kar, the Bloodcaller
+#### v0.7.0 – Blood & Claw: Vesh’kar, the Bloodcaller
 
 A third barbarian enters the arena – no archer, but a hexer who curses the horde and drags it to him.
 - **Vesh’kar, the Bloodcaller:** a ram skull for a mask, a bone staff crowned with a blood crystal; his strike reaches furthest (90) but hits lightly (14). New sprite sheet `hexer.png` with its glow variant, his own sounds for staff, hex mark, hex burst, soul vortex and blood ward, and the deepest voice.
@@ -1669,19 +1669,19 @@ A third barbarian enters the arena – no archer, but a hexer who curses the hor
 - **Vesh’kar's shadow** (Nightmare): the shadow hex and a soul vortex that drags you in; Vesh’kar's third mark breaks his guard.
 - Barbarian choice with three cards, Vesh’kar on the title screen, a staff icon in the Hall of Legends, “Vesh’kar's blood magic” in the Book of the Fallen (hexes burst, wards drawn).
 
-#### v0.7.9 – Ashes & Dreams: The Crush
+#### v0.6.9 – Ashes & Dreams: The Crush
 
 - **The crush:** melee foes stuck behind an ally jostle according to their role – the jam in the corner breaks up, and heavies make it to the front as well.
 - **Lungers** vault over the one in front; struck in mid-air they crash down and reel for a second.
 - **Heavies** shove smaller kin aside without damage; the one shoved staggers briefly and any blow he had begun is cancelled.
 - **Shield bearers** hold the line, passable only by lungers. At most one move per side every 6 s (Normal), 3.5 s (Hard) or 2.5 s (Nightmare); waves only.
 
-#### v0.7.8 – Ashes & Dreams: The Chronicle
+#### v0.6.8 – Ashes & Dreams: The Chronicle
 
 - **Chronicle of Ages:** the version badge on the title logo can be clicked (hovering shows a golden frame and a hint) and opens a window with the version history in brief – grouped by update, the latest with key points, older ones a line each, with a scroll bar.
 - In the main menu **N** (controller: **View / Create**) opens the chronicle as well; the hint line names the key.
 
-#### v0.7.7 – Ashes & Dreams: The Blood Idol Reawakened
+#### v0.6.7 – Ashes & Dreams: The Blood Idol Reawakened
 
 The first boss is no longer a block of stone you merely kick skulls at.
 - **Seal break:** every skull you kick back cracks the seal on its chest. On the third crack the idol slumps forward, the seal gapes open in a glowing wound, and for a little over 3 seconds **blades, whirlwinds and the Earthsplitter** strike in full – until the seal closes again.
@@ -1690,7 +1690,7 @@ The first boss is no longer a block of stone you merely kick skulls at.
 - **Blood pilgrims:** in phase 2 pairs of shieldless cultists keep marching from the left edge towards the idol. Whoever reaches it kneels and offers itself up – the idol heals 5 % (never past the phase threshold). A single blow breaks the offering.
 - New poses from the sprite generator: the idol slumped forward with its seal torn open, arm poses for the blood sickle.
 
-#### v0.7.6 – Ashes & Dreams: Blade and Butcher
+#### v0.6.6 – Ashes & Dreams: Blade and Butcher
 
 Korvan and Grakhul no longer differ in their strike alone.
 - **Korvan, the duellist:** **riposte** after a perfect block (double damage, breaks shields), **blade chain** (every third landed slash in a row becomes a far-reaching lunge), **blade storm** (5 swift hits at full stride) and **falling blade** (a smaller Earthsplitter, ready again after just 5 s).
@@ -1699,7 +1699,7 @@ Korvan and Grakhul no longer differ in their strike alone.
 - Barbarian selection, controls overview and status screen show the traits; the Book of the Fallen counts ripostes, lunges, cleaved shields, blows shrugged off and Earthrift hits.
 - Stormwhirl now grants every whirl one more hit (instead of a flat four).
 
-#### v0.7.5 – Ashes & Dreams: fine-tuning fortune
+#### v0.6.5 – Ashes & Dreams: fine-tuning fortune
 
 - **Baal's Wager is mandatory on Nightmare:** declining is sealed, the wave begins after 3 s.
 - **Formations made visible:** a symbol beside the wave number; the pause menu names the omen, the formation and the affixes of the champions on the field.
@@ -1708,7 +1708,7 @@ Korvan and Grakhul no longer differ in their strike alone.
 - An incident waiting for a night terror or pincer strike comes with the last foe at the latest; the end of the wave waits for it.
 - Developer mode: new “Fortune” tab (incident, arena object, affix).
 
-#### v0.7.4 – Ashes & Dreams: arena objects
+#### v0.6.4 – Ashes & Dreams: arena objects
 
 - **Arena objects** from wave 3, rolled anew every wave: Crumbling Column (Blood Ruins), Thornbush (Blackwood), Quicksand (Deadmire), Powder Keg (Black Deeps), Lava Fissure (Infernal Keep); in the Keep, objects of earlier realms as well.
 - Above all, targets for your kick: topple columns, kick foes into thorns and quicksand, roll kegs into the pack. The Earthsplitter topples columns and sends kegs rolling.
@@ -1716,7 +1716,7 @@ Korvan and Grakhul no longer differ in their strike alone.
 - Environment kills: +50% points, lines of their own, statistics row “Slain by the arena”.
 - Test parameter `?prop=`.
 
-#### v0.7.3 – Ashes & Dreams: incidents and Baal's Wager
+#### v0.6.3 – Ashes & Dreams: incidents and Baal's Wager
 
 - **Incidents:** unannounced, in the middle of a wave – Reinforcements, Gold Wraith, Blood Altar and per realm Root Upheaval, Bog Gas, Cave-in, Rain of Fire and Lava Surge; chance per tier 20 / 25 / 35%, part of the surprise budget.
 - **Five new wave events:** Plague, Night of Champions, Earthquake (on Nightmare to the heartbeat), Gold Rush and **Baal's Wager** – an omen choice before the wave: more damage for double gold and one more gift. The bag grows to eleven events.
@@ -1724,14 +1724,14 @@ Korvan and Grakhul no longer differ in their strike alone.
 - New statistics group “Fortune”: incidents, gold wraiths, wagers.
 - Test parameters `?incident=` and `?event=wager`.
 
-#### v0.7.2 – Ashes & Dreams: champion affixes
+#### v0.6.2 – Ashes & Dreams: champion affixes
 
 - **Champion affixes:** nine random extra rules for champions – Vampiric, Vengeful, Swift, Ironclad, Summoner, Blazing, Shrouded, Commanding, Thorned – each with its own colour, a name line above the health bar and exclusions by trait.
 - Normal: a **marked champion** in every wave from wave 6; Hard: one affix, every fourth champion two; Nightmare: two.
 - Each affix +50% gold and +100 points; new statistics line “Affixed champions slain”.
 - Test parameter `?affix=`.
 
-#### v0.7.1 – Ashes & Dreams: rolled waves
+#### v0.6.1 – Ashes & Dreams: rolled waves
 
 - **Events per tier:** Hard and Nightmare are struck more often in waves 6–20 (second to fourth wave 35% or 50% each, at most two per region), from wave 21 at 50% or 60%; Normal stays as it was.
 - **Double Omen (Nightmare):** from wave 21 two compatible events at once, both rewards.
@@ -1740,35 +1740,35 @@ Korvan and Grakhul no longer differ in their strike alone.
 - Waves that introduce a new foe only get events that allow every foe – now in the Infernal Keep too.
 - Test parameters `?formation=`, `?theme=` and `?event=bloodmoon,fog`.
 
-#### v0.7.0 – Ashes & Dreams: Hard and Nightmare with faces of their own
+#### v0.6.0 – Ashes & Dreams: Hard and Nightmare with faces of their own
 
-This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer differ only in numbers, but in their rules.
+This major update gathers v0.5.8–v0.5.13: the two New Game+ tiers no longer differ only in numbers, but in their rules.
 
 - **Hard – the Night of Ash:** ash walkers rise from the fallen, lightning strikes, the Blood Ruins have awakened traits and all other foes a sharpened stage, the horde attacks in pincer strikes.
 - **Nightmare – Baal's Dream:** shuffled realms, foreign souls, pulse strike and night terror, the heartbeat of the horde, the Shadow Barbarian and tainted boons with curses.
 - **Bosses:** awakened on Hard and Nightmare, and on Nightmare unchained as well, with the echo of the previous boss.
 - **Faces of the tiers:** story scenes, banners, backdrops and tunings of the music of their own.
-- **New in v0.7.0:** an **NG+** tab in the Book of the Fallen with seven counters for the new rules (ash walkers, ash heaps, lightning kills, pincer strikes, pulse strikes, Shadow Barbarians, tainted boons); the “ASHES & DREAMS UPDATE” banner.
+- **New in v0.6.0:** an **NG+** tab in the Book of the Fallen with seven counters for the new rules (ash walkers, ash heaps, lightning kills, pincer strikes, pulse strikes, Shadow Barbarians, tainted boons); the “ASHES & DREAMS UPDATE” banner.
 
-#### v0.6.13 – Chronicle of Scars: ash and dream
+#### v0.5.13 – Chronicle of Scars: ash and dream
 
 - **Nightmare boons (Nightmare):** in every ordinary boon choice there is a 30% chance of a tainted card – double effect, but one of ten curses until the end of the run. Curses in the Chronicle of Scars; test parameter `?taint=1`.
 - **Story scenes** on entering Hard (“The Night of Ash”) and Nightmare (“Baal's Dream”).
 - **Hard:** realm banners “… in ashes”, bleached backdrops veiled in grey, realm themes a semitone lower, a muffled death knell.
 - **Nightmare:** desaturated backdrops with a tinge of blood and red mist, detuned realm themes, the music falls silent during the night terror.
 
-#### v0.6.12 – Chronicle of Scars: the Shadow Barbarian
+#### v0.5.12 – Chronicle of Scars: the Shadow Barbarian
 
 - **Shadow Barbarian (Nightmare):** a black likeness of your chosen barbarian with his slashes, kick, block including the perfect block, dodge roll and, in the Infernal Keep, the whirl – once per realm after the first, halfway through the third or fourth wave. He fights outside the attack tokens, reads your block, roll and landing and salutes after a full hit. A kick breaks his block. Reward: gold like a champion and an extra boon choice. In Baal's last form he stands at his side one final time.
 - The Bestiary lists him under “Baal's Dream”.
 - Test parameter `?shadow=1`.
 
-#### v0.6.11 – Chronicle of Scars: awakened and unchained
+#### v0.5.11 – Chronicle of Scars: awakened and unchained
 
 - **Awakened bosses (Hard, Nightmare):** the second phase starts at 60% (Baal 75% / 40%), the banner reads “PHASE 2 · AWAKENED”, and each boss has a new trick – spiked balls in phase 1, a web where the queen lands, a fourth hydra head, a shriek after the wall crash, lava while Baal is still enthroned.
 - **Unchained bosses (Nightmare):** a third phase at a quarter of their health; the echo of the last boss you slew fights along on the heartbeat (ground wave, web, poison pool, falling rock or fire pillar). In his last form Baal calls all four echoes in turn.
 
-#### v0.6.10 – Chronicle of Scars: Baal's dream
+#### v0.5.10 – Chronicle of Scars: Baal's dream
 
 - **Distorted realms (Nightmare):** the Blackwood, the Deadmire and the Black Deeps come in a shuffled order, with “Dream of the …” banners.
 - **Foreign souls (Nightmare):** every kind of foe carries the trait of another of the same role; a rune on first sight, a shimmer in the colour of its home realm.
@@ -1776,7 +1776,7 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - **Night terror (Nightmare):** every 16 s your sight closes in for 2 s, announced by a doubled heartbeat.
 - The runestone keeps the realm order and the souls; test parameters `?realms=…` and `?soul=…`.
 
-#### v0.6.9 – Chronicle of Scars: the ash night
+#### v0.5.9 – Chronicle of Scars: the ash night
 
 - **Ash walkers (Hard):** slain foes sometimes leave a smouldering ash heap, and after 3 s a grey ash walker rises from it – a kick, the Earthsplitter or a roll snuffs it out and grants rage.
 - **Lightning strikes (Hard):** the heat lightning comes down – pale blue warning rings, then the bolt strikes barbarian and foes alike; lightning kills are worth +50% points, and a bolt in an ash heap wakes the ash walker at once.
@@ -1784,14 +1784,14 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - **Sharpened traits (Hard, Nightmare):** all 16 other traits get a harder stage.
 - Test parameter `?ashen=1`: on Hard every ordinary foe leaves an ash heap.
 
-#### v0.6.8 – Chronicle of Scars: every tier a foe of its own
+#### v0.5.8 – Chronicle of Scars: every tier a foe of its own
 
 - **Enemy AI per tier:** the breather after a hit, patience before sitting out your block, red blows against a blocker, chasing after a roll, shots into your back, the rhythm of blows and which side foes appear on now have their own values on Normal, Hard and Nightmare. Normal becomes a little more forgiving; Hard keeps the previous behaviour.
 - **Pincer strike (Hard):** two melee foes wind up from both sides at once – announced by red warning rings beneath both, a flickering line on the ground and a hiss.
 - **Heartbeat of the horde (Nightmare):** on every heartbeat one more foe attacks.
 - Test parameter `?ai=0` to `?ai=2`: enemy AI of another tier.
 
-#### v0.6.7 – Chronicle of Scars: no refuge in the air
+#### v0.5.7 – Chronicle of Scars: no refuge in the air
 
 - **Waiting for the landing:** when the barbarian leaps, melee foes no longer swing at empty air – they wait and time their blow to strike as he lands. The “!” appears just before: block or roll once you touch down.
 - **Leapers follow you up:** ghouls, werewolves and their kin match their pounce to the barbarian’s height; the blows of the heavies reach higher.
@@ -1799,7 +1799,7 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - **The double jump has a price:** it drains as much stamina as a roll (it is never denied), stamina does not recover in mid-air, and the barbarian is bound for a heartbeat after landing. Unleash the Earthsplitter from it and the stamina returns; in boss fights it is free.
 - Ground waves, sweeps, pools and stomps can still be leapt over.
 
-#### v0.6.6 – Chronicle of Scars: foes read the fight
+#### v0.5.6 – Chronicle of Scars: foes read the fight
 
 - **Waiting out the guard:** hold your guard for long and foes stop hammering it blindly – melee foes wait for the opening and lunge in the moment it drops; after a short while they strike anyway.
 - **Heavies break through:** against a blocking barbarian they wind up the red, unblockable blow more often (only from the waves that bring red blows).
@@ -1807,14 +1807,14 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - **Cannier marksmen:** archers and throwers keep behind their own melee kin, give ground before a charge (until their backs hit the edge) and loose faster when you turn your back on them.
 - **Battle director:** after a full hit and while your life runs low, one attacker fewer presses in for a moment; whoever dominates untouched with a long combo draws one more.
 
-#### v0.6.5 – Chronicle of Scars: foes close in
+#### v0.5.5 – Chronicle of Scars: foes close in
 
 - **Pincers, not a pile:** melee foes prefer to strike from the side where no one is attacking, and new foes rather emerge where fewer stand.
 - **Room to breathe:** foes on the same side no longer stand inside each other; whoever may attack shoulders past those who wait.
 - **Staggered assaults:** two melee blows never begin in the same instant.
 - **Lurking at a distance:** foes who are not attacking wait beyond the reach of the Earthshaker and fall back there swiftly after their own strike – one kick no longer catches the whole pack.
 
-#### v0.6.4 – Chronicle of Scars: status screen, runestone and statistics
+#### v0.5.4 – Chronicle of Scars: status screen, runestone and statistics
 
 - **Runestone:** after every boss and at the start of every New Game+ your run is saved. Once after death (Game over → Rise at the runestone) and once after quitting (Pause → Save & quit, main menu → Continue) you pick up again at the merchant. A banner, a confirmation and notes in the main menu and on the game over screen point out that each return works only once.
 - **Status screen** (Pause → Status): on the left your barbarian with health, gold, wave, foes slain, difficulty, supplies and active section supplies; on the right four tabs.
@@ -1825,7 +1825,7 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - **Statistics** (“Book of the Fallen”, main menu after your first finished run): lasting counters across all runs in seven tabs – Chronicle with records, Battle (including damage, strikes, kicks, blocks, evasions), Bestiary (all 20 kinds of foe), Fate (where you fall, your nemesis, omens), Bosses (fights, win rate, best time, defeats, Baal per tier; unknown bosses pixelated), Barbarians and Spoils. Test runs never count; older saves take their records from the Hall of Legends. Exporting and importing the Hall of Legends carries the statistics along.
 - **Atmosphere per tier:** Hard with falling ash, a pallid veil, heat lightning and rolling thunder, Nightmare with black ash, rising embers, blood mist, blood-red light and darkness that throbs with a heartbeat.
 
-#### v0.6.3 – Bazaar of the Damned: merchant tabs, fully rebindable controls, controller support
+#### v0.5.3 – Bazaar of the Damned: merchant tabs, fully rebindable controls, controller support
 
 **New wares, more ranks, higher prices**
 - **12 new wares:** Stoneskin Salve, Crow’s Coin and Bloodlust Draught as supplies until the next merchant; Iron Spurs, Iron Lungs and Vampire Fang in the armory; Whirling Chain, Duelist’s Ring and Field Surgeon’s Kit among the arcana; Headsman’s Brand, Crown of Wrath and Oath of the Unbroken among the infernal wares.
@@ -1850,7 +1850,7 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - **New Game+ pays off:** foes drop 1.5 times the gold in NG+1 and twice as much in NG+2, and the merchant already waits before the first wave of every NG+.
 - New pixel icons for every ware; active supplies in the HUD; the Earthsplitter cooldown never drops below 2 s.
 
-#### v0.6.2 – Trials of Baal: difficulty tiers and Vharog the Withered
+#### v0.5.2 – Trials of Baal: difficulty tiers and Vharog the Withered
 
 **Vharog the Withered**
 - **New boss of the Black Deeps:** **Vharog the Withered**, a gaunt, hunched demon with a skull face, little black horns and a shield of fused bones, takes the place of Kragg the Wallbreaker. The tactic stays: his shield stops every blow from the front, so lure his charge into the wall – stunned, he takes 1.5× damage.
@@ -1863,7 +1863,7 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - Hard and Nightmare keep the previous NG+ values; bosses now have their own health and damage factors.
 - **New music:** a theme of its own for every region (growing with the waves) and for every boss (tightening with each phase), smooth crossfades, muffled while paused and in menus. **Battle cries** from the barbarian on the whirl and the Earthsplitter.
 
-#### v0.6.1 – Fall of Baal: bosses, an ending, New Game+
+#### v0.5.1 – Fall of Baal: bosses, an ending, New Game+
 
 **Beasts of Baal: hand-pixelled bosses**
 - All five bosses are now **hand-pixelled sprites** from the sprite generator instead of runtime drawings – in the same style as every other monster, with key poses: the Blood Idol (body cracked in phase 2, its own arm for throws and fist slams), the Brood Queen (hanging, stab, walking, leap, stuck), the Hydra heads (closed, open, bite; the great head with a bone crown), Kragg (walk, shield bash, hammer, charge, stunned) and Baal (on the throne, as a warrior, his true form and fists).
@@ -1883,7 +1883,7 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - Hall of Legends: one entry per run (updated in New Game+), crowns for completed runs.
 - Test parameters `?boss=<region>`, `?ng=1|2`, `?credits=1|2`.
 
-#### v0.6.0 – Earthsplitter: wave events, traits, double jump
+#### v0.5.0 – Earthsplitter: wave events, traits, double jump
 
 **Earthsplitter: double jump and ground smash**
 - **Double jump**: a second leap in mid-air, with a somersault – to clear root waves, tail sweeps and onslaughts.
@@ -1904,7 +1904,7 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - A violet banner of its own with a gong, an HUD display, red moonlight during the Blood Moon, darkness with a circle of sight in the Fog, and a fleeing, gold-glowing bounty target with a deadline.
 - Test parameter `?event=<id>`.
 
-#### v0.5 – Shop from Hell: merchant, second barbarian, menus
+#### v0.4.1 – Shop from Hell: merchant, second barbarian, menus
 
 **Throne Room: a classic menu system**
 - A new **main menu** replaces the shortcut keys on the title screen: Begin the battle · Hall of Legends · Controls · Options.
@@ -1926,7 +1926,7 @@ This major update gathers v0.6.8–v0.6.13: the two New Game+ tiers no longer di
 - New combat action **Healing potion** (Q / U), freely rebindable; potions, feather and dice in the HUD, bought gear in the pause menu.
 - Sounds of their own for coins, buying, potions, dice and the merchant. Practice run with starting gold via `index.html?gold=N`.
 
-#### v0.4 – Regions and blood boons
+#### v0.4.0 – Regions and blood boons
 
 **Blood boons**
 - After every wave you choose 1 of 3 blood boons. Eleven common boons stack: more health, slash and kick damage, stamina, energy, speed, a sturdier block, healing from kills.

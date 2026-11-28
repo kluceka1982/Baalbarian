@@ -1043,7 +1043,7 @@ function makeBackdrops(P) {
   }
 
   /* =========================================================
-     KRÄHENFRIEDHOF – Zerbrochene Reiche (v0.9.1)
+     KRÄHENFRIEDHOF – Zerbrochene Reiche (v0.7.3)
      ========================================================= */
   function graveyardSky(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
@@ -1182,7 +1182,7 @@ function makeBackdrops(P) {
   }
 
   /* =========================================================
-     PESTDORF – Zerbrochene Reiche (v0.9.1)
+     PESTDORF – Zerbrochene Reiche (v0.7.3)
      ========================================================= */
   function blightSky(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
@@ -1312,7 +1312,7 @@ function makeBackdrops(P) {
   }
 
   /* =========================================================
-     WRACKKÜSTE – Zerbrochene Reiche (v0.9.3)
+     WRACKKÜSTE – Zerbrochene Reiche (v0.7.5)
      ========================================================= */
   function shoreSky(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
@@ -1452,7 +1452,7 @@ function makeBackdrops(P) {
   }
 
   /* =========================================================
-     FELD DER GEFALLENEN – Zerbrochene Reiche (v0.9.3)
+     FELD DER GEFALLENEN – Zerbrochene Reiche (v0.7.5)
      ========================================================= */
   function fieldSky(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
@@ -1565,7 +1565,7 @@ function makeBackdrops(P) {
   }
 
   /* =========================================================
-     FROSTPASS – Zerbrochene Reiche (v0.9.5)
+     FROSTPASS – Zerbrochene Reiche (v0.7.7)
      ========================================================= */
   function passSky(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
@@ -1683,7 +1683,7 @@ function makeBackdrops(P) {
   }
 
   /* =========================================================
-     KNOCHENWÜSTE – Zerbrochene Reiche (v0.9.5)
+     KNOCHENWÜSTE – Zerbrochene Reiche (v0.7.7)
      ========================================================= */
   function desertSky(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
@@ -1770,7 +1770,7 @@ function makeBackdrops(P) {
     }
   }
   /* =========================================================
-     DRACHENHORT – Zerbrochene Reiche (v0.9.6)
+     DRACHENHORT – Zerbrochene Reiche (v0.7.8)
      Eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold – bewusst ohne Lava (kein zweites Höllengemäuer)
      ========================================================= */
   function lairSky(c, w, h) {
@@ -1877,7 +1877,7 @@ function makeBackdrops(P) {
   }
 
   /* =========================================================
-     STERNENTURM – Zerbrochene Reiche (v0.9.6)
+     STERNENTURM – Zerbrochene Reiche (v0.7.8)
      Die zerborstene Sternwarte eines Hexenmeisters hoch über dem Abgrund
      ========================================================= */
   function spireSky(c, w, h) {

@@ -1399,7 +1399,7 @@ const BOSS_DEFS = {
   },
 
   /* ---------------- Höllengemäuer: Baal ---------------- */
-  /* ---------------- Azhul, der Gruftkönig (Krähenfriedhof, v0.9.1) ----------------
+  /* ---------------- Azhul, der Gruftkönig (Krähenfriedhof, v0.7.3) ----------------
      Bei 75, 50 und 25 % fährt die Seele aus dem Körper und fliegt zu einem leuchtenden Sarg (b.seq).
      Ein Tritt bzw. ein Erdspalter schließt den Deckel: die Seele prallt ab und liegt wehrlos (×2).
      Erreicht sie einen offenen Sarg, steigt sie in einen neuen Körper und heilt. */
@@ -1550,7 +1550,7 @@ const BOSS_DEFS = {
     },
   },
 
-  /* ---------------- Der Rattenkönig (Pestdorf, v0.9.1) ----------------
+  /* ---------------- Der Rattenkönig (Pestdorf, v0.7.3) ----------------
      Ein Knoten aus Ratten (b.kings: erst einer, in Phase 2 zwei kleinere mit geteilter Leiste).
      Jeder Treffer schlägt Ratten ab (b.rats), die zurückkriechen und ihn heilen; Erdspalter, Erdriss,
      Wirbel, Tritte und Hiebe zerquetschen sie. */
@@ -1594,7 +1594,7 @@ const BOSS_DEFS = {
     },
   },
 
-  /* ---------------- Draugmar, der Ertrunkene Kapitän (Wrackküste, v0.9.3) ----------------
+  /* ---------------- Draugmar, der Ertrunkene Kapitän (Wrackküste, v0.7.5) ----------------
      Der Ankerschwung fegt auf Kopf- und Sprunghöhe zum Arenarand: wer sich duckt oder durchrollt, lässt ihn ins Wrack
      krachen – der Anker verhakt sich, Draugmar zerrt wehrlos an der Kette (b.anchor). Phase 2: Sturm mit Flutwellen und
      Blitzen; ein Blitz unter der gespannten Kette fährt in den Kapitän. */
@@ -1637,7 +1637,7 @@ const BOSS_DEFS = {
     update(b, g, dt) { draugmarThink(g, b, dt); },
   },
 
-  /* ---------------- Valdrek, der Ewige Feldherr (Feld der Gefallenen, v0.9.3) ----------------
+  /* ---------------- Valdrek, der Ewige Feldherr (Feld der Gefallenen, v0.7.5) ----------------
      Zu Pferd: der Lanzenangriff quer durch die Arena – nur ein perfekter Block splittert die Lanze, das Ross strauchelt,
      Valdrek liegt am Boden. Phase 2 zu Fuß: das Banner in der Arenamitte erhebt gefallene Geisterlegionäre; ein Tritt
      wirft es um. */
@@ -1686,7 +1686,7 @@ const BOSS_DEFS = {
     update(b, g, dt) { valdrekThink(g, b, dt); },
   },
 
-  /* ---------------- Hrimgar, der Frostjarl (Frostpass, v0.9.5) ----------------
+  /* ---------------- Hrimgar, der Frostjarl (Frostpass, v0.7.7) ----------------
      Ein Riese im Eispanzer: Hiebe, Tritte und Erdspalter kratzen nur – jeder Wirbel sprengt das Eis, dann ist er nackt,
      bis es nachwächst. Wut dafür geben perfekte Blocks gegen seine Keule und die Eiswichte aus dem Schnee.
      Blutung und Fluchbruch gehen durch den Panzer, sprengen ihn aber nicht. Phase 2: Schneesturm und Lawinenbrocken. */
@@ -1719,7 +1719,7 @@ const BOSS_DEFS = {
     update(b, g, dt) { hrimgarThink(g, b, dt); },
   },
 
-  /* ---------------- Der Dünenschlund (Knochenwüste, v0.9.5) ----------------
+  /* ---------------- Der Dünenschlund (Knochenwüste, v0.7.7) ----------------
      Ein riesiger Sandwurm: er spürt Erschütterungen und bricht dort hervor, wo der Barbar zuletzt am Boden lief.
      Wer stillsteht (oder in der Luft ist), gibt ihm nichts zu fühlen – dann taucht er suchend auf und lauscht mit
      offenem Schlund (×2). Jeder Erdspalter ködert ihn an den Aufprallpunkt (×1,5). Phase 2: Sandsturm, Bögen durch die Luft. */
@@ -1772,7 +1772,7 @@ const BOSS_DEFS = {
     update(b, g, dt) { maweThink(g, b, dt); },
   },
 
-  /* ---------------- Ignareth, die Aschenschwinge (Drachenhort, v0.9.6) ----------------
+  /* ---------------- Ignareth, die Aschenschwinge (Drachenhort, v0.7.8) ----------------
      Eine alte Drachin: die Schuppen halten Hiebe ab (×0,3), nur der Bauch ist weich. Bäumt sie sich zum Feueratem auf,
      unter sie rollen – dort trifft man voll (×1,5), solange sie speit. Hinter ihr wartet der Schwanzhieb (springen).
      Phase 2: Sie fliegt auf, Feuerregen fällt in Warnbändern, dann landet sie krachend und liegt mit offenem Bauch. */
@@ -1813,7 +1813,7 @@ const BOSS_DEFS = {
     update(b, g, dt) { ignarethThink(g, b, dt); },
   },
 
-  /* ---------------- Malakar, der Sternenfresser (Sternenturm, v0.9.6) ----------------
+  /* ---------------- Malakar, der Sternenfresser (Sternenturm, v0.7.8) ----------------
      Ein ausgezehrter Hexenmeister hinter einer Runenbarriere: unverwundbar, bis man seine Arkankugeln per Hieb
      zurückschlägt. Er spielt sie zurück, jedes Mal schneller, bis er verfehlt – die Kugel zerschlägt die Barriere,
      und er ist kurz verwundbar. Phase 2: zwei Trugbilder; nur der echte wirft einen Schatten, ihre Kugeln sind violett. */

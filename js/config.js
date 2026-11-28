@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.7'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.9'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -463,7 +463,7 @@ const ENEMY_TYPES = {
     blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
   },
 
-  /* ---- Krähenfriedhof (Zerbrochene Reiche, v0.9.1) ---- */
+  /* ---- Krähenfriedhof (Zerbrochene Reiche, v0.7.3) ---- */
   gravehound: {
     role: 'lunger', walkFps: 12,
     hp: 36, dmg: 9, speed: 176, w: 40, h: 50, reach: 48,
@@ -489,7 +489,7 @@ const ENEMY_TYPES = {
     blood: ['#5a4a3a', '#3a2a20', '#1e140e'],
   },
 
-  /* ---- Pestdorf (Zerbrochene Reiche, v0.9.1) ---- */
+  /* ---- Pestdorf (Zerbrochene Reiche, v0.7.3) ---- */
   plaguerat: {
     role: 'lunger', walkFps: 14,
     hp: 28, dmg: 8, speed: 196, w: 34, h: 44, reach: 42,
@@ -515,7 +515,7 @@ const ENEMY_TYPES = {
     blood: ['#7a9a3a', '#5a7a2a', '#2a3a14'],
   },
 
-  /* ---- Wrackküste (Zerbrochene Reiche, v0.9.3) ---- */
+  /* ---- Wrackküste (Zerbrochene Reiche, v0.7.5) ---- */
   reefclaw: {
     role: 'lunger', walkFps: 12,
     hp: 38, dmg: 9, speed: 168, w: 46, h: 40, reach: 46,
@@ -541,7 +541,7 @@ const ENEMY_TYPES = {
     blood: ['#3a5a6a', '#5a7a8a', '#1a2a34'],
   },
 
-  /* ---- Feld der Gefallenen (Zerbrochene Reiche, v0.9.3) ---- */
+  /* ---- Feld der Gefallenen (Zerbrochene Reiche, v0.7.5) ---- */
   berserker: {
     role: 'lunger', walkFps: 12,
     hp: 36, dmg: 10, speed: 180, w: 36, h: 62, reach: 50,
@@ -567,7 +567,7 @@ const ENEMY_TYPES = {
     blood: ['#5a3a2a', '#8a5a3a', '#2a1a12'],
   },
 
-  /* ---- Frostpass (Zerbrochene Reiche, v0.9.5) ---- */
+  /* ---- Frostpass (Zerbrochene Reiche, v0.7.7) ---- */
   harpy: {
     role: 'lunger', walkFps: 10, flyer: true,
     hp: 30, dmg: 9, speed: 170, w: 44, h: 46, reach: 46,
@@ -601,7 +601,7 @@ const ENEMY_TYPES = {
     blood: ['#ffffff', '#c8ecff', '#7ac0f0'],
   },
 
-  /* ---- Knochenwüste (Zerbrochene Reiche, v0.9.5) ---- */
+  /* ---- Knochenwüste (Zerbrochene Reiche, v0.7.7) ---- */
   dunestalker: {
     role: 'lunger', walkFps: 12,
     hp: 34, dmg: 10, speed: 172, w: 48, h: 40, reach: 48,
@@ -627,7 +627,7 @@ const ENEMY_TYPES = {
     blood: ['#d8d0b8', '#a89a80', '#5a5040'],
   },
 
-  /* ---- Drachenhort (Zerbrochene Reiche, v0.9.6) ---- */
+  /* ---- Drachenhort (Zerbrochene Reiche, v0.7.8) ---- */
   drakeling: {
     role: 'lunger', walkFps: 12,
     hp: 30, dmg: 9, speed: 182, w: 46, h: 42, reach: 46,
@@ -653,7 +653,7 @@ const ENEMY_TYPES = {
     blood: ['#ffd34a', '#c89a2a', '#6a4a14'],
   },
 
-  /* ---- Sternenturm (Zerbrochene Reiche, v0.9.6) ---- */
+  /* ---- Sternenturm (Zerbrochene Reiche, v0.7.8) ---- */
   voidstalker: {
     role: 'lunger', walkFps: 12, noJostle: true,   // blinzelt hinter den Barbaren, steckt nie fest (Gedränge)
     hp: 32, dmg: 10, speed: 176, w: 42, h: 58, reach: 46,

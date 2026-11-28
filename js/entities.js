@@ -86,7 +86,7 @@ class Player {
     this.slowT = 0;            // Netz der Riesenspinne: langsamer, keine Rolle
     this.dot = null;           // Gift oder Brand: { kind, t, dps, acc, shown }
     this.blight = null;        // Fäulnis (Pestdorf): { t, acc, shown, src } – neben Gift und Brand, halbiert die Heilung
-    this.frost = null;         // Frost (Frostpass, v0.9.5): { n, t, frozenT } – Stapel bis FROST.max, beim letzten eingefroren
+    this.frost = null;         // Frost (Frostpass, v0.7.7): { n, t, frozenT } – Stapel bis FROST.max, beim letzten eingefroren
     this.blindT = 0;           // Blendung (Sonnenlegionär): enger Sichtkreis
     this.iceT = 0;             // auf Eis (Eisfläche, Raureif): rutscht nach, längerer Bremsweg
     this.grip = null;          // Würgegriff des Seepockenhünen: { t, by, acc, shown, mash } (updateGrip in js/traits.js)

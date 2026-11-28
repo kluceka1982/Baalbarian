@@ -78,7 +78,7 @@ const BIOMES = [
     ],
     fog: { color: '#5a5268', alpha: 0.8 },
   },
-  // ---- Zerbrochene Reiche (v0.9.1): kommen nur über die Portalwahl, an jede mittlere Stelle ----
+  // ---- Zerbrochene Reiche (v0.7.3): kommen nur über die Portalwahl, an jede mittlere Stelle ----
   {
     id: 'graveyard',
     roster: { lunger: 'gravehound', guard: 'phantom', ranged: 'banshee', heavy: 'gravedigger' },
@@ -111,7 +111,7 @@ const BIOMES = [
     ],
     fog: { color: '#9aa060', alpha: 1.4 },
   },
-  // ---- v0.9.3 ----
+  // ---- v0.7.5 ----
   {
     id: 'shore',
     roster: { lunger: 'reefclaw', guard: 'wrecker', ranged: 'harpooner', heavy: 'barnacle' },
@@ -144,7 +144,7 @@ const BIOMES = [
     ],
     fog: { color: '#a05a4a', alpha: 1.2 },
   },
-  // ---- v0.9.5 ----
+  // ---- v0.7.7 ----
   {
     id: 'pass',
     roster: { lunger: 'harpy', guard: 'frostwarden', ranged: 'rimeshaman', heavy: 'frostogre' },
@@ -177,7 +177,7 @@ const BIOMES = [
     ],
     fog: { color: '#c09a6a', alpha: 1.0 },
   },
-  // ---- v0.9.6 ----
+  // ---- v0.7.8 ----
   {
     id: 'lair',
     roster: { lunger: 'drakeling', guard: 'scaleguard', ranged: 'wyrmspeaker', heavy: 'hoardgolem' },

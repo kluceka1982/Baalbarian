@@ -49,10 +49,10 @@ const WARN = {
   charge: 0.9,       // Gehörnter Schlächter: Ansturm
 };
 const SLOW = { factor: 0.5 };
-/* Fäulnis (Pestdorf, v0.9.1): t = Dauer (s), dps = Schaden je Sekunde, heal = Faktor auf jede Heilung,
+/* Fäulnis (Pestdorf, v0.7.3): t = Dauer (s), dps = Schaden je Sekunde, heal = Faktor auf jede Heilung,
    pyre = so schnell brennt sie neben dem Scheiterhaufen aus (s), pyreReach = Abstand zum Scheiterhaufen (px) */
 const BLIGHT = { t: 6, dps: 1, heal: 0.5, pyre: 1, pyreReach: 80 };
-/* Frost (Frostpass, v0.9.5): max = Stapel bis zum Einfrieren, regen = je Stapel weniger Ausdauer-Regeneration,
+/* Frost (Frostpass, v0.7.7): max = Stapel bis zum Einfrieren, regen = je Stapel weniger Ausdauer-Regeneration,
    thaw = so lange hält ein Stapel (s), freeze = so lange eingefroren (s), shatter = Schaden des Treffers, der das Eis sprengt */
 const FROST = { max: 3, regen: 0.25, thaw: 3, freeze: 0.8, shatter: 1.2 };
 /* Eis (Eisfläche, Raureif): grip = so schnell greift die Laufbewegung (1/s; kleiner = längerer Bremsweg),
@@ -78,7 +78,7 @@ const SHARP = {
   roar: 0.75, rage: 7, blastR: 95, burn: 3.5, pillar2: 90, recharge: 0.6,
 };
 
-/* ---------- Zerbrochene Reiche (v0.9.1) – Werte der neuen Eigenheiten, jeweils normal / verschärft (Hart, Albtraum) ----------
+/* ---------- Zerbrochene Reiche (v0.7.3) – Werte der neuen Eigenheiten, jeweils normal / verschärft (Hart, Albtraum) ----------
    HOWL  Grabhund:   t = Dauer des Heulens (s), reach = so weit reißt es das Rudel mit (px), cd = Abklingzeit (s)
    PHASE Geisterritter: solid = so lange körperlich nach seinem Angriff bzw. einem Tritt (s)
    WAIL  Banshee:    every = jeder n-te Schuss ist ein Klageschrei, rage = geraubte Wut, daze = Taumeln (s), speed = Faktor aufs Tempo
@@ -98,7 +98,7 @@ const WALL = { every: 10, hp: 1, sharpHp: 2, w: 22, h: 56, off: 48, life: 14 };
 const MIASMA = { every: 3, life: 6, r: 52, sharpR: 72, speed: 38, sharpSpeed: 66 };
 const BLOAT = { at: 0.5, t: 4, sharpT: 3, r: 120, sharpR: 160, roll: 440, rollT: 1.3, foe: 0.45 };
 
-/* ---------- Wrackküste und Feld der Gefallenen (v0.9.3) – jeweils normal / verschärft ----------
+/* ---------- Wrackküste und Feld der Gefallenen (v0.7.5) – jeweils normal / verschärft ----------
    SHELL  Schlickkrabbe: t = so lange nach einem Treffer im Panzer (s), flip = auf dem Rücken (s), flipMul = Schaden dabei,
                      counter = Ausholen des Scherenkonters (verschärft, s)
    HATCH  Wrackplünderer: windup = Ausholen des Wurfs (s), out = Flugzeit hinaus (s), speed = Tempo (px/s), cd = Abklingzeit (s)
@@ -148,7 +148,7 @@ function shieldWalls(g) {
 const VOLLEY = { every: 3, warn: 1.2, w: 180, sharpW: 240 };
 const HOOF = { reach: 70, t: 0.14, push: 2400, cd: 1.4, rearEvery: 3, rearWarn: 0.85, open: 1.6 };
 
-/* ---------- Frostpass und Knochenwüste (v0.9.5) – jeweils normal / verschärft ----------
+/* ---------- Frostpass und Knochenwüste (v0.7.7) – jeweils normal / verschärft ----------
    HARPY  Gipfelharpyie: alt = Flughöhe über dem Boden (px, Sprunghöhe), hover = Abstand zum Barbaren beim Kreisen,
                      cd = Pause zwischen zwei Stürzen (s), warn = Ankündigung (Schatten am Boden), dive = Sturztempo (px/s),
                      open = nach der Landung offen (s), rise = Steigtempo (px/s)
@@ -174,7 +174,7 @@ const DEVIL = { every: 3, life: 4, speed: 110, r: 22, toss: 780, gap: 0.6 };
 const BONES = { t: 3, sharpT: 2, hp: 0.5, max: 1, sharpMax: 2 };
 const WIND = { storm: 70, jarl: 55 };
 
-/* ---------- Drachenhort und Sternenturm (v0.9.6) – jeweils normal / verschärft ----------
+/* ---------- Drachenhort und Sternenturm (v0.7.8) – jeweils normal / verschärft ----------
    HOARD     Drakling: steal = Anteil des Golds, max = höchstens, flee = so lange flieht er zum Rand (s), fleeSpeed = Tempo
    DRAGONCALL Schuppenritter: at = Lebensgrenzen für den Ruf, call = Ruf (s), warn = Warnband (s), burn = so lange brennt
                      das Band (s), w = Breite (px), n = Bänder (verschärft zwei)
@@ -1792,7 +1792,7 @@ const TRAITS = {
     onDeath(e, g) { if (e.bloated && !e.burst) bloatBurst(g, e); },
   },
 
-  /* ---------------- Wrackküste (Zerbrochene Reiche, v0.9.3) ---------------- */
+  /* ---------------- Wrackküste (Zerbrochene Reiche, v0.7.5) ---------------- */
   // Schlickkrabbe – Einigeln: nach jedem Treffer kurz im Panzer (Hiebe prallen ab); ein Tritt dreht sie auf den Rücken
   reefclaw: {
     deflect(e, g, kind) { return e.state === 'shell' && (kind === 'slash' || kind === 'whirl') ? 'fx.shellClang' : null; },
@@ -1892,7 +1892,7 @@ const TRAITS = {
     },
   },
 
-  /* ---------------- Feld der Gefallenen (Zerbrochene Reiche, v0.9.3) ---------------- */
+  /* ---------------- Feld der Gefallenen (Zerbrochene Reiche, v0.7.5) ---------------- */
   // Gefallener Berserker – Letzter Ansturm: der Todesstoß fällt ihn nicht sofort, er stürmt noch einmal rot heran
   berserker: {
     undying(e, g) {
@@ -2006,7 +2006,7 @@ const TRAITS = {
     attackEnd(e) { if (e.reared) { e.reared = false; e.t = HOOF.open; } },
   },
 
-  /* ---------------- Frostpass (Zerbrochene Reiche, v0.9.5) ---------------- */
+  /* ---------------- Frostpass (Zerbrochene Reiche, v0.7.7) ---------------- */
   // Gipfelharpyie – Sturzflug: kreist in Sprunghöhe, stößt schräg herab (Schatten zeigt den Einschlag), landet und ist kurz offen.
   // In der Luft trifft sie nur ein Hieb im Sprung (oder ein Wirbel), Tritt und Erdspalter nur am Boden; getroffen stürzt sie ab.
   harpy: {
@@ -2136,7 +2136,7 @@ const TRAITS = {
     },
   },
 
-  /* ---------------- Drachenhort (Zerbrochene Reiche, v0.9.6) ---------------- */
+  /* ---------------- Drachenhort (Zerbrochene Reiche, v0.7.8) ---------------- */
   // Drakling – Hortdieb: trifft sein Satz, stiehlt er Gold und flieht zum Rand (nie durch ein Portal); erschlagen gibt er
   // das Doppelte zurück. Im Goldrausch stiehlt er auch liegende Münzen; er trägt sein Diebesgut bei sich.
   drakeling: {
@@ -2249,7 +2249,7 @@ const TRAITS = {
     },
   },
 
-  /* ---------------- Sternenturm (Zerbrochene Reiche, v0.9.6) ---------------- */
+  /* ---------------- Sternenturm (Zerbrochene Reiche, v0.7.8) ---------------- */
   // Leerenpirscher – Blinzeln: vor jedem zweiten Satz teleportiert er sich hinter den Barbaren (violettes Flackern am Zielort),
   // verschärft mit einer Finte davor. Im Bannkreis blinzelt er nicht.
   voidstalker: {
@@ -2324,7 +2324,7 @@ const TRAITS = {
     },
   },
 
-  /* ---------------- Knochenwüste (Zerbrochene Reiche, v0.9.5) ---------------- */
+  /* ---------------- Knochenwüste (Zerbrochene Reiche, v0.7.7) ---------------- */
   // Sandkriecher – Sandsprung: gräbt sich ein (ein wandernder Hügel), bricht schräg nach oben hervor – trifft auch Springende
   dunestalker: {
     think(e, g, p, dist) {

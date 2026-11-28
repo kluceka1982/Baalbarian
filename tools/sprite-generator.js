@@ -1368,7 +1368,7 @@ const SpriteGen = (() => {
   };
 
   /* =========================================================
-     Gegner der Abschnitte (ab v0.4): Finsterwald, Totenmoor,
+     Gegner der Abschnitte (ab v0.4.0): Finsterwald, Totenmoor,
      Schwarze Stollen, Höllengemäuer. Je Kampfrolle ein Baukasten:
      crawler (Springer), guardFig (Schildträger), spider/caster/
      Speerwerfer (Fernkämpfer), heavy (Schwergewicht). Die alten
@@ -2340,7 +2340,7 @@ const SpriteGen = (() => {
   });
 
   /* =========================================================
-     Zerbrochene Reiche (v0.9.1): Krähenfriedhof und Pestdorf.
+     Zerbrochene Reiche (v0.7.3): Krähenfriedhof und Pestdorf.
      Auf den gewohnten Rollen-Posen (crawlerFrames, guardFrames,
      casterFrames, heavyFrames) mit eigenen Rastern und Paletten.
      ========================================================= */
@@ -2673,7 +2673,7 @@ const SpriteGen = (() => {
   });
 
   /* =========================================================
-     Zerbrochene Reiche (v0.9.3): Wrackküste und Feld der Gefallenen.
+     Zerbrochene Reiche (v0.7.5): Wrackküste und Feld der Gefallenen.
      Auf den gewohnten Rollen-Posen mit eigenen Rastern und Paletten;
      das Kadaverross ist ein eigener Vierbeiner (steed), den auch
      Valdreks Schlachtross nutzt.
@@ -3079,7 +3079,7 @@ const SpriteGen = (() => {
   }
 
   /* =========================================================
-     Zerbrochene Reiche (v0.9.5): Frostpass und Knochenwüste.
+     Zerbrochene Reiche (v0.7.7): Frostpass und Knochenwüste.
      Gipfelharpyie (Flügel hinter dem Körper, flap = Flügelschlag), Frostwächter, Eisschamane, Frostoger,
      Eiswicht (Gefolge Hrimgars); Sandkriecher (Skorpionschwanz), Sonnenlegionär, Staubbeschwörer, Knochenkoloss.
      ========================================================= */
@@ -3434,7 +3434,7 @@ const SpriteGen = (() => {
   });
 
   /* =========================================================
-     Zerbrochene Reiche (v0.9.6): Drachenhort und Sternenturm.
+     Zerbrochene Reiche (v0.7.8): Drachenhort und Sternenturm.
      Drakling (Schwingen und Schwanz), Schuppenritter, Wyrmpriesterin, Hortgolem;
      Leerenpirscher (schattenhafte Bestie), Runenwächter, Sternenseher, Leerenkoloss.
      ========================================================= */
@@ -3741,7 +3741,7 @@ const SpriteGen = (() => {
   });
 
   /* =========================================================
-     Bosse (ab v0.6.1, js/bosses.js). Große Figuren mit eigenem
+     Bosse (ab v0.5.1, js/bosses.js). Große Figuren mit eigenem
      Rastermaß (GRID). Der Blutgötze besteht aus zwei Bögen:
      idol (Sockel, Rumpf, Kopf, hinterer Arm) und idolarm
      (vorderer Arm, Ankerpunkt = Schulter), den das Spiel ansetzt.

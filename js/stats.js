@@ -17,19 +17,19 @@ const STATS_COUNTERS = [
   'perfect', 'whirls', 'smashes', 'potions', 'phoenix', 'undying',
   'goldGained', 'goldSpent', 'bought', 'boons', 'dice',
   'dmgDealt', 'dmgTaken', 'slashes', 'kicks', 'blocks', 'dodges', 'guardsBroken',
-  // Aschenacht (Hart) und Baals Traum (Albtraum), seit v0.7.0
+  // Aschenacht (Hart) und Baals Traum (Albtraum), seit v0.6.0
   'ashRisen', 'ashDoused', 'boltKills', 'pincers', 'pulses', 'shadows', 'tainted',
-  // Champion-Affixe, seit v0.7.2; Zwischenfälle und Baals Wette, seit v0.7.3
+  // Champion-Affixe, seit v0.6.2; Zwischenfälle und Baals Wette, seit v0.6.3
   'affixChamps', 'incidents', 'wraiths', 'wagers', 'wagersWon', 'propKills',
-  // Eigenheiten der Barbaren, seit v0.7.6
+  // Eigenheiten der Barbaren, seit v0.6.6
   'ripostes', 'lunges', 'shieldsCleaved', 'ironWill', 'riftHits',
-  // Vesh'kar, seit v0.8.0
+  // Vesh'kar, seit v0.7.0
   'hexBursts', 'wards',
-  // Rhazka, seit v0.8.1
+  // Rhazka, seit v0.7.1
   'drills', 'impales', 'bleedKills',
-  // Zerbrochene Reiche, seit v0.9.1
+  // Zerbrochene Reiche, seit v0.7.3
   'soulsLocked', 'ratsCrushed',
-  // Portale und Ballwechsel, seit v0.9.7
+  // Portale und Ballwechsel, seit v0.7.9
   'lies', 'portalDice', 'rallies',
 ];
 // Seiten im Bestiarium und bei den Bossen: die alten Reiche, dann die Zerbrochenen Reiche paarweise nach Update
@@ -82,7 +82,7 @@ const Stats = (function () {
       biome: zeros(BIOMES.map((b) => b.id)),               // Tode je Abschnitt
       ev: zeros(Object.keys(WAVE_EVENTS)),                 // überstandene Ereignis-Wellen je Art
       baal: [0, 0, 0],                                     // Siege über Baal je Stufe (Normal, Hart, Albtraum)
-      // Zerbrochene Reiche (seit v0.9.7): Betretungen je mittlerem Reich, vollständige Pfade, Bossiege je Barbar und Reich
+      // Zerbrochene Reiche (seit v0.7.9): Betretungen je mittlerem Reich, vollständige Pfade, Bossiege je Barbar und Reich
       realm: zeros(MID_REALMS),
       paths: {},
       heroRealm: Object.fromEntries(HERO_IDS.map((id) => [id, zeros(MID_REALMS)])),
@@ -105,7 +105,7 @@ const Stats = (function () {
     take(out.biome, s.biome, Object.keys(out.biome));
     take(out.ev, s.ev, Object.keys(out.ev));
     if (Array.isArray(s.baal)) out.baal = out.baal.map((_, i) => num(s.baal[i]));
-    // Stand von vor v0.9.7 ohne Reichszähler: ein Reich, dessen Boss bekämpft wurde, gilt als betreten
+    // Stand von vor v0.7.9 ohne Reichszähler: ein Reich, dessen Boss bekämpft wurde, gilt als betreten
     if (s.realm && typeof s.realm === 'object') take(out.realm, s.realm, MID_REALMS);
     else for (const id of MID_REALMS) if (out.boss[id] && out.boss[id].fights + out.boss[id].kills + out.boss[id].deaths > 0) out.realm[id] = 1;
     if (s.paths && typeof s.paths === 'object') {

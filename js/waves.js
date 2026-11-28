@@ -89,7 +89,7 @@ const WAVE_EVENTS = {
   duel: { duel: true, hpMul: 2, score: 1000 },
   bounty: { keepsRoster: true, bounty: true },
   fog: { keepsRoster: true, weights: { ranged: 0.35 }, score: 750 },
-  // seit v0.7.3 (docs/zufalls-wellen.md §6)
+  // seit v0.6.3 (docs/zufalls-wellen.md §6)
   plague: { keepsRoster: true, score: 750 },
   champions: { keepsRoster: true, champions: true, count: 0.5, gold: 1.5, score: 1000 },
   quake: { keepsRoster: true, score: 750 },

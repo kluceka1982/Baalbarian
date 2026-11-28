@@ -909,7 +909,7 @@ function makeBossArt(H) {
   }
 
   /* =========================================================
-     Azhul, der Gruftkönig (Krähenfriedhof, v0.9.1)
+     Azhul, der Gruftkönig (Krähenfriedhof, v0.7.3)
      ========================================================= */
   const AZ = { armor: '#3a4448', armorLt: '#5a666a', armorDk: '#20282c', cloth: '#22302e', clothLt: '#34463e',
     bone: '#d8d4c4', boneDk: '#9a9488', soul: '#8affd8', soulLt: '#e0fff8', blade: '#b8c8cc', bladeDk: '#6a7a80',
@@ -1046,7 +1046,7 @@ function makeBossArt(H) {
   }
 
   /* =========================================================
-     Der Rattenkönig (Pestdorf, v0.9.1)
+     Der Rattenkönig (Pestdorf, v0.7.3)
      ========================================================= */
   const RK = { fur: ['#4a3e32', '#5a4a3a', '#3a3028', '#6a5a46'], belly: '#7a6a50', tail: '#b87a72', eye: '#c8ff4a',
     bone: '#d8d0b0', boneDk: '#9a9070', mask: '#c8b890', maskDk: '#8a7a5a', dark: '#1a1410' };
@@ -1179,7 +1179,7 @@ function makeBossArt(H) {
   const ratKingPortrait = () => (ratKingReady() ? composePortrait([{ s: Sprites.get('ratking', 'walk0', { flip: true }), x: 0, y: 0 }], 1) : null);
 
   /* =========================================================
-     Draugmar, der Ertrunkene Kapitän (Wrackküste, v0.9.3)
+     Draugmar, der Ertrunkene Kapitän (Wrackküste, v0.7.5)
      Sprites: draugmar.png (Wut: draugmar-wrath.png), draugmaranchor.png (Anker, Kettenglied, Kanonenkugel)
      ========================================================= */
   const DG = { coat: '#24383c', coatLt: '#3a5458', skin: '#8a9a7a', skinLt: '#aab89a', hat: '#1a2224', weed: '#3a5a2a',
@@ -1286,7 +1286,7 @@ function makeBossArt(H) {
   const draugPortrait = () => (draugReady() ? composePortrait([{ s: Sprites.get('draugmar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.75) : null);
 
   /* =========================================================
-     Valdrek, der Ewige Feldherr (Feld der Gefallenen, v0.9.3)
+     Valdrek, der Ewige Feldherr (Feld der Gefallenen, v0.7.5)
      Sprites: valdrek.png (zu Pferd und zu Fuß, Wut: valdrek-wrath.png), valdrekbanner.png
      ========================================================= */
   const VD = { bone: '#d8d0b8', boneDk: '#8a826e', armor: '#9a8a7a', armorDk: '#5a4e44', cloth: '#7a2a1e', clothLt: '#a8402a',
@@ -1388,7 +1388,7 @@ function makeBossArt(H) {
   const valdPortrait = () => (valdReady() ? composePortrait([{ s: Sprites.get('valdrek', 'ride0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
 
   /* =========================================================
-     Hrimgar, der Frostjarl (Frostpass, v0.9.5)
+     Hrimgar, der Frostjarl (Frostpass, v0.7.7)
      Sprites: hrimgar.png (Varianten: naked = ohne Eispanzer, wrath / wrathNaked = Phase 2)
      ========================================================= */
   const HG = { fur: '#5a4a3a', furLt: '#7a6650', skin: '#7a8ca0', skinLt: '#a0b4c8', beard: '#d8e4f0', ice: '#a8dcff', iceLt: '#e8f8ff',
@@ -1454,7 +1454,7 @@ function makeBossArt(H) {
   const hrimPortrait = () => (hrimReady() ? composePortrait([{ s: Sprites.get('hrimgar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
 
   /* =========================================================
-     Der Dünenschlund (Knochenwüste, v0.9.5)
+     Der Dünenschlund (Knochenwüste, v0.7.7)
      Sprites: dunemaw.png (Wut: dunemaw-wrath.png) – Kopf und Leib, der aus dem Sand steigt (b.rise)
      ========================================================= */
   const DM = { hide: '#8a6a44', hideLt: '#b89060', hideDk: '#4a3420', plate: '#c8a878', maw: '#3a0e0e', mawLt: '#8a2a20', tooth: '#f0e8d0', eye: '#ffb04a' };
@@ -1516,7 +1516,7 @@ function makeBossArt(H) {
   const mawPortrait = () => (mawReady() ? composePortrait([{ s: Sprites.get('dunemaw', 'open0', { flip: true }), x: 0, y: 0 }], 0.55) : null);
 
   /* =========================================================
-     Ignareth, die Aschenschwinge (Drachenhort, v0.9.6)
+     Ignareth, die Aschenschwinge (Drachenhort, v0.7.8)
      Sprites: ignareth.png (Wut: ignareth-wrath.png) – Fußpunkt = Boden unter der Leibmitte, schaut nach rechts;
      im Flug wird sie um b.alt angehoben
      ========================================================= */
@@ -1587,7 +1587,7 @@ function makeBossArt(H) {
   const igPortrait = () => (igReady() ? composePortrait([{ s: Sprites.get('ignareth', 'walk0', { flip: true }), x: 0, y: 0 }], 0.5) : null);
 
   /* =========================================================
-     Malakar, der Sternenfresser (Sternenturm, v0.9.6)
+     Malakar, der Sternenfresser (Sternenturm, v0.7.8)
      Sprites: malakar.png (Wut: malakar-wrath.png) – Fußpunkt = Saum der Kutte, er schwebt MALA.hover darüber.
      Die Trugbilder (Phase 2) sind dieselben Bilder, halb durchscheinend und ohne Schatten.
      ========================================================= */
