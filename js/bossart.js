@@ -50,7 +50,18 @@ function makeBossArt(H) {
     c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); c.stroke();
   }
   const mix = (a, b, k) => a + (b - a) * k;
-  const shakeOf = (b) => (b.shake ? (Math.random() * 2 - 1) * b.shake : 0);
+  // Zittern eines Bosses: ein Wert je Bild und Boss, damit Körper, Augen und Glühen gemeinsam zittern
+  // (frameNo zählt begin() hoch, das render.js vor jedem Boss aufruft)
+  let frameNo = 0;
+  const shakeMemo = new WeakMap();
+  const shakeOf = (b) => {
+    if (!b.shake) return 0;
+    const m = shakeMemo.get(b);
+    if (m && m.f === frameNo) return m.v * b.shake;
+    const v = Math.random() * 2 - 1;
+    shakeMemo.set(b, { f: frameNo, v });
+    return v * b.shake;
+  };
   const blinkOn = (t, hz = 8) => Math.floor(t * hz) % 2 === 0;
 
   // brennender Schädel (Geschoss, auch in der Hand des Götzen)
@@ -269,6 +280,9 @@ function makeBossArt(H) {
   const hydraSprites = () => Sprites.has('hydrahead', 'head');
   function hydraOver(c, b, t) {
     if (!hydraSprites()) return;
+    // Köpfe tauchen hinter dem trüben Wasserstreifen (hydraBody) auf, nicht davor
+    c.save();
+    c.beginPath(); c.rect(Arena.l - 400, -200, Arena.r - Arena.l + 800, G - 2 + 200); c.clip();
     for (const h of hydraAll(b)) {
       if ((!h.alive && h.s !== 'severed') || h.y > G + 50) continue;
       const low = h.s === 'strike' || h.s === 'stuck';
@@ -277,6 +291,7 @@ function makeBossArt(H) {
       const right = low ? h.tx >= h.bx : h.s === 'breathWind' || h.s === 'breath' ? h.side > 0 : g.player.x >= h.x;
       spr(c, Sprites.get('hydrahead', name, { flip: !right, white: h.flash > 0 }), h.x, h.y, b);
     }
+    c.restore();
   }
   function hydraPortrait() {
     if (!hydraSprites()) return null;
@@ -353,10 +368,11 @@ function makeBossArt(H) {
   function goetzeFront(c, b, t) {
     if (b.dead && b.dieT > 2.2) return;
     const p2 = b.phase > 0;
-    const rise = (1 - b.introK) * 440, sink = b.sink || 0;
+    const rise = (1 - b.introK) * 440, sink = (b.dead ? b.dieT * b.dieT * 34 : 0) + (b.sink || 0);
     const y = G - 325 + rise + sink;
     if (y > G) return;
-    const slump = b.act === 'slump' || b.act === 'slumpIn' || b.act === 'slumpOut';
+    // erloschen, sobald der Sprite vornübersackt (gleiche Bedingung wie goetzeSprite); ohne Sprites wie bisher
+    const slump = idolReady() ? idolSlumped(b) : b.act === 'slump' || b.act === 'slumpIn' || b.act === 'slumpOut';
     // glühende Augen (vornübergesackt erloschen)
     const k = 0.75 + 0.25 * Math.sin(t * (p2 ? 9 : 4));
     if (!slump) {
@@ -485,10 +501,10 @@ function makeBossArt(H) {
   }
 
   function queenFront(c, b, t) {
-    if (b.dead && b.dieT > 2) return;
+    if (b.dead) return;
     const hx = b.x + b.facing * 52, hy = b.y + 2;
     glow(c, L().redAura, hx, hy, 46, 30, 0.45 + 0.2 * Math.sin(t * 7));
-    for (let i = 0; i < 6; i++) box(c, hx - 10 + (i % 3) * 8 * b.facing, hy - 6 + Math.floor(i / 3) * 6, 4, 4, '#ff4a3a');
+    for (let i = 0; i < 6; i++) box(c, hx - 10 + (i % 3) * 8, hy - 6 + Math.floor(i / 3) * 6, 4, 4, '#ff4a3a');
     if (b.act === 'stuck') glow(c, L().bountyAura, b.x, b.y, 220, 120, 0.25 + 0.15 * Math.sin(t * 10));
   }
 
@@ -675,6 +691,7 @@ function makeBossArt(H) {
   }
 
   function vharogFront(c, b, t) {
+    if (b.dead) return;
     if (b.act === 'chargeWind' || b.act === 'charge') glow(c, L().redAura, b.x, G - 60, 200, 140, 0.4 + 0.2 * Math.sin(t * 20));
     if (b.act === 'stunned') glow(c, L().bountyAura, b.x, G - 90, 220, 200, 0.2 + 0.1 * Math.sin(t * 8));
     // Kreischen: Schallbögen fahren vom Maul nach außen (beidseitig – es trifft rundum)
@@ -1024,10 +1041,10 @@ function makeBossArt(H) {
     if (s.stage === 'fly' && soul) {
       const tx = s.fake >= 0 && b.coffins[s.fake].glow ? b.coffins[s.fake].x : b.coffins[s.tgt].x;
       glow(c, L().spiritGlow, s.x, s.y, 140, 140, 0.9);
-      spr(c, Sprites.get('azhulsoul', 'fly' + (Math.floor(t * 10) % 2), { flip: tx < s.x }), s.x, s.y, null);
+      spr(c, Sprites.get('azhulsoul', 'fly' + (Math.floor(t * 10) % 2), { flip: tx < s.x, white: b.flash > 0 }), s.x, s.y, null);
     } else if (s.stage === 'down' && soul) {
       glow(c, L().spiritGlow, s.x, G - 20, 160, 70, 0.5 + 0.2 * Math.sin(t * 6));
-      spr(c, Sprites.get('azhulsoul', 'down', { flip: s.x > (Arena.l + Arena.r) / 2 }), s.x, G, null);
+      spr(c, Sprites.get('azhulsoul', 'down', { flip: s.x > (Arena.l + Arena.r) / 2, white: b.flash > 0 }), s.x, G, null);
     } else if (s.stage === 'fly') {
       glow(c, L().spiritGlow, s.x, s.y, 120, 120, 0.9);
       oval(c, AZ.soul, s.x, s.y, 12, 13);
@@ -1185,7 +1202,6 @@ function makeBossArt(H) {
   const DG = { coat: '#24383c', coatLt: '#3a5458', skin: '#8a9a7a', skinLt: '#aab89a', hat: '#1a2224', weed: '#3a5a2a',
     iron: '#5a6068', ironLt: '#8a929a', rust: '#7a4a2a', eye: '#7affe0', wood: '#4a3420', woodLt: '#6a4c30' };
   const draugReady = () => Sprites.has('draugmar', 'walk0');
-  // Kopfmitte je Bild in Bildpixeln (aus tools/sprite-generator.js), für das Glimmen der Augen
   // Augenmitte je Bild in Bildpixeln (Kopf der Pose × 1,28 aus tools/sprite-generator.js), für das Glimmen der Augen
   const DG_HEAD = { walk0: [12, -136], walk1: [12, -137], walk2: [12, -136], walk3: [12, -137], sabreWind: [7, -136], sabre: [22, -128],
     spitWind: [20, -131], cannonWind: [10, -136], anchorWind: [2, -136], anchorSwing: [25, -128], hooked0: [-3, -128], hooked1: [-6, -126],
@@ -1507,8 +1523,8 @@ function makeBossArt(H) {
     if (b.dead || b.rise < 0.3) return;
     const open = b.act === 'listen' || b.act === 'baited';
     if (open) glow(c, L().sandGlow, b.x + b.facing * 96, G - 100, 150, 130, 0.35 + 0.15 * Math.sin(t * 6));
-    // glimmende Augen über dem Schlund
-    const y = G - MAW.h * b.rise + 40;
+    // glimmende Augen über dem Schlund (sitzen fest am Sprite, der um (1 - rise) · h · 1,1 versenkt ist)
+    const y = G + (1 - b.rise) * MAW.h * 1.1 - MAW.h + 40;
     glow(c, L().fireGlow, b.x + b.facing * 20, y, b.phase > 0 ? 70 : 50, 30, 0.45 + 0.25 * Math.sin(t * 5));
     // Sandpanzer bröselt, solange er oben ist
     if (Math.random() < 0.1) box(c, snap(b.x + (Math.random() - 0.5) * 100), snap(y + Math.random() * 120), 2, 2, '#c8a070');
@@ -1660,6 +1676,228 @@ function makeBossArt(H) {
   }
   const mkPortrait = () => (mkReady() ? composePortrait([{ s: Sprites.get('malakar', 'float0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
 
+  /* =========================================================
+     Boss-Atmosphäre (nur Optik, liest den Zustand nur):
+     Farbwelt je Boss, Schein hinter ihm, Bodenschatten, Partikel,
+     Lichtstoß beim Phasenwechsel und Lichtstrahlen im Todeskampf.
+     ========================================================= */
+  // glow: Lichtschein aus render.js (ga = Stärke), kind: Partikelart, cols: Partikelfarben (add = leuchtend),
+  // acc/hot/dark: Akzent-, Glut- und Schattenfarbe (Arena-Licht, Titelkarte), bar: Lebensleiste hell → dunkel, frame: Rahmen
+  const LOOK = {
+    ruins: { glow: 'redAura', ga: 0.32, kind: 'ember', cols: ['#ff6a3a', '#ffb35a', '#e0302a'], add: true, n: 12,
+      acc: '#e0402a', hot: '#ffb07a', dark: '#2a0406', bar: ['#ff7a4a', '#d8302a', '#a81e1e', '#6a1010'], frame: '#c86a3a' },
+    forest: { glow: 'poisonGlow', ga: 0.7, kind: 'spore', cols: ['#d8a8ff', '#9a5ac8', '#efe4f8'], add: true, n: 12,
+      acc: '#a050c8', hot: '#e8c0ff', dark: '#14061c', bar: ['#e090ff', '#b050d8', '#7a2a9a', '#4a1460'], frame: '#9a5ab8' },
+    swamp: { glow: 'venomGlow', ga: 0.9, kind: 'bubble', cols: ['#9aff7a', '#5ac85a', '#c8ffb0'], add: true, n: 14,
+      acc: '#4aa06a', hot: '#c8ffb0', dark: '#06140a', bar: ['#a8f07a', '#5ab04a', '#2e7a2e', '#14461a'], frame: '#6a9a5a' },
+    cave: { glow: 'sandGlow', ga: 0.5, kind: 'dust', cols: ['#d8c8a8', '#a89878', '#e8dcc0'], add: false, n: 14,
+      acc: '#b8905a', hot: '#f0d8a8', dark: '#140c06', bar: ['#f0d8a8', '#c8a070', '#8a6a40', '#4a3420'], frame: '#a88a5a' },
+    graveyard: { glow: 'spiritGlow', ga: 0.8, kind: 'spirit', cols: ['#b0fff0', '#5ad0b0', '#e0fff8'], add: true, n: 10,
+      acc: '#4ac8a0', hot: '#c8fff0', dark: '#04120e', bar: ['#b0fff0', '#5ad0b0', '#2a8a7a', '#144a44'], frame: '#5aa898' },
+    blight: { glow: 'blightGlow', ga: 0.7, kind: 'fly', cols: ['#14140a', '#2e2e18', '#c8e05a'], add: false, n: 16,
+      acc: '#98b030', hot: '#e8f8a0', dark: '#0c1004', bar: ['#d8f07a', '#a8c03a', '#6a7a20', '#343c10'], frame: '#8a9a3a' },
+    shore: { glow: 'seaGlow', ga: 0.55, kind: 'spray', cols: ['#c8ecff', '#8ac8f0', '#ffffff'], add: true, n: 14,
+      acc: '#4a98d0', hot: '#d8f4ff', dark: '#040c18', bar: ['#a8e0ff', '#5aa8e0', '#2a6aa8', '#143a64'], frame: '#5a8ab0' },
+    field: { glow: 'rustGlow', ga: 0.55, kind: 'ember', cols: ['#ff9a6a', '#ffd08a', '#d06a4a'], add: true, n: 12,
+      acc: '#c8603a', hot: '#ffd0a8', dark: '#160604', bar: ['#ffa87a', '#d06a4a', '#9a3a24', '#5a1a10'], frame: '#b07a5a' },
+    pass: { glow: 'frostGlow', ga: 0.6, kind: 'snow', cols: ['#ffffff', '#e0f4ff', '#a8d8f8'], add: false, n: 18,
+      acc: '#7ab8e8', hot: '#e8f8ff', dark: '#060c16', bar: ['#e8f8ff', '#8ac8f0', '#4a8ac0', '#24486a'], frame: '#8ab0c8' },
+    desert: { glow: 'sandGlow', ga: 0.55, kind: 'dust', cols: ['#f0d8a0', '#d8b070', '#fff0c8'], add: false, n: 16,
+      acc: '#d89850', hot: '#fff0c0', dark: '#180c04', bar: ['#ffe0a0', '#e0a060', '#a06a30', '#5a3818'], frame: '#c8a060' },
+    lair: { glow: 'fireGlow', ga: 0.9, kind: 'ember', cols: ['#ffd34a', '#ff8a32', '#ff5a1e', '#fff0a0'], add: true, n: 16,
+      acc: '#f07a28', hot: '#fff0a0', dark: '#180602', bar: ['#ffd070', '#ff8a32', '#c84a14', '#7a2008'], frame: '#d8a040' },
+    spire: { glow: 'arcaneGlow', ga: 0.6, kind: 'star', cols: ['#ffffff', '#ecdcff', '#c8a0ff'], add: true, n: 14,
+      acc: '#9060f0', hot: '#f0e4ff', dark: '#0a0418', bar: ['#e0c8ff', '#a070ff', '#6a3ac8', '#3a1a7a'], frame: '#9a7ad8' },
+    hell: { glow: 'redAura', ga: 0.38, kind: 'ember', cols: ['#ffd34a', '#ff7a2a', '#ff3a1e'], add: true, n: 18,
+      acc: '#f0401a', hot: '#ffd08a', dark: '#200402', bar: ['#ffb04a', '#ff5a1e', '#c81e0e', '#6a0a06'], frame: '#d85a2a' },
+  };
+  const TAU = Math.PI * 2;
+  const hash = (v) => { const s = Math.sin(v * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const qa = (a) => Math.ceil(clamp(a, 0, 1) * 4) / 4;          // Alpha in festen Stufen (wie stepA)
+
+  // Mitte des Bosses (Einheiten), Radius seiner Erscheinung und Breite des Bodenschattens (0 = eigener oder keiner)
+  function bossCore(b) {
+    const dd = b.dead ? b.dieT * b.dieT : 0;
+    switch (b.id) {
+      case 'ruins': {
+        const sink = dd * 34 + (b.sink || 0);
+        return { x: b.x, y: G - 210 + (1 - b.introK) * 440 + sink, r: 170, sw: b.dead ? 0 : 170 * b.introK };
+      }
+      case 'forest': return { x: b.x, y: b.y, r: 100, sw: b.ground && !b.dead ? 120 : 0 };
+      case 'swamp': { const m = b.main || { x: 960, y: HYDRA.idleY }; return { x: m.x, y: m.y + 40, r: 120, sw: 0 }; }
+      case 'cave': return { x: b.x, y: G - 110 + Math.min(60, dd * 12), r: 110, sw: b.dead ? 0 : 64 };
+      case 'graveyard': return { x: b.x, y: G - 110, r: 110, sw: b.dead ? 0 : 56 };
+      case 'blight': {
+        const k = (b.kings && b.kings.find((q) => q.alive !== false)) || (b.kings && b.kings[0]);
+        return { x: k ? k.x : b.x, y: G - RATKING.h * (k ? k.k || 1 : 1) * 0.5, r: 100, sw: 0, kings: true };
+      }
+      case 'shore': return { x: b.x, y: G - 130, r: 120, sw: b.dead ? 0 : 66 };
+      case 'field': return { x: b.x, y: G - (b.mounted ? 150 : 125), r: b.mounted ? 150 : 120, sw: b.dead ? 0 : b.mounted ? 120 : 56 };
+      case 'pass': return { x: b.x, y: G - 150, r: 140, sw: b.dead ? 0 : 84 };
+      case 'desert': return { x: b.x, y: G - MAW.h * (b.rise || 0) * 0.5, r: 120, sw: 0 };
+      case 'lair': return { x: b.x, y: G - IGNA.h * 0.5 - (b.alt || 0), r: 200, sw: 0 };
+      case 'spire': return { x: b.x, y: mkY(b) - MALA.h * 0.5, r: 120, sw: 0 };
+      case 'hell':
+        if (b.form === 'colossus') return { x: 960, y: baalHeartY(b) + dd * 26, r: 240, sw: 0 };
+        if (b.form === 'throne') return { x: 960, y: G - 190, r: 170, sw: 0 };
+        return { x: b.x, y: (b.y || G) - BAAL.h * 0.5, r: 120, sw: b.dead ? 0 : 62 };
+    }
+    return { x: b.x || 960, y: G - 120, r: 120, sw: 0 };
+  }
+
+  // Gegenwart des Bosses 0…1: wächst im Auftritt, verlischt im Todeskampf (Arena-Licht, Aura)
+  function lightK(b) {
+    let k = b.introK;
+    if (b.dead) k *= clamp(1 - b.dieT / (b.D.dieT || BOSS.dieT), 0, 1);
+    return k;
+  }
+
+  function auraShadow(c, b, core) {
+    const k = b.introK;
+    if (k <= 0) return;
+    c.save();
+    c.globalAlpha = qa(0.42 * k);
+    if (core.kings) {
+      for (const q of b.kings || []) if (q.alive !== false && !q.dead) H.pixEllipse(c, q.x, G + 2, 62 * (q.k || 1), 6, '#000000');
+    } else if (core.sw > 4) H.pixEllipse(c, core.x, G + 2, core.sw, 7, '#000000');
+    c.restore();
+  }
+
+  // Partikel: allein aus Zeit und Index berechnet (kein Zustand, keine Zufallszahlen der Logik)
+  function auraParticles(c, b, t, core, look, k) {
+    const p2 = b.phase > 0;
+    const kind = b.dead ? 'ember' : look.kind;
+    const n = Math.round(look.n * (p2 ? 1.6 : 1) * (b.dead ? 1.4 : 1) * k);
+    const R = core.r;
+    c.save();
+    if (look.add || b.dead) c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < n; i++) {
+      const h1 = hash(i * 3.1 + 0.7), h2 = hash(i * 7.7 + 1.3), h3 = hash(i * 1.9 + 5.1);
+      const sp = (0.16 + h2 * 0.24) * (b.dead ? 2.2 : p2 ? 1.3 : 1);
+      const u = (t * sp + h1) % 1;
+      let fade = Math.sin(u * Math.PI), x, y, s = h3 > 0.72 ? 4 : 2;
+      switch (kind) {
+        case 'ember':
+          x = core.x + (h1 * 2 - 1) * R * 1.1 + Math.sin(t * 2 + i) * 10;
+          y = core.y + R * 0.6 - u * R * 2.4;
+          break;
+        case 'spirit':
+          x = core.x + (h1 * 2 - 1) * R + Math.sin(t * 1.3 + i * 2) * 24;
+          y = core.y + R * 0.5 - u * R * 2;
+          s = 4;
+          break;
+        case 'spore':
+          x = core.x + (h1 * 2 - 1) * R * 1.6 + Math.sin(t * 0.8 + i) * 30;
+          y = core.y - R * 0.3 + Math.sin(t * 0.6 + i * 1.7) * R * 0.7 + u * 40;
+          break;
+        case 'bubble':
+          x = core.x + (h1 * 2 - 1) * R * 2.6;
+          y = G - 4 - u * 70;
+          break;
+        case 'fly': {
+          const a = t * (2 + h2 * 3) + i;
+          x = core.x + Math.cos(a) * R * (0.6 + h1 * 0.7);
+          y = core.y - 20 + Math.sin(a * 1.3) * R * 0.55;
+          fade = 1; s = 2;
+          break;
+        }
+        case 'dust':
+          x = core.x + (((h1 + u * 0.7) % 1) * 2 - 1) * R * 1.9;
+          y = G - 8 - h3 * R * 1.3 + u * 24;
+          break;
+        case 'snow':
+          x = core.x + (h1 * 2 - 1) * R * 2.2 - u * 70;
+          y = core.y - R * 1.3 + u * R * 2.6;
+          break;
+        case 'spray':
+          x = core.x + (h1 * 2 - 1) * R * 1.5 + u * 20;
+          y = G - Math.sin(u * Math.PI) * R * 0.9 * (0.4 + h2);
+          break;
+        case 'star': {
+          const a = h1 * TAU + t * (0.3 + h2 * 0.4) * (i % 2 ? 1 : -1), rr = R * (0.7 + h3 * 0.8);
+          x = core.x + Math.cos(a) * rr;
+          y = core.y + Math.sin(a) * rr * 0.6;
+          fade = 0.5 + 0.5 * Math.sin(t * 6 + i * 3);
+          break;
+        }
+      }
+      const a = qa(fade * k * (look.add || b.dead ? 0.9 : 0.75));
+      if (a <= 0) continue;
+      c.globalAlpha = a;
+      const col = b.dead ? (i % 3 ? look.hot : look.cols[0]) : look.cols[i % look.cols.length];
+      if (kind === 'star' && s === 4) {           // Funkelstern: Kreuz
+        box(c, x - 2, y, 6, 2, col); box(c, x, y - 2, 2, 6, col);
+      } else box(c, x, y, s, s, col);
+    }
+    c.restore();
+  }
+
+  // Lichtstrahlen aus dem Körper im Todeskampf
+  function deathRays(c, b, t, core, look) {
+    const D = b.D.dieT || BOSS.dieT, q = clamp(b.dieT / D, 0, 1);
+    const a = Math.min(1, q * 2.5) * (1 - q);
+    if (a <= 0.03) return;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = look.hot;
+    for (let j = 0; j < 9; j++) {
+      const ang = (j * TAU) / 9 + t * 0.35 + Math.sin(j * 2.3) * 0.3;
+      const len = core.r * (1.2 + 2.4 * q) * (0.7 + 0.3 * Math.sin(j * 1.7 + t * 3));
+      const w = 0.05 + 0.03 * Math.sin(j * 4.1);
+      c.globalAlpha = qa(a * 0.4);
+      c.beginPath();
+      c.moveTo(core.x, core.y);
+      c.lineTo(core.x + Math.cos(ang - w) * len, core.y + Math.sin(ang - w) * len);
+      c.lineTo(core.x + Math.cos(ang + w) * len, core.y + Math.sin(ang + w) * len);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+    const gr = core.r * 3.2 * (0.6 + q);
+    glow(c, L()[look.glow], core.x, core.y, gr, gr, Math.min(1, a * look.ga * 2.2));
+  }
+
+  // Phasenwechsel: Lichtstoß und zwei Ringe, die vom Boss aus über die Arena laufen
+  function phaseBurst(c, b, t, core, look) {
+    if (b.mode !== 'phase') return;
+    const p = clamp(1 - b.t / BOSS.phaseT, 0, 1);
+    const q = Math.min(1, p / 0.5), e = 1 - Math.pow(1 - q, 3);
+    if (q < 1) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = look.hot;
+      for (const [r0, lw, k] of [[1, 8, 0.8], [0.62, 4, 0.5]]) {
+        c.globalAlpha = qa((1 - q) * k);
+        c.lineWidth = lw;
+        c.beginPath();
+        c.ellipse(core.x, core.y, Math.max(1, (core.r * 0.5 + e * 620) * r0), Math.max(1, (core.r * 0.4 + e * 360) * r0), 0, 0, TAU);
+        c.stroke();
+      }
+      c.restore();
+    }
+    const gr = core.r * 4 * (0.6 + e);
+    glow(c, L()[look.glow], core.x, core.y, gr, gr, Math.min(1, (1 - p) * look.ga * 1.4));
+  }
+
+  // layer 'back': Schein hinter dem Boss und Bodenschatten; 'front': Partikel, Phasenwechsel, Todeskampf
+  function aura(c, b, t, layer) {
+    const look = LOOK[b.id];
+    if (!look) return;
+    const core = bossCore(b), k = lightK(b);
+    if (layer === 'back') {
+      if (!b.dead) auraShadow(c, b, core);
+      if (k > 0.02) {
+        const p2 = b.phase > 0;
+        const a = (0.55 + (p2 ? 0.35 : 0) + 0.12 * Math.sin(t * (p2 ? 3.4 : 1.6))) * look.ga * k;
+        glow(c, L()[look.glow], core.x, core.y, core.r * 3.4, core.r * 2.8, a);
+      }
+      return;
+    }
+    if (k > 0.02 || b.dead) auraParticles(c, b, t, core, look, b.dead ? Math.max(k, 0.6) : k);
+    phaseBurst(c, b, t, core, look);
+    if (b.dead) deathRays(c, b, t, core, look);
+  }
+
   /* ---------------- Verteiler ---------------- */
   const ART = {
     ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
@@ -1783,7 +2021,7 @@ function makeBossArt(H) {
         glow(c, L().redAura, x, y, 110, 60, 0.9);
         for (let i = 3; i >= 0; i--) {
           c.save(); c.globalAlpha *= i ? 0.18 * (4 - i) : 1;
-          sickleShape(c, x - dir * i * 16, y, dir, i ? 1 : 1, t);
+          sickleShape(c, x - dir * i * 16, y, dir, 1, t);
           c.restore();
         }
         break;
@@ -1846,7 +2084,7 @@ function makeBossArt(H) {
       }
       case 'wyrmbreath': {  // Feueratem Ignareths: ein Flammenstrom vor ihrem Kopf, quer über den Boden
         if (warnOnly) break;
-        const b = g.boss, len = h.sweep ? h.len * clamp(0.35 + h.t / (h.dur * 0.5), 0, 1) : h.len;
+        const len = h.sweep ? h.len * clamp(0.35 + h.t / (h.dur * 0.5), 0, 1) : h.len;
         const x0 = h.dir > 0 ? h.x : h.x - len;
         c.save(); c.globalCompositeOperation = 'lighter';
         glow(c, L().fireGlow, h.x + h.dir * len / 2, G - 110, len * 1.2, 280, 0.9);
@@ -1855,7 +2093,6 @@ function makeBossArt(H) {
           H.flame(c, fx, G, 14 + q * 6, 90 + q * 120 + Math.sin(t * 16 + i) * 18, Math.sin(t * 12 + i) * 6, i % 2 ? 'rgba(255,140,40,0.7)' : 'rgba(255,210,90,0.55)');
         }
         c.restore();
-        if (b && b.D === BOSS_DEFS.lair) box(c, snap(h.x) - 2, G - 200, 4, 2, '#ffffff');
         break;
       }
       case 'emberfloor': {  // Nachglut: niedrige Flammen am Boden
@@ -2027,5 +2264,10 @@ function makeBossArt(H) {
     over(c, b, t) { const a = ART[b.id]; if (a && a.over) a.over(c, b, t); },
     portrait(id) { const a = ART[id]; return a && a.portrait ? a.portrait() : null; },
     shot, hazard,
+    begin() { frameNo++; },
+    look: (id) => LOOK[id] || LOOK.hell,
+    core: bossCore,
+    aura,
+    lightK,
   };
 }

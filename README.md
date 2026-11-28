@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.10**
+Aktuelle Version: **v0.7.11**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -574,6 +574,14 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
+### v0.7.11 – Shattered Realms: Die Herren erwachen
+
+Die Bosse wirken größer: mehr Atmosphäre im Kampf, ein neuer Auftritt und eine eigene Lebensleiste. Spielmechanik und Taktik bleiben unverändert.
+- **Arena-Licht und Aura:** Jeder Boss taucht die Arenaränder in seine Farbe (Blutrot, Gift-Violett, Moorgrün, Geistertürkis, Frostblau, Sternviolett …), in der zweiten Phase kräftiger und flackernd. Dazu ein Schein hinter dem Boss, ein Bodenschatten und Partikel je Reich: Glut, Sporen, Sumpfblasen, Staub, Geisterlichter, Pestfliegen, Gischt, Rostfunken, Schnee, Sand und Sternenstaub.
+- **Auftritt und Tod:** Kino-Balken beim Auftritt und im Todeskampf; die Titelkarte trägt Ornamentlinien, Dornen und eine Wappenraute in der Farbe des Bosses. Beim Phasenwechsel laufen ein Lichtstoß und zwei Ringe über die Arena, im Todeskampf brechen Lichtstrahlen aus dem Leib.
+- **Boss-Lebensleiste:** Wappen mit dem Bildnis des Bosses, Füllung und Rahmen in seiner Farbe, Runen an den Phasengrenzen (erlöschen, sobald überschritten), Dornen an den Enden, ab der zweiten Phase ein wandernder Glutschimmer.
+- **Behoben:** Augen und Glühen zittern mit dem Boss (vorher zitterten sie getrennt), die Augen des Blutgötzen sinken im Todeskampf mit und erlöschen zugleich mit dem Vornübersacken, die Augen der Spinnenkönigin sitzen auch nach links gewandt am Kopf, die des Dünenschlunds wandern beim Auftauchen nicht mehr, Azhuls Seele blitzt bei Treffern auf, Hydraköpfe tauchen hinter dem Wasser auf statt davor, Vharogs Ansturmglut erlischt beim Tod, ein verirrter weißer Pixel beim Feueratem ist fort. Per `file://` sind die Boss-Silhouetten über den Toren gegen nicht auslesbare Bilder abgesichert.
+
 ### v0.7.10 – Shattered Realms: Die lange Chronik
 
 Die Chronik der Versionen erzählt jetzt die ganze Geschichte des Spiels.
@@ -1010,7 +1018,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.10**
+Current version: **v0.7.11**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1577,6 +1585,14 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.7.11 – Shattered Realms: The Lords Awaken
+
+The bosses loom larger: more atmosphere in the fight, a new entrance and a health bar of their own. Mechanics and tactics stay untouched.
+- **Arena light and aura:** every boss bathes the arena edges in its colour (blood red, venom violet, mire green, ghost teal, frost blue, star violet …), stronger and flickering in the second phase. Behind the boss glows a halo, beneath it lies a ground shadow, and each realm sends its particles: embers, spores, swamp bubbles, dust, ghostlights, plague flies, spray, rust sparks, snow, sand and stardust.
+- **Entrance and death:** cinema bars for the entrance and the death throes; the title card carries ornate lines, spikes and a crest diamond in the boss’s colour. A phase shift sends a burst of light and two rings across the arena; in the death throes, beams tear from the body.
+- **Boss health bar:** a crest with the boss’s portrait, fill and frame in its colour, runes at the phase marks (they go dark once passed), spikes at both ends and, from the second phase on, a wandering ember sheen.
+- **Fixed:** eyes and glows now shake together with the boss (they used to jitter on their own); the Blood Idol’s eyes sink with it in its death throes and go dark the moment it slumps; the Brood Queen’s eyes stay on her head when she faces left; the Dune Maw’s eyes no longer drift while it surfaces; Azhul’s soul flashes when struck; hydra heads rise behind the water instead of in front of it; Vharog’s charge glow dies with him; a stray white pixel in the fire breath is gone. Under `file://`, the boss silhouettes above the gates are now guarded against unreadable images.
 
 #### v0.7.10 – Shattered Realms: The Long Chronicle
 

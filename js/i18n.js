@@ -45,6 +45,12 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, nichts kürzen.
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
+        ['0.7.11', 'Die Herren erwachen', [
+          'Bosskämpfe bekommen Atmosphäre: Jeder Herr taucht die Arena in seine Farbe, mit Glut, Sporen, Geisterlichtern, Schnee oder Sternenstaub.',
+          'Auftritt mit Kino-Balken und Titelkarte, Phasenwechsel mit Lichtstoß; im Todeskampf brechen Lichtstrahlen aus dem Leib.',
+          'Neue Boss-Lebensleiste mit Wappen, Runen an den Phasengrenzen und Glutschimmer ab der zweiten Phase.',
+          'Behoben: Augen und Glühen zittern und sinken mit ihrem Boss und sitzen bei Königin und Dünenschlund wieder am Kopf.',
+        ]],
         ['0.7.10', 'Die lange Chronik', [
           'Die Chronik erzählt jetzt jede Version mit eigenen Stichpunkten, zurück bis zur ersten Fassung.',
           'Unter jedem Update steht ein Satz, worum es darin ging.',
@@ -1900,6 +1906,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
+        ['0.7.11', 'The Lords Awaken', [
+          'Boss fights gain atmosphere: each lord bathes the arena in its own colour, with embers, spores, ghostlights, snow or stardust.',
+          'Entrances with cinema bars and a title card, phase shifts with a burst of light; in the death throes, beams tear from the body.',
+          'A new boss health bar with a crest, runes at the phase marks and an ember sheen from the second phase on.',
+          'Fixed: eyes and glows now shake and sink with their boss, and sit on the head again for the Queen and the Dune Maw.',
+        ]],
         ['0.7.10', 'The Long Chronicle', [
           'The chronicle now tells every version with key points of its own, all the way back to the first build.',
           'Beneath every update stands a line about what it brought.',

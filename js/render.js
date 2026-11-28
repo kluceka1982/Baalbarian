@@ -320,10 +320,13 @@ const Render = (() => {
   function drawBoss(c, g, t) {
     const b = g.boss;
     if (!b) return;
+    BA.begin();
+    wset(c);
+    BA.aura(c, b, t, 'back');       // Schein hinter dem Boss, Bodenschatten
     wset(c);
     BA.back(c, b, t);
     // Sprite-Bosse direkt zeichnen – Bilddateien dürfen per file:// nicht ausgelesen (gebacken) werden
-    if (BA.sprite(c, b, t)) { wset(c); BA.front(c, b, t); return; }
+    if (BA.sprite(c, b, t)) { wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
     // gemischt: Sprites unter der gebackenen Code-Zeichnung (z. B. Baals Rumpf), darüber weitere (Köpfe, Fäuste)
     BA.under(c, b, t);
     wset(c);
@@ -353,6 +356,60 @@ const Render = (() => {
     BA.over(c, b, t);
     wset(c);
     BA.front(c, b, t);
+    wset(c);
+    BA.aura(c, b, t, 'front');
+  }
+
+  // Arena-Licht im Bosskampf: Ränder in der Farbe des Bosses abgedunkelt (je Boss einmal gebacken)
+  const bossLights = {};
+  function bossLightLayer(id) {
+    if (bossLights[id]) return bossLights[id];
+    const lk = BA.look(id);
+    return (bossLights[id] = makeLayer(VIEW_W, VIEW_H, (c, w, h) => dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, (y - h * 0.5) * 1.25) - 170) / 430,
+      bands([[0, lk.acc, 0], [0.45, lk.acc, 0.12], [0.75, lk.dark, 0.34], [1, '#000000', 0.55]], 6)), null));
+  }
+  function drawBossLight(c, g, t) {
+    const b = g.boss;
+    if (!b || g.stage !== 'boss') return;
+    const k = BA.lightK(b);
+    if (k <= 0.02) return;
+    const p2 = b.phase > 0;
+    const flick = p2 ? 0.88 + 0.08 * Math.sin(t * 2.3) + 0.05 * Math.sin(t * 7.1) : 0.72 + 0.04 * Math.sin(t * 1.1);
+    c.save();
+    c.globalAlpha = stepA(k * flick, 8);
+    c.drawImage(bossLightLayer(b.id).c, 0, 0);
+    // Phasenwechsel: kurzes Aufglühen in der Farbe des Bosses
+    if (b.mode === 'phase') {
+      const f = clamp(1 - (BOSS.phaseT - b.t) / 0.6, 0, 1);
+      if (f > 0) {
+        c.globalCompositeOperation = 'lighter';
+        c.globalAlpha = stepA(0.18 * f, 8);
+        c.fillStyle = BA.look(b.id).acc;
+        c.fillRect(0, 0, PIX_W, PIX_H);
+      }
+    }
+    c.restore();
+  }
+  // Kino-Balken beim Auftritt und im Todeskampf des Bosses (Bildpixel)
+  function drawLetterbox(c, g) {
+    const b = g.boss;
+    if (!b || g.stage !== 'boss') return;
+    const ease = (v) => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+    let k = 0;
+    if (b.dead) { const D = b.D.dieT || BOSS.dieT; k = ease(b.dieT / 0.5) * ease((D - b.dieT) / 0.6); }
+    else if (b.anim < BOSS.intro + 0.6) k = b.anim < BOSS.intro ? ease(b.anim / 0.4) : ease(1 - (b.anim - BOSS.intro) / 0.6);
+    const hh = Math.round(18 * k);
+    if (hh <= 0) return;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.fillStyle = '#040206';
+    c.fillRect(0, 0, PIX_W, hh);
+    c.fillRect(0, PIX_H - hh, PIX_W, hh);
+    c.fillStyle = BA.look(b.id).dark;
+    c.fillRect(0, hh - 1, PIX_W, 1);
+    c.fillRect(0, PIX_H - hh, PIX_W, 1);
+    c.restore();
   }
 
   // Bildnis eines Bosses für den Abspann (einmal gebacken, in Bildpixeln)
@@ -392,8 +449,11 @@ const Render = (() => {
     const W0 = P.width, H0 = P.height, top = Math.max(1, Math.ceil(H0 * 0.55));
     const full = mkCanvas(W0, H0, true);
     full.c.drawImage(P, 0, 0);
-    const d = full.c.getImageData(0, 0, W0, H0).data, seen = new Set(), eyes = [];
-    for (let j = 0; j < W0 * H0; j++) {
+    // per file:// ist ein Bildnis aus Sprite-Bögen nicht auslesbar (SecurityError): dann ohne Glimmen
+    let d = null;
+    try { d = full.c.getImageData(0, 0, W0, H0).data; } catch (e) { d = null; }
+    const seen = new Set(), eyes = [];
+    for (let j = 0; d && j < W0 * H0; j++) {
       const i = j * 4;
       if (d[i + 3] < 200) continue;
       const hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]);
@@ -3282,20 +3342,65 @@ const Render = (() => {
     const w = 640, h = 16, x = (VIEW_W - w) / 2, y = snap(lerp(VIEW_H - 36, VIEW_H - 66, stripA));
     const appear = b.mode === 'intro' ? clamp(1 - b.t / BOSS.intro, 0, 1) : 1;
     const fade = b.dead ? clamp(1 - b.dieT / 1.2, 0, 1) : 1;
+    const lk = BA.look(b.id);
     c.save();
     c.globalAlpha = stepA(Math.min(appear * 1.5, fade));
     const hit = b.flash > 0 && Math.floor(t * 20) % 2 === 0;
-    frame(c, x - 6, y - 6, w + 12, h + 12, hit ? '#ffffff' : '#c86a3a', '#3a1008');
-    fill(c, x, y, w, h, '#2a0c10');
+    // Endkappen: Dornen in der Rahmenfarbe des Bosses
+    for (const [ex, dir] of [[x - 6, -1], [x + w + 6, 1]]) {
+      for (let i = 0; i < 3; i++) {
+        const len = 10 - i * 3, yy = y + h / 2 - 2 - (i - 1) * 6;
+        fill(c, dir < 0 ? ex - len - 2 : ex, yy - 2, len + 2, 6, INK);
+        fill(c, dir < 0 ? ex - len : ex, yy, len, 2, i === 1 ? lk.hot : lk.frame);
+      }
+    }
+    frame(c, x - 6, y - 6, w + 12, h + 12, hit ? '#ffffff' : lk.frame, '#1a0608');
+    fill(c, x, y, w, h, '#1a080c');
     const shown = b.mode === 'intro' ? appear : b.hp / b.maxHp;
     bar(c, x, y, w, h, b.mode === 'intro' ? appear : b.hpLag / b.maxHp, ['#fff0d0', '#f0d2aa', '#c8a888']);
-    bar(c, x, y, w, h, shown, b.mode === 'phase' && blink(t, 6, 0.5)
-      ? ['#ffe0a0', '#ffb35a', '#e07a28', '#a04a10'] : ['#ff7a4a', '#d8302a', '#a81e1e', '#6a1010']);
-    // Phasen-Kerben
+    bar(c, x, y, w, h, shown, b.mode === 'phase' && blink(t, 6, 0.5) ? ['#fff4d0', '#ffe0a0', lk.bar[0], lk.bar[1]] : lk.bar);
+    // Glanzkante; ab der zweiten Phase wandert ein Glutschimmer über die Leiste
+    const fw = snap(w * clamp(shown, 0, 1));
+    if (fw > 4) {
+      fill(c, x, y, fw, 2, 'rgba(255,255,255,0.22)');
+      if (b.phase > 0 && !b.dead) {
+        const gx = x + snap(((t * 160) % (fw + 60)) - 30);
+        c.save();
+        c.beginPath(); c.rect(x, y, fw, h); c.clip();
+        c.globalCompositeOperation = 'lighter';
+        c.globalAlpha *= 0.5;
+        fill(c, gx, y, 20, h, lk.hot);
+        fill(c, gx + 6, y, 8, h, '#ffffff');
+        c.restore();
+      }
+    }
+    // Phasen-Kerben als Runen: hell, solange die Grenze vor dem Boss liegt; erloschen, wenn überschritten
     for (const ph of b.phaseHp) {
-      const px = x + snap(w * ph / b.maxHp);
-      fill(c, px - 2, y - 4, 4, h + 8, INK);
-      fill(c, px - 1, y - 4, 2, 4, '#ffd34a');
+      const px = x + snap(w * ph / b.maxHp), lit = b.hp > ph;
+      fill(c, px - 2, y - 2, 4, h + 4, INK);
+      fill(c, px - 6, y - 10, 12, 12, INK);
+      fill(c, px - 4, y - 8, 8, 8, lit ? lk.hot : '#3a2c34');
+      fill(c, px - 2, y - 10, 4, 12, INK);
+      fill(c, px - 2, y - 8, 2, 2, lit ? '#ffffff' : '#5a4a54');
+    }
+    // Wappen: Bildnis des Bosses links neben der Leiste
+    const P = bossPortrait(b.id), ms = 40, mx = x - 6 - ms - 18, my = y + h / 2 - ms / 2;
+    frame(c, mx, my, ms, ms, hit ? '#ffffff' : lk.frame, '#1a0608');
+    fill(c, mx + 4, my + 4, ms - 8, ms - 8, lk.dark);
+    if (P) {
+      const s = Math.min((ms - 10) / P.width, (ms - 10) / P.height);
+      const pw = Math.round(P.width * s), ph = Math.round(P.height * s);
+      c.save();
+      c.imageSmoothingEnabled = false;
+      c.drawImage(P, Math.round(mx + ms / 2 - pw / 2), Math.round(my + ms - 5 - ph), pw, ph);
+      c.restore();
+    }
+    if (b.phase > 0 && !b.dead) {       // Phase zwei: das Wappen glimmt
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha *= stepA(0.25 + 0.2 * Math.sin(t * 5));
+      fill(c, mx + 4, my + 4, ms - 8, ms - 8, lk.acc);
+      c.restore();
     }
     text(c, tr('boss.' + b.id), x, y - 14, { scale: 2, align: 'left', color: ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40', '#d87a28', '#b85a18'], glow: '#4a0a04' });
     text(c, tr('hud.bossPhase', { n: fmtInt(Math.min(b.phase + 1, b.phases)), max: fmtInt(b.phases) }), x + w, y - 14, { scale: 1, align: 'right', color: '#d0a890' });
@@ -3345,13 +3450,43 @@ const Render = (() => {
   const EVENT_COLOR = '#c88aff';
   const EVENT_TITLE = ['#fbeaff', '#f0d0ff', '#e0b0ff', '#c88aff', '#a868e8', '#8848c8', '#6a30a0'];
 
-  function drawBanner(c, b) {
+  // Titelkarte eines Bosses: Ornamentlinien in seiner Farbe, Dornen und Wappenraute, Glut hinter dem Namen
+  function bossCard(c, id, cy, q, t) {
+    const lk = BA.look(id);
+    const open = clamp(q / 0.12, 0, 1), half = snap(260 * (1 - Math.pow(1 - open, 3)));
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha *= stepA(0.35 + 0.1 * Math.sin(t * 4));
+    glow(c, L.titleGlow, VIEW_W / 2, cy - 12, 560, 110, 0.6);
+    c.restore();
+    for (const [yy, col, th] of [[cy - 46, lk.frame, 2], [cy - 42, lk.dark, 2], [cy + 10, lk.acc, 2], [cy + 14, lk.dark, 2]]) fill(c, VIEW_W / 2 - half, yy, half * 2, th, col);
+    if (half < 40) return;
+    // Dornen an den Linienenden
+    for (const d of [-1, 1]) {
+      const ex = VIEW_W / 2 + d * half;
+      for (const yy of [cy - 46, cy + 10]) {
+        fill(c, d < 0 ? ex - 12 : ex, yy - 2, 12, 6, INK);
+        fill(c, d < 0 ? ex - 10 : ex, yy, 10, 2, lk.hot);
+      }
+    }
+    // Wappenraute in der Mitte der unteren Linie
+    const cx = VIEW_W / 2;
+    fill(c, cx - 8, cy + 4, 16, 16, INK);
+    fill(c, cx - 4, cy, 8, 24, INK);
+    fill(c, cx - 4, cy + 6, 8, 12, lk.acc);
+    fill(c, cx - 2, cy + 2, 4, 20, lk.acc);
+    fill(c, cx - 2, cy + 6, 2, 4, lk.hot);
+  }
+
+  function drawBanner(c, b, g, t) {
     const q = b.t / b.dur;
     const a = q < 0.15 ? q / 0.15 : q > 0.8 ? (1 - q) / 0.2 : 1;
     c.save();
     c.globalAlpha = stepA(a);
     const cy = 190;
     band(c, cy - 6, 96, 0.7);
+    const card = b.boss && g && g.boss;
+    if (card) bossCard(c, g.boss.id, cy, q, t || 0);
     text(c, b.title, VIEW_W / 2, cy, {
       scale: b.clear ? 3 : 4,
       color: b.biome ? LOGO
@@ -3367,7 +3502,7 @@ const Render = (() => {
       fill(c, VIEW_W / 2 + 14, cy + 10, 186, 2, EVENT_COLOR);
       fill(c, VIEW_W / 2 - 4, cy + 6, 8, 10, '#f0c8ff');
       fill(c, VIEW_W / 2 - 8, cy + 8, 16, 6, '#f0c8ff');
-    } else fill(c, VIEW_W / 2 - 200, cy + 10, 400, 2, '#c83c28');
+    } else if (!card) fill(c, VIEW_W / 2 - 200, cy + 10, 400, 2, '#c83c28');
     text(c, b.sub, VIEW_W / 2, cy + 36, { scale: 2, color: '#d0c0a8' });
     c.restore();
   }
@@ -5319,7 +5454,9 @@ const Render = (() => {
       c.fillRect(0, 0, PIX_W, PIX_H);
       c.restore();
     }
+    drawBossLight(c, g, t);
     c.drawImage(L.vignette.c, 0, 0);
+    drawLetterbox(c, g);
 
     if ((g.state === 'PLAYING' || g.state === 'PAUSED' || g.state === 'STATUS') && p.hp / p.maxHp < 0.3 && !p.dead) {
       c.globalAlpha = Math.floor(t * 2.5) % 2 ? 0.34 : 0.22;
@@ -5962,7 +6099,7 @@ const Render = (() => {
         break;
       case 'PLAYING':
         drawHUD(screen, g, t);
-        if (g.banners.length) drawBanner(screen, g.banners[0]);
+        if (g.banners.length) drawBanner(screen, g.banners[0], g, t);
         drawStrip(screen, VIEW_H - 24, g.showHelp ? 1 : clamp(g.hintT, 0, 1));
         break;
       case 'PAUSED':
