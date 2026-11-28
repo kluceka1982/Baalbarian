@@ -2938,7 +2938,8 @@ const SpriteGen = (() => {
     const lg = o.legs;
     // Schweif: zerzauste Strähnen
     const tb = T([-25 * s, -38 * s]);
-    for (let i = 0; i < 5; i++) chain(G, [[tb, add(tb, [-5 * s - i * 1.4, (12 + i * 3) * s + (o.tail || 0) * i]), 0.8, ['q', 'q', 'q']]], false);
+    const hr = Math.max(1, s * 0.6);          // Haarstärke: bei Valdreks großem Ross keine Haarlinien
+    for (let i = 0; i < 5; i++) chain(G, [[tb, add(tb, [-5 * s - i * 1.4, (12 + i * 3) * s + (o.tail || 0) * i]), 0.8 * hr, ['q', 'q', 'q']]], s > 1.2);
     leg([14 * s, -27 * s], lg[1][0], lg[1][1], HBd, true);
     leg([-16 * s, -27 * s], lg[3][0] - (o.kick || 0), lg[3][1], HBd, false);
     // Leib: Rippen unter fahler, zerrissener Haut
@@ -2960,13 +2961,18 @@ const SpriteGen = (() => {
     }
     // Hals aus Wirbeln mit schwarzer Mähne
     const n0 = T([18 * s, -42 * s]), n1 = T([28 * s, (-57 + (o.neck || 0)) * s]);
-    for (let i = 0; i < 5; i++) { const m = [lerp(n0[0], n1[0], i / 4) - 3 * s, lerp(n0[1], n1[1], i / 4) - 2 * s]; chain(G, [[m, add(m, [-4 * s, 4 * s]), 0.9, ['q', 'q', 'q']]], false); }
+    for (let i = 0; i < 5; i++) { const m = [lerp(n0[0], n1[0], i / 4) - 3 * s, lerp(n0[1], n1[1], i / 4) - 2 * s]; chain(G, [[m, add(m, [-4 * s, 4 * s]), 0.9 * hr, ['q', 'q', 'q']]], s > 1.2); }
     chain(G, [[n0, n1, 2.4 * s, HBd]]);
     for (let i = 1; i < 4; i++) { const q = i / 4; G.set(Math.round(lerp(n0[0], n1[0], q)), Math.round(lerp(n0[1], n1[1], q)), 'k'); }
     const hd = T([32 * s, (-56 + (o.neck || 0)) * s]), sn = T([41 * s, (-48 + (o.neck || 0) * 1.1) * s]);
     blob(G, hd[0], hd[1], 5.6 * s, 4.4 * s, HB);
     chain(G, [[hd, sn, 2.3 * s, HB]]);
     chain(G, [[add(hd, [0, 2.6 * s]), add(sn, [0, 1.6 * s]), 0.6 * s, ['v', 'v', 'V']]], false);
+    if (s > 1.2) {     // großer Schädel: Augenhöhle, Nüstern, Stirnkante
+      for (const [dx, dy] of [[-1, -2], [0, -2], [1, -2], [2, -2], [-1, -1], [3, -1], [-1, 0], [3, 0], [0, 1], [1, 1], [2, 1]]) G.set(Math.round(hd[0] + 0.5 * s) + dx, Math.round(hd[1] - 1 * s) + dy, 'k');
+      G.set(Math.round(sn[0]), Math.round(sn[1] - 1), 'k'); G.set(Math.round(sn[0] - 1), Math.round(sn[1] - 1), 'k');
+      for (let i = 0; i < 4; i++) G.set(Math.round(lerp(hd[0], sn[0], 0.2 + i * 0.12)), Math.round(lerp(hd[1], sn[1], 0.2 + i * 0.12) - 2.2 * s), 'W');
+    }
     G.set(Math.round(hd[0] + 0.5 * s), Math.round(hd[1] - 1 * s), o.alert ? 'E' : 'e');
     G.set(Math.round(hd[0] + 1.5 * s), Math.round(hd[1] - 1 * s), 'e');
     for (let i = 0; i < 3; i++) G.set(Math.round(lerp(hd[0], sn[0], 0.55 + i * 0.15)), Math.round(lerp(hd[1], sn[1], 0.55 + i * 0.15) + 1.6 * s), 'k');
@@ -4429,6 +4435,8 @@ const SpriteGen = (() => {
   PAL.azhulsoul = PAL.azhul;
   VARIANTS.azhul = { wrath: { S: '#d8fff2', s: '#8affd8', E: '#ffffff', o: '#1a5a48', h: '#5affc0', C: '#40604f' } };
   Object.assign(GRID, { azhul: [280, 200, 130, 184], azhulsoul: [80, 60, 40, 40] });
+  VARIANTS.azhulsoul = { wrath: { S: '#d8fff2', s: '#8affd8', E: '#ffffff', o: '#1a5a48' } };   // wie azhul wrath, ohne Umhang
+  POST.azhul = { ramps: [['A', 'B', 'b', 'd', 'D'], ['C', 'c', 'q'], ['W', 'w', 'v'], ['L', 'l', 'm'], ['R', 'r', 'u'], ['N', 'n']], rim: true, shade: true, dith: true, grain: 0.05, sel: true, seed: 6 };
   const AZ_AR = ['A', 'B', 'b'], AZ_ARD = ['b', 'd', 'D'], AZ_CL = ['C', 'c', 'q'], AZ_CLd = ['c', 'q', 'q'];
   const AZ_BN = ['W', 'w', 'v'], AZ_BL = ['L', 'l', 'm'], AZ_RU = ['R', 'r', 'u'], AZ_CR = ['N', 'n', 'n'];
   const az2 = (a, b, q) => [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
@@ -4447,9 +4455,18 @@ const SpriteGen = (() => {
     for (const a of [0.3, 0.52, 0.74]) { const q = P(len * a, 2.2); G.set(q[0], q[1], 'k'); const q2 = P(len * a + 1, 2.2); G.set(q2[0], q2[1], 'k'); }
   }
 
+  // Plattenrand quer über ein Glied (dunkle Fuge, darüber Kantenlicht)
+  function plateBand(G, a, b, q, r, dark, hi) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    const c = [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
+    for (let k = -r + 0.5; k <= r - 0.5; k += 0.5) { G.set(c[0] + nx * k, c[1] + ny * k, dark); G.set(c[0] + nx * k - dx / l, c[1] + ny * k - dy / l, hi); }
+  }
   function azLeg(G, hipJ, knee, ankle, ramp, toe) {
     chain(G, [[hipJ, knee, 4.6, ramp], [knee, ankle, 3.8, ramp]]);
+    plateBand(G, hipJ, knee, 0.45, 4.2, ramp[2], ramp[0]);
+    plateBand(G, knee, ankle, 0.55, 3.4, ramp[2], ramp[0]);
     blob(G, knee[0] + 1, knee[1], 3.4, 2.8, ramp);
+    G.set(Math.round(knee[0] + 2), Math.round(knee[1] - 1), ramp[0] === 'A' ? 'L' : 'A');
     const [ax, ay] = ankle;
     if (toe) polyFill(G, [[ax - 4, ay - 2], [ax + 3, ay - 2], [ax + 8, ay + 1], [ax + 9, ay + 4], [ax - 4, ay + 4]], ramp);
     else polyFill(G, [[ax - 5, ay - 2], [ax + 2, ay - 2], [ax + 2, ay + 4], [ax - 5, ay + 4]], ramp);
@@ -4458,6 +4475,9 @@ const SpriteGen = (() => {
   function azArm(G, sh, hand, ramp, bend) {
     const el = [lerp(sh[0], hand[0], 0.5) + 2 * bend, lerp(sh[1], hand[1], 0.5) + 5];
     chain(G, [[sh, el, 3.9, ramp], [el, hand, 3.4, ramp]]);
+    plateBand(G, sh, el, 0.55, 3.6, ramp[2], ramp[0]);
+    plateBand(G, el, hand, 0.6, 3.0, ramp[2], ramp[0]);
+    blob(G, el[0], el[1], 2.6, 2.4, ramp);
     blob(G, hand[0], hand[1], 3.6, 3.3, ramp);
   }
 
@@ -4643,6 +4663,8 @@ const SpriteGen = (() => {
   PAL.ratkingrat = PAL.ratking;
   VARIANTS.ratking = { wrath: { e: '#f4ff6a', E: '#ffffff', x: '#c8ff4a', L: '#6a8a1a', o: '#3a4a08', T: '#b85a4a' } };
   Object.assign(GRID, { ratking: [220, 160, 104, 140], ratkingrat: [40, 30, 20, 20] });
+  VARIANTS.ratkingrat = { wrath: { e: '#f4ff6a', T: '#b85a4a' } };
+  POST.ratking = { ramps: [['F', 'f', 'g'], ['G', 'j', 'J'], ['b', 'd', 'D'], ['M', 'm', 'n'], ['W', 'w', 'v']], rim: true, shade: false, dith: false, grain: 0, sel: false, seed: 7 };
   const RK_FUR = [['F', 'f', 'g'], ['G', 'j', 'J'], ['f', 'g', 'D']];
   const rkHash = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 
@@ -4653,8 +4675,10 @@ const SpriteGen = (() => {
     blob(G, x, y, 4.2 * s, 2.6 * s, ramp);
     blob(G, x + face * 4 * s, y - 0.6 * s, 2.3 * s, 1.9 * s, ramp);
     G.set(x + face * 6.5 * s, y - 0.2 * s, 'k');
-    G.set(x + face * 3.2 * s, y - 2.6 * s, 'p');
+    G.set(x + face * 6.0 * s, y - 0.4 * s, 'p');
+    G.set(x + face * 3.2 * s, y - 2.6 * s, 'p'); G.set(x + face * 2.4 * s, y - 2.9 * s, 'T'); G.set(x + face * 3.2 * s, y - 3.4 * s, 'k');
     G.set(x + face * 4.6 * s, y - 1.2 * s, o.dim ? 'k' : 'e');
+    G.set(x - face * 1.5 * s, y - 2.2 * s, ramp[0]);
   }
 
   function rkArm(G, sh, claw, k, back) {
@@ -4840,6 +4864,8 @@ const SpriteGen = (() => {
   VARIANTS.draugmar = { wrath: { e: '#c8fff0', E: '#ffffff', o: '#1a6a58', C: '#24524a', c: '#163a34', G: '#6aaa4a', g: '#3e7a2e' } };
   VARIANTS.draugmaranchor = { hot: { I: '#ffffff', i: '#e8f4ff', j: '#a8c8e8', R: '#e8f4ff', r: '#a8c8e8' } };
   Object.assign(GRID, { draugmar: [340, 230, 170, 214], draugmaranchor: [90, 80, 45, 56] });
+  POST.draugmar = { ramps: [['C', 'c', 'q'], ['S', 's', 't', 'T'], ['N', 'n'], ['I', 'i', 'j'], ['M', 'm'], ['F', 'f'], ['Y', 'y']], rim: true, shade: true, dith: true, grain: 0.05, sel: true, seed: 8 };
+  POST.draugmaranchor = { ...POST.draugmar, sel: false, seed: 9 };
   const DG_CO = ['C', 'c', 'q'], DG_SK = ['S', 's', 't'], DG_SKd = ['s', 't', 'T'], DG_IR = ['I', 'i', 'j'], DG_HT = ['N', 'n', 'n'];
 
   // Anker: Ring bei p, Schaft in Richtung ang (rad), Länge len, Stärke k; die Glut kommt über die Variante (hot)
@@ -4856,6 +4882,8 @@ const SpriteGen = (() => {
     tri(G, P(len - fl * 1.25, -fl * 1.35), P(len - fl * 0.8, -fl * 0.95), P(len - fl * 0.9, -fl * 1.5), 'I');
     tri(G, P(len - fl * 1.25, fl * 1.35), P(len - fl * 0.8, fl * 0.95), P(len - fl * 0.9, fl * 1.5), 'I');
     for (const a of [0.3, 0.55, 0.8]) G.set(...P(len * a, 1).map(Math.round), 'R');
+    for (const a of [0.42, 0.68]) { G.set(...P(len * a, -1).map(Math.round), 'r'); G.set(...P(len * a + 1, 0).map(Math.round), 'r'); }
+    G.set(...P(len - fl * 0.5, fl * 0.9).map(Math.round), 'r');
   }
   // Kette von a nach b (durchhängend)
   function dgChain(G, a, b, sag = 4) {
@@ -4913,6 +4941,11 @@ const SpriteGen = (() => {
     // Mantelschöße hinten
     polyFill(G, [[sh[0] - 19, sh[1]], [sh[0] - 8, sh[1] - 3], [hip[0] - 3, hip[1] + 5], [hip[0] - 13, -16 + (o.sway || 0)], [hip[0] - 25, -11], [hip[0] - 30, -22], [sh[0] - 28, sh[1] + 26]], DG_CO);
     for (let i = 0; i < 4; i++) G.set(Math.round(hip[0] - 14 - i * 4), -12 - (i % 2) * 3, 'k');
+    // Faltenwurf der Schöße und Tang, der vom Saum hängt
+    crack(G, [[sh[0] - 16, sh[1] + 6], [hip[0] - 14, hip[1] + 4], [hip[0] - 18, -15 + (o.sway || 0)]], 'q', null);
+    crack(G, [[sh[0] - 22, sh[1] + 14], [hip[0] - 22, hip[1] + 8], [hip[0] - 25, -14]], 'q', null);
+    crack(G, [[sh[0] - 13, sh[1] + 4], [hip[0] - 9, hip[1] + 6]], 'C', null);
+    for (const [x0, n] of [[-12, 4], [-20, 3], [-27, 5]]) for (let k = 0; k < n; k++) G.set(Math.round(hip[0] + x0 + (k % 2)), -14 + (x0 % 3) + k, k % 2 ? 'g' : 'G');
     dgLeg(G, [hip[0] - 8, hip[1]], legs[0][0], legs[0][1], DG_SKd);
     // hinterer Arm mit dem Säbel
     if (o.sabre !== false) dgSabre(G, handB, o.sw ?? 0.9);
@@ -4923,8 +4956,11 @@ const SpriteGen = (() => {
     blob(G, belly[0], belly[1], 19, 17, DG_SK);
     blob(G, belly[0] + 4, belly[1] - 5, 8, 6, ['S', 'S', 's']);
     for (const [dx, dy] of [[-6, -8], [7, -3], [-1, 7], [11, 8], [-10, 3], [3, 12]]) { blob(G, belly[0] + dx, belly[1] + dy, 1.4, 1.4, ['V', 'V', 'V']); }
-    // Mantelkante vorn mit Messingknöpfen
+    // Falten am Rumpf, Mantelkante (Revers) vorn mit Messingknöpfen
+    crack(G, [[sh[0] - 10, sh[1] + 10], [hip[0] - 12, hip[1]]], 'q', null);
+    crack(G, [[sh[0] + 16, sh[1] + 12], [hip[0] + 15, hip[1]]], 'q', null);
     chain(G, [[[sh[0] + 3, sh[1] + 5], [hip[0] + 3, hip[1] + 3], 2.8, DG_CO]]);
+    crack(G, [[sh[0] + 5, sh[1] + 4], [lerp(sh[0], hip[0], 0.4) + 6, lerp(sh[1], hip[1], 0.4) + 4]], 'C', null);
     for (let i = 0; i < 4; i++) { const bx = Math.round(lerp(sh[0] + 6, hip[0] + 6, 0.18 + i * 0.2)), by = Math.round(lerp(sh[1] + 5, hip[1] + 3, 0.18 + i * 0.2)); G.set(bx, by, 'Y'); G.set(bx + 1, by, 'y'); }
     for (let x = -18; x <= 19; x++) { G.set(hip[0] + x, hip[1] + 1, 'r'); G.set(hip[0] + x, hip[1] + 2, 'R'); G.set(hip[0] + x, hip[1] + 3, 'r'); }
     G.set(hip[0] + 4, hip[1] + 2, 'Y'); G.set(hip[0] + 5, hip[1] + 2, 'Y');
@@ -4982,7 +5018,7 @@ const SpriteGen = (() => {
   FRAMES.draugmaranchor = {
     anchor: (G) => dgAnchor(G, [0, -30], Math.PI / 2, 34, 1.3),
     link: (G) => { blob(G, 0, -2, 2.4, 1.6, DG_IR); G.set(0, -2, 'k'); },
-    ball: (G) => { blob(G, 0, -6, 6, 6, ['i', 'j', 'j']); G.set(-2, -9, 'I'); G.set(-3, -8, 'I'); },
+    ball: (G) => { blob(G, 0, -6, 6, 6, ['i', 'j', 'j']); G.set(2, -9, 'I'); G.set(3, -8, 'I'); G.set(-3, -3, 'r'); },
   };
 
   /* ---------------- Hrimgar, der Frostjarl (Fußpunkt = Boden, schaut nach rechts) ----------------
@@ -5201,20 +5237,28 @@ const SpriteGen = (() => {
   };
   PAL.valdrekbanner = PAL.valdrek;
   VARIANTS.valdrek = { wrath: { S: '#fff0c0', s: '#ff8a3a', e: '#ffd0a0', E: '#ffffff', o: '#8a2a10', C: '#d8461e', c: '#9a2a14' } };
-  Object.assign(GRID, { valdrek: [400, 250, 190, 234], valdrekbanner: [120, 240, 30, 230] });
+  Object.assign(GRID, { valdrek: [400, 262, 190, 246], valdrekbanner: [140, 240, 30, 230] });
+  VARIANTS.valdrekbanner = { wrath: { C: '#d8461e', c: '#9a2a14', q: '#5a1408' } };
+  POST.valdrek = { ramps: [['A', 'B', 'b', 'd', 'D'], ['C', 'c', 'q'], ['Y', 'y'], ['H', 'h', 'j'], ['W', 'w', 'v', 'V'], ['L', 'l'], ['M', 'm']], rim: true, shade: true, dith: true, grain: 0.05, sel: true, seed: 10 };
+  POST.valdrekbanner = { ...POST.valdrek, sel: false, seed: 11 };
   const VK_AR = ['A', 'B', 'b'], VK_ARd = ['b', 'd', 'D'], VK_CL = ['C', 'c', 'q'], VK_CLd = ['c', 'q', 'q'];
 
   const VKS = 1.32;                    // Valdrek ist um dieses Maß größer gezeichnet als seine Posen
   const vks = (p) => [p[0] * VKS, p[1] * VKS];
   function vkHelm(G, h, o = {}) {
     const [x, y] = h.map(Math.round), K = VKS;
-    // Federbusch
-    for (let i = 0; i < 8; i++) chain(G, [[[x - 1, y - 10 * K], [x - (6 + i * 1.6) * K + (o.wind || 0), y - (26 - i * 2.4) * K], 1.3 * K, VK_CL]], false);
+    // Federbusch in einer Messinghülse auf dem Helmkamm
+    chain(G, [[[x - 1, y - 9 * K], [x - 3 * K, y - 14 * K], 2.2 * K, VK_CL]]);
+    for (let i = 0; i < 8; i++) chain(G, [[[x - 2 * K, y - 13 * K], [x - (6 + i * 1.6) * K + (o.wind || 0), y - (26 - i * 2.4) * K], 1.3 * K, i % 3 ? VK_CL : ['C', 'C', 'c']]], i === 0 || i === 7);
+    blob(G, x - 1.5 * K, y - 11 * K, 2 * K, 1.6 * K, ['Y', 'y', 'y']);
     blob(G, x, y, 9 * K, 10 * K, VK_AR);
     // Sehschlitz mit Geisterfeuer
     for (let dx = -2; dx <= 9; dx++) { G.set(x + dx, y - 2, 'k'); G.set(x + dx, y, 'k'); }
-    for (let dx = 0; dx <= 8; dx++) G.set(x + dx, y - 1, o.dim ? 'o' : dx > 5 ? 'E' : 'S');
-    for (let dy = 3; dy <= 9; dy += 3) G.set(x + 7, y + dy, 'k');
+    for (let dx = 0; dx <= 8; dx++) G.set(x + dx, y - 1, o.dim ? 'o' : dx > 5 ? 'E' : dx < 2 ? 's' : 'S');
+    for (let dy = 3; dy <= 9; dy += 3) { G.set(x + 7, y + dy, 'k'); G.set(x + 5, y + dy + 1, 'k'); }
+    // Visierkante mit Nieten, Kantenlicht über dem Sehschlitz
+    for (let dy = -6; dy <= 6; dy++) G.set(x - 3, y + dy, dy % 4 ? 'b' : 'Y');
+    for (let dx = -2; dx <= 9; dx++) G.set(x + dx, y - 3, 'A');
     for (const [dx, dy] of [[-3, -8], [-2, -9], [-1, -9], [0, -9], [1, -9]]) G.set(x + dx, y + dy, 'Y');
     chain(G, [[[x - 8, y + 3], [x + 8, y + 8], 0.9, ['Y', 'y', 'y']]], false);   // Kinnriemen
   }

@@ -1063,10 +1063,10 @@ function makeBossArt(H) {
     if (s.stage === 'fly' && soul) {
       const tx = s.fake >= 0 && b.coffins[s.fake].glow ? b.coffins[s.fake].x : b.coffins[s.tgt].x;
       glow(c, L().spiritGlow, s.x, s.y, 140, 140, 0.9);
-      spr(c, Sprites.get('azhulsoul', 'fly' + (Math.floor(t * 10) % 2), { flip: tx < s.x, white: b.flash > 0 }), s.x, s.y, null);
+      spr(c, Sprites.get('azhulsoul', 'fly' + (Math.floor(t * 10) % 2), { flip: tx < s.x, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' }), s.x, s.y, null);
     } else if (s.stage === 'down' && soul) {
       glow(c, L().spiritGlow, s.x, G - 20, 160, 70, 0.5 + 0.2 * Math.sin(t * 6));
-      spr(c, Sprites.get('azhulsoul', 'down', { flip: s.x > (Arena.l + Arena.r) / 2, white: b.flash > 0 }), s.x, G, null);
+      spr(c, Sprites.get('azhulsoul', 'down', { flip: s.x > (Arena.l + Arena.r) / 2, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' }), s.x, G, null);
     } else if (s.stage === 'fly') {
       glow(c, L().spiritGlow, s.x, s.y, 120, 120, 0.9);
       oval(c, AZ.soul, s.x, s.y, 12, 13);
@@ -1143,7 +1143,7 @@ function makeBossArt(H) {
   function ratKingFront(c, b, t) {
     if (b.dead) return;
     if (Sprites.has('ratkingrat', 'crawl0')) {
-      b.rats.forEach((r, i) => spr(c, Sprites.get('ratkingrat', r.air ? 'air' : (i % 2 ? 'grey' : 'crawl') + (Math.floor(t * 10 + i) % 2), { flip: (r.face || 1) < 0 }), r.x, r.air ? r.y : G, null));
+      b.rats.forEach((r, i) => spr(c, Sprites.get('ratkingrat', r.air ? 'air' : (i % 2 ? 'grey' : 'crawl') + (Math.floor(t * 10 + i) % 2), { flip: (r.face || 1) < 0, pal: b.phase > 0 ? 'wrath' : 'normal' }), r.x, r.air ? r.y : G, null));
       ratKingEyes(c, b, t);
     } else b.rats.forEach((r, i) => ratDot(c, r.x, r.air ? r.y - 4 : G - 4, 1, RK.fur[i % 4], r.face || 1, t, i));
   }
@@ -1403,7 +1403,7 @@ function makeBossArt(H) {
     if (!bn) return;
     if (bn.up) glow(c, L().rustGlow, bn.x, G - 150, 220, 260, 0.45 + 0.15 * Math.sin(t * 4));
     if (Sprites.has('valdrekbanner', 'up0')) {
-      spr(c, Sprites.get('valdrekbanner', bn.up ? 'up' + (Math.floor(t * 3) % 2) : 'down', {}), bn.x, G, null);
+      spr(c, Sprites.get('valdrekbanner', bn.up ? 'up' + (Math.floor(t * 3) % 2) : 'down', { pal: b.phase > 0 ? 'wrath' : 'normal' }), bn.x, G, null);
       return;
     }
     if (bn.up) {
