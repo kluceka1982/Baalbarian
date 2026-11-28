@@ -13,10 +13,15 @@
 
      ruins  – Blutgötze: zurückgetretene Schädel verletzen ihn und brechen sein Siegel auf (Nahkampf-Fenster);
               Blutsichel (ducken), in Phase 2 rückt er vor, Schädel treiben ihn zurück, Blutpilger heilen ihn
-     forest – Spinnenkönigin: hängt hoch oben, nur Sprunghiebe treffen
-     swamp  – Moorhydra: Köpfe, die danebenbeißen, stecken fest
+     forest – Spinnenkönigin: hängt hoch oben, nur Sprunghiebe treffen; am Boden gepanzert, bis sie nach dem Sprung feststeckt
+     swamp  – Moorhydra: Köpfe, die danebenbeißen, stecken fest (nur dann verwundbar)
      cave   – Vharog: Knochenschild vorn, Rückentreffer reizen ihn zum Rückhieb, Ansturm in die Wand betäubt ihn, Kreischen stößt weg
-     hell   – Baal: Kugeln zurücktreten → parieren → Herz und Erdspalter
+     graveyard – Azhul: zäher Leib; Sargdeckel zutreten → wehrlose Seele, danach spröder Leib
+     blight – Rattenkönig: abgeschlagene Ratten heilen ihn – Erdspalter, Wirbel und Tritte zerquetschen sie
+     shore  – Draugmar: zäh, bis der Ankerschwung (ducken/rollen) sich im Wrack verhakt
+     field  – Valdrek: im Sattel zäh, nur ein perfekter Block wirft ihn ab; zu Fuß stärkt ihn das Banner (Tritt)
+     hell   – Baal: Kugeln zurücktreten → parieren → Erdspalter auf die Faust, dann das gesunkene Herz
+   Zähe Zonen: mul < 1 und tough = Hinweistext (bossTough); key = fester Name der Zone (Blutung, js/combat.js).
 
    Ablauf (js/game.js): startBoss → Boss.update → bossDie → bossCleared.
    Geschosse der Bosse liegen mit boss: true in g.arrows (updateBossShot),
@@ -337,7 +342,16 @@ function bossPartHit(g, b, part, dmg, kind, dir) {
   const cx = part.x + part.w / 2, cy = part.y + part.h / 2;
   if (part.hit) return part.hit(g, kind, dmg, dir);
   if (part.clang) { bossClang(g, b, cx, cy, part.clang); return 'clang'; }
-  return bossDamage(g, b, dmg * (part.mul || 1), cx, cy, kind) ? 'hit' : null;
+  const hit = bossDamage(g, b, dmg * (part.mul || 1), cx, cy, kind);
+  if (hit && part.tough && kind !== 'bleed') bossTough(g, b, cx, cy, part.tough);
+  return hit ? 'hit' : null;
+}
+
+// Treffer auf eine zähe Zone (mul < 1, außerhalb des Taktik-Fensters): Hinweis, nicht zu oft
+function bossTough(g, b, x, y, key) {
+  if (b.clangT > 0 || b.dead || b.mode !== 'fight') return;
+  b.clangT = 1.4;
+  fxText(g, x, y - 34, tr(key), '#9fb4d8', 13, 1.0);
 }
 
 // Hieb oder Tritt: jeder Angriff trifft den Boss höchstens einmal
@@ -672,7 +686,8 @@ const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reac
 const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5,
   backMul: 0.5, wrathWind: 0.35, wrathWind2: 0.28 };   // Rückentreffer ohne Betäubung: halber Schaden, Rückhieb
 const BAAL = { seat: 0.85, throneY: GROUND_Y - 102, w: 92, h: 214, heartHi: GROUND_Y - 248, heartLo: GROUND_Y - 96, kick: 0.05,
-  awakeLava: 70 };   // erwacht: Lavabreite an jedem Rand schon ab Phase 1 (px)
+  awakeLava: 70,     // erwacht: Lavabreite an jedem Rand schon ab Phase 1 (px)
+  heartMul: 0.25 };  // Herz des Kolosses, solange er nicht zusammengesackt ist (zurückgetretene Kugeln: voller Schaden)
 
 const BOSS_DEFS = {
   /* ---------------- Blutruinen: der Blutgötze ---------------- */
@@ -872,7 +887,7 @@ const BOSS_DEFS = {
       // am Boden gepanzert, nur festgesteckt (nach dem Sprung) verwundbar
       if (b.act === 'stuck') return [{ ...box, mul: 1.25 }];
       if (b.act === 'leap') return [];
-      return [{ ...box, mul: 0.3 }];
+      return [{ ...box, mul: 0.15, tough: 'fx.chitin' }];
     },
     idle(b, g, dt) {
       if (b.mode === 'intro') { b.y = lerp(QUEEN.hangY - 260, QUEEN.hangY, easeOut(b.introK)); return; }
@@ -1024,9 +1039,10 @@ const BOSS_DEFS = {
     parts(b) {
       const out = [];
       for (const h of hydraAll(b)) {
-        if (!h.alive || (h.s !== 'stuck' && h.s !== 'strike' && h.s !== 'recoil')) continue;
+        // verwundbar nur im Biss und festgesteckt (samt dem Zurückziehen danach) – nach einem Treffer oder Block zuckt der Kopf unversehrt zurück
+        if (!h.alive || (h.s !== 'stuck' && h.s !== 'strike' && !(h.s === 'recoil' && h.open))) continue;
         const w = h.main ? 110 : 76, hh = h.main ? 70 : 52;
-        out.push({ x: h.x - w / 2, y: h.y - hh / 2, w, h: hh, hit: (g, kind, dmg) => hydraHit(g, b, h, dmg, kind) });
+        out.push({ key: h, x: h.x - w / 2, y: h.y - hh / 2, w, h: hh, hit: (g, kind, dmg) => hydraHit(g, b, h, dmg, kind) });
       }
       return out;
     },
@@ -1271,15 +1287,20 @@ const BOSS_DEFS = {
       // Särge: nur während des Seelenflugs (ein Tritt, Erdspalter oder Reißwirbel schließt den Deckel)
       if (s && s.stage === 'fly') {
         for (const cf of b.coffins) {
-          out.push({ x: cf.x - AZHUL.coffinW / 2, y: GROUND_Y - AZHUL.coffinH, w: AZHUL.coffinW, h: AZHUL.coffinH,
+          out.push({ key: cf, x: cf.x - AZHUL.coffinW / 2, y: GROUND_Y - AZHUL.coffinH, w: AZHUL.coffinW, h: AZHUL.coffinH,
             hit: (g, kind) => (kind === 'kick' && azhulShut(g, b, cf) ? 'hit' : null),
             smash: (g) => azhulShut(g, b, cf),
             wall: () => cf.open,
             drill: (g) => azhulShut(g, b, cf) });
         }
       }
-      if (s && s.stage === 'down') out.push({ x: s.x - 34, y: GROUND_Y - 40, w: 68, h: 40, mul: AZHUL.downMul });
-      if (!s || s.stage === 'rise') out.push({ x: b.x - AZHUL.w / 2, y: GROUND_Y - AZHUL.h + (b.y || 0), w: AZHUL.w, h: AZHUL.h });
+      if (s && s.stage === 'down') out.push({ key: 'soul', x: s.x - 34, y: GROUND_Y - 40, w: 68, h: 40, mul: AZHUL.downMul });
+      // der geliehene Leib ist totes, zähes Fleisch – spröde nur, wenn die Seele eingesperrt war
+      if (!s || s.stage === 'rise') {
+        const brittle = b.brittle > 0;
+        out.push({ key: 'body', x: b.x - AZHUL.w / 2, y: GROUND_Y - AZHUL.h + (b.y || 0), w: AZHUL.w, h: AZHUL.h,
+          mul: brittle ? AZHUL.brittleMul : AZHUL.bodyMul, tough: brittle ? null : 'fx.graveFlesh' });
+      }
       return out;
     },
     idle(b, g, dt) {
@@ -1291,6 +1312,7 @@ const BOSS_DEFS = {
       // erwacht: zugetretene Deckel springen nach 4 s wieder auf
       if (b.awake) for (const cf of b.coffins) if (!cf.open && (cf.shut -= dt) <= 0) { cf.open = true; Sfx.burrow(); }
       if (b.seq) { azhulSeq(g, b, dt); return; }
+      b.brittle = Math.max(0, (b.brittle || 0) - dt);
       // Seelenflug bei 75, 50, 25 %
       if (b.soulN < AZHUL.soulAt.length && b.hp <= b.maxHp * AZHUL.soulAt[b.soulN]) { azhulSoulStart(g, b); return; }
       // Phase 2: die Totenglocke ruft Grabhunde nach
@@ -1458,8 +1480,9 @@ const BOSS_DEFS = {
     parts(b) {
       const hooked = b.act === 'hooked', open = hooked || b.act === 'stagger';
       return [{
-        x: b.x - DRAUG.w / 2, y: GROUND_Y - DRAUG.h, w: DRAUG.w, h: DRAUG.h,
-        mul: hooked ? DRAUG.hookMul : 1,
+        key: 'body', x: b.x - DRAUG.w / 2, y: GROUND_Y - DRAUG.h, w: DRAUG.w, h: DRAUG.h,
+        // aufgedunsen und salzverkrustet: zäh – nur an der Kette zerrend (oder pariert taumelnd) liegt er offen
+        mul: hooked ? DRAUG.hookMul : open ? 1 : DRAUG.bodyMul, tough: open ? null : 'fx.drowned',
         // stehend hält der Anker vor ihm den Reißwirbel auf; zerrt er an der Kette, bohrt er durch
         wall: (g) => !open && (g.player.x - b.x) * b.facing > 0,
       }, {
@@ -1499,15 +1522,19 @@ const BOSS_DEFS = {
     parts(b) {
       const out = [];
       const W = b.mounted ? VALDREK.wMount : VALDREK.w, H = b.mounted ? VALDREK.hMount : VALDREK.h;
-      if (b.act === 'fallen') out.push({ x: b.x - 70, y: GROUND_Y - 70, w: 140, h: 70, mul: VALDREK.downMul });
+      if (b.act === 'fallen') out.push({ key: 'body', x: b.x - 70, y: GROUND_Y - 70, w: 140, h: 70, mul: VALDREK.downMul });
       else {
-        if (b.act === 'charge') out.push({ x: b.facing > 0 ? b.x + W / 2 : b.x - W / 2 - 90, y: GROUND_Y - 170, w: 90, h: 30, clang: 'fx.lance' });
-        out.push({ x: b.x - W / 2, y: GROUND_Y - H, w: W, h: H,
+        if (b.act === 'charge') out.push({ key: 'lance', x: b.facing > 0 ? b.x + W / 2 : b.x - W / 2 - 90, y: GROUND_Y - 170, w: 90, h: 30, clang: 'fx.lance' });
+        // zu Pferd schützen Ross und Harnisch, zu Fuß stärkt ihn das stehende Banner; eine Parade lässt ihn offen taumeln
+        const open = b.act === 'stagger';
+        const guard = open ? null : b.mounted ? 'fx.mounted' : b.banner && b.banner.up ? 'fx.bannerWard' : null;
+        out.push({ key: 'body', x: b.x - W / 2, y: GROUND_Y - H, w: W, h: H,
+          mul: guard === 'fx.mounted' ? VALDREK.mountMul : guard ? VALDREK.bannerMul : 1, tough: guard,
           wall: (g) => b.mounted && (g.player.x - b.x) * b.facing > 0 });
       }
       const bn = b.banner;
       if (bn && bn.up) {
-        out.push({ x: bn.x - 18, y: GROUND_Y - VALDREK.bannerH, w: 36, h: VALDREK.bannerH,
+        out.push({ key: 'banner', x: bn.x - 18, y: GROUND_Y - VALDREK.bannerH, w: 36, h: VALDREK.bannerH,
           hit: (g, kind) => (kind === 'kick' && valdrekBannerDown(g, b) ? 'hit' : null),
           smash: (g) => valdrekBannerDown(g, b),
           drill: (g) => valdrekBannerDown(g, b), wall: () => true });
@@ -1559,8 +1586,10 @@ const BOSS_DEFS = {
         return [{ x: b.x - BAAL.w / 2, y: GROUND_Y - BAAL.h, w: BAAL.w, h: BAAL.h, mul: open ? 1.3 : 0.25 }];
       }
       if (b.form === 'colossus') {
-        const hy = baalHeartY(b), out = [{ x: 930, y: hy - 28, w: 60, h: 56, mul: b.slump > 0.5 ? 1.5 : 1 }];
-        for (const f of b.fists) if (f.s === 'stuck') out.push({ x: f.x - 44, y: GROUND_Y - 64, w: 88, h: 64, clang: 'fx.fist', smash: (g) => baalStun(g, b, f) });
+        // das Herz glüht versiegelt hoch oben – erst wenn er nach dem Erdspalter auf die Faust zusammensackt, liegt es offen
+        const hy = baalHeartY(b), sunk = b.slump > 0.5;
+        const out = [{ key: 'heart', x: 930, y: hy - 28, w: 60, h: 56, mul: sunk ? 1.5 : BAAL.heartMul, tough: sunk ? null : 'fx.heartSealed' }];
+        for (const f of b.fists) if (f.s === 'stuck') out.push({ key: f, x: f.x - 44, y: GROUND_Y - 64, w: 88, h: 64, clang: 'fx.fist', smash: (g) => baalStun(g, b, f) });
         return out;
       }
       return [];      // auf dem Thron unerreichbar
@@ -1690,16 +1719,18 @@ function bossHeal(g, b, frac, x, y) {
    in Phase 1/2 (mindestens so lang, dass der Barbar den Sarg erreichen kann), downT/downMul = wehrlose Seele,
    riseT = so lange steigt er aus dem Sarg, heal = Heilung beim neuen Körper, handWarn/hold = Grabesstoß,
    landR = Radius der Sprunglandung, scytheR = Reichweite des Sensenhiebs, bell = Totenglocke ruft nach (s),
-   shut = so lange bleibt ein Deckel zu, wenn Azhul erwacht ist (s) */
+   shut = so lange bleibt ein Deckel zu, wenn Azhul erwacht ist (s),
+   bodyMul = Schaden am geliehenen Leib (totes Fleisch), brittleT/brittleMul = nach einer eingesperrten Seele ist der neue
+   Leib so lange spröde und nimmt vollen Schaden */
 const AZHUL = {
   w: 84, h: 200, speed: 80, coffins: [-330, 0, 330], coffinW: 82, coffinH: 96,
-  soulAt: [0.75, 0.5, 0.25], fly: 2.0, fly2: 1.4, downT: 3, downMul: 2, riseT: 0.9, heal: 0.1,
+  soulAt: [0.75, 0.5, 0.25], fly: 2.0, fly2: 1.4, downT: 3, downMul: 2.5, riseT: 0.9, heal: 0.1,
   handWarn: 1.0, hold: 0.5, leapT: 0.7, landR: 100, scytheR: 270, bell: 15, shut: 4, comboR: 185,
+  bodyMul: 0.45, brittleT: 5, brittleMul: 1,
 };
 
-// Heilung des Bosses (Seele im offenen Sarg, Ratten): höchstens bis zur letzten Phasengrenze
-function bossMend(g, b, frac, x, y, key) {
-  const cap = b.phase > 0 ? b.phaseHp[b.phase - 1] : b.maxHp;
+// Heilung des Bosses (Seele im offenen Sarg, Ratten): höchstens bis zur letzten Phasengrenze bzw. bis cap
+function bossMend(g, b, frac, x, y, key, cap = b.phase > 0 ? b.phaseHp[b.phase - 1] : b.maxHp) {
   const n = Math.round(Math.min(cap - b.hp, b.maxHp * frac));
   if (n <= 0) return 0;
   b.hp += n;
@@ -1772,7 +1803,9 @@ function azhulSeq(g, b, dt) {
         Sfx.shieldBreak();
       } else {              // offener Sarg: ein neuer Körper, die Wunden schließen sich
         s.stage = 'rise'; s.t = AZHUL.riseT; s.x = T.x;
-        bossMend(g, b, AZHUL.heal, T.x, GROUND_Y - AZHUL.h - 30, 'fx.soulRises');
+        // heilt bis zur vorigen Seelenmarke – auch über eine eben erreichte Phasengrenze hinweg (die Phase bleibt)
+        const mark = AZHUL.soulAt[b.soulN - 2];
+        bossMend(g, b, AZHUL.heal, T.x, GROUND_Y - AZHUL.h - 30, 'fx.soulRises', Math.round(b.maxHp * (mark === undefined ? 1 : mark)));
         Sfx.regen();
       }
       return;
@@ -1781,6 +1814,9 @@ function azhulSeq(g, b, dt) {
       s.t -= dt;
       if (s.t > 0) return;
       s.stage = 'rise'; s.t = AZHUL.riseT;
+      // der Leib, in den sie gezwungen zurückkehrt, ist spröde
+      b.brittle = AZHUL.brittleT;
+      fxText(g, s.x, GROUND_Y - AZHUL.h - 40, tr('fx.bodyBrittle'), '#ffd34a', 16, 1.4);
       return;
     case 'rise':          // steigt in einen Körper
       b.x = s.x;
@@ -1960,6 +1996,9 @@ function ratKingFalls(g, b, k) {
   const rest = b.kings[0];
   b.hp = Math.max(1, Math.round(rest.hp));
   rest.k = 0.85;
+  // fällt die Leiste dabei unter die nächste Grenze (Entfesselt), beginnt die Phase jetzt – sonst höbe der nächste Treffer sie an
+  const next = b.phaseHp[b.phase];
+  if (next !== undefined && b.hp <= next && b.mode === 'fight' && !b.dead) bossPhase(g, b);
   fxBurst(g, k.x, GROUND_Y - 50, { n: 36, jx: 40, jy: 30, colors: ['#5a4a3a', '#7a6a50', '#8a2a1a'], spread: Math.PI * 2, speed: [80, 260], life: [0.4, 0.8], grav: 600 });
   fxText(g, k.x, GROUND_Y - 150, tr('fx.kingFalls'), '#ffd34a', 17, 1.3);
   addShake(g, 8);
@@ -2055,8 +2094,9 @@ function hydraTick(b, g, h, dt) {
         }
         fxBurst(g, h.tx, GROUND_Y, { n: 18, jx: 30, colors: ['#3a5a4a', '#5a7a5a', '#2a3a2a'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 220], life: [0.3, 0.7], grav: 700 });
         addShake(g, 6); Sfx.stomp();
+        h.open = !!h.parried || !(res === 'hit' || res === 'blocked');   // nur ein festgesteckter Kopf bleibt beim Zurückziehen offen
         if (h.parried) { h.parried = false; h.s = 'stuck'; h.t = 2.0; fxText(g, h.tx, GROUND_Y - 120, tr('fx.stunned'), '#ffd34a', 15, 1.0); }
-        else if (res === 'hit' || res === 'blocked') { h.s = 'recoil'; h.t = 0.5; }
+        else if (!h.open) { h.s = 'recoil'; h.t = 0.5; }
         else { h.s = 'stuck'; h.t = h.main ? 1.8 : 1.6; fxText(g, h.tx, GROUND_Y - 110, tr('fx.headStuck'), '#c8e8b8', 13, 0.9); }
       }
       break;
@@ -2388,8 +2428,9 @@ function baalColossus(b, g, dt, p) {
    dem Doppelsprung, hook = so lange zerrt er an der verhakten Kette (s), hookMul = Schaden dabei, wreckW/wreckH = Wrackteile
    an den Rändern, cannon = Flugzeit des Kanonenschusses (s), blastR = Radius, spitR = Reichweite des Salzwasserspuckens,
    spitSlow = [Tempo, Dauer], flood = Abstand der Flutwellen in Phase 2 (s), bolt = Abstand der Sturmblitze (s),
-   boltHit = Anteil seines Lebens, den ein Blitz in die Kette kostet, adds = Abstand der Wrackplünderer (s) */
-const DRAUG = { w: 104, h: 250, speed: 70, comboR: 210, swingWarn: 1.0, swing: 1150, band: [58, 300], hook: 3, hookMul: 1.5,
+   boltHit = Anteil seines Lebens, den ein Blitz in die Kette kostet, adds = Abstand der Wrackplünderer (s),
+   bodyMul = Schaden, solange er weder verhakt ist noch taumelt */
+const DRAUG = { w: 104, h: 250, speed: 70, comboR: 210, swingWarn: 1.0, swing: 1150, band: [58, 300], hook: 3, hookMul: 1.5, bodyMul: 0.3,
   wreckW: 70, wreckH: 150, cannon: 1.2, blastR: 64, spitR: 170, spitSlow: [0.55, 1], flood: 10, bolt: 4.5, boltHit: 0.1, adds: 20 };
 // Hand mit dem Anker (Einheiten)
 const draugHand = (b) => (b.act === 'hooked' ? [b.x + b.facing * 118, GROUND_Y - 190]
@@ -2561,9 +2602,10 @@ function draugmarStorm(g, b, dt) {
    wMount/hMount = Zone zu Pferd, w/h = zu Fuß, speed/footSpeed = Tempo, lanceWarn = Ankündigung des Lanzenangriffs (s),
    charge = Tempo des Angriffs (px/s), stabR = Reichweite des Lanzenstichs, downT/downMul = gestürzt, bannerH = Höhe des
    Banners, bannerDown = so lange liegt es nach einem Tritt (s), rise = so schnell stehen Legionäre wieder auf (s),
-   legions = höchstens so viele zugleich, duelR = Reichweite der Schwerthiebe zu Fuß */
+   legions = höchstens so viele zugleich, duelR = Reichweite der Schwerthiebe zu Fuß,
+   mountMul = Schaden zu Pferd (außer gestürzt oder pariert), bannerMul = Schaden zu Fuß, solange das Banner steht */
 const VALDREK = { wMount: 170, hMount: 262, w: 96, h: 250, speed: 120, footSpeed: 92, lanceWarn: 1.0, charge: 820, stabR: 250,
-  downT: 4, downMul: 1.5, bannerH: 210, bannerDown: 12, rise: 4, legions: 2, duelR: 240 };
+  downT: 4, downMul: 1.5, bannerH: 210, bannerDown: 12, rise: 4, legions: 2, duelR: 240, mountMul: 0.25, bannerMul: 0.4 };
 
 function valdrekThink(g, b, dt) {
   const p = g.player, dx = p.x - b.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;

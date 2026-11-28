@@ -314,13 +314,16 @@ function bleedTick(g, e, dt) {
   if (d.t <= 0) e.bleed = null;
 }
 
-// Blutung am Boss: tickt an der getroffenen Zone (Index in b.parts()), solange die Zone verwundbar bleibt
+// Blutung am Boss: tickt an der getroffenen Zone, solange die Zone verwundbar bleibt. Gemerkt wird ihr Schlüssel
+// (part.key), sonst ihr Index in b.parts() – die Liste ändert sich mitten im Kampf (Hydraköpfe, Särge, Lanze, Fäuste)
+const bossPartKey = (part, i) => (part.key !== undefined ? part.key : i);
 function bossBleedOn(g, b, part) {
   if (!g.player.perk('bleed') || !b || b.dead) return;
   const i = b.parts().indexOf(part);
   if (i < 0) return;
-  if (b.bleed && b.bleed.i === i) { b.bleed.t = Math.max(b.bleed.t, BLEED.t); return; }
-  b.bleed = { i, t: BLEED.t, acc: 0 };
+  const key = bossPartKey(part, i);
+  if (b.bleed && b.bleed.key === key) { b.bleed.t = Math.max(b.bleed.t, BLEED.t); return; }
+  b.bleed = { key, t: BLEED.t, acc: 0 };
 }
 
 function bossBleedTick(g, b, dt) {
@@ -331,7 +334,7 @@ function bossBleedTick(g, b, dt) {
   if (d.acc >= 3 || (d.t <= 0 && d.acc >= 1)) {   // gebündelt, damit nicht jeder Punkt einen Treffer auslöst
     const n = Math.floor(d.acc);
     d.acc -= n;
-    const part = b.parts()[d.i];
+    const part = b.parts().find((q, i) => bossPartKey(q, i) === d.key);
     if (!part || part.clang || bossPartHit(g, b, part, n, 'bleed', 0) !== 'hit') { b.bleed = null; return; }
   }
   if (d.t <= 0) b.bleed = null;
