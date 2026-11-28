@@ -43,6 +43,20 @@ function playerAttack(g, p, a) {
 
     if (e.shieldUp(p)) {
       const sx = e.x + e.facing * e.w * 0.45, sy = e.y - e.h * 0.55;
+      // Frostwächter, festgefroren: weder Tritt noch Riposte noch Schildspalter brechen den Schild – nur Rücken und Erdspalter
+      const rooted = tt && tt.rooted && tt.rooted(e, g, a.type);
+      if (rooted) {
+        fxSparks(g, sx, sy, -dir, ['#ffffff', '#c8ecff', '#7ac0f0'], 12);
+        fxText(g, e.x, e.y - e.h - 16, tr(rooted), '#c8ecff', 13, 0.9);
+        Sfx.clang();
+        g.hitstop = Math.max(g.hitstop, 0.03);
+        addShake(g, 2);
+        a.shielded = a.shielded || new Set();
+        if (tt.onShield && !a.shielded.has(e)) tt.onShield(e, g, a.type);
+        a.shielded.add(e);
+        if (a.type === 'slash' && p.perk('curse')) hexMark(g, e, dir);   // das Fluchmal sickert auch durch den Eisschild
+        continue;
+      }
       const cleaved = a.type === 'slash' && !a.riposte && cleaveCount(g, e, p);   // Schildspalter (Grakhul)
       // Schildwall der Geisterlegionäre: verschränkte Schilde – ein Tritt lässt keinen der beiden taumeln
       if (a.type === 'kick' && e.walled && !e.walled.dead) {
@@ -505,13 +519,13 @@ function smashImpact(g, p) {
   if (S.dive) {
     let best = DIVE.reach;
     for (const e of g.enemies) {
-      if (e.dead || e.ghost) continue;
+      if (e.dead || e.ghost || e.fly) continue;
       const d = Math.abs(e.x - p.x) - e.w / 2;
       if (d <= best) { best = d; impaled = e; }
     }
   }
   for (const e of g.enemies) {
-    if (e.dead || e.ghost) continue;
+    if (e.dead || e.ghost || e.fly) continue;     // fliegende Harpyie: der Erdspalter trifft nur am Boden
     const dx = e.x - p.x;
     if (Math.abs(dx) - e.w / 2 > rad) continue;
     hit.add(e);
@@ -691,6 +705,14 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   // (nicht gegen einen Lanzenangriff: opts.interrupt unterbricht jeden Hieb)
   const iron = !opts.interrupt && !!pa && pa.type === 'slash' && pa.t < pa.cfg.windup + pa.cfg.active && p.perk('ironWill');
   if (iron) amount = Math.max(1, Math.round(amount * IRONWILL.mul));
+  // eingefroren (Frost): der Treffer sprengt das Eis und trifft härter
+  if (p.frost && p.frost.frozenT > 0) {
+    amount = Math.max(1, Math.round(amount * FROST.shatter));
+    p.frost = null;
+    fxText(g, p.x, p.y - 140, tr('fx.iceShatter'), '#e8f6ff', 15, 0.9);
+    fxBurst(g, p.x, p.y - 50, { n: 22, jx: 14, jy: 40, colors: ['#ffffff', '#c8ecff', '#7ac0f0'], spread: Math.PI * 2, speed: [80, 260], life: [0.3, 0.6], size: [1.5, 3], grav: 600 });
+    Sfx.iceBreak();
+  }
   Stats.hurt(Math.min(amount, p.hp));
   p.hp -= amount;
   p.invuln = PLAYER.invuln;

@@ -258,6 +258,61 @@ const SPRITE_MANIFEST = {
     frames: ['draw0', 'draw1', 'draw2', 'shoot', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
     variants: { elite: 'siegearcher-elite.png' },
   },
+  harpy: {
+    sheet: 'harpy.png', cell: [64, 56], foot: [30, 52], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'harpy-elite.png' },
+  },
+  icewight: {
+    sheet: 'icewight.png', cell: [48, 40], foot: [14, 34], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'icewight-elite.png' },
+  },
+  frostwarden: {
+    sheet: 'frostwarden.png', cell: [48, 48], foot: [24, 45], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'frostwarden-elite.png' },
+  },
+  shieldpass: {
+    sheet: 'shieldpass.png', cell: [32, 40], foot: [11, 38], cols: 3,
+    frames: ['up', 'aside', 'broken'],
+    variants: { elite: 'shieldpass-elite.png' },
+  },
+  rimeshaman: {
+    sheet: 'rimeshaman.png', cell: [32, 48], foot: [13, 45], cols: 8,
+    frames: ['draw0', 'draw1', 'draw2', 'shoot', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'rimeshaman-elite.png' },
+  },
+  frostogre: {
+    sheet: 'frostogre.png', cell: [88, 88], foot: [29, 85], cols: 8,
+    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'frostogre-elite.png', rage: 'frostogre-rage.png', eliteRage: 'frostogre-elite-rage.png' },
+  },
+  dunestalker: {
+    sheet: 'dunestalker.png', cell: [56, 48], foot: [20, 38], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'dunestalker-elite.png' },
+  },
+  sunlegion: {
+    sheet: 'sunlegion.png', cell: [56, 56], foot: [28, 52], cols: 8,
+    frames: ['windup', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'sunlegion-elite.png' },
+  },
+  shielddesert: {
+    sheet: 'shielddesert.png', cell: [32, 40], foot: [11, 38], cols: 3,
+    frames: ['up', 'aside', 'broken'],
+    variants: { elite: 'shielddesert-elite.png' },
+  },
+  dustcaller: {
+    sheet: 'dustcaller.png', cell: [32, 48], foot: [13, 45], cols: 8,
+    frames: ['draw0', 'draw1', 'draw2', 'shoot', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'dustcaller-elite.png' },
+  },
+  bonecolossus: {
+    sheet: 'bonecolossus.png', cell: [88, 88], foot: [29, 85], cols: 8,
+    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'bonecolossus-elite.png', rage: 'bonecolossus-rage.png', eliteRage: 'bonecolossus-elite-rage.png' },
+  },
   idol: {
     sheet: 'idol.png', cell: [200, 240], foot: [94, 237], cols: 6,
     frames: ['body0', 'body1', 'cracked0', 'cracked1', 'slump0', 'slump1'],
@@ -312,6 +367,16 @@ const SPRITE_MANIFEST = {
     sheet: 'draugmaranchor.png', cell: [48, 48], foot: [23, 38], cols: 3,
     frames: ['anchor', 'link', 'ball'],
     variants: { hot: 'draugmaranchor-hot.png' },
+  },
+  hrimgar: {
+    sheet: 'hrimgar.png', cell: [184, 192], foot: [79, 189], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'clubWind', 'club', 'breathWind', 'breath', 'spearWind', 'recover', 'stagger', 'dead'],
+    variants: { naked: 'hrimgar-naked.png', wrath: 'hrimgar-wrath.png', wrathNaked: 'hrimgar-wrath-naked.png' },
+  },
+  dunemaw: {
+    sheet: 'dunemaw.png', cell: [232, 160], foot: [134, 157], cols: 6,
+    frames: ['shut', 'open0', 'open1', 'roar', 'arc', 'dead'],
+    variants: { wrath: 'dunemaw-wrath.png' },
   },
   valdrek: {
     sheet: 'valdrek.png', cell: [248, 240], foot: [108, 237], cols: 8,

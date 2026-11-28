@@ -19,10 +19,13 @@ const INCIDENT = {
   wraith: { time: 10, gold: 40 },
   altar: { rise: 0.6, life: 12, hold: 2, reach: 46, heal: 0.15, rage: 8, sink: 0.6 },
   reinforce: 3, gas: 4, cavein: 6, fireRain: 5, gravebreak: 3,
-  dmg: { roots: 12, rubble: 14, fire: 14, lava: 10, rats: 8, surge: 10, arrows: 12 },
+  dmg: { roots: 12, rubble: 14, fire: 14, lava: 10, rats: 8, surge: 10, arrows: 12, avalanche: 10 },
   rattide: { speed: 480, band: 90 },
   stormsurge: { speed: 420, band: 140, drag: 200, warn: 1 },   // Springflut: mitgerissen um drag px
   arrowhail: { volleys: 3, gap: 0.55, w: 200 },                // Pfeilhagel: Salven, Abstand (s), Breite der Bänder
+  avalanche: { speed: 520, band: 160, push: 250, warn: 1.5 },  // Lawine: Schneebrett, Schub px (im Sprung die Hälfte)
+  sandstorm: { life: 6, wind: 70, warn: 0.8 },                 // Sandsturm: Dauer (s), Wind (px/s), Ankündigung
+  quakeRocks: 2,                                               // Frostpass: Lawinenbrocken je Erdbeben
   lava: { w: 0.28, in: 3, hold: 2, out: 1 },
   settle: 2.5,     // so lange (s) wartet das Wellenende nach dem Zwischenfall, damit er sich entfalten kann
 };
@@ -136,6 +139,20 @@ const INCIDENTS = {
         .forEach((x, i) => g.hazards.push({ kind: 'volley', x, t: 0, delay: i * A.gap, warn: VOLLEY.warn, w: A.w, dmg, foes: true }));
       Sfx.volley();
     } },
+  // Frostpass: ein Schneebrett rauscht von einem Arenarand heran – im richtigen Moment springen
+  avalanche: { biome: 'pass', weight: [1, 1.5, 2], danger: true,
+    start(g) {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      const x = dir > 0 ? Math.max(Arena.l, g.cam.x) - 40 : Math.min(Arena.r, g.cam.x + VIEW_W) + 40;
+      g.hazards.push({ kind: 'avalanche', x, dir, t: 0, warn: INCIDENT.avalanche.warn, dmg: Math.round(INCIDENT.dmg.avalanche * g.diff.dmg), hit: new Set() });
+      Sfx.avalanche();
+    } },
+  // Knochenwüste: 6 s enge Sicht, der Wind schiebt alle am Boden in eine Richtung (Pfeile im Sand zeigen sie)
+  sandstorm: { biome: 'desert', weight: [1, 1.5, 2], danger: true,
+    start(g) {
+      g.hazards.push({ kind: 'sandstorm', t: 0, dir: Math.random() < 0.5 ? -1 : 1, warn: INCIDENT.sandstorm.warn });
+      Sfx.windHowl();
+    } },
   // Höllengemäuer: Feuersäulen mit Warnkreis, eine immer unter dem Barbaren (in Hart halb so oft – dort blitzt es schon)
   firerain: { biome: 'hell', weight: [1, 0.75, 2], danger: true,
     start(g) {
@@ -161,6 +178,8 @@ function pickIncident(n, g, free) {
   for (const id of INCIDENT_IDS) {
     const I = INCIDENTS[id];
     if (I.biome && b !== 'hell' && I.biome !== b) continue;
+    if (id === 'sandstorm' && (hasEvent(g, 'fog') || terrorOn(g))) continue;   // nie in einer Nebelwelle, nie gegen den Albdruck
+    if (id === 'avalanche' && hasEvent(g, 'quake')) continue;                 // keine Lawine während eines Erdbebens
     w[id] = I.weight[ng] * (id === g.incidentLast ? 0.25 : 1);   // derselbe selten zweimal hintereinander
   }
   return pickWeighted(w);
@@ -267,6 +286,21 @@ function quakeStrike(g) {
   addShake(g, 12);
   Sfx.quake();
   propQuake(g);                // Lavaspalten brechen sofort auf (js/arena.js)
+  // Frostpass: Lawinenbrocken lösen sich; Knochenwüste: eingegrabene Sandkriecher werden herausgeschüttelt
+  const b = biomeFor(g.wave).id;
+  const from = (id) => b === id || (b === 'hell' && g.enemies.some((e) => !e.dead && biomeOfType(e.type).id === id));
+  if (from('pass')) {
+    const dmg = Math.round(INCIDENT.dmg.rubble * g.diff.dmg);
+    incidentSpots(g, INCIDENT.quakeRocks, 120, clamp(p.x + rand(-60, 60), Arena.l + 50, Arena.r - 50))
+      .forEach((x, i) => g.hazards.push({ kind: 'rubble', snow: true, x, t: -i * 0.35, dmg }));
+  }
+  if (from('desert')) {
+    for (const e of g.enemies) {
+      if (e.dead || soulOf(e.type) !== 'dunestalker' || (e.state !== 'submerged' && e.state !== 'burrow' && e.state !== 'erupt')) continue;
+      e.state = 'stagger'; e.t = QUAKE.daze + 0.4; e.spawnAlpha = 1; e.vx = 0; e.vy = -300; e.traitT = 4;
+      sandPuff(g, e.x, 10);
+    }
+  }
 }
 
 /* ---------- Seuche (Ereignis): jeder Gefallene hinterlässt eine kleine Giftlache ----------
@@ -305,6 +339,7 @@ const WAGER = { time: 5, forced: 3, fromNormal: 11 };
 function eventAllowed(id, n, g) {
   if (id === 'wager' && g.ng === 0 && n < WAGER.fromNormal) return false;
   if (id === 'goldrush' && cursed('gold')) return false;   // Verfluchtes Gold: kein Goldrausch
+  if (id === 'hunt' && biomeFor(n).id === 'pass') return false;   // Frostpass: keine Hatz (zu viele Flieger auf einmal)
   return true;
 }
 

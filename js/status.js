@@ -56,6 +56,8 @@ const STATUS_STATS = [
     { id: 'blockCost', fmt: 'int', lower: true, val: (S) => Math.round(STAMINA.cost * S.m.blockCost) },
     { id: 'perfect', fmt: 'ms', val: (S) => (PLAYER.perfectWindow + S.m.perfectWindow) * 1000 },
     { id: 'dotTaken', fmt: 'pct', lower: true, val: (S) => S.m.dotTaken },
+    // Frost (Frostpass): so lange hält ein Stapel – nur, wenn die Salamanderhaut ihn verkürzt oder der Pass im Durchgang liegt
+    { id: 'frostThaw', fmt: 'ms', lower: true, only: (S) => S.m.dotTaken < 1 || realmOrder().includes('pass'), val: (S) => FROST.thaw * S.m.dotTaken * 1000 },
     { id: 'undying', fmt: 'bool', val: (S) => (S.m.undying ? 1 : 0) },
   ] },
   // Kampfkunst des gewählten Barbaren (nur Zeilen, die zu ihm gehören)

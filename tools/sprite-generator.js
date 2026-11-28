@@ -3079,6 +3079,361 @@ const SpriteGen = (() => {
   }
 
   /* =========================================================
+     Zerbrochene Reiche (v0.9.5): Frostpass und Knochenwüste.
+     Gipfelharpyie (Flügel hinter dem Körper, flap = Flügelschlag), Frostwächter, Eisschamane, Frostoger,
+     Eiswicht (Gefolge Hrimgars); Sandkriecher (Skorpionschwanz), Sonnenlegionär, Staubbeschwörer, Knochenkoloss.
+     ========================================================= */
+
+  /* --- Gipfelharpyie: gefiederter Leib, wildes Haar, Krallen; zwei Flügel schlagen hinter ihr --- */
+  PARTS.harpy = {
+    body: { ax: 4, ay: 7, rows: [
+      '....kkkkk.......',
+      '..kkGGGGGkk.....',
+      '.kGgGgGgGGGk....',
+      'kgGgSgSgGGGGk...',
+      'kdgSSSSSgGGGk...',
+      'kddgSSSSggGk....',
+      '.kDddgdgdggk....',
+      '..kcCcCcCck.....',
+      '...kkkkkkk......',
+    ] },
+    headClosed: { ax: 1, ay: 5, rows: [
+      '.kkkk....',
+      'kHHHHkk..',
+      'kHhSSSSk.',
+      'kHSSeSSk.',
+      'kHhSSSYYk',
+      'kHHSSSkk.',
+      '.kHhkk...',
+      '..kk.....',
+    ] },
+    headOpen: { ax: 1, ay: 5, rows: [
+      '.kkkk....',
+      'kHHHHkk..',
+      'kHhSSSSk.',
+      'kHSSESSk.',
+      'kHhSSSYYk',
+      'kHHSRRRk.',
+      '.kHhkk...',
+      '..kk.....',
+    ] },
+  };
+  const HARPY_S = {
+    body: PARTS.harpy.body, headClosed: PARTS.harpy.headClosed, headOpen: PARTS.harpy.headOpen,
+    l1: 4, l2: 5, legR: [1.5, 1.1], arm: 1.5, claws: true,
+    behind: (G, c) => {   // Flügel: vier gefächerte Schwungfedern, Deckfedern am Ansatz; flap hebt bzw. senkt die Spitzen
+      const f = c.o.flap || 0, r = add(c.sh, [-3, 1]);
+      const fan = [[-20, -18 - f * 10], [-25, -10 - f * 7], [-25, -1 - f * 4], [-18, 7 - f]];
+      for (let i = 0; i < fan.length - 1; i++) {
+        const a = add(r, fan[i]), b = add(r, fan[i + 1]);
+        const m = [Math.round((a[0] + b[0]) / 2 + 3), Math.round((a[1] + b[1]) / 2)];   // Kerbe zwischen den Federspitzen
+        tri(G, r, a, m, i % 2 ? 'F' : 'f');
+        tri(G, r, m, b, i % 2 ? 'f' : 'F');
+      }
+      tri(G, r, add(r, [-12, -10 - f * 6]), add(r, [-11, 5]), 'F');
+      chain(G, [[r, add(r, [-12, -10 - f * 6]), 0.9, ['W', 'w', 'w']]], false);
+    },
+  };
+
+  /* --- Eiswicht: kleiner Eisgeist mit Zackenrücken (Gefolge Hrimgars) --- */
+  PARTS.icewight = {
+    body: { ax: 4, ay: 6, rows: [
+      '...k.k.k....',
+      '..kGkGkGkk..',
+      '.kGgGgGgGGk.',
+      'kgggWgggGGk.',
+      'kddgggggggk.',
+      '.kDdddddgk..',
+      '..kkkkkkk...',
+    ] },
+    headClosed: { ax: 1, ay: 4, rows: [
+      'k.k....',
+      'kGkk...',
+      'kgGGGk.',
+      'kgeGGWk',
+      'kdgGGk.',
+      '.kkkk..',
+    ] },
+    headOpen: { ax: 1, ay: 4, rows: [
+      'k.k....',
+      'kGkk...',
+      'kgGGGk.',
+      'kgEGGWk',
+      'kdRRRk.',
+      '.kkkk..',
+    ] },
+  };
+  const ICEWIGHT = {
+    body: PARTS.icewight.body, headClosed: PARTS.icewight.headClosed, headOpen: PARTS.icewight.headOpen,
+    l1: 3, l2: 4, legR: [1.2, 1.0], arm: 1.3, claws: true,
+  };
+
+  /* --- Frostwächter: Fellhelm, Bart, Axt, runder Schild mit Eiskruste --- */
+  PARTS.frostwarden = {
+    head: { ax: 6, ay: 11, rows: [
+      '..kkkkkk......',
+      '.kMMMMMmk.....',
+      'kMMmmmmmmk....',
+      'kFfFfFfFfFk...',
+      '.kYYYYYYyk....',
+      '.kYkeYYYYyk...',
+      '.kYYYYYYYYk...',
+      '.kWWYyyyWWk...',
+      '..kWWWWWWk....',
+      '...kWwWwk.....',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+  const FROSTWARDEN = { head: PARTS.frostwarden.head, weapon: (G, sh, wa) => axeOn(G, sh, wa, false) };
+  PARTS.shieldpass = shieldParts(rowsFrom(14, 20, (r, c) => {
+    const dx = c - 6.5, dy = (r - 9.5) * 0.72, d = Math.hypot(dx, dy);
+    if (d > 7.3) return '.';
+    if (d > 6.4) return 'k';
+    if (d > 5.4) return dx + dy > 2 ? 'S' : 's';
+    if (d < 1.6) return dx + dy < 0 ? 'S' : 's';
+    if ((r + c * 2) % 7 === 0 || (r < 6 && (c + r) % 3 === 0)) return 'I';   // Eiskruste
+    return c >= 9 ? 'M' : c % 3 === 1 ? 'z' : 'm';
+  }));
+
+  /* --- Eisschamane: Kapuze mit Eiszacken, fahles Gesicht, Stab mit Eiskugel --- */
+  PARTS.rimeshaman = {
+    head: { ax: 6, ay: 11, rows: [
+      '.k..k..k......',
+      'kIkkIkkIk.....',
+      'kRIRRIRRIk....',
+      'kRrrrrrrrk....',
+      'kRrHHHHHrrk...',
+      'kRrHkeHHHrk...',
+      'kRrHHHHHHHk...',
+      'kRrHhHHHkk....',
+      'kRrrHhhhk.....',
+      '.kRrrrrrrk....',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+
+  /* --- Frostoger: blaue Haut, weiße Mähne, Hauer, Keule mit Eis --- */
+  PARTS.frostogre = {
+    head: { ax: 5, ay: 11, rows: [
+      '.kWWWWWWWk..',
+      'kWWwwwwwWWk.',
+      'kWwSSSSSswk.',
+      'kwSSSSSSstk.',
+      'kSskeSskestk',
+      'kSsssSSSsstk',
+      'kWsssSSSsstk',
+      'kWssWkkWsstk',
+      'kWWskkkkkstk',
+      '.kWWsssssTk.',
+      '..kTTTTTTk..',
+      '...kkkkkk...',
+    ] },
+    belt: PARTS.brute.belt,
+    boot: PARTS.troll.boot,
+    pauldron: null,
+  };
+  const FROSTOGRE = {
+    parts: PARTS.frostogre, weapon: club, bootShade: { s: 't', t: 'T' },
+    behind: (G, hipY, lean) => {   // Schneehauben auf dem Buckel
+      for (const [dx, dy, r] of [[-12, -21, 2.4], [-13, -14, 1.8]]) blob(G, lean + dx, hipY + dy, r, r * 0.7, ['W', 'W', 'w']);
+    },
+  };
+
+  /* --- Sandkriecher: Skorpionwesen, Scheren vorn, Stachelschwanz über dem Rücken --- */
+  PARTS.dunestalker = {
+    body: { ax: 8, ay: 7, rows: [
+      '....kkkkkkkk......',
+      '..kkGGGGGGGGkk....',
+      '.kGGgGkGGkgGGGk...',
+      'kgGgggGGGggGkGGk..',
+      'kdgggkggggkggGGk..',
+      'kddgggggggggggGk..',
+      '.kDddddgdgdddgk...',
+      '..kcCcCcCcCcCk....',
+      '...kkkkkkkkkk.....',
+    ] },
+    headClosed: { ax: 1, ay: 5, rows: [
+      '.......',
+      '.kkkk..',
+      'kGGGGk.',
+      'kgeGeGk',
+      'kdgggWk',
+      '.kkkkk.',
+    ] },
+    headOpen: { ax: 1, ay: 5, rows: [
+      '.......',
+      '.kkkk..',
+      'kGGGGk.',
+      'kgEGEGk',
+      'kdRRRWk',
+      '.kkWkk.',
+    ] },
+  };
+  const DUNESTALKER = {
+    body: PARTS.dunestalker.body, headClosed: PARTS.dunestalker.headClosed, headOpen: PARTS.dunestalker.headOpen,
+    l1: 4, l2: 4, legR: [1.3, 1.0], arm: 1.8, claws: false,
+    behind: (G, c) => {
+      for (const dx of [-6, -2]) chain(G, [[add(c.hip, [dx, -1]), add(c.hip, [dx - 3, 3]), 0.9, CRd], [add(c.hip, [dx - 3, 3]), add(c.hip, [dx - 4, 9]), 0.7, CRd]]);
+      const f = c.o.flap || 0;   // Schwanz: hoch über den Rücken, die Spitze zuckt beim Ausholen nach vorn
+      tail(G, c.hip, [[-8, -2], [-14, -8], [-14, -16 - f], [-8, -22 - f * 2], [-1, -21 - f * 3]], 2.2, ['G', 'g', 'd'],
+        (p) => chain(G, [[p, add(p, [4, 3]), 1.0, ['W', 'w', 'w']]]));
+    },
+    front: (G, c) => { pincer(G, c.elB, c.haB, false); pincer(G, c.elF, c.haF, true); },
+  };
+
+  /* --- Sonnenlegionär: Bronzehelm mit Sonnenkamm, Sichelschwert, polierter Rundschild --- */
+  PARTS.sunlegion = {
+    head: { ax: 6, ay: 11, rows: [
+      '...kOkOk......',
+      '..kOOOOOk.....',
+      '.kMMMMMMMk....',
+      'kMMmmmmmmMk...',
+      'kMmkkkkkkMk...',
+      'kMmkekYYYMk...',
+      'kMmkYYYYYmk...',
+      'kMmMYyyyMk....',
+      '.kmMmmmmMk....',
+      '..kmMMMmk.....',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+  const SUNLEGION = { head: PARTS.sunlegion.head, weapon: cutlass };
+  PARTS.shielddesert = shieldParts(rowsFrom(14, 20, (r, c) => {
+    const dx = c - 6.5, dy = (r - 9.5) * 0.72, d = Math.hypot(dx, dy);
+    if (d > 7.3) return '.';
+    if (d > 6.4) return 'k';
+    if (d > 5.6) return 'y';
+    if (d < 2) return 'O';                                       // Sonnenscheibe
+    const a = Math.atan2(dy, dx);
+    if (d < 4.6 && Math.abs(Math.sin(a * 4)) < 0.3) return 'O';  // Strahlen
+    return dx + dy < -1.5 ? 'B' : dx + dy < 2 ? 'Y' : 'y';       // polierter Glanz oben links
+  }));
+
+  /* --- Staubbeschwörer: Turban mit Schleier, Stab mit Sandkugel --- */
+  PARTS.dustcaller = {
+    head: { ax: 6, ay: 11, rows: [
+      '...kkkkk......',
+      '..kNNNnNk.....',
+      '.kNnNNNnNk....',
+      'kNNNnNNNnk....',
+      'kNnkYYYYYk....',
+      'kNnYkeYYYkk...',
+      'kNnRRRRRRRRk..',
+      'kNnRrrrrrrk...',
+      '.kNRrrrrrk....',
+      '..kRrrrrk.....',
+      '.kRrrrrrrrrrk.',
+      'kRRrrrrrrrrrrk',
+    ] },
+  };
+
+  /* --- Knochenkoloss: Riesenskelett, gehörnter Schädel, Knochenkeule --- */
+  PARTS.bonecolossus = {
+    head: { ax: 5, ay: 11, rows: [
+      'kk........kk',
+      'kWk.kkkk.kWk',
+      '.kWkSSSSkWk.',
+      '..kSSSSSSsk.',
+      '.kSskkSkkstk',
+      '.kSskekkestk',
+      '.kSssSSSsstk',
+      '.kSsskSkstk.',
+      '..kSkWkWktk.',
+      '..kSWkWkWk..',
+      '...kTTTTk...',
+      '....kkkk....',
+    ] },
+    belt: PARTS.brute.belt,
+    boot: PARTS.troll.boot,
+    pauldron: null,
+  };
+  const BONECOLOSSUS = {
+    parts: PARTS.bonecolossus, weapon: club, bootShade: { s: 't', t: 'T' },
+    behind: (G, hipY, lean) => {   // Wirbelsäule mit Dornen über den Rücken
+      for (let i = 0; i < 5; i++) chain(G, [[[lean - 12, hipY - 4 - i * 4], [lean - 16, hipY - 6 - i * 4], 0.8, ['W', 'w', 'w']]]);
+    },
+  };
+
+  Object.assign(PAL, {
+    harpy: {
+      k: '#0a0a0e', G: '#7a8494', g: '#545c6a', d: '#363c48', D: '#20242c', S: '#c8b0a0', c: '#2a2e36', C: '#4a505c',
+      H: '#2a2230', h: '#1a141e', Y: '#d8a83a', R: '#6a1a1a', W: '#c8d0dc', w: '#8a94a4', F: '#6a7484', f: '#444c5a',
+      e: '#ffd040', E: '#ffffff',
+    },
+    icewight: {
+      k: '#081018', G: '#c8ecff', g: '#8ac8f0', d: '#4a8ac0', D: '#2a5a8a', W: '#ffffff', w: '#a8dcff', R: '#1a3a5a',
+      e: '#ffffff', E: '#ffffff',
+    },
+    frostwarden: {
+      k: '#080a0e', R: '#3a4a5a', r: '#26323e', q: '#141a22', B: '#6a5a44', b: '#3e3424',
+      M: '#8a929c', m: '#5a626c', F: '#d8d0c0', f: '#a89a88', Y: '#c8a088', y: '#9a7458', W: '#e8ecf0', w: '#b8c0c8',
+      L: '#6a4a2a', l: '#3e2a18', S: '#8a929c', s: '#4a525c', z: '#3a2818', I: '#c8ecff', e: '#7ad0ff', E: '#ffffff',
+    },
+    rimeshaman: {
+      k: '#080a10', R: '#4a5a7a', r: '#2e3a52', q: '#18202e', B: '#a8dcff', b: '#5a8ab0',
+      H: '#c8d4e0', h: '#8a9aaa', I: '#e8f8ff', y: '#c8d8e8', O: '#e8f8ff', o: '#7ac0f0', e: '#7ad0ff', E: '#ffffff',
+    },
+    frostogre: {
+      k: '#06080c', S: '#8aa0c0', s: '#647a9a', t: '#445a76', T: '#28384e', W: '#e8f0f8', w: '#b0c0d0',
+      I: '#5a4a3a', i: '#3a2e22', j: '#221a12', L: '#6a5a4a', l: '#3e3426', F: '#3a3a42', f: '#22222a',
+      M: '#c8ecff', m: '#7ab0d8', n: '#3a6a98', V: '#ffffff', e: '#7ad0ff', E: '#ffffff',
+    },
+    dunestalker: {
+      k: '#0e0a06', G: '#c8a070', g: '#9a7448', d: '#6a4a28', D: '#3e2a14',
+      c: '#d8c098', C: '#f0dcb8', W: '#f0e0c0', w: '#b89a70', R: '#5a1a10', e: '#ff4a2a', E: '#ffffff',
+    },
+    sunlegion: {
+      k: '#0e0806', R: '#8a5a2a', r: '#5a3a1a', q: '#2e1c0c', B: '#d8c8a0', b: '#9a8a60',
+      M: '#d8a040', m: '#9a6a20', O: '#ffe070', Y: '#c8906a', y: '#9a6a48', X: '#e8c070', x: '#9a7a3a',
+      S: '#ffe070', s: '#c89a30', z: '#5a3a14', e: '#ffb04a', E: '#ffffff',
+    },
+    dustcaller: {
+      k: '#0e0a06', R: '#7a5a3a', r: '#523c26', q: '#2e2214', B: '#c8a070', b: '#8a6a40',
+      N: '#d8c8a8', n: '#a8987a', Y: '#a87a58', H: '#a87a58', h: '#7a5a3a', y: '#6a4a2a', O: '#e0c090', o: '#a88050',
+      e: '#ffb04a', E: '#ffffff',
+    },
+    bonecolossus: {
+      k: '#0e0a08', S: '#e0d4bc', s: '#b0a48c', t: '#7a6e5c', T: '#4a4034', W: '#f0e8d8', w: '#c8bca4',
+      I: '#5a4a3a', i: '#3a2e22', j: '#221a12', L: '#8a7a60', l: '#5a4e3c', F: '#4a4034', f: '#2a2420',
+      M: '#e0d4bc', m: '#a89a80', n: '#6a5e4c', V: '#4a4034', e: '#ff6a2a', E: '#ffd0a0',
+    },
+  });
+  PAL.shieldpass = PAL.frostwarden;
+  PAL.shielddesert = PAL.sunlegion;
+
+  const EL_FROSTWARD = { R: '#5a4a2a', r: '#3e3018', q: '#20180a', M: '#ffe080', m: '#c09a48', F: '#fff0c0', e: '#ffd040', S: '#e8c060', s: '#a08030' };
+  const EL_SUNLEG = { R: '#8a2a2a', r: '#5a1a1a', q: '#2e0a0a', M: '#fff0a0', m: '#e0b040', O: '#ffffff', e: '#ff5a2a' };
+  const EL_FOGRE = { S: '#c0b088', s: '#9a8a60', t: '#6a5a38', W: '#ffe080', M: '#ffe080', m: '#c09a48', e: '#ffd040' };
+  const EL_BONEC = { S: '#ffe6a8', s: '#d8b070', t: '#9a6a3a', T: '#5a3a1e', W: '#fff0c0', e: '#ffd040' };
+  Object.assign(VARIANTS, {
+    harpy: { elite: { G: '#c8a060', g: '#8a6a30', d: '#5a4218', F: '#c8a060', f: '#8a6a30', W: '#ffe6a0', H: '#5a3a10', e: '#ff5a2a' } },
+    icewight: { elite: { G: '#ffe6a0', g: '#e0b050', d: '#a07a20', e: '#ff5a2a' } },
+    frostwarden: { elite: EL_FROSTWARD }, shieldpass: { elite: EL_FROSTWARD },
+    rimeshaman: { elite: { R: '#5a4a2a', r: '#3e3018', q: '#20180a', I: '#ffe080', O: '#ffd060', o: '#c07a1a', e: '#ffd040' } },
+    frostogre: { elite: EL_FOGRE, rage: RAGE, eliteRage: { ...EL_FOGRE, ...RAGE } },
+    dunestalker: { elite: { G: '#e8c060', g: '#b08a30', d: '#7a5a14', D: '#4a3408', e: '#ff2a2a', W: '#fff0b0' } },
+    sunlegion: { elite: EL_SUNLEG }, shielddesert: { elite: EL_SUNLEG },
+    dustcaller: { elite: { R: '#5a2a3a', r: '#3a1a24', q: '#200a10', N: '#ffe080', n: '#c09a48', O: '#ffd060', o: '#c07a1a', e: '#ff5a2a' } },
+    bonecolossus: { elite: EL_BONEC, rage: RAGE, eliteRage: { ...EL_BONEC, ...RAGE } },
+  });
+  Object.assign(FRAMES, {
+    harpy: crawlerFrames(HARPY_S),
+    icewight: crawlerFrames(ICEWIGHT),
+    frostwarden: guardFrames(FROSTWARDEN),
+    shieldpass: shieldFrames(PARTS.shieldpass),
+    rimeshaman: casterFrames({ head: PARTS.rimeshaman.head, staff: true }),
+    frostogre: heavyFrames(FROSTOGRE),
+    dunestalker: crawlerFrames(DUNESTALKER),
+    sunlegion: guardFrames(SUNLEGION),
+    shielddesert: shieldFrames(PARTS.shielddesert),
+    dustcaller: casterFrames({ head: PARTS.dustcaller.head, staff: true }),
+    bonecolossus: heavyFrames(BONECOLOSSUS),
+  });
+
+  /* =========================================================
      Bosse (ab v0.6.1, js/bosses.js). Große Figuren mit eigenem
      Rastermaß (GRID). Der Blutgötze besteht aus zwei Bögen:
      idol (Sockel, Rumpf, Kopf, hinterer Arm) und idolarm
@@ -4193,6 +4548,207 @@ const SpriteGen = (() => {
     anchor: (G) => dgAnchor(G, [0, -30], Math.PI / 2, 34, 1.3),
     link: (G) => { blob(G, 0, -2, 2.4, 1.6, DG_IR); G.set(0, -2, 'k'); },
     ball: (G) => { blob(G, 0, -6, 6, 6, ['i', 'j', 'j']); G.set(-2, -9, 'I'); G.set(-3, -8, 'I'); },
+  };
+
+  /* ---------------- Hrimgar, der Frostjarl (Fußpunkt = Boden, schaut nach rechts) ----------------
+     Ein Riese in Fellen (~140 px = 280 Einheiten): blaugraue Haut, weißer Bart bis zum Gürtel, eine Krone aus Eiszacken,
+     die Eiskeule in der vorderen Hand. Brust, Schultern und Kopf trägt er unter einem Panzer aus blauem Eis (I/i/j/J).
+     Varianten: naked (der Panzer ist gesprengt – das Eis wird zu Fell), wrath (Phase 2: die Augen lodern), wrathNaked. */
+  PAL.hrimgar = {
+    k: '#04060a',
+    F: '#6a5440', f: '#4a3a2c', q: '#2a2018',                                     // Fellmantel
+    S: '#8a9cb4', s: '#647a96', t: '#46586e', T: '#2a3646',                       // Haut
+    W: '#e8eef4', w: '#b0bccc',                                                   // Bart, Haar
+    N: '#3a2e24', n: '#221a12', Y: '#c8a050', y: '#8a6a28',                       // Leder, Bronze
+    I: '#c8ecff', i: '#8ac8f0', j: '#4a8ac0', J: '#ffffff',                       // Eispanzer
+    C: '#a8dcff', c: '#5a9ac8', B: '#e8f8ff',                                     // Eiskeule
+    E: '#ffffff', e: '#7ad0ff', o: '#103a5a',                                     // Augen
+  };
+  const HG_NAKED = { I: '#7a6450', i: '#5a4838', j: '#3a2c22', J: '#8a7460' };
+  const HG_WRATH = { e: '#c8f4ff', E: '#ffffff', o: '#2a6a9a', F: '#5a3a2a', f: '#3e281c', C: '#c8ecff', c: '#7ab8e8' };
+  VARIANTS.hrimgar = { naked: HG_NAKED, wrath: HG_WRATH, wrathNaked: { ...HG_WRATH, ...HG_NAKED } };
+  Object.assign(GRID, { hrimgar: [320, 240, 150, 222] });
+  const HG_FU = ['F', 'f', 'q'], HG_SK = ['S', 's', 't'], HG_SKd = ['s', 't', 'T'], HG_ICE = ['I', 'i', 'j'], HG_CL = ['C', 'c', 'c'];
+  const HK = 1.35;                     // Hrimgar ist um dieses Maß größer gezeichnet als seine Posen
+  const hk = (p) => [p[0] * HK, p[1] * HK];
+  // Eiskeule: vom Griff in Richtung ang, nach vorn dicker, mit Eiszacken
+  function hgClub(G, hand, ang, len = 46) {
+    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
+    const P = (a, n = 0) => [hand[0] + ux * a + px * n, hand[1] + uy * a + py * n];
+    chain(G, [[P(-6), P(8), 1.8, ['N', 'n', 'n']]]);
+    chain(G, [[P(6), P(len * 0.55), 3.4, HG_CL], [P(len * 0.55), P(len), 5.6, HG_CL]]);
+    for (const [a, n] of [[0.55, 1], [0.75, -1], [0.9, 1], [1.0, -1]]) tri(G, P(len * a - 3, n * 4), P(len * a + 3, n * 4), P(len * a, n * 11), 'B');
+    tri(G, P(len - 2, -3), P(len - 2, 3), P(len + 9, 0), 'B');
+    for (const a of [0.4, 0.62, 0.84]) G.set(...P(len * a, -1).map(Math.round), 'B');
+  }
+  function hgLeg(G, hip, knee, ankle, ramp) {
+    chain(G, [[hip, knee, 8.6, ramp], [knee, ankle, 7.2, ramp]]);
+    const [ax, ay] = ankle.map(Math.round);
+    polyFill(G, [[ax - 9, ay - 6], [ax + 7, ay - 6], [ax + 13, ay + 1], [ax + 13, ay + 4], [ax - 9, ay + 4]], HG_FU);
+    for (let i = 0; i < 3; i++) G.set(ax - 6 + i * 6, ay - 6, 'k');
+  }
+  function hgArm(G, sh, hand, ramp, bend = 1) {
+    const el = [lerp(sh[0], hand[0], 0.5) + 3 * bend, lerp(sh[1], hand[1], 0.5) + 5];
+    chain(G, [[sh, el, 7.4, ramp], [el, hand, 6.2, ramp]]);
+    const at = (q) => [lerp(el[0], hand[0], q), lerp(el[1], hand[1], q)];
+    chain(G, [[at(0.4), at(0.75), 6.8, HG_FU]]);   // Fellstulpe
+    blob(G, hand[0], hand[1], 5.4, 5, HG_SK);
+  }
+  function hgHead(G, h, o = {}) {
+    const [x, y] = h.map(Math.round);
+    // Haar: weiße Strähnen nach hinten
+    for (let i = 0; i < 6; i++) chain(G, [[[x - 6, y - 8 + i * 3], [x - 20 - i, y + 2 + i * 4 + (o.sway || 0)], 1.1, ['W', 'w', 'w']]], false);
+    blob(G, x, y, 13, 15, HG_SK);
+    blob(G, x - 5, y + 4, 5, 5, HG_SKd);
+    // Augen unter buschigen Brauen
+    for (const ex of [x + 2, x + 9]) {
+      for (let dx = -2; dx <= 2; dx++) G.set(ex + dx, y - 5, 'W');
+      for (let dx = -2; dx <= 2; dx++) for (let dy = -3; dy <= -1; dy++) G.set(ex + dx, y + dy, 'k');
+      G.set(ex, y - 2, o.dim ? 'o' : 'E'); G.set(ex + 1, y - 2, o.dim ? 'k' : 'e'); G.set(ex - 1, y - 2, o.dim ? 'k' : 'e');
+    }
+    // Bart bis zur Brust (beim Frostatem offen: Rachen glimmt)
+    if (o.open) { blob(G, x + 7, y + 8, 4.5, 3.5, ['o', 'o', 'o']); G.set(x + 7, y + 8, 'E'); G.set(x + 8, y + 8, 'e'); }
+    for (let i = 0; i < 9; i++) chain(G, [[[x - 4 + i * 2.2, y + 9 + (o.open && i > 4 ? 3 : 0)], [x - 7 + i * 2.4 + (o.sway || 0), y + 30 + (i % 2) * 6], 1.3, ['W', 'w', 'w']]], false);
+    // Krone aus Eiszacken (Teil des Panzers)
+    polyFill(G, [[x - 13, y - 9], [x + 13, y - 10], [x + 12, y - 15], [x - 12, y - 14]], HG_ICE);
+    for (const [dx, hh] of [[-10, 9], [-4, 14], [2, 18], [8, 13], [12, 8]]) tri(G, [x + dx - 3, y - 14], [x + dx + 3, y - 14], [x + dx, y - 14 - hh], dx === 2 ? 'J' : 'I');
+  }
+  /** o (Grundmaß, × HK): { hip, sh, head, legs: [[knie, knöchel] hinten, vorn], handF, handB, cAng, open, dim, sway, clubBehind } */
+  function hrimgar(G, o) {
+    const hip = hk(o.hip || [0, -46]), sh = hk(o.sh || [2, -82]), head = hk(o.head || [6, -100]);
+    const L = o.legs || [[[-7, -25], [-8, -4]], [[8, -25], [9, -4]]];
+    const legs = L.map(([kn, an]) => [hk(kn), [an[0] * HK, an[1]]]);
+    const handF = hk(o.handF || [22, -56]), handB = hk(o.handB || [-14, -54]);
+    // Fellmantel hinten
+    polyFill(G, [[sh[0] - 20, sh[1] - 2], [sh[0] - 6, sh[1] - 6], [hip[0] - 4, hip[1] + 8], [hip[0] - 16, -10 + (o.sway || 0)], [hip[0] - 30, -6], [hip[0] - 34, -20], [sh[0] - 30, sh[1] + 30]], HG_FU);
+    for (let i = 0; i < 5; i++) G.set(Math.round(hip[0] - 16 - i * 4), -8 - (i % 2) * 3, 'k');
+    hgLeg(G, [hip[0] - 9, hip[1]], legs[0][0], legs[0][1], HG_SKd);
+    if (o.clubBehind) hgClub(G, handF, o.cAng ?? -0.4);
+    hgArm(G, [sh[0] - 16, sh[1] + 6], handB, HG_SKd, -1);
+    // Rumpf: Fell um die Hüften, nackte Brust, Gürtel mit Bronzeschnalle
+    polyFill(G, [[hip[0] - 19, hip[1] + 4], [hip[0] + 21, hip[1] + 4], [sh[0] + 23, sh[1] + 10], [sh[0] + 18, sh[1] - 4], [sh[0] - 20, sh[1] - 4], [sh[0] - 23, sh[1] + 12]], HG_SK);
+    blob(G, lerp(hip[0], sh[0], 0.6) + 6, lerp(hip[1], sh[1], 0.6), 15, 12, ['S', 'S', 's']);
+    polyFill(G, [[hip[0] - 21, hip[1] + 6], [hip[0] + 23, hip[1] + 6], [hip[0] + 20, hip[1] - 10], [hip[0] - 18, hip[1] - 10]], HG_FU);
+    for (let x = -20; x <= 21; x++) { G.set(hip[0] + x, hip[1] - 11, 'N'); G.set(hip[0] + x, hip[1] - 10, 'n'); }
+    blob(G, hip[0] + 6, hip[1] - 10, 3.4, 2.6, ['Y', 'y', 'y']);
+    hgLeg(G, [hip[0] + 9, hip[1]], legs[1][0], legs[1][1], HG_SK);
+    // Eispanzer: Brustplatte und Schulterstücke
+    polyFill(G, [[sh[0] - 18, sh[1] + 2], [sh[0] + 20, sh[1] + 2], [lerp(hip[0], sh[0], 0.45) + 18, lerp(hip[1], sh[1], 0.45)], [lerp(hip[0], sh[0], 0.45) - 16, lerp(hip[1], sh[1], 0.45) + 2]], HG_ICE);
+    for (const [dx, dy] of [[-8, 8], [4, 5], [12, 12], [-2, 16]]) { G.set(Math.round(sh[0] + dx), Math.round(sh[1] + dy), 'J'); G.set(Math.round(sh[0] + dx + 1), Math.round(sh[1] + dy), 'J'); }
+    blob(G, sh[0] - 15, sh[1] + 2, 10, 7.5, HG_ICE);
+    hgHead(G, head, o);
+    if (!o.clubBehind) hgClub(G, handF, o.cAng ?? -0.4);
+    hgArm(G, [sh[0] + 16, sh[1] + 6], handF, HG_SK, 1);
+    blob(G, sh[0] + 15, sh[1] + 2, 11, 8, HG_ICE);
+    for (const dx of [-4, 4, 12]) tri(G, [sh[0] + 15 + dx - 2, sh[1] - 4], [sh[0] + 15 + dx + 2, sh[1] - 4], [sh[0] + 15 + dx, sh[1] - 11], 'I');
+    groundClip(G);
+  }
+  // gefallen: der Jarl liegt im Schnee, die Keule zerbrochen neben ihm
+  function hrimgarDead(G) {
+    polyFill(G, [[-70, -4], [24, -8], [30, 0], [-74, 0]], HG_FU);
+    blob(G, -14, -18, 24, 14, HG_SK);
+    hgHead(G, [36, -14], { dim: true });
+    hgClub(G, [-66, -8], 0.06, 34);
+    groundClip(G);
+  }
+  FRAMES.hrimgar = {};
+  [1, 0, -1, 0].forEach((ph, i) => {
+    const up = i % 2 ? -1 : 0;
+    FRAMES.hrimgar['walk' + i] = (G) => hrimgar(G, {
+      hip: [0, -46 + up], sh: [2, -82 + up], head: [7, -100 + up], sway: ph * 2,
+      legs: [[[-7 - ph * 4, -25], [-8 - ph * 8, -4]], [[8 + ph * 4, -25], [9 + ph * 8, -4]]],
+      handF: [22 + ph, -56 + up], handB: [-14 - ph, -54 + up], cAng: -0.35,
+    });
+  });
+  Object.assign(FRAMES.hrimgar, {
+    clubWind: (G) => hrimgar(G, { hip: [-1, -45], sh: [-3, -82], head: [2, -100], handF: [-6, -112], cAng: -2.5, clubBehind: true, handB: [-16, -54],
+      legs: [[[-10, -25], [-14, -4]], [[8, -25], [12, -4]]] }),
+    club: (G) => hrimgar(G, { hip: [4, -44], sh: [12, -78], head: [17, -95], handF: [36, -50], cAng: 0.55, handB: [-8, -56],
+      legs: [[[-6, -24], [-16, -4]], [[13, -25], [19, -4]]] }),
+    breathWind: (G) => hrimgar(G, { hip: [-1, -46], sh: [-3, -83], head: [1, -103], open: true, handF: [18, -58], handB: [-16, -56], cAng: -0.2, sway: 3 }),
+    breath: (G) => hrimgar(G, { hip: [3, -45], sh: [9, -80], head: [16, -96], open: true, handF: [20, -54], handB: [-12, -54], cAng: -0.1, sway: -3 }),
+    spearWind: (G) => hrimgar(G, { hip: [0, -44], sh: [4, -80], head: [9, -98], handF: [26, -30], cAng: 1.2, handB: [-12, -52],
+      legs: [[[-9, -24], [-14, -4]], [[10, -24], [14, -4]]] }),
+    recover: (G) => hrimgar(G, { hip: [-1, -46], sh: [-3, -82], head: [2, -100], handF: [20, -52], handB: [-14, -52], cAng: 0.3 }),
+    stagger: (G) => hrimgar(G, { hip: [-3, -45], sh: [-10, -81], head: [-8, -99], handF: [10, -92], handB: [-26, -78], cAng: -1.6, open: true,
+      legs: [[[-10, -24], [-16, -4]], [[6, -25], [10, -4]]] }),
+    dead: (G) => hrimgarDead(G),
+  });
+
+  /* ---------------- Der Dünenschlund (Fußpunkt = Austrittsstelle im Sand, schaut nach rechts) ----------------
+     Ein riesiger Sandwurm (~125 px über dem Sand): Leib aus geriffelten Panzerringen, ein Kopf mit kreisrundem Schlund
+     voller Zahnringe, im Rachen glimmt es. shut = geschlossen, open0/1 = lauschend offen, roar = speiend, arc = Bogen
+     durch Sand und Luft, dead. Phase 2: Variante wrath. Im Spiel wird er unterhalb der Bodenzeile abgeschnitten. */
+  PAL.dunemaw = {
+    k: '#0a0604',
+    H: '#a8845a', h: '#7a5a38', j: '#4a3420',                                     // Haut
+    P: '#d8c098', p: '#a8906a',                                                   // Panzerringe
+    M: '#5a1a14', m: '#2a0808',                                                   // Schlund
+    W: '#f0e8d0', w: '#b8ac90',                                                   // Zähne
+    O: '#ffd0a0', o: '#ff7a3a', E: '#fff0c0', e: '#ffb04a',                       // Rachenglut, Augen
+  };
+  VARIANTS.dunemaw = { wrath: { e: '#ff5a2a', E: '#ffd0a0', o: '#ff3a1a', O: '#ffb07a', H: '#b07040', h: '#84502c', P: '#e0b080' } };
+  Object.assign(GRID, { dunemaw: [340, 220, 170, 200] });
+  const DM_HI = ['H', 'h', 'j'], DM_PL = ['P', 'p', 'h'];
+  // Leib: Ringe entlang der Punkte pts (vom Sand zum Kopf), Radius r0 → r1, Rückenstacheln
+  function dmBody(G, pts, r0, r1) {
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const q = i / (n - 1), r = lerp(r0, r1, q), [x, y] = pts[i];
+      blob(G, x, y, r, r * 0.92, DM_HI);
+      if (i < n - 1) {
+        const [nx, ny] = pts[i + 1], a = Math.atan2(ny - y, nx - x), px = -Math.sin(a), py = Math.cos(a);
+        chain(G, [[[x + px * r * 0.95, y + py * r * 0.95], [x - px * r * 0.95, y - py * r * 0.95], 1.4, DM_PL]]);   // Panzerring
+        tri(G, [x - px * r - 3, y - py * r], [x - px * r + 3, y - py * r], [x - px * (r + 8), y - py * (r + 8)], 'p');   // Stachel
+      }
+    }
+  }
+  // Kopf bei h, Blick in Richtung ang; open = Schlund offen (0 zu, 1 weit), glow = Rachen glimmt
+  function dmHead(G, h, ang, open, o = {}) {
+    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
+    const P = (a, n = 0) => [h[0] + ux * a + px * n, h[1] + uy * a + py * n];
+    blob(G, h[0], h[1], 26, 24, DM_HI);
+    chain(G, [[P(-6, -24), P(-6, 24), 1.8, DM_PL]]);
+    const c = P(16);
+    if (open > 0) {
+      const R = 14 + open * 7;
+      blob(G, c[0], c[1], R + 2, R + 2, DM_PL);
+      blob(G, c[0], c[1], R, R, ['M', 'M', 'm']);
+      blob(G, c[0] - ux * 3, c[1] - uy * 3, R * 0.45, R * 0.45, ['O', 'o', 'm']);
+      for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6 + ring * 0.26, rr = R - ring * 5;
+        const b = [c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr];
+        tri(G, [b[0] + Math.cos(a + 1.6) * 2, b[1] + Math.sin(a + 1.6) * 2], [b[0] - Math.cos(a + 1.6) * 2, b[1] - Math.sin(a + 1.6) * 2],
+          [c[0] + Math.cos(a) * (rr - 6), c[1] + Math.sin(a) * (rr - 6)], ring ? 'w' : 'W');
+      }
+    } else {
+      // geschlossen: drei Panzerlappen schließen sich zur Spitze
+      for (const n of [-12, 0, 12]) tri(G, P(4, n - 7), P(4, n + 7), P(30, n * 0.2), n ? 'p' : 'P');
+      chain(G, [[P(6), P(28), 0.8, ['k', 'k', 'k']]], false);
+    }
+    // Augen oben auf dem Kopf
+    for (const n of [-16, -10]) { const e = P(-2, n).map(Math.round); G.set(e[0], e[1], o.dim ? 'j' : 'E'); G.set(e[0] + 1, e[1], o.dim ? 'j' : 'e'); G.set(e[0], e[1] + 1, 'k'); }
+  }
+  // Leib vom Sand zum Kopf: eine Kurve (Kontrollpunkte in Bildpixeln), n Ringe
+  const dmCurve = (a, b, c, n) => Array.from({ length: n }, (_, i) => { const q = i / (n - 1); return [lerp(lerp(a[0], b[0], q), lerp(b[0], c[0], q), q), lerp(lerp(a[1], b[1], q), lerp(b[1], c[1], q), q)]; });
+  function dunemaw(G, o) {
+    const head = o.head || [18, -110];
+    dmBody(G, dmCurve([0, 6], o.mid || [-8, -60], [head[0] - 18, head[1] + 16], 8), 25, 20);
+    dmHead(G, head, o.ang ?? -0.25, o.open || 0, o);
+    groundClip(G);
+  }
+  FRAMES.dunemaw = {
+    shut: (G) => dunemaw(G, { head: [16, -112], mid: [-10, -60], ang: -0.3 }),
+    // lauschend: der Kopf neigt sich weit zum Barbaren hinab – der offene Schlund liegt in Hiebhöhe
+    open0: (G) => dunemaw(G, { head: [30, -52], mid: [2, -100], ang: 0.15, open: 1 }),
+    open1: (G) => dunemaw(G, { head: [32, -50], mid: [4, -98], ang: 0.2, open: 0.8 }),
+    roar: (G) => dunemaw(G, { head: [12, -118], mid: [-12, -64], ang: -0.7, open: 1 }),
+    arc: (G) => {   // Bogen: der Leib flach über dem Sand, der Kopf vorn
+      dmBody(G, dmCurve([-110, 4], [-50, -60], [30, -40], 9), 18, 22);
+      dmHead(G, [54, -36], 0.25, 0.8);
+      groundClip(G);
+    },
+    dead: (G) => { dmBody(G, dmCurve([-80, 4], [-30, -30], [20, -10], 8), 20, 18); dmHead(G, [44, -14], 0.1, 0.4, { dim: true }); groundClip(G); },
   };
 
   /* ---------------- Valdrek, der Ewige Feldherr (Fußpunkt = Boden, schaut nach rechts) ----------------

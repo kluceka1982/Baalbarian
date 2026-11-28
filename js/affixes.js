@@ -54,7 +54,7 @@ const AFFIXES = {
   },
   // Rachsüchtig: zerplatzt kurz nach dem Tod wie der Feuerimp (nach dem Todesstoß wegrollen)
   vengeful: {
-    col: '#ffd34a', notSoul: ['imp', 'colossus', 'berserker'],   // platzen ohnehin bzw. stürmen nach dem Tod noch einmal
+    col: '#ffd34a', notSoul: ['imp', 'colossus', 'berserker', 'bonecolossus'],   // platzen ohnehin bzw. stürmen nach dem Tod noch einmal
     onDeath(e, g) {
       g.hazards.push({ kind: 'blast', x: e.x, t: 0, fuse: HAZARD.blast.fuse, r: AFFIX.vengeful.r, dmg: Math.round(e.dmg * AFFIX.vengeful.dmg), src: e.type });
       Sfx.fuse();
@@ -72,12 +72,12 @@ const AFFIXES = {
   },
   // Gepanzert: die ersten Hiebe prallen ab (kein Taumeln, wenig Schaden) – ein Tritt bricht die Panzerung sofort
   ironclad: {
-    col: '#a8bcd8', notSoul: 'reefclaw',   // igelt sich ohnehin ein
+    col: '#a8bcd8', notSoul: ['reefclaw', 'frostwarden'],   // igelt sich ohnehin ein bzw. friert fest
     setup(e) { e.plates = AFFIX.ironclad.plates; },
   },
   // Beschwörer: ruft bei halbem Leben zwei Springer seines Reichs durch Portale (ohne Aschehäufchen)
   summoner: {
-    col: '#ff7ad0',
+    col: '#ff7ad0', notSoul: 'bonecolossus',   // setzt sich ohnehin wieder zusammen
     onHit(e, g) {
       if (e.called || e.dead || e.hp > e.maxHp * AFFIX.summoner.at || g.stage !== 'wave') return;
       e.called = true;
@@ -108,7 +108,7 @@ const AFFIXES = {
   },
   // Schattenhaft: wird alle paar Sekunden fast unsichtbar – bleibt aber treffbar
   shrouded: {
-    col: '#9a6aff', notSoul: ['drowned', 'phantom'],   // abgetaucht bzw. körperlos
+    col: '#9a6aff', notSoul: ['drowned', 'phantom', 'dunestalker'],   // abgetaucht bzw. körperlos
     update(e, g, dt) {
       const S = AFFIX.shrouded;
       if (e.veilCd === undefined) e.veilCd = rand(1.5, S.every);

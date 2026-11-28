@@ -311,6 +311,27 @@ const Sfx = (() => {
       { i: 'taiko', p: 'x...........x...', v: 0.45, L: 4 },
       { i: 'tom', p: '....o.......o.o.', v: 0.2, L: 4 },
     ] },
+    /* ---- Zerbrochene Reiche (v0.9.5) ---- */
+    // Frostpass: d-Moll, Alphornbordun, Kehlgesang, klirrendes Glockenspiel, Windheulen; ab der dritten Welle eine Kriegstrommel
+    pass: { bpm: 68, div: 4, root: 73.42, scale: 'minor', prog: [0, 3, 5, 4], parts: [
+      { i: 'surf', p: 'x...............|.......x........', v: 0.12 },
+      { i: 'horn', p: '0...............', v: 0.05, len: 16, rel: 1, o: -1 },
+      { i: 'choir', p: '0...............', v: 0.028, len: 16, rel: 1, chord: [0, 4], o: -1, L: 1 },
+      { i: 'bell', p: '4...2.......7...|....4...2...0...', v: 0.035, o: 2, L: 1 },
+      { i: 'taiko', p: 'x.......x.....x.', v: 0.4, L: 2 },
+      { i: 'flute', p: '0...2.3.4.......|3...2.0.1...0...', v: 0.035, len: 2, o: 1, L: 3 },
+      { i: 'tom', p: '....o.......o.o.', v: 0.18, L: 4 },
+    ] },
+    // Knochenwüste: cis-phrygisch, Rahmentrommel, Rohrflöte, Klagegesang, Wind
+    desert: { bpm: 84, div: 4, root: 69.3, scale: 'phrygian', prog: [0, 1, 0, 6], parts: [
+      { i: 'tom', p: 'x..o..x.o.x..o..', v: 0.2 },
+      { i: 'surf', p: 'x...............|................', v: 0.09 },
+      { i: 'sub', p: '0...............', v: 0.06, len: 16, rel: 1, o: -1 },
+      { i: 'flute', p: '0.1.2...1.0.....|4...3.2.1...0...', v: 0.04, len: 2, o: 1, L: 1 },
+      { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4], L: 2 },
+      { i: 'taiko', p: 'x.......x...x...', v: 0.38, L: 3 },
+      { i: 'pluck', p: '0..1..0.2..1..0.', v: 0.035, rel: 1, o: 2, L: 4 },
+    ] },
     // Höllengemäuer: b-harmonisch Moll, treibende Doppelpauke, Tritonus im Bass, Chor
     hell: { bpm: 120, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], parts: [
       { i: 'kick', p: 'x.x.....x.x.x...', v: 0.45 },
@@ -411,6 +432,27 @@ const Sfx = (() => {
       { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 2, 4], L: 1 },
       { i: 'taiko', p: 'x.......x.......', v: 0.5, L: 1 },
       { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.035, L: 1 },
+    ] },
+    // Hrimgar: Kriegstrommeln im Schneesturm, Alphorn, Eisglocken; der Kehlgesang schwillt an
+    'boss.pass': { boss: 1, bpm: 138, div: 4, root: 73.42, scale: 'minor', prog: [0, 3, 5, 4], parts: [
+      { i: 'taiko', p: 'x.....x...x.....', v: 0.6 },
+      { i: 'kick', p: '...x.......x..x.', v: 0.36 },
+      { i: 'bass', p: '0..0..0.0..0.4..', v: 0.1, len: 2, rel: 1, o: -1 },
+      { i: 'horn', p: '0...2...3...4...|3.......2.......|0...2...3...7...|6...4...3...2...', v: 0.045, len: 3, o: 0 },
+      { i: 'bell', p: '7...4...7...9...', v: 0.035, o: 2 },
+      { i: 'choir', p: '0...............', v: 0.035, len: 16, rel: 1, chord: [0, 4], o: -1, L: 1 },
+      { i: 'surf', p: 'x...............', v: 0.12, L: 1 },
+      { i: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.03, L: 1 },
+    ] },
+    // Dünenschlund: dröhnende Rahmentrommeln, eine rasende Rohrflöte über phrygischem Bass, Klagechor
+    'boss.desert': { boss: 1, bpm: 146, div: 4, root: 69.3, scale: 'phrygian', prog: [0, 1, 0, 6], parts: [
+      { i: 'tom', p: 'x.ox.ox.x.ox.oxo', v: 0.24 },
+      { i: 'kick', p: 'x.......x.......', v: 0.42 },
+      { i: 'bass', p: '0.0.1.0.0.0.6.0.', v: 0.1, rel: 1, o: -1 },
+      { i: 'flute', p: '0.1.2.1.0.1.4.3.|2.1.0...1.0.....', v: 0.04, len: 1, o: 1 },
+      { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4], L: 1 },
+      { i: 'taiko', p: 'x.......x...x...', v: 0.5, L: 1 },
+      { i: 'hat', p: 'oooooooooooooooo', v: 0.025, L: 1 },
     ] },
     // Baal: Doppelpauke, Tritonus-Riff, Orgel, Glocke und Chor; in der dritten Phase einen Halbton höher
     'boss.hell': { boss: 1, bpm: 160, div: 4, root: 116.54, scale: 'harmonic', prog: [0, 5, 3, 4], up: [0, 0, 1], parts: [
@@ -1107,6 +1149,75 @@ const Sfx = (() => {
         tone({ f: 140 - i * 8, f2: 70, dur: 0.08, vol: 0.22, delay: i * 0.11 + (i % 2) * 0.03 });
         noise({ ft: 'lowpass', f: 900, dur: 0.05, vol: 0.12, delay: i * 0.11 + (i % 2) * 0.03 });
       }
+    },
+    /* --- Frostpass und Knochenwüste (v0.9.5) --- */
+    // Frost-Stapel: helles Klirren
+    frost() {
+      tone({ type: 'triangle', f: 1800, f2: 2400, dur: 0.12, vol: 0.05 });
+      noise({ ft: 'highpass', f: 4200, dur: 0.1, vol: 0.06 });
+    },
+    // eingefroren bzw. festgefroren: knirschendes Eis, das sich schließt
+    freeze() {
+      for (let i = 0; i < 4; i++) noise({ ft: 'bandpass', f: 2600 - i * 300, q: 3, dur: 0.06, vol: 0.08, delay: i * 0.05 });
+      tone({ type: 'sine', f: 900, f2: 300, dur: 0.4, vol: 0.06 });
+    },
+    // Eis zerspringt
+    iceBreak() {
+      for (let i = 0; i < 6; i++) tone({ type: 'triangle', f: 2200 + i * 260 * (i % 2 ? 1 : -0.5), dur: 0.05, vol: 0.05, delay: i * 0.025 });
+      noise({ ft: 'highpass', f: 2600, f2: 900, dur: 0.25, vol: 0.18 });
+    },
+    // Frostatem des Jarls: eisiges Fauchen
+    frostBreath() {
+      noise({ ft: 'bandpass', f: 1400, f2: 3200, q: 0.7, a: 0.15, dur: 1.0, vol: 0.22 });
+      tone({ type: 'sine', f: 140, f2: 90, dur: 0.9, vol: 0.08 });
+    },
+    // Schneeball rollt los bzw. zerschellt
+    snowRoll() { noise({ ft: 'lowpass', f: 380, f2: 600, a: 0.2, dur: 0.8, vol: 0.2 }); },
+    snowBurst() {
+      noise({ ft: 'lowpass', f: 1400, f2: 200, dur: 0.4, vol: 0.32 });
+      tone({ f: 80, f2: 40, dur: 0.3, vol: 0.25 });
+    },
+    // Lawine: tiefes, anschwellendes Grollen
+    avalanche() {
+      noise({ ft: 'lowpass', f: 120, f2: 520, a: 1.0, dur: 1.8, vol: 0.45 });
+      tone({ f: 42, f2: 30, a: 0.8, dur: 1.6, vol: 0.3 });
+    },
+    // Wind heult (Sandsturm, Schneesturm)
+    windHowl() {
+      noise({ ft: 'bandpass', f: 500, f2: 1100, q: 4, a: 0.6, dur: 1.6, vol: 0.18 });
+      noise({ ft: 'bandpass', f: 900, f2: 600, q: 5, a: 0.4, dur: 1.4, vol: 0.1, delay: 0.3 });
+    },
+    // Harpyie: Flügelschlag, Kreischen
+    wings() { for (let i = 0; i < 3; i++) noise({ ft: 'lowpass', f: 900, f2: 300, dur: 0.08, vol: 0.12, delay: i * 0.12 }); },
+    screech() {
+      tone({ type: 'sawtooth', f: 1400, f2: 2200, dur: 0.25, vol: 0.05, lp: 3200, vib: [28, 0.03] });
+      noise({ ft: 'bandpass', f: 2600, q: 2, dur: 0.2, vol: 0.06 });
+    },
+    // Sonnenlegionär: Lichtfunkeln am Schild, Blendung
+    glint() { for (let i = 0; i < 3; i++) tone({ type: 'sine', f: 2600 + i * 500, dur: 0.12, vol: 0.04, delay: i * 0.08 }); },
+    glare() {
+      tone({ type: 'sine', f: 3200, f2: 1200, dur: 0.5, vol: 0.06 });
+      noise({ ft: 'highpass', f: 3000, dur: 0.3, vol: 0.06 });
+    },
+    // Staubteufel heult auf
+    dustDevil() { noise({ ft: 'bandpass', f: 700, f2: 1400, q: 2, a: 0.2, dur: 0.8, vol: 0.18 }); },
+    // Sandkriecher gräbt sich ein; Sand bricht auf (Dünenschlund, Sandfontäne)
+    burrowSand() {
+      noise({ ft: 'lowpass', f: 1200, f2: 300, dur: 0.4, vol: 0.22 });
+      noise({ ft: 'highpass', f: 2400, dur: 0.15, vol: 0.05 });
+    },
+    sandBurst() {
+      noise({ ft: 'lowpass', f: 1800, f2: 200, dur: 0.6, vol: 0.4 });
+      tone({ f: 60, f2: 30, dur: 0.5, vol: 0.4 });
+    },
+    // Knochen klappern (Knochenkoloss zerfällt, setzt sich zusammen; Knochenhügel)
+    bones() {
+      for (let i = 0; i < 7; i++) tone({ type: 'square', f: 600 + (i * 137) % 500, dur: 0.03, vol: 0.04, lp: 2400, delay: i * 0.045 });
+      noise({ ft: 'bandpass', f: 1600, q: 2, dur: 0.2, vol: 0.06 });
+    },
+    bonesKick() {
+      for (let i = 0; i < 5; i++) noise({ ft: 'highpass', f: 2000 + i * 300, dur: 0.05, vol: 0.08, delay: i * 0.03 });
+      tone({ type: 'square', f: 300, f2: 180, dur: 0.1, vol: 0.06, lp: 1200 });
     },
     // Schwarzgoblin springt davon
     evade() {

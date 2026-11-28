@@ -1387,6 +1387,134 @@ function makeBossArt(H) {
   }
   const valdPortrait = () => (valdReady() ? composePortrait([{ s: Sprites.get('valdrek', 'ride0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
 
+  /* =========================================================
+     Hrimgar, der Frostjarl (Frostpass, v0.9.5)
+     Sprites: hrimgar.png (Varianten: naked = ohne Eispanzer, wrath / wrathNaked = Phase 2)
+     ========================================================= */
+  const HG = { fur: '#5a4a3a', furLt: '#7a6650', skin: '#7a8ca0', skinLt: '#a0b4c8', beard: '#d8e4f0', ice: '#a8dcff', iceLt: '#e8f8ff',
+    iceDk: '#4a8ac0', club: '#8ac8f0', clubLt: '#e0f4ff', eye: '#c8f0ff' };
+  const hrimReady = () => Sprites.has('hrimgar', 'walk0');
+  // Kopfmitte je Bild in Bildpixeln (aus tools/sprite-generator.js, Kopf × HK), für das Glimmen der Augen
+  const HG_HEAD = { walk0: [15, -137], walk1: [15, -138], walk2: [15, -137], walk3: [15, -138], clubWind: [8, -137], club: [28, -130],
+    breathWind: [7, -141], breath: [27, -132], spearWind: [18, -134], recover: [8, -137], stagger: [-5, -136] };
+  function hrimFrame(b) {
+    if (b.dead) return 'dead';
+    switch (b.act) {
+      case 'clubWind': case 'club': case 'breathWind': case 'breath': case 'spearWind': case 'recover': case 'stagger': return b.act;
+    }
+    return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 4) % 4) : 'walk0';
+  }
+  const hrimPal = (b) => (b.phase > 0 ? (b.armor ? 'wrath' : 'wrathNaked') : (b.armor ? 'normal' : 'naked'));
+  // ohne Bogen: grobe Code-Zeichnung (Riese in Fellen mit Eiskeule, darüber der Panzer)
+  function hrimBody(c, b, t) {
+    const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0, k = HRIM.h / 150;
+    c.save();
+    c.translate(b.x + shakeOf(b), G + sink);
+    c.scale(b.facing * k, k);
+    const walk = b.vx ? Math.sin((b.walkT || 0) * 5) : 0;
+    for (const s of [-1, 1]) limb(c, HG.fur, 16, [s * 13, -60, s * 13 + walk * s * 6, -6]);
+    poly(c, HG.fur, [-36, -58, 36, -58, 30, -122, -30, -122]);
+    poly(c, HG.furLt, [8, -58, 36, -58, 30, -122, 12, -122]);
+    oval(c, HG.skin, 4, -134, 16, 16);
+    poly(c, HG.beard, [-10, -128, 18, -128, 10, -104, -4, -108]);
+    rect(c, HG.eye, 6, -140, 4, 3); rect(c, HG.eye, 15, -140, 4, 3);
+    const a = b.act;
+    const hand = a === 'clubWind' ? [-26, -170] : a === 'club' ? [50, -70] : [30, -88];
+    limb(c, HG.fur, 13, [22, -112, hand[0], hand[1]]);
+    limb(c, HG.club, 9, [hand[0], hand[1], hand[0] + (a === 'club' ? 40 : 0), hand[1] + (a === 'club' ? 30 : -44)]);
+    limb(c, HG.fur, 12, [-22, -112, -32, -76]);
+    if (b.armor) {   // Eispanzer: blasse Platten über Brust, Schultern und Kopf
+      c.globalAlpha = 0.85;
+      poly(c, HG.ice, [-38, -64, 38, -64, 32, -126, -32, -126]);
+      poly(c, HG.iceLt, [6, -70, 30, -70, 26, -118, 10, -118]);
+      for (const s of [-1, 1]) oval(c, HG.ice, s * 26, -122, 14, 10);
+      oval(c, HG.ice, 4, -146, 18, 10);
+      c.globalAlpha = 1;
+    }
+    c.restore();
+  }
+  function hrimSprite(c, b, t) {
+    if (!hrimReady()) return false;
+    const sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0;
+    const o = { flip: b.facing < 0, white: b.flash > 0, pal: hrimPal(b) };
+    clipGround(c, () => spr(c, Sprites.get('hrimgar', hrimFrame(b), o), b.x + shakeOf(b), G + sink, b));
+    return true;
+  }
+  // vorn: Glanz des Panzers, Knirschen beim Nachwachsen, eisblau glimmende Augen
+  function hrimFront(c, b, t) {
+    if (b.dead) return;
+    if (b.armor) glow(c, L().frostGlow, b.x, G - HRIM.h * 0.55, HRIM.w * 2.2, HRIM.h * 1.3, 0.18 + 0.06 * Math.sin(t * 3));
+    else if (b.nakedT < 1) glow(c, L().frostGlow, b.x, G - HRIM.h * 0.55, HRIM.w * 2, HRIM.h, 0.4 * (1 - b.nakedT) * (blinkOn(t, 10) ? 1 : 0.6));
+    if (b.act === 'breathWind' || b.act === 'breath') glow(c, L().frostGlow, b.x + b.facing * 60, G - 250, 160, 110, 0.6 + 0.3 * Math.sin(t * 20));
+    const h = hrimReady() ? HG_HEAD[hrimFrame(b)] : null;
+    if (!h) return;
+    const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + h[1] * 2;
+    glow(c, L().frostGlow, x, y, b.phase > 0 ? 80 : 60, b.phase > 0 ? 46 : 34, 0.55 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
+  }
+  const hrimPortrait = () => (hrimReady() ? composePortrait([{ s: Sprites.get('hrimgar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
+
+  /* =========================================================
+     Der Dünenschlund (Knochenwüste, v0.9.5)
+     Sprites: dunemaw.png (Wut: dunemaw-wrath.png) – Kopf und Leib, der aus dem Sand steigt (b.rise)
+     ========================================================= */
+  const DM = { hide: '#8a6a44', hideLt: '#b89060', hideDk: '#4a3420', plate: '#c8a878', maw: '#3a0e0e', mawLt: '#8a2a20', tooth: '#f0e8d0', eye: '#ffb04a' };
+  const mawReady = () => Sprites.has('dunemaw', 'shut');
+  function mawFrame(b) {
+    if (b.dead) return 'dead';
+    if (b.act === 'arc') return 'arc';
+    if (b.act === 'listen' || b.act === 'baited' || b.act === 'surface') return 'open' + (Math.floor(b.anim * 3) % 2);
+    if (b.act === 'fountainWind' || b.act === 'spitWind') return 'roar';
+    return 'shut';
+  }
+  // ohne Bogen: Code-Zeichnung – ein segmentierter Leib mit kreisrundem Schlund voller Zahnringe
+  function mawBody(c, b, t) {
+    const rise = b.dead ? Math.max(0, 1 - b.dieT * 0.4) : b.rise;
+    if (rise <= 0.02) return;
+    const H = MAW.h * rise, open = b.act === 'listen' || b.act === 'baited' || b.act === 'surface';
+    c.save();
+    c.translate(b.x + shakeOf(b), G);
+    c.scale(b.facing, 1);
+    for (let i = 0; i < 6; i++) {
+      const y = -i * (H / 6), w = 60 - i * 3;
+      oval(c, i % 2 ? DM.hide : DM.hideLt, Math.sin(i * 0.7) * 6, y - 20, w, 26);
+      rect(c, DM.plate, -w * 0.6, y - 30, w * 1.2, 4);
+    }
+    const hx = 30, hy = -H + 30;
+    oval(c, DM.hideDk, hx, hy, 52, 46);
+    oval(c, open ? DM.maw : DM.hide, hx + 14, hy, open ? 38 : 30, open ? 36 : 20);
+    if (open) for (let r = 0; r < 2; r++) for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5 + r * 0.3, rr = 32 - r * 12;
+      poly(c, DM.tooth, [hx + 14 + Math.cos(a) * rr, hy + Math.sin(a) * rr, hx + 14 + Math.cos(a + 0.15) * (rr - 9), hy + Math.sin(a + 0.15) * (rr - 9), hx + 14 + Math.cos(a - 0.15) * (rr - 9), hy + Math.sin(a - 0.15) * (rr - 9)]);
+    }
+    c.restore();
+  }
+  function mawSprite(c, b, t) {
+    if (!mawReady()) return false;
+    const rise = b.dead ? Math.max(0, 1 - b.dieT * 0.4) : b.rise;
+    if (rise <= 0.02) return true;
+    const o = { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' };
+    // aus dem Sand steigend: unterhalb der Bodenzeile abgeschnitten
+    clipGround(c, () => spr(c, Sprites.get('dunemaw', mawFrame(b), o), b.x + shakeOf(b), G + (1 - rise) * MAW.h * 1.1, b));
+    return true;
+  }
+  // hinten: aufgewühlter Sand am Austritt
+  function mawBack(c, b, t) {
+    if (b.rise <= 0.05 && !b.dead) return;
+    pixEllipse(c, b.x, G + 2, 90, 10, '#5a4028');
+    pixEllipse(c, b.x - 10, G, 70, 6, '#a88050');
+  }
+  function mawFront(c, b, t) {
+    if (b.dead || b.rise < 0.3) return;
+    const open = b.act === 'listen' || b.act === 'baited';
+    if (open) glow(c, L().sandGlow, b.x + b.facing * 96, G - 100, 150, 130, 0.35 + 0.15 * Math.sin(t * 6));
+    // glimmende Augen über dem Schlund
+    const y = G - MAW.h * b.rise + 40;
+    glow(c, L().fireGlow, b.x + b.facing * 20, y, b.phase > 0 ? 70 : 50, 30, 0.45 + 0.25 * Math.sin(t * 5));
+    // Sandpanzer bröselt, solange er oben ist
+    if (Math.random() < 0.1) box(c, snap(b.x + (Math.random() - 0.5) * 100), snap(y + Math.random() * 120), 2, 2, '#c8a070');
+  }
+  const mawPortrait = () => (mawReady() ? composePortrait([{ s: Sprites.get('dunemaw', 'open0', { flip: true }), x: 0, y: 0 }], 0.55) : null);
+
   /* ---------------- Verteiler ---------------- */
   const ART = {
     ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
@@ -1397,6 +1525,8 @@ function makeBossArt(H) {
     blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait },
     shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait },
     field: { body: valdBody, back: valdBack, front: valdFront, sprite: valdSprite, portrait: valdPortrait },
+    pass: { body: hrimBody, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },
+    desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },
     hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };
 
@@ -1461,6 +1591,16 @@ function makeBossArt(H) {
           const mc = Math.floor(t * 10) % 2 ? '#ffd0a0' : '#c86a3a';
           outlineRing(c, s.tx, G, DRAUG.blastR, mc, null, !!(Math.floor(t * 10) % 2));
           box(c, s.tx - 2, G - 4, 4, 4, mc);
+        }
+        break;
+      }
+      case 'mawstone': {    // Steinspucke des Dünenschlunds: ein Brocken im Bogen, Zielmarke am Boden
+        pixEllipse(c, x, y, 12, 11, '#2a1e14');
+        pixEllipse(c, x, y, 10, 9, '#8a6a44');
+        pixEllipse(c, x - 3, y - 3, 4, 3, '#c8a878');
+        if (s.tx !== undefined) {
+          const mc = Math.floor(t * 10) % 2 ? '#e0c090' : '#a87a4a';
+          box(c, s.tx - 18, G - 2, 8, 2, mc); box(c, s.tx + 10, G - 2, 8, 2, mc); box(c, s.tx - 2, G - 4, 4, 4, mc);
         }
         break;
       }
@@ -1538,6 +1678,65 @@ function makeBossArt(H) {
         c.restore();
         break;
       }
+      case 'icespear': {    // Eisspeer: Warnkreis, dann sticht ein Speer aus dem Boden
+        if (h.t < 0) break;
+        const q = clamp(h.t / h.warn, 0, 1);
+        if (!h.done) { outlineRing(c, h.x, G, 30, '#a8dcff', q, !!blink || q > 0.7); break; }
+        if (warnOnly) break;
+        const k = clamp((h.t - h.warn) / 0.12, 0, 1) * clamp((h.warn + 0.7 - h.t) / 0.3, 0, 1);
+        glow(c, L().frostGlow, h.x, G - 50, 90, 130, 0.8 * k);
+        poly(c, '#4a8ac0', [h.x - 14, G, h.x + 14, G, h.x + 2, G - 120 * k]);
+        poly(c, '#c8ecff', [h.x - 6, G, h.x + 8, G, h.x + 2, G - 112 * k]);
+        poly(c, '#4a8ac0', [h.x - 26, G, h.x - 14, G, h.x - 22, G - 50 * k]);
+        poly(c, '#4a8ac0', [h.x + 14, G, h.x + 26, G, h.x + 20, G - 60 * k]);
+        break;
+      }
+      case 'frostbreath': { // Frostatem: Warnband vor dem Jarl, dann eisiger Nebel im Kegel
+        const x0 = h.dir > 0 ? h.x : h.x - HRIM.breathR, w = HRIM.breathR;
+        if (h.t < h.warn) {
+          const q = clamp(h.t / h.warn, 0, 1);
+          c.save(); c.globalAlpha = blink ? 0.24 : 0.14;
+          box(c, x0, G - 190, w, 190, '#a8dcff');
+          c.restore();
+          box(c, x0, G - 192, w, 2, '#a8dcff');
+          if (q > 0.02) { c.save(); c.globalAlpha = 0.3; box(c, h.dir > 0 ? x0 : x0 + w * (1 - q), G - 190, w * q, 190, '#a8dcff'); c.restore(); }
+          break;
+        }
+        if (warnOnly) break;
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.2;
+        box(c, x0, G - 190, w, 190, '#c8ecff');
+        c.restore();
+        break;
+      }
+      case 'sandjet': {     // Sandfontäne: Warnkreis, dann schießt eine Säule aus dem Boden
+        if (h.t < 0) break;
+        const q = clamp(h.t / h.warn, 0, 1);
+        if (!h.done) { outlineRing(c, h.x, G, 32, '#e0c090', q, !!blink || q > 0.7); break; }
+        if (warnOnly) break;
+        const k = clamp((h.t - h.warn) / 0.1, 0, 1) * clamp((h.warn + 0.6 - h.t) / 0.3, 0, 1);
+        for (let i = 0; i < 8; i++) box(c, snap(h.x - 14 + (i % 4) * 7 + Math.sin(t * 30 + i) * 2), snap(G - 150 * k + i * 16), 8, 18, i % 2 ? '#c8a070' : '#a88050');
+        break;
+      }
+      case 'sandpit': {     // Sandstrudel (Echo): Warnkreis, dann dreht sich der Sand zur Mitte
+        const q = clamp(h.t / h.warn, 0, 1);
+        if (h.t < h.warn) { outlineRing(c, h.x, G, 60, ECHO_COL.desert, q, !!blink || q > 0.7); break; }
+        if (warnOnly) break;
+        pixEllipse(c, h.x, G + 2, 70, 9, '#5a4028');
+        for (let i = 0; i < 6; i++) {
+          const a = t * 6 + i * 1.05, r = 20 + (i % 3) * 16;
+          box(c, snap(h.x + Math.cos(a) * r) - 4, snap(G + Math.sin(a) * 4), 8, 2, '#c8a070');
+        }
+        break;
+      }
+      case 'mawmound': {    // Hügel über dem Dünenschlund: wölbt sich, bevor er hervorbricht
+        const q = clamp(h.t / h.warn, 0, 1);
+        outlineRing(c, h.x, G, MAW.burstR, h.bait ? '#ffd34a' : '#ffb35a', q, !!blink || q > 0.6);
+        if (warnOnly) break;
+        pixEllipse(c, h.x, G + 2, 50 + q * 30, 4 + q * 14, '#0a0604');
+        pixEllipse(c, h.x, G + 2, 48 + q * 30, 3 + q * 13, '#8a6a40');
+        pixEllipse(c, h.x - 10, G - q * 6, 30 + q * 16, 2 + q * 6, '#c8a070');
+        break;
+      }
       case 'rubble': {
         if (h.t < 0) break;
         const q = clamp(h.t / RUBBLE.warn, 0, 1);
@@ -1548,7 +1747,7 @@ function makeBossArt(H) {
         if (warnOnly) break;
         if (q > 0.6) {
           const fy = mix(-40, G - 18, (q - 0.6) / 0.4);
-          const col = h.cave ? ['#4a4248', '#6a5e60'] : ['#4a4450', '#6a6270'];
+          const col = h.snow ? ['#a8b8c8', '#f0f6ff'] : h.cave ? ['#4a4248', '#6a5e60'] : ['#4a4450', '#6a6270'];
           if (h.cave) { poly(c, col[0], [h.x - 14, fy - 30, h.x + 14, fy - 30, h.x, fy + 18]); poly(c, col[1], [h.x, fy - 30, h.x + 14, fy - 30, h.x + 2, fy + 10]); }
           else { pixEllipse(c, h.x, fy, 18, 16, col[0]); pixEllipse(c, h.x + 4, fy - 4, 9, 7, col[1]); }
         }

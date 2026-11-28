@@ -20,6 +20,9 @@
      blight – Rattenkönig: abgeschlagene Ratten heilen ihn – Erdspalter, Wirbel und Tritte zerquetschen sie
      shore  – Draugmar: zäh, bis der Ankerschwung (ducken/rollen) sich im Wrack verhakt
      field  – Valdrek: im Sattel zäh, nur ein perfekter Block wirft ihn ab; zu Fuß stärkt ihn das Banner (Tritt)
+     pass   – Hrimgar: Eispanzer, an dem Hiebe nur kratzen – jeder Wirbel sprengt ihn, dann ist er kurz nackt
+     desert – Dünenschlund: spürt Erschütterungen und bricht dort hervor – wer stillsteht, lockt ihn mit offenem Schlund
+              heraus; ein Erdspalter ködert ihn an den Aufprallpunkt
      hell   – Baal: Kugeln zurücktreten → parieren → Erdspalter auf die Faust, dann das gesunkene Herz
    Zähe Zonen: mul < 1 und tough = Hinweistext (bossTough); key = fester Name der Zone (Blutung, js/combat.js).
 
@@ -49,7 +52,7 @@ const BOSS = {
   backT: 0.42,          // Flugzeit eines zurückgetretenen Geschosses
   kickPad: 20,          // der Tritt erreicht Geschosse etwas großzügiger
 };
-const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'graveyard', 'blight', 'shore', 'field', 'hell'];   // Boss-ID = Reichs-ID
+const BOSS_IDS = ['ruins', 'forest', 'swamp', 'cave', 'graveyard', 'blight', 'shore', 'field', 'pass', 'desert', 'hell'];   // Boss-ID = Reichs-ID
 const bossNo = (id) => BOSS_IDS.indexOf(id) + 1;   // Heimatplatz (gewohnte Folge)
 /* Tiefenfaktor: die Portale stellen jeden mittleren Boss an jeden Platz. Leben und Schaden skalieren mit
    k[Platz] / k[Heimatplatz], die Pausen gedämpft (÷ Faktor^tempoExp). Ruinen und Hölle stehen immer gleich. */
@@ -67,7 +70,7 @@ const BOSS_WAKE = { unchain: 0.25, unchainTempo: 0.85, echoWarn: 0.9, rotate: 4 
 // Baals letzte Gestalt ruft die vier Echos dieses Durchgangs in Pfadfolge
 const echoRotation = () => realmOrder().slice(0, 4);
 // Farbe der Echo-Warnkreise je Herkunft
-const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', graveyard: '#9affc0', blight: '#b8d040', shore: '#7ac8ff', field: '#d06a4a', hell: '#ff8a2a' };
+const ECHO_COL = { ruins: '#ff6a5a', forest: '#d8d0ff', swamp: '#9ae05a', cave: '#e0a84a', graveyard: '#9affc0', blight: '#b8d040', shore: '#7ac8ff', field: '#d06a4a', pass: '#c8eaff', desert: '#e0b070', hell: '#ff8a2a' };
 
 /* ---------------- Hilfen ---------------- */
 function bossShot(g, o) {
@@ -300,6 +303,14 @@ function spawnEcho(g, b, id) {
       Sfx.hooves();
       break;
     }
+    case 'pass':           // Eisspeer aus dem Boden unter dem Barbaren
+      g.hazards.push({ kind: 'icespear', x: px, t: 0, warn: BOSS_WAKE.echoWarn, dmg: dmg(14) });
+      Sfx.frost();
+      break;
+    case 'desert':         // Sandstrudel unter dem Barbaren – zieht zur Mitte
+      g.hazards.push({ kind: 'sandpit', x: px, t: 0, warn: BOSS_WAKE.echoWarn, dur: 1, dmg: dmg(10) });
+      Sfx.burrowSand();
+      break;
     case 'cave':           // Geröll: einer auf den Barbaren, einer daneben
       g.hazards.push({ kind: 'rubble', cave: true, x: px, t: 0, dmg: dmg(14) });
       g.hazards.push({ kind: 'rubble', cave: true, x: clamp(px + (Math.random() < 0.5 ? -1 : 1) * rand(120, 200), Arena.l + 40, Arena.r - 40), t: -0.3, dmg: dmg(14) });
@@ -324,7 +335,7 @@ function bossDie(g, b) {
   dissolveAdds(g);        // Gefolge zerfällt mit seinem Herrn
   g.arrows = g.arrows.filter((a) => !a.boss);
   g.hazards = [];
-  g.player.dot = null; g.player.blight = null;   // Brand/Gift/Fäulnis des Bosses erlischt mit ihm – sonst stirbt man noch im Todeskampf
+  g.player.dot = null; g.player.blight = null; g.player.frost = null;   // Brand/Gift/Fäulnis des Bosses erlischt mit ihm – sonst stirbt man noch im Todeskampf
   g.hitstop = Math.max(g.hitstop, 0.3);
   addShake(g, 18);
   Sfx.bossDie();
@@ -616,11 +627,63 @@ function updateBossHazard(g, h, dt) {
       if ((h.dir > 0 && h.x > Arena.r + 80) || (h.dir < 0 && h.x < Arena.l - 80)) h.dead = true;
       break;
     }
+    case 'icespear':      // Eisspeer (Hrimgar, sein Echo): Warnkreis, dann sticht ein Speer aus dem Boden
+      if (h.t < 0) break;
+      if (!h.done && h.t >= h.warn) {
+        h.done = true;
+        if (!p.dead && Math.abs(p.x - h.x) < 26 + p.w / 2 && playerLow(p, 70)) {
+          if (damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'pass' }) === 'hit') frostPlayer(g, 'pass');
+        }
+        fxBurst(g, h.x, GROUND_Y - 20, { n: 18, jx: 10, colors: ['#ffffff', '#c8ecff', '#7ac0f0'], angle: -Math.PI / 2, spread: 0.6, speed: [120, 320], life: [0.3, 0.6], size: [1.5, 3], grav: 500 });
+        Sfx.iceBreak();
+      }
+      if (h.t >= h.warn + 0.7) h.dead = true;
+      break;
+    case 'frostbreath': { // Frostatem (Hrimgar): Kegel vor ihm – ducken hilft nicht, nur hinaus oder durchrollen
+      if (h.t < h.warn) break;
+      const inCone = !p.dead && (p.x - h.x) * h.dir > 0 && Math.abs(p.x - h.x) < HRIM.breathR && p.y > GROUND_Y - 190;
+      h.tick -= dt;
+      if (inCone && h.tick <= 0 && !p.dodgeInvuln) {
+        h.tick = 0.35;
+        if (!h.hit) { h.hit = true; damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'pass' }); }
+        frostPlayer(g, 'pass');
+      }
+      if (Math.random() < dt * 60) fxBurst(g, h.x + h.dir * rand(20, 80), GROUND_Y - rand(120, 190), { n: 1, colors: ['#ffffff', '#e4f4ff', '#a8d8f0'], angle: h.dir > 0 ? 0.35 : Math.PI - 0.35, spread: 0.5, speed: [260, 420], life: [0.4, 0.7], size: [1.5, 3], grav: 120, drag: 0.6, ground: false });
+      if (h.t >= h.warn + h.dur) h.dead = true;
+      break;
+    }
+    case 'sandjet':       // Sandfontäne (Dünenschlund): Warnkreis, dann schießt eine Säule aus dem Boden
+      if (h.t < 0) break;
+      if (!h.done && h.t >= h.warn) {
+        h.done = true;
+        if (!p.dead && Math.abs(p.x - h.x) < 30 + p.w / 2 && playerLow(p, 110)) {
+          if (damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'desert' }) === 'hit') { p.vy = -520; p.onGround = false; }
+        }
+        Sfx.sandBurst();
+        addShake(g, 3);
+      }
+      if (h.done && h.t < h.warn + 0.5 && Math.random() < dt * 80) fxBurst(g, h.x + rand(-14, 14), GROUND_Y - 4, { n: 1, colors: ['#c8a070', '#a88050', '#e0c090'], angle: -Math.PI / 2, spread: 0.25, speed: [300, 520], life: [0.3, 0.6], size: [1.5, 3], grav: 700 });
+      if (h.t >= h.warn + 0.6) h.dead = true;
+      break;
+    case 'mawmound':      // Hügel über dem Dünenschlund: wölbt sich vor dem Durchbruch (nur Bild und Staub)
+      if (Math.random() < dt * 30) sandPuff(g, h.x + rand(-30, 30));
+      if (h.t >= h.warn) h.dead = true;
+      break;
+    case 'sandpit': {     // Sandstrudel (Echo des Dünenschlunds): zieht 1 s zur Mitte
+      if (h.t < h.warn) break;
+      if (!p.dead && p.onGround && Math.abs(p.x - h.x) < 70 && !p.dodgeInvuln) {
+        p.x += clamp(h.x - p.x, -1, 1) * Math.min(Math.abs(h.x - p.x), 180 * dt);
+        if (!h.hit && Math.abs(p.x - h.x) < 18) { h.hit = true; damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'desert' }); }
+      }
+      if (Math.random() < dt * 30) fxBurst(g, h.x + rand(-60, 60), GROUND_Y - 2, { n: 1, colors: ['#c8a070', '#a88050'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.5], grav: 200 });
+      if (h.t >= h.warn + h.dur) h.dead = true;
+      break;
+    }
     case 'rubble':        // Geröll / Stalaktit: Schatten wächst, dann schlägt der Brocken ein
       if (!h.hit && h.t >= RUBBLE.warn) {
         h.hit = true;
         if (!p.dead && Math.abs(p.x - h.x) < RUBBLE.w / 2 + p.w / 2 && p.y > GROUND_Y - 130) damagePlayer(g, h.dmg, h.x, { unblockable: true });
-        fxBurst(g, h.x, GROUND_Y - 8, { n: 18, jx: 14, colors: h.cave ? ['#4a4248', '#6a5e60', '#2a2428'] : ['#6a6270', '#8a8090', '#3a3440'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 240], life: [0.3, 0.7], size: [1.5, 3.5], grav: 900 });
+        fxBurst(g, h.x, GROUND_Y - 8, { n: 18, jx: 14, colors: h.snow ? ['#ffffff', '#c8d8e8', '#7a8a9a'] : h.cave ? ['#4a4248', '#6a5e60', '#2a2428'] : ['#6a6270', '#8a8090', '#3a3440'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 240], life: [0.3, 0.7], size: [1.5, 3.5], grav: 900 });
         addShake(g, 5);
         Sfx.kickHit();
       }
@@ -1546,6 +1609,90 @@ const BOSS_DEFS = {
       else b.vx = 0;
     },
     update(b, g, dt) { valdrekThink(g, b, dt); },
+  },
+
+  /* ---------------- Hrimgar, der Frostjarl (Frostpass, v0.9.5) ----------------
+     Ein Riese im Eispanzer: Hiebe, Tritte und Erdspalter kratzen nur – jeder Wirbel sprengt das Eis, dann ist er nackt,
+     bis es nachwächst. Wut dafür geben perfekte Blocks gegen seine Keule und die Eiswichte aus dem Schnee.
+     Blutung und Fluchbruch gehen durch den Panzer, sprengen ihn aber nicht. Phase 2: Schneesturm und Lawinenbrocken. */
+  pass: {
+    hp: 760, home: 3, phases: [0.5], wake: [0.6],
+    blood: ['#6a2a3a', '#9a3a4a', '#c8ecff'],
+    init(b) {
+      b.x = Arena.r - 260; b.facing = -1; b.vx = 0;
+      b.act = 'walk'; b.at = 1.2; b.n = 0; b.cN = 0;
+      b.armor = true; b.nakedT = 0; b.wightT = HRIM.wights * 0.5; b.windDir = 1; b.windT = 0;
+    },
+    phase(b, g) {
+      b.act = 'walk'; b.at = b.cd(0.6);
+      b.windT = 0; b.windDir = g.player.x < b.x ? -1 : 1;
+    },
+    bbox: (b) => ({ x: b.x - 200, y: GROUND_Y - 360, w: 400, h: 370 }),
+    target: () => null,
+    parts(b) {
+      const part = { key: 'body', x: b.x - HRIM.w / 2, y: GROUND_Y - HRIM.h, w: HRIM.w, h: HRIM.h };
+      part.hit = (g, kind, dmg) => hrimgarHit(g, b, part, kind, dmg);
+      // der Reißwirbel sprengt den Panzer und prallt dann ab (wie an einem Schild)
+      part.wall = () => b.armor;
+      part.drill = (g) => hrimgarShatter(g, b);
+      return [part];
+    },
+    idle(b, g, dt) {
+      if (b.mode === 'intro') { b.x = lerp(Arena.r + 140, Arena.r - 260, easeOut(b.introK)); b.walkT = (b.walkT || 0) + dt; b.vx = -1; }
+      else b.vx = 0;
+    },
+    update(b, g, dt) { hrimgarThink(g, b, dt); },
+  },
+
+  /* ---------------- Der Dünenschlund (Knochenwüste, v0.9.5) ----------------
+     Ein riesiger Sandwurm: er spürt Erschütterungen und bricht dort hervor, wo der Barbar zuletzt am Boden lief.
+     Wer stillsteht (oder in der Luft ist), gibt ihm nichts zu fühlen – dann taucht er suchend auf und lauscht mit
+     offenem Schlund (×2). Jeder Erdspalter ködert ihn an den Aufprallpunkt (×1,5). Phase 2: Sandsturm, Bögen durch die Luft. */
+  desert: {
+    hp: 740, home: 3, phases: [0.5], wake: [0.6],
+    blood: ['#c8a04a', '#8a5a2a', '#e8c890'],
+    init(b) {
+      b.x = (Arena.l + Arena.r) / 2 + 200; b.facing = -1; b.vx = 0;
+      b.act = 'under'; b.at = 1.2; b.n = 0; b.rise = 0;
+      b.tx = b.x; b.stillT = 0; b.lure = null; b.ringT = 0; b.arc = null; b.windDir = 1;
+    },
+    phase(b, g) {
+      b.act = 'dive'; b.at = 0.5; b.lure = null; b.arc = null;
+      b.windDir = g.player.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
+    },
+    bbox: (b) => ({ x: b.x - 220, y: GROUND_Y - 360, w: 440, h: 370 }),
+    target: () => null,
+    parts(b) {
+      if (b.rise < 0.6 || b.act === 'arc') return [];   // untergetaucht (oder im Bogen) hat er keine Zone
+      const open = b.act === 'listen' || b.act === 'baited';
+      const mawMul = b.act === 'listen' ? MAW.listenMul : b.act === 'baited' ? MAW.baitMul : 1;
+      const out = [];
+      if (open) out.push({ key: 'maw', x: b.x + b.facing * 96 - 46, y: GROUND_Y - 152, w: 92, h: 104, mul: mawMul });
+      out.push({ key: 'body', x: b.x - MAW.w / 2, y: GROUND_Y - MAW.h * b.rise, w: MAW.w, h: MAW.h * b.rise,
+        mul: b.act === 'stagger' ? 1 : MAW.hideMul, tough: b.act === 'stagger' ? null : 'fx.mawHide' });
+      return out;
+    },
+    // jeder Erdspalter ist eine laute Erschütterung: er bricht 1 s später am Aufprallpunkt hervor
+    smashAll(b, g, p, rad) {
+      if (b.act === 'arc' || b.act === 'listen' || b.act === 'baited') return;
+      const S = p.smashCfg;
+      let x = p.x;
+      if (S.rift) x = p.x + (b.x >= p.x ? 1 : -1) * rad;   // Erdriss: am Ende seiner Welle (auf seiner Seite)
+      x = clamp(x, Arena.l + 80, Arena.r - 80);
+      b.lure = { x, t: MAW.lure };
+      g.hazards.push({ kind: 'mawmound', x, t: 0, warn: MAW.lure, bait: true });
+      fxText(g, x, GROUND_Y - 90, tr('fx.mawLured'), '#ffd34a', 14, 1.0);
+    },
+    idle(b, g, dt) {
+      if (b.mode === 'intro') {
+        // Auftritt: er bricht einmal hervor, brüllt und taucht wieder ab
+        const k = b.introK;
+        b.rise = k < 0.7 ? easeOut(k / 0.7) : 1 - easeOut((k - 0.7) / 0.3) * 0.9;
+        b.act = 'intro';
+        if (Math.random() < dt * 30) sandPuff(g, b.x + rand(-60, 60), 2);
+      } else { b.rise = Math.max(0, b.rise - dt * 2); b.vx = 0; }
+    },
+    update(b, g, dt) { maweThink(g, b, dt); },
   },
 
   hell: {
@@ -2565,6 +2712,302 @@ function draugmarThink(g, b, dt) {
     default: b.act = 'walk'; b.at = 0.5;
   }
   b.x = clamp(b.x + b.vx * dt, Arena.l + DRAUG.wreckW + 20, Arena.r - DRAUG.wreckW - 20);
+}
+
+/* ---------------- Hrimgar, der Frostjarl (Frostpass) ----------------
+   w/h = Trefferzone, speed = Gehtempo, clubR = Reichweite der Keule, armorMul = Schaden am Eispanzer, nakedMul = ohne Panzer,
+   naked = [Phase 1, Phase 2] so lange nackt (s), nakedAwake = dasselbe erwacht, parryRage = Wut für einen perfekten Block
+   gegen die Keule, wights = Abstand der Eiswichte (s), wightRage = Wut, wenn einer fällt, breathR = Reichweite des Frostatems,
+   spears = Eisspeere nacheinander, rocks = Lawinenbrocken je Keulenschlag in Phase 2, wind = Schneesturm (px/s), windFlip = Richtungswechsel (s) */
+const HRIM = { w: 124, h: 280, speed: 64, clubR: 230, armorMul: 0.25, nakedMul: 1.25, naked: [6, 5], nakedAwake: [4, 3.5],
+  parryRage: 30, wights: 15, wightRage: 22, breathR: 280, spears: 3, rocks: 2, wind: WIND.jarl, windFlip: 7 };
+
+// Treffer auf den Frostjarl: am Panzer kratzen Hiebe nur – jeder Wirbel sprengt ihn; Blutung und Fluchbruch gehen durch
+function hrimgarHit(g, b, part, kind, dmg) {
+  const cx = part.x + part.w / 2, cy = part.y + part.h * 0.45;
+  if (!b.armor) return bossDamage(g, b, dmg * HRIM.nakedMul, cx, cy, kind) ? 'hit' : null;
+  if (kind === 'whirl') { hrimgarShatter(g, b); return bossDamage(g, b, dmg, cx, cy, kind) ? 'hit' : null; }
+  if (kind === 'bleed' || kind === 'hex') return bossDamage(g, b, dmg, cx, cy, kind) ? 'hit' : null;
+  const hit = bossDamage(g, b, dmg * HRIM.armorMul, cx, cy, kind);
+  if (hit) {
+    bossTough(g, b, cx, cy, 'fx.iceArmor');
+    fxBurst(g, cx - b.facing * 20, cy, { n: 6, jx: 20, jy: 30, colors: ['#ffffff', '#c8ecff', '#7ac0f0'], spread: Math.PI * 2, speed: [60, 200], life: [0.2, 0.4], size: [1, 2], grav: 500 });
+  }
+  return hit ? 'hit' : null;
+}
+// der Eispanzer zerspringt: nackt, bis er nachwächst
+function hrimgarShatter(g, b) {
+  if (!b.armor || b.mode !== 'fight') return;
+  b.armor = false;
+  const T = b.awake ? HRIM.nakedAwake : HRIM.naked;
+  b.nakedT = T[b.phase > 0 ? 1 : 0];
+
+  fxBurst(g, b.x, GROUND_Y - HRIM.h * 0.55, { n: 60, jx: HRIM.w * 0.5, jy: HRIM.h * 0.4, colors: ['#ffffff', '#c8ecff', '#7ac0f0', '#4a8ac0'], spread: Math.PI * 2, speed: [100, 380], life: [0.4, 0.9], size: [1.5, 4], grav: 600 });
+  fxText(g, b.x, GROUND_Y - HRIM.h - 30, tr('fx.iceShattered'), '#e8f6ff', 20, 1.4);
+  g.hitstop = Math.max(g.hitstop, 0.1);
+  addShake(g, 10); b.shake = 6;
+  Sfx.iceBreak(); Sfx.shieldBreak();
+}
+
+function hrimgarThink(g, b, dt) {
+  const p = g.player, p2 = b.phase > 0;
+  const dx = p.x - b.x, dist = Math.abs(dx);
+  b.at -= dt;
+  b.vx = 0;
+  // nackt: das Eis wächst knirschend nach
+  if (!b.armor) {
+    b.nakedT -= dt;
+    if (b.nakedT < 1 && Math.random() < dt * 20) fxBurst(g, b.x + rand(-50, 50), GROUND_Y - rand(40, 240), { n: 1, colors: ['#ffffff', '#c8ecff'], spread: Math.PI * 2, speed: [10, 40], life: [0.3, 0.5], size: [1, 2], grav: 0, add: true, ground: false });
+    if (b.nakedT <= 0) { b.armor = true; fxText(g, b.x, GROUND_Y - HRIM.h - 20, tr('fx.iceRegrows'), '#a8d8ff', 15, 1.0); Sfx.freeze(); }
+  }
+  // Eiswichte steigen aus dem Schnee: schwach, aber ihr Tod gibt viel Wut
+  if ((b.wightT -= dt) <= 0) {
+    b.wightT = HRIM.wights;
+    if (addsAlive(g) < 3) for (const s of [-1, 1]) {
+      const e = bossSpawnAdd(g, 'icewight', clamp(p.x + s * rand(180, 260), Arena.l + 60, Arena.r - 60), {});
+      e.wightRage = HRIM.wightRage;
+    }
+  }
+  // Phase 2: Schneesturm – Wind wechselt die Richtung, enge Sicht
+  if (p2) {
+    if ((b.windT -= dt) <= 0) { b.windT = HRIM.windFlip; b.windDir = -b.windDir; Sfx.windHowl(); }
+    blowWind(g, b.windDir * HRIM.wind, 0.2);
+    stormSight(g, 'snow', b.windDir);
+  }
+  switch (b.act) {
+    case 'walk':
+      b.facing = dx >= 0 ? 1 : -1;
+      b.vx = dist > 170 ? b.facing * HRIM.speed * (p2 ? 1.15 : 1) : 0;
+      b.walkT = (b.walkT || 0) + (b.vx ? dt : 0);
+      if (b.at > 0) break;
+      b.vx = 0; b.n++;
+      if (dist < 250 && b.n % 3 !== 0) { b.act = 'clubWind'; b.cN = 0; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
+      else if (dist < 300 && b.n % 2) { b.act = 'breathWind'; b.at = b.cd(0.8); Sfx.enemyWindup(true);
+        g.hazards.push({ kind: 'frostbreath', x: b.x + b.facing * 40, dir: b.facing, t: 0, warn: b.cd(0.8), dur: 1.0, tick: 0, dmg: Math.round(10 * b.N.dmg) }); }
+      else { b.act = 'spearWind'; b.at = b.cd(0.6); Sfx.enemyWindup(false); }
+      break;
+    case 'clubWind':
+      b.tell = { x: b.x, y: GROUND_Y - HRIM.h - 80, red: b.cN === 2 };
+      if (b.at > 0) break;
+      b.act = 'club'; b.at = 0.18; b.hitDone = false;
+      b.lunge = b.facing * 140;
+      Sfx.sweep();
+      break;
+    case 'club': {
+      b.vx = b.lunge; b.lunge *= 0.85;
+      const r = HRIM.clubR, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 220, w: r, h: 220 };
+      if (!b.hitDone && aabb(box, p.hurtbox())) {
+        b.hitDone = true;
+        const red = b.cN === 2;
+        // perfekter Block gegen die Keule: er taumelt, und der Barbar gewinnt viel Wut
+        bossHurt(g, b, red ? 26 : 16, b.x, { unblockable: red, push: 380,
+          attacker: { dead: false, stagger: () => {
+            b.act = 'stagger'; b.at = 0.9;
+            p.gainEnergy(HRIM.parryRage);
+            fxText(g, p.x, p.y - 150, tr('fx.parryRage', { n: fmtInt(HRIM.parryRage) }), '#ffd34a', 14, 1.0);
+          } } });
+      }
+      if (b.at > 0 || b.act !== 'club') break;
+      addShake(g, 6);
+      dust(g, b.x + b.facing * 150, 8);
+      // Phase 2: jeder Keulenschlag löst Lawinenbrocken
+      if (p2) for (let i = 0; i < HRIM.rocks; i++) g.hazards.push({ kind: 'rubble', snow: true, x: clamp(p.x + rand(-160, 160), Arena.l + 50, Arena.r - 50), t: -i * 0.3, dmg: Math.round(13 * b.N.dmg) });
+      b.cN++;
+      if (b.cN < 3) { b.act = 'clubWind'; b.at = b.cd(b.cN === 2 ? 0.6 : 0.32); Sfx.enemyWindup(b.cN === 2); }
+      else { b.act = 'recover'; b.at = b.cd(1.0); }
+      break;
+    }
+    case 'breathWind':
+      b.tell = { x: b.x, y: GROUND_Y - HRIM.h - 80, red: true };
+      if (b.at > 0) break;
+      b.act = 'breath'; b.at = 1.0; b.tell = null;
+      Sfx.frostBreath();
+      break;
+    case 'breath':
+      if (b.at > 0) break;
+      b.act = 'recover'; b.at = b.cd(0.8);
+      break;
+    case 'spearWind':
+      b.tell = { x: b.x, y: GROUND_Y - HRIM.h - 80, red: false };
+      if (b.at > 0) break;
+      // drei Eisspeere nacheinander: auf den Barbaren, dann dorthin, wohin er läuft
+      for (let i = 0; i < HRIM.spears; i++) {
+        const x = clamp(p.x + (p.vx >= 0 ? 1 : -1) * i * 90 * (p2 ? 1.3 : 1), Arena.l + 40, Arena.r - 40);
+        g.hazards.push({ kind: 'icespear', x, t: -i * 0.4, warn: 0.85, dmg: Math.round(14 * b.N.dmg) });
+      }
+      addShake(g, 4);
+      Sfx.stomp();
+      b.act = 'recover'; b.at = b.cd(0.9); b.tell = null;
+      break;
+    case 'stagger':
+      if (b.at <= 0) { b.act = 'walk'; b.at = b.cd(0.5); }
+      break;
+    case 'recover':
+      if (b.at > 0) break;
+      b.act = 'walk'; b.at = b.cd(rand(0.5, 0.9));
+      break;
+    default: b.act = 'walk'; b.at = 0.5;
+  }
+  b.x = clamp(b.x + b.vx * dt, Arena.l + 100, Arena.r - 100);
+}
+
+/* ---------------- Der Dünenschlund (Knochenwüste) ----------------
+   w/h = Leib über dem Sand, hideMul = Schaden am Panzerleib, listenMul/baitMul = Schaden in den offenen Schlund (lauschend bzw.
+   geködert), still = so lange ohne Laufbewegung gilt der Barbar als still (s), listen = [Phase 1, Phase 2] so lange lauscht er,
+   listenAwake = dasselbe erwacht, mound = so lange wölbt sich der Hügel vor dem Durchbruch (s), lure = Ködern per Erdspalter (s),
+   bait = so lange liegt er geködert offen, burstR = Reichweite des Durchbruchs, arc = Tempo seines Bogens in Phase 2,
+   wind = Sandsturm (px/s) */
+const MAW = { w: 130, h: 250, hideMul: 0.3, listenMul: 2, baitMul: 1.5, still: 0.8, listen: [2.5, 2], listenAwake: [1.5, 1.2],
+  mound: 1.0, lure: 1.0, bait: 2.0, burstR: 66, arc: 560, wind: 60 };
+
+function maweThink(g, b, dt) {
+  const p = g.player, p2 = b.phase > 0;
+  b.at -= dt;
+  b.vx = 0;
+  // Erschütterung: jede Laufbewegung am Boden verrät den Barbaren (Staubringe unter den Füßen)
+  const moving = p.onGround && (Math.abs(p.vx) > 30 || p.dodge);
+  if (moving) { b.stillT = 0; b.tx = p.x; } else b.stillT += dt;
+  if (moving && (b.ringT -= dt) <= 0) { b.ringT = 0.22; g.rings.push({ x: p.x, t: 0, dur: 0.3, r: 34, sand: true }); }
+  if (p2) { blowWind(g, b.windDir * MAW.wind, 0.2); stormSight(g, 'sand', b.windDir); }
+  const rise = (to, k) => { b.rise = to > b.rise ? Math.min(to, b.rise + dt * k) : Math.max(to, b.rise - dt * k); };
+  // Köder: ein Erdspalter lockt ihn an den Aufprallpunkt
+  if (b.lure && b.act !== 'listen' && b.act !== 'baited' && b.act !== 'arc') {
+    b.lure.t -= dt;
+    if (b.lure.t <= 0) {
+      b.x = b.lure.x; b.lure = null;
+      b.facing = p.x >= b.x ? 1 : -1;
+      maweBurst(g, b);
+      b.act = 'baited'; b.at = MAW.bait;
+      fxText(g, b.x, GROUND_Y - 280, tr('fx.mawBaited'), '#ffd34a', 16, 1.2);
+      return;
+    }
+  }
+  switch (b.act) {
+    case 'under':        // untergetaucht: er folgt der letzten Erschütterung
+      rise(0, 4);
+      b.x += clamp(b.tx - b.x, -1, 1) * Math.min(Math.abs(b.tx - b.x), 260 * dt);
+      if (Math.random() < dt * 8) sandPuff(g, b.x);
+      if (b.at > 0) break;
+      b.n++;
+      if (p2 && b.n % 4 === 0) {       // Phase 2: ein Bogen quer durch die Arena – darüber springen
+        const from = p.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
+        b.arc = { x: from > 0 ? Arena.r - 60 : Arena.l + 60, dir: -from, hit: false };
+        b.act = 'arcWarn'; b.at = 0.9;
+        g.hazards.push({ kind: 'mawmound', x: b.arc.x, t: 0, warn: 0.9 });
+        Sfx.rumble();
+        break;
+      }
+      if (b.stillT >= MAW.still || !p.onGround) {
+        // nichts zu fühlen: er taucht suchend auf, etwas abseits, und lauscht mit offenem Schlund
+        const side = Math.random() < 0.5 ? -1 : 1;
+        b.x = clamp(p.x + side * rand(170, 240), Arena.l + 90, Arena.r - 90);
+        if (b.x === Arena.l + 90 || b.x === Arena.r - 90) b.x = clamp(p.x - side * rand(170, 240), Arena.l + 90, Arena.r - 90);
+        b.facing = p.x >= b.x ? 1 : -1;
+        b.act = 'surface'; b.at = 0.5;
+        sandPuff(g, b.x, 16);
+        Sfx.sandBurst();
+        if (!b.listenTold) { b.listenTold = true; fxText(g, b.x, GROUND_Y - 220, tr('fx.mawListens'), '#ffe0a0', 15, 1.6); }
+        break;
+      }
+      b.x = clamp(b.tx, Arena.l + 70, Arena.r - 70);
+      b.act = 'mound'; b.at = MAW.mound;
+      g.hazards.push({ kind: 'mawmound', x: b.x, t: 0, warn: MAW.mound });
+      Sfx.rumble();
+      break;
+    case 'mound':        // der Hügel wölbt sich – dann bricht er hervor
+      rise(0, 4);
+      if (b.at > 0) break;
+      b.facing = p.x >= b.x ? 1 : -1;
+      maweBurst(g, b);
+      b.act = 'reared'; b.at = b.cd(1.0);
+      break;
+    case 'surface':
+      rise(1, 3);
+      if (b.at > 0) break;
+      b.act = 'listen';
+      b.at = (b.awake ? MAW.listenAwake : MAW.listen)[p2 ? 1 : 0];
+      break;
+    case 'listen':       // lauscht mit offenem Schlund: Treffer hinein zählen doppelt
+      rise(1, 3);
+      b.facing = p.x >= b.x ? 1 : -1;
+      if (b.at > 0) break;
+      b.act = Math.random() < 0.5 ? 'fountainWind' : 'spitWind'; b.at = b.cd(0.45);
+      Sfx.enemyWindup(false);
+      break;
+    case 'baited':       // geködert: mit offenem Schlund am Aufprallpunkt
+      rise(1, 5);
+      if (b.at > 0) break;
+      b.act = 'dive'; b.at = 0.6;
+      break;
+    case 'reared':
+      rise(1, 6);
+      if (b.at > 0) break;
+      b.act = b.n % 2 ? 'spitWind' : 'dive'; b.at = b.n % 2 ? b.cd(0.45) : 0.6;
+      break;
+    case 'fountainWind':
+      b.tell = { x: b.x, y: GROUND_Y - MAW.h - 70, red: false };
+      if (b.at > 0) break;
+      {
+        const dir = p.x >= b.x ? 1 : -1;
+        for (let i = 0; i < 3; i++) {
+          const x = clamp(b.x + dir * (110 + i * 110), Arena.l + 40, Arena.r - 40);
+          g.hazards.push({ kind: 'sandjet', x, t: -i * 0.35, warn: 0.7, dmg: Math.round(14 * b.N.dmg) });
+        }
+      }
+      b.act = 'dive'; b.at = 0.9; b.tell = null;
+      break;
+    case 'spitWind':
+      b.tell = { x: b.x, y: GROUND_Y - MAW.h - 70, red: false };
+      if (b.at > 0) break;
+      for (let i = 0; i < (p2 ? 2 : 1); i++) {
+        const s = bossShot(g, { kind: 'mawstone', x: b.x + b.facing * 40, y: GROUND_Y - 200, r: 12, dmg: Math.round(15 * b.N.dmg), life: 4 });
+        lobShot(s, clamp(p.x + i * (p.vx >= 0 ? 1 : -1) * 120, Arena.l + 40, Arena.r - 40), GROUND_Y - s.r, 0.9 + i * 0.25, 1300);
+      }
+      Sfx.shoot('arrow');
+      b.act = 'dive'; b.at = 0.8; b.tell = null;
+      break;
+    case 'dive':
+      rise(0, 2.2);
+      if (b.at > 0) break;
+      b.act = 'under'; b.at = b.cd(rand(1.2, 1.8));
+      break;
+    case 'arcWarn':
+      if (b.at > 0) break;
+      b.x = b.arc.x; b.facing = b.arc.dir;
+      b.act = 'arc'; b.arcT = 0;
+      Sfx.sandBurst();
+      break;
+    case 'arc': {        // Bogen durch Sand und Luft: der Leib fegt über den Boden – springen
+      const A = b.arc;
+      b.arcT += dt;
+      A.x += A.dir * MAW.arc * dt;
+      b.x = A.x; b.rise = 1;
+      if (!A.hit && !p.dead && Math.abs(p.x - A.x) < 70 + p.w / 2 && playerLow(p, 80)) {
+        if (bossHurt(g, b, 20, A.x - A.dir * 60, { unblockable: true, push: 520 }) !== 'ignored') A.hit = true;
+      }
+      if (Math.random() < dt * 40) sandPuff(g, A.x - A.dir * 40, 2);
+      if ((A.dir > 0 && A.x > Arena.r - 60) || (A.dir < 0 && A.x < Arena.l + 60)) { b.arc = null; b.act = 'dive'; b.at = 0.4; b.rise = 0.8; }
+      break;
+    }
+    case 'stagger':
+      if (b.at <= 0) { b.act = 'dive'; b.at = 0.6; }
+      break;
+    default: b.act = 'under'; b.at = 0.8;
+  }
+  b.x = clamp(b.x, Arena.l + 60, Arena.r - 60);
+}
+// Durchbruch: der Schlund schießt aus dem Sand – wer darüber steht (auch im Sprung), wird getroffen
+function maweBurst(g, b) {
+  const p = g.player;
+  b.rise = 0.7;
+  if (!p.dead && Math.abs(p.x - b.x) < MAW.burstR + p.w / 2 && p.y > GROUND_Y - 160) {
+    const r = bossHurt(g, b, 22, b.x, { unblockable: true, push: 460 });
+    if (r === 'hit') { p.vy = -560; p.onGround = false; }
+  }
+  sandPuff(g, b.x, 30);
+  fxBurst(g, b.x, GROUND_Y - 30, { n: 30, jx: 40, colors: ['#c8a070', '#a88050', '#e0c090', '#6a5030'], angle: -Math.PI / 2, spread: 1, speed: [200, 520], life: [0.4, 0.9], size: [1.5, 4], grav: 800 });
+  addShake(g, 10); b.shake = 6;
+  Sfx.sandBurst(); Sfx.roar();
 }
 
 // Kanonenschuss vom Wrack: im Bogen auf eine Zielmarke, schlägt mit einer Explosion ein

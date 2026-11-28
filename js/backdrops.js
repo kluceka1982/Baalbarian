@@ -1564,8 +1564,228 @@ function makeBackdrops(P) {
     flame(c, 0, -159, 3, 9 * f, sway * 0.5, '#ffd07a');
   }
 
+  /* =========================================================
+     FROSTPASS – Zerbrochene Reiche (v0.9.5)
+     ========================================================= */
+  function passSky(c, w, h) {
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
+      [0, '#080a12'], [0.4, '#141a2a'], [0.75, '#2a3448'], [1, '#4a5a70'],
+    ], 9));
+    // fahle Sonne hinter dem Schneesturm
+    const mx = 610, my = 120;
+    halo(c, mx, my, 150, [[0, '#c8d8e8', 0.2], [0.5, '#7a8aa8', 0.07], [1, '#2a3448', 0]]);
+    disc(c, mx, my, 24, [[0, '#f0f4f8'], [0.6, '#c8d4e0'], [1, '#7a8a9a']]);
+    const r = mulberry32(503);
+    for (let i = 0; i < 7; i++) {      // Sturmschleier über den Gipfeln
+      const y = 70 + i * 30 + r() * 12, col = i % 2 ? '#1a2232' : '#222c3e';
+      for (let x = -40; x < w; x += 2) {
+        const v = Math.sin(x * 0.005 + i * 1.7) + Math.sin(x * 0.017 + i * 2.4) * 0.5;
+        if (v > 0.35) box(c, x, y + Math.round(Math.sin(x * 0.009 + i) * 6), 2, 4 + Math.round(v * 5), col);
+      }
+    }
+  }
+  function passFar(c, w, h) {
+    const r = mulberry32(509);
+    // zackige Gipfel mit Schneekappen
+    const peak = (x) => 230 - Math.abs(Math.sin(x * 0.0042 + 1.1)) * 150 - Math.abs(Math.sin(x * 0.011)) * 50 + Math.sin(x * 0.04) * 6;
+    for (let x = 0; x < w; x += 2) {
+      const top = Math.round(peak(x));
+      box(c, x, top, 2, h - top, '#1e2738');
+      // Schnee nur auf den hohen Lagen, mit ausgefransten Rinnen nach unten
+      const high = clamp((200 - top) / 120, 0, 1);
+      const snow = Math.round(high * (10 + Math.abs(Math.sin(x * 0.09)) * 26 + Math.abs(Math.sin(x * 0.031)) * 14));
+      if (snow > 0) {
+        box(c, x, top, 2, snow, x % 8 < 4 ? '#7a8aa0' : '#9aaac0');
+        box(c, x, top, 2, Math.min(snow, 4), '#c8d4e4');
+      }
+    }
+    // zweite, nähere Kette
+    for (let x = 0; x < w; x += 2) {
+      const top = Math.round(300 - Math.abs(Math.sin(x * 0.007 + 2.2)) * 90 + Math.sin(x * 0.05) * 5);
+      box(c, x, top, 2, h - top, '#121826');
+      box(c, x, top, 2, 6, '#5a6a80');
+    }
+    // Hängebrücke weit hinten zwischen zwei Felsnadeln
+    const bx = snap(w * 0.62), by = 250;
+    box(c, bx - 160, by - 60, 18, 120, '#0c1018'); box(c, bx + 150, by - 70, 18, 130, '#0c1018');
+    for (let k = 0; k <= 30; k++) {
+      const x = bx - 144 + k * 10, sag = Math.sin(k / 30 * Math.PI) * 22;
+      box(c, x, by - 50 + sag, 6, 2, '#0c1018');
+      if (k % 3 === 0) box(c, x, by - 64 + sag * 0.9, 2, 14, '#0c1018');
+    }
+    for (let i = 0; i < 40; i++) box(c, r() * w, 300 + r() * 80, 2, 2, '#6a7a90');
+  }
+  function passMid(c, w, h) {
+    const r = mulberry32(521);
+    const base = GROUND_Y - 6;
+    // steile Felswände an den Seiten, verschneite Tannen, ein verfallener Grenzturm
+    dither(c, 0, base - 80, w, 80, (x, y) => (y - (base - 80)) / 80, bands([[0, '#1a2232'], [1, '#0a0e16']], 4));
+    box(c, 0, base - 6, w, h - base + 6, '#0a0e14');
+    const ROCK = '#0e1320', SNOW = '#7a8aa0';
+    for (let x = 60 + r() * 100; x < w; x += 300 + r() * 260) {    // Tannen
+      const th = 90 + r() * 70;
+      box(c, x - 3, base - 20, 6, 20, '#0c0a08');
+      for (let k = 0; k < 5; k++) {
+        const yy = base - 20 - k * th / 6, ww = (5 - k) * 10 + 8;
+        c.fillStyle = ROCK;
+        c.beginPath(); c.moveTo(x - ww, yy); c.lineTo(x + ww, yy); c.lineTo(x, yy - th / 4); c.closePath(); c.fill();
+        box(c, x - ww + 4, yy - 4, ww * 2 - 8, 2, SNOW);
+      }
+    }
+    const tx = snap(w * 0.42);         // Grenzturm mit zerrissenem Banner
+    box(c, tx - 40, base - 220, 80, 220, '#0c111c');
+    for (let k = 0; k < 5; k++) box(c, tx - 44 + k * 20, base - 236, 12, 16, '#0c111c');
+    box(c, tx - 12, base - 170, 24, 40, '#040608'); box(c, tx - 8, base - 90, 16, 30, '#040608');
+    box(c, tx - 44, base - 236, 88, 4, SNOW);
+    box(c, tx + 40, base - 210, 4, 80, '#1a1410');
+    c.fillStyle = '#3a1218';
+    c.beginPath(); c.moveTo(tx + 44, base - 206); c.lineTo(tx + 80, base - 200); c.lineTo(tx + 70, base - 180); c.lineTo(tx + 84, base - 160); c.lineTo(tx + 44, base - 170); c.closePath(); c.fill();
+    for (let i = 0; i < 10; i++) {      // Felsbrocken mit Schneehauben
+      const x = r() * w, rw = 30 + r() * 50, rh = 16 + r() * 20;
+      pixEllipse(c, x, base - rh / 2, rw / 2, rh / 2 + 2, '#0c111c');
+      box(c, x - rw / 3, base - rh + 2, rw * 0.6, 3, SNOW);
+    }
+    // Schneedunst am Boden
+    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#b8cce0', 0], [0.6, '#b8cce0', 0.1], [1, '#d8e6f4', 0.22]], 4), true);
+  }
+  function passGround(c, w, h) {
+    const r = mulberry32(533);
+    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#b8c8d8'], [0.25, '#7a8aa0'], [0.6, '#3a4658'], [1, '#141a24']], 6));
+    box(c, 0, 0, w, 4, '#d8e4f0'); box(c, 0, 0, w, 2, '#f0f6ff');
+    // verharschter Schnee, Fußspuren, Eiszapfen an Steinen, ein gefrorener Schild
+    for (let i = 0; i < 220; i++) box(c, r() * w, 4 + r() * 40, 2 + r() * 6, 2, r() < 0.4 ? '#e4eef8' : r() < 0.7 ? '#a8b8cc' : '#6a7a90');
+    for (let i = 0; i < 30; i++) { const x = r() * w, y = 8 + r() * 26; box(c, x, y, 6, 3, '#5a6a80'); box(c, x + 10, y + 4, 6, 3, '#5a6a80'); }
+    for (let i = 0; i < 12; i++) { const x = r() * w, y = 10 + r() * 24; pixEllipse(c, x, y, 10, 5, '#2a3242'); for (let k = 0; k < 3; k++) box(c, x - 6 + k * 5, y + 4, 2, 4 + k, '#c8ecff'); }
+    bones(c, r, w, 6, '#8a92a0');
+  }
+  function passFront(c) {
+    const r = mulberry32(547);
+    const span = ARENA_W * PAR_FRONT + VIEW_W;
+    c.fillStyle = '#04060a';
+    for (let i = 0; i < 9; i++) {
+      const x = 30 + i * (span / 9) + r() * 100;
+      // Felszacken und eine tief verschneite Tanne im Vordergrund
+      c.beginPath(); c.moveTo(x - 60, VIEW_H + 6); c.lineTo(x - 30, VIEW_H - 50 - r() * 20); c.lineTo(x, VIEW_H - 30); c.lineTo(x + 30, VIEW_H - 70 - r() * 20); c.lineTo(x + 60, VIEW_H + 6); c.closePath(); c.fill();
+      c.fillStyle = '#c8d8e8'; c.fillRect(x - 34, VIEW_H - 54, 10, 3); c.fillRect(x + 24, VIEW_H - 74, 12, 3); c.fillStyle = '#04060a';
+    }
+  }
+  // Feuerkorb im Wind: die Flammen schlagen weit zur Seite
+  function passLight(c, i, t) {
+    c.fillStyle = '#14120e'; c.fillRect(-12, -6, 24, 6);
+    c.fillStyle = '#2a2420'; c.fillRect(-3, -118, 6, 118);
+    c.fillStyle = '#4a3e34'; c.fillRect(-3, -118, 2, 118);
+    c.fillStyle = '#1e1e24'; c.fillRect(-14, -130, 28, 4); c.fillRect(-14, -130, 4, 14); c.fillRect(10, -130, 4, 14); c.fillRect(-14, -118, 28, 2);
+    c.fillStyle = '#d8e4f0'; c.fillRect(-14, -132, 28, 2);   // Schnee auf dem Korb
+    const f = Math.round(flick(t, i) * 6) / 6, wind = 7 + Math.round(Math.sin(Math.floor(t * 9) + i) * 2);
+    flame(c, 0, -129, 12, 22 * f, wind, '#a04a2a');
+    flame(c, 0, -129, 8, 15 * f, wind * 0.8, '#ff9a4a');
+    flame(c, 0, -129, 4, 8 * f, wind * 0.6, '#ffe0b0');
+  }
+
+  /* =========================================================
+     KNOCHENWÜSTE – Zerbrochene Reiche (v0.9.5)
+     ========================================================= */
+  function desertSky(c, w, h) {
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
+      [0, '#140808'], [0.4, '#3a1410'], [0.72, '#7a3418'], [1, '#b0602a'],
+    ], 9));
+    // rote Sonne im Staub
+    const mx = 300, my = 190;
+    halo(c, mx, my, 230, [[0, '#ff7a3a', 0.3], [0.45, '#c84a1e', 0.1], [1, '#7a2a14', 0]]);
+    disc(c, mx, my, 44, [[0, '#ffc89a'], [0.5, '#ff6a3a'], [1, '#a82a14']]);
+    for (const [y, len, col] of [[176, 260, '#5a2414'], [210, 340, '#6a2c18'], [236, 200, '#7a3a1e']]) box(c, mx - len / 2 + (y % 30), y, len, 3, col);
+  }
+  function desertFar(c, w, h) {
+    const r = mulberry32(601);
+    // ferne Dünen
+    for (let x = 0; x < w; x += 2) {
+      const top = Math.round(320 - Math.abs(Math.sin(x * 0.004 + 0.6)) * 60 - Math.sin(x * 0.012) * 14);
+      box(c, x, top, 2, h - top, '#3a1a10');
+      box(c, x, top, 2, 2, '#6a3a1e');
+    }
+    // das Gerippe eines toten Titanen: Rippen wie Türme, ein gewaltiger Schädel
+    const tx = snap(w * 0.55), ty = 320;
+    for (let k = 0; k < 9; k++) {
+      const x = tx - 200 + k * 46, hh = 140 + Math.sin(k / 8 * Math.PI) * 120;
+      c.save(); c.translate(x, ty); c.rotate(-0.25 + k * 0.05);
+      c.fillStyle = '#24100a';
+      c.beginPath(); c.moveTo(-6, 0); c.quadraticCurveTo(-30, -hh * 0.6, 10, -hh); c.lineTo(18, -hh + 6); c.quadraticCurveTo(-16, -hh * 0.6, 8, 0); c.closePath(); c.fill();
+      c.restore();
+    }
+    box(c, tx - 220, ty - 30, 460, 12, '#24100a');                         // Rückgrat
+    pixEllipse(c, tx + 260, ty - 40, 60, 44, '#24100a');                   // Schädel
+    box(c, tx + 236, ty - 54, 16, 12, '#7a3418'); box(c, tx + 270, ty - 54, 16, 12, '#7a3418');
+    for (let i = 0; i < 30; i++) box(c, r() * w, 330 + r() * 50, 4, 2, '#5a2a16');
+  }
+  function desertMid(c, w, h) {
+    const r = mulberry32(613);
+    const base = GROUND_Y - 6;
+    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#4a2414'], [1, '#2a120a']], 4));
+    box(c, 0, base - 6, w, h - base + 6, '#24100a');
+    // nähere Dünenkämme
+    for (let x = 0; x < w; x += 2) {
+      const top = Math.round(base - 40 - Math.abs(Math.sin(x * 0.006 + 1.4)) * 40);
+      box(c, x, top, 2, base - top, '#3a1c0e');
+      box(c, x, top, 2, 2, '#8a4a22');
+    }
+    // halb versunkene Obelisken mit Sonnenzeichen
+    for (let x = 140 + r() * 120; x < w; x += 420 + r() * 300) {
+      const oh = 120 + r() * 80, tilt = (r() - 0.5) * 0.3;
+      c.save(); c.translate(snap(x), base); c.rotate(tilt);
+      c.fillStyle = '#1a0c08';
+      c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.lineTo(10, -oh); c.lineTo(0, -oh - 16); c.lineTo(-10, -oh); c.closePath(); c.fill();
+      c.fillStyle = '#5a2a16'; c.fillRect(-4, -oh * 0.6, 8, 8); c.fillRect(-8, -oh * 0.6 + 2, 16, 4);
+      c.restore();
+    }
+    for (let i = 0; i < 8; i++) {      // Rippenknochen aus dem Sand
+      const x = r() * w;
+      c.save(); c.translate(snap(x), base); c.rotate((r() - 0.5) * 0.5);
+      c.fillStyle = '#8a7a60'; c.fillRect(-2, -40 - r() * 30, 5, 70); c.fillStyle = '#b8a888'; c.fillRect(-2, -40, 2, 30);
+      c.restore();
+    }
+    // Hitzeflimmern
+    dither(c, 0, base - 60, w, 60, (x, y) => (y - (base - 60)) / 60, bands([[0, '#e0a060', 0], [0.6, '#e0a060', 0.08], [1, '#ffd0a0', 0.16]], 4), true);
+  }
+  function desertGround(c, w, h) {
+    const r = mulberry32(631);
+    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#8a5a32'], [0.3, '#5a3a20'], [0.7, '#2e1c10'], [1, '#120a06']], 6));
+    box(c, 0, 0, w, 4, '#a87a4a'); box(c, 0, 0, w, 2, '#c8a070');
+    // aschgrauer Sand in Wellen, Knochen, Schädel, Tonscherben
+    for (let i = 0; i < 40; i++) { const x = r() * w, y = 6 + r() * 36; box(c, x, y, 30 + r() * 40, 2, r() < 0.5 ? '#7a4e2a' : '#9a6a3a'); }
+    for (let i = 0; i < 160; i++) box(c, r() * w, 4 + r() * 46, 2, 2, r() < 0.5 ? '#b08050' : '#6a4424');
+    bones(c, r, w, 14, '#b8a888');
+    for (let i = 0; i < 4; i++) skull(c, r() * w, 12 + r() * 12, '#b8a888', '#e0d4b8');
+  }
+  function desertFront(c) {
+    const r = mulberry32(647);
+    const span = ARENA_W * PAR_FRONT + VIEW_W;
+    c.fillStyle = '#0a0503';
+    for (let i = 0; i < 9; i++) {
+      const x = 30 + i * (span / 9) + r() * 100;
+      // Dünenkamm und eine gebogene Rippe im Vordergrund
+      c.beginPath(); c.moveTo(x - 80, VIEW_H + 6); c.quadraticCurveTo(x, VIEW_H - 60 - r() * 20, x + 80, VIEW_H + 6); c.closePath(); c.fill();
+      c.save(); c.translate(x + 60, VIEW_H + 6); c.rotate(-0.4 + r() * 0.2);
+      c.beginPath(); c.moveTo(-4, 0); c.quadraticCurveTo(-24, -60, 6, -120); c.lineTo(12, -116); c.quadraticCurveTo(-14, -60, 4, 0); c.closePath(); c.fill();
+      c.restore();
+    }
+  }
+  // Glutschale auf einem Obeliskstumpf: rotes Feuer
+  function desertLight(c, i, t) {
+    c.fillStyle = '#1a0c08'; c.fillRect(-12, -100, 24, 100);
+    c.fillStyle = '#3a1c10'; c.fillRect(-12, -100, 4, 100);
+    c.fillStyle = '#5a2a16'; c.fillRect(-4, -70, 8, 8);
+    c.fillStyle = '#2a1a12'; c.fillRect(-16, -112, 32, 12);
+    c.fillStyle = '#6a4a2a'; c.fillRect(-16, -112, 32, 2);
+    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 8) + i) * 2);
+    flame(c, 0, -111, 11, 22 * f, sway, '#8a1a0a');
+    flame(c, 0, -111, 7, 15 * f, sway * 0.8, '#ff5a2a');
+    flame(c, 0, -111, 3, 8 * f, sway * 0.5, '#ffb07a');
+  }
+
   return {
     shore: { sky: shoreSky, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, ground: shoreGround, front: shoreFront, light: shoreLight },
+    pass: { sky: passSky, far: passFar, mid: passMid, ground: passGround, front: passFront, light: passLight },
+    desert: { sky: desertSky, far: desertFar, mid: desertMid, ground: desertGround, front: desertFront, light: desertLight },
     field: { sky: fieldSky, far: fieldFar, mid: fieldMid, ground: fieldGround, front: fieldFront, light: fieldLight },
     ruins: { sky: bakeSky, far: bakeMountains, mid: bakeRuins, ground: bakeGround, front: bakeBranches, light: drawTorch },
     forest: { sky: forestSky, far: forestFar, mid: forestMid, ground: forestGround, front: forestFront, light: forestLight },

@@ -866,7 +866,7 @@ function waveCleared() {
   // Gefahrenzonen verlöschen, Gift, Brand und Netz lassen nach
   for (const h of g.hazards) fxBurst(g, h.x, GROUND_Y - 6, { n: 6, jx: 16, colors: ['#3a3040', '#5a5060'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.6], grav: -20, ground: false });
   g.hazards = [];
-  p.dot = null; p.blight = null; p.slowT = 0;
+  p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
   // Wellen-Ereignis überstanden: Belohnung je Ereignis (Kopfgeld nur, wenn das Ziel erlegt wurde)
   const tx = clamp(p.x, g.cam.x + 320, g.cam.x + VIEW_W - 320);
   let line = 0;
@@ -943,7 +943,7 @@ function startBoss() {
   g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.props = [];
   g.diff = waveDifficulty(g.wave, g.ng);
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
-  p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.blight = null; p.slowT = 0;
+  p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
   p.buffer = null; p.attack = null; p.dodge = null; p.smash = null;
   g.cam.x = Arena.l;
   for (const c of g.coins) c.pull = true;
@@ -965,7 +965,7 @@ function bossCleared() {
   g.bossesSlain.push({ id: b.id, time: g.runTime - g.bossStart });
   Stats.bossKill(b.id, g.runTime - g.bossStart);
   gatherCoins(g);
-  p.dot = null; p.blight = null; p.slowT = 0;
+  p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
   if (b.id === 'hell') { startCredits(g.ng >= NG_MAX ? 'ending' : 'normal'); return; }
   g.boss = null;
   Arena.reset();
@@ -1462,6 +1462,8 @@ function updateWorld(dt) {
       }
       // Leinenharpune: ein voller Treffer reißt den Barbaren zum Harpunier heran (geblockt oder geduckt nicht)
       if (a.line && r === 'hit') pullPlayer(g, a.owner);
+      // Eisschamane: ein voller Treffer gibt einen Frost-Stapel
+      if (a.frost && r === 'hit') frostPlayer(g, a.src);
       if (r === 'perfect' && p.mods.mirror) {
         a.vx = -a.vx; a.vy = 0; a.friendly = true; a.life = 3; a.line = false;
         fxText(g, p.x, p.y - 132, tr('fx.reflect'), '#b8cfff', 14, 0.9);

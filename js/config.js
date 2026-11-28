@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.4'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.5'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -565,6 +565,66 @@ const ENEMY_TYPES = {
     hp: 145, dmg: 25, speed: 64, w: 92, h: 104, reach: 100,
     windup: 0.62, active: 0.15, recover: 1.0, score: 400, kbResist: 0.28, armor: true,
     blood: ['#5a3a2a', '#8a5a3a', '#2a1a12'],
+  },
+
+  /* ---- Frostpass (Zerbrochene Reiche, v0.9.5) ---- */
+  harpy: {
+    role: 'lunger', walkFps: 10, flyer: true,
+    hp: 30, dmg: 9, speed: 170, w: 44, h: 46, reach: 46,
+    windup: 0.34, active: 0.22, recover: 0.55, score: 170, kbResist: 1.0,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  frostwarden: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shieldpass', trail: '190,230,255',
+    hp: 58, dmg: 13, speed: 86, w: 40, h: 80, reach: 62,
+    windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.8, shield: true,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  rimeshaman: {
+    role: 'ranged', walkFps: 6, proj: 'icicle',
+    hp: 34, dmg: 10, speed: 90, w: 32, h: 76, reach: 0,
+    windup: 0.65, active: 0.1, recover: 1.2, score: 200, kbResist: 1.1, ranged: true, preferDist: 380,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  frostogre: {
+    role: 'heavy', walkFps: 4, trail: '200,230,255',
+    hp: 155, dmg: 26, speed: 50, w: 72, h: 112, reach: 100,
+    windup: 0.64, active: 0.15, recover: 1.0, score: 400, kbResist: 0.26, armor: true,
+    blood: ['#6a2a3a', '#9a3a4a', '#3a1420'],
+  },
+
+  // Eiswicht: Gefolge des Frostjarls – schwach, sein Tod gibt viel Wut (js/bosses.js, Hrimgar)
+  icewight: {
+    role: 'lunger', walkFps: 12,
+    hp: 14, dmg: 6, speed: 190, w: 34, h: 44, reach: 40,
+    windup: 0.36, active: 0.2, recover: 0.6, score: 60, kbResist: 1.2,
+    blood: ['#ffffff', '#c8ecff', '#7ac0f0'],
+  },
+
+  /* ---- Knochenwüste (Zerbrochene Reiche, v0.9.5) ---- */
+  dunestalker: {
+    role: 'lunger', walkFps: 12,
+    hp: 34, dmg: 10, speed: 172, w: 48, h: 40, reach: 48,
+    windup: 0.32, active: 0.22, recover: 0.55, score: 170, kbResist: 0.9,
+    blood: ['#c8a04a', '#8a6a2a', '#e0c07a'],
+  },
+  sunlegion: {
+    role: 'guard', walkFps: 6, shieldSprite: 'shielddesert', trail: '255,220,140',
+    hp: 56, dmg: 13, speed: 90, w: 40, h: 80, reach: 62,
+    windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.85, shield: true,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  dustcaller: {
+    role: 'ranged', walkFps: 6, proj: 'sand',
+    hp: 32, dmg: 10, speed: 92, w: 32, h: 76, reach: 0,
+    windup: 0.65, active: 0.1, recover: 1.2, score: 200, kbResist: 1.1, ranged: true, preferDist: 380,
+    blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
+  },
+  bonecolossus: {
+    role: 'heavy', walkFps: 4, trail: '230,220,190',
+    hp: 140, dmg: 25, speed: 52, w: 74, h: 112, reach: 100,
+    windup: 0.64, active: 0.15, recover: 1.0, score: 400, kbResist: 0.28, armor: true,
+    blood: ['#d8d0b8', '#a89a80', '#5a5040'],
   },
 
   /* ---- Baals Traum (Albtraum): der Schattenbarbar, ein Abbild des gewählten Barbaren (js/shadow.js) ----

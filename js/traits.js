@@ -52,6 +52,12 @@ const SLOW = { factor: 0.5 };
 /* Fäulnis (Pestdorf, v0.9.1): t = Dauer (s), dps = Schaden je Sekunde, heal = Faktor auf jede Heilung,
    pyre = so schnell brennt sie neben dem Scheiterhaufen aus (s), pyreReach = Abstand zum Scheiterhaufen (px) */
 const BLIGHT = { t: 6, dps: 1, heal: 0.5, pyre: 1, pyreReach: 80 };
+/* Frost (Frostpass, v0.9.5): max = Stapel bis zum Einfrieren, regen = je Stapel weniger Ausdauer-Regeneration,
+   thaw = so lange hält ein Stapel (s), freeze = so lange eingefroren (s), shatter = Schaden des Treffers, der das Eis sprengt */
+const FROST = { max: 3, regen: 0.25, thaw: 3, freeze: 0.8, shatter: 1.2 };
+/* Eis (Eisfläche, Raureif): grip = so schnell greift die Laufbewegung (1/s; kleiner = längerer Bremsweg),
+   roll = die Rolle rutscht weiter, drill = der Reißwirbel schlittert weiter */
+const ICE = { grip: 3.5, roll: 1.3, drill: 1.5 };
 /* Erwachte Eigenheiten (Hart, Albtraum):
    Blutruinen – feedReach = so weit (px) wittert der Ghul Überreste, feed = so lange (s) frisst er,
    offerAt = Kultist ritzt sich unter diesem Lebensanteil, offer = Dauer des Opferrufs (s), offerHeal = Heilung des Nächsten
@@ -112,6 +118,59 @@ const STAND = { t: 1.5, sharpT: 2, speed: 1.6, sharpSpeed: 1.9, dmg: 1.2 };
 const SHIELDWALL = { reach: 80, sharpReach: 120, split: 3 };
 const VOLLEY = { every: 3, warn: 1.2, w: 180, sharpW: 240 };
 const HOOF = { reach: 70, t: 0.14, push: 2400, cd: 1.4, rearEvery: 3, rearWarn: 0.85, open: 1.6 };
+
+/* ---------- Frostpass und Knochenwüste (v0.9.5) – jeweils normal / verschärft ----------
+   HARPY  Gipfelharpyie: alt = Flughöhe über dem Boden (px, Sprunghöhe), hover = Abstand zum Barbaren beim Kreisen,
+                     cd = Pause zwischen zwei Stürzen (s), warn = Ankündigung (Schatten am Boden), dive = Sturztempo (px/s),
+                     open = nach der Landung offen (s), rise = Steigtempo (px/s)
+   ROOT   Frostwächter: t = so lange festgefroren (s), cd = Pause danach, reach = so nah muss der Barbar sein (px)
+   RIME   Eisschamane: every = jeder n-te Schuss vereist den Boden, life = Dauer (s), w = Breite (px)
+   SNOWBALL Frostoger: every = jeder n-te Angriff, windup = rote Ankündigung (s), speed = Rolltempo (px/s), r0/r1 = Radius
+                     am Anfang und höchstens, grow = Wachstum (px/s), life = längste Rollzeit (s), gap = Abstand des zweiten Balls (s)
+   SANDLEAP Sandkriecher: travel = so lange unter dem Sand (s), warn = der Hügel wölbt sich (s), up = Absprungtempo, reach = so hoch
+                     über ihm trifft der Ausbruch (px, auch Springende)
+   GLARE  Sonnenlegionär: t = so lange hebt er den Schild (s), blind = Blendung (s), cd = Pause, reach = Abstand [min, max]
+   DEVIL  Staubbeschwörer: every = jeder n-te Zauber, life = so lange wandert der Staubteufel (s), speed = Tempo, r = Radius,
+                     toss = so hoch wirft er den Barbaren (px/s), gap = Abstand des zweiten (s)
+   BONES  Knochenkoloss: t = so lange liegt der Haufen, bis er sich zusammensetzt (s), hp = Lebensanteil danach,
+                     max = so oft setzt er sich zusammen
+   WIND   Wind (Sandsturm, Schneesturm des Frostjarls): Schub in px/s */
+const HARPY = { alt: 128, hover: [150, 230], cd: [1.6, 2.6], warn: 0.6, sharpWarn: 0.45, dive: 560, open: 0.8, rise: 380 };
+const ROOT = { t: 3, cd: [5, 7], reach: 280 };
+const RIME = { every: 2, life: 3, w: 110, sharpW: 160 };
+const SNOWBALL = { every: 3, windup: 0.85, speed: 300, r0: 12, r1: 32, grow: 12, life: 5, gap: 0.6 };
+const SANDLEAP = { travel: 2.4, warn: 0.5, up: 760, reach: 150 };
+const GLARE = { t: 0.6, blind: 1.0, sharpBlind: 1.6, cd: [6, 8], reach: [90, 460] };
+const DEVIL = { every: 3, life: 4, speed: 110, r: 22, toss: 780, gap: 0.6 };
+const BONES = { t: 3, sharpT: 2, hp: 0.5, max: 1, sharpMax: 2 };
+const WIND = { storm: 70, jarl: 55 };
+
+// Schneewalze: ein Schneeball rollt vom Frostoger los (delay = zweiter Ball, verschärft)
+function rollSnowball(g, e, delay) {
+  g.hazards.push({ kind: 'snowball', x: e.x + e.facing * (e.w / 2 + 14), dir: e.facing, t: 0, delay, r: SNOWBALL.r0, spin: 0,
+    dmg: Math.round(e.dmg * 0.8), src: e.type, owner: e, carry: [], hit: false });
+  if (!delay) Sfx.snowRoll();
+}
+// der Schneeball zerschellt: Mitgerissene nehmen Schaden (an Wand oder Objekt; Umgebungs-Kill)
+function snowballBurst(g, h, crash) {
+  h.dead = true;
+  for (const e of h.carry) {
+    if (e.dead) continue;
+    if (crash) { if (!propHit(g, e, 'snowball', 220, -h.dir, 0.6)) e.stun(0.6); }
+    else e.stagger(0.5);
+  }
+  fxBurst(g, h.x, GROUND_Y - h.r, { n: 30, jx: h.r * 0.7, jy: h.r * 0.7, colors: ['#ffffff', '#e4f0ff', '#b8d0e8'], spread: Math.PI * 2, speed: [60, 260], life: [0.4, 0.8], size: [1.5, 3.5], grav: 500 });
+  if (crash) addShake(g, 6);
+  Sfx.snowBurst();
+}
+// Staubteufel des Staubbeschwörers (delay = zweiter, verschärft)
+function spawnDevil(g, e, delay) {
+  g.hazards.push({ kind: 'dustdevil', x: e.x + e.facing * 30, t: 0, delay, dmg: Math.round(e.dmg * 0.6), src: e.type, spin: Math.random() * 6 });
+  if (!delay) Sfx.dustDevil();
+}
+// Sandsturm und Schneesturm: enge Sicht (render.js drawStorm), solange er weht
+function stormSight(g, kind, dir) { g.storm = { until: g.time + 0.2, kind, dir }; }
+const stormOn = (g) => !!(g && g.storm && g.storm.until > g.time);
 
 // Festhalten (Grube, Geisterhand): kurz am Boden gebannt, danach HOLD.guard s Schutz – nie eine Kette
 function holdPlayer(g, t, key) {
@@ -315,6 +374,10 @@ function afflict(g, kind, t, dps, src) {
   if (p.dead) return;
   if (p.buffs.ward) { wardOff(g); return; }     // Bannsiegel
   dps *= p.mods.dotTaken;                         // Salamanderhaut
+  if (kind === 'fire' && p.frost) {               // Brand löscht Frost (auch das Eis)
+    p.frost = null;
+    fxText(g, p.x, p.y - 140, tr('fx.thawed'), '#ffcf6a', 13, 0.8);
+  }
   if (p.dot && p.dot.kind === kind) { p.dot.t = Math.max(p.dot.t, t); if (src) p.dot.src = src; return; }
   p.dot = { kind, t, dps, acc: 0, shown: 0, src: src || null };   // src = Gegnerart (Statistik)
   // kind: 'fire' | 'poison' | 'bleed' (Schatten der Rhazka, js/shadow.js)
@@ -333,6 +396,74 @@ function blightPlayer(g, t = BLIGHT.t, src) {
   p.blight = { t, acc: 0, shown: 0, src: src || null, burn: 0 };
   fxText(g, p.x, p.y - 120, tr('fx.blighted'), '#c8e05a', 14, 0.9);
   Sfx.poison();
+}
+
+/* Frost am Barbaren: stapelt bis FROST.max, beim letzten Stapel FROST.freeze s eingefroren (danach leer).
+   Das Bannsiegel lässt ihn abprallen, die Salamanderhaut lässt ihn schneller tauen; Frost löscht Brand und umgekehrt. */
+function frostPlayer(g, src, n = 1) {
+  const p = g.player;
+  if (p.dead || Dev.god || p.grip) return false;
+  if (p.buffs.ward) { wardOff(g); return false; }
+  if (p.frost && p.frost.frozenT > 0) return false;
+  if (p.dot && p.dot.kind === 'fire') {
+    p.dot = null;
+    fxText(g, p.x, p.y - 140, tr('fx.quenched'), '#c8e8ff', 13, 0.8);
+  }
+  const F = p.frost || (p.frost = { n: 0, t: 0, frozenT: 0, src: null });
+  F.n = Math.min(FROST.max, F.n + n);
+  F.t = FROST.thaw * p.mods.dotTaken;
+  if (src) F.src = src;
+  fxBurst(g, p.x, p.y - 50, { n: 8, jx: 12, jy: 30, colors: ['#ffffff', '#c8ecff', '#7ac0f0'], spread: Math.PI * 2, speed: [20, 90], life: [0.3, 0.6], size: [1, 2], grav: 60, ground: false });
+  if (F.n >= FROST.max) {
+    F.frozenT = FROST.freeze;
+    p.vx = 0; p.kbVx *= 0.3; p.dodge = null; p.attack = null; p.blocking = false;
+    fxText(g, p.x, p.y - 128, tr('fx.frozen'), '#ffffff', 16, 1.0);
+    addShake(g, 3);
+    Sfx.freeze();
+  } else {
+    fxText(g, p.x, p.y - 120, tr('fx.frost', { n: fmtInt(F.n) }), '#a8dcff', 13, 0.8);
+    Sfx.frost();
+  }
+  return true;
+}
+
+// je Schritt (Player.update): Eis schmilzt, Stapel tauen einzeln ab
+function updateFrost(g, p, dt) {
+  const F = p.frost;
+  if (!F) return;
+  if (Dev.god) { p.frost = null; return; }
+  if (F.frozenT > 0) {
+    F.frozenT -= dt;
+    if (F.frozenT <= 0) {
+      p.frost = null;
+      fxBurst(g, p.x, p.y - 50, { n: 14, jx: 14, jy: 40, colors: ['#ffffff', '#c8ecff', '#7ac0f0'], spread: Math.PI * 2, speed: [40, 160], life: [0.25, 0.5], size: [1, 2.4], grav: 500 });
+      Sfx.iceBreak();
+    }
+    return;
+  }
+  F.t -= dt;
+  if (Math.random() < dt * 4 * F.n) fxBurst(g, p.x + rand(-12, 12), p.y - rand(10, 80), { n: 1, colors: ['#ffffff', '#c8ecff'], angle: Math.PI / 2, spread: 0.6, speed: [8, 24], life: [0.4, 0.8], size: [1, 1.6], grav: 20, ground: false });
+  if (F.t > 0) return;
+  F.n--;
+  F.t = FROST.thaw * p.mods.dotTaken;
+  if (F.n <= 0) p.frost = null;
+}
+
+// Faktor auf die Ausdauer-Regeneration (Frost: je Stapel weniger, eingefroren keine)
+const frostRegen = (p) => (!p.frost ? 1 : p.frost.frozenT > 0 ? 0 : Math.max(0, 1 - FROST.regen * p.frost.n));
+
+// Wind (Sandsturm, Schneesturm des Frostjarls): Schub in px/s für alle am Boden, solange er weht
+const windVx = (g) => (g && g.wind && g.wind.until > g.time ? g.wind.vx : 0);
+function blowWind(g, vx, t = 0.15) { g.wind = { vx, until: g.time + t }; }
+
+// Blendung (Sonnenlegionär): enger Sichtkreis mit hellem Rand (render.js drawGlare)
+function blindPlayer(g, t) {
+  const p = g.player;
+  if (p.dead || Dev.god) return false;
+  if (p.blindT <= 0) fxText(g, p.x, p.y - 128, tr('fx.blinded'), '#fff0c0', 15, 0.9);
+  p.blindT = Math.max(p.blindT, t);
+  Sfx.glare();
+  return true;
 }
 
 // Faktor auf jede Heilung des Barbaren (Fäulnis halbiert sie)
@@ -542,6 +673,102 @@ function updateHazards(g, dt) {
         if (h.t >= h.warn + 0.4) h.dead = true;
         break;
       }
+      case 'rime':          // Raureif des Eisschamanen: vereister Boden – wer darauf steht, rutscht
+        if (h.delay > 0) { h.delay -= dt; h.t = 0; break; }
+        if (!h.formed) {
+          h.formed = true;
+          fxBurst(g, h.x, GROUND_Y - 4, { n: 16, jx: h.w * 0.4, colors: ['#ffffff', '#c8ecff', '#7ac0f0'], angle: -Math.PI / 2, spread: 1.4, speed: [30, 120], life: [0.3, 0.6], size: [1, 2], grav: 300 });
+          Sfx.frost();
+        }
+        if (!p.dead && p.onGround && Math.abs(p.x - h.x) < h.w / 2) p.iceT = 0.12;
+        for (const e of g.enemies) if (!e.dead && !e.ghost && e.y >= GROUND_Y - 4 && Math.abs(e.x - h.x) < h.w / 2) e.iceT = 0.12;
+        if (h.t > h.life) h.dead = true;
+        break;
+      case 'snowball': {    // Schneewalze des Frostogers: rollt, wächst, reißt Gegner mit, zerschellt an Wand oder Objekt – springen
+        if (h.delay > 0) { h.delay -= dt; h.t = 0; if (h.delay <= 0) Sfx.snowRoll(); break; }
+        h.x += h.dir * SNOWBALL.speed * dt;
+        h.r = Math.min(SNOWBALL.r1, h.r + SNOWBALL.grow * dt);
+        h.spin += h.dir * SNOWBALL.speed * dt / h.r;
+        if (!h.hit && !p.dead && p.y > GROUND_Y - h.r * 2 + 6 && Math.abs(p.x - h.x) < h.r + p.w / 2) {
+          const res = damagePlayer(g, h.dmg, h.x - h.dir * 40, { unblockable: true, src: h.src, push: 300 });
+          if (res !== 'ignored') { h.hit = true; if (res === 'hit') frostPlayer(g, h.src); }
+        }
+        // ein Wirbel zerschlägt ihn (Seelensog: er zerplatzt am Barbaren)
+        if (p.whirl && Math.abs(p.x - h.x) < h.r + p.whirlRadius && p.y > GROUND_Y - 140) { snowballBurst(g, h, false); break; }
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.duelist || e === h.owner || h.carry.includes(e) || e.y < GROUND_Y - 30 || Math.abs(e.x - h.x) > h.r + e.w / 2) continue;
+          h.carry.push(e);
+          fxText(g, e.x, e.y - e.h - 24, tr('fx.rolledUp'), '#e4f0ff', 13, 0.8);
+        }
+        for (const e of h.carry) {
+          if (e.dead) continue;
+          e.x = clamp(h.x + h.dir * h.r * 0.4, Arena.l + 20, Arena.r - 20); e.kbVx = 0;
+          if (e.state !== 'stagger') e.stagger(0.4); else e.t = Math.max(e.t, 0.3);
+        }
+        if (Math.random() < dt * 24) fxBurst(g, h.x - h.dir * h.r, GROUND_Y - 2, { n: 1, jx: 4, colors: ['#ffffff', '#d8e6f4'], angle: -Math.PI / 2 - h.dir * 0.6, spread: 0.6, speed: [30, 90], life: [0.2, 0.4], grav: 400 });
+        if (h.x <= Arena.l + 24 || h.x >= Arena.r - 24 || solidPropAt(g, h.x + h.dir * h.r, 2) || h.t > SNOWBALL.life) snowballBurst(g, h, true);
+        break;
+      }
+      case 'dustdevil':     // Staubteufel des Staubbeschwörers: wandert auf den Barbaren zu und wirft ihn hoch – springen oder rollen
+        if (h.delay > 0) { h.delay -= dt; h.t = 0; break; }
+        h.spin += dt * 14;
+        if (!p.dead) h.x += clamp(p.x - h.x, -1, 1) * DEVIL.speed * dt;
+        if (p.whirl && Math.abs(p.x - h.x) < DEVIL.r + p.whirlRadius) { h.dead = true; dust(g, h.x, 8); break; }
+        if (!p.dead && !p.dodgeInvuln && !p.grip && Math.abs(p.x - h.x) < DEVIL.r + p.w / 2 && p.y > GROUND_Y - 60) {
+          const res = damagePlayer(g, h.dmg, h.x, { unblockable: true, src: h.src });
+          if (res === 'hit') {
+            p.vy = -DEVIL.toss; p.onGround = false; p.airJumps = 1; p.smash = null;   // ohne Doppelsprung
+            fxText(g, p.x, p.y - 128, tr('fx.tossed'), '#e0c090', 14, 0.9);
+          }
+          if (res !== 'ignored') h.dead = true;
+        }
+        if (Math.random() < dt * 40) fxBurst(g, h.x + rand(-10, 10), GROUND_Y - rand(0, 70), { n: 1, colors: ['#c8a070', '#a88050', '#e0c090'], angle: -Math.PI / 2, spread: 2.4, speed: [30, 90], life: [0.3, 0.6], size: [1, 2], grav: -40, ground: false });
+        if (h.t > DEVIL.life) { h.dead = true; dust(g, h.x, 4); }
+        break;
+      case 'splinters':     // Knochensplitter des Knochenhügels (js/arena.js)
+        updateSplinters(g, h, dt);
+        break;
+      case 'avalanche': {   // Lawine (Zwischenfall): ein Schneebrett rauscht heran – ein Sprung mildert sie
+        const A = INCIDENT.avalanche;
+        if (h.t < h.warn) {
+          const ex = h.dir > 0 ? Math.max(Arena.l, g.cam.x) + 10 : Math.min(Arena.r, g.cam.x + VIEW_W) - 10;
+          if (Math.random() < dt * 30) fxBurst(g, ex, GROUND_Y - rand(0, 90), { n: 1, colors: ['#ffffff', '#d8e6f4', '#b8c8d8'], angle: -Math.PI / 2 + h.dir * 0.8, spread: 0.8, speed: [40, 140], life: [0.4, 0.8], size: [1.5, 3], grav: 120, ground: false });
+          break;
+        }
+        h.x += h.dir * A.speed * dt;
+        const front = h.x, back = h.x - h.dir * A.band;
+        const inBand = (x) => (h.dir > 0 ? x <= front && x >= back : x >= front && x <= back);
+        if (!h.hit.has(p) && !p.dead && p.y > GROUND_Y - 150 && inBand(p.x)) {
+          h.hit.add(p);
+          if (p.y > GROUND_Y - 30) {
+            const res = damagePlayer(g, h.dmg, h.x - h.dir * 60, { unblockable: true, push: A.push * 9 });
+            if (res !== 'ignored') { p.kbVx = h.dir * A.push * 9; if (res === 'hit') frostPlayer(g, null); }
+            fxText(g, p.x, p.y - 128, tr('fx.buriedSnow'), '#e4f0ff', 14, 0.9);
+          } else if (!p.dodgeInvuln) {   // im Sprung: nur halber Schub, kein Frost
+            p.kbVx = h.dir * A.push * 4.5;
+            fxText(g, p.x, p.y - 128, tr('fx.rodeIt'), '#ffd34a', 14, 0.9);
+          }
+        }
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.duelist || h.hit.has(e) || e.y < GROUND_Y - 30 || !inBand(e.x)) continue;
+          h.hit.add(e);
+          e.stagger(0.8); e.kbVx = h.dir * A.push * 8 * e.T.kbResist;
+        }
+        for (const c of g.coins) if (c.ground && inBand(c.x) && !h.hit.has(c)) { h.hit.add(c); c.x = clamp(c.x + h.dir * A.push, Arena.l + 20, Arena.r - 20); }
+        if (g.ashes.length) douseAshes(g, Math.min(front, back), Math.max(front, back));
+        if (Math.random() < dt * 50) fxBurst(g, front - h.dir * rand(0, A.band), GROUND_Y - rand(10, 70), { n: 1, colors: ['#ffffff', '#e4f0ff', '#c8d8e8'], angle: -Math.PI / 2 + h.dir * 0.5, spread: 1, speed: [60, 200], life: [0.3, 0.7], size: [1.5, 3.5], grav: 300 });
+        if ((h.dir > 0 && back > Math.min(Arena.r, g.cam.x + VIEW_W) + 40) || (h.dir < 0 && back < Math.max(Arena.l, g.cam.x) - 40)) h.dead = true;
+        break;
+      }
+      case 'sandstorm': {   // Sandsturm (Zwischenfall): enge Sicht, Wind schiebt alle am Boden in eine Richtung
+        const S = INCIDENT.sandstorm;
+        if (h.t < h.warn) break;
+        blowWind(g, h.dir * S.wind, 0.2);
+        stormSight(g, 'sand', h.dir);
+        if (Math.random() < dt * 60) fxBurst(g, (h.dir > 0 ? g.cam.x : g.cam.x + VIEW_W) + rand(-20, 20), GROUND_Y - rand(0, 260), { n: 1, colors: ['#c8a070', '#a88050', '#e0c090'], angle: h.dir > 0 ? 0.05 : Math.PI - 0.05, spread: 0.1, speed: [380, 520], life: [1.6, 2.4], size: [1, 2], grav: 0, ground: false });
+        if (h.t > h.warn + S.life) h.dead = true;
+        break;
+      }
       case 'gravebreak':    // Grabbruch (Zwischenfall): die Erde springt auf, dann bricht ein Grabhund hervor
         if (h.t < 0) break;
         if (Math.random() < dt * 30) dust(g, h.x + rand(-14, 14), 2);
@@ -741,7 +968,8 @@ function pulseNow(g) {
 }
 
 const terrorCycle = () => TIER_BEAT * DREAM.terrorEvery;
-const terrorOn = (g) => ngOf(g.ng).dream && g.stage === 'wave' && !g.boss && !hasEvent(g, 'fog');
+// (nicht im Sandsturm: dort ist die Sicht ohnehin eng)
+const terrorOn = (g) => ngOf(g.ng).dream && g.stage === 'wave' && !g.boss && !hasEvent(g, 'fog') && !stormOn(g);
 
 // Stärke des Albdrucks: 0 = offen, 1 = so eng wie im Nebel (zieht sich zu, hält, öffnet sich)
 function terrorK(g) {
@@ -1593,4 +1821,255 @@ const TRAITS = {
     },
     attackEnd(e) { if (e.reared) { e.reared = false; e.t = HOOF.open; } },
   },
+
+  /* ---------------- Frostpass (Zerbrochene Reiche, v0.9.5) ---------------- */
+  // Gipfelharpyie – Sturzflug: kreist in Sprunghöhe, stößt schräg herab (Schatten zeigt den Einschlag), landet und ist kurz offen.
+  // In der Luft trifft sie nur ein Hieb im Sprung (oder ein Wirbel), Tritt und Erdspalter nur am Boden; getroffen stürzt sie ab.
+  harpy: {
+    think(e, g, p, dist) {
+      if (e.fly || e.wardT > 0 || e.traitT > 0 || p.dead || e.y < GROUND_Y) return false;   // im Bannkreis kein Aufstieg
+      e.state = 'rise'; e.fly = true; e.vy = 0; e.vx = 0; e.hasToken = false; e.diveN = 0;
+      Sfx.wings();
+      return true;
+    },
+    update(e, g) {
+      // aus der Luft geholt (Taumeln, Zwischenfall, Seelensog): sie stürzt ab
+      if (e.fly && !HARPY_AIR[e.state]) { e.fly = false; e.vy = Math.max(e.vy, 0); }
+    },
+    state(e, g, dt, p, dist, dir) {
+      const sharp = awake(), top = GROUND_Y - HARPY.alt;
+      if (e.state === 'rise') {
+        e.vx = 0; e.vy = 0;
+        e.y = Math.max(top, e.y - HARPY.rise * dt);
+        if (e.y > top) return;
+        if (e.diveN > 0) { harpyDive(e, g, p, HARPY.sharpWarn * 0.8); return; }   // verschärft: gleich der zweite Sturz
+        e.state = 'soar'; e.t = rand(HARPY.cd[0], HARPY.cd[1]); e.hoverD = rand(HARPY.hover[0], HARPY.hover[1]);
+        return;
+      }
+      if (e.state === 'soar') {
+        e.facing = dir; e.vy = 0;
+        const side = e.x >= p.x ? 1 : -1, want = clamp(p.x + side * e.hoverD, Arena.l + 40, Arena.r - 40);
+        e.vx = clamp((want - e.x) * 3, -e.pace, e.pace);
+        e.y = top + Math.sin(e.animT * 4) * 8;
+        e.t -= dt;
+        if (e.t <= 0 && !p.dead && e.onScreen(g) && g.takeToken(e)) harpyDive(e, g, p, sharp ? HARPY.sharpWarn : HARPY.warn);
+        return;
+      }
+      if (e.state === 'dive') {      // Ankündigung: sie hält inne und kreischt, der Schatten markiert den Einschlag
+        e.vx = 0; e.vy = 0;
+        e.facing = e.diveX >= e.x ? 1 : -1;
+        e.t -= dt;
+        if (e.t > 0) return;
+        const dx = e.diveX - e.x, dy = GROUND_Y - e.y, d = Math.max(1, Math.hypot(dx, dy));
+        e.state = 'swoop'; e.svx = dx / d * HARPY.dive; e.svy = dy / d * HARPY.dive;
+        e.attackHit = false; e.attackN++;
+        Sfx.dodge();
+        return;
+      }
+      if (e.state === 'swoop') {     // Sturz: trifft beim Vorbeiflug (blockbar), landet am Ziel
+        e.vx = e.svx; e.vy = 0;
+        e.y = Math.min(GROUND_Y, e.y + e.svy * dt);
+        if (!e.attackHit && !p.dead && aabb({ x: e.x - e.w / 2 - 6, y: e.y - e.h, w: e.w + 12, h: e.h + 8 }, p.hurtbox())) {
+          e.attackHit = true;
+          damagePlayer(g, e.dmg, e.x - Math.sign(e.svx) * 40, { attacker: e });
+        }
+        if (e.y < GROUND_Y) return;
+        e.fly = false; e.y = GROUND_Y; e.vx = 0;
+        dust(g, e.x, 6);
+        if (sharp && !e.diveN && !p.dead) { e.diveN = 1; e.fly = true; e.state = 'rise'; return; }
+        e.state = 'recover'; e.t = HARPY.open; e.hasToken = false; e.diveN = 0;
+      }
+    },
+    // ein Tritt geht unter ihr hindurch, solange sie fliegt
+    evade(e, g, kind) { return e.fly && kind === 'kick'; },
+    onHit(e, g, kind) {
+      if (!e.fly || e.dead) return;
+      e.fly = false; e.vy = 0;
+      if (e.state !== 'stagger') e.stagger(0.8); else e.t = Math.max(e.t, 0.8);
+      fxText(g, e.x, e.y - e.h - 24, tr('fx.harpyDowned'), '#ffd34a', 14, 0.9);
+    },
+  },
+
+  // Frostwächter – Festfrieren: rammt den Schild in den Boden; dann bricht kein Tritt seine Deckung, nur der Sprung in
+  // den Rücken oder ein Erdspalter. Verschärft gibt der Schild Frost, wenn man dagegen schlägt.
+  frostwarden: {
+    rooted(e) { return e.state === 'rooted' ? 'fx.rootedShield' : null; },
+    think(e, g, p, dist, dir) {
+      if (e.traitT > 0 || dist > ROOT.reach || dist < 40 || e.y < GROUND_Y || !e.onScreen(g) || e.wardT > 0 || e.shieldBroken > 0 || p.dead) return false;
+      e.state = 'rooted'; e.t = ROOT.t; e.vx = 0; e.facing = dir; e.hasToken = false;
+      e.traitT = ROOT.t + rand(ROOT.cd[0], ROOT.cd[1]);
+      fxText(g, e.x, e.y - e.h - 30, tr('fx.rooted'), '#c8ecff', 14, 0.9);
+      fxBurst(g, e.x + e.facing * 16, GROUND_Y - 4, { n: 16, jx: 12, colors: ['#ffffff', '#c8ecff', '#7ac0f0'], angle: -Math.PI / 2, spread: 1.2, speed: [40, 140], life: [0.3, 0.6], size: [1, 2.4], grav: 400 });
+      Sfx.freeze();
+      return true;
+    },
+    state(e, g, dt) {      // festgefroren: er dreht sich nicht und weicht nicht zurück
+      e.vx = 0; e.kbVx = 0;
+      e.t -= dt;
+      if (Math.random() < dt * 8) fxBurst(g, e.x + e.facing * rand(8, 22), GROUND_Y - rand(0, 40), { n: 1, colors: ['#ffffff', '#c8ecff'], angle: -Math.PI / 2, spread: 0.6, speed: [10, 30], life: [0.3, 0.6], size: [1, 1.6], grav: -10, ground: false });
+      if (e.t > 0 && !(e.shieldBroken > 0)) return;
+      e.state = 'move'; e.cooldown = Math.max(e.cooldown, 0.4);
+    },
+    onShield(e, g, kind) { if (e.state === 'rooted' && awake() && kind === 'slash') frostPlayer(g, e.type); },
+  },
+
+  // Eisschamane – Raureif: Treffer geben Frost; jeder zweite Schuss vereist den Boden unter dem Barbaren
+  rimeshaman: {
+    projectile(e, g, a) {
+      a.frost = true;
+      if ((e.attackN - 1) % RIME.every) return;
+      const p = g.player, x = clamp(p.x, Arena.l + 40, Arena.r - 40);
+      const delay = clamp(Math.abs(x - a.x) / Math.max(1, Math.abs(a.vx)), 0.1, 1.5);
+      g.hazards.push({ kind: 'rime', x, t: 0, delay, life: RIME.life, w: awake() ? RIME.sharpW : RIME.w });
+    },
+  },
+
+  // Frostoger – Schneewalze: rollt einen wachsenden Schneeball, der Gegner mitreißt und an Wand oder Objekt zerschellt
+  frostogre: {
+    windup(e) { return (e.attackN + 1) % SNOWBALL.every ? null : { special: 'snowball', windup: SNOWBALL.windup, unblockable: true }; },
+    beginAttack(e, g) {
+      if (e.special !== 'snowball') return false;
+      e.attackHit = true;
+      rollSnowball(g, e, 0);
+      if (awake()) rollSnowball(g, e, SNOWBALL.gap);
+      addShake(g, 3);
+      return true;
+    },
+  },
+
+  // Eiswicht (Gefolge des Frostjarls): zerspringt und gibt dem Barbaren viel Wut
+  icewight: {
+    onDeath(e, g) {
+      if (!e.wightRage) return;
+      g.player.gainEnergy(e.wightRage);
+      fxText(g, e.x, e.y - e.h - 50, tr('fx.wightRage'), '#ffd34a', 13, 0.9);
+    },
+  },
+
+  /* ---------------- Knochenwüste (Zerbrochene Reiche, v0.9.5) ---------------- */
+  // Sandkriecher – Sandsprung: gräbt sich ein (ein wandernder Hügel), bricht schräg nach oben hervor – trifft auch Springende
+  dunestalker: {
+    think(e, g, p, dist) {
+      if (dist < (e.reburrow ? 0 : 140) || dist > 540 || e.traitT > 0 || e.y < GROUND_Y || !e.onScreen(g) || e.wardT > 0) return false;   // im Bannkreis kein Eingraben
+      e.state = 'burrow'; e.t = 0.4; e.vx = 0;
+      Sfx.burrowSand();
+      return true;
+    },
+    state(e, g, dt, p, dist, dir) {
+      e.t -= dt;
+      if (e.state === 'burrow') {
+        e.vx = 0;
+        e.spawnAlpha = clamp(e.t / 0.4, 0, 1);
+        if (Math.random() < dt * 30) sandPuff(g, e.x);
+        if (e.t <= 0) { e.state = 'submerged'; e.t = SANDLEAP.travel; e.spawnAlpha = 0; }
+      } else if (e.state === 'submerged') {   // unter dem Sand: nur ein wandernder Hügel
+        e.vx = dir * e.pace * 1.35;
+        e.spawnAlpha = 0;
+        if (Math.random() < dt * 16) sandPuff(g, e.x);
+        if (dist < 18 || e.t <= 0) { e.state = 'erupt'; e.t = SANDLEAP.warn; e.vx = 0; Sfx.emerge(); }
+      } else if (e.state === 'erupt') {    // der Hügel wölbt sich, dann bricht er hervor
+        e.vx = 0;
+        e.spawnAlpha = clamp(1 - e.t / SANDLEAP.warn, 0, 0.35);
+        if (Math.random() < dt * 40) sandPuff(g, e.x, 2);
+        if (e.t <= 0) {
+          e.spawnAlpha = 1;
+          e.traitT = rand(5, 7);
+          e.emerged = true;
+          e.facing = dir;
+          e.hasToken = true;
+          e.state = 'attack'; e.t = 0.4; e.attackHit = false; e.lastRes = null; e.attackN++;
+          e.special = 'erupt';
+          e.vx = dir * 120; e.vy = -SANDLEAP.up;
+          fxBurst(g, e.x, GROUND_Y - 4, { n: 24, jx: 16, colors: ['#c8a070', '#a88050', '#e0c090', '#6a5030'], angle: -Math.PI / 2, spread: 1.2, speed: [100, 300], life: [0.3, 0.7], size: [1.5, 3.5], grav: 700 });
+          addShake(g, 3);
+        }
+      }
+    },
+    attackTick(e, g, p) {
+      if (e.special !== 'erupt') return false;
+      if (e.attackHit || p.dead) return true;
+      const box = { x: e.x - e.w / 2 - 8, y: e.y - e.h - SANDLEAP.reach, w: e.w + 16, h: e.h + SANDLEAP.reach };
+      if (aabb(box, p.hurtbox())) { e.attackHit = true; e.lastRes = damagePlayer(g, e.dmg, e.x, { attacker: e }); }
+      return true;
+    },
+    // verschärft: nach einem Fehlgriff gräbt er sich sofort wieder ein
+    attackEnd(e, g, res) {
+      if (!e.emerged) return;
+      e.emerged = false;
+      if (awake() && !e.reburrow && res !== 'hit' && res !== 'perfect') { e.reburrow = true; e.traitT = SHARP.reburrow; }
+      else e.reburrow = false;
+    },
+  },
+
+  // Sonnenlegionär – Blendschild: hebt den polierten Schild; wer ihm dabei zugewandt ist, wird geblendet (abwenden oder rollen)
+  sunlegion: {
+    think(e, g, p, dist, dir) {
+      if (e.traitT > 0 || dist < GLARE.reach[0] || dist > GLARE.reach[1] || !e.onScreen(g) || e.y < GROUND_Y || e.shieldBroken > 0 || p.dead || p.blindT > 0) return false;
+      e.state = 'glare'; e.t = GLARE.t; e.vx = 0; e.facing = dir;
+      e.traitT = rand(GLARE.cd[0], GLARE.cd[1]);
+      Sfx.glint();
+      return true;
+    },
+    state(e, g, dt, p, dist, dir) {
+      e.vx = 0;
+      e.t -= dt;
+      if (Math.random() < dt * 14) fxBurst(g, e.x + e.facing * e.w * 0.45, e.y - e.h * 0.6 + rand(-14, 14), { n: 1, colors: ['#ffffff', '#fff0b0', '#ffd34a'], spread: Math.PI * 2, speed: [20, 70], life: [0.15, 0.35], size: [1, 2], grav: 0, add: true, ground: false });
+      if (e.t > 0) return;
+      const faces = p.facing === (e.x >= p.x ? 1 : -1);
+      if (!p.dead && faces && !p.dodge && e.facing === dir && !(e.shieldBroken > 0)) blindPlayer(g, awake() ? GLARE.sharpBlind : GLARE.blind);
+      e.state = 'recover'; e.t = 0.35;
+    },
+  },
+
+  // Staubbeschwörer – Staubteufel: jeder dritte Zauber ruft einen Wirbelsturm, der auf den Barbaren zuwandert und ihn hochwirft
+  dustcaller: {
+    projectile(e, g, a) {
+      if (e.attackN % DEVIL.every) return;
+      a.dead = true;
+      spawnDevil(g, e, 0);
+      if (awake()) spawnDevil(g, e, DEVIL.gap);
+    },
+  },
+
+  // Knochenkoloss – Zusammensetzen: gefällt zerfällt er zu einem Knochenhaufen und setzt sich mit halbem Leben wieder
+  // zusammen – außer man tritt den Schädel weg oder trifft ihn mit einem Erdspalter (im Bannkreis zerfällt er endgültig)
+  bonecolossus: {
+    undying(e, g) {
+      if (e.state === 'bones' || e.ghost || e.duelist) return false;
+      if ((e.rebuilt || 0) >= (awake() ? BONES.sharpMax : BONES.max)) return false;
+      e.hp = 1; e.hpShowT = 0;
+      e.state = 'bones'; e.t = awake() ? BONES.sharpT : BONES.t;
+      e.stunned = false; e.special = null; e.hasToken = false; e.attackHit = false; e.bleed = null; e.hex = null;
+      e.vx = 0; e.kbVx = 0; e.poiseT = 0;
+      fxText(g, e.x, e.y - 60, tr('fx.collapsed'), '#e8e0c8', 15, 1.0);
+      fxBurst(g, e.x, e.y - e.h / 2, { n: 30, jx: e.w / 2, jy: e.h / 2, colors: ['#e8e0c8', '#b8ac90', '#7a705c'], angle: -Math.PI / 2, spread: 1.6, speed: [40, 200], life: [0.4, 0.8], size: [1.5, 3], grav: 800 });
+      Sfx.bones();
+      return true;
+    },
+    // als Haufen prallen Hiebe, Wirbel und Fluchbruch ab – nur Tritt und Erdspalter treffen den Schädel
+    deflect(e, g, kind) { return e.state === 'bones' && kind !== 'kick' && kind !== 'smash' && kind !== 'burst' && kind !== 'prop' && kind !== 'bolt' ? 'fx.bonePile' : null; },
+    onHit(e, g, kind) { if (e.state === 'bones' && kind === 'kick') fxText(g, e.x, e.y - 70, tr('fx.skullKicked'), '#ffd34a', 15, 1.0); },
+    state(e, g, dt) {
+      e.vx = 0; e.kbVx = 0;
+      e.t -= dt;
+      if (e.t < 0.8 && Math.random() < dt * 20) fxBurst(g, e.x + rand(-16, 16), GROUND_Y - 6, { n: 1, colors: ['#e8e0c8', '#b8ac90'], angle: -Math.PI / 2, spread: 0.8, speed: [30, 90], life: [0.2, 0.4], size: [1, 2], grav: 500 });
+      if (e.t > 0) return;
+      if (e.wardT > 0) { e.hp = 0; killEnemy(g, e); return; }   // im Bannkreis bleibt er liegen
+      e.rebuilt = (e.rebuilt || 0) + 1;
+      e.hp = Math.max(1, Math.round(e.maxHp * BONES.hp)); e.hpShowT = 2.5;
+      e.state = 'recover'; e.t = 0.6;
+      fxText(g, e.x, e.y - e.h - 30, tr('fx.reassembled'), '#e8e0c8', 15, 1.0);
+      Sfx.bones();
+    },
+  },
 };
+// Zustände der fliegenden Harpyie
+const HARPY_AIR = { rise: true, soar: true, dive: true, swoop: true };
+// Sturz ansetzen: Ziel ist der Barbar (etwas vorausberechnet)
+function harpyDive(e, g, p, warn) {
+  e.state = 'dive'; e.t = warn; e.vx = 0;
+  e.diveX = clamp(p.x + p.vx * 0.3, Arena.l + 30, Arena.r - 30);
+  Sfx.screech();
+}
+// Sandwolke am Boden (Sandkriecher, Dünenschlund)
+const sandPuff = (g, x, n = 1) => fxBurst(g, x, GROUND_Y, { n, jx: 10, colors: ['#c8a070', '#a88050', '#e0c090'], angle: -Math.PI / 2, spread: 1.4, speed: [30, 120], life: [0.25, 0.55], grav: 300 });

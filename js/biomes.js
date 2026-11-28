@@ -144,6 +144,39 @@ const BIOMES = [
     ],
     fog: { color: '#a05a4a', alpha: 1.2 },
   },
+  // ---- v0.9.5 ----
+  {
+    id: 'pass',
+    roster: { lunger: 'harpy', guard: 'frostwarden', ranged: 'rimeshaman', heavy: 'frostogre' },
+    light: {
+      kind: 'windbrazier', y: 126, r: 220,
+      stops: [[0, '#ffb06a', 0.22], [0.42, '#e07a3a', 0.08], [1, '#7a5a8a', 0]],
+      spark: { y: 118, colors: ['#ffd8a8', '#ffb06a'], rate: 5 },
+    },
+    embers: [
+      // Schneetreiben, schräg im Wind
+      { every: 0.03, at: 'top', o: { colors: ['#ffffff', '#e4f0ff', '#c8dcf0'], angle: Math.PI / 2 - 0.55, spread: 0.25, speed: [90, 150], life: [2.5, 3.6], size: [0.9, 1.8], grav: 0, drag: 0, ground: false } },
+      // Pulverschnee-Böen am Boden
+      { every: 0.12, at: 'ground', o: { colors: ['#f0f6ff', '#d8e6f4', '#ffffff'], angle: -Math.PI / 2 + 0.9, spread: 0.5, speed: [40, 110], life: [0.6, 1.2], size: [1, 2.2], grav: 40, drag: 0.5, ground: false } },
+    ],
+    fog: { color: '#b8cce0', alpha: 1.3 },
+  },
+  {
+    id: 'desert',
+    roster: { lunger: 'dunestalker', guard: 'sunlegion', ranged: 'dustcaller', heavy: 'bonecolossus' },
+    light: {
+      kind: 'obelisk', y: 112, r: 230,
+      stops: [[0, '#ff6a3a', 0.24], [0.4, '#d0401e', 0.09], [1, '#8a2a14', 0]],
+      spark: { y: 104, colors: ['#ffb07a', '#ff6a3a'], rate: 4 },
+    },
+    embers: [
+      // waagrecht treibender Sand
+      { every: 0.035, at: 'air', o: { colors: ['#c8a070', '#a88050', '#e0c090'], angle: 0.08, spread: 0.12, speed: [160, 240], life: [1.6, 2.6], size: [0.8, 1.5], grav: 0, drag: 0, ground: false } },
+      // Hitzeflimmern über dem Boden
+      { every: 0.1, at: 'ground', o: { colors: ['#ffe0b0', '#f0c890', '#fff0d0'], angle: -Math.PI / 2, spread: 0.3, speed: [6, 18], life: [1.2, 2.2], size: [1.2, 2.4], grav: -4, drag: 0.3, add: true, ground: false } },
+    ],
+    fog: { color: '#c09a6a', alpha: 1.0 },
+  },
   {
     id: 'hell', from: 21,
     roster: { lunger: 'imp', guard: 'hellknight', ranged: 'pyromancer', heavy: 'demon' },

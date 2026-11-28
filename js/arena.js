@@ -12,6 +12,8 @@
      pyre      – Scheiterhaufen (Pestdorf): brennt dauerhaft, Hineingetretene fangen Feuer, daneben brennt Fäulnis aus
      tidepool  – Gezeitentümpel (Wrackküste): löscht Brand und Asche, Hineingetretene rutschen aus, Blitze treffen jeden darin
      catapult  – Verwaistes Katapult (Feld der Gefallenen): ein Tritt löst den Wurfarm, der Brocken trifft alle am Einschlag
+     ice       – Eisfläche (Frostpass): alle rutschen, Hineingetretene schlittern bis zur Wand oder zum nächsten Objekt
+     bones     – Knochenhügel (Knochenwüste): ein Tritt schleudert einen Fächer aus Knochensplittern in Blickrichtung
    In der Hölle kommen zur Lavaspalte Objekte der früheren Reiche. Nie in Bosswellen.
    Stufenwerte in NG_PLUS[n].waves: props, propsHurt, propsFoes (js/config.js).
    Ein Kill durch ein Objekt ist ein Umgebungs-Kill (killEnemy(g, e, 'prop'), +50 % Punkte).
@@ -33,7 +35,10 @@
    pyre: w = Breite, burn = Brand am Barbaren (s, dps), cleanse = so nah brennt die Fäulnis aus (px)
    tidepool: w = Breite, slip = so lange liegen Hineingetretene (s), foe/elite = Schaden eines Blitzes im Tümpel
    catapult: w = Breite, range = Wurfweite (px), warn = Warnband am Einschlag (s), r = halbe Breite des Einschlags,
-             dmg = Grundschaden am Barbaren, stun = Betäubung Überlebender (s) */
+             dmg = Grundschaden am Barbaren, stun = Betäubung Überlebender (s)
+   ice: w = Breite, foe/elite = Aufprall Hineingetretener an Wand oder Objekt, ash = so viel langsamer glimmen Aschehäufchen darauf
+   bones: w = Breite, kicks = Tritte, bis er verbraucht ist, n = Splitter je Tritt, range = Reichweite (px), speed = Flugtempo
+   snowball: Aufprall der von der Schneewalze (Frostoger) Mitgerissenen */
 const PROP = {
   from: 3, near: 300, gap: 250, edge: 120, fling: 90, score: 1.5, label: 3,
   column: { kicks: 2, fall: 0.6, len: 160, foe: 1, elite: 0.6, dmg: 18, stun: 1.2, rubble: 3 },
@@ -45,11 +50,14 @@ const PROP = {
   pyre: { w: 60, foe: 0.35, elite: 0.2, burn: [2.5, 4], cleanse: 80 },
   tidepool: { w: 100, slip: 1, foe: 0.5, elite: 0.3 },
   catapult: { w: 56, range: 420, warn: 0.8, r: 70, foe: 0.9, elite: 0.55, dmg: 20, stun: 1.0 },
+  ice: { w: 140, foe: 0.45, elite: 0.28, ash: 0.5 },
+  bones: { w: 50, kicks: 2, n: 5, range: 260, speed: 720, foe: 0.4, elite: 0.22 },
+  snowball: { foe: 0.4, elite: 0.25 },
 };
-const PROP_REALM = { ruins: 'column', forest: 'thorns', swamp: 'quicksand', cave: 'keg', graveyard: 'bell', blight: 'pyre', shore: 'tidepool', field: 'catapult', hell: 'fissure' };
-const PROP_IDS = ['column', 'thorns', 'quicksand', 'keg', 'bell', 'pyre', 'tidepool', 'catapult', 'fissure'];
+const PROP_REALM = { ruins: 'column', forest: 'thorns', swamp: 'quicksand', cave: 'keg', graveyard: 'bell', blight: 'pyre', shore: 'tidepool', field: 'catapult', pass: 'ice', desert: 'bones', hell: 'fissure' };
+const PROP_IDS = ['column', 'thorns', 'quicksand', 'keg', 'bell', 'pyre', 'tidepool', 'catapult', 'ice', 'bones', 'fissure'];
 // Breite am Boden (für Abstände, Portale und Kontakt)
-const propW = (o) => ({ column: 32, thorns: PROP.thorns.w, quicksand: PROP.quicksand.w, keg: 30, bell: PROP.bell.w, pyre: PROP.pyre.w, tidepool: PROP.tidepool.w, catapult: PROP.catapult.w, fissure: PROP.fissure.w }[o.id]);
+const propW = (o) => ({ column: 32, thorns: PROP.thorns.w, quicksand: PROP.quicksand.w, keg: 30, bell: PROP.bell.w, pyre: PROP.pyre.w, tidepool: PROP.tidepool.w, catapult: PROP.catapult.w, ice: PROP.ice.w, bones: PROP.bones.w, fissure: PROP.fissure.w }[o.id]);
 
 // ?prop=keg bzw. ?prop=column,thorns: diese Objekte in jeder Welle, auch außerhalb ihres Reichs (zählt nicht für Rekorde)
 const START_PROP = (() => {
@@ -94,6 +102,7 @@ function newProp(id, x) {
   if (id === 'fissure') Object.assign(o, { cd: rand(2, PROP.fissure.every[0]), warn: 0, open: 0, hit: null });
   if (id === 'bell') Object.assign(o, { rings: 0, ringT: 0 });
   if (id === 'catapult') Object.assign(o, { fired: false, arm: 0, dir: 1 });
+  if (id === 'bones') Object.assign(o, { kicks: 0, cd: 0 });
   return o;
 }
 
@@ -168,6 +177,10 @@ function propKick(g, box, dir, a) {
     } else if (o.id === 'catapult' && !o.fired) {
       a.props.add(o);
       catapultFire(g, o, dir);
+    } else if (o.id === 'bones' && !(o.cd > 0)) {
+      a.props.add(o);
+      if (a.cfg && a.cfg.drill) bonesScatter(g, o);   // der Reißwirbel bohrt hindurch: er zerstiebt ohne Splitter
+      else bonesKick(g, o, dir);
     }
   }
 }
@@ -182,6 +195,7 @@ function propSmash(g, p, rad, dir0 = 0) {
     else if (o.id === 'keg' && o.state !== 'roll') kegRoll(g, o, dir);
     else if (o.id === 'bell' && !(o.ringT > 0)) bellRing(g, o);
     else if (o.id === 'catapult' && !o.fired) catapultFire(g, o, dir);
+    else if (o.id === 'bones') { if (dir0) bonesKick(g, o, dir0); bonesScatter(g, o); }   // Raubvogelsturz: der Fächer fliegt nach vorn
   }
 }
 
@@ -224,6 +238,7 @@ function propRift(g, h, from) {
     else if (o.id === 'keg' && o.state !== 'roll') kegRoll(g, o, dir);
     else if (o.id === 'bell' && !(o.ringT > 0)) bellRing(g, o);
     else if (o.id === 'catapult' && !o.fired) catapultFire(g, o, dir);
+    else if (o.id === 'bones') bonesScatter(g, o);
   }
 }
 
@@ -252,6 +267,73 @@ function boulderImpact(g, h) {
   Sfx.propCrash();
 }
 
+/* ---------- Knochenhügel (Knochenwüste) ---------- */
+// Tritt: ein Fächer aus Knochensplittern fliegt in Blickrichtung und trifft jeden Gegner darin (Kill „DURCHBOHRT“)
+function bonesKick(g, o, dir) {
+  const B = PROP.bones;
+  o.kicks++; o.cd = 0.35;
+  g.hazards.push({ kind: 'splinters', x: o.x, dir, t: 0, front: 0, hit: new Set(), n: B.n });
+  fxBurst(g, o.x, GROUND_Y - 14, { n: 14, jx: 14, colors: ['#e8e0c8', '#b8ac90', '#7a705c'], angle: dir > 0 ? -0.3 : Math.PI + 0.3, spread: 0.7, speed: [120, 320], life: [0.25, 0.5], size: [1, 2.4], grav: 600 });
+  addShake(g, 3);
+  Sfx.bonesKick();
+  if (o.kicks >= B.kicks) bonesScatter(g, o);
+}
+// verbraucht oder vom Erdspalter verstreut: zerfällt ohne Splitter
+function bonesScatter(g, o) {
+  if (o.dead) return;
+  o.dead = true;
+  if (o.meal) o.meal.dead = true;
+  fxBurst(g, o.x, GROUND_Y - 10, { n: 26, jx: 20, colors: ['#e8e0c8', '#b8ac90', '#7a705c', '#4a4234'], angle: -Math.PI / 2, spread: 2, speed: [60, 220], life: [0.4, 0.8], size: [1.5, 3], grav: 700 });
+  Sfx.bones();
+}
+// je Schritt (js/traits.js updateHazards): die Splitterfront fliegt bis zur Reichweite
+function updateSplinters(g, h, dt) {
+  const B = PROP.bones;
+  const from = h.front;
+  h.front = Math.min(B.range, h.front + B.speed * dt);
+  const a = h.x + h.dir * from, b = h.x + h.dir * h.front, lo = Math.min(a, b), hi = Math.max(a, b);
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || e.duelist || h.hit.has(e) || e.y < GROUND_Y - 90) continue;
+    if (e.x + e.w / 2 < lo || e.x - e.w / 2 > hi) continue;
+    h.hit.add(e);
+    propHit(g, e, 'bones', 160, h.dir, 0.45);
+    fxBurst(g, e.x, e.y - e.h * 0.5, { n: 6, jx: e.w / 3, jy: e.h / 4, colors: e.T.blood, angle: h.dir > 0 ? 0 : Math.PI, spread: 1, speed: [60, 200], life: [0.2, 0.4], grav: 700 });
+  }
+  if (h.front >= B.range) h.dead = true;
+}
+
+/* ---------- Eisfläche (Frostpass) ---------- */
+// ein festes Objekt bei x (Aufprall schlitternder Gegner, Schneewalze des Frostogers)
+const solidPropAt = (g, x, r) => g.props.find((o) => !o.dead && Math.abs(o.x - x) < propW(o) / 2 + r
+  && ((o.id === 'column' && o.state === 'stand') || o.id === 'keg' || o.id === 'bell' || o.id === 'catapult' || o.id === 'bones'));
+// taut: aus der Eisfläche wird ein Gezeitentümpel
+function iceThaw(g, o) {
+  o.id = 'tidepool';
+  fxBurst(g, o.x, GROUND_Y - 6, { n: 22, jx: PROP.ice.w * 0.4, colors: ['#e8f6ff', '#a8d8f0', '#ffffff'], angle: -Math.PI / 2, spread: 0.8, speed: [30, 90], life: [0.6, 1.2], size: [1.5, 3], grav: -30, drag: 1, ground: false });
+  fxText(g, o.x, GROUND_Y - 70, tr('fx.iceThawed'), '#a8d8ff', 13, 0.9);
+  Sfx.splash();
+}
+// Schlittern Hineingetretener: an der Arenawand oder einem festen Objekt zerschellen sie (Umgebungs-Kill „ZERSCHELLT“)
+function updateIceSlides(g) {
+  for (const e of g.enemies) {
+    const S = e.iceSlide;
+    if (!S || e.dead) continue;
+    const dir = Math.sign(e.kbVx) || S.dir;
+    const wall = e.x <= Arena.l + 21 || e.x >= Arena.r - 21;
+    const prop = !wall && solidPropAt(g, e.x + dir * e.w / 2, 4);
+    if (wall || prop) {
+      e.iceSlide = null; e.kbVx = 0;
+      fxBurst(g, e.x + dir * e.w / 2, e.y - e.h * 0.5, { n: 18, jx: 6, jy: e.h / 3, colors: ['#ffffff', '#c8ecff', '#7ac0f0', ...e.T.blood], angle: dir > 0 ? Math.PI : 0, spread: 1.4, speed: [80, 260], life: [0.25, 0.5], size: [1.5, 3], grav: 600 });
+      addShake(g, 5);
+      Sfx.iceBreak();
+      if (!propHit(g, e, 'ice', 0, -dir, 0.6)) e.stun(0.8);
+      if (prop && prop.id === 'column') columnKicked(g, prop, dir);
+      else if (prop && prop.id === 'keg' && prop.state !== 'roll') kegRoll(g, prop, dir);
+      else if (prop && prop.id === 'bell' && !(prop.ringT > 0)) bellRing(g, prop);
+    } else if (Math.abs(e.kbVx) < 40) e.iceSlide = null;
+  }
+}
+
 // steht x in einem Gezeitentümpel? (Blitze treffen jeden darin, js/traits.js)
 const inTidepool = (g, x) => !!g.props && g.props.some((o) => !o.dead && o.id === 'tidepool' && Math.abs(x - o.x) < PROP.tidepool.w / 2);
 
@@ -259,6 +341,7 @@ const inTidepool = (g, x) => !!g.props && g.props.some((o) => !o.dead && o.id ==
 // 'chain' (Explosion eines Fasses: kurze Lunte) oder 'world' (Barbar, Blitz, Zwischenfälle)
 function propFire(g, x, r, by) {
   if (!g.props || !g.props.length || (by === 'foe' && !propFoes(g))) return;
+  for (const o of g.props) if (!o.dead && o.id === 'ice' && Math.abs(o.x - x) < r + PROP.ice.w / 2) iceThaw(g, o);   // Feuer taut die Eisfläche
   for (const o of g.props) {
     if (o.dead || o.id !== 'keg' || o.fuse > 0 || Math.abs(o.x - x) > r + 14) continue;
     kegLight(g, o, by === 'chain' ? PROP.keg.chain : PROP.keg.fuse);
@@ -272,7 +355,7 @@ function propAvoid(g, e, vx) {
   if (!vx || !g.props.length || e.hasToken || e.bounty || e.duelist || (e.T.role !== 'ranged' && e.T.role !== 'guard')) return vx;
   const dir = Math.sign(vx), ahead = e.x + dir * (e.w / 2 + 12);
   for (const o of g.props) {
-    if (o.dead || !(o.id === 'quicksand' || o.id === 'thorns' || o.id === 'pyre' || o.id === 'tidepool' || (o.id === 'fissure' && (o.warn > 0 || o.open > 0)))) continue;
+    if (o.dead || !(o.id === 'quicksand' || o.id === 'thorns' || o.id === 'pyre' || o.id === 'tidepool' || o.id === 'ice' || (o.id === 'fissure' && (o.warn > 0 || o.open > 0)))) continue;
     const hw = propW(o) / 2;
     if (Math.abs(e.x - o.x) < hw) continue;                       // steht schon drin: hinaus darf er
     if (Math.sign(o.x - e.x) === dir && Math.abs(ahead - o.x) < hw) return 0;
@@ -443,10 +526,32 @@ function updateProps(g, dt) {
         if (o.fired) o.arm = Math.min(1, o.arm + dt * 6);
         else updateCatapult(g, o);
         break;
+      case 'ice': {         // Eisfläche: alle rutschen, Hineingetretene schlittern weit; Asche glimmt langsamer
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e.y < GROUND_Y - 4 || !over(e.x, e.w * 0.3)) continue;
+          e.iceT = 0.12;
+          if (Math.abs(e.kbVx) > PROP.fling && !e.iceSlide && !(e.propCd > 0)) {
+            e.iceSlide = { dir: Math.sign(e.kbVx) };
+            e.propCd = 0.6;
+            if (e.state !== 'stagger') e.stagger(0.6);
+            fxText(g, e.x, e.y - e.h - 30, tr('fx.sliding'), '#c8ecff', 14, 0.9);
+          }
+          if (Math.abs(e.kbVx) > 60 && Math.random() < dt * 20) fxBurst(g, e.x, GROUND_Y - 2, { n: 1, jx: 6, colors: ['#ffffff', '#c8ecff'], angle: -Math.PI / 2, spread: 1.2, speed: [20, 80], life: [0.2, 0.4], grav: 300 });
+        }
+        if (!p.dead && p.onGround && over(p.x, p.w * 0.3)) p.iceT = 0.12;
+        for (const a of g.ashes) if (!a.dead && a.rise && Math.abs(a.x - o.x) < hw) a.t -= dt * PROP.ice.ash;   // glimmt doppelt so lange
+        break;
+      }
+      case 'bones':         // Knochenhügel: der erwachte Ghul frisst daran wie an Überresten (js/traits.js)
+        if (o.cd > 0) o.cd -= dt;
+        if (o.meal && o.meal.dead) bonesScatter(g, o);
+        else if (!o.meal) { o.meal = { x: o.x, type: 'bonecolossus', t: 0, rise: false, life: 1e9, mound: true }; g.ashes.push(o.meal); }
+        break;
     }
   }
+  updateIceSlides(g);
   // Feuerquellen zünden Fässer: Feuersäule, Glutkrater, Glutspur, Blitz, Lavaflut
-  if (g.props.some((o) => o.id === 'keg' && !o.dead && !(o.fuse > 0))) {
+  if (g.props.some((o) => !o.dead && ((o.id === 'keg' && !(o.fuse > 0)) || o.id === 'ice'))) {
     for (const h of g.hazards) {
       if (h.kind === 'pillar' && h.lit) propFire(g, h.x, HAZARD.pillar.w / 2, h.src ? 'foe' : 'world');
       else if (h.kind === 'crater') propFire(g, h.x, CRATER.w / 2, 'world');

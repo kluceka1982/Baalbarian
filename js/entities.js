@@ -86,6 +86,9 @@ class Player {
     this.slowT = 0;            // Netz der Riesenspinne: langsamer, keine Rolle
     this.dot = null;           // Gift oder Brand: { kind, t, dps, acc, shown }
     this.blight = null;        // Fäulnis (Pestdorf): { t, acc, shown, src } – neben Gift und Brand, halbiert die Heilung
+    this.frost = null;         // Frost (Frostpass, v0.9.5): { n, t, frozenT } – Stapel bis FROST.max, beim letzten eingefroren
+    this.blindT = 0;           // Blendung (Sonnenlegionär): enger Sichtkreis
+    this.iceT = 0;             // auf Eis (Eisfläche, Raureif): rutscht nach, längerer Bremsweg
     this.grip = null;          // Würgegriff des Seepockenhünen: { t, by, acc, shown, mash } (updateGrip in js/traits.js)
     this.shade = null;         // Schattenfluch des Schattens von Vesh'kar: { n, t, pop } (shadeMark in js/shadow.js)
     this.rageLv = 0;           // Raserei (Rhazka): zuletzt angezeigte Stufe
@@ -238,6 +241,9 @@ class Player {
     if (this.holdCd > 0) this.holdCd -= dt;   // Festhalten (Grube, Geisterhand): Schutz vor dem nächsten
     if (!this.dead) this.updateDot(dt, g);
     if (!this.dead) this.updateBlight(dt, g);
+    if (!this.dead) updateFrost(g, this, dt);
+    this.blindT = Math.max(0, this.blindT - dt);
+    this.iceT = Math.max(0, this.iceT - dt);
     // Trollblut: nach 3 s ohne Treffer langsame Heilung, in ganzen Punkten (eine Zahl je 5 Leben)
     if (this.mods.regen > 0 && !this.dead && this.calmT >= 3 && this.hp < this.maxHp) {
       this.regenAcc += this.mods.regen * healMul(this) * dt;   // Fäulnis: halbe Heilung
@@ -256,7 +262,7 @@ class Player {
     else this.hpLag = this.hp;
     // regeneriert ständig – nur während der Rolle nicht, damit volle Ausdauer genau 4 Rollen am Stück trägt
     // in der Luft kein Nachladen (Dauerspringen kostet), im Bosskampf schon
-    if (!this.dead && !this.dodge && (this.onGround || (g && g.boss))) this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.regen * this.mods.staminaRegen * dt);
+    if (!this.dead && !this.dodge && (this.onGround || (g && g.boss))) this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.regen * this.mods.staminaRegen * frostRegen(this) * dt);
     if (this.staminaLag > this.stamina) this.staminaLag = Math.max(this.stamina, this.staminaLag - 60 * dt);
     else this.staminaLag = this.stamina;
 
@@ -279,6 +285,13 @@ class Player {
     if (this.grip) {
       updateGrip(g, this, dt);
       if (this.grip) { if (Controls.pressed('potion')) this.drinkPotion(g); this.vx = 0; this.physics(dt, g); return; }
+    }
+    // eingefroren (Frost): keine Bewegung, keine Eingaben – ein Treffer sprengt das Eis
+    if (this.frost && this.frost.frozenT > 0) {
+      this.vx = 0; this.blocking = false; this.crouching = false; this.buffer = null;
+      this.attack = null; this.dodge = null;
+      this.physics(dt, g);
+      return;
     }
 
     // --- Spezialattacke ---
@@ -344,13 +357,15 @@ class Player {
       else if (this.whirl) speed *= this.whirl.cfg.move;   // Klingensturm: volles Tempo, Schlachtmühle: steht
       else if (this.blocking) speed *= PLAYER.blockSpeed;
       else if (this.crouching) speed *= PLAYER.crouchSpeed;
-      this.vx = move * speed;
+      // auf Eis: der Barbar rutscht nach (doppelter Bremsweg), am Boden außerhalb von Hieb und Wirbel
+      if (this.iceT > 0 && this.onGround && !this.attack && !this.whirl) this.vx = lerp(this.vx, move * speed, 1 - Math.exp(-ICE.grip * dt));
+      else this.vx = move * speed;
       // Reißwirbel (Rhazka): bohrt sich in der Blickrichtung vom Start durch die Arena, bis er abprallt
       const w = this.whirl;
       // im Treibsand und im Bodennetz der Spinnenkönigin halbe Strecke
       if (w && w.cfg.drill) {
         const web = g && g.hazards.some((h) => h.kind === 'webzone' && Math.abs(this.x - h.x) < 56);
-        this.vx = w.stop ? 0 : w.dir * w.speed * (this.mireT > 0 ? this.mireK : 1) * (web ? 0.5 : 1);
+        this.vx = w.stop ? 0 : w.dir * w.speed * (this.mireT > 0 ? this.mireK : 1) * (web ? 0.5 : 1) * (this.iceT > 0 ? ICE.drill : 1);
       }
       // Drehen nur im Trefferfenster gesperrt – in Ausholen und Erholphase reagiert die Richtungstaste sofort,
       // damit auch beim Angriffsspam (Puffer startet den nächsten Hieb im selben Frame) ein Seitenwechsel klappt
@@ -405,11 +420,13 @@ class Player {
     const sm = this.smash;
     if (!(sm && sm.phase === 'hang')) this.vy += PLAYER.gravity * dt;   // im Schweben hält er inne
     const x0 = this.x;
-    this.x += (this.vx + this.kbVx) * dt;
+    // Wind (Sandsturm, Schneesturm): schiebt den Barbaren am Boden, außerhalb seines Wirbels
+    const wind = this.onGround && !this.whirl ? windVx(g) : 0;
+    this.x += (this.vx + this.kbVx + wind) * dt;
     this.y += this.vy * dt;
     // Barrikade des Pestbüttels: am Boden eine Wand – darüber springen oder sie zertreten
     if (g && g.hazards.length && this.y > GROUND_Y - WALL.h) this.x = barrierStop(g, x0, this.x, this.w / 2);
-    this.kbVx *= Math.max(0, 1 - 9 * dt);
+    this.kbVx *= Math.max(0, 1 - (this.iceT > 0 ? 4.5 : 9) * dt);   // auf Eis längerer Bremsweg
     if (this.y >= GROUND_Y) {
       this.y = GROUND_Y; this.vy = 0; this.onGround = true;
       // Landung aus dem Doppelsprung (ohne Erdspalter, nicht im Bosskampf): kurz gebunden
@@ -531,7 +548,8 @@ class Player {
     const d = this.dodge;
     d.t += dt;
     const q = Math.min(1, d.t / DODGE.dur);
-    this.vx = d.dir * DODGE.speed * lerp(1.15, 0.55, q) * (this.mireT > 0 && this.mireK <= PROP.quicksand.slow ? PROP.quicksand.roll : 1);   // im Treibsand kürzer
+    this.vx = d.dir * DODGE.speed * lerp(1.15, 0.55, q) * (this.mireT > 0 && this.mireK <= PROP.quicksand.slow ? PROP.quicksand.roll : 1)   // im Treibsand kürzer
+      * (this.iceT > 0 ? ICE.roll : 1);                                                                                                   // auf Eis weiter
     // Nachbilder: letzte Positionen samt Rollfortschritt
     d.ghostT -= dt;
     if (d.ghostT <= 0) {
@@ -900,15 +918,18 @@ class Enemy {
     // Arena-Objekte: Schützen und Wächter meiden Treibsand, Hecke und Lavaspalte (js/arena.js)
     if (this.state === 'move') this.vx = propAvoid(g, this, this.vx);
 
-    // Physik
-    this.vy += 1900 * dt;
+    // Physik – Flieger (Gipfelharpyie) steuern ihre Höhe selbst (js/traits.js)
+    if (!this.fly) this.vy += 1900 * dt;
     // Treibsand und Bannkreis verrechnet – im Bannkreis nie langsamer als dessen eigener Faktor (≥ WARD.slow)
     let slowK = (this.mireT > 0 ? this.mireK : 1) * (this.wardT > 0 ? this.wardK : 1);
     if (this.wardT > 0) slowK = Math.max(slowK, Math.min(this.wardK, WARD.slow));
     const x0 = this.x;
-    this.x += (this.vx * slowK + this.kbVx) * dt;
+    // Wind (Sandsturm, Schneesturm): schiebt alle am Boden, Schwergewichte weniger
+    const wind = this.y >= GROUND_Y - 1 && !this.ghost ? windVx(g) * this.T.kbResist * 0.7 : 0;
+    this.x += (this.vx * slowK + this.kbVx + wind) * dt;
     this.y += this.vy * dt;
-    this.kbVx *= Math.max(0, 1 - 8 * dt);
+    this.iceT = Math.max(0, (this.iceT || 0) - dt);
+    this.kbVx *= Math.max(0, 1 - (this.iceT > 0 ? 1.6 : 8) * dt);   // auf Eis schlittert er weit
     if (this.y >= GROUND_Y) { this.y = GROUND_Y; this.vy = 0; }
     // Barrikaden des Pestbüttels: am Boden kommt niemand durch (ein Sprung darüber schon)
     if (g.hazards.length && this.y > GROUND_Y - WALL.h && !this.incorporeal) this.x = barrierStop(g, x0, this.x, this.w / 2);
