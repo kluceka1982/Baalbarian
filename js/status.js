@@ -69,7 +69,7 @@ const STATUS_STATS = [
   { col: 1, group: 'art', stats: [
     { id: 'hexBurst', fmt: 'int', only: (S) => heroPerk(S.hero, 'curse'), val: (S) => Math.round(HEX.dmg * S.m.slashDmg * statusOut(S)) },
     { id: 'bleed', fmt: 'dec1s', only: (S) => heroPerk(S.hero, 'bleed'), val: () => BLEED.dps },
-    { id: 'rage', fmt: 'pct', only: (S) => heroPerk(S.hero, 'rage'), val: () => RAGE.max },
+    { id: 'rage', fmt: 'pct', only: (S) => heroPerk(S.hero, 'rage'), val: (S) => (S.m.stacks.r_hunt ? KIN.hunt.rage : RAGE.max) },
   ] },
   { col: 1, group: 'heal', stats: [
     { id: 'potion', fmt: 'pct', val: (S) => POTION.heal + S.m.potionHeal },

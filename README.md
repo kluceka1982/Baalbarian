@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.16**
+Aktuelle Version: **v0.7.17**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -488,6 +488,23 @@ Nach jedem Boss stehen stattdessen **seltene Segen** zur Wahl, jeder nur einmal 
 | Henkersstreich | Gegner unter 15 % Leben sterben durch jeden Treffer |
 | Glutkrater | der Erdspalter hinterlässt 3 s lang brennenden Boden (8 Schaden pro Sekunde an Gegnern darin) |
 
+Dazu hat jeder Barbar drei eigene **Barbaren-Segen** – selten, einmal pro Lauf und nur für ihn. Nach jedem Boss ist einer davon unter den drei Karten, solange noch einer übrig ist; die Karte trägt Namen, Waffensymbol und Farbe des Barbaren. Auch die Verbotene Reliquie zeigt sie.
+
+| Barbar | Segen | Wirkung |
+|---|---|---|
+| Korvan | Fechtmeister | nach einer treffenden Riposte ist der nächste Hieb sofort ein Ausfallstich |
+| Korvan | Durchstoß | der Ausfallstich lässt bluten (2 s) und taumeln |
+| Korvan | Sturmschritt | jeder Treffer des Klingensturms macht die Sturzklinge 0,5 s früher bereit |
+| Grakhul | Nachbeben | der Endschlag der Schlachtmühle schickt die Schockwelle des Erdrisses aus; wen der Endschlag traf, den trifft sie nicht noch einmal |
+| Grakhul | Unaufhaltsam | Eiserner Wille dämpft 50 % statt 30 % und gibt je durchgestandenem Treffer 15 Wut |
+| Grakhul | Henkersaxt | Schildspalter schon beim ersten Hieb; Hiebe auf taumelnde und betäubte Gegner ×1,5 |
+| Vesh’kar | Seuchenfluch | ein Fluchbruch setzt je ein Mal auf alle Gegner in 120 px; ein so ausgelöster Bruch springt nicht weiter |
+| Vesh’kar | Blutmahl | jeder Fluchbruch heilt 3 Leben, auch am Boss |
+| Vesh’kar | Bannmeister | der Bannkreis liegt 6 s statt 3 s und setzt alle 1,5 s ein Mal auf alle darin |
+| Rhazka | Tiefe Wunden | Blutung stapelt bis dreifach (bis 9 Schaden pro Sekunde), auch am Boss |
+| Rhazka | Blutwitterung | stirbt ein blutender Gegner, springt die Blutung auf alle in 100 px über, +5 Wut |
+| Rhazka | Hetzjagd | tötet der Raubvogelsturz den Aufgespießten, ist er sofort wieder bereit; Raserei bis +30 % |
+
 Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
 ## Gold & Händler
@@ -587,6 +604,16 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.7.17 – Rites of Blood: Das Blut der Vier
+
+Die seltenen Segen waren für alle Barbaren dieselben. Jetzt hat jeder drei eigene, die seine Eigenheit, seinen Wirbel oder seinen Erdspalter verändern.
+- **Korvan:** *Fechtmeister* (Riposte führt sofort zum Ausfallstich), *Durchstoß* (der Ausfallstich lässt bluten und taumeln), *Sturmschritt* (Klingensturm lädt die Sturzklinge).
+- **Grakhul:** *Nachbeben* (der Endschlag schickt eine Schockwelle aus), *Unaufhaltsam* (stärkerer Eiserner Wille, Wut je Treffer), *Henkersaxt* (Schildspalter beim ersten Hieb, mehr Schaden auf Taumelnde).
+- **Vesh’kar:** *Seuchenfluch* (der Fluchbruch zeichnet die Umstehenden), *Blutmahl* (Heilung je Fluchbruch), *Bannmeister* (längerer Bannkreis, der Male setzt).
+- **Rhazka:** *Tiefe Wunden* (Blutung stapelt dreifach), *Blutwitterung* (die Blutung springt beim Tod über), *Hetzjagd* (der Raubvogelsturz lädt sich beim Kill neu, Raserei bis +30 %).
+- **Angebot:** Nach jedem Boss ist ein Segen des gespielten Barbaren unter den drei Karten, solange noch einer übrig ist. Die Karte trägt seinen Namen, sein Waffensymbol und seine Farbe.
+- In New Game+ gehen die seltenen Segen damit nicht mehr so früh aus.
 
 ### v0.7.16 – Rites of Blood: Zwölf neue Gaben
 
@@ -1087,7 +1114,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.16**
+Current version: **v0.7.17**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1569,6 +1596,23 @@ After every boss you choose from **rare boons** instead, each once per run:
 | Headsman’s Stroke | foes below 15% health die to any blow |
 | Magma Crater | the Earthsplitter leaves burning ground for 3 s (8 damage per second to foes standing in it) |
 
+Every barbarian also has three **barbarian boons** of their own – rare, once per run and only for them. After every boss one of them is among the three cards for as long as any remain; the card bears the barbarian's name, weapon icon and colour. The Forbidden Relic shows them as well.
+
+| Barbarian | Boon | Effect |
+|---|---|---|
+| Korvan | Swordmaster | after a riposte that lands, the next slash is a lunge at once |
+| Korvan | Run Through | the lunge makes its victim bleed (2 s) and stagger |
+| Korvan | Gale Step | every hit of the Blade storm readies the Falling blade 0.5 s sooner |
+| Grakhul | Aftershock | the final blow of the Slaughter mill sends out the shockwave of the Earthrift; whoever the final blow hit is not hit again |
+| Grakhul | Unstoppable | Iron will dampens 50% instead of 30% and grants 15 rage per hit stood through |
+| Grakhul | Headsman's Axe | Shieldsplitter on the very first blow; slashes on staggered and stunned foes ×1.5 |
+| Vesh’kar | Spreading Curse | a hex burst puts one mark on every foe within 120 px; a burst caused that way does not spread on |
+| Vesh’kar | Blood Feast | every hex burst heals 3 health, on bosses too |
+| Vesh’kar | Wardmaster | the binding circle lingers 6 s instead of 3 s and marks everyone inside every 1.5 s |
+| Rhazka | Deep Wounds | bleeding stacks up to three times (up to 9 damage per second), on bosses too |
+| Rhazka | Blood Scent | when a bleeding foe dies, the bleeding leaps to all within 100 px, +5 rage |
+| Rhazka | The Chase | if the Raptor dive kills the impaled, it is ready again at once; frenzy up to +30% |
+
 Once everything is used up, the **Blood Offering** remains: 30% health and 500 points.
 
 ### Gold & the merchant
@@ -1668,6 +1712,16 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.7.17 – Rites of Blood: The Blood of the Four
+
+The rare boons used to be the same for every barbarian. Now each has three of their own that change their trait, their whirl or their Earthsplitter.
+- **Korvan:** *Swordmaster* (a riposte leads straight into the lunge), *Run Through* (the lunge makes foes bleed and stagger), *Gale Step* (the Blade storm readies the Falling blade).
+- **Grakhul:** *Aftershock* (the final blow sends out a shockwave), *Unstoppable* (a stronger Iron will, rage per hit), *Headsman's Axe* (Shieldsplitter on the first blow, more damage to the staggered).
+- **Vesh’kar:** *Spreading Curse* (a hex burst marks those nearby), *Blood Feast* (healing per hex burst), *Wardmaster* (a longer binding circle that sets marks).
+- **Rhazka:** *Deep Wounds* (bleeding stacks three times), *Blood Scent* (bleeding leaps on at death), *The Chase* (the Raptor dive resets on a kill, frenzy up to +30%).
+- **Offer:** after every boss a boon of the barbarian you play is among the three cards for as long as any remain. The card bears their name, weapon icon and colour.
+- In New Game+ the rare boons no longer run out as early.
 
 #### v0.7.16 – Rites of Blood: Twelve New Gifts
 

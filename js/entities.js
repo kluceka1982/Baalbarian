@@ -191,7 +191,7 @@ class Player {
   get whirlDmg() { return Math.round(this.whirlCfg.dmg * this.mods.whirlDmg * this.outMul); }
   get smashDmg() { return Math.round(this.smashCfg.dmg * this.mods.smashDmg * this.outMul); }
   // Raserei (Rhazka): Stufe 0..RAGE.max/RAGE.step nach der Kombo, Faktor aufs Tempo von Hieb, Tritt und Lauf
-  rageStage(g) { return this.perk('rage') && g ? Math.min(Math.round(RAGE.max / RAGE.step), Math.floor((comboMult(g) - 1) / 0.5)) : 0; }
+  rageStage(g) { return this.perk('rage') && g ? Math.min(Math.round((boonN(this, 'r_hunt') ? KIN.hunt.rage : RAGE.max) / RAGE.step), Math.floor((comboMult(g) - 1) / 0.5)) : 0; }   // Hetzjagd hebt die Obergrenze
   rageK(g) { return 1 + this.rageStage(g) * RAGE.step; }
   // unverwundbar mitten in der Rolle
   get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd; }
@@ -527,7 +527,9 @@ class Player {
       this.attack = null;
       // Klingenkette: treffende Hiebe zählen hoch, der Ausfallstich schließt sie ab
       if (a.type === 'slash' && this.perk('chain')) {
-        if (a.landed && !a.lunge) { this.chainN++; this.chainT = CHAIN.gap; } else this.chainN = 0;
+        // Fechtmeister (Barbaren-Segen): nach der treffenden Riposte ist der nächste Hieb sofort der Ausfallstich
+        if (a.landed && a.riposte && boonN(this, 'k_flow')) { this.chainN = CHAIN.n - 1; this.chainT = KIN.flow.gap; }
+        else if (a.landed && !a.lunge) { this.chainN++; this.chainT = CHAIN.gap; } else this.chainN = 0;
       }
     }
   }

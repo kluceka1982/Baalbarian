@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.16'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.17'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -264,6 +264,17 @@ const GIFT = {
   spikes: { dmg: 8 }, momentum: { mul: 0.3, window: 1.5 }, skyfall: { mul: 0.25 }, windstep: { cut: 0.3, floor: 0.1 },
   reprisal: { energy: 10, stamina: 10 }, crusher: { mul: 0.2 }, opener: { mul: 0.4 }, tempo: { keep: 0.25, cap: 0.8 },
   reaper: { stamina: 5 }, laststand: { hp: 0.35, mul: 0.15 }, hoard: { mul: 0.1 }, lean: 0.6,
+};
+// Barbaren-Segen (seltene Blutsegen je Barbar, js/boons.js) – verändern Eigenheit, Wirbel oder Erdspalter:
+//   Korvan:   flow = so lange gilt die Kette nach der Riposte · pierce = Taumeln durch den Ausfallstich · gale = Sekunden je Wirbeltreffer
+//   Grakhul:  wall = Faktor des Eisernen Willens und Wut je durchgestandenem Treffer · sunder = Zuschlag auf Taumelnde und Betäubte
+//   Vesh'kar: spread = Reichweite des überspringenden Mals · feast = Heilung je Fluchbruch · ward = Dauer des Bannkreises, Mal alle every s
+//   Rhazka:   deep = Stapel der Blutung · scent = Reichweite und Wut beim Tod eines Blutenden · hunt = Obergrenze der Raserei
+const KIN = {
+  flow: { gap: 1.0 }, pierce: { stagger: 0.6 }, gale: { cut: 0.5 },
+  wall: { mul: 0.5, energy: 15 }, sunder: { mul: 1.5 },
+  spread: { reach: 120 }, feast: { heal: 3 }, ward: { life: 6, every: 1.5 },
+  deep: { max: 3 }, scent: { reach: 100, energy: 5 }, hunt: { rage: 0.3 },
 };
 const RIPOSTE = { window: 1.2, mul: 2 };
 const CHAIN = { gap: 0.5, n: 3, reach: 40, mul: 1.5, kb: 1.5, lunge: 260 };

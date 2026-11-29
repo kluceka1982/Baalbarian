@@ -682,6 +682,14 @@ function updateHazards(g, dt) {
           // nie langsamer als der Bannkreis selbst (Treibsand darunter verrechnet sich, Enemy.update)
           if (Math.random() < dt * 6) fxBurst(g, e.x + rand(-e.w / 2, e.w / 2), GROUND_Y - 2, { n: 1, colors: ['#c890ff', '#8a3ae0', '#ff3a5a'], angle: -Math.PI / 2, spread: 0.3, speed: [30, 80], life: [0.3, 0.6], size: [1, 2], grav: -40, add: true, ground: false });
         }
+        // Bannmeister (Barbaren-Segen, Vesh'kar): der Kreis zeichnet in festem Takt jeden darin mit einem Mal
+        if (h.markT > 0 && h.t >= h.markT) {
+          h.markT += KIN.ward.every;
+          for (const e of g.enemies.slice()) {
+            if (e.dead || e.ghost || Math.abs(e.x - h.x) - e.w / 2 > h.w) continue;
+            hexMark(g, e, e.x >= h.x ? 1 : -1);
+          }
+        }
         if (g.ashes.length) douseAshes(g, h.x - h.w, h.x + h.w);   // Aschenacht: kein Häufchen glimmt im Kreis
         if (h.burn) scorch(g, h.x, h.w, dt);                       // Glutkrater: der Bannkreis brennt
         // im eigenen brennenden Kreis brennt die Fäulnis des Barbaren aus (wie am Scheiterhaufen)

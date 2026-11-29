@@ -74,6 +74,20 @@ const BOONS = {
   execute:  { rare: true, max: 1, desc: () => ({ n: fmtInt(15) }), apply(m) { m.execute += 0.15; } },
   magma:    { rare: true, max: 1, desc: () => ({ s: fmtInt(CRATER.life), n: fmtInt(CRATER.dps) }), apply(m) { m.magma = true; } },
 
+  /* ---- Barbaren-Segen: selten, nur für ihren Barbaren (hero), nach jedem Boss ist einer im Angebot (KIN in js/config.js) ---- */
+  k_flow:   { rare: true, max: 1, hero: 'sword', desc: () => ({}), apply() {} },
+  k_pierce: { rare: true, max: 1, hero: 'sword', desc: () => ({}), apply() {} },
+  k_gale:   { rare: true, max: 1, hero: 'sword', desc: () => ({ n: fmtDec1(KIN.gale.cut) }), apply() {} },
+  g_after:  { rare: true, max: 1, hero: 'axe', desc: () => ({}), apply() {} },
+  g_wall:   { rare: true, max: 1, hero: 'axe', desc: () => ({ n: giftPct(1 - KIN.wall.mul), k: fmtInt(KIN.wall.energy) }), apply() {} },
+  g_sunder: { rare: true, max: 1, hero: 'axe', desc: () => ({ n: giftPct(KIN.sunder.mul - 1) }), apply() {} },
+  v_spread: { rare: true, max: 1, hero: 'staff', desc: () => ({}), apply() {} },
+  v_feast:  { rare: true, max: 1, hero: 'staff', desc: () => ({ n: fmtInt(KIN.feast.heal) }), apply() {} },
+  v_ward:   { rare: true, max: 1, hero: 'staff', desc: () => ({ n: fmtInt(KIN.ward.life), s: fmtDec1(KIN.ward.every) }), apply() {} },
+  r_deep:   { rare: true, max: 1, hero: 'claw', desc: () => ({ n: fmtInt(KIN.deep.max) }), apply() {} },
+  r_scent:  { rare: true, max: 1, hero: 'claw', desc: () => ({ n: fmtInt(KIN.scent.energy) }), apply() {} },
+  r_hunt:   { rare: true, max: 1, hero: 'claw', desc: () => ({ n: giftPct(KIN.hunt.rage) }), apply() {} },
+
   /* ---- Ersatz, wenn nichts mehr übrig ist ---- */
   offering: { fallback: true, max: Infinity, desc: () => ({ n: fmtInt(30), s: fmtInt(500) }),
     apply(m, p, g) { healPlayer(g, p.maxHp * 0.3, 16, 1.4); addScore(g, 500); } },
@@ -125,7 +139,7 @@ const Boons = {
   available(p, rare) {
     return Object.keys(BOONS).filter((id) => {
       const b = BOONS[id];
-      return !b.fallback && !!b.rare === rare && this.stack(p, id) < this.max(id);
+      return !b.fallback && !!b.rare === rare && this.stack(p, id) < this.max(id) && (!b.hero || b.hero === heroId(p.hero));
     });
   },
 
@@ -139,6 +153,12 @@ const Boons = {
       return a;
     };
     let list = shuffle(this.available(p, rare)).slice(0, 3);
+    // seltene Wahl: ein Segen des gespielten Barbaren ist immer dabei, solange einer übrig ist – weitere nur, wenn sonst nichts da ist
+    if (rare) {
+      const all = this.available(p, true);
+      const own = shuffle(all.filter((id) => BOONS[id].hero)), rest = shuffle(all.filter((id) => !BOONS[id].hero));
+      list = shuffle(own.splice(0, 1).concat(rest, own).slice(0, 3));
+    }
     // Neigung: eine Karte der gewöhnlichen Wahl stammt bevorzugt aus schon getragenen Segen – so bleibt ein Stapel erreichbar
     if (!rare) {
       const held = this.available(p, false).filter((id) => this.stack(p, id) > 0 && !list.includes(id));
