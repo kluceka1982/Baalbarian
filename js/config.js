@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.17'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.18'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -275,6 +275,14 @@ const KIN = {
   wall: { mul: 0.5, energy: 15 }, sunder: { mul: 1.5 },
   spread: { reach: 120 }, feast: { heal: 3 }, ward: { life: 6, every: 1.5 },
   deep: { max: 3 }, scent: { reach: 100, energy: 5 }, hunt: { rage: 0.3 },
+};
+// Bund-Segen (seltene Blutsegen, js/boons.js): erscheinen erst, wenn beide Voraussetzungen (needs) getragen werden
+//   counter = Umkreis und Taumeln nach dem perfekten Block · rush = ab dieser Combo heilen Tötungen doppelt, dazu Wut
+//   shadow = Fenster nach der Rolle, Faktor und Taumeln des Tritts · bolt = Wut je Getroffenem des Erdspalters
+//   wind = unter hp Leben einmal je Welle heal des Lebens zurück
+const BOND = {
+  counter: { reach: 90, stagger: 0.6 }, rush: { mult: 2, energy: 5 }, shadow: { window: 1, mul: 2, stagger: 0.9 },
+  bolt: { energy: 8 }, wind: { hp: 0.3, heal: 0.15 },
 };
 const RIPOSTE = { window: 1.2, mul: 2 };
 const CHAIN = { gap: 0.5, n: 3, reach: 40, mul: 1.5, kb: 1.5, lunge: 260 };

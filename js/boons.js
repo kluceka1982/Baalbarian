@@ -88,6 +88,13 @@ const BOONS = {
   r_scent:  { rare: true, max: 1, hero: 'claw', desc: () => ({ n: fmtInt(KIN.scent.energy) }), apply() {} },
   r_hunt:   { rare: true, max: 1, hero: 'claw', desc: () => ({ n: giftPct(KIN.hunt.rage) }), apply() {} },
 
+  /* ---- Bund-Segen: selten, für alle Barbaren – im Angebot erst, wenn beide Segen aus needs getragen werden (BOND in js/config.js) ---- */
+  b_counter: { rare: true, max: 1, needs: ['vigil', 'bulwark'], desc: () => ({}), apply() {} },
+  b_rush:    { rare: true, max: 1, needs: ['thirst', 'wrath'], desc: () => ({ n: fmtDec1(BOND.rush.mult), k: fmtInt(BOND.rush.energy) }), apply() {} },
+  b_shadow:  { rare: true, max: 1, needs: ['boots', 'serpent'], desc: () => ({ s: fmtInt(BOND.shadow.window) }), apply() {} },
+  b_bolt:    { rare: true, max: 1, needs: ['rift', 'wrath'], desc: () => ({ n: fmtInt(BOND.bolt.energy) }), apply() {} },
+  b_wind:    { rare: true, max: 1, needs: ['ironhide', 'mend'], desc: () => ({ n: giftPct(BOND.wind.heal), k: giftPct(BOND.wind.hp) }), apply() {} },
+
   /* ---- Ersatz, wenn nichts mehr übrig ist ---- */
   offering: { fallback: true, max: Infinity, desc: () => ({ n: fmtInt(30), s: fmtInt(500) }),
     apply(m, p, g) { healPlayer(g, p.maxHp * 0.3, 16, 1.4); addScore(g, 500); } },
@@ -139,7 +146,8 @@ const Boons = {
   available(p, rare) {
     return Object.keys(BOONS).filter((id) => {
       const b = BOONS[id];
-      return !b.fallback && !!b.rare === rare && this.stack(p, id) < this.max(id) && (!b.hero || b.hero === heroId(p.hero));
+      return !b.fallback && !!b.rare === rare && this.stack(p, id) < this.max(id) && (!b.hero || b.hero === heroId(p.hero))
+        && (!b.needs || b.needs.every((n) => this.stack(p, n) > 0));
     });
   },
 

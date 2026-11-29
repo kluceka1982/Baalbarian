@@ -118,7 +118,7 @@ function playerAttack(g, p, a) {
       continue;
     }
 
-    hitEnemy(g, e, strikeDmg(p, a, e), a.cfg.kb, dir, a.type, 0.25);
+    hitEnemy(g, e, strikeDmg(p, a, e), a.cfg.kb, dir, a.type, a.shadowKick ? BOND.shadow.stagger : 0.25);   // Schattentritt: langes Taumeln
     lungeWound(g, p, a, e);
     p.gainEnergy(a.cfg.energy);
     landed = true;
@@ -459,7 +459,10 @@ function killEnemy(g, e, how) {
   if (e.duelist) shadowSlain(g, e);          // Schattenbarbar: zusätzliche Segenswahl (js/shadow.js)
 
   // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt
-  const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0)) * (cursed('toll') ? CURSE.toll : 1);   // Fluch Blutzoll
+  // Blutrausch (Bund-Segen): ab dieser Combo heilt jede Tötung doppelt und gibt Wut
+  const rush = boonN(p, 'b_rush') > 0 && comboMult(g) >= BOND.rush.mult;
+  if (rush) p.gainEnergy(BOND.rush.energy);
+  const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0)) * (cursed('toll') ? CURSE.toll : 1) * (rush ? 2 : 1);   // Fluch Blutzoll
   if (killHeal > 0) healPlayer(g, killHeal, 15, 0.9);
   // Blutwitterung (Barbaren-Segen, Rhazka): die Blutung des Gefallenen springt auf die Umstehenden über
   if ((e.bleed || e.bled) && boonN(p, 'r_scent')) {
@@ -631,6 +634,7 @@ function smashImpact(g, p) {
     reach += more;
   }
   if (g.boss && bossSmash(g, p, reach)) { p.gainEnergy(SMASH.energy); n++; }
+  if (n && boonN(p, 'b_bolt')) p.gainEnergy(BOND.bolt.energy * n);   // Donnerkeil (Bund-Segen): Wut je Getroffenem
   if (S.rift) {
     g.hazards.push({ kind: 'rift', x: p.x, t: 0, front: rad, reach, speed: S.rift.speed, stun: S.rift.stun, hit, dmg: p.smashDmg });
     Sfx.rift();
@@ -774,6 +778,15 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       g.hitstop = Math.max(g.hitstop, 0.06);
       addShake(g, 3);
       if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(0.7);
+      // Eherner Konter (Bund-Segen): der perfekte Block lässt alle ringsum taumeln
+      if (boonN(p, 'b_counter')) {
+        for (const e of g.enemies) {
+          if (e.dead || e.ghost || e === opts.attacker || Math.abs(e.x - p.x) - e.w / 2 > BOND.counter.reach + p.w / 2) continue;
+          e.stagger(BOND.counter.stagger);
+          e.kbVx = (e.x >= p.x ? 1 : -1) * 160 * e.T.kbResist;
+        }
+        g.rings.push({ x: p.x, t: 0, dur: 0.25, r: BOND.counter.reach, steel: true });
+      }
       return 'perfect';
     }
     if (p.spendStamina(STAMINA.cost * p.mods.blockCost)) {

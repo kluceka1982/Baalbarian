@@ -60,6 +60,8 @@ class Player {
     this.dodge = null; this.dodgeCd = 0;
     this.rollEndT = 0;         // gerade aus der Rolle: Springer setzen nach (READ.rollWindow)
     this.momentumT = 0;        // Schwung (Blutsegen): der erste Hieb nach der Rolle trifft härter
+    this.shadowKickT = 0;      // Schattentritt (Bund-Segen): der erste Tritt nach der Rolle
+    this.secondWind = false;   // Zweiter Atem (Bund-Segen): in dieser Welle schon verbraucht
     this.aegis = 0;            // Blutschild (Blutsegen): so viele volle Treffer schluckt er noch in dieser Welle
     this.aegisFlash = 0;
     this.airJumps = 0;         // Doppelsprung schon verbraucht?
@@ -219,6 +221,14 @@ class Player {
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.rollEndT = Math.max(0, this.rollEndT - dt);
     this.momentumT = Math.max(0, this.momentumT - dt);
+    this.shadowKickT = Math.max(0, this.shadowKickT - dt);
+    // Zweiter Atem (Bund-Segen): einmal je Welle, sobald das Leben unter die Schwelle fällt
+    if (!this.secondWind && !this.dead && this.hp > 0 && this.hp < this.maxHp * BOND.wind.hp && boonN(this, 'b_wind') && g) {
+      this.secondWind = true;
+      healPlayer(g, this.maxHp * BOND.wind.heal, 18, 1.2);
+      fxText(g, this.x, this.y - 146, tr('fx.secondWind'), '#c8ffb0', 15, 1.2);
+      Sfx.potion();
+    }
     this.aegisFlash = Math.max(0, this.aegisFlash - dt);
     this.landT = Math.max(0, this.landT - dt);
     this.staminaFlash = Math.max(0, this.staminaFlash - dt);
@@ -479,13 +489,16 @@ class Player {
     const swing = type === 'slash' && this.momentumT > 0 && boonN(this, 'momentum') > 0;
     const gift = (this.onGround ? 1 : 1 + GIFT.skyfall.mul * boonN(this, 'skyfall')) * (swing ? 1 + GIFT.momentum.mul * boonN(this, 'momentum') : 1);
     if (type === 'slash') this.momentumT = 0;
+    // Schattentritt (Bund-Segen): der erste Tritt nach der Rolle trifft doppelt und lässt lange taumeln
+    const shadowKick = type === 'kick' && this.shadowKickT > 0 && boonN(this, 'b_shadow') > 0;
+    if (type === 'kick') this.shadowKickT = 0;
     const cfg = { ...base,
-      dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy * gift * this.outMul),
+      dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy * gift * (shadowKick ? BOND.shadow.mul : 1) * this.outMul),
       kb: base.kb * (type === 'kick' ? m.kickKb : 1) };
     // Raserei (Rhazka): Ausholen, Treffen und Erholen schneller
     const rk = this.rageK(g);
     if (rk > 1) { cfg.windup /= rk; cfg.active /= rk; cfg.recovery /= rk; }
-    const a = { type, t: 0, cfg, hit: new Set(), swung: false, cut: 0 };
+    const a = { type, t: 0, cfg, hit: new Set(), swung: false, cut: 0, shadowKick };
     if (type === 'slash' && this.riposteT > 0 && this.perk('riposte')) {
       a.riposte = true;
       this.riposteT = 0;
@@ -577,6 +590,7 @@ class Player {
       this.dodge = null;
       this.dodgeCd = DODGE.cd;
       this.momentumT = GIFT.momentum.window;
+      this.shadowKickT = BOND.shadow.window;
       this.rollEndT = tierAI().rollWindow;
     }
   }

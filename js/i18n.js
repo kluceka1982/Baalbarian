@@ -45,6 +45,12 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, nichts kürzen.
     'changelog.entries': [
       ['RITES OF BLOOD', 'Baals Gaben bekommen ein Gesicht: neue Blutsegen, die verändern, wie du kämpfst – nicht nur, wie hart du triffst.', [
+        ['0.7.18', 'Blutbünde', [
+          'Fünf Bund-Segen entstehen aus zwei Segen, die du schon trägst – erst dann zeigt Baal sie dir.',
+          'Wachsamkeit und Bollwerk werden zum Ehernen Konter, Blutdurst und Zorn zum Blutrausch, Eisenstiefel und Schlangenrolle zum Schattentritt.',
+          'Erdgrollen und Zorn schmieden den Donnerkeil, Eisenhaut und Wundbrand den Zweiten Atem.',
+          'Die Karte nennt die beiden Segen, aus denen der Bund hervorgeht.',
+        ]],
         ['0.7.17', 'Das Blut der Vier', [
           'Jeder Barbar hat drei eigene seltene Segen, die seine Eigenheit, seinen Wirbel oder seinen Erdspalter verändern.',
           'Korvan kettet Riposte und Ausfallstich, Grakhuls Endschlag schickt ein Nachbeben aus, Vesh’kars Flüche springen über, Rhazkas Blutungen stapeln sich.',
@@ -905,6 +911,7 @@ const I18N = {
     'fx.millSlam': 'ZERMALMT!',
     'fx.aftershock': 'NACHBEBEN!',
     'fx.huntReset': 'DIE JAGD GEHT WEITER',
+    'fx.secondWind': 'ZWEITER ATEM',
     'fx.hexBurst': 'FLUCHBRUCH!',
     'fx.hexQuenched': 'DIE GLUT FRISST DEN FLUCH',
     'fx.shadeBurst': 'SCHATTENFLUCH!',
@@ -1439,6 +1446,8 @@ const I18N = {
     'boon.helpPad': '✚ – wählen  ·  {#start} oder {@slash} – Segen annehmen',
     'boon.stack': 'Stufe {n} von {max}',
     'boon.rare': 'SELTEN',
+    'boon.bond': 'BUND',
+    'boon.bondOf': 'Bund aus {a} und {b}',
     // Albtraumsegen: verdorbene Karte und ihre Flüche
     'boon.tainted': 'VERDORBEN',
     'boon.twice': 'DOPPELTE WIRKUNG – ZWEI STUFEN',
@@ -1551,6 +1560,16 @@ const I18N = {
     'boon.r_scent.desc': 'Stirbt ein blutender Feind, springt die Blutung auf alle in der Nähe über, und du erhältst {n} Energie.',
     'boon.r_hunt.name': 'Hetzjagd',
     'boon.r_hunt.desc': 'Tötet der Raubvogelsturz den Aufgespießten, ist er sofort wieder bereit. Die Raserei steigt bis {n} %.',
+    'boon.b_counter.name': 'Eherner Konter',
+    'boon.b_counter.desc': 'Dein perfekter Block erschüttert ihre Reihen: Alle Feinde in deiner Nähe taumeln.',
+    'boon.b_rush.name': 'Blutrausch',
+    'boon.b_rush.desc': 'Ab Combo ×{n} heilt jede Tötung doppelt und schenkt dir {k} Energie.',
+    'boon.b_shadow.name': 'Schattentritt',
+    'boon.b_shadow.desc': 'Dein erster Tritt binnen {s} s nach einer Rolle trifft doppelt so hart und lässt den Feind lange taumeln.',
+    'boon.b_bolt.name': 'Donnerkeil',
+    'boon.b_bolt.desc': 'Dein Erdspalter schenkt dir {n} Energie für jeden Feind, den er trifft.',
+    'boon.b_wind.name': 'Zweiter Atem',
+    'boon.b_wind.desc': 'Fällt dein Leben unter {k} %, heilst du einmal je Welle {n} % deines Lebens.',
     'boon.offering.name': 'Blutopfer',
     'boon.offering.desc': 'Baal hat dir gegeben, was er hat. Heile {n} % Leben und erhalte {s} Punkte.',
 
@@ -2025,6 +2044,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['RITES OF BLOOD', 'Baal’s gifts take on a face: new blood boons that change how you fight – not just how hard you hit.', [
+        ['0.7.18', 'Blood Bonds', [
+          'Five bond boons grow out of two boons you already carry – only then does Baal show them to you.',
+          'Vigilance and Bulwark become the Iron Counter, Bloodthirst and Wrath the Bloodrush, Iron-Shod Boots and Serpent Roll the Shadow Kick.',
+          'Rumbling Earth and Wrath forge the Thunderbolt, Iron Hide and Cauterise the Second Wind.',
+          'The card names the two boons the bond springs from.',
+        ]],
         ['0.7.17', 'The Blood of the Four', [
           'Every barbarian has three rare boons of their own that change their trait, their whirl or their Earthsplitter.',
           'Korvan chains riposte into lunge, Grakhul’s final blow sends an aftershock, Vesh’kar’s hexes leap on, Rhazka’s bleeding stacks.',
@@ -2871,6 +2896,7 @@ const I18N = {
     'fx.millSlam': 'CRUSHED!',
     'fx.aftershock': 'AFTERSHOCK!',
     'fx.huntReset': 'THE CHASE GOES ON',
+    'fx.secondWind': 'SECOND WIND',
     'fx.hexBurst': 'HEX BURST!',
     'fx.hexQuenched': 'THE EMBERS DEVOUR THE HEX',
     'fx.shadeBurst': 'SHADOW HEX!',
@@ -3398,6 +3424,8 @@ const I18N = {
     'boon.helpPad': '✚ – choose  ·  {#start} or {@slash} – accept the boon',
     'boon.stack': 'Rank {n} of {max}',
     'boon.rare': 'RARE',
+    'boon.bond': 'BOND',
+    'boon.bondOf': 'Bond of {a} and {b}',
     // Albtraumsegen: verdorbene Karte und ihre Flüche
     'boon.tainted': 'TAINTED',
     'boon.twice': 'DOUBLE EFFECT – TWO RANKS',
@@ -3510,6 +3538,16 @@ const I18N = {
     'boon.r_scent.desc': 'When a bleeding foe dies, the bleeding leaps to all nearby and you gain {n} energy.',
     'boon.r_hunt.name': 'The Chase',
     'boon.r_hunt.desc': 'If the Raptor dive kills the impaled, it is ready again at once. Frenzy climbs to {n}%.',
+    'boon.b_counter.name': 'Iron Counter',
+    'boon.b_counter.desc': 'Your perfect block shakes their ranks: every foe nearby staggers.',
+    'boon.b_rush.name': 'Bloodrush',
+    'boon.b_rush.desc': 'From combo ×{n} on, every kill heals twice as much and grants {k} energy.',
+    'boon.b_shadow.name': 'Shadow Kick',
+    'boon.b_shadow.desc': 'Your first kick within {s}s of a roll hits twice as hard and leaves the foe reeling.',
+    'boon.b_bolt.name': 'Thunderbolt',
+    'boon.b_bolt.desc': 'Your Earthsplitter grants {n} energy for every foe it hits.',
+    'boon.b_wind.name': 'Second Wind',
+    'boon.b_wind.desc': 'When your health drops below {k}%, you heal {n}% of it once per wave.',
     'boon.offering.name': 'Blood Offering',
     'boon.offering.desc': 'Baal has given you all he has. Heal {n}% health and gain {s} points.',
 

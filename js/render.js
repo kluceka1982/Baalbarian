@@ -4310,12 +4310,16 @@ const Render = (() => {
       Hits.add('boon', i, x, y0 - 8, cw, ch + 8);
       // Barbaren-Segen: Rahmen in der Farbe des Barbaren, statt „SELTEN“ sein Name und sein Waffensymbol
       const kin = B.hero ? HEROES[B.hero] : null, kinCol = kin ? `rgb(${kin.trail.rgb})` : null;
-      if (B.rare) outline(c, x + 10, y + 10, cw - 20, ch - 20, kinCol || '#b08a40', 2);
+      if (B.rare) outline(c, x + 10, y + 10, cw - 20, ch - 20, kinCol || (B.needs ? '#c0504a' : '#b08a40'), 2);
       drawKey(c, String(i + 1), x + 18, y + 30);
       if (kin) {
         const tag = tr('hero.' + B.hero + '.name');
         text(c, tag, x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: kinCol });
         icon(c, kin.icon, x + cw - 20 - measure(c, tag, 1) - 14, y + 30, 2);
+      } else if (B.needs) {
+        // Bund-Segen: statt „SELTEN“ steht „BUND“, unten die beiden Segen, aus denen er hervorgeht
+        text(c, tr('boon.bond'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ff8a7a' });
+        wrap(c, tr('boon.bondOf', { a: tr('boon.' + B.needs[0] + '.name'), b: tr('boon.' + B.needs[1] + '.name') }), x + cw / 2, y + ch - 40, cw - 44, 14, { scale: 1, color: '#c89088' });
       } else if (B.rare) text(c, tr('boon.rare'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
       if (bad) text(c, tr('boon.tainted'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
 

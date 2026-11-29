@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.17**
+Aktuelle Version: **v0.7.18**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -505,6 +505,16 @@ Dazu hat jeder Barbar drei eigene **Barbaren-Segen** – selten, einmal pro Lauf
 | Rhazka | Blutwitterung | stirbt ein blutender Gegner, springt die Blutung auf alle in 100 px über, +5 Wut |
 | Rhazka | Hetzjagd | tötet der Raubvogelsturz den Aufgespießten, ist er sofort wieder bereit; Raserei bis +30 % |
 
+**Bund-Segen** gehen aus zwei Segen hervor, die du schon trägst: Erst wenn du beide mindestens einmal genommen hast, mischen sie sich unter die seltenen Karten nach einem Boss. Sie gelten für alle Barbaren, jeder einmal pro Lauf; die Karte trägt „BUND“ und nennt die beiden Segen.
+
+| Bund-Segen | Bund aus | Wirkung |
+|---|---|---|
+| Eherner Konter | Wachsamkeit + Bollwerk | ein perfekter Block lässt alle Gegner in 90 px taumeln |
+| Blutrausch | Blutdurst + Zorn | ab Combo ×2,0 heilt jede Tötung doppelt und gibt 5 Wut |
+| Schattentritt | Eisenstiefel + Schlangenrolle | der erste Tritt binnen 1 s nach einer Rolle trifft doppelt und lässt lange taumeln |
+| Donnerkeil | Erdgrollen + Zorn | der Erdspalter gibt je getroffenem Gegner 8 Wut |
+| Zweiter Atem | Eisenhaut + Wundbrand | fällt das Leben unter 30 %, heilst du einmal je Welle (und je Boss) 15 % |
+
 Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
 ## Gold & Händler
@@ -604,6 +614,13 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.7.18 – Rites of Blood: Blutbünde
+
+Wer zwei Segen zusammenführt, bekommt einen dritten angeboten.
+- **Bund-Segen:** fünf seltene Segen, die erst erscheinen, wenn du beide Voraussetzungen trägst – *Eherner Konter* (Wachsamkeit + Bollwerk), *Blutrausch* (Blutdurst + Zorn), *Schattentritt* (Eisenstiefel + Schlangenrolle), *Donnerkeil* (Erdgrollen + Zorn), *Zweiter Atem* (Eisenhaut + Wundbrand).
+- Sie mischen sich unter die seltenen Karten nach einem Boss (und in die Verbotene Reliquie); der Barbaren-Segen bleibt daneben garantiert.
+- Die Karte trägt „BUND“, einen roten Rahmen und die Zeile mit den beiden Segen, aus denen der Bund hervorgeht.
 
 ### v0.7.17 – Rites of Blood: Das Blut der Vier
 
@@ -1114,7 +1131,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.17**
+Current version: **v0.7.18**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1613,6 +1630,16 @@ Every barbarian also has three **barbarian boons** of their own – rare, once p
 | Rhazka | Blood Scent | when a bleeding foe dies, the bleeding leaps to all within 100 px, +5 rage |
 | Rhazka | The Chase | if the Raptor dive kills the impaled, it is ready again at once; frenzy up to +30% |
 
+**Bond boons** grow out of two boons you already carry: only once you have taken both at least once do they join the rare cards after a boss. They work for every barbarian, each once per run; the card says “BOND” and names the two boons.
+
+| Bond boon | Bond of | Effect |
+|---|---|---|
+| Iron Counter | Vigilance + Bulwark | a perfect block staggers every foe within 90 px |
+| Bloodrush | Bloodthirst + Wrath | from combo ×2.0 on, every kill heals twice as much and grants 5 rage |
+| Shadow Kick | Iron-Shod Boots + Serpent Roll | the first kick within 1 s of a roll hits twice as hard and leaves the foe reeling |
+| Thunderbolt | Rumbling Earth + Wrath | the Earthsplitter grants 8 rage per foe it hits |
+| Second Wind | Iron Hide + Cauterise | when health drops below 30%, you heal 15% once per wave (and per boss) |
+
 Once everything is used up, the **Blood Offering** remains: 30% health and 500 points.
 
 ### Gold & the merchant
@@ -1712,6 +1739,13 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.7.18 – Rites of Blood: Blood Bonds
+
+Bring two boons together and a third is offered to you.
+- **Bond boons:** five rare boons that only appear once you carry both prerequisites – *Iron Counter* (Vigilance + Bulwark), *Bloodrush* (Bloodthirst + Wrath), *Shadow Kick* (Iron-Shod Boots + Serpent Roll), *Thunderbolt* (Rumbling Earth + Wrath), *Second Wind* (Iron Hide + Cauterise).
+- They join the rare cards after a boss (and the Forbidden Relic); the barbarian boon stays guaranteed alongside them.
+- The card says “BOND”, has a red frame and a line naming the two boons the bond springs from.
 
 #### v0.7.17 – Rites of Blood: The Blood of the Four
 
