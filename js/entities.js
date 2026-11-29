@@ -70,6 +70,8 @@ class Player {
     this.flipT = 0;            // Salto des Doppelsprungs (Restzeit)
     this.smash = null;         // Erdspalter: { phase: 'hang' | 'fall' | 'land', t, trail, ghostT }
     this.smashCd = 0;
+    this.smashReady = true;    // Erdspalter bereit gemeldet? (beim Start: keine Meldung)
+    this.smashReadyT = 0;      // so lange steht die Bereit-Zeile im HUD
     this.riposteT = 0;         // Riposte (Korvan): so lange ist der nächste Hieb eine Riposte
     this.chainN = 0;           // Klingenkette (Korvan): treffende Hiebe in Folge
     this.chainT = 0;           // … so lange darf der nächste Hieb noch anschließen
@@ -240,6 +242,17 @@ class Player {
     this.slowT = Math.max(0, this.slowT - dt);
     this.mireT = Math.max(0, (this.mireT || 0) - dt);   // Dornenhecke, Treibsand (js/arena.js)
     this.smashCd = Math.max(0, this.smashCd - dt);
+    // Erdspalter wieder bereit → Ton, Fließtext und für kurze Zeit eine HUD-Zeile (wie beim Wirbel)
+    this.smashReadyT = Math.max(0, this.smashReadyT - dt);
+    if (this.smashCd > 0) this.smashReady = false;
+    else if (!this.smashReady) {
+      this.smashReady = true;
+      if (!this.dead) {
+        this.smashReadyT = 3;
+        Sfx.smashReady();
+        fxText(g, this.x, this.y - 134, tr('fx.smashReady'), '#ffb35a', 18, 1.3);
+      }
+    }
     this.flipT = Math.max(0, this.flipT - dt);
     this.riposteT = Math.max(0, this.riposteT - dt);
     if (this.shade) { this.shade.pop = Math.max(0, this.shade.pop - dt); if ((this.shade.t -= dt) <= 0) this.shade = null; }

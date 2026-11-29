@@ -101,7 +101,8 @@ const BLOAT = { at: 0.5, t: 4, sharpT: 3, r: 120, sharpR: 160, roll: 440, rollT:
 /* ---------- Wrackküste und Feld der Gefallenen (v0.7.5) – jeweils normal / verschärft ----------
    SHELL  Schlickkrabbe: t = so lange nach einem Treffer im Panzer (s), flip = auf dem Rücken (s), flipMul = Schaden dabei,
                      counter = Ausholen des Scherenkonters (verschärft, s)
-   HATCH  Wrackplünderer: windup = Ausholen des Wurfs (s), out = Flugzeit hinaus (s), speed = Tempo (px/s), cd = Abklingzeit (s)
+   HATCH  Wrackplünderer: windup = Ausholen des Wurfs (s), out = Flugzeit hinaus (s), speed = Tempo (px/s),
+                     hold = Innehalten am Wendepunkt, harmlos (s), cd = Abklingzeit (s)
    LINE   Harpunier: every = jede n-te Harpune hängt an der Leine, gap = so dicht zieht sie heran (px), stab = Ausholen des Stoßes
    GRIP   Seepockenhüne: every = jeder n-te Angriff ist ein Griff, windup = rote Ankündigung (s), t = so lange hält er (s),
                      mash = jeder Tritt-Druck kürzt um (s), dps = Schaden je Sekunde (× sein Schaden), throw = Wurf (verschärft)
@@ -111,7 +112,7 @@ const BLOAT = { at: 0.5, t: 4, sharpT: 3, r: 120, sharpR: 160, roll: 440, rollT:
    HOOF   Kadaverross: reach = so weit hinter ihm trifft der Huftritt (px), t = Ausholen (s), push = Wurfweite (px), cd = Pause (s),
                      rearEvery = jeder n-te Angriff ist Aufbäumen und Stampfen, rearWarn = rote Ankündigung (s), open = offen danach (s) */
 const SHELL = { t: 1, sharpT: 1.5, flip: 2, flipMul: 1.5, counter: 0.2 };
-const HATCH = { windup: 0.55, out: 0.75, speed: 520, cd: [4, 6] };
+const HATCH = { windup: 0.55, out: 1.0, speed: 380, hold: 0.5, cd: [4, 6] };
 const LINE = { every: 2, gap: 46, stab: 0.28 };
 const GRIP = { every: 3, windup: 0.8, t: 1.5, mash: 0.2, dps: 0.3, throw: 2200 };
 const STAND = { t: 1.5, sharpT: 2, speed: 1.6, sharpSpeed: 1.9, dmg: 1.2 };
@@ -727,23 +728,26 @@ function updateHazards(g, dt) {
       }
       case 'hatch': {       // Lukendeckel des Wrackplünderers: fliegt flach (Kniehöhe) hinaus und kehrt zurück – springen
         const o = h.owner;
-        h.spin += dt * 18;
+        h.spin += dt * (h.phase === 'hold' ? 4 : 18);
         if (o.dead) { h.dead = true; dust(g, h.x, 4); break; }
         if (h.phase === 'out') {
           h.x += h.dir * HATCH.speed * dt;
           const wall = h.x <= Arena.l + 24 || h.x >= Arena.r - 24;
           if (wall) { h.x = clamp(h.x, Arena.l + 24, Arena.r - 24); addShake(g, 2); Sfx.clang(); }
           // verschärft: fliegt bis zur Wand und prallt dort ab
-          if ((h.bounce ? wall : h.t >= HATCH.out) || (h.bounce && h.t > 3)) { h.phase = 'back'; h.hit = false; }
+          if ((h.bounce ? wall : h.t >= HATCH.out) || (h.bounce && h.t > 4)) { h.phase = 'hold'; h.holdT = HATCH.hold; dust(g, h.x, 3); }
+        } else if (h.phase === 'hold') {   // liegt kurz still am Wendepunkt, bevor er zurückkehrt
+          h.holdT -= dt;
+          if (h.holdT <= 0) { h.phase = 'back'; h.hit = false; }
         } else {
           const d = o.x - h.x;
           h.x += Math.sign(d) * Math.min(Math.abs(d), HATCH.speed * dt);
           if (Math.abs(d) < 18) { h.dead = true; o.hatchOut = false; o.shieldBroken = 0; Sfx.clang(); break; }
         }
-        if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 18 + p.w / 2 && p.y > GROUND_Y - 26) {
+        if (h.phase !== 'hold' && !h.hit && !p.dead && Math.abs(p.x - h.x) < 18 + p.w / 2 && p.y > GROUND_Y - 26) {
           if (damagePlayer(g, h.dmg, h.x - (h.phase === 'out' ? h.dir : -h.dir) * 40, { unblockable: true, src: h.src }) !== 'ignored') h.hit = true;
         }
-        if (Math.random() < dt * 20) dust(g, h.x);
+        if (Math.random() < dt * (h.phase === 'hold' ? 4 : 20)) dust(g, h.x);
         break;
       }
       case 'stormsurge': {  // Springflut (Zwischenfall): ein Brecher rollt über die ganze Arena – wer am Boden steht, wird mitgerissen

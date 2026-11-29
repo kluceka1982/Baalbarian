@@ -623,6 +623,7 @@ Das HUD ist überarbeitet: schlanker, lesbarer und im Stil der Arena.
 - **Zustände** (Brand, Gift, Blutung, Netz, Frost, Fäulnis) als eigene Plaketten; Welle, Ereignis und Testlauf in einer festen Spalte auf gemeinsamer Hinterlegung, mit Zierlinien um den Titel.
 - **Meldungen:** Toasts und Taktik-Hinweise der Bosse stehen auf Plaketten und rücken über Bossleiste und Tastenleiste; die Bossleiste ist schlanker.
 - **Lesbarkeit:** Kampfrufe über den Köpfen ab mittlerer Größe in der größeren Schriftstufe, alle mit Schlagschatten und am Bildrand nach innen gerückt; Tastenleiste kontrastreicher.
+- **Erdspalter bereit:** wie beim Wirbel ein eigener Ton und „ERDSPALTER BEREIT!“ über dem Barbaren; für drei Sekunden nennt das HUD den Griff samt Namen des Barbaren-Erdspalters (z. B. „2× W, dann S – STURZKLINGE!“).
 
 ### v0.7.18 – Rites of Blood: Blutbünde
 
@@ -1757,6 +1758,7 @@ The HUD has been reworked: slimmer, more legible and in the style of the arena.
 - **Afflictions** (burning, poison, bleeding, webbed, frost, blight) get plaques of their own; wave, event and practice run sit in a fixed column on a shared backing, with ornamental lines around the title.
 - **Messages:** toasts and boss tactical hints stand on plaques and move above the boss bar and key strip; the boss bar is slimmer.
 - **Legibility:** battle cries above heads use the larger font step from medium size up, all with a drop shadow and nudged inwards at the screen edge; the key strip has more contrast.
+- **Earthsplitter ready:** as with the whirl, a sound of its own and “EARTHSPLITTER READY!” above the barbarian; for three seconds the HUD shows the input along with the name of the barbarian’s Earthsplitter (e.g. “2× W, then S – FALLING BLADE!”).
 
 #### v0.7.18 – Rites of Blood: Blood Bonds
 

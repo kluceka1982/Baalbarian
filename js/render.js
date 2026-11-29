@@ -2576,7 +2576,8 @@ const Render = (() => {
         }
         case 'hatch': {       // Lukendeckel des Wrackplünderers: flach kreiselnde Bohlenscheibe auf Kniehöhe
           if (warnOnly) break;
-          const y = GROUND_Y - 14, hw = 20 + Math.round(Math.cos(h.spin) * 4);
+          // am Wendepunkt sinkt er kurz ab und wippt nach
+          const y = GROUND_Y - (h.phase === 'hold' ? 10 + Math.round(Math.sin(h.spin * 3)) : 14), hw = 20 + Math.round(Math.cos(h.spin) * 4);
           shadow(c, h.x, 18, 12);
           pixEllipse(c, h.x, y, hw + 2, 8, INK);
           pixEllipse(c, h.x, y, hw, 6, '#5a4026');
@@ -3465,6 +3466,12 @@ const Render = (() => {
 
     if (full && !p.dead && blink(t, 3, 0.65)) {
       text(c, tr('hero.' + heroId(p.hero) + '.hudWhirl'), ix - 8, ny, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd34a', glow: '#8a2a08' });
+    }
+    // Erdspalter wieder bereit: kurz eine eigene Zeile (die goldene Rune im Wappen bleibt danach)
+    if (p.smashReadyT > 0 && !p.dead && blink(t, 3, 0.65)) {
+      const keys = Controls.actionLabels('smash').length ? Controls.actionLabel('smash') : tr('hud.smashCombo');
+      const name = tr('hero.' + heroId(p.hero) + '.smashName').toLocaleUpperCase(Lang.locale);
+      text(c, tr('hud.smashReady', { keys, name }), ix - 8, ny + (full && !p.dead ? 22 : 0), { scale: 2, align: 'left', baseline: 'middle', color: '#ffb35a', glow: '#8a2a08' });
     }
 
     // Punkte & Combo (rechte Spalte)

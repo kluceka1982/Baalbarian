@@ -991,6 +991,12 @@ const Sfx = (() => {
         vowels: [[0, 'o'], [1, 'u']],
         pitch: [[0, f * 1.1], [1, f * 0.75]] });
     },
+    // Erdspalter wieder bereit: tiefer, erdiger als der Wirbel – zwei Töne über einem Grollen
+    smashReady() {
+      noise({ ft: 'lowpass', f: 320, f2: 120, dur: 0.4, vol: 0.2 });
+      tone({ f: 330, dur: 0.8, vol: 0.12, delay: 0.03 });
+      tone({ f: 495, dur: 0.6, vol: 0.06, delay: 0.08 });
+    },
     energyFull() {
       tone({ f: 880, dur: 1.2, vol: 0.13 });
       tone({ f: 1320, dur: 0.9, vol: 0.07, delay: 0.04 });
