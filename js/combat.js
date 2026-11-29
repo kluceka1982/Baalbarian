@@ -4,6 +4,17 @@
    Kampfsystem: Hitboxen, Schaden, Blocken, Rückstoß, Punkte
    ========================================================= */
 
+/* Dornenrolle (Blutsegen): die Rolle durch einen Gegner verletzt ihn – jeden einmal je Rolle (GIFT.spikes) */
+function rollSpikes(g, p, d) {
+  const hit = d.spiked || (d.spiked = new Set());
+  const box = { x: p.x - p.w / 2, y: p.y - PLAYER.crouchH, w: p.w, h: PLAYER.crouchH };
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || hit.has(e) || !aabb(box, e.hurtbox())) continue;
+    hit.add(e);
+    hitEnemy(g, e, Math.round(GIFT.spikes.dmg * boonN(p, 'spikes') * p.outMul), 0, d.dir, 'spikes', 0.2);
+  }
+}
+
 function comboMult(g) {
   return Math.min(4, 1 + Math.floor(g.comboHits / 5) * 0.5);
 }
@@ -253,6 +264,10 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
       if (!(e.wardFxT > g.runTime)) { e.wardFxT = g.runTime + 1.5; fxText(g, e.x, e.y - e.h - 40, tr('fx.scaleWarded'), '#ffd34a', 13, 0.8); }
     }
   }
+  // Schädelbrecher: gegen Taumelnde und Betäubte · Erster Streich: der erste Treffer auf einen Unverletzten (Blutsegen, GIFT)
+  const gp = g.player;
+  const giftMul = (e.state === 'stagger' ? 1 + GIFT.crusher.mul * boonN(gp, 'crusher') : 1) * (e.hp >= e.maxHp ? 1 + GIFT.opener.mul * boonN(gp, 'opener') : 1);
+  if (giftMul !== 1) dmg = Math.round(dmg * giftMul);
   // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter (der Fluchbruch eines solchen Hiebs auch)
   const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl' || kind === 'hex') && pulseNow(g);
   if (pulse) dmg *= DREAM.pulseMul;
@@ -415,6 +430,9 @@ function killEnemy(g, e, how) {
   // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt
   const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0)) * (cursed('toll') ? CURSE.toll : 1);   // Fluch Blutzoll
   if (killHeal > 0) healPlayer(g, killHeal, 15, 0.9);
+  // Schnitter (Blutsegen): jede Tötung gibt Ausdauer zurück
+  const reap = GIFT.reaper.stamina * boonN(p, 'reaper');
+  if (reap > 0 && !p.dead && p.stamina < STAMINA.max) { p.stamina = Math.min(STAMINA.max, p.stamina + reap); p.staminaGain = 0.35; }
 
   if (e.elite) {
     addShake(g, 10);
@@ -691,8 +709,11 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       p.perfectFlash = 0.3;
       if (p.perk('riposte')) p.riposteT = RIPOSTE.window;   // Korvan: der nächste Hieb ist eine Riposte
       // gibt eine Ausdauer-Ladung zurück (Ausdauerleiste blinkt grün)
+      // Vergeltung (Blutsegen): mehr Wut und Ausdauer je perfektem Block
+      const rep = boonN(p, 'reprisal');
+      if (rep > 0) p.gainEnergy(GIFT.reprisal.energy * rep);
       if (p.stamina < STAMINA.max) {
-        p.stamina = Math.min(STAMINA.max, p.stamina + STAMINA.cost * STAMINA.perfectBack);
+        p.stamina = Math.min(STAMINA.max, p.stamina + STAMINA.cost * STAMINA.perfectBack + GIFT.reprisal.stamina * rep);
         p.staminaGain = 0.35;
       }
       addScore(g, 25);
@@ -731,6 +752,18 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     fxText(g, p.x, p.y - 124, tr('fx.guardBreak'), '#ffb35a', 15, 1.1);
   }
 
+  // Blutschild (Blutsegen): schluckt den vollen Treffer – wie ausgewichen, die Welle bleibt makellos
+  if (p.aegis > 0) {
+    p.aegis--;
+    p.invuln = PLAYER.invuln;
+    p.aegisFlash = 0.4;
+    Sfx.shieldBreak();
+    fxText(g, p.x, p.y - 124, tr('fx.aegis'), '#ff8a7a', 15, 1.0);
+    fxBurst(g, p.x, p.y - 50, { n: 20, jx: 16, jy: 40, colors: ['#ff3a3a', '#ff8a7a', '#8a0a14', '#ffd0c0'], spread: Math.PI * 2, speed: [80, 240], life: [0.25, 0.55], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
+    addShake(g, 4);
+    return 'ignored';
+  }
+
   // voller Treffer – Eiserner Wille (Grakhul): im Ausholen oder Treffen des Hiebs bricht er nicht ab
   const pa = p.attack;
   // (nicht gegen einen Lanzenangriff: opts.interrupt unterbricht jeden Hieb)
@@ -766,7 +799,8 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     p.attack = null;
   }
   p.buffer = null; p.blocking = false; p.dodge = null; p.smash = null;
-  g.comboHits = 0;
+  // Blutrhythmus (Blutsegen): ein Teil der Kombo übersteht den vollen Treffer
+  g.comboHits = Math.floor(g.comboHits * Math.min(GIFT.tempo.cap, GIFT.tempo.keep * boonN(p, 'tempo')));
   g.reliefT = tierAI().relief;   // Angriffsdirektor: kurz ein Angreifer weniger
   g.waveDamaged = true;
   g.hurtFlash = 0.45;

@@ -32,6 +32,10 @@ function newMods() {
   };
 }
 
+// Stufe eines Segens am Barbaren (0 = nicht genommen) – so wirken alle Segen ohne eigenen Wert in mods
+const boonN = (p, id) => (p && p.mods && p.mods.stacks[id]) || 0;
+const giftPct = (k) => fmtInt(Math.round(k * 100));
+
 const BOONS = {
   /* ---- gewöhnlich ---- */
   ironhide: { max: 5, desc: () => ({ n: fmtInt(20) }),
@@ -47,6 +51,19 @@ const BOONS = {
   mend:     { max: 3, desc: () => ({ n: fmtInt(10) }), apply(m) { m.waveHeal += 0.1; } },
   fleet:    { max: 3, desc: () => ({ n: fmtInt(8) }), apply(m) { m.speed += 0.08; } },
   rift:     { max: 3, desc: () => ({ n: fmtInt(1), k: fmtInt(10) }), apply(m) { m.smashCdCut += 1; m.smashRadius += 0.1; } },
+  // an eine Handlung geknüpft (GIFT in js/config.js): wirken über ihren Stapel – boonN(p, id) im Kampfcode
+  spikes:    { max: 3, desc: () => ({ n: fmtInt(GIFT.spikes.dmg) }), apply() {} },
+  momentum:  { max: 3, desc: () => ({ n: giftPct(GIFT.momentum.mul), s: fmtDec1(GIFT.momentum.window) }), apply() {} },
+  skyfall:   { max: 3, desc: () => ({ n: giftPct(GIFT.skyfall.mul) }), apply() {} },
+  windstep:  { max: 2, desc: () => ({ n: giftPct(GIFT.windstep.cut) }), apply() {} },
+  reprisal:  { max: 3, desc: () => ({ n: fmtInt(GIFT.reprisal.energy), k: fmtInt(GIFT.reprisal.stamina) }), apply() {} },
+  aegis:     { max: 2, desc: () => ({}), apply(m, p) { p.aegis = (p.aegis || 0) + 1; } },
+  crusher:   { max: 3, desc: () => ({ n: giftPct(GIFT.crusher.mul) }), apply() {} },
+  opener:    { max: 3, desc: () => ({ n: giftPct(GIFT.opener.mul) }), apply() {} },
+  tempo:     { max: 3, desc: () => ({ n: giftPct(GIFT.tempo.keep) }), apply() {} },
+  reaper:    { max: 3, desc: () => ({ n: fmtInt(GIFT.reaper.stamina) }), apply() {} },
+  laststand: { max: 3, desc: () => ({ n: giftPct(GIFT.laststand.mul), k: giftPct(GIFT.laststand.hp) }), apply() {} },
+  hoard:     { max: 3, desc: () => ({ n: giftPct(GIFT.hoard.mul) }), apply(m) { m.goldMul += GIFT.hoard.mul; } },
 
   /* ---- selten (nach Bossen) ---- */
   storm:    { rare: true, max: 1, desc: () => ({ n: fmtInt(35) }), apply(m) { m.whirlRadius += 0.35; m.whirlHits += 1; } },
@@ -122,6 +139,11 @@ const Boons = {
       return a;
     };
     let list = shuffle(this.available(p, rare)).slice(0, 3);
+    // Neigung: eine Karte der gewöhnlichen Wahl stammt bevorzugt aus schon getragenen Segen – so bleibt ein Stapel erreichbar
+    if (!rare) {
+      const held = this.available(p, false).filter((id) => this.stack(p, id) > 0 && !list.includes(id));
+      if (list.length === 3 && held.length && !list.some((id) => this.stack(p, id) > 0) && Math.random() < GIFT.lean) list[(Math.random() * 3) | 0] = pick(held);
+    }
     if (rare && list.length < 3) list = list.concat(shuffle(this.available(p, false)).slice(0, 3 - list.length));
     if (list.length < 3) list.push(BOON_FALLBACK);
     if (!rare) this.taint(p, list);

@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.15'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.7.16'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -253,6 +253,18 @@ const whirlSpan = (W) => W.duration * (W.finisher ? W.finisher.raise : 1);
 //     Reichweite +reach, Schaden × mul, Rückstoß × kb, Satz nach vorn mit lunge px/s
 //   Eiserner Wille: ein voller Treffer im Ausholen oder Treffen des Hiebs bricht ihn nicht ab, Schaden × mul
 //   Schildspalter: hits Axthiebe auf denselben Schild binnen window s brechen die Deckung
+// Gewöhnliche Blutsegen, die an eine Handlung knüpfen (js/boons.js) – Wirkung je Stufe, gelesen über boonN(p, id):
+//   spikes = Schaden der Rolle durch einen Gegner · momentum = Zuschlag auf den ersten Hieb nach der Rolle (window s)
+//   skyfall = Zuschlag auf Hiebe und Tritte in der Luft · windstep = Nachlass auf die Ausdauer des Doppelsprungs (nie unter floor)
+//   reprisal = Wut und Ausdauer je perfektem Block · crusher = Zuschlag gegen Taumelnde und Betäubte
+//   opener = Zuschlag auf den ersten Treffer gegen Unverletzte · tempo = Anteil der Kombo, der einen vollen Treffer übersteht (höchstens cap)
+//   reaper = Ausdauer je Tötung · laststand = Zuschlag auf allen Schaden unter hp Leben · hoard = Gold
+//   lean = Chance, dass eine Karte der gewöhnlichen Wahl aus schon getragenen Segen stammt (Neigung)
+const GIFT = {
+  spikes: { dmg: 8 }, momentum: { mul: 0.3, window: 1.5 }, skyfall: { mul: 0.25 }, windstep: { cut: 0.3, floor: 0.1 },
+  reprisal: { energy: 10, stamina: 10 }, crusher: { mul: 0.2 }, opener: { mul: 0.4 }, tempo: { keep: 0.25, cap: 0.8 },
+  reaper: { stamina: 5 }, laststand: { hp: 0.35, mul: 0.15 }, hoard: { mul: 0.1 }, lean: 0.6,
+};
 const RIPOSTE = { window: 1.2, mul: 2 };
 const CHAIN = { gap: 0.5, n: 3, reach: 40, mul: 1.5, kb: 1.5, lunge: 260 };
 const IRONWILL = { mul: 0.7 };

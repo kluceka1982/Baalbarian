@@ -3221,6 +3221,15 @@ const Render = (() => {
     const gold = p.maxHpFlash > 0 && Math.floor(t * 8) % 2 === 0;
     text(c, `${fmtInt(Math.max(0, Math.ceil(p.hp)))} / ${fmtInt(p.maxHp)}`, x + hw - 6, y + h / 2, { scale: 1, align: 'right', baseline: 'middle', color: gold ? '#ffd34a' : '#fff0dc', glow: gold ? '#8a2a08' : null });
 
+    // Blutschild (Blutsegen): ein Schildchen je vollem Treffer, den er in dieser Welle noch schluckt
+    for (let i = 0; i < p.aegis; i++) {
+      const ax = x + hw + 14 + i * 18;
+      fill(c, ax, y, 14, h, INK);
+      fill(c, ax + 2, y + 2, 10, h - 8, Math.floor(t * 3) % 2 ? '#ff5a4a' : '#c02a22');
+      fill(c, ax + 4, y + h - 6, 6, 2, '#c02a22');
+      fill(c, ax + 4, y + 4, 2, 4, '#ffd0c0');
+    }
+
     // Energieleiste
     const ey = y + h + 12, eh = 12;
     const full = p.energy >= ENERGY.max;

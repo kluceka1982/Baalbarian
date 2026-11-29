@@ -59,6 +59,9 @@ class Player {
     this.staminaGain = 0;      // Ausdauerleiste blinkt grün (perfekter Block gibt Ausdauer zurück)
     this.dodge = null; this.dodgeCd = 0;
     this.rollEndT = 0;         // gerade aus der Rolle: Springer setzen nach (READ.rollWindow)
+    this.momentumT = 0;        // Schwung (Blutsegen): der erste Hieb nach der Rolle trifft härter
+    this.aegis = 0;            // Blutschild (Blutsegen): so viele volle Treffer schluckt er noch in dieser Welle
+    this.aegisFlash = 0;
     this.airJumps = 0;         // Doppelsprung schon verbraucht?
     this.jump2Paid = 0;        // für den laufenden Doppelsprung bezahlte Ausdauer (der Erdspalter erstattet sie)
     this.landT = 0;            // Landung aus dem Doppelsprung: so lange kein Angriff, Block, Rolle oder Sprung
@@ -182,7 +185,9 @@ class Player {
   // Abklingzeit des Erdspalters samt Erdgrollen (Blutsegen)
   get smashCdMax() { return Math.max(SMASH.cdMin, this.smashCfg.cd - this.mods.smashCdCut); }
   // Faktor auf allen ausgeteilten Schaden: Höllenstahl, Blutpakt, Kriegsbemalung
-  get outMul() { return this.mods.allDmg * (this.buffs.warpaint ? 1.25 : 1); }
+  // Letztes Gefecht (Blutsegen): angeschlagen trifft alles härter
+  get lastStand() { return boonN(this, 'laststand') > 0 && !this.dead && this.hp < this.maxHp * GIFT.laststand.hp; }
+  get outMul() { return this.mods.allDmg * (this.buffs.warpaint ? 1.25 : 1) * (this.lastStand ? 1 + GIFT.laststand.mul * boonN(this, 'laststand') : 1); }
   get whirlDmg() { return Math.round(this.whirlCfg.dmg * this.mods.whirlDmg * this.outMul); }
   get smashDmg() { return Math.round(this.smashCfg.dmg * this.mods.smashDmg * this.outMul); }
   // Raserei (Rhazka): Stufe 0..RAGE.max/RAGE.step nach der Kombo, Faktor aufs Tempo von Hieb, Tritt und Lauf
@@ -213,6 +218,8 @@ class Player {
     this.hurtT = Math.max(0, this.hurtT - dt);
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.rollEndT = Math.max(0, this.rollEndT - dt);
+    this.momentumT = Math.max(0, this.momentumT - dt);
+    this.aegisFlash = Math.max(0, this.aegisFlash - dt);
     this.landT = Math.max(0, this.landT - dt);
     this.staminaFlash = Math.max(0, this.staminaFlash - dt);
     this.staminaGain = Math.max(0, this.staminaGain - dt);
@@ -394,9 +401,10 @@ class Player {
         // kostet Ausdauer, soweit vorhanden – verhindert wird er nie (Erdspalter), im Bosskampf frei
         this.jump2Paid = 0;
         if (!(g && g.boss)) {
-          this.jump2Paid = Math.min(this.stamina, AIR.jump2Cost);
+          const cost = AIR.jump2Cost * Math.max(GIFT.windstep.floor, 1 - GIFT.windstep.cut * boonN(this, 'windstep'));   // Sturmflug (Blutsegen)
+          this.jump2Paid = Math.min(this.stamina, cost);
           this.stamina -= this.jump2Paid;
-          if (this.jump2Paid < AIR.jump2Cost) this.staminaFlash = 0.45;
+          if (this.jump2Paid < cost) this.staminaFlash = 0.45;
         }
         this.flipT = SMASH.flip;
         Sfx.jump();
@@ -467,8 +475,12 @@ class Player {
   startAttack(type, g) {
     const m = this.mods, base = heroAttack(this.hero, type);
     const frenzy = 1 + m.frenzy * ((comboMult(g) - 1) / 0.5);
+    // Fallwucht: Hieb und Tritt in der Luft · Schwung: der erste Hieb nach der Rolle (Blutsegen, GIFT)
+    const swing = type === 'slash' && this.momentumT > 0 && boonN(this, 'momentum') > 0;
+    const gift = (this.onGround ? 1 : 1 + GIFT.skyfall.mul * boonN(this, 'skyfall')) * (swing ? 1 + GIFT.momentum.mul * boonN(this, 'momentum') : 1);
+    if (type === 'slash') this.momentumT = 0;
     const cfg = { ...base,
-      dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy * this.outMul),
+      dmg: Math.round(base.dmg * (type === 'slash' ? m.slashDmg : m.kickDmg) * frenzy * gift * this.outMul),
       kb: base.kb * (type === 'kick' ? m.kickKb : 1) };
     // Raserei (Rhazka): Ausholen, Treffen und Erholen schneller
     const rk = this.rageK(g);
@@ -558,9 +570,11 @@ class Player {
       d.trail.push({ x: this.x, y: this.y, q });
       if (d.trail.length > 3) d.trail.shift();
     }
+    if (boonN(this, 'spikes') > 0) rollSpikes(g, this, d);   // Dornenrolle (Blutsegen)
     if (d.t >= DODGE.dur) {
       this.dodge = null;
       this.dodgeCd = DODGE.cd;
+      this.momentumT = GIFT.momentum.window;
       this.rollEndT = tierAI().rollWindow;
     }
   }

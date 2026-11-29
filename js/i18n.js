@@ -29,7 +29,7 @@ const I18N = {
     'title.runestoneDeath': 'einmal nach dem Tod',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'SHATTERED REALMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'RITES OF BLOOD UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
     'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
 
@@ -44,6 +44,15 @@ const I18N = {
     // [Update-Name, Einleitung, [[Version, Titel, [Punkte …]], …]] – neueste zuerst; Versionen wie in I18N.en,
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, nichts kürzen.
     'changelog.entries': [
+      ['RITES OF BLOOD', 'Baals Gaben bekommen ein Gesicht: neue Blutsegen, die verändern, wie du kämpfst – nicht nur, wie hart du triffst.', [
+        ['0.7.16', 'Zwölf neue Gaben', [
+          'Zwölf neue Blutsegen: Die Auswahl nach jeder Welle ist doppelt so groß.',
+          'Sie knüpfen an das, was du tust – Dornenrolle und Schwung für die Rolle, Fallwucht und Sturmflug für die Luft, Vergeltung für den perfekten Block.',
+          'Blutschild schluckt je Welle einen vollen Treffer, Letztes Gefecht macht dich angeschlagen gefährlicher, Blutrhythmus rettet einen Teil der Combo.',
+          'Schädelbrecher, Erster Streich, Schnitter und Goldgier runden die Wahl ab.',
+          'Baal merkt sich deine Neigung: Segen, die du schon trägst, zeigen sich öfter wieder.',
+        ]],
+      ]],
       ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
         ['0.7.15', 'Neue Gestalten', [
           'Azhul, der Gruftkönig, ist ein ausgezehrter Leichnam: überlange Glieder, aufgerissene Brust mit Seelenlicht hinter den Rippen, blutige Klauen statt des Zweihänders.',
@@ -797,6 +806,7 @@ const I18N = {
     'fx.noStamina': 'Zu erschöpft',
     'fx.dodged': 'AUSGEWICHEN',
     'fx.guardBreak': 'DECKUNG GEBROCHEN',
+    'fx.aegis': 'BLUTSCHILD ZERBIRST',
     'fx.execute': 'HINGERICHTET',
     'fx.reflect': 'ZURÜCKGESCHLEUDERT',
     'fx.undying': 'UNBEUGSAM!',
@@ -1471,6 +1481,30 @@ const I18N = {
     'boon.fleet.desc': 'Du läufst {n} % schneller.',
     'boon.rift.name': 'Erdgrollen',
     'boon.rift.desc': 'Der Erdspalter ist {n} s früher bereit und reicht {k} % weiter.',
+    'boon.spikes.name': 'Dornenrolle',
+    'boon.spikes.desc': 'Deine Rolle reißt Wunden: Jeder Feind, durch den du rollst, erleidet {n} Schaden.',
+    'boon.momentum.name': 'Schwung',
+    'boon.momentum.desc': 'Der erste Hieb binnen {s} s nach einer Rolle trifft {n} % härter.',
+    'boon.skyfall.name': 'Fallwucht',
+    'boon.skyfall.desc': 'Hiebe und Tritte in der Luft treffen {n} % härter.',
+    'boon.windstep.name': 'Sturmflug',
+    'boon.windstep.desc': 'Der Doppelsprung kostet {n} % weniger Ausdauer.',
+    'boon.reprisal.name': 'Vergeltung',
+    'boon.reprisal.desc': 'Jeder perfekte Block schenkt dir zusätzlich {n} Energie und {k} Ausdauer.',
+    'boon.aegis.name': 'Blutschild',
+    'boon.aegis.desc': 'Vor jeder Welle und jedem Boss legt sich ein Schild aus Blut um dich. Er schluckt einen vollen Treffer.',
+    'boon.crusher.name': 'Schädelbrecher',
+    'boon.crusher.desc': 'Taumelnde und betäubte Feinde erleiden {n} % mehr Schaden.',
+    'boon.opener.name': 'Erster Streich',
+    'boon.opener.desc': 'Dein erster Treffer gegen einen unverletzten Feind trifft {n} % härter.',
+    'boon.tempo.name': 'Blutrhythmus',
+    'boon.tempo.desc': 'Ein voller Treffer reißt deine Combo nicht mehr ganz: {n} % davon bleiben dir.',
+    'boon.reaper.name': 'Schnitter',
+    'boon.reaper.desc': 'Jeder erschlagene Feind gibt dir {n} Ausdauer zurück.',
+    'boon.laststand.name': 'Letztes Gefecht',
+    'boon.laststand.desc': 'Unter {k} % Leben richtest du {n} % mehr Schaden an.',
+    'boon.hoard.name': 'Goldgier',
+    'boon.hoard.desc': 'Erschlagene lassen {n} % mehr Gold fallen.',
     'boon.storm.name': 'Sturmwirbel',
     'boon.storm.desc': 'Dein Wirbelangriff reicht {n} % weiter und schlägt einmal öfter zu.',
     'boon.mirror.name': 'Spiegelklinge',
@@ -1946,7 +1980,7 @@ const I18N = {
     'title.runestoneDeath': 'one return after death',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'SHATTERED REALMS UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'RITES OF BLOOD UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
     'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
 
@@ -1958,6 +1992,15 @@ const I18N = {
     'changelog.back': 'ESC – Back to main menu',
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
+      ['RITES OF BLOOD', 'Baal’s gifts take on a face: new blood boons that change how you fight – not just how hard you hit.', [
+        ['0.7.16', 'Twelve New Gifts', [
+          'Twelve new blood boons: the choice after every wave is twice as wide.',
+          'They answer what you do – Thorned Roll and Momentum for the roll, Skyfall and Windstep for the air, Reprisal for the perfect block.',
+          'Blood Aegis swallows one full hit per wave, Last Stand makes you deadlier when wounded, Blood Rhythm saves part of your combo.',
+          'Skullbreaker, First Strike, Reaper and Gold Hunger round out the choice.',
+          'Baal remembers your leanings: boons you already carry show up again more often.',
+        ]],
+      ]],
       ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
         ['0.7.15', 'New Shapes', [
           'Azhul, the Crypt King, is a wasted corpse: overlong limbs, a torn-open chest with soul-light behind the ribs, bloody claws instead of the greatsword.',
@@ -2697,6 +2740,7 @@ const I18N = {
     'fx.noStamina': 'Too exhausted',
     'fx.dodged': 'EVADED',
     'fx.guardBreak': 'GUARD BROKEN',
+    'fx.aegis': 'BLOOD AEGIS SHATTERS',
     'fx.execute': 'EXECUTED',
     'fx.reflect': 'HURLED BACK',
     'fx.undying': 'UNBROKEN!',
@@ -3364,6 +3408,30 @@ const I18N = {
     'boon.fleet.desc': 'You run {n}% faster.',
     'boon.rift.name': 'Rumbling Earth',
     'boon.rift.desc': 'The Earthsplitter is ready {n}s sooner and reaches {k}% further.',
+    'boon.spikes.name': 'Thorned Roll',
+    'boon.spikes.desc': 'Your roll tears flesh: every foe you roll through takes {n} damage.',
+    'boon.momentum.name': 'Momentum',
+    'boon.momentum.desc': 'Your first strike within {s}s of a roll hits {n}% harder.',
+    'boon.skyfall.name': 'Skyfall',
+    'boon.skyfall.desc': 'Strikes and kicks in mid-air hit {n}% harder.',
+    'boon.windstep.name': 'Windstep',
+    'boon.windstep.desc': 'The double jump costs {n}% less stamina.',
+    'boon.reprisal.name': 'Reprisal',
+    'boon.reprisal.desc': 'Every perfect block grants {n} more energy and {k} more stamina.',
+    'boon.aegis.name': 'Blood Aegis',
+    'boon.aegis.desc': 'Before every wave and every boss a shield of blood wraps around you. It swallows one full hit.',
+    'boon.crusher.name': 'Skullbreaker',
+    'boon.crusher.desc': 'Staggered and stunned foes take {n}% more damage.',
+    'boon.opener.name': 'First Strike',
+    'boon.opener.desc': 'Your first hit on an unwounded foe lands {n}% harder.',
+    'boon.tempo.name': 'Blood Rhythm',
+    'boon.tempo.desc': 'A full hit no longer breaks your whole combo: you keep {n}% of it.',
+    'boon.reaper.name': 'Reaper',
+    'boon.reaper.desc': 'Every foe you slay returns {n} stamina.',
+    'boon.laststand.name': 'Last Stand',
+    'boon.laststand.desc': 'Below {k}% health you deal {n}% more damage.',
+    'boon.hoard.name': 'Gold Hunger',
+    'boon.hoard.desc': 'The slain drop {n}% more gold.',
     'boon.storm.name': 'Stormwhirl',
     'boon.storm.desc': 'Your whirlwind reaches {n}% further and strikes one more time.',
     'boon.mirror.name': 'Mirror Blade',

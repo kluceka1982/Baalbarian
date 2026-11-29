@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.15**
+Aktuelle Version: **v0.7.16**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -461,6 +461,20 @@ Gewöhnliche Segen lassen sich mehrfach nehmen (in New Game+ je Stufe einmal meh
 | Wundbrand | Heilung nach der Welle +10 % | 3 |
 | Flinke Füße | +8 % Laufgeschwindigkeit | 3 |
 | Erdgrollen | Erdspalter 1 s früher bereit, 10 % mehr Reichweite | 3 |
+| Dornenrolle | die Rolle durch einen Gegner fügt ihm 8 Schaden zu und lässt ihn kurz taumeln (jeden einmal je Rolle) | 3 |
+| Schwung | der erste Hieb binnen 1,5 s nach einer Rolle +30 % Schaden | 3 |
+| Fallwucht | Hiebe und Tritte in der Luft +25 % Schaden | 3 |
+| Sturmflug | Doppelsprung kostet 30 % weniger Ausdauer | 2 |
+| Vergeltung | ein perfekter Block gibt zusätzlich 10 Wut und 10 Ausdauer | 3 |
+| Blutschild | vor jeder Welle und jedem Boss ein Schild, der einen vollen Treffer schluckt (die Welle bleibt makellos); die Schildchen stehen rechts neben der Lebensleiste | 2 |
+| Schädelbrecher | +20 % Schaden gegen taumelnde und betäubte Gegner | 3 |
+| Erster Streich | der erste Treffer auf einen unverletzten Gegner +40 % Schaden | 3 |
+| Blutrhythmus | nach einem vollen Treffer bleiben 25 % der Combo erhalten (höchstens 80 %) | 3 |
+| Schnitter | jede Tötung gibt 5 Ausdauer zurück | 3 |
+| Letztes Gefecht | unter 35 % Leben +15 % auf allen Schaden | 3 |
+| Goldgier | +10 % Gold | 3 |
+
+Die ersten zwölf Segen verändern Werte, die zweiten zwölf knüpfen an eine Handlung – rollen, springen, blocken, treten, die Combo halten. Damit sich bei 24 Segen noch ein Stapel aufbauen lässt, hat Baal eine **Neigung**: Zeigt eine Wahl keinen Segen, den du schon trägst, tauscht er zu 60 % eine Karte gegen einen solchen aus.
 
 Nach jedem Boss stehen stattdessen **seltene Segen** zur Wahl, jeder nur einmal pro Lauf:
 
@@ -573,6 +587,17 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.7.16 – Rites of Blood: Zwölf neue Gaben
+
+Der Barbar wuchs bisher fast nur über Prozentwerte. Zwölf neue gewöhnliche Blutsegen verdoppeln die Auswahl und knüpfen an das, was du im Kampf tust.
+- **Rolle:** *Dornenrolle* (die Rolle durch einen Gegner verletzt ihn) und *Schwung* (der erste Hieb nach der Rolle trifft härter).
+- **Luft:** *Fallwucht* (Hiebe und Tritte in der Luft) und *Sturmflug* (billigerer Doppelsprung).
+- **Block:** *Vergeltung* (mehr Wut und Ausdauer je perfektem Block) und *Blutschild* (schluckt je Welle einen vollen Treffer, Anzeige neben der Lebensleiste).
+- **Kontrolle und Combo:** *Schädelbrecher* (gegen Taumelnde und Betäubte), *Erster Streich* (gegen Unverletzte), *Blutrhythmus* (ein Teil der Combo übersteht einen vollen Treffer), *Schnitter* (Ausdauer je Tötung).
+- **Risiko und Gold:** *Letztes Gefecht* (mehr Schaden unter 35 % Leben) und *Goldgier*.
+- **Neigung:** Zeigt eine Wahl keinen Segen, den du schon trägst, tauscht Baal zu 60 % eine Karte gegen einen solchen aus – so bleibt ein Stapel auch bei 24 Segen erreichbar.
+- Banderole „RITES OF BLOOD UPDATE“, neue Gruppe in der Chronik der Versionen.
 
 ### v0.7.15 – Shattered Realms: Neue Gestalten
 
@@ -1062,7 +1087,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.15**
+Current version: **v0.7.16**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1517,6 +1542,20 @@ Common boons can be taken several times (one more rank per New Game+ level):
 | Cauterise | +10% healing after each wave | 3 |
 | Fleet Foot | +8% running speed | 3 |
 | Rumbling Earth | Earthsplitter ready 1 s sooner, 10% more reach | 3 |
+| Thorned Roll | rolling through a foe deals 8 damage to it and staggers it briefly (each foe once per roll) | 3 |
+| Momentum | the first slash within 1.5 s of a roll deals +30% damage | 3 |
+| Skyfall | slashes and kicks in mid-air deal +25% damage | 3 |
+| Windstep | the double jump costs 30% less stamina | 2 |
+| Reprisal | a perfect block grants 10 more rage and 10 more stamina | 3 |
+| Blood Aegis | before every wave and every boss a shield that swallows one full hit (the wave stays flawless); the shield pips sit to the right of the health bar | 2 |
+| Skullbreaker | +20% damage against staggered and stunned foes | 3 |
+| First Strike | the first hit on an unwounded foe deals +40% damage | 3 |
+| Blood Rhythm | after a full hit you keep 25% of your combo (80% at most) | 3 |
+| Reaper | every kill returns 5 stamina | 3 |
+| Last Stand | below 35% health +15% to all damage | 3 |
+| Gold Hunger | +10% gold | 3 |
+
+The first twelve boons change numbers, the second twelve answer an action – rolling, jumping, blocking, kicking, holding the combo. So that a stack can still be built from 24 boons, Baal has a **leaning**: when a choice shows no boon you already carry, there is a 60% chance he swaps one card for such a boon.
 
 After every boss you choose from **rare boons** instead, each once per run:
 
@@ -1629,6 +1668,17 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.7.16 – Rites of Blood: Twelve New Gifts
+
+Until now the barbarian grew almost only through percentages. Twelve new common blood boons double the choice and answer what you do in a fight.
+- **Roll:** *Thorned Roll* (rolling through a foe wounds it) and *Momentum* (the first slash after a roll hits harder).
+- **Air:** *Skyfall* (slashes and kicks in mid-air) and *Windstep* (a cheaper double jump).
+- **Block:** *Reprisal* (more rage and stamina per perfect block) and *Blood Aegis* (swallows one full hit per wave, shown next to the health bar).
+- **Control and combo:** *Skullbreaker* (against the staggered and stunned), *First Strike* (against the unwounded), *Blood Rhythm* (part of the combo survives a full hit), *Reaper* (stamina per kill).
+- **Risk and gold:** *Last Stand* (more damage below 35% health) and *Gold Hunger*.
+- **Leaning:** when a choice shows no boon you already carry, there is a 60% chance Baal swaps one card for such a boon – so a stack stays within reach even with 24 boons.
+- Ribbon “RITES OF BLOOD UPDATE”, a new group in the chronicle of ages.
 
 #### v0.7.15 – Shattered Realms: New Shapes
 

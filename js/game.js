@@ -805,6 +805,7 @@ function startWave(n, intro) {
   g.quakeT = QUAKE.every; g.quakePrev = undefined; g.quakeWarned = false;
   g.bountyCaught = false;
   g.waveDamaged = false;
+  g.player.aegis = boonN(g.player, 'aegis');   // Blutschild (Blutsegen): lädt sich je Welle neu
   g.pincer = null; g.pincerT = PINCER.first;   // Zangenschlag (Hart): nicht gleich zu Beginn
   g.jostleCd = { '-1': 0, '1': 0 };            // Gedränge: beide Seiten frei
   g.ashes = [];         // Überreste der vorigen Welle verwehen
@@ -957,6 +958,7 @@ function startBoss() {
   g.cam.x = Arena.l;
   for (const c of g.coins) c.pull = true;
   healPlayer(g, p.maxHp, 18, 1.6);              // vor jedem Boss: volle Heilung
+  p.aegis = boonN(p, 'aegis');                  // Blutschild (Blutsegen): auch vor dem Boss frisch
   blowWarhorn();
   g.boss = new Boss(id, g);
   Stats.bossFight(id);
