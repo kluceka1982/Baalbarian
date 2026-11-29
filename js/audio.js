@@ -1188,7 +1188,10 @@ const Sfx = (() => {
       }
     },
     // Erdbeben: Grollen als Vorwarnung, dann der Stoß
-    rumble() { noise({ ft: 'lowpass', f: 160, f2: 90, dur: 1.0, vol: 0.22 }); },
+    rumble(dur = 1) {
+      noise({ ft: 'lowpass', f: 160, f2: 90, dur, vol: 0.22 });
+      tone({ f: 45, f2: 38, dur, vol: 0.12 });
+    },
     quake() {
       tone({ f: 55, f2: 32, dur: 0.9, vol: 0.5 });
       noise({ ft: 'lowpass', f: 400, f2: 80, dur: 0.8, vol: 0.35 });

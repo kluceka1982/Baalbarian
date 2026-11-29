@@ -802,7 +802,7 @@ function startWave(n, intro) {
   // Arena-Objekte (js/arena.js): je Welle neu gewürfelt, ihre Namen stehen kurz über ihnen
   g.props = rollProps(n, g);
   g.propLabelT = PROP.label;
-  g.quakeT = QUAKE.every; g.quakePrev = undefined; g.quakeWarned = false;
+  g.quakeT = QUAKE.every; g.quakePrev = undefined; g.quakeWarned = false; g.quakeCued = false;
   g.bountyCaught = false;
   g.waveDamaged = false;
   g.player.aegis = boonN(g.player, 'aegis');   // Blutschild (Blutsegen): lädt sich je Welle neu

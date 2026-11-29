@@ -2178,6 +2178,34 @@ const Render = (() => {
   // Zangenschlag (Hart): solange die beiden heranrücken, pulsiert unter ihnen eine rote Marke;
   // holen sie aus, wächst ein flackernder Strich von außen über beide hinweg aufeinander zu
   // Blutaltar (Zwischenfall, js/incidents.js): Steinblock mit Blutschale, steigt aus dem Boden und versinkt wieder
+  // Erdbeben (Ereignis): Risse laufen über den Boden, Kiesel hüpfen; kurz vor dem Stoß blinkt »!!« über dem Barbaren
+  function drawQuakeWarn(c, g, t) {
+    const q = quakeWarnK(g);
+    if (q < 0) return;
+    const G = GROUND_Y, p = g.player, jump = (1 - q) * QUAKE.warn <= QUAKE.jump;
+    const blink = Math.floor(t * 12) % 2, STEP = 90;
+    const hash = (i) => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
+    const col = jump ? (blink ? '#ffffff' : '#e0c090') : q > 0.5 ? '#c8b890' : '#8a7a5a';
+    for (let x0 = Math.floor(g.cam.x / STEP) * STEP; x0 < g.cam.x + VIEW_W + STEP; x0 += STEP) {
+      const i = x0 / STEP, h = hash(i);
+      if (h > 0.25 + q * 0.75) continue;                // mit der Zeit reißen immer mehr Stellen auf
+      const len = 3 + Math.floor(hash(i + 0.5) * 3 + q * 2), x = x0 + snap(hash(i + 0.3) * 40);
+      for (let k = 0; k < len; k++) {
+        const dx = k * 12, dy = (k % 2) * 2;
+        box(c, snap(x + dx) - 2, G - 2 + dy, 16, 6, INK);
+        box(c, snap(x + dx), G + dy, 12, 2, col);
+      }
+      // Kiesel hüpfen über dem Riss
+      const hop = Math.abs(Math.sin(t * (14 + h * 8) + i)) * (4 + q * 10);
+      box(c, snap(x + 10), snap(G - 4 - hop), 4, 4, '#9a8a70');
+      if (q > 0.4) box(c, snap(x + 30), snap(G - 4 - hop * 0.7), 2, 2, '#d8c8a8');
+    }
+    if (jump && !p.dead) {     // größer als das »!« der Gegner, damit es nicht verwechselt wird
+      glow(c, L.fireGlow, p.x, p.y - 140, 60, 50, blink ? 0.8 : 0.4);
+      text(c, '!!', p.x, p.y - 124, { scale: 5, color: blink ? '#ffffff' : '#ffb35a' });
+    }
+  }
+
   function drawAltar(c, g, t) {
     const a = g.altar, A = INCIDENT.altar;
     if (!a) return;
@@ -5682,6 +5710,7 @@ const Render = (() => {
     drawAshes(c, g, t);
     drawProps(c, g, t);
     drawHazards(c, g, t);
+    drawQuakeWarn(c, g, t);
     drawAltar(c, g, t);
     drawPincer(c, g, t);
     if (g.boss) { drawBoss(c, g, t); wset(c); }
@@ -5712,6 +5741,7 @@ const Render = (() => {
       drawEventFog(c, g, t, camX, lb);
       wset(c);
       drawHazards(c, g, t, true);     // Ankündigungen bleiben im Nebel sichtbar
+      drawQuakeWarn(c, g, t);
       drawProps(c, g, t, true);
       drawAltar(c, g, t);
       drawAshes(c, g, t);
@@ -5723,6 +5753,7 @@ const Render = (() => {
       drawTerror(c, g, tk);
       wset(c);
       drawHazards(c, g, t, true);
+      drawQuakeWarn(c, g, t);
       drawProps(c, g, t, true);
       drawAltar(c, g, t);
       drawPincer(c, g, t);
@@ -5732,6 +5763,7 @@ const Render = (() => {
       drawStorm(c, g, t, camX);
       wset(c);
       drawHazards(c, g, t, true);
+      drawQuakeWarn(c, g, t);
       drawProps(c, g, t, true);
       drawProjectiles(c, g, t);
     }
@@ -5739,6 +5771,7 @@ const Render = (() => {
       drawGlare(c, g);
       wset(c);
       drawHazards(c, g, t, true);
+      drawQuakeWarn(c, g, t);
       drawProjectiles(c, g, t);
     }
     if (riftOn(g)) drawRift(c, g, t, camX);   // Zeitriss (Sternenturm): die Welt stockt, ein Riss klafft über der Arena

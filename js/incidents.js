@@ -263,9 +263,17 @@ function lavaSurge(h) {
 }
 
 /* ---------- Erdbeben (Ereignis) ----------
-   every = Abstand der Beben (s), warn = Vorwarnung, daze = Taumeln. Im Albtraum fällt das Beben auf den dritten
-   Herzschlag jedes Albdruck-Zyklus – also nie mit dem Albdruck zusammen. */
-const QUAKE = { every: 8, warn: 1, daze: 0.6 };
+   every = Abstand der Beben (s), warn = Vorwarnung, jump = Sprungsignal vor dem Stoß (kürzer als die Flugzeit),
+   daze = Taumeln. Im Albtraum fällt das Beben auf den dritten Herzschlag jedes Albdruck-Zyklus – also nie mit dem
+   Albdruck zusammen. */
+const QUAKE = { every: 8, warn: 1.6, jump: 0.55, daze: 0.6 };
+
+// Fortschritt der Vorwarnung 0..1 (für Bildzeichen und Staub), sonst -1
+function quakeWarnK(g) {
+  if (!hasEvent(g, 'quake') || g.stage !== 'wave' || g.waveIntroT > 0 || g.player.dead) return -1;
+  const t = quakeIn(g);
+  return t <= QUAKE.warn ? clamp(1 - t / QUAKE.warn, 0, 1) : -1;
+}
 
 function quakeIn(g) {
   if (ngOf(g.ng).dream) {
@@ -279,17 +287,20 @@ function updateQuake(g, dt) {
   if (!hasEvent(g, 'quake') || g.stage !== 'wave' || g.waveIntroT > 0 || g.player.dead) return;
   g.quakeT -= dt;
   const t = quakeIn(g);
-  if (t <= QUAKE.warn) {           // Vorwarnung: Staub rieselt, die Kamera zittert leicht
-    if (!g.quakeWarned) { g.quakeWarned = true; Sfx.rumble(); }
-    if (Math.random() < dt * 30) fxBurst(g, g.cam.x + rand(0, VIEW_W), GROUND_Y, { n: 1, jx: 8, colors: ['#3a3040', '#5a5060', '#7a6a50'], angle: -Math.PI / 2, spread: 0.8, speed: [20, 90], life: [0.3, 0.6], grav: 300 });
-    g.shake = Math.max(g.shake, 1.5);
+  if (t <= QUAKE.warn) {           // Vorwarnung: Staub rieselt, der Boden reißt, die Kamera zittert immer stärker
+    const q = clamp(1 - t / QUAKE.warn, 0, 1);
+    if (!g.quakeWarned) { g.quakeWarned = true; Sfx.rumble(QUAKE.warn); Pad.rumble(6); }
+    if (t <= QUAKE.jump && !g.quakeCued) { g.quakeCued = true; Sfx.propCreak(); }   // jetzt springen
+    if (Math.random() < dt * (30 + 60 * q)) fxBurst(g, g.cam.x + rand(0, VIEW_W), GROUND_Y, { n: 2, jx: 10, colors: ['#7a6a50', '#9a8a70', '#d8c8a8'], angle: -Math.PI / 2, spread: 0.8, speed: [40, 140 + 80 * q], life: [0.3, 0.7], grav: 400 });
+    if (Math.random() < dt * 14) fxBurst(g, g.cam.x + rand(20, VIEW_W - 20), 20, { n: 1, jx: 30, colors: ['#9a8a70', '#d8c8a8'], angle: Math.PI / 2, spread: 0.2, speed: [20, 60], life: [0.8, 1.4], grav: 500, ground: false });
+    g.shake = Math.max(g.shake, 1.5 + 4 * q);
   }
   // Beben: entweder der Zähler ist abgelaufen oder (Albtraum) der Takt ist gerade umgesprungen
   const hit = ngOf(g.ng).dream ? (g.quakePrev !== undefined && t > g.quakePrev + 1) : t <= 0;
   g.quakePrev = t;
   if (!hit) return;
   g.quakeT = QUAKE.every;
-  g.quakeWarned = false;
+  g.quakeWarned = false; g.quakeCued = false;
   quakeStrike(g);
 }
 
