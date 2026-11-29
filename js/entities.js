@@ -968,7 +968,6 @@ class Enemy {
     // (dazu Zeitriss und Zeitbann: wie der Treibsand verrechnet)
     let slowK = (this.mireT > 0 ? this.mireK : 1) * (this.wardT > 0 ? this.wardK : 1) * (riftOn(g) ? TIMERIFT.slow : 1);
     if (this.wardT > 0) slowK = Math.max(slowK, Math.min(this.wardK, WARD.slow));
-    const x0 = this.x;
     // Wind (Sandsturm, Schneesturm): schiebt alle am Boden, Schwergewichte weniger – wen der Bannkreis niederhält, den nicht
     const wind = this.y >= GROUND_Y - 1 && !this.ghost && !(this.wardT > 0) ? windVx(g) * this.T.kbResist * 0.7 : 0;
     this.x += (this.vx * slowK + this.kbVx + wind) * dt;
@@ -976,8 +975,7 @@ class Enemy {
     this.iceT = Math.max(0, (this.iceT || 0) - dt);
     this.kbVx *= Math.max(0, 1 - (this.iceT > 0 ? 1.6 : 8) * dt);   // auf Eis schlittert er weit
     if (this.y >= GROUND_Y) { this.y = GROUND_Y; this.vy = 0; }
-    // Barrikaden des Pestbüttels: am Boden kommt niemand durch (ein Sprung darüber schon)
-    if (g.hazards.length && this.y > GROUND_Y - WALL.h && !this.incorporeal) this.x = barrierStop(g, x0, this.x, this.w / 2);
+    // Barrikaden des Pestbüttels halten nur den Barbaren auf – Gegner gehen hindurch
     this.x = clamp(this.x, Arena.l + 20, Arena.r - 20);
   }
 

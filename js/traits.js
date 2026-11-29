@@ -360,7 +360,7 @@ function updateGrip(g, p, dt) {
   }
 }
 
-// Barrikaden des Pestbüttels: halten Gegner (und den Barbaren am Boden) auf – x1 wird an der nächsten Bohle gestoppt
+// Barrikaden des Pestbüttels: halten den Barbaren am Boden auf (Gegner gehen hindurch) – x1 wird an der nächsten Bohle gestoppt
 function barrierStop(g, x0, x1, half) {
   for (const h of g.hazards) {
     if (h.kind !== 'barricade' || h.dead) continue;
@@ -715,7 +715,7 @@ function updateHazards(g, dt) {
         if (h.t > h.life) { h.dead = true; dust(g, h.x, 4); }
         break;
       }
-      case 'barricade':     // Bohlenbarrikade des Pestbüttels: hält Geschosse und Gegner auf, ein Tritt zerschlägt sie
+      case 'barricade':     // Bohlenbarrikade des Pestbüttels: hält Geschosse und den Barbaren auf, ein Tritt zerschlägt sie
         if (h.t > h.life) { h.dead = true; dust(g, h.x, 4); }
         break;
       case 'miasma': {      // Miasma des Pestdoktors: grüne Wolke folgt dem Barbaren und macht Fäulnis; Wirbel und Erdspalter zerstreuen sie
@@ -1731,7 +1731,7 @@ const TRAITS = {
     attackEnd(e, g, res) { if (res === 'hit') blightPlayer(g, BLIGHT.t, e.type); },
   },
 
-  // Pestbüttel – Barrikade: stellt alle 10 s eine Bohlenbarrikade neben sich, die Geschosse und Gegner aufhält; ein Tritt zerschlägt sie
+  // Pestbüttel – Barrikade: stellt alle 10 s eine Bohlenbarrikade neben sich, die Geschosse und den Barbaren aufhält (Gegner gehen durch); ein Tritt zerschlägt sie
   warden: {
     think(e, g, p, dist) {
       if (dist < 120 || dist > 640 || e.traitT > 0 || e.cooldown > 0 || !e.onScreen(g) || e.wardT > 0) return false;

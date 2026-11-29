@@ -195,7 +195,7 @@ Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eige
 | Banshee | **Klageschrei**: jeder dritte Angriff ist ein Schrei auf Kopfhöhe, der durch den Block geht und 30 Wut raubt | ducken |
 | Totengräber | **Grube**: jeder dritte Hieb reißt vor ihm ein offenes Grab auf (3 s); wer hineintritt, hängt 0,8 s fest (danach 2 s Schutz), hineingetretene Gegner stecken 2 s fest | springen, umgehen; Gegner hineintreten |
 | Pestratte | **Pestbiss**: jeder Treffer bringt **Fäulnis** | blocken, rollen |
-| Pestbüttel | **Barrikade**: stellt alle 10 s eine Bohlenbarrikade neben sich, die jedes Geschoss und jeden am Boden aufhält | ein Tritt oder Erdspalter zerschlägt sie, darüber springen |
+| Pestbüttel | **Barrikade**: stellt alle 10 s eine Bohlenbarrikade neben sich, die jedes Geschoss und den Barbaren am Boden aufhält (Gegner kommen durch) | ein Tritt oder Erdspalter zerschlägt sie, darüber springen |
 | Pestdoktor | **Miasma**: jede dritte Phiole setzt eine grüne Wolke frei, die dir 6 s lang folgt und Fäulnis bringt | Wirbel oder Erdspalter zerstreuen sie, sonst ausweichen |
 | Seuchenkoloss | **Blähbauch**: bei halbem Leben bläht er sich 4 s auf und platzt bei dir (Fäulnis-Kreis 120 px) – ein Tritt lässt ihn davonrollen und zwischen den Gegnern platzen | im richtigen Moment treten |
 | Schlickkrabbe | **Einigeln**: nach jedem Treffer 1 s im Panzer – Hiebe und Wirbel prallen ab; ein Tritt (oder Erdspalter) dreht sie 2 s auf den Rücken, dann trifft alles ×1,5 | treten, dann zuschlagen |
@@ -1338,7 +1338,7 @@ From the Blackwood on, every enemy has a **mechanic of its own** on top of its c
 | Banshee | **Wail**: every third attack is a scream at head height that goes through your guard and steals 30 fury | duck |
 | Gravedigger | **Pit**: every third blow tears open a grave in front of him (3 s); step in and you are held for 0.8 s (then 2 s of protection), foes kicked in are stuck for 2 s | jump, go around; kick foes in |
 | Plague Rat | **Plague bite**: every hit brings **blight** | block, roll |
-| Plague Warden | **Barricade**: every 10 s he sets up a plank barricade that stops every missile and everyone on the ground | a kick or Earthsplitter smashes it, or jump over |
+| Plague Warden | **Barricade**: every 10 s he sets up a plank barricade that stops every missile and the barbarian on the ground (foes pass through) | a kick or Earthsplitter smashes it, or jump over |
 | Plague Doctor | **Miasma**: every third vial releases a green cloud that follows you for 6 s and brings blight | a whirl or Earthsplitter scatters it, otherwise dodge |
 | Blight Colossus | **Bloated belly**: at half health he swells for 4 s and bursts on you (blight ring 120 px) – a kick sends him rolling to burst among the others | kick at the right moment |
 | Reefclaw | **Shell up**: for 1 s after every hit it hides in its shell – strikes and whirls glance off; a kick (or Earthsplitter) flips it onto its back for 2 s, and then everything hits ×1.5 | kick, then strike |
