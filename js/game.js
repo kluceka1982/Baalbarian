@@ -300,16 +300,34 @@ function pickPalette(id) {
   Sfx.select();
 }
 
-function updateSelect() {
+// Barbar mit ←/→, Rad oder 1–4 wechseln (Barbarenwahl und Kampfweise)
+function browseHeroes() {
   const i = HERO_IDS.indexOf(g.player.hero);
-  const hov = Hits.hover('hero'), click = Hits.click('hero');
-  if (hov) selectHero(hov.i);
-  if (click) selectHero(click.i);
   if (navPressed('Left') || Input.wasPressed(['WheelUp'])) selectHero(i - 1);
   else if (navPressed('Right') || Input.wasPressed(['WheelDown'])) selectHero(i + 1);
   for (let k = 0; k < HERO_IDS.length; k++) {
     if (Input.wasPressed(['Digit' + (k + 1), 'Numpad' + (k + 1)])) selectHero(k);
   }
+}
+
+// gewählten Barbaren übernehmen und weiter zur Stufenwahl bzw. zum Start
+function confirmHero() {
+  g.hero = g.player.hero;
+  Store.set('baalbarian.hero', g.hero);
+  Sfx.select();
+  if (ngUnlocked() > 0) setState('TIER');   // freigeschaltete NG+-Stufe: erst die Startstufe wählen
+  else beginFromTier(0);
+}
+
+// Kampfweise (Infobildschirm) öffnen bzw. schließen: I / Y, Hilfe-Taste, Rechtsklick
+const heroInfoPressed = () => Input.wasPressed(KEYS.heroInfo) || Controls.pressed('help') || Input.wasPressed(['Mouse2']);
+
+function updateSelect() {
+  const hov = Hits.hover('hero'), click = Hits.click('hero');
+  if (hov) selectHero(hov.i);
+  if (click) selectHero(click.i);
+  browseHeroes();
+  if (heroInfoPressed()) { Sfx.select(); setState('HEROINFO'); return; }
   // Meisterschaft: Palette des gewählten Barbaren (↑/↓ oder Klick auf einen Tupfer)
   const palClick = Hits.click('palette');
   if (palClick) { pickPalette(Mastery.PALETTES[palClick.i]); return; }
@@ -317,17 +335,23 @@ function updateSelect() {
     const L = Mastery.PALETTES, at = L.indexOf(Mastery.palette(g.player.hero)), d = navPressed('Up') ? -1 : 1;
     pickPalette(L[(at + d + L.length) % L.length]);
   }
-  if (Input.wasPressed(KEYS.start) || Controls.pressedKey('slash') || click) {
-    g.hero = g.player.hero;
-    Store.set('baalbarian.hero', g.hero);
-    Sfx.select();
-    if (ngUnlocked() > 0) setState('TIER');   // freigeschaltete NG+-Stufe: erst die Startstufe wählen
-    else beginFromTier(0);
-  } else if (Input.wasPressed(KEYS.back)) {
+  if (Input.wasPressed(KEYS.start) || Controls.pressedKey('slash') || click) confirmHero();
+  else if (Input.wasPressed(KEYS.back)) {
     g.player.hero = g.hero;        // abgebrochen: bisherige Wahl bleibt
     Sfx.select();
     setState('TITLE');
   }
+}
+
+/* ---------- Kampfweise: Infobildschirm zum Barbaren (aus der Barbarenwahl) ----------
+   ←/→ blättert durch die Barbaren, ENTER / Hieb wählt ihn, ESC / I / Y / Rechtsklick führt zurück zur Wahl */
+function updateHeroInfo() {
+  const link = Hits.click('heroInfoLinks');
+  if (link && link.id === 'prev') selectHero(HERO_IDS.indexOf(g.player.hero) - 1);
+  else if (link && link.id === 'next') selectHero(HERO_IDS.indexOf(g.player.hero) + 1);
+  else browseHeroes();
+  if ((link && link.id === 'pick') || Input.wasPressed(KEYS.start) || Controls.pressedKey('slash')) confirmHero();
+  else if ((link && link.id === 'back') || Input.wasPressed(KEYS.back) || heroInfoPressed()) { Sfx.select(); setState('SELECT'); }
 }
 
 /* ---------- Startstufe wählen (nur mit freigeschalteter NG+-Stufe) ----------
@@ -1804,6 +1828,12 @@ function step(dt) {
       g.player.animT += dt;
       updateFx(dt);
       if (g.stateT > 0.2) updateSelect();
+      break;
+
+    case 'HEROINFO':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT > 0.2) updateHeroInfo();
       break;
 
     // Statistik (js/stats.js) vor der Titel-Szene

@@ -4793,6 +4793,19 @@ const Render = (() => {
     return 'idle0';
   }
 
+  // Werte des Hiebs (Wucht, Tempo, Reichweite) als Zeilen mit je fünf Kästchen von xl bis xr, ab Zeile y (14 px Abstand)
+  function drawHeroStatBars(c, st, xl, xr, y, step, sel) {
+    ['dmg', 'speed', 'reach'].forEach((k, j) => {
+      const ry = y + j * 14;
+      text(c, tr('select.stat.' + k), xl, ry, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+      for (let q = 0; q < 5; q++) {
+        const bx = xr - (5 - q) * step;
+        fill(c, bx, ry - 4, step - 4, 8, INK);
+        fill(c, bx + 2, ry - 2, step - 8, 4, q < st[k] ? (sel ? '#ffb35a' : '#b0704a') : '#2a2030');
+      }
+    });
+  }
+
   const SELECT_WARNED = new Set();   // Warnung zu langer Waffentexte nur einmal je Barbar und Sprache
   function drawSelect(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
@@ -4841,16 +4854,7 @@ const Render = (() => {
       wl.slice(0, 2).forEach((ln, i) => text(c, ln, x + cw / 2, y + wy + i * 13, { scale: 1, color: '#d0c0a8' }));
       text(c, tr(key + '.perks'), x + cw / 2, y + 314, { scale: 1, color: sel ? '#ffcf6a' : '#b89a6a' });   // Eigenheiten
 
-      // Werte des Hiebs
-      ['dmg', 'speed', 'reach'].forEach((k, j) => {
-        const ry = y + 330 + j * 14;
-        text(c, tr('select.stat.' + k), x + pad, ry, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
-        for (let q = 0; q < 5; q++) {
-          const bx = x + cw - pad - (5 - q) * step;
-          fill(c, bx, ry - 4, step - 4, 8, INK);
-          fill(c, bx + 2, ry - 2, step - 8, 4, q < stats[id][k] ? (sel ? '#ffb35a' : '#b0704a') : '#2a2030');
-        }
-      });
+      drawHeroStatBars(c, stats[id], x + pad, x + cw - pad, y + 330, step, sel);   // Werte des Hiebs
     });
 
     text(c, selectMasteryLine(g.player.hero), VIEW_W / 2, y0 + ch + 22, { scale: 1, color: '#d8c090' });
@@ -4887,6 +4891,103 @@ const Render = (() => {
     if (pr.star) return tr('mastery.selectMarked', { stars: fmtInt(pr.stars), ...xp, pal: tr('palette.' + Mastery.palette(id)) });
     const nx = Mastery.next(id, pr.rank, 1)[0];
     return tr('mastery.selectLine', { n: fmtInt(pr.rank), ...xp, r: fmtInt(nx.rank), scar: scarName(id, nx) });
+  }
+
+  /* ---------------- Kampfweise: Infobildschirm zum Barbaren (aus der Barbarenwahl, Taste I / Y) ----------------
+     Links Porträt, Name, Waffe, Werte und Grad; rechts Spielweise und je eine Zeile für Hieb, beide Eigenheiten,
+     Wirbel und Erdspalter. Zahlen kommen aus js/config.js (Grundwerte, ohne Narben der Meisterschaft). */
+  function heroInfoVars(id) {
+    const W = heroWhirl(id), S = heroSmash(id), pct = (k) => fmtInt(k * 100);
+    return {
+      whirlHits: fmtInt(W.hits), smashCd: fmtInt(S.cd), smashStun: fmtDec1(S.stun),
+      riposteWin: fmtDec1(RIPOSTE.window), riposteMul: fmtNum(RIPOSTE.mul), chainN: fmtInt(CHAIN.n), chainMul: fmtNum(CHAIN.mul),
+      iron: pct(IRONWILL.mul), cleaveHits: fmtInt(CLEAVE.hits), cleaveWin: fmtInt(CLEAVE.window),
+      riftReach: fmtInt(S.rift ? S.rift.reach : 0),
+      hexMax: fmtInt(HEX.max), hexDmg: fmtInt(HEX.dmg), hexFade: fmtInt(HEX.fade), hexCalm: fmtInt(HEX.calm), hexEnergy: fmtInt(HEX.energy),
+      wardLife: fmtInt(WARD.life),
+      bleedT: fmtInt(BLEED.t), bleedDps: fmtInt(BLEED.dps), rageStep: pct(RAGE.step), rageMax: pct(RAGE.max),
+      drill: fmtInt(DRILL.dist), impale: fmtNum(DIVE.impale), diveStun: fmtDec1(DIVE.stun),
+    };
+  }
+
+  const HEROINFO_WARNED = new Set();   // Warnung zu langer Texte nur einmal je Barbar und Sprache
+  function drawHeroInfo(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.62)');
+    const id = heroId(g.player.hero), H = HEROES[id], key = 'hero.' + id, v = heroInfoVars(id);
+    const px = 40, py = 24, pw = VIEW_W - 80, ph = VIEW_H - 48;
+    snesWindow(c, px, py, pw, ph);
+
+    // linke Spalte: Porträt, Name, Beiname, Waffe, Werte, Grad, Seite
+    const lw = 250, lx = px + 20, cx = lx + lw / 2, SC = 3;
+    const fy = py + 206;
+    fill(c, snap(cx - 8 - 64), fy - 2, 128, 4, '#120c18');
+    const s = Sprites.get(H.sprite, selectFrame(id, true, g.stateT), { pal: Mastery.spritePal(id, false) });
+    if (s) {
+      c.save();
+      c.imageSmoothingEnabled = false;
+      c.drawImage(s.cv, snap(cx - 8 - s.ax * SC), snap(fy - s.ay * SC), s.cv.width * SC, s.cv.height * SC);
+      c.restore();
+    }
+    text(c, tr(key + '.name'), cx, py + 240, { scale: 3, color: '#ffd9a0', glow: '#6a2a08' });
+    text(c, tr(key + '.epithet'), cx, py + 258, { scale: 1, color: '#c8a070' });
+    fill(c, snap(cx - 60), py + 266, 120, 2, '#6a2a20');
+    let wy = py + 282;
+    for (const ln of wrapLines(c, tr(key + '.weapon'), lw - 10, 1).slice(0, 2)) { text(c, ln, cx, wy, { scale: 1, color: '#d0c0a8' }); wy += 13; }
+    text(c, tr(key + '.perks'), cx, wy + 6, { scale: 1, color: '#ffcf6a' });
+    drawHeroStatBars(c, heroStats()[id], lx + 24, lx + lw - 24, wy + 30, 20, true);
+    const pr = Mastery.progress(id);
+    text(c, tr('mastery.rankShort', { n: fmtInt(pr.rank) }), cx, wy + 82, { scale: 1, color: mxTier(pr.rank).rim });
+    // Seitenzahl mit Pfeilen (klickbar, ←/→ blättert ebenso)
+    const n = HERO_IDS.length, i = HERO_IDS.indexOf(id), ay = py + ph - 64;
+    text(c, tr('heroInfo.page', { n: fmtInt(i + 1), m: fmtInt(n) }), cx, ay, { scale: 2, baseline: 'middle', color: '#c8b8a0' });
+    [['prev', '◀', cx - 70], ['next', '▶', cx + 70]].forEach(([lid, sym, ax], k) => {
+      const over = mouseIn(ax - 16, ay - 14, 32, 28);
+      text(c, sym, ax, ay, { scale: 2, baseline: 'middle', color: over ? '#ffd9a0' : '#9a8fa0' });
+      Hits.add('heroInfoLinks', 10 + k, ax - 16, ay - 14, 32, 28, { id: lid });
+    });
+
+    // rechte Spalte: Überschrift, Spielweise, Mechaniken
+    const rx = px + lw + 44, rw = px + pw - 28 - rx, rcx = rx + rw / 2;
+    fill(c, rx - 22, py + 24, 2, ph - 96, '#3a2a30');
+    text(c, tr('heroInfo.title'), rcx, py + 44, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, rcx, py + 58, 160);
+    let y = wrap(c, tr(key + '.info.style'), rcx, py + 78, rw, 14, { scale: 1, color: '#ffcf6a' }) + 8;
+
+    const smashIds = Controls.actionLabels('smash').length ? ['smash'] : ['down'];
+    const rows = [
+      { caps: ['slash'], name: tr(key + '.slash'), desc: tr(key + '.info.slash', v) },
+      { perk: true, name: tr(key + '.perk1.name'), desc: tr(key + '.perk1.desc', v) },
+      { perk: true, name: tr(key + '.perk2.name'), desc: tr(key + '.perk2.desc', v) },
+      { caps: ['special'], name: tr(key + '.whirl'), desc: tr(key + '.info.whirl', v) },
+      { caps: smashIds, name: tr(key + '.smashName'), desc: tr(key + '.info.smash', v) },
+    ];
+    // Zeilenhöhe: Name 18 + Beschreibung je 13; der freie Platz verteilt sich gleichmäßig zwischen den Zeilen
+    const dx = rx + 74, dw = rx + rw - dx, bottom = py + ph - 62;
+    for (const r of rows) r.lines = wrapLines(c, r.desc, dw, 1);
+    const used = rows.reduce((a, r) => a + 18 + r.lines.length * 13, 0);
+    const gap = clamp(Math.floor((bottom - y - used) / rows.length), 8, 30);
+    y += gap / 2;
+    for (const r of rows) {
+      if (r.perk) text(c, '◆', rx + 30, y, { scale: 2, baseline: 'middle', color: `rgb(${H.trail.rgb})` });
+      else {
+        let kx = rx;
+        for (const q of keyCaps(c, r.caps, false, 66)) kx += drawKey(c, q, kx, y) + 4;
+      }
+      text(c, r.name, dx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
+      y += 18;
+      for (const ln of r.lines) { text(c, ln, dx, y, { scale: 1, align: 'left', color: '#d0c0a8' }); y += 13; }
+      y += gap;
+    }
+    y -= gap / 2;
+    if (y > bottom && !HEROINFO_WARNED.has(id + Lang.current)) {
+      HEROINFO_WARNED.add(id + Lang.current);
+      console.warn(`[heroInfo] ${key}: Texte reichen ${Math.ceil(y - bottom)} px zu weit – kürzen`);
+    }
+    text(c, tr('heroInfo.common'), rcx, py + ph - 42, { scale: 1, color: '#8a7f90' });
+
+    // unten: wählen / zurück
+    drawLinks(c, 'heroInfoLinks', [{ id: 'pick', label: hint('heroInfo.pick') }, { id: 'back', label: hint('heroInfo.back') }],
+      py + ph - 18, { color: '#c8b8a0' });
   }
 
   // Startstufe nach der Barbarenwahl (nur mit freigeschalteter NG+-Stufe); darunter das Erbe der markierten Stufe
@@ -6600,6 +6701,7 @@ const Render = (() => {
     switch (g.state) {
       case 'TITLE': drawTitle(screen, g, t); break;
       case 'SELECT': drawSelect(screen, g, t); break;
+      case 'HEROINFO': drawHeroInfo(screen, g, t); break;
       case 'TIER': drawTier(screen, g, t); break;
       case 'STORY': drawStory(screen, g, t); break;
       case 'CONTROLS':

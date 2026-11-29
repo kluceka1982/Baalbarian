@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.8.0**
+Aktuelle Version: **v0.8.1**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -30,6 +30,8 @@ Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick ode
 ## Barbaren
 
 Über **Kampf beginnen** wählst du deinen Barbaren: **←/→** (im Mausmodus auch das Mausrad) oder **1–4** wählt, **Enter** oder die Hieb-Taste bestätigt, **Esc** führt zurück. Die Wahl wird gespeichert und ist beim nächsten Mal vorausgewählt. Jede Karte zeigt oben rechts den [Meistergrad](#meisterschaft) des Barbaren; **↑/↓** wechselt beim gewählten Barbaren die Palette (Normal oder, ab Grad 100, Gezeichnet).
+
+**I** (Controller: **Y / △**, Maus: Rechtsklick, außerdem die Hilfe-Taste **H**) öffnet die **Kampfweise** des gewählten Barbaren: links Porträt, Waffe, Werte und Grad, rechts seine Spielweise und je ein Absatz zu Hieb, beiden Eigenheiten, Wirbel und Erdspalter – mit den echten Grundwerten aus `js/config.js` (ohne Narben). **←/→**, Mausrad, **1–4** oder ◀ ▶ blättert durch die Barbaren, **Enter** oder die Hieb-Taste zieht mit ihm in den Kampf, **Esc**, **I** oder Rechtsklick führt zurück zur Wahl.
 
 Kommst du aus dem Hauptmenü, folgt ein kurzes **Storybild**: Baal auf seinem Thron im Höllengemäuer, darunter erzählen fünf Zeilen, wie der rote Mond die Horden der Nacht weckt – und wer sich ihnen entgegenstellt. **Enter**, die Hieb-Taste oder ein Klick schreibt die Zeile fertig bzw. blättert weiter, **Esc** überspringt; sonst läuft es von selbst. Danach zeigt die Steuerung die Tasten, und der Kampf beginnt. Bei „Erneut kämpfen“, „Barbar wechseln“, einem Start in NG+ und New Game+ entfällt das Storybild.
 
@@ -112,6 +114,7 @@ Feste Tasten (damit man sich nie aussperrt):
 | Pause           | Esc                |
 | Bestenliste exportieren / importieren | E / I (in der Ruhmeshalle) |
 | Chronik der Versionen | N (im Hauptmenü) oder Klick auf die Versions-Plakette |
+| Kampfweise des Barbaren | I (in der Barbarenwahl) oder Rechtsklick |
 | Laden: Reiter wechseln | ←/→ (oder die Lauftasten) oder Klick auf den Reiter |
 | Laden verlassen | Esc, Rechtsklick oder Klick auf „Zurück in die Arena“ |
 
@@ -140,6 +143,7 @@ Ein Gamepad (Xbox, PlayStation, 8BitDo … – alles, was der Browser als Standa
 | Knochenwürfel werfen | RB / R1 (bei der Segenswahl und vor den Toren) |
 | Hilfe (Tastenleiste) | Ansicht / Create |
 | Chronik der Versionen (Hauptmenü) | Ansicht / Create |
+| Kampfweise (Barbarenwahl) | Y / △ |
 | Pause           | Menü / Options (fest) |
 
 In allen Menüs wählst du mit Steuerkreuz oder Stick, **A / ✕** bestätigt, **B / ○** geht zurück. Im Belegungsmenü wechselst du in der obersten Zeile den Modus (und damit die Seite), die Reiter mit **LB/RB**; **A** belegt, **X** leert, **Y** stellt den Standard wieder her, **Menü** bricht eine Neubelegung ab. In der Steuerungsübersicht öffnet **Y** die Belegung. Für die Ruhmeshalle erscheint eine Buchstabenauswahl: **A** setzt das Zeichen, **X** löscht, **Menü** oder „Fertig“ meißelt den Namen ein. Bei schweren Treffern vibriert der Controller (abschaltbar unter **Optionen → Vibration**). Wird er im Kampf getrennt, pausiert das Spiel. Ton, Sprache und Röhrenbild stellst du mit dem Controller in den Optionen um.
@@ -643,6 +647,13 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.8.1 – Scars of Mastery: Kampfweise der Barbaren
+
+Jeder Barbar erklärt sich jetzt schon in der Wahl.
+- **Kampfweise:** neuer Infobildschirm aus der Barbarenwahl (**I**, Controller **Y**, Maus Rechtsklick, Hilfe-Taste **H**). Links animiertes Porträt, Name, Beiname, Waffe, Wucht/Tempo/Reichweite und Meistergrad; rechts ein Satz zur Spielweise und je ein Absatz zu Hieb, beiden Eigenheiten (Riposte/Klingenkette, Eiserner Wille/Schildspalter, Fluchmal/Seelenernte, Blutung/Raserei), Wirbel und Erdspalter, mit Tastenkappen der aktuellen Belegung.
+- **Werte:** die Zahlen in den Texten (Riposte-Fenster und -Faktor, Kettenlänge, Schadensminderung des Eisernen Willens, Schildspalter-Fenster, Male und Fluchbruch, Blutung, Raserei, Reißwirbel-Weite, Aufspießen, Betäubung und Abklingzeit des Erdspalters) kommen direkt aus `js/config.js` und bleiben so beim Balancing aktuell; Narben der Meisterschaft sind nicht eingerechnet.
+- **Bedienung:** ←/→, Mausrad, 1–4 oder ◀ ▶ blättert, Enter/Hieb wählt den gezeigten Barbaren, Esc/I/Rechtsklick führt zurück; die Hilfszeile der Barbarenwahl nennt die neue Taste. Neuer fester Schlüssel `KEYS.heroInfo`.
 
 ### v0.8.0 – Scars of Mastery
 
@@ -1188,7 +1199,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.8.0**
+Current version: **v0.8.1**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1212,6 +1223,8 @@ First a short screen (“Kindle the embers”) asks for a click or key press –
 ### Barbarians
 
 Via **Begin the battle** you choose your barbarian: **←/→** (plus the mouse wheel in mouse mode) or **1–4** chooses, **Enter** or your slash key confirms, **Esc** goes back. Your choice is saved and preselected next time. Each card shows the barbarian's [mastery rank](#mastery) at the top right; **↑/↓** switches the chosen barbarian's palette (Normal or, from rank 100, Marked).
+
+**I** (controller: **Y / △**, mouse: right-click, also the help key **H**) opens the chosen barbarian's **Ways of War**: portrait, weapon, stats and rank on the left; on the right their style of fighting and a paragraph each on slash, both traits, whirlwind and Earthsplitter – with the true base values from `js/config.js` (without scars). **←/→**, the mouse wheel, **1–4** or ◀ ▶ pages through the barbarians, **Enter** or your slash key takes the one shown into battle, **Esc**, **I** or right-click returns to the selection.
 
 Coming from the main menu, a short **story picture** follows: Baal on his throne in the Infernal Keep, while five lines tell how the red moon wakes the hordes of the night – and who stands against them. **Enter**, your slash key or a click finishes the line or turns to the next, **Esc** skips; otherwise it plays on by itself. Then the controls screen shows your keys and the battle begins. “Fight again”, “Change barbarian”, starting in NG+ and New Game+ skip the story picture.
 
@@ -1294,6 +1307,7 @@ Fixed keys (so you can never lock yourself out):
 | Pause           | Esc                |
 | Export / import high scores | E / I (in the Hall of Legends) |
 | Chronicle of Ages | N (in the main menu) or click the version badge |
+| Ways of War of a barbarian | I (in the barbarian selection) or right-click |
 | Shop: switch tabs | ←/→ (or your run keys) or click a tab |
 | Leave the shop  | Esc, right-click or click “Back to the arena” |
 
@@ -1322,6 +1336,7 @@ A gamepad (Xbox, PlayStation, 8BitDo … – anything the browser reports as a s
 | Cast a bone die | RB / R1 (during a boon choice and before the gates) |
 | Help (key bar)  | View / Create      |
 | Chronicle of Ages (main menu) | View / Create |
+| Ways of War (barbarian selection) | Y / △ |
 | Pause           | Menu / Options (fixed) |
 
 In every menu you choose with the D-pad or stick, **A / ✕** confirms and **B / ○** goes back. In the key bindings menu the top row switches the mode (and with it the page) and **LB/RB** switch the tabs; **A** rebinds, **X** clears, **Y** restores the defaults and **Menu** cancels a rebind. On the controls screen **Y** opens the bindings. For the Hall of Legends a letter picker appears: **A** sets a letter, **X** erases, **Menu** or “Done” carves the name in stone. Heavy blows make the controller rumble (switch it off under **Options → Rumble**). If it disconnects mid-fight, the game pauses. With a controller, sound, language and CRT filter are changed in the options.
@@ -1825,6 +1840,13 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.8.1 – Scars of Mastery: Ways of War
+
+Every barbarian now explains themselves right in the selection.
+- **Ways of War:** a new info screen from the barbarian selection (**I**, controller **Y**, mouse right-click, help key **H**). On the left an animated portrait, name, epithet, weapon, might/speed/reach and mastery rank; on the right a line on their style of fighting and a paragraph each on slash, both traits (Riposte/Blade chain, Iron will/Shieldsplitter, Hex mark/Soul harvest, Bleed/Frenzy), whirlwind and Earthsplitter, with key caps for the current bindings.
+- **Numbers:** the values in the texts (riposte window and multiplier, chain length, Iron will's damage reduction, Shieldsplitter window, marks and curse burst, bleed, frenzy, Rending whirl distance, impaling, Earthsplitter stun and cooldown) come straight from `js/config.js`, so they stay true through balancing; mastery scars are not included.
+- **Controls:** ←/→, mouse wheel, 1–4 or ◀ ▶ pages, Enter/slash picks the barbarian shown, Esc/I/right-click returns; the selection's hint line names the new key. New fixed key `KEYS.heroInfo`.
 
 #### v0.8.0 – Scars of Mastery
 
