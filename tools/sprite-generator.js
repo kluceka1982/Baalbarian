@@ -115,7 +115,7 @@ const SpriteGen = (() => {
     I: '#767a84', i: '#40444c', j: '#202228',                   // Eisen
     M: '#eef0f4', m: '#8e949e', n: '#4e535c',                   // Hackbeil
     L: '#6e4c34', l: '#3e2a1e', F: '#463c40', f: '#262024',     // Leder & Stiefel
-    W: '#d4dae4', e: '#ffcc33', E: '#fff2b8',
+    W: '#d4dae4', e: '#ffcc33', E: '#fff2b8', R: '#7a1a14',
   };
 
   // Paletten-Varianten (überschreiben einzelne Farben)
@@ -575,14 +575,16 @@ const SpriteGen = (() => {
     ] },
     // Stachel-Schulterstück; Anker: Mitte
     pauldron: { ax: 5, ay: 4, rows: [
-      '.k...k...k.',
-      'kWk.kWk.kWk',
-      'kWkkkWkkkWk',
+      '.........k.',
+      '........kWk',
+      '..kkkkkkIik',
+      '.kIIIIIIIik',
+      'kIIiiiiiIIk',
+      'kIiWiiiWiik',
+      'kjjjjjjjjjk',
       'kIIIIIIIIik',
-      'kIiiiiiiiik',
       '.kiiiiiiijk',
-      '..kjjjjjjk.',
-      '...kkkkkk..',
+      '..kkkkkkkk.',
     ] },
     // Eisengürtel und Lederschurz; Anker: Mitte oben
     belt: { ax: 11, ay: 0, rows: [
@@ -1271,94 +1273,8 @@ const SpriteGen = (() => {
   /* ---------------- Brut ---------------- */
   const BR = ['S', 's', 't'], BRd = ['s', 't', 'T'];
 
-  // massiger Rumpf Zeile für Zeile: Schatten links, Licht rechts, Bauch, Eisenriemen
-  function bruteTorso(G, hipY, lean) {
-    const top = hipY - 23, bot = hipY;
-    for (let y = top; y <= bot; y++) {
-      const t = (y - top) / (bot - top);
-      let x0 = Math.round(lerp(-12, -10, t) + lean * (1 - t)), x1 = Math.round(lerp(16, 11, t) + lean * (1 - t));
-      if (y === top) { x0 += 5; x1 -= 4; } else if (y === top + 1) { x0 += 2; x1 -= 2; } else if (y === top + 2) { x0 += 1; x1 -= 1; }
-      for (let x = x0; x <= x1; x++) {
-        const u = (x - x0) / (x1 - x0);
-        let ch = x === x0 || x === x1 || y === top ? 'k' : u < 0.16 ? 'T' : u < 0.38 ? 't' : u > 0.84 ? 'S' : 's';
-        const bx = (x - (lean * 0.3 + 4)) / 7.5, byy = (y - (hipY - 8)) / 6.5;
-        if (ch !== 'k' && bx * bx + byy * byy < 1) ch = bx > 0.25 && byy < 0.3 ? 'S' : 's';
-        if (ch !== 'k' && bx * bx + byy * byy >= 1 && bx * bx + byy * byy < 1.25 && byy > 0) ch = 't';
-        G.set(x, y, ch);
-      }
-    }
-    // Eisenriemen schräg über die Brust
-    const a = [lean - 9, top + 3], b = [lean + 11, bot - 4];
-    chain(G, [[a, b, 1.3, ['I', 'i', 'j']]]);
-    G.set(Math.round(lerp(a[0], b[0], 0.3)), Math.round(lerp(a[1], b[1], 0.3)), 'W');
-    G.set(Math.round(lerp(a[0], b[0], 0.65)), Math.round(lerp(a[1], b[1], 0.65)), 'W');
-  }
-
-  // Hackbeil: Klinge als gedrehtes Rechteck, Schneide unten hell
-  function cleaver(G, hand, ang) {
-    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;   // n zeigt zur Schneide
-    chain(G, [[add(hand, [-dx * 4, -dy * 4]), add(hand, [dx * 6, dy * 6]), 1.0, ['L', 'l', 'l']]]);
-    const L0 = 5, L1 = 30, W0 = -6, W1 = 3;
-    const xs = [], ys = [];
-    for (const l of [L0, L1]) for (const w of [W0, W1]) { xs.push(hand[0] + dx * l + nx * w); ys.push(hand[1] + dy * l + ny * w); }
-    const xa = Math.floor(Math.min(...xs)) - 2, xb = Math.ceil(Math.max(...xs)) + 2;
-    const ya = Math.floor(Math.min(...ys)) - 2, yb = Math.ceil(Math.max(...ys)) + 2;
-    const fills = [];
-    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
-      const px = x - hand[0], py = y - hand[1];
-      const l = px * dx + py * dy, w = px * nx + py * ny;
-      const wTop = l > L1 - 4 ? W0 + (l - (L1 - 4)) * 1.2 : W0;     // abgeschrägte Spitze
-      const inside = l >= L0 && l <= L1 && w >= wTop && w <= W1;
-      const ring = l >= L0 - 1 && l <= L1 + 1 && w >= wTop - 1 && w <= W1 + 1;
-      if (inside) fills.push([x, y, w > W1 - 1.2 ? 'M' : w < W0 + 1.5 ? 'n' : 'm']);
-      else if (ring) G.set(x, y, 'k');
-    }
-    for (const [x, y, ch] of fills) G.set(x, y, ch);
-  }
-
-  /** o: { legF/legB, lean, aa (Armwinkel), armB: [ellbogen, hand], alert } */
-  function brute(G, o) {
-    const P = PARTS.brute, lean = o.lean || 0;
-    const lf = limbPts([5, -24], o.legF[0], o.legF[1], 11, 10);
-    const lb = limbPts([-5, -24], o.legB[0], o.legB[1], 11, 10);
-    const s = -1 - Math.max(lf.ankle[1] + 3, lb.ankle[1] + 3);
-    const hipY = -24 + s;
-    const shB = [lean - 9, hipY - 19], shF = [lean + 11, hipY - 19];
-    const elB = add(shB, o.armB[0]), haB = add(shB, o.armB[1]);
-    chain(G, [[shB, elB, 3.2, BRd], [elB, haB, 2.8, BRd]]);
-    chain(G, [[haB, haB, 2.6, BRd]]);
-    const leg = (lg, ramp, back) => {
-      const L2 = offY(lg, s);
-      chain(G, [[L2.hip, L2.knee, 3.6, ramp], [L2.knee, L2.ankle, 3.1, ramp]]);
-      part(G, P.boot, L2.ankle[0], L2.ankle[1], back ? { map: { F: 'f' } } : {});
-    };
-    leg(lb, BRd, true);
-    leg(lf, BR, false);
-    part(G, P.belt, lean * 0.3, hipY - 1);
-    bruteTorso(G, hipY - 1, lean);
-    part(G, P.helm, lean + 5, hipY - 24, o.alert ? { map: { e: 'E', E: 'E' } } : {});
-    const aa = o.aa, hand = add(shF, [Math.cos(aa) * 14, Math.sin(aa) * 14]);
-    const el = add(shF, [Math.cos(aa) * 7 + Math.sin(aa) * 2, Math.sin(aa) * 7 - Math.cos(aa) * 2]);
-    if (o.bladeBehind) cleaver(G, hand, aa - 0.4);
-    chain(G, [[shF, el, 3.3, BR], [el, hand, 2.9, BR]]);
-    if (!o.bladeBehind) cleaver(G, hand, aa - 0.4);
-    chain(G, [[hand, hand, 2.6, BR]]);
-    part(G, P.pauldron, shF[0], shF[1] - 1);
-  }
-
-  FRAMES.brute = {
-    windup0: (G) => brute(G, { legF: [0.35, 0.25], legB: [-0.3, 0.1], lean: -1, aa: -0.7, armB: [[-3, 7], [-1, 13]], alert: true }),
-    windup1: (G) => brute(G, { legF: [0.4, 0.3], legB: [-0.35, 0.1], lean: -2, aa: -2.2, armB: [[-2, 7], [1, 12]], alert: true, bladeBehind: true }),
-    attack: (G) => brute(G, { legF: [0.6, 0.45], legB: [-0.5, 0.1], lean: 3, aa: 0.75, armB: [[-4, 8], [-6, 15]], alert: true }),
-    recover: (G) => brute(G, { legF: [0.5, 0.4], legB: [-0.4, 0.1], lean: 2, aa: 1.1, armB: [[-4, 8], [-5, 15]] }),
-    stagger: (G) => brute(G, { legF: [0.25, 0.2], legB: [-0.5, 0.35], lean: -3, aa: -0.3, armB: [[-5, 5], [-10, 8]] }),
-  };
-  [[0.4, 0.2, -0.3, 0.15], [0.15, 0.1, 0.0, 0.7], [-0.3, 0.15, 0.4, 0.2], [0.0, 0.7, 0.15, 0.1]].forEach((w, i) => {
-    FRAMES.brute['walk' + i] = (G) => brute(G, {
-      legF: [w[0], w[1]], legB: [w[2], w[3]], lean: i % 2, aa: 0.9 + (i % 2) * 0.08,
-      armB: [[-3 + (i === 2 ? 2 : i === 0 ? -2 : 0), 8], [-2 + (i === 2 ? 3 : i === 0 ? -3 : 0), 14]],
-    });
-  });
+  // Brut: seit v0.7.13 ein Schwergewicht wie die anderen (heavy(), BRUTE weiter unten) – hier nur der Platz im Bogen-Verzeichnis
+  FRAMES.brute = {};
 
   // Schild als eigene Ebene über dem Kultisten
   FRAMES.shield = {
@@ -2003,8 +1919,78 @@ const SpriteGen = (() => {
     ] },
   };
 
-  /* ---------------- Schwergewichte (heavy) ---------------- */
-  /** S: { parts: { head, belt, boot, pauldron }, weapon(G, hand, ang), behind(G, hipY, lean, o), bootShade } */
+  /* ---------------- Schwergewichte (heavy) ----------------
+     Seit v0.7.13 ein gemeinsames Gerüst mit Buckel: Hüfte, Beine, vordere Schulter, Armwinkel und Waffe
+     liegen wie zuvor (Hiebspur in js/render.js), der Kopf sitzt tiefer zwischen den Schultern.
+     S: { parts: { head, belt, boot, pauldron }, weapon(G, hand, ang, C), bootShade, strap (false = keine Schärpe,
+          sonst Farbrampe), behind(G, C) vor dem Rumpf (ragt über den Umriss hinaus), body(G, C) auf dem Rumpf,
+          over(G, C) zuletzt (über Arm und Schulterstück), fist(G, hand, C) }
+     C: { hipY, lean, o, shB, shF, hand, top, topAt(x), backX(y), mask, dot(x, y, ch) } */
+
+  // Umriss des Rumpfs: oben ein Buckel über dem Nacken, vorn und hinten gerundete Schultern
+  function torsoShape(hipY, lean) {
+    const top = hipY - 23, bot = hipY;
+    const span = (y) => { const t = clamp((y - top) / (bot - top), 0, 1); return [lerp(-12.5, -10, t) + lean * (1 - t), lerp(16, 11, t) + lean * (1 - t)]; };
+    const [sx0, sx1] = span(top);
+    const topAt = (x) => {
+      const hx = (x - (lean - 2)) / 9;
+      let e = top - 6 * Math.max(0, 1 - hx * hx);
+      const dl = x - sx0, dr = sx1 - x;
+      if (dl < 4) e += (4 - dl) * 0.9;
+      if (dr < 5) e += (5 - dr) * 0.8;
+      return e;
+    };
+    const inside = (x, y) => {
+      if (y > bot) return true;            // unten schließt der Gürtel an: keine Kontur
+      const [x0, x1] = span(y);
+      return x >= x0 - 0.5 && x <= x1 + 0.5 && y >= topAt(x) - 0.5;
+    };
+    return { top, bot, span, topAt, inside, backX: (y) => span(y)[0] };
+  }
+
+  // Rumpf zeichnen; gibt die Innenfläche (Maske) für Details zurück
+  function heavyTorso(G, T, lean) {
+    const mask = new Set();
+    const fills = [];
+    for (let y = T.top - 6; y <= T.bot; y++) {
+      const [x0, x1] = T.span(y);
+      for (let x = Math.floor(x0) - 1; x <= Math.ceil(x1) + 1; x++) {
+        if (!T.inside(x, y)) continue;
+        if (!T.inside(x - 1, y) || !T.inside(x + 1, y) || !T.inside(x, y - 1)) { G.set(x, y, 'k'); continue; }
+        const u = (x - x0) / (x1 - x0), dt = y - T.topAt(x);
+        let ch = u < 0.14 ? 'T' : u < 0.36 ? 't' : u > 0.84 ? 'S' : 's';
+        if (dt < 2.2 && u > 0.3) ch = 'S';                 // Licht von oben auf Buckel und Schultern
+        else if (dt < 2.2 && u > 0.14) ch = 's';
+        const hipY = T.bot;
+        const bx = (x - (lean * 0.3 + 4)) / 7.5, byy = (y - (hipY - 8)) / 6.5, b2 = bx * bx + byy * byy;
+        if (b2 < 1) ch = bx > 0.25 && byy < 0.3 ? 'S' : 's';             // Wanst
+        else if (b2 < 1.25 && byy > 0) ch = 't';
+        fills.push([x, y, ch]);
+        mask.add(x + ',' + y);
+      }
+    }
+    for (const [x, y, ch] of fills) G.set(x, y, ch);
+    // Brustmuskel: Falte unter der Brust, darüber Glanz
+    for (let x = Math.round(lean) + 1; x <= Math.round(lean) + 13; x++) {
+      const q = (x - (lean + 7)) / 6, y = Math.round(T.top + 9 + q * q * 2.2);
+      if (mask.has(x + ',' + y)) G.set(x, y, 't');
+      if (x > lean + 7 && mask.has(x + ',' + (y - 1))) G.set(x, y - 1, 'S');
+    }
+    // Bauchnabel und Furche zwischen den Brustmuskeln
+    for (let y = Math.round(T.top + 4); y <= Math.round(T.top + 8); y++) if (mask.has(Math.round(lean + 7) + ',' + y)) G.set(Math.round(lean + 7), y, 't');
+    const nv = [Math.round(lean * 0.3 + 5), Math.round(T.bot - 6)];
+    if (mask.has(nv[0] + ',' + nv[1])) G.set(nv[0], nv[1], 't');
+    return mask;
+  }
+
+  // Schärpe/Riemen schräg über die Brust (ramp = Farbrampe), Nieten in W
+  function strap(G, C, ramp, studs = 'W') {
+    const a = [C.lean - 9, C.top + 3], b = [C.lean + 11, C.hipY - 5];
+    chain(G, [[a, b, 1.3, ramp]]);
+    if (studs) for (const q of [0.3, 0.65]) G.set(Math.round(lerp(a[0], b[0], q)), Math.round(lerp(a[1], b[1], q)), studs);
+    return [a, b];
+  }
+
   function heavy(G, o, S) {
     const P = S.parts, lean = o.lean || 0;
     const lf = limbPts([5, -24], o.legF[0], o.legF[1], 11, 10);
@@ -2013,26 +1999,37 @@ const SpriteGen = (() => {
     const hipY = -24 + s;
     const shB = [lean - 9, hipY - 19], shF = [lean + 11, hipY - 19];
     const elB = add(shB, o.armB[0]), haB = add(shB, o.armB[1]);
-    if (S.behind) S.behind(G, hipY, lean, o);
+    const T = torsoShape(hipY - 1, lean);
+    const aa = o.aa, hand = add(shF, [Math.cos(aa) * 14, Math.sin(aa) * 14]);
+    const C = { hipY: hipY - 1, lean, o, shB, shF, hand, haB, top: T.top, topAt: T.topAt, backX: T.backX, mask: null, strap: null };
+    C.rimY = (x) => Math.ceil(T.topAt(x) - 0.5);
+    C.dot = (x, y, ch) => { x = Math.round(x); y = Math.round(y); if (C.mask && C.mask.has(x + ',' + y)) G.set(x, y, ch); };
+    if (S.behind) S.behind(G, C);
     chain(G, [[shB, elB, 3.2, BRd], [elB, haB, 2.8, BRd]]);
     chain(G, [[haB, haB, 2.6, BRd]]);
+    if (S.fistB) S.fistB(G, haB, C);
     const leg = (lg, ramp, back) => {
       const L2 = offY(lg, s);
       chain(G, [[L2.hip, L2.knee, 3.6, ramp], [L2.knee, L2.ankle, 3.1, ramp]]);
+      if (S.leg) S.leg(G, L2, back, C);
       part(G, P.boot, L2.ankle[0], L2.ankle[1], back ? { map: S.bootShade || { F: 'f' } } : {});
     };
     leg(lb, BRd, true);
     leg(lf, BR, false);
     part(G, P.belt, lean * 0.3, hipY - 1);
-    bruteTorso(G, hipY - 1, lean);
-    part(G, P.head, lean + 5, hipY - 24, o.alert ? { map: { e: 'E', E: 'E' } } : {});
-    const aa = o.aa, hand = add(shF, [Math.cos(aa) * 14, Math.sin(aa) * 14]);
+    C.mask = heavyTorso(G, T, lean);
+    if (S.strap !== false) C.strap = strap(G, C, S.strap || ['I', 'i', 'j'], S.studs === undefined ? 'W' : S.studs);
+    if (S.body) S.body(G, C);
+    const hd = P.head;
+    part(G, hd, lean + 4, hipY - 23, o.alert ? { map: { e: 'E', E: 'E' } } : {});
     const el = add(shF, [Math.cos(aa) * 7 + Math.sin(aa) * 2, Math.sin(aa) * 7 - Math.cos(aa) * 2]);
-    if (o.bladeBehind) S.weapon(G, hand, aa - 0.4);
+    if (o.bladeBehind) S.weapon(G, hand, aa - 0.4, C);
     chain(G, [[shF, el, 3.3, BR], [el, hand, 2.9, BR]]);
-    if (!o.bladeBehind) S.weapon(G, hand, aa - 0.4);
+    if (!o.bladeBehind) S.weapon(G, hand, aa - 0.4, C);
     chain(G, [[hand, hand, 2.6, BR]]);
+    if (S.fist) S.fist(G, hand, C);
     if (P.pauldron) part(G, P.pauldron, shF[0], shF[1] - 1);
+    if (S.over) S.over(G, C);
   }
   const HEAVY_POSES = {
     windup0: { legF: [0.35, 0.25], legB: [-0.3, 0.1], lean: -1, aa: -0.7, armB: [[-3, 7], [-1, 13]], alert: true },
@@ -2053,48 +2050,197 @@ const SpriteGen = (() => {
     return F;
   }
 
-  // Waffen der Schwergewichte (Hand, Winkel)
-  function club(G, hand, ang) {
+  // Knöchel: drei dunkle Kerben vorn an der Faust; claws = Krallenfarbe (vorn heraus)
+  function knuckles(G, hand, claws) {
+    const [x, y] = rnd(hand);
+    G.set(x + 2, y - 1, 't'); G.set(x + 2, y + 1, 't'); G.set(x + 1, y - 2, 'S');
+    if (claws) for (const dy of [-1, 1]) { G.set(x + 3, y + dy, 'k'); G.set(x + 4, y + dy, claws); G.set(x + 5, y + dy, 'k'); }
+  }
+
+  /* Waffen der Schwergewichte (Hand, Winkel) – Lage und Länge wie bisher */
+  // Hackbeil: Klinge als gedrehtes Rechteck, Schneide unten hell; Loch im Rücken, Scharten in der Schneide, Blut (R)
+  function cleaver(G, hand, ang, C, o = {}) {
+    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;   // n zeigt zur Schneide
+    const P = (d, w = 0) => add(hand, [dx * d + nx * w, dy * d + ny * w]);
+    chain(G, [[add(hand, [-dx * 4, -dy * 4]), add(hand, [dx * 6, dy * 6]), 1.0, ['L', 'l', 'l']]]);
+    const L0 = 5, L1 = 30, W0 = -6, W1 = 3;
+    const xs = [], ys = [];
+    for (const l of [L0, L1]) for (const w of [W0, W1]) { xs.push(hand[0] + dx * l + nx * w); ys.push(hand[1] + dy * l + ny * w); }
+    const xa = Math.floor(Math.min(...xs)) - 2, xb = Math.ceil(Math.max(...xs)) + 2;
+    const ya = Math.floor(Math.min(...ys)) - 2, yb = Math.ceil(Math.max(...ys)) + 2;
+    const nick = (l) => o.saw ? (Math.floor(l / 3) % 2 === 0) : (l > 12 && l < 14) || (l > 21 && l < 22.6);
+    const fills = [];
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      const px = x - hand[0], py = y - hand[1];
+      const l = px * dx + py * dy, w = px * nx + py * ny;
+      const wTop = l > L1 - 4 ? W0 + (l - (L1 - 4)) * 1.2 : W0;     // abgeschrägte Spitze
+      const wBot = nick(l) ? W1 - 1 : W1;                              // Scharten bzw. Sägezähne
+      const inside = l >= L0 && l <= L1 && w >= wTop && w <= wBot;
+      const ring = l >= L0 - 1 && l <= L1 + 1 && w >= wTop - 1 && w <= wBot + 1;
+      if (inside) fills.push([x, y, w > wBot - 1.2 ? 'M' : w < W0 + 1.5 ? 'n' : 'm']);
+      else if (ring) G.set(x, y, 'k');
+    }
+    for (const [x, y, ch] of fills) G.set(x, y, ch);
+    // Loch zum Aufhängen hinten oben, Nieten am Griff, Blutspur entlang der Schneide
+    G.set(...rnd(P(25, -3.5)), 'k'); G.set(...rnd(P(26, -3.5)), 'k');
+    G.set(...rnd(P(7, -2)), 'n'); G.set(...rnd(P(7, 1)), 'n');
+    if (o.blood) for (const [d, w] of [[16, 1.6], [17, 1.6], [18, 0.6], [24, 1.6], [25, 0.6], [11, 0.4]]) G.set(...rnd(P(d, w)), o.blood);
+    if (o.rust) for (const [d, w] of [[9, -3], [14, -4], [19, -1], [27, -2], [22, -4]]) G.set(...rnd(P(d, w)), o.rust);
+  }
+
+  // Keule: Schaft, nach vorn dicker; deco(P) zeichnet Eigenheiten (Astknoten, Eis, Edelsteine …)
+  function club(G, hand, ang, C, deco) {
     const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
     chain(G, [[P(-4), P(8), 1.6, ['M', 'm', 'n']], [P(8), P(18), 2.6, ['M', 'm', 'n']], [P(18), P(27), 3.4, ['M', 'm', 'n']]]);
-    [[11, 2], [16, -2], [22, 3], [25, -2]].forEach(([d, w]) => G.set(...P(d, w), 'n'));
-    [[20, -3], [21, -3], [26, 3], [27, 2], [14, 2]].forEach(([d, w]) => G.set(...P(d, w), 'V'));
+    if (deco) deco(P);
+    else {
+      [[11, 2], [16, -2], [22, 3], [25, -2]].forEach(([d, w]) => G.set(...P(d, w), 'n'));
+      [[20, -3], [21, -3], [26, 3], [27, 2], [14, 2]].forEach(([d, w]) => G.set(...P(d, w), 'V'));
+    }
   }
+  // Dornen/Zacken an einer Keule: Dreiecke mit Kontur, die aus dem Kopf ragen
+  function clubSpikes(G, P, list, ch) {
+    for (const [d, w, len] of list) {
+      const sg = Math.sign(w) || 1;
+      const base = P(d, w - sg * 1.5), a = P(d - 1.4, w - sg * 0.4), b = P(d + 1.4, w - sg * 0.4), tip = P(d + 0.6, w + sg * len);
+      tri(G, a, b, tip, ch);
+      G.set(...rnd(base), ch);
+    }
+  }
+  // Anker als Keule (Moortroll): Schaft, Stock, zwei Flunken; Tang hängt herab
   function anchorClub(G, hand, ang) {
     const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
     const IR = ['M', 'm', 'n'];
     chain(G, [[P(-9), P(-9), 1.6, IR]]);
     chain(G, [[P(-6), P(26), 1.3, IR], [P(-6, -4), P(-6, 4), 0.9, IR]]);
     chain(G, [[P(26), P(22, 7), 1.5, IR], [P(22, 7), P(17, 9), 1.0, IR], [P(26), P(22, -7), 1.5, IR], [P(22, -7), P(17, -9), 1.0, IR]]);
-    [[8, 1], [15, -1], [23, 5]].forEach(([d, w]) => G.set(...P(d, w), 'V'));
+    // Spitzen der Flunken, Rostflecken, Tang
+    G.set(...rnd(P(16, 10)), 'n'); G.set(...rnd(P(16, -10)), 'n');
+    [[8, 1], [15, -1], [23, 5]].forEach(([d, w]) => G.set(...rnd(P(d, w)), 'V'));
+    [[4, 0], [12, 1], [19, -1], [24, -6]].forEach(([d, w]) => G.set(...rnd(P(d, w)), 'n'));
+    for (const [d, w] of [[10, 1], [21, -1]]) {
+      const a = P(d, w);
+      chain(G, [[a, add(a, [1, 4]), 0.5, ['V', 'V', 'v']], [add(a, [1, 4]), add(a, [0, 7]), 0.5, ['v', 'v', 'v']]], false);
+    }
   }
-  function flameAxe(G, hand, ang) {
+  // Doppelaxt des Schlächters: Schaft, zwei Halbmondblätter mit heller Schneide, Flammen züngeln aus den Schneiden
+  function flameAxe(G, hand, ang, C) {
     const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
-    chain(G, [[P(-4), P(27), 1.0, ['L', 'l', 'l']]]);
-    chain(G, [[P(22, -2), P(21, -8), 2.8, ['M', 'm', 'n']], [P(22, 2), P(21, 8), 2.8, ['M', 'm', 'n']]]);
-    chain(G, [[P(18, -10), P(25, -10), 1.0, ['W', 'w', 'w']], [P(18, 10), P(25, 10), 1.0, ['W', 'w', 'w']]]);
-    // Flammen züngeln über die Schneiden
-    [[-1, 0], [1, 0]].forEach(([s]) => {
-      for (let d = 17; d <= 26; d += 3) chain(G, [[P(d, s * 12), P(d + 1, s * (14 + (d % 2) * 2)), 0.6, ['O', 'o', 'o']]], false);
-    });
-    chain(G, [[P(27, 0), P(30, 0), 0.7, ['O', 'o', 'o']]], false);
+    chain(G, [[P(-4), P(29), 1.0, ['L', 'l', 'l']]]);
+    for (const d of [2, 6]) G.set(...rnd(P(d, 0)), 'w');       // Wicklung am Griff
+    const fills = [], ring = [];
+    for (const sg of [-1, 1]) {
+      // Blatt: zwischen dem Schaft (w = sg*1.5) und einer Schneide auf dem Bogen um (22, 0) mit Radius ~11
+      for (let d = 13; d <= 31; d++) for (let w = 0; w <= 13; w++) {
+        const ww = sg * w;
+        const rr = Math.hypot(d - 22, w * 0.95);
+        const spread = 1.6 + w * 0.8;                   // am Schaft schmal, zur Schneide hin weit ausgestellt
+        const inside = w >= 1.5 && Math.abs(d - 22) <= spread && rr <= 10.5 && rr >= w * 0.7;
+        if (!inside) continue;
+        const edge = rr > 8.6, hot = rr > 9.6;
+        fills.push([P(d, ww), hot ? 'W' : edge ? 'M' : Math.abs(d - 22) < 1.2 ? 'n' : d > 22 ? 'm' : 'n']);
+        ring.push(P(d, ww));
+      }
+    }
+    for (const p of ring) for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) G.set(...rnd(add(p, [ox, oy])), 'k');
+    for (const [p, ch] of fills) G.set(...rnd(p), ch);
+    chain(G, [[P(19, 0), P(25, 0), 1.6, ['M', 'm', 'n']]]);     // Nabe
+    chain(G, [[P(29), P(31), 1.2, ['M', 'm', 'n']]]);           // Spitze oben
+    // Flammen an den Schneiden und über der Spitze
+    for (const sg of [-1, 1]) for (const [d, len] of [[17, 2.5], [21, 4], [26, 3]]) {
+      const b = P(d, sg * 10.4), t = P(d + 1.2, sg * (10.4 + len));
+      chain(G, [[b, t, 0.6, ['O', 'o', 'o']]], false);
+      G.set(...rnd(t), 'O');
+    }
+    chain(G, [[P(32, 0), P(35, 0.6), 0.7, ['O', 'o', 'o']]], false);
   }
 
-  /* --- Moderhüne (Baumriese) --- */
+  /* --- Zeichenhelfer für die Details der Schwergewichte (C aus heavy()) --- */
+  function bodyLine(C, a, b, ch) {
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    for (let i = 0; i <= n; i++) C.dot(lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n), ch);
+  }
+  function bodyPath(C, pts, ch) { for (let i = 1; i < pts.length; i++) bodyLine(C, pts[i - 1], pts[i], ch); }
+  // genähte Narbe: dunkle Linie, quer dazu Stiche
+  function scar(G, C, a, b, line = 'T', stitch = 'k') {
+    bodyLine(C, a, b, line);
+    const n = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / n, ny = (b[0] - a[0]) / n;
+    for (let d = 1.5; d < n - 1; d += 2.5) {
+      const p = [lerp(a[0], b[0], d / n), lerp(a[1], b[1], d / n)];
+      C.dot(p[0] + nx, p[1] + ny, stitch); C.dot(p[0] - nx, p[1] - ny, stitch);
+    }
+  }
+  // Glutriss: Rand ch, an den Knicken der helle Kern
+  function glowCrack(C, pts, ch, core) {
+    bodyPath(C, pts, ch);
+    for (let i = 1; i < pts.length - 1; i++) C.dot(pts[i][0], pts[i][1], core);
+  }
+  // Punkt auf der Oberkante des Rumpfs (dy > 0 = nach innen)
+  const onHump = (C, x, dy = 0) => [Math.round(x), C.rimY(Math.round(x)) + dy];
+  // Dorn/Zacken: Dreieck mit Kontur, auf der Schattenseite eine dunkle Kante
+  function spike(G, a, b, tip, light, dark) {
+    tri(G, a, b, tip, light);
+    if (!dark) return;
+    const n = Math.ceil(Math.hypot(tip[0] - a[0], tip[1] - a[1]));
+    for (let i = 1; i < n - 1; i++) G.set(Math.round(lerp(a[0], tip[0], i / n) + 0.6), Math.round(lerp(a[1], tip[1], i / n)), dark);
+  }
+  // kleiner Totenschädel als Trophäe (Anker: Mitte oben)
+  const SKULL = { ax: 3, ay: 0, rows: ['.kkkkk.', 'kWWWWwk', 'kkkWkkk', 'kWWkWwk', '.kWWWk.', '.kWkWk.', '..kkk..'] };
+  // Seepocke: heller Kegel mit dunkler Öffnung
+  function barnacleBump(G, x, y, r) { blob(G, x, y, r, r * 0.85, ['V', 'V', 't']); G.set(Math.round(x), Math.round(y), 'k'); }
+  // Eiterbeule: glänzende Blase
+  function pustule(G, x, y, r) { blob(G, x, y, r, r, ['V', 'V', 't']); G.set(Math.round(x + r * 0.35), Math.round(y - r * 0.45), 'W'); }
+
+  /* --- Brut: Eisenhelm mit Kammdornen und doppeltem Sehschlitz, Narben, Kettenriemen, Hackbeil mit Blut --- */
+  PARTS.brute.head = { ax: 5, ay: 14, rows: [
+    '......k..k....',
+    '.....kWkkWk...',
+    '...kkkIkkIkkk.',
+    '..kjiiIIIIIIk.',
+    '.kjiiiiiIIIIIk',
+    '.kjiWiiiiWiIIk',
+    '.kjiiiiiiiiiIk',
+    '.kjikkkkkkkkkk',
+    '.kjikeeeeeeeek',
+    '.kjikeeeeeeeek',
+    '.kjikkkkkkkkkk',
+    '.kjiiiWiiWiiIk',
+    '.kjjiiiiiiiiik',
+    '..kksSsSsSsk..',
+    '...kkkkkkkkk..',
+  ] };
+  const BRUTE = {
+    parts: { head: PARTS.brute.head, belt: PARTS.brute.belt, boot: PARTS.brute.boot, pauldron: PARTS.brute.pauldron },
+    weapon: (G, h, a, C) => cleaver(G, h, a, C, { blood: 'R' }),
+    fist: (G, h) => knuckles(G, h),
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      scar(G, C, [L + 5, T0 + 9], [L + 12, T0 + 4]);
+      scar(G, C, [L - 6, C.hipY - 9], [L + 1, C.hipY - 3]);
+      const [a, b] = C.strap;     // Kettenglieder auf dem Eisenriemen
+      for (let q = 0.06; q < 0.97; q += 0.11) G.set(Math.round(lerp(a[0], b[0], q)), Math.round(lerp(a[1], b[1], q)), 'j');
+    },
+  };
+  Object.assign(FRAMES.brute, heavyFrames(BRUTE));
+
+  /* --- Moderhüne (Baumriese): Astgeweih, Rindenfurchen, glühende Brusthöhle, Pilze auf dem Buckel --- */
   PARTS.treant = {
-    head: { ax: 5, ay: 11, rows: [
-      '.kVk.kVk.kVk',
-      'kVvVkVvVkVvk',
-      'kvVVVvVVVvk.',
-      'kTtsSSSSssk.',
-      'kTtssSSSssk.',
-      'kTtkkkskkSk.',
-      'kTtkeksekSk.',
-      'kTttssssssk.',
-      'kTtskkkkksk.',
-      'kTttssssssk.',
-      '.kTtttsssk..',
-      '..kkkkkkk...',
+    head: { ax: 5, ay: 14, rows: [
+      '.k.....k...k..',
+      'kTk...kTk.kTk.',
+      '.kTk.kTk.kTk..',
+      '..kTkTtkkTk...',
+      '..kVvVVvVWVk..',
+      '.kVvVvVVWVVVk.',
+      '.kTtsSSSsSSSk.',
+      '.kTtkkkSskkkk.',
+      '.kTtTeekSTeek.',
+      '.kTtsTTsSsTTk.',
+      '.kTtsskkkkksk.',
+      '.kTtskTkTkTsk.',
+      '.kTttkkkkkksk.',
+      '..kTtttsssk...',
+      '...kkkkkkkk...',
     ] },
     belt: { ax: 11, ay: 0, rows: [
       'kTTTTTTTTTTTTTTTTTTTTTk',
@@ -2118,23 +2264,62 @@ const SpriteGen = (() => {
       '..kkkkkkk..',
     ] },
   };
-  const TREANT = { parts: PARTS.treant, weapon: club, bootShade: { s: 't', S: 's' } };
+  const TREANT = {
+    parts: PARTS.treant, bootShade: { s: 't', S: 's' }, strap: ['I', 'i', 'j'], studs: 'W',
+    weapon: (G, h, a, C) => club(G, h, a, C, (P) => {
+      [[11, 2], [16, -2], [22, 3], [25, -2]].forEach(([d, w]) => G.set(...rnd(P(d, w)), 'n'));
+      clubSpikes(G, P, [[15, 2.2, 2], [23, -3.2, 2.5]], 'm');      // Aststummel
+      [[20, -3], [21, -3], [26, 3], [27, 2], [14, 2]].forEach(([d, w]) => G.set(...rnd(P(d, w)), 'V'));
+    }),
+    behind: (G, C) => {     // Pilze wachsen aus dem Buckel
+      for (const [dx, r] of [[-8, 2.4], [-4, 1.8], [-11, 1.5]]) {
+        const [x, y] = onHump(C, C.lean + dx, 1);
+        chain(G, [[[x, y], [x, y - 2], 0.7, ['W', 'W', 'V']]]);
+        blob(G, x, y - 3, r, r * 0.6, ['O', 'o', 'o']);
+      }
+    },
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      for (let i = 0; i < 6; i++) {      // Rindenfurchen
+        const x0 = L - 9 + i * 4.3;
+        for (let y = T0 + 2; y <= C.hipY - 1; y++) C.dot(x0 + Math.sin(y * 0.55 + i) * 0.9, y, (y + i) % 5 ? 't' : 'T');
+      }
+      for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; C.dot(L - 4 + Math.cos(a) * 1.8, T0 + 16 + Math.sin(a) * 2.2, 'T'); }   // Astloch
+      C.dot(L - 4, T0 + 16, 'k');
+      const cx = L + 6, cy = T0 + 11;      // Glut in der Brusthöhle – flammt beim Ausholen auf
+      for (let y = -3; y <= 3; y++) for (let x = -2; x <= 2; x++) {
+        const q = (x / 1.6) ** 2 + (y / 2.4) ** 2;
+        if (q <= 1) C.dot(cx + x, cy + y, C.o.alert && q < 0.4 ? 'E' : 'e');
+        else if (q <= 1.9) C.dot(cx + x, cy + y, q <= 1.4 ? 'k' : 'T');
+      }
+      for (let x = Math.round(L - 12); x <= Math.round(L + 7); x++) {     // Moos auf Buckel und Schultern
+        const y = C.rimY(x);
+        G.set(x, y, 'V');
+        if ((x + 40) % 3 === 0) { G.set(x, y - 1, 'W'); G.set(x, y - 2, 'k'); } else G.set(x, y - 1, 'k');
+        C.dot(x, y + 1, (x + 40) % 3 ? 'V' : 'v');
+        if ((x + 40) % 4 === 0) C.dot(x, y + 2, 'v');
+      }
+    },
+    fist: (G, h) => knuckles(G, h),
+  };
 
-  /* --- Moortroll --- */
+  /* --- Moortroll: Hauer, lange Nase, Warzen, Moosmähne; Anker als Keule --- */
   PARTS.troll = {
-    head: { ax: 5, ay: 11, rows: [
-      '..kkkkkkk...',
-      '.kSSSSSssk..',
-      'kSssssssstk.',
-      'kSssksskstk.',
-      'kssseSseSstk',
-      'kssssSSSssk.',
-      'ksssssSSSSk.',
-      'kWsssssssWk.',
-      'kWtkkkkktWk.',
-      '.ktttttttk..',
-      '..kTTTTTk...',
-      '...kkkkk....',
+    head: { ax: 5, ay: 13, rows: [
+      '...kkkkkkk....',
+      '..kVVvVVvVk...',
+      '.kVvsSSSSSsk..',
+      '.kvsssSSSSSsk.',
+      '.ktsskkkSkkkk.',
+      '.ktssTeekTeek.',
+      '.kttsssSSSSSSk',
+      '.kttsssSsSSSsk',
+      '.kttsWsstssWk.',
+      '.kTtsWkkkkkWk.',
+      '.kTttkRRRRkk..',
+      '..kTtttssssk..',
+      '...kTTTTTTk...',
+      '....kkkkkk....',
     ] },
     belt: PARTS.brute.belt,
     boot: { ax: 4, ay: 0, rows: [
@@ -2146,47 +2331,71 @@ const SpriteGen = (() => {
     pauldron: null,
   };
   const TROLL = {
-    parts: PARTS.troll, weapon: anchorClub, bootShade: { s: 't', t: 'T' },
-    behind: (G, hipY, lean) => {   // Moosbüschel auf dem Rücken
-      for (let i = 0; i < 6; i++) chain(G, [[[lean - 11 + i * 2, hipY - 20], [lean - 13 + i * 2, hipY - 24 - (i % 2) * 2], 0.7, ['V', 'V', 'v']]]);
+    parts: PARTS.troll, weapon: anchorClub, bootShade: { s: 't', t: 'T' }, strap: ['I', 'i', 'j'], studs: 'W',
+    behind: (G, C) => {     // Moosmähne über dem Buckel
+      for (let i = 0; i < 7; i++) {
+        const [bx, by] = onHump(C, C.lean - 11 + i * 2.2, 2);
+        chain(G, [[[bx, by], [bx - 2 - (i % 2), by - 4 - (i % 3)], 0.9, ['V', 'V', 'v']]]);
+      }
     },
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      for (const [dx, dy] of [[-6, 5], [3, 4], [9, 13], [-3, 15], [5, 19], [-8, 11], [12, 8], [-1, 21]]) { C.dot(L + dx, T0 + dy, 't'); C.dot(L + dx + 1, T0 + dy - 1, 'S'); }
+      for (let x = Math.round(L - 11); x <= Math.round(L + 2); x++) {     // Moos hängt über die Schultern
+        const y = C.rimY(x);
+        C.dot(x, y + 1, 'V'); if (x % 2) C.dot(x, y + 2, 'v'); if (x % 3 === 0) C.dot(x, y + 3, 'v');
+      }
+    },
+    fist: (G, h) => knuckles(G, h, 'W'),
   };
 
-  /* --- Ork-Kriegsherr --- */
+  /* --- Ork-Kriegsherr: Hörnerhelm, Hauer, Kriegsbemalung, Trophäenschädel, Sägebeil --- */
   PARTS.warlord = {
-    head: { ax: 5, ay: 11, rows: [
-      'k.........k.',
-      'kWk.kkkk.kWk',
-      '.kwkIIIIkwk.',
-      '..kIIiiiijk.',
-      '.kIiiiiiiijk',
-      '.kjjjjjjjjk.',
-      '.kSsskeskek.',
-      '.kSssssssSk.',
-      '.kSsSSSSssk.',
-      '.kWsssssWsk.',
-      '.kWtkkkktWk.',
-      '..kkkkkkkk..',
+    head: { ax: 5, ay: 13, rows: [
+      'kk..........kk',
+      'kWk........kWk',
+      '.kWk......kWk.',
+      '.kwWkkkkkkWwk.',
+      '..kwIIIIIIIwk.',
+      '..kIiiiIIIIIk.',
+      '.kjjjjjjjjjjjk',
+      '.ksSskksSkkkk.',
+      '.ksSkeeksSkeek',
+      '.kRssssSSSRSk.',
+      '.ksWssssssWsk.',
+      '.ksWkkkkkkWk..',
+      '..kttttttttk..',
+      '...kkkkkkkk...',
     ] },
     belt: PARTS.brute.belt, boot: PARTS.brute.boot, pauldron: PARTS.brute.pauldron,
   };
-  const WARLORD = { parts: PARTS.warlord, weapon: cleaver };
+  const WARLORD = {
+    parts: PARTS.warlord, weapon: (G, h, a, C) => cleaver(G, h, a, C, { saw: true, blood: 'R' }), strap: ['I', 'i', 'j'], studs: 'W',
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      scar(G, C, [L - 7, T0 + 7], [L - 2, T0 + 13]);
+      part(G, SKULL, Math.round(L * 0.3 + 8), C.hipY + 2);
+    },
+    fist: (G, h) => knuckles(G, h),
+  };
 
-  /* --- Gehörnter Schlächter --- */
+  /* --- Gehörnter Schlächter: Bockshörner, Glutrisse, Knochendornen an Schulter und Buckel, Doppelaxt in Flammen --- */
   PARTS.demon = {
-    head: { ax: 5, ay: 11, rows: [
-      '.k........k.',
-      'kWk......kWk',
-      'kwWk....kWwk',
-      '.kwWkkkkWwk.',
-      '..kSSSSSSk..',
-      '.kSsssssssk.',
-      '.kSskeskesk.',
-      '.kSsssssssk.',
-      '.ksSssssssk.',
-      '.kWsRRRRsWk.',
-      '..kWtkkkWk..',
-      '...kkkkkk...',
+    head: { ax: 5, ay: 13, rows: [
+      'kk..........kk',
+      'kWk........kWk',
+      'kwWk......kWwk',
+      '.kwWk....kWwk.',
+      '..kwWkkkkWwk..',
+      '..kkSSSSSSSk..',
+      '.kTssSSSSSSSk.',
+      '.kTskkkSskkkk.',
+      '.kTsTeekSTeek.',
+      '.kTssssSSSSSk.',
+      '.kTsRRRRRRRsk.',
+      '.kTsWRWRRWRsk.',
+      '..kTtssssssk..',
+      '...kkkkkkkk...',
     ] },
     belt: PARTS.brute.belt,
     boot: { ax: 4, ay: 0, rows: [
@@ -2195,12 +2404,26 @@ const SpriteGen = (() => {
       'kTTTTTTTk.',
       'kkkkkkkkk.',
     ] },
-    pauldron: PARTS.brute.pauldron,
+    pauldron: null,
   };
   const DEMON = {
-    parts: PARTS.demon, weapon: flameAxe, bootShade: { t: 'T' },
-    behind: (G, hipY, lean, o) => tail(G, [lean - 6, hipY - 4], [[0, 0], [-8, 4], [-14, 2 - (o.lean || 0)], [-18, -4], [-19, -9]], 2.0, BRd,
-      (p) => tri(G, add(p, [-3, 1]), add(p, [3, 1]), add(p, [0, -5]), 'T')),
+    parts: PARTS.demon, weapon: flameAxe, bootShade: { t: 'T' }, strap: false,
+    behind: (G, C) => {
+      tail(G, [C.lean - 6, C.hipY - 3], [[0, 0], [-8, 4], [-14, 2 - (C.o.lean || 0)], [-18, -4], [-19, -9]], 2.0, BRd,
+        (p) => tri(G, add(p, [-3, 1]), add(p, [3, 1]), add(p, [0, -5]), 'T'));
+      for (const [dx, len] of [[-10, 4], [-6, 6], [-2, 5]]) {     // Knochendornen auf dem Buckel
+        const [x, y] = onHump(C, C.lean + dx, 2);
+        spike(G, [x - 1.6, y], [x + 1.6, y], [x - 3, y - len - 1], 'W', 'w');
+      }
+    },
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      glowCrack(C, [[L + 2, T0 + 3], [L + 4, T0 + 7], [L + 3, T0 + 9], [L + 6, T0 + 13], [L + 5, T0 + 16], [L + 7, T0 + 19]], 'o', 'O');
+      glowCrack(C, [[L + 3, T0 + 9], [L, T0 + 12], [L - 1, T0 + 15]], 'o', 'O');
+      glowCrack(C, [[L + 6, T0 + 13], [L + 10, T0 + 14]], 'o', 'o');
+      glowCrack(C, [[L - 7, C.hipY - 12], [L - 5, C.hipY - 8], [L - 6, C.hipY - 5], [L - 3, C.hipY - 2]], 'o', 'O');
+    },
+    fist: (G, h) => knuckles(G, h, 'W'),
   };
 
   /* ---------------- Paletten der neuen Gegner ---------------- */
@@ -2262,17 +2485,18 @@ const SpriteGen = (() => {
       k: '#0c0a08', S: '#7a6a4a', s: '#5a4a32', t: '#3e3222', T: '#241c12',
       I: '#3a6a2a', i: '#24461a', j: '#142a0e', W: '#8ab04a', V: '#6a9a3a', v: '#3e6a24',
       M: '#8a6a42', m: '#5e4628', n: '#3a2a16', L: '#4a3420', l: '#2a1c10', e: '#d8ff6a', E: '#ffffff',
+      O: '#d8c8a0', o: '#9a6a4a',
     },
     troll: {
       k: '#0a0c08', S: '#8a9a7a', s: '#647458', t: '#46523c', T: '#2a3424',
       I: '#5a4a30', i: '#3a2e1c', j: '#22180c', W: '#e8e0c8', L: '#4a3a2a', l: '#2a2014',
-      M: '#8a5a3a', m: '#5a3a22', n: '#3a2414', V: '#4a6a2a', v: '#2a4018', e: '#ffcc33', E: '#fff2b8',
+      M: '#8a5a3a', m: '#5a3a22', n: '#3a2414', V: '#4a6a2a', v: '#2a4018', e: '#ffcc33', E: '#fff2b8', R: '#3a1414',
     },
     warlord: {
       k: '#060806', S: '#4a5a44', s: '#34402e', t: '#222a1e', T: '#141a10',
       I: '#5a5a62', i: '#3a3a42', j: '#1e1e24', W: '#d8d4c8', w: '#a8a498',
       M: '#eef0f4', m: '#8e949e', n: '#4e535c', L: '#4a2c1c', l: '#2a180e', F: '#3a2e2a', f: '#1e1816',
-      e: '#ff5a2a', E: '#ffd0a0',
+      e: '#ff5a2a', E: '#ffd0a0', R: '#8a1a14',
     },
     demon: {
       k: '#0a0204', S: '#b0302a', s: '#7a1c18', t: '#4a0e0c', T: '#2a0606',
@@ -2541,67 +2765,93 @@ const SpriteGen = (() => {
     ] },
   };
 
-  /* --- Totengräber: Kapuze, fahle Haut, Schaufel --- */
+  /* --- Totengräber: tiefe Kapuze, Lederschürze mit Flicken, Laterne vorn am Gürtel, rostige Schaufel --- */
   function shovel(G, hand, ang) {
     const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
     chain(G, [[P(-8, -3), P(-8, 3), 0.8, ['L', 'l', 'l']]]);
     chain(G, [[P(-7), P(21), 1.1, ['L', 'l', 'l']]]);
     chain(G, [[P(21), P(28), 3.8, ['M', 'm', 'n']], [P(28), P(31), 2.4, ['M', 'm', 'n']]]);
-    G.set(...P(26, -2), 'n'); G.set(...P(29, 1), 'W');
+    G.set(...rnd(P(26, -2)), 'n'); G.set(...rnd(P(29, 1)), 'W');
+    for (const [d, w] of [[22, 2], [24, -3], [27, 3], [30, -1], [23, 0]]) G.set(...rnd(P(d, w)), 'R');     // Rost
+    G.set(...rnd(P(32, 0)), 'k'); G.set(...rnd(P(31.5, 1)), 'k');                                         // Kerbe in der Kante
+    for (const d of [3, 5, 16]) G.set(...rnd(P(d, 0)), 'l');                                               // Wicklung
   }
   PARTS.gravedigger = {
-    head: { ax: 5, ay: 11, rows: [
-      '...kkkkkk...',
-      '..kIIIIIik..',
-      '.kIIiiiiijk.',
-      'kIIiSSSssijk',
-      'kIiSSSSSsijk',
-      'kIiSeSSesijk',
-      'kIiSSSSSstjk',
-      'kIisSSSsttjk',
-      'kIiksWWWkijk',
-      '.kiitttttjk.',
-      '..kjjjjjjk..',
-      '...kkkkkk...',
+    head: { ax: 5, ay: 13, rows: [
+      '....kkkkk.....',
+      '..kkIIIIIkk...',
+      '.kIIIIiiiIIk..',
+      'kIIiiiiiiiiIk.',
+      'kIiiijjjjjjiIk',
+      'kIiijjTtttjjik',
+      'kIiijtekktejik',
+      'kIiijttsstttjk',
+      'kIiijtkkkkktjk',
+      'kIiijtWkWkttjk',
+      'kiiiijtttttjjk',
+      '.kiiijjjjjjik.',
+      '.kkiiiiiiiikk.',
+      '...kkkkkkkk...',
     ] },
     belt: PARTS.brute.belt,
     boot: PARTS.brute.boot,
     pauldron: null,
   };
+  const LANTERN = { ax: 2, ay: 0, rows: ['.kkk.', '.kMk.', 'kMMmk', 'keEek', 'keEek', 'kmMmk', '.kkk.'] };
   const GRAVEDIGGER = {
-    parts: PARTS.gravedigger, weapon: shovel,
-    behind: (G, hipY, lean) => {   // Laterne am Gürtel hinten
-      const x = lean - 13, y = hipY - 4;
-      chain(G, [[[x, y - 6], [x, y - 2], 0.5, ['i', 'i', 'i']]], false);
-      blob(G, x, y + 1, 2, 3, ['e', 'e', 'i']);
+    parts: PARTS.gravedigger, weapon: shovel, strap: false,
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      // Lederschürze an einer Halsschnur
+      bodyLine(C, [L + 2, T0 + 11], [L + 3, T0 + 2], 'l'); bodyLine(C, [L + 12, T0 + 11], [L + 10, T0 + 2], 'l');
+      for (let y = T0 + 11; y <= C.hipY; y++) {
+        const q = (y - T0 - 11) / 12, x0 = Math.round(L + 1 - q * 3), x1 = Math.round(L + 13 - q * 2);
+        for (let x = x0; x <= x1; x++) C.dot(x, y, x === x0 || x === x1 || y === T0 + 11 ? 'k' : x - x0 < 3 ? 'l' : 'L');
+      }
+      const px = L + 6, py = T0 + 15;     // Flicken mit Stichen
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) C.dot(px + x, py + y, x === 0 || y === 0 || x === 3 || y === 3 ? 'k' : 'F');
+      for (const [x, y] of [[-1, 1], [4, 2], [1, 4]]) C.dot(px + x, py + y, 'W');
+      for (const [x, y] of [[3, 13], [10, 20], [4, 21]]) C.dot(L + x, T0 + y, 'l');     // Erde und Flecken
+      // Laterne vorn am Gürtel, das Licht glimmt (beim Ausholen grell)
+      part(G, LANTERN, Math.round(L * 0.3 + 11), C.hipY, C.o.alert ? { map: { e: 'E' } } : {});
     },
+    fist: (G, h) => knuckles(G, h),
   };
 
-  /* --- Seuchenkoloss: aufgedunsen, Beulen, Hackbeil --- */
+  /* --- Seuchenkoloss: aufgedunsen, Eiterbeulen auf Buckel, Brust und Wanst, Bauchnaht, rostiges Hackbeil --- */
   PARTS.colossus = {
-    head: { ax: 5, ay: 11, rows: [
-      '..kkkkkkkk..',
-      '.kSSSSSSssk.',
-      'kSSsVsssssTk',
-      'kSssssVsstTk',
-      'kSskeSskestk',
-      'kSsssSSSsstk',
-      'kssVssSSsstk',
-      'kssskkkkkstk',
-      'kssskRRRkstk',
-      '.ksssssssTk.',
-      '..kTTTTTTk..',
-      '...kkkkkk...',
+    head: { ax: 5, ay: 13, rows: [
+      '...kkkkkkk....',
+      '..kSSVSSSSk...',
+      '.kSsVVsSSSSk..',
+      'kTssssSSSVSSk.',
+      'kTsskkksSkkkk.',
+      'kTsskteksSeek.',
+      'kTtsssssSVSSk.',
+      'kTttsssSSSSsk.',
+      'kTtskkkkkkksk.',
+      'kTtkRWRRWRRk..',
+      'kTtkRRRRRRk...',
+      '.kTtkkkkkksk..',
+      '..kTttttttk...',
+      '...kkkkkkk....',
     ] },
     belt: PARTS.brute.belt,
     boot: PARTS.troll.boot,
     pauldron: null,
   };
   const COLOSSUS = {
-    parts: PARTS.colossus, weapon: cleaver, bootShade: { s: 't', t: 'T' },
-    behind: (G, hipY, lean) => {   // Beulen auf dem Rücken
-      for (const [dx, dy, r] of [[-12, -18, 2.2], [-10, -10, 1.6], [-13, -5, 1.4]]) blob(G, lean + dx, hipY + dy, r, r, ['V', 'V', 't']);
+    parts: PARTS.colossus, weapon: (G, h, a, C) => cleaver(G, h, a, C, { blood: 'R', rust: 'n' }), bootShade: { s: 't', t: 'T' },
+    strap: ['L', 'l', 'l'], studs: 'W',
+    behind: (G, C) => {     // Beulen wölben sich über den Buckel
+      for (const [dx, r] of [[-9, 2.6], [-4, 2.1], [-12, 1.7], [1, 1.5]]) { const [x, y] = onHump(C, C.lean + dx, 1); pustule(G, x, y - r * 0.5, r); }
     },
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      scar(G, C, [L + 7, T0 + 13], [L + 5, C.hipY - 1], 'T', 'k');      // Bauchnaht
+      for (const [dx, dy, r] of [[-6, 9, 1.8], [10, 5, 1.4], [1, 19, 2.0], [-8, 17, 1.4], [12, 13, 1.2], [-2, 4, 1.1]]) pustule(G, L + dx, T0 + dy, r);
+    },
+    fist: (G, h) => knuckles(G, h),
   };
 
   Object.assign(PAL, {
@@ -2634,7 +2884,7 @@ const SpriteGen = (() => {
     gravedigger: {
       k: '#0a0806', S: '#b0a89a', s: '#847c70', t: '#5a544c', T: '#36322c',
       I: '#4a3e34', i: '#2e261e', j: '#1a140e', M: '#a8aab0', m: '#6a6e76', n: '#3a3e46',
-      L: '#7a5a3a', l: '#4a3420', F: '#3a3230', f: '#221c1a', W: '#d8d0b8', e: '#8affd8', E: '#ffffff',
+      L: '#7a5a3a', l: '#4a3420', F: '#3a3230', f: '#221c1a', W: '#d8d0b8', e: '#8affd8', E: '#ffffff', R: '#7a4a2a',
     },
     colossus: {
       k: '#080a06', S: '#9ab07a', s: '#728a5a', t: '#4e6240', T: '#2e3c26', V: '#d8e05a',
@@ -2782,38 +3032,52 @@ const SpriteGen = (() => {
     ] },
   };
 
-  /* --- Seepockenhüne: Seepocken überall, Tanghaar, Bootshaken --- */
+  /* --- Seepockenhüne: Seepockenkrusten auf Buckel, Brust und Schulter, Tanghaar, Bootshaken mit Tau --- */
   function boathook(G, hand, ang) {
     const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
     chain(G, [[P(-8), P(26), 1.1, ['L', 'l', 'l']]]);
     chain(G, [[P(26), P(32), 1.6, ['M', 'm', 'n']], [P(28), P(31, -5), 1.2, ['M', 'm', 'n']], [P(31, -5), P(27, -7), 0.9, ['M', 'm', 'n']]]);
-    [[6, 1], [14, -1], [21, 1]].forEach(([d, w]) => G.set(...P(d, w), 'V'));
+    [[6, 1], [14, -1], [21, 1]].forEach(([d, w]) => G.set(...rnd(P(d, w)), 'V'));
+    for (const d of [17, 18.5, 20, 24, 25.5]) { G.set(...rnd(P(d, -1)), 'W'); G.set(...rnd(P(d, 1)), 'W'); }   // Tauwicklung
+    chain(G, [[P(25, 1), P(23, 5)], [P(23, 5), P(25, 8)]].map(([a, b]) => [a, b, 0.5, ['W', 'W', 'W']]), false);   // loses Tauende
   }
   PARTS.barnacle = {
-    head: { ax: 5, ay: 11, rows: [
-      '.kVkkkVkk...',
-      'kVVSSSSsVk..',
-      'kSSsVsssstk.',
-      'kSssssVsstk.',
-      'kSskeSskestk',
-      'kSsssSSSsstk',
-      'kssVssSSsVtk',
-      'kgsskkkkkstk',
-      'kggskWWWkgtk',
-      '.kgsssssgTk.',
-      '..kgTTTTgk..',
-      '...kkkkkk...',
+    head: { ax: 5, ay: 13, rows: [
+      '..kVkkVkkk....',
+      '.kVVkSSVSSk...',
+      'kgVsSSSSSSSk..',
+      'kgssssSSSVSSk.',
+      'kgsskkksSkkkk.',
+      'kgssteeksSteek',
+      'kgttsssSSSSSk.',
+      'kgttsVsSSSSSk.',
+      'kgtskkkkkkksk.',
+      'kgtkWkWkWkWk..',
+      '.kgtkkkkkkk...',
+      '.kgTttttttk...',
+      '..kgTTTTTk....',
+      '...kkkkkk.....',
     ] },
     belt: PARTS.brute.belt,
     boot: PARTS.troll.boot,
     pauldron: null,
   };
   const BARNACLE = {
-    parts: PARTS.barnacle, weapon: boathook, bootShade: { s: 't', t: 'T' },
-    behind: (G, hipY, lean) => {   // Seepocken und Tang auf dem Rücken
-      for (const [dx, dy, r] of [[-12, -20, 2.2], [-13, -12, 1.8], [-11, -6, 1.5], [-8, -24, 1.4]]) blob(G, lean + dx, hipY + dy, r, r, ['V', 'V', 't']);
-      for (let i = 0; i < 4; i++) chain(G, [[[lean - 6 + i * 2, hipY - 22], [lean - 9 + i * 2, hipY - 14 + i * 2], 0.6, ['g', 'g', 'g']]], false);
+    parts: PARTS.barnacle, weapon: boathook, bootShade: { s: 't', t: 'T' }, strap: false,
+    behind: (G, C) => {     // Seepockenkruste auf dem Buckel
+      for (const [dx, r] of [[-10, 1.8], [-6, 2.3], [-2, 1.7], [-13, 1.4]]) { const [x, y] = onHump(C, C.lean + dx, 1); barnacleBump(G, x, y - r * 0.5, r); }
     },
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      for (let i = 0; i < 3; i++) bodyPath(C, [[L - 9 + i * 2, T0 + 2 + i], [L - 3 + i * 2, T0 + 8 + i], [L + 4 + i * 2, T0 + 13 + i * 2], [L + 10, T0 + 18 + i]], i === 1 ? 't' : 'g');   // Tang quer über der Brust
+      for (const [dx, dy, r] of [[-6, 13, 1.5], [-8, 19, 1.2], [3, 20, 1.4], [8, 7, 1.2], [-1, 16, 1.0], [11, 15, 1.1]]) barnacleBump(G, L + dx, T0 + dy, r);
+    },
+    over: (G, C) => {       // Tanghaar fällt vom Kopf über den Nacken; Seepocken auf der Schulter
+      const L = C.lean, hy = C.hipY + 1;
+      for (let i = 0; i < 4; i++) chain(G, [[[L + i * 1.4, hy - 36], [L - 2 - i * 0.6, hy - 29 + i]], [[L - 2 - i * 0.6, hy - 29 + i], [L - 4 - i, hy - 20 + i * 2]]].map(([a, b]) => [a, b, 0.6, ['g', 'g', 'g']]), false);
+      barnacleBump(G, C.shF[0] - 1, C.shF[1] - 2, 1.6); barnacleBump(G, C.shF[0] + 3, C.shF[1] - 1, 1.2);
+    },
+    fist: (G, h) => knuckles(G, h),
   };
 
   /* --- Gefallener Berserker: Fellmantel, gehörnter Helm, klaffende Wunden, Handbeil --- */
@@ -2939,7 +3203,14 @@ const SpriteGen = (() => {
     // Schweif: zerzauste Strähnen
     const tb = T([-25 * s, -38 * s]);
     const hr = Math.max(1, s * 0.6);          // Haarstärke: bei Valdreks großem Ross keine Haarlinien
-    for (let i = 0; i < 5; i++) chain(G, [[tb, add(tb, [-5 * s - i * 1.4, (12 + i * 3) * s + (o.tail || 0) * i]), 0.8 * hr, ['q', 'q', 'q']]], s > 1.2);
+    if (s < 1.2) {         // Kadaverross: ein zerzauster Schweif aus vier Strähnen mit Kontur
+      const tl = o.tail || 0, segs = [];
+      for (let i = 0; i < 4; i++) {
+        const m = add(tb, [-3 - i * 1.6, 5 + i * 0.6 + tl * 0.5]), e = add(tb, [-5 - i * 2.6 + tl * i * 0.4, 11 + i * 1.5 + tl * i * 0.6]);
+        segs.push([tb, m, 1.0, ['c', 'q', 'q']], [m, e, 0.8, ['c', 'q', 'q']]);
+      }
+      chain(G, segs);
+    } else for (let i = 0; i < 5; i++) chain(G, [[tb, add(tb, [-5 * s - i * 1.4, (12 + i * 3) * s + (o.tail || 0) * i]), 0.8 * hr, ['q', 'q', 'q']]], s > 1.2);
     leg([14 * s, -27 * s], lg[1][0], lg[1][1], HBd, true);
     leg([-16 * s, -27 * s], lg[3][0] - (o.kick || 0), lg[3][1], HBd, false);
     // Leib: Rippen unter fahler, zerrissener Haut
@@ -2954,9 +3225,10 @@ const SpriteGen = (() => {
     const hp = T([-16 * s, -40 * s]);
     blob(G, hp[0], hp[1], 7 * s, 6 * s, HB);   // Beckenknochen
     if (cloth) {   // Satteldecke mit Fransen und Goldscheibe
-      const c0 = T([-11 * s, -47 * s]), c1 = T([9 * s, -47 * s]), c2 = T([10 * s, -31 * s]), c3 = T([-12 * s, -31 * s]);
+      const cw = s < 1.2 ? 4 : 9;    // beim Kadaverross schmaler: vorn liegen die Rippen frei
+      const c0 = T([-11 * s, -47 * s]), c1 = T([cw * s, -47 * s]), c2 = T([(cw + 1) * s, -31 * s]), c3 = T([-12 * s, -31 * s]);
       polyFill(G, [c0, c1, c2, add(c2, [-4 * s, 3 * s]), add(c2, [-8 * s, 0]), add(c3, [8 * s, 3 * s]), add(c3, [4 * s, 0]), c3], ['C', 'c', 'q']);
-      const em = T([-1 * s, -38 * s]);
+      const em = T([(s < 1.2 ? -3 : -1) * s, -38 * s]);
       blob(G, em[0], em[1], 2.4 * s, 2.4 * s, ['Y', 'y', 'y']);
     }
     // Hals aus Wirbeln mit schwarzer Mähne
@@ -3220,31 +3492,48 @@ const SpriteGen = (() => {
     ] },
   };
 
-  /* --- Frostoger: blaue Haut, weiße Mähne, Hauer, Keule mit Eis --- */
+  /* --- Frostoger: weiße Mähne, Hauer, Eiszapfenbart, Eiszacken aus dem Buckel, Keule mit Eisdornen --- */
   PARTS.frostogre = {
-    head: { ax: 5, ay: 11, rows: [
-      '.kWWWWWWWk..',
-      'kWWwwwwwWWk.',
-      'kWwSSSSSswk.',
-      'kwSSSSSSstk.',
-      'kSskeSskestk',
-      'kSsssSSSsstk',
-      'kWsssSSSsstk',
-      'kWssWkkWsstk',
-      'kWWskkkkkstk',
-      '.kWWsssssTk.',
-      '..kTTTTTTk..',
-      '...kkkkkk...',
+    head: { ax: 5, ay: 13, rows: [
+      '..kkWkkWkk....',
+      '.kWWwWWwWWk...',
+      'kWwwSSSSSSWk..',
+      'kWwsssSSSSSSk.',
+      'kwtskkksSkkkk.',
+      'kwtskeeksSkeek',
+      'kwtsssssSSSSk.',
+      'kwttsssSSSSSk.',
+      'kWtsWkkkkkWsk.',
+      'kWWsWkkkkkWk..',
+      '.kWWwWwWwWk...',
+      '..kWkwkWkwk...',
+      '...kVk.kVk....',
+      '....k...k.....',
     ] },
     belt: PARTS.brute.belt,
     boot: PARTS.troll.boot,
     pauldron: null,
   };
   const FROSTOGRE = {
-    parts: PARTS.frostogre, weapon: club, bootShade: { s: 't', t: 'T' },
-    behind: (G, hipY, lean) => {   // Schneehauben auf dem Buckel
-      for (const [dx, dy, r] of [[-12, -21, 2.4], [-13, -14, 1.8]]) blob(G, lean + dx, hipY + dy, r, r * 0.7, ['W', 'W', 'w']);
+    parts: PARTS.frostogre, bootShade: { s: 't', t: 'T' }, strap: ['I', 'i', 'j'], studs: 'W',
+    weapon: (G, h, a, C) => club(G, h, a, C, (P) => {
+      clubSpikes(G, P, [[16, 2.6, 2.5], [20, -3.2, 3], [24, 3.4, 3], [27, -3, 2.5]], 'V');
+      [[12, 1], [18, -1], [23, 1]].forEach(([d, w]) => G.set(...rnd(P(d, w)), 'n'));
+      [[21, 2], [25, -1], [26, 2]].forEach(([d, w]) => G.set(...rnd(P(d, w)), 'V'));
+    }),
+    behind: (G, C) => {     // Eiszacken brechen aus dem Buckel
+      for (const [dx, len, tilt] of [[-11, 4, -2], [-7, 7, -2], [-3, 6, -1], [1, 4, 0]]) {
+        const [x, y] = onHump(C, C.lean + dx, 2);
+        spike(G, [x - 1.6, y], [x + 1.6, y], [x + tilt, y - len - 2], 'V', 'w');
+      }
     },
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      for (let i = 0; i < 5; i++) bodyLine(C, [L + 2 + i * 2, T0 + 1], [L + 1 + i * 2, T0 + 4 + (i % 2) * 2], i % 2 ? 'w' : 'W');   // Brustmähne
+      for (let x = Math.round(L - 12); x <= Math.round(L + 13); x++) C.dot(x, C.rimY(x) + 1, (x + 40) % 3 ? 'W' : 'w');      // Reif auf den Schultern
+      for (const [dx, dy] of [[-7, 9], [-4, 16], [8, 18], [-9, 14]]) { C.dot(L + dx, T0 + dy, 'w'); C.dot(L + dx + 1, T0 + dy, 'W'); }
+    },
+    fist: (G, h) => knuckles(G, h, 'W'),
   };
 
   /* --- Sandkriecher: Skorpionwesen, Scheren vorn, Stachelschwanz über dem Rücken --- */
@@ -3336,31 +3625,60 @@ const SpriteGen = (() => {
     ] },
   };
 
-  /* --- Knochenkoloss: Riesenskelett, gehörnter Schädel, Knochenkeule --- */
+  /* --- Knochenkoloss: Riesenskelett – gehörnter Schädel mit Kiefer, Brustkorb mit Brustbein, Wirbeldornen, Oberschenkelknochen als Keule --- */
   PARTS.bonecolossus = {
-    head: { ax: 5, ay: 11, rows: [
-      'kk........kk',
-      'kWk.kkkk.kWk',
-      '.kWkSSSSkWk.',
-      '..kSSSSSSsk.',
-      '.kSskkSkkstk',
-      '.kSskekkestk',
-      '.kSssSSSsstk',
-      '.kSsskSkstk.',
-      '..kSkWkWktk.',
-      '..kSWkWkWk..',
-      '...kTTTTk...',
-      '....kkkk....',
+    head: { ax: 5, ay: 13, rows: [
+      'kk..........kk',
+      'kWk........kWk',
+      '.kWk......kWk.',
+      '..kWkkkkkkWk..',
+      '..kSSSSSSSSSk.',
+      '.kSssSSSSSSSk.',
+      '.ksskkkSSkkkk.',
+      '.ksskeekSkeek.',
+      '.ksskkksSkkkk.',
+      '.ktsssSkSSSsk.',
+      '.ktsskkkkkksk.',
+      '..ktkWkWkWkk..',
+      '..kTWkWkWkWk..',
+      '...kkkkkkkk...',
     ] },
     belt: PARTS.brute.belt,
     boot: PARTS.troll.boot,
     pauldron: null,
   };
   const BONECOLOSSUS = {
-    parts: PARTS.bonecolossus, weapon: club, bootShade: { s: 't', t: 'T' },
-    behind: (G, hipY, lean) => {   // Wirbelsäule mit Dornen über den Rücken
-      for (let i = 0; i < 5; i++) chain(G, [[[lean - 12, hipY - 4 - i * 4], [lean - 16, hipY - 6 - i * 4], 0.8, ['W', 'w', 'w']]]);
+    parts: PARTS.bonecolossus, bootShade: { s: 't', t: 'T' }, strap: false,
+    weapon: (G, h, a, C) => club(G, h, a, C, (P) => {      // Oberschenkelknochen: zwei Gelenkknorren am Ende
+      blob(G, ...P(26.5, 2.2), 2.3, 2.3, ['M', 'm', 'n']);
+      blob(G, ...P(26.5, -2.2), 2.3, 2.3, ['M', 'm', 'n']);
+      [[12, 1], [18, -1], [21, 2], [9, -1]].forEach(([d, w]) => G.set(...rnd(P(d, w)), 'n'));
+    }),
+    behind: (G, C) => {     // Wirbeldornen auf dem Buckel
+      for (const [dx, len] of [[-11, 3], [-8, 4], [-5, 5], [-2, 4], [1, 3]]) {
+        const [x, y] = onHump(C, C.lean + dx, 2);
+        spike(G, [x - 1.2, y], [x + 1.2, y], [x - 1.5, y - len - 1], 'W', 'w');
+      }
     },
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      for (const key of C.mask) {
+        const [x, y] = key.split(',').map(Number), dy = y - T0;
+        if (dy < 4) continue;
+        const dark = x < L - 5;
+        if (dy > 18) {     // Bauchhöhle hinter den Rippen, die Wirbelsäule läuft hindurch
+          const spine = x === L + 1 || x === L + 2;
+          G.set(x, y, spine ? ((y % 2) ? (x === L + 2 ? 'S' : 's') : 'k') : (x < L - 6 || x > L + 9) ? 't' : 'T');
+          continue;
+        }
+        if (x === L + 6 || x === L + 7) { G.set(x, y, x === L + 7 ? 'W' : 'S'); continue; }   // Brustbein
+        const curve = ((x - (L + 6)) / 9) ** 2 * 3;      // Rippen biegen sich zu den Flanken nach unten
+        const ph = (dy - 4 - curve) / 3.3, f = ph - Math.floor(ph);
+        if (ph < 0) continue;
+        G.set(x, y, f < 0.22 ? (dark ? 's' : 'W') : f < 0.55 ? (dark ? 't' : 's') : f < 0.8 ? 'T' : 'k');
+      }
+    },
+    fist: (G, h) => knuckles(G, h),
   };
 
   Object.assign(PAL, {
@@ -3535,31 +3853,54 @@ const SpriteGen = (() => {
     ] },
   };
 
-  /* --- Hortgolem: Leib aus Gold und Gestein, Edelsteinaugen, Keule aus einem Goldbarren --- */
+  /* --- Hortgolem: Zackenkrone, Edelsteinaugen, Münzkruste und Edelsteine im Leib, Risse mit Goldadern, Goldbarren als Keule --- */
   PARTS.hoardgolem = {
-    head: { ax: 5, ay: 11, rows: [
-      '..kkkkkkkk..',
-      '.kSSWSSSSsk.',
-      'kSSsSSSSsstk',
-      'kSsssSSSsstk',
-      'kSskekSkestk',
-      'kSssSSSSsstk',
-      'kSsVsSSsVstk',
-      'kSsssSSsssk.',
-      '.kSsTTTTstk.',
-      '..kssssssk..',
-      '...kTTTTk...',
-      '....kkkk....',
+    head: { ax: 5, ay: 13, rows: [
+      '..k..k..k..k..',
+      '.kWkkWkkWkkWk.',
+      '.kWWWWWWWWWWk.',
+      'kTsSVsSSVSSVSk',
+      'kTssssSSSSSSSk',
+      'kTsskkkSSkkkSk',
+      'kTskVeekSkVeek',
+      'kTssskkSSkkkSk',
+      'kTsWssSSSSWSSk',
+      'kTtsWkkkkkkSk.',
+      'kTtskTTTTTksk.',
+      '.kTtskkkkksk..',
+      '..kTtttssssk..',
+      '...kkkkkkkk...',
     ] },
     belt: PARTS.brute.belt,
     boot: PARTS.troll.boot,
     pauldron: null,
   };
+  // Münze (2×2) und Edelstein (mit Kontur) im Rumpf
+  function coin(C, x, y) { C.dot(x, y, 'W'); C.dot(x + 1, y, 'w'); C.dot(x, y + 1, 'w'); C.dot(x + 1, y + 1, 't'); }
+  function gem(C, x, y) { for (const [dx, dy] of [[0, -1], [-1, 0], [2, 0], [1, -1], [0, 2], [1, 2], [-1, 1], [2, 1]]) C.dot(x + dx, y + dy, 'k'); C.dot(x, y, 'W'); C.dot(x + 1, y, 'V'); C.dot(x, y + 1, 'V'); C.dot(x + 1, y + 1, 'V'); }
   const HOARDGOLEM = {
-    parts: PARTS.hoardgolem, weapon: club, bootShade: { s: 't', t: 'T' },
-    behind: (G, hipY, lean) => {   // Münzen und Kelche, im Rücken festgebacken
-      for (const [dx, dy, r] of [[-12, -20, 2.2], [-14, -12, 1.8], [-10, -27, 1.6]]) blob(G, lean + dx, hipY + dy, r, r, ['W', 'S', 's']);
+    parts: PARTS.hoardgolem, bootShade: { s: 't', t: 'T' }, strap: false,
+    weapon: (G, h, a, C) => club(G, h, a, C, (P) => {      // Goldbarren mit eingelassenen Steinen
+      for (const d of [11, 17, 23]) for (const w of [-2, -1, 0, 1, 2]) G.set(...rnd(P(d, w)), 'n');
+      for (const [d, w] of [[20, 1], [25.5, -1]]) { G.set(...rnd(P(d, w)), 'V'); G.set(...rnd(P(d + 1, w)), 'k'); }
+      G.set(...rnd(P(14, -1)), 'W'); G.set(...rnd(P(26, 2)), 'W');
+    }),
+    behind: (G, C) => {     // Münzhaufen und ein Kelch, im Buckel festgebacken
+      for (const [dx, r] of [[-9, 2.4], [-5, 1.9], [-12, 1.6]]) { const [x, y] = onHump(C, C.lean + dx, 1); blob(G, x, y - r * 0.4, r, r * 0.8, ['W', 'S', 's']); }
+      const [cx, cy] = onHump(C, C.lean - 3, 1);
+      chain(G, [[[cx, cy], [cx, cy - 3], 0.7, ['W', 'S', 's']]]);
+      blob(G, cx, cy - 5, 2.2, 1.6, ['W', 'S', 's']); G.set(cx, cy - 6, 'k'); G.set(cx + 1, cy - 6, 'k');
     },
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      for (const pts of [[[L - 8, T0 + 3], [L - 5, T0 + 8], [L - 7, T0 + 12], [L - 3, T0 + 17]], [[L + 10, T0 + 15], [L + 7, T0 + 19], [L + 8, T0 + 22]]]) {
+        bodyPath(C, pts, 'T');
+        for (let i = 1; i < pts.length; i++) C.dot((pts[i - 1][0] + pts[i][0]) / 2, (pts[i - 1][1] + pts[i][1]) / 2, 'W');     // Goldader im Riss
+      }
+      for (const [dx, dy] of [[-4, 4], [1, 9], [-9, 15], [5, 20], [-2, 20], [9, 9], [-6, 21]]) coin(C, L + dx, T0 + dy);
+      gem(C, L + 6, T0 + 15);
+    },
+    fist: (G, h) => knuckles(G, h),
   };
 
   /* --- Leerenpirscher: schattenhafte Bestie aus Sternenstaub, dürre Läufe, glühende Augen --- */
@@ -3649,32 +3990,55 @@ const SpriteGen = (() => {
     ] },
   };
 
-  /* --- Leerenkoloss: dunkle Rüstung voller Sterne, gehörnter Helm mit glühendem Sehschlitz --- */
+  /* --- Leerenkoloss: gehörnter Helm mit Sehschlitz, Panzerplatten voller Sterne, Sternbilder, glühender Runenkern, zerrissener Sternenumhang --- */
   PARTS.voidcolossus = {
-    head: { ax: 5, ay: 11, rows: [
-      'k..........k',
-      'kWk.kkkk.kWk',
-      '.kWkSSSSkWk.',
-      '..kSSSSSSsk.',
-      '.kSskkkkkstk',
-      '.kSsEeeeEstk',
-      '.kSskkkkkstk',
-      '.kSssSVSsstk',
-      '..kSsssssTk.',
-      '..kSsTTTstk.',
-      '...kTTTTk...',
-      '....kkkk....',
+    head: { ax: 5, ay: 13, rows: [
+      'k...........k.',
+      'kWk........kWk',
+      '.kWk......kWk.',
+      '..kWkkkkkkWk..',
+      '..kSSSSSSSSSk.',
+      '.kSsSSVSSSSSk.',
+      '.ksskkkkkkkkkk',
+      '.ksskEeeeeeEEk',
+      '.ksskkkkkkkkkk',
+      '.ktssSSVSSSSk.',
+      '.ktsssSSSSSsk.',
+      '..ktsTTTTTsk..',
+      '..kTsssssssk..',
+      '...kkkkkkkk...',
     ] },
     belt: PARTS.brute.belt,
     boot: PARTS.troll.boot,
     pauldron: null,
   };
   const VOIDCOLOSSUS = {
-    parts: PARTS.voidcolossus, weapon: club, bootShade: { s: 't', t: 'T' },
-    behind: (G, hipY, lean) => {   // ein zerrissener Umhang mit Sternen
-      polyFill(G, [[lean - 8, hipY - 22], [lean - 14, hipY - 20], [lean - 20, hipY + 6], [lean - 12, hipY + 10], [lean - 6, hipY - 4]], ['L', 'l', 'l']);
-      for (const [dx, dy] of [[-14, -10], [-16, 0], [-11, -16]]) G.set(lean + dx, hipY + dy, 'V');
+    parts: PARTS.voidcolossus, bootShade: { s: 't', t: 'T' }, strap: false,
+    weapon: (G, h, a, C) => club(G, h, a, C, (P) => {      // Kristallkeule mit Facetten und Sternfunken
+      for (const [d, w] of [[13, 1], [18, -1], [22, 2], [26, -1]]) G.set(...rnd(P(d, w)), 'n');
+      for (const [d, w] of [[15, -1], [20, 1], [24, -2], [27, 1]]) G.set(...rnd(P(d, w)), 'V');
+    }),
+    behind: (G, C) => {     // zerrissener Umhang mit Sternen
+      const L = C.lean, hy = C.hipY + 1;
+      polyFill(G, [[L - 8, hy - 22], [L - 14, hy - 20], [L - 20, hy + 6], [L - 17, hy + 3], [L - 15, hy + 9], [L - 12, hy + 5], [L - 9, hy + 10], [L - 6, hy - 4]], ['L', 'l', 'l']);
+      for (const [dx, dy] of [[-14, -10], [-16, 0], [-11, -16], [-13, 5], [-17, -5]]) G.set(L + dx, hy + dy, 'V');
+      for (const [dx, dy] of [[-12, -6], [-15, 2]]) G.set(L + dx, hy + dy, 'w');
     },
+    body: (G, C) => {
+      const L = C.lean, T0 = C.top;
+      for (const sy of [8, 16]) for (let x = Math.round(L - 13); x <= Math.round(L + 16); x++) {    // Plattenfugen
+        const y = T0 + sy + Math.round(((x - L - 4) / 10) ** 2 * 2);
+        C.dot(x, y, 'k'); C.dot(x, y + 1, 'S');
+      }
+      const stars = [[-6, 4], [2, 6], [-3, 12], [9, 11], [-7, 19], [5, 20], [12, 18], [-9, 11]];
+      bodyPath(C, [[L - 6, T0 + 4], [L - 3, T0 + 12], [L - 9, T0 + 11]], 'w');       // Sternbild
+      bodyPath(C, [[L + 5, T0 + 20], [L + 12, T0 + 18]], 'w');
+      for (const [dx, dy] of stars) C.dot(L + dx, T0 + dy, 'V');
+      const cx = L + 5, cy = T0 + 12, g = C.o.alert ? 'E' : 'e';      // Runenkern: Raute, beim Ausholen grell
+      for (const [dx, dy] of [[0, -2], [-1, -1], [1, -1], [-2, 0], [2, 0], [-1, 1], [1, 1], [0, 2]]) C.dot(cx + dx, cy + dy, g);
+      C.dot(cx, cy, 'E'); for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) C.dot(cx + dx, cy + dy, 'k');
+    },
+    fist: (G, h) => knuckles(G, h),
   };
 
   Object.assign(PAL, {
@@ -4024,7 +4388,8 @@ const SpriteGen = (() => {
        dith   weicher Übergang: an Stufen derselben Rampe ein Schachbrett-Saum
        grain  Körnung (Anteil 0…1): einzelne Pixel eine Stufe dunkler bzw. heller
        sel    farbige Kontur: Außenkontur oben/rechts in der dunkelsten Stufe der Rampe
-       seed   Versatz der Körnung (je Figur anders) */
+       seed   Versatz der Körnung (je Figur anders)
+       grainDark  Körnung nur nach dunkel (kleine Figuren: keine hellen Sprenkel) */
   const POST = {};
   const pHash = (x, y, s) => { const v = Math.sin(x * 12.9898 + y * 78.233 + s * 37.719) * 43758.5453; return v - Math.floor(v); };
   function postPass(G, P) {
@@ -4055,7 +4420,7 @@ const SpriteGen = (() => {
       else if (P.grain) {
         const q = pHash(x, y, seed);
         if (q < P.grain * 0.65 && dn[c]) out = dn[c];
-        else if (q < P.grain && up[c]) out = up[c];
+        else if (q < P.grain && up[c] && !P.grainDark) out = up[c];
       }
       d[y * w + x] = out;
     }
@@ -4063,6 +4428,16 @@ const SpriteGen = (() => {
   // Blutgötze: Stein mit Körnung, Kantenlicht und farbiger Kontur; Hörner und Zähne mit Kantenlicht
   POST.idol = { ramps: [STONE, ['H', 'h', 'j'], ['W', 'w'], ['V', 'v']], rim: true, shade: true, dith: true, grain: 0.1, sel: true, seed: 1 };
   POST.idolarm = { ...POST.idol, seed: 2 };
+  // Schwergewichte (v0.7.13): Kantenlicht, Schattenkante, Dither, Körnung und farbige Kontur wie bei den Bossen.
+  // Die Glanzfarbe A (über S) leitet palette() aus S ab – so stimmt sie auch bei Champion und Zorn.
+  const HEAVY_TYPES = ['brute', 'treant', 'troll', 'warlord', 'demon', 'gravedigger', 'colossus', 'barnacle', 'frostogre', 'bonecolossus', 'hoardgolem', 'voidcolossus'];
+  const HEAVY_RAMPS = [['A', 'S', 's', 't', 'T'], ['I', 'i', 'j'], ['M', 'm', 'n'], ['L', 'l'], ['F', 'f'], ['W', 'w']];
+  const HEAVY_EXTRA = { treant: [['W', 'V', 'v'], ['O', 'o']], troll: [['V', 'v']] };
+  POST.carrion = { ramps: [['W', 'w', 'v', 'V'], ['H', 'h', 'j'], ['C', 'c', 'q'], ['Y', 'y']], rim: true, shade: true, dith: true, grain: 0.05, grainDark: true, sel: true, seed: 24 };
+  HEAVY_TYPES.forEach((t, i) => {
+    const ramps = [...HEAVY_RAMPS, ...(HEAVY_EXTRA[t] || [])].map((r) => r.filter((c) => c === 'A' || c in PAL[t])).filter((r) => r.length > 1);
+    POST[t] = { ramps, rim: true, shade: true, dith: true, grain: 0.05, grainDark: true, sel: true, seed: 11 + i };
+  });
 
   /* ---------------- Helfer für die Bosse ---------------- */
   // gefülltes Vieleck mit Kontur; Schattierung nach Lage im Umriss (Licht von oben rechts)
@@ -5979,8 +6354,18 @@ const SpriteGen = (() => {
     return cache[type];
   }
 
+  const mixHex = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
   function palette(type, variant) {
-    return variant && variant !== 'normal' ? { ...PAL[type], ...(VARIANTS[type] || {})[variant] } : PAL[type];
+    const p = variant && variant !== 'normal' ? { ...PAL[type], ...(VARIANTS[type] || {})[variant] } : PAL[type];
+    return HEAVY_TYPES.includes(type) ? { ...p, A: mixHex(p.S, '#ffffff', 0.3) } : p;
+  }
+  // fehlende Palettenfarben einmal je Figur/Variante melden (sonst magenta)
+  const missing = new Set();
+  function colorOf(pal, ch, type, variant) {
+    if (pal[ch]) return pal[ch];
+    const key = type + '/' + variant + '/' + ch;
+    if (!missing.has(key)) { missing.add(key); console.warn(`[sprites] ${type} (${variant}): Farbe '${ch}' fehlt in der Palette`); }
+    return '#ff00ff';
   }
 
   // Bogen als Canvas (1 Pixel = 1 Weltpixel)
@@ -5995,7 +6380,7 @@ const SpriteGen = (() => {
       for (let r = 0; r < im.h; r++) for (let col = 0; col < im.w; col++) {
         const ch = im.cells[r * im.w + col];
         if (ch === null) continue;
-        c.fillStyle = pal[ch] || '#ff00ff';
+        c.fillStyle = colorOf(pal, ch, type, variant);
         c.fillRect(ox + col, oy + r, 1, 1);
       }
     });

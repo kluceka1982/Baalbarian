@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.12**
+Aktuelle Version: **v0.7.13**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -574,6 +574,15 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
+### v0.7.13 – Shattered Realms: Die Schwergewichte
+
+Alle dreizehn Schwergewichte sind neu gezeichnet: bedrohlicher, detailreicher und ohne Darstellungsfehler. Trefferzonen, Reichweite, Timing und Taktik bleiben unverändert.
+- **Neues Gerüst:** gebeugt unter einem Buckel, der Kopf sitzt tiefer zwischen den Schultern; Brustmuskeln, Bauchfalte und Knöchel an den Fäusten. Die Köpfe sind größer und tragen Brauenwulst, Glutaugen, Hauer und Hörner. Wie bei den Bossen veredelt der Sprite-Generator jedes Bild mit Kantenlicht, Schattenkanten, weichen Farbübergängen, Körnung und farbiger Kontur.
+- **Jedes trägt sein Reich am Leib:** die Brut mit Kammhelm, Narben und Kettenriemen; die Moderhüne mit Astgeweih, Rindenfurchen, glühender Brusthöhle und Pilzen auf dem Buckel; der Moortroll mit Warzen und Moosmähne; der Ork-Kriegsherr mit Trophäenschädel; der Gehörnte Schlächter mit Glutrissen und Knochendornen; der Totengräber mit Lederschürze und Laterne; der Seuchenkoloss mit Eiterbeulen und Bauchnaht; der Seepockenhüne mit Seepockenkrusten und Tanghaar; der Frostoger mit Eiszapfenbart und Eiszacken; der Knochenkoloss mit Brustkorb und Wirbeldornen; der Hortgolem mit Krone, Münzkruste und Edelstein; der Leerenkoloss mit Plattenfugen, Sternbildern und Runenkern.
+- **Waffen:** Hackbeile mit Scharten, Aufhängeloch und Blut (beim Kriegsherrn mit Sägezähnen), die Doppelaxt des Schlächters mit Halbmondblättern in Flammen, Keulen mit Aststummeln, Eisdornen, Gelenkknorren, als Goldbarren oder Kristall, der Anker mit Tang, die Schaufel mit Rost, der Bootshaken mit Tau.
+- **Kadaverross:** eine schmalere Satteldecke, unter der die Rippen frei liegen, und ein zerzauster Schweif aus mehreren Strähnen. Valdreks Schlachtross bleibt unverändert.
+- **Behoben:** Die Rückenteile (Beulen, Laterne, Seepocken, Schneehauben, Wirbel) lagen fast ganz hinter dem Leib und blieben nur als Streupixel sichtbar; jetzt wachsen sie aus dem Buckel. Der Goldklotz des Hortgolems schwebt nicht mehr über der Schulter, das Schulterstück von Brut und Kriegsherr wirkt nicht mehr wie ein Zahnkranz unter dem Visier, und die Flammenaxt ist als Axt zu erkennen. Der Sprite-Generator meldet fehlende Palettenfarben, statt sie still magenta zu zeichnen.
+
 ### v0.7.12 – Shattered Realms: Asche zu Asche
 
 Fortschritt lässt sich jetzt im Spiel selbst zurücksetzen.
@@ -1027,7 +1036,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.12**
+Current version: **v0.7.13**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1594,6 +1603,15 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.7.13 – Shattered Realms: The Heavyweights
+
+All thirteen heavyweights are drawn anew: more menacing, more detailed and free of rendering glitches. Hitboxes, reach, timing and tactics stay untouched.
+- **A new frame:** hunched beneath a hump, the head sunk between the shoulders; chest muscles, a belly fold and knuckles on the fists. The heads are larger and carry a heavy brow, ember eyes, tusks and horns. As with the bosses, the sprite generator refines every image with rim light, shadow edges, softened colour steps, grain and a coloured outline.
+- **Each wears its realm upon its body:** the Brood with a crested helm, scars and a chain strap; the Mouldering Giant with antlers of branches, bark furrows, a glowing hollow in its chest and toadstools on its hump; the Bog Troll with warts and a mane of moss; the Orc Warlord with a trophy skull; the Horned Butcher with ember cracks and bone spikes; the Gravedigger with a leather apron and a lantern; the Blight Colossus with boils and a stitched belly; the Barnacle Brute with barnacle crusts and kelp hair; the Frost Ogre with an icicle beard and ice spikes; the Bone Colossus with a ribcage and spinal spikes; the Hoard Golem with a crown, a crust of coins and a gem; the Void Colossus with plate seams, constellations and a rune core.
+- **Weapons:** cleavers with notches, a hanging hole and blood (the Warlord’s with saw teeth), the Butcher’s double axe with crescent blades wreathed in flame, clubs with branch stubs, ice thorns or knuckled bone, a gold bar or a crystal, the anchor hung with kelp, the shovel rusted, the boathook wrapped in rope.
+- **Carrion Steed:** a narrower saddle cloth that bares the ribs, and a ragged tail of several strands. Valdrek’s warhorse stays as it was.
+- **Fixed:** the back pieces (boils, lantern, barnacles, snow caps, vertebrae) hid almost entirely behind the body and showed only as stray pixels; now they grow from the hump. The Hoard Golem’s lump of gold no longer floats above its shoulder, the pauldron of Brood and Warlord no longer looks like a row of teeth beneath the visor, and the flame axe reads as an axe. The sprite generator now reports missing palette colours instead of silently painting them magenta.
 
 #### v0.7.12 – Shattered Realms: Ashes to Ashes
 

@@ -45,6 +45,13 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, nichts kürzen.
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
+        ['0.7.13', 'Die Schwergewichte', [
+          'Alle dreizehn Schwergewichte sind neu gezeichnet: gebeugt unter einem Buckel, der Kopf tief zwischen den Schultern, größere Köpfe mit Hauern, Hörnern und Glutaugen.',
+          'Jedes trägt sein Reich am Leib: Rindenfurchen und Pilze, Eiterbeulen, Seepocken, Eiszacken, ein Brustkorb aus Rippen, Münzen und Edelsteine, Sternbilder auf der Rüstung.',
+          'Grausamere Waffen: Hackbeile mit Scharten und Blut, die Doppelaxt des Schlächters in Flammen, Keulen mit Ästen, Eisdornen oder Gelenkknorren.',
+          'Das Kadaverross zeigt seine Rippen und trägt einen zerzausten Schweif.',
+          'Behoben: Beulen, Laterne, Seepocken und Wirbel lagen versteckt hinter dem Leib, nur Streupixel blieben; der Goldklotz des Hortgolems schwebt nicht mehr über der Schulter.',
+        ]],
         ['0.7.12', 'Asche zu Asche', [
           'Neu in den Optionen (aus dem Hauptmenü): „Fortschritt zurücksetzen …“.',
           'Statistik, Ruhmeshalle oder gleich alles löschen – samt NG+-Stufen, wahrem Ende und Runenstein.',
@@ -1936,6 +1943,13 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
+        ['0.7.13', 'The Heavyweights', [
+          'All thirteen heavyweights are drawn anew: hunched beneath a hump, the head sunk between the shoulders, larger heads with tusks, horns and ember eyes.',
+          'Each wears its realm upon its body: bark furrows and toadstools, plague boils, barnacles, ice spikes, a cage of ribs, coins and gems, constellations on the armour.',
+          'Crueller weapons: notched and bloodied cleavers, the Butcher’s double axe wreathed in flame, clubs with branches, ice thorns or knuckled bone.',
+          'The Carrion Steed bares its ribs and trails a ragged tail.',
+          'Fixed: boils, lantern, barnacles and vertebrae hid behind the body, leaving only stray pixels; the Hoard Golem’s lump of gold no longer floats above its shoulder.',
+        ]],
         ['0.7.12', 'Ashes to Ashes', [
           'New in the options (from the main menu): “Reset progress …”.',
           'Erase the statistics, the Hall of Legends or everything at once – NG+ tiers, true ending and runestone included.',

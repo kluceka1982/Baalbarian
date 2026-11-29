@@ -154,7 +154,7 @@ const SPRITE_MANIFEST = {
     variants: { elite: 'pyromancer-elite.png' },
   },
   demon: {
-    sheet: 'demon.png', cell: [96, 88], foot: [36, 85], cols: 8,
+    sheet: 'demon.png', cell: [96, 88], foot: [35, 85], cols: 8,
     frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
     variants: { elite: 'demon-elite.png', rage: 'demon-rage.png', eliteRage: 'demon-elite-rage.png' },
   },
@@ -249,7 +249,7 @@ const SPRITE_MANIFEST = {
     variants: { elite: 'shieldfield-elite.png' },
   },
   carrion: {
-    sheet: 'carrion.png', cell: [80, 80], foot: [39, 75], cols: 8,
+    sheet: 'carrion.png', cell: [80, 80], foot: [40, 75], cols: 8,
     frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'kick', 'walk0', 'walk1', 'walk2', 'walk3'],
     variants: { elite: 'carrion-elite.png', rage: 'carrion-rage.png', eliteRage: 'carrion-elite-rage.png' },
   },
@@ -284,7 +284,7 @@ const SPRITE_MANIFEST = {
     variants: { elite: 'rimeshaman-elite.png' },
   },
   frostogre: {
-    sheet: 'frostogre.png', cell: [88, 88], foot: [29, 85], cols: 8,
+    sheet: 'frostogre.png', cell: [88, 88], foot: [30, 85], cols: 8,
     frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
     variants: { elite: 'frostogre-elite.png', rage: 'frostogre-rage.png', eliteRage: 'frostogre-elite-rage.png' },
   },
