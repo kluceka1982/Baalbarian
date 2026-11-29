@@ -5612,6 +5612,111 @@ const Render = (() => {
 
   /* ---------------- Statistik (js/stats.js) ---------------- */
   // Fenster wie der Status-Bildschirm: Reiter oben, darunter Werte in zwei Spalten oder eine Tabelle
+  /* Meisterschaft im Hauptmenü (js/mastery.js, g.mxView): Reiter je Barbar; links Porträt, Grad, EP und Summen,
+     rechts der ganze Pfad Grad 2–100 – errungen hell, offen gedämpft, eine goldene Linie zeigt den Stand */
+  function drawMasteryView(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    const v = g.mxView, h = v.hero, hk = 'hero.' + h, P = MASTERY_PATH[h];
+    const pr = Mastery.progress(h), rank = pr.rank, mt = mxTier(rank);
+    const px = 50, py = 24, pw = VIEW_W - 100, ph = VIEW_H - 48;
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('mastery.view.title'), VIEW_W / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, py + 60, 200);
+
+    // links: Porträt in der gewählten Palette, Name, Grad, EP-Balken
+    const cx = px + 150, SC = 3, fy = py + 196;
+    fill(c, snap(cx - 52), fy - 2, 104, 4, '#120c18');
+    const s = Sprites.get(HEROES[h].sprite, Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0', { pal: Mastery.spritePal(h, false) });
+    if (s) {
+      c.save();
+      c.imageSmoothingEnabled = false;
+      c.drawImage(s.cv, snap(cx - 6 - s.ax * SC), snap(fy - s.ay * SC), s.cv.width * SC, s.cv.height * SC);
+      c.restore();
+    }
+    text(c, tr(hk + '.name'), cx, fy + 28, { scale: 3, color: '#ffd9a0', glow: '#6a2a08' });
+    text(c, tr(hk + '.epithet'), cx, fy + 48, { scale: 1, color: '#c8a070' });
+    fill(c, cx - 104, fy + 58, 208, 2, '#4a3a50');
+    const marked = rank >= MASTERY.maxRank;
+    text(c, marked ? tr('mastery.marked') : tr('mastery.rankShort', { n: fmtInt(rank) }), cx, fy + 78, { scale: 2, baseline: 'middle', color: mt.rim, glow: mt.ember ? '#8a2a08' : INK });
+    const bw = 208, by = fy + 92;
+    fill(c, cx - bw / 2, by, bw, 8, INK);
+    fill(c, cx - bw / 2 + 2, by + 2, bw - 4, 4, '#2a2030');
+    fill(c, cx - bw / 2 + 2, by + 2, snap((bw - 4) * clamp(pr.k, 0, 1)), 4, marked ? HC.gold : '#ff9a3a');
+    const xp = tr('mastery.xpOf', { have: fmtInt(Math.floor(pr.have)), need: fmtInt(pr.need) });
+    text(c, marked ? tr('mastery.starsXp', { stars: fmtInt(pr.stars), have: fmtInt(Math.floor(pr.have)), need: fmtInt(pr.need) }) : xp, cx, by + 18, { scale: 1, baseline: 'middle', color: HC.soft });
+    // Summen: vier Grundnarben mit Zähler und Gesamtwirkung, dann Barbaren-Narben und Startvorteile
+    const kv = (l, r, y, col) => {
+      text(c, l, cx - 104, y, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
+      text(c, r, cx + 104, y, { scale: 1, align: 'right', baseline: 'middle', color: col || '#f4e4c4' });
+    };
+    // Grundnarben: nur die Gesamtwirkung (der Zähler steht im Pfad) – Name und Wirkung zusammen passen nicht in die Spalte
+    let ky = by + 40;
+    P.base.forEach((b, i) => {
+      const n = Mastery.baseCount(rank, i);
+      text(c, n ? scarSum(h, b.id, n) : tr('scar.base.' + b.id + '.name') + ': ' + tr('status.none'), cx - 104, ky, { scale: 1, align: 'left', baseline: 'middle', color: n ? '#f4e4c4' : '#6a6070' });
+      ky += 15;
+    });
+    ky += 4;
+    const scars = P.scars.filter((x) => x.rank <= rank).length, perks = MASTERY_PERKS.filter((x) => x.rank <= rank).length;
+    kv(tr('mastery.view.scarsN'), fmtInt(scars) + ' / ' + fmtInt(P.scars.length), ky, scars ? '#ffd34a' : '#6a6070'); ky += 15;
+    kv(tr('mastery.view.perksN'), fmtInt(perks) + ' / ' + fmtInt(MASTERY_PERKS.length), ky, perks ? '#ffd9a0' : '#6a6070');
+
+    // rechts: Reiter je Barbar, darunter der Pfad
+    const lx = px + 300, lw = pw - 300 - 30, ty = py + 76, th = 24;
+    drawTabs(c, 'mxHero', HERO_IDS.map((id) => tr('hero.' + id + '.name')), HERO_IDS.indexOf(h), lx, ty, lw, th);
+    const path = masteryPath(h), ROWS = MX_VIEW_ROWS, rowH = 26, y0 = ty + th + 26;
+    const sel = clamp(v.sel, 0, path.length - 1), top = clamp(v.top, 0, Math.max(0, path.length - ROWS));
+    Hits.add('mxList', 0, lx, y0 - 13, lw, ROWS * rowH);
+    path.slice(top, top + ROWS).forEach((u, i) => {
+      const y = y0 + i * rowH, k = top + i, on = k === sel, got = u.rank <= rank, big = u.kind !== 'base';
+      if (on) fill(c, lx, y - 13, lw, rowH - 2, '#3e2014');
+      else if (k % 2 === 0) fill(c, lx, y - 13, lw, rowH - 2, '#1e1628');
+      if (on) { fill(c, lx, y - 13, lw, 2, '#b07a3a'); fill(c, lx, y + 9, lw, 2, '#b07a3a'); }
+      Hits.add('mxPath', i, lx, y - 13, lw, rowH);
+      const dim = '#6a6070';
+      text(c, tr('mastery.rankShort', { n: fmtInt(u.rank) }), lx + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: got ? mxTier(u.rank).rim : dim });
+      boonGem(c, lx + 84, y, got ? (u.kind === 'perk' ? '#ffd9a0' : big ? '#ffd34a' : '#e04a32') : '#3a3040');
+      const name = scarName(h, u);
+      const col = on ? '#ffd9a0' : !got ? '#8a7f90' : u.kind === 'perk' ? '#ffd9a0' : big ? '#ffd34a' : '#f4e4c4';
+      text(c, name, lx + 100, y, { scale: 2, align: 'left', baseline: 'middle', color: col });
+      const desc = scarDesc(h, u), rx = lx + lw - 12;
+      if (lx + 100 + measure(c, name, 2) + 16 + measure(c, desc, 1) <= rx) text(c, desc, rx, y, { scale: 1, align: 'right', baseline: 'middle', color: got ? (on ? '#ffd34a' : '#c8a070') : dim });
+      // Stand: goldene Linie über dem ersten offenen Eintrag
+      if (!got && (k === 0 || path[k - 1].rank <= rank)) {
+        fill(c, lx, y - 14, lw, 2, HC.gold);
+        fill(c, lx - 4, y - 17, 8, 8, INK); fill(c, lx - 2, y - 15, 4, 4, HC.gold);
+      }
+    });
+    // Bildlaufleiste
+    if (path.length > ROWS) {
+      const sx0 = lx + lw + 6, trackY = y0 - 13, trackH = ROWS * rowH - 4;
+      fill(c, sx0, trackY, 6, trackH, '#1a1222');
+      const thH = Math.max(16, Math.round(trackH * ROWS / path.length));
+      const thY = trackY + Math.round((trackH - thH) * top / (path.length - ROWS));
+      fill(c, sx0, thY, 6, thH, '#b07a3a');
+      // der eigene Stand als goldener Strich auf der Leiste
+      const at = path.findIndex((u) => u.rank > rank);
+      if (at >= 0) fill(c, sx0 - 2, trackY + Math.round(trackH * at / path.length), 10, 2, HC.gold);
+      if (top > 0) text(c, '▲', sx0 + 3, trackY - 7, { scale: 1, baseline: 'middle', color: '#ffb35a' });
+      if (top + ROWS < path.length) text(c, '▼', sx0 + 3, trackY + trackH + 7, { scale: 1, baseline: 'middle', color: '#ffb35a' });
+    }
+    // Beschreibung der Auswahl: Gesamtwirkung danach (Grundnarbe) bzw. Wirkung, dann errungen oder wie weit noch
+    const u = path[sel], got = u.rank <= rank, dyy = y0 + ROWS * rowH - 11, mid = lx + lw / 2;
+    fill(c, lx, dyy, lw, 2, '#4a3a50');
+    let y = dyy + 20;
+    if (u.kind === 'base') {
+      text(c, tr('mastery.view.after', { sum: scarSum(h, u.id, u.n) }), mid, y, { scale: 1, color: got ? '#ffd34a' : '#c8a070' }); y += 18;
+      y = wrap(c, tr('mastery.perScar', { desc: scarDesc(h, u) }), mid, y, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    } else y = wrap(c, scarDesc(h, u), mid, y, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    const haveXp = Mastery.test !== null ? Mastery.xpFor(rank) : Mastery.xp(h);
+    const info = got ? tr('mastery.view.reached', { n: fmtInt(u.rank) })
+      : tr('mastery.view.open', { n: fmtInt(u.rank), xp: fmtInt(Math.max(0, Mastery.xpFor(u.rank) - haveXp)) });
+    text(c, info, mid, y + 4, { scale: 1, color: got ? '#d0a040' : '#9a8fa0' });
+
+    text(c, hint('mastery.view.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
+    drawLinks(c, 'mxLinks', [{ id: 'back', label: hint('mastery.view.back') }], py + ph - 19);
+  }
+
   function drawStats(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.6)');
     const S = Stats.data;
@@ -6092,6 +6197,7 @@ const Render = (() => {
       case 'BINDINGS': return bindingsOrigin() === 'TITLE';
       case 'SCORES': return g.scoresFrom === 'TITLE';
       case 'STATS': return true;
+      case 'MASTERY': return true;
       case 'RESET': return true;
       case 'CONTROLS': return g.controlsFrom === 'TITLE';
       case 'CHANGELOG': return true;
@@ -6758,6 +6864,9 @@ const Render = (() => {
         break;
       case 'STATS':
         drawStats(screen, g, t);
+        break;
+      case 'MASTERY':
+        drawMasteryView(screen, g, t);
         break;
       case 'CHANGELOG':
         drawChangelog(screen, g, t);

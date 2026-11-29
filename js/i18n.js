@@ -46,6 +46,9 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
+        ['0.8.2', 'Buch der Narben', [
+          'Die Meisterschaft aller Barbaren lässt sich jetzt auch im Hauptmenü ansehen: Grad, Erfahrung und der ganze Pfad der Narben bis Grad 100.',
+        ]],
         ['0.8.1', 'Kampfweise der Barbaren', [
           'In der Barbarenwahl öffnet I (Controller: Y, Maus: Rechtsklick) die Kampfweise: Hieb, Eigenheiten, Wirbel und Erdspalter jedes Barbaren in Klartext, mit den echten Werten.',
         ]],
@@ -337,6 +340,7 @@ const I18N = {
     // Menüs (js/menu.js)
     'menu.start': 'Kampf beginnen',
     'menu.scores': 'Ruhmeshalle',
+    'menu.mastery': 'Meisterschaft',
     'menu.stats': 'Statistik',
     'menu.controls': 'Steuerung',
     'menu.options': 'Optionen',
@@ -1162,6 +1166,18 @@ const I18N = {
     'mastery.baseNext': 'Stufe {n} von {max}  ·  nächste auf Grad {r}: {sum}',
     'mastery.perkInfo': 'Startvorteil seit Grad {n}',
     'mastery.scarInfo': 'Barbaren-Narbe seit Grad {n}',
+    // Bildschirm im Hauptmenü
+    'mastery.view.title': 'MEISTERSCHAFT',
+    'mastery.view.hint': '←→ / {#bindTab} – Barbar  ·  ↑↓ / Bild↑↓ / Pos1 / Ende – Pfad',
+    'mastery.view.hintPad': '✚←→ / {#PadLB} {#PadRB} – Barbar  ·  ✚↑↓ – Pfad',
+    'mastery.view.hintMouse': '←→ / Klick – Barbar  ·  ↑↓ / Rad über dem Pfad – blättern  ·  Rechtsklick – zurück',
+    'mastery.view.back': 'ESC – Zurück zum Hauptmenü',
+    'mastery.view.backPad': '{#back} – Zurück zum Hauptmenü',
+    'mastery.view.after': 'Gesamt danach: {sum}',
+    'mastery.view.reached': 'Errungen auf Grad {n}',
+    'mastery.view.open': 'Noch offen – ab Grad {n} (noch {xp} EP)',
+    'mastery.view.scarsN': 'Barbaren-Narben',
+    'mastery.view.perksN': 'Startvorteile',
     'palette.normal': 'Normal',
     'palette.marked': 'Gezeichnet',
     'palette.locked': '{name} – erst ab Grad {n}',
@@ -2285,6 +2301,9 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
+        ['0.8.2', 'Book of Scars', [
+          'Every barbarian’s mastery can now be viewed from the main menu too: rank, experience and the whole path of scars up to rank 100.',
+        ]],
         ['0.8.1', 'Ways of War', [
           'In the barbarian selection, I (controller: Y, mouse: right-click) opens their ways of war: slash, traits, whirlwind and Earthsplitter of every barbarian explained, with the true numbers.',
         ]],
@@ -2575,6 +2594,7 @@ const I18N = {
 
     'menu.start': 'Begin the battle',
     'menu.scores': 'Hall of Legends',
+    'menu.mastery': 'Mastery',
     'menu.stats': 'Statistics',
     'menu.controls': 'Controls',
     'menu.options': 'Options',
@@ -3382,6 +3402,18 @@ const I18N = {
     'mastery.baseNext': 'Rank {n} of {max}  ·  next at rank {r}: {sum}',
     'mastery.perkInfo': 'Starting boon since rank {n}',
     'mastery.scarInfo': 'Barbarian scar since rank {n}',
+    // screen in the main menu
+    'mastery.view.title': 'MASTERY',
+    'mastery.view.hint': '←→ / {#bindTab} – barbarian  ·  ↑↓ / PgUp/PgDn / Home / End – path',
+    'mastery.view.hintPad': '✚←→ / {#PadLB} {#PadRB} – barbarian  ·  ✚↑↓ – path',
+    'mastery.view.hintMouse': '←→ / click – barbarian  ·  ↑↓ / wheel over the path – scroll  ·  right-click – back',
+    'mastery.view.back': 'ESC – Back to main menu',
+    'mastery.view.backPad': '{#back} – Back to main menu',
+    'mastery.view.after': 'Total after: {sum}',
+    'mastery.view.reached': 'Earned at rank {n}',
+    'mastery.view.open': 'Still ahead – from rank {n} ({xp} XP to go)',
+    'mastery.view.scarsN': 'Barbarian scars',
+    'mastery.view.perksN': 'Starting boons',
     'palette.normal': 'Normal',
     'palette.marked': 'Marked',
     'palette.locked': '{name} – only from rank {n}',

@@ -67,6 +67,7 @@ const g = {
   shopTab: 0, shopSel: 0, shopTop: 0, shopSelBy: {}, shopFlash: null,   // Reiter, Auswahl, erste sichtbare Zeile (je Reiter gemerkt), Kauf-/Verweigerungsblitz { id, t, ok }
   statusTab: 0, statusSel: 0, statusTop: 0,   // Status-Bildschirm (js/status.js): Reiter, Auswahl, erste sichtbare Zeile
   statsTab: 0,                                // Statistik (js/stats.js): gewählter Reiter
+  mxView: null,                               // Meisterschaft im Hauptmenü (js/mastery.js): { hero, sel, top }
   gaveUp: false,                              // Lauf wurde aufgegeben (Statistik: aufgegeben statt gefallen)
   lastFoe: null,                              // Gegnerart des letzten Treffers (Statistik: Todesursache)
   mosaicT: 0,                                 // SNES-Mosaik beim Zustandswechsel
@@ -1834,6 +1835,13 @@ function step(dt) {
       g.player.animT += dt;
       updateFx(dt);
       if (g.stateT > 0.2) updateHeroInfo();
+      break;
+
+    // Meisterschaft (js/mastery.js) vor der Titel-Szene
+    case 'MASTERY':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT > 0.2) updateMasteryView();
       break;
 
     // Statistik (js/stats.js) vor der Titel-Szene

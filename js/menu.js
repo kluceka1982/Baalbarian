@@ -171,6 +171,8 @@ const MENUS = {
     ...(Checkpoint.charge() ? [{ id: 'continue', label: () => tr('menu.continue'), act: () => { Sfx.select(); Checkpoint.resume(Checkpoint.charge()); } }] : []),
     { id: 'start', label: () => tr('menu.start'), act: () => { Sfx.select(); g.storyPending = true; setState('SELECT'); } },
     { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); } },
+    // Meisterschaft (js/mastery.js): sobald ein Barbar Erfahrung hat
+    ...(Mastery.any() || Mastery.test !== null ? [{ id: 'mastery', label: () => tr('menu.mastery'), act: openMasteryView }] : []),
     // Statistik (js/stats.js): erst nach dem ersten beendeten Lauf
     ...(Stats.unlocked() ? [{ id: 'stats', label: () => tr('menu.stats'), act: openStats }] : []),
     { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('TITLE'); } },

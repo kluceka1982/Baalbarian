@@ -259,3 +259,71 @@ function scarDesc(hero, u) {
 function scarSum(hero, id, n) {
   return tr('scar.base.' + id + '.desc', { n: scarBaseNum(id, scarBaseDef(hero, id).add * n) });
 }
+
+/* ---------- Bildschirm im Hauptmenü (Zustand MASTERY, Zeichnen: drawMasteryView in js/render.js) ----------
+   Reiter = die vier Barbaren, links Grad, EP und Summen, rechts der ganze Pfad Grad 2–100 (errungen hell, offen gedämpft).
+   g.mxView = { hero, sel, top }: gewählter Barbar, markierter Eintrag, erste sichtbare Zeile */
+const MX_VIEW_ROWS = 10;
+// alle Aufstiege eines Barbaren in Reihenfolge (Grad 100 trägt zwei: letzte Grundnarbe und Startvorteil)
+function masteryPath(hero) {
+  const out = [];
+  for (let r = 2; r <= MASTERY.maxRank; r++) out.push(...Mastery.unlockAt(hero, r));
+  return out;
+}
+// Index des ersten offenen Eintrags (alles errungen: der letzte)
+function mxViewNext(hero) {
+  const path = masteryPath(hero), r = Mastery.rank(hero), i = path.findIndex((u) => u.rank > r);
+  return i < 0 ? path.length - 1 : i;
+}
+function mxViewScroll() {
+  const v = g.mxView, n = masteryPath(v.hero).length;
+  v.top = clamp(v.top, v.sel - MX_VIEW_ROWS + 1, v.sel);
+  v.top = clamp(v.top, 0, Math.max(0, n - MX_VIEW_ROWS));
+}
+// Barbar wählen: die Auswahl springt auf seine nächste offene Narbe (etwas Errungenes bleibt darüber sichtbar)
+function mxViewHero(i, quiet) {
+  const n = HERO_IDS.length, hero = HERO_IDS[((i % n) + n) % n], v = g.mxView;
+  if (v && v.hero === hero) return;
+  const sel = mxViewNext(hero);
+  g.mxView = { hero, sel, top: Math.max(0, sel - 3) };
+  mxViewScroll();
+  if (!quiet) Sfx.select();
+}
+function openMasteryView() {
+  Sfx.select();
+  g.mxView = null;
+  mxViewHero(HERO_IDS.indexOf(heroId(g.hero)), true);
+  setState('MASTERY');
+}
+function updateMasteryView() {
+  const v = g.mxView, link = Hits.click('mxLinks');
+  // zurück ins Hauptmenü (Auswahl bleibt auf „Meisterschaft“): ESC / B, Enter, Rechtsklick oder Link
+  if ((link && link.id === 'back') || Input.wasPressed(KEYS.back) || Input.wasPressed(KEYS.start) || Input.wasPressed(['Mouse2'])) {
+    Sfx.select();
+    setState('TITLE');
+    return;
+  }
+  const i = HERO_IDS.indexOf(v.hero);
+  const tab = Hits.click('mxHero');
+  if (tab) { mxViewHero(tab.i); return; }
+  if (navPressed('Left')) { mxViewHero(i - 1); return; }
+  if (navPressed('Right')) { mxViewHero(i + 1); return; }
+  if (Input.wasPressed(KEYS.bindTab)) { mxViewHero(i + (Input.wasPressed(['PadLB']) ? -1 : 1)); return; }
+  // Mausrad: über der Liste blättern, sonst den Barbaren wechseln
+  const overList = Hits.at('mxList');
+  if (!overList && Input.wasPressed(['WheelUp'])) { mxViewHero(i - 1); return; }
+  if (!overList && Input.wasPressed(['WheelDown'])) { mxViewHero(i + 1); return; }
+  const n = masteryPath(v.hero).length, was = v.sel;
+  const hov = Hits.hover('mxPath'), click = Hits.click('mxPath');
+  if (hov) v.sel = v.top + hov.i;
+  if (click) v.sel = v.top + click.i;
+  if (navPressed('Up') || (overList && Input.wasPressed(['WheelUp']))) v.sel--;
+  else if (navPressed('Down') || (overList && Input.wasPressed(['WheelDown']))) v.sel++;
+  else if (Input.wasPressed(KEYS.pageUp)) v.sel -= MX_VIEW_ROWS;
+  else if (Input.wasPressed(KEYS.pageDown)) v.sel += MX_VIEW_ROWS;
+  else if (Input.wasPressed(KEYS.listHome)) v.sel = 0;
+  else if (Input.wasPressed(KEYS.listEnd)) v.sel = n - 1;
+  v.sel = clamp(v.sel, 0, n - 1);
+  if (v.sel !== was) Sfx.select();
+  mxViewScroll();
+}
