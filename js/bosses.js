@@ -26,7 +26,7 @@
      lair   – Ignareth: Schuppen halten Hiebe ab – bäumt sie sich zum Feueratem auf, unter ihren Bauch rollen;
               in Phase 2 fliegt sie auf, nach der Landung liegt der Bauch offen
      spire  – Malakar: hinter der Runenbarriere unverwundbar – seine Arkankugeln per Hieb zurückschlagen (Ballwechsel),
-              bis er verfehlt und die Barriere bricht; in Phase 2 zwei Trugbilder (nur der echte wirft einen Schatten)
+              bis er verfehlt und die Barriere bricht; in Phase 2 zwei Trugbilder, die seine Angriffe antäuschen und mit ihm die Plätze tauschen (nur der echte wirft einen Schatten)
      hell   – Baal: Kugeln zurücktreten → parieren → Erdspalter auf die Faust, dann das gesunkene Herz
    Zähe Zonen: mul < 1 und tough = Hinweistext (bossTough); key = fester Name der Zone (Blutung, js/combat.js).
 
@@ -1817,7 +1817,9 @@ const BOSS_DEFS = {
   /* ---------------- Malakar, der Sternenfresser (Sternenturm, v0.7.8) ----------------
      Ein ausgezehrter Hexenmeister hinter einer Runenbarriere: unverwundbar, bis man seine Arkankugeln per Hieb
      zurückschlägt. Er spielt sie zurück, jedes Mal schneller, bis er verfehlt – die Kugel zerschlägt die Barriere,
-     und er ist kurz verwundbar. Phase 2: zwei Trugbilder; nur der echte wirft einen Schatten, ihre Kugeln sind violett. */
+     und er ist kurz verwundbar. Phase 2: zwei Trugbilder; nur der echte wirft einen Schatten. Sie schweben mit ihm,
+     täuschen jeden Angriff mit an (Pose, „!“), aber nur der echte lässt ihn los; dazu tauschen sie immer wieder mit
+     ihm die Plätze (Hütchenspiel). */
   spire: {
     hp: 700, home: 3, phases: [0.5], wake: [0.6],
     blood: ['#5a2a8a', '#a070ff', '#ffffff'],
@@ -1829,7 +1831,8 @@ const BOSS_DEFS = {
     phase(b, g) {
       b.act = 'float'; b.at = b.cd(0.8); b.barrier = true; b.openT = 0; b.rallyN = 0;
       // Phase 2: zwei Trugbilder an den anderen Plätzen
-      b.images = malakarSlots(g, b).slice(1).map((x) => ({ x, alive: true, at: rand(1.2, 2.2), respawnT: 0, cast: 0 }));
+      b.images = malakarSlots(g, b).slice(1).map((x) => ({ x, alive: true, respawnT: 0 }));
+      b.shuffleT = rand(...MALA.shuffle);
     },
     bbox: (b) => ({ x: b.x - 140, y: GROUND_Y - MALA.h - 110, w: 280, h: MALA.h + 120 }),
     target: () => null,
@@ -3226,9 +3229,10 @@ function ignarethThink(g, b, dt) {
    ersten Kugel, speedup = schneller je Wechsel, axeMul = Grakhuls Rückschlag, padRef = Bezugsreichweite für das Hiebfenster,
    rallies = so oft spielt er zurück, bevor er verfehlt [Phase 1, Phase 2] (erwacht einer mehr), open = so lange ist er nach dem
    Barrierebruch verwundbar (s), breakDmg = Anteil des Lebens, den die durchbrechende Kugel kostet, keep = Wunschabstand,
-   imageBack = so lange bis ein Trugbild neu entsteht (s) */
+   imageBack = so lange bis ein Trugbild neu entsteht (s), shuffle = [min, max] Abstand der Platztausche in Phase 2 (s),
+   shuffleFade = so lange verblassen bzw. erscheinen alle drei beim Tausch (s) */
 const MALA = { w: 110, h: 250, hover: 26, orbY: 56, speed: 420, speedup: 1.22, axeMul: 1.3, padRef: 80, rallies: [2, 3], open: 4,
-  breakDmg: 0.05, keep: 380, imageBack: 6 };
+  breakDmg: 0.05, keep: 380, imageBack: 6, shuffle: [6, 8], shuffleFade: 0.45 };
 
 // drei Plätze: der echte zuerst (sein jetziger), dann zwei für die Trugbilder
 function malakarSlots(g, b) {
@@ -3238,12 +3242,39 @@ function malakarSlots(g, b) {
   return [b.x, ...xs.filter((x) => Math.abs(x - b.x) > 120).slice(0, 2)];
 }
 
-// eine Arkankugel werfen (white = zurückschlagbar; Trugbilder werfen violette auf Kopfhöhe – ducken)
-function malakarOrb(g, b, x, white) {
-  const p = g.player, dir = p.x >= x ? 1 : -1;
-  bossShot(g, { kind: white ? 'arcane' : 'voidorb', arcane: white, returnable: white, x: x + dir * 40,
-    y: GROUND_Y - (white ? MALA.orbY : SICKLE.y), r: 13, vx: dir * MALA.speed * (white ? 1 : 1.15), dmg: Math.round((white ? 16 : 12) * b.N.dmg), life: 6, rally: 0 });
+// die weiße Arkankugel werfen (zurückschlagbar) – nur der echte Malakar wirft, die Trugbilder nie
+function malakarOrb(g, b) {
+  const p = g.player, dir = p.x >= b.x ? 1 : -1;
+  bossShot(g, { kind: 'arcane', arcane: true, returnable: true, x: b.x + dir * 40,
+    y: GROUND_Y - MALA.orbY, r: 13, vx: dir * MALA.speed, dmg: Math.round(16 * b.N.dmg), life: 6, rally: 0 });
   Sfx.arcaneCast();
+}
+
+// Warnzeichen beim Ausholen: über dem echten und über jedem Trugbild (sie täuschen den Angriff mit an)
+const malakarTell = (b) => ({ x: b.x, y: GROUND_Y - MALA.h - 80, red: false, also: b.images.filter((im) => im.alive).map((im) => im.x) });
+
+// der Scheinzauber der Trugbilder verpufft an der Stabhand, während der echte loslässt
+function malakarFizzle(g, b) {
+  for (const im of b.images) {
+    if (!im.alive) continue;
+    const dir = g.player.x >= im.x ? 1 : -1;
+    fxBurst(g, im.x + dir * 40, GROUND_Y - MALA.orbY, { n: 12, jx: 6, jy: 6, colors: ['#e0c8ff', '#a070ff', '#5a3a8a'], spread: Math.PI * 2, speed: [30, 140], life: [0.15, 0.35], size: [1, 2.2], grav: 0, add: true, ground: false });
+  }
+}
+
+// Hütchenspiel: der echte Malakar und die Trugbilder tauschen die Plätze; der echte landet sicher woanders
+function malakarShuffle(g, b) {
+  const xs = [b.x, ...b.images.map((im) => im.x)];
+  // neuer Platz des echten: nie sein alter, möglichst nicht direkt am Barbaren (sonst verriete ihn der Teleport sofort)
+  const gap = (i) => Math.abs(xs[i] - g.player.x);
+  const opts = xs.map((_, i) => i).slice(1), far = opts.filter((i) => gap(i) >= 200);
+  const k = far.length ? far[(Math.random() * far.length) | 0] : opts.reduce((a, i) => (gap(i) > gap(a) ? i : a));
+  const rest = xs.filter((_, i) => i !== k);
+  if (Math.random() < 0.5) rest.reverse();                    // die Trugbilder verteilen sich zufällig auf den Rest
+  b.x = xs[k];
+  b.images.forEach((im, i) => { im.x = rest[i]; });
+  for (const x of xs) fxBurst(g, x, GROUND_Y - MALA.h * 0.55, { n: 18, jx: 30, jy: 80, colors: ['#c08aff', '#7a4ad8', '#ffffff'], spread: Math.PI * 2, speed: [40, 180], life: [0.25, 0.5], size: [1, 2.4], grav: 0, add: true, ground: false });
+  fxText(g, (Arena.l + Arena.r) / 2, GROUND_Y - MALA.h - 60, tr('fx.imagesShift'), '#d8c0ff', 15, 1.0);
 }
 
 // eine weiße Kugel fliegt zurück zu Malakar (Hieb des Barbaren oder Spiegelklinge)
@@ -3333,20 +3364,19 @@ function malakarThink(g, b, dt) {
       if (b.act === 'dazed') { b.act = 'float'; b.at = b.cd(0.6); }
     }
   }
-  // Trugbilder: werfen violette Kugeln (ducken), entstehen nach einem Treffer neu
+  // Trugbilder: täuschen nur an (malakarTell, malakarFizzle), entstehen nach einem Treffer neu
   for (const im of b.images) {
-    if (!im.alive) {
-      if ((im.respawnT -= dt) <= 0) { im.alive = true; im.at = rand(1, 2); fxText(g, im.x, GROUND_Y - MALA.h - 30, tr('fx.imageBack'), '#c8b0ff', 13, 0.9); Sfx.arcaneCast(); }
-      continue;
-    }
-    im.cast = Math.max(0, im.cast - dt);
-    if ((im.at -= dt) <= 0 && b.act !== 'teleOut' && b.act !== 'teleIn') {
-      im.at = b.cd(rand(2.2, 3.2)); im.cast = 0.35;
-      malakarOrb(g, b, im.x, false);
-    }
+    if (!im.alive && (im.respawnT -= dt) <= 0) { im.alive = true; fxText(g, im.x, GROUND_Y - MALA.h - 30, tr('fx.imageBack'), '#c8b0ff', 13, 0.9); Sfx.arcaneCast(); }
   }
+  if (b.images.length) b.shuffleT -= dt;
   switch (b.act) {
     case 'float': {
+      // Hütchenspiel (Phase 2): alle drei verblassen und tauschen die Plätze – nicht mitten im Ballwechsel
+      if (b.images.length && b.shuffleT <= 0 && b.barrier && !g.arrows.some((a) => a.boss && a.arcane)) {
+        b.act = 'shuffleOut'; b.at = MALA.shuffleFade;
+        Sfx.blink();
+        break;
+      }
       // hält Abstand: kommt der Barbar zu nah, teleportiert er an den anderen Rand
       const want = clamp(p.x - (dx >= 0 ? 1 : -1) * MALA.keep, Arena.l + 90, Arena.r - 90);
       b.vx = Math.abs(want - b.x) > 30 ? Math.sign(want - b.x) * 70 : 0;
@@ -3361,27 +3391,28 @@ function malakarThink(g, b, dt) {
       break;
     }
     case 'cast':
-      b.tell = { x: b.x, y: GROUND_Y - MALA.h - 80, red: false };
+      b.tell = malakarTell(b);
       if (b.at > 0) break;
       b.tell = null;
-      malakarOrb(g, b, b.x, true);
+      malakarOrb(g, b); malakarFizzle(g, b);
       b.act = 'recover'; b.at = b.cd(0.6);
       break;
     case 'rally':             // spielt die Kugel zurück (Stabhieb)
       if (b.at <= 0) { b.act = 'float'; b.at = b.cd(0.5); }
       break;
     case 'salvoWind':
-      b.tell = { x: b.x, y: GROUND_Y - MALA.h - 80, red: false };
+      b.tell = malakarTell(b);
       if (b.at > 0) break;
       // Kugelsalve: drei Kugeln auf Kopfhöhe – ducken
       bossShot(g, { kind: 'voidorb', x: b.x + b.facing * 40, y: GROUND_Y - SICKLE.y, r: 12, vx: b.facing * 480, dmg: Math.round(11 * b.N.dmg), life: 4 });
+      malakarFizzle(g, b);
       Sfx.arcaneCast();
       b.salvo++;
       b.at = 0.28;
       if (b.salvo >= 3) { b.tell = null; b.act = 'recover'; b.at = b.cd(0.8); }
       break;
     case 'starWind':
-      b.tell = { x: b.x, y: GROUND_Y - MALA.h - 80, red: false };
+      b.tell = malakarTell(b);
       if (b.at > 0) break;
       b.tell = null;
       // Sternenfall: Warnkreise, einer auf dem Barbaren, die anderen dorthin, wohin er läuft
@@ -3389,6 +3420,7 @@ function malakarThink(g, b, dt) {
         const x = clamp(p.x + (p.vx >= 0 ? 1 : -1) * i * 110 * (p2 ? 1.2 : 1), Arena.l + 40, Arena.r - 40);
         g.hazards.push({ kind: 'starfall', x, t: -i * 0.35, warn: 0.9, dmg: Math.round(14 * b.N.dmg) });
       }
+      malakarFizzle(g, b);
       Sfx.arcaneCast();
       b.act = 'recover'; b.at = b.cd(0.9);
       break;
@@ -3412,6 +3444,20 @@ function malakarThink(g, b, dt) {
       b.fade = 1;
       b.act = 'float'; b.at = b.cd(0.5);
       break;
+    case 'shuffleOut':        // Hütchenspiel: alle drei verblassen …
+      b.fade = clamp(b.at / MALA.shuffleFade, 0, 1);
+      if (b.at > 0) break;
+      malakarShuffle(g, b);
+      b.shuffleT = rand(...MALA.shuffle);
+      b.act = 'shuffleIn'; b.at = MALA.shuffleFade;
+      Sfx.blink();
+      break;
+    case 'shuffleIn':         // … und erscheinen vertauscht
+      b.fade = clamp(1 - b.at / MALA.shuffleFade, 0, 1);
+      if (b.at > 0) break;
+      b.fade = 1;
+      b.act = 'float'; b.at = b.cd(0.5);
+      break;
     case 'dazed':             // die Barriere ist gebrochen: er taumelt in der Luft
       if (Math.random() < dt * 14) fxBurst(g, b.x + rand(-40, 40), GROUND_Y - rand(60, MALA.h), { n: 1, colors: ['#e0c8ff', '#ffffff'], spread: Math.PI * 2, speed: [10, 40], life: [0.3, 0.6], size: [1, 2], grav: 0, add: true, ground: false });
       break;
@@ -3421,7 +3467,10 @@ function malakarThink(g, b, dt) {
       break;
     default: b.act = 'float'; b.at = 0.5;
   }
+  const x0 = b.x;
   b.x = clamp(b.x + b.vx * dt, Arena.l + 80, Arena.r - 80);
+  // die Trugbilder schweben mit, damit nicht der einzige bewegte Malakar der echte ist
+  for (const im of b.images) im.x = clamp(im.x + b.x - x0, Arena.l + 80, Arena.r - 80);
 }
 
 /* ---------------- Der Dünenschlund (Knochenwüste) ----------------

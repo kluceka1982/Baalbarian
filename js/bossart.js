@@ -1675,10 +1675,13 @@ function makeBossArt(H) {
   function mkSprite(c, b, t) {
     if (!mkReady()) return false;
     const pal = b.phase > 0 ? 'wrath' : 'normal';
-    for (const im of b.images) {     // Trugbilder: halb durchscheinend
+    // Trugbilder: halb durchscheinend, verblassen mit dem echten (Teleport, Platztausch) und ahmen sein Ausholen
+    // und Zurückspielen nach; benommen ist nur der echte
+    const real = mkFrame(b), mimic = real === 'cast' || real === 'star' || real === 'rally';
+    for (const im of b.images) {
       if (!im.alive) continue;
-      const s = Sprites.get('malakar', im.cast > 0 ? 'cast' : 'float' + (Math.floor(b.hover * 2 + 1) % 2), { flip: g.player.x < im.x, pal });
-      if (s) H.drawSpriteDissolve(c, s, im.x, mkY(b, im.x * 0.01), 0.72);
+      const s = Sprites.get('malakar', mimic ? real : 'float' + (Math.floor(b.hover * 2 + 1) % 2), { flip: g.player.x < im.x, pal });
+      if (s) H.drawSpriteDissolve(c, s, im.x, mkY(b, im.x * 0.01), 0.72 * (b.fade ?? 1));
     }
     const s = Sprites.get('malakar', mkFrame(b), { flip: b.facing < 0, white: b.flash > 0, pal });
     const a = (b.fade ?? 1) * (b.dead ? clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1) : 1);
@@ -1698,8 +1701,8 @@ function makeBossArt(H) {
   function mkFront(c, b, t) {
     if (b.dead) return;
     const cy = G - MALA.hover - MALA.h * 0.5;
-    for (const im of b.images) if (im.alive) glow(c, L().arcaneGlow, im.x, cy, 180, 260, 0.25 + 0.08 * Math.sin(t * 3 + im.x));
     const a = b.fade ?? 1;
+    for (const im of b.images) if (im.alive) glow(c, L().arcaneGlow, im.x, cy, 180, 260, (0.25 + 0.08 * Math.sin(t * 3 + im.x)) * a);
     glow(c, L().arcaneGlow, b.x + b.facing * 6, G - MALA.hover - 130, 90, 90, (0.6 + 0.2 * Math.sin(t * 6)) * a);
     if (!b.barrier) return;
     const n = 12, rx = 90, ry = 140;
@@ -2030,7 +2033,7 @@ function makeBossArt(H) {
         }
         break;
       }
-      case 'voidorb': {     // violette Kugel (Salve, Trugbilder, Echo): auf Kopfhöhe – ducken
+      case 'voidorb': {     // violette Kugel (Salve, Echo): auf Kopfhöhe – ducken
         glow(c, L().arcaneGlow, x, y, 70, 70, 0.6);
         if (Sprites.has('malakarorb', 'violet')) H.drawSpriteAt(c, Sprites.get('malakarorb', 'violet', {}), x, y + 13);
         else { pixEllipse(c, x, y, 12, 12, '#1a0a3a'); pixEllipse(c, x, y, 10, 10, '#8a4ad8'); pixEllipse(c, x - 3, y - 3, 4, 4, '#e0c8ff'); }

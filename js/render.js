@@ -3617,7 +3617,10 @@ const Render = (() => {
     const b = g.boss;
     if (!b || b.dead || b.mode !== 'fight') return;
     if (b.tell && (Math.floor(t * 16) % 2 === 0)) {
-      text(c, b.tell.red ? '!!' : '!', b.tell.x, b.tell.y, { scale: 3, color: b.tell.red ? '#ff3a2a' : '#ffffff', glow: '#2a0204' });
+      // also: weitere Stellen mit demselben Zeichen (Malakars Trugbilder täuschen den Angriff mit an)
+      for (const x of [b.tell.x, ...(b.tell.also || [])]) {
+        text(c, b.tell.red ? '!!' : '!', x, b.tell.y, { scale: 3, color: b.tell.red ? '#ff3a2a' : '#ffffff', glow: '#2a0204' });
+      }
     }
     // Sterne über betäubten Bossen
     let sx = null, sy = 0, rx = 40;
