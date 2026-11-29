@@ -582,7 +582,10 @@ Die Kulissen der Reiche sind neu ausgestaltet: mehr Tiefe, mehr Atmosphäre, meh
 - **Finsterwald:** Nebelbänke und Mondbahnen zwischen den Tannen, ferne Fackeln; Spinnennetze mit eingesponnenen Leibern, Krallenspuren und Warnrunen in der Rinde, Schädel im Wurzelwerk, fahl leuchtende Pilze. Die Augen im Dunkel blinzeln, wandern und verlöschen.
 - **Totenmoor:** ein versinkender Turm mit pulsierendem Geisterlicht, eine Pfahlhütte, Vorhänge aus Hängeästen, ein versunkener Kahn, ein Käfig am Galgen über dem Wasser, Hände der Ertrunkenen; der Mond spiegelt sich flimmernd im Wasser.
 - **Schwarze Stollen:** eine tiefe Halle mit flackernden Goblin-Lagerfeuern, Gehenkte und ein Käfig an der Hängebrücke, Fleischerhaken an Ketten, Lorenschienen mit umgekippten Erzloren, Blutspuren und Krallenabdrücke; die Kristalle funkeln.
-- **Behoben:** Der Blutmond färbt jetzt auch in Frostpass und Knochenwüste Sonne bzw. Mond (die Lage stammt nun direkt aus der Kulisse); das Geisterlicht im versunkenen Turm des Totenmoors fiel beim Backen weg.
+- **Krähenfriedhof:** ein Krähenschwarm vor der Mondsichel, ein Galgenbaum mit drei Gehenkten, Krähen auf den Kreuzen, ein flackerndes Kapellenfenster; aufgebrochene Mausoleen mit umgestürzten Steintüren und pulsierendem Geisterlicht, Wächterengel auf den Dächern, offene Gräber mit Schaufel und Sarg.
+- **Pestdorf:** giftiger Schein am Horizont, eingestürzte Dächer, flackernde Fenster und brennende Scheiterhaufen zwischen den Häusern; Pestmasken auf Pfählen, Ratten im Unrat, über dem Leichenkarren kreist ein Fliegenschwarm.
+- **Höllengemäuer:** ein Feuerkranz lodert reihum um die schwarze Sonne, Aschewolken glühen von unten, riesige Ketten hängen aus dem Rauch; eine Dämonenfratze über dem Festungstor, Dornen auf dem Kamm, Glutbrocken rutschen die Lavafälle hinab; Verdammte, Käfige und Schädelbündel an den Haken, Wasserspeier auf den Mauern, Verkohlte am Boden.
+- **Behoben:** Der Blutmond färbt jetzt auch in Frostpass und Knochenwüste Sonne bzw. Mond (die Lage stammt nun direkt aus der Kulisse); das Geisterlicht im versunkenen Turm des Totenmoors fiel beim Backen weg; die Lavafälle der Hölle wurden vom Felskamm übermalt; über der Mondsichel des Krähenfriedhofs lag eine dunkle Scheibe, die Himmel und Mondschein verdeckte.
 
 ### v0.7.13 – Shattered Realms: Die Schwergewichte
 
@@ -1622,7 +1625,10 @@ The backdrops of the realms are reworked: more depth, more atmosphere, more mena
 - **Blackwood:** fog banks and moonbeams between the firs, distant torches; spider webs with cocooned bodies, claw marks and warning runes in the bark, skulls among the roots, pale glowing mushrooms. The eyes in the dark blink, wander and fade.
 - **Deadmire:** a sinking tower with a pulsing ghost light, a stilt hut, curtains of hanging branches, a sunken boat, a cage on a gallows above the water, the hands of the drowned; the moon’s reflection shimmers on the water.
 - **Black Deeps:** a deep hall with flickering goblin campfires, hanged men and a cage on the rope bridge, butcher hooks on chains, mine rails with toppled ore carts, blood trails and claw prints; the crystals glint.
-- **Fixed:** the blood moon now also tints the sun or moon in the Frostfang Pass and the Bone Wastes (its position now comes straight from the backdrop); the ghost light in the Deadmire’s sunken tower got lost while baking.
+- **Crowgraves:** a flock of crows across the crescent moon, a gallows tree with three hanged men, crows on the crosses, a flickering chapel window; broken-open mausoleums with toppled stone doors and a pulsing ghost light, guardian angels on the roofs, open graves with shovel and coffin.
+- **Blightholm:** a poisonous glow on the horizon, caved-in roofs, flickering windows and burning pyres between the houses; plague masks on stakes, rats in the filth, a swarm of flies circling the corpse cart.
+- **Infernal Keep:** a ring of fire flares around the black sun, ash clouds glow from below, giant chains hang from the smoke; a demon face above the fortress gate, thorns on the ridge, embers sliding down the lava falls; the damned, cages and bundles of skulls on the hooks, gargoyles on the walls, the charred on the ground.
+- **Fixed:** the blood moon now also tints the sun or moon in the Frostfang Pass and the Bone Wastes (its position now comes straight from the backdrop); the ghost light in the Deadmire’s sunken tower got lost while baking; the Infernal Keep’s lava falls were painted over by the rock ridge; a dark disc over the Crowgraves’ crescent moon hid the sky and the moonlight.
 
 #### v0.7.13 – Shattered Realms: The Heavyweights
 

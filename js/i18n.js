@@ -47,9 +47,9 @@ const I18N = {
       ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
         ['0.7.14', 'Finstere Kulissen', [
           'Die Reiche sind neu ausgestaltet: Wolkenbänke im Mondlicht, Mondbahnen durch den Dunst, mehr Tiefe in jeder Ebene.',
-          'Mehr Bedrohung: ein Koloss Baals über den Blutruinen, Eingesponnene in den Netzen des Finsterwalds, Hände der Ertrunkenen im Totenmoor, Haken und Käfige in den Schwarzen Stollen.',
-          'Die Kulissen leben: Fledermäuse vor dem Mond, blinzelnde Augen im Dunkel, flackernde Fenster und Lagerfeuer, funkelnde Kristalle.',
-          'Behoben: Der Blutmond färbt nun auch Sonne und Mond in Frostpass und Knochenwüste.',
+          'Mehr Bedrohung: ein Koloss Baals über den Blutruinen, Eingesponnene in den Netzen des Finsterwalds, Hände der Ertrunkenen im Totenmoor, ein Galgenbaum auf dem Krähenfriedhof, eine Dämonenfratze über der Höllenfestung.',
+          'Die Kulissen leben: Fledermäuse und Krähen vor dem Mond, blinzelnde Augen im Dunkel, Geisterlicht in offenen Mausoleen, flackernde Fenster, Scheiterhaufen und ein Feuerkranz um die schwarze Sonne.',
+          'Behoben: Die Lavafälle der Hölle sind wieder zu sehen, die Mondsichel trägt keine dunkle Scheibe mehr, und der Blutmond färbt nun auch Sonne und Mond in Frostpass und Knochenwüste.',
         ]],
         ['0.7.13', 'Die Schwergewichte', [
           'Alle dreizehn Schwergewichte sind neu gezeichnet: gebeugt unter einem Buckel, der Kopf tief zwischen den Schultern, größere Köpfe mit Hauern, Hörnern und Glutaugen.',
@@ -1951,9 +1951,9 @@ const I18N = {
       ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
         ['0.7.14', 'Darker Realms', [
           'The realms are reworked: cloud banks in the moonlight, moonbeams through the haze, more depth in every layer.',
-          'More menace: a colossus of Baal above the Blood Ruins, the cocooned in the webs of the Blackwood, the hands of the drowned in the Deadmire, hooks and cages in the Black Deeps.',
-          'The backdrops come alive: bats across the moon, eyes blinking in the dark, flickering windows and campfires, glinting crystals.',
-          'Fixed: the blood moon now also tints sun and moon in the Frostfang Pass and the Bone Wastes.',
+          'More menace: a colossus of Baal above the Blood Ruins, the cocooned in the webs of the Blackwood, the hands of the drowned in the Deadmire, a gallows tree in the Crowgraves, a demon face above the Infernal Keep.',
+          'The backdrops come alive: bats and crows across the moon, eyes blinking in the dark, ghost light in open mausoleums, flickering windows, burning pyres and a ring of fire around the black sun.',
+          'Fixed: the lava falls of the Infernal Keep show again, the crescent moon no longer wears a dark disc, and the blood moon now also tints sun and moon in the Frostfang Pass and the Bone Wastes.',
         ]],
         ['0.7.13', 'The Heavyweights', [
           'All thirteen heavyweights are drawn anew: hunched beneath a hump, the head sunk between the shoulders, larger heads with tusks, horns and ember eyes.',
