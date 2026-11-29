@@ -1575,13 +1575,13 @@ const Render = (() => {
       // Nachbilder der Rolle, älteste am blassesten
       const tr0 = p.dodge.trail;
       tr0.forEach((gh, i) => {
-        const s = Sprites.get(p.def.sprite, rollFrame(gh.q), { flip: p.dodge.dir < 0, pal: full ? 'glow' : 'normal' });
+        const s = Sprites.get(p.def.sprite, rollFrame(gh.q), { flip: p.dodge.dir < 0, pal: Mastery.spritePal(p.hero, full) });
         drawSpriteDissolve(c, s, gh.x, gh.y, 0.18 + 0.12 * i);
       });
     }
     if (p.smash && p.smash.phase === 'fall') {
       // Nachbilder des Sturzes und eine Glutbahn darüber
-      const s = Sprites.get(p.def.sprite, 'slashHit', { flip: p.facing < 0, pal: 'glow' });
+      const s = Sprites.get(p.def.sprite, 'slashHit', { flip: p.facing < 0, pal: Mastery.spritePal(p.hero, true) });
       p.smash.trail.forEach((gh, i) => drawSpriteDissolve(c, s, gh.x, gh.y, 0.12 + 0.1 * i));
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -1603,7 +1603,7 @@ const Render = (() => {
       box(c, lx + 4, GROUND_Y - 1, 10, 2, bl ? '#ff5a4a' : '#a8d8ff');
       box(c, lx - 1, GROUND_Y - 9, 2, 6, bl ? '#ff5a4a' : '#a8d8ff');
     }
-    drawSpriteAt(c, Sprites.get(p.def.sprite, playerFrame(p, t), { flip: p.facing < 0, pal: full ? 'glow' : 'normal' }), p.x, p.y);
+    drawSpriteAt(c, Sprites.get(p.def.sprite, playerFrame(p, t), { flip: p.facing < 0, pal: Mastery.spritePal(p.hero, full) }), p.x, p.y);
     drawPlayerFx(c, p, t);
     if (p.slowT > 0 && !p.dead) drawWeb(c, p, t);
     if (p.shade && !p.dead) drawHexMarks(c, p.x, p.y - 104, p.shade, t, ['#ff8aa8', '#8a1a3a']);   // Schattenfluch
@@ -1871,13 +1871,14 @@ const Render = (() => {
   function drawShadow(c, e, t) {
     shadow(c, e.x, e.w * 0.6, GROUND_Y - e.y);
     const sp = e.def.sprite, a = e.spawnAlpha;
+    const base = Mastery.palette(e.hero) === 'marked' ? 'marked' : null;   // Meisterschaft: der Schatten trägt die gewählte Palette
     const tell = e.state === 'windup' && e.unblockable;     // Wirbel kündigt sich an: rot pulsierend
     // dunkler Schein, beim Ausholen des Wirbels rot
     if (tell) glow(c, L.redAura, e.x, e.y - e.h / 2, e.h * 1.5, e.h * 1.5, (0.7 + 0.3 * Math.sin(t * 20)) * a);
-    if (e.dodge) e.dodge.trail.forEach((gh, i) => drawSpriteDissolve(c, Sprites.get(sp, rollFrame(gh.q), { flip: e.dodge.dir < 0, pal: 'shadowRim' }), gh.x, gh.y, (0.18 + 0.12 * i) * a));
+    if (e.dodge) e.dodge.trail.forEach((gh, i) => drawSpriteDissolve(c, Sprites.get(sp, rollFrame(gh.q), { flip: e.dodge.dir < 0, pal: 'shadowRim', base }), gh.x, gh.y, (0.18 + 0.12 * i) * a));
     const frame = e.state === 'salute' ? 'slashWind' : e.state === 'stagger' ? 'hurt' : playerFrame(e, t);
-    const o = { flip: e.facing < 0, pal: 'shadow', white: e.flash > 0 };
-    const s = Sprites.get(sp, frame, o), r = Sprites.get(sp, frame, { flip: o.flip, pal: 'shadowRim' });
+    const o = { flip: e.facing < 0, pal: 'shadow', white: e.flash > 0, base };
+    const s = Sprites.get(sp, frame, o), r = Sprites.get(sp, frame, { flip: o.flip, pal: 'shadowRim', base });
     // tiefroter Umriss: die Silhouette um ein Bildpixel versetzt rundherum, darüber die schwarze Gestalt
     for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) {
       if (a < 1) drawSpriteDissolve(c, r, e.x + ox, e.y + oy, a); else drawSpriteAt(c, r, e.x + ox, e.y + oy);
@@ -3323,8 +3324,17 @@ const Render = (() => {
   // Die Abklingzeit füllt die Rune von unten mit Glut; bereit glüht sie golden, darunter hängt die Taste.
   const RUNE = ['...#...', '..###..', '...#...', '..#....', '..##...', '...##..', '....#..', '...##..', '..##...', '.#..#..', '#....#.'];
   const CREST_W = 40, CREST_H = 56;
+  // Rahmen nach Meistergrad: Eisen (1–24) · Bronze (25–49) · Silber (50–74) · Gold (75–99) · Gold mit Glut (100)
+  function mxTier(rank) {
+    if (rank >= MASTERY.maxRank) return { rim: '#ffe890', lo: '#b07818', ember: true };
+    if (rank >= 75) return { rim: HC.gold, lo: '#a87a1c' };
+    if (rank >= 50) return { rim: '#e4e8ee', lo: '#7a8290' };
+    if (rank >= 25) return { rim: HC.hi, lo: HC.mid };
+    return { rim: '#9aa0aa', lo: '#4e535c' };
+  }
+
   function drawCrest(c, p, t, x, y) {
-    const w = CREST_W, h = CREST_H, cx = x + w / 2;
+    const w = CREST_W, h = CREST_H, cx = x + w / 2, mt = mxTier(g.mxLv);
     const ready = p.smashCd <= 0 && !p.dead, kq = clamp(1 - p.smashCd / p.smashCdMax, 0, 1);
     const pulse = ready && blink(t, 1.2, 0.5);
     const halfAt = (yy) => {
@@ -3352,7 +3362,15 @@ const Render = (() => {
       });
     }
     shape(-2, INK);
-    shape(0, ready ? (pulse ? '#fff0a0' : HC.gold) : HC.hi);
+    // Meisterschaft: Gezeichnet – der Rahmen glimmt
+    if (mt.ember) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha *= stepA(0.25 + 0.15 * Math.sin(t * 3));
+      shape(-4, '#ff7a2a');
+      c.restore();
+    }
+    shape(0, ready ? (pulse ? '#fff0a0' : HC.gold) : mt.rim);
     shape(2, (yy) => (yy < h / 2 ? HC.mid : HC.lo));
     shape(4, (yy) => (yy < 16 ? '#2e141a' : yy < 32 ? '#22100f' : '#170a0c'));
     // Nieten oben
@@ -3376,6 +3394,8 @@ const Render = (() => {
       const col = ready ? (pulse ? '#fff0a0' : HC.gold) : fromBottom <= kq ? '#e06a1c' : '#6a5040';
       for (let i = 0; i < row.length; i++) if (row[i] === '#') fill(c, rx + i * 2, ry + j * 2, 2, 2, col);
     });
+    // Grad-Abzeichen: die Zahl in der Wappenspitze, in der Farbe des Rahmens
+    text(c, fmtInt(g.mxLv), cx, y + 43, { scale: 1, baseline: 'middle', color: mt.rim, glow: mt.ember ? '#8a2a08' : INK });
     // eigene Taste (falls belegt) hängt unter der Spitze; gedämpft, solange die Rune lädt
     if (!Controls.actionLabels('smash').length) return rh;
     const key = keyCaps(c, ['smash'], false, 64)[0];
@@ -4271,7 +4291,7 @@ const Render = (() => {
   const CONFIRM_RED = ['#ffb0a0', '#ff6a50', '#e8402e', '#d0302a', '#b02020'];
   const CONFIRM_KEY = {
     giveUp: 'pause.confirm', saveQuit: 'pause.saveQuit',
-    resetStats: 'reset.confirm.stats', resetScores: 'reset.confirm.scores', resetAll: 'reset.confirm.all',
+    resetStats: 'reset.confirm.stats', resetScores: 'reset.confirm.scores', resetMastery: 'reset.confirm.mastery', resetAll: 'reset.confirm.all',
   };
   function drawConfirm(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.5)');
@@ -4300,7 +4320,7 @@ const Render = (() => {
     // Porträt mit Bodenschatten
     const cx = px + 150, SC = 3, fy = py + 220;
     fill(c, snap(cx - 52), fy - 2, 104, 4, '#120c18');
-    const s = Sprites.get(p.def.sprite, Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0');
+    const s = Sprites.get(p.def.sprite, Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0', { pal: Mastery.spritePal(p.hero, false) });
     if (s) {
       c.save();
       c.imageSmoothingEnabled = false;
@@ -4419,6 +4439,7 @@ const Render = (() => {
       if (on) { const ec = hell ? '#a06ad0' : e.rare ? '#d0a040' : '#b07a3a'; fill(c, lx, y - 13, lw, 2, ec); fill(c, lx, y + 11, lw, 2, ec); }
       Hits.add('status', i, lx, y - rowH / 2, lw, rowH);
 
+      if (e.kind === 'mx') { drawStatusMxRow(c, p, e, on, lx, y, lw); return; }
       if (e.kind === 'boon') boonGem(c, lx + 22, y, e.rare ? '#ffd34a' : '#e04a32');
       else if (e.kind === 'curse') boonGem(c, lx + 22, y, '#a05ae0');
       else icon(c, SHOP_ITEMS[e.id].icon, lx + 22, y, 2);
@@ -4466,6 +4487,7 @@ const Render = (() => {
     const e = list[sel], dyy = y0 + ROWS * rowH - 11;
     fill(c, lx, dyy, lw, 2, '#4a3a50');
     if (e.kind === 'boon') { drawStatusBoon(c, p, e, lx, dyy, lw); return; }
+    if (e.kind === 'mx') { drawStatusMx(c, p, e, lx, dyy, lw); return; }
     const desc = e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc())
       : tr('shop.' + e.id + '.desc', SHOP_ITEMS[e.id].desc(p, true));
     const ty2 = wrap(c, desc, lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
@@ -4474,6 +4496,55 @@ const Render = (() => {
       : e.kind === 'supply' ? tr('shop.have', { n: fmtInt(e.n) + ' / ' + fmtInt(e.max) })
       : tr('shop.tier', { n: fmtInt(e.n), max: fmtInt(e.max) });
     text(c, info, lx + lw / 2, ty2 + 6, { scale: 1, color: '#9a8fa0' });
+  }
+
+  /* Reiter Meisterschaft: eine Zeile je Eintrag (statusList in js/status.js) – Grad mit EP, Grundnarben mit Zähler und
+     Gesamtwirkung, Barbaren-Narben und Startvorteile mit ihrem Grad */
+  const mxUnlock = (e) => ({ ...e, kind: e.sub });   // Listeneintrag → Narbe für scarName / scarDesc
+  function drawStatusMxRow(c, p, e, on, lx, y, lw) {
+    const rx = lx + lw - 14, h = p.hero, u = mxUnlock(e);
+    let name, right, col = on ? '#ffd9a0' : '#f4e4c4', rcol = on ? '#ffd34a' : '#c8a070';
+    if (e.sub === 'rank') {
+      const pr = Mastery.progress(h), mt = mxTier(e.rank);
+      boonGem(c, lx + 22, y, mt.rim);
+      name = e.rank >= MASTERY.maxRank ? tr('mastery.marked') : tr('mastery.rankShort', { n: fmtInt(e.rank) });
+      col = mt.rim;
+      right = pr.star ? tr('mastery.starsXp', { stars: fmtInt(pr.stars), have: fmtInt(Math.floor(pr.have)), need: fmtInt(pr.need) })
+        : tr('mastery.xpOf', { have: fmtInt(Math.floor(pr.have)), need: fmtInt(pr.need) });
+    } else if (e.sub === 'base') {
+      boonGem(c, lx + 22, y, '#e04a32');
+      name = scarName(h, u);
+      right = scarSum(h, e.id, e.n);
+    } else {
+      boonGem(c, lx + 22, y, e.sub === 'perk' ? '#ffd9a0' : '#ffd34a');
+      name = scarName(h, u);
+      right = tr('mastery.rankShort', { n: fmtInt(e.rank) });
+      if (!on) col = e.sub === 'perk' ? '#ffd9a0' : '#ffd34a';
+    }
+    text(c, name, lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: col });
+    if (lx + 44 + measure(c, name, 2) + 16 + measure(c, right, 1) <= rx) text(c, right, rx, y, { scale: 1, align: 'right', baseline: 'middle', color: rcol });
+  }
+  // Beschreibung der Auswahl im Reiter Meisterschaft (wie drawStatusBoon)
+  function drawStatusMx(c, p, e, lx, dyy, lw) {
+    const h = p.hero, cx = lx + lw / 2, r = g.mxLv, u = mxUnlock(e);
+    let y = dyy + 22;
+    if (e.sub === 'rank') {
+      const nx = Mastery.next(h, r, 2);
+      text(c, tr('mastery.statusRank', { n: fmtInt(r) }), cx, y, { scale: 1, color: '#ffd34a' }); y += 20;
+      y = wrap(c, nx.length ? tr('mastery.nextList', { list: nx.map((u) => tr('mastery.nextItem', { r: fmtInt(u.rank), scar: scarName(h, u) })).join('  ·  ') }) : tr('mastery.allScars'), cx, y, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+      text(c, tr('mastery.frozen'), cx, y + 6, { scale: 1, color: '#9a8fa0' });
+      return;
+    }
+    if (e.sub === 'base') {
+      text(c, tr('status.boonNow', { sum: scarSum(h, e.id, e.n) }), cx, y, { scale: 1, color: '#ffd34a' }); y += 20;
+      y = wrap(c, tr('mastery.perScar', { desc: scarDesc(h, u) }), cx, y, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+      const nx = Mastery.next(h, r, 40).find((u) => u.kind === 'base' && u.id === e.id);
+      const info = nx ? tr('mastery.baseNext', { n: fmtInt(e.n), max: fmtInt(e.max), r: fmtInt(nx.rank), sum: scarSum(h, e.id, e.n + 1) }) : tr('status.boonMaxed', { n: fmtInt(e.n), max: fmtInt(e.max) });
+      text(c, info, cx, y + 6, { scale: 1, color: '#9a8fa0' });
+      return;
+    }
+    y = wrap(c, scarDesc(h, u), cx, y, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    text(c, tr(e.sub === 'perk' ? 'mastery.perkInfo' : 'mastery.scarInfo', { n: fmtInt(e.rank) }), cx, y + 6, { scale: 1, color: '#d0a040' });
   }
 
   // Beschreibung eines Blutsegens im Status: Gesamtwirkung jetzt, Wirkung je Stufe, Stufe und was die nächste bringt
@@ -4568,7 +4639,7 @@ const Render = (() => {
     const p = g.player, choices = g.boonChoices || [], rare = g.boonRare;
     text(c, tr('boon.title'), VIEW_W / 2, 148, { scale: 4, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, 162, 180);
-    const sub = g.boonExtra === 'shadow' ? 'boon.subShadow' : g.boonExtra === 'wager' ? 'event.wager.boon' : g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
+    const sub = g.boonFrom === 'RITE' ? (rare ? 'mastery.riteRare' : 'mastery.rite') : g.boonExtra === 'shadow' ? 'boon.subShadow' : g.boonExtra === 'wager' ? 'event.wager.boon' : g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
     text(c, tr(sub), VIEW_W / 2, 190, { scale: 2, color: g.boonExtra ? '#ffd34a' : rare ? '#ffd34a' : '#d0c0a8' });
 
     const GOLD = ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40'];
@@ -4741,13 +4812,14 @@ const Render = (() => {
       snesWindow(c, x, y, cw, ch);
       Hits.add('hero', i, x, y0 - 8, cw, ch + 8);
       drawKey(c, String(i + 1), x + 18, y + 30);
+      drawSelectMastery(c, id, sel, x, y, cw, t);
 
       // Porträt mit Bodenschatten
       // festes Raster (Versatz zu y): Porträt-Fuß 212, Name 246, Beiname 264, Trennlinie 272, Waffe darunter
       // (ein- oder zweizeilig), Eigenheiten 314 und Werte 330/344/358 auf allen Karten gleich hoch
       const fx = x + cw / 2 - 8, fy = y + 212;
       fill(c, snap(fx - 64), fy - 2, 128, 4, '#120c18');
-      const s = Sprites.get(H.sprite, selectFrame(id, sel, g.stateT));
+      const s = Sprites.get(H.sprite, selectFrame(id, sel, g.stateT), { pal: Mastery.spritePal(id, false) });   // gewählte Palette
       if (s) {
         c.save();
         c.imageSmoothingEnabled = false;
@@ -4781,8 +4853,40 @@ const Render = (() => {
       });
     });
 
-    text(c, tr('select.same'), VIEW_W / 2, y0 + ch + 22, { scale: 1, color: '#a89fae' });
+    text(c, selectMasteryLine(g.player.hero), VIEW_W / 2, y0 + ch + 22, { scale: 1, color: '#d8c090' });
     text(c, hint('select.help'), VIEW_W / 2, y0 + ch + 42, { scale: 1, color: '#c8b8a0' });
+  }
+
+  /* Meisterschaft in der Barbarenwahl: oben rechts Grad und EP-Balken (Ruhmessterne ab Grad 100);
+     beim gewählten Barbaren oben in der Mitte die Palettentupfer (Normal, Gezeichnet; ↑/↓ oder Klick) */
+  function drawSelectMastery(c, id, sel, x, y, cw, t) {
+    const pr = Mastery.progress(id), mt = mxTier(pr.rank), rx = x + cw - 16;
+    text(c, tr('mastery.rankShort', { n: fmtInt(pr.rank) }), rx, y + 26, { scale: 1, align: 'right', baseline: 'middle', color: mt.rim });
+    const bw = 64, by = y + 36;
+    fill(c, rx - bw, by, bw, 6, INK);
+    fill(c, rx - bw + 2, by + 2, bw - 4, 2, '#2a2030');
+    fill(c, rx - bw + 2, by + 2, snap((bw - 4) * clamp(pr.k, 0, 1)), 2, pr.star ? HC.gold : sel ? '#ffb35a' : '#b0704a');
+    if (pr.stars > 0) text(c, '★' + fmtInt(pr.stars), rx, y + 50, { scale: 1, align: 'right', baseline: 'middle', color: pr.stars >= 10 ? HC.gold : pr.stars >= 5 ? '#e4e8ee' : '#d09a5a' });
+    if (!sel) return;
+    // Palettentupfer: gesperrte mit Schloss; die gewählte gerahmt
+    const pals = Mastery.PALETTES, cur = Mastery.palette(id), sw = 14, gap = 8;
+    const px0 = snap(x + cw / 2 - (pals.length * sw + (pals.length - 1) * gap) / 2), py = y + 22;
+    const COL = { normal: ['#8a6a4a', '#c8a070'], marked: ['#7a1a14', '#ffd34a'] };
+    pals.forEach((pid, k) => {
+      const px = px0 + k * (sw + gap), open = Mastery.paletteOpen(id, pid), on = pid === cur;
+      fill(c, px - 2, py - 2, sw + 4, sw + 4, on ? (Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a') : INK);
+      fill(c, px, py, sw, sw, open ? COL[pid][0] : '#2a2030');
+      fill(c, px + 2, py + 2, sw - 4, 4, open ? COL[pid][1] : '#3a3040');
+      if (!open) { fill(c, px + 4, py + 6, 6, 6, '#8a7f90'); fill(c, px + 5, py + 3, 4, 3, '#8a7f90'); fill(c, px + 6, py + 4, 2, 2, '#2a2030'); }
+      Hits.add('palette', k, px - 2, py - 2, sw + 4, sw + 4);
+    });
+  }
+  // Zeile unter den Karten: Grad, EP und die nächste Narbe des gewählten Barbaren (bzw. Gezeichnet und Ruhmessterne)
+  function selectMasteryLine(id) {
+    const pr = Mastery.progress(id), xp = { have: fmtInt(Math.floor(pr.have)), need: fmtInt(pr.need) };
+    if (pr.star) return tr('mastery.selectMarked', { stars: fmtInt(pr.stars), ...xp, pal: tr('palette.' + Mastery.palette(id)) });
+    const nx = Mastery.next(id, pr.rank, 1)[0];
+    return tr('mastery.selectLine', { n: fmtInt(pr.rank), ...xp, r: fmtInt(nx.rank), scar: scarName(id, nx) });
   }
 
   // Startstufe nach der Barbarenwahl (nur mit freigeschalteter NG+-Stufe); darunter das Erbe der markierten Stufe
@@ -4809,6 +4913,8 @@ const Render = (() => {
       text(c, tr('tier.fresh'), VIEW_W / 2, py + 32, { scale: 1, color: '#ffd9a0' });
       text(c, tr('tier.freshSub'), VIEW_W / 2, py + 60, { scale: 1, color: '#d0c0a8' });
     }
+    // Meisterschaft: ab Grad 50 ein dezenter Hinweis auf die härteren Stufen (die Vorauswahl bleibt)
+    if (Mastery.rank(g.player.hero) >= MASTERY_HARD_HINT) text(c, tr('mastery.hardHint'), VIEW_W / 2, py + ph + 24, { scale: 1, color: '#c8a070' });
     text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
   }
 
@@ -5059,6 +5165,7 @@ const Render = (() => {
     } else {
       text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
     }
+    drawMasteryPanel(c, g, t, 350);
     const stats = (g.ng > 0 ? tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }) + '  ·  ' : '') + tr('over.stats', { wave: fmtInt(g.wave), kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), perfect: fmtInt(g.perfectBlocks) });
     text(c, stats, VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
     if (g.entry) {
@@ -5212,6 +5319,7 @@ const Render = (() => {
       text(c, tr('over.newRecord'), VIEW_W / 2, 298, { scale: 2, color: PAL[Math.floor(t * 10) % PAL.length], glow: '#7a3a08' });
     } else text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
     text(c, tr('victory.stats', { kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), time: fmtTime(g.runTime) }), VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
+    drawMasteryPanel(c, g, t, 182);   // neben den Punkten: unter dem Menü steht der Hinweis auf New Game+
     if (g.entry) drawNameEntry(c, g, t);
     else if (g.stateT > 0.8 && g.victoryScores) {
       const items = MENUS.victory(), rowH = 30, y0 = 382;
@@ -5221,6 +5329,62 @@ const Render = (() => {
       text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
     }
     c.restore();
+  }
+
+  /* Meisterschaft am Laufende (Game Over und Sieg): rechts unten neben dem Menü die Abrechnung –
+     EP je Quelle, Grad-Balken (füllt sich, mxShownXp in js/game.js), neue Narben; bei Grad 100 „Gezeichnet“; y = Oberkante */
+  function drawMasteryPanel(c, g, t, y) {
+    const r = g.mxResult;
+    if (!r) return;
+    const w = 250, h = 164, x = VIEW_W - w - 14, cx = x + w / 2;
+    hudPlate(c, x, y, w, h, { alpha: 0.55, line: HC.mid });
+    const shown = mxShownXp(r), rank = Mastery.rankOf(shown), done = shown >= r.xpTo - 0.5;
+    const marked = r.marked && rank >= MASTERY.maxRank;
+    if (marked) text(c, tr('mastery.marked'), cx, y + 16, { scale: 2, baseline: 'middle', color: Math.floor(t * 6) % 2 ? '#ffe890' : '#ff9a3a', glow: '#8a2a08' });
+    else text(c, tr('mastery.xpTitle', { n: fmtInt(r.gain) }), cx, y + 16, { scale: 1, baseline: 'middle', color: HC.gold });
+    // EP je Quelle, zwei je Zeile; schon gutgeschriebene (Runenstein) und der Faktor der Stufe darunter
+    const parts = ['waves', 'bosses', 'realms', 'victory', 'kills'].filter((k) => r.log[k] + 1e-6 >= 1)
+      .map((k) => tr('mastery.src.' + k, { n: fmtInt(Math.floor(r.log[k] + 1e-6)) }));
+    if (r.earlier > 0) parts.push(tr('mastery.src.earlier', { n: fmtInt(r.earlier) }));
+    if (g.ng > 0) parts.push(tr('mastery.src.tier', { n: fmtNum(MASTERY.tier[clamp(g.ng, 0, MASTERY.tier.length - 1)], 1) }));
+    if (!parts.length) parts.push(tr('mastery.src.none'));
+    let ly = y + 34;
+    for (let i = 0; i < parts.length && i < 6; i += 2) {
+      text(c, parts.slice(i, i + 2).join('  ·  '), cx, ly, { scale: 1, baseline: 'middle', color: HC.soft });
+      ly += 13;
+    }
+    // Grad: vorher → jetzt, Balken (ab Grad 100: zum nächsten Ruhmesstern)
+    const pr = rank >= MASTERY.maxRank
+      ? { k: ((shown - Mastery.xpFor(MASTERY.maxRank)) % MASTERY.star) / MASTERY.star }
+      : { k: (shown - Mastery.xpFor(rank)) / (Mastery.xpFor(rank + 1) - Mastery.xpFor(rank)) };
+    const mt = mxTier(rank), up = rank > r.from;
+    const label = up ? tr('mastery.rankUp', { a: fmtInt(r.from), b: fmtInt(rank) }) : tr('mastery.rankShort', { n: fmtInt(rank) });
+    text(c, label, cx, y + 86, { scale: 2, baseline: 'middle', color: up ? HC.gold : HC.text, glow: up ? '#7a3a08' : INK });
+    const bw = w - 40, bx = x + 20, by = y + 100;
+    fill(c, bx, by, bw, 8, INK);
+    fill(c, bx + 2, by + 2, bw - 4, 4, '#2a2030');
+    fill(c, bx + 2, by + 2, snap((bw - 4) * clamp(pr.k, 0, 1)), 4, rank >= MASTERY.maxRank ? HC.gold : '#ff9a3a');
+    const st = Mastery.starsOf(shown) - r.starsFrom;
+    if (st > 0) text(c, tr('mastery.newStars', { n: fmtInt(st) }), bx + bw, by - 8, { scale: 1, align: 'right', baseline: 'middle', color: HC.gold });
+    // neue Narben (bis zum angezeigten Grad): Barbaren-Narben und Startvorteile hervorgehoben, Grundnarben gekürzt
+    const got = r.unlocks.filter((u) => u.rank <= rank);
+    const big = got.filter((u) => u.kind !== 'base'), base = got.filter((u) => u.kind === 'base');
+    let sy = y + 124;
+    for (const u of big.slice(-2)) {
+      text(c, scarName(r.hero, u) + ' – ' + scarDesc(r.hero, u), cx, sy, { scale: 1, baseline: 'middle', color: u.kind === 'perk' ? '#ffd9a0' : '#ffb35a' });
+      sy += 13;
+    }
+    if (base.length && sy < y + h - 8) {
+      // je Grundnarbe nur die höchste Stufe, mit ihrer Gesamtwirkung
+      const last = {};
+      for (const u of base) last[u.id] = u;
+      const names = Object.values(last).map((u) => scarName(r.hero, u));
+      const more = Math.max(0, names.length - 2) + Math.max(0, big.length - 2);
+      text(c, names.slice(0, 2).join(', ') + (more ? '  ' + tr('mastery.more', { n: fmtInt(more) }) : ''), cx, sy, { scale: 1, baseline: 'middle', color: HC.dim });
+    } else if (!got.length && done) {
+      const nx = Mastery.next(r.hero, rank, 1)[0];
+      if (nx) text(c, tr('mastery.nextAt', { r: fmtInt(nx.rank), scar: scarName(r.hero, nx) }), cx, sy, { scale: 1, baseline: 'middle', color: HC.dim });
+    }
   }
 
   // Namenseingabe für die Ruhmeshalle (im Game-Over-Bild)
@@ -5314,6 +5478,8 @@ const Render = (() => {
       const row = { scale: 2, color: col, baseline: 'alphabetic' };
       text(c, fmtInt(i + 1), colRank, y, { ...row, align: 'right' });
       icon(c, HEROES[heroId(e.hero)].icon, colName + 6, y - 8, 2);    // mit welchem Barbaren (alte Einträge: Schwert)
+      // Meistergrad des Laufs in der Farbe seines Wappenrahmens (alte Einträge: nichts)
+      if (e.lv) text(c, fmtInt(e.lv), colName + 6, y + 2, { scale: 1, baseline: 'middle', color: mxTier(e.lv).rim });
       if (e.name) text(c, e.name, colName + 22, y, { ...row, align: 'left' });
       else text(c, tr('scores.anon'), colName + 22, y, { ...row, align: 'left', color: '#6a6070' });
       text(c, fmtInt(e.score), colScore, y, { ...row, align: 'right' });
@@ -5893,7 +6059,7 @@ const Render = (() => {
       if (id === g.hero) glow(c, L.playerLight, x, y - 50, 300, 300, 0.75 + 0.1 * Math.sin(t * 3));
       pixEllipse(c, x, y + 2, 30, 4, 'rgba(0,0,0,0.55)');
       const fr = Math.floor(t * 1.6 + i * 0.5) % 2 ? 'idle1' : 'idle0';
-      drawSpriteAt(c, Sprites.get(HEROES[id].sprite, fr, { flip: x > VIEW_W / 2 }), x, y);
+      drawSpriteAt(c, Sprites.get(HEROES[id].sprite, fr, { flip: x > VIEW_W / 2, pal: Mastery.spritePal(id, false) }), x, y);
     });
 
     // Glutfunken steigen aus der Lava
@@ -5956,7 +6122,9 @@ const Render = (() => {
     }
   }
 
-  const heroSprite = (g, frame, o = {}) => Sprites.get(HEROES[heroId(g.player.hero)].sprite, frame, o);
+  // Storybilder: der Barbar in seiner gewählten Palette (Meisterschaft), glow = volle Wut
+  const heroSprite = (g, frame, o = {}) => Sprites.get(HEROES[heroId(g.player.hero)].sprite, frame,
+    !o.pal || o.pal === 'normal' || o.pal === 'glow' ? { ...o, pal: Mastery.spritePal(g.player.hero, o.pal === 'glow') } : o);
 
   // Kultisten-Silhouetten mit farbiger Kante zum Thron hin; a(i) = Sichtbarkeit 0…1
   function drawCult(c, rim, a) {

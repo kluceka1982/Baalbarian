@@ -36,6 +36,8 @@ const Checkpoint = {
       ngStart: g.wave === 0, biome: g.biome,
       mods: JSON.parse(JSON.stringify(p.mods)), maxHp: p.maxHp, hp: p.hp, gear: { ...p.gear },
       potions: p.potions, phoenix: p.phoenix, dice: p.dice, buffs: { ...p.buffs },
+      // Meisterschaft: eingefrorener Grad, Lebensbonus, EP des Laufs (gesamt, je Quelle) und neue Reiche
+      mxLv: g.mxLv, mxHp: p.mx.hp, xpRun: g.xpRun, xpLog: { ...g.xpLog }, xpRealms: g.xpRealms.slice(),
       bought: g.merchant ? { ...g.merchant.bought } : {},
       // Reichsfolge (Pfad + vorläufige Plätze), offenes Portal-Angebot samt Trugportal und Würfel, besuchte Reiche;
       // Baals Traum: fremde Seelen
@@ -90,6 +92,9 @@ const Checkpoint = {
       // ältere Runensteine: ohne Reichsfolge die gewohnte (der Pfad bis hierher war ohnehin fest)
       realms, souls: validSouls(s.souls),
       offer: validOffer(s.offer), visited, visitSeq,
+      // Meisterschaft (ab v0.8.0); ältere Runensteine: Grad 1, keine Lauf-EP
+      mxLv: clamp(Math.floor(num(s.mxLv, 1, 1)), 1, MASTERY.maxRank), xpRun: num(s.xpRun, 0, 0),
+      xpLog: validXpLog(s.xpLog), xpRealms: Array.isArray(s.xpRealms) ? [...new Set(s.xpRealms.filter((id) => typeof id === 'string' && BIOME[id]))] : [],
     };
   },
 
@@ -152,8 +157,11 @@ const Checkpoint = {
     g.eventBag = s.eventBag; g.eventWave = s.eventWave; g.eventCount = {}; g.forceEvent = null; g.incident = null; g.altar = null; g.wager = null; g.props = [];
     g.practice = false; g.gaveUp = false; g.lastFoe = null; g.newRecord = false; g.newRank = -1; g.hintT = 0;
     g.diff = waveDifficulty(Math.max(1, g.wave), g.ng);
-    // wie applyNgStart, aber „Unbeugsam“ und Leben genau wie gesichert
-    p.mods = s.mods; p.maxHp = s.maxHp; p.gear = s.gear;
+    // Meisterschaft: derselbe eingefrorene Grad wie beim Sichern, die Lauf-EP gehen weiter
+    masteryFreeze(s.mxLv);
+    g.xpRun = s.xpRun; g.xpLog = s.xpLog; g.xpRealms = s.xpRealms;
+    // wie applyNgStart, aber „Unbeugsam“ und Leben genau wie gesichert (Lebensbonus der Meisterschaft neu verrechnet)
+    p.mods = s.mods; p.maxHp = Math.max(1, s.maxHp - s.mxHp + p.mx.hp); p.gear = s.gear;
     p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(3, s.dice);
     p.hp = p.hpLag = Math.min(p.maxHp, s.hp);
     g.gold = s.gold;
@@ -190,6 +198,11 @@ function validOffer(o) {
     && MID_REALMS.includes(o.lie.to) && !list.includes(o.lie.to) ? { i: o.lie.i, to: o.lie.to } : null;
   return { ns, list, lie, rerolled: o.rerolled === true };
 }
+function validXpLog(v) {
+  const out = {};
+  if (v && typeof v === 'object') for (const k of ['waves', 'bosses', 'realms', 'victory', 'kills']) if (Number.isFinite(v[k]) && v[k] > 0) out[k] = v[k];
+  return out;
+}
 function validVisited(v) {
   const out = {};
   if (v && typeof v === 'object') for (const id of MID_REALMS) if (Number.isFinite(v[id]) && v[id] > 0) out[id] = Math.floor(v[id]);
@@ -206,6 +219,7 @@ function setRunestone() {
 function saveAndQuit() {
   g.confirm = null;
   Checkpoint.write(false);
+  masteryCredit();     // Meisterschaft: was bis hier verdient ist, zählt schon
   Sfx.select();
   toMainMenu();
   g.toast = { text: tr('toast.saved'), t: 2.6 };

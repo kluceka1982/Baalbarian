@@ -176,7 +176,7 @@ function lungeWound(g, p, a, e) {
 // (auch für den Block des Schattenbarbaren, js/shadow.js)
 function cleaveCount(g, e, p) {
   if (!p.perk('cleave')) return false;
-  e.cleaveN = g.runTime - (e.cleaveAt ?? -99) <= CLEAVE.window ? (e.cleaveN || 0) + 1 : 1;
+  e.cleaveN = g.runTime - (e.cleaveAt ?? -99) <= CLEAVE.window + p.mx.cleaveWin ? (e.cleaveN || 0) + 1 : 1;
   e.cleaveAt = g.runTime;
   return e.cleaveN >= (boonN(p, 'g_sunder') ? 1 : CLEAVE.hits);   // Henkersaxt: schon der erste Hieb
 }
@@ -190,7 +190,7 @@ function hexMark(g, e, dir) {
   const p = g.player;
   if (!p.perk('curse') || e.dead || e.ghost) return false;
   const h = e.hex || (e.hex = { n: 0, t: 0, pop: 0 });
-  h.n++; h.t = HEX.fade; h.pop = 0.25;
+  h.n++; h.t = HEX.fade + p.mx.hexFade; h.pop = 0.25;
   if (h.n < HEX.max) { Sfx.hexMark(h.n); return false; }
   hexBurst(g, e, dir);
   return true;
@@ -200,9 +200,9 @@ function hexBurst(g, e, dir) {
   const p = g.player;
   e.hex = null;
   Stats.add('hexBursts');
-  e.calmT = Math.min(e.calmT || 0, 2 - HEX.calm);   // Moortroll: Regeneration ruht (setzt nach 2 s Ruhe ein)
+  e.calmT = Math.min(e.calmT || 0, 2 - HEX.calm - p.mx.hexCalm);   // Moortroll: Regeneration ruht (setzt nach 2 s Ruhe ein)
   e.regen = false;
-  if (p.perk('harvest')) p.gainEnergy(HEX.energy);  // Seelenernte
+  if (p.perk('harvest')) p.gainEnergy(HEX.energy + p.mx.hexEnergy);  // Seelenernte (+ Meisterschaft)
   const x = e.x, y = e.y - e.h * 0.6;
   fxBurst(g, x, y, { n: 26, jx: e.w / 3, jy: e.h / 4, colors: ['#e0b0ff', '#a050e0', '#ff3a5a', '#5a1a8a'], angle: -Math.PI / 2, spread: Math.PI * 2, speed: [60, 240], life: [0.25, 0.6], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
   fxText(g, x, e.y - e.h - 44, tr('fx.hexBurst'), '#d8a0ff', 16, 1.0);
@@ -210,7 +210,7 @@ function hexBurst(g, e, dir) {
   g.hitstop = Math.max(g.hitstop, 0.06);
   addShake(g, 5);
   Sfx.hexBurst();
-  hitEnemy(g, e, Math.round(HEX.dmg * p.mods.slashDmg * p.outMul), HEX.kb, dir, 'hex', HEX.stagger);
+  hitEnemy(g, e, Math.round((HEX.dmg + p.mx.hexDmg) * p.mods.slashDmg * p.outMul), HEX.kb, dir, 'hex', HEX.stagger);
   hexGifts(g, p, x, e);
 }
 
@@ -239,18 +239,18 @@ function hexQuench(g, e) {
 function bossHex(g, b, part, dir) {
   const p = g.player;
   if (!p.perk('curse') || !b || b.dead) return;
-  if (g.runTime - (b.hexAt ?? -99) > HEX.fade) b.hexN = 0;
+  if (g.runTime - (b.hexAt ?? -99) > HEX.fade + p.mx.hexFade) b.hexN = 0;
   b.hexAt = g.runTime;
   b.hexN = (b.hexN || 0) + 1;
   if (b.hexN < HEX.max) { Sfx.hexMark(b.hexN); return; }
   b.hexN = 0;
   Stats.add('hexBursts');
-  if (p.perk('harvest')) p.gainEnergy(HEX.energy);
+  if (p.perk('harvest')) p.gainEnergy(HEX.energy + p.mx.hexEnergy);
   const x = part.x + part.w / 2, y = part.y + part.h / 2;
   fxBurst(g, x, y, { n: 26, jx: 16, jy: 16, colors: ['#e0b0ff', '#a050e0', '#ff3a5a', '#5a1a8a'], angle: -Math.PI / 2, spread: Math.PI * 2, speed: [60, 240], life: [0.25, 0.6], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
   fxText(g, x, y - 50, tr('fx.hexBurst'), '#d8a0ff', 16, 1.0);
   Sfx.hexBurst();
-  bossPartHit(g, b, part, HEX.dmg * p.mods.slashDmg * p.outMul, 'hex', dir);
+  bossPartHit(g, b, part, (HEX.dmg + p.mx.hexDmg) * p.mods.slashDmg * p.outMul, 'hex', dir);
   hexGifts(g, p, x, null);
 }
 
@@ -356,7 +356,7 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
    Schaden über Zeit: kein Treffer (kein Taumeln, keine Kombo, kein Pulshieb), geht durch jeden Panzer,
    stoppt die Regeneration des Moortrolls; Henkersstreich richtet auch hier hin. */
 const BLEED_KINDS = { slash: true, whirl: true };
-function bleedOn(g, e, t = BLEED.t) {
+function bleedOn(g, e, t = BLEED.t + g.player.mx.bleedT) {
   if (e.dead || e.ghost) return;
   // Tiefe Wunden (Barbaren-Segen, Rhazka): jede neue Blutung legt einen Stapel auf
   if (e.bleed) { e.bleed.t = Math.max(e.bleed.t, t); if (boonN(g.player, 'r_deep')) e.bleed.n = Math.min(KIN.deep.max, e.bleed.n + 1); return; }
@@ -367,7 +367,7 @@ function bleedOn(g, e, t = BLEED.t) {
 function bleedTick(g, e, dt) {
   const d = e.bleed;
   d.t -= dt;
-  d.acc += BLEED.dps * (d.n || 1) * dt;
+  d.acc += (BLEED.dps + g.player.mx.bleedDps) * (d.n || 1) * dt;
   e.bled = true;   // Blutwitterung: er blutete, als er fiel
   e.calmT = 0; e.regen = false;   // Moortroll: keine Regeneration, solange er blutet
   if (Math.random() < dt * 10) fxBurst(g, e.x + rand(-e.w / 3, e.w / 3), e.y - e.h * rand(0.35, 0.75), { n: 1, colors: e.T.blood, angle: Math.PI / 2, spread: 0.4, speed: [10, 40], life: [0.4, 0.7], size: [1.5, 2.5], grav: 600 });
@@ -383,6 +383,9 @@ function bleedTick(g, e, dt) {
       e.bleed = null;
       Stats.add('bleedKills');
       killEnemy(g, e);
+      // Meisterschaft (Rhazka, Grad 95): wer an der Blutung stirbt, gibt Leben
+      const p = g.player;
+      if (p.mx.bleedHeal > 0 && !p.dead) healPlayer(g, p.mx.bleedHeal, 10, 0.6);
       return;
     }
   }
@@ -401,15 +404,16 @@ function bossBleedOn(g, b, part) {
   const i = b.parts().indexOf(part);
   if (i < 0) return;
   const key = bossPartKey(part, i);
-  if (b.bleed && b.bleed.key === key) { b.bleed.t = Math.max(b.bleed.t, BLEED.t); if (boonN(g.player, 'r_deep')) b.bleed.n = Math.min(KIN.deep.max, b.bleed.n + 1); return; }
-  b.bleed = { key, t: BLEED.t, acc: 0, n: 1 };
+  const bt = BLEED.t + g.player.mx.bleedT;
+  if (b.bleed && b.bleed.key === key) { b.bleed.t = Math.max(b.bleed.t, bt); if (boonN(g.player, 'r_deep')) b.bleed.n = Math.min(KIN.deep.max, b.bleed.n + 1); return; }
+  b.bleed = { key, t: bt, acc: 0, n: 1 };
 }
 
 function bossBleedTick(g, b, dt) {
   const d = b.bleed;
   if (b.dead || b.mode !== 'fight') { b.bleed = null; return; }
   d.t -= dt;
-  d.acc += BLEED.dps * (d.n || 1) * dt;
+  d.acc += (BLEED.dps + g.player.mx.bleedDps) * (d.n || 1) * dt;
   if (d.acc >= 3 || (d.t <= 0 && d.acc >= 1)) {   // gebündelt, damit nicht jeder Punkt einen Treffer auslöst
     const n = Math.floor(d.acc);
     d.acc -= n;
@@ -430,6 +434,7 @@ function killEnemy(g, e, how) {
   const nAff = e.affixes ? e.affixes.length : 0;   // Champion-Affixe: +AFFIX.score je Affix
   const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * mult + AFFIX.score * nAff);
   g.kills++;
+  gainXp('kills', 1 / MASTERY.xp.kills);   // Meisterschaft
   Stats.killed(e);
   fxText(g, e.x, e.y - e.h - 36, '+' + fmtInt(pts), '#ffb35a', e.elite ? 24 : 18, 1.2);
   if (how === 'bolt') { fxText(g, e.x, e.y - e.h - 58, tr('fx.struckDown'), '#c8e0ff', 15, 1.2); Stats.add('boltKills'); }
@@ -566,7 +571,7 @@ function drillStep(g, p, w) {
 // Endschlag der Schlachtmühle (Grakhul): die Axt fährt zum Abschluss herab, wirft alles ringsum um
 function whirlFinisher(g, p) {
   const F = p.whirl.cfg.finisher, cy = p.y - 40, rad = p.whirlRadius;
-  const dmg = Math.round(F.dmg * p.mods.whirlDmg * p.outMul);
+  const dmg = Math.round((F.dmg + p.mx.finisher) * p.mods.whirlDmg * p.mx.ws * p.outMul);
   let n = 0;
   const struck = new Set();
   for (const e of g.enemies) {
@@ -582,7 +587,7 @@ function whirlFinisher(g, p) {
   // Nachbeben (Barbaren-Segen, Grakhul): der Endschlag schickt die Schockwelle des Erdrisses aus – wen er traf, den trifft sie nicht noch einmal
   if (boonN(p, 'g_after')) {
     const R = p.smashCfg.rift || heroSmash('axe').rift;
-    g.hazards.push({ kind: 'rift', x: p.x, t: 0, front: rad, reach: Math.max(rad + 60, R.reach * p.mods.smashRadius), speed: R.speed, stun: R.stun, hit: struck, dmg: p.smashDmg });
+    g.hazards.push({ kind: 'rift', x: p.x, t: 0, front: rad, reach: Math.max(rad + 60, (R.reach + p.mx.riftReach) * p.mods.smashRadius), speed: R.speed, stun: R.stun, hit: struck, dmg: p.smashDmg });
     Sfx.rift();
   }
   if (g.boss && bossWhirl(g, p, dmg)) n++;
@@ -618,11 +623,11 @@ function smashImpact(g, p) {
     if (Math.abs(dx) - e.w / 2 > rad) continue;
     hit.add(e);
     if (e === impaled) impale(g, p, e, dx >= 0 ? 1 : -1);
-    else smashHitEnemy(g, p, e, dx >= 0 ? 1 : -1, S.stun, S.kb);
+    else smashHitEnemy(g, p, e, dx >= 0 ? 1 : -1, S.stun + p.mx.smashStun, S.kb);
     n++;
   }
   // Erdriss: die Welle trifft Boss-Zonen auf ihrer ganzen Länge
-  let reach = S.rift ? Math.max(rad, S.rift.reach * p.mods.smashRadius) : rad;
+  let reach = S.rift ? Math.max(rad, (S.rift.reach + p.mx.riftReach) * p.mods.smashRadius) : rad;
   // über eine Eisfläche läuft die Schockwelle doppelt so weit: jede Eisstrecke in Reichweite zählt noch einmal
   if (S.rift && g.props.length) {
     let more = 0;
@@ -644,7 +649,7 @@ function smashImpact(g, p) {
     g.hazards = g.hazards.filter((h) => h.kind !== 'ward');   // nie zwei Kreise übereinander
     // Glutkrater (Blutsegen): der Bannkreis brennt in voller Breite und zündet Fässer (statt des gewöhnlichen Kraters)
     const master = boonN(p, 'v_ward') > 0;   // Bannmeister (Barbaren-Segen): der Kreis liegt länger und zeichnet
-    g.hazards.push({ kind: 'ward', x: p.x, t: 0, life: master ? KIN.ward.life : WARD.life, w: rad, burn: !!p.mods.magma, markT: master ? KIN.ward.every : 0 });
+    g.hazards.push({ kind: 'ward', x: p.x, t: 0, life: (master ? KIN.ward.life : WARD.life) + p.mx.wardLife, w: rad, burn: !!p.mods.magma, markT: master ? KIN.ward.every : 0 });
     Stats.add('wards');
     Sfx.ward();
   }
@@ -681,13 +686,13 @@ function smashImpact(g, p) {
 function impale(g, p, e, dir) {
   if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
   Stats.add('impales');
-  hitEnemy(g, e, p.smashDmg * DIVE.impale, 0, dir, 'smash', 0.25);
+  hitEnemy(g, e, p.smashDmg * (DIVE.impale + p.mx.impale), 0, dir, 'smash', 0.25);
   fxText(g, e.x, e.y - e.h - 40, tr('fx.impaled'), '#ff6a5a', 18, 1.1);
   fxBurst(g, e.x, e.y - e.h * 0.5, { n: 26, jx: e.w / 3, jy: e.h / 4, colors: e.T.blood, angle: -Math.PI / 2, spread: 1.6, speed: [120, 360], life: [0.35, 0.8], size: [1.5, 3.5], grav: 900 });
   Sfx.impale();
   if (e.dead && boonN(p, 'r_hunt')) p.huntReset = true;   // Hetzjagd (Barbaren-Segen): der Sturz ist sofort wieder bereit
   if (!e.dead) {
-    e.stun(DIVE.stun * (e.elite ? SMASH.eliteStun : 1));
+    e.stun((DIVE.stun + p.mx.diveStun) * (e.elite ? SMASH.eliteStun : 1));
     if (p.perk('bleed')) bleedOn(g, e);
   }
   p.gainEnergy(SMASH.energy);
@@ -745,7 +750,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     return 'ignored';
   }
 
-  amount = Math.max(1, Math.round(amount * p.mods.dmgTaken * (p.buffs.stoneskin ? 0.8 : 1)));   // Kettenpanzer, Steinhautsalbe
+  amount = Math.max(1, Math.round(amount * p.mods.dmgTaken * p.mx.taken * (p.buffs.stoneskin ? 0.8 : 1)));   // … und Meisterschaft   // Kettenpanzer, Steinhautsalbe
   // Todesursache für die Statistik: Gegnerart des Angreifers bzw. seines Geschosses / seiner Falle
   const foe = opts.src || (opts.attacker instanceof Enemy ? opts.attacker.type : null);
   if (foe) g.lastFoe = foe;
@@ -756,20 +761,20 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   let guardBroken = false;
 
   if (p.blocking && frontal && !opts.unblockable) {
-    if (p.blockTime <= PLAYER.perfectWindow + p.mods.perfectWindow) {
+    if (p.blockTime <= PLAYER.perfectWindow + p.mods.perfectWindow + p.mx.perfectWin) {
       // perfekter Block: kein Schaden, Energie, Gegner taumelt
       Sfx.perfectBlock();
       fxText(g, p.x, p.y - 110, tr('fx.perfect'), '#ffffff', 20, 0.9);
       fxSparks(g, hx, hy, p.facing, ['#ffffff', '#dfe8ff', '#a8c4ff'], 18);
       p.gainEnergy(ENERGY.perfectBlock);
       p.perfectFlash = 0.3;
-      if (p.perk('riposte')) p.riposteT = RIPOSTE.window;   // Korvan: der nächste Hieb ist eine Riposte
+      if (p.perk('riposte')) p.riposteT = RIPOSTE.window + p.mx.riposteWin;   // Korvan: der nächste Hieb ist eine Riposte
       // gibt eine Ausdauer-Ladung zurück (Ausdauerleiste blinkt grün)
       // Vergeltung (Blutsegen): mehr Wut und Ausdauer je perfektem Block
       const rep = boonN(p, 'reprisal');
       if (rep > 0) p.gainEnergy(GIFT.reprisal.energy * rep);
       if (p.stamina < STAMINA.max) {
-        p.stamina = Math.min(STAMINA.max, p.stamina + STAMINA.cost * STAMINA.perfectBack + GIFT.reprisal.stamina * rep);
+        p.stamina = Math.min(STAMINA.max, p.stamina + STAMINA.cost * (STAMINA.perfectBack + p.mx.perfectBack) + GIFT.reprisal.stamina * rep);
         p.staminaGain = 0.35;
       }
       addScore(g, 25);
@@ -790,7 +795,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       return 'perfect';
     }
     if (p.spendStamina(STAMINA.cost * p.mods.blockCost)) {
-      const chip = Math.max(1, Math.round(amount * (1 - PLAYER.blockReduce) * p.mods.blockChip));
+      const chip = Math.max(1, Math.round(amount * (1 - PLAYER.blockReduce) * Math.max(BOON_FLOOR.block, p.mods.blockChip * p.mx.blockChip)));   // Meisterschaft: nie unter die Untergrenze der Segen
       Stats.add('blocks');
       Stats.hurt(Math.min(chip, p.hp));   // nur echter Lebensverlust zählt
       p.hp -= chip;
@@ -834,7 +839,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   // (nicht gegen einen Lanzenangriff: opts.interrupt unterbricht jeden Hieb)
   const iron = !opts.interrupt && !!pa && pa.type === 'slash' && pa.t < pa.cfg.windup + pa.cfg.active && p.perk('ironWill');
   const wall = iron && boonN(p, 'g_wall') > 0;   // Unaufhaltsam (Barbaren-Segen, Grakhul): dämpft stärker und gibt Wut
-  if (iron) amount = Math.max(1, Math.round(amount * (wall ? KIN.wall.mul : IRONWILL.mul)));
+  if (iron) amount = Math.max(1, Math.round(amount * (wall ? KIN.wall.mul : IRONWILL.mul) * p.mx.ironMul));
   if (wall) p.gainEnergy(KIN.wall.energy);
   // eingefroren (Frost): der Treffer sprengt das Eis und trifft härter
   if (p.frost && p.frost.frozenT > 0) {

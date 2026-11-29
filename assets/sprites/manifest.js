@@ -16,22 +16,22 @@ const SPRITE_MANIFEST = {
   player: {
     sheet: 'player.png', cell: [80, 72], foot: [34, 67], cols: 8,
     frames: ['idle0', 'idle1', 'jumpUp', 'fall', 'crouch', 'slashWind', 'slashHit', 'slashFollow', 'kickWind', 'kickHit', 'block', 'hurt', 'dieFall', 'dieLie', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'whirl0', 'whirl1', 'whirl2', 'whirl3', 'roll0', 'roll1', 'roll2', 'roll3'],
-    variants: { glow: 'player-glow.png' },
+    variants: { glow: 'player-glow.png', marked: 'player-marked.png', markedGlow: 'player-marked-glow.png' },
   },
   axeman: {
     sheet: 'axeman.png', cell: [80, 72], foot: [34, 68], cols: 8,
     frames: ['idle0', 'idle1', 'jumpUp', 'fall', 'crouch', 'slashWind', 'slashHit', 'slashFollow', 'kickWind', 'kickHit', 'block', 'hurt', 'dieFall', 'dieLie', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'whirl0', 'whirl1', 'whirl2', 'whirl3', 'roll0', 'roll1', 'roll2', 'roll3'],
-    variants: { glow: 'axeman-glow.png' },
+    variants: { glow: 'axeman-glow.png', marked: 'axeman-marked.png', markedGlow: 'axeman-marked-glow.png' },
   },
   hexer: {
     sheet: 'hexer.png', cell: [112, 96], foot: [50, 81], cols: 8,
     frames: ['idle0', 'idle1', 'jumpUp', 'fall', 'crouch', 'slashWind', 'slashHit', 'slashFollow', 'kickWind', 'kickHit', 'block', 'hurt', 'dieFall', 'dieLie', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'whirl0', 'whirl1', 'whirl2', 'whirl3', 'roll0', 'roll1', 'roll2', 'roll3'],
-    variants: { glow: 'hexer-glow.png' },
+    variants: { glow: 'hexer-glow.png', marked: 'hexer-marked.png', markedGlow: 'hexer-marked-glow.png' },
   },
   clawer: {
     sheet: 'clawer.png', cell: [72, 72], foot: [33, 64], cols: 8,
     frames: ['idle0', 'idle1', 'jumpUp', 'fall', 'crouch', 'slashWind', 'slashHit', 'slashFollow', 'kickWind', 'kickHit', 'block', 'hurt', 'dieFall', 'dieLie', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'whirl0', 'whirl1', 'whirl2', 'whirl3', 'roll0', 'roll1', 'roll2', 'roll3'],
-    variants: { glow: 'clawer-glow.png' },
+    variants: { glow: 'clawer-glow.png', marked: 'clawer-marked.png', markedGlow: 'clawer-marked-glow.png' },
   },
   ghoul: {
     sheet: 'ghoul.png', cell: [48, 40], foot: [16, 37], cols: 8,

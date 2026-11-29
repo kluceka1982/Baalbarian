@@ -39,7 +39,8 @@ function addShake(g, m) { g.shake = Math.max(g.shake, m); Pad.rumble(m); }   // 
 
 /* ---------- Spieler: der Barbar ---------- */
 class Player {
-  constructor() { this.hero = 'sword'; this.reset(); }
+  // mx = Meister-Werte des Barbaren (js/mastery.js): bleiben über reset() hinweg, resetRun legt sie fest
+  constructor() { this.hero = 'sword'; this.mx = { ...MX_NEUTRAL }; this.reset(); }
 
   // gewählter Barbar (HEROES in js/config.js) – bleibt über reset() hinweg erhalten
   get def() { return HEROES[heroId(this.hero)]; }
@@ -183,26 +184,28 @@ class Player {
   get smashCfg() { return heroSmash(this.hero); }
   perk(id) { return heroPerk(this.hero, id); }
   // Treffer des Wirbels: Grundzahl des Barbaren, Sturmwirbel +1
-  get whirlHits() { return this.whirlCfg.hits + (this.mods.whirlHits - WHIRL.hits); }
+  get whirlHits() { return this.whirlCfg.hits + (this.mods.whirlHits - WHIRL.hits) + this.mx.whirlHits; }
   // Reichweite des Wirbels samt Sturmwirbel und Wirbelkette
-  get whirlRadius() { return this.whirlCfg.radius * this.mods.whirlRadius; }
+  get whirlRadius() { return this.whirlCfg.radius * this.mods.whirlRadius * this.mx.whirlRadius; }
   // Abklingzeit des Erdspalters samt Erdgrollen (Blutsegen)
-  get smashCdMax() { return Math.max(SMASH.cdMin, this.smashCfg.cd - this.mods.smashCdCut); }
+  get smashCdMax() { return Math.max(SMASH.cdMin, this.smashCfg.cd - this.mods.smashCdCut - this.mx.smashCd); }
   // Faktor auf allen ausgeteilten Schaden: Höllenstahl, Blutpakt, Kriegsbemalung
   // Letztes Gefecht (Blutsegen): angeschlagen trifft alles härter
   get lastStand() { return boonN(this, 'laststand') > 0 && !this.dead && this.hp < this.maxHp * GIFT.laststand.hp; }
-  get outMul() { return this.mods.allDmg * (this.buffs.warpaint ? 1.25 : 1) * (this.lastStand ? 1 + GIFT.laststand.mul * boonN(this, 'laststand') : 1); }
-  get whirlDmg() { return Math.round(this.whirlCfg.dmg * this.mods.whirlDmg * this.outMul); }
-  get smashDmg() { return Math.round(this.smashCfg.dmg * this.mods.smashDmg * this.outMul); }
+  get outMul() { return this.mods.allDmg * this.mx.dmg * (this.buffs.warpaint ? 1.25 : 1) * (this.lastStand ? 1 + GIFT.laststand.mul * boonN(this, 'laststand') : 1); }
+  get whirlDmg() { return Math.round(this.whirlCfg.dmg * this.mods.whirlDmg * this.mx.ws * this.outMul); }
+  get smashDmg() { return Math.round(this.smashCfg.dmg * this.mods.smashDmg * this.mx.ws * this.outMul); }
   // Raserei (Rhazka): Stufe 0..RAGE.max/RAGE.step nach der Kombo, Faktor aufs Tempo von Hieb, Tritt und Lauf
-  rageStage(g) { return this.perk('rage') && g ? Math.min(Math.round((boonN(this, 'r_hunt') ? KIN.hunt.rage : RAGE.max) / RAGE.step), Math.floor((comboMult(g) - 1) / 0.5)) : 0; }   // Hetzjagd hebt die Obergrenze
-  rageK(g) { return 1 + this.rageStage(g) * RAGE.step; }
+  // Hetzjagd hebt die Obergrenze; Meisterschaft: höhere Obergrenze (mehr Stufen) und mehr je Stufe
+  rageStage(g) { return this.perk('rage') && g ? Math.min(Math.round(((boonN(this, 'r_hunt') ? KIN.hunt.rage : RAGE.max) + this.mx.rageMax) / RAGE.step), Math.floor((comboMult(g) - 1) / 0.5)) : 0; }
+  get rageStep() { return RAGE.step + this.mx.rageStep; }
+  rageK(g) { return 1 + this.rageStage(g) * this.rageStep; }
   // unverwundbar mitten in der Rolle
   get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd; }
 
   gainEnergy(n) {
     if (this.whirl || this.dead) return;   // Wirbel lädt sich nicht selbst wieder auf
-    this.energy = Math.min(ENERGY.max, this.energy + n * this.mods.energyGain);
+    this.energy = Math.min(ENERGY.max, this.energy + n * this.mods.energyGain * this.mx.energy);
   }
 
   // Ausdauer abziehen; reicht sie nicht, blinkt die Leiste und es passiert nichts
@@ -261,7 +264,7 @@ class Player {
     if (g && this.perk('rage')) {
       const lv = this.rageStage(g);
       if (lv > this.rageLv && !this.dead) {
-        fxText(g, this.x, this.y - 118, tr('fx.rage', { n: fmtInt(Math.round(lv * RAGE.step * 100)) }), '#ff6a5a', 14, 0.9);
+        fxText(g, this.x, this.y - 118, tr('fx.rage', { n: fmtInt(Math.round(lv * this.rageStep * 100)) }), '#ff6a5a', 14, 0.9);
         fxBurst(g, this.x, this.y - 50, { n: 12, jx: 12, jy: 24, colors: ['#ff4a3a', '#ff9a6a', '#a8d8ff'], angle: -Math.PI / 2, spread: 1.4, speed: [40, 140], life: [0.25, 0.5], size: [1, 2], grav: -40, add: true, ground: false });
         Sfx.rage(lv);
       }
@@ -292,7 +295,7 @@ class Player {
     else this.hpLag = this.hp;
     // regeneriert ständig – nur während der Rolle nicht, damit volle Ausdauer genau 4 Rollen am Stück trägt
     // in der Luft kein Nachladen (Dauerspringen kostet), im Bosskampf schon
-    if (!this.dead && !this.dodge && (this.onGround || (g && g.boss))) this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.regen * this.mods.staminaRegen * frostRegen(this) * dt);
+    if (!this.dead && !this.dodge && (this.onGround || (g && g.boss))) this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.regen * this.mods.staminaRegen * this.mx.stamina * frostRegen(this) * dt);
     if (this.staminaLag > this.stamina) this.staminaLag = Math.max(this.stamina, this.staminaLag - 60 * dt);
     else this.staminaLag = this.stamina;
 
@@ -382,7 +385,7 @@ class Player {
       move = Math.abs(d) > 6 ? Math.sign(d) : 0;
     }
     if (!this.dodge && !this.smash) {
-      let speed = PLAYER.speed * this.mods.speed * (this.slowT > 0 ? SLOW.factor : 1) * (this.mireT > 0 ? this.mireK : 1) * this.rageK(g);
+      let speed = PLAYER.speed * this.mods.speed * this.mx.speed * (this.slowT > 0 ? SLOW.factor : 1) * (this.mireT > 0 ? this.mireK : 1) * this.rageK(g);
       if (this.attack) speed = 0;
       else if (this.whirl) speed *= this.whirl.cfg.move;   // Klingensturm: volles Tempo, Schlachtmühle: steht
       else if (this.blocking) speed *= PLAYER.blockSpeed;
@@ -496,7 +499,9 @@ class Player {
   // Werte des Angriffs samt Blutsegen (Schaden, Rückstoß, Schlächterrausch je Kombo-Stufe)
   // Korvan: Riposte nach dem perfekten Block, Ausfallstich am Ende der Klingenkette
   startAttack(type, g) {
-    const m = this.mods, base = heroAttack(this.hero, type);
+    const m = this.mods, mx = this.mx, raw = heroAttack(this.hero, type);
+    // Meisterschaft: Grundschaden, Reichweite und Ausholen des Hiebs
+    const base = type === 'slash' ? { ...raw, dmg: raw.dmg + mx.slash, reach: raw.reach + mx.reach, windup: raw.windup * mx.windup } : raw;
     const frenzy = 1 + m.frenzy * ((comboMult(g) - 1) / 0.5);
     // Fallwucht: Hieb und Tritt in der Luft · Schwung: der erste Hieb nach der Rolle (Blutsegen, GIFT)
     const swing = type === 'slash' && this.momentumT > 0 && boonN(this, 'momentum') > 0;
@@ -515,12 +520,12 @@ class Player {
     if (type === 'slash' && this.riposteT > 0 && this.perk('riposte')) {
       a.riposte = true;
       this.riposteT = 0;
-      cfg.dmg = Math.round(cfg.dmg * RIPOSTE.mul);
+      cfg.dmg = Math.round(cfg.dmg * RIPOSTE.mul * mx.riposteMul);
       Stats.add('ripostes');
     } else if (type === 'slash' && this.perk('chain') && this.chainN >= CHAIN.n - 1 && this.chainT > 0) {
       a.lunge = true;
-      cfg.dmg = Math.round(cfg.dmg * CHAIN.mul);
-      cfg.reach += CHAIN.reach;
+      cfg.dmg = Math.round(cfg.dmg * CHAIN.mul * mx.chainMul);
+      cfg.reach += CHAIN.reach + mx.chainReach;
       cfg.kb *= CHAIN.kb;
       Stats.add('lunges');
     }
@@ -555,8 +560,10 @@ class Player {
       if (a.type === 'slash' && this.perk('chain')) {
         // Fechtmeister (Barbaren-Segen): nach der treffenden Riposte ist der nächste Hieb sofort der Ausfallstich
         if (a.landed && a.riposte && boonN(this, 'k_flow')) { this.chainN = CHAIN.n - 1; this.chainT = KIN.flow.gap; }
-        else if (a.landed && !a.lunge) { this.chainN++; this.chainT = CHAIN.gap; } else this.chainN = 0;
+        else if (a.landed && !a.lunge) { this.chainN++; this.chainT = CHAIN.gap + this.mx.chainGap; } else this.chainN = 0;
       }
+      // Meisterschaft (Korvan, Grad 85): die treffende Riposte gibt Wut
+      if (a.landed && a.riposte && this.mx.riposteEnergy > 0) this.gainEnergy(this.mx.riposteEnergy);
     }
   }
 
@@ -659,7 +666,7 @@ class Player {
     this.whirl = { t: 0, idx: 0, kills: 0, cfg: this.whirlCfg, n: this.whirlHits, fin: false };
     // Reißwirbel (Rhazka): Richtung und Tempo stehen beim Start fest; hitN = Treffer je Gegner (höchstens DRILL.perFoe)
     if (this.whirl.cfg.drill) {
-      Object.assign(this.whirl, { dir: this.facing, speed: DRILL.dist * this.mods.whirlRadius / this.whirl.cfg.duration, hitN: new Map(), stop: false, x0: this.x });
+      Object.assign(this.whirl, { dir: this.facing, speed: (DRILL.dist + this.mx.drillDist) * this.mods.whirlRadius / this.whirl.cfg.duration, hitN: new Map(), stop: false, x0: this.x });
       Stats.add('drills');
     }
     this.chainN = 0;

@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.20**
+Aktuelle Version: **v0.8.0**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -22,14 +22,14 @@ Zuerst bittet ein kurzer Bildschirm („Entfache die Glut“) um einen Klick ode
 
 - **Statistik** („Buch der Gefallenen“): erscheint im Hauptmenü, sobald dein erster Lauf geendet hat – durch Tod, Aufgeben oder den Sieg über Baal. Sie zählt über alle Läufe hinweg, in acht Reitern: **Chronik** (Läufe, Tode, Siege, Spielzeit, Rekorde wie Bestpunkte, höchste Welle, beste Combo, schnellster Sieg über Baal; dazu die Zerbrochenen Reiche: wie viele der elf mittleren Reiche du je betreten hast, gefolgte Trugportale, neu gewürfelte Portale), **Kampf** (Gegner, Champions, Kopfgelder, Wellen, Schaden ausgeteilt und eingesteckt, wuchtigster Treffer, Hiebe, Tritte, Blocks, Ausweichrollen, zertretene Deckungen, Wirbel, Erdspalter; unter „Kniffe der Herren“ im Sarg gesperrte Seelen, zerquetschte Ratten und gewonnene Ballwechsel), **Bestiarium** (alle 52 Gegnerarten nach Reich auf drei Seiten: je Art erschlagen, davon Champions und wie oft sie dich getötet hat – nie begegnete Gegner bleiben „???“; unter „Baals Traum“ steht der Schattenbarbar), **Schicksal** (Tode je Reich, häufigster Todesort, ärgster Feind, häufigster Pfad durch die drei mittleren Reiche, überstandene Omen je Art), **Bosse** (alle 13 auf drei Seiten: je Boss Kämpfe, Siege, Siegquote, Bestzeit und Niederlagen, dazu die Siege über Baal je Stufe – nie bekämpfte Bosse zeigen nur ein verpixeltes Schattenbild), **Barbaren** (Läufe, Siege, Erschlagene, Bestpunkte, Spielzeit und liebstes Reich – das mit den meisten Bossiegen – je Barbar), **NG+** (die Regeln der Aschenacht und von Baals Traum: Aschegänger aufgestanden und Aschehäufchen gelöscht, vom Blitz Erschlagene, überstandene Zangenschläge, Pulshiebe, besiegte Schattenbarbaren, genommene verdorbene Segen) und **Beute** (Gold, Waren, Blutsegen, Knochenwürfel, Tränke, Phönixfedern). Reiter mit **←/→**, Tab, Mausrad oder Klick, Seiten mit **↑/↓** oder Klick auf ◀ ▶, **Esc** führt zurück. Wie in der Ruhmeshalle exportiert **E** Ruhmeshalle und Statistik als `.json`-Datei, **I** importiert eine solche Datei. Testläufe (`?wave=…`, `?boss=…` usw.) zählen nicht. Wer schon vor der Statistik gespielt hat, findet sie sofort; die Rekorde stammen dann aus der Ruhmeshalle, die Summen zählen ab dem Update.
 - **Chronik der Versionen:** Ein Klick auf die Versions-Plakette am Titel-Logo (oder **N**, am Controller **Ansicht / Create**) öffnet ein Fenster mit der Versionsgeschichte – nach Updates gruppiert, jedes mit einem Einleitungssatz, jede Version mit drei bis fünf Stichpunkten. Blättern mit **↑/↓** oder dem Mausrad, **←/→** springt von Update zu Update (Controller: Steuerkreuz oder **LB/RB**), **Bild↑/Bild↓** blättert seitenweise, **Pos1/Ende** führt an Anfang und Ende. **Esc**, **Enter**, Rechtsklick oder erneut **N** führt zurück.
-- **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Vollbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause. Nur aus dem Hauptmenü: **Fortschritt zurücksetzen …** – Sicherung exportieren, Statistik löschen, Ruhmeshalle leeren oder gesamten Fortschritt löschen (samt NG+-Stufen, wahrem Ende und Runenstein); jede Löschung fragt nach, Einstellungen bleiben.
+- **Optionen:** Lautstärke für Musik und Effekte (10-%-Schritte, mit **←/→**, per Klick auf die Leiste oder durch Ziehen), Ton an/aus, Sprache, Röhrenbild, Vollbild, Steuerungsart und **Tastenbelegung …**. Alles wird im Browser gespeichert. Erreichbar aus dem Hauptmenü und aus der Pause. Nur aus dem Hauptmenü: **Fortschritt zurücksetzen …** – Sicherung exportieren, Statistik löschen, Ruhmeshalle leeren, Meisterschaft zurücksetzen oder gesamten Fortschritt löschen (samt Meisterschaft, NG+-Stufen, wahrem Ende und Runenstein); jede Löschung fragt nach, Einstellungen bleiben.
 - **Pause** (**P** / **Esc**, P umbelegbar): Weiterkämpfen · Status · Steuerung · Optionen · Lauf aufgeben. *Lauf aufgeben* fragt nach; der Lauf endet dann wie ein Tod, die Punkte zählen für die Ruhmeshalle. Nach einem Boss (solange Händler und Tor in der Arena stehen) kommt **Speichern & Beenden** hinzu – mit Rückfrage, danach geht es ins Hauptmenü.
 - **Game Over:** nach der Namenseingabe Erneut kämpfen · Barbar wechseln · Ruhmeshalle · Hauptmenü. Trägt der Lauf einen [Runenstein](#runenstein), steht **Vom Runenstein weiterkämpfen** davor. Stirbst du in einer freigeschalteten NG+-Stufe, heißt der erste Eintrag „In New Game+1 erneut kämpfen“ (bzw. +2) und beginnt dort mit deinem Erbe.
 - **Sieg** (nach Baal und dem Abspann): Namenseingabe, Ruhmeshalle, dann New Game+ beginnen · Ruhmeshalle · Hauptmenü. Wer ins Hauptmenü geht, beendet den Lauf; die erreichte NG+-Stufe bleibt aber als Startpunkt freigeschaltet (siehe [Spielende & New Game+](#spielende--new-game)).
 
 ## Barbaren
 
-Über **Kampf beginnen** wählst du deinen Barbaren: **←/→** (im Mausmodus auch das Mausrad) oder **1–4** wählt, **Enter** oder die Hieb-Taste bestätigt, **Esc** führt zurück. Die Wahl wird gespeichert und ist beim nächsten Mal vorausgewählt.
+Über **Kampf beginnen** wählst du deinen Barbaren: **←/→** (im Mausmodus auch das Mausrad) oder **1–4** wählt, **Enter** oder die Hieb-Taste bestätigt, **Esc** führt zurück. Die Wahl wird gespeichert und ist beim nächsten Mal vorausgewählt. Jede Karte zeigt oben rechts den [Meistergrad](#meisterschaft) des Barbaren; **↑/↓** wechselt beim gewählten Barbaren die Palette (Normal oder, ab Grad 100, Gezeichnet).
 
 Kommst du aus dem Hauptmenü, folgt ein kurzes **Storybild**: Baal auf seinem Thron im Höllengemäuer, darunter erzählen fünf Zeilen, wie der rote Mond die Horden der Nacht weckt – und wer sich ihnen entgegenstellt. **Enter**, die Hieb-Taste oder ein Klick schreibt die Zeile fertig bzw. blättert weiter, **Esc** überspringt; sonst läuft es von selbst. Danach zeigt die Steuerung die Tasten, und der Kampf beginnt. Bei „Erneut kämpfen“, „Barbar wechseln“, einem Start in NG+ und New Game+ entfällt das Storybild.
 
@@ -44,6 +44,35 @@ Hast du schon einmal New Game+ erreicht, folgt auf die Barbarenwahl die **Stufen
 | Erdspalter | **Sturzklinge:** kleinerer Kreis (100), 1,2 s betäubt, schon nach **5 s** wieder bereit | **Erdriss:** Aufprall wie gewohnt, dann läuft eine **Schockwelle** 240 px nach beiden Seiten über den Boden (betäubt 1 s, springende Gegner entgehen ihr); Abklingzeit **10 s** | **Blutbann:** 10 Schaden und nur 0,8 s betäubt, dafür ein Mal und ein **Bannkreis**, der 3 s liegen bleibt: Gegner darin laufen mit 40 % Tempo (Kopfgeld-Ziele mit 70 %, auch auf Treibsand nie langsamer), holen halb so schnell aus, springen nicht (kein Satz, kein Übersprung, kein Ausweichsprung) und tauchen nicht ab; Aschehäufchen darin verlöschen, der Ghul frisst dort nicht. Mit **Glutkrater** brennt der ganze Kreis (8 Schaden/s) und zündet Fässer | **Raubvogelsturz:** Sie stürzt **schräg** auf einen Landepunkt 120 px voraus (ein Fadenkreuz am Boden zeigt ihn). Wer dort steht, wird **aufgespießt**: dreifacher Schaden, 2,2 s betäubt, blutet. Der Rest im kleineren Ring (90) ist 1 s betäubt; eine Säule im Ring fällt in Sturzrichtung |
 
 Tritt, Block, Ausweichrolle, Doppelsprung, Segen und Händlerwaren sind für alle gleich (Sturmwirbel gibt jedem Wirbel einen Treffer mehr). Damit der Wirbel trotz der langsameren Axt gleich schnell bereit ist, bringt jeder Axttreffer etwas mehr Energie. Beim Wirbel und beim Erdspalter stößt der Barbar einen **Kampfschrei** aus – Grakhul mit tieferer, Vesh’kar mit der tiefsten, Rhazka mit einer hohen, fauchenden Stimme.
+
+## Meisterschaft
+
+Jeder Barbar wächst über alle Läufe hinweg: Er sammelt in jedem Lauf **Erfahrung (EP)** – auch wenn er früh fällt – und steigt bis **Grad 100** auf. Jeder Barbar hat seinen eigenen Grad. Jeder Aufstieg bringt eine **Narbe**; so wird jeder Barbar langsam stärker, und auch ein gescheiterter Lauf bringt ihn voran.
+
+- **Erfahrung:** 10 EP je überstandener Welle, 30 + 10 × Platz im Durchgang je Boss (40 … 80), 25 EP für ein Reich, das dieser Barbar zum ersten Mal betritt, 100 EP für Baals Sturz und 1 EP je 5 Erschlagene. Hart zählt ×1,5, Albtraum ×2. Testläufe (`?wave=…`, `?mastery=…`, Dev-Cheats …) zählen nicht.
+- **Kurve:** Grad n → n + 1 kostet 60 + 12 × (n − 1) EP – vorn schnell (Grad 5 nach 312 EP, Grad 10 nach 972), hinten lang (Grad 50 nach 17.052, Grad 100 nach 64.152 EP).
+- **Abrechnung am Laufende** (Tod, Aufgeben, Sieg, Speichern & Beenden): Rechts unten auf dem Game-Over-Bildschirm (beim Sieg neben den Punkten) stehen die EP je Quelle, der Grad-Balken füllt sich, jeder Aufstieg klingt wie ein Amboss mit Glocke, darunter die neuen Narben. Gezählt wird je Lauf nur der Zuwachs: Wer vom Runenstein weiterkämpft oder in New Game+ weiterspielt, bekommt nichts doppelt.
+- **Der Grad gilt ab dem nächsten Lauf:** Zu Laufbeginn wird er eingefroren; Narben, die man im Lauf verdient, wirken erst im nächsten. Ein Runenstein behält den Grad, mit dem der Lauf begann.
+
+| Narben | auf Grad | Wirkung |
+|---|---|---|
+| **Grundnarben** | jedem Grad, der nicht durch 5 teilbar ist (dazu die letzte auf Grad 100) | reihum Leben → Schaden → Ausdauer-Erholung → Rollenwert, je 20-mal, nach Rolle gewichtet (Tabelle unten) |
+| **Barbaren-Narben** | 5, 15 … 95 | schärfen Eigenheiten, Wirbel und Erdspalter (z. B. Korvans Riposte ×2,25, Grakhuls Endschlag 40, Vesh’kars Fluchbruch 35, Rhazkas Blutung 5/s) |
+| **Startvorteile** | 10, 20 … 100 | Grad 10: +1 Heiltrank · 20: 50 Gold · 30: ein Knochenwürfel · 40: **Erste Weihe** (eine Segenswahl vor Welle 1) · 50: eine Phönixfeder · 60: +1 Heiltrank · 70: Startgold 150 · 80: ein zweiter Würfel · 90: alle Händlerpreise −10 % · 100: die Erste Weihe wird selten (mit Barbaren-Segen) |
+
+| Grad 100 | Korvan | Grakhul | Vesh’kar | Rhazka |
+|---|---|---|---|---|
+| Leben (Grad 1: 100) | 140 | 160 | 140 | 120 |
+| Schaden | +25 % | +20 % | +15 % (Wirbel und Erdspalter ×1,61) | +20 % |
+| Ausdauer-Erholung (20/s) | 26/s | 24/s | 26/s | 28/s |
+| Rollenwert | Energiegewinn +30 % | erlittener Schaden −10 % | Wirbel und Erdspalter +40 % | Lauftempo +15 % |
+
+Narben gelten in jeder Stufe und lassen sich nicht ablegen; Gegner wachsen nicht mit. Sie stapeln mit den Blutsegen (Zuschläge addieren sich, Faktoren multiplizieren sich), die Untergrenzen der Segen bleiben. Startvorteile kommen auch zum NG+-Erbe hinzu, gedeckelt wie im Laden.
+
+- **Gezeichnet:** Wer Grad 100 erreicht, ist **Gezeichnet** und bekommt eine eigene Palette – Korvan mit goldgefasster Klinge und blutrotem Umhang, Grakhul in schwarzem Fell mit glimmender Axt, Vesh’kar in blutroter Kutte mit goldenen Runen, Rhazka mit blutroten Klauen und Kriegsbemalung. Sie wird automatisch angelegt und lässt sich in der Barbarenwahl mit **↑/↓** (oder Klick auf die Farbtupfer) wieder abwählen; auch der Schattenbarbar trägt sie. Danach gibt es je 1.500 EP einen **Ruhmesstern** (★).
+- **Anzeige:** Die Zahl in der Wappenspitze ist der Grad, der Wappenrahmen wechselt von Eisen (1–24) über Bronze, Silber und Gold bis zum glimmenden Gold (100). In der Barbarenwahl steht oben rechts auf jeder Karte der Grad mit EP-Balken, darunter für den gewählten Barbaren die nächste Narbe. Im Status (Pause) zeigt der Reiter **Meisterschaft** Grad, Grundnarben mit Gesamtwirkung, Barbaren-Narben und Startvorteile; die Werte im Reiter „Werte“ enthalten die Narben schon. Ab Grad 50 weist die Stufenwahl auf Hart hin. Die Ruhmeshalle zeigt den Grad unter dem Barbaren-Symbol.
+- **Zurücksetzen und Export:** Optionen → Fortschritt zurücksetzen → **Meisterschaft zurücksetzen** (alle Barbaren auf Grad 1, die Palette fällt auf Normal). Die Exportdatei (`version: 4`) trägt die Meisterschaft mit; beim Import gilt je Barbar der höhere Stand.
+- **Test:** `?mastery=40` spielt alle Barbaren auf diesem Grad (1–100), speichert nichts und zählt als Testlauf.
 
 ## Steuerung
 
@@ -596,7 +625,7 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 - **1 Bildpixel = 1 Spielpixel.** Alle Figuren schauen nach **rechts**; nach links spiegelt das Spiel selbst.
 - **Fußpunkt:** In jeder Zelle steht die Figur an derselben Stelle auf dem Boden. Zellgröße (`cell`), Fußpunkt (`foot`), Bilder pro Zeile (`cols`) und die Reihenfolge der Bilder (`frames`) stehen in `assets/sprites/manifest.js`.
 - **Vorlagen:** `assets/sprites/guides/*-guide.png` zeigen jeden Bogen vergrößert mit Bildnamen, Bodenlinie und rot markiertem Fußpunkt.
-- **Farbvarianten** sind eigene Bögen im selben Raster: `player-glow.png`, `axeman-glow.png`, `hexer-glow.png` und `clawer-glow.png` (glühende Klinge, Axt, lodernder Blutkristall bzw. eisblaue Klauen bei voller Energie), `*-elite.png` (Champions), `*-rage.png` und `*-elite-rage.png` (unblockbarer Hieb der Schwergewichte). Sie sind optional – fehlt eine, nimmt das Spiel den normalen Bogen.
+- **Farbvarianten** sind eigene Bögen im selben Raster: `player-glow.png`, `axeman-glow.png`, `hexer-glow.png` und `clawer-glow.png` (glühende Klinge, Axt, lodernder Blutkristall bzw. eisblaue Klauen bei voller Energie), `*-marked.png` und `*-marked-glow.png` (Palette „Gezeichnet“ der vier Barbaren, Meisterschaft), `*-elite.png` (Champions), `*-rage.png` und `*-elite-rage.png` (unblockbarer Hieb der Schwergewichte). Sie sind optional – fehlt eine, nimmt das Spiel den normalen Bogen.
 - **Neu erzeugen:** `tools/sprite-export.html` im Browser öffnen; die Seite erzeugt alle Bögen, Vorlagen und `manifest.js` aus dem Generator (`tools/sprite-generator.js`) und bietet sie zum Herunterladen an. Achtung: Das überschreibt eigene Änderungen – vorher sichern.
 - **Programm-Icon:** `assets/icon/baalbarian.ico` (Hörnerhelm mit glühenden Augen, Pixel-Art, 16–256 px) dient als Favicon und als Symbol für eine Desktop-Verknüpfung. `node tools/icon-generator.js` erzeugt es neu (samt `baalbarian-256.png` und `favicon-32.png`).
 
@@ -614,6 +643,16 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.8.0 – Scars of Mastery
+
+Jeder Lauf zählt: Die Barbaren wachsen über alle Läufe hinweg (siehe [Meisterschaft](#meisterschaft)).
+- **Meisterschaft:** Erfahrung je Barbar aus Wellen, Bossen, neuen Reichen, Baals Sturz und Erschlagenen (Hart ×1,5, Albtraum ×2), Grad 1–100 mit der Kurve 60 + 12 × (n − 1). Abgerechnet wird am Laufende als Hochwassermarke je Lauf (Runenstein und New Game+ zählen nichts doppelt); der Grad wird zu Laufbeginn eingefroren.
+- **Narben:** 80 Grundnarben (Leben, Schaden, Ausdauer-Erholung, Rollenwert – nach Rolle gewichtet, Leben auf Grad 100: 140/160/140/120), je Barbar zehn Barbaren-Narben an Eigenheiten, Wirbel und Erdspalter, zehn Startvorteile (Tränke, Gold, Würfel, Phönixfeder, Händlerrabatt, Erste Weihe vor Welle 1, ab Grad 100 selten).
+- **Gezeichnet:** auf Grad 100 eine eigene Palette je Barbar (8 neue Bögen `*-marked.png` / `*-marked-glow.png` aus dem Sprite-Generator), wählbar mit ↑/↓ in der Barbarenwahl und gespeichert unter `baalbarian.palette`; der Schattenbarbar trägt sie mit. Danach Ruhmessterne je 1.500 EP.
+- **Anzeige:** Grad in der Wappenspitze, Wappenrahmen Eisen/Bronze/Silber/Gold; Grad und EP-Balken in der Barbarenwahl; Abrechnung auf Game Over und Sieg; Status-Reiter **Meisterschaft**, der Werte-Reiter rechnet die Narben ein; Hinweis auf Hart ab Grad 50; Grad in der Ruhmeshalle.
+- **Speicher:** `baalbarian.mastery`; „Meisterschaft zurücksetzen“ im Zurücksetzen-Menü, „Alles löschen“ nimmt sie mit; Exportformat `version: 4` mit Meisterschaft. Testparameter `?mastery=N`.
+- Banderole „SCARS OF MASTERY UPDATE“, neue Gruppe in der Chronik der Versionen.
 
 ### v0.7.20 – Rites of Blood: Klarheit der Gaben
 
@@ -1149,7 +1188,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.20**
+Current version: **v0.8.0**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1165,14 +1204,14 @@ First a short screen (“Kindle the embers”) asks for a click or key press –
 
 - **Statistics** (“Book of the Fallen”): appears in the main menu once your first run has ended – by death, by yielding or by defeating Baal. It counts across all runs, in eight tabs: **Chronicle** (runs, deaths, victories, time played, records such as best score, highest wave, best combo, swiftest victory over Baal; plus the Shattered Realms: how many of the eleven middle realms you have ever entered, false gates followed, gates recast), **Battle** (foes, champions, bounties, waves, damage dealt and taken, mightiest blow, strikes, kicks, blocks, evasions, guards kicked apart, whirlwinds, Earthsplitters; under “The Lords’ Undoing” souls sealed in the coffin, rats crushed and rallies won), **Bestiary** (all 52 kinds of foe by realm across three pages: slain, champions among them and how often it slew you – foes you never met stay “???”; the Shadow Barbarian is listed under “Baal's Dream”), **Fate** (deaths per realm, deadliest ground, your nemesis, your most travelled path through the three middle realms, dark omens endured by kind), **Bosses** (all 13 across three pages: fights, victories, win rate, best time and defeats per boss, plus your victories over Baal per tier – bosses you never fought show only a pixelated shadow), **Barbarians** (runs, victories, foes slain, best score, time played and favourite realm – the one with the most boss kills – per barbarian), **NG+** (the rules of the Night of Ash and of Baal's Dream: ash walkers risen and ash heaps doused, foes struck down by lightning, pincer strikes survived, pulse strikes, Shadow Barbarians slain, tainted boons taken) and **Spoils** (gold, wares, blood boons, bone dice, potions, phoenix feathers). Switch tabs with **←/→**, Tab, the mouse wheel or a click, pages with **↑/↓** or a click on ◀ ▶; **Esc** goes back. Just like in the Hall of Legends, **E** exports the Hall of Legends and your statistics as a `.json` file and **I** imports such a file. Test runs (`?wave=…`, `?boss=…` etc.) never count. If you played before the statistics existed, you will find them right away; records are then taken from the Hall of Legends, totals count from the update on.
 - **Chronicle of Ages:** click the version badge on the title logo (or press **N**, **View / Create** on a controller) to open a window with the version history – grouped by update, each with an opening line, every version with three to five key points. Scroll with **↑/↓** or the mouse wheel, **←/→** leaps from update to update (controller: d-pad or **LB/RB**), **PgUp/PgDn** turns a page, **Home/End** jumps to the start or the end. **Esc**, **Enter**, right-click or **N** again leads back.
-- **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, fullscreen, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused. From the main menu only: **Reset progress …** – export a backup, erase the statistics, clear the Hall of Legends or erase all progress (NG+ tiers, true ending and runestone included); every erasure asks first, settings remain.
+- **Options:** separate music and effects volume (10% steps, with **←/→**, by clicking the bar or by dragging), sound on/off, language, CRT filter, fullscreen, input mode and **Key bindings …**. Everything is saved in your browser. Available from the main menu and while paused. From the main menu only: **Reset progress …** – export a backup, erase the statistics, clear the Hall of Legends, reset mastery or erase all progress (mastery, NG+ tiers, true ending and runestone included); every erasure asks first, settings remain.
 - **Pause** (**P** / **Esc**, P rebindable): Fight on · Status · Controls · Options · Yield the run. *Yield the run* asks first; the run then ends as if you had fallen, and your score still counts for the Hall of Legends. After a boss (while the merchant and the gate stand in the arena) **Save & quit** joins the list – it asks first, then takes you to the main menu.
 - **Game over:** after entering your name: Fight again · Change barbarian · Hall of Legends · Main menu. If the run bears a [runestone](#runestone), **Rise at the runestone** comes first. If you fall in an unlocked NG+ tier, the first entry reads “Fight again in New Game+1” (or +2) and starts there with your legacy.
 - **Victory** (after Baal and the credits): name entry, Hall of Legends, then Begin New Game+ · Hall of Legends · Main menu. Going to the main menu ends the run, but the NG+ tier you reached stays unlocked as a starting point (see [Ending & New Game+](#ending--new-game)).
 
 ### Barbarians
 
-Via **Begin the battle** you choose your barbarian: **←/→** (plus the mouse wheel in mouse mode) or **1–4** chooses, **Enter** or your slash key confirms, **Esc** goes back. Your choice is saved and preselected next time.
+Via **Begin the battle** you choose your barbarian: **←/→** (plus the mouse wheel in mouse mode) or **1–4** chooses, **Enter** or your slash key confirms, **Esc** goes back. Your choice is saved and preselected next time. Each card shows the barbarian's [mastery rank](#mastery) at the top right; **↑/↓** switches the chosen barbarian's palette (Normal or, from rank 100, Marked).
 
 Coming from the main menu, a short **story picture** follows: Baal on his throne in the Infernal Keep, while five lines tell how the red moon wakes the hordes of the night – and who stands against them. **Enter**, your slash key or a click finishes the line or turns to the next, **Esc** skips; otherwise it plays on by itself. Then the controls screen shows your keys and the battle begins. “Fight again”, “Change barbarian”, starting in NG+ and New Game+ skip the story picture.
 
@@ -1187,6 +1226,35 @@ Once you have reached New Game+, choosing your barbarian is followed by the **ti
 | Earthsplitter | **Falling blade:** smaller ring (100), 1.2 s stun, ready again after just **5 s** | **Earthrift:** the usual impact, then a **shockwave** runs 240 px along the ground to both sides (1 s stun, leaping foes escape it); cooldown **10 s** | **Blood ward:** 10 damage and only a 0.8 s stun, but a mark and a **binding circle** that lingers for 3 s: foes inside move at 40% speed (bounty targets at 70%, never slower even on quicksand), wind up at half speed, cannot leap (no lunge, no vault, no evasive hop) and cannot burrow; ash piles inside go out, and ghouls cannot feed there. With **Magma Crater** the whole circle burns (8 damage/s) and lights kegs | **Raptor dive:** she plunges **at a slant** onto a landing point 120 px ahead (a crosshair on the ground marks it). Whoever stands there is **impaled**: triple damage, 2.2 s stun, bleeding. Everyone else in the smaller ring (90) is stunned for 1 s; a column in the ring topples in the direction of the dive |
 
 Kick, block, dodge roll, double jump, boons and the merchant's wares are the same for all (Stormwhirl grants every whirl one more hit). So that the whirl charges just as fast despite the slower axe, every axe hit grants a little more energy. The whirl and the Earthsplitter tear a **battle cry** from the barbarian's throat – Grakhul's runs deeper, Vesh’kar's deepest of all, Rhazka's is a high, snarling hiss.
+
+### Mastery
+
+Every barbarian grows across all runs: each run earns **experience (XP)** – even one that ends early – and the barbarian climbs to **rank 100**. Each barbarian has a rank of their own. Every rank brings a **scar**; so every barbarian slowly grows stronger, and even a failed run moves them forward.
+
+- **Experience:** 10 XP per wave survived, 30 + 10 × the boss's place in the run (40 … 80), 25 XP for a realm this barbarian enters for the first time, 100 XP for Baal's fall and 1 XP per 5 kills. Hard counts ×1.5, Nightmare ×2. Test runs (`?wave=…`, `?mastery=…`, dev cheats …) do not count.
+- **Curve:** rank n → n + 1 costs 60 + 12 × (n − 1) XP – quick at first (rank 5 after 312 XP, rank 10 after 972), long at the top (rank 50 after 17,052, rank 100 after 64,152 XP).
+- **Settled at the end of a run** (death, giving up, victory, save & quit): at the bottom right of the game-over screen (next to the score on victory) you see the XP per source, the rank bar fills, every rank rings like an anvil and bell, and the new scars are listed below. Each run only counts its gains: fighting on from the runestone or continuing in New Game+ never counts twice.
+- **A new rank takes hold in the next run:** the rank is frozen when a run begins; scars earned during the run apply from the next one. A runestone keeps the rank the run started with.
+
+| Scars | at rank | Effect |
+|---|---|---|
+| **Base scars** | every rank not divisible by 5 (plus the last one at rank 100) | in turn health → damage → stamina recovery → role value, 20 times each, weighted by role (table below) |
+| **Barbarian scars** | 5, 15 … 95 | sharpen traits, whirlwind and Earthsplitter (e.g. Korvan's riposte ×2.25, Grakhul's final blow 40, Vesh'kar's hex burst 35, Rhazka's bleed 5/s) |
+| **Starting boons** | 10, 20 … 100 | rank 10: +1 healing potion · 20: 50 gold · 30: a bone die · 40: **First rite** (a boon choice before wave 1) · 50: a phoenix feather · 60: +1 healing potion · 70: starting gold 150 · 80: a second die · 90: all merchant prices −10% · 100: the first rite turns rare (with barbarian boons) |
+
+| Rank 100 | Korvan | Grakhul | Vesh'kar | Rhazka |
+|---|---|---|---|---|
+| Health (rank 1: 100) | 140 | 160 | 140 | 120 |
+| Damage | +25% | +20% | +15% (whirlwind and Earthsplitter ×1.61) | +20% |
+| Stamina recovery (20/s) | 26/s | 24/s | 26/s | 28/s |
+| Role value | energy gain +30% | damage taken −10% | whirlwind and Earthsplitter +40% | running speed +15% |
+
+Scars apply on every tier and cannot be set aside; enemies do not grow with them. They stack with blood boons (bonuses add up, factors multiply), and the boons' floors remain. Starting boons are added to an NG+ legacy too, capped as in the shop.
+
+- **Marked:** reaching rank 100 makes a barbarian **Marked** with a palette of their own – Korvan with a gold-edged blade and blood-red cloak, Grakhul in black fur with a smouldering axe, Vesh'kar in a blood-red robe with golden runes, Rhazka with blood-red claws and war paint. It is put on automatically and can be taken off in the barbarian selection with **↑/↓** (or a click on the colour dots); the shadow barbarian wears it too. After that, every 1,500 XP earn a **star of glory** (★).
+- **Display:** the number in the crest's tip is the rank, and the crest's rim turns from iron (1–24) through bronze, silver and gold to smouldering gold (100). In the barbarian selection, each card shows the rank with an XP bar at the top right, and the line below names the chosen barbarian's next scar. On the status screen (pause), the **Mastery** tab lists rank, base scars with their total effect, barbarian scars and starting boons; the values on the stats tab already include the scars. From rank 50 on, the tier selection points you to Hard. The Hall of Legends shows the rank below the barbarian icon.
+- **Reset and export:** Options → Reset progress → **Reset mastery** (all barbarians back to rank 1, the palette returns to Normal). The export file (`version: 4`) carries the mastery; on import, each barbarian keeps the higher progress.
+- **Test:** `?mastery=40` plays every barbarian at that rank (1–100), saves nothing and counts as a test run.
 
 ### Controls
 
@@ -1739,7 +1807,7 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 - **1 image pixel = 1 game pixel.** All characters face **right**; the game mirrors them for facing left.
 - **Foot point:** in every cell the character stands on the ground at the same spot. Cell size (`cell`), foot point (`foot`), frames per row (`cols`) and frame order (`frames`) are listed in `assets/sprites/manifest.js`.
 - **Guides:** `assets/sprites/guides/*-guide.png` show each sheet enlarged with frame names, ground line and the foot point marked in red.
-- **Colour variants** are separate sheets on the same grid: `player-glow.png`, `axeman-glow.png`, `hexer-glow.png` and `clawer-glow.png` (glowing blade, axe, blazing blood crystal or ice-blue claws at full energy), `*-elite.png` (champions), `*-rage.png` and `*-elite-rage.png` (the heavyweights' unblockable blow). They are optional – if one is missing, the game uses the regular sheet.
+- **Colour variants** are separate sheets on the same grid: `player-glow.png`, `axeman-glow.png`, `hexer-glow.png` and `clawer-glow.png` (glowing blade, axe, blazing blood crystal or ice-blue claws at full energy), `*-marked.png` and `*-marked-glow.png` (the four barbarians' Marked palette, mastery), `*-elite.png` (champions), `*-rage.png` and `*-elite-rage.png` (the heavyweights' unblockable blow). They are optional – if one is missing, the game uses the regular sheet.
 - **Regenerating:** open `tools/sprite-export.html` in your browser; it builds all sheets, guides and `manifest.js` from the generator (`tools/sprite-generator.js`) and offers them as downloads. Note: this overwrites your own edits – make a backup first.
 - **App icon:** `assets/icon/baalbarian.ico` (horned helm with glowing eyes, pixel art, 16–256 px) serves as favicon and as the icon for a desktop shortcut. `node tools/icon-generator.js` rebuilds it (along with `baalbarian-256.png` and `favicon-32.png`).
 
@@ -1757,6 +1825,16 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.8.0 – Scars of Mastery
+
+Every run counts: barbarians now grow across all runs (see [Mastery](#mastery)).
+- **Mastery:** experience per barbarian from waves, bosses, new realms, Baal's fall and kills (Hard ×1.5, Nightmare ×2), rank 1–100 on the curve 60 + 12 × (n − 1). It is settled at the end of a run as a high-water mark per run (runestone and New Game+ never count twice); the rank is frozen when a run begins.
+- **Scars:** 80 base scars (health, damage, stamina recovery, role value – weighted by role, health at rank 100: 140/160/140/120), ten barbarian scars each for traits, whirlwind and Earthsplitter, ten starting boons (potions, gold, dice, phoenix feather, merchant discount, a first rite before wave 1, rare from rank 100).
+- **Marked:** at rank 100 a palette of their own for each barbarian (8 new sheets `*-marked.png` / `*-marked-glow.png` from the sprite generator), chosen with ↑/↓ in the barbarian selection and saved as `baalbarian.palette`; the shadow barbarian wears it too. After that, stars of glory every 1,500 XP.
+- **Display:** rank in the crest's tip, crest rim iron/bronze/silver/gold; rank and XP bar in the barbarian selection; settlement on game over and victory; a **Mastery** status tab, the stats tab includes the scars; a hint towards Hard from rank 50; rank in the Hall of Legends.
+- **Storage:** `baalbarian.mastery`; "Reset mastery" in the reset menu, "Erase all" includes it; export format `version: 4` with mastery. Test parameter `?mastery=N`.
+- "SCARS OF MASTERY UPDATE" banner, a new group in the version chronicle.
 
 #### v0.7.20 – Rites of Blood: Clarity of Gifts
 

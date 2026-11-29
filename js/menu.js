@@ -205,11 +205,13 @@ const MENUS = {
       },
     });
     const noStats = Stats.empty(), noScores = !Scores.list.length && !g.highscore;
-    const noProgress = !g.trueEnd && !ngUnlocked() && !Checkpoint.load() && !Store.get('baalbarian.goldHint', false);
+    const noMastery = !Mastery.any();
+    const noProgress = !g.trueEnd && !ngUnlocked() && !Checkpoint.load() && !Store.get('baalbarian.goldHint', false) && noMastery;
     return [
       { id: 'export', label: () => tr('reset.export'), act: () => { Sfx.select(); Scores.exportFile(); g.toast = { text: tr('toast.exported'), t: 1.8 }; } },
       wipe('stats', 'resetStats', noStats),
       wipe('scores', 'resetScores', noScores),
+      wipe('mastery', 'resetMastery', noMastery),
       wipe('all', 'resetAll', noStats && noScores && noProgress),
       { id: 'back', label: () => tr('menu.back'), act: closeReset },
     ];
@@ -286,7 +288,7 @@ function closeOptions() {
 
 /* ---------- Fortschritt zurücksetzen (Optionen, nur aus dem Hauptmenü) ----------
    Einstellungen (Lautstärke, Sprache, Belegung, Röhre, gewählter Barbar, letzter Name) bleiben. */
-const RESET_KIND = { resetStats: 'stats', resetScores: 'scores', resetAll: 'all' };
+const RESET_KIND = { resetStats: 'stats', resetScores: 'scores', resetMastery: 'mastery', resetAll: 'all' };
 
 function openReset() {
   Sfx.select();
@@ -316,6 +318,7 @@ function doReset(kind) {
     g.highscore = 0; g.bestWave = 0; g.newRank = -1;
   }
   if (kind === 'stats' || kind === 'all') Stats.reset();
+  if (kind === 'mastery' || kind === 'all') Mastery.reset();   // Grade aller Barbaren; die Palette „Gezeichnet“ fällt auf Normal
   g.confirm = null;
   g.menuSel.main = 0;          // „Fortsetzen“ und „Statistik“ können aus dem Hauptmenü verschwinden
   Sfx.toll();                  // Totenglocke: es ist vorbei

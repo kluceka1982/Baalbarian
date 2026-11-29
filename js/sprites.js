@@ -125,10 +125,11 @@ const Sprites = (() => {
     const S = sheets[type], f = S && S.frames[frame];
     if (!f || !f.pal.normal) return null;
     const i = o.flip ? 1 : 0;
-    if (o.pal === 'ash' && !f.pal.ash) f.pal.ash = f.pal.normal.map(ash);   // erst bei Bedarf erzeugt
-    if (o.pal === 'shadow' && !f.pal.shadow) f.pal.shadow = f.pal.normal.map(shade);
-    if (o.pal === 'shadowRim' && !f.pal.shadowRim) f.pal.shadowRim = f.pal.normal.map(rim);
-    const cv = o.white ? f.white[i] : (f.pal[o.pal] || f.pal.normal)[i];
+    // abgeleitete Färbungen (erst bei Bedarf erzeugt); base = Ausgangsbogen, z. B. 'marked' für den Schatten eines Gezeichneten
+    const b = o.base && f.pal[o.base] ? o.base : 'normal', key = b === 'normal' ? o.pal : o.pal + ':' + b;
+    const DERIVE = { ash, shadow: shade, shadowRim: rim };
+    if (DERIVE[o.pal] && !f.pal[key]) f.pal[key] = f.pal[b].map(DERIVE[o.pal]);
+    const cv = o.white ? f.white[i] : (f.pal[DERIVE[o.pal] ? key : o.pal] || f.pal.normal)[i];
     const [fx, fy] = S.m.foot;
     return { cv, ax: o.flip ? S.m.cell[0] - 1 - fx : fx, ay: fy };
   }

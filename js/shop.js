@@ -176,9 +176,11 @@ const SHOP_ROWS = 7;       // sichtbare Zeilen der Warenliste
 const Shop = {
   level(p, id) { return p.gear[id] || 0; },
   // Fluch Gier des Händlers (Albtraumsegen): alle Preise höher, auf 5 gerundet
+  // Meisterschaft (Grad 90): alle Preise niedriger
   price(p, id) {
     const v = SHOP_ITEMS[id].price(this.level(p, id));
-    return cursed('greed') ? Math.round(v * CURSE.greed / 5) * 5 : v;
+    const k = (cursed('greed') ? CURSE.greed : 1) * (1 - ((g.mxPerks && g.mxPerks.haggle) || 0));
+    return k !== 1 ? Math.round(v * k / 5) * 5 : v;
   },
   // Obergrenze: Waren mit Stufen erhalten je New-Game+-Stufe eine weitere (außer fixedMax)
   max(id) {

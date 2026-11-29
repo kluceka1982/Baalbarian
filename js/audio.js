@@ -992,6 +992,20 @@ const Sfx = (() => {
         pitch: [[0, f * 1.1], [1, f * 0.75]] });
     },
     // Erdspalter wieder bereit: tiefer, erdiger als der Wirbel – zwei Töne über einem Grollen
+    // Meisterschaft: Aufstieg (kurzer Amboss mit Glocke), mit Narbe oder Startvorteil voller, Gezeichnet (Grad 100)
+    rankUp(big) {
+      noise({ ft: 'bandpass', f: 2400, f2: 1800, dur: 0.12, vol: 0.16 });
+      tone({ f: 660, dur: 0.7, vol: 0.1, delay: 0.02 });
+      tone({ f: 990, dur: 0.5, vol: 0.05, delay: 0.05 });
+      if (big) { tone({ f: 1320, dur: 0.9, vol: 0.06, delay: 0.12 }); tone({ f: 440, dur: 1.1, vol: 0.08, delay: 0.12 }); }
+    },
+    marked() {
+      noise({ ft: 'lowpass', f: 400, f2: 90, dur: 1.2, vol: 0.25 });
+      tone({ f: 220, dur: 1.8, vol: 0.14 });
+      tone({ f: 330, dur: 1.6, vol: 0.1, delay: 0.1 });
+      tone({ f: 440, dur: 1.4, vol: 0.08, delay: 0.25 });
+      tone({ f: 880, dur: 1.2, vol: 0.06, delay: 0.4 });
+    },
     smashReady() {
       noise({ ft: 'lowpass', f: 320, f2: 120, dur: 0.4, vol: 0.2 });
       tone({ f: 330, dur: 0.8, vol: 0.12, delay: 0.03 });

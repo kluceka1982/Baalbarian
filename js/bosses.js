@@ -430,7 +430,7 @@ function bossSmash(g, p, rad) {
     if (many) continue;
     if (part.smash) { part.smash(g); return true; }
     const pierce = part.prone && p.smashCfg.dive && Math.abs(dx) <= DIVE.reach;
-    const hit = bossPartHit(g, b, part, p.smashDmg * (pierce ? DIVE.impale : 1), 'smash', dx >= 0 ? 1 : -1) === 'hit';
+    const hit = bossPartHit(g, b, part, p.smashDmg * (pierce ? DIVE.impale + p.mx.impale : 1), 'smash', dx >= 0 ? 1 : -1) === 'hit';
     if (hit) bossHex(g, b, part, dx >= 0 ? 1 : -1);
     if (hit && pierce) {
       Stats.add('impales');

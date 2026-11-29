@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.7.20'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.8.0'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -316,6 +316,85 @@ const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
 // Ausdauer für Rolle und Block: volle Leiste = 4 Aktionen, leer → voll in ca. 7 s
 // perfectBack = Ladungen, die ein perfekter Block zurückgibt
 const STAMINA = { max: 100, cost: 25, regen: 20, perfectBack: 1 };
+
+/* Meisterschaft (js/mastery.js): jeder Barbar steigt über alle Läufe hinweg bis Grad maxRank auf.
+   Kurve: Grad n → n + 1 kostet base + step · (n − 1) EP. Nach dem höchsten Grad gibt es je star EP einen Ruhmesstern.
+   xp = EP je Quelle: wave (überstandene Welle), boss + bossPos · Platz im Durchgang (bossPos), realm (Reich zum ersten Mal
+   mit diesem Barbaren), victory (Baal gestürzt), kills (so viele Erschlagene geben 1 EP); tier = Faktor je Stufe (Normal, Hart, Albtraum) */
+// MASTERY_HARD_HINT = ab diesem Grad weist die Stufenwahl auf Hart hin
+const MASTERY_HARD_HINT = 50;
+const MASTERY = {
+  base: 60, step: 12, maxRank: 100, star: 1500,
+  xp: { wave: 10, boss: 30, bossPos: 10, realm: 25, victory: 100, kills: 5 },
+  tier: [1, 1.5, 2],
+};
+/* Meister-Werte des Barbaren (p.mx): neutral = keine Narbe. Faktoren (1) und Zuschläge (0):
+   hp Leben · dmg ausgeteilter Schaden · stamina Ausdauer-Erholung · energy Wut-Gewinn · taken erlittener Schaden ·
+   ws Wirbel- und Erdspalter-Schaden · speed Lauftempo · slash Hiebschaden (Grundwert) · reach Hiebreichweite · windup Ausholen ·
+   perfectWin, riposteWin, riposteMul, riposteEnergy, chainMul, chainGap, chainReach, perfectBack (Korvan) ·
+   ironMul, blockChip, finisher, cleaveWin, riftReach (Grakhul) · hexFade, hexDmg, hexEnergy, hexCalm, wardLife, smashStun (Vesh'kar) ·
+   bleedT, bleedDps, bleedHeal, rageStep, rageMax, drillDist, impale, diveStun (Rhazka) · smashCd, whirlHits, whirlRadius (Wirbel/Erdspalter) */
+const MX_NEUTRAL = {
+  hp: 0, dmg: 1, stamina: 1, energy: 1, taken: 1, ws: 1, speed: 1, slash: 0, reach: 0, windup: 1,
+  perfectWin: 0, riposteWin: 0, riposteMul: 1, riposteEnergy: 0, chainMul: 1, chainGap: 0, chainReach: 0, perfectBack: 0,
+  ironMul: 1, blockChip: 1, finisher: 0, cleaveWin: 0, riftReach: 0,
+  hexFade: 0, hexDmg: 0, hexEnergy: 0, hexCalm: 0, wardLife: 0, smashStun: 0,
+  bleedT: 0, bleedDps: 0, bleedHeal: 0, rageStep: 0, rageMax: 0, drillDist: 0, impale: 0, diveStun: 0,
+  smashCd: 0, whirlHits: 0, whirlRadius: 1,
+};
+/* Pfad je Barbar: base = die vier Grundnarben (jeder Grad, der nicht durch 5 teilbar ist, reihum Leben → Schaden →
+   Ausdauer → Rollenwert; add je Narbe), scars = Barbaren-Narben auf Grad 5, 15 … 95 (add = Zuschlag, mul = Faktor).
+   Texte: scar.base.<id>.* bzw. scar.<hero>.<id>.* in js/i18n.js */
+const MASTERY_PATH = {
+  sword: {
+    base: [{ id: 'hp', key: 'hp', add: 2 }, { id: 'dmg', key: 'dmg', add: 0.0125 }, { id: 'stamina', key: 'stamina', add: 0.015 }, { id: 'energy', key: 'energy', add: 0.015 }],
+    scars: [
+      { rank: 5, id: 'steady', key: 'perfectWin', add: 0.03 }, { rank: 15, id: 'patience', key: 'riposteWin', add: 0.3 },
+      { rank: 25, id: 'reply', key: 'riposteMul', mul: 2.25 / 2 }, { rank: 35, id: 'thrust', key: 'chainMul', mul: 1.75 / 1.5 },
+      { rank: 45, id: 'plunge', key: 'smashCd', add: 1 }, { rank: 55, id: 'tempest', key: 'whirlHits', add: 1 },
+      { rank: 65, id: 'flow', key: 'chainGap', add: 0.15 }, { rank: 75, id: 'breath', key: 'perfectBack', add: 1 },
+      { rank: 85, id: 'fury', key: 'riposteEnergy', add: 10 }, { rank: 95, id: 'lunge', key: 'chainReach', add: 20 },
+    ],
+  },
+  axe: {
+    base: [{ id: 'hp', key: 'hp', add: 3 }, { id: 'dmg', key: 'dmg', add: 0.01 }, { id: 'stamina', key: 'stamina', add: 0.01 }, { id: 'taken', key: 'taken', add: -0.005 }],
+    scars: [
+      { rank: 5, id: 'iron', key: 'ironMul', mul: 0.6 / 0.7 }, { rank: 15, id: 'guard', key: 'blockChip', mul: 0.9 },
+      { rank: 25, id: 'haste', key: 'windup', mul: 0.9 }, { rank: 35, id: 'mill', key: 'whirlRadius', mul: 1.1 },
+      { rank: 45, id: 'finisher', key: 'finisher', add: 10 }, { rank: 55, id: 'sunder', key: 'cleaveWin', add: 1 },
+      { rank: 65, id: 'rift', key: 'riftReach', add: 40 }, { rank: 75, id: 'quake', key: 'smashCd', add: 2 },
+      { rank: 85, id: 'hide', key: 'taken', add: -0.05 }, { rank: 95, id: 'cleaver', key: 'slash', add: 5 },
+    ],
+  },
+  staff: {
+    base: [{ id: 'hp', key: 'hp', add: 2 }, { id: 'dmg', key: 'dmg', add: 0.0075 }, { id: 'stamina', key: 'stamina', add: 0.015 }, { id: 'ws', key: 'ws', add: 0.02 }],
+    scars: [
+      { rank: 5, id: 'linger', key: 'hexFade', add: 1 }, { rank: 15, id: 'break', key: 'hexDmg', add: 5 },
+      { rank: 25, id: 'harvest', key: 'hexEnergy', add: 3 }, { rank: 35, id: 'ward', key: 'wardLife', add: 0.5 },
+      { rank: 45, id: 'vortex', key: 'whirlRadius', mul: 1.1 }, { rank: 55, id: 'calm', key: 'hexCalm', add: 1 },
+      { rank: 65, id: 'bind', key: 'smashStun', add: 0.2 }, { rank: 75, id: 'ruin', key: 'hexDmg', add: 5 },
+      { rank: 85, id: 'reach', key: 'reach', add: 8 }, { rank: 95, id: 'maw', key: 'whirlHits', add: 1 },
+    ],
+  },
+  claw: {
+    base: [{ id: 'hp', key: 'hp', add: 1 }, { id: 'dmg', key: 'dmg', add: 0.01 }, { id: 'stamina', key: 'stamina', add: 0.02 }, { id: 'speed', key: 'speed', add: 0.0075 }],
+    scars: [
+      { rank: 5, id: 'gash', key: 'bleedT', add: 0.5 }, { rank: 15, id: 'vein', key: 'bleedDps', add: 1 },
+      { rank: 25, id: 'frenzy', key: 'rageStep', add: 0.01 }, { rank: 35, id: 'drill', key: 'drillDist', add: 30 },
+      { rank: 45, id: 'rage', key: 'rageMax', add: 0.05 }, { rank: 55, id: 'impale', key: 'impale', add: 0.5 },
+      { rank: 65, id: 'talon', key: 'slash', add: 1 }, { rank: 75, id: 'pin', key: 'diveStun', add: 0.4 },
+      { rank: 85, id: 'flood', key: 'bleedDps', add: 1 }, { rank: 95, id: 'feast', key: 'bleedHeal', add: 2 },
+    ],
+  },
+};
+/* Startvorteile auf Grad 10, 20 … 100 – für alle Barbaren gleich (Texte: scar.perk.<id>.*):
+   potions/gold/dice zu Laufbeginn, rite = Erste Weihe vor Welle 1 (2 = selten), phoenix = Phönixfeder, haggle = Händlerrabatt */
+const MASTERY_PERKS = [
+  { rank: 10, id: 'potion', potions: 1 }, { rank: 20, id: 'gold', gold: 50 }, { rank: 30, id: 'dice', dice: 1 },
+  { rank: 40, id: 'rite', rite: 1 }, { rank: 50, id: 'phoenix', phoenix: 1 }, { rank: 60, id: 'potion2', potions: 1 },
+  { rank: 70, id: 'gold2', gold: 100 }, { rank: 80, id: 'dice2', dice: 1 }, { rank: 90, id: 'haggle', haggle: 0.1 },
+  { rank: 100, id: 'rareRite', rite: 1 },
+];
 // Ausweichrolle: Dauer, Starttempo (fällt ab, ~170 px), Unverwundbarkeitsfenster, Abklingzeit
 const DODGE = { dur: 0.36, speed: 560, iStart: 0.02, iEnd: 0.28, cd: 0.12 };
 // Erdspalter: nach dem Doppelsprung (unten drücken) stürzt der Barbar herab und betäubt alles ringsum.

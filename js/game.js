@@ -56,7 +56,10 @@ const g = {
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
   boonT: 0,             // Wartezeit bis zur Segenswahl nach einer Welle (js/boons.js)
   boonChoices: null, boonSel: 0, boonRare: false,
-  boonFrom: 'WAVE',     // 'WAVE' = nach einer Welle, 'SHOP' = Blutreliquie vom Händler
+  boonFrom: 'WAVE',     // 'WAVE' = nach einer Welle, 'SHOP' = Blutreliquie vom Händler, 'RITE' = Erste Weihe vor Welle 1
+  // Meisterschaft (js/mastery.js): eingefrorener Grad, Startvorteile, EP dieses Laufs (gesamt, je Quelle, neue Reiche),
+  // Abrechnung am Laufende (Anzeige auf Game Over und Sieg), Zeit seit der Abrechnung
+  mxLv: 1, mxPerks: null, xpRun: 0, xpLog: {}, xpRealms: [], mxResult: null, mxShowT: 0,
   boonRollT: 0,         // Aufblitzen nach dem Neu-Würfeln
   gold: 0, coins: [],   // Gold des Laufs, liegende Münzen (js/shop.js)
   merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
@@ -285,6 +288,18 @@ function selectHero(i) {
   Sfx.select();
 }
 
+// Palette wählen: gesperrte verweigern (mit Hinweis auf Grad 100)
+function pickPalette(id) {
+  const h = g.player.hero;
+  if (id === Mastery.palette(h)) return;
+  if (!Mastery.setPalette(h, id)) {
+    Sfx.denied();
+    g.toast = { text: tr('palette.locked', { name: tr('palette.' + id), n: fmtInt(MASTERY.maxRank) }), t: 1.8 };
+    return;
+  }
+  Sfx.select();
+}
+
 function updateSelect() {
   const i = HERO_IDS.indexOf(g.player.hero);
   const hov = Hits.hover('hero'), click = Hits.click('hero');
@@ -294,6 +309,13 @@ function updateSelect() {
   else if (navPressed('Right') || Input.wasPressed(['WheelDown'])) selectHero(i + 1);
   for (let k = 0; k < HERO_IDS.length; k++) {
     if (Input.wasPressed(['Digit' + (k + 1), 'Numpad' + (k + 1)])) selectHero(k);
+  }
+  // Meisterschaft: Palette des gewählten Barbaren (↑/↓ oder Klick auf einen Tupfer)
+  const palClick = Hits.click('palette');
+  if (palClick) { pickPalette(Mastery.PALETTES[palClick.i]); return; }
+  if (navPressed('Up') || navPressed('Down')) {
+    const L = Mastery.PALETTES, at = L.indexOf(Mastery.palette(g.player.hero)), d = navPressed('Up') ? -1 : 1;
+    pickPalette(L[(at + d + L.length) % L.length]);
   }
   if (Input.wasPressed(KEYS.start) || Controls.pressedKey('slash') || click) {
     g.hero = g.player.hero;
@@ -476,6 +498,7 @@ function runEntry(name) {
     name, score: g.score, wave: g.wave, kills: g.kills, combo: g.bestMult, hero: g.player.hero, date: new Date().toISOString(),
     runId: g.runId, clears: g.clears, ending: g.ending,
     path: order.slice(1, at < 0 ? 1 : Math.min(4, at + 1)),
+    lv: g.mxLv, stars: Mastery.stars(g.player.hero),
   };
 }
 
@@ -491,11 +514,12 @@ function recordRun() {
   else if (Scores.qualifies(g.score)) g.entry = { name: Scores.sanitizeName(Store.get('baalbarian.name', '')), rank: Scores.rankFor(g.score) + 1, cur: { r: 0, c: 0 } };
 }
 
-function importDone(n, stats) {
+function importDone(n, stats, mastery) {
   if (n < 0) { g.toast = { text: tr('toast.importError'), t: 2.2 }; return; }
   g.newRank = -1;
   const text = n === 0 ? tr('toast.importNone') : n === 1 ? tr('toast.importedOne') : tr('toast.imported', { n: fmtInt(n) });
-  g.toast = { text: stats ? text + '  ·  ' + tr('toast.statsMerged') : text, t: stats ? 3 : 2.2 };
+  const extra = [stats ? tr('toast.statsMerged') : null, mastery ? tr('toast.masteryMerged') : null].filter(Boolean);
+  g.toast = { text: [text, ...extra].join('  ·  '), t: extra.length ? 3 : 2.2 };
   if (Scores.best() > g.highscore) { g.highscore = Scores.best(); Store.set('baalbarian.highscore', g.highscore); }
   if (Scores.bestWave() > g.bestWave) { g.bestWave = Scores.bestWave(); Store.set('baalbarian.bestwave', g.bestWave); }
 }
@@ -536,7 +560,7 @@ function saveNgStart(n) {
   const p = g.player, all = Store.get(NG_START_KEY, {}) || {};
   all[n] = {
     mods: JSON.parse(JSON.stringify(p.mods)), maxHp: p.maxHp, gear: { ...p.gear },
-    potions: p.potions, phoenix: p.phoenix, dice: p.dice, gold: g.gold,
+    potions: p.potions, phoenix: p.phoenix, dice: p.dice, gold: g.gold, mxHp: p.mx.hp,
     hero: p.hero, gameVersion: GAME_VERSION,
   };
   Store.set(NG_START_KEY, all);
@@ -569,6 +593,7 @@ function cleanKit(s) {
     mods, maxHp, gear,
     potions: Math.floor(num(s.potions) || 0), phoenix: Math.floor(num(s.phoenix) || 0), dice: Math.floor(num(s.dice) || 0),
     gold: Math.floor(num(s.gold) || 0),
+    mxHp: Math.min(maxHp - 1, Math.floor(num(s.mxHp) || 0)),   // Lebensbonus der Meisterschaft im gesicherten Lebensmaximum
   };
 }
 
@@ -581,7 +606,8 @@ function ngUnlocked() {
 // gespeicherten Stand auf den frisch zurückgesetzten Barbaren legen
 function applyNgStart(s) {
   const p = g.player;
-  p.mods = s.mods; p.maxHp = s.maxHp; p.gear = s.gear;
+  // Lebensbonus der Meisterschaft: der gesicherte (mxHp) fällt weg, der heutige kommt dazu
+  p.mods = s.mods; p.maxHp = Math.max(1, s.maxHp - s.mxHp + p.mx.hp); p.gear = s.gear;
   p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(3, s.dice);
   if (p.mods.stacks.undying) p.mods.undying = true;
   p.hp = p.maxHp; p.hpLag = p.maxHp;
@@ -611,7 +637,7 @@ function resetRun(tier = 0) {
   g.runBosses = [];
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
     || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
-    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
   g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
   // Portale: „Neues zuerst“ gilt für den ganzen Lauf – auch ein Start aus dem NG+-Erbe beginnt ohne Besuche
@@ -626,13 +652,19 @@ function resetRun(tier = 0) {
   g.gold = START_GOLD;
   g.gaveUp = false; g.lastFoe = null;
   Stats.runStart();     // Testläufe zählen nicht
+  masteryFreeze();      // Grad, Narben und Startvorteile dieses Laufs
   setState('PLAYING');
   if (legacy) {
     applyNgStart(legacy);
+    applyMasteryStart();
     g.hintT = 0;
     enterNgStage();
+    realmXp('ruins');
+    if (g.mxPerks.rite) openRite();
     return;
   }
+  applyMasteryStart();
+  realmXp('ruins');
   if (START_CREDITS) { startCredits(START_CREDITS === 2 ? 'ending' : 'normal'); return; }
   if (START_BOSS) {
     // Testlauf: direkt zum Boss des gewählten Abschnitts
@@ -648,7 +680,84 @@ function resetRun(tier = 0) {
     startBoss();
     return;
   }
+  if (g.mxPerks.rite) { openRite(); return; }   // Erste Weihe: erst die Segenswahl, dann Welle 1
   startWave(START_WAVE, 2.6);
+}
+
+/* ---------- Meisterschaft (js/mastery.js) ----------
+   Der Grad wird zu Laufbeginn eingefroren; Narben aus diesem Lauf gelten ab dem nächsten.
+   EP sammeln sich in g.xpRun (mit dem Faktor der Stufe) und werden am Laufende abgerechnet. */
+function masteryFreeze(rank) {
+  const p = g.player;
+  g.mxLv = rank || Mastery.rank(p.hero);
+  p.mx = Mastery.scars(p.hero, g.mxLv);
+  g.mxPerks = Mastery.perks(g.mxLv);
+  p.maxHp = PLAYER.maxHp + p.mx.hp; p.hp = p.hpLag = p.maxHp;
+  g.xpRun = 0; g.xpLog = {}; g.xpRealms = []; g.mxResult = null;
+}
+
+// Startvorteile: Tränke, Gold, Würfel und Phönixfeder kommen zum Start (auch zum NG+-Erbe) hinzu, gedeckelt
+function applyMasteryStart() {
+  const p = g.player, k = g.mxPerks;
+  p.potions = Math.min(potionMax(p), p.potions + k.potions);
+  p.dice = Math.min(3, p.dice + k.dice);
+  p.phoenix = Math.min(p.mods.phoenixMax, p.phoenix + k.phoenix);
+  g.gold += k.gold;
+}
+
+// Erste Weihe (Grad 40, selten ab Grad 100): eine Segenswahl vor dem Kampf. Beim Start aus dem NG+-Erbe steht
+// das Tor schon (dort läuft g.boonT nicht ab) – dann öffnet die Wahl sofort.
+function openRite() {
+  const rare = g.mxPerks.rite >= 2;
+  g.boonRare = rare;
+  g.boonChoices = Boons.roll(g.player, rare);
+  g.boonSel = 0;
+  g.boonFrom = 'RITE';
+  if (g.stage === 'after') { openBoon(); return; }
+  g.wave = START_WAVE;   // das HUD nennt schon die erste Welle (bei 0 hieße es „Der Händler“)
+  g.boonT = 0.9;
+}
+
+// EP gutschreiben (nur echte Läufe); kind = Zeile der Abrechnung (waves, bosses, realms, victory, kills)
+function gainXp(kind, n) {
+  if (g.practice || !(n > 0)) return;
+  const k = n * MASTERY.tier[clamp(g.ng, 0, MASTERY.tier.length - 1)];
+  g.xpRun += k;
+  g.xpLog[kind] = (g.xpLog[kind] || 0) + k;
+}
+
+// ein Reich zum ersten Mal mit diesem Barbaren betreten
+function realmXp(id) {
+  if (g.practice || Mastery.hasRealm(g.player.hero, id) || g.xpRealms.includes(id)) return;
+  g.xpRealms.push(id);
+  gainXp('realms', MASTERY.xp.realm);
+}
+
+// Anzeige am Laufende: der Grad-Balken füllt sich nach delay s über dur s; Klang bei jedem Aufstieg
+const MX_FILL = { delay: 0.7, dur: 1.8 };
+function mxShownXp(r) {
+  if (r.filled) return r.xpTo;   // einmal gefüllt, bleibt er voll (zurück aus der Ruhmeshalle)
+  const k = clamp((g.stateT - MX_FILL.delay) / MX_FILL.dur, 0, 1);
+  if (k >= 1) r.filled = true;
+  return r.xpFrom + (r.xpTo - r.xpFrom) * (1 - (1 - k) * (1 - k));
+}
+function masteryTick() {
+  const r = g.mxResult;
+  if (!r || r.gain <= 0 || (g.state !== 'GAME_OVER' && g.state !== 'VICTORY')) return;
+  const rank = Mastery.rankOf(mxShownXp(r));
+  if (rank <= g.mxShowT) return;
+  const big = Mastery.unlockAt(r.hero, rank).some((u) => u.kind !== 'base');
+  g.mxShowT = rank;
+  if (rank >= MASTERY.maxRank && r.marked) Sfx.marked(); else Sfx.rankUp(big);
+}
+
+// Abrechnung am Laufende (Tod, Aufgeben, Sieg, Speichern & Beenden): nur der Zuwachs seit der letzten zählt
+// (g.mxShowT = zuletzt angezeigter Grad der Abrechnung)
+function masteryCredit() {
+  if (g.practice) { g.mxResult = null; return null; }
+  g.mxResult = Mastery.credit({ hero: g.player.hero, runId: g.runId, xp: g.xpRun, realms: g.xpRealms, log: g.xpLog });
+  g.mxShowT = g.mxResult.from;
+  return g.mxResult;
 }
 
 // New Game+: der Lauf geht weiter – Segen, Gold, Ausrüstung und Punkte bleiben, die Welt wird härter
@@ -709,6 +818,9 @@ const START_BOSS = (() => {
   return id && BOSS_IDS.includes(id) ? id : null;
 })();
 const START_NG = urlInt('ng', 0, NG_MAX, 0);
+// ?mastery=40: jeder Barbar auf diesem Grad (1–100), nur für diesen Besuch; zählt als Testlauf, speichert nichts
+const START_MASTERY = urlInt('mastery', 1, MASTERY.maxRank, 0);
+if (START_MASTERY) Mastery.setTest(START_MASTERY);
 const START_CREDITS = urlInt('credits', 0, 2, 0);
 // ?ai=2: Gegner-KI einer Stufe unabhängig von der Stufe selbst (zum Abstimmen)
 const START_AI = urlInt('ai', 0, NG_MAX, -1);
@@ -846,6 +958,7 @@ function blowWarhorn() {
 // Abschnitt wechseln: Mosaik-Übergang, neue Kulisse, nächste im Hintergrund vorbereiten
 function enterBiome(id) {
   g.biome = id;
+  realmXp(id);   // Meisterschaft: Reich zum ersten Mal mit diesem Barbaren
   if (MID_REALMS.includes(id)) { g.visited[id] = ++g.visitSeq; Stats.realm(id); }   // Portale: „Neues zuerst“; Buch der Gefallenen
   else if (id === REALM_IDS[REALM_IDS.length - 1]) Stats.path(realmOrder().slice(1, 4));   // Höllengemäuer: der Pfad des Durchgangs steht
   g.emitT = [];
@@ -859,6 +972,7 @@ function waveCleared() {
   const flawless = !g.waveDamaged;
   if (flawless) addScore(g, 500);
   Stats.add('wavesCleared');
+  gainXp('waves', MASTERY.xp.wave);
   if (flawless) Stats.add('flawless');
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
@@ -930,6 +1044,14 @@ function chooseBoon(i) {
   const rank = Boons.stack(p, id), sum = rank > 1 ? Boons.sumText(id, rank) : null;
   fxText(g, tx, p.y - 128, sum ? tr('boon.fxTotal', { n: fmtInt(rank), sum }) : tr('boon.' + id + '.desc', BOONS[id].desc()), '#e8d8b8', 12, 2.2);
   if (curse) fxText(g, tx, p.y - 174, tr('curse.taken', { name: tr('curse.' + curse + '.name') }), '#c88aff', 15, 2.6);
+  // Erste Weihe: danach beginnt der Lauf (Welle 1 bzw. beim NG+-Erbe der Händler, der schon wartet)
+  if (g.boonFrom === 'RITE') {
+    g.boonFrom = 'WAVE';
+    g.boonRare = false;
+    setState('PLAYING');
+    if (g.stage !== 'after') startWave(START_WAVE, 2.2);
+    return;
+  }
   // Kopfgeld erlegt: gleich noch eine (gewöhnliche) Segenswahl
   if (g.bonusBoon) {
     g.boonExtra = g.bonusBoon === 'shadow' || g.bonusBoon === 'wager' ? g.bonusBoon : true;   // Untertitel der Segenswahl nennt Kopfgeld, Schatten oder Wette
@@ -980,6 +1102,7 @@ function bossCleared() {
   g.bossesSlain.push({ id: b.id, time: g.runTime - g.bossStart });
   g.runBosses.push({ id: b.id, time: g.runTime - g.bossStart, ng: g.ng });
   Stats.bossKill(b.id, g.runTime - g.bossStart);
+  gainXp('bosses', MASTERY.xp.boss + MASTERY.xp.bossPos * bossPos(b.id));
   gatherCoins(g);
   p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
   if (b.id === 'hell') { startCredits(g.ng >= NG_MAX ? 'ending' : 'normal'); return; }
@@ -1396,6 +1519,7 @@ function spawnEnemy(entry, force = 0, ambush = false) {
 function endRun() {
   Checkpoint.markFallen(g.runId);   // ab jetzt zählt die Tod-Ladung des Runensteins
   Stats.runEnded(g.gaveUp ? 'surrender' : 'death');   // vor recordRun: Bosskampf zählt als Niederlage
+  masteryCredit();
   recordRun();          // Testläufe zählen nicht; ein schon eingetragener Lauf wird still aktualisiert
   setState('GAME_OVER');
 }
@@ -1785,6 +1909,7 @@ function step(dt) {
     case 'GAME_OVER':
       updateWorld(dt);
       updateFx(dt);
+      masteryTick();
       if (g.stateT <= 0.8) break;
       if (g.entry) {
         if (Input.typing) updateNameEntry();
@@ -1814,6 +1939,7 @@ function step(dt) {
     case 'VICTORY':
       g.player.animT += dt;
       updateFx(dt);
+      masteryTick();
       if (g.stateT <= 0.8) break;
       if (g.entry) {
         if (Input.typing) updateNameEntry();

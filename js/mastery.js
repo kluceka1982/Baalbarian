@@ -1,0 +1,261 @@
+'use strict';
+
+/* =========================================================
+   Meisterschaft der Barbaren (Meta-Progression, ab v0.8.0)
+   Jeder Barbar sammelt in jedem Lauf Erfahrung (EP) und steigt bis Grad 100 auf.
+   Jeder Aufstieg bringt eine Narbe: Grundnarbe (Leben, Schaden, Ausdauer, Rollenwert),
+   Barbaren-Narbe (Grad 5, 15 … 95) oder Startvorteil (Grad 10, 20 … 100).
+   Danach gibt es Ruhmessterne. Grad 100 = Gezeichnet (eigene Palette des Barbaren).
+
+   Der Grad wird zu Laufbeginn eingefroren (g.mxLv); die Meister-Werte liegen in p.mx,
+   nie in p.mods (Runenstein und NG+-Erbe speichern mods). Abgerechnet wird am Laufende
+   als Hochwassermarke je Lauf (credit: { runId, xp }), damit Runenstein und New Game+
+   nichts doppelt zählen. Konstanten: MASTERY, MX_NEUTRAL, MASTERY_PATH, MASTERY_PERKS
+   in js/config.js; Texte: mastery.*, scar.*, palette.* in js/i18n.js.
+
+   Speicher: baalbarian.mastery = { heroes: { <hero>: { xp, realms: [...] } }, credit: { runId, xp } }
+             baalbarian.palette = { <hero>: 'normal' | 'marked' }
+   ========================================================= */
+
+const Mastery = (() => {
+  const KEY = 'baalbarian.mastery', PAL_KEY = 'baalbarian.palette';
+  const PALETTES = ['normal', 'marked'];
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  function blank() {
+    const heroes = {};
+    for (const id of HERO_IDS) heroes[id] = { xp: 0, realms: [] };
+    return { heroes, credit: { runId: null, xp: 0 } };
+  }
+
+  // gespeicherten Stand lesen; unbekannte Barbaren und Reiche, kaputte Zahlen fallen weg
+  function load() {
+    const d = blank(), s = Store.get(KEY, null);
+    if (!s || typeof s !== 'object') return d;
+    const hs = s.heroes && typeof s.heroes === 'object' ? s.heroes : {};
+    for (const id of HERO_IDS) {
+      const h = hs[id];
+      if (!h || typeof h !== 'object') continue;
+      if (Number.isFinite(h.xp) && h.xp > 0) d.heroes[id].xp = Math.floor(h.xp);
+      if (Array.isArray(h.realms)) d.heroes[id].realms = [...new Set(h.realms.filter((r) => typeof r === 'string' && own(BIOME, r)))];
+    }
+    const c = s.credit;
+    if (c && typeof c === 'object' && typeof c.runId === 'string' && Number.isFinite(c.xp) && c.xp >= 0) d.credit = { runId: c.runId, xp: c.xp };
+    return d;
+  }
+
+  let data = load();
+  const save = () => Store.set(KEY, data);
+
+  // Testlauf (?mastery=N): dieser Grad für alle Barbaren, nichts wird gespeichert
+  let test = null;
+
+  /* ---------- Kurve ---------- */
+  // EP gesamt, um Grad r zu erreichen: Summe von base + step · (n − 1) für n = 1 … r − 1
+  const xpFor = (r) => MASTERY.base * (r - 1) + MASTERY.step * (r - 1) * (r - 2) / 2;
+  function rankOf(xp) {
+    let r = 1;
+    while (r < MASTERY.maxRank && xp >= xpFor(r + 1)) r++;
+    return r;
+  }
+  const starsOf = (xp) => (rankOf(xp) < MASTERY.maxRank ? 0 : Math.floor((xp - xpFor(MASTERY.maxRank)) / MASTERY.star));
+
+  const heroData = (hero) => data.heroes[heroId(hero)];
+  const xp = (hero) => heroData(hero).xp;
+  const rank = (hero) => (test !== null ? test : rankOf(xp(hero)));
+  const stars = (hero) => (test !== null ? 0 : starsOf(xp(hero)));
+  // Fortschritt zum nächsten Grad (bzw. zum nächsten Ruhmesstern): { rank, stars, have, need, k }
+  function progress(hero) {
+    const r = rank(hero), e = test !== null ? xpFor(r) : xp(hero);
+    if (r >= MASTERY.maxRank) {
+      const over = e - xpFor(MASTERY.maxRank), have = over % MASTERY.star;
+      return { rank: r, stars: stars(hero), have, need: MASTERY.star, k: have / MASTERY.star, star: true };
+    }
+    const have = e - xpFor(r), need = xpFor(r + 1) - xpFor(r);
+    return { rank: r, stars: 0, have, need, k: have / need, star: false };
+  }
+
+  /* ---------- Narben ---------- */
+  const path = (hero) => MASTERY_PATH[heroId(hero)];
+  // Zahl der Grundnarben bis Grad r: jeder Grad ab 2, der nicht durch 5 teilbar ist, dazu die letzte auf Grad 100
+  // (so bekommt jeder der vier Werte genau 20 – der 80. Schritt fällt mit „Gezeichnet“ zusammen)
+  const baseSteps = (r) => Math.max(0, r - 1 - Math.floor(r / 5)) + (r >= MASTERY.maxRank ? 1 : 0);
+  // wie oft Grundnarbe i (0 Leben, 1 Schaden, 2 Ausdauer, 3 Rollenwert) bis Grad r errungen ist
+  const baseCount = (r, i) => Math.max(0, Math.floor((baseSteps(r) - i + 3) / 4));
+  // welche Grundnarbe auf Grad r dazukommt (oder −1)
+  function baseAt(r) {
+    if (r < 2) return -1;
+    const n = baseSteps(r);
+    return n > baseSteps(r - 1) ? (n - 1) % 4 : -1;
+  }
+
+  // Meister-Werte für p.mx
+  function scars(hero, r) {
+    const mx = { ...MX_NEUTRAL }, P = path(hero);
+    P.base.forEach((b, i) => { mx[b.key] += b.add * baseCount(r, i); });
+    for (const s of P.scars) {
+      if (s.rank > r) continue;
+      if (s.mul) mx[s.key] *= s.mul; else mx[s.key] += s.add;
+    }
+    return mx;
+  }
+
+  // Startvorteile bis Grad r: { potions, gold, dice, rite (0 / 1 / 2 = selten), phoenix, haggle }
+  function perks(r) {
+    const out = { potions: 0, gold: 0, dice: 0, rite: 0, phoenix: 0, haggle: 0 };
+    for (const p of MASTERY_PERKS) {
+      if (p.rank > r) continue;
+      for (const k of Object.keys(out)) if (p[k]) out[k] += p[k];
+    }
+    return out;
+  }
+
+  // Aufstieg auf Grad r: { kind: 'base' | 'scar' | 'perk', id, i (Grundnarbe), n (Zähler), rank }
+  function unlockAt(hero, r) {
+    const out = [], P = path(hero);
+    const bi = baseAt(r);
+    if (bi >= 0) out.push({ kind: 'base', id: P.base[bi].id, i: bi, n: baseCount(r, bi), rank: r });
+    for (const s of P.scars) if (s.rank === r) out.push({ kind: 'scar', id: s.id, rank: r });
+    for (const p of MASTERY_PERKS) if (p.rank === r) out.push({ kind: 'perk', id: p.id, rank: r });
+    return out;
+  }
+  // alles zwischen Grad a (ausschließlich) und b (einschließlich)
+  function unlocksBetween(hero, a, b) {
+    const out = [];
+    for (let r = a + 1; r <= b; r++) out.push(...unlockAt(hero, r));
+    return out;
+  }
+  // die nächsten n Aufstiege ab Grad r
+  function next(hero, r, n = 3) {
+    const out = [];
+    for (let k = r + 1; k <= MASTERY.maxRank && out.length < n; k++) out.push(...unlockAt(hero, k));
+    return out.slice(0, n);
+  }
+
+  /* ---------- Paletten (geteilt mit den späteren Ruhmestaten-Paletten) ---------- */
+  function palStore() {
+    const s = Store.get(PAL_KEY, null);
+    return s && typeof s === 'object' ? s : {};
+  }
+  const paletteOpen = (hero, id) => id === 'normal' || (id === 'marked' && rank(hero) >= MASTERY.maxRank);
+  let testPal = {};   // Testlauf: Wahl nur für diese Sitzung
+  function palette(hero) {
+    const h = heroId(hero), want = test !== null ? testPal[h] || palStore()[h] : palStore()[h];
+    return PALETTES.includes(want) && paletteOpen(h, want) ? want : 'normal';
+  }
+  function setPalette(hero, id) {
+    const h = heroId(hero);
+    if (!PALETTES.includes(id) || !paletteOpen(h, id)) return false;
+    if (test !== null) { testPal[h] = id; return true; }
+    const s = palStore();
+    s[h] = id;
+    Store.set(PAL_KEY, s);
+    return true;
+  }
+  // Bogen-Variante für drawPlayerSprite: glow = volle Wut
+  const spritePal = (hero, glow) => (palette(hero) === 'marked' ? (glow ? 'markedGlow' : 'marked') : (glow ? 'glow' : 'normal'));
+
+  /* ---------- Abrechnung ---------- */
+  const hasRealm = (hero, id) => heroData(hero).realms.includes(id);
+
+  /* Lauf-EP gutschreiben (Tod, Aufgeben, Sieg, Speichern & Beenden). run = { hero, runId, xp, realms, log }.
+     Nur der Zuwachs über die Hochwassermarke desselben Laufs zählt. Rückgabe für die Anzeige am Laufende. */
+  const whole = (v) => Math.floor(v + 1e-6);   // Bruchteile (1 EP je 5 Kills) ohne Rundungsfehler
+  function credit(run) {
+    const h = heroId(run.hero), H = data.heroes[h];
+    const done = data.credit.runId === run.runId ? data.credit.xp : 0;
+    const gain = Math.max(0, whole(run.xp) - whole(done));
+    const before = H.xp, rFrom = rankOf(before), sFrom = starsOf(before);
+    H.xp = before + gain;
+    for (const id of run.realms || []) if (!H.realms.includes(id)) H.realms.push(id);
+    data.credit = { runId: run.runId, xp: Math.max(done, run.xp) };
+    const rTo = rankOf(H.xp), sTo = starsOf(H.xp);
+    const marked = rFrom < MASTERY.maxRank && rTo >= MASTERY.maxRank;
+    save();
+    if (marked) setPalette(h, 'marked');   // Gezeichnet: die Palette wird gleich angelegt (abwählbar in der Barbarenwahl)
+    return { hero: h, gain, earlier: whole(done), total: whole(run.xp), log: run.log || {}, from: rFrom, to: rTo,
+      starsFrom: sFrom, starsTo: sTo, marked, unlocks: unlocksBetween(h, rFrom, rTo), xpFrom: before, xpTo: H.xp };
+  }
+
+  /* ---------- Zurücksetzen, Export, Import ---------- */
+  function reset() {
+    data = blank();
+    save();
+    const s = palStore();
+    for (const h of HERO_IDS) if (s[h] === 'marked') s[h] = 'normal';
+    Store.set(PAL_KEY, s);
+  }
+  const exportData = () => JSON.parse(JSON.stringify(data.heroes));
+  // Export einlesen: je Barbar gilt das Maximum der EP, die neuen Reiche werden vereinigt
+  function merge(heroes) {
+    if (!heroes || typeof heroes !== 'object') return false;
+    let changed = false;
+    for (const id of HERO_IDS) {
+      const h = heroes[id];
+      if (!h || typeof h !== 'object') continue;
+      const H = data.heroes[id];
+      if (Number.isFinite(h.xp) && h.xp > H.xp) { H.xp = Math.floor(h.xp); changed = true; }
+      if (Array.isArray(h.realms)) for (const r of h.realms) if (typeof r === 'string' && own(BIOME, r) && !H.realms.includes(r)) { H.realms.push(r); changed = true; }
+    }
+    if (changed) save();
+    return changed;
+  }
+  const any = () => HERO_IDS.some((h) => data.heroes[h].xp > 0);
+
+  return {
+    PALETTES, xpFor, rankOf, starsOf, xp, rank, stars, progress,
+    scars, perks, baseCount, unlockAt, unlocksBetween, next,
+    palette, setPalette, paletteOpen, spritePal, hasRealm, credit, reset, exportData, merge, any,
+    setTest(r) { test = r; testPal = {}; },
+    get test() { return test; },
+  };
+})();
+
+/* ---------- Texte der Narben (Barbarenwahl, Laufende, Status) ----------
+   u = Eintrag aus Mastery.unlockAt / next / unlocksBetween: { kind: 'base' | 'scar' | 'perk', id, i, n, rank } */
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
+// Zahl einer Grundnarbe: Leben ganz, alles andere in Prozent (erlittener Schaden ohne Vorzeichen, das steht im Text)
+function scarBaseNum(id, v) { return id === 'hp' ? fmtInt(v) : fmtNum(Math.abs(v) * 100); }
+const scarBaseDef = (hero, id) => MASTERY_PATH[heroId(hero)].base.find((b) => b.id === id);
+// Werte im Text einer Barbaren-Narbe: n = Zuschlag, from/to = vorher/nachher
+function scarArgs(hero, id) {
+  const s = MASTERY_PATH[heroId(hero)].scars.find((x) => x.id === id);
+  if (!s) return {};
+  const ft = (base, d = 2) => ({ from: fmtNum(base, d), to: fmtNum(s.mul ? base * s.mul : base + s.add, d) });
+  switch (s.key) {
+    case 'perfectWin': return { n: fmtInt(s.add * 1000) };
+    case 'riposteWin': case 'wardLife': case 'bleedT': case 'smashStun': case 'diveStun': return { n: fmtNum(s.add, 1) };
+    case 'riposteMul': return ft(RIPOSTE.mul);
+    case 'chainMul': return ft(CHAIN.mul);
+    case 'chainGap': return ft(CHAIN.gap);
+    case 'perfectBack': return ft(STAMINA.perfectBack, 0);
+    case 'ironMul': return ft(IRONWILL.mul);
+    case 'blockChip': case 'windup': case 'whirlRadius': return { n: fmtInt(Math.abs(1 - s.mul) * 100) };
+    case 'finisher': return ft(HEROES.axe.whirl.finisher.dmg, 0);
+    case 'cleaveWin': return ft(CLEAVE.window, 0);
+    case 'hexDmg': return ft(HEX.dmg + (id === 'ruin' ? 5 : 0), 0);
+    case 'hexCalm': return ft(HEX.calm, 0);
+    case 'bleedDps': return ft(BLEED.dps + (id === 'flood' ? 1 : 0), 0);
+    case 'rageStep': return { from: fmtInt(RAGE.step * 100), to: fmtInt((RAGE.step + s.add) * 100) };
+    case 'rageMax': return { n: fmtInt(s.add * 100) };
+    case 'impale': return ft(DIVE.impale, 1);
+    case 'slash': return ft(heroAttack(hero, 'slash').dmg, 0);
+    case 'taken': return { n: fmtInt(Math.abs(s.add) * 100) };
+    default: return { n: fmtInt(s.add) };
+  }
+}
+function scarName(hero, u) {
+  if (u.kind === 'base') return tr('scar.base.' + u.id + '.name') + ' ' + (ROMAN[u.n] || fmtInt(u.n));
+  if (u.kind === 'scar') return tr('scar.' + heroId(hero) + '.' + u.id + '.name');
+  return tr('scar.perk.' + u.id + '.name');
+}
+// Wirkung dieses einen Schritts
+function scarDesc(hero, u) {
+  if (u.kind === 'base') return tr('scar.base.' + u.id + '.desc', { n: scarBaseNum(u.id, scarBaseDef(hero, u.id).add) });
+  if (u.kind === 'scar') return tr('scar.' + heroId(hero) + '.' + u.id + '.desc', scarArgs(hero, u.id));
+  return tr('scar.perk.' + u.id + '.desc');
+}
+// Gesamtwirkung einer Grundnarbe nach n Stufen (wie boon.<id>.sum)
+function scarSum(hero, id, n) {
+  return tr('scar.base.' + id + '.desc', { n: scarBaseNum(id, scarBaseDef(hero, id).add * n) });
+}

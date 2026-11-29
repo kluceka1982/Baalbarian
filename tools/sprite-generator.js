@@ -119,19 +119,38 @@ const SpriteGen = (() => {
   };
 
   // Paletten-Varianten (überschreiben einzelne Farben)
+  /* Gezeichnet (Meisterschaft, Grad 100): eigene Palette je Barbar – marked und markedGlow (volle Energie: dazu die
+     Glut der Waffe). Korvan: goldgefasste Klinge, blutroter Umhang, geschwärzter Helm mit Gold · Grakhul: schwarzes
+     Fell, glimmende Brandrune im Axtblatt, Gold statt Bronze · Vesh'kar: blutrote Kutte, goldene Runen, Blutkristall ·
+     Rhazka: blutgravierte Klauen, rote Kriegsbemalung, glühende Mähne */
+  const MARKED = {
+    player: { B: '#fff4c8', b: '#e8c060', c: '#a8702a', M: '#b8a890', m: '#6a5a44', n: '#2e2418', G: '#ffe080', y: '#c08a28',
+      F: '#a02a20', f: '#6a1616', g: '#3a0a0a', e: '#ff7a3a' },
+    axeman: { F: '#3a3236', f: '#262024', g: '#141014', B: '#ffe0c0', b: '#e07a4a', c: '#8a2a18', G: '#ffd34a', y: '#a87a20',
+      R: '#ff3a20', M: '#8a7a70', m: '#4e4440', n: '#2a2220', e: '#ffd040' },
+    hexer: { M: '#5a1a2a', m: '#3a1020', n: '#20080e', B: '#fff0f4', b: '#ff3a5a', c: '#9a0a24', P: '#ffd34a', p: '#b07a18',
+      W: '#fff4dc', e: '#ffb040', R: '#e0203a' },
+    clawer: { B: '#fff0e8', b: '#e08a80', c: '#8a2a2a', R: '#d8202a', j: '#f07a2a', h: '#a0300e', W: '#f8e8c0', e: '#ff6a3a',
+      L: '#a08a60', l: '#5a4a30' },
+  };
+  const markedVariants = (m, glow) => ({ marked: m, markedGlow: { ...m, ...glow } });
   const ELITE_CULT = { R: '#64303a', r: '#44202a', q: '#22090f', B: '#e8b848', b: '#8a6a20', e: '#ffd040', X: '#e8b848', x: '#8a5a10' };
   const VARIANTS = {
     player: {
       glow: { B: '#fffbe8', b: '#ffd88a', c: '#e88a30' },       // Klinge glüht bei voller Energie
+      ...markedVariants(MARKED.player, { B: '#fffbe8', b: '#ffd88a', c: '#e88a30' }),
     },
     axeman: {
       glow: { B: '#fffbe8', b: '#ffd88a', c: '#e88a30' },       // Axtblatt glüht bei voller Energie
+      ...markedVariants(MARKED.axeman, { B: '#fffbe8', b: '#ffb070', c: '#e8502a' }),
     },
     hexer: {
       glow: { B: '#ffffff', b: '#f0a0ff', c: '#b040ff', P: '#f0c8ff', p: '#c060ff', e: '#ffe0ff' },   // Kristall und Runen lodern
+      ...markedVariants(MARKED.hexer, { B: '#ffffff', b: '#ff8aa8', c: '#e0204a', P: '#fff0a0', p: '#ffc040', e: '#ffe8c0' }),
     },
     clawer: {
       glow: { B: '#ffffff', b: '#c8e8ff', c: '#5aa0ff', R: '#8ac8ff', e: '#fff0a0' },   // Klauen und Bemalung glühen eisblau
+      ...markedVariants(MARKED.clawer, { B: '#ffffff', b: '#ffb0a0', c: '#e0403a', R: '#ff6a4a', e: '#fff0a0' }),
     },
     ghoul: { elite: { G: '#e08a70', g: '#a4443a', d: '#682220', D: '#3a1010', e: '#ffd040', c: '#2a1a0a', C: '#5a3a14', W: '#fff0b0', w: '#e0b860' } },
     cultist: { elite: ELITE_CULT },
@@ -6589,7 +6608,7 @@ const SpriteGen = (() => {
   const COLS = 8, MARGIN = 2;
   // Dateinamen der Farbvarianten pro Figur (Basis + Variante)
   const VARIANT_FILES = {
-    player: { glow: 'player-glow.png' },
+    player: { glow: 'player-glow.png', marked: 'player-marked.png', markedGlow: 'player-marked-glow.png' },
     ghoul: { elite: 'ghoul-elite.png' },
     cultist: { elite: 'cultist-elite.png' },
     shield: { elite: 'shield-elite.png' },
