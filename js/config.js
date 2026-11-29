@@ -315,7 +315,7 @@ const ENERGY = { max: 100, kill: 15, perfectBlock: 10 };
 
 // Ausdauer für Rolle und Block: volle Leiste = 4 Aktionen, leer → voll in ca. 7 s
 // perfectBack = Ladungen, die ein perfekter Block zurückgibt
-const STAMINA = { max: 100, cost: 25, regen: 14, perfectBack: 1 };
+const STAMINA = { max: 100, cost: 25, regen: 20, perfectBack: 1 };
 // Ausweichrolle: Dauer, Starttempo (fällt ab, ~170 px), Unverwundbarkeitsfenster, Abklingzeit
 const DODGE = { dur: 0.36, speed: 560, iStart: 0.02, iEnd: 0.28, cd: 0.12 };
 // Erdspalter: nach dem Doppelsprung (unten drücken) stürzt der Barbar herab und betäubt alles ringsum.
