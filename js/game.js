@@ -926,7 +926,9 @@ function chooseBoon(i) {
   // Name und Wirkung steigen über dem Barbaren auf (am Arena-Rand nach innen gerückt, damit nichts abgeschnitten wird)
   const tx = clamp(p.x, g.cam.x + 270, g.cam.x + VIEW_W - 270);
   fxText(g, tx, p.y - 150, tr('boon.' + id + '.name'), BOONS[id].rare ? '#ffd34a' : '#ffb35a', 18, 2.2);
-  fxText(g, tx, p.y - 128, tr('boon.' + id + '.desc', BOONS[id].desc()), '#e8d8b8', 12, 2.2);
+  // ab Stufe 2 die Gesamtwirkung statt der Wirkung einer Stufe
+  const rank = Boons.stack(p, id), sum = rank > 1 ? Boons.sumText(id, rank) : null;
+  fxText(g, tx, p.y - 128, sum ? tr('boon.fxTotal', { n: fmtInt(rank), sum }) : tr('boon.' + id + '.desc', BOONS[id].desc()), '#e8d8b8', 12, 2.2);
   if (curse) fxText(g, tx, p.y - 174, tr('curse.taken', { name: tr('curse.' + curse + '.name') }), '#c88aff', 15, 2.6);
   // Kopfgeld erlegt: gleich noch eine (gewöhnliche) Segenswahl
   if (g.bonusBoon) {

@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.19**
+Aktuelle Version: **v0.7.20**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -615,6 +615,14 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
+### v0.7.20 – Rites of Blood: Klarheit der Gaben
+
+Blutsegen zeigen jetzt offen, was sie bewirken und wie weit sie gestapelt sind.
+- **Gesamtwirkung:** jeder Segen mit Zahlenwirkung hat einen Kurztext für seine Wirkung bei der aktuellen Stufe (z. B. „+30 % Hiebschaden“ für Schwerer Stahl auf Stufe 2). Gerechnet wird mit denselben Werten und Untergrenzen wie im Kampf (Schlangenrolle und Bollwerk bleiben bei 80 % bzw. 90 % Ersparnis stehen, Sturmflug bei 90 %, Blutrhythmus bei 80 %).
+- **Segenswahl:** unter den Stufenkästchen steht neben „Stufe 3 von 5“ golden die Gesamtwirkung nach der Wahl („Gesamt danach: +45 % Hiebschaden“); die Karten sind dafür etwas höher.
+- **Nach der Wahl:** ab Stufe 2 steigt über dem Barbaren die neue Gesamtwirkung auf („Stufe 3 – +45 % Hiebschaden“) statt der Wirkung einer einzelnen Stufe.
+- **Status, Reiter Blutsegen:** jede Zeile zeigt die Gesamtwirkung zwischen Namen und Stufen (bzw. vor „SELTEN“), soweit sie dazwischen passt. Die Beschreibung der Auswahl nennt „Wirkung jetzt“, die Wirkung je Stufe und „Stufe n von m · nächste Stufe: …“ bzw. „voll ausgeschöpft“; Bund-Segen nennen ihre beiden Ursprungssegen. Damit sind auch die handlungsgebundenen Segen (Dornenrolle, Schwung, Fallwucht, Schädelbrecher, Erster Streich, Letztes Gefecht, Sturmflug, Vergeltung, Schnitter, Blutrhythmus, Blutschild), die im Werte-Reiter keine eigene Zeile haben, mit ihrer Wirkung sichtbar.
+
 ### v0.7.19 – Rites of Blood: Neues Gesicht der Schlacht
 
 Das HUD ist überarbeitet: schlanker, lesbarer und im Stil der Arena.
@@ -1141,7 +1149,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.19**
+Current version: **v0.7.20**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1749,6 +1757,14 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.7.20 – Rites of Blood: Clarity of Gifts
+
+Blood boons now show openly what they do and how far they are stacked.
+- **Total effect:** every boon with a numeric effect has a short text for its effect at the current rank (e.g. “+30% strike damage” for Heavy Steel at rank 2). It is computed from the same values and floors as in battle (Serpent Roll and Bulwark stop at 80% and 90% savings, Windstep at 90%, Blood Rhythm at 80%).
+- **Boon choice:** beneath the rank boxes, next to “Rank 3 of 5”, the total effect after the choice is shown in gold (“Total after: +45% strike damage”); the cards are slightly taller for it.
+- **After the choice:** from rank 2 on, the new total effect rises above the barbarian (“Rank 3 – +45% strike damage”) instead of the effect of a single rank.
+- **Status, Blood boons tab:** every row shows the total effect between name and ranks (or before “RARE”) where it fits. The description of the selection names the “Current effect”, the effect per rank and “Rank n of m · next rank: …” or “fully forged”; bond boons name their two source boons. This also makes the action-bound boons (Thorned Roll, Momentum, Skyfall, Skullbreaker, First Strike, Last Stand, Windstep, Reprisal, Reaper, Blood Rhythm, Blood Aegis), which have no row of their own in the stats tab, visible with their effect.
 
 #### v0.7.19 – Rites of Blood: A New Face of Battle
 

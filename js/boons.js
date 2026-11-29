@@ -36,64 +36,75 @@ function newMods() {
 const boonN = (p, id) => (p && p.mods && p.mods.stacks[id]) || 0;
 const giftPct = (k) => fmtInt(Math.round(k * 100));
 
+// Untergrenzen der Kosten-Segen: Rollen und Blocken werden nie ganz gratis (auch nicht mit NG+-Stufen)
+const BOON_FLOOR = { roll: 0.2, block: 0.1 };
+const floorCut = (per, n, floor) => giftPct(1 - Math.max(floor, 1 - per * n));   // Gesamtersparnis in % nach n Stufen
+
+/* desc() = Wirkung einer Stufe (boon.<id>.desc), sum(n) = Gesamtwirkung bei Stufe n (boon.<id>.sum, kurz –
+   steht in der Listenzeile des Status-Bildschirms). Nur der Beitrag des Segens, ohne Händlerware.
+   sum: true = Gesamtwirkung hat dieselben Werte wie desc() (seltene Segen, nur eine Stufe). */
 const BOONS = {
   /* ---- gewöhnlich ---- */
-  ironhide: { max: 5, desc: () => ({ n: fmtInt(20) }),
+  ironhide: { max: 5, desc: () => ({ n: fmtInt(20) }), sum: (n) => ({ n: fmtInt(20 * n) }),
     apply(m, p, g) { p.maxHp += 20; p.maxHpFlash = 1.2; healPlayer(g, 20, 16, 1.4); } },
-  steel:    { max: 5, desc: () => ({ n: fmtInt(15) }), apply(m) { m.slashDmg += 0.15; } },
-  boots:    { max: 3, desc: () => ({ n: fmtInt(50), k: fmtInt(25) }), apply(m) { m.kickDmg += 0.5; m.kickKb += 0.25; } },
-  blood:    { max: 4, desc: () => ({ n: fmtInt(20) }), apply(m) { m.staminaRegen += 0.2; } },
-  serpent:  { max: 3, desc: () => ({ n: fmtInt(20) }), apply(m) { m.rollCost = Math.max(0.2, m.rollCost - 0.2); } },   // NG+ hebt die Obergrenze: Rollen nie ganz gratis
-  thirst:   { max: 3, desc: () => ({ n: fmtInt(2) }), apply(m) { m.killHeal += 2; } },
-  wrath:    { max: 3, desc: () => ({ n: fmtInt(25) }), apply(m) { m.energyGain += 0.25; } },
-  vigil:    { max: 3, desc: () => ({ n: fmtInt(40) }), apply(m) { m.perfectWindow += 0.04; } },
-  bulwark:  { max: 3, desc: () => ({ n: fmtInt(25), k: fmtInt(15) }), apply(m) { m.blockChip = Math.max(0.1, m.blockChip - 0.25); m.blockCost = Math.max(0.1, m.blockCost - 0.15); } },
-  mend:     { max: 3, desc: () => ({ n: fmtInt(10) }), apply(m) { m.waveHeal += 0.1; } },
-  fleet:    { max: 3, desc: () => ({ n: fmtInt(8) }), apply(m) { m.speed += 0.08; } },
-  rift:     { max: 3, desc: () => ({ n: fmtInt(1), k: fmtInt(10) }), apply(m) { m.smashCdCut += 1; m.smashRadius += 0.1; } },
+  steel:    { max: 5, desc: () => ({ n: fmtInt(15) }), sum: (n) => ({ n: fmtInt(15 * n) }), apply(m) { m.slashDmg += 0.15; } },
+  boots:    { max: 3, desc: () => ({ n: fmtInt(50), k: fmtInt(25) }), sum: (n) => ({ n: fmtInt(50 * n), k: fmtInt(25 * n) }), apply(m) { m.kickDmg += 0.5; m.kickKb += 0.25; } },
+  blood:    { max: 4, desc: () => ({ n: fmtInt(20) }), sum: (n) => ({ n: fmtInt(20 * n) }), apply(m) { m.staminaRegen += 0.2; } },
+  serpent:  { max: 3, desc: () => ({ n: fmtInt(20) }), sum: (n) => ({ n: floorCut(0.2, n, BOON_FLOOR.roll) }),
+    apply(m) { m.rollCost = Math.max(BOON_FLOOR.roll, m.rollCost - 0.2); } },   // NG+ hebt die Obergrenze: Rollen nie ganz gratis
+  thirst:   { max: 3, desc: () => ({ n: fmtInt(2) }), sum: (n) => ({ n: fmtInt(2 * n) }), apply(m) { m.killHeal += 2; } },
+  wrath:    { max: 3, desc: () => ({ n: fmtInt(25) }), sum: (n) => ({ n: fmtInt(25 * n) }), apply(m) { m.energyGain += 0.25; } },
+  vigil:    { max: 3, desc: () => ({ n: fmtInt(40) }), sum: (n) => ({ n: fmtInt(40 * n) }), apply(m) { m.perfectWindow += 0.04; } },
+  bulwark:  { max: 3, desc: () => ({ n: fmtInt(25), k: fmtInt(15) }), sum: (n) => ({ n: floorCut(0.25, n, BOON_FLOOR.block), k: floorCut(0.15, n, BOON_FLOOR.block) }),
+    apply(m) { m.blockChip = Math.max(BOON_FLOOR.block, m.blockChip - 0.25); m.blockCost = Math.max(BOON_FLOOR.block, m.blockCost - 0.15); } },
+  mend:     { max: 3, desc: () => ({ n: fmtInt(10) }), sum: (n) => ({ n: fmtInt(10 * n) }), apply(m) { m.waveHeal += 0.1; } },
+  fleet:    { max: 3, desc: () => ({ n: fmtInt(8) }), sum: (n) => ({ n: fmtInt(8 * n) }), apply(m) { m.speed += 0.08; } },
+  rift:     { max: 3, desc: () => ({ n: fmtInt(1), k: fmtInt(10) }), sum: (n) => ({ n: fmtInt(n), k: fmtInt(10 * n) }), apply(m) { m.smashCdCut += 1; m.smashRadius += 0.1; } },
   // an eine Handlung geknüpft (GIFT in js/config.js): wirken über ihren Stapel – boonN(p, id) im Kampfcode
-  spikes:    { max: 3, desc: () => ({ n: fmtInt(GIFT.spikes.dmg) }), apply() {} },
-  momentum:  { max: 3, desc: () => ({ n: giftPct(GIFT.momentum.mul), s: fmtDec1(GIFT.momentum.window) }), apply() {} },
-  skyfall:   { max: 3, desc: () => ({ n: giftPct(GIFT.skyfall.mul) }), apply() {} },
-  windstep:  { max: 2, desc: () => ({ n: giftPct(GIFT.windstep.cut) }), apply() {} },
-  reprisal:  { max: 3, desc: () => ({ n: fmtInt(GIFT.reprisal.energy), k: fmtInt(GIFT.reprisal.stamina) }), apply() {} },
-  aegis:     { max: 2, desc: () => ({}), apply(m, p) { p.aegis = (p.aegis || 0) + 1; } },
-  crusher:   { max: 3, desc: () => ({ n: giftPct(GIFT.crusher.mul) }), apply() {} },
-  opener:    { max: 3, desc: () => ({ n: giftPct(GIFT.opener.mul) }), apply() {} },
-  tempo:     { max: 3, desc: () => ({ n: giftPct(GIFT.tempo.keep) }), apply() {} },
-  reaper:    { max: 3, desc: () => ({ n: fmtInt(GIFT.reaper.stamina) }), apply() {} },
-  laststand: { max: 3, desc: () => ({ n: giftPct(GIFT.laststand.mul), k: giftPct(GIFT.laststand.hp) }), apply() {} },
-  hoard:     { max: 3, desc: () => ({ n: giftPct(GIFT.hoard.mul) }), apply(m) { m.goldMul += GIFT.hoard.mul; } },
+  spikes:    { max: 3, desc: () => ({ n: fmtInt(GIFT.spikes.dmg) }), sum: (n) => ({ n: fmtInt(GIFT.spikes.dmg * n) }), apply() {} },
+  momentum:  { max: 3, desc: () => ({ n: giftPct(GIFT.momentum.mul), s: fmtDec1(GIFT.momentum.window) }), sum: (n) => ({ n: giftPct(GIFT.momentum.mul * n) }), apply() {} },
+  skyfall:   { max: 3, desc: () => ({ n: giftPct(GIFT.skyfall.mul) }), sum: (n) => ({ n: giftPct(GIFT.skyfall.mul * n) }), apply() {} },
+  windstep:  { max: 2, desc: () => ({ n: giftPct(GIFT.windstep.cut) }), sum: (n) => ({ n: floorCut(GIFT.windstep.cut, n, GIFT.windstep.floor) }), apply() {} },
+  reprisal:  { max: 3, desc: () => ({ n: fmtInt(GIFT.reprisal.energy), k: fmtInt(GIFT.reprisal.stamina) }),
+    sum: (n) => ({ n: fmtInt(GIFT.reprisal.energy * n), k: fmtInt(GIFT.reprisal.stamina * n) }), apply() {} },
+  aegis:     { max: 2, desc: () => ({}), sum: (n) => ({ n: fmtInt(n) }), apply(m, p) { p.aegis = (p.aegis || 0) + 1; } },
+  crusher:   { max: 3, desc: () => ({ n: giftPct(GIFT.crusher.mul) }), sum: (n) => ({ n: giftPct(GIFT.crusher.mul * n) }), apply() {} },
+  opener:    { max: 3, desc: () => ({ n: giftPct(GIFT.opener.mul) }), sum: (n) => ({ n: giftPct(GIFT.opener.mul * n) }), apply() {} },
+  tempo:     { max: 3, desc: () => ({ n: giftPct(GIFT.tempo.keep) }), sum: (n) => ({ n: giftPct(Math.min(GIFT.tempo.cap, GIFT.tempo.keep * n)) }), apply() {} },
+  reaper:    { max: 3, desc: () => ({ n: fmtInt(GIFT.reaper.stamina) }), sum: (n) => ({ n: fmtInt(GIFT.reaper.stamina * n) }), apply() {} },
+  laststand: { max: 3, desc: () => ({ n: giftPct(GIFT.laststand.mul), k: giftPct(GIFT.laststand.hp) }),
+    sum: (n) => ({ n: giftPct(GIFT.laststand.mul * n), k: giftPct(GIFT.laststand.hp) }), apply() {} },
+  hoard:     { max: 3, desc: () => ({ n: giftPct(GIFT.hoard.mul) }), sum: (n) => ({ n: giftPct(GIFT.hoard.mul * n) }), apply(m) { m.goldMul += GIFT.hoard.mul; } },
 
   /* ---- selten (nach Bossen) ---- */
-  storm:    { rare: true, max: 1, desc: () => ({ n: fmtInt(35) }), apply(m) { m.whirlRadius += 0.35; m.whirlHits += 1; } },
+  storm:    { rare: true, max: 1, desc: () => ({ n: fmtInt(35) }), sum: true, apply(m) { m.whirlRadius += 0.35; m.whirlHits += 1; } },
   mirror:   { rare: true, max: 1, desc: () => ({}), apply(m) { m.mirror = true; } },
   quake:    { rare: true, max: 1, desc: () => ({}), apply(m) { m.quake = true; } },
-  undying:  { rare: true, max: 1, desc: () => ({ n: fmtInt(30) }), apply(m) { m.undying = true; } },
-  frenzy:   { rare: true, max: 1, desc: () => ({ n: fmtInt(8) }), apply(m) { m.frenzy += 0.08; } },
-  execute:  { rare: true, max: 1, desc: () => ({ n: fmtInt(15) }), apply(m) { m.execute += 0.15; } },
-  magma:    { rare: true, max: 1, desc: () => ({ s: fmtInt(CRATER.life), n: fmtInt(CRATER.dps) }), apply(m) { m.magma = true; } },
+  undying:  { rare: true, max: 1, desc: () => ({ n: fmtInt(30) }), sum: true, apply(m) { m.undying = true; } },
+  frenzy:   { rare: true, max: 1, desc: () => ({ n: fmtInt(8) }), sum: true, apply(m) { m.frenzy += 0.08; } },
+  execute:  { rare: true, max: 1, desc: () => ({ n: fmtInt(15) }), sum: true, apply(m) { m.execute += 0.15; } },
+  magma:    { rare: true, max: 1, desc: () => ({ s: fmtInt(CRATER.life), n: fmtInt(CRATER.dps) }), sum: true, apply(m) { m.magma = true; } },
 
   /* ---- Barbaren-Segen: selten, nur für ihren Barbaren (hero), nach jedem Boss ist einer im Angebot (KIN in js/config.js) ---- */
   k_flow:   { rare: true, max: 1, hero: 'sword', desc: () => ({}), apply() {} },
   k_pierce: { rare: true, max: 1, hero: 'sword', desc: () => ({}), apply() {} },
-  k_gale:   { rare: true, max: 1, hero: 'sword', desc: () => ({ n: fmtDec1(KIN.gale.cut) }), apply() {} },
+  k_gale:   { rare: true, max: 1, hero: 'sword', desc: () => ({ n: fmtDec1(KIN.gale.cut) }), sum: true, apply() {} },
   g_after:  { rare: true, max: 1, hero: 'axe', desc: () => ({}), apply() {} },
-  g_wall:   { rare: true, max: 1, hero: 'axe', desc: () => ({ n: giftPct(1 - KIN.wall.mul), k: fmtInt(KIN.wall.energy) }), apply() {} },
-  g_sunder: { rare: true, max: 1, hero: 'axe', desc: () => ({ n: giftPct(KIN.sunder.mul - 1) }), apply() {} },
+  g_wall:   { rare: true, max: 1, hero: 'axe', desc: () => ({ n: giftPct(1 - KIN.wall.mul), k: fmtInt(KIN.wall.energy) }), sum: true, apply() {} },
+  g_sunder: { rare: true, max: 1, hero: 'axe', desc: () => ({ n: giftPct(KIN.sunder.mul - 1) }), sum: true, apply() {} },
   v_spread: { rare: true, max: 1, hero: 'staff', desc: () => ({}), apply() {} },
-  v_feast:  { rare: true, max: 1, hero: 'staff', desc: () => ({ n: fmtInt(KIN.feast.heal) }), apply() {} },
-  v_ward:   { rare: true, max: 1, hero: 'staff', desc: () => ({ n: fmtInt(KIN.ward.life), s: fmtDec1(KIN.ward.every) }), apply() {} },
-  r_deep:   { rare: true, max: 1, hero: 'claw', desc: () => ({ n: fmtInt(KIN.deep.max) }), apply() {} },
-  r_scent:  { rare: true, max: 1, hero: 'claw', desc: () => ({ n: fmtInt(KIN.scent.energy) }), apply() {} },
-  r_hunt:   { rare: true, max: 1, hero: 'claw', desc: () => ({ n: giftPct(KIN.hunt.rage) }), apply() {} },
+  v_feast:  { rare: true, max: 1, hero: 'staff', desc: () => ({ n: fmtInt(KIN.feast.heal) }), sum: true, apply() {} },
+  v_ward:   { rare: true, max: 1, hero: 'staff', desc: () => ({ n: fmtInt(KIN.ward.life), s: fmtDec1(KIN.ward.every) }), sum: true, apply() {} },
+  r_deep:   { rare: true, max: 1, hero: 'claw', desc: () => ({ n: fmtInt(KIN.deep.max) }), sum: true, apply() {} },
+  r_scent:  { rare: true, max: 1, hero: 'claw', desc: () => ({ n: fmtInt(KIN.scent.energy) }), sum: true, apply() {} },
+  r_hunt:   { rare: true, max: 1, hero: 'claw', desc: () => ({ n: giftPct(KIN.hunt.rage) }), sum: true, apply() {} },
 
   /* ---- Bund-Segen: selten, für alle Barbaren – im Angebot erst, wenn beide Segen aus needs getragen werden (BOND in js/config.js) ---- */
   b_counter: { rare: true, max: 1, needs: ['vigil', 'bulwark'], desc: () => ({}), apply() {} },
-  b_rush:    { rare: true, max: 1, needs: ['thirst', 'wrath'], desc: () => ({ n: fmtDec1(BOND.rush.mult), k: fmtInt(BOND.rush.energy) }), apply() {} },
-  b_shadow:  { rare: true, max: 1, needs: ['boots', 'serpent'], desc: () => ({ s: fmtInt(BOND.shadow.window) }), apply() {} },
-  b_bolt:    { rare: true, max: 1, needs: ['rift', 'wrath'], desc: () => ({ n: fmtInt(BOND.bolt.energy) }), apply() {} },
-  b_wind:    { rare: true, max: 1, needs: ['ironhide', 'mend'], desc: () => ({ n: giftPct(BOND.wind.heal), k: giftPct(BOND.wind.hp) }), apply() {} },
+  b_rush:    { rare: true, max: 1, needs: ['thirst', 'wrath'], desc: () => ({ n: fmtDec1(BOND.rush.mult), k: fmtInt(BOND.rush.energy) }), sum: true, apply() {} },
+  b_shadow:  { rare: true, max: 1, needs: ['boots', 'serpent'], desc: () => ({ s: fmtInt(BOND.shadow.window) }), sum: true, apply() {} },
+  b_bolt:    { rare: true, max: 1, needs: ['rift', 'wrath'], desc: () => ({ n: fmtInt(BOND.bolt.energy) }), sum: true, apply() {} },
+  b_wind:    { rare: true, max: 1, needs: ['ironhide', 'mend'], desc: () => ({ n: giftPct(BOND.wind.heal), k: giftPct(BOND.wind.hp) }), sum: true, apply() {} },
 
   /* ---- Ersatz, wenn nichts mehr übrig ist ---- */
   offering: { fallback: true, max: Infinity, desc: () => ({ n: fmtInt(30), s: fmtInt(500) }),
@@ -200,6 +211,13 @@ const Boons = {
     const p = g.player;
     p.mods.stacks[id] = this.stack(p, id) + 1;
     BOONS[id].apply(p.mods, p, g);
+  },
+
+  // Gesamtwirkung bei Stufe n als Kurztext (boon.<id>.sum) – null für Segen ohne Zahlenwirkung
+  sumText(id, n) {
+    const b = BOONS[id];
+    if (!b || !b.sum) return null;
+    return tr('boon.' + id + '.sum', b.sum === true ? b.desc() : b.sum(n));
   },
 
   // gewählte Segen in Tabellen-Reihenfolge: [[id, n], …] (ohne Blutopfer)

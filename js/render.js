@@ -4398,13 +4398,23 @@ const Render = (() => {
       text(c, name, lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: on ? '#ffd9a0' : e.rare ? '#ffd34a' : e.kind === 'curse' ? '#c88aff' : '#f4e4c4' });
 
       const rx = lx + lw - 14;
+      // Blutsegen: Gesamtwirkung zwischen Namen und Stufen bzw. „SELTEN“ – nur, wenn sie dazwischen passt
+      const sumAt = (right) => {
+        const sum = e.kind === 'boon' ? Boons.sumText(e.id, e.n) : null;
+        if (sum && lx + 44 + measure(c, name, 2) + 16 + measure(c, sum, 1) <= right) {
+          text(c, sum, right, y, { scale: 1, align: 'right', baseline: 'middle', color: on ? '#ffd34a' : '#c8a070' });
+        }
+      };
       if (e.kind === 'curse') text(c, tr('status.curse'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
       else if (e.kind === 'buff') text(c, tr('shop.active'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffb35a' });
       else if (e.kind === 'supply') text(c, fmtInt(e.n) + ' / ' + fmtInt(e.max), rx, y, { scale: 2, align: 'right', baseline: 'middle', color: '#e8e0c8' });
-      else if (e.rare) text(c, tr('boon.rare'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
-      else {
+      else if (e.rare) {
+        text(c, tr('boon.rare'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
+        sumAt(rx - measure(c, tr('boon.rare'), 1) - 14);
+      } else {
         // Stufen: rechtsbündig, bei vielen Stufen enger
         const pitch = e.max > 5 ? 12 : 16, pw0 = pitch - 4;
+        if (e.kind === 'boon') sumAt(rx - e.max * pitch - 10);
         for (let k = 0; k < e.max; k++) {
           const bx = rx - (e.max - k) * pitch + 4;
           fill(c, bx, y - 4, pw0, 8, INK);
@@ -4427,16 +4437,32 @@ const Render = (() => {
     // Beschreibung der Auswahl
     const e = list[sel], dyy = y0 + ROWS * rowH - 11;
     fill(c, lx, dyy, lw, 2, '#4a3a50');
-    const desc = e.kind === 'boon' ? tr('boon.' + e.id + '.desc', BOONS[e.id].desc())
-      : e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc())
+    if (e.kind === 'boon') { drawStatusBoon(c, p, e, lx, dyy, lw); return; }
+    const desc = e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc())
       : tr('shop.' + e.id + '.desc', SHOP_ITEMS[e.id].desc(p, true));
     const ty2 = wrap(c, desc, lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     const info = e.kind === 'curse' ? tr('status.curseInfo')
       : e.kind === 'buff' ? tr('shop.untilNext')
       : e.kind === 'supply' ? tr('shop.have', { n: fmtInt(e.n) + ' / ' + fmtInt(e.max) })
-      : e.kind === 'boon' ? (e.rare ? tr('status.rareBoon') : tr('boon.stack', { n: fmtInt(e.n), max: fmtInt(e.max) }))
       : tr('shop.tier', { n: fmtInt(e.n), max: fmtInt(e.max) });
-    text(c, info, lx + lw / 2, ty2 + 6, { scale: 1, color: e.rare ? '#d0a040' : '#9a8fa0' });
+    text(c, info, lx + lw / 2, ty2 + 6, { scale: 1, color: '#9a8fa0' });
+  }
+
+  // Beschreibung eines Blutsegens im Status: Gesamtwirkung jetzt, Wirkung je Stufe, Stufe und was die nächste bringt
+  function drawStatusBoon(c, p, e, lx, dyy, lw) {
+    const B = BOONS[e.id], cx = lx + lw / 2, sum = Boons.sumText(e.id, e.n);
+    let y = dyy + 22;
+    if (sum) { text(c, tr('status.boonNow', { sum }), cx, y, { scale: 1, color: '#ffd34a' }); y += 20; }
+    const desc = tr('boon.' + e.id + '.desc', B.desc());
+    y = wrap(c, e.rare ? desc : tr('status.boonPerRank', { desc }), cx, y, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    let info;
+    if (e.rare) info = B.needs ? tr('boon.bondOf', { a: tr('boon.' + B.needs[0] + '.name'), b: tr('boon.' + B.needs[1] + '.name') }) : tr('status.rareBoon');
+    else if (e.n >= e.max) info = tr('status.boonMaxed', { n: fmtInt(e.n), max: fmtInt(e.max) });
+    else {
+      const next = Boons.sumText(e.id, e.n + 1);
+      info = next ? tr('status.boonNext', { n: fmtInt(e.n), max: fmtInt(e.max), sum: next }) : tr('boon.stack', { n: fmtInt(e.n), max: fmtInt(e.max) });
+    }
+    text(c, info, cx, y + 6, { scale: 1, color: e.rare ? '#d0a040' : '#9a8fa0' });
   }
 
   // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Vollbild, Steuerungsmodus, Tastenbelegung
@@ -4518,8 +4544,8 @@ const Render = (() => {
     text(c, tr(sub), VIEW_W / 2, 190, { scale: 2, color: g.boonExtra ? '#ffd34a' : rare ? '#ffd34a' : '#d0c0a8' });
 
     const GOLD = ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40'];
-    const cw = 270, ch = 232, gap = 24, n = choices.length;
-    const x0 = (VIEW_W - (n * cw + (n - 1) * gap)) / 2, y0 = 220;
+    const cw = 270, ch = 248, gap = 24, n = choices.length;
+    const x0 = (VIEW_W - (n * cw + (n - 1) * gap)) / 2, y0 = 212;
     const tn = choices.taint;
     choices.forEach((id, i) => {
       const B = BOONS[id], sel = i === g.boonSel;
@@ -4561,16 +4587,23 @@ const Render = (() => {
         wrap(c, tr('curse.' + tn.curse + '.desc', CURSES[tn.curse].desc()), x + cw / 2, y + ch - 54, cw - 44, 14, { scale: 1, color: '#b8a0d0' });
       }
 
-      // Stufe: Kästchen je Stapel, das neue blinkt (verdorben: die beiden neuen)
+      // Stufe: Kästchen je Stapel, das neue blinkt (verdorben: die beiden neuen); darunter Stufe und Gesamtwirkung danach
       if (!B.fallback && Boons.max(id) > 1) {
         const have = Boons.stack(p, id), pw = 14, pg = 4, bm = Boons.max(id), add = bad ? 2 : 1;
-        const px = x + cw / 2 - (bm * (pw + pg) - pg) / 2, py = bad ? y + ch - 22 : y + ch - 48;
+        // Gesamtwirkung danach: zu lang für eine Zeile → zwei Zeilen, Kästchen und Stufe rücken nach oben
+        const sum = bad ? null : Boons.sumText(id, have + 1);
+        const total = sum ? wrapLines(c, tr('boon.total', { sum }), cw - 28, 1) : [];
+        const lift = Math.max(0, total.length - 1) * 14;
+        const px = x + cw / 2 - (bm * (pw + pg) - pg) / 2, py = bad ? y + ch - 22 : y + ch - 62 - lift;
         for (let k = 0; k < bm; k++) {
           const col = k < have ? '#e04a32' : k < have + add ? (Math.floor(t * 4) % 2 ? (bad ? '#c88aff' : '#ffd34a') : (bad ? '#7a3ab0' : '#ff9a3a')) : '#2a2030';
           fill(c, px + k * (pw + pg), py, pw, 8, INK);
           fill(c, px + k * (pw + pg) + 2, py + 2, pw - 4, 4, col);
         }
-        if (!bad) text(c, tr('boon.stack', { n: fmtInt(have + 1), max: fmtInt(bm) }), x + cw / 2, y + ch - 24, { scale: 1, color: '#9a8fa0' });
+        if (!bad) {
+          text(c, tr('boon.stack', { n: fmtInt(have + 1), max: fmtInt(bm) }), x + cw / 2, y + ch - 40 - lift, { scale: 1, color: '#9a8fa0' });
+          total.forEach((line, k) => text(c, line, x + cw / 2, y + ch - 22 - lift + k * 14, { scale: 1, color: '#ffd34a' }));
+        }
       }
     });
 
