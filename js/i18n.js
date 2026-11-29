@@ -46,10 +46,11 @@ const I18N = {
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
         ['0.7.14', 'Finstere Kulissen', [
-          'Die Reiche sind neu ausgestaltet: Wolkenbänke im Mondlicht, Mondbahnen durch den Dunst, mehr Tiefe in jeder Ebene.',
-          'Mehr Bedrohung: ein Koloss Baals über den Blutruinen, Eingesponnene in den Netzen des Finsterwalds, Hände der Ertrunkenen im Totenmoor, ein Galgenbaum auf dem Krähenfriedhof, eine Dämonenfratze über der Höllenfestung.',
-          'Die Kulissen leben: Fledermäuse und Krähen vor dem Mond, blinzelnde Augen im Dunkel, Geisterlicht in offenen Mausoleen, flackernde Fenster, Scheiterhaufen und ein Feuerkranz um die schwarze Sonne.',
-          'Behoben: Die Lavafälle der Hölle sind wieder zu sehen, die Mondsichel trägt keine dunkle Scheibe mehr, und der Blutmond färbt nun auch Sonne und Mond in Frostpass und Knochenwüste.',
+          'Alle dreizehn Reiche sind neu ausgestaltet: Wolkenbänke im Mondlicht, Mondbahnen durch den Dunst, mehr Tiefe in jeder Ebene.',
+          'Mehr Bedrohung: ein Koloss Baals über den Blutruinen, Eingesponnene im Finsterwald, ein Riese im Eis des Frostpasses, ein neues Titanengerippe in der Knochenwüste, Gehenkte, Gepfählte und Käfige.',
+          'Die Kulissen leben: Fledermäuse und Krähen vor dem Mond, blinzelnde Augen im Dunkel, flackernde Fenster und Feuer, flatternde Banner, Schneefahnen, ein Feuerkranz um die schwarze Sonne.',
+          'Im Schlund des Drachenschädels öffnet sich manchmal langsam ein Augenpaar.',
+          'Behoben: Der Vordergrund verdeckt keine Beine mehr, die Lavafälle der Hölle sind wieder zu sehen, die Mondsichel trägt keine dunkle Scheibe mehr, und der Blutmond färbt auch Frostpass und Knochenwüste.',
         ]],
         ['0.7.13', 'Die Schwergewichte', [
           'Alle dreizehn Schwergewichte sind neu gezeichnet: gebeugt unter einem Buckel, der Kopf tief zwischen den Schultern, größere Köpfe mit Hauern, Hörnern und Glutaugen.',
@@ -1950,10 +1951,11 @@ const I18N = {
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
         ['0.7.14', 'Darker Realms', [
-          'The realms are reworked: cloud banks in the moonlight, moonbeams through the haze, more depth in every layer.',
-          'More menace: a colossus of Baal above the Blood Ruins, the cocooned in the webs of the Blackwood, the hands of the drowned in the Deadmire, a gallows tree in the Crowgraves, a demon face above the Infernal Keep.',
-          'The backdrops come alive: bats and crows across the moon, eyes blinking in the dark, ghost light in open mausoleums, flickering windows, burning pyres and a ring of fire around the black sun.',
-          'Fixed: the lava falls of the Infernal Keep show again, the crescent moon no longer wears a dark disc, and the blood moon now also tints sun and moon in the Frostfang Pass and the Bone Wastes.',
+          'All thirteen realms are reworked: cloud banks in the moonlight, moonbeams through the haze, more depth in every layer.',
+          'More menace: a colossus of Baal above the Blood Ruins, the cocooned in the Blackwood, a giant locked in the ice of the Frostfang Pass, a new titan skeleton in the Bone Wastes, the hanged, the impaled and the caged.',
+          'The backdrops come alive: bats and crows across the moon, eyes blinking in the dark, flickering windows and fires, flapping banners, plumes of snow, a ring of fire around the black sun.',
+          'Deep in the dragon skull’s maw, a pair of eyes sometimes slowly opens.',
+          'Fixed: the foreground no longer hides legs, the Infernal Keep’s lava falls show again, the crescent moon no longer wears a dark disc, and the blood moon also tints the Frostfang Pass and the Bone Wastes.',
         ]],
         ['0.7.13', 'The Heavyweights', [
           'All thirteen heavyweights are drawn anew: hunched beneath a hump, the head sunk between the shoulders, larger heads with tusks, horns and ember eyes.',

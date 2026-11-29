@@ -2442,7 +2442,16 @@ function makeBackdrops(P) {
     const mx = 300, my = 190;
     halo(c, mx, my, 230, [[0, '#ff7a3a', 0.3], [0.45, '#c84a1e', 0.1], [1, '#7a2a14', 0]]);
     disc(c, mx, my, 44, [[0, '#ffc89a'], [0.5, '#ff6a3a'], [1, '#a82a14']]);
-    for (const [y, len, col] of [[176, 260, '#5a2414'], [210, 340, '#6a2c18'], [236, 200, '#7a3a1e']]) box(c, mx - len / 2 + (y % 30), y, len, 3, col);
+    // Staubschlieren ziehen vor der Sonne vorbei (gedithert statt Balken)
+    dither(c, 0, my - 50, w, 110, (x, y) => {
+      const v = Math.sin(x * 0.009 + y * 0.11) * 0.5 + Math.sin(x * 0.003 - y * 0.06) * 0.5;
+      return 1 - Math.max(0, v) - Math.abs(y - my - 6) / 110;
+    }, bands([[0, '#6a2c18', 0], [0.5, '#5a2414', 0.35], [1, '#4a1c10', 0.65]], 4), true);
+    // Geier kreisen hoch oben (gebacken), Sandschleier am Horizont
+    const r = mulberry32(603);
+    for (let i = 0; i < 6; i++) { const x = 500 + r() * 400, y = 50 + r() * 80; box(c, x - 6, y, 6, 2, '#1a0808'); box(c, x, y + 2, 2, 2, '#1a0808'); box(c, x + 2, y, 6, 2, '#1a0808'); }
+    dither(c, 0, 250, w, 100, (x, y) => 1 - (y - 250) / 100 + Math.sin(x * 0.02) * 0.15,
+      bands([[0, '#c87a40', 0.3], [0.5, '#a05a2a', 0.12], [1, '#7a3a1a', 0]], 4), true);
   }
   function desertFar(c, w, h) {
     const r = mulberry32(601);
@@ -2452,19 +2461,61 @@ function makeBackdrops(P) {
       box(c, x, top, 2, h - top, '#3a1a10');
       box(c, x, top, 2, 2, '#6a3a1e');
     }
-    // das Gerippe eines toten Titanen: Rippen wie Türme, ein gewaltiger Schädel
-    const tx = snap(w * 0.55), ty = 320;
-    for (let k = 0; k < 9; k++) {
-      const x = tx - 200 + k * 46, hh = 140 + Math.sin(k / 8 * Math.PI) * 120;
-      c.save(); c.translate(x, ty); c.rotate(-0.25 + k * 0.05);
-      c.fillStyle = '#24100a';
-      c.beginPath(); c.moveTo(-6, 0); c.quadraticCurveTo(-30, -hh * 0.6, 10, -hh); c.lineTo(18, -hh + 6); c.quadraticCurveTo(-16, -hh * 0.6, 8, 0); c.closePath(); c.fill();
-      c.restore();
+    // das Gerippe eines toten Titanen, halb im Sand: geschwungenes Rückgrat, Rippen, die sich darüber wölben,
+    // ein gehörnter Schädel mit klaffendem Kiefer
+    const BONE = '#2a120a', LIT = '#6a3418', tx = snap(w * 0.5), ty = 322;
+    const spine = (x) => ty - 34 - Math.sin(clamp((x - (tx - 240)) / 480, 0, 1) * Math.PI) * 26;
+    for (let k = 0; k < 10; k++) {                                       // Rippen: vom Rückgrat aus nach vorn gebogen
+      const x = tx - 210 + k * 44, sy = spine(x), hh = 110 + Math.sin(k / 9 * Math.PI) * 110;
+      c.strokeStyle = BONE; c.lineWidth = 10 - Math.abs(k - 4.5) * 0.6; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x, sy); c.bezierCurveTo(x - 50, sy - hh * 0.5, x - 10, sy - hh, x + 30, sy - hh * 0.9); c.stroke();
+      c.strokeStyle = LIT; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x + 4, sy - 4); c.bezierCurveTo(x - 44, sy - hh * 0.5, x - 6, sy - hh + 2, x + 30, sy - hh * 0.9 + 4); c.stroke();
+      if (k % 3 === 1) { c.strokeStyle = BONE; c.lineWidth = 6; c.beginPath(); c.moveTo(x + 30, sy - hh * 0.9); c.lineTo(x + 40, sy - hh * 0.9 + 16); c.stroke(); }   // abgebrochene Spitze
     }
-    box(c, tx - 220, ty - 30, 460, 12, '#24100a');                         // Rückgrat
-    pixEllipse(c, tx + 260, ty - 40, 60, 44, '#24100a');                   // Schädel
-    box(c, tx + 236, ty - 54, 16, 12, '#7a3418'); box(c, tx + 270, ty - 54, 16, 12, '#7a3418');
+    for (let x = tx - 240; x < tx + 250; x += 14) {                       // Wirbel
+      const y = spine(x);
+      box(c, x, y - 8, 12, 14, BONE); box(c, x + 4, y - 16, 4, 8, BONE); box(c, x, y - 8, 12, 2, LIT);
+    }
+    // Schädel: Stirn mit Hörnern, Augenhöhlen, Nasenloch, Zahnreihe, Unterkiefer im Sand
+    const sx = tx + 300, sy = ty - 52;
+    pixEllipse(c, sx, sy, 54, 38, BONE);
+    box(c, sx + 10, sy, 56, 30, BONE);
+    c.fillStyle = BONE;
+    c.beginPath(); c.moveTo(sx - 30, sy - 24); c.quadraticCurveTo(sx - 90, sy - 50, sx - 70, sy - 110); c.lineTo(sx - 60, sy - 104); c.quadraticCurveTo(sx - 70, sy - 56, sx - 14, sy - 34); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(sx + 4, sy - 34); c.quadraticCurveTo(sx + 10, sy - 90, sx + 60, sy - 110); c.lineTo(sx + 62, sy - 100); c.quadraticCurveTo(sx + 24, sy - 80, sx + 20, sy - 32); c.closePath(); c.fill();
+    box(c, sx - 16, sy - 12, 18, 14, '#7a3418'); box(c, sx + 14, sy - 10, 14, 12, '#7a3418');
+    box(c, sx - 12, sy - 8, 8, 6, '#c86a2a');                              // Glut in der Augenhöhle
+    box(c, sx + 46, sy + 6, 8, 6, '#120604');
+    for (let k = 0; k < 7; k++) box(c, sx + 12 + k * 8, sy + 28, 4, 8 + (k % 2) * 4, '#4a2412');
+    c.save(); c.translate(sx + 20, sy + 50); c.rotate(0.25); c.fillStyle = BONE; c.fillRect(-10, -6, 80, 14); c.restore();
+    box(c, sx - 54, sy - 4, 2, 30, LIT); box(c, sx - 40, sy - 32, 30, 2, LIT);
+    // Sand weht über die unteren Knochen
+    for (let x = tx - 280; x < tx + 400; x += 2) {
+      const y = Math.round(ty - 10 + Math.sin(x * 0.03) * 4 + Math.sin(x * 0.011) * 6);
+      box(c, x, y, 2, 40, '#3a1a10'); box(c, x, y, 2, 2, '#6a3a1e');
+    }
+    // halb versunkener Tempel am linken Rand
+    const px = snap(w * 0.1), pb = 330;
+    for (let k = 0; k < 4; k++) { box(c, px - 40 + k * 26, pb - 70 + (k === 2 ? 26 : 0), 12, 70 - (k === 2 ? 26 : 0), '#2a1208'); box(c, px - 40 + k * 26, pb - 70 + (k === 2 ? 26 : 0), 2, 70 - (k === 2 ? 26 : 0), '#5a2a14'); }
+    box(c, px - 46, pb - 80, 74, 10, '#2a1208'); box(c, px - 46, pb - 80, 74, 2, '#5a2a14');
     for (let i = 0; i < 30; i++) box(c, r() * w, 330 + r() * 50, 4, 2, '#5a2a16');
+    desertCrests.length = 0;
+    for (let x = 30; x < w; x += 120 + r() * 80) desertCrests.push({ x: snap(x), y: Math.round(320 - Math.abs(Math.sin(x * 0.004 + 0.6)) * 60 - Math.sin(x * 0.012) * 14) });
+  }
+  // Sandschleier wehen von den Dünenkämmen
+  const desertCrests = [];
+  function desertFarFx(c, t, ox, oy) {
+    desertCrests.forEach((p, i) => {
+      const x0 = ox + p.x;
+      if (x0 < -100 || x0 > VIEW_W + 20) return;
+      for (let k = 0; k < 10; k++) {
+        const q = (t * 0.5 + k / 10 + i * 0.29) % 1;
+        c.save(); c.globalAlpha = 0.6 * (1 - q);
+        box(c, x0 + q * 80, oy + p.y - 2 - q * 8 + Math.sin(q * 8 + k) * 3, q < 0.5 ? 4 : 2, 2, k % 2 ? '#c8905a' : '#e0b07a');
+        c.restore();
+      }
+    });
   }
   function desertMid(c, w, h) {
     const r = mulberry32(613);
@@ -2484,7 +2535,20 @@ function makeBackdrops(P) {
       c.fillStyle = '#1a0c08';
       c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.lineTo(10, -oh); c.lineTo(0, -oh - 16); c.lineTo(-10, -oh); c.closePath(); c.fill();
       c.fillStyle = '#5a2a16'; c.fillRect(-4, -oh * 0.6, 8, 8); c.fillRect(-8, -oh * 0.6 + 2, 16, 4);
+      // ein Geier hockt auf der Spitze
+      c.fillStyle = '#120604'; c.fillRect(-6, -oh - 26, 12, 12); c.fillRect(2, -oh - 32, 4, 8); c.fillRect(4, -oh - 32, 6, 4); c.fillRect(-10, -oh - 22, 4, 10);
       c.restore();
+    }
+    // Gekreuzigte an Pfahlkreuzen, ausgedörrt bis auf die Knochen
+    for (let i = 0; i < 4; i++) {
+      const cx = snap(80 + i * (w - 160) / 3 + r() * 60), ch = 120 + r() * 30;
+      box(c, cx - 3, base - ch, 6, ch, '#1e0c06'); box(c, cx - 30, base - ch + 18, 60, 5, '#1e0c06');
+      skull(c, cx, base - ch + 10, '#b8a888', '#e0d4b8');
+      box(c, cx - 6, base - ch + 22, 12, 24, '#8a7a60');
+      for (let k = 0; k < 4; k++) box(c, cx - 6, base - ch + 24 + k * 5, 12, 2, '#5a4a36');       // Rippen
+      box(c, cx - 26, base - ch + 20, 20, 3, '#8a7a60'); box(c, cx + 6, base - ch + 20, 20, 3, '#8a7a60');
+      box(c, cx - 5, base - ch + 46, 3, 26, '#8a7a60'); box(c, cx + 2, base - ch + 46, 3, 22, '#8a7a60');
+      box(c, cx - 8, base - ch + 30, 2, 20, '#4a1a0a');      // Fetzen eines Tuchs
     }
     for (let i = 0; i < 8; i++) {      // Rippenknochen aus dem Sand
       const x = r() * w;
@@ -2513,8 +2577,10 @@ function makeBackdrops(P) {
       const x = 30 + i * (span / 9) + r() * 100;
       // Dünenkamm und eine gebogene Rippe im Vordergrund
       c.beginPath(); c.moveTo(x - 80, VIEW_H + 6); c.quadraticCurveTo(x, VIEW_H - 60 - r() * 20, x + 80, VIEW_H + 6); c.closePath(); c.fill();
+      // gebogene Rippe – bleibt unter den Füßen
+      const rh = FRONT_MAX + 2;
       c.save(); c.translate(x + 60, VIEW_H + 6); c.rotate(-0.4 + r() * 0.2);
-      c.beginPath(); c.moveTo(-4, 0); c.quadraticCurveTo(-24, -60, 6, -120); c.lineTo(12, -116); c.quadraticCurveTo(-14, -60, 4, 0); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(-4, 0); c.quadraticCurveTo(-24, -rh * 0.5, 6, -rh); c.lineTo(12, -rh + 4); c.quadraticCurveTo(-14, -rh * 0.5, 4, 0); c.closePath(); c.fill();
       c.restore();
     }
   }
@@ -2558,20 +2624,62 @@ function makeBackdrops(P) {
       c.beginPath(); c.moveTo(sx + s * 110, sy - 160); c.quadraticCurveTo(sx + s * 200, sy - 230, sx + s * 160, sy - 300); c.lineTo(sx + s * 150, sy - 290); c.quadraticCurveTo(sx + s * 180, sy - 220, sx + s * 100, sy - 150); c.closePath(); c.fill();
     }
     for (let i = 0; i < 9; i++) { const x = sx - 90 + i * 22; c.fillStyle = '#2a1e14'; c.beginPath(); c.moveTo(x, sy - 40); c.lineTo(x + 8, sy - 40); c.lineTo(x + 4, sy - 12); c.closePath(); c.fill(); }   // Zähne
+    // Goldwiderschein von unten auf Kiefer und Wangen, Risse im Knochen
+    for (let k = -150; k < 150; k += 2) { const yy = sy - 90 - Math.sqrt(Math.max(0, 1 - (k / 150) ** 2)) * 100; if (Math.abs(k) > 96) box(c, sx + k, sy - 4, 2, 2, '#8a6224'); if (k % 6 === 0 && Math.abs(k) > 100) box(c, sx + k, yy + 4, 2, 2, '#4a3214'); }
+    box(c, sx - 150, sy - 90, 2, 90, '#6a4a1a'); box(c, sx + 148, sy - 90, 2, 90, '#6a4a1a');
+    for (let k = 0; k < 5; k++) box(c, sx - 120 + k * 60, sy - 160 + (k % 2) * 20, 2, 18, '#04030a');
+    for (const s of [-1, 1]) box(c, sx + s * 70 - 10, sy - 140, 20, 2, '#4a3214');
+    // Im Schlund liegt etwas und wartet: ein Augenpaar öffnet sich langsam (lairFarFx)
+    lairMaw = [sx, sy - 66];
     for (let i = 0; i < 30; i++) box(c, r() * w, 300 + r() * 60, 4, 2, '#6a4a1a');
+  }
+  let lairMaw = [0, 0];
+  function lairFarFx(c, t, ox, oy) {
+    const x = ox + lairMaw[0], y = oy + lairMaw[1];
+    if (x < -120 || x > VIEW_W + 120) return;
+    const cyc = (t * 0.09) % 1;                                    // ein Zyklus ≈ 11 s
+    const open = cyc < 0.45 ? 0 : cyc < 0.55 ? (cyc - 0.45) / 0.1 : cyc < 0.85 ? 1 : cyc < 0.9 ? 1 - (cyc - 0.85) / 0.05 : 0;
+    if (open <= 0) return;
+    const look = Math.round(Math.sin(t * 0.7) * 2) * 2;
+    for (const s of [-1, 1]) {
+      const ex = x + s * 34;
+      const hh = Math.max(2, Math.round(open * 5) * 2);
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 * open;
+      pixEllipse(c, ex, y, 22, 12, '#ff9a1e');
+      c.restore();
+      box(c, ex - 12, y - hh / 2, 24, hh, '#ffb030');
+      box(c, ex - 10, y - hh / 2, 20, 2, '#ffe07a');
+      box(c, ex - 2 + look, y - hh / 2, 4, hh, '#1a0604');           // Schlitzpupille
+    }
+  }
+  // Funkeln auf den Goldbergen
+  const lairGlints = [];
+  function lairMidFx(c, t, ox, oy) {
+    for (const gl of lairGlints) {
+      const ph = (t * 0.4 + gl.s) % 1;
+      if (ph > 0.06) continue;
+      const x = ox + gl.x, y = oy + gl.y, k = ph < 0.03 ? 6 : 4;
+      if (x < -10 || x > VIEW_W + 10) continue;
+      box(c, x - k, y, k * 2 + 2, 2, '#fff8d0'); box(c, x, y - k, 2, k * 2 + 2, '#fff8d0');
+    }
   }
   function lairMid(c, w, h) {
     const r = mulberry32(719);
     const base = GROUND_Y - 6;
     dither(c, 0, base - 80, w, 80, (x, y) => (y - (base - 80)) / 80, bands([[0, '#3a2810'], [1, '#1a1208']], 4));
     box(c, 0, base - 6, w, h - base + 6, '#140c06');
-    // Berge aus Gold und Geschmeide
+    // Berge aus Gold und Geschmeide: oben hell vom Widerschein, nach unten in den Schatten
+    lairGlints.length = 0;
     for (let k = 0; k < 7; k++) {
       const cx = 90 + k * (w / 7) + r() * 80, hw = 90 + r() * 70, hh = 50 + r() * 50;
       for (let x = -hw; x <= hw; x += 2) {
         const top = Math.round(base - hh * Math.cos((x / hw) * Math.PI / 2));
-        box(c, snap(cx + x), top, 2, base - top, x > 0 ? '#8a6020' : '#a87a2a');
-        box(c, snap(cx + x), top, 2, 2, '#ffd34a');
+        const col = x > hw * 0.3 ? '#6a4818' : x > 0 ? '#8a6020' : '#a87a2a';
+        box(c, snap(cx + x), top, 2, base - top, col);
+        box(c, snap(cx + x), top + 10 + Math.abs(Math.sin(x * 0.2 + k)) * 10, 2, base - top, '#4a3010');
+        box(c, snap(cx + x), base - 12, 2, 12, '#2a1c0a');
+        box(c, snap(cx + x), top, 2, 2, x > hw * 0.3 ? '#c89a3a' : '#ffd34a');
+        if ((x & 30) === 0 && r() < 0.3) lairGlints.push({ x: snap(cx + x), y: top + 4, s: r() * 10 });
       }
       for (let i = 0; i < 26; i++) {   // Münzen, Kelche, Edelsteine
         const x = cx + (r() - 0.5) * hw * 1.6, y = base - r() * hh * 0.8;
@@ -2587,6 +2695,11 @@ function makeBackdrops(P) {
       c.fillStyle = '#3a3a40'; c.fillRect(x - 30, base - 4, 70, 4);                 // geschmolzener Stahl
       box(c, x - 26, base - 4, 20, 2, '#6a6a72');
       c.save(); c.translate(x - 30, base - 2); c.rotate(-0.4); c.fillStyle = '#4a4a52'; c.fillRect(0, -2, 50, 3); c.restore();   // Schwert
+    }
+    // abgeworfene Schuppenplatten zwischen dem Gold
+    for (let i = 0; i < 3; i++) {
+      const sx = snap(r() * w);
+      for (let k = 0; k < 6; k++) for (let q = 0; q < 3; q++) { box(c, sx + k * 10 + (q % 2) * 5, base - 20 - q * 6, 8, 6, '#3a2a1a'); box(c, sx + k * 10 + (q % 2) * 5, base - 20 - q * 6, 8, 2, '#6a5434'); }
     }
     // Schuppen glitzern im Glutlicht
     dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#ffc84a', 0], [0.6, '#ffc84a', 0.06], [1, '#ffe0a0', 0.12]], 4), true);
@@ -2606,10 +2719,10 @@ function makeBackdrops(P) {
     c.fillStyle = '#060402';
     for (let i = 0; i < 9; i++) {
       const x = 30 + i * (span / 9) + r() * 100;
-      // Goldhaufen und ein Tropfstein im Vordergrund
+      // Goldhaufen und ein Tropfstein im Vordergrund – bleibt unter den Füßen
       c.beginPath(); c.moveTo(x - 90, VIEW_H + 6); c.quadraticCurveTo(x, VIEW_H - 50 - r() * 20, x + 90, VIEW_H + 6); c.closePath(); c.fill();
-      c.fillStyle = '#4a3410'; c.fillRect(x - 20, VIEW_H - 40, 4, 2); c.fillRect(x + 14, VIEW_H - 34, 4, 2); c.fillStyle = '#060402';
-      c.beginPath(); c.moveTo(x + 60, VIEW_H + 6); c.lineTo(x + 76, VIEW_H - 90 - r() * 40); c.lineTo(x + 92, VIEW_H + 6); c.closePath(); c.fill();
+      c.fillStyle = '#4a3410'; c.fillRect(x - 20, VIEW_H - 22, 4, 2); c.fillRect(x + 14, VIEW_H - 18, 4, 2); c.fillStyle = '#060402';
+      c.beginPath(); c.moveTo(x + 62, VIEW_H + 6); c.lineTo(x + 76, VIEW_H - FRONT_MAX + 6 + r() * 20); c.lineTo(x + 90, VIEW_H + 6); c.closePath(); c.fill();
     }
   }
   // Widerschein: eine Schale voller Gold auf einem Steinsockel, darin glimmt ein Feuer
@@ -2647,14 +2760,36 @@ function makeBackdrops(P) {
       for (let i = 0; i < 4; i++) { x += 20 + r() * 40; y += (r() - 0.5) * 60; c.lineTo(snap(x), snap(y)); box(c, snap(x) - 2, snap(y) - 2, 4, 4, '#e8e0ff'); }
       c.stroke();
     }
-    // violette Risse in der Luft
+    // violette Risse in der Luft (pulsieren in spireSkyFx)
+    spireRifts.length = 0;
     for (let k = 0; k < 3; k++) {
       let x = 200 + k * (w / 3) + r() * 100, y = 60 + r() * 80;
       halo(c, x + 30, y + 60, 90, [[0, '#c08aff', 0.22], [1, '#6a3ad8', 0]]);
-      c.strokeStyle = '#e0c8ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y);
-      for (let i = 0; i < 6; i++) { x += (r() - 0.3) * 24; y += 20 + r() * 10; c.lineTo(snap(x), snap(y)); }
+      const pts = [[snap(x), snap(y)]];
+      c.strokeStyle = '#7a4ab0'; c.lineWidth = 5; c.beginPath(); c.moveTo(x, y);
+      for (let i = 0; i < 6; i++) { x += (r() - 0.3) * 24; y += 20 + r() * 10; c.lineTo(snap(x), snap(y)); pts.push([snap(x), snap(y)]); }
       c.stroke();
+      spireRifts.push(pts);
     }
+    // ein Auge in der Leere: eine ferne, blasse Iris hinter dem größten Riss
+    pixEllipse(c, 760, 70, 34, 12, '#130a28'); pixEllipse(c, 760, 70, 10, 10, '#26124a'); pixEllipse(c, 760, 70, 2, 8, '#05040e');
+  }
+  const spireRifts = [];
+  function spireSkyFx(c, t, ox, oy) {
+    spireRifts.forEach((pts, i) => {
+      const p = 0.5 + 0.5 * Math.sin(t * 1.4 + i * 2.1);
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [x0, y0] = pts[k], [x1, y1] = pts[k + 1];
+        const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 4));
+        for (let s = 0; s < steps; s++) {
+          const x = x0 + (x1 - x0) * s / steps, y = oy + y0 + (y1 - y0) * s / steps;
+          c.globalAlpha = 0.25 + 0.35 * p; box(c, x - 2, y - 2, 6, 6, '#a070ff');
+          c.globalAlpha = 0.6 + 0.4 * p; box(c, x, y, 2, 4, '#f0e0ff');
+        }
+      }
+      c.restore();
+    });
   }
   function spireFar(c, w, h) {
     const r = mulberry32(809);
@@ -2664,15 +2799,26 @@ function makeBackdrops(P) {
       c.fillStyle = '#1a1230';
       c.beginPath(); c.moveTo(x - rw, y); c.lineTo(x + rw, y); c.lineTo(x + rw * 0.3, y + rw * 0.9); c.lineTo(x - rw * 0.4, y + rw * 0.6); c.closePath(); c.fill();
       box(c, snap(x - rw), snap(y), snap(rw * 2), 2, '#5a4a8a');
+      // Kristalle wachsen aus den Brocken, Ketten hängen herab
+      if (i % 2 === 0) { box(c, snap(x - 4), snap(y - 14), 4, 14, '#a070ff'); box(c, snap(x), snap(y - 20), 4, 20, '#c8a8ff'); box(c, snap(x + 6), snap(y - 10), 4, 10, '#7a4ad8'); }
+      if (i % 3 === 0) for (let k = 0; k < 30; k += 6) box(c, snap(x - rw * 0.2), snap(y + rw * 0.6 + k), 2, 4, '#2a1e44');
+      box(c, snap(x - rw * 0.4), snap(y + rw * 0.6 - 2), snap(rw * 0.7), 2, '#3a2a6a');
     }
-    // der zerborstene Turm mit dem Messingfernrohr
+    // der zerborstene Turm mit dem Messingfernrohr: violettes Kantenlicht, damit er sich vom Himmel abhebt
     const tx = snap(w * 0.58), base = 340;
-    c.fillStyle = '#120c22';
-    c.beginPath(); c.moveTo(tx - 70, base); c.lineTo(tx + 70, base); c.lineTo(tx + 50, base - 220); c.lineTo(tx + 20, base - 250); c.lineTo(tx - 10, base - 230); c.lineTo(tx - 50, base - 260); c.closePath(); c.fill();
+    const tower = (col, ox) => {
+      c.fillStyle = col;
+      c.beginPath(); c.moveTo(tx - 70 + ox, base); c.lineTo(tx + 70 + ox, base); c.lineTo(tx + 50 + ox, base - 220); c.lineTo(tx + 20 + ox, base - 250); c.lineTo(tx - 10 + ox, base - 230); c.lineTo(tx - 50 + ox, base - 260); c.closePath(); c.fill();
+    };
+    tower('#5a3a9a', -2); tower('#3a2468', 2); tower('#120c22', 0);
+    for (let k = base - 240; k < base; k += 18) box(c, tx - 50 + (k - base + 240) * -0.08, k, 100 - (k - base + 240) * -0.16, 2, '#1a1232');   // Steinlagen
     for (let i = 0; i < 4; i++) box(c, tx - 30 + i * 18, base - 160, 8, 14, '#c08aff');            // erleuchtete Fenster
-    c.save(); c.translate(tx + 20, base - 240); c.rotate(-0.6);
+    box(c, tx - 8, base - 100, 16, 24, '#7a4ad8'); box(c, tx - 6, base - 98, 12, 2, '#e0c8ff');
+    for (let k = 0; k < 4; k++) box(c, tx - 40 + k * 26, base - 200 + (k % 2) * 30, 2, 20 + (k % 3) * 10, '#05040e');   // Risse
+    c.save(); c.translate(tx + 20, base - 246); c.rotate(-0.6);
+    c.fillStyle = '#3a2a10'; c.fillRect(-8, -4, 16, 18);                                          // Lafette auf der Turmkrone
     c.fillStyle = '#8a6a2a'; c.fillRect(0, -8, 110, 16); c.fillStyle = '#c8a04a'; c.fillRect(0, -8, 110, 4);   // Fernrohr
-    c.fillStyle = '#5a4018'; c.fillRect(100, -12, 20, 24);
+    c.fillStyle = '#5a4018'; c.fillRect(100, -12, 20, 24); c.fillRect(40, -10, 6, 20);
     c.restore();
     for (let x = 0; x < w; x += 2) {   // ferner Abgrundrand
       const top = Math.round(350 - Math.sin(x * 0.01) * 10);
@@ -2697,6 +2843,16 @@ function makeBackdrops(P) {
       c.fillStyle = '#2a1a1a'; c.fillRect(x, base - 50, 60, 50);
       for (let k = 0; k < 8; k++) box(c, x + 4 + k * 7, base - 46 + (k % 3) * 16, 5, 12, ['#5a2a2a', '#2a3a5a', '#4a4a2a'][k % 3]);   // Bücher
     }
+    // eine zerborstene Armillarsphäre, halb im Boden versunken, und der Hexenmeister, der über ihr verging
+    const ox = snap(w * 0.35), oyy = base - 70;
+    box(c, ox - 4, oyy, 8, 70, '#3a2a10'); box(c, ox - 20, base - 8, 40, 8, '#2a1e0c'); box(c, ox - 20, base - 8, 40, 2, '#8a6a2a');   // Sockel
+    c.lineCap = 'butt';
+    for (const [rx, ry, a0, a1, col] of [[60, 60, 0.9, 2.3, '#8a6a2a'], [60, 22, Math.PI, Math.PI * 2.2, '#c8a04a'], [22, 60, 1.2, 4.6, '#6a4a1a']]) {
+      c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.ellipse(ox, oyy, rx, ry, 0.2, a0, a1); c.stroke();
+    }
+    pixEllipse(c, ox, oyy, 8, 8, '#3a2a5a'); box(c, ox - 2, oyy - 2, 4, 4, '#e0c8ff');
+    box(c, ox + 50, base - 10, 34, 8, '#1a1228'); pixEllipse(c, ox + 88, base - 8, 6, 6, '#c8c0b0'); box(c, ox + 46, base - 12, 10, 4, '#3a1a6a');
+    box(c, ox + 60, base - 4, 22, 2, '#3a1a6a');
     dither(c, 0, base - 60, w, 60, (x, y) => (y - (base - 60)) / 60, bands([[0, '#a070ff', 0], [0.6, '#a070ff', 0.06], [1, '#d0b0ff', 0.12]], 4), true);
   }
   function spireGround(c, w, h) {
@@ -2720,10 +2876,12 @@ function makeBackdrops(P) {
     c.fillStyle = '#04020a';
     for (let i = 0; i < 9; i++) {
       const x = 30 + i * (span / 9) + r() * 100;
-      // Trümmer der Sternwarte und ein schwebender Brocken im Vordergrund
+      // Trümmer der Sternwarte, ein Kristallsplitter und ein zerbrochener Messingring – alles unter den Füßen
+      // (früher schwebte hier ein Brocken mitten im Kampfgeschehen)
       c.beginPath(); c.moveTo(x - 60, VIEW_H + 6); c.lineTo(x - 40, VIEW_H - 40 - r() * 20); c.lineTo(x + 10, VIEW_H - 30); c.lineTo(x + 50, VIEW_H + 6); c.closePath(); c.fill();
-      const fy = VIEW_H - 130 - r() * 60;
-      c.beginPath(); c.moveTo(x + 50, fy); c.lineTo(x + 100, fy); c.lineTo(x + 80, fy + 30); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(x + 60, VIEW_H + 6); c.lineTo(x + 72, VIEW_H - FRONT_MAX + 10 + r() * 16); c.lineTo(x + 84, VIEW_H + 6); c.closePath(); c.fill();
+      c.strokeStyle = '#04020a'; c.lineWidth = 6;
+      c.beginPath(); c.arc(x + 130, VIEW_H + 10, 40, Math.PI * 1.1, Math.PI * 1.75); c.stroke();
     }
   }
   // schwebender Kristall auf einem Messingständer: kalt violettes Licht
@@ -2752,9 +2910,9 @@ function makeBackdrops(P) {
   return {
     shore: { sky: shoreSky, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, ground: shoreGround, front: shoreFront, light: shoreLight, moon: [420, 100, 30] },
     pass: { sky: passSky, far: passFar, farFx: passFarFx, mid: passMid, ground: passGround, front: passFront, light: passLight, moon: [610, 92, 24] },
-    lair: { sky: lairSky, far: lairFar, mid: lairMid, ground: lairGround, front: lairFront, light: lairLight },
-    spire: { sky: spireSky, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
-    desert: { sky: desertSky, far: desertFar, mid: desertMid, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44] },
+    lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight },
+    spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
+    desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44] },
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },
     ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, ground: bakeGround, front: bakeBranches, light: drawTorch },
     forest: { sky: forestSky, far: forestFar, mid: forestMid, midFx: forestMidFx, ground: forestGround, front: forestFront, light: forestLight, moon: [250, 96, 32] },
