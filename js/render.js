@@ -651,11 +651,10 @@ const Render = (() => {
     c.restore();
   }
 
-  // Wellen-Ereignis Blutmond: der Mond der Kulisse färbt sich rot (Lage aus js/backdrops.js;
-  // die Ruinen haben schon einen roten Mond, in Stollen und Hölle gibt es keinen)
-  const MOON_AT = { forest: [250, 96, 32], swamp: [660, 150, 44], graveyard: [560, 118, 38], blight: [780, 130, 40], shore: [420, 100, 32], field: [700, 300, 54] };
+  // Wellen-Ereignis Blutmond: der Mond (bzw. die Sonne) der Kulisse färbt sich rot – Lage aus js/backdrops.js (moon);
+  // die Ruinen haben schon einen roten Mond, Stollen, Hort und Hölle haben keinen
   function drawBloodMoon(c, t, biome) {
-    const m = MOON_AT[biome];
+    const m = BD[biome].moon;
     if (!m) return;
     const [x, y, r] = m;
     c.save();
@@ -5367,9 +5366,14 @@ const Render = (() => {
     prepare(biome);
     const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha;
     c.drawImage(lb.sky.c, 0, 0);
+    const bx = Math.round(shx * 0.3), by = Math.round(shy * 0.3);
+    if (bd.skyFx) {               // Leben am Himmel (Fledermäuse, Krähen, Korona …)
+      c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      bd.skyFx(c, t, 0, by * 2);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+    }
     if (hasEvent(g, 'bloodmoon')) drawBloodMoon(c, t, biome);
     drawTierSky(c, g, t);
-    const bx = Math.round(shx * 0.3), by = Math.round(shy * 0.3);
     const farX = Math.round(-camX * PAR_MOUNT / 2) + bx, midX = Math.round(-camX * PAR_RUINS / 2) + bx;
     c.drawImage(lb.far.c, farX, by);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
@@ -5674,6 +5678,11 @@ const Render = (() => {
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = INK; c.fillRect(0, 0, PIX_W, PIX_H);
     c.drawImage(lb.sky.c, 0, -lift);
+    if (bd.skyFx && S.heat > 0.3) {
+      c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      bd.skyFx(c, t, 0, -lift * 2);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+    }
     const farX = Math.round(-camX * PAR_MOUNT / 2), midX = Math.round(-camX * PAR_RUINS / 2);
     c.drawImage(lb.far.c, farX, -lift);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);

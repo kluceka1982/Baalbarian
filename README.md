@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.13**
+Aktuelle Version: **v0.7.14**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -574,6 +574,16 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
+### v0.7.14 – Shattered Realms: Finstere Kulissen
+
+Die Kulissen der Reiche sind neu ausgestaltet: mehr Tiefe, mehr Atmosphäre, mehr Bedrohung – und einige Darstellungsfehler sind behoben. Spielfläche, Lichtquellen und Partikel bleiben, wo sie waren.
+- **Himmel:** Wolkenbänke mit Lichtsaum statt flacher Balken, schräge Mondbahnen durch Dunst.
+- **Blutruinen:** ein Koloss Baals mit glühenden Augen auf dem Kamm, eine Burg mit flackernden Fenstern, Galgen und Pfähle; eingestürzte Mauern mit leeren Spitzbögen, eine Kriegerstatue mit Hörnerhelm und erhobenem Schwert, aufgespießte Schädel, ein Gehenkter am toten Baum, Blutlachen und zerbrochene Klingen am Boden. Fledermäuse ziehen vor dem Mond.
+- **Finsterwald:** Nebelbänke und Mondbahnen zwischen den Tannen, ferne Fackeln; Spinnennetze mit eingesponnenen Leibern, Krallenspuren und Warnrunen in der Rinde, Schädel im Wurzelwerk, fahl leuchtende Pilze. Die Augen im Dunkel blinzeln, wandern und verlöschen.
+- **Totenmoor:** ein versinkender Turm mit pulsierendem Geisterlicht, eine Pfahlhütte, Vorhänge aus Hängeästen, ein versunkener Kahn, ein Käfig am Galgen über dem Wasser, Hände der Ertrunkenen; der Mond spiegelt sich flimmernd im Wasser.
+- **Schwarze Stollen:** eine tiefe Halle mit flackernden Goblin-Lagerfeuern, Gehenkte und ein Käfig an der Hängebrücke, Fleischerhaken an Ketten, Lorenschienen mit umgekippten Erzloren, Blutspuren und Krallenabdrücke; die Kristalle funkeln.
+- **Behoben:** Der Blutmond färbt jetzt auch in Frostpass und Knochenwüste Sonne bzw. Mond (die Lage stammt nun direkt aus der Kulisse); das Geisterlicht im versunkenen Turm des Totenmoors fiel beim Backen weg.
+
 ### v0.7.13 – Shattered Realms: Die Schwergewichte
 
 Alle dreizehn Schwergewichte sind neu gezeichnet: bedrohlicher, detailreicher und ohne Darstellungsfehler. Trefferzonen, Reichweite, Timing und Taktik bleiben unverändert.
@@ -1036,7 +1046,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.13**
+Current version: **v0.7.14**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1603,6 +1613,16 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.7.14 – Shattered Realms: Darker Realms
+
+The backdrops of the realms are reworked: more depth, more atmosphere, more menace – and a few rendering glitches are fixed. The arena, light sources and particles stay where they were.
+- **Skies:** cloud banks with lit edges instead of flat bars, slanted moonbeams through the haze.
+- **Blood Ruins:** a colossus of Baal with glowing eyes on the ridge, a castle with flickering windows, gallows and stakes; collapsed walls with empty pointed arches, a warrior statue with horned helm and raised sword, skulls on pikes, a hanged man on the dead tree, pools of blood and broken blades on the ground. Bats cross the moon.
+- **Blackwood:** fog banks and moonbeams between the firs, distant torches; spider webs with cocooned bodies, claw marks and warning runes in the bark, skulls among the roots, pale glowing mushrooms. The eyes in the dark blink, wander and fade.
+- **Deadmire:** a sinking tower with a pulsing ghost light, a stilt hut, curtains of hanging branches, a sunken boat, a cage on a gallows above the water, the hands of the drowned; the moon’s reflection shimmers on the water.
+- **Black Deeps:** a deep hall with flickering goblin campfires, hanged men and a cage on the rope bridge, butcher hooks on chains, mine rails with toppled ore carts, blood trails and claw prints; the crystals glint.
+- **Fixed:** the blood moon now also tints the sun or moon in the Frostfang Pass and the Bone Wastes (its position now comes straight from the backdrop); the ghost light in the Deadmire’s sunken tower got lost while baking.
 
 #### v0.7.13 – Shattered Realms: The Heavyweights
 

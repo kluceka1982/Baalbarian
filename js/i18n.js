@@ -45,6 +45,12 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, nichts kürzen.
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
+        ['0.7.14', 'Finstere Kulissen', [
+          'Die Reiche sind neu ausgestaltet: Wolkenbänke im Mondlicht, Mondbahnen durch den Dunst, mehr Tiefe in jeder Ebene.',
+          'Mehr Bedrohung: ein Koloss Baals über den Blutruinen, Eingesponnene in den Netzen des Finsterwalds, Hände der Ertrunkenen im Totenmoor, Haken und Käfige in den Schwarzen Stollen.',
+          'Die Kulissen leben: Fledermäuse vor dem Mond, blinzelnde Augen im Dunkel, flackernde Fenster und Lagerfeuer, funkelnde Kristalle.',
+          'Behoben: Der Blutmond färbt nun auch Sonne und Mond in Frostpass und Knochenwüste.',
+        ]],
         ['0.7.13', 'Die Schwergewichte', [
           'Alle dreizehn Schwergewichte sind neu gezeichnet: gebeugt unter einem Buckel, der Kopf tief zwischen den Schultern, größere Köpfe mit Hauern, Hörnern und Glutaugen.',
           'Jedes trägt sein Reich am Leib: Rindenfurchen und Pilze, Eiterbeulen, Seepocken, Eiszacken, ein Brustkorb aus Rippen, Münzen und Edelsteine, Sternbilder auf der Rüstung.',
@@ -1943,6 +1949,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
+        ['0.7.14', 'Darker Realms', [
+          'The realms are reworked: cloud banks in the moonlight, moonbeams through the haze, more depth in every layer.',
+          'More menace: a colossus of Baal above the Blood Ruins, the cocooned in the webs of the Blackwood, the hands of the drowned in the Deadmire, hooks and cages in the Black Deeps.',
+          'The backdrops come alive: bats across the moon, eyes blinking in the dark, flickering windows and campfires, glinting crystals.',
+          'Fixed: the blood moon now also tints sun and moon in the Frostfang Pass and the Bone Wastes.',
+        ]],
         ['0.7.13', 'The Heavyweights', [
           'All thirteen heavyweights are drawn anew: hunched beneath a hump, the head sunk between the shoulders, larger heads with tusks, horns and ember eyes.',
           'Each wears its realm upon its body: bark furrows and toadstools, plague boils, barnacles, ice spikes, a cage of ribs, coins and gems, constellations on the armour.',
