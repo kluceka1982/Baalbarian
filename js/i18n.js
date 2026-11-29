@@ -45,6 +45,13 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, nichts kürzen.
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baals Reich zerbricht: Nach jedem Boss wählst du ein Tor, und dahinter warten acht neue Reiche mit ihren Herren.', [
+        ['0.7.15', 'Neue Gestalten', [
+          'Azhul, der Gruftkönig, ist ein ausgezehrter Leichnam: überlange Glieder, aufgerissene Brust mit Seelenlicht hinter den Rippen, blutige Klauen statt des Zweihänders.',
+          'Draugmar ist mit der See verwachsen: Er kriecht auf Krakenarmen, aus seinem Bauch quellen Tentakel, sein hinterer Arm ist selbst ein Tentakel.',
+          'Neue Tentakel-Kombo: Der erste Hieb fegt am Boden (springen), der zweite peitscht hoch (ducken), der rote schlägt von oben (rollen). Er spuckt jetzt Tinte.',
+          'Hrimgar geht gebückt wie ein Frostriese: die Faust am Boden, ein Gletscherbuckel auf dem Rücken, eine Keule aus Eis, in der ein Erfrorener steckt; Runen aus Waid auf der Haut glimmen im Zorn.',
+          'Neu: Hrimgars Lawinensprung – steht der Barbar weit weg, springt er auf allen vieren zu ihm; ein Ring zeigt, wo er landet.',
+        ]],
         ['0.7.14', 'Finstere Kulissen', [
           'Alle dreizehn Reiche sind neu ausgestaltet: Wolkenbänke im Mondlicht, Mondbahnen durch den Dunst, mehr Tiefe in jeder Ebene.',
           'Mehr Bedrohung: ein Koloss Baals über den Blutruinen, Eingesponnene im Finsterwald, ein Riese im Eis des Frostpasses, ein neues Titanengerippe in der Knochenwüste, Gehenkte, Gepfählte und Käfige.',
@@ -1672,7 +1679,7 @@ const I18N = {
     'boss.graveyard': 'AZHUL, DER GRUFTKÖNIG',
     'boss.graveyard.sub': 'Er stirbt nicht – er wechselt nur den Leib',
     'boss.graveyard.tip': 'Sein Leib ist zäh – flieht die Seele, tritt ({@kick}) den leuchtenden Sarg zu; der neue Leib ist spröde',
-    'boss.graveyard.p2': 'Die Totenglocke ruft – zwei Särge leuchten, nur einer ist echt; spring ({@up}) über die Sense',
+    'boss.graveyard.p2': 'Die Totenglocke ruft – zwei Särge leuchten, nur einer ist echt; spring ({@up}) über die fegenden Klauen',
     'boss.graveyard.slain': 'Die Krone fällt in den Staub, die Särge schweigen',
     'boss.blight': 'DER RATTENKÖNIG',
     'boss.blight.sub': 'Hundert Leiber, ein Hunger',
@@ -1741,9 +1748,11 @@ const I18N = {
     'fx.kingFalls': 'EIN KÖNIG FÄLLT!',
     'fx.kingsJoin': 'VEREINT +{n}',
     'fx.duckAnchor': 'DER ANKER – DUCKEN ({@down})!',
+    'fx.lashHint': 'UNTEN SPRINGEN ({@up}) · OBEN DUCKEN ({@down}) · ROT ROLLEN ({@dodge})',
+    'fx.leapHint': 'ER SPRINGT – RAUS AUS DEM RING!',
     'fx.anchorHooked': 'DER ANKER VERHAKT SICH!',
     'fx.chainBolt': 'DER BLITZ FÄHRT IN DIE KETTE!',
-    'fx.brine': 'SALZWASSER',
+    'fx.brine': 'TINTE',
     'fx.wreck': 'WRACKHOLZ',
     'fx.perfectLance': 'PERFEKTER BLOCK ({@block}) SPLITTERT DIE LANZE!',
     'fx.lanceHolds': 'DIE LANZE HÄLT – NOCH EINMAL!',
@@ -1950,6 +1959,13 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SHATTERED REALMS', 'Baal’s realm breaks apart: after every boss you choose a gate, and behind them wait eight new realms and their lords.', [
+        ['0.7.15', 'New Shapes', [
+          'Azhul, the Crypt King, is a wasted corpse: overlong limbs, a torn-open chest with soul-light behind the ribs, bloody claws instead of the greatsword.',
+          'Draugmar has grown into the sea: he crawls on kraken arms, tentacles spill from his belly, and his rear arm has become a tentacle itself.',
+          'New tentacle combo: the first lash sweeps the ground (jump), the second whips high (duck), the red one slams from above (roll). He now spits ink.',
+          'Hrimgar moves hunched like a frost giant: a fist on the ground, a glacier hump on his back, a club of ice with a frozen warrior inside; woad runes on his skin glow in his wrath.',
+          'New: Hrimgar’s avalanche leap – keep your distance and he bounds at you on all fours; a ring shows where he lands.',
+        ]],
         ['0.7.14', 'Darker Realms', [
           'All thirteen realms are reworked: cloud banks in the moonlight, moonbeams through the haze, more depth in every layer.',
           'More menace: a colossus of Baal above the Blood Ruins, the cocooned in the Blackwood, a giant locked in the ice of the Frostfang Pass, a new titan skeleton in the Bone Wastes, the hanged, the impaled and the caged.',
@@ -3555,7 +3571,7 @@ const I18N = {
     'boss.graveyard': 'AZHUL, THE CRYPT KING',
     'boss.graveyard.sub': 'He does not die – he only changes flesh',
     'boss.graveyard.tip': 'His flesh is tough – when the soul flees, kick ({@kick}) the glowing coffin shut; the new body is brittle',
-    'boss.graveyard.p2': 'The death bell tolls – two coffins glow, only one is true; jump ({@up}) the scythe',
+    'boss.graveyard.p2': 'The death bell tolls – two coffins glow, only one is true; jump ({@up}) the sweeping claws',
     'boss.graveyard.slain': 'The crown falls into the dust, the coffins fall silent',
     'boss.blight': 'THE RAT KING',
     'boss.blight.sub': 'A hundred bodies, one hunger',
@@ -3624,9 +3640,11 @@ const I18N = {
     'fx.kingFalls': 'A KING FALLS!',
     'fx.kingsJoin': 'JOINED +{n}',
     'fx.duckAnchor': 'THE ANCHOR – DUCK ({@down})!',
+    'fx.lashHint': 'LOW: JUMP ({@up}) · HIGH: DUCK ({@down}) · RED: ROLL ({@dodge})',
+    'fx.leapHint': 'HE LEAPS – GET OUT OF THE RING!',
     'fx.anchorHooked': 'THE ANCHOR SNAGS!',
     'fx.chainBolt': 'LIGHTNING RUNS DOWN THE CHAIN!',
-    'fx.brine': 'BRINE',
+    'fx.brine': 'INK',
     'fx.wreck': 'WRECKAGE',
     'fx.perfectLance': 'A PERFECT BLOCK ({@block}) SPLINTERS THE LANCE!',
     'fx.lanceHolds': 'THE LANCE HOLDS – AGAIN!',

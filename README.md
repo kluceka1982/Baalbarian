@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.14**
+Aktuelle Version: **v0.7.15**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -574,6 +574,13 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
+### v0.7.15 – Shattered Realms: Neue Gestalten
+
+Drei der neuen Bosse waren Humanoide auf demselben Gerüst – jetzt sind sie Kreaturen mit eigenem Umriss und eigenen Angriffen.
+- **Azhul, der Gruftkönig:** ein ausgezehrter Leichnam in gleicher Größe – überlange Glieder, pergamentene Haut, die Brust aufgerissen, hinter den Rippen das Seelenlicht; blutige Klauen statt des Zweihänders, rostige Fesseln, Schädel mit Reißzähnen unter der Zackenkrone. Der Sensenhieb in Phase 2 ist jetzt ein Fegehieb der langen Arme.
+- **Draugmar, der Ertrunkene Kapitän:** Kapitänsoberkörper unter einem zerfetzten Dreispitz mit Kokarde, Tang und Seepocken, der vordere Arm nackt und aufgedunsen mit Kettenwicklung, auf einem Gewirr aus Krakenarmen mit Saugnäpfen und Seepocken, Kiemen am Hals, ein aufgerissener Bauch voller Tentakel, der hintere Arm ein Tentakel. Statt der Säbel-Kombo kommt eine Tentakel-Kombo: unten fegen (springen), oben peitschen (ducken), rot von oben schlagen (rollen). Das Spucken ist jetzt ein Tintenstrahl. Trefferzone breiter (150) und etwas niedriger (240).
+- **Hrimgar, der Frostjarl:** ein gebückter Frostriese – kurze Beine, gewaltige Arme, die hintere Faust am Boden, der Kopf tief vorn mit Hauern und Raureifbart; der Eispanzer ist ein Gletscherbuckel mit Zackengrat, die Keule ein Baumstamm mit einem Eisblock, in dem ein Erfrorener steckt. Auf der Haut: Runen aus Waid (sie glimmen in Phase 2), Narben mit groben Nähten, Raureif, Bronzeringe, eine Kette aus Wolfszähnen und Schädel erschlagener Feinde am Gürtel. Neu ist der Lawinensprung: Hält der Barbar Abstand, springt er auf allen vieren zu ihm, ein Ring zeigt die Landung. Trefferzone breiter (200) und niedriger (240).
+
 ### v0.7.14 – Shattered Realms: Finstere Kulissen
 
 Die Kulissen der Reiche sind neu ausgestaltet: mehr Tiefe, mehr Atmosphäre, mehr Bedrohung – und einige Darstellungsfehler sind behoben. Spielfläche, Lichtquellen und Partikel bleiben, wo sie waren.
@@ -1055,7 +1062,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.14**
+Current version: **v0.7.15**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1622,6 +1629,13 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.7.15 – Shattered Realms: New Shapes
+
+Three of the new bosses were humanoids built on the same frame – now they are creatures with their own silhouettes and attacks.
+- **Azhul, the Crypt King:** a wasted corpse at the same size – overlong limbs, parchment skin, a torn-open chest with soul-light behind the ribs; bloody claws instead of the greatsword, rusted shackles, a fanged skull under the spiked crown. The phase 2 scythe is now a sweep of the long arms.
+- **Draugmar, the Drowned Captain:** a captain's torso under a tattered tricorn with cockade, weed and barnacles, the front arm bare and bloated with chain wrapped round it, on a tangle of kraken arms with suckers and barnacles, gills at the neck, a torn belly full of tentacles, the rear arm a tentacle. The sabre combo becomes a tentacle combo: a low sweep (jump), a high whip (duck), a red slam from above (roll). His spit is now a jet of ink. Hitbox wider (150) and a little lower (240).
+- **Hrimgar, the Frost Jarl:** a hunched frost giant – short legs, huge arms, the rear fist on the ground, the head low in front with tusks and a rime-frosted beard; the ice armour is a glacier hump with a jagged ridge, the club a tree trunk bearing a block of ice with a frozen warrior inside. On his skin: woad runes (glowing in phase 2), crudely stitched scars, rime, bronze rings, a necklace of wolf teeth and the skulls of slain foes on his belt. New avalanche leap: keep your distance and he bounds at you on all fours, a ring marks the landing. Hitbox wider (200) and lower (240).
 
 #### v0.7.14 – Shattered Realms: Darker Realms
 

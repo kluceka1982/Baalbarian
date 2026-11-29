@@ -389,7 +389,7 @@ const SPRITE_MANIFEST = {
     variants: { wrath: 'vharog-wrath.png' },
   },
   azhul: {
-    sheet: 'azhul.png', cell: [184, 160], foot: [80, 157], cols: 8,
+    sheet: 'azhul.png', cell: [144, 144], foot: [58, 141], cols: 8,
     frames: ['walk0', 'walk1', 'walk2', 'walk3', 'comboWind', 'combo', 'thrustWind', 'leapWind', 'leap', 'scytheWind', 'scythe', 'recover', 'collapse', 'rise', 'dead'],
     variants: { wrath: 'azhul-wrath.png' },
   },
@@ -409,8 +409,8 @@ const SPRITE_MANIFEST = {
     variants: { wrath: 'ratkingrat-wrath.png' },
   },
   draugmar: {
-    sheet: 'draugmar.png', cell: [152, 208], foot: [66, 205], cols: 8,
-    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'sabreWind', 'sabre', 'spitWind', 'cannonWind', 'anchorWind', 'anchorSwing', 'hooked0', 'hooked1', 'recover', 'stagger', 'dead'],
+    sheet: 'draugmar.png', cell: [208, 208], foot: [88, 205], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'lashLowWind', 'lashLow', 'lashHighWind', 'lashHigh', 'slamWind', 'slam', 'spitWind', 'cannonWind', 'anchorWind', 'anchorSwing', 'hooked0', 'hooked1', 'recover', 'stagger', 'dead'],
     variants: { wrath: 'draugmar-wrath.png' },
   },
   draugmaranchor: {
@@ -419,8 +419,8 @@ const SPRITE_MANIFEST = {
     variants: { hot: 'draugmaranchor-hot.png' },
   },
   hrimgar: {
-    sheet: 'hrimgar.png', cell: [184, 192], foot: [79, 189], cols: 8,
-    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'clubWind', 'club', 'breathWind', 'breath', 'spearWind', 'recover', 'stagger', 'dead'],
+    sheet: 'hrimgar.png', cell: [216, 208], foot: [86, 205], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'clubWind', 'club', 'breathWind', 'breath', 'spearWind', 'leapWind', 'leap', 'recover', 'stagger', 'dead'],
     variants: { naked: 'hrimgar-naked.png', wrath: 'hrimgar-wrath.png', wrathNaked: 'hrimgar-wrath-naked.png' },
   },
   dunemaw: {

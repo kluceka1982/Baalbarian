@@ -1696,16 +1696,17 @@ const BOSS_DEFS = {
     init(b) {
       b.x = Arena.r - 260; b.facing = -1; b.vx = 0;
       b.act = 'walk'; b.at = 1.2; b.n = 0; b.cN = 0;
-      b.armor = true; b.nakedT = 0; b.wightT = HRIM.wights * 0.5; b.windDir = 1; b.windT = 0;
+      b.armor = true; b.nakedT = 0; b.y = 0; b.wightT = HRIM.wights * 0.5; b.windDir = 1; b.windT = 0;
     },
     phase(b, g) {
-      b.act = 'walk'; b.at = b.cd(0.6);
+      b.act = 'walk'; b.at = b.cd(0.6); b.y = 0;
       b.windT = 0; b.windDir = g.player.x < b.x ? -1 : 1;
     },
-    bbox: (b) => ({ x: b.x - 200, y: GROUND_Y - 360, w: 400, h: 370 }),
+    bbox: (b) => ({ x: b.x - 220, y: GROUND_Y - 360 + Math.min(0, b.y || 0), w: 440, h: 370 }),
     target: () => null,
     parts(b) {
-      const part = { key: 'body', x: b.x - HRIM.w / 2, y: GROUND_Y - HRIM.h, w: HRIM.w, h: HRIM.h };
+      // der Leib ragt gebückt nach vorn: Trefferzone etwas vor die Mitte gerückt
+      const part = { key: 'body', x: b.x - HRIM.w / 2 + b.facing * 20, y: GROUND_Y - HRIM.h + (b.y || 0), w: HRIM.w, h: HRIM.h };
       part.hit = (g, kind, dmg) => hrimgarHit(g, b, part, kind, dmg);
       // der Reißwirbel sprengt den Panzer und prallt dann ab (wie an einem Schild)
       part.wall = () => b.armor;
@@ -2737,13 +2738,14 @@ function baalColossus(b, g, dt, p) {
    an den Rändern, cannon = Flugzeit des Kanonenschusses (s), blastR = Radius, spitR = Reichweite des Salzwasserspuckens,
    spitSlow = [Tempo, Dauer], flood = Abstand der Flutwellen in Phase 2 (s), bolt = Abstand der Sturmblitze (s),
    boltHit = Anteil seines Lebens, den ein Blitz in die Kette kostet, adds = Abstand der Wrackplünderer (s),
-   bodyMul = Schaden, solange er weder verhakt ist noch taumelt */
-const DRAUG = { w: 104, h: 250, speed: 70, comboR: 210, swingWarn: 1.0, swing: 1150, band: [58, 300], hook: 3, hookMul: 1.5, bodyMul: 0.3,
+   bodyMul = Schaden, solange er weder verhakt ist noch taumelt, lashLow = Höhe des Fegehiebs am Boden (darüber springen),
+   lashHigh = [unten, oben] des hohen Peitschenhiebs (unten knapp über der Duckhöhe) */
+const DRAUG = { w: 150, h: 240, speed: 70, comboR: 210, lashLow: 40, lashHigh: [60, 200], swingWarn: 1.0, swing: 1150, band: [58, 300], hook: 3, hookMul: 1.5, bodyMul: 0.3,
   wreckW: 70, wreckH: 150, cannon: 1.2, blastR: 64, spitR: 170, spitSlow: [0.55, 1], flood: 10, bolt: 4.5, boltHit: 0.1, adds: 20 };
 // Hand mit dem Anker (Einheiten)
 const draugHand = (b) => (b.act === 'hooked' ? [b.x + b.facing * 118, GROUND_Y - 190]
   : b.act === 'anchorSwing' || b.act === 'recall' ? [b.x + b.facing * 97, GROUND_Y - 194]
-  : b.act === 'anchorWind' ? [b.x - b.facing * 15, GROUND_Y - 330] : [b.x + b.facing * 54, GROUND_Y - 150]);
+  : b.act === 'anchorWind' ? [b.x - b.facing * 15, GROUND_Y - 330] : [b.x + b.facing * 70, GROUND_Y - 144]);
 
 function draugmarThink(g, b, dt) {
   const p = g.player, p2 = b.phase > 0;
@@ -2765,28 +2767,36 @@ function draugmarThink(g, b, dt) {
         if (!b.duckTold) { b.duckTold = true; fxText(g, p.x, p.y - 130, tr('fx.duckAnchor'), '#ffe0a0', 15, 1.6); }
       } else if (dist < 210) {
         if (b.n % 4 === 1) { b.act = 'spitWind'; b.at = b.cd(0.45); Sfx.enemyWindup(false); }
-        else { b.act = 'sabreWind'; b.cN = 0; b.at = b.cd(0.5); Sfx.enemyWindup(false); }
+        else {
+          b.act = 'lashLowWind'; b.cN = 0; b.at = b.cd(0.5); Sfx.enemyWindup(false);
+          if (!b.lashTold) { b.lashTold = true; fxText(g, clamp(p.x, g.cam.x + 220, g.cam.x + VIEW_W - 220), p.y - 150, tr('fx.lashHint'), '#ffe0a0', 15, 1.8); }
+        }
       } else { b.act = 'cannonWind'; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
       break;
-    case 'sabreWind':
-      b.tell = { x: b.x, y: GROUND_Y - DRAUG.h - 90, red: b.cN === 2 };
+    // Tentakel-Kombo: fegt am Boden (springen), peitscht hoch (ducken), schlägt rot von oben (rollen)
+    case 'lashLowWind': case 'lashHighWind': case 'slamWind':
+      b.tell = { x: b.x, y: GROUND_Y - DRAUG.h - 90, red: b.act === 'slamWind' };
       if (b.at > 0) break;
-      b.act = 'sabre'; b.at = 0.16; b.hitDone = false;
-      b.lunge = b.facing * 170;
+      b.act = b.act.slice(0, -4); b.at = 0.16; b.hitDone = false;
+      b.lunge = b.facing * (b.act === 'slam' ? 140 : 80);
       Sfx.sweep();
       break;
-    case 'sabre': {
+    case 'lashLow': case 'lashHigh': case 'slam': {
       b.vx = b.lunge; b.lunge *= 0.85;
-      const r = DRAUG.comboR, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 200, w: r, h: 200 };
+      const r = DRAUG.comboR, act = b.act;
+      const [lo, hi] = act === 'lashLow' ? [0, DRAUG.lashLow] : act === 'lashHigh' ? DRAUG.lashHigh : [0, 200];
+      const box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - hi, w: r, h: hi - lo };
       if (!b.hitDone && aabb(box, p.hurtbox())) {
         b.hitDone = true;
-        const red = b.cN === 2;
+        const red = act === 'slam';
         bossHurt(g, b, red ? 24 : 15, b.x, { unblockable: red, stamina: red ? 0 : 30, push: 380,
           attacker: { dead: false, stagger: () => { b.act = 'stagger'; b.at = 1.0; } } });
       }
-      if (b.at > 0 || b.act !== 'sabre') break;
+      if (b.at > 0 || b.act !== act) break;          // pariert: taumelt
+      if (act === 'slam') { addShake(g, 6); dust(g, b.x + b.facing * 170, 8); Sfx.stomp(); }
       b.cN++;
-      if (b.cN < 3) { b.act = 'sabreWind'; b.at = b.cd(b.cN === 2 ? 0.55 : 0.3); Sfx.enemyWindup(b.cN === 2); }
+      if (b.cN === 1) { b.act = 'lashHighWind'; b.at = b.cd(0.32); Sfx.enemyWindup(false); }
+      else if (b.cN === 2) { b.act = 'slamWind'; b.at = b.cd(0.55); Sfx.enemyWindup(true); }
       else { b.act = 'recover'; b.at = b.cd(0.9); }
       break;
     }
@@ -2795,11 +2805,11 @@ function draugmarThink(g, b, dt) {
       if (b.at > 0) break;
       {
         const r = DRAUG.spitR, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 190, w: r, h: 150 };
-        fxBurst(g, b.x + b.facing * 60, GROUND_Y - 190, { n: 30, jx: 6, colors: ['#a8d8e8', '#d8f0f8', '#5a8a9a'], angle: b.facing > 0 ? 0.25 : Math.PI - 0.25, spread: 0.6, speed: [200, 420], life: [0.25, 0.5], size: [1.5, 3], grav: 500 });
+        fxBurst(g, b.x + b.facing * 60, GROUND_Y - 190, { n: 30, jx: 6, colors: ['#1a1024', '#3a2a4a', '#6a4a7a'], angle: b.facing > 0 ? 0.25 : Math.PI - 0.25, spread: 0.6, speed: [200, 420], life: [0.25, 0.5], size: [1.5, 3], grav: 500 });
         Sfx.splash();
         if (aabb(box, p.hurtbox()) && bossHurt(g, b, 12, b.x, {}) === 'hit') {
           p.mireT = Math.max(p.mireT || 0, DRAUG.spitSlow[1]); p.mireK = DRAUG.spitSlow[0];
-          fxText(g, p.x, p.y - 128, tr('fx.brine'), '#a8d8ff', 14, 0.9);
+          fxText(g, p.x, p.y - 128, tr('fx.brine'), '#c8a8e8', 14, 0.9);
         }
       }
       b.act = 'recover'; b.at = b.cd(0.7); b.tell = null;
@@ -2879,8 +2889,9 @@ function draugmarThink(g, b, dt) {
    w/h = Trefferzone, speed = Gehtempo, clubR = Reichweite der Keule, armorMul = Schaden am Eispanzer, nakedMul = ohne Panzer,
    naked = [Phase 1, Phase 2] so lange nackt (s), nakedAwake = dasselbe erwacht, parryRage = Wut für einen perfekten Block
    gegen die Keule, wights = Abstand der Eiswichte (s), wightRage = Wut, wenn einer fällt, breathR = Reichweite des Frostatems,
-   spears = Eisspeere nacheinander, rocks = Lawinenbrocken je Keulenschlag in Phase 2, wind = Schneesturm (px/s), windFlip = Richtungswechsel (s) */
-const HRIM = { w: 124, h: 280, speed: 64, clubR: 230, armorMul: 0.25, nakedMul: 1.25, naked: [6, 5], nakedAwake: [4, 3.5],
+   spears = Eisspeere nacheinander, rocks = Lawinenbrocken je Keulenschlag in Phase 2, wind = Schneesturm (px/s), windFlip = Richtungswechsel (s),
+   leapMin = ab diesem Abstand springt er (Lawinensprung), leapT/leapH = Flugzeit und -höhe, landR = Radius der Landung */
+const HRIM = { w: 200, h: 240, speed: 64, clubR: 230, leapMin: 330, leapT: 0.8, leapH: 140, landR: 130, armorMul: 0.25, nakedMul: 1.25, naked: [6, 5], nakedAwake: [4, 3.5],
   parryRage: 30, wights: 15, wightRage: 22, breathR: 280, spears: 3, rocks: 2, wind: WIND.jarl, windFlip: 7 };
 
 // Treffer auf den Frostjarl: am Panzer kratzen Hiebe nur – jeder Wirbel sprengt ihn; Blutung und Fluchbruch gehen durch
@@ -2944,9 +2955,35 @@ function hrimgarThink(g, b, dt) {
       b.vx = 0; b.n++;
       if (dist < 250 && b.n % 3 !== 0) { b.act = 'clubWind'; b.cN = 0; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
       else if (dist < 300 && b.n % 2) { b.act = 'breathWind'; b.at = b.cd(0.8); Sfx.enemyWindup(true);
-        g.hazards.push({ kind: 'frostbreath', x: b.x + b.facing * 40, dir: b.facing, t: 0, warn: b.cd(0.8), dur: 1.0, tick: 0, dmg: Math.round(10 * b.N.dmg) }); }
-      else { b.act = 'spearWind'; b.at = b.cd(0.6); Sfx.enemyWindup(false); }
+        g.hazards.push({ kind: 'frostbreath', x: b.x + b.facing * 110, dir: b.facing, t: 0, warn: b.cd(0.8), dur: 1.0, tick: 0, dmg: Math.round(10 * b.N.dmg) }); }
+      else if (dist > HRIM.leapMin && b.n % 2 === 0) {
+        b.act = 'leapWind'; b.at = b.cd(0.6); b.leapX = clamp(p.x, Arena.l + 100, Arena.r - 100); Sfx.enemyWindup(true);
+        if (!b.leapTold) { b.leapTold = true; fxText(g, p.x, p.y - 130, tr('fx.leapHint'), '#e8f6ff', 15, 1.6); }
+      } else { b.act = 'spearWind'; b.at = b.cd(0.6); Sfx.enemyWindup(false); }
       break;
+    case 'leapWind':
+      b.tell = { x: b.x, y: GROUND_Y - HRIM.h - 80, red: true };
+      if (b.at > 0) break;
+      b.act = 'leap'; b.at = HRIM.leapT; b.leapFrom = b.x; b.tell = null;
+      addShake(g, 4);
+      Sfx.stomp();
+      break;
+    case 'leap': {
+      // Lawinensprung auf allen vieren zum Barbaren
+      const q = clamp(1 - b.at / HRIM.leapT, 0, 1);
+      b.x = lerp(b.leapFrom, b.leapX, q);
+      b.y = -Math.sin(q * Math.PI) * HRIM.leapH;
+      b.facing = b.leapX >= b.leapFrom ? 1 : -1;
+      if (b.at > 0) break;
+      b.y = 0;
+      // Landung: eine Schneewelle – wer im Ring am Boden steht, wird getroffen (springen oder rollen)
+      if (!p.dead && Math.abs(p.x - b.x) < HRIM.landR + p.w / 2 && playerLow(p, 80)) bossHurt(g, b, 22, b.x, { unblockable: true, push: 520 });
+      fxBurst(g, b.x, GROUND_Y, { n: 40, jx: HRIM.landR, colors: ['#ffffff', '#e8f6ff', '#a8d8ff', '#7ac0f0'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 320], life: [0.3, 0.8], size: [1.5, 4], grav: 700 });
+      addShake(g, 12);
+      Sfx.stomp(); Sfx.iceBreak();
+      b.act = 'recover'; b.at = b.cd(1.0);
+      break;
+    }
     case 'clubWind':
       b.tell = { x: b.x, y: GROUND_Y - HRIM.h - 80, red: b.cN === 2 };
       if (b.at > 0) break;

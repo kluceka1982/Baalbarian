@@ -952,11 +952,11 @@ function makeBossArt(H) {
      ========================================================= */
   const AZ = { armor: '#3a4448', armorLt: '#5a666a', armorDk: '#20282c', cloth: '#22302e', clothLt: '#34463e',
     bone: '#d8d4c4', boneDk: '#9a9488', soul: '#8affd8', soulLt: '#e0fff8', blade: '#b8c8cc', bladeDk: '#6a7a80',
-    stone: '#2a3036', stoneLt: '#4a5258', stoneDk: '#161a1e', rust: '#5a3a2a' };
-  // Hand und Klingenwinkel je Haltung (lokal, Blick nach rechts)
+    stone: '#2a3036', stoneLt: '#4a5258', stoneDk: '#161a1e', rust: '#5a3a2a', skin: '#8e917c', skinDk: '#5e6352', blood: '#8a1a1a' };
+  // Hand und Krallenwinkel je Haltung (lokal, Blick nach rechts) – die Arme reichen bis unter die Knie
   const AZ_POSE = {
-    walk: [36, -82, 0.95], recover: [52, -62, 1.2], comboWind: [-12, -152, -2.2], combo: [62, -92, 0.25],
-    thrustWind: [22, -66, 1.57], leapWind: [-8, -142, -2.0], leap: [30, -150, -1.2], scytheWind: [-34, -58, 2.8], scythe: [72, -30, 0.08],
+    walk: [34, -44, 1.35], recover: [24, -40, 1.5], comboWind: [-6, -170, -1.9], combo: [86, -88, 0.3],
+    thrustWind: [44, -4, 1.45], leapWind: [-28, -64, 2.7], leap: [62, -160, -0.55], scytheWind: [-46, -32, 2.9], scythe: [104, -24, 0.05],
   };
 
   function azhulBody(c, b, t) {
@@ -975,23 +975,24 @@ function makeBossArt(H) {
     const crouch = a === 'leapWind' || a === 'scytheWind' ? 12 : 0;
     const walk = a === 'walk' ? Math.sin((b.walkT || 0) * 6) : 0;
     const hip = -78 + crouch;
-    // Beine in Beinschienen
-    for (const [ox, sgn, col] of [[-10, -1, AZ.armorDk], [10, 1, AZ.armor]]) {
+    // Leichentuch hinten, dürre Beine
+    poly(c, AZ.cloth, [-24, -130 + crouch, -6, -128 + crouch, -10, hip + 20, -30, -20, -44, -16, -40, -70]);
+    for (const [ox, sgn, col] of [[-6, -1, AZ.skinDk], [6, 1, AZ.skin]]) {
       const sw = walk * sgn * 10;
-      limb(c, col, 15, [ox, hip, ox + 6 + sw * 0.5, hip * 0.5 + crouch * 0.5, ox + sw, -6]);
-      rect(c, AZ.armorDk, ox + sw - 9, -8, 22, 8);
+      limb(c, col, 8, [ox, hip, ox + 8 + sw * 0.5, hip * 0.5 + crouch * 0.5, ox + sw, -6]);
+      rect(c, AZ.bone, ox + sw - 4, -6, 14, 5);
     }
-    // hinterer Arm
-    limb(c, AZ.armorDk, 13, [-22, -128 + crouch, -34, -96 + crouch, -28, -64 + crouch]);
-    // Rumpf: zerfetzter Wappenrock über dem Panzer
-    poly(c, AZ.armorDk, [-26, hip, 24, hip, 34, -130 + crouch, -30, -130 + crouch]);
-    poly(c, AZ.armor, [-10, hip, 24, hip, 34, -130 + crouch, -6, -130 + crouch]);
-    rect(c, AZ.armorLt, 22, -128 + crouch, 10, 40);
-    poly(c, AZ.cloth, [-20, -104 + crouch, 18, -104 + crouch, 20, hip + 30, 6, hip + 18, -4, hip + 34, -18, hip + 22]);
-    poly(c, AZ.clothLt, [0, -104 + crouch, 18, -104 + crouch, 20, hip + 30, 6, hip + 18]);
-    // Schulterstücke
-    oval(c, AZ.armorDk, -22, -128 + crouch, 16, 10);
-    oval(c, AZ.armorLt, 26, -130 + crouch, 18, 11);
+    // hinterer Arm, lang und dürr
+    limb(c, AZ.skinDk, 7, [-12, -128 + crouch, -22, -90 + crouch, -10, -50 + crouch]);
+    // Rumpf: ausgezehrt, die Brust aufgerissen – Rippen vor dem Seelenlicht
+    poly(c, AZ.skinDk, [-8, hip, 8, hip, 22, -132 + crouch, -18, -132 + crouch]);
+    poly(c, AZ.skin, [0, hip, 8, hip, 22, -132 + crouch, 2, -132 + crouch]);
+    oval(c, '#0a1e1a', 6, -112 + crouch, 9, 14);
+    oval(c, AZ.soul, 6, -112 + crouch, 4, 5);
+    for (let k = 0; k < 4; k++) rect(c, AZ.bone, -4, -124 + crouch + k * 7, 20, 2);
+    poly(c, AZ.cloth, [-10, hip, 10, hip, 8, hip + 26, -2, hip + 18, -8, hip + 24]);
+    // Rest der Königsrüstung auf der Schulter
+    oval(c, AZ.armorLt, 20, -130 + crouch, 14, 8);
     // Kopf: Totenschädel unter einer zerbrochenen Krone
     c.save(); c.translate(8, -148 + crouch);
     oval(c, AZ.boneDk, 0, 0, 15, 16);
@@ -1004,17 +1005,18 @@ function makeBossArt(H) {
     rect(c, AZ.rust, -14, -18, 30, 5);
     for (const kx of [-12, -4, 4, 12]) poly(c, AZ.rust, [kx - 3, -18, kx + 3, -18, kx, -28 - (kx === 4 ? 0 : 4)]);
     c.restore();
-    // vorderer Arm mit dem Zweihänder
+    // vorderer Arm mit den Klauen
     const P = AZ_POSE[a] || AZ_POSE.walk;
-    const sh = [20, -124 + crouch], hand = [P[0], P[1] + crouch], ang = P[2];
-    const el = [mix(sh[0], hand[0], 0.5) + 8, mix(sh[1], hand[1], 0.5) + 8];
-    limb(c, AZ.armor, 13, [sh[0], sh[1], el[0], el[1], hand[0], hand[1]]);
-    const dx = Math.cos(ang), dy = Math.sin(ang);
-    limb(c, AZ.rust, 5, [hand[0] - dx * 10, hand[1] - dy * 10, hand[0] + dx * 8, hand[1] + dy * 8]);
-    limb(c, AZ.armorDk, 4, [hand[0] + dx * 8 - dy * 12, hand[1] + dy * 8 + dx * 12, hand[0] + dx * 8 + dy * 12, hand[1] + dy * 8 - dx * 12]);
-    limb(c, AZ.bladeDk, 9, [hand[0] + dx * 10, hand[1] + dy * 10, hand[0] + dx * 96, hand[1] + dy * 96]);
-    limb(c, AZ.blade, 4, [hand[0] + dx * 12, hand[1] + dy * 12 - 1, hand[0] + dx * 100, hand[1] + dy * 100 - 1]);
-    oval(c, AZ.armorLt, hand[0], hand[1], 7, 7);
+    const sh = [16, -124 + crouch], hand = [P[0], P[1] + crouch], ang = P[2];
+    const el = [mix(sh[0], hand[0], 0.5) - 8, mix(sh[1], hand[1], 0.5) + 6];
+    limb(c, AZ.skin, 7, [sh[0], sh[1], el[0], el[1], hand[0], hand[1]]);
+    rect(c, AZ.armorDk, mix(el[0], hand[0], 0.7) - 5, mix(el[1], hand[1], 0.7) - 4, 10, 8);
+    for (const da of [-0.5, -0.17, 0.17, 0.5]) {
+      const a1 = ang + da, x1 = hand[0] + Math.cos(a1) * 14, y1 = hand[1] + Math.sin(a1) * 14;
+      limb(c, AZ.bone, 3, [hand[0], hand[1], x1, y1, x1 + Math.cos(a1 + 0.5) * 12, y1 + Math.sin(a1 + 0.5) * 12]);
+      oval(c, AZ.blood, x1 + Math.cos(a1 + 0.5) * 12, y1 + Math.sin(a1 + 0.5) * 12, 2, 2);
+    }
+    oval(c, AZ.skin, hand[0], hand[1], 6, 6);
     c.restore();
   }
 
@@ -1152,8 +1154,8 @@ function makeBossArt(H) {
      Fußpunkt = Boden; Phase 2 nimmt die Wut-Fassung (…-wrath.png). Fehlt ein Bogen, gilt die Code-Zeichnung. */
   const azhulReady = () => Sprites.has('azhul', 'walk0');
   // Kopfmitte je Bild in Bildpixeln (aus tools/sprite-generator.js), für das Glimmen der Augen
-  const AZ_HEAD = { walk0: [5, -101], walk1: [5, -102], walk2: [5, -101], walk3: [5, -102], comboWind: [2, -102], combo: [15, -96],
-    thrustWind: [8, -83], leapWind: [3, -91], leap: [8, -103], scytheWind: [-1, -97], scythe: [20, -88], recover: [-5, -100], rise: [5, -103] };
+  const AZ_HEAD = { walk0: [15, -100], walk1: [15, -101], walk2: [15, -100], walk3: [15, -101], comboWind: [6, -100], combo: [22, -92],
+    thrustWind: [17, -79], leapWind: [13, -80], leap: [14, -99], scytheWind: [2, -96], scythe: [25, -83], recover: [4, -94], rise: [9, -100] };
   function azhulFrame(b) {
     if (b.dead) return 'dead';
     const s = b.seq;
@@ -1222,32 +1224,43 @@ function makeBossArt(H) {
      Sprites: draugmar.png (Wut: draugmar-wrath.png), draugmaranchor.png (Anker, Kettenglied, Kanonenkugel)
      ========================================================= */
   const DG = { coat: '#24383c', coatLt: '#3a5458', skin: '#8a9a7a', skinLt: '#aab89a', hat: '#1a2224', weed: '#3a5a2a',
-    iron: '#5a6068', ironLt: '#8a929a', rust: '#7a4a2a', eye: '#7affe0', wood: '#4a3420', woodLt: '#6a4c30' };
+    iron: '#5a6068', ironLt: '#8a929a', rust: '#7a4a2a', eye: '#7affe0', wood: '#4a3420', woodLt: '#6a4c30',
+    tent: '#86708e', tentDk: '#54425c', sucker: '#e0c4c8', flesh: '#a8303c' };
   const draugReady = () => Sprites.has('draugmar', 'walk0');
-  // Augenmitte je Bild in Bildpixeln (Kopf der Pose × 1,28 aus tools/sprite-generator.js), für das Glimmen der Augen
-  const DG_HEAD = { walk0: [12, -136], walk1: [12, -137], walk2: [12, -136], walk3: [12, -137], sabreWind: [7, -136], sabre: [22, -128],
-    spitWind: [20, -131], cannonWind: [10, -136], anchorWind: [2, -136], anchorSwing: [25, -128], hooked0: [-3, -128], hooked1: [-6, -126],
-    recover: [2, -134], stagger: [-6, -132] };
+  // Augenmitte je Bild in Bildpixeln (Kopf der Pose aus tools/sprite-generator.js + [4, -3]), für das Glimmen der Augen
+  const DG_HEAD = { walk0: [12, -132], walk1: [12, -133], walk2: [12, -132], walk3: [12, -133], lashLowWind: [5, -132], lashLow: [21, -126],
+    lashHighWind: [5, -133], lashHigh: [18, -129], slamWind: [4, -132], slam: [22, -124], spitWind: [20, -128], cannonWind: [9, -132],
+    anchorWind: [1, -132], anchorSwing: [24, -126], hooked0: [-4, -128], hooked1: [-7, -126], recover: [2, -131], stagger: [-6, -130] };
   function draugFrame(b) {
     if (b.dead) return 'dead';
     switch (b.act) {
-      case 'sabreWind': case 'sabre': case 'spitWind': case 'cannonWind': case 'anchorWind': case 'recover': case 'stagger': return b.act;
+      case 'lashLowWind': case 'lashLow': case 'lashHighWind': case 'lashHigh': case 'slamWind': case 'slam':
+      case 'spitWind': case 'cannonWind': case 'anchorWind': case 'recover': case 'stagger': return b.act;
       case 'anchorSwing': case 'recall': return 'anchorSwing';
       case 'hooked': return 'hooked' + (Math.floor(b.anim * 6) % 2);
     }
     return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 5) % 4) : 'walk0';
   }
-  // ohne Bogen: grobe Code-Zeichnung (aufgedunsener Kapitän mit Dreispitz)
+  // ohne Bogen: grobe Code-Zeichnung (aufgedunsener Kapitän mit Dreispitz auf einem Krakenleib)
+  const DG_LASH = { lashLowWind: [-60, -10], lashLow: [130, -8], lashHighWind: [-50, -200], lashHigh: [130, -120], slamWind: [40, -220], slam: [120, -8], cannonWind: [70, -180] };
   function draugBody(c, b, t) {
     const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0, k = DRAUG.h / 150;
     c.save();
     c.translate(b.x + shakeOf(b), G + sink);
     c.scale(b.facing * k, k);
     const walk = b.vx ? Math.sin((b.walkT || 0) * 6) : 0;
-    for (const s of [-1, 1]) limb(c, DG.coat, 14, [s * 12, -62, s * 12 + walk * s * 6, -6]);
+    for (const [s, col] of [[-1.3, DG.tentDk], [-0.5, DG.tentDk], [0.5, DG.tent], [1.3, DG.tent]]) {
+      const tx = s * 44 + walk * 6 * Math.sign(s);
+      bend(c, col, 12 - Math.abs(s) * 2, s * 6, -60, s * 30, -20, tx, -6);
+      bend(c, col, 5, tx, -6, tx + Math.sign(s) * 14, -2, tx + Math.sign(s) * 16, -14);
+    }
+    const tip = DG_LASH[b.act] || [-24, -40];
+    bend(c, DG.tentDk, 9, -22, -112, (tip[0] - 22) / 2, (tip[1] - 112) / 2 - 30, tip[0], tip[1]);
     poly(c, DG.coat, [-34, -60, 34, -60, 26, -118, -26, -118]);
     oval(c, DG.skin, 6, -76, 26, 22);
     oval(c, DG.skinLt, 12, -82, 14, 10);
+    oval(c, DG.flesh, 8, -70, 11, 9);
+    oval(c, '#0a2a24', 8, -69, 7, 6);
     poly(c, DG.coatLt, [10, -60, 34, -60, 26, -118, 14, -118]);
     oval(c, DG.skin, 6, -132, 15, 16);
     for (let i = 0; i < 5; i++) limb(c, DG.weed, 3, [-4 + i * 4, -122, -6 + i * 4 + Math.sin(t * 3 + i) * 2, -100]);
@@ -1257,8 +1270,6 @@ function makeBossArt(H) {
     const hand = a === 'anchorWind' ? [-20, -176] : a === 'anchorSwing' || a === 'recall' || a === 'hooked' ? [44, -110] : [30, -90];
     limb(c, DG.coat, 12, [22, -112, hand[0], hand[1]]);
     if (!b.anchor) draugAnchorShape(c, hand[0], hand[1] + 18, 1, a === 'anchorWind' && blinkOn(t, 10));
-    limb(c, DG.coat, 11, [-22, -112, -34, -78]);
-    limb(c, DG.ironLt, 4, [-34, -78, -6, -50]);
     c.restore();
   }
   // Anker (Code): Schaft, Stock, Flunken mit Spitzen; hot = glüht weiß
@@ -1321,7 +1332,7 @@ function makeBossArt(H) {
     const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + h[1] * 2;
     glow(c, L().spiritGlow, x, y, b.phase > 0 ? 80 : 60, b.phase > 0 ? 50 : 38, 0.5 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
   }
-  const draugPortrait = () => (draugReady() ? composePortrait([{ s: Sprites.get('draugmar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.75) : null);
+  const draugPortrait = () => (draugReady() ? composePortrait([{ s: Sprites.get('draugmar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.65) : null);
 
   /* =========================================================
      Valdrek, der Ewige Feldherr (Feld der Gefallenen, v0.7.5)
@@ -1432,50 +1443,55 @@ function makeBossArt(H) {
   const HG = { fur: '#5a4a3a', furLt: '#7a6650', skin: '#7a8ca0', skinLt: '#a0b4c8', beard: '#d8e4f0', ice: '#a8dcff', iceLt: '#e8f8ff',
     iceDk: '#4a8ac0', club: '#8ac8f0', clubLt: '#e0f4ff', eye: '#c8f0ff' };
   const hrimReady = () => Sprites.has('hrimgar', 'walk0');
-  // Kopfmitte je Bild in Bildpixeln (aus tools/sprite-generator.js, Kopf × HK), für das Glimmen der Augen
-  const HG_HEAD = { walk0: [15, -137], walk1: [15, -138], walk2: [15, -137], walk3: [15, -138], clubWind: [8, -137], club: [28, -130],
-    breathWind: [7, -141], breath: [27, -132], spearWind: [18, -134], recover: [8, -137], stagger: [-5, -136] };
+  // Augenmitte je Bild in Bildpixeln (Kopf der Pose aus tools/sprite-generator.js × HGK + [8, -2]), für das Glimmen der Augen
+  const HG_HEAD = { walk0: [56, -97], walk1: [56, -98], walk2: [56, -97], walk3: [56, -98], clubWind: [47, -112], club: [64, -87],
+    breathWind: [51, -114], breath: [62, -97], spearWind: [49, -109], leapWind: [52, -80], leap: [54, -112], recover: [49, -95], stagger: [37, -112] };
   function hrimFrame(b) {
     if (b.dead) return 'dead';
     switch (b.act) {
-      case 'clubWind': case 'club': case 'breathWind': case 'breath': case 'spearWind': case 'recover': case 'stagger': return b.act;
+      case 'clubWind': case 'club': case 'breathWind': case 'breath': case 'spearWind': case 'leapWind': case 'leap': case 'recover': case 'stagger': return b.act;
     }
     return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 4) % 4) : 'walk0';
   }
   const hrimPal = (b) => (b.phase > 0 ? (b.armor ? 'wrath' : 'wrathNaked') : (b.armor ? 'normal' : 'naked'));
-  // ohne Bogen: grobe Code-Zeichnung (Riese in Fellen mit Eiskeule, darüber der Panzer)
+  // ohne Bogen: grobe Code-Zeichnung (gebückter Riese, die hintere Faust am Boden, Gletscherkeule, darüber der Eisbuckel)
   function hrimBody(c, b, t) {
-    const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0, k = HRIM.h / 150;
+    const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
     c.save();
-    c.translate(b.x + shakeOf(b), G + sink);
-    c.scale(b.facing * k, k);
+    c.translate(b.x + shakeOf(b), G + (b.y || 0) + sink);
+    c.scale(b.facing, 1);
     const walk = b.vx ? Math.sin((b.walkT || 0) * 5) : 0;
-    for (const s of [-1, 1]) limb(c, HG.fur, 16, [s * 13, -60, s * 13 + walk * s * 6, -6]);
-    poly(c, HG.fur, [-36, -58, 36, -58, 30, -122, -30, -122]);
-    poly(c, HG.furLt, [8, -58, 36, -58, 30, -122, 12, -122]);
-    oval(c, HG.skin, 4, -134, 16, 16);
-    poly(c, HG.beard, [-10, -128, 18, -128, 10, -104, -4, -108]);
-    rect(c, HG.eye, 6, -140, 4, 3); rect(c, HG.eye, 15, -140, 4, 3);
+    for (const s of [-1, 1]) limb(c, HG.skin, 20, [-20 + s * 14, -92, -20 + s * 14 + walk * s * 8, -10]);
+    limb(c, HG.skin, 20, [16, -160, 40, -100, 52 - walk * 10, -14]);                 // Stützarm
+    poly(c, HG.fur, [-60, -70, 30, -60, 40, -100, -50, -110]);
+    poly(c, HG.skin, [-40, -100, 50, -96, 60, -150, 0, -180, -50, -150]);
+    oval(c, HG.skin, 78, -158, 22, 22);
+    poly(c, HG.beard, [62, -146, 96, -140, 82, -96, 70, -110]);
+    rect(c, HG.eye, 82, -166, 6, 4); rect(c, HG.eye, 92, -166, 6, 4);
     const a = b.act;
-    const hand = a === 'clubWind' ? [-26, -170] : a === 'club' ? [50, -70] : [30, -88];
-    limb(c, HG.fur, 13, [22, -112, hand[0], hand[1]]);
-    limb(c, HG.club, 9, [hand[0], hand[1], hand[0] + (a === 'club' ? 40 : 0), hand[1] + (a === 'club' ? 30 : -44)]);
-    limb(c, HG.fur, 12, [-22, -112, -32, -76]);
-    if (b.armor) {   // Eispanzer: blasse Platten über Brust, Schultern und Kopf
+    const hand = a === 'clubWind' ? [-4, -248] : a === 'club' ? [124, -92] : a === 'leap' ? [88, -224] : [100, -84];
+    limb(c, HG.skinLt, 20, [34, -150, hand[0], hand[1]]);
+    limb(c, HG.club, 10, [hand[0], hand[1], hand[0] + (a === 'clubWind' ? -20 : 40), hand[1] + (a === 'clubWind' ? -40 : 30)]);
+    if (b.armor) {   // Gletscherbuckel über Rücken und Schultern
       c.globalAlpha = 0.85;
-      poly(c, HG.ice, [-38, -64, 38, -64, 32, -126, -32, -126]);
-      poly(c, HG.iceLt, [6, -70, 30, -70, 26, -118, 10, -118]);
-      for (const s of [-1, 1]) oval(c, HG.ice, s * 26, -122, 14, 10);
-      oval(c, HG.ice, 4, -146, 18, 10);
+      poly(c, HG.ice, [-56, -110, -60, -150, -30, -200, 10, -200, 40, -170, 30, -140]);
+      for (const x of [-48, -28, -8, 12]) poly(c, HG.iceLt, [x - 6, -180 + Math.abs(x) * 0.4, x + 6, -180 + Math.abs(x) * 0.4, x - 4, -214 + Math.abs(x) * 0.4]);
       c.globalAlpha = 1;
     }
     c.restore();
+  }
+  function hrimBack(c, b, t) {
+    if (b.dead) return;
+    if (b.act === 'leap' || b.act === 'leapWind') {   // Lawinensprung: Warnring am Landepunkt, Schatten am Boden
+      outlineRing(c, b.leapX, G, HRIM.landR, blinkOn(t, 12) ? '#e8f8ff' : '#7ac0f0', b.act === 'leap' ? clamp(1 - b.at / HRIM.leapT, 0, 1) : 0, blinkOn(t, 12));
+      if (b.y) { c.save(); c.globalAlpha *= 0.4 * clamp(1 + b.y / 400, 0.3, 1); pixEllipse(c, b.x, G + 2, HRIM.w * 0.5, 9, '#000000'); c.restore(); }
+    }
   }
   function hrimSprite(c, b, t) {
     if (!hrimReady()) return false;
     const sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0;
     const o = { flip: b.facing < 0, white: b.flash > 0, pal: hrimPal(b) };
-    clipGround(c, () => spr(c, Sprites.get('hrimgar', hrimFrame(b), o), b.x + shakeOf(b), G + sink, b));
+    clipGround(c, () => spr(c, Sprites.get('hrimgar', hrimFrame(b), o), b.x + shakeOf(b), G + (b.y || 0) + sink, b));
     return true;
   }
   // vorn: Glanz des Panzers, Knirschen beim Nachwachsen, eisblau glimmende Augen
@@ -1483,10 +1499,10 @@ function makeBossArt(H) {
     if (b.dead) return;
     if (b.armor) glow(c, L().frostGlow, b.x, G - HRIM.h * 0.55, HRIM.w * 2.2, HRIM.h * 1.3, 0.18 + 0.06 * Math.sin(t * 3));
     else if (b.nakedT < 1) glow(c, L().frostGlow, b.x, G - HRIM.h * 0.55, HRIM.w * 2, HRIM.h, 0.4 * (1 - b.nakedT) * (blinkOn(t, 10) ? 1 : 0.6));
-    if (b.act === 'breathWind' || b.act === 'breath') glow(c, L().frostGlow, b.x + b.facing * 60, G - 250, 160, 110, 0.6 + 0.3 * Math.sin(t * 20));
+    if (b.act === 'breathWind' || b.act === 'breath') glow(c, L().frostGlow, b.x + b.facing * 126, G - 176, 160, 110, 0.6 + 0.3 * Math.sin(t * 20));
     const h = hrimReady() ? HG_HEAD[hrimFrame(b)] : null;
     if (!h) return;
-    const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + h[1] * 2;
+    const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + (b.y || 0) + h[1] * 2;
     glow(c, L().frostGlow, x, y, b.phase > 0 ? 80 : 60, b.phase > 0 ? 46 : 34, 0.55 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
   }
   const hrimPortrait = () => (hrimReady() ? composePortrait([{ s: Sprites.get('hrimgar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
@@ -1930,7 +1946,7 @@ function makeBossArt(H) {
     blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait },
     shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait },
     field: { body: valdBody, back: valdBack, front: valdFront, sprite: valdSprite, portrait: valdPortrait },
-    pass: { body: hrimBody, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },
+    pass: { body: hrimBody, back: hrimBack, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },
     desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },
     lair: { body: igBody, back: igBack, front: igFront, sprite: igSprite, portrait: igPortrait },
     spire: { body: mkBody, back: mkBack, front: mkFront, sprite: mkSprite, portrait: mkPortrait },
