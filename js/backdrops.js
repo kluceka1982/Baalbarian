@@ -2804,25 +2804,23 @@ function makeBackdrops(P) {
       if (i % 3 === 0) for (let k = 0; k < 30; k += 6) box(c, snap(x - rw * 0.2), snap(y + rw * 0.6 + k), 2, 4, '#2a1e44');
       box(c, snap(x - rw * 0.4), snap(y + rw * 0.6 - 2), snap(rw * 0.7), 2, '#3a2a6a');
     }
-    // der zerborstene Turm mit dem Messingfernrohr: violettes Kantenlicht, damit er sich vom Himmel abhebt
+    // der zerborstene Turm: violettes Kantenlicht, damit er sich vom Himmel abhebt; er wurzelt im Abgrundrand
+    // (reicht bis zum Ebenenboden, der Rand deckt den Fuß – so schwebt er nicht über dem Gebirge)
     const tx = snap(w * 0.58), base = 340;
     const tower = (col, ox) => {
       c.fillStyle = col;
-      c.beginPath(); c.moveTo(tx - 70 + ox, base); c.lineTo(tx + 70 + ox, base); c.lineTo(tx + 50 + ox, base - 220); c.lineTo(tx + 20 + ox, base - 250); c.lineTo(tx - 10 + ox, base - 230); c.lineTo(tx - 50 + ox, base - 260); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(tx - 84 + ox, h); c.lineTo(tx - 70 + ox, base); c.lineTo(tx - 50 + ox, base - 260); c.lineTo(tx - 10 + ox, base - 230); c.lineTo(tx + 20 + ox, base - 250); c.lineTo(tx + 50 + ox, base - 220); c.lineTo(tx + 70 + ox, base); c.lineTo(tx + 84 + ox, h); c.closePath(); c.fill();
     };
     tower('#5a3a9a', -2); tower('#3a2468', 2); tower('#120c22', 0);
     for (let k = base - 240; k < base; k += 18) box(c, tx - 50 + (k - base + 240) * -0.08, k, 100 - (k - base + 240) * -0.16, 2, '#1a1232');   // Steinlagen
     for (let i = 0; i < 4; i++) box(c, tx - 30 + i * 18, base - 160, 8, 14, '#c08aff');            // erleuchtete Fenster
     box(c, tx - 8, base - 100, 16, 24, '#7a4ad8'); box(c, tx - 6, base - 98, 12, 2, '#e0c8ff');
     for (let k = 0; k < 4; k++) box(c, tx - 40 + k * 26, base - 200 + (k % 2) * 30, 2, 20 + (k % 3) * 10, '#05040e');   // Risse
-    c.save(); c.translate(tx + 20, base - 246); c.rotate(-0.6);
-    c.fillStyle = '#3a2a10'; c.fillRect(-8, -4, 16, 18);                                          // Lafette auf der Turmkrone
-    c.fillStyle = '#8a6a2a'; c.fillRect(0, -8, 110, 16); c.fillStyle = '#c8a04a'; c.fillRect(0, -8, 110, 4);   // Fernrohr
-    c.fillStyle = '#5a4018'; c.fillRect(100, -12, 20, 24); c.fillRect(40, -10, 6, 20);
-    c.restore();
-    for (let x = 0; x < w; x += 2) {   // ferner Abgrundrand
-      const top = Math.round(350 - Math.sin(x * 0.01) * 10);
+    for (let x = 0; x < w; x += 2) {   // ferner Abgrundrand, um den Turmfuß zu einem Felssockel aufgeworfen
+      const d = Math.abs(x - tx), mound = d < 130 ? (1 - d / 130) ** 1.5 * 26 : 0;
+      const top = Math.round(350 - Math.sin(x * 0.01) * 10 - mound);
       box(c, x, top, 2, h - top, '#0e0a1c');
+      if (mound > 0) box(c, x, top, 2, 2, '#2a1e48');
     }
   }
   function spireMid(c, w, h) {
