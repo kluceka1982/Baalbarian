@@ -45,6 +45,12 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, nichts kürzen.
     'changelog.entries': [
       ['RITES OF BLOOD', 'Baals Gaben bekommen ein Gesicht: neue Blutsegen, die verändern, wie du kämpfst – nicht nur, wie hart du triffst.', [
+        ['0.7.19', 'Neues Gesicht der Schlacht', [
+          'Ein gehörntes Wappen führt das HUD an: darin glüht die Erdspalter-Rune auf, sobald er bereit ist.',
+          'Leben, Ausdauer und Energie laufen als schlanke Bronzeleisten mit Symbolen, die Werte stehen lesbar daneben.',
+          'Zustände wie Brand oder Gift erscheinen als eigene Plaketten, Welle und Ereignisse auf einer gemeinsamen Hinterlegung.',
+          'Meldungen und Taktik-Hinweise stehen auf Plaketten und weichen der Bossleiste aus, Kampfrufe über den Köpfen sind größer und schattiert.',
+        ]],
         ['0.7.18', 'Blutbünde', [
           'Fünf Bund-Segen entstehen aus zwei Segen, die du schon trägst – erst dann zeigt Baal sie dir.',
           'Wachsamkeit und Bollwerk werden zum Ehernen Konter, Blutdurst und Zorn zum Blutrausch, Eisenstiefel und Schlangenrolle zum Schattentritt.',
@@ -924,9 +930,6 @@ const I18N = {
     'fx.glances': 'PRALLT AB',
 
     // HUD
-    'hud.health': 'LEBEN',
-    'hud.energy': 'ENERGIE',
-    'hud.stamina': 'AUSDAUER',
     'hud.state': '{name} {s} s',
     'hud.state.blight': 'FÄULNIS',
     'hud.state.poison': 'GIFT',
@@ -936,7 +939,6 @@ const I18N = {
     'hud.state.frost': 'FROST',
     'hud.state.frostN': 'FROST ×{n}',
     'hud.state.frozen': 'EINGEFROREN',
-    'hud.smash': 'ERDSPALTER',
     'hud.combo': 'COMBO ×{m}',
     'hud.hits': '{n} Treffer in Folge',
     'hud.record': 'REKORD {score}',
@@ -2044,6 +2046,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['RITES OF BLOOD', 'Baal’s gifts take on a face: new blood boons that change how you fight – not just how hard you hit.', [
+        ['0.7.19', 'A New Face of Battle', [
+          'A horned crest now heads the HUD: the Earthsplitter rune within it blazes up the moment it is ready.',
+          'Health, stamina and energy run as slender bronze bars with symbols, their values set legibly beside them.',
+          'Afflictions such as burning or poison get plaques of their own; wave and events sit on a shared backing.',
+          'Messages and tactical hints stand on plaques and make way for the boss bar; battle cries above heads are larger and shadowed.',
+        ]],
         ['0.7.18', 'Blood Bonds', [
           'Five bond boons grow out of two boons you already carry – only then does Baal show them to you.',
           'Vigilance and Bulwark become the Iron Counter, Bloodthirst and Wrath the Bloodrush, Iron-Shod Boots and Serpent Roll the Shadow Kick.',
@@ -2908,9 +2916,6 @@ const I18N = {
     'fx.armorBroken': 'ARMOR SHATTERED',
     'fx.glances': 'GLANCES OFF',
 
-    'hud.health': 'HEALTH',
-    'hud.energy': 'ENERGY',
-    'hud.stamina': 'STAMINA',
     'hud.state': '{name} {s}s',
     'hud.state.blight': 'BLIGHT',
     'hud.state.poison': 'POISON',
@@ -2920,7 +2925,6 @@ const I18N = {
     'hud.state.frost': 'FROST',
     'hud.state.frostN': 'FROST ×{n}',
     'hud.state.frozen': 'FROZEN',
-    'hud.smash': 'EARTHSPLITTER',
     'hud.combo': 'COMBO ×{m}',
     'hud.hits': '{n} hits in a row',
     'hud.record': 'HIGH SCORE {score}',

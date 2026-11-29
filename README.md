@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.7.18**
+Aktuelle Version: **v0.7.19**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -615,6 +615,15 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
+### v0.7.19 – Rites of Blood: Neues Gesicht der Schlacht
+
+Das HUD ist überarbeitet: schlanker, lesbarer und im Stil der Arena.
+- **Wappen:** ein gehörntes Schild führt die Leisten an; darin füllt sich die Erdspalter-Rune mit Glut und glüht golden, sobald er bereit ist (mit eigener Taste darunter, falls belegt).
+- **Schlanke Leisten:** Leben, Ausdauer und Energie als schmale Bronzeleisten mit Symbolen statt Beschriftung; die Werte stehen rechts daneben, der Nachlauf überdeckt sie nicht mehr.
+- **Zustände** (Brand, Gift, Blutung, Netz, Frost, Fäulnis) als eigene Plaketten; Welle, Ereignis und Testlauf in einer festen Spalte auf gemeinsamer Hinterlegung, mit Zierlinien um den Titel.
+- **Meldungen:** Toasts und Taktik-Hinweise der Bosse stehen auf Plaketten und rücken über Bossleiste und Tastenleiste; die Bossleiste ist schlanker.
+- **Lesbarkeit:** Kampfrufe über den Köpfen ab mittlerer Größe in der größeren Schriftstufe, alle mit Schlagschatten und am Bildrand nach innen gerückt; Tastenleiste kontrastreicher.
+
 ### v0.7.18 – Rites of Blood: Blutbünde
 
 Wer zwei Segen zusammenführt, bekommt einen dritten angeboten.
@@ -1131,7 +1140,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.7.18**
+Current version: **v0.7.19**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1739,6 +1748,15 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.7.19 – Rites of Blood: A New Face of Battle
+
+The HUD has been reworked: slimmer, more legible and in the style of the arena.
+- **Crest:** a horned shield heads the bars; within it the Earthsplitter rune fills with embers and glows gold once it is ready (with its own key beneath, if one is bound).
+- **Slim bars:** health, stamina and energy as slender bronze bars with symbols instead of labels; the values sit to the right and the trailing damage no longer covers them.
+- **Afflictions** (burning, poison, bleeding, webbed, frost, blight) get plaques of their own; wave, event and practice run sit in a fixed column on a shared backing, with ornamental lines around the title.
+- **Messages:** toasts and boss tactical hints stand on plaques and move above the boss bar and key strip; the boss bar is slimmer.
+- **Legibility:** battle cries above heads use the larger font step from medium size up, all with a drop shadow and nudged inwards at the screen edge; the key strip has more contrast.
 
 #### v0.7.18 – Rites of Blood: Blood Bonds
 

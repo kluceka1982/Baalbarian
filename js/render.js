@@ -1194,6 +1194,10 @@ const Render = (() => {
     // vollendete Durchläufe (Ruhmeshalle) und wahres Ende (Titel)
     crown: ['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yYyyryyYy', 'yyyyyyyyy', 'ooooooooo'],
     crownBroken: ['y.......y', 'yy.y..yyy', 'yyy..yyyy', 'yYy..ryYy', 'yyy.yyyyy', 'ooo.ooooo'],
+    // Fassungen der HUD-Leisten: Leben, Ausdauer (Schild für Rolle und Block), Energie (Glut)
+    hudHp: ['RR.rr', 'Rrrrm', 'rrrrm', '.rrm.', '..m..'],
+    hudSt: ['GgggG', 'Ggggd', 'gGggd', '.ggd.', '..d..'],
+    hudEn: ['..F..', '.fF..', '.fFf.', 'fFYFf', '.fff.'],
   };
   // Mittelpunkt x/y, s = Einheiten je Symbolpixel (2 = Weltpixel)
   function icon(c, id, x, y, s = 2) {
@@ -1938,7 +1942,7 @@ const Render = (() => {
       // am Arenarand nach innen gerückt, damit der Schriftzug lesbar bleibt
       const cx = clamp(e.x, g.cam.x + 50, g.cam.x + VIEW_W - 50);
       const w = 48, x = snap(cx - w / 2), y = snap(e.y - e.h - 22);
-      text(c, tr(e.wraith ? 'hud.wraith' : 'hud.bounty'), cx, y - 6, { scale: 1, color: blink(t, 4, 0.7) || e.bountyT > 4 ? '#ffd34a' : '#ff7a2a' });
+      text(c, tr(e.wraith ? 'hud.wraith' : 'hud.bounty'), cx, y - 6, { scale: 1, color: blink(t, 4, 0.7) || e.bountyT > 4 ? '#ffd34a' : '#ff7a2a', glow: INK });
       box(c, x - 2, y - 2, w + 4, 6, INK);
       box(c, x, y, snap(w * clamp(e.bountyT / (e.bountyMax || BOUNTY.time), 0, 1)), 2, '#ffd34a');
     }
@@ -1960,7 +1964,7 @@ const Render = (() => {
       const y = snap(e.y - e.h - (e.T.role === 'heavy' ? 96 : 46));
       c.save(); c.globalAlpha *= stepA(clamp(a, 0, 1));
       drawSoulRune(c, e.x, y - 22, col, t);
-      text(c, tr('fx.soul', { name: tr('enemy.' + soulOf(e.type)) }), e.x, y, { scale: 1, color: col });
+      text(c, tr('fx.soul', { name: tr('enemy.' + soulOf(e.type)) }), e.x, y, { scale: 1, color: col, glow: INK });
       c.restore();
     }
     // Opferruf des Kultisten (Hart), Rudelheulen des Grabhunds: rot angekündigt – ein Treffer unterbricht sie
@@ -2975,11 +2979,18 @@ const Render = (() => {
     c.restore();
   }
 
+  // Fließtexte: Wörter ab Größe 15 in der mittleren Schriftstufe (Zahlen bleiben klein), alle mit
+  // Schlagschatten und am Bildrand nach innen gerückt, damit nichts angeschnitten wird
+  const NUMERIC = /^[+\-−×]?[\d.,\s]+$/;
   function drawTexts(c, g) {
+    const cam = g.cam ? g.cam.x : 0;
     for (const tx of g.texts) {
+      const sc = !NUMERIC.test(tx.text) && tx.size >= 15 ? Math.max(2, sizeToScale(tx.size)) : sizeToScale(tx.size);
+      const hw = measure(c, tx.text, sc) / 2 + 10;
+      const x = hw * 2 < VIEW_W ? clamp(tx.x, cam + hw, cam + VIEW_W - hw) : tx.x;
       c.save();
       c.globalAlpha = stepA((tx.life / tx.max) * 2);
-      text(c, tx.text, tx.x, tx.y, { size: tx.size, color: tx.color });
+      text(c, tx.text, x, tx.y, { scale: sc, color: tx.color, glow: INK });
       c.restore();
     }
   }
@@ -3102,11 +3113,11 @@ const Render = (() => {
       return { keys, label };
     });
     total -= 14;
-    band(c, y, 36, 0.65);
+    band(c, y, 36, 0.85);
     let x = (VIEW_W - total) / 2;
     for (const p of parts) {
       for (const q of p.keys) x += drawKey(c, q, x, y) + 4;
-      text(c, p.label, x + 4, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d8c8b0' });
+      text(c, p.label, x + 4, y, { scale: 1, align: 'left', baseline: 'middle', color: HC.text, glow: INK });
       x += measure(c, p.label, 1) + 6 + 14;
     }
     c.restore();
@@ -3192,6 +3203,15 @@ const Render = (() => {
   }
 
   /* ---------------- HUD ---------------- */
+  // Farben des HUD: Bronze, Blut, Glut; Texte heller als die Kulisse, damit sie auf jedem Himmel lesbar bleiben
+  const HC = {
+    hi: '#c8a060', mid: '#8a6438', lo: '#4a2e18', well: '#120a0e',
+    text: '#efe0c4', soft: '#cdbda4', dim: '#a8998a', gold: '#ffd34a',
+  };
+  // Anker: Wappen links, Leisten rechts daneben, Zeilenhöhe der kleinen Schrift
+  const HUD = { x: 14, y: 10, bx: 84, w: 200, lh: 14, col: 62 };
+  let hudBossY = null;      // Oberkante des Bossleisten-Bereichs in diesem Bild (Meldungen weichen aus)
+
   // segmentierte Leiste mit Farbbändern (oben hell, unten dunkel)
   function bar(c, x, y, w, h, frac, rows, seg) {
     const fw = snap(w * clamp(frac, 0, 1));
@@ -3204,143 +3224,302 @@ const Render = (() => {
     if (seg) for (let sx = x + seg; sx < x + fw; sx += seg) fill(c, sx - 2, y, 2, h, 'rgba(0,0,0,0.45)');
   }
 
+  // schlanke Leiste: Tintenkontur, Bronzeschiene (oben hell, sonst dunkel), dunkle Rinne,
+  // gedämpfter Nachlauf, Füllung mit glühender Vorderkante, Kerben und eine Dornkappe rechts
+  function slimBar(c, x, y, w, h, frac, o = {}) {
+    const rim = o.rim || HC.hi, rimLo = o.rimLo || HC.lo;
+    fill(c, x - 4, y - 4, w + 8, h + 8, INK);
+    fill(c, x - 2, y - 2, w + 4, 2, rim);
+    fill(c, x - 2, y + h, w + 4, 2, rimLo);
+    fill(c, x - 2, y, 2, h, rimLo);
+    fill(c, x + w, y, 2, h, rimLo);
+    fill(c, x, y, w, h, o.well || HC.well);
+    if (o.lag != null) bar(c, x, y, w, h, o.lag, o.lagRows || ['#9a6a58', '#7a4a3c', '#4a2a24']);
+    if (o.rows) {
+      bar(c, x, y, w, h, frac, o.rows, o.seg);
+      const fw = snap(w * clamp(frac, 0, 1));
+      if (fw >= 6 && fw < w) fill(c, x + fw - 2, y, 2, h, o.edge || '#fff0d0');
+    }
+    if (o.ticks) for (let i = 1; i < o.ticks; i++) fill(c, x + snap((w * i) / o.ticks) - 2, y, 2, h, INK);
+    if (o.cap === false) return;
+    const cy = y + snap(h / 2);
+    fill(c, x + w + 2, cy - 4, 6, 8, INK);
+    fill(c, x + w + 8, cy - 2, 2, 4, INK);
+    fill(c, x + w + 2, cy - 2, 4, 4, rim);
+  }
+
+  // kleine Raute (Zierniete für Meldungen und Zierlinien)
+  function rivet(c, cx, cy, col) {
+    cx = snap(cx); cy = snap(cy);
+    fill(c, cx - 4, cy - 2, 8, 4, INK);
+    fill(c, cx - 2, cy - 4, 4, 8, INK);
+    fill(c, cx - 2, cy - 2, 4, 4, col);
+  }
+
+  // Symbol einer Leiste auf dunklem Grund
+  function hudIcon(c, id, cx, cy) {
+    fill(c, cx - 8, cy - 8, 16, 16, INK);
+    icon(c, id, cx, cy, 2);
+  }
+
+  // dunkle Hinterlegung: weiche Kanten in Stufen, optional Bronzelinie oben
+  function hudPlate(c, x, y, w, h, o = {}) {
+    x = snap(x); y = snap(y); w = snap(w); h = snap(h);
+    c.save();
+    const a = c.globalAlpha;
+    c.globalAlpha = a * (o.alpha || 0.3);
+    for (let i = 0; i < 3; i++) fill(c, x + i * 6, y, w - i * 12, h, '#08040a');
+    c.globalAlpha = a;
+    if (o.line) fill(c, x + 12, y, w - 24, 2, o.line);
+    c.restore();
+  }
+
+  // kleine HUD-Schrift: einheitlich hell, mit Schlagschatten
+  function hudLabel(c, str, x, y, o = {}) {
+    return text(c, str, x, y, { scale: 1, baseline: 'middle', color: HC.soft, glow: INK, ...o });
+  }
+
+  // Meldung auf einer Plakette: Raute vor dem Text, Bronzelinie oben (Toasts, Taktik-Hinweise)
+  function hudNote(c, str, x, y, o = {}) {
+    const sc = o.scale || 1, tw = measure(c, str, sc), h = snap(PixelFont.capHeight(c, sc) + 12);
+    const tl = snap(o.align === 'right' ? x - tw : o.align === 'left' ? x : x - tw / 2);
+    const both = o.align !== 'right' && o.align !== 'left';
+    hudPlate(c, tl - 26, y - h / 2, tw + (both ? 52 : 38), h, { alpha: 0.32, line: o.line || HC.mid });
+    rivet(c, tl - 12, y, o.accent || HC.hi);
+    if (both) rivet(c, tl + tw + 12, y, o.accent || HC.hi);
+    text(c, str, tl, y, { scale: sc, align: 'left', baseline: 'middle', color: o.color || HC.text, glow: INK });
+  }
+
+  // Wappen des Barbaren: Schild mit Hörnern, darin die Erdspalter-Rune.
+  // Die Abklingzeit füllt die Rune von unten mit Glut; bereit glüht sie golden, darunter hängt die Taste.
+  const RUNE = ['...#...', '..###..', '...#...', '..#....', '..##...', '...##..', '....#..', '...##..', '..##...', '.#..#..', '#....#.'];
+  const CREST_W = 40, CREST_H = 56;
+  function drawCrest(c, p, t, x, y) {
+    const w = CREST_W, h = CREST_H, cx = x + w / 2;
+    const ready = p.smashCd <= 0 && !p.dead, kq = clamp(1 - p.smashCd / p.smashCdMax, 0, 1);
+    const pulse = ready && blink(t, 1.2, 0.5);
+    const halfAt = (yy) => {
+      const q = yy / h;
+      return q < 0.5 ? w / 2 : snap((w / 2) * Math.pow(Math.max(0, 1 - (q - 0.5) / 0.5), 0.75));
+    };
+    const shape = (ins, col) => {
+      for (let yy = ins; yy < h - ins; yy += 2) {
+        const hw = halfAt(yy) - ins;
+        if (hw > 0) fill(c, cx - hw, y + yy, hw * 2, 2, typeof col === 'function' ? col(yy) : col);
+      }
+    };
+    // Hörner (erst Kontur, dann Bein)
+    const HORN = [[-2, 6, 4, 4], [-6, 2, 4, 6], [-8, -4, 4, 6], [-8, -8, 2, 4]];
+    for (const d of [-1, 1]) {
+      for (const [hx, hy, hw, hh] of HORN) {
+        const rx = d < 0 ? x + hx : x + w - hx - hw;
+        fill(c, rx - 2, y + hy - 2, hw + 4, hh + 4, INK);
+      }
+    }
+    for (const d of [-1, 1]) {
+      HORN.forEach(([hx, hy, hw, hh], i) => {
+        const rx = d < 0 ? x + hx : x + w - hx - hw;
+        fill(c, rx, y + hy, hw, hh, i < 2 ? '#e8dcc0' : '#b8a888');
+      });
+    }
+    shape(-2, INK);
+    shape(0, ready ? (pulse ? '#fff0a0' : HC.gold) : HC.hi);
+    shape(2, (yy) => (yy < h / 2 ? HC.mid : HC.lo));
+    shape(4, (yy) => (yy < 16 ? '#2e141a' : yy < 32 ? '#22100f' : '#170a0c'));
+    // Nieten oben
+    fill(c, x + 6, y + 6, 4, 4, INK); fill(c, x + 6, y + 6, 2, 2, '#e0b860');
+    fill(c, x + w - 10, y + 6, 4, 4, INK); fill(c, x + w - 10, y + 6, 2, 2, '#e0b860');
+    if (ready) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha *= stepA(0.2 + 0.15 * Math.sin(t * 5));
+      shape(6, '#ff8a2a');
+      c.restore();
+    }
+    // Rune
+    const rw = RUNE[0].length * 2, rh = RUNE.length * 2;
+    const rx = snap(cx - rw / 2), ry = y + 12;
+    RUNE.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) if (row[i] === '#') fill(c, rx + i * 2 - 2, ry + j * 2 - 2, 6, 6, INK);
+    });
+    RUNE.forEach((row, j) => {
+      const fromBottom = (RUNE.length - j) / RUNE.length;
+      const col = ready ? (pulse ? '#fff0a0' : HC.gold) : fromBottom <= kq ? '#e06a1c' : '#6a5040';
+      for (let i = 0; i < row.length; i++) if (row[i] === '#') fill(c, rx + i * 2, ry + j * 2, 2, 2, col);
+    });
+    // eigene Taste (falls belegt) hängt unter der Spitze; gedämpft, solange die Rune lädt
+    if (!Controls.actionLabels('smash').length) return rh;
+    const key = keyCaps(c, ['smash'], false, 64)[0];
+    const kw = keyW(c, key);
+    c.save();
+    if (!ready) c.globalAlpha *= 0.55;
+    drawKey(c, key, Math.max(4, cx - kw / 2), y + h + 8);
+    c.restore();
+    return rh;
+  }
+
   function drawHUD(c, g, t) {
     const p = g.player;
-    const x = 24, y = 20, w = 260, h = 18;
+    const bx = HUD.bx, w = HUD.w, ix = HUD.col + 8;
+    // Bronzeriemen vom Wappen zu den drei Leisten, darüber das Wappen
+    for (const ry of [19, 40, 57]) { fill(c, HUD.x + 20, ry - 2, ix - HUD.x - 20, 4, INK); fill(c, HUD.x + 20, ry - 1, ix - HUD.x - 20, 2, HC.mid); }
+    drawCrest(c, p, t, HUD.x, HUD.y);
 
     // Lebensleiste: wächst mit Eisenhaut nur maßvoll (höchstens +60 px), den Zuwachs zeigt die Zahl
+    const hy = 14, hh = 10;
     const hw = snap(w + Math.min(60, (p.maxHp - PLAYER.maxHp) * 0.6));
     const healed = p.healFlash > 0 && Math.floor(t * 16) % 2 === 0;
-    frame(c, x - 6, y - 6, hw + 12, h + 12, healed ? '#7ad07a' : '#b08a50', healed ? '#2a5a24' : '#3a2414');
-    fill(c, x, y, hw, h, '#2a0c10');
-    bar(c, x, y, hw, h, p.hpLag / p.maxHp, ['#fff0d0', '#f0d2aa', '#c8a888']);
-    const low = p.hp / p.maxHp < 0.3 && !p.dead && Math.floor(t * 6) % 2 === 0;
-    bar(c, x, y, hw, h, p.hp / p.maxHp,
-      low ? ['#ffb0a0', '#ff6a5a', '#e84034', '#a02020'] : ['#ff8a6a', '#e0402e', '#c02a22', '#801418'], (hw * 10) / p.maxHp);   // ein Segment = 10 Leben
-    text(c, tr('hud.health'), x + 6, y + h / 2, { scale: 1, align: 'left', baseline: 'middle', color: '#fff0dc' });
+    const lowHp = p.hp / p.maxHp < 0.3 && !p.dead;
+    const low = lowHp && Math.floor(t * 6) % 2 === 0;
+    hudIcon(c, 'hudHp', ix, hy + hh / 2);
+    slimBar(c, bx, hy, hw, hh, p.hp / p.maxHp, {
+      lag: p.hpLag / p.maxHp, lagRows: ['#e0b898', '#b88468', '#7a4a3a'],
+      rim: healed ? '#7ad07a' : low ? '#ff6a5a' : null, rimLo: healed ? '#2a5a24' : null, well: '#2a0c10',
+      rows: low ? ['#ffb0a0', '#ff5a4a', '#c02a22'] : ['#ff8a6a', '#d83828', '#8a1418'],
+      seg: (hw * 10) / p.maxHp,     // ein Segment = 10 Leben
+    });
     const gold = p.maxHpFlash > 0 && Math.floor(t * 8) % 2 === 0;
-    text(c, `${fmtInt(Math.max(0, Math.ceil(p.hp)))} / ${fmtInt(p.maxHp)}`, x + hw - 6, y + h / 2, { scale: 1, align: 'right', baseline: 'middle', color: gold ? '#ffd34a' : '#fff0dc', glow: gold ? '#8a2a08' : null });
+    let vx = bx + hw + 16;
+    vx += hudLabel(c, `${fmtInt(Math.max(0, Math.ceil(p.hp)))} / ${fmtInt(p.maxHp)}`, vx, hy + hh / 2,
+      { align: 'left', color: gold ? '#ffd34a' : lowHp ? '#ff9a8a' : HC.text, glow: gold ? '#8a2a08' : INK });
 
     // Blutschild (Blutsegen): ein Schildchen je vollem Treffer, den er in dieser Welle noch schluckt
     for (let i = 0; i < p.aegis; i++) {
-      const ax = x + hw + 14 + i * 18;
-      fill(c, ax, y, 14, h, INK);
-      fill(c, ax + 2, y + 2, 10, h - 8, Math.floor(t * 3) % 2 ? '#ff5a4a' : '#c02a22');
-      fill(c, ax + 4, y + h - 6, 6, 2, '#c02a22');
-      fill(c, ax + 4, y + 4, 2, 4, '#ffd0c0');
+      const ax = vx + 10 + i * 16, ay = hy - 2;
+      fill(c, ax, ay, 12, 12, INK);
+      fill(c, ax + 2, ay + 12, 8, 2, INK);
+      fill(c, ax + 4, ay + 14, 4, 2, INK);
+      fill(c, ax + 2, ay + 2, 8, 8, Math.floor(t * 3) % 2 ? '#ff5a4a' : '#c02a22');
+      fill(c, ax + 4, ay + 10, 4, 2, '#c02a22');
+      fill(c, ax + 2, ay + 2, 2, 4, '#ffd0c0');
     }
+    const leftEnd = vx + (p.aegis > 0 ? 10 + p.aegis * 16 : 0);   // rechter Rand der Spielerleisten
 
-    // Energieleiste
-    const ey = y + h + 12, eh = 12;
-    const full = p.energy >= ENERGY.max;
-    frame(c, x - 6, ey - 6, w + 12, eh + 12, '#b08a50', '#3a2414');
-    fill(c, x, ey, w, eh, '#1a1008');
-    if (full) {
-      // Farbzyklus wie auf dem SNES (Palette rotiert)
-      const PAL = ['#fff6c0', '#ffd34a', '#ffa830', '#ffd34a'];
-      const segW = 26;
-      for (let i = 0, sx = x; sx < x + w; i++, sx += segW) {
-        const col = PAL[(i + Math.floor(t * 14)) % PAL.length];
-        fill(c, sx, ey, Math.min(segW, x + w - sx), eh, col);
-      }
-      fill(c, x, ey, w, 2, '#fffbe8');
-    } else {
-      bar(c, x, ey, w, eh, p.energy / ENERGY.max, ['#ffc070', '#ff9a3a', '#d06418', '#a04008']);
-    }
-    for (let i = 1; i < 4; i++) fill(c, x + (w * i) / 4 - 2, ey, 2, eh, INK);
-    if (!full || p.dead) text(c, tr('hud.energy'), x + w + 14, ey + eh / 2, { scale: 1, align: 'left', baseline: 'middle', color: '#b8a080' });
-
-    // Ausdauerleiste (aufgebaut wie die Lebensleiste): 4 Ladungen für Rolle und Block
-    const sy = ey + eh + 12, sh = h;
+    // Ausdauerleiste: 4 Ladungen für Rolle und Block
+    const sy = 36, sh = 8;
     const flash = p.staminaFlash > 0 && Math.floor(t * 16) % 2 === 0;
     const gain = !flash && p.staminaGain > 0 && Math.floor(t * 16) % 2 === 0;   // perfekter Block gibt Ausdauer zurück
-    frame(c, x - 6, sy - 6, w + 12, sh + 12, flash ? '#ff6a5a' : gain ? '#7ad07a' : '#b08a50', gain ? '#2a5a24' : '#3a2414');
-    fill(c, x, sy, w, sh, flash ? '#4a0c0c' : '#0c1a0c');
-    bar(c, x, sy, w, sh, p.staminaLag / STAMINA.max, ['#e8f8d8', '#c8e0b0']);
-    bar(c, x, sy, w, sh, p.stamina / STAMINA.max, ['#c8f8a8', '#7ad05a', '#4a9a3a', '#2a6a24']);
-    const charges = STAMINA.max / STAMINA.cost;
-    for (let i = 1; i < charges; i++) fill(c, x + (w * i) / charges - 2, sy, 2, sh, INK);
-    const stCol = flash ? '#ffd0c8' : '#fff0dc';
-    text(c, tr('hud.stamina'), x + 6, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: stCol });
-    text(c, `${fmtInt(Math.floor(p.stamina))} / ${fmtInt(STAMINA.max)}`, x + w - 6, sy + sh / 2, { scale: 1, align: 'right', baseline: 'middle', color: stCol });
+    hudIcon(c, 'hudSt', ix, sy + sh / 2);
+    slimBar(c, bx, sy, w, sh, p.stamina / STAMINA.max, {
+      lag: p.staminaLag / STAMINA.max, lagRows: ['#a8c890', '#6a8a58'],
+      rim: flash ? '#ff6a5a' : gain ? '#7ad07a' : null, rimLo: gain ? '#2a5a24' : null, well: flash ? '#4a0c0c' : '#0c160c',
+      rows: ['#c8f8a8', '#6ac04a', '#2a6a24'], ticks: STAMINA.max / STAMINA.cost,
+    });
+    hudLabel(c, `${fmtInt(Math.floor(p.stamina))} / ${fmtInt(STAMINA.max)}`, bx + w + 16, sy + sh / 2,
+      { align: 'left', color: flash ? '#ffb0a0' : HC.text });
 
-    // Erdspalter: Abklingzeit rechts neben der Ausdauer, bereit = golden
-    const kx = x + w + 14, kw = 56, kh = 8, ky = sy + (sh - kh) / 2;
-    const ready = p.smashCd <= 0, kq = 1 - p.smashCd / p.smashCdMax;
-    frame(c, kx - 4, ky - 4, kw + 8, kh + 8, ready ? '#ffd34a' : '#7a6a50', '#2a1a10');
-    fill(c, kx, ky, kw, kh, '#1a1008');
-    if (ready) fill(c, kx, ky, kw, kh, blink(t, 1.2, 0.5) ? '#ffd34a' : '#ffb030');
-    else bar(c, kx, ky, kw, kh, kq, ['#d8c8a8', '#a89070', '#786048']);
-    const smashR = kx + kw + 10 + text(c, tr('hud.smash'), kx + kw + 10, sy + sh / 2, { scale: 1, align: 'left', baseline: 'middle', color: ready ? '#ffd34a' : '#8a7f70' });
+    // Energieleiste: voll = Farbzyklus wie auf dem SNES (Palette rotiert)
+    const ey = 54, eh = 6;
+    const full = p.energy >= ENERGY.max;
+    hudIcon(c, 'hudEn', ix, ey + eh / 2);
+    slimBar(c, bx, ey, w, eh, p.energy / ENERGY.max, {
+      rim: full ? HC.gold : null, well: '#1a1008',
+      rows: full ? null : ['#ffc070', '#ff8a2a', '#b04a0c'], ticks: 4,
+    });
+    if (full) {
+      const PAL = ['#fff6c0', '#ffd34a', '#ffa830', '#ffd34a'];
+      const segW = 26;
+      for (let i = 0, sx = bx; sx < bx + w; i++, sx += segW) fill(c, sx, ey, Math.min(segW, bx + w - sx), eh, PAL[(i + Math.floor(t * 14)) % PAL.length]);
+      fill(c, bx, ey, w, 2, '#fffbe8');
+      for (let i = 1; i < 4; i++) fill(c, bx + snap((w * i) / 4) - 2, ey, 2, eh, INK);
+    }
 
     // Gold und Vorräte vom Händler
-    const iy = sy + sh + 20;
-    icon(c, 'coin', x + 6, iy, 2);
-    let ix = x + 18 + text(c, fmtInt(g.gold), x + 18, iy, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd34a' }) + 18;
+    const iy = 84;
+    icon(c, 'coin', ix, iy, 2);
+    let sx = ix + 12 + text(c, fmtInt(g.gold), ix + 12, iy, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd34a', glow: INK }) + 18;
     if (p.potions > 0 || Shop.level(p, 'potion') > 0) {
       const lit = p.potionFlash > 0 && Math.floor(t * 16) % 2 === 0;
       const pm = potionMax(p);
-      for (let i = 0; i < pm; i++) icon(c, i < p.potions || lit ? 'potion' : 'potionEmpty', ix + 8 + i * 20, iy, 2);
-      ix += pm * 20 + 4;
-      text(c, Controls.actionLabel('potion'), ix, iy, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
-      ix += measure(c, Controls.actionLabel('potion'), 1) + 16;
+      for (let i = 0; i < pm; i++) icon(c, i < p.potions || lit ? 'potion' : 'potionEmpty', sx + 8 + i * 20, iy, 2);
+      sx += pm * 20 + 6;
+      sx += hudLabel(c, Controls.actionLabel('potion'), sx, iy, { align: 'left', color: HC.dim }) + 16;
     }
-    for (let i = 0; i < p.phoenix; i++) { icon(c, 'phoenix', ix + 8, iy, 2); ix += 26; }
+    for (let i = 0; i < p.phoenix; i++) { icon(c, 'phoenix', sx + 8, iy, 2); sx += 26; }
     if (p.dice > 0) {
-      icon(c, 'dice', ix + 8, iy, 2);
-      ix += 22 + text(c, '×' + fmtInt(p.dice), ix + 20, iy, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+      icon(c, 'dice', sx + 8, iy, 2);
+      sx += 22 + hudLabel(c, '×' + fmtInt(p.dice), sx + 20, iy, { align: 'left', color: HC.soft }) + 8;
     }
     // Abschnitts-Vorräte (bis zum nächsten Händler)
-    for (const id of Object.keys(p.buffs)) { icon(c, id, ix + 12, iy, 2); ix += 24; }
-    // Zustände am Barbaren mit Restzeit: Fäulnis (halbe Heilung), Gift, Brand, Blutung, Netz
+    for (const id of Object.keys(p.buffs)) { icon(c, id, sx + 12, iy, 2); sx += 24; }
+
+    // Zustände am Barbaren mit Restzeit als eigene Plaketten: Fäulnis (halbe Heilung), Gift, Brand, Blutung, Netz, Frost
     const states = [];
     if (p.blight) states.push(['blight', p.blight.t, '#c8e05a']);
     if (p.dot) states.push([p.dot.kind, p.dot.t, p.dot.kind === 'fire' ? '#ffa040' : p.dot.kind === 'bleed' ? '#ff5a4a' : '#b8ff7a']);
     if (p.slowT > 0) states.push(['web', p.slowT, '#e8e8f0']);
     // Frost: Stapel samt Restzeit bis zum Abtauen, eingefroren mit der Restzeit des Eises
     if (p.frost) states.push(p.frost.frozenT > 0 ? ['frozen', p.frost.frozenT, '#ffffff'] : ['frost', p.frost.t, '#a8dcff', p.frost.n]);
+    let ny = iy + 26, px = ix - 8;
     for (const [id, left, col, n] of states) {
       const name = n ? tr('hud.state.' + id + 'N', { n: fmtInt(n) }) : tr('hud.state.' + id);
-      ix += 10 + text(c, tr('hud.state', { name, s: fmtDec1(Math.max(0, left)) }), ix + 10, iy, { scale: 1, align: 'left', baseline: 'middle', color: col, glow: '#1a0c08' });
+      const label = tr('hud.state', { name, s: fmtDec1(Math.max(0, left)) });
+      const tw = measure(c, label, 1);
+      fill(c, px, ny - 8, tw + 16, 16, INK);
+      fill(c, px + 2, ny - 6, tw + 12, 12, '#1a0e14');
+      fill(c, px + 2, ny - 6, 2, 12, col);
+      hudLabel(c, label, px + 9, ny, { align: 'left', color: col });
+      px += tw + 22;
     }
+    if (states.length) ny += 26;
 
     if (full && !p.dead && blink(t, 3, 0.65)) {
-      text(c, tr('hero.' + heroId(p.hero) + '.hudWhirl'), x - 2, iy + 34, { scale: 2, align: 'left', color: '#ffd34a', glow: '#8a2a08' });
+      text(c, tr('hero.' + heroId(p.hero) + '.hudWhirl'), ix - 8, ny, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd34a', glow: '#8a2a08' });
     }
 
-    // Punkte & Combo
-    text(c, fmt(g.score), VIEW_W - 22, 46, { scale: 3, align: 'right', color: ['#fff6dc', '#fff0c8', '#f3e2bc', '#e8d0a0', '#d8b880', '#c8a068', '#b08850'], shadow: '#3a1a10' });
+    // Punkte & Combo (rechte Spalte)
+    const rx = VIEW_W - 22;
+    text(c, fmt(g.score), rx, 46, { scale: 3, align: 'right', color: ['#fff6dc', '#fff0c8', '#f3e2bc', '#e8d0a0', '#d8b880', '#c8a068', '#b08850'], shadow: '#3a1a10' });
     const mult = comboMult(g);
+    let ry = 62;
     if (g.comboHits > 0) {
-      const mc = mult >= 3.5 ? '#ff4a3a' : mult >= 2.5 ? '#ff9a3a' : mult >= 1.5 ? '#ffd34a' : '#c8b8a0';
-      text(c, tr('hud.combo', { m: fmtDec1(mult) }), VIEW_W - 22, 74, { scale: mult >= 2.5 ? 3 : 2, align: 'right', color: mc });
-      text(c, tr('hud.hits', { n: fmtInt(g.comboHits) }), VIEW_W - 22, 92, { scale: 1, align: 'right', color: '#9a8fa0' });
+      const mc = mult >= 3.5 ? '#ff4a3a' : mult >= 2.5 ? '#ff9a3a' : mult >= 1.5 ? '#ffd34a' : '#d8c8b0';
+      const big = mult >= 2.5;
+      text(c, tr('hud.combo', { m: fmtDec1(mult) }), rx, ry + (big ? 12 : 8), { scale: big ? 3 : 2, align: 'right', baseline: 'middle', color: mc, glow: INK });
+      ry += big ? 30 : 24;
+      hudLabel(c, tr('hud.hits', { n: fmtInt(g.comboHits) }), rx, ry, { align: 'right' });
+      ry += HUD.lh;
     }
-    if (g.highscore > 0) text(c, tr('hud.record', { score: fmt(g.highscore) }), VIEW_W - 22, g.comboHits > 0 ? 108 : 66, { scale: 1, align: 'right', color: '#8a7f90' });
+    if (g.highscore > 0) hudLabel(c, tr('hud.record', { score: fmt(g.highscore) }), rx, ry, { align: 'right', color: HC.dim });
 
-    // Welle bzw. Bosskampf, dazu die New-Game+-Stufe
+    // Welle bzw. Bosskampf, dazu die New-Game+-Stufe – Titel mit Zierlinien
+    const cx = VIEW_W / 2;
     const bossOn = g.stage === 'boss' && g.boss;
     // zu Beginn eines New Game+ (Welle 0) steht dort der Händler
     const head = bossOn ? tr('hud.boss') : g.wave > 0 ? tr('wave.title', { n: fmtInt(g.wave) }) : tr('shop.arrive');
-    const ww = text(c, head, VIEW_W / 2, 38, { scale: 2, color: bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8' });
-    if (g.ng > 0) text(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), VIEW_W / 2 + ww / 2 + 10, 38, { scale: 1, align: 'left', color: '#c88aff' });
-    if (!bossOn && g.wave > 0 && g.stage === 'wave' && g.form && g.form.id !== 'trickle') formIcon(c, g.form.id, VIEW_W / 2 - ww / 2 - 30, 30);
-    const left = g.queue.length + g.enemies.length + g.ashes.filter((h) => h.rise).length;   // glimmende Aschehäufchen zählen mit
-    const sub = bossOn ? tr('boss.' + g.boss.id) : left > 0 ? tr('hud.left', { n: fmtInt(left) }) : g.gate ? tr('hud.gate') : tr('hud.waveDone');
-    text(c, sub, VIEW_W / 2, 56, { scale: 1, color: g.gate ? '#ffd34a' : bossOn ? '#d0a890' : '#9a8fa0' });
-    let hy = 72;
-    if (g.boss) drawBossBar(c, g, t);
-    if (g.event) { text(c, eventIds(g).map((id) => tr('event.' + id)).join(' + '), VIEW_W / 2, hy, { scale: 1, color: EVENT_COLOR }); hy += 16; }
-    if (g.practice) {
-      // liegt die Zeile auf Höhe der Erdspalter-Beschriftung (unter einem Ereignis), rückt sie rechts daran vorbei
-      const pt = tr('hud.practice'), pw = measure(c, pt, 1);
-      const px = Math.abs(hy - (sy + sh / 2)) < 12 ? Math.max(VIEW_W / 2, smashR + 16 + pw / 2) : VIEW_W / 2;
-      text(c, pt, px, hy, { scale: 1, color: '#c87a5a' });
+    const hcol = bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8';
+    const ww = measure(c, head, 2);
+    // Zierlinien so lang, wie links Platz bis zu den Spielerleisten bleibt (Eisenhaut verlängert die Lebensleiste)
+    const oLen = snap(clamp(cx - ww / 2 - 20 - leftEnd - 12, 0, 34));
+    if (oLen >= 10) {
+      for (const d of [-1, 1]) {
+        const ex = cx + d * (ww / 2 + 14);
+        fill(c, d < 0 ? ex - oLen : ex, 30, oLen, 2, HC.mid);
+        fill(c, d < 0 ? ex - oLen : ex, 32, oLen, 2, '#2a1810');
+        rivet(c, ex, 31, bossOn ? '#ff7a5a' : HC.hi);
+      }
     }
+    text(c, head, cx, 38, { scale: 2, color: hcol, glow: INK });
+    let tx = cx + ww / 2 + (oLen >= 10 ? 14 + oLen + 12 : 14);
+    if (!bossOn && g.wave > 0 && g.stage === 'wave' && g.form && g.form.id !== 'trickle') { formIcon(c, g.form.id, tx, 24); tx += 32; }
+    if (g.ng > 0) hudLabel(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), tx, 31, { align: 'left', color: '#d0a0ff' });
+
+    // Info-Spalte darunter: Gegner/Tor/Bossname, Ereignis, Testlauf – feste Zeilen auf gemeinsamer Hinterlegung
+    const lines = [];
+    const left = g.queue.length + g.enemies.length + g.ashes.filter((h) => h.rise).length;   // glimmende Aschehäufchen zählen mit
+    lines.push([bossOn ? tr('boss.' + g.boss.id) : left > 0 ? tr('hud.left', { n: fmtInt(left) }) : g.gate ? tr('hud.gate') : tr('hud.waveDone'),
+      g.gate ? '#ffd34a' : bossOn ? '#e8b8a0' : HC.soft]);
+    if (g.event) lines.push([eventIds(g).map((id) => tr('event.' + id)).join(' + '), '#d8a8ff']);
+    if (g.practice) lines.push([tr('hud.practice'), '#e0907a']);
+    let lw = 0;
+    for (const [s] of lines) lw = Math.max(lw, measure(c, s, 1));
+    hudPlate(c, cx - lw / 2 - 28, 46, lw + 56, lines.length * HUD.lh + 6);
+    lines.forEach(([s, col], i) => hudLabel(c, s, cx, 53 + i * HUD.lh, { color: col }));
+    if (g.boss) drawBossBar(c, g, t);
     // Developer-Modus (js/dev.js): aktive Cheats ganz oben, über der Wellenzeile
     if (Dev.on) {
       const parts = Dev.hudParts();
-      text(c, parts.length ? tr('dev.hud.on', { list: parts.join('  ·  ') }) : tr('dev.hud.idle', { menu: Controls.label(DEV_KEYS.menu[0]) }), VIEW_W / 2, 12, { scale: 1, color: '#7ad0c8' });
+      hudLabel(c, parts.length ? tr('dev.hud.on', { list: parts.join('  ·  ') }) : tr('dev.hud.idle', { menu: Controls.label(DEV_KEYS.menu[0]) }), cx, 12, { color: '#7ad0c8' });
     }
   }
 
@@ -3350,7 +3529,8 @@ const Render = (() => {
   function drawBossBar(c, g, t) {
     const b = g.boss;
     const stripA = g.state === 'PLAYING' ? (g.showHelp ? 1 : clamp(g.hintT, 0, 1)) : 0;
-    const w = 640, h = 16, x = (VIEW_W - w) / 2, y = snap(lerp(VIEW_H - 36, VIEW_H - 66, stripA));
+    const w = 640, h = 12, x = (VIEW_W - w) / 2, y = snap(lerp(VIEW_H - 34, VIEW_H - 64, stripA));
+    hudBossY = y - 56;      // Meldungen (Toasts) rücken über Leiste, Namen und Taktik-Hinweis
     const appear = b.mode === 'intro' ? clamp(1 - b.t / BOSS.intro, 0, 1) : 1;
     const fade = b.dead ? clamp(1 - b.dieT / 1.2, 0, 1) : 1;
     const lk = BA.look(b.id);
@@ -3358,15 +3538,14 @@ const Render = (() => {
     c.globalAlpha = stepA(Math.min(appear * 1.5, fade));
     const hit = b.flash > 0 && Math.floor(t * 20) % 2 === 0;
     // Endkappen: Dornen in der Rahmenfarbe des Bosses
-    for (const [ex, dir] of [[x - 6, -1], [x + w + 6, 1]]) {
+    for (const [ex, dir] of [[x - 4, -1], [x + w + 4, 1]]) {
       for (let i = 0; i < 3; i++) {
         const len = 10 - i * 3, yy = y + h / 2 - 2 - (i - 1) * 6;
         fill(c, dir < 0 ? ex - len - 2 : ex, yy - 2, len + 2, 6, INK);
         fill(c, dir < 0 ? ex - len : ex, yy, len, 2, i === 1 ? lk.hot : lk.frame);
       }
     }
-    frame(c, x - 6, y - 6, w + 12, h + 12, hit ? '#ffffff' : lk.frame, '#1a0608');
-    fill(c, x, y, w, h, '#1a080c');
+    slimBar(c, x, y, w, h, 0, { rim: hit ? '#ffffff' : lk.frame, rimLo: '#1a0608', well: '#1a080c', cap: false });
     const shown = b.mode === 'intro' ? appear : b.hp / b.maxHp;
     bar(c, x, y, w, h, b.mode === 'intro' ? appear : b.hpLag / b.maxHp, ['#fff0d0', '#f0d2aa', '#c8a888']);
     bar(c, x, y, w, h, shown, b.mode === 'phase' && blink(t, 6, 0.5) ? ['#fff4d0', '#ffe0a0', lk.bar[0], lk.bar[1]] : lk.bar);
@@ -3421,7 +3600,7 @@ const Render = (() => {
     if (tip > 0 && b.mode !== 'intro' && !b.dead) {
       c.save();
       c.globalAlpha = stepA(Math.min(1, tip, (11 - tip) * 2));
-      text(c, tr('boss.' + b.id + '.tip'), VIEW_W / 2, y - 40, { scale: 1, color: '#ffe0a0', glow: '#3a1008' });
+      hudNote(c, tr('boss.' + b.id + '.tip'), VIEW_W / 2, y - 42, { color: '#ffe0a0', accent: lk.hot, line: lk.frame });
       c.restore();
     }
   }
@@ -6089,14 +6268,14 @@ const Render = (() => {
     screen.save();
     screen.translate(-view.camX + view.shx * 2, view.shy * 2);
     for (const e of g.enemies) drawEnemyOverlay(screen, e, t, g);
-    if (g.altar && !g.altar.used && !(g.altar.sinkT > 0)) text(screen, tr('hud.altar'), g.altar.x, GROUND_Y - 74, { scale: 1, color: '#ff6a5a' });
+    if (g.altar && !g.altar.used && !(g.altar.sinkT > 0)) text(screen, tr('hud.altar'), g.altar.x, GROUND_Y - 74, { scale: 1, color: '#ff7a6a', glow: INK });
     // Arena-Objekte: zu Wellenbeginn steht kurz ihr Name über ihnen
     if (g.propLabelT > 0 && g.props.length) {
       screen.save();
       screen.globalAlpha = stepA(Math.min(1, g.propLabelT / 0.6));
       for (const o of g.props) {
         if (o.id === 'column' && o.state !== 'stand') continue;
-        text(screen, tr('prop.' + o.id), o.x, GROUND_Y - (o.id === 'column' ? 186 : o.id === 'bell' ? 128 : o.id === 'pyre' ? 104 : o.id === 'catapult' ? 138 : o.id === 'keg' ? 58 : o.id === 'bones' ? 62 : 46), { scale: 1, color: '#ffd9a0' });
+        text(screen, tr('prop.' + o.id), o.x, GROUND_Y - (o.id === 'column' ? 186 : o.id === 'bell' ? 128 : o.id === 'pyre' ? 104 : o.id === 'catapult' ? 138 : o.id === 'keg' ? 58 : o.id === 'bones' ? 62 : 46), { scale: 1, color: '#ffd9a0', glow: INK });
       }
       screen.restore();
     }
@@ -6131,6 +6310,7 @@ const Render = (() => {
     screen.restore();
 
     Hits.clear();             // anklickbare Flächen werden mit jedem Bild neu eingetragen
+    hudBossY = null;          // setzt drawBossBar, falls die Bossleiste in diesem Bild steht
     // Abschnittsende: Händler und Tor in der Arena anklickbar (Bildschirmkoordinaten)
     if (g.state === 'PLAYING' && g.gate) {
       const cx = view.camX - view.shx * 2;
@@ -6209,9 +6389,10 @@ const Render = (() => {
 
     if (g.toast) {
       screen.save(); screen.globalAlpha = stepA(g.toast.t * 2);
-      // über der Tastenleiste, falls diese sichtbar ist
+      // rechts unten auf einer Plakette: über der Tastenleiste bzw. über Bossleiste und Taktik-Hinweis
       const stripOn = g.state === 'PLAYING' && (g.showHelp || g.hintT > 0);
-      text(screen, g.toast.text, VIEW_W - 20, stripOn ? VIEW_H - 62 : VIEW_H - 20, { scale: 1, align: 'right', color: '#d8c8b0' });
+      const ty = hudBossY != null ? hudBossY - 14 : stripOn ? VIEW_H - 62 : VIEW_H - 22;
+      hudNote(screen, g.toast.text, VIEW_W - 24, ty, { align: 'right' });
       screen.restore();
     }
 
