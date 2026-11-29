@@ -3673,12 +3673,17 @@ const Render = (() => {
     const a = q < 0.15 ? q / 0.15 : q > 0.8 ? (1 - q) / 0.2 : 1;
     c.save();
     c.globalAlpha = stepA(a);
-    const cy = 190;
-    band(c, cy - 6, 96, 0.7);
+    const cy = 190, maxW = VIEW_W - 80;
+    // lange Unterzeilen (Wellen-Hinweise, Boss-Phasen) ausgewogen auf mehrere Zeilen umbrechen
+    const subs = bannerLines(c, b.sub, maxW, 2);
+    const extra = Math.max(0, subs.length - 1) * 22;
+    band(c, cy - 6 + extra / 2, 96 + extra, 0.7);
     const card = b.boss && g && g.boss;
     if (card) bossCard(c, g.boss.id, cy, q, t || 0);
+    let ts = b.clear ? 3 : 4;
+    if (measure(c, b.title, ts) > maxW) ts--;           // Schutz für sehr lange Titel
     text(c, b.title, VIEW_W / 2, cy, {
-      scale: b.clear ? 3 : 4,
+      scale: ts,
       color: b.biome ? LOGO
         : b.boss ? ['#fff0d0', '#ffc8a0', '#ff9a6a', '#ff6a40', '#e0402a', '#b02020', '#801414']
         : b.event ? EVENT_TITLE
@@ -3693,8 +3698,38 @@ const Render = (() => {
       fill(c, VIEW_W / 2 - 4, cy + 6, 8, 10, '#f0c8ff');
       fill(c, VIEW_W / 2 - 8, cy + 8, 16, 6, '#f0c8ff');
     } else if (!card) fill(c, VIEW_W / 2 - 200, cy + 10, 400, 2, '#c83c28');
-    text(c, b.sub, VIEW_W / 2, cy + 36, { scale: 2, color: '#d0c0a8' });
+    subs.forEach((line, i) => text(c, line, VIEW_W / 2, cy + 36 + i * 22, { scale: 2, color: '#d0c0a8' }));
     c.restore();
+  }
+
+  // Zeilen gleich lang statt einer vollen und eines kurzen Rests; passt alles, bleibt es eine Zeile
+  // Vorrang haben natürliche Fugen: erst „ · “ (zwei Hinweise in einem), dann Gedankenstrich, Doppelpunkt, Semikolon.
+  function bannerLines(c, str, maxW, scale) {
+    if (!str) return [];
+    const w = measure(c, str, scale);
+    if (w <= maxW) return [str];
+    const fits = (s) => measure(c, s, scale) <= maxW;
+    const parts = str.split(' · ');
+    if (parts.length > 1 && parts.every(fits)) {
+      const out = [parts[0]];
+      for (const s of parts.slice(1)) {
+        const joined = out[out.length - 1] + ' · ' + s;
+        if (fits(joined)) out[out.length - 1] = joined; else out.push(s);
+      }
+      return out;
+    }
+    let best = null;
+    for (const m of str.matchAll(/ – |: |; /g)) {
+      const cut = m.index + (m[0] === ' – ' ? 2 : 1);
+      const a = str.slice(0, cut), b = str.slice(m.index + m[0].length);
+      const wa = measure(c, a, scale), wb = measure(c, b, scale);
+      if (wa > maxW || wb > maxW || Math.min(wa, wb) < w * 0.25) continue;
+      if (!best || Math.max(wa, wb) < best.k) best = { k: Math.max(wa, wb), lines: [a, b] };
+    }
+    if (best) return best.lines;
+    const n = Math.ceil(w / maxW);
+    const lines = wrapLines(c, str, Math.min(maxW, w / n + 40), scale);
+    return lines.length > n ? wrapLines(c, str, maxW, scale) : lines;
   }
 
   /* ---------------- Bildschirme ---------------- */
