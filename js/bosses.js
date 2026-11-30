@@ -23,8 +23,9 @@
      pass   – Hrimgar: Eispanzer, an dem Hiebe nur kratzen – jeder Wirbel sprengt ihn, dann ist er kurz nackt
      desert – Dünenschlund: spürt Erschütterungen und bricht dort hervor – wer stillsteht, lockt ihn mit offenem Schlund
               heraus; ein Erdspalter ködert ihn an den Aufprallpunkt
-     lair   – Ignareth: Schuppen halten Hiebe ab – bäumt sie sich zum Feueratem auf, unter ihren Bauch rollen;
-              in Phase 2 fliegt sie auf, nach der Landung liegt der Bauch offen
+     lair   – Ignareth: Kopf aus der Höhle, Schuppen halten Hiebe ab – die Pranke stampft Felsbrocken von der Decke, getreten
+              an den Kopf betäuben sie ihn (Nahkampf-Fenster); Flammenwalze (springen, Deckung hinter Brocken), Feuerbälle;
+              in Phase 2 bringt ihr Feuer liegende Brocken zum Glühen – glühend verbrennen sie beim Tritt
      spire  – Malakar: hinter der Runenbarriere unverwundbar – seine Arkankugeln per Hieb zurückschlagen (Ballwechsel),
               bis er verfehlt und die Barriere bricht; in Phase 2 zwei Trugbilder, die seine Angriffe antäuschen und mit ihm die Plätze tauschen (nur der echte wirft einen Schatten)
      hell   – Baal: Kugeln zurücktreten → parieren → Erdspalter auf die Faust, dann das gesunkene Herz
@@ -231,7 +232,7 @@ function bossPhase(g, b) {
   b.phase++;
   b.mode = 'phase'; b.t = BOSS.phaseT;
   b.tell = null;
-  g.arrows = g.arrows.filter((a) => !a.boss);
+  g.arrows = g.arrows.filter((a) => !a.boss || a.mode === 'rest');   // liegende Felsbrocken (Ignareth) bleiben liegen
   g.hazards = g.hazards.filter((h) => h.kind === 'lava' || h.kind === 'crater');
   g.hitstop = Math.max(g.hitstop, 0.15);
   addShake(g, 14);
@@ -315,10 +316,12 @@ function spawnEcho(g, b, id) {
       g.hazards.push({ kind: 'sandpit', x: px, t: 0, warn: BOSS_WAKE.echoWarn, dur: 1, dmg: dmg(10) });
       Sfx.burrowSand();
       break;
-    case 'lair':           // Feuerstreifen im Überflug: ein Warnband über der Hälfte des Barbaren
-      g.hazards.push({ kind: 'wyrmband', x: clamp(px, Arena.l + 210, Arena.r - 210), w: 420, t: 0, warn: BOSS_WAKE.echoWarn + 0.3, burn: 0.5, dmg: dmg(14), src: 'lair', hit: new Set() });
+    case 'lair': {         // Feuerball aus der Höhe: Warnkreis unter dem Barbaren
+      const s = bossShot(g, { kind: 'fireball', land: 'fireball', x: px, y: GROUND_Y - 640, r: 13, dmg: dmg(14), burn: true, life: 4 });
+      lobShot(s, px, GROUND_Y - s.r, BOSS_WAKE.echoWarn + 0.3, 400);
       Sfx.wyrmRoar();
       break;
+    }
     case 'spire': {        // Arkankugel vom fernen Arenarand auf Kopfhöhe – ducken
       const from = p.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
       bossShot(g, { kind: 'voidorb', x: from > 0 ? Arena.r - 20 : Arena.l + 20, y: GROUND_Y - SICKLE.y, r: 14, vx: -from * 520, dmg: dmg(13), life: 4 });
@@ -480,6 +483,12 @@ function bossKick(g, p, a, box) {
     if (!s.boss || s.dead || s.mode === 'back' || a.hit.has(s) || (!s.kickable && !s.spiked)) continue;
     if (!aabb(kb, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) continue;
     a.hit.add(s);
+    if (s.hot > 0) {          // glühender Felsbrocken (Ignareth, Phase 2): verbrennt den Fuß und rührt sich nicht
+      fxText(g, p.x, p.y - 124, tr('fx.boulderHot'), '#ff8a3a', 15, 1.0);
+      fxBurst(g, s.x, s.y, { n: 12, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], spread: Math.PI * 2, speed: [40, 160], life: [0.2, 0.4], size: [1, 2.4], grav: -40, add: true, ground: false });
+      if (damagePlayer(g, Math.round(IGNA.hotDmg * (g.boss ? g.boss.N.dmg : 1)), s.x, { unblockable: true, src: 'lair' }) === 'hit') afflict(g, 'fire', 2, 3, 'lair');
+      continue;
+    }
     if (s.spiked) {
       fxText(g, p.x, p.y - 124, tr('fx.spiked'), '#ff6a4a', 15, 1.0);
       fxSparks(g, s.x, s.y, -p.facing, ['#ffffff', '#c8ccd8', '#ff6a4a'], 10);
@@ -513,8 +522,10 @@ function shotBreak(g, s) {
   s.dead = true;
   const col = s.kind === 'orb' ? ['#ffe080', '#ff9a3a', '#ff4a1a'] : s.kind === 'spike' ? ['#c8ccd8', '#7a8090', '#ffffff']
     : s.kind === 'web' ? ['#ffffff', '#c8c8d8'] : s.kind === 'venom' ? ['#b8ff7a', '#7ac83a']
-    : s.kind === 'sickle' ? ['#ff3a2a', '#ff8a6a', '#8a0a0a'] : ['#e8dcc8', '#ff7a2a', '#ffb35a'];
-  fxBurst(g, s.x, s.y, { n: 14, colors: col, spread: Math.PI * 2, speed: [60, 220], life: [0.2, 0.5], size: [1.2, 3], grav: 400, add: s.kind === 'orb' || s.kind === 'skull' });
+    : s.kind === 'sickle' ? ['#ff3a2a', '#ff8a6a', '#8a0a0a'] : s.kind === 'boulder' ? ['#4a4248', '#6a5e60', '#2a2428', '#8a7a60']
+    : s.kind === 'fireball' ? ['#ffe080', '#ff9a3a', '#ff4a1a'] : ['#e8dcc8', '#ff7a2a', '#ffb35a'];
+  const rock = s.kind === 'boulder';
+  fxBurst(g, s.x, s.y, { n: rock ? 22 : 14, colors: col, spread: Math.PI * 2, speed: [60, 220], life: [0.2, 0.5], size: rock ? [1.5, 3.5] : [1.2, 3], grav: rock ? 800 : 400, add: s.kind === 'orb' || s.kind === 'skull' || s.kind === 'fireball' });
 }
 
 function shotGround(g, s) {
@@ -553,6 +564,13 @@ function shotGround(g, s) {
       s.dead = true;
       explode(g, s.x, DRAUG.blastR, s.dmg, ['#ffe080', '#ff9a3a', '#ffffff', '#5a5060']);
       return;
+    case 'fireball': {     // Feuerball Ignareths: Explosion, kurze Nachglut; in Phase 2 glühen getroffene Brocken
+      s.dead = true;
+      explode(g, s.x, IGNA.lobR, s.dmg, ['#ffe080', '#ff9a3a', '#ffffff', '#c83a14'], 'lair');
+      g.hazards.push({ kind: 'emberfloor', x: s.x, w: 90, t: 0, life: IGNA.floor, tick: 0 });
+      if (s.heat) for (const r of ignaRocks(g)) if (Math.abs(r.x - s.x) < IGNA.lobR + r.r) ignaHeat(g, r);
+      return;
+    }
     case 'egg':
       s.dead = true;
       g.hazards.push({ kind: 'egg', x: s.x, t: 0, fuse: 1.6 });
@@ -569,6 +587,15 @@ function updateBossShot(g, s, dt) {
   s.t += dt; s.life -= dt;
   if (s.arcane) { updateArcane(g, s, dt); return; }   // Malakars Arkankugeln: eigener Ballwechsel
   if (!b || b.dead || s.life <= 0) { shotBreak(g, s); return; }
+
+  // liegender Felsbrocken (Ignareth): wartet auf einen Tritt, glüht (Phase 2) langsam aus; der Wirbel lässt ihn liegen
+  if (s.mode === 'rest') {
+    if (s.hot > 0) {
+      s.hot = Math.max(0, s.hot - dt);
+      if (Math.random() < dt * 8 * (s.hot / IGNA.hotT + 0.3)) fxBurst(g, s.x + rand(-10, 10), s.y - s.r, { n: 1, colors: s.hot > 1.5 ? ['#ffb35a', '#ff7a2a'] : ['#5a5060', '#3a3440'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 60], life: [0.4, 0.8], size: [1, 2.4], grav: -50, add: s.hot > 1.5, ground: false });
+    }
+    return;
+  }
 
   // zurückgetreten: fliegt im flachen Bogen auf die Schwachstelle
   if (s.mode === 'back') {
@@ -708,21 +735,43 @@ function updateBossHazard(g, h, dt) {
       if (h.done && h.t < h.warn + 0.5 && Math.random() < dt * 80) fxBurst(g, h.x + rand(-14, 14), GROUND_Y - 4, { n: 1, colors: ['#c8a070', '#a88050', '#e0c090'], angle: -Math.PI / 2, spread: 0.25, speed: [300, 520], life: [0.3, 0.6], size: [1.5, 3], grav: 700 });
       if (h.t >= h.warn + 0.6) h.dead = true;
       break;
-    case 'wyrmbreath': {  // Feueratem Ignareths: brennt die ganze Breite vor ihrem Kopf – nur unter ihr ist man sicher
-      const b = g.boss;
-      if (b && b.D === BOSS_DEFS.lair && b.act === 'breath') h.x = ignaHead(b);
-      // erwacht: der Atem schwenkt langsam nach außen (er beginnt kurz vor ihr)
-      const len = h.sweep ? h.len * clamp(0.35 + h.t / (h.dur * 0.5), 0, 1) : h.len;
-      const lo = Math.min(h.x, h.x + h.dir * len), hi = Math.max(h.x, h.x + h.dir * len);
-      h.tick -= dt;
-      if (!p.dead && !p.dodgeInvuln && p.x + p.w / 2 > lo && p.x - p.w / 2 < hi && h.tick <= 0) {
-        h.tick = 0.4;
-        if (damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'lair', push: 260 }) === 'hit') afflict(g, 'fire', 2, 3, 'lair');
+    case 'firesweep': {   // Flammenwalze Ignareths: rollt am Boden nach links – springen, durchrollen oder hinter einem Brocken warten
+      if (h.delay > 0) { h.delay -= dt; h.t = 0; break; }
+      if (h.stop === undefined) {
+        const x1 = h.x + h.dir * IGNA.sweepSpeed * dt;
+        let block = null, edge = 0;
+        for (const r of ignaRocks(g)) {
+          const e = r.x - h.dir * r.r;
+          if ((h.x - e) * h.dir < 0 && (x1 - e) * h.dir >= 0 && (!block || (e - edge) * h.dir < 0)) { block = r; edge = e; }
+        }
+        if (block) {           // ein liegender Brocken hält sie auf (Phase 2: er glüht davon)
+          h.x = edge; h.stop = 0;
+          if (h.heat) ignaHeat(g, block);
+          fxBurst(g, h.x, GROUND_Y - 30, { n: 24, jx: 8, jy: 20, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2 + h.dir * 0.6, spread: 1.4, speed: [100, 260], life: [0.3, 0.6], size: [1.5, 3.5], grav: -80, add: true, ground: false });
+        } else h.x = x1;
+      } else h.stop += dt;
+      const live = h.stop === undefined || h.stop < 0.25;
+      if (live && !h.hit && !p.dead && Math.abs(p.x - h.x) < IGNA.sweepW / 2 + p.w / 2 && p.y > GROUND_Y - IGNA.sweepH) {
+        const res = damagePlayer(g, h.dmg, h.x - h.dir * 60, { unblockable: true, src: 'lair', push: 320 });
+        if (res !== 'ignored') h.hit = true;
+        if (res === 'hit') afflict(g, 'fire', 2, 3, 'lair');
       }
-      if (Math.random() < dt * 90) fxBurst(g, h.x + h.dir * rand(10, 60), GROUND_Y - rand(60, 200), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a', '#ffffff'], angle: h.dir > 0 ? rand(-0.2, 0.5) : Math.PI - rand(-0.2, 0.5), spread: 0.3, speed: [420, 640], life: [0.5, 0.8], size: [2, 4.5], grav: 0, drag: 0.4, add: true, ground: false });
-      if (h.t >= h.dur || !b || b.act !== 'breath') h.dead = true;
+      if (Math.random() < dt * 70) fxBurst(g, h.x + rand(-IGNA.sweepW / 2, IGNA.sweepW / 2), GROUND_Y - rand(0, IGNA.sweepH * 0.8), { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a', '#ffffff'], angle: -Math.PI / 2, spread: 0.8, speed: [60, 180], life: [0.25, 0.5], size: [1.5, 3.5], grav: -120, add: true, ground: false });
+      if ((h.stop !== undefined && h.stop > 0.45) || h.x < Arena.l + 10 || h.x > Arena.r - 10) h.dead = true;
       break;
     }
+    case 'boulderfall':   // Felsbrocken von der Höhlendecke (Ignareths Pranke): Schatten wächst, Einschlag, dann bleibt er liegen
+      if (h.t < 0) break;
+      if (h.t >= RUBBLE.warn) {
+        h.dead = true;
+        if (!p.dead && Math.abs(p.x - h.x) < IGNA.rockR + p.w / 2 && p.y > GROUND_Y - 130) damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'lair' });
+        fxBurst(g, h.x, GROUND_Y - 8, { n: 20, jx: 16, colors: ['#4a4248', '#6a5e60', '#2a2428', '#8a7a60'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 240], life: [0.3, 0.7], size: [1.5, 3.5], grav: 900 });
+        addShake(g, 6);
+        Sfx.kickHit();
+        const b = g.boss;
+        if (b && !b.dead && b.D === BOSS_DEFS.lair) ignaRock(g, b, h.x);
+      }
+      break;
     case 'emberfloor':    // Nachglut des erwachten Atems: wer am Boden darin steht, fängt Feuer
       if (!p.dead && p.onGround && Math.abs(p.x - h.x) < h.w / 2 && (h.tick -= dt) <= 0) { h.tick = 0.5; afflict(g, 'fire', 1.2, 4, 'lair'); }
       if (Math.random() < dt * 30) fxBurst(g, h.x + rand(-h.w / 2, h.w / 2), GROUND_Y - 2, { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.4, speed: [30, 110], life: [0.25, 0.6], size: [1, 2.4], grav: -80, add: true, ground: false });
@@ -1773,44 +1822,65 @@ const BOSS_DEFS = {
     update(b, g, dt) { maweThink(g, b, dt); },
   },
 
-  /* ---------------- Ignareth, die Aschenschwinge (Drachenhort, v0.7.8) ----------------
-     Eine alte Drachin: die Schuppen halten Hiebe ab (×0,3), nur der Bauch ist weich. Bäumt sie sich zum Feueratem auf,
-     unter sie rollen – dort trifft man voll (×1,5), solange sie speit. Hinter ihr wartet der Schwanzhieb (springen).
-     Phase 2: Sie fliegt auf, Feuerregen fällt in Warnbändern, dann landet sie krachend und liegt mit offenem Bauch. */
+  /* ---------------- Ignareth, die Aschenschwinge (Drachenhort, v0.7.8; neu v0.8.3) ----------------
+     Eine alte Drachin, die ihre Höhle am rechten Arenarand nicht verlässt: nur Kopf, Hals und eine Vorderpranke ragen
+     heraus. Die Schuppen halten jeden Hieb ab. Stampft die Pranke, lösen sich Felsbrocken von der Decke – liegend tritt
+     man sie ihr an den Kopf; nach IGNA.daze Treffern kracht der Kopf benommen zu Boden und liegt für Hiebe offen.
+     Feueratem: eine Flammenwalze am Boden (springen, durchrollen, hinter einem Brocken Deckung) und Feuerbälle im Bogen.
+     Phase 2: Feuer bringt liegende Brocken zum Glühen – glühend verbrennen sie beim Tritt, bis sie abkühlen. */
   lair: {
     hp: 780, home: 3, phases: [0.5], wake: [0.6],
     blood: ['#8a1a0a', '#c0401a', '#ffd34a'],
     init(b) {
-      b.x = Arena.r - 300; b.facing = -1; b.vx = 0; b.alt = 0;
-      b.act = 'walk'; b.at = 1.2; b.n = 0; b.underT = 0; b.backT = 0; b.flights = 0;
+      b.x = IGNA.x; b.facing = -1;
+      b.act = 'idle'; b.at = 1.4; b.n = 0;
+      b.kickDmg = kickDmg(b, IGNA.kick);
+      b.cracks = 0; b.dazeDmg = 0; b.closeT = 0;
+      b.paw = 0;                     // 0 = Ruhe, 0…1 = erhoben, < 0 = aufgeschlagen
+      b.rockN = 0;                   // laufende Nummer der Brocken (der älteste zerbröckelt zuerst)
+      const r = ignaPoseFor(b, 'idle');
+      b.hx = r.x; b.hy = r.y; b.open = 0;
     },
-    phase(b) { b.act = 'walk'; b.at = b.cd(0.6); b.n = 0; b.alt = 0; },
-    bbox: (b) => ({ x: b.x - IGNA.w / 2 - 60, y: GROUND_Y - IGNA.h - 120 - (b.alt || 0), w: IGNA.w + 120, h: IGNA.h + 130 }),
-    target: () => null,
+    phase(b) {
+      b.act = 'idle'; b.at = b.cd(0.8); b.n = 0;
+      b.cracks = 0; b.dazeDmg = 0; b.paw = 0;
+    },
+    bbox: (b) => ({ x: b.x - 460, y: GROUND_Y - 400, w: 620, h: 410 }),
+    target: (b) => ({ x: b.hx - 30, y: b.hy - 6 }),
     parts(b) {
-      if (b.alt > 40) return [];                        // in der Luft: unerreichbar
-      const open = b.act === 'rear' || b.act === 'breath', side = b.act === 'side';
-      const out = [];
-      if (open || side) {
-        const bw = side ? IGNA.w * 0.7 : IGNA.bellyW;
-        out.push({ key: 'belly', x: b.x - bw / 2, y: GROUND_Y - (side ? 130 : 160), w: bw, h: side ? 120 : 120, mul: IGNA.bellyMul });
-      }
-      const body = { key: 'body', x: b.x - IGNA.w / 2, y: GROUND_Y - IGNA.h * 0.9, w: IGNA.w, h: IGNA.h * 0.9,
-        mul: side ? 1 : IGNA.scaleMul, tough: side ? null : 'fx.wyrmScales' };
-      // der Reißwirbel prallt von vorn an den Schuppen ab, solange sie steht
-      body.wall = (g) => !side && !open && (g.player.x - b.x) * b.facing > 0;
-      out.push(body);
-      return out;
+      const dazed = b.act === 'dazeIn' || b.act === 'daze';
+      const head = { x: b.hx - IGNA.headW / 2, y: b.hy - IGNA.headH / 2, w: IGNA.headW, h: IGNA.headH };
+      const paw = { x: b.x - 150, y: GROUND_Y - 90 - Math.max(0, b.paw) * 110, w: 110, h: 90, clang: 'fx.wyrmScales' };
+      if (!dazed) { head.clang = 'fx.wyrmScales'; return [head, paw]; }
+      head.hit = (g, kind, dmg) => ignaHeadHit(g, b, head, dmg, kind);
+      return [head, paw];
     },
     idle(b, g, dt) {
-      if (b.mode === 'intro') {
-        // Auftritt: sie landet aus dem Dunkel der Höhlendecke
-        const k = b.introK;
-        b.alt = (1 - easeOut(Math.min(1, k / 0.7))) * 320;
-        if (k > 0.7 && !b.landed) { b.landed = true; addShake(g, 12); Sfx.wyrmLand(); dust(g, b.x, 20); }
-        b.act = k < 0.7 ? 'fly' : 'walk'; b.vx = 0;
-      } else { b.vx = 0; b.alt = Math.max(0, b.alt - dt * 400); }
+      b.tell = null;
+      // ein Phasenwechsel (auch Entfesselt) beendet das Fenster – der Kopf hebt sich wieder
+      if (b.act === 'dazeIn' || b.act === 'daze' || b.act === 'dazeOut') { b.act = 'idle'; b.at = 1; b.cracks = 0; }
+      b.paw = b.paw > 0 ? Math.max(0, b.paw - dt * 3) : Math.min(0, b.paw + dt * 3);
+      ignaMove(b, dt, b.mode === 'intro' ? 'intro' : 'idle');
+      if (b.mode === 'intro' && b.introK > 0.65 && !b.roared) { b.roared = true; Sfx.wyrmRoar(); addShake(g, 10); }
     },
+    kickHit(b, g, s) {
+      if (!bossDamage(g, b, b.kickDmg, s.x, s.y, 'back') || b.mode !== 'fight') return;
+      if (b.act === 'dazeIn' || b.act === 'daze' || b.act === 'dazeOut') return;
+      b.cracks++;
+      b.shake = 6;
+      if (b.cracks < IGNA.daze) {
+        fxText(g, b.hx, b.hy - 80, tr('fx.wyrmCrack', { n: fmtInt(b.cracks), max: fmtInt(IGNA.daze) }), '#ffb35a', 16, 1.0);
+        Sfx.wyrmRoar();
+        return;
+      }
+      // benommen: der Kopf kracht vor der Höhle zu Boden
+      b.act = 'dazeIn'; b.at = IGNA.dazeIn; b.dazeDmg = 0; b.tell = null; b.paw = 0;
+      g.hazards = g.hazards.filter((h) => h.kind !== 'firesweep');
+      fxText(g, b.hx - 40, b.hy - 100, tr('fx.wyrmDazed'), '#ffd34a', 22, 1.6);
+      g.hitstop = Math.max(g.hitstop, 0.12);
+      Sfx.wyrmRoar();
+    },
+    dying(b, g, dt) { ignaMove(b, dt, 'dead'); },
     update(b, g, dt) { ignarethThink(g, b, dt); },
   },
 
@@ -3053,175 +3123,235 @@ function hrimgarThink(g, b, dt) {
 }
 
 /* ---------------- Ignareth, die Aschenschwinge (Drachenhort) ----------------
-   w/h = Leib, bellyW = Breite des Bauchs beim Aufbäumen, speed = Gehtempo, scaleMul/bellyMul = Schaden an Schuppen bzw. Bauch,
-   rear = Aufbäumen vor dem Atem (s), breath = Dauer des Atems (s), breathLen = Reichweite vor dem Kopf, clawR/biteR = Reichweite
-   vor dem Kopf, tailR = Schwanzhieb hinter ihr, flapPush = Rückstoß des Flügelschlags, under = so lange darf man unter ihr
-   stehen, bevor sie stampft (s), alt = Flughöhe, rain = Feuerregen-Bänder im Überflug, rainW = Breite, down = so lange liegt sie
-   nach der Landung (s), coins = Gold, das bei der Landung aus dem Hort fliegt, floor = Nachglut des erwachten Atems (s) */
-const IGNA = { w: 400, h: 250, bellyW: 160, speed: 52, scaleMul: 0.3, bellyMul: 1.5, rear: 1.2, breath: 2, breathLen: 560,
-  clawR: 190, biteR: 250, tailR: 190, flapPush: 1500, under: 0.9, alt: 280, rain: 4, rainW: 150, down: 2, coins: 24, floor: 2 };
+   x = Höhlenmaul am rechten Rand, wall = so weit davor endet der Weg des Barbaren, headW/headH = Trefferzone des Kopfes,
+   kick = Schaden eines getretenen Brockens (Anteil Leben), daze = so viele Treffer betäuben sie, dazeIn/dazeT/dazeOut =
+   Niederkrachen, Fenster, Aufrichten (s), cap = höchstens so viel Leben je Fenster, close/closeT = wer so nah an der Wand
+   so lange steht, wird gebissen, sweepWarn = Ankündigung der Flammenwalze, sweepSpeed/sweepW/sweepH = Tempo, Breite, Höhe,
+   sweepGap = erwacht: zweite Walze so viel später, lobWind/lobT/lobR = Feuerbälle: Ausholen, Flugzeit, Explosionsradius,
+   lobs/lobs2 = Anzahl je Phase, floor = Nachglut am Einschlag (s), stompWind/stompWind2 = Pranke heben (s) je Phase,
+   rocks/rocks2 = Brocken je Stampfen, rockR = Radius, maxRocks = so viele liegen höchstens, hotT = so lange glüht ein
+   Brocken (Phase 2), hotDmg = Brand beim Tritt auf einen glühenden Brocken, pat1/pat2 = Angriffsfolge je Phase */
+const IGNA = { x: 1330, wall: 180, headW: 170, headH: 100, kick: 0.045, daze: 3, dazeIn: 0.45, dazeT: 3.2, dazeOut: 0.8, cap: 0.12,
+  close: 190, closeT: 0.7, biteWind: 0.55,
+  sweepWarn: 1.0, sweepSpeed: 560, sweepW: 70, sweepH: 62, sweepGap: 0.6,
+  lobWind: 0.8, lobT: 1.1, lobR: 50, lobs: 2, lobs2: 3, floor: 1.5,
+  stompWind: 0.9, stompWind2: 0.75, rocks: 2, rocks2: 3, rockR: 22, maxRocks: 3, hotT: 4, hotDmg: 10,
+  pat1: ['sweep', 'stomp', 'lob', 'stomp', 'sweep', 'lob'], pat2: ['stomp', 'sweep', 'lob', 'stomp', 'lob', 'sweep'] };
+// Kopfhaltung je Handlung: Versatz der Kopfmitte zu (b.x, Boden)
+const IGNA_POSE = { idle: [-130, -180], cave: [170, -215], sweepWind: [-165, -88], sweep: [-185, -62], lobWind: [-70, -275],
+  lob: [-150, -215], biteWind: [-70, -195], bite: [-290, -95], biteRec: [-200, -135], stompWind: [-110, -210], stompRec: [-130, -170],
+  daze: [-205, -46], dead: [-200, -40] };
+const IGNA_OPEN = { sweepWind: 0.6, sweep: 1, lobWind: 0.45, lob: 0.9, biteWind: 0.55, bite: 1, stompWind: 0.7, daze: 0.2, dead: 0.3 };
 
-const ignaHead = (b) => b.x + b.facing * (IGNA.w / 2 - 30);
-// steht der Barbar unter ihrem Bauch (zwischen Kopf und Schwanzansatz)?
-const ignaUnder = (b, p) => Math.abs(p.x - b.x) < IGNA.w / 2 - 50;
+function ignaPoseFor(b, act) {
+  const k = IGNA_POSE[act] || IGNA_POSE.idle;
+  return { x: b.x + k[0], y: GROUND_Y + k[1] };
+}
+// Kopf gleitet zur Haltung der Handlung (Biss und Niederkrachen schnell)
+function ignaMove(b, dt, act) {
+  if (act === 'dazeIn') act = 'daze';
+  else if (act === 'dazeOut') act = 'idle';
+  let tg;
+  if (act === 'intro') {
+    const k = easeOut(clamp(b.introK / 0.8, 0, 1)), a = ignaPoseFor(b, 'cave'), c = ignaPoseFor(b, 'idle');
+    tg = { x: lerp(a.x, c.x, k), y: lerp(a.y, c.y, k) };
+  } else tg = ignaPoseFor(b, act);
+  if (act === 'idle') tg.y += Math.sin(b.anim * 1.6) * 6;
+  const rate = act === 'bite' ? 22 : b.act === 'dazeIn' ? 16 : act === 'sweep' || act === 'lob' ? 10 : act === 'dead' ? 2 : 6;
+  const q = Math.min(1, dt * rate);
+  b.hx += (tg.x - b.hx) * q; b.hy += (tg.y - b.hy) * q;
+  b.open += ((IGNA_OPEN[act] || 0) - b.open) * Math.min(1, dt * 12);
+}
+
+// liegende Brocken (älteste zuerst)
+const ignaRocks = (g) => g.arrows.filter((s) => s.boss && s.mode === 'rest' && !s.dead).sort((a, c) => a.no - c.no);
+
+// ein Brocken bleibt liegen – fällt ein vierter, zerbröckelt der älteste
+function ignaRock(g, b, x) {
+  const rocks = ignaRocks(g);
+  while (rocks.length >= IGNA.maxRocks) {
+    const old = rocks.shift();
+    shotBreak(g, old);
+    dust(g, old.x, 6);
+  }
+  return bossShot(g, { kind: 'boulder', mode: 'rest', x, y: GROUND_Y - IGNA.rockR, r: IGNA.rockR, kickable: true, harm: false,
+    life: 999, dmg: 0, no: ++b.rockN, hot: 0, spin: rand(-0.4, 0.4) });
+}
+
+// Phase 2: Feuer bringt einen liegenden Brocken zum Glühen
+function ignaHeat(g, s) {
+  if (s.dead || s.mode !== 'rest') return;
+  const fresh = !(s.hot > 0);
+  s.hot = IGNA.hotT;
+  fxBurst(g, s.x, s.y, { n: 14, jx: s.r * 0.6, jy: s.r * 0.6, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 1.6, speed: [40, 160], life: [0.3, 0.6], size: [1, 2.6], grav: -60, add: true, ground: false });
+  if (fresh) fxText(g, s.x, s.y - 40, tr('fx.boulderGlow'), '#ff9a3a', 13, 0.9);
+}
+
+// Flammenwalze: rollt von der Wand über den Boden nach links
+function ignaSweep(g, b, delay) {
+  g.hazards.push({ kind: 'firesweep', x: b.x - IGNA.wall + 14, dir: -1, t: 0, delay, dmg: Math.round(16 * b.N.dmg), heat: b.phase > 0, hit: false });
+}
+
+// Feuerball im Bogen auf tx
+function ignaLob(g, b, tx) {
+  const s = bossShot(g, { kind: 'fireball', land: 'fireball', x: b.hx - 70, y: b.hy + 10, r: 13, dmg: Math.round(14 * b.N.dmg),
+    burn: true, heat: b.phase > 0, life: 4 });
+  lobShot(s, tx, GROUND_Y - s.r, IGNA.lobT, 1300);
+  b.open = 1;
+  Sfx.shoot('fire');
+}
+function ignaLobTarget(g, b, i) {
+  const p = g.player, lo = Arena.l + 50, hi = b.x - IGNA.wall - 20;
+  // Phase 2: der zweite Ball sucht einen kalten Brocken
+  if (b.phase > 0 && i === 1) {
+    const cold = ignaRocks(g).filter((s) => !(s.hot > 0));
+    if (cold.length) return cold[Math.floor(Math.random() * cold.length)].x;
+  }
+  if (i === 0) return clamp(p.x, lo, hi);
+  return clamp(p.x + (Math.random() < 0.5 ? -1 : 1) * rand(90, 160), lo, hi);
+}
+
+// Pranke stampft: Bodenwelle, dann stürzen Brocken mit Schattenwarnung herab
+function ignaStomp(g, b) {
+  const p = g.player, lo = Arena.l + 60, hi = b.x - IGNA.wall - 50;
+  g.hazards.push({ kind: 'wave', x: b.x - 160, dir: -1, t: 0, dmg: Math.round(14 * b.N.dmg), src: 'lair' });
+  const n = b.phase > 0 ? IGNA.rocks2 : IGNA.rocks;
+  const taken = ignaRocks(g).map((s) => s.x);
+  for (let i = 0; i < n; i++) {
+    let x = clamp(p.x + rand(-30, 30), lo, hi);
+    for (let k = 0; k < 10 && (i > 0 || taken.some((v) => Math.abs(v - x) < 50)); k++) {
+      x = rand(lo, hi);
+      if (!taken.some((v) => Math.abs(v - x) < 80)) break;
+    }
+    taken.push(x);
+    g.hazards.push({ kind: 'boulderfall', x, t: -0.25 - i * 0.35, dmg: Math.round(16 * b.N.dmg) });
+  }
+  const px = b.x - 95;
+  fxBurst(g, px, GROUND_Y - 6, { n: 30, jx: 40, colors: ['#3a3040', '#5a4a3a', '#8a7a60', '#ffd34a'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 280], life: [0.4, 0.9], size: [1.5, 3.5], grav: 800 });
+  for (let i = 0; i < 14; i++) fxBurst(g, rand(lo, hi), 30, { n: 1, colors: ['#4a4248', '#6a5e60', '#2a2428'], angle: Math.PI / 2, spread: 0.3, speed: [80, 200], life: [0.6, 1.0], size: [1, 2.5], grav: 600, ground: false });
+  addShake(g, 12); b.shake = 6;
+  Sfx.stomp(); Sfx.quake();
+}
+
+// Treffer auf den benommenen Kopf: voller Schaden bis zum Deckel des Fensters
+function ignaHeadHit(g, b, part, dmg, kind) {
+  const before = b.hp;
+  if (!bossDamage(g, b, dmg, part.x + part.w * 0.45, part.y + part.h * 0.4, kind)) return null;
+  b.dazeDmg += Math.max(0, before - b.hp);
+  if (kind !== 'bleed') g.hitstop = Math.max(g.hitstop, 0.05);
+  return 'hit';
+}
 
 function ignarethThink(g, b, dt) {
   const p = g.player, p2 = b.phase > 0;
-  const dx = p.x - b.x, front = dx * b.facing, dist = Math.abs(dx);
+  const wall = b.x - IGNA.wall;
+  // niemand kommt in die Höhle
+  if (p.x > wall) { p.x = wall; if (p.kbVx > 0) p.kbVx = -p.kbVx * 0.4; }
   b.at -= dt;
-  b.vx = 0;
-  b.underT = ignaUnder(b, p) && p.onGround ? b.underT + dt : 0;
-  b.backT = front < -IGNA.w / 2 + 40 ? b.backT + dt : 0;
+  b.closeT = p.x > wall - IGNA.close && !p.dead ? b.closeT + dt : 0;
+  if (b.paw < 0) b.paw = Math.min(0, b.paw + dt * 1.5);
+  const cd = (s) => b.cd(s) * (p2 ? 0.85 : 1);
   switch (b.act) {
-    case 'walk': {
-      const want = front > 0 ? front - IGNA.w / 2 : 0;   // Abstand des Barbaren vor ihrem Kopf
-      b.vx = front > 0 && want > 150 ? b.facing * IGNA.speed * (p2 ? 1.2 : 1) : 0;
-      b.walkT = (b.walkT || 0) + (b.vx ? dt : 0);
+    case 'idle': {
+      b.tell = null;
+      if (b.paw > 0) b.paw = Math.max(0, b.paw - dt * 3);
       if (b.at > 0) break;
-      b.n++;
-      // Phase 2: sie fliegt auf (jede vierte Wahl, versetzt zum Feueratem)
-      if (p2 && b.n % 4 === 2) { b.act = 'takeoff'; b.at = 0.8; Sfx.wyrmWings(); break; }
-      if (b.underT > IGNA.under) { b.act = 'stompWind'; b.at = b.cd(0.6); Sfx.enemyWindup(true); break; }
-      if (b.backT > 0.4 && -front < IGNA.w / 2 + IGNA.tailR) { b.act = 'tailWind'; b.at = b.cd(0.55); Sfx.enemyWindup(true); break; }
-      if (b.backT > 1.2) { b.act = 'turn'; b.at = 0.6; break; }
-      if (b.n % 3 === 0 || (front > 0 && want > IGNA.biteR)) { b.act = 'rear'; b.at = b.cd(IGNA.rear); Sfx.wyrmInhale();
-        fxText(g, ignaHead(b), GROUND_Y - IGNA.h - 40, tr('fx.wyrmRears'), '#ffb35a', 15, 1.2); break; }
-      if (front > 0 && want < IGNA.clawR) { b.act = b.n % 2 ? 'clawWind' : 'flapWind'; b.at = b.cd(b.act === 'clawWind' ? 0.5 : 0.6); Sfx.enemyWindup(false); break; }
-      if (front > 0 && want < IGNA.biteR) { b.act = 'biteWind'; b.at = b.cd(0.55); Sfx.enemyWindup(false); break; }
-      b.at = 0.3;
+      // wer an der Höhle klebt, wird gebissen
+      if (b.closeT > IGNA.closeT) { b.act = 'biteWind'; b.at = cd(IGNA.biteWind); Sfx.enemyWindup(true); break; }
+      const pat = p2 ? IGNA.pat2 : IGNA.pat1;
+      const next = pat[b.n++ % pat.length];
+      if (next === 'sweep') { b.act = 'sweepWind'; b.at = cd(IGNA.sweepWarn); Sfx.wyrmInhale(); }
+      else if (next === 'lob') { b.act = 'lobWind'; b.at = cd(IGNA.lobWind); b.lobs = p2 ? IGNA.lobs2 : IGNA.lobs; b.lobI = 0; Sfx.wyrmInhale(); }
+      else { b.act = 'stompWind'; b.at = cd(p2 ? IGNA.stompWind2 : IGNA.stompWind); b.windT = b.at; Sfx.enemyWindup(true); }
       break;
     }
-    case 'clawWind': case 'biteWind': case 'flapWind':
-      b.tell = { x: ignaHead(b), y: GROUND_Y - IGNA.h - 60, red: false };
+    case 'sweepWind':         // der Kopf senkt sich, der Rachen glüht
+      b.tell = { x: b.hx - 40, y: b.hy - 90, red: true };
+      if (Math.random() < dt * 30) fxBurst(g, b.hx - 80, b.hy + 10, { n: 1, colors: ['#ffe080', '#ff9a3a'], angle: Math.PI, spread: 0.8, speed: [20, 80], life: [0.2, 0.4], size: [1, 2], grav: -40, add: true, ground: false });
       if (b.at > 0) break;
       b.tell = null;
-      if (b.act === 'flapWind') {
-        // Flügelschlag: stößt zurück und verweht Münzen
-        b.act = 'flap'; b.at = 0.5;
-        if (!p.dead && front > 0 && front < IGNA.w / 2 + 320 && !p.dodgeInvuln) {
-          if (bossHurt(g, b, 8, b.x, { push: 500 }) !== 'ignored') p.kbVx = b.facing * IGNA.flapPush;
-        }
-        for (const c of g.coins) if (!c.pull && (c.x - b.x) * b.facing > 0) { c.vx += b.facing * 520; c.vy = -260; c.ground = false; }
-        for (let i = 0; i < 20; i++) fxBurst(g, b.x + b.facing * rand(IGNA.w / 2, IGNA.w / 2 + 300), GROUND_Y - rand(0, 120), { n: 1, colors: ['#5a4a3a', '#8a7a60', '#ffd34a'], angle: b.facing > 0 ? 0 : Math.PI, spread: 0.3, speed: [300, 520], life: [0.3, 0.5], grav: 0, ground: false });
-        addShake(g, 5);
-        Sfx.wyrmWings();
-        break;
-      }
-      b.act = b.act === 'clawWind' ? 'claw' : 'bite'; b.at = 0.2; b.hitDone = false;
-      Sfx.sweep();
-      break;
-    case 'claw': case 'bite': {
-      const bite = b.act === 'bite', r = bite ? IGNA.biteR : IGNA.clawR, hx = ignaHead(b) - b.facing * 40;
-      const box = { x: b.facing > 0 ? hx : hx - r, y: GROUND_Y - (bite ? 200 : 160), w: r, h: bite ? 200 : 160 };
-      if (!b.hitDone && aabb(box, p.hurtbox())) {
-        b.hitDone = true;
-        bossHurt(g, b, bite ? 22 : 16, b.x, { push: 380 });
-      }
-      if (b.at > 0) break;
-      addShake(g, bite ? 5 : 3);
-      b.act = 'recover'; b.at = b.cd(0.7);
-      break;
-    }
-    case 'flap':
-      if (b.at <= 0) { b.act = 'recover'; b.at = b.cd(0.5); }
-      break;
-    case 'rear':              // bäumt sich auf: die Brust glüht – jetzt unter sie!
-      b.tell = { x: ignaHead(b), y: GROUND_Y - IGNA.h - 90, red: true };
-      if (Math.random() < dt * 30) fxBurst(g, ignaHead(b), GROUND_Y - IGNA.h + 30, { n: 1, colors: ['#ffe080', '#ff9a3a'], angle: -Math.PI / 2, spread: 1, speed: [20, 80], life: [0.2, 0.4], size: [1, 2], grav: -60, add: true, ground: false });
-      if (b.at > 0) break;
-      b.tell = null;
-      b.act = 'breath'; b.at = IGNA.breath;
-      g.hazards.push({ kind: 'wyrmbreath', x: ignaHead(b), dir: b.facing, t: 0, dur: IGNA.breath, len: IGNA.breathLen, tick: 0,
-        sweep: b.awake, dmg: Math.round(12 * b.N.dmg) });
+      ignaSweep(g, b, 0);
+      if (b.awake) ignaSweep(g, b, IGNA.sweepGap);   // erwacht: eine zweite Walze kurz danach
+      b.act = 'sweep'; b.at = 0.8 + (b.awake ? IGNA.sweepGap : 0);
       Sfx.wyrmBreath();
-      addShake(g, 6);
+      addShake(g, 5);
       break;
-    case 'breath':
+    case 'sweep':
+      if (Math.random() < dt * 50) fxBurst(g, b.hx - 90, b.hy + 10, { n: 1, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: Math.PI + 0.2, spread: 0.4, speed: [220, 380], life: [0.2, 0.4], size: [2, 4], grav: 200, add: true, ground: false });
       if (b.at > 0) break;
-      // erwacht: der Boden, über den der Atem strich, brennt nach
-      if (b.awake) g.hazards.push({ kind: 'emberfloor', x: ignaHead(b) + b.facing * IGNA.breathLen / 2, w: IGNA.breathLen, t: 0, life: IGNA.floor, tick: 0, dmg: Math.round(6 * b.N.dmg) });
-      b.act = 'recover'; b.at = b.cd(0.9);
+      b.act = 'idle'; b.at = cd(1.5);
       break;
-    case 'tailWind':
-      b.tell = { x: b.x - b.facing * (IGNA.w / 2 + 40), y: GROUND_Y - 160, red: true };
+    case 'lobWind':           // der Kopf reckt sich empor
+      b.tell = { x: b.hx, y: b.hy - 100, red: false };
       if (b.at > 0) break;
       b.tell = null;
-      b.act = 'tail'; b.at = 0.25; b.hitDone = false;
+      b.act = 'lob'; b.at = 0;
+      break;
+    case 'lob':
+      if (b.at > 0) break;
+      if (b.lobs <= 0) { b.act = 'idle'; b.at = cd(1.5); break; }
+      ignaLob(g, b, ignaLobTarget(g, b, b.lobI++));
+      b.lobs--;
+      b.at = 0.42;
+      break;
+    case 'stompWind':         // die Pranke hebt sich
+      b.paw = clamp(1 - b.at / (b.windT || 1), 0, 1);
+      b.tell = { x: b.x - 95, y: GROUND_Y - 260, red: true };
+      if (b.at > 0) break;
+      b.tell = null;
+      ignaStomp(g, b);
+      b.paw = -1;
+      b.act = 'stompRec'; b.at = cd(0.8);
+      break;
+    case 'stompRec':
+      if (b.at > 0) break;
+      b.act = 'idle'; b.at = cd(1.3);
+      break;
+    case 'biteWind':          // zurückweichen oder durchrollen!
+      b.tell = { x: b.hx - 20, y: b.hy - 90, red: true };
+      if (b.at > 0) break;
+      b.tell = null;
+      b.act = 'bite'; b.at = 0.32; b.hitDone = false;
       Sfx.sweep();
       break;
-    case 'tail': {            // Schwanzhieb flach nach hinten – springen
-      const x0 = b.x - b.facing * IGNA.w / 2, box = { x: b.facing > 0 ? x0 - IGNA.tailR : x0, y: GROUND_Y - 60, w: IGNA.tailR, h: 60 };
-      if (!b.hitDone && aabb(box, p.hurtbox())) { b.hitDone = true; bossHurt(g, b, 18, x0, { unblockable: true, push: 520 }); }
+    case 'bite': {
+      const box = { x: b.hx - 110, y: b.hy - 60, w: 190, h: 120 };
+      if (!b.hitDone && b.at < 0.26 && !p.dead && aabb(box, p.hurtbox())) {
+        b.hitDone = true;
+        bossHurt(g, b, 20, b.hx + 100, { push: 460 });
+      }
       if (b.at > 0) break;
-      dust(g, x0 - b.facing * 80, 10);
-      b.act = 'turn'; b.at = 0.6;
+      addShake(g, 4);
+      b.act = 'biteRec'; b.at = cd(0.6);
       break;
     }
-    case 'turn':
+    case 'biteRec':
       if (b.at > 0) break;
-      b.facing = dx >= 0 ? 1 : -1; b.backT = 0;
-      b.act = 'walk'; b.at = b.cd(0.4);
+      b.closeT = 0;
+      b.act = 'idle'; b.at = cd(0.9);
       break;
-    case 'stompWind':
-      b.tell = { x: b.x, y: GROUND_Y - IGNA.h - 60, red: true };
+    case 'dazeIn':            // benommen kracht der Kopf zu Boden
       if (b.at > 0) break;
-      b.tell = null;
-      if (!p.dead && ignaUnder(b, p) && playerLow(p, 80)) bossHurt(g, b, 16, b.x, { unblockable: true, push: 600 });
-      for (const d of [-1, 1]) dust(g, b.x + d * 80, 14);
-      addShake(g, 9);
-      Sfx.stomp();
-      b.underT = 0;
-      b.act = 'recover'; b.at = b.cd(0.7);
-      break;
-    case 'takeoff':
-      b.alt = Math.min(IGNA.alt, b.alt + dt * IGNA.alt / 0.8);
-      if (Math.random() < dt * 30) dust(g, b.x + rand(-160, 160), 2);
-      if (b.at > 0) break;
-      b.act = 'fly'; b.at = 0; b.rainN = 0; b.flyDir = p.x >= (Arena.l + Arena.r) / 2 ? -1 : 1;
-      b.facing = b.flyDir;
-      break;
-    case 'fly': {             // Überflug: Feuerregen in Warnbändern um den Barbaren
-      b.vx = b.flyDir * 240;
-      b.walkT = (b.walkT || 0) + dt;
-      if (b.at <= 0 && b.rainN < IGNA.rain) {
-        b.rainN++; b.at = 0.45;
-        const x = clamp(p.x + (b.rainN === 1 ? 0 : rand(-120, 120)), Arena.l + 80, Arena.r - 80);
-        g.hazards.push({ kind: 'wyrmband', x, w: IGNA.rainW, t: 0, warn: 0.9, burn: 0.4, dmg: Math.round(16 * b.N.dmg), src: 'lair', hit: new Set() });
-      }
-      const edge = (b.flyDir > 0 && b.x > Arena.r - 220) || (b.flyDir < 0 && b.x < Arena.l + 220);
-      if (b.rainN >= IGNA.rain && (edge || b.at < -1.2)) {
-        b.act = 'landWind'; b.at = 1.0; b.landX = clamp(p.x, Arena.l + IGNA.w / 2, Arena.r - IGNA.w / 2);
-        Sfx.wyrmRoar();
-      }
-      break;
-    }
-    case 'landWind':          // Schatten am Landepunkt – dann stürzt sie herab
-      b.x = lerp(b.x, b.landX, Math.min(1, dt * 4));
-      b.facing = p.x >= b.x ? 1 : -1;
-      if (b.at > 0) break;
-      b.x = b.landX; b.alt = 0;
-      if (!p.dead && Math.abs(p.x - b.x) < IGNA.w / 2 && playerLow(p, 120)) bossHurt(g, b, 22, b.x, { unblockable: true, push: 700 });
-      for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + d * (IGNA.w / 2 - 20), dir: d, t: 0, dmg: Math.round(14 * b.N.dmg) });
-      spillGold(g, b.x, GROUND_Y - 80, Math.round(IGNA.coins * ngOf(g.ng).gold));
-      fxText(g, b.x, GROUND_Y - IGNA.h - 30, tr('fx.wyrmDown'), '#ffd34a', 17, 1.4);
-      fxBurst(g, b.x, GROUND_Y - 10, { n: 40, jx: IGNA.w / 2, colors: ['#5a4a3a', '#8a7a60', '#ffd34a', '#3a3040'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 300], life: [0.4, 0.9], size: [1.5, 3.5], grav: 600 });
-      addShake(g, 16); b.shake = 8;
+      b.act = 'daze'; b.at = IGNA.dazeT;
+      fxBurst(g, b.hx, GROUND_Y - 6, { n: 34, jx: 70, colors: ['#5a4a3a', '#8a7a60', '#ffd34a', '#3a3040'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.4, 0.9], size: [1.5, 3.5], grav: 700 });
+      addShake(g, 12); b.shake = 8;
       Sfx.wyrmLand();
-      b.act = 'side'; b.at = IGNA.down;
       break;
-    case 'side':              // auf der Seite: der Bauch liegt offen
+    case 'daze':
+      if (Math.random() < dt * 10) fxBurst(g, b.hx + rand(-30, 30), b.hy - 50, { n: 1, colors: ['#ffe080', '#fff0a0'], angle: -Math.PI / 2, spread: 2, speed: [20, 60], life: [0.4, 0.7], size: [1.5, 2.5], grav: -30, add: true, ground: false });
+      if (b.at > 0 && b.dazeDmg < b.maxHp * IGNA.cap) break;
+      fxText(g, b.hx, b.hy - 90, tr('fx.wyrmRecovers'), '#ffb35a', 18, 1.2);
+      b.cracks = 0;
+      b.act = 'dazeOut'; b.at = IGNA.dazeOut;
+      Sfx.wyrmRoar(); addShake(g, 5);
+      break;
+    case 'dazeOut':
       if (b.at > 0) break;
-      b.facing = dx >= 0 ? 1 : -1;
-      b.act = 'recover'; b.at = b.cd(0.5);
+      b.act = 'idle'; b.at = cd(0.8); b.closeT = 0;
       break;
-    case 'recover':
-      if (b.at > 0) break;
-      b.act = 'walk'; b.at = b.cd(rand(0.4, 0.8));
-      break;
-    default: b.act = 'walk'; b.at = 0.5;
+    default: b.act = 'idle'; b.at = 0.5;
   }
-  if (b.act !== 'fly' && b.act !== 'landWind' && b.act !== 'takeoff') b.alt = Math.max(0, b.alt - dt * 600);
-  b.x = clamp(b.x + b.vx * dt, Arena.l + IGNA.w / 2 - 40, Arena.r - IGNA.w / 2 + 40);
+  ignaMove(b, dt, b.act);
 }
 
 /* ---------------- Malakar, der Sternenfresser (Sternenturm) ----------------

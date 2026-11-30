@@ -6342,22 +6342,21 @@ const SpriteGen = (() => {
   FRAMES.baalcolossus = { torso: (G) => baalKoloss(G, false), roar: (G) => baalKoloss(G, true) };
   FRAMES.baalfist = { fist: (G) => baalFaust(G) };
 
-  /* ---------------- Ignareth, die Aschenschwinge (Fußpunkt = Boden unter der Leibmitte, schaut nach rechts) ----------------
-     Eine alte Drachin (~200 × 125 px = 400 × 250 Einheiten): schwarz verkrustete Schuppen (S/s/t/T), ein heller, vernarbter
-     Bauch (B/b), Hörner und Zähne (W/w), Flughaut (F/f), Glut in Augen und Rachen (O/o/E/e). Kopfmitte je Pose steht in
-     IG_HEAD (js/bossart.js). Phase 2: Variante wrath (die Glut lodert, die Schuppen glühen an den Kanten). */
-  PAL.ignareth = {
+  /* ---------------- Ignareth, die Aschenschwinge: Kopf (Ankerpunkt = Kiefergelenk, schaut nach rechts) ----------------
+     Seit v0.8.3 ragt nur ihr Haupt aus der Höhle (Hals, Pranke und Höhle zeichnet js/bossart.js im Code):
+     ~160 × 70 px = 320 × 140 Einheiten. Schwarz verkrustete Schuppen (S/s/t/T, Glanz U), heller Kehlbauch (B/b/c),
+     Hörner und Zähne (W/w), Glut in Augen und Rachen (O/o/R, E/e). Bilder: shut (Rachen zu), open (halb), wide (weit,
+     Feuer im Rachen), daze (benommen, Auge zu), dead. Phase 2: Variante wrath. */
+  PAL.ignarethhead = {
     k: '#060304',
     S: '#7a4630', s: '#4e2c22', t: '#2e1a16', T: '#180e0c', U: '#9a5c3a',          // Schuppen (U: Glanz)
-    B: '#e8c080', b: '#c89a5a', c: '#8a6038',                                     // Bauch
-    W: '#e8dcc0', w: '#a8987a',                                                   // Hörner, Zähne, Krallen
-    F: '#7a3a2c', f: '#4e241c', q: '#2a1210',                                     // Flughaut
+    B: '#e8c080', b: '#c89a5a', c: '#8a6038',                                     // Kehle
+    W: '#e8dcc0', w: '#a8987a',                                                   // Hörner, Zähne
     O: '#ffd080', o: '#ff7a2a', R: '#6a0e08', E: '#ffffff', e: '#ffb030',         // Glut, Rachen, Augen
-    G: '#ffd34a', g: '#a8782a',                                                   // Gold im Bauchpanzer
   };
-  VARIANTS.ignareth = { wrath: { S: '#9a3e24', s: '#5e2416', U: '#c8643a', o: '#ff4a1a', O: '#ffb07a', e: '#ff5a2a', F: '#9a3420', f: '#5e1e12' } };
-  Object.assign(GRID, { ignareth: [380, 260, 200, 236] });
-  POST.ignareth = { ramps: [['U', 'S', 's', 't', 'T'], ['B', 'b', 'c'], ['W', 'w'], ['F', 'f', 'q'], ['G', 'g']], rim: true, shade: true, dith: true, grain: 0.06, sel: true, seed: 12 };
+  VARIANTS.ignarethhead = { wrath: { S: '#9a3e24', s: '#5e2416', U: '#c8643a', o: '#ff4a1a', O: '#ffb07a', e: '#ff5a2a' } };
+  Object.assign(GRID, { ignarethhead: [190, 110, 96, 64] });
+  POST.ignarethhead = { ramps: [['U', 'S', 's', 't', 'T'], ['B', 'b', 'c'], ['W', 'w']], rim: true, shade: true, dith: true, grain: 0.06, sel: true, seed: 12 };
   // Schuppenreihen: kleine Bögen im Raster (nur auf Schuppenfarben, liest das fertige Raster)
   function scaleRows(G, x0, y0, x1, y1, step = 6) {
     if (!G.d) return;
@@ -6370,147 +6369,59 @@ const SpriteGen = (() => {
       if (base === 'S') G.set(x, y - 1, 'U');
     }
   }
-  const IG_SC = ['S', 's', 't'], IG_SCd = ['s', 't', 'T'], IG_BE = ['B', 'b', 'c'], IG_WG = ['F', 'f', 'q'];
-  function igLeg(G, hip, foot, ramp, r = 5) {
-    const knee = [lerp(hip[0], foot[0], 0.45) + 4, lerp(hip[1], foot[1], 0.5) - 2];
-    chain(G, [[hip, knee, r + 1, ramp], [knee, foot, r, ramp]]);
-    const [fx, fy] = foot.map(Math.round);
-    for (const dx of [0, 4, 8]) tri(G, [fx + dx - 1, fy - 2], [fx + dx + 2, fy - 2], [fx + dx + 3, fy + 1], 'W');
-  }
-  function igWing(G, root, tip, span, up) {
-    // Flughaut zwischen vier Fingerknochen, von der Schulter nach hinten/oben gefächert
-    const fingers = [0, 0.33, 0.66, 1].map((q) => [root[0] + (tip[0] - root[0]) * (1 - q * 0.6) - q * span, root[1] + (tip[1] - root[1]) * (1 - q * 0.7) + q * span * 0.25 * (up ? -1 : 1)]);
-    for (let i = 0; i < fingers.length - 1; i++) tri(G, root, fingers[i], fingers[i + 1], i % 2 ? 'F' : 'f');
-    // Hinterkante zwischen zwei Fingerspitzen bogenförmig ausgeschnitten, Adern zur Wurzel
-    // nur Flughaut (und ihre Kontur am Rand) ausschneiden, nie den Leib dahinter
-    const memb = (x, y) => { if (!G.d) return false; const c = Math.round(x) + G.ox, r = Math.round(y) + G.oy; const ch = c < 0 || r < 0 || c >= G.w || r >= G.h ? null : G.d[r * G.w + c]; return ch === 'F' || ch === 'f' || ch === 'k'; };
-    for (let i = 0; i < fingers.length - 1; i++) {
-      const a = fingers[i], b = fingers[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dl = Math.hypot(root[0] - m[0], root[1] - m[1]) || 1, ix = (root[0] - m[0]) / dl, iy = (root[1] - m[1]) / dl;
-      for (let q = 0.06; q <= 0.94; q += 0.5 / Math.max(8, L)) {
-        const e = [lerp(a[0], b[0], q), lerp(a[1], b[1], q)], dep = Math.sin(q * Math.PI) * L * 0.18;
-        for (let k = -1; k < dep; k += 0.5) if (memb(e[0] + ix * k, e[1] + iy * k)) G.set(e[0] + ix * k, e[1] + iy * k, null);
-        if (memb(e[0] + ix * dep, e[1] + iy * dep)) G.set(e[0] + ix * dep, e[1] + iy * dep, 'k');
+  const IG_SC = ['S', 's', 't'], IG_SCd = ['s', 't', 'T'], IG_BE = ['B', 'b', 'c'];
+  /** o: { up (Oberkopf hebt sich, rad), jaw (Unterkiefer sinkt, rad), fire (Glut im Rachen), shut (Auge zu), dim (erloschen) } */
+  function ignarethHead(G, o = {}) {
+    const U = (p) => rotP(p, -(o.up || 0)), J = (p) => rotP(p, o.jaw || 0);
+    const Ri = (p) => U(p).map(Math.round);
+    // Hörner nach hinten (das hintere dunkler)
+    chain(G, [[U([-6, -18]), U([-46, -30]), 3.4, ['w', 'w', 't']], [U([-46, -30]), U([-66, -26]), 2, ['w', 'w', 't']]]);
+    chain(G, [[U([-6, -22]), U([-40, -46]), 4.4, ['W', 'w', 'w']], [U([-40, -46]), U([-60, -48]), 3, ['W', 'w', 'w']], [U([-60, -48]), U([-74, -44]), 1.6, ['W', 'w', 'w']]]);
+    // Unterkiefer mit heller Kehle
+    polyFill(G, [J([2, -1]), J([74, 1]), J([70, 9]), J([32, 13]), J([-6, 12])], IG_SCd);
+    polyFill(G, [J([6, 6]), J([64, 7]), J([62, 10]), J([30, 12]), J([0, 11])], IG_BE, { outline: false });
+    // Rachen
+    if ((o.jaw || 0) > 0.05) {
+      polyFill(G, [[0, 0], U([74, -1]), J([70, 2]), J([30, 4])], ['R', 'R', 'R'], { outline: false, flat: true });
+      // Feuer: Glut tief im Rachen, heller Kern
+      if (o.fire) {
+        polyFill(G, [[8, 1], U([58, 0]), J([54, 2]), J([24, 3])], ['o', 'o', 'o'], { outline: false, flat: true });
+        polyFill(G, [[14, 1], U([40, 1]), J([36, 2])], ['O', 'O', 'O'], { outline: false, flat: true });
       }
-      const v = [lerp(m[0], root[0], 0.25), lerp(m[1], root[1], 0.25)];
-      crack(G, [[Math.round(v[0]), Math.round(v[1])], [Math.round(lerp(v[0], root[0], 0.6)), Math.round(lerp(v[1], root[1], 0.6))]], 'q', null);
     }
-    for (const f of fingers) chain(G, [[root, f, 1.6, ['S', 's', 's']]], true);
-    for (const f of fingers) tri(G, [f[0] - 1.5, f[1] + 1], [f[0] + 1.5, f[1] + 1], [f[0], f[1] - 4], 'W');
-    chain(G, [[root, tip, 2.6, IG_SC]]);
-  }
-  function igHead(G, h, ang, o = {}) {
-    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
-    const P = (a, n = 0) => [h[0] + ux * a + px * n, h[1] + uy * a + py * n];
-    // Hörner nach hinten
-    for (const [n, l] of [[-9, 34], [-3, 26]]) chain(G, [[P(-8, n), P(-8 - l, n - 10), 3, ['W', 'w', 'w']], [P(-8 - l, n - 10), P(-14 - l, n - 4), 1.6, ['W', 'w', 'w']]]);
-    blob(G, h[0], h[1], 18, 14, IG_SC);
-    // Schnauze, Unterkiefer (offen: der Rachen glüht)
-    polyFill(G, [P(4, -10), P(36, -6), P(38, 2), P(6, 5)], IG_SC);
-    const jaw = o.open ? 0.5 : 0;
-    polyFill(G, [P(2, 5), P(32, 4 + jaw * 16), P(30, 9 + jaw * 18), P(0, 11)], IG_SCd);
-    if (o.open) {
-      polyFill(G, [P(6, 4), P(32, 3), P(30, 3 + jaw * 15), P(6, 9)], ['O', 'o', 'R'], { outline: false });
-      for (let i = 0; i < 6; i++) { G.set(...P(10 + i * 4, 4).map(Math.round), 'W'); G.set(...P(12 + i * 4, 3 + jaw * 14).map(Math.round), 'W'); }
-    } else for (let i = 0; i < 6; i++) G.set(...P(10 + i * 4, 5).map(Math.round), 'W');
-    // Auge unter dem Brauenwulst
-    const eye = P(8, -6).map(Math.round);
-    for (let dx = -2; dx <= 2; dx++) G.set(eye[0] + dx, eye[1] + 1, 'k');
-    G.set(eye[0], eye[1], o.dim ? 'k' : 'E'); G.set(eye[0] + 1, eye[1], o.dim ? 'k' : 'e'); G.set(eye[0] - 1, eye[1], o.dim ? 'k' : 'e');
-    G.set(eye[0] + 2, eye[1], o.dim ? 'k' : 'o'); G.set(eye[0], eye[1] - 1, o.dim ? 'k' : 'e');
-    for (let dx = -3; dx <= 3; dx++) { G.set(eye[0] + dx, eye[1] - 2, 'k'); G.set(eye[0] + dx, eye[1] - 3, 'U'); }
-    // Kieferkante und Schuppenhöcker auf der Schnauze
-    for (let a = 8; a <= 30; a += 5) G.set(...P(a, -8).map(Math.round), 'U');
-    G.set(...P(34, -4).map(Math.round), 'k');                                // Nüster
-  }
-  /** o: { body: [x, y] Leibmitte, tilt (Brust hoch), head, hAng, neck (Stützpunkt), legsF/legsB (Füße), wing: 'fold'|'up'|'down',
-          tail: [[x, y] …], open, dim, belly (Bauch zeigt nach oben, auf der Seite liegend) } */
-  function ignareth(G, o) {
-    const [bx, by] = o.body || [0, -56], tilt = o.tilt || 0;
-    const R = (p) => rotP(p, tilt, [bx, by]);
-    const shoulder = R([bx + 40, by - 10]), hip = R([bx - 40, by + 2]);
-    // Schwanz hinter allem
-    const tl = o.tail || [[-52, -50], [-84, -40], [-112, -24], [-134, -10], [-150, -4]];
-    const tp = tl.map((p) => R(p));
-    chain(G, tp.slice(1).map((p, i) => [tp[i], p, lerp(9, 2.5, i / (tp.length - 2)), IG_SC]));
-    const tip = tp[tp.length - 1], pre = tp[tp.length - 2], d = Math.sign(tip[0] - pre[0]) || -1;
-    tri(G, add(tip, [0, -4]), add(tip, [0, 4]), add(tip, [d * 10, 0]), 'W');
-    // hintere Beine (dunkel)
-    const LB = o.legsB || [[-48, -2], [18, -2]];
-    igLeg(G, hip, LB[0], IG_SCd, 9);
-    igLeg(G, add(shoulder, [-6, 4]), LB[1], IG_SCd, 7.5);
-    // hinterer Flügel
-    if (o.wing === 'up') igWing(G, add(shoulder, [-14, -14]), [shoulder[0] - 50, shoulder[1] - 110], 70, true);
-    else if (o.wing === 'down') igWing(G, add(shoulder, [-14, -14]), [shoulder[0] - 80, shoulder[1] + 30], 60, false);
-    // Leib: großer Rumpf, Rückenzacken
-    const body = [R([bx - 70, by + 4]), R([bx - 54, by - 30]), R([bx + 20, by - 38]), R([bx + 62, by - 22]), R([bx + 66, by + 10]), R([bx + 30, by + 30]), R([bx - 50, by + 26])];
-    polyFill(G, body, IG_SC);
-    { const hb = R([bx - 40, by - 2]), cb = R([bx + 36, by - 6]); blob(G, hb[0], hb[1], 30, 26, IG_SC); blob(G, cb[0], cb[1], 32, 30, IG_SC); }
-    scaleRows(G, Math.round(bx - 76), Math.round(by - 44), Math.round(bx + 70), Math.round(by + 30));
-    for (let i = 0; i < 7; i++) { const p = R([bx - 50 + i * 16, by - 34 - (i % 2) * 2]); tri(G, add(p, [-4, 2]), add(p, [4, 2]), add(p, [-2, -9]), 'w'); }
-    // Bauch: helle, vernarbte Platten (auf der Seite liegend oben)
-    const bel = o.belly
-      ? [R([bx - 50, by - 20]), R([bx + 50, by - 26]), R([bx + 46, by - 6]), R([bx - 46, by - 2])]
-      : [R([bx - 44, by + 16]), R([bx + 40, by + 12]), R([bx + 30, by + 30]), R([bx - 40, by + 28])];
-    polyFill(G, bel, IG_BE);
-    for (let i = 0; i < 6; i++) {        // Plattenfugen und eingebackene Münzen
-      const q = (i + 0.5) / 6, a = [lerp(bel[0][0], bel[1][0], q), lerp(bel[0][1], bel[1][1], q)], b = [lerp(bel[3][0], bel[2][0], q), lerp(bel[3][1], bel[2][1], q)];
-      chain(G, [[a, b, 0.4, ['c', 'c', 'c']]], false);
-      if (i % 2) G.set(Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2), 'G');
-    }
-    // Hals zum Kopf
-    const head = o.head || [92, -92], nk = o.neck || [72, -78];
-    chain(G, [[R([bx + 46, by - 18]), nk, 15, IG_SC], [nk, head, 11, IG_SC]]);
-    for (let i = 1; i < 5; i++) { const q = i / 5, p = [lerp(R([bx + 46, by - 18])[0], head[0], q), lerp(R([bx + 46, by - 18])[1], head[1], q) - 9]; tri(G, add(p, [-3, 1]), add(p, [3, 1]), add(p, [-1, -6]), 'w'); }
-    igHead(G, head, o.hAng ?? 0.15, o);
-    // vordere Beine
-    const LF = o.legsF || [[-30, -2], [40, -2]];
-    igLeg(G, add(hip, [10, 4]), LF[0], IG_SC, 9);
-    igLeg(G, add(shoulder, [4, 6]), LF[1], IG_SC, 7.5);
-    // vorderer Flügel (zusammengelegt: auf dem Rücken)
-    if (o.wing === 'up') igWing(G, add(shoulder, [-6, -16]), [shoulder[0] - 10, shoulder[1] - 120], 80, true);
-    else if (o.wing === 'down') igWing(G, add(shoulder, [-6, -16]), [shoulder[0] - 40, shoulder[1] + 40], 70, false);
+    for (let i = 0; i < 6; i++) { const p = J([16 + i * 10, 0]).map(Math.round); G.set(p[0], p[1], 'W'); G.set(p[0], p[1] - 1, 'W'); G.set(p[0], p[1] - 2, 'w'); }
+    // Oberkopf: Schädel, Brauenwulst, lange Schnauze
+    polyFill(G, [U([-20, -2]), U([-19, -20]), U([2, -28]), U([20, -29]), U([42, -22]), U([68, -15]), U([80, -9]), U([79, -1]), U([40, 1]), U([0, 1])], IG_SC);
+    blob(G, ...U([2, -14]), 20, 15, IG_SC);
+    // Wangenkamm: Zacken nach hinten
+    for (const [x, y] of [[-14, -8], [-18, 0], [-12, 6]]) tri(G, U([x + 4, y - 3]), U([x + 4, y + 3]), U([x - 10, y + 1]), 't');
+    // Rückenzacken auf dem Schädel
+    for (let i = 0; i < 4; i++) { const p = U([-12 + i * 7, -26 + i * 0.5]); tri(G, add(p, [-3, 2]), add(p, [3, 2]), add(p, [-2, -7]), 'w'); }
+    scaleRows(G, -16, -24, 64, -4, 6);
+    // Zähne im Oberkiefer (der Fangzahn länger)
+    for (let i = 0; i < 6; i++) { const p = Ri([14 + i * 10, 1]); G.set(p[0], p[1], 'W'); G.set(p[0], p[1] + 1, 'W'); }
+    { const p = Ri([62, 1]); for (let k = 0; k < 4; k++) G.set(p[0], p[1] + k, k < 3 ? 'W' : 'w'); }
+    // Brauenwulst und Auge
+    polyFill(G, [U([14, -25]), U([40, -21]), U([36, -16]), U([16, -19])], IG_SCd, { outline: false });
+    const eye = Ri([28, -14]);
+    for (let dx = -3; dx <= 3; dx++) G.set(eye[0] + dx, eye[1] + 1, 'k');
+    if (o.shut || o.dim) for (let dx = -3; dx <= 3; dx++) G.set(eye[0] + dx, eye[1], 'k');
     else {
-      const r0 = add(shoulder, [-8, -22]);
-      polyFill(G, [r0, R([bx - 40, by - 52]), R([bx - 62, by - 36]), R([bx - 20, by - 28])], IG_WG);
-      chain(G, [[r0, R([bx - 40, by - 54]), 2.2, IG_SC], [R([bx - 40, by - 54]), R([bx - 64, by - 38]), 1.4, IG_SC]]);
+      for (let dx = -2; dx <= 2; dx++) G.set(eye[0] + dx, eye[1], dx === 0 ? 'k' : Math.abs(dx) === 2 ? 'o' : 'e');
+      G.set(eye[0] - 1, eye[1] - 1, 'E'); G.set(eye[0] + 1, eye[1] - 1, 'e');
     }
-    if (!o.air) groundClip(G);
+    for (let dx = -4; dx <= 4; dx++) { G.set(eye[0] + dx, eye[1] - 2, 'k'); G.set(eye[0] + dx, eye[1] - 3, 'U'); }
+    // Schuppenhöcker auf der Schnauze, Nüster
+    for (let a = 46; a <= 72; a += 6) G.set(...Ri([a, -14 + (a - 46) * 0.2]), 'U');
+    { const n = Ri([74, -8]); G.set(n[0], n[1], 'k'); G.set(n[0] - 1, n[1], 'k'); }
   }
-  FRAMES.ignareth = {};
-  [0, 1, 0, -1].forEach((ph, i) => {
-    const up = i % 2 ? -2 : 0;
-    FRAMES.ignareth['walk' + i] = (G) => ignareth(G, {
-      body: [0, -56 + up], head: [92, -92 + up], neck: [70, -80 + up],
-      legsF: [[-30 + ph * 8, -2], [40 - ph * 8, -2]], legsB: [[-48 - ph * 8, -2], [18 + ph * 8, -2]],
-      tail: [[-52, -50], [-84, -40 + ph * 3], [-112, -24 + ph * 4], [-134, -10], [-150, -4]],
-    });
-  });
-  Object.assign(FRAMES.ignareth, {
-    // aufgebäumt: die Brust hoch, der Bauch offen, der Kopf zurückgezogen – die Glut sammelt sich
-    rear: (G) => ignareth(G, { body: [-6, -70], tilt: -0.35, head: [72, -150], neck: [60, -128], hAng: -0.5,
-      legsF: [[-36, -2], [62, -40]], legsB: [[-56, -2], [30, -36]], wing: 'up' }),
-    breath: (G) => ignareth(G, { body: [-4, -66], tilt: -0.22, head: [96, -128], neck: [74, -122], hAng: 0.35, open: true,
-      legsF: [[-34, -2], [56, -24]], legsB: [[-54, -2], [26, -22]], wing: 'up' }),
-    clawWind: (G) => ignareth(G, { body: [-2, -60], tilt: -0.12, head: [80, -100], neck: [64, -86], legsF: [[-32, -2], [52, -56]], legsB: [[-50, -2], [16, -2]] }),
-    claw: (G) => ignareth(G, { body: [6, -54], tilt: 0.08, head: [100, -76], neck: [78, -70], legsF: [[-26, -2], [76, -6]], legsB: [[-44, -2], [22, -2]] }),
-    biteWind: (G) => ignareth(G, { body: [-4, -58], head: [78, -96], neck: [62, -96], hAng: -0.3, legsF: [[-32, -2], [36, -2]] }),
-    bite: (G) => ignareth(G, { body: [8, -54], head: [112, -82], neck: [86, -76], hAng: 0.25, open: true, legsF: [[-26, -2], [46, -2]], legsB: [[-42, -2], [24, -2]] }),
-    flap: (G) => ignareth(G, { body: [0, -60], head: [90, -100], neck: [70, -86], wing: 'up', open: true }),
-    tailWind: (G) => ignareth(G, { body: [0, -56], head: [90, -92], neck: [70, -80],
-      tail: [[-52, -50], [-80, -56], [-100, -70], [-112, -90], [-110, -110]] }),
-    tail: (G) => ignareth(G, { body: [0, -56], head: [88, -90], neck: [70, -80],
-      tail: [[-52, -46], [-90, -30], [-124, -14], [-156, -6], [-178, -6]] }),
-    // auf der Seite: der Bauch liegt offen nach oben, die Beine zappeln
-    side: (G) => ignareth(G, { body: [0, -32], belly: true, head: [96, -40], neck: [74, -40], hAng: 0.4, open: true,
-      legsF: [[-30, -60], [40, -62]], legsB: [[-48, -56], [18, -58]], tail: [[-52, -26], [-90, -18], [-124, -10], [-150, -6], [-170, -4]] }),
-    fly0: (G) => ignareth(G, { air: true, body: [0, -56], head: [96, -84], neck: [72, -76], hAng: 0.25, wing: 'up',
-      legsF: [[-20, -24], [50, -28]], legsB: [[-40, -22], [24, -26]], tail: [[-52, -50], [-88, -50], [-120, -46], [-146, -42], [-164, -40]] }),
-    fly1: (G) => ignareth(G, { air: true, body: [0, -56], head: [96, -84], neck: [72, -76], hAng: 0.25, wing: 'down',
-      legsF: [[-20, -24], [50, -28]], legsB: [[-40, -22], [24, -26]], tail: [[-52, -50], [-88, -54], [-120, -52], [-146, -50], [-164, -50]] }),
-    dead: (G) => ignareth(G, { body: [0, -30], head: [100, -14], neck: [76, -20], hAng: 0.5, dim: true,
-      legsF: [[-24, -2], [44, -2]], legsB: [[-44, -2], [16, -2]], tail: [[-52, -24], [-90, -14], [-124, -8], [-150, -4], [-170, -2]] }),
-  });
+  FRAMES.ignarethhead = {
+    shut: (G) => ignarethHead(G, {}),
+    open: (G) => ignarethHead(G, { up: 0.08, jaw: 0.26 }),
+    wide: (G) => ignarethHead(G, { up: 0.18, jaw: 0.5, fire: true }),
+    daze: (G) => ignarethHead(G, { jaw: 0.1, shut: true }),
+    dead: (G) => ignarethHead(G, { jaw: 0.16, dim: true }),
+  };
 
   /* ---------------- Malakar, der Sternenfresser (Fußpunkt = Saum der Kutte, schaut nach rechts) ----------------
      Ein ausgezehrter Hexenmeister (~125 px = 250 Einheiten) in zerschlissener Kutte (R/r/q) mit Goldborte (B/b),

@@ -1570,75 +1570,210 @@ function makeBossArt(H) {
   const mawPortrait = () => (mawReady() ? composePortrait([{ s: Sprites.get('dunemaw', 'open0', { flip: true }), x: 0, y: 0 }], 0.55) : null);
 
   /* =========================================================
-     Ignareth, die Aschenschwinge (Drachenhort, v0.7.8)
-     Sprites: ignareth.png (Wut: ignareth-wrath.png) – Fußpunkt = Boden unter der Leibmitte, schaut nach rechts;
-     im Flug wird sie um b.alt angehoben
+     Ignareth, die Aschenschwinge (Drachenhort, v0.7.8; neu v0.8.3)
+     Höhlenmaul am rechten Rand, daraus Hals, Kopf (schaut nach links) und eine Vorderpranke.
+     Kopf: b.hx/b.hy (Mitte), b.open (Rachen 0…1); Pranke: b.paw (0…1 erhoben, < 0 aufgeschlagen).
+     Code-Zeichnung, gebacken; Leuchten (Augen, Rachen, Benommenheit) kommt in igFront darüber.
      ========================================================= */
-  const IG = { scale: '#2a1c1a', scaleLt: '#4a2e26', scaleDk: '#140c0c', belly: '#c89a5a', bellyLt: '#e8c080', wing: '#3a1e1a',
-    wingLt: '#5a2e24', horn: '#d8c8a8', eye: '#ffb030', ember: '#ff7a2a' };
-  const igReady = () => Sprites.has('ignareth', 'walk0');
-  // Kopfmitte je Bild in Bildpixeln (aus tools/sprite-generator.js), für das Glühen der Augen und den Rachen
-  const IG_HEAD = { walk0: [92, -92], walk1: [92, -94], walk2: [92, -92], walk3: [92, -94], rear: [72, -150], breath: [96, -128],
-    clawWind: [80, -100], claw: [100, -76], biteWind: [78, -96], bite: [112, -82], flap: [90, -100], tailWind: [90, -92],
-    tail: [88, -90], side: [96, -40], fly0: [96, -84], fly1: [96, -84] };
-  function igFrame(b) {
-    if (b.dead) return 'dead';
-    switch (b.act) {
-      case 'rear': case 'stompWind': return 'rear';
-      case 'breath': return 'breath';
-      case 'clawWind': case 'claw': case 'biteWind': case 'bite': case 'tailWind': case 'tail': case 'side': return b.act;
-      case 'flapWind': case 'flap': return 'flap';
-      case 'takeoff': case 'fly': case 'landWind': return 'fly' + (Math.floor(b.anim * 6) % 2);
-    }
-    if (b.mode === 'intro' && b.alt > 20) return 'fly' + (Math.floor(b.anim * 6) % 2);
-    return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 4) % 4) : 'walk0';
+  const IG = { scale: '#2a1c1a', scaleLt: '#4a2e26', scaleDk: '#140c0c', belly: '#c89a5a', bellyLt: '#e8c080',
+    horn: '#d8c8a8', hornDk: '#8a7a60', eye: '#ffb030', ember: '#ff7a2a', mouth: '#4a0808',
+    rock: '#241a1e', rockLt: '#3a2e34', rockHi: '#54464c', cave: '#07040a', gold: '#a8781e', goldLt: '#e0b040', goldHi: '#ffe080' };
+  const IG2 = { scale: '#4a1e16', scaleLt: '#7a3424', scaleDk: '#1e0c0a', belly: '#d8a060', bellyLt: '#f0c888' };   // Zorn (Phase 2)
+  const igPal = (b) => (b.phase > 0 || b.dead ? { ...IG, ...IG2 } : IG);
+  // Kopfpunkte relativ zum Kiefergelenk; der Oberkopf hebt sich beim Öffnen leicht, der Unterkiefer sinkt
+  const igHinge = (b) => ({ x: b.hx + 45 + shakeOf(b), y: b.hy + 12 });
+  const igUp = (b) => clamp(b.open || 0, 0, 1) * 0.22;
+  const igDn = (b) => -clamp(b.open || 0, 0, 1) * 0.55;
+  function igPt(b, x, y, a = igUp(b)) {
+    const h = igHinge(b), cs = Math.cos(a), sn = Math.sin(a);
+    return { x: h.x + x * cs - y * sn, y: h.y + x * sn + y * cs };
   }
-  // ohne Bogen: Code-Zeichnung – ein schwarz verkrusteter Leib, heller Bauch, Hals nach vorn, Schwanz nach hinten
-  function igBody(c, b, t) {
-    const sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0, rear = b.act === 'rear' || b.act === 'breath';
-    c.save();
-    c.translate(b.x + shakeOf(b), G - (b.alt || 0) + sink);
-    c.scale(b.facing, 1);
-    if (b.alt > 20 || b.act === 'flap') for (const s of [-1, 1]) poly(c, IG.wing, [-40, -150, 40 * s - 20, -300, 120, -170]);
-    limb(c, IG.scale, 46, [-140, -70, -220, -50, -260, -20]);                          // Schwanz
-    oval(c, IG.scale, 0, -110, 170, 80);                                              // Leib
-    oval(c, IG.belly, 10, rear ? -90 : -72, 120, rear ? 40 : 26);                     // Bauch
-    for (const x of [-90, -40, 60, 110]) limb(c, IG.scaleDk, 26, [x, -80, x + 8, -4]);   // Beine
-    const hx = rear ? 150 : 180, hy = rear ? -280 : -200;
-    limb(c, IG.scale, 50, [100, -150, hx - 40, hy + 40, hx, hy]);                    // Hals
-    oval(c, IG.scale, hx + 20, hy, 46, 28);                                           // Kopf
-    for (const s of [-1, 1]) poly(c, IG.horn, [hx - 10, hy - 20 + s * 6, hx - 60, hy - 50 + s * 10, hx - 4, hy - 4]);
-    rect(c, IG.eye, hx + 26, hy - 10, 8, 5);
+  const igDazed = (b) => b.act === 'dazeIn' || b.act === 'daze';
+
+  // Felswand am rechten Rand mit dem Höhlenloch, aus dem Hals und Pranke ragen
+  const IG_HOLE = { dx: 70, dy: -190, rx: 74, ry: 120 };
+  function igCave(c, b, P) {
+    const x = b.x, hx = x + IG_HOLE.dx, hy = G + IG_HOLE.dy;
+    poly(c, P.rock, [x - 20, G, x - 6, G - 120, x - 24, G - 230, x + 4, G - 340, x + 40, G - 420, x + 240, G - 420, x + 240, G]);
+    poly(c, P.rockLt, [x - 20, G, x - 6, G - 120, x - 24, G - 230, x + 4, G - 340, x + 40, G - 420, x + 56, G - 420, x + 22, G - 340, x - 4, G - 230, x + 12, G - 120, x + 2, G]);
+    for (const [dx, dy] of [[30, -380], [150, -360], [190, -60], [110, -30]]) rect(c, P.rockHi, x + dx, G + dy, 26, 3);
+    oval(c, P.rockLt, hx - 4, hy, IG_HOLE.rx + 12, IG_HOLE.ry + 12);
+    oval(c, P.cave, hx, hy, IG_HOLE.rx, IG_HOLE.ry);
+  }
+  // oberer und unterer Rand des Lochs über Hals und Pranke: sie kommen aus dem Dunkel
+  function igCaveLip(c, b, P) {
+    const hx = b.x + IG_HOLE.dx, hy = G + IG_HOLE.dy, rx = IG_HOLE.rx + 12, ry = IG_HOLE.ry + 12;
+    const arc = (a0, a1, th) => {
+      const pts = [];
+      for (let i = 0; i <= 8; i++) { const a = a0 + (a1 - a0) * i / 8; pts.push(hx - 4 + Math.cos(a) * rx, hy + Math.sin(a) * ry); }
+      for (let i = 8; i >= 0; i--) { const a = a0 + (a1 - a0) * i / 8; pts.push(hx - 4 + Math.cos(a) * (rx - th), hy + Math.sin(a) * (ry - th)); }
+      return pts;
+    };
+    poly(c, P.rockLt, arc(Math.PI * 1.08, Math.PI * 1.62, 16));
+    poly(c, P.rock, arc(Math.PI * 0.62, Math.PI * 0.86, 14));
+    for (const [dx, dy, l] of [[-30, -100, 22], [0, -114, 30], [32, -118, 18]]) poly(c, P.rockLt, [hx + dx - 8, hy + dy, hx + dx + 8, hy + dy - 4, hx + dx + 1, hy + dy + l]);
+  }
+  function igGold(c, b, P, t) {
+    const x = b.x;
+    oval(c, P.gold, x + 40, G - 4, 140, 26);
+    oval(c, P.goldLt, x + 10, G - 12, 90, 16);
+    oval(c, P.goldLt, x + 110, G - 8, 60, 12);
+    for (let i = 0; i < 12; i++) rect(c, i % 3 ? P.goldHi : '#fff6c0', x - 80 + i * 17 + (i % 2) * 5, G - 10 - (i % 4) * 5, 4, 2);
+    // ein Kelch und ein Helm im Hort
+    rect(c, P.goldLt, x - 30, G - 30, 12, 18); rect(c, P.goldHi, x - 34, G - 32, 20, 4);
+    oval(c, '#8a8a92', x + 80, G - 22, 16, 12); rect(c, '#5a5a62', x + 66, G - 22, 28, 4);
+  }
+  function igNeck(c, b, P) {
+    const B = { x: b.x + IG_HOLE.dx + 30, y: G + IG_HOLE.dy - 10 }, A = igPt(b, 30, -20);
+    const C = { x: (A.x + B.x) / 2 + 10, y: Math.min(A.y, B.y) - 34 };
+    bend(c, P.scale, 76, B.x, B.y, C.x, C.y, A.x, A.y);
+    bend(c, P.belly, 22, B.x, B.y + 28, C.x, C.y + 30, A.x + 4, A.y + 26);
+    // Rückenzacken und Schuppenbänder entlang des Halses
+    for (let i = 1; i < 8; i++) {
+      const q = i / 8, u = 1 - q;
+      const px = u * u * B.x + 2 * u * q * C.x + q * q * A.x, py = u * u * B.y + 2 * u * q * C.y + q * q * A.y;
+      const tx = 2 * u * (C.x - B.x) + 2 * q * (A.x - C.x), ty = 2 * u * (C.y - B.y) + 2 * q * (A.y - C.y), n = Math.hypot(tx, ty) || 1;
+      const nx = -ty / n, ny = tx / n;    // Normale nach oben (Hals läuft nach links)
+      poly(c, P.scaleDk, [px + nx * 30 - tx / n * 10, py + ny * 30 - ty / n * 10, px + nx * 56, py + ny * 56, px + nx * 30 + tx / n * 10, py + ny * 30 + ty / n * 10]);
+      limb(c, P.scaleLt, 4, [px + nx * 22, py + ny * 22, px - nx * 6, py - ny * 6]);
+    }
+  }
+  function igPaw(c, b, P) {
+    const up = Math.max(0, b.paw || 0);
+    const S = { x: b.x + IG_HOLE.dx + 10, y: G + IG_HOLE.dy + 70 }, Pw = { x: b.x - 95, y: G - 16 - up * 160 };
+    const E = { x: (S.x + Pw.x) / 2 + 20, y: (S.y + Pw.y) / 2 - 40 - up * 30 };
+    limb(c, P.scale, 50, [S.x, S.y, E.x, E.y, Pw.x + 10, Pw.y - 10]);
+    limb(c, P.scaleLt, 10, [E.x - 10, E.y - 18, Pw.x + 16, Pw.y - 26]);
+    oval(c, P.scale, Pw.x, Pw.y, 44, 22);
+    oval(c, P.scaleLt, Pw.x + 6, Pw.y - 10, 26, 8);
+    for (const dx of [-44, -22, 0]) poly(c, P.horn, [Pw.x + dx - 2, Pw.y + 6, Pw.x + dx + 12, Pw.y + 6, Pw.x + dx - 10, Pw.y + 22]);
+  }
+  function igHeadShape(c, b, P, t) {
+    const h = igHinge(b), dz = igDazed(b) || b.dead;
+    // Unterkiefer
+    c.save(); c.translate(h.x, h.y); c.rotate(igDn(b));
+    poly(c, P.scale, [0, -2, -148, 2, -140, 20, -60, 26, 10, 22]);
+    poly(c, P.belly, [-20, 14, -136, 14, -140, 20, -60, 26, -10, 24]);
+    for (let i = 0; i < 6; i++) poly(c, '#e8dcc8', [-134 + i * 22, 2, -126 + i * 22, 2, -130 + i * 22, -10]);
+    c.restore();
+    // Rachen
+    if ((b.open || 0) > 0.06) {
+      const U = igPt(b, -150, -4), Lw = igPt(b, -144, 2, igDn(b)), Mid = igPt(b, -20, 6, igDn(b) * 0.5);
+      poly(c, P.mouth, [h.x, h.y, U.x, U.y, Mid.x - 40, Mid.y + 6, Lw.x, Lw.y]);
+      const fire = b.act === 'sweepWind' || b.act === 'sweep' || b.act === 'lob' || b.act === 'lobWind';
+      if (fire) poly(c, '#ff7a2a', [h.x - 20, h.y, (U.x + Lw.x) / 2 + 20, (U.y + Lw.y) / 2, Mid.x - 30, Mid.y]);
+    }
+    // Oberkopf
+    c.save(); c.translate(h.x, h.y); c.rotate(igUp(b));
+    // Hörner (hinten zuerst)
+    poly(c, P.hornDk, [28, -30, 40, -44, 128, -46, 150, -36, 120, -36]);
+    poly(c, P.horn, [16, -44, 34, -56, 110, -96, 150, -92, 104, -78]);
+    poly(c, P.hornDk, [104, -78, 150, -92, 136, -84]);
+    poly(c, P.scale, [38, -40, -20, -58, -80, -46, -136, -32, -160, -18, -156, -4, -10, 2, 0, 0, 40, -4]);
+    poly(c, P.scaleLt, [-20, -58, -80, -46, -136, -32, -132, -26, -80, -38, -24, -48]);
+    poly(c, P.scaleDk, [38, -40, 40, -4, 20, -2, 18, -34]);
+    // Schuppen und Stirnwulst
+    for (let i = 0; i < 6; i++) rect(c, P.scaleDk, -120 + i * 22, -24 + (i % 2) * 4, 10, 3);
+    poly(c, P.scaleDk, [-34, -54, -78, -46, -60, -36, -30, -44]);
+    for (let i = 0; i < 4; i++) poly(c, P.scaleDk, [-10 + i * 12, -50 + i * 2, 2 + i * 12, -50 + i * 2, -4 + i * 12, -66 + i * 3]);
+    // Zähne am Oberkiefer
+    for (let i = 0; i < 6; i++) poly(c, '#e8dcc8', [-146 + i * 22, -4, -138 + i * 22, -4, -142 + i * 22, 8]);
+    poly(c, '#f4ecdc', [-112, -4, -100, -4, -106, 14]);
+    // Nüster und Auge
+    oval(c, P.scaleDk, -146, -20, 6, 3);
+    oval(c, P.scaleDk, -56, -38, 15, 9);
+    if (dz) limb(c, P.eye === IG.eye ? '#8a5a1a' : '#a06a2a', 3, [-68, -38, -44, -36]);
+    else { poly(c, P.eye, [-68, -38, -56, -45, -44, -38, -56, -33]); rect(c, '#140404', -57, -44, 2, 10); }
+    // Zorn: glühende Risse
+    if (b.phase > 0 || b.dead) {
+      limb(c, '#ff6a2a', 2, [-100, -30, -84, -20, -90, -8]);
+      limb(c, '#ff6a2a', 2, [-10, -48, 6, -30, -4, -14]);
+    }
     c.restore();
   }
-  function igSprite(c, b, t) {
-    if (!igReady()) return false;
-    const sink = b.dead ? Math.min(30, b.dieT * b.dieT * 8) : 0;
-    const o = { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' };
-    const s = Sprites.get('ignareth', igFrame(b), o), x = b.x + shakeOf(b), y = G - (b.alt || 0) + sink;
-    if (b.alt > 2) spr(c, s, x, y, b);
-    else clipGround(c, () => spr(c, s, x, y, b));
-    return true;
+  function igBody(c, b, t) {
+    const P = igPal(b);
+    c.save();
+    igCave(c, b, P);
+    igGold(c, b, P, t);
+    // Auftritt: Kopf, Hals und Pranke schieben sich aus dem Dunkel des Mauls
+    const k = b.mode === 'intro' ? clamp(b.introK, 0, 1) : 1;
+    const reveal = () => { if (k < 1) { c.beginPath(); c.rect(Arena.l - 400, -200, b.x + 40 + k * k * 500 - (Arena.l - 400), G + 400); c.clip(); } };
+    c.save(); reveal();
+    igNeck(c, b, P);
+    igPaw(c, b, P);
+    c.restore();
+    igCaveLip(c, b, P);
+    if (!igHeadReady()) { reveal(); igHeadShape(c, b, P, t); }
+    c.restore();
   }
-  // hinten: ihr Schatten am Boden (im Flug kleiner), vor der Landung ein Warnkreis
+  // Kopf als Sprite (ignarethhead.png, Anker = Kiefergelenk, schaut nach rechts) über der gebackenen Zeichnung
+  const igHeadReady = () => Sprites.has('ignarethhead', 'shut');
+  function igHeadFrame(b) {
+    if (b.dead) return 'dead';
+    if (igDazed(b)) return 'daze';
+    const o = b.open || 0;
+    return o > 0.75 ? 'wide' : o > 0.22 ? 'open' : 'shut';
+  }
+  function igOver(c, b, t) {
+    if (!igHeadReady()) return;
+    const h = igHinge(b), k = b.mode === 'intro' ? clamp(b.introK, 0, 1) : 1;
+    c.save();
+    if (k < 1) { c.beginPath(); c.rect(Arena.l - 400, -200, b.x + 40 + k * k * 500 - (Arena.l - 400), G + 400); c.clip(); }
+    spr(c, Sprites.get('ignarethhead', igHeadFrame(b), { flip: true, white: b.flash > 0, pal: b.phase > 0 || b.dead ? 'wrath' : 'normal' }), h.x, h.y, b);
+    c.restore();
+  }
+  // Bildnis: Kopf allein
+  const igPortrait = () => (igHeadReady() ? composePortrait([{ s: Sprites.get('ignarethhead', 'shut', { flip: true }), x: 0, y: 0 }], 1) : null);
+  // hinten: Schatten unter Kopf und erhobener Pranke
   function igBack(c, b, t) {
     if (b.dead) return;
-    const k = clamp(1 - (b.alt || 0) / 420, 0.3, 1);
-    c.save(); c.globalAlpha *= 0.45 * k;
-    pixEllipse(c, b.x, G + 2, IGNA.w * 0.5 * k, 10 * k, '#000000');
+    const lowK = clamp(1 - (G - b.hy) / 260, 0, 1);
+    c.save(); c.globalAlpha *= 0.25 + 0.3 * lowK;
+    pixEllipse(c, b.hx - 30, G + 2, 70 + 40 * lowK, 8, '#000000');
     c.restore();
-    if (b.act === 'landWind') outlineRing(c, b.landX, G, IGNA.w / 2, blinkOn(t, 12) ? '#ffe0a0' : '#ff7a2a', clamp(1 - b.at / 1.0, 0, 1), blinkOn(t, 12));
+    if (b.paw > 0) { c.save(); c.globalAlpha *= 0.35 + 0.3 * b.paw; pixEllipse(c, b.x - 100, G + 2, 40 + 24 * b.paw, 6, '#000000'); c.restore(); }
   }
-  // vorn: glühende Augen, die Brust glüht vor dem Atem, Glut aus den Nüstern
+  // vorn: Augenglühen, Glut im Rachen vor dem Atem, Sterne über dem benommenen Kopf
   function igFront(c, b, t) {
     if (b.dead) return;
-    const h = IG_HEAD[igFrame(b)];
-    const hx = h ? b.x + shakeOf(b) + b.facing * h[0] * 2 : b.x + b.facing * 180, hy = h ? G - (b.alt || 0) + h[1] * 2 : G - 200 - (b.alt || 0);
-    glow(c, L().fireGlow, hx, hy, b.phase > 0 ? 110 : 80, b.phase > 0 ? 70 : 50, 0.55 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
-    if (b.act === 'rear') glow(c, L().fireGlow, b.x + b.facing * 70, G - 170, 260, 200, 0.5 + 0.4 * clamp(1 - b.at / IGNA.rear, 0, 1) + 0.1 * Math.sin(t * 24));
-    if (b.act === 'side' || b.act === 'rear' || b.act === 'breath') glow(c, L().goldGlow, b.x, G - 110, 220, 120, 0.25 + 0.1 * Math.sin(t * 6));
+    const p2 = b.phase > 0, eye = igPt(b, -56, -38), mouth = igPt(b, -140, 0);
+    if (!igDazed(b)) {
+      const crack = (b.cracks || 0) / IGNA.daze;
+      glow(c, L().fireGlow, eye.x, eye.y, (p2 ? 60 : 44) + crack * 30, (p2 ? 40 : 30) + crack * 20, 0.55 + 0.25 * Math.sin(t * (p2 ? 10 : 4)) + crack * 0.2);
+    }
+    const wind = b.act === 'sweepWind' || b.act === 'lobWind';
+    if (wind) glow(c, L().fireGlow, mouth.x + 30, mouth.y, 120, 90, 0.5 + 0.4 * Math.abs(Math.sin(t * 16)));
+    if (b.act === 'sweep' || b.act === 'lob') glow(c, L().fireGlow, mouth.x, mouth.y + 10, 160, 110, 0.9);
+    if (b.act === 'sweep') {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) H.flame(c, mouth.x - 10 - i * 14, mouth.y + 18 + i * 10, 12 - i, 34 + Math.sin(t * 20 + i) * 8, -8, i % 2 ? 'rgba(255,140,40,0.7)' : 'rgba(255,210,90,0.6)');
+      c.restore();
+    }
+    if (b.act === 'stompWind') glow(c, L().fireGlow, b.x - 95, G - 40 - b.paw * 160, 90, 60, 0.25 * b.paw);
+    if (igDazed(b) || b.act === 'dazeOut') {
+      const cx = b.hx - 20, cy = b.hy - 70;
+      for (let i = 0; i < 4; i++) {
+        const a = t * 4 + i * Math.PI / 2, x = cx + Math.cos(a) * 46, y = cy + Math.sin(a) * 10;
+        box(c, snap(x) - 3, snap(y) - 1, 6, 2, '#ffe080'); box(c, snap(x) - 1, snap(y) - 3, 2, 6, '#ffe080');
+      }
+    }
+    glow(c, L().goldGlow, b.x + 30, G - 20, 200, 60, 0.25 + 0.08 * Math.sin(t * 3));
   }
-  const igPortrait = () => (igReady() ? composePortrait([{ s: Sprites.get('ignareth', 'walk0', { flip: true }), x: 0, y: 0 }], 0.5) : null);
+  // Felsbrocken (liegend, fallend, zurückgetreten); hot = 0…1 Glut
+  function igRock(c, x, y, r, spin, hot) {
+    c.save(); c.translate(snap(x), snap(y)); c.rotate(spin || 0);
+    const pts = [];
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, k = [1, 0.85, 0.95, 0.8, 1, 0.9, 0.82, 0.92][i]; pts.push(Math.cos(a) * r * k * 1.1, Math.sin(a) * r * k); }
+    const base = hot > 0.6 ? '#c84a1a' : hot > 0.3 ? '#8a3a22' : hot > 0 ? '#5a3a34' : '#4a4248';
+    const lt = hot > 0.6 ? '#ffb35a' : hot > 0.3 ? '#ff7a2a' : hot > 0 ? '#8a5a4a' : '#6a5e60';
+    poly(c, '#1e181c', pts.map((v) => v * 1.08));
+    poly(c, base, pts);
+    poly(c, lt, [pts[10], pts[11], pts[12], pts[13], pts[14], pts[15], 0, -r * 0.1]);
+    rect(c, hot > 0.3 ? '#ffe080' : '#8a8090', -r * 0.2, -r * 0.7, r * 0.5, 3);
+    if (hot > 0) { limb(c, hot > 0.5 ? '#ffe080' : '#ff7a2a', 2, [-r * 0.6, 0, -r * 0.1, r * 0.2, r * 0.4, -r * 0.2]); }
+    c.restore();
+  }
 
   /* =========================================================
      Malakar, der Sternenfresser (Sternenturm, v0.7.8)
@@ -1776,7 +1911,7 @@ function makeBossArt(H) {
       case 'field': return { x: b.x, y: G - (b.mounted ? 150 : 125), r: b.mounted ? 150 : 120, sw: b.dead ? 0 : b.mounted ? 120 : 56 };
       case 'pass': return { x: b.x, y: G - 150, r: 140, sw: b.dead ? 0 : 84 };
       case 'desert': return { x: b.x, y: G - MAW.h * (b.rise || 0) * 0.5, r: 120, sw: 0 };
-      case 'lair': return { x: b.x, y: G - IGNA.h * 0.5 - (b.alt || 0), r: 200, sw: 0 };
+      case 'lair': return { x: b.hx === undefined ? b.x - 130 : b.hx, y: b.hy === undefined ? G - 180 : b.hy, r: 150, sw: 0 };
       case 'spire': return { x: b.x, y: mkY(b) - MALA.h * 0.5, r: 120, sw: 0 };
       case 'hell':
         if (b.form === 'colossus') return { x: 960, y: baalHeartY(b) + dd * 26, r: 240, sw: 0 };
@@ -1951,7 +2086,7 @@ function makeBossArt(H) {
     field: { body: valdBody, back: valdBack, front: valdFront, sprite: valdSprite, portrait: valdPortrait },
     pass: { body: hrimBody, back: hrimBack, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },
     desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },
-    lair: { body: igBody, back: igBack, front: igFront, sprite: igSprite, portrait: igPortrait },
+    lair: { body: igBody, back: igBack, front: igFront, over: igOver, portrait: igPortrait },
     spire: { body: mkBody, back: mkBack, front: mkFront, sprite: mkSprite, portrait: mkPortrait },
     hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };
@@ -2057,6 +2192,26 @@ function makeBossArt(H) {
         c.restore();
         break;
       }
+      case 'boulder':       // Felsbrocken Ignareths: liegend tretbar, glühend (Phase 2) nicht; zurückgetreten mit Leuchtspur
+        if (s.hot > 0) glow(c, L().fireGlow, x, y, 80, 60, 0.4 + 0.5 * s.hot / IGNA.hotT);
+        if (s.mode === 'back') glow(c, L().bountyAura, x, y, 90, 90, 1);
+        igRock(c, x, y, s.r, s.mode === 'back' ? s.spin * 0.3 : s.spin || 0, (s.hot || 0) / IGNA.hotT);
+        if (s.mode === 'rest' && !(s.hot > 0) && Math.floor(t * 3) % 3 === 0) box(c, snap(x) - 2, snap(y - s.r) - 14, 4, 6, '#ffd34a');   // tretbar: kurzes Funkeln
+        break;
+      case 'fireball': {    // Feuerball Ignareths: im Bogen, Warnkreis am Einschlag
+        if (s.tx !== undefined) {
+          const mc = Math.floor(t * 10) % 2 ? '#ffd0a0' : '#ff7a2a';
+          outlineRing(c, s.tx, G, IGNA.lobR, mc, null, !!(Math.floor(t * 10) % 2));
+        }
+        glow(c, L().fireGlow, x, y, 90, 90, 0.9);
+        c.save(); c.globalCompositeOperation = 'lighter';
+        H.flame(c, x - (s.vx || 0) * 0.02, y - (s.vy || 0) * 0.02, 11, 30, -(s.vx || 0) * 0.02, 'rgba(255,140,40,0.7)');
+        c.restore();
+        pixEllipse(c, x, y, 13, 13, '#a01a0a');
+        pixEllipse(c, x, y, 10, 10, '#ff7a2a');
+        pixEllipse(c, x - 2, y - 2, 5, 5, '#ffe080');
+        break;
+      }
       case 'sickle': {      // Blutsichel des Götzen: Mondsichel aus Blut, Wölbung in Flugrichtung, mit Schweif
         const dir = s.vx < 0 ? -1 : 1;
         glow(c, L().redAura, x, y, 110, 60, 0.9);
@@ -2123,16 +2278,17 @@ function makeBossArt(H) {
         c.restore();
         break;
       }
-      case 'wyrmbreath': {  // Feueratem Ignareths: ein Flammenstrom vor ihrem Kopf, quer über den Boden
-        if (warnOnly) break;
-        const len = h.sweep ? h.len * clamp(0.35 + h.t / (h.dur * 0.5), 0, 1) : h.len;
-        const x0 = h.dir > 0 ? h.x : h.x - len;
-        c.save(); c.globalCompositeOperation = 'lighter';
-        glow(c, L().fireGlow, h.x + h.dir * len / 2, G - 110, len * 1.2, 280, 0.9);
-        for (let i = 0; i < Math.round(len / 22); i++) {
-          const fx = x0 + 11 + i * 22, q = h.dir > 0 ? (fx - x0) / len : 1 - (fx - x0) / len;
-          H.flame(c, fx, G, 14 + q * 6, 90 + q * 120 + Math.sin(t * 16 + i) * 18, Math.sin(t * 12 + i) * 6, i % 2 ? 'rgba(255,140,40,0.7)' : 'rgba(255,210,90,0.55)');
+      case 'firesweep': {   // Flammenwalze Ignareths: eine Feuerwand am Boden, dahinter glimmt eine kurze Spur
+        if (warnOnly || h.delay > 0) break;
+        const fade = h.stop === undefined ? 1 : clamp(1 - h.stop / 0.45, 0, 1);
+        const W = IGNA.sweepW, Hh = IGNA.sweepH;
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= fade;
+        glow(c, L().fireGlow, h.x, G - Hh / 2, 180, 130, 0.9);
+        for (let i = 0; i < 5; i++) {
+          const fx = h.x - W / 2 + 7 + i * (W - 14) / 4, mid = 1 - Math.abs(i - 2) / 3;
+          H.flame(c, fx, G, 12 + mid * 6, Hh * (0.7 + mid * 0.5) + Math.sin(t * 18 + i * 1.3) * 10, h.dir * 6 + Math.sin(t * 12 + i) * 4, i % 2 ? 'rgba(255,140,40,0.75)' : 'rgba(255,210,90,0.6)');
         }
+        if (h.stop === undefined) for (let i = 1; i < 6; i++) H.flame(c, h.x - h.dir * (W / 2 + i * 22), G, 8, 22 - i * 3 + Math.sin(t * 14 + i) * 4, 0, `rgba(255,120,40,${0.55 - i * 0.08})`);
         c.restore();
         break;
       }
@@ -2216,6 +2372,17 @@ function makeBossArt(H) {
         pixEllipse(c, h.x, G + 2, 50 + q * 30, 4 + q * 14, '#0a0604');
         pixEllipse(c, h.x, G + 2, 48 + q * 30, 3 + q * 13, '#8a6a40');
         pixEllipse(c, h.x - 10, G - q * 6, 30 + q * 16, 2 + q * 6, '#c8a070');
+        break;
+      }
+      case 'boulderfall': { // Felsbrocken von der Höhlendecke: Schatten und Warnkreis, dann stürzt er herab
+        if (h.t < 0) break;
+        const q = clamp(h.t / RUBBLE.warn, 0, 1);
+        c.save(); c.globalAlpha = 0.25 + 0.45 * q;
+        pixEllipse(c, h.x, G + 2, 12 + 20 * q, 5, '#000000');
+        c.restore();
+        if (q > 0.1) outlineRing(c, h.x, G, IGNA.rockR + 8, '#ffb35a', q, !!blink);
+        if (warnOnly) break;
+        if (q > 0.55) igRock(c, h.x, mix(-60, G - IGNA.rockR, Math.pow((q - 0.55) / 0.45, 2)), IGNA.rockR, q * 3, 0);
         break;
       }
       case 'rubble': {
