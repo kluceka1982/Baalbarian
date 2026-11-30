@@ -744,9 +744,10 @@ function updateBossHazard(g, h, dt) {
           const e = r.x - h.dir * r.r;
           if ((h.x - e) * h.dir < 0 && (x1 - e) * h.dir >= 0 && (!block || (e - edge) * h.dir < 0)) { block = r; edge = e; }
         }
-        if (block) {           // ein liegender Brocken hält sie auf (Phase 2: er glüht davon)
+        if (block) {           // ein liegender Brocken hält sie auf – Phase 1: er zerspringt dabei, Phase 2: er glüht davon
           h.x = edge; h.stop = 0;
           if (h.heat) ignaHeat(g, block);
+          else { shotBreak(g, block); dust(g, block.x, 6); Sfx.kickHit(); }
           fxBurst(g, h.x, GROUND_Y - 30, { n: 24, jx: 8, jy: 20, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2 + h.dir * 0.6, spread: 1.4, speed: [100, 260], life: [0.3, 0.6], size: [1.5, 3.5], grav: -80, add: true, ground: false });
         } else h.x = x1;
       } else h.stop += dt;
