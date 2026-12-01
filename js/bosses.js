@@ -16,7 +16,8 @@
      forest – Spinnenkönigin: hängt hoch oben, nur Sprunghiebe treffen; am Boden gepanzert, bis sie nach dem Sprung feststeckt
      swamp  – Moorhydra: Köpfe, die danebenbeißen, stecken fest (nur dann verwundbar)
      cave   – Vharog: Knochenschild vorn, Rückentreffer reizen ihn zum Rückhieb, Ansturm in die Wand betäubt ihn, Kreischen stößt weg
-     graveyard – Azhul: zäher Leib; Sargdeckel zutreten → wehrlose Seele, danach spröder Leib
+     graveyard – Azhul: unverwundbarer Leib, solange ein Sarg offen steht; alle drei Deckel zugleich zutreten → wehrlose Seele,
+              nur sie nimmt Schaden; sind zwei zu, springt er auf einen und reißt ihn auf
      blight – Rattenkönig: abgeschlagene Ratten heilen ihn – Erdspalter, Wirbel und Tritte zerquetschen sie
      shore  – Draugmar: zäh, bis der Ankerschwung (ducken/rollen) sich im Wrack verhakt
      field  – Valdrek: im Sattel zäh, nur ein perfekter Block wirft ihn ab; zu Fuß stärkt ihn das Banner (Tritt)
@@ -41,7 +42,8 @@
      init(b, g)          Startwerte
      update(b, g, dt)    Kampf (nur im Modus 'fight' und solange der Barbar lebt)
      idle(b, g, dt)      Auftritt, Phasenwechsel, Barbar tot
-     parts(b)            Trefferzonen: { x, y, w, h, mul?, clang?, hit?(g, kind, dmg, dir), smash?(g) }
+     parts(b)            Trefferzonen: { x, y, w, h, mul?, clang?, hit?(g, kind, dmg, dir), smash?(g), only? }
+                         (only: 'kick' = die Zone gibt es nur für den Tritt; Hiebe und Wirbel gehen an ihr vorbei)
      target(b)           Ziel eines zurückgetretenen Geschosses (oder null)
      phase(b, g)         beim Phasenwechsel
      bbox(b)             Bereich, den die Zeichnung belegt (zum Backen)
@@ -387,6 +389,7 @@ function bossStrike(g, p, a, box) {
   const b = g.boss;
   if (!b || a.hit.has(b)) return null;
   for (const part of b.parts()) {
+    if (part.only && part.only !== a.type) continue;   // Azhuls Sargdeckel: nur der Tritt
     if (!aabb(box, part)) continue;
     a.hit.add(b);
     // Pulshieb (Baals Traum): auch gegen Bosse, aber schwächer
@@ -408,6 +411,7 @@ function bossWhirl(g, p, dmg = p.whirlDmg) {
   if (!b) return false;
   const rad = p.whirlRadius, cy = p.y - 40;
   for (const part of b.parts()) {
+    if (part.only) continue;
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x, dy = clamp(cy, part.y, part.y + part.h) - cy;
     if (Math.abs(dx) > rad || Math.abs(dy) > rad) continue;
     const hit = bossPartHit(g, b, part, dmg * (pulseNow(g) ? DREAM.pulseBoss : 1), 'whirl', dx >= 0 ? 1 : -1) === 'hit';
@@ -428,9 +432,8 @@ function bossSmash(g, p, rad) {
     if (part.y + part.h < GROUND_Y - 40) continue;
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x;
     if (Math.abs(dx) > rad) continue;
-    // smashMany (Azhuls Särge): der Erdspalter erfasst jede solche Zone in Reichweite, nicht nur die erste
+    // smashMany (Azhuls Särge): der Erdspalter erfasst jede solche Zone in Reichweite und trifft dazu die erste übrige Zone
     if (part.smash && part.smashMany) { part.smash(g); many = true; continue; }
-    if (many) continue;
     if (part.smash) { part.smash(g); return true; }
     const pierce = part.prone && p.smashCfg.dive && Math.abs(dx) <= DIVE.reach;
     const hit = bossPartHit(g, b, part, p.smashDmg * (pierce ? DIVE.impale + p.mx.impale : 1), 'smash', dx >= 0 ? 1 : -1) === 'hit';
@@ -441,7 +444,7 @@ function bossSmash(g, p, rad) {
       Sfx.impale();
       bossBleedOn(g, b, part);
     }
-    return hit;
+    return hit || many;
   }
   return many;
 }
@@ -467,6 +470,7 @@ function bossMirrorHit(g, a) {
   const b = g.boss;
   if (!b) return false;
   for (const part of b.parts()) {
+    if (part.only) continue;
     if (Math.abs(a.x - (part.x + part.w / 2)) > part.w / 2 + 12 || a.y < part.y - 20 || a.y > part.y + part.h + 20) continue;
     bossPartHit(g, b, part, a.dmg * 2, 'slash', Math.sign(a.vx) || 1);
     return true;
@@ -1449,21 +1453,25 @@ const BOSS_DEFS = {
   },
 
   /* ---------------- Höllengemäuer: Baal ---------------- */
-  /* ---------------- Azhul, der Gruftkönig (Krähenfriedhof, v0.7.3) ----------------
-     Bei 75, 50 und 25 % fährt die Seele aus dem Körper und fliegt zu einem leuchtenden Sarg (b.seq).
-     Ein Tritt bzw. ein Erdspalter schließt den Deckel: die Seele prallt ab und liegt wehrlos (×2).
-     Erreicht sie einen offenen Sarg, steigt sie in einen neuen Körper und heilt. */
+  /* ---------------- Azhul, der Gruftkönig (Krähenfriedhof, v0.7.3; Seelenanker seit v0.8.4) ----------------
+     Drei offene Sarkophage halten seine Seele im Leib. Der Leib selbst nimmt nie Schaden – nur die Seele.
+     Ein Tritt, Erdspalter oder Reißwirbel schlägt einen Deckel zu (azhulShut); nach AZHUL.lid springt er wieder auf.
+     Sind alle drei zugleich zu, reißt der Anker (b.seq: tear → down → rise): die Seele liegt wehrlos (AZHUL.downMul, cap),
+     dann steigt er aus dem nächsten Sarg in einen neuen Leib. Sind zwei Deckel zu, springt er auf einen davon
+     und reißt ihn auf (b.lidTgt). Erwacht drückt eine Geisterhand einen Deckel von innen auf (cf.push). */
   graveyard: {
     hp: 720, home: 3, phases: [0.5], wake: [0.6],
     blood: ['#8affd8', '#4a8a7a', '#2a3a38'],
     init(b) {
       b.x = Arena.r - 220; b.facing = -1; b.vx = 0; b.y = 0;
       b.act = 'walk'; b.at = 1.0; b.n = 0; b.cN = 0;
-      b.soulN = 0; b.seq = null; b.bellT = AZHUL.bell;
-      b.coffins = AZHUL.coffins.map((dx) => ({ x: (Arena.l + Arena.r) / 2 + dx, open: true, glow: false, shut: 0 }));
+      b.seq = null; b.bellT = AZHUL.bell; b.handT = AZHUL.hands[0];
+      b.lidLeapT = AZHUL.lidLeapCd / 2; b.lidTgt = null; b.pushDone = false;
+      // age = so lange schon zu, push = Rest der Warnung, bevor die Geisterhand ihn aufdrückt (erwacht)
+      b.coffins = AZHUL.coffins.map((dx) => ({ x: (Arena.l + Arena.r) / 2 + dx, open: true, glow: false, shut: 0, age: 0, push: 0 }));
     },
     phase(b, g) {
-      if (!b.seq) { b.act = 'walk'; b.at = b.cd(0.6); }
+      if (!b.seq) { b.act = 'walk'; b.at = b.cd(0.6); b.y = 0; b.lidTgt = null; }
       azhulBell(g, b);
     },
     bbox: (b) => ({ x: Math.min(b.x, ...b.coffins.map((c) => c.x)) - 170, y: GROUND_Y - 330, w: Math.max(b.x, ...b.coffins.map((c) => c.x)) - Math.min(b.x, ...b.coffins.map((c) => c.x)) + 340, h: 340 }),
@@ -1471,22 +1479,34 @@ const BOSS_DEFS = {
     parts(b) {
       const out = [];
       const s = b.seq;
-      // Särge: nur während des Seelenflugs (ein Tritt, Erdspalter oder Reißwirbel schließt den Deckel)
-      if (s && s.stage === 'fly') {
+      // Särge: offene Deckel (und solche, die eine Geisterhand gerade aufdrückt) schlägt ein Tritt, Erdspalter oder
+      // Reißwirbel zu. Sie stehen vor dem Leib: ein Tritt, der beides erreicht, gilt dem Deckel. Hiebe gehen vorbei (only).
+      if (!s) {
         for (const cf of b.coffins) {
-          out.push({ key: cf, x: cf.x - AZHUL.coffinW / 2, y: GROUND_Y - AZHUL.coffinH, w: AZHUL.coffinW, h: AZHUL.coffinH,
-            hit: (g, kind) => (kind === 'kick' && azhulShut(g, b, cf) ? 'hit' : null),
+          if (!cf.open && !(cf.push > 0)) continue;
+          out.push({ key: cf, only: 'kick', x: cf.x - AZHUL.coffinW / 2, y: GROUND_Y - AZHUL.coffinH, w: AZHUL.coffinW, h: AZHUL.coffinH,
+            hit: (g) => (azhulShut(g, b, cf) ? 'hit' : null),
             smash: (g) => azhulShut(g, b, cf), smashMany: true,
             wall: () => cf.open,
             drill: (g) => azhulShut(g, b, cf) });
         }
       }
-      if (s && s.stage === 'down') out.push({ key: 'soul', x: s.x - 34, y: GROUND_Y - 40, w: 68, h: 40, mul: AZHUL.downMul, noBleed: true });   // die Seele hat keinen Leib, der bluten könnte
-      // der geliehene Leib ist totes, zähes Fleisch – spröde nur, wenn die Seele eingesperrt war
+      // die Seele hat keinen Leib, der bluten könnte; die Zone folgt dem liegenden Sprite (gespiegelt rechts der Mitte)
+      if (s && s.stage === 'down') {
+        const soul = { key: 'soul', x: s.x - (s.x > (Arena.l + Arena.r) / 2 ? 40 : 36), y: GROUND_Y - AZHUL.soulH, w: AZHUL.soulW, h: AZHUL.soulH,
+          mul: AZHUL.downMul, noBleed: true };
+        soul.hit = (g, kind, dmg) => azhulSoulHit(g, b, soul, dmg, kind);
+        out.push(soul);
+      }
+      // der geliehene Leib ist totes Fleisch: er nimmt nie Schaden, auch der neue nach dem Aufstieg nicht
+      // (azhulFlesh; kein clang, damit der Reißwirbel weiter hindurchgeht) – verwundbar ist nur die ausgesperrte Seele
       if (!s || s.stage === 'rise') {
-        const brittle = b.brittle > 0;
-        out.push({ key: 'body', x: b.x - AZHUL.w / 2, y: GROUND_Y - AZHUL.h + (b.y || 0), w: AZHUL.w, h: AZHUL.h,
-          mul: brittle ? AZHUL.brittleMul : AZHUL.bodyMul, tough: brittle ? null : 'fx.graveFlesh' });
+        const box = azhulBox(b);
+        if (box) {
+          const body = { key: 'body', ...box };
+          body.hit = (g, kind) => azhulFlesh(g, b, body, kind);
+          out.push(body);
+        }
       }
       return out;
     },
@@ -1496,35 +1516,47 @@ const BOSS_DEFS = {
     },
     update(b, g, dt) {
       const p = g.player, p2 = b.phase > 0;
-      // erwacht: ein zugetretener Deckel springt nach AZHUL.shut wieder auf – im Flug noch einmal treten
-      if (b.awake) for (const cf of b.coffins) if (!cf.open && (cf.shut -= dt) <= 0) { cf.open = true; Sfx.burrow(); }
       if (b.seq) { azhulSeq(g, b, dt); return; }
-      b.brittle = Math.max(0, (b.brittle || 0) - dt);
-      // Seelenflug bei 75, 50, 25 %
-      if (b.soulN < AZHUL.soulAt.length && b.hp <= b.maxHp * AZHUL.soulAt[b.soulN]) { azhulSoulStart(g, b); return; }
+      // alle drei Deckel zugleich zu: der Anker reißt – auch mitten im Sprung, und bevor ein Deckel wieder aufspringt
+      if (b.coffins.every((cf) => !cf.open)) { azhulTear(g, b); return; }
+      azhulLids(g, b, dt);
+      azhulHands(g, b, dt);
+      b.lidLeapT -= dt;
       // Phase 2: die Totenglocke ruft Grabhunde nach
       if (p2 && (b.bellT -= dt) <= 0) azhulBell(g, b);
       b.at -= dt;
-      const dx = p.x - b.x, dist = Math.abs(dx);
+      const dx = p.x - b.x, dist = Math.abs(dx), tellY = GROUND_Y - AZHUL.top - 24;
       switch (b.act) {
-        case 'walk':
+        case 'walk': {
+          // Deckelsprung: sind zwei Deckel zu, springt er auf den, der dem Barbaren ferner liegt, und reißt ihn auf
+          const shut = b.coffins.filter((cf) => !cf.open);
+          if (shut.length === 2 && b.lidLeapT <= 0) {
+            b.lidTgt = Math.abs(shut[0].x - p.x) >= Math.abs(shut[1].x - p.x) ? shut[0] : shut[1];
+            b.lidLeapT = AZHUL.lidLeapCd;
+            b.vx = 0; b.leapX = b.lidTgt.x; b.facing = b.leapX >= b.x ? 1 : -1;
+            b.act = 'leapWind'; b.at = b.cd(0.55); Sfx.enemyWindup(true);
+            break;
+          }
           b.facing = dx >= 0 ? 1 : -1;
-          b.vx = dist > 120 ? b.facing * AZHUL.speed * (p2 ? 1.2 : 1) : 0;
+          b.vx = dist > AZHUL.stop ? b.facing * AZHUL.speed * (p2 ? 1.2 : 1) : 0;
           b.walkT = (b.walkT || 0) + dt;
           if (b.at > 0) break;
           b.vx = 0; b.n++;
-          if (dist < 190) {
+          if (dist < AZHUL.near) {
+            // Nahkampf: Kombo, Kombo, Händereihe – in Phase 2 Fegehieb, Händereihe, Kombo
             if (p2 && b.n % 3 === 0) { b.act = 'scytheWind'; b.at = b.cd(0.75); Sfx.enemyWindup(true); }
+            else if (b.n % 3 === (p2 ? 1 : 0)) { b.act = 'thrustWind'; b.at = b.cd(0.6); Sfx.enemyWindup(false); }
             else { b.act = 'comboWind'; b.cN = 0; b.at = b.cd(0.5); Sfx.enemyWindup(false); }
           } else if (b.n % 2) { b.act = 'thrustWind'; b.at = b.cd(0.6); Sfx.enemyWindup(false); }
           else { b.act = 'leapWind'; b.at = b.cd(0.55); b.leapX = clamp(p.x, Arena.l + 60, Arena.r - 60); Sfx.enemyWindup(true); }
           break;
+        }
         case 'comboWind': {
           const red = b.cN === 2;
-          b.tell = { x: b.x, y: GROUND_Y - AZHUL.h - 30, red };
+          b.tell = { x: b.x, y: tellY, red };
           if (b.at > 0) break;
           b.act = 'combo'; b.at = 0.16; b.hitDone = false;
-          b.vx = b.facing * 160;
+          b.vx = b.facing * AZHUL.lunge;
           Sfx.sweep();
           break;
         }
@@ -1540,21 +1572,24 @@ const BOSS_DEFS = {
           if (b.at > 0) break;
           b.cN++;
           if (b.act !== 'combo') break;           // pariert: taumelt
-          if (b.cN < 3) { b.act = 'comboWind'; b.at = b.cd(b.cN === 2 ? 0.55 : 0.32); Sfx.enemyWindup(b.cN === 2); }
-          else { b.act = 'recover'; b.at = b.cd(0.9); }
+          // der nächste Hieb dreht mit: hinter ihn rollen rettet nur vor einem
+          if (b.cN < 3) { b.facing = p.x >= b.x ? 1 : -1; b.act = 'comboWind'; b.at = b.cd(b.cN === 2 ? 0.55 : 0.32); Sfx.enemyWindup(b.cN === 2); }
+          else { b.act = 'recover'; b.at = b.cd(AZHUL.rest); }
           break;
         }
         case 'thrustWind':
-          b.tell = { x: b.x, y: GROUND_Y - AZHUL.h - 30, red: false };
+          b.tell = { x: b.x, y: tellY, red: false };
           if (b.at > 0) break;
-          // Grabesstoß: Geisterhände brechen unter dem Barbaren hervor (Phase 2: zwei)
-          g.hazards.push({ kind: 'ghosthand', x: clamp(p.x, Arena.l + 30, Arena.r - 30), t: 0, warn: AZHUL.handWarn, dmg: Math.round(12 * b.N.dmg), hold: AZHUL.hold });
-          if (p2) g.hazards.push({ kind: 'ghosthand', x: clamp(p.x + (p.vx >= 0 ? 1 : -1) * 110, Arena.l + 30, Arena.r - 30), t: -0.3, warn: AZHUL.handWarn, dmg: Math.round(12 * b.N.dmg), hold: AZHUL.hold });
+          // Grabesstoß: eine Reihe von drei Geisterhänden – unter dem Barbaren, dann links und rechts davon
+          azhulHand(g, b, p.x);
+          azhulHand(g, b, p.x - AZHUL.rowDx, AZHUL.rowGap);
+          azhulHand(g, b, p.x + AZHUL.rowDx, AZHUL.rowGap);
+          b.handT = Math.max(b.handT, AZHUL.handWarn);      // die Totenhände warten, bis die Reihe durch ist
           Sfx.burrow();
-          b.act = 'recover'; b.at = b.cd(0.8);
+          b.act = 'recover'; b.at = b.cd(AZHUL.restCast);
           break;
         case 'leapWind':
-          b.tell = { x: b.x, y: GROUND_Y - AZHUL.h - 30, red: true };
+          b.tell = { x: b.x, y: tellY, red: true };
           if (b.at > 0) break;
           b.act = 'leap'; b.at = AZHUL.leapT; b.leapFrom = b.x;
           Sfx.dodge();
@@ -1563,19 +1598,21 @@ const BOSS_DEFS = {
           const q = clamp(1 - b.at / AZHUL.leapT, 0, 1);
           b.x = lerp(b.leapFrom, b.leapX, q);
           b.y = -Math.sin(q * Math.PI) * 170;
-          b.facing = b.leapX >= b.leapFrom ? 1 : -1;
+          if (b.leapX !== b.leapFrom) b.facing = b.leapX > b.leapFrom ? 1 : -1;
           if (b.at > 0) break;
           b.y = 0;
-          // Landung: wer darunter steht, wird getroffen (rollen oder weglaufen)
+          // Landung: wer im Ring steht, wird getroffen (rollen oder weglaufen)
           if (!p.dead && Math.abs(p.x - b.x) < AZHUL.landR + p.w / 2 && playerLow(p, 80)) bossHurt(g, b, 22, b.x, { unblockable: true });
-          fxBurst(g, b.x, GROUND_Y, { n: 24, jx: 40, colors: ['#3a3e44', '#5a5e64', '#8affd8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], size: [1.5, 3.5], grav: 800 });
+          fxBurst(g, b.x, GROUND_Y, { n: 24, jx: AZHUL.landR * 0.6, colors: ['#3a3e44', '#5a5e64', '#8affd8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], size: [1.5, 3.5], grav: 800 });
           addShake(g, 9);
           Sfx.stomp();
-          b.act = 'recover'; b.at = b.cd(0.9);
+          // Deckelsprung: er reißt den Deckel unter sich auf
+          if (b.lidTgt) { if (!b.lidTgt.open) azhulOpen(g, b, b.lidTgt, true); b.lidTgt = null; }
+          b.act = 'recover'; b.at = b.cd(AZHUL.rest);
           break;
         }
         case 'scytheWind':
-          b.tell = { x: b.x, y: GROUND_Y - AZHUL.h - 30, red: true };
+          b.tell = { x: b.x, y: tellY, red: true };
           if (b.at > 0) break;
           b.act = 'scythe'; b.at = 0.22; b.hitDone = false;
           Sfx.sweep();
@@ -1585,14 +1622,14 @@ const BOSS_DEFS = {
           const r = AZHUL.scytheR, box = { x: b.facing > 0 ? b.x - 40 : b.x - r, y: GROUND_Y - 34, w: r + 40, h: 34 };
           if (!b.hitDone && aabb(box, p.hurtbox())) { b.hitDone = true; bossHurt(g, b, 20, b.x, { unblockable: true }); }
           if (b.at > 0) break;
-          b.act = 'recover'; b.at = b.cd(0.8);
+          b.act = 'recover'; b.at = b.cd(AZHUL.rest);
           break;
         }
         case 'recover':
           b.vx = 0;
           if (b.at > 0) break;
           b.seqStun = false;
-          b.act = 'walk'; b.at = b.cd(rand(0.5, 0.9));
+          b.act = 'walk'; b.at = b.cd(rand(AZHUL.pace[0], AZHUL.pace[1]));
           break;
         default: b.act = 'walk'; b.at = 0.5;
       }
@@ -2096,21 +2133,91 @@ function bossHeal(g, b, frac, x, y) {
 }
 
 /* ---------------- Azhul, der Gruftkönig ----------------
-   coffins = Abstand der drei Sarkophage zur Arenamitte, soulAt = Lebensanteile des Seelenflugs, fly/fly2 = Flugzeit (s)
-   in Phase 1/2 (mindestens so lang, dass der Barbar den Sarg erreichen kann), downT/downMul = wehrlose Seele,
-   riseT = so lange steigt er aus dem Sarg, heal = Heilung beim neuen Körper, handWarn/hold = Grabesstoß,
-   landR = Radius der Sprunglandung, scytheR = Reichweite des Sensenhiebs, bell = Totenglocke ruft nach (s),
-   shut = so lange bleibt ein Deckel zu, wenn Azhul erwacht ist (s; kürzer als jeder Flug: erst kurz vor der Ankunft treten),
-   bodyMul = Schaden am geliehenen Leib (totes Fleisch), brittleT/brittleMul = nach einer eingesperrten Seele ist der neue
-   Leib so lange spröde und nimmt vollen Schaden */
+   Trefferzonen und Reichweiten sind am Sprite ausgemessen (assets/sprites/azhul.png, Bildpixel × 2 = Einheiten, x in
+   Blickrichtung). Der Leichnam steht vornübergebeugt und lehnt sich je nach Haltung weit vor oder zurück, deshalb hat
+   jedes Bild seine eigene Zone. Wer das Sprite ändert, misst neu.
+   box = Leib-Zone je Haltung (b.act; stand = Gehen und alles Übrige): [hinten, vorn, Höhe, Unterkante]. Sie reicht vom
+   Rücken unter dem Umhang bis vor den Schädel und bis zum Kronenreif; Kronenzacken, Umhangfetzen und ausgestreckte Arme
+   zählen nicht. Unterkante > 0: angezogene Beine im Sprung.
+   riseSink = so tief steckt er beim Aufstieg im Sarg (wie die Zeichnung), top = Oberkante der Krone (Anker für
+   Ausrufezeichen und Fließtexte), soulW/soulH = liegende Seele,
+   comboR = Reichweite der Klauenkombo (Klaue bei +134), scytheR = des Fegehiebs (Arme bis +164), near = ab diesem Abstand
+   holt er zum Nahkampf aus, stop = so nah rückt er heran, landR = Radius der Sprunglandung (Ring am Boden),
+   coffins = Abstand der drei Sarkophage zur Arenamitte, lid = so lange bleibt ein zugetretener Deckel zu (s, Phase 1/2),
+   rattle = so lange rüttelt er vorher, lidLeapCd = Pause zwischen zwei Deckelsprüngen (s),
+   pushAt/pushWarn = erwacht: ist ein Deckel so lange zu, drückt eine Geisterhand ihn nach der Warnung auf (einmal je Anlauf;
+   ein zweiter Tritt schlägt ihn wieder zu), tearT = die Seele reißt los, downT/downMul = wehrlose Seele,
+   cap = je Aussperren höchstens dieser Anteil seines Lebens an der Seele (danach entkommt sie sofort),
+   lunge = Vorstoß je Kombohieb, rest/restCast = Pause nach einem Angriff bzw. nach dem Grabesstoß (s),
+   pace = Gehzeit zwischen zwei Angriffen (s), riseT = so lange steigt er aus dem Sarg,
+   handWarn/hold/handDmg = Geisterhand, hands = Takt der Totenhände (s, Phase 1/2), rowDx/rowGap = Abstand und
+   Versatz der Händereihe beim Grabesstoß, bell = Totenglocke ruft nach (s),
+   der Leib selbst nimmt nie Schaden (azhulFlesh) – verwundbar ist nur die ausgesperrte Seele */
 const AZHUL = {
-  w: 84, h: 200, speed: 80, coffins: [-330, 0, 330], coffinW: 82, coffinH: 96,
-  soulAt: [0.75, 0.5, 0.25], fly: 2.0, fly2: 1.4, downT: 3, downMul: 2.5, riseT: 0.9, heal: 0.1,
-  handWarn: 1.0, hold: 0.5, leapT: 0.7, landR: 100, scytheR: 270, bell: 15, shut: 1.0, comboR: 185,
-  bodyMul: 0.45, brittleT: 5, brittleMul: 1,
+  box: {
+    stand: [-46, 54, 228, 0], comboWind: [-56, 40, 228, 0], combo: [-38, 68, 212, 0], thrustWind: [-46, 58, 186, 0],
+    leapWind: [-56, 50, 188, 0], leap: [-46, 46, 186, 42], scytheWind: [-66, 30, 220, 0], scythe: [-44, 74, 194, 0],
+    recover: [-50, 36, 216, 0],
+  },
+  riseSink: 260, top: 256, soulW: 76, soulH: 32,
+  speed: 110, comboR: 140, scytheR: 170, near: 160, stop: 100, lunge: 240, leapT: 0.7, landR: 80,
+  rest: 0.6, restCast: 0.4, pace: [0.3, 0.6],
+  coffins: [-330, 0, 330], coffinW: 82, coffinH: 96,
+  lid: [7, 5.5], rattle: 1.5, lidLeapCd: 9, pushAt: 2.2, pushWarn: 1.8,
+  tearT: 0.55, downT: 3, downMul: 1.75, cap: 0.25, riseT: 0.9,
+  handWarn: 1.0, hold: 0.5, handDmg: 12, hands: [3.2, 2.4], rowDx: 110, rowGap: 0.25, bell: 15,
 };
 
-// Heilung des Bosses (Seele im offenen Sarg, Ratten): höchstens bis zur letzten Phasengrenze bzw. bis cap
+// Eine Geisterhand bricht bei x aus dem Boden (delay = so viel später beginnt ihr Warnkreis)
+function azhulHand(g, b, x, delay = 0) {
+  g.hazards.push({ kind: 'ghosthand', x: clamp(x, Arena.l + 30, Arena.r - 30), t: -delay, warn: AZHUL.handWarn, dmg: Math.round(AZHUL.handDmg * b.N.dmg), hold: AZHUL.hold });
+}
+
+// Totenhände: unabhängig von seinem Angriff greift im Takt AZHUL.hands eine Hand unter dem Barbaren hervor
+// (Phase 2: dazu eine zweite in Laufrichtung) – auch, während die Seele wehrlos liegt
+function azhulHands(g, b, dt) {
+  if ((b.handT -= dt) > 0) return;
+  const p = g.player, p2 = b.phase > 0;
+  b.handT = AZHUL.hands[p2 ? 1 : 0];
+  azhulHand(g, b, p.x);
+  if (p2) azhulHand(g, b, p.x + (p.vx >= 0 ? 1 : -1) * AZHUL.rowDx, 0.3);
+  Sfx.burrow();
+}
+
+// Hieb, Tritt, Wirbel oder Erdspalter auf den verankerten Leib: totes Fleisch spürt nichts. Kein Schaden, keine Wut –
+// nur ein dumpfer Schlag und (nicht zu oft) der Hinweis auf die Särge. Eine Blutung erlischt.
+function azhulFlesh(g, b, part, kind) {
+  if (kind === 'bleed' || b.dead || b.mode !== 'fight') return null;
+  const x = clamp(g.player.x, part.x, part.x + part.w), y = part.y + part.h * 0.45;
+  fxBurst(g, x, y, { n: 6, colors: ['#5e6352', '#8e917c', '#2a3a38'], spread: Math.PI * 2, speed: [30, 110], life: [0.2, 0.4], size: [1, 2.2], grav: 500 });
+  Sfx.block();
+  g.hitstop = Math.max(g.hitstop, 0.03);
+  if (b.clangT <= 0) {
+    b.clangT = 1.2;
+    fxText(g, b.x, GROUND_Y + (b.y || 0) - AZHUL.top - 14, tr('fx.anchored'), '#8affd8', 14, 1.0);   // über der Krone
+  }
+  return 'clang';
+}
+
+// Treffer auf die wehrlose Seele: zählt zum Deckel des Fensters (AZHUL.cap), danach entkommt sie
+function azhulSoulHit(g, b, part, dmg, kind) {
+  const before = b.hp;
+  if (!bossDamage(g, b, dmg * AZHUL.downMul, part.x + part.w / 2, part.y + part.h / 2, kind)) return null;
+  if (b.seq) b.seq.dmg = (b.seq.dmg || 0) + Math.max(0, before - b.hp);
+  return 'hit';
+}
+
+// Leib-Zone passend zur Haltung; beim Aufstieg aus dem Sarg nur der Teil, der schon herausragt (null = noch nichts)
+function azhulBox(b) {
+  const s = b.seq;
+  const [x0, x1, h0, lift] = AZHUL.box[b.seqStun ? 'recover' : b.act] || AZHUL.box.stand;
+  let h = h0;
+  if (s && s.stage === 'rise') h -= clamp(s.t / AZHUL.riseT, 0, 1) * AZHUL.riseSink;
+  if (h < 12) return null;
+  return { x: b.facing > 0 ? b.x + x0 : b.x - x1, y: GROUND_Y + (b.y || 0) - lift - h, w: x1 - x0, h };
+}
+
+// Heilung des Bosses (Ratten): höchstens bis zur letzten Phasengrenze bzw. bis cap
 function bossMend(g, b, frac, x, y, key, cap = b.phase > 0 ? b.phaseHp[b.phase - 1] : b.maxHp) {
   const n = Math.round(Math.min(cap - b.hp, b.maxHp * frac));
   if (n <= 0) return 0;
@@ -2119,10 +2226,11 @@ function bossMend(g, b, frac, x, y, key, cap = b.phase > 0 ? b.phaseHp[b.phase -
   return n;
 }
 
-// Deckel zutreten (Tritt, Erdspalter, Reißwirbel)
+// Deckel zutreten (Tritt, Erdspalter, Reißwirbel) – auch einen, den die Geisterhand gerade aufdrückt
 function azhulShut(g, b, cf) {
-  if (!cf.open) return false;
-  cf.open = false; cf.shut = AZHUL.shut;
+  if (!cf.open && !(cf.push > 0)) return false;
+  cf.open = false; cf.push = 0; cf.glow = false; cf.age = 0;
+  cf.shut = AZHUL.lid[b.phase > 0 ? 1 : 0];
   fxBurst(g, cf.x, GROUND_Y - AZHUL.coffinH, { n: 16, jx: 26, colors: ['#3a3e44', '#6a6e74', '#8affd8'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 200], life: [0.3, 0.6], grav: 700 });
   fxText(g, cf.x, GROUND_Y - AZHUL.coffinH - 30, tr('fx.lidShut'), '#c8e8e0', 14, 0.9);
   addShake(g, 4);
@@ -2130,81 +2238,87 @@ function azhulShut(g, b, cf) {
   return true;
 }
 
-// Die Seele fährt aus: der Körper bricht zusammen, ein Sarg leuchtet (Phase 2: zwei, einer ist eine Finte)
-function azhulSoulStart(g, b) {
-  const p = g.player, p2 = b.phase > 0;
-  b.soulN++;
-  b.vx = 0; b.tell = null; b.act = 'walk';
-  for (const cf of b.coffins) { cf.open = true; cf.glow = false; }
-  const idx = [0, 1, 2], tgt = idx[(Math.random() * 3) | 0];
-  const others = idx.filter((i) => i !== tgt);
-  const fake = p2 ? others[(Math.random() * 2) | 0] : -1;
-  b.coffins[tgt].glow = true;
-  if (fake >= 0) b.coffins[fake].glow = true;
-  const far = Math.max(...[tgt, fake].filter((i) => i >= 0).map((i) => Math.abs(b.coffins[i].x - p.x)));
-  const dur = Math.max(p2 ? AZHUL.fly2 : AZHUL.fly, far / 230 + 0.45);
-  b.seq = { stage: 'fall', t: 0.55, tgt, fake, dur, x: b.x, y: GROUND_Y - 110, fx0: b.x, fy0: GROUND_Y - 110 };
-  fxText(g, b.x, GROUND_Y - AZHUL.h - 40, tr('fx.soulFlees'), '#8affd8', 16, 1.2);
-  Sfx.bossPhase();
+// Ein Deckel springt wieder auf (Zeit um, Geisterhand) oder wird aufgerissen (Deckelsprung: torn)
+function azhulOpen(g, b, cf, torn) {
+  cf.open = true; cf.push = 0; cf.glow = false; cf.shut = 0; cf.age = 0;
+  fxBurst(g, cf.x, GROUND_Y - AZHUL.coffinH, { n: torn ? 14 : 8, jx: 26, colors: ['#3a3e44', '#6a6e74', '#8affd8'], angle: -Math.PI / 2, spread: 1.4, speed: [40, 160], life: [0.3, 0.5], grav: 700 });
+  if (torn) fxText(g, cf.x, GROUND_Y - AZHUL.coffinH - 30, tr('fx.lidTorn'), '#ff8a6a', 14, 0.9);
+  Sfx.burrow();
+}
+
+// Deckel-Zeitgeber: jeder zugetretene Deckel springt nach AZHUL.lid wieder auf. Erwacht drückt einmal je Anlauf eine
+// Geisterhand den am längsten geschlossenen Deckel vorzeitig auf (cf.push = Warnung, der Sarg leuchtet).
+function azhulLids(g, b, dt) {
+  if (b.coffins.every((cf) => cf.open)) b.pushDone = false;
+  for (const cf of b.coffins) {
+    if (cf.open) continue;
+    if (cf.push > 0) {
+      if ((cf.push -= dt) <= 0) azhulOpen(g, b, cf, false);
+      continue;
+    }
+    cf.age += dt;
+    if ((cf.shut -= dt) <= 0) { azhulOpen(g, b, cf, false); continue; }
+    if (b.awake && !b.pushDone && cf.age >= AZHUL.pushAt && cf.shut > AZHUL.pushWarn) {
+      b.pushDone = true;
+      cf.push = AZHUL.pushWarn; cf.glow = true;
+      Sfx.emerge();
+    }
+  }
+}
+
+// Alle drei Deckel sind zu: der Leib bricht zusammen, die Seele reißt los und stürzt daneben zu Boden
+function azhulTear(g, b) {
+  const mid = (Arena.l + Arena.r) / 2;
+  b.vx = 0; b.y = 0; b.tell = null; b.act = 'walk'; b.lidTgt = null; b.seqStun = false;
+  for (const cf of b.coffins) { cf.glow = false; cf.push = 0; }
+  const x0 = b.x + b.facing * 20, y0 = GROUND_Y - 150;       // aus der aufgerissenen Brust
+  const to = clamp(b.x + (b.x > mid ? -100 : 100), Arena.l + 50, Arena.r - 50);
+  b.seq = { stage: 'tear', t: AZHUL.tearT, x: x0, y: y0, x0, y0, to };
+  fxText(g, b.x, GROUND_Y - AZHUL.top - 30, tr('fx.soulLocked'), '#ffd34a', 17, 1.3);
+  fxBurst(g, x0, y0, { n: 18, colors: ['#8affd8', '#c8fff0', '#4ac0b0'], spread: Math.PI * 2, speed: [60, 220], life: [0.3, 0.7], size: [1, 2.6], grav: -20, add: true, ground: false });
+  Stats.add('soulsLocked');
+  addShake(g, 6);
+  Sfx.shieldBreak();
+  Sfx.howl();
 }
 
 function azhulSeq(g, b, dt) {
   const s = b.seq;
   b.tell = null;
   switch (s.stage) {
-    case 'fall':          // der Körper sackt zusammen
+    case 'tear': {        // der Körper sackt zusammen, die Seele fährt im Bogen aus der Brust und schlägt auf
       s.t -= dt;
-      if (s.t > 0) return;
-      s.stage = 'fly'; s.t = 0;
-      Sfx.howl();
-      return;
-    case 'fly': {         // die Seele fliegt zum Sarg (gestrichelte Linie zeigt den Weg)
-      s.t += dt;
-      const q = clamp(s.t / s.dur, 0, 1), T = b.coffins[s.tgt], top = GROUND_Y - AZHUL.coffinH - 10;
-      if (s.fake >= 0 && q < 0.7) {
-        const F = b.coffins[s.fake], k = (q / 0.7) * 0.85;
-        s.x = lerp(s.fx0, F.x, k); s.y = lerp(s.fy0, top, k) - Math.sin(k * Math.PI) * 60;
-        s.sx = s.x; s.sy = s.y;
-      } else if (s.fake >= 0) {
-        if (b.coffins[s.fake].glow) { b.coffins[s.fake].glow = false; Sfx.dodge(); }   // die Finte: die Seele dreht ab
-        const k = (q - 0.7) / 0.3;
-        s.x = lerp(s.sx, T.x, k); s.y = lerp(s.sy, top, k) - Math.sin(k * Math.PI) * 40;
-      } else {
-        s.x = lerp(s.fx0, T.x, q); s.y = lerp(s.fy0, top, q) - Math.sin(q * Math.PI) * 70;
-      }
+      const q = clamp(1 - s.t / AZHUL.tearT, 0, 1);
+      s.x = lerp(s.x0, s.to, q); s.y = lerp(s.y0, GROUND_Y - 14, q) - Math.sin(q * Math.PI) * 90;
       if (Math.random() < dt * 30) fxBurst(g, s.x, s.y, { n: 1, colors: ['#8affd8', '#c8fff0', '#4ac0b0'], spread: Math.PI * 2, speed: [10, 40], life: [0.3, 0.6], size: [1, 2.4], grav: -20, add: true, ground: false });
-      if (q < 1) return;
-      T.glow = false;
-      if (!T.open) {        // Deckel zu: die Seele prallt ab und liegt wehrlos am Boden
-        s.stage = 'down'; s.t = AZHUL.downT;
-        s.x = clamp(T.x + (T.x > (Arena.l + Arena.r) / 2 ? -60 : 60), Arena.l + 40, Arena.r - 40);
-        fxText(g, T.x, GROUND_Y - AZHUL.coffinH - 40, tr('fx.soulLocked'), '#ffd34a', 17, 1.3);
-        Stats.add('soulsLocked');
-        addShake(g, 6);
-        Sfx.shieldBreak();
-      } else {              // offener Sarg: ein neuer Körper, die Wunden schließen sich
-        s.stage = 'rise'; s.t = AZHUL.riseT; s.x = T.x;
-        // heilt bis zur vorigen Seelenmarke – auch über eine eben erreichte Phasengrenze hinweg (die Phase bleibt)
-        const mark = AZHUL.soulAt[b.soulN - 2];
-        bossMend(g, b, AZHUL.heal, T.x, GROUND_Y - AZHUL.h - 30, 'fx.soulRises', Math.round(b.maxHp * (mark === undefined ? 1 : mark)));
-        Sfx.regen();
-      }
+      if (s.t > 0) return;
+      s.stage = 'down'; s.t = AZHUL.downT; s.x = s.to;
+      b.handT = Math.min(b.handT, 1);     // die Toten schützen sie: nach 1 s greift eine Hand nach dem Barbaren
+      addShake(g, 4);
+      Sfx.stomp();
       return;
     }
-    case 'down':          // wehrlose Seele
+    case 'down': {        // wehrlose Seele – die Totenhände greifen weiter nach dem Barbaren
       s.t -= dt;
-      if (s.t > 0) return;
-      s.stage = 'rise'; s.t = AZHUL.riseT;
-      // der Leib, in den sie gezwungen zurückkehrt, ist spröde
-      b.brittle = AZHUL.brittleT;
-      fxText(g, s.x, GROUND_Y - AZHUL.h - 40, tr('fx.bodyBrittle'), '#ffd34a', 16, 1.4);
+      azhulHands(g, b, dt);
+      const full = (s.dmg || 0) >= b.maxHp * AZHUL.cap;      // Deckel des Fensters erreicht: sie entkommt sofort
+      if (s.t > 0 && !full) return;
+      if (full) fxText(g, s.x, GROUND_Y - 70, tr('fx.soulSlips'), '#8affd8', 16, 1.2);
+      // sie flieht in den nächsten Sarg: alle Deckel springen auf, er steigt in einen neuen Leib
+      const T = b.coffins.reduce((a, cf) => (Math.abs(cf.x - s.x) < Math.abs(a.x - s.x) ? cf : a));
+      for (const cf of b.coffins) { cf.open = true; cf.glow = false; cf.push = 0; cf.shut = 0; cf.age = 0; }
+      s.stage = 'rise'; s.t = AZHUL.riseT; s.x = T.x;
+      b.x = T.x; b.facing = g.player.x >= b.x ? 1 : -1;
+      Sfx.burrow();
       return;
-    case 'rise':          // steigt in einen Körper
+    }
+    case 'rise':          // steigt aus dem Sarg in einen neuen Körper
       b.x = s.x;
       s.t -= dt;
       if (s.t > 0) return;
       b.seq = null;
-      for (const cf of b.coffins) { cf.open = true; cf.glow = false; }
+      b.pushDone = false;
+      b.lidLeapT = Math.max(b.lidLeapT, AZHUL.lidLeapCd / 2);
       b.facing = g.player.x >= b.x ? 1 : -1;
       b.act = 'walk'; b.at = b.cd(0.6);
   }

@@ -2521,8 +2521,12 @@ const Render = (() => {
     c.restore();
   }
 
-  function drawHazards(c, g, t, warnOnly = false) {
+  // Gefahren, die vor dem Boss liegen müssen: Azhuls Geisterhände greifen vor den Sarkophagen aus dem Boden, die mit
+  // dem Boss gezeichnet werden. Im Bosskampf kommen sie deshalb in einem eigenen Durchgang nach drawBoss (front).
+  const HAZARD_FRONT = new Set(['ghosthand']);
+  function drawHazards(c, g, t, warnOnly = false, front = false) {
     for (const h of g.hazards) {
+      if (!warnOnly && g.boss && HAZARD_FRONT.has(h.kind) !== front) continue;
       const blink = Math.floor(t * 12) % 2;
       switch (h.kind) {
         case 'wave': {        // Wurzelwelle: Erdbrocken, die aus dem Boden brechen
@@ -6085,7 +6089,7 @@ const Render = (() => {
     drawQuakeWarn(c, g, t);
     drawAltar(c, g, t);
     drawPincer(c, g, t);
-    if (g.boss) { drawBoss(c, g, t); wset(c); }
+    if (g.boss) { drawBoss(c, g, t); wset(c); drawHazards(c, g, t, false, true); wset(c); }
     // wer im Gedränge über seinen Vordermann setzt, wird zuletzt gezeichnet – über ihm
     const inView = (e) => e.x > camX - 150 && e.x < camX + VIEW_W + 150;
     for (const e of g.enemies) if (e.state !== 'vault' && inView(e)) drawEnemy(c, e, t);
