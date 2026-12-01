@@ -461,6 +461,7 @@ function killEnemy(g, e, how) {
   const ash0 = g.ashes.length;
   leaveRemains(g, e);                        // Aschenacht: Aschehäufchen oder Überreste (js/traits.js)
   plagueDeath(g, e, g.ashes.length > ash0 && g.ashes[g.ashes.length - 1].rise);   // Seuche: Giftlache statt Häufchen
+  if (e.carrion && g.boss && g.boss.D.addDied) g.boss.D.addDied(g.boss, g, e);     // Ulgroths Geworfene: der Kadaver bleibt liegen (js/bosses.js)
   if (e.duelist) shadowSlain(g, e);          // Schattenbarbar: zusätzliche Segenswahl (js/shadow.js)
 
   // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt

@@ -292,7 +292,7 @@ const Render = (() => {
   // großer Lichtschein in der Farbe eines Bosses (Aura, Lichtstoß, Todeskampf), je Boss einmal gebacken
   const auraGlows = {};
   const auraGlow = (id) => auraGlows[id] || (auraGlows[id] = makeGlow(170, 170, [[0, BA.look(id).hot, 0.34], [0.35, BA.look(id).acc, 0.18], [0.7, BA.look(id).acc, 0.06], [1, BA.look(id).acc, 0]], 7));
-  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, layers: () => L, auraGlow: (id) => auraGlow(id) });
+  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, makeLayer, layers: () => L, auraGlow: (id) => auraGlow(id) });
   const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
 
   // in Pfaden gezeichnetes Bild backen: harte Kanten, 15-Bit-Farben, Kontur, ggf. ganz weiß (Treffer)
@@ -320,41 +320,127 @@ const Render = (() => {
     c.putImageData(img, x0, y0);
   }
 
+  // Code-Zeichnung des Bosses backen und ins Bild setzen; (ox, oy) = Versatz in Bildpixeln, yMax = darunter wird nichts gezeichnet
+  function bakeBoss(c, b, t, ox, oy, yMax) {
+    // Bereich der Zeichnung in Bildpixeln
+    const bb = b.D.bbox(b);
+    const x0 = clamp(Math.floor(bb.x / 2) + ox - 4, 0, PIX_W), y0 = clamp(Math.floor(bb.y / 2) + oy - 4, 0, PIX_H);
+    const x1 = clamp(Math.ceil((bb.x + bb.w) / 2) + ox + 4, 0, PIX_W), y1 = clamp(Math.ceil((bb.y + bb.h) / 2) + oy + 4, 0, Math.min(PIX_H, yMax));
+    if (x1 - x0 <= 2 || y1 - y0 <= 2) return;
+    const bc = BB.c;
+    bc.setTransform(1, 0, 0, 1, 0, 0);
+    bc.globalAlpha = 1; bc.globalCompositeOperation = 'source-over';
+    bc.clearRect(x0, y0, x1 - x0, y1 - y0);
+    bc.save();
+    bc.beginPath(); bc.rect(x0, y0, x1 - x0, y1 - y0); bc.clip();
+    bc.setTransform(0.5, 0, 0, 0.5, ox, oy);
+    BA.body(bc, b, t);
+    bc.restore();
+    hardenRegion(bc, x0, y0, x1 - x0, y1 - y0, b.flash > 0 && b.id !== 'swamp');
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    // im Todeskampf verblasst der Boss zum Schluss
+    if (b.dead) c.globalAlpha = stepA(clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1), 4);
+    c.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    c.restore();
+  }
+
+  /* ---------------- Boss hinter dem Feld (D.deep, Ulgroth): Mode-7-Bodenebene und Leib in der Kulisse ----------------
+     hor = Horizont (Einheiten), K = Tiefe der fernsten Bildzeile (Texel), near = Breite eines Texels in der vordersten
+     Zeile (Bildpixel), size = Kantenlänge der Bodentextur (Einheiten), flow = Tempo des Sogs in Phase 2 (Texel/s) */
+  const M7 = { hor: 322, K: 2400, near: 2, size: 512, flow: 26 };
+  let m7 = null;
+  function m7Prepare() {
+    if (m7) return m7;
+    const S7 = M7.size;
+    const tex = makeLayer(S7, S7, (c, w, h) => {
+      const r = mulberry32(911);
+      // große helle und dunkle Flecken (kachelbar: ganze Perioden auf die Kantenlänge), damit die Tiefe lesbar wird
+      const T2 = Math.PI * 2 / w;
+      dither(c, 0, 0, w, h, (x, y) => 0.5 + 0.28 * Math.sin(x * T2 * 3 + Math.sin(y * T2 * 2) * 1.6) + 0.22 * Math.sin(y * T2 * 5 + Math.sin(x * T2) * 2),
+        bands([[0, '#1c0a08'], [0.45, '#3a1810'], [0.75, '#5a2c1c'], [1, '#7a4428']], 6));
+      // alles neunfach versetzt zeichnen, damit die Textur ohne Naht kachelt
+      const wrap = (fn) => { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) fn(dx, dy); };
+      for (let i = 0; i < 9; i++) {            // Blutlachen
+        const x = r() * w, y = r() * h, rx = 26 + r() * 46, ry = 14 + r() * 22;
+        wrap((dx, dy) => { pixEllipse(c, x + dx, y + dy, rx, ry, '#4a0c0a'); pixEllipse(c, x + dx - 4, y + dy - 2, rx * 0.7, ry * 0.6, '#8a1814'); });
+      }
+      for (let i = 0; i < 14; i++) {           // zertrampelte Furchen
+        const x = r() * w, y = r() * h, len = 60 + r() * 120;
+        wrap((dx, dy) => { box(c, x + dx, y + dy, len, 6, '#120606'); box(c, x + dx + 6, y + dy + 6, len * 0.6, 4, '#8a5a3a'); });
+      }
+      for (let i = 0; i < 26; i++) {           // liegende Speere und Klingen
+        const x = r() * w, y = r() * h, len = 30 + r() * 50, up = r() < 0.5;
+        wrap((dx, dy) => {
+          if (up) { box(c, x + dx, y + dy, 2, len, '#6a5a4a'); box(c, x + dx - 2, y + dy, 6, 6, '#a89a88'); }
+          else { box(c, x + dx, y + dy, len, 2, '#6a5a4a'); box(c, x + dx + len, y + dy - 2, 6, 6, '#a89a88'); }
+        });
+      }
+      for (let i = 0; i < 16; i++) {           // Schilde
+        const x = r() * w, y = r() * h, rr = 8 + r() * 6;
+        wrap((dx, dy) => { pixEllipse(c, x + dx, y + dy, rr, rr * 0.7, '#3a3434'); pixEllipse(c, x + dx - 2, y + dy - 2, rr * 0.5, rr * 0.35, '#6a6262'); });
+      }
+      for (let i = 0; i < 40; i++) {           // Knochen und Schädel
+        const x = r() * w, y = r() * h;
+        wrap((dx, dy) => { box(c, x + dx, y + dy, 8, 2, '#9a8e7e'); if (i % 4 === 0) box(c, x + dx + 2, y + dy - 4, 6, 6, '#b8ac98'); });
+      }
+    });
+    // Dunst: zum Horizont hin verschwindet die Ebene im rostroten Nebel
+    const ph = GROUND_Y - M7.hor;
+    const haze = makeLayer(VIEW_W, ph, (c, w, h) => dither(c, 0, 0, w, h, (x, y) => 1 - y / h, bands([[0, '#1a0806', 0], [0.4, '#5a2418', 0.1], [0.75, '#a05a4a', 0.42], [1, '#c07a5a', 0.86]], 7)), null);
+    return (m7 = { tex, haze, pat: W.c.createPattern(tex.c, 'repeat') });
+  }
+  // Ebene je Bildzeile: z = Tiefe, s = Texelbreite in Bildpixeln, v = Texturzeile (kein Auslesen, nur ein Muster je Zeile)
+  function drawMode7(c, by, k, flow) {
+    const A = m7Prepare();
+    const yh = M7.hor / 2 + by, N = GROUND_Y / 2 + by - yh, half = A.tex.c.width / 2;
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.globalAlpha = stepA(k);
+    c.fillStyle = A.pat;
+    for (let j = 1; j <= N + 4; j++) {         // ein paar Zeilen mehr: beim Wackeln bleibt keine Lücke zum Boden
+      const z = N / j, s = M7.near / z, v = Math.floor(M7.K / j - flow), y = yh + j - 1;
+      c.setTransform(s, 0, 0, 1, PIX_W / 2 - half * s, y - v);
+      c.fillRect(half - PIX_W / 2 / s, v, PIX_W / s, 1);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(A.haze.c, 0, yh);
+    c.restore();
+  }
+  // 0 = gewohnte Kulisse, 1 = Ebene: im Auftritt blendet sie ein, am Ende des Todeskampfs wieder aus
+  function deepFade(b) {
+    if (b.dead) return clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 0.8, 0, 1);
+    return b.mode === 'intro' ? clamp(b.introK / 0.3, 0, 1) : 1;
+  }
+  // Leib hinter dem Horizont (gebacken wie jeder Boss), davor die Ebene, darüber sein Glühen
+  function drawBossDeep(c, b, t, ox, oy, k) {
+    BA.begin();
+    if (k > 0) {
+      bakeBoss(c, b, t, ox, oy, M7.hor / 2 + oy + 1);
+      drawMode7(c, oy, k, b.flow ? b.flow * M7.flow : 0);
+      c.setTransform(0.5, 0, 0, 0.5, ox, oy);
+      BA.deepOver(c, b, t);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+
   function drawBoss(c, g, t) {
     const b = g.boss;
     if (!b) return;
-    BA.begin();
+    if (!b.D.deep) BA.begin();
     wset(c);
     BA.aura(c, b, t, 'back');       // Schein hinter dem Boss, Bodenschatten
     wset(c);
     BA.back(c, b, t);
+    // der Leib steht hinter dem Feld und ist schon gezeichnet (drawBossDeep)
+    if (b.D.deep) { wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
     // Sprite-Bosse direkt zeichnen – Bilddateien dürfen per file:// nicht ausgelesen (gebacken) werden
     if (BA.sprite(c, b, t)) { wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
     // gemischt: Sprites unter der gebackenen Code-Zeichnung (z. B. Baals Rumpf), darüber weitere (Köpfe, Fäuste)
     BA.under(c, b, t);
     wset(c);
-    // Bereich der Zeichnung in Bildpixeln
-    const bb = b.D.bbox(b);
-    const x0 = clamp(Math.floor(bb.x / 2) + worldOX - 4, 0, PIX_W), y0 = clamp(Math.floor(bb.y / 2) + worldOY - 4, 0, PIX_H);
-    const x1 = clamp(Math.ceil((bb.x + bb.w) / 2) + worldOX + 4, 0, PIX_W), y1 = clamp(Math.ceil((bb.y + bb.h) / 2) + worldOY + 4, 0, PIX_H);
-    if (x1 - x0 > 2 && y1 - y0 > 2) {
-      const bc = BB.c;
-      bc.setTransform(1, 0, 0, 1, 0, 0);
-      bc.globalAlpha = 1; bc.globalCompositeOperation = 'source-over';
-      bc.clearRect(x0, y0, x1 - x0, y1 - y0);
-      bc.save();
-      bc.beginPath(); bc.rect(x0, y0, x1 - x0, y1 - y0); bc.clip();
-      bc.setTransform(0.5, 0, 0, 0.5, worldOX, worldOY);
-      BA.body(bc, b, t);
-      bc.restore();
-      hardenRegion(bc, x0, y0, x1 - x0, y1 - y0, b.flash > 0 && b.id !== 'swamp');
-      c.save();
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      // im Todeskampf verblasst der Boss zum Schluss
-      if (b.dead) c.globalAlpha = stepA(clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1), 4);
-      c.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
-      c.restore();
-    }
+    bakeBoss(c, b, t, worldOX, worldOY, PIX_H);
     wset(c);
     BA.over(c, b, t);
     wset(c);
@@ -430,7 +516,8 @@ const Render = (() => {
     if (id === 'cave') { fake.x = 960; fake.facing = -1; }
     const bb = fake.D.bbox(fake);
     const box0 = id === 'hell' ? { x: 760, y: GROUND_Y - 470, w: 400, h: 480 } : id === 'swamp' ? { x: 600, y: GROUND_Y - 360, w: 720, h: 380 }
-      : id === 'graveyard' ? { x: fake.x - 150, y: GROUND_Y - 270, w: 300, h: 280 } : bb;
+      : id === 'graveyard' ? { x: fake.x - 150, y: GROUND_Y - 270, w: 300, h: 280 }
+      : id === 'field' ? { x: fake.x - 140, y: GROUND_Y - ULG.top - 6, w: 280, h: 250 } : bb;   // Ulgroth: nur der Scheitel mit dem Mäulerkranz
     const s = 150 / Math.max(box0.w, box0.h);           // Zielgröße ca. 150 Einheiten
     const w = Math.ceil(box0.w * s / 2) + 4, h = Math.ceil(box0.h * s / 2) + 4;
     const P = mkCanvas(w, h, true);
@@ -588,6 +675,18 @@ const Render = (() => {
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(s.cv, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay);
+    c.restore();
+  }
+
+  // Sprite gedreht und skaliert um den Bildpunkt (px, py) des Sprites – grobe Pixel wie beim Mode-7-Zoom des SNES
+  // (rot und scale gibt der Aufrufer in festen Stufen vor)
+  function drawSpriteXf(c, s, x, y, rot, scale = 1, px = s && s.ax, py = s && s.ay) {
+    if (!s) return;
+    c.save();
+    c.setTransform(1, 0, 0, 1, Math.round(x / 2) + worldOX, Math.round(y / 2) + worldOY);
+    c.rotate(rot); c.scale(scale, scale);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(s.cv, -px, -py);
     c.restore();
   }
 
@@ -3681,8 +3780,6 @@ const Render = (() => {
     else if (b.id === 'blight') { for (const k of b.kings) if (k.act === 'recover' && k.at > 0.8) stars(c, k.x, GROUND_Y - RATKING.h * k.k - 20, 34, t); }
     else if (b.id === 'forest' && b.act === 'stuck') { sx = b.x; sy = b.y - 70; }
     else if (b.id === 'shore' && (b.act === 'hooked' || b.act === 'stagger')) { sx = b.x; sy = GROUND_Y - DRAUG.h - 10; rx = 50; }
-    else if (b.id === 'field' && b.act === 'fallen') { sx = b.x - b.facing * 50; sy = GROUND_Y - 70; rx = 46; }
-    else if (b.id === 'field' && b.act === 'stagger') { sx = b.x; sy = GROUND_Y - (b.mounted ? VALDREK.hMount : VALDREK.h) - 10; }
     else if (b.id === 'pass' && b.act === 'stagger') { sx = b.x; sy = GROUND_Y - HRIM.h - 10; rx = 50; }
     else if (b.id === 'hell' && (b.act === 'stagger' || b.act === 'stunned')) { sx = b.form === 'warrior' ? b.x : 960; sy = b.form === 'warrior' ? GROUND_Y - BAAL.h - 20 : baalHeartY(b) - 80; rx = 50; }
     if (b.id === 'swamp') for (const h of hydraAll(b)) if (h.alive && h.s === 'stuck') stars(c, h.x, h.y - 46, 30, t);
@@ -6060,9 +6157,18 @@ const Render = (() => {
     if (bd.farFx) bd.farFx(c, t, farX * 2, by * 2);
     drawFog(c, t, camX, 0.3, GROUND_Y - 120, 0.14 * fogA, 5, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(lb.mid.c, midX, by);
+    // Boss hinter dem Feld (Ulgroth): die Mittelschicht weicht einer Mode-7-Ebene, an deren Horizont er steht
+    const deep = g.boss && g.boss.D.deep ? g.boss : null, deepK = deep ? deepFade(deep) : 0;
+    if (deepK < 1) {
+      c.globalAlpha = stepA(1 - deepK);
+      c.drawImage(lb.mid.c, midX, by);
+      c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      if (bd.midFx) bd.midFx(c, t, midX * 2, by * 2);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalAlpha = 1;
+    }
+    if (deep) drawBossDeep(c, deep, t, -camPx + bx, by, deepK);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    if (bd.midFx) bd.midFx(c, t, midX * 2, by * 2);
     drawFog(c, t, camX, 0.7, GROUND_Y - 50, 0.1 * fogA, 6, lb.fog);
     drawTierBackdrop(c, g, t, camX);   // Kulisse je Stufe: Asche bzw. Traum
 

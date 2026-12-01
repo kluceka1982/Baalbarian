@@ -428,16 +428,6 @@ const SPRITE_MANIFEST = {
     frames: ['shut', 'open0', 'open1', 'roar', 'arc', 'dead'],
     variants: { wrath: 'dunemaw-wrath.png' },
   },
-  valdrek: {
-    sheet: 'valdrek.png', cell: [248, 248], foot: [109, 245], cols: 8,
-    frames: ['ride0', 'ride1', 'ride2', 'ride3', 'lanceWind', 'charge0', 'charge1', 'stabWind', 'stab', 'stompWind', 'mount', 'fallen', 'foot0', 'foot1', 'foot2', 'foot3', 'plant', 'duelWind', 'duel', 'footRecover', 'footStagger', 'dead'],
-    variants: { wrath: 'valdrek-wrath.png' },
-  },
-  valdrekbanner: {
-    sheet: 'valdrekbanner.png', cell: [120, 128], foot: [12, 125], cols: 3,
-    frames: ['up0', 'up1', 'down'],
-    variants: { wrath: 'valdrekbanner-wrath.png' },
-  },
   baalthrone: {
     sheet: 'baalthrone.png', cell: [176, 224], foot: [87, 221], cols: 2,
     frames: ['intact', 'broken'],

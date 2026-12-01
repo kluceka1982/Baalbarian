@@ -493,7 +493,7 @@ const Sfx = (() => {
       { i: 'taiko', p: '...x.....x.x', v: 0.42, L: 2 },
       { i: 'tom', p: '.........ooo', v: 0.22, L: 2 },
     ] },
-    // Valdrek: galoppierende Pauken, Kriegschor, der Marsch wird zum Sturmangriff;
+    // Ulgroth (Feld der Gefallenen; noch Valdreks Thema): galoppierende Pauken, Kriegschor, der Marsch wird zum Sturmangriff;
     // erwacht schmettert die Fanfare, entfesselt wirbeln die Trommler
     'boss.field': { boss: 1, bpm: 150, div: 4, root: 87.31, scale: 'minor', prog: [0, 5, 6, 4], parts: [
       { i: 'kick', p: 'x.xx.xx.x.xx.xx.', v: 0.42 },

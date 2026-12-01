@@ -2944,8 +2944,7 @@ const SpriteGen = (() => {
   /* =========================================================
      Zerbrochene Reiche (v0.7.5): Wrackküste und Feld der Gefallenen.
      Auf den gewohnten Rollen-Posen mit eigenen Rastern und Paletten;
-     das Kadaverross ist ein eigener Vierbeiner (steed), den auch
-     Valdreks Schlachtross nutzt.
+     das Kadaverross ist ein eigener Vierbeiner (steed).
      ========================================================= */
 
   /* --- Schlickkrabbe: breiter Panzer mit Seepocken, Stielaugen, zwei Scheren --- */
@@ -3202,7 +3201,7 @@ const SpriteGen = (() => {
     pelvis: PARTS.archer.pelvis,
   };
 
-  /* --- Kadaverross: Skelettpferd mit fetzigem Schabracken, Flammenaugen (auch Valdreks Schlachtross) ---
+  /* --- Kadaverross: Skelettpferd mit fetzigem Schabracken, Flammenaugen ---
      o: { legs: [[a, beugung] vorn nah, vorn fern, hinten nah, hinten fern], rear (Aufbäumen, rad), neck (Kopf senken),
           kick (Hinterbeine nach hinten), tail } · s = Maßstab · cloth = Schabracke · eye = Augenfarbe */
   function steed(G, o, s, cloth = true) {
@@ -3221,7 +3220,7 @@ const SpriteGen = (() => {
     const lg = o.legs;
     // Schweif: zerzauste Strähnen
     const tb = T([-25 * s, -38 * s]);
-    const hr = Math.max(1, s * 0.6);          // Haarstärke: bei Valdreks großem Ross keine Haarlinien
+    const hr = Math.max(1, s * 0.6);          // Haarstärke: bei großem Maßstab keine Haarlinien
     if (s < 1.2) {         // Kadaverross: ein zerzauster Schweif aus vier Strähnen mit Kontur
       const tl = o.tail || 0, segs = [];
       for (let i = 0; i < 4; i++) {
@@ -5913,178 +5912,6 @@ const SpriteGen = (() => {
     },
     dead: (G) => { dmBody(G, dmCurve([-80, 4], [-30, -30], [20, -10], 8), 20, 18); dmHead(G, [44, -14], 0.1, 0.4, { dim: true }); groundClip(G); },
   };
-
-  /* ---------------- Valdrek, der Ewige Feldherr (Fußpunkt = Boden, schaut nach rechts) ----------------
-     Ein Geist in prunkvoller, zerschlagener Rüstung auf einem knöchernen Schlachtross (~131 px = 262 Einheiten),
-     roter Federbusch, glühender Sehschlitz, zerfetzter Umhang; zu Pferd die Lanze mit Wimpel, zu Fuß ein Langschwert.
-     Phase 2: Variante wrath (das Geisterfeuer lodert). Das Feldzeichen liegt im Bogen valdrekbanner. */
-  PAL.valdrek = {
-    k: '#0a0606',
-    A: '#c8c4bc', B: '#908a82', b: '#625c56', d: '#3e3a36', D: '#221e1c',          // Rüstung
-    C: '#a8301e', c: '#741c12', q: '#3e0e08',                                     // Umhang, Federbusch, Schabracke
-    S: '#ffb07a', s: '#d0602e', E: '#fff0d8', e: '#ff8a4a', o: '#3a1008',          // Geisterfeuer, Augen
-    Y: '#d8a850', y: '#8a6424',                                                   // Gold
-    H: '#5a4a40', h: '#3e3028', j: '#241a14', W: '#e0d4bc', w: '#b0a48c', v: '#7a6e5c', V: '#4a4034', n: '#1a1210',   // Ross
-    L: '#7a5634', l: '#4a321e', M: '#dce2ea', m: '#9aa2ac',                        // Lanze, Stahl
-  };
-  PAL.valdrekbanner = PAL.valdrek;
-  VARIANTS.valdrek = { wrath: { S: '#fff0c0', s: '#ff8a3a', e: '#ffd0a0', E: '#ffffff', o: '#8a2a10', C: '#d8461e', c: '#9a2a14' } };
-  Object.assign(GRID, { valdrek: [400, 262, 190, 246], valdrekbanner: [140, 240, 30, 230] });
-  VARIANTS.valdrekbanner = { wrath: { C: '#d8461e', c: '#9a2a14', q: '#5a1408' } };
-  POST.valdrek = { ramps: [['A', 'B', 'b', 'd', 'D'], ['C', 'c', 'q'], ['Y', 'y'], ['H', 'h', 'j'], ['W', 'w', 'v', 'V'], ['L', 'l'], ['M', 'm']], rim: true, shade: true, dith: true, grain: 0.05, sel: true, seed: 10 };
-  POST.valdrekbanner = { ...POST.valdrek, sel: false, seed: 11 };
-  const VK_AR = ['A', 'B', 'b'], VK_ARd = ['b', 'd', 'D'], VK_CL = ['C', 'c', 'q'], VK_CLd = ['c', 'q', 'q'];
-
-  const VKS = 1.32;                    // Valdrek ist um dieses Maß größer gezeichnet als seine Posen
-  const vks = (p) => [p[0] * VKS, p[1] * VKS];
-  function vkHelm(G, h, o = {}) {
-    const [x, y] = h.map(Math.round), K = VKS;
-    // Federbusch in einer Messinghülse auf dem Helmkamm
-    chain(G, [[[x - 1, y - 9 * K], [x - 3 * K, y - 14 * K], 2.2 * K, VK_CL]]);
-    for (let i = 0; i < 8; i++) chain(G, [[[x - 2 * K, y - 13 * K], [x - (6 + i * 1.6) * K + (o.wind || 0), y - (26 - i * 2.4) * K], 1.3 * K, i % 3 ? VK_CL : ['C', 'C', 'c']]], i === 0 || i === 7);
-    blob(G, x - 1.5 * K, y - 11 * K, 2 * K, 1.6 * K, ['Y', 'y', 'y']);
-    blob(G, x, y, 9 * K, 10 * K, VK_AR);
-    // Sehschlitz mit Geisterfeuer
-    for (let dx = -2; dx <= 9; dx++) { G.set(x + dx, y - 2, 'k'); G.set(x + dx, y, 'k'); }
-    for (let dx = 0; dx <= 8; dx++) G.set(x + dx, y - 1, o.dim ? 'o' : dx > 5 ? 'E' : dx < 2 ? 's' : 'S');
-    for (let dy = 3; dy <= 9; dy += 3) { G.set(x + 7, y + dy, 'k'); G.set(x + 5, y + dy + 1, 'k'); }
-    // Visierkante mit Nieten, Kantenlicht über dem Sehschlitz
-    for (let dy = -6; dy <= 6; dy++) G.set(x - 3, y + dy, dy % 4 ? 'b' : 'Y');
-    for (let dx = -2; dx <= 9; dx++) G.set(x + dx, y - 3, 'A');
-    for (const [dx, dy] of [[-3, -8], [-2, -9], [-1, -9], [0, -9], [1, -9]]) G.set(x + dx, y + dy, 'Y');
-    chain(G, [[[x - 8, y + 3], [x + 8, y + 8], 0.9, ['Y', 'y', 'y']]], false);   // Kinnriemen
-  }
-  function vkArm(G, sh, hand, ramp, bend = 1) {
-    const K = VKS, el = [lerp(sh[0], hand[0], 0.5) + 2 * bend * K, lerp(sh[1], hand[1], 0.5) + 3 * K];
-    chain(G, [[sh, el, 3.6 * K, ramp], [el, hand, 3.1 * K, ramp]]);
-    blob(G, hand[0], hand[1], 3 * K, 2.8 * K, ramp);
-  }
-  function vkLance(G, hand, ang, len = 110) {
-    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
-    const P = (a, n = 0) => [hand[0] + ux * a + px * n, hand[1] + uy * a + py * n];
-    chain(G, [[P(-22), P(len - 12), 1.6, ['L', 'l', 'l']]]);
-    polyFill(G, [P(7, -5), P(16, -5), P(16, 5), P(7, 5)], ['M', 'm', 'm']);        // Brechscheibe
-    polyFill(G, [P(len - 14, -2.6), P(len, 0), P(len - 14, 2.6)], ['M', 'm', 'm']);
-    polyFill(G, [P(len - 30, -2), P(len - 16, -2), P(len - 20, -12), P(len - 28, -8)], VK_CL);   // Wimpel
-  }
-  function vkSword(G, hand, ang, len = 60) {
-    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
-    const P = (a, n = 0) => [hand[0] + ux * a + px * n, hand[1] + uy * a + py * n];
-    chain(G, [[P(-8), P(-1), 1.5, ['Y', 'y', 'y']], [P(2, -8), P(2, 8), 1.4, ['Y', 'y', 'y']]]);
-    chain(G, [[P(4), P(len - 8), 2.6, ['M', 'm', 'm']], [P(len - 8), P(len), 1.2, ['M', 'm', 'm']]]);
-    crack(G, [P(6, -0.6), P(len - 10, -0.6)], 'E', null);
-  }
-  /** o (Grundmaß, wird mit VKS vergrößert): { hip, sh, head, seated, legs, handF, handB, lance, sword, swordBehind, cape, wind, dim } */
-  function vkKnight(G, o) {
-    const K = VKS;
-    const hip = vks(o.hip), sh = vks(o.sh), head = vks(o.head || [o.sh[0] + 3, o.sh[1] - 12]);
-    const handF = vks(o.handF), handB = vks(o.handB || [o.sh[0] - 8, o.sh[1] + 20]);
-    const lg = (o.legs || [[[-6, -24], [-7, -4]], [[7, -24], [8, -4]]]).map(([kn, an]) => [vks(kn), [an[0] * K, an[1] * (o.lying ? K : 1)]]);
-    // zerfetzter Umhang
-    const cb = o.seated ? hip[1] + 16 * K : Math.min(-6, hip[1] + 40 * K), cx = hip[0] - 10 * K + (o.cape || 0) * K;
-    polyFill(G, [[sh[0] - 2, sh[1] - 2], [sh[0] - 15 * K, sh[1] + 4], [cx - 14 * K, cb - 4], [cx - 10 * K, cb + 2], [cx - 5 * K, cb - 3], [cx, cb + 2], [cx + 5 * K, cb - 4], [hip[0] - 2, hip[1] - 4]], VK_CLd);
-    const boot = (a, ramp) => polyFill(G, [[a[0] - 5 * K, a[1] - 3], [a[0] + 4 * K, a[1] - 3], [a[0] + 9 * K, a[1] + 3], [a[0] - 5 * K, a[1] + 3]], ramp);
-    if (o.seated) {
-      chain(G, [[[hip[0] - 2, hip[1]], [hip[0] + 9 * K, hip[1] + 6 * K], 4.0 * K, VK_ARd], [[hip[0] + 9 * K, hip[1] + 6 * K], [hip[0] + 7 * K, hip[1] + 21 * K], 3.3 * K, VK_ARd]]);
-      boot([hip[0] + 7 * K, hip[1] + 21 * K], VK_ARd);
-    } else {
-      chain(G, [[[hip[0] - 5 * K, hip[1]], lg[0][0], 4.2 * K, VK_ARd], [lg[0][0], lg[0][1], 3.6 * K, VK_ARd]]);
-      boot(lg[0][1], VK_ARd);
-    }
-    vkArm(G, [sh[0] - 9 * K, sh[1] + 3 * K], handB, VK_ARd, -1);
-    // Rumpf: Brustpanzer mit Riss, aus dem Geisterfeuer dringt
-    polyFill(G, [[hip[0] - 10 * K, hip[1] + 1], [hip[0] + 11 * K, hip[1] + 1], [sh[0] + 13 * K, sh[1] + 10 * K], [sh[0] + 15 * K, sh[1] + 2 * K], [sh[0] + 10 * K, sh[1] - 3 * K], [sh[0] - 11 * K, sh[1] - 3 * K], [sh[0] - 15 * K, sh[1] + 3 * K], [sh[0] - 12 * K, sh[1] + 10 * K]], VK_AR);
-    const mid = [lerp(hip[0], sh[0], 0.6) + 4 * K, lerp(hip[1], sh[1], 0.6)];
-    crack(G, [[mid[0] - 5 * K, mid[1] - 7 * K], [mid[0], mid[1] - 1], [mid[0] - 2 * K, mid[1] + 5 * K], [mid[0] + 4 * K, mid[1] + 11 * K]], 'S', 'E');
-    for (let x = Math.round(-10 * K); x <= Math.round(11 * K); x++) { G.set(Math.round(hip[0] + x), Math.round(hip[1] - 1), 'y'); G.set(Math.round(hip[0] + x), Math.round(hip[1] - 2), 'Y'); }
-    if (!o.seated) {
-      polyFill(G, [[hip[0] - 10 * K, hip[1]], [hip[0] + 11 * K, hip[1]], [hip[0] + 9 * K, hip[1] + 11 * K], [hip[0] - 9 * K, hip[1] + 11 * K]], ['B', 'b', 'd']);   // Kettenschurz
-      chain(G, [[[hip[0] + 5 * K, hip[1]], lg[1][0], 4.2 * K, VK_AR], [lg[1][0], lg[1][1], 3.6 * K, VK_AR]]);
-      boot(lg[1][1], VK_AR);
-    }
-    vkHelm(G, head, o);
-    if (o.sword != null && o.swordBehind) vkSword(G, handF, o.sword);
-    if (o.lance != null) vkLance(G, handF, o.lance);
-    vkArm(G, [sh[0] + 9 * K, sh[1] + 3 * K], handF, VK_AR, 1);
-    if (o.sword != null && !o.swordBehind) vkSword(G, handF, o.sword);
-    // Schulterstück mit Goldrand
-    blob(G, sh[0] + 9 * K, sh[1] + 1, 8 * K, 5 * K, VK_AR);
-    for (let x = Math.round(2 * K); x <= Math.round(16 * K); x++) G.set(Math.round(sh[0] + x), Math.round(sh[1] + 5 * K), 'Y');
-  }
-  /** Reiter auf dem Schlachtross: o.steed = Pose des Rosses, o.rider = Pose des Reiters (Grundmaß, relativ zum Sattel) */
-  const VK_HORSE = 1.8;
-  function valdrekMounted(G, o) {
-    const s = VK_HORSE, ra = -(o.steed.rear || 0);
-    steed(G, o.steed, s, true);
-    // Sattelpunkt mit dem Ross mitgedreht (in Grundmaß zurückgerechnet, vkKnight vergrößert wieder)
-    const pivot = [-16 * s, -30 * s], seat0 = [-1 * s, -48 * s];
-    const seat = [pivot[0] + (seat0[0] - pivot[0]) * Math.cos(ra) - (seat0[1] - pivot[1]) * Math.sin(ra), pivot[1] + (seat0[0] - pivot[0]) * Math.sin(ra) + (seat0[1] - pivot[1]) * Math.cos(ra)];
-    const R = o.rider, base = [seat[0] / VKS, seat[1] / VKS], off = (p) => [base[0] + p[0], base[1] + p[1]];
-    vkKnight(G, { ...R, seated: true, hip: off([0, 0]), sh: off(R.sh || [1, -28]), head: off(R.head || [4, -40]), handF: off(R.handF), handB: off(R.handB || [-6, -10]) });
-    groundClip(G);
-  }
-  // gestürzt: das Ross ist zusammengebrochen, Valdrek liegt davor im Staub
-  function valdrekFallen(G) {
-    steed(G, { legs: [[1.3, 2.7], [1.2, 2.6], [-1.3, -2.5], [-1.2, -2.4]], neck: 16, tail: 3, down: 14 }, VK_HORSE, true);
-    vkKnight(G, { hip: [-36, -6], sh: [-52, -9], head: [-62, -10], handF: [-42, -3], handB: [-56, -3], lying: true,
-      legs: [[[-26, -5], [-18, -3]], [[-28, -7], [-20, -4]]], cape: 6 });
-    groundClip(G);
-  }
-  function valdrekDead(G) {
-    polyFill(G, [[-64, -3], [24, -5], [30, 0], [-68, 0]], VK_CLd);
-    vkKnight(G, { hip: [-6, -5], sh: [-24, -8], head: [-34, -9], handF: [-14, -2], handB: [-28, -2], lying: true, legs: [[[6, -5], [18, -3]], [[4, -7], [16, -5]]], dim: true, sword: 0.05 });
-    groundClip(G);
-  }
-  const STAND = STEED_STAND;
-  FRAMES.valdrek = {};
-  STEED_WALK.forEach((lg, i) => {
-    FRAMES.valdrek['ride' + i] = (G) => valdrekMounted(G, { steed: { legs: lg, neck: i % 2 ? 1 : 0, tail: i % 2 },
-      rider: { handF: [10, -16 + (i % 2)], lance: -1.25, cape: i % 2 ? -2 : 0 } });
-  });
-  Object.assign(FRAMES.valdrek, {
-    lanceWind: (G) => valdrekMounted(G, { steed: { legs: [[0.9, 1.6], [-0.05, 0.1], [-0.1, -0.5], [0.08, -0.5]], neck: 6, alert: true, tail: 2 },
-      rider: { handF: [8, -18], lance: -0.06, cape: -3, wind: 2 } }),
-    charge0: (G) => valdrekMounted(G, { steed: { legs: [[0.7, 0.4], [0.5, 0.9], [-0.5, -0.2], [-0.3, -0.6]], neck: 8, alert: true, tail: 4 },
-      rider: { sh: [5, -26], head: [9, -37], handF: [12, -16], lance: -0.02, cape: -8, wind: 4 } }),
-    charge1: (G) => valdrekMounted(G, { steed: { legs: [[-0.1, 0.6], [0.1, 1.0], [0.4, -0.9], [0.2, -0.6]], neck: 7, alert: true, tail: 5 },
-      rider: { sh: [5, -26], head: [9, -37], handF: [12, -16], lance: -0.02, cape: -9, wind: 5 } }),
-    stabWind: (G) => valdrekMounted(G, { steed: { legs: STAND, neck: 3 }, rider: { sh: [-2, -28], head: [1, -40], handF: [-6, -20], lance: -0.08, cape: 2 } }),
-    stab: (G) => valdrekMounted(G, { steed: { legs: STAND, neck: 4, alert: true }, rider: { sh: [5, -27], head: [9, -38], handF: [22, -20], lance: -0.06, cape: -4 } }),
-    stompWind: (G) => valdrekMounted(G, { steed: { legs: STAND, rear: 0.6, neck: -6, alert: true, tail: 3 }, rider: { sh: [6, -26], head: [10, -37], handF: [12, -24], lance: -1.5, cape: -6 } }),
-    mount: (G) => valdrekMounted(G, { steed: { legs: STAND, neck: 6 }, rider: { sh: [-1, -26], head: [2, -37], handF: [8, -12], lance: -1.1, cape: 3 } }),
-    fallen: (G) => valdrekFallen(G),
-  });
-  [0, 1, 0, -1].forEach((ph, i) => {
-    FRAMES.valdrek['foot' + i] = (G) => { vkKnight(G, { hip: [0, -48 + (i % 2 ? -1 : 0)], sh: [2, -88 + (i % 2 ? -1 : 0)], head: [5, -100 + (i % 2 ? -1 : 0)],
-      legs: [[[-6 - ph * 4, -26], [-7 - ph * 8, -4]], [[7 + ph * 4, -26], [8 + ph * 8, -4]]], handF: [16, -54], handB: [-12, -58], sword: 1.1, cape: ph * 2 }); groundClip(G); };
-  });
-  Object.assign(FRAMES.valdrek, {
-    plant: (G) => { vkKnight(G, { hip: [0, -44], sh: [4, -82], head: [8, -94], legs: [[[-8, -24], [-12, -4]], [[8, -22], [14, -4]]], handF: [20, -40], handB: [14, -44], sword: 1.45, cape: 2 }); groundClip(G); },
-    duelWind: (G) => { vkKnight(G, { hip: [-1, -47], sh: [-2, -87], head: [2, -99], legs: [[[-9, -25], [-13, -4]], [[8, -25], [12, -4]]], handF: [-8, -100], handB: [-14, -60], sword: -2.3, swordBehind: true, cape: 3 }); groundClip(G); },
-    duel: (G) => { vkKnight(G, { hip: [4, -44], sh: [12, -80], head: [16, -92], legs: [[[-6, -24], [-14, -4]], [[13, -25], [19, -4]]], handF: [34, -60], handB: [-6, -60], sword: 0.18, cape: -6 }); groundClip(G); },
-    footRecover: (G) => { vkKnight(G, { hip: [-1, -48], sh: [-3, -86], head: [0, -98], handF: [14, -50], handB: [-12, -56], sword: 1.3, cape: 3 }); groundClip(G); },
-    footStagger: (G) => { vkKnight(G, { hip: [-3, -47], sh: [-10, -84], head: [-7, -96], legs: [[[-10, -25], [-16, -4]], [[6, -25], [10, -4]]], handF: [8, -96], handB: [-24, -78], sword: -1.0, cape: 6 }); groundClip(G); },
-    dead: (G) => valdrekDead(G),
-  });
-  // Feldzeichen: hohe Stange mit Querholz, zerfetztes Tuch mit Schädelzeichen, goldene Spitze
-  function vkBanner(G, wave, down) {
-    if (down) {
-      chain(G, [[[-6, -3], [100, -3], 1.6, ['L', 'l', 'l']]]);
-      polyFill(G, [[62, -2], [96, -2], [92, 3], [82, 0], [74, 3], [62, 1]], VK_CL);
-      groundClip(G);
-      return;
-    }
-    chain(G, [[[0, 0], [0, -104], 1.7, ['L', 'l', 'l']]]);
-    chain(G, [[[-2, -98], [32, -98], 1.2, ['L', 'l', 'l']]]);
-    polyFill(G, [[0, -108], [3, -113], [0, -120], [-3, -113]], ['Y', 'y', 'y']);
-    const w = wave ? 2 : 0;
-    const top = -97, pts = [[1, top], [32, top], [34 + w, -68], [30 + w, -58], [25 - w, -64], [19 + w, -54], [13, -62], [7 + w, -56], [1, -60]];
-    polyFill(G, pts, VK_CL);
-    blob(G, 16 + w / 2, -81, 4.5, 4.5, ['W', 'w', 'w']);
-    G.set(Math.round(14 + w / 2), -82, 'k'); G.set(Math.round(18 + w / 2), -82, 'k'); G.set(Math.round(16 + w / 2), -78, 'k');
-    groundClip(G);
-  }
-  FRAMES.valdrekbanner = { up0: (G) => vkBanner(G, 0), up1: (G) => vkBanner(G, 1), down: (G) => vkBanner(G, 0, true) };
 
   /* ---------------- Baal: Thron, sitzend, Krieger, wahre Gestalt, Faust ---------------- */
   PAL.baal = {

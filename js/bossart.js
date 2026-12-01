@@ -1358,106 +1358,221 @@ function makeBossArt(H) {
   const draugPortrait = () => (draugReady() ? composePortrait([{ s: Sprites.get('draugmar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.65) : null);
 
   /* =========================================================
-     Valdrek, der Ewige Feldherr (Feld der Gefallenen, v0.7.5)
-     Sprites: valdrek.png (zu Pferd und zu Fuß, Wut: valdrek-wrath.png), valdrekbanner.png
+     Ulgroth, der Aasberg (Feld der Gefallenen, neu v0.8.5)
+     Ein Berg aus verwachsenen Gefallenen hinter dem Feld: der Leib (ulgBody) wird in der Kulisse gebacken
+     (js/render.js, drawBossDeep), davor liegt die Mode-7-Ebene. Auf dem Feld stehen nur die Scheiterhaufen.
+     Geworfene und Kadaver nutzen die Sprites der Gegner (gedreht, vergrößert), die Faust ist einmal gebacken.
      ========================================================= */
-  const VD = { bone: '#d8d0b8', boneDk: '#8a826e', armor: '#9a8a7a', armorDk: '#5a4e44', cloth: '#7a2a1e', clothLt: '#a8402a',
-    ghost: '#ffb08a', lance: '#6a4a2a', steel: '#c8ccd4' };
-  const valdReady = () => Sprites.has('valdrek', 'ride0');
-  // Mitte des Sehschlitzes je Bild in Bildpixeln (aus tools/sprite-generator.js), für das Geisterfeuer im Helm
-  const VD_HEAD = { ride0: [7, -140], ride1: [7, -140], ride2: [7, -140], ride3: [7, -140], lanceWind: [7, -140], charge0: [14, -136], charge1: [14, -136],
-    stabWind: [3, -140], stab: [14, -138], stompWind: [-8, -146], mount: [4, -136],
-    foot0: [10, -133], foot1: [10, -134], foot2: [10, -133], foot3: [10, -134], plant: [14, -125], duelWind: [6, -132], duel: [25, -122], footRecover: [4, -130], footStagger: [-6, -128] };
-  function valdFrame(b) {
-    if (b.dead) return 'dead';
-    if (b.mounted) {
-      switch (b.act) {
-        case 'lanceWind': case 'stabWind': case 'stab': case 'stompWind': case 'fallen': case 'mount': return b.act;
-        case 'charge': return 'charge' + (Math.floor((b.walkT || 0) * 8) % 2);
-        case 'recover': return b.stompT > 0 ? 'stompWind' : 'ride0';
-        case 'stagger': return 'stabWind';
+  const UG = { dk: '#1a0c0a', base: '#2c1610', md: '#44241a', lt: '#6a3a26', flesh: '#8a7462', fleshDk: '#5a463a', bone: '#c8b89a',
+    steel: '#62626a', steelLt: '#9a9aa4', cloth: '#7a2418', clothLt: '#a8402a', maw: '#0c0404', gum: '#5a0e0a', ember: '#ff8a3a', emberDk: '#c84a1a' };
+  const UG2 = { base: '#3a120c', md: '#5e1e12', lt: '#8a3220', gum: '#8a1a0e' };   // Zorn (Phase 2)
+  const ugPal = (b) => (b.phase > 0 || b.dead ? { ...UG, ...UG2 } : UG);
+  // Umriss des Bergs: Versatz zu (Mitte, Fuß); Schultern links und rechts, Scheitel in der Mitte
+  const UG_RIDGE = [-292, 0, -272, -52, -244, -94, -216, -152, -172, -178, -132, -162, -106, -192, -80, -236, -40, -262, 0, -258,
+    36, -262, 74, -240, 100, -196, 128, -166, 168, -182, 212, -156, 242, -96, 272, -52, 292, 0];
+  // Höhe des Bergs über dem Fuß an der Stelle dx (aus dem Umriss)
+  function ugHeight(dx) {
+    for (let i = 0; i < UG_RIDGE.length - 2; i += 2) {
+      const x0 = UG_RIDGE[i], x1 = UG_RIDGE[i + 2];
+      if (dx >= x0 && dx <= x1) return -mix(UG_RIDGE[i + 1], UG_RIDGE[i + 3], (dx - x0) / ((x1 - x0) || 1));
+    }
+    return 0;
+  }
+  // Glutlöcher: je verbranntem Kadaver klafft eines mehr (Versatz zu Mitte und Fuß)
+  const UG_HOLES = [[-150, -64], [124, -92], [-58, -44], [182, -44], [-200, -104], [62, -204], [-112, -132], [208, -112],
+    [4, -58], [-22, -226], [150, -142], [-172, -30], [92, -42], [-242, -42], [242, -34], [30, -112], [-84, -184], [112, -22]];
+  // Mäulerkranz: Mitte des großen Mauls über dem Fuß, darum Augen und kleine Mäuler
+  const UG_MAW = [0, -150];
+  const UG_RING = [[-78, -196, 'eye'], [80, -200, 'eye'], [-104, -128, 'maw'], [106, -132, 'maw'], [-52, -84, 'eye'], [56, -86, 'eye'], [0, -226, 'eye']];
+  // so tief steckt der Berg noch hinter dem Horizont (Auftritt) bzw. sackt er zusammen (Todeskampf)
+  const ugSink = (b) => (b.mode === 'intro' ? (1 - easeOut(clamp((b.introK - 0.25) / 0.6, 0, 1))) * 290 : 0) + (b.dead ? b.dieT * b.dieT * 22 : 0);
+  const ugOpen = (b) => clamp((b.roar || 0) * 1.6, 0, 1) * 0.5 + (b.act === 'throw' ? 0.35 : b.act === 'reach' ? 0.15 : b.act === 'fistWind' ? 0.25 : 0);
+
+  function ugArm(c, P, sx, sy, hx, hy, side, hand) {
+    const ex = (sx + hx) / 2 + side * 46, ey = (sy + hy) / 2 - 34;
+    limb(c, UG.dk, 58, [sx, sy, ex, ey, hx, hy]);
+    limb(c, P.base, 46, [sx, sy, ex, ey, hx, hy]);
+    limb(c, P.md, 20, [sx + 6, sy - 10, ex + 6, ey - 10, hx + 4, hy - 8]);
+    // Leiber und Schilde im Arm
+    for (let i = 0; i < 6; i++) {
+      const k = (i + 0.5) / 6, ax = k < 0.5 ? mix(sx, ex, k * 2) : mix(ex, hx, k * 2 - 1), ay = k < 0.5 ? mix(sy, ey, k * 2) : mix(ey, hy, k * 2 - 1);
+      if (i % 3 === 1) { oval(c, UG.steel, ax, ay, 9, 9); oval(c, UG.steelLt, ax + 2, ay - 2, 4, 4); }
+      else { oval(c, i % 2 ? UG.flesh : UG.fleshDk, ax, ay + (i % 2 ? 6 : -6), 13, 5, 0.6 * side + i); oval(c, UG.bone, ax + side * 11, ay + (i % 2 ? 3 : -9), 4, 4); }
+    }
+    if (!hand) return;
+    // Pranke: ein Klumpen mit Knöcheln aus Schilden
+    oval(c, UG.dk, hx, hy, 40, 34);
+    oval(c, P.base, hx, hy, 35, 29);
+    oval(c, P.md, hx + 6, hy - 8, 22, 16);
+    for (let i = -1; i <= 1; i++) { oval(c, UG.steel, hx + i * 22, hy + 18, 10, 9); oval(c, UG.steelLt, hx + i * 22 + 2, hy + 15, 4, 3); }
+    limb(c, UG.dk, 3, [hx - 20, hy - 34, hx - 34, hy - 70]); limb(c, UG.dk, 3, [hx + 16, hy - 34, hx + 28, hy - 74]);
+  }
+
+  function ulgBody(c, b, t) {
+    const P = ugPal(b), cx = b.x + shakeOf(b), B = G - ULG.base + ugSink(b);
+    const side = b.side || 1, alive = !b.dead;
+    // ruhender Arm hinten, dann der Berg, dann der handelnde Arm davor
+    const sh = (s) => [cx + s * 196, B - 150];
+    const rest = [cx - side * ULG_POSE.rest[0], B + ULG_POSE.rest[1] + Math.sin(t * 1.3) * 4];
+    ugArm(c, P, sh(-side)[0], sh(-side)[1], rest[0], rest[1], -side, true);
+
+    // Umriss und Schichten (Licht von oben rechts)
+    const pts = [];
+    for (let i = 0; i < UG_RIDGE.length; i += 2) pts.push(cx + UG_RIDGE[i], B + UG_RIDGE[i + 1]);
+    poly(c, UG.dk, pts);
+    const inner = (k, dx, dy) => { const o = []; for (let i = 0; i < UG_RIDGE.length; i += 2) o.push(cx + UG_RIDGE[i] * k + dx, B + UG_RIDGE[i + 1] * k + dy); return o; };
+    poly(c, P.base, inner(0.97, 0, 0));
+    poly(c, P.md, inner(0.8, 26, -8));
+    poly(c, P.lt, inner(0.42, 60, -96));
+    // Speere und Lanzen ragen aus dem Kamm
+    for (let i = 0; i < 26; i++) {
+      const dx = -270 + i * 21.5 + (hash(i * 3.7) - 0.5) * 14, y0 = B - ugHeight(dx) + 10;
+      const len = 26 + hash(i * 9.1) * 44, lean = (hash(i * 5.3) - 0.5) * 30 + dx * 0.05;
+      limb(c, UG.dk, 3, [cx + dx, y0, cx + dx + lean, y0 - len]);
+      if (i % 3 === 0) rect(c, UG.steelLt, cx + dx + lean - 2, y0 - len - 6, 4, 8);
+    }
+    // zerfetzte Banner auf Scheitel und Schultern
+    for (const [dx, hgt, w] of [[-196, 62, 34], [22, 70, 40], [176, 56, 30]]) {
+      const x0 = cx + dx, y0 = B - ugHeight(dx);
+      rect(c, UG.dk, x0 - 2, y0 - hgt, 4, hgt + 6);
+      const sw = Math.sin(t * 2.4 + dx) * 6;
+      poly(c, P === UG ? UG.cloth : UG.clothLt, [x0 + 2, y0 - hgt, x0 + w + sw, y0 - hgt + 8, x0 + w - 8 + sw, y0 - hgt + 20, x0 + w - 2 + sw * 0.5, y0 - hgt + 34, x0 + 2, y0 - hgt + 30]);
+    }
+    // die Gefallenen im Leib: Körper, Helme, Schilde (fest verteilt)
+    for (let i = 0; i < 64; i++) {
+      const dx = (hash(i * 2.3) - 0.5) * 540, up = hash(i * 6.1) * 240, top = ugHeight(dx);
+      if (up > top - 18 || up < 4) continue;
+      const x = cx + dx, y = B - up, kind = i % 5;
+      if (Math.hypot(dx - UG_MAW[0], (-up - UG_MAW[1]) * 0.8) < 62) continue;   // das große Maul bleibt frei
+      if (kind === 0) { oval(c, UG.steel, x, y, 10, 10); oval(c, UG.steelLt, x + 2, y - 3, 5, 4); rect(c, UG.dk, x - 1, y - 9, 2, 18); }
+      else if (kind === 1) { oval(c, UG.dk, x, y, 8, 9); oval(c, UG.steel, x, y - 1, 6, 7); rect(c, UG.dk, x - 5, y, 10, 2); }
+      else {
+        const rot = (hash(i * 4.9) - 0.5) * 1.6;
+        oval(c, kind === 2 ? UG.flesh : UG.fleshDk, x, y, 15, 5, rot);
+        oval(c, UG.bone, x + Math.cos(rot) * 16, y + Math.sin(rot) * 16, 4, 4);
+        limb(c, kind === 2 ? UG.flesh : UG.fleshDk, 3, [x - Math.cos(rot) * 12, y - Math.sin(rot) * 12, x - Math.cos(rot) * 20 + 4, y - Math.sin(rot) * 20 + 8]);
       }
-      return 'ride' + (b.vx ? Math.floor((b.walkT || 0) * 7) % 4 : 0);
     }
-    switch (b.act) {
-      case 'plant': case 'duelWind': case 'duel': return b.act;
-      case 'recover': return 'footRecover';
-      case 'stagger': return 'footStagger';
+    // Glutlöcher
+    const nh = Math.min(UG_HOLES.length, b.burned || 0);
+    for (let i = 0; i < nh; i++) {
+      const [dx, dy] = UG_HOLES[i], x = cx + dx, y = B + dy;
+      oval(c, UG.emberDk, x, y, 17, 12);
+      oval(c, UG.maw, x, y + 1, 13, 9);
+      if (alive && Math.sin(t * 9 + i * 2.1) > -0.2) oval(c, UG.ember, x, y + 5, 7, 3);
     }
-    return 'foot' + (b.vx ? Math.floor((b.walkT || 0) * 5) % 4 : 0);
+    // Mäulerkranz
+    const open = ugOpen(b), mx = cx + UG_MAW[0], my = B + UG_MAW[1];
+    const mrx = 34 + open * 8, mry = 40 + open * 34;
+    oval(c, UG.dk, mx, my, mrx + 8, mry + 8);
+    oval(c, P.gum, mx, my, mrx + 2, mry + 2);
+    oval(c, UG.maw, mx, my + 2, mrx - 6, mry - 6);
+    for (let i = -2; i <= 2; i++) {             // Reißzähne aus Rippen und Speerspitzen
+      const tx = mx + i * (mrx * 0.36), ty = my - mry * Math.sqrt(Math.max(0.05, 1 - (i * 0.36) ** 2)) + 4;
+      poly(c, UG.bone, [tx - 5, ty, tx + 5, ty, tx, ty + 16 + (i % 2 ? 0 : 6)]);
+      const by = my + mry * Math.sqrt(Math.max(0.05, 1 - (i * 0.36) ** 2)) - 4;
+      poly(c, UG.bone, [tx - 5, by, tx + 5, by, tx, by - 14 - (i % 2 ? 6 : 0)]);
+    }
+    if (alive && open > 0.2) oval(c, UG.emberDk, mx, my + mry * 0.3, mrx * 0.5, mry * 0.3);
+    for (const [dx, dy, kind] of UG_RING) {
+      const x = cx + dx, y = B + dy;
+      if (kind === 'maw') {
+        oval(c, UG.dk, x, y, 20, 15 + open * 8); oval(c, UG.maw, x, y, 15, 10 + open * 8);
+        for (let i = -1; i <= 1; i++) poly(c, UG.bone, [x + i * 8 - 3, y - 9 - open * 6, x + i * 8 + 3, y - 9 - open * 6, x + i * 8, y - 2]);
+      } else {
+        oval(c, UG.dk, x, y, 12, 9);
+        if (alive) { oval(c, b.phase > 0 ? '#ffd34a' : UG.ember, x, y, 8, 5); oval(c, '#fff6c0', x + 1, y - 1, 3, 2); }
+      }
+    }
+    // handelnder Arm (im Faustschlag zeichnet die Gefahr die Faust selbst)
+    const hx = b.handX === undefined ? cx + side * ULG_POSE.rest[0] : b.handX + shakeOf(b), hy = (b.handY === undefined ? B : b.handY + ugSink(b));
+    ugArm(c, P, sh(side)[0], sh(side)[1], hx, hy, side, b.act !== 'fist');
+    // im Griff: ein Gefallener, bevor er fliegt
+    if (b.act === 'reach' && b.at < 0.5) { oval(c, UG.flesh, hx, hy - 6, 16, 7, 0.4); oval(c, UG.bone, hx + 16, hy - 12, 5, 5); }
   }
-  function valdBody(c, b, t) {
-    const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
-    c.save();
-    c.translate(b.x + shakeOf(b), G + sink);
-    c.scale(b.facing, 1);
-    if (b.mounted && b.act !== 'fallen') {
-      const gal = b.vx ? Math.sin((b.walkT || 0) * 10) : 0;
-      for (const [hx, s] of [[-50, 1], [-34, -1], [40, 1], [56, -1]]) limb(c, VD.boneDk, 8, [hx, -96, hx + gal * s * 14, -50, hx + gal * s * 8, -2]);
-      oval(c, VD.boneDk, 0, -110, 70, 30);
-      poly(c, VD.cloth, [-50, -124, 50, -124, 46, -84, 24, -92, 0, -80, -24, -92, -46, -84]);
-      limb(c, VD.boneDk, 14, [56, -120, 84, -168]);
-      oval(c, VD.bone, 92, -168, 18, 12);
-      rect(c, '#ff7a4a', 94, -174, 6, 4);
-      poly(c, VD.armorDk, [-14, -132, 18, -132, 14, -200, -10, -200]);
-      oval(c, VD.armor, 2, -214, 14, 16);
-      rect(c, VD.cloth, -6, -246, 8, 22);
-      rect(c, VD.ghost, 4, -218, 8, 3);
-      const lowered = b.act === 'lanceWind' || b.act === 'charge' || b.act === 'stab';
-      limb(c, VD.lance, 6, lowered ? [10, -160, 200, -150] : [16, -150, 30, -320]);
-      rect(c, VD.steel, lowered ? 196 : 26, lowered ? -156 : -336, 14, 10);
-    } else if (b.act === 'fallen') {
-      oval(c, VD.boneDk, 30, -40, 70, 26);
-      poly(c, VD.armorDk, [-90, -6, -20, -10, -20, -30, -90, -26]);
-      oval(c, VD.armor, -100, -18, 14, 13);
+
+  // über der Ebene, ungebacken: Glühen der Augen, des Mauls und der Glutlöcher
+  function ulgDeepOver(c, b, t) {
+    if (b.dead && b.dieT > 1.2) return;
+    const cx = b.x + shakeOf(b), sink = ugSink(b), B = G - ULG.base + sink, hor = G - ULG.base - 22;
+    const p2 = b.phase > 0, fl = 0.5 + 0.2 * Math.sin(t * (p2 ? 9 : 4));
+    for (const [dx, dy, kind] of UG_RING) {
+      if (kind !== 'eye' || B + dy > hor) continue;
+      glow(c, L().fireGlow, cx + dx, B + dy, p2 ? 70 : 50, p2 ? 44 : 32, fl + (p2 ? 0.2 : 0));
+    }
+    const open = ugOpen(b);
+    if (open > 0.1 && B + UG_MAW[1] < hor) glow(c, L().fireGlow, cx + UG_MAW[0], B + UG_MAW[1] + 10, 150, 130, open);
+    const nh = Math.min(UG_HOLES.length, b.burned || 0);
+    for (let i = 0; i < nh; i++) {
+      const [dx, dy] = UG_HOLES[i];
+      if (B + dy < hor) glow(c, L().fireGlow, cx + dx, B + dy, 60, 44, 0.45 + 0.2 * Math.sin(t * 7 + i * 1.7));
+    }
+  }
+
+  // ein Scheiterhaufen: Holzstoß mit Pfahl; lit = 0…1 (entfacht)
+  function ugPyre(c, x, t, lit, seed) {
+    const X = snap(x);
+    c.save(); c.globalAlpha *= 0.5; pixEllipse(c, X, G + 2, 48, 6, '#000000'); c.restore();
+    box(c, X - 3, G - 104, 6, 104, '#140a08'); box(c, X - 3, G - 104, 2, 104, '#3a2014');       // Pfahl
+    box(c, X - 16, G - 88, 32, 4, '#140a08');
+    pixEllipse(c, X, G - 98, 6, 7, lit > 0 ? '#3a2a22' : '#b0a494'); box(c, X - 2, G - 100, 2, 2, '#0c0404'); box(c, X + 2, G - 100, 2, 2, '#0c0404');   // Schädel am Pfahl
+    for (let r = 0; r < 4; r++) {              // Holzstoß: Lagen über Kreuz
+      const y = G - 10 - r * 10, w = 68 - r * 12;
+      if (r % 2) for (let k = 0; k < 4 - (r >> 1); k++) { const lx = X - w / 2 + 6 + k * ((w - 12) / Math.max(1, 3 - (r >> 1))); pixEllipse(c, lx, y + 5, 6, 5, '#1e120a'); pixEllipse(c, lx, y + 5, 4, 3, lit > 0 ? '#c84a1a' : '#4a3020'); }
+      else { box(c, X - w / 2, y, w, 10, '#1e120a'); box(c, X - w / 2 + 2, y + 2, w - 4, 3, lit > 0 ? '#6a2a14' : '#4a3020'); box(c, X - w / 2 + 2, y + 7, w - 4, 1, '#0c0604'); }
+    }
+    if (lit > 0) {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 6; i++) {
+        const fx = X - 26 + i * 10.4, mid = 1 - Math.abs(i - 2.5) / 3.2;
+        H.flame(c, fx, G - 22, 9 + mid * 5, (44 + mid * 70 + Math.sin(t * 15 + i * 1.7 + seed) * 12) * lit, Math.sin(t * 9 + i + seed) * 5, i % 2 ? 'rgba(255,140,40,0.78)' : 'rgba(255,214,96,0.62)');
+      }
+      c.restore();
     } else {
-      const walk = b.vx ? Math.sin((b.walkT || 0) * 6) : 0;
-      for (const s of [-1, 1]) limb(c, VD.armorDk, 14, [s * 10, -110, s * 10 + walk * s * 8, -4]);
-      poly(c, VD.armorDk, [-26, -110, 26, -110, 22, -190, -22, -190]);
-      poly(c, VD.armor, [2, -110, 26, -110, 22, -190, 6, -190]);
-      oval(c, VD.armor, 4, -208, 15, 17);
-      rect(c, VD.cloth, -4, -244, 8, 24);
-      rect(c, VD.ghost, 6, -212, 8, 3);
-      const sw = b.act === 'duelWind' ? -2.2 : b.act === 'duel' ? 0.2 : 0.9;
-      limb(c, VD.armor, 11, [20, -180, 20 + Math.cos(sw) * 30, -180 + Math.sin(sw) * 30]);
-      limb(c, VD.steel, 6, [20 + Math.cos(sw) * 30, -180 + Math.sin(sw) * 30, 20 + Math.cos(sw) * 140, -180 + Math.sin(sw) * 140]);
-    }
-    c.restore();
-  }
-  function valdSprite(c, b, t) {
-    if (!valdReady()) return false;
-    const sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0;
-    const o = { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' };
-    clipGround(c, () => spr(c, Sprites.get('valdrek', valdFrame(b), o), b.x + shakeOf(b), G + sink, b));
-    return true;
-  }
-  // hinten: das Feldzeichen in der Arenamitte (Phase 2)
-  function valdBack(c, b, t) {
-    const bn = b.banner;
-    if (!bn) return;
-    if (bn.up) glow(c, L().rustGlow, bn.x, G - 150, 220, 260, 0.45 + 0.15 * Math.sin(t * 4));
-    if (Sprites.has('valdrekbanner', 'up0')) {
-      spr(c, Sprites.get('valdrekbanner', bn.up ? 'up' + (Math.floor(t * 3) % 2) : 'down', { pal: b.phase > 0 ? 'wrath' : 'normal' }), bn.x, G, null);
-      return;
-    }
-    if (bn.up) {
-      rect(c, '#06080a', bn.x - 4, G - VALDREK.bannerH, 8, VALDREK.bannerH);
-      rect(c, VD.lance, bn.x - 2, G - VALDREK.bannerH, 4, VALDREK.bannerH);
-      poly(c, VD.cloth, [bn.x + 2, G - VALDREK.bannerH + 6, bn.x + 70 + Math.sin(t * 3) * 6, G - VALDREK.bannerH + 20, bn.x + 60, G - VALDREK.bannerH + 70, bn.x + 2, G - VALDREK.bannerH + 80]);
-      rect(c, VD.bone, bn.x + 24, G - VALDREK.bannerH + 34, 14, 14);
-    } else {
-      rect(c, VD.lance, bn.x - 100, G - 6, 200, 5);
-      poly(c, VD.cloth, [bn.x + 40, G - 4, bn.x + 110, G - 4, bn.x + 104, G + 2, bn.x + 40, G + 2]);
+      // kalt: ein dünner Rauchfaden
+      for (let k = 0; k < 5; k++) {
+        const q = ((t * 0.35 + k / 5 + seed * 0.37) % 1);
+        c.save(); c.globalAlpha *= qa(0.5 * (1 - q)); box(c, X - 4 + Math.sin(q * 6 + k) * 8, G - 50 - q * 90, 6 + q * 6, 4, '#4a4248'); c.restore();
+      }
     }
   }
-  function valdFront(c, b, t) {
-    if (!valdReady() || b.dead) return;
-    const h = VD_HEAD[valdFrame(b)];
-    if (!h || b.act === 'fallen') return;
-    const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + h[1] * 2;
-    glow(c, L().rustGlow, x, y, b.phase > 0 ? 80 : 58, b.phase > 0 ? 40 : 28, 0.5 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
+  function ulgBack(c, b, t) {
+    if (b.introK <= 0.05) return;
+    for (let i = 0; i < 2; i++) {
+      const lit = i === b.lit && !b.dead ? clamp(0.25 + (b.litT || 0) / 0.5, 0, 1) : 0;
+      ugPyre(c, ulgPyreX(i), t, b.mode === 'intro' ? lit * clamp((b.introK - 0.6) / 0.3, 0, 1) : lit, i * 3);
+    }
   }
-  const valdPortrait = () => (valdReady() ? composePortrait([{ s: Sprites.get('valdrek', 'ride0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
+  function ulgFront(c, b, t) {
+    if (b.dead || b.introK < 0.7) return;
+    const x = ulgPyreX(b.lit), k = clamp((b.litT || 0) / 0.5, 0, 1);
+    glow(c, L().fireGlow, x, G - 60, 260, 200, (0.5 + 0.12 * Math.sin(t * 11)) * k);
+    // Zeiger über dem brennenden Haufen: hierhin gehört der Kadaver
+    if (b.mode === 'fight' && blinkOn(t, 3)) { const y = G - 150 + Math.sin(t * 5) * 4; box(c, x - 8, y, 16, 4, '#ffd34a'); box(c, x - 4, y + 4, 8, 4, '#ffd34a'); box(c, x - 2, y + 8, 4, 2, '#ffd34a'); }
+  }
+
+  // Faust (einmal gebacken, wird beim Heranrasen in groben Stufen vergrößert): Fußpunkt unten in der Mitte
+  let ugFistImg = null;
+  function ugFist() {
+    if (ugFistImg) return ugFistImg;
+    const W = 168, Hh = 156;
+    const lay = H.makeLayer(W, Hh, (c) => {
+      pixEllipse(c, 84, 84, 80, 64, UG.dk);
+      pixEllipse(c, 84, 82, 74, 58, UG.base);
+      pixEllipse(c, 98, 64, 52, 36, UG.md);
+      pixEllipse(c, 112, 50, 26, 16, UG.lt);
+      for (let i = 0; i < 4; i++) {            // Knöchel aus Schilden und Helmen
+        const x = 26 + i * 38;
+        pixEllipse(c, x, 126, 22, 26, UG.dk); pixEllipse(c, x, 124, 18, 22, i % 2 ? UG.steel : UG.md); pixEllipse(c, x + 4, 116, 8, 8, i % 2 ? UG.steelLt : UG.lt);
+        box(c, x + 18, 100, 4, 40, UG.dk);
+      }
+      pixEllipse(c, 44, 92, 34, 16, UG.dk); pixEllipse(c, 44, 90, 30, 12, UG.md);                 // Daumen
+      for (const [x, y, w] of [[60, 52, 30], [110, 84, 26], [84, 28, 22], [30, 66, 20], [130, 60, 22]]) { pixEllipse(c, x, y, w / 2, 5, UG.flesh); pixEllipse(c, x + w / 2 + 2, y - 2, 4, 4, UG.bone); }
+      for (const [x, y] of [[72, 74], [124, 40], [40, 44]]) { pixEllipse(c, x, y, 9, 9, UG.steel); pixEllipse(c, x + 2, y - 2, 4, 4, UG.steelLt); }
+      box(c, 20, 12, 3, 46, UG.dk); box(c, 140, 8, 3, 50, UG.dk); box(c, 96, 2, 3, 36, UG.dk);     // Speerschäfte
+    });
+    return (ugFistImg = { cv: lay.c, ax: W / 4, ay: Hh / 2 - 2 });
+  }
 
   /* =========================================================
      Hrimgar, der Frostjarl (Frostpass, v0.7.7)
@@ -1931,7 +2046,7 @@ function makeBossArt(H) {
         return { x: k ? k.x : b.x, y: G - RATKING.h * (k ? k.k || 1 : 1) * 0.5, r: 100, sw: 0, kings: true };
       }
       case 'shore': return { x: b.x, y: G - 130, r: 120, sw: b.dead ? 0 : 66 };
-      case 'field': return { x: b.x, y: G - (b.mounted ? 150 : 125), r: b.mounted ? 150 : 120, sw: b.dead ? 0 : b.mounted ? 120 : 56 };
+      case 'field': return { x: b.x, y: G - ULG.base - 120 + ugSink(b), r: 170, sw: 0 };   // der Leib steht hinter dem Feld
       case 'pass': return { x: b.x, y: G - 150, r: 140, sw: b.dead ? 0 : 84 };
       case 'desert': return { x: b.x, y: G - MAW.h * (b.rise || 0) * 0.5, r: 120, sw: 0 };
       case 'lair': return { x: b.hx === undefined ? b.x - 130 : b.hx, y: b.hy === undefined ? G - 180 : b.hy, r: 150, sw: 0 };
@@ -2106,7 +2221,7 @@ function makeBossArt(H) {
     graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait },
     blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait },
     shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait },
-    field: { body: valdBody, back: valdBack, front: valdFront, sprite: valdSprite, portrait: valdPortrait },
+    field: { body: ulgBody, back: ulgBack, front: ulgFront, deepOver: ulgDeepOver },
     pass: { body: hrimBody, back: hrimBack, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },
     desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },
     lair: { body: igBody, back: igBack, front: igFront, over: igOver, portrait: igPortrait },
@@ -2221,6 +2336,17 @@ function makeBossArt(H) {
         igRock(c, x, y, s.r, s.mode === 'back' ? s.spin * 0.3 : s.spin || 0, (s.hot || 0) / IGNA.hotT);
         if (s.mode === 'rest' && !(s.hot > 0) && Math.floor(t * 3) % 3 === 0) box(c, snap(x) - 2, snap(y - s.r) - 14, 4, 6, '#ffd34a');   // tretbar: kurzes Funkeln
         break;
+      case 'carcass': {     // Kadaver (Ulgroth): der Gefallene liegt auf der Seite, tretbar; vor dem Aufstehen blinkt er
+        const wk = s.mode === 'rest' && s.riseT < ULG.riseWarn ? 1 - s.riseT / ULG.riseWarn : 0;
+        const wh = wk > 0 && Math.floor(t * (5 + wk * 9)) % 2 === 0;
+        const sp = Sprites.get(s.type, 'stagger', wh ? { white: true, flip: s.flip } : { pal: 'ash', flip: s.flip });
+        const half = s.big ? 30 : 16;        // halbe Körperhöhe in Bildpixeln: um diesen Punkt liegt er gedreht
+        if (wk > 0) glow(c, L().fireGlow, x, G - 14, 90, 50, 0.3 + 0.4 * wk);
+        if (sp) H.drawSpriteXf(c, sp, x, G - (s.big ? 26 : 16), s.flip ? -Math.PI / 2 : Math.PI / 2, 1, sp.ax, sp.ay - half);
+        else { pixEllipse(c, x, G - 10, s.r + 8, 10, wh ? '#ffffff' : '#5a463a'); pixEllipse(c, x + (s.flip ? -1 : 1) * (s.r + 6), G - 12, 6, 6, wh ? '#ffffff' : '#c8b89a'); }
+        if (s.mode === 'rest' && Math.floor(t * 3) % 3 === 0) box(c, snap(x) - 2, G - (s.big ? 62 : 46), 4, 6, '#ffd34a');   // tretbar: kurzes Funkeln
+        break;
+      }
       case 'fireball': {    // Feuerball Ignareths: im Bogen, Warnkreis am Einschlag
         if (s.tx !== undefined) {
           const mc = Math.floor(t * 10) % 2 ? '#ffd0a0' : '#ff7a2a';
@@ -2283,22 +2409,63 @@ function makeBossArt(H) {
         }
         break;
       }
-      case 'ghostrider': {  // Echo Valdreks: Warnband über die Arena, dann ein geisterhafter Reiter
-        if (h.t < h.warn) {
-          const q = clamp(h.t / h.warn, 0, 1);
-          c.save(); c.globalAlpha = blink ? 0.24 : 0.14;
-          box(c, Arena.l, G - 70, Arena.r - Arena.l, 70, ECHO_COL.field);
+      case 'corpsethrow': { // Wurf Ulgroths (und sein Echo): ein Gefallener wächst aus der Tiefe heran (Mode-7-Zoom in festen Stufen)
+        if (h.t < 0) break;
+        const q = clamp(h.t / h.warn, 0, 1);
+        c.save(); c.globalAlpha = 0.2 + 0.45 * q;
+        pixEllipse(c, h.x, G + 2, 8 + 28 * q, 3 + 4 * q, '#000000');
+        c.restore();
+        if (q > 0.08) outlineRing(c, h.x, G, ULG.landR + 8, h.echo ? ECHO_COL.field : '#ffb35a', q, !!blink || q > 0.7);
+        if (warnOnly) break;
+        const x = mix(h.fx, h.x, q), y = mix(h.fy, G - 30, q) - Math.sin(q * Math.PI) * 150;
+        const sc = Math.max(2, Math.round((0.1 + 0.9 * q * q) * 8)) / 8;                  // Größe in Achteln (mindestens ein Viertel)
+        const rot = Math.round(h.spin * h.t / (Math.PI / 8)) * (Math.PI / 8);             // 16 Drehstufen
+        const sp = Sprites.get(h.type, 'stagger', h.echo ? { pal: 'ash' } : {});
+        // Glutschweif: vor dem dunklen Berg bliebe der kleine Körper sonst unsichtbar
+        for (let i = 1; i <= 4; i++) {
+          const qq = Math.max(0, q - i * 0.05), sz = snap(4 + 10 * sc - i * 2);
+          if (sz >= 2) pixEllipse(c, mix(h.fx, h.x, qq), mix(h.fy, G - 30, qq) - Math.sin(qq * Math.PI) * 150, sz, sz, i % 2 ? '#ff9a3a' : '#c84a1a');
+        }
+        glow(c, L().rustGlow, x, y, 70 + 110 * sc, 60 + 90 * sc, 0.75);
+        c.save(); if (h.echo) c.globalAlpha *= 0.75;
+        if (sp) H.drawSpriteXf(c, sp, x, y, rot, sc, sp.ax, sp.ay - (h.type === 'carrion' ? 30 : 16));
+        else pixEllipse(c, x, y, 22 * sc, 14 * sc, '#6a4a3a');
+        c.restore();
+        break;
+      }
+      case 'ulgfist': {     // Faust Ulgroths: steigt hinter dem Horizont auf, rast heran und schlägt ein
+        const q = clamp(h.t / h.warn, 0, 1);
+        if (!h.done) {
+          c.save(); c.globalAlpha = 0.2 + 0.5 * q;
+          pixEllipse(c, h.x, G + 2, 20 + (ULG.fistR - 12) * q, 4 + 6 * q, '#000000');
           c.restore();
-          box(c, Arena.l, G - 72, Arena.r - Arena.l, 2, ECHO_COL.field);
-          if (q > 0.02) { c.save(); c.globalAlpha = 0.3; box(c, h.dir > 0 ? Arena.l : Arena.r - (Arena.r - Arena.l) * q, G - 70, (Arena.r - Arena.l) * q, 70, ECHO_COL.field); c.restore(); }
-          break;
+          if (q > 0.05) outlineRing(c, h.x, G, ULG.fistR, '#ff6a4a', q, !!blink || q > 0.7);
         }
         if (warnOnly) break;
-        glow(c, L().rustGlow, h.x, G - 90, 220, 180, 0.9);
-        c.save(); c.globalAlpha *= 0.75;
-        if (Sprites.has('valdrek', 'charge0')) H.drawSpriteDissolve(c, Sprites.get('valdrek', 'charge' + (Math.floor(t * 10) % 2), { flip: h.dir < 0, pal: 'wrath' }), h.x, G, 0.6);
-        else { oval(c, '#ffb08a', h.x, G - 90, 70, 26); oval(c, '#ffd0b0', h.x + h.dir * 60, G - 140, 16, 12); }
-        c.restore();
+        const e = h.done ? 1 : q * q * q;             // spät und schnell
+        const fx = mix(h.sx, h.x, h.done ? 1 : q), fy = h.done ? G : mix(h.sy, G, e) - Math.sin(q * Math.PI) * 90 * (1 - e);
+        const sc = h.done ? 1 : Math.max(2, Math.round((0.14 + 0.86 * e) * 10)) / 10;   // Größe in Zehnteln
+        // Arm: Kette aus Klumpen vom Ansatz hinter dem Horizont bis zur Faust
+        for (let i = 0; i < 8; i++) {
+          const k = i / 8, r = (12 + 34 * k) * Math.max(0.35, sc);
+          pixEllipse(c, mix(h.sx, fx, k), mix(h.sy, fy - 70 * sc, k), r + 4, r * 0.8 + 4, UG.dk);
+          pixEllipse(c, mix(h.sx, fx, k), mix(h.sy, fy - 70 * sc, k), r, r * 0.8, i % 2 ? UG.base : UG.md);
+        }
+        H.drawSpriteXf(c, ugFist(), fx, fy, 0, sc);
+        break;
+      }
+      case 'soulfire': {    // Seelenfeuer: steigt vom Scheiterhaufen auf und schrumpft in die Tiefe, bis es in den Berg fährt
+        if (warnOnly) break;
+        const q = clamp(h.t / h.dur, 0, 1), e = q * q;
+        const x = mix(h.x, h.tx, e), y = mix(G - 90, h.ty, e) - Math.sin(q * Math.PI) * 60;
+        const sz = Math.max(4, snap(mix(26, 8, q)));
+        glow(c, L().fireGlow, x, y, sz * 7, sz * 6, 0.95);
+        for (let i = 1; i <= 3; i++) {
+          const qq = Math.max(0, q - i * 0.07), ee = qq * qq;
+          pixEllipse(c, mix(h.x, h.tx, ee), mix(G - 90, h.ty, ee) - Math.sin(qq * Math.PI) * 60, sz * (0.5 - i * 0.1), sz * (0.5 - i * 0.1), '#ff7a2a');
+        }
+        pixEllipse(c, x, y, sz * 0.6, sz * 0.6, '#ff9a3a');
+        pixEllipse(c, x, y, sz * 0.36, sz * 0.36, '#fff6c0');
         break;
       }
       case 'firesweep': {   // Flammenwalze Ignareths: eine Feuerwand am Boden, dahinter glimmt eine kurze Spur
@@ -2493,6 +2660,8 @@ function makeBossArt(H) {
     // Sprites unter bzw. über der gebackenen Code-Zeichnung (Hydraköpfe, Baals wahre Gestalt)
     under(c, b, t) { const a = ART[b.id]; if (a && a.under) a.under(c, b, t); },
     over(c, b, t) { const a = ART[b.id]; if (a && a.over) a.over(c, b, t); },
+    // Boss hinter dem Feld (D.deep): Glühen über der Ebene, nachdem render.js den Leib in der Kulisse gebacken hat
+    deepOver(c, b, t) { const a = ART[b.id]; if (a && a.deepOver) a.deepOver(c, b, t); },
     portrait(id) { const a = ART[id]; return a && a.portrait ? a.portrait() : null; },
     shot, hazard,
     begin() { frameNo++; },

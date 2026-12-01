@@ -20,7 +20,8 @@
               nur sie nimmt Schaden; sind zwei zu, springt er auf einen und reißt ihn auf
      blight – Rattenkönig: abgeschlagene Ratten heilen ihn – Erdspalter, Wirbel und Tritte zerquetschen sie
      shore  – Draugmar: zäh, bis der Ankerschwung (ducken/rollen) sich im Wrack verhakt
-     field  – Valdrek: im Sattel zäh, nur ein perfekter Block wirft ihn ab; zu Fuß stärkt ihn das Banner (Tritt)
+     field  – Ulgroth: der Aasberg hinter dem Feld, kein Hieb erreicht ihn – er schleudert Gefallene aufs Feld; ihre Kadaver
+              tritt man in den brennenden Scheiterhaufen (links oder rechts), jedes Opfer reißt ein Stück aus ihm
      pass   – Hrimgar: Eispanzer, an dem Hiebe nur kratzen – jeder Wirbel sprengt ihn, dann ist er kurz nackt
      desert – Dünenschlund: spürt Erschütterungen und bricht dort hervor – wer stillsteht, lockt ihn mit offenem Schlund
               heraus; ein Erdspalter ködert ihn an den Aufprallpunkt
@@ -45,6 +46,9 @@
      parts(b)            Trefferzonen: { x, y, w, h, mul?, clang?, hit?(g, kind, dmg, dir), smash?(g), only? }
                          (only: 'kick' = die Zone gibt es nur für den Tritt; Hiebe und Wirbel gehen an ihr vorbei)
      target(b)           Ziel eines zurückgetretenen Geschosses (oder null)
+     kick(b, g, p, s)    eigener Tritt gegen ein Geschoss (true = erledigt, z. B. Ulgroths Kadaver schlittern)
+     addDied(b, g, e)    ein Geworfener (e.carrion) ist gefallen (aus killEnemy, js/combat.js)
+     deep                der Boss steht hinter dem Feld: body wird in der Kulisse gezeichnet (js/render.js)
      phase(b, g)         beim Phasenwechsel
      bbox(b)             Bereich, den die Zeichnung belegt (zum Backen)
    ========================================================= */
@@ -234,8 +238,8 @@ function bossPhase(g, b) {
   b.phase++;
   b.mode = 'phase'; b.t = BOSS.phaseT;
   b.tell = null;
-  g.arrows = g.arrows.filter((a) => !a.boss || a.mode === 'rest');   // liegende Felsbrocken (Ignareth) bleiben liegen
-  g.hazards = g.hazards.filter((h) => h.kind === 'lava' || h.kind === 'crater');
+  g.arrows = g.arrows.filter((a) => !a.boss || a.mode === 'rest' || a.mode === 'slide');   // liegende Felsbrocken (Ignareth) und Kadaver (Ulgroth) bleiben liegen
+  g.hazards = g.hazards.filter((h) => h.kind === 'lava' || h.kind === 'crater' || h.kind === 'soulfire');   // Seelenfeuer trifft nach dem Phasenwechsel
   g.hitstop = Math.max(g.hitstop, 0.15);
   addShake(g, 14);
   b.shake = 10;
@@ -304,12 +308,11 @@ function spawnEcho(g, b, id) {
       Sfx.chain();
       break;
     }
-    case 'field': {        // Geisterreiter sprengt quer über die Arena – durchrollen oder springen
-      const from = p.x < (Arena.l + Arena.r) / 2 ? 1 : -1;
-      g.hazards.push({ kind: 'ghostrider', x: from > 0 ? Arena.r + 60 : Arena.l - 60, dir: -from, t: 0, warn: BOSS_WAKE.echoWarn, dmg: dmg(16) });
-      Sfx.hooves();
+    case 'field':          // ein Gefallener stürzt aus der Tiefe auf den Barbaren herab – aus dem Warnkreis laufen oder rollen
+      g.hazards.push({ kind: 'corpsethrow', echo: true, x: px, t: 0, warn: BOSS_WAKE.echoWarn + 0.3, type: ULG_FOES[Math.floor(Math.random() * ULG_FOES.length)],
+        fx: (Arena.l + Arena.r) / 2, fy: GROUND_Y - ULG.handY, spin: 6, dmg: dmg(16) });
+      Sfx.catapult();
       break;
-    }
     case 'pass':           // Eisspeer aus dem Boden unter dem Barbaren
       g.hazards.push({ kind: 'icespear', x: px, t: 0, warn: BOSS_WAKE.echoWarn, dmg: dmg(14) });
       Sfx.frost();
@@ -507,6 +510,7 @@ function bossKick(g, p, a, box) {
 
 function kickBack(g, p, s) {
   const b = g.boss;
+  if (b && b.D.kick && b.D.kick(b, g, p, s)) return;   // Ulgroths Kadaver schlittern über den Boden
   const tg = b && b.D.target ? b.D.target(b) : null;
   if (!tg) { shotBreak(g, s); return; }
   s.mode = 'back'; s.friendly = true;
@@ -527,7 +531,8 @@ function shotBreak(g, s) {
   const col = s.kind === 'orb' ? ['#ffe080', '#ff9a3a', '#ff4a1a'] : s.kind === 'spike' ? ['#c8ccd8', '#7a8090', '#ffffff']
     : s.kind === 'web' ? ['#ffffff', '#c8c8d8'] : s.kind === 'venom' ? ['#b8ff7a', '#7ac83a']
     : s.kind === 'sickle' ? ['#ff3a2a', '#ff8a6a', '#8a0a0a'] : s.kind === 'boulder' ? ['#4a4248', '#6a5e60', '#2a2428', '#8a7a60']
-    : s.kind === 'fireball' ? ['#ffe080', '#ff9a3a', '#ff4a1a'] : ['#e8dcc8', '#ff7a2a', '#ffb35a'];
+    : s.kind === 'fireball' ? ['#ffe080', '#ff9a3a', '#ff4a1a'] : s.kind === 'carcass' ? ['#3a2a24', '#6a4a3a', '#8a7a6a', '#d8d0b8']
+    : ['#e8dcc8', '#ff7a2a', '#ffb35a'];
   const rock = s.kind === 'boulder';
   fxBurst(g, s.x, s.y, { n: rock ? 22 : 14, colors: col, spread: Math.PI * 2, speed: [60, 220], life: [0.2, 0.5], size: rock ? [1.5, 3.5] : [1.2, 3], grav: rock ? 800 : 400, add: s.kind === 'orb' || s.kind === 'skull' || s.kind === 'fireball' });
 }
@@ -593,6 +598,10 @@ function updateBossShot(g, s, dt) {
   if (!b || b.dead || s.life <= 0) { shotBreak(g, s); return; }
 
   // liegender Felsbrocken (Ignareth): wartet auf einen Tritt, glüht (Phase 2) langsam aus; der Wirbel lässt ihn liegen
+  if (s.kind === 'carcass' && (s.mode === 'rest' || s.mode === 'slide')) {   // Kadaver (Ulgroth): liegt oder schlittert
+    if (s.mode === 'slide') ulgSlide(g, b, s, dt); else ulgCarcassRest(g, b, s, dt);
+    return;
+  }
   if (s.mode === 'rest') {
     if (s.hot > 0) {
       s.hot = Math.max(0, s.hot - dt);
@@ -691,14 +700,30 @@ function updateBossHazard(g, h, dt) {
       }
       if (h.t >= h.warn + 0.6) h.dead = true;
       break;
-    case 'ghostrider': {  // Echo Valdreks: Warnband über die ganze Arena, dann sprengt ein Geisterreiter hindurch
+    case 'corpsethrow': { // Wurf Ulgroths (auch sein Echo): ein Gefallener fliegt aus der Tiefe heran, schlägt ein und steht auf
       if (h.t < h.warn) break;
-      h.x += h.dir * 950 * dt;
-      if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 50 + p.w / 2 && playerLow(p, 70)) {
-        if (damagePlayer(g, h.dmg, h.x - h.dir * 60, { unblockable: true, push: 500 }) !== 'ignored') h.hit = true;
-      }
-      if (Math.random() < dt * 30) dust(g, h.x - h.dir * 30, 2);
-      if ((h.dir > 0 && h.x > Arena.r + 80) || (h.dir < 0 && h.x < Arena.l - 80)) h.dead = true;
+      h.dead = true;
+      if (!p.dead && Math.abs(p.x - h.x) < ULG.landR + p.w / 2 && playerLow(p, 90)) damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'field' });
+      fxBurst(g, h.x, GROUND_Y - 6, { n: 22, jx: 18, colors: ['#3a2a24', '#5a4a3a', '#8a6a4a', '#d8c8b0'], angle: -Math.PI / 2, spread: 1.6, speed: [60, 260], life: [0.3, 0.7], size: [1.5, 3.5], grav: 900 });
+      addShake(g, 6);
+      Sfx.land(); Sfx.kickHit();
+      const b = g.boss;
+      if (!h.echo && b && !b.dead && b.D === BOSS_DEFS.field) ulgSpawn(g, b, h.type, h.x, h.hpMul);
+      break;
+    }
+    case 'ulgfist': {     // Faust Ulgroths: der Schatten wächst, dann schlägt sie ein und bleibt kurz liegen
+      if (!h.done && h.t >= h.warn) { h.done = true; ulgFistLand(g, g.boss, h); }
+      if (h.t >= h.warn + ULG.fistStay) h.dead = true;
+      break;
+    }
+    case 'soulfire': {    // Seelenfeuer eines verbrannten Kadavers: fährt in den Berg (wartet einen Phasenwechsel ab)
+      const b = g.boss;
+      if (!b || b.dead) { h.dead = true; break; }
+      if (h.t < h.dur || b.mode !== 'fight') break;
+      h.dead = true;
+      b.shake = 8; b.roar = Math.max(b.roar, 0.7);
+      Sfx.boom(); addShake(g, 8);
+      bossDamage(g, b, b.kickDmg * h.n, h.tx, h.ty, 'back');
       break;
     }
     case 'icespear':      // Eisspeer (Hrimgar, sein Echo): Warnkreis, dann sticht ein Speer aus dem Boden
@@ -1724,53 +1749,52 @@ const BOSS_DEFS = {
     update(b, g, dt) { draugmarThink(g, b, dt); },
   },
 
-  /* ---------------- Valdrek, der Ewige Feldherr (Feld der Gefallenen, v0.7.5) ----------------
-     Zu Pferd: der Lanzenangriff quer durch die Arena – nur ein perfekter Block splittert die Lanze, das Ross strauchelt,
-     Valdrek liegt am Boden. Phase 2 zu Fuß: das Banner in der Arenamitte erhebt gefallene Geisterlegionäre; ein Tritt
-     wirft es um. */
+  /* ---------------- Ulgroth, der Aasberg (Feld der Gefallenen, neu v0.8.5) ----------------
+     Ein Berg aus verwachsenen Gefallenen hinter dem Feld: kein Hieb erreicht ihn. Er greift in sich hinein und schleudert
+     Krieger aufs Feld (js/bossart.js: aus der Tiefe herangezoomt). Wer von ihnen fällt, bleibt als Kadaver liegen und steht
+     nach ULG.rise wieder auf. Links und rechts steht je ein Scheiterhaufen, nur einer brennt: ein Tritt lässt den Kadaver
+     über den Boden schlittern – im brennenden Haufen verbrennt er, und das Seelenfeuer reißt ein Stück aus dem Berg.
+     Dazu schlägt seine Faust aus der Tiefe aufs Feld. Phase 2: mehr Würfe, zwei Fäuste, der Sog zieht Kadaver zur Mitte. */
   field: {
     hp: 740, home: 3, phases: [0.5], wake: [0.6],
-    blood: ['#c8a890', '#8a6a5a', '#3a2a24'],
+    blood: ['#ffb35a', '#c84a1a', '#3a1a14'],
+    deep: true,                    // steht hinter dem Feld: js/render.js zeichnet ihn in der Kulisse
     init(b) {
-      b.x = Arena.r - 260; b.facing = -1; b.vx = 0;
-      b.act = 'walk'; b.at = 1.2; b.n = 0; b.cN = 0;
-      b.mounted = true; b.banner = null; b.riseT = 0; b.pass = 0;
+      b.x = (Arena.l + Arena.r) / 2; b.facing = -1;
+      b.act = 'idle'; b.at = 1.4; b.n = 0;
+      b.kickDmg = kickDmg(b, ULG.burn);
+      b.lit = Math.random() < 0.5 ? 0 : 1;   // brennender Scheiterhaufen: 0 = links, 1 = rechts
+      b.litT = 9; b.burnTick = 0;
+      b.burned = 0;                  // verbrannte Kadaver (Glutlöcher im Berg)
+      b.carcN = 0;                   // laufende Nummer der Kadaver (der älteste zerfällt zuerst)
+      b.fists = 0; b.roar = 0; b.flow = 0;
+      b.side = 1;                    // handelnder Arm: -1 = links, 1 = rechts
+      b.handX = b.x + ULG_POSE.rest[0]; b.handY = GROUND_Y - ULG.base + ULG_POSE.rest[1];
     },
     phase(b, g) {
-      // das Ross zerfällt: Valdrek kämpft zu Fuß weiter und pflanzt sein Banner
-      b.mounted = false; b.act = 'plant'; b.at = 1.0; b.vx = 0;
-      fxBurst(g, b.x, GROUND_Y - 60, { n: 40, jx: 70, jy: 40, colors: ['#d8d0b8', '#8a7a6a', '#3a3030'], angle: -Math.PI / 2, spread: 2, speed: [60, 240], life: [0.4, 1.0], size: [1.5, 3.5], grav: 600 });
-      fxText(g, b.x, GROUND_Y - 280, tr('fx.steedFalls'), '#ffd0b0', 16, 1.4);
+      b.act = 'idle'; b.at = b.cd(1.0); b.roar = 1.6;
+      for (const s of g.arrows) if (s.boss && s.mode === 'slide') { s.mode = 'rest'; s.vx = 0; }
+      Sfx.quake();
     },
-    bbox: (b) => ({ x: b.x - 200, y: GROUND_Y - 340, w: 400, h: 350 }),
+    bbox: (b) => ({ x: b.x - 300, y: GROUND_Y - ULG.top, w: 600, h: ULG.top - ULG.base }),
     target: () => null,
-    parts(b) {
-      const out = [];
-      const W = b.mounted ? VALDREK.wMount : VALDREK.w, H = b.mounted ? VALDREK.hMount : VALDREK.h;
-      if (b.act === 'fallen') out.push({ key: 'body', x: b.x - 70, y: GROUND_Y - 70, w: 140, h: 70, mul: VALDREK.downMul, prone: true });   // prone: der Raubvogelsturz spießt ihn auf
-      else {
-        if (b.act === 'charge') out.push({ key: 'lance', x: b.facing > 0 ? b.x + W / 2 : b.x - W / 2 - 90, y: GROUND_Y - 170, w: 90, h: 30, clang: 'fx.lance' });
-        // zu Pferd schützen Ross und Harnisch, zu Fuß stärkt ihn das stehende Banner; eine Parade lässt ihn offen taumeln
-        const open = b.act === 'stagger';
-        const guard = open ? null : b.mounted ? 'fx.mounted' : b.banner && b.banner.up ? 'fx.bannerWard' : null;
-        out.push({ key: 'body', x: b.x - W / 2, y: GROUND_Y - H, w: W, h: H,
-          mul: guard === 'fx.mounted' ? VALDREK.mountMul : guard ? VALDREK.bannerMul : 1, tough: guard,
-          wall: (g) => b.mounted && (g.player.x - b.x) * b.facing > 0 });
-      }
-      const bn = b.banner;
-      if (bn && bn.up) {
-        out.push({ key: 'banner', x: bn.x - 18, y: GROUND_Y - VALDREK.bannerH, w: 36, h: VALDREK.bannerH,
-          hit: (g, kind) => (kind === 'kick' && valdrekBannerDown(g, b) ? 'hit' : null),
-          smash: (g) => valdrekBannerDown(g, b),
-          drill: (g) => valdrekBannerDown(g, b), wall: () => true });
-      }
-      return out;
-    },
+    parts: () => [],               // keine Trefferzone: Schaden nur über die Scheiterhaufen
     idle(b, g, dt) {
-      if (b.mode === 'intro') { b.x = lerp(Arena.r + 160, Arena.r - 260, easeOut(b.introK)); b.walkT = (b.walkT || 0) + dt; b.vx = -1; }
-      else b.vx = 0;
+      b.tell = null;
+      b.roar = Math.max(0, b.roar - dt);
+      b.litT += dt;
+      ulgArm(b, dt, 'rest');
+      if (b.mode === 'intro' && b.introK > 0.55 && !b.roared) { b.roared = true; b.roar = 1.6; Sfx.quake(); Sfx.wyrmRoar(); addShake(g, 12); }
     },
-    update(b, g, dt) { valdrekThink(g, b, dt); },
+    // ein Tritt lässt den Kadaver schlittern (statt ihn zurückzuschleudern)
+    kick(b, g, p, s) {
+      if (s.kind !== 'carcass') return false;
+      ulgKick(g, b, p, s);
+      return true;
+    },
+    // ein Geworfener fällt: sein Kadaver bleibt liegen
+    addDied(b, g, e) { if (!b.dead) ulgCarcass(g, b, e.x, e.type); },
+    update(b, g, dt) { ulgrothThink(g, b, dt); },
   },
 
   /* ---------------- Hrimgar, der Frostjarl (Frostpass, v0.7.7) ----------------
@@ -3911,221 +3935,259 @@ function draugmarStorm(g, b, dt) {
   }
 }
 
-/* ---------------- Valdrek, der Ewige Feldherr (Feld der Gefallenen) ----------------
-   wMount/hMount = Zone zu Pferd, w/h = zu Fuß, speed/footSpeed = Tempo, lanceWarn = Ankündigung des Lanzenangriffs (s),
-   charge = Tempo des Angriffs (px/s), stabR = Reichweite des Lanzenstichs, downT/downMul = gestürzt, bannerH = Höhe des
-   Banners, bannerDown = so lange liegt es nach einem Tritt (s), rise = so schnell stehen Legionäre wieder auf (s),
-   legions = höchstens so viele zugleich, duelR = Reichweite der Schwerthiebe zu Fuß,
-   mountMul = Schaden zu Pferd (außer gestürzt oder pariert), bannerMul = Schaden zu Fuß, solange das Banner steht */
-const VALDREK = { wMount: 170, hMount: 262, w: 96, h: 250, speed: 120, footSpeed: 92, lanceWarn: 1.0, charge: 820, stabR: 250,
-  downT: 4, downMul: 1.5, bannerH: 210, bannerDown: 12, rise: 4, legions: 2, duelR: 240, mountMul: 0.25, bannerMul: 0.4 };
+/* ---------------- Ulgroth, der Aasberg (Feld der Gefallenen) ----------------
+   top/base = Scheitel und Fuß des Bergs über dem Boden (Kulisse, js/bossart.js), handY = Höhe der Wurfhand,
+   burn = Schaden eines verbrannten Kadavers (Anteil Leben; das Kadaverross zählt doppelt), soulT = Flugzeit des Seelenfeuers,
+   pyreX = Abstand der Scheiterhaufen vom Arenarand, pyreW = Breite, pyreBurn = Brand am Barbaren im brennenden Haufen (s, dps),
+   reach = so lange greift er in sich hinein (s), flight = Flugzeit eines Geworfenen, landR = halbe Breite des Einschlags,
+   landDmg = Schaden des Einschlags, throws/throws2 = Würfe je Salve, alive/alive2 = höchstens so viele Geworfene leben,
+   bodies/bodies2 = höchstens so viele Lebende und Kadaver zusammen, hp/hpHeavy = Leben der Geworfenen (Anteil),
+   carcasses = so viele Kadaver liegen höchstens, r/rBig = Radius eines Kadavers, rise/rise2 = so lange liegt er (s),
+   riseWarn = so lange vorher blinkt er, riseHp = Leben des Wiedererstandenen, slideV = Tempo nach dem Tritt,
+   slideFric = Reibung (px/s²; Reichweite = slideV² / 2 / slideFric), flow = Sog in Phase 2 (px/s zur Mitte),
+   fistWind = Ausholen, fistWarn = Schatten der Faust (s), fistR = halbe Breite des Einschlags, fistStay = so lange liegt sie,
+   fistFoe = Schaden der Faust an seinen eigenen Kriegern (Anteil ihres Lebens),
+   pause/pause2 = Pause zwischen den Handlungen, pat1/pat2 = Folge je Phase */
+const ULG = { top: 372, base: 112, handY: 300, burn: 0.075, soulT: 0.55,
+  pyreX: 62, pyreW: 72, pyreBurn: [1.2, 4],
+  reach: 0.9, flight: 1.35, landR: 34, landDmg: 14, throws: 2, throws2: 3, alive: 3, alive2: 4, bodies: 5, bodies2: 7, hp: 0.6, hpHeavy: 0.45,
+  carcasses: 5, r: 16, rBig: 24, rise: 9, rise2: 7, riseWarn: 2.5, riseHp: 0.5,
+  slideV: 900, slideFric: 780, flow: 16,
+  fistWind: 0.9, fistWarn: 1.1, fistR: 74, fistStay: 0.6, fistFoe: 0.5,
+  pause: 3.0, pause2: 2.3, pat1: ['throw', 'throw', 'fist'], pat2: ['throw', 'fist', 'throw', 'throw', 'fist'] };
+const ULG_FOES = ['berserker', 'legionnaire', 'siegearcher'];
+// Hand des handelnden Arms je Handlung: Versatz zu (b.x, Fuß des Bergs); der andere Arm ruht
+const ULG_POSE = { rest: [236, 6], reach: [40, -120], throw: [150, -(ULG.handY - ULG.base)], fistWind: [190, -236], fist: [150, -40] };
+function ulgArm(b, dt, act = b.act) {
+  const k = ULG_POSE[act] || ULG_POSE.rest;
+  const tx = b.x + b.side * k[0], ty = GROUND_Y - ULG.base + k[1];
+  const q = Math.min(1, dt * (act === 'throw' || act === 'fist' ? 16 : 7));
+  b.handX += (tx - b.handX) * q; b.handY += (ty - b.handY) * q;
+}
 
-function valdrekThink(g, b, dt) {
-  const p = g.player, dx = p.x - b.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
-  b.at -= dt;
-  b.vx = 0;
-  if (b.banner) valdrekBanner(g, b, dt);
-  if (b.mounted) valdrekMounted(g, b, dt, p, dist, dir); else valdrekFoot(g, b, dt, p, dist, dir);
-  if (b.dead || b.mode !== 'fight') return;
-  const W = b.mounted ? VALDREK.wMount : VALDREK.w;
-  b.x = clamp(b.x + b.vx * dt, Arena.l + W / 2, Arena.r - W / 2);
-  // das Ross versperrt den Weg: am Pferd kommt der Barbar nur rollend vorbei
-  if (b.mounted && b.act !== 'charge' && b.act !== 'fallen' && !p.dodge && p.y > GROUND_Y - 140) {
-    const min = W / 2 + p.w / 2 + 2;
-    if (Math.abs(p.x - b.x) < min) {
-      let nx = b.x + (p.x >= b.x ? min : -min);
-      if (nx < Arena.l + 30 || nx > Arena.r - 30) nx = b.x + (p.x >= b.x ? -min : min);
-      p.x = clamp(nx, Arena.l + 30, Arena.r - 30);
+const ulgPyreX = (i) => (i ? Arena.r - ULG.pyreX : Arena.l + ULG.pyreX);
+const ulgAlive = (g) => g.enemies.reduce((n, e) => n + (!e.dead && e.carrion ? 1 : 0), 0);
+// liegende und schlitternde Kadaver (älteste zuerst)
+const ulgCarcs = (g) => g.arrows.filter((s) => s.boss && s.kind === 'carcass' && !s.dead).sort((a, c) => a.no - c.no);
+const ulgFlying = (g) => g.hazards.reduce((n, h) => n + (h.kind === 'corpsethrow' && !h.echo && !h.dead ? 1 : 0), 0);
+
+// brennender Scheiterhaufen wechselt die Seite (key = Schriftzug am neuen Feuer)
+function ulgLight(g, b, i, key) {
+  if (i === b.lit) return;
+  const old = ulgPyreX(b.lit);
+  b.lit = i; b.litT = 0;
+  fxBurst(g, old, GROUND_Y - 30, { n: 16, jx: 20, jy: 20, colors: ['#3a3438', '#59505a', '#2a2428'], angle: -Math.PI / 2, spread: 0.8, speed: [30, 110], life: [0.5, 1.1], size: [1.5, 3], grav: -50, drag: 1, ground: false });
+  fxBurst(g, ulgPyreX(i), GROUND_Y - 30, { n: 24, jx: 20, jy: 20, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2, spread: 1, speed: [60, 220], life: [0.3, 0.7], size: [1.2, 3], grav: -80, add: true, ground: false });
+  fxText(g, ulgPyreX(i), GROUND_Y - 120, tr(key || 'fx.pyreJumps'), '#ffb35a', 15, 1.3);
+  Sfx.burn();
+}
+
+// ein Geworfener steht auf dem Feld (kein Portal: er kam aus der Tiefe)
+function ulgSpawn(g, b, type, x, hpMul) {
+  const e = new Enemy(type, clamp(x, Arena.l + 40, Arena.r - 40), g.diff, { elite: false, hpMul });
+  e.carrion = true;
+  e.facing = g.player.x >= e.x ? 1 : -1;
+  e.spawnAlpha = 1;
+  e.stagger(0.55);                 // rappelt sich nach dem Aufprall erst auf
+  g.enemies.push(e);
+  return e;
+}
+
+// eine Salve: der erste Wurf zielt neben den Barbaren, die übrigen verteilen sich über das Feld
+function ulgVolley(g, b) {
+  const p = g.player, p2 = b.phase > 0;
+  const lo = Arena.l + ULG.pyreX + 110, hi = Arena.r - ULG.pyreX - 110;
+  const room = Math.min((p2 ? ULG.alive2 : ULG.alive) - ulgAlive(g) - ulgFlying(g),
+    (p2 ? ULG.bodies2 : ULG.bodies) - ulgAlive(g) - ulgFlying(g) - ulgCarcs(g).length);
+  const n = Math.min(p2 ? ULG.throws2 : ULG.throws, room);
+  const taken = [];
+  for (let i = 0; i < n; i++) {
+    let x = clamp(p.x + (Math.random() < 0.5 ? -1 : 1) * rand(70, 150), lo, hi);
+    for (let k = 0; k < 12 && (i > 0 || taken.some((v) => Math.abs(v - x) < 110)); k++) {
+      x = rand(lo, hi);
+      if (!taken.some((v) => Math.abs(v - x) < 110)) break;
     }
+    taken.push(x);
+    // Phase 2: ab und zu ein Kadaverross (höchstens eines zugleich)
+    const heavy = p2 && i === 0 && b.n % 3 === 0 && !g.enemies.some((e) => !e.dead && e.type === 'carrion')
+      && !g.hazards.some((h) => h.kind === 'corpsethrow' && h.type === 'carrion');
+    const type = heavy ? 'carrion' : ULG_FOES[(b.n + i + Math.floor(Math.random() * 2)) % ULG_FOES.length];
+    g.hazards.push({ kind: 'corpsethrow', x, t: -i * 0.28, warn: ULG.flight, type, hpMul: heavy ? ULG.hpHeavy : ULG.hp,
+      fx: b.x + b.side * ULG_POSE.throw[0], fy: GROUND_Y - ULG.handY, spin: rand(4, 7) * (Math.random() < 0.5 ? -1 : 1),
+      dmg: Math.round(ULG.landDmg * b.N.dmg) });
   }
+  if (n > 0) { Sfx.catapult(); addShake(g, 4); }
+  return n;
 }
 
-function valdrekMounted(g, b, dt, p, dist, dir) {
-  switch (b.act) {
-    case 'walk':
-      b.facing = dir;
-      b.vx = dist > 260 ? dir * VALDREK.speed : dist < 170 ? -dir * VALDREK.speed * 0.6 : 0;
-      b.walkT = (b.walkT || 0) + (b.vx ? dt : 0);
-      if (b.at > 0) break;
-      b.vx = 0; b.n++;
-      if (dist > 280 || b.n % 2) {
-        b.act = 'lanceWind'; b.at = Math.max(0.8, b.cd(VALDREK.lanceWarn)); b.pass = 1;
-        Sfx.hooves(); Sfx.enemyWindup(false);
-        if (!b.blockTold) { b.blockTold = true; fxText(g, p.x, p.y - 130, tr('fx.perfectLance'), '#ffe0a0', 15, 1.6); }
-      } else if (b.n % 4 === 0) { b.act = 'stompWind'; b.at = b.cd(0.7); Sfx.enemyWindup(true); }
-      else { b.act = 'stabWind'; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
-      break;
-    case 'lanceWind':
-      b.tell = { x: b.x, y: GROUND_Y - VALDREK.hMount - 60, red: false };
-      if (Math.random() < dt * 20) dust(g, b.x - b.facing * 60, 2);   // das Ross scharrt
-      if (b.at > 0) break;
-      b.act = 'charge'; b.hitDone = false; b.tell = null;
-      addShake(g, 5); Sfx.charge();
-      break;
-    case 'charge': {
-      b.vx = b.facing * VALDREK.charge;
-      b.walkT = (b.walkT || 0) + dt * 2;
-      if (Math.random() < dt * 30) dust(g, b.x - b.facing * 60, 2);
-      const box = { x: b.x - VALDREK.wMount / 2 - (b.facing < 0 ? 40 : 0), y: GROUND_Y - VALDREK.hMount + 60, w: VALDREK.wMount + 40, h: VALDREK.hMount - 60 };
-      if (!b.hitDone && !p.dead && aabb(box, p.hurtbox())) {
-        let split = false;
-        const res = bossHurt(g, b, 28, b.x - b.facing * 100, { stamina: 95, push: 900, interrupt: true,
-          attacker: { dead: false, stagger: () => { split = true; } } });
-        if (res !== 'ignored') b.hitDone = true;
-        if (split && (!b.awake || b.pass === 2)) { valdrekUnhorse(g, b); break; }
-        if (split) fxText(g, p.x, p.y - 130, tr('fx.lanceHolds'), '#ffd0b0', 14, 1.0);
-      }
-      const wall = (b.facing < 0 && b.x <= Arena.l + VALDREK.wMount / 2 + 4) || (b.facing > 0 && b.x >= Arena.r - VALDREK.wMount / 2 - 4);
-      if (!wall) break;
-      addShake(g, 4);
-      // erwacht: hin und zurück – gesplittert wird erst beim Rückweg
-      if (b.awake && b.pass === 1) { b.act = 'turnCharge'; b.at = 0.45; break; }
-      b.act = 'turn'; b.at = b.cd(0.7);
-      break;
-    }
-    case 'turnCharge':
-      if (b.at > 0) break;
-      b.facing = -b.facing; b.pass = 2; b.hitDone = false;
-      b.act = 'charge'; Sfx.charge();
-      break;
-    case 'turn':
-      if (b.at > 0) break;
-      b.facing = dir; b.act = 'walk'; b.at = b.cd(0.8);
-      break;
-    case 'stabWind':
-      b.tell = { x: b.x, y: GROUND_Y - VALDREK.hMount - 60, red: false };
-      if (b.at > 0) break;
-      b.act = 'stab'; b.at = 0.22; b.hitDone = false;
-      Sfx.sweep();
-      break;
-    case 'stab': {        // Lanzenstich auf Brusthöhe – ducken oder blocken
-      const r = VALDREK.stabR, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 170, w: r, h: 110 };
-      if (!b.hitDone && aabb(box, p.hurtbox())) {
-        b.hitDone = true;
-        bossHurt(g, b, 18, b.x, { stamina: 35, push: 420, attacker: { dead: false, stagger: () => { b.act = 'stagger'; b.at = 0.9; } } });
-      }
-      if (b.at > 0 || b.act !== 'stab') break;
-      b.act = 'recover'; b.at = b.cd(0.8);
-      break;
-    }
-    case 'stompWind':
-      b.tell = { x: b.x, y: GROUND_Y - VALDREK.hMount - 60, red: true };
-      if (b.at > 0) break;
-      for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + d * 70, dir: d, t: 0, dmg: Math.round(14 * b.N.dmg) });
-      fxBurst(g, b.x + b.facing * 40, GROUND_Y, { n: 26, jx: 40, colors: ['#5a3a2a', '#8a6a4a', '#d8d0b8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], grav: 800 });
-      addShake(g, 9); Sfx.stomp();
-      b.act = 'recover'; b.at = b.cd(0.9); b.tell = null; b.stompT = 0.4;
-      break;
-    case 'fallen':        // gestürzt: liegt wehrlos, das Ross rappelt sich auf
-      b.tell = null;
-      if (b.at > 0) break;
-      b.act = 'mount'; b.at = 0.8; Sfx.hooves();
-      break;
-    case 'mount':
-      if (b.at > 0) break;
-      b.act = 'walk'; b.at = b.cd(0.8);
-      break;
-    case 'stagger':
-      if (b.at <= 0) { b.act = 'walk'; b.at = b.cd(0.5); }
-      break;
-    case 'recover':
-      b.stompT = Math.max(0, (b.stompT || 0) - dt);
-      if (b.at > 0) break;
-      b.act = 'walk'; b.at = b.cd(rand(0.5, 0.9));
-      break;
-    default: b.act = 'walk'; b.at = 0.5;
+// ein Kadaver bleibt liegen – liegt schon die Höchstzahl, zerfällt der älteste
+function ulgCarcass(g, b, x, type) {
+  const list = ulgCarcs(g);
+  while (list.length >= ULG.carcasses) {
+    const old = list.shift();
+    shotBreak(g, old);
+    dust(g, old.x, 6);
   }
+  const big = type === 'carrion', r = big ? ULG.rBig : ULG.r;
+  // nicht im Scheiterhaufen selbst: er muss hineingetreten werden
+  const edge = ULG.pyreX + ULG.pyreW / 2 + r + 6;
+  return bossShot(g, { kind: 'carcass', mode: 'rest', x: clamp(x, Arena.l + edge, Arena.r - edge), y: GROUND_Y - r, r, kickable: true, harm: false,
+    life: 999, dmg: 0, no: ++b.carcN, type, big, riseT: b.phase > 0 ? ULG.rise2 : ULG.rise, spin: 0, flip: Math.random() < 0.5 });
 }
 
-// perfekter Block gegen den Lanzenangriff: die Lanze splittert, das Ross strauchelt, Valdrek stürzt
-function valdrekUnhorse(g, b) {
-  b.act = 'fallen'; b.at = VALDREK.downT; b.vx = 0; b.tell = null;
-  fxBurst(g, b.x + b.facing * 90, GROUND_Y - 150, { n: 36, jx: 20, jy: 20, colors: ['#8a6a3a', '#c8a060', '#5a4026', '#ffffff'], spread: Math.PI * 2, speed: [80, 360], life: [0.3, 0.8], size: [1.5, 3.5], grav: 700 });
-  fxText(g, b.x, GROUND_Y - 200, tr('fx.unhorsed'), '#ffd34a', 18, 1.4);
-  g.hitstop = Math.max(g.hitstop, 0.12);
-  addShake(g, 12);
-  Sfx.shieldBreak(); Sfx.propCrash();
+// Tritt: der Kadaver schlittert in Blickrichtung über den Boden
+function ulgKick(g, b, p, s) {
+  s.mode = 'slide'; s.vx = p.facing * ULG.slideV * (s.big ? 0.85 : 1);
+  g.hitstop = Math.max(g.hitstop, 0.06);
+  addShake(g, 4);
+  p.gainEnergy(4);
+  dust(g, s.x, 6);
+  Sfx.kickHit();
 }
 
-function valdrekFoot(g, b, dt, p, dist, dir) {
-  switch (b.act) {
-    case 'plant':         // pflanzt das Banner in die Arenamitte
-      if (b.at > 0) break;
-      b.banner = { x: (Arena.l + Arena.r) / 2, up: true, downT: 0, t: 0 };
-      for (const s of [-1, 1]) bossSpawnAdd(g, 'legionnaire', b.banner.x + s * 140, { hpMul: 0.7 });
-      fxBurst(g, b.banner.x, GROUND_Y - 6, { n: 26, jx: 20, colors: ['#5a3a2a', '#8a6a4a', '#d06a4a'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 220], life: [0.3, 0.7], grav: 700 });
-      fxText(g, b.banner.x, GROUND_Y - VALDREK.bannerH - 30, tr('fx.bannerRaised'), '#ff9a6a', 16, 1.3);
-      addShake(g, 6); Sfx.stomp();
-      b.act = 'walk'; b.at = b.cd(0.8);
-      break;
-    case 'walk':
-      b.facing = dir;
-      b.vx = dist > 150 ? dir * VALDREK.footSpeed : 0;
-      b.walkT = (b.walkT || 0) + (b.vx ? dt : 0);
-      if (b.at > 0) break;
-      b.vx = 0; b.n++;
-      if (dist < 280) { b.act = 'duelWind'; b.cN = 0; b.at = b.cd(0.55); Sfx.enemyWindup(false); }
-      else b.at = 0.3;
-      break;
-    case 'duelWind':
-      b.tell = { x: b.x, y: GROUND_Y - VALDREK.h - 50, red: b.cN === 2 };
-      if (b.at > 0) break;
-      b.act = 'duel'; b.at = 0.2; b.hitDone = false; b.lunge = b.facing * 240;
-      Sfx.sweep();
-      break;
-    case 'duel': {        // weite Schwünge, der dritte rot
-      b.vx = b.lunge; b.lunge *= 0.86;
-      const r = VALDREK.duelR, box = { x: b.facing > 0 ? b.x - 20 : b.x - r, y: GROUND_Y - 210, w: r + 20, h: 210 };
-      if (!b.hitDone && aabb(box, p.hurtbox())) {
-        b.hitDone = true;
-        const red = b.cN === 2;
-        bossHurt(g, b, red ? 24 : 16, b.x, { unblockable: red, stamina: red ? 0 : 30, push: 400,
-          attacker: { dead: false, stagger: () => { b.act = 'stagger'; b.at = 1.0; } } });
-      }
-      if (b.at > 0 || b.act !== 'duel') break;
-      b.cN++;
-      if (b.cN < 3) { b.act = 'duelWind'; b.at = b.cd(b.cN === 2 ? 0.6 : 0.34); Sfx.enemyWindup(b.cN === 2); }
-      else { b.act = 'recover'; b.at = b.cd(0.9); }
-      break;
-    }
-    case 'stagger':
-      if (b.at <= 0) { b.act = 'walk'; b.at = b.cd(0.5); }
-      break;
-    case 'recover':
-      if (b.at > 0) break;
-      b.act = 'walk'; b.at = b.cd(rand(0.5, 0.9));
-      break;
-    default: b.act = 'walk'; b.at = 0.5;
+// liegender Kadaver: wartet auf den Tritt, der Sog zieht ihn zur Mitte, am Ende steht er wieder auf
+function ulgCarcassRest(g, b, s, dt) {
+  if (b.mode !== 'fight' || g.player.dead) return;
+  if (b.phase > 0) {
+    const mid = (Arena.l + Arena.r) / 2, d = mid - s.x;
+    if (Math.abs(d) > 40) s.x += Math.sign(d) * ULG.flow * dt;
   }
+  if ((s.riseT -= dt) > 0) return;
+  s.dead = true;
+  const e = ulgSpawn(g, b, s.type, s.x, ULG.riseHp);
+  fxBurst(g, s.x, GROUND_Y - 10, { n: 24, jx: 16, colors: ['#3a2a24', '#6a4a3a', '#ff7a2a', '#ffb35a'], angle: -Math.PI / 2, spread: 0.9, speed: [60, 220], life: [0.4, 0.9], size: [1.5, 3], grav: 200, ground: false });
+  fxText(g, s.x, GROUND_Y - e.h - 40, tr('fx.carcassRises'), '#ffb08a', 14, 1.1);
+  Sfx.ashRise();
 }
 
-// Banner: solange es steht, erheben sich gefallene Geisterlegionäre; umgeworfen richtet Valdrek es nach 12 s neu auf
-function valdrekBanner(g, b, dt) {
-  const bn = b.banner;
-  bn.t += dt;
-  if (!bn.up) {
-    if ((bn.downT -= dt) > 0) return;
-    bn.up = true; bn.t = 0;
-    fxText(g, bn.x, GROUND_Y - VALDREK.bannerH - 30, tr('fx.bannerRaised'), '#ff9a6a', 15, 1.2);
-    Sfx.stomp();
+// schlitternder Kadaver: Reibung bremst, ein lebender Gegner hält ihn auf, am Scheiterhaufen verbrennt er oder prallt ab
+function ulgSlide(g, b, s, dt) {
+  const dir = Math.sign(s.vx) || 1;
+  const stop = () => { s.mode = 'rest'; s.vx = 0; };
+  s.x += s.vx * dt;
+  s.vx -= dir * ULG.slideFric * dt;
+  s.spin = (s.spin || 0) + s.vx * dt / 30;
+  if (Math.random() < dt * 40) dust(g, s.x - dir * s.r, 1);
+  // Gegner im Weg
+  for (const e of g.enemies) {
+    if (e.dead || e.ghost || e.y < GROUND_Y - 20 || (e.x - s.x) * dir <= 0) continue;
+    if (Math.abs(e.x - s.x) > e.w / 2 + s.r) continue;
+    s.x = e.x - dir * (e.w / 2 + s.r);
+    if (e.state !== 'stagger') e.stagger(0.4);
+    e.kbVx = dir * 260 * e.T.kbResist;
+    fxText(g, s.x, GROUND_Y - 70, tr('fx.carcassBlocked'), '#d8c8b0', 13, 0.8);
+    Sfx.kickHit();
+    stop();
     return;
   }
-  const alive = g.enemies.filter((e) => !e.dead && e.type === 'legionnaire').length;
-  if (alive >= VALDREK.legions) { b.riseT = 0; return; }
-  if ((b.riseT += dt) < VALDREK.rise) return;
-  b.riseT = 0;
-  const e = bossSpawnAdd(g, 'legionnaire', bn.x + (Math.random() < 0.5 ? -1 : 1) * rand(110, 180), { hpMul: 0.7 });
-  fxText(g, e.x, GROUND_Y - e.h - 40, tr('fx.fallenRise'), '#ffb08a', 14, 1.0);
+  // Scheiterhaufen
+  for (let i = 0; i < 2; i++) {
+    const px = ulgPyreX(i);
+    if (Math.abs(s.x - px) > ULG.pyreW / 2 + s.r * 0.4) continue;
+    if (i === b.lit && b.mode === 'fight') { ulgBurn(g, b, s, i); return; }
+    s.x = px + (i ? -1 : 1) * (ULG.pyreW / 2 + s.r + 4);
+    if (b.mode === 'fight') { fxText(g, px, GROUND_Y - 110, tr('fx.pyreCold'), '#9fb4d8', 14, 1.0); Sfx.land(); dust(g, s.x, 5); }
+    stop();
+    return;
+  }
+  if (s.vx * dir <= 20) stop();
 }
 
-function valdrekBannerDown(g, b) {
-  const bn = b.banner;
-  if (!bn || !bn.up) return false;
-  bn.up = false; bn.downT = VALDREK.bannerDown; bn.t = 0;
-  b.riseT = 0;
-  fxBurst(g, bn.x, GROUND_Y - 100, { n: 24, jx: 16, jy: 60, colors: ['#d06a4a', '#8a2a1a', '#5a3a2a'], angle: -Math.PI / 2, spread: 2, speed: [60, 220], life: [0.3, 0.7], grav: 600 });
-  fxText(g, bn.x, GROUND_Y - VALDREK.bannerH - 30, tr('fx.bannerDown'), '#ffd34a', 15, 1.2);
+// der Kadaver verbrennt: Seelenfeuer steigt auf und fährt in den Berg, das Feuer sucht sich neu eine Seite
+function ulgBurn(g, b, s, i) {
+  const p = g.player, px = ulgPyreX(i);
+  s.dead = true;
+  b.burned++;
+  fxBurst(g, px, GROUND_Y - 30, { n: 34, jx: 22, jy: 24, colors: ['#ffe080', '#ff9a3a', '#ff4a1a', '#ffffff'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 300], life: [0.3, 0.8], size: [1.5, 3.5], grav: -120, add: true, ground: false });
+  fxText(g, px, GROUND_Y - 140, tr('fx.carcassBurned'), '#ffd34a', 17, 1.3);
+  g.hitstop = Math.max(g.hitstop, 0.08);
   addShake(g, 6);
-  Sfx.propCrash();
-  return true;
+  addScore(g, 100);
+  p.gainEnergy(8);
+  Sfx.burn(); Sfx.kickBack();
+  g.hazards.push({ kind: 'soulfire', x: px, t: 0, dur: ULG.soulT, n: s.big ? 2 : 1, tx: b.x + (i ? 60 : -60), ty: GROUND_Y - ULG.base - 110 });
+  ulgLight(g, b, Math.random() < 0.5 ? 0 : 1);
+}
+
+// die Faust aus der Tiefe: Schatten am Ziel, dann der Einschlag (js/bosses.js, updateBossHazard)
+function ulgFist(g, b) {
+  const p = g.player;
+  const x = clamp(p.x, Arena.l + ULG.pyreX + 90, Arena.r - ULG.pyreX - 90);
+  g.hazards.push({ kind: 'ulgfist', x, t: 0, warn: Math.max(0.8, b.cd(ULG.fistWarn)), dmg: Math.round(26 * b.N.dmg), wave: Math.round(14 * b.N.dmg), done: false,
+    sx: b.x + b.side * ULG_POSE.fist[0], sy: GROUND_Y - ULG.base + ULG_POSE.fist[1] });   // sx/sy = Ansatz des Arms am Horizont (Zeichnung)
+  Sfx.sweep();
+}
+
+function ulgFistLand(g, b, h) {
+  const p = g.player;
+  if (!p.dead && Math.abs(p.x - h.x) < ULG.fistR + p.w / 2 && playerLow(p, 150)) damagePlayer(g, h.dmg, h.x, { unblockable: true, push: 500, src: 'field' });
+  for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: h.x + d * ULG.fistR, dir: d, t: 0, dmg: h.wave, src: 'field' });
+  // die Faust trifft auch seine eigenen Krieger: wer schon angeschlagen ist, wird zermalmt und hinterlässt einen Kadaver
+  for (const e of g.enemies) {
+    if (e.dead || !e.carrion || Math.abs(e.x - h.x) > ULG.fistR + e.w / 2) continue;
+    const dmg = Math.max(1, Math.round(e.maxHp * ULG.fistFoe));
+    fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(dmg), '#ffcf6a', 15, 0.7);
+    if (!e.takeHit(dmg, 320, e.x >= h.x ? 1 : -1, 0.8, 'prop')) continue;
+    fxText(g, e.x, e.y - e.h - 58, tr('fx.crushed'), '#ffcf6a', 15, 1.2);
+    killEnemy(g, e);
+  }
+  fxBurst(g, h.x, GROUND_Y - 6, { n: 40, jx: ULG.fistR, colors: ['#3a2a24', '#5a4a3a', '#8a6a4a', '#d8c8b0'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 320], life: [0.4, 0.9], size: [1.5, 3.5], grav: 800 });
+  addShake(g, 14);
+  g.hitstop = Math.max(g.hitstop, 0.05);
+  Sfx.stomp(); Sfx.quake();
+  // erwacht: der Schlag erstickt das Feuer – es springt auf die andere Seite
+  if (b && b.awake && b.mode === 'fight') ulgLight(g, b, 1 - b.lit, 'fx.pyreSnuffed');
+}
+
+// brennender Scheiterhaufen: wer darin steht, fängt Feuer
+function ulgPyres(g, b, dt) {
+  const p = g.player;
+  b.litT += dt;
+  if (p.dead || !p.onGround || Math.abs(p.x - ulgPyreX(b.lit)) > ULG.pyreW / 2 - 10) { b.burnTick = 0; return; }
+  if ((b.burnTick -= dt) <= 0) { b.burnTick = 0.5; afflict(g, 'fire', ULG.pyreBurn[0], ULG.pyreBurn[1], 'field'); }
+}
+
+function ulgrothThink(g, b, dt) {
+  const p2 = b.phase > 0;
+  b.at -= dt;
+  b.roar = Math.max(0, b.roar - dt);
+  if (p2) b.flow += dt;
+  ulgPyres(g, b, dt);
+  ulgArm(b, dt);
+  const pause = () => b.cd(p2 ? ULG.pause2 : ULG.pause);
+  switch (b.act) {
+    case 'idle': {
+      // nichts lebt, nichts liegt, nichts fliegt: er wartet nicht
+      const empty = ulgAlive(g) + ulgFlying(g) + ulgCarcs(g).length === 0;
+      if (b.at > 0.4 && empty) b.at = 0.4;
+      if (b.at > 0) break;
+      const pat = p2 ? ULG.pat2 : ULG.pat1;
+      const next = empty ? 'throw' : pat[b.n % pat.length];
+      b.n++;
+      b.side = g.player.x < b.x ? -1 : 1;
+      if (next === 'fist') { b.act = 'fistWind'; b.at = b.cd(ULG.fistWind); b.fists = p2 ? 2 : 1; Sfx.enemyWindup(true); }
+      else { b.act = 'reach'; b.at = b.cd(ULG.reach); Sfx.enemyWindup(false); }
+      break;
+    }
+    case 'reach':         // greift in sich hinein und reißt Krieger heraus
+      if (b.at > 0) break;
+      ulgVolley(g, b);
+      b.act = 'throw'; b.at = 0.5;
+      break;
+    case 'throw':
+      if (b.at > 0) break;
+      b.act = 'idle'; b.at = pause();
+      break;
+    case 'fistWind':
+      if (b.at > 0) break;
+      ulgFist(g, b);
+      b.act = 'fist'; b.at = Math.max(0.8, b.cd(ULG.fistWarn)) + ULG.fistStay;
+      break;
+    case 'fist':
+      if (b.at > 0) break;
+      if (--b.fists > 0) { b.act = 'fistWind'; b.at = b.cd(0.35); break; }
+      b.act = 'idle'; b.at = pause();
+      break;
+    default: b.act = 'idle'; b.at = 0.5;
+  }
 }
