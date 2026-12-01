@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.8.5'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.8.6'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -678,10 +678,10 @@ const ENEMY_TYPES = {
     windup: 0.65, active: 0.1, recover: 1.25, score: 200, kbResist: 1.1, ranged: true, preferDist: 400,
     blood: ['#7a1414', '#a02020', '#4a0a0a'],
   },
-  carrion: {
-    role: 'heavy', walkFps: 6, trail: '220,150,120',
-    hp: 145, dmg: 25, speed: 64, w: 92, h: 104, reach: 100,
-    windup: 0.62, active: 0.15, recover: 1.0, score: 400, kbResist: 0.28, armor: true,
+  wardrummer: {
+    role: 'heavy', walkFps: 4, trail: '220,150,120',
+    hp: 150, dmg: 24, speed: 54, w: 70, h: 110, reach: 100,
+    windup: 0.64, active: 0.15, recover: 1.0, score: 400, kbResist: 0.28, armor: true,
     blood: ['#5a3a2a', '#8a5a3a', '#2a1a12'],
   },
 

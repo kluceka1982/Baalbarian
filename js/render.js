@@ -1736,7 +1736,10 @@ const Render = (() => {
         if (role === 'ranged') return 'draw' + Math.min(2, Math.floor(q * 3));
         if (role === 'heavy') return q < 0.35 ? 'windup0' : 'windup1';
         return 'windup';
-      case 'attack': return role === 'ranged' ? 'shoot' : 'attack';
+      case 'attack':
+        // Trommelwirbel (Kriegstrommler): der Schlägel fällt auf den Schlag und hebt sich wieder
+        if (e.special === 'drum') return e.drumAt - e.t < 0.18 ? 'attack' : 'windup1';
+        return role === 'ranged' ? 'shoot' : 'attack';
       case 'recover':
         if (role !== 'ranged') return 'recover';
         if (e.t > e.T.recover - 0.3) return 'shoot';
@@ -1767,12 +1770,11 @@ const Render = (() => {
       case 'plant': return 'windup';
       case 'bloat': return Math.floor(e.animT * 4) % 2 ? 'windup0' : 'walk' + (Math.floor(e.animT * e.T.walkFps) % 4);
       case 'roll': return 'stagger';
-      // Wrackküste, Feld der Gefallenen: im Panzer, auf dem Rücken, Würgegriff, Letzter Ansturm, Huftritt
+      // Wrackküste, Feld der Gefallenen: im Panzer, auf dem Rücken, Würgegriff, Letzter Ansturm
       case 'shell': return 'stagger';
       case 'flipped': return 'stagger';
       case 'grip': return role === 'heavy' ? 'attack' : 'windup';
       case 'laststand': return e.standWarn > 0 ? 'windup' : 'walk' + (Math.floor(e.animT * e.T.walkFps * 2) % 4);   // erst aufbäumen, dann stürmen
-      case 'hoof': return role === 'heavy' ? 'windup0' : 'attack';
       // Gedränge (updateJostle in js/entities.js): Ducken, dann die Sprungpose; das Schwergewicht holt zum Stoß aus
       case 'vault': return e.vault && e.vault.air ? 'attack' : 'windup';
       case 'shove': return 'windup1';

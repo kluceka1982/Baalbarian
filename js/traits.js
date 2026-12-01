@@ -111,8 +111,9 @@ const BLOAT = { at: 0.5, t: 4, sharpT: 3, r: 120, sharpR: 160, roll: 440, rollT:
                      sharpTurns = so oft kehrt er verschärft um (turnWarn = kurzes Aufbäumen davor, turnT = Anteil von t)
    SHIELDWALL Geisterlegionär: reach = Abstand zum Nachbarn (px), split = so lange getrennt nach einem Erdspalter (s)
    VOLLEY Belagerungsschütze: every = jede n-te Salve geht in den Himmel, warn = Fallzeit (s), w = Breite des Bands (px)
-   HOOF   Kadaverross: reach = so weit hinter ihm trifft der Huftritt (px), t = Ausholen (s), push = Wurfweite (px), cd = Pause (s),
-                     rearEvery = jeder n-te Angriff ist Aufbäumen und Stampfen, rearWarn = rote Ankündigung (s), open = offen danach (s) */
+   DRUM   Kriegstrommler: every = jeder n-te Angriff ist ein Trommelwirbel, warn = rote Ankündigung (s), beats = Schläge
+                     (verschärft sharpBeats, dann nach beiden Seiten), gap = Takt (s), off = so weit vor ihm bricht die Welle
+                     auf (px), dmg = Faktor auf den Schaden, tail = Nachhall nach dem letzten Schlag (s), open = offen danach (s) */
 const SHELL = { t: 1, sharpT: 1.5, flip: 2, flipMul: 1.5, counter: 0.2 };
 const HATCH = { windup: 0.55, out: 1.0, speed: 380, hold: 0.5, cd: [4, 6] };
 const LINE = { every: 2, gap: 46, stab: 0.28 };
@@ -150,7 +151,7 @@ function shieldWalls(g) {
   close();
 }
 const VOLLEY = { every: 3, warn: 1.2, w: 180, sharpW: 240 };
-const HOOF = { reach: 70, t: 0.14, push: 2400, cd: 1.4, rearEvery: 3, rearWarn: 0.85, open: 1.6 };
+const DRUM = { every: 3, warn: 0.8, beats: 3, sharpBeats: 4, gap: 0.8, off: 46, dmg: 0.7, tail: 0.3, open: 1.6 };
 
 /* ---------- Frostpass und Knochenwüste (v0.7.7) – jeweils normal / verschärft ----------
    HARPY  Gipfelharpyie: alt = Flughöhe über dem Boden (px, Sprunghöhe), hover = Abstand zum Barbaren beim Kreisen,
@@ -1988,57 +1989,38 @@ const TRAITS = {
     },
   },
 
-  // Kadaverross – Hinterhuf: wer hinter ihm steht, bekommt einen schnellen Huftritt; dazu Aufbäumen und Stampfen
-  carrion: {
-    windup(e) { return (e.attackN + 1) % HOOF.rearEvery ? null : { special: 'rear', windup: HOOF.rearWarn, unblockable: true }; },
-    update(e, g, dt) {
-      e.hoofCd = Math.max(0, (e.hoofCd || 0) - dt);
-      const p = g.player;
-      if (e.hoofCd > 0 || p.dead || e.ghost || (e.state !== 'recover' && e.state !== 'attack' && e.state !== 'move')) return;
-      const behind = (p.x - e.x) * e.facing < 0 && Math.abs(p.x - e.x) < e.w / 2 + HOOF.reach + p.w / 2;
-      // auch ein Verbündeter, der sich hinter ihm staut
-      const ally = g.enemies.find((o) => o !== e && !o.dead && !o.ghost && (o.x - e.x) * e.facing < 0 && Math.abs(o.x - e.x) < (e.w + o.w) / 2 + 12 && o.y >= GROUND_Y - 1);
-      if (!behind && !(ally && e.state === 'move' && g.stage === 'wave')) return;
-      e.state = 'hoof'; e.t = HOOF.t; e.vx = 0; e.hoofN = awake() ? 2 : 1; e.hoofHit = false;
-      e.hoofCd = HOOF.cd;
-      Sfx.enemyWindup(false);
-    },
-    state(e, g, dt, p) {
-      e.vx = 0;
-      e.t -= dt;
-      if (e.t > 0) return;
-      const back = -e.facing, reach = e.w / 2 + HOOF.reach;
-      const box = { x: back > 0 ? e.x : e.x - reach, y: e.y - e.h * 0.6, w: reach, h: e.h * 0.6 };
-      if (!e.hoofHit && !p.dead && aabb(box, p.hurtbox())) {
-        const res = damagePlayer(g, e.dmg, e.x, { attacker: e });
-        if (res === 'hit' || res === 'blocked') {
-          e.hoofHit = true;
-          p.kbVx = back * HOOF.push * (res === 'blocked' ? 0.4 : 1);
-          if (res === 'hit') { p.vy = -300; p.onGround = false; }
-          fxText(g, p.x, p.y - 128, tr('fx.hoofed'), '#ffb35a', 15, 0.9);
-        }
-      }
-      for (const o of g.enemies) {
-        if (o === e || o.dead || o.ghost || o.duelist || !aabb(box, o.hurtbox())) continue;
-        o.stagger(0.7); o.kbVx = back * 900 * o.T.kbResist;
-      }
-      fxBurst(g, e.x + back * reach * 0.8, GROUND_Y - 20, { n: 10, jx: 10, colors: ['#5a3a2a', '#8a6a4a', '#3a2a1a'], angle: back > 0 ? 0 : Math.PI, spread: 0.8, speed: [80, 240], life: [0.2, 0.4], grav: 600 });
-      addShake(g, 4);
-      Sfx.kickHit();
-      if (--e.hoofN > 0) { e.t = 0.32; return; }
-      e.state = 'recover'; e.t = 0.5;
-    },
-    beginAttack(e, g) {
-      if (e.special !== 'rear') return false;
-      e.attackHit = true;
-      e.reared = true;
-      g.hazards.push({ kind: 'wave', x: e.x + e.facing * 46, dir: e.facing, t: 0, dmg: Math.round(e.dmg * 0.7), src: e.type });
-      fxBurst(g, e.x + e.facing * 40, GROUND_Y, { n: 22, jx: 26, colors: ['#5a3a2a', '#8a6a4a', '#3a2a1a'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 240], life: [0.3, 0.7], size: [1.5, 3.5], grav: 700 });
-      addShake(g, 8);
-      Sfx.stomp();
+  // Kriegstrommler – Trommelwirbel: jeder dritte Angriff ist ein rot angekündigter Wirbel. Schlag um Schlag bricht vor ihm
+  // eine Bodenwelle auf und läuft in Blickrichtung davon (springen – hinter ihm ist man sicher); verschärft schlägt er
+  // einmal mehr, und die Wellen laufen nach beiden Seiten. Danach ist er außer Atem.
+  wardrummer: {
+    windup(e) { return (e.attackN + 1) % DRUM.every ? null : { special: 'drum', windup: DRUM.warn, unblockable: true }; },
+    beginAttack(e) {
+      if (e.special !== 'drum') return false;
+      e.attackHit = true;                      // der Wirbel selbst trifft nicht – nur seine Wellen
+      e.drumN = awake() ? DRUM.sharpBeats : DRUM.beats;
+      e.drumK = 0;
+      e.drumDur = (e.drumN - 1) * DRUM.gap + DRUM.tail;
+      e.t = e.drumDur;
+      e.drumAt = e.t + 1;
       return true;
     },
-    attackEnd(e) { if (e.reared) { e.reared = false; e.t = HOOF.open; } },
+    attackTick(e, g) {
+      if (e.special !== 'drum') return false;
+      // Schlag k fällt k × gap nach dem ersten (e.t läuft im Angriff herunter)
+      while (e.drumK < e.drumN && e.drumDur - e.t >= e.drumK * DRUM.gap) {
+        e.drumK++;
+        e.drumAt = e.t;                        // für die Pose (js/render.js enemyFrame)
+        for (const d of awake() ? [e.facing, -e.facing] : [e.facing]) {
+          g.hazards.push({ kind: 'wave', x: e.x + d * DRUM.off, dir: d, t: 0, dmg: Math.round(e.dmg * DRUM.dmg), src: e.type });
+          fxBurst(g, e.x + d * DRUM.off, GROUND_Y, { n: 12, jx: 16, colors: ['#5a3a2a', '#8a6a4a', '#3a2a1a'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 220], life: [0.3, 0.6], size: [1.5, 3.5], grav: 700 });
+        }
+        g.rings.push({ x: e.x, t: 0, dur: 0.3, r: 70 });
+        addShake(g, 5);
+        Sfx.wardrum();
+      }
+      return true;
+    },
+    attackEnd(e) { if (e.drumN) { e.drumN = 0; e.t = DRUM.open; } },
   },
 
   /* ---------------- Frostpass (Zerbrochene Reiche, v0.7.7) ---------------- */

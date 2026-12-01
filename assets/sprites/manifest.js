@@ -248,10 +248,10 @@ const SPRITE_MANIFEST = {
     frames: ['up', 'aside', 'broken'],
     variants: { elite: 'shieldfield-elite.png' },
   },
-  carrion: {
-    sheet: 'carrion.png', cell: [80, 80], foot: [40, 75], cols: 8,
-    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'kick', 'walk0', 'walk1', 'walk2', 'walk3'],
-    variants: { elite: 'carrion-elite.png', rage: 'carrion-rage.png', eliteRage: 'carrion-elite-rage.png' },
+  wardrummer: {
+    sheet: 'wardrummer.png', cell: [88, 88], foot: [32, 85], cols: 8,
+    frames: ['windup0', 'windup1', 'attack', 'recover', 'stagger', 'walk0', 'walk1', 'walk2', 'walk3'],
+    variants: { elite: 'wardrummer-elite.png', rage: 'wardrummer-rage.png', eliteRage: 'wardrummer-elite-rage.png' },
   },
   siegearcher: {
     sheet: 'siegearcher.png', cell: [48, 48], foot: [17, 45], cols: 8,

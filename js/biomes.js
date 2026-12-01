@@ -130,7 +130,7 @@ const BIOMES = [
   },
   {
     id: 'field',
-    roster: { lunger: 'berserker', guard: 'legionnaire', ranged: 'siegearcher', heavy: 'carrion' },
+    roster: { lunger: 'berserker', guard: 'legionnaire', ranged: 'siegearcher', heavy: 'wardrummer' },
     light: {
       kind: 'lancefire', y: 118, r: 230,
       stops: [[0, '#ff8a3a', 0.24], [0.4, '#e0501e', 0.09], [1, '#a02a14', 0]],

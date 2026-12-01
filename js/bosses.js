@@ -3937,7 +3937,7 @@ function draugmarStorm(g, b, dt) {
 
 /* ---------------- Ulgroth, der Aasberg (Feld der Gefallenen) ----------------
    top/base = Scheitel und Fuß des Bergs über dem Boden (Kulisse, js/bossart.js), handY = Höhe der Wurfhand,
-   burn = Schaden eines verbrannten Kadavers (Anteil Leben; das Kadaverross zählt doppelt), soulT = Flugzeit des Seelenfeuers,
+   burn = Schaden eines verbrannten Kadavers (Anteil Leben; der Kriegstrommler zählt doppelt), soulT = Flugzeit des Seelenfeuers,
    pyreX = Abstand der Scheiterhaufen vom Arenarand, pyreW = Breite, pyreBurn = Brand am Barbaren im brennenden Haufen (s, dps),
    reach = so lange greift er in sich hinein (s), flight = Flugzeit eines Geworfenen, landR = halbe Breite des Einschlags,
    landDmg = Schaden des Einschlags, throws/throws2 = Würfe je Salve, alive/alive2 = höchstens so viele Geworfene leben,
@@ -4008,10 +4008,10 @@ function ulgVolley(g, b) {
       if (!taken.some((v) => Math.abs(v - x) < 110)) break;
     }
     taken.push(x);
-    // Phase 2: ab und zu ein Kadaverross (höchstens eines zugleich)
-    const heavy = p2 && i === 0 && b.n % 3 === 0 && !g.enemies.some((e) => !e.dead && e.type === 'carrion')
-      && !g.hazards.some((h) => h.kind === 'corpsethrow' && h.type === 'carrion');
-    const type = heavy ? 'carrion' : ULG_FOES[(b.n + i + Math.floor(Math.random() * 2)) % ULG_FOES.length];
+    // Phase 2: ab und zu ein Kriegstrommler (höchstens einer zugleich)
+    const heavy = p2 && i === 0 && b.n % 3 === 0 && !g.enemies.some((e) => !e.dead && e.type === 'wardrummer')
+      && !g.hazards.some((h) => h.kind === 'corpsethrow' && h.type === 'wardrummer');
+    const type = heavy ? 'wardrummer' : ULG_FOES[(b.n + i + Math.floor(Math.random() * 2)) % ULG_FOES.length];
     g.hazards.push({ kind: 'corpsethrow', x, t: -i * 0.28, warn: ULG.flight, type, hpMul: heavy ? ULG.hpHeavy : ULG.hp,
       fx: b.x + b.side * ULG_POSE.throw[0], fy: GROUND_Y - ULG.handY, spin: rand(4, 7) * (Math.random() < 0.5 ? -1 : 1),
       dmg: Math.round(ULG.landDmg * b.N.dmg) });
@@ -4028,7 +4028,7 @@ function ulgCarcass(g, b, x, type) {
     shotBreak(g, old);
     dust(g, old.x, 6);
   }
-  const big = type === 'carrion', r = big ? ULG.rBig : ULG.r;
+  const big = type === 'wardrummer', r = big ? ULG.rBig : ULG.r;
   // nicht im Scheiterhaufen selbst: er muss hineingetreten werden
   const edge = ULG.pyreX + ULG.pyreW / 2 + r + 6;
   return bossShot(g, { kind: 'carcass', mode: 'rest', x: clamp(x, Arena.l + edge, Arena.r - edge), y: GROUND_Y - r, r, kickable: true, harm: false,

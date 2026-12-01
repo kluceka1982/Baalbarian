@@ -46,6 +46,12 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
+        ['0.8.6', 'Trommeln über dem Feld', [
+          'Ein neues Schwergewicht marschiert über das Feld der Gefallenen: der Kriegstrommler. Das Kadaverross ist fort.',
+          'Sein Trommelwirbel schickt Schlag um Schlag eine Welle durch den Boden – spring im Takt.',
+          'Hinter ihm bist du sicher, und nach dem Wirbel ringt er nach Atem.',
+          'Auf den höheren Stufen schlägt er einmal mehr, und die Wellen laufen nach beiden Seiten.',
+        ]],
         ['0.8.5', 'Das Feld erhebt sich', [
           'Über das Feld der Gefallenen herrscht ein neuer Herr – und er betritt die Arena nie.',
           'Aus der Tiefe des Schlachtfelds stürzen Gefallene heran und wachsen im Flug vor deinen Augen.',
@@ -499,7 +505,7 @@ const I18N = {
     'hint.boss.shore': 'Eine Kette klirrt im Donner der Brandung – der Kapitän kehrt heim',
     'hint.field.1': 'Mancher Berserker bäumt sich im Tod noch einmal auf – roll durch den letzten Ansturm oder blocke ({@block}) ihn · Legionäre im Schildwall trennt nur der Erdspalter',
     'hint.field.2': 'Belagerungsschützen schießen in den Himmel – lauf aus dem Warnband, Ducken hilft nicht',
-    'hint.field.3': 'Kadaverrosse treten nach hinten aus – greif von vorn an, wenn sie sich aufgebäumt haben',
+    'hint.field.3': 'Kriegstrommler schlagen Wellen in den Boden – spring im Takt oder stell dich hinter sie',
     'hint.boss.field': 'Die Leichenberge am Horizont regen sich – das Feld selbst ist hungrig',
     'hint.pass.1': 'Gipfelharpyien stoßen aus der Höhe herab – blocke ({@block}) oder roll ({@dodge}), dann schlag zu; in der Luft trifft nur ein Sprunghieb',
     'hint.pass.2': 'Frostwächter frieren ihren Schild fest – kein Tritt bricht ihn: spring ({@up}) über ihn und schlag in den Rücken',
@@ -771,7 +777,7 @@ const I18N = {
     'enemy.berserker': 'Gefallener Berserker',
     'enemy.legionnaire': 'Geisterlegionär',
     'enemy.siegearcher': 'Belagerungsschütze',
-    'enemy.carrion': 'Kadaverross',
+    'enemy.wardrummer': 'Kriegstrommler',
     'enemy.harpy': 'Gipfelharpyie',
     'enemy.frostwarden': 'Frostwächter',
     'enemy.rimeshaman': 'Eisschamane',
@@ -881,7 +887,6 @@ const I18N = {
     'fx.lastStand': 'LETZTER ANSTURM!',
     'fx.falls': 'ER SINKT',
     'fx.shieldWall': 'SCHILDWALL!',
-    'fx.hoofed': 'HUFTRITT!',
     'fx.harpyDowned': 'ABGESTÜRZT!',
     'fx.rooted': 'FESTGEFROREN!',
     'fx.rootedShield': 'DER SCHILD HÄLT – IN DEN RÜCKEN!',
@@ -2316,6 +2321,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
+        ['0.8.6', 'Drums over the Field', [
+          'A new heavyweight marches across the Field of the Fallen: the war drummer. The carrion steed is gone.',
+          'His drum roll sends a wave through the ground with every beat – jump in time.',
+          'Behind him you are safe, and after the roll he is left gasping.',
+          'On the higher tiers he strikes once more, and the waves run both ways.',
+        ]],
         ['0.8.5', 'The Field Rises', [
           'A new lord rules the Field of the Fallen – and it never sets foot in the arena.',
           'The fallen come hurtling out of the depths of the battlefield, growing before your eyes as they fly.',
@@ -2764,7 +2775,7 @@ const I18N = {
     'hint.boss.shore': 'A chain rattles in the thunder of the surf – the captain comes home',
     'hint.field.1': 'Some berserkers rear up once more in death – roll through the last charge or block ({@block}) it · only the earth-splitter breaks a legion shield wall',
     'hint.field.2': 'Siege archers loose into the sky – leave the marked band, ducking will not save you',
-    'hint.field.3': 'Carrion steeds kick out behind – strike from the front once they have reared',
+    'hint.field.3': 'War drummers beat waves into the ground – jump on the beat or get behind them',
     'hint.boss.field': 'The corpse mounds on the horizon stir – the field itself is hungry',
     'hint.pass.1': 'Peak harpies swoop from on high – block ({@block}) or roll ({@dodge}), then strike; in the air only a jumping slash reaches them',
     'hint.pass.2': 'Frostwardens freeze their shields to the ground – no kick breaks them: jump ({@up}) over and strike the back',
@@ -3029,7 +3040,7 @@ const I18N = {
     'enemy.berserker': 'Fallen Berserker',
     'enemy.legionnaire': 'Phantom Legionnaire',
     'enemy.siegearcher': 'Siege Archer',
-    'enemy.carrion': 'Carrion Steed',
+    'enemy.wardrummer': 'War Drummer',
     'enemy.harpy': 'Peak Harpy',
     'enemy.frostwarden': 'Frostwarden',
     'enemy.rimeshaman': 'Rimeshaman',
@@ -3137,7 +3148,6 @@ const I18N = {
     'fx.lastStand': 'LAST CHARGE!',
     'fx.falls': 'HE FALLS',
     'fx.shieldWall': 'SHIELD WALL!',
-    'fx.hoofed': 'HOOF KICK!',
     'fx.harpyDowned': 'DOWNED!',
     'fx.rooted': 'FROZEN FAST!',
     'fx.rootedShield': 'THE SHIELD HOLDS – GO FOR THE BACK!',

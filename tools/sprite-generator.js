@@ -2943,8 +2943,8 @@ const SpriteGen = (() => {
 
   /* =========================================================
      Zerbrochene Reiche (v0.7.5): Wrackküste und Feld der Gefallenen.
-     Auf den gewohnten Rollen-Posen mit eigenen Rastern und Paletten;
-     das Kadaverross ist ein eigener Vierbeiner (steed).
+     Auf den gewohnten Rollen-Posen mit eigenen Rastern und Paletten
+     (seit v0.8.6 auch das Schwergewicht: der Kriegstrommler ersetzt das Kadaverross).
      ========================================================= */
 
   /* --- Schlickkrabbe: breiter Panzer mit Seepocken, Stielaugen, zwei Scheren --- */
@@ -3201,93 +3201,65 @@ const SpriteGen = (() => {
     pelvis: PARTS.archer.pelvis,
   };
 
-  /* --- Kadaverross: Skelettpferd mit fetzigem Schabracken, Flammenaugen ---
-     o: { legs: [[a, beugung] vorn nah, vorn fern, hinten nah, hinten fern], rear (Aufbäumen, rad), neck (Kopf senken),
-          kick (Hinterbeine nach hinten), tail } · s = Maßstab · cloth = Schabracke · eye = Augenfarbe */
-  function steed(G, o, s, cloth = true) {
-    const pivot = [-16 * s, -30 * s], ra = -(o.rear || 0), ca = Math.cos(ra), sa = Math.sin(ra);
-    const T = (p) => [pivot[0] + (p[0] - pivot[0]) * ca - (p[1] - pivot[1]) * sa, pivot[1] + (p[0] - pivot[0]) * sa + (p[1] - pivot[1]) * ca + (o.down || 0) * s];
-    const HB = ['W', 'w', 'v'], HBd = ['w', 'v', 'V'];
-    const lift = (o.rear || 0) > 0.3;
-    const leg = (hip, a, bend, ramp, front) => {
-      const H = T(hip);
-      let L = limbPts(H, a, bend, 14.5 * s, 13 * s);
-      if (front && lift) L = limbPts(H, a + 0.9, bend + 1.6, 14.5 * s, 13 * s);
-      chain(G, [[L.hip, L.knee, 2.6 * s, ramp], [L.knee, L.ankle, 1.6 * s, ramp]]);
-      blob(G, L.knee[0], L.knee[1], 1.9 * s, 1.7 * s, ramp);
-      chain(G, [[L.ankle, add(L.ankle, [2.4 * s, 0]), 1.7 * s, ['n', 'n', 'n']]]);
-    };
-    const lg = o.legs;
-    // Schweif: zerzauste Strähnen
-    const tb = T([-25 * s, -38 * s]);
-    const hr = Math.max(1, s * 0.6);          // Haarstärke: bei großem Maßstab keine Haarlinien
-    if (s < 1.2) {         // Kadaverross: ein zerzauster Schweif aus vier Strähnen mit Kontur
-      const tl = o.tail || 0, segs = [];
-      for (let i = 0; i < 4; i++) {
-        const m = add(tb, [-3 - i * 1.6, 5 + i * 0.6 + tl * 0.5]), e = add(tb, [-5 - i * 2.6 + tl * i * 0.4, 11 + i * 1.5 + tl * i * 0.6]);
-        segs.push([tb, m, 1.0, ['c', 'q', 'q']], [m, e, 0.8, ['c', 'q', 'q']]);
+  /* --- Kriegstrommler: aufgedunsener Gefallener mit Eisenhut, Kriegstrommel vor dem Bauch, Knochenschlägel
+         und einem zerfetzten Feldzeichen auf dem Rücken --- */
+  PARTS.wardrummer = {
+    head: { ax: 5, ay: 13, rows: [
+      '....kkkkkk....',
+      '..kkIIIIIIkk..',
+      '.kIIIiiiiIIIk.',
+      'kIIiiiiiiiiIIk',
+      'kjjjjjjjjjjjjk',
+      '.kTsssSSSSSSk.',
+      '.kTsskkSSkkSk.',
+      '.kTskeekSkeek.',
+      '.kTtssssSSSSk.',
+      '.kTttskksSSsk.',
+      '.kTtkkkkkkksk.',
+      '..ktkWkWkWkk..',
+      '..kTttttttk...',
+      '...kkkkkkk....',
+    ] },
+    belt: PARTS.brute.belt,
+    boot: PARTS.brute.boot,
+    pauldron: null,
+  };
+  // Schlägel: Schenkelknochen mit einem Kopf aus gewickeltem Fell
+  function drumMallet(G, hand, ang) {
+    const dx = Math.cos(ang), dy = Math.sin(ang), P = (d, w = 0) => add(hand, [dx * d - dy * w, dy * d + dx * w]);
+    chain(G, [[P(-4), P(19), 1.1, ['M', 'm', 'n']]]);
+    blob(G, P(-5)[0], P(-5)[1], 1.7, 1.7, ['M', 'm', 'n']);        // Gelenkkopf am Griffende
+    blob(G, P(23)[0], P(23)[1], 4.2, 4.2, ['W', 'w', 'n']);        // Kopf
+    for (const w of [-2, 0, 2]) G.set(...rnd(P(19, w)), 'l');      // Schnürung
+    G.set(...rnd(P(24, -1)), 'R'); G.set(...rnd(P(25, 1)), 'R'); G.set(...rnd(P(23, 2)), 'R');   // Blut
+  }
+  const DRUMMER = {
+    parts: PARTS.wardrummer, weapon: drumMallet, strap: ['L', 'l', 'l'],
+    behind: (G, C) => {     // Feldzeichen: Stange mit Schädel und zerfetztem Wimpel, der nach hinten weht
+      const base = [C.lean - 8, C.top + 6], tip = [C.lean - 13, C.top - 19];
+      const at = (q, dx = 0, dy = 0) => [lerp(base[0], tip[0], q) + dx, lerp(base[1], tip[1], q) + dy];
+      tri(G, at(0.86), at(0.5), at(0.72, -12, 1), 'R');
+      tri(G, at(0.5), at(0.32), at(0.4, -8, 3), 'Q');
+      chain(G, [[base, tip, 0.8, ['M', 'm', 'n']]]);
+      part(G, SKULL, tip[0], tip[1] - 6);
+    },
+    body: (G, C) => {       // Kriegstrommel vor dem Wanst: Kessel aus Leder, Schnürung, vorn das gespannte Fell
+      const cx = C.lean * 0.3 + 12, cy = C.hipY - 9;
+      blob(G, cx, cy, 9.5, 10.5, ['L', 'l', 'l']);
+      for (let i = 0; i < 3; i++) {
+        const x0 = cx - 6.5 + i * 3;
+        for (let q = 0; q <= 1.001; q += 0.07) G.set(Math.round(x0 + (q < 0.5 ? q : 1 - q) * 3.4), Math.round(cy - 6 + 12 * q), 'w');
       }
-      chain(G, segs);
-    } else for (let i = 0; i < 5; i++) chain(G, [[tb, add(tb, [-5 * s - i * 1.4, (12 + i * 3) * s + (o.tail || 0) * i]), 0.8 * hr, ['q', 'q', 'q']]], s > 1.2);
-    leg([14 * s, -27 * s], lg[1][0], lg[1][1], HBd, true);
-    leg([-16 * s, -27 * s], lg[3][0] - (o.kick || 0), lg[3][1], HBd, false);
-    // Leib: Rippen unter fahler, zerrissener Haut
-    const B = T([-1 * s, -36 * s]);
-    blob(G, B[0], B[1], 25 * s, 11.5 * s, ['H', 'h', 'j']);
-    for (let i = -3; i <= 3; i++) {
-      const p = T([i * 4.6 * s + 2 * s, -40 * s]);
-      chain(G, [[p, add(p, [1.5 * s, 9 * s]), 0.8 * s, ['W', 'w', 'v']]], false);
-    }
-    const sp = [T([-22 * s, -44 * s]), T([18 * s, -45 * s])];
-    chain(G, [[sp[0], sp[1], 1.1 * s, ['W', 'w', 'v']]], false);      // Rückgrat
-    const hp = T([-16 * s, -40 * s]);
-    blob(G, hp[0], hp[1], 7 * s, 6 * s, HB);   // Beckenknochen
-    if (cloth) {   // Satteldecke mit Fransen und Goldscheibe
-      const cw = s < 1.2 ? 4 : 9;    // beim Kadaverross schmaler: vorn liegen die Rippen frei
-      const c0 = T([-11 * s, -47 * s]), c1 = T([cw * s, -47 * s]), c2 = T([(cw + 1) * s, -31 * s]), c3 = T([-12 * s, -31 * s]);
-      polyFill(G, [c0, c1, c2, add(c2, [-4 * s, 3 * s]), add(c2, [-8 * s, 0]), add(c3, [8 * s, 3 * s]), add(c3, [4 * s, 0]), c3], ['C', 'c', 'q']);
-      const em = T([(s < 1.2 ? -3 : -1) * s, -38 * s]);
-      blob(G, em[0], em[1], 2.4 * s, 2.4 * s, ['Y', 'y', 'y']);
-    }
-    // Hals aus Wirbeln mit schwarzer Mähne
-    const n0 = T([18 * s, -42 * s]), n1 = T([28 * s, (-57 + (o.neck || 0)) * s]);
-    for (let i = 0; i < 5; i++) { const m = [lerp(n0[0], n1[0], i / 4) - 3 * s, lerp(n0[1], n1[1], i / 4) - 2 * s]; chain(G, [[m, add(m, [-4 * s, 4 * s]), 0.9 * hr, ['q', 'q', 'q']]], s > 1.2); }
-    chain(G, [[n0, n1, 2.4 * s, HBd]]);
-    for (let i = 1; i < 4; i++) { const q = i / 4; G.set(Math.round(lerp(n0[0], n1[0], q)), Math.round(lerp(n0[1], n1[1], q)), 'k'); }
-    const hd = T([32 * s, (-56 + (o.neck || 0)) * s]), sn = T([41 * s, (-48 + (o.neck || 0) * 1.1) * s]);
-    blob(G, hd[0], hd[1], 5.6 * s, 4.4 * s, HB);
-    chain(G, [[hd, sn, 2.3 * s, HB]]);
-    chain(G, [[add(hd, [0, 2.6 * s]), add(sn, [0, 1.6 * s]), 0.6 * s, ['v', 'v', 'V']]], false);
-    if (s > 1.2) {     // großer Schädel: Augenhöhle, Nüstern, Stirnkante
-      for (const [dx, dy] of [[-1, -2], [0, -2], [1, -2], [2, -2], [-1, -1], [3, -1], [-1, 0], [3, 0], [0, 1], [1, 1], [2, 1]]) G.set(Math.round(hd[0] + 0.5 * s) + dx, Math.round(hd[1] - 1 * s) + dy, 'k');
-      G.set(Math.round(sn[0]), Math.round(sn[1] - 1), 'k'); G.set(Math.round(sn[0] - 1), Math.round(sn[1] - 1), 'k');
-      for (let i = 0; i < 4; i++) G.set(Math.round(lerp(hd[0], sn[0], 0.2 + i * 0.12)), Math.round(lerp(hd[1], sn[1], 0.2 + i * 0.12) - 2.2 * s), 'W');
-    }
-    G.set(Math.round(hd[0] + 0.5 * s), Math.round(hd[1] - 1 * s), o.alert ? 'E' : 'e');
-    G.set(Math.round(hd[0] + 1.5 * s), Math.round(hd[1] - 1 * s), 'e');
-    for (let i = 0; i < 3; i++) G.set(Math.round(lerp(hd[0], sn[0], 0.55 + i * 0.15)), Math.round(lerp(hd[1], sn[1], 0.55 + i * 0.15) + 1.6 * s), 'k');
-    leg([-16 * s, -27 * s], lg[2][0] - (o.kick || 0) * 1.3, lg[2][1], HB, false);
-    leg([14 * s, -27 * s], lg[0][0], lg[0][1], HB, true);
-  }
-  const STEED_WALK = [
-    [[0.35, 0.3], [-0.2, 0.1], [-0.3, -0.5], [0.3, -0.7]],
-    [[0.1, 0.2], [0.15, 0.5], [0.0, -0.6], [0.05, -0.5]],
-    [[-0.2, 0.1], [0.35, 0.3], [0.3, -0.7], [-0.3, -0.5]],
-    [[0.15, 0.5], [0.1, 0.2], [0.05, -0.5], [0.0, -0.6]],
-  ];
-  const STEED_STAND = [[0.05, 0.1], [-0.05, 0.1], [-0.1, -0.5], [0.08, -0.5]];
-  // als Gegner: Bilder der Schwergewichte (windup0/1, attack, recover, stagger, walk0–3) und kick (Hinterhuf)
-  function carrionFrames() {
-    const s = 0.82, F = {};
-    F.windup0 = (G) => steed(G, { legs: STEED_STAND, neck: 6, alert: true }, s);
-    F.windup1 = (G) => steed(G, { legs: STEED_STAND, rear: 0.55, neck: -4, alert: true, tail: 1 }, s);
-    F.attack = (G) => steed(G, { legs: [[0.4, 0.2], [0.3, 0.2], [-0.2, -0.5], [0.1, -0.4]], neck: 8, alert: true }, s);
-    F.recover = (G) => steed(G, { legs: STEED_STAND, neck: 4 }, s);
-    F.stagger = (G) => steed(G, { legs: [[-0.2, 0.3], [0.2, 0.4], [0.2, -0.3], [-0.1, -0.6]], rear: 0.12, neck: -2, tail: 2 }, s);
-    F.kick = (G) => steed(G, { legs: [[0.1, 0.1], [0.0, 0.1], [-0.3, -0.5], [-0.1, -0.5]], kick: 0.9, neck: 10, alert: true, tail: -2 }, s);
-    STEED_WALK.forEach((lg, i) => { F['walk' + i] = (G) => steed(G, { legs: lg, neck: i % 2 ? 1 : 0, tail: i % 2 }, s); });
-    return F;
-  }
+      blob(G, cx + 5, cy, 5, 10, ['W', 'w', 'w']);
+      for (const [x, y] of [[1, -4], [2, -3], [0, -1], [1, -1], [2, 0], [1, 2], [3, 3], [1, 5]]) G.set(Math.round(cx + 4 + x), Math.round(cy + y), 'R');   // blutige Handabdrücke
+    },
+    over: (G, C) => {       // Narben auf der Schulter, ein abgebrochener Pfeil im Buckel
+      const [x, y] = onHump(C, C.lean - 4, 0);
+      chain(G, [[[x, y + 1], [x - 3, y - 7], 0.5, ['M', 'm', 'n']]], false);
+      G.set(x - 3, y - 8, 'R'); G.set(x - 4, y - 7, 'R');
+    },
+    fist: (G, h) => knuckles(G, h),
+  };
 
   Object.assign(PAL, {
     reefclaw: {
@@ -3325,10 +3297,11 @@ const SpriteGen = (() => {
       c: '#4a1e18', C: '#6a2a20', d: '#2a100c', M: '#7a7a80', m: '#4a4a52',
       B: '#8a6a40', b: '#5a4428', s: '#e0d8c8', a: '#7a5a3a', t: '#dce0e6', f: '#b02424', e: '#ff8a4a', E: '#ffd0a0',
     },
-    carrion: {
-      k: '#0a0606', H: '#5a4a40', h: '#3e3028', j: '#241a14', W: '#e0d4bc', w: '#b0a48c', v: '#7a6e5c', V: '#4a4034',
-      C: '#7a2a1e', c: '#541a12', q: '#2e0e0a', Y: '#c8a050', y: '#8a6a28', n: '#1a1210',
-      e: '#ff6a2a', E: '#ffd0a0', M: '#ffb08a', m: '#c8603a',
+    wardrummer: {
+      k: '#0a0706', S: '#a89c8c', s: '#7e7264', t: '#564c42', T: '#322a24',
+      I: '#6e6e76', i: '#46464e', j: '#26262c', M: '#e0d4bc', m: '#b0a48c', n: '#6a5e4c',
+      L: '#7a4a2a', l: '#4a2a16', F: '#3a2e28', f: '#221a16', W: '#e8dcc0', w: '#b8a888',
+      R: '#8a1a12', Q: '#5a100c', e: '#ff6a2a', E: '#ffd0a0',
     },
   });
   PAL.shieldshore = PAL.wrecker;
@@ -3337,7 +3310,7 @@ const SpriteGen = (() => {
   const EL_WRECK = { R: '#5a4a2a', r: '#3e3018', q: '#20180a', N: '#e0b040', n: '#a07a18', X: '#ffe080', x: '#c09a48', e: '#ffd040', S: '#e8c060', s: '#a08030' };
   const EL_LEGION = { R: '#8a7a3a', r: '#5a4e24', q: '#2e2810', M: '#ffe6a0', m: '#c8a860', C: '#ffd040', Y: '#fff0a0', y: '#d8b040', e: '#ffd040' };
   const EL_BARN = { S: '#c0b088', s: '#9a8a60', t: '#6a5a38', V: '#ffe080', M: '#ffe080', m: '#c09a48', e: '#ffd040' };
-  const EL_CARR = { H: '#8a6a3a', h: '#5a4420', j: '#36260e', C: '#c8a040', c: '#8a6a20', W: '#fff0c0', w: '#e0c080', e: '#ffd040' };
+  const EL_DRUM = { S: '#c8b088', s: '#9a8460', t: '#6a5a3a', I: '#e0b040', i: '#a07a18', j: '#5a4208', L: '#8a6a20', l: '#5a4410', W: '#fff0c0', w: '#e0c080', e: '#ffd040' };
   Object.assign(VARIANTS, {
     reefclaw: { elite: { G: '#e8c060', g: '#b08a30', d: '#7a5a14', D: '#4a3408', e: '#ff5a2a', B: '#fff0b0' } },
     wrecker: { elite: EL_WRECK }, shieldshore: { elite: EL_WRECK },
@@ -3346,7 +3319,7 @@ const SpriteGen = (() => {
     berserker: { elite: { F: '#c8a060', f: '#8a6a30', G: '#e0c8a0', g: '#a88a60', M: '#ffe080', m: '#c09a48', e: '#ffd040' } },
     legionnaire: { elite: EL_LEGION }, shieldfield: { elite: EL_LEGION },
     siegearcher: { elite: { W: '#ffe6a8', w: '#d8b070', v: '#9a6a3a', V: '#5a3a1e', c: '#4a3a10', C: '#7a6a20', M: '#ffe080', m: '#c09a48', e: '#ffd040' } },
-    carrion: { elite: EL_CARR, rage: RAGE, eliteRage: { ...EL_CARR, ...RAGE } },
+    wardrummer: { elite: EL_DRUM, rage: RAGE, eliteRage: { ...EL_DRUM, ...RAGE } },
   });
   Object.assign(FRAMES, {
     reefclaw: crawlerFrames(REEFCLAW),
@@ -3357,7 +3330,7 @@ const SpriteGen = (() => {
     berserker: crawlerFrames(BERSERKER),
     legionnaire: guardFrames(LEGIONNAIRE),
     shieldfield: shieldFrames(PARTS.shieldfield),
-    carrion: carrionFrames(),
+    wardrummer: heavyFrames(DRUMMER),
   });
   // Belagerungsschütze: die Posen des Skelettschützen mit eigenem Schädel
   {
@@ -4448,10 +4421,9 @@ const SpriteGen = (() => {
   POST.idolarm = { ...POST.idol, seed: 2 };
   // Schwergewichte (v0.7.13): Kantenlicht, Schattenkante, Dither, Körnung und farbige Kontur wie bei den Bossen.
   // Die Glanzfarbe A (über S) leitet palette() aus S ab – so stimmt sie auch bei Champion und Zorn.
-  const HEAVY_TYPES = ['brute', 'treant', 'troll', 'warlord', 'demon', 'gravedigger', 'colossus', 'barnacle', 'frostogre', 'bonecolossus', 'hoardgolem', 'voidcolossus'];
+  const HEAVY_TYPES = ['brute', 'treant', 'troll', 'warlord', 'demon', 'gravedigger', 'colossus', 'barnacle', 'frostogre', 'bonecolossus', 'hoardgolem', 'voidcolossus', 'wardrummer'];
   const HEAVY_RAMPS = [['A', 'S', 's', 't', 'T'], ['I', 'i', 'j'], ['M', 'm', 'n'], ['L', 'l'], ['F', 'f'], ['W', 'w']];
   const HEAVY_EXTRA = { treant: [['W', 'V', 'v'], ['O', 'o']], troll: [['V', 'v']] };
-  POST.carrion = { ramps: [['W', 'w', 'v', 'V'], ['H', 'h', 'j'], ['C', 'c', 'q'], ['Y', 'y']], rim: true, shade: true, dith: true, grain: 0.05, grainDark: true, sel: true, seed: 24 };
   HEAVY_TYPES.forEach((t, i) => {
     const ramps = [...HEAVY_RAMPS, ...(HEAVY_EXTRA[t] || [])].map((r) => r.filter((c) => c === 'A' || c in PAL[t])).filter((r) => r.length > 1);
     POST[t] = { ramps, rim: true, shade: true, dith: true, grain: 0.05, grainDark: true, sel: true, seed: 11 + i };

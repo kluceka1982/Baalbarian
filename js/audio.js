@@ -1142,6 +1142,12 @@ const Sfx = (() => {
       tone({ f: 60, f2: 28, dur: 0.5, vol: 0.6 });
       noise({ ft: 'lowpass', f: 380, f2: 90, dur: 0.7, vol: 0.4 });
     },
+    // Kriegstrommler: dumpfer Schlag aufs Fell, der im Boden nachrollt
+    wardrum() {
+      tone({ f: 82, f2: 34, dur: 0.42, vol: 0.6 });
+      tone({ type: 'triangle', f: 164, f2: 70, dur: 0.12, vol: 0.2 });
+      noise({ ft: 'lowpass', f: 320, f2: 90, dur: 0.3, vol: 0.28 });
+    },
     // Erdspalter des Barbaren: Sturzpfeifen, dann Aufprall mit Gesteinsbersten
     smashDive() { noise({ ft: 'bandpass', f: 900, f2: 2400, q: 0.9, dur: 0.16, vol: 0.18 }); },
     smash() {

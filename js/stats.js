@@ -101,6 +101,8 @@ const Stats = (function () {
     take(out.best, s.best, STATS_BESTS.concat(['fastestClear']));
     for (const id of BOSS_IDS) take(out.boss[id], s.boss && s.boss[id], STATS_BOSS);
     for (const id of HERO_IDS) take(out.hero[id], s.hero && s.hero[id], STATS_HERO);
+    // v0.8.6: der Kriegstrommler ersetzt das Kadaverross – dessen Zähler gehen auf ihn über
+    if (s.foe && typeof s.foe === 'object' && s.foe.carrion && !s.foe.wardrummer) s.foe.wardrummer = s.foe.carrion;
     for (const id of Object.keys(out.foe)) take(out.foe[id], s.foe && s.foe[id], STATS_FOE);
     take(out.biome, s.biome, Object.keys(out.biome));
     take(out.ev, s.ev, Object.keys(out.ev));

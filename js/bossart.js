@@ -2428,7 +2428,7 @@ function makeBossArt(H) {
         }
         glow(c, L().rustGlow, x, y, 70 + 110 * sc, 60 + 90 * sc, 0.75);
         c.save(); if (h.echo) c.globalAlpha *= 0.75;
-        if (sp) H.drawSpriteXf(c, sp, x, y, rot, sc, sp.ax, sp.ay - (h.type === 'carrion' ? 30 : 16));
+        if (sp) H.drawSpriteXf(c, sp, x, y, rot, sc, sp.ax, sp.ay - (h.type === 'wardrummer' ? 30 : 16));
         else pixEllipse(c, x, y, 22 * sc, 14 * sc, '#6a4a3a');
         c.restore();
         break;
