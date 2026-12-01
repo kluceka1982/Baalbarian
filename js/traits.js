@@ -106,7 +106,9 @@ const BLOAT = { at: 0.5, t: 4, sharpT: 3, r: 120, sharpR: 160, roll: 440, rollT:
    LINE   Harpunier: every = jede n-te Harpune hängt an der Leine, gap = so dicht zieht sie heran (px), stab = Ausholen des Stoßes
    GRIP   Seepockenhüne: every = jeder n-te Angriff ist ein Griff, windup = rote Ankündigung (s), t = so lange hält er (s),
                      mash = jeder Tritt-Druck kürzt um (s), dps = Schaden je Sekunde (× sein Schaden), throw = Wurf (verschärft)
-   STAND  Gefallener Berserker: t = so lange stürmt er nach dem Todesstoß (s), speed = Faktor aufs Tempo, dmg = Faktor auf den Schaden
+   STAND  Gefallener Berserker: chance = Anteil, der sich nach dem Todesstoß noch einmal aufbäumt, warn = Aufbäumen davor (s, er steht),
+                     t = so lange stürmt er danach geradeaus (s), speed = Faktor aufs Tempo, dmg = Faktor auf den Schaden,
+                     sharpTurns = so oft kehrt er verschärft um (turnWarn = kurzes Aufbäumen davor, turnT = Anteil von t)
    SHIELDWALL Geisterlegionär: reach = Abstand zum Nachbarn (px), split = so lange getrennt nach einem Erdspalter (s)
    VOLLEY Belagerungsschütze: every = jede n-te Salve geht in den Himmel, warn = Fallzeit (s), w = Breite des Bands (px)
    HOOF   Kadaverross: reach = so weit hinter ihm trifft der Huftritt (px), t = Ausholen (s), push = Wurfweite (px), cd = Pause (s),
@@ -115,7 +117,8 @@ const SHELL = { t: 1, sharpT: 1.5, flip: 2, flipMul: 1.5, counter: 0.2 };
 const HATCH = { windup: 0.55, out: 1.0, speed: 380, hold: 0.5, cd: [4, 6] };
 const LINE = { every: 2, gap: 46, stab: 0.28 };
 const GRIP = { every: 3, windup: 0.8, t: 1.5, mash: 0.2, dps: 0.3, throw: 2200 };
-const STAND = { t: 1.5, sharpT: 2, speed: 1.6, sharpSpeed: 1.9, dmg: 1.2 };
+const STAND = { chance: 0.4, sharpChance: 0.65, warn: 0.5, sharpWarn: 0.35, t: 1.1, speed: 1.6, sharpSpeed: 1.9, dmg: 1.2,
+  sharpTurns: 1, turnWarn: 0.25, turnT: 0.7 };
 const SHIELDWALL = { reach: 80, sharpReach: 120, split: 3, max: 2, sharpMax: 3 };
 
 // Schildwall: Geisterlegionäre mit gehobenem Schild, gleicher Blickrichtung und höchstens reach Abstand bilden
@@ -1905,14 +1908,17 @@ const TRAITS = {
   },
 
   /* ---------------- Feld der Gefallenen (Zerbrochene Reiche, v0.7.5) ---------------- */
-  // Gefallener Berserker – Letzter Ansturm: der Todesstoß fällt ihn nicht sofort, er stürmt noch einmal rot heran
+  // Gefallener Berserker – Letzter Ansturm: mancher fällt beim Todesstoß nicht sofort – er bäumt sich rot auf und stürmt
+  // dann einmal geradeaus (ohne nachzuführen): durchrollen, überspringen oder blocken. Verschärft kehrt er einmal um.
   berserker: {
     undying(e, g) {
       if (e.lastStood || e.ghost || e.duelist) return false;
       const sharp = awake();
+      if (Math.random() >= (sharp ? STAND.sharpChance : STAND.chance)) return false;   // die übrigen fallen sofort
       e.lastStood = true;
       e.hp = 1; e.hpShowT = 2.5;
-      e.state = 'laststand'; e.t = sharp ? STAND.sharpT : STAND.t;
+      e.state = 'laststand'; e.t = STAND.t; e.vx = 0;
+      e.standWarn = sharp ? STAND.sharpWarn : STAND.warn; e.standDir = 0; e.standTurns = sharp ? STAND.sharpTurns : 0;
       e.stunned = false; e.special = null; e.hasToken = true; e.attackHit = false; e.bleed = null;
       e.standK = sharp ? STAND.sharpSpeed : STAND.speed;
       fxText(g, e.x, e.y - e.h - 40, tr('fx.lastStand'), '#ff4a3a', 16, 1.1);
@@ -1922,13 +1928,30 @@ const TRAITS = {
     deflect(e) { return e.state === 'laststand' ? 'fx.undying' : null; },
     update(e, g) { if (e.lastStood && e.state !== 'laststand' && !e.dead) { e.hp = 0; killEnemy(g, e); } },
     state(e, g, dt, p, dist, dir) {
-      e.t -= dt;
-      e.facing = dir;
-      e.vx = dir * e.speed * e.standK;
       if (Math.random() < dt * 24) fxBurst(g, e.x, e.y - e.h * 0.6, { n: 1, jx: e.w / 3, jy: e.h / 3, colors: ['#ff3a2a', '#ff8a5a', '#8a0a0a'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 70], life: [0.3, 0.6], size: [1, 2.4], grav: -40, add: true, ground: false });
+      // Aufbäumen: er steht und legt am Ende die Richtung fest – danach führt er nicht mehr nach
+      if (e.standWarn > 0) {
+        e.vx = 0; e.facing = dir;
+        e.standWarn -= dt;
+        if (e.standWarn <= 0) e.standDir = dir;
+        return;
+      }
+      const sd = e.standDir || (e.standDir = dir);
+      e.t -= dt;
+      e.facing = sd;
+      e.vx = sd * e.speed * e.standK;
       if (!e.attackHit && !p.dead && Math.abs(p.x - e.x) < (e.w + p.w) / 2 + 6 && p.y > e.y - e.h) {
         const res = damagePlayer(g, Math.round(e.dmg * STAND.dmg), e.x, { attacker: { dead: false, stagger() {} }, src: e.type });
-        if (res !== 'ignored') { e.attackHit = true; e.t = Math.min(e.t, 0.15); }
+        if (res !== 'ignored') { e.attackHit = true; e.standTurns = 0; e.t = Math.min(e.t, 0.15); }
+        else if (p.dodgeInvuln) e.attackHit = true;   // durchgerollt: dieser Lauf ist verbraucht
+      }
+      // am Rand der Arena läuft er sich tot
+      if (sd < 0 ? e.x <= Arena.l + 22 : e.x >= Arena.r - 22) { e.standTurns = 0; e.t = Math.min(e.t, 0.15); }
+      // verschärft: am Barbaren vorbei, bäumt er sich kurz auf und stürmt einmal zurück
+      if (e.standTurns > 0 && !p.dead && (p.x - e.x) * sd < -60) {
+        e.standTurns--;
+        e.standWarn = STAND.turnWarn; e.attackHit = false; e.t = STAND.t * STAND.turnT; e.vx = 0;
+        return;
       }
       if (e.t > 0) return;
       e.hp = 0;

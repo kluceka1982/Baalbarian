@@ -1771,7 +1771,7 @@ const Render = (() => {
       case 'shell': return 'stagger';
       case 'flipped': return 'stagger';
       case 'grip': return role === 'heavy' ? 'attack' : 'windup';
-      case 'laststand': return 'walk' + (Math.floor(e.animT * e.T.walkFps * 2) % 4);
+      case 'laststand': return e.standWarn > 0 ? 'windup' : 'walk' + (Math.floor(e.animT * e.T.walkFps * 2) % 4);   // erst aufbäumen, dann stürmen
       case 'hoof': return role === 'heavy' ? 'windup0' : 'attack';
       // Gedränge (updateJostle in js/entities.js): Ducken, dann die Sprungpose; das Schwergewicht holt zum Stoß aus
       case 'vault': return e.vault && e.vault.air ? 'attack' : 'windup';
