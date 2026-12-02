@@ -21,6 +21,8 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 - Wälzen endet hinter dem Barbaren statt an der Wand; von der Wand rückt er zur Mitte
 - Vereinigung nach vier Zügen statt nach 10 s
 - Erwacht: der Teppich wendet ohne Pause und kehrt doppelt so schnell zurück
+- Trefferflächen am Sprite nachgemessen: Zonenhöhe je Haltung (aufgebäumt höher, geduckt und im Wälzen flacher), Zone im Biss nach vorn versetzt, Biss-Reichweite und -Höhe schrumpfen mit dem König, Ausrufezeichen sitzt über dem Kopf der Haltung
+- Rattenteppich: der ganze Pulk trifft (nicht nur die Spitze), quillt nach und nach aus dem König und dreht beim Wenden auf der Stelle um; der Rückweg braucht Doppelsprung oder Sprung entgegen
 - Texte (`boss.blight.tip`, neue `fx.*`), Chronik, README, FEATURES
 
 ---

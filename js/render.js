@@ -2637,6 +2637,7 @@ const Render = (() => {
           const mill = h.wait > 0 || h.held;
           if (h.rats && Sprites.has('ratkingrat', 'crawl0')) {   // Rattenteppich des Rattenkönigs (Sprites)
             for (let i = 0; i < 11; i++) {
+              if (h.len < (i % 6) * 16) continue;      // der Pulk quillt erst nach und nach aus dem König (js/bosses.js)
               const x = h.x - h.dir * (i % 6) * 16 + (mill ? Math.sin(t * 9 + i * 2.3) * 6 : 0), y = GROUND_Y - Math.floor(i / 6) * 8;
               drawSpriteAt(c, Sprites.get('ratkingrat', (i % 3 ? 'crawl' : 'grey') + (Math.floor(t * 14 + i) % 2), { flip: mill ? (i + Math.floor(t * 3)) % 2 === 0 : h.dir < 0 }), x, y);
             }

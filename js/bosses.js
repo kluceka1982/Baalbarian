@@ -1692,8 +1692,8 @@ const BOSS_DEFS = {
     target: () => null,
     parts(b) {
       return b.kings.map((k) => {
-        const w = RATKING.w * k.k, h = RATKING.h * k.k;
-        return { x: k.x - w / 2, y: GROUND_Y - h, w, h,
+        const w = RATKING.w * k.k, h = ratKingH(k), lean = (RATKING.lean[k.act] || 0) * k.k * k.facing;
+        return { x: k.x + lean - w / 2, y: GROUND_Y - h, w, h,
           hit: (g, kind, dmg, dir) => ratKingHit(g, b, k, kind, dmg, dir) };
       });
     },
@@ -2366,11 +2366,16 @@ function azhulBell(g, b) {
 
 /* ---------------- Der Rattenkönig ----------------
    w/h = Maße des Rattenknotens bei voller Größe, speed = Tempo, rollV = Tempo des Wälzens.
+   pose = Höhe des Knotens je Haltung als Faktor (am Sprite gemessen: aufgebäumt höher, geduckt und im Wälzen flacher),
+   lean = so weit schiebt sich der Leib in einer Haltung nach vorn (× k.k);
+   bite = der Biss bei voller Größe (× k.k): from = aus dieser Entfernung beißt er, reach = so weit reicht der Schnabel
+   ab der Körpermitte, top = so hoch über dem Boden.
    Mantel: sizes[coatMax][coat] = Größe k.k je Mantelstand (die drei festen Sprite-Größen). Im vollen Mantel ist der
    König unverwundbar (ratKingCoat); mul = Schadensfaktor, sobald ein Stück fehlt (thin) oder gar kein Mantel mehr da
    ist (bare, nur die geteilten Könige). Im vollen Mantel schiebt er höchstens einen Angriff ein (k.lead), dann
    schickt er den Teppich.
-   Teppich: carpetV / carpetBack = Tempo hin und zurück (erwacht: zurück × backAwake und ohne Pause an der Wand),
+   Teppich: carpet = der Pulk am Sprite gemessen, an beiden Enden rund 7 px knapper (front = so weit ragt die vorderste
+   Ratte über h.x hinaus, tail = so weit reicht er dahinter, high = so hoch) – der ganze Pulk trifft, wer am Boden steht; carpetV / carpetBack = Tempo hin und zurück (erwacht: zurück × backAwake und ohne Pause an der Wand),
    turnT = so lange wimmelt er an der Wand, crushRage = Wut für einen zerquetschten Teppich, crushN = Ratten je Teppich
    (Statistik), flinch = so lange zuckt der König dann zusammen.
    Schmerzgrenze: pain = Anteil seines Lebens, den er in einem Fenster (k.took, seit dem letzten vollen Mantel) einsteckt,
@@ -2385,8 +2390,9 @@ function azhulBell(g, b) {
    fall = unter diesem Anteil seiner Hälfte bricht ein König zusammen, joinHeal = Heilung beim Vereinen */
 const RATKING = {
   w: 156, h: 172, speed: 70, rollV: 420,
+  pose: { carpetWind: 1.2, callWind: 1.2, rollWind: 0.85, roll: 0.95 }, lean: { bite: 11 }, bite: { from: 174, reach: 148, top: 117 },
   sizes: { 2: [0.75, 0.85, 1], 1: [0.75, 0.85] }, mul: { thin: 1, bare: 1.25 },
-  carpetV: 330, carpetBack: 220, backAwake: 2, turnT: 0.5, crushRage: 12, crushN: 11, flinch: 0.9,
+  carpet: { front: 12, tail: 98, high: 22 }, carpetV: 330, carpetBack: 220, backAwake: 2, turnT: 0.5, crushRage: 12, crushN: 11, flinch: 0.9,
   pain: [0.065, 0.17], rushT: 0.3, rushV: 700,
   bare: [3, 2.5], callT: 1.0, burst: { dmg: 10, reach: 90, push: 420 },
   rollPast: 220, rollEdge: 120, rollMin: 160, homeEdge: 180, homeTo: 300,
@@ -2395,6 +2401,8 @@ const RATKING = {
 
 // Größe und Schadensfaktor folgen dem Mantel
 function ratKingSize(k) { k.k = RATKING.sizes[k.coatMax][k.coat]; }
+// Höhe des Knotens in seiner Haltung (Trefferzone, Wälzen, Ausrufezeichen)
+const ratKingH = (k) => RATKING.h * k.k * (RATKING.pose[k.act] || 1);
 const ratKingFull = (k) => k.coat >= k.coatMax;
 // offen (verwundbar) ist er, solange ein Stück Mantel fehlt – außer im Ruf, da steigen die Ratten schon an ihm hoch
 const ratKingOpen = (k) => k.coat < k.coatMax && k.act !== 'callWind';
@@ -2412,7 +2420,7 @@ const ratCarpetIn = (h, x, r) => Math.abs(h.x - h.dir * 40 - x) <= r + 40;
 // nur ein dumpfer Schlag, Fellfetzen und (nicht zu oft) der Hinweis auf den Teppich. Eine Blutung tickt nicht.
 function ratKingCoat(g, b, k, kind) {
   if (kind === 'bleed' || b.dead || b.mode !== 'fight') return null;
-  const w = RATKING.w * k.k, h = RATKING.h * k.k;
+  const w = RATKING.w * k.k, h = ratKingH(k);
   fxBurst(g, clamp(g.player.x, k.x - w / 2, k.x + w / 2), GROUND_Y - h * 0.5, { n: 7, colors: ['#5a4a3a', '#7a6a50', '#3a3028'], spread: Math.PI * 2, speed: [40, 130], life: [0.2, 0.4], size: [1, 2.2], grav: 500 });
   Sfx.block();
   g.hitstop = Math.max(g.hitstop, 0.03);
@@ -2457,9 +2465,11 @@ function ratKingPain(g, b, k) {
 }
 
 // Rattenteppich (g.hazards, kind 'ratcarpet'): läuft zur Wand, wimmelt dort kurz, kehrt zu seinem König zurück
-// und wird wieder Mantel. Wer am Boden steht, wird je Laufrichtung einmal getroffen – springen.
+// und wird wieder Mantel. Wer am Boden steht, wird je Laufrichtung einmal getroffen – springen. Es trifft der ganze
+// Pulk: h.x ist die vorderste Ratte, h.len die Länge dahinter (wächst, während er aus dem König quillt). Beim Wenden
+// drehen die Ratten auf der Stelle um: die letzte läuft nun voran.
 function ratCarpetStep(g, h, dt) {
-  const b = g.boss, p = g.player;
+  const b = g.boss, p = g.player, C = RATKING.carpet, from = h.x;
   if (!b || b.dead || b.D !== BOSS_DEFS.blight) { h.dead = true; return; }
   // sein König ist gefallen oder im neuen Knoten aufgegangen: zum nächsten
   if (!b.kings.includes(h.owner)) h.owner = b.kings.reduce((a, o) => (Math.abs(o.x - h.x) < Math.abs(a.x - h.x) ? o : a));
@@ -2477,11 +2487,14 @@ function ratCarpetStep(g, h, dt) {
       h.x = clamp(h.x, Arena.l + 24, Arena.r - 24);
       if (b.awake) { h.back = true; h.hit = false; } else h.wait = RATKING.turnT;   // erwacht: wendet ohne Pause
     }
+    h.len = Math.min(C.tail, h.len + Math.abs(h.x - from));
   } else {
-    h.dir = Math.sign(k.x - h.x) || h.dir;
-    const back = RATKING.carpetBack * (b.awake ? RATKING.backAwake : 1);
-    h.x += h.dir * (h.rush ? Math.max(back, RATKING.rushV) : back) * dt;
-    if (Math.abs(k.x - h.x) < RATKING.w * k.k * 0.35) {              // zurück im Knoten: der Mantel wächst nach
+    // der König steht auf der anderen Seite: umdrehen, wo der Pulk liegt (steht er mitten im Pulk, geht der gleich in ihm auf)
+    const d = Math.sign(k.x - h.x) || h.dir, over = d !== h.dir && Math.abs(k.x - h.x) <= h.len;
+    if (d !== h.dir && !over) { h.x -= h.dir * Math.max(0, h.len - C.front); h.dir = d; }
+    const back = RATKING.carpetBack * (b.awake ? RATKING.backAwake : 1), step = (h.rush ? Math.max(back, RATKING.rushV) : back) * dt;
+    if (!over) { h.x += h.dir * step; h.len = Math.min(C.tail, h.len + step); }
+    if (over || Math.abs(k.x - h.x) < RATKING.w * k.k * 0.35) {      // zurück im Knoten: der Mantel wächst nach
       h.dead = true;
       k.coat = Math.min(k.coatMax, k.coat + 1); ratKingSize(k);
       if (ratKingFull(k)) ratKingWhole(k);
@@ -2490,8 +2503,9 @@ function ratCarpetStep(g, h, dt) {
       return;
     }
   }
-  if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 22 + p.w / 2 && p.y > GROUND_Y - 26) {
-    if (damagePlayer(g, h.dmg, h.x - h.dir * 40, { unblockable: true, src: h.src }) !== 'ignored') h.hit = true;
+  const mid = h.x + h.dir * (C.front - h.len) / 2, half = (C.front + h.len) / 2;
+  if (!h.hit && !p.dead && Math.abs(p.x - mid) < half + p.w / 2 && p.y > GROUND_Y - C.high) {
+    if (damagePlayer(g, h.dmg, mid, { unblockable: true, src: h.src }) !== 'ignored') h.hit = true;
   }
 }
 
@@ -2527,7 +2541,7 @@ function ratCarpetCrush(g, b, h) {
 // Ruf: bäumt sich auf (schon unverwundbar), dann kriechen neue Ratten aus dem Boden – voller Mantel und ein Rattenschwall
 function ratKingCall(g, b, k) {
   k.act = 'callWind'; k.at = b.cd(RATKING.callT); k.acted = true; k.callNow = false; k.vx = 0;
-  fxText(g, k.x, GROUND_Y - RATKING.h * k.k - 40, tr('fx.kingCalls'), '#c8e05a', 15, 1.2);
+  fxText(g, k.x, GROUND_Y - ratKingH(k) - 40, tr('fx.kingCalls'), '#c8e05a', 15, 1.2);
   Sfx.screech();
 }
 
@@ -2537,7 +2551,8 @@ function ratKingWalk(b, k, lo, hi) { k.act = 'walk'; k.at = b.cd(rand(lo, hi)); 
 // active = dieser König ist am Zug (allein immer; zu zweit nur einer, b.turn)
 function ratKingThink(g, b, k, dt, active) {
   const p = g.player, dx = p.x - k.x, dist = Math.abs(dx), small = k.k < 1;
-  const w = RATKING.w * k.k, h = RATKING.h * k.k, biteR = w * 0.6 + 80;
+  const w = RATKING.w * k.k, h = RATKING.h * k.k, biteR = RATKING.bite.from * k.k;
+  const tellY = () => GROUND_Y - ratKingH(k) - 26;      // Ausrufezeichen über dem Kopf der jeweiligen Haltung
   const wallD = Math.min(k.x - Arena.l, Arena.r - k.x);
   // Mantel fehlt und kein eigener Teppich ist unterwegs: die Zeit bis zum Ruf läuft
   if (k.coat >= k.coatMax) k.bareT = 0;
@@ -2583,13 +2598,14 @@ function ratKingThink(g, b, k, dt, active) {
       break;
     }
     case 'biteWind':
-      b.tell = { x: k.x, y: GROUND_Y - h - 26, red: false };
+      b.tell = { x: k.x, y: tellY(), red: false };
       if (k.at > 0) break;
       k.act = 'bite'; k.at = 0.18; k.hitDone = false;
       Sfx.sweep();
       break;
     case 'bite': {
-      const r = w * 0.5 + 70, box = { x: k.facing > 0 ? k.x : k.x - r, y: GROUND_Y - h * 0.8, w: r, h: h * 0.8 };
+      // der Schnabel stößt vor: Reichweite und Höhe am Sprite gemessen, sie schrumpfen mit dem König
+      const r = RATKING.bite.reach * k.k, top = RATKING.bite.top * k.k, box = { x: k.facing > 0 ? k.x : k.x - r, y: GROUND_Y - top, w: r, h: top };
       if (!k.hitDone && aabb(box, p.hurtbox())) {
         k.hitDone = true;
         const res = bossHurt(g, b, small ? 12 : 16, k.x, { push: 320, attacker: { dead: false, stagger: () => { k.act = 'recover'; k.at = 1.0; } } });
@@ -2600,10 +2616,10 @@ function ratKingThink(g, b, k, dt, active) {
       break;
     }
     case 'carpetWind':
-      b.tell = { x: k.x, y: GROUND_Y - h - 26, red: true };
+      b.tell = { x: k.x, y: tellY(), red: true };
       if (k.at > 0) break;
       // Rattenteppich: ein Stück Mantel läuft am Boden davon – springen; der König schrumpft, bis es zurückkehrt
-      g.hazards.push({ kind: 'ratcarpet', rats: true, x: k.x + k.facing * w * 0.5, dir: k.facing, t: 0, owner: k, back: false, wait: 0, hit: false, held: false,
+      g.hazards.push({ kind: 'ratcarpet', rats: true, x: k.x + k.facing * w * 0.5, dir: k.facing, t: 0, len: 0, owner: k, back: false, wait: 0, hit: false, held: false,
         dmg: Math.round((small ? 10 : 14) * b.N.dmg), src: 'blight' });
       k.coat--; ratKingSize(k);
       fxBurst(g, k.x + k.facing * w * 0.3, GROUND_Y - h * 0.4, { n: 14, jx: 20, jy: 30, colors: ['#5a4a3a', '#7a6a50', '#3a3028'], angle: k.facing > 0 ? -0.5 : Math.PI + 0.5, spread: 1.0, speed: [80, 240], life: [0.3, 0.6], grav: 700 });
@@ -2611,7 +2627,7 @@ function ratKingThink(g, b, k, dt, active) {
       k.act = 'recover'; k.at = b.cd(0.7);
       break;
     case 'rollWind':
-      b.tell = { x: k.x, y: GROUND_Y - h - 26, red: true };
+      b.tell = { x: k.x, y: tellY(), red: true };
       if (k.at > 0) break;
       // Wälzen: am Barbaren vorbei und noch ein Stück weiter – nicht mehr bis an die Wand
       k.act = 'roll'; k.at = 1.8; k.hitDone = false; k.rollDir = k.facing;
@@ -2622,7 +2638,7 @@ function ratKingThink(g, b, k, dt, active) {
     case 'roll': {        // durchrollen
       k.vx = k.rollDir * RATKING.rollV * (small ? 1.1 : 1);
       if (Math.random() < dt * 20) fxBurst(g, k.x - k.rollDir * w * 0.4, GROUND_Y, { n: 1, jx: 6, colors: ['#3a3020', '#5a4a3a'], angle: -Math.PI / 2, spread: 0.8, speed: [40, 120], life: [0.3, 0.5], grav: 600 });
-      const box = { x: k.x - w / 2, y: GROUND_Y - h, w, h };
+      const top = ratKingH(k), box = { x: k.x - w / 2, y: GROUND_Y - top, w, h: top };
       if (!k.hitDone && aabb(box, p.hurtbox()) && bossHurt(g, b, small ? 16 : 22, k.x - k.rollDir * 40, { unblockable: true }) !== 'ignored') k.hitDone = true;
       const edge = (k.rollDir > 0 && k.x >= Arena.r - w / 2 - 10) || (k.rollDir < 0 && k.x <= Arena.l + w / 2 + 10);
       const there = (k.x - k.rollTo) * k.rollDir >= 0;
@@ -2632,7 +2648,7 @@ function ratKingThink(g, b, k, dt, active) {
       break;
     }
     case 'callWind': {
-      b.tell = { x: k.x, y: GROUND_Y - h - 26, red: true };
+      b.tell = { x: k.x, y: tellY(), red: true };
       k.vx = 0;
       if (Math.random() < dt * 24) fxBurst(g, k.x + rand(-w, w) * 0.7, GROUND_Y, { n: 1, jx: 4, colors: ['#5a4a3a', '#7a6a50', '#3a3028'], angle: -Math.PI / 2, spread: 0.5, speed: [80, 200], life: [0.3, 0.5], grav: 500 });
       if (k.at > 0) break;
