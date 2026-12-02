@@ -4,6 +4,26 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `rattenkoenig-mantel`
+
+**Status:** in Arbeit (noch nicht gemergt)
+**Spielversion:** v0.8.7
+
+**Neu**
+- Rattenkönig: Mantel aus Ratten – im vollen Mantel unverwundbar (höchstens ein Angriff, dann der Teppich), die Größe des Königs folgt dem Mantel, ein Schein zeigt den offenen König
+- Rattenteppich als eigene Gefahr `ratcarpet`: läuft zur Wand, kehrt zurück und lässt den König wieder wachsen; solange er fehlt, ist der König offen
+- Teppich zerquetschen mit Erdspalter, Erdriss, Wirbel, Seelensog und brennendem Bannkreis; danach ruft der König neue Ratten (wehrlos)
+- Phase 2: ein Duell zur Zeit – nur der König am Zug greift an und ist offen, der andere lauert im Mantel; der Zug wechselt erst im vollen Mantel
+
+**Geändert**
+- Keine abgeschlagenen Ratten und keine Heilung je Ratte mehr
+- Wälzen endet hinter dem Barbaren statt an der Wand; von der Wand rückt er zur Mitte
+- Vereinigung nach vier Zügen statt nach 10 s
+- Erwacht: der Teppich wendet ohne Pause und kehrt doppelt so schnell zurück
+- Texte (`boss.blight.tip`, neue `fx.*`), Chronik, README, FEATURES
+
+---
+
 ## `michel_sfx-enhancements`
 
 **Status:** gemergt am 02.12.2026 (v0.8.6)

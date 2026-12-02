@@ -1160,13 +1160,16 @@ function makeBossArt(H) {
     });
   }
 
-  // abgeschlagene Ratten am Boden: kriechen zum König zurück
+  // vor dem König: das Glimmen der Maske (der Rattenteppich ist eine Gefahr, js/render.js) – und ein fahler, pulsierender
+  // Schein am Leib, solange ein Stück Mantel fehlt: nur dann ist er verwundbar (die Größe allein sagt es in Phase 2 nicht;
+  // das Sprite pulsiert dazu hell, ratKingSprite)
   function ratKingFront(c, b, t) {
     if (b.dead) return;
-    if (Sprites.has('ratkingrat', 'crawl0')) {
-      b.rats.forEach((r, i) => spr(c, Sprites.get('ratkingrat', r.air ? 'air' : (i % 2 ? 'grey' : 'crawl') + (Math.floor(t * 10 + i) % 2), { flip: (r.face || 1) < 0, pal: b.phase > 0 ? 'wrath' : 'normal' }), r.x, r.air ? r.y : G, null));
-      ratKingEyes(c, b, t);
-    } else b.rats.forEach((r, i) => ratDot(c, r.x, r.air ? r.y - 4 : G - 4, 1, RK.fur[i % 4], r.face || 1, t, i));
+    ratKingEyes(c, b, t);
+    for (const k of b.kings) {
+      if (k.coat >= k.coatMax || k.act === 'roll') continue;
+      glow(c, L().glareGlow, k.x + shakeOf(b), G - RATKING.h * k.k * 0.45, RATKING.w * k.k * 1.6, RATKING.h * k.k * 1.3, 0.3 + 0.2 * Math.sin(t * 9));
+    }
   }
 
   /* ---- Azhul und der Rattenkönig als Sprites (azhul.png, azhulsoul.png, ratking.png, ratkingrat.png) ----
@@ -1218,6 +1221,7 @@ function makeBossArt(H) {
     switch (k.act) {
       case 'roll': return 'roll' + (((Math.floor((k.x * k.rollDir * 0.03) / (Math.PI / 2)) % 4) + 4) % 4) + sz;
       case 'biteWind': case 'bite': case 'carpetWind': case 'rollWind': case 'recover': return k.act + sz;
+      case 'callWind': return 'carpetWind' + sz;      // Ruf: dieselbe aufgebäumte Haltung
     }
     return 'walk' + (k.vx ? Math.floor(k.walkT * 5) % 2 : 0) + sz;
   }
@@ -1225,12 +1229,22 @@ function makeBossArt(H) {
     if (!ratKingReady()) return false;
     const pal = b.phase > 0 ? 'wrath' : 'normal', sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0;
     clipGround(c, () => {
-      for (const k of b.kings) spr(c, Sprites.get('ratking', ratKingFrame(b, k), { flip: k.facing < 0, white: b.flash > 0, pal }), k.x + shakeOf(b), G + sink, b);
+      for (const k of b.kings) {
+        const frame = ratKingFrame(b, k);
+        spr(c, Sprites.get('ratking', frame, { flip: k.facing < 0, white: b.flash > 0, pal }), k.x + shakeOf(b), G + sink, b);
+        // offen (ein Stück Mantel fehlt): der Leib pulsiert hell – nur dann ist er verwundbar
+        if (!b.dead && k.coat < k.coatMax && !(b.flash > 0)) {
+          c.save();
+          c.globalAlpha *= 0.05 + 0.1 * (1 + Math.sin(t * 9));
+          spr(c, Sprites.get('ratking', frame, { flip: k.facing < 0, white: true, pal }), k.x + shakeOf(b), G + sink, b);
+          c.restore();
+        }
+      }
     });
     return true;
   }
   // grüner Schein hinter den Gläsern der Pestmaske
-  const RK_POSE = { carpetWind: [1.15, 0], rollWind: [0.82, 3], biteWind: [1.04, -4], bite: [1, 8], recover: [0.95, -3] };
+  const RK_POSE = { carpetWind: [1.15, 0], callWind: [1.15, 0], rollWind: [0.82, 3], biteWind: [1.04, -4], bite: [1, 8], recover: [0.95, -3] };
   function ratKingEyes(c, b, t) {
     if (!ratKingReady()) return;
     for (const k of b.kings) {
