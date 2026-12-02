@@ -19,6 +19,14 @@
     .name b { display: block; }
     .name span { color: #9a8fa0; font-size: 12px; }
     audio { height: 32px; width: 260px; max-width: 100%; }
+    input[type="search"] { background: #221b2a; color: #f2e4c8; border: 1px solid #8a7a6a; padding: 6px 10px; font: inherit; width: 340px; max-width: 100%; }
+    input[type="search"]::placeholder { color: #7d7084; }
+    .bar.tight { margin: 0 0 12px; }
+    #count { font-family: monospace; font-size: 12px; color: #9a8fa0; }
+    progress { width: 220px; height: 14px; accent-color: #c0623a; }
+    th.sort { cursor: pointer; user-select: none; }
+    th.sort:hover, th.sort.on { color: #f2e4c8; }
+    tr.empty td { color: #9a8fa0; font-style: italic; }
     @media (max-width: 760px) { th:nth-child(4), td:nth-child(4) { display: none; } }
   </style>
 </head>
@@ -51,10 +59,23 @@
       <option value="listen">Zum Anhören (Ein-/Ausblenden) / For listening (fade in/out)</option>
     </select>
     <button id="all">Alle herunterladen / Download all</button>
+    <button id="zip">Als ZIP / As ZIP</button>
+    <button id="cancel" hidden>Abbrechen / Cancel</button>
+    <progress id="prog" hidden></progress>
     <span id="status"></span>
   </div>
+  <div class="bar tight">
+    <input id="search" type="search" placeholder="Suchen: Thema, Datei, BPM … / Search: theme, file, BPM …" aria-label="Suche / Search">
+    <span id="count"></span>
+  </div>
   <table>
-    <thead><tr><th>Thema / Theme</th><th>Datei / File</th><th>Größe / Size</th><th>Tempo · Schleife / Loop</th><th>Vorschau / Preview</th><th></th></tr></thead>
+    <thead><tr>
+      <th class="sort" data-sort="theme" title="Sortieren / Sort">Thema / Theme</th>
+      <th class="sort" data-sort="file" title="Sortieren / Sort">Datei / File</th>
+      <th class="sort" data-sort="size" title="Sortieren / Sort">Größe / Size</th>
+      <th class="sort" data-sort="tempo" title="Sortieren / Sort">Tempo · Schleife / Loop</th>
+      <th>Vorschau / Preview</th><th></th>
+    </tr></thead>
     <tbody id="rows"></tbody>
   </table>
 
@@ -330,14 +351,47 @@
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     }
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
     const fail = (name, err) => { status.textContent = `✗ ${name}: ${err && err.message || err}`; console.error(err); };
 
+    /* ---- ZIP (ohne Kompression: OGG/MP3 sind schon komprimiert) ---- */
+    const CRC32 = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) { let c = i; for (let j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC32[i] = c >>> 0; }
+    const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC32[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    async function zip(files) {
+      const te = new TextEncoder(), d = new Date(), parts = [], central = [];
+      const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+      const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+      let offset = 0;
+      for (const f of files) {
+        const data = new Uint8Array(await f.blob.arrayBuffer()), name = te.encode(f.name), crc = crc32(data);
+        const h = new Uint8Array(30 + name.length), hv = new DataView(h.buffer);       // lokaler Kopf
+        hv.setUint32(0, 0x04034b50, true); hv.setUint16(4, 20, true); hv.setUint16(6, 0x0800, true);   // UTF-8-Namen
+        hv.setUint16(10, time, true); hv.setUint16(12, date, true); hv.setUint32(14, crc, true);
+        hv.setUint32(18, data.length, true); hv.setUint32(22, data.length, true); hv.setUint16(26, name.length, true);
+        h.set(name, 30);
+        const c = new Uint8Array(46 + name.length), cv = new DataView(c.buffer);       // Eintrag im Verzeichnis
+        cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+        cv.setUint16(12, time, true); cv.setUint16(14, date, true); cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true);
+        cv.setUint32(42, offset, true); c.set(name, 46);
+        parts.push(h, data); central.push(c); offset += h.length + data.length;
+        await wait(0);
+      }
+      const size = central.reduce((s, c) => s + c.length, 0), e = new Uint8Array(22), ev = new DataView(e.buffer);
+      ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+      ev.setUint32(12, size, true); ev.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, e], { type: 'application/zip' });
+    }
+
     const rows = document.getElementById('rows'), status = document.getElementById('status');
-    const sel = document.getElementById('fmt');
-    const ui = {};
-    for (const id of Sfx.trackIds()) {
+    const sel = document.getElementById('fmt'), modeSel = document.getElementById('mode');
+    const btnAll = document.getElementById('all'), btnZip = document.getElementById('zip'), btnCancel = document.getElementById('cancel');
+    const prog = document.getElementById('prog'), search = document.getElementById('search'), count = document.getElementById('count');
+    const ALL = Sfx.trackIds(), ui = {};
+    ALL.forEach((id, i) => {
       const info = Sfx.trackInfo(id), [de, en] = NAMES[id] || [id, id];
       const tr = document.createElement('tr');
       tr.innerHTML = `<td class="name"><b>${de}</b><span>${en}</span></td><td class="meta">${fileName(id)}</td><td class="meta"></td>`
@@ -354,9 +408,13 @@
       });
       tr.children[4].appendChild(audio); tr.children[5].appendChild(btn);
       rows.appendChild(tr);
-      ui[id] = { audio, file: tr.children[1], size: tr.children[2], meta: tr.children[3], key: null };
+      ui[id] = { tr, audio, file: tr.children[1], size: tr.children[2], meta: tr.children[3], key: null, order: i, de, en, info };
       showSize(id);
-    }
+    });
+    const empty = document.createElement('tr');
+    empty.className = 'empty'; empty.hidden = true;
+    empty.innerHTML = '<td colspan="6">Keine Treffer / No matches</td>';
+    rows.appendChild(empty);
 
     async function show(id) {
       const r = await render(id), u = ui[id];
@@ -367,31 +425,122 @@
       }
       u.meta.textContent = `${num(r.bpm, 0)} BPM · ${num(r.loopSec)} s × ${r.loops} = ${num(r.seconds)} s`;
       sizes[r.key] = r.blob.size;
-      if (r.key === fmt + ':' + mode + ':' + id) showSize(id);
+      if (r.key === fmt + ':' + mode + ':' + id) { showSize(id); updateCount(); }
       return r;
     }
 
-    document.getElementById('all').addEventListener('click', async (e) => {
-      e.target.disabled = true; sel.disabled = true; modeSel.disabled = true;
-      const ids = Sfx.trackIds();
-      try {
-        for (let i = 0; i < ids.length; i++) {
-          status.textContent = `${i + 1}/${ids.length} ${fileName(ids[i])} …`;
-          const r = await show(ids[i]);
-          save(r.blob, fileName(ids[i], r.fmt));
-          await new Promise((res) => setTimeout(res, 200));
-        }
-        status.textContent = '✓';
-      } catch (err) { fail(status.textContent, err); }
-      e.target.disabled = false; sel.disabled = false; modeSel.disabled = false;
+    /* ---- Sortieren (Klick auf Spaltenkopf: aufsteigend → absteigend → Spielreihenfolge) und Suche ---- */
+    const sort = { key: null, dir: 1 };
+    const sizeOf = (id) => sizes[fmt + ':' + mode + ':' + id] ?? estimate(id, fmt).bytes;
+    const SORT = {
+      theme: (a, b) => ui[a].de.localeCompare(ui[b].de, 'de'),
+      file: (a, b) => fileName(a).localeCompare(fileName(b), 'en'),
+      size: (a, b) => sizeOf(a) - sizeOf(b),
+      tempo: (a, b) => ui[a].info.bpm - ui[b].info.bpm || ui[a].info.loopSec - ui[b].info.loopSec,
+    };
+    // Alle Suchwörter müssen vorkommen – in Thema (de/en), Dateiname oder BPM („120“, „120 bpm“)
+    function matches(id) {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) return true;
+      const u = ui[id], hay = [u.de, u.en, fileName(id), id, `${Math.round(u.info.bpm)} bpm`].join(' ').toLowerCase();
+      return words.every((w) => hay.includes(w));
+    }
+    function ordered() {
+      const ids = ALL.slice();
+      if (sort.key) ids.sort((a, b) => sort.dir * SORT[sort.key](a, b) || ui[a].order - ui[b].order);
+      return ids;
+    }
+    const visibleIds = () => ordered().filter(matches);
+    function applyView() {
+      for (const id of ordered()) { rows.appendChild(ui[id].tr); ui[id].tr.hidden = !matches(id); }
+      rows.appendChild(empty);
+      document.querySelectorAll('th.sort').forEach((th) => {
+        th.classList.toggle('on', th.dataset.sort === sort.key);
+        th.dataset.label = th.dataset.label || th.textContent;
+        th.textContent = th.dataset.label + (th.dataset.sort === sort.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
+      });
+      updateCount();
+    }
+    function updateCount() {
+      const vis = visibleIds();
+      const exact = vis.every((id) => sizes[fmt + ':' + mode + ':' + id] != null || estimate(id, fmt).exact);
+      const total = vis.reduce((s, id) => s + sizeOf(id), 0);
+      count.textContent = `${vis.length} / ${ALL.length} · ${exact ? '' : '≈ '}${num(total / MB, 1)} MB`;
+      empty.hidden = vis.length > 0;
+      btnAll.textContent = `Alle herunterladen / Download all (${vis.length})`;
+      btnZip.textContent = `Als ZIP / As ZIP (${vis.length})`;
+      if (!job) btnAll.disabled = btnZip.disabled = !vis.length;
+    }
+    document.querySelectorAll('th.sort').forEach((th) => th.addEventListener('click', () => {
+      const k = th.dataset.sort;
+      if (sort.key !== k) { sort.key = k; sort.dir = 1; }
+      else if (sort.dir > 0) sort.dir = -1;
+      else sort.key = null;
+      applyView();
+    }));
+    search.addEventListener('input', applyView);
+
+    /* ---- Alle (sichtbaren) Themen herunterladen: einzeln oder als ZIP, mit Fortschritt, abbrechbar ---- */
+    let job = null;
+    function setBusy(on) {
+      btnAll.disabled = btnZip.disabled = sel.disabled = modeSel.disabled = on;
+      btnCancel.hidden = !on; btnCancel.disabled = false;
+      prog.hidden = !on;
+      if (!on) updateCount();
+    }
+    btnCancel.addEventListener('click', () => {
+      if (!job) return;
+      job.cancel = true; job.wake();
+      btnCancel.disabled = true;
     });
+    async function runBatch(asZip) {
+      const ids = visibleIds();
+      if (job || !ids.length) return;
+      let wake;
+      const cancelled = new Promise((res) => { wake = res; });
+      job = { cancel: false, wake: () => wake(null) };
+      const f = fmt, m = mode, files = [], t0 = performance.now();
+      setBusy(true);
+      prog.max = ids.length; prog.value = 0;
+      let done = 0, tick = null;
+      try {
+        for (const id of ids) {
+          const name = fileName(id, f), t1 = performance.now();
+          const line = () => `${done + 1}/${ids.length} · ${name} … ${Math.round((performance.now() - t1) / 1000)} s`
+            + ` · ${Math.round(done / ids.length * 100)} %`;
+          status.textContent = line();
+          tick = setInterval(() => { status.textContent = line(); }, 500);
+          const r = await Promise.race([show(id), cancelled]);   // Abbruch wartet nicht auf das laufende Rendern
+          clearInterval(tick);
+          if (job.cancel || !r) break;
+          if (asZip) files.push({ name, blob: r.blob });
+          else { save(r.blob, name); await wait(250); }
+          prog.value = ++done;
+        }
+        const secs = `${num((performance.now() - t0) / 1000, 0)} s`;
+        if (job.cancel) {
+          status.textContent = `Abgebrochen / Cancelled – ${done}/${ids.length}` + (asZip ? ' · kein ZIP / no ZIP' : ' heruntergeladen / downloaded');
+        } else if (asZip) {
+          status.textContent = 'ZIP wird gepackt … / Packing ZIP …';
+          const zname = `baalbarian-music-${f}${m === 'listen' ? '-listen' : ''}.zip`, blob = await zip(files);
+          save(blob, zname);
+          status.textContent = `✓ ${zname} · ${files.length} Dateien / files · ${num(blob.size / MB, 1)} MB · ${secs}`;
+        } else {
+          status.textContent = `✓ ${done} Dateien / files · ${secs}`;
+        }
+      } catch (err) { clearInterval(tick); fail(status.textContent, err); }
+      job = null;
+      setBusy(false);
+    }
+    btnAll.addEventListener('click', () => runBatch(false));
+    btnZip.addEventListener('click', () => runBatch(true));
 
     // Schnitt: nahtlose Schleife oder Fassung zum Anhören
-    const modeSel = document.getElementById('mode');
     function setMode(m) {
       if (m !== 'loop' && m !== 'listen') return;
       mode = m; modeSel.value = m;
-      for (const id of Sfx.trackIds()) showSize(id);
+      for (const id of ALL) showSize(id);
+      applyView();
     }
     modeSel.addEventListener('change', () => setMode(modeSel.value));
 
@@ -399,7 +548,8 @@
     function setFormat(f) {
       if (!FORMATS[f]) return;
       fmt = f; sel.value = f;
-      for (const id of Sfx.trackIds()) { ui[id].file.textContent = fileName(id); showSize(id); }
+      for (const id of ALL) { ui[id].file.textContent = fileName(id); showSize(id); }
+      applyView();
     }
     sel.addEventListener('change', () => setFormat(sel.value));
     opusSupported().then((ok) => {
@@ -409,9 +559,10 @@
       setFormat('wav');
       status.textContent = 'Kein Opus-Encoder (WebCodecs) in diesem Browser – Export als WAV. / No Opus encoder (WebCodecs) in this browser – exporting as WAV.';
     });
+    applyView();
 
     // für Skripte: MusicExport.format('wav'); MusicExport.mode('listen'); MusicExport.render('ruins') → { blob, samples, … }
-    window.MusicExport = { ids: () => Sfx.trackIds(), fileName, render: show, format: setFormat, mode: setMode };
+    window.MusicExport = { ids: () => Sfx.trackIds(), fileName, render: show, format: setFormat, mode: setMode, visible: visibleIds, zip };
   </script>
 </body>
 </html>
