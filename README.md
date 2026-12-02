@@ -643,7 +643,7 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 - **Reiche:** `ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `shore`, `field`, `pass`, `desert`, `lair`, `spire`, `hell` – in voller Besetzung (alle fünf Schichten).
 - **Bosse:** `boss-ruins` … `boss-hell` (alle 13) – in der letzten Phase.
 - **Abspann:** `credits-normal`, `credits-throne`, `credits-shatter` – je Ende eine Fassung.
-- Jede Datei ist eine **nahtlose Schleife** (ganze Durchläufe des Themas, ca. 45–55 s) und auf −1 dBFS normalisiert.
+- **Schnitt:** als **nahtlose Schleife** (Standard; ganze Durchläufe des Themas, ca. 45–55 s) – die Datei beginnt mitten im Klang, darum kann es beim allerersten Start knacken, beim Wiederholen nicht. Oder **zum Anhören**: 10 ms Einblenden, 3 s Ausblenden am Ende – ohne Knacken, aber nicht mehr nahtlos. Beide auf −1 dBFS normalisiert.
 - **Nur ein Export:** Das Spiel liest diese Dateien nicht. Sie gehören nicht ins Repository – der Ordner `assets/music/` steht in der `.gitignore` und eignet sich als Ablage.
 
 ## Versionsverlauf
@@ -1845,7 +1845,7 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 - **Realms:** `ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `shore`, `field`, `pass`, `desert`, `lair`, `spire`, `hell` – in their full arrangement (all five layers).
 - **Bosses:** `boss-ruins` … `boss-hell` (all 13) – in the final phase.
 - **Credits:** `credits-normal`, `credits-throne`, `credits-shatter` – one version per ending.
-- Every file is a **seamless loop** (whole passes of the theme, about 45–55 s), normalized to −1 dBFS.
+- **Cut:** as a **seamless loop** (default; whole passes of the theme, about 45–55 s) – the file starts mid-sound, so the very first start may click, repeats never do. Or **for listening**: a 10 ms fade-in and a 3 s fade-out at the end – no click, but no longer seamless. Both normalized to −1 dBFS.
 - **Export only:** the game does not read these files. They do not belong in the repository – the folder `assets/music/` is listed in `.gitignore` and makes a good place to keep them.
 
 ### Version history

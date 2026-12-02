@@ -33,10 +33,20 @@
     its full arrangement (all layers or the final boss phase), seamlessly loopable. They are an export only – the game
     still synthesizes its music itself. Store them e.g. in <code>assets/music/</code>; Git ignores that folder.
   </p>
+  <p>
+    <b>Schleife:</b> beginnt mitten im Klang, damit sich die Datei ohne Naht wiederholen lässt – beim allerersten Start
+    kann es knacken. <b>Zum Anhören:</b> blendet 10 ms ein und am Ende 3 s aus – kein Knacken, aber nicht mehr nahtlos.<br>
+    <b>Loop:</b> starts mid-sound so the file repeats without a seam – the very first start may click.
+    <b>For listening:</b> fades in over 10 ms and out over the last 3 s – no click, but no longer seamless.
+  </p>
   <div class="bar">
     <select id="fmt" aria-label="Format">
       <option value="ogg">OGG (Opus)</option>
       <option value="wav">WAV (16 Bit, 44,1 kHz)</option>
+    </select>
+    <select id="mode" aria-label="Schnitt / Cut">
+      <option value="loop">Schleife (nahtlos) / Loop (seamless)</option>
+      <option value="listen">Zum Anhören (Ein-/Ausblenden) / For listening (fade in/out)</option>
     </select>
     <button id="all">Alle herunterladen / Download all</button>
     <span id="status"></span>
@@ -82,7 +92,15 @@
       'credits.shatter': ['Abspann: Zerschlagen', 'Credits: Shattered'],
     };
     const FORMATS = { ogg: { ext: '.ogg', sr: 48000 }, wav: { ext: '.wav', sr: 44100 } };
-    let fmt = 'ogg';
+    let fmt = 'ogg', mode = 'loop';
+    // Fassung „Zum Anhören“: weich ein- und ausblenden (Kosinus-Rampen), damit der Start aus der Stille nicht knackt
+    const FADE_IN = 0.01, FADE_OUT = 3;
+    function fade(samples, sr) {
+      const out = samples.slice(), nIn = Math.round(FADE_IN * sr), nOut = Math.min(Math.round(FADE_OUT * sr), out.length - nIn);
+      for (let i = 0; i < nIn; i++) out[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / nIn);
+      for (let i = 0; i < nOut; i++) out[out.length - 1 - i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / nOut);
+      return out;
+    }
     const fileName = (id, f = fmt) => id.replace('.', '-') + FORMATS[f].ext;
     const num = (n, d = 1) => n.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -114,9 +132,11 @@
        damit er an der Naht „eingeschwungen“ ist. Beides schneiden pre-skip bzw. die letzte Granulposition
        beim Abspielen wieder weg – die Datei ist danach sample-genau so lang wie die Schleife. */
     const WRAP = 9600;   // 200 ms
-    async function encodeOpus(loop) {
+    // wrap = false (Fassung „Zum Anhören“): Vor- und Nachlauf bleiben still
+    async function encodeOpus(loop, wrap = true) {
       const w = Math.min(WRAP, loop.length), samples = new Float32Array(loop.length + 2 * w);
-      samples.set(loop.subarray(loop.length - w), 0); samples.set(loop, w); samples.set(loop.subarray(0, w), w + loop.length);
+      samples.set(loop, w);
+      if (wrap) { samples.set(loop.subarray(loop.length - w), 0); samples.set(loop.subarray(0, w), w + loop.length); }
       const packets = [];
       let head = null, fail = null;
       const enc = new AudioEncoder({
@@ -205,14 +225,17 @@
 
     const cache = {};
     function render(id) {
-      const f = fmt, key = f + ':' + id;
+      const f = fmt, m = mode, key = f + ':' + m + ':' + id, loop = m === 'loop';
       if (!cache[key]) {
-        cache[key] = Sfx.renderTrack(id, { sampleRate: FORMATS[f].sr }).then(async (r) => ({
-          ...r, key, fmt: f,
-          blob: f === 'ogg'
-            ? oggOpus(await encodeOpus(r.samples), r.samples.length, (NAMES[id] || [id, id])[1])
-            : wav(r.samples, r.sampleRate),
-        }));
+        cache[key] = Sfx.renderTrack(id, { sampleRate: FORMATS[f].sr }).then(async (r) => {
+          const s = loop ? r.samples : fade(r.samples, r.sampleRate);
+          return {
+            ...r, samples: s, key, fmt: f, mode: m,
+            blob: f === 'ogg'
+              ? oggOpus(await encodeOpus(s, loop), s.length, (NAMES[id] || [id, id])[1])
+              : wav(s, r.sampleRate),
+          };
+        });
         cache[key].catch(() => { delete cache[key]; });
       }
       return cache[key];
@@ -253,13 +276,14 @@
       if (u.key !== r.key) {
         if (u.audio.src) URL.revokeObjectURL(u.audio.src);
         u.audio.src = URL.createObjectURL(r.blob); u.key = r.key;
+        u.audio.loop = r.mode === 'loop';
       }
       u.meta.textContent = `${num(r.bpm, 0)} BPM · ${num(r.loopSec)} s × ${r.loops} = ${num(r.seconds)} s`;
       return r;
     }
 
     document.getElementById('all').addEventListener('click', async (e) => {
-      e.target.disabled = true; sel.disabled = true;
+      e.target.disabled = true; sel.disabled = true; modeSel.disabled = true;
       const ids = Sfx.trackIds();
       try {
         for (let i = 0; i < ids.length; i++) {
@@ -270,8 +294,16 @@
         }
         status.textContent = '✓';
       } catch (err) { fail(status.textContent, err); }
-      e.target.disabled = false; sel.disabled = false;
+      e.target.disabled = false; sel.disabled = false; modeSel.disabled = false;
     });
+
+    // Schnitt: nahtlose Schleife oder Fassung zum Anhören
+    const modeSel = document.getElementById('mode');
+    function setMode(m) {
+      if (m !== 'loop' && m !== 'listen') return;
+      mode = m; modeSel.value = m;
+    }
+    modeSel.addEventListener('change', () => setMode(modeSel.value));
 
     // Formatwahl: OGG, sofern der Browser Opus per WebCodecs kodieren kann, sonst WAV
     function setFormat(f) {
@@ -288,8 +320,8 @@
       status.textContent = 'Kein Opus-Encoder (WebCodecs) in diesem Browser – Export als WAV. / No Opus encoder (WebCodecs) in this browser – exporting as WAV.';
     });
 
-    // für Skripte: MusicExport.format('wav'); MusicExport.render('ruins') → { blob, samples, … }
-    window.MusicExport = { ids: () => Sfx.trackIds(), fileName, render: show, format: setFormat };
+    // für Skripte: MusicExport.format('wav'); MusicExport.mode('listen'); MusicExport.render('ruins') → { blob, samples, … }
+    window.MusicExport = { ids: () => Sfx.trackIds(), fileName, render: show, format: setFormat, mode: setMode };
   </script>
 </body>
 </html>
