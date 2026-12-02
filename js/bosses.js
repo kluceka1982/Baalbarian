@@ -1671,14 +1671,15 @@ const BOSS_DEFS = {
      Der Mantel aus Ratten (k.coat von k.coatMax) bestimmt die Größe (k.k); im vollen Mantel ist der König
      unverwundbar. Jeder Rattenteppich ist ein Stück Mantel: er läuft zur Wand, kehrt um und lässt den König wieder
      wachsen – nur solange er fehlt, ist der König offen. Erdspalter, Erdriss, Wirbel und brennender Bannkreis
-     zerquetschen den Teppich unterwegs; dann bleibt der Mantel offen, bis der König neue Ratten ruft. In Phase 2
+     zerquetschen den Teppich unterwegs; dann bleibt der Mantel offen, bis der König neue Ratten ruft. Jedes Fenster
+     hat eine Schmerzgrenze (RATKING.pain): erst hetzt der Teppich heim, dann ruft er sofort. In Phase 2
      greift immer nur ein König an, und nur er ist offen (b.turn); nach vier Zügen vereinen sie sich wieder. */
   blight: {
     hp: 680, home: 3, phases: [0.5], wake: [0.6],
     blood: ['#5a4a3a', '#7a6a50', '#3a4a1a'],
     init(b) {
       b.facing = -1; b.split = false; b.joined = false; b.turn = null; b.turns = 0;
-      b.kings = [{ x: Arena.r - 220, facing: -1, act: 'walk', at: 1.0, walk0: 1.0, vx: 0, n: 0, k: 1, walkT: 0, coat: 2, coatMax: 2, bareT: 0, lead: 0, acted: false }];
+      b.kings = [{ x: Arena.r - 220, facing: -1, act: 'walk', at: 1.0, walk0: 1.0, vx: 0, n: 0, k: 1, walkT: 0, coat: 2, coatMax: 2, bareT: 0, lead: 0, took: 0, blows: 0, torn: false, callNow: false, acted: false }];
       b.x = b.kings[0].x;
     },
     phase(b, g) {
@@ -2367,12 +2368,17 @@ function azhulBell(g, b) {
    w/h = Maße des Rattenknotens bei voller Größe, speed = Tempo, rollV = Tempo des Wälzens.
    Mantel: sizes[coatMax][coat] = Größe k.k je Mantelstand (die drei festen Sprite-Größen). Im vollen Mantel ist der
    König unverwundbar (ratKingCoat); mul = Schadensfaktor, sobald ein Stück fehlt (thin) oder gar kein Mantel mehr da
-   ist (bare). Im vollen Mantel schiebt er höchstens einen Angriff ein (k.lead), dann schickt er den Teppich.
+   ist (bare, nur die geteilten Könige). Im vollen Mantel schiebt er höchstens einen Angriff ein (k.lead), dann
+   schickt er den Teppich.
    Teppich: carpetV / carpetBack = Tempo hin und zurück (erwacht: zurück × backAwake und ohne Pause an der Wand),
    turnT = so lange wimmelt er an der Wand, crushRage = Wut für einen zerquetschten Teppich, crushN = Ratten je Teppich
    (Statistik), flinch = so lange zuckt der König dann zusammen.
-   Ruf: bare = nach so vielen Sekunden ohne vollen Mantel und ohne eigenen Teppich ruft er neue Ratten (Phase 1, Phase 2),
-   callT = so lange bäumt er sich dabei wehrlos auf.
+   Schmerzgrenze: pain = Anteil seines Lebens, den er in einem Fenster (k.took, seit dem letzten vollen Mantel) einsteckt,
+   bis [0] der Teppich umkehrt und heimhetzt (frühestens nach dem zweiten Treffer; rushT = so lange hält er dafür inne,
+   rushV = Tempo) bzw. [1] er sofort ruft.
+   Ruf: bare = so lange bleibt er nach einem zerquetschten Teppich höchstens offen (Phase 1, Phase 2), callT = so lange
+   bäumt er sich auf (dabei schon unverwundbar), burst = der Rattenschwall am Ende (Schaden, Reichweite über die
+   Körperkante hinaus, Stoß) – trifft, wer dann noch am Boden neben ihm steht.
    Stellung: rollPast = so weit wälzt er am Barbaren vorbei, rollEdge = Abstand des Wälzziels zur Wand, rollMin = kürzeste
    Strecke, homeEdge = näher an der Wand rückt er erst zur Mitte, homeTo = bis auf diesen Wandabstand.
    Phase 2: lurk = Abstand des lauernden Königs, joinTurns = nach so vielen Zügen (b.turns) vereinen sich beide wieder,
@@ -2381,7 +2387,8 @@ const RATKING = {
   w: 156, h: 172, speed: 70, rollV: 420,
   sizes: { 2: [0.75, 0.85, 1], 1: [0.75, 0.85] }, mul: { thin: 1, bare: 1.25 },
   carpetV: 330, carpetBack: 220, backAwake: 2, turnT: 0.5, crushRage: 12, crushN: 11, flinch: 0.9,
-  bare: [5, 4], callT: 1.6,
+  pain: [0.065, 0.17], rushT: 0.3, rushV: 700,
+  bare: [3, 2.5], callT: 1.0, burst: { dmg: 10, reach: 90, push: 420 },
   rollPast: 220, rollEdge: 120, rollMin: 160, homeEdge: 180, homeTo: 300,
   lurk: 260, joinTurns: 4, fall: 0.1, joinHeal: 0.1,
 };
@@ -2389,7 +2396,14 @@ const RATKING = {
 // Größe und Schadensfaktor folgen dem Mantel
 function ratKingSize(k) { k.k = RATKING.sizes[k.coatMax][k.coat]; }
 const ratKingFull = (k) => k.coat >= k.coatMax;
+// offen (verwundbar) ist er, solange ein Stück Mantel fehlt – außer im Ruf, da steigen die Ratten schon an ihm hoch
+const ratKingOpen = (k) => k.coat < k.coatMax && k.act !== 'callWind';
 const ratKingMul = (k) => (k.coat > 0 ? RATKING.mul.thin : RATKING.mul.bare);
+// der Mantel ist wieder ganz: das Fenster ist zu, die Schmerzgrenze beginnt von vorn
+function ratKingWhole(k) {
+  k.coat = k.coatMax; ratKingSize(k);
+  k.bareT = 0; k.lead = 0; k.took = 0; k.blows = 0; k.torn = false; k.callNow = false;
+}
 const ratCarpets = (g) => g.hazards.filter((h) => h.kind === 'ratcarpet' && !h.dead);
 // liegt der Teppich (Kopf bei h.x, der Pulk rund 80 px dahinter) im Umkreis r um x?
 const ratCarpetIn = (h, x, r) => Math.abs(h.x - h.dir * 40 - x) <= r + 40;
@@ -2409,9 +2423,10 @@ function ratKingCoat(g, b, k, kind) {
   return 'clang';
 }
 
-// Treffer am König: im vollen Mantel wirkungslos, sonst Schaden × Mantel an der gemeinsamen Leiste (und seiner Hälfte)
+// Treffer am König: im Mantel und im Ruf wirkungslos, sonst Schaden × Mantel an der gemeinsamen Leiste (und seiner
+// Hälfte). Der Schaden zählt zur Schmerzgrenze des Fensters (ratKingPain).
 function ratKingHit(g, b, k, kind, dmg, dir) {
-  if (ratKingFull(k) && !Dev.oneHit) return ratKingCoat(g, b, k, kind);
+  if (!ratKingOpen(k) && !Dev.oneHit) return ratKingCoat(g, b, k, kind);
   const before = b.hp, y = GROUND_Y - RATKING.h * k.k / 2;
   if (!bossDamage(g, b, dmg * ratKingMul(k), k.x, y, kind)) return null;
   const lost = before - b.hp;
@@ -2419,7 +2434,26 @@ function ratKingHit(g, b, k, kind, dmg, dir) {
     k.hp -= lost;
     if (k.hp <= k.hp0 * RATKING.fall && !b.dead) ratKingFalls(g, b, k);
   }
+  // nur, wenn er noch steht und kämpft (nicht nach Teilung, Fall oder Tod)
+  if (lost > 0 && b.kings.includes(k) && b.mode === 'fight' && !b.dead) {
+    k.took += lost;
+    if (kind !== 'bleed') k.blows++;
+    ratKingPain(g, b, k);
+  }
   return 'hit';
+}
+
+// Schmerzgrenze des Fensters: erst kehrt der Teppich um und hetzt heim, dann ruft der König sofort neue Ratten.
+// Der Teppich kehrt frühestens nach dem zweiten Treffer um (k.blows) – sonst schlösse ein einzelner schwerer Hieb das Fenster.
+function ratKingPain(g, b, k) {
+  if (k.took >= b.maxHp * RATKING.pain[1]) { k.callNow = true; return; }
+  if (k.took < b.maxHp * RATKING.pain[0] || k.blows < 2) return;
+  const h = ratCarpets(g).find((o) => o.owner === k && !o.rush);
+  if (!h) return;
+  h.rush = true;
+  if (!h.back) h.wait = RATKING.rushT;       // hält kurz inne, dann wendet er (und trifft auf dem Heimweg neu)
+  fxText(g, h.x - h.dir * 40, GROUND_Y - 70, tr('fx.ratsHome'), '#c8e05a', 15, 1.1);
+  Sfx.screech();
 }
 
 // Rattenteppich (g.hazards, kind 'ratcarpet'): läuft zur Wand, wimmelt dort kurz, kehrt zu seinem König zurück
@@ -2445,11 +2479,12 @@ function ratCarpetStep(g, h, dt) {
     }
   } else {
     h.dir = Math.sign(k.x - h.x) || h.dir;
-    h.x += h.dir * RATKING.carpetBack * (b.awake ? RATKING.backAwake : 1) * dt;
+    const back = RATKING.carpetBack * (b.awake ? RATKING.backAwake : 1);
+    h.x += h.dir * (h.rush ? Math.max(back, RATKING.rushV) : back) * dt;
     if (Math.abs(k.x - h.x) < RATKING.w * k.k * 0.35) {              // zurück im Knoten: der Mantel wächst nach
       h.dead = true;
       k.coat = Math.min(k.coatMax, k.coat + 1); ratKingSize(k);
-      if (ratKingFull(k)) k.lead = 0;
+      if (ratKingFull(k)) ratKingWhole(k);
       fxBurst(g, k.x, GROUND_Y - 20, { n: 12, jx: 30, colors: ['#5a4a3a', '#7a6a50', '#3a3028'], angle: -Math.PI / 2, spread: 1.2, speed: [60, 200], life: [0.3, 0.5], grav: 600 });
       Sfx.squelch();
       return;
@@ -2471,7 +2506,8 @@ function ratCarpetsCheck(g, b) {
   }
 }
 
-// der Teppich ist fort: der Mantel bleibt offen, sein König zuckt zusammen
+// der Teppich ist fort: sein König zuckt zusammen und bleibt offen, bis die Schmerzgrenze oder die Zeit (bare) ihn
+// rufen lässt – einen weiteren Teppich schickt er in diesem Fenster nicht mehr (k.torn)
 function ratCarpetCrush(g, b, h) {
   if (h.dead) return;
   h.dead = true;
@@ -2483,7 +2519,16 @@ function ratCarpetCrush(g, b, h) {
   addShake(g, 4);
   Sfx.squelch();
   const k = h.owner;
-  if (b.kings.includes(k) && k.act !== 'callWind') { k.act = 'recover'; k.at = RATKING.flinch; k.vx = 0; }
+  if (!b.kings.includes(k)) return;
+  k.torn = true;
+  if (k.act !== 'callWind') { k.act = 'recover'; k.at = RATKING.flinch; k.vx = 0; }
+}
+
+// Ruf: bäumt sich auf (schon unverwundbar), dann kriechen neue Ratten aus dem Boden – voller Mantel und ein Rattenschwall
+function ratKingCall(g, b, k) {
+  k.act = 'callWind'; k.at = b.cd(RATKING.callT); k.acted = true; k.callNow = false; k.vx = 0;
+  fxText(g, k.x, GROUND_Y - RATKING.h * k.k - 40, tr('fx.kingCalls'), '#c8e05a', 15, 1.2);
+  Sfx.screech();
 }
 
 // geht eine Weile (walk0 = Startwert, daran misst sich der kurze Anlauf vor dem Biss)
@@ -2496,7 +2541,9 @@ function ratKingThink(g, b, k, dt, active) {
   const wallD = Math.min(k.x - Arena.l, Arena.r - k.x);
   // Mantel fehlt und kein eigener Teppich ist unterwegs: die Zeit bis zum Ruf läuft
   if (k.coat >= k.coatMax) k.bareT = 0;
-  else if (!ratCarpets(g).some((o) => o.owner === k)) k.bareT += dt;
+  else if (!ratCarpets(g).some((o) => o.owner === k) && (k.bareT += dt) >= RATKING.bare[b.phase > 0 ? 1 : 0]) k.callNow = true;
+  // Schmerzgrenze erreicht oder Zeit um: er ruft sofort – nur Biss und Wälzen laufen noch zu Ende
+  if (k.callNow && ['walk', 'recover', 'home', 'biteWind', 'carpetWind', 'rollWind'].includes(k.act)) ratKingCall(g, b, k);
   k.at -= dt;
   switch (k.act) {
     case 'walk': {
@@ -2512,16 +2559,12 @@ function ratKingThink(g, b, k, dt, active) {
       // weitergehen, bis die Zeit um ist – oder er nach kurzem Anlauf schon in Bissweite steht
       if (k.at > 0 && !(dist < biteR && k.walk0 - k.at >= b.cd(0.45))) break;
       k.vx = 0; k.n++;
-      const far = dist >= biteR, canCarpet = k.coat > 0 && !ratCarpets(g).length;   // immer nur ein Teppich unterwegs
+      // immer nur ein Teppich unterwegs, und nach einem zerquetschten keiner mehr bis zum Ruf
+      const far = dist >= biteR, canCarpet = k.coat > 0 && !k.torn && !ratCarpets(g).length;
       const full = ratKingFull(k);
       const carpet = () => { k.act = 'carpetWind'; k.at = b.cd(0.7); k.acted = true; Sfx.enemyWindup(true); };
       const roll = () => { k.act = 'rollWind'; k.at = b.cd(0.8); k.acted = true; if (full) k.lead++; Sfx.enemyWindup(true); };
-      if (k.bareT >= RATKING.bare[b.phase > 0 ? 1 : 0]) {
-        // Ruf: bäumt sich wehrlos auf, dann kriechen neue Ratten aus dem Boden – voller Mantel
-        k.act = 'callWind'; k.at = b.cd(RATKING.callT); k.acted = true;
-        fxText(g, k.x, GROUND_Y - h - 40, tr('fx.kingCalls'), '#c8e05a', 15, 1.2);
-        Sfx.screech();
-      } else if (far && wallD < RATKING.homeEdge) { k.act = 'home'; k.at = 1.6; }
+      if (far && wallD < RATKING.homeEdge) { k.act = 'home'; k.at = 1.6; }
       else if (full && canCarpet && k.lead >= 1) carpet();     // im vollen Mantel höchstens ein Angriff, dann der Teppich
       else if (far && k.n % 3 === 2) roll();
       else if (canCarpet && (far || k.n % 2 === 1)) carpet();
@@ -2588,17 +2631,22 @@ function ratKingThink(g, b, k, dt, active) {
       k.vx = 0; k.act = 'recover'; k.at = b.cd(1.1);
       break;
     }
-    case 'callWind':
-      b.tell = { x: k.x, y: GROUND_Y - h - 26, red: false };
+    case 'callWind': {
+      b.tell = { x: k.x, y: GROUND_Y - h - 26, red: true };
       k.vx = 0;
       if (Math.random() < dt * 24) fxBurst(g, k.x + rand(-w, w) * 0.7, GROUND_Y, { n: 1, jx: 4, colors: ['#5a4a3a', '#7a6a50', '#3a3028'], angle: -Math.PI / 2, spread: 0.5, speed: [80, 200], life: [0.3, 0.5], grav: 500 });
       if (k.at > 0) break;
-      k.coat = k.coatMax; ratKingSize(k); k.bareT = 0; k.lead = 0;
-      fxBurst(g, k.x, GROUND_Y - 10, { n: 30, jx: 60, colors: ['#5a4a3a', '#7a6a50', '#3a3028'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.6], grav: 600 });
-      addShake(g, 4);
+      ratKingWhole(k);
+      for (const o of ratCarpets(g)) if (o.owner === k) o.dead = true;     // ein Teppich, der noch lebt, geht im Mantel auf
+      // Rattenschwall: wer jetzt noch am Boden neben ihm steht, wird gebissen und weggestoßen
+      const R = RATKING.burst, reach = RATKING.w * k.k / 2 + R.reach;
+      fxBurst(g, k.x, GROUND_Y - 10, { n: 44, jx: reach, colors: ['#5a4a3a', '#7a6a50', '#3a3028'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 280], life: [0.3, 0.6], grav: 600 });
+      if (!p.dead && Math.abs(p.x - k.x) < reach + p.w / 2 && playerLow(p)) bossHurt(g, b, R.dmg, k.x, { unblockable: true, push: R.push });
+      addShake(g, 5);
       Sfx.regen();
       k.act = 'recover'; k.at = b.cd(0.5);
       break;
+    }
     case 'recover':
       k.vx = 0;
       if (k.at > 0) break;
@@ -2630,8 +2678,8 @@ function ratKingTurn(g, b) {
 function ratKingSplit(g, b) {
   const k0 = b.kings[0], half = b.hp / 2;
   const mk = (dx) => {
-    const k = { ...k0, x: clamp(k0.x + dx, Arena.l + 80, Arena.r - 80), coat: 1, coatMax: 1, bareT: 0, lead: 0, acted: false, hp: half, hp0: half, act: 'recover', at: 0.6, vx: 0 };
-    ratKingSize(k);
+    const k = { ...k0, x: clamp(k0.x + dx, Arena.l + 80, Arena.r - 80), coatMax: 1, acted: false, hp: half, hp0: half, act: 'recover', at: 0.6, vx: 0 };
+    ratKingWhole(k);
     return k;
   };
   b.kings = [mk(-120), mk(120)];
@@ -2648,7 +2696,7 @@ function ratKingFalls(g, b, k) {
   b.kings = b.kings.filter((o) => o !== k);
   const rest = b.kings[0];
   b.hp = Math.max(1, Math.round(rest.hp));
-  b.turn = null; rest.acted = false; rest.lead = 0;
+  b.turn = null; rest.acted = false; rest.lead = 0; rest.callNow = false;
   // fällt die Leiste dabei unter die nächste Grenze (Entfesselt), beginnt die Phase jetzt – sonst höbe der nächste Treffer sie an
   const next = b.phaseHp[b.phase];
   if (next !== undefined && b.hp <= next && b.mode === 'fight' && !b.dead) bossPhase(g, b);
@@ -2661,9 +2709,9 @@ function ratKingFalls(g, b, k) {
 // die Züge sind um und beide leben: sie vereinen sich wieder, heilen und tragen den vollen Mantel
 function ratKingJoin(g, b) {
   const [a, c] = b.kings;
-  const k = { ...a, x: (a.x + c.x) / 2, coat: 2, coatMax: 2, bareT: 0, lead: 0, acted: false, act: 'recover', at: 0.8, vx: 0 };
+  const k = { ...a, x: (a.x + c.x) / 2, coatMax: 2, acted: false, act: 'recover', at: 0.8, vx: 0 };
   delete k.hp; delete k.hp0;
-  ratKingSize(k);
+  ratKingWhole(k);
   b.kings = [k]; b.turn = null;
   for (const h of ratCarpets(g)) h.dead = true;      // die Teppiche gehen im neuen Knoten auf
   b.joined = true;

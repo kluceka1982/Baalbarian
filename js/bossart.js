@@ -1161,13 +1161,13 @@ function makeBossArt(H) {
   }
 
   // vor dem König: das Glimmen der Maske (der Rattenteppich ist eine Gefahr, js/render.js) – und ein fahler, pulsierender
-  // Schein am Leib, solange ein Stück Mantel fehlt: nur dann ist er verwundbar (die Größe allein sagt es in Phase 2 nicht;
-  // das Sprite pulsiert dazu hell, ratKingSprite)
+  // Schein am Leib, solange er offen ist (ratKingOpen: ein Stück Mantel fehlt und er ruft nicht) – nur dann ist er
+  // verwundbar (die Größe allein sagt es in Phase 2 nicht; das Sprite pulsiert dazu hell, ratKingSprite)
   function ratKingFront(c, b, t) {
     if (b.dead) return;
     ratKingEyes(c, b, t);
     for (const k of b.kings) {
-      if (k.coat >= k.coatMax || k.act === 'roll') continue;
+      if (!ratKingOpen(k) || k.act === 'roll') continue;
       glow(c, L().glareGlow, k.x + shakeOf(b), G - RATKING.h * k.k * 0.45, RATKING.w * k.k * 1.6, RATKING.h * k.k * 1.3, 0.3 + 0.2 * Math.sin(t * 9));
     }
   }
@@ -1232,8 +1232,8 @@ function makeBossArt(H) {
       for (const k of b.kings) {
         const frame = ratKingFrame(b, k);
         spr(c, Sprites.get('ratking', frame, { flip: k.facing < 0, white: b.flash > 0, pal }), k.x + shakeOf(b), G + sink, b);
-        // offen (ein Stück Mantel fehlt): der Leib pulsiert hell – nur dann ist er verwundbar
-        if (!b.dead && k.coat < k.coatMax && !(b.flash > 0)) {
+        // offen (ein Stück Mantel fehlt, kein Ruf): der Leib pulsiert hell – nur dann ist er verwundbar
+        if (!b.dead && ratKingOpen(k) && !(b.flash > 0)) {
           c.save();
           c.globalAlpha *= 0.05 + 0.1 * (1 + Math.sin(t * 9));
           spr(c, Sprites.get('ratking', frame, { flip: k.facing < 0, white: true, pal }), k.x + shakeOf(b), G + sink, b);

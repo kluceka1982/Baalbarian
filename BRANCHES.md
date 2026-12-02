@@ -12,7 +12,8 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 **Neu**
 - Rattenkönig: Mantel aus Ratten – im vollen Mantel unverwundbar (höchstens ein Angriff, dann der Teppich), die Größe des Königs folgt dem Mantel, ein Schein zeigt den offenen König
 - Rattenteppich als eigene Gefahr `ratcarpet`: läuft zur Wand, kehrt zurück und lässt den König wieder wachsen; solange er fehlt, ist der König offen
-- Teppich zerquetschen mit Erdspalter, Erdriss, Wirbel, Seelensog und brennendem Bannkreis; danach ruft der König neue Ratten (wehrlos)
+- Teppich zerquetschen mit Erdspalter, Erdriss, Wirbel, Seelensog und brennendem Bannkreis; danach kein weiterer Teppich, nach höchstens 3 s ruft der König neue Ratten (im Ruf unverwundbar, am Ende ein Rattenschwall)
+- Schmerzgrenze je Fenster: nach 6,5 % seines Lebens (frühestens dem zweiten Treffer) hetzt der Teppich heim, nach 17 % ruft er sofort
 - Phase 2: ein Duell zur Zeit – nur der König am Zug greift an und ist offen, der andere lauert im Mantel; der Zug wechselt erst im vollen Mantel
 
 **Geändert**
