@@ -13,7 +13,6 @@
     button, select { background: #3e3446; color: #f2e4c8; border: 1px solid #8a7a6a; padding: 6px 12px; font: inherit; cursor: pointer; }
     button:hover, select:hover { background: #5a4e60; }
     button:disabled, select:disabled { opacity: 0.5; cursor: default; }
-    button.play { padding: 4px 10px; }
     input[type="search"] { background: #221b2a; color: #f2e4c8; border: 1px solid #8a7a6a; padding: 6px 10px; font: inherit; width: 340px; max-width: 100%; }
     input[type="search"]::placeholder { color: #7d7084; }
     #count, #status, td.meta { font-family: monospace; font-size: 12px; color: #9a8fa0; }
@@ -32,53 +31,61 @@
   </style>
 </head>
 <body>
-  <h1>Baalbarian – Soundeffekt-Export</h1>
-  <p>
+  <h1><span class="de">Baalbarian – Soundeffekt-Export</span><span class="en">Baalbarian – Sound effect export</span></h1>
+  <p class="de">
     Rendert die Soundeffekte des Spiels (<code>js/audio.js</code>) als Audiodateien – OGG (Opus, 96 kbit/s), MP3
     (128 kbit/s, per lamejs) oder WAV, je mono. Effekte mit Varianten (Schreie je Barbar, Geschossarten, Stufen …)
     stehen einzeln da. Viele Effekte sind leicht zufällig – jede Wiedergabe im Spiel klingt etwas anders; der Export
     hält eine davon fest. Nur ein Export: Das Spiel erzeugt seine Effekte weiterhin selbst. Ablage z. B. in
-    <code>assets/sfx/</code>; Git ignoriert diesen Ordner.<br>
+    <code>assets/sfx/</code>; Git ignoriert diesen Ordner.
+  </p>
+  <p class="en">
     Renders the game's sound effects (<code>js/audio.js</code>) as audio files – OGG (Opus, 96 kbit/s), MP3
     (128 kbit/s, via lamejs) or WAV, all mono. Effects with variants (cries per barbarian, missile kinds, stages …)
     are listed one by one. Many effects are slightly random – every playback in the game sounds a little different;
     the export captures one of them. Export only: the game still creates its effects itself. Store them e.g. in
     <code>assets/sfx/</code>; Git ignores that folder.
   </p>
-  <p>
+  <p class="de">
     <b>Pegel wie im Spiel:</b> die Effekte behalten ihre Lautstärke zueinander. <b>Normalisiert:</b> jeder Effekt mit
-    Spitze bei −1 dBFS – lauter, aber nicht mehr untereinander abgestimmt.<br>
+    Spitze bei −1 dBFS – lauter, aber nicht mehr untereinander abgestimmt. Der Regler <b>Vorschau-Lautstärke</b> wirkt
+    nur beim Anhören hier, nicht auf die Dateien.
+  </p>
+  <p class="en">
     <b>Level as in game:</b> effects keep their loudness relative to each other. <b>Normalized:</b> every effect peaks
-    at −1 dBFS – louder, but no longer balanced against each other.
+    at −1 dBFS – louder, but no longer balanced against each other. The <b>preview volume</b> slider only affects
+    listening here, not the files.
   </p>
   <div class="bar">
     <select id="fmt" aria-label="Format">
       <option value="ogg">OGG (Opus)</option>
       <option value="mp3">MP3 (128 kbit/s)</option>
-      <option value="wav">WAV (16 Bit, 44,1 kHz)</option>
+      <option value="wav" data-de="WAV (16 Bit, 44,1 kHz)" data-en="WAV (16-bit, 44.1 kHz)"></option>
     </select>
-    <select id="level" aria-label="Pegel / Level">
-      <option value="game">Pegel wie im Spiel / Level as in game</option>
-      <option value="norm">Normalisiert (−1 dBFS) / Normalized (−1 dBFS)</option>
+    <select id="level" data-de-title="Pegel" data-en-title="Level">
+      <option value="game" data-de="Pegel wie im Spiel" data-en="Level as in game"></option>
+      <option value="norm" data-de="Normalisiert (−1 dBFS)" data-en="Normalized (−1 dBFS)"></option>
     </select>
-    <button id="all">Alle herunterladen / Download all</button>
-    <button id="zip">Als ZIP / As ZIP</button>
-    <button id="cancel" hidden>Abbrechen / Cancel</button>
+    <button id="all"></button>
+    <button id="zip"></button>
+    <button id="cancel" hidden data-de="Abbrechen" data-en="Cancel"></button>
     <progress id="prog" hidden></progress>
     <span id="status"></span>
   </div>
   <div class="bar tight">
-    <input id="search" type="search" placeholder="Suchen: Effekt, Gruppe, Datei … / Search: effect, group, file …" aria-label="Suche / Search">
+    <input id="search" type="search" data-de-ph="Suchen: Effekt, Gruppe, Datei …" data-en-ph="Search: effect, group, file …">
     <span id="count"></span>
+    <label class="vol"><span data-de="Vorschau-Lautstärke" data-en="Preview volume"></span>
+      <input id="vol" type="range" min="0" max="400" step="10"> <output id="volOut"></output></label>
   </div>
   <table>
     <thead><tr>
-      <th class="sort" data-sort="name" title="Sortieren / Sort">Effekt / Effect</th>
-      <th class="sort" data-sort="group" title="Sortieren / Sort">Gruppe / Group</th>
-      <th class="sort" data-sort="file" title="Sortieren / Sort">Datei / File</th>
-      <th class="sort" data-sort="size" title="Sortieren / Sort">Größe / Size</th>
-      <th class="sort" data-sort="len" title="Sortieren / Sort">Länge / Length</th>
-      <th>Vorschau / Preview</th><th></th>
+      <th class="sort" data-sort="name" data-de="Effekt" data-en="Effect"></th>
+      <th class="sort" data-sort="group" data-de="Gruppe" data-en="Group"></th>
+      <th class="sort" data-sort="file" data-de="Datei" data-en="File"></th>
+      <th class="sort" data-sort="size" data-de="Größe" data-en="Size"></th>
+      <th class="sort" data-sort="len" data-de="Länge" data-en="Length"></th>
+      <th data-de="Anhören" data-en="Listen"></th><th></th>
     </tr></thead>
     <tbody id="rows"></tbody>
   </table>
@@ -345,8 +352,30 @@
       const u = ui[id], s = sizeInfo(id), r = rawNow(id);
       u.file.textContent = fileName(id);
       u.size.textContent = s ? `${s.exact ? '' : '≈ '}${kb(s.bytes)}` : '…';
-      u.size.title = s ? (s.exact ? 'exakt / exact' : 'geschätzt / estimated') : '';
+      u.size.title = s ? (s.exact ? L('exakt', 'exact') : L('geschätzt', 'estimated')) : '';
       u.len.textContent = r ? `${num(r.seconds, 2)} s` : '…';
+    }
+    // Texte einer Zeile in der gewählten Sprache
+    function labelRow(id) {
+      const u = ui[id], it = u.it;
+      u.name.textContent = L(it.de, it.en);
+      u.alt.textContent = L(it.en, it.de);                 // die andere Sprache klein darunter
+      u.group.textContent = L(...GROUPS[it.group]);
+      u.play.title = L('Anhören', 'Listen');
+      u.dl.textContent = L('Herunterladen', 'Download');
+      showRow(id);
+    }
+
+    /* ---- Anhören: gemeinsamer Abspieler (export-common.js) mit Vorschau-Lautstärke und Pegelanzeige ---- */
+    Preview.bindVolume(document.getElementById('vol'), document.getElementById('volOut'), 'baalbarian.tools.sfxVol', 200);
+    function preview(id) {
+      const u = ui[id];
+      return Preview.toggle(id, async (ctx) => Preview.decode(ctx, (await show(id)).blob), {
+        onLoad: () => { u.play.textContent = '…'; },
+        onStart: () => { u.play.textContent = '■'; u.play.classList.add('on'); u.tr.classList.add('playing'); },
+        onStop: () => { u.play.textContent = '▶'; u.play.classList.remove('on'); u.tr.classList.remove('playing'); u.bar.style.width = '0'; },
+        onLevel: (p) => { u.bar.style.width = `${p * 100}%`; },
+      });
     }
 
     const fail = (name, err) => { status.textContent = `✗ ${name}: ${err && err.message || err}`; console.error(err); };
@@ -355,37 +384,28 @@
     const btnAll = document.getElementById('all'), btnZip = document.getElementById('zip'), btnCancel = document.getElementById('cancel');
     const prog = document.getElementById('prog'), search = document.getElementById('search'), count = document.getElementById('count');
     const ui = {};
-    let player = null;   // laufende Vorschau
     ITEMS.forEach((it, i) => {
       const tr = document.createElement('tr');
       tr.innerHTML = `<td class="name"><b></b><span></span><code></code></td><td class="group"></td><td class="meta"></td>`
         + `<td class="meta"></td><td class="meta"></td><td></td><td></td>`;
-      tr.querySelector('b').textContent = it.de;
-      tr.querySelector('span').textContent = it.en;
       tr.querySelector('code').textContent = `${it.method}(${it.args.map((a) => JSON.stringify(a)).join(', ')})`;
-      tr.children[1].textContent = GROUPS[it.group][0];
-      tr.children[1].title = GROUPS[it.group][1];
-      const play = document.createElement('button'); play.className = 'play'; play.textContent = '▶'; play.title = 'Anhören / Listen';
-      play.addEventListener('click', async () => {
-        try {
-          const r = await show(it.id);
-          if (player) player.pause();
-          player = new Audio(URL.createObjectURL(r.blob)); player.play();
-        } catch (err) { fail(fileName(it.id), err); }
-      });
-      const btn = document.createElement('button'); btn.textContent = 'Herunterladen / Download';
-      btn.addEventListener('click', async () => {
-        btn.disabled = true;
+      const play = document.createElement('button'); play.className = 'play'; play.textContent = '▶';
+      play.addEventListener('click', () => preview(it.id).catch((err) => fail(fileName(it.id), err)));
+      const meter = document.createElement('span'); meter.className = 'meter'; meter.innerHTML = '<i></i>';
+      const dl = document.createElement('button');
+      dl.addEventListener('click', async () => {
+        dl.disabled = true;
         try { const r = await show(it.id); save(r.blob, fileName(it.id, r.fmt)); } catch (err) { fail(fileName(it.id), err); }
-        btn.disabled = false;
+        dl.disabled = false;
       });
-      tr.children[5].appendChild(play); tr.children[6].appendChild(btn);
+      tr.children[5].append(play, meter); tr.children[6].appendChild(dl);
       rows.appendChild(tr);
-      ui[it.id] = { tr, file: tr.children[2], size: tr.children[3], len: tr.children[4], order: i, it };
+      ui[it.id] = { tr, name: tr.querySelector('b'), alt: tr.querySelector('.name span'), group: tr.children[1], file: tr.children[2], size: tr.children[3], len: tr.children[4],
+        play, bar: meter.firstChild, dl, order: i, it };
     });
     const empty = document.createElement('tr');
     empty.className = 'empty'; empty.hidden = true;
-    empty.innerHTML = '<td colspan="7">Keine Treffer / No matches</td>';
+    empty.innerHTML = '<td colspan="7"></td>';
     rows.appendChild(empty);
 
     async function show(id) {
@@ -411,7 +431,7 @@
     const sort = { key: null, dir: 1 };
     const unknownLast = (a, b) => (a == null) - (b == null);
     const SORT = {
-      name: (a, b) => ui[a].it.de.localeCompare(ui[b].it.de, 'de'),
+      name: (a, b) => L(ui[a].it.de, ui[a].it.en).localeCompare(L(ui[b].it.de, ui[b].it.en), toolLang),
       group: (a, b) => Object.keys(GROUPS).indexOf(ui[a].it.group) - Object.keys(GROUPS).indexOf(ui[b].it.group),
       file: (a, b) => fileName(a).localeCompare(fileName(b), 'en'),
       size: (a, b) => { const x = sizeInfo(a), y = sizeInfo(b); return unknownLast(x, y) || (x && y ? x.bytes - y.bytes : 0); },
@@ -434,8 +454,8 @@
       rows.appendChild(empty);
       document.querySelectorAll('th.sort').forEach((th) => {
         th.classList.toggle('on', th.dataset.sort === sort.key);
-        th.dataset.label = th.dataset.label || th.textContent;
-        th.textContent = th.dataset.label + (th.dataset.sort === sort.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
+        th.textContent = th.dataset[toolLang] + (th.dataset.sort === sort.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
+        th.title = L('Sortieren', 'Sort');
       });
       updateCount();
     }
@@ -445,8 +465,9 @@
       const open = infos.filter((x) => !x).length;
       count.textContent = `${vis.length} / ${ITEMS.length} · ${exact ? '' : '≈ '}${num(total / MB, 1)} MB${open ? ` (+ ${open} …)` : ''}`;
       empty.hidden = vis.length > 0;
-      btnAll.textContent = `Alle herunterladen / Download all (${vis.length})`;
-      btnZip.textContent = `Als ZIP / As ZIP (${vis.length})`;
+      empty.firstChild.textContent = L('Keine Treffer', 'No matches');
+      btnAll.textContent = `${L('Alle herunterladen', 'Download all')} (${vis.length})`;
+      btnZip.textContent = `${L('Als ZIP', 'As ZIP')} (${vis.length})`;
       if (!job) btnAll.disabled = btnZip.disabled = !vis.length;
     }
     document.querySelectorAll('th.sort').forEach((th) => th.addEventListener('click', () => {
@@ -493,14 +514,14 @@
         }
         const secs = `${num((performance.now() - t0) / 1000, 0)} s`;
         if (job.cancel) {
-          status.textContent = `Abgebrochen / Cancelled – ${done}/${ids.length}` + (asZip ? ' · kein ZIP / no ZIP' : ' heruntergeladen / downloaded');
+          status.textContent = `${L('Abgebrochen', 'Cancelled')} – ${done}/${ids.length}` + (asZip ? ` · ${L('kein ZIP', 'no ZIP')}` : ` ${L('heruntergeladen', 'downloaded')}`);
         } else if (asZip) {
-          status.textContent = 'ZIP wird gepackt … / Packing ZIP …';
+          status.textContent = L('ZIP wird gepackt …', 'Packing ZIP …');
           const zname = `baalbarian-sfx-${f}${l === 'norm' ? '-normalized' : ''}.zip`, blob = await zip(files);
           save(blob, zname);
-          status.textContent = `✓ ${zname} · ${files.length} Dateien / files · ${num(blob.size / MB, 1)} MB · ${secs}`;
+          status.textContent = `✓ ${zname} · ${files.length} ${L('Dateien', 'files')} · ${num(blob.size / MB, 1)} MB · ${secs}`;
         } else {
-          status.textContent = `✓ ${done} Dateien / files · ${secs}`;
+          status.textContent = `✓ ${done} ${L('Dateien', 'files')} · ${secs}`;
         }
       } catch (err) { fail(status.textContent, err); }
       job = null;
@@ -529,10 +550,14 @@
     opusSupported().then((ok) => {
       if (ok) return;
       const o = sel.querySelector('option[value="ogg"]');
-      o.disabled = true; o.textContent += ' – nicht unterstützt / not supported';
+      o.disabled = true; o.dataset.de = 'OGG (Opus) – nicht unterstützt'; o.dataset.en = 'OGG (Opus) – not supported';
+      applyLang();
       setFormat('wav');
-      status.textContent = 'Kein Opus-Encoder (WebCodecs) in diesem Browser – Export als WAV. / No Opus encoder (WebCodecs) in this browser – exporting as WAV.';
+      status.textContent = L('Kein Opus-Encoder (WebCodecs) in diesem Browser – Export als WAV.', 'No Opus encoder (WebCodecs) in this browser – exporting as WAV.');
     });
+    initLang();
+    for (const it of ITEMS) labelRow(it.id);
+    onLang(() => { for (const it of ITEMS) labelRow(it.id); applyView(); });
     applyView();
     scan();
 

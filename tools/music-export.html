@@ -12,13 +12,12 @@
     button, a.dl, select { background: #3e3446; color: #f2e4c8; border: 1px solid #8a7a6a; padding: 6px 12px; font: inherit; cursor: pointer; text-decoration: none; }
     button:hover, a.dl:hover, select:hover { background: #5a4e60; }
     button:disabled, select:disabled { opacity: 0.5; cursor: default; }
-    table { border-collapse: collapse; width: 100%; max-width: 1100px; }
+    table { border-collapse: collapse; width: 100%; max-width: 1200px; }
     th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #2e2638; vertical-align: middle; }
     th { color: #9a8fa0; font-weight: normal; font-size: 12px; }
     td.meta, #status { font-family: monospace; font-size: 12px; color: #9a8fa0; }
     .name b { display: block; }
     .name span { color: #9a8fa0; font-size: 12px; }
-    audio { height: 32px; width: 260px; max-width: 100%; }
     input[type="search"] { background: #221b2a; color: #f2e4c8; border: 1px solid #8a7a6a; padding: 6px 10px; font: inherit; width: 340px; max-width: 100%; }
     input[type="search"]::placeholder { color: #7d7084; }
     .bar.tight { margin: 0 0 12px; }
@@ -27,54 +26,69 @@
     th.sort { cursor: pointer; user-select: none; }
     th.sort:hover, th.sort.on { color: #f2e4c8; }
     tr.empty td { color: #9a8fa0; font-style: italic; }
+    .tl { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; vertical-align: middle; }
+    .tl input { width: 170px; accent-color: #c0623a; margin: 0; }
+    .tl input:disabled { opacity: 0.4; }
+    .tl .time { font-family: monospace; font-size: 12px; color: #9a8fa0; white-space: nowrap; }
+    @media (max-width: 720px) { .tl { flex: 1; } .tl input { flex: 1; width: auto; min-width: 0; height: 28px; } }
     @media (max-width: 760px) { th:nth-child(4), td:nth-child(4) { display: none; } }
   </style>
 </head>
 <body>
-  <h1>Baalbarian – Musik-Export</h1>
-  <p>
+  <h1><span class="de">Baalbarian – Musik-Export</span><span class="en">Baalbarian – Music export</span></h1>
+  <p class="de">
     Rendert die Musikthemen des Spiels (<code>js/audio.js</code>) als OGG-Dateien (Opus, mono, 48 kHz, 96 kbit/s),
-    wahlweise als MP3 (mono, 44,1 kHz, 128 kbit/s, per lamejs) oder WAV: je Thema die volle Fassung (alle Schichten bzw. letzte Bossphase), nahtlos als Schleife
-    abspielbar. Sie sind nur ein Export – das Spiel synthetisiert seine Musik weiterhin selbst. Ablage z. B. in
-    <code>assets/music/</code>; Git ignoriert diesen Ordner.<br>
-    Renders the game's music themes as OGG files (Opus, mono, 48 kHz, 96 kbit/s), optionally as MP3 (mono, 44.1 kHz,
-    128 kbit/s, via lamejs) or WAV: each theme in
-    its full arrangement (all layers or the final boss phase), seamlessly loopable. They are an export only – the game
-    still synthesizes its music itself. Store them e.g. in <code>assets/music/</code>; Git ignores that folder.
+    wahlweise als MP3 (mono, 44,1 kHz, 128 kbit/s, per lamejs) oder WAV: je Thema die volle Fassung (alle Schichten
+    bzw. letzte Bossphase), nahtlos als Schleife abspielbar. Sie sind nur ein Export – das Spiel synthetisiert seine
+    Musik weiterhin selbst. Ablage z. B. in <code>assets/music/</code>; Git ignoriert diesen Ordner.
   </p>
-  <p>
+  <p class="en">
+    Renders the game's music themes as OGG files (Opus, mono, 48 kHz, 96 kbit/s), optionally as MP3 (mono, 44.1 kHz,
+    128 kbit/s, via lamejs) or WAV: each theme in its full arrangement (all layers or the final boss phase), seamlessly
+    loopable. They are an export only – the game still synthesizes its music itself. Store them e.g. in
+    <code>assets/music/</code>; Git ignores that folder.
+  </p>
+  <p class="de">
     <b>Schleife:</b> beginnt mitten im Klang, damit sich die Datei ohne Naht wiederholen lässt – beim allerersten Start
-    kann es knacken. <b>Zum Anhören:</b> blendet 10 ms ein und am Ende 3 s aus – kein Knacken, aber nicht mehr nahtlos.<br>
+    kann es knacken. <b>Zum Anhören:</b> blendet 10 ms ein und am Ende 3 s aus – kein Knacken, aber nicht mehr nahtlos.
+    <b>Rendern</b> erstellt die Datei nur im Browser, <b>▶</b> rendert bei Bedarf und spielt sie ab, danach speichert
+    <b>Herunterladen</b> sie. Der Regler <b>Vorschau-Lautstärke</b> wirkt nur beim Anhören hier, nicht auf die Dateien.
+  </p>
+  <p class="en">
     <b>Loop:</b> starts mid-sound so the file repeats without a seam – the very first start may click.
     <b>For listening:</b> fades in over 10 ms and out over the last 3 s – no click, but no longer seamless.
+    <b>Render</b> only creates the file in the browser, <b>▶</b> renders it if needed and plays it, then <b>Download</b>
+    saves it. The <b>preview volume</b> slider only affects listening here, not the files.
   </p>
   <div class="bar">
     <select id="fmt" aria-label="Format">
       <option value="ogg">OGG (Opus)</option>
       <option value="mp3">MP3 (128 kbit/s)</option>
-      <option value="wav">WAV (16 Bit, 44,1 kHz)</option>
+      <option value="wav" data-de="WAV (16 Bit, 44,1 kHz)" data-en="WAV (16-bit, 44.1 kHz)"></option>
     </select>
-    <select id="mode" aria-label="Schnitt / Cut">
-      <option value="loop">Schleife (nahtlos) / Loop (seamless)</option>
-      <option value="listen">Zum Anhören (Ein-/Ausblenden) / For listening (fade in/out)</option>
+    <select id="mode" data-de-title="Schnitt" data-en-title="Cut">
+      <option value="loop" data-de="Schleife (nahtlos)" data-en="Loop (seamless)"></option>
+      <option value="listen" data-de="Zum Anhören (Ein-/Ausblenden)" data-en="For listening (fade in/out)"></option>
     </select>
-    <button id="all">Alle herunterladen / Download all</button>
-    <button id="zip">Als ZIP / As ZIP</button>
-    <button id="cancel" hidden>Abbrechen / Cancel</button>
+    <button id="all"></button>
+    <button id="zip"></button>
+    <button id="cancel" hidden data-de="Abbrechen" data-en="Cancel"></button>
     <progress id="prog" hidden></progress>
     <span id="status"></span>
   </div>
   <div class="bar tight">
-    <input id="search" type="search" placeholder="Suchen: Thema, Datei, BPM … / Search: theme, file, BPM …" aria-label="Suche / Search">
+    <input id="search" type="search" data-de-ph="Suchen: Thema, Datei, BPM …" data-en-ph="Search: theme, file, BPM …">
     <span id="count"></span>
+    <label class="vol"><span data-de="Vorschau-Lautstärke" data-en="Preview volume"></span>
+      <input id="vol" type="range" min="0" max="400" step="10"> <output id="volOut"></output></label>
   </div>
   <table>
     <thead><tr>
-      <th class="sort" data-sort="theme" title="Sortieren / Sort">Thema / Theme</th>
-      <th class="sort" data-sort="file" title="Sortieren / Sort">Datei / File</th>
-      <th class="sort" data-sort="size" title="Sortieren / Sort">Größe / Size</th>
-      <th class="sort" data-sort="tempo" title="Sortieren / Sort">Tempo · Schleife / Loop</th>
-      <th>Vorschau / Preview</th><th></th>
+      <th class="sort" data-sort="theme" data-de="Thema" data-en="Theme"></th>
+      <th class="sort" data-sort="file" data-de="Datei" data-en="File"></th>
+      <th class="sort" data-sort="size" data-de="Größe" data-en="Size"></th>
+      <th class="sort" data-sort="tempo" data-de="Tempo · Schleife" data-en="Tempo · Loop"></th>
+      <th data-de="Anhören" data-en="Listen"></th><th></th>
     </tr></thead>
     <tbody id="rows"></tbody>
   </table>
@@ -145,7 +159,7 @@
       const key = fmt + ':' + mode + ':' + id;
       const s = sizes[key] != null ? { bytes: sizes[key], exact: true } : estimate(id, fmt);
       ui[id].size.textContent = `${s.exact ? '' : '≈ '}${num(s.bytes / MB, 2)} MB`;
-      ui[id].size.title = s.exact ? 'exakt / exact' : 'geschätzt / estimated';
+      ui[id].size.title = s.exact ? L('exakt', 'exact') : L('geschätzt', 'estimated');
     }
 
     const cache = {};
@@ -175,38 +189,97 @@
     ALL.forEach((id, i) => {
       const info = Sfx.trackInfo(id), [de, en] = NAMES[id] || [id, id];
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td class="name"><b>${de}</b><span>${en}</span></td><td class="meta">${fileName(id)}</td><td class="meta"></td>`
-        + `<td class="meta">${num(info.bpm, 0)} BPM · ${num(info.loopSec)} s</td><td></td><td></td>`;
-      const audio = document.createElement('audio'); audio.controls = true; audio.loop = true; audio.preload = 'none';
-      const btn = document.createElement('button'); btn.textContent = 'Rendern / Render';
-      btn.addEventListener('click', async () => {
-        btn.disabled = true;
-        try {
-          const r = await show(id);
-          save(r.blob, fileName(id, r.fmt));
-        } catch (err) { fail(fileName(id), err); }
-        btn.disabled = false;
+      tr.innerHTML = `<td class="name"><b></b><span></span></td><td class="meta">${fileName(id)}</td><td class="meta"></td>`
+        + `<td class="meta"></td><td></td><td></td>`;
+      const play = document.createElement('button'); play.className = 'play'; play.textContent = '▶';
+      play.addEventListener('click', () => preview(id).catch((err) => fail(fileName(id), err)));
+      // Zeitleiste: zeigt die Position, Ziehen/Tippen springt (beim Abspielen sofort, sonst ab dort beim nächsten ▶)
+      const tl = document.createElement('span'); tl.className = 'tl';
+      tl.innerHTML = '<input type="range" min="0" max="1000" step="1" value="0"><span class="time"></span>';
+      const seekIn = tl.firstChild;
+      seekIn.addEventListener('input', () => { const u = ui[id]; u.drag = true; showTime(id, seekIn.value / 1000 * durOf(id)); });
+      seekIn.addEventListener('change', () => {
+        const u = ui[id], t = seekIn.value / 1000 * durOf(id);
+        u.drag = false; u.pos = t;
+        if (Preview.playing === id) Preview.seek(id, t);
       });
-      tr.children[4].appendChild(audio); tr.children[5].appendChild(btn);
+      // erst „Rendern“ (nur im Browser), danach „Herunterladen“ (speichert die Datei)
+      const btn = document.createElement('button');
+      btn.addEventListener('click', async () => {
+        const key = keyOf(id);
+        try {
+          if (sizes[key] == null) await show(id);
+          else save((await render(id)).blob, fileName(id));
+        } catch (err) { fail(fileName(id), err); }
+      });
+      tr.children[4].append(play, tl); tr.children[5].appendChild(btn);
       rows.appendChild(tr);
-      ui[id] = { tr, audio, file: tr.children[1], size: tr.children[2], meta: tr.children[3], key: null, order: i, de, en, info };
-      showSize(id);
+      ui[id] = { tr, btn, play, seek: seekIn, time: tl.lastChild, pos: 0, drag: false, name: tr.querySelector('b'), alt: tr.querySelector('.name span'),
+        file: tr.children[1], size: tr.children[2], meta: tr.children[3], r: null, order: i, de, en, info };
     });
     const empty = document.createElement('tr');
     empty.className = 'empty'; empty.hidden = true;
-    empty.innerHTML = '<td colspan="6">Keine Treffer / No matches</td>';
+    empty.innerHTML = '<td colspan="6"></td>';
+
+    // Texte einer Zeile in der gewählten Sprache (Zahlen im passenden Format)
+    function labelRow(id) {
+      const u = ui[id], r = u.r;
+      u.name.textContent = L(u.de, u.en);
+      u.alt.textContent = L(u.en, u.de);                   // die andere Sprache klein darunter
+      labelBtn(id);
+      showTime(id);
+      u.meta.textContent = r ? `${num(r.bpm, 0)} BPM · ${num(r.loopSec)} s × ${r.loops} = ${num(r.seconds)} s`
+        : `${num(u.info.bpm, 0)} BPM · ${num(u.info.loopSec)} s`;
+      showSize(id);
+    }
     rows.appendChild(empty);
 
+    // Dauer eines Themas: nach dem Rendern genau, vorher aus ganzen Schleifen bis MIN_SEC (wie Sfx.renderTrack)
+    const durOf = (id) => ui[id].r ? ui[id].r.seconds : Math.max(1, Math.ceil(MIN_SEC / ui[id].info.loopSec)) * ui[id].info.loopSec;
+    const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    function showTime(id, t = ui[id].pos) {
+      const u = ui[id], d = durOf(id);
+      u.time.textContent = `${mmss(Math.min(t, d))} / ${mmss(d)}`;
+      if (!u.drag) u.seek.value = Math.round(Math.min(1, t / d) * 1000);
+    }
+
+    // Knopf je Zeile: Rendern → (Rendere …) → Herunterladen, je nach Format und Schnitt
+    const keyOf = (id) => fmt + ':' + mode + ':' + id, busy = new Set();
+    function labelBtn(id) {
+      const key = keyOf(id), b = ui[id].btn;
+      b.disabled = busy.has(key);
+      b.textContent = busy.has(key) ? L('Rendere …', 'Rendering …') : sizes[key] != null ? L('Herunterladen', 'Download') : L('Rendern', 'Render');
+    }
+
+    /* ---- Anhören: gemeinsamer Abspieler (export-common.js); Schleife wird nahtlos wiederholt ---- */
+    Preview.bindVolume(document.getElementById('vol'), document.getElementById('volOut'), 'baalbarian.tools.musicVol', 100);
+    function preview(id) {
+      const u = ui[id];
+      return Preview.toggle(id, async (ctx) => Preview.decode(ctx, (await show(id)).blob), {
+        loop: mode === 'loop',
+        offset: u.pos,
+        onLoad: () => { u.play.textContent = '…'; },
+        onStart: () => { u.play.textContent = '■'; u.play.classList.add('on'); u.tr.classList.add('playing'); },
+        onStop: () => {
+          u.play.textContent = '▶'; u.play.classList.remove('on'); u.tr.classList.remove('playing');
+          if (u.pos >= durOf(id) - 0.05) u.pos = 0;          // zu Ende gespielt: wieder von vorn
+          showTime(id);
+        },
+        onTick: (t) => { if (!u.drag) { u.pos = t; showTime(id, t); } },
+      });
+    }
+
     async function show(id) {
-      const r = await render(id), u = ui[id];
-      if (u.key !== r.key) {
-        if (u.audio.src) URL.revokeObjectURL(u.audio.src);
-        u.audio.src = URL.createObjectURL(r.blob); u.key = r.key;
-        u.audio.loop = r.mode === 'loop';
-      }
+      const key = keyOf(id);
+      busy.add(key); labelBtn(id);
+      let r;
+      try { r = await render(id); } finally { busy.delete(key); labelBtn(id); }
+      const u = ui[id];
+      u.r = r;
+      u.pos = Math.min(u.pos, r.seconds); showTime(id);
       u.meta.textContent = `${num(r.bpm, 0)} BPM · ${num(r.loopSec)} s × ${r.loops} = ${num(r.seconds)} s`;
       sizes[r.key] = r.blob.size;
-      if (r.key === fmt + ':' + mode + ':' + id) { showSize(id); updateCount(); }
+      if (r.key === keyOf(id)) { showSize(id); labelBtn(id); updateCount(); }
       return r;
     }
 
@@ -214,7 +287,7 @@
     const sort = { key: null, dir: 1 };
     const sizeOf = (id) => sizes[fmt + ':' + mode + ':' + id] ?? estimate(id, fmt).bytes;
     const SORT = {
-      theme: (a, b) => ui[a].de.localeCompare(ui[b].de, 'de'),
+      theme: (a, b) => L(ui[a].de, ui[a].en).localeCompare(L(ui[b].de, ui[b].en), toolLang),
       file: (a, b) => fileName(a).localeCompare(fileName(b), 'en'),
       size: (a, b) => sizeOf(a) - sizeOf(b),
       tempo: (a, b) => ui[a].info.bpm - ui[b].info.bpm || ui[a].info.loopSec - ui[b].info.loopSec,
@@ -237,8 +310,8 @@
       rows.appendChild(empty);
       document.querySelectorAll('th.sort').forEach((th) => {
         th.classList.toggle('on', th.dataset.sort === sort.key);
-        th.dataset.label = th.dataset.label || th.textContent;
-        th.textContent = th.dataset.label + (th.dataset.sort === sort.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
+        th.textContent = th.dataset[toolLang] + (th.dataset.sort === sort.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
+        th.title = L('Sortieren', 'Sort');
       });
       updateCount();
     }
@@ -248,8 +321,9 @@
       const total = vis.reduce((s, id) => s + sizeOf(id), 0);
       count.textContent = `${vis.length} / ${ALL.length} · ${exact ? '' : '≈ '}${num(total / MB, 1)} MB`;
       empty.hidden = vis.length > 0;
-      btnAll.textContent = `Alle herunterladen / Download all (${vis.length})`;
-      btnZip.textContent = `Als ZIP / As ZIP (${vis.length})`;
+      empty.firstChild.textContent = L('Keine Treffer', 'No matches');
+      btnAll.textContent = `${L('Alle herunterladen', 'Download all')} (${vis.length})`;
+      btnZip.textContent = `${L('Als ZIP', 'As ZIP')} (${vis.length})`;
       if (!job) btnAll.disabled = btnZip.disabled = !vis.length;
     }
     document.querySelectorAll('th.sort').forEach((th) => th.addEventListener('click', () => {
@@ -300,14 +374,14 @@
         }
         const secs = `${num((performance.now() - t0) / 1000, 0)} s`;
         if (job.cancel) {
-          status.textContent = `Abgebrochen / Cancelled – ${done}/${ids.length}` + (asZip ? ' · kein ZIP / no ZIP' : ' heruntergeladen / downloaded');
+          status.textContent = `${L('Abgebrochen', 'Cancelled')} – ${done}/${ids.length}` + (asZip ? ` · ${L('kein ZIP', 'no ZIP')}` : ` ${L('heruntergeladen', 'downloaded')}`);
         } else if (asZip) {
-          status.textContent = 'ZIP wird gepackt … / Packing ZIP …';
+          status.textContent = L('ZIP wird gepackt …', 'Packing ZIP …');
           const zname = `baalbarian-music-${f}${m === 'listen' ? '-listen' : ''}.zip`, blob = await zip(files);
           save(blob, zname);
-          status.textContent = `✓ ${zname} · ${files.length} Dateien / files · ${num(blob.size / MB, 1)} MB · ${secs}`;
+          status.textContent = `✓ ${zname} · ${files.length} ${L('Dateien', 'files')} · ${num(blob.size / MB, 1)} MB · ${secs}`;
         } else {
-          status.textContent = `✓ ${done} Dateien / files · ${secs}`;
+          status.textContent = `✓ ${done} ${L('Dateien', 'files')} · ${secs}`;
         }
       } catch (err) { clearInterval(tick); fail(status.textContent, err); }
       job = null;
@@ -320,7 +394,7 @@
     function setMode(m) {
       if (m !== 'loop' && m !== 'listen') return;
       mode = m; modeSel.value = m;
-      for (const id of ALL) showSize(id);
+      for (const id of ALL) { showSize(id); labelBtn(id); }
       applyView();
     }
     modeSel.addEventListener('change', () => setMode(modeSel.value));
@@ -329,17 +403,21 @@
     function setFormat(f) {
       if (!FORMATS[f]) return;
       fmt = f; sel.value = f;
-      for (const id of ALL) { ui[id].file.textContent = fileName(id); showSize(id); }
+      for (const id of ALL) { ui[id].file.textContent = fileName(id); showSize(id); labelBtn(id); }
       applyView();
     }
     sel.addEventListener('change', () => setFormat(sel.value));
     opusSupported().then((ok) => {
       if (ok) return;
       const o = sel.querySelector('option[value="ogg"]');
-      o.disabled = true; o.textContent += ' – nicht unterstützt / not supported';
+      o.disabled = true; o.dataset.de = 'OGG (Opus) – nicht unterstützt'; o.dataset.en = 'OGG (Opus) – not supported';
+      applyLang();
       setFormat('wav');
-      status.textContent = 'Kein Opus-Encoder (WebCodecs) in diesem Browser – Export als WAV. / No Opus encoder (WebCodecs) in this browser – exporting as WAV.';
+      status.textContent = L('Kein Opus-Encoder (WebCodecs) in diesem Browser – Export als WAV.', 'No Opus encoder (WebCodecs) in this browser – exporting as WAV.');
     });
+    initLang();
+    for (const id of ALL) labelRow(id);
+    onLang(() => { for (const id of ALL) labelRow(id); applyView(); });
     applyView();
 
     // für Skripte: MusicExport.format('wav'); MusicExport.mode('listen'); MusicExport.render('ruins') → { blob, samples, … }

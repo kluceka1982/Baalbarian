@@ -6,8 +6,178 @@
    Klassisches Skript ohne Module, damit es per file:// läuft; braucht vendor/lamejs.iife.js für MP3.
    ========================================================= */
 
+/* ---- Sprache der Werkzeuge (DE/EN): Umschalter oben rechts, gespeichert unter baalbarian.tools.lang;
+   ohne eigene Wahl Deutsch. Namen in den Tabellen stehen in beiden Sprachen (gewählte oben).
+   Statischer Text: <span class="de">…</span><span class="en">…</span> (per CSS ausgeblendet) oder
+   data-de/data-en (Text), data-de-ph/data-en-ph (Platzhalter), data-de-title/data-en-title (Tooltip).
+   Dynamischer Text: L('deutsch', 'english'); onLang(fn) läuft nach jedem Wechsel. ---- */
+const LANG_KEY = 'baalbarian.tools.lang';
+let toolLang = (() => {
+  const pick = (v) => (v === 'de' || v === 'en' ? v : null);
+  try { return pick(JSON.parse(localStorage.getItem(LANG_KEY))) || 'de'; }
+  catch (e) { return 'de'; }
+})();
+const L = (de, en) => (toolLang === 'de' ? de : en);
+const langHandlers = [];
+const onLang = (fn) => { langHandlers.push(fn); };
+function applyLang() {
+  document.documentElement.lang = toolLang;
+  for (const el of document.querySelectorAll('[data-de]')) el.textContent = el.dataset[toolLang];
+  for (const el of document.querySelectorAll('[data-de-ph]')) el.placeholder = el.dataset[toolLang + 'Ph'];
+  for (const el of document.querySelectorAll('[data-de-title]')) el.title = el.dataset[toolLang + 'Title'];
+  for (const b of document.querySelectorAll('.lang button')) b.classList.toggle('on', b.dataset.lang === toolLang);
+}
+function setToolLang(l) {
+  if (l !== 'de' && l !== 'en') return;
+  toolLang = l;
+  try { localStorage.setItem(LANG_KEY, JSON.stringify(l)); } catch (e) { /* ignorieren */ }
+  applyLang();
+  for (const fn of langHandlers) fn();
+}
+// Umschalter einsetzen (oben rechts) und den Seitentext auf die aktuelle Sprache stellen
+function initLang() {
+  const css = document.createElement('style');
+  // Seite so breit wie die Tabelle: Umschalter und Regler sitzen rechts bündig über der Tabelle, nicht am Fensterrand
+  css.textContent = 'body { position: relative; box-sizing: border-box; max-width: 1248px; }'
+    + 'html[lang="de"] .en, html[lang="en"] .de { display: none !important; }'
+    // Vorschau: Abspielknopf, Pegelanzeige, Lautstärkeregler, laufende Zeile
+    + 'button.play { padding: 4px 10px; min-width: 38px; } button.play.on { background: #c0623a; border-color: #e08a5a; color: #fff; }'
+    + 'tr.playing td { background: #2c2236; }'
+    + '.meter { display: inline-block; width: 60px; height: 6px; background: #2e2638; vertical-align: middle; margin-left: 6px; }'
+    + '.meter i { display: block; height: 100%; width: 0; background: #c0623a; }'
+    + '.vol { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #b8a890; }'
+    + '.vol input { width: 160px; accent-color: #c0623a; } .vol output { font-family: monospace; min-width: 44px; }'
+    // Smartphone: Zeilen als Karten, Spaltenköpfe als Sortierknöpfe, große Tippflächen
+    + '@media (max-width: 720px) {'
+    + ' body { padding: 14px 12px 40px; font-size: 15px; }'
+    + ' h1 { font-size: 19px; line-height: 1.3; }'
+    + ' .lang { position: static !important; width: max-content; margin: 0 0 8px auto; } .lang button { padding: 8px 14px !important; }'
+    + ' p { font-size: 13px; }'
+    + ' .bar { gap: 8px; margin: 12px 0 14px; }'
+    + ' .bar > select { flex: 1 1 100%; min-height: 42px; } .bar > button { flex: 1 1 40%; min-height: 42px; }'
+    + ' #status { flex-basis: 100%; } progress { flex: 1 1 100%; width: auto; }'
+    + ' input[type="search"] { width: 100%; min-height: 42px; font-size: 16px; }'
+    + ' .vol { margin-left: 0; flex-basis: 100%; } .vol input { flex: 1; width: auto; }'
+    + ' table, tbody { display: block; width: 100%; }'
+    + ' thead { display: block; } thead tr { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }'
+    + ' thead th { display: none; } thead th.sort { display: block !important; border: 1px solid #5a4e60; padding: 6px 10px; font-size: 13px; }'
+    + ' tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 2px; border-bottom: 1px solid #2e2638; }'
+    + ' tbody tr[hidden] { display: none; }'
+    + ' tbody td { display: block !important; border: 0; padding: 0; }'
+    + ' tbody td.name { flex-basis: 100%; }'
+    + ' tbody td:nth-last-child(2) { flex: 1 1 55%; display: flex !important; align-items: center; }'   // ▶ immer in neuer Zeile, Download daneben
+    + ' tbody td:last-child button { min-height: 42px; }'
+    + ' button.play { min-height: 42px; min-width: 48px; font-size: 16px; }'
+    + ' tr.empty td { flex-basis: 100%; }'
+    + '}'
+    + '.lang { position: absolute; top: 20px; right: 24px; display: flex; border: 1px solid #8a7a6a; }'
+    + '.lang button { border: 0; padding: 4px 12px; background: #221b2a; color: #9a8fa0; }'
+    + '.lang button.on { background: #5a4e60; color: #f2e4c8; }';
+  document.head.appendChild(css);
+  const box = document.createElement('div');
+  box.className = 'lang'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Sprache / Language');
+  for (const l of ['de', 'en']) {
+    const b = document.createElement('button');
+    b.textContent = l.toUpperCase(); b.dataset.lang = l;
+    b.addEventListener('click', () => setToolLang(l));
+    box.appendChild(b);
+  }
+  document.body.insertBefore(box, document.body.firstChild);   // Handy: eigene Zeile über der Überschrift
+  applyLang();
+}
+
+/* ---- Vorschau: Wiedergabe über WebAudio (kein <audio>-Element), daher ohne Medientasten, Kopfhörer-
+   Pause/Fortsetzen oder Media-Session des Systems. Lautstärke bis 400 % mit Begrenzer, Pegelanzeige.
+   Preview.bindVolume(input, output, storageKey, standard); Preview.toggle(id, getBuffer, opts):
+   getBuffer(ctx) → AudioBuffer; opts: loop, offset (Start in s), onLoad (rendert noch), onStart(dauer), onStop,
+   onLevel(0…1), onTick(position, dauer). Preview.seek(id, s) springt im laufenden Titel.
+   Zweiter Klick auf dieselbe id hält an; ein neuer Titel beendet den alten. ---- */
+const Preview = (() => {
+  let pv = null, cur = null, vol = null;
+  function chain() {
+    if (pv) return pv;
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const gain = ctx.createGain(), lim = ctx.createDynamicsCompressor(), an = ctx.createAnalyser();
+    lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1;
+    an.fftSize = 512;
+    gain.connect(lim); lim.connect(an); an.connect(ctx.destination);
+    pv = { ctx, gain, an };
+    applyVol();
+    return pv;
+  }
+  function applyVol() {
+    if (!vol) return;
+    vol.output.textContent = `${vol.input.value} %`;
+    try { localStorage.setItem(vol.key, JSON.stringify(+vol.input.value)); } catch (e) { /* ignorieren */ }
+    if (pv) pv.gain.gain.setTargetAtTime(vol.input.value / 100, pv.ctx.currentTime, 0.02);
+  }
+  function bindVolume(input, output, key, def) {
+    let v = def;
+    try { const s = JSON.parse(localStorage.getItem(key)); if (Number.isFinite(s)) v = s; } catch (e) { /* Standard */ }
+    vol = { input, output, key };
+    input.value = v;
+    input.addEventListener('input', applyVol);
+    applyVol();
+  }
+  function stop() {
+    if (!cur) return;
+    const me = cur;
+    cur = null;
+    if (me.src) { me.src.onended = null; try { me.src.stop(); } catch (e) { /* schon zu Ende */ } }
+    cancelAnimationFrame(me.raf);
+    if (me.opts.onStop) me.opts.onStop();
+  }
+  // Quelle (neu) starten – auch zum Springen: AudioBufferSourceNode lässt sich nur einmal starten
+  function startAt(me, offset) {
+    const { ctx, gain } = pv;
+    if (me.src) { me.src.onended = null; try { me.src.stop(); } catch (e) { /* schon zu Ende */ } }
+    const src = me.src = ctx.createBufferSource();
+    src.buffer = me.buf; src.loop = !!me.opts.loop; src.connect(gain);
+    src.onended = () => { if (cur === me) stop(); };
+    me.offset = Math.max(0, Math.min(offset, me.buf.duration - 0.01)); me.t0 = ctx.currentTime;
+    src.start(0, me.offset);
+  }
+  // Wiedergabeposition in s (Schleifen laufen im Kreis)
+  function pos(me) {
+    if (!me || !me.src) return 0;
+    const t = me.offset + (pv.ctx.currentTime - me.t0), d = me.buf.duration;
+    return me.opts.loop ? t % d : Math.min(t, d);
+  }
+  async function toggle(id, getBuffer, opts = {}) {
+    const again = cur && cur.id === id;
+    stop();
+    if (again) return;                                   // zweiter Klick: anhalten
+    const { ctx, an } = chain();
+    const me = cur = { id, src: null, buf: null, raf: 0, opts, offset: 0, t0: 0 };
+    if (opts.onLoad) opts.onLoad();
+    if (ctx.state === 'suspended') await ctx.resume();
+    let buf;
+    try { buf = await getBuffer(ctx); } catch (err) { if (cur === me) stop(); throw err; }
+    if (cur !== me) return;                              // inzwischen angehalten oder anderer Titel
+    me.buf = buf;
+    if (opts.onStart) opts.onStart(buf.duration);
+    const data = new Float32Array(an.fftSize);
+    const draw = () => {
+      if (opts.onLevel) {
+        an.getFloatTimeDomainData(data);
+        let p = 0;
+        for (const x of data) p = Math.max(p, Math.abs(x));
+        opts.onLevel(Math.min(1, p));
+      }
+      if (opts.onTick) opts.onTick(pos(me), buf.duration);
+      me.raf = requestAnimationFrame(draw);
+    };
+    startAt(me, opts.offset || 0);
+    draw();
+  }
+  // springen (nur im laufenden Titel)
+  function seek(id, t) { if (cur && cur.id === id && cur.buf) startAt(cur, t); }
+  const decode = (ctx, blob) => blob.arrayBuffer().then((b) => ctx.decodeAudioData(b));
+  return { bindVolume, toggle, stop, seek, decode, get playing() { return cur && cur.id; } };
+})();
+
 const MB = 1024 * 1024;
-const num = (n, d = 1) => n.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const num = (n, d = 1) => n.toLocaleString(toolLang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // 16-Bit-PCM-WAV, mono
 function wav(samples, sr) {
