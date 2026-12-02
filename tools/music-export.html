@@ -19,7 +19,7 @@
     .name b { display: block; }
     .name span { color: #9a8fa0; font-size: 12px; }
     audio { height: 32px; width: 260px; max-width: 100%; }
-    @media (max-width: 760px) { th:nth-child(3), td:nth-child(3) { display: none; } }
+    @media (max-width: 760px) { th:nth-child(4), td:nth-child(4) { display: none; } }
   </style>
 </head>
 <body>
@@ -54,7 +54,7 @@
     <span id="status"></span>
   </div>
   <table>
-    <thead><tr><th>Thema / Theme</th><th>Datei / File</th><th>Tempo · Schleife / Loop</th><th>Vorschau / Preview</th><th></th></tr></thead>
+    <thead><tr><th>Thema / Theme</th><th>Datei / File</th><th>Größe / Size</th><th>Tempo · Schleife / Loop</th><th>Vorschau / Preview</th><th></th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
 
@@ -288,11 +288,32 @@
       return new Blob(pages, { type: 'audio/ogg' });
     }
 
+    /* ---- Dateigröße: nach dem Rendern exakt, vorher geschätzt ----
+       Die Länge steht schon vorher fest (ganze Schleifen bis mindestens MIN_SEC, wie in Sfx.renderTrack).
+       WAV ist damit exakt, OGG/MP3 nur ungefähr (Bitrate × Dauer + Container/Vorlauf). */
+    const MIN_SEC = 45, MB = 1024 * 1024, sizes = {};
+    function estimate(id, f) {
+      const info = Sfx.trackInfo(id), sr = FORMATS[f].sr;
+      const n = Math.round(Math.max(1, Math.ceil(MIN_SEC / info.loopSec)) * info.loopSec * sr);
+      if (f === 'wav') return { bytes: 44 + n * 2, exact: true };
+      if (f === 'mp3') {
+        const frames = Math.ceil((n + 2 * MP3_WRAP + MP3_DELAY) / 1152) + 1;
+        return { bytes: (frames + 1) * 144000 * MP3_KBPS / sr, exact: false };
+      }
+      return { bytes: (n + 2 * WRAP) / sr * OPUS.bitrate / 8 * 1.01, exact: false };   // ~1 % Ogg-Seiten
+    }
+    function showSize(id) {
+      const key = fmt + ':' + mode + ':' + id;
+      const s = sizes[key] != null ? { bytes: sizes[key], exact: true } : estimate(id, fmt);
+      ui[id].size.textContent = `${s.exact ? '' : '≈ '}${num(s.bytes / MB, 2)} MB`;
+      ui[id].size.title = s.exact ? 'exakt / exact' : 'geschätzt / estimated';
+    }
+
     const cache = {};
     function render(id) {
       const f = fmt, m = mode, key = f + ':' + m + ':' + id, loop = m === 'loop';
       if (!cache[key]) {
-        cache[key] = Sfx.renderTrack(id, { sampleRate: FORMATS[f].sr }).then(async (r) => {
+        cache[key] = Sfx.renderTrack(id, { sampleRate: FORMATS[f].sr, minSec: MIN_SEC }).then(async (r) => {
           const s = loop ? r.samples : fade(r.samples, r.sampleRate);
           return {
             ...r, samples: s, key, fmt: f, mode: m,
@@ -319,7 +340,7 @@
     for (const id of Sfx.trackIds()) {
       const info = Sfx.trackInfo(id), [de, en] = NAMES[id] || [id, id];
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td class="name"><b>${de}</b><span>${en}</span></td><td class="meta">${fileName(id)}</td>`
+      tr.innerHTML = `<td class="name"><b>${de}</b><span>${en}</span></td><td class="meta">${fileName(id)}</td><td class="meta"></td>`
         + `<td class="meta">${num(info.bpm, 0)} BPM · ${num(info.loopSec)} s</td><td></td><td></td>`;
       const audio = document.createElement('audio'); audio.controls = true; audio.loop = true; audio.preload = 'none';
       const btn = document.createElement('button'); btn.textContent = 'Rendern / Render';
@@ -331,9 +352,10 @@
         } catch (err) { fail(fileName(id), err); }
         btn.disabled = false;
       });
-      tr.children[3].appendChild(audio); tr.children[4].appendChild(btn);
+      tr.children[4].appendChild(audio); tr.children[5].appendChild(btn);
       rows.appendChild(tr);
-      ui[id] = { audio, file: tr.children[1], meta: tr.children[2], key: null };
+      ui[id] = { audio, file: tr.children[1], size: tr.children[2], meta: tr.children[3], key: null };
+      showSize(id);
     }
 
     async function show(id) {
@@ -344,6 +366,8 @@
         u.audio.loop = r.mode === 'loop';
       }
       u.meta.textContent = `${num(r.bpm, 0)} BPM · ${num(r.loopSec)} s × ${r.loops} = ${num(r.seconds)} s`;
+      sizes[r.key] = r.blob.size;
+      if (r.key === fmt + ':' + mode + ':' + id) showSize(id);
       return r;
     }
 
@@ -367,6 +391,7 @@
     function setMode(m) {
       if (m !== 'loop' && m !== 'listen') return;
       mode = m; modeSel.value = m;
+      for (const id of Sfx.trackIds()) showSize(id);
     }
     modeSel.addEventListener('change', () => setMode(modeSel.value));
 
@@ -374,7 +399,7 @@
     function setFormat(f) {
       if (!FORMATS[f]) return;
       fmt = f; sel.value = f;
-      for (const id of Sfx.trackIds()) ui[id].file.textContent = fileName(id);
+      for (const id of Sfx.trackIds()) { ui[id].file.textContent = fileName(id); showSize(id); }
     }
     sel.addEventListener('change', () => setFormat(sel.value));
     opusSupported().then((ok) => {
