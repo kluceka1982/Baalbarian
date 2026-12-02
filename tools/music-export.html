@@ -26,10 +26,11 @@
   <h1>Baalbarian – Musik-Export</h1>
   <p>
     Rendert die Musikthemen des Spiels (<code>js/audio.js</code>) als OGG-Dateien (Opus, mono, 48 kHz, 96 kbit/s),
-    wahlweise als WAV: je Thema die volle Fassung (alle Schichten bzw. letzte Bossphase), nahtlos als Schleife
+    wahlweise als MP3 (mono, 44,1 kHz, 128 kbit/s, per lamejs) oder WAV: je Thema die volle Fassung (alle Schichten bzw. letzte Bossphase), nahtlos als Schleife
     abspielbar. Sie sind nur ein Export – das Spiel synthetisiert seine Musik weiterhin selbst. Ablage z. B. in
     <code>assets/music/</code>; Git ignoriert diesen Ordner.<br>
-    Renders the game's music themes as OGG files (Opus, mono, 48 kHz, 96 kbit/s), optionally as WAV: each theme in
+    Renders the game's music themes as OGG files (Opus, mono, 48 kHz, 96 kbit/s), optionally as MP3 (mono, 44.1 kHz,
+    128 kbit/s, via lamejs) or WAV: each theme in
     its full arrangement (all layers or the final boss phase), seamlessly loopable. They are an export only – the game
     still synthesizes its music itself. Store them e.g. in <code>assets/music/</code>; Git ignores that folder.
   </p>
@@ -42,6 +43,7 @@
   <div class="bar">
     <select id="fmt" aria-label="Format">
       <option value="ogg">OGG (Opus)</option>
+      <option value="mp3">MP3 (128 kbit/s)</option>
       <option value="wav">WAV (16 Bit, 44,1 kHz)</option>
     </select>
     <select id="mode" aria-label="Schnitt / Cut">
@@ -56,6 +58,7 @@
     <tbody id="rows"></tbody>
   </table>
 
+  <script src="vendor/lamejs.iife.js"></script><!-- MP3-Encoder (LGPL-3.0, siehe vendor/lamejs-LICENSE.txt) -->
   <script src="../js/config.js"></script>
   <script src="../js/audio.js"></script>
   <script>
@@ -91,7 +94,7 @@
       'credits.throne': ['Abspann: Der Thron', 'Credits: The Throne'],
       'credits.shatter': ['Abspann: Zerschlagen', 'Credits: Shattered'],
     };
-    const FORMATS = { ogg: { ext: '.ogg', sr: 48000 }, wav: { ext: '.wav', sr: 44100 } };
+    const FORMATS = { ogg: { ext: '.ogg', sr: 48000 }, mp3: { ext: '.mp3', sr: 44100 }, wav: { ext: '.wav', sr: 44100 } };
     let fmt = 'ogg', mode = 'loop';
     // Fassung „Zum Anhören“: weich ein- und ausblenden (Kosinus-Rampen), damit der Start aus der Stille nicht knackt
     const FADE_IN = 0.01, FADE_OUT = 3;
@@ -117,6 +120,68 @@
         v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
       }
       return new Blob([buf], { type: 'audio/wav' });
+    }
+
+    /* ---- MP3: Kodierung per lamejs (vendor/lamejs.iife.js), mono, 128 kbit/s ----
+       MP3 hat am Anfang ein Encoder-Delay und am Ende Füllrahmen. lamejs schreibt keinen
+       LAME-Info-Rahmen, darum setzt das Tool ihn selbst davor: Er nennt Vor- und Nachlauf,
+       und Player, die das auswerten (Chrome, Firefox, VLC, foobar2000 …), spielen lückenlos.
+       Wie bei OGG bekommt die Schleife Ende/Anfang als Vor-/Nachlauf (Delay-Feld max. 4095). */
+    const MP3_KBPS = 128, MP3_DELAY = 576, MP3_WRAP = 1152;
+    const MP3_BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];   // MPEG-1 Layer III
+    const MP3_SR = { 0: 44100, 1: 48000, 2: 32000 };
+    // CRC-16 (Polynom 0x8005, gespiegelt = 0xA001, Startwert 0) wie im LAME-Info-Rahmen
+    const CRC16 = new Uint16Array(256);
+    for (let i = 0; i < 256; i++) { let c = i; for (let j = 0; j < 8; j++) c = c & 1 ? (c >>> 1) ^ 0xa001 : c >>> 1; CRC16[i] = c; }
+    const crc16 = (b, crc = 0) => { for (let i = 0; i < b.length; i++) crc = (crc >>> 8) ^ CRC16[(crc ^ b[i]) & 255]; return crc; };
+
+    function mp3(loop, sr, wrap = true) {
+      const w = Math.min(MP3_WRAP, loop.length), src = new Float32Array(loop.length + 2 * w);
+      src.set(loop, w);
+      if (wrap) { src.set(loop.subarray(loop.length - w), 0); src.set(loop.subarray(0, w), w + loop.length); }
+      const pcm = new Int16Array(src.length);
+      for (let i = 0; i < src.length; i++) {
+        const s = Math.max(-1, Math.min(1, src[i]));
+        pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      const enc = new lamejs.Mp3Encoder(1, sr, MP3_KBPS), parts = [], BLOCK = 1152 * 16;
+      for (let i = 0; i < pcm.length; i += BLOCK) {
+        const out = enc.encodeBuffer(pcm.subarray(i, i + BLOCK));
+        if (out.length) parts.push(new Uint8Array(out));
+      }
+      const fl = enc.flush();
+      if (fl.length) parts.push(new Uint8Array(fl));
+      const audio = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
+      let o = 0;
+      for (const p of parts) { audio.set(p, o); o += p.length; }
+
+      // Rahmen zählen (MPEG-1 Layer III: Größe = 144 · Bitrate / Abtastrate + Padding)
+      let frames = 0;
+      for (let i = 0; i + 4 <= audio.length; frames++) {
+        if (audio[i] !== 0xff || (audio[i + 1] & 0xe0) !== 0xe0) throw new Error('MP3: Rahmen nicht gefunden');
+        i += Math.floor(144000 * MP3_BR[audio[i + 2] >> 4] / MP3_SR[(audio[i + 2] >> 2) & 3]) + ((audio[i + 2] >> 1) & 1);
+      }
+      const delay = MP3_DELAY + w, pad = frames * 1152 - delay - loop.length;
+      if (pad < 0 || pad > 4095 || delay > 4095) throw new Error(`MP3: Vor-/Nachlauf passt nicht (${delay}/${pad})`);
+
+      // LAME-Info-Rahmen: stiller Rahmen gleicher Bauart, statt Klangdaten der Info-Kopf
+      const size = Math.floor(144000 * MP3_KBPS / sr), tag = new Uint8Array(size), v = new DataView(tag.buffer);
+      tag.set(audio.subarray(0, 4), 0); tag[2] &= ~0x02;              // Kopf des ersten Rahmens, ohne Padding
+      let t = 4 + ((tag[3] >> 6) === 3 ? 17 : 32);                  // nach der Seiteninfo (mono 17, stereo 32 Byte)
+      tag.set([0x49, 0x6e, 0x66, 0x6f], t);                          // "Info" (CBR)
+      v.setUint32(t + 4, 0x0f);                                     // Rahmen, Bytes, TOC, Qualität vorhanden
+      v.setUint32(t + 8, frames); v.setUint32(t + 12, size + audio.length);
+      for (let i = 0; i < 100; i++) tag[t + 16 + i] = Math.floor(i * 256 / 100);   // TOC: bei CBR linear
+      v.setUint32(t + 116, 50);
+      t += 120;
+      tag.set(new TextEncoder().encode('LAME3.100'), t);
+      tag[t + 9] = 0x01;                                             // Revision 0, Methode CBR
+      tag[t + 20] = Math.min(255, MP3_KBPS);
+      tag[t + 21] = delay >> 4; tag[t + 22] = ((delay & 15) << 4) | (pad >> 8); tag[t + 23] = pad & 255;
+      v.setUint32(t + 28, size + audio.length);
+      v.setUint16(t + 32, crc16(audio));
+      v.setUint16(t + 34, crc16(tag.subarray(0, t + 34)));
+      return new Blob([tag, audio], { type: 'audio/mpeg' });
     }
 
     /* ---- OGG/Opus: Kodierung per WebCodecs (AudioEncoder), Ogg-Container von Hand ----
@@ -233,7 +298,7 @@
             ...r, samples: s, key, fmt: f, mode: m,
             blob: f === 'ogg'
               ? oggOpus(await encodeOpus(s, loop), s.length, (NAMES[id] || [id, id])[1])
-              : wav(s, r.sampleRate),
+              : f === 'mp3' ? mp3(s, r.sampleRate, loop) : wav(s, r.sampleRate),
           };
         });
         cache[key].catch(() => { delete cache[key]; });
