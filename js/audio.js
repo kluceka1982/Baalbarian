@@ -2,7 +2,7 @@
 
 /* =========================================================
    Sound: komplett per WebAudio synthetisiert (das Spiel lädt keine Dateien).
-   assets/music/*.wav sind nur ein Export der Themen (renderTrack, tools/music-export.html).
+   Musikdateien (OGG/WAV) gibt es nur als Export der Themen (renderTrack, tools/music-export.html).
    Wird schon beim Laden gestartet. Verbietet der Browser Ton ohne Eingabe,
    bittet der Startbildschirm (Zustand WAKE) um den ersten Klick/Tastendruck.
    Hinweis: "Sfx" statt "Audio", um window.Audio nicht zu überschreiben.

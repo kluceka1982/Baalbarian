@@ -9,3 +9,6 @@ desktop.ini
 
 # Logs
 *.log
+
+# Musik-Export (tools/music-export.html) – jederzeit neu erzeugbar, nicht einchecken
+assets/music/

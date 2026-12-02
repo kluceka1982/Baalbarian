@@ -636,14 +636,15 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 
 ## Soundtrack
 
-Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle um eine Schicht, Bosse legen je Phase eine Schicht nach und werden schneller. Zum Anhören außerhalb des Spiels liegt jedes Thema zusätzlich als WAV-Datei in `assets/music/` (16 Bit, mono, 44,1 kHz, je ca. 45–55 s):
+Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle um eine Schicht, Bosse legen je Phase eine Schicht nach und werden schneller. Zum Anhören außerhalb des Spiels lässt sich jedes Thema als Audiodatei exportieren:
 
-- **Reiche:** `ruins.wav`, `forest.wav`, `swamp.wav`, `cave.wav`, `graveyard.wav`, `blight.wav`, `shore.wav`, `field.wav`, `pass.wav`, `desert.wav`, `lair.wav`, `spire.wav`, `hell.wav` – in voller Besetzung (alle fünf Schichten).
-- **Bosse:** `boss-ruins.wav` … `boss-hell.wav`, dazu `boss-graveyard.wav`, `boss-blight.wav`, `boss-shore.wav`, `boss-field.wav`, `boss-pass.wav`, `boss-desert.wav`, `boss-lair.wav` und `boss-spire.wav` – in der letzten Phase.
-- **Abspann:** `credits-normal.wav`, `credits-throne.wav`, `credits-shatter.wav` – je Ende eine Fassung.
-- Jede Datei ist eine **nahtlose Schleife** (ganze Durchläufe des Themas) und auf −1 dBFS normalisiert.
-- **Nur ein Export:** Das Spiel liest diese Dateien nicht; sie zu ändern oder zu löschen ändert nichts am Spiel.
-- **Neu erzeugen:** `tools/music-export.html` im Browser öffnen; die Seite rendert alle Themen aus `js/audio.js`, spielt sie zur Vorschau ab und bietet sie zum Herunterladen an.
+- **Erzeugen:** `tools/music-export.html` im Browser öffnen; die Seite rendert alle Themen aus `js/audio.js`, spielt sie zur Vorschau ab und bietet sie einzeln oder alle zusammen zum Herunterladen an.
+- **Format:** standardmäßig **OGG (Opus, mono, 48 kHz, 96 kbit/s)**, je Thema etwa 0,5–0,7 MB; der Browser kodiert selbst (WebCodecs, z. B. Chrome, Edge, Firefox). Wahlweise **WAV** (16 Bit, mono, 44,1 kHz, etwa 4–5 MB je Thema); Browser ohne Opus-Encoder exportieren automatisch WAV.
+- **Reiche:** `ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `shore`, `field`, `pass`, `desert`, `lair`, `spire`, `hell` – in voller Besetzung (alle fünf Schichten).
+- **Bosse:** `boss-ruins` … `boss-hell` (alle 13) – in der letzten Phase.
+- **Abspann:** `credits-normal`, `credits-throne`, `credits-shatter` – je Ende eine Fassung.
+- Jede Datei ist eine **nahtlose Schleife** (ganze Durchläufe des Themas, ca. 45–55 s) und auf −1 dBFS normalisiert.
+- **Nur ein Export:** Das Spiel liest diese Dateien nicht. Sie gehören nicht ins Repository – der Ordner `assets/music/` steht in der `.gitignore` und eignet sich als Ablage.
 
 ## Versionsverlauf
 
@@ -1837,14 +1838,15 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 
 ### Soundtrack
 
-The game creates its music live with WebAudio – it gains a layer with every wave, and bosses add a layer and speed up with each phase. To listen outside the game, every theme is also available as a WAV file in `assets/music/` (16-bit, mono, 44.1 kHz, about 45–55 s each):
+The game creates its music live with WebAudio – it gains a layer with every wave, and bosses add a layer and speed up with each phase. To listen outside the game, every theme can be exported as an audio file:
 
-- **Realms:** `ruins.wav`, `forest.wav`, `swamp.wav`, `cave.wav`, `graveyard.wav`, `blight.wav`, `shore.wav`, `field.wav`, `pass.wav`, `desert.wav`, `lair.wav`, `spire.wav`, `hell.wav` – in their full arrangement (all five layers).
-- **Bosses:** `boss-ruins.wav` … `boss-hell.wav`, plus `boss-graveyard.wav`, `boss-blight.wav`, `boss-shore.wav`, `boss-field.wav`, `boss-pass.wav`, `boss-desert.wav`, `boss-lair.wav` and `boss-spire.wav` – in the final phase.
-- **Credits:** `credits-normal.wav`, `credits-throne.wav`, `credits-shatter.wav` – one version per ending.
-- Every file is a **seamless loop** (whole passes of the theme), normalized to −1 dBFS.
-- **Export only:** the game does not read these files; editing or deleting them changes nothing in the game.
-- **Regenerating:** open `tools/music-export.html` in your browser; it renders every theme from `js/audio.js`, plays it as a preview and offers it as a download.
+- **Creating:** open `tools/music-export.html` in your browser; it renders every theme from `js/audio.js`, plays it as a preview and offers it as a download, one by one or all at once.
+- **Format:** by default **OGG (Opus, mono, 48 kHz, 96 kbit/s)**, about 0.5–0.7 MB per theme; the browser does the encoding itself (WebCodecs, e.g. Chrome, Edge, Firefox). Optionally **WAV** (16-bit, mono, 44.1 kHz, about 4–5 MB per theme); browsers without an Opus encoder export WAV automatically.
+- **Realms:** `ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `shore`, `field`, `pass`, `desert`, `lair`, `spire`, `hell` – in their full arrangement (all five layers).
+- **Bosses:** `boss-ruins` … `boss-hell` (all 13) – in the final phase.
+- **Credits:** `credits-normal`, `credits-throne`, `credits-shatter` – one version per ending.
+- Every file is a **seamless loop** (whole passes of the theme, about 45–55 s), normalized to −1 dBFS.
+- **Export only:** the game does not read these files. They do not belong in the repository – the folder `assets/music/` is listed in `.gitignore` and makes a good place to keep them.
 
 ### Version history
 
