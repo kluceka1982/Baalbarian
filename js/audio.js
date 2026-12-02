@@ -2,7 +2,7 @@
 
 /* =========================================================
    Sound: komplett per WebAudio synthetisiert (das Spiel lädt keine Dateien).
-   Musikdateien (OGG/WAV) gibt es nur als Export der Themen (renderTrack, tools/music-export.html).
+   Audiodateien gibt es nur als Export: Musik (renderTrack, tools/music-export.html) und Effekte (renderSfx, tools/sfx-export.html).
    Wird schon beim Laden gestartet. Verbietet der Browser Ton ohne Eingabe,
    bittet der Startbildschirm (Zustand WAKE) um den ersten Klick/Tastendruck.
    Hinweis: "Sfx" statt "Audio", um window.Audio nicht zu überschreiben.
@@ -723,6 +723,39 @@ const Sfx = (() => {
       const k = peak > 0 ? Math.pow(10, -1 / 20) / peak : 1;   // Spitze auf −1 dBFS
       for (let i = 0; i < samples.length; i++) samples[i] *= k;
       return { id, samples, sampleRate: sr, loopSec, loops, seconds: bodySec, bpm: I.bpm, layer: I.layer };
+    });
+  }
+
+  /* ---------------- Export der Soundeffekte (tools/sfx-export.html) ----------------
+     play() ruft einen Effekt auf (z. B. () => Sfx.hit()); er wird wie die Themen per
+     OfflineAudioContext gerendert. Pegel wie im Spiel: Effekt-Bus × Grundpegel, Trommeln
+     (drum) auf dem Musik-Bus; Lautstärke-Einstellungen und Stummschaltung zählen nicht.
+     Stille am Ende wird abgeschnitten (bis auf 20 ms). */
+  let exporting = false;
+  function renderSfx(play, opt = {}) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) return Promise.reject(new Error('[sfx] OfflineAudioContext fehlt'));
+    const sr = opt.sampleRate || 44100, maxSec = opt.maxSec || 8;
+    const off = new OAC(1, Math.ceil(maxSec * sr), sr);
+    const keep = { ac, noiseBuf, sfxBus, musicBus };
+    try {
+      ac = off; exporting = true;
+      noiseBuf = makeNoise();
+      sfxBus = off.createGain(); sfxBus.gain.value = SFX_BASE * 0.7; sfxBus.connect(off.destination);
+      musicBus = off.createGain(); musicBus.gain.value = MUSIC_BASE * 0.7; musicBus.connect(off.destination);
+      play();
+    } finally {
+      ({ ac, noiseBuf, sfxBus, musicBus } = keep);
+      exporting = false;
+    }
+    return off.startRendering().then((buf) => {
+      const all = buf.getChannelData(0);
+      let peak = 0, end = 0;
+      for (let i = 0; i < all.length; i++) peak = Math.max(peak, Math.abs(all[i]));
+      const thr = Math.max(peak * 1e-4, 1e-6);                 // −80 dB unter der Spitze
+      for (let i = all.length - 1; i >= 0; i--) if (Math.abs(all[i]) > thr) { end = i + 1; break; }
+      const samples = all.slice(0, Math.min(all.length, end + Math.round(0.02 * sr)));
+      return { samples, sampleRate: sr, seconds: samples.length / sr, peak };
     });
   }
 
@@ -1540,7 +1573,7 @@ const Sfx = (() => {
     },
     // Studio-Intro: heller Glockenping mit Nachhall (nur bei freigeschaltetem Ton, sonst klänge er verspätet nach)
     ping() {
-      if (!ac || ac.state !== 'running') return;
+      if (!ac || (ac.state !== 'running' && !exporting)) return;
       noise({ ft: 'highpass', f: 6000, dur: 0.03, vol: 0.18 });
       tone({ type: 'triangle', f: 1568, dur: 0.06, vol: 0.12, a: 0.002 });
       tone({ f: 1568, dur: 1.4, vol: 0.2, a: 0.003 });
@@ -1600,5 +1633,6 @@ const Sfx = (() => {
       return I && { id, bpm: I.bpm, layer: I.layer, loopSec: I.loopSteps * I.sd, boss: !!(I.T && I.T.boss) };
     },
     renderTrack,
+    renderSfx,
   };
 })();

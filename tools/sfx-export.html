@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baalbarian – Soundeffekt-Export</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #15111b; color: #e8dcc8; font: 14px/1.5 system-ui, sans-serif; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    p { margin: 4px 0 12px; color: #b8a890; max-width: 900px; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0 24px; }
+    .bar.tight { margin: 0 0 12px; }
+    button, select { background: #3e3446; color: #f2e4c8; border: 1px solid #8a7a6a; padding: 6px 12px; font: inherit; cursor: pointer; }
+    button:hover, select:hover { background: #5a4e60; }
+    button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+    button.play { padding: 4px 10px; }
+    input[type="search"] { background: #221b2a; color: #f2e4c8; border: 1px solid #8a7a6a; padding: 6px 10px; font: inherit; width: 340px; max-width: 100%; }
+    input[type="search"]::placeholder { color: #7d7084; }
+    #count, #status, td.meta { font-family: monospace; font-size: 12px; color: #9a8fa0; }
+    progress { width: 220px; height: 14px; accent-color: #c0623a; }
+    table { border-collapse: collapse; width: 100%; max-width: 1200px; }
+    th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid #2e2638; vertical-align: middle; }
+    th { color: #9a8fa0; font-weight: normal; font-size: 12px; }
+    th.sort { cursor: pointer; user-select: none; }
+    th.sort:hover, th.sort.on { color: #f2e4c8; }
+    .name b { display: block; font-weight: 600; }
+    .name span { color: #9a8fa0; font-size: 12px; }
+    .name code { color: #7d7084; font-size: 11px; margin-left: 6px; }
+    td.group { color: #b8a890; font-size: 12px; }
+    tr.empty td { color: #9a8fa0; font-style: italic; }
+    @media (max-width: 860px) { th:nth-child(2), td:nth-child(2), th:nth-child(5), td:nth-child(5) { display: none; } }
+  </style>
+</head>
+<body>
+  <h1>Baalbarian – Soundeffekt-Export</h1>
+  <p>
+    Rendert die Soundeffekte des Spiels (<code>js/audio.js</code>) als Audiodateien – OGG (Opus, 96 kbit/s), MP3
+    (128 kbit/s, per lamejs) oder WAV, je mono. Effekte mit Varianten (Schreie je Barbar, Geschossarten, Stufen …)
+    stehen einzeln da. Viele Effekte sind leicht zufällig – jede Wiedergabe im Spiel klingt etwas anders; der Export
+    hält eine davon fest. Nur ein Export: Das Spiel erzeugt seine Effekte weiterhin selbst. Ablage z. B. in
+    <code>assets/sfx/</code>; Git ignoriert diesen Ordner.<br>
+    Renders the game's sound effects (<code>js/audio.js</code>) as audio files – OGG (Opus, 96 kbit/s), MP3
+    (128 kbit/s, via lamejs) or WAV, all mono. Effects with variants (cries per barbarian, missile kinds, stages …)
+    are listed one by one. Many effects are slightly random – every playback in the game sounds a little different;
+    the export captures one of them. Export only: the game still creates its effects itself. Store them e.g. in
+    <code>assets/sfx/</code>; Git ignores that folder.
+  </p>
+  <p>
+    <b>Pegel wie im Spiel:</b> die Effekte behalten ihre Lautstärke zueinander. <b>Normalisiert:</b> jeder Effekt mit
+    Spitze bei −1 dBFS – lauter, aber nicht mehr untereinander abgestimmt.<br>
+    <b>Level as in game:</b> effects keep their loudness relative to each other. <b>Normalized:</b> every effect peaks
+    at −1 dBFS – louder, but no longer balanced against each other.
+  </p>
+  <div class="bar">
+    <select id="fmt" aria-label="Format">
+      <option value="ogg">OGG (Opus)</option>
+      <option value="mp3">MP3 (128 kbit/s)</option>
+      <option value="wav">WAV (16 Bit, 44,1 kHz)</option>
+    </select>
+    <select id="level" aria-label="Pegel / Level">
+      <option value="game">Pegel wie im Spiel / Level as in game</option>
+      <option value="norm">Normalisiert (−1 dBFS) / Normalized (−1 dBFS)</option>
+    </select>
+    <button id="all">Alle herunterladen / Download all</button>
+    <button id="zip">Als ZIP / As ZIP</button>
+    <button id="cancel" hidden>Abbrechen / Cancel</button>
+    <progress id="prog" hidden></progress>
+    <span id="status"></span>
+  </div>
+  <div class="bar tight">
+    <input id="search" type="search" placeholder="Suchen: Effekt, Gruppe, Datei … / Search: effect, group, file …" aria-label="Suche / Search">
+    <span id="count"></span>
+  </div>
+  <table>
+    <thead><tr>
+      <th class="sort" data-sort="name" title="Sortieren / Sort">Effekt / Effect</th>
+      <th class="sort" data-sort="group" title="Sortieren / Sort">Gruppe / Group</th>
+      <th class="sort" data-sort="file" title="Sortieren / Sort">Datei / File</th>
+      <th class="sort" data-sort="size" title="Sortieren / Sort">Größe / Size</th>
+      <th class="sort" data-sort="len" title="Sortieren / Sort">Länge / Length</th>
+      <th>Vorschau / Preview</th><th></th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <script src="vendor/lamejs.iife.js"></script><!-- MP3-Encoder (LGPL-3.0, siehe vendor/lamejs-LICENSE.txt) -->
+  <script src="../js/config.js"></script>
+  <script src="../js/audio.js"></script>
+  <script src="export-common.js"></script>
+  <script>
+    'use strict';
+    const GROUPS = {
+      combat: ['Kampf', 'Combat'],
+      heroes: ['Barbaren-Fähigkeiten', 'Barbarian skills'],
+      voice: ['Kampfschreie', 'War cries'],
+      foes: ['Gegner', 'Foes'],
+      realms: ['Reiche & Arena', 'Realms & arena'],
+      bosses: ['Bosse', 'Bosses'],
+      events: ['Ereignisse & Stufen', 'Events & tiers'],
+      ui: ['Oberfläche & Beute', 'Interface & loot'],
+      other: ['Sonstige', 'Other'],
+    };
+    const HERO_NAMES = { sword: 'Korvan', axe: 'Grakhul', staff: 'Vesh’kar', claw: 'Rhazka' };
+    const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
+    // [Methode, Argumente, Dateizusatz, deutsch, englisch, Gruppe]
+    const DEFS = [
+      ['swing', [], '', 'Schwerthieb', 'Sword swing', 'combat'],
+      ['hit', [], '', 'Treffer', 'Hit', 'combat'],
+      ['kickWhoosh', [], '', 'Tritt (Sausen)', 'Kick whoosh', 'combat'],
+      ['kickHit', [], '', 'Tritt trifft', 'Kick impact', 'combat'],
+      ['dodge', [], '', 'Ausweichrolle', 'Dodge roll', 'combat'],
+      ['clang', [], '', 'Klingenklirren', 'Blade clang', 'combat'],
+      ['block', [], '', 'Block', 'Block', 'combat'],
+      ['perfectBlock', [], '', 'Perfekter Block', 'Perfect block', 'combat'],
+      ['shieldBreak', [], '', 'Deckung zertreten', 'Guard broken', 'combat'],
+      ['jump', [], '', 'Sprung', 'Jump', 'combat'],
+      ['land', [], '', 'Landung', 'Landing', 'combat'],
+      ['playerHurt', [], '', 'Barbar getroffen', 'Barbarian hurt', 'combat'],
+      ['enemyDie', [false], '', 'Gegner fällt', 'Foe falls', 'combat'],
+      ['enemyDie', [true], 'big', 'Schwerer Gegner fällt', 'Heavy foe falls', 'combat'],
+      ['enemyWindup', [false], '', 'Gegner holt aus', 'Foe winds up', 'combat'],
+      ['enemyWindup', [true], 'unblockable', 'Gegner holt aus (unblockbar)', 'Foe winds up (unblockable)', 'combat'],
+      ['kickBack', [], '', 'Geschoss zurückgetreten', 'Missile kicked back', 'combat'],
+      ['whirl', [], '', 'Wirbel', 'Whirlwind', 'combat'],
+      ['smashDive', [], '', 'Erdspalter: Sturz', 'Earthsplitter: dive', 'combat'],
+      ['smash', [], '', 'Erdspalter: Aufprall', 'Earthsplitter: impact', 'combat'],
+      ['smashReady', [], '', 'Erdspalter bereit', 'Earthsplitter ready', 'combat'],
+      ['energyFull', [], '', 'Wut voll', 'Rage full', 'combat'],
+      ['burn', [], '', 'Brand am Barbaren', 'Burning', 'combat'],
+      ['poison', [], '', 'Gift am Barbaren', 'Poisoned', 'combat'],
+
+      ['riposte', [], '', 'Korvan: Riposte', 'Korvan: riposte', 'heroes'],
+      ['lunge', [], '', 'Korvan: Ausfallstich', 'Korvan: lunge', 'heroes'],
+      ['axeSwing', [], '', 'Grakhul: Axthieb', 'Grakhul: axe swing', 'heroes'],
+      ['axeHit', [], '', 'Grakhul: Axttreffer', 'Grakhul: axe hit', 'heroes'],
+      ['shieldSplit', [], '', 'Grakhul: Schild birst', 'Grakhul: shield split', 'heroes'],
+      ['rift', [], '', 'Grakhul: Erdriss', 'Grakhul: earthrift', 'heroes'],
+      ['staffSwing', [], '', 'Vesh’kar: Stabhieb', 'Vesh’kar: staff swing', 'heroes'],
+      ['staffHit', [], '', 'Vesh’kar: Stabtreffer', 'Vesh’kar: staff hit', 'heroes'],
+      ...range(1, HEX.max - 1).map((n) => ['hexMark', [n], String(n), `Vesh’kar: Fluchmal ${n}`, `Vesh’kar: hex mark ${n}`, 'heroes']),
+      ['hexBurst', [], '', 'Vesh’kar: Fluchbruch', 'Vesh’kar: hex burst', 'heroes'],
+      ['vortex', [], '', 'Vesh’kar: Seelensog', 'Vesh’kar: soul vortex', 'heroes'],
+      ['vortexHit', [], '', 'Vesh’kar: Seelensog trifft', 'Vesh’kar: soul vortex hit', 'heroes'],
+      ['ward', [], '', 'Vesh’kar: Blutbann', 'Vesh’kar: blood ward', 'heroes'],
+      ['clawSwing', [0], '1', 'Rhazka: Krallenhieb 1', 'Rhazka: claw swipe 1', 'heroes'],
+      ['clawSwing', [1], '2', 'Rhazka: Krallenhieb 2', 'Rhazka: claw swipe 2', 'heroes'],
+      ['clawHit', [0], '1', 'Rhazka: Krallentreffer 1', 'Rhazka: claw hit 1', 'heroes'],
+      ['clawHit', [1], '2', 'Rhazka: Krallentreffer 2', 'Rhazka: claw hit 2', 'heroes'],
+      ['drill', [], '', 'Rhazka: Reißwirbel', 'Rhazka: rending spiral', 'heroes'],
+      ['diveScreech', [], '', 'Rhazka: Raubvogelsturz', 'Rhazka: raptor dive', 'heroes'],
+      ['impale', [], '', 'Rhazka: Aufspießen', 'Rhazka: impale', 'heroes'],
+      ...range(1, Math.round(RAGE.max / RAGE.step)).map((n) => ['rage', [n], String(n), `Rhazka: Raserei, Stufe ${n}`, `Rhazka: frenzy, stage ${n}`, 'heroes']),
+
+      ...Object.keys(HERO_NAMES).filter((h) => HEROES[h]).flatMap((h) => {
+        const k = HEROES[h].voice, n = HERO_NAMES[h], s = n.toLowerCase().replace(/[^a-z]/g, '');
+        return [
+          ['shoutWhirl', [k], s, `Wirbelschrei – ${n}`, `Whirlwind cry – ${n}`, 'voice'],
+          ['shoutSmash', [k], s, `Erdspalter-Schrei – ${n}`, `Earthsplitter cry – ${n}`, 'voice'],
+          ['smashGrunt', [k], s, `Aufprall-Ächzen – ${n}`, `Impact grunt – ${n}`, 'voice'],
+        ];
+      }),
+
+      ['shoot', ['arrow'], 'arrow', 'Geschoss: Pfeil', 'Missile: arrow', 'foes'],
+      ['shoot', ['venom'], 'venom', 'Geschoss: Spinnengift', 'Missile: spider venom', 'foes'],
+      ['shoot', ['poison'], 'poison', 'Geschoss: Giftkugel', 'Missile: poison orb', 'foes'],
+      ['shoot', ['soul'], 'soul', 'Geschoss: Seelenlicht', 'Missile: soul light', 'foes'],
+      ['shoot', ['wail'], 'wail', 'Geschoss: Klageschrei', 'Missile: wail', 'foes'],
+      ['shoot', ['vial'], 'vial', 'Geschoss: Pestphiole', 'Missile: plague vial', 'foes'],
+      ['shoot', ['spear'], 'spear', 'Geschoss: Wurfspeer', 'Missile: javelin', 'foes'],
+      ['shoot', ['fire'], 'fire', 'Geschoss: Feuerball', 'Missile: fireball', 'foes'],
+      ['howl', [], '', 'Werwolf heult', 'Werewolf howls', 'foes'],
+      ['stomp', [], '', 'Moderhüne stampft', 'Stomp', 'foes'],
+      ['burrow', [], '', 'Moorleiche versinkt', 'Bog corpse sinks', 'foes'],
+      ['emerge', [], '', 'Moorleiche bricht hervor', 'Bog corpse emerges', 'foes'],
+      ['regen', [], '', 'Moortroll heilt', 'Mire troll regenerates', 'foes'],
+      ['sweep', [], '', 'Schwanzfeger', 'Tail sweep', 'foes'],
+      ['thorn', [], '', 'Stachelhaut sticht zurück', 'Thornhide strikes back', 'foes'],
+      ['chain', [], '', 'Kette klirrt', 'Chain rattles', 'foes'],
+      ['grab', [], '', 'Würgegriff', 'Stranglehold', 'foes'],
+      ['throwHatch', [], '', 'Lukendeckel fliegt', 'Hatch thrown', 'foes'],
+      ['volley', [], '', 'Pfeilregen', 'Arrow volley', 'foes'],
+      ['hooves', [], '', 'Hufgetrappel', 'Hoofbeats', 'foes'],
+      ['frost', [], '', 'Frost-Stapel', 'Frost stack', 'foes'],
+      ['freeze', [], '', 'Eingefroren', 'Frozen', 'foes'],
+      ['iceBreak', [], '', 'Eis zerspringt', 'Ice shatters', 'foes'],
+      ['snowRoll', [], '', 'Schneeball rollt', 'Snowball rolls', 'foes'],
+      ['snowBurst', [], '', 'Schneeball zerschellt', 'Snowball bursts', 'foes'],
+      ['wings', [], '', 'Harpyie: Flügelschlag', 'Harpy: wingbeat', 'foes'],
+      ['screech', [], '', 'Harpyie: Kreischen', 'Harpy: screech', 'foes'],
+      ['glint', [], '', 'Sonnenlegionär: Funkeln', 'Sun legionary: glint', 'foes'],
+      ['glare', [], '', 'Sonnenlegionär: Blendung', 'Sun legionary: glare', 'foes'],
+      ['dustDevil', [], '', 'Staubteufel', 'Dust devil', 'foes'],
+      ['burrowSand', [], '', 'Sandkriecher gräbt sich ein', 'Sand crawler burrows', 'foes'],
+      ['sandBurst', [], '', 'Sand bricht auf', 'Sand bursts', 'foes'],
+      ['bones', [], '', 'Knochen klappern', 'Bones rattle', 'foes'],
+      ['bonesKick', [], '', 'Knochen fliegen', 'Bones scatter', 'foes'],
+      ['goldSteal', [], '', 'Drakling stiehlt Gold', 'Drakeling steals gold', 'foes'],
+      ['coinMunch', [], '', 'Hortgolem frisst Münzen', 'Hoard golem munches coins', 'foes'],
+      ['scaleBless', [], '', 'Schuppensegen', 'Scale blessing', 'foes'],
+      ['dragonCall', [], '', 'Drachenruf', 'Dragon call', 'foes'],
+      ['blink', [], '', 'Blinzeln (Teleport)', 'Blink (teleport)', 'foes'],
+      ...range(1, 3).map((n) => ['runeCharge', [n], String(n), `Rune lädt ${n}`, `Rune charges ${n}`, 'foes']),
+      ['runeBurst', [], '', 'Rune entlädt', 'Rune bursts', 'foes'],
+      ['runeDefuse', [], '', 'Rune entschärft', 'Rune defused', 'foes'],
+      ['gravWell', [], '', 'Schwerkraftkugel', 'Gravity well', 'foes'],
+      ['implode', [], '', 'Implosion', 'Implosion', 'foes'],
+      ['evade', [], '', 'Schwarzgoblin springt davon', 'Black goblin leaps away', 'foes'],
+      ['bash', [], '', 'Schildstoß', 'Shield bash', 'foes'],
+      ['fuse', [], '', 'Lunte zischt', 'Fuse hisses', 'foes'],
+      ['boom', [], '', 'Explosion', 'Explosion', 'foes'],
+      ['roar', [], '', 'Kriegsschrei des Kriegsherrn', 'Warlord’s war cry', 'foes'],
+      ['charge', [], '', 'Ansturm', 'Charge', 'foes'],
+      ['pillar', [], '', 'Feuersäule', 'Fire pillar', 'foes'],
+
+      ['toll', [], '', 'Totenglocke', 'Death knell', 'realms'],
+      ['propCreak', [], '', 'Säule ächzt', 'Column creaks', 'realms'],
+      ['propCrash', [], '', 'Säule kracht', 'Column crashes', 'realms'],
+      ['kegRoll', [], '', 'Fass rollt', 'Keg rolls', 'realms'],
+      ['squelch', [], '', 'Treibsand schmatzt', 'Quicksand squelches', 'realms'],
+      ['catapult', [], '', 'Katapult', 'Catapult', 'realms'],
+      ['splash', [], '', 'Wasser spritzt', 'Splash', 'realms'],
+      ['surf', [], '', 'Brecher rollt heran', 'Breaker rolls in', 'realms'],
+      ['cannon', [], '', 'Kanone', 'Cannon', 'realms'],
+      ['avalanche', [], '', 'Lawine', 'Avalanche', 'realms'],
+      ['windHowl', [], '', 'Wind heult', 'Howling wind', 'realms'],
+      ['eggCrack', [], '', 'Drachenei bricht auf', 'Dragon egg cracks', 'realms'],
+      ['timeBan', [], '', 'Zeitbann', 'Time ban', 'realms'],
+      ['timeRift', [], '', 'Zeitriss', 'Time rift', 'realms'],
+      ['mirrorChime', [], '', 'Runenspiegel klingt', 'Rune mirror chimes', 'realms'],
+      ['glassBreak', [], '', 'Glas zerspringt', 'Glass shatters', 'realms'],
+      ['incident', [false], '', 'Zwischenfall', 'Incident', 'realms'],
+      ['incident', [true], 'danger', 'Zwischenfall (Gefahr)', 'Incident (danger)', 'realms'],
+
+      ['bossRoar', [], '', 'Bossauftritt', 'Boss entrance', 'bosses'],
+      ['bossPhase', [], '', 'Phasenwechsel', 'Phase change', 'bosses'],
+      ['bossDie', [], '', 'Bosstod', 'Boss death', 'bosses'],
+      ['shriek', [], '', 'Kreischen des Ausgezehrten', 'Shriek of the Withered', 'bosses'],
+      ['frostBreath', [], '', 'Frostatem', 'Frost breath', 'bosses'],
+      ['wyrmInhale', [], '', 'Drache holt Luft', 'Dragon draws breath', 'bosses'],
+      ['wyrmBreath', [], '', 'Drachenatem', 'Dragon’s breath', 'bosses'],
+      ['wyrmRoar', [], '', 'Drachenbrüllen', 'Dragon roar', 'bosses'],
+      ['wyrmWings', [], '', 'Drachenschwingen', 'Dragon wings', 'bosses'],
+      ['wyrmLand', [], '', 'Drache landet', 'Dragon lands', 'bosses'],
+      ['arcaneCast', [], '', 'Arkankugel', 'Arcane orb', 'bosses'],
+      ...range(1, 6).map((n) => ['rally', [n], String(n), `Ballwechsel ${n}`, `Rally ${n}`, 'bosses']),
+      ['barrierUp', [], '', 'Barriere schließt sich', 'Barrier closes', 'bosses'],
+
+      ['waveStart', [], '', 'Wellenbeginn', 'Wave begins', 'events'],
+      ['waveClear', [], '', 'Welle überstanden', 'Wave cleared', 'events'],
+      ['gate', [], '', 'Tor zum nächsten Abschnitt', 'Gate to the next region', 'events'],
+      ['omen', [], '', 'Omen', 'Omen', 'events'],
+      ['surge', [], '', 'Sturmflut: Kriegshorn', 'Onslaught: war horn', 'events'],
+      ['pincer', [], '', 'Zangenschlag', 'Pincer strike', 'events'],
+      ['rumble', [], '', 'Erdbeben: Grollen', 'Quake: rumble', 'events'],
+      ['quake', [], '', 'Erdbeben: Stoß', 'Quake: shock', 'events'],
+      ['ashCrackle', [], '', 'Aschehäufchen knistert', 'Ash heap crackles', 'events'],
+      ['ashRise', [], '', 'Aschegänger steigt auf', 'Ash walker rises', 'events'],
+      ['ashOut', [], '', 'Aschehäufchen gelöscht', 'Ash heap doused', 'events'],
+      ['bolt', [], '', 'Blitzeinschlag', 'Lightning strike', 'events'],
+      ['thunder', [], '', 'Donnergrollen', 'Thunder', 'events'],
+      ['heartbeat', [false], '', 'Herzschlag', 'Heartbeat', 'events'],
+      ['heartbeat', [true], 'strong', 'Herzschlag (stark)', 'Heartbeat (strong)', 'events'],
+      ['pulse', [], '', 'Pulshieb', 'Pulse strike', 'events'],
+      ['shadow', [], '', 'Schattenbarbar erscheint', 'Shadow Barbarian appears', 'events'],
+      ['shadowFall', [], '', 'Schattenbarbar fällt', 'Shadow Barbarian falls', 'events'],
+      ['curse', [], '', 'Verdorbene Gabe', 'Tainted boon', 'events'],
+      ['gameOver', [], '', 'Niederlage', 'Defeat', 'events'],
+
+      ['select', [], '', 'Auswahl', 'Select', 'ui'],
+      ['denied', [], '', 'Verweigert', 'Denied', 'ui'],
+      ['boon', [], '', 'Blutsegen', 'Blood boon', 'ui'],
+      ['coin', [false], '', 'Münze', 'Coin', 'ui'],
+      ['coin', [true], 'big', 'Große Münze', 'Large coin', 'ui'],
+      ['buy', [], '', 'Kauf beim Händler', 'Purchase', 'ui'],
+      ['potion', [], '', 'Heiltrank', 'Healing potion', 'ui'],
+      ['merchant', [], '', 'Händler-Glöckchen', 'Merchant’s bell', 'ui'],
+      ['dice', [], '', 'Knochenwürfel', 'Bone dice', 'ui'],
+      ['rankUp', [false], '', 'Meisterschaft: Aufstieg', 'Mastery: rank up', 'ui'],
+      ['rankUp', [true], 'big', 'Meisterschaft: großer Aufstieg', 'Mastery: big rank up', 'ui'],
+      ['marked', [], '', 'Meisterschaft: Gezeichnet', 'Mastery: Marked', 'ui'],
+      ['ignite', [], '', 'Glut flammt auf (Startbildschirm)', 'Embers flare up (start screen)', 'ui'],
+      ['ping', [], '', 'Studio-Intro', 'Studio intro', 'ui'],
+    ];
+
+    // Methoden von Sfx, die keine Effekte sind
+    const NOT_SFX = new Set(['init', 'running', 'available', 'toggleMute', 'setMusicVol', 'setSfxVol', 'update',
+      'creditsTheme', 'trackIds', 'trackInfo', 'renderTrack', 'renderSfx']);
+    const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+    const ITEMS = DEFS.filter(([m]) => {
+      if (typeof Sfx[m] === 'function') return true;
+      console.warn('[sfx-export] Effekt fehlt in js/audio.js:', m);
+      return false;
+    }).map(([method, args, suffix, de, en, group]) => ({ id: kebab(method) + (suffix ? '-' + suffix : ''), method, args, de, en, group }));
+    // neue Effekte, die hier noch nicht beschrieben sind, trotzdem anbieten
+    const known = new Set(DEFS.map((d) => d[0]));
+    for (const m of Object.keys(Sfx)) {
+      if (NOT_SFX.has(m) || known.has(m) || typeof Sfx[m] !== 'function') continue;
+      console.warn('[sfx-export] Effekt ohne Beschreibung (bitte in DEFS ergänzen):', m);
+      ITEMS.push({ id: kebab(m), method: m, args: [], de: m, en: m, group: 'other' });
+    }
+    const BY_ID = Object.fromEntries(ITEMS.map((it) => [it.id, it]));
+
+    /* ---- Rendern: erst roh (für Länge und Vorschau), beim Herunterladen kodiert ---- */
+    const FORMATS = { ogg: { ext: '.ogg', sr: 48000 }, mp3: { ext: '.mp3', sr: 44100 }, wav: { ext: '.wav', sr: 44100 } };
+    let fmt = 'ogg', level = 'game';
+    const fileName = (id, f = fmt) => id + FORMATS[f].ext;
+    const raws = {}, cache = {}, sizes = {};
+    function raw(id, sr = FORMATS[fmt].sr) {
+      const key = sr + ':' + id, it = BY_ID[id];
+      if (!raws[key]) {
+        raws[key] = Sfx.renderSfx(() => Sfx[it.method](...it.args), { sampleRate: sr });
+        raws[key].then((r) => { raws[key].value = r; }, () => { delete raws[key]; });
+      }
+      return raws[key];
+    }
+    const rawNow = (id) => { const p = raws[FORMATS[fmt].sr + ':' + id]; return p && p.value; };
+    function render(id) {
+      const f = fmt, l = level, key = f + ':' + l + ':' + id;
+      if (!cache[key]) {
+        cache[key] = raw(id, FORMATS[f].sr).then(async (r) => {
+          let s = r.samples;
+          if (l === 'norm' && r.peak > 0) { const k = Math.pow(10, -1 / 20) / r.peak; s = s.map((x) => x * k); }
+          const blob = f === 'ogg' ? oggOpus(await encodeOpus(s, false), s.length, BY_ID[id].en)
+            : f === 'mp3' ? mp3(s, r.sampleRate, false) : wav(s, r.sampleRate);
+          return { ...r, samples: s, key, fmt: f, level: l, blob };
+        });
+        cache[key].catch(() => { delete cache[key]; });
+      }
+      return cache[key];
+    }
+
+    // Größe: WAV exakt aus der Länge, OGG/MP3 geschätzt (Bitrate × Dauer + Kopf/Vorlauf); vor dem Rendern unbekannt
+    function estimate(id, f) {
+      const r = rawNow(id);
+      if (!r) return null;
+      const n = r.samples.length, sr = FORMATS[f].sr;
+      if (f === 'wav') return { bytes: 44 + n * 2, exact: true };
+      if (f === 'mp3') return { bytes: (Math.ceil((n + 2 * MP3_WRAP + MP3_DELAY) / 1152) + 2) * 144000 * MP3_KBPS / sr, exact: false };
+      return { bytes: (n + 2 * WRAP) / sr * OPUS.bitrate / 8 * 1.01 + 120, exact: false };
+    }
+    const sizeInfo = (id) => sizes[fmt + ':' + level + ':' + id] != null ? { bytes: sizes[fmt + ':' + level + ':' + id], exact: true } : estimate(id, fmt);
+    const kb = (b) => b < MB ? `${num(b / 1024, 0)} KB` : `${num(b / MB, 2)} MB`;
+    function showRow(id) {
+      const u = ui[id], s = sizeInfo(id), r = rawNow(id);
+      u.file.textContent = fileName(id);
+      u.size.textContent = s ? `${s.exact ? '' : '≈ '}${kb(s.bytes)}` : '…';
+      u.size.title = s ? (s.exact ? 'exakt / exact' : 'geschätzt / estimated') : '';
+      u.len.textContent = r ? `${num(r.seconds, 2)} s` : '…';
+    }
+
+    const fail = (name, err) => { status.textContent = `✗ ${name}: ${err && err.message || err}`; console.error(err); };
+    const rows = document.getElementById('rows'), status = document.getElementById('status');
+    const sel = document.getElementById('fmt'), levelSel = document.getElementById('level');
+    const btnAll = document.getElementById('all'), btnZip = document.getElementById('zip'), btnCancel = document.getElementById('cancel');
+    const prog = document.getElementById('prog'), search = document.getElementById('search'), count = document.getElementById('count');
+    const ui = {};
+    let player = null;   // laufende Vorschau
+    ITEMS.forEach((it, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="name"><b></b><span></span><code></code></td><td class="group"></td><td class="meta"></td>`
+        + `<td class="meta"></td><td class="meta"></td><td></td><td></td>`;
+      tr.querySelector('b').textContent = it.de;
+      tr.querySelector('span').textContent = it.en;
+      tr.querySelector('code').textContent = `${it.method}(${it.args.map((a) => JSON.stringify(a)).join(', ')})`;
+      tr.children[1].textContent = GROUPS[it.group][0];
+      tr.children[1].title = GROUPS[it.group][1];
+      const play = document.createElement('button'); play.className = 'play'; play.textContent = '▶'; play.title = 'Anhören / Listen';
+      play.addEventListener('click', async () => {
+        try {
+          const r = await show(it.id);
+          if (player) player.pause();
+          player = new Audio(URL.createObjectURL(r.blob)); player.play();
+        } catch (err) { fail(fileName(it.id), err); }
+      });
+      const btn = document.createElement('button'); btn.textContent = 'Herunterladen / Download';
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try { const r = await show(it.id); save(r.blob, fileName(it.id, r.fmt)); } catch (err) { fail(fileName(it.id), err); }
+        btn.disabled = false;
+      });
+      tr.children[5].appendChild(play); tr.children[6].appendChild(btn);
+      rows.appendChild(tr);
+      ui[it.id] = { tr, file: tr.children[2], size: tr.children[3], len: tr.children[4], order: i, it };
+    });
+    const empty = document.createElement('tr');
+    empty.className = 'empty'; empty.hidden = true;
+    empty.innerHTML = '<td colspan="7">Keine Treffer / No matches</td>';
+    rows.appendChild(empty);
+
+    async function show(id) {
+      const r = await render(id);
+      sizes[r.key] = r.blob.size;
+      if (r.key === fmt + ':' + level + ':' + id) { showRow(id); updateCount(); }
+      return r;
+    }
+
+    // Längen im Hintergrund ermitteln (rohes Rendern ist schnell); bei Formatwechsel mit neuer Abtastrate erneut
+    let scanGen = 0;
+    async function scan() {
+      const gen = ++scanGen, sr = FORMATS[fmt].sr;
+      for (const it of ITEMS) {
+        if (gen !== scanGen) return;
+        try { await raw(it.id, sr); } catch (err) { console.error(err); }
+        if (gen === scanGen) showRow(it.id);
+      }
+      if (gen === scanGen) { if (sort.key === 'size' || sort.key === 'len') applyView(); else updateCount(); }
+    }
+
+    /* ---- Sortieren (Spaltenkopf: aufsteigend → absteigend → Ausgangsreihenfolge) und Suche ---- */
+    const sort = { key: null, dir: 1 };
+    const unknownLast = (a, b) => (a == null) - (b == null);
+    const SORT = {
+      name: (a, b) => ui[a].it.de.localeCompare(ui[b].it.de, 'de'),
+      group: (a, b) => Object.keys(GROUPS).indexOf(ui[a].it.group) - Object.keys(GROUPS).indexOf(ui[b].it.group),
+      file: (a, b) => fileName(a).localeCompare(fileName(b), 'en'),
+      size: (a, b) => { const x = sizeInfo(a), y = sizeInfo(b); return unknownLast(x, y) || (x && y ? x.bytes - y.bytes : 0); },
+      len: (a, b) => { const x = rawNow(a), y = rawNow(b); return unknownLast(x, y) || (x && y ? x.seconds - y.seconds : 0); },
+    };
+    function matches(id) {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) return true;
+      const it = ui[id].it, hay = [it.de, it.en, ...GROUPS[it.group], fileName(id), it.method].join(' ').toLowerCase();
+      return words.every((w) => hay.includes(w));
+    }
+    function ordered() {
+      const ids = ITEMS.map((it) => it.id);
+      if (sort.key) ids.sort((a, b) => sort.dir * SORT[sort.key](a, b) || ui[a].order - ui[b].order);
+      return ids;
+    }
+    const visibleIds = () => ordered().filter(matches);
+    function applyView() {
+      for (const id of ordered()) { rows.appendChild(ui[id].tr); ui[id].tr.hidden = !matches(id); }
+      rows.appendChild(empty);
+      document.querySelectorAll('th.sort').forEach((th) => {
+        th.classList.toggle('on', th.dataset.sort === sort.key);
+        th.dataset.label = th.dataset.label || th.textContent;
+        th.textContent = th.dataset.label + (th.dataset.sort === sort.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
+      });
+      updateCount();
+    }
+    function updateCount() {
+      const vis = visibleIds(), infos = vis.map(sizeInfo);
+      const total = infos.reduce((s, x) => s + (x ? x.bytes : 0), 0), exact = infos.every((x) => x && x.exact);
+      const open = infos.filter((x) => !x).length;
+      count.textContent = `${vis.length} / ${ITEMS.length} · ${exact ? '' : '≈ '}${num(total / MB, 1)} MB${open ? ` (+ ${open} …)` : ''}`;
+      empty.hidden = vis.length > 0;
+      btnAll.textContent = `Alle herunterladen / Download all (${vis.length})`;
+      btnZip.textContent = `Als ZIP / As ZIP (${vis.length})`;
+      if (!job) btnAll.disabled = btnZip.disabled = !vis.length;
+    }
+    document.querySelectorAll('th.sort').forEach((th) => th.addEventListener('click', () => {
+      const k = th.dataset.sort;
+      if (sort.key !== k) { sort.key = k; sort.dir = 1; }
+      else if (sort.dir > 0) sort.dir = -1;
+      else sort.key = null;
+      applyView();
+    }));
+    search.addEventListener('input', applyView);
+
+    /* ---- Alle (sichtbaren) Effekte herunterladen: einzeln oder als ZIP, mit Fortschritt, abbrechbar ---- */
+    let job = null;
+    function setBusy(on) {
+      btnAll.disabled = btnZip.disabled = sel.disabled = levelSel.disabled = on;
+      btnCancel.hidden = !on; btnCancel.disabled = false;
+      prog.hidden = !on;
+      if (!on) updateCount();
+    }
+    btnCancel.addEventListener('click', () => {
+      if (!job) return;
+      job.cancel = true; job.wake();
+      btnCancel.disabled = true;
+    });
+    async function runBatch(asZip) {
+      const ids = visibleIds();
+      if (job || !ids.length) return;
+      let wake;
+      const cancelled = new Promise((res) => { wake = res; });
+      job = { cancel: false, wake: () => wake(null) };
+      const f = fmt, l = level, files = [], t0 = performance.now();
+      setBusy(true);
+      prog.max = ids.length; prog.value = 0;
+      let done = 0;
+      try {
+        for (const id of ids) {
+          const name = fileName(id, f);
+          status.textContent = `${done + 1}/${ids.length} · ${name} … · ${Math.round(done / ids.length * 100)} %`;
+          const r = await Promise.race([show(id), cancelled]);
+          if (job.cancel || !r) break;
+          if (asZip) files.push({ name, blob: r.blob });
+          else { save(r.blob, name); await wait(250); }
+          prog.value = ++done;
+        }
+        const secs = `${num((performance.now() - t0) / 1000, 0)} s`;
+        if (job.cancel) {
+          status.textContent = `Abgebrochen / Cancelled – ${done}/${ids.length}` + (asZip ? ' · kein ZIP / no ZIP' : ' heruntergeladen / downloaded');
+        } else if (asZip) {
+          status.textContent = 'ZIP wird gepackt … / Packing ZIP …';
+          const zname = `baalbarian-sfx-${f}${l === 'norm' ? '-normalized' : ''}.zip`, blob = await zip(files);
+          save(blob, zname);
+          status.textContent = `✓ ${zname} · ${files.length} Dateien / files · ${num(blob.size / MB, 1)} MB · ${secs}`;
+        } else {
+          status.textContent = `✓ ${done} Dateien / files · ${secs}`;
+        }
+      } catch (err) { fail(status.textContent, err); }
+      job = null;
+      setBusy(false);
+    }
+    btnAll.addEventListener('click', () => runBatch(false));
+    btnZip.addEventListener('click', () => runBatch(true));
+
+    // Pegel und Format
+    function setLevel(l) {
+      if (l !== 'game' && l !== 'norm') return;
+      level = l; levelSel.value = l;
+      for (const it of ITEMS) showRow(it.id);
+      applyView();
+    }
+    levelSel.addEventListener('change', () => setLevel(levelSel.value));
+    function setFormat(f) {
+      if (!FORMATS[f]) return;
+      const srChange = FORMATS[f].sr !== FORMATS[fmt].sr;
+      fmt = f; sel.value = f;
+      for (const it of ITEMS) showRow(it.id);
+      applyView();
+      if (srChange) scan();
+    }
+    sel.addEventListener('change', () => setFormat(sel.value));
+    opusSupported().then((ok) => {
+      if (ok) return;
+      const o = sel.querySelector('option[value="ogg"]');
+      o.disabled = true; o.textContent += ' – nicht unterstützt / not supported';
+      setFormat('wav');
+      status.textContent = 'Kein Opus-Encoder (WebCodecs) in diesem Browser – Export als WAV. / No Opus encoder (WebCodecs) in this browser – exporting as WAV.';
+    });
+    applyView();
+    scan();
+
+    // für Skripte: SfxExport.format('mp3'); SfxExport.level('norm'); SfxExport.render('hit') → { blob, samples, … }
+    window.SfxExport = { ids: () => ITEMS.map((it) => it.id), fileName, render: show, format: setFormat, level: setLevel, visible: visibleIds };
+  </script>
+</body>
+</html>
