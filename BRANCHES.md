@@ -14,6 +14,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 - Rattenteppich als eigene Gefahr `ratcarpet`: läuft zur Wand, kehrt zurück und lässt den König wieder wachsen; solange er fehlt, ist der König offen
 - Teppich zerquetschen mit Erdspalter, Erdriss, Wirbel, Seelensog und brennendem Bannkreis; danach kein weiterer Teppich, nach höchstens 3 s ruft der König neue Ratten (im Ruf unverwundbar, am Ende ein Rattenschwall)
 - Schmerzgrenze je Fenster: nach 6,5 % seines Lebens (frühestens dem zweiten Treffer) hetzt der Teppich heim, nach 17 % ruft er sofort
+- Nachzügler: schließt sich der Mantel, bleiben Pestratten übrig (eine nach heimgekehrtem Teppich, frühestens 4 s nach der letzten; nach dem Ruf bis zu zwei; höchstens zwei am Leben, in Phase 2 eine) – Ziele im geschlossenen Mantel und Wut für den Wirbel
 - Phase 2: ein Duell zur Zeit – nur der König am Zug greift an und ist offen, der andere lauert im Mantel; der Zug wechselt erst im vollen Mantel
 
 **Geändert**

@@ -50,6 +50,7 @@ const I18N = {
           'Der Kampf gegen den Herrn des Pestdorfs ist von Grund auf neu geordnet: weniger Gewimmel, klare Angriffe.',
           'Er verschanzt sich nicht mehr am Rand der Arena, sondern sucht die Mitte.',
           'Wer seine Angriffe liest, findet jetzt ein Fenster – blindes Draufhauen bringt nichts mehr.',
+          'Zwischen seinen Angriffen kommen Pestratten nach – an ihnen lädt sich der Wirbel auf.',
         ]],
         ['0.8.6', 'Trommeln über dem Feld', [
           'Ein neues Schwergewicht marschiert über das Feld der Gefallenen: der Kriegstrommler. Das Kadaverross ist fort.',
@@ -2333,6 +2334,7 @@ const I18N = {
           'The fight against the lord of Blightholm has been rebuilt from the ground up: less swarming, clearer attacks.',
           'He no longer digs in at the edge of the arena but seeks its middle.',
           'Read his attacks and you will find an opening – blind hacking gets you nowhere.',
+          'Between his attacks plague rats come after you – they are what charges your whirlwind.',
         ]],
         ['0.8.6', 'Drums over the Field', [
           'A new heavyweight marches across the Field of the Fallen: the war drummer. The carrion steed is gone.',

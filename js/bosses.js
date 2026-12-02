@@ -1672,13 +1672,14 @@ const BOSS_DEFS = {
      unverwundbar. Jeder Rattenteppich ist ein Stück Mantel: er läuft zur Wand, kehrt um und lässt den König wieder
      wachsen – nur solange er fehlt, ist der König offen. Erdspalter, Erdriss, Wirbel und brennender Bannkreis
      zerquetschen den Teppich unterwegs; dann bleibt der Mantel offen, bis der König neue Ratten ruft. Jedes Fenster
-     hat eine Schmerzgrenze (RATKING.pain): erst hetzt der Teppich heim, dann ruft er sofort. In Phase 2
+     hat eine Schmerzgrenze (RATKING.pain): erst hetzt der Teppich heim, dann ruft er sofort. Schließt sich der Mantel,
+     bleiben Pestratten als Nachzügler übrig (ratKingStray) – an ihnen lädt sich der Wirbel auf. In Phase 2
      greift immer nur ein König an, und nur er ist offen (b.turn); nach vier Zügen vereinen sie sich wieder. */
   blight: {
     hp: 680, home: 3, phases: [0.5], wake: [0.6],
     blood: ['#5a4a3a', '#7a6a50', '#3a4a1a'],
     init(b) {
-      b.facing = -1; b.split = false; b.joined = false; b.turn = null; b.turns = 0;
+      b.facing = -1; b.split = false; b.joined = false; b.turn = null; b.turns = 0; b.strayAt = -1e9;
       b.kings = [{ x: Arena.r - 220, facing: -1, act: 'walk', at: 1.0, walk0: 1.0, vx: 0, n: 0, k: 1, walkT: 0, coat: 2, coatMax: 2, bareT: 0, lead: 0, took: 0, blows: 0, torn: false, callNow: false, acted: false }];
       b.x = b.kings[0].x;
     },
@@ -2384,6 +2385,10 @@ function azhulBell(g, b) {
    Ruf: bare = so lange bleibt er nach einem zerquetschten Teppich höchstens offen (Phase 1, Phase 2), callT = so lange
    bäumt er sich auf (dabei schon unverwundbar), burst = der Rattenschwall am Ende (Schaden, Reichweite über die
    Körperkante hinaus, Stoß) – trifft, wer dann noch am Boden neben ihm steht.
+   Nachzügler (ratKingStray): stray.max = so viele Pestratten leben höchstens (ein König, zwei Könige), every = frühestens
+   so lange nach der letzten bringt ein heimgekehrter Teppich die nächste (s; der Ruf füllt immer auf), hp = ihr Leben
+   (Anteil), dist = so weit im Rücken des Barbaren erscheinen sie, gap = Abstand der zweiten dahinter, min = bleibt
+   bis zur Wand weniger Platz, erscheinen sie auf der Seite des Königs.
    Stellung: rollPast = so weit wälzt er am Barbaren vorbei, rollEdge = Abstand des Wälzziels zur Wand, rollMin = kürzeste
    Strecke, homeEdge = näher an der Wand rückt er erst zur Mitte, homeTo = bis auf diesen Wandabstand.
    Phase 2: lurk = Abstand des lauernden Königs, joinTurns = nach so vielen Zügen (b.turns) vereinen sich beide wieder,
@@ -2395,6 +2400,7 @@ const RATKING = {
   carpet: { front: 12, tail: 98, high: 22 }, carpetV: 330, carpetBack: 220, backAwake: 2, turnT: 0.5, crushRage: 12, crushN: 11, flinch: 0.9,
   pain: [0.065, 0.17], rushT: 0.3, rushV: 700,
   bare: [3, 2.5], callT: 1.0, burst: { dmg: 10, reach: 90, push: 420 },
+  stray: { max: [2, 1], every: 4, hp: 0.7, dist: 260, gap: 60, min: 150 },
   rollPast: 220, rollEdge: 120, rollMin: 160, homeEdge: 180, homeTo: 300,
   lurk: 260, joinTurns: 4, fall: 0.1, joinHeal: 0.1,
 };
@@ -2497,7 +2503,7 @@ function ratCarpetStep(g, h, dt) {
     if (over || Math.abs(k.x - h.x) < RATKING.w * k.k * 0.35) {      // zurück im Knoten: der Mantel wächst nach
       h.dead = true;
       k.coat = Math.min(k.coatMax, k.coat + 1); ratKingSize(k);
-      if (ratKingFull(k)) ratKingWhole(k);
+      if (ratKingFull(k)) { ratKingWhole(k); ratKingStray(g, b, k, false); }     // der Mantel ist zu: eine passt nicht mehr hinein
       fxBurst(g, k.x, GROUND_Y - 20, { n: 12, jx: 30, colors: ['#5a4a3a', '#7a6a50', '#3a3028'], angle: -Math.PI / 2, spread: 1.2, speed: [60, 200], life: [0.3, 0.5], grav: 600 });
       Sfx.squelch();
       return;
@@ -2543,6 +2549,23 @@ function ratKingCall(g, b, k) {
   k.act = 'callWind'; k.at = b.cd(RATKING.callT); k.acted = true; k.callNow = false; k.vx = 0;
   fxText(g, k.x, GROUND_Y - ratKingH(k) - 40, tr('fx.kingCalls'), '#c8e05a', 15, 1.2);
   Sfx.screech();
+}
+
+// Nachzügler: schließt sich der Mantel, bleiben Pestratten übrig – etwas zum Zuschlagen, solange der König
+// unverwundbar ist (und Wut für den Wirbel). Sie erscheinen im Rücken des Barbaren, vom König aus gesehen; ist dort
+// zu wenig Platz bis zur Wand, auf der anderen Seite. Nach heimgekehrtem Teppich kommt eine (frühestens stray.every
+// nach der letzten, b.strayAt), nach dem Ruf (call) füllt er auf – nie über RATKING.stray.max hinaus.
+function ratKingStray(g, b, k, call) {
+  const S = RATKING.stray, p = g.player, max = S.max[b.kings.length - 1], away = Math.sign(p.x - k.x) || 1;
+  if (b.dead || b.mode !== 'fight' || p.dead || (!call && g.time - b.strayAt < S.every)) return;
+  const n = call ? max : 1;
+  for (let i = 0; i < n && addsAlive(g) < max; i++) {
+    b.strayAt = g.time;
+    const d = S.dist + i * S.gap;
+    let x = clamp(p.x + away * d, Arena.l + 40, Arena.r - 40);
+    if (Math.abs(x - p.x) < S.min) x = p.x - away * d;      // kein Platz im Rücken: auf der Seite des Königs
+    bossSpawnAdd(g, 'plaguerat', x, { hpMul: S.hp });
+  }
 }
 
 // geht eine Weile (walk0 = Startwert, daran misst sich der kurze Anlauf vor dem Biss)
@@ -2658,6 +2681,7 @@ function ratKingThink(g, b, k, dt, active) {
       const R = RATKING.burst, reach = RATKING.w * k.k / 2 + R.reach;
       fxBurst(g, k.x, GROUND_Y - 10, { n: 44, jx: reach, colors: ['#5a4a3a', '#7a6a50', '#3a3028'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 280], life: [0.3, 0.6], grav: 600 });
       if (!p.dead && Math.abs(p.x - k.x) < reach + p.w / 2 && playerLow(p)) bossHurt(g, b, R.dmg, k.x, { unblockable: true, push: R.push });
+      ratKingStray(g, b, k, true);       // die Brut, die nicht mehr in den Mantel passt
       addShake(g, 5);
       Sfx.regen();
       k.act = 'recover'; k.at = b.cd(0.5);
