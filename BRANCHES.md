@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `michel_sfx-enhancements`
 
-**Status:** offen, noch nicht nach `main` gemergt
+**Status:** gemergt am 02.12.2026 (v0.8.6)
 **Spielversion:** unverändert (reine Werkzeug-Änderungen)
 
 **Neu**
@@ -25,6 +25,6 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
-## `online` (nur auf `origin`)
+## `online`
 
-**Status:** keine eigenen Commits; steht auf dem alten Stand v0.6 (16.11.2026) und liegt 132 Commits hinter `main`
+**Status:** auf `origin` gelöscht (festgestellt am 02.12.2026); hatte keine eigenen Commits und stand auf dem alten Stand v0.6 (16.11.2026)
