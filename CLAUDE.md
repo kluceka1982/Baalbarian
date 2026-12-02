@@ -12,6 +12,12 @@
 - Ein Update kann einen Namen tragen (z. B. „SHOP FROM HELL UPDATE“ für v0.4.1): Schlüssel `title.update` in `js/i18n.js`, in `I18N.de` und `I18N.en`. Er erscheint als Banderole an der Versions-Plakette; ein leerer Text blendet sie aus. Beim nächsten Versionssprung den Namen anpassen oder leeren und ihn auch in die Überschrift des Versionsverlauf-Eintrags (README, beide Teile) übernehmen.
 - Das Feld `version` im Highscore-Export ist die Version des Dateiformats und hat mit der Spielversion nichts zu tun.
 
+## Branch-Übersicht (Pflicht)
+
+- `BRANCHES.md` fasst pro Branch (eigene Überschrift) in kurzen Stichpunkten zusammen, was dort neu ist und was sich ändert, dazu Status und Spielversion. Nur Deutsch, da interne Notiz.
+- Bei jedem **neuen Branch** oben einen Abschnitt anlegen; bei weiteren Commits im Branch die Stichpunkte nachziehen.
+- Beim **Merge** nach `main` den Status auf „gemergt am TT.MM.JJJJ (vX.Y.Z)“ setzen; den Abschnitt nicht löschen, damit die Übersicht nachvollziehbar bleibt.
+
 ## Zweisprachig: Deutsch & Englisch (Pflicht)
 
 Das Spiel ist vollständig auf Deutsch **und** Englisch spielbar (Umschalten mit `T`, gespeichert unter `baalbarian.lang`). **Standardsprache ist Englisch** (`en`): ohne gespeicherte Wahl startet das Spiel auf Englisch, unabhängig von der Browsersprache. Jede Erweiterung oder Änderung muss beide Sprachen berücksichtigen:
