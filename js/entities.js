@@ -398,7 +398,7 @@ class Player {
       // im Treibsand und im Bodennetz der Spinnenkönigin halbe Strecke
       if (w && w.cfg.drill) {
         // ebenso im Rattenteppich des Rattenkönigs (den Zeitbann verrechnet schon mireK)
-        const web = g && g.hazards.some((h) => (h.kind === 'webzone' && Math.abs(this.x - h.x) < 56) || (h.kind === 'wave' && h.rats && Math.abs(this.x - h.x) < 60));
+        const web = g && g.hazards.some((h) => (h.kind === 'webzone' && Math.abs(this.x - h.x) < 56) || (h.rats && Math.abs(this.x - h.x) < 60));
         this.vx = w.stop ? 0 : w.dir * w.speed * (this.mireT > 0 ? this.mireK : 1) * (web ? 0.5 : 1) * (this.iceT > 0 ? ICE.drill : 1);
       }
       // Drehen nur im Trefferfenster gesperrt – in Ausholen und Erholphase reagiert die Richtungstaste sofort,

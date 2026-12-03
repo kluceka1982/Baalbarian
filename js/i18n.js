@@ -46,6 +46,12 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
+        ['0.8.8', 'Der Herr des Pestdorfs', [
+          'Der Kampf gegen den Herrn des Pestdorfs ist von Grund auf neu geordnet: weniger Gewimmel, klare Angriffe.',
+          'Er verschanzt sich nicht mehr am Rand der Arena, sondern sucht die Mitte.',
+          'Wer seine Angriffe liest, findet jetzt ein Fenster – blindes Draufhauen bringt nichts mehr.',
+          'Zwischen seinen Angriffen kommen Pestratten nach – an ihnen lädt sich der Wirbel auf.',
+        ]],
         ['0.8.7', 'Der Boden bricht auf', [
           'Die Arena-Objekte stehen jetzt mitten im Kampf – links und rechts neben dir statt am Rand der Arena.',
           'Zu Beginn jeder Welle brechen sie grollend aus dem Boden.',
@@ -2051,8 +2057,8 @@ const I18N = {
     'boss.graveyard.slain': 'Die Krone fällt in den Staub, die Särge schweigen',
     'boss.blight': 'DER RATTENKÖNIG',
     'boss.blight.sub': 'Hundert Leiber, ein Hunger',
-    'boss.blight.tip': 'Abgeschlagene Ratten kriechen zurück und heilen ihn – zerquetsch sie mit dem Erdspalter ({@smash})',
-    'boss.blight.p2': 'Er reißt sich entzwei – fäll einen, bevor sie sich wieder vereinen',
+    'boss.blight.tip': 'Im Rattenmantel unverwundbar – offen ist er nur, solange der Teppich fehlt. Zerquetsch ihn: Erdspalter (Doppelsprung, dann {@down})',
+    'boss.blight.p2': 'Er reißt sich entzwei – offen ist nur, wer seinen Mantel losschickt',
     'boss.blight.slain': 'Die Ratten zerstieben in alle Gassen',
     'boss.shore': 'DRAUGMAR, DER ERTRUNKENE KAPITÄN',
     'boss.shore.sub': 'Die See hat ihn behalten – und zurückgeschickt',
@@ -2110,7 +2116,10 @@ const I18N = {
     'fx.soulLocked': 'AUSGESPERRT!',
     'fx.soulSlips': 'DIE SEELE ENTKOMMT!',
     'fx.grabbed': 'GEPACKT!',
-    'fx.ratsCrushed': '{n} RATTEN ZERQUETSCHT',
+    'fx.ratCoat': 'DER MANTEL HÄLT – WARTE AUF DEN TEPPICH',
+    'fx.carpetCrushed': 'TEPPICH ZERQUETSCHT',
+    'fx.ratsHome': 'DIE RATTEN KEHREN UM',
+    'fx.kingCalls': 'ER RUFT DIE BRUT',
     'fx.kingSplits': 'DER KÖNIG REISST ENTZWEI',
     'fx.kingSplitsSub': 'Fäll einen, bevor sie sich vereinen',
     'fx.kingFalls': 'EIN KÖNIG FÄLLT!',
@@ -2326,6 +2335,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
+        ['0.8.8', 'The Lord of Blightholm', [
+          'The fight against the lord of Blightholm has been rebuilt from the ground up: less swarming, clearer attacks.',
+          'He no longer digs in at the edge of the arena but seeks its middle.',
+          'Read his attacks and you will find an opening – blind hacking gets you nowhere.',
+          'Between his attacks plague rats come after you – they are what charges your whirlwind.',
+        ]],
         ['0.8.7', 'The Ground Breaks Open', [
           'Arena objects now stand in the thick of the fight – to your left and right instead of at the arena’s edge.',
           'At the start of every wave they burst rumbling from the earth.',
@@ -4307,8 +4322,8 @@ const I18N = {
     'boss.graveyard.slain': 'The crown falls into the dust, the coffins fall silent',
     'boss.blight': 'THE RAT KING',
     'boss.blight.sub': 'A hundred bodies, one hunger',
-    'boss.blight.tip': 'Rats knocked loose crawl back to heal him – crush them with the Earthsplitter ({@smash})',
-    'boss.blight.p2': 'He tears himself in two – fell one before they join again',
+    'boss.blight.tip': 'Invulnerable in his cloak of rats – open only while the carpet is gone. Crush it: Earthsplitter (double jump, then {@down})',
+    'boss.blight.p2': 'He tears himself in two – only the one who sends out his cloak lies open',
     'boss.blight.slain': 'The rats scatter into every alley',
     'boss.shore': 'DRAUGMAR, THE DROWNED CAPTAIN',
     'boss.shore.sub': 'The sea kept him – and sent him back',
@@ -4366,7 +4381,10 @@ const I18N = {
     'fx.soulLocked': 'LOCKED OUT!',
     'fx.soulSlips': 'THE SOUL SLIPS AWAY!',
     'fx.grabbed': 'SEIZED!',
-    'fx.ratsCrushed': '{n} RATS CRUSHED',
+    'fx.ratCoat': 'THE CLOAK HOLDS – WAIT FOR THE CARPET',
+    'fx.carpetCrushed': 'CARPET CRUSHED',
+    'fx.ratsHome': 'THE RATS TURN BACK',
+    'fx.kingCalls': 'HE CALLS THE BROOD',
     'fx.kingSplits': 'THE KING TEARS IN TWO',
     'fx.kingSplitsSub': 'Fell one before they join',
     'fx.kingFalls': 'A KING FALLS!',

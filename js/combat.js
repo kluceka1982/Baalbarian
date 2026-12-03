@@ -134,7 +134,6 @@ function playerAttack(g, p, a) {
 
   // Boss (js/bosses.js): Trefferzonen, dazu tritt der Tritt Geschosse zurück
   if (g.boss) {
-    if (g.boss.D.strike && g.boss.mode === 'fight') g.boss.D.strike(g.boss, g, p, a, box);   // Rattenkönig: Ratten am Boden
     if (bossStrike(g, p, a, box) === 'hit') { p.gainEnergy(a.cfg.energy); landed = true; }
     if (a.type === 'kick') bossKick(g, p, a, box);
     else if (a.type === 'slash') bossSlashReturn(g, p, a, box);   // Malakars Arkankugeln zurückschlagen

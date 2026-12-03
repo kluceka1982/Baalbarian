@@ -2649,18 +2649,22 @@ const Render = (() => {
       if (!warnOnly && g.boss && HAZARD_FRONT.has(h.kind) !== front) continue;
       const blink = Math.floor(t * 12) % 2;
       switch (h.kind) {
+        case 'ratcarpet':     // Rattenteppich des Rattenkönigs (js/bosses.js): gezeichnet wie die Welle, nur aus Ratten
         case 'wave': {        // Wurzelwelle: Erdbrocken, die aus dem Boden brechen
           if (warnOnly || h.delay > 0) break;
+          // an der Wand und im Bannkreis wimmelt der Teppich auf der Stelle: die Ratten schauen durcheinander
+          const mill = h.wait > 0 || h.held;
           if (h.rats && Sprites.has('ratkingrat', 'crawl0')) {   // Rattenteppich des Rattenkönigs (Sprites)
             for (let i = 0; i < 11; i++) {
-              const x = h.x - h.dir * (i % 6) * 16, y = GROUND_Y - Math.floor(i / 6) * 8;
-              drawSpriteAt(c, Sprites.get('ratkingrat', (i % 3 ? 'crawl' : 'grey') + (Math.floor(t * 14 + i) % 2), { flip: h.dir < 0 }), x, y);
+              if (h.len < (i % 6) * 16) continue;      // der Pulk quillt erst nach und nach aus dem König (js/bosses.js)
+              const x = h.x - h.dir * (i % 6) * 16 + (mill ? Math.sin(t * 9 + i * 2.3) * 6 : 0), y = GROUND_Y - Math.floor(i / 6) * 8;
+              drawSpriteAt(c, Sprites.get('ratkingrat', (i % 3 ? 'crawl' : 'grey') + (Math.floor(t * 14 + i) % 2), { flip: mill ? (i + Math.floor(t * 3)) % 2 === 0 : h.dir < 0 }), x, y);
             }
             break;
           }
           if (h.rats) {        // Rattenteppich des Rattenkönigs: ein Pulk Ratten am Boden
             for (let i = 0; i < 9; i++) {
-              const x = h.x - h.dir * (i % 5) * 9, y = GROUND_Y - 4 - Math.floor(i / 5) * 6 - (Math.floor(t * 14 + i) % 2) * 2;
+              const x = h.x - h.dir * (i % 5) * 9 + (mill ? Math.sin(t * 9 + i * 2.3) * 5 : 0), y = GROUND_Y - 4 - Math.floor(i / 5) * 6 - (Math.floor(t * 14 + i) % 2) * 2;
               box(c, snap(x - 7), snap(y - 4), 14, 6, i % 2 ? '#4a3e32' : '#5a4a3a');
               box(c, snap(x + h.dir * 7 - 2), snap(y - 4), 4, 4, '#3a3028');
               box(c, snap(x - h.dir * 12), snap(y), 6, 2, '#b87a72');
