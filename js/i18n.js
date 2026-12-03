@@ -46,7 +46,7 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
-        ['0.8.8', 'Der Boden bricht auf', [
+        ['0.8.7', 'Der Boden bricht auf', [
           'Die Arena-Objekte stehen jetzt mitten im Kampf – links und rechts neben dir statt am Rand der Arena.',
           'Zu Beginn jeder Welle brechen sie grollend aus dem Boden.',
           'Schon ab der zweiten Welle, und auf jeder Stufe gibt es mehr davon.',
@@ -2326,7 +2326,7 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
-        ['0.8.8', 'The Ground Breaks Open', [
+        ['0.8.7', 'The Ground Breaks Open', [
           'Arena objects now stand in the thick of the fight – to your left and right instead of at the arena’s edge.',
           'At the start of every wave they burst rumbling from the earth.',
           'They appear from the second wave on, and every tier brings more of them.',

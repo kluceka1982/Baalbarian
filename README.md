@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.8.8**
+Aktuelle Version: **v0.8.7**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -652,7 +652,7 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
-### v0.8.8 – Scars of Mastery: Der Boden bricht auf
+### v0.8.7 – Scars of Mastery: Der Boden bricht auf
 
 Die Arena-Objekte lagen bisher fast immer am Rand: Sie mussten mindestens 300 px vom Barbaren entfernt stehen, das Bild ist aber nur 960 px breit – also landeten sie im Portalstreifen am Bildrand oder ganz außerhalb des Bildes. Jetzt stehen sie mitten im Kampf und treten auch so auf.
 - **Platzierung:** Das erste Objekt steht 150–280 px neben dem Barbaren (Seite gewürfelt, sonst die andere), das zweite ebenso weit auf der Gegenseite, weitere irgendwo im Bild, notfalls woanders in der Arena. 110 px Abstand zum Bildrand, wo die Portale aufgehen; untereinander 200 px (vorher 250). Das Bild wird aus dem Barbaren berechnet, nicht aus der nachziehenden Kamera.
@@ -1264,7 +1264,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.8.8**
+Current version: **v0.8.7**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1910,7 +1910,7 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
 
-#### v0.8.8 – Scars of Mastery: The Ground Breaks Open
+#### v0.8.7 – Scars of Mastery: The Ground Breaks Open
 
 Arena objects almost always ended up at the edge: they had to stand at least 300 px from the barbarian, but the screen is only 960 px wide – so they landed in the portal strip at the screen's edge or off screen entirely. Now they stand in the thick of the fight and make an entrance.
 - **Placement:** the first object stands 150–280 px beside the barbarian (random side, otherwise the other), the second just as far on the opposite side, any more somewhere on screen, or elsewhere in the arena if there is no room. 110 px clear of the screen's edge where the portals open; 200 px apart (was 250). The screen is worked out from the barbarian, not from the trailing camera.

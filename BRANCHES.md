@@ -6,8 +6,8 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `arena-objekte`
 
-**Status:** in Arbeit (noch nicht gemergt)
-**Spielversion:** v0.8.8 (v0.8.7 ist von `rattenkoenig-mantel` belegt; wird dieser Branch zuerst gemergt, auf v0.8.7 ziehen)
+**Status:** gemergt am 03.12.2026 (v0.8.7)
+**Spielversion:** v0.8.7 (vor `rattenkoenig-mantel` gemergt und deshalb von v0.8.8 auf v0.8.7 gezogen; `rattenkoenig-mantel` geht damit auf v0.8.8)
 
 **Neu**
 - Auftritt zu Wellenbeginn: Objekte brechen nacheinander aus dem Boden (flache breiten sich aus), mit Grollen, Staub und Kameraruck (`propRise`, `propLand` in `js/arena.js`, `propRiseTf` in `js/render.js`); rein optisch
