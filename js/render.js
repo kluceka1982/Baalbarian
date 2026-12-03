@@ -2330,9 +2330,27 @@ const Render = (() => {
 
   /* Arena-Objekte (js/arena.js) hinter den Figuren. warnOnly: nur Vorwarnungen (über Nebel und Albdruck):
      Warnband der stürzenden Säule, Lunte des Fasses, Glühen der Lavaspalte */
+  // Auftritt zu Wellenbeginn (propRise, js/arena.js): hohe Objekte wachsen um so viel (px) aus dem Boden,
+  // flache (PROP_FLAT) breiten sich von der Mitte her aus
+  const PROP_RISE_H = { column: 180, bell: 120, catapult: 130, mirror: 110, pyre: 100, keg: 44, egg: 42, bones: 40, thorns: 34 };
+  function propRiseTf(c, o, q) {
+    const e = easeOut(q);
+    c.save();
+    if (PROP_FLAT[o.id]) {
+      c.translate(o.x, 0); c.scale(Math.max(0.05, e), 1); c.translate(-o.x, 0);
+      c.globalAlpha *= stepA(Math.min(1, q * 2));
+    } else {
+      c.beginPath(); c.rect(o.x - 400, GROUND_Y - 4000, 800, 4001); c.clip();   // was noch im Boden steckt, bleibt verborgen
+      c.translate(0, snap((1 - e) * (PROP_RISE_H[o.id] || 60)));
+    }
+  }
+
   function drawProps(c, g, t, warnOnly = false) {
     const G = GROUND_Y, blink = Math.floor(t * 12) % 2;
     for (const o of g.props) {
+      const q = propRise(o);
+      if (q <= 0) continue;                   // steckt noch im Boden
+      if (q < 1) propRiseTf(c, o, q);
       switch (o.id) {
         case 'column': {
           const C = PROP.column;
@@ -2577,6 +2595,7 @@ const Render = (() => {
           break;
         }
       }
+      if (q < 1) c.restore();
     }
   }
 
@@ -6872,7 +6891,7 @@ const Render = (() => {
       screen.save();
       screen.globalAlpha = stepA(Math.min(1, g.propLabelT / 0.6));
       for (const o of g.props) {
-        if (o.id === 'column' && o.state !== 'stand') continue;
+        if ((o.id === 'column' && o.state !== 'stand') || propRise(o) < 0.6) continue;   // erst, wenn es aus dem Boden ist
         text(screen, tr('prop.' + o.id), o.x, GROUND_Y - (o.id === 'column' ? 186 : o.id === 'bell' ? 128 : o.id === 'pyre' ? 104 : o.id === 'catapult' ? 138 : o.id === 'keg' ? 58 : o.id === 'bones' ? 62 : 46), { scale: 1, color: '#ffd9a0', glow: INK });
       }
       screen.restore();
