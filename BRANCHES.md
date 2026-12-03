@@ -4,6 +4,26 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `haendler-auslage`
+
+**Status:** gemergt am 03.12.2026 (v0.8.9)
+**Spielversion:** v0.8.9
+
+**Neu**
+- Wechselnde Auslage: je Besuch nur eine Auswahl je Reiter (Vorräte 6, Rüstzeug 5, Arkana 5, Höllenwaren 5); Grundwaren immer, Stammware ×2, letzte Auslage ×0,5 (`Shop.rollStock`, `SHOP_ROLL`)
+- Knochenwürfel im Laden: einmal je Besuch neue Auslage (R / RB / Klick)
+- 26 neue Waren: 5 Vorräte, 4 Rüstzeug, 4 Arkana, 8 Barbarenwaren (je 2, nur für den eigenen Barbaren), 5 Höllenwaren (Erdungsrune und Aschenurne nur in Hart, Wucherbrief, Fluchbrecher, Traumfänger)
+- Auslage im Runenstein (`stock`, `shopRerolled`); Schuld des Wucherbriefs in `p.mods.debt`
+- Entwicklermodus: volles Sortiment, neue Auslage
+
+**Geändert**
+- Wirbelkette (Text für Rhazka), Sturmrune (Vesh'kar: Sog-Reichweite), Bebenstein (am Minimum doppelter Schaden), Bärenherz (+30 in NG+), Höllenwaren der Hart-Stufe in Albtraum +25 %
+- Ahnenschädel: statt vierter Segenskarte (passt nicht in 960 px) ein freier Wurf je Segenswahl
+- Behoben: Untergrenzen für Eisenarmschienen und Wolfsläufe, Bossgold und Ei beachten Geierkralle/Krähenmünze
+- Texte (de/en), Icons, Chronik, README
+
+---
+
 ## `rattenkoenig-mantel`
 
 **Status:** gemergt am 03.12.2026 (v0.8.8)

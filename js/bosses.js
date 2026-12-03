@@ -367,7 +367,8 @@ function bossDie(g, b) {
   const bb = b.D.bbox(b), cx = clamp(bb.x + bb.w / 2, g.cam.x + 200, g.cam.x + VIEW_W - 200);
   fxText(g, cx, bb.y + 40, tr('fx.bossSlain'), '#ffd34a', 26, 2.4);
   fxText(g, cx, bb.y + 72, '+' + fmtInt(pts), '#ffb35a', 20, 2.4);
-  spillGold(g, cx, bb.y + bb.h * 0.6, Math.round(BOSS.gold * no * (1 + GOLD.perWave * (g.wave - 1))), 30);
+  // Geierkralle und Krähenmünze (Händler) gelten auch hier
+  spillGold(g, cx, bb.y + bb.h * 0.6, Math.round(BOSS.gold * no * (1 + GOLD.perWave * (g.wave - 1)) * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1)), 30);
 }
 
 /* ---------------- Angriffe des Barbaren auf den Boss (aus js/combat.js) ---------------- */
@@ -376,7 +377,7 @@ function bossPartHit(g, b, part, dmg, kind, dir) {
   const cx = part.x + part.w / 2, cy = part.y + part.h / 2;
   if (part.hit) return part.hit(g, kind, dmg, dir);
   if (part.clang) { bossClang(g, b, cx, cy, part.clang); return 'clang'; }
-  const hit = bossDamage(g, b, dmg * (part.mul || 1), cx, cy, kind);
+  const hit = bossDamage(g, b, dmg * (part.mul || 1) * (g.player.buffs.whetstone ? SHOP_BUFF.whetstone : 1), cx, cy, kind);   // Wetzstein (Händler)
   if (hit && part.tough && kind !== 'bleed') bossTough(g, b, cx, cy, part.tough);
   return hit ? 'hit' : null;
 }
@@ -399,7 +400,7 @@ function bossStrike(g, p, a, box) {
     // Pulshieb (Baals Traum): auch gegen Bosse, aber schwächer
     const pulse = pulseNow(g);
     if (pulse) { Sfx.pulse(); Stats.add('pulses'); }
-    const res = bossPartHit(g, b, part, a.cfg.dmg * (pulse ? DREAM.pulseBoss : 1), a.type, p.facing);
+    const res = bossPartHit(g, b, part, a.cfg.dmg * (pulse ? DREAM.pulseBoss + p.mods.pulse / 2 : 1), a.type, p.facing);   // Traumfänger: halb so viel
     if (res === 'hit' && a.type === 'slash') {
       bossHex(g, b, part, p.facing);        // Fluchmal (Vesh'kar, js/combat.js)
       bossBleedOn(g, b, part);              // Blutung (Rhazka)
@@ -418,7 +419,7 @@ function bossWhirl(g, p, dmg = p.whirlDmg) {
     if (part.only) continue;
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x, dy = clamp(cy, part.y, part.y + part.h) - cy;
     if (Math.abs(dx) > rad || Math.abs(dy) > rad) continue;
-    const hit = bossPartHit(g, b, part, dmg * (pulseNow(g) ? DREAM.pulseBoss : 1), 'whirl', dx >= 0 ? 1 : -1) === 'hit';
+    const hit = bossPartHit(g, b, part, dmg * (pulseNow(g) ? DREAM.pulseBoss + g.player.mods.pulse / 2 : 1), 'whirl', dx >= 0 ? 1 : -1) === 'hit';
     if (hit) { bossHex(g, b, part, dx >= 0 ? 1 : -1); bossBleedOn(g, b, part); }
     return hit;
   }
@@ -663,7 +664,7 @@ function updateBossShot(g, s, dt) {
   const box = { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 };
   if (!aabb(box, p.hurtbox())) return;
   const from = s.vx > 0 ? s.x - 200 : s.x + 200;
-  const res = damagePlayer(g, s.dmg, from, { unblockable: !!s.unblockable, slow: s.slow });
+  const res = damagePlayer(g, s.dmg, from, { unblockable: !!s.unblockable, slow: s.slow, shot: true });
   if (res === 'ignored') return;          // durchgerollt
   if (res === 'hit' && s.burn) afflict(g, 'fire', 2, 4);
   if (res === 'hit' && s.poison) afflict(g, 'poison', 2.5, 5);
@@ -3796,7 +3797,7 @@ function updateArcane(g, s, dt) {
   if (p.whirl && Math.abs(s.x - p.x) < p.whirl.cfg.radius && Math.abs(s.y - (p.y - 40)) < 80) { shotBreak(g, s); Sfx.clang(); return; }
   const box = { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 };
   if (!aabb(box, p.hurtbox())) return;
-  const res = damagePlayer(g, s.dmg, s.vx > 0 ? s.x - 200 : s.x + 200, { src: 'spire' });
+  const res = damagePlayer(g, s.dmg, s.vx > 0 ? s.x - 200 : s.x + 200, { src: 'spire', shot: true });
   if (res === 'ignored') return;
   // Spiegelklinge: auch ein perfekter Block schlägt die Kugel zurück
   if (res === 'perfect' && p.mods.mirror && s.returnable) { arcaneBack(g, s); return; }

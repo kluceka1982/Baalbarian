@@ -11,15 +11,15 @@
    ========================================================= */
 
 const DEV_TABS = ['combat', 'flow', 'supplies', 'chance'];
-const DEV_FLAGS = ['god', 'oneHit', 'stamina', 'rage', 'hitbox', 'fps'];
-const DEV_CHEATS = ['god', 'oneHit', 'stamina', 'rage'];   // machen den Lauf zum Testlauf
+const DEV_FLAGS = ['god', 'oneHit', 'stamina', 'rage', 'hitbox', 'fps', 'fullShop'];
+const DEV_CHEATS = ['god', 'oneHit', 'stamina', 'rage', 'fullShop'];   // fullShop: der Händler zeigt seinen ganzen Pool   // machen den Lauf zum Testlauf
 const DEV_GOLD = 500;
 const DEV_STORE = 'baalbarian.dev';
 const devBoons = () => Object.keys(BOONS).filter((id) => !BOONS[id].fallback);
 
 const Dev = {
   on: new URLSearchParams(location.search).get('dev') === '1',
-  god: false, oneHit: false, stamina: false, rage: false, hitbox: false, fps: false,
+  god: false, oneHit: false, stamina: false, rage: false, hitbox: false, fps: false, fullShop: false,
   speedI: DEV_SPEEDS.indexOf(1),
   tab: 0, from: 'PLAYING',
   waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0, incidentSel: 0, propSel: 0, affixSel: 0, realmSel: 0, offerSel: 0, afflictSel: 0,
@@ -91,6 +91,16 @@ const Dev = {
     p.potionFlash = 0.5;
     Sfx.potion();
     this.toast('dev.toast.supplies');
+  },
+  // Händler: neue Auslage, der Knochenwürfel im Laden ist wieder frei
+  restock() {
+    if (!g.merchant) { Sfx.denied(); this.toast('dev.toast.noMerchant'); return; }
+    this.taint();
+    Shop.rollStock(g);
+    g.merchant.rerolled = false;
+    g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {};
+    Sfx.dice();
+    this.toast('dev.toast.restock');
   },
   giveBoon(id) {
     const p = g.player, name = tr('boon.' + id + '.name');
@@ -398,6 +408,8 @@ MENUS.dev = () => {
     action('refill', () => Dev.refill(), 'refill'),
     { id: 'gold', label: () => tr('dev.gold', { n: fmtInt(DEV_GOLD) }), act: () => Dev.gold() },
     action('supplies', () => Dev.supplies()),
+    flag('fullShop'),
+    action('restock', () => Dev.restock()),
     { id: 'boon', label: () => tr('dev.boon'), value: () => tr('boon.' + list[Dev.boonSel] + '.name'), adjust: pickBoon, act: () => Dev.giveBoon(list[Dev.boonSel]) },
     close,
   ];

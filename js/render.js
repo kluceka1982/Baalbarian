@@ -1285,6 +1285,33 @@ const Render = (() => {
     headsman: ['.kkkk...', 'kSSSSk..', 'kSSSSkk.', 'kSSSkpk.', '.kkkkpk.', '....kpk.', '....kpk.', '....kmk.', '.....k..'],
     wrathcrown: ['k...k...k', 'kk.kyk.kk', 'kykyrykyk', 'kyyyyyyyk', 'kyRyyyRyk', 'kyyyyyyyk', 'kkkkkkkkk'],
     oath: ['kkkkkkk', 'kpPPPpk', 'kpPwPpk', 'kpwwwpk', 'kpPwPpk', '.kpPpk.', '..kpk..', '...k...'],
+    // Waren seit v0.8.9: Vorräte, Rüstzeug, Arkana, Barbarenwaren, Höllenwaren
+    whetstone: ['......kk', '.....kSk', '....kSsk', '...kSsk.', '..kSsk..', '.kSsk...', 'kSsk....', 'kkk.....'],
+    bonecharm: ['..kkkk..', '.k....k.', 'k......k', '.k.kk.k.', '..keek..', '.keEEek.', '.keeeek.', '..kEEk..', '...kk...'],
+    ragebrew: ['..kkkk..', '..kbbk..', '..krRk..', '.kkrrkk.', 'kmmmmmmk', 'kmRmmmmk', 'kmmmRmmk', 'kmmmmmmk', '.kmmmmk.', '..kkkk..'],
+    ration: ['.kkkkkk.', 'kEeeeeEk', 'keEEEEek', 'kkkkkkkk', 'kRrRrRrk', 'krRrRrRk', '.kkkkkk.'],
+    shadowoil: ['...kk...', '...kk...', '..kSSk..', '.kPPPPk.', 'kPpPPPPk', 'kPPPPpPk', 'kPPPPPPk', '.kPPPPk.', '..kkkk..'],
+    wolfcloak: ['.kkkkkk.', 'kSkkkkSk', 'kbbnnbbk', 'kbnbbnbk', 'kbbnbbbk', 'kbnbbnbk', 'knbbnbnk', 'kk.kk.kk'],
+    trophy: ['kkkkkkkkk', 'kbbbbbbbk', 'kkkkkkkkk', '.ke.ke.k.', '.ke.ke.k.', '..k..k...'],
+    buckler: ['....k....', '...kwk...', '..kssSk..', '.ksssSSk.', 'kssssSSSk', '.ksssSSk.', '..kssSk..', '...kkk...'],
+    warbraid: ['..kk....', '.kbbk...', '..kbbk..', '.kbbk...', '..kbbk..', '.kbbk...', '..kyyk..', '...kk...'],
+    crowmap: ['kkkkkkkkk', 'keEeeEeek', 'kekkeEeEk', 'keeeekkek', 'kEekeeEek', 'kekkkeeek', 'keeEeerek', 'kkkkkkkkk'],
+    haggler: ['..kkkk..', '.kyYyyk.', 'kyYyyyok', 'kyyyyk..', 'kyyyk...', 'kyyyyk..', '.kooook.', '..kkkk..'],
+    ancestor: ['..kkkk..', '.keeeek.', 'keeeeeEk', 'kekkeekk', 'kekkeekk', 'keeeeeEk', '.kekekk.', '..kkkk..'],
+    warsong: ['k......k', '.k....k.', '..kkkk..', '.keeeek.', 'kkkkkkkk', 'krbrbrbk', 'kbrbrbrk', 'kkkkkkkk'],
+    fencer: ['.k.k.k..', 'kbkbkbk.', 'kbkbkbk.', 'kbbbbbkk', 'kbbbbbbk', 'kbbbbbbk', '.kbbbbk.', '.kyyyyk.', '.kkkkkk.'],
+    stormblade: ['k.....k', '.k.k.k.', '..kwk..', 'kkwswkk', '..kwk..', '.k.k.k.', 'k.....k'],
+    wedge: ['kkkkkkk', 'ksssssk', '.ksssk.', '.kSsSk.', '..ksk..', '..kSk..', '...k...'],
+    ironbelt: ['kkkkkkkkk', 'kSSSSSSSk', 'kkkkkkkkk', 'kbbkyykbk', 'kbbkykkbk', 'kbbkyykbk', 'kkkkkkkkk'],
+    hexbone: ['.kk...kk.', 'kepk.kepk', '.kepkpek.', '..keppk..', '..kppek..', '.kepkpek.', 'kepk.kepk', '.kk...kk.'],
+    harvestvial: ['..kkk..', '..kbk..', '.kkkkk.', 'kSpPpSk', 'kSPpPSk', 'kSpPpSk', '.kSSSk.', '..kkk..'],
+    bloodletter: ['....kk.', '...kSSk', '..kSk.k', '.kSk...', 'kSk....', 'krk....', 'kmk....', '.k.....'],
+    scentherb: ['...k...', '..kgk..', '.kgGgk.', 'kgGgdgk', '.kgdgk.', '..kdk..', '..kvk..', '..kvk..', '...k...'],
+    groundrune: ['.kkkkk.', 'kSSSSSk', 'kSStySk', 'kSSyySk', 'kSyySSk', 'kSySSSk', 'kSSSSSk', '.kkkkk.'],
+    ashurn: ['.kkkkk.', 'kSSSSSk', '.kSSSk.', 'kSfFfSk', 'kSSSSSk', 'kSSSSSk', '.kSSSk.', '.kkkkk.'],
+    usury: ['kkkkkkk.', 'keeeeek.', 'kekkkekk', 'keeeeekr', 'kekkeekm', 'keeeeekk', 'keeeerk.', 'kkkkkkk.'],
+    cursebreaker: ['...k....', '..kSk...', '..kSk...', '..kSk...', '.kSSk.p.', '.kSk.pPp', 'kkkk..p.', 'kk......'],
+    dreamcatcher: ['..kkkk..', '.k.p..k.', 'k.p.p..k', 'k..pp..k', 'k.p..p.k', '.k..p.k.', '..kkkk..', '..p..p..', '..P..P..'],
     // Waffen der Barbaren (Ruhmeshalle)
     sword: ['..k..', '.kwk.', '.ksk.', '.kwk.', '.ksk.', 'kkykk', '.kbk.', '.kyk.', '..k..'],
     axe: ['...k...', '.kkbkk.', 'kwsbswk', 'kwsbswk', '.kkbkk.', '..kbk..', '..kbk..', '..kbk..', '...k...'],
@@ -4839,10 +4866,13 @@ const Render = (() => {
       c.restore();
     }
     text(c, hint('boon.help'), VIEW_W / 2, y0 + ch + 40, { scale: 1, color: '#c8b8a0' });
-    if (p.dice > 0) {
-      const lw = measure(c, tr('boon.reroll', { n: fmtInt(p.dice) }), 1);
-      icon(c, 'dice', VIEW_W / 2 - lw / 2 - 14, y0 + ch + 61, 2);
-      text(c, tr('boon.reroll', { n: fmtInt(p.dice) }), VIEW_W / 2 + 4, y0 + ch + 62, { scale: 1, color: '#e8e0c8', baseline: 'middle' });
+    // Ahnenschädel (Arkana): der erste Wurf jeder Wahl kostet keinen Würfel
+    const free = ancestorFree();
+    if (free || p.dice > 0) {
+      const rl = free ? tr('boon.rerollFree') : tr('boon.reroll', { n: fmtInt(p.dice) });
+      const lw = measure(c, rl, 1);
+      icon(c, free ? 'ancestor' : 'dice', VIEW_W / 2 - lw / 2 - 14, y0 + ch + 61, 2);
+      text(c, rl, VIEW_W / 2 + 4, y0 + ch + 62, { scale: 1, color: free ? '#ffd9a0' : '#e8e0c8', baseline: 'middle' });
     }
   }
 
@@ -5204,9 +5234,30 @@ const Render = (() => {
       Hits.add('shopTab', i, x0, ty, w0, th);
     });
 
-    // Warenliste des Reiters: SHOP_ROWS Zeilen ab g.shopTop, darüber hinaus scrollt sie
-    const items = tabs[tabSel].items, hellTab = tabs[tabSel].id === 'hell';
+    // Auslage des Reiters: SHOP_ROWS Zeilen ab g.shopTop, darüber hinaus scrollt sie
+    const items = Shop.items(tabs[tabSel]), hellTab = tabs[tabSel].id === 'hell';
     const rowH = 30, y0 = ty + th + 26, ROWS = SHOP_ROWS;
+    // Knochenwürfel im Laden: einmal je Besuch eine neue Auslage (unten rechts, anklickbar)
+    const rrY = py + ph - 62, rrX = lx + lw / 2;
+    if (Shop.rerollable(g)) {
+      const rl = tr('shop.reroll', { n: fmtInt(p.dice) }), rw = measure(c, rl, 1);
+      const can = p.dice > 0;
+      icon(c, 'dice', rrX - rw / 2 - 12, rrY - 1, 2);
+      text(c, rl, rrX + 6, rrY, { scale: 1, baseline: 'middle', color: can ? '#e8e0c8' : '#6a6070' });
+      if (can) Hits.add('shopReroll', 0, rrX - rw / 2 - 22, rrY - 10, rw + 34, 20);
+    } else text(c, tr('shop.rerolled'), rrX, rrY, { scale: 1, baseline: 'middle', color: '#6a6070' });
+    if (!items.length) {
+      text(c, tr('shop.empty'), lx + lw / 2, y0 + 2 * rowH, { scale: 2, baseline: 'middle', color: '#8a7f90' });
+      text(c, hint('shop.help'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
+      drawLinks(c, 'shopLinks', [{ id: 'back', label: hint('shop.leave') }], py + ph - 19);
+      return;
+    }
+    // frisch gewürfelt: die Liste blitzt kurz auf (wie die Karten der Segenswahl)
+    if (g.shopRollT > 0 && Math.floor(t * 20) % 2 === 0) {
+      c.save(); c.globalAlpha = stepA(g.shopRollT / 0.35 * 0.5);
+      fill(c, lx - 4, y0 - 15, lw + 8, Math.min(items.length, ROWS) * rowH + 2, '#fff6dc');
+      c.restore();
+    }
     const sel = clamp(g.shopSel, 0, items.length - 1);
     const top = clamp(g.shopTop, 0, Math.max(0, items.length - ROWS));
     const fl = g.shopFlash;
@@ -5243,6 +5294,10 @@ const Render = (() => {
         : taken ? tr('shop.taken') : full ? tr('shop.full') : null;
       if (tag) {
         text(c, tag, rx, y, { scale: 1, align: 'right', baseline: 'middle', color: active ? '#ffb35a' : locked ? '#8a5aa8' : '#8a7f90' });
+      } else if (it.loan) {
+        // Wucherbrief: Gold kommt herein, statt hinauszugehen
+        text(c, '+' + fmtInt(Shop.price(p, id)), rx - 18, y, { scale: 2, align: 'right', baseline: 'middle', color: '#7ad07a' });
+        icon(c, 'coin', rx - 6, y, 2);
       } else {
         const price = Shop.price(p, id);
         text(c, fmtInt(price), rx - 18, y, { scale: 2, align: 'right', baseline: 'middle', color: g.gold >= price ? '#ffd34a' : '#c8503a' });
@@ -5266,7 +5321,7 @@ const Render = (() => {
     const id = items[sel], it = SHOP_ITEMS[id];
     const dyy = y0 + ROWS * rowH - 11;
     fill(c, lx, dyy, lw, 2, '#4a3a50');
-    const ty2 = wrap(c, tr('shop.' + id + '.desc', it.desc(p)), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    const ty2 = wrap(c, tr(Shop.descKey(p, id), it.desc(p)), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     const lv = Shop.level(p, id), mx = Shop.max(id);
     let info = null;
     if (Shop.locked(id)) info = tr('shop.lockedNg', { n: fmtInt(it.ng) });
@@ -5274,6 +5329,7 @@ const Render = (() => {
     else if (id === 'potion') info = tr('shop.have', { n: fmtInt(p.potions) + ' / ' + fmtInt(potionMax(p)) });
     else if (id === 'dice') info = tr('shop.have', { n: fmtInt(p.dice) + ' / ' + fmtInt(3) });
     else if (id === 'phoenix') info = tr('shop.have', { n: fmtInt(p.phoenix) + ' / ' + fmtInt(p.mods.phoenixMax) });
+    else if (id === 'usury' && p.mods.debt > 0) info = tr('shop.owe', { n: fmtInt(p.mods.debt) });
     else if (it.buff) info = tr('shop.untilNext');
     else if (it.once) info = tr('shop.oncePerVisit');
     if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why, { n: fmtInt(it.ng || 0) }), lx + lw / 2, ty2 + 6, { scale: 1, color: '#ff6a4a' });

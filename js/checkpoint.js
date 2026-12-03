@@ -39,6 +39,9 @@ const Checkpoint = {
       // Meisterschaft: eingefrorener Grad, Lebensbonus, EP des Laufs (gesamt, je Quelle) und neue Reiche
       mxLv: g.mxLv, mxHp: p.mx.hp, xpRun: g.xpRun, xpLog: { ...g.xpLog }, xpRealms: g.xpRealms.slice(),
       bought: g.merchant ? { ...g.merchant.bought } : {},
+      // Auslage des Händlers (ab v0.8.9) und ob im Laden schon gewürfelt wurde
+      stock: g.merchant && g.merchant.stock ? JSON.parse(JSON.stringify(g.merchant.stock)) : null,
+      shopRerolled: !!(g.merchant && g.merchant.rerolled),
       // Reichsfolge (Pfad + vorläufige Plätze), offenes Portal-Angebot samt Trugportal und Würfel, besuchte Reiche;
       // Baals Traum: fremde Seelen
       realms: g.realmOrder ? g.realmOrder.slice() : null, souls: g.soulSwap ? { ...g.soulSwap } : null,
@@ -89,6 +92,8 @@ const Checkpoint = {
       ...kit,
       hp: num(s.hp, 1, kit.maxHp),
       buffs: flags(s.buffs, SHOP_IDS), bought: flags(s.bought, SHOP_IDS),
+      // ältere Runensteine ohne Auslage: der Händler legt beim Fortsetzen neu aus
+      stock: Shop.cleanStock(s.stock), shopRerolled: s.shopRerolled === true,
       // ältere Runensteine: ohne Reichsfolge die gewohnte (der Pfad bis hierher war ohnehin fest)
       realms, souls: validSouls(s.souls),
       offer: validOffer(s.offer), visited, visitSeq,
@@ -178,10 +183,20 @@ const Checkpoint = {
     g.stage = 'after';
     g.queue = [];
     setState('PLAYING');
+    // die Schuld des Wucherbriefs wurde bei diesem Händler schon eingetrieben (bzw. eben erst aufgenommen)
+    const debt = p.mods.debt;
+    p.mods.debt = 0;
     summonMerchant(s.ngStart);
+    p.mods.debt = debt;
     // summonMerchant räumt Vorräte und Einkäufe des Besuchs ab – hier gelten die gesicherten
     p.buffs = s.buffs;
     g.merchant.bought = s.bought;
+    // … und dieselbe Auslage (fehlt ein Reiter, bleibt der frisch gezogene)
+    if (s.stock) {
+      Object.assign(g.merchant.stock, s.stock);
+      g.shopSeen = Object.values(g.merchant.stock).flat();
+    }
+    g.merchant.rerolled = s.shopRerolled;
     const left = !s.usedQuit ? 'quit' : !s.usedDeath ? 'death' : null;
     g.toast = { text: left ? tr('toast.resumedLeft.' + left) : tr('toast.resumedLast'), t: 3.2 };
     return true;

@@ -65,6 +65,7 @@ const g = {
   merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
   gate: null,           // Tor zum nächsten Abschnitt: { x, t, state: open | idle | enter, biome }
   shopTab: 0, shopSel: 0, shopTop: 0, shopSelBy: {}, shopFlash: null,   // Reiter, Auswahl, erste sichtbare Zeile (je Reiter gemerkt), Kauf-/Verweigerungsblitz { id, t, ok }
+  shopSeen: [], shopRollT: 0,   // Auslage des letzten Händlers (kommt seltener wieder), Würfel-Wackeln der Liste
   statusTab: 0, statusSel: 0, statusTop: 0,   // Status-Bildschirm (js/status.js): Reiter, Auswahl, erste sichtbare Zeile
   statsTab: 0,                                // Statistik (js/stats.js): gewählter Reiter
   mxView: null,                               // Meisterschaft im Hauptmenü (js/mastery.js): { hero, sel, top }
@@ -569,7 +570,7 @@ function clearRunWorld() {
   g.event = null; g.event2 = null; g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
   g.incident = null; g.incidentLast = null; g.altar = null; g.wager = null; g.wagerChosen = false; g.props = [];
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
-  g.coins = []; g.merchant = null; g.gate = null; g.offer = null; g.lied = false; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null;
+  g.coins = []; g.merchant = null; g.gate = null; g.offer = null; g.lied = false; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null; g.shopSeen = []; g.shopRollT = 0;
   g.statusTab = 0; g.statusSel = 0; g.statusTop = 0;
   g.bossesSlain = []; g.credits = null;
 }
@@ -973,11 +974,19 @@ function startWave(n, intro) {
 }
 
 // Kriegshorn (Abschnitts-Vorrat vom Händler): jede Welle und jeder Boss beginnt mit voller Wut
+// Beginn jeder Welle und jedes Bosses: Kriegshorn (volle Wut) bzw. Schlachtgesang (etwas Wut);
+// das Knochenamulett wehrt wieder einen Treffer ab
 function blowWarhorn() {
   const p = g.player;
-  if (!p.buffs.warhorn || p.dead || p.energy >= ENERGY.max) return;
-  p.energy = ENERGY.max;
-  fxText(g, p.x, p.y - 128, tr('fx.warhorn'), '#ffb35a', 15, 1.2);
+  p.charmUsed = false;
+  if (p.dead || p.energy >= ENERGY.max) return;
+  if (p.buffs.warhorn) {
+    p.energy = ENERGY.max;
+    fxText(g, p.x, p.y - 128, tr('fx.warhorn'), '#ffb35a', 15, 1.2);
+  } else if (p.mods.warsong > 0) {
+    p.energy = Math.min(ENERGY.max, p.energy + p.mods.warsong);
+    fxText(g, p.x, p.y - 128, tr('fx.warsong'), '#ffcf6a', 14, 1.0);
+  }
 }
 
 // Abschnitt wechseln: Mosaik-Übergang, neue Kulisse, nächste im Hintergrund vorbereiten
@@ -1152,13 +1161,18 @@ function openBoonFromShop(rare) {
   setState('BOON');
 }
 
+// Ahnenschädel: in dieser Segenswahl wurde noch nicht gewürfelt
+const ancestorFree = () => Shop.level(g.player, 'ancestor') > 0 && !!g.boonChoices && !g.boonChoices.rerolled;
+
 function updateBoon() {
   const n = g.boonChoices.length;
-  // Knochenwürfel: neue Karten
-  if (Controls.pressed('reroll') && g.player.dice > 0) {
-    g.player.dice--;
+  // Knochenwürfel: neue Karten – mit dem Ahnenschädel (Arkana) der erste Wurf jeder Wahl umsonst
+  const free = ancestorFree();
+  if (Controls.pressed('reroll') && (free || g.player.dice > 0)) {
+    if (!free) g.player.dice--;
     Stats.add('dice');
     g.boonChoices = Boons.roll(g.player, g.boonRare);
+    g.boonChoices.rerolled = true;
     g.boonSel = 0;
     g.boonRollT = 0.35;
     Sfx.dice();
@@ -1257,8 +1271,11 @@ function summonMerchant(ngStart) {
   if (gone.length) g.toast = { text: tr('toast.buffsFade', { names: gone.map((id) => tr('shop.' + id + '.name')).join(', ') }), t: 2.6 };
   const side = p.x < ARENA_W / 2 ? 1 : -1;
   const x = clamp(p.x + side * MERCHANT.dist, 140, ARENA_W - 140);
-  g.merchant = { x, t: 0, state: 'arrive', greet: (Math.random() * 1000) | 0, bought: {} };
+  g.merchant = { x, t: 0, state: 'arrive', greet: (Math.random() * 1000) | 0, bought: {}, rerolled: false };
   g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {};
+  // Wucherbrief: erst wird die Schuld eingetrieben, dann legt der Händler eine neue Auslage aus
+  settleDebt(g);
+  Shop.rollStock(g);
   g.sectionMouse = false;
   // Schwur des Unbeugsamen (Höllenware): „Unbeugsam“ lädt sich neu
   if (p.mods.oath) p.mods.undying = true;
@@ -1416,11 +1433,20 @@ function shopScrollTo(n) {
   g.shopTop = clamp(g.shopTop, 0, Math.max(0, n - SHOP_ROWS));
 }
 
-// Waren des gewählten Reiters
+// Waren des gewählten Reiters (die Auslage dieses Besuchs)
 function shopItems() {
   const tabs = Shop.tabs();
   g.shopTab = clamp(g.shopTab, 0, tabs.length - 1);
-  return tabs[g.shopTab].items;
+  return Shop.items(tabs[g.shopTab]);
+}
+
+// Knochenwürfel im Laden: neue Auslage, Auswahl und Ausschnitt springen nach oben
+function rerollShop() {
+  Shop.reroll(g);
+  g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {};
+  g.shopFlash = null;
+  g.shopRollT = 0.35;
+  Sfx.dice();
 }
 
 // Reiter wechseln; die Auswahl je Reiter bleibt erhalten
@@ -1444,7 +1470,15 @@ function updateShop() {
   if (tabClick) { shopTabTo(tabClick.i); return; }
   if (navPressed('Left')) { shopTabTo(g.shopTab - 1); return; }
   if (navPressed('Right')) { shopTabTo(g.shopTab + 1); return; }
+  // Knochenwürfel: einmal je Besuch eine neue Auslage
+  if (Controls.pressed('reroll') || Hits.click('shopReroll')) {
+    if (Shop.rerollable(g) && g.player.dice > 0) rerollShop();
+    else Sfx.denied();
+    return;
+  }
+  if (g.shopRollT > 0) g.shopRollT = Math.max(0, g.shopRollT - STEP);
   const items = shopItems(), n = items.length;
+  if (!n) return;
   g.shopSel = clamp(g.shopSel, 0, n - 1);
   // Zeilen-Hits zählen ab der ersten sichtbaren Zeile (g.shopTop)
   const hov = Hits.hover('shop'), click = Hits.click('shop');
@@ -1631,7 +1665,7 @@ function updateWorld(dt) {
     if (g.hazards.length && barrierAt(g, a.x)) { a.dead = true; fxSparks(g, a.x, a.y, -Math.sign(a.vx)); Sfx.clang(); continue; }
     const box = { x: a.x - 12, y: a.y - 2, w: 24, h: 4 };
     if (aabb(box, p.hurtbox())) {
-      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow, src: a.src, unblockable: a.unblockable });
+      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow, src: a.src, unblockable: a.unblockable, shot: true });
       // Klageschrei der Banshee: raubt Wut, verschärft taumelt der Barbar kurz
       if (a.drain && (r === 'hit' || r === 'blocked')) {
         p.energy = Math.max(0, p.energy - a.drain);

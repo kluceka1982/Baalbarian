@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.8.8**
+Aktuelle Version: **v0.8.9**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -557,27 +557,34 @@ Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer
 
 Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln – oder klick ihn einfach an: Der Barbar läuft von selbst hin (jede eigene Bewegung bricht das ab). Im Laden wechselt **←/→** (oder ein Klick) den Reiter, **↑/↓** (oder das Mausrad, **1–9**) wählt – längere Reiter scrollen –, **Enter**, die Hieb-Taste oder ein Klick kauft; **Esc**, ein Rechtsklick oder „Zurück in die Arena“ führt zurück – der Händler wartet. Zugleich öffnen sich auf der anderen Seite die **Tore** der Portalwahl (siehe „Abschnitte & Gegner“), in denen schon die Kulisse des nächsten Reichs zu sehen ist. Wenn du fertig bist, stell dich in eines hinein und drücke **Enter** (oder **E**) oder klick es an: Du schreitest hindurch, und die nächste Welle beginnt. Unter dem Mauszeiger leuchten Händler und Tore auf. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe. Alles auf einmal kann sich niemand leisten: Wähle.
 
+**Die Auslage:** Der Händler hat weit mehr im Wagen, als er zeigt. Bei jedem Besuch legt er je Reiter nur eine Auswahl aus: Vorräte 6 Plätze, Rüstzeug 5, Arkana 5, Höllenwaren 5. Heiltrank, Knochenwürfel und Blutreliquie (in Albtraum auch die Verbotene Reliquie) liegen immer aus, der Rest wird gezogen. Waren, die du schon trägst und noch steigern kannst, kommen doppelt so oft. Was beim letzten Besuch auslag, kommt seltener. Ausverkauftes, Waren anderer Barbaren und Waren anderer Stufen fehlen. Einmal je Besuch legt **R** (Controller **RB**, oder ein Klick auf die Zeile unten rechts) gegen einen **Knochenwürfel** neu aus. Die Krähenkarte erweitert jeden Reiter um einen Platz. Runenstein und „Speichern & Beenden“ merken sich die Auslage.
+
 **Vorräte** – Verbrauchsgüter; alle ab der Kriegsbemalung wirken bis zum nächsten Händler und verlöschen, sobald er erscheint.
 
 | Ware | Wirkung | Preis |
 |---|---|---|
 | Heiltrank | heilt 40 % Leben auf Tastendruck (**Q**), höchstens 3 im Gepäck (mit Trankgürtel mehr) | 40 |
 | Phönixfeder | rettet einmal vor dem Tod (50 % Leben), danach neu kaufbar | 300, jedes Mal teurer |
-| Knochenwürfel | bei der Segenswahl mit **R** neue Karten ziehen – oder einmal je Händler ein anderes Tor-Paar; höchstens 3 | 50 |
+| Knochenwürfel | bei der Segenswahl mit **R** neue Karten ziehen – oder einmal je Händler eine neue Auslage und ein anderes Tor-Paar; höchstens 3 | 50 |
 | Kriegsbemalung | +25 % auf allen ausgeteilten Schaden | 110 |
 | Kriegshorn | jede Welle und jeder Boss beginnt mit voller Wut | 100 |
 | Bannsiegel | Gift, Brand und Netz prallen ab | 75 |
 | Steinhautsalbe | −20 % erlittener Schaden | 110 |
 | Krähenmünze | +50 % Gold | 90 |
 | Blutrauschtrunk | jeder Kill heilt 3 Leben | 100 |
+| Wetzstein | +20 % Schaden gegen Champions und Bosse | 95 |
+| Knochenamulett | wehrt in jeder Welle und jedem Bosskampf den ersten vollen Treffer ab | 120 |
+| Wutelixier | +40 % Wut | 80 |
+| Eiserne Ration | Ausdauer kehrt 30 % schneller zurück | 70 |
+| Schattenöl | die Ausweichrolle schützt 0,1 s länger | 90 |
 
-**Rüstzeug** – Ausrüstung mit je 5 Stufen.
+**Rüstzeug** – Ausrüstung mit Stufen (meist 5).
 
 | Ware | Wirkung je Stufe | Preis |
 |---|---|---|
 | Geschmiedete Klinge | Hieb und Tritt +12 % Schaden | 75 / 140 / 225 / 330 / 460 |
 | Kettenpanzer | −10 % erlittener Schaden (Stufen multiplizieren sich) | 90 / 165 / 260 / 380 / 520 |
-| Bärenherz | +20 Lebensmaximum | 75 / 140 / 215 / 310 / 430 |
+| Bärenherz | +20 Lebensmaximum (in New Game+ +30) | 75 / 140 / 215 / 310 / 430 |
 | Trollblut | nach 3 s ohne Treffer +0,4 Leben pro Sekunde | 75 / 150 / 240 / 350 / 480 |
 | Wolfsläufe | +6 % Lauftempo, Rolle −10 % Ausdauer | 65 / 120 / 190 / 280 / 390 |
 | Eisenarmschienen | Block −15 % Ausdauer, −20 % Restschaden | 70 / 125 / 200 / 295 / 410 |
@@ -585,6 +592,10 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 | Eisensporen | Tritt +15 % Schaden, +20 % Rückstoß | 65 / 120 / 190 / 280 / 390 |
 | Eisenlunge | Ausdauer kehrt 15 % schneller zurück | 60 / 115 / 180 / 265 / 370 |
 | Vampirzahn | jeder Kill heilt 1 Leben | 80 / 150 / 235 / 345 / 480 |
+| Wolfspelzmantel | Geschosse −12 % Schaden (Stufen multiplizieren sich) | 70 / 130 / 205 / 300 / 420 |
+| Trophäengürtel | +10 % Schaden gegen Champions (auch gegen den Schattenbarbaren) | 80 / 150 / 235 / 345 / 480 |
+| Schildbuckel | jeder Block stößt den Angreifer zurück, nach dem perfekten Block taumelt er 0,3 s länger (3 Stufen) | 85 / 160 / 250 |
+| Kriegerzopf | 20 % mehr der Kombo überstehen einen vollen Treffer, zusammen mit Blutrhythmus höchstens 80 % (3 Stufen) | 90 / 170 / 270 |
 
 **Arkana** – Reliquien und Verbesserungen für Trank, Wirbel, Block und Erdspalter.
 
@@ -593,15 +604,32 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 | Blutreliquie | sofort ein zusätzlicher Blutsegen | 150, jedes Mal +75 |
 | Trankgürtel | +1 Trankplatz, gefüllt (3 Stufen) | 110 / 200 / 320 |
 | Alchemistenkessel | Tränke heilen +10 % des Lebens mehr (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
-| Sturmrune | +15 % Wut, Wirbel +20 % Schaden (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
-| Bebenstein | Erdspalter −1 s Abklingzeit (höchstens bis 2 s) und +25 % Schaden (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
+| Sturmrune | +15 % Wut, Wirbel +20 % Schaden – bei Vesh'kar stattdessen Seelensog +10 % Reichweite (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
+| Bebenstein | Erdspalter −1 s Abklingzeit und +25 % Schaden; ist die Abklingzeit bei 2 s angekommen, gibt jede weitere Stufe +50 % Schaden (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
 | Rabenschwinge | +10 % Sprungkraft, Erdspalter +10 % Reichweite (4 Stufen) | 75 / 140 / 215 / 310 |
 | Geierkralle | +15 % Gold, Münzen fliegen von weiter her zu (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
-| Wirbelkette | Wirbel +8 % Reichweite (5 Stufen) | 85 / 155 / 240 / 350 / 480 |
+| Wirbelkette | Wirbel +8 % Reichweite – Rhazkas Reißwirbel bohrt sich stattdessen 8 % weiter (5 Stufen) | 85 / 155 / 240 / 350 / 480 |
 | Duellantenring | Zeitfenster für den perfekten Block +20 % (3 Stufen) | 90 / 170 / 270 |
 | Feldscherbeutel | nach jeder Welle +5 % Leben zusätzlich geheilt (5 Stufen) | 70 / 130 / 205 / 300 / 420 |
+| Krähenkarte | jeder Reiter legt einen Platz mehr aus, sofort (2 Stufen) | 150 / 300 |
+| Feilschmünze | alle Preise −5 % (3 Stufen) | 120 / 220 / 340 |
+| Ahnenschädel | in jeder Segenswahl ist der erste Wurf neuer Karten umsonst | 320 |
+| Schlachtgesang | jede Welle und jeder Boss beginnt mit +15 Wut (3 Stufen) | 80 / 150 / 235 |
 
-**Höllenwaren** – nur in New Game+; die Waren für NG+2 stehen in NG+1 schon gesperrt im Reiter.
+**Barbarenwaren** – liegen im Reiter Arkana, aber nur für den gewählten Barbaren aus.
+
+| Ware | Barbar | Wirkung je Stufe | Preis |
+|---|---|---|---|
+| Fechterhandschuh | Korvan | Riposte +25 % Schaden (3 Stufen) | 90 / 170 / 265 |
+| Sturmriemen | Korvan | Klingensturm +1 Treffer (2 Stufen) | 120 / 230 |
+| Spaltkeil | Grakhul | Endschlag der Schlachtmühle +25 % Schaden (3 Stufen) | 90 / 170 / 265 |
+| Eisenwille-Gurt | Grakhul | Eiserner Wille dämpft volle Treffer um weitere 10 % (nie unter ×0,25; 3 Stufen) | 85 / 160 / 250 |
+| Hexenknochen | Vesh'kar | Fluchbruch +25 % Schaden (3 Stufen) | 90 / 170 / 265 |
+| Ernte-Phiole | Vesh'kar | jeder Fluchbruch heilt 2 Leben (3 Stufen) | 80 / 150 / 235 |
+| Aderlasser | Rhazka | Blutung +25 % Schaden (3 Stufen) | 90 / 170 / 265 |
+| Witterungskraut | Rhazka | jede Stufe der Raserei +1 Prozentpunkt Tempo (3 Stufen) | 85 / 160 / 250 |
+
+**Höllenwaren** – nur in New Game+; die Auslage zeigt nur Waren der erreichten Stufe. Die Höllenwaren aus NG+1 kosten in NG+2 25 % mehr.
 
 | Ware | ab | Wirkung | Preis |
 |---|---|---|---|
@@ -611,11 +639,16 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 | Ewige Glut | NG+1 | je Stufe eine weitere Phönixfeder tragbar (2 Stufen) | 375 / 600 |
 | Henkersmal | NG+1 | +5 % Hinrichtungsschwelle je Stufe: Feinde darunter fallen durch jeden Treffer, zusätzlich zum Henkersstreich; Bosse trotzen dem Mal (3 Stufen) | 350 / 525 / 750 |
 | Krone des Zorns | NG+1 | jede Combo-Stufe +4 % auf Hieb und Tritt, zusätzlich zum Schlächterrausch (2 Stufen) | 400 / 600 |
+| Erdungsrune | NG+1 | Blitze der Aschenacht −50 % Schaden; liegt nur in Hart aus | 360 |
+| Aschenurne | NG+1 | Gefallene steigen 35 % seltener als Aschegänger auf; liegt nur in Hart aus (2 Stufen) | 300 / 450 |
+| Wucherbrief | NG+1 | sofort 200 Gold × Goldfaktor der Stufe (Hart 300, Albtraum 400); beim nächsten Händler fordert er 30 % mehr zurück, was fehlt, kostet 1 Lebensmaximum je 10 Gold (nie unter 40); einmal je Besuch, nur ohne offene Schuld | Kredit |
 | Verbotene Reliquie | NG+2 | sofort ein **seltener** Blutsegen, einmal je Händlerbesuch | 600, jedes Mal +300 |
 | Blutpakt | NG+2 | +35 % auf allen Schaden, dafür −20 % Lebensmaximum | 500 |
 | Schwur des Unbeugsamen | NG+2 | einmal je Abschnitt statt des Todes mit 30 % Leben aufstehen; lädt sich bei jedem Händler neu | 650 |
+| Fluchbrecher | NG+2 | löst einen zufälligen Fluch, der verdorbene Segen bleibt; liegt nur aus, solange ein Fluch auf dir liegt; einmal je Besuch | 500, jedes Mal +250 |
+| Traumfänger | NG+2 | Pulshiebe +25 Prozentpunkte Schaden, gegen Bosse die Hälfte (2 Stufen) | 450 / 650 |
 
-Gold, Tränke, Feder, Würfel und die wirkenden Vorräte zeigt das HUD unter der Ausdauerleiste, die gekaufte Ausrüstung der Status-Bildschirm (Pause → Status). Zum Testen startet `index.html?wave=5&gold=500` mit Startgold (zählt nicht für Rekorde), `?ng=1` in New Game+.
+Gold, Tränke, Feder, Würfel und die wirkenden Vorräte zeigt das HUD unter der Ausdauerleiste, die gekaufte Ausrüstung der Status-Bildschirm (Pause → Status). Zum Testen startet `index.html?wave=5&gold=500` mit Startgold (zählt nicht für Rekorde), `?ng=1` in New Game+. Im Entwicklermodus (`?dev=1`, Reiter Vorräte) zeigt „Händler: volles Sortiment“ den ganzen Pool, „Händler: neue Auslage“ würfelt neu.
 
 ## Ruhmeshalle (Bestenliste)
 
@@ -651,6 +684,20 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.8.9 – Scars of Mastery: Der Wagen des Händlers
+
+Der Händler zeigt nicht mehr alles auf einmal. Damit nicht jeder Lauf mit denselben Käufen beginnt, legt er bei jedem Besuch nur eine Auswahl aus, und sein Wagen ist deutlich voller (64 statt 38 Waren).
+- **Auslage:** je Besuch Vorräte 6, Rüstzeug 5, Arkana 5, Höllenwaren 5 Plätze. Heiltrank, Knochenwürfel und Blutreliquie (in Albtraum die Verbotene Reliquie) liegen immer aus. Gezogen wird gewichtet: besessene, noch steigerbare Waren ×2, die Auslage des letzten Besuchs ×0,5. Ausverkauftes, fremde Barbarenwaren und Waren anderer Stufen fehlen. Runenstein und „Speichern & Beenden“ sichern die Auslage; ältere Runensteine würfeln beim Fortsetzen neu.
+- **Knochenwürfel im Laden:** einmal je Besuch **R** / **RB** oder ein Klick auf die Zeile unten rechts: neue Auslage für einen Würfel (das eben Gezeigte kommt kaum wieder).
+- **Neue Vorräte:** Wetzstein (+20 % gegen Champions und Bosse), Knochenamulett (erster voller Treffer je Welle und Bosskampf), Wutelixier (+40 % Wut), Eiserne Ration (+30 % Ausdauer-Erholung), Schattenöl (Rolle 0,1 s länger unverwundbar).
+- **Neues Rüstzeug:** Wolfspelzmantel (Geschosse −12 % je Stufe), Trophäengürtel (+10 % gegen Champions und den Schattenbarbaren), Schildbuckel (Block stößt zurück, perfekter Block lässt länger taumeln), Kriegerzopf (Kombo übersteht volle Treffer, mit Blutrhythmus höchstens 80 %).
+- **Neue Arkana:** Krähenkarte (+1 Platz je Reiter, sofort), Feilschmünze (−5 % je Stufe), Ahnenschädel (erster Wurf jeder Segenswahl umsonst; ursprünglich als vierte Segenskarte gedacht, die passt bei 960 px Bildbreite nicht), Schlachtgesang (+15 Wut zu Beginn jeder Welle und jedes Bosses).
+- **Barbarenwaren** (nur für den eigenen Barbaren): Korvan Fechterhandschuh (Riposte) und Sturmriemen (Klingensturm +1 Treffer), Grakhul Spaltkeil (Endschlag) und Eisenwille-Gurt (Eiserner Wille, Untergrenze ×0,25), Vesh'kar Hexenknochen (Fluchbruch) und Ernte-Phiole (Heilung je Fluchbruch), Rhazka Aderlasser (Blutung) und Witterungskraut (Tempo je Raserei-Stufe).
+- **Neue Höllenwaren:** Erdungsrune (Blitze −50 %) und Aschenurne (35 % weniger Aschegänger) nur in Hart; Wucherbrief (Kredit: Gold sofort, beim nächsten Händler +30 % zurück, Fehlbetrag kostet Lebensmaximum); in Albtraum Fluchbrecher (löst einen Fluch, nur mit Fluch) und Traumfänger (Pulshiebe härter).
+- **Abgleich:** Wirbelkette wirkt bei Rhazka auf die Bohrstrecke (eigener Text), Sturmrune gibt Vesh'kar Sog-Reichweite statt Wirbelschaden, Bebenstein gibt am Minimum der Abklingzeit doppelten Schaden statt nichts, Bärenherz in NG+ +30, Höllenwaren der Hart-Stufe kosten in Albtraum 25 % mehr.
+- **Behoben:** Eisenarmschienen drückten die Blockkosten mit Bollwerk fast auf 0 (jetzt Untergrenze wie die Segen), Wolfsläufe nutzen die Rollen-Untergrenze der Segen, Bossgold und das Ei des Drachenhorts beachten Geierkralle bzw. Krähenmünze.
+- **Entwicklermodus:** „Händler: volles Sortiment“ und „Händler: neue Auslage“ im Reiter Vorräte.
 
 ### v0.8.8 – Scars of Mastery: Der Mantel aus Ratten
 
@@ -1276,7 +1323,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.8.8**
+Current version: **v0.8.9**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1827,27 +1874,34 @@ Every foe you slay drops gold – heavyweights more than leapers, champions four
 
 After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade – or simply click him: your barbarian walks over on his own (any movement of yours takes over again). In the shop **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–9**) chooses – longer tabs scroll –, **Enter**, your slash key or a click buys, and **Esc**, a right-click or “Back to the arena” takes you back – the merchant waits. At the same time the **gates** of the portal choice open on your other side (see the realm table), already showing the scenery of the next realm. When you are done, step into one and press **Enter** (or **E**) or click it: you pass through and the next wave begins. Merchant and gates light up under the mouse pointer. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level. No one can afford it all: choose.
 
+**The wares on display:** the merchant carries far more than he shows. On every visit he lays out only a selection per tab: Supplies 6 slots, Armory 5, Arcana 5, Infernal Wares 5. Healing Potion, Bone Die and Blood Relic (on Nightmare also the Forbidden Relic) are always there; the rest is drawn. Wares you already own and can still raise come up twice as often. Whatever lay out at the last visit comes up less often. Sold-out wares, other barbarians’ wares and wares of other tiers stay in the cart. Once per visit **R** (controller **RB**, or a click on the line at the bottom right) recasts the display for a **bone die**. The Crow Map adds one slot to every tab. Runestone and “Save & quit” remember the display.
+
 **Supplies** – consumables; everything from War Paint on lasts until the next merchant and fades the moment he appears.
 
 | Ware | Effect | Price |
 |---|---|---|
 | Healing Potion | heals 40% health at the press of a key (**Q**), carry up to 3 (more with the Potion Belt) | 40 |
 | Phoenix Feather | saves you from death once (50% health), can be bought again afterwards | 300, dearer each time |
-| Bone Die | press **R** during a boon choice to draw new cards – or once per merchant for a different pair of gates; carry up to 3 | 50 |
+| Bone Die | press **R** during a boon choice to draw new cards – or once per merchant for new wares and a different pair of gates; carry up to 3 | 50 |
 | War Paint | +25% to all damage you deal | 110 |
 | War Horn | every wave and every boss begins with full fury | 100 |
 | Warding Sigil | poison, fire and webs cannot touch you | 75 |
 | Stoneskin Salve | −20% damage taken | 110 |
 | Crow’s Coin | +50% gold | 90 |
 | Bloodlust Draught | every kill heals 3 health | 100 |
+| Whetstone | +20% damage against champions and bosses | 95 |
+| Bone Charm | turns aside the first full hit of every wave and every boss fight | 120 |
+| Rage Draught | +40% fury | 80 |
+| Iron Ration | stamina returns 30% faster | 70 |
+| Shadow Oil | the dodge roll protects 0.1 s longer | 90 |
 
-**Armory** – gear with 5 ranks each.
+**Armory** – gear with ranks (mostly 5).
 
 | Ware | Effect per rank | Price |
 |---|---|---|
 | Forged Blade | slash and kick +12% damage | 75 / 140 / 225 / 330 / 460 |
 | Chainmail | −10% damage taken (ranks multiply) | 90 / 165 / 260 / 380 / 520 |
-| Bear Heart | +20 maximum health | 75 / 140 / 215 / 310 / 430 |
+| Bear Heart | +20 maximum health (+30 in New Game+) | 75 / 140 / 215 / 310 / 430 |
 | Troll Blood | after 3 s unharmed, +0.4 health per second | 75 / 150 / 240 / 350 / 480 |
 | Wolf Treads | +6% running speed, dodge roll −10% stamina | 65 / 120 / 190 / 280 / 390 |
 | Iron Bracers | block −15% stamina, −20% damage let through | 70 / 125 / 200 / 295 / 410 |
@@ -1855,6 +1909,10 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 | Iron Spurs | kick +15% damage, +20% knockback | 65 / 120 / 190 / 280 / 390 |
 | Iron Lungs | stamina returns 15% faster | 60 / 115 / 180 / 265 / 370 |
 | Vampire Fang | every kill heals 1 health | 80 / 150 / 235 / 345 / 480 |
+| Wolfpelt Cloak | missiles −12% damage (ranks multiply) | 70 / 130 / 205 / 300 / 420 |
+| Trophy Belt | +10% damage against champions (and the shadow barbarian) | 80 / 150 / 235 / 345 / 480 |
+| Shield Spike | every block drives the attacker back, after a perfect block he reels 0.3 s longer (3 ranks) | 85 / 160 / 250 |
+| War Braid | 20% more of your combo survives a full hit, together with Blood Rhythm at most 80% (3 ranks) | 90 / 170 / 270 |
 
 **Arcana** – relics and upgrades for potions, whirl, block and Earthsplitter.
 
@@ -1863,15 +1921,32 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 | Blood Relic | an extra blood boon at once | 150, +75 each time |
 | Potion Belt | +1 potion slot, filled (3 ranks) | 110 / 200 / 320 |
 | Alchemist's Cauldron | potions heal +10% more health (5 ranks) | 90 / 150 / 225 / 330 / 460 |
-| Storm Rune | +15% fury, whirl +20% damage (5 ranks) | 100 / 175 / 265 / 380 / 520 |
-| Quake Stone | Earthsplitter −1 s cooldown (down to 2 s at most) and +25% damage (5 ranks) | 100 / 175 / 265 / 380 / 520 |
+| Storm Rune | +15% fury, whirl +20% damage – for Vesh'kar the soul vortex reaches +10% farther instead (5 ranks) | 100 / 175 / 265 / 380 / 520 |
+| Quake Stone | Earthsplitter −1 s cooldown and +25% damage; once the cooldown is down to 2 s, every further rank gives +50% damage (5 ranks) | 100 / 175 / 265 / 380 / 520 |
 | Raven Wing | +10% jump height, Earthsplitter +10% reach (4 ranks) | 75 / 140 / 215 / 310 |
 | Vulture Talon | +15% gold, coins fly to you from farther away (5 ranks) | 90 / 150 / 225 / 330 / 460 |
-| Whirling Chain | whirl +8% reach (5 ranks) | 85 / 155 / 240 / 350 / 480 |
+| Whirling Chain | whirl +8% reach – Rhazka’s rending whirl drills 8% farther instead (5 ranks) | 85 / 155 / 240 / 350 / 480 |
 | Duelist’s Ring | perfect-block window +20% (3 ranks) | 90 / 170 / 270 |
 | Field Surgeon’s Kit | heal +5% more health after each wave (5 ranks) | 70 / 130 / 205 / 300 / 420 |
+| Crow Map | every tab lays out one more slot, at once (2 ranks) | 150 / 300 |
+| Haggler's Coin | all prices −5% (3 ranks) | 120 / 220 / 340 |
+| Ancestor's Skull | in every boon choice your first reroll is free | 320 |
+| War Song | every wave and every boss begins with +15 fury (3 ranks) | 80 / 150 / 235 |
 
-**Infernal Wares** – New Game+ only; the NG+2 wares already show, locked, in NG+1.
+**Barbarian wares** – laid out in the Arcana tab, but only for the barbarian you play.
+
+| Ware | Barbarian | Effect per rank | Price |
+|---|---|---|---|
+| Fencer's Gauntlet | Korvan | riposte +25% damage (3 ranks) | 90 / 170 / 265 |
+| Storm Strap | Korvan | blade storm +1 hit (2 ranks) | 120 / 230 |
+| Splitting Wedge | Grakhul | final blow of the slaughter mill +25% damage (3 ranks) | 90 / 170 / 265 |
+| Iron Will Girdle | Grakhul | iron will softens full hits by another 10% (never below ×0.25; 3 ranks) | 85 / 160 / 250 |
+| Hex Bone | Vesh'kar | hex burst +25% damage (3 ranks) | 90 / 170 / 265 |
+| Harvest Vial | Vesh'kar | every hex burst heals 2 health (3 ranks) | 80 / 150 / 235 |
+| Bloodletter | Rhazka | bleeding +25% damage (3 ranks) | 90 / 170 / 265 |
+| Bloodscent Herb | Rhazka | every frenzy stage +1 percentage point of speed (3 ranks) | 85 / 160 / 250 |
+
+**Infernal Wares** – New Game+ only; the display shows only wares of the tier you have reached. The NG+1 wares cost 25% more on NG+2.
 
 | Ware | From | Effect | Price |
 |---|---|---|---|
@@ -1881,11 +1956,16 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 | Undying Embers | NG+1 | carry one more Phoenix Feather per rank (2 ranks) | 375 / 600 |
 | Headsman’s Brand | NG+1 | +5% execution threshold per rank: foes below it fall to any blow, on top of Headsman’s Stroke; bosses defy the brand (3 ranks) | 350 / 525 / 750 |
 | Crown of Wrath | NG+1 | every combo tier +4% to slash and kick, on top of Butcher’s Frenzy (2 ranks) | 400 / 600 |
+| Grounding Rune | NG+1 | Night of Ash lightning −50% damage; only laid out on Hard | 360 |
+| Ash Urn | NG+1 | the fallen rise as ash walkers 35% less often; only laid out on Hard (2 ranks) | 300 / 450 |
+| Usurer's Bond | NG+1 | 200 gold × the tier’s gold factor at once (Hard 300, Nightmare 400); at the next merchant he wants 30% more back, and whatever is missing costs 1 max health per 10 gold (never below 40); once per visit, only without open debt | loan |
 | Forbidden Relic | NG+2 | a **rare** blood boon at once, once per merchant visit | 600, +300 each time |
 | Blood Pact | NG+2 | +35% to all damage, at the cost of −20% maximum health | 500 |
 | Oath of the Unbroken | NG+2 | once per region, rise with 30% health instead of dying; renews at every merchant | 650 |
+| Cursebreaker | NG+2 | breaks a random curse, the tainted boon stays; only laid out while a curse lies on you; once per visit | 500, +250 each time |
+| Dreamcatcher | NG+2 | pulse strikes +25 percentage points of damage, half against bosses (2 ranks) | 450 / 650 |
 
-The HUD shows your gold, potions, feather, dice and active supplies below the stamina bar; the status screen (Pause → Status) lists the gear you bought. For testing, `index.html?wave=5&gold=500` starts with gold in your purse (not ranked), `?ng=1` in New Game+.
+The HUD shows your gold, potions, feather, dice and active supplies below the stamina bar; the status screen (Pause → Status) lists the gear you bought. For testing, `index.html?wave=5&gold=500` starts with gold in your purse (not ranked), `?ng=1` in New Game+. In developer mode (`?dev=1`, Supplies tab) “Merchant: full stock” shows the whole pool and “Merchant: new wares” recasts the display.
 
 ### Hall of Legends (high scores)
 
@@ -1921,6 +2001,20 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.8.9 – Scars of Mastery: The Merchant’s Cart
+
+The merchant no longer shows everything at once. So that runs don’t all open with the same purchases, he lays out only a selection on every visit, and his cart holds far more (64 wares instead of 38).
+- **Display:** per visit Supplies 6, Armory 5, Arcana 5, Infernal Wares 5 slots. Healing Potion, Bone Die and Blood Relic (on Nightmare the Forbidden Relic) are always there. The draw is weighted: owned wares that can still be raised ×2, the last visit’s display ×0.5. Sold-out wares, other barbarians’ wares and wares of other tiers stay out. Runestone and “Save & quit” keep the display; older runestones recast it on resume.
+- **Bone die in the shop:** once per visit **R** / **RB** or a click on the line at the bottom right: new wares for one die (what was just shown hardly returns).
+- **New supplies:** Whetstone (+20% against champions and bosses), Bone Charm (first full hit per wave and boss fight), Rage Draught (+40% fury), Iron Ration (+30% stamina recovery), Shadow Oil (dodge roll untouchable 0.1 s longer).
+- **New armory:** Wolfpelt Cloak (missiles −12% per rank), Trophy Belt (+10% against champions and the shadow barbarian), Shield Spike (block drives back, perfect block makes foes reel longer), War Braid (combo survives full hits, with Blood Rhythm at most 80%).
+- **New arcana:** Crow Map (+1 slot per tab, at once), Haggler's Coin (−5% per rank), Ancestor's Skull (first reroll of every boon choice free; first planned as a fourth boon card, which does not fit a 960 px screen), War Song (+15 fury at the start of every wave and boss).
+- **Barbarian wares** (only for your own barbarian): Korvan Fencer's Gauntlet (riposte) and Storm Strap (blade storm +1 hit), Grakhul Splitting Wedge (final blow) and Iron Will Girdle (iron will, floor ×0.25), Vesh'kar Hex Bone (hex burst) and Harvest Vial (healing per hex burst), Rhazka Bloodletter (bleeding) and Bloodscent Herb (speed per frenzy stage).
+- **New infernal wares:** Grounding Rune (lightning −50%) and Ash Urn (35% fewer ash walkers) on Hard only; Usurer's Bond (loan: gold now, +30% back at the next merchant, any shortfall costs max health); on Nightmare Cursebreaker (breaks a curse, only while cursed) and Dreamcatcher (harder pulse strikes).
+- **Rebalanced:** Whirling Chain extends Rhazka’s drilling distance (own text), Storm Rune gives Vesh'kar vortex reach instead of whirl damage, Quake Stone gives double damage instead of nothing once the cooldown is at its minimum, Bear Heart +30 in NG+, Hard-tier infernal wares cost 25% more on Nightmare.
+- **Fixed:** Iron Bracers with Bulwark pushed block cost almost to 0 (now floored like the boons), Wolf Treads use the boons’ roll floor, boss gold and the dragon hoard’s egg respect Vulture Talon and Crow’s Coin.
+- **Developer mode:** “Merchant: full stock” and “Merchant: new wares” in the Supplies tab.
 
 #### v0.8.8 – Scars of Mastery: The Cloak of Rats
 

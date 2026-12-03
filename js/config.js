@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.8.8'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.8.9'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -287,7 +287,9 @@ const BOND = {
 };
 const RIPOSTE = { window: 1.2, mul: 2 };
 const CHAIN = { gap: 0.5, n: 3, reach: 40, mul: 1.5, kb: 1.5, lunge: 260 };
-const IRONWILL = { mul: 0.7 };
+const IRONWILL = { mul: 0.7, floor: 0.25 };   // floor: Eisenwille-Gurt (Händler) dämpft nie stärker
+// Schildbuckel (Händler): je Stufe stagger s längeres Taumeln nach dem perfekten Block, push Rückstoß beim Block
+const SHIELD_BASH = { stagger: 0.3, push: 140 };
 const CLEAVE = { hits: 2, window: 2 };
 //   Fluchmal (Vesh'kar): Hieb, Seelensog und Blutbann setzen je ein Mal (auch durch einen Schild), höchstens max;
 //     das max. Mal lässt den Fluch zerbersten: dmg Schaden (× Hiebschaden-Segen), durchschlägt Panzer und Standfestigkeit,
