@@ -4,6 +4,22 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `arena-objekte`
+
+**Status:** in Arbeit (noch nicht gemergt)
+**Spielversion:** v0.8.8 (v0.8.7 ist von `rattenkoenig-mantel` belegt; wird dieser Branch zuerst gemergt, auf v0.8.7 ziehen)
+
+**Neu**
+- Auftritt zu Wellenbeginn: Objekte brechen nacheinander aus dem Boden (flache breiten sich aus), mit Grollen, Staub und Kameraruck (`propRise`, `propLand` in `js/arena.js`, `propRiseTf` in `js/render.js`); rein optisch
+
+**Geändert**
+- Platzierung (`rollProps`): erstes und zweites Objekt 150–280 px links und rechts neben dem Barbaren, weitere im Bild, notfalls in der Arena; 110 px Abstand zum Portalstreifen am Bildrand, 200 px untereinander. Vorher ≥ 300 px vom Barbaren → fast immer am Rand oder außerhalb des Bildes
+- Ab Welle 2 statt 3; je Welle Normal 1–2, Hart 2, Albtraum 2–3 (vorher 1 / 1–2 / 2)
+- Name über dem Objekt erst nach dem Auftritt, 4,5 s statt 3 s
+- Chronik und README (DE/EN) nachgezogen
+
+---
+
 ## `michel_sfx-enhancements`
 
 **Status:** gemergt am 02.12.2026 (v0.8.6)

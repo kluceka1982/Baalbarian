@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.8.6**
+Aktuelle Version: **v0.8.8**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -407,7 +407,7 @@ Auf Normal kommen Goldgeist und Altar am häufigsten, im Albtraum die Gefahren. 
 
 ### Arena-Objekte
 
-Ab Welle 3 liegen in jeder Welle **Arena-Objekte** des Reichs an zufälligen Stellen – vor allem neue Ziele für den Tritt. Zu Wellenbeginn steht kurz ihr Name über ihnen; am Wellenende versinken sie in Staub, die nächste Welle würfelt neu. Nie in Bosskämpfen.
+Ab Welle 2 stehen in jeder Welle **Arena-Objekte** des Reichs mitten im Kampfgeschehen – vor allem neue Ziele für den Tritt. Das erste steht 150–280 px neben dem Barbaren auf einer gewürfelten Seite, das zweite ebenso weit auf der anderen; weitere irgendwo im Bild, notfalls woanders in der Arena. Den Streifen am Bildrand, wo die Portale aufgehen, lassen sie frei. Zu Wellenbeginn brechen sie nacheinander grollend aus dem Boden (flache wie Treibsand oder Eis breiten sich aus), danach steht kurz ihr Name über ihnen; am Wellenende versinken sie in Staub, die nächste Welle würfelt neu. Nie in Bosskämpfen.
 
 | Reich | Objekt | Wirkung |
 |---|---|---|
@@ -427,7 +427,7 @@ Ab Welle 3 liegen in jeder Welle **Arena-Objekte** des Reichs an zufälligen Ste
 
 | | Normal | Hart | Albtraum |
 |---|---|---|---|
-| Objekte je Welle (Hölle: eines mehr, dazu Objekte früherer Reiche) | 1 | 1–2 | 2 |
+| Objekte je Welle (Hölle: eines mehr, dazu Objekte früherer Reiche) | 1–2 | 2 | 2–3 |
 | Schaden am Barbaren | halb | voll | voll |
 | Gegner lösen sie aus | – | – | Ansturm und Schildstoß werfen Säulen um, Bomben und Feuer zünden Fässer, der Schattenbarbar tritt sie |
 
@@ -651,6 +651,13 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.8.8 – Scars of Mastery: Der Boden bricht auf
+
+Die Arena-Objekte lagen bisher fast immer am Rand: Sie mussten mindestens 300 px vom Barbaren entfernt stehen, das Bild ist aber nur 960 px breit – also landeten sie im Portalstreifen am Bildrand oder ganz außerhalb des Bildes. Jetzt stehen sie mitten im Kampf und treten auch so auf.
+- **Platzierung:** Das erste Objekt steht 150–280 px neben dem Barbaren (Seite gewürfelt, sonst die andere), das zweite ebenso weit auf der Gegenseite, weitere irgendwo im Bild, notfalls woanders in der Arena. 110 px Abstand zum Bildrand, wo die Portale aufgehen; untereinander 200 px (vorher 250). Das Bild wird aus dem Barbaren berechnet, nicht aus der nachziehenden Kamera.
+- **Auftritt:** Zu Wellenbeginn grollt der Boden, dann brechen die Objekte im Abstand von 0,22 s aus dem Boden (0,45 s; flache wie Treibsand, Eis, Tümpel und Lavaspalte breiten sich von der Mitte aus). Beim Durchbruch wirbelt Staub auf, die Kamera ruckt, hohe Objekte knarren. Ihr Name erscheint erst, wenn sie aus dem Boden sind, und steht 4,5 s statt 3 s. Rein optisch, die Wirkung beginnt wie bisher sofort.
+- **Mehr und früher:** ab Welle 2 statt 3; je Welle Normal 1–2 (vorher 1), Hart 2 (vorher 1–2), Albtraum 2–3 (vorher 2), im Höllengemäuer weiterhin eines mehr.
 
 ### v0.8.6 – Scars of Mastery: Der Kriegstrommler
 
@@ -1257,7 +1264,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.8.6**
+Current version: **v0.8.8**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1658,7 +1665,7 @@ On Normal the Gold Wraith and the Altar come most often, on Nightmare the danger
 
 #### Arena objects
 
-From wave 3, every wave scatters **arena objects** of the realm across the arena – above all, new targets for your kick. When the wave begins their names hang briefly above them; at the end of the wave they sink into dust and the next wave rolls anew. Never in boss fights.
+From wave 2, every wave places **arena objects** of the realm in the thick of the fight – above all, new targets for your kick. The first stands 150–280 px beside the barbarian on a random side, the second just as far on the other; any more somewhere on screen, or elsewhere in the arena if there is no room. They keep clear of the strip at the screen's edge where the portals open. When the wave begins they burst rumbling from the earth one after another (flat ones such as quicksand or ice spread out), then their names hang briefly above them; at the end of the wave they sink into dust and the next wave rolls anew. Never in boss fights.
 
 | Realm | Object | Effect |
 |---|---|---|
@@ -1678,7 +1685,7 @@ From wave 3, every wave scatters **arena objects** of the realm across the arena
 
 | | Normal | Hard | Nightmare |
 |---|---|---|---|
-| Objects per wave (Keep: one more, plus objects of earlier realms) | 1 | 1–2 | 2 |
+| Objects per wave (Keep: one more, plus objects of earlier realms) | 1–2 | 2 | 2–3 |
 | Damage to the barbarian | half | full | full |
 | Foes trigger them | – | – | charges and shield bashes topple columns, bombs and fire light kegs, the Shadow Barbarian kicks them |
 
@@ -1902,6 +1909,13 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.8.8 – Scars of Mastery: The Ground Breaks Open
+
+Arena objects almost always ended up at the edge: they had to stand at least 300 px from the barbarian, but the screen is only 960 px wide – so they landed in the portal strip at the screen's edge or off screen entirely. Now they stand in the thick of the fight and make an entrance.
+- **Placement:** the first object stands 150–280 px beside the barbarian (random side, otherwise the other), the second just as far on the opposite side, any more somewhere on screen, or elsewhere in the arena if there is no room. 110 px clear of the screen's edge where the portals open; 200 px apart (was 250). The screen is worked out from the barbarian, not from the trailing camera.
+- **Entrance:** at the start of the wave the ground rumbles, then the objects burst from the earth 0.22 s apart (0.45 s each; flat ones – quicksand, ice, tide pool and lava fissure – spread out from the middle). Dust flies as they break through, the camera jolts, tall ones creak. Their name appears only once they are out of the ground and stays for 4.5 s instead of 3 s. Purely visual: their effect still begins at once.
+- **More and earlier:** from wave 2 instead of 3; per wave Normal 1–2 (was 1), Hard 2 (was 1–2), Nightmare 2–3 (was 2), the Infernal Keep still one more.
 
 #### v0.8.6 – Scars of Mastery: The War Drummer
 

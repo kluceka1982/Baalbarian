@@ -22,9 +22,11 @@
    Texte: prop.*, fx.prop.*, fx.mired in js/i18n.js
    ========================================================= */
 
-/* from = erste Welle, near/gap/edge = Abstand zum Barbaren, zueinander, zum Arenarand (px),
+/* from = erste Welle, near = Band neben dem Barbaren [min, max] (px; die ersten beiden Objekte, links und rechts),
+   gap/edge = Abstand zueinander, zum Arenarand (px), view = Abstand zum Bildrand, wo die Portale aufgehen (px),
    fling = ab diesem Rückstoß (px/s) gilt ein Körper als geschleudert, score = Punkteaufschlag des Umgebungs-Kills,
-   label = so lange (s) nach der Wellenankündigung steht der Name über dem Objekt.
+   label = so lange (s) nach der Wellenankündigung steht der Name über dem Objekt,
+   rise = so lange (s) brechen sie zu Wellenbeginn aus dem Boden, riseGap = Versatz je Objekt (s; rein optisch).
    Schaden an Gegnern als Anteil ihres Lebens (foe, Champions elite), am Barbaren dmg × Wellenschaden × propsHurt.
    column: kicks = Tritte bis zum Sturz, fall = Fallzeit (s), len = Länge am Boden, stun = Betäubung, rubble = Liegezeit
    thorns: w = Breite, hold = Festhängen (s), slow = Tempo beim Durchqueren, cd = Abklingzeit je Körper
@@ -45,7 +47,7 @@
    mirror: w = Breite, h = Höhe der Spiegelfläche (px), hits = Hiebe, bis er zerspringt, foe/elite = Schaden zurückgeworfener Geschosse
    wyrmfire, gravwell: Schaden an Gegnern durch den Drachenruf des Schuppenritters bzw. die Schwerkraftkugel des Sternensehers */
 const PROP = {
-  from: 3, near: 300, gap: 250, edge: 120, fling: 90, score: 1.5, label: 3,
+  from: 2, near: [150, 280], gap: 200, edge: 120, view: 110, fling: 90, score: 1.5, label: 4.5, rise: 0.45, riseGap: 0.22,
   column: { kicks: 2, fall: 0.6, len: 160, foe: 1, elite: 0.6, dmg: 18, stun: 1.2, rubble: 3 },
   thorns: { w: 96, foe: 0.25, elite: 0.15, dmg: 6, hold: 0.6, slow: 0.7, cd: 0.8 },
   quicksand: { w: 140, slow: 0.5, roll: 0.6, hold: 1.5 },
@@ -93,16 +95,53 @@ function rollProps(n, g) {
     if (b === 'hell') ids = ['fissure', ...Array.from({ length: k }, () => pick(earlier))];
     else ids = Array.from({ length: k }, () => PROP_REALM[b] || 'column');
   }
+  /* Stellen: mitten ins Kampfgeschehen. Das erste Objekt im Band neben dem Barbaren (Seite gewürfelt, sonst die andere),
+     das zweite im Band auf der Gegenseite, weitere irgendwo im Bild – notfalls irgendwo in der Arena.
+     Das Bild wird aus dem Barbaren berechnet (die Kamera zieht nach); den Streifen am Bildrand, wo die Portale
+     aufgehen, lassen sie frei. Nie näher als near[0] am Barbaren, damit niemand im Treibsand beginnt. */
   const p = g.player, out = [];
+  const N = PROP.near, aL = Arena.l + PROP.edge, aR = Arena.r - PROP.edge;
+  const vl = clamp(p.x - VIEW_W / 2, Arena.l, Arena.r - VIEW_W);
+  const lo = Math.max(aL, vl + PROP.view), hi = Math.min(aR, vl + VIEW_W - PROP.view);
+  const free = (x) => Math.abs(x - p.x) >= N[0] && !out.some((o) => Math.abs(o.x - x) < PROP.gap);
+  const band = (s) => [() => p.x + s * rand(N[0], N[1]), lo, hi];
+  const view = [() => rand(lo, hi), lo, hi], arena = [() => rand(aL, aR), aL, aR];
+  const first = Math.random() < 0.5 ? -1 : 1;
   for (const id of ids) {
-    for (let tries = 0; tries < 60; tries++) {
-      const x = rand(Arena.l + PROP.edge, Arena.r - PROP.edge);
-      if (Math.abs(x - p.x) < PROP.near || out.some((o) => Math.abs(o.x - x) < PROP.gap)) continue;
-      out.push(newProp(id, x));
-      break;
+    const i = out.length;
+    const s = i === 1 ? -Math.sign(out[0].x - p.x) : first;
+    const steps = i === 0 ? [band(s), band(-s), view, arena] : i === 1 ? [band(s), view, arena] : [view, arena];
+    let x = null;
+    for (const [draw, a, b] of steps) {
+      for (let k = 0; k < 30 && x === null; k++) {
+        const c = draw();
+        if (c >= a && c <= b && free(c)) x = c;
+      }
+      if (x !== null) break;
     }
+    if (x === null) continue;
+    const o = newProp(id, x);
+    o.delay = out.length * PROP.riseGap;    // brechen nacheinander aus dem Boden
+    out.push(o);
   }
   return out;
+}
+
+/* ---------- Auftritt zu Wellenbeginn (rein optisch) ---------- */
+// 0 → 1, während das Objekt aus dem Boden bricht (flache breiten sich aus); o.t läuft in updateProps
+const propRise = (o) => clamp((o.t - (o.delay || 0)) / PROP.rise, 0, 1);
+const PROP_TALL = { column: 1, bell: 1, catapult: 1, mirror: 1, pyre: 1 };
+const PROP_FLAT = { quicksand: 1, ice: 1, tidepool: 1, fissure: 1 };
+function propLand(g, o) {
+  const hw = propW(o) / 2;
+  const colors = PROP_FLAT[o.id] ? { quicksand: ['#4a3e2a', '#6a5a3a', '#8a7a4a'], ice: ['#e8f6ff', '#a8d8f0', '#ffffff'], tidepool: ['#a8d8f0', '#e0f4ff', '#5a8aa8'], fissure: ['#ffb35a', '#ff7a2a', '#3a2a20'] }[o.id]
+    : ['#8a7a6a', '#5a4e44', '#b8a890', '#3a3040'];
+  fxBurst(g, o.x, GROUND_Y - 4, { n: PROP_TALL[o.id] ? 22 : 14, jx: hw + 6, colors, angle: -Math.PI / 2, spread: 1.4, speed: [40, 180], life: [0.3, 0.7], size: [1.5, 3], grav: 600 });
+  addShake(g, PROP_TALL[o.id] ? 4 : 2);
+  if (o.id === 'quicksand') Sfx.squelch();
+  else if (o.id === 'tidepool') Sfx.splash();
+  else if (o.id === 'ice') Sfx.iceBreak();
+  else if (PROP_TALL[o.id]) Sfx.propCreak();
 }
 
 function newProp(id, x) {
@@ -556,7 +595,14 @@ function updateProps(g, dt) {
   const live = g.stage === 'wave' && !g.boss && g.waveIntroT <= 0 && !g.gate && !p.dead;
   for (const o of g.props) {
     if (o.dead) continue;
+    // Auftritt: das erste Objekt lässt den Boden grollen, jedes wirft beim Durchbruch Staub auf
+    if (!o.up) {
+      if (!o.shook) { o.shook = true; if (!(o.delay > 0)) Sfx.rumble(0.7); }
+      const q = propRise(o);
+      if (q > 0 && q < 1 && Math.random() < dt * 40) fxBurst(g, o.x + rand(-1, 1) * propW(o) / 2, GROUND_Y - 2, { n: 1, colors: ['#8a7a6a', '#5a4e44', '#3a3040'], angle: -Math.PI / 2, spread: 1, speed: [30, 120], life: [0.2, 0.5], size: [1, 2.4], grav: 500 });
+    }
     o.t += dt;
+    if (!o.up && propRise(o) >= 1) { o.up = true; propLand(g, o); }
     const hw = propW(o) / 2;
     const over = (x, w) => Math.abs(x - o.x) < hw + w / 2;
     switch (o.id) {
