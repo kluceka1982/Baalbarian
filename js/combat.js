@@ -209,14 +209,16 @@ function hexBurst(g, e, dir) {
   g.hitstop = Math.max(g.hitstop, 0.06);
   addShake(g, 5);
   Sfx.hexBurst();
-  hitEnemy(g, e, Math.round((HEX.dmg + p.mx.hexDmg) * p.mods.slashDmg * p.outMul), HEX.kb, dir, 'hex', HEX.stagger);
+  hitEnemy(g, e, Math.round((HEX.dmg + p.mx.hexDmg) * p.mods.slashDmg * p.mods.hexDmg * p.outMul), HEX.kb, dir, 'hex', HEX.stagger);
   hexGifts(g, p, x, e);
 }
 
 // Blutmahl: jeder Fluchbruch heilt · Seuchenfluch: je ein Mal springt auf die Umstehenden – deren Bruch springt nicht weiter
 // (Barbaren-Segen, Vesh'kar; from = der Gegner, dessen Fluch zerbarst, am Boss null)
 function hexGifts(g, p, x, from) {
-  if (boonN(p, 'v_feast') && !p.dead) healPlayer(g, KIN.feast.heal, 15, 0.9);
+  // Blutmahl (Barbaren-Segen) und Ernte-Phiole (Händler)
+  const feast = (boonN(p, 'v_feast') ? KIN.feast.heal : 0) + p.mods.hexHeal;
+  if (feast > 0 && !p.dead) healPlayer(g, feast, 15, 0.9);
   if (!boonN(p, 'v_spread') || g.hexSpread) return;
   g.hexSpread = true;
   for (const o of g.enemies.slice()) {
@@ -249,7 +251,7 @@ function bossHex(g, b, part, dir) {
   fxBurst(g, x, y, { n: 26, jx: 16, jy: 16, colors: ['#e0b0ff', '#a050e0', '#ff3a5a', '#5a1a8a'], angle: -Math.PI / 2, spread: Math.PI * 2, speed: [60, 240], life: [0.25, 0.6], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
   fxText(g, x, y - 50, tr('fx.hexBurst'), '#d8a0ff', 16, 1.0);
   Sfx.hexBurst();
-  bossPartHit(g, b, part, (HEX.dmg + p.mx.hexDmg) * p.mods.slashDmg * p.outMul, 'hex', dir);
+  bossPartHit(g, b, part, (HEX.dmg + p.mx.hexDmg) * p.mods.slashDmg * p.mods.hexDmg * p.outMul, 'hex', dir);
   hexGifts(g, p, x, null);
 }
 
@@ -296,9 +298,11 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   const gp = g.player;
   const giftMul = (e.state === 'stagger' ? 1 + GIFT.crusher.mul * boonN(gp, 'crusher') : 1) * (e.hp >= e.maxHp ? 1 + GIFT.opener.mul * boonN(gp, 'opener') : 1);
   if (giftMul !== 1) dmg = Math.round(dmg * giftMul);
-  // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter (der Fluchbruch eines solchen Hiebs auch)
+  // Trophäengürtel, Wetzstein (Händler): Champions und der Schattenbarbar nehmen mehr Schaden
+  if (e.elite || e.duelist) dmg *= gp.mods.champDmg * (gp.buffs.whetstone ? SHOP_BUFF.whetstone : 1);
+  // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter (der Fluchbruch eines solchen Hiebs auch; Traumfänger: noch härter)
   const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl' || kind === 'hex') && pulseNow(g);
-  if (pulse) dmg *= DREAM.pulseMul;
+  if (pulse) dmg *= DREAM.pulseMul + gp.mods.pulse;
   dmg *= ironcladHit(g, e, kind);               // Gepanzert (Affix): Hiebe prallen ab, ein Tritt bricht die Panzerung
   if (Dev.oneHit) dmg = Math.max(dmg, e.hp);   // Developer-Modus: Ein-Treffer-Tod
   let killed = e.takeHit(dmg, kb, dir, staggerT, kind);
@@ -366,7 +370,7 @@ function bleedOn(g, e, t = BLEED.t + g.player.mx.bleedT) {
 function bleedTick(g, e, dt) {
   const d = e.bleed;
   d.t -= dt;
-  d.acc += (BLEED.dps + g.player.mx.bleedDps) * (d.n || 1) * dt;
+  d.acc += (BLEED.dps + g.player.mx.bleedDps) * g.player.mods.bleedDmg * (d.n || 1) * dt;   // Aderlasser (Händler)
   e.bled = true;   // Blutwitterung: er blutete, als er fiel
   e.calmT = 0; e.regen = false;   // Moortroll: keine Regeneration, solange er blutet
   if (Math.random() < dt * 10) fxBurst(g, e.x + rand(-e.w / 3, e.w / 3), e.y - e.h * rand(0.35, 0.75), { n: 1, colors: e.T.blood, angle: Math.PI / 2, spread: 0.4, speed: [10, 40], life: [0.4, 0.7], size: [1.5, 2.5], grav: 600 });
@@ -412,7 +416,7 @@ function bossBleedTick(g, b, dt) {
   const d = b.bleed;
   if (b.dead || b.mode !== 'fight') { b.bleed = null; return; }
   d.t -= dt;
-  d.acc += (BLEED.dps + g.player.mx.bleedDps) * (d.n || 1) * dt;
+  d.acc += (BLEED.dps + g.player.mx.bleedDps) * g.player.mods.bleedDmg * (d.n || 1) * dt;
   if (d.acc >= 3 || (d.t <= 0 && d.acc >= 1)) {   // gebündelt, damit nicht jeder Punkt einen Treffer auslöst
     const n = Math.floor(d.acc);
     d.acc -= n;
@@ -571,7 +575,7 @@ function drillStep(g, p, w) {
 // Endschlag der Schlachtmühle (Grakhul): die Axt fährt zum Abschluss herab, wirft alles ringsum um
 function whirlFinisher(g, p) {
   const F = p.whirl.cfg.finisher, cy = p.y - 40, rad = p.whirlRadius;
-  const dmg = Math.round((F.dmg + p.mx.finisher) * p.mods.whirlDmg * p.mx.ws * p.outMul);
+  const dmg = Math.round((F.dmg + p.mx.finisher) * p.mods.whirlDmg * p.mods.finisherDmg * p.mx.ws * p.outMul);   // Spaltkeil (Händler)
   let n = 0;
   const struck = new Set();
   for (const e of g.enemies) {
@@ -750,7 +754,8 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     return 'ignored';
   }
 
-  amount = Math.max(1, Math.round(amount * p.mods.dmgTaken * p.mx.taken * (p.buffs.stoneskin ? 0.8 : 1)));   // … und Meisterschaft   // Kettenpanzer, Steinhautsalbe
+  // Kettenpanzer, Steinhautsalbe, Wolfspelzmantel (gegen Geschosse) … und Meisterschaft
+  amount = Math.max(1, Math.round(amount * p.mods.dmgTaken * p.mx.taken * (p.buffs.stoneskin ? 0.8 : 1) * (opts.shot ? p.mods.shotTaken : 1)));
   // Todesursache für die Statistik: Gegnerart des Angreifers bzw. seines Geschosses / seiner Falle
   const foe = opts.src || (opts.attacker instanceof Enemy ? opts.attacker.type : null);
   if (foe) g.lastFoe = foe;
@@ -782,7 +787,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       Stats.add('perfect');
       g.hitstop = Math.max(g.hitstop, 0.06);
       addShake(g, 3);
-      if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(0.7);
+      if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(0.7 + SHIELD_BASH.stagger * p.mods.shieldBash);   // Schildbuckel (Händler): länger
       // Eherner Konter (Bund-Segen): der perfekte Block lässt alle ringsum taumeln
       if (boonN(p, 'b_counter')) {
         for (const e of g.enemies) {
@@ -805,6 +810,8 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       fxText(g, p.x, p.y - 100, tr('fx.block', { n: fmtInt(chip) }), '#9fb4d8', 13, 0.7);
       addShake(g, 2);
       thornsBack(g, opts.attacker, chip);
+      // Schildbuckel (Händler): der Block stößt den Angreifer zurück
+      if (p.mods.shieldBash > 0 && opts.attacker instanceof Enemy && !opts.attacker.dead) opts.attacker.kbVx = fromDir * SHIELD_BASH.push * p.mods.shieldBash * opts.attacker.T.kbResist;
       // Schildstoß (Ork-Schildwache): zehrt zusätzlich an der Ausdauer und wirft zurück
       if (opts.stamina) { p.stamina = Math.max(0, p.stamina - opts.stamina); p.staminaFlash = 0.45; }
       if (opts.push) p.kbVx = -fromDir * opts.push;
@@ -833,13 +840,23 @@ function damagePlayer(g, amount, srcX, opts = {}) {
     addShake(g, 4);
     return 'ignored';
   }
+  // Knochenamulett (Händler): wehrt in jeder Welle und jedem Bosskampf den ersten vollen Treffer ab (blowWarhorn setzt zurück)
+  if (p.buffs.bonecharm && !p.charmUsed) {
+    p.charmUsed = true;
+    p.invuln = PLAYER.invuln;
+    Sfx.shieldBreak();
+    fxText(g, p.x, p.y - 124, tr('fx.bonecharm'), '#e8e0c8', 15, 1.0);
+    fxBurst(g, p.x, p.y - 50, { n: 16, jx: 16, jy: 40, colors: ['#e8e0c8', '#a89e88', '#ffffff'], spread: Math.PI * 2, speed: [60, 200], life: [0.25, 0.5], size: [1.5, 2.6], grav: 300 });
+    addShake(g, 4);
+    return 'ignored';
+  }
 
   // voller Treffer – Eiserner Wille (Grakhul): im Ausholen oder Treffen des Hiebs bricht er nicht ab
   const pa = p.attack;
   // (nicht gegen einen Lanzenangriff: opts.interrupt unterbricht jeden Hieb)
   const iron = !opts.interrupt && !!pa && pa.type === 'slash' && pa.t < pa.cfg.windup + pa.cfg.active && p.perk('ironWill');
   const wall = iron && boonN(p, 'g_wall') > 0;   // Unaufhaltsam (Barbaren-Segen, Grakhul): dämpft stärker und gibt Wut
-  if (iron) amount = Math.max(1, Math.round(amount * (wall ? KIN.wall.mul : IRONWILL.mul) * p.mx.ironMul));
+  if (iron) amount = Math.max(1, Math.round(amount * Math.max(IRONWILL.floor, (wall ? KIN.wall.mul : IRONWILL.mul) - p.mods.ironCut) * p.mx.ironMul));   // Eisenwille-Gurt (Händler)
   if (wall) p.gainEnergy(KIN.wall.energy);
   // eingefroren (Frost): der Treffer sprengt das Eis und trifft härter
   if (p.frost && p.frost.frozenT > 0) {
@@ -872,7 +889,8 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   }
   p.buffer = null; p.blocking = false; p.dodge = null; p.smash = null;
   // Blutrhythmus (Blutsegen): ein Teil der Kombo übersteht den vollen Treffer
-  g.comboHits = Math.floor(g.comboHits * Math.min(GIFT.tempo.cap, GIFT.tempo.keep * boonN(p, 'tempo')));
+  // Kriegerzopf (Händler): dasselbe, zusammen höchstens bis zur Obergrenze
+  g.comboHits = Math.floor(g.comboHits * Math.min(GIFT.tempo.cap, GIFT.tempo.keep * boonN(p, 'tempo') + p.mods.comboKeep));
   g.reliefT = tierAI().relief;   // Angriffsdirektor: kurz ein Angreifer weniger
   g.waveDamaged = true;
   g.hurtFlash = 0.45;

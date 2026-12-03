@@ -1024,7 +1024,7 @@ function updateHazards(g, dt) {
 function leaveRemains(g, e) {
   if (g.stage !== 'wave' || g.boss || e.bounty || e.ashen || e.duelist || e.summoned) return;   // beschworene Springer: nichts
   const N = ngOf(g.ng);
-  if (!e.elite && N.ashen > 0 && (START_ASHEN || Math.random() < N.ashen)) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: true });
+  if (!e.elite && N.ashen > 0 && (START_ASHEN || Math.random() < N.ashen * (1 - g.player.mods.ashCut))) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: true });
   else if (N.awake) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: false, life: ASH.remains });
 }
 
@@ -1105,7 +1105,7 @@ function spawnBolts(g) {
 function boltStrike(g, h) {
   h.struck = true;
   const p = g.player;
-  if (!p.dead && Math.abs(p.x - h.x) < BOLT.r + p.w / 2) damagePlayer(g, h.dmg, h.x, { unblockable: true });
+  if (!p.dead && Math.abs(p.x - h.x) < BOLT.r + p.w / 2) damagePlayer(g, Math.max(1, Math.round(h.dmg * p.mods.boltTaken)), h.x, { unblockable: true });   // Erdungsrune (Händler)
   for (const e of g.enemies) {
     if (e.dead || e.ghost || Math.abs(e.x - h.x) - e.w / 2 > BOLT.r) continue;
     const dmg = Math.max(1, Math.round(e.maxHp * (e.elite ? BOLT.elite : BOLT.foe)));

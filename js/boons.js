@@ -27,6 +27,12 @@ function newMods() {
     goldMul: 1, magnet: 0, allDmg: 1, thorns: 0, soulPotion: false, phoenixMax: 1,
     oath: false,           // Schwur des Unbeugsamen: „Unbeugsam“ lädt sich bei jedem Händler neu
     mirror: false, quake: false, undying: false, frenzy: 0, execute: 0,
+    // Händler seit v0.8.9: Wolfspelzmantel (Geschosse), Trophäengürtel (Champions), Schildbuckel (Stufen), Kriegerzopf (Kombo),
+    // Schlachtgesang (Wut je Welle), Barbarenwaren (Riposte, Endschlag, Eiserner Wille, Fluchbruch, Fluchbruch-Heilung,
+    // Blutung, Raserei), Erdungsrune (Blitz), Aschenurne (Aschegänger), Traumfänger (Pulshieb), Wucherbrief (Schuld)
+    shotTaken: 1, champDmg: 1, shieldBash: 0, comboKeep: 0, warsong: 0,
+    riposteDmg: 0, finisherDmg: 1, ironCut: 0, hexDmg: 1, hexHeal: 0, bleedDmg: 1, rageStep: 0,
+    boltTaken: 1, ashCut: 0, pulse: 0, debt: 0,
     stacks: {},            // id → wie oft gewählt
     curses: {},            // Albtraumsegen: Fluch-id → 1 (bis zum Ende des Laufs, siehe CURSES)
   };

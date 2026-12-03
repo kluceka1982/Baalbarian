@@ -198,14 +198,15 @@ class Player {
   // Raserei (Rhazka): Stufe 0..RAGE.max/RAGE.step nach der Kombo, Faktor aufs Tempo von Hieb, Tritt und Lauf
   // Hetzjagd hebt die Obergrenze; Meisterschaft: höhere Obergrenze (mehr Stufen) und mehr je Stufe
   rageStage(g) { return this.perk('rage') && g ? Math.min(Math.round(((boonN(this, 'r_hunt') ? KIN.hunt.rage : RAGE.max) + this.mx.rageMax) / RAGE.step), Math.floor((comboMult(g) - 1) / 0.5)) : 0; }
-  get rageStep() { return RAGE.step + this.mx.rageStep; }
+  get rageStep() { return RAGE.step + this.mx.rageStep + this.mods.rageStep; }   // Witterungskraut (Händler)
   rageK(g) { return 1 + this.rageStage(g) * this.rageStep; }
   // unverwundbar mitten in der Rolle
-  get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd; }
+  // Schattenöl (Händler): länger
+  get dodgeInvuln() { return !!this.dodge && this.dodge.t >= DODGE.iStart && this.dodge.t <= DODGE.iEnd + (this.buffs.shadowoil ? SHOP_BUFF.shadowoil : 0); }
 
   gainEnergy(n) {
     if (this.whirl || this.dead) return;   // Wirbel lädt sich nicht selbst wieder auf
-    this.energy = Math.min(ENERGY.max, this.energy + n * this.mods.energyGain * this.mx.energy);
+    this.energy = Math.min(ENERGY.max, this.energy + n * this.mods.energyGain * this.mx.energy * (this.buffs.ragebrew ? SHOP_BUFF.ragebrew : 1));   // Wutelixier (Händler)
   }
 
   // Ausdauer abziehen; reicht sie nicht, blinkt die Leiste und es passiert nichts
@@ -295,7 +296,7 @@ class Player {
     else this.hpLag = this.hp;
     // regeneriert ständig – nur während der Rolle nicht, damit volle Ausdauer genau 4 Rollen am Stück trägt
     // in der Luft kein Nachladen (Dauerspringen kostet), im Bosskampf schon
-    if (!this.dead && !this.dodge && (this.onGround || (g && g.boss))) this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.regen * this.mods.staminaRegen * this.mx.stamina * frostRegen(this) * dt);
+    if (!this.dead && !this.dodge && (this.onGround || (g && g.boss))) this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.regen * this.mods.staminaRegen * this.mx.stamina * frostRegen(this) * (this.buffs.ration ? SHOP_BUFF.ration : 1) * dt);   // Eiserne Ration (Händler)
     if (this.staminaLag > this.stamina) this.staminaLag = Math.max(this.stamina, this.staminaLag - 60 * dt);
     else this.staminaLag = this.stamina;
 
@@ -520,7 +521,7 @@ class Player {
     if (type === 'slash' && this.riposteT > 0 && this.perk('riposte')) {
       a.riposte = true;
       this.riposteT = 0;
-      cfg.dmg = Math.round(cfg.dmg * RIPOSTE.mul * mx.riposteMul);
+      cfg.dmg = Math.round(cfg.dmg * RIPOSTE.mul * mx.riposteMul * (1 + m.riposteDmg));   // Fechterhandschuh (Händler)
       Stats.add('ripostes');
     } else if (type === 'slash' && this.perk('chain') && this.chainN >= CHAIN.n - 1 && this.chainT > 0) {
       a.lunge = true;
