@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `haendler-auslage`
 
-**Status:** in Arbeit
+**Status:** gemergt am 03.12.2026 (v0.8.9)
 **Spielversion:** v0.8.9
 
 **Neu**
