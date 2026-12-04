@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `kampfweise-link`
 
-**Status:** offen
+**Status:** gemergt am 04.12.2026 (v0.8.13)
 **Spielversion:** v0.8.13
 
 **Neu**
