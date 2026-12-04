@@ -165,6 +165,7 @@ const Checkpoint = {
     // Meisterschaft: derselbe eingefrorene Grad wie beim Sichern, die Lauf-EP gehen weiter
     masteryFreeze(s.mxLv);
     g.xpRun = s.xpRun; g.xpLog = s.xpLog; g.xpRealms = s.xpRealms;
+    masteryLiveSync();
     // wie applyNgStart, aber „Unbeugsam“ und Leben genau wie gesichert (Lebensbonus der Meisterschaft neu verrechnet)
     p.mods = s.mods; p.maxHp = Math.max(1, s.maxHp - s.mxHp + p.mx.hp); p.gear = s.gear;
     p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(3, s.dice);

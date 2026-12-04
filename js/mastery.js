@@ -64,15 +64,20 @@ const Mastery = (() => {
   const xp = (hero) => heroData(hero).xp;
   const rank = (hero) => (test !== null ? test : rankOf(xp(hero)));
   const stars = (hero) => (test !== null ? 0 : starsOf(xp(hero)));
-  // Fortschritt zum nächsten Grad (bzw. zum nächsten Ruhmesstern): { rank, stars, have, need, k }
-  function progress(hero) {
-    const r = rank(hero), e = test !== null ? xpFor(r) : xp(hero);
+  // Fortschritt zum nächsten Grad (bzw. zum nächsten Ruhmesstern) bei e EP: { rank, stars, have, need, k }
+  function progressOf(e) {
+    const r = rankOf(e);
     if (r >= MASTERY.maxRank) {
       const over = e - xpFor(MASTERY.maxRank), have = over % MASTERY.star;
-      return { rank: r, stars: stars(hero), have, need: MASTERY.star, k: have / MASTERY.star, star: true };
+      return { rank: r, stars: starsOf(e), have, need: MASTERY.star, k: have / MASTERY.star, star: true };
     }
     const have = e - xpFor(r), need = xpFor(r + 1) - xpFor(r);
     return { rank: r, stars: 0, have, need, k: have / need, star: false };
+  }
+  function progress(hero) {
+    if (test === null) return progressOf(xp(hero));
+    const pr = progressOf(xpFor(test));
+    return { ...pr, stars: 0 };
   }
 
   /* ---------- Narben ---------- */
@@ -177,6 +182,19 @@ const Mastery = (() => {
       starsFrom: sFrom, starsTo: sTo, marked, unlocks: unlocksBetween(h, rFrom, rTo), xpFrom: before, xpTo: H.xp };
   }
 
+  /* Stand mitten im Lauf (EP-Leiste und Aufstieg im HUD): wie credit, nur ohne zu speichern –
+     gespeicherte EP plus der Zuwachs dieses Laufs über seine Hochwassermarke. Testlauf: ab seinem Grad. */
+  function live(hero, runId, runXp) {
+    const run = whole(runXp || 0);
+    if (test !== null) {
+      const e = xpFor(test) + run;
+      return { xp: e, rank: rankOf(e), stars: starsOf(e) };
+    }
+    const done = data.credit.runId === runId ? whole(data.credit.xp) : 0;
+    const e = xp(hero) + Math.max(0, run - done);
+    return { xp: e, rank: rankOf(e), stars: starsOf(e) };
+  }
+
   /* ---------- Zurücksetzen, Export, Import ---------- */
   function reset() {
     data = blank();
@@ -203,7 +221,7 @@ const Mastery = (() => {
   const any = () => HERO_IDS.some((h) => data.heroes[h].xp > 0);
 
   return {
-    PALETTES, xpFor, rankOf, starsOf, xp, rank, stars, progress,
+    PALETTES, xpFor, rankOf, starsOf, xp, rank, stars, progress, progressOf, live,
     scars, perks, baseCount, unlockAt, unlocksBetween, next,
     palette, setPalette, paletteOpen, spritePal, hasRealm, credit, reset, exportData, merge, any,
     setTest(r) { test = r; testPal = {}; },

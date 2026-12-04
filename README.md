@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.8.11**
+Aktuelle Version: **v0.8.12**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -72,7 +72,7 @@ Jeder Barbar wächst über alle Läufe hinweg: Er sammelt in jedem Lauf **Erfahr
 Narben gelten in jeder Stufe und lassen sich nicht ablegen; Gegner wachsen nicht mit. Sie stapeln mit den Blutsegen (Zuschläge addieren sich, Faktoren multiplizieren sich), die Untergrenzen der Segen bleiben. Startvorteile kommen auch zum NG+-Erbe hinzu, gedeckelt wie im Laden.
 
 - **Gezeichnet:** Wer Grad 100 erreicht, ist **Gezeichnet** und bekommt eine eigene Palette – Korvan mit goldgefasster Klinge und blutrotem Umhang, Grakhul in schwarzem Fell mit glimmender Axt, Vesh’kar in blutroter Kutte mit goldenen Runen, Rhazka mit blutroten Klauen und Kriegsbemalung. Sie wird automatisch angelegt und lässt sich in der Barbarenwahl mit **↑/↓** (oder Klick auf die Farbtupfer) wieder abwählen; auch der Schattenbarbar trägt sie. Danach gibt es je 1.500 EP einen **Ruhmesstern** (★).
-- **Anzeige:** Die Zahl in der Wappenspitze ist der Grad, der Wappenrahmen wechselt von Eisen (1–24) über Bronze, Silber und Gold bis zum glimmenden Gold (100). In der Barbarenwahl steht oben rechts auf jeder Karte der Grad mit EP-Balken, darunter für den gewählten Barbaren die nächste Narbe. Im Status (Pause) zeigt der Reiter **Meisterschaft** Grad, Grundnarben mit Gesamtwirkung, Barbaren-Narben und Startvorteile; die Werte im Reiter „Werte“ enthalten die Narben schon. Ab Grad 50 weist die Stufenwahl auf Hart hin. Die Ruhmeshalle zeigt den Grad unter dem Barbaren-Symbol.
+- **Anzeige:** Die Zahl in der Wappenspitze ist der Grad, der Wappenrahmen wechselt von Eisen (1–24) über Bronze, Silber und Gold bis zum glimmenden Gold (100). Im Kampf zeigt eine schmale **Erfahrungsleiste** unter der Energieleiste die EP zum nächsten Grad (ab Grad 100 zum nächsten Ruhmesstern), samt der EP dieses Laufs; steigt der Barbar mitten im Lauf auf, springt die Wappenzahl mit goldenem Winkel auf den neuen Grad und eine kurze Meldung nennt die neue Narbe – sie gilt wie alle Narben erst ab dem nächsten Lauf. In der Barbarenwahl steht oben rechts auf jeder Karte der Grad mit EP-Balken, darunter für den gewählten Barbaren die nächste Narbe. Im Status (Pause) zeigt der Reiter **Meisterschaft** Grad, Grundnarben mit Gesamtwirkung, Barbaren-Narben und Startvorteile; die Werte im Reiter „Werte“ enthalten die Narben schon. Ab Grad 50 weist die Stufenwahl auf Hart hin. Die Ruhmeshalle zeigt den Grad unter dem Barbaren-Symbol.
 - **Zurücksetzen und Export:** Optionen → Fortschritt zurücksetzen → **Meisterschaft zurücksetzen** (alle Barbaren auf Grad 1, die Palette fällt auf Normal). Die Exportdatei (`version: 4`) trägt die Meisterschaft mit; beim Import gilt je Barbar der höhere Stand.
 - **Im Hauptmenü:** Die Kachel **Meisterschaft** (offen, sobald ein Barbar Erfahrung hat) zeigt je Barbar (Reiter, ←/→) Grad, EP, die Gesamtwirkung der Grundnarben und den ganzen Pfad von Grad 2 bis 100 – Errungenes hell, Offenes gedämpft, eine goldene Linie markiert den Stand; ↑/↓, Bild↑/↓, Pos1/Ende oder das Mausrad blättern, unter der Liste stehen Wirkung und wie viele EP bis dahin fehlen.
 - **Test:** `?mastery=40` spielt alle Barbaren auf diesem Grad (1–100), speichert nichts und zählt als Testlauf.
@@ -684,6 +684,13 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.8.12 – Scars of Mastery: Narben im Kampf
+
+Die Meisterschaft ist jetzt auch mitten im Lauf zu sehen, nicht erst in der Abrechnung.
+- **Erfahrungsleiste:** schmale Leiste unter der Energieleiste (Grad-Winkel als Symbol), daneben „EP / benötigt“ zum nächsten Grad, ab Grad 100 Ruhmessterne und EP zum nächsten Stern (goldene Füllung). Gezählt werden die gespeicherten EP plus die EP dieses Laufs (mit Faktor der Stufe, ohne schon per Runenstein verbuchte doppelt zu zählen); die Leiste blitzt kurz, wenn EP dazukommen. Im Übungslauf (`?wave=`) ausgeblendet.
+- **Aufstieg im Lauf:** Wird ein neuer Grad erreicht, erklingt der Aufstiegs-Amboss (Gezeichnet auf Grad 100 mit eigenem Klang), über dem Barbaren steigt „GRAD n“ auf, und unter den Vorräten erscheint für einige Sekunden eine Meldung mit der neuen Narbe (Barbaren-Narben und Startvorteile bevorzugt) und dem Hinweis, dass sie ab dem nächsten Lauf brennt. Ab Grad 100 meldet sie neue Ruhmessterne.
+- **Wappen:** Zahl und Rahmenfarbe folgen dem erreichten Grad; ein goldener Winkel oben auf dem Schild zeigt, dass im Lauf aufgestiegen wurde, während der Meldung pulsiert der Rahmen. Die Narben des Laufs bleiben beim Startgrad (Status-Reiter **Meisterschaft**), die Abrechnung am Laufende zeigt weiter „GRAD a → b“.
 
 ### v0.8.11 – Scars of Mastery: Das Lied des roten Mondes
 
@@ -1340,7 +1347,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.8.11**
+Current version: **v0.8.12**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1406,7 +1413,7 @@ Every barbarian grows across all runs: each run earns **experience (XP)** – ev
 Scars apply on every tier and cannot be set aside; enemies do not grow with them. They stack with blood boons (bonuses add up, factors multiply), and the boons' floors remain. Starting boons are added to an NG+ legacy too, capped as in the shop.
 
 - **Marked:** reaching rank 100 makes a barbarian **Marked** with a palette of their own – Korvan with a gold-edged blade and blood-red cloak, Grakhul in black fur with a smouldering axe, Vesh'kar in a blood-red robe with golden runes, Rhazka with blood-red claws and war paint. It is put on automatically and can be taken off in the barbarian selection with **↑/↓** (or a click on the colour dots); the shadow barbarian wears it too. After that, every 1,500 XP earn a **star of glory** (★).
-- **Display:** the number in the crest's tip is the rank, and the crest's rim turns from iron (1–24) through bronze, silver and gold to smouldering gold (100). In the barbarian selection, each card shows the rank with an XP bar at the top right, and the line below names the chosen barbarian's next scar. On the status screen (pause), the **Mastery** tab lists rank, base scars with their total effect, barbarian scars and starting boons; the values on the stats tab already include the scars. From rank 50 on, the tier selection points you to Hard. The Hall of Legends shows the rank below the barbarian icon.
+- **Display:** the number in the crest's tip is the rank, and the crest's rim turns from iron (1–24) through bronze, silver and gold to smouldering gold (100). In battle a slim **experience bar** below the energy bar shows the XP to the next rank (from rank 100 to the next star of glory), including this run's XP; rise in rank mid-run and the crest's number jumps to the new rank with a golden chevron while a short notice names the new scar – like every scar, it only takes hold in the next run. In the barbarian selection, each card shows the rank with an XP bar at the top right, and the line below names the chosen barbarian's next scar. On the status screen (pause), the **Mastery** tab lists rank, base scars with their total effect, barbarian scars and starting boons; the values on the stats tab already include the scars. From rank 50 on, the tier selection points you to Hard. The Hall of Legends shows the rank below the barbarian icon.
 - **Reset and export:** Options → Reset progress → **Reset mastery** (all barbarians back to rank 1, the palette returns to Normal). The export file (`version: 4`) carries the mastery; on import, each barbarian keeps the higher progress.
 - **In the main menu:** the **Mastery** tile (open once a barbarian has experience) shows each barbarian (tabs, ←/→) with rank, XP, the total effect of the base scars and the whole path from rank 2 to 100 – earned bright, open muted, a golden line marks where you stand; ↑/↓, PgUp/PgDn, Home/End or the mouse wheel scroll, and below the list you see the effect and how much XP is still missing.
 - **Test:** `?mastery=40` plays every barbarian at that rank (1–100), saves nothing and counts as a test run.
@@ -2018,6 +2025,13 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.8.12 – Scars of Mastery: Scars in Battle
+
+Mastery now shows during a run, not only in the settlement at its end.
+- **Experience bar:** a slim bar below the energy bar (a rank chevron as its icon), with “XP / needed” to the next rank beside it; from rank 100 the stars of glory and the XP to the next star (golden fill). It counts the saved XP plus this run's XP (with the tier factor, never counting XP already booked via a runestone twice); the bar flashes briefly when XP comes in. Hidden in practice runs (`?wave=`).
+- **Rank up mid-run:** reaching a new rank sounds the rank-up anvil (Marked at rank 100 with its own sound), “RANK n” rises above the barbarian, and a notice below the supplies names the new scar for a few seconds (barbarian scars and starting boons first), reminding you that it burns from your next run. From rank 100 it announces new stars of glory.
+- **Crest:** its number and rim colour follow the rank reached; a golden chevron atop the shield shows a rank gained during the run, and the rim pulses while the notice is up. The run's scars stay at the starting rank (**Mastery** status tab), and the settlement at the end still shows “RANK a → b”.
 
 #### v0.8.11 – Scars of Mastery: Song of the Red Moon
 
