@@ -362,6 +362,7 @@ function bossDie(g, b) {
   g.hitstop = Math.max(g.hitstop, 0.3);
   addShake(g, 18);
   Sfx.bossDie();
+  Deeds.on('bossDie', b);   // Ruhmestaten: Momentaufnahme des Todesstoßes
   const no = bossPos(b.id);   // Lohn nach Platz im Durchgang – die Summe je Durchgang bleibt gleich
   const pts = addScore(g, BOSS.score * no);
   const bb = b.D.bbox(b), cx = clamp(bb.x + bb.w / 2, g.cam.x + 200, g.cam.x + VIEW_W - 200);
@@ -401,6 +402,7 @@ function bossStrike(g, p, a, box) {
     const pulse = pulseNow(g);
     if (pulse) { Sfx.pulse(); Stats.add('pulses'); }
     const res = bossPartHit(g, b, part, a.cfg.dmg * (pulse ? DREAM.pulseBoss + p.mods.pulse / 2 : 1), a.type, p.facing);   // Traumfänger: halb so viel
+    if (a.type === 'slash' || a.type === 'kick') Deeds.on('strike', pulse);
     if (res === 'hit' && a.type === 'slash') {
       bossHex(g, b, part, p.facing);        // Fluchmal (Vesh'kar, js/combat.js)
       bossBleedOn(g, b, part);              // Blutung (Rhazka)
@@ -516,6 +518,7 @@ function kickBack(g, p, s) {
   const tg = b && b.D.target ? b.D.target(b) : null;
   if (!tg) { shotBreak(g, s); return; }
   s.mode = 'back'; s.friendly = true;
+  Stats.add('kicksBack'); Deeds.on('kickBack');
   s.x0 = s.x; s.y0 = s.y; s.tx = tg.x; s.ty = tg.y; s.t = 0;
   s.life = 3;
   g.hitstop = Math.max(g.hitstop, 0.07);
@@ -698,7 +701,7 @@ function updateBossHazard(g, h, dt) {
       if (!h.done && h.t >= h.warn) {
         h.done = true;
         if (!p.dead && Math.abs(p.x - h.x) < 30 + p.w / 2 && playerLow(p, 40)) {
-          if (damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'graveyard' }) === 'hit') holdPlayer(g, h.hold, 'fx.grabbed');
+          if (damagePlayer(g, h.dmg, h.x, { unblockable: true, src: 'graveyard' }) === 'hit') { holdPlayer(g, h.hold, 'fx.grabbed'); Deeds.on('boss', 'grabbed'); }
         }
         fxBurst(g, h.x, GROUND_Y - 6, { n: 16, jx: 20, colors: ['#8affd8', '#c8fff0', '#2a6a6a'], angle: -Math.PI / 2, spread: 0.8, speed: [80, 200], life: [0.3, 0.6], grav: 200, add: true, ground: false });
         Sfx.emerge();
@@ -780,6 +783,7 @@ function updateBossHazard(g, h, dt) {
         }
         if (block) {           // ein liegender Brocken hält sie auf – Phase 1: er zerspringt dabei, Phase 2: er glüht davon
           h.x = edge; h.stop = 0;
+          if (!p.dead && (p.x - edge) * h.dir > 0) Deeds.on('boss', 'stall');   // der Barbar wartete dahinter
           if (h.heat) ignaHeat(g, block);
           else { shotBreak(g, block); dust(g, block.x, 6); Sfx.kickHit(); }
           fxBurst(g, h.x, GROUND_Y - 30, { n: 24, jx: 8, jy: 20, colors: ['#ffe080', '#ff9a3a', '#ff4a1a'], angle: -Math.PI / 2 + h.dir * 0.6, spread: 1.4, speed: [100, 260], life: [0.3, 0.6], size: [1.5, 3.5], grav: -80, add: true, ground: false });
@@ -1985,7 +1989,7 @@ const BOSS_DEFS = {
       for (const im of b.images) {
         if (!im.alive) continue;
         const part = { key: 'image', x: im.x - MALA.w / 2, y, w: MALA.w, h: MALA.h };
-        part.hit = (g) => { malakarImageGone(g, b, im); return 'hit'; };
+        part.hit = (g) => { malakarImageGone(g, b, im); Deeds.on('boss', 'decoy'); return 'hit'; };
         out.push(part);
       }
       const body = { key: 'body', x: b.x - MALA.w / 2, y, w: MALA.w, h: MALA.h };
@@ -3296,6 +3300,7 @@ function draugmarThink(g, b, dt) {
         h.chained = true;
         if ((h.x - b.x) * (h.x - a.x) > 0) continue;
         fxText(g, (b.x + a.x) / 2, GROUND_Y - 230, tr('fx.chainBolt'), '#c8e0ff', 16, 1.2);
+        Deeds.on('boss', 'rod');
         bossDamage(g, b, b.maxHp * DRAUG.boltHit, b.x, GROUND_Y - 160, 'bolt');
         if (b.dead || b.mode !== 'fight') return;
       }
@@ -4119,7 +4124,7 @@ function maweBurst(g, b) {
   b.rise = 0.7;
   if (!p.dead && Math.abs(p.x - b.x) < MAW.burstR + p.w / 2 && p.y > GROUND_Y - 160) {
     const r = bossHurt(g, b, 22, b.x, { unblockable: true, push: 460 });
-    if (r === 'hit') { p.vy = -560; p.onGround = false; }
+    if (r === 'hit') { p.vy = -560; p.onGround = false; Deeds.on('boss', 'burst'); }
   }
   sandPuff(g, b.x, 30);
   fxBurst(g, b.x, GROUND_Y - 30, { n: 30, jx: 40, colors: ['#c8a070', '#a88050', '#e0c090', '#6a5030'], angle: -Math.PI / 2, spread: 1, speed: [200, 520], life: [0.4, 0.9], size: [1.5, 4], grav: 800 });
@@ -4278,6 +4283,7 @@ function ulgCarcassRest(g, b, s, dt) {
   if ((s.riseT -= dt) > 0) return;
   s.dead = true;
   const e = ulgSpawn(g, b, s.type, s.x, ULG.riseHp);
+  Deeds.on('boss', 'risen');
   fxBurst(g, s.x, GROUND_Y - 10, { n: 24, jx: 16, colors: ['#3a2a24', '#6a4a3a', '#ff7a2a', '#ffb35a'], angle: -Math.PI / 2, spread: 0.9, speed: [60, 220], life: [0.4, 0.9], size: [1.5, 3], grav: 200, ground: false });
   fxText(g, s.x, GROUND_Y - e.h - 40, tr('fx.carcassRises'), '#ffb08a', 14, 1.1);
   Sfx.ashRise();

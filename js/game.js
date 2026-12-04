@@ -60,6 +60,9 @@ const g = {
   // Meisterschaft (js/mastery.js): eingefrorener Grad, Startvorteile, EP dieses Laufs (gesamt, je Quelle, neue Reiche),
   // Abrechnung am Laufende (Anzeige auf Game Over und Sieg), Zeit seit der Abrechnung
   mxLv: 1, mxPerks: null, xpRun: 0, xpLog: {}, xpRealms: [], mxResult: null, mxShowT: 0,
+  // Ruhmestaten (js/deeds.js): Laufzustand, Warteschlange und laufende Plakette im HUD, neue Taten dieses Laufs (Laufende),
+  // Bildschirm { tab, sel, top, from }
+  deedRun: null, deedPops: [], deedPop: null, deedNew: [], deedsView: null,
   // Stand mitten im Lauf (EP-Leiste im HUD): Grad und Ruhmessterne live, Aufstiegs-Meldung { rank, star, unlocks, t },
   // Aufblitzen der Leiste bei neuen EP
   mxLive: 1, mxStarsLive: 0, mxUp: null, mxXpShown: 0, mxXpFlash: 0,
@@ -160,6 +163,7 @@ const g = {
 };
 
 g.player.hero = g.hero;   // das Titelbild zeigt den zuletzt gewählten Barbaren
+Deeds.init();             // Ruhmestaten: Altstand einmalig nachträglich freischalten
 
 function setState(s) {
   const prev = g.state;
@@ -301,7 +305,10 @@ function pickPalette(id) {
   if (id === Mastery.palette(h)) return;
   if (!Mastery.setPalette(h, id)) {
     Sfx.denied();
-    g.toast = { text: tr('palette.locked', { name: tr('palette.' + id), n: fmtInt(MASTERY.maxRank) }), t: 1.8 };
+    // Bedingung je Palette: Gezeichnet (Grad 100), Knochenweiß und Blutgold (Ruhmestaten)
+    const key = id === 'bone' ? 'palette.lockedBone' : id === 'gold' ? 'palette.lockedGold' : 'palette.locked';
+    const n = id === 'gold' ? DEED_GOLD_PAL : MASTERY.maxRank;
+    g.toast = { text: tr(key, { name: tr('palette.' + id), n: fmtInt(n), have: fmtInt(Deeds.count()) }), t: 2.2 };
     return;
   }
   Sfx.select();
@@ -533,6 +540,7 @@ function runEntry(name) {
     runId: g.runId, clears: g.clears, ending: g.ending,
     path: order.slice(1, at < 0 ? 1 : Math.min(4, at + 1)),
     lv: g.mxLv, stars: Mastery.stars(g.player.hero),
+    title: Deeds.title(),   // Beiname (Ruhmestaten), als Tat-id
   };
 }
 
@@ -548,11 +556,11 @@ function recordRun() {
   else if (Scores.qualifies(g.score)) g.entry = { name: Scores.sanitizeName(Store.get('baalbarian.name', '')), rank: Scores.rankFor(g.score) + 1, cur: { r: 0, c: 0 } };
 }
 
-function importDone(n, stats, mastery) {
+function importDone(n, stats, mastery, deeds) {
   if (n < 0) { g.toast = { text: tr('toast.importError'), t: 2.2 }; return; }
   g.newRank = -1;
   const text = n === 0 ? tr('toast.importNone') : n === 1 ? tr('toast.importedOne') : tr('toast.imported', { n: fmtInt(n) });
-  const extra = [stats ? tr('toast.statsMerged') : null, mastery ? tr('toast.masteryMerged') : null].filter(Boolean);
+  const extra = [stats ? tr('toast.statsMerged') : null, mastery ? tr('toast.masteryMerged') : null, deeds ? tr('toast.deedsMerged') : null].filter(Boolean);
   g.toast = { text: [text, ...extra].join('  ·  '), t: extra.length ? 3 : 2.2 };
   if (Scores.best() > g.highscore) { g.highscore = Scores.best(); Store.set('baalbarian.highscore', g.highscore); }
   if (Scores.bestWave() > g.bestWave) { g.bestWave = Scores.bestWave(); Store.set('baalbarian.bestwave', g.bestWave); }
@@ -686,6 +694,7 @@ function resetRun(tier = 0) {
   g.gold = START_GOLD;
   g.gaveUp = false; g.lastFoe = null;
   Stats.runStart();     // Testläufe zählen nicht
+  Deeds.runStart();     // Ruhmestaten: Laufzustand und Plaketten
   masteryFreeze();      // Grad, Narben und Startvorteile dieses Laufs
   setState('PLAYING');
   if (legacy) {
@@ -754,6 +763,7 @@ function masteryLiveTick(dt) {
     g.mxLive = l.rank; g.mxStarsLive = l.stars;
     g.mxUp = { rank: l.rank, star: false, marked, unlocks, t: MX_UP_DUR };
     if (marked) Sfx.marked(); else Sfx.rankUp(unlocks.some((u) => u.kind !== 'base'));
+    Deeds.on('rank', l.rank);   // Ruhmestaten: Halber Weg, Erstmals gezeichnet
     fxText(g, p.x, p.y - 130, tr('hud.rankUpFx', { n: fmtInt(l.rank) }), '#ffd34a', 18, 1.4);
   } else if (l.stars > g.mxStarsLive) {
     g.mxStarsLive = l.stars;
@@ -824,6 +834,7 @@ function masteryCredit() {
   if (g.practice) { g.mxResult = null; return null; }
   g.mxResult = Mastery.credit({ hero: g.player.hero, runId: g.runId, xp: g.xpRun, realms: g.xpRealms, log: g.xpLog });
   g.mxShowT = g.mxResult.from;
+  Deeds.check();       // Ruhmestaten der Meisterschaft (Grad 50 / 100)
   masteryLiveSync();   // was die Abrechnung zeigt, meldet das HUD nicht noch einmal (New Game+ läuft weiter)
   return g.mxResult;
 }
@@ -831,6 +842,7 @@ function masteryCredit() {
 // New Game+: der Lauf geht weiter – Segen, Gold, Ausrüstung und Punkte bleiben, die Welt wird härter
 function startNewGamePlus() {
   g.ng = Math.min(NG_MAX, g.ng + 1);
+  Deeds.on('ngPlus');  // Geizkragen, Asket und verdorbene Segen gelten je Durchlauf
   g.player.carryOver();
   saveNgStart(g.ng);   // diese Stufe ist ab jetzt als Startpunkt freigeschaltet
   clearRunWorld();
@@ -985,6 +997,7 @@ function startWave(n, intro) {
   g.quakeT = QUAKE.every; g.quakePrev = undefined; g.quakeWarned = false; g.quakeCued = false;
   g.bountyCaught = false;
   g.waveDamaged = false;
+  Deeds.on('waveStart');
   g.player.aegis = boonN(g.player, 'aegis');   // Blutschild (Blutsegen): lädt sich je Welle neu
   g.player.secondWind = false;                 // Zweiter Atem (Bund-Segen): einmal je Welle
   g.pincer = null; g.pincerT = PINCER.first;   // Zangenschlag (Hart): nicht gleich zu Beginn
@@ -1050,6 +1063,7 @@ function waveCleared() {
   Stats.add('wavesCleared');
   gainXp('waves', MASTERY.xp.wave);
   if (flawless) Stats.add('flawless');
+  Deeds.on('waveCleared', flawless);   // vor dem Räumen von g.event
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
   healPlayer(g, p.maxHp * (p.mods.waveHeal + ngOf(g.ng).heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * (cursed('drought') ? CURSE.drought : 1), 16, 1.2);
@@ -1101,7 +1115,7 @@ function chooseBoon(i) {
   const tn = g.boonChoices.taint, curse = tn && tn.i === i ? tn.curse : null;
   Boons.apply(g, id);
   // verdorbene Karte (Albtraumsegen): doppelte Wirkung, dafür ein Fluch bis zum Ende des Laufs
-  if (curse) { Boons.apply(g, id); Boons.curse(g, curse); Sfx.curse(); Stats.add('tainted'); }
+  if (curse) { Boons.apply(g, id); Boons.curse(g, curse); Sfx.curse(); Stats.add('tainted'); Deeds.on('tainted'); }
   Stats.add('boons');
   Sfx.boon();
   const p = g.player;
@@ -1164,6 +1178,7 @@ function startBoss() {
   blowWarhorn();
   g.boss = new Boss(id, g);
   Stats.bossFight(id);
+  Deeds.on('bossStart', id);
   g.bossStart = g.runTime;
   g.bossTip = 11;                                // Taktik-Hinweis über der Bossleiste
   g.mosaicT = Render.MOSAIC_DUR;
@@ -1178,6 +1193,7 @@ function bossCleared() {
   g.bossesSlain.push({ id: b.id, time: g.runTime - g.bossStart });
   g.runBosses.push({ id: b.id, time: g.runTime - g.bossStart, ng: g.ng });
   Stats.bossKill(b.id, g.runTime - g.bossStart);
+  Deeds.on('bossSlain', b, g.runTime - g.bossStart);
   gainXp('bosses', MASTERY.xp.boss + MASTERY.xp.bossPos * bossPos(b.id));
   gatherCoins(g);
   p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
@@ -1213,8 +1229,11 @@ function updateBoon() {
   if (Controls.pressed('reroll') && (free || g.player.dice > 0)) {
     if (!free) g.player.dice--;
     Stats.add('dice');
+    const rolls = (g.boonChoices.rolls || 0) + 1;   // Würfe in dieser Wahl (Ruhmestat „Würfel des Zweifels“)
     g.boonChoices = Boons.roll(g.player, g.boonRare);
     g.boonChoices.rerolled = true;
+    g.boonChoices.rolls = rolls;
+    Deeds.on('reroll', rolls);
     g.boonSel = 0;
     g.boonRollT = 0.35;
     Sfx.dice();
@@ -1453,7 +1472,7 @@ function passGate() {
   // Portalwahl: das Ziel rückt auf den nächsten Platz der Reichsfolge (ein Trugportal führt woandershin, als es zeigt)
   placeRealm(pick.to, gt.ns);
   g.lied = pick.to !== pick.biome;
-  if (g.lied) Stats.add('lies');
+  if (g.lied) { Stats.add('lies'); Deeds.on('lie', pick.to); }
   g.offer = null;
   if (m) {
     g.portals.push({ x: m.x, t: 0, dur: 1.2, h: 96 });
@@ -1859,7 +1878,7 @@ function step(dt) {
   const fromPause = (g.state === 'OPTIONS' && g.optionsFrom === 'PAUSED')
     || (g.state === 'BINDINGS' && bindingsOrigin() === 'PAUSED')
     || (g.state === 'CONTROLS' && controlsOrigin() === 'PAUSED')
-    || g.state === 'STATUS' || g.state === 'DEV';
+    || g.state === 'STATUS' || g.state === 'DEV' || (g.state === 'DEEDS' && g.deedsView.from === 'PAUSED');
 
   switch (g.state) {
     // Startbildschirm: wartet auf die erste Eingabe, damit der Browser den Ton freigibt
@@ -1893,6 +1912,8 @@ function step(dt) {
       // Versions-Plakette: Zeiger wird zur Hand, Klick oder N öffnet die Chronik
       canvas.style.cursor = Hits.at('badge') ? 'pointer' : '';
       if (g.stateT > 0.2 && (Hits.click('badge') || Input.wasPressed(KEYS.changelog))) { openChangelog(); break; }
+      // Ruhmestaten beim ersten Start nachträglich errungen: einmal ein Hinweis
+      if (Deeds.any()) { const n = Deeds.takeNote(); if (n) g.toast = { text: tr(n === 1 ? 'deeds.retroHintOne' : 'deeds.retroHint', { n: fmtInt(n) }), t: 4.5 }; }
       if (g.stateT > 0.2) tileNav('main', MENUS.main());
       break;
 
@@ -1920,6 +1941,12 @@ function step(dt) {
       g.player.animT += dt;
       updateFx(dt);
       if (g.stateT > 0.2) updateMasteryView();
+      break;
+
+    // Ruhmestaten (js/deeds.js): vor der Titel-Szene bzw. aus der Pause über der eingefrorenen Arena
+    case 'DEEDS':
+      if (!fromPause) { g.player.animT += dt; updateFx(dt); }
+      if (g.stateT > 0.2) updateDeeds();
       break;
 
     // Statistik (js/stats.js) vor der Titel-Szene
@@ -1982,6 +2009,7 @@ function step(dt) {
       updateWorld(dt);
       updateFx(dt);
       masteryLiveTick(dt);
+      Deeds.tick(dt);       // Ruhmestaten: Zustände im Bosskampf, Plakette
       break;
 
     case 'BOON':

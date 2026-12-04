@@ -10,7 +10,7 @@
    Schalter und Tempo werden unter baalbarian.dev gemerkt (überleben ein Neuladen).
    ========================================================= */
 
-const DEV_TABS = ['combat', 'flow', 'supplies', 'chance'];
+const DEV_TABS = ['combat', 'flow', 'supplies', 'chance', 'deeds'];
 const DEV_FLAGS = ['god', 'oneHit', 'stamina', 'rage', 'hitbox', 'fps', 'fullShop'];
 const DEV_CHEATS = ['god', 'oneHit', 'stamina', 'rage', 'fullShop'];   // fullShop: der Händler zeigt seinen ganzen Pool   // machen den Lauf zum Testlauf
 const DEV_GOLD = 500;
@@ -22,7 +22,7 @@ const Dev = {
   god: false, oneHit: false, stamina: false, rage: false, hitbox: false, fps: false, fullShop: false,
   speedI: DEV_SPEEDS.indexOf(1),
   tab: 0, from: 'PLAYING',
-  waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0, incidentSel: 0, propSel: 0, affixSel: 0, realmSel: 0, offerSel: 0, afflictSel: 0,
+  waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0, incidentSel: 0, propSel: 0, affixSel: 0, realmSel: 0, offerSel: 0, afflictSel: 0, deedSel: 0,
   fpsN: 0, fpsT: 0, fpsVal: 0,
 
   get speed() { return this.on ? DEV_SPEEDS[this.speedI] : 1; },
@@ -228,6 +228,21 @@ const Dev = {
     if (kind === 'frost') frostPlayer(g, null); else blightPlayer(g);
   },
 
+  /* ---------- Ruhmestaten (js/deeds.js): zum Prüfen von Plakette, Gong, Bildschirm und Paletten ---------- */
+  deed(id) {
+    this.taint();
+    const name = tr('deed.' + id + '.name');
+    if (!Deeds.unlock(id)) { Sfx.denied(); this.toast('dev.toast.deedHad', { name }); return; }
+    Sfx.select();
+    this.toast('dev.toast.deed', { name });
+  },
+  deedsReset() {
+    this.taint();
+    Deeds.reset();
+    Sfx.toll();
+    this.toast('dev.toast.deedsReset');
+  },
+
   /* ---------- Zufall in den Wellen (docs/zufalls-wellen.md) ---------- */
   // nur mitten in einer Welle (kein Boss, kein Händler, keine Segenswahl)
   inWave() {
@@ -353,7 +368,7 @@ function devHero(d) {
 const DEV_REALMS = ['ruins', ...MID_REALMS, 'hell'];
 const DEV_AFFLICT = ['frost', 'blight'];
 
-// Dev-Menü: drei Reiter, Einträge im Format von js/menu.js
+// Dev-Menü: fünf Reiter, Einträge im Format von js/menu.js
 // Bezeichnung mit Schnelltaste in Klammern, z. B. „Gottmodus (F2)“
 const devLabel = (id, key) => (key ? tr('dev.withKey', { name: tr('dev.' + id), key: Controls.label(DEV_KEYS[key][0]) }) : tr('dev.' + id));
 
@@ -398,6 +413,15 @@ MENUS.dev = () => {
       { id: 'lie', label: () => tr('dev.lie'), value: () => onOff(!!(g.offer && g.offer.lie)), act: () => Dev.lie(), adjust: () => Dev.lie() },
       { id: 'offer', label: () => tr('dev.offer'), value: () => tr('biome.' + MID_REALMS[Dev.offerSel]), adjust: cycle('offerSel', MID_REALMS.length), act: () => Dev.offer(MID_REALMS[Dev.offerSel]) },
       { id: 'afflict', label: () => tr('dev.afflict'), value: () => tr('hud.state.' + DEV_AFFLICT[Dev.afflictSel]), adjust: cycle('afflictSel', DEV_AFFLICT.length), act: () => Dev.afflict(DEV_AFFLICT[Dev.afflictSel]) },
+      close,
+    ];
+  }
+  if (tab === 'deeds') {
+    const pickDeed = (d) => { Dev.deedSel = (Dev.deedSel + d + DEEDS.length) % DEEDS.length; Sfx.select(); };
+    const cur = () => DEEDS[clamp(Dev.deedSel, 0, DEEDS.length - 1)];
+    return [
+      { id: 'deedFire', label: () => tr('dev.deedFire'), value: () => (Deeds.has(cur().id) ? '★ ' : '') + tr('deed.' + cur().id + '.name'), adjust: pickDeed, act: () => Dev.deed(cur().id) },
+      action('deedsReset', () => Dev.deedsReset()),
       close,
     ];
   }

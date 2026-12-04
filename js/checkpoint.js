@@ -47,6 +47,8 @@ const Checkpoint = {
       realms: g.realmOrder ? g.realmOrder.slice() : null, souls: g.soulSwap ? { ...g.soulSwap } : null,
       offer: g.offer ? JSON.parse(JSON.stringify(g.offer)) : null,
       visited: { ...g.visited }, visitSeq: g.visitSeq,
+      // Ruhmestaten: Laufzustand (Geizkragen, Asket, Ketten …), ab v0.8.14
+      deeds: Deeds.saveRun(),
       gameVersion: GAME_VERSION, date: new Date().toISOString(),
     });
     return true;
@@ -100,6 +102,8 @@ const Checkpoint = {
       // Meisterschaft (ab v0.8.0); ältere Runensteine: Grad 1, keine Lauf-EP
       mxLv: clamp(Math.floor(num(s.mxLv, 1, 1)), 1, MASTERY.maxRank), xpRun: num(s.xpRun, 0, 0),
       xpLog: validXpLog(s.xpLog), xpRealms: Array.isArray(s.xpRealms) ? [...new Set(s.xpRealms.filter((id) => typeof id === 'string' && BIOME[id]))] : [],
+      // Ruhmestaten (ab v0.8.14; bereinigt in Deeds.resume) – älterer Runenstein: keiner
+      deeds: s.deeds && typeof s.deeds === 'object' ? s.deeds : null,
     };
   },
 
@@ -166,6 +170,7 @@ const Checkpoint = {
     masteryFreeze(s.mxLv);
     g.xpRun = s.xpRun; g.xpLog = s.xpLog; g.xpRealms = s.xpRealms;
     masteryLiveSync();
+    Deeds.resume(s.deeds, kind);
     // wie applyNgStart, aber „Unbeugsam“ und Leben genau wie gesichert (Lebensbonus der Meisterschaft neu verrechnet)
     p.mods = s.mods; p.maxHp = Math.max(1, s.maxHp - s.mxHp + p.mx.hp); p.gear = s.gear;
     p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(3, s.dice);

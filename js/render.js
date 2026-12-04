@@ -1335,6 +1335,19 @@ const Render = (() => {
     menuMastery: ['.k.............k.', 'kek...........kek', 'keek.........keek', '.keEk.kkkkk.kEek.', '.keEkkssssskkEek.', '..keEsssssssEek..', '...ksssrsssssSk..', '...kssssrsssSSk..', '...kskkkkkkksSk..', '...ksssssssssSk..', '...ksssssksssSk..', '...ksskssksskSk..', '....kskskkskSk...', '.....k.k..k.k....'],
     menuStats: ['.kkkkkkkkkkk..', 'kbbbbbbbbbbbk.', 'knbbbbbbbbbbek', 'knbbbeeeebbbek', 'knbbeeeeeebbek', 'knbbekkekkbbek', 'knbbeeeeeebbek', 'knbbbeeekebbek', 'knbbbbeeebbbek', 'knbbbekekebbek', 'knbbbbbbbbbbek', 'knbbbbbbbbbbek', 'knnnnnnnnnneek', '.kkkkkkkkkkkk.'],
     menuOptions: ['......kkk......', '..kk.ksssk.kk..', '.ksskkssskkSSk.', '.ksssssssssSSk.', '..ksssssssSSk..', '.kkssssssSSSkk.', 'ksssss...SSSSSk', 'ksssss...SSSSSk', 'ksssss...SSSSSk', '.kksssSSSSSSkk.', '..kssSSSSSSSk..', '.kssSSSSSSSSSk.', '.ksskkSSSkkSSk.', '..kk.kSSSk.kk..', '......kkk......'],
+    // Ruhmestaten (js/deeds.js)
+    dBlood: ['....k....', '...krk...', '..krRrk..', '..krrrk..', '.krRrrmk.', '.krrrrmk.', '..krrmk..', 'r..kkk..r', '.r.....r.'],
+    dCrowns: ['.y..y..y.', '.yyyyyyy.', '.ooooooo.', 'y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yYyyryyYy', 'ooooooooo'],
+    dSkull: ['..kkkkk..', '.keeeeek.', 'keeeeeeEk', 'kekkekkEk', 'kekkekkEk', 'keeeEeeEk', '.keeeeEk.', '..kekek..', '..kkkkk..'],
+    dEye: ['...kkkkk...', '.kkeeeeekk.', 'keeerrreeek', 'keerkkkreek', 'keeerrreeek', '.kkeeeeekk.', '...kkkkk...'],
+    dHourglass: ['bbbbbbb', '.kYYYk.', '.kyyyk.', '..kyk..', '...k...', '..k.k..', '.k.y.k.', '.kyyyk.', 'bbbbbbb'],
+    dMoon: ['..kkkk..', '.kssk...', 'ksSk....', 'ksSk....', 'ksSk....', 'ksSk....', '.kssk...', '..kkkk..'],
+    dFog: ['.SSS..SS.', 'SSsSSSsSS', '..SS.SSS.', '.........', 'SSS..SSSS', '.SsSSsS..', '....SSS..'],
+    dOmen: ['.kkk.kkk.', 'kpPpkpPpk', 'kPwPkPwPk', 'kpPpkpPpk', '.kkk.kkk.'],
+    dMark: ['m..m..m..', 'rm.rm.rm.', 'Rrm.Rrm.R', '.Rrm.Rrm.', '..Rrm.Rrm', '...Rr..Rr', '....R...R'],
+    dPortal: ['...kkk...', '..kpppk..', '.kpPPPpk.', '.kpPkPpk.', 'kpPkkkPpk', 'kpPkkkPpk', 'kpPkkkPpk', '.kpPkPpk.', '.kpPPPpk.', '..kpppk..', '...kkk...'],
+    dColumn: ['kkkkkkk', 'kSsSsSk', '.kkkkk.', '.ksSsk.', '.ksSsk.', '.ksSsk.', '.ksSsk.', '.ksSsk.', '.kkkkk.', 'kSsSsSk', 'kkkkkkk'],
+    dKeg: ['....kF...', '...k.f...', '.kkkkkkk.', 'kbbnbbnbk', 'kSSSSSSSk', 'kbbnbbnbk', 'kbbnbbnbk', 'kSSSSSSSk', 'kbbnbbnbk', '.kkkkkkk.'],
     lock: ['..kkk..', '.kSSSk.', 'kS...Sk', 'kS...Sk', 'kyyyyyk', 'kyykyyk', 'kyykoyk', 'koooook', '.kkkkk.'],
   };
   // ausgegraute Fassung der Palette (gesperrte Kacheln): Helligkeit gedämpft, Tinte bleibt
@@ -2018,7 +2031,7 @@ const Render = (() => {
   function drawShadow(c, e, t) {
     shadow(c, e.x, e.w * 0.6, GROUND_Y - e.y);
     const sp = e.def.sprite, a = e.spawnAlpha;
-    const base = Mastery.palette(e.hero) === 'marked' ? 'marked' : null;   // Meisterschaft: der Schatten trägt die gewählte Palette
+    const pal0 = Mastery.palette(e.hero), base = pal0 === 'normal' ? null : pal0;   // der Schatten trägt die gewählte Palette (Meisterschaft, Ruhmestaten)
     const tell = e.state === 'windup' && e.unblockable;     // Wirbel kündigt sich an: rot pulsierend
     // dunkler Schein, beim Ausholen des Wirbels rot
     if (tell) glow(c, L.redAura, e.x, e.y - e.h / 2, e.h * 1.5, e.h * 1.5, (0.7 + 0.3 * Math.sin(t * 20)) * a);
@@ -3784,6 +3797,8 @@ const Render = (() => {
       c.restore();
       ny += 46;
     }
+    // Ruhmestat errungen: dieselbe Stelle, nach der Grad-Meldung
+    if (g.deedPop && !g.mxUp) ny = drawDeedPop(c, g, t, px, ny);
     for (const [id, left, col, n] of states) {
       const name = n ? tr('hud.state.' + id + 'N', { n: fmtInt(n) }) : tr('hud.state.' + id);
       const label = tr('hud.state', { name, s: fmtDec1(Math.max(0, left)) });
@@ -4428,7 +4443,9 @@ const Render = (() => {
       const lw = measure(c, label, 1);
       icon(c, g.trueEnd === 'shatter' ? 'crownBroken' : 'crown', VIEW_W / 2 - lw / 2 - 12, VIEW_H - 70, 2);
       text(c, label, VIEW_W / 2 + 6, VIEW_H - 66, { scale: 1, color: g.trueEnd === 'shatter' ? '#ffc8a0' : '#ffd34a' });
-    }
+      // alle Gold-Taten errungen: Trophäe neben dem Abzeichen
+      if (Deeds.allGold()) icon(c, 'trophy', VIEW_W / 2 + lw / 2 + 22, VIEW_H - 70, 2);
+    } else if (Deeds.allGold()) icon(c, 'trophy', VIEW_W / 2, VIEW_H - 70, 2);
     text(c, hint('title.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
   }
 
@@ -4570,7 +4587,7 @@ const Render = (() => {
   const CONFIRM_RED = ['#ffb0a0', '#ff6a50', '#e8402e', '#d0302a', '#b02020'];
   const CONFIRM_KEY = {
     giveUp: 'pause.confirm', saveQuit: 'pause.saveQuit',
-    resetStats: 'reset.confirm.stats', resetScores: 'reset.confirm.scores', resetMastery: 'reset.confirm.mastery', resetAll: 'reset.confirm.all',
+    resetStats: 'reset.confirm.stats', resetScores: 'reset.confirm.scores', resetMastery: 'reset.confirm.mastery', resetDeeds: 'reset.confirm.deeds', resetAll: 'reset.confirm.all',
   };
   function drawConfirm(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.5)');
@@ -4859,8 +4876,8 @@ const Render = (() => {
   // Fortschritt zurücksetzen (js/menu.js): Warnung, Sicherung, drei Löschstufen; Rückfrage darüber
   function drawReset(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const items = MENUS.reset(), rowH = 36;
-    const pw = 600, ph = 400, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
+    const items = MENUS.reset(), rowH = 32;            // sieben Einträge (seit den Ruhmestaten)
+    const pw = 600, ph = 430, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
     snesWindow(c, px, py, pw, ph);
     text(c, tr('reset.title'), VIEW_W / 2, py + 50, { scale: 3, color: CONFIRM_RED, glow: '#2a0204' });
     divider(c, VIEW_W / 2, py + 64, 140);
@@ -5175,7 +5192,7 @@ const Render = (() => {
     // Palettentupfer: gesperrte mit Schloss; die gewählte gerahmt
     const pals = Mastery.PALETTES, cur = Mastery.palette(id), sw = 14, gap = 8;
     const px0 = snap(x + cw / 2 - (pals.length * sw + (pals.length - 1) * gap) / 2), py = y + 22;
-    const COL = { normal: ['#8a6a4a', '#c8a070'], marked: ['#7a1a14', '#ffd34a'] };
+    const COL = { normal: ['#8a6a4a', '#c8a070'], marked: ['#7a1a14', '#ffd34a'], bone: ['#d8d0bc', '#8ad8ff'], gold: ['#8a1010', '#ffd34a'] };
     pals.forEach((pid, k) => {
       const px = px0 + k * (sw + gap), open = Mastery.paletteOpen(id, pid), on = pid === cur;
       fill(c, px - 2, py - 2, sw + 4, sw + 4, on ? (Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a') : INK);
@@ -5595,11 +5612,14 @@ const Render = (() => {
     drawMasteryPanel(c, g, t, 350);
     const stats = (g.ng > 0 ? tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }) + '  ·  ' : '') + tr('over.stats', { wave: fmtInt(g.wave), kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), perfect: fmtInt(g.perfectBlocks) });
     text(c, stats, VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
+    // neue Ruhmestaten dieses Laufs (links neben der Meisterschafts-Abrechnung)
+    const deedLine = deedNewLine(c, 400);
+    if (deedLine) text(c, deedLine, VIEW_W / 2, 351, { scale: 1, color: '#ffd34a' });
     if (g.entry) {
       drawNameEntry(c, g, t);
     } else if (g.stateT > 0.8) {
       const items = MENUS.over(), rune = items[0].id === 'runestone';
-      const rowH = rune ? 24 : 30, y0 = rune ? 370 : 382;
+      const rowH = rune ? 24 : 30, y0 = rune ? (deedLine ? 380 : 370) : 382;
       band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
       drawMenu(c, g, t, 'over', items, VIEW_W / 2, y0, { rowH, minW: 380 });
       // Runenstein: Hinweis auf die einmalige Ladung unter dem Menüband
@@ -5746,6 +5766,8 @@ const Render = (() => {
       text(c, tr('over.newRecord'), VIEW_W / 2, 298, { scale: 2, color: PAL[Math.floor(t * 10) % PAL.length], glow: '#7a3a08' });
     } else text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
     text(c, tr('victory.stats', { kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), time: fmtTime(g.runTime) }), VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
+    const deedLine = deedNewLine(c, 640);
+    if (deedLine) text(c, deedLine, VIEW_W / 2, 350, { scale: 1, color: '#ffd34a' });
     drawMasteryPanel(c, g, t, 182);   // neben den Punkten: unter dem Menü steht der Hinweis auf New Game+
     if (g.entry) drawNameEntry(c, g, t);
     else if (g.stateT > 0.8 && g.victoryScores) {
@@ -5907,8 +5929,11 @@ const Render = (() => {
       icon(c, HEROES[heroId(e.hero)].icon, colName + 6, y - 8, 2);    // mit welchem Barbaren (alte Einträge: Schwert)
       // Meistergrad des Laufs in der Farbe seines Wappenrahmens (alte Einträge: nichts)
       if (e.lv) text(c, fmtInt(e.lv), colName + 6, y + 2, { scale: 1, baseline: 'middle', color: mxTier(e.lv).rim });
-      if (e.name) text(c, e.name, colName + 22, y, { ...row, align: 'left' });
-      else text(c, tr('scores.anon'), colName + 22, y, { ...row, align: 'left', color: '#6a6070' });
+      // Beiname (Ruhmestaten) klein unter dem Namen; der Name rückt dafür etwas hoch
+      const deedT = e.title && DEED[e.title] && DEED[e.title].title ? tr('deed.title.' + e.title) : null, ny0 = deedT ? y - 6 : y;
+      if (e.name) text(c, e.name, colName + 22, ny0, { ...row, align: 'left' });
+      else text(c, tr('scores.anon'), colName + 22, ny0, { ...row, align: 'left', color: '#6a6070' });
+      if (deedT) text(c, deedT, colName + 22, y + 1, { scale: 1, align: 'left', baseline: 'middle', color: isNew ? '#ffd9a0' : '#b8a0d8' });
       text(c, fmtInt(e.score), colScore, y, { ...row, align: 'right' });
       const small = { scale: 1, color: isNew ? '#ffd9a0' : '#a89fae', align: 'right' };
       text(c, e.wave === null ? '–' : fmtInt(e.wave), colWave, y, small);
@@ -6087,6 +6112,160 @@ const Render = (() => {
     arrow('◀', xPrev, 'prev', 0);
     text(c, label, xLabel, y, { scale: 1, align: 'left', baseline: 'middle', color: '#c8b8a0' });
     arrow('▶', xNext, 'next', 1);
+  }
+
+  /* ---------------- Ruhmestaten (js/deeds.js) ----------------
+     Reiter je Gruppe, darunter acht Zeilen: Symbol, Rang, Name, Bedingung, rechts Fortschritt bzw. Datum und Beiname.
+     Verhüllt (Stufe nicht erreicht), unbekannter Herr (Schattenbild) und Geheimnis (nur der Hinweis) bis zum Erringen. */
+  const DEED_COL = { bronze: '#e09a58', silver: '#d8dce8', gold: '#ffd34a' };
+  const DEED_DARK = { bronze: '#5a3018', silver: '#3a3e4a', gold: '#6a4a08' };
+
+  // Symbol einer Tat, Mittelpunkt x/y, Kantenlänge etwa size; dim = noch nicht errungen (entsättigt)
+  function deedIcon(c, d, how, x, y, size, dim) {
+    if (how === 'veiled' || how === 'hidden') { icon(c, 'lock', x, y, 2, ICON_PAL_GREY); return; }
+    if (d.icon.startsWith('boss:')) {
+      const id = d.icon.slice(5), P = how === 'boss' ? bossPortraitVeiled(id) : bossPortrait(id);
+      const k = Math.min(size / P.width, size / P.height);
+      c.save();
+      c.imageSmoothingEnabled = false;
+      if (dim && how !== 'boss') c.globalAlpha *= 0.45;
+      c.drawImage(P, snap(x - P.width * k / 2), snap(y - P.height * k / 2), Math.round(P.width * k), Math.round(P.height * k));
+      c.restore();
+      return;
+    }
+    const rows = ICONS[d.icon], w = Math.max(...rows.map((r) => r.length)), h = rows.length;
+    const s = Math.max(1, Math.floor(size / Math.max(w, h)));
+    icon(c, d.icon, x, y, s, dim ? ICON_PAL_GREY : ICON_PAL);
+  }
+
+  // Rang-Plakette: kleiner Rhombus in der Rangfarbe (gesperrt gedämpft)
+  function deedMedal(c, rank, x, y, dim) {
+    const col = dim ? DEED_DARK[rank] : DEED_COL[rank];
+    fill(c, x - 2, y - 6, 4, 12, INK); fill(c, x - 6, y - 2, 12, 4, INK); fill(c, x - 4, y - 4, 8, 8, INK);
+    fill(c, x - 2, y - 4, 4, 8, col); fill(c, x - 4, y - 2, 8, 4, col);
+    if (!dim) fill(c, x - 2, y - 4, 2, 2, '#ffffff80');
+  }
+
+  // Name einer Tat je Sichtbarkeit
+  const deedName = (d, how) => (how === 'boss' ? tr('deeds.unknownLord') : how === 'veiled' || how === 'hidden' ? tr('deeds.hidden') : tr('deed.' + d.id + '.name'));
+  const deedDesc = (d, how) => (how === 'boss' ? tr('deeds.unknownLordSub') : how === 'veiled' ? tr('deeds.veiled')
+    : how === 'hidden' ? tr('deed.' + d.id + '.hint') : tr('deed.' + d.id + '.desc', deedVars(d)));
+
+  function drawDeeds(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    const v = g.deedsView;
+    const px = 50, py = 24, pw = VIEW_W - 100, ph = VIEW_H - 48;
+    snesWindow(c, px, py, pw, ph);
+    text(c, tr('deeds.title'), VIEW_W / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, py + 60, 200);
+
+    const lx = px + 30, lw = pw - 60, ty = py + 76, th = 24;
+    drawTabs(c, 'deedsTab', DEED_CATS.map((id) => tr('deeds.tab.' + id)), v.tab, lx, ty, lw, th);
+
+    // Kopfzeile: errungen gesamt und je Rang, rechts Beiname und Weg zur Palette Blutgold
+    const hy = ty + th + 16;
+    let hx = lx + 4;
+    hx += text(c, tr('deeds.count', { n: fmtInt(Deeds.count()), of: fmtInt(DEEDS.length) }), hx, hy, { scale: 1, align: 'left', baseline: 'middle', color: '#f4e4c4' }) + 18;
+    for (const r of DEED_RANKS) {
+      deedMedal(c, r, hx + 6, hy, false);
+      hx += 16 + text(c, fmtInt(Deeds.countRank(r)) + ' / ' + fmtInt(Deeds.totalRank(r)), hx + 16, hy, { scale: 1, align: 'left', baseline: 'middle', color: DEED_COL[r] }) + 14;
+    }
+    const tid = Deeds.title(), gold = Deeds.count() >= DEED_GOLD_PAL;
+    const right = [
+      tid ? tr('deeds.titleNow', { name: tr('deed.title.' + tid) }) : tr('deeds.titleNone'),
+      gold ? tr('deeds.goldOpen', { name: tr('palette.gold') }) : tr('deeds.goldPal', { name: tr('palette.gold'), n: fmtInt(Deeds.count()), of: fmtInt(DEED_GOLD_PAL) }),
+    ].join('  ·  ');
+    text(c, right, lx + lw - 4, hy, { scale: 1, align: 'right', baseline: 'middle', color: tid ? '#d8c0ff' : '#9a8fa0' });
+    fill(c, lx, hy + 10, lw, 2, '#4a3a50');
+
+    // Liste
+    const list = deedsOf(v.tab), RH = 37, y0 = hy + 16, n = list.length;
+    const rows = list.slice(v.top, v.top + DEEDS_ROWS);
+    Hits.add('deedsList', 0, lx, y0, lw, DEEDS_ROWS * RH);
+    const rx = lx + lw - 16;          // rechte Kante der Fortschritts-Spalte (Bildlaufleiste daneben)
+    rows.forEach((d, i) => {
+      const y = y0 + i * RH, cy = y + RH / 2, sel = v.top + i === v.sel;
+      const how = Deeds.shown(d.id), got = Deeds.has(d.id), active = got && tid === d.id;
+      if (sel) {
+        fill(c, lx, y + 1, lw - 12, RH - 2, '#3e2014');
+        fill(c, lx, y + 1, lw - 12, 2, '#b07a3a');
+        fill(c, lx, y + RH - 3, lw - 12, 2, '#b07a3a');
+      } else if (i % 2 === 0) fill(c, lx, y + 1, lw - 12, RH - 2, '#1e1628');
+      if (got) fill(c, lx, y + 1, 3, RH - 2, DEED_COL[d.rank]);   // errungen: Rangstreifen am Rand
+      Hits.add('deedsRow', i, lx, y + 1, lw - 12, RH - 2);
+
+      deedIcon(c, d, how, lx + 24, cy, 28, !got);
+      deedMedal(c, d.rank, lx + 50, cy, !got);
+      const nx = lx + 64;
+      const nameCol = !got ? (how === 'open' ? '#b8a898' : '#6a6070') : sel ? '#ffd9a0' : '#f4e4c4';
+      const nw = text(c, deedName(d, how), nx, cy - 7, { scale: 2, align: 'left', baseline: 'middle', color: nameCol });
+      // Rang in Worten hinter dem Namen
+      text(c, tr('deed.rank.' + d.rank), nx + nw + 10, cy - 7, { scale: 1, align: 'left', baseline: 'middle', color: got ? DEED_COL[d.rank] : '#7a6a70' });
+      const descCol = how === 'hidden' ? '#b8a0d8' : got ? '#c8b8a0' : '#8a7f90';
+      text(c, deedDesc(d, how), nx, cy + 9, { scale: 1, align: 'left', baseline: 'middle', color: descCol });
+
+      // rechts: Datum (errungen) bzw. Fortschrittsbalken (Zähler-Tat)
+      if (got) {
+        const when = Deeds.isRetro(d.id) ? tr('deeds.retro') : tr('deeds.date', { date: fmtDate(Deeds.date(d.id)) });
+        text(c, when, rx, cy - 7, { scale: 1, align: 'right', baseline: 'middle', color: '#a89fae' });
+        if (d.title) {
+          const lab = tr(active ? 'deeds.titleWorn' : 'deeds.titleGives', { name: tr('deed.title.' + d.id) });
+          text(c, lab, rx, cy + 9, { scale: 1, align: 'right', baseline: 'middle', color: active ? '#ffd34a' : '#c8a0e8' });
+        }
+      } else if (how !== 'veiled' && how !== 'boss' && how !== 'hidden') {
+        const pr = Deeds.progress(d.id);
+        if (pr && d.bar !== false) {
+          const bw = 150, bx = rx - bw, by = cy + 5;
+          const lab = d.fmt === 'rank' ? tr('deeds.progressRank', { n: fmtInt(pr.have), of: fmtInt(pr.goal) })
+            : tr('deeds.progress', { n: fmtInt(Math.floor(pr.have)), of: fmtInt(pr.goal) });
+          text(c, lab, rx, cy - 7, { scale: 1, align: 'right', baseline: 'middle', color: '#c8b8a0' });
+          fill(c, bx, by, bw, 8, INK);
+          fill(c, bx + 2, by + 2, bw - 4, 4, '#2a2030');
+          fill(c, bx + 2, by + 2, snap((bw - 4) * clamp(pr.have / pr.goal, 0, 1)), 4, DEED_COL[d.rank]);
+        }
+        // Beiname als Lohn (ohne Balken ist rechts Platz dafür)
+        else if (d.title) text(c, tr('deeds.titleGives', { name: tr('deed.title.' + d.id) }), rx, cy - 7, { scale: 1, align: 'right', baseline: 'middle', color: '#7a6a8a' });
+      }
+    });
+    // Bildlaufleiste, sobald die Gruppe mehr Zeilen hat als hineinpassen
+    if (n > DEEDS_ROWS) {
+      const bx = lx + lw - 6, bh = DEEDS_ROWS * RH - 4;
+      fill(c, bx, y0 + 2, 4, bh, '#2a2030');
+      const kh = Math.max(20, snap(bh * DEEDS_ROWS / n)), ky = snap(y0 + 2 + (bh - kh) * (v.top / (n - DEEDS_ROWS)));
+      fill(c, bx, ky, 4, kh, '#ffb45a');
+    }
+
+    text(c, hint('deeds.hint'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
+    drawLinks(c, 'deedsLinks', [{ id: 'back', label: hint('deeds.back') }], py + ph - 19);
+  }
+
+  // Plakette im Kampf: unter den Vorräten, an der Stelle der Grad-Meldung (die geht vor, js/deeds.js popTick)
+  function drawDeedPop(c, g, t, px, ny) {
+    const u = g.deedPop, d = DEED[u.id];
+    c.save();
+    c.globalAlpha *= stepA(Math.min(1, u.t * 2, (DEED_POP_DUR - u.t) * 4));
+    const head = tr('deeds.pop'), sub = tr('deed.' + d.id + '.name');
+    const hw2 = Math.max(measure(c, head, 2), measure(c, sub, 1));
+    hudPlate(c, px - 4, ny - 12, hw2 + 64, 42, { alpha: 0.45, line: DEED_COL[d.rank] });
+    deedIcon(c, d, 'open', px + 14, ny + 9, 26, false);
+    const flash = DEED_POP_DUR - u.t < 1.2 && Math.floor(t * 8) % 2 === 0;
+    text(c, head, px + 36, ny + 2, { scale: 2, align: 'left', baseline: 'middle', color: flash ? '#fff6dc' : DEED_COL[d.rank], glow: '#3a1a08' });
+    hudLabel(c, sub, px + 36, ny + 20, { align: 'left', color: HC.text });
+    c.restore();
+    return ny + 46;
+  }
+
+  // Laufende (Game Over, Sieg): „Neue Ruhmestaten: A, B +3“, gekürzt auf maxW
+  function deedNewLine(c, maxW) {
+    const ids = g.deedNew || [];
+    if (!ids.length) return null;
+    const names = ids.map((id) => tr('deed.' + id + '.name'));
+    for (let k = names.length; k >= 1; k--) {
+      const more = names.length - k;
+      const str = tr('deeds.new', { list: names.slice(0, k).join(', ') }) + (more ? '  ' + tr('deeds.more', { n: fmtInt(more) }) : '');
+      if (k === 1 || measure(c, str, 1) <= maxW) return str;
+    }
+    return null;
   }
 
   /* ---------------- Chronik der Versionen (Klick auf die Versions-Plakette) ---------------- */
@@ -6532,6 +6711,7 @@ const Render = (() => {
       case 'BINDINGS': return bindingsOrigin() === 'TITLE';
       case 'SCORES': return g.scoresFrom === 'TITLE';
       case 'STATS': return true;
+      case 'DEEDS': return g.deedsView.from !== 'PAUSED';
       case 'MASTERY': return true;
       case 'RESET': return true;
       case 'CONTROLS': return controlsOrigin() === 'TITLE';
@@ -7199,6 +7379,10 @@ const Render = (() => {
         break;
       case 'STATS':
         drawStats(screen, g, t);
+        break;
+      case 'DEEDS':
+        if (g.deedsView.from === 'PAUSED') drawHUD(screen, g, t);
+        drawDeeds(screen, g, t);
         break;
       case 'MASTERY':
         drawMasteryView(screen, g, t);

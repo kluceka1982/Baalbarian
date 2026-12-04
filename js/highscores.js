@@ -50,6 +50,8 @@ const Scores = (function () {
       // ab v0.8.0: eingefrorener Meistergrad des Laufs und Ruhmessterne des Barbaren (js/mastery.js)
       lv: Number.isFinite(e.lv) ? clamp(Math.round(e.lv), 1, MASTERY.maxRank) : null,
       stars: Number.isFinite(e.stars) && e.stars > 0 ? Math.round(e.stars) : 0,
+      // ab v0.8.14: Beiname (id einer Ruhmestat, js/deeds.js); geprüft wird erst beim Zeichnen
+      title: typeof e.title === 'string' && /^[a-z0-9]{2,24}$/i.test(e.title) ? e.title : null,
     };
   }
 
@@ -115,6 +117,7 @@ const Scores = (function () {
     if (e.path.length) old.path = e.path;   // Pfad des letzten Durchgangs; ein Tod in den Ruinen einer NG+-Stufe löscht ihn nicht
     if (e.lv) old.lv = e.lv;
     old.stars = Math.max(old.stars || 0, e.stars || 0);
+    old.title = e.title;   // der Beiname, mit dem der Lauf zuletzt eingetragen wurde
     if (e.name) old.name = e.name;
     list.sort(compare);
     save();
@@ -138,6 +141,7 @@ const Scores = (function () {
         same.combo = Math.max(same.combo || 0, e.combo || 0);
         same.clears = Math.max(same.clears, e.clears);
         same.ending = same.ending || e.ending;
+        same.title = same.title || e.title;
         continue;
       }
       if (!pool.some((x) => sameEntry(x, e))) fresh.push(e);
@@ -151,9 +155,9 @@ const Scores = (function () {
 
   function exportFile() {
     const now = new Date();
-    // version = Dateiformat (2: mit Statistik, 3: Einträge mit Pfad, 4: mit Meisterschaft), nicht die Spielversion
+    // version = Dateiformat (2: mit Statistik, 3: Einträge mit Pfad, 4: mit Meisterschaft, 5: mit Ruhmestaten), nicht die Spielversion
     Stats.flush();
-    const data = { game: 'Baalbarian', version: 4, gameVersion: GAME_VERSION, exported: now.toISOString(), scores: list, stats: Stats.data, mastery: Mastery.exportData() };
+    const data = { game: 'Baalbarian', version: 5, gameVersion: GAME_VERSION, exported: now.toISOString(), scores: list, stats: Stats.data, mastery: Mastery.exportData(), deeds: Deeds.exportData() };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const pad = (n) => String(n).padStart(2, '0');
@@ -178,14 +182,15 @@ const Scores = (function () {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        let n, stats = false, mastery = false;
+        let n, stats = false, mastery = false, deeds = false;
         try {
           const data = JSON.parse(reader.result);
           n = mergeFrom(data);
           stats = Stats.merge(data && data.stats);   // ab Dateiformat 2; ältere Dateien haben keine
           mastery = Mastery.merge(data && data.mastery);   // ab Dateiformat 4: je Barbar das Maximum der EP
+          deeds = Deeds.merge(data && data.deeds);         // ab Dateiformat 5: je Tat das frühere Datum, danach die Zähler-Taten
         } catch (err) { n = -1; }
-        done(n, stats, mastery);
+        done(n, stats, mastery, deeds);
       };
       reader.onerror = () => done(-1);
       reader.readAsText(file);

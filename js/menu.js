@@ -141,6 +141,7 @@ function clearArena() {
 
 function toMainMenu() {
   Stats.flush();
+  Deeds.runLeave();     // keine Ruhmestat-Plaketten mehr im Hauptmenü
   clearArena();
   g.menuSel.main = 0;
   setState('TITLE');
@@ -170,10 +171,12 @@ const MENUS = {
      Modus-Reihe zuerst, damit Index 0 Fortsetzen bzw. die Blutarena ist. locked = noch nicht freigespielt
      oder kommt erst (soon): wählbar, aber nicht aktivierbar; lockKey nennt die Bedingung. */
   main: () => {
+    // o darf desc überschreiben (Ruhmestaten: Fortschritt in der Zeile)
     const tile = (id, row, icon, act, o) => ({
-      id, row, icon, act, ...o,
+      id, row, icon, act,
       label: () => tr('tile.' + id),
       desc: () => tr('tile.' + id + '.desc'),
+      ...o,
     });
     const soon = (id) => ({ locked: true, soon: true, lockKey: 'tile.' + id + '.desc' });
     return [
@@ -184,7 +187,11 @@ const MENUS = {
       tile('saga', 0, 'menuSaga', null, soon('saga')),
       tile('endless', 0, 'menuEndless', null, soon('endless')),
       tile('scores', 1, 'menuHall', () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); }),
-      tile('deeds', 1, 'menuDeeds', null, soon('deeds')),
+      // Ruhmestaten (js/deeds.js): wie die Statistik erst nach dem ersten beendeten Lauf
+      tile('deeds', 1, 'menuDeeds', () => openDeeds('TITLE'), {
+        locked: !Stats.unlocked(), lockKey: 'tile.locked.deeds',
+        desc: () => tr('tile.deeds.desc', { n: fmtInt(Deeds.count()), of: fmtInt(DEEDS.length) }),
+      }),
       // Meisterschaft (js/mastery.js): sobald ein Barbar Erfahrung hat
       tile('mastery', 1, 'menuMastery', openMasteryView, { locked: !(Mastery.any() || Mastery.test !== null), lockKey: 'tile.locked.mastery' }),
       // Statistik (js/stats.js): erst nach dem ersten beendeten Lauf
@@ -224,12 +231,14 @@ const MENUS = {
     });
     const noStats = Stats.empty(), noScores = !Scores.list.length && !g.highscore;
     const noMastery = !Mastery.any();
-    const noProgress = !g.trueEnd && !ngUnlocked() && !Checkpoint.load() && !Store.get('baalbarian.goldHint', false) && noMastery;
+    const noDeeds = !Deeds.any();
+    const noProgress = !g.trueEnd && !ngUnlocked() && !Checkpoint.load() && !Store.get('baalbarian.goldHint', false) && noMastery && noDeeds;
     return [
       { id: 'export', label: () => tr('reset.export'), act: () => { Sfx.select(); Scores.exportFile(); g.toast = { text: tr('toast.exported'), t: 1.8 }; } },
       wipe('stats', 'resetStats', noStats),
       wipe('scores', 'resetScores', noScores),
       wipe('mastery', 'resetMastery', noMastery),
+      wipe('deeds', 'resetDeeds', noDeeds),
       wipe('all', 'resetAll', noStats && noScores && noProgress),
       { id: 'back', label: () => tr('menu.back'), act: closeReset },
     ];
@@ -238,6 +247,7 @@ const MENUS = {
   pause: () => [
     { id: 'resume', label: () => tr('menu.resume'), act: () => { Sfx.select(); setState('PLAYING'); } },
     { id: 'status', label: () => tr('menu.status'), act: openStatus },
+    { id: 'deeds', label: () => tr('menu.deeds'), act: () => openDeeds('PAUSED') },
     { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('PAUSED'); } },
     { id: 'options', label: () => tr('menu.options'), act: () => { Sfx.select(); g.menuSel.options = 0; openOptions('PAUSED'); } },
     // Developer-Modus (nur mit ?dev=1, js/dev.js) – so auch mit dem Controller erreichbar
@@ -306,7 +316,7 @@ function closeOptions() {
 
 /* ---------- Fortschritt zurücksetzen (Optionen, nur aus dem Hauptmenü) ----------
    Einstellungen (Lautstärke, Sprache, Belegung, Röhre, gewählter Barbar, letzter Name) bleiben. */
-const RESET_KIND = { resetStats: 'stats', resetScores: 'scores', resetMastery: 'mastery', resetAll: 'all' };
+const RESET_KIND = { resetStats: 'stats', resetScores: 'scores', resetMastery: 'mastery', resetDeeds: 'deeds', resetAll: 'all' };
 
 function openReset() {
   Sfx.select();
@@ -337,6 +347,8 @@ function doReset(kind) {
   }
   if (kind === 'stats' || kind === 'all') Stats.reset();
   if (kind === 'mastery' || kind === 'all') Mastery.reset();   // Grade aller Barbaren; die Palette „Gezeichnet“ fällt auf Normal
+  // Ruhmestaten (nach der Statistik: Zähler-Taten kommen aus der verbliebenen Statistik als „nachträglich“ zurück)
+  if (kind === 'deeds' || kind === 'all') Deeds.reset();
   g.confirm = null;
   g.menuSel.main = 0;          // „Fortsetzen“ kann aus dem Hauptmenü verschwinden
   Sfx.toll();                  // Totenglocke: es ist vorbei

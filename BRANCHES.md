@@ -4,6 +4,27 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `ruhmestaten`
+
+**Status:** gemergt am 04.12.2026 (v0.8.14)
+**Spielversion:** v0.8.14
+
+**Neu**
+- `js/deeds.js` (nach `stats.js`): 71 Taten in 9 Gruppen (Bronze 13 / Silber 36 / Gold 22), Speicher `baalbarian.deeds` (`done`, `retro`, `title`); Zähler-Taten lesen `Stats.data` (`Deeds.check` aus `Stats.add`/`max`/…), Ereignis-Taten über `Deeds.on(...)` aus Kampf, Bossen, Händler, Segenswahl, Arena-Objekten, Schattenbarbar, Fallen; Laufzustand `g.deedRun` im Runenstein (`Deeds.saveRun`/`resume`, Tod verwirkt Askese und Ketten)
+- Zustand `DEEDS` (Kachel im Hauptmenü nach dem ersten Lauf, auch aus der Pause): Reiter je Gruppe, 8 Zeilen, Verhüllung (Boss nie bekämpft, NG+-Stufe nicht erreicht, Geheimnis mit Andeutung), Beiname per Enter/Klick
+- HUD-Plakette `g.deedPop` (nach `g.mxUp`), `Sfx.deed(rank)` (auch in `tools/sfx-export.html`), Zeile „Neue Ruhmestaten“ auf Game Over und Sieg, Trophäe im Titelbild bei allen Gold-Taten
+- Paletten `bone` (Tat `nightmare`) und `gold` (35 Taten) in `Mastery.PALETTES`; 16 Bögen `*-bone*.png`/`*-gold*.png` aus dem Sprite-Generator, Manifest nachgezogen
+- 12 neue Symbole `d*` in `ICONS`; Zähler `kicksBack` in der Statistik
+- Beiname `title` in Ruhmeshallen-Einträgen; Export `version: 5` mit `deeds`, Import mit `Deeds.merge`
+- „Ruhmestaten zurücksetzen“ im Zurücksetzen-Menü; Dev-Reiter „Taten“ (Tat auslösen, alle zurücksetzen)
+- Texte `deeds.*`, `deed.*`, Paletten, Dev, Zurücksetzen (de/en)
+
+**Geändert**
+- Kachel Ruhmestaten nicht mehr „BALD“; `tile()` in `js/menu.js` lässt `desc` überschreiben
+- Version, Chronik (de/en), README (neuer Abschnitt Ruhmestaten/Deeds)
+
+---
+
 ## `kampfweise-link`
 
 **Status:** gemergt am 04.12.2026 (v0.8.13)

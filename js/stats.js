@@ -31,6 +31,8 @@ const STATS_COUNTERS = [
   'soulsLocked', 'ratsCrushed',
   // Portale und Ballwechsel, seit v0.7.9
   'lies', 'portalDice', 'rallies',
+  // Ruhmestaten, seit v0.8.14: Geschosse zum Absender zurückgetreten
+  'kicksBack',
 ];
 // Seiten im Bestiarium und bei den Bossen: die alten Reiche, dann die Zerbrochenen Reiche paarweise nach Update
 // ('dream' = Baals Traum mit dem Schattenbarbaren, nur im Bestiarium)
@@ -165,15 +167,18 @@ const Stats = (function () {
   const live = () => typeof g !== 'undefined' && !g.practice;
   const touch = () => { dirty = true; };
 
+  // Ruhmestaten (js/deeds.js): Zähler-Taten, die diesen Wert beobachten, gleich prüfen
   function add(id, n = 1) {
     if (!live() || !n) return;
     data.c[id] = (data.c[id] || 0) + n;
     touch();
+    Deeds.check(id);
   }
   function max(id, v) {
     if (!live() || !(v > data.best[id])) return;
     data.best[id] = v;
     touch();
+    Deeds.check(id);
   }
   function heroAdd(field, n = 1) {
     if (!live()) return;
@@ -269,6 +274,7 @@ const Stats = (function () {
       data.c.events++;
       data.ev[id]++;
       touch();
+      Deeds.check();
     },
     bossKill(id, time) {
       if (!live() || !data.boss[id]) return;
@@ -277,12 +283,14 @@ const Stats = (function () {
       if (time > 0 && (!b.best || time < b.best)) b.best = time;
       if (id in data.realm) data.heroRealm[heroId(g.player.hero)][id]++;   // liebstes Reich des Barbaren
       touch(); flush();
+      Deeds.check();
     },
     // mittleres Reich betreten (Portalwahl)
     realm(id) {
       if (!live() || !(id in data.realm)) return;
       data.realm[id]++;
       touch();
+      Deeds.check();
     },
     // Durchgang erreicht das Höllengemäuer: sein Pfad aus drei mittleren Reichen zählt
     path(list) {
@@ -300,6 +308,7 @@ const Stats = (function () {
       if (g.clears === 1 && g.runTime > 0 && (!data.best.fastestClear || g.runTime < data.best.fastestClear)) data.best.fastestClear = g.runTime;
       max('clearsInRun', g.clears);
       flush();
+      Deeds.check();
     },
     // Lauf vorbei: kind = 'death' | 'surrender' | 'victory'; Bestwerte übernehmen, Menüeintrag freischalten
     runEnded(kind) {
@@ -323,6 +332,7 @@ const Stats = (function () {
       h.best = Math.max(h.best, g.score);
       data.unlocked = true;
       touch(); flush();
+      Deeds.check();
     },
   };
 })();
@@ -380,6 +390,7 @@ const STATS_TABS = [
     { col: 1, group: 'art', rows: [
       { id: 'slashes', val: (S) => S.c.slashes },
       { id: 'kicks', val: (S) => S.c.kicks },
+      { id: 'kicksBack', val: (S) => S.c.kicksBack },
       { id: 'blocks', val: (S) => S.c.blocks },
       { id: 'perfect', val: (S) => S.c.perfect },
       { id: 'dodges', val: (S) => S.c.dodges },

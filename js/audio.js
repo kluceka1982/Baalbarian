@@ -1058,6 +1058,20 @@ const Sfx = (() => {
       tone({ f: 440, dur: 1.4, vol: 0.08, delay: 0.25 });
       tone({ f: 880, dur: 1.2, vol: 0.06, delay: 0.4 });
     },
+    // Ruhmestat errungen: tiefer Gong, dann Amboss-Nachhall; je Rang ein heller Schlag mehr
+    deed(rank = 'bronze') {
+      const n = rank === 'gold' ? 3 : rank === 'silver' ? 2 : 1;
+      noise({ ft: 'lowpass', f: 260, f2: 70, dur: 0.9, vol: 0.22 });
+      tone({ type: 'sine', f: 73, dur: 2.4, vol: 0.24, a: 0.004 });
+      tone({ type: 'sine', f: 73 * 2.4, dur: 1.6, vol: 0.09, a: 0.004 });
+      tone({ type: 'triangle', f: 146, dur: 1.8, vol: 0.08, a: 0.01 });
+      for (let i = 0; i < n; i++) {
+        const d = 0.32 + i * 0.22;
+        noise({ ft: 'bandpass', f: 2600, q: 6, dur: 0.06, vol: 0.12, delay: d });
+        tone({ type: 'square', f: 1244, dur: 0.5, vol: 0.035, lp: 3200, delay: d });
+        tone({ type: 'sine', f: 1244 * 1.5, dur: 0.7, vol: 0.03, delay: d + 0.01 });
+      }
+    },
     smashReady() {
       noise({ ft: 'lowpass', f: 320, f2: 120, dur: 0.4, vol: 0.2 });
       tone({ f: 330, dur: 0.8, vol: 0.12, delay: 0.03 });

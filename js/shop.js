@@ -411,6 +411,7 @@ const Shop = {
     }
     Stats.add('bought');
     p.gear[id] = this.level(p, id) + 1;
+    Deeds.on('buy', id, p.gear[id]);   // Ruhmestaten: Geizkragen verwirkt, Voll geschmiedet, Mit Blut besiegelt
     if (g.merchant) g.merchant.bought[id] = true;
     if (it.buff) p.buffs[id] = true;
     if (it.apply) it.apply(g, p);     // Reliquien wechseln selbst in die Segenswahl
