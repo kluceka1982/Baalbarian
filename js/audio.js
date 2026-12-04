@@ -577,6 +577,25 @@ const Sfx = (() => {
       { i: 'taiko', p: 'x.......x.......', v: 0.55, L: 2 },
       { i: 'kick', p: '.x.x.x.x.x.x.x.x', v: 0.25, L: 2 },
     ] },
+
+    /* ---- Storybilder ---- */
+    // Vorspiel (Storybild nach der Barbarenwahl): a-phrygisch, getragen; ein Takt ≈ eine Zeile,
+    // Schicht = Seite (musicState in js/game.js) – mit jeder Zeile schwillt es an:
+    // Herzschlag und Grabchor → Tremolo und Totenglocke → kriechende Halbtöne → Nebelhörner → Bläser und Kriegstrommeln
+    'story.intro': { bpm: 56, div: 4, root: 110, scale: 'phrygian', prog: [0, 1, 0, 4], fade: 0.3, parts: [
+      { i: 'taiko', p: 'x.o.....x.o.....', v: 0.45 },
+      { i: 'sub', p: '0...............', v: 0.14, len: 16, rel: 1, o: -1 },
+      { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4] },
+      { i: 'trem', p: '0000000000000000', v: 0.016, rel: 1, o: 1, L: 1 },
+      { i: 'bell', p: '0...............|................', v: 0.06, o: 1, L: 1 },
+      { i: 'bow', p: '0.......1.......|1.......2...1...|0.......1...0...|4.......3...1...', v: 0.05, len: 6, o: 1, L: 2 },
+      { i: 'tom', p: '..........o.o.oo', v: 0.22, L: 2 },
+      { i: 'fog', p: '0...............', v: 0.05, len: 12, rel: 1, o: -1, L: 3 },
+      { i: 'taiko', p: '......x.......x.', v: 0.35, L: 3 },
+      { i: 'brass', p: '0.....0.0.......', v: 0.025, len: 2, rel: 1, chord: [0, 2, 4], L: 4 },
+      { i: 'choir', p: '0...............', v: 0.025, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 4 },
+      { i: 'taiko', p: '....x.....x.x.xx', v: 0.4, L: 4 },
+    ] },
   };
   for (const id in TRACKS) {
     const T = TRACKS[id], spb = T.div * 4;
@@ -619,10 +638,10 @@ const Sfx = (() => {
   let mus = null;          // laufendes Thema: { id, T, gain, step, nextT }
   let muffled = 0;         // 0 = offen, 1 = gedämpft (Menüs), 2 = verstummt (Albdruck)
 
-  // Themenwechsel: altes ausblenden, neues einblenden (Bosse setzen schneller ein)
+  // Themenwechsel: altes ausblenden, neues einblenden (Bosse setzen schneller ein, T.fade legt es fest)
   function setTrack(id) {
     const now = ac.currentTime, T = id ? TRACKS[id] : null;
-    const fade = T && T.boss ? 0.6 : 1.5;
+    const fade = T ? T.fade || (T.boss ? 0.6 : 1.5) : 1.5;
     if (mus) {
       const old = mus.gain;
       old.gain.cancelScheduledValues(now);

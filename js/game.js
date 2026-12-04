@@ -1788,6 +1788,8 @@ function updateFx(dt) {
 // Musik (js/audio.js): Thema des Abschnitts oder des Bosses; Pause, Segenswahl und Händler dämpfen nur.
 // Schicht: Welle im Abschnitt (nach dem Boss nur die Grundschicht) bzw. Phase des Bosses.
 function musicState(fromPause) {
+  // Vorspiel nach der Barbarenwahl: mit jeder Zeile kommt eine Schicht dazu
+  if (g.state === 'STORY' && g.story.kind === 'intro') return { track: 'story.intro', layer: g.story.page };
   const run = g.state === 'PLAYING' || g.state === 'BOON' || g.state === 'WAGER' || g.state === 'SHOP' || g.state === 'PAUSED' || fromPause;
   if (!run || g.player.dead) return null;
   const muffle = g.state !== 'PLAYING', b = g.boss;
