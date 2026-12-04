@@ -4,6 +4,23 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `grad-im-lauf`
+
+**Status:** gemergt am 04.12.2026 (v0.8.12)
+**Spielversion:** v0.8.12
+
+**Neu**
+- `Mastery.live(hero, runId, runXp)` und `Mastery.progressOf(xp)` in `js/mastery.js`: Stand mitten im Lauf wie bei `credit`, nur ohne Speichern (Hochwassermarke gegen doppelte Runenstein-EP)
+- `masteryLiveTick`/`masteryLiveSync` in `js/game.js` (`g.mxLive`, `g.mxStarsLive`, `g.mxUp`): erkennt Aufstieg und neue Ruhmessterne im Lauf, Klang + Fließtext; Sync bei Laufbeginn, Runenstein und nach der Abrechnung
+- HUD: Erfahrungsleiste unter der Energieleiste (Symbol `hudXp`), Vorratszeile 10 px tiefer; Aufstiegs-Meldung unter den Vorräten; Wappen zeigt den Live-Grad mit goldenem Winkel
+- Texte `hud.rankUp*`, `hud.starUp*` (de/en)
+
+**Geändert**
+- Narben bleiben eingefroren (`g.mxLv`), Abrechnung unverändert
+- Version, Chronik (de/en), README
+
+---
+
 ## `intro-musik`
 
 **Status:** gemergt am 04.12.2026 (v0.8.11)

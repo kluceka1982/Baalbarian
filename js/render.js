@@ -1324,6 +1324,7 @@ const Render = (() => {
     hudHp: ['RR.rr', 'Rrrrm', 'rrrrm', '.rrm.', '..m..'],
     hudSt: ['GgggG', 'Ggggd', 'gGggd', '.ggd.', '..d..'],
     hudEn: ['..F..', '.fF..', '.fFf.', 'fFYFf', '.fff.'],
+    hudXp: ['..Y..', '.YyY.', 'Yy.yo', '.Yyo.', 'Yy.yo'],   // Erfahrung (Meisterschaft): Grad-Winkel
     // Kacheln des Hauptmenüs (drawTiles): Modi und Menüs, dazu das Schloss gesperrter Kacheln
     menuRunestone: ['....kkkkk....', '...ksSSSSk...', '..ksSSSSSSk..', '.ksSSSSSSSSk.', '.ksSSpPpSSSk.', '.ksSSSpSSSSk.', '.ksSSpPpSSSk.', '.ksSSSpSSSSk.', '.ksSSpSpSSSk.', '.ksSSSSSSSSk.', '.ksSSSSSSSSk.', 'ksSSSSSSSSSSk', 'kgdgddgddgddk', '.kkkkkkkkkkk.'],
     menuArena: ['.kk...........kk.', 'kwsk.........kswk', '.kwsk...k...kswk.', '..kwsk.krk.kswk..', '...kwskkRkkswk...', '....kwskkkswk....', '.....kwskswk.....', '......kwswk......', '....k.kswsk.k....', '...kykswkwskyk...', '....kywk.kwyk....', '....kkyk.kykk....', '...kbkkykykkbk...', '..kbk..k.k..kbk..', '.kyk.........kyk.', '..k...........k..'],
@@ -3575,7 +3576,9 @@ const Render = (() => {
   }
 
   function drawCrest(c, p, t, x, y) {
-    const w = CREST_W, h = CREST_H, cx = x + w / 2, mt = mxTier(g.mxLv);
+    // Grad live (Aufstieg im Lauf); die Narben dieses Laufs bleiben beim Startgrad g.mxLv
+    const w = CREST_W, h = CREST_H, cx = x + w / 2, mt = mxTier(g.mxLive);
+    const rose = g.mxLive > g.mxLv, upLit = g.mxUp && blink(t, 4, 0.5);
     const ready = p.smashCd <= 0 && !p.dead, kq = clamp(1 - p.smashCd / p.smashCdMax, 0, 1);
     const pulse = ready && blink(t, 1.2, 0.5);
     const halfAt = (yy) => {
@@ -3611,7 +3614,7 @@ const Render = (() => {
       shape(-4, '#ff7a2a');
       c.restore();
     }
-    shape(0, ready ? (pulse ? '#fff0a0' : HC.gold) : mt.rim);
+    shape(0, upLit ? '#fff0a0' : ready ? (pulse ? '#fff0a0' : HC.gold) : mt.rim);
     shape(2, (yy) => (yy < h / 2 ? HC.mid : HC.lo));
     shape(4, (yy) => (yy < 16 ? '#2e141a' : yy < 32 ? '#22100f' : '#170a0c'));
     // Nieten oben
@@ -3636,7 +3639,15 @@ const Render = (() => {
       for (let i = 0; i < row.length; i++) if (row[i] === '#') fill(c, rx + i * 2, ry + j * 2, 2, 2, col);
     });
     // Grad-Abzeichen: die Zahl in der Wappenspitze, in der Farbe des Rahmens
-    text(c, fmtInt(g.mxLv), cx, y + 43, { scale: 1, baseline: 'middle', color: mt.rim, glow: mt.ember ? '#8a2a08' : INK });
+    text(c, fmtInt(g.mxLive), cx, y + 43, { scale: 1, baseline: 'middle', color: rose ? HC.gold : mt.rim, glow: mt.ember || rose ? '#8a2a08' : INK });
+    // im Lauf aufgestiegen: goldener Winkel oben auf dem Schild
+    if (rose) {
+      fill(c, cx - 6, y - 2, 12, 8, INK);
+      fill(c, cx - 2, y - 6, 4, 4, INK);
+      fill(c, cx - 2, y - 4, 4, 2, upLit ? '#fff0a0' : HC.gold);
+      fill(c, cx - 4, y - 2, 8, 2, upLit ? '#fff0a0' : HC.gold);
+      fill(c, cx - 4, y, 2, 2, '#a87a1c'); fill(c, cx + 2, y, 2, 2, '#a87a1c');
+    }
     // eigene Taste (falls belegt) hängt unter der Spitze; gedämpft, solange die Rune lädt
     if (!Controls.actionLabels('smash').length) return rh;
     const key = keyCaps(c, ['smash'], false, 64)[0];
@@ -3714,8 +3725,24 @@ const Render = (() => {
       for (let i = 1; i < 4; i++) fill(c, bx + snap((w * i) / 4) - 2, ey, 2, eh, INK);
     }
 
+    // Erfahrungsleiste (Meisterschaft): Fortschritt zum nächsten Grad bzw. Ruhmesstern, live mit den EP dieses Laufs
+    let iy = 84;
+    if (!g.practice) {
+      const xy = 72, xh = 4, pr = Mastery.progressOf(g.mxXpShown);
+      const lit = g.mxXpFlash > 0 && Math.floor(t * 16) % 2 === 0;
+      hudIcon(c, 'hudXp', ix, xy + xh / 2);
+      slimBar(c, bx, xy, w, xh, pr.k, {
+        rim: g.mxUp || lit ? HC.gold : null, rimLo: lit ? '#7a4a10' : null, well: '#1a1008',
+        rows: pr.star ? ['#fff0a0', '#ffd34a'] : ['#ffc070', '#ff9a3a'],
+      });
+      const label = pr.star
+        ? tr('mastery.starsXp', { stars: fmtInt(pr.stars), have: fmtInt(Math.floor(pr.have)), need: fmtInt(pr.need) })
+        : tr('mastery.xpOf', { have: fmtInt(Math.floor(pr.have)), need: fmtInt(pr.need) });
+      hudLabel(c, label, bx + w + 16, xy + xh / 2, { align: 'left', color: lit ? HC.gold : HC.dim });
+      iy = 94;
+    }
+
     // Gold und Vorräte vom Händler
-    const iy = 84;
     icon(c, 'coin', ix, iy, 2);
     let sx = ix + 12 + text(c, fmtInt(g.gold), ix + 12, iy, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd34a', glow: INK }) + 18;
     if (p.potions > 0 || Shop.level(p, 'potion') > 0) {
@@ -3741,6 +3768,22 @@ const Render = (() => {
     // Frost: Stapel samt Restzeit bis zum Abtauen, eingefroren mit der Restzeit des Eises
     if (p.frost) states.push(p.frost.frozenT > 0 ? ['frozen', p.frost.frozenT, '#ffffff'] : ['frost', p.frost.t, '#a8dcff', p.frost.n]);
     let ny = iy + 26, px = ix - 8;
+    // Aufstieg im Lauf: kleine Meldung unter den Vorräten (Zustände rücken darunter)
+    if (g.mxUp) {
+      const u = g.mxUp, hero = p.hero;
+      c.save();
+      c.globalAlpha *= stepA(Math.min(1, u.t * 2, (MX_UP_DUR - u.t) * 4));
+      const head = u.star ? tr('hud.starUp') : u.marked ? tr('mastery.marked') : tr('hud.rankUp', { n: fmtInt(u.rank) });
+      const big = u.unlocks.filter((x) => x.kind !== 'base'), pickU = big.length ? big[big.length - 1] : u.unlocks[u.unlocks.length - 1];
+      const sub = u.star ? tr('hud.starUpSub') : pickU ? tr('hud.rankUpScar', { scar: scarName(hero, pickU) }) : tr('hud.rankUpPlain');
+      const hw2 = Math.max(measure(c, head, 2), measure(c, sub, 1));
+      hudPlate(c, px - 4, ny - 12, hw2 + 32, 42, { alpha: 0.45, line: HC.gold });
+      const flash = MX_UP_DUR - u.t < 1.2 && Math.floor(t * 8) % 2 === 0;
+      text(c, head, px + 8, ny + 2, { scale: 2, align: 'left', baseline: 'middle', color: flash ? '#fff0a0' : HC.gold, glow: '#7a3a08' });
+      hudLabel(c, sub, px + 8, ny + 20, { align: 'left', color: big.length && !u.star ? '#ffb35a' : HC.soft });
+      c.restore();
+      ny += 46;
+    }
     for (const [id, left, col, n] of states) {
       const name = n ? tr('hud.state.' + id + 'N', { n: fmtInt(n) }) : tr('hud.state.' + id);
       const label = tr('hud.state', { name, s: fmtDec1(Math.max(0, left)) });

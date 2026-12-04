@@ -60,6 +60,9 @@ const g = {
   // Meisterschaft (js/mastery.js): eingefrorener Grad, Startvorteile, EP dieses Laufs (gesamt, je Quelle, neue Reiche),
   // Abrechnung am Laufende (Anzeige auf Game Over und Sieg), Zeit seit der Abrechnung
   mxLv: 1, mxPerks: null, xpRun: 0, xpLog: {}, xpRealms: [], mxResult: null, mxShowT: 0,
+  // Stand mitten im Lauf (EP-Leiste im HUD): Grad und Ruhmessterne live, Aufstiegs-Meldung { rank, star, unlocks, t },
+  // Aufblitzen der Leiste bei neuen EP
+  mxLive: 1, mxStarsLive: 0, mxUp: null, mxXpShown: 0, mxXpFlash: 0,
   boonRollT: 0,         // Aufblitzen nach dem Neu-Würfeln
   gold: 0, coins: [],   // Gold des Laufs, liegende Münzen (js/shop.js)
   merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
@@ -722,6 +725,39 @@ function masteryFreeze(rank) {
   g.mxPerks = Mastery.perks(g.mxLv);
   p.maxHp = PLAYER.maxHp + p.mx.hp; p.hp = p.hpLag = p.maxHp;
   g.xpRun = 0; g.xpLog = {}; g.xpRealms = []; g.mxResult = null;
+  masteryLiveSync();
+}
+
+// Live-Stand ohne Meldung übernehmen (Laufbeginn, Runenstein, nach der Abrechnung)
+function masteryLiveSync() {
+  const l = Mastery.live(g.player.hero, g.runId, g.xpRun);
+  g.mxLive = Math.max(g.mxLv, l.rank); g.mxStarsLive = l.stars; g.mxUp = null;
+  g.mxXpShown = l.xp; g.mxXpFlash = 0;
+}
+
+// im Lauf: neuer Grad oder Ruhmesstern → kleine Meldung im HUD, Klang, Fließtext über dem Barbaren.
+// Die Narben bleiben eingefroren (g.mxLv) und gelten erst ab dem nächsten Lauf.
+const MX_UP_DUR = 4.5;
+function masteryLiveTick(dt) {
+  if (g.mxUp) { g.mxUp.t -= dt; if (g.mxUp.t <= 0) g.mxUp = null; }
+  g.mxXpFlash = Math.max(0, g.mxXpFlash - dt);
+  if (g.practice) return;
+  const p = g.player, l = Mastery.live(p.hero, g.runId, g.xpRun);
+  if (l.xp > g.mxXpShown) g.mxXpFlash = 0.5;
+  g.mxXpShown = l.xp;
+  if (l.rank > g.mxLive) {
+    const unlocks = Mastery.unlocksBetween(p.hero, g.mxLive, l.rank);
+    const marked = g.mxLive < MASTERY.maxRank && l.rank >= MASTERY.maxRank;
+    g.mxLive = l.rank; g.mxStarsLive = l.stars;
+    g.mxUp = { rank: l.rank, star: false, marked, unlocks, t: MX_UP_DUR };
+    if (marked) Sfx.marked(); else Sfx.rankUp(unlocks.some((u) => u.kind !== 'base'));
+    fxText(g, p.x, p.y - 130, tr('hud.rankUpFx', { n: fmtInt(l.rank) }), '#ffd34a', 18, 1.4);
+  } else if (l.stars > g.mxStarsLive) {
+    g.mxStarsLive = l.stars;
+    g.mxUp = { rank: l.rank, star: true, marked: false, unlocks: [], t: MX_UP_DUR };
+    Sfx.rankUp(false);
+    fxText(g, p.x, p.y - 130, tr('hud.starUpFx'), '#ffd34a', 18, 1.4);
+  }
 }
 
 // Startvorteile: Tränke, Gold, Würfel und Phönixfeder kommen zum Start (auch zum NG+-Erbe) hinzu, gedeckelt
@@ -785,6 +821,7 @@ function masteryCredit() {
   if (g.practice) { g.mxResult = null; return null; }
   g.mxResult = Mastery.credit({ hero: g.player.hero, runId: g.runId, xp: g.xpRun, realms: g.xpRealms, log: g.xpLog });
   g.mxShowT = g.mxResult.from;
+  masteryLiveSync();   // was die Abrechnung zeigt, meldet das HUD nicht noch einmal (New Game+ läuft weiter)
   return g.mxResult;
 }
 
@@ -1941,6 +1978,7 @@ function step(dt) {
       g.hintT = Math.max(0, g.hintT - dt);
       updateWorld(dt);
       updateFx(dt);
+      masteryLiveTick(dt);
       break;
 
     case 'BOON':

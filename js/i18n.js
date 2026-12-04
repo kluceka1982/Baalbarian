@@ -46,6 +46,10 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
+        ['0.8.12', 'Narben im Kampf', [
+          'Eine Erfahrungsleiste im Kampf zeigt, wie nah dein Barbar dem nächsten Grad ist.',
+          'Steigst du mitten im Lauf auf, verkündet es das Wappen – die neue Narbe brennt ab dem nächsten Lauf.',
+        ]],
         ['0.8.11', 'Das Lied des roten Mondes', [
           'Die Einleitung nach der Barbarenwahl hat eine eigene, düstere Musik, die mit jeder Zeile anschwillt.',
         ]],
@@ -1007,6 +1011,14 @@ const I18N = {
     'hud.state.frozen': 'EINGEFROREN',
     'hud.smashReady': '{keys} – {name}!',
     'hud.smashCombo': '2× {@up}, dann {@down}',
+    // Meisterschaft im Lauf: Aufstieg (die Narben wirken erst ab dem nächsten Lauf)
+    'hud.rankUp': 'GRAD {n}!',
+    'hud.rankUpFx': 'GRAD {n}',
+    'hud.rankUpScar': 'Neue Narbe: {scar} – sie brennt ab dem nächsten Lauf',
+    'hud.rankUpPlain': 'Deine Narben vertiefen sich – ab dem nächsten Lauf',
+    'hud.starUp': 'RUHMESSTERN +1',
+    'hud.starUpFx': '+1 ★',
+    'hud.starUpSub': 'Dein Ruhm wächst über jeden Grad hinaus',
     'hud.combo': 'COMBO ×{m}',
     'hud.hits': '{n} Treffer in Folge',
     'hud.record': 'REKORD {score}',
@@ -2442,6 +2454,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
+        ['0.8.12', 'Scars in Battle', [
+          'An experience bar in battle shows how close your barbarian is to the next rank.',
+          'Rise in rank mid-run and your crest proclaims it – the new scar burns from your next run.',
+        ]],
         ['0.8.11', 'Song of the Red Moon', [
           'The tale told after choosing your barbarian now has its own dark music, swelling with every line.',
         ]],
@@ -3387,6 +3403,14 @@ const I18N = {
     'hud.state.frozen': 'FROZEN',
     'hud.smashReady': '{keys} – {name}!',
     'hud.smashCombo': '2× {@up}, then {@down}',
+    // mastery during a run: rank up (scars only take hold in the next run)
+    'hud.rankUp': 'RANK {n}!',
+    'hud.rankUpFx': 'RANK {n}',
+    'hud.rankUpScar': 'New scar: {scar} – it burns from your next run',
+    'hud.rankUpPlain': 'Your scars run deeper – from your next run',
+    'hud.starUp': 'STAR OF GLORY +1',
+    'hud.starUpFx': '+1 ★',
+    'hud.starUpSub': 'Your glory grows beyond every rank',
     'hud.combo': 'COMBO ×{m}',
     'hud.hits': '{n} hits in a row',
     'hud.record': 'HIGH SCORE {score}',
