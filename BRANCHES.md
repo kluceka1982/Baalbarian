@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `prop-avoid-fix`
 
-**Status:** offen
+**Status:** gemergt am 04.12.2026 (v0.8.14)
 **Spielversion:** v0.8.14 (Bugfix, keine Erhöhung)
 
 **Geändert**
