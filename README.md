@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.8.12**
+Aktuelle Version: **v0.8.13**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -685,6 +685,12 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
+### v0.8.13 – Scars of Mastery: Die Kampfweise auf einen Blick
+
+Die Infoseite „Kampfweise“ ist aus der Barbarenwahl jetzt direkt erreichbar, nicht nur über Taste I / Y oder Rechtsklick.
+- **Link auf jeder Karte:** unter den Werte-Balken steht ein „i Kampfweise“-Link (hebt sich unter dem Zeiger hervor). Ein Klick öffnet die Kampfweise genau dieses Barbaren, ohne ihn schon zu bestätigen; von dort geht es mit ENTER in den Kampf oder mit ESC zurück zur Wahl. Ein Klick auf die übrige Karte wählt den Barbaren wie bisher.
+- Das Raster der Karten (Porträt, Name, Waffe, Eigenheiten, Werte) ist dafür 8 px nach oben gerückt.
+
 ### v0.8.12 – Scars of Mastery: Narben im Kampf
 
 Die Meisterschaft ist jetzt auch mitten im Lauf zu sehen, nicht erst in der Abrechnung.
@@ -1347,7 +1353,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.8.12**
+Current version: **v0.8.13**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2025,6 +2031,12 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.8.13 – Scars of Mastery: Ways of War at a Glance
+
+The “Ways of war” info page can now be reached straight from the barbarian selection, not only via the I / Y key or a right-click.
+- **Link on every card:** below the stat bars sits an “i Ways of war” link (highlighted under the pointer). Clicking it opens the ways of war of exactly that barbarian without confirming the choice; from there ENTER leads into battle and ESC back to the selection. Clicking the rest of the card picks the barbarian as before.
+- The card layout (portrait, name, weapon, traits, stats) moved up 8 px to make room.
 
 #### v0.8.12 – Scars of Mastery: Scars in Battle
 

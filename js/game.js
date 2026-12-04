@@ -330,6 +330,9 @@ function confirmHero() {
 const heroInfoPressed = () => Input.wasPressed(KEYS.heroInfo) || Controls.pressed('help') || Input.wasPressed(['Mouse2']);
 
 function updateSelect() {
+  // Link „Kampfweise“ unten auf einer Karte: vor dem Kartenklick prüfen, sonst bestätigte derselbe Klick den Barbaren
+  const info = Hits.click('heroInfoCard');
+  if (info) { selectHero(info.i); Sfx.select(); setState('HEROINFO'); return; }
   const hov = Hits.hover('hero'), click = Hits.click('hero');
   if (hov) selectHero(hov.i);
   if (click) selectHero(click.i);
