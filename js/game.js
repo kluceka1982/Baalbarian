@@ -78,7 +78,7 @@ const g = {
   scoresFrom: 'TITLE',  // woher die Ruhmeshalle geöffnet wurde (TITLE / GAME_OVER)
   bindingsFrom: 'OPTIONS', // woher die Tastenbelegung geöffnet wurde
   optionsFrom: 'TITLE', // woher die Optionen geöffnet wurden (TITLE / PAUSED)
-  controlsFrom: 'SELECT', // SELECT = vor dem Kampf (mit Autostart), TITLE / PAUSED = nur ansehen
+  controlsFrom: 'SELECT', // SELECT = vor dem Kampf (mit Autostart), PAUSED / OPTIONS = nur ansehen
   storyPending: false,  // „Kampf beginnen“ im Hauptmenü: nach der Barbarenwahl folgt das Storybild
   story: { kind: 'intro', page: 0, t: 0 },   // Storybild: Art (intro / ash / dream / normal / throne / shatter), Seite, Zeit seit Seitenbeginn
   menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
@@ -193,7 +193,9 @@ function bindPageTo(dir) {
 }
 
 // Von wo aus das Belegungsmenü letztlich erreicht wurde (TITLE / PAUSED / SELECT) – aus der Steuerung zählt deren Herkunft
-const bindingsOrigin = () => (g.bindingsFrom === 'CONTROLS' ? g.controlsFrom : g.optionsFrom);
+// Von wo aus die Steuerung letztlich erreicht wurde: aus den Optionen zählt deren Herkunft (TITLE / PAUSED)
+const controlsOrigin = () => (g.controlsFrom === 'OPTIONS' ? g.optionsFrom : g.controlsFrom);
+const bindingsOrigin = () => (g.bindingsFrom === 'CONTROLS' ? controlsOrigin() : g.optionsFrom);
 
 // Aktionen des gewählten Reiters im Belegungsmenü
 const bindActions = () => BIND_TABS[g.bind.tab].actions;
@@ -1814,7 +1816,7 @@ function step(dt) {
   // Untermenüs aus der Pause: die Arena bleibt eingefroren
   const fromPause = (g.state === 'OPTIONS' && g.optionsFrom === 'PAUSED')
     || (g.state === 'BINDINGS' && bindingsOrigin() === 'PAUSED')
-    || (g.state === 'CONTROLS' && g.controlsFrom === 'PAUSED')
+    || (g.state === 'CONTROLS' && controlsOrigin() === 'PAUSED')
     || g.state === 'STATUS' || g.state === 'DEV';
 
   switch (g.state) {
@@ -1849,7 +1851,7 @@ function step(dt) {
       // Versions-Plakette: Zeiger wird zur Hand, Klick oder N öffnet die Chronik
       canvas.style.cursor = Hits.at('badge') ? 'pointer' : '';
       if (g.stateT > 0.2 && (Hits.click('badge') || Input.wasPressed(KEYS.changelog))) { openChangelog(); break; }
-      if (g.stateT > 0.2) menuNav('main', MENUS.main());
+      if (g.stateT > 0.2) tileNav('main', MENUS.main());
       break;
 
     // Chronik der Versionen (js/menu.js) vor der Titel-Szene

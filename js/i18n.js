@@ -30,7 +30,7 @@ const I18N = {
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
     'title.update': 'SCARS OF MASTERY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
-    'title.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
+    'title.hint': 'Pfeiltasten / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
     'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
 
     // Chronik der Versionen (Klick auf die Versions-Plakette, js/menu.js openChangelog)
@@ -46,6 +46,10 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
+        ['0.8.10', 'Das neue Hauptmenü', [
+          'Das Hauptmenü zeigt Modi und Menüs als Kacheln mit eigenen Symbolen.',
+          'Kommende Modi und noch verschlossene Menüs stehen schon ausgegraut bereit; die Steuerung findest du jetzt in den Optionen.',
+        ]],
         ['0.8.9', 'Der Wagen des Händlers', [
           'Der Händler legt bei jedem Besuch nur eine Auswahl seiner Waren aus – kein Lauf gleicht dem anderen.',
           'Was du schon trägst, legt er öfter aus. Für einen Knochenwürfel legt er einmal je Besuch neu aus.',
@@ -378,11 +382,31 @@ const I18N = {
       ]],
     ],
 
+    // Kacheln des Hauptmenüs (MENUS.main, js/menu.js): Titel, Untertitel (nur Modi), Beschreibung
+    'tile.continue': 'Fortsetzen',
+    'tile.continue.desc': 'Kehre zum Runenstein zurück und kämpfe weiter, wo du gefallen oder gegangen bist.',
+    'tile.arena': 'Blutarena',
+    'tile.arena.desc': 'Welle um Welle durch die Reiche der Nacht – bis vor den Thron des Blutgottes.',
+    'tile.saga': 'Blutsaga',
+    'tile.saga.desc': 'Ein zusammenhängender Feldzug durch die Reiche – versiegelt bis Baalbarian 2.0.',
+    'tile.endless': 'Endloser Abstieg',
+    'tile.endless.desc': 'Kreis um Kreis hinab, und keiner ist der letzte – noch versiegelt.',
+    'tile.scores': 'Ruhmeshalle',
+    'tile.scores.desc': 'Die größten Läufe aller Barbaren, für die Ewigkeit in Stein gehauen.',
+    'tile.deeds': 'Ruhmestaten',
+    'tile.deeds.desc': 'Taten, von denen man sich noch am Feuer erzählen wird – noch versiegelt.',
+    'tile.mastery': 'Meisterschaft',
+    'tile.mastery.desc': 'Grade, Narben und Startvorteile deiner Barbaren.',
+    'tile.stats': 'Statistik',
+    'tile.stats.desc': 'Das Buch der Gefallenen – jede Zahl aus jedem deiner Läufe.',
+    'tile.options': 'Optionen',
+    'tile.options.desc': 'Ton, Sprache, Bild, Steuerung und Tastenbelegung.',
+    'tile.soon': 'BALD',
+    'tile.locked.mastery': 'Versiegelt – öffnet sich, sobald ein Barbar Erfahrung gesammelt hat.',
+    'tile.locked.stats': 'Versiegelt – öffnet sich nach deinem ersten Lauf.',
+
     // Menüs (js/menu.js)
-    'menu.start': 'Kampf beginnen',
     'menu.scores': 'Ruhmeshalle',
-    'menu.mastery': 'Meisterschaft',
-    'menu.stats': 'Statistik',
     'menu.controls': 'Steuerung',
     'menu.options': 'Optionen',
     'menu.resume': 'Weiterkämpfen',
@@ -398,7 +422,6 @@ const I18N = {
     'menu.no': 'Nein, weiterkämpfen',
     'menu.hint': '↑↓ / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  ESC – zurück',
     'menu.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#back} – zurück',
-    'menu.continue': 'Fortsetzen (Runenstein)',
     'menu.saveQuit': 'Speichern & Beenden',
     'menu.saveQuitUsed': 'Speichern & Beenden (verbraucht)',
     'menu.saveYes': 'Ja, sichern und gehen',
@@ -415,6 +438,7 @@ const I18N = {
     'opt.fullscreen': 'Vollbild',
     'opt.mode': 'Steuerungsart',
     'opt.rumble': 'Vibration',
+    'opt.controls': 'Steuerung …',
     'opt.bindings': 'Tastenbelegung …',
     'opt.reset': 'Fortschritt zurücksetzen …',
     'opt.on': 'An',
@@ -468,6 +492,7 @@ const I18N = {
     'toast.reset.mastery': 'Die Narben verheilen – alle Barbaren stehen wieder am Anfang',
     'toast.reset.all': 'Alles vergangen – die Nacht beginnt von vorn',
     'toast.reset.empty': 'Hier gibt es nichts zu löschen',
+    'toast.tileLocked': 'Noch versiegelt',
     'toast.imported': '{n} Helden in die Ruhmeshalle aufgenommen',
     'toast.importedOne': 'Ein Held in die Ruhmeshalle aufgenommen',
     'toast.importNone': 'Keine neuen Helden in der Datei',
@@ -2402,7 +2427,7 @@ const I18N = {
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
     'title.update': 'SCARS OF MASTERY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
-    'title.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
+    'title.hint': 'arrow keys / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
     'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
 
     'changelog.title': 'CHRONICLE OF AGES',
@@ -2414,6 +2439,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
+        ['0.8.10', 'The New Main Menu', [
+          'The main menu shows modes and menus as tiles, each with its own icon.',
+          'Modes still to come and menus not yet unlocked already wait there, greyed out; the controls now live in the options.',
+        ]],
         ['0.8.9', 'The Merchant’s Cart', [
           'On every visit the merchant lays out only a selection of his wares – no two runs are alike.',
           'What you already carry he shows more often. For a bone die he recasts his wares once per visit.',
@@ -2746,10 +2775,29 @@ const I18N = {
       ]],
     ],
 
-    'menu.start': 'Begin the battle',
+    'tile.continue': 'Continue',
+    'tile.continue.desc': 'Return to the runestone and fight on where you fell or left off.',
+    'tile.arena': 'Blood Arena',
+    'tile.arena.desc': 'Wave upon wave through the realms of night – all the way to the Blood God\'s throne.',
+    'tile.saga': 'Blood Saga',
+    'tile.saga.desc': 'One unbroken campaign through the realms – sealed until Baalbarian 2.0.',
+    'tile.endless': 'Endless Descent',
+    'tile.endless.desc': 'Circle after circle, down and down, and none of them the last – still sealed.',
+    'tile.scores': 'Hall of Legends',
+    'tile.scores.desc': 'The greatest runs of every barbarian, carved in stone forever.',
+    'tile.deeds': 'Deeds',
+    'tile.deeds.desc': 'Feats they will still tell of around the fire – still sealed.',
+    'tile.mastery': 'Mastery',
+    'tile.mastery.desc': 'Ranks, scars and starting boons of your barbarians.',
+    'tile.stats': 'Statistics',
+    'tile.stats.desc': 'The Book of the Fallen – every number from every run you fought.',
+    'tile.options': 'Options',
+    'tile.options.desc': 'Sound, language, display, controls and key bindings.',
+    'tile.soon': 'SOON',
+    'tile.locked.mastery': 'Sealed – opens once a barbarian has gained experience.',
+    'tile.locked.stats': 'Sealed – opens after your first run.',
+
     'menu.scores': 'Hall of Legends',
-    'menu.mastery': 'Mastery',
-    'menu.stats': 'Statistics',
     'menu.controls': 'Controls',
     'menu.options': 'Options',
     'menu.resume': 'Fight on',
@@ -2765,7 +2813,6 @@ const I18N = {
     'menu.no': 'No, fight on',
     'menu.hint': '↑↓ / mouse – choose  ·  ENTER / click – confirm  ·  ESC – back',
     'menu.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#back} – back',
-    'menu.continue': 'Continue (runestone)',
     'menu.saveQuit': 'Save & quit',
     'menu.saveQuitUsed': 'Save & quit (spent)',
     'menu.saveYes': 'Yes, seal it and go',
@@ -2781,6 +2828,7 @@ const I18N = {
     'opt.fullscreen': 'Fullscreen',
     'opt.mode': 'Input',
     'opt.rumble': 'Rumble',
+    'opt.controls': 'Controls …',
     'opt.bindings': 'Key bindings …',
     'opt.reset': 'Reset progress …',
     'opt.on': 'On',
@@ -2832,6 +2880,7 @@ const I18N = {
     'toast.reset.mastery': 'The scars heal – every barbarian stands at the beginning again',
     'toast.reset.all': 'All is gone – the night begins anew',
     'toast.reset.empty': 'There is nothing here to erase',
+    'toast.tileLocked': 'Still sealed',
     'toast.imported': '{n} heroes added to the Hall of Legends',
     'toast.importedOne': 'One hero added to the Hall of Legends',
     'toast.importNone': 'No new heroes in that file',

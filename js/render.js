@@ -1324,14 +1324,32 @@ const Render = (() => {
     hudHp: ['RR.rr', 'Rrrrm', 'rrrrm', '.rrm.', '..m..'],
     hudSt: ['GgggG', 'Ggggd', 'gGggd', '.ggd.', '..d..'],
     hudEn: ['..F..', '.fF..', '.fFf.', 'fFYFf', '.fff.'],
+    // Kacheln des Hauptmenüs (drawTiles): Modi und Menüs, dazu das Schloss gesperrter Kacheln
+    menuRunestone: ['....kkkkk....', '...ksSSSSk...', '..ksSSSSSSk..', '.ksSSSSSSSSk.', '.ksSSpPpSSSk.', '.ksSSSpSSSSk.', '.ksSSpPpSSSk.', '.ksSSSpSSSSk.', '.ksSSpSpSSSk.', '.ksSSSSSSSSk.', '.ksSSSSSSSSk.', 'ksSSSSSSSSSSk', 'kgdgddgddgddk', '.kkkkkkkkkkk.'],
+    menuArena: ['.kk...........kk.', 'kwsk.........kswk', '.kwsk...k...kswk.', '..kwsk.krk.kswk..', '...kwskkRkkswk...', '....kwskkkswk....', '.....kwskswk.....', '......kwswk......', '....k.kswsk.k....', '...kykswkwskyk...', '....kywk.kwyk....', '....kkyk.kykk....', '...kbkkykykkbk...', '..kbk..k.k..kbk..', '.kyk.........kyk.', '..k...........k..'],
+    menuSaga: ['.....kkkkkkk.....', '...kkSSSSSSSkk...', '..kSSsssssssSSk..', '.kSsskkkkkkkssSk.', '.kSskkkkkkkkksSk.', 'kSskkkkkkkkkkksSk', 'kSskkfkfkkkkkksSk', 'kSskkkkkkkkkkksSk', 'kSskkkkkkkkkeEsSk', 'kSskkkkkkkeEEEsSk', 'kSskkkkkeEEEEEsSk', 'kSskkkeEEEEEEEsSk', 'kSskeEEEEEEEEEsSk', 'kSseEEEEEEEEEEsSk', '.kkkkkkkkkkkkkkk.'],
+    menuEndless: ['.......kkk.......', '.....kkmmmkk.....', '...kkmmm.mmmkk...', '..kmm..rrr..mmk..', '..km.rrr.rrr.mk..', '.km.rr.fff.rr.mk.', '.km.r.ff.ff...mk.', 'kmmrrff.Y.ff..mmk', 'km.r.f.YYY.f...mk', 'kmmrrff.Y.ff..mmk', '.km.r.f..ff.r.mk.', '.km.rr.....rr.mk.', '..km.rrr.rrr.mk..', '..kmm..rrr..mmk..', '...kkmmm.mmmkk...', '.....kkmmmkk.....', '.......kkk.......'],
+    menuHall: ['.kkkkkkkkkkkkk.', 'kyyyyyyyyyyyyyk', 'ky..yYYyyyo..yk', 'ky..yYyyyyo..yk', '.ky.yYyyyyo.yk.', '..kyyYyyyyoyk..', '...kkyYyyokk...', '.....kyyok.....', '......kyk......', '.....kyyok.....', '....kyyyook....', '...koooooook...', '....kkkkkkk....'],
+    menuDeeds: ['.kk.....kk.', 'krRk...kRrk', '.krRk.kRrk.', '..krRkRrk..', '...krRrk...', '..koooook..', '.koyyYyyok.', 'koyyyYyyyok', 'koyYYYYYyok', 'koyyYYYyyok', 'koyyYyYyyok', '.koyyyyyok.', '..koooook..', '...kkkkk...'],
+    menuMastery: ['.k.............k.', 'kek...........kek', 'keek.........keek', '.keEk.kkkkk.kEek.', '.keEkkssssskkEek.', '..keEsssssssEek..', '...ksssrsssssSk..', '...kssssrsssSSk..', '...kskkkkkkksSk..', '...ksssssssssSk..', '...ksssssksssSk..', '...ksskssksskSk..', '....kskskkskSk...', '.....k.k..k.k....'],
+    menuStats: ['.kkkkkkkkkkk..', 'kbbbbbbbbbbbk.', 'knbbbbbbbbbbek', 'knbbbeeeebbbek', 'knbbeeeeeebbek', 'knbbekkekkbbek', 'knbbeeeeeebbek', 'knbbbeeekebbek', 'knbbbbeeebbbek', 'knbbbekekebbek', 'knbbbbbbbbbbek', 'knbbbbbbbbbbek', 'knnnnnnnnnneek', '.kkkkkkkkkkkk.'],
+    menuOptions: ['......kkk......', '..kk.ksssk.kk..', '.ksskkssskkSSk.', '.ksssssssssSSk.', '..ksssssssSSk..', '.kkssssssSSSkk.', 'ksssss...SSSSSk', 'ksssss...SSSSSk', 'ksssss...SSSSSk', '.kksssSSSSSSkk.', '..kssSSSSSSSk..', '.kssSSSSSSSSSk.', '.ksskkSSSkkSSk.', '..kk.kSSSk.kk..', '......kkk......'],
+    lock: ['..kkk..', '.kSSSk.', 'kS...Sk', 'kS...Sk', 'kyyyyyk', 'kyykyyk', 'kyykoyk', 'koooook', '.kkkkk.'],
   };
-  // Mittelpunkt x/y, s = Einheiten je Symbolpixel (2 = Weltpixel)
-  function icon(c, id, x, y, s = 2) {
+  // ausgegraute Fassung der Palette (gesperrte Kacheln): Helligkeit gedämpft, Tinte bleibt
+  const ICON_PAL_GREY = Object.fromEntries(Object.entries(ICON_PAL).map(([k, col]) => {
+    if (k === 'k') return [k, col];
+    const n = parseInt(col.slice(1), 16), l = 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255);
+    const v = Math.round(48 + l * 0.42), hex = (x) => x.toString(16).padStart(2, '0');
+    return [k, '#' + hex(v) + hex(v - 4) + hex(v + 6)];
+  }));
+  // Mittelpunkt x/y, s = Einheiten je Symbolpixel (2 = Weltpixel), pal = andere Palette (z. B. ICON_PAL_GREY)
+  function icon(c, id, x, y, s = 2, pal = ICON_PAL) {
     const rows = ICONS[id];
     const w = Math.max(...rows.map((r) => r.length)), h = rows.length;
     const x0 = snap(x - (w * s) / 2), y0 = snap(y - (h * s) / 2);
     rows.forEach((r, j) => {
-      for (let i = 0; i < r.length; i++) if (r[i] !== '.') fill(c, x0 + i * s, y0 + j * s, s, s, ICON_PAL[r[i]]);
+      for (let i = 0; i < r.length; i++) if (r[i] !== '.') fill(c, x0 + i * s, y0 + j * s, s, s, pal[r[i]]);
     });
     return w * s;
   }
@@ -3371,6 +3389,74 @@ const Render = (() => {
     return y0 + items.length * rowH;
   }
 
+  /* Kachelmenü (Hauptmenü, Logik in tileNav, js/menu.js): Reihe 0 große Modus-Kacheln, Reihe 1 kleine Menü-Kacheln.
+     Gewählt in Bronze mit Glut hinter dem Symbol; gesperrt (locked) grau mit Schloss, kommende Modi (soon)
+     dazu mit Banderole. Jede Kachel wird Trefferfläche; Rückgabe: Unterkante der letzten Reihe. */
+  // Modus-Reihe füllt TILE_W; Menü-Reihe mit fester Breite je Kachel (tw), mittig, damit die Barbaren der Titel-Szene frei stehen
+  // TILE_W so, dass bei drei Modus-Kacheln jeder Titel groß passt (längster: „Endloser Abstieg“)
+  const TILE_ROWS = [{ y: 246, h: 84, gap: 10, isc: 3 }, { y: 338, h: 60, gap: 8, isc: 2, tw: 82 }];
+  const TILE_W = 560;
+  function drawTiles(c, g, t, kind, items) {
+    const sel = clamp(g.menuSel[kind] || 0, 0, items.length - 1);
+    let bottom = 0;
+    TILE_ROWS.forEach((R, r) => {
+      const idx = items.map((it, i) => (it.row === r ? i : -1)).filter((i) => i >= 0);
+      if (!idx.length) return;
+      const w = R.tw || snap((TILE_W - R.gap * (idx.length - 1)) / idx.length);
+      const x0 = snap(VIEW_W / 2 - (w * idx.length + R.gap * (idx.length - 1)) / 2);
+      // Titel der Modus-Reihe einheitlich groß: passt einer nicht, werden alle klein
+      const ls = idx.every((i) => measure(c, items[i].label(), 2) <= w - 12) ? 2 : 1;
+      idx.forEach((i, k) => drawTile(c, t, items[i], r, x0 + k * (w + R.gap), R.y, w, R.h, R.isc, i === sel, ls));
+      idx.forEach((i, k) => Hits.add(kind, i, x0 + k * (w + R.gap), R.y, w, R.h));
+      bottom = R.y + R.h;
+    });
+    return bottom;
+  }
+
+  function drawTile(c, t, it, row, x, y, w, h, isc, on, ls) {
+    const locked = !!it.locked, big = row === 0;
+    const hi = locked ? (on ? '#8a8098' : '#4a4452') : on ? '#ffb35a' : '#b08a50';
+    const lo = locked ? '#221c28' : on ? '#b07a3a' : '#3a2414';
+    // nur ein Tintenrand, die Innenfläche leicht getönt: die Titel-Szene scheint durch
+    fill(c, x, y, w, 2, INK);
+    fill(c, x, y + h - 2, w, 2, INK);
+    fill(c, x, y + 2, 2, h - 4, INK);
+    fill(c, x + w - 2, y + 2, 2, h - 4, INK);
+    fill(c, x + 2, y + 2, w - 4, 2, hi);
+    fill(c, x + 2, y + 2, 2, h - 4, hi);
+    fill(c, x + 2, y + h - 4, w - 4, 2, lo);
+    fill(c, x + w - 4, y + 2, 2, h - 4, lo);
+    fill(c, x + 4, y + 4, w - 8, h - 8, on ? (locked ? 'rgba(38,32,48,0.5)' : 'rgba(62,32,20,0.55)') : 'rgba(12,8,18,0.35)');
+    if (on && !locked) fill(c, x + 4, y + 4, w - 8, 2, '#6a3a1c');
+    const cx = x + w / 2, iy = y + (big ? 32 : 21);
+    if (on && !locked) glow(c, L.fireGlow, cx, iy, big ? 96 : 60, big ? 70 : 44, 0.45 + 0.1 * Math.sin(t * 4));
+    icon(c, it.icon, cx, iy - (on && !locked ? 2 : 0), isc, locked ? ICON_PAL_GREY : ICON_PAL);
+    if (locked) icon(c, 'lock', x + w - 14, y + 16, 2);
+    // kommende Modi: Banderole oben links
+    if (it.soon) {
+      const s = tr('tile.soon'), sw = measure(c, s, 1) + 10;
+      fill(c, x + 4, y + 6, sw, 12, '#5a1410');
+      fill(c, x + 4, y + 16, sw, 2, '#2a0806');
+      text(c, s, x + 4 + sw / 2, y + 12, { scale: 1, baseline: 'middle', color: '#ffc8a0' });
+    }
+    const col = locked ? (on ? '#9a90a6' : '#6a6070') : on ? '#ffd9a0' : '#e8d8bc';
+    const glowC = on && !locked ? '#7a2a08' : INK;   // dunkler Schein: lesbar auf dem durchscheinenden Grund
+    const label = it.label();
+    if (big) {
+      text(c, label, cx, y + 70, { scale: ls, baseline: 'middle', color: col, glow: glowC });
+    } else {
+      const lines = wrapLines(c, label, w - 10, 1).slice(0, 2);
+      lines.forEach((l, j) => text(c, l, cx, y + (lines.length > 1 ? 41 : 46) + j * 10, { scale: 1, baseline: 'middle', color: col, glow: glowC }));
+    }
+  }
+
+  // Textzeile auf dunklem Grund (Hauptmenü: Beschreibung der Kachel, Runenstein)
+  function infoPill(c, str, y, col) {
+    const w = measure(c, str, 1) + 24;
+    fill(c, snap(VIEW_W / 2 - w / 2), snap(y - 9), snap(w), 18, 'rgba(8,4,12,0.82)');
+    text(c, str, VIEW_W / 2, y, { scale: 1, baseline: 'middle', color: col });
+  }
+
   // anklickbare Fußzeile: „ESC – Zurück  ·  E – Exportieren …“, Zeiger hebt den Teil hervor
   function drawLinks(c, kind, parts, y, o = {}) {
     const sc = o.scale || 1, sep = '  ·  ';
@@ -4278,20 +4364,17 @@ const Render = (() => {
     text(c, tr('title.tagline'), VIEW_W / 2, 214, { scale: 2, color: '#c8b8a0' });
     divider(c, VIEW_W / 2, 232, 160);
 
-    // Hauptmenü auf dunklem Band
-    // (endet über dem Kopf des Barbaren)
-    const items = MENUS.main(), rowH = items.length > 4 ? 26 : 30, y0 = 270;
-    band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
-    drawMenu(c, g, t, 'main', items, VIEW_W / 2, y0, { rowH, minW: 360 });
+    // Hauptmenü als Kacheln (Modi oben, Menüs unten), darunter die Beschreibung der gewählten Kachel
+    const items = MENUS.main();
+    const bottom = drawTiles(c, g, t, 'main', items);
+    const cur = items[clamp(g.menuSel.main || 0, 0, items.length - 1)];
+    infoPill(c, cur.locked ? tr(cur.lockKey) : cur.desc(), bottom + 14, cur.locked ? '#a898b8' : '#d8c8a8');
     // Runenstein: Stand und Hinweis auf die einmalige Ladung
     const rs = Checkpoint.charge() && Checkpoint.load();
     if (rs) {
       const info = tr('title.runestone', { wave: fmtInt(rs.wave), biome: tr('biome.' + rs.biome), score: fmt(rs.score) })
         + '  ·  ' + tr(Checkpoint.charge() === 'death' ? 'title.runestoneDeath' : 'title.runestoneQuit');
-      const iy = y0 + (items.length - 1) * rowH + rowH / 2 + 24;
-      const iw = measure(c, info, 1) + 24;
-      fill(c, snap(VIEW_W / 2 - iw / 2), snap(iy - 9), snap(iw), 18, 'rgba(8,4,12,0.82)');
-      text(c, info, VIEW_W / 2, iy, { scale: 1, baseline: 'middle', color: '#b8a0d8' });
+      infoPill(c, info, bottom + 32, '#b8a0d8');
     }
     if (g.highscore > 0) {
       text(c, tr('title.record', { score: fmt(g.highscore), wave: fmtInt(g.bestWave) }), VIEW_W / 2, VIEW_H - 46, { scale: 1, color: '#a89fae' });
@@ -4344,8 +4427,8 @@ const Render = (() => {
   }
 
   function drawControls(c, g, t) {
-    const view = g.controlsFrom !== 'SELECT';     // nur ansehen (aus Hauptmenü oder Pause)
-    overlay(c, view && g.controlsFrom === 'PAUSED' ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.45)');
+    const view = g.controlsFrom !== 'SELECT';     // nur ansehen (aus den Optionen oder der Pause)
+    overlay(c, view && controlsOrigin() === 'PAUSED' ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.45)');
     const px = 50, py = 40, pw = VIEW_W - 100, ph = VIEW_H - 80;
     snesWindow(c, px, py, pw, ph);
     text(c, tr('controls.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
@@ -4717,12 +4800,12 @@ const Render = (() => {
     text(c, info, cx, y + 6, { scale: 1, color: e.rare ? '#d0a040' : '#9a8fa0' });
   }
 
-  // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Vollbild, Steuerungsmodus, Tastenbelegung
+  // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Vollbild, Steuerungsmodus, Steuerung, Tastenbelegung
   function drawOptions(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const items = MENUS.options(), rowH = 33;
-    // aus dem Titel kommt „Fortschritt zurücksetzen …“ hinzu: das Fenster wächst mit
-    const pw = 640, ph = 470 + Math.max(0, items.length - 10) * rowH, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
+    const items = MENUS.options(), rowH = items.length > 11 ? 30 : 33;
+    // aus dem Titel kommt „Fortschritt zurücksetzen …“ hinzu: das Fenster wächst mit, ab 12 Punkten enger gesetzt
+    const pw = 640, ph = 140 + items.length * rowH, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
     snesWindow(c, px, py, pw, ph);
     text(c, tr('opt.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, py + 64, 140);
@@ -6390,7 +6473,7 @@ const Render = (() => {
       case 'STATS': return true;
       case 'MASTERY': return true;
       case 'RESET': return true;
-      case 'CONTROLS': return g.controlsFrom === 'TITLE';
+      case 'CONTROLS': return controlsOrigin() === 'TITLE';
       case 'CHANGELOG': return true;
     }
     return false;
@@ -7002,7 +7085,7 @@ const Render = (() => {
       case 'TIER': drawTier(screen, g, t); break;
       case 'STORY': drawStory(screen, g, t); break;
       case 'CONTROLS':
-        if (g.controlsFrom === 'PAUSED') drawHUD(screen, g, t);
+        if (controlsOrigin() === 'PAUSED') drawHUD(screen, g, t);
         drawControls(screen, g, t);
         break;
       case 'OPTIONS':
