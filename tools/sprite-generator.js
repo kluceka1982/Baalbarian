@@ -134,23 +134,61 @@ const SpriteGen = (() => {
       L: '#a08a60', l: '#5a4a30' },
   };
   const markedVariants = (m, glow) => ({ marked: m, markedGlow: { ...m, ...glow } });
+  /* Ruhmestaten (js/deeds.js): Knochenweiß – bleiche Haut, Knochenrüstung, Waffe mit kaltem Glühen;
+     Blutgold – Rüstung in Blutrot und Gold wie die Champions (Gold führt, anders als Gezeichnet mit Goldfassung) */
+  const BONE_SKIN = { H: '#e8e0d4', s: '#bcb2a4', S: '#8a8072', q: '#544c44' };
+  const BONE_EDGE = { B: '#f0faff', b: '#a8d8f0', c: '#5a8aa8', e: '#8ad8ff' };
+  const PAL_BONE = {
+    player: { ...BONE_SKIN, ...BONE_EDGE, h: '#d8d4cc', j: '#a8a49c', F: '#e4dcc8', f: '#b4aa94', g: '#7a7060', L: '#c8bca4', l: '#8a7e66',
+      G: '#d8e8f0', y: '#8aa0b0', M: '#f4f0e4', m: '#c4bca8', n: '#847c6a', W: '#ffffff', w: '#e0d8c4', v: '#a49a84' },
+    axeman: { ...BONE_SKIN, ...BONE_EDGE, h: '#e0dcd4', j: '#b0aaa0', F: '#e8e4dc', f: '#b8b2a8', g: '#7c766c', L: '#c8bca4', l: '#8a7e66',
+      G: '#d8e8f0', y: '#8aa0b0', M: '#ece6d6', m: '#b4aa94', n: '#6e6656', W: '#ffffff', w: '#e0d8c4', v: '#a49a84',
+      I: '#d8d0bc', i: '#9a907c', R: '#6ab8e8', T: '#c8bca4', t: '#8a7e66' },
+    hexer: { H: '#ece6e4', s: '#c0b6b6', S: '#8a8086', q: '#544c56', h: '#e8e4e0', j: '#b0aaa6', F: '#d8d0c0', f: '#a49a88', g: '#6a6254',
+      L: '#f0e8d4', l: '#b8ae96', G: '#a8e0ff', y: '#4a8ab0', M: '#e0d8c6', m: '#a89e8a', n: '#6a6252', W: '#ffffff', w: '#dcd4c0', v: '#9a9080',
+      e: '#8ad8ff', B: '#e8f8ff', b: '#8ad0f8', c: '#3a7aa8', P: '#a8e8ff', p: '#4a9ad0', R: '#5aa8d8' },
+    clawer: { H: '#ece4da', s: '#c0b4a6', S: '#8a7e72', q: '#544a42', h: '#c8c4bc', j: '#f0ece4', F: '#e8e4dc', f: '#b8b2a8', g: '#7c766c',
+      L: '#d8d0bc', l: '#9a907c', G: '#e8e4dc', y: '#a49a8c', M: '#c8bca4', m: '#8a7e66', n: '#54493a', W: '#ffffff', w: '#e0d8c4', v: '#a49a84',
+      e: '#8ad8ff', B: '#f4fcff', b: '#b8e0f8', c: '#5a8ab0', R: '#6ab8e8' },
+  };
+  const GOLD_ARMOR = { F: '#a8141c', f: '#6a0a10', g: '#3a0408', G: '#ffe07a', y: '#c08a20', W: '#ffe8a0', w: '#e0a840', v: '#9a6a18' };
+  const PAL_BLOODGOLD = {
+    player: { ...GOLD_ARMOR, L: '#5a1014', l: '#300608', M: '#ffd34a', m: '#c08a20', n: '#6a4408', e: '#ff4a2a',
+      B: '#fff0b0', b: '#ffc040', c: '#b0601a' },
+    axeman: { ...GOLD_ARMOR, L: '#5a1014', l: '#300608', M: '#ffd34a', m: '#c08a20', n: '#6a4408', e: '#ff4a2a',
+      B: '#fff0b0', b: '#ffc040', c: '#b0601a', I: '#e0a830', i: '#8a5a10', R: '#ffd34a', T: '#5a1014', t: '#300608' },
+    hexer: { ...GOLD_ARMOR, M: '#d8a030', m: '#9a6a18', n: '#5a3a08', L: '#ffd34a', l: '#a87a20', G: '#ff3a3a', y: '#8a0a10', e: '#ff4a2a',
+      B: '#ffe0e0', b: '#ff2a3a', c: '#8a0a18', P: '#ff4a3a', p: '#a01020', R: '#ffd34a' },
+    clawer: { ...GOLD_ARMOR, L: '#ffd34a', l: '#a87a20', M: '#8a0e18', m: '#5a0810', n: '#2e0408', e: '#ffd040',
+      B: '#fff4c0', b: '#ffc848', c: '#b07018', R: '#ffd34a', h: '#5a0a0a', j: '#a8141c' },
+  };
+  const deedVariants = (hero, boneGlow, goldGlow) => ({
+    bone: PAL_BONE[hero], boneGlow: { ...PAL_BONE[hero], ...boneGlow },
+    gold: PAL_BLOODGOLD[hero], goldGlow: { ...PAL_BLOODGOLD[hero], ...goldGlow },
+  });
   const ELITE_CULT = { R: '#64303a', r: '#44202a', q: '#22090f', B: '#e8b848', b: '#8a6a20', e: '#ffd040', X: '#e8b848', x: '#8a5a10' };
   const VARIANTS = {
     player: {
       glow: { B: '#fffbe8', b: '#ffd88a', c: '#e88a30' },       // Klinge glüht bei voller Energie
       ...markedVariants(MARKED.player, { B: '#fffbe8', b: '#ffd88a', c: '#e88a30' }),
+      ...deedVariants('player', { B: '#ffffff', b: '#c8f0ff', c: '#6ac8ff' }, { B: '#ffffff', b: '#ffe080', c: '#ff5a2a' }),
     },
     axeman: {
       glow: { B: '#fffbe8', b: '#ffd88a', c: '#e88a30' },       // Axtblatt glüht bei voller Energie
       ...markedVariants(MARKED.axeman, { B: '#fffbe8', b: '#ffb070', c: '#e8502a' }),
+      ...deedVariants('axeman', { B: '#ffffff', b: '#c8f0ff', c: '#6ac8ff' }, { B: '#ffffff', b: '#ffe080', c: '#ff5a2a' }),
     },
     hexer: {
       glow: { B: '#ffffff', b: '#f0a0ff', c: '#b040ff', P: '#f0c8ff', p: '#c060ff', e: '#ffe0ff' },   // Kristall und Runen lodern
       ...markedVariants(MARKED.hexer, { B: '#ffffff', b: '#ff8aa8', c: '#e0204a', P: '#fff0a0', p: '#ffc040', e: '#ffe8c0' }),
+      ...deedVariants('hexer', { B: '#ffffff', b: '#c8f0ff', c: '#6ac8ff', P: '#e0f8ff', p: '#8ad8ff', e: '#e0f8ff' },
+        { B: '#ffffff', b: '#ff8a8a', c: '#ff3a2a', P: '#ffd0a0', p: '#ff7a3a', e: '#fff0a0' }),
     },
     clawer: {
       glow: { B: '#ffffff', b: '#c8e8ff', c: '#5aa0ff', R: '#8ac8ff', e: '#fff0a0' },   // Klauen und Bemalung glühen eisblau
       ...markedVariants(MARKED.clawer, { B: '#ffffff', b: '#ffb0a0', c: '#e0403a', R: '#ff6a4a', e: '#fff0a0' }),
+      ...deedVariants('clawer', { B: '#ffffff', b: '#d0f4ff', c: '#6ac8ff', R: '#c0ecff', e: '#e0f8ff' },
+        { B: '#ffffff', b: '#ffe890', c: '#ff6a2a', R: '#fff0a0', e: '#ffffff' }),
     },
     ghoul: { elite: { G: '#e08a70', g: '#a4443a', d: '#682220', D: '#3a1010', e: '#ffd040', c: '#2a1a0a', C: '#5a3a14', W: '#fff0b0', w: '#e0b860' } },
     cultist: { elite: ELITE_CULT },
@@ -6318,7 +6356,8 @@ const SpriteGen = (() => {
   const COLS = 8, MARGIN = 2;
   // Dateinamen der Farbvarianten pro Figur (Basis + Variante)
   const VARIANT_FILES = {
-    player: { glow: 'player-glow.png', marked: 'player-marked.png', markedGlow: 'player-marked-glow.png' },
+    player: { glow: 'player-glow.png', marked: 'player-marked.png', markedGlow: 'player-marked-glow.png',
+      bone: 'player-bone.png', boneGlow: 'player-bone-glow.png', gold: 'player-gold.png', goldGlow: 'player-gold-glow.png' },
     ghoul: { elite: 'ghoul-elite.png' },
     cultist: { elite: 'cultist-elite.png' },
     shield: { elite: 'shield-elite.png' },

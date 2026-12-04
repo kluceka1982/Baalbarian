@@ -339,6 +339,7 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   fxText(g, e.x + rand(-8, 8), e.y - e.h - 10, fmtInt(Math.round(dmg)),
     pulse ? '#ff4a4a' : kind === 'hex' ? '#e0b0ff' : kind === 'whirl' || kind === 'smash' ? '#ffcf6a' : kind === 'kick' ? '#d8c8b0' : '#fff2dc',
     kind === 'slash' || kind === 'hex' || pulse ? 19 : 15, 0.7);
+  if (kind === 'slash' || kind === 'kick') Deeds.on('strike', pulse);   // Ruhmestat „Im Takt des Herzens“ (nur im Albtraum)
   if (pulse) {      // rotes Aufblitzen, tiefer Schlag
     Stats.add('pulses');
     fxBurst(g, hx, hy, { n: 16, jx: 6, jy: 6, colors: ['#ff2a2a', '#ff6a5a', '#8a0a14'], angle: 0, spread: Math.PI * 2, speed: [80, 220], life: [0.15, 0.35], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
@@ -439,6 +440,7 @@ function killEnemy(g, e, how) {
   g.kills++;
   gainXp('kills', 1 / MASTERY.xp.kills);   // Meisterschaft
   Stats.killed(e);
+  Deeds.on('kill', e);
   fxText(g, e.x, e.y - e.h - 36, '+' + fmtInt(pts), '#ffb35a', e.elite ? 24 : 18, 1.2);
   if (how === 'bolt') { fxText(g, e.x, e.y - e.h - 58, tr('fx.struckDown'), '#c8e0ff', 15, 1.2); Stats.add('boltKills'); }
   if (how === 'prop') { fxText(g, e.x, e.y - e.h - 58, tr('fx.prop.' + e.propKill), '#ffcf6a', 15, 1.2); Stats.add('propKills'); }
@@ -630,6 +632,7 @@ function smashImpact(g, p) {
     else smashHitEnemy(g, p, e, dx >= 0 ? 1 : -1, S.stun + p.mx.smashStun, S.kb);
     n++;
   }
+  Deeds.on('smash', n);   // Ruhmestat „Erdbeben“
   // Erdriss: die Welle trifft Boss-Zonen auf ihrer ganzen Länge
   let reach = S.rift ? Math.max(rad, (S.rift.reach + p.mx.riftReach) * p.mods.smashRadius) : rad;
   // über eine Eisfläche läuft die Schockwelle doppelt so weit: jede Eisstrecke in Reichweite zählt noch einmal
@@ -785,6 +788,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       addScore(g, 25);
       g.perfectBlocks++;
       Stats.add('perfect');
+      Deeds.on('perfect');   // Ruhmestat „Eiserne Wand“
       g.hitstop = Math.max(g.hitstop, 0.06);
       addShake(g, 3);
       if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(0.7 + SHIELD_BASH.stagger * p.mods.shieldBash);   // Schildbuckel (Händler): länger
@@ -893,6 +897,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   g.comboHits = Math.floor(g.comboHits * Math.min(GIFT.tempo.cap, GIFT.tempo.keep * boonN(p, 'tempo') + p.mods.comboKeep));
   g.reliefT = tierAI().relief;   // Angriffsdirektor: kurz ein Angreifer weniger
   g.waveDamaged = true;
+  Deeds.on('hurt', opts.attacker);   // Ruhmestaten: Unberührt, Klinge gegen Gott, Schatten …
   g.hurtFlash = 0.45;
   addShake(g, opts.unblockable ? 12 : 8);
   Sfx.playerHurt();
@@ -972,6 +977,7 @@ function playerDie(g) {
   p.attack = null; p.whirl = null; p.blocking = false; p.crouching = false; p.dodge = null; p.smash = null;
   for (const e of g.enemies) e.hasToken = false;
   g.deathT = 0;
+  Deeds.on('death');   // Todesursache (Geheimnisse: Funkenflug, Eigenes Pulver)
   addShake(g, 12);
   Sfx.gameOver();
 }

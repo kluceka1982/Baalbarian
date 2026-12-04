@@ -19,7 +19,8 @@
 
 const Mastery = (() => {
   const KEY = 'baalbarian.mastery', PAL_KEY = 'baalbarian.palette';
-  const PALETTES = ['normal', 'marked'];
+  // Knochenweiß und Blutgold kommen aus den Ruhmestaten (js/deeds.js)
+  const PALETTES = ['normal', 'marked', 'bone', 'gold'];
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   function blank() {
@@ -142,7 +143,8 @@ const Mastery = (() => {
     const s = Store.get(PAL_KEY, null);
     return s && typeof s === 'object' ? s : {};
   }
-  const paletteOpen = (hero, id) => id === 'normal' || (id === 'marked' && rank(hero) >= MASTERY.maxRank);
+  const paletteOpen = (hero, id) => id === 'normal' || (id === 'marked' && rank(hero) >= MASTERY.maxRank)
+    || (id === 'bone' && Deeds.has('nightmare')) || (id === 'gold' && Deeds.count() >= DEED_GOLD_PAL);
   let testPal = {};   // Testlauf: Wahl nur für diese Sitzung
   function palette(hero) {
     const h = heroId(hero), want = test !== null ? testPal[h] || palStore()[h] : palStore()[h];
@@ -158,7 +160,11 @@ const Mastery = (() => {
     return true;
   }
   // Bogen-Variante für drawPlayerSprite: glow = volle Wut
-  const spritePal = (hero, glow) => (palette(hero) === 'marked' ? (glow ? 'markedGlow' : 'marked') : (glow ? 'glow' : 'normal'));
+  // fehlt ein Bogen, zeichnet js/sprites.js die normalen Farben
+  const spritePal = (hero, glow) => {
+    const p = palette(hero);
+    return p === 'normal' ? (glow ? 'glow' : 'normal') : glow ? p + 'Glow' : p;
+  };
 
   /* ---------- Abrechnung ---------- */
   const hasRealm = (hero, id) => heroData(hero).realms.includes(id);

@@ -202,6 +202,7 @@ function propHurtPlayer(g, n) {
   p.hp -= n;
   p.calmT = 0;
   g.waveDamaged = true;
+  Deeds.on('hurt');
   g.hurtFlash = Math.max(g.hurtFlash, 0.3);
   fxText(g, p.x, p.y - 100, '−' + fmtInt(n), '#ff5a4a', 18, 0.8);
   if (p.hp <= 0 && !cheatDeath(g)) playerDie(g);
@@ -222,6 +223,7 @@ function propKick(g, box, dir, a) {
     } else if (o.id === 'keg' && o.state !== 'roll') {
       a.props.add(o);
       kegRoll(g, o, dir);
+      if (a === g.player.attack) o.kicked = true;   // vom Barbaren getreten (Ruhmestat „Eigenes Pulver“)
     } else if (o.id === 'bell' && !(o.ringT > 0)) {
       a.props.add(o);
       bellRing(g, o);
@@ -551,10 +553,13 @@ function columnImpact(g, o) {
   const C = PROP.column, p = g.player;
   o.state = 'down'; o.downT = 0;
   const x0 = Math.min(o.x, o.x + o.dir * C.len), x1 = Math.max(o.x, o.x + o.dir * C.len);
+  let slain = 0;
   for (const e of g.enemies) {
     if (e.dead || e.ghost || e.x + e.w / 2 < x0 || e.x - e.w / 2 > x1) continue;
     if (!propHit(g, e, 'column', 200, o.dir, 0.4)) e.stun(C.stun);
+    else slain++;
   }
+  Deeds.on('props', 'column', slain);   // Ruhmestat „Säulensturz“
   if (!p.dead && p.x + p.w / 2 > x0 && p.x - p.w / 2 < x1 && p.y > GROUND_Y - 70) {
     damagePlayer(g, propDmg(g, C.dmg), o.x, { unblockable: true });
   }
@@ -579,12 +584,14 @@ function kegLight(g, o, fuse) {
 function kegBlast(g, o) {
   const K = PROP.keg;
   o.dead = true;
+  let slain = 0;
   for (const e of g.enemies) {
     if (e.dead || e.ghost || Math.abs(e.x - o.x) - e.w / 2 > K.r) continue;
-    propHit(g, e, 'keg', K.kb, e.x >= o.x ? 1 : -1, 0.6);
+    if (propHit(g, e, 'keg', K.kb, e.x >= o.x ? 1 : -1, 0.6)) slain++;
   }
+  Deeds.on('props', 'keg', slain);   // Ruhmestat „Pulverdampf“
   // trifft den Barbaren im Radius (unblockbar, die Rolle schützt); zündet weitere Fässer (propFire über explode)
-  explode(g, o.x, K.r, propDmg(g, K.dmg), ['#ffd34a', '#ff7a2a', '#ffffff', '#c83a14'], undefined, 'chain');
+  Deeds.during(o.kicked ? 'kegSelf' : null, () => explode(g, o.x, K.r, propDmg(g, K.dmg), ['#ffd34a', '#ff7a2a', '#ffffff', '#c83a14'], undefined, 'chain'));
 }
 
 /* ---------- je Schritt (js/game.js updateWorld) ---------- */

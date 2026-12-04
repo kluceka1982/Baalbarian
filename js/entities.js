@@ -130,6 +130,7 @@ class Player {
       if (d.src) g.lastFoe = d.src;   // Gift/Brand: Quelle als Todesursache
       this.calmT = 0;
       g.waveDamaged = true;
+      Deeds.on('hurt');
       if (Math.random() < 0.6) {
         if (d.kind === 'bleed') fxBurst(g, this.x + rand(-12, 12), this.y - rand(30, 70), { n: 2, colors: ['#a01818', '#701010', '#c02a2a'], angle: Math.PI / 2, spread: 0.5, speed: [10, 40], life: [0.3, 0.6], size: [1.5, 2.5], grav: 600 });
         else fxBurst(g, this.x + rand(-12, 12), this.y - rand(10, 70), { n: 2, colors: d.kind === 'fire' ? ['#ffb35a', '#ff7a2a', '#ff3c14'] : ['#b8ff7a', '#7ac83a', '#d090ff'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 70], life: [0.3, 0.6], size: [1, 2.2], grav: -60, add: d.kind === 'fire', ground: false });
@@ -159,6 +160,7 @@ class Player {
       if (d.src) g.lastFoe = d.src;
       this.calmT = 0;
       g.waveDamaged = true;
+      Deeds.on('hurt');
       if (this.hp <= 0 && !cheatDeath(g)) { playerDie(g); this.blight = null; return; }
     }
     if (d.shown >= 3 || (d.t <= 0 && d.shown > 0)) {
@@ -490,6 +492,7 @@ class Player {
     }
     this.potions--;
     Stats.add('potions');
+    Deeds.on('potion');   // Ruhmestat „Asket“ verwirkt
     this.potionCd = POTION.cd;
     this.potionFlash = 0.5;
     healPlayer(g, this.maxHp * (POTION.heal + this.mods.potionHeal), 18, 1.2);

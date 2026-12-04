@@ -339,7 +339,7 @@ function updateGrip(g, p, dt) {
       G.acc -= n;
       Stats.hurt(Math.min(n, p.hp));
       p.hp -= n; G.shown += n; p.calmT = 0;
-      g.lastFoe = e.type; g.waveDamaged = true;
+      g.lastFoe = e.type; g.waveDamaged = true; Deeds.on('hurt', e);
       if (p.hp <= 0 && !cheatDeath(g)) { p.grip = null; playerDie(g); return; }
     }
     if (G.shown >= 3) { fxText(g, p.x, p.y - 96, '−' + fmtInt(G.shown), '#ff5a4a', 13, 0.6); G.shown = 0; }
@@ -656,7 +656,8 @@ function updateHazards(g, dt) {
         break;
       case 'blast':         // Feuerimp: glüht nach und zerplatzt
         if (h.t >= h.fuse) {
-          explode(g, h.x, h.r, h.dmg, ['#ff7a2a', '#ffb35a', '#ff3c14', '#ffe080'], h.src);
+          // Feuertod (Imp, rachsüchtiger Champion): Todesursache für die Ruhmestat „Funkenflug“
+          Deeds.during('blast', () => explode(g, h.x, h.r, h.dmg, ['#ff7a2a', '#ffb35a', '#ff3c14', '#ffe080'], h.src));
           h.dead = true;
           // erwachter Feuerimp: entzündet Aschehäufchen – der Aschegänger steigt sofort auf
           if (h.ignite) for (const a of g.ashes) if (!a.dead && a.rise && Math.abs(a.x - h.x) < h.r + 10) riseAsh(g, a, true);
@@ -1032,6 +1033,7 @@ function leaveRemains(g, e) {
 function riseAsh(g, h, full) {
   h.dead = true;
   Stats.add('ashRisen');
+  Deeds.on('ashRise');
   const e = new Enemy(h.type, h.x, g.diff, { hpMul: full ? 1 : ASH.hp });
   e.ashen = true;
   e.facing = g.player.x >= h.x ? 1 : -1;

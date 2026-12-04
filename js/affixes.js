@@ -145,6 +145,7 @@ const AFFIXES = {
       p.hp -= n;
       p.calmT = 0;
       g.waveDamaged = true;
+      Deeds.on('hurt', e);
       fxText(g, p.x, p.y - 100, '−' + fmtInt(n), '#b8ff6a', 15, 0.7);
       fxBurst(g, p.x + p.facing * 20, p.y - 50, { n: 6, colors: ['#9ad84a', '#4a8a2a', '#e8ffb0'], angle: -Math.PI / 2, spread: 2, speed: [40, 140], life: [0.2, 0.4], size: [1, 2], grav: 300 });
       Sfx.thorn();

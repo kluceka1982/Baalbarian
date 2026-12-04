@@ -267,6 +267,7 @@ class Shadow extends Enemy {
     if (g.reliefT > 0 && !this.saluted) {
       this.saluted = true;
       this.state = 'salute'; this.t = S.salute; this.riposte = false;
+      Deeds.on('salute');   // Geheimnis „Ein Gruß aus dem Traum“
       return;
     }
     // 3. den Angriff des Barbaren lesen – je Angriff eine Entscheidung: blocken, ausrollen oder den Treffer nehmen
@@ -421,7 +422,7 @@ function shadeMark(g, s) {
   if (h.n < HEX.max) { Sfx.hexMark(h.n); return; }
   p.shade = null;
   const n = Math.min(p.hp, Math.max(1, Math.round(s.cfg.slash.dmg * HEX.shade * p.mods.dmgTaken)));
-  if (!Dev.god) { Stats.hurt(n); p.hp -= n; p.calmT = 0; g.waveDamaged = true; }
+  if (!Dev.god) { Stats.hurt(n); p.hp -= n; p.calmT = 0; g.waveDamaged = true; Deeds.on('hurt', s); }
   p.landT = Math.max(p.landT, HEX.daze); p.hurtT = Math.max(p.hurtT, HEX.daze);
   p.attack = null; p.buffer = null; p.blocking = false;
   fxBurst(g, p.x, p.y - 48, { n: 24, jx: 12, jy: 24, colors: ['#ff6a8a', '#8a1a3a', '#1a0a12', '#c050e0'], angle: -Math.PI / 2, spread: Math.PI * 2, speed: [60, 220], life: [0.25, 0.6], size: [1.5, 3], grav: 0, add: true, drag: 3, ground: false });
@@ -471,6 +472,7 @@ function spawnShadow(g, x, o = {}) {
 // Schatten fällt: Gold wie ein Champion (dropGold), in einer Welle eine zusätzliche Segenswahl
 function shadowSlain(g, e) {
   Stats.add('shadows');
+  Deeds.on('shadow', e);   // Ruhmestat „Unberührt vom Schatten“ (e.deedHit: hat er dich getroffen?)
   addShake(g, 10);
   fxText(g, e.x, e.y - e.h - 64, tr('fx.shadowFalls'), '#ff8a8a', 20, 1.8);
   fxBurst(g, e.x, e.y - e.h / 2, { n: 40, jx: e.w / 2, jy: e.h / 2, colors: ['#0a0408', '#1a0a12', '#5a0a1a', '#ff3a3a'], angle: -Math.PI / 2, spread: 2.2, speed: [30, 160], life: [0.6, 1.4], size: [1.5, 3.5], grav: -80, drag: 1.2, ground: false });
