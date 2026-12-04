@@ -4,6 +4,21 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `kampfweise-link`
+
+**Status:** offen
+**Spielversion:** v0.8.13
+
+**Neu**
+- Link „i Kampfweise“ unten auf jeder Karte der Barbarenwahl (`drawSelectInfoLink` in `js/render.js`, Trefferfläche `heroInfoCard`); Klick öffnet `HEROINFO` für genau diesen Barbaren, ohne ihn zu bestätigen (`updateSelect` in `js/game.js` prüft den Link vor dem Kartenklick)
+- Text `select.info` (de/en)
+
+**Geändert**
+- Raster der Auswahlkarten 8 px nach oben (Porträt-Fuß 204 … Werte 322/336/350, Link 366)
+- Version, Chronik (de/en), README
+
+---
+
 ## `grad-im-lauf`
 
 **Status:** gemergt am 04.12.2026 (v0.8.12)

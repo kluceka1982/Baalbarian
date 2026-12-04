@@ -46,6 +46,9 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
+        ['0.8.13', 'Die Kampfweise auf einen Blick', [
+          'Jede Karte in der Barbarenwahl führt mit einem Klick zur Kampfweise ihres Barbaren.',
+        ]],
         ['0.8.12', 'Narben im Kampf', [
           'Eine Erfahrungsleiste im Kampf zeigt, wie nah dein Barbar dem nächsten Grad ist.',
           'Steigst du mitten im Lauf auf, verkündet es das Wappen – die neue Narbe brennt ab dem nächsten Lauf.',
@@ -1220,6 +1223,7 @@ const I18N = {
     'select.stat.dmg': 'Wucht',
     'select.stat.speed': 'Tempo',
     'select.stat.reach': 'Reichweite',
+    'select.info': 'Kampfweise',
 
     // Meisterschaft (js/mastery.js): Grad, Narben, Startvorteile, Paletten
     'mastery.rankShort': 'GRAD {n}',
@@ -2454,6 +2458,9 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
+        ['0.8.13', 'Ways of War at a Glance', [
+          'Every card in the barbarian selection leads to that barbarian\'s ways of war with a single click.',
+        ]],
         ['0.8.12', 'Scars in Battle', [
           'An experience bar in battle shows how close your barbarian is to the next rank.',
           'Rise in rank mid-run and your crest proclaims it – the new scar burns from your next run.',
@@ -3608,6 +3615,7 @@ const I18N = {
     'select.stat.dmg': 'Might',
     'select.stat.speed': 'Speed',
     'select.stat.reach': 'Reach',
+    'select.info': 'Ways of war',
     'hero.sword.name': 'KORVAN',
     // Mastery (js/mastery.js): rank, scars, starting boons, palettes
     'mastery.rankShort': 'RANK {n}',

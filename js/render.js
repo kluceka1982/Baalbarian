@@ -5110,9 +5110,9 @@ const Render = (() => {
       drawSelectMastery(c, id, sel, x, y, cw, t);
 
       // Porträt mit Bodenschatten
-      // festes Raster (Versatz zu y): Porträt-Fuß 212, Name 246, Beiname 264, Trennlinie 272, Waffe darunter
-      // (ein- oder zweizeilig), Eigenheiten 314 und Werte 330/344/358 auf allen Karten gleich hoch
-      const fx = x + cw / 2 - 8, fy = y + 212;
+      // festes Raster (Versatz zu y): Porträt-Fuß 204, Name 238, Beiname 256, Trennlinie 264, Waffe darunter
+      // (ein- oder zweizeilig), Eigenheiten 306, Werte 322/336/350 und Kampfweise-Link 366 auf allen Karten gleich hoch
+      const fx = x + cw / 2 - 8, fy = y + 204;
       fill(c, snap(fx - 64), fy - 2, 128, 4, '#120c18');
       const s = Sprites.get(H.sprite, selectFrame(id, sel, g.stateT), { pal: Mastery.spritePal(id, false) });   // gewählte Palette
       if (s) {
@@ -5123,24 +5123,42 @@ const Render = (() => {
         c.restore();
       }
 
-      text(c, tr(key + '.name'), x + cw / 2, y + 246, { scale: 3, color: sel ? '#ffd9a0' : '#f4e4c4', glow: sel ? '#6a2a08' : null });
-      text(c, tr(key + '.epithet'), x + cw / 2, y + 264, { scale: 1, color: '#c8a070' });
-      fill(c, x + cw / 2 - 60, y + 272, 120, 2, '#6a2a20');
+      text(c, tr(key + '.name'), x + cw / 2, y + 238, { scale: 3, color: sel ? '#ffd9a0' : '#f4e4c4', glow: sel ? '#6a2a08' : null });
+      text(c, tr(key + '.epithet'), x + cw / 2, y + 256, { scale: 1, color: '#c8a070' });
+      fill(c, x + cw / 2 - 60, y + 264, 120, 2, '#6a2a20');
       // Waffe – auf schmalen Karten (vier Barbaren) zweizeilig; mehr als zwei Zeilen hat keinen Platz
       const wl = wrapLines(c, tr(key + '.weapon'), cw - 20, 1);
       if (wl.length > 2 && !SELECT_WARNED.has(key + Lang.current)) {
         SELECT_WARNED.add(key + Lang.current);
         console.warn(`[select] ${key}.weapon braucht ${wl.length} Zeilen – höchstens 2 passen auf die Karte`);
       }
-      const wy = wl.length > 1 ? 286 : 293;
+      const wy = wl.length > 1 ? 278 : 285;
       wl.slice(0, 2).forEach((ln, i) => text(c, ln, x + cw / 2, y + wy + i * 13, { scale: 1, color: '#d0c0a8' }));
-      text(c, tr(key + '.perks'), x + cw / 2, y + 314, { scale: 1, color: sel ? '#ffcf6a' : '#b89a6a' });   // Eigenheiten
+      text(c, tr(key + '.perks'), x + cw / 2, y + 306, { scale: 1, color: sel ? '#ffcf6a' : '#b89a6a' });   // Eigenheiten
 
-      drawHeroStatBars(c, stats[id], x + pad, x + cw - pad, y + 330, step, sel);   // Werte des Hiebs
+      drawHeroStatBars(c, stats[id], x + pad, x + cw - pad, y + 322, step, sel);   // Werte des Hiebs
+      drawSelectInfoLink(c, i, x + cw / 2, y + 366, sel);                          // Link zur Kampfweise
     });
 
     text(c, selectMasteryLine(g.player.hero), VIEW_W / 2, y0 + ch + 22, { scale: 1, color: '#d8c090' });
     text(c, hint('select.help'), VIEW_W / 2, y0 + ch + 42, { scale: 1, color: '#c8b8a0' });
+  }
+
+  // anklickbarer Link „i Kampfweise“ unten auf der Karte (eigene Trefferfläche über der Karte, öffnet HEROINFO)
+  function drawSelectInfoLink(c, i, cx, cy, sel) {
+    const label = tr('select.info'), tw = measure(c, label, 1), bw = 14, gap = 6;
+    const w = bw + gap + tw, x = snap(cx - w / 2), hx = x - 6, hy = cy - 10, hw = w + 12, hh = 20;
+    const over = mouseIn(hx, hy, hw, hh);
+    const col = over ? '#ffd9a0' : sel ? '#d8b080' : '#9a8fa0';
+    if (over) { fill(c, hx, hy, hw, hh, 'rgba(255,200,120,0.10)'); fill(c, hx, hy + hh - 2, hw, 2, '#c8a060'); }
+    // „i“-Kästchen im Stil der Tastenkappen
+    const by = snap(cy - bw / 2);
+    fill(c, x, by, bw, bw, INK);
+    fill(c, x + 2, by + 2, bw - 4, bw - 4, over ? '#6a4a2a' : '#3e3446');
+    fill(c, x + 6, by + 3, 2, 2, col);
+    fill(c, x + 6, by + 6, 2, 5, col);
+    text(c, label, x + bw + gap, cy, { scale: 1, align: 'left', baseline: 'middle', color: col });
+    Hits.add('heroInfoCard', i, hx, hy, hw, hh);
   }
 
   /* Meisterschaft in der Barbarenwahl: oben rechts Grad und EP-Balken (Ruhmessterne ab Grad 100);
