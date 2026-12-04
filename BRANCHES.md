@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `hauptmenue-kacheln`
 
-**Status:** in Arbeit
+**Status:** gemergt am 04.12.2026 (v0.8.10)
 **Spielversion:** v0.8.10
 
 **Neu**
