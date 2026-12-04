@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `intro-musik`
 
-**Status:** offen
+**Status:** gemergt am 04.12.2026 (v0.8.11)
 **Spielversion:** v0.8.11
 
 **Neu**
