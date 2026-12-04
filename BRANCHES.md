@@ -10,7 +10,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 **Spielversion:** v0.8.10
 
 **Neu**
-- Hauptmenü als Kacheln: oben Modi (Fortsetzen, Blutarena, Der Abstieg, Endloser Abstieg), unten Menüs (Ruhmeshalle, Ruhmestaten, Meisterschaft, Statistik, Optionen); `drawTiles`/`drawTile` in `js/render.js`, `tileNav` in `js/menu.js`
+- Hauptmenü als Kacheln: oben Modi (Fortsetzen, Blutarena, Blutsaga, Endloser Abstieg), unten Menüs (Ruhmeshalle, Ruhmestaten, Meisterschaft, Statistik, Optionen); `drawTiles`/`drawTile` in `js/render.js`, `tileNav` in `js/menu.js`
 - Menü-Reihe mit fester Kachelbreite (`tw: 92`) mittig, damit die Barbaren der Titel-Szene frei stehen
 - 10 neue Pixel-Symbole (`menu…`, `lock`) mit durchsichtigen Lücken, graue Palette `ICON_PAL_GREY`, `icon()` mit optionaler Palette
 - Optionen: neuer Punkt „Steuerung …“ (`opt.controls`, `openControls('OPTIONS')`, Herkunft über `controlsOrigin()`); Optionsfenster setzt ab 12 Punkten enger
@@ -18,7 +18,9 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 - Beschreibungszeile unter den Kacheln (`tile.<id>.desc` bzw. Freischalt-Bedingung)
 
 **Geändert**
-- „Kampf beginnen“ heißt als Kachel „Blutarena“ (Untertitel „Kampf beginnen“)
+- Der 2.0-Modus heißt „Blutsaga“ / „Blood Saga“ statt „Der Abstieg“ (Kachel `saga`, Symbol `menuSaga`, Konzept `docs/baalbarian-2.md` lokal nachgezogen)
+- Kacheln durchscheinend: nur Tintenrand, Innenfläche leicht getönt, Beschriftungen mit dunklem Schein
+- „Kampf beginnen“ heißt als Kachel „Blutarena“; Kacheln ohne Untertitel, kompakter (Modus-Reihe 560 px breit, 84 hoch, Titel groß; Menü-Kacheln 82 × 60)
 - Meisterschaft und Statistik bleiben sichtbar (ausgegraut), statt bis zur Freischaltung zu fehlen
 - Steuerung nicht mehr im Hauptmenü, sondern in den Optionen (in der Pause weiterhin direkt)
 - Navigation im Hauptmenü zweidimensional (←/→ in der Reihe, ↑/↓ zur nächstliegenden Kachel der anderen Reihe)

@@ -173,7 +173,6 @@ const MENUS = {
     const tile = (id, row, icon, act, o) => ({
       id, row, icon, act, ...o,
       label: () => tr('tile.' + id),
-      sub: row === 0 ? () => tr('tile.' + id + '.sub') : null,
       desc: () => tr('tile.' + id + '.desc'),
     });
     const soon = (id) => ({ locked: true, soon: true, lockKey: 'tile.' + id + '.desc' });
@@ -181,8 +180,8 @@ const MENUS = {
       // Runenstein mit freier Ladung (js/checkpoint.js): Lauf fortsetzen
       ...(Checkpoint.charge() ? [tile('continue', 0, 'menuRunestone', () => { Sfx.select(); Checkpoint.resume(Checkpoint.charge()); })] : []),
       tile('arena', 0, 'menuArena', () => { Sfx.select(); g.storyPending = true; setState('SELECT'); }),
-      // kommende Modi: Der Abstieg (Baalbarian 2.0), Endloser Abstieg
-      tile('descent', 0, 'menuDescent', null, soon('descent')),
+      // kommende Modi: Blutsaga (Baalbarian 2.0, docs/baalbarian-2.md), Endloser Abstieg
+      tile('saga', 0, 'menuSaga', null, soon('saga')),
       tile('endless', 0, 'menuEndless', null, soon('endless')),
       tile('scores', 1, 'menuHall', () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); }),
       tile('deeds', 1, 'menuDeeds', null, soon('deeds')),
