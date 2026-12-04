@@ -1849,7 +1849,7 @@ function step(dt) {
       // Versions-Plakette: Zeiger wird zur Hand, Klick oder N öffnet die Chronik
       canvas.style.cursor = Hits.at('badge') ? 'pointer' : '';
       if (g.stateT > 0.2 && (Hits.click('badge') || Input.wasPressed(KEYS.changelog))) { openChangelog(); break; }
-      if (g.stateT > 0.2) menuNav('main', MENUS.main());
+      if (g.stateT > 0.2) tileNav('main', MENUS.main());
       break;
 
     // Chronik der Versionen (js/menu.js) vor der Titel-Szene

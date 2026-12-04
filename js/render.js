@@ -1324,14 +1324,33 @@ const Render = (() => {
     hudHp: ['RR.rr', 'Rrrrm', 'rrrrm', '.rrm.', '..m..'],
     hudSt: ['GgggG', 'Ggggd', 'gGggd', '.ggd.', '..d..'],
     hudEn: ['..F..', '.fF..', '.fFf.', 'fFYFf', '.fff.'],
+    // Kacheln des Hauptmenüs (drawTiles): Modi und Menüs, dazu das Schloss gesperrter Kacheln
+    menuRunestone: ['....kkkkk....', '...ksSSSSk...', '..ksSSSSSSk..', '.ksSSSSSSSSk.', '.ksSSpPpSSSk.', '.ksSSSpSSSSk.', '.ksSSpPpSSSk.', '.ksSSSpSSSSk.', '.ksSSpSpSSSk.', '.ksSSSSSSSSk.', '.ksSSSSSSSSk.', 'ksSSSSSSSSSSk', 'kgdgddgddgddk', '.kkkkkkkkkkk.'],
+    menuArena: ['.kk...........kk.', 'kwsk.........kswk', '.kwsk...k...kswk.', '..kwsk.krk.kswk..', '...kwskkRkkswk...', '....kwskkkswk....', '.....kwskswk.....', '......kwswk......', '....k.kswsk.k....', '...kykswkwskyk...', '....kywk.kwyk....', '....kkyk.kykk....', '...kbkkykykkbk...', '..kbk..k.k..kbk..', '.kyk.........kyk.', '..k...........k..'],
+    menuDescent: ['.....kkkkkkk.....', '...kkSSSSSSSkk...', '..kSSsssssssSSk..', '.kSsskkkkkkkssSk.', '.kSskkkkkkkkksSk.', 'kSskkkkkkkkkkksSk', 'kSskkfkfkkkkkksSk', 'kSskkkkkkkkkkksSk', 'kSskkkkkkkkkeEsSk', 'kSskkkkkkkeEEEsSk', 'kSskkkkkeEEEEEsSk', 'kSskkkeEEEEEEEsSk', 'kSskeEEEEEEEEEsSk', 'kSseEEEEEEEEEEsSk', '.kkkkkkkkkkkkkkk.'],
+    menuEndless: ['.......kkk.......', '.....kkmmmkk.....', '...kkmmm.mmmkk...', '..kmm..rrr..mmk..', '..km.rrr.rrr.mk..', '.km.rr.fff.rr.mk.', '.km.r.ff.ff...mk.', 'kmmrrff.Y.ff..mmk', 'km.r.f.YYY.f...mk', 'kmmrrff.Y.ff..mmk', '.km.r.f..ff.r.mk.', '.km.rr.....rr.mk.', '..km.rrr.rrr.mk..', '..kmm..rrr..mmk..', '...kkmmm.mmmkk...', '.....kkmmmkk.....', '.......kkk.......'],
+    menuHall: ['.kkkkkkkkkkkkk.', 'kyyyyyyyyyyyyyk', 'ky..yYYyyyo..yk', 'ky..yYyyyyo..yk', '.ky.yYyyyyo.yk.', '..kyyYyyyyoyk..', '...kkyYyyokk...', '.....kyyok.....', '......kyk......', '.....kyyok.....', '....kyyyook....', '...koooooook...', '....kkkkkkk....'],
+    menuDeeds: ['.kk.....kk.', 'krRk...kRrk', '.krRk.kRrk.', '..krRkRrk..', '...krRrk...', '..koooook..', '.koyyYyyok.', 'koyyyYyyyok', 'koyYYYYYyok', 'koyyYYYyyok', 'koyyYyYyyok', '.koyyyyyok.', '..koooook..', '...kkkkk...'],
+    menuMastery: ['.k.............k.', 'kek...........kek', 'keek.........keek', '.keEk.kkkkk.kEek.', '.keEkkssssskkEek.', '..keEsssssssEek..', '...ksssrsssssSk..', '...kssssrsssSSk..', '...kskkkkkkksSk..', '...ksssssssssSk..', '...ksssssksssSk..', '...ksskssksskSk..', '....kskskkskSk...', '.....k.k..k.k....'],
+    menuStats: ['.kkkkkkkkkkk..', 'kbbbbbbbbbbbk.', 'knbbbbbbbbbbek', 'knbbbeeeebbbek', 'knbbeeeeeebbek', 'knbbekkekkbbek', 'knbbeeeeeebbek', 'knbbbeeekebbek', 'knbbbbeeebbbek', 'knbbbekekebbek', 'knbbbbbbbbbbek', 'knbbbbbbbbbbek', 'knnnnnnnnnneek', '.kkkkkkkkkkkk.'],
+    menuControls: ['...kkkkkkkkkkk...', '..kSSSSSSSSSSSk..', '.kSsssssssssssSk.', 'kSsssssssssssssSk', 'kSssksssssssrssSk', 'kSskkksssssssysSk', 'kSssksssssgsssSSk', 'kSsssssssssbsssSk', 'kSsssSSSSSSSsssSk', '.kSSSkkkkkkkSSSk.', '..kkk.......kkk..'],
+    menuOptions: ['......kkk......', '..kk.ksssk.kk..', '.ksskkssskkSSk.', '.ksssssssssSSk.', '..ksssssssSSk..', '.kkssssssSSSkk.', 'ksssss...SSSSSk', 'ksssss...SSSSSk', 'ksssss...SSSSSk', '.kksssSSSSSSkk.', '..kssSSSSSSSk..', '.kssSSSSSSSSSk.', '.ksskkSSSkkSSk.', '..kk.kSSSk.kk..', '......kkk......'],
+    lock: ['..kkk..', '.kSSSk.', 'kS...Sk', 'kS...Sk', 'kyyyyyk', 'kyykyyk', 'kyykoyk', 'koooook', '.kkkkk.'],
   };
-  // Mittelpunkt x/y, s = Einheiten je Symbolpixel (2 = Weltpixel)
-  function icon(c, id, x, y, s = 2) {
+  // ausgegraute Fassung der Palette (gesperrte Kacheln): Helligkeit gedämpft, Tinte bleibt
+  const ICON_PAL_GREY = Object.fromEntries(Object.entries(ICON_PAL).map(([k, col]) => {
+    if (k === 'k') return [k, col];
+    const n = parseInt(col.slice(1), 16), l = 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255);
+    const v = Math.round(48 + l * 0.42), hex = (x) => x.toString(16).padStart(2, '0');
+    return [k, '#' + hex(v) + hex(v - 4) + hex(v + 6)];
+  }));
+  // Mittelpunkt x/y, s = Einheiten je Symbolpixel (2 = Weltpixel), pal = andere Palette (z. B. ICON_PAL_GREY)
+  function icon(c, id, x, y, s = 2, pal = ICON_PAL) {
     const rows = ICONS[id];
     const w = Math.max(...rows.map((r) => r.length)), h = rows.length;
     const x0 = snap(x - (w * s) / 2), y0 = snap(y - (h * s) / 2);
     rows.forEach((r, j) => {
-      for (let i = 0; i < r.length; i++) if (r[i] !== '.') fill(c, x0 + i * s, y0 + j * s, s, s, ICON_PAL[r[i]]);
+      for (let i = 0; i < r.length; i++) if (r[i] !== '.') fill(c, x0 + i * s, y0 + j * s, s, s, pal[r[i]]);
     });
     return w * s;
   }
@@ -3371,6 +3390,69 @@ const Render = (() => {
     return y0 + items.length * rowH;
   }
 
+  /* Kachelmenü (Hauptmenü, Logik in tileNav, js/menu.js): Reihe 0 große Modus-Kacheln, Reihe 1 kleine Menü-Kacheln.
+     Gewählt in Bronze mit Glut hinter dem Symbol; gesperrt (locked) grau mit Schloss, kommende Modi (soon)
+     dazu mit Banderole. Jede Kachel wird Trefferfläche; Rückgabe: Unterkante der letzten Reihe. */
+  const TILE_ROWS = [{ y: 246, h: 96, gap: 12, isc: 3 }, { y: 350, h: 68, gap: 8, isc: 2 }];
+  const TILE_W = 576;
+  function drawTiles(c, g, t, kind, items) {
+    const sel = clamp(g.menuSel[kind] || 0, 0, items.length - 1);
+    let bottom = 0;
+    TILE_ROWS.forEach((R, r) => {
+      const idx = items.map((it, i) => (it.row === r ? i : -1)).filter((i) => i >= 0);
+      if (!idx.length) return;
+      const w = snap((TILE_W - R.gap * (idx.length - 1)) / idx.length);
+      const x0 = snap(VIEW_W / 2 - (w * idx.length + R.gap * (idx.length - 1)) / 2);
+      // Titel der Modus-Reihe einheitlich groß: passt einer nicht, werden alle klein
+      const ls = idx.every((i) => measure(c, items[i].label(), 2) <= w - 16) ? 2 : 1;
+      idx.forEach((i, k) => drawTile(c, t, items[i], r, x0 + k * (w + R.gap), R.y, w, R.h, R.isc, i === sel, ls));
+      idx.forEach((i, k) => Hits.add(kind, i, x0 + k * (w + R.gap), R.y, w, R.h));
+      bottom = R.y + R.h;
+    });
+    return bottom;
+  }
+
+  function drawTile(c, t, it, row, x, y, w, h, isc, on, ls) {
+    const locked = !!it.locked, big = row === 0;
+    const hi = locked ? (on ? '#8a8098' : '#4a4452') : on ? '#ffb35a' : '#b08a50';
+    const lo = locked ? '#221c28' : on ? '#b07a3a' : '#3a2414';
+    fill(c, x, y, w, h, INK);
+    fill(c, x + 2, y + 2, w - 4, 2, hi);
+    fill(c, x + 2, y + 2, 2, h - 4, hi);
+    fill(c, x + 2, y + h - 4, w - 4, 2, lo);
+    fill(c, x + w - 4, y + 2, 2, h - 4, lo);
+    fill(c, x + 4, y + 4, w - 8, h - 8, on ? (locked ? '#262030' : '#3e2014') : 'rgba(12,8,18,0.88)');
+    if (on && !locked) fill(c, x + 4, y + 4, w - 8, 2, '#6a3a1c');
+    const cx = x + w / 2, iy = y + (big ? 34 : 22);
+    if (on && !locked) glow(c, L.fireGlow, cx, iy, big ? 110 : 70, big ? 80 : 50, 0.45 + 0.1 * Math.sin(t * 4));
+    icon(c, it.icon, cx, iy - (on && !locked ? 2 : 0), isc, locked ? ICON_PAL_GREY : ICON_PAL);
+    if (locked) icon(c, 'lock', x + w - 14, y + 16, 2);
+    // kommende Modi: Banderole oben links
+    if (it.soon) {
+      const s = tr('tile.soon'), sw = measure(c, s, 1) + 10;
+      fill(c, x + 4, y + 6, sw, 12, '#5a1410');
+      fill(c, x + 4, y + 16, sw, 2, '#2a0806');
+      text(c, s, x + 4 + sw / 2, y + 12, { scale: 1, baseline: 'middle', color: '#ffc8a0' });
+    }
+    const col = locked ? (on ? '#9a90a6' : '#6a6070') : on ? '#ffd9a0' : '#e8d8bc';
+    const glowC = on && !locked ? '#7a2a08' : null;
+    const label = it.label();
+    if (big) {
+      text(c, label, cx, y + 70, { scale: ls, baseline: 'middle', color: col, glow: glowC });
+      if (it.sub) text(c, it.sub(), cx, y + 85, { scale: 1, baseline: 'middle', color: locked ? '#5a5262' : on ? '#e0b880' : '#a8907a' });
+    } else {
+      const lines = wrapLines(c, label, w - 10, 1).slice(0, 2);
+      lines.forEach((l, j) => text(c, l, cx, y + (lines.length > 1 ? 45 : 50) + j * 11, { scale: 1, baseline: 'middle', color: col, glow: glowC }));
+    }
+  }
+
+  // Textzeile auf dunklem Grund (Hauptmenü: Beschreibung der Kachel, Runenstein)
+  function infoPill(c, str, y, col) {
+    const w = measure(c, str, 1) + 24;
+    fill(c, snap(VIEW_W / 2 - w / 2), snap(y - 9), snap(w), 18, 'rgba(8,4,12,0.82)');
+    text(c, str, VIEW_W / 2, y, { scale: 1, baseline: 'middle', color: col });
+  }
+
   // anklickbare Fußzeile: „ESC – Zurück  ·  E – Exportieren …“, Zeiger hebt den Teil hervor
   function drawLinks(c, kind, parts, y, o = {}) {
     const sc = o.scale || 1, sep = '  ·  ';
@@ -4278,20 +4360,17 @@ const Render = (() => {
     text(c, tr('title.tagline'), VIEW_W / 2, 214, { scale: 2, color: '#c8b8a0' });
     divider(c, VIEW_W / 2, 232, 160);
 
-    // Hauptmenü auf dunklem Band
-    // (endet über dem Kopf des Barbaren)
-    const items = MENUS.main(), rowH = items.length > 4 ? 26 : 30, y0 = 270;
-    band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
-    drawMenu(c, g, t, 'main', items, VIEW_W / 2, y0, { rowH, minW: 360 });
+    // Hauptmenü als Kacheln (Modi oben, Menüs unten), darunter die Beschreibung der gewählten Kachel
+    const items = MENUS.main();
+    const bottom = drawTiles(c, g, t, 'main', items);
+    const cur = items[clamp(g.menuSel.main || 0, 0, items.length - 1)];
+    infoPill(c, cur.locked ? tr(cur.lockKey) : cur.desc(), bottom + 14, cur.locked ? '#a898b8' : '#d8c8a8');
     // Runenstein: Stand und Hinweis auf die einmalige Ladung
     const rs = Checkpoint.charge() && Checkpoint.load();
     if (rs) {
       const info = tr('title.runestone', { wave: fmtInt(rs.wave), biome: tr('biome.' + rs.biome), score: fmt(rs.score) })
         + '  ·  ' + tr(Checkpoint.charge() === 'death' ? 'title.runestoneDeath' : 'title.runestoneQuit');
-      const iy = y0 + (items.length - 1) * rowH + rowH / 2 + 24;
-      const iw = measure(c, info, 1) + 24;
-      fill(c, snap(VIEW_W / 2 - iw / 2), snap(iy - 9), snap(iw), 18, 'rgba(8,4,12,0.82)');
-      text(c, info, VIEW_W / 2, iy, { scale: 1, baseline: 'middle', color: '#b8a0d8' });
+      infoPill(c, info, bottom + 32, '#b8a0d8');
     }
     if (g.highscore > 0) {
       text(c, tr('title.record', { score: fmt(g.highscore), wave: fmtInt(g.bestWave) }), VIEW_W / 2, VIEW_H - 46, { scale: 1, color: '#a89fae' });

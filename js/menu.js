@@ -166,18 +166,34 @@ function volumeItem(id, get, set, preview) {
 }
 
 const MENUS = {
-  main: () => [
-    // Runenstein mit freier Ladung (js/checkpoint.js): Lauf fortsetzen
-    ...(Checkpoint.charge() ? [{ id: 'continue', label: () => tr('menu.continue'), act: () => { Sfx.select(); Checkpoint.resume(Checkpoint.charge()); } }] : []),
-    { id: 'start', label: () => tr('menu.start'), act: () => { Sfx.select(); g.storyPending = true; setState('SELECT'); } },
-    { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); } },
-    // Meisterschaft (js/mastery.js): sobald ein Barbar Erfahrung hat
-    ...(Mastery.any() || Mastery.test !== null ? [{ id: 'mastery', label: () => tr('menu.mastery'), act: openMasteryView }] : []),
-    // Statistik (js/stats.js): erst nach dem ersten beendeten Lauf
-    ...(Stats.unlocked() ? [{ id: 'stats', label: () => tr('menu.stats'), act: openStats }] : []),
-    { id: 'controls', label: () => tr('menu.controls'), act: () => { Sfx.select(); openControls('TITLE'); } },
-    { id: 'options', label: () => tr('menu.options'), act: () => { Sfx.select(); g.menuSel.options = 0; openOptions('TITLE'); } },
-  ],
+  /* Hauptmenü als Kacheln (drawTiles in js/render.js, Bedienung tileNav): row 0 = Modi, row 1 = Menüs.
+     Modus-Reihe zuerst, damit Index 0 Fortsetzen bzw. die Blutarena ist. locked = noch nicht freigespielt
+     oder kommt erst (soon): wählbar, aber nicht aktivierbar; lockKey nennt die Bedingung. */
+  main: () => {
+    const tile = (id, row, icon, act, o) => ({
+      id, row, icon, act, ...o,
+      label: () => tr('tile.' + id),
+      sub: row === 0 ? () => tr('tile.' + id + '.sub') : null,
+      desc: () => tr('tile.' + id + '.desc'),
+    });
+    const soon = (id) => ({ locked: true, soon: true, lockKey: 'tile.' + id + '.desc' });
+    return [
+      // Runenstein mit freier Ladung (js/checkpoint.js): Lauf fortsetzen
+      ...(Checkpoint.charge() ? [tile('continue', 0, 'menuRunestone', () => { Sfx.select(); Checkpoint.resume(Checkpoint.charge()); })] : []),
+      tile('arena', 0, 'menuArena', () => { Sfx.select(); g.storyPending = true; setState('SELECT'); }),
+      // kommende Modi: Der Abstieg (Baalbarian 2.0), Endloser Abstieg
+      tile('descent', 0, 'menuDescent', null, soon('descent')),
+      tile('endless', 0, 'menuEndless', null, soon('endless')),
+      tile('scores', 1, 'menuHall', () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); }),
+      tile('deeds', 1, 'menuDeeds', null, soon('deeds')),
+      // Meisterschaft (js/mastery.js): sobald ein Barbar Erfahrung hat
+      tile('mastery', 1, 'menuMastery', openMasteryView, { locked: !(Mastery.any() || Mastery.test !== null), lockKey: 'tile.locked.mastery' }),
+      // Statistik (js/stats.js): erst nach dem ersten beendeten Lauf
+      tile('stats', 1, 'menuStats', openStats, { locked: !Stats.unlocked(), lockKey: 'tile.locked.stats' }),
+      tile('controls', 1, 'menuControls', () => { Sfx.select(); openControls('TITLE'); }),
+      tile('options', 1, 'menuOptions', () => { Sfx.select(); g.menuSel.options = 0; openOptions('TITLE'); }),
+    ];
+  },
 
   options: () => {
     const toggle = (id, value, fn) => ({ id, label: () => tr('opt.' + id), value, act: fn, adjust: fn });
@@ -322,7 +338,7 @@ function doReset(kind) {
   if (kind === 'stats' || kind === 'all') Stats.reset();
   if (kind === 'mastery' || kind === 'all') Mastery.reset();   // Grade aller Barbaren; die Palette „Gezeichnet“ fällt auf Normal
   g.confirm = null;
-  g.menuSel.main = 0;          // „Fortsetzen“ und „Statistik“ können aus dem Hauptmenü verschwinden
+  g.menuSel.main = 0;          // „Fortsetzen“ kann aus dem Hauptmenü verschwinden
   Sfx.toll();                  // Totenglocke: es ist vorbei
   g.toast = { text: tr('toast.reset.' + kind), t: 2.2 };
 }
@@ -393,5 +409,43 @@ function menuNav(kind, items) {
   else if (it.adjust && navPressed('Right')) it.adjust(1);
   else if (Input.wasPressed(KEYS.start) && it.act) it.act();
   else if (Input.wasPressed(KEYS.back)) return 'back';
+  return null;
+}
+
+/* ---------- Bedienung des Kachelmenüs (Hauptmenü, MENUS.main) ----------
+   ←→ innerhalb der Reihe (umlaufend), ↑↓ wechselt die Reihe und übernimmt die Spalte anteilig
+   (die Reihen sind verschieden lang), Mausrad = vorige / nächste Kachel. Gesperrte Kacheln lassen
+   sich wählen (die Beschreibung nennt die Bedingung), aber nicht bestätigen. Rückgabe wie menuNav. */
+function tileNav(kind, items) {
+  const n = items.length;
+  let sel = clamp(g.menuSel[kind] || 0, 0, n - 1);
+  const pick = (i) => { if (i !== sel) { sel = i; Sfx.select(); } };
+  const rows = [...new Set(items.map((it) => it.row))];
+  const inRow = (r) => items.map((it, i) => (it.row === r ? i : -1)).filter((i) => i >= 0);
+
+  const hov = Hits.hover(kind);
+  if (hov) pick(hov.i);
+  const row = inRow(items[sel].row), col = row.indexOf(sel);
+  const up = navPressed('Up'), down = navPressed('Down');
+  if (navPressed('Left')) pick(row[(col + row.length - 1) % row.length]);
+  else if (navPressed('Right')) pick(row[(col + 1) % row.length]);
+  else if (up || down) {
+    const ri = rows.indexOf(items[sel].row);
+    const to = inRow(rows[(ri + (up ? rows.length - 1 : 1)) % rows.length]);
+    // Kachel, deren Mitte der bisherigen am nächsten liegt (bei Gleichstand die linke)
+    pick(to[clamp(Math.round((col + 0.5) * to.length / row.length - 0.501), 0, to.length - 1)]);
+  } else if (Input.wasPressed(['WheelUp'])) pick((sel + n - 1) % n);
+  else if (Input.wasPressed(['WheelDown'])) pick((sel + 1) % n);
+  g.menuSel[kind] = sel;
+
+  const click = Hits.click(kind);
+  if (click) { pick(click.i); g.menuSel[kind] = sel; }
+  if (click || Input.wasPressed(KEYS.start)) {
+    const it = items[sel];
+    if (it.locked) { Sfx.denied(); g.toast = { text: tr('toast.tileLocked'), t: 1.6 }; }
+    else if (it.act) it.act();
+    return null;
+  }
+  if (Input.wasPressed(KEYS.back)) return 'back';
   return null;
 }
