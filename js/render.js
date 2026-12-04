@@ -1333,7 +1333,6 @@ const Render = (() => {
     menuDeeds: ['.kk.....kk.', 'krRk...kRrk', '.krRk.kRrk.', '..krRkRrk..', '...krRrk...', '..koooook..', '.koyyYyyok.', 'koyyyYyyyok', 'koyYYYYYyok', 'koyyYYYyyok', 'koyyYyYyyok', '.koyyyyyok.', '..koooook..', '...kkkkk...'],
     menuMastery: ['.k.............k.', 'kek...........kek', 'keek.........keek', '.keEk.kkkkk.kEek.', '.keEkkssssskkEek.', '..keEsssssssEek..', '...ksssrsssssSk..', '...kssssrsssSSk..', '...kskkkkkkksSk..', '...ksssssssssSk..', '...ksssssksssSk..', '...ksskssksskSk..', '....kskskkskSk...', '.....k.k..k.k....'],
     menuStats: ['.kkkkkkkkkkk..', 'kbbbbbbbbbbbk.', 'knbbbbbbbbbbek', 'knbbbeeeebbbek', 'knbbeeeeeebbek', 'knbbekkekkbbek', 'knbbeeeeeebbek', 'knbbbeeekebbek', 'knbbbbeeebbbek', 'knbbbekekebbek', 'knbbbbbbbbbbek', 'knbbbbbbbbbbek', 'knnnnnnnnnneek', '.kkkkkkkkkkkk.'],
-    menuControls: ['...kkkkkkkkkkk...', '..kSSSSSSSSSSSk..', '.kSsssssssssssSk.', 'kSsssssssssssssSk', 'kSssksssssssrssSk', 'kSskkksssssssysSk', 'kSssksssssgsssSSk', 'kSsssssssssbsssSk', 'kSsssSSSSSSSsssSk', '.kSSSkkkkkkkSSSk.', '..kkk.......kkk..'],
     menuOptions: ['......kkk......', '..kk.ksssk.kk..', '.ksskkssskkSSk.', '.ksssssssssSSk.', '..ksssssssSSk..', '.kkssssssSSSkk.', 'ksssss...SSSSSk', 'ksssss...SSSSSk', 'ksssss...SSSSSk', '.kksssSSSSSSkk.', '..kssSSSSSSSk..', '.kssSSSSSSSSSk.', '.ksskkSSSkkSSk.', '..kk.kSSSk.kk..', '......kkk......'],
     lock: ['..kkk..', '.kSSSk.', 'kS...Sk', 'kS...Sk', 'kyyyyyk', 'kyykyyk', 'kyykoyk', 'koooook', '.kkkkk.'],
   };
@@ -3393,7 +3392,8 @@ const Render = (() => {
   /* Kachelmenü (Hauptmenü, Logik in tileNav, js/menu.js): Reihe 0 große Modus-Kacheln, Reihe 1 kleine Menü-Kacheln.
      Gewählt in Bronze mit Glut hinter dem Symbol; gesperrt (locked) grau mit Schloss, kommende Modi (soon)
      dazu mit Banderole. Jede Kachel wird Trefferfläche; Rückgabe: Unterkante der letzten Reihe. */
-  const TILE_ROWS = [{ y: 246, h: 96, gap: 12, isc: 3 }, { y: 350, h: 68, gap: 8, isc: 2 }];
+  // Modus-Reihe füllt TILE_W; Menü-Reihe mit fester Breite je Kachel (tw), mittig, damit die Barbaren der Titel-Szene frei stehen
+  const TILE_ROWS = [{ y: 246, h: 96, gap: 12, isc: 3 }, { y: 350, h: 68, gap: 8, isc: 2, tw: 92 }];
   const TILE_W = 576;
   function drawTiles(c, g, t, kind, items) {
     const sel = clamp(g.menuSel[kind] || 0, 0, items.length - 1);
@@ -3401,7 +3401,7 @@ const Render = (() => {
     TILE_ROWS.forEach((R, r) => {
       const idx = items.map((it, i) => (it.row === r ? i : -1)).filter((i) => i >= 0);
       if (!idx.length) return;
-      const w = snap((TILE_W - R.gap * (idx.length - 1)) / idx.length);
+      const w = R.tw || snap((TILE_W - R.gap * (idx.length - 1)) / idx.length);
       const x0 = snap(VIEW_W / 2 - (w * idx.length + R.gap * (idx.length - 1)) / 2);
       // Titel der Modus-Reihe einheitlich groß: passt einer nicht, werden alle klein
       const ls = idx.every((i) => measure(c, items[i].label(), 2) <= w - 16) ? 2 : 1;
@@ -4423,8 +4423,8 @@ const Render = (() => {
   }
 
   function drawControls(c, g, t) {
-    const view = g.controlsFrom !== 'SELECT';     // nur ansehen (aus Hauptmenü oder Pause)
-    overlay(c, view && g.controlsFrom === 'PAUSED' ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.45)');
+    const view = g.controlsFrom !== 'SELECT';     // nur ansehen (aus den Optionen oder der Pause)
+    overlay(c, view && controlsOrigin() === 'PAUSED' ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.45)');
     const px = 50, py = 40, pw = VIEW_W - 100, ph = VIEW_H - 80;
     snesWindow(c, px, py, pw, ph);
     text(c, tr('controls.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
@@ -4796,12 +4796,12 @@ const Render = (() => {
     text(c, info, cx, y + 6, { scale: 1, color: e.rare ? '#d0a040' : '#9a8fa0' });
   }
 
-  // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Vollbild, Steuerungsmodus, Tastenbelegung
+  // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Vollbild, Steuerungsmodus, Steuerung, Tastenbelegung
   function drawOptions(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const items = MENUS.options(), rowH = 33;
-    // aus dem Titel kommt „Fortschritt zurücksetzen …“ hinzu: das Fenster wächst mit
-    const pw = 640, ph = 470 + Math.max(0, items.length - 10) * rowH, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
+    const items = MENUS.options(), rowH = items.length > 11 ? 30 : 33;
+    // aus dem Titel kommt „Fortschritt zurücksetzen …“ hinzu: das Fenster wächst mit, ab 12 Punkten enger gesetzt
+    const pw = 640, ph = 140 + items.length * rowH, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
     snesWindow(c, px, py, pw, ph);
     text(c, tr('opt.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, py + 64, 140);
@@ -6469,7 +6469,7 @@ const Render = (() => {
       case 'STATS': return true;
       case 'MASTERY': return true;
       case 'RESET': return true;
-      case 'CONTROLS': return g.controlsFrom === 'TITLE';
+      case 'CONTROLS': return controlsOrigin() === 'TITLE';
       case 'CHANGELOG': return true;
     }
     return false;
@@ -7081,7 +7081,7 @@ const Render = (() => {
       case 'TIER': drawTier(screen, g, t); break;
       case 'STORY': drawStory(screen, g, t); break;
       case 'CONTROLS':
-        if (g.controlsFrom === 'PAUSED') drawHUD(screen, g, t);
+        if (controlsOrigin() === 'PAUSED') drawHUD(screen, g, t);
         drawControls(screen, g, t);
         break;
       case 'OPTIONS':

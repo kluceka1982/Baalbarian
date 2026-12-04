@@ -10,14 +10,17 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 **Spielversion:** v0.8.10
 
 **Neu**
-- Hauptmenü als Kacheln: oben Modi (Fortsetzen, Blutarena, Der Abstieg, Endloser Abstieg), unten Menüs (Ruhmeshalle, Ruhmestaten, Meisterschaft, Statistik, Steuerung, Optionen); `drawTiles`/`drawTile` in `js/render.js`, `tileNav` in `js/menu.js`
-- 11 neue Pixel-Symbole (`menu…`, `lock`), graue Palette `ICON_PAL_GREY`, `icon()` mit optionaler Palette
+- Hauptmenü als Kacheln: oben Modi (Fortsetzen, Blutarena, Der Abstieg, Endloser Abstieg), unten Menüs (Ruhmeshalle, Ruhmestaten, Meisterschaft, Statistik, Optionen); `drawTiles`/`drawTile` in `js/render.js`, `tileNav` in `js/menu.js`
+- Menü-Reihe mit fester Kachelbreite (`tw: 92`) mittig, damit die Barbaren der Titel-Szene frei stehen
+- 10 neue Pixel-Symbole (`menu…`, `lock`) mit durchsichtigen Lücken, graue Palette `ICON_PAL_GREY`, `icon()` mit optionaler Palette
+- Optionen: neuer Punkt „Steuerung …“ (`opt.controls`, `openControls('OPTIONS')`, Herkunft über `controlsOrigin()`); Optionsfenster setzt ab 12 Punkten enger
 - Gesperrte Kacheln (`locked`, `lockKey`): wählbar, nicht aktivierbar (Verweigert-Ton + Toast); kommende Modi mit Banderole „BALD“
 - Beschreibungszeile unter den Kacheln (`tile.<id>.desc` bzw. Freischalt-Bedingung)
 
 **Geändert**
 - „Kampf beginnen“ heißt als Kachel „Blutarena“ (Untertitel „Kampf beginnen“)
 - Meisterschaft und Statistik bleiben sichtbar (ausgegraut), statt bis zur Freischaltung zu fehlen
+- Steuerung nicht mehr im Hauptmenü, sondern in den Optionen (in der Pause weiterhin direkt)
 - Navigation im Hauptmenü zweidimensional (←/→ in der Reihe, ↑/↓ zur nächstliegenden Kachel der anderen Reihe)
 - Texte (de/en, `menu.start`/`menu.mastery`/`menu.stats`/`menu.continue` durch `tile.*` ersetzt), Hinweiszeile, Chronik, README
 

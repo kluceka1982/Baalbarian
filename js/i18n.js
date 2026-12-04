@@ -48,7 +48,7 @@ const I18N = {
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
         ['0.8.10', 'Das neue Hauptmenü', [
           'Das Hauptmenü zeigt Modi und Menüs als Kacheln mit eigenen Symbolen.',
-          'Kommende Modi und noch verschlossene Menüs stehen schon ausgegraut bereit.',
+          'Kommende Modi und noch verschlossene Menüs stehen schon ausgegraut bereit; die Steuerung findest du jetzt in den Optionen.',
         ]],
         ['0.8.9', 'Der Wagen des Händlers', [
           'Der Händler legt bei jedem Besuch nur eine Auswahl seiner Waren aus – kein Lauf gleicht dem anderen.',
@@ -403,10 +403,8 @@ const I18N = {
     'tile.mastery.desc': 'Grade, Narben und Startvorteile deiner Barbaren.',
     'tile.stats': 'Statistik',
     'tile.stats.desc': 'Das Buch der Gefallenen – jede Zahl aus jedem deiner Läufe.',
-    'tile.controls': 'Steuerung',
-    'tile.controls.desc': 'Tasten und Kniffe im Überblick; umbelegen lässt sich alles in den Optionen.',
     'tile.options': 'Optionen',
-    'tile.options.desc': 'Ton, Sprache, Bild, Steuerungsart und Tastenbelegung.',
+    'tile.options.desc': 'Ton, Sprache, Bild, Steuerung und Tastenbelegung.',
     'tile.soon': 'BALD',
     'tile.locked.mastery': 'Versiegelt – öffnet sich, sobald ein Barbar Erfahrung gesammelt hat.',
     'tile.locked.stats': 'Versiegelt – öffnet sich nach deinem ersten Lauf.',
@@ -444,6 +442,7 @@ const I18N = {
     'opt.fullscreen': 'Vollbild',
     'opt.mode': 'Steuerungsart',
     'opt.rumble': 'Vibration',
+    'opt.controls': 'Steuerung …',
     'opt.bindings': 'Tastenbelegung …',
     'opt.reset': 'Fortschritt zurücksetzen …',
     'opt.on': 'An',
@@ -2446,7 +2445,7 @@ const I18N = {
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
         ['0.8.10', 'The New Main Menu', [
           'The main menu shows modes and menus as tiles, each with its own icon.',
-          'Modes still to come and menus not yet unlocked already wait there, greyed out.',
+          'Modes still to come and menus not yet unlocked already wait there, greyed out; the controls now live in the options.',
         ]],
         ['0.8.9', 'The Merchant’s Cart', [
           'On every visit the merchant lays out only a selection of his wares – no two runs are alike.',
@@ -2800,10 +2799,8 @@ const I18N = {
     'tile.mastery.desc': 'Ranks, scars and starting boons of your barbarians.',
     'tile.stats': 'Statistics',
     'tile.stats.desc': 'The Book of the Fallen – every number from every run you fought.',
-    'tile.controls': 'Controls',
-    'tile.controls.desc': 'Your keys and tricks at a glance; rebind anything in the options.',
     'tile.options': 'Options',
-    'tile.options.desc': 'Sound, language, display, control mode and key bindings.',
+    'tile.options.desc': 'Sound, language, display, controls and key bindings.',
     'tile.soon': 'SOON',
     'tile.locked.mastery': 'Sealed – opens once a barbarian has gained experience.',
     'tile.locked.stats': 'Sealed – opens after your first run.',
@@ -2839,6 +2836,7 @@ const I18N = {
     'opt.fullscreen': 'Fullscreen',
     'opt.mode': 'Input',
     'opt.rumble': 'Rumble',
+    'opt.controls': 'Controls …',
     'opt.bindings': 'Key bindings …',
     'opt.reset': 'Reset progress …',
     'opt.on': 'On',

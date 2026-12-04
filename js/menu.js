@@ -190,7 +190,6 @@ const MENUS = {
       tile('mastery', 1, 'menuMastery', openMasteryView, { locked: !(Mastery.any() || Mastery.test !== null), lockKey: 'tile.locked.mastery' }),
       // Statistik (js/stats.js): erst nach dem ersten beendeten Lauf
       tile('stats', 1, 'menuStats', openStats, { locked: !Stats.unlocked(), lockKey: 'tile.locked.stats' }),
-      tile('controls', 1, 'menuControls', () => { Sfx.select(); openControls('TITLE'); }),
       tile('options', 1, 'menuOptions', () => { Sfx.select(); g.menuSel.options = 0; openOptions('TITLE'); }),
     ];
   },
@@ -206,6 +205,8 @@ const MENUS = {
       toggle('fullscreen', () => onOff(FullScreen.active()), toggleFullscreen),
       toggle('mode', () => tr('mode.' + Controls.mode), toggleControlMode),
       toggle('rumble', () => onOff(Pad.rumbleOn), toggleRumble),
+      // Steuerung (Tasten und Taktik-Tipps): nur ansehen, zurück geht es in die Optionen
+      { id: 'controls', label: () => tr('opt.controls'), act: () => { Sfx.select(); openControls('OPTIONS'); } },
       { id: 'bindings', label: () => tr('opt.bindings'), act: () => { Sfx.select(); openBindings('OPTIONS'); } },
       // Fortschritt zurücksetzen: nur aus dem Hauptmenü, nie mitten im Lauf
       ...(g.optionsFrom === 'TITLE' ? [{ id: 'reset', label: () => tr('opt.reset'), act: openReset }] : []),
