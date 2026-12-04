@@ -4,6 +4,22 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `intro-musik`
+
+**Status:** gemergt am 04.12.2026 (v0.8.11)
+**Spielversion:** v0.8.11
+
+**Neu**
+- Eigenes Musikthema `story.intro` (`TRACKS` in `js/audio.js`) fürs Storybild nach der Barbarenwahl: a-phrygisch, 56 BPM, ein Takt ≈ eine Zeile
+- Schicht = Seite des Storybilds (`musicState` in `js/game.js`): Herzschlag/Bass/Chor → Tremolo/Glocke → Halbton-Melodie/Tomwirbel → Nebelhörner → Bläser, hoher Chor, Kriegstrommeln
+- Optionales Feld `fade` an Themen (Einblendzeit in `setTrack`), Vorspiel setzt mit 0,3 s ein
+- Musik-Export: Name „Vorspiel: Der rote Mond“ / „Overture: The Red Moon“
+
+**Geändert**
+- Version, Chronik (de/en), README
+
+---
+
 ## `hauptmenue-kacheln`
 
 **Status:** gemergt am 04.12.2026 (v0.8.10)

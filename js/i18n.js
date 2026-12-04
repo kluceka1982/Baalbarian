@@ -46,6 +46,9 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
+        ['0.8.11', 'Das Lied des roten Mondes', [
+          'Die Einleitung nach der Barbarenwahl hat eine eigene, düstere Musik, die mit jeder Zeile anschwillt.',
+        ]],
         ['0.8.10', 'Das neue Hauptmenü', [
           'Das Hauptmenü zeigt Modi und Menüs als Kacheln mit eigenen Symbolen.',
           'Kommende Modi und noch verschlossene Menüs stehen schon ausgegraut bereit; die Steuerung findest du jetzt in den Optionen.',
@@ -2439,6 +2442,9 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
+        ['0.8.11', 'Song of the Red Moon', [
+          'The tale told after choosing your barbarian now has its own dark music, swelling with every line.',
+        ]],
         ['0.8.10', 'The New Main Menu', [
           'The main menu shows modes and menus as tiles, each with its own icon.',
           'Modes still to come and menus not yet unlocked already wait there, greyed out; the controls now live in the options.',
