@@ -971,7 +971,7 @@ class Enemy {
     }
 
     // Arena-Objekte: Schützen und Wächter meiden Treibsand, Hecke und Lavaspalte (js/arena.js)
-    if (this.state === 'move') this.vx = propAvoid(g, this, this.vx);
+    if (this.state === 'move') this.vx = propAvoid(g, this, this.vx, dt);
 
     // Physik – Flieger (Gipfelharpyie) steuern ihre Höhe selbst (js/traits.js)
     if (!this.fly) this.vy += 1900 * dt;

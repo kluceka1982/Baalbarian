@@ -4,6 +4,18 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `prop-avoid-fix`
+
+**Status:** gemergt am 04.12.2026 (v0.8.14)
+**Spielversion:** v0.8.14 (Bugfix, keine Erhöhung)
+
+**Geändert**
+- `propAvoid` (`js/arena.js`): Schützen und Wächter blieben vor Treibsand, Hecke, Scheiterhaufen, Tümpel, Eis und Lavaspalte hängen, weil nur `hasToken` durchließ – das Token holen sie sich aber erst in Schlagweite. Jetzt läuft auch durch, wer vorrückt (`pressing`)
+- Liegt das Objekt zwischen Gegner und Barbar, zögert er höchstens `PROP.avoidWait` (1,5 s) und geht dann hindurch (`e.avoidT`); wer vom Barbaren zurückweicht, bleibt weiter davor stehen
+- `propAvoid` bekommt `dt` (Aufruf in `js/entities.js`)
+
+---
+
 ## `ruhmestaten`
 
 **Status:** gemergt am 04.12.2026 (v0.8.14)

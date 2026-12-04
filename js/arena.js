@@ -26,7 +26,8 @@
    gap/edge = Abstand zueinander, zum Arenarand (px), view = Abstand zum Bildrand, wo die Portale aufgehen (px),
    fling = ab diesem Rückstoß (px/s) gilt ein Körper als geschleudert, score = Punkteaufschlag des Umgebungs-Kills,
    label = so lange (s) nach der Wellenankündigung steht der Name über dem Objekt,
-   rise = so lange (s) brechen sie zu Wellenbeginn aus dem Boden, riseGap = Versatz je Objekt (s; rein optisch).
+   rise = so lange (s) brechen sie zu Wellenbeginn aus dem Boden, riseGap = Versatz je Objekt (s; rein optisch),
+  avoidWait = so lange (s) zögern Schützen und Wächter vor einem gemiedenen Objekt zwischen sich und dem Barbaren (propAvoid).
    Schaden an Gegnern als Anteil ihres Lebens (foe, Champions elite), am Barbaren dmg × Wellenschaden × propsHurt.
    column: kicks = Tritte bis zum Sturz, fall = Fallzeit (s), len = Länge am Boden, stun = Betäubung, rubble = Liegezeit
    thorns: w = Breite, hold = Festhängen (s), slow = Tempo beim Durchqueren, cd = Abklingzeit je Körper
@@ -47,7 +48,7 @@
    mirror: w = Breite, h = Höhe der Spiegelfläche (px), hits = Hiebe, bis er zerspringt, foe/elite = Schaden zurückgeworfener Geschosse
    wyrmfire, gravwell: Schaden an Gegnern durch den Drachenruf des Schuppenritters bzw. die Schwerkraftkugel des Sternensehers */
 const PROP = {
-  from: 2, near: [150, 280], gap: 200, edge: 120, view: 110, fling: 90, score: 1.5, label: 4.5, rise: 0.45, riseGap: 0.22,
+  from: 2, near: [150, 280], gap: 200, edge: 120, view: 110, fling: 90, score: 1.5, label: 4.5, rise: 0.45, riseGap: 0.22, avoidWait: 1.5,
   column: { kicks: 2, fall: 0.6, len: 160, foe: 1, elite: 0.6, dmg: 18, stun: 1.2, rubble: 3 },
   thorns: { w: 96, foe: 0.25, elite: 0.15, dmg: 6, hold: 0.6, slow: 0.7, cd: 0.8 },
   quicksand: { w: 140, slow: 0.5, roll: 0.6, hold: 1.5 },
@@ -516,17 +517,25 @@ function propFire(g, x, r, by) {
 }
 
 /* Ausweichen: Schützen und Wächter laufen nicht freiwillig in Treibsand, Dornenhecke oder eine glühende bzw. offene
-   Lavaspalte – sie bleiben davor stehen. Wer einen Angriff vorhat (hasToken), läuft durch; wer schon drinsteht, darf hinaus.
+   Lavaspalte – sie bleiben davor stehen. Wer einen Angriff vorhat (hasToken) oder gerade vorrückt (pressing), läuft durch;
+   wer schon drinsteht, darf hinaus. Liegt das Objekt zwischen ihm und dem Barbaren, wartet er höchstens PROP.avoidWait
+   und geht dann doch hindurch – sonst hinge er dort fest (und hielte bei der Zange das Token der Gegenseite).
    Springer und Schwergewichte rennen weiter blind hinein. Gibt das gekürzte Lauftempo zurück. */
-function propAvoid(g, e, vx) {
-  if (!vx || !g.props.length || e.hasToken || e.bounty || e.duelist || (e.T.role !== 'ranged' && e.T.role !== 'guard')) return vx;
-  const dir = Math.sign(vx), ahead = e.x + dir * (e.w / 2 + 12);
+function propAvoid(g, e, vx, dt) {
+  if (!vx || !g.props.length || e.hasToken || e.pressing || e.bounty || e.duelist || (e.T.role !== 'ranged' && e.T.role !== 'guard')) { e.avoidT = 0; return vx; }
+  const dir = Math.sign(vx), ahead = e.x + dir * (e.w / 2 + 12), px = g.player.x;
   for (const o of g.props) {
     if (o.dead || !(o.id === 'quicksand' || o.id === 'thorns' || o.id === 'pyre' || o.id === 'tidepool' || o.id === 'ice' || (o.id === 'fissure' && (o.warn > 0 || o.open > 0)))) continue;
     const hw = propW(o) / 2;
     if (Math.abs(e.x - o.x) < hw) continue;                       // steht schon drin: hinaus darf er
-    if (Math.sign(o.x - e.x) === dir && Math.abs(ahead - o.x) < hw) return 0;
+    if (Math.sign(o.x - e.x) !== dir || Math.abs(ahead - o.x) >= hw) continue;
+    // zwischen ihm und dem Barbaren: nur kurz zögern; weicht er vom Barbaren zurück, bleibt er davor stehen
+    const between = Math.sign(px - e.x) === dir && Math.abs(o.x - e.x) < Math.abs(px - e.x);
+    if (!between) { e.avoidT = 0; return 0; }
+    e.avoidT = (e.avoidT || 0) + dt;
+    return e.avoidT >= PROP.avoidWait ? vx : 0;
   }
+  e.avoidT = 0;
   return vx;
 }
 
