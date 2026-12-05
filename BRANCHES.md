@@ -15,6 +15,9 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 - Neue Untertitel für Schwarze Stollen, Krähenfriedhof und Höllengemäuer; neue Sprüche in Ruinen (2), Frostpass (1) und Hölle (2); Runenstein-Hinweis
 - Nur Englisch neu gefasst: je ein Spruch Wrackküste und Drachenhort, ein Kreisbanner, Untertitel und Siegzeile des Gruftkönigs, je eine Zeile im Storybild „Baals Traum“ und im Thron-Epilog
 
+**Behoben**
+- Malakar: die weißen Kugeln wurden für Grakhul mit jedem Wechsel schneller (sein Rückschlag-Bonus floss ins nächste Zuspiel ein); jetzt kommen sie bei allen Barbaren gleich schnell zurück
+
 **Geplant (Konzept §10)**
 - (b) Sprüche je Stufe, Zeile im Todesbild, Händler-Sprüche · (c) Reiter „SAGEN“ im Buch der Gefallenen · (d) Barks der Barbaren
 

@@ -3734,7 +3734,8 @@ function ignarethThink(g, b, dt) {
 
 /* ---------------- Malakar, der Sternenfresser (Sternenturm) ----------------
    w/h = Trefferzone, hover = schwebt so hoch über dem Boden, orbY = Höhe der weißen Kugeln über dem Boden, speed = Tempo der
-   ersten Kugel, speedup = schneller je Wechsel, axeMul = Grakhuls Rückschlag, padRef = Bezugsreichweite für das Hiebfenster,
+   ersten Kugel, speedup = schneller je Wechsel, axeMul = so viel schneller fliegt Grakhuls Rückschlag zu Malakar (nur dieser
+   Flug, das nächste Zuspiel kommt wieder im Grundtempo), padRef = Bezugsreichweite für das Hiebfenster,
    rallies = so oft spielt er zurück, bevor er verfehlt [Phase 1, Phase 2] (erwacht einer mehr), open = so lange ist er nach dem
    Barrierebruch verwundbar (s), breakDmg = Anteil des Lebens, den die durchbrechende Kugel kostet, keep = Wunschabstand,
    imageBack = so lange bis ein Trugbild neu entsteht (s), shuffle = [min, max] Abstand der Platztausche in Phase 2 (s),
@@ -3754,7 +3755,7 @@ function malakarSlots(g, b) {
 function malakarOrb(g, b) {
   const p = g.player, dir = p.x >= b.x ? 1 : -1;
   bossShot(g, { kind: 'arcane', arcane: true, returnable: true, x: b.x + dir * 40,
-    y: GROUND_Y - MALA.orbY, r: 13, vx: dir * MALA.speed, dmg: Math.round(16 * b.N.dmg), life: 6, rally: 0 });
+    y: GROUND_Y - MALA.orbY, r: 13, vx: dir * MALA.speed, spd: MALA.speed, dmg: Math.round(16 * b.N.dmg), life: 6, rally: 0 });
   Sfx.arcaneCast();
 }
 
@@ -3790,7 +3791,9 @@ function arcaneBack(g, s, mul = 1) {
   const b = g.boss, p = g.player;
   if (!b) return;
   s.mode = 'back'; s.rally++;
-  s.vx = (b.x >= s.x ? 1 : -1) * Math.abs(s.vx) * MALA.speedup * mul;
+  // Grundtempo (spd) getrennt vom Axt-Bonus führen: mul gilt nur für diesen Flug zu Malakar
+  s.spd = (s.spd || Math.abs(s.vx)) * MALA.speedup;
+  s.vx = (b.x >= s.x ? 1 : -1) * s.spd * mul;
   g.hitstop = Math.max(g.hitstop, 0.06);
   addShake(g, 4);
   p.gainEnergy(5);
@@ -3826,7 +3829,8 @@ function malakarCatch(g, b, s) {
   const need = MALA.rallies[b.phase > 0 ? 1 : 0] + (b.awake ? 1 : 0);
   if (b.barrier && s.rally < need) {
     s.mode = 'fly'; s.x = b.x + (g.player.x >= b.x ? 1 : -1) * 40;
-    s.vx = (g.player.x >= b.x ? 1 : -1) * Math.abs(s.vx) * MALA.speedup;
+    s.spd = (s.spd || Math.abs(s.vx)) * MALA.speedup;          // vom Grundtempo aus, ohne Grakhuls Rückschlag-Bonus
+    s.vx = (g.player.x >= b.x ? 1 : -1) * s.spd;
     b.act = 'rally'; b.at = 0.3; b.facing = g.player.x >= b.x ? 1 : -1;
     Sfx.rally(s.rally);
     return;
