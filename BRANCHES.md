@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `blutadel-heimsuchungen`
 
-**Status:** in Arbeit
+**Status:** gemergt am 06.12.2026 (v0.9.9)
 **Spielversion:** v0.9.9 („BLOOD NOBILITY UPDATE“, Paket 5 des Blutadel-Konzepts)
 
 **Neu – Heimsuchungen je Reich (ab Hart, im Abstieg ab Kreis II)**
