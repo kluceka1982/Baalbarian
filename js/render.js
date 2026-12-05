@@ -5472,7 +5472,7 @@ const Render = (() => {
     c.restore();
     fill(c, px + 30, dy + dh, 240, 2, '#4a3a50');
 
-    const greet = tr('shop.greet');
+    const greet = merchantGreets();
     const gy = wrap(c, greet[(g.merchant ? g.merchant.greet : 0) % greet.length], cx, dy + dh + 22, 236, 15, { scale: 1, color: '#d8c8b0' });
 
     // Vorräte: Tränke, Phönixfedern, Würfel; darunter die Abschnitts-Vorräte
@@ -5719,6 +5719,9 @@ const Render = (() => {
     text(c, tr('over.title'), VIEW_W / 2, 152, {
       scale: 5, color: ['#ffb0a0', '#ff6a50', '#e8402e', '#d0302a', '#b02020', '#8a1818', '#6a1010'], glow: '#2a0204',
     });
+    // Zeile unter dem Titel: Satz zum Ort des Todes oder ein Tipp (pickOverLine in js/game.js)
+    const overLn = g.overLine && tr(g.overLine.key)[g.overLine.i];
+    if (overLn) text(c, overLn, VIEW_W / 2, 186, { scale: 1, color: '#c8a8a0' });
     text(c, tr('over.score'), VIEW_W / 2, 210, { scale: 1, color: '#a89fae' });
     text(c, fmt(g.score), VIEW_W / 2, 258, { scale: 5, color: LOGO, shadow: '#3a1a10' });
     if (g.newRecord) {

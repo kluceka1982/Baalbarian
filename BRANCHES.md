@@ -7,9 +7,17 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 ## `stimmen-der-nacht`
 
 **Status:** in Arbeit (noch nicht gemergt)
-**Spielversion:** v0.9.0 (Paket (a) ist reiner Text-Feinschliff, keine Erhöhung; Konzept `docs/stimmen-der-nacht.md`)
+**Spielversion:** v0.9.1 „Stimmen der Nacht“ (Paket (a) war reiner Text-Feinschliff ohne Erhöhung; Konzept `docs/stimmen-der-nacht.md`)
 
-**Geändert**
+**Neu (Paket b, v0.9.1)**
+- Sprüche je Stufe: `lines.<reich>.ash` / `.dream`, je Reich 3, in den Ruinen 4 (80 je Sprache); `waveLines()` wählt über `runTier().look`, der Aschentraum zieht aus beiden Listen
+- `waveHint`: ab `look >= 1` (Hart, Albtraum, Abstieg ab Kreis II) keine Lernhinweise in den Ruinen, sonst nur der erste je Reich; Abschnittswellen 2 und 3 zeigen Sprüche. `hint.9` entfällt dort ebenfalls
+- `rotaNext(pool, n)` in `js/waves.js`: Zeilen reihum statt `n % length`, ohne Zufall, Startpunkt aus `Stats.data.c.runs`; gilt auch auf Normal
+- Zeile im Todesbild: `pickOverLine()` in `endRun` → `g.overLine = { key, i }`, gezeichnet in `drawGameOver` bei y 186; Vorräte `over.lines.<reich>` (2 je Reich), `over.lines.abyss` (4), `over.tips` (9), `over.tips.endless` (3); bei Aufgabe nur Tipps
+- Händler: `merchantGreets()` in `js/shop.js` mischt `shop.greet` mit `shop.greet.<reich>` (am Kreistor `.gate`) und `.ash` / `.dream` (über `lookTier().look`), Reich und Stufe doppelt gewichtet
+- Chronik-Eintrag 0.9.1 in der Gruppe „Endless Descent“, README-Versionsverlauf in beiden Teilen
+
+**Geändert (Paket a)**
 - Feinschliff an 22 Flavor-Zeilen in `js/i18n.js` (15 deutsch, 21 englisch), keine neuen Schlüssel, keine Mechanik
 - Leitwort „Hunger“ bleibt nur bei Vharog; Finsterwald, Blutgötze, Moor-Ankündigung, Rattenkönig, Friedhof und Feld bekommen eigene Bilder
 - Neue Untertitel für Schwarze Stollen, Krähenfriedhof und Höllengemäuer; neue Sprüche in Ruinen (2), Frostpass (1) und Hölle (2); Runenstein-Hinweis
@@ -19,7 +27,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 - Malakar: die weißen Kugeln wurden für Grakhul mit jedem Wechsel schneller (sein Rückschlag-Bonus floss ins nächste Zuspiel ein); jetzt kommen sie bei allen Barbaren gleich schnell zurück
 
 **Geplant (Konzept §10)**
-- (b) Sprüche je Stufe, Zeile im Todesbild, Händler-Sprüche · (c) Reiter „SAGEN“ im Buch der Gefallenen · (d) Barks der Barbaren
+- (c) Reiter „SAGEN“ im Buch der Gefallenen · (d) Barks der Barbaren
 
 ---
 

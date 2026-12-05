@@ -47,6 +47,11 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['ENDLESS DESCENT', 'Der Thron bleibt leer: Wer Baal stürzt, steigt hinab in einen tieferen Kreis – und das Gemetzel beginnt von vorn, nur härter.', [
+        ['0.9.1', 'Stimmen der Nacht', [
+          'Aschenacht und Baals Traum sprechen mit eigener Stimme: Jedes Reich hat neue Sprüche je Stufe, und sie wechseln sich ab, statt sich zu wiederholen.',
+          'Wer fällt, liest unter dem Titel einen Satz zum Ort seines Todes – oder einen Rat für den nächsten Lauf.',
+          'Der Händler grüßt in jedem Reich und auf jeder Stufe anders, und am Tor in den nächsten Kreis hat er eigene Worte.',
+        ]],
         ['0.9.0', 'Der Endlose Abstieg', [
           'Ein neuer Modus ohne Ende öffnet sich, sobald du Baal in der Blutarena einmal gestürzt hast: Jeder Kreis bringt eine neue Reichsfolge, härtere Horden und die Regeln von Asche und Traum.',
           'Vor jedem Abstieg wählst du einen Fluch, der deine Punkte steigert – oder zahlst Baals Zehnt mit deinem eigenen Blut.',
@@ -689,6 +694,139 @@ const I18N = {
       'Die Mauern schreien',
       'Selbst dein Schatten brennt',
       'Asche zu Asche',
+    ],
+    // Sprüche je Stufe (waveLines in js/waves.js): Aschenacht (.ash) und Baals Traum (.dream); der Aschentraum zieht aus beiden
+    'lines.ruins.ash': [
+      'Asche fällt auf die Altäre – und bleibt warm',
+      'Die Erschlagenen liegen nicht mehr, wo du sie ließest',
+      'Der Mond glimmt wie eine Kohle',
+      'Rauch steigt aus den Rissen der Mauern',
+    ],
+    'lines.forest.ash': [
+      'Die Bäume brennen von innen',
+      'Rauch hängt, wo einst Nebel hing',
+      'Im Unterholz knistert, was du begraben hast',
+    ],
+    'lines.swamp.ash': [
+      'Auf dem Wasser schwimmt eine Haut aus Asche',
+      'Das Moor dampft wie ein offener Kessel',
+      'Was versank, steigt glimmend wieder auf',
+    ],
+    'lines.cave.ash': [
+      'Glut rinnt durch die Adern im Fels',
+      'Die Stollen atmen Rauch aus',
+      'Die Trommeln schlagen wieder – mit verbrannten Händen',
+    ],
+    'lines.graveyard.ash': [
+      'Aus den Urnen steigt Rauch',
+      'Die Grabsteine sind warm',
+      'Hier ruht nichts, was einmal brannte',
+    ],
+    'lines.blight.ash': [
+      'Sie haben das Dorf verbrannt – es half nicht',
+      'Asche weht aus den Fenstern',
+      'Die Kreuze an den Türen glühen',
+    ],
+    'lines.shore.ash': [
+      'Die Wracks brennen bis zur Wasserlinie',
+      'Asche treibt auf der Brandung',
+      'Das Leuchtfeuer brennt wieder – es lockt',
+    ],
+    'lines.field.ash': [
+      'Die Scheiterhaufen sind nie ausgegangen',
+      'Verkohlte Banner heben sich im Wind',
+      'Das Heer steht wieder auf, schwarz vor Ruß',
+    ],
+    'lines.pass.ash': [
+      'Es schneit Asche',
+      'Unter dem Eis glimmt etwas',
+      'Der Rauch gefriert, bevor er steigt',
+    ],
+    'lines.desert.ash': [
+      'Der Sand ist zu Glas gebrannt',
+      'Die Sonne hängt rot im Rauch',
+      'Die Knochen glühen an den Rändern',
+    ],
+    'lines.lair.ash': [
+      'Das Gold fließt wieder',
+      'Münzen regnen als Funken',
+      'Der Hort schwelt – und rührt sich',
+    ],
+    'lines.spire.ash': [
+      'Verglühte Sterne liegen auf den Stufen',
+      'Die Runen glühen nach',
+      'Rauch steigt in einen Himmel ohne Dach',
+    ],
+    'lines.hell.ash': [
+      'Selbst die Flammen tragen Ruß',
+      'Die Mauern bluten Glut',
+      'Was du hier verbrannt hast, brennt für ihn',
+    ],
+    'lines.ruins.dream': [
+      'Die Säulen stehen, wo sie nie standen',
+      'Du kennst diese Mauern – sie kennen dich besser',
+      'Der Mond schlägt wie ein Herz',
+      'Die Ruinen bauen sich hinter dir wieder auf',
+    ],
+    'lines.forest.dream': [
+      'Der Wald wächst nach unten',
+      'Die Wurzeln greifen in den Himmel',
+      'Jeder Pfad führt zu dir zurück',
+    ],
+    'lines.swamp.dream': [
+      'Das Wasser spiegelt einen anderen Himmel',
+      'Die Irrlichter gehen im Takt',
+      'Du sinkst, obwohl du stehst',
+    ],
+    'lines.cave.dream': [
+      'Die Stollen führen aufwärts in die Tiefe',
+      'Dein Echo antwortet, bevor du rufst',
+      'Der Fels pocht unter deiner Hand',
+    ],
+    'lines.graveyard.dream': [
+      'Auf jedem Stein steht dein Name',
+      'Die Gräber sind offen – und leer',
+      'Die Krähen fliegen rückwärts',
+    ],
+    'lines.blight.dream': [
+      'Hinter jeder Tür dasselbe Zimmer',
+      'Die Ratten laufen im Kreis um nichts',
+      'Jemand hustet mit deiner Stimme',
+    ],
+    'lines.shore.dream': [
+      'Die Flut kommt von der Landseite',
+      'Die Wellen brechen im Takt eines Herzens',
+      'Am Horizont sinkt ein Schiff, immer wieder',
+    ],
+    'lines.field.dream': [
+      'Beide Heere tragen dein Gesicht',
+      'Die Schlacht beginnt, sooft du blinzelst',
+      'Die Pfeile hängen still in der Luft',
+    ],
+    'lines.pass.dream': [
+      'Der Pass endet, wo er beginnt',
+      'Dein Atem steht als Fremder vor dir',
+      'Die Lawine wartet, bis du hinsiehst',
+    ],
+    'lines.desert.dream': [
+      'Die Dünen wandern, wenn du wegsiehst',
+      'Die Rippen des Titanen heben sich wie im Atem',
+      'Deine Spuren laufen dir voraus',
+    ],
+    'lines.lair.dream': [
+      'Auf jeder Münze ein Auge, das dich zählt',
+      'Der Hort ist größer als die Höhle',
+      'Das Gold flüstert, was du wert bist',
+    ],
+    'lines.spire.dream': [
+      'Die Treppen führen in alle Richtungen hinab',
+      'Die Sterne sehen zurück',
+      'Hier war gestern schon morgen',
+    ],
+    'lines.hell.dream': [
+      'Die Hölle träumt von dir',
+      'Das Feuer wirft deinen Schatten doppelt',
+      'Die Mauern atmen',
     ],
 
     // Abschnitte
@@ -2239,6 +2377,74 @@ const I18N = {
       '„Baal nimmt Blut. Ich nehme nur Gold.“',
       '„Kauf, solange du noch Hände hast.“',
     ],
+    // Grüße je Reich, Stufe und am Kreistor des Endlosen Abstiegs (merchantGreets in js/shop.js)
+    'shop.greet.ruins': [
+      '„Der Mond ist rot, das Gold bleibt gelb.“',
+      '„Zwischen Ruinen kauft man billig. Stirbt man auch.“',
+    ],
+    'shop.greet.forest': [
+      '„Die Wölfe wollten nicht zahlen. Du schon.“',
+      '„Holz hab ich genug. Zeig mir Gold.“',
+    ],
+    'shop.greet.swamp': [
+      '„Im Moor versinkt alles. Nur Schulden nicht.“',
+      '„Wisch dir den Schlamm ab, bevor du etwas anfasst.“',
+    ],
+    'shop.greet.cave': [
+      '„Orks zahlen in Zähnen. Ich nehme sie nicht.“',
+      '„Hier unten sieht keiner, was du zahlst.“',
+    ],
+    'shop.greet.graveyard': [
+      '„Die hier liegen, waren gute Kunden.“',
+      '„Einen Sarg willst du nicht. Glaub mir.“',
+    ],
+    'shop.greet.blight': [
+      '„Fass nichts an, was du nicht kaufst.“',
+      '„Gegen die Pest hab ich nichts. Gegen alles andere schon.“',
+    ],
+    'shop.greet.shore': [
+      '„Nasses Gold ist auch Gold.“',
+      '„Strandgut. Fast neu. Frag nicht.“',
+    ],
+    'shop.greet.field': [
+      '„Ein Heer von Toten, und keiner kauft.“',
+      '„Was hier herumliegt, verkaufe ich dir nicht. Heute.“',
+    ],
+    'shop.greet.pass': [
+      '„Mach schnell. Meine Finger zählen schlecht, wenn sie frieren.“',
+      '„Feuer führe ich nicht. Stahl wärmt auch.“',
+    ],
+    'shop.greet.desert': [
+      '„Wasser kostet extra. Ich hab keins.“',
+      '„Der Sand frisst alles. Zahl, bevor er dich hat.“',
+    ],
+    'shop.greet.lair': [
+      '„So viel Gold hier – und keins davon gehört mir. Noch.“',
+      '„Bezahl mit deinem Gold, nicht mit ihrem.“',
+    ],
+    'shop.greet.spire': [
+      '„Die Sterne sind fort. Die Preise stehen.“',
+      '„Hier geht die Zeit falsch. Mein Angebot gilt trotzdem nur kurz.“',
+    ],
+    'shop.greet.hell': [
+      '„Selbst hier unten gilt: erst zahlen.“',
+      '„Baal handelt nicht. Darum bin ich hier.“',
+    ],
+    'shop.greet.ash': [
+      '„Asche zahlt nicht. Du schon.“',
+      '„Die Toten stehen wieder auf. Kunden werden sie trotzdem nicht.“',
+      '„Riechst du das? Verbranntes Gold. Schade drum.“',
+    ],
+    'shop.greet.dream': [
+      '„Du träumst von mir? Dann zahl im Traum.“',
+      '„Ich war schon hier, bevor er zu träumen begann.“',
+      '„Hier ist nichts echt. Mein Gold schon.“',
+    ],
+    'shop.greet.gate': [
+      '„Tiefer? Ich komme mit. Unten zahlt man besser.“',
+      '„Der Thron ist leer. Mein Wagen nicht.“',
+      '„Noch ein Kreis. Noch ein Geschäft.“',
+    ],
     'shop.prompt': '{key} – Handeln',
     'gate.prompt': '{key} – Durchschreiten',
     'shop.promptMouse': 'Klick – Handeln',
@@ -2418,6 +2624,81 @@ const I18N = {
     'over.nameHint': 'Nenne deinen Namen  ·  ENTER – in Stein meißeln  ·  ESC – verzichten',
     'over.nameHintPad': '{#nameChar} – Zeichen  ·  {#nameDel} – löschen  ·  {#nameOk} – in Stein meißeln  ·  {#back} – verzichten',
     'over.runestoneHint': 'Der Runenstein trägt dich nur einmal zurück – dann zerfällt er.',
+    // Zeile unter dem Titel (pickOverLine in js/game.js): Satz zum Reich des Todes, im Abstieg ab Kreis II auch zum Abgrund, oder ein Tipp
+    'over.lines.ruins': [
+      'Der rote Mond sieht zu, wie du erkaltest',
+      'Die Ruinen haben einen Stein mehr',
+    ],
+    'over.lines.forest': [
+      'Der Wald deckt dich mit Laub zu',
+      'Die Wölfe heulen nicht mehr. Sie fressen.',
+    ],
+    'over.lines.swamp': [
+      'Das Moor nimmt auch dich, ohne Eile',
+      'Blasen steigen auf. Dann nichts mehr.',
+    ],
+    'over.lines.cave': [
+      'Die Trommeln verstummen – für einen Schlag',
+      'Kein Licht findet dich hier unten',
+    ],
+    'over.lines.graveyard': [
+      'Ein Grab war noch frei',
+      'Die Krähen zählen einen mehr',
+    ],
+    'over.lines.blight': [
+      'Sie malen ein Kreuz an deine Tür',
+      'Die Ratten warten nicht, bis du kalt bist',
+    ],
+    'over.lines.shore': [
+      'Die Flut holt dich mit den anderen',
+      'Salz auf deinen Lippen. Dann Wasser.',
+    ],
+    'over.lines.field': [
+      'Das Feld hat einen Gefallenen mehr',
+      'Morgen stehst du auf ihrer Seite',
+    ],
+    'over.lines.pass': [
+      'Der Schnee deckt dich zu, noch ehe du liegst',
+      'Der Wind trägt deinen Namen nicht weiter',
+    ],
+    'over.lines.desert': [
+      'Der Sand vergisst nichts. Dich auch nicht.',
+      'Deine Knochen bleichen neben denen des Titanen',
+    ],
+    'over.lines.lair': [
+      'Dein Gold bleibt im Hort. Du auch.',
+      'Der Hort ist um einen Toten reicher',
+    ],
+    'over.lines.spire': [
+      'Ein Funke mehr erlischt über dem Turm',
+      'Die Zeit hält an. Für dich bleibt sie stehen.',
+    ],
+    'over.lines.hell': [
+      'Baal hat dich kommen sehen',
+      'Dein Blut zischt auf dem Stein',
+    ],
+    'over.lines.abyss': [
+      'Der Kreis schließt sich über dir',
+      'Tiefer kommst du nicht. Heute nicht.',
+      'Der Abgrund behält, was hinabsteigt',
+      'Unten wartet noch ein Kreis – ohne dich',
+    ],
+    'over.tips': [
+      'Weißes „!“: blocke ({@block}) im letzten Moment – ein perfekter Block gibt Ausdauer zurück.',
+      'Rotes „!!“ lässt sich nicht blocken: roll ({@dodge}) hindurch.',
+      'Ein Tritt ({@kick}) bricht Schilde, an denen die Klinge abprallt.',
+      'Ducke dich ({@down}), und Geschosse fliegen über dich hinweg.',
+      'Spar den Wirbel ({@special}) für den Moment, in dem sie dich umringen – er trifft alle.',
+      'Doppelsprung, dann {@down}: Der Erdspalter zerschmettert, was am Boden kauert.',
+      'Triff, ohne getroffen zu werden – die Combo vervierfacht deine Punkte.',
+      'Jede überstandene Welle heilt dich. Halte durch, statt alles zu wagen.',
+      'Heb dir den Trank ({@potion}) nicht fürs Grab auf.',
+    ],
+    'over.tips.endless': [
+      'Jeder Fluch am Kreistor hebt deine Punkte. Wähle den, den dein Barbar am besten trägt.',
+      'Baals Zehnt kostet Leben statt eines Fluchs – und bringt keine Punkte.',
+      'Abgrundsegen stapeln sich: einer je Kreis, immer wieder.',
+    ],
     'name.space': 'LEER',
     'name.del': 'LÖSCHEN',
     'name.ok': 'FERTIG',
@@ -2789,6 +3070,11 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['ENDLESS DESCENT', 'The throne stands empty: cast Baal down and you descend into a deeper circle – and the slaughter begins anew, only harsher.', [
+        ['0.9.1', 'Voices of the Night', [
+          'The Night of Ash and Baal’s Dream speak in voices of their own: every realm has new lines for each tier, and they take turns instead of repeating.',
+          'Those who fall read a line about the place of their death beneath the title – or a word of advice for the next run.',
+          'The merchant greets you differently in every realm and on every tier, and at the gate to the next circle he has words of his own.',
+        ]],
         ['0.9.0', 'The Endless Descent', [
           'A new mode without end opens once you have cast Baal down in the Blood Arena: every circle brings a new order of realms, fiercer hordes and the laws of ash and dream.',
           "Before each descent you choose a curse that raises your score – or pay Baal's Tithe in your own blood.",
@@ -3425,6 +3711,139 @@ const I18N = {
       'The walls are screaming',
       'Even your shadow burns',
       'Ashes to ashes',
+    ],
+    // Sprüche je Stufe (waveLines in js/waves.js): Aschenacht (.ash) und Baals Traum (.dream); der Aschentraum zieht aus beiden
+    'lines.ruins.ash': [
+      'Ash settles on the altars – and stays warm',
+      'The slain no longer lie where you left them',
+      'The moon glows like a banked coal',
+      'Smoke rises from the cracks in the walls',
+    ],
+    'lines.forest.ash': [
+      'The trees burn from the inside',
+      'Smoke hangs where mist once hung',
+      'What you buried crackles in the undergrowth',
+    ],
+    'lines.swamp.ash': [
+      'A skin of ash floats on the water',
+      'The mire steams like an open cauldron',
+      'What sank comes glowing back up',
+    ],
+    'lines.cave.ash': [
+      'Embers run through the veins of the rock',
+      'The tunnels breathe out smoke',
+      'The drums beat again – with burnt hands',
+    ],
+    'lines.graveyard.ash': [
+      'Smoke rises from the urns',
+      'The gravestones are warm to the touch',
+      'Nothing that once burned rests here',
+    ],
+    'lines.blight.ash': [
+      'They burned the village – it did not help',
+      'Ash drifts from the windows',
+      'The crosses on the doors are glowing',
+    ],
+    'lines.shore.ash': [
+      'The wrecks burn down to the waterline',
+      'Ash rides the surf',
+      'The beacon burns again – and it beckons',
+    ],
+    'lines.field.ash': [
+      'The pyres never went out',
+      'Charred banners lift in the wind',
+      'The army rises again, black with soot',
+    ],
+    'lines.pass.ash': [
+      'It is snowing ash',
+      'Something smoulders under the ice',
+      'The smoke freezes before it can rise',
+    ],
+    'lines.desert.ash': [
+      'The sand has burned to glass',
+      'The sun hangs red in the smoke',
+      'The bones glow at the edges',
+    ],
+    'lines.lair.ash': [
+      'The gold runs molten again',
+      'Coins come down as sparks',
+      'The hoard smoulders – and stirs',
+    ],
+    'lines.spire.ash': [
+      'Burnt-out stars lie on the stairs',
+      'The runes still glow with afterheat',
+      'Smoke climbs into a sky with no roof',
+    ],
+    'lines.hell.ash': [
+      'Even the flames wear soot',
+      'The walls bleed embers',
+      'What you burned here now burns for him',
+    ],
+    'lines.ruins.dream': [
+      'The pillars stand where they never stood',
+      'You know these walls – they know you better',
+      'The moon beats like a heart',
+      'The ruins rebuild themselves behind you',
+    ],
+    'lines.forest.dream': [
+      'The forest grows downward',
+      'The roots clutch at the sky',
+      'Every path leads back to you',
+    ],
+    'lines.swamp.dream': [
+      'The water mirrors another sky',
+      'The wisps keep time',
+      'You are sinking where you stand',
+    ],
+    'lines.cave.dream': [
+      'The tunnels climb upward into the deep',
+      'Your echo answers before you call',
+      'The rock throbs beneath your hand',
+    ],
+    'lines.graveyard.dream': [
+      'Every stone bears your name',
+      'The graves stand open – and empty',
+      'The crows fly backwards',
+    ],
+    'lines.blight.dream': [
+      'Behind every door, the same room',
+      'The rats run circles around nothing',
+      'Someone coughs in your voice',
+    ],
+    'lines.shore.dream': [
+      'The tide comes in from the land',
+      'The waves break to a heartbeat',
+      'On the horizon a ship goes down, again and again',
+    ],
+    'lines.field.dream': [
+      'Both armies wear your face',
+      'The battle begins each time you blink',
+      'The arrows hang still in the air',
+    ],
+    'lines.pass.dream': [
+      'The pass ends where it begins',
+      'Your breath stands before you like a stranger',
+      'The avalanche waits until you look',
+    ],
+    'lines.desert.dream': [
+      'The dunes move when you look away',
+      'The titan’s ribs rise and fall like breath',
+      'Your footprints run on ahead of you',
+    ],
+    'lines.lair.dream': [
+      'An eye on every coin, counting you',
+      'The hoard is larger than the cave that holds it',
+      'The gold whispers what you are worth',
+    ],
+    'lines.spire.dream': [
+      'The stairs lead down in every direction',
+      'The stars are looking back',
+      'Here, tomorrow was yesterday',
+    ],
+    'lines.hell.dream': [
+      'Hell is dreaming of you',
+      'The fire casts your shadow twice',
+      'The walls are breathing',
     ],
 
     'biome.ruins': 'THE BLOOD RUINS',
@@ -4957,6 +5376,74 @@ const I18N = {
       '“Baal takes blood. I take only gold.”',
       '“Buy while you still have hands.”',
     ],
+    // Grüße je Reich, Stufe und am Kreistor des Endlosen Abstiegs (merchantGreets in js/shop.js)
+    'shop.greet.ruins': [
+      '“The moon runs red. Gold stays yellow.”',
+      '“Ruins make for cheap buying. Cheap dying, too.”',
+    ],
+    'shop.greet.forest': [
+      '“The wolves would not pay. You will.”',
+      '“Wood I have plenty of. Show me gold.”',
+    ],
+    'shop.greet.swamp': [
+      '“The mire swallows everything. Except debts.”',
+      '“Wipe off the mud before you touch anything.”',
+    ],
+    'shop.greet.cave': [
+      '“Orcs pay in teeth. I do not take teeth.”',
+      '“Down here no one sees what you pay.”',
+    ],
+    'shop.greet.graveyard': [
+      '“The ones lying here were good customers.”',
+      '“You do not want a coffin. Trust me.”',
+    ],
+    'shop.greet.blight': [
+      '“Touch nothing you are not buying.”',
+      '“For the plague I have nothing. For everything else, I do.”',
+    ],
+    'shop.greet.shore': [
+      '“Wet gold spends just the same.”',
+      '“Salvage. Nearly new. Do not ask.”',
+    ],
+    'shop.greet.field': [
+      '“An army of the dead, and not one buyer.”',
+      '“What lies about out here I will not sell you. Today.”',
+    ],
+    'shop.greet.pass': [
+      '“Be quick. My fingers count poorly in the cold.”',
+      '“I carry no fire. Steel warms well enough.”',
+    ],
+    'shop.greet.desert': [
+      '“Water costs extra. I have none.”',
+      '“The sand eats everything. Pay before it has you.”',
+    ],
+    'shop.greet.lair': [
+      '“So much gold here – and none of it mine. Yet.”',
+      '“Pay with your gold, not with hers.”',
+    ],
+    'shop.greet.spire': [
+      '“The stars are gone. The prices stand.”',
+      '“Time runs wrong here. My offer is brief all the same.”',
+    ],
+    'shop.greet.hell': [
+      '“Even down here the rule holds: pay first.”',
+      '“Baal does not bargain. That is why I am here.”',
+    ],
+    'shop.greet.ash': [
+      '“Ash pays nothing. You do.”',
+      '“The dead get up again. They still make poor customers.”',
+      '“Smell that? Burnt gold. A pity.”',
+    ],
+    'shop.greet.dream': [
+      '“Dreaming of me? Then pay in the dream.”',
+      '“I was here before he began to dream.”',
+      '“Nothing here is real. My gold is.”',
+    ],
+    'shop.greet.gate': [
+      '“Deeper? I will follow. They pay better down there.”',
+      '“The throne is empty. My cart is not.”',
+      '“Another circle. Another sale.”',
+    ],
     'shop.prompt': '{key} – Trade',
     'gate.prompt': '{key} – Step through',
     'shop.promptMouse': 'Click – Trade',
@@ -5136,6 +5623,81 @@ const I18N = {
     'over.nameHint': 'Speak your name  ·  ENTER – carve it in stone  ·  ESC – remain unnamed',
     'over.nameHintPad': '{#nameChar} – letter  ·  {#nameDel} – erase  ·  {#nameOk} – carve it in stone  ·  {#back} – remain unnamed',
     'over.runestoneHint': 'The runestone carries you back only once – then it crumbles.',
+    // Zeile unter dem Titel (pickOverLine in js/game.js): Satz zum Reich des Todes, im Abstieg ab Kreis II auch zum Abgrund, oder ein Tipp
+    'over.lines.ruins': [
+      'The red moon watches you grow cold',
+      'The ruins have gained one more stone',
+    ],
+    'over.lines.forest': [
+      'The forest covers you with leaves',
+      'The wolves have stopped howling. They feed.',
+    ],
+    'over.lines.swamp': [
+      'The mire takes you too, and takes its time',
+      'Bubbles rise. Then nothing.',
+    ],
+    'over.lines.cave': [
+      'The drums fall silent – for a single beat',
+      'No light will find you down here',
+    ],
+    'over.lines.graveyard': [
+      'One grave was still empty',
+      'The crows count one more',
+    ],
+    'over.lines.blight': [
+      'They paint a cross upon your door',
+      'The rats do not wait until you are cold',
+    ],
+    'over.lines.shore': [
+      'The tide takes you with the rest',
+      'Salt on your lips. Then water.',
+    ],
+    'over.lines.field': [
+      'The field has one more of the fallen',
+      'Tomorrow you will stand on their side',
+    ],
+    'over.lines.pass': [
+      'The snow covers you before you have even fallen',
+      'The wind will not carry your name on',
+    ],
+    'over.lines.desert': [
+      'The sand forgets nothing. Not even you.',
+      'Your bones bleach beside the titan’s',
+    ],
+    'over.lines.lair': [
+      'Your gold stays in the hoard. So do you.',
+      'The hoard is richer by one corpse',
+    ],
+    'over.lines.spire': [
+      'One more spark goes dark above the spire',
+      'Time stops. For you it stays stopped.',
+    ],
+    'over.lines.hell': [
+      'Baal saw you coming',
+      'Your blood hisses on the stone',
+    ],
+    'over.lines.abyss': [
+      'The circle closes above you',
+      'You go no deeper. Not today.',
+      'The abyss keeps what descends',
+      'Another circle waits below – without you',
+    ],
+    'over.tips': [
+      'White “!”: block ({@block}) at the last moment – a perfect block gives stamina back.',
+      'Red “!!” cannot be blocked: roll ({@dodge}) through it.',
+      'A kick ({@kick}) breaks the shields your blade glances off.',
+      'Duck ({@down}) and missiles pass over your head.',
+      'Save the whirl ({@special}) for when they ring you in – it strikes them all.',
+      'Double jump, then {@down}: the Earthsplitter shatters whatever cowers on the ground.',
+      'Strike without being struck – the combo multiplies your score fourfold.',
+      'Every wave you survive heals you. Endure rather than gamble it all.',
+      'Do not save your potion ({@potion}) for the grave.',
+    ],
+    'over.tips.endless': [
+      'Every curse at the circle gate raises your score. Choose the one your barbarian bears best.',
+      'Baal’s Tithe costs health instead of a curse – and earns no points.',
+      'Abyss boons stack: one each circle, again and again.',
+    ],
     'name.space': 'SPACE',
     'name.del': 'ERASE',
     'name.ok': 'DONE',

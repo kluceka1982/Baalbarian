@@ -69,6 +69,7 @@ const g = {
   boonRollT: 0,         // Aufblitzen nach dem Neu-Würfeln
   gold: 0, coins: [],   // Gold des Laufs, liegende Münzen (js/shop.js)
   merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
+  overLine: null,       // Zeile im Todesbild: { key, i } (pickOverLine)
   gate: null,           // Tor zum nächsten Abschnitt: { x, t, state: open | idle | enter, biome }
   shopTab: 0, shopSel: 0, shopTop: 0, shopSelBy: {}, shopFlash: null,   // Reiter, Auswahl, erste sichtbare Zeile (je Reiter gemerkt), Kauf-/Verweigerungsblitz { id, t, ok }
   shopSeen: [], shopRollT: 0,   // Auslage des letzten Händlers (kommt seltener wieder), Würfel-Wackeln der Liste
@@ -1765,7 +1766,19 @@ function spawnEnemy(entry, force = 0, ambush = false) {
   return side;
 }
 
+// Zeile unter „DU BIST GEFALLEN“: ein Satz zum Reich des Todes (im Abstieg ab Kreis II auch zum Abgrund) oder ein Tipp.
+// Wer aufgibt, bekommt nur Tipps; in den ersten Läufen (Bestwelle unter 10) überwiegen sie. Gemerkt wird Schlüssel + Index,
+// nicht der Text, damit der Sprachwechsel stimmt. Reihum statt gewürfelt (rotaNext, js/waves.js).
+function pickOverLine() {
+  const turn = rotaNext('over.turn', g.bestWave < 10 ? 4 : 2);
+  let key;
+  if (g.gaveUp || turn !== 1) key = isEndless() && rotaNext('over.tipTurn', 3) === 2 ? 'over.tips.endless' : 'over.tips';
+  else key = isEndless() && g.circle > 1 && rotaNext('over.abyssTurn', 2) === 1 ? 'over.lines.abyss' : 'over.lines.' + (BIOME[g.biome] ? g.biome : 'ruins');
+  return { key, i: rotaNext(key, tr(key).length) };
+}
+
 function endRun() {
+  g.overLine = pickOverLine();
   Checkpoint.markFallen(g.runId);   // ab jetzt zählt die Tod-Ladung des Runensteins
   Stats.runEnded(g.gaveUp ? 'surrender' : 'death');   // vor recordRun: Bosskampf zählt als Niederlage
   masteryCredit();

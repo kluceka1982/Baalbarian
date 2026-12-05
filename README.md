@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.0**
+Aktuelle Version: **v0.9.1**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -720,6 +720,16 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
+### v0.9.1 – Endless Descent: Stimmen der Nacht
+
+Mehr Stimme für die Nacht: neue Sprüche, Todeszeilen und Händlergrüße in beiden Sprachen, dazu ein Feinschliff an 22 vorhandenen Zeilen.
+- **Sprüche je Stufe:** je Reich drei Wellen-Sprüche für die Aschenacht und drei für Baals Traum (`lines.<reich>.ash` / `.dream`; die Ruinen haben je vier, zusammen 80 je Sprache). Gewählt wird über `runTier().look` wie beim Reichsbanner, also gleich in Hart, Albtraum und den Kreisen des Endlosen Abstiegs; der Aschentraum zieht aus beiden Listen (`waveLines`, `js/waves.js`).
+- **Mehr Platz für Sprüche:** Ab der ersten Stufe (und im Abstieg ab Kreis II) entfallen die Lernhinweise der Ruinen, in den übrigen Reichen bleibt nur der erste; die Abschnittswellen 2 und 3 zeigen dann Sprüche. Die Boss-Ankündigung bleibt.
+- **Reihum statt immer gleich:** Sprüche wechseln sich ab (`rotaNext`), statt über `n % length` fast immer dieselbe Zeile zu zeigen – auch auf Normal. Kein Zufall: Der Startpunkt wandert mit der Zahl der Läufe.
+- **Zeile im Todesbild:** unter „DU BIST GEFALLEN“ ein Satz zum Reich des Todes (`over.lines.<reich>`, im Abstieg ab Kreis II auch `over.lines.abyss`) oder ein Tipp (`over.tips`, im Abstieg auch `over.tips.endless`). In den ersten Läufen überwiegen Tipps; wer aufgibt, bekommt nur Tipps.
+- **Händler:** Grüße je Reich (`shop.greet.<reich>`), je Stufe (`.ash`, `.dream`) und am Kreistor (`.gate`), doppelt gewichtet gegenüber dem allgemeinen Vorrat (`merchantGreets`, `js/shop.js`).
+- **Feinschliff:** Das Leitwort „Hunger“ bleibt nur bei Vharog; neue Untertitel für Schwarze Stollen, Krähenfriedhof und Höllengemäuer, einzelne Sprüche und englische Zeilen sinngemäß neu gefasst.
+
 ### v0.9.0 – Endless Descent: Der Endlose Abstieg
 
 Der zweite Wellenmodus ohne Ende: Nach Baal geht es hinab in einen tieferen Kreis, und alles beginnt von vorn, nur härter (siehe [Endloser Abstieg](#endloser-abstieg)). Neues Update „ENDLESS DESCENT“ mit eigener Banderole und Gruppe in der Chronik.
@@ -1406,7 +1416,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.0**
+Current version: **v0.9.1**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2119,6 +2129,16 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.1 – Endless Descent: Voices of the Night
+
+More voice for the night: new wave lines, death lines and merchant greetings in both languages, plus a polish pass over 22 existing lines.
+- **Lines per tier:** three wave lines per realm for the Night of Ash and three for Baal's Dream (`lines.<realm>.ash` / `.dream`; the ruins have four each, 80 per language in all). They are chosen through `runTier().look`, just like the realm banner, so Hard, Nightmare and the circles of the Endless Descent all share one rule; the Ashen Dream draws from both lists (`waveLines`, `js/waves.js`).
+- **More room for lines:** from the first tier on (and from circle II of the descent) the tutorial hints of the ruins are dropped and every other realm keeps only its first; section waves 2 and 3 show lines instead. The boss announcement stays.
+- **Taking turns:** lines now rotate (`rotaNext`) instead of showing almost always the same one through `n % length` – on Normal too. No randomness: the starting point moves with the number of runs.
+- **A line on the death screen:** beneath “YOU HAVE FALLEN”, a sentence about the realm you died in (`over.lines.<realm>`, from circle II of the descent also `over.lines.abyss`) or a tip (`over.tips`, in the descent also `over.tips.endless`). Tips dominate in your first runs; those who yield get tips only.
+- **Merchant:** greetings per realm (`shop.greet.<realm>`), per tier (`.ash`, `.dream`) and at the circle gate (`.gate`), weighted double against the general pool (`merchantGreets`, `js/shop.js`).
+- **Polish:** the motif of hunger now belongs to Vharog alone; new subtitles for the Black Deeps, the Crowgraves and the Infernal Keep, and several lines rewritten for sense rather than word for word.
 
 #### v0.9.0 – Endless Descent: The Endless Descent
 

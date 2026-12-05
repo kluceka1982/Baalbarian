@@ -322,14 +322,33 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   return queue;
 }
 
+// Reihum statt gewürfelt: kein Zufall (der Lauf bleibt reproduzierbar), aber nie zweimal dieselbe Zeile hintereinander.
+// Der Startpunkt wandert mit der Zahl der Läufe aus dem Buch der Gefallenen; je Vorrat (pool) ein eigener Zähler.
+// Auch für die Zeile im Todesbild (pickOverLine in js/game.js).
+const ROTA = { base: null, at: {} };
+function rotaNext(pool, n) {
+  if (ROTA.base === null) ROTA.base = Stats.data.c.runs | 0;
+  const i = ROTA.at[pool] = pool in ROTA.at ? ROTA.at[pool] + 1 : ROTA.base;
+  return n > 0 ? i % n : 0;
+}
+
+// Sprüche eines Reichs je Gesicht der Stufe (look, js/config.js): Aschenacht, Baals Traum, im Aschentraum beide
+function waveLines(id) {
+  const look = runTier().look;
+  if (!look) return tr('lines.' + id);
+  const ash = look === 1 || look === 3 ? tr('lines.' + id + '.ash') : [];
+  return look >= 2 ? ash.concat(tr('lines.' + id + '.dream')) : ash;
+}
+
 function waveHint(n) {
   const b = biomeFor(n), k = n - realmFrom(b);
-  // Endloser Abstieg ab Kreis II: keine Lernhinweise mehr in den Ruinen, nur die Sprüche der Reiche
-  const deep = isEndless() && g.circle > 1;
-  if (n === 9 && !deep) return tr('hint.9');
+  // Wer eine Stufe erreicht hat (Hart, Albtraum, im Abstieg ab Kreis II), kennt die Lernhinweise: in den Ruinen entfallen sie,
+  // in den übrigen Reichen bleibt nur der erste – die Abschnittswellen 2 und 3 gehören dann den Sprüchen der Stufe
+  const look = runTier().look, known = look >= 1;
+  if (n === 9 && !known) return tr('hint.9');
   if (n % 5 === 0) return tr('hint.boss.' + b.id);    // der Boss kündigt sich an
-  if (b.id === 'ruins' && k <= 3 && !deep) return tr('hint.' + n);
-  if (b.id !== 'ruins' && k <= 2) return tr('hint.' + b.id + '.' + (k + 1));
-  const lines = tr('lines.' + b.id);
-  return lines[n % lines.length];
+  if (b.id === 'ruins' && k <= 3 && !known) return tr('hint.' + n);
+  if (b.id !== 'ruins' && k <= (known ? 0 : 2)) return tr('hint.' + b.id + '.' + (k + 1));
+  const lines = waveLines(b.id);
+  return lines[rotaNext('lines.' + b.id + '.' + look, lines.length)];
 }
