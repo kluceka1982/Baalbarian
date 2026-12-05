@@ -3222,6 +3222,19 @@ const Render = (() => {
     }
   }
 
+  // Bark des Barbaren (bark() in js/game.js): ein Satz in Anführungszeichen, der über der Figur mitwandert
+  function drawBark(c, g) {
+    const b = g.bark, p = g.player;
+    if (!b || b.t <= 0 || !p) return;
+    const str = tr('bark.quote', { s: tr(b.key)[b.i] }), cam = g.cam ? g.cam.x : 0;
+    const hw = measure(c, str, 1) / 2 + 10;
+    const k = Math.min(b.t / BARK.fade, (BARK.dur - b.t) / BARK.fade, 1);
+    c.save();
+    c.globalAlpha = stepA(k);
+    text(c, str, clamp(p.x, cam + hw, cam + VIEW_W - hw), p.y - 124 - 6 * Math.min(1, b.t / BARK.fade), { scale: 1, color: '#f0e4d0', glow: INK });
+    c.restore();
+  }
+
   // gestrichelte Ziellinie des Bogenschützen (Weltpixel)
   function drawAimLines(c, g) {
     for (const e of g.enemies) {
@@ -7499,6 +7512,7 @@ const Render = (() => {
       }
     }
     drawTexts(screen, g);
+    drawBark(screen, g);
     if (Dev.hitbox && !titleBackdrop(g) && g.state !== 'STORY' && g.state !== 'ENDING') drawHitboxes(screen, g);
     screen.restore();
 

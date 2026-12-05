@@ -966,6 +966,7 @@ function cheatDeath(g) {
   fxText(g, p.x, p.y - 136, tr(label), '#ffd34a', 22, 1.8);
   fxBurst(g, p.x, p.y - 40, { n: 40, jx: 20, jy: 40, colors, angle: -Math.PI / 2, spread: 2.4, speed: [60, 260], life: [0.5, 1.1], size: [1.5, 3], grav: -60, add: true, ground: false });
   Sfx.boon();
+  bark('revive');
   return true;
 }
 

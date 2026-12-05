@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.2**
+Aktuelle Version: **v0.9.3**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -720,6 +720,15 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
 
+### v0.9.3 – Endless Descent: Die Vier erheben die Stimme
+
+Barks: Der gespielte Barbar sagt zu wenigen, gewichtigen Anlässen einen kurzen Satz, der über der Figur mitwandert.
+- **Vier Anlässe:** der Herr eines Reichs fällt (`boss`), ein Reich wird zum ersten Mal mit diesem Barbaren betreten (`realm`), dem Tod entronnen durch Unbeugsam oder Phönixfeder (`revive`), ein Kreistor des Endlosen Abstiegs durchschritten (`circle`).
+- **Vier Stimmen:** Korvan wortkarg, Grakhul höhnisch, Vesh’kar gelehrt, Rhazka tierhaft. Je Anlass drei Zeilen je Barbar, höchstens 40 Zeichen, reihum über `rotaNext` (`bark.<held>.<anlass>`, 52 Zeilen je Sprache).
+- **Heimat:** Im Reich seiner Sage hat jeder Barbar einen eigenen Satz (`bark.<held>.home`): Korvan in den Blutruinen, Grakhul auf dem Feld der Gefallenen, Vesh’kar im Totenmoor, Rhazka in den Schwarzen Stollen.
+- **Zurückhaltung:** Ein Bark wartet, bis kein Banner mehr steht und kein Herr in der Arena ist, und verfällt nach 12 Sekunden Warten; im Bosskampf selbst fällt keiner (`revive` entfällt dort). „Einmal je Reich und Barbar“ nutzt den Merker der Meisterschaft (`realmXp`), also kein neuer Speicherstand; in Testläufen fällt dieser Bark deshalb nicht.
+- **Technik:** `bark()` / `updateBark()` in `js/game.js`, `drawBark` in `js/render.js`; gemerkt wird `{ key, i }`, damit der Sprachwechsel stimmt.
+
 ### v0.9.2 – Endless Descent: Sagen der gefallenen Reiche
 
 Die Vorgeschichte zum Nachlesen: ein neunter Reiter **SAGEN** im Buch der Gefallenen, der sich beim Spielen füllt.
@@ -1425,7 +1434,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.2**
+Current version: **v0.9.3**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2138,6 +2147,15 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.3 – Endless Descent: The Four Find Their Voices
+
+Barks: on a few weighty occasions the barbarian you play speaks a short line that travels above the figure.
+- **Four occasions:** the lord of a realm falls (`boss`), a realm is entered for the first time with this barbarian (`realm`), death is cheated through Unbroken or a Phoenix Feather (`revive`), a circle gate of the Endless Descent is passed (`circle`).
+- **Four voices:** Korvan terse, Grakhul mocking, Vesh'kar learned, Rhazka feral. Three lines per occasion and barbarian, 40 characters at most, taking turns through `rotaNext` (`bark.<hero>.<occasion>`, 52 lines per language).
+- **Home:** in the realm of their saga each barbarian has a line of their own (`bark.<hero>.home`): Korvan in the Blood Ruins, Grakhul on the Field of the Fallen, Vesh'kar in the Deadmire, Rhazka in the Black Deeps.
+- **Restraint:** a bark waits until no banner is showing and no lord stands in the arena, and lapses after 12 seconds of waiting; none falls during a boss fight itself (`revive` is dropped there). “Once per realm and barbarian” uses the mastery marker (`realmXp`), so there is no new save data; in test runs this bark therefore never fires.
+- **Under the hood:** `bark()` / `updateBark()` in `js/game.js`, `drawBark` in `js/render.js`; the game stores `{ key, i }` so that switching language stays correct.
 
 #### v0.9.2 – Endless Descent: Sagas of the Fallen Realms
 

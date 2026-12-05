@@ -7,7 +7,15 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 ## `stimmen-der-nacht`
 
 **Status:** in Arbeit (noch nicht gemergt)
-**Spielversion:** v0.9.2 „Sagen der gefallenen Reiche“ (v0.9.1 „Stimmen der Nacht“; Paket (a) war reiner Text-Feinschliff ohne Erhöhung; Konzept `docs/stimmen-der-nacht.md`)
+**Spielversion:** v0.9.3 „Die Vier erheben die Stimme“ (v0.9.2 „Sagen der gefallenen Reiche“, v0.9.1 „Stimmen der Nacht“; Paket (a) war reiner Text-Feinschliff ohne Erhöhung; Konzept `docs/stimmen-der-nacht.md`)
+
+**Neu (Paket d, v0.9.3)**
+- Barks der Barbaren: ein Satz über der Figur zu vier Anlässen – Herr gefallen (`boss`), Reich zum ersten Mal mit diesem Barbaren (`realm`), dem Tod entronnen (`revive`), Kreistor durchschritten (`circle`)
+- `bark(kind)` / `updateBark(dt)` in `js/game.js` (`g.bark = { key, i, t, wait }`, `BARK`), Auslöser in `realmXp`, `bossCleared`, `circleCleared`, `passGate` und `cheatDeath` (`js/combat.js`); `drawBark` in `js/render.js`
+- Wartet auf Banner und Boss, nur im Zustand PLAYING, verfällt nach 12 s; im Bosskampf kein `revive`-Bark; ein neuer Bark ersetzt einen wartenden
+- Texte `bark.<held>.<anlass>`: je drei Zeilen, höchstens 40 Zeichen, reihum über `rotaNext`; dazu `bark.<held>.home` für das Heimatreich (`BARK_HOME`: Ruinen, Feld, Moor, Stollen) und `bark.quote` – 52 Zeilen je Sprache
+- Abweichungen vom Konzept: mitwandernder Text statt `fxText`; Heimat-Satz zusätzlich; „einmal je Reich und Barbar“ über den Meisterschafts-Merker (`realmXp`) statt eines eigenen, daher nicht in Testläufen
+- Chronik-Eintrag 0.9.3, README-Versionsverlauf in beiden Teilen
 
 **Neu (Paket c, v0.9.2)**
 - Neunter Reiter „SAGEN“ im Buch der Gefallenen (`STATS_TABS`, `table: 'lore'`), 15 Seiten: je Reich eine, dann „Die Vier“ und „Der Abgrund“ (`lorePages()`); Blättern wie im Bestiarium
@@ -34,9 +42,6 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 **Behoben**
 - Malakar: die weißen Kugeln wurden für Grakhul mit jedem Wechsel schneller (sein Rückschlag-Bonus floss ins nächste Zuspiel ein); jetzt kommen sie bei allen Barbaren gleich schnell zurück
-
-**Geplant (Konzept §10)**
-- (d) Barks der Barbaren (v0.9.3)
 
 ---
 
