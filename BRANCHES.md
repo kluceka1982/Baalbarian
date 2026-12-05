@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `blutadel-messung`
 
-**Status:** offen
+**Status:** gemergt am 05.12.2026 (v0.9.3)
 **Spielversion:** v0.9.3 (Paket 0 des Blutadel-Konzepts, technisch: keine Erhöhung, kein Chronik-Eintrag)
 
 **Neu – Blutmaß (Messung, noch ohne Wirkung)**
