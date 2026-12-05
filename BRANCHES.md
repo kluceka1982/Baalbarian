@@ -4,6 +4,23 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-champions`
+
+**Status:** offen
+**Spielversion:** v0.9.4 („BLOOD NOBILITY UPDATE“, Paket 1 des Blutadel-Konzepts)
+
+**Neu – Champions sichtbar und aktiv (alle Stufen)**
+- Gerüst in `js/affixes.js`: Fähigkeit `act` je Affix, `affixTick` (Abklingzeit, Reichweite, Ankündigung im Zustand `cast`, Kanalisierung `channel`), `affixPreHit` / `affixPostHit` in `hitEnemy`
+- Konter: Tritt oder Erdspalter brechen die Ankündigung (0,6 s Taumeln, Abklingzeit neu, Zähler `affixBreaks`); Hiebe lassen ihn dabei nicht taumeln
+- Affix-Token je Stufe 1 / 2 / 3 (`waves.affixTokens`), Normal mild (`affixCd` 1,5, `affixTele` 1,2)
+- Neun Fähigkeiten: Blutsog, Racheglut, Hechtsprung, nachwachsende Platten, Ruf der Brut, Glutwurf, Schattenschritt, Schlachtruf (+1 Angriffs-Token über `g.rallyT`), Dornenhülle
+- Passive Änderungen: Vampirisch heilt am Restschaden geblockter Hiebe, Beschwörer löst auch durch Blutung aus, Brennend glüht im Stand, Gebieter schützt im Ring (15 %) und hinterlässt „führungslos“, Stachelhaut auch beim Wirbel und mit 2 + 5 % Schaden, Plattenbruch lässt taumeln
+- Darstellung: Affix-Siegel statt Namenszeile, Bodenring, Verkündung beim Erscheinen, Glyphe mit Name und Balken, Blutband, Dornenhülle, Glutwurf-Ziel, gestrichelter Gebieter-Ring; Töne `Sfx.affixCast` / `Sfx.affixBreak`
+- Ruhmestat `interrupter` (Kampfkunst, Silber, 50 Unterbrechungen) – jetzt 81 Taten (Gold-Palette bleibt bei 35, Anpassung in Paket 9)
+- Version 0.9.4, neue Chronik-Gruppe „BLOOD NOBILITY“, README beide Teile
+
+---
+
 ## `blutadel-messung`
 
 **Status:** gemergt am 05.12.2026 (v0.9.3)

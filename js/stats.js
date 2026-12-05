@@ -35,6 +35,8 @@ const STATS_COUNTERS = [
   'kicksBack',
   // Endloser Abstieg, seit v0.9.0: Abstiege, Baals Stürze im Abstieg, angenommene Flüche, gezahlte Zehnte, Abgrundsegen
   'descents', 'endlessBaal', 'cursesBorne', 'tithes', 'abyssBoons',
+  // Blutadel, seit v0.9.4: Affix-Fähigkeiten von Champions mit Tritt oder Erdspalter unterbrochen
+  'affixBreaks',
 ];
 // Seiten im Bestiarium und bei den Bossen: die alten Reiche, dann die Zerbrochenen Reiche paarweise nach Update
 // ('dream' = Baals Traum mit dem Schattenbarbaren, nur im Bestiarium)

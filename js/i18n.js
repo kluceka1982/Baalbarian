@@ -30,7 +30,7 @@ const I18N = {
     'title.runestoneDeath': 'einmal nach dem Tod',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'ENDLESS DESCENT UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'BLOOD NOBILITY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': 'Pfeiltasten / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
     'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
 
@@ -46,6 +46,15 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, keine Versionen streichen.
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
+      ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
+        ['0.9.4', 'Champions erwachen', [
+          'Champions setzen ihre Affixe ein: Jede der neun Gaben hat jetzt eine eigene Fähigkeit – vom Blutsog bis zum Schattenschritt.',
+          'Jede Fähigkeit kündigt sich an: Siegel und Glyphe leuchten über dem Champion, dazu erklingt ein eigener Ton.',
+          'Ein Tritt oder der Erdspalter bricht die Ankündigung ab und lässt den Champion taumeln.',
+          'Siegel über dem Lebensbalken und ein Bodenring in Affixfarbe zeigen auf einen Blick, was ein Champion kann.',
+          'Neue Ruhmestat: Unterbrecher.',
+        ]],
+      ]],
       ['ENDLESS DESCENT', 'Der Thron bleibt leer: Wer Baal stürzt, steigt hinab in einen tieferen Kreis – und das Gemetzel beginnt von vorn, nur härter.', [
         ['0.9.3', 'Die Vier erheben die Stimme', [
           'Die Barbaren sprechen: ein kurzer Satz über der Figur, selten und nur, wenn es etwas zu sagen gibt.',
@@ -1180,6 +1189,11 @@ const I18N = {
     'fx.summon': 'HERBEI, MEINE BRUT!',
     'fx.armorBroken': 'PANZER GEBROCHEN',
     'fx.glances': 'PRALLT AB',
+    'fx.affixBroken': 'UNTERBROCHEN!',
+    'fx.drainSnap': 'DAS BAND REISST',
+    'fx.diveCaught': 'AUS DEM SPRUNG GEWORFEN',
+    'fx.leaderless': 'FÜHRUNGSLOS',
+    'fx.shellBroken': 'HÜLLE GEBROCHEN',
 
     // HUD
     'hud.state': '{name} {s} s',
@@ -1217,6 +1231,15 @@ const I18N = {
     'affix.shrouded': 'SCHATTENHAFT',
     'affix.commanding': 'GEBIETER',
     'affix.thorned': 'STACHELHAUT',
+    'affix.vampiric.act': 'BLUTSOG',
+    'affix.vengeful.act': 'RACHEGLUT',
+    'affix.swift.act': 'HECHTSPRUNG',
+    'affix.ironclad.act': 'PLATTEN WACHSEN',
+    'affix.summoner.act': 'RUF DER BRUT',
+    'affix.blazing.act': 'GLUTWURF',
+    'affix.shrouded.act': 'SCHATTENSCHRITT',
+    'affix.commanding.act': 'SCHLACHTRUF',
+    'affix.thorned.act': 'DORNENHÜLLE',
     'hud.shadow': 'SCHATTEN',
     'hud.bounty': 'KOPFGELD',
     'hud.wraith': 'GOLDGEIST',
@@ -2181,6 +2204,8 @@ const I18N = {
     'deed.quake.desc': 'Triff mit einem einzigen Erdspalter {quake} Gegner.',
     'deed.footwork.name': 'Fußarbeit',
     'deed.footwork.desc': 'Tritt {goal} Geschosse zu ihrem Absender zurück (über alle Läufe).',
+    'deed.interrupter.name': 'Unterbrecher',
+    'deed.interrupter.desc': 'Brich {goal} angekündigte Champion-Fähigkeiten mit Tritt oder Erdspalter ab (über alle Läufe).',
     'deed.shieldBreaker.name': 'Schildbrecher',
     'deed.shieldBreaker.desc': 'Zertritt {goal} Deckungen (über alle Läufe).',
     'deed.flawless5.name': 'Makellos',
@@ -3211,7 +3236,7 @@ const I18N = {
     'title.runestoneDeath': 'one return after death',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'ENDLESS DESCENT UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'BLOOD NOBILITY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': 'arrow keys / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
     'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
 
@@ -3223,6 +3248,15 @@ const I18N = {
     'changelog.back': 'ESC – Back to main menu',
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
+      ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
+        ['0.9.4', 'Champions Awaken', [
+          'Champions wield their affixes: each of the nine gifts now grants an ability of its own – from the blood siphon to the shadowstep.',
+          'Every ability is called forth first: sigil and glyph flare above the champion, and a tone of its own rings out.',
+          'A kick or a ground smash breaks the call and leaves the champion reeling.',
+          'Sigils above the health bar and a ground ring in the affix colour show at a glance what a champion can do.',
+          'New deed: Interrupter.',
+        ]],
+      ]],
       ['ENDLESS DESCENT', 'The throne stands empty: cast Baal down and you descend into a deeper circle – and the slaughter begins anew, only harsher.', [
         ['0.9.3', 'The Four Find Their Voices', [
           'The barbarians speak: a short line above the figure, rarely, and only when there is something to say.',
@@ -4342,6 +4376,11 @@ const I18N = {
     'fx.summon': 'TO ME, MY BROOD!',
     'fx.armorBroken': 'ARMOR SHATTERED',
     'fx.glances': 'GLANCES OFF',
+    'fx.affixBroken': 'INTERRUPTED!',
+    'fx.drainSnap': 'THE BOND TEARS',
+    'fx.diveCaught': 'POUNCE THWARTED',
+    'fx.leaderless': 'LEADERLESS',
+    'fx.shellBroken': 'MANTLE SHATTERED',
 
     'hud.state': '{name} {s}s',
     'hud.state.blight': 'BLIGHT',
@@ -4377,6 +4416,15 @@ const I18N = {
     'affix.shrouded': 'SHROUDED',
     'affix.commanding': 'COMMANDING',
     'affix.thorned': 'THORNED',
+    'affix.vampiric.act': 'BLOOD SIPHON',
+    'affix.vengeful.act': 'VENGEFIRE',
+    'affix.swift.act': 'POUNCE',
+    'affix.ironclad.act': 'PLATES REFORM',
+    'affix.summoner.act': 'CALL OF THE BROOD',
+    'affix.blazing.act': 'EMBER HURL',
+    'affix.shrouded.act': 'SHADOWSTEP',
+    'affix.commanding.act': 'RALLYING CRY',
+    'affix.thorned.act': 'THORN MANTLE',
     'hud.shadow': 'SHADOW',
     'hud.bounty': 'BOUNTY',
     'hud.wraith': 'GOLD WRAITH',
@@ -5334,6 +5382,8 @@ const I18N = {
     'deed.quake.desc': 'Strike {quake} foes with a single Earthsplitter.',
     'deed.footwork.name': 'Footwork',
     'deed.footwork.desc': 'Kick {goal} projectiles back at their senders (across all runs).',
+    'deed.interrupter.name': 'Interrupter',
+    'deed.interrupter.desc': 'Break {goal} champion abilities with a kick or ground smash as they are called (across all runs).',
     'deed.shieldBreaker.name': 'Shieldbreaker',
     'deed.shieldBreaker.desc': 'Kick apart {goal} guards (across all runs).',
     'deed.flawless5.name': 'Flawless',

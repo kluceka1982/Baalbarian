@@ -1288,6 +1288,18 @@ const Sfx = (() => {
       noise({ ft: 'highpass', f: 3000, f2: 1800, dur: 0.07, vol: 0.12 });
       tone({ type: 'square', f: 1300, f2: 900, dur: 0.05, vol: 0.03 });
     },
+    // Champion-Affix kündigt seine Fähigkeit an: anschwellender Ton in der Lage des Affixes, darüber ein heller Glockenschlag
+    affixCast(id) {
+      const f = { vampiric: 196, vengeful: 262, swift: 523, ironclad: 131, summoner: 175, blazing: 294, shrouded: 110, commanding: 147, thorned: 440 }[id] || 220;
+      tone({ type: 'sawtooth', f, f2: f * 1.5, dur: 0.32, vol: 0.05, lp: 1600, a: 0.08 });
+      tone({ type: 'triangle', f: f * 2, f2: f * 3, dur: 0.28, vol: 0.05, a: 0.06, delay: 0.05 });
+      tone({ type: 'triangle', f: f * 4, dur: 0.4, vol: 0.03, a: 0.003, delay: 0.12 });
+    },
+    // Ankündigung gebrochen (Tritt, Erdspalter): kurzes Bersten, absinkend
+    affixBreak() {
+      noise({ ft: 'bandpass', f: 2400, f2: 700, q: 1.2, dur: 0.22, vol: 0.2 });
+      tone({ type: 'square', f: 660, f2: 180, dur: 0.2, vol: 0.05, lp: 1800 });
+    },
     // Arena-Objekte (js/arena.js): Säule ächzt und kracht, Fass rollt, Treibsand schmatzt
     propCreak() {
       noise({ ft: 'lowpass', f: 700, f2: 220, dur: 0.3, vol: 0.2 });

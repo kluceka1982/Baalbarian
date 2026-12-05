@@ -1340,6 +1340,7 @@ const Render = (() => {
     menuStats: ['.kkkkkkkkkkk..', 'kbbbbbbbbbbbk.', 'knbbbbbbbbbbek', 'knbbbeeeebbbek', 'knbbeeeeeebbek', 'knbbekkekkbbek', 'knbbeeeeeebbek', 'knbbbeeekebbek', 'knbbbbeeebbbek', 'knbbbekekebbek', 'knbbbbbbbbbbek', 'knbbbbbbbbbbek', 'knnnnnnnnnneek', '.kkkkkkkkkkkk.'],
     menuOptions: ['......kkk......', '..kk.ksssk.kk..', '.ksskkssskkSSk.', '.ksssssssssSSk.', '..ksssssssSSk..', '.kkssssssSSSkk.', 'ksssss...SSSSSk', 'ksssss...SSSSSk', 'ksssss...SSSSSk', '.kksssSSSSSSkk.', '..kssSSSSSSSk..', '.kssSSSSSSSSSk.', '.ksskkSSSkkSSk.', '..kk.kSSSk.kk..', '......kkk......'],
     // Ruhmestaten (js/deeds.js)
+    dBreak: ['...kkk...', '...kyk..r', '...kyk.r.', '...kyrr..', '..rryk...', '.r.kyk...', 'r..kkk...', '...kyk...', '...kkk...'],   // Unterbrecher: das „!“ gebrochen
     dBlood: ['....k....', '...krk...', '..krRrk..', '..krrrk..', '.krRrrmk.', '.krrrrmk.', '..krrmk..', 'r..kkk..r', '.r.....r.'],
     dCrowns: ['.y..y..y.', '.yyyyyyy.', '.ooooooo.', 'y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yYyyryyYy', 'ooooooooo'],
     dSkull: ['..kkkkk..', '.keeeeek.', 'keeeeeeEk', 'kekkekkEk', 'kekkekkEk', 'keeeEeeEk', '.keeeeEk.', '..kekek..', '..kkkkk..'],
@@ -1922,6 +1923,7 @@ const Render = (() => {
     if (e.state === 'bones') { drawBonePile(c, e, t); return; }
     // Leerenpirscher blinzelt: fort – nur das violette Flackern am Zielort
     if (e.state === 'blink') { drawBlink(c, e, t); return; }
+    if (e.affixes && e.state !== 'spawn') drawAffixGround(c, e, t);   // Bodenring, Gebieter-Ring, Glutwurf-Ziel (unter dem Schatten)
     shadow(c, e.x, e.w * 0.6, GROUND_Y - e.y);
     const red = (e.unblockable && (e.state === 'windup' || e.state === 'attack' || e.state === 'charge')) || e.state === 'laststand';
     if (e.rageT > 0 && !red) {     // Kriegsschrei: rötlicher Schein
@@ -2020,7 +2022,78 @@ const Render = (() => {
       box(c, Math.min(x0, x1), y - 13, Math.abs(x1 - x0), 1, `rgba(255,150,110,${al * 0.6})`);
       c.restore();
     }
+    if (e.thornShell > 0) {      // Dornenhülle (Stachelhaut): grüner Schein, ein Kranz aus Dornen steht nach außen ab
+      const k = clamp(e.thornShell / 0.25, 0, 1);   // die letzte Viertelsekunde blinkt sie aus
+      if (k > 0.99 || Math.floor(t * 16) % 2) {
+        glow(c, L.affixGlow.thorned, e.x, e.y - e.h / 2, e.w * 3.2, e.h * 2, 1);
+        const rx = e.w * 0.5 + 12, ry = e.h * 0.5 + 6, cy = e.y - e.h / 2;
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2 + t * 0.8, ca = Math.cos(a), sa = Math.sin(a);
+          for (let j = 0; j < 3; j++) {          // Dorn: drei Glieder, nach außen spitzer
+            const sx = snap(e.x + ca * (rx + j * 5)), sy = snap(cy + sa * (ry + j * 5)), sz = 6 - j * 2;
+            box(c, sx - sz / 2 - 1, sy - sz / 2 - 1, sz + 2, sz + 2, INK);
+          }
+          for (let j = 0; j < 3; j++) {
+            const sx = snap(e.x + ca * (rx + j * 5)), sy = snap(cy + sa * (ry + j * 5)), sz = 6 - j * 2;
+            box(c, sx - sz / 2, sy - sz / 2, sz, sz, j === 2 ? '#e8ffb0' : '#9ad84a');
+          }
+        }
+      }
+    }
     drawEnemyFx(c, e);
+  }
+
+  /* Champion-Affixe am Boden (js/affixes.js): Ring in Affixfarbe um die Füße – bei mehreren wechseln die Farben –,
+     der Ring des Gebieters (sein Radius ist genau der Wirkbereich), der Glutfleck des Brennenden im Stand
+     und das Ziel des Glutwurfs (dieselbe Breite wie der Fleck, der dort brennen wird) */
+  function drawAffixGround(c, e, t) {
+    const a = e.spawnAlpha * veilAlpha(e);
+    if (a <= 0.05) return;
+    const n = e.affixes.length, col = AFFIXES[e.affixes[Math.floor(t / 1.2 + e.animT) % n]].col;
+    const rx = Math.round(e.w * 0.7 + 8), ry = Math.max(5, Math.round(rx * 0.22)), X = snap(e.x), Y = snap(GROUND_Y);
+    c.save();
+    c.globalAlpha = stepA(a * (0.75 + 0.25 * Math.sin(t * 4)));
+    c.beginPath(); c.ellipse(X, Y, rx, ry, 0, 0, Math.PI * 2);
+    c.strokeStyle = INK; c.lineWidth = 4; c.stroke();
+    c.strokeStyle = col; c.lineWidth = 2; c.stroke();
+    if (e.affixes.includes('commanding')) {    // Gebieter: der Ring, in dem seine Verbündeten rasen und geschützt sind
+      const R = AFFIX.commanding.r;
+      c.globalAlpha = stepA(a * 0.4);
+      c.setLineDash([8, 8]); c.lineDashOffset = -t * 20;
+      c.beginPath(); c.ellipse(X, Y, R, 12, 0, 0, Math.PI * 2);
+      c.strokeStyle = AFFIXES.commanding.col; c.lineWidth = 2; c.stroke();
+      c.setLineDash([]);
+    }
+    c.restore();
+    if (e.emberIdle > AFFIX.blazing.idle * 0.5 && e.affixes.includes('blazing')) {   // Brennend im Stand: der Fleck glüht auf
+      const q = clamp(e.emberIdle / AFFIX.blazing.idle, 0, 1);
+      glow(c, L.fireGlow, e.x, GROUND_Y - 6, AFFIX.blazing.w * 2 * q, 24, 0.3 + 0.4 * q);
+    }
+    if (e.state === 'cast' && e.cast && e.cast.tx !== undefined) {   // Glutwurf: hier wird es brennen
+      const q = clamp(1 - e.cast.t / e.cast.dur, 0, 1), hot = !!(Math.floor(t * 12) % 2);
+      outlineRing(c, e.cast.tx, GROUND_Y, AFFIX.blazing.w / 2, '#ff8a2a', q, hot);
+      glow(c, L.fireGlow, e.cast.tx, GROUND_Y - 10, 50, 40, 0.3 + 0.5 * q);
+    }
+  }
+
+  // Siegel eines Affixes (5 × 5 Zellen aus AFFIXES[id].sig) mit dunklem Rand; cell = Kantenlänge einer Zelle
+  function drawSigil(c, id, x, y, cell, col) {
+    const sig = AFFIXES[id].sig, w = cell * 5;
+    box(c, x - 2, y - 2, w + 4, w + 4, INK);
+    for (let r = 0; r < 5; r++) for (let k = 0; k < 5; k++) if (sig[r][k] === 'x') box(c, x + k * cell, y + r * cell, cell, cell, col);
+  }
+
+  // Blutsog (Vampirisch): ein wogendes Blutband vom Champion zum Barbaren
+  function drawDrainBand(c, e, p, t) {
+    const x0 = e.x, y0 = e.y - e.h * 0.6, x1 = p.x, y1 = p.y - 50, n = Math.max(6, Math.round(Math.abs(x1 - x0) / 5));
+    const k = clamp(e.chan.t / AFFIX.vampiric.drain.dur, 0, 1);
+    for (let i = 0; i <= n; i++) {
+      const q = i / n, wob = Math.sin(q * 9 - t * 16) * 6 * Math.sin(q * Math.PI);
+      const x = snap(x0 + (x1 - x0) * q), y = snap(y0 + (y1 - y0) * q + wob);
+      box(c, x - 3, y - 3, 6, 6, '#3a0610');
+      box(c, x - 2, y - 2, 4, 4, (i + Math.floor(t * 20)) % 4 ? '#e8283c' : '#ff9aa8');
+    }
+    glow(c, L.affixGlow.vampiric, x1, y1, 60 + 30 * k, 60 + 30 * k, 0.6);
   }
 
   /* Schattenbarbar (Baals Traum, js/shadow.js): die Bilder des gewählten Barbaren, schwarz getönt, mit rot glühenden
@@ -2121,6 +2194,17 @@ const Render = (() => {
     const tk = terrorK(g), dx = Math.abs(e.x - g.player.x);
     const hidden = (hasEvent(g, 'fog') && dx > FOG_SIGHT) || (tk > 0.5 && dx > FOG_SIGHT * terrorScale(tk))
       || (stormOn(g) && dx > STORM_SIGHT) || (g.player.blindT > 0.2 && dx > GLARE_SIGHT);
+    // Affix-Fähigkeit: Blutband, Glyphe der Ankündigung samt Namen und Fortschritt (auch im Nebel zu sehen)
+    if (e.state === 'channel' && e.chan && e.chan.id === 'vampiric' && !g.player.dead) drawDrainBand(c, e, g.player, t);
+    const castId = e.state === 'cast' && e.cast ? e.cast.id : e.stepT > 0 ? e.stepId : null;
+    if (castId) {
+      const col = AFFIXES[castId].col, cell = 3, gy = snap(e.y - e.h - 62 - (e.T.role === 'heavy' ? 20 : 0));
+      const q = e.state === 'cast' ? clamp(1 - e.cast.t / e.cast.dur, 0, 1) : 1;
+      glow(c, L.affixGlow[castId], e.x, gy + 8, 70, 70, 0.7 + 0.3 * Math.sin(t * 20));
+      drawSigil(c, castId, snap(e.x - 7), gy, cell, Math.floor(t * 12) % 2 && q < 0.85 ? '#ffffff' : col);
+      text(c, tr('affix.' + castId + '.act'), e.x, gy - 10, { scale: 1, color: col, glow: INK });
+      if (e.state === 'cast') { box(c, snap(e.x - 14), gy + 20, 28, 4, INK); box(c, snap(e.x - 13), gy + 21, snap(26 * q), 2, col); }
+    }
     if (e.state === 'windup') {
       const q = windupK(e);
       const y = e.y - e.h - (e.T.role === 'heavy' ? 72 : 20);
@@ -2166,10 +2250,12 @@ const Render = (() => {
       box(c, x, y, fw, 4, e.elite ? '#ff7a2a' : '#c8302a');
       box(c, x, y, fw, 2, e.elite ? '#ffb060' : '#ff6a50');
       if (e.elite && e.affixes) {
-        // „CHAMPION · VAMPIRISCH · FLINK“ – in der Farbe des gerade leuchtenden Affixes
-        const i = e.affixes.length > 1 && Math.sin(t * 1.4 + e.animT) < 0 ? 1 : 0;
-        const label = [tr('hud.champion')].concat(e.affixes.map((id) => tr('affix.' + id))).join(' · ');
-        text(c, label, e.x, y - 6, { scale: 1, color: AFFIXES[e.affixes[i]].col });
+        // Affix-Siegel über dem Balken; das Siegel der Fähigkeit, die sich gerade ankündigt, blinkt hell
+        const n = e.affixes.length, sw = 10, gap = 4, x0 = snap(e.x - (n * sw + (n - 1) * gap) / 2);
+        e.affixes.forEach((id, i) => {
+          const lit = (e.cast && e.cast.id === id) || (e.chan && e.chan.id === id);
+          drawSigil(c, id, x0 + i * (sw + gap), y - 15, 2, lit && Math.floor(t * 12) % 2 ? '#ffffff' : AFFIXES[id].col);
+        });
       } else if (e.elite) text(c, tr('hud.champion'), e.x, y - 6, { scale: 1, color: '#ffb35a' });
       else if (e.duelist) text(c, tr('hud.shadow'), e.x, y - 6, { scale: 1, color: '#ff6a6a' });
     }
