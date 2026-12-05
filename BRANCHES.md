@@ -4,6 +4,22 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `stimmen-der-nacht`
+
+**Status:** in Arbeit (noch nicht gemergt)
+**Spielversion:** v0.9.0 (Paket (a) ist reiner Text-Feinschliff, keine Erhöhung; Konzept `docs/stimmen-der-nacht.md`)
+
+**Geändert**
+- Feinschliff an 22 Flavor-Zeilen in `js/i18n.js` (15 deutsch, 21 englisch), keine neuen Schlüssel, keine Mechanik
+- Leitwort „Hunger“ bleibt nur bei Vharog; Finsterwald, Blutgötze, Moor-Ankündigung, Rattenkönig, Friedhof und Feld bekommen eigene Bilder
+- Neue Untertitel für Schwarze Stollen, Krähenfriedhof und Höllengemäuer; neue Sprüche in Ruinen (2), Frostpass (1) und Hölle (2); Runenstein-Hinweis
+- Nur Englisch neu gefasst: je ein Spruch Wrackküste und Drachenhort, ein Kreisbanner, Untertitel und Siegzeile des Gruftkönigs, je eine Zeile im Storybild „Baals Traum“ und im Thron-Epilog
+
+**Geplant (Konzept §10)**
+- (b) Sprüche je Stufe, Zeile im Todesbild, Händler-Sprüche · (c) Reiter „SAGEN“ im Buch der Gefallenen · (d) Barks der Barbaren
+
+---
+
 ## `endlos-abstieg`
 
 **Status:** gemergt am 05.12.2026 (v0.9.0)
