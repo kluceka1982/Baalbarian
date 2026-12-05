@@ -4,6 +4,21 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-schwergewichte`
+
+**Status:** gemergt am 05.12.2026 (v0.9.6)
+**Spielversion:** v0.9.6 („BLOOD NOBILITY UPDATE“, Paket 3 des Blutadel-Konzepts)
+
+**Neu – Schwergewichte (ab Hart)**
+- Neue Stufenfelder in `NG_PLUS`: `heavyHp` / `heavyDmg` (1 / 1 · 1,35 / 1,1 · 1,6 / 1,15, mal `champHp` / `champDmg`), `poise` { hits, armorT } (2 / 1,4 · 2 / 1,8 · 1 / 2,0), `wrath` (0 · 0,35 · 0,4), `stunCut` (1 · 0,75 · 0,6)
+- Zorn (`heavyWrath`, `WRATH`): unter dem Lebensanteil roter Dampf, Brüllen, rötlicher Schein, Tempo ×1,2, Ausholen ×0,85; Hiebe lassen ihn nicht mehr taumeln, Tritt und Erdspalter schon (`Enemy.armored`)
+- Erdspalter-Betäubung über `smashStunMul` (Champions × 0,6, Schwergewichte × `stunCut`)
+- Abstieg ab Kreis IV: `heavyHp` 1,6 + 0,05 je Kreis
+- Ruhmestat `wrathBreaker` (Kampfkunst, Bronze, veil 1, 50 Kills im Zorn, Zähler `wrathKills`, Symbol `dWrath`) – jetzt 82 Taten (Gold-Palette bleibt bei 35, Anpassung in Paket 9)
+- Version 0.9.6, Chronik, README beide Teile
+
+---
+
 ## `blutadel-mehr-champions`
 
 **Status:** gemergt am 05.12.2026 (v0.9.5)

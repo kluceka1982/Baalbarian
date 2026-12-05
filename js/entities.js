@@ -711,6 +711,29 @@ class Player {
 }
 
 /* ---------- Gegner ---------- */
+// Zorn der Schwergewichte (ab Hart, NG_PLUS.wrath, WRATH): schneller, kürzeres Ausholen, Hiebe lassen ihn nicht mehr taumeln
+function heavyWrath(e, g) {
+  e.wrath = true;
+  e.speed *= WRATH.speed;
+  e.windupMul *= WRATH.windup;
+  e.steamT = 0;
+  fxText(g, e.x, e.y - e.h - 30, tr('fx.wrath'), '#ff4a3a', 18, 1.2);
+  fxBurst(g, e.x, e.y - e.h * 0.7, {
+    n: 22, jx: e.w / 3, jy: e.h / 5, colors: ['#ff4a3a', '#c02a1a', '#6a1a1a', '#8a6a6a'],
+    angle: -Math.PI / 2, spread: 1.4, speed: [40, 140], life: [0.5, 1.0], size: [2, 4], grav: -90, drag: 1.4, ground: false,
+  });
+  Sfx.roar();
+}
+// … solange er anhält: roter Dampf steigt von den Schultern auf
+function heavySteam(e, g, dt) {
+  if ((e.steamT -= dt) > 0 || e.state === 'submerged') return;
+  e.steamT = WRATH.steam;
+  fxBurst(g, e.x, e.y - e.h * 0.85, {
+    n: 3, jx: e.w / 3, jy: 6, colors: ['#ff5a3a', '#d8382a', '#ff8a5a'],
+    angle: -Math.PI / 2, spread: 0.7, speed: [25, 70], life: [0.5, 1.0], size: [2, 4], grav: -70, drag: 1.5, ground: false, add: true,
+  });
+}
+
 class Enemy {
   // D = Kennwerte der Welle (g.diff, ggf. vom Wellen-Ereignis verändert),
   // entry = Eintrag aus buildWave: { elite, hpMul, bounty }
@@ -719,12 +742,14 @@ class Enemy {
     const elite = !!entry.elite;
     this.type = type; this.T = T; this.elite = elite;
     this.x = x; this.y = GROUND_Y; this.vx = 0; this.vy = 0; this.kbVx = 0;
-    this.maxHp = Math.round(T.hp * D.hp * (elite ? runTier().champHp : 1) * (entry.hpMul || 1));   // Champions je Stufe (NG_PLUS)
+    const RT = runTier(), heavy = T.role === 'heavy';
+    // Champions und Schwergewichte je Stufe (NG_PLUS: champHp/champDmg, heavyHp/heavyDmg – beide multiplizieren sich)
+    this.maxHp = Math.round(T.hp * D.hp * (elite ? RT.champHp : 1) * (heavy ? RT.heavyHp : 1) * (entry.hpMul || 1));
     this.bounty = !!entry.bounty;      // Kopfgeld-Ziel: flieht, greift nie an, entkommt nach BOUNTY.time
     this.bountyT = BOUNTY.time;
     this.leapT = 0;                    // Kopfgeld-Ziel springt über den Barbaren, wenn es in der Ecke sitzt
     this.hp = this.maxHp;
-    this.dmg = Math.round(T.dmg * D.dmg * (elite ? runTier().champDmg : 1));
+    this.dmg = Math.round(T.dmg * D.dmg * (elite ? RT.champDmg : 1) * (heavy ? RT.heavyDmg : 1));
     this.speed = T.speed * D.speed * rand(0.9, 1.1);
     this.scale = 1;   // Champions sind gleich groß gezeichnet (*-elite.png) – Fläche und Reichweite bleiben wie bei allen
     this.w = T.w * this.scale; this.h = T.h * this.scale;
@@ -751,6 +776,8 @@ class Enemy {
     this.poiseDecay = 0;     // verfällt, dann zählt die Folge neu
     this.poiseT = 0;         // abgeschüttelt: so lange gepanzert
     this.shrugged = false;   // gerade abgeschüttelt (liest hitEnemy in js/combat.js)
+    this.wrath = false;      // Zorn (ab Hart, NG_PLUS.wrath, heavyWrath): schneller, Hiebe lassen ihn nicht taumeln
+    this.steamT = 0;         // … Takt des roten Dampfs
     // Champion-Affixe (js/affixes.js)
     this.windupMul = 1;      // Faktor auf das Ausholen (Flink)
     // Vesh'kar (js/combat.js, js/traits.js)
@@ -817,6 +844,7 @@ class Enemy {
     if (this.poiseT > 0) return true;
     if (this.platedHit) { this.platedHit = false; return true; }   // Gepanzert (Affix): der Hieb prallt ab
     if (this.state === 'roar') return kind !== 'kick';
+    if (this.wrath && kind !== 'kick' && kind !== 'smash') return true;   // Zorn: nur Tritt und Erdspalter bringen ihn ins Wanken
     return this.T.armor && (this.state === 'windup' || this.state === 'attack');
   }
 
@@ -831,9 +859,10 @@ class Enemy {
     if (armored) return false;
     if (this.T.role === 'heavy' && kind !== 'hex') {
       // Standfestigkeit: eine lange Trefferfolge schüttelt das Schwergewicht ab
-      if (this.poiseN >= POISE.hits) {
+      const PO = runTier().poise || POISE;   // je Stufe (NG_PLUS.poise)
+      if (this.poiseN >= PO.hits) {
         this.poiseN = 0; this.poiseDecay = 0;
-        this.poiseT = POISE.armorT;
+        this.poiseT = PO.armorT;
         this.cooldown = 0;
         this.shrugged = true;
         return false;
@@ -862,6 +891,12 @@ class Enemy {
     if (this.wardT > 0) this.wardT -= dt;
     if (this.hex) { this.hex.pop = Math.max(0, this.hex.pop - dt); if ((this.hex.t -= dt) <= 0) this.hex = null; }
     if (this.bleed) { bleedTick(g, this, dt); if (this.dead) return; }
+    // Zorn der Schwergewichte (ab Hart): hier geprüft, damit jede Schadensquelle zählt (Blutung, Glut, Arena-Objekte)
+    if (this.wrath) heavySteam(this, g, dt);
+    else if (this.T.role === 'heavy' && !this.bounty && this.state !== 'spawn' && this.hp > 0) {
+      const W = runTier().wrath;
+      if (W > 0 && this.hp < this.maxHp * W) heavyWrath(this, g);
+    }
 
     const p = g.player;
     const dx = p.x - this.x, dist = Math.abs(dx), dir = dx >= 0 ? 1 : -1;

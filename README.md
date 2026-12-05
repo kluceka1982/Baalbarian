@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.5**
+Aktuelle Version: **v0.9.6**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -79,7 +79,7 @@ Narben gelten in jeder Stufe und lassen sich nicht ablegen; Gegner wachsen nicht
 
 ## Ruhmestaten
 
-81 Taten in zehn Gruppen – **Der Weg hinab**, **Kniffe der Herren**, **Kampfkunst**, **Omen & Horde**, **Gold, Händler & Askese**, **Barbaren & Meisterschaft**, **Asche & Traum**, **Zerbrochene Reiche & Arena**, **Der Abgrund** und **Geheimnisse** –, jede mit eigenem Pixel-Symbol und einem Rang: **Bronze**, **Silber** oder **Gold** (14 / 42 / 25). Der Lohn ist nur Zier – Beinamen und drei Paletten, keine Werte –, die Ruhmeshalle bleibt vergleichbar.
+82 Taten in zehn Gruppen – **Der Weg hinab**, **Kniffe der Herren**, **Kampfkunst**, **Omen & Horde**, **Gold, Händler & Askese**, **Barbaren & Meisterschaft**, **Asche & Traum**, **Zerbrochene Reiche & Arena**, **Der Abgrund** und **Geheimnisse** –, jede mit eigenem Pixel-Symbol und einem Rang: **Bronze**, **Silber** oder **Gold** (15 / 42 / 25). Der Lohn ist nur Zier – Beinamen und drei Paletten, keine Werte –, die Ruhmeshalle bleibt vergleichbar.
 
 - **Bildschirm:** Die Kachel **Ruhmestaten** im Hauptmenü öffnet sich nach dem ersten beendeten Lauf, ihre Zeile zählt die errungenen Taten („27 von 71“); aus der Pause geht es ebenfalls hinein. Reiter je Gruppe mit **←/→**, Tab, Mausrad, Klick oder LB/RB, die Liste mit **↑/↓**, Bild↑/↓ und Pos1/Ende; **Esc**, B oder Rechtsklick führen zurück. Jede Zeile zeigt Symbol, Rang, Name und Bedingung, Zähler-Taten einen Fortschrittsbalken („347 / 1.000“), errungene das Datum. Oben stehen die errungenen Taten gesamt und je Rang, der getragene Beiname und der Weg zur Palette Blutgold.
 - **Verhüllt bis zur Begegnung:** Die Kniff-Tat eines Herrn nennt Namen und Bedingung erst, wenn du ihn einmal bekämpft hast – davor steht dort ein verpixeltes Schattenbild. Taten aus Hart und Albtraum bleiben verhüllt, bis die Stufe erreicht ist. Die Gruppe **Der Abgrund** (neun Taten des [Endlosen Abstiegs](#endloser-abstieg): Kreis II, III und V erreichen, Welle 100, Baal in einem Abstieg dreimal stürzen, eine Welle mit allen zehn Flüchen, Kreis IV ohne gelösten Fluch und ohne Runenstein nach dem Tod, Kreis V ohne Baals Zehnt, alle elf mittleren Reiche in einem Abstieg) erscheint samt Reiter und Zählung erst, wenn dein erster Abstieg geendet hat. Die fünf **Geheimnisse** zeigen bis zum Erringen nur „???“ und eine dunkle Andeutung.
@@ -166,7 +166,7 @@ Den Ton gibt der Browser nur nach einer Taste oder einem Klick frei – beim all
 
 ## Abschnitte & Gegner
 
-Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt hat vier eigene Monster – je eines pro Kampfrolle: **Springer** (schneller Satz nach vorn), **Schildträger** (ein Tritt bricht die Deckung), **Fernkämpfer** (Geschoss auf Kopfhöhe – ducken oder blocken) und **Schwergewicht** (gepanzert, später mit rot leuchtenden, unblockbaren Hieben). Nach der fünften Welle jedes Abschnitts wartet ein **Boss** (siehe unten).
+Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt hat vier eigene Monster – je eines pro Kampfrolle: **Springer** (schneller Satz nach vorn), **Schildträger** (ein Tritt bricht die Deckung), **Fernkämpfer** (Geschoss auf Kopfhöhe – ducken oder blocken) und **Schwergewicht** (gepanzert, später mit rot leuchtenden, unblockbaren Hieben; ab Hart zäher und standfester, und bei wenig Leben packt sie der **Zorn** – dann bringt sie nur noch ein Tritt ins Wanken). Nach der fünften Welle jedes Abschnitts wartet ein **Boss** (siehe unten).
 
 | Wellen | Abschnitt | Springer | Schildträger | Fernkämpfer | Schwergewicht |
 |---|---|---|---|---|---|
@@ -731,6 +731,16 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.9.6 – Blood Nobility Update: Schwergewichte
+
+Drittes Paket des Blutadel-Konzepts: Die Schwergewichte (Rolle `heavy`) werden ab Hart zur echten Gefahr.
+- **Leben und Schaden:** zusätzlich zu den Stufenwerten `heavyHp` / `heavyDmg` = Hart ×1,35 / ×1,1, Albtraum ×1,6 / ×1,15 (Normal unverändert). Champion-Schwergewichte multiplizieren das mit `champHp` / `champDmg`.
+- **Standfestigkeit je Stufe** (`NG_PLUS[n].poise`): Normal wie bisher nach 2 Taumlern 1,4 s gepanzert, Hart 2 / 1,8 s, Albtraum schon nach **einem** Taumler 2,0 s.
+- **Erdspalter:** Betäubung der Schwergewichte × `stunCut` (Hart 0,75, Albtraum 0,6); bei Champions zusätzlich × 0,6 wie bisher.
+- **Zorn** (`wrath`, Hart unter 35 %, Albtraum unter 40 % Leben): roter Dampf, Brüllen und rötlicher Schein, Lauftempo ×1,2, Ausholen ×0,85 (`WRATH`). Hiebe und Wirbel lassen ihn nicht mehr taumeln, Tritte und der Erdspalter schon. Geprüft in `Enemy.update`, damit auch Blutung, Glut und Arena-Objekte ihn auslösen; Kopfgeld-Ziele nie.
+- **Abstieg:** Kreis I–III übernehmen die Stufen, ab Kreis IV wie Albtraum, Leben +0,05 je Kreis (`ENDLESS.grow.heavyHp`).
+- **Ruhmestat:** *Zornbrecher* (Kampfkunst, Bronze, ab Hart sichtbar): 50 Schwergewichte im Zorn gefällt (Zähler `wrathKills`). Jetzt 82 Taten.
 
 ### v0.9.5 – Blood Nobility Update: Mehr Champions
 
@@ -1464,7 +1474,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.5**
+Current version: **v0.9.6**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1537,7 +1547,7 @@ Scars apply on every tier and cannot be set aside; enemies do not grow with them
 
 ### Deeds
 
-81 deeds in ten groups – **The Descent**, **Lords' Tricks**, **War Arts**, **Omens & Horde**, **Gold, Merchant & Abstinence**, **Barbarians & Mastery**, **Ash & Dream**, **Shattered Realms & Arena**, **The Abyss** and **Secrets** – each with a pixel icon of its own and a rank: **bronze**, **silver** or **gold** (14 / 42 / 25). The rewards are purely cosmetic – titles and three palettes, no stats – so the Hall of Legends stays comparable.
+82 deeds in ten groups – **The Descent**, **Lords' Tricks**, **War Arts**, **Omens & Horde**, **Gold, Merchant & Abstinence**, **Barbarians & Mastery**, **Ash & Dream**, **Shattered Realms & Arena**, **The Abyss** and **Secrets** – each with a pixel icon of its own and a rank: **bronze**, **silver** or **gold** (15 / 42 / 25). The rewards are purely cosmetic – titles and three palettes, no stats – so the Hall of Legends stays comparable.
 
 - **Screen:** the **Deeds** tile in the main menu opens after your first finished run, and its line counts the deeds earned (“27 of 71”); you can also open it from the pause menu. Switch groups with **←/→**, Tab, mouse wheel, click or LB/RB, move through the list with **↑/↓**, PgUp/PgDn and Home/End; **Esc**, B or right-click lead back. Each row shows icon, rank, name and condition, counter deeds a progress bar (“347 / 1,000”), earned deeds their date. At the top you see the deeds earned in total and per rank, the title you wear and how close Blood Gold is.
 - **Veiled until you meet them:** a lord's trick deed reveals its name and condition only once you have fought that lord – until then a pixelated silhouette stands there. Deeds of Hard and Nightmare stay veiled until you reach the tier. The group **The Abyss** (nine deeds of the [Endless Descent](#endless-descent): reach circles II, III and V, wave 100, cast Baal down three times in one descent, a wave under all ten curses, circle IV without breaking a curse and without rising from the runestone after death, circle V without Baal's Tithe, all eleven middle realms in one descent) appears with its tab and its count only once your first descent has ended. The five **secrets** show only “???” and a dark hint until earned.
@@ -1624,7 +1634,7 @@ Browsers only allow sound after a key press or a click – so on the very first 
 
 ### Regions & enemies
 
-Every five waves the scenery changes, and the enemies with it. Each region has four monsters of its own – one for each combat role: **leaper** (fast lunge), **shield-bearer** (a kick breaks the guard), **ranged** (missile at head height – duck or block) and **heavyweight** (armoured, later with red-glowing, unblockable blows). After the fifth wave of every region a **boss** awaits (see below).
+Every five waves the scenery changes, and the enemies with it. Each region has four monsters of its own – one for each combat role: **leaper** (fast lunge), **shield-bearer** (a kick breaks the guard), **ranged** (missile at head height – duck or block) and **heavyweight** (armoured, later with red-glowing, unblockable blows; from Hard on tougher and steadier, and when badly wounded they fall into **wrath** – then only a kick makes them reel). After the fifth wave of every region a **boss** awaits (see below).
 
 | Waves | Region | Leaper | Shield-bearer | Ranged | Heavyweight |
 |---|---|---|---|---|---|
@@ -2189,6 +2199,16 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.6 – Blood Nobility Update: Heavyweights
+
+Third package of the Blood Nobility concept: from Hard on, the heavyweights (role `heavy`) become a real threat.
+- **Health and damage:** on top of the tier values, `heavyHp` / `heavyDmg` = Hard ×1.35 / ×1.1, Nightmare ×1.6 / ×1.15 (Normal unchanged). Champion heavyweights multiply this with `champHp` / `champDmg`.
+- **Poise per tier** (`NG_PLUS[n].poise`): Normal as before, armoured for 1.4 s after 2 staggers; Hard 2 / 1.8 s; Nightmare after a **single** stagger, 2.0 s.
+- **Earthsplitter:** the stun on heavyweights × `stunCut` (Hard 0.75, Nightmare 0.6); champions additionally × 0.6 as before.
+- **Wrath** (`wrath`, Hard below 35 %, Nightmare below 40 % health): red steam, a roar and a reddish glow, move speed ×1.2, wind-up ×0.85 (`WRATH`). Slashes and whirls no longer make him reel, kicks and the Earthsplitter still do. Checked in `Enemy.update`, so bleeding, embers and arena props trigger it too; never bounty targets.
+- **Descent:** circles I–III take the tiers, from circle IV on as Nightmare, health +0.05 per circle (`ENDLESS.grow.heavyHp`).
+- **Deed:** *Wrathbreaker* (War Arts, bronze, revealed from Hard on): fell 50 heavyweights in wrath (counter `wrathKills`). Now 82 deeds.
 
 #### v0.9.5 – Blood Nobility Update: More Champions
 

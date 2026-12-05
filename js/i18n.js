@@ -47,6 +47,12 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
+        ['0.9.6', 'Schwergewichte', [
+          'Ab Hart sind die Schwergewichte zäher und schlagen härter zu – im Albtraum noch mehr, im Abstieg wachsen sie mit jedem Kreis.',
+          'Sie stehen fester: Im Albtraum schütteln sie schon den zweiten Hieb in Folge ab, und der Erdspalter betäubt sie kürzer.',
+          'Bei wenig Leben packt sie der Zorn: roter Dampf, ein Brüllen, schnellere Schritte und Hiebe. Klingen bringen sie dann nicht mehr ins Wanken – nur ein Tritt.',
+          'Neue Ruhmestat: Zornbrecher.',
+        ]],
         ['0.9.5', 'Mehr Champions', [
           'Ab Hart führt jede Welle mindestens zwei Champions heran, im Albtraum drei – und im Abstieg werden es mit der Tiefe mehr.',
           'Champions werden mit jeder Stufe zäher und schlagen härter zu; ab Hart tragen sie öfter eine Gabe mehr.',
@@ -1115,6 +1121,7 @@ const I18N = {
     'fx.shoved': 'AUS DEM WEG!',
     'fx.vaultDowned': 'AUS DER LUFT GEHOLT!',
     'fx.warcry': 'KRIEGSSCHREI!',
+    'fx.wrath': 'ZORN!',
     'fx.doused': 'GELÖSCHT',
     'fx.struckDown': 'VOM BLITZ ERSCHLAGEN',
     'fx.gorged': 'VOLLGEFRESSEN!',
@@ -2220,6 +2227,8 @@ const I18N = {
     'deed.footwork.desc': 'Tritt {goal} Geschosse zu ihrem Absender zurück (über alle Läufe).',
     'deed.interrupter.name': 'Unterbrecher',
     'deed.interrupter.desc': 'Brich {goal} angekündigte Champion-Fähigkeiten mit Tritt oder Erdspalter ab (über alle Läufe).',
+    'deed.wrathBreaker.name': 'Zornbrecher',
+    'deed.wrathBreaker.desc': 'Fälle {goal} Schwergewichte, während ihr Zorn sie treibt (über alle Läufe).',
     'deed.shieldBreaker.name': 'Schildbrecher',
     'deed.shieldBreaker.desc': 'Zertritt {goal} Deckungen (über alle Läufe).',
     'deed.flawless5.name': 'Makellos',
@@ -3263,6 +3272,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
+        ['0.9.6', 'Heavyweights', [
+          'From Hard on, heavyweights are tougher and hit harder – more so in Nightmare, and in the Descent they grow with every circle.',
+          'They stand firmer: in Nightmare they shrug off the second blow in a row, and the Earthsplitter stuns them for less time.',
+          'Wounded deep, they fall into wrath: red steam, a roar, quicker steps and swings. Blades no longer make them reel – only a kick does.',
+          'New deed: Wrathbreaker.',
+        ]],
         ['0.9.5', 'More Champions', [
           'From Hard on, every wave brings at least two champions, three in Nightmare – and in the Descent their number grows with the depth.',
           'Champions grow tougher and hit harder with every tier; from Hard on they bear an extra gift more often.',
@@ -4316,6 +4331,7 @@ const I18N = {
     'fx.shoved': 'OUT OF MY WAY!',
     'fx.vaultDowned': 'SWATTED DOWN!',
     'fx.warcry': 'WAR CRY!',
+    'fx.wrath': 'WRATH!',
     'fx.doused': 'SNUFFED OUT',
     'fx.struckDown': 'STRUCK DOWN',
     'fx.gorged': 'GORGED!',
@@ -5412,6 +5428,8 @@ const I18N = {
     'deed.footwork.desc': 'Kick {goal} projectiles back at their senders (across all runs).',
     'deed.interrupter.name': 'Interrupter',
     'deed.interrupter.desc': 'Break {goal} champion abilities with a kick or ground smash as they are called (across all runs).',
+    'deed.wrathBreaker.name': 'Wrathbreaker',
+    'deed.wrathBreaker.desc': 'Fell {goal} heavyweights while their wrath drives them (across all runs).',
     'deed.shieldBreaker.name': 'Shieldbreaker',
     'deed.shieldBreaker.desc': 'Kick apart {goal} guards (across all runs).',
     'deed.flawless5.name': 'Flawless',

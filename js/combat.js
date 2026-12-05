@@ -448,6 +448,7 @@ function killEnemy(g, e, how) {
   fxText(g, e.x, e.y - e.h - 36, '+' + fmtInt(pts), '#ffb35a', e.elite ? 24 : 18, 1.2);
   if (how === 'bolt') { fxText(g, e.x, e.y - e.h - 58, tr('fx.struckDown'), '#c8e0ff', 15, 1.2); Stats.add('boltKills'); }
   if (how === 'prop') { fxText(g, e.x, e.y - e.h - 58, tr('fx.prop.' + e.propKill), '#ffcf6a', 15, 1.2); Stats.add('propKills'); }
+  if (e.wrath) Stats.add('wrathKills');   // Schwergewicht im Zorn gefällt (Ruhmestat Zornbrecher)
 
   // zerfällt zu Asche und Glut
   fxBurst(g, e.x, e.y - e.h / 2, {
@@ -696,6 +697,9 @@ function smashImpact(g, p) {
   }
 }
 
+// Erdspalter-Betäubung: Champions × SMASH.eliteStun, Schwergewichte × Stufe (NG_PLUS.stunCut) – beides zusammen möglich
+const smashStunMul = (e) => (e.elite ? SMASH.eliteStun : 1) * (e.T.role === 'heavy' ? runTier().stunCut : 1);
+
 // Aufspießen (Raubvogelsturz): mehrfacher Erdspalter-Schaden, lange Betäubung, Blutung; kein Rückstoß – sie steht auf ihm
 function impale(g, p, e, dir) {
   if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
@@ -706,7 +710,7 @@ function impale(g, p, e, dir) {
   Sfx.impale();
   if (e.dead && boonN(p, 'r_hunt')) p.huntReset = true;   // Hetzjagd (Barbaren-Segen): der Sturz ist sofort wieder bereit
   if (!e.dead) {
-    e.stun((DIVE.stun + p.mx.diveStun) * (e.elite ? SMASH.eliteStun : 1));
+    e.stun((DIVE.stun + p.mx.diveStun) * smashStunMul(e));
     if (p.perk('bleed')) bleedOn(g, e);
   }
   p.gainEnergy(SMASH.energy);
@@ -717,7 +721,7 @@ function smashHitEnemy(g, p, e, dir, stun, kb) {
   if (e.T.shield) e.shieldBroken = Math.max(e.shieldBroken, 2.6);
   hitEnemy(g, e, p.smashDmg, kb, dir, 'smash', 0.25);
   if (!e.dead) {
-    e.stun(stun * (e.elite ? SMASH.eliteStun : 1));
+    e.stun(stun * smashStunMul(e));
     e.kbVx = dir * kb * e.T.kbResist;   // auch gepanzerte werden zurückgestoßen
   }
   p.gainEnergy(SMASH.energy);

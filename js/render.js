@@ -1341,6 +1341,7 @@ const Render = (() => {
     menuOptions: ['......kkk......', '..kk.ksssk.kk..', '.ksskkssskkSSk.', '.ksssssssssSSk.', '..ksssssssSSk..', '.kkssssssSSSkk.', 'ksssss...SSSSSk', 'ksssss...SSSSSk', 'ksssss...SSSSSk', '.kksssSSSSSSkk.', '..kssSSSSSSSk..', '.kssSSSSSSSSSk.', '.ksskkSSSkkSSk.', '..kk.kSSSk.kk..', '......kkk......'],
     // Ruhmestaten (js/deeds.js)
     dBreak: ['...kkk...', '...kyk..r', '...kyk.r.', '...kyrr..', '..rryk...', '.r.kyk...', 'r..kkk...', '...kyk...', '...kkk...'],   // Unterbrecher: das „!“ gebrochen
+    dWrath: ['r.r...r.r', '.r..r..r.', 'k.kkkkk.k', 'kkrrrrrkk', 'krkRrRkrk', '.krrrrrk.', '.krkkkrk.', '..krrrk..', '...kkk...'],   // Zornbrecher: gehörnter Kopf im roten Dampf
     dBlood: ['....k....', '...krk...', '..krRrk..', '..krrrk..', '.krRrrmk.', '.krrrrmk.', '..krrmk..', 'r..kkk..r', '.r.....r.'],
     dCrowns: ['.y..y..y.', '.yyyyyyy.', '.ooooooo.', 'y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yYyyryyYy', 'ooooooooo'],
     dSkull: ['..kkkkk..', '.keeeeek.', 'keeeeeeEk', 'kekkekkEk', 'kekkekkEk', 'keeeEeeEk', '.keeeeEk.', '..kekek..', '..kkkkk..'],
@@ -1926,7 +1927,7 @@ const Render = (() => {
     if (e.affixes && e.state !== 'spawn') drawAffixGround(c, e, t);   // Bodenring, Gebieter-Ring, Glutwurf-Ziel (unter dem Schatten)
     shadow(c, e.x, e.w * 0.6, GROUND_Y - e.y);
     const red = (e.unblockable && (e.state === 'windup' || e.state === 'attack' || e.state === 'charge')) || e.state === 'laststand';
-    if (e.rageT > 0 && !red) {     // Kriegsschrei: rötlicher Schein
+    if ((e.rageT > 0 || e.wrath) && !red) {     // Kriegsschrei, Zorn der Schwergewichte: rötlicher Schein
       const rad = e.h * 0.75;
       glow(c, L.redAura, e.x, e.y - e.h / 2, rad * 2, rad * 2, (0.25 + 0.1 * Math.sin(t * 10)) * e.spawnAlpha);
     }
