@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `stimmen-der-nacht`
 
-**Status:** in Arbeit (noch nicht gemergt)
+**Status:** gemergt am 05.12.2026 (v0.9.3)
 **Spielversion:** v0.9.3 „Die Vier erheben die Stimme“ (v0.9.2 „Sagen der gefallenen Reiche“, v0.9.1 „Stimmen der Nacht“; Paket (a) war reiner Text-Feinschliff ohne Erhöhung; Konzept `docs/stimmen-der-nacht.md`)
 
 **Neu (Paket d, v0.9.3)**
