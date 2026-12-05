@@ -124,7 +124,8 @@ const g = {
   // mehr Druck, wer dominiert – und im Albtraum im Herzschlag (Herzschlag der Horde, nicht im Bosskampf).
   // Vergebene Token bleiben – es werden nur keine neuen ausgegeben.
   attackers() {
-    const p = this.player, base = this.diff.attackers + curseV('restless'), A = tierAI();   // Fluch Unruhe
+    const p = this.player, A = tierAI();
+    const base = this.diff.attackers + curseV('restless') + (this.rallyT > 0 ? 1 : 0);   // Fluch Unruhe, Schlachtruf (Gebieter)
     if (p.hp < p.maxHp * A.lowHp || this.reliefT > 0) return Math.max(1, base - 1);
     if (this.comboHits >= A.dominate && p.calmT >= DIRECTOR.calm && p.hp > p.maxHp * 0.5) return base + 1;
     if (A.beat > 0 && !this.boss) {
@@ -136,6 +137,7 @@ const g = {
   meleeGapT: 0,         // Staffelung der Nahkampf-Angriffe (MOB.stagger)
   jostleCd: { '-1': 0, '1': 0 },   // Gedränge: Pause je Seite des Barbaren bis zum nächsten Manöver (updateJostle)
   reliefT: 0,          // Angriffsdirektor: Atempause nach einem vollen Treffer
+  rallyT: 0,           // Schlachtruf eines Gebieters (Champion-Affix): so lange ein Angriffs-Token mehr
   pincer: null,         // laufender Zangenschlag (Hart): { a, b, sa, sb, t } – siehe updatePincer (js/entities.js)
   pincerFx: null,       // Bodenstrich des ausgelösten Zangenschlags: { a, b, t, dur }
   ashes: [],            // Aschenacht: Aschehäufchen und Überreste (js/traits.js)
@@ -1106,6 +1108,7 @@ function startWave(n, intro) {
   g.quakeT = QUAKE.every; g.quakePrev = undefined; g.quakeWarned = false; g.quakeCued = false;
   g.bountyCaught = false;
   g.waveDamaged = false;
+  g.rallyT = 0;
   Deeds.on('waveStart');
   g.player.aegis = boonN(g.player, 'aegis');   // Blutschild (Blutsegen): lädt sich je Welle neu
   g.player.secondWind = false;                 // Zweiter Atem (Bund-Segen): einmal je Welle
@@ -1878,6 +1881,7 @@ function updateWorld(dt) {
   else p.update(wdt, g);
   g.meleeGapT = Math.max(0, g.meleeGapT - wdt);
   g.reliefT = Math.max(0, g.reliefT - wdt);
+  g.rallyT = Math.max(0, g.rallyT - wdt);
   for (const e of g.enemies) e.update(wdt, g);
   separateEnemies(g, wdt);
   updateJostle(g, wdt);

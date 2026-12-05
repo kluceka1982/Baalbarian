@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.3**
+Aktuelle Version: **v0.9.4**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -79,7 +79,7 @@ Narben gelten in jeder Stufe und lassen sich nicht ablegen; Gegner wachsen nicht
 
 ## Ruhmestaten
 
-80 Taten in zehn Gruppen – **Der Weg hinab**, **Kniffe der Herren**, **Kampfkunst**, **Omen & Horde**, **Gold, Händler & Askese**, **Barbaren & Meisterschaft**, **Asche & Traum**, **Zerbrochene Reiche & Arena**, **Der Abgrund** und **Geheimnisse** –, jede mit eigenem Pixel-Symbol und einem Rang: **Bronze**, **Silber** oder **Gold** (14 / 41 / 25). Der Lohn ist nur Zier – Beinamen und drei Paletten, keine Werte –, die Ruhmeshalle bleibt vergleichbar.
+81 Taten in zehn Gruppen – **Der Weg hinab**, **Kniffe der Herren**, **Kampfkunst**, **Omen & Horde**, **Gold, Händler & Askese**, **Barbaren & Meisterschaft**, **Asche & Traum**, **Zerbrochene Reiche & Arena**, **Der Abgrund** und **Geheimnisse** –, jede mit eigenem Pixel-Symbol und einem Rang: **Bronze**, **Silber** oder **Gold** (14 / 42 / 25). Der Lohn ist nur Zier – Beinamen und drei Paletten, keine Werte –, die Ruhmeshalle bleibt vergleichbar.
 
 - **Bildschirm:** Die Kachel **Ruhmestaten** im Hauptmenü öffnet sich nach dem ersten beendeten Lauf, ihre Zeile zählt die errungenen Taten („27 von 71“); aus der Pause geht es ebenfalls hinein. Reiter je Gruppe mit **←/→**, Tab, Mausrad, Klick oder LB/RB, die Liste mit **↑/↓**, Bild↑/↓ und Pos1/Ende; **Esc**, B oder Rechtsklick führen zurück. Jede Zeile zeigt Symbol, Rang, Name und Bedingung, Zähler-Taten einen Fortschrittsbalken („347 / 1.000“), errungene das Datum. Oben stehen die errungenen Taten gesamt und je Rang, der getragene Beiname und der Weg zur Palette Blutgold.
 - **Verhüllt bis zur Begegnung:** Die Kniff-Tat eines Herrn nennt Namen und Bedingung erst, wenn du ihn einmal bekämpft hast – davor steht dort ein verpixeltes Schattenbild. Taten aus Hart und Albtraum bleiben verhüllt, bis die Stufe erreicht ist. Die Gruppe **Der Abgrund** (neun Taten des [Endlosen Abstiegs](#endloser-abstieg): Kreis II, III und V erreichen, Welle 100, Baal in einem Abstieg dreimal stürzen, eine Welle mit allen zehn Flüchen, Kreis IV ohne gelösten Fluch und ohne Runenstein nach dem Tod, Kreis V ohne Baals Zehnt, alle elf mittleren Reiche in einem Abstieg) erscheint samt Reiter und Zählung erst, wenn dein erster Abstieg geendet hat. Die fünf **Geheimnisse** zeigen bis zum Erringen nur „???“ und eine dunkle Andeutung.
@@ -488,23 +488,25 @@ Ein kleines Symbol links neben der Wellenzahl zeigt die Formation (das Rinnsal o
 
 ## Champion-Affixe
 
-Champions tragen zufällige **Affixe** – Zusatzregeln, die sich mit ihrer Kampfrolle und Eigenheit mischen. Über dem Lebensbalken steht, womit du es zu tun hast („CHAMPION · VAMPIRISCH · FLINK“), und der Champion leuchtet in der Farbe seines Affixes, bei zweien im Wechsel.
+Champions tragen zufällige **Affixe** – Zusatzregeln, die sich mit ihrer Kampfrolle und Eigenheit mischen. Jedes Affix hat einen passiven Teil und eine **Fähigkeit**. Über dem Lebensbalken stehen seine **Siegel** (kleine Runen in Affixfarbe), unter ihm liegt ein **Bodenring** in Affixfarbe (bei mehreren im Wechsel), und wenn er fertig erschienen ist, steigen seine Affixnamen kurz über ihm auf.
+
+**Ankündigung und Konter:** Jede Fähigkeit kündigt sich an – das Siegel blinkt, über dem Kopf stehen Glyphe, Name und ein Balken, dazu erklingt ein eigener Ton. Ein **Tritt oder der Erdspalter** bricht die Ankündigung ab: Der Champion taumelt 0,6 s, die Abklingzeit beginnt neu (Ruhmestat *Unterbrecher*). Hiebe lassen ihn in der Ankündigung nicht taumeln. Zugleich kündigen sich höchstens 1 / 2 / 3 Fähigkeiten an (Normal / Hart / Albtraum); auf Normal sind Abklingzeiten ×1,5 und Ankündigungen ×1,2 so lang.
 
 - **Normal:** Ab Welle 6 ist in jeder Welle ein Gegner ein **gezeichneter Champion** mit einem Affix; ab Welle 21 trägt jeder Champion eines.
 - **Hart:** jeder Champion ein Affix, jeder vierte zwei.
 - **Albtraum:** jeder Champion zwei – mehr nicht, er trägt ja schon eine fremde Seele.
 
-| Affix | Wirkung | Konter |
-|---|---|---|
-| **Vampirisch** | heilt sich um das Doppelte des Schadens, den er dir zufügt (kein Fernkämpfer) | blocken oder ausweichen |
-| **Rachsüchtig** | zerplatzt kurz nach dem Tod wie der Feuerimp | nach dem Todesstoß wegrollen |
-| **Flink** | rund 30 % schneller, holt kürzer aus | Abstand halten, auf das Ausholen achten |
-| **Gepanzert** | die ersten drei Hiebe prallen ab (wenig Schaden, kein Taumeln); ein Tritt oder der Erdspalter bricht die Panzerung sofort | treten |
-| **Beschwörer** | ruft bei halbem Leben zwei Springer seines Reichs herbei (ohne Aschehäufchen) | schnell niederringen |
-| **Brennend** | hinterlässt beim Laufen eine Glutspur, die dich in Brand setzt | nicht hinterherlaufen, springen |
-| **Schattenhaft** | wird alle 6 s für 1,5 s fast unsichtbar – bleibt aber treffbar | auf Staub und Schritte achten |
-| **Gebieter** | Gegner im Umkreis sind rasend, solange er lebt | ihn zuerst fällen |
-| **Stachelhaut** | jeder Hieb auf ihn kostet dich 2 Leben; Tritte und Fertigkeiten nicht | treten |
+| Affix | Wirkung | Fähigkeit | Konter |
+|---|---|---|---|
+| **Vampirisch** | heilt sich um das Doppelte des Schadens, den er dir zufügt, auch des Restschadens geblockter Hiebe (kein Fernkämpfer) | **Blutsog** (alle 7–9 s, bis 220 px): ein Blutband entzieht dir 1,2 s lang 4 Leben/s und heilt ihn um das Dreifache | zwei Treffer oder mehr als 260 px Abstand reißen das Band |
+| **Rachsüchtig** | zerplatzt kurz nach dem Tod wie der Feuerimp | **Racheglut**: fällt er unter die Hälfte, glüht ein Feuerring (Radius 110) um ihn auf und zündet nach 0,8 s | wegrollen |
+| **Flink** | rund 30 % schneller, holt kürzer aus | **Hechtsprung** (alle 5–7 s, aus 150–400 px): setzt heran und schlägt bei der Landung mit seinem gewöhnlichen Hieb zu | perfekter Block: 1,5 s aus dem Tritt |
+| **Gepanzert** | die ersten drei Hiebe prallen ab (wenig Schaden, kein Taumeln); ein Tritt oder der Erdspalter bricht die Panzerung sofort, er taumelt 0,8 s | **Platten wachsen** nach, wenn ihn 6 s kein Tritt und kein Erdspalter trifft | immer wieder treten |
+| **Beschwörer** | ruft bei halbem Leben zwei Springer seines Reichs herbei (ohne Aschehäufchen) – auch, wenn ihn die Blutung dorthin bringt | **Ruf der Brut** (alle 9–11 s): ein Springer durch ein Portal, höchstens drei eigene zugleich | unterbrechen, schnell niederringen |
+| **Brennend** | hinterlässt beim Laufen eine Glutspur und im Stand einen Glutfleck unter sich, die dich in Brand setzen | **Glutwurf** (alle 6–8 s): Glut fliegt dorthin, wo du beim Ausholen stehst, und brennt 3 s | ausweichen, springen |
+| **Schattenhaft** | wird alle 6 s für 1,5 s fast unsichtbar – bleibt aber treffbar | **Schattenschritt**: am Ende des Schleiers steht er hinter dir und schlägt nach 0,5 s zu | umdrehen und blocken oder rollen |
+| **Gebieter** | Gegner in seinem Ring (300 px, gestrichelt am Boden) sind rasend und nehmen 15 % weniger Schaden | **Schlachtruf** (alle 10–12 s): 3 s lang ein Angreifer mehr; sein Tod lähmt alle im Ring 1 s („führungslos“) | ihn zuerst fällen |
+| **Stachelhaut** | jeder Hieb und jeder Wirbel auf ihn kostet dich 2 Leben + 5 % seines Schadens; Tritte und Erdspalter nicht | **Dornenhülle** (alle 8–10 s, 2 s): Treffer werfen 8 Schaden und einen Rückstoß zurück | abwarten; ein Tritt bricht die Hülle und betäubt ihn |
 
 Ein Affix verträgt sich nicht mit jeder Eigenheit: kein *Rachsüchtig* mit dem Feuertod, kein *Schattenhaft* mit dem Abtauchen, kein *Gebieter* mit dem Kriegsschrei, kein *Vampirisch* mit dem Blutopfer (und dem Hortdieb) – im Albtraum zählt die fremde Seele, die der Champion trägt. Jedes Affix bringt **+50 % Gold** und **+100 Punkte**. Die Statistik zählt die erschlagenen Affix-Champions. Bosse, Kopfgeld-Ziele, Aschegänger und der Schattenbarbar tragen keine Affixe.
 
@@ -719,6 +721,15 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.9.4 – Blood Nobility Update: Champions erwachen
+
+Erstes Paket des Blutadel-Konzepts: Champions setzen ihre Affixe aktiv ein, auf allen Stufen.
+- **Ablauf:** Jedes Affix bekommt eine Fähigkeit (`act` in `AFFIXES`, `js/affixes.js`) mit Abklingzeit, Reichweite und Ankündigung. `affixTick` startet sie, wenn der Champion frei ist (Zustand `cast`, danach ggf. `channel`). Tritt oder Erdspalter in der Ankündigung brechen sie ab (0,6 s Taumeln, Abklingzeit neu, Zähler `affixBreaks`); andere Taumler beenden sie ohne Wirkung. Hiebe lassen ihn in Ankündigung und Kanalisierung nicht taumeln.
+- **Affix-Token:** höchstens 1 / 2 / 3 Ankündigungen und Kanalisierungen zugleich (`waves.affixTokens`); Normal mild mit Abklingzeiten ×1,5 und Ankündigungen ×1,2 (`affixCd`, `affixTele`).
+- **Die neun Fähigkeiten:** Blutsog (Vampirisch, heilt jetzt auch am Restschaden geblockter Hiebe), Racheglut (Rachsüchtig, Feuerring r 110 beim Fall unter 50 %), Hechtsprung (Flink, perfekter Block → 1,5 s Taumeln), nachwachsende Platten (Gepanzert, Plattenbruch → 0,8 s Taumeln), Ruf der Brut (Beschwörer, höchstens drei eigene; die Hälfte-Schwelle löst jetzt auch durch Blutung aus), Glutwurf und Glutfleck im Stand (Brennend), Schattenschritt (Schattenhaft), Schlachtruf, sichtbarer Ring, 15 % Schutz und „führungslos“ (Gebieter), Dornenhülle und Wirbel-Dornen mit 2 + 5 % Schaden (Stachelhaut).
+- **Erkennbarkeit:** Affix-Siegel (5 × 5 Runen) statt der Namenszeile über dem Lebensbalken, Bodenring in Affixfarbe, Verkündung der Namen beim Erscheinen, Glyphe mit Name und Fortschrittsbalken in der Ankündigung, eigener Ton je Affix (`Sfx.affixCast`, `Sfx.affixBreak`). Hitboxen: Racheglut nutzt den Warnkreis des Feuerimps (Radius = Wirkbereich), der Glutwurf-Fleck die Breite der Glutspur, Hechtsprung und Schattenschritt den gewöhnlichen Hieb des Typs.
+- **Ruhmestat:** *Unterbrecher* (Kampfkunst, Silber): 50 Affix-Fähigkeiten unterbrochen. Jetzt 81 Taten.
 
 ### v0.9.3 – Endless Descent: Die Vier erheben die Stimme
 
@@ -1434,7 +1445,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.3**
+Current version: **v0.9.4**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1507,7 +1518,7 @@ Scars apply on every tier and cannot be set aside; enemies do not grow with them
 
 ### Deeds
 
-80 deeds in ten groups – **The Descent**, **Lords' Tricks**, **War Arts**, **Omens & Horde**, **Gold, Merchant & Abstinence**, **Barbarians & Mastery**, **Ash & Dream**, **Shattered Realms & Arena**, **The Abyss** and **Secrets** – each with a pixel icon of its own and a rank: **bronze**, **silver** or **gold** (14 / 41 / 25). The rewards are purely cosmetic – titles and three palettes, no stats – so the Hall of Legends stays comparable.
+81 deeds in ten groups – **The Descent**, **Lords' Tricks**, **War Arts**, **Omens & Horde**, **Gold, Merchant & Abstinence**, **Barbarians & Mastery**, **Ash & Dream**, **Shattered Realms & Arena**, **The Abyss** and **Secrets** – each with a pixel icon of its own and a rank: **bronze**, **silver** or **gold** (14 / 42 / 25). The rewards are purely cosmetic – titles and three palettes, no stats – so the Hall of Legends stays comparable.
 
 - **Screen:** the **Deeds** tile in the main menu opens after your first finished run, and its line counts the deeds earned (“27 of 71”); you can also open it from the pause menu. Switch groups with **←/→**, Tab, mouse wheel, click or LB/RB, move through the list with **↑/↓**, PgUp/PgDn and Home/End; **Esc**, B or right-click lead back. Each row shows icon, rank, name and condition, counter deeds a progress bar (“347 / 1,000”), earned deeds their date. At the top you see the deeds earned in total and per rank, the title you wear and how close Blood Gold is.
 - **Veiled until you meet them:** a lord's trick deed reveals its name and condition only once you have fought that lord – until then a pixelated silhouette stands there. Deeds of Hard and Nightmare stay veiled until you reach the tier. The group **The Abyss** (nine deeds of the [Endless Descent](#endless-descent): reach circles II, III and V, wave 100, cast Baal down three times in one descent, a wave under all ten curses, circle IV without breaking a curse and without rising from the runestone after death, circle V without Baal's Tithe, all eleven middle realms in one descent) appears with its tab and its count only once your first descent has ended. The five **secrets** show only “???” and a dark hint until earned.
@@ -1916,23 +1927,25 @@ A small symbol left of the wave number shows the formation (Trickle has none), a
 
 ### Champion affixes
 
-Champions bear random **affixes** – extra rules that mix with their combat role and trait. Above the health bar you can read what you face (“CHAMPION · VAMPIRIC · SWIFT”), and the champion glows in the colour of its affix, alternating if it has two.
+Champions bear random **affixes** – extra rules that mix with their combat role and trait. Every affix has a passive part and an **ability**. Its **sigils** (small runes in the affix colour) sit above the health bar, a **ground ring** in the affix colour lies beneath the champion (alternating if it has several), and once it has fully appeared its affix names briefly rise above it.
+
+**Call and counter:** every ability is called forth first – the sigil flashes, glyph, name and a bar hover above the head, and a tone of its own rings out. A **kick or the Earthsplitter** breaks the call: the champion reels for 0.6 s and the cooldown starts over (deed *Interrupter*). Slashes do not make it reel while it calls. At most 1 / 2 / 3 abilities are called at once (Normal / Hard / Nightmare); on Normal cooldowns are ×1.5 and calls ×1.2 as long.
 
 - **Normal:** from wave 6 on, one foe in every wave is a **marked champion** with one affix; from wave 21 every champion bears one.
 - **Hard:** every champion one affix, one in four two.
 - **Nightmare:** every champion two – no more, it already carries a foreign soul.
 
-| Affix | Effect | Counter |
-|---|---|---|
-| **Vampiric** | heals for twice the damage it deals you (never a ranged foe) | block or dodge |
-| **Vengeful** | bursts shortly after death like the fire imp | roll away after the killing blow |
-| **Swift** | about 30% faster, shorter wind-up | keep your distance, watch the wind-up |
-| **Ironclad** | the first three slashes glance off (little damage, no stagger); a kick or the Earthsplitter shatters the armor at once | kick |
-| **Summoner** | at half health calls two leapers of its realm (they leave no ash) | bring it down fast |
-| **Blazing** | leaves a trail of embers that sets you ablaze | don't follow it, jump |
-| **Shrouded** | every 6 s turns almost invisible for 1.5 s – but can still be hit | watch for dust and footsteps |
-| **Commanding** | nearby foes are enraged as long as it lives | fell it first |
-| **Thorned** | every slash on it costs you 2 health; kicks and skills don't | kick |
+| Affix | Effect | Ability | Counter |
+|---|---|---|---|
+| **Vampiric** | heals for twice the damage it deals you, blocked chip damage included (never a ranged foe) | **Blood Siphon** (every 7–9 s, within 220 px): a blood bond drains 4 health/s from you for 1.2 s and heals it threefold | two hits or more than 260 px of distance tear the bond |
+| **Vengeful** | bursts shortly after death like the fire imp | **Vengefire**: when it drops below half health, a ring of fire (radius 110) flares around it and ignites after 0.8 s | roll away |
+| **Swift** | about 30% faster, shorter wind-up | **Pounce** (every 5–7 s, from 150–400 px): leaps in and strikes with its usual blow on landing | a perfect block throws it off for 1.5 s |
+| **Ironclad** | the first three slashes glance off (little damage, no stagger); a kick or the Earthsplitter shatters the armor at once and it reels for 0.8 s | **Plates Reform** when no kick or Earthsplitter has struck it for 6 s | keep kicking |
+| **Summoner** | at half health calls two leapers of its realm (they leave no ash) – bleeding counts too | **Call of the Brood** (every 9–11 s): one leaper through a portal, at most three of its own at once | interrupt, bring it down fast |
+| **Blazing** | leaves a trail of embers while moving and a patch of embers beneath it while standing, both setting you ablaze | **Ember Hurl** (every 6–8 s): embers fly to where you stand as it winds up and burn for 3 s | dodge, jump |
+| **Shrouded** | every 6 s turns almost invisible for 1.5 s – but can still be hit | **Shadowstep**: as the veil ends it stands behind you and strikes after 0.5 s | turn and block, or roll |
+| **Commanding** | foes in its ring (300 px, dashed on the ground) are enraged and take 15% less damage | **Rallying Cry** (every 10–12 s): one more attacker for 3 s; its death paralyses everyone in the ring for 1 s (“leaderless”) | fell it first |
+| **Thorned** | every slash and whirl on it costs you 2 health + 5% of its damage; kicks and the Earthsplitter don't | **Thorn Mantle** (every 8–10 s, 2 s): hits throw 8 damage and a knockback back at you | wait it out; a kick breaks the mantle and stuns it |
 
 Not every affix goes with every trait: no *Vengeful* with the fire death, no *Shrouded* with burrowing, no *Commanding* with the war cry, no *Vampiric* with the blood offering (and the hoard thief) – on Nightmare the foreign soul the champion carries is what counts. Each affix is worth **+50% gold** and **+100 points**. The statistics count the affixed champions you slay. Bosses, bounty targets, ash walkers and the Shadow Barbarian bear no affixes.
 
@@ -2147,6 +2160,15 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.4 – Blood Nobility Update: Champions Awaken
+
+First package of the Blood Nobility concept: champions now wield their affixes, on every tier.
+- **Flow:** every affix gains an ability (`act` in `AFFIXES`, `js/affixes.js`) with a cooldown, range and call. `affixTick` starts it when the champion is free (state `cast`, then possibly `channel`). A kick or the Earthsplitter during the call breaks it (0.6 s reel, cooldown restarts, counter `affixBreaks`); other staggers end it without effect. Slashes do not make it reel while it calls or channels.
+- **Affix tokens:** at most 1 / 2 / 3 calls and channels at once (`waves.affixTokens`); Normal is mild with cooldowns ×1.5 and calls ×1.2 (`affixCd`, `affixTele`).
+- **The nine abilities:** Blood Siphon (Vampiric, now also heals on blocked chip damage), Vengefire (Vengeful, ring of fire r 110 when dropping below 50%), Pounce (Swift, perfect block → 1.5 s reel), reforming plates (Ironclad, shattered plates → 0.8 s reel), Call of the Brood (Summoner, at most three of its own; the half-health threshold now also triggers through bleeding), Ember Hurl and an ember patch while standing (Blazing), Shadowstep (Shrouded), Rallying Cry, a visible ring, 15% protection and “leaderless” (Commanding), Thorn Mantle and whirl thorns for 2 + 5% damage (Thorned).
+- **Readability:** affix sigils (5 × 5 runes) instead of the name line above the health bar, a ground ring in the affix colour, the names announced on appearing, a glyph with name and progress bar during the call, a tone of its own per affix (`Sfx.affixCast`, `Sfx.affixBreak`). Hitboxes: Vengefire uses the fire imp's warning ring (radius = area of effect), the Ember Hurl patch the width of the ember trail, Pounce and Shadowstep the usual blow of the type.
+- **Deed:** *Interrupter* (War Arts, silver): break 50 affix abilities. Now 81 deeds.
 
 #### v0.9.3 – Endless Descent: The Four Find Their Voices
 

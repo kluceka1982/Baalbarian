@@ -787,6 +787,7 @@ class Enemy {
     // Gedränge: mitten im Übersprung getroffen – stürzt ab und taumelt länger (Text in update, dort ist g bekannt)
     if (this.state === 'vault' && this.y < GROUND_Y - 1) { t = Math.max(t, JOSTLE.downed); this.downedFx = true; }
     this.vault = null; this.shoveAt = null;
+    if (this.cast || this.chan) affixCancel(this);   // Affix-Fähigkeit: ohne Wirkung vorbei, Abklingzeit neu
     this.state = 'stagger';
     this.t = t;
     this.vx = 0;
@@ -808,6 +809,8 @@ class Enemy {
   // gepanzert: Schwergewichte beim Angriff, im Ansturm und im Kriegsschrei (nur ein Tritt unterbricht ihn)
   armored(kind) {
     if (this.state === 'charge') return true;
+    // Affix-Fähigkeit (js/affixes.js): in Ankündigung und Kanalisierung lassen ihn nur Tritt und Erdspalter taumeln
+    if (this.state === 'cast' || this.state === 'channel') return kind !== 'kick' && kind !== 'smash';
     if (kind === 'hex') return this.state === 'roar';   // Fluchbruch: durch Panzer und Standfestigkeit, nicht durchs Brüllen
     if (this.poiseT > 0) return true;
     if (this.platedHit) { this.platedHit = false; return true; }   // Gepanzert (Affix): der Hieb prallt ab
@@ -863,6 +866,7 @@ class Enemy {
     const tt = trait(this);
     if (tt && tt.update) tt.update(this, g, dt);
     affixDo(this, 'update', g, dt);
+    if (this.affixes) affixTick(this, g, dt);    // aktive Affix-Fähigkeiten: Abklingzeit, Ankündigung
     if (this.downedFx) {     // Gedränge: im Übersprung getroffen (stagger)
       this.downedFx = false;
       fxText(g, this.x, this.y - this.h - 24, tr('fx.vaultDowned'), '#ffd34a', 15, 1.0);
@@ -886,7 +890,14 @@ class Enemy {
         this.t -= dt;
         this.spawnAlpha = clamp(1 - this.t / 0.6, 0, 1);
         this.facing = dir; this.vx = 0;
-        if (this.t <= 0) { this.state = 'move'; this.spawnAlpha = 1; }
+        if (this.t <= 0) { this.state = 'move'; this.spawnAlpha = 1; if (this.affixes) affixAnnounce(this, g); }
+        break;
+      case 'cast':           // Affix-Fähigkeit kündigt sich an (js/affixes.js) – Tritt oder Erdspalter brechen sie ab
+        affixCastStep(this, g, dt, dir);
+        break;
+      case 'channel':        // Affix-Fähigkeit wirkt über Zeit (Blutsog, Hechtsprung)
+        affixChanStep(this, g, dt);
+        if (this.dead) return;
         break;
       case 'move':
         this.facing = dir;

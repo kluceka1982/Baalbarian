@@ -303,12 +303,14 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   // Pulshieb (Baals Traum): Hieb, Tritt oder Wirbel im Herzschlag trifft härter (der Fluchbruch eines solchen Hiebs auch; Traumfänger: noch härter)
   const pulse = (kind === 'slash' || kind === 'kick' || kind === 'whirl' || kind === 'hex') && pulseNow(g);
   if (pulse) dmg *= DREAM.pulseMul + gp.mods.pulse;
+  dmg *= affixPreHit(g, e, kind);               // Affixe: Unterbrechen, Blutband, Dornenhülle, Gebieter-Ring (js/affixes.js)
   dmg *= ironcladHit(g, e, kind);               // Gepanzert (Affix): Hiebe prallen ab, ein Tritt bricht die Panzerung
   if (Dev.oneHit) dmg = Math.max(dmg, e.hp);   // Developer-Modus: Ein-Treffer-Tod
   let killed = e.takeHit(dmg, kb, dir, staggerT, kind);
   const tt = trait(e);
   if (tt && tt.onHit) tt.onHit(e, g, kind);
-  affixDo(e, 'onHit', g, kind);                 // Beschwörer, Stachelhaut
+  affixDo(e, 'onHit', g, kind);                 // Beschwörer, Rachsüchtig, Stachelhaut
+  affixPostHit(g, e, killed);                   // Taumeln nach Unterbrechung bzw. Plattenbruch, Betäubung nach der Dornenhülle
   // Standfestigkeit: das Schwergewicht schüttelt die Trefferfolge ab und schlägt sofort zurück
   if (e.shrugged) {
     e.shrugged = false;
@@ -380,6 +382,7 @@ function bleedTick(g, e, dt) {
     d.acc -= n;
     e.hp -= n; e.hpShowT = 2.5; d.shown += n;
     Stats.add('dmgDealt', n);
+    if (e.hp > 0) affixDo(e, 'onHit', g, 'bleed');   // Beschwörer, Rachsüchtig: auch die Blutung bringt ihn unter die Hälfte
     const ex = g.player.mods.execute;
     if (e.hp <= 0 || (ex > 0 && e.hp <= e.maxHp * ex)) {
       if (e.hp > 0) fxText(g, e.x, e.y - e.h - 52, tr('fx.execute'), '#ff6a4a', 15, 1.0);
@@ -795,6 +798,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       g.hitstop = Math.max(g.hitstop, 0.06);
       addShake(g, 3);
       if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(0.7 + SHIELD_BASH.stagger * p.mods.shieldBash);   // Schildbuckel (Händler): länger
+      if (opts.attacker instanceof Enemy) affixDo(opts.attacker, 'onPerfect', g);   // Flink: Hechtsprung abgefangen
       // Eherner Konter (Bund-Segen): der perfekte Block lässt alle ringsum taumeln
       if (boonN(p, 'b_counter')) {
         for (const e of g.enemies) {
@@ -817,6 +821,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       fxText(g, p.x, p.y - 100, tr('fx.block', { n: fmtInt(chip) }), '#9fb4d8', 13, 0.7);
       addShake(g, 2);
       thornsBack(g, opts.attacker, chip);
+      if (opts.attacker instanceof Enemy) affixDo(opts.attacker, 'onBlocked', g, chip);   // Vampirisch: heilt auch am Restschaden
       // Schildbuckel (Händler): der Block stößt den Angreifer zurück
       if (p.mods.shieldBash > 0 && opts.attacker instanceof Enemy && !opts.attacker.dead) opts.attacker.kbVx = fromDir * SHIELD_BASH.push * p.mods.shieldBash * opts.attacker.T.kbResist;
       // Schildstoß (Ork-Schildwache): zehrt zusätzlich an der Ausdauer und wirft zurück
