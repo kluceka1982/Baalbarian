@@ -3805,7 +3805,8 @@ const Render = (() => {
     if (p.frost) states.push(p.frost.frozenT > 0 ? ['frozen', p.frost.frozenT, '#ffffff'] : ['frost', p.frost.t, '#a8dcff', p.frost.n]);
     let ny = iy + 26, px = ix - 8;
     // Aufstieg im Lauf: kleine Meldung unter den Vorräten (Zustände rücken darunter)
-    if (g.mxUp) {
+    // in Segen- und Fluchwahl steht die Meldung still (masteryLiveTick) – dort nicht unter dem Titel der Wahl zeichnen
+    if (g.mxUp && g.state === 'PLAYING') {
       const u = g.mxUp, hero = p.hero;
       c.save();
       c.globalAlpha *= stepA(Math.min(1, u.t * 2, (MX_UP_DUR - u.t) * 4));
@@ -4637,7 +4638,7 @@ const Render = (() => {
     const key = CONFIRM_KEY[g.confirm] || 'pause.confirm';
     const col = g.confirm === 'saveQuit' ? ['#f0e0ff', '#d0b0ff', '#b088f0', '#9068d0', '#7048b0'] : CONFIRM_RED;
     // Fensterhöhe folgt dem umbrochenen Untertext (ab drei Zeilen wächst es)
-    const w = 500, sub = tr(key + 'Sub'), lines = wrapLines(c, sub, w - 80, 1).length;
+    const w = 500, sub = tr(key + 'Sub' + (g.confirm === 'saveQuit' && isEndless() ? 'Endless' : '')), lines = wrapLines(c, sub, w - 80, 1).length;
     const extra = Math.max(0, lines - 2) * 15, h = 236 + extra, x = (VIEW_W - w) / 2, y = snap((VIEW_H - h) / 2);
     snesWindow(c, x, y, w, h);
     text(c, tr(key), VIEW_W / 2, y + 52, { scale: 3, color: col, glow: '#2a0204' });
@@ -4734,7 +4735,7 @@ const Render = (() => {
       y += 21;
       grp.rows.forEach((r, i) => {
         if (i % 2 === 0) fill(c, x, y - 7, cw, 14, '#1e1628');
-        text(c, tr('status.stat.' + r.id), x + 6, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+        text(c, tr('status.stat.' + r.id, r.lp || undefined), x + 6, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
         const col = r.d > 0 ? STATUS_UP : r.d < 0 ? STATUS_DOWN : r.zero ? '#6a6070' : '#f4e4c4';
         text(c, r.text, x + cw - 6, y, { scale: 1, align: 'right', baseline: 'middle', color: col });
         y += RH;
@@ -4835,7 +4836,7 @@ const Render = (() => {
     const desc = e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc(e.n))
       : tr('shop.' + e.id + '.desc', SHOP_ITEMS[e.id].desc(p, true));
     const ty2 = wrap(c, desc, lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
-    const info = e.kind === 'curse' ? tr('status.curseInfo')
+    const info = e.kind === 'curse' ? (isEndless() ? tr('status.curseInfoEndless', { n: fmtInt(Math.round(ENDLESS.cursePts * 100)) }) : tr('status.curseInfo'))
       : e.kind === 'buff' ? tr('shop.untilNext')
       : e.kind === 'supply' ? tr('shop.have', { n: fmtInt(e.n) + ' / ' + fmtInt(e.max) })
       : tr('shop.tier', { n: fmtInt(e.n), max: fmtInt(e.max) });
@@ -5008,11 +5009,13 @@ const Render = (() => {
         fill(c, x + w / 2 - 50, y + 82, 100, 2, '#7a1a20');
         const loss = Boons.titheLoss(p);
         wrap(c, tr('tithe.desc', { n: fmtInt(Math.round((1 - ENDLESS.tithe) * 100)), hp: fmtInt(loss) }), x + w / 2, y + 104, w - 36, 14, { scale: 1, color: dim ? '#7a7080' : '#d8b8b0' });
-        text(c, tr(dim ? 'tithe.sealed' : 'tithe.count', { n: fmtInt((p.mods.tithes | 0)) }), x + w / 2, y + ch - 30, { scale: 1, color: dim ? '#a05a5a' : '#9a8fa0' });
+        // versiegelt: zweizeilig, damit der Satz in der schmalen Karte bleibt
+        if (dim) wrap(c, tr('tithe.sealed'), x + w / 2, y + ch - 37, w - 36, 14, { scale: 1, color: '#a05a5a' });
+        else text(c, tr('tithe.count', { n: fmtInt((p.mods.tithes | 0)) }), x + w / 2, y + ch - 30, { scale: 1, color: '#9a8fa0' });
         if (dim) icon(c, 'lock', x + w / 2, y + ch - 56, 2);
       } else {
         const lv = Boons.curseLvOf(p, id) + 1;
-        text(c, tr(lv > 1 ? 'cursePick.worse' : 'boon.tainted'), x + w - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
+        text(c, tr(lv > 1 ? 'cursePick.worse' : 'status.curse'), x + w - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
         const name = tr('curse.' + id + '.name');
         text(c, name, x + w / 2, y + 70, { scale: measure(c, name, 2) <= w - 30 ? 2 : 1, color: '#e8c8ff', glow: '#3a0a5a' });
         fill(c, x + w / 2 - 50, y + 82, 100, 2, '#7a3ab0');
@@ -5098,7 +5101,8 @@ const Render = (() => {
         const stackTxt = B.abyss ? tr('boon.stackOpen', { n: fmtInt(have + add) }) : tr('boon.stack', { n: fmtInt(have + add), max: fmtInt(Boons.max(id)) });
         const total = sum ? wrapLines(c, tr('boon.total', { sum }), cw - 28, 1) : [];
         const lift = Math.max(0, total.length - 1) * 14;
-        text(c, stackTxt, x + cw / 2, y + ch - 40 - lift, { scale: 1, color: B.abyss ? '#c88aff' : '#9a8fa0' });
+        // verdorben: der Fluchtext steht darüber – die Stufe ganz unten (wie die Kästchen)
+        text(c, stackTxt, x + cw / 2, bad ? y + ch - 22 : y + ch - 40 - lift, { scale: 1, color: B.abyss ? '#c88aff' : '#9a8fa0' });
         total.forEach((line, k) => text(c, line, x + cw / 2, y + ch - 22 - lift + k * 14, { scale: 1, color: '#ffd34a' }));
       } else if (!B.fallback && Boons.max(id) > 1) {
         const have = Boons.stack(p, id), pw = 14, pg = 4, bm = Boons.max(id), add = bad ? 2 : 1;
@@ -5616,7 +5620,7 @@ const Render = (() => {
     const ty2 = wrap(c, tr(Shop.descKey(p, id), it.desc(p)), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     const lv = Shop.level(p, id), mx = Shop.max(id);
     let info = null;
-    if (Shop.locked(id)) info = tr('shop.lockedNg', { n: fmtInt(it.ng) });
+    if (Shop.locked(id)) info = isEndless() ? tr('shop.lockedCircle', { n: roman(it.ng + 1) }) : tr('shop.lockedNg', { n: fmtInt(it.ng) });
     else if (Number.isFinite(mx)) info = tr('shop.tier', { n: fmtInt(Math.min(lv + 1, mx)), max: fmtInt(mx) });
     else if (id === 'potion') info = tr('shop.have', { n: fmtInt(p.potions) + ' / ' + fmtInt(potionMax(p)) });
     else if (id === 'dice') info = tr('shop.have', { n: fmtInt(p.dice) + ' / ' + fmtInt(3) });
@@ -5624,7 +5628,7 @@ const Render = (() => {
     else if (id === 'usury' && p.mods.debt > 0) info = tr('shop.owe', { n: fmtInt(p.mods.debt) });
     else if (it.buff) info = tr('shop.untilNext');
     else if (it.once) info = tr('shop.oncePerVisit');
-    if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why, { n: fmtInt(it.ng || 0) }), lx + lw / 2, ty2 + 6, { scale: 1, color: '#ff6a4a' });
+    if (fl && !fl.ok && fl.id === id) text(c, tr(fl.why, { n: fl.why === 'shop.lockedEndless' ? roman((it.ng || 0) + 1) : fmtInt(it.ng || 0) }), lx + lw / 2, ty2 + 6, { scale: 1, color: '#ff6a4a' });
     else if (info) text(c, info, lx + lw / 2, ty2 + 6, { scale: 1, color: Shop.locked(id) ? '#a87ad0' : '#9a8fa0' });
 
     text(c, hint('shop.help'), VIEW_W / 2, py + ph - 38, { scale: 1, color: '#c8b8a0' });
@@ -5741,7 +5745,8 @@ const Render = (() => {
       const PAL = ['#ffd34a', '#fff6c0', '#ffa830'];
       text(c, tr('over.newRecord'), VIEW_W / 2, 298, { scale: 2, color: PAL[Math.floor(t * 10) % PAL.length], glow: '#7a3a08' });
     } else {
-      text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
+      const rec = isEndless() ? Scores.endless.best() : g.highscore;   // im Abstieg der Rekord der Abgrund-Tafel
+      text(c, tr('over.record', { score: fmt(rec) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
     }
     drawMasteryPanel(c, g, t, 350);
     const tierHead = isEndless() ? tierName() : g.ng > 0 ? tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }) : '';
@@ -5955,7 +5960,9 @@ const Render = (() => {
     const big = got.filter((u) => u.kind !== 'base'), base = got.filter((u) => u.kind === 'base');
     let sy = y + 124;
     for (const u of big.slice(-2)) {
-      text(c, scarName(r.hero, u) + ' – ' + scarDesc(r.hero, u), cx, sy, { scale: 1, baseline: 'middle', color: u.kind === 'perk' ? '#ffd9a0' : '#ffb35a' });
+      // zu breit für das Panel: nur der Name der Narbe
+      const full = scarName(r.hero, u) + ' – ' + scarDesc(r.hero, u);
+      text(c, measure(c, full, 1) > w - 16 ? scarName(r.hero, u) : full, cx, sy, { scale: 1, baseline: 'middle', color: u.kind === 'perk' ? '#ffd9a0' : '#ffb35a' });
       sy += 13;
     }
     if (base.length && sy < y + h - 8) {
@@ -6096,7 +6103,8 @@ const Render = (() => {
       }
       // Abgrund: tiefster Kreis als römische Ziffer, Flüche (Stufen) · gezahlte Zehnte
       if (deep) {
-        text(c, roman(e.circle), colCircle, y, { scale: 2, align: 'left', baseline: 'alphabetic', color: e.circle >= DEPTH_REWARD.ember ? '#ffb35a' : e.circle >= DEPTH_REWARD.frame ? '#c88aff' : col });
+        const rn = roman(e.circle);
+        text(c, rn, colCircle, y, { scale: rn.length > 6 ? 1 : 2, align: 'left', baseline: 'alphabetic', color: e.circle >= DEPTH_REWARD.ember ? '#ffb35a' : e.circle >= DEPTH_REWARD.frame ? '#c88aff' : col });
         text(c, fmtInt(e.curses) + ' · ' + fmtInt(e.tithes), colCurses, y, { ...small, align: 'left', color: isNew ? '#ffd9a0' : '#b8a0d8' });
       }
       // je vollendetem Durchlauf eine Krone; nach dem Zerschlagen des Throns eine zerbrochene
@@ -6565,7 +6573,9 @@ const Render = (() => {
       c.imageSmoothingEnabled = false;
       c.drawImage(P, snap(lx + 40 - P.width * k / 2), snap(y - P.height * k / 2), Math.round(P.width * k), Math.round(P.height * k));
       c.restore();
-      text(c, seen ? tr('boss.' + id) : tr('stats.unknown'), lx + 80, y, { scale: 2, align: 'left', baseline: 'middle', color: !seen ? '#5a5060' : b.kills ? '#ffd9a0' : '#d0c0a8' });
+      // lange Namen (Draugmar, Ulgroth) klein, damit sie die Kampfzahlen nicht überdecken
+      const bname = seen ? tr('boss.' + id) : tr('stats.unknown');
+      text(c, bname, lx + 80, y, { scale: measure(c, bname, 2) > 300 ? 1 : 2, align: 'left', baseline: 'middle', color: !seen ? '#5a5060' : b.kills ? '#ffd9a0' : '#d0c0a8' });
       const fights = Math.max(b.fights, b.kills + b.deaths);   // Altstände ohne Kampfzähler
       statsVal(c, statsFmt('int', fights), cols.fights, y);
       statsVal(c, statsFmt('int', b.kills), cols.slain, y);
@@ -7481,7 +7491,9 @@ const Render = (() => {
       screen.globalAlpha = stepA(Math.min(1, g.propLabelT / 0.6));
       for (const o of g.props) {
         if ((o.id === 'column' && o.state !== 'stand') || propRise(o) < 0.6) continue;   // erst, wenn es aus dem Boden ist
-        text(screen, tr('prop.' + o.id), o.x, GROUND_Y - (o.id === 'column' ? 186 : o.id === 'bell' ? 128 : o.id === 'pyre' ? 104 : o.id === 'catapult' ? 138 : o.id === 'keg' ? 58 : o.id === 'bones' ? 62 : 46), { scale: 1, color: '#ffd9a0', glow: INK });
+        // am Bildrand ganz sichtbar halten wie die Fließtexte
+        const pn = tr('prop.' + o.id), phw = measure(screen, pn, 1) / 2 + 10;
+        text(screen, pn, clamp(o.x, view.camX + phw, view.camX + VIEW_W - phw), GROUND_Y - (o.id === 'column' ? 186 : o.id === 'bell' ? 128 : o.id === 'pyre' ? 104 : o.id === 'catapult' ? 138 : o.id === 'keg' ? 58 : o.id === 'bones' ? 62 : 46), { scale: 1, color: '#ffd9a0', glow: INK });
       }
       screen.restore();
     }

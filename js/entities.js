@@ -199,7 +199,8 @@ class Player {
   get smashDmg() { return Math.round(this.smashCfg.dmg * this.mods.smashDmg * this.mx.ws * this.outMul); }
   // Raserei (Rhazka): Stufe 0..RAGE.max/RAGE.step nach der Kombo, Faktor aufs Tempo von Hieb, Tritt und Lauf
   // Hetzjagd hebt die Obergrenze; Meisterschaft: höhere Obergrenze (mehr Stufen) und mehr je Stufe
-  rageStage(g) { return this.perk('rage') && g ? Math.min(Math.round(((boonN(this, 'r_hunt') ? KIN.hunt.rage : RAGE.max) + this.mx.rageMax) / RAGE.step), Math.floor((comboMult(g) - 1) / 0.5)) : 0; }
+  // Combo-Stufe ungedeckelt (comboMult endet bei ×4 – sonst wäre die Narbe „Entfesselt“ mit Hetzjagd wirkungslos)
+  rageStage(g) { return this.perk('rage') && g ? Math.min(Math.round(((boonN(this, 'r_hunt') ? KIN.hunt.rage : RAGE.max) + this.mx.rageMax) / RAGE.step), Math.floor(g.comboHits / 5)) : 0; }
   get rageStep() { return RAGE.step + this.mx.rageStep + this.mods.rageStep; }   // Witterungskraut (Händler)
   rageK(g) { return 1 + this.rageStage(g) * this.rageStep; }
   // unverwundbar mitten in der Rolle
@@ -612,6 +613,8 @@ class Player {
     if (boonN(this, 'spikes') > 0) rollSpikes(g, this, d);   // Dornenrolle (Blutsegen)
     if (d.t >= DODGE.dur) {
       this.dodge = null;
+      // Schattenöl (Händler): die volle Verlängerung, auch über das Ende der Rolle hinaus
+      if (this.buffs.shadowoil) this.invuln = Math.max(this.invuln, DODGE.iEnd + SHOP_BUFF.shadowoil - DODGE.dur);
       this.dodgeCd = DODGE.cd;
       this.momentumT = GIFT.momentum.window;
       this.shadowKickT = BOND.shadow.window;
@@ -721,7 +724,7 @@ class Enemy {
     this.hp = this.maxHp;
     this.dmg = Math.round(T.dmg * D.dmg * (elite ? 1.25 : 1));
     this.speed = T.speed * D.speed * rand(0.9, 1.1);
-    this.scale = elite ? 1.18 : 1;
+    this.scale = 1;   // Champions sind gleich groß gezeichnet (*-elite.png) – Fläche und Reichweite bleiben wie bei allen
     this.w = T.w * this.scale; this.h = T.h * this.scale;
     this.facing = -1;
     this.state = 'spawn'; this.t = 0.6;
@@ -775,6 +778,9 @@ class Enemy {
   }
 
   stagger(t) {
+    // eigene Zustände der Eigenheiten (Knochenhaufen, Blähbauch, Letzter Ansturm) lassen sich nicht umwerfen
+    const tt = trait(this);
+    if (tt && tt.holdState && tt.holdState(this)) return;
     // eine laufende Betäubung (Erdspalter) wird durch gewöhnliche Treffer nicht verkürzt
     if (this.stunned && this.state === 'stagger') t = Math.max(this.t, t);
     else this.stunned = false;
@@ -792,6 +798,8 @@ class Enemy {
 
   // Betäubung durch den Erdspalter: wie Taumeln, aber länger und mit Sternen über dem Kopf
   stun(t) {
+    const tt = trait(this);
+    if (tt && tt.holdState && tt.holdState(this)) return;
     this.stunned = false;
     this.stagger(t);
     this.stunned = true;

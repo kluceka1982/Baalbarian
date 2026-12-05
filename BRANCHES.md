@@ -4,6 +4,41 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `bugfix-v0.9.3`
+
+**Status:** gemergt am 05.12.2026 (v0.9.3)
+**Spielversion:** v0.9.3 (reine Bugfixes, keine Erhöhung, kein Chronik-Eintrag; Prüfbericht `docs/bugbericht.md`, 73 Befunde)
+
+**Behoben – Monster und Bosse**
+- Champions-Nacht im Albtraum wieder 40 % statt 50 % (`NG_PLUS[2].waves.champCount`); Champions nicht mehr ×1,18 größer in Fläche und Reichweite als ihr Sprite
+- Neuer Trait-Hook `holdState`: Betäuben/Taumeln bricht Knochenhaufen, aufgeblähten Seuchenkoloss und letzten Ansturm nicht mehr ab
+- Schattenbarbar fällt nicht mehr aus: liegt in Welle 4 ein Duell, Kopfgeld oder Nebel, geht das Ereignis zurück in den Beutel (`shadowLast`)
+- Kriegstrommler: Trommelzähler setzt bei anderen Angriffen zurück; Ghul beim Fressen in richtiger Größe; Bodenwelle trifft an der gezeichneten Stelle
+- Wetzstein wirkt bei allen Bossen; Pfeile im Flug verfallen beim Bosstod; Gefolge erscheint nicht mehr hinter Ignareths Wand oder dem Blutgötzen
+- Azhuls Sarg sperrt nur offen oder in Bewegung; Rattenteppich kehrt beim Phasenwechsel zum Rattenkönig zurück
+- Hitboxen nachgemessen: Vharog je Haltung (Knochenschild), Ignareths Kopf, Spinnenkönigin je Blickrichtung, Draugmar und Baal eigene Trefferhöhe, Schildträger-Reichweiten 40–60; Ulgroths Kadaver mit eigener Trittbreite und auf den Boden gehoben
+
+**Behoben – Barbaren**
+- NG+-Erbe überträgt keine Barbarenwaren und -segen mehr auf andere Barbaren
+- Meisterschafts-Marken der beiden Runenstein-Läufe fallen nicht mehr heraus (keine doppelten EP)
+- Palettenwahl per ↑/↓ überspringt gesperrte; Status zeigt Fluchbruch, Blutung (mit Dauer) und Raserei mit Waren und Narben
+- Rhazkas Raserei zählt über die Combo-Obergrenze hinaus; Schattenöl verlängert die Unverwundbarkeit der Rolle; Blutung am Boss zählt nicht als Combo-Treffer
+- Eiserner Wille: Untergrenze gilt nach dem Gurt; Sturmschritt wirkt auch bei Wirbeltreffern am Boss, Bohrwirbel am Boss mit fester Reichweite
+
+**Behoben – Abstieg und Spielfluss**
+- Kreis-Banner sofort beim Durchschreiten des Tors; Game Over zeigt den Abstiegsrekord; Speichern & Beenden nennt „Endloser Abstieg“
+- Tiefe aus der Statistik bleibt nach „Ruhmestaten zurücksetzen“ (Palette Abgrund, Siegel, Glut-Rahmen); Kachel „Endloser Abstieg“ offen bei vorhandenem Abstieg
+- Import aktualisiert den Abstiegsrekord; `?endless=1` nur beim ersten Lauf; Wahres Ende nur mit gültigem Wert; Gold-Hinweis nicht im Übungslauf gespeichert
+- Status im Abstieg: gezahlte Zehnte, Flüche als „Fluch“ statt „verdorbener Segen“
+
+**Behoben – Texte und Anzeige**
+- Banner übersetzen sich beim Sprachwechsel neu (`pushBanner` mit `make`)
+- Layout: Narbenzeile, lange Bossnamen, römische Ziffer der Abgrund-Tafel, Objektnamen am Bildrand, verdorbene Karte, versiegelter Zehnt, Tat-Plakette bei Aufstieg
+- Händler im Abstieg nennt Kreis statt NG+; Pixelschrift mit ▲ ^ ` ´; Tastennamen (ß, Bild↑/↓, Pos1, Ende, Einfg, Tottasten)
+- Spoiler aus Sage und Chronik entfernt; einheitliche EN-Schreibungen (Earthsplitter, Night of Ash, Ashen Dream, typografische Apostrophe); Texte zu Heilung, Fluchbrecher, „Keine Asche steigt“, Eiserner Wille, Schildwall, Trommelspruch
+- README (DE/EN) und FEATURES (DE/EN) an den Stand angeglichen; FEATURES um Abstieg, Meisterschaft, Ruhmestaten, Buch der Gefallenen und Stimmen ergänzt
+
+---
 ## `stimmen-der-nacht`
 
 **Status:** gemergt am 05.12.2026 (v0.9.3)

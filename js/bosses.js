@@ -113,7 +113,10 @@ const addsAlive = (g) => g.enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
 const BOSS_RETINUE_TEMPO = ['field', 'blight', 'hell'];   // Ulgroths Geworfene, Pestratten, Baals Imps
 function bossRetinue(g, b, n) {
   const R = (BIOME[b.id] || biomeFor(g.wave)).roster, types = [R.guard, R.lunger];
-  for (let i = 0; i < n; i++) bossSpawnAdd(g, types[i % types.length], i % 2 ? Arena.l + 70 : Arena.r - 70);
+  // rechts nur bis vor die Wand des Herrn (Stein des Blutgötzen, Ignareths Höhle) – dahinter erreicht sie kein Hieb
+  const wall = b.id === 'ruins' ? b.x - GOETZE.wall : b.id === 'lair' ? b.x - IGNA.wall : Infinity;
+  const right = Math.min(Arena.r - 70, wall - 60);
+  for (let i = 0; i < n; i++) bossSpawnAdd(g, types[i % types.length], i % 2 ? Arena.l + 70 : right);
 }
 
 // Schaden am Barbaren mit den Werten des Durchlaufs (New Game+)
@@ -224,8 +227,10 @@ function bossDamage(g, b, dmg, x, y, kind) {
   b.hp -= dmg;
   Stats.hit(dmg);
   b.flash = 0.1;
-  g.comboHits++;
-  g.bestMult = Math.max(g.bestMult, comboMult(g));
+  if (kind !== 'bleed') {   // Blutung ist kein Treffer – wie bei den Wellengegnern keine Combo
+    g.comboHits++;
+    g.bestMult = Math.max(g.bestMult, comboMult(g));
+  }
   bossHitFx(g, b, dmg, x, y, kind);
   const next = b.phaseHp[b.phase];
   if (next !== undefined && b.hp <= next) {
@@ -251,6 +256,8 @@ function bossPhase(g, b) {
   b.mode = 'phase'; b.t = BOSS.phaseT;
   b.tell = null;
   g.arrows = g.arrows.filter((a) => !a.boss || a.mode === 'rest' || a.mode === 'slide');   // liegende Felsbrocken (Ignareth) und Kadaver (Ulgroth) bleiben liegen
+  // ein Rattenteppich unterwegs kehrt mit dem Wechsel in den Mantel zurück (sonst bliebe der König offen, auch beim Entfesseln)
+  for (const h of g.hazards) if (h.kind === 'ratcarpet' && !h.dead && h.owner) ratKingWhole(h.owner);
   g.hazards = g.hazards.filter((h) => h.kind === 'lava' || h.kind === 'crater' || h.kind === 'soulfire');   // Seelenfeuer trifft nach dem Phasenwechsel
   g.hitstop = Math.max(g.hitstop, 0.15);
   addShake(g, 14);
@@ -258,14 +265,14 @@ function bossPhase(g, b) {
   Sfx.bossPhase();
   if (b.phase === b.unchainPhase) { bossUnchain(g, b); return; }   // Albtraum: entfesselt, das Muster bleibt
   b.act = 'idle'; b.at = 1;
-  const title = tr(b.awake ? 'boss.phaseAwake' : 'boss.phase', { n: fmtInt(b.phase + 1) });
-  g.banners.push({ title, sub: tr('boss.' + b.id + '.p' + (b.phase + 1)), dur: 2.4, t: 0, boss: true });
+  const ph = b.phase + 1, awake = b.awake;
+  pushBanner(() => ({ title: tr(awake ? 'boss.phaseAwake' : 'boss.phase', { n: fmtInt(ph) }), sub: tr('boss.' + b.id + '.p' + ph) }), { dur: 2.4, boss: true });
   if (b.D.phase) b.D.phase(b, g);
   // Baal im Albtraum: in seiner letzten Gestalt kehren alle Echos wieder
   if (b.unchained && b.id === 'hell' && b.phase === b.phaseHp.length) {
     b.echoAll = true;
     b.N.tempo *= BOSS_WAKE.unchainTempo;
-    g.banners.push({ title: tr('boss.unchained'), sub: tr('boss.echo.all'), dur: 2.6, t: 0, boss: true });
+    pushBanner(() => ({ title: tr('boss.unchained'), sub: tr('boss.echo.all') }), { dur: 2.6, boss: true });
     // und der Schattenbarbar tritt ein letztes Mal an seine Seite (js/shadow.js), mit Wirbel – nur in Baals Traum
     const p = g.player;
     if (b.N.dream) spawnShadow(g, p.x < (Arena.l + Arena.r) / 2 ? Arena.r - 120 : Arena.l + 120, { realm: 'hell', whirl: true, hpMul: SHADOW.baalHp });
@@ -278,7 +285,8 @@ function bossUnchain(g, b) {
   const last = g.bossesSlain.length ? g.bossesSlain[g.bossesSlain.length - 1].id : null;
   b.echo = last && last !== b.id && BOSS_IDS.includes(last) ? last : 'hell';
   b.N.tempo *= BOSS_WAKE.unchainTempo;            // holt schneller aus
-  g.banners.push({ title: tr('boss.unchained'), sub: tr('boss.echo.' + b.echo), dur: 2.6, t: 0, boss: true });
+  const echo = b.echo;
+  pushBanner(() => ({ title: tr('boss.unchained'), sub: tr('boss.echo.' + echo) }), { dur: 2.6, boss: true });
 }
 
 // im Takt des Herzschlags: das Echo schickt seine Gefahr (Baal: alle vier im Wechsel)
@@ -367,7 +375,7 @@ function dissolveAdds(g) {
 function bossDie(g, b) {
   b.hp = 0; b.dead = true; b.mode = 'dead'; b.dieT = 0; b.tell = null;
   dissolveAdds(g);        // Gefolge zerfällt mit seinem Herrn
-  g.arrows = g.arrows.filter((a) => !a.boss);
+  g.arrows = g.arrows.filter((a) => !a.boss && a.friendly);   // auch Pfeile, Speere und Bomben des Gefolges erlöschen
   g.hazards = [];
   g.player.dot = null; g.player.blight = null; g.player.frost = null;   // Brand/Gift/Fäulnis des Bosses erlischt mit ihm – sonst stirbt man noch im Todeskampf
   g.hitstop = Math.max(g.hitstop, 0.3);
@@ -387,9 +395,10 @@ function bossDie(g, b) {
 // eine Trefferzone treffen; Ergebnis: 'hit' | 'clang' | null
 function bossPartHit(g, b, part, dmg, kind, dir) {
   const cx = part.x + part.w / 2, cy = part.y + part.h / 2;
+  dmg *= g.player.buffs.whetstone ? SHOP_BUFF.whetstone : 1;   // Wetzstein (Händler) – auch für Zonen mit eigener Trefferfunktion
   if (part.hit) return part.hit(g, kind, dmg, dir);
   if (part.clang) { bossClang(g, b, cx, cy, part.clang); return 'clang'; }
-  const hit = bossDamage(g, b, dmg * (part.mul || 1) * (g.player.buffs.whetstone ? SHOP_BUFF.whetstone : 1), cx, cy, kind);   // Wetzstein (Händler)
+  const hit = bossDamage(g, b, dmg * (part.mul || 1), cx, cy, kind);
   if (hit && part.tough && kind !== 'bleed') bossTough(g, b, cx, cy, part.tough);
   return hit ? 'hit' : null;
 }
@@ -427,7 +436,8 @@ function bossStrike(g, p, a, box) {
 function bossWhirl(g, p, dmg = p.whirlDmg) {
   const b = g.boss;
   if (!b) return false;
-  const rad = p.whirlRadius, cy = p.y - 40;
+  const W = p.whirl ? p.whirl.cfg : p.whirlCfg;
+  const rad = W && W.drill ? W.radius : p.whirlRadius, cy = p.y - 40;   // Reißwirbel: Wirbel-Segen verlängern die Bohrstrecke, nicht den Radius
   for (const part of b.parts()) {
     if (part.only) continue;
     const dx = clamp(p.x, part.x, part.x + part.w) - p.x, dy = clamp(cy, part.y, part.y + part.h) - cy;
@@ -503,7 +513,8 @@ function bossKick(g, p, a, box) {
   const kb = { x: box.x - k, y: box.y - k, w: box.w + 2 * k, h: box.h + 2 * k };
   for (const s of g.arrows) {
     if (!s.boss || s.dead || s.mode === 'back' || a.hit.has(s) || (!s.kickable && !s.spiked)) continue;
-    if (!aabb(kb, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) continue;
+    const hw = s.kickW || s.r;   // liegende Kadaver (Ulgroth) sind breiter als hoch
+    if (!aabb(kb, { x: s.x - hw, y: s.y - s.r, w: hw * 2, h: s.r * 2 })) continue;
     a.hit.add(s);
     if (s.hot > 0) {          // glühender Felsbrocken (Ignareth, Phase 2): verbrennt den Fuß und rührt sich nicht
       fxText(g, p.x, p.y - 124, tr('fx.boulderHot'), '#ff8a3a', 15, 1.0);
@@ -917,11 +928,19 @@ const SEAL = { cracks: 3, time: 3.2, cap: 0.12, sink: 90, in: 0.4, out: 0.7, sx:
 const ADVANCE = { every: 7, first: 2.5, step: 70, dur: 0.9, push: 50, shove: 320, minRoom: 300, tempo: 0.8 };
 const SICKLE = { y: 84, yLow: 20, speed: 560, r: 14, dmg: 14, gap: 0.45, x: 250 };
 const PILGRIM = { every: 15, first: 4, n: 2, heal: 0.05, kneel: 1.2, hp: 0.8, pace: 0.8 };
-const QUEEN = { hangY: GROUND_Y - 285, lowY: GROUND_Y - 206, groundY: GROUND_Y - 48, w: 140, h: 92 };
+const QUEEN = { hangY: GROUND_Y - 285, lowY: GROUND_Y - 206, groundY: GROUND_Y - 48, w: 140, back: 125, h: 92 };
 const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reach: 270 };
 const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5,
-  backMul: 0.5, wrathWind: 0.35, wrathWind2: 0.28 };   // Rückentreffer ohne Betäubung: halber Schaden, Rückhieb
-const BAAL = { seat: 0.85, throneY: GROUND_Y - 102, w: 92, h: 214, heartHi: GROUND_Y - 248, heartLo: GROUND_Y - 96, kick: 0.05,
+  backMul: 0.5, wrathWind: 0.35, wrathWind2: 0.28,      // Rückentreffer ohne Betäubung: halber Schaden, Rückhieb
+  // Leib samt Knochenschild je Haltung am Sprite gemessen: [hinten, vorn, Höhe], +x = Blickrichtung
+  box: { walk: [-42, 96, 196], charge: [-60, 122, 110], stunned: [-20, 70, 132] },
+  clawR: 118, swipeR: 140 };   // Prankenhieb bis zur Klauenspitze, Hammerschlag bis zum Aufschlag
+const vharogPose = (b) => (b.act === 'charge' ? 'charge' : b.act === 'stunned' ? 'stunned' : 'walk');
+function vharogBox(b) {
+  const k = VHAROG.box[vharogPose(b)];
+  return { x: b.facing > 0 ? b.x + k[0] : b.x - k[1], y: GROUND_Y - k[2], w: k[1] - k[0], h: k[2] };
+}
+const BAAL = { seat: 0.85, throneY: GROUND_Y - 102, w: 92, h: 214, hitH: 250, heartHi: GROUND_Y - 248, heartLo: GROUND_Y - 96, kick: 0.05,
   awakeLava: 70,     // erwacht: Lavabreite an jedem Rand schon ab Phase 1 (px)
   heartMul: 0.25 };  // Herz des Kolosses, solange er nicht zusammengesackt ist (zurückgetretene Kugeln: voller Schaden)
 
@@ -1118,7 +1137,8 @@ const BOSS_DEFS = {
     bbox: (b) => ({ x: b.x - 150, y: b.y - 110, w: 300, h: 220 }),
     target: () => null,
     parts(b) {
-      const box = { x: b.x - QUEEN.w / 2, y: b.y - QUEEN.h / 2, w: QUEEN.w, h: QUEEN.h };
+      // Kopfbrust vorn, Hinterleib hinten (am Sprite gemessen: bis QUEEN.back hinter die Mitte)
+      const box = { x: b.facing > 0 ? b.x - QUEEN.back : b.x - QUEEN.w / 2, y: b.y - QUEEN.h / 2, w: QUEEN.w / 2 + QUEEN.back, h: QUEEN.h };
       if (!b.ground) return [box];   // hängend nur per Doppelsprung erreichbar, herabgelassen schon im einfachen Sprung
       // am Boden gepanzert, nur festgesteckt (nach dem Sprung) verwundbar
       if (b.act === 'stuck') return [{ ...box, mul: 1.25 }];
@@ -1346,10 +1366,9 @@ const BOSS_DEFS = {
     bbox: (b) => ({ x: b.x - 170, y: GROUND_Y - 280, w: 340, h: 290 }),
     target: () => null,
     parts(b) {
-      const charge = b.act === 'charge';
-      const h = charge ? VHAROG.chargeH : VHAROG.h;
+      const z = vharogBox(b), h = z.h;
       return [{
-        x: b.x - VHAROG.w / 2, y: GROUND_Y - h, w: VHAROG.w, h,
+        x: z.x, y: z.y, w: z.w, h,
         // Wand: von vorn hält der Knochenschild (der Reißwirbel prallt ab, drillStep in js/combat.js)
         wall: (g) => !(b.act === 'stunned' || b.act === 'stagger') && (g.player.x - b.x) * b.facing > 0,
         hit: (g, kind, dmg) => {
@@ -1409,7 +1428,7 @@ const BOSS_DEFS = {
           b.vx = b.facing * 430;
           b.tell = null;
           if (Math.random() < 0.5) dust(g, b.x - b.facing * 30);
-          const r = VHAROG.w / 2 + 40;
+          const r = VHAROG.clawR;   // bis zur Spitze der Klaue im Bild
           const box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - VHAROG.h * 0.75, w: r, h: VHAROG.h * 0.6 };
           if (!b.hitDone && aabb(box, p.hurtbox())) {
             b.hitDone = true; b.at = Math.min(b.at, 0.05);
@@ -1423,7 +1442,7 @@ const BOSS_DEFS = {
           b.tell = { x: b.x + b.facing * 40, y: GROUND_Y - VHAROG.h - 50, red: true };
           if (b.at > 0) break;
           {
-            const reach = 160;
+            const reach = VHAROG.swipeR;   // bis zum Staub des Aufschlags
             const box = { x: b.facing > 0 ? b.x : b.x - reach, y: GROUND_Y - 150, w: reach, h: 150 };
             if (aabb(box, p.hurtbox())) bossHurt(g, b, 28, b.x, { unblockable: true });
             if (p2) for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + b.facing * 130 + d * 20, dir: d, t: 0, dmg: Math.round(14 * b.N.dmg) });
@@ -1456,7 +1475,7 @@ const BOSS_DEFS = {
         case 'charge': {
           b.vx = b.facing * (p2 ? VHAROG.charge2 : VHAROG.charge);
           if (Math.random() < dt * 30) dust(g, b.x - b.facing * 40, 2);
-          const box = { x: b.x - VHAROG.w / 2, y: GROUND_Y - VHAROG.chargeH, w: VHAROG.w, h: VHAROG.chargeH };
+          const box = vharogBox(b);   // mit dem Knochenschild vorn
           if (!b.hitDone && aabb(box, p.hurtbox())) {
             const r = bossHurt(g, b, 30, b.x - b.facing * 60, { unblockable: true, push: 560 });
             if (r !== 'ignored') { b.hitDone = true; b.act = 'recover'; b.at = b.cd(1.0); b.bounced = false; break; }
@@ -1486,7 +1505,9 @@ const BOSS_DEFS = {
       b.x = clamp(b.x, Arena.l + VHAROG.w / 2, Arena.r - VHAROG.w / 2);
       // der Knochenschild versperrt den Weg: der Barbar kommt nur rollend an ihm vorbei
       if (!p.dodge && b.act !== 'charge' && p.y > GROUND_Y - VHAROG.h + 30) {
-        const min = VHAROG.w / 2 + p.w / 2 + 2;
+        // vorn hält der Schild den Barbaren auf Abstand, hinten der Leib (Ausdehnung je Haltung: VHAROG.box)
+        const k = VHAROG.box[vharogPose(b)], front = (p.x - b.x) * b.facing >= 0;
+        const min = (front ? k[1] : -k[0]) + p.w / 2 + 2;
         if (Math.abs(p.x - b.x) < min) {
           let nx = b.x + (p.x >= b.x ? min : -min);
           // an der Wand eingeklemmt: er quetscht sich auf die andere Seite
@@ -1532,7 +1553,7 @@ const BOSS_DEFS = {
           out.push({ key: cf, only: 'kick', x: cf.x - AZHUL.coffinW / 2, y: GROUND_Y - AZHUL.coffinH, w: AZHUL.coffinW, h: AZHUL.coffinH,
             hit: (g) => (azhulShut(g, b, cf) ? 'hit' : null),
             smash: (g) => azhulShut(g, b, cf), smashMany: true,
-            wall: () => cf.open,
+            wall: () => cf.open || cf.push > 0,
             drill: (g) => azhulShut(g, b, cf) });
         }
       }
@@ -1754,7 +1775,7 @@ const BOSS_DEFS = {
     parts(b) {
       const hooked = b.act === 'hooked', open = hooked || b.act === 'stagger';
       return [{
-        key: 'body', x: b.x - DRAUG.w / 2, y: GROUND_Y - DRAUG.h, w: DRAUG.w, h: DRAUG.h,
+        key: 'body', x: b.x - DRAUG.w / 2, y: GROUND_Y - DRAUG.hitH, w: DRAUG.w, h: DRAUG.hitH,
         // aufgedunsen und salzverkrustet: zäh – nur an der Kette zerrend (oder pariert taumelnd) liegt er offen
         mul: hooked ? DRAUG.hookMul : open ? 1 : DRAUG.bodyMul, tough: open ? null : 'fx.drowned',
         // stehend hält der Anker in seiner Hand den Reißwirbel von vorn auf; ist der Anker geworfen oder zerrt er an
@@ -1936,7 +1957,7 @@ const BOSS_DEFS = {
     target: (b) => ({ x: b.hx - 30, y: b.hy - 6 }),
     parts(b) {
       const dazed = b.act === 'dazeIn' || b.act === 'daze';
-      const head = { x: b.hx - IGNA.headW / 2, y: b.hy - IGNA.headH / 2, w: IGNA.headW, h: IGNA.headH };
+      const head = { x: b.hx - IGNA.headL, y: b.hy - IGNA.headH / 2, w: IGNA.headW, h: IGNA.headH };
       const paw = { x: b.x - 150, y: GROUND_Y - 90 - Math.max(0, b.paw) * 110, w: 110, h: 90, clang: 'fx.wyrmScales' };
       if (!dazed) { head.clang = 'fx.wyrmScales'; return [head, paw]; }
       head.hit = (g, kind, dmg) => ignaHeadHit(g, b, head, dmg, kind);
@@ -2050,7 +2071,7 @@ const BOSS_DEFS = {
     parts(b) {
       if (b.form === 'warrior') {
         const open = b.act === 'stagger';
-        return [{ x: b.x - BAAL.w / 2, y: GROUND_Y - BAAL.h, w: BAAL.w, h: BAAL.h, mul: open ? 1.3 : 0.25 }];
+        return [{ x: b.x - BAAL.w / 2, y: GROUND_Y - BAAL.hitH, w: BAAL.w, h: BAAL.hitH, mul: open ? 1.3 : 0.25 }];   // bis über den Kopf
       }
       if (b.form === 'colossus') {
         // das Herz glüht versiegelt hoch oben – erst wenn er nach dem Erdspalter auf die Faust zusammensackt, liegt es offen
@@ -2744,7 +2765,7 @@ function ratKingSplit(g, b) {
   ratKingTurnTo(b, Math.abs(b.kings[0].x - px) <= Math.abs(b.kings[1].x - px) ? b.kings[0] : b.kings[1]);
   b.split = true; b.turns = 0;
   fxBurst(g, k0.x, GROUND_Y - 60, { n: 40, jx: 50, jy: 40, colors: ['#5a4a3a', '#7a6a50', '#8a2a1a'], spread: Math.PI * 2, speed: [80, 280], life: [0.4, 0.8], grav: 600 });
-  g.banners.push({ title: tr('fx.kingSplits'), sub: tr('fx.kingSplitsSub'), dur: 2.2, t: 0, boss: true });
+  pushBanner(() => ({ title: tr('fx.kingSplits'), sub: tr('fx.kingSplitsSub') }), { dur: 2.2, boss: true });
 }
 
 // ein König bricht zusammen: der andere kämpft allein weiter (seine Größe folgt weiter dem Mantel)
@@ -3190,7 +3211,7 @@ function baalColossus(b, g, dt, p) {
    boltHit = Anteil seines Lebens, den ein Blitz in die Kette kostet, adds = Abstand der Wrackplünderer (s),
    bodyMul = Schaden, solange er weder verhakt ist noch taumelt, lashLow = Höhe des Fegehiebs am Boden (darüber springen),
    lashHigh = [unten, oben] des hohen Peitschenhiebs (unten knapp über der Duckhöhe) */
-const DRAUG = { w: 150, h: 240, speed: 70, comboR: 210, lashLow: 40, lashHigh: [60, 200], swingWarn: 1.0, swing: 1150, band: [58, 300], hook: 3, hookMul: 1.5, bodyMul: 0.3,
+const DRAUG = { w: 150, h: 240, hitH: 280, speed: 70, comboR: 210, lashLow: 40, lashHigh: [60, 200], swingWarn: 1.0, swing: 1150, band: [58, 300], hook: 3, hookMul: 1.5, bodyMul: 0.3,
   wreckW: 70, wreckH: 150, cannon: 1.2, blastR: 64, spitR: 170, spitSlow: [0.55, 1], flood: 10, bolt: 4.5, boltHit: 0.1, adds: 20 };
 // Hand mit dem Anker (Einheiten)
 const draugHand = (b) => (b.act === 'hooked' ? [b.x + b.facing * 118, GROUND_Y - 190]
@@ -3501,7 +3522,8 @@ function hrimgarThink(g, b, dt) {
 }
 
 /* ---------------- Ignareth, die Aschenschwinge (Drachenhort) ----------------
-   x = Höhlenmaul am rechten Rand, wall = so weit davor endet der Weg des Barbaren, headW/headH = Trefferzone des Kopfes,
+   x = Höhlenmaul am rechten Rand, wall = so weit davor endet der Weg des Barbaren, headW/headH = Trefferzone des Kopfes
+   (headL = so weit reicht sie links vor die Kopfmitte, bis zur Schnauzenspitze),
    kick = Schaden eines getretenen Brockens (Anteil Leben), daze = so viele Treffer betäuben sie, dazeIn/dazeT/dazeOut =
    Niederkrachen, Fenster, Aufrichten (s), cap = höchstens so viel Leben je Fenster, close/closeT = wer so nah an der Wand
    so lange steht, wird gebissen, sweepWarn = Ankündigung der Flammenwalze, sweepSpeed/sweepW/sweepH = Tempo, Breite, Höhe,
@@ -3509,7 +3531,7 @@ function hrimgarThink(g, b, dt) {
    lobs/lobs2 = Anzahl je Phase, floor = Nachglut am Einschlag (s), stompWind/stompWind2 = Pranke heben (s) je Phase,
    rocks/rocks2 = Brocken je Stampfen, rockR = Radius, maxRocks = so viele liegen höchstens, hotT = so lange glüht ein
    Brocken (Phase 2), hotDmg = Brand beim Tritt auf einen glühenden Brocken, pat1/pat2 = Angriffsfolge je Phase */
-const IGNA = { x: 1330, wall: 180, headW: 170, headH: 100, kick: 0.045, daze: 3, dazeIn: 0.45, dazeT: 3.2, dazeOut: 0.8, cap: 0.12,
+const IGNA = { x: 1330, wall: 180, headW: 200, headL: 115, headH: 100, kick: 0.045, daze: 3, dazeIn: 0.45, dazeT: 3.2, dazeOut: 0.8, cap: 0.12,
   close: 190, closeT: 0.7, biteWind: 0.55,
   sweepWarn: 1.0, sweepSpeed: 560, sweepW: 70, sweepH: 62, sweepGap: 0.6,
   lobWind: 0.8, lobT: 1.1, lobR: 50, lobs: 2, lobs2: 3, floor: 1.5,
@@ -4185,7 +4207,7 @@ function draugmarStorm(g, b, dt) {
    reach = so lange greift er in sich hinein (s), flight = Flugzeit eines Geworfenen, landR = halbe Breite des Einschlags,
    landDmg = Schaden des Einschlags, throws/throws2 = Würfe je Salve, alive/alive2 = höchstens so viele Geworfene leben,
    bodies/bodies2 = höchstens so viele Lebende und Kadaver zusammen, hp/hpHeavy = Leben der Geworfenen (Anteil),
-   carcasses = so viele Kadaver liegen höchstens, r/rBig = Radius eines Kadavers, rise/rise2 = so lange liegt er (s),
+   carcasses = so viele Kadaver liegen höchstens, r/rBig = Radius eines Kadavers, kickW/kickBig = halbe Länge, auf der er sich treten lässt (er liegt quer), rise/rise2 = so lange liegt er (s),
    riseWarn = so lange vorher blinkt er, riseHp = Leben des Wiedererstandenen, slideV = Tempo nach dem Tritt,
    slideFric = Reibung (px/s²; Reichweite = slideV² / 2 / slideFric), flow = Sog in Phase 2 (px/s zur Mitte),
    fistWind = Ausholen, fistWarn = Schatten der Faust (s), fistR = halbe Breite des Einschlags, fistStay = so lange liegt sie,
@@ -4194,7 +4216,9 @@ function draugmarStorm(g, b, dt) {
 const ULG = { top: 372, base: 112, handY: 300, burn: 0.075, soulT: 0.55,
   pyreX: 62, pyreW: 72, pyreBurn: [1.2, 4],
   reach: 0.9, flight: 1.35, landR: 34, landDmg: 14, throws: 2, throws2: 3, alive: 3, alive2: 4, bodies: 5, bodies2: 7, hp: 0.6, hpHeavy: 0.45,
-  carcasses: 5, r: 16, rBig: 24, rise: 9, rise2: 7, riseWarn: 2.5, riseHp: 0.5,
+  // lie: so weit wird der liegende Kadaver je Typ angehoben [Blick rechts, links] – gemessen am Sprite, damit er auf dem Boden liegt
+  lie: { berserker: [14, 12], legionnaire: [20, 18], siegearcher: [16, 14], wardrummer: [60, 58] },
+  carcasses: 5, r: 16, rBig: 24, kickW: 26, kickBig: 70, rise: 9, rise2: 7, riseWarn: 2.5, riseHp: 0.5,
   slideV: 900, slideFric: 780, flow: 16,
   fistWind: 0.9, fistWarn: 1.1, fistR: 74, fistStay: 0.6, fistFoe: 0.5,
   pause: 3.0, pause2: 2.3, pat1: ['throw', 'throw', 'fist'], pat2: ['throw', 'fist', 'throw', 'throw', 'fist'] };
@@ -4274,7 +4298,7 @@ function ulgCarcass(g, b, x, type) {
   const big = type === 'wardrummer', r = big ? ULG.rBig : ULG.r;
   // nicht im Scheiterhaufen selbst: er muss hineingetreten werden
   const edge = ULG.pyreX + ULG.pyreW / 2 + r + 6;
-  return bossShot(g, { kind: 'carcass', mode: 'rest', x: clamp(x, Arena.l + edge, Arena.r - edge), y: GROUND_Y - r, r, kickable: true, harm: false,
+  return bossShot(g, { kind: 'carcass', mode: 'rest', x: clamp(x, Arena.l + edge, Arena.r - edge), y: GROUND_Y - r, r, kickW: big ? ULG.kickBig : ULG.kickW, kickable: true, harm: false,
     life: 999, dmg: 0, no: ++b.carcN, type, big, riseT: b.phase > 0 ? ULG.rise2 : ULG.rise, spin: 0, flip: Math.random() < 0.5 });
 }
 

@@ -15,7 +15,8 @@
 
    Speicher: baalbarian.mastery = { heroes: { <hero>: { xp, realms: [...] } }, credit: { runId, xp }, credits: { <runId>: xp } }
    credits (ab v0.9.0) hält die Marken der letzten CREDIT_KEEP Läufe: Blutarena und Endloser Abstieg haben je einen
-   Runenstein, ein fortgesetzter Lauf darf seine schon gutgeschriebenen EP nicht ein zweites Mal bekommen.
+   Runenstein, ein fortgesetzter Lauf darf seine schon gutgeschriebenen EP nicht ein zweites Mal bekommen. Die Marken
+   der Läufe, die gerade einen Runenstein haben, fallen deshalb nie heraus (dazu höchstens CREDIT_KEEP andere).
              baalbarian.palette = { <hero>: 'normal' | 'marked' }
    ========================================================= */
 
@@ -46,7 +47,8 @@ const Mastery = (() => {
     const c = s.credit;
     if (c && typeof c === 'object' && typeof c.runId === 'string' && Number.isFinite(c.xp) && c.xp >= 0) d.credit = { runId: c.runId, xp: c.xp };
     const cs = s.credits && typeof s.credits === 'object' ? s.credits : {};
-    for (const id of Object.keys(cs).slice(-CREDIT_KEEP)) if (Number.isFinite(cs[id]) && cs[id] >= 0) d.credits[id] = cs[id];
+    // + die beiden Runenstein-Läufe
+    for (const id of Object.keys(cs).slice(-(CREDIT_KEEP + 2))) if (Number.isFinite(cs[id]) && cs[id] >= 0) d.credits[id] = cs[id];
     return d;
   }
 
@@ -190,7 +192,13 @@ const Mastery = (() => {
     data.credit = { runId: run.runId, xp: Math.max(done, run.xp) };
     delete data.credits[run.runId];   // zuletzt abgerechnet steht hinten; die ältesten fallen heraus
     data.credits[run.runId] = data.credit.xp;
-    const ids = Object.keys(data.credits);
+    // Läufe mit Runenstein (Blutarena, Abstieg) behalten ihre Marke, sonst zählten ihre EP beim Fortsetzen doppelt
+    const held = new Set();
+    for (const k of ['baalbarian.checkpoint', 'baalbarian.checkpoint.endless']) {
+      const s = Store.get(k, null);
+      if (s && typeof s === 'object' && typeof s.runId === 'string') held.add(s.runId);
+    }
+    const ids = Object.keys(data.credits).filter((id) => !held.has(id));
     for (const id of ids.slice(0, Math.max(0, ids.length - CREDIT_KEEP))) delete data.credits[id];
     const rTo = rankOf(H.xp), sTo = starsOf(H.xp);
     const marked = rFrom < MASTERY.maxRank && rTo >= MASTERY.maxRank;

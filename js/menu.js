@@ -40,6 +40,8 @@ function toggleMute() {
 
 function toggleLang() {
   Lang.toggle();
+  // laufende und wartende Banner in der neuen Sprache (Barks und Todeszeile merken sich ihre Schlüssel ohnehin)
+  for (const b of g.banners) if (b.make) Object.assign(b, b.make());
   Sfx.select();
   g.toast = { text: tr('toast.lang'), t: 1.4 };
 }
@@ -327,7 +329,8 @@ const retryTier = () => (!g.practice && !isEndless() && g.ng > 0 && loadNgStart(
 
 /* ---------- Endloser Abstieg (Kachel im Hauptmenü) ---------- */
 // offen, sobald Baal in der Blutarena einmal gestürzt ist (auf egal welcher Stufe; Testläufe zählen dort nie)
-const endlessOpen = () => Stats.data.baal.some((n) => n > 0);
+// – oder solange es Spuren eines Abstiegs gibt (Runenstein, Tafel, Rekord), etwa nach „Statistik zurücksetzen“
+const endlessOpen = () => Stats.data.baal.some((n) => n > 0) || !!Checkpoint.load('endless') || Scores.endless.list.length > 0 || endlessBest().wave > 0;
 // persönlicher Rekord des Abstiegs: { wave, circle } (durchgehende Welle)
 const ENDLESS_BEST_KEY = 'baalbarian.endless.best';
 const endlessBest = () => { const b = Store.get(ENDLESS_BEST_KEY, null); return b && b.wave > 0 ? { wave: b.wave | 0, circle: Math.max(1, b.circle | 0) } : { wave: 0, circle: 1 }; };
