@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `blutadel-hauptmann`
 
-**Status:** in Arbeit
+**Status:** gemergt am 05.12.2026 (v0.9.7)
 **Spielversion:** v0.9.7 („BLOOD NOBILITY UPDATE“, Paket 4 des Blutadel-Konzepts)
 
 **Neu – Champion-Hauptmann, Leibwache, Leibgarde (ab Hart)**
