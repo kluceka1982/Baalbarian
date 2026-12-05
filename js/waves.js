@@ -75,6 +75,8 @@ function pickFrom(list) {
    tempo / recover = Faktor auf Ausholen bzw. Erholung der Gegner, gold = Faktor auf Münzen
    score       = Punkte beim Überstehen
    champions   = alle Gegner sind Champions (Champions-Nacht), wager = Baals Wette (Omen-Wahl vor der Welle, js/incidents.js)
+   captain     = ein Hauptmann mit Leibwache gleich zu Beginn, die Horde regeneriert, solange er lebt (Leibgarde, js/captains.js)
+   ng          = erst ab dieser Stufe (eventAllowed in js/incidents.js; zählt nicht für die Ruhmestat Omendeuter)
    Laufzeitlogik von Seuche, Erdbeben, Goldrausch und Wette: js/incidents.js
    Texte: event.<id>, event.<id>.sub, event.<id>.reward in js/i18n.js */
 // Zusätzliche Heilung (Anteil des Lebens) nach jeder überstandenen Ereignis-Welle, zur normalen Wellenheilung hinzu
@@ -95,6 +97,8 @@ const WAVE_EVENTS = {
   quake: { keepsRoster: true, score: 750 },
   goldrush: { keepsRoster: true, gold: 2.5 },
   wager: { keepsRoster: true, wager: true, gold: 2, diff: (D) => ({ ...D, dmg: D.dmg * 1.25 }) },
+  // seit v0.9.7 (Blutadel, docs/blutadel.md §3.2): Leibgarde, erst ab Hart
+  warband: { keepsRoster: true, captain: true, count: 0.7, gold: 1.5, score: 1500, ng: 1 },
 };
 const EVENT_IDS = Object.keys(WAVE_EVENTS);
 const BOUNTY = { flee: 0.95, time: 15 };   // Kopfgeld-Ziel: Fluchttempo, Sekunden bis zur Flucht durchs Portal
@@ -102,7 +106,7 @@ const BOUNTY = { flee: 0.95, time: 15 };   // Kopfgeld-Ziel: Fluchttempo, Sekund
 /* ---------- Doppeltes Omen (Albtraum, ab Welle 21) ----------
    Zwei verträgliche Ereignisse zugleich – dieselben Paare wie im Endlosen Abstieg (docs/endlos-modus.md §7). */
 const OMEN_PAIRS = [['bloodmoon', 'fog'], ['bloodmoon', 'hunt'], ['siege', 'fog'], ['bounty', 'fog'],
-  ['goldrush', 'bloodmoon'], ['quake', 'hunt'], ['plague', 'siege']];
+  ['goldrush', 'bloodmoon'], ['quake', 'hunt'], ['plague', 'siege'], ['warband', 'fog'], ['warband', 'bloodmoon']];
 const omenPair = (a, b) => a !== b && OMEN_PAIRS.some((p) => p.includes(a) && p.includes(b));
 
 // zwei Ereignisse zu einem verbinden: Faktoren multiplizieren, Rollen schneiden, Gewichte und Deckel zusammenlegen
@@ -114,6 +118,8 @@ function combineEvents(a, b) {
   out.keepsRoster = !!(a.keepsRoster && b.keepsRoster);
   out.bounty = !!(a.bounty || b.bounty);
   out.champions = !!(a.champions || b.champions);
+  out.captain = !!(a.captain || b.captain);
+  delete out.ng;
   if (a.roles && b.roles) out.roles = a.roles.filter((r) => b.roles.includes(r));
   else out.roles = a.roles || b.roles;
   out.weights = Object.assign({}, a.weights, b.weights);

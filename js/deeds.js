@@ -2,7 +2,7 @@
 
 /* =========================================================
    Ruhmestaten (Achievements, ab v0.8.14) – Konzept: docs/ruhmestaten.md
-   82 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
+   85 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
    Beinamen (Ruhmeshalle) und drei Paletten je Barbar (Knochenweiß, Blutgold, Abgrund; js/mastery.js).
    Die Gruppe „Der Abgrund“ (Endloser Abstieg, ab v0.9.0) bleibt verhüllt, bis der erste Abstieg geendet hat
    (deedCats). Im Abstieg zählen die Zähler-Taten mit, die an einen Durchgang der Blutarena gebundenen
@@ -40,6 +40,9 @@ const DEED_GOLD_PAL = 35;      // so viele Taten schalten die Palette Blutgold f
 // höchster Meistergrad aller Barbaren (gespeicherte EP, nie der Testgrad ?mastery=…)
 const deedTopRank = () => Math.max(...HERO_IDS.map((h) => Mastery.rankOf(Mastery.xp(h))));
 const deedBossWins = (S) => BOSS_IDS.filter((id) => S.boss[id].kills > 0).length;
+// Omendeuter zählt nur Ereignisse, die es auf jeder Stufe gibt (ohne WAVE_EVENTS[id].ng) – spätere NG+-Ereignisse
+// wie die Leibgarde erschweren die Tat nicht nachträglich
+const OMEN_EVENTS = EVENT_IDS.filter((id) => !WAVE_EVENTS[id].ng);
 
 /* Einträge: id, cat, rank, icon ('boss:<id>' = Bildnis des Herrn), optional
      val(S) + goal  – Zähler-Tat (Fortschrittsbalken, außer bar: false); watch = Zähler in Stats.data.c bzw. .best
@@ -93,12 +96,16 @@ const DEEDS = [
   // D · Omen & Horde
   { id: 'moonless', cat: 'omens', rank: 'silver', icon: 'dMoon' },
   { id: 'fogWalker', cat: 'omens', rank: 'silver', icon: 'dFog' },
-  { id: 'omenReader', cat: 'omens', rank: 'silver', icon: 'ravenwing', val: (S) => Object.keys(S.ev).filter((k) => S.ev[k] > 0).length, goal: Object.keys(WAVE_EVENTS).length },
+  { id: 'omenReader', cat: 'omens', rank: 'silver', icon: 'ravenwing', val: (S) => OMEN_EVENTS.filter((k) => S.ev[k] > 0).length, goal: OMEN_EVENTS.length },
   { id: 'doubleOmen', cat: 'omens', rank: 'gold', icon: 'dOmen' },
   { id: 'bountyHunter', cat: 'omens', rank: 'silver', icon: 'trophy', val: (S) => S.c.bounties, goal: 5, watch: 'bounties' },
   { id: 'wagerWon', cat: 'omens', rank: 'silver', icon: 'dice', val: (S) => S.c.wagersWon, goal: 5, watch: 'wagersWon' },
   { id: 'wraithCatcher', cat: 'omens', rank: 'bronze', icon: 'crowcoin', val: (S) => S.c.wraiths, goal: 10, watch: 'wraiths' },
   { id: 'doubleAffix', cat: 'omens', rank: 'bronze', icon: 'duelring' },
+  // Blutadel (v0.9.7): Champion-Hauptleute (js/captains.js)
+  { id: 'captainHunter', cat: 'omens', rank: 'silver', icon: 'dCaptain', veil: 1, val: (S) => S.c.captains, goal: 10, watch: 'captains' },
+  { id: 'captainUntouched', cat: 'omens', rank: 'gold', icon: 'dCaptain', veil: 1 },
+  { id: 'noGuard', cat: 'omens', rank: 'silver', icon: 'dBanner', veil: 1 },
 
   // E · Gold, Händler & Askese
   { id: 'bigSpender', cat: 'gold', rank: 'silver', icon: 'haggler', val: (S) => S.c.goldSpent, goal: 10000, watch: 'goldSpent' },
@@ -315,7 +322,7 @@ const Deeds = (() => {
       case 'hurt':
         R.perfect = 0;
         if (B) { B.hurt = true; if (B.sword === 1) B.swordHurt = true; }
-        if (a && typeof Shadow !== 'undefined' && a instanceof Shadow) a.deedHit = true;
+        if (a && ((typeof Shadow !== 'undefined' && a instanceof Shadow) || a.captain)) a.deedHit = true;   // Schatten, Hauptmann
         break;
       case 'perfect':
         if (++R.perfect >= DEED_GOALS.perfect) earn('ironWall');
@@ -399,6 +406,10 @@ const Deeds = (() => {
       case 'lie': R.lie = a; break;         // durch ein Trugportal in dieses Reich
       case 'ngPlus': R.bought = false; R.potion = false; R.tainted = 0; break;
       case 'shadow': if (!a.deedHit) earn('shadowUntouched'); break;
+      case 'captain':         // a = { untouched, guarded } (captainSlain in js/captains.js)
+        if (a.untouched) earn('captainUntouched');
+        if (a.guarded) earn('noGuard');
+        break;
       case 'salute': earn('shadowSalute'); break;
       case 'props':           // a = Objekt ('column' | 'keg'), b = so viele Gegner fielen
         if (b >= DEED_GOALS.props) earn(a === 'column' ? 'columnCrush' : 'kegBlast');

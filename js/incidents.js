@@ -367,6 +367,8 @@ const WAGER = { time: 5, forced: 3, fromNormal: 11 };
 
 // darf das Ereignis in Welle n aus dem Beutel kommen?
 function eventAllowed(id, n, g) {
+  const ng = WAVE_EVENTS[id] && WAVE_EVENTS[id].ng;   // erst ab dieser Stufe (Leibgarde ab Hart; im Abstieg g.ng = Kreis − 1)
+  if (ng && g.ng < ng) return false;
   if (id === 'wager' && g.ng === 0 && n < WAGER.fromNormal) return false;
   if (id === 'goldrush' && cursed('gold')) return false;   // Verfluchtes Gold: kein Goldrausch
   return true;

@@ -435,7 +435,7 @@ function shadeMark(g, s) {
 }
 
 /* ---------- Auftritt ---------- */
-const SHADOW_NO_EVENT = { duel: true, bounty: true, fog: true, champions: true };
+const SHADOW_NO_EVENT = { duel: true, bounty: true, fog: true, champions: true, warband: true };
 const shadowOn = () => !!runTier().shadow || START_SHADOW > 0;
 
 // Kommt der Schatten in Welle n? Einmal je Reich ab dem zweiten: Abschnittswelle 3 (zur Hälfte) oder 4 – nie zusammen

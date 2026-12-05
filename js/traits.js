@@ -1359,9 +1359,9 @@ const TRAITS = {
     beginAttack(e, g) {
       if (e.special !== 'stomp') return false;
       e.attackHit = true;
-      g.hazards.push({ kind: 'wave', x: e.x + e.facing * 40, dir: e.facing, t: 0, dmg: Math.round(e.dmg * 0.7), src: e.type });
+      g.hazards.push({ kind: 'wave', x: e.x + e.facing * 40 * e.scale, dir: e.facing, t: 0, dmg: Math.round(e.dmg * 0.7), src: e.type });
       // erwacht: eine zweite Welle folgt dicht dahinter
-      if (awake()) g.hazards.push({ kind: 'wave', x: e.x + e.facing * 40, dir: e.facing, t: 0, delay: SHARP.wave2, dmg: Math.round(e.dmg * 0.7), src: e.type });
+      if (awake()) g.hazards.push({ kind: 'wave', x: e.x + e.facing * 40 * e.scale, dir: e.facing, t: 0, delay: SHARP.wave2, dmg: Math.round(e.dmg * 0.7), src: e.type });
       fxBurst(g, e.x + e.facing * 30, GROUND_Y, { n: 20, jx: 20, colors: ['#5a3a1e', '#8a6a3a', '#3a2a14'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 240], life: [0.3, 0.7], size: [1.5, 3.5], grav: 700 });
       addShake(g, 7);
       Sfx.stomp();
@@ -1434,8 +1434,8 @@ const TRAITS = {
     attackTick(e, g, p) {
       if (e.special !== 'sweep') return false;
       if (e.attackHit || p.dead) return true;
-      const r = e.T.reach * e.scale * 1.15;
-      const box = { x: e.facing > 0 ? e.x : e.x - r, y: GROUND_Y - 30, w: r, h: 30 };
+      const r = e.reach * 1.15;
+      const box = { x: e.facing > 0 ? e.x : e.x - r, y: GROUND_Y - 30 * e.scale, w: r, h: 30 * e.scale };   // Schweif am Boden (Hauptmann: × scale)
       if (aabb(box, p.hurtbox())) {
         e.attackHit = true;
         e.lastRes = damagePlayer(g, e.dmg, e.x, { unblockable: true, attacker: e });
@@ -1511,7 +1511,7 @@ const TRAITS = {
       if (Math.random() < 0.5) dust(g, e.x - e.facing * 10);
       if (e.attackHit || p.dead) return true;
       // Schild auf Brusthöhe: wer rechtzeitig springt, kommt darüber hinweg
-      const r = e.w / 2 + 16;
+      const r = e.w / 2 + 16 * e.scale;   // Schild vor dem Körper (Hauptmann: × scale)
       const box = { x: e.facing > 0 ? e.x : e.x - r, y: e.y - e.h * 0.7, w: r, h: e.h * 0.7 };
       if (aabb(box, p.hurtbox())) {
         e.attackHit = true;
@@ -1841,7 +1841,7 @@ const TRAITS = {
       if (e.state === 'flipped') { e.state = 'recover'; e.t = 0.35; dust(g, e.x, 4); return; }
       e.state = 'move';
       // verschärft: aus dem Panzer heraus ein schneller Scherenkonter
-      if (awake() && !p.dead && dist < e.T.reach + 60) { e.facing = dir; e.hasToken = true; e.startWindup(g, { windup: SHELL.counter }); }
+      if (awake() && !p.dead && dist < e.reach + 60) { e.facing = dir; e.hasToken = true; e.startWindup(g, { windup: SHELL.counter }); }
     },
   },
 
@@ -1857,7 +1857,7 @@ const TRAITS = {
       if (e.special !== 'hatch') return false;
       e.attackHit = true;
       e.hatchOut = true;
-      g.hazards.push({ kind: 'hatch', x: e.x + e.facing * 24, dir: e.facing, t: 0, phase: 'out', owner: e, bounce: awake(),
+      g.hazards.push({ kind: 'hatch', x: e.x + e.facing * 24 * e.scale, dir: e.facing, t: 0, phase: 'out', owner: e, bounce: awake(),
         dmg: Math.round(e.dmg * 0.9), src: e.type, spin: 0 });
       Sfx.throwHatch();
       return true;
@@ -1899,7 +1899,7 @@ const TRAITS = {
     attackTick(e, g, p) {
       if (e.special !== 'grab') return false;
       if (e.attackHit || p.dead) return true;
-      const r = e.T.reach * e.scale;
+      const r = e.reach;   // Griff: so weit wie der Hieb (Hauptmann: bis zur Waffenspitze)
       const box = { x: e.facing > 0 ? e.x : e.x - r, y: e.y - e.h, w: r, h: e.h };
       if (aabb(box, p.hurtbox())) {
         e.attackHit = true;
@@ -2019,7 +2019,7 @@ const TRAITS = {
         e.drumK++;
         e.drumAt = e.t;                        // für die Pose (js/render.js enemyFrame)
         for (const d of awake() ? [e.facing, -e.facing] : [e.facing]) {
-          g.hazards.push({ kind: 'wave', x: e.x + d * DRUM.off, dir: d, t: 0, dmg: Math.round(e.dmg * DRUM.dmg), src: e.type });
+          g.hazards.push({ kind: 'wave', x: e.x + d * DRUM.off * e.scale, dir: d, t: 0, dmg: Math.round(e.dmg * DRUM.dmg), src: e.type });
           fxBurst(g, e.x + d * DRUM.off, GROUND_Y, { n: 12, jx: 16, colors: ['#5a3a2a', '#8a6a4a', '#3a2a1a'], angle: -Math.PI / 2, spread: 1.2, speed: [80, 220], life: [0.3, 0.6], size: [1.5, 3.5], grav: 700 });
         }
         g.rings.push({ x: e.x, t: 0, dur: 0.3, r: 70 });

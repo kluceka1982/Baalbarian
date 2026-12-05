@@ -4,6 +4,24 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-hauptmann`
+
+**Status:** gemergt am 05.12.2026 (v0.9.7)
+**Spielversion:** v0.9.7 („BLOOD NOBILITY UPDATE“, Paket 4 des Blutadel-Konzepts)
+
+**Neu – Champion-Hauptmann, Leibwache, Leibgarde (ab Hart)**
+- Neue Datei `js/captains.js`: `CAPTAIN`, `captainDue` (einmal je Reich in Abschnittswelle 3/4, Ruinen nur 4, nie mit Schatten, Duell oder Leibgarde; Abstieg ab Kreis IV zwei je Reich), `captainQueue`, `captainSpawn`, `captainSlain`, `bodyguardThink`, `warbandTick`
+- Stufenfelder `captains`, `captainHp` (4 / 5), `captainAffixes` (2 / 3, Abstieg bis 4); Schaden ×1,4; Maßstab 1,2 mit Banner-Overlay, Balken unten (`drawCaptainBar`), Name je Reich (13 Listen, de/en)
+- Hitboxen: `Enemy.reach` (Hauptmann-Schwergewicht bis zur gemessenen Waffenspitze, `CAPTAIN_TIP`), `Enemy.attackBox` (Überkopfhieb × scale), feste Maße der Sonderangriffe × `e.scale`; Leibwache darf durch ihren Hauptmann hindurch (`separateEnemies`); Dev-Hitbox-Anzeige zeigt den Hieb der Gegner
+- Leibwache: 2 Schildträger (Leben ×1,3), stellen sich vor ihn, fliehen nach seinem Tod (`rout`)
+- Lohn: 2.500 Punkte × Stufe, Gold wie drei Champions, Heiltrank bzw. +25 % Leben
+- Ereignis `warband` (Feld `ng: 1`, `eventAllowed`), Regeneration 2 %/s mit Wimpel, Omen-Paare mit Nebel und Blutmond, `SHADOW_NO_EVENT`
+- Ruhmestaten `captainHunter`, `captainUntouched`, `noGuard` (Omen, veil 1, Zähler `captains`, Symbole `dCaptain`/`dBanner`) – jetzt 85 Taten; `omenReader` zählt nur Ereignisse ohne `ng`
+- `Sfx.captainHorn`, Testparameter `?captain=1`
+- Version 0.9.7, Chronik, README beide Teile
+
+---
+
 ## `blutadel-schwergewichte`
 
 **Status:** gemergt am 05.12.2026 (v0.9.6)
