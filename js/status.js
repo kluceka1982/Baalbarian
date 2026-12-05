@@ -21,7 +21,7 @@ const STATUS_ROWS = 7;     // sichtbare Zeilen der Listen
    Start-Lebensmaximum – weicht der Wert ab, wird er hervorgehoben.
    fmt: int | pct (Faktor → %) | dec1s (je Sekunde) | sec | ms | bool
    lower: kleiner ist besser · only(S): Zeile nur dann (Eigenheiten eines Barbaren; leere Gruppen fallen weg)
-   text(S, v): eigener Text statt fmt */
+   text(S, v): eigener Text statt fmt · label(S): Platzhalter für die Beschriftung (status.stat.<id>) */
 // S.mx = Meister-Werte (p.mx) – Grund- und Laufwert tragen sie beide, hervorgehoben wird nur, was der Lauf dazubrachte
 const statusOut = (S) => S.m.allDmg * S.mx.dmg * (S.buffs.warpaint ? 1.25 : 1);   // wie Player.outMul
 const STATUS_STATS = [
@@ -53,6 +53,8 @@ const STATUS_STATS = [
   // Spalte 1
   { col: 1, group: 'defense', stats: [
     { id: 'maxHp', fmt: 'int', val: (S) => S.maxHp },
+    // Endloser Abstieg: gezahlte Zehnte (Baals Tribut senkt das Lebensmaximum)
+    { id: 'tithes', fmt: 'int', lower: true, only: () => isEndless(), val: (S) => S.m.tithes | 0 },
     { id: 'dmgTaken', fmt: 'pct', lower: true, val: (S) => S.m.dmgTaken * S.mx.taken * (S.buffs.stoneskin ? 0.8 : 1) },
     { id: 'blockChip', fmt: 'pct', lower: true, val: (S) => (1 - PLAYER.blockReduce) * Math.max(BOON_FLOOR.block, S.m.blockChip * S.mx.blockChip) },
     { id: 'blockCost', fmt: 'int', lower: true, val: (S) => Math.round(STAMINA.cost * S.m.blockCost) },
@@ -69,11 +71,13 @@ const STATUS_STATS = [
   ] },
   // Kampfkunst des gewählten Barbaren (nur Zeilen, die zu ihm gehören)
   { col: 1, group: 'art', stats: [
-    { id: 'hexBurst', fmt: 'int', only: (S) => heroPerk(S.hero, 'curse'), val: (S) => Math.round((HEX.dmg + S.mx.hexDmg) * S.m.slashDmg * statusOut(S)) },
-    { id: 'bleed', fmt: 'dec1s', only: (S) => heroPerk(S.hero, 'bleed'), val: (S) => BLEED.dps + S.mx.bleedDps },
-    // Raserei: Stufen bis zur Obergrenze × Zuwachs je Stufe (wie Player.rageStage / rageStep)
+    // wie hexBurst, bleedTick und Player.rageStage / rageStep (js/combat.js, js/entities.js) – samt Barbarenwaren
+    { id: 'hexBurst', fmt: 'int', only: (S) => heroPerk(S.hero, 'curse'), val: (S) => Math.round((HEX.dmg + S.mx.hexDmg) * S.m.slashDmg * S.m.hexDmg * statusOut(S)) },
+    { id: 'bleed', fmt: 'dec1s', only: (S) => heroPerk(S.hero, 'bleed'), val: (S) => (BLEED.dps + S.mx.bleedDps) * S.m.bleedDmg,
+      label: (S) => ({ t: fmtDec1(BLEED.t + S.mx.bleedT) }) },
+    // Raserei: Stufen bis zur Obergrenze × Zuwachs je Stufe
     { id: 'rage', fmt: 'pct', only: (S) => heroPerk(S.hero, 'rage'),
-      val: (S) => Math.round(((S.m.stacks.r_hunt ? KIN.hunt.rage : RAGE.max) + S.mx.rageMax) / RAGE.step) * (RAGE.step + S.mx.rageStep) },
+      val: (S) => Math.round(((S.m.stacks.r_hunt ? KIN.hunt.rage : RAGE.max) + S.mx.rageMax) / RAGE.step) * (RAGE.step + S.mx.rageStep + S.m.rageStep) },
   ] },
   { col: 1, group: 'heal', stats: [
     { id: 'potion', fmt: 'pct', val: (S) => POTION.heal + S.m.potionHeal },
@@ -109,7 +113,7 @@ function statusStats(p, ng) {
     rows: grp.stats.filter((st) => !st.only || st.only(S)).map((st) => {
       const v = st.val(S), b = st.val(B);
       const diff = Math.abs(v - b) < 1e-6 ? 0 : (v > b) !== !!st.lower ? 1 : -1;
-      return { id: st.id, text: (st.text && st.text(S, v)) || statusFmt(st, v), d: diff, zero: !v };
+      return { id: st.id, lp: st.label ? st.label(S) : null, text: (st.text && st.text(S, v)) || statusFmt(st, v), d: diff, zero: !v };
     }),
   })).filter((grp) => grp.rows.length);
 }

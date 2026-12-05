@@ -245,15 +245,16 @@ function validVisited(v) {
 // Runenstein nach einem Boss setzen, mit Hinweis auf die beiden Ladungen
 function setRunestone() {
   if (!Checkpoint.write(true)) return;
-  g.banners.push({ title: tr('banner.runestone'), sub: tr('banner.runestoneSub'), dur: 3.4, t: 0, elite: true });
+  pushBanner(() => ({ title: tr('banner.runestone'), sub: tr('banner.runestoneSub') }), { dur: 3.4, elite: true });
 }
 
 // Pausemenü: Speichern & Beenden (nur in der Händler-/Tor-Phase)
 function saveAndQuit() {
+  const endless = isEndless();
   g.confirm = null;
   Checkpoint.write(false);
   masteryCredit();     // Meisterschaft: was bis hier verdient ist, zählt schon
   Sfx.select();
   toMainMenu();
-  g.toast = { text: tr('toast.saved'), t: 2.6 };
+  g.toast = { text: tr(endless ? 'toast.savedEndless' : 'toast.saved'), t: 2.6 };
 }

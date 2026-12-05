@@ -529,7 +529,10 @@ function whirlHit(g, p) {
     }
     any = true;
   }
-  if (g.boss && bossWhirl(g, p)) any = true;
+  if (g.boss && bossWhirl(g, p)) {
+    any = true;
+    if (boonN(p, 'k_gale')) p.smashCd = Math.max(0, p.smashCd - KIN.gale.cut);   // Sturmschritt auch am Boss
+  }
   // Schlachtmühle: die Axt reißt am Rand ihrer Reichweite den Boden auf
   if (W.style === 'mill') {
     for (const s of [-1, 1]) fxBurst(g, p.x + s * rad, GROUND_Y, { n: 7, jx: 12, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#ffb35a'], angle: -Math.PI / 2, spread: 0.9, speed: [60, 200], life: [0.25, 0.5], size: [1.5, 3], grav: 700 });
@@ -860,7 +863,8 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   // (nicht gegen einen Lanzenangriff: opts.interrupt unterbricht jeden Hieb)
   const iron = !opts.interrupt && !!pa && pa.type === 'slash' && pa.t < pa.cfg.windup + pa.cfg.active && p.perk('ironWill');
   const wall = iron && boonN(p, 'g_wall') > 0;   // Unaufhaltsam (Barbaren-Segen, Grakhul): dämpft stärker und gibt Wut
-  if (iron) amount = Math.max(1, Math.round(amount * Math.max(IRONWILL.floor, (wall ? KIN.wall.mul : IRONWILL.mul) - p.mods.ironCut) * p.mx.ironMul));   // Eisenwille-Gurt (Händler)
+  // Eisenwille-Gurt (Händler) und Narbe dämpfen weiter – die Untergrenze gilt danach (wie beim Block)
+  if (iron) amount = Math.max(1, Math.round(amount * Math.max(IRONWILL.floor, ((wall ? KIN.wall.mul : IRONWILL.mul) - p.mods.ironCut) * p.mx.ironMul)));
   if (wall) p.gainEnergy(KIN.wall.energy);
   // eingefroren (Frost): der Treffer sprengt das Eis und trifft härter
   if (p.frost && p.frost.frozenT > 0) {

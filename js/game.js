@@ -113,7 +113,7 @@ const g = {
   bossStart: 0,         // runTime beim Beginn des laufenden Bosskampfs
   ending: null,         // nach NG+2 gewähltes Ende: 'throne' | 'shatter'
   credits: null,        // Abspann: { t, kind: 'normal' | 'throne' | 'shatter' } (js/credits.js)
-  trueEnd: Store.get('baalbarian.trueEnd', null),   // wahres Ende schon einmal erreicht (Abzeichen im Titel)
+  trueEnd: ((v) => (v === 'throne' || v === 'shatter' ? v : null))(Store.get('baalbarian.trueEnd', null)),   // wahres Ende schon einmal erreicht (Abzeichen im Titel)
 
   tokensFree() {
     let used = 0;
@@ -361,8 +361,11 @@ function updateSelect() {
   const palClick = Hits.click('palette');
   if (palClick) { pickPalette(Mastery.PALETTES[palClick.i]); return; }
   if (navPressed('Up') || navPressed('Down')) {
-    const L = Mastery.PALETTES, at = L.indexOf(Mastery.palette(g.player.hero)), d = navPressed('Up') ? -1 : 1;
-    pickPalette(L[(at + d + L.length) % L.length]);
+    // zur nächsten offenen Palette in dieser Richtung; gesperrte werden übersprungen (Hinweis nur, wenn keine offen ist)
+    const h = g.player.hero, L = Mastery.PALETTES, at = L.indexOf(Mastery.palette(h)), d = navPressed('Up') ? -1 : 1;
+    let next = null;
+    for (let k = 1; k < L.length && !next; k++) { const id = L[(at + d * k + 2 * L.length) % L.length]; if (Mastery.paletteOpen(h, id)) next = id; }
+    pickPalette(next || L[(at + d + L.length) % L.length]);
   }
   if (Input.wasPressed(KEYS.start) || Controls.pressedKey('slash') || click) confirmHero();
   else if (Input.wasPressed(KEYS.back)) {
@@ -586,6 +589,14 @@ function importDone(n, stats, mastery, deeds) {
   g.toast = { text: [text, ...extra].join('  ·  '), t: extra.length ? 3 : 2.2 };
   if (Scores.best() > g.highscore) { g.highscore = Scores.best(); Store.set('baalbarian.highscore', g.highscore); }
   if (Scores.bestWave() > g.bestWave) { g.bestWave = Scores.bestWave(); Store.set('baalbarian.bestwave', g.bestWave); }
+  // Abstieg: Rekord der Kachel aus der eingelesenen Abgrund-Tafel und Statistik nachziehen
+  const eb = endlessBest(), sb = Stats.data.best;
+  let wave = Math.max(eb.wave, sb.endlessWave | 0), circle = Math.max(eb.circle, sb.endlessCircle | 0);
+  for (const e of Scores.endless.list) {
+    if ((e.wave | 0) > wave) wave = e.wave | 0;
+    if ((e.circle | 0) > circle) circle = e.circle | 0;
+  }
+  if (wave > eb.wave) Store.set(ENDLESS_BEST_KEY, { wave, circle: Math.max(1, Math.min(circle, Math.ceil(wave / LAST_WAVE))) });
 }
 
 /* ---------- Durchlauf / Wellen ---------- */
@@ -683,6 +694,20 @@ function ngUnlocked() {
 // gespeicherten Stand auf den frisch zurückgesetzten Barbaren legen
 function applyNgStart(s) {
   const p = g.player;
+  // Barbaren-Segen und Barbarenwaren gelten nur für ihren Barbaren: startet ein anderer die Stufe, fallen sie weg
+  // (Segen wirken über die Stapel, Waren haben ihre Werte in mods addiert – die werden zurückgerechnet)
+  const hero = heroId(p.hero), base = newMods();
+  for (const id of Object.keys(s.mods.stacks)) if (BOONS[id] && BOONS[id].hero && BOONS[id].hero !== hero) delete s.mods.stacks[id];
+  for (const id of Object.keys(s.gear)) {
+    const it = SHOP_ITEMS[id];
+    if (!it || !it.hero || it.hero === hero) continue;
+    const probe = { mods: newMods(), buffs: {}, maxHp: 0, hp: 0 };
+    it.apply(g, probe);
+    for (const k of Object.keys(base)) {
+      if (typeof base[k] === 'number' && probe.mods[k] !== base[k]) s.mods[k] -= (probe.mods[k] - base[k]) * s.gear[id];
+    }
+    delete s.gear[id];
+  }
   // Lebensbonus der Meisterschaft: der gesicherte (mxHp) fällt weg, der heutige kommt dazu
   p.mods = s.mods; p.maxHp = Math.max(1, s.maxHp - s.mxHp + p.mx.hp); p.gear = s.gear;
   p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(3, s.dice);
@@ -697,7 +722,8 @@ function enterNgStage() {
   rollDream();
   g.mosaicT = Render.MOSAIC_DUR;
   Render.prepare('ruins');
-  g.banners.push({ title: tr('ng.title', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + g.ng), dur: 3.2, t: 0, boss: true, sfx: 'omen' });
+  const ng = g.ng;
+  pushBanner(() => ({ title: tr('ng.title', { n: fmtInt(ng), diff: tr('diff.' + ng).toLocaleUpperCase(Lang.locale) }), sub: tr('ng.sub.' + ng) }), { dur: 3.2, boss: true, sfx: 'omen' });
   g.wave = 0;
   g.stage = 'after';
   g.queue = [];
@@ -715,7 +741,8 @@ function resetRun(tier = 0) {
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
     || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
     || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || START_ENDLESS > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
-  if (START_ENDLESS) g.mode = 'endless';
+  // ?endless=1 / ?circle=: nur der erste Lauf des Seitenaufrufs ist ein Abstieg – danach gilt die Wahl im Hauptmenü
+  if (START_ENDLESS && !g.urlEndlessDone) { g.mode = 'endless'; g.urlEndlessDone = true; }
   g.circle = isEndless() ? START_CIRCLE || 1 : 1; g.circlePending = false; g.circleGate = false;
   const legacy = !g.practice && tier > 0 && !isEndless() ? loadNgStart(tier) : null;
   g.ng = isEndless() ? Math.min(NG_MAX, g.circle - 1) : legacy ? tier : START_NG; g.clears = isEndless() ? 0 : g.ng; g.ending = null;
@@ -1039,6 +1066,8 @@ function startWave(n, intro) {
   // Budget großer Überraschungen (NG_PLUS[n].waves.surprises): Ereignis und Schattenbarbar je 1, Doppeltes Omen 2.
   // Der Schatten hat Vorrang; ein Doppeltes Omen gibt es nur in Wellen ohne ihn.
   const W = runTier().waves;
+  // letzte Gelegenheit des Schattens im Reich: ein Ereignis, das ihn ausschlösse, geht zurück in den Beutel
+  if (!forced && g.event && SHADOW_NO_EVENT[g.event] && shadowLast(n)) { g.eventBag.push(g.event); g.event = null; }
   const shadow = shadowDue(n);
   if (!forced && g.event) {
     if (shadow && W.surprises < 2) { g.eventBag.push(g.event); g.event = null; }
@@ -1087,20 +1116,22 @@ function startWave(n, intro) {
     g.nextBiome = b.id;
     // in Baals Traum: „Traum vom …“, in der Aschenacht (Hart): „… in Asche“; nach einem Trugportal verrät der Untertitel die Täuschung
     const look = runTier().look;
-    g.banners.push({ title: tr('biome.' + b.id + (look >= 2 ? '.dream' : look === 1 ? '.ash' : '')), sub: tr(g.lied ? 'gate.lied' : 'biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
+    const lied = g.lied;
+    pushBanner(() => ({ title: tr('biome.' + b.id + (look >= 2 ? '.dream' : look === 1 ? '.ash' : '')), sub: tr(lied ? 'gate.lied' : 'biome.' + b.id + '.sub') }), { dur: 3, biome: b.id });
     g.lied = false;
     intro += 2.6;
     Render.prepare(b.id);
   }
   g.waveIntroT = intro;
   blowWarhorn();
-  g.banners.push({ title: tr('wave.title', { n: fmtInt(absWave(n)) }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
+  const aw = absWave(n), hint = waveHintFn(n);   // der Spruch ist einmal gewählt (Rotation) und folgt nur der Sprache
+  pushBanner(() => ({ title: tr('wave.title', { n: fmtInt(aw) }), sub: hint() }), { dur: 2.6, elite: n % 5 === 0 });
   Sfx.waveStart();
   // Wellen-Ereignis: eigenes Banner direkt danach, mit Gong (Doppeltes Omen: zwei Banner)
   for (const id of eventIds(g)) {
     // Nebel auf dem Krähenfriedhof: Grabnebel (gleiche Regeln)
     const key = id === 'fog' && biomeFor(n).id === 'graveyard' ? 'event.gravefog' : 'event.' + id;
-    g.banners.push({ title: tr(key), sub: tr(key + '.sub'), dur: 2.6, t: 0, event: id, sfx: 'omen' });
+    pushBanner(() => ({ title: tr(key), sub: tr(key + '.sub') }), { dur: 2.6, event: id, sfx: 'omen' });
     g.waveIntroT += 2.4;
   }
 }
@@ -1144,11 +1175,8 @@ function waveCleared() {
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
   healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * curseV('drought'), 16, 1.2);
-  g.banners.push({
-    title: tr('wave.cleared', { n: fmtInt(absWave()) }),
-    sub: flawless ? tr('wave.flawless') : tr('wave.rest'),
-    dur: 1.4, t: 0, clear: true,
-  });
+  const cw = absWave();
+  pushBanner(() => ({ title: tr('wave.cleared', { n: fmtInt(cw) }), sub: flawless ? tr('wave.flawless') : tr('wave.rest') }), { dur: 1.4, clear: true });
   Sfx.waveClear();
   if (!cursed('gold') && !hasEvent(g, 'goldrush')) gatherCoins(g);   // Verfluchtes Gold, Goldrausch: Liegengebliebenes verglüht
   if (g.incident && g.incident.done) Stats.add('incidents');   // Zwischenfall überstanden
@@ -1262,7 +1290,7 @@ function startBoss() {
   g.bossStart = g.runTime;
   g.bossTip = 11;                                // Taktik-Hinweis über der Bossleiste
   g.mosaicT = Render.MOSAIC_DUR;
-  g.banners.push({ title: tr('boss.' + id), sub: tr('boss.' + id + '.sub'), dur: 3.2, t: 0, boss: true, sfx: 'bossRoar' });
+  pushBanner(() => ({ title: tr('boss.' + id), sub: tr('boss.' + id + '.sub') }), { dur: 3.2, boss: true, sfx: 'bossRoar' });
 }
 
 // Todeskampf vorbei: Belohnung, dann seltener Segen → Händler und Tor; nach Baal der Abspann
@@ -1283,7 +1311,7 @@ function bossCleared() {
   Arena.reset();
   g.stage = 'after';
   healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal), 16, 1.2);
-  g.banners.push({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain'), dur: 2.4, t: 0, elite: true });
+  pushBanner(() => ({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain') }), { dur: 2.4, elite: true });
   bark('boss');
   Sfx.waveClear();
   g.boonRare = true;
@@ -1307,8 +1335,8 @@ function circleCleared(b) {
   Deeds.on('circleCleared');
   const pts = addScore(g, ENDLESS.circleBonus * g.circle);
   healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal), 16, 1.2);
-  g.banners.push({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain'), dur: 2.4, t: 0, elite: true });
-  g.banners.push({ title: tr('circle.throne'), sub: tr('circle.throneSub', { n: fmtInt(pts) }), dur: 3, t: 0, boss: true, sfx: 'omen' });
+  pushBanner(() => ({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain') }), { dur: 2.4, elite: true });
+  pushBanner(() => ({ title: tr('circle.throne'), sub: tr('circle.throneSub', { n: fmtInt(pts) }) }), { dur: 3, boss: true, sfx: 'omen' });
   bark('boss');
   Sfx.waveClear();
   g.boonRare = true;
@@ -1363,10 +1391,18 @@ function descend() {
   setRunestone();
 }
 
+// Banner in die Schlange: make() liefert { title, sub } und wird beim Sprachwechsel neu aufgerufen (toggleLang in
+// js/menu.js) – Werte, die sich danach noch ändern, vorher in Konstanten festhalten
+function pushBanner(make, opts = {}) {
+  const b = { ...make(), ...opts, t: 0, make };
+  g.banners.push(b);
+  return b;
+}
+
 // Banner beim Durchschreiten des Tors: römische Ziffer, darunter ein Spruch je Kreis (wiederholt sich ab dem zehnten)
 function circleBanner() {
-  const lines = tr('circle.lines');
-  g.banners.push({ title: tr('circle.title', { n: roman(g.circle) }), sub: lines[(g.circle - 1) % lines.length], dur: 3.4, t: 0, boss: true, sfx: 'omen' });
+  const c = g.circle;
+  pushBanner(() => { const lines = tr('circle.lines'); return { title: tr('circle.title', { n: roman(c) }), sub: lines[(c - 1) % lines.length] }; }, { dur: 3.4, boss: true, sfx: 'omen' });
 }
 
 // Blutreliquie: zusätzliche gewöhnliche Segenswahl mitten im Laden (verbotene Reliquie: seltene Segen)
@@ -1515,7 +1551,7 @@ function summonMerchant(ngStart) {
   }
   openGates(gateSpots(p, side, x, g.offer.list.length));
 
-  g.banners.push({ title: tr('shop.arrive'), sub: tr(ngStart ? 'shop.arriveNg' : 'shop.arriveSub'), dur: 2.8, t: 0, elite: true });
+  pushBanner(() => ({ title: tr('shop.arrive'), sub: tr(ngStart ? 'shop.arriveNg' : 'shop.arriveSub') }), { dur: 2.8, elite: true });
   Sfx.merchant();
   Sfx.gate();
 }
@@ -1645,7 +1681,9 @@ function passGate() {
   g.cam.x = clamp(p.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.coins = []; g.hazards = [];
   g.mosaicT = Render.MOSAIC_DUR;
-  if (g.circleGate) { g.circleGate = false; circleBanner(); bark('circle'); }   // Endloser Abstieg: ein tieferer Kreis beginnt
+  // Endloser Abstieg: ein tieferer Kreis beginnt – noch wartende Banner (Händler, Runenstein) sind vorbei, das Kreis-Banner
+  // kommt sofort (sonst begänne die Welle, bevor Kreis und Reich angesagt sind und die Ruinen die Hölle ablösen)
+  if (g.circleGate) { g.circleGate = false; g.banners = []; circleBanner(); bark('circle'); }
   startWave(g.wave + 1, 1.6);
 }
 

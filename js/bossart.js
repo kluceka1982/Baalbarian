@@ -2355,10 +2355,11 @@ function makeBossArt(H) {
         const wh = wk > 0 && Math.floor(t * (5 + wk * 9)) % 2 === 0;
         const sp = Sprites.get(s.type, 'stagger', wh ? { white: true, flip: s.flip } : { pal: 'ash', flip: s.flip });
         const half = s.big ? 30 : 16;        // halbe Körperhöhe in Bildpixeln: um diesen Punkt liegt er gedreht
+        const lie = (ULG.lie[s.type] || [0, 0])[s.flip ? 1 : 0];   // gedreht ragt er sonst unter die Bodenlinie
         if (wk > 0) glow(c, L().fireGlow, x, G - 14, 90, 50, 0.3 + 0.4 * wk);
-        if (sp) H.drawSpriteXf(c, sp, x, G - (s.big ? 26 : 16), s.flip ? -Math.PI / 2 : Math.PI / 2, 1, sp.ax, sp.ay - half);
+        if (sp) H.drawSpriteXf(c, sp, x, G - (s.big ? 26 : 16) - lie, s.flip ? -Math.PI / 2 : Math.PI / 2, 1, sp.ax, sp.ay - half);
         else { pixEllipse(c, x, G - 10, s.r + 8, 10, wh ? '#ffffff' : '#5a463a'); pixEllipse(c, x + (s.flip ? -1 : 1) * (s.r + 6), G - 12, 6, 6, wh ? '#ffffff' : '#c8b89a'); }
-        if (s.mode === 'rest' && Math.floor(t * 3) % 3 === 0) box(c, snap(x) - 2, G - (s.big ? 62 : 46), 4, 6, '#ffd34a');   // tretbar: kurzes Funkeln
+        if (s.mode === 'rest' && Math.floor(t * 3) % 3 === 0) box(c, snap(x) - 2, G - (s.big ? 62 : 46) - lie, 4, 6, '#ffd34a');   // tretbar: kurzes Funkeln
         break;
       }
       case 'fireball': {    // Feuerball Ignareths: im Bogen, Warnkreis am Einschlag

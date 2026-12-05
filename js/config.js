@@ -462,7 +462,7 @@ const ENEMY_TYPES = {
   },
   cultist: {
     role: 'guard', walkFps: 6, shieldSprite: 'shield', trail: '220,120,120',
-    hp: 45, dmg: 11, speed: 85, w: 38, h: 78, reach: 58,
+    hp: 45, dmg: 11, speed: 85, w: 38, h: 78, reach: 40,
     windup: 0.45, active: 0.12, recover: 0.7, score: 150, kbResist: 0.85, shield: true,
     blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
   },
@@ -488,7 +488,7 @@ const ENEMY_TYPES = {
   },
   huntsman: {
     role: 'guard', walkFps: 6, shieldSprite: 'shieldbark', trail: '210,190,140',
-    hp: 50, dmg: 12, speed: 92, w: 38, h: 82, reach: 62,
+    hp: 50, dmg: 12, speed: 92, w: 38, h: 82, reach: 44,
     windup: 0.44, active: 0.12, recover: 0.7, score: 180, kbResist: 0.85, shield: true,
     blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
   },
@@ -514,7 +514,7 @@ const ENEMY_TYPES = {
   },
   lizard: {
     role: 'guard', walkFps: 7, shieldSprite: 'shieldshell', trail: '170,230,190',
-    hp: 55, dmg: 13, speed: 100, w: 38, h: 78, reach: 64,
+    hp: 55, dmg: 13, speed: 100, w: 38, h: 78, reach: 40,
     windup: 0.42, active: 0.12, recover: 0.7, score: 200, kbResist: 0.85, shield: true,
     blood: ['#2a6a3a', '#4a9a4a', '#1a3a1e'],
   },
@@ -540,7 +540,7 @@ const ENEMY_TYPES = {
   },
   orcguard: {
     role: 'guard', walkFps: 6, shieldSprite: 'shieldorc', trail: '230,200,170',
-    hp: 64, dmg: 15, speed: 92, w: 42, h: 80, reach: 64,
+    hp: 64, dmg: 15, speed: 92, w: 42, h: 80, reach: 48,
     windup: 0.42, active: 0.12, recover: 0.7, score: 230, kbResist: 0.8, shield: true,
     blood: ['#3a1a1a', '#6a1a1a', '#1a0a0a'],
   },
@@ -566,7 +566,7 @@ const ENEMY_TYPES = {
   },
   hellknight: {
     role: 'guard', walkFps: 6, shieldSprite: 'shieldhell', trail: '255,140,60',
-    hp: 78, dmg: 17, speed: 95, w: 42, h: 82, reach: 68,
+    hp: 78, dmg: 17, speed: 95, w: 42, h: 82, reach: 60,
     windup: 0.42, active: 0.12, recover: 0.7, score: 280, kbResist: 0.8, shield: true,
     blood: ['#ff7a2a', '#c02a10', '#5a0a04'],
   },
@@ -618,7 +618,7 @@ const ENEMY_TYPES = {
   },
   warden: {
     role: 'guard', walkFps: 6, shieldSprite: 'shieldplague', trail: '210,220,150',
-    hp: 60, dmg: 14, speed: 88, w: 42, h: 80, reach: 62,
+    hp: 60, dmg: 14, speed: 88, w: 42, h: 80, reach: 56,
     windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.8, shield: true,
     blood: ['#6a1a1a', '#9a2a1a', '#3a0a0a'],
   },
@@ -644,7 +644,7 @@ const ENEMY_TYPES = {
   },
   wrecker: {
     role: 'guard', walkFps: 6, shieldSprite: 'shieldshore', trail: '150,200,230',
-    hp: 56, dmg: 13, speed: 92, w: 40, h: 80, reach: 62,
+    hp: 56, dmg: 13, speed: 92, w: 40, h: 80, reach: 52,
     windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.85, shield: true,
     blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
   },
@@ -670,7 +670,7 @@ const ENEMY_TYPES = {
   },
   legionnaire: {
     role: 'guard', walkFps: 6, shieldSprite: 'shieldfield', trail: '230,140,110',
-    hp: 56, dmg: 13, speed: 88, w: 40, h: 80, reach: 64,
+    hp: 56, dmg: 13, speed: 88, w: 40, h: 80, reach: 56,
     windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.85, shield: true,
     blood: ['#d0a08a', '#8a5a4a', '#4a2a22'],
   },
@@ -696,7 +696,7 @@ const ENEMY_TYPES = {
   },
   frostwarden: {
     role: 'guard', walkFps: 6, shieldSprite: 'shieldpass', trail: '190,230,255',
-    hp: 58, dmg: 13, speed: 86, w: 40, h: 80, reach: 62,
+    hp: 58, dmg: 13, speed: 86, w: 40, h: 80, reach: 44,
     windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.8, shield: true,
     blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
   },
@@ -730,7 +730,7 @@ const ENEMY_TYPES = {
   },
   sunlegion: {
     role: 'guard', walkFps: 6, shieldSprite: 'shielddesert', trail: '255,220,140',
-    hp: 56, dmg: 13, speed: 90, w: 40, h: 80, reach: 62,
+    hp: 56, dmg: 13, speed: 90, w: 40, h: 80, reach: 52,
     windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.85, shield: true,
     blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
   },
@@ -756,7 +756,7 @@ const ENEMY_TYPES = {
   },
   scaleguard: {
     role: 'guard', walkFps: 6, shieldSprite: 'shieldlair', trail: '255,200,90',
-    hp: 60, dmg: 13, speed: 86, w: 40, h: 80, reach: 62,
+    hp: 60, dmg: 13, speed: 86, w: 40, h: 80, reach: 44,
     windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.8, shield: true,
     blood: ['#8a1a1a', '#b02020', '#5a0e0e'],
   },
@@ -782,7 +782,7 @@ const ENEMY_TYPES = {
   },
   runesentinel: {
     role: 'guard', walkFps: 6, shieldSprite: 'shieldspire', trail: '190,150,255',
-    hp: 58, dmg: 13, speed: 86, w: 40, h: 80, reach: 62,
+    hp: 58, dmg: 13, speed: 86, w: 40, h: 80, reach: 48,
     windup: 0.44, active: 0.12, recover: 0.7, score: 220, kbResist: 0.8, shield: true,
     blood: ['#5a2a8a', '#8a4ad0', '#2a0a4a'],
   },
@@ -887,7 +887,7 @@ const NG_PLUS = [
     bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
     awake: true, ashen: 0, bolts: false, dream: true, shadow: true, taint: 0.3, unchain: true, look: 2, music: 1, retinue: 0,
     waves: { surprises: 2, jitter: 0.4, eventRate: 0.5, eventMax: 2, eventHell: 0.6, omen: 0.2, affixes: 2, affix2: 0, marked: false, incident: 0.35,
-             props: [2, 3], propsHurt: 1, propsFoes: true, shadowSurprises: 3, wagerForced: true,
+             props: [2, 3], propsHurt: 1, propsFoes: true, shadowSurprises: 3, wagerForced: true, champCount: 0.8,
              formations: { trickle: 3, twin: 1.5, surge: 1.5, flank: 1, ambush: 3 } },
     ai: { relief: 1.2, lowHp: 0.2, dominate: 12, wait: [0.3, 0.6], heavyUnblock: 0.35, rollWindow: 0.45,
           backShot: 0.9, stagger: 0.25, spawnBias: 0.85, beat: 0.3, jostle: 2.5 } },

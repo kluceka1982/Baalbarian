@@ -227,11 +227,15 @@ const Deeds = (() => {
 
   // nach dem Laden von js/game.js: Altstand einmalig nachträglich freischalten
   function init() {
+    const deeper = deepFromStats();
     if (first) {
       first = false;
       note = check(null, { retro: true });
       save();
-    } else check(null, { retro: true });
+    } else {
+      check(null, { retro: true });
+      if (deeper) save();
+    }
   }
 
   // Fortschritt einer Zähler-Tat: { have, goal } oder null
@@ -454,10 +458,11 @@ const Deeds = (() => {
   }
 
   // Plakette: nacheinander, nie über einer Grad-Meldung (g.mxUp) – die wartet nicht, die Tat schon
+  // (auch eine schon stehende Plakette wartet: ihre Zeit läuft erst nach der Grad-Meldung weiter)
   function popTick(dt) {
     if (!g.deedPops) return;
     if (g.deedPop) {
-      g.deedPop.t -= dt;
+      if (!g.mxUp) g.deedPop.t -= dt;
       if (g.deedPop.t <= 0) g.deedPop = null;
       return;
     }
@@ -481,11 +486,19 @@ const Deeds = (() => {
     save();
   }
   const deep = () => data.deep;
+  // wie die Zähler-Taten folgt auch der Lohn der Tiefe der Statistik (tiefster Kreis echter Läufe), z. B. nach dem Zurücksetzen
+  function deepFromStats() {
+    const c = Stats.data && Stats.data.best ? Stats.data.best.endlessCircle : 0;
+    if (!(c > data.deep)) return false;
+    data.deep = circleOk(c);
+    return true;
+  }
 
   /* ---------- Zurücksetzen, Export, Import ---------- */
   // Ruhmestaten löschen: die Zähler-Taten kommen aus der Statistik gleich wieder (still, als „vor den Ruhmestaten“)
   function reset() {
     data = blank();
+    deepFromStats();
     save();
     check(null, { retro: true });
   }

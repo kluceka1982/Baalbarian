@@ -23,6 +23,7 @@
      onShield(e, g, kind)       → Treffer auf den erhobenen Schild
      onHit(e, g, kind)          → nach einem Treffer
      onDeath(e, g)              → beim Tod
+     holdState(e)               → true = Taumeln und Betäubung (Erdspalter, Erdbeben, Glocke …) lassen den Zustand stehen
    Texte: fx.* in js/i18n.js, Hinweise je Abschnitt: hint.<biome>.1–3
    ========================================================= */
 
@@ -638,7 +639,8 @@ function updateHazards(g, dt) {
         if (h.delay > 0) { h.delay -= dt; h.t = 0; break; }   // zweite Welle der erwachten Moderhüne
         h.x += h.dir * HAZARD.wave.speed * dt;
         if (Math.random() < dt * 40) fxBurst(g, h.x, GROUND_Y, { n: 1, jx: 8, colors: ['#5a3a1e', '#8a6a3a', '#3a2a14'], angle: -Math.PI / 2, spread: 0.8, speed: [60, 160], life: [0.25, 0.5], size: [1.5, 3], grav: 700 });
-        if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 22 + p.w / 2 && p.y > GROUND_Y - 26) {
+        // Trefferzone wie gezeichnet: vorderster Brocken bei h.x + 6, Schweif bis h.x − 34 (js/render.js)
+        if (!h.hit && !p.dead && Math.abs(p.x - (h.x - h.dir * 14)) < 20 + p.w / 2 && p.y > GROUND_Y - 26) {
           if (damagePlayer(g, h.dmg, h.x - h.dir * 40, { unblockable: true, src: h.src }) !== 'ignored') h.hit = true;
         }
         if (h.t > HAZARD.wave.life || h.x < Arena.l || h.x > Arena.r) h.dead = true;
@@ -1235,7 +1237,7 @@ const TRAITS = {
       h.dead = true;      // verschlungen: aus diesem Häufchen steigt nichts mehr
       e.feeding = null;
       e.traitT = 99;      // nur einmal
-      e.elite = true; e.scale = 1.18;
+      e.elite = true; e.scale = 1;   // gleiche Figur wie zuvor (Champions werden nicht größer gezeichnet)
       e.w = e.T.w * e.scale; e.h = e.T.h * e.scale;
       e.maxHp = Math.round(e.maxHp * 1.6); e.hp = e.maxHp;
       e.dmg = Math.round(e.dmg * 1.25);
@@ -1808,6 +1810,8 @@ const TRAITS = {
       fxText(g, e.x, e.y - e.h - 30, tr('fx.rolled'), '#ffb35a', 15, 0.9);
     },
     onDeath(e, g) { if (e.bloated && !e.burst) bloatBurst(g, e); },
+    // aufgebläht oder rollend wirft ihn nichts um – sonst liefe er mit abgelaufener Lunte weiter, ohne zu platzen
+    holdState(e) { return e.inBloat && !e.burst && (e.state === 'bloat' || e.state === 'roll'); },
   },
 
   /* ---------------- Wrackküste (Zerbrochene Reiche, v0.7.5) ---------------- */
@@ -1929,6 +1933,8 @@ const TRAITS = {
       return true;
     },
     deflect(e) { return e.state === 'laststand' ? 'fx.undying' : null; },
+    // Erdspalter, Erdbeben und Glocke prallen ab wie Hiebe – sie beenden den Ansturm nicht
+    holdState(e) { return e.state === 'laststand'; },
     update(e, g) { if (e.lastStood && e.state !== 'laststand' && !e.dead) { e.hp = 0; killEnemy(g, e); } },
     state(e, g, dt, p, dist, dir) {
       if (Math.random() < dt * 24) fxBurst(g, e.x, e.y - e.h * 0.6, { n: 1, jx: e.w / 3, jy: e.h / 3, colors: ['#ff3a2a', '#ff8a5a', '#8a0a0a'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 70], life: [0.3, 0.6], size: [1, 2.4], grav: -40, add: true, ground: false });
@@ -1997,7 +2003,7 @@ const TRAITS = {
   wardrummer: {
     windup(e) { return (e.attackN + 1) % DRUM.every ? null : { special: 'drum', windup: DRUM.warn, unblockable: true }; },
     beginAttack(e) {
-      if (e.special !== 'drum') return false;
+      if (e.special !== 'drum') { e.drumN = 0; return false; }   // ein unterbrochener Wirbel macht den nächsten Hieb nicht atemlos
       e.attackHit = true;                      // der Wirbel selbst trifft nicht – nur seine Wellen
       e.drumN = awake() ? DRUM.sharpBeats : DRUM.beats;
       e.drumK = 0;
@@ -2446,6 +2452,8 @@ const TRAITS = {
     // als Haufen prallen Hiebe, Wirbel und Fluchbruch ab – nur Tritt und Erdspalter treffen den Schädel
     deflect(e, g, kind) { return e.state === 'bones' && kind !== 'kick' && kind !== 'smash' && kind !== 'burst' && kind !== 'prop' && kind !== 'bolt' ? 'fx.bonePile' : null; },
     onHit(e, g, kind) { if (e.state === 'bones' && kind === 'kick') fxText(g, e.x, e.y - 70, tr('fx.skullKicked'), '#ffd34a', 15, 1.0); },
+    // als Haufen bleibt er liegen, bis er sich zusammensetzt (Erdbeben und Glocke stellen ihn nicht vorzeitig auf)
+    holdState(e) { return e.state === 'bones'; },
     state(e, g, dt) {
       e.vx = 0; e.kbVx = 0;
       e.t -= dt;

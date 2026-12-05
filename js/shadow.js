@@ -438,8 +438,9 @@ function shadeMark(g, s) {
 const SHADOW_NO_EVENT = { duel: true, bounty: true, fog: true, champions: true };
 const shadowOn = () => !!runTier().shadow || START_SHADOW > 0;
 
-// Kommt der Schatten in Welle n? Einmal je Reich ab dem zweiten: Abschnittswelle 3 (zur Hälfte) oder 4,
-// sonst 5 – nie zusammen mit Duell, Kopfgeld oder Nebel. ?shadow=1: schon in der ersten Welle.
+// Kommt der Schatten in Welle n? Einmal je Reich ab dem zweiten: Abschnittswelle 3 (zur Hälfte) oder 4 – nie zusammen
+// mit Duell, Kopfgeld, Nebel oder Champions-Nacht. In Welle 4 weicht ihm ein solches Ereignis (shadowLast, js/game.js
+// startWave), damit er in keinem Reich ausfällt. ?shadow=1: schon in der ersten Welle.
 function shadowDue(n) {
   if (!shadowOn()) return false;
   const b = biomeFor(n);
@@ -448,6 +449,14 @@ function shadowDue(n) {
   if (b.id === realmOrder()[0] || eventIds(g).some((id) => SHADOW_NO_EVENT[id])) return false;
   const k = n - realmFrom(b);
   return (k === 2 && Math.random() < 0.5) || k >= 3;
+}
+
+// letzte Gelegenheit im Reich (Abschnittswelle 4), der Schatten steht noch aus
+function shadowLast(n) {
+  if (!shadowOn()) return false;
+  const b = biomeFor(n);
+  if (g.shadowDone[b.id] || b.id === realmOrder()[0]) return false;
+  return n - realmFrom(b) >= 3;
 }
 
 // Schatten erscheint durch ein schwarzrotes Portal (Welle: aus der Warteschlange, Baal: an seiner Seite)

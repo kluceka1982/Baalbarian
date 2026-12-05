@@ -395,7 +395,7 @@ const Shop = {
   // null = kaufbar, sonst i18n-Schlüssel des Grundes
   why(g, id) {
     const p = g.player, it = SHOP_ITEMS[id];
-    if (this.locked(id)) return 'shop.locked';
+    if (this.locked(id)) return isEndless() ? 'shop.lockedEndless' : 'shop.locked';
     if (this.soldOut(p, id)) return 'shop.soldOut';
     if (this.active(p, id)) return 'shop.active';
     if (this.boughtNow(g, id)) return 'shop.oncePerVisit';
@@ -451,7 +451,7 @@ function settleDebt(g) {
     p.maxHp = Math.max(LOAN.minHp, p.maxHp - blood); p.maxHpFlash = 1.2;
     p.hp = Math.min(p.hp, p.maxHp); p.hpLag = Math.min(p.hpLag, p.maxHp);
   }
-  g.banners.push({ title: tr('shop.debt.title'), sub: tr(blood > 0 ? 'shop.debt.blood' : 'shop.debt.paid', { n: fmtInt(paid), k: fmtInt(blood) }), dur: 3, t: 0, elite: true });
+  pushBanner(() => ({ title: tr('shop.debt.title'), sub: tr(blood > 0 ? 'shop.debt.blood' : 'shop.debt.paid', { n: fmtInt(paid), k: fmtInt(blood) }) }), { dur: 3, elite: true });
 }
 
 // Abschnitts-Vorräte verlöschen, sobald der nächste Händler kommt; gibt die erloschenen zurück
@@ -490,8 +490,9 @@ function dropGold(g, e) {
     * (g.player.buffs.crowcoin ? 1.5 : 1) * (1 + AFFIX.gold * (e.affixes ? e.affixes.length : 0));
   spillGold(g, e.x, e.y - e.h * 0.5, Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (absWave() - 1))));
   // einmalig: Hinweis, wofür das Gold gut ist
-  if (!Store.get('baalbarian.goldHint', false)) {
-    Store.set('baalbarian.goldHint', true);
+  if (!Store.get('baalbarian.goldHint', false) && !g.goldHinted) {
+    g.goldHinted = true;                                       // einmal je Seitenaufruf …
+    if (!g.practice) Store.set('baalbarian.goldHint', true);   // … gespeichert nur in echten Läufen (Testläufe speichern nichts)
     g.toast = { text: tr('toast.firstGold'), t: 4 };
   }
 }

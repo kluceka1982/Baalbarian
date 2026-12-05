@@ -147,7 +147,10 @@ const Controls = {
           if (a !== action) this.movedFrom = a;
         }
       }
-      if (key && key.length === 1 && key !== ' ') this.labels[code] = key.toUpperCase();
+      // ß bleibt ß (toUpperCase machte „SS“); Tottasten (´ ^ auf QWERTZ) melden nur „Dead“
+      const DEAD = { Equal: '´', BracketRight: '´', BracketLeft: '^', Quote: '´' };
+      if (key && key.length === 1 && key !== ' ') this.labels[code] = key === 'ß' ? 'ß' : key.toUpperCase();
+      else if (key === 'Dead' && DEAD[code]) this.labels[code] = DEAD[code];
     }
     set[action][slot] = code;
     this.save();
@@ -173,6 +176,8 @@ const Controls = {
       Escape: 'key.esc', Enter: 'key.enter', NumpadEnter: 'key.enter',
       Tab: 'key.tab', CapsLock: 'key.caps', Backspace: 'key.backspace', Delete: 'key.delete',
       WheelUp: 'key.wheelUp', WheelDown: 'key.wheelDown', Backquote: 'key.backquote',
+      PageUp: 'key.pageUp', PageDown: 'key.pageDown', Home: 'key.home', End: 'key.end', Insert: 'key.insert',
+      ContextMenu: 'key.menu',
     };
     if (NAMED[code]) return tr(NAMED[code]);
     if (this.labels[code]) return this.labels[code];
@@ -183,6 +188,9 @@ const Controls = {
       const SYM = { Add: '+', Subtract: '−', Multiply: '×', Divide: '/', Decimal: Lang.locale === 'de-DE' ? ',' : '.' };
       return tr('key.numpad', { k: SYM[k[1]] || k[1] });
     }
+    // Satzzeichen ohne gemerkte Beschriftung: Zeichen der US-Belegung statt des Code-Namens
+    const PUNCT = { Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', IntlBackslash: '<' };
+    if (PUNCT[code]) return PUNCT[code];
     return code;
   },
   // Beschriftungen einer Aktion (doppelte wie Umschalt links/rechts nur einmal)

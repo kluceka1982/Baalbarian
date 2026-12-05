@@ -265,8 +265,8 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   const capped = (r) => caps[r] !== undefined && counts[r] >= caps[r];
   // Ausweichrolle, wenn die gewürfelte gedeckelt ist: im Rudel dessen Rolle, sonst wie bisher die erste freie
   const spare = (r) => (packRole && !capped(packRole) ? packRole : Object.keys(weights).find((k) => !capped(k)) || r);
-  // Champions-Nacht im Albtraum: nur 40 % statt der Hälfte
-  const total = Math.round(D.count * (ev && ev.count ? ev.count : 1) * (ev && ev.champions && ng >= NG_MAX ? 0.8 : 1));
+  // Champions-Nacht im Albtraum (und im Abstieg ab Kreis III): nur 40 % statt der Hälfte (waves.champCount der Stufe)
+  const total = Math.round(D.count * (ev && ev.count ? ev.count : 1) * (ev && ev.champions ? tierRow(ng).waves.champCount || 1 : 1));
   const list = [];
 
   // neu freigeschaltete Typen tauchen garantiert auf (sofern das Ereignis ihre Rolle zulässt)
@@ -333,22 +333,23 @@ function rotaNext(pool, n) {
 }
 
 // Sprüche eines Reichs je Gesicht der Stufe (look, js/config.js): Aschenacht, Baals Traum, im Aschentraum beide
-function waveLines(id) {
-  const look = runTier().look;
+function waveLines(id, look = runTier().look) {
   if (!look) return tr('lines.' + id);
   const ash = look === 1 || look === 3 ? tr('lines.' + id + '.ash') : [];
   return look >= 2 ? ash.concat(tr('lines.' + id + '.dream')) : ash;
 }
 
-function waveHint(n) {
+function waveHint(n) { return waveHintFn(n)(); }
+// dieselbe Wahl als Funktion: die Zeile ist einmal gewählt (Rotation), der Text folgt der Sprache (Banner, js/game.js)
+function waveHintFn(n) {
   const b = biomeFor(n), k = n - realmFrom(b);
   // Wer eine Stufe erreicht hat (Hart, Albtraum, im Abstieg ab Kreis II), kennt die Lernhinweise: in den Ruinen entfallen sie,
   // in den übrigen Reichen bleibt nur der erste – die Abschnittswellen 2 und 3 gehören dann den Sprüchen der Stufe
   const look = runTier().look, known = look >= 1;
-  if (n === 9 && !known) return tr('hint.9');
-  if (n % 5 === 0) return tr('hint.boss.' + b.id);    // der Boss kündigt sich an
-  if (b.id === 'ruins' && k <= 3 && !known) return tr('hint.' + n);
-  if (b.id !== 'ruins' && k <= (known ? 0 : 2)) return tr('hint.' + b.id + '.' + (k + 1));
-  const lines = waveLines(b.id);
-  return lines[rotaNext('lines.' + b.id + '.' + look, lines.length)];
+  if (n === 9 && !known) return () => tr('hint.9');
+  if (n % 5 === 0) return () => tr('hint.boss.' + b.id);    // der Boss kündigt sich an
+  if (b.id === 'ruins' && k <= 3 && !known) return () => tr('hint.' + n);
+  if (b.id !== 'ruins' && k <= (known ? 0 : 2)) return () => tr('hint.' + b.id + '.' + (k + 1));
+  const i = rotaNext('lines.' + b.id + '.' + look, waveLines(b.id).length);
+  return () => { const lines = waveLines(b.id, look); return lines[i % lines.length]; };
 }
