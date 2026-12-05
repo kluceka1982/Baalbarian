@@ -479,7 +479,8 @@ function killEnemy(g, e, how) {
   // Blutrausch (Bund-Segen): ab dieser Combo heilt jede Tötung doppelt und gibt Wut
   const rush = boonN(p, 'b_rush') > 0 && comboMult(g) >= BOND.rush.mult;
   if (rush) p.gainEnergy(BOND.rush.energy);
-  const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0)) * curseV('toll') * (rush ? 2 : 1);   // Fluch Blutzoll
+  const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0) + (hauntOn('moonless') ? HAUNT.moonKill : 0))   // Mondlose Nacht
+    * curseV('toll') * (rush ? 2 : 1);   // Fluch Blutzoll
   if (killHeal > 0) healPlayer(g, killHeal, 15, 0.9);
   // Blutwitterung (Barbaren-Segen, Rhazka): die Blutung des Gefallenen springt auf die Umstehenden über
   if ((e.bleed || e.bled) && boonN(p, 'r_scent')) {
@@ -828,6 +829,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       addShake(g, 2);
       thornsBack(g, opts.attacker, chip);
       if (opts.attacker instanceof Enemy) affixDo(opts.attacker, 'onBlocked', g, chip);   // Vampirisch: heilt auch am Restschaden
+      hauntThirst(g, opts.attacker || opts.shooter, chip);   // Blutdurst (Heimsuchung)
       // Schildbuckel (Händler): der Block stößt den Angreifer zurück
       if (p.mods.shieldBash > 0 && opts.attacker instanceof Enemy && !opts.attacker.dead) opts.attacker.kbVx = fromDir * SHIELD_BASH.push * p.mods.shieldBash * opts.attacker.T.kbResist;
       // Schildstoß (Ork-Schildwache): zehrt zusätzlich an der Ausdauer und wirft zurück
@@ -896,6 +898,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   // Netz (Riesenspinne): verlangsamt, keine Rolle – das Bannsiegel wehrt es ab, die Salamanderhaut verkürzt es
   if (opts.slow) slowPlayer(g, opts.slow, 14, 0.9);
   if (opts.attacker instanceof Enemy) affixDo(opts.attacker, 'onWound', g, amount);   // Vampirisch
+  hauntThirst(g, opts.attacker || opts.shooter, amount);   // Blutdurst (Heimsuchung)
   thornsBack(g, opts.attacker, amount);
   if (iron) {
     Stats.add('ironWill');

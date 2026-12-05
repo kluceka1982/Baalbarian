@@ -68,7 +68,7 @@ function captainEntries(n, warband) {
   const T = runTier();
   const src = n > 20 ? pick(pathRealms()) : biomeFor(n);
   const type = Math.random() < CAPTAIN.heavy ? src.roster.heavy : src.roster.guard;
-  const k = T.captainAffixes || CAPTAIN.affixBase;
+  const k = (T.captainAffixes || CAPTAIN.affixBase) + (hauntOn('lordsblood') ? 1 : 0);   // Fürstenblut (Heimsuchung): ein Affix mehr
   const list = [{ type, elite: true, captain: true, warband: !!warband, affixes: rollAffixes(type, T, k),
     name: [src.id, Math.floor(Math.random() * CAPTAIN.names), Math.floor(Math.random() * CAPTAIN.names)] }];
   for (let i = 0; i < CAPTAIN.guards; i++) list.push({ type: src.roster.guard, elite: false, hpMul: CAPTAIN.guardHp, bodyguard: true, guardIx: i });

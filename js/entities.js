@@ -791,6 +791,10 @@ class Enemy {
     this.wardK = 1;          // … Faktor aufs Lauftempo
     this.affixes = entry.affixes && entry.affixes.length ? entry.affixes.slice() : null;
     if (this.affixes) affixDo(this, 'setup');
+    // Eisenhaut (Heimsuchung, js/hauntings.js): Schildträger tragen Gepanzert-Platten (ohne Nachwachsen; Tritt bricht sie)
+    if (this.T.role === 'guard' && !(this.plates > 0) && hauntOn('ironskin') && affixAllowed('ironclad', type, runTier())) {
+      this.plates = HAUNT.plates; this.ironskin = true;
+    }
   }
 
   // unberührbar: erscheint gerade oder ist abgetaucht
@@ -909,7 +913,7 @@ class Enemy {
     // Zorn der Schwergewichte (ab Hart): hier geprüft, damit jede Schadensquelle zählt (Blutung, Glut, Arena-Objekte)
     if (this.wrath) heavySteam(this, g, dt);
     else if (this.T.role === 'heavy' && !this.bounty && this.state !== 'spawn' && this.hp > 0) {
-      const W = runTier().wrath;
+      const W = Math.max(runTier().wrath, hauntOn('giants') ? HAUNT.giants : 0);   // Kolossnacht: Zorn schon ab der Hälfte
       if (W > 0 && this.hp < this.maxHp * W) heavyWrath(this, g);
     }
 
@@ -1388,6 +1392,7 @@ function spawnProjectile(g, e) {
     life: 4,
     dead: false,
     src: e.type,          // Gegnerart (Todesursache in der Statistik)
+    shooter: e,           // Schütze (Blutdurst, js/hauntings.js)
   };
   // Barbar in der Luft: auf die Höhe zielen, in der er beim Eintreffen sein wird (landet er vorher, bleibt der Schuss flach)
   const p = g.player;

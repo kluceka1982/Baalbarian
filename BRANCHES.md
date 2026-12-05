@@ -4,6 +4,23 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-heimsuchungen`
+
+**Status:** in Arbeit
+**Spielversion:** v0.9.9 („BLOOD NOBILITY UPDATE“, Paket 5 des Blutadel-Konzepts)
+
+**Neu – Heimsuchungen je Reich (ab Hart, im Abstieg ab Kreis II)**
+- Neue Datei `js/hauntings.js`: `HAUNT` (Zahlen), `HAUNTS` (12 Einträge mit `col`, `sig`, `danger`, `excl`, `diff`), `hauntIds` / `hauntOn` / `hauntDiff` / `hauntPay`, `rollGateHaunts`, Aschenregen (`hauntTick`, Hazard `ashfall`), Blutdurst (`hauntThirst`), Kriegszug (`warpathDue`), Zählung (`hauntCleared`)
+- Stufenfelder `haunts` / `hauntRuins` in `NG_PLUS` (Hart 1/0, Albtraum 1/1), Abstieg ab Kreis IV 2/1, ab Kreis VIII `hauntDire`
+- Tore: `g.offer.haunts` (Würfeln in `summonMerchant` / `rerollGates`, nachgewürfelt in `openGates`), Tor-Feld `haunt` (am Index, nicht am Ziel – stimmt am Trugportal); `passGate` setzt `g.haunt`; `validOffer` bereinigt sie im Runenstein
+- Einhängepunkte: `Enemy` (Eisenhaut, Kolossnacht-Zorn), `leaveRemains`, Blitztakt und `affixAllowed` (Gewitterhimmel), `startWave` / `buildWave` (`hauntDiff`, Kolossnacht-Deckel, Kriegszug, Banner), `pickTheme` (Rudelzeit), `damagePlayer` (Blutdurst; Geschosse tragen jetzt `shooter`), `waveCleared` / `killEnemy` (Mondlose Nacht), `captainEntries` (Fürstenblut), `addScore` / `dropGold` / `wraithGold` (Lohn)
+- Anzeige: Tor-Plakette (Siegel, Name, Schädel; am Tor Regel und Lohn), Banner, HUD-Siegel, Pausemenü, Status (Reiter Blutsegen), Plattenzeichen über Eisenhaut-Schildträgern, Wetterleuchten und Donner bei Gewitterhimmel
+- Zähler `Stats.data.haunt`; Ruhmestaten `haunted` (Beiname) und `direHaunt` (Reiche & Arena, veil 1) – jetzt 90 Taten
+- Testparameter `?haunt=<id>[,<id>]`, Dev-Menü (Zufall): Heimsuchung des laufenden Reichs an/aus
+- Version 0.9.9, Chronik, README beide Teile
+
+---
+
 ## `blutadel-tribunal`
 
 **Status:** gemergt am 05.12.2026 (v0.9.8)

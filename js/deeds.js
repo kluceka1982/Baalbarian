@@ -2,7 +2,7 @@
 
 /* =========================================================
    Ruhmestaten (Achievements, ab v0.8.14) – Konzept: docs/ruhmestaten.md
-   88 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
+   90 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
    Beinamen (Ruhmeshalle) und drei Paletten je Barbar (Knochenweiß, Blutgold, Abgrund; js/mastery.js).
    Die Gruppe „Der Abgrund“ (Endloser Abstieg, ab v0.9.0) bleibt verhüllt, bis der erste Abstieg geendet hat
    (deedCats). Im Abstieg zählen die Zähler-Taten mit, die an einen Durchgang der Blutarena gebundenen
@@ -142,6 +142,9 @@ const DEEDS = [
   { id: 'columnCrush', cat: 'realms', rank: 'silver', icon: 'dColumn' },
   { id: 'kegBlast', cat: 'realms', rank: 'silver', icon: 'dKeg' },
   { id: 'arenaKiller', cat: 'realms', rank: 'bronze', icon: 'groundrune', val: (S) => S.c.propKills, goal: 100, watch: 'propKills' },
+  // Heimsuchungen (Blutadel, seit v0.9.9): jede einmal bis zum Herrn überstanden bzw. ein Reich mit Gefahr 3
+  { id: 'haunted', cat: 'realms', rank: 'gold', icon: 'dPortal', veil: 1, val: (S) => HAUNT_IDS.filter((id) => S.haunt[id] > 0).length, goal: HAUNT_IDS.length, title: true },
+  { id: 'direHaunt', cat: 'realms', rank: 'silver', icon: 'dSkull', veil: 1 },
 
   // J · Der Abgrund (Endloser Abstieg)
   { id: 'descend2', cat: 'abyss', rank: 'bronze', icon: 'dStair', val: (S) => S.best.endlessCircle, goal: 2, watch: 'endlessCircle', bar: false },
@@ -417,6 +420,7 @@ const Deeds = (() => {
         break;
       case 'salute': earn('shadowSalute'); break;
       case 'tribunal': if (a.untouched) earn('tribunalUntouched'); break;   // a = { untouched } (tribunalCleared in js/shadow.js)
+      case 'haunt': if (a.danger >= 3) earn('direHaunt'); break;            // a = { danger } (hauntCleared in js/hauntings.js)
       case 'props':           // a = Objekt ('column' | 'keg'), b = so viele Gegner fielen
         if (b >= DEED_GOALS.props) earn(a === 'column' ? 'columnCrush' : 'kegBlast');
         break;

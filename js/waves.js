@@ -214,7 +214,10 @@ const THEMES = ['ordinary', 'pack', 'strays'];
 const THEME = { pack: 2.5, packCaps: 2, strays: [1, 3], jitterFrom: 3, from: 6 };
 
 function pickTheme(n, ev) {
-  if (n < THEME.from || (ev && (ev.roles || ev.duel || ev.tribunal))) return 'ordinary';
+  if (ev && (ev.roles || ev.duel || ev.tribunal)) return 'ordinary';
+  // Rudelzeit (Heimsuchung, js/hauntings.js): ab der zweiten Welle des Reichs immer ein Rudel – auch in den Ruinen
+  if (hauntOn('packtime') && n - realmFrom(biomeFor(n)) >= 1) return 'pack';
+  if (n < THEME.from) return 'ordinary';
   const r = Math.random();
   if (n > 20) return r < 0.35 ? 'pack' : 'ordinary';       // in der Hölle mischen sich die Reiche ohnehin
   return r < 0.6 ? 'ordinary' : r < 0.85 ? 'pack' : 'strays';
@@ -233,7 +236,7 @@ function pickFormation(n, ev, ng) {
 }
 
 function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
-  const D = waveDifficulty(n, ng);
+  const D = hauntDiff(waveDifficulty(n, ng));   // Heimsuchungen: Fürstenblut hebt die Champion-Chance
   const hell = n > 20;
   const src = () => (hell ? pick(pathRealms()) : biomeFor(n));
 
@@ -267,6 +270,7 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
     ? { ranged: 4 + Math.floor((n - 21) / 5), heavy: 3 + Math.floor((n - 21) / 5) }
     : { ranged: 2 + Math.floor(n / 8), heavy: 1 + Math.floor((n - 1) / 7) };
   if (ev && ev.capsAdd) for (const r in ev.capsAdd) caps[r] += ev.capsAdd[r];
+  if (hauntOn('giants')) caps.heavy += 1;   // Kolossnacht (Heimsuchung): ein Schwergewicht mehr zugleich
   // Rudel: eine Rolle beherrscht die Welle (gedeckelte Rollen bekommen einen höheren Deckel)
   const packRole = theme === 'pack' ? pick(Object.keys(weights)) : null;
   if (packRole) {

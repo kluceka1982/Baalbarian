@@ -579,10 +579,11 @@ const Render = (() => {
     return (silhouettes[id] = inkSilhouette(id, P, Math.max(1, Math.round(P.width * k)), Math.max(1, Math.round(P.height * k))));
   }
 
-  // Plakette über einem Tor: Reichsname (höchstens zwei Zeilen, festes Raster), darunter die Boss-Silhouette
-  const PLAQUE = { w: 168, sil: GROUND_Y - 184, silH: 46, line: 14 };
+  // Plakette über einem Tor: Reichsname (höchstens zwei Zeilen, festes Raster), darunter die Boss-Silhouette;
+  // darüber je Heimsuchung (js/hauntings.js) Siegel, Name und Schädel, am Tor (near) ihre Regel und der Lohn
+  const PLAQUE = { w: 168, sil: GROUND_Y - 184, silH: 46, line: 14, haunt: 16 };
   const plaqueWarned = {};
-  function drawPlaque(c, g, t, o) {
+  function drawPlaque(c, g, t, o, near = false) {
     const shake = gateLieFlick(g, o) ? (Math.floor(t * 30) % 2 ? 1 : -1) : 0;   // Trugportal: die Plakette zittert
     const x = o.x + shake, B = BIOME[o.biome];
     let lines = wrapLines(c, tr('biome.' + o.biome), PLAQUE.w, 1);
@@ -595,7 +596,26 @@ const Render = (() => {
     c.drawImage(S, snap(x - S.width / 2), PLAQUE.sil - S.height);
     const base = PLAQUE.sil - PLAQUE.silH - 8;              // unterste Namenszeile, immer gleich hoch
     lines.forEach((l, k) => text(c, l, x, base - (lines.length - 1 - k) * PLAQUE.line, { scale: 1, color: B.light.spark.colors[0], glow: '#2a0a2a' }));
-    return base - (lines.length - 1) * PLAQUE.line - 20;   // Höhe für die Aufforderung darüber
+    let top = base - (lines.length - 1) * PLAQUE.line - 20;   // Höhe für die Aufforderung darüber
+    const hs = o.haunt || [];
+    if (!hs.length) return top;
+    // Heimsuchungen: eine Zeile je Heimsuchung (unterste zuerst), Siegel – Name – Schädel, gemeinsam zentriert
+    hs.slice().reverse().forEach((id, k) => {
+      const y = top + 6 - k * PLAQUE.haunt, name = tr('haunt.' + id + '.name'), H = HAUNTS[id];
+      const w = 14 + measure(c, name, 1) + 6 + skullsW(H.danger);
+      let lx = snap(x - w / 2);
+      hauntSigil(c, id, lx + 1, y - 9, 2);
+      lx += 14;
+      text(c, name, lx, y, { scale: 1, align: 'left', color: H.col, glow: '#2a0a2a' });
+      drawSkulls(c, H.danger, lx + measure(c, name, 1) + 6, y - 9);
+    });
+    top -= hs.length * PLAQUE.haunt;
+    if (!near) return top;
+    // am Tor: Regel(n) und Lohn, umbrochen auf die Breite der Plakette (Platz für höchstens drei Zeilen je Regel)
+    const rows = [[tr('haunt.pay', { n: fmtInt(Math.round((hauntPayOf(hs) - 1) * 100)) }), '#ffd34a']];
+    for (const id of hs.slice().reverse()) for (const l of wrapLines(c, tr('haunt.' + id + '.desc'), PLAQUE.w, 1).slice(0, 3).reverse()) rows.push([l, '#e8d8c0']);
+    rows.forEach(([l, col], k) => text(c, l, x, top + 2 - k * 12, { scale: 1, color: col, glow: '#1a0a14' }));
+    return top - rows.length * 12 - 4;
   }
 
   // nie bekämpfter Boss (Statistik): dieselbe Silhouette wie auf der Portal-Plakette, grob verpixelt
@@ -893,7 +913,7 @@ const Render = (() => {
   // Hart: Wetterleuchten – Doppelblitz hinter Bergen und Ruinen (zwischen Himmel und lb.far gezeichnet)
   function drawTierSky(c, g, t) {
     const fx = TIER_FX[lookTier().look];
-    if (!fx || !fx.flash) return;
+    if (!(fx && fx.flash) && !hauntOn('stormsky')) return;   // Gewitterhimmel (Heimsuchung): Wetterleuchten auf jeder Stufe
     const s = tierFlash(t);
     const k = s < 0.1 ? 1 : s < 0.2 ? 0.25 : s < 0.32 ? 0.75 : s < 1 ? 0.75 * (1 - (s - 0.32) / 0.68) : 0;
     if (k <= 0) return;
@@ -2108,11 +2128,30 @@ const Render = (() => {
     }
   }
 
-  // Siegel eines Affixes (5 × 5 Zellen aus AFFIXES[id].sig) mit dunklem Rand; cell = Kantenlänge einer Zelle
-  function drawSigil(c, id, x, y, cell, col) {
-    const sig = AFFIXES[id].sig, w = cell * 5;
+  // Siegel eines Affixes (5 × 5 Zellen aus AFFIXES[id].sig, sonst sig) mit dunklem Rand; cell = Kantenlänge einer Zelle
+  function drawSigil(c, id, x, y, cell, col, sig = AFFIXES[id].sig) {
+    const w = cell * 5;
     box(c, x - 2, y - 2, w + 4, w + 4, INK);
     for (let r = 0; r < 5; r++) for (let k = 0; k < 5; k++) if (sig[r][k] === 'x') box(c, x + k * cell, y + r * cell, cell, cell, col);
+  }
+
+  // Heimsuchung (js/hauntings.js): Siegel in ihrer Farbe, (x, y) = linke obere Ecke
+  const hauntSigil = (c, id, x, y, cell = 2) => drawSigil(c, null, x, y, cell, HAUNTS[id].col, HAUNTS[id].sig);
+  // Gefahr einer Heimsuchung: n Schädel (5 × 5 Zellen à 2 px, Raster SKULL_W), (x, y) = linke obere Ecke
+  const SKULL = ['.xxx.', 'xxxxx', 'x.x.x', 'xxxxx', '.x.x.'], SKULL_W = 13;
+  const skullsW = (n) => (n > 0 ? n * SKULL_W - 3 : 0);
+  function drawSkulls(c, n, x, y, col = '#e8d8c0') {
+    for (let k = 0; k < n; k++) {
+      const X = snap(x + k * SKULL_W), Y = snap(y);
+      box(c, X - 1, Y - 1, 12, 12, INK);
+      for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) if (SKULL[r][q] === 'x') box(c, X + q * 2, Y + r * 2, 2, 2, col);
+    }
+  }
+  // Eisenhaut (Heimsuchung): Plattenzeichen über einem Schildträger, darunter je verbliebene Platte ein Punkt
+  function drawPlateMark(c, e, y) {
+    const X = snap(e.x - 6), Y = snap(y);
+    drawSigil(c, 'ironclad', X + 1, Y - 6, 2, AFFIXES.ironclad.col);
+    for (let k = 0; k < e.plates; k++) { box(c, X + k * 6 + 1, Y + 7, 4, 4, INK); box(c, X + k * 6 + 2, Y + 8, 2, 2, '#e8f0ff'); }
   }
 
   // Blutsog (Vampirisch): ein wogendes Blutband vom Champion zum Barbaren
@@ -2276,6 +2315,8 @@ const Render = (() => {
     // Baals Traum: Rune der fremden Seele beim ersten Auftreten eines Typs, darunter ihr Name
     // Leibgarde: ein kleines Banner über jedem, der heilt, solange der Hauptmann lebt (js/captains.js)
     if (e.warband && e.state !== 'spawn' && !hidden && veilAlpha(e) > 0.5) drawWarbandMark(c, e.x, snap(e.y - e.h - 30), t);
+    // Eisenhaut (Heimsuchung): Schildträger mit Platten (Champions zeigen sie im Siegel über dem Lebensbalken)
+    if (e.ironskin && e.plates > 0 && !e.affixes && e.state !== 'spawn' && !hidden) drawPlateMark(c, e, e.y - e.h - (e.warband ? 50 : 30));
     if (e.soulT > 0 && !hidden) {
       const col = SOUL_COL[biomeOfType(soulOf(e.type)).id];
       const a = Math.min(1, e.soulT / 0.5, (DREAM.soulShow - e.soulT) / 0.3 + 0.2);
@@ -3270,6 +3311,16 @@ const Render = (() => {
           outlineRing(c, h.x, GROUND_Y, h.r, '#ff4a1a', q, blink);
           break;
         }
+        case 'ashfall': {     // Aschenregen (Heimsuchung): Warnkreis so breit wie der Glutfleck, fallende Funken
+          const q = h.t / HAUNT.ashfall.warn, hot = !!blink || q > 0.7;
+          outlineRing(c, h.x, GROUND_Y, AFFIX.blazing.w / 2, hot ? '#ffe080' : '#c8501a', q, hot);
+          glow(c, L.fireGlow, h.x, GROUND_Y - 4, AFFIX.blazing.w * 1.6, 30, 0.2 + q * 0.5);
+          if (!warnOnly) {
+            const fy = snap(GROUND_Y - 220 * (1 - q));
+            box(c, h.x - 3, fy - 8, 6, 8, '#5a3a30'); box(c, h.x - 2, fy - 6, 4, 4, hot ? '#ffe080' : '#ff7a2a');
+          }
+          break;
+        }
         case 'bolt': {        // Blitzschlag (Aschenacht): fahlblauer Warnkreis, dann ein gezackter Strahl
           if (!h.struck) {
             const q = h.t / BOLT.warn, hot = !!blink || q > 0.7;
@@ -4033,6 +4084,12 @@ const Render = (() => {
     text(c, head, cx, 38, { scale: 2, color: hcol, glow: INK });
     let tx = cx + ww / 2 + (oLen >= 10 ? 14 + oLen + 12 : 14);
     if (!bossOn && g.wave > 0 && g.stage === 'wave' && g.form && g.form.id !== 'trickle') { formIcon(c, g.form.id, tx, 24); tx += 32; }
+    // Heimsuchungen des Reichs (js/hauntings.js): ihre Siegel
+    const hIds = hauntIds();
+    if (hIds.length) {
+      for (const id of hIds) { fill(c, tx - 2, 22, 18, 18, 'rgba(10,4,16,0.7)'); hauntSigil(c, id, tx + 2, 26, 2); tx += 20; }
+      tx += 10;
+    }
     // Endloser Abstieg: Kreis und Regelwerk („Kreis III · Baals Traum“)
     if (isEndless()) hudLabel(c, tierName(), tx, 31, { align: 'left', color: '#d0a0ff' });
     else if (g.ng > 0) hudLabel(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), tx, 31, { align: 'left', color: '#d0a0ff' });
@@ -4245,11 +4302,18 @@ const Render = (() => {
       color: b.biome ? LOGO
         : b.boss ? ['#fff0d0', '#ffc8a0', '#ff9a6a', '#ff6a40', '#e0402a', '#b02020', '#801414']
         : b.event ? EVENT_TITLE
+          : b.haunt ? ['#fff0e8', '#ffd8c8', '#ffb8a0', '#ff8a70', '#e8584a', '#b83030', '#801818']
           : b.elite ? ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40', '#d87a28', '#b85a18']
             : ['#fff8e8', '#f8ead0', '#f0dcb8', '#e8d0a8', '#d8bc90', '#c8a878', '#b89060'],
-      glow: b.biome ? '#6a0a0a' : b.boss ? '#2a0204' : b.event ? '#3a0a4a' : '#8a1010',
+      glow: b.biome ? '#6a0a0a' : b.boss ? '#2a0204' : b.event ? '#3a0a4a' : b.haunt ? '#2a0808' : '#8a1010',
     });
     if (b.biome) divider(c, VIEW_W / 2, cy + 12, 220);   // neuer Abschnitt
+    else if (b.haunt && HAUNTS[b.haunt]) {                // Heimsuchung: Linie in ihrer Farbe, ihr Siegel in der Mitte
+      const col = HAUNTS[b.haunt].col;
+      fill(c, VIEW_W / 2 - 200, cy + 10, 186, 2, col);
+      fill(c, VIEW_W / 2 + 14, cy + 10, 186, 2, col);
+      hauntSigil(c, b.haunt, VIEW_W / 2 - 5, cy + 6, 2);
+    }
     else if (b.event) {                                    // Wellen-Ereignis: violette Doppellinie mit Raute
       fill(c, VIEW_W / 2 - 200, cy + 10, 186, 2, EVENT_COLOR);
       fill(c, VIEW_W / 2 + 14, cy + 10, 186, 2, EVENT_COLOR);
@@ -4774,9 +4838,14 @@ const Render = (() => {
     if (g.gate && g.gate.list.length) {
       const names = g.gate.list.map((o) => tr('biome.' + o.biome));
       add(names.length > 1 ? tr('pause.portals', { a: names[0], b: names[1] }) : tr('pause.portal', { name: names[0] }), '#ffd34a');
+      // Heimsuchungen der Tore (js/hauntings.js): je Tor eine Zeile
+      for (const o of g.gate.list) {
+        if (o.haunt && o.haunt.length) add(tr('pause.gateHaunt', { realm: tr('biome.' + o.biome), list: o.haunt.map((id) => tr('haunt.' + id + '.name')).join(' · ') }), '#ff8a70');
+      }
       return rows;
     }
     if (g.stage !== 'wave' || g.boss || !(g.wave > 0)) return rows;
+    for (const id of hauntIds()) add(tr('pause.haunt', { name: tr('haunt.' + id + '.name'), desc: tr('haunt.' + id + '.desc') }), HAUNTS[id].col);
     if (g.event) add(tr('pause.event', { list: eventIds(g).map((id) => tr('event.' + id)).join(' + ') }), EVENT_COLOR);
     if (g.form && g.form.id !== 'trickle') add(tr('pause.formation', { name: tr('formation.' + g.form.id) }), '#c8a0e8');
     const n = {};
@@ -4958,9 +5027,10 @@ const Render = (() => {
       if (e.kind === 'mx') { drawStatusMxRow(c, p, e, on, lx, y, lw); return; }
       if (e.kind === 'boon') boonGem(c, lx + 22, y, e.rare ? '#ffd34a' : '#e04a32');
       else if (e.kind === 'curse') boonGem(c, lx + 22, y, '#a05ae0');
+      else if (e.kind === 'haunt') hauntSigil(c, e.id, lx + 17, y - 5, 2);
       else icon(c, SHOP_ITEMS[e.id].icon, lx + 22, y, 2);
-      const name = tr((e.kind === 'boon' ? 'boon.' : e.kind === 'curse' ? 'curse.' : 'shop.') + e.id + '.name');
-      text(c, name, lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: on ? '#ffd9a0' : e.rare ? '#ffd34a' : e.kind === 'curse' ? '#c88aff' : '#f4e4c4' });
+      const name = tr((e.kind === 'boon' ? 'boon.' : e.kind === 'curse' ? 'curse.' : e.kind === 'haunt' ? 'haunt.' : 'shop.') + e.id + '.name');
+      text(c, name, lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: on ? '#ffd9a0' : e.rare ? '#ffd34a' : e.kind === 'curse' ? '#c88aff' : e.kind === 'haunt' ? HAUNTS[e.id].col : '#f4e4c4' });
 
       const rx = lx + lw - 14;
       // Blutsegen: Gesamtwirkung zwischen Namen und Stufen bzw. „SELTEN“ – nur, wenn sie dazwischen passt
@@ -4971,6 +5041,7 @@ const Render = (() => {
         }
       };
       if (e.kind === 'curse') text(c, tr(e.n > 1 ? 'status.curseWorse' : 'status.curse'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
+      else if (e.kind === 'haunt') drawSkulls(c, HAUNTS[e.id].danger, rx - skullsW(HAUNTS[e.id].danger), y - 5);
       else if (e.kind === 'buff') text(c, tr('shop.active'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffb35a' });
       else if (e.kind === 'supply') text(c, fmtInt(e.n) + ' / ' + fmtInt(e.max), rx, y, { scale: 2, align: 'right', baseline: 'middle', color: '#e8e0c8' });
       else if (e.rare && !BOONS[e.id].abyss) {
@@ -5010,9 +5081,11 @@ const Render = (() => {
     if (e.kind === 'boon') { drawStatusBoon(c, p, e, lx, dyy, lw); return; }
     if (e.kind === 'mx') { drawStatusMx(c, p, e, lx, dyy, lw); return; }
     const desc = e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc(e.n))
+      : e.kind === 'haunt' ? tr('haunt.' + e.id + '.desc')
       : tr('shop.' + e.id + '.desc', SHOP_ITEMS[e.id].desc(p, true));
     const ty2 = wrap(c, desc, lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     const info = e.kind === 'curse' ? (isEndless() ? tr('status.curseInfoEndless', { n: fmtInt(Math.round(ENDLESS.cursePts * 100)) }) : tr('status.curseInfo'))
+      : e.kind === 'haunt' ? tr('status.hauntInfo', { n: fmtInt(Math.round(HAUNT.pay[HAUNTS[e.id].danger] * 100)) })
       : e.kind === 'buff' ? tr('shop.untilNext')
       : e.kind === 'supply' ? tr('shop.have', { n: fmtInt(e.n) + ' / ' + fmtInt(e.max) })
       : tr('shop.tier', { n: fmtInt(e.n), max: fmtInt(e.max) });
@@ -7701,7 +7774,7 @@ const Render = (() => {
       G.list.forEach((o, i) => {
         const over = overG && overG.i === i;
         if (over) glow(screen, L.lanternGlow, o.x, GROUND_Y - 84, 260, 300, 0.45 + 0.15 * Math.sin(t * 6));
-        const py = drawPlaque(screen, g, t, o);
+        const py = drawPlaque(screen, g, t, o, over || near === i);
         if (over) text(screen, tr('gate.promptMouse'), o.x, py, prompt);
         else if (near === i && blink(t, 1.6, 0.8)) text(screen, tr('gate.prompt', { key: keyCaps(screen, ['interact'])[0] }), o.x, py, prompt);
       });

@@ -118,12 +118,13 @@ function statusStats(p, ng) {
   })).filter((grp) => grp.rows.length);
 }
 
-/* Einträge der Listen-Reiter: { kind: 'gear' | 'boon' | 'curse' | 'supply' | 'buff', id, n, max, rare } */
+/* Einträge der Listen-Reiter: { kind: 'gear' | 'boon' | 'curse' | 'haunt' | 'supply' | 'buff', id, n, max, rare } */
 function statusList(tab, p) {
   if (tab === 'gear') return Shop.gearList(p).map(([id, n]) => ({ kind: 'gear', id, n, max: Shop.max(id) }));
   // Blutsegen, darunter die Flüche verdorbener Segen (Albtraumsegen)
   if (tab === 'boons') return Boons.taken(p).map(([id, n]) => ({ kind: 'boon', id, n, max: Boons.max(id), rare: !!BOONS[id].rare }))
-    .concat(Boons.cursesOf(p).map((id) => ({ kind: 'curse', id, n: Boons.curseLvOf(p, id) })));
+    .concat(Boons.cursesOf(p).map((id) => ({ kind: 'curse', id, n: Boons.curseLvOf(p, id) })))
+    .concat(hauntIds().map((id) => ({ kind: 'haunt', id })));   // Heimsuchungen des Reichs (js/hauntings.js)
   // Meisterschaft: Grad, die vier Grundnarben, errungene Barbaren-Narben und Startvorteile (Grad dieses Laufs, g.mxLv)
   if (tab === 'mastery') {
     const r = g.mxLv, out = [{ kind: 'mx', sub: 'rank', rank: r }];

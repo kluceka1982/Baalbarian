@@ -22,7 +22,7 @@ const Dev = {
   god: false, oneHit: false, stamina: false, rage: false, hitbox: false, fps: false, fullShop: false,
   speedI: DEV_SPEEDS.indexOf(1),
   tab: 0, from: 'PLAYING',
-  waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0, incidentSel: 0, propSel: 0, affixSel: 0, realmSel: 0, offerSel: 0, afflictSel: 0, deedSel: 0,
+  waveSel: 1, bossSel: 0, ngSel: 0, boonSel: 0, incidentSel: 0, propSel: 0, affixSel: 0, hauntSel: 0, realmSel: 0, offerSel: 0, afflictSel: 0, deedSel: 0,
   fpsN: 0, fpsT: 0, fpsVal: 0,
 
   get speed() { return this.on ? DEV_SPEEDS[this.speedI] : 1; },
@@ -291,6 +291,20 @@ const Dev = {
     this.toast('dev.toast.affix', { name });
   },
 
+  // Heimsuchung (js/hauntings.js) für das laufende Reich an- bzw. abschalten; Wellenwerte gelten ab der nächsten Welle
+  haunt(id) {
+    if (!this.inWave()) return;
+    this.taint();
+    const realm = biomeFor(g.wave).id;
+    const ids = g.haunt && g.haunt.realm === realm ? g.haunt.ids.slice() : [];
+    const had = ids.includes(id);
+    const next = had ? ids.filter((x) => x !== id) : ids.concat(id);
+    g.haunt = next.length ? { realm, ids: next } : null;
+    if (id === 'ashfall') g.ashfallT = 0.5;
+    Sfx.select();
+    this.toast(had ? 'dev.toast.hauntOff' : 'dev.toast.haunt', { name: tr('haunt.' + id + '.name') });
+  },
+
   /* ---------- Blutmaß (js/might.js): Protokoll exportieren bzw. leeren – kein Cheat ---------- */
   mightExport() {
     const n = Might.log().length;
@@ -424,6 +438,8 @@ MENUS.dev = () => {
       { id: 'incident', label: () => tr('dev.incident'), value: () => tr('incident.' + INCIDENT_IDS[Dev.incidentSel]), adjust: cycle('incidentSel', INCIDENT_IDS.length), act: () => Dev.incident(INCIDENT_IDS[Dev.incidentSel]) },
       { id: 'prop', label: () => tr('dev.prop'), value: () => tr('prop.' + PROP_IDS[Dev.propSel]), adjust: cycle('propSel', PROP_IDS.length), act: () => Dev.prop(PROP_IDS[Dev.propSel]) },
       { id: 'affix', label: () => tr('dev.affix'), value: () => tr('affix.' + AFFIX_IDS[Dev.affixSel]), adjust: cycle('affixSel', AFFIX_IDS.length), act: () => Dev.affix(AFFIX_IDS[Dev.affixSel]) },
+      // Heimsuchung des laufenden Reichs an/aus (js/hauntings.js)
+      { id: 'haunt', label: () => tr('dev.haunt'), value: () => tr('haunt.' + HAUNT_IDS[Dev.hauntSel] + '.name') + ' · ' + onOff(hauntOn(HAUNT_IDS[Dev.hauntSel])), adjust: cycle('hauntSel', HAUNT_IDS.length), act: () => Dev.haunt(HAUNT_IDS[Dev.hauntSel]) },
       // Portale am Abschnittsende: Trugportal an/aus
       { id: 'lie', label: () => tr('dev.lie'), value: () => onOff(!!(g.offer && g.offer.lie)), act: () => Dev.lie(), adjust: () => Dev.lie() },
       { id: 'offer', label: () => tr('dev.offer'), value: () => tr('biome.' + MID_REALMS[Dev.offerSel]), adjust: cycle('offerSel', MID_REALMS.length), act: () => Dev.offer(MID_REALMS[Dev.offerSel]) },

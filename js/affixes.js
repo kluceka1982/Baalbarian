@@ -477,7 +477,7 @@ const AFFIX_IDS = Object.keys(AFFIXES);
 function affixAllowed(id, type, ng) {
   const A = AFFIXES[id];
   const no = A.notSoul ? [].concat(A.notSoul) : [];
-  return !no.includes(soulOf(type)) && !(A.notRole && ENEMY_TYPES[type].role === A.notRole) && !(A.notBolts && tierRow(ng).bolts);
+  return !no.includes(soulOf(type)) && !(A.notRole && ENEMY_TYPES[type].role === A.notRole) && !(A.notBolts && (tierRow(ng).bolts || hauntOn('stormsky')));   // Gewitterhimmel (Heimsuchung)
 }
 
 // Affixe für einen Champion würfeln (zwei gleiche gibt es nicht); ?affix=… legt sie fest

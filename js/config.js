@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.8'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.9'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -854,6 +854,8 @@ const Arena = {
    stunCut = Faktor auf die Erdspalter-Betäubung der Schwergewichte (mal SMASH.eliteStun bei Champions),
    captains = Champion-Hauptleute je Reich (CAPTAIN, js/captains.js), captainHp = Faktor auf sein Leben (statt champHp,
    mal heavyHp), captainAffixes = so viele Affixe trägt er,
+   haunts = Heimsuchungen je Tor in die mittleren Reiche und die Hölle, hauntRuins = je Tor in die Ruinen (HAUNTS, js/hauntings.js),
+   hauntDire = jedes Tor trägt mindestens eine Heimsuchung mit Gefahr ≥ 2 (Endloser Abstieg ab Kreis VIII),
    tempo = Faktor auf die Pausen der Bosse, score = Punktefaktor,
    steep = Faktor auf die Steigung der Höllenwellen (ab Welle 21), unblock = Faktor auf den Anteil roter Hiebe,
    heal = Zusatzheilung nach jeder Welle und jedem Boss (Anteil Leben), potions = Heiltränke zu Laufbeginn,
@@ -889,7 +891,7 @@ const NG_PLUS = [
     bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
     champHp: 1.6, champDmg: 1.25, champGold: 4,
     heavyHp: 1, heavyDmg: 1, poise: { hits: 2, armorT: 1.4 }, wrath: 0, stunCut: 1,
-    captains: 0, captainHp: 0, captainAffixes: 0,
+    captains: 0, captainHp: 0, captainAffixes: 0, haunts: 0, hauntRuins: 0,
     awake: false, ashen: 0, bolts: false, dream: false, shadow: false, tribunal: false, taint: 0, unchain: false, look: 0, music: 1, retinue: 0,
     waves: { surprises: 1, jitter: 0.2, eventRate: 0, eventMax: 1, eventHell: 0.35, omen: 0, affixes: 1, affix2: 0, champMin: 1, champFrom: 6, incident: 0.2,
              affixTokens: 1, affixCd: 1.5, affixTele: 1.2,
@@ -901,7 +903,7 @@ const NG_PLUS = [
     bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
     champHp: 1.8, champDmg: 1.3, champGold: 2.5,
     heavyHp: 1.35, heavyDmg: 1.1, poise: { hits: 2, armorT: 1.8 }, wrath: 0.35, stunCut: 0.75,
-    captains: 1, captainHp: 4, captainAffixes: 2,
+    captains: 1, captainHp: 4, captainAffixes: 2, haunts: 1, hauntRuins: 0,
     awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false, tribunal: true, taint: 0, unchain: false, look: 1, music: 1, retinue: 0,
     waves: { surprises: 2, jitter: 0.3, eventRate: 0.35, eventMax: 2, eventHell: 0.5, omen: 0, affixes: 1, affix2: 0.5, champMin: 2, champFrom: 3, incident: 0.25,
              affixTokens: 2, affixCd: 1, affixTele: 1,
@@ -912,7 +914,7 @@ const NG_PLUS = [
     bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
     champHp: 2, champDmg: 1.35, champGold: 2.5,
     heavyHp: 1.6, heavyDmg: 1.15, poise: { hits: 1, armorT: 2.0 }, wrath: 0.4, stunCut: 0.6,
-    captains: 1, captainHp: 5, captainAffixes: 3,
+    captains: 1, captainHp: 5, captainAffixes: 3, haunts: 1, hauntRuins: 1,
     awake: true, ashen: 0, bolts: false, dream: true, shadow: true, tribunal: true, taint: 0.3, unchain: true, look: 2, music: 1, retinue: 0,
     waves: { surprises: 2, jitter: 0.4, eventRate: 0.5, eventMax: 2, eventHell: 0.6, omen: 0.2, affixes: 2, affix2: 0.25, champMin: 3, champFrom: 3, incident: 0.35,
              affixTokens: 3, affixCd: 0.85, affixTele: 1,
@@ -934,6 +936,7 @@ const tierRow = (x) => (x && typeof x === 'object' ? x : ngOf(x));
    champHp +champHp je Kreis (Deckel), affixCd × affixCd je Kreis (Boden), drei Affixe je Champion,
    Schwergewichte: heavyHp +heavyHp je Kreis (Standfestigkeit, Zorn und Betäubung wie im Albtraum),
    Hauptleute: zwei je Reich, ein Affix mehr je zwei Kreise (captainAffixes, Deckel captainAffixMax).
+   Heimsuchungen: zwei je Reich, eine in den Ruinen; ab hauntDire mindestens eine mit Gefahr ≥ 2 je Tor.
    ashenMix = Aschehäufchen im Aschentraum (fremde Seelen und Häufchen wären sonst zu dicht), omenAll = Doppeltes Omen
    in Traum-Kreisen ab V und im Aschentraum, retinueFrom/retinue = Gefolge der Herren, retinueTempo = Tempo stattdessen
    für Herren mit eigenen Kriegern, music/musicMax = Musik je Kreis ab IV schneller.
@@ -946,7 +949,7 @@ const ENDLESS = {
           aliveMax: 4, tokensMax: 3,
           champMin: 0.5, champMinMax: 6, champHp: 0.1, champHpMax: 2.6, affixCd: 0.95, affixCdMin: 0.6,
           heavyHp: 0.05, captainAffixMax: 4 },
-  eventRate: 0.55, eventHell: 0.7, props: [3, 3], surprises: 3, ashenMix: 0.2, omenAll: 0.3,
+  eventRate: 0.55, eventHell: 0.7, props: [3, 3], surprises: 3, ashenMix: 0.2, omenAll: 0.3, hauntDire: 8,
   retinueFrom: 4, retinue: 2, retinueTempo: 1.1, music: 0.03, musicMax: 0.12,
   tithe: 0.85, titheFloor: 0.4, cursePts: 0.2, circleBonus: 10000,
   xp: { step: 0.25, max: 4 },
@@ -978,6 +981,7 @@ function circleTier(c) {
     T.champHp = Math.min(G.champHpMax, dream.champHp + G.champHp * k);
     T.heavyHp = dream.heavyHp + G.heavyHp * k;
     T.captains = 2; T.captainAffixes = Math.min(G.captainAffixMax, dream.captainAffixes + Math.floor(k / 2));
+    T.haunts = 2; T.hauntRuins = 1; T.hauntDire = c >= ENDLESS.hauntDire;
     Object.assign(T.waves, { eventRate: ENDLESS.eventRate, eventHell: ENDLESS.eventHell, affixes: 3, affix2: 0,
       champMin: Math.min(G.champMinMax, dream.waves.champMin + Math.floor(G.champMin * k)),
       affixCd: Math.max(G.affixCdMin, dream.waves.affixCd * G.affixCd ** k),
