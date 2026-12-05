@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `bugfix-v0.9.3`
 
-**Status:** in Arbeit
+**Status:** gemergt am 05.12.2026 (v0.9.3)
 **Spielversion:** v0.9.3 (reine Bugfixes, keine Erhöhung, kein Chronik-Eintrag; Prüfbericht `docs/bugbericht.md`, 73 Befunde)
 
 **Behoben – Monster und Bosse**
