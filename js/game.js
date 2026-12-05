@@ -95,7 +95,11 @@ const g = {
   // Bosse & New Game+
   stage: 'wave',        // 'wave' = Wellen, 'boss' = Bosskampf, 'after' = Boss besiegt (Segen, Händler, Tor)
   boss: null,           // laufender Boss (js/bosses.js)
-  ng: 0,                // New-Game+-Stufe (0 = erster Durchlauf, höchstens NG_MAX)
+  ng: 0,                // New-Game+-Stufe (0 = erster Durchlauf, höchstens NG_MAX); im Endlosen Abstieg min(Kreis − 1, NG_MAX)
+  mode: 'arena',        // Spielart: 'arena' = Blutarena, 'endless' = Endloser Abstieg (Kreise ohne Ende)
+  circle: 1,            // Endloser Abstieg: laufender Kreis (g.wave zählt die Welle im Kreis, absWave() durchgehend)
+  circlePending: false, // Endloser Abstieg: Baal gestürzt, Segen und Fluchwahl stehen noch aus
+  circleGate: false,    // Endloser Abstieg: Händler und Tor in den neuen Kreis (g.circle zählt schon den neuen)
   clears: 0,            // vollendete Durchläufe dieses Laufs (Abspann gesehen)
   startTier: 0,         // gewählte Startstufe des nächsten Laufs (Stufenwahl, js/menu.js MENUS.tier)
   runId: '',            // Kennung des Laufs für die Ruhmeshalle (ein Eintrag je Lauf)
@@ -176,6 +180,7 @@ function setState(s) {
   if (s === 'GAME_OVER' && prev !== 'SCORES') g.menuSel.over = 0;
   if (s === 'VICTORY' && prev !== 'SCORES') g.menuSel.victory = 0;
   if (s === 'ENDING') g.menuSel.ending = 0;
+  if (s === 'DESCENT') g.menuSel.descent = 0;
   if (s === 'TIER' && prev === 'SELECT') g.menuSel.tier = Math.max(0, tierList().indexOf(Store.get('baalbarian.startTier', 0)));
   canvas.style.cursor = s === 'PLAYING' ? 'none' : '';   // Zeiger nur in Menüs
 }
@@ -329,7 +334,8 @@ function confirmHero() {
   g.hero = g.player.hero;
   Store.set('baalbarian.hero', g.hero);
   Sfx.select();
-  if (ngUnlocked() > 0) setState('TIER');   // freigeschaltete NG+-Stufe: erst die Startstufe wählen
+  if (isEndless()) { g.storyPending = false; beginFromTier(0); }   // Endloser Abstieg: keine Stufenwahl, kein Storybild
+  else if (ngUnlocked() > 0) setState('TIER');   // freigeschaltete NG+-Stufe: erst die Startstufe wählen
   else beginFromTier(0);
 }
 
@@ -551,7 +557,10 @@ function recordRun() {
   if (g.practice) { g.newRecord = false; return; }
   g.newRecord = g.score > g.highscore;
   if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
-  if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
+  if (isEndless()) {   // Endloser Abstieg: eigener Wellenrekord (Zeile der Kachel), durchgehend gezählt
+    const best = endlessBest();
+    if (absWave() > best.wave) Store.set(ENDLESS_BEST_KEY, { wave: absWave(), circle: g.circle });
+  } else if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
   if (g.runName !== null && Scores.findRun(g.runId)) g.newRank = Scores.upsert(runEntry(g.runName));
   else if (Scores.qualifies(g.score)) g.entry = { name: Scores.sanitizeName(Store.get('baalbarian.name', '')), rank: Scores.rankFor(g.score) + 1, cur: { r: 0, c: 0 } };
 }
@@ -567,9 +576,19 @@ function importDone(n, stats, mastery, deeds) {
 }
 
 /* ---------- Durchlauf / Wellen ---------- */
+// durchgehende Welle: im Endlosen Abstieg zählen die Kreise mit (Kreis II, erste Welle = 26), sonst die Welle selbst
+const absWave = (w = g.wave) => (isEndless() ? (g.circle - 1) * LAST_WAVE + w : w);
+// Name der laufenden Stufe: Blutarena „Hart“, Abstieg „Kreis III · Baals Traum“
+function tierName() {
+  if (!isEndless()) return tr('diff.' + g.ng);
+  const rule = circleRule(g.circle);
+  if (rule === 'none') return tr('circle.name', { n: roman(g.circle) });
+  return tr('circle.nameRule', { n: roman(g.circle), rule: tr('circle.rule.' + rule) });
+}
+
 // Punkte samt New-Game+-Faktor; gibt die gutgeschriebenen Punkte zurück
 function addScore(g, n) {
-  const pts = Math.round(n * ngOf(g.ng).score);
+  const pts = Math.round(n * runTier().score);
   g.score += pts;
   return pts;
 }
@@ -679,15 +698,17 @@ function resetRun(tier = 0) {
   g.runBosses = [];
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
     || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
-    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
-  const legacy = !g.practice && tier > 0 ? loadNgStart(tier) : null;
-  g.ng = legacy ? tier : START_NG; g.clears = g.ng; g.ending = null;
+    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || START_ENDLESS > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+  if (START_ENDLESS) g.mode = 'endless';
+  g.circle = isEndless() ? START_CIRCLE || 1 : 1; g.circlePending = false; g.circleGate = false;
+  const legacy = !g.practice && tier > 0 && !isEndless() ? loadNgStart(tier) : null;
+  g.ng = isEndless() ? Math.min(NG_MAX, g.circle - 1) : legacy ? tier : START_NG; g.clears = isEndless() ? 0 : g.ng; g.ending = null;
   // Portale: „Neues zuerst“ gilt für den ganzen Lauf – auch ein Start aus dem NG+-Erbe beginnt ohne Besuche
   g.visited = {}; g.visitSeq = 0;
   for (const id of START_VISITED || []) g.visited[id] = ++g.visitSeq;
   rollDream();
   // Stufe Normal: ein Heiltrank für den Weg
-  g.player.potions = Math.min(potionMax(g.player), ngOf(g.ng).potions);
+  g.player.potions = Math.min(potionMax(g.player), runTier().potions);
   g.runId = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   g.runName = null; g.runTime = 0;
   g.forceEvent = START_EVENT;
@@ -798,9 +819,18 @@ function openRite() {
 // EP gutschreiben (nur echte Läufe); kind = Zeile der Abrechnung (waves, bosses, realms, victory, kills)
 function gainXp(kind, n) {
   if (g.practice || !(n > 0)) return;
-  const k = n * MASTERY.tier[clamp(g.ng, 0, MASTERY.tier.length - 1)];
+  const k = n * xpTier();
   g.xpRun += k;
   g.xpLog[kind] = (g.xpLog[kind] || 0) + k;
+}
+
+// Faktor der Stufe auf die EP: Blutarena ×1 / ×1,5 / ×2, Endloser Abstieg Kreisfaktor
+// (I ×1 · II ×1,5 · III ×2 · danach +0,25 je Kreis, höchstens ×4)
+function xpTier() {
+  const T = MASTERY.tier;
+  if (!isEndless()) return T[clamp(g.ng, 0, T.length - 1)];
+  const c = g.circle;
+  return c <= T.length ? T[c - 1] : Math.min(ENDLESS.xp.max, T[T.length - 1] + ENDLESS.xp.step * (c - T.length));
 }
 
 // ein Reich zum ersten Mal mit diesem Barbaren betreten
@@ -898,6 +928,9 @@ const START_BOSS = (() => {
   return id && BOSS_IDS.includes(id) ? id : null;
 })();
 const START_NG = urlInt('ng', 0, NG_MAX, 0);
+// Endloser Abstieg: ?endless=1 spielt den Abstieg, ?circle=4 beginnt in diesem Kreis (mit ?wave= die Welle im Kreis)
+const START_CIRCLE = urlInt('circle', 1, 99, 0);
+const START_ENDLESS = urlInt('endless', 0, 1, 0) || (START_CIRCLE > 0 ? 1 : 0);
 // ?mastery=40: jeder Barbar auf diesem Grad (1–100), nur für diesen Besuch; zählt als Testlauf, speichert nichts
 const START_MASTERY = urlInt('mastery', 1, MASTERY.maxRank, 0);
 if (START_MASTERY) Mastery.setTest(START_MASTERY);
@@ -947,10 +980,10 @@ function rollDream() {
   g.shadowDone = {};
   g.realmOrder = (START_REALMS || RUN_ORDER).slice();
   g.offer = null; g.lied = false;
-  g.soulSwap = ngOf(g.ng).dream ? Object.assign(rollSouls(), START_SOULS || {}) : null;
+  g.soulSwap = runTier().dream ? Object.assign(rollSouls(), START_SOULS || {}) : null;
 }
 // Gegner-KI der laufenden Stufe (AI_TIERS in js/config.js)
-const tierAI = () => aiOf(START_AI >= 0 ? START_AI : g.ng);
+const tierAI = () => (START_AI >= 0 ? aiOf(START_AI) : runAi());
 
 function startWave(n, intro) {
   g.wave = n;
@@ -961,7 +994,7 @@ function startWave(n, intro) {
   g.event2 = forced ? forced[1] || null : null;
   // Budget großer Überraschungen (NG_PLUS[n].waves.surprises): Ereignis und Schattenbarbar je 1, Doppeltes Omen 2.
   // Der Schatten hat Vorrang; ein Doppeltes Omen gibt es nur in Wellen ohne ihn.
-  const W = ngOf(g.ng).waves;
+  const W = runTier().waves;
   const shadow = shadowDue(n);
   if (!forced && g.event) {
     if (shadow && W.surprises < 2) { g.eventBag.push(g.event); g.event = null; }
@@ -975,11 +1008,11 @@ function startWave(n, intro) {
     g.eventCount[bid] = (g.eventCount[bid] || 0) + 1;
   }
   const ev = waveEvent(g);
-  g.diff = ev && ev.diff ? ev.diff(waveDifficulty(n, g.ng)) : waveDifficulty(n, g.ng);
+  g.diff = ev && ev.diff ? ev.diff(waveDifficulty(n, runTier())) : waveDifficulty(n, runTier());
   // Mischung und Formation (js/waves.js): still gewürfelt, ohne Banner
   g.theme = START_THEME && n >= THEME.from && !(ev && (ev.roles || ev.duel)) ? START_THEME : pickTheme(n, ev);
-  g.queue = buildWave(n, ev, g.ng, g.theme);
-  const fid = START_FORMATION && !(ev && ev.duel) ? START_FORMATION : pickFormation(n, ev, g.ng);
+  g.queue = buildWave(n, ev, runTier(), g.theme);
+  const fid = START_FORMATION && !(ev && ev.duel) ? START_FORMATION : pickFormation(n, ev, runTier());
   g.form = { id: fid, n: 0, burst: 0, side: Math.random() < 0.5 ? -1 : 1, half: Math.ceil(g.queue.length / 2) };
   // Baals Traum: der Schattenbarbar tritt mitten in der Welle durch ein Portal (js/shadow.js)
   if (shadow) {
@@ -1009,15 +1042,15 @@ function startWave(n, intro) {
   if (b.id !== g.nextBiome) {
     g.nextBiome = b.id;
     // in Baals Traum: „Traum vom …“, in der Aschenacht (Hart): „… in Asche“; nach einem Trugportal verrät der Untertitel die Täuschung
-    const dream = ngOf(g.ng).dream;
-    g.banners.push({ title: tr('biome.' + b.id + (dream ? '.dream' : g.ng === 1 ? '.ash' : '')), sub: tr(g.lied ? 'gate.lied' : 'biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
+    const look = runTier().look;
+    g.banners.push({ title: tr('biome.' + b.id + (look >= 2 ? '.dream' : look === 1 ? '.ash' : '')), sub: tr(g.lied ? 'gate.lied' : 'biome.' + b.id + '.sub'), dur: 3, t: 0, biome: b.id });
     g.lied = false;
     intro += 2.6;
     Render.prepare(b.id);
   }
   g.waveIntroT = intro;
   blowWarhorn();
-  g.banners.push({ title: tr('wave.title', { n: fmtInt(n) }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
+  g.banners.push({ title: tr('wave.title', { n: fmtInt(absWave(n)) }), sub: waveHint(n), dur: 2.6, t: 0, elite: n % 5 === 0 });
   Sfx.waveStart();
   // Wellen-Ereignis: eigenes Banner direkt danach, mit Gong (Doppeltes Omen: zwei Banner)
   for (const id of eventIds(g)) {
@@ -1066,9 +1099,9 @@ function waveCleared() {
   Deeds.on('waveCleared', flawless);   // vor dem Räumen von g.event
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
-  healPlayer(g, p.maxHp * (p.mods.waveHeal + ngOf(g.ng).heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * (cursed('drought') ? CURSE.drought : 1), 16, 1.2);
+  healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * (cursed('drought') ? CURSE.drought : 1), 16, 1.2);
   g.banners.push({
-    title: tr('wave.cleared', { n: fmtInt(g.wave) }),
+    title: tr('wave.cleared', { n: fmtInt(absWave()) }),
     sub: flawless ? tr('wave.flawless') : tr('wave.rest'),
     dur: 1.4, t: 0, clear: true,
   });
@@ -1155,7 +1188,8 @@ function chooseBoon(i) {
   g.boonExtra = false;
   setState('PLAYING');
   // Abschnittsende: nach der 5. Welle der Boss, nach dem Boss Händler und Tor, sonst die nächste Welle
-  if (g.stage === 'after') { summonMerchant(); setRunestone(); }   // Runenstein: Checkpoint nach jedem Boss
+  if (g.stage === 'after' && g.circlePending) descend();            // Endloser Abstieg: nach Baal in den nächsten Kreis
+  else if (g.stage === 'after') { summonMerchant(); setRunestone(); }   // Runenstein: Checkpoint nach jedem Boss
   else if (g.wave % 5 === 0) startBoss();
   else startWave(g.wave + 1, 2.2);
 }
@@ -1166,7 +1200,7 @@ function startBoss() {
   g.stage = 'boss';
   g.queue = []; g.enemies = []; g.arrows = []; g.hazards = [];
   g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.props = []; g.timeRift = 0;
-  g.diff = waveDifficulty(g.wave, g.ng);
+  g.diff = waveDifficulty(g.wave, runTier());
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
   p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
   p.buffer = null; p.attack = null; p.dodge = null; p.smash = null;
@@ -1197,17 +1231,58 @@ function bossCleared() {
   gainXp('bosses', MASTERY.xp.boss + MASTERY.xp.bossPos * bossPos(b.id));
   gatherCoins(g);
   p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
+  if (b.id === 'hell' && isEndless()) { circleCleared(b); return; }   // Endloser Abstieg: Baal ist nicht das Ende
   if (b.id === 'hell') { startCredits(g.ng >= NG_MAX ? 'ending' : 'normal'); return; }
   g.boss = null;
   Arena.reset();
   g.stage = 'after';
-  healPlayer(g, p.maxHp * (p.mods.waveHeal + ngOf(g.ng).heal), 16, 1.2);
+  healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal), 16, 1.2);
   g.banners.push({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain'), dur: 2.4, t: 0, elite: true });
   Sfx.waveClear();
   g.boonRare = true;
   g.boonChoices = Boons.roll(p, true);
   g.boonSel = 0;
   g.boonT = 2.4;
+}
+
+/* ---------- Endloser Abstieg: Baal ist nicht das Ende ----------
+   Baal zerfällt → Banner „Der Thron bleibt leer“, Kreisbonus, seltene Segenswahl → Fluchwahl (oder Baals Zehnt) →
+   descend(): Händler und Tor in die Ruinen des nächsten Kreises (g.circle zählt ab hier den neuen, g.circleGate bis
+   zum Tor) → passGate: Kreis-Banner, Welle 1 des Kreises (durchgehend 26, 51 …). */
+function circleCleared(b) {
+  const p = g.player;
+  g.boss = null;
+  Arena.reset();
+  g.stage = 'after';
+  g.circlePending = true;
+  gainXp('victory', MASTERY.xp.victory);     // Meisterschaft: Baals Sturz je Kreis
+  const pts = addScore(g, ENDLESS.circleBonus * g.circle);
+  healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal), 16, 1.2);
+  g.banners.push({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain'), dur: 2.4, t: 0, elite: true });
+  g.banners.push({ title: tr('circle.throne'), sub: tr('circle.throneSub', { n: fmtInt(pts) }), dur: 3, t: 0, boss: true, sfx: 'omen' });
+  Sfx.waveClear();
+  g.boonRare = true;
+  g.boonChoices = Boons.roll(p, true);
+  g.boonSel = 0;
+  g.boonT = 4.6;
+}
+
+// nächster Kreis: neue Reichsfolge, Ereignisse und Schatten von vorn; „Neues zuerst“ (g.visited) gilt weiter
+function descend() {
+  g.circlePending = false;
+  g.circle++; g.circleGate = true;
+  g.ng = Math.min(NG_MAX, g.circle - 1);
+  rollDream();
+  g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bossesSlain = [];
+  g.wave = 0;
+  summonMerchant();
+  setRunestone();
+}
+
+// Banner beim Durchschreiten des Tors: römische Ziffer, darunter ein Spruch je Kreis (wiederholt sich ab dem zehnten)
+function circleBanner() {
+  const lines = tr('circle.lines');
+  g.banners.push({ title: tr('circle.title', { n: roman(g.circle) }), sub: lines[(g.circle - 1) % lines.length], dur: 3.4, t: 0, boss: true, sfx: 'omen' });
 }
 
 // Blutreliquie: zusätzliche gewöhnliche Segenswahl mitten im Laden (verbotene Reliquie: seltene Segen)
@@ -1286,7 +1361,7 @@ function rollOffer(ns, avoid) {
 
 // Trugportal (Albtraum, ?lie=1 auf jeder Stufe): ein Tor zeigt sein Reich, führt aber in ein drittes – { i, to } oder null
 function rollLie(list, ns) {
-  if (list.length < 2 || START_REALMS || START_LIE === 0 || !(ngOf(g.ng).dream || START_LIE === 1)) return null;
+  if (list.length < 2 || START_REALMS || START_LIE === 0 || !(runTier().dream || START_LIE === 1)) return null;
   const rest = offerRank(offerPool(ns).filter((id) => !list.includes(id)));
   return rest.length ? { i: Math.random() < 0.5 ? 0 : 1, to: rest[0] } : null;
 }
@@ -1375,7 +1450,8 @@ function rerollGates() {
 }
 
 // Funkenfarben des Zielabschnitts (erster Partikel-Emitter) plus Torgold
-const gateColors = (id) => BIOME[id].embers[0].o.colors.concat(['#ffd34a']);
+// (Endloser Abstieg: das Tor in den nächsten Kreis glüht rot)
+const gateColors = (id) => BIOME[id].embers[0].o.colors.concat(g.circleGate ? ['#c0182a', '#7a0c1a'] : ['#ffd34a']);
 
 const merchantNear = () => !!g.merchant && g.merchant.state === 'idle' && Math.abs(g.player.x - g.merchant.x) < MERCHANT.reach;
 // Tor direkt vor dem Barbaren: Index in g.gate.list, sonst -1
@@ -1485,6 +1561,7 @@ function passGate() {
   g.cam.x = clamp(p.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.coins = []; g.hazards = [];
   g.mosaicT = Render.MOSAIC_DUR;
+  if (g.circleGate) { g.circleGate = false; circleBanner(); }   // Endloser Abstieg: ein tieferer Kreis beginnt
   startWave(g.wave + 1, 1.6);
 }
 
@@ -1854,7 +1931,7 @@ function musicState(fromPause) {
   const muffle = g.state !== 'PLAYING', b = g.boss;
   if (b) return b.dead ? null : { track: 'boss.' + b.id, layer: b.phase, muffle };
   // Reichsthemen je Stufe gestimmt; im Albdruck (Baals Traum) verstummt alles außer dem Herzschlag
-  return { track: g.biome, layer: g.stage === 'after' ? 0 : Math.max(0, (g.wave - 1) % 5), muffle, tier: g.ng, hush: !muffle && terrorK(g) > 0.5 };
+  return { track: g.biome, layer: g.stage === 'after' ? 0 : Math.max(0, (g.wave - 1) % 5), muffle, tier: lookTier().look, tempo: lookTier().music, hush: !muffle && terrorK(g) > 0.5 };
 }
 
 function step(dt) {
@@ -1864,8 +1941,9 @@ function step(dt) {
   g.mosaicT = Math.max(0, g.mosaicT - dt);
   // Stufen-Atmosphäre (js/render.js drawTierSky / drawTierAtmosphere): Ton im Takt des Bildes, nur im Kampf
   if (g.state === 'PLAYING' && !g.player.dead) {
-    if (g.ng === 1 && tierFlash(g.time) < dt) Sfx.thunder(0.8);
-    if (g.ng === 2 && tierBeat(g.time) < dt) Sfx.heartbeat(terrorWarnBeat(g));   // vor dem Albdruck doppelt und lauter
+    const look = lookTier().look;
+    if ((look === 1 || look === 3) && tierFlash(g.time) < dt) Sfx.thunder(0.8);
+    if ((look === 2 || look === 3) && tierBeat(g.time) < dt) Sfx.heartbeat(terrorWarnBeat(g));   // vor dem Albdruck doppelt und lauter
   }
 
   // Während der Namenseingabe sind M, T und C Buchstaben, keine Kürzel
@@ -1962,6 +2040,11 @@ function step(dt) {
       if (g.stateT > 0.2) updateTier();
       break;
 
+    case 'DESCENT':
+      updateFx(dt);
+      if (g.stateT > 0.2 && menuNav('descent', MENUS.descent()) === 'back') { Sfx.select(); setState('TITLE'); }
+      break;
+
     case 'STORY':
       updateStory(dt);
       break;
@@ -1974,7 +2057,7 @@ function step(dt) {
       else if (g.controlsFrom === 'SELECT') {
         // vor dem Kampf: ENTER, Wirbel oder Klick startet, sonst nach 15 s von selbst
         if (Input.wasPressed(KEYS.start) || Controls.pressed('special') || (link && link.id === 'start')) { Sfx.select(); resetRun(g.startTier); }
-        else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState(ngUnlocked() > 0 ? 'TIER' : 'SELECT'); }
+        else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState(ngUnlocked() > 0 && !isEndless() ? 'TIER' : 'SELECT'); }
         else if (g.stateT > 15 && document.hasFocus()) resetRun(g.startTier);   // ohne Fokus warten, statt unbemerkt loszukämpfen
       } else if (Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.back) || (link && link.id === 'back')) {
         Sfx.select();

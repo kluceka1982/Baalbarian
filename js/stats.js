@@ -322,7 +322,7 @@ const Stats = (function () {
         if (g.biome in data.biome) data.biome[g.biome]++;
       }
       max('score', g.score);
-      max('wave', g.wave);
+      if (g.mode !== 'endless') max('wave', g.wave);   // Endloser Abstieg: eigener Rekord (endlessWave)
       max('combo', g.bestMult);
       max('runKills', g.kills);
       max('runPerfect', g.perfectBlocks);

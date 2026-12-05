@@ -109,6 +109,13 @@ function bossSpawnAdd(g, type, x, o = {}) {
 }
 const addsAlive = (g) => g.enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
 
+// Gefolge: zu Kampfbeginn n Krieger aus dem Reich des Herrn, links und rechts am Rand
+const BOSS_RETINUE_TEMPO = ['field', 'blight', 'hell'];   // Ulgroths Geworfene, Pestratten, Baals Imps
+function bossRetinue(g, b, n) {
+  const R = (BIOME[b.id] || biomeFor(g.wave)).roster, types = [R.guard, R.lunger];
+  for (let i = 0; i < n; i++) bossSpawnAdd(g, types[i % types.length], i % 2 ? Arena.l + 70 : Arena.r - 70);
+}
+
 // Schaden am Barbaren mit den Werten des Durchlaufs (New Game+)
 const bossHurt = (g, b, base, x, o) => damagePlayer(g, Math.round(base * b.N.dmg), x, o || {});
 // Zurückgetretene Geschosse: fester Anteil des Lebens (in NG+ mehr Treffer nötig)
@@ -123,13 +130,16 @@ class Boss {
     this.id = id; this.D = BOSS_DEFS[id];
     // Faktoren der Schwierigkeitsstufe; Leben und Schaden der Bosse eigens (bossHp/bossDmg), damit
     // die Erleichterungen der Stufe Normal nur die Wellen betreffen
-    const N = ngOf(g.ng);
+    const N = runTier();
     this.N = { ...N, hp: N.bossHp * (cursed('lords') ? CURSE.lords : 1), dmg: N.bossDmg };   // Fluch Zorn der Fürsten
     // Tiefenfaktor: ein Boss fern seines gewohnten Platzes wird zäher bzw. schwächer
     this.depth = bossDepth(id, this.D);
     this.N.hp *= this.depth; this.N.dmg *= this.depth; this.N.tempo /= this.depth ** BOSS_DEPTH.tempoExp;
     this.awake = !!N.awake;      // Hart, Albtraum: frühere Phasengrenzen und ein neuer Kniff
-    this.unchained = !!N.dream;  // Albtraum: dritte Phase mit Echo
+    this.unchained = !!N.unchain;  // Albtraum (Endloser Abstieg ab Kreis III): dritte Phase mit Echo
+    // Gefolge (Endloser Abstieg ab Kreis IV): Herren, deren Kampf von eigenen Kriegern lebt, werden stattdessen schneller
+    this.retinue = BOSS_RETINUE_TEMPO.includes(id) ? 0 : N.retinue || 0;
+    if (N.retinue && !this.retinue) this.N.tempo /= ENDLESS.retinueTempo;
     this.maxHp = Math.round(this.D.hp * this.N.hp);
     this.mode = 'intro'; this.t = BOSS.intro;
     this.phase = 0;
@@ -186,6 +196,7 @@ class Boss {
       if (this.t <= 0) {
         this.mode = 'fight';
         if (this.D.start) this.D.start(this, g);
+        if (this.retinue) { bossRetinue(g, this, this.retinue); this.retinue = 0; }
       }
       return;
     }
@@ -255,9 +266,9 @@ function bossPhase(g, b) {
     b.echoAll = true;
     b.N.tempo *= BOSS_WAKE.unchainTempo;
     g.banners.push({ title: tr('boss.unchained'), sub: tr('boss.echo.all'), dur: 2.6, t: 0, boss: true });
-    // und der Schattenbarbar tritt ein letztes Mal an seine Seite (js/shadow.js), mit Wirbel
+    // und der Schattenbarbar tritt ein letztes Mal an seine Seite (js/shadow.js), mit Wirbel – nur in Baals Traum
     const p = g.player;
-    spawnShadow(g, p.x < (Arena.l + Arena.r) / 2 ? Arena.r - 120 : Arena.l + 120, { realm: 'hell', whirl: true, hpMul: SHADOW.baalHp });
+    if (b.N.dream) spawnShadow(g, p.x < (Arena.l + Arena.r) / 2 ? Arena.r - 120 : Arena.l + 120, { realm: 'hell', whirl: true, hpMul: SHADOW.baalHp });
   }
 }
 
@@ -369,7 +380,7 @@ function bossDie(g, b) {
   fxText(g, cx, bb.y + 40, tr('fx.bossSlain'), '#ffd34a', 26, 2.4);
   fxText(g, cx, bb.y + 72, '+' + fmtInt(pts), '#ffb35a', 20, 2.4);
   // Geierkralle und Krähenmünze (Händler) gelten auch hier
-  spillGold(g, cx, bb.y + bb.h * 0.6, Math.round(BOSS.gold * no * (1 + GOLD.perWave * (g.wave - 1)) * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1)), 30);
+  spillGold(g, cx, bb.y + bb.h * 0.6, Math.round(BOSS.gold * no * (1 + GOLD.perWave * (absWave() - 1)) * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1)), 30);
 }
 
 /* ---------------- Angriffe des Barbaren auf den Boss (aus js/combat.js) ---------------- */

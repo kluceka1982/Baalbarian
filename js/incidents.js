@@ -191,7 +191,7 @@ const INCIDENT_IDS = Object.keys(INCIDENTS);
 function pickIncident(n, g, free) {
   if (START_INCIDENT) return START_INCIDENT;
   if (n < INCIDENT.from || free < 1 || hasEvent(g, 'duel')) return null;
-  if (Math.random() >= ngOf(g.ng).waves.incident) return null;
+  if (Math.random() >= runTier().waves.incident) return null;
   const b = biomeFor(n).id, ng = clamp(g.ng, 0, NG_MAX), w = {};
   for (const id of INCIDENT_IDS) {
     const I = INCIDENTS[id];
@@ -276,7 +276,7 @@ function quakeWarnK(g) {
 }
 
 function quakeIn(g) {
-  if (ngOf(g.ng).dream) {
+  if (runTier().dream) {
     const c = terrorCycle(), ph = ((g.time % c) + c) % c;
     return ((2 * TIER_BEAT - ph) % c + c) % c;
   }
@@ -296,7 +296,7 @@ function updateQuake(g, dt) {
     g.shake = Math.max(g.shake, 1.5 + 4 * q);
   }
   // Beben: entweder der Zähler ist abgelaufen oder (Albtraum) der Takt ist gerade umgesprungen
-  const hit = ngOf(g.ng).dream ? (g.quakePrev !== undefined && t > g.quakePrev + 1) : t <= 0;
+  const hit = runTier().dream ? (g.quakePrev !== undefined && t > g.quakePrev + 1) : t <= 0;
   g.quakePrev = t;
   if (!hit) return;
   g.quakeT = QUAKE.every;
@@ -349,8 +349,8 @@ const GOLD_RUSH = { life: 5 };
 
 // Goldgeist erlegt: ein Goldregen
 function wraithGold(g, e) {
-  const mult = eventMod(g, 'gold') * ngOf(g.ng).gold * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1);
-  spillGold(g, e.x, e.y - e.h * 0.5, Math.round(INCIDENT.wraith.gold * mult * (1 + GOLD.perWave * (g.wave - 1))), 20);
+  const mult = eventMod(g, 'gold') * runTier().gold * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1);
+  spillGold(g, e.x, e.y - e.h * 0.5, Math.round(INCIDENT.wraith.gold * mult * (1 + GOLD.perWave * (absWave() - 1))), 20);
   fxText(g, e.x, e.y - e.h - 64, tr('fx.wraithCaught'), '#ffd34a', 18, 1.6);
   Stats.add('wraiths');
   Sfx.buy();
@@ -373,7 +373,7 @@ function eventAllowed(id, n, g) {
 }
 
 function openWager(n, intro) {
-  const forced = !!ngOf(g.ng).waves.wagerForced;   // Albtraum: die Wette gilt, Ablehnen ist versiegelt
+  const forced = !!runTier().waves.wagerForced;   // Albtraum: die Wette gilt, Ablehnen ist versiegelt
   g.wager = { n, intro, t: forced ? WAGER.forced : WAGER.time, max: forced ? WAGER.forced : WAGER.time, sel: 0, forced, deny: 0 };
   g.event = null; g.event2 = null;
   g.player.buffer = null;

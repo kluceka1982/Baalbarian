@@ -286,7 +286,7 @@ const Deeds = (() => {
         break;
       // Hieb oder Tritt im Albtraum: a = im Takt (Pulshieb)
       case 'strike':
-        if (!ngOf(g.ng).dream) break;
+        if (!runTier().dream) break;
         R.pulse = a ? R.pulse + 1 : 0;
         if (R.pulse >= DEED_GOALS.pulse) earn('pulse10');
         break;
@@ -319,7 +319,7 @@ const Deeds = (() => {
         if (a && ids.includes('bloodmoon')) earn('moonless');
         if (a && ids.includes('fog')) earn('fogWalker');
         if (a && g.event2) earn('doubleOmen');
-        if (ngOf(g.ng).ashen > 0 && g.wave >= DEED_GOALS.ashWave && !R.ash) earn('noAshen');
+        if (runTier().ashen > 0 && g.wave >= DEED_GOALS.ashWave && !R.ash) earn('noAshen');
         if (Object.keys(g.visited).length >= DEED_GOALS.wander) earn('wanderer');
         break;
       }

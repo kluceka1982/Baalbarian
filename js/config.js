@@ -859,12 +859,18 @@ const Arena = {
      Champion je Welle (AFFIXES in js/affixes.js), incident = Chance auf einen Zwischenfall (INCIDENTS in js/incidents.js),
      props = Arena-Objekte je Welle [min, max] (in der Hölle eines mehr), propsHurt = Faktor auf ihren Schaden am Barbaren,
      propsFoes = auch Gegner lösen sie aus (Ansturm, Schildstoß, Feuer, Tritt des Schattenbarbaren; PROPS in js/arena.js),
-     shadowSurprises = Budget in Wellen mit dem Schattenbarbaren (sonst surprises), wagerForced = Baals Wette gilt immer */
+     shadowSurprises = Budget in Wellen mit dem Schattenbarbaren (sonst surprises), wagerForced = Baals Wette gilt immer,
+     omenAll = Doppeltes Omen in jedem Reich ab der zweiten Abschnittswelle (Endloser Abstieg, statt erst ab Welle 21),
+     ruinEvents = Ereignisse auch in den Ruinen (Abschnittswelle 2–4, Endloser Abstieg ab Kreis II).
+   Außerdem: unchain = Herren entfesselt (dritte Phase bei 25 %, BOSS_WAKE), look = Gesicht der Stufe in Bild und Ton
+   (0 keines, 1 Aschenacht, 2 Baals Traum, 3 Aschentraum; TIER_FX in js/render.js), music = Tempofaktor der Reichsthemen,
+   retinue = Begleiter je Herr zu Kampfbeginn (Gefolge, js/bosses.js).
+   Die laufende Zeile liefert runTier() (Blutarena: NG_PLUS[g.ng], Endloser Abstieg: circleTier(g.circle)). */
 const NG_MAX = 2;
 const NG_PLUS = [
   { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
     bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
-    awake: false, ashen: 0, bolts: false, dream: false, shadow: false, taint: 0,
+    awake: false, ashen: 0, bolts: false, dream: false, shadow: false, taint: 0, unchain: false, look: 0, music: 1, retinue: 0,
     waves: { surprises: 1, jitter: 0.2, eventRate: 0, eventMax: 1, eventHell: 0.35, omen: 0, affixes: 1, affix2: 0, marked: true, incident: 0.2,
              props: [1, 2], propsHurt: 0.5, propsFoes: false,
              formations: { trickle: 4, twin: 2, surge: 2, flank: 2 } },
@@ -872,14 +878,14 @@ const NG_PLUS = [
           backShot: 0.4, stagger: 0.45, spawnBias: 0.6, jostle: 6 } },
   { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.1, tempo: 0.88, score: 1.5,
     bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
-    awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false, taint: 0,
+    awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false, taint: 0, unchain: false, look: 1, music: 1, retinue: 0,
     waves: { surprises: 2, jitter: 0.3, eventRate: 0.35, eventMax: 2, eventHell: 0.5, omen: 0, affixes: 1, affix2: 0.25, marked: false, incident: 0.25,
              props: [2, 2], propsHurt: 1, propsFoes: false,
              formations: { trickle: 3, twin: 2, surge: 2, flank: 1.5, ambush: 1.5 } },
     ai: { pincer: 12 } },
   { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
     bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
-    awake: true, ashen: 0, bolts: false, dream: true, shadow: true, taint: 0.3,
+    awake: true, ashen: 0, bolts: false, dream: true, shadow: true, taint: 0.3, unchain: true, look: 2, music: 1, retinue: 0,
     waves: { surprises: 2, jitter: 0.4, eventRate: 0.5, eventMax: 2, eventHell: 0.6, omen: 0.2, affixes: 2, affix2: 0, marked: false, incident: 0.35,
              props: [2, 3], propsHurt: 1, propsFoes: true, shadowSurprises: 3, wagerForced: true,
              formations: { trickle: 3, twin: 1.5, surge: 1.5, flank: 1, ambush: 3 } },
@@ -887,6 +893,90 @@ const NG_PLUS = [
           backShot: 0.9, stagger: 0.25, spawnBias: 0.85, beat: 0.3, jostle: 2.5 } },
 ];
 const ngOf = (n) => NG_PLUS[Math.max(0, Math.min(NG_MAX, n | 0))];
+// Zeile einer Stufe: Funktionen mit Parameter ng (waveDifficulty, buildWave, rollAffixes …) nehmen die Zahl oder die Zeile
+const tierRow = (x) => (x && typeof x === 'object' ? x : ngOf(x));
+
+/* Endloser Abstieg (docs/endlos-modus.md): ein Kreis = ein Durchgang der Blutarena (25 Wellen, fünf Herren).
+   Kreis I–III übernehmen Normal, Hart (Aschenacht) und Albtraum (Baals Traum) vollständig. Ab Kreis IV wechseln die
+   Regelwerke (gerade Kreise Asche, ungerade Traum), ab mixFrom gelten beide zugleich (Aschentraum). Die Zahlen rechnen ab
+   Kreis IV vom Albtraum aus weiter (grow je Kreis, k = Kreis − 3):
+   hp/dmg multiplikativ, speed/count/elite/score/gold/incident additiv mit Deckel, spawn/tempo multiplikativ mit Boden,
+   alive +1 je zwei Kreise, tokens +1 je zwei Kreise ab V.
+   ashenMix = Aschehäufchen im Aschentraum (fremde Seelen und Häufchen wären sonst zu dicht), omenAll = Doppeltes Omen
+   in Traum-Kreisen ab V und im Aschentraum, retinueFrom/retinue = Gefolge der Herren, retinueTempo = Tempo stattdessen
+   für Herren mit eigenen Kriegern, music/musicMax = Musik je Kreis ab IV schneller.
+   tithe/titheFloor = Baals Zehnt (Lebensmaximum × tithe, nie unter titheFloor des Startwerts), cursePts = Punkte je
+   getragener Fluchstufe, circleBonus = Punkte × Kreis nach Baals Sturz, xp = Kreisfaktor der Meisterschaft ab Kreis IV. */
+const ENDLESS = {
+  mixFrom: 8,
+  grow: { hp: 1.3, dmg: 1.15, speed: 0.03, speedMax: 1.25, count: 0.1, countMax: 2, spawn: 0.95, spawnMin: 0.6,
+          elite: 0.05, eliteMax: 0.4, tempo: 0.95, tempoMin: 0.6, score: 0.5, incident: 0.05, incidentMax: 0.5,
+          aliveMax: 4, tokensMax: 3 },
+  eventRate: 0.55, eventHell: 0.7, props: [3, 3], surprises: 3, ashenMix: 0.2, omenAll: 0.3,
+  retinueFrom: 4, retinue: 2, retinueTempo: 1.1, music: 0.03, musicMax: 0.12,
+  tithe: 0.85, titheFloor: 0.4, cursePts: 0.2, circleBonus: 10000,
+  xp: { step: 0.25, max: 4 },
+};
+// Regelwerk eines Kreises: none (I), ash, dream, mix (Aschentraum)
+const circleRule = (c) => (c <= 1 ? 'none' : c >= ENDLESS.mixFrom ? 'mix' : c % 2 === 0 ? 'ash' : 'dream');
+const CIRCLE_TIERS = {};
+function circleTier(c) {
+  c = Math.max(1, c | 0);
+  if (CIRCLE_TIERS[c]) return CIRCLE_TIERS[c];
+  const base = NG_PLUS[Math.min(c - 1, NG_MAX)], ash = NG_PLUS[1], dream = NG_PLUS[2], G = ENDLESS.grow;
+  const T = { ...base, waves: { ...base.waves, formations: { ...base.waves.formations } }, ai: { ...(base.ai || {}) } };
+  const rule = circleRule(c);
+  if (c >= 4) {
+    const k = c - 3;
+    T.hp = dream.hp * G.hp ** k; T.bossHp = dream.bossHp * G.hp ** k;
+    T.dmg = dream.dmg * G.dmg ** k; T.bossDmg = dream.bossDmg * G.dmg ** k;
+    T.speed = Math.min(G.speedMax, dream.speed + G.speed * k);
+    T.count = Math.min(G.countMax, dream.count + G.count * k);
+    T.spawn = Math.max(G.spawnMin, dream.spawn * G.spawn ** k);
+    T.alive = Math.min(G.aliveMax, dream.alive + Math.ceil(k / 2));
+    T.tokens = Math.min(G.tokensMax, dream.tokens + Math.floor(k / 2));
+    T.elite = Math.min(G.eliteMax, dream.elite + G.elite * k);
+    T.tempo = Math.max(G.tempoMin, dream.tempo * G.tempo ** k);
+    T.score = T.gold = dream.score + G.score * k;
+    Object.assign(T.waves, { eventRate: ENDLESS.eventRate, eventHell: ENDLESS.eventHell, affixes: 2, affix2: 0,
+      incident: Math.min(G.incidentMax, dream.waves.incident + G.incident * k), props: ENDLESS.props.slice(),
+      surprises: ENDLESS.surprises, shadowSurprises: ENDLESS.surprises });
+  }
+  if (rule === 'ash') {
+    Object.assign(T, { ashen: ash.ashen, bolts: true, dream: false, shadow: false, taint: 0, ai: { ...ash.ai } });
+    Object.assign(T.waves, { omen: 0, wagerForced: false });
+  } else if (rule === 'dream' || rule === 'mix') {
+    Object.assign(T, { ashen: rule === 'mix' ? ENDLESS.ashenMix : 0, bolts: rule === 'mix', dream: true, shadow: true,
+      taint: dream.taint, ai: rule === 'mix' ? { ...dream.ai, ...ash.ai } : { ...dream.ai } });
+    Object.assign(T.waves, { wagerForced: true, omen: c === 3 ? dream.waves.omen : 0 });
+    if (c > 3) T.waves.omenAll = ENDLESS.omenAll;
+  }
+  if (c >= 2) T.waves.ruinEvents = true;
+  T.awake = c >= 2; T.unchain = c >= 3;
+  T.look = { none: 0, ash: 1, dream: 2, mix: 3 }[rule];
+  T.music = c >= 4 ? 1 + Math.min(ENDLESS.musicMax, ENDLESS.music * (c - 3)) : 1;
+  T.retinue = c >= ENDLESS.retinueFrom ? ENDLESS.retinue : 0;
+  T.circle = c; T.rule = rule;
+  return (CIRCLE_TIERS[c] = T);
+}
+// Laufende Stufe. g ist beim Laden von js/game.js noch nicht angelegt (waveDifficulty läuft dort schon) – daher try
+function runTier() {
+  let endless = false, n = 0;
+  try { endless = g.mode === 'endless'; n = endless ? g.circle : g.ng; } catch (e) { /* noch kein g */ }
+  return endless ? circleTier(n) : ngOf(n);
+}
+// Gesicht in Bild und Ton: vor dem Tor in den nächsten Kreis (g.circleGate) noch das des alten Kreises
+const lookTier = () => { const T = runTier(); return T.circle && g.circleGate ? circleTier(T.circle - 1) : T; };
+const isEndless = () => { try { return g.mode === 'endless'; } catch (e) { return false; } };
+// Römische Ziffer (Kreise, Narben)
+function roman(n) {
+  n = Math.max(0, n | 0);
+  if (!n || n > 3999) return String(n);
+  let s = '';
+  for (const [v, r] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']])
+    while (n >= v) { s += r; n -= v; }
+  return s;
+}
 
 /* Gegner-KI je Stufe: AI_BASE sind die Werte von Hart (= MOB, READ, RANGED_AI, DIRECTOR), NG_PLUS[n].ai weicht davon ab.
    Gelesen über tierAI() in js/game.js (Testparameter ?ai=…). Zusätzlich je Stufe:
@@ -904,6 +994,8 @@ const AI_BASE = {
 const PINCER = { fromWave: 3, gather: 2.5, first: 6, retry: 4 };
 const AI_TIERS = NG_PLUS.map((N) => Object.freeze({ ...AI_BASE, ...(N.ai || {}) }));
 const aiOf = (n) => AI_TIERS[Math.max(0, Math.min(NG_MAX, n | 0))];
+// KI der laufenden Stufe (Endloser Abstieg: je Kreis zwischengespeichert)
+const runAi = () => { const T = runTier(); return T.circle ? (T._ai || (T._ai = Object.freeze({ ...AI_BASE, ...(T.ai || {}) }))) : aiOf(NG_PLUS.indexOf(T)); };
 
 /* Taktgeber der Stufen-Atmosphäre (reine Funktionen der Spielzeit g.time, damit Bild und Ton gleich laufen):
    Hart: Wetterleuchten im Zyklus von 22 s, Blitze bei 0 und 9 s · Albtraum: Herzschlag alle 4 s */

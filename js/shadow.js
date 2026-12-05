@@ -436,7 +436,7 @@ function shadeMark(g, s) {
 
 /* ---------- Auftritt ---------- */
 const SHADOW_NO_EVENT = { duel: true, bounty: true, fog: true, champions: true };
-const shadowOn = () => !!ngOf(g.ng).shadow || START_SHADOW > 0;
+const shadowOn = () => !!runTier().shadow || START_SHADOW > 0;
 
 // Kommt der Schatten in Welle n? Einmal je Reich ab dem zweiten: Abschnittswelle 3 (zur Hälfte) oder 4,
 // sonst 5 – nie zusammen mit Duell, Kopfgeld oder Nebel. ?shadow=1: schon in der ersten Welle.

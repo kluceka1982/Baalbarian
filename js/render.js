@@ -852,11 +852,14 @@ const Render = (() => {
          bleach: 0.55, haze: '#2a2830', hazeA: 0.35 },
     2: { ash: 44, ashFall: 0.07, ashCol: ['#4a2630', '#7a3a46'], embers: 30, veil: '#d0a4b4', flash: 0, bloodFog: 1, beat: 1,
          bleach: 0.5, tint: '#dca8b0', farFog: 1 },
+    // Aschentraum (Endloser Abstieg ab Kreis VIII): schwarze Asche und Wetterleuchten über dem Blutnebel
+    3: { ash: 60, ashFall: 0.06, ashCol: ['#141016', '#3a2a30'], embers: 18, veil: '#c8a0ac', flash: 1, bloodFog: 1, beat: 1,
+         bleach: 0.6, haze: '#1e1618', hazeA: 0.3, tint: '#d4a0a8', farFog: 1 },
   };
   /* Kulisse je Stufe (nur Himmel und Hintergrund, vor der Spielebene): bleach = Anteil der Entsättigung,
      haze = Dunst (aufgehellt, Aschenacht), tint = Blutstich (multipliziert, Baals Traum), farFog = roter Nebel in der Ferne */
   function drawTierBackdrop(c, g, t, camX) {
-    const fx = TIER_FX[g.ng];
+    const fx = TIER_FX[lookTier().look];
     if (!fx || !fx.bleach) return;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -886,7 +889,7 @@ const Render = (() => {
 
   // Hart: Wetterleuchten – Doppelblitz hinter Bergen und Ruinen (zwischen Himmel und lb.far gezeichnet)
   function drawTierSky(c, g, t) {
-    const fx = TIER_FX[g.ng];
+    const fx = TIER_FX[lookTier().look];
     if (!fx || !fx.flash) return;
     const s = tierFlash(t);
     const k = s < 0.1 ? 1 : s < 0.2 ? 0.25 : s < 0.32 ? 0.75 : s < 1 ? 0.75 * (1 - (s - 0.32) / 0.68) : 0;
@@ -908,7 +911,7 @@ const Render = (() => {
   }
 
   function drawTierAtmosphere(c, g, t, camX) {
-    const fx = TIER_FX[g.ng];
+    const fx = TIER_FX[lookTier().look];
     if (!fx) return;
     const span = VIEW_W + 40, par = camX * 0.4;
     c.save();
@@ -3840,7 +3843,7 @@ const Render = (() => {
     const cx = VIEW_W / 2;
     const bossOn = g.stage === 'boss' && g.boss;
     // zu Beginn eines New Game+ (Welle 0) steht dort der Händler
-    const head = bossOn ? tr('hud.boss') : g.wave > 0 ? tr('wave.title', { n: fmtInt(g.wave) }) : tr('shop.arrive');
+    const head = bossOn ? tr('hud.boss') : g.wave > 0 ? tr('wave.title', { n: fmtInt(absWave()) }) : tr('shop.arrive');
     const hcol = bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8';
     const ww = measure(c, head, 2);
     // Zierlinien so lang, wie links Platz bis zu den Spielerleisten bleibt (Eisenhaut verlängert die Lebensleiste)
@@ -3856,7 +3859,9 @@ const Render = (() => {
     text(c, head, cx, 38, { scale: 2, color: hcol, glow: INK });
     let tx = cx + ww / 2 + (oLen >= 10 ? 14 + oLen + 12 : 14);
     if (!bossOn && g.wave > 0 && g.stage === 'wave' && g.form && g.form.id !== 'trickle') { formIcon(c, g.form.id, tx, 24); tx += 32; }
-    if (g.ng > 0) hudLabel(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), tx, 31, { align: 'left', color: '#d0a0ff' });
+    // Endloser Abstieg: Kreis und Regelwerk („Kreis III · Baals Traum“)
+    if (isEndless()) hudLabel(c, tierName(), tx, 31, { align: 'left', color: '#d0a0ff' });
+    else if (g.ng > 0) hudLabel(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), tx, 31, { align: 'left', color: '#d0a0ff' });
 
     // Info-Spalte darunter: Gegner/Tor/Bossname, Ereignis, Testlauf – feste Zeilen auf gemeinsamer Hinterlegung
     const lines = [];
@@ -4428,10 +4433,14 @@ const Render = (() => {
     const cur = items[clamp(g.menuSel.main || 0, 0, items.length - 1)];
     infoPill(c, cur.locked ? tr(cur.lockKey) : cur.desc(), bottom + 14, cur.locked ? '#a898b8' : '#d8c8a8');
     // Runenstein: Stand und Hinweis auf die einmalige Ladung
-    const rs = Checkpoint.charge() && Checkpoint.load();
+    // (auf der Kachel des Endlosen Abstiegs dessen eigener Runenstein, mit Kreis und durchgehender Welle)
+    const rsMode = cur.id === 'endless' && !cur.locked ? 'endless' : 'arena';
+    const rs = Checkpoint.charge(rsMode) && Checkpoint.load(rsMode);
     if (rs) {
-      const info = tr('title.runestone', { wave: fmtInt(rs.wave), biome: tr('biome.' + rs.biome), score: fmt(rs.score) })
-        + '  ·  ' + tr(Checkpoint.charge() === 'death' ? 'title.runestoneDeath' : 'title.runestoneQuit');
+      const info = (rsMode === 'endless'
+        ? tr('title.runestoneEndless', { circle: roman(rs.circle), wave: fmtInt(checkpointWave(rs)), score: fmt(rs.score) })
+        : tr('title.runestone', { wave: fmtInt(rs.wave), biome: tr('biome.' + rs.biome), score: fmt(rs.score) }))
+        + '  ·  ' + tr(Checkpoint.charge(rsMode) === 'death' ? 'title.runestoneDeath' : 'title.runestoneQuit');
       infoPill(c, info, bottom + 32, '#b8a0d8');
     }
     if (g.highscore > 0) {
@@ -4578,7 +4587,7 @@ const Render = (() => {
     drawMenu(c, g, t, 'pause', items, VIEW_W / 2, y + 114 + ih, { rowH, minW: 340 });
     text(c, hint('pause.hint'), VIEW_W / 2, bottom - 22, { scale: 1, color: '#8a7f90' });
     // unten links die Schwierigkeitsstufe, rechts die Version
-    text(c, tr('pause.diff', { diff: tr('diff.' + g.ng) }), VIEW_W / 2 - 274, bottom - 12, { scale: 1, align: 'left', color: g.ng > 0 ? '#c88aff' : '#6a6070' });
+    text(c, tr('pause.diff', { diff: tierName() }), VIEW_W / 2 - 274, bottom - 12, { scale: 1, align: 'left', color: g.ng > 0 || isEndless() ? '#c88aff' : '#6a6070' });
     text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, bottom - 12, { scale: 1, align: 'right', color: '#6a6070' });
     if (g.confirm) drawConfirm(c, g, t);
   }
@@ -4635,9 +4644,9 @@ const Render = (() => {
     let ky = fy + 76;
     kv('status.life', fmtInt(Math.max(0, Math.ceil(p.hp))) + ' / ' + fmtInt(p.maxHp), ky); ky += 17;
     kv('status.gold', fmtInt(g.gold), ky, '#ffd34a'); ky += 17;
-    kv('status.wave', g.wave > 0 ? fmtInt(g.wave) : tr('status.none'), ky); ky += 17;
+    kv('status.wave', g.wave > 0 ? fmtInt(absWave()) : tr('status.none'), ky); ky += 17;
     kv('status.kills', fmtInt(g.kills), ky); ky += 17;
-    kv('status.diff', tr('diff.' + g.ng), ky, g.ng > 0 ? '#c88aff' : null); ky += 26;
+    kv('status.diff', tierName(), ky, g.ng > 0 || isEndless() ? '#c88aff' : null); ky += 26;
 
     // Vorräte: Tränke, Phönixfedern, Würfel; darunter die Abschnitts-Vorräte (wie im Laden)
     const pm = potionMax(p);
@@ -4683,7 +4692,7 @@ const Render = (() => {
     const gap = 28, cw = Math.floor((lw - gap) / 2), RH = 14;
     const ys = [y0, y0];
     let end = y0;
-    for (const grp of statusStats(g.player, g.ng)) {
+    for (const grp of statusStats(g.player, runTier())) {
       const x = lx + grp.col * (cw + gap);
       let y = ys[grp.col];
       text(c, tr('status.group.' + grp.group), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
@@ -5307,6 +5316,18 @@ const Render = (() => {
       py + ph - 18, { color: '#c8b8a0' });
   }
 
+  // Endloser Abstieg mit bereitliegendem Runenstein: fortsetzen oder neu hinabsteigen
+  function drawDescent(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    text(c, tr('tile.endless'), VIEW_W / 2, 96, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, 110, 180);
+    text(c, tr('descent.sub'), VIEW_W / 2, 136, { scale: 1, color: '#c8a070' });
+    const items = MENUS.descent(), rowH = 40, y0 = 196;
+    band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
+    drawMenu(c, g, t, 'descent', items, VIEW_W / 2, y0, { rowH, minW: 520 });
+    text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
+  }
+
   // Startstufe nach der Barbarenwahl (nur mit freigeschalteter NG+-Stufe); darunter das Erbe der markierten Stufe
   function drawTier(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.6)');
@@ -5610,7 +5631,8 @@ const Render = (() => {
       text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
     }
     drawMasteryPanel(c, g, t, 350);
-    const stats = (g.ng > 0 ? tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }) + '  ·  ' : '') + tr('over.stats', { wave: fmtInt(g.wave), kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), perfect: fmtInt(g.perfectBlocks) });
+    const tierHead = isEndless() ? tierName() : g.ng > 0 ? tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }) : '';
+    const stats = (tierHead ? tierHead + '  ·  ' : '') + tr('over.stats', { wave: fmtInt(absWave()), kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), perfect: fmtInt(g.perfectBlocks) });
     text(c, stats, VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
     // neue Ruhmestaten dieses Laufs (links neben der Meisterschafts-Abrechnung)
     const deedLine = deedNewLine(c, 400);
@@ -5795,7 +5817,7 @@ const Render = (() => {
     const parts = ['waves', 'bosses', 'realms', 'victory', 'kills'].filter((k) => r.log[k] + 1e-6 >= 1)
       .map((k) => tr('mastery.src.' + k, { n: fmtInt(Math.floor(r.log[k] + 1e-6)) }));
     if (r.earlier > 0) parts.push(tr('mastery.src.earlier', { n: fmtInt(r.earlier) }));
-    if (g.ng > 0) parts.push(tr('mastery.src.tier', { n: fmtNum(MASTERY.tier[clamp(g.ng, 0, MASTERY.tier.length - 1)], 1) }));
+    if (xpTier() !== 1) parts.push(tr('mastery.src.tier', { n: fmtNum(xpTier(), 2) }));
     if (!parts.length) parts.push(tr('mastery.src.none'));
     let ly = y + 34;
     for (let i = 0; i < parts.length && i < 6; i += 2) {
@@ -6713,6 +6735,7 @@ const Render = (() => {
       case 'STATS': return true;
       case 'DEEDS': return g.deedsView.from !== 'PAUSED';
       case 'MASTERY': return true;
+      case 'DESCENT': return true;
       case 'RESET': return true;
       case 'CONTROLS': return controlsOrigin() === 'TITLE';
       case 'CHANGELOG': return true;
@@ -7324,6 +7347,7 @@ const Render = (() => {
       case 'SELECT': drawSelect(screen, g, t); break;
       case 'HEROINFO': drawHeroInfo(screen, g, t); break;
       case 'TIER': drawTier(screen, g, t); break;
+      case 'DESCENT': drawDescent(screen, g, t); break;
       case 'STORY': drawStory(screen, g, t); break;
       case 'CONTROLS':
         if (controlsOrigin() === 'PAUSED') drawHUD(screen, g, t);

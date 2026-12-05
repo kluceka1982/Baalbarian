@@ -27,7 +27,8 @@ const BLOODLUST_HEAL = 3;   // Blutrauschtrunk: Leben je Kill
 const potionMax = (p) => POTION.max + ((p.gear && p.gear.belt) || 0);
 
 // New-Game+-Stufe des laufenden Laufs (0 vor dem ersten Abspann)
-const ngLevel = () => (typeof g !== 'undefined' && g.ng) || 0;
+// Stufe für Obergrenzen, Sperren und Preise: Blutarena g.ng, Endloser Abstieg Kreis − 1 (ohne Deckel)
+const ngLevel = () => { try { return (g.mode === 'endless' ? g.circle - 1 : g.ng) || 0; } catch (e) { return 0; } };
 // Preis einer Stufe; jenseits der Liste (New Game+) je Stufe × 1,5, auf 5 gerundet
 const tier = (list, lv) => (lv < list.length ? list[lv]
   : Math.round(list[list.length - 1] * Math.pow(1.5, lv - list.length + 1) / 5) * 5);
@@ -52,7 +53,7 @@ const HELL_NG2 = 1.25;        // Höllenwaren der Hart-Stufe kosten in Albtraum 
 const LOAN = { base: 200, interest: 0.3, blood: 10, minHp: 40 };
 const heartHp = () => (ngLevel() > 0 ? 30 : 20);   // Bärenherz: in NG+ mehr, damit es gegen den höheren Schaden trägt
 const atSmashMin = (p) => p.smashCdMax <= SMASH.cdMin;   // Bebenstein: Abklingzeit schon am Minimum
-const loanGold = () => Math.round(LOAN.base * ngOf(ngLevel()).gold / 5) * 5;
+const loanGold = () => Math.round(LOAN.base * runTier().gold / 5) * 5;
 const loanDue = (n) => Math.round(n * (1 + LOAN.interest) / 5) * 5;
 
 const SHOP_ITEMS = {
@@ -234,11 +235,11 @@ const SHOP_ITEMS = {
   // Erdungsrune, Aschenurne: nur auf der Stufe, die Blitze bzw. Aschegänger kennt (Hart)
   groundrune: { icon: 'groundrune', ng: 1, max: 1, fixedMax: true, price: () => 360,   // boltStrike (js/traits.js)
     desc: () => ({ n: fmtInt(50) }),
-    avail: () => !!ngOf(ngLevel()).bolts,
+    avail: () => !!runTier().bolts,
     apply(g, p) { p.mods.boltTaken = 0.5; } },
   ashurn: { icon: 'ashurn', ng: 1, max: 2, fixedMax: true, price: (lv) => tier([300, 450], lv),   // leaveRemains (js/traits.js)
     desc: () => ({ n: fmtInt(35) }),
-    avail: () => ngOf(ngLevel()).ashen > 0,
+    avail: () => runTier().ashen > 0,
     apply(g, p) { p.mods.ashCut += 0.35; } },
   usury: { icon: 'usury', ng: 1, max: Infinity, once: true, loan: true, price: () => loanGold(),   // Rückzahlung: settleDebt (js/game.js)
     desc: () => ({ n: fmtInt(loanGold()), k: fmtInt(loanDue(loanGold())), b: fmtInt(LOAN.blood) }),
@@ -470,9 +471,9 @@ function spillGold(g, x, y, v, max = 8) {
 function dropGold(g, e) {
   // Champions, das Kopfgeld-Ziel und der Schattenbarbar zahlen vierfach, der Blutmond verdoppelt alles,
   // New Game+ zahlt mehr (NG_PLUS.gold), Geierkralle und Krähenmünze ebenso, jedes Champion-Affix +50 % (AFFIX.gold)
-  const mult = (e.elite || e.bounty || e.duelist ? GOLD.elite : 1) * eventMod(g, 'gold') * ngOf(g.ng).gold * g.player.mods.goldMul
+  const mult = (e.elite || e.bounty || e.duelist ? GOLD.elite : 1) * eventMod(g, 'gold') * runTier().gold * g.player.mods.goldMul
     * (g.player.buffs.crowcoin ? 1.5 : 1) * (1 + AFFIX.gold * (e.affixes ? e.affixes.length : 0));
-  spillGold(g, e.x, e.y - e.h * 0.5, Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (g.wave - 1))));
+  spillGold(g, e.x, e.y - e.h * 0.5, Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (absWave() - 1))));
   // einmalig: Hinweis, wofür das Gold gut ist
   if (!Store.get('baalbarian.goldHint', false)) {
     Store.set('baalbarian.goldHint', true);

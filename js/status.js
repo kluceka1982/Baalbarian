@@ -79,8 +79,8 @@ const STATUS_STATS = [
     { id: 'potion', fmt: 'pct', val: (S) => POTION.heal + S.m.potionHeal },
     { id: 'killHeal', fmt: 'int', val: (S) => S.m.killHeal + (S.buffs.bloodlust ? BLOODLUST_HEAL : 0) },
     { id: 'regen', fmt: 'dec1s', val: (S) => S.m.regen },
-    { id: 'waveHeal', fmt: 'pct', val: (S) => S.m.waveHeal + ngOf(S.ng).heal },
-    { id: 'gold', fmt: 'pct', val: (S) => S.m.goldMul * ngOf(S.ng).gold * (S.buffs.crowcoin ? 1.5 : 1) },
+    { id: 'waveHeal', fmt: 'pct', val: (S) => S.m.waveHeal + tierRow(S.ng).heal },
+    { id: 'gold', fmt: 'pct', val: (S) => S.m.goldMul * tierRow(S.ng).gold * (S.buffs.crowcoin ? 1.5 : 1) },
     { id: 'magnet', fmt: 'pct', val: (S) => (GOLD.magnet + S.m.magnet) / GOLD.magnet },
   ] },
 ];

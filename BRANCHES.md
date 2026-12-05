@@ -4,6 +4,31 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `endlos-abstieg`
+
+**Status:** in Arbeit (Etappe 1 von 4: spielbarer Kern)
+**Spielversion:** v0.9.0 „Endless Descent“ (geplant, Sprung mit Etappe 4; Konzept `docs/endlos-modus.md`)
+
+**Neu**
+- Endloser Abstieg als zweite Spielart neben der Blutarena: Kreise zu je 25 Wellen und fünf Herren, nach Baal ein tieferer Kreis mit neuer Reichsfolge; gewertet wird die durchgehende Welle (`absWave()`), intern bleibt `g.wave` die Welle im Kreis
+- `js/config.js`: `ENDLESS` (Zuwachs je Kreis ab IV, Regelwerke, Zehnt, Kreisbonus, EP-Faktor), `circleTier(c)` (Kreis I–III = Normal/Hart/Albtraum, ab IV Asche/Traum im Wechsel, ab VIII Aschentraum), `runTier()`/`runAi()`/`lookTier()`, `tierRow()`, `roman()`
+- Neue Felder je Stufe: `unchain` (Entfesselt, im Abstieg ab Kreis III auch in Asche-Kreisen), `look` (Gesicht 0–3), `music` (Tempo ab IV), `retinue` (Gefolge ab IV), `waves.omenAll` (Doppeltes Omen in jedem Reich), `waves.ruinEvents` (Ereignisse in den Ruinen ab II)
+- Baal ist nicht das Ende: `circleCleared` (Thron-Banner, Kreisbonus 10.000 × Kreis, EP für Baals Sturz je Kreis, seltene Segenswahl) → `descend` (Händler und rot glühendes Tor in die Ruinen, Runenstein) → `circleBanner` beim Durchschreiten
+- Gefolge ab Kreis IV: zwei Krieger aus dem Reich des Herrn zu Kampfbeginn; Ulgroth, Rattenkönig und Baal stattdessen +10 % Tempo
+- Aschentraum: `TIER_FX[3]` (schwarze Asche, Wetterleuchten, Blutnebel, Herzschlag), Musik einen Halbton tiefer und verstimmt, Reichsthemen ab Kreis IV schneller
+- Hauptmenü: Kachel offen nach dem ersten Sieg über Baal (Buch der Gefallenen), Zeile mit Rekord (`baalbarian.endless.best`); mit Runenstein Zwischenwahl „Abstieg fortsetzen / Neuer Abstieg“ (Zustand `DESCENT`)
+- Eigener Runenstein `baalbarian.checkpoint.endless` (Kreis, `circleGate`); Kachel „Fortsetzen“ und Titelzeile bleiben bei der Blutarena, auf der Abstiegs-Kachel steht dessen Runenstein
+- EP-Kreisfaktor (`xpTier`): I ×1 · II ×1,5 · III ×2 · +0,25 je Kreis bis ×4
+- Testparameter `?endless=1`, `?circle=N` (mit `?wave=` die Welle im Kreis)
+
+**Geändert**
+- Alle Stufenabfragen lesen `runTier()` statt `ngOf(g.ng)`; Optik, Musik und Donner/Herzschlag lesen `look` statt `g.ng`; `ngLevel()` liefert im Abstieg Kreis − 1 ohne Deckel
+- Baals letzte Gestalt: der Schattenbarbar nur in Baals Traum (`N.dream`), Entfesselt über `N.unchain`
+- Punkte und Gold je Kill wachsen mit der durchgehenden Welle; HUD, Banner, Pause, Status und Game Over zeigen Kreis und durchgehende Welle (`tierName()`)
+- Ruinen ab Kreis II ohne Lernhinweise
+
+---
+
 ## `prop-avoid-fix`
 
 **Status:** gemergt am 04.12.2026 (v0.8.14)

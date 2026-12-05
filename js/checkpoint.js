@@ -11,9 +11,15 @@
    Der nächste Boss setzt einen frischen Runenstein mit beiden Ladungen.
    Fortgesetzt wird immer in der Händler-/Tor-Phase des gesicherten Abschnitts.
    Testläufe (?wave=…, ?boss=… usw.) sichern nichts.
+   Der Endlose Abstieg hat einen eigenen Runenstein (CHECKPOINT_KEY + '.endless'), auch nach Baal; beide
+   überschreiben einander nicht. Ohne Angabe gilt der Modus des laufenden Laufs (g.mode).
    ========================================================= */
 
 const CHECKPOINT_KEY = 'baalbarian.checkpoint';
+const CHECKPOINT_ENDLESS_KEY = CHECKPOINT_KEY + '.endless';
+// durchgehende Welle eines Runensteins (Endloser Abstieg: Kreise mitgezählt)
+const checkpointWave = (s) => (s.mode === 'endless' ? (s.circle - 1) * LAST_WAVE + s.wave : s.wave);
+const checkpointKey = (mode) => ((mode || g.mode) === 'endless' ? CHECKPOINT_ENDLESS_KEY : CHECKPOINT_KEY);
 
 const Checkpoint = {
   // Stand des laufenden Laufs schreiben; fresh = neuer Runenstein mit beiden Ladungen,
@@ -23,7 +29,7 @@ const Checkpoint = {
     const p = g.player;
     const old = fresh ? null : this.load();
     const keep = old && old.runId === g.runId ? old : null;
-    Store.set(CHECKPOINT_KEY, {
+    Store.set(checkpointKey(), {
       usedQuit: keep ? keep.usedQuit : false,
       usedDeath: keep ? keep.usedDeath : false,
       fallen: false,
@@ -49,14 +55,16 @@ const Checkpoint = {
       visited: { ...g.visited }, visitSeq: g.visitSeq,
       // Ruhmestaten: Laufzustand (Geizkragen, Asket, Ketten …), ab v0.8.14
       deeds: Deeds.saveRun(),
+      // Endloser Abstieg: Kreis und ob Händler und Tor schon in den nächsten Kreis führen
+      mode: g.mode === 'endless' ? 'endless' : 'arena', circle: g.circle, circleGate: !!g.circleGate,
       gameVersion: GAME_VERSION, date: new Date().toISOString(),
     });
     return true;
   },
 
   // gesicherten Stand lesen und bereinigen; ungültig → null
-  load() {
-    const s = Store.get(CHECKPOINT_KEY, null);
+  load(mode) {
+    const s = Store.get(checkpointKey(mode), null);
     if (!s || typeof s !== 'object') return null;
     const kit = cleanKit(s);
     if (!kit || typeof s.runId !== 'string' || !s.runId) return null;
@@ -104,17 +112,20 @@ const Checkpoint = {
       xpLog: validXpLog(s.xpLog), xpRealms: Array.isArray(s.xpRealms) ? [...new Set(s.xpRealms.filter((id) => typeof id === 'string' && BIOME[id]))] : [],
       // Ruhmestaten (ab v0.8.14; bereinigt in Deeds.resume) – älterer Runenstein: keiner
       deeds: s.deeds && typeof s.deeds === 'object' ? s.deeds : null,
+      mode: s.mode === 'endless' ? 'endless' : 'arena',
+      circle: clamp(Math.floor(num(s.circle, 1, 1)), 1, 999), circleGate: s.circleGate === true,
     };
   },
 
-  save(s) {
-    if (s.usedQuit && s.usedDeath) Store.set(CHECKPOINT_KEY, null);
-    else Store.set(CHECKPOINT_KEY, s);
+  save(s, mode) {
+    if (s.usedQuit && s.usedDeath) Store.set(checkpointKey(mode), null);
+    else Store.set(checkpointKey(mode), s);
   },
 
-  // Ladung für „Fortsetzen“ im Hauptmenü: nach einem Tod die Tod-Ladung, sonst die Beenden-Ladung
-  charge() {
-    const s = this.load();
+  // Ladung für „Fortsetzen“ im Hauptmenü (Blutarena) bzw. „Abstieg fortsetzen“ (mode 'endless'):
+  // nach einem Tod die Tod-Ladung, sonst die Beenden-Ladung
+  charge(mode = 'arena') {
+    const s = this.load(mode);
     if (!s) return null;
     if (s.fallen) return s.usedDeath ? null : 'death';
     return s.usedQuit ? null : 'quit';
@@ -143,10 +154,10 @@ const Checkpoint = {
   // Lauf vollendet (Abspann): sein Runenstein verfällt
   clear(runId) {
     const s = this.load();
-    if (s && s.runId === runId) Store.set(CHECKPOINT_KEY, null);
+    if (s && s.runId === runId) Store.set(checkpointKey(), null);
   },
 
-  // Lauf am Runenstein fortsetzen; kind = 'quit' | 'death'
+  // Lauf am Runenstein fortsetzen; kind = 'quit' | 'death' (Modus: g.mode, vom Menü gesetzt)
   resume(kind) {
     const s = this.load();
     if (!s || (kind === 'death' ? s.usedDeath : s.usedQuit)) return false;
@@ -159,13 +170,14 @@ const Checkpoint = {
     g.hero = p.hero = s.hero;
     clearRunWorld();
     g.ng = s.ng; g.clears = s.clears; g.ending = null;
+    g.mode = s.mode; g.circle = s.circle; g.circleGate = s.circleGate; g.circlePending = false;
     g.score = s.score; g.wave = s.wave; g.kills = s.kills; g.bestMult = s.bestMult; g.perfectBlocks = s.perfectBlocks;
     g.runId = s.runId; g.runName = s.runName; g.runTime = s.runTime;
     g.bossesSlain = s.bossesSlain;
     g.runBosses = s.runBosses;
     g.eventBag = s.eventBag; g.eventWave = s.eventWave; g.eventCount = {}; g.forceEvent = null; g.incident = null; g.altar = null; g.wager = null; g.props = [];
     g.practice = false; g.gaveUp = false; g.lastFoe = null; g.newRecord = false; g.newRank = -1; g.hintT = 0;
-    g.diff = waveDifficulty(Math.max(1, g.wave), g.ng);
+    g.diff = waveDifficulty(Math.max(1, g.wave), runTier());
     // Meisterschaft: derselbe eingefrorene Grad wie beim Sichern, die Lauf-EP gehen weiter
     masteryFreeze(s.mxLv);
     g.xpRun = s.xpRun; g.xpLog = s.xpLog; g.xpRealms = s.xpRealms;
@@ -192,7 +204,7 @@ const Checkpoint = {
     // die Schuld des Wucherbriefs wurde bei diesem Händler schon eingetrieben (bzw. eben erst aufgenommen)
     const debt = p.mods.debt;
     p.mods.debt = 0;
-    summonMerchant(s.ngStart);
+    summonMerchant(s.ngStart && !s.circleGate);
     p.mods.debt = debt;
     // summonMerchant räumt Vorräte und Einkäufe des Besuchs ab – hier gelten die gesicherten
     p.buffs = s.buffs;

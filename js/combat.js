@@ -436,7 +436,7 @@ function killEnemy(g, e, how) {
   e.hasToken = false;
   const mult = (e.elite ? 2 : 1) * (e.ashen ? ASH.score : 1) * (how === 'bolt' ? BOLT.score : how === 'prop' ? PROP.score : 1);
   const nAff = e.affixes ? e.affixes.length : 0;   // Champion-Affixe: +AFFIX.score je Affix
-  const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * mult + AFFIX.score * nAff);
+  const pts = addScore(g, e.T.score * (1 + 0.1 * absWave()) * comboMult(g) * mult + AFFIX.score * nAff);
   g.kills++;
   gainXp('kills', 1 / MASTERY.xp.kills);   // Meisterschaft
   Stats.killed(e);

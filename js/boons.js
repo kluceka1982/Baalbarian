@@ -197,7 +197,7 @@ const Boons = {
 
   // Albtraumsegen: eine Karte verdorben – list.taint = { i: Kartenindex, curse: Fluch-id } (?taint=1: jede Wahl)
   taint(p, list) {
-    const chance = START_TAINT ? 1 : ngOf(g.ng).taint;
+    const chance = START_TAINT ? 1 : runTier().taint;
     if (!chance || Math.random() >= chance) return;
     const have = p.mods.curses || {};
     const free = CURSE_IDS.filter((c) => !have[c]);
