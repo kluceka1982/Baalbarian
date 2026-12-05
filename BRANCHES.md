@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `blutadel-mehr-champions`
 
-**Status:** offen
+**Status:** gemergt am 05.12.2026 (v0.9.5)
 **Spielversion:** v0.9.5 („BLOOD NOBILITY UPDATE“, Paket 2 des Blutadel-Konzepts)
 
 **Neu – mehr Champions, neue Affixe**
