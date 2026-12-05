@@ -82,6 +82,7 @@ const g = {
   entry: null,          // Namenseingabe für die Ruhmeshalle: { name, rank }
   newRank: -1,          // frisch eingetragene Zeile (hervorgehoben)
   scoresFrom: 'TITLE',  // woher die Ruhmeshalle geöffnet wurde (TITLE / GAME_OVER)
+  scoresTab: 0, newRankTab: 0,   // Ruhmeshalle: Reiter (0 Blutarena, 1 Abgrund), Tafel der frisch eingetragenen Zeile
   bindingsFrom: 'OPTIONS', // woher die Tastenbelegung geöffnet wurde
   optionsFrom: 'TITLE', // woher die Optionen geöffnet wurden (TITLE / PAUSED)
   controlsFrom: 'SELECT', // SELECT = vor dem Kampf (mit Autostart), PAUSED / OPTIONS = nur ansehen
@@ -185,8 +186,11 @@ function setState(s) {
   canvas.style.cursor = s === 'PLAYING' ? 'none' : '';   // Zeiger nur in Menüs
 }
 
+// Ruhmeshalle: aus dem Hauptmenü der zuletzt gewählte Reiter, nach einem Lauf die Tafel seines Modus
 function openScores(from) {
   g.scoresFrom = from;
+  if (from !== 'TITLE') g.scoresTab = isEndless() ? 1 : 0;
+  g.newRankTab = g.scoresTab;   // die frisch eingetragene Zeile gehört zu dieser Tafel
   setState('SCORES');
 }
 
@@ -526,7 +530,7 @@ function updateNameEntry() {
     const name = Scores.sanitizeName(en.name);
     Store.set('baalbarian.name', name);
     g.runName = name;
-    g.newRank = Scores.upsert(runEntry(name));
+    g.newRank = Scores.of(g.mode).upsert(runEntry(name));
     g.entry = null;
     Sfx.select();
     openScores(from);
@@ -539,15 +543,18 @@ function updateNameEntry() {
 
 // Eintrag dieses Laufs für die Ruhmeshalle; path = die schon betretenen mittleren Reiche des laufenden Durchgangs
 // (die Plätze hinter dem laufenden Reich sind nur vorläufig belegt)
+// Endloser Abstieg: durchgehende Welle, Kreis, Fluchstufen und Zehnte statt Abspann und Ende (Tafel „Abgrund“)
 function runEntry(name) {
   const order = realmOrder(), at = order.indexOf(g.biome);
-  return {
-    name, score: g.score, wave: g.wave, kills: g.kills, combo: g.bestMult, hero: g.player.hero, date: new Date().toISOString(),
+  const e = {
+    name, score: g.score, wave: absWave(), kills: g.kills, combo: g.bestMult, hero: g.player.hero, date: new Date().toISOString(),
     runId: g.runId, clears: g.clears, ending: g.ending,
     path: order.slice(1, at < 0 ? 1 : Math.min(4, at + 1)),
     lv: g.mxLv, stars: Mastery.stars(g.player.hero),
     title: Deeds.title(),   // Beiname (Ruhmestaten), als Tat-id
   };
+  if (isEndless()) Object.assign(e, { circle: g.circle, curses: Boons.curseLevels(g.player), tithes: g.player.mods.tithes | 0 });
+  return e;
 }
 
 // Lauf eintragen (Tod oder Abspann). Steht er schon in der Ruhmeshalle (New Game+), wird der Eintrag
@@ -555,14 +562,18 @@ function runEntry(name) {
 function recordRun() {
   g.entry = null; g.newRank = -1;
   if (g.practice) { g.newRecord = false; return; }
-  g.newRecord = g.score > g.highscore;
-  if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
-  if (isEndless()) {   // Endloser Abstieg: eigener Wellenrekord (Zeile der Kachel), durchgehend gezählt
+  const board = Scores.of(g.mode);
+  if (isEndless()) {   // Endloser Abstieg: eigene Tafel und eigener Wellenrekord (Zeile der Kachel), durchgehend gezählt
+    g.newRecord = g.score > board.best();
     const best = endlessBest();
     if (absWave() > best.wave) Store.set(ENDLESS_BEST_KEY, { wave: absWave(), circle: g.circle });
-  } else if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
-  if (g.runName !== null && Scores.findRun(g.runId)) g.newRank = Scores.upsert(runEntry(g.runName));
-  else if (Scores.qualifies(g.score)) g.entry = { name: Scores.sanitizeName(Store.get('baalbarian.name', '')), rank: Scores.rankFor(g.score) + 1, cur: { r: 0, c: 0 } };
+  } else {
+    g.newRecord = g.score > g.highscore;
+    if (g.newRecord) { g.highscore = g.score; Store.set('baalbarian.highscore', g.highscore); }
+    if (g.wave > g.bestWave) { g.bestWave = g.wave; Store.set('baalbarian.bestwave', g.bestWave); }
+  }
+  if (g.runName !== null && board.findRun(g.runId)) g.newRank = board.upsert(runEntry(g.runName));
+  else if (board.qualifies(g.score)) g.entry = { name: Scores.sanitizeName(Store.get('baalbarian.name', '')), rank: board.rankFor(g.score) + 1, cur: { r: 0, c: 0 } };
 }
 
 function importDone(n, stats, mastery, deeds) {
@@ -1261,6 +1272,8 @@ function circleCleared(b) {
   g.stage = 'after';
   g.circlePending = true;
   gainXp('victory', MASTERY.xp.victory);     // Meisterschaft: Baals Sturz je Kreis
+  Stats.circleCleared();
+  Deeds.on('circleCleared');
   const pts = addScore(g, ENDLESS.circleBonus * g.circle);
   healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal), 16, 1.2);
   g.banners.push({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain'), dur: 2.4, t: 0, elite: true });
@@ -1309,6 +1322,7 @@ function descend() {
   g.circlePending = false;
   g.circle++; g.circleGate = true;
   g.ng = Math.min(NG_MAX, g.circle - 1);
+  Stats.circleReached(g.circle);
   rollDream();
   g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bossesSlain = [];
   g.wave = 0;
@@ -2220,6 +2234,13 @@ function step(dt) {
       else g.player.animT += dt;
       updateFx(dt);
       if (g.stateT < 0.2) break;
+      // Reiter: Blutarena / Abgrund
+      const tabClick = Hits.click('scoresTab');
+      if (tabClick || navPressed('Left') || navPressed('Right') || Input.wasPressed(KEYS.bindTab)) {
+        const to = tabClick ? tabClick.i : 1 - (g.scoresTab || 0);
+        if (to !== (g.scoresTab || 0)) { g.scoresTab = to; Sfx.select(); }
+        break;
+      }
       const link = Hits.click('scoreLinks');
       const id = link ? link.id
         : Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.back) ? 'back'

@@ -917,6 +917,9 @@ const ENDLESS = {
   tithe: 0.85, titheFloor: 0.4, cursePts: 0.2, circleBonus: 10000,
   xp: { step: 0.25, max: 4 },
 };
+// Lohn der Tiefe (nur Zier): frame = glimmender Rahmen auf der Abgrund-Tafel und Abgrund-Siegel im Titelbild ab diesem Kreis,
+// ember = Rahmen in Glut, palette = Palette „Abgrund“ für alle Barbaren, sobald irgendein Barbar diesen Kreis erreicht
+const DEPTH_REWARD = { frame: 5, ember: 8, palette: 6 };
 // Regelwerk eines Kreises: none (I), ash, dream, mix (Aschentraum)
 const circleRule = (c) => (c <= 1 ? 'none' : c >= ENDLESS.mixFrom ? 'mix' : c % 2 === 0 ? 'ash' : 'dream');
 const CIRCLE_TIERS = {};

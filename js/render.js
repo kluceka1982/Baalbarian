@@ -3838,7 +3838,8 @@ const Render = (() => {
       hudLabel(c, tr('hud.hits', { n: fmtInt(g.comboHits) }), rx, ry, { align: 'right' });
       ry += HUD.lh;
     }
-    if (g.highscore > 0) hudLabel(c, tr('hud.record', { score: fmt(g.highscore) }), rx, ry, { align: 'right', color: HC.dim });
+    const rec = isEndless() ? Scores.endless.best() : g.highscore;   // Endloser Abstieg: Rekord der Abgrund-Tafel
+    if (rec > 0) hudLabel(c, tr('hud.record', { score: fmt(rec) }), rx, ry, { align: 'right', color: HC.dim });
 
     // Welle bzw. Bosskampf, dazu die New-Game+-Stufe – Titel mit Zierlinien
     const cx = VIEW_W / 2;
@@ -5986,23 +5987,30 @@ const Render = (() => {
     overlay(c, 'rgba(0,0,0,0.55)');
     const pw = 800, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
     snesWindow(c, px, py, pw, ph);
-    text(c, tr('scores.title'), VIEW_W / 2, py + 54, { scale: 3, color: LOGO, glow: '#6a0a0a' });
-    divider(c, VIEW_W / 2, py + 68, 140);
+    text(c, tr('scores.title'), VIEW_W / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    // zwei Tafeln: Blutarena und Abgrund (Endloser Abstieg) – ←/→, Tab, LB/RB oder Klick
+    const deep = g.scoresTab === 1, tbw = 360;
+    drawTabs(c, 'scoresTab', [tr('scores.tab.arena'), tr('scores.tab.endless')], deep ? 1 : 0, VIEW_W / 2 - tbw / 2, py + 62, tbw, 20);
 
-    // Spalten: Platz | Name | Punkte | Welle | Pfad (drei Farbtupfer) | Durchläufe (Kronen) | Datum
+    // Spalten: Platz | Name | Punkte | Welle | Pfad (drei Farbtupfer) | Durchläufe (Kronen) | Datum;
+    // Abgrund: Platz | Name | Punkte | Welle | Pfad des tiefsten Kreises | Kreis | Flüche · Zehnte | Datum
     const colRank = px + 70, colName = px + 96, colScore = px + 430, colWave = px + 492, colPath = px + 516, colRuns = px + 590, colDate = px + pw - 50;
+    const colCircle = px + 602, colCurses = px + 662;
     const head = { scale: 1, color: '#9a8fa0' };
-    const hy = py + 100;
+    const hy = py + 104;
     text(c, tr('scores.col.rank'), colRank, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.name'), colName, hy, { ...head, align: 'left' });
     text(c, tr('scores.col.score'), colScore, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.wave'), colWave, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.path'), colPath, hy, { ...head, align: 'left' });
-    text(c, tr('scores.col.runs'), colRuns, hy, { ...head, align: 'left' });
+    if (deep) {
+      text(c, tr('scores.col.circle'), colCircle, hy, { ...head, align: 'left' });
+      text(c, tr('scores.col.curses'), colCurses, hy, { ...head, align: 'left' });
+    } else text(c, tr('scores.col.runs'), colRuns, hy, { ...head, align: 'left' });
     text(c, tr('scores.col.date'), colDate, hy, { ...head, align: 'right' });
     fill(c, px + 40, hy + 6, pw - 80, 2, '#4a3a50');
 
-    const list = Scores.list;
+    const list = Scores.of(deep ? 'endless' : 'arena').list;
     const rowH = 27, y0 = hy + 32;
     if (!list.length) {
       text(c, tr('scores.empty'), VIEW_W / 2, y0 + rowH * 4, { scale: 2, color: '#a89fae' });
@@ -6011,7 +6019,7 @@ const Render = (() => {
     let shown = null;   // Eintrag, dessen Pfad unter der Liste ausgeschrieben steht: unter dem Zeiger, sonst der neue
     list.forEach((e, i) => {
       const y = y0 + i * rowH;
-      const isNew = i === g.newRank;
+      const isNew = i === g.newRank && (deep ? 1 : 0) === g.newRankTab;
       if (mouseIn(px + 36, y - 20, pw - 72, rowH - 2)) shown = e;
       else if (isNew && !shown) shown = e;
       if (isNew) {
@@ -6021,6 +6029,13 @@ const Render = (() => {
         fill(c, px + 36, y + 3, pw - 72, 2, on ? '#ffbe64' : '#b07a3a');
       } else if (i % 2 === 0) {
         fill(c, px + 36, y - 20, pw - 72, rowH - 2, '#1e1628');
+      }
+      // Lohn der Tiefe: Einträge ab Kreis V tragen einen glimmenden Rahmen (Blutviolett), ab Kreis VIII in Glut
+      if (deep && e.circle >= DEPTH_REWARD.frame) {
+        const ember = e.circle >= DEPTH_REWARD.ember, pulse = 0.55 + 0.45 * Math.sin(t * 3 + i);
+        c.save(); c.globalAlpha = stepA(pulse);
+        outline(c, px + 34, y - 22, pw - 68, rowH + 2, ember ? '#ff8a32' : '#a04ae0', 2);
+        c.restore();
       }
       const col = isNew ? '#ffd9a0' : i < 3 ? medal[i] : '#d0c0a8';
       const row = { scale: 2, color: col, baseline: 'alphabetic' };
@@ -6044,8 +6059,13 @@ const Render = (() => {
         fill(c, dx + 1, y - 10, 8, 8, id ? ECHO_COL[id] : '#3a3040');
         if (id) fill(c, dx + 1, y - 10, 8, 2, '#ffffff40');
       }
+      // Abgrund: tiefster Kreis als römische Ziffer, Flüche (Stufen) · gezahlte Zehnte
+      if (deep) {
+        text(c, roman(e.circle), colCircle, y, { scale: 2, align: 'left', baseline: 'alphabetic', color: e.circle >= DEPTH_REWARD.ember ? '#ffb35a' : e.circle >= DEPTH_REWARD.frame ? '#c88aff' : col });
+        text(c, fmtInt(e.curses) + ' · ' + fmtInt(e.tithes), colCurses, y, { ...small, align: 'left', color: isNew ? '#ffd9a0' : '#b8a0d8' });
+      }
       // je vollendetem Durchlauf eine Krone; nach dem Zerschlagen des Throns eine zerbrochene
-      for (let r = 0; r < (e.clears || 0); r++) {
+      for (let r = 0; !deep && r < (e.clears || 0); r++) {
         const last = r === e.clears - 1 && e.ending === 'shatter';
         icon(c, last ? 'crownBroken' : 'crown', colRuns + 10 + r * 22, y - 6, 2);
       }
@@ -6466,6 +6486,7 @@ const Render = (() => {
     const gap = ncol > 2 ? 24 : 40, cw = Math.floor((lw - gap * (ncol - 1)) / ncol), RH = rh;
     const ys = new Array(ncol).fill(y0);
     for (const grp of groups) {
+      if (grp.show && !grp.show(S)) continue;   // ganze Gruppe erst unter Bedingung (Endloser Abstieg)
       const x = lx + grp.col * (cw + gap);
       let y = ys[grp.col];
       text(c, tr('stats.group.' + grp.group), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });

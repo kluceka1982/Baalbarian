@@ -233,7 +233,7 @@ const MENUS = {
         Sfx.select(); g.confirm = kind; g.menuSel.confirm = 0;
       },
     });
-    const noStats = Stats.empty(), noScores = !Scores.list.length && !g.highscore;
+    const noStats = Stats.empty(), noScores = !Scores.list.length && !Scores.endless.list.length && !g.highscore;
     const noMastery = !Mastery.any();
     const noDeeds = !Deeds.any();
     const noProgress = !g.trueEnd && !ngUnlocked() && !Checkpoint.load('arena') && !Checkpoint.load('endless') && !Store.get('baalbarian.goldHint', false) && noMastery && noDeeds;
@@ -372,6 +372,7 @@ function doReset(kind) {
     // auch den alten Einzel-Rekord: sonst baut die Migration in js/highscores.js ihn beim nächsten Laden neu
     Store.remove('baalbarian.highscore');
     Store.remove('baalbarian.bestwave');
+    Store.remove(ENDLESS_BEST_KEY);   // Rekord des Endlosen Abstiegs (Zeile der Kachel)
     g.highscore = 0; g.bestWave = 0; g.newRank = -1;
   }
   if (kind === 'stats' || kind === 'all') Stats.reset();

@@ -247,7 +247,18 @@ const Stats = (function () {
     // neuer Lauf (nicht beim Fortsetzen am Runenstein)
     runStart() {
       add('runs');
+      if (g.mode === 'endless') add('descents');
       heroAdd('runs');
+    },
+    // Endloser Abstieg: Baal gestürzt (Kreis vollendet) bzw. ein neuer Kreis betreten
+    circleCleared() {
+      if (!live()) return;
+      add('endlessBaal');
+    },
+    circleReached(c) {
+      if (!live()) return;
+      max('endlessCircle', c);
+      Deeds.check();
     },
     killed(e) {
       add('kills');
@@ -326,6 +337,7 @@ const Stats = (function () {
       }
       max('score', g.score);
       if (g.mode !== 'endless') max('wave', g.wave);   // Endloser Abstieg: eigener Rekord (endlessWave)
+      else { max('endlessWave', absWave()); max('endlessCircle', g.circle); }
       max('combo', g.bestMult);
       max('runKills', g.kills);
       max('runPerfect', g.perfectBlocks);
@@ -426,6 +438,15 @@ const STATS_TABS = [
       { id: 'shadows', val: (S) => S.c.shadows },
       { id: 'tainted', val: (S) => S.c.tainted },
     ] },
+    // Endloser Abstieg (in der Chronik ist kein Platz mehr): erst nach dem ersten Abstieg sichtbar
+    { col: 1, group: 'descent', show: (S) => S.c.descents > 0, rows: [
+      { id: 'descents', val: (S) => S.c.descents },
+      { id: 'endlessWave', val: (S) => S.best.endlessWave },
+      { id: 'endlessCircle', fmt: 'roman', val: (S) => S.best.endlessCircle },
+      { id: 'endlessBaal', val: (S) => S.c.endlessBaal },
+      { id: 'cursesBorne', val: (S) => S.c.cursesBorne },
+      { id: 'tithes', val: (S) => S.c.tithes },
+    ] },
   ] },
   { id: 'spoils', groups: [
     { col: 0, group: 'gold', rows: [
@@ -447,6 +468,8 @@ const STATS_TABS = [
       { id: 'potions', val: (S) => S.c.potions },
       { id: 'phoenix', val: (S) => S.c.phoenix },
       { id: 'undying', val: (S) => S.c.undying },
+      // Abgrundsegen (Endloser Abstieg): erst sichtbar, wenn einer genommen wurde
+      { id: 'abyssBoons', val: (S) => S.c.abyssBoons, show: (S) => S.c.abyssBoons > 0 },
     ] },
   ] },
 ];
@@ -465,6 +488,7 @@ function statsFmt(fmt, v, r) {
   if (fmt === 'of') return v ? tr('stats.of', { n: fmtInt(v), of: fmtInt(r.of) }) : tr('status.none');
   if (!v || (fmt === 'combo' && v <= 1)) return tr('status.none');
   if (fmt === 'time') return fmtTime(v);
+  if (fmt === 'roman') return roman(v);
   if (fmt === 'combo') return '×' + fmtDec1(v);
   return fmtInt(v);
 }

@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `endlos-abstieg`
 
-**Status:** in Arbeit (Etappe 1 von 4: spielbarer Kern)
+**Status:** in Arbeit (Etappe 3 von 4: Ruhmeshalle, Statistik, Meisterschaft)
 **Spielversion:** v0.9.0 „Endless Descent“ (geplant, Sprung mit Etappe 4; Konzept `docs/endlos-modus.md`)
 
 **Neu**
@@ -20,12 +20,25 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 - Eigener Runenstein `baalbarian.checkpoint.endless` (Kreis, `circleGate`); Kachel „Fortsetzen“ und Titelzeile bleiben bei der Blutarena, auf der Abstiegs-Kachel steht dessen Runenstein
 - EP-Kreisfaktor (`xpTier`): I ×1 · II ×1,5 · III ×2 · +0,25 je Kreis bis ×4
 - Testparameter `?endless=1`, `?circle=N` (mit `?wave=` die Welle im Kreis)
+- Fluchwahl am Kreistor („Baals Tribut“, `openCursePick`/`chooseCurse`, Kartenbild der verdorbenen Segen): drei Flüche oder Baals Zehnt (Lebensmaximum −15 %, versiegelt unter 40 % des Startwerts `mods.hpStart`, Zähler `mods.tithes`); Knochenwürfel/Ahnenschädel ziehen neu
+- Fluchstufen: `mods.curses[id]` = 1 oder 2 (verschärft, sobald alle zehn getragen werden), `curseV(id)` rechnet die Wirkung je Stufe; Fluchbrecher senkt eine Stufe
+- Punktefaktor im Abstieg: +20 % je getragener Fluchstufe (`addScore`)
+- Abgrundsegen (selten, stapelbar, je Kreis einmal, `mods.abyssAt`): Abgrundmal (+10 % Schaden), Seelenpanzer (−8 % erlittener Schaden), Ewiges Blut (+25 Leben), Gierschlund (+20 % Gold); füllen die seltene Wahl, wenn sonst nichts übrig ist
+- Statistik-Zähler `descents`, `endlessBaal`, `cursesBorne`, `tithes`, `abyssBoons`, Bestwerte `endlessWave`, `endlessCircle`
+- Ruhmeshalle mit zwei Reitern „Blutarena“ / „Abgrund“ (←/→, Tab, LB/RB, Klick; nach einem Abstieg die Abgrund-Tafel): eigene Liste `baalbarian.scores.endless` (`Scores.endless`, `Scores.of(mode)`), Spalten Welle (durchgehend), Pfad des tiefsten Kreises, Kreis (römisch), Flüche · Zehnte; ab Kreis V glimmender Rahmen (Blutviolett, ab VIII Glut)
+- Export-Dateiformat `version: 6` mit `endless`; ältere Dateien gehen nur in die Blutarena
+- Buch der Gefallenen: Block „Abstieg“ (im Reiter NG+, in der Chronik reicht der Platz nicht), Abgrundsegen im Reiter Beute; Gruppen können `show` tragen
 
 **Geändert**
 - Alle Stufenabfragen lesen `runTier()` statt `ngOf(g.ng)`; Optik, Musik und Donner/Herzschlag lesen `look` statt `g.ng`; `ngLevel()` liefert im Abstieg Kreis − 1 ohne Deckel
 - Baals letzte Gestalt: der Schattenbarbar nur in Baals Traum (`N.dream`), Entfesselt über `N.unchain`
 - Punkte und Gold je Kill wachsen mit der durchgehenden Welle; HUD, Banner, Pause, Status und Game Over zeigen Kreis und durchgehende Welle (`tierName()`)
 - Ruinen ab Kreis II ohne Lernhinweise
+- Traumfänger nur, wenn Baals Traum gilt; gesperrte Höllenwaren nennen im Abstieg den Kreis
+- Viele Stufen (tiefe Kreise, Abgrundsegen) stehen in Segenskarte, Status und Laden als Zahl statt als Kästchen (`STACK_BOXES`)
+- Texte von Verfluchtes Gold und Dunkle Omen mit Zahl (verschärft dreifach)
+- Meisterschaft: Hochwassermarken je Lauf (`credits`, die letzten acht) statt nur eines Platzes – behebt doppelt gutgeschriebene EP, wenn ein älterer Lauf am Runenstein fortgesetzt wird
+- Im Abstieg zeigt das HUD den Rekord der Abgrund-Tafel; „Fortschritt zurücksetzen“ löscht auch Abgrund-Tafel, Abstiegs-Runenstein und -Rekord
 
 ---
 
