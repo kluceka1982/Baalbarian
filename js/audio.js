@@ -1290,7 +1290,8 @@ const Sfx = (() => {
     },
     // Champion-Affix kündigt seine Fähigkeit an: anschwellender Ton in der Lage des Affixes, darüber ein heller Glockenschlag
     affixCast(id) {
-      const f = { vampiric: 196, vengeful: 262, swift: 523, ironclad: 131, summoner: 175, blazing: 294, shrouded: 110, commanding: 147, thorned: 440 }[id] || 220;
+      const f = { vampiric: 196, vengeful: 262, swift: 523, ironclad: 131, summoner: 175, blazing: 294, shrouded: 110, commanding: 147, thorned: 440,
+        frostbound: 587, stormcharged: 392, soulbound: 165 }[id] || 220;
       tone({ type: 'sawtooth', f, f2: f * 1.5, dur: 0.32, vol: 0.05, lp: 1600, a: 0.08 });
       tone({ type: 'triangle', f: f * 2, f2: f * 3, dur: 0.28, vol: 0.05, a: 0.06, delay: 0.05 });
       tone({ type: 'triangle', f: f * 4, dur: 0.4, vol: 0.03, a: 0.003, delay: 0.12 });

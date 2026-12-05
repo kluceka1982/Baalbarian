@@ -13,7 +13,7 @@
 
 const GOLD = {
   role: { lunger: 2, guard: 3, ranged: 3, heavy: 6, duelist: SHADOW.gold },   // Grundwert je Kampfrolle (duelist = Schattenbarbar)
-  elite: 4,              // Champions zahlen vierfach
+  elite: 4,              // Kopfgeld-Ziel und Schattenbarbar zahlen vierfach (Champions: NG_PLUS[n].champGold)
   perWave: 0.04,         // +4 % je Welle
   magnet: 120,           // ab dieser Entfernung fliegen Münzen zum Barbaren
   pickup: 28,
@@ -484,9 +484,10 @@ function spillGold(g, x, y, v, max = 8) {
 }
 
 function dropGold(g, e) {
-  // Champions, das Kopfgeld-Ziel und der Schattenbarbar zahlen vierfach, der Blutmond verdoppelt alles,
+  // Champions zahlen je Stufe (NG_PLUS.champGold: Normal vierfach, ab Hart ×2,5, dort gibt es mehr von ihnen),
+  // das Kopfgeld-Ziel und der Schattenbarbar vierfach, der Blutmond verdoppelt alles,
   // New Game+ zahlt mehr (NG_PLUS.gold), Geierkralle und Krähenmünze ebenso, jedes Champion-Affix +50 % (AFFIX.gold)
-  const mult = (e.elite || e.bounty || e.duelist ? GOLD.elite : 1) * eventMod(g, 'gold') * runTier().gold * g.player.mods.goldMul
+  const mult = (e.bounty || e.duelist ? GOLD.elite : e.elite ? runTier().champGold : 1) * eventMod(g, 'gold') * runTier().gold * g.player.mods.goldMul
     * (g.player.buffs.crowcoin ? 1.5 : 1) * (1 + AFFIX.gold * (e.affixes ? e.affixes.length : 0));
   spillGold(g, e.x, e.y - e.h * 0.5, Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (absWave() - 1))));
   // einmalig: Hinweis, wofür das Gold gut ist

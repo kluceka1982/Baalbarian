@@ -305,13 +305,14 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   const hpMul = ev && ev.hpMul ? ev.hpMul : 1;
   const queue = easy.map((type) => ({ type, elite: false, hpMul }))
     .concat(list.map((type) => ({ type, elite: Math.random() < D.elite, hpMul })));
-  // Champion-Affixe (js/affixes.js); Normal: ab Welle 6 ein gezeichneter Champion mitten in der Welle
-  // (vor Welle 21 gibt es dort sonst keine Champions) – ein gewöhnlicher Gegner wird zu ihm
+  // Mindestzahl an Champions (waves.champMin ab Welle champFrom; Normal: einer ab Welle 6, vor Welle 21 gibt es dort
+  // sonst keine): fehlen welche, werden zufällige gewöhnliche Gegner nach den zwei leichten Springern zu Champions
   const W = tierRow(ng).waves;
-  if (W.marked && n >= AFFIX.markedFrom && n <= 20 && queue.length > easy.length && !queue.some((q) => q.elite)) {
-    const lo = Math.max(easy.length, Math.floor(queue.length / 3)), hi = Math.max(lo, Math.floor(queue.length * 2 / 3));
-    const q = queue[lo + ((Math.random() * (hi - lo + 1)) | 0)];
-    q.elite = true; q.marked = true;
+  if (W.champMin && n >= W.champFrom) {
+    const plain = [];
+    for (let i = easy.length; i < queue.length; i++) if (!queue[i].elite) plain.push(queue[i]);
+    let need = W.champMin - (queue.length - easy.length - plain.length);
+    while (need-- > 0 && plain.length) plain.splice((Math.random() * plain.length) | 0, 1)[0].elite = true;
   }
   if (ev && ev.champions) for (const q of queue) q.elite = true;   // Champions-Nacht: alle Gegner sind Champions
   for (const q of queue) if (q.elite) q.affixes = rollAffixes(q.type, ng);

@@ -1191,7 +1191,7 @@ function waveCleared() {
   // Gefahrenzonen verlöschen, Gift, Brand und Netz lassen nach
   for (const h of g.hazards) fxBurst(g, h.x, GROUND_Y - 6, { n: 6, jx: 16, colors: ['#3a3040', '#5a5060'], angle: -Math.PI / 2, spread: 1, speed: [20, 60], life: [0.3, 0.6], grav: -20, ground: false });
   g.hazards = [];
-  p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
+  p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0; p.chill = null;
   g.timeRift = 0;
   // Wellen-Ereignis überstanden: Belohnung je Ereignis (Kopfgeld nur, wenn das Ziel erlegt wurde)
   const tx = clamp(p.x, g.cam.x + 320, g.cam.x + VIEW_W - 320);
@@ -1282,7 +1282,7 @@ function startBoss() {
   g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.props = []; g.timeRift = 0;
   g.diff = waveDifficulty(g.wave, runTier());
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
-  p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
+  p.x = Arena.l + 200; p.vx = 0; p.kbVx = 0; p.facing = 1; p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0; p.chill = null;
   p.buffer = null; p.attack = null; p.dodge = null; p.smash = null;
   g.cam.x = Arena.l;
   for (const c of g.coins) c.pull = true;
@@ -1311,7 +1311,7 @@ function bossCleared() {
   Deeds.on('bossSlain', b, g.runTime - g.bossStart);
   gainXp('bosses', MASTERY.xp.boss + MASTERY.xp.bossPos * bossPos(b.id));
   gatherCoins(g);
-  p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
+  p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0; p.chill = null;
   if (b.id === 'hell' && isEndless()) { circleCleared(b); return; }   // Endloser Abstieg: Baal ist nicht das Ende
   if (b.id === 'hell') { startCredits(g.ng >= NG_MAX ? 'ending' : 'normal'); return; }
   g.boss = null;

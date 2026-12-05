@@ -305,6 +305,7 @@ function hitEnemy(g, e, dmg, kb, dir, kind, staggerT) {
   if (pulse) dmg *= DREAM.pulseMul + gp.mods.pulse;
   dmg *= affixPreHit(g, e, kind);               // Affixe: Unterbrechen, Blutband, Dornenhülle, Gebieter-Ring (js/affixes.js)
   dmg *= ironcladHit(g, e, kind);               // Gepanzert (Affix): Hiebe prallen ab, ein Tritt bricht die Panzerung
+  dmg = soulShare(g, e, dmg);                   // Seelenband (Affix): die Hälfte trifft den Gebundenen
   if (Dev.oneHit) dmg = Math.max(dmg, e.hp);   // Developer-Modus: Ein-Treffer-Tod
   let killed = e.takeHit(dmg, kb, dir, staggerT, kind);
   const tt = trait(e);
@@ -922,6 +923,17 @@ function slowPlayer(g, t, size, life) {
   if (p.buffs.ward) { wardOff(g); return; }
   if (p.slowT <= 0) fxText(g, p.x, p.y - 124, tr('fx.slowed'), '#e8e8f0', size, life);
   p.slowT = Math.max(p.slowT, t * p.mods.dotTaken);
+}
+
+// Kälte am Barbaren (Affix Eisig): t s lang um den Anteil k langsamer; die stärkere gewinnt, die längere Dauer bleibt
+function chillPlayer(g, k, t) {
+  const p = g.player;
+  if (p.dead || Dev.god) return false;
+  if (p.buffs.ward) { wardOff(g); return false; }
+  t *= p.mods.dotTaken;
+  if (!p.chill) fxText(g, p.x, p.y - 124, tr('fx.chilled'), '#a8d8ff', 13, 0.8);
+  p.chill = { k: Math.max(k, p.chill ? p.chill.k : 0), t: Math.max(t, p.chill ? p.chill.t : 0) };
+  return true;
 }
 
 // Bannsiegel: Gift, Brand und Netz prallen ab (Hinweis höchstens alle 1,5 s)

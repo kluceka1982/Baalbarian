@@ -4,6 +4,21 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-mehr-champions`
+
+**Status:** gemergt am 05.12.2026 (v0.9.5)
+**Spielversion:** v0.9.5 („BLOOD NOBILITY UPDATE“, Paket 2 des Blutadel-Konzepts)
+
+**Neu – mehr Champions, neue Affixe**
+- Mindestzahl je Welle `waves.champMin` ab `waves.champFrom` (Normal 1 ab Welle 6 statt `marked`, Hart 2, Albtraum 3 ab Welle 3); Champion-Chance Hart 0,12
+- Stärke je Stufe: `champHp` / `champDmg` (1,6 / 1,25 · 1,8 / 1,3 · 2,0 / 1,35), Affixe Hart 1 + 50 %, Albtraum 2 + 25 %, `affixCd` Albtraum 0,85
+- Abstieg ab Kreis IV: champMin 3 + ⌊k/2⌋ (≤ 6), champHp +0,1 je Kreis (≤ 2,6), drei Affixe, affixCd × 0,95^k (≥ 0,6)
+- Drei neue Affixe: Eisig (Kälte `p.chill`, Eisnova ohne Schaden), Sturmgeladen (Blitzruf, letzter Blitz beim Tod; nicht auf Stufen mit Blitzschlag), Seelenband (halber Schaden auf den nächsten gewöhnlichen Gegner, `soulShare` in `hitEnemy`)
+- Gold: Champions ab Hart ×2,5 (`champGold`), Kopfgeld und Schatten bleiben ×4
+- Version 0.9.5, Chronik, README beide Teile
+
+---
+
 ## `blutadel-champions`
 
 **Status:** gemergt am 05.12.2026 (v0.9.4)

@@ -47,6 +47,12 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
+        ['0.9.5', 'Mehr Champions', [
+          'Ab Hart führt jede Welle mindestens zwei Champions heran, im Albtraum drei – und im Abstieg werden es mit der Tiefe mehr.',
+          'Champions werden mit jeder Stufe zäher und schlagen härter zu; ab Hart tragen sie öfter eine Gabe mehr.',
+          'Drei neue Gaben: Eisig lähmt deine Schritte mit Kälte, Sturmgeladen ruft Blitze auf deine Stelle, Seelenband teilt den Schmerz mit einem Gefährten – töte den Gebundenen zuerst.',
+          'Ab Hart zahlen Champions weniger Gold, dafür gibt es mehr von ihnen.',
+        ]],
         ['0.9.4', 'Champions erwachen', [
           'Champions setzen ihre Affixe ein: Jede der neun Gaben hat jetzt eine eigene Fähigkeit – vom Blutsog bis zum Schattenschritt.',
           'Jede Fähigkeit kündigt sich an: Siegel und Glyphe leuchten über dem Champion, dazu erklingt ein eigener Ton.',
@@ -1191,6 +1197,8 @@ const I18N = {
     'fx.glances': 'PRALLT AB',
     'fx.affixBroken': 'UNTERBROCHEN!',
     'fx.drainSnap': 'DAS BAND REISST',
+    'fx.chilled': 'DURCHGEFROREN',
+    'fx.soulSevered': 'DAS SEELENBAND ZERFÄLLT',
     'fx.diveCaught': 'AUS DEM SPRUNG GEWORFEN',
     'fx.leaderless': 'FÜHRUNGSLOS',
     'fx.shellBroken': 'HÜLLE GEBROCHEN',
@@ -1202,6 +1210,7 @@ const I18N = {
     'hud.state.fire': 'BRAND',
     'hud.state.bleed': 'BLUTUNG',
     'hud.state.web': 'NETZ',
+    'hud.state.chill': 'KÄLTE',
     'hud.state.frost': 'FROST',
     'hud.state.frostN': 'FROST ×{n}',
     'hud.state.frozen': 'EINGEFROREN',
@@ -1231,6 +1240,9 @@ const I18N = {
     'affix.shrouded': 'SCHATTENHAFT',
     'affix.commanding': 'GEBIETER',
     'affix.thorned': 'STACHELHAUT',
+    'affix.frostbound': 'EISIG',
+    'affix.stormcharged': 'STURMGELADEN',
+    'affix.soulbound': 'SEELENBAND',
     'affix.vampiric.act': 'BLUTSOG',
     'affix.vengeful.act': 'RACHEGLUT',
     'affix.swift.act': 'HECHTSPRUNG',
@@ -1240,6 +1252,8 @@ const I18N = {
     'affix.shrouded.act': 'SCHATTENSCHRITT',
     'affix.commanding.act': 'SCHLACHTRUF',
     'affix.thorned.act': 'DORNENHÜLLE',
+    'affix.frostbound.act': 'EISNOVA',
+    'affix.stormcharged.act': 'BLITZRUF',
     'hud.shadow': 'SCHATTEN',
     'hud.bounty': 'KOPFGELD',
     'hud.wraith': 'GOLDGEIST',
@@ -3249,6 +3263,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
+        ['0.9.5', 'More Champions', [
+          'From Hard on, every wave brings at least two champions, three in Nightmare – and in the Descent their number grows with the depth.',
+          'Champions grow tougher and hit harder with every tier; from Hard on they bear an extra gift more often.',
+          'Three new gifts: Frostbound chills your every step, Stormcharged calls lightning down where you stand, Soulbound shares its pain with a companion – slay the bound one first.',
+          'From Hard on, champions pay less gold – but there are more of them.',
+        ]],
         ['0.9.4', 'Champions Awaken', [
           'Champions wield their affixes: each of the nine gifts now grants an ability of its own – from the blood siphon to the shadowstep.',
           'Every ability is called forth first: sigil and glyph flare above the champion, and a tone of its own rings out.',
@@ -4378,6 +4398,8 @@ const I18N = {
     'fx.glances': 'GLANCES OFF',
     'fx.affixBroken': 'INTERRUPTED!',
     'fx.drainSnap': 'THE BOND TEARS',
+    'fx.chilled': 'CHILLED',
+    'fx.soulSevered': 'THE SOUL BOND FRAYS',
     'fx.diveCaught': 'POUNCE THWARTED',
     'fx.leaderless': 'LEADERLESS',
     'fx.shellBroken': 'MANTLE SHATTERED',
@@ -4388,6 +4410,7 @@ const I18N = {
     'hud.state.fire': 'BURNING',
     'hud.state.bleed': 'BLEEDING',
     'hud.state.web': 'WEBBED',
+    'hud.state.chill': 'CHILLED',
     'hud.state.frost': 'FROST',
     'hud.state.frostN': 'FROST ×{n}',
     'hud.state.frozen': 'FROZEN',
@@ -4416,6 +4439,9 @@ const I18N = {
     'affix.shrouded': 'SHROUDED',
     'affix.commanding': 'COMMANDING',
     'affix.thorned': 'THORNED',
+    'affix.frostbound': 'FROSTBOUND',
+    'affix.stormcharged': 'STORMCHARGED',
+    'affix.soulbound': 'SOULBOUND',
     'affix.vampiric.act': 'BLOOD SIPHON',
     'affix.vengeful.act': 'VENGEFIRE',
     'affix.swift.act': 'POUNCE',
@@ -4425,6 +4451,8 @@ const I18N = {
     'affix.shrouded.act': 'SHADOWSTEP',
     'affix.commanding.act': 'RALLYING CRY',
     'affix.thorned.act': 'THORN MANTLE',
+    'affix.frostbound.act': 'ICE NOVA',
+    'affix.stormcharged.act': 'CALL THE STORM',
     'hud.shadow': 'SHADOW',
     'hud.bounty': 'BOUNTY',
     'hud.wraith': 'GOLD WRAITH',
