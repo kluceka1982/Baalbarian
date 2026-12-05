@@ -33,6 +33,8 @@ const STATS_COUNTERS = [
   'lies', 'portalDice', 'rallies',
   // Ruhmestaten, seit v0.8.14: Geschosse zum Absender zurückgetreten
   'kicksBack',
+  // Endloser Abstieg, seit v0.9.0: Abstiege, Baals Stürze im Abstieg, angenommene Flüche, gezahlte Zehnte, Abgrundsegen
+  'descents', 'endlessBaal', 'cursesBorne', 'tithes', 'abyssBoons',
 ];
 // Seiten im Bestiarium und bei den Bossen: die alten Reiche, dann die Zerbrochenen Reiche paarweise nach Update
 // ('dream' = Baals Traum mit dem Schattenbarbaren, nur im Bestiarium)
@@ -64,7 +66,8 @@ const STATS_HERO_ARTS = [
   ] },
 ];
 // Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner
-const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills'];
+const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills',
+  'endlessWave', 'endlessCircle'];   // Endloser Abstieg: tiefste (durchgehende) Welle, tiefster Kreis
 const STATS_BOSS = ['fights', 'kills', 'deaths', 'best'];
 const STATS_FOE = ['kills', 'champs', 'slew'];   // slew = hat den Barbaren getötet
 const STATS_HERO = ['runs', 'wins', 'kills', 'best', 'time'];

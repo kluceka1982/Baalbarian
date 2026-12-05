@@ -27,8 +27,8 @@ function waveDifficulty(n, ng = 0) {
     attackers: 2 + N.tokens,                          // Angriffs-Token
     spawn: (n <= 20 ? 1.4 - 0.03 * a : Math.max(0.45, 0.83 - 0.04 * b)) * N.spawn,
     // Flüche (Albtraumsegen): Champions-Horde, Rote Klingen
-    elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21) * N.steep) + N.elite + (cursed('horde') ? CURSE.horde : 0)),   // Elite-Chance je Gegner
-    unblock: (n < 9 ? 0 : n <= 10 ? 0.3 : n <= 15 ? 0.35 : n <= 20 ? 0.4 : 0.5) * N.unblock + (cursed('crimson') ? CURSE.crimson : 0),   // rote Hiebe der Schwergewichte
+    elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21) * N.steep) + N.elite + curseV('horde')),   // Elite-Chance je Gegner
+    unblock: (n < 9 ? 0 : n <= 10 ? 0.3 : n <= 15 ? 0.35 : n <= 20 ? 0.4 : 0.5) * N.unblock + curseV('crimson'),   // rote Hiebe der Schwergewichte
   };
 }
 
@@ -166,7 +166,7 @@ function drawEvent(g, rosterOnly, n) {
  * (spätestens Abschnittswelle 4). Ab Welle 21: eventHell je Welle. Fluch Dunkle Omen: doppelt so oft (höchstens 90 %).
  */
 function pickEvent(n, g) {
-  const W = runTier().waves, omens = cursed('omens') ? CURSE.omens : 1;
+  const W = runTier().waves, omens = curseV('omens');
   // Endloser Abstieg ab Kreis II (ruinEvents): auch die Ruinen kennen Ereignisse, ab ihrer zweiten Welle
   if ((n <= 5 && !(W.ruinEvents && n >= 2)) || n % 5 === 0 || g.eventWave === n - 1) return null;
   let chance;

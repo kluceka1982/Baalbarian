@@ -150,6 +150,7 @@ const Render = (() => {
   }
   const measure = (c, str, scale = 1) => PixelFont.measure(c, str, scale);
   const fmt = fmtInt;
+  const STACK_BOXES = 10;   // mehr Stufen (tiefe Kreise, Abgrundsegen) stehen als Zahl statt als Kästchen
   const flick = (t, i) => 0.85 + 0.1 * Math.sin(t * 17 + i * 2.1) + 0.06 * Math.sin(t * 29 + i * 5.3);
 
   function makeLayer(w, h, fn, hard = true) {
@@ -4759,12 +4760,17 @@ const Render = (() => {
           text(c, sum, right, y, { scale: 1, align: 'right', baseline: 'middle', color: on ? '#ffd34a' : '#c8a070' });
         }
       };
-      if (e.kind === 'curse') text(c, tr('status.curse'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
+      if (e.kind === 'curse') text(c, tr(e.n > 1 ? 'status.curseWorse' : 'status.curse'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
       else if (e.kind === 'buff') text(c, tr('shop.active'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffb35a' });
       else if (e.kind === 'supply') text(c, fmtInt(e.n) + ' / ' + fmtInt(e.max), rx, y, { scale: 2, align: 'right', baseline: 'middle', color: '#e8e0c8' });
-      else if (e.rare) {
+      else if (e.rare && !BOONS[e.id].abyss) {
         text(c, tr('boon.rare'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
         sumAt(rx - measure(c, tr('boon.rare'), 1) - 14);
+      } else if (!Number.isFinite(e.max) || e.max > STACK_BOXES) {
+        // Abgrundsegen (ohne Obergrenze) und tiefe Kreise: Stufe als Zahl statt Kästchen
+        const lvTxt = Number.isFinite(e.max) ? fmtInt(e.n) + ' / ' + fmtInt(e.max) : '×' + fmtInt(e.n);
+        text(c, lvTxt, rx, y, { scale: 2, align: 'right', baseline: 'middle', color: e.rare ? '#ffd34a' : '#e8e0c8' });
+        if (e.kind === 'boon') sumAt(rx - measure(c, lvTxt, 2) - 14);
       } else {
         // Stufen: rechtsbündig, bei vielen Stufen enger
         const pitch = e.max > 5 ? 12 : 16, pw0 = pitch - 4;
@@ -4793,7 +4799,7 @@ const Render = (() => {
     fill(c, lx, dyy, lw, 2, '#4a3a50');
     if (e.kind === 'boon') { drawStatusBoon(c, p, e, lx, dyy, lw); return; }
     if (e.kind === 'mx') { drawStatusMx(c, p, e, lx, dyy, lw); return; }
-    const desc = e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc())
+    const desc = e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc(e.n))
       : tr('shop.' + e.id + '.desc', SHOP_ITEMS[e.id].desc(p, true));
     const ty2 = wrap(c, desc, lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     const info = e.kind === 'curse' ? tr('status.curseInfo')
@@ -4860,7 +4866,8 @@ const Render = (() => {
     const desc = tr('boon.' + e.id + '.desc', B.desc());
     y = wrap(c, e.rare ? desc : tr('status.boonPerRank', { desc }), cx, y, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     let info;
-    if (e.rare) info = B.needs ? tr('boon.bondOf', { a: tr('boon.' + B.needs[0] + '.name'), b: tr('boon.' + B.needs[1] + '.name') }) : tr('status.rareBoon');
+    if (B.abyss) info = tr('status.abyssBoon', { n: fmtInt(e.n) });
+    else if (e.rare) info = B.needs ? tr('boon.bondOf', { a: tr('boon.' + B.needs[0] + '.name'), b: tr('boon.' + B.needs[1] + '.name') }) : tr('status.rareBoon');
     else if (e.n >= e.max) info = tr('status.boonMaxed', { n: fmtInt(e.n), max: fmtInt(e.max) });
     else {
       const next = Boons.sumText(e.id, e.n + 1);
@@ -4939,7 +4946,65 @@ const Render = (() => {
   }
 
   // Blutsegen: bis zu drei Karten nebeneinander, Auswahl angehoben
+  /* Fluchwahl am Kreistor (Endloser Abstieg): drei Flüche im Kartenbild der verdorbenen Segen, rechts schmaler
+     Baals Zehnt (Lebensmaximum −15 %, versiegelt an der Untergrenze); Knochenwürfel ziehen neu */
+  function drawCursePick(c, g, t) {
+    overlay(c, 'rgba(6,0,10,0.66)');
+    const p = g.player, choices = g.boonChoices, n = choices.length;
+    text(c, tr('cursePick.title'), VIEW_W / 2, 140, { scale: 4, color: '#e8c8ff', glow: '#3a0a5a' });
+    divider(c, VIEW_W / 2, 154, 180);
+    text(c, tr('cursePick.sub', { n: roman(g.circle + 1), pts: fmtInt(Math.round(ENDLESS.cursePts * 100)) }), VIEW_W / 2, 180, { scale: 1, color: '#c8a0e0' });
+    const cw = 206, tw = 176, ch = 236, gap = 16;
+    const widths = choices.map((id, i) => (i === choices.tithe ? tw : cw));
+    const total = widths.reduce((a, b) => a + b, 0) + gap * (n - 1);
+    let x = (VIEW_W - total) / 2;
+    const y0 = 206;
+    choices.forEach((id, i) => {
+      const w = widths[i], sel = i === g.boonSel, y = y0 - (sel ? 8 : 0), tithe = i === choices.tithe;
+      const dim = tithe && choices.sealed;
+      if (sel) outline(c, x - 6, y - 6, w + 12, ch + 12, dim ? '#5a4a60' : Math.floor(t * 4) % 2 ? (tithe ? '#ff8a6a' : '#c88aff') : (tithe ? '#b03a2a' : '#8a4ac8'), 4);
+      snesWindow(c, x, y, w, ch);
+      c.save(); c.globalAlpha = stepA(0.6); fill(c, x + 4, y + 4, w - 8, ch - 8, tithe ? '#24060a' : '#1a0624'); c.restore();
+      outline(c, x + 10, y + 10, w - 20, ch - 20, tithe ? '#7a1a20' : Math.floor(t * 3) % 2 ? '#7a3ab0' : '#5a2088', 2);
+      Hits.add('boon', i, x, y0 - 8, w, ch + 8);
+      drawKey(c, String(i + 1), x + 18, y + 30);
+      if (tithe) {
+        text(c, tr('tithe.tag'), x + w - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ff8a6a' });
+        const name = tr('tithe.name');
+        text(c, name, x + w / 2, y + 70, { scale: measure(c, name, 2) <= w - 30 ? 2 : 1, color: dim ? '#8a7f90' : '#ffc0a8', glow: '#3a0a0a' });
+        fill(c, x + w / 2 - 50, y + 82, 100, 2, '#7a1a20');
+        const loss = Boons.titheLoss(p);
+        wrap(c, tr('tithe.desc', { n: fmtInt(Math.round((1 - ENDLESS.tithe) * 100)), hp: fmtInt(loss) }), x + w / 2, y + 104, w - 36, 14, { scale: 1, color: dim ? '#7a7080' : '#d8b8b0' });
+        text(c, tr(dim ? 'tithe.sealed' : 'tithe.count', { n: fmtInt((p.mods.tithes | 0)) }), x + w / 2, y + ch - 30, { scale: 1, color: dim ? '#a05a5a' : '#9a8fa0' });
+        if (dim) icon(c, 'lock', x + w / 2, y + ch - 56, 2);
+      } else {
+        const lv = Boons.curseLvOf(p, id) + 1;
+        text(c, tr(lv > 1 ? 'cursePick.worse' : 'boon.tainted'), x + w - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
+        const name = tr('curse.' + id + '.name');
+        text(c, name, x + w / 2, y + 70, { scale: measure(c, name, 2) <= w - 30 ? 2 : 1, color: '#e8c8ff', glow: '#3a0a5a' });
+        fill(c, x + w / 2 - 50, y + 82, 100, 2, '#7a3ab0');
+        wrap(c, tr('curse.' + id + '.desc', CURSES[id].desc(lv)), x + w / 2, y + 104, w - 36, 14, { scale: 1, color: '#b8a0d0' });
+        text(c, tr('cursePick.pts', { n: fmtInt(Math.round(ENDLESS.cursePts * 100)) }), x + w / 2, y + ch - 30, { scale: 1, color: '#ffd34a' });
+      }
+      x += w + gap;
+    });
+    if (g.boonRollT > 0 && Math.floor(t * 20) % 2 === 0) {
+      c.save(); c.globalAlpha = stepA(g.boonRollT / 0.35 * 0.5);
+      fill(c, (VIEW_W - total) / 2 - 8, y0 - 16, total + 16, ch + 24, '#f0dcff');
+      c.restore();
+    }
+    text(c, hint('cursePick.help'), VIEW_W / 2, y0 + ch + 36, { scale: 1, color: '#c8b8a0' });
+    const free = ancestorFree();
+    if (free || p.dice > 0) {
+      const rl = free ? tr('boon.rerollFree') : tr('boon.reroll', { n: fmtInt(p.dice) });
+      const lw = measure(c, rl, 1);
+      icon(c, free ? 'ancestor' : 'dice', VIEW_W / 2 - lw / 2 - 14, y0 + ch + 57, 2);
+      text(c, rl, VIEW_W / 2 + 4, y0 + ch + 58, { scale: 1, color: free ? '#ffd9a0' : '#e8e0c8', baseline: 'middle' });
+    }
+  }
+
   function drawBoon(c, g, t) {
+    if (g.boonChoices && g.boonChoices.curse) { drawCursePick(c, g, t); return; }
     overlay(c, 'rgba(0,0,0,0.6)');
     const p = g.player, choices = g.boonChoices || [], rare = g.boonRare;
     text(c, tr('boon.title'), VIEW_W / 2, 148, { scale: 4, color: LOGO, glow: '#6a0a0a' });
@@ -4964,7 +5029,7 @@ const Render = (() => {
       Hits.add('boon', i, x, y0 - 8, cw, ch + 8);
       // Barbaren-Segen: Rahmen in der Farbe des Barbaren, statt „SELTEN“ sein Name und sein Waffensymbol
       const kin = B.hero ? HEROES[B.hero] : null, kinCol = kin ? `rgb(${kin.trail.rgb})` : null;
-      if (B.rare) outline(c, x + 10, y + 10, cw - 20, ch - 20, kinCol || (B.needs ? '#c0504a' : '#b08a40'), 2);
+      if (B.rare) outline(c, x + 10, y + 10, cw - 20, ch - 20, kinCol || (B.abyss ? '#8a4ac8' : B.needs ? '#c0504a' : '#b08a40'), 2);
       drawKey(c, String(i + 1), x + 18, y + 30);
       if (kin) {
         const tag = tr('hero.' + B.hero + '.name');
@@ -4974,7 +5039,8 @@ const Render = (() => {
         // Bund-Segen: statt „SELTEN“ steht „BUND“, unten die beiden Segen, aus denen er hervorgeht
         text(c, tr('boon.bond'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ff8a7a' });
         wrap(c, tr('boon.bondOf', { a: tr('boon.' + B.needs[0] + '.name'), b: tr('boon.' + B.needs[1] + '.name') }), x + cw / 2, y + ch - 40, cw - 44, 14, { scale: 1, color: '#c89088' });
-      } else if (B.rare) text(c, tr('boon.rare'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
+      } else if (B.abyss) text(c, tr('boon.abyss'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
+      else if (B.rare) text(c, tr('boon.rare'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
       if (bad) text(c, tr('boon.tainted'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
 
       const name = tr('boon.' + id + '.name');
@@ -4992,7 +5058,16 @@ const Render = (() => {
       }
 
       // Stufe: Kästchen je Stapel, das neue blinkt (verdorben: die beiden neuen); darunter Stufe und Gesamtwirkung danach
-      if (!B.fallback && Boons.max(id) > 1) {
+      if (!B.fallback && Boons.max(id) > 1 && (B.abyss || Boons.max(id) > STACK_BOXES)) {
+        // Abgrundsegen und tiefe Kreise: Stufe und Gesamtwirkung danach als Text, ohne Kästchen
+        const have = Boons.stack(p, id), add = bad ? 2 : 1;
+        const sum = bad ? null : Boons.sumText(id, have + add);
+        const stackTxt = B.abyss ? tr('boon.stackOpen', { n: fmtInt(have + add) }) : tr('boon.stack', { n: fmtInt(have + add), max: fmtInt(Boons.max(id)) });
+        const total = sum ? wrapLines(c, tr('boon.total', { sum }), cw - 28, 1) : [];
+        const lift = Math.max(0, total.length - 1) * 14;
+        text(c, stackTxt, x + cw / 2, y + ch - 40 - lift, { scale: 1, color: B.abyss ? '#c88aff' : '#9a8fa0' });
+        total.forEach((line, k) => text(c, line, x + cw / 2, y + ch - 22 - lift + k * 14, { scale: 1, color: '#ffd34a' }));
+      } else if (!B.fallback && Boons.max(id) > 1) {
         const have = Boons.stack(p, id), pw = 14, pg = 4, bm = Boons.max(id), add = bad ? 2 : 1;
         // Gesamtwirkung danach: zu lang für eine Zeile → zwei Zeilen, Kästchen und Stufe rücken nach oben
         const sum = bad ? null : Boons.sumText(id, have + 1);
@@ -5463,7 +5538,9 @@ const Render = (() => {
 
       // Stufen bei Ausrüstung: rechtsbündig vor dem Preis, bei vielen Stufen enger
       const mx = Shop.max(id);
-      if (Number.isFinite(mx) && !locked) {
+      if (Number.isFinite(mx) && !locked && mx > STACK_BOXES) {
+        text(c, fmtInt(lv) + ' / ' + fmtInt(mx), lx + lw - 108, y, { scale: 1, align: 'right', baseline: 'middle', color: it.ng ? '#c88aff' : '#e8c0a0' });
+      } else if (Number.isFinite(mx) && !locked) {
         const pitch = mx > 5 ? 12 : 16, pw0 = pitch - 4;
         for (let k = 0; k < mx; k++) {
           const bx = lx + lw - 104 - (mx - k) * pitch;
@@ -5472,7 +5549,7 @@ const Render = (() => {
         }
       }
       const rx = lx + lw - 14;
-      const tag = locked ? tr('shop.lockedNg', { n: fmtInt(it.ng) }) : soldOut ? tr('shop.soldOut') : active ? tr('shop.active')
+      const tag = locked ? (isEndless() ? tr('shop.lockedCircle', { n: roman(it.ng + 1) }) : tr('shop.lockedNg', { n: fmtInt(it.ng) })) : soldOut ? tr('shop.soldOut') : active ? tr('shop.active')
         : taken ? tr('shop.taken') : full ? tr('shop.full') : null;
       if (tag) {
         text(c, tag, rx, y, { scale: 1, align: 'right', baseline: 'middle', color: active ? '#ffb35a' : locked ? '#8a5aa8' : '#8a7f90' });

@@ -473,7 +473,7 @@ function killEnemy(g, e, how) {
   // Blutrausch (Bund-Segen): ab dieser Combo heilt jede Tötung doppelt und gibt Wut
   const rush = boonN(p, 'b_rush') > 0 && comboMult(g) >= BOND.rush.mult;
   if (rush) p.gainEnergy(BOND.rush.energy);
-  const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0)) * (cursed('toll') ? CURSE.toll : 1) * (rush ? 2 : 1);   // Fluch Blutzoll
+  const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0)) * curseV('toll') * (rush ? 2 : 1);   // Fluch Blutzoll
   if (killHeal > 0) healPlayer(g, killHeal, 15, 0.9);
   // Blutwitterung (Barbaren-Segen, Rhazka): die Blutung des Gefallenen springt auf die Umstehenden über
   if ((e.bleed || e.bled) && boonN(p, 'r_scent')) {

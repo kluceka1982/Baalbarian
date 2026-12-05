@@ -131,7 +131,7 @@ class Boss {
     // Faktoren der Schwierigkeitsstufe; Leben und Schaden der Bosse eigens (bossHp/bossDmg), damit
     // die Erleichterungen der Stufe Normal nur die Wellen betreffen
     const N = runTier();
-    this.N = { ...N, hp: N.bossHp * (cursed('lords') ? CURSE.lords : 1), dmg: N.bossDmg };   // Fluch Zorn der Fürsten
+    this.N = { ...N, hp: N.bossHp * curseV('lords'), dmg: N.bossDmg };   // Fluch Zorn der Fürsten
     // Tiefenfaktor: ein Boss fern seines gewohnten Platzes wird zäher bzw. schwächer
     this.depth = bossDepth(id, this.D);
     this.N.hp *= this.depth; this.N.dmg *= this.depth; this.N.tempo /= this.depth ** BOSS_DEPTH.tempoExp;

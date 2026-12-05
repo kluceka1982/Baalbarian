@@ -265,11 +265,14 @@ const SHOP_ITEMS = {
     why: (p) => (Boons.cursesOf(p).length ? null : 'shop.noCurse'),
     apply(g, p) {
       const id = pick(Boons.cursesOf(p));
-      delete p.mods.curses[id];
+      if (p.mods.curses[id] > 1) p.mods.curses[id]--;   // verschärfter Fluch: zurück auf Stufe 1
+      else delete p.mods.curses[id];
+      if (typeof Deeds !== 'undefined') Deeds.on('curseBroken');
       g.toast = { text: tr('toast.curseBroken', { name: tr('curse.' + id + '.name') }), t: 2.6 };
     } },
   dreamcatcher: { icon: 'dreamcatcher', ng: 2, max: 2, fixedMax: true, price: (lv) => tier([450, 650], lv),   // hitEnemy, bossStrike (Pulshieb)
     desc: () => ({ n: fmtInt(25) }),
+    avail: () => !!runTier().dream,   // wirkt nur auf den Pulshieb (Baals Traum; im Abstieg nur in Traum-Kreisen)
     apply(g, p) { p.mods.pulse += 0.25; } },
 };
 const SHOP_IDS = Object.keys(SHOP_ITEMS);
@@ -299,7 +302,7 @@ const Shop = {
   price(p, id) {
     const it = SHOP_ITEMS[id], v = it.price(this.level(p, id));
     if (it.loan) return v;
-    const k = (cursed('greed') ? CURSE.greed : 1) * (1 - ((g.mxPerks && g.mxPerks.haggle) || 0))
+    const k = curseV('greed') * (1 - ((g.mxPerks && g.mxPerks.haggle) || 0))
       * (1 - SHOP_HAGGLE * this.level(p, 'haggler')) * (it.ng === 1 && ngLevel() >= 2 ? HELL_NG2 : 1);
     return k !== 1 ? Math.round(v * k / 5) * 5 : v;
   },
@@ -462,7 +465,7 @@ function spillGold(g, x, y, v, max = 8) {
     g.coins.push({
       x: x + rand(-8, 8) * (big ? 6 : 1), y,
       vx: rand(-150, 150) * (big ? 1.8 : 1), vy: rand(-420, -240) * (big ? 1.3 : 1),
-      v: c, big: c >= GOLD.big, t: 0, life: (hasEvent(g, 'goldrush') ? GOLD_RUSH.life : GOLD.life) / (cursed('gold') ? CURSE.gold : 1),   // Goldrausch, Fluch Verfluchtes Gold
+      v: c, big: c >= GOLD.big, t: 0, life: (hasEvent(g, 'goldrush') ? GOLD_RUSH.life : GOLD.life) / curseV('gold'),   // Goldrausch, Fluch Verfluchtes Gold
       ground: false, pull: false, spin: rand(0, 6),
     });
   }

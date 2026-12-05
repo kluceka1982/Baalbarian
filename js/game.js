@@ -121,7 +121,7 @@ const g = {
   // mehr Druck, wer dominiert – und im Albtraum im Herzschlag (Herzschlag der Horde, nicht im Bosskampf).
   // Vergebene Token bleiben – es werden nur keine neuen ausgegeben.
   attackers() {
-    const p = this.player, base = this.diff.attackers + (cursed('restless') ? CURSE.restless : 0), A = tierAI();   // Fluch Unruhe
+    const p = this.player, base = this.diff.attackers + curseV('restless'), A = tierAI();   // Fluch Unruhe
     if (p.hp < p.maxHp * A.lowHp || this.reliefT > 0) return Math.max(1, base - 1);
     if (this.comboHits >= A.dominate && p.calmT >= DIRECTOR.calm && p.hp > p.maxHp * 0.5) return base + 1;
     if (A.beat > 0 && !this.boss) {
@@ -587,8 +587,10 @@ function tierName() {
 }
 
 // Punkte samt New-Game+-Faktor; gibt die gutgeschriebenen Punkte zurück
+// Endloser Abstieg: jede getragene Fluchstufe hebt den Punktefaktor um ENDLESS.cursePts
 function addScore(g, n) {
-  const pts = Math.round(n * runTier().score);
+  const curses = isEndless() ? 1 + ENDLESS.cursePts * Boons.curseLevels(g.player) : 1;
+  const pts = Math.round(n * runTier().score * curses);
   g.score += pts;
   return pts;
 }
@@ -728,6 +730,7 @@ function resetRun(tier = 0) {
     return;
   }
   applyMasteryStart();
+  g.player.mods.hpStart = g.player.maxHp;   // Untergrenze von Baals Zehnt (Endloser Abstieg)
   realmXp('ruins');
   if (START_CREDITS) { startCredits(START_CREDITS === 2 ? 'ending' : 'normal'); return; }
   if (START_BOSS) {
@@ -1099,7 +1102,7 @@ function waveCleared() {
   Deeds.on('waveCleared', flawless);   // vor dem Räumen von g.event
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
-  healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * (cursed('drought') ? CURSE.drought : 1), 16, 1.2);
+  healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * curseV('drought'), 16, 1.2);
   g.banners.push({
     title: tr('wave.cleared', { n: fmtInt(absWave()) }),
     sub: flawless ? tr('wave.flawless') : tr('wave.rest'),
@@ -1144,12 +1147,14 @@ function openBoon() {
 }
 
 function chooseBoon(i) {
+  if (g.boonChoices.curse) { chooseCurse(i); return; }   // Fluchwahl am Kreistor (Endloser Abstieg)
   const id = g.boonChoices[i];
   const tn = g.boonChoices.taint, curse = tn && tn.i === i ? tn.curse : null;
   Boons.apply(g, id);
   // verdorbene Karte (Albtraumsegen): doppelte Wirkung, dafür ein Fluch bis zum Ende des Laufs
   if (curse) { Boons.apply(g, id); Boons.curse(g, curse); Sfx.curse(); Stats.add('tainted'); Deeds.on('tainted'); }
   Stats.add('boons');
+  if (BOONS[id].abyss) Stats.add('abyssBoons');
   Sfx.boon();
   const p = g.player;
   g.boonChoices = null;
@@ -1188,7 +1193,7 @@ function chooseBoon(i) {
   g.boonExtra = false;
   setState('PLAYING');
   // Abschnittsende: nach der 5. Welle der Boss, nach dem Boss Händler und Tor, sonst die nächste Welle
-  if (g.stage === 'after' && g.circlePending) descend();            // Endloser Abstieg: nach Baal in den nächsten Kreis
+  if (g.stage === 'after' && g.circlePending) openCursePick();      // Endloser Abstieg: nach Baal Fluchwahl, dann der nächste Kreis
   else if (g.stage === 'after') { summonMerchant(); setRunestone(); }   // Runenstein: Checkpoint nach jedem Boss
   else if (g.wave % 5 === 0) startBoss();
   else startWave(g.wave + 1, 2.2);
@@ -1267,6 +1272,38 @@ function circleCleared(b) {
   g.boonT = 4.6;
 }
 
+// Fluchwahl für den nächsten Kreis: drei Flüche oder Baals Zehnt (Boons.curseRoll); ohne Wahl gleich hinab
+function openCursePick() {
+  const list = Boons.curseRoll(g.player);
+  if (!list) { descend(); return; }
+  g.boonChoices = list;
+  g.boonSel = 0;
+  g.boonRare = false;
+  openBoon();
+}
+
+function chooseCurse(i) {
+  const list = g.boonChoices, p = g.player, tx = clamp(p.x, g.cam.x + 270, g.cam.x + VIEW_W - 270);
+  if (i === list.tithe) {
+    if (list.sealed) { Sfx.denied(); g.toast = { text: tr('tithe.sealed'), t: 2.2 }; return; }
+    Boons.tithe(g);
+    Stats.add('tithes');
+    Deeds.on('tithe');
+    Sfx.curse();
+    fxText(g, tx, p.y - 150, tr('tithe.paid', { n: fmtInt(p.maxHp) }), '#ff7a6a', 16, 2.6);
+  } else {
+    const id = list[i], lv = Boons.curseLvOf(p, id) + 1;
+    Boons.curse(g, id);
+    Stats.add('cursesBorne');
+    Deeds.on('curse');
+    Sfx.curse();
+    fxText(g, tx, p.y - 150, tr(lv > 1 ? 'curse.takenWorse' : 'curse.taken', { name: tr('curse.' + id + '.name') }), '#c88aff', 15, 2.6);
+  }
+  g.boonChoices = null;
+  setState('PLAYING');
+  descend();
+}
+
 // nächster Kreis: neue Reichsfolge, Ereignisse und Schatten von vorn; „Neues zuerst“ (g.visited) gilt weiter
 function descend() {
   g.circlePending = false;
@@ -1305,7 +1342,7 @@ function updateBoon() {
     if (!free) g.player.dice--;
     Stats.add('dice');
     const rolls = (g.boonChoices.rolls || 0) + 1;   // Würfe in dieser Wahl (Ruhmestat „Würfel des Zweifels“)
-    g.boonChoices = Boons.roll(g.player, g.boonRare);
+    g.boonChoices = g.boonChoices.curse ? Boons.curseRoll(g.player) : Boons.roll(g.player, g.boonRare);
     g.boonChoices.rerolled = true;
     g.boonChoices.rolls = rolls;
     Deeds.on('reroll', rolls);
