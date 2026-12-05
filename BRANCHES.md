@@ -7,7 +7,16 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 ## `stimmen-der-nacht`
 
 **Status:** in Arbeit (noch nicht gemergt)
-**Spielversion:** v0.9.1 „Stimmen der Nacht“ (Paket (a) war reiner Text-Feinschliff ohne Erhöhung; Konzept `docs/stimmen-der-nacht.md`)
+**Spielversion:** v0.9.2 „Sagen der gefallenen Reiche“ (v0.9.1 „Stimmen der Nacht“; Paket (a) war reiner Text-Feinschliff ohne Erhöhung; Konzept `docs/stimmen-der-nacht.md`)
+
+**Neu (Paket c, v0.9.2)**
+- Neunter Reiter „SAGEN“ im Buch der Gefallenen (`STATS_TABS`, `table: 'lore'`), 15 Seiten: je Reich eine, dann „Die Vier“ und „Der Abgrund“ (`lorePages()`); Blättern wie im Bestiarium
+- Freischaltung ohne neuen Speicher über `Lore` in `js/stats.js` (liest `Stats.data`): Reich ab Betreten (Ruinen immer), Gegner wie im Bestiarium, Name des Herrn ab der ersten Begegnung, seine Sage ab dem ersten Sieg, Barbar ab dem ersten Lauf, Abgrund ab dem ersten Abstieg und Kreis II, IV, VIII (`LORE_ABYSS`)
+- `drawStatsLore` in `js/render.js`: Reichsseite zweispaltig (links Sage und Herr, rechts „Seine Horde“), Barbaren im 2×2-Raster, Abgrund in vier Absätzen; Verdecktes als `???` bzw. `lore.veiled` / `lore.lordVeiled`
+- Texte: 86 Einträge je Sprache (`lore.realm.*` 13, `lore.foe.*` 52, `lore.boss.*` 13, `lore.hero.*` 4, `lore.abyss.1–4`), dazu Überschriften `lore.lord`, `lore.horde`, `lore.heroes`, `lore.abyss` und `stats.tab.lore`
+- Kanon festgelegt: roter Mond = Baals offenes Auge; unter dem Thron liegen ältere Höllen; jeder Barbar stammt aus einem gefallenen Reich (Ruinen, Feld, Moor, Stollen)
+- Abweichung vom Konzept: Die Seite „Der Abgrund“ ist immer da (15 feste Seiten) und bleibt bis zum ersten Abstieg verhüllt, statt erst dann zu erscheinen
+- Chronik-Eintrag 0.9.2, README (Versionsverlauf, Reiterliste „neun Reiter“) in beiden Teilen
 
 **Neu (Paket b, v0.9.1)**
 - Sprüche je Stufe: `lines.<reich>.ash` / `.dream`, je Reich 3, in den Ruinen 4 (80 je Sprache); `waveLines()` wählt über `runTier().look`, der Aschentraum zieht aus beiden Listen
@@ -27,7 +36,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 - Malakar: die weißen Kugeln wurden für Grakhul mit jedem Wechsel schneller (sein Rückschlag-Bonus floss ins nächste Zuspiel ein); jetzt kommen sie bei allen Barbaren gleich schnell zurück
 
 **Geplant (Konzept §10)**
-- (c) Reiter „SAGEN“ im Buch der Gefallenen · (d) Barks der Barbaren
+- (d) Barks der Barbaren (v0.9.3)
 
 ---
 

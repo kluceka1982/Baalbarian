@@ -6224,6 +6224,7 @@ const Render = (() => {
     const page = tab.pages ? clamp(g.statsPage || 0, 0, tab.pages - 1) : 0;
     if (tab.table === 'boss') drawStatsBosses(c, S, lx, y0, lw, page);
     else if (tab.table === 'foe') drawStatsBestiary(c, S, lx, y0, lw, page);
+    else if (tab.table === 'lore') drawStatsLore(c, S, lx, y0, lw, page);
     else if (tab.table === 'fate') drawStatsFate(c, S, lx, y0, lw);
     else if (tab.table === 'hero') drawStatsHeroes(c, S, lx, y0, lw);
     else drawStatsGroups(c, S, tab.groups, lx, y0, lw, 2, tab.rh);
@@ -6602,6 +6603,54 @@ const Render = (() => {
         ROLES.forEach((role, i) => { row(B.roster[role], y, i); y += RH; });
         y += 4;
       }
+    }
+  }
+
+  // Sagen: je Seite ein Reich (links seine Sage und der Herr, rechts die vier Gegner), danach die Barbaren und der Abgrund.
+  // Was noch nicht freigeschaltet ist (Lore in js/stats.js), zeigt „???“ bzw. einen verhüllten Satz.
+  function drawStatsLore(c, S, lx, y0, lw, page) {
+    const id = lorePages()[page], gap = 40, cw = Math.floor((lw - gap) / 2), rx = lx + cw + gap, LH = 15;
+    const DIM = '#5a5060', INKY = '#d0c0a8', UNK = tr('stats.unknown');
+    const head = (str, x, y, w, color) => { text(c, str, x, y, { scale: 2, align: 'left', baseline: 'middle', color }); fill(c, x, y + 13, w, 2, '#4a3a50'); return y + 30; };
+    const name = (str, x, y, color) => { text(c, str, x, y, { scale: 1, align: 'left', baseline: 'middle', color }); return y + LH + 1; };
+    const para = (str, x, y, w, color) => wrap(c, str, x, y, w, LH, { scale: 1, align: 'left', baseline: 'middle', color });
+    const top = y0 + 2;
+
+    if (id === 'heroes') {
+      head(tr('lore.heroes'), lx, top, lw, '#ffb35a');
+      HERO_IDS.forEach((h, i) => {
+        const x = i % 2 ? rx : lx, seen = Lore.hero(S, h);
+        let y = top + 34 + (i >> 1) * 126;
+        y = name(seen ? tr('hero.' + h + '.name') + '  ·  ' + tr('hero.' + h + '.epithet') : UNK, x, y, seen ? '#ffd9a0' : DIM);
+        para(seen ? tr('lore.hero.' + h) : tr('lore.veiled'), x, y + 2, cw, seen ? INKY : DIM);
+      });
+      return;
+    }
+    if (id === 'abyss') {
+      const open = Lore.abyss(S, 0);
+      let y = head(open ? tr('lore.abyss') : UNK, lx, top, lw, open ? '#ff6a6a' : DIM);
+      if (!open) { para(tr('lore.veiled'), lx, y, lw, DIM); return; }
+      for (let i = 0; i < LORE_ABYSS.length; i++) {
+        const seen = Lore.abyss(S, i);
+        y = para(seen ? tr('lore.abyss.' + (i + 1)) : UNK, lx, y, lw, seen ? INKY : DIM) + 12;
+      }
+      return;
+    }
+
+    // Reich: links Sage und Herr
+    const seen = Lore.realm(S, id), met = Lore.lord(S, id), won = Lore.boss(S, id);
+    let y = head(seen ? tr('biome.' + id) : UNK, lx, top, cw, seen ? '#ffb35a' : DIM);
+    y = para(seen ? tr('lore.realm.' + id) : tr('lore.veiled'), lx, y, cw, seen ? INKY : DIM) + 16;
+    y = name(tr('lore.lord'), lx, y, '#9a8fa0');
+    y = name(met ? tr('boss.' + id) : UNK, lx, y + 2, !met ? DIM : won ? '#ffd9a0' : INKY);
+    para(won ? tr('lore.boss.' + id) : tr('lore.lordVeiled'), lx, y + 2, cw, won ? INKY : DIM);
+    // rechts die vier Gegner des Reichs
+    let ry = head(tr('lore.horde'), rx, top, cw, '#9a8fa0');
+    for (const role of ROLES) {
+      const type = BIOME[id].roster[role], known = Lore.foe(S, type);
+      ry = name(known ? tr('enemy.' + type) : UNK, rx, ry, known ? '#ffd9a0' : DIM);
+      if (known) ry = para(tr('lore.foe.' + type), rx, ry + 1, cw, INKY);
+      ry += 12;
     }
   }
 
