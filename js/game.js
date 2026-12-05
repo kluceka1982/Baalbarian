@@ -625,6 +625,7 @@ function addScore(g, n) {
 function clearRunWorld() {
   g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.boss = null; g.stage = 'wave'; Arena.reset();
+  g.captain = null; g.captainBar = null; g.captainDone = {};   // Champion-Hauptmann (js/captains.js)
   g.bark = null;
   g.cam.x =clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null; g.ashes = []; g.boltFlash = 0;
@@ -741,7 +742,7 @@ function resetRun(tier = 0) {
   g.hintT = 8;
   g.runBosses = [];
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0 || START_MIGHT >= 0
+    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_CAPTAIN > 0 || START_TAINT > 0 || START_MIGHT >= 0
     || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || START_ENDLESS > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   // ?endless=1 / ?circle=: nur der erste Lauf des Seitenaufrufs ist ein Abstieg – danach gilt die Wahl im Hauptmenü
   if (START_ENDLESS && !g.urlEndlessDone) { g.mode = 'endless'; g.urlEndlessDone = true; }
@@ -1014,6 +1015,8 @@ const START_AI = urlInt('ai', 0, NG_MAX, -1);
 const START_ASHEN = urlInt('ashen', 0, 1, 0);
 // ?shadow=1: der Schattenbarbar schon in der ersten Welle (in jeder Stufe), danach je Reich wie im Albtraum
 const START_SHADOW = urlInt('shadow', 0, 1, 0);
+// ?captain=1: ein Champion-Hauptmann mit Leibwache schon in der ersten Welle (jede Stufe; js/captains.js)
+const START_CAPTAIN = urlInt('captain', 0, 1, 0);
 // ?taint=1: in jeder gewöhnlichen Segenswahl eine verdorbene Karte (in jeder Stufe)
 const START_TAINT = urlInt('taint', 0, 1, 0);
 // ?might=120: das Blutmaß P steht fest auf diesem Wert (js/might.js), unabhängig von Segen, Waren und Leben
@@ -1053,6 +1056,7 @@ const START_SOULS = (() => {
 function rollDream() {
   g.soulSeen = {};
   g.shadowDone = {};
+  g.captainDone = {};      // Hauptleute je Reich (js/captains.js)
   g.realmOrder = (START_REALMS || RUN_ORDER).slice();
   g.offer = null; g.lied = false;
   g.soulSwap = runTier().dream ? Object.assign(rollSouls(), START_SOULS || {}) : null;
@@ -1097,6 +1101,9 @@ function startWave(n, intro) {
     g.shadowDone[biomeFor(n).id] = true;
     g.queue.splice(Math.floor(g.queue.length / 2), 0, { type: 'shadow', shadow: true });
   }
+  // Champion-Hauptmann mit Leibwache bzw. Leibgarde (js/captains.js) – zählt nicht zum Überraschungsbudget
+  g.captain = null;
+  captainQueue(g, n, shadow);
   // Zwischenfall (js/incidents.js): nur mit freiem Budget; mit dem Schattenbarbaren gilt im Albtraum ein größeres
   const used = eventIds(g).length + (shadow ? 1 : 0);
   const inc = pickIncident(n, g, (shadow ? W.shadowSurprises || W.surprises : W.surprises) - used);
@@ -1278,7 +1285,7 @@ function chooseBoon(i) {
 function startBoss() {
   const p = g.player, id = biomeFor(g.wave).id;   // der Boss des Reichs (die Boss-IDs sind die Reichs-IDs)
   g.stage = 'boss';
-  g.queue = []; g.enemies = []; g.arrows = []; g.hazards = [];
+  g.queue = []; g.enemies = []; g.arrows = []; g.hazards = []; g.captain = null;
   g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.props = []; g.timeRift = 0;
   g.diff = waveDifficulty(g.wave, runTier());
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
@@ -1823,6 +1830,7 @@ function spawnEnemy(entry, force = 0, ambush = false) {
   const x = air ? clamp(p.x - (p.facing || 1) * rand(20, 60), Arena.l + 40, Arena.r - 40) : propClear(g, xFor(side));   // nicht mitten in ein Arena-Objekt
   const e = new Enemy(entry.type, x, g.diff, entry);
   e.facing = p.x >= x ? 1 : -1;
+  if (entry.captain || entry.bodyguard) captainSpawn(g, e, entry);   // Hauptmann und Leibwache (js/captains.js)
   if (air) { e.y = GROUND_Y - HARPY.alt; e.fly = true; e.airSpawn = true; }
   if (ambush) e.t += FORM.ambushWarn;   // länger im Portal: Zeit, sich umzudrehen
   // Baals Traum: beim ersten Auftreten eines Typs zeigt eine Rune, wessen Seele er trägt
@@ -1834,7 +1842,7 @@ function spawnEnemy(entry, force = 0, ambush = false) {
     t2.facing = e.facing; t2.t += 0.25;
     g.enemies.push(t2);
   }
-  g.portals.push({ x, t: 0, dur: 1.1 + (ambush ? FORM.ambushWarn : 0), h: e.h, air: air ? HARPY.alt : 0 });
+  g.portals.push({ x, t: 0, dur: 1.1 + (ambush ? FORM.ambushWarn : 0), h: e.h, air: air ? HARPY.alt : 0, dark: !!entry.captain });
   fxBurst(g, x, (air ? e.y : GROUND_Y) - e.h / 2, {
     n: 14, jx: 10, jy: e.h / 2, colors: ['#5a2a7a', '#8a4ab0', '#2a1438'],
     angle: -Math.PI / 2, spread: 2.5, speed: [10, 60], life: [0.5, 1.0], grav: -40, add: true, ground: false,
@@ -1980,6 +1988,7 @@ function updateWorld(dt) {
     else if (g.waveIntroT > 0) g.waveIntroT -= dt;
     else {
       updateIncidents(g, wdt);                  // Zwischenfälle, Blutaltar, Lavaflut, Erdbeben (js/incidents.js)
+      warbandTick(g, wdt);                      // Leibgarde: die Horde heilt, solange ihr Hauptmann lebt (js/captains.js)
       g.spawnT -= dt;
       if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) g.spawnT = spawnNext();
       // glimmende Aschehäufchen und ein ausstehender Zwischenfall halten das Ende auf

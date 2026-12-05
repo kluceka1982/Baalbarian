@@ -473,6 +473,7 @@ function killEnemy(g, e, how) {
   plagueDeath(g, e, g.ashes.length > ash0 && g.ashes[g.ashes.length - 1].rise);   // Seuche: Giftlache statt Häufchen
   if (e.carrion && g.boss && g.boss.D.addDied) g.boss.D.addDied(g.boss, g, e);     // Ulgroths Geworfene: der Kadaver bleibt liegen (js/bosses.js)
   if (e.duelist) shadowSlain(g, e);          // Schattenbarbar: zusätzliche Segenswahl (js/shadow.js)
+  if (e.captain) captainSlain(g, e);         // Champion-Hauptmann: Lohn, Leibwache flieht (js/captains.js)
 
   // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt
   // Blutrausch (Bund-Segen): ab dieser Combo heilt jede Tötung doppelt und gibt Wut

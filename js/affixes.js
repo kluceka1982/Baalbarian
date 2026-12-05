@@ -114,7 +114,7 @@ function shadowStep(e, g) {
   const p = g.player, S = AFFIX.shrouded.step;
   if (e.state !== 'move' || e.special || e.T.ranged || e.bounty || g.stage !== 'wave' || p.dead || !p.onGround) return;
   if (Math.abs(p.x - e.x) > S.range || affixBusy(g) >= runTier().waves.affixTokens) return;
-  const behind = e.T.reach * 0.6 + p.w / 2;
+  const behind = e.reach * 0.6 + p.w / 2;
   const x = p.x - (p.facing || 1) * behind;
   if (x < Arena.l + 20 || x > Arena.r - 20) return;   // der Rücken steht an der Wand: kein Platz
   fxBurst(g, e.x, e.y - e.h / 2, { n: 14, jx: e.w / 2, jy: e.h / 2, colors: ['#3a2450', '#6a4a9a', '#1a1028'], angle: -Math.PI / 2, spread: 1.4, speed: [20, 80], life: [0.3, 0.7], grav: -30, drag: 1.5, ground: false });
@@ -247,7 +247,7 @@ const AFFIXES = {
       ready: (e) => !e.T.ranged && e.y >= GROUND_Y - 1,
       run(e, g) {
         const p = g.player, D = AFFIX.swift.dive, dir = p.x >= e.x ? 1 : -1;
-        const tx = clamp(p.x - dir * (e.T.reach * 0.5 + p.w / 2), Arena.l + 20, Arena.r - 20);
+        const tx = clamp(p.x - dir * (e.reach * 0.5 + p.w / 2), Arena.l + 20, Arena.r - 20);
         e.facing = dir;
         e.vx = (tx - e.x) / D.air;
         e.vy = -1900 * D.air / 2;
@@ -260,7 +260,7 @@ const AFFIXES = {
         c.airT += dt;
         if (Math.random() < dt * 20) fxBurst(g, e.x, e.y - e.h / 2, { n: 1, jx: e.w / 3, jy: e.h / 3, colors: ['#6ae8ff', '#c8f8ff'], spread: 0.3, angle: e.vx > 0 ? Math.PI : 0, speed: [20, 60], life: [0.15, 0.3], size: [1, 2], grav: 0, add: true, ground: false });
         if (c.airT > 0.05 && e.y >= GROUND_Y) {
-          // Landung: sofort der gewöhnliche Hieb (Angriffsbox wie immer, T.reach)
+          // Landung: sofort der gewöhnliche Hieb (Angriffsbox wie immer, attackBox)
           e.vx = 0;
           e.facing = g.player.x >= e.x ? 1 : -1;
           e.hasToken = true;

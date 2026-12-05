@@ -743,15 +743,19 @@ class Enemy {
     this.type = type; this.T = T; this.elite = elite;
     this.x = x; this.y = GROUND_Y; this.vx = 0; this.vy = 0; this.kbVx = 0;
     const RT = runTier(), heavy = T.role === 'heavy';
+    this.captain = !!entry.captain;    // Champion-Hauptmann (js/captains.js): eigener Faktor statt champHp/champDmg
+    const hpK = this.captain ? RT.captainHp || CAPTAIN.hpBase : elite ? RT.champHp : 1;
     // Champions und Schwergewichte je Stufe (NG_PLUS: champHp/champDmg, heavyHp/heavyDmg – beide multiplizieren sich)
-    this.maxHp = Math.round(T.hp * D.hp * (elite ? RT.champHp : 1) * (heavy ? RT.heavyHp : 1) * (entry.hpMul || 1));
+    this.maxHp = Math.round(T.hp * D.hp * hpK * (heavy ? RT.heavyHp : 1) * (entry.hpMul || 1));
     this.bounty = !!entry.bounty;      // Kopfgeld-Ziel: flieht, greift nie an, entkommt nach BOUNTY.time
     this.bountyT = BOUNTY.time;
     this.leapT = 0;                    // Kopfgeld-Ziel springt über den Barbaren, wenn es in der Ecke sitzt
     this.hp = this.maxHp;
-    this.dmg = Math.round(T.dmg * D.dmg * (elite ? RT.champDmg : 1) * (heavy ? RT.heavyDmg : 1));
+    this.dmg = Math.round(T.dmg * D.dmg * (this.captain ? CAPTAIN.dmg : elite ? RT.champDmg : 1) * (heavy ? RT.heavyDmg : 1));
     this.speed = T.speed * D.speed * rand(0.9, 1.1);
-    this.scale = 1;   // Champions sind gleich groß gezeichnet (*-elite.png) – Fläche und Reichweite bleiben wie bei allen
+    // Champions sind gleich groß gezeichnet (*-elite.png); nur der Hauptmann ist größer – Körper, Hieb und Sonderangriffe
+    // wachsen mit dem Bild (scale, reach, js/traits.js)
+    this.scale = this.captain ? CAPTAIN.scale : 1;
     this.w = T.w * this.scale; this.h = T.h * this.scale;
     this.facing = -1;
     this.state = 'spawn'; this.t = 0.6;
@@ -791,6 +795,8 @@ class Enemy {
 
   // unberührbar: erscheint gerade oder ist abgetaucht
   get ghost() { return this.state === 'spawn' || this.state === 'submerged' || this.state === 'blink'; }   // Leerenpirscher: mitten im Blinzeln
+  // Reichweite des Hiebs am gezeichneten Bild (Hauptmann: Maßstab 1,2, bis zur gemessenen Waffenspitze, CAPTAIN_TIP)
+  get reach() { return (this.captain ? Math.max(this.T.reach, CAPTAIN_TIP[this.type] || 0) : this.T.reach) * this.scale; }
   // Lauftempo samt Kriegsschrei
   get pace() { return this.speed * (this.rageT > 0 ? 1.25 : 1); }
 
@@ -824,6 +830,15 @@ class Enemy {
     this.special = null;
     this.second = false;     // unterbrochener Doppelsprung (Werwolf) gilt als beendet
     this.spawnAlpha = 1;      // z. B. beim Versinken getroffen: wieder ganz sichtbar
+  }
+
+  // führungslos (Hauptmann gefallen, js/captains.js): t s auf der Flucht vom Barbaren weg, ohne anzugreifen
+  rout(t) {
+    const tt = trait(this);
+    if (this.dead || this.bounty || (tt && tt.holdState && tt.holdState(this))) return;
+    if (this.cast || this.chan) affixCancel(this);
+    this.state = 'rout'; this.t = t;
+    this.hasToken = false; this.special = null; this.vault = null; this.shoveAt = null; this.stunned = false;
   }
 
   // Betäubung durch den Erdspalter: wie Taumeln, aber länger und mit Sternen über dem Kopf
@@ -974,6 +989,11 @@ class Enemy {
         this.t -= dt;
         if (this.t <= 0) { this.state = 'move'; this.stunned = false; this.cooldown = Math.max(this.cooldown, 0.3); }
         break;
+      case 'rout':           // führungslos (Hauptmann gefallen): weg vom Barbaren
+        this.t -= dt;
+        this.facing = -dir; this.vx = -dir * this.pace * 1.1;
+        if (this.t <= 0) { this.state = 'move'; this.cooldown = Math.max(this.cooldown, 0.3); }
+        break;
       case 'vault': {        // Gedränge: der Springer setzt über seinen Vordermann (startVault)
         const v = this.vault;
         this.facing = dir;
@@ -1065,9 +1085,12 @@ class Enemy {
       return;
     }
 
+    // Leibwache eines Hauptmanns: hält sich vor ihm, bis der Barbar herankommt (js/captains.js)
+    if (this.guardOf && bodyguardThink(this, g, p, dist, dir)) return;
+
     // Zangenschlag (Hart, updatePincer in js/game.js): heranrücken und auf den Partner warten – den Hieb löst der Takt beider aus
     if (g.pincer && (g.pincer.a === this || g.pincer.b === this)) {
-      this.vx = dist > T.reach + p.w / 2 - 10 ? dir * this.pace : 0;
+      this.vx = dist > this.reach + p.w / 2 - 10 ? dir * this.pace : 0;
       return;
     }
 
@@ -1099,7 +1122,7 @@ class Enemy {
       return;
     }
 
-    const engage = T.reach + p.w / 2 - 6;
+    const engage = this.reach + p.w / 2 - 6;
     if (dist > engage) {
       const canPress = g.canToken(this);
       this.pressing = canPress;
@@ -1189,12 +1212,16 @@ class Enemy {
     }
   }
 
+  // Trefferzone des gewöhnlichen Hiebs (auch für die Hitbox-Anzeige, js/render.js)
+  attackBox() {
+    const r = this.reach;
+    const up = this.T.role === 'heavy' ? AIR.heavyUp * this.scale : 0;   // Überkopfhieb der Schwergewichte reicht höher
+    return { x: this.facing > 0 ? this.x : this.x - r, y: this.y - this.h - up, w: r, h: this.h + up };
+  }
+
   attackTick(g, p) {
     if (this.attackHit || p.dead) return;
-    const r = this.T.reach * this.scale;
-    const up = this.T.role === 'heavy' ? AIR.heavyUp : 0;   // Überkopfhieb der Schwergewichte reicht höher
-    const box = { x: this.facing > 0 ? this.x : this.x - r, y: this.y - this.h - up, w: r, h: this.h + up };
-    if (aabb(box, p.hurtbox())) {
+    if (aabb(this.attackBox(), p.hurtbox())) {
       this.attackHit = true;
       this.lastRes = damagePlayer(g, this.dmg, this.x, { unblockable: this.unblockable, attacker: this });
     }
@@ -1205,7 +1232,7 @@ class Enemy {
 // Zwei Gegner auf derselben Seite des Barbaren stehen nie ineinander: der weiter entfernte weicht nach außen.
 // Wer ein Angriffs-Token hat, läuft durch Gegner ohne Token hindurch – sonst versperrt ihm ein Zurückweichender den Weg.
 // Wer gerade ausholt oder zuschlägt, wird nicht verschoben; Eigenheiten-Zustände (abtauchen, brüllen, Ansturm) ebenso wenig.
-const MOB_STATES = { move: true, recover: true, stagger: true, windup: true };
+const MOB_STATES = { move: true, recover: true, stagger: true, windup: true, rout: true };
 function separateEnemies(g, dt) {
   const p = g.player;
   const list = g.enemies.filter((e) => !e.dead && !e.bounty && !e.duelist && MOB_STATES[e.state] && e.y >= GROUND_Y - 1);
@@ -1216,6 +1243,7 @@ function separateEnemies(g, dt) {
       const side = a.x >= p.x ? 1 : -1;
       // Schützen weichen selbst hinter die Nahkämpfer zurück (Enemy.think) – zwischen beiden keine Abstoßung
       if ((b.x >= p.x ? 1 : -1) !== side || a.hasToken !== b.hasToken || !!a.T.ranged !== !!b.T.ranged) continue;
+      if (a.guardOf === b || b.guardOf === a) continue;   // Leibwache tritt durch ihren Hauptmann hindurch vor ihn (js/captains.js)
       const need = (a.w + b.w) / 2 + MOB.gap, d = Math.abs(a.x - b.x);
       if (d >= need) continue;
       const out = Math.abs(a.x - p.x) >= Math.abs(b.x - p.x) ? a : b;
@@ -1305,7 +1333,7 @@ function updatePincer(g, dt) {
       g.pincerT = PINCER.retry;
       return;
     }
-    const ready = (e) => Math.abs(p.x - e.x) <= e.T.reach + p.w / 2 - 2;
+    const ready = (e) => Math.abs(p.x - e.x) <= e.reach + p.w / 2 - 2;
     if (p.onGround && ready(pc.a) && ready(pc.b)) {
       pc.a.startWindup(g); pc.b.startWindup(g);
       g.pincerFx = { a: pc.a, b: pc.b, t: 0, dur: Math.max(pc.a.windupDur, pc.b.windupDur) + 0.15 };

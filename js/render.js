@@ -706,7 +706,8 @@ const Render = (() => {
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (BAYER[y * 4 + x] < lvl / 16) mc.fillRect(x, y, 1, 1);
     return D.c.createPattern(m, 'repeat');
   });
-  function drawSpriteDissolve(c, s, x, y, alpha) {
+  // scale: Maßstab um den Bodenpunkt (Champion-Hauptmann 1,2; grobe Pixel wie drawSpriteXf)
+  function drawSpriteDissolve(c, s, x, y, alpha, scale = 1) {
     if (!s || alpha <= 0) return;
     const w = s.cv.width, h = s.cv.height, dc = D.c;
     // Boss-Zellen sind größer als 128×128: Puffer bei Bedarf wachsen lassen (Muster wiederholen sich)
@@ -725,7 +726,8 @@ const Render = (() => {
     dc.globalCompositeOperation = 'source-over';
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(D.cv, 0, 0, w, h, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay, w, h);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(D.cv, 0, 0, w, h, Math.round(x / 2) + worldOX - s.ax * scale, Math.round(y / 2) + worldOY - s.ay * scale, w * scale, h * scale);
     c.restore();
   }
 
@@ -1341,6 +1343,8 @@ const Render = (() => {
     menuOptions: ['......kkk......', '..kk.ksssk.kk..', '.ksskkssskkSSk.', '.ksssssssssSSk.', '..ksssssssSSk..', '.kkssssssSSSkk.', 'ksssss...SSSSSk', 'ksssss...SSSSSk', 'ksssss...SSSSSk', '.kksssSSSSSSkk.', '..kssSSSSSSSk..', '.kssSSSSSSSSSk.', '.ksskkSSSkkSSk.', '..kk.kSSSk.kk..', '......kkk......'],
     // Ruhmestaten (js/deeds.js)
     dBreak: ['...kkk...', '...kyk..r', '...kyk.r.', '...kyrr..', '..rryk...', '.r.kyk...', 'r..kkk...', '...kyk...', '...kkk...'],   // Unterbrecher: das „!“ gebrochen
+    dCaptain: ['y..y.y..y', 'yy.yyy.yy', 'yyyyyyyyy', '.kkkkkkk.', 'ksssssssk', 'kskkskksk', 'ksssssssk', '.kssksk..', '..kkkk...'],   // Hauptmannsjäger: Helm mit Krone
+    dBanner: ['k........', 'krrrrrr..', 'krRrrRrr.', 'krrRRrr..', 'krRrrRrr.', 'krrrrrr..', 'k........', 'k........', 'k........'],   // Ohne Leibwache: Kriegsbanner
     dWrath: ['r.r...r.r', '.r..r..r.', 'k.kkkkk.k', 'kkrrrrrkk', 'krkRrRkrk', '.krrrrrk.', '.krkkkrk.', '..krrrk..', '...kkk...'],   // Zornbrecher: gehörnter Kopf im roten Dampf
     dBlood: ['....k....', '...krk...', '..krRrk..', '..krrrk..', '.krRrrmk.', '.krrrrmk.', '..krrmk..', 'r..kkk..r', '.r.....r.'],
     dCrowns: ['.y..y..y.', '.yyyyyyy.', '.ooooooo.', 'y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yYyyryyYy', 'ooooooooo'],
@@ -1830,7 +1834,7 @@ const Render = (() => {
       case 'glare': return 'walk0';
       case 'bones': return 'stagger';
       // Drachenhort, Sternenturm: Flucht des Draklings, Drachenruf, Blinzeln (unsichtbar)
-      case 'flee': return 'walk' + (Math.floor(e.animT * e.T.walkFps * 1.6) % 4);
+      case 'flee': case 'rout': return 'walk' + (Math.floor(e.animT * e.T.walkFps * 1.6) % 4);   // führungslose Leibwache (js/captains.js)
       case 'dragoncall': return 'windup';
       case 'blink': return 'windup';
       case 'feed': return 'stagger';      // Leichenfresser kauert über den Überresten
@@ -1909,6 +1913,25 @@ const Render = (() => {
     }
   }
 
+  // Champion-Hauptmann (js/captains.js): Kriegsbanner an einer Stange hinter der Schulter, im Wind flatternd.
+  // Anker am Körper des 1,2-Bilds (e.w, e.h); die Fahne weht nach hinten (entgegen der Blickrichtung)
+  function drawCaptainBanner(c, e, t) {
+    const f = e.facing || 1, k = e.scale;
+    const px = snap(e.x - f * e.w * 0.3), top = snap(e.y - e.h - 26 * k), foot = snap(e.y - e.h * 0.4);
+    box(c, px - 2, top - 2, 4, foot - top + 2, INK);
+    box(c, px, top, 2, foot - top, '#6a4a2a');
+    box(c, px - 2, top - 4, 6, 4, '#ffd34a');                 // goldene Spitze
+    const cols = 12, fh = 18 * k;
+    for (let i = 0; i < cols; i++) {
+      const u = (i + 1) * 2, wave = Math.round(Math.sin(t * 7 - i * 0.7) * (1 + i * 0.12));
+      const x = f > 0 ? px - u : px + u, yy = top + 2 + wave * 2, h = fh - Math.floor(i / 4) * 2;
+      box(c, x - 1, yy - 2, 3, h + 4, INK);
+      box(c, x, yy, 2, h, i % 4 === 1 ? '#a01420' : '#8a0a14');
+      box(c, x, yy, 2, 2, '#ffd34a');                          // goldener Saum oben
+      if (i >= 3 && i <= 5) box(c, x, yy + snap(h / 2) - 2, 2, 4, '#ffd34a');   // Zeichen in der Mitte
+    }
+  }
+
   function drawEnemy(c, e, t) {
     if (e.duelist) { drawShadow(c, e, t); return; }   // Schattenbarbar: Bilder des Barbaren
     // Moorleiche abgetaucht: nur ein dunkler, wandernder Fleck im Boden (Blasen sind Partikel)
@@ -1980,8 +2003,10 @@ const Render = (() => {
     // Schlickkrabbe auf dem Rücken: kopfüber gezeichnet
     const upside = e.state === 'flipped';
     if (upside) { c.save(); c.translate(0, snap(2 * (e.y - e.h / 2))); c.scale(1, -1); }
+    if (e.captain && e.state !== 'spawn') drawCaptainBanner(c, e, t);   // Kriegsbanner hinter dem Hauptmann
     for (const s of layers) {
-      if (alpha < 1) drawSpriteDissolve(c, s, e.x, e.y, alpha);
+      if (alpha < 1) drawSpriteDissolve(c, s, e.x, e.y, alpha, e.scale);
+      else if (e.scale !== 1) drawSpriteXf(c, s, e.x, e.y, 0, e.scale);   // Hauptmann: größer, um den Bodenpunkt
       else drawSpriteAt(c, s, e.x, e.y);
     }
     if (upside) c.restore();
@@ -2191,6 +2216,15 @@ const Render = (() => {
   }
 
   // Rune der fremden Seele: ein schwebendes Zeichen aus Strichen (Raute mit Kreuz), leicht pulsierend
+  // Leibgarde: kleines Wimpelzeichen über dem Kopf (heilt, solange der Hauptmann lebt)
+  function drawWarbandMark(c, x, y, t) {
+    const bob = Math.round(Math.sin(t * 3) * 2), X = snap(x), Y = snap(y + bob);
+    box(c, X - 1, Y - 9, 3, 18, INK); box(c, X + 1, Y - 9, 10, 9, INK);
+    box(c, X, Y - 8, 1, 16, '#c8a070');
+    box(c, X + 1, Y - 8, 8, 6, '#c01a2a'); box(c, X + 1, Y - 8, 8, 1, '#ffd34a');
+    box(c, X + 3, Y - 6, 3, 2, '#7ad07a');                   // grüner Tropfen: Heilung
+  }
+
   function drawSoulRune(c, x, y, col, t) {
     const bob = Math.round(Math.sin(t * 3) * 2), X = snap(x), Y = snap(y + bob);
     box(c, X - 1, Y - 9, 2, 18, INK); box(c, X - 7, Y - 1, 14, 2, INK);
@@ -2239,6 +2273,8 @@ const Render = (() => {
       }
     }
     // Baals Traum: Rune der fremden Seele beim ersten Auftreten eines Typs, darunter ihr Name
+    // Leibgarde: ein kleines Banner über jedem, der heilt, solange der Hauptmann lebt (js/captains.js)
+    if (e.warband && e.state !== 'spawn' && !hidden && veilAlpha(e) > 0.5) drawWarbandMark(c, e.x, snap(e.y - e.h - 30), t);
     if (e.soulT > 0 && !hidden) {
       const col = SOUL_COL[biomeOfType(soulOf(e.type)).id];
       const a = Math.min(1, e.soulT / 0.5, (DREAM.soulShow - e.soulT) / 0.3 + 0.2);
@@ -2270,11 +2306,13 @@ const Render = (() => {
     if ((e.hpShowT > 0 || e.elite) && e.state !== 'spawn' && !hidden && veilAlpha(e) > 0.5) {
       if (!e.elite && e.hpShowT < 0.5 && Math.floor(t * 12) % 2) return;   // Ausblenden durch Blinken
       const w = e.elite || e.duelist ? 64 : 36, x = snap(e.x - w / 2), y = snap(e.y - e.h - (e.duelist ? 22 : 12));
-      box(c, x - 2, y - 2, w + 4, 8, INK);
-      box(c, x, y, w, 4, '#3a0c10');
-      const fw = snap(w * clamp(e.hp / e.maxHp, 0, 1));
-      box(c, x, y, fw, 4, e.elite ? '#ff7a2a' : '#c8302a');
-      box(c, x, y, fw, 2, e.elite ? '#ffb060' : '#ff6a50');
+      if (!e.captain) {      // der Hauptmann hat seinen Balken unten (drawCaptainBar), über ihm nur die Siegel
+        box(c, x - 2, y - 2, w + 4, 8, INK);
+        box(c, x, y, w, 4, '#3a0c10');
+        const fw = snap(w * clamp(e.hp / e.maxHp, 0, 1));
+        box(c, x, y, fw, 4, e.elite ? '#ff7a2a' : '#c8302a');
+        box(c, x, y, fw, 2, e.elite ? '#ffb060' : '#ff6a50');
+      }
       if (e.elite && e.affixes) {
         // Affix-Siegel über dem Balken; das Siegel der Fähigkeit, die sich gerade ankündigt, blinkt hell
         const n = e.affixes.length, sw = 10, gap = 4, x0 = snap(e.x - (n * sw + (n - 1) * gap) / 2);
@@ -4010,6 +4048,7 @@ const Render = (() => {
     hudPlate(c, cx - lw / 2 - 28, 46, lw + 56, lines.length * HUD.lh + 6);
     lines.forEach(([s, col], i) => hudLabel(c, s, cx, 53 + i * HUD.lh, { color: col }));
     if (g.boss) drawBossBar(c, g, t);
+    else if (g.captain && !g.captain.dead && g.stage === 'wave') drawCaptainBar(c, g, t);
     // Developer-Modus (js/dev.js): aktive Cheats ganz oben, über der Wellenzeile
     if (Dev.on) {
       const parts = Dev.hudParts();
@@ -4020,6 +4059,29 @@ const Render = (() => {
   // breite Bossleiste unten: Name, Phasen-Kerben, Nachlauf; darüber kurz der Taktik-Hinweis.
   // Sitzt unterhalb des Bodens, damit Warnkreise frei bleiben; ist die Tastenleiste eingeblendet,
   // gleitet sie darüber.
+  // Lebensbalken des Champion-Hauptmanns (js/captains.js): schmalere Fassung der Bossleiste an derselben Stelle,
+  // links sein Name, rechts seine Affix-Siegel
+  function drawCaptainBar(c, g, t) {
+    const e = g.captain, cb = g.captainBar || { lag: 1, t: 1 };
+    const stripA = g.state === 'PLAYING' ? (g.showHelp ? 1 : clamp(g.hintT, 0, 1)) : 0;
+    const w = 360, h = 8, x = snap((VIEW_W - w) / 2), y = snap(lerp(VIEW_H - 32, VIEW_H - 62, stripA));
+    hudBossY = y - 40;
+    c.save();
+    c.globalAlpha = stepA(clamp(cb.t * 2, 0, 1));
+    const hit = e.flash > 0 && Math.floor(t * 20) % 2 === 0;
+    slimBar(c, x, y, w, h, clamp(e.hp / e.maxHp, 0, 1), { rim: hit ? '#ffffff' : '#c89a2a', rimLo: '#1a0608', well: '#1a080c',
+      lag: cb.lag, rows: ['#ffb060', '#ff7a2a', '#c8501a'], cap: false });
+    text(c, captainName(e), x, y - 16, { scale: 2, align: 'left', color: '#ffd34a', glow: '#4a0a04' });
+    if (e.affixes) {
+      const n = e.affixes.length, sw = 10, gap = 4, x0 = x + w - (n * sw + (n - 1) * gap);
+      e.affixes.forEach((id, i) => {
+        const lit = (e.cast && e.cast.id === id) || (e.chan && e.chan.id === id);
+        drawSigil(c, id, x0 + i * (sw + gap), y - 16, 2, lit && Math.floor(t * 12) % 2 ? '#ffffff' : AFFIXES[id].col);
+      });
+    }
+    c.restore();
+  }
+
   function drawBossBar(c, g, t) {
     const b = g.boss;
     const stripA = g.state === 'PLAYING' ? (g.showHelp ? 1 : clamp(g.hintT, 0, 1)) : 0;
@@ -5071,7 +5133,12 @@ const Render = (() => {
     const p = g.player;
     if (!p.dead) box(p.hurtbox(), '#5aff7a');
     if (p.attack && p.attack.cfg) box(playerAttackBox(p, p.attack), '#ffe04a');
-    for (const e of g.enemies) if (!e.dead) box(e.hurtbox(), e.ghost ? '#8a6a9a' : '#ff4a4a');
+    for (const e of g.enemies) {
+      if (e.dead) continue;
+      box(e.hurtbox(), e.ghost ? '#8a6a9a' : '#ff4a4a');
+      // gewöhnlicher Hieb: beim Ausholen gestrichelt angedeutet (blass), im Schlag voll (Nahkämpfer, §0 Hitboxen)
+      if (!e.T.ranged && !e.duelist && (e.state === 'windup' || e.state === 'attack')) box(e.attackBox(), e.state === 'attack' ? '#ffa0ff' : '#7a4a7a');
+    }
     const b = g.boss;
     if (b && !b.dead) {
       // Trefferzonen; ohne Zonen (Intro, Phasenwechsel) der Umriss des Bosses

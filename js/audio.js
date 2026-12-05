@@ -1251,6 +1251,15 @@ const Sfx = (() => {
       drum(0, 0.45); drum(0.14, 0.35);
       tone({ type: 'sawtooth', f: 110, f2: 123.5, dur: 0.5, vol: 0.05, lp: 600, a: 0.06, delay: 0.05 });
     },
+    // Champion-Hauptmann naht (js/captains.js): tiefes Kriegshorn in zwei Stößen über einem Trommelschlag
+    captainHorn() {
+      drum(0, 0.5);
+      tone({ type: 'sawtooth', f: 73.4, f2: 82.4, dur: 0.55, vol: 0.07, lp: 520, a: 0.08 });
+      tone({ type: 'sawtooth', f: 110, f2: 123.5, dur: 0.55, vol: 0.04, lp: 700, a: 0.08 });
+      tone({ type: 'sawtooth', f: 82.4, f2: 82.4, dur: 1.0, vol: 0.08, lp: 560, a: 0.1, delay: 0.6 });
+      tone({ type: 'sawtooth', f: 123.5, f2: 123.5, dur: 1.0, vol: 0.045, lp: 760, a: 0.1, delay: 0.6 });
+      drum(0.6, 0.4);
+    },
     pincer() {
       noise({ ft: 'highpass', f: 2600, f2: 5200, dur: 0.22, vol: 0.12 });
       noise({ ft: 'bandpass', f: 900, f2: 2400, q: 1.4, dur: 0.18, vol: 0.1, delay: 0.03 });
