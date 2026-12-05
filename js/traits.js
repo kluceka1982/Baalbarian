@@ -438,7 +438,7 @@ function offerTarget(g, e) {
 }
 
 // Eigenheiten erwacht (Hart und Albtraum, NG_PLUS.awake): die Blutruinen haben eigene, alle anderen eine verschärfte Stufe
-const awake = () => typeof g !== 'undefined' && !!ngOf(g.ng).awake;
+const awake = () => typeof g !== 'undefined' && !!runTier().awake;
 // Kopfgeld-Ziele und Aschegänger haben keine Eigenheit; die der Blutruinen erwachen erst ab Hart.
 // In Baals Traum (Albtraum) trägt jeder Typ die Eigenheit eines anderen (soulOf, g.soulSwap).
 const trait = (e) => {
@@ -1024,7 +1024,7 @@ function updateHazards(g, dt) {
 // Tod eines Wellengegners: Aschehäufchen (Hart) oder Überreste (sobald die Eigenheiten erwacht sind)
 function leaveRemains(g, e) {
   if (g.stage !== 'wave' || g.boss || e.bounty || e.ashen || e.duelist || e.summoned) return;   // beschworene Springer: nichts
-  const N = ngOf(g.ng);
+  const N = runTier();
   if (!e.elite && N.ashen > 0 && (START_ASHEN || Math.random() < N.ashen * (1 - g.player.mods.ashCut))) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: true });
   else if (N.awake) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: false, life: ASH.remains });
 }
@@ -1159,7 +1159,7 @@ function updateAshNight(g, dt) {
   // (der Zähler springt beim Blitz zurück – so geht keiner verloren, auch wenn Schritte ausfallen)
   const f = tierFlash(g.time + BOLT.warn), wrapped = f < (g.boltPrev === undefined ? f : g.boltPrev);
   g.boltPrev = f;
-  if (wrapped && ngOf(g.ng).bolts && g.stage === 'wave' && !g.boss && g.wave >= BOLT.fromWave && g.waveIntroT <= 0
+  if (wrapped && runTier().bolts && g.stage === 'wave' && !g.boss && g.wave >= BOLT.fromWave && g.waveIntroT <= 0
       && !g.gate && !(g.boonT > 0) && !p.dead) spawnBolts(g);
 }
 
@@ -1171,14 +1171,14 @@ const ashPending = (g) => g.ashes.some((h) => h.rise && !h.dead);
    Albdruck: jeder DREAM.terrorEvery-te Schlag zieht die Sicht DREAM.terror s lang eng um den Barbaren zusammen –
    nur in Wellen, nicht im Bosskampf und nicht im Nebel (dort ist es ohnehin dunkel). Beides hängt an tierBeat(g.time). */
 function pulseNow(g) {
-  if (!ngOf(g.ng).dream) return false;
+  if (!runTier().dream) return false;
   const b = tierBeat(g.time);
   return b < DREAM.pulse || b > TIER_BEAT - DREAM.pulse;
 }
 
 const terrorCycle = () => TIER_BEAT * DREAM.terrorEvery;
 // (nicht im Sandsturm: dort ist die Sicht ohnehin eng)
-const terrorOn = (g) => ngOf(g.ng).dream && g.stage === 'wave' && !g.boss && !hasEvent(g, 'fog') && !stormOn(g);
+const terrorOn = (g) => runTier().dream && g.stage === 'wave' && !g.boss && !hasEvent(g, 'fog') && !stormOn(g);
 
 // Stärke des Albdrucks: 0 = offen, 1 = so eng wie im Nebel (zieht sich zu, hält, öffnet sich)
 function terrorK(g) {

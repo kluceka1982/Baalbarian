@@ -79,8 +79,8 @@ const STATUS_STATS = [
     { id: 'potion', fmt: 'pct', val: (S) => POTION.heal + S.m.potionHeal },
     { id: 'killHeal', fmt: 'int', val: (S) => S.m.killHeal + (S.buffs.bloodlust ? BLOODLUST_HEAL : 0) },
     { id: 'regen', fmt: 'dec1s', val: (S) => S.m.regen },
-    { id: 'waveHeal', fmt: 'pct', val: (S) => S.m.waveHeal + ngOf(S.ng).heal },
-    { id: 'gold', fmt: 'pct', val: (S) => S.m.goldMul * ngOf(S.ng).gold * (S.buffs.crowcoin ? 1.5 : 1) },
+    { id: 'waveHeal', fmt: 'pct', val: (S) => S.m.waveHeal + tierRow(S.ng).heal },
+    { id: 'gold', fmt: 'pct', val: (S) => S.m.goldMul * tierRow(S.ng).gold * (S.buffs.crowcoin ? 1.5 : 1) },
     { id: 'magnet', fmt: 'pct', val: (S) => (GOLD.magnet + S.m.magnet) / GOLD.magnet },
   ] },
 ];
@@ -119,7 +119,7 @@ function statusList(tab, p) {
   if (tab === 'gear') return Shop.gearList(p).map(([id, n]) => ({ kind: 'gear', id, n, max: Shop.max(id) }));
   // Blutsegen, darunter die Flüche verdorbener Segen (Albtraumsegen)
   if (tab === 'boons') return Boons.taken(p).map(([id, n]) => ({ kind: 'boon', id, n, max: Boons.max(id), rare: !!BOONS[id].rare }))
-    .concat(Boons.cursesOf(p).map((id) => ({ kind: 'curse', id })));
+    .concat(Boons.cursesOf(p).map((id) => ({ kind: 'curse', id, n: Boons.curseLvOf(p, id) })));
   // Meisterschaft: Grad, die vier Grundnarben, errungene Barbaren-Narben und Startvorteile (Grad dieses Laufs, g.mxLv)
   if (tab === 'mastery') {
     const r = g.mxLv, out = [{ kind: 'mx', sub: 'rank', rank: r }];

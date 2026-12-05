@@ -181,16 +181,20 @@ const MENUS = {
     const soon = (id) => ({ locked: true, soon: true, lockKey: 'tile.' + id + '.desc' });
     return [
       // Runenstein mit freier Ladung (js/checkpoint.js): Lauf fortsetzen
-      ...(Checkpoint.charge() ? [tile('continue', 0, 'menuRunestone', () => { Sfx.select(); Checkpoint.resume(Checkpoint.charge()); })] : []),
-      tile('arena', 0, 'menuArena', () => { Sfx.select(); g.storyPending = true; setState('SELECT'); }),
-      // kommende Modi: Blutsaga (Baalbarian 2.0, docs/baalbarian-2.md), Endloser Abstieg
+      ...(Checkpoint.charge('arena') ? [tile('continue', 0, 'menuRunestone', () => { Sfx.select(); g.mode = 'arena'; Checkpoint.resume(Checkpoint.charge('arena')); })] : []),
+      tile('arena', 0, 'menuArena', () => { Sfx.select(); g.mode = 'arena'; g.storyPending = true; setState('SELECT'); }),
+      // kommender Modus: Blutsaga (Baalbarian 2.0, docs/baalbarian-2.md)
       tile('saga', 0, 'menuSaga', null, soon('saga')),
-      tile('endless', 0, 'menuEndless', null, soon('endless')),
+      // Endloser Abstieg: versiegelt, bis Baal in der Blutarena einmal gestürzt ist (Buch der Gefallenen); die Zeile nennt den Rekord
+      tile('endless', 0, 'menuEndless', openEndless, {
+        locked: !endlessOpen(), lockKey: 'tile.locked.endless',
+        desc: () => { const b = endlessBest(); return b.wave ? tr('tile.endless.best', { wave: fmtInt(b.wave), circle: roman(b.circle) }) : tr('tile.endless.desc'); },
+      }),
       tile('scores', 1, 'menuHall', () => { Sfx.select(); g.newRank = -1; openScores('TITLE'); }),
       // Ruhmestaten (js/deeds.js): wie die Statistik erst nach dem ersten beendeten Lauf
       tile('deeds', 1, 'menuDeeds', () => openDeeds('TITLE'), {
         locked: !Stats.unlocked(), lockKey: 'tile.locked.deeds',
-        desc: () => tr('tile.deeds.desc', { n: fmtInt(Deeds.count()), of: fmtInt(DEEDS.length) }),
+        desc: () => tr('tile.deeds.desc', { n: fmtInt(Deeds.shownCount()), of: fmtInt(Deeds.total()) }),
       }),
       // Meisterschaft (js/mastery.js): sobald ein Barbar Erfahrung hat
       tile('mastery', 1, 'menuMastery', openMasteryView, { locked: !(Mastery.any() || Mastery.test !== null), lockKey: 'tile.locked.mastery' }),
@@ -229,10 +233,10 @@ const MENUS = {
         Sfx.select(); g.confirm = kind; g.menuSel.confirm = 0;
       },
     });
-    const noStats = Stats.empty(), noScores = !Scores.list.length && !g.highscore;
+    const noStats = Stats.empty(), noScores = !Scores.list.length && !Scores.endless.list.length && !g.highscore;
     const noMastery = !Mastery.any();
     const noDeeds = !Deeds.any();
-    const noProgress = !g.trueEnd && !ngUnlocked() && !Checkpoint.load() && !Store.get('baalbarian.goldHint', false) && noMastery && noDeeds;
+    const noProgress = !g.trueEnd && !ngUnlocked() && !Checkpoint.load('arena') && !Checkpoint.load('endless') && !Store.get('baalbarian.goldHint', false) && noMastery && noDeeds;
     return [
       { id: 'export', label: () => tr('reset.export'), act: () => { Sfx.select(); Scores.exportFile(); g.toast = { text: tr('toast.exported'), t: 1.8 }; } },
       wipe('stats', 'resetStats', noStats),
@@ -280,11 +284,12 @@ const MENUS = {
     act: () => chooseTier(n),
   })),
 
-  // „Erneut kämpfen“ beginnt wieder in der Stufe, in der der Barbar fiel (sofern dort ein Stand gespeichert ist)
+  // „Erneut kämpfen“ beginnt wieder in der Stufe, in der der Barbar fiel (sofern dort ein Stand gespeichert ist);
+  // im Endlosen Abstieg „Erneut absteigen“ (wieder in Kreis I)
   over: () => [
     // Runenstein dieses Laufs mit freier Tod-Ladung: dort weiterkämpfen
-    ...(Checkpoint.deathFor(g.runId) ? [{ id: 'runestone', label: () => tr('menu.runestone', { n: fmtInt(Checkpoint.deathFor(g.runId).wave) }), act: () => { Sfx.select(); Checkpoint.resume('death'); } }] : []),
-    { id: 'retry', label: () => (retryTier() > 0 ? tr('menu.retryNg', { n: fmtInt(retryTier()) }) : tr('menu.retry')), act: () => { Sfx.select(); resetRun(retryTier()); } },
+    ...(Checkpoint.deathFor(g.runId) ? [{ id: 'runestone', label: () => tr('menu.runestone', { n: fmtInt(checkpointWave(Checkpoint.deathFor(g.runId))) }), act: () => { Sfx.select(); Checkpoint.resume('death'); } }] : []),
+    { id: 'retry', label: () => (isEndless() ? tr('menu.retryEndless') : retryTier() > 0 ? tr('menu.retryNg', { n: fmtInt(retryTier()) }) : tr('menu.retry')), act: () => { Sfx.select(); resetRun(retryTier()); } },
     { id: 'hero', label: () => tr('menu.changeHero'), act: () => { Sfx.select(); clearArena(); setState('SELECT'); } },
     { id: 'scores', label: () => tr('menu.scores'), act: () => { Sfx.select(); openScores('GAME_OVER'); } },
     { id: 'main', label: () => tr('menu.mainMenu'), act: () => { Sfx.select(); toMainMenu(); } },
@@ -299,6 +304,17 @@ const MENUS = {
     return items;
   },
 
+  // Endloser Abstieg mit Runenstein: fortsetzen (Kreis, Welle, Punkte) oder neu beginnen (der Runenstein bleibt liegen)
+  descent: () => {
+    const s = Checkpoint.charge('endless') ? Checkpoint.load('endless') : null;
+    return [
+      ...(s ? [{ id: 'continue', label: () => tr('descent.continue', { circle: roman(s.circle), wave: fmtInt(checkpointWave(s)), score: fmtInt(s.score) }),
+        act: () => { Sfx.select(); g.mode = 'endless'; Checkpoint.resume(Checkpoint.charge('endless')); } }] : []),
+      { id: 'new', label: () => tr('descent.new'), act: () => { Sfx.select(); g.mode = 'endless'; g.storyPending = false; setState('SELECT'); } },
+      { id: 'back', label: () => tr('menu.back'), act: () => { Sfx.select(); setState('TITLE'); } },
+    ];
+  },
+
   // wahres Ende (nach Baal in NG+2): Thron besteigen oder zerschlagen
   ending: () => [
     { id: 'throne', label: () => tr('ending.throne'), act: () => chooseEnding('throne') },
@@ -307,7 +323,20 @@ const MENUS = {
 };
 
 // Stufe für „Erneut kämpfen“: die NG+-Stufe des Todes, wenn sie als Startpunkt gespeichert ist (Testläufe nie)
-const retryTier = () => (!g.practice && g.ng > 0 && loadNgStart(g.ng) ? g.ng : 0);
+const retryTier = () => (!g.practice && !isEndless() && g.ng > 0 && loadNgStart(g.ng) ? g.ng : 0);
+
+/* ---------- Endloser Abstieg (Kachel im Hauptmenü) ---------- */
+// offen, sobald Baal in der Blutarena einmal gestürzt ist (auf egal welcher Stufe; Testläufe zählen dort nie)
+const endlessOpen = () => Stats.data.baal.some((n) => n > 0);
+// persönlicher Rekord des Abstiegs: { wave, circle } (durchgehende Welle)
+const ENDLESS_BEST_KEY = 'baalbarian.endless.best';
+const endlessBest = () => { const b = Store.get(ENDLESS_BEST_KEY, null); return b && b.wave > 0 ? { wave: b.wave | 0, circle: Math.max(1, b.circle | 0) } : { wave: 0, circle: 1 }; };
+function openEndless() {
+  Sfx.select();
+  g.mode = 'endless';
+  g.storyPending = false;
+  setState(Checkpoint.charge('endless') ? 'DESCENT' : 'SELECT');   // Runenstein bereit: erst die Wahl
+}
 
 function closeOptions() {
   Sfx.select();
@@ -334,7 +363,7 @@ function closeReset() {
 function doReset(kind) {
   if (kind === 'all') {
     // zuerst das wahre Ende, damit Stats.reset es nicht wieder mitzählt
-    for (const key of ['baalbarian.trueEnd', NG_START_KEY, 'baalbarian.startTier', CHECKPOINT_KEY, 'baalbarian.goldHint']) Store.remove(key);
+    for (const key of ['baalbarian.trueEnd', NG_START_KEY, 'baalbarian.startTier', CHECKPOINT_KEY, CHECKPOINT_ENDLESS_KEY, ENDLESS_BEST_KEY, 'baalbarian.goldHint']) Store.remove(key);
     g.trueEnd = null;
     g.startTier = 0;
   }
@@ -343,6 +372,7 @@ function doReset(kind) {
     // auch den alten Einzel-Rekord: sonst baut die Migration in js/highscores.js ihn beim nächsten Laden neu
     Store.remove('baalbarian.highscore');
     Store.remove('baalbarian.bestwave');
+    Store.remove(ENDLESS_BEST_KEY);   // Rekord des Endlosen Abstiegs (Zeile der Kachel)
     g.highscore = 0; g.bestWave = 0; g.newRank = -1;
   }
   if (kind === 'stats' || kind === 'all') Stats.reset();

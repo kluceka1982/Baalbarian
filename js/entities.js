@@ -213,7 +213,7 @@ class Player {
 
   // Ausdauer abziehen; reicht sie nicht, blinkt die Leiste und es passiert nichts
   spendStamina(n) {
-    if (cursed('brittle')) n *= CURSE.brittle;   // Fluch Brüchiger Stahl (Albtraumsegen)
+    n *= curseV('brittle');   // Fluch Brüchiger Stahl (Albtraumsegen)
     if (this.stamina < n) { this.staminaFlash = 0.45; return false; }
     this.stamina -= n;
     return true;

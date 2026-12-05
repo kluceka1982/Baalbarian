@@ -4,6 +4,48 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `endlos-abstieg`
+
+**Status:** gemergt am 05.12.2026 (v0.9.0)
+**Spielversion:** v0.9.0 „Endless Descent“ (Banderole „ENDLESS DESCENT UPDATE“, neue Chronik-Gruppe; Konzept `docs/endlos-modus.md`)
+
+**Neu**
+- Endloser Abstieg als zweite Spielart neben der Blutarena: Kreise zu je 25 Wellen und fünf Herren, nach Baal ein tieferer Kreis mit neuer Reichsfolge; gewertet wird die durchgehende Welle (`absWave()`), intern bleibt `g.wave` die Welle im Kreis
+- `js/config.js`: `ENDLESS` (Zuwachs je Kreis ab IV, Regelwerke, Zehnt, Kreisbonus, EP-Faktor), `circleTier(c)` (Kreis I–III = Normal/Hart/Albtraum, ab IV Asche/Traum im Wechsel, ab VIII Aschentraum), `runTier()`/`runAi()`/`lookTier()`, `tierRow()`, `roman()`
+- Neue Felder je Stufe: `unchain` (Entfesselt, im Abstieg ab Kreis III auch in Asche-Kreisen), `look` (Gesicht 0–3), `music` (Tempo ab IV), `retinue` (Gefolge ab IV), `waves.omenAll` (Doppeltes Omen in jedem Reich), `waves.ruinEvents` (Ereignisse in den Ruinen ab II)
+- Baal ist nicht das Ende: `circleCleared` (Thron-Banner, Kreisbonus 10.000 × Kreis, EP für Baals Sturz je Kreis, seltene Segenswahl) → `descend` (Händler und rot glühendes Tor in die Ruinen, Runenstein) → `circleBanner` beim Durchschreiten
+- Gefolge ab Kreis IV: zwei Krieger aus dem Reich des Herrn zu Kampfbeginn; Ulgroth, Rattenkönig und Baal stattdessen +10 % Tempo
+- Aschentraum: `TIER_FX[3]` (schwarze Asche, Wetterleuchten, Blutnebel, Herzschlag), Musik einen Halbton tiefer und verstimmt, Reichsthemen ab Kreis IV schneller
+- Hauptmenü: Kachel offen nach dem ersten Sieg über Baal (Buch der Gefallenen), Zeile mit Rekord (`baalbarian.endless.best`); mit Runenstein Zwischenwahl „Abstieg fortsetzen / Neuer Abstieg“ (Zustand `DESCENT`)
+- Eigener Runenstein `baalbarian.checkpoint.endless` (Kreis, `circleGate`); Kachel „Fortsetzen“ und Titelzeile bleiben bei der Blutarena, auf der Abstiegs-Kachel steht dessen Runenstein
+- EP-Kreisfaktor (`xpTier`): I ×1 · II ×1,5 · III ×2 · +0,25 je Kreis bis ×4
+- Testparameter `?endless=1`, `?circle=N` (mit `?wave=` die Welle im Kreis)
+- Fluchwahl am Kreistor („Baals Tribut“, `openCursePick`/`chooseCurse`, Kartenbild der verdorbenen Segen): drei Flüche oder Baals Zehnt (Lebensmaximum −15 %, versiegelt unter 40 % des Startwerts `mods.hpStart`, Zähler `mods.tithes`); Knochenwürfel/Ahnenschädel ziehen neu
+- Fluchstufen: `mods.curses[id]` = 1 oder 2 (verschärft, sobald alle zehn getragen werden), `curseV(id)` rechnet die Wirkung je Stufe; Fluchbrecher senkt eine Stufe
+- Punktefaktor im Abstieg: +20 % je getragener Fluchstufe (`addScore`)
+- Abgrundsegen (selten, stapelbar, je Kreis einmal, `mods.abyssAt`): Abgrundmal (+10 % Schaden), Seelenpanzer (−8 % erlittener Schaden), Ewiges Blut (+25 Leben), Gierschlund (+20 % Gold); füllen die seltene Wahl, wenn sonst nichts übrig ist
+- Statistik-Zähler `descents`, `endlessBaal`, `cursesBorne`, `tithes`, `abyssBoons`, Bestwerte `endlessWave`, `endlessCircle`
+- Ruhmeshalle mit zwei Reitern „Blutarena“ / „Abgrund“ (←/→, Tab, LB/RB, Klick; nach einem Abstieg die Abgrund-Tafel): eigene Liste `baalbarian.scores.endless` (`Scores.endless`, `Scores.of(mode)`), Spalten Welle (durchgehend), Pfad des tiefsten Kreises, Kreis (römisch), Flüche · Zehnte; ab Kreis V glimmender Rahmen (Blutviolett, ab VIII Glut)
+- Export-Dateiformat `version: 6` mit `endless`; ältere Dateien gehen nur in die Blutarena
+- Buch der Gefallenen: Block „Abstieg“ (im Reiter NG+, in der Chronik reicht der Platz nicht), Abgrundsegen im Reiter Beute; Gruppen können `show` tragen
+- Ruhmestaten-Gruppe „Der Abgrund“ (zehnter Reiter, verhüllt samt Zählung, bis ein Abstieg geendet hat: `deedCats()`): Hinab, Tiefer Kreis, Abgrundgänger (Beiname), Hundert Wellen, Dreimal gestürzt, Gezeichnet vom Abgrund, Ungebrochen, Kein Zehnt, Kartograf der Tiefe; neue Ereignisse `circle`, `circleCleared`, `tithe`, `curseBroken`; Laufzustand `baal`, `broke`, `tithed` im Runenstein; vier neue Pixel-Symbole
+- Lohn der Tiefe (`DEPTH_REWARD`, tiefster Kreis `deep` in `baalbarian.deeds`, mit Export und Import): Abgrund-Siegel mit römischer Ziffer im Titelbild (ab V), Palette „Abgrund“ für alle vier Barbaren (ab VI, acht neue Bögen `*-abyss*.png` aus `tools/sprite-generator.js`, Sperr-Hinweis `palette.lockedAbyss`)
+- v0.9.0: `GAME_VERSION`, Banderole, Chronik-Gruppe „ENDLESS DESCENT“, README beide Teile (Abschnitt „Endloser Abstieg“, Menüs, Meisterschaft, Ruhmestaten, Runenstein, Ruhmeshalle, Versionsverlauf)
+
+**Geändert**
+- Alle Stufenabfragen lesen `runTier()` statt `ngOf(g.ng)`; Optik, Musik und Donner/Herzschlag lesen `look` statt `g.ng`; `ngLevel()` liefert im Abstieg Kreis − 1 ohne Deckel
+- Baals letzte Gestalt: der Schattenbarbar nur in Baals Traum (`N.dream`), Entfesselt über `N.unchain`
+- Punkte und Gold je Kill wachsen mit der durchgehenden Welle; HUD, Banner, Pause, Status und Game Over zeigen Kreis und durchgehende Welle (`tierName()`)
+- Ruinen ab Kreis II ohne Lernhinweise
+- Traumfänger nur, wenn Baals Traum gilt; gesperrte Höllenwaren nennen im Abstieg den Kreis
+- Viele Stufen (tiefe Kreise, Abgrundsegen) stehen in Segenskarte, Status und Laden als Zahl statt als Kästchen (`STACK_BOXES`)
+- Texte von Verfluchtes Gold und Dunkle Omen mit Zahl (verschärft dreifach)
+- Meisterschaft: Hochwassermarken je Lauf (`credits`, die letzten acht) statt nur eines Platzes – behebt doppelt gutgeschriebene EP, wenn ein älterer Lauf am Runenstein fortgesetzt wird
+- Ruhmestaten: Geizkragen, Asket, Verdorben bis ins Mark und Wanderer ohne Wiederkehr zählen nur in der Blutarena; die Trophäe im Titelbild verlangt nur die Gold-Taten der Blutarena; Abzeichen unter dem Logo (wahres Ende, Trophäe, Siegel) als zentrierte Reihe
+- Im Abstieg zeigt das HUD den Rekord der Abgrund-Tafel; „Fortschritt zurücksetzen“ löscht auch Abgrund-Tafel, Abstiegs-Runenstein und -Rekord
+
+---
+
 ## `prop-avoid-fix`
 
 **Status:** gemergt am 04.12.2026 (v0.8.14)

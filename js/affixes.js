@@ -165,7 +165,7 @@ function affixAllowed(id, type) {
 // Affixe für einen Champion würfeln (zwei gleiche gibt es nicht); ?affix=… legt sie fest
 function rollAffixes(type, ng, k) {
   if (START_AFFIX) return START_AFFIX.slice();
-  const W = ngOf(ng).waves;
+  const W = tierRow(ng).waves;
   if (k === undefined) k = W.affixes + (Math.random() < W.affix2 ? 1 : 0);
   const pool = AFFIX_IDS.filter((id) => affixAllowed(id, type));
   for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }

@@ -34,7 +34,10 @@ function newMods() {
     riposteDmg: 0, finisherDmg: 1, ironCut: 0, hexDmg: 1, hexHeal: 0, bleedDmg: 1, rageStep: 0,
     boltTaken: 1, ashCut: 0, pulse: 0, debt: 0,
     stacks: {},            // id → wie oft gewählt
-    curses: {},            // Albtraumsegen: Fluch-id → 1 (bis zum Ende des Laufs, siehe CURSES)
+    curses: {},            // Albtraumsegen / Fluchwahl: Fluch-id → Stufe 1 bzw. 2 (verschärft), bis zum Ende des Laufs (CURSES)
+    // Endloser Abstieg: gezahlte Zehnte, Lebensmaximum zu Laufbeginn (Untergrenze des Zehnts),
+    // Abgrundsegen: id → Kreis, in dem er zuletzt genommen wurde (je Kreis höchstens einmal)
+    tithes: 0, hpStart: 0, abyssAt: {},
   };
 }
 
@@ -112,6 +115,16 @@ const BOONS = {
   b_bolt:    { rare: true, max: 1, needs: ['rift', 'wrath'], desc: () => ({ n: fmtInt(BOND.bolt.energy) }), sum: true, apply() {} },
   b_wind:    { rare: true, max: 1, needs: ['ironhide', 'mend'], desc: () => ({ n: giftPct(BOND.wind.heal), k: giftPct(BOND.wind.hp) }), sum: true, apply() {} },
 
+  /* ---- Abgrundsegen (nur Endloser Abstieg): selten, stapelbar ohne Obergrenze, je Kreis höchstens einmal;
+         sie füllen die seltene Wahl, sobald Barbaren-, Bund- und seltene Segen vergeben sind ---- */
+  abyssmark: { rare: true, abyss: true, max: Infinity, desc: () => ({ n: giftPct(ABYSS.dmg) }), sum: (n) => ({ n: giftPct(ABYSS.dmg * n) }),
+    apply(m) { m.allDmg += ABYSS.dmg; } },
+  soulplate: { rare: true, abyss: true, max: Infinity, desc: () => ({ n: giftPct(1 - ABYSS.plate) }), sum: (n) => ({ n: giftPct(1 - ABYSS.plate ** n) }),
+    apply(m) { m.dmgTaken *= ABYSS.plate; } },
+  undyingblood: { rare: true, abyss: true, max: Infinity, desc: () => ({ n: fmtInt(ABYSS.hp) }), sum: (n) => ({ n: fmtInt(ABYSS.hp * n) }),
+    apply(m, p, g) { p.maxHp += ABYSS.hp; p.maxHpFlash = 1.2; healPlayer(g, ABYSS.hp, 16, 1.4); } },
+  goldmaw: { rare: true, abyss: true, max: Infinity, desc: () => ({ n: giftPct(ABYSS.gold) }), sum: (n) => ({ n: giftPct(ABYSS.gold * n) }),
+    apply(m) { m.goldMul += ABYSS.gold; } },
   /* ---- Ersatz, wenn nichts mehr übrig ist ---- */
   offering: { fallback: true, max: Infinity, desc: () => ({ n: fmtInt(30), s: fmtInt(500) }),
     apply(m, p, g) { healPlayer(g, p.maxHp * 0.3, 16, 1.4); addScore(g, 500); } },
@@ -137,18 +150,29 @@ const CURSE = {
 };
 const cursePct = (k) => fmtInt(Math.round(Math.abs(k) * 100));
 const CURSES = {
-  drought:  { desc: () => ({ n: cursePct(1 - CURSE.drought) }) },
-  greed:    { desc: () => ({ n: cursePct(CURSE.greed - 1) }) },
-  restless: { desc: () => ({ n: fmtInt(CURSE.restless) }) },
-  horde:    { desc: () => ({ n: cursePct(CURSE.horde) }) },
-  crimson:  { desc: () => ({ n: cursePct(CURSE.crimson) }) },
-  gold:     { desc: () => ({}) },
-  omens:    { desc: () => ({}) },
-  toll:     { desc: () => ({ n: cursePct(1 - CURSE.toll) }) },
-  brittle:  { desc: () => ({ n: cursePct(CURSE.brittle - 1) }) },
-  lords:    { desc: () => ({ n: cursePct(CURSE.lords - 1) }) },
+  drought:  { desc: (lv = 1) => ({ n: cursePct(1 - curseV('drought', lv)) }) },
+  greed:    { desc: (lv = 1) => ({ n: cursePct(curseV('greed', lv) - 1) }) },
+  restless: { desc: (lv = 1) => ({ n: fmtInt(curseV('restless', lv)) }) },
+  horde:    { desc: (lv = 1) => ({ n: cursePct(curseV('horde', lv)) }) },
+  crimson:  { desc: (lv = 1) => ({ n: cursePct(curseV('crimson', lv)) }) },
+  gold:     { desc: (lv = 1) => ({ n: fmtInt(curseV('gold', lv)) }) },
+  omens:    { desc: (lv = 1) => ({ n: fmtInt(curseV('omens', lv)) }) },
+  toll:     { desc: (lv = 1) => ({ n: cursePct(1 - curseV('toll', lv)) }) },
+  brittle:  { desc: (lv = 1) => ({ n: cursePct(curseV('brittle', lv) - 1) }) },
+  lords:    { desc: (lv = 1) => ({ n: cursePct(curseV('lords', lv) - 1) }) },
 };
 const CURSE_IDS = Object.keys(CURSES);
+/* Stufe eines Fluchs (0 = nicht getragen, 2 = verschärft) und seine Wirkung: Stufe 2 wirkt doppelt.
+   add = Zuschlag (× Stufe), cut = Abzug vom Faktor 1 (× Stufe, nie unter 0), mul = Zuschlag auf den Faktor 1 (× Stufe) */
+const CURSE_KIND = { drought: 'cut', toll: 'cut', greed: 'mul', brittle: 'mul', lords: 'mul', gold: 'mul', omens: 'mul', restless: 'add', horde: 'add', crimson: 'add' };
+const curseLv = (id) => { try { return (g.player.mods.curses || {})[id] | 0; } catch (e) { return 0; } };
+function curseV(id, lv = curseLv(id)) {
+  const k = CURSE[id], kind = CURSE_KIND[id];
+  if (!lv) return kind === 'add' ? 0 : 1;
+  return kind === 'add' ? k * lv : kind === 'cut' ? Math.max(0, 1 - (1 - k) * lv) : 1 + (k - 1) * lv;
+}
+// Abgrundsegen: dmg = Schaden +, plate = erlittener Schaden ×, hp = Lebensmaximum + (heilt ebenso viel), gold = Gold +
+const ABYSS = { dmg: 0.1, plate: 0.92, hp: 25, gold: 0.2 };
 // liegt dieser Fluch auf dem Barbaren? (ältere Spielstände haben noch keine Flüche;
 // beim Laden von js/game.js ist g noch nicht angelegt – waveDifficulty läuft dort schon einmal)
 const cursed = (id) => {
@@ -163,6 +187,7 @@ const Boons = {
   available(p, rare) {
     return Object.keys(BOONS).filter((id) => {
       const b = BOONS[id];
+      if (b.abyss) return false;   // Abgrundsegen füllen nur die seltene Wahl im Abstieg (abyssFree)
       return !b.fallback && !!b.rare === rare && this.stack(p, id) < this.max(id) && (!b.hero || b.hero === heroId(p.hero))
         && (!b.needs || b.needs.every((n) => this.stack(p, n) > 0));
     });
@@ -189,6 +214,8 @@ const Boons = {
       const held = this.available(p, false).filter((id) => this.stack(p, id) > 0 && !list.includes(id));
       if (list.length === 3 && held.length && !list.some((id) => this.stack(p, id) > 0) && Math.random() < GIFT.lean) list[(Math.random() * 3) | 0] = pick(held);
     }
+    // Endloser Abstieg: ist die seltene Wahl erschöpft, füllen sie die Abgrundsegen (je Kreis einmal), sonst gewöhnliche
+    if (rare && list.length < 3 && isEndless()) list = list.concat(shuffle(this.abyssFree(p)).slice(0, 3 - list.length));
     if (rare && list.length < 3) list = list.concat(shuffle(this.available(p, false)).slice(0, 3 - list.length));
     if (list.length < 3) list.push(BOON_FALLBACK);
     if (!rare) this.taint(p, list);
@@ -197,7 +224,7 @@ const Boons = {
 
   // Albtraumsegen: eine Karte verdorben – list.taint = { i: Kartenindex, curse: Fluch-id } (?taint=1: jede Wahl)
   taint(p, list) {
-    const chance = START_TAINT ? 1 : ngOf(g.ng).taint;
+    const chance = START_TAINT ? 1 : runTier().taint;
     if (!chance || Math.random() >= chance) return;
     const have = p.mods.curses || {};
     const free = CURSE_IDS.filter((c) => !have[c]);
@@ -206,16 +233,53 @@ const Boons = {
     list.taint = { i: pick(can), curse: pick(free) };
   },
 
+  // Abgrundsegen, die in diesem Kreis noch nicht genommen wurden
+  abyssFree(p) {
+    const at = p.mods.abyssAt || {};
+    return Object.keys(BOONS).filter((id) => BOONS[id].abyss && at[id] !== g.circle);
+  },
+
+  // Fluch auflegen bzw. verschärfen (Stufe + 1, höchstens 2)
   curse(g, id) {
     const m = g.player.mods;
     m.curses = m.curses || {};
-    m.curses[id] = 1;
+    m.curses[id] = Math.min(2, (m.curses[id] | 0) + 1);
   },
   cursesOf(p) { return CURSE_IDS.filter((id) => (p.mods.curses || {})[id]); },
+  curseLvOf(p, id) { return (p.mods.curses || {})[id] | 0; },
+  // Summe der Fluchstufen (Punktefaktor im Abstieg: +ENDLESS.cursePts je Stufe)
+  curseLevels(p) { return CURSE_IDS.reduce((n, id) => n + ((p.mods.curses || {})[id] | 0), 0); },
+
+  /* Fluchwahl am Kreistor (Endloser Abstieg): drei Flüche, die noch nicht getragen werden; sind alle zehn gezogen,
+     kehren sie verschärft zurück (Stufe 2). Dazu als vierte Wahl Baals Zehnt (list.tithe = Index, list.sealed = an
+     der Untergrenze). list.curse = true markiert die Wahl; ohne Fluch und ohne Zehnt gibt es keine (null). */
+  curseRoll(p) {
+    const have = p.mods.curses || {};
+    let pool = CURSE_IDS.filter((id) => !have[id]);
+    if (!pool.length) pool = CURSE_IDS.filter((id) => (have[id] | 0) < 2);
+    for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const list = pool.slice(0, 3);
+    const sealed = !this.titheOpen(p);
+    if (!list.length && sealed) return null;
+    list.push('tithe');
+    list.curse = true; list.tithe = list.length - 1; list.sealed = sealed;
+    return list;
+  },
+  // Baals Zehnt: das Lebensmaximum sinkt um 15 % – nie unter 40 % des Werts zu Laufbeginn
+  titheLoss(p) { return Math.round(p.maxHp * (1 - ENDLESS.tithe)); },
+  titheOpen(p) { return p.maxHp - this.titheLoss(p) >= ENDLESS.titheFloor * (p.mods.hpStart || p.maxHp); },
+  tithe(g) {
+    const p = g.player;
+    p.maxHp = Math.max(1, p.maxHp - this.titheLoss(p));
+    p.hp = Math.min(p.hp, p.maxHp); p.hpLag = Math.min(p.hpLag, p.maxHp);
+    p.maxHpFlash = 1.2;
+    p.mods.tithes = (p.mods.tithes | 0) + 1;
+  },
 
   apply(g, id) {
     const p = g.player;
     p.mods.stacks[id] = this.stack(p, id) + 1;
+    if (BOONS[id].abyss) (p.mods.abyssAt = p.mods.abyssAt || {})[id] = g.circle;
     BOONS[id].apply(p.mods, p, g);
   },
 

@@ -150,6 +150,7 @@ const Render = (() => {
   }
   const measure = (c, str, scale = 1) => PixelFont.measure(c, str, scale);
   const fmt = fmtInt;
+  const STACK_BOXES = 10;   // mehr Stufen (tiefe Kreise, Abgrundsegen) stehen als Zahl statt als Kästchen
   const flick = (t, i) => 0.85 + 0.1 * Math.sin(t * 17 + i * 2.1) + 0.06 * Math.sin(t * 29 + i * 5.3);
 
   function makeLayer(w, h, fn, hard = true) {
@@ -852,11 +853,14 @@ const Render = (() => {
          bleach: 0.55, haze: '#2a2830', hazeA: 0.35 },
     2: { ash: 44, ashFall: 0.07, ashCol: ['#4a2630', '#7a3a46'], embers: 30, veil: '#d0a4b4', flash: 0, bloodFog: 1, beat: 1,
          bleach: 0.5, tint: '#dca8b0', farFog: 1 },
+    // Aschentraum (Endloser Abstieg ab Kreis VIII): schwarze Asche und Wetterleuchten über dem Blutnebel
+    3: { ash: 60, ashFall: 0.06, ashCol: ['#141016', '#3a2a30'], embers: 18, veil: '#c8a0ac', flash: 1, bloodFog: 1, beat: 1,
+         bleach: 0.6, haze: '#1e1618', hazeA: 0.3, tint: '#d4a0a8', farFog: 1 },
   };
   /* Kulisse je Stufe (nur Himmel und Hintergrund, vor der Spielebene): bleach = Anteil der Entsättigung,
      haze = Dunst (aufgehellt, Aschenacht), tint = Blutstich (multipliziert, Baals Traum), farFog = roter Nebel in der Ferne */
   function drawTierBackdrop(c, g, t, camX) {
-    const fx = TIER_FX[g.ng];
+    const fx = TIER_FX[lookTier().look];
     if (!fx || !fx.bleach) return;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -886,7 +890,7 @@ const Render = (() => {
 
   // Hart: Wetterleuchten – Doppelblitz hinter Bergen und Ruinen (zwischen Himmel und lb.far gezeichnet)
   function drawTierSky(c, g, t) {
-    const fx = TIER_FX[g.ng];
+    const fx = TIER_FX[lookTier().look];
     if (!fx || !fx.flash) return;
     const s = tierFlash(t);
     const k = s < 0.1 ? 1 : s < 0.2 ? 0.25 : s < 0.32 ? 0.75 : s < 1 ? 0.75 * (1 - (s - 0.32) / 0.68) : 0;
@@ -908,7 +912,7 @@ const Render = (() => {
   }
 
   function drawTierAtmosphere(c, g, t, camX) {
-    const fx = TIER_FX[g.ng];
+    const fx = TIER_FX[lookTier().look];
     if (!fx) return;
     const span = VIEW_W + 40, par = camX * 0.4;
     c.save();
@@ -1349,6 +1353,12 @@ const Render = (() => {
     dColumn: ['kkkkkkk', 'kSsSsSk', '.kkkkk.', '.ksSsk.', '.ksSsk.', '.ksSsk.', '.ksSsk.', '.ksSsk.', '.kkkkk.', 'kSsSsSk', 'kkkkkkk'],
     dKeg: ['....kF...', '...k.f...', '.kkkkkkk.', 'kbbnbbnbk', 'kSSSSSSSk', 'kbbnbbnbk', 'kbbnbbnbk', 'kSSSSSSSk', 'kbbnbbnbk', '.kkkkkkk.'],
     lock: ['..kkk..', '.kSSSk.', 'kS...Sk', 'kS...Sk', 'kyyyyyk', 'kyykyyk', 'kyykoyk', 'koooook', '.kkkkk.'],
+    // Der Abgrund (Endloser Abstieg): Stufen hinab, Schlund, Hundert, ungebrochene Kette; Abgrund-Siegel im Titelbild
+    dStair: ['kkkk.....', 'kSsSk....', 'kkkkkkk..', '...kSsSk.', '...kkkkkk', '......kSk', '.p....kkk', '..pP.Pp..', '...pPp...'],
+    dAbyss: ['..kkkkk..', '.kPPPPPk.', 'kPpkkkpPk', 'kPkkPkkPk', 'kPkPpPkPk', 'kPkkPkkPk', 'kPpkkkpPk', '.kPPPPPk.', '..kkkkk..'],
+    dHundred: ['.kkkkkk.', 'kRrrrrrk', 'kRkkkkkk', 'kRk.....', 'kRk.....', 'kRkkkkkk', 'kRrrrrrk', '.kkkkkk.'],
+    dChain: ['.kkk.....', 'kSsSk....', 'kSkSkkk..', 'kSsSsSsk.', '.kkkSkSk.', '...kSsSk.', '....kkkk.', '......kSk', '.......k.'],
+    abyssSeal: ['...kkkkk...', '..kPPPPPk..', '.kPpppppPk.', 'kPpkkkkkpPk', 'kPpkrRrkpPk', 'kPpkRmRkpPk', 'kPpkrRrkpPk', 'kPpkkkkkpPk', '.kPpppppPk.', '..kPPPPPk..', '...kkkkk...'],
   };
   // ausgegraute Fassung der Palette (gesperrte Kacheln): Helligkeit gedämpft, Tinte bleibt
   const ICON_PAL_GREY = Object.fromEntries(Object.entries(ICON_PAL).map(([k, col]) => {
@@ -3834,13 +3844,14 @@ const Render = (() => {
       hudLabel(c, tr('hud.hits', { n: fmtInt(g.comboHits) }), rx, ry, { align: 'right' });
       ry += HUD.lh;
     }
-    if (g.highscore > 0) hudLabel(c, tr('hud.record', { score: fmt(g.highscore) }), rx, ry, { align: 'right', color: HC.dim });
+    const rec = isEndless() ? Scores.endless.best() : g.highscore;   // Endloser Abstieg: Rekord der Abgrund-Tafel
+    if (rec > 0) hudLabel(c, tr('hud.record', { score: fmt(rec) }), rx, ry, { align: 'right', color: HC.dim });
 
     // Welle bzw. Bosskampf, dazu die New-Game+-Stufe – Titel mit Zierlinien
     const cx = VIEW_W / 2;
     const bossOn = g.stage === 'boss' && g.boss;
     // zu Beginn eines New Game+ (Welle 0) steht dort der Händler
-    const head = bossOn ? tr('hud.boss') : g.wave > 0 ? tr('wave.title', { n: fmtInt(g.wave) }) : tr('shop.arrive');
+    const head = bossOn ? tr('hud.boss') : g.wave > 0 ? tr('wave.title', { n: fmtInt(absWave()) }) : tr('shop.arrive');
     const hcol = bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8';
     const ww = measure(c, head, 2);
     // Zierlinien so lang, wie links Platz bis zu den Spielerleisten bleibt (Eisenhaut verlängert die Lebensleiste)
@@ -3856,7 +3867,9 @@ const Render = (() => {
     text(c, head, cx, 38, { scale: 2, color: hcol, glow: INK });
     let tx = cx + ww / 2 + (oLen >= 10 ? 14 + oLen + 12 : 14);
     if (!bossOn && g.wave > 0 && g.stage === 'wave' && g.form && g.form.id !== 'trickle') { formIcon(c, g.form.id, tx, 24); tx += 32; }
-    if (g.ng > 0) hudLabel(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), tx, 31, { align: 'left', color: '#d0a0ff' });
+    // Endloser Abstieg: Kreis und Regelwerk („Kreis III · Baals Traum“)
+    if (isEndless()) hudLabel(c, tierName(), tx, 31, { align: 'left', color: '#d0a0ff' });
+    else if (g.ng > 0) hudLabel(c, tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }), tx, 31, { align: 'left', color: '#d0a0ff' });
 
     // Info-Spalte darunter: Gegner/Tor/Bossname, Ereignis, Testlauf – feste Zeilen auf gemeinsamer Hinterlegung
     const lines = [];
@@ -4428,24 +4441,41 @@ const Render = (() => {
     const cur = items[clamp(g.menuSel.main || 0, 0, items.length - 1)];
     infoPill(c, cur.locked ? tr(cur.lockKey) : cur.desc(), bottom + 14, cur.locked ? '#a898b8' : '#d8c8a8');
     // Runenstein: Stand und Hinweis auf die einmalige Ladung
-    const rs = Checkpoint.charge() && Checkpoint.load();
+    // (auf der Kachel des Endlosen Abstiegs dessen eigener Runenstein, mit Kreis und durchgehender Welle)
+    const rsMode = cur.id === 'endless' && !cur.locked ? 'endless' : 'arena';
+    const rs = Checkpoint.charge(rsMode) && Checkpoint.load(rsMode);
     if (rs) {
-      const info = tr('title.runestone', { wave: fmtInt(rs.wave), biome: tr('biome.' + rs.biome), score: fmt(rs.score) })
-        + '  ·  ' + tr(Checkpoint.charge() === 'death' ? 'title.runestoneDeath' : 'title.runestoneQuit');
+      const info = (rsMode === 'endless'
+        ? tr('title.runestoneEndless', { circle: roman(rs.circle), wave: fmtInt(checkpointWave(rs)), score: fmt(rs.score) })
+        : tr('title.runestone', { wave: fmtInt(rs.wave), biome: tr('biome.' + rs.biome), score: fmt(rs.score) }))
+        + '  ·  ' + tr(Checkpoint.charge(rsMode) === 'death' ? 'title.runestoneDeath' : 'title.runestoneQuit');
       infoPill(c, info, bottom + 32, '#b8a0d8');
     }
     if (g.highscore > 0) {
       text(c, tr('title.record', { score: fmt(g.highscore), wave: fmtInt(g.bestWave) }), VIEW_W / 2, VIEW_H - 46, { scale: 1, color: '#a89fae' });
     }
-    // wahres Ende erreicht: Abzeichen unter dem Logo
+    /* Abzeichen unter dem Logo, als Reihe zentriert: wahres Ende (Krone + Text), Trophäe für alle Gold-Taten,
+       Abgrund-Siegel mit der Ziffer des tiefsten je erreichten Kreises (Lohn der Tiefe, ab Kreis V) */
+    const badges = [], by = VIEW_H - 70;
     if (g.trueEnd) {
-      const label = tr('title.trueEnd.' + g.trueEnd);
-      const lw = measure(c, label, 1);
-      icon(c, g.trueEnd === 'shatter' ? 'crownBroken' : 'crown', VIEW_W / 2 - lw / 2 - 12, VIEW_H - 70, 2);
-      text(c, label, VIEW_W / 2 + 6, VIEW_H - 66, { scale: 1, color: g.trueEnd === 'shatter' ? '#ffc8a0' : '#ffd34a' });
-      // alle Gold-Taten errungen: Trophäe neben dem Abzeichen
-      if (Deeds.allGold()) icon(c, 'trophy', VIEW_W / 2 + lw / 2 + 22, VIEW_H - 70, 2);
-    } else if (Deeds.allGold()) icon(c, 'trophy', VIEW_W / 2, VIEW_H - 70, 2);
+      const label = tr('title.trueEnd.' + g.trueEnd), lw = measure(c, label, 1);
+      badges.push({ w: 27 + lw, draw: (x) => {
+        icon(c, g.trueEnd === 'shatter' ? 'crownBroken' : 'crown', x + 9, by, 2);
+        text(c, label, x + 27, by + 4, { scale: 1, align: 'left', color: g.trueEnd === 'shatter' ? '#ffc8a0' : '#ffd34a' });
+      } });
+    }
+    if (Deeds.allGold()) badges.push({ w: 18, draw: (x) => icon(c, 'trophy', x + 9, by, 2) });
+    if (Deeds.deep() >= DEPTH_REWARD.seal) {
+      const num = roman(Deeds.deep()), nw = measure(c, num, 1);
+      badges.push({ w: 26 + nw, draw: (x) => {
+        icon(c, 'abyssSeal', x + 11, by, 2);
+        text(c, num, x + 26, by + 4, { scale: 1, align: 'left', color: Deeds.deep() >= DEPTH_REWARD.ember ? '#ffb35a' : '#c88aff' });
+      } });
+    }
+    if (badges.length) {
+      let bx = VIEW_W / 2 - (badges.reduce((n, b) => n + b.w, 0) + 14 * (badges.length - 1)) / 2;
+      for (const b of badges) { b.draw(Math.round(bx)); bx += b.w + 14; }
+    }
     text(c, hint('title.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
   }
 
@@ -4578,7 +4608,7 @@ const Render = (() => {
     drawMenu(c, g, t, 'pause', items, VIEW_W / 2, y + 114 + ih, { rowH, minW: 340 });
     text(c, hint('pause.hint'), VIEW_W / 2, bottom - 22, { scale: 1, color: '#8a7f90' });
     // unten links die Schwierigkeitsstufe, rechts die Version
-    text(c, tr('pause.diff', { diff: tr('diff.' + g.ng) }), VIEW_W / 2 - 274, bottom - 12, { scale: 1, align: 'left', color: g.ng > 0 ? '#c88aff' : '#6a6070' });
+    text(c, tr('pause.diff', { diff: tierName() }), VIEW_W / 2 - 274, bottom - 12, { scale: 1, align: 'left', color: g.ng > 0 || isEndless() ? '#c88aff' : '#6a6070' });
     text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, bottom - 12, { scale: 1, align: 'right', color: '#6a6070' });
     if (g.confirm) drawConfirm(c, g, t);
   }
@@ -4635,9 +4665,9 @@ const Render = (() => {
     let ky = fy + 76;
     kv('status.life', fmtInt(Math.max(0, Math.ceil(p.hp))) + ' / ' + fmtInt(p.maxHp), ky); ky += 17;
     kv('status.gold', fmtInt(g.gold), ky, '#ffd34a'); ky += 17;
-    kv('status.wave', g.wave > 0 ? fmtInt(g.wave) : tr('status.none'), ky); ky += 17;
+    kv('status.wave', g.wave > 0 ? fmtInt(absWave()) : tr('status.none'), ky); ky += 17;
     kv('status.kills', fmtInt(g.kills), ky); ky += 17;
-    kv('status.diff', tr('diff.' + g.ng), ky, g.ng > 0 ? '#c88aff' : null); ky += 26;
+    kv('status.diff', tierName(), ky, g.ng > 0 || isEndless() ? '#c88aff' : null); ky += 26;
 
     // Vorräte: Tränke, Phönixfedern, Würfel; darunter die Abschnitts-Vorräte (wie im Laden)
     const pm = potionMax(p);
@@ -4683,7 +4713,7 @@ const Render = (() => {
     const gap = 28, cw = Math.floor((lw - gap) / 2), RH = 14;
     const ys = [y0, y0];
     let end = y0;
-    for (const grp of statusStats(g.player, g.ng)) {
+    for (const grp of statusStats(g.player, runTier())) {
       const x = lx + grp.col * (cw + gap);
       let y = ys[grp.col];
       text(c, tr('status.group.' + grp.group), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
@@ -4750,12 +4780,17 @@ const Render = (() => {
           text(c, sum, right, y, { scale: 1, align: 'right', baseline: 'middle', color: on ? '#ffd34a' : '#c8a070' });
         }
       };
-      if (e.kind === 'curse') text(c, tr('status.curse'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
+      if (e.kind === 'curse') text(c, tr(e.n > 1 ? 'status.curseWorse' : 'status.curse'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
       else if (e.kind === 'buff') text(c, tr('shop.active'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffb35a' });
       else if (e.kind === 'supply') text(c, fmtInt(e.n) + ' / ' + fmtInt(e.max), rx, y, { scale: 2, align: 'right', baseline: 'middle', color: '#e8e0c8' });
-      else if (e.rare) {
+      else if (e.rare && !BOONS[e.id].abyss) {
         text(c, tr('boon.rare'), rx, y, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
         sumAt(rx - measure(c, tr('boon.rare'), 1) - 14);
+      } else if (!Number.isFinite(e.max) || e.max > STACK_BOXES) {
+        // Abgrundsegen (ohne Obergrenze) und tiefe Kreise: Stufe als Zahl statt Kästchen
+        const lvTxt = Number.isFinite(e.max) ? fmtInt(e.n) + ' / ' + fmtInt(e.max) : '×' + fmtInt(e.n);
+        text(c, lvTxt, rx, y, { scale: 2, align: 'right', baseline: 'middle', color: e.rare ? '#ffd34a' : '#e8e0c8' });
+        if (e.kind === 'boon') sumAt(rx - measure(c, lvTxt, 2) - 14);
       } else {
         // Stufen: rechtsbündig, bei vielen Stufen enger
         const pitch = e.max > 5 ? 12 : 16, pw0 = pitch - 4;
@@ -4784,7 +4819,7 @@ const Render = (() => {
     fill(c, lx, dyy, lw, 2, '#4a3a50');
     if (e.kind === 'boon') { drawStatusBoon(c, p, e, lx, dyy, lw); return; }
     if (e.kind === 'mx') { drawStatusMx(c, p, e, lx, dyy, lw); return; }
-    const desc = e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc())
+    const desc = e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc(e.n))
       : tr('shop.' + e.id + '.desc', SHOP_ITEMS[e.id].desc(p, true));
     const ty2 = wrap(c, desc, lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     const info = e.kind === 'curse' ? tr('status.curseInfo')
@@ -4851,7 +4886,8 @@ const Render = (() => {
     const desc = tr('boon.' + e.id + '.desc', B.desc());
     y = wrap(c, e.rare ? desc : tr('status.boonPerRank', { desc }), cx, y, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     let info;
-    if (e.rare) info = B.needs ? tr('boon.bondOf', { a: tr('boon.' + B.needs[0] + '.name'), b: tr('boon.' + B.needs[1] + '.name') }) : tr('status.rareBoon');
+    if (B.abyss) info = tr('status.abyssBoon', { n: fmtInt(e.n) });
+    else if (e.rare) info = B.needs ? tr('boon.bondOf', { a: tr('boon.' + B.needs[0] + '.name'), b: tr('boon.' + B.needs[1] + '.name') }) : tr('status.rareBoon');
     else if (e.n >= e.max) info = tr('status.boonMaxed', { n: fmtInt(e.n), max: fmtInt(e.max) });
     else {
       const next = Boons.sumText(e.id, e.n + 1);
@@ -4930,7 +4966,65 @@ const Render = (() => {
   }
 
   // Blutsegen: bis zu drei Karten nebeneinander, Auswahl angehoben
+  /* Fluchwahl am Kreistor (Endloser Abstieg): drei Flüche im Kartenbild der verdorbenen Segen, rechts schmaler
+     Baals Zehnt (Lebensmaximum −15 %, versiegelt an der Untergrenze); Knochenwürfel ziehen neu */
+  function drawCursePick(c, g, t) {
+    overlay(c, 'rgba(6,0,10,0.66)');
+    const p = g.player, choices = g.boonChoices, n = choices.length;
+    text(c, tr('cursePick.title'), VIEW_W / 2, 140, { scale: 4, color: '#e8c8ff', glow: '#3a0a5a' });
+    divider(c, VIEW_W / 2, 154, 180);
+    text(c, tr('cursePick.sub', { n: roman(g.circle + 1), pts: fmtInt(Math.round(ENDLESS.cursePts * 100)) }), VIEW_W / 2, 180, { scale: 1, color: '#c8a0e0' });
+    const cw = 206, tw = 176, ch = 236, gap = 16;
+    const widths = choices.map((id, i) => (i === choices.tithe ? tw : cw));
+    const total = widths.reduce((a, b) => a + b, 0) + gap * (n - 1);
+    let x = (VIEW_W - total) / 2;
+    const y0 = 206;
+    choices.forEach((id, i) => {
+      const w = widths[i], sel = i === g.boonSel, y = y0 - (sel ? 8 : 0), tithe = i === choices.tithe;
+      const dim = tithe && choices.sealed;
+      if (sel) outline(c, x - 6, y - 6, w + 12, ch + 12, dim ? '#5a4a60' : Math.floor(t * 4) % 2 ? (tithe ? '#ff8a6a' : '#c88aff') : (tithe ? '#b03a2a' : '#8a4ac8'), 4);
+      snesWindow(c, x, y, w, ch);
+      c.save(); c.globalAlpha = stepA(0.6); fill(c, x + 4, y + 4, w - 8, ch - 8, tithe ? '#24060a' : '#1a0624'); c.restore();
+      outline(c, x + 10, y + 10, w - 20, ch - 20, tithe ? '#7a1a20' : Math.floor(t * 3) % 2 ? '#7a3ab0' : '#5a2088', 2);
+      Hits.add('boon', i, x, y0 - 8, w, ch + 8);
+      drawKey(c, String(i + 1), x + 18, y + 30);
+      if (tithe) {
+        text(c, tr('tithe.tag'), x + w - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ff8a6a' });
+        const name = tr('tithe.name');
+        text(c, name, x + w / 2, y + 70, { scale: measure(c, name, 2) <= w - 30 ? 2 : 1, color: dim ? '#8a7f90' : '#ffc0a8', glow: '#3a0a0a' });
+        fill(c, x + w / 2 - 50, y + 82, 100, 2, '#7a1a20');
+        const loss = Boons.titheLoss(p);
+        wrap(c, tr('tithe.desc', { n: fmtInt(Math.round((1 - ENDLESS.tithe) * 100)), hp: fmtInt(loss) }), x + w / 2, y + 104, w - 36, 14, { scale: 1, color: dim ? '#7a7080' : '#d8b8b0' });
+        text(c, tr(dim ? 'tithe.sealed' : 'tithe.count', { n: fmtInt((p.mods.tithes | 0)) }), x + w / 2, y + ch - 30, { scale: 1, color: dim ? '#a05a5a' : '#9a8fa0' });
+        if (dim) icon(c, 'lock', x + w / 2, y + ch - 56, 2);
+      } else {
+        const lv = Boons.curseLvOf(p, id) + 1;
+        text(c, tr(lv > 1 ? 'cursePick.worse' : 'boon.tainted'), x + w - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
+        const name = tr('curse.' + id + '.name');
+        text(c, name, x + w / 2, y + 70, { scale: measure(c, name, 2) <= w - 30 ? 2 : 1, color: '#e8c8ff', glow: '#3a0a5a' });
+        fill(c, x + w / 2 - 50, y + 82, 100, 2, '#7a3ab0');
+        wrap(c, tr('curse.' + id + '.desc', CURSES[id].desc(lv)), x + w / 2, y + 104, w - 36, 14, { scale: 1, color: '#b8a0d0' });
+        text(c, tr('cursePick.pts', { n: fmtInt(Math.round(ENDLESS.cursePts * 100)) }), x + w / 2, y + ch - 30, { scale: 1, color: '#ffd34a' });
+      }
+      x += w + gap;
+    });
+    if (g.boonRollT > 0 && Math.floor(t * 20) % 2 === 0) {
+      c.save(); c.globalAlpha = stepA(g.boonRollT / 0.35 * 0.5);
+      fill(c, (VIEW_W - total) / 2 - 8, y0 - 16, total + 16, ch + 24, '#f0dcff');
+      c.restore();
+    }
+    text(c, hint('cursePick.help'), VIEW_W / 2, y0 + ch + 36, { scale: 1, color: '#c8b8a0' });
+    const free = ancestorFree();
+    if (free || p.dice > 0) {
+      const rl = free ? tr('boon.rerollFree') : tr('boon.reroll', { n: fmtInt(p.dice) });
+      const lw = measure(c, rl, 1);
+      icon(c, free ? 'ancestor' : 'dice', VIEW_W / 2 - lw / 2 - 14, y0 + ch + 57, 2);
+      text(c, rl, VIEW_W / 2 + 4, y0 + ch + 58, { scale: 1, color: free ? '#ffd9a0' : '#e8e0c8', baseline: 'middle' });
+    }
+  }
+
   function drawBoon(c, g, t) {
+    if (g.boonChoices && g.boonChoices.curse) { drawCursePick(c, g, t); return; }
     overlay(c, 'rgba(0,0,0,0.6)');
     const p = g.player, choices = g.boonChoices || [], rare = g.boonRare;
     text(c, tr('boon.title'), VIEW_W / 2, 148, { scale: 4, color: LOGO, glow: '#6a0a0a' });
@@ -4955,7 +5049,7 @@ const Render = (() => {
       Hits.add('boon', i, x, y0 - 8, cw, ch + 8);
       // Barbaren-Segen: Rahmen in der Farbe des Barbaren, statt „SELTEN“ sein Name und sein Waffensymbol
       const kin = B.hero ? HEROES[B.hero] : null, kinCol = kin ? `rgb(${kin.trail.rgb})` : null;
-      if (B.rare) outline(c, x + 10, y + 10, cw - 20, ch - 20, kinCol || (B.needs ? '#c0504a' : '#b08a40'), 2);
+      if (B.rare) outline(c, x + 10, y + 10, cw - 20, ch - 20, kinCol || (B.abyss ? '#8a4ac8' : B.needs ? '#c0504a' : '#b08a40'), 2);
       drawKey(c, String(i + 1), x + 18, y + 30);
       if (kin) {
         const tag = tr('hero.' + B.hero + '.name');
@@ -4965,7 +5059,8 @@ const Render = (() => {
         // Bund-Segen: statt „SELTEN“ steht „BUND“, unten die beiden Segen, aus denen er hervorgeht
         text(c, tr('boon.bond'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ff8a7a' });
         wrap(c, tr('boon.bondOf', { a: tr('boon.' + B.needs[0] + '.name'), b: tr('boon.' + B.needs[1] + '.name') }), x + cw / 2, y + ch - 40, cw - 44, 14, { scale: 1, color: '#c89088' });
-      } else if (B.rare) text(c, tr('boon.rare'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
+      } else if (B.abyss) text(c, tr('boon.abyss'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
+      else if (B.rare) text(c, tr('boon.rare'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#ffd34a' });
       if (bad) text(c, tr('boon.tainted'), x + cw - 20, y + 30, { scale: 1, align: 'right', baseline: 'middle', color: '#c88aff' });
 
       const name = tr('boon.' + id + '.name');
@@ -4983,7 +5078,16 @@ const Render = (() => {
       }
 
       // Stufe: Kästchen je Stapel, das neue blinkt (verdorben: die beiden neuen); darunter Stufe und Gesamtwirkung danach
-      if (!B.fallback && Boons.max(id) > 1) {
+      if (!B.fallback && Boons.max(id) > 1 && (B.abyss || Boons.max(id) > STACK_BOXES)) {
+        // Abgrundsegen und tiefe Kreise: Stufe und Gesamtwirkung danach als Text, ohne Kästchen
+        const have = Boons.stack(p, id), add = bad ? 2 : 1;
+        const sum = bad ? null : Boons.sumText(id, have + add);
+        const stackTxt = B.abyss ? tr('boon.stackOpen', { n: fmtInt(have + add) }) : tr('boon.stack', { n: fmtInt(have + add), max: fmtInt(Boons.max(id)) });
+        const total = sum ? wrapLines(c, tr('boon.total', { sum }), cw - 28, 1) : [];
+        const lift = Math.max(0, total.length - 1) * 14;
+        text(c, stackTxt, x + cw / 2, y + ch - 40 - lift, { scale: 1, color: B.abyss ? '#c88aff' : '#9a8fa0' });
+        total.forEach((line, k) => text(c, line, x + cw / 2, y + ch - 22 - lift + k * 14, { scale: 1, color: '#ffd34a' }));
+      } else if (!B.fallback && Boons.max(id) > 1) {
         const have = Boons.stack(p, id), pw = 14, pg = 4, bm = Boons.max(id), add = bad ? 2 : 1;
         // Gesamtwirkung danach: zu lang für eine Zeile → zwei Zeilen, Kästchen und Stufe rücken nach oben
         const sum = bad ? null : Boons.sumText(id, have + 1);
@@ -5192,7 +5296,7 @@ const Render = (() => {
     // Palettentupfer: gesperrte mit Schloss; die gewählte gerahmt
     const pals = Mastery.PALETTES, cur = Mastery.palette(id), sw = 14, gap = 8;
     const px0 = snap(x + cw / 2 - (pals.length * sw + (pals.length - 1) * gap) / 2), py = y + 22;
-    const COL = { normal: ['#8a6a4a', '#c8a070'], marked: ['#7a1a14', '#ffd34a'], bone: ['#d8d0bc', '#8ad8ff'], gold: ['#8a1010', '#ffd34a'] };
+    const COL = { normal: ['#8a6a4a', '#c8a070'], marked: ['#7a1a14', '#ffd34a'], bone: ['#d8d0bc', '#8ad8ff'], gold: ['#8a1010', '#ffd34a'], abyss: ['#2a1a3a', '#b88aff'] };
     pals.forEach((pid, k) => {
       const px = px0 + k * (sw + gap), open = Mastery.paletteOpen(id, pid), on = pid === cur;
       fill(c, px - 2, py - 2, sw + 4, sw + 4, on ? (Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a') : INK);
@@ -5305,6 +5409,18 @@ const Render = (() => {
     // unten: wählen / zurück
     drawLinks(c, 'heroInfoLinks', [{ id: 'pick', label: hint('heroInfo.pick') }, { id: 'back', label: hint('heroInfo.back') }],
       py + ph - 18, { color: '#c8b8a0' });
+  }
+
+  // Endloser Abstieg mit bereitliegendem Runenstein: fortsetzen oder neu hinabsteigen
+  function drawDescent(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.6)');
+    text(c, tr('tile.endless'), VIEW_W / 2, 96, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, VIEW_W / 2, 110, 180);
+    text(c, tr('descent.sub'), VIEW_W / 2, 136, { scale: 1, color: '#c8a070' });
+    const items = MENUS.descent(), rowH = 40, y0 = 196;
+    band(c, y0 + (items.length - 1) * rowH / 2, items.length * rowH + 20, 0.9);
+    drawMenu(c, g, t, 'descent', items, VIEW_W / 2, y0, { rowH, minW: 520 });
+    text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
   }
 
   // Startstufe nach der Barbarenwahl (nur mit freigeschalteter NG+-Stufe); darunter das Erbe der markierten Stufe
@@ -5442,7 +5558,9 @@ const Render = (() => {
 
       // Stufen bei Ausrüstung: rechtsbündig vor dem Preis, bei vielen Stufen enger
       const mx = Shop.max(id);
-      if (Number.isFinite(mx) && !locked) {
+      if (Number.isFinite(mx) && !locked && mx > STACK_BOXES) {
+        text(c, fmtInt(lv) + ' / ' + fmtInt(mx), lx + lw - 108, y, { scale: 1, align: 'right', baseline: 'middle', color: it.ng ? '#c88aff' : '#e8c0a0' });
+      } else if (Number.isFinite(mx) && !locked) {
         const pitch = mx > 5 ? 12 : 16, pw0 = pitch - 4;
         for (let k = 0; k < mx; k++) {
           const bx = lx + lw - 104 - (mx - k) * pitch;
@@ -5451,7 +5569,7 @@ const Render = (() => {
         }
       }
       const rx = lx + lw - 14;
-      const tag = locked ? tr('shop.lockedNg', { n: fmtInt(it.ng) }) : soldOut ? tr('shop.soldOut') : active ? tr('shop.active')
+      const tag = locked ? (isEndless() ? tr('shop.lockedCircle', { n: roman(it.ng + 1) }) : tr('shop.lockedNg', { n: fmtInt(it.ng) })) : soldOut ? tr('shop.soldOut') : active ? tr('shop.active')
         : taken ? tr('shop.taken') : full ? tr('shop.full') : null;
       if (tag) {
         text(c, tag, rx, y, { scale: 1, align: 'right', baseline: 'middle', color: active ? '#ffb35a' : locked ? '#8a5aa8' : '#8a7f90' });
@@ -5610,7 +5728,8 @@ const Render = (() => {
       text(c, tr('over.record', { score: fmt(g.highscore) }), VIEW_W / 2, 296, { scale: 2, color: '#c8b8a0' });
     }
     drawMasteryPanel(c, g, t, 350);
-    const stats = (g.ng > 0 ? tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }) + '  ·  ' : '') + tr('over.stats', { wave: fmtInt(g.wave), kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), perfect: fmtInt(g.perfectBlocks) });
+    const tierHead = isEndless() ? tierName() : g.ng > 0 ? tr('hud.ng', { n: fmtInt(g.ng), diff: tr('diff.' + g.ng) }) : '';
+    const stats = (tierHead ? tierHead + '  ·  ' : '') + tr('over.stats', { wave: fmtInt(absWave()), kills: fmtInt(g.kills), combo: fmtDec1(g.bestMult), perfect: fmtInt(g.perfectBlocks) });
     text(c, stats, VIEW_W / 2, 336, { scale: 1, color: '#d0c0a8' });
     // neue Ruhmestaten dieses Laufs (links neben der Meisterschafts-Abrechnung)
     const deedLine = deedNewLine(c, 400);
@@ -5795,7 +5914,7 @@ const Render = (() => {
     const parts = ['waves', 'bosses', 'realms', 'victory', 'kills'].filter((k) => r.log[k] + 1e-6 >= 1)
       .map((k) => tr('mastery.src.' + k, { n: fmtInt(Math.floor(r.log[k] + 1e-6)) }));
     if (r.earlier > 0) parts.push(tr('mastery.src.earlier', { n: fmtInt(r.earlier) }));
-    if (g.ng > 0) parts.push(tr('mastery.src.tier', { n: fmtNum(MASTERY.tier[clamp(g.ng, 0, MASTERY.tier.length - 1)], 1) }));
+    if (xpTier() !== 1) parts.push(tr('mastery.src.tier', { n: fmtNum(xpTier(), 2) }));
     if (!parts.length) parts.push(tr('mastery.src.none'));
     let ly = y + 34;
     for (let i = 0; i < parts.length && i < 6; i += 2) {
@@ -5887,23 +6006,30 @@ const Render = (() => {
     overlay(c, 'rgba(0,0,0,0.55)');
     const pw = 800, ph = 470, px = (VIEW_W - pw) / 2, py = (VIEW_H - ph) / 2;
     snesWindow(c, px, py, pw, ph);
-    text(c, tr('scores.title'), VIEW_W / 2, py + 54, { scale: 3, color: LOGO, glow: '#6a0a0a' });
-    divider(c, VIEW_W / 2, py + 68, 140);
+    text(c, tr('scores.title'), VIEW_W / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    // zwei Tafeln: Blutarena und Abgrund (Endloser Abstieg) – ←/→, Tab, LB/RB oder Klick
+    const deep = g.scoresTab === 1, tbw = 360;
+    drawTabs(c, 'scoresTab', [tr('scores.tab.arena'), tr('scores.tab.endless')], deep ? 1 : 0, VIEW_W / 2 - tbw / 2, py + 62, tbw, 20);
 
-    // Spalten: Platz | Name | Punkte | Welle | Pfad (drei Farbtupfer) | Durchläufe (Kronen) | Datum
+    // Spalten: Platz | Name | Punkte | Welle | Pfad (drei Farbtupfer) | Durchläufe (Kronen) | Datum;
+    // Abgrund: Platz | Name | Punkte | Welle | Pfad des tiefsten Kreises | Kreis | Flüche · Zehnte | Datum
     const colRank = px + 70, colName = px + 96, colScore = px + 430, colWave = px + 492, colPath = px + 516, colRuns = px + 590, colDate = px + pw - 50;
+    const colCircle = px + 602, colCurses = px + 662;
     const head = { scale: 1, color: '#9a8fa0' };
-    const hy = py + 100;
+    const hy = py + 104;
     text(c, tr('scores.col.rank'), colRank, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.name'), colName, hy, { ...head, align: 'left' });
     text(c, tr('scores.col.score'), colScore, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.wave'), colWave, hy, { ...head, align: 'right' });
     text(c, tr('scores.col.path'), colPath, hy, { ...head, align: 'left' });
-    text(c, tr('scores.col.runs'), colRuns, hy, { ...head, align: 'left' });
+    if (deep) {
+      text(c, tr('scores.col.circle'), colCircle, hy, { ...head, align: 'left' });
+      text(c, tr('scores.col.curses'), colCurses, hy, { ...head, align: 'left' });
+    } else text(c, tr('scores.col.runs'), colRuns, hy, { ...head, align: 'left' });
     text(c, tr('scores.col.date'), colDate, hy, { ...head, align: 'right' });
     fill(c, px + 40, hy + 6, pw - 80, 2, '#4a3a50');
 
-    const list = Scores.list;
+    const list = Scores.of(deep ? 'endless' : 'arena').list;
     const rowH = 27, y0 = hy + 32;
     if (!list.length) {
       text(c, tr('scores.empty'), VIEW_W / 2, y0 + rowH * 4, { scale: 2, color: '#a89fae' });
@@ -5912,7 +6038,7 @@ const Render = (() => {
     let shown = null;   // Eintrag, dessen Pfad unter der Liste ausgeschrieben steht: unter dem Zeiger, sonst der neue
     list.forEach((e, i) => {
       const y = y0 + i * rowH;
-      const isNew = i === g.newRank;
+      const isNew = i === g.newRank && (deep ? 1 : 0) === g.newRankTab;
       if (mouseIn(px + 36, y - 20, pw - 72, rowH - 2)) shown = e;
       else if (isNew && !shown) shown = e;
       if (isNew) {
@@ -5922,6 +6048,13 @@ const Render = (() => {
         fill(c, px + 36, y + 3, pw - 72, 2, on ? '#ffbe64' : '#b07a3a');
       } else if (i % 2 === 0) {
         fill(c, px + 36, y - 20, pw - 72, rowH - 2, '#1e1628');
+      }
+      // Lohn der Tiefe: Einträge ab Kreis V tragen einen glimmenden Rahmen (Blutviolett), ab Kreis VIII in Glut
+      if (deep && e.circle >= DEPTH_REWARD.frame) {
+        const ember = e.circle >= DEPTH_REWARD.ember, pulse = 0.55 + 0.45 * Math.sin(t * 3 + i);
+        c.save(); c.globalAlpha = stepA(pulse);
+        outline(c, px + 34, y - 22, pw - 68, rowH + 2, ember ? '#ff8a32' : '#a04ae0', 2);
+        c.restore();
       }
       const col = isNew ? '#ffd9a0' : i < 3 ? medal[i] : '#d0c0a8';
       const row = { scale: 2, color: col, baseline: 'alphabetic' };
@@ -5945,8 +6078,13 @@ const Render = (() => {
         fill(c, dx + 1, y - 10, 8, 8, id ? ECHO_COL[id] : '#3a3040');
         if (id) fill(c, dx + 1, y - 10, 8, 2, '#ffffff40');
       }
+      // Abgrund: tiefster Kreis als römische Ziffer, Flüche (Stufen) · gezahlte Zehnte
+      if (deep) {
+        text(c, roman(e.circle), colCircle, y, { scale: 2, align: 'left', baseline: 'alphabetic', color: e.circle >= DEPTH_REWARD.ember ? '#ffb35a' : e.circle >= DEPTH_REWARD.frame ? '#c88aff' : col });
+        text(c, fmtInt(e.curses) + ' · ' + fmtInt(e.tithes), colCurses, y, { ...small, align: 'left', color: isNew ? '#ffd9a0' : '#b8a0d8' });
+      }
       // je vollendetem Durchlauf eine Krone; nach dem Zerschlagen des Throns eine zerbrochene
-      for (let r = 0; r < (e.clears || 0); r++) {
+      for (let r = 0; !deep && r < (e.clears || 0); r++) {
         const last = r === e.clears - 1 && e.ending === 'shatter';
         icon(c, last ? 'crownBroken' : 'crown', colRuns + 10 + r * 22, y - 6, 2);
       }
@@ -6160,12 +6298,12 @@ const Render = (() => {
     divider(c, VIEW_W / 2, py + 60, 200);
 
     const lx = px + 30, lw = pw - 60, ty = py + 76, th = 24;
-    drawTabs(c, 'deedsTab', DEED_CATS.map((id) => tr('deeds.tab.' + id)), v.tab, lx, ty, lw, th);
+    drawTabs(c, 'deedsTab', deedCats().map((id) => tr('deeds.tab.' + id)), v.tab, lx, ty, lw, th);
 
     // Kopfzeile: errungen gesamt und je Rang, rechts Beiname und Weg zur Palette Blutgold
     const hy = ty + th + 16;
     let hx = lx + 4;
-    hx += text(c, tr('deeds.count', { n: fmtInt(Deeds.count()), of: fmtInt(DEEDS.length) }), hx, hy, { scale: 1, align: 'left', baseline: 'middle', color: '#f4e4c4' }) + 18;
+    hx += text(c, tr('deeds.count', { n: fmtInt(Deeds.shownCount()), of: fmtInt(Deeds.total()) }), hx, hy, { scale: 1, align: 'left', baseline: 'middle', color: '#f4e4c4' }) + 18;
     for (const r of DEED_RANKS) {
       deedMedal(c, r, hx + 6, hy, false);
       hx += 16 + text(c, fmtInt(Deeds.countRank(r)) + ' / ' + fmtInt(Deeds.totalRank(r)), hx + 16, hy, { scale: 1, align: 'left', baseline: 'middle', color: DEED_COL[r] }) + 14;
@@ -6367,6 +6505,7 @@ const Render = (() => {
     const gap = ncol > 2 ? 24 : 40, cw = Math.floor((lw - gap * (ncol - 1)) / ncol), RH = rh;
     const ys = new Array(ncol).fill(y0);
     for (const grp of groups) {
+      if (grp.show && !grp.show(S)) continue;   // ganze Gruppe erst unter Bedingung (Endloser Abstieg)
       const x = lx + grp.col * (cw + gap);
       let y = ys[grp.col];
       text(c, tr('stats.group.' + grp.group), x, y, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' });
@@ -6713,6 +6852,7 @@ const Render = (() => {
       case 'STATS': return true;
       case 'DEEDS': return g.deedsView.from !== 'PAUSED';
       case 'MASTERY': return true;
+      case 'DESCENT': return true;
       case 'RESET': return true;
       case 'CONTROLS': return controlsOrigin() === 'TITLE';
       case 'CHANGELOG': return true;
@@ -7324,6 +7464,7 @@ const Render = (() => {
       case 'SELECT': drawSelect(screen, g, t); break;
       case 'HEROINFO': drawHeroInfo(screen, g, t); break;
       case 'TIER': drawTier(screen, g, t); break;
+      case 'DESCENT': drawDescent(screen, g, t); break;
       case 'STORY': drawStory(screen, g, t); break;
       case 'CONTROLS':
         if (controlsOrigin() === 'PAUSED') drawHUD(screen, g, t);

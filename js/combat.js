@@ -436,7 +436,7 @@ function killEnemy(g, e, how) {
   e.hasToken = false;
   const mult = (e.elite ? 2 : 1) * (e.ashen ? ASH.score : 1) * (how === 'bolt' ? BOLT.score : how === 'prop' ? PROP.score : 1);
   const nAff = e.affixes ? e.affixes.length : 0;   // Champion-Affixe: +AFFIX.score je Affix
-  const pts = addScore(g, e.T.score * (1 + 0.1 * g.wave) * comboMult(g) * mult + AFFIX.score * nAff);
+  const pts = addScore(g, e.T.score * (1 + 0.1 * absWave()) * comboMult(g) * mult + AFFIX.score * nAff);
   g.kills++;
   gainXp('kills', 1 / MASTERY.xp.kills);   // Meisterschaft
   Stats.killed(e);
@@ -473,7 +473,7 @@ function killEnemy(g, e, how) {
   // Blutrausch (Bund-Segen): ab dieser Combo heilt jede Tötung doppelt und gibt Wut
   const rush = boonN(p, 'b_rush') > 0 && comboMult(g) >= BOND.rush.mult;
   if (rush) p.gainEnergy(BOND.rush.energy);
-  const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0)) * (cursed('toll') ? CURSE.toll : 1) * (rush ? 2 : 1);   // Fluch Blutzoll
+  const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0)) * curseV('toll') * (rush ? 2 : 1);   // Fluch Blutzoll
   if (killHeal > 0) healPlayer(g, killHeal, 15, 0.9);
   // Blutwitterung (Barbaren-Segen, Rhazka): die Blutung des Gefallenen springt auf die Umstehenden über
   if ((e.bleed || e.bled) && boonN(p, 'r_scent')) {

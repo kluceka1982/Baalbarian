@@ -82,7 +82,7 @@ const START_PROP = (() => {
 /* ---------- Würfeln (startWave) ---------- */
 function rollProps(n, g) {
   if (g.stage !== 'wave' || g.boss) return [];
-  const W = ngOf(g.ng).waves;
+  const W = runTier().waves;
   let k = W.props[0] + ((Math.random() * (W.props[1] - W.props[0] + 1)) | 0);
   let ids;
   if (START_PROP) {
@@ -178,8 +178,8 @@ function propClear(g, x) {
 }
 
 /* ---------- Schaden ---------- */
-const propFoes = (g) => !!ngOf(g.ng).waves.propsFoes;
-const propDmg = (g, base) => Math.max(1, Math.round(base * g.diff.dmg * ngOf(g.ng).waves.propsHurt));
+const propFoes = (g) => !!runTier().waves.propsFoes;
+const propDmg = (g, base) => Math.max(1, Math.round(base * g.diff.dmg * runTier().waves.propsHurt));
 
 // Treffer an einem Gegner; Rückgabe: erschlagen?
 function propHit(g, e, id, kb, dir, staggerT) {
@@ -395,7 +395,7 @@ function eggSmash(g, o, reward) {
   Sfx.eggCrack();
   addShake(g, 2);
   if (!reward) return;
-  spillGold(g, o.x, GROUND_Y - 24, Math.round(E.gold * ngOf(g.ng).gold * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1)));   // Krähenmünze
+  spillGold(g, o.x, GROUND_Y - 24, Math.round(E.gold * runTier().gold * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1)));   // Krähenmünze
   g.player.gainEnergy(E.rage);
   fxText(g, o.x, GROUND_Y - 70, tr('fx.eggSmashed'), '#ffd34a', 14, 1.0);
 }
@@ -850,7 +850,7 @@ function updateFissure(g, o, dt, live) {
     return;
   }
   if (!live) return;
-  if (ngOf(g.ng).dream) {
+  if (runTier().dream) {
     // Albtraum: auf jeden zweiten Herzschlag (die ungeraden – nicht mit dem Albdruck auf Schlag 0)
     const c = TIER_BEAT * 2, ph = (((g.time + F.warn - TIER_BEAT) % c) + c) % c;
     if (o.beatPrev !== undefined && ph < o.beatPrev) { o.warn = F.warn; Sfx.rumble(); }

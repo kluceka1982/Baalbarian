@@ -13,20 +13,23 @@
    nichts doppelt zählen. Konstanten: MASTERY, MX_NEUTRAL, MASTERY_PATH, MASTERY_PERKS
    in js/config.js; Texte: mastery.*, scar.*, palette.* in js/i18n.js.
 
-   Speicher: baalbarian.mastery = { heroes: { <hero>: { xp, realms: [...] } }, credit: { runId, xp } }
+   Speicher: baalbarian.mastery = { heroes: { <hero>: { xp, realms: [...] } }, credit: { runId, xp }, credits: { <runId>: xp } }
+   credits (ab v0.9.0) hält die Marken der letzten CREDIT_KEEP Läufe: Blutarena und Endloser Abstieg haben je einen
+   Runenstein, ein fortgesetzter Lauf darf seine schon gutgeschriebenen EP nicht ein zweites Mal bekommen.
              baalbarian.palette = { <hero>: 'normal' | 'marked' }
    ========================================================= */
 
 const Mastery = (() => {
   const KEY = 'baalbarian.mastery', PAL_KEY = 'baalbarian.palette';
   // Knochenweiß und Blutgold kommen aus den Ruhmestaten (js/deeds.js)
-  const PALETTES = ['normal', 'marked', 'bone', 'gold'];
+  const PALETTES = ['normal', 'marked', 'bone', 'gold', 'abyss'];
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const CREDIT_KEEP = 8;   // so viele Hochwassermarken (Läufe) bleiben gespeichert
 
   function blank() {
     const heroes = {};
     for (const id of HERO_IDS) heroes[id] = { xp: 0, realms: [] };
-    return { heroes, credit: { runId: null, xp: 0 } };
+    return { heroes, credit: { runId: null, xp: 0 }, credits: {} };
   }
 
   // gespeicherten Stand lesen; unbekannte Barbaren und Reiche, kaputte Zahlen fallen weg
@@ -42,6 +45,8 @@ const Mastery = (() => {
     }
     const c = s.credit;
     if (c && typeof c === 'object' && typeof c.runId === 'string' && Number.isFinite(c.xp) && c.xp >= 0) d.credit = { runId: c.runId, xp: c.xp };
+    const cs = s.credits && typeof s.credits === 'object' ? s.credits : {};
+    for (const id of Object.keys(cs).slice(-CREDIT_KEEP)) if (Number.isFinite(cs[id]) && cs[id] >= 0) d.credits[id] = cs[id];
     return d;
   }
 
@@ -144,7 +149,8 @@ const Mastery = (() => {
     return s && typeof s === 'object' ? s : {};
   }
   const paletteOpen = (hero, id) => id === 'normal' || (id === 'marked' && rank(hero) >= MASTERY.maxRank)
-    || (id === 'bone' && Deeds.has('nightmare')) || (id === 'gold' && Deeds.count() >= DEED_GOLD_PAL);
+    || (id === 'bone' && Deeds.has('nightmare')) || (id === 'gold' && Deeds.count() >= DEED_GOLD_PAL)
+    || (id === 'abyss' && Deeds.deep() >= DEPTH_REWARD.palette);   // Lohn der Tiefe: tiefster je erreichter Kreis
   let testPal = {};   // Testlauf: Wahl nur für diese Sitzung
   function palette(hero) {
     const h = heroId(hero), want = test !== null ? testPal[h] || palStore()[h] : palStore()[h];
@@ -172,14 +178,20 @@ const Mastery = (() => {
   /* Lauf-EP gutschreiben (Tod, Aufgeben, Sieg, Speichern & Beenden). run = { hero, runId, xp, realms, log }.
      Nur der Zuwachs über die Hochwassermarke desselben Laufs zählt. Rückgabe für die Anzeige am Laufende. */
   const whole = (v) => Math.floor(v + 1e-6);   // Bruchteile (1 EP je 5 Kills) ohne Rundungsfehler
+  // schon gutgeschriebene EP eines Laufs (Hochwassermarke)
+  const doneOf = (runId) => Math.max(own(data.credits, runId) ? data.credits[runId] : 0, data.credit.runId === runId ? data.credit.xp : 0);
   function credit(run) {
     const h = heroId(run.hero), H = data.heroes[h];
-    const done = data.credit.runId === run.runId ? data.credit.xp : 0;
+    const done = doneOf(run.runId);
     const gain = Math.max(0, whole(run.xp) - whole(done));
     const before = H.xp, rFrom = rankOf(before), sFrom = starsOf(before);
     H.xp = before + gain;
     for (const id of run.realms || []) if (!H.realms.includes(id)) H.realms.push(id);
     data.credit = { runId: run.runId, xp: Math.max(done, run.xp) };
+    delete data.credits[run.runId];   // zuletzt abgerechnet steht hinten; die ältesten fallen heraus
+    data.credits[run.runId] = data.credit.xp;
+    const ids = Object.keys(data.credits);
+    for (const id of ids.slice(0, Math.max(0, ids.length - CREDIT_KEEP))) delete data.credits[id];
     const rTo = rankOf(H.xp), sTo = starsOf(H.xp);
     const marked = rFrom < MASTERY.maxRank && rTo >= MASTERY.maxRank;
     save();
@@ -196,7 +208,7 @@ const Mastery = (() => {
       const e = xpFor(test) + run;
       return { xp: e, rank: rankOf(e), stars: starsOf(e) };
     }
-    const done = data.credit.runId === runId ? whole(data.credit.xp) : 0;
+    const done = whole(doneOf(runId));
     const e = xp(hero) + Math.max(0, run - done);
     return { xp: e, rank: rankOf(e), stars: starsOf(e) };
   }

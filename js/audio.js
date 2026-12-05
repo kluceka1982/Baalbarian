@@ -252,7 +252,7 @@ const Sfx = (() => {
     },
     // Totenglocke; in der Aschenacht dumpfer (ohne helle Obertöne)
     bell(d, f, v) {
-      const ash = tierMode === 1, lp = ash ? 520 : 0;
+      const ash = tierMode === 1 || tierMode === 3, lp = ash ? 520 : 0;
       tone({ f, dur: 2.4, vol: v * (ash ? 1.2 : 1), a: 0.003, lp, bus: tb, delay: d });
       tone({ f: f * 2.76, dur: 1.0, vol: v * 0.4, a: 0.003, lp, bus: tb, delay: d });
       if (!ash) tone({ f: f * 5.4, dur: 0.4, vol: v * 0.2, a: 0.003, bus: tb, delay: d });
@@ -613,8 +613,9 @@ const Sfx = (() => {
   }
 
   /* Stufen der Reichsthemen (nicht der Bossthemen): Aschenacht (Hart) einen Halbton tiefer,
-     Baals Traum (Albtraum) leicht verstimmt – jede zweite Stimme einen Viertelton höher */
-  let tierMode = 0;
+     Baals Traum (Albtraum) leicht verstimmt – jede zweite Stimme einen Viertelton höher, Aschentraum (Endloser
+     Abstieg ab Kreis VIII) beides zugleich; tierTempo = Tempofaktor der Reichsthemen (Abstieg ab Kreis IV) */
+  let tierMode = 0, tierTempo = 1;
   function playStep(T, st, d, layer, up0, sd) {
     const bar = Math.floor(st / (T.div * 4));
     const cr = T.prog ? T.prog[bar % T.prog.length] : 0;
@@ -622,7 +623,7 @@ const Sfx = (() => {
     for (let pi = 0; pi < T.parts.length; pi++) {
       const P = T.parts[pi];
       if ((P.L || 0) > layer) continue;
-      const up = up0 + (tm === 1 ? -1 : tm === 2 && pi % 2 ? 0.5 : 0);
+      const up = up0 + (tm === 1 || tm === 3 ? -1 : 0) + ((tm === 2 || tm === 3) && pi % 2 ? 0.5 : 0);
       const s = st - (P.sh || 0);
       if (s < 0) continue;
       const c = P.p[s % P.p.length];
@@ -865,13 +866,13 @@ const Sfx = (() => {
       Store.set('baalbarian.vol.sfx', sfxVol);
       if (ac) sfxBus.gain.setTargetAtTime(SFX_BASE * sfxVol, ac.currentTime, 0.03);
     },
-    // Musik je Schritt: m = { track, layer, muffle, tier, hush } oder null (nur Drohne)
-    //   tier = Stufe (Reichsthemen je Stufe gestimmt), hush = Albdruck: alles verstummt außer dem Herzschlag
+    // Musik je Schritt: m = { track, layer, muffle, tier, tempo, hush } oder null (nur Drohne)
+    //   tier = Gesicht der Stufe (Reichsthemen je Stufe gestimmt, 0–3), tempo = Faktor auf das Tempo der Reichsthemen, hush = Albdruck: alles verstummt außer dem Herzschlag
     update(dt, m) {
       if (!ac) return;
       const id = m && TRACKS[m.track] ? m.track : null;
       if ((mus ? mus.id : null) !== id) setTrack(id);
-      tierMode = m ? m.tier || 0 : 0;
+      tierMode = m ? m.tier || 0 : 0; tierTempo = m ? m.tempo || 1 : 1;
       const now = ac.currentTime, mf = m ? (m.hush ? 2 : m.muffle ? 1 : 0) : 0;
       if (mf !== muffled) {
         muffled = mf;
@@ -880,7 +881,7 @@ const Sfx = (() => {
       }
       if (!mus) return;
       const T = mus.T, layer = Math.max(0, m.layer || 0);
-      const sd = 60 / (T.bpm * (T.boss ? 1 + 0.06 * layer : 1)) / T.div;
+      const sd = 60 / (T.bpm * (T.boss ? 1 + 0.06 * layer : tierTempo)) / T.div;
       const up = T.up ? T.up[Math.min(layer, T.up.length - 1)] : 0;
       if (mus.nextT < now - 0.2) mus.nextT = now + 0.03;   // nach einem Hänger (Hintergrund-Tab) nichts nachholen
       tb = mus.gain;

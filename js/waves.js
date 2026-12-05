@@ -15,7 +15,7 @@ const LAST_WAVE = 25;      // danach wartet Baal, dann der Abspann
  * hp/dmg/speed sind Faktoren auf die Grundwerte der Gegner.
  */
 function waveDifficulty(n, ng = 0) {
-  const N = ngOf(ng);
+  const N = tierRow(ng);
   // steep: in der Stufe Normal steigen die Höllenwellen langsamer an
   const a = Math.min(n, 20) - 1, b = Math.max(0, n - 20) * N.steep;
   return {
@@ -27,8 +27,8 @@ function waveDifficulty(n, ng = 0) {
     attackers: 2 + N.tokens,                          // Angriffs-Token
     spawn: (n <= 20 ? 1.4 - 0.03 * a : Math.max(0.45, 0.83 - 0.04 * b)) * N.spawn,
     // Flüche (Albtraumsegen): Champions-Horde, Rote Klingen
-    elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21) * N.steep) + N.elite + (cursed('horde') ? CURSE.horde : 0)),   // Elite-Chance je Gegner
-    unblock: (n < 9 ? 0 : n <= 10 ? 0.3 : n <= 15 ? 0.35 : n <= 20 ? 0.4 : 0.5) * N.unblock + (cursed('crimson') ? CURSE.crimson : 0),   // rote Hiebe der Schwergewichte
+    elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21) * N.steep) + N.elite + curseV('horde')),   // Elite-Chance je Gegner
+    unblock: (n < 9 ? 0 : n <= 10 ? 0.3 : n <= 15 ? 0.35 : n <= 20 ? 0.4 : 0.5) * N.unblock + curseV('crimson'),   // rote Hiebe der Schwergewichte
   };
 }
 
@@ -166,8 +166,9 @@ function drawEvent(g, rosterOnly, n) {
  * (spätestens Abschnittswelle 4). Ab Welle 21: eventHell je Welle. Fluch Dunkle Omen: doppelt so oft (höchstens 90 %).
  */
 function pickEvent(n, g) {
-  if (n <= 5 || n % 5 === 0 || g.eventWave === n - 1) return null;
-  const W = ngOf(g.ng).waves, omens = cursed('omens') ? CURSE.omens : 1;
+  const W = runTier().waves, omens = curseV('omens');
+  // Endloser Abstieg ab Kreis II (ruinEvents): auch die Ruinen kennen Ereignisse, ab ihrer zweiten Welle
+  if ((n <= 5 && !(W.ruinEvents && n >= 2)) || n % 5 === 0 || g.eventWave === n - 1) return null;
   let chance;
   if (n <= 20) {
     const b = biomeFor(n), k = n - realmFrom(b), had = g.eventCount[b.id] || 0;
@@ -180,10 +181,11 @@ function pickEvent(n, g) {
   return drawEvent(g, introducesType(n), n);
 }
 
-// Doppeltes Omen: Partner zum Ereignis id (Albtraum ab Welle 21, Anteil W.omen) oder null
+// Doppeltes Omen: Partner zum Ereignis id (Albtraum ab Welle 21, Anteil W.omen; Endloser Abstieg in Traum-Kreisen
+// ab V und im Aschentraum in jedem Reich, Anteil W.omenAll) oder null
 function pickOmen2(n, g, id) {
-  const W = ngOf(g.ng).waves;
-  if (n <= 20 || !W.omen || Math.random() >= W.omen) return null;
+  const W = runTier().waves, all = W.omenAll > 0, chance = all ? W.omenAll : W.omen;
+  if ((!all && n <= 20) || !chance || Math.random() >= chance) return null;
   const ro = introducesType(n);
   const mates = EVENT_IDS.filter((x) => omenPair(id, x) && (!ro || WAVE_EVENTS[x].keepsRoster) && eventAllowed(x, n, g));
   if (!mates.length) return null;
@@ -217,7 +219,7 @@ const FORM = { from: 3, twinDelay: 1.6, surge: 3, surgeGap: 0.3, surgeRest: 3, a
 
 function pickFormation(n, ev, ng) {
   if (n < FORM.from || (ev && ev.duel)) return 'trickle';
-  return pickWeighted(ngOf(ng).waves.formations);
+  return pickWeighted(tierRow(ng).waves.formations);
 }
 
 function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
@@ -247,7 +249,7 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
     ev && ev.weights);
   const allowed = (r) => !ev || !ev.roles || ev.roles.includes(r);
   const weights = {};
-  const j = n >= THEME.jitterFrom ? ngOf(ng).waves.jitter : 0;    // Streuung je Stufe
+  const j = n >= THEME.jitterFrom ? tierRow(ng).waves.jitter : 0;    // Streuung je Stufe
   for (const r of ROLES) if (pool[r].length && allowed(r)) weights[r] = base[r] * (j ? rand(1 - j, 1 + j) : 1);
   const caps = hell
     ? { ranged: 4 + Math.floor((n - 21) / 5), heavy: 3 + Math.floor((n - 21) / 5) }
@@ -305,7 +307,7 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
     .concat(list.map((type) => ({ type, elite: Math.random() < D.elite, hpMul })));
   // Champion-Affixe (js/affixes.js); Normal: ab Welle 6 ein gezeichneter Champion mitten in der Welle
   // (vor Welle 21 gibt es dort sonst keine Champions) – ein gewöhnlicher Gegner wird zu ihm
-  const W = ngOf(ng).waves;
+  const W = tierRow(ng).waves;
   if (W.marked && n >= AFFIX.markedFrom && n <= 20 && queue.length > easy.length && !queue.some((q) => q.elite)) {
     const lo = Math.max(easy.length, Math.floor(queue.length / 3)), hi = Math.max(lo, Math.floor(queue.length * 2 / 3));
     const q = queue[lo + ((Math.random() * (hi - lo + 1)) | 0)];
@@ -322,9 +324,11 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
 
 function waveHint(n) {
   const b = biomeFor(n), k = n - realmFrom(b);
-  if (n === 9) return tr('hint.9');
+  // Endloser Abstieg ab Kreis II: keine Lernhinweise mehr in den Ruinen, nur die Sprüche der Reiche
+  const deep = isEndless() && g.circle > 1;
+  if (n === 9 && !deep) return tr('hint.9');
   if (n % 5 === 0) return tr('hint.boss.' + b.id);    // der Boss kündigt sich an
-  if (b.id === 'ruins' && k <= 3) return tr('hint.' + n);
+  if (b.id === 'ruins' && k <= 3 && !deep) return tr('hint.' + n);
   if (b.id !== 'ruins' && k <= 2) return tr('hint.' + b.id + '.' + (k + 1));
   const lines = tr('lines.' + b.id);
   return lines[n % lines.length];

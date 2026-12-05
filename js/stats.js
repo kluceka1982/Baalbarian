@@ -33,6 +33,8 @@ const STATS_COUNTERS = [
   'lies', 'portalDice', 'rallies',
   // Ruhmestaten, seit v0.8.14: Geschosse zum Absender zurückgetreten
   'kicksBack',
+  // Endloser Abstieg, seit v0.9.0: Abstiege, Baals Stürze im Abstieg, angenommene Flüche, gezahlte Zehnte, Abgrundsegen
+  'descents', 'endlessBaal', 'cursesBorne', 'tithes', 'abyssBoons',
 ];
 // Seiten im Bestiarium und bei den Bossen: die alten Reiche, dann die Zerbrochenen Reiche paarweise nach Update
 // ('dream' = Baals Traum mit dem Schattenbarbaren, nur im Bestiarium)
@@ -64,7 +66,8 @@ const STATS_HERO_ARTS = [
   ] },
 ];
 // Bestwerte (größer ist besser); fastestClear: kleiner ist besser, 0 = noch keiner
-const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills'];
+const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTime', 'ng', 'clearsInRun', 'bigHit', 'whirlKills',
+  'endlessWave', 'endlessCircle'];   // Endloser Abstieg: tiefste (durchgehende) Welle, tiefster Kreis
 const STATS_BOSS = ['fights', 'kills', 'deaths', 'best'];
 const STATS_FOE = ['kills', 'champs', 'slew'];   // slew = hat den Barbaren getötet
 const STATS_HERO = ['runs', 'wins', 'kills', 'best', 'time'];
@@ -244,7 +247,18 @@ const Stats = (function () {
     // neuer Lauf (nicht beim Fortsetzen am Runenstein)
     runStart() {
       add('runs');
+      if (g.mode === 'endless') add('descents');
       heroAdd('runs');
+    },
+    // Endloser Abstieg: Baal gestürzt (Kreis vollendet) bzw. ein neuer Kreis betreten
+    circleCleared() {
+      if (!live()) return;
+      add('endlessBaal');
+    },
+    circleReached(c) {
+      if (!live()) return;
+      max('endlessCircle', c);
+      Deeds.check();
     },
     killed(e) {
       add('kills');
@@ -322,7 +336,8 @@ const Stats = (function () {
         if (g.biome in data.biome) data.biome[g.biome]++;
       }
       max('score', g.score);
-      max('wave', g.wave);
+      if (g.mode !== 'endless') max('wave', g.wave);   // Endloser Abstieg: eigener Rekord (endlessWave)
+      else { max('endlessWave', absWave()); max('endlessCircle', g.circle); }
       max('combo', g.bestMult);
       max('runKills', g.kills);
       max('runPerfect', g.perfectBlocks);
@@ -423,6 +438,15 @@ const STATS_TABS = [
       { id: 'shadows', val: (S) => S.c.shadows },
       { id: 'tainted', val: (S) => S.c.tainted },
     ] },
+    // Endloser Abstieg (in der Chronik ist kein Platz mehr): erst nach dem ersten Abstieg sichtbar
+    { col: 1, group: 'descent', show: (S) => S.c.descents > 0, rows: [
+      { id: 'descents', val: (S) => S.c.descents },
+      { id: 'endlessWave', val: (S) => S.best.endlessWave },
+      { id: 'endlessCircle', fmt: 'roman', val: (S) => S.best.endlessCircle },
+      { id: 'endlessBaal', val: (S) => S.c.endlessBaal },
+      { id: 'cursesBorne', val: (S) => S.c.cursesBorne },
+      { id: 'tithes', val: (S) => S.c.tithes },
+    ] },
   ] },
   { id: 'spoils', groups: [
     { col: 0, group: 'gold', rows: [
@@ -444,6 +468,8 @@ const STATS_TABS = [
       { id: 'potions', val: (S) => S.c.potions },
       { id: 'phoenix', val: (S) => S.c.phoenix },
       { id: 'undying', val: (S) => S.c.undying },
+      // Abgrundsegen (Endloser Abstieg): erst sichtbar, wenn einer genommen wurde
+      { id: 'abyssBoons', val: (S) => S.c.abyssBoons, show: (S) => S.c.abyssBoons > 0 },
     ] },
   ] },
 ];
@@ -462,6 +488,7 @@ function statsFmt(fmt, v, r) {
   if (fmt === 'of') return v ? tr('stats.of', { n: fmtInt(v), of: fmtInt(r.of) }) : tr('status.none');
   if (!v || (fmt === 'combo' && v <= 1)) return tr('status.none');
   if (fmt === 'time') return fmtTime(v);
+  if (fmt === 'roman') return roman(v);
   if (fmt === 'combo') return '×' + fmtDec1(v);
   return fmtInt(v);
 }
