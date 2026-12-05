@@ -10,7 +10,7 @@
    Schalter und Tempo werden unter baalbarian.dev gemerkt (überleben ein Neuladen).
    ========================================================= */
 
-const DEV_TABS = ['combat', 'flow', 'supplies', 'chance', 'deeds'];
+const DEV_TABS = ['combat', 'flow', 'supplies', 'chance', 'deeds', 'might'];
 const DEV_FLAGS = ['god', 'oneHit', 'stamina', 'rage', 'hitbox', 'fps', 'fullShop'];
 const DEV_CHEATS = ['god', 'oneHit', 'stamina', 'rage', 'fullShop'];   // fullShop: der Händler zeigt seinen ganzen Pool   // machen den Lauf zum Testlauf
 const DEV_GOLD = 500;
@@ -291,6 +291,21 @@ const Dev = {
     this.toast('dev.toast.affix', { name });
   },
 
+  /* ---------- Blutmaß (js/might.js): Protokoll exportieren bzw. leeren – kein Cheat ---------- */
+  mightExport() {
+    const n = Might.log().length;
+    if (!n) { Sfx.denied(); this.toast('dev.toast.mightEmpty'); return; }
+    Might.exportFile();
+    Sfx.select();
+    this.toast('dev.toast.mightExport', { n: fmtInt(n) });
+  },
+  mightClear() {
+    if (!Might.log().length) { Sfx.denied(); this.toast('dev.toast.mightEmpty'); return; }
+    Might.clearLog();
+    Sfx.select();
+    this.toast('dev.toast.mightCleared');
+  },
+
   /* ---------- Menü ---------- */
   open() {
     this.from = g.state === 'PAUSED' ? 'PAUSED' : 'PLAYING';
@@ -368,7 +383,7 @@ function devHero(d) {
 const DEV_REALMS = ['ruins', ...MID_REALMS, 'hell'];
 const DEV_AFFLICT = ['frost', 'blight'];
 
-// Dev-Menü: fünf Reiter, Einträge im Format von js/menu.js
+// Dev-Menü: sechs Reiter, Einträge im Format von js/menu.js
 // Bezeichnung mit Schnelltaste in Klammern, z. B. „Gottmodus (F2)“
 const devLabel = (id, key) => (key ? tr('dev.withKey', { name: tr('dev.' + id), key: Controls.label(DEV_KEYS[key][0]) }) : tr('dev.' + id));
 
@@ -413,6 +428,22 @@ MENUS.dev = () => {
       { id: 'lie', label: () => tr('dev.lie'), value: () => onOff(!!(g.offer && g.offer.lie)), act: () => Dev.lie(), adjust: () => Dev.lie() },
       { id: 'offer', label: () => tr('dev.offer'), value: () => tr('biome.' + MID_REALMS[Dev.offerSel]), adjust: cycle('offerSel', MID_REALMS.length), act: () => Dev.offer(MID_REALMS[Dev.offerSel]) },
       { id: 'afflict', label: () => tr('dev.afflict'), value: () => tr('hud.state.' + DEV_AFFLICT[Dev.afflictSel]), adjust: cycle('afflictSel', DEV_AFFLICT.length), act: () => Dev.afflict(DEV_AFFLICT[Dev.afflictSel]) },
+      close,
+    ];
+  }
+  if (tab === 'might') {
+    // Live-Messung für den laufenden Stand; die Faktoren wirken noch nicht (Paket 6/7)
+    const m = () => Might.read();
+    const num = (x) => fmtDec1(Math.round(x * 10) / 10);
+    const info = (id, value, label) => ({ id, label: label || (() => tr('dev.might.' + id)), value });
+    return [
+      info('p', () => { const r = m(); return r.forced ? tr('dev.might.forced', { p: num(r.P) }) : tr('dev.might.pVal', { p: num(r.P), b: fmtInt(r.boons), w: fmtInt(r.gear), h: num(r.hp) }); }),
+      info('ref', () => { const r = m(); return r.ref === null ? tr('dev.might.none') : num(r.ref); }, () => tr('dev.might.ref', { n: fmtInt(absWave()) })),
+      info('excess', () => { const r = m(); return r.E === null ? tr('dev.might.none') : (r.E > 0 ? '+' : '') + num(r.E); }),
+      info('waves', () => { const f = m().f; return Dev.speedLabel(f.hp) + '  ·  ' + Dev.speedLabel(f.dmg); }),
+      info('boss', () => Dev.speedLabel(m().f.bossHp)),
+      { id: 'log', label: () => tr('dev.might.log'), value: () => tr('dev.might.entries', { n: fmtInt(Might.log().length) }), act: () => Dev.mightExport() },
+      { id: 'clear', label: () => tr('dev.might.clear'), act: () => Dev.mightClear() },
       close,
     ];
   }
