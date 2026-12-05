@@ -2,7 +2,7 @@
 
 /* =========================================================
    Ruhmestaten (Achievements, ab v0.8.14) – Konzept: docs/ruhmestaten.md
-   81 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
+   82 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
    Beinamen (Ruhmeshalle) und drei Paletten je Barbar (Knochenweiß, Blutgold, Abgrund; js/mastery.js).
    Die Gruppe „Der Abgrund“ (Endloser Abstieg, ab v0.9.0) bleibt verhüllt, bis der erste Abstieg geendet hat
    (deedCats). Im Abstieg zählen die Zähler-Taten mit, die an einen Durchgang der Blutarena gebundenen
@@ -87,6 +87,7 @@ const DEEDS = [
   { id: 'footwork', cat: 'art', rank: 'silver', icon: 'boots', val: (S) => S.c.kicksBack, goal: 50, watch: 'kicksBack' },
   { id: 'shieldBreaker', cat: 'art', rank: 'bronze', icon: 'wedge', val: (S) => S.c.guardsBroken, goal: 100, watch: 'guardsBroken' },
   { id: 'interrupter', cat: 'art', rank: 'silver', icon: 'dBreak', val: (S) => S.c.affixBreaks, goal: 50, watch: 'affixBreaks' },
+  { id: 'wrathBreaker', cat: 'art', rank: 'bronze', icon: 'dWrath', veil: 1, val: (S) => S.c.wrathKills, goal: 50, watch: 'wrathKills' },
   { id: 'flawless5', cat: 'art', rank: 'gold', icon: 'ward' },
 
   // D · Omen & Horde
