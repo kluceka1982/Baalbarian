@@ -3,9 +3,9 @@
 /* =========================================================
    Champion-Affixe (docs/zufalls-wellen.md §2, Blutadel docs/blutadel.md §1): Champions tragen
    zufällige Zusatzregeln, die sich mit Kampfrolle und Eigenheit
-   mischen. Wie viele, regelt NG_PLUS[n].waves (affixes, affix2,
-   marked): Normal 1 (ab Welle 6 ein gezeichneter Champion je Welle),
-   Hart 1 und zu 25 % 2, Albtraum 2.
+   mischen. Wie viele, regelt NG_PLUS[n].waves (affixes, affix2):
+   Normal 1, Hart 1 und zu 50 % 2, Albtraum 2 und zu 25 % 3, Abstieg ab Kreis IV 3.
+   Wie viele Champions eine Welle mindestens hat, regelt champMin (js/waves.js).
 
    Jedes Affix hat einen passiven Teil und (seit v0.9.4) eine aktive Fähigkeit.
    Passive Teile nutzen nur ergänzende Hooks – nie die, die einen Schritt
@@ -26,11 +26,11 @@
    Affix-Token (waves.affixTokens): so viele Ankündigungen und Kanalisierungen laufen höchstens zugleich.
    Normal („mild“): Abklingzeiten × affixCd, Ankündigungen × affixTele.
    Ausschlüsse: notSoul = nicht zu dieser getragenen Eigenheit (soulOf),
-   notRole = nicht für diese Kampfrolle. sig = Siegel (5 × 5) über dem Lebensbalken.
+   notRole = nicht für diese Kampfrolle, notBolts = nicht in Stufen mit Blitzschlag (NG_PLUS[n].bolts). sig = Siegel (5 × 5) über dem Lebensbalken.
    Texte: affix.<id>, affix.<id>.act, fx.* in js/i18n.js
    ========================================================= */
 
-/* gold/score = Lohn je Affix (Gold +50 %, +100 Punkte), markedFrom = ab dieser Welle der gezeichnete Champion (Normal),
+/* gold/score = Lohn je Affix (Gold +50 %, +100 Punkte),
    breakStagger = Taumeln nach einer unterbrochenen Ankündigung.
    vampiric: heal = Heilung × Schaden (voller Treffer), block = × Restschaden eines geblockten Hiebs,
      drain = Blutsog (dps am Barbaren, mul = Heilung × Entzug, hits = so viele Treffer reißen das Band, snap = Abstand, der es reißt)
@@ -46,9 +46,13 @@
    commanding: Radius des Rasens (zugleich sichtbarer Ring), guard = Schadensfaktor für Verbündete im Ring,
      rally = Schlachtruf (dur s ein Angriffs-Token mehr), leaderless = Lähmung im Ring bei seinem Tod
    thorned: Schaden je Hieb oder Wirbeltreffer am Barbaren (dmg + pct × sein Schaden); shell = Dornenhülle
-     (dur s, Rückwurf dmg und push, stun = Betäubung, wenn ein Tritt sie bricht) */
+     (dur s, Rückwurf dmg und push, stun = Betäubung, wenn ein Tritt sie bricht)
+   frostbound: volle Treffer kühlen den Barbaren (slow = Anteil langsamer, slowT s; chillPlayer in js/combat.js);
+     nova = Eisnova (Radius r um ihn, kein Schaden, verlangsamt um slow für slowT s; rollen oder springen)
+   stormcharged: call = Blitzruf (ein Blitzschlag wie in der Aschenacht auf die Stelle des Barbaren, BOLT); beim Tod ein letzter
+   soulbound: share = Anteil des Schadens, der den gebundenen Gegner trifft; seek = so lange, bis er einen neuen bindet */
 const AFFIX = {
-  gold: 0.5, score: 100, markedFrom: 6, breakStagger: 0.6,
+  gold: 0.5, score: 100, breakStagger: 0.6,
   vampiric: { heal: 2, block: 2, drain: { cd: [7, 9], range: [0, 220], tele: 0.7, dur: 1.2, dps: 4, mul: 3, hits: 2, snap: 260 } },
   vengeful: { r: 80, dmg: 1.2, ring: { at: 0.5, r: 110, fuse: 0.8, dmg: 1 } },
   swift: { speed: 1.3, windup: 0.85, dive: { cd: [5, 7], range: [150, 400], tele: 0.5, air: 0.5, stagger: 1.5 } },
@@ -58,6 +62,9 @@ const AFFIX = {
   shrouded: { every: 6, dur: 1.5, alpha: 0.12, fade: 0.25, step: { range: 520, windup: 0.5 } },
   commanding: { r: 300, rage: 0.6, guard: 0.85, rally: { cd: [10, 12], range: [0, 800], tele: 0.7, dur: 3 }, leaderless: 1.0 },
   thorned: { dmg: 2, pct: 0.05, shell: { cd: [8, 10], range: [0, 360], tele: 0.5, dur: 2, dmg: 8, push: 260, stun: 1.2 } },
+  frostbound: { slow: 0.3, slowT: 2, nova: { cd: [8, 10], range: [0, 140], tele: 0.9, r: 120, slow: 0.6, slowT: 0.8 } },
+  stormcharged: { call: { cd: [8, 8], range: [0, 900], tele: 0.5 } },
+  soulbound: { share: 0.5, seek: 4 },
 };
 
 // Heilung eines vampirischen Champions mit roter Zahl (gedeckelt bei maxHp)
@@ -122,6 +129,36 @@ function shadowStep(e, g) {
   e.startWindup(g, { windup: S.windup, unblockable: false });
   Sfx.affixCast('shrouded');
   Sfx.burrow();
+}
+
+// Sturmgeladen: ein Blitzschlag mit Warnkreis auf die Stelle des Barbaren (trifft auch Gegner, wie in der Aschenacht)
+function stormBolt(g) {
+  const p = g.player;
+  g.hazards.push({ kind: 'bolt', x: clamp(p.x, Arena.l + 40, Arena.r - 40), t: 0, dmg: Math.round(BOLT.dmg * g.diff.dmg) });
+}
+
+// Seelenband: der nächste Gegner ohne Affixe (kein Champion, kein Kopfgeld-Ziel) – oder keiner
+function soulTarget(g, e) {
+  let best = null, bd = Infinity;
+  for (const o of g.enemies) {
+    if (o === e || o.dead || o.elite || o.affixes || o.bounty || o.duelist) continue;
+    const d = Math.abs(o.x - e.x);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
+// Seelenband (hitEnemy): ein Teil des Schadens trifft den Gebundenen; gibt den Rest für den Champion zurück
+function soulShare(g, e, dmg) {
+  const L = e.soulLink;
+  if (!L || L.dead || L.ghost || !(dmg > 0)) return dmg;
+  const n = Math.round(dmg * AFFIX.soulbound.share);
+  if (n <= 0) return dmg;
+  L.hp -= n; L.flash = 0.09; L.hpShowT = 2.5;
+  fxText(g, L.x + rand(-8, 8), L.y - L.h - 10, fmtInt(n), AFFIXES.soulbound.col, 14, 0.7);
+  fxBurst(g, L.x, L.y - L.h * 0.6, { n: 6, colors: [AFFIXES.soulbound.col, '#c8fff0', '#1a6a50'], spread: Math.PI * 2, speed: [30, 110], life: [0.2, 0.45], size: [1, 2], grav: -40, add: true, ground: false });
+  if (L.hp <= 0) killEnemy(g, L);
+  return dmg - n;
 }
 
 const AFFIXES = {
@@ -380,14 +417,67 @@ const AFFIXES = {
     },
     update(e, g, dt) { if (e.thornShell > 0) e.thornShell -= dt; },
   },
+  // Eisig: volle Treffer kühlen den Barbaren (langsamer, rollen geht). Eisnova: Frostring um ihn (wegrollen, springen)
+  frostbound: {
+    col: '#5aa8ff', notSoul: ['frostwarden', 'frostogre'],   // frieren ohnehin
+    sig: ['.x.x.', 'x.x.x', '.x.x.', 'x.x.x', '.x.x.'],
+    onWound(e, g) { chillPlayer(g, AFFIX.frostbound.slow, AFFIX.frostbound.slowT); },
+    act: {
+      ...AFFIX.frostbound.nova,
+      run(e, g) {
+        const N = AFFIX.frostbound.nova, p = g.player;
+        g.rings.push({ x: e.x, t: 0, dur: 0.35, r: N.r, steel: true });   // fahlblauer Ring
+        fxBurst(g, e.x, GROUND_Y - 10, { n: 30, jx: N.r * 0.8, jy: 6, colors: ['#ffffff', '#c8ecff', '#5aa8ff'], angle: -Math.PI / 2, spread: 1.4, speed: [40, 160], life: [0.3, 0.7], size: [1, 2.4], grav: 120, add: true, ground: false });
+        fxText(g, e.x, e.y - e.h - 30, tr('affix.frostbound.act'), AFFIXES.frostbound.col, 15, 1.0);
+        Sfx.freeze();
+        const free = p.invuln > 0 || p.dodgeInvuln || p.smashInvuln || !p.onGround;   // Rolle, Erdspalter, Sprung
+        if (!p.dead && !free && Math.abs(p.x - e.x) < N.r + p.w / 2) chillPlayer(g, N.slow, N.slowT);
+      },
+    },
+  },
+  // Sturmgeladen: ruft immer wieder einen Blitz auf die Stelle des Barbaren, beim Tod einen letzten (aus dem Warnkreis gehen).
+  // Nicht in Stufen, in denen ohnehin Blitze fallen (notBolts)
+  stormcharged: {
+    col: '#e0e8ff', notBolts: true,
+    sig: ['...xx', '..xx.', '.xxx.', '.xx..', 'xx...'],
+    onDeath(e, g) { if (g.stage === 'wave' && !g.player.dead) stormBolt(g); },
+    act: {
+      ...AFFIX.stormcharged.call,
+      run(e, g) {
+        stormBolt(g);
+        fxText(g, e.x, e.y - e.h - 30, tr('affix.stormcharged.act'), AFFIXES.stormcharged.col, 15, 1.0);
+        fxBurst(g, e.x, e.y - e.h, { n: 10, jx: e.w / 3, jy: 6, colors: ['#ffffff', '#c8d8ff', '#7aa0e8'], angle: -Math.PI / 2, spread: 0.6, speed: [80, 200], life: [0.15, 0.35], size: [1, 2], grav: 0, add: true, ground: false });
+      },
+    },
+  },
+  // Seelenband: an den nächsten gewöhnlichen Gegner gebunden, der die Hälfte seines Schadens trägt (soulShare).
+  // Stirbt der Gebundene, bindet er nach einer Weile den nächsten (zuerst den Gebundenen töten)
+  soulbound: {
+    col: '#3ae8a8',
+    sig: ['xx...', 'xx.xx', '..x..', 'xx.xx', '...xx'],
+    update(e, g, dt) {
+      const L = e.soulLink;
+      if (L && !L.dead) return;
+      if (L) {
+        e.soulLink = null;
+        e.soulSeek = AFFIX.soulbound.seek;
+        fxText(g, e.x, e.y - e.h - 30, tr('fx.soulSevered'), AFFIXES.soulbound.col, 14, 1.1);
+      }
+      if (e.ghost || (e.soulSeek = (e.soulSeek || 0) - dt) > 0) return;
+      const o = soulTarget(g, e);
+      if (!o) { e.soulSeek = 0.5; return; }
+      e.soulLink = o;
+      fxBurst(g, o.x, o.y - o.h / 2, { n: 12, jx: o.w / 2, jy: o.h / 2, colors: [AFFIXES.soulbound.col, '#c8fff0'], angle: -Math.PI / 2, spread: 1.2, speed: [20, 80], life: [0.3, 0.6], size: [1, 2], grav: -60, add: true, ground: false });
+    },
+  },
 };
 const AFFIX_IDS = Object.keys(AFFIXES);
 
-// darf dieser Gegnertyp das Affix tragen? (Ausschlüsse nach getragener Eigenheit und Kampfrolle)
-function affixAllowed(id, type) {
+// darf dieser Gegnertyp das Affix tragen? (Ausschlüsse nach getragener Eigenheit, Kampfrolle und Stufe)
+function affixAllowed(id, type, ng) {
   const A = AFFIXES[id];
   const no = A.notSoul ? [].concat(A.notSoul) : [];
-  return !no.includes(soulOf(type)) && !(A.notRole && ENEMY_TYPES[type].role === A.notRole);
+  return !no.includes(soulOf(type)) && !(A.notRole && ENEMY_TYPES[type].role === A.notRole) && !(A.notBolts && tierRow(ng).bolts);
 }
 
 // Affixe für einen Champion würfeln (zwei gleiche gibt es nicht); ?affix=… legt sie fest
@@ -395,7 +485,7 @@ function rollAffixes(type, ng, k) {
   if (START_AFFIX) return START_AFFIX.slice();
   const W = tierRow(ng).waves;
   if (k === undefined) k = W.affixes + (Math.random() < W.affix2 ? 1 : 0);
-  const pool = AFFIX_IDS.filter((id) => affixAllowed(id, type));
+  const pool = AFFIX_IDS.filter((id) => affixAllowed(id, type, ng));
   for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
   return pool.slice(0, k);
 }

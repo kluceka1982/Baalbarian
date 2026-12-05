@@ -92,6 +92,7 @@ class Player {
     this.regenAcc = 0; this.regenShown = 0;   // Heilung in ganzen Punkten, Anzeige gebündelt
     // Gegner-Eigenheiten (js/traits.js)
     this.slowT = 0;            // Netz der Riesenspinne: langsamer, keine Rolle
+    this.chill = null;         // Kälte (Affix Eisig): { t, k } – so lange um den Anteil k langsamer, rollen geht
     this.dot = null;           // Gift oder Brand: { kind, t, dps, acc, shown }
     this.blight = null;        // Fäulnis (Pestdorf): { t, acc, shown, src } – neben Gift und Brand, halbiert die Heilung
     this.frost = null;         // Frost (Frostpass, v0.7.7): { n, t, frozenT } – Stapel bis FROST.max, beim letzten eingefroren
@@ -247,6 +248,7 @@ class Player {
     this.potionCd = Math.max(0, this.potionCd - dt);
     this.potionFlash = Math.max(0, this.potionFlash - dt);
     this.slowT = Math.max(0, this.slowT - dt);
+    if (this.chill && (this.chill.t -= dt) <= 0) this.chill = null;
     this.mireT = Math.max(0, (this.mireT || 0) - dt);   // Dornenhecke, Treibsand (js/arena.js)
     this.smashCd = Math.max(0, this.smashCd - dt);
     // Erdspalter wieder bereit → Ton, Fließtext und für kurze Zeit eine HUD-Zeile (wie beim Wirbel)
@@ -389,7 +391,7 @@ class Player {
       move = Math.abs(d) > 6 ? Math.sign(d) : 0;
     }
     if (!this.dodge && !this.smash) {
-      let speed = PLAYER.speed * this.mods.speed * this.mx.speed * (this.slowT > 0 ? SLOW.factor : 1) * (this.mireT > 0 ? this.mireK : 1) * this.rageK(g);
+      let speed = PLAYER.speed * this.mods.speed * this.mx.speed * (this.slowT > 0 ? SLOW.factor : 1) * (this.chill ? 1 - this.chill.k : 1) * (this.mireT > 0 ? this.mireK : 1) * this.rageK(g);
       if (this.attack) speed = 0;
       else if (this.whirl) speed *= this.whirl.cfg.move;   // Klingensturm: volles Tempo, Schlachtmühle: steht
       else if (this.blocking) speed *= PLAYER.blockSpeed;
@@ -717,12 +719,12 @@ class Enemy {
     const elite = !!entry.elite;
     this.type = type; this.T = T; this.elite = elite;
     this.x = x; this.y = GROUND_Y; this.vx = 0; this.vy = 0; this.kbVx = 0;
-    this.maxHp = Math.round(T.hp * D.hp * (elite ? 1.6 : 1) * (entry.hpMul || 1));
+    this.maxHp = Math.round(T.hp * D.hp * (elite ? runTier().champHp : 1) * (entry.hpMul || 1));   // Champions je Stufe (NG_PLUS)
     this.bounty = !!entry.bounty;      // Kopfgeld-Ziel: flieht, greift nie an, entkommt nach BOUNTY.time
     this.bountyT = BOUNTY.time;
     this.leapT = 0;                    // Kopfgeld-Ziel springt über den Barbaren, wenn es in der Ecke sitzt
     this.hp = this.maxHp;
-    this.dmg = Math.round(T.dmg * D.dmg * (elite ? 1.25 : 1));
+    this.dmg = Math.round(T.dmg * D.dmg * (elite ? runTier().champDmg : 1));
     this.speed = T.speed * D.speed * rand(0.9, 1.1);
     this.scale = 1;   // Champions sind gleich groß gezeichnet (*-elite.png) – Fläche und Reichweite bleiben wie bei allen
     this.w = T.w * this.scale; this.h = T.h * this.scale;

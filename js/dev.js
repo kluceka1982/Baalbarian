@@ -71,7 +71,7 @@ const Dev = {
     if (!this.alive()) return;
     this.taint();
     healPlayer(g, p.maxHp, 16, 1.2);
-    p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0;
+    p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0; p.chill = null;
     p.energy = ENERGY.max; p.stamina = STAMINA.max;
     Sfx.potion();
     this.toast('dev.toast.refill');
@@ -147,7 +147,7 @@ const Dev = {
     g.boonT = 0; g.boonChoices = null; g.bonusBoon = false; g.boonExtra = false;
     g.event = null; g.event2 = null; g.forceEvent = null; g.incident = null; g.altar = null; g.props = [];
     for (const c of g.coins) c.pull = true;
-    p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0; p.attack = null; p.buffer = null; p.dodge = null; p.smash = null; p.autoWalk = null;
+    p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0; p.chill = null; p.attack = null; p.buffer = null; p.dodge = null; p.smash = null; p.autoWalk = null;
     p.x = clamp(p.x, Arena.l + 60, Arena.r - 60);
   },
   jumpWave(n) {

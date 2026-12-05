@@ -2069,6 +2069,11 @@ const Render = (() => {
       const q = clamp(e.emberIdle / AFFIX.blazing.idle, 0, 1);
       glow(c, L.fireGlow, e.x, GROUND_Y - 6, AFFIX.blazing.w * 2 * q, 24, 0.3 + 0.4 * q);
     }
+    if (e.state === 'cast' && e.cast && e.cast.id === 'frostbound') {   // Eisnova: so weit reicht der Frost
+      const q = clamp(1 - e.cast.t / e.cast.dur, 0, 1), hot = !!(Math.floor(t * 12) % 2);
+      outlineRing(c, e.x, GROUND_Y, AFFIX.frostbound.nova.r, '#5aa8ff', q, hot);
+      glow(c, L.affixGlow.frostbound, e.x, GROUND_Y - 10, AFFIX.frostbound.nova.r * 2, 50, 0.3 + 0.4 * q);
+    }
     if (e.state === 'cast' && e.cast && e.cast.tx !== undefined) {   // Glutwurf: hier wird es brennen
       const q = clamp(1 - e.cast.t / e.cast.dur, 0, 1), hot = !!(Math.floor(t * 12) % 2);
       outlineRing(c, e.cast.tx, GROUND_Y, AFFIX.blazing.w / 2, '#ff8a2a', q, hot);
@@ -2094,6 +2099,25 @@ const Render = (() => {
       box(c, x - 2, y - 2, 4, 4, (i + Math.floor(t * 20)) % 4 ? '#e8283c' : '#ff9aa8');
     }
     glow(c, L.affixGlow.vampiric, x1, y1, 60 + 30 * k, 60 + 30 * k, 0.6);
+  }
+
+  // Seelenband: ein flackernder Geisterfaden vom Champion zum Gebundenen, der Gebundene schimmert
+  function drawSoulBand(c, e, o, t) {
+    const a = e.spawnAlpha * veilAlpha(e);
+    if (a <= 0.05) return;
+    const x0 = e.x, y0 = e.y - e.h * 0.55, x1 = o.x, y1 = o.y - o.h * 0.55, n = Math.max(6, Math.round(Math.abs(x1 - x0) / 6));
+    const col = AFFIXES.soulbound.col;
+    c.save();
+    c.globalAlpha = stepA(a * (0.7 + 0.3 * Math.sin(t * 7)));
+    for (let i = 0; i <= n; i++) {
+      const q = i / n, arc = -Math.sin(q * Math.PI) * 18, wob = Math.sin(q * 7 + t * 6) * 3;
+      const x = snap(x0 + (x1 - x0) * q), y = snap(y0 + (y1 - y0) * q + arc + wob);
+      if ((i + Math.floor(t * 10)) % 5 === 0) continue;   // fließende Lücken
+      box(c, x - 3, y - 3, 6, 6, INK);
+      box(c, x - 2, y - 2, 4, 4, (i + Math.floor(t * 14)) % 5 ? col : '#e0fff6');
+    }
+    c.restore();
+    glow(c, L.affixGlow.soulbound, x1, y1, 60, 70, 0.45 + 0.15 * Math.sin(t * 5));
   }
 
   /* Schattenbarbar (Baals Traum, js/shadow.js): die Bilder des gewählten Barbaren, schwarz getönt, mit rot glühenden
@@ -2196,6 +2220,7 @@ const Render = (() => {
       || (stormOn(g) && dx > STORM_SIGHT) || (g.player.blindT > 0.2 && dx > GLARE_SIGHT);
     // Affix-Fähigkeit: Blutband, Glyphe der Ankündigung samt Namen und Fortschritt (auch im Nebel zu sehen)
     if (e.state === 'channel' && e.chan && e.chan.id === 'vampiric' && !g.player.dead) drawDrainBand(c, e, g.player, t);
+    if (e.soulLink && !e.soulLink.dead && e.state !== 'spawn') drawSoulBand(c, e, e.soulLink, t);
     const castId = e.state === 'cast' && e.cast ? e.cast.id : e.stepT > 0 ? e.stepId : null;
     if (castId) {
       const col = AFFIXES[castId].col, cell = 3, gy = snap(e.y - e.h - 62 - (e.T.role === 'heavy' ? 20 : 0));
@@ -3882,11 +3907,12 @@ const Render = (() => {
     // Abschnitts-Vorräte (bis zum nächsten Händler)
     for (const id of Object.keys(p.buffs)) { icon(c, id, sx + 12, iy, 2); sx += 24; }
 
-    // Zustände am Barbaren mit Restzeit als eigene Plaketten: Fäulnis (halbe Heilung), Gift, Brand, Blutung, Netz, Frost
+    // Zustände am Barbaren mit Restzeit als eigene Plaketten: Fäulnis (halbe Heilung), Gift, Brand, Blutung, Netz, Kälte, Frost
     const states = [];
     if (p.blight) states.push(['blight', p.blight.t, '#c8e05a']);
     if (p.dot) states.push([p.dot.kind, p.dot.t, p.dot.kind === 'fire' ? '#ffa040' : p.dot.kind === 'bleed' ? '#ff5a4a' : '#b8ff7a']);
     if (p.slowT > 0) states.push(['web', p.slowT, '#e8e8f0']);
+    if (p.chill) states.push(['chill', p.chill.t, '#5aa8ff']);   // Kälte (Affix Eisig)
     // Frost: Stapel samt Restzeit bis zum Abtauen, eingefroren mit der Restzeit des Eises
     if (p.frost) states.push(p.frost.frozenT > 0 ? ['frozen', p.frost.frozenT, '#ffffff'] : ['frost', p.frost.t, '#a8dcff', p.frost.n]);
     let ny = iy + 26, px = ix - 8;
@@ -6918,6 +6944,7 @@ const Render = (() => {
         box(c, snap(p.x) + 10, snap(p.y) - 70, 2, 30, '#ffffff'); box(c, snap(p.x) - 12, snap(p.y) - 40, 2, 20, '#e8f6ff');
       } else glow(c, L.frostGlow, p.x, p.y - 44, 70 + p.frost.n * 14, 90, 0.25 * p.frost.n);
     }
+    if (p.chill && !p.dead) glow(c, L.frostGlow, p.x, p.y - 44, 80, 100, 0.25 + 0.4 * p.chill.k);   // Kälte (Affix Eisig)
     drawProjectiles(c, g, t);
     drawAimLines(c, g);
     drawParticles(c, g);

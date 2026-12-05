@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.4**
+Aktuelle Version: **v0.9.5**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -492,9 +492,16 @@ Champions tragen zufällige **Affixe** – Zusatzregeln, die sich mit ihrer Kamp
 
 **Ankündigung und Konter:** Jede Fähigkeit kündigt sich an – das Siegel blinkt, über dem Kopf stehen Glyphe, Name und ein Balken, dazu erklingt ein eigener Ton. Ein **Tritt oder der Erdspalter** bricht die Ankündigung ab: Der Champion taumelt 0,6 s, die Abklingzeit beginnt neu (Ruhmestat *Unterbrecher*). Hiebe lassen ihn in der Ankündigung nicht taumeln. Zugleich kündigen sich höchstens 1 / 2 / 3 Fähigkeiten an (Normal / Hart / Albtraum); auf Normal sind Abklingzeiten ×1,5 und Ankündigungen ×1,2 so lang.
 
-- **Normal:** Ab Welle 6 ist in jeder Welle ein Gegner ein **gezeichneter Champion** mit einem Affix; ab Welle 21 trägt jeder Champion eines.
-- **Hart:** jeder Champion ein Affix, jeder vierte zwei.
-- **Albtraum:** jeder Champion zwei – mehr nicht, er trägt ja schon eine fremde Seele.
+**Wie viele und wie stark:** Jede Welle hat ab einer bestimmten Welle mindestens so viele Champions (die zwei leichten Springer am Anfang zählen nicht mit); fehlen welche, werden gewöhnliche Gegner zu Champions. Dazu kommt die Champion-Chance je Gegner.
+
+| | Normal | Hart | Albtraum | Abstieg ab Kreis IV (k = Kreis − 3) |
+|---|---|---|---|---|
+| Champions je Welle | 1 ab Welle 6 | 2 ab Welle 3 | 3 ab Welle 3 | 3 + ⌊k/2⌋, höchstens 6 |
+| Champion-Chance je Gegner (bis Welle 20) | 0 | 12 % | 20 % | +5 % je Kreis, höchstens 40 % |
+| Affixe | 1 | 1, jeder zweite 2 | 2, jeder vierte 3 | 3 |
+| Leben / Schaden der Champions | ×1,6 / ×1,25 | ×1,8 / ×1,3 | ×2,0 / ×1,35 | Leben +0,1 je Kreis, höchstens ×2,6 |
+| Abklingzeiten der Fähigkeiten | ×1,5 | ×1 | ×0,85 | ×0,95 je Kreis, mindestens ×0,6 |
+| Gold eines Champions | ×4 | ×2,5 | ×2,5 | ×2,5 |
 
 | Affix | Wirkung | Fähigkeit | Konter |
 |---|---|---|---|
@@ -507,8 +514,11 @@ Champions tragen zufällige **Affixe** – Zusatzregeln, die sich mit ihrer Kamp
 | **Schattenhaft** | wird alle 6 s für 1,5 s fast unsichtbar – bleibt aber treffbar | **Schattenschritt**: am Ende des Schleiers steht er hinter dir und schlägt nach 0,5 s zu | umdrehen und blocken oder rollen |
 | **Gebieter** | Gegner in seinem Ring (300 px, gestrichelt am Boden) sind rasend und nehmen 15 % weniger Schaden | **Schlachtruf** (alle 10–12 s): 3 s lang ein Angreifer mehr; sein Tod lähmt alle im Ring 1 s („führungslos“) | ihn zuerst fällen |
 | **Stachelhaut** | jeder Hieb und jeder Wirbel auf ihn kostet dich 2 Leben + 5 % seines Schadens; Tritte und Erdspalter nicht | **Dornenhülle** (alle 8–10 s, 2 s): Treffer werfen 8 Schaden und einen Rückstoß zurück | abwarten; ein Tritt bricht die Hülle und betäubt ihn |
+| **Eisig** | jeder volle Treffer kühlt dich: 2 s lang 30 % langsamer (rollen geht; das Bannsiegel schützt) | **Eisnova** (alle 8–10 s, bis 140 px): nach 0,9 s ein Frostring (Radius 120) um ihn, kein Schaden, aber 0,8 s lang 60 % langsamer | wegrollen oder springen, unterbrechen |
+| **Sturmgeladen** | beim Tod ein letzter Blitz auf deine Stelle | **Blitzruf** (alle 8 s): nach 0,5 s ein Blitzschlag wie in der Aschenacht auf deine Stelle, mit demselben Warnkreis – er trifft auch Gegner | aus dem Warnkreis gehen; Gegner hineinlocken |
+| **Seelenband** | an den nächsten gewöhnlichen Gegner gebunden (Geisterfaden): die Hälfte jedes Treffers auf ihn trifft den Gebundenen. Stirbt dieser, bindet er nach 4 s den nächsten | – | den Gebundenen zuerst töten |
 
-Ein Affix verträgt sich nicht mit jeder Eigenheit: kein *Rachsüchtig* mit dem Feuertod, kein *Schattenhaft* mit dem Abtauchen, kein *Gebieter* mit dem Kriegsschrei, kein *Vampirisch* mit dem Blutopfer (und dem Hortdieb) – im Albtraum zählt die fremde Seele, die der Champion trägt. Jedes Affix bringt **+50 % Gold** und **+100 Punkte**. Die Statistik zählt die erschlagenen Affix-Champions. Bosse, Kopfgeld-Ziele, Aschegänger und der Schattenbarbar tragen keine Affixe.
+Ein Affix verträgt sich nicht mit jeder Eigenheit: kein *Rachsüchtig* mit dem Feuertod, kein *Schattenhaft* mit dem Abtauchen, kein *Gebieter* mit dem Kriegsschrei, kein *Vampirisch* mit dem Blutopfer (und dem Hortdieb), kein *Eisig* bei Frostwächter und Frostoger – im Albtraum zählt die fremde Seele, die der Champion trägt. *Sturmgeladen* gibt es nicht, wo ohnehin Blitze fallen (Hart, Asche-Kreise und Aschentraum des Abstiegs). Jedes Affix bringt **+50 % Gold** und **+100 Punkte**. Die Statistik zählt die erschlagenen Affix-Champions. Bosse, Kopfgeld-Ziele, Aschegänger und der Schattenbarbar tragen keine Affixe.
 
 ## Blutsegen
 
@@ -588,7 +598,7 @@ Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
 ## Gold & Händler
 
-Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer, Champions das Vierfache, und mit jeder Welle etwas mehr. Münzen in deiner Nähe fliegen dir von selbst zu; was am Ende einer Welle noch liegt, sammelt sich ebenfalls bei dir. Liegengelassene Münzen verglühen erst nach einiger Zeit.
+Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer, Champions das Vierfache (ab Hart, wo es mehr von ihnen gibt, das 2,5-Fache), und mit jeder Welle etwas mehr. Münzen in deiner Nähe fliegen dir von selbst zu; was am Ende einer Welle noch liegt, sammelt sich ebenfalls bei dir. Liegengelassene Münzen verglühen erst nach einiger Zeit.
 
 Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln – oder klick ihn einfach an: Der Barbar läuft von selbst hin (jede eigene Bewegung bricht das ab). Im Laden wechselt **←/→** (oder ein Klick) den Reiter, **↑/↓** (oder das Mausrad, **1–9**) wählt – längere Reiter scrollen –, **Enter**, die Hieb-Taste oder ein Klick kauft; **Esc**, ein Rechtsklick oder „Zurück in die Arena“ führt zurück – der Händler wartet. Zugleich öffnen sich auf der anderen Seite die **Tore** der Portalwahl (siehe „Abschnitte & Gegner“), in denen schon die Kulisse des nächsten Reichs zu sehen ist. Wenn du fertig bist, stell dich in eines hinein und drücke **Enter** (oder **E**) oder klick es an: Du schreitest hindurch, und die nächste Welle beginnt. Unter dem Mauszeiger leuchten Händler und Tore auf. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe. Alles auf einmal kann sich niemand leisten: Wähle.
 
@@ -721,6 +731,15 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.9.5 – Blood Nobility Update: Mehr Champions
+
+Zweites Paket des Blutadel-Konzepts: mehr und stärkere Champions ab Hart, drei neue Affixe.
+- **Mindestzahl:** `waves.champMin` ab `waves.champFrom` (Normal 1 ab Welle 6, ersetzt den gezeichneten Champion; Hart 2 und Albtraum 3 ab Welle 3, auch in der Hölle). Fehlende Champions werden aus gewöhnlichen Gegnern nach den zwei leichten Springern gewürfelt.
+- **Stärke je Stufe:** `champHp` / `champDmg` statt fest ×1,6 / ×1,25 (Hart ×1,8 / ×1,3, Albtraum ×2,0 / ×1,35); Champion-Chance Hart 12 %; Affixe Hart 1 (50 % 2), Albtraum 2 (25 % 3); Abklingzeiten im Albtraum ×0,85.
+- **Abstieg ab Kreis IV:** Champions 3 + ⌊k/2⌋ (höchstens 6), Leben ×2,0 + 0,1 je Kreis (höchstens ×2,6), drei Affixe, Abklingzeiten ×0,85 · 0,95^k (mindestens ×0,6).
+- **Neue Affixe (Pool 12):** *Eisig* (volle Treffer kühlen 2 s um 30 %, Eisnova r 120 verlangsamt 0,8 s um 60 %, ohne Schaden; neuer Zustand Kälte `p.chill` mit HUD-Plakette, das Bannsiegel schützt), *Sturmgeladen* (Blitzruf alle 8 s: ein Blitzschlag mit `BOLT`-Warnkreis auf die Stelle des Barbaren, beim Tod ein letzter; nicht in Stufen mit Blitzschlag), *Seelenband* (Geisterfaden zum nächsten gewöhnlichen Gegner, der die Hälfte jedes Treffers trägt; neues Ziel nach 4 s).
+- **Gold-Ausgleich:** Champions zahlen ab Hart ×2,5 statt ×4 (`champGold`); Kopfgeld-Ziel und Schattenbarbar bleiben bei ×4. Punkte unverändert.
 
 ### v0.9.4 – Blood Nobility Update: Champions erwachen
 
@@ -1445,7 +1464,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.4**
+Current version: **v0.9.5**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1931,9 +1950,16 @@ Champions bear random **affixes** – extra rules that mix with their combat rol
 
 **Call and counter:** every ability is called forth first – the sigil flashes, glyph, name and a bar hover above the head, and a tone of its own rings out. A **kick or the Earthsplitter** breaks the call: the champion reels for 0.6 s and the cooldown starts over (deed *Interrupter*). Slashes do not make it reel while it calls. At most 1 / 2 / 3 abilities are called at once (Normal / Hard / Nightmare); on Normal cooldowns are ×1.5 and calls ×1.2 as long.
 
-- **Normal:** from wave 6 on, one foe in every wave is a **marked champion** with one affix; from wave 21 every champion bears one.
-- **Hard:** every champion one affix, one in four two.
-- **Nightmare:** every champion two – no more, it already carries a foreign soul.
+**How many and how strong:** from a set wave on, every wave has at least this many champions (the two light leapers at the start do not count); if some are missing, ordinary foes become champions. On top of that comes the champion chance per foe.
+
+| | Normal | Hard | Nightmare | Descent from Circle IV (k = circle − 3) |
+|---|---|---|---|---|
+| Champions per wave | 1 from wave 6 | 2 from wave 3 | 3 from wave 3 | 3 + ⌊k/2⌋, at most 6 |
+| Champion chance per foe (up to wave 20) | 0 | 12% | 20% | +5% per circle, at most 40% |
+| Affixes | 1 | 1, every second 2 | 2, every fourth 3 | 3 |
+| Champion health / damage | ×1.6 / ×1.25 | ×1.8 / ×1.3 | ×2.0 / ×1.35 | health +0.1 per circle, at most ×2.6 |
+| Ability cooldowns | ×1.5 | ×1 | ×0.85 | ×0.95 per circle, at least ×0.6 |
+| Gold per champion | ×4 | ×2.5 | ×2.5 | ×2.5 |
 
 | Affix | Effect | Ability | Counter |
 |---|---|---|---|
@@ -1946,8 +1972,11 @@ Champions bear random **affixes** – extra rules that mix with their combat rol
 | **Shrouded** | every 6 s turns almost invisible for 1.5 s – but can still be hit | **Shadowstep**: as the veil ends it stands behind you and strikes after 0.5 s | turn and block, or roll |
 | **Commanding** | foes in its ring (300 px, dashed on the ground) are enraged and take 15% less damage | **Rallying Cry** (every 10–12 s): one more attacker for 3 s; its death paralyses everyone in the ring for 1 s (“leaderless”) | fell it first |
 | **Thorned** | every slash and whirl on it costs you 2 health + 5% of its damage; kicks and the Earthsplitter don't | **Thorn Mantle** (every 8–10 s, 2 s): hits throw 8 damage and a knockback back at you | wait it out; a kick breaks the mantle and stuns it |
+| **Frostbound** | every full hit chills you: 30% slower for 2 s (you can still roll; the ward sigil protects) | **Ice Nova** (every 8–10 s, within 140 px): after 0.9 s a ring of frost (radius 120) around it – no damage, but 60% slower for 0.8 s | roll away or jump, interrupt |
+| **Stormcharged** | one last bolt on your spot when it dies | **Call the Storm** (every 8 s): after 0.5 s a lightning strike as in the Night of Ash lands where you stand, with the same warning ring – it strikes foes too | step out of the ring; lure foes into it |
+| **Soulbound** | bound to the nearest ordinary foe by a ghostly thread: half of every hit on it strikes the bound one instead. If that one dies, it binds the next after 4 s | – | kill the bound one first |
 
-Not every affix goes with every trait: no *Vengeful* with the fire death, no *Shrouded* with burrowing, no *Commanding* with the war cry, no *Vampiric* with the blood offering (and the hoard thief) – on Nightmare the foreign soul the champion carries is what counts. Each affix is worth **+50% gold** and **+100 points**. The statistics count the affixed champions you slay. Bosses, bounty targets, ash walkers and the Shadow Barbarian bear no affixes.
+Not every affix goes with every trait: no *Vengeful* with the fire death, no *Shrouded* with burrowing, no *Commanding* with the war cry, no *Vampiric* with the blood offering (and the hoard thief), no *Frostbound* on Frostwardens and Frost Ogres – on Nightmare the foreign soul the champion carries is what counts. *Stormcharged* never appears where lightning already falls (Hard, the ash circles and the Ashen Dream of the Descent). Each affix is worth **+50% gold** and **+100 points**. The statistics count the affixed champions you slay. Bosses, bounty targets, ash walkers and the Shadow Barbarian bear no affixes.
 
 ### Blood boons
 
@@ -2027,7 +2056,7 @@ Once everything is used up, the **Blood Offering** remains: 30% health and 500 p
 
 ### Gold & the merchant
 
-Every foe you slay drops gold – heavyweights more than leapers, champions four times as much, and a little more with every wave. Coins near you fly to you on their own, and whatever is still lying around when a wave ends gathers to you as well. Coins left behind only burn away after a while.
+Every foe you slay drops gold – heavyweights more than leapers, champions four times as much (2.5 times from Hard on, where there are more of them), and a little more with every wave. Coins near you fly to you on their own, and whatever is still lying around when a wave ends gathers to you as well. Coins left behind only burn away after a while.
 
 After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade – or simply click him: your barbarian walks over on his own (any movement of yours takes over again). In the shop **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–9**) chooses – longer tabs scroll –, **Enter**, your slash key or a click buys, and **Esc**, a right-click or “Back to the arena” takes you back – the merchant waits. At the same time the **gates** of the portal choice open on your other side (see the realm table), already showing the scenery of the next realm. When you are done, step into one and press **Enter** (or **E**) or click it: you pass through and the next wave begins. Merchant and gates light up under the mouse pointer. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level. No one can afford it all: choose.
 
@@ -2160,6 +2189,15 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.5 – Blood Nobility Update: More Champions
+
+Second package of the Blood Nobility concept: more and stronger champions from Hard on, three new affixes.
+- **Minimum count:** `waves.champMin` from `waves.champFrom` (Normal 1 from wave 6, replacing the marked champion; Hard 2 and Nightmare 3 from wave 3, in hell as well). Missing champions are rolled from ordinary foes after the two light leapers.
+- **Strength per tier:** `champHp` / `champDmg` instead of a fixed ×1.6 / ×1.25 (Hard ×1.8 / ×1.3, Nightmare ×2.0 / ×1.35); champion chance on Hard 12%; affixes Hard 1 (50% 2), Nightmare 2 (25% 3); cooldowns on Nightmare ×0.85.
+- **Descent from Circle IV:** champions 3 + ⌊k/2⌋ (at most 6), health ×2.0 + 0.1 per circle (at most ×2.6), three affixes, cooldowns ×0.85 · 0.95^k (at least ×0.6).
+- **New affixes (pool of 12):** *Frostbound* (full hits chill for 2 s by 30%, Ice Nova r 120 slows by 60% for 0.8 s, no damage; new chill state `p.chill` with a HUD plate, the ward sigil protects), *Stormcharged* (Call the Storm every 8 s: a lightning strike with the `BOLT` warning ring on the barbarian's spot, one last when it dies; not on tiers with lightning), *Soulbound* (ghostly thread to the nearest ordinary foe, which takes half of every hit; a new one after 4 s).
+- **Gold balance:** from Hard on, champions pay ×2.5 instead of ×4 (`champGold`); bounty targets and the Shadow Barbarian stay at ×4. Points unchanged.
 
 #### v0.9.4 – Blood Nobility Update: Champions Awaken
 
