@@ -3756,13 +3756,14 @@ function ignarethThink(g, b, dt) {
 
 /* ---------------- Malakar, der Sternenfresser (Sternenturm) ----------------
    w/h = Trefferzone, hover = schwebt so hoch über dem Boden, orbY = Höhe der weißen Kugeln über dem Boden, speed = Tempo der
-   ersten Kugel, speedup = schneller je Wechsel, axeMul = so viel schneller fliegt Grakhuls Rückschlag zu Malakar (nur dieser
+   ersten Kugel, speedup = schneller je Wechsel (Hieb und Rückspiel), speedMax = Grundtempo höchstens (sonst ist sie ab dem
+   vierten Wechsel kaum noch zu treffen), axeMul = so viel schneller fliegt Grakhuls Rückschlag zu Malakar (nur dieser
    Flug, das nächste Zuspiel kommt wieder im Grundtempo), padRef = Bezugsreichweite für das Hiebfenster,
    rallies = so oft spielt er zurück, bevor er verfehlt [Phase 1, Phase 2] (erwacht einer mehr), open = so lange ist er nach dem
    Barrierebruch verwundbar (s), breakDmg = Anteil des Lebens, den die durchbrechende Kugel kostet, keep = Wunschabstand,
    imageBack = so lange bis ein Trugbild neu entsteht (s), shuffle = [min, max] Abstand der Platztausche in Phase 2 (s),
    shuffleFade = so lange verblassen bzw. erscheinen alle drei beim Tausch (s) */
-const MALA = { w: 110, h: 250, hover: 26, orbY: 56, speed: 420, speedup: 1.22, axeMul: 1.3, padRef: 80, rallies: [2, 3], open: 4,
+const MALA = { w: 110, h: 250, hover: 26, orbY: 56, speed: 420, speedup: 1.12, speedMax: 760, axeMul: 1.3, padRef: 80, rallies: [2, 3], open: 4,
   breakDmg: 0.05, keep: 380, imageBack: 6, shuffle: [6, 8], shuffleFade: 0.45 };
 
 // drei Plätze: der echte zuerst (sein jetziger), dann zwei für die Trugbilder
@@ -3808,13 +3809,16 @@ function malakarShuffle(g, b) {
   fxText(g, (Arena.l + Arena.r) / 2, GROUND_Y - MALA.h - 60, tr('fx.imagesShift'), '#d8c0ff', 15, 1.0);
 }
 
+// Grundtempo der weißen Kugel nach einem Wechsel: schneller, aber höchstens MALA.speedMax
+const arcaneSpeedUp = (s) => Math.min(MALA.speedMax, (s.spd || Math.abs(s.vx)) * MALA.speedup);
+
 // eine weiße Kugel fliegt zurück zu Malakar (Hieb des Barbaren oder Spiegelklinge)
 function arcaneBack(g, s, mul = 1) {
   const b = g.boss, p = g.player;
   if (!b) return;
   s.mode = 'back'; s.rally++;
   // Grundtempo (spd) getrennt vom Axt-Bonus führen: mul gilt nur für diesen Flug zu Malakar
-  s.spd = (s.spd || Math.abs(s.vx)) * MALA.speedup;
+  s.spd = arcaneSpeedUp(s);
   s.vx = (b.x >= s.x ? 1 : -1) * s.spd * mul;
   g.hitstop = Math.max(g.hitstop, 0.06);
   addShake(g, 4);
@@ -3851,7 +3855,7 @@ function malakarCatch(g, b, s) {
   const need = MALA.rallies[b.phase > 0 ? 1 : 0] + (b.awake ? 1 : 0);
   if (b.barrier && s.rally < need) {
     s.mode = 'fly'; s.x = b.x + (g.player.x >= b.x ? 1 : -1) * 40;
-    s.spd = (s.spd || Math.abs(s.vx)) * MALA.speedup;          // vom Grundtempo aus, ohne Grakhuls Rückschlag-Bonus
+    s.spd = arcaneSpeedUp(s);                                    // vom Grundtempo aus, ohne Grakhuls Rückschlag-Bonus
     s.vx = (g.player.x >= b.x ? 1 : -1) * s.spd;
     b.act = 'rally'; b.at = 0.3; b.facing = g.player.x >= b.x ? 1 : -1;
     Sfx.rally(s.rally);
