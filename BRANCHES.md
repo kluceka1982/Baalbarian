@@ -4,6 +4,19 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-messung`
+
+**Status:** gemergt am 05.12.2026 (v0.9.3)
+**Spielversion:** v0.9.3 (Paket 0 des Blutadel-Konzepts, technisch: keine Erhöhung, kein Chronik-Eintrag)
+
+**Neu – Blutmaß (Messung, noch ohne Wirkung)**
+- `js/might.js`: Blutmaß P = Segen-Stufen (seltene doppelt) + Warenstufen + (Lebensmaximum − Startwert) / 20; Erwartung P_ref je Stufe, Kreis und Welle (Arbeitswerte Hart 40, Albtraum 70, +1,2 je Welle, Abstieg ab Kreis II +30 je Kreis); Faktoren für Wellen und Bosse mit Deckel, nie unter 1 – werden noch **nicht** angewandt
+- Messung bei jedem Wellen- und Bossstart (`g.might`); mit `?dev=1` Protokoll in `baalbarian.might` (Ringpuffer) und Konsolenzeile `[might]`
+- Dev-Menü: neuer Reiter „Blutmaß“ mit P (aufgeschlüsselt), P_ref, Überschuss, Faktoren, Export des Protokolls als JSON und Leeren
+- Testparameter `?might=N` setzt P fest (Testlauf)
+
+---
+
 ## `bugfix-v0.9.3`
 
 **Status:** gemergt am 05.12.2026 (v0.9.3)

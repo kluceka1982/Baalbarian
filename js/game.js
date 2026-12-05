@@ -739,7 +739,7 @@ function resetRun(tier = 0) {
   g.hintT = 8;
   g.runBosses = [];
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0
+    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_TAINT > 0 || START_MIGHT >= 0
     || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || START_ENDLESS > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   // ?endless=1 / ?circle=: nur der erste Lauf des Seitenaufrufs ist ein Abstieg – danach gilt die Wahl im Hauptmenü
   if (START_ENDLESS && !g.urlEndlessDone) { g.mode = 'endless'; g.urlEndlessDone = true; }
@@ -1014,6 +1014,8 @@ const START_ASHEN = urlInt('ashen', 0, 1, 0);
 const START_SHADOW = urlInt('shadow', 0, 1, 0);
 // ?taint=1: in jeder gewöhnlichen Segenswahl eine verdorbene Karte (in jeder Stufe)
 const START_TAINT = urlInt('taint', 0, 1, 0);
+// ?might=120: das Blutmaß P steht fest auf diesem Wert (js/might.js), unabhängig von Segen, Waren und Leben
+const START_MIGHT = urlInt('might', 0, 9999, -1);
 // Portale: ?realms=cave,forest,swamp legt die mittleren drei Reiche fest (jede Stufe, je Wahl nur ein Tor),
 // ?portals=swamp,cave erzwingt das Angebot, ?lie=1 / ?lie=0 Trugportal an / aus (jede Stufe),
 // ?visited=forest gilt als schon besucht („Neues zuerst“), ?depth=4 setzt den Boss aus ?boss= an diese Stelle (Tiefenfaktor)
@@ -1082,6 +1084,7 @@ function startWave(n, intro) {
   }
   const ev = waveEvent(g);
   g.diff = ev && ev.diff ? ev.diff(waveDifficulty(n, runTier())) : waveDifficulty(n, runTier());
+  Might.measure('wave');   // Blutmaß (js/might.js): nur gemessen, wirkt noch nicht
   // Mischung und Formation (js/waves.js): still gewürfelt, ohne Banner
   g.theme = START_THEME && n >= THEME.from && !(ev && (ev.roles || ev.duel)) ? START_THEME : pickTheme(n, ev);
   g.queue = buildWave(n, ev, runTier(), g.theme);
@@ -1284,6 +1287,7 @@ function startBoss() {
   p.aegis = boonN(p, 'aegis');                  // Blutschild (Blutsegen): auch vor dem Boss frisch
   p.secondWind = false;                         // Zweiter Atem (Bund-Segen): auch vor dem Boss
   blowWarhorn();
+  Might.measure('boss');   // Blutmaß (js/might.js): nur gemessen, wirkt noch nicht
   g.boss = new Boss(id, g);
   Stats.bossFight(id);
   Deeds.on('bossStart', id);
