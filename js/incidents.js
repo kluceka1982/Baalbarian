@@ -349,7 +349,7 @@ const GOLD_RUSH = { life: 5 };
 
 // Goldgeist erlegt: ein Goldregen
 function wraithGold(g, e) {
-  const mult = eventMod(g, 'gold') * runTier().gold * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1);
+  const mult = eventMod(g, 'gold') * runTier().gold * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1) * hauntPay();
   spillGold(g, e.x, e.y - e.h * 0.5, Math.round(INCIDENT.wraith.gold * mult * (1 + GOLD.perWave * (absWave() - 1))), 20);
   fxText(g, e.x, e.y - e.h - 64, tr('fx.wraithCaught'), '#ffd34a', 18, 1.6);
   Stats.add('wraiths');

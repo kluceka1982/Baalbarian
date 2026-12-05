@@ -94,6 +94,7 @@ const Stats = (function () {
       realm: zeros(MID_REALMS),
       paths: {},
       heroRealm: Object.fromEntries(HERO_IDS.map((id) => [id, zeros(MID_REALMS)])),
+      haunt: zeros(HAUNT_IDS),                             // Blutadel (seit v0.9.9): Heimsuchungen bis zum Herrn überstanden
     };
   }
 
@@ -122,6 +123,7 @@ const Stats = (function () {
       for (const [k, v] of Object.entries(s.paths)) if (statsPathKey(k.split('>')) && num(v) > 0) out.paths[k] = num(v);
     }
     for (const id of HERO_IDS) take(out.heroRealm[id], s.heroRealm && s.heroRealm[id], MID_REALMS);
+    take(out.haunt, s.haunt, HAUNT_IDS);
     return out;
   }
 
@@ -306,6 +308,13 @@ const Stats = (function () {
     realm(id) {
       if (!live() || !(id in data.realm)) return;
       data.realm[id]++;
+      touch();
+      Deeds.check();
+    },
+    // Heimsuchung bis zum Herrn des Reichs überstanden (hauntCleared, js/hauntings.js)
+    haunt(id) {
+      if (!live() || !(id in data.haunt)) return;
+      data.haunt[id]++;
       touch();
       Deeds.check();
     },

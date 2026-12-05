@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.8**
+Aktuelle Version: **v0.9.9**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -733,6 +733,17 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.9.9 – Blood Nobility Update: Heimsuchungen
+
+Paket 5 des Blutadel-Konzepts: Heimsuchungen je Reich (neue Datei `js/hauntings.js`).
+- **Am Tor:** Ab Hart trägt jedes Tor beim Würfeln des Angebots eine Heimsuchung – eine Regel für alle Wellen des Reichs dahinter, nie im Bosskampf. Die Plakette zeigt Siegel, Name und 1–3 Schädel (Gefahr); steht der Barbar am Tor oder liegt die Maus darauf, auch die Regel und den Lohn. Zwei Tore tragen möglichst verschiedene. Der Knochenwürfel würfelt sie mit neu; ein Trugportal lügt nur über das Reich, die Heimsuchung gehört zum Tor und stimmt.
+- **Wie viele** (`NG_PLUS[n].haunts` / `hauntRuins`): Hart je Reich eine, die Ruinen bleiben die Atempause; Albtraum alle fünf Reiche (die der Ruinen am Tor beim NG+-Start). Endloser Abstieg: Kreis I–III wie die Stufen, ab Kreis IV zwei je Reich und eine in den Ruinen, ab Kreis VIII je Tor mindestens eine mit Gefahr ≥ 2. Ausgeschlossen ist, was die Stufe ohnehin bringt (Gewitterhimmel bei Blitzschlag, Ruhelose Tote bei Aschegängern).
+- **Die zwölf:** *Eisenhaut* (1: alle Schildträger tragen zwei Gepanzert-Platten, Tritt bricht sie), *Ruhelose Tote* (1: 30 % Aschegänger), *Gewitterhimmel* (1: Blitzschlag samt Wetterleuchten), *Dichte Reihen* (2: zwei Gegner mehr zugleich, Nachschub ×0,8), *Blutdurst* (2: Gegner heilen sich um 25 % des Schadens, den sie anrichten – auch Schützen und geblockte Hiebe), *Fürstenblut* (2: Champion-Chance +0,15, Hauptmann +1 Affix), *Kolossnacht* (2: ein Schwergewicht mehr je Welle, Zorn ab 50 %), *Aschenregen* (2: alle 7 s 2–3 angekündigte Glutflecken), *Rote Stunde* (2: rote Hiebe +0,15), *Mondlose Nacht* (3: keine Heilung nach der Welle, Kill-Heilung +3), *Rudelzeit* (3: ab Abschnittswelle 2 jede Welle ein Rudel, auch in den Ruinen), *Kriegszug* (3: die Leibgarde kommt sicher, einmal, in einer anderen Welle als der feste Hauptmann).
+- **Lohn:** Gold und Punkte +15 / 30 / 50 % je Gefahr 1 / 2 / 3 (mehrere addieren sich; im Abstieg zusätzlich mal Fluchfaktor), solange die Heimsuchung wirkt.
+- **Anzeige:** Banner beim Betreten des Reichs, Siegel im HUD neben der Wellenanzeige, Zeilen im Pausemenü (am Tor je Portal), Einträge im Status (Reiter Blutsegen). Der Runenstein sichert die Heimsuchungen des Angebots; ältere Runensteine würfeln sie nach.
+- **Ruhmestaten** (Zerbrochene Reiche & Arena, ab Hart sichtbar): *Heimgesucht* (Gold, Beiname „Der Heimgesuchte“: jede der zwölf einmal bis zum Herrn ihres Reichs überstanden), *Drei Schädel* (Silber: ein Reich mit Gefahr 3 bis zu seinem Herrn). Neuer Zähler `haunt` je Heimsuchung im Buch der Gefallenen. Jetzt 90 Taten.
+- **Test:** `?haunt=ashfall` bzw. `?haunt=ashfall,ironskin` legt die Heimsuchungen jedes Tors und des ersten Reichs fest (jede Stufe, ohne Ausschlüsse). Im Dev-Menü (Reiter Zufall) lässt sich jede Heimsuchung für das laufende Reich an- und abschalten.
 
 ### v0.9.8 – Blood Nobility Update: Schattentribunal
 
@@ -1499,7 +1510,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.8**
+Current version: **v0.9.9**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2226,6 +2237,17 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.9 – Blood Nobility Update: Hauntings
+
+Package 5 of the Blood Nobility concept: hauntings per realm (new file `js/hauntings.js`).
+- **At the gate:** from Hard on, every gate bears a haunting when the offer is rolled – one rule for all waves of the realm beyond, never in the boss fight. The plaque shows its sigil, name and 1–3 skulls (danger); when the barbarian stands at the gate or the mouse rests on it, also the rule and the reward. Two gates bear different ones where possible. The bone die rerolls them too; a false portal lies only about the realm – the haunting belongs to the gate and holds true.
+- **How many** (`NG_PLUS[n].haunts` / `hauntRuins`): Hard one per realm, the ruins stay a breather; Nightmare all five realms (the ruins’ one at the gate of the NG+ start). Endless Descent: circles I–III follow the tiers, from circle IV two per realm and one in the ruins, from circle VIII each gate bears at least one of danger ≥ 2. Whatever the tier already brings is excluded (Stormsky with lightning, Restless Dead with ash walkers).
+- **The twelve:** *Ironskin* (1: every shieldbearer wears two ironclad plates, a kick shatters them), *Restless Dead* (1: 30% ash walkers), *Stormsky* (1: lightning strikes with sheet lightning), *Serried Ranks* (2: two more foes at once, reinforcements ×0.8), *Bloodthirst* (2: foes heal for 25% of the damage they deal – archers and blocked blows included), *Lordsblood* (2: champion chance +0.15, captain +1 affix), *Night of Giants* (2: one more heavyweight per wave, wrath from 50%), *Ashfall* (2: every 7 s, 2–3 heralded embers), *Crimson Hour* (2: red blows +0.15), *Moonless Night* (3: no healing after the wave, kill healing +3), *Packtime* (3: from section wave 2 every wave is a pack, ruins included), *Warpath* (3: the Warband is sure to come, once, in a different wave than the fixed captain).
+- **Reward:** gold and score +15 / 30 / 50% for danger 1 / 2 / 3 (several add up; in the Descent also times the curse factor) while the haunting holds.
+- **Display:** a banner on entering the realm, sigils in the HUD beside the wave counter, lines in the pause menu (per portal at the gates), entries in the status screen (Blood Boons tab). The runestone keeps the offer’s hauntings; older runestones reroll them.
+- **Deeds** (Broken Realms & Arena, revealed from Hard on): *Haunted* (gold, title “The Haunted”: each of the twelve endured once up to the lord of its realm), *Three Skulls* (silver: a realm of danger 3 endured up to its lord). New counter `haunt` per haunting in the Book of the Fallen. Now 90 deeds.
+- **Test:** `?haunt=ashfall` or `?haunt=ashfall,ironskin` sets the hauntings of every gate and of the first realm (any tier, no exclusions). In the dev menu (Fortune tab) each haunting can be switched on and off for the current realm.
 
 #### v0.9.8 – Blood Nobility Update: Tribunal of Shades
 

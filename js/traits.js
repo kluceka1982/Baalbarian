@@ -1008,6 +1008,9 @@ function updateHazards(g, dt) {
       case 'ember':         // Glutspur eines brennenden Champions (Affix, js/affixes.js)
         updateEmber(g, h);
         break;
+      case 'ashfall':       // Aschenregen (Heimsuchung): Warnkreis, dann ein Glutfleck (js/hauntings.js)
+        updateAshfall(g, h);
+        break;
       case 'bolt':          // Blitzschlag (Aschenacht): Warnkreis, dann Einschlag – trifft Barbar und Gegner
         if (!h.struck && h.t >= BOLT.warn) boltStrike(g, h);
         if (h.t >= BOLT.warn + 0.35) h.dead = true;
@@ -1027,7 +1030,8 @@ function updateHazards(g, dt) {
 function leaveRemains(g, e) {
   if (g.stage !== 'wave' || g.boss || e.bounty || e.ashen || e.duelist || e.summoned) return;   // beschworene Springer: nichts
   const N = runTier();
-  if (!e.elite && N.ashen > 0 && (START_ASHEN || Math.random() < N.ashen * (1 - g.player.mods.ashCut))) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: true });
+  const ashen = Math.max(N.ashen, hauntOn('restless') ? HAUNT.restless : 0);   // Ruhelose Tote (Heimsuchung)
+  if (!e.elite && ashen > 0 && (START_ASHEN || Math.random() < ashen * (1 - g.player.mods.ashCut))) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: true });
   else if (N.awake) g.ashes.push({ x: e.x, type: e.type, t: 0, rise: false, life: ASH.remains });
 }
 
@@ -1161,7 +1165,7 @@ function updateAshNight(g, dt) {
   // (der Zähler springt beim Blitz zurück – so geht keiner verloren, auch wenn Schritte ausfallen)
   const f = tierFlash(g.time + BOLT.warn), wrapped = f < (g.boltPrev === undefined ? f : g.boltPrev);
   g.boltPrev = f;
-  if (wrapped && runTier().bolts && g.stage === 'wave' && !g.boss && g.wave >= BOLT.fromWave && g.waveIntroT <= 0
+  if (wrapped && (runTier().bolts || hauntOn('stormsky')) && g.stage === 'wave' && !g.boss && g.wave >= BOLT.fromWave && g.waveIntroT <= 0
       && !g.gate && !(g.boonT > 0) && !p.dead) spawnBolts(g);
 }
 

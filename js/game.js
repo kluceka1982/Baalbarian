@@ -616,10 +616,11 @@ function tierName() {
 }
 
 // Punkte samt New-Game+-Faktor; gibt die gutgeschriebenen Punkte zurück
-// Endloser Abstieg: jede getragene Fluchstufe hebt den Punktefaktor um ENDLESS.cursePts
+// Endloser Abstieg: jede getragene Fluchstufe hebt den Punktefaktor um ENDLESS.cursePts;
+// Heimsuchungen (js/hauntings.js): Lohn nach Gefahr, solange sie wirken
 function addScore(g, n) {
   const curses = isEndless() ? 1 + ENDLESS.cursePts * Boons.curseLevels(g.player) : 1;
-  const pts = Math.round(n * runTier().score * curses);
+  const pts = Math.round(n * runTier().score * curses * hauntPay());
   g.score += pts;
   return pts;
 }
@@ -630,6 +631,7 @@ function clearRunWorld() {
   g.boss = null; g.stage = 'wave'; Arena.reset();
   g.captain = null; g.captainBar = null; g.captainDone = {};   // Champion-Hauptmann (js/captains.js)
   g.tribunal = null; g.tribunalDone = false; g.tribunalAt = 0;   // Schattentribunal (js/shadow.js)
+  g.haunt = null; g.warpathDone = {};                            // Heimsuchungen (js/hauntings.js)
   g.bark = null;
   g.cam.x =clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null; g.ashes = []; g.boltFlash = 0;
@@ -746,7 +748,7 @@ function resetRun(tier = 0) {
   g.hintT = 8;
   g.runBosses = [];
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_CAPTAIN > 0 || START_TRIBUNAL > 0 || START_TAINT > 0 || START_MIGHT >= 0
+    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_CAPTAIN > 0 || START_TRIBUNAL > 0 || START_TAINT > 0 || START_MIGHT >= 0 || !!START_HAUNT
     || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || START_ENDLESS > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   // ?endless=1 / ?circle=: nur der erste Lauf des Seitenaufrufs ist ein Abstieg – danach gilt die Wahl im Hauptmenü
   if (START_ENDLESS && !g.urlEndlessDone) { g.mode = 'endless'; g.urlEndlessDone = true; }
@@ -780,6 +782,8 @@ function resetRun(tier = 0) {
   applyMasteryStart();
   g.player.mods.hpStart = g.player.maxHp;   // Untergrenze von Baals Zehnt (Endloser Abstieg)
   realmXp('ruins');
+  // ?haunt=…: das erste Reich ist schon heimgesucht (ohne Tor)
+  if (START_HAUNT) g.haunt = { realm: biomeFor(START_WAVE).id, ids: START_HAUNT.slice() };
   if (START_CREDITS) { startCredits(START_CREDITS === 2 ? 'ending' : 'normal'); return; }
   if (START_BOSS) {
     // Testlauf: direkt zum Boss des gewählten Abschnitts
@@ -1027,6 +1031,13 @@ const START_TRIBUNAL = urlInt('tribunal', 0, 1, 0);
 const START_TAINT = urlInt('taint', 0, 1, 0);
 // ?might=120: das Blutmaß P steht fest auf diesem Wert (js/might.js), unabhängig von Segen, Waren und Leben
 const START_MIGHT = urlInt('might', 0, 9999, -1);
+// ?haunt=ashfall bzw. ?haunt=ashfall,ironskin: jedes Tor trägt genau diese Heimsuchungen, das erste Reich ebenso
+// (jede Stufe, ohne Ausschlüsse; HAUNTS in js/hauntings.js)
+const START_HAUNT = (() => {
+  const v = new URLSearchParams(location.search).get('haunt');
+  const list = v ? [...new Set(v.split(','))].filter((id) => HAUNT_IDS.includes(id)) : [];
+  return list.length ? list : null;
+})();
 // Portale: ?realms=cave,forest,swamp legt die mittleren drei Reiche fest (jede Stufe, je Wahl nur ein Tor),
 // ?portals=swamp,cave erzwingt das Angebot, ?lie=1 / ?lie=0 Trugportal an / aus (jede Stufe),
 // ?visited=forest gilt als schon besucht („Neues zuerst“), ?depth=4 setzt den Boss aus ?boss= an diese Stelle (Tiefenfaktor)
@@ -1064,6 +1075,7 @@ function rollDream() {
   g.shadowDone = {};
   g.captainDone = {};      // Hauptleute je Reich (js/captains.js)
   g.tribunalDone = false; g.tribunalAt = 0;   // Schattentribunal: einmal je Durchgang (js/shadow.js)
+  g.haunt = null; g.warpathDone = {};         // Heimsuchungen (js/hauntings.js)
   g.realmOrder = (START_REALMS || RUN_ORDER).slice();
   g.offer = null; g.lied = false;
   g.soulSwap = runTier().dream ? Object.assign(rollSouls(), START_SOULS || {}) : null;
@@ -1106,6 +1118,18 @@ function startWave(n, intro) {
     if (shadow && W.surprises < 2) { g.eventBag.push(g.event); g.event = null; }
     else if (!shadow && W.surprises >= 2) g.event2 = pickOmen2(n, g, g.event);
   }
+  // Kriegszug (Heimsuchung, js/hauntings.js): einmal je Reich sicher die Leibgarde – und nur einmal
+  if (!forced && hauntOn('warpath')) {
+    const bid = biomeFor(n).id;
+    if (warpathDue(n, shadow, tribunal)) {
+      if (g.event && g.event !== 'warband') g.eventBag.push(g.event);
+      g.event = 'warband'; g.event2 = null;
+    } else if ((g.warpathDone[bid] || captainLast(n)) && eventIds(g).includes('warband')) {   // keine zweite, nie statt des festen Hauptmanns
+      g.eventBag.push('warband');
+      if (g.event === 'warband') { g.event = g.event2 || null; g.event2 = null; } else g.event2 = null;
+    }
+    if (eventIds(g).includes('warband')) g.warpathDone[bid] = true;
+  }
   // Baals Wette: erst die Omen-Wahl (js/incidents.js), danach beginnt die Welle mit oder ohne Ereignis
   if (g.event === 'wager' && !g.wagerChosen) { openWager(n, intro); return; }
   if (g.event) {
@@ -1114,7 +1138,8 @@ function startWave(n, intro) {
     g.eventCount[bid] = (g.eventCount[bid] || 0) + 1;
   }
   const ev = waveEvent(g);
-  g.diff = ev && ev.diff ? ev.diff(waveDifficulty(n, runTier())) : waveDifficulty(n, runTier());
+  // Heimsuchungen (js/hauntings.js) nur in den Wellen, nicht im Bosskampf
+  g.diff = hauntDiff(ev && ev.diff ? ev.diff(waveDifficulty(n, runTier())) : waveDifficulty(n, runTier()));
   Might.measure('wave');   // Blutmaß (js/might.js): nur gemessen, wirkt noch nicht
   // Mischung und Formation (js/waves.js): still gewürfelt, ohne Banner
   g.theme = START_THEME && n >= THEME.from && !(ev && (ev.roles || ev.duel)) ? START_THEME : pickTheme(n, ev);
@@ -1139,6 +1164,7 @@ function startWave(n, intro) {
   g.props = rollProps(n, g);
   g.propLabelT = PROP.label;
   g.quakeT = QUAKE.every; g.quakePrev = undefined; g.quakeWarned = false; g.quakeCued = false;
+  hauntWaveStart(g);    // Aschenregen: Takt von vorn
   g.bountyCaught = false;
   g.waveDamaged = false;
   g.rallyT = 0;
@@ -1160,6 +1186,14 @@ function startWave(n, intro) {
     g.lied = false;
     intro += 2.6;
     Render.prepare(b.id);
+    // Heimsuchung des Reichs: eigenes Banner (eine: Name und Regel; zwei: beide Namen)
+    const hs = hauntIds().slice();
+    if (hs.length) {
+      pushBanner(() => (hs.length === 1
+        ? { title: tr('haunt.' + hs[0] + '.name').toLocaleUpperCase(Lang.locale), sub: tr('haunt.' + hs[0] + '.desc') }
+        : { title: tr('haunt.bannerMany'), sub: hs.map((id) => tr('haunt.' + id + '.name')).join(' · ') }), { dur: 2.8, haunt: hs[0], sfx: 'omen' });
+      intro += 2.6;
+    }
   }
   g.waveIntroT = intro;
   blowWarhorn();
@@ -1214,7 +1248,8 @@ function waveCleared() {
   tribunalCleared(g);                  // Schattentribunal: Zähler, Ruhmestaten, seltene Segenswahl (js/shadow.js)
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
-  healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * curseV('drought'), 16, 1.2);
+  // Mondlose Nacht (Heimsuchung): keine Heilung nach der Welle
+  if (!hauntOn('moonless')) healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * curseV('drought'), 16, 1.2);
   const cw = absWave();
   pushBanner(() => ({ title: tr('wave.cleared', { n: fmtInt(cw) }), sub: flawless ? tr('wave.flawless') : tr('wave.rest') }), { dur: 1.4, clear: true });
   Sfx.waveClear();
@@ -1344,6 +1379,7 @@ function bossCleared() {
   g.runBosses.push({ id: b.id, time: g.runTime - g.bossStart, ng: g.ng });
   Stats.bossKill(b.id, g.runTime - g.bossStart);
   Deeds.on('bossSlain', b, g.runTime - g.bossStart);
+  hauntCleared(g, b.id);   // Heimsuchung bis zum Herrn überstanden (js/hauntings.js)
   gainXp('bosses', MASTERY.xp.boss + MASTERY.xp.bossPos * bossPos(b.id));
   gatherCoins(g);
   p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0; p.chill = null;
@@ -1542,12 +1578,13 @@ function gateSpots(p, side, mx, n) {
   return xs.map((x) => clamp(x, 140, ARENA_W - 140));
 }
 
-// Tore nach dem Angebot g.offer aufstellen (bzw. mit neuem Angebot an denselben Plätzen neu öffnen)
+// Tore nach dem Angebot g.offer aufstellen (bzw. mit neuem Angebot an denselben Plätzen neu öffnen).
+// Die Heimsuchung gehört zum Tor (Index), nicht zum Ziel – sie stimmt auch am Trugportal
 function openGates(xs) {
-  const off = g.offer;
+  const off = g.offer, hs = ensureGateHaunts(off);
   g.gate = {
     t: 0, state: 'open', ns: off.ns, rerolled: off.rerolled, sel: -1,
-    list: off.list.map((id, i) => ({ x: xs[i], biome: id, to: off.lie && off.lie.i === i ? off.lie.to : id })),
+    list: off.list.map((id, i) => ({ x: xs[i], biome: id, to: off.lie && off.lie.i === i ? off.lie.to : id, haunt: hs[i].slice() })),
   };
   for (const gt of g.gate.list) {
     Render.prepare(gt.biome);
@@ -1589,7 +1626,7 @@ function summonMerchant(ngStart) {
     && o.list.every((id) => (ns === 0 || ns === 4 ? id === realmOrder()[ns] : offerPool(ns).includes(id)));
   if (!valid(g.offer)) {
     const list = rollOffer(ns);
-    g.offer = { ns, list, lie: rollLie(list, ns), rerolled: false, forced: rollOffer.forced };
+    g.offer = { ns, list, lie: rollLie(list, ns), rerolled: false, forced: rollOffer.forced, haunts: rollGateHaunts(ns, list.length) };
   }
   openGates(gateSpots(p, side, x, g.offer.list.length));
 
@@ -1605,7 +1642,7 @@ function rerollGates() {
   Stats.add('dice');
   Stats.add('portalDice');
   const list = rollOffer(gt.ns, gt.list.map((o) => o.biome));
-  g.offer = { ns: gt.ns, list, lie: rollLie(list, gt.ns), rerolled: true };
+  g.offer = { ns: gt.ns, list, lie: rollLie(list, gt.ns), rerolled: true, haunts: rollGateHaunts(gt.ns, list.length) };
   p.autoWalk = null;
   gt.state = 'close'; gt.t = 0;     // die Tore schließen sich kurz, dann öffnen sie sich mit neuer Vorschau (updateGate)
   Sfx.dice();
@@ -1711,6 +1748,7 @@ function passGate() {
   placeRealm(pick.to, gt.ns);
   g.lied = pick.to !== pick.biome;
   if (g.lied) { Stats.add('lies'); Deeds.on('lie', pick.to); }
+  g.haunt = pick.haunt && pick.haunt.length ? { realm: pick.to, ids: pick.haunt.slice() } : null;   // Heimsuchung des Reichs
   g.offer = null;
   if (m) {
     g.portals.push({ x: m.x, t: 0, dur: 1.2, h: 96 });
@@ -1981,7 +2019,7 @@ function updateWorld(dt) {
     if (g.hazards.length && barrierAt(g, a.x)) { a.dead = true; fxSparks(g, a.x, a.y, -Math.sign(a.vx)); Sfx.clang(); continue; }
     const box = { x: a.x - 12, y: a.y - 2, w: 24, h: 4 };
     if (aabb(box, p.hurtbox())) {
-      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow, src: a.src, unblockable: a.unblockable, shot: true });
+      const r = damagePlayer(g, a.dmg, a.vx > 0 ? a.x - 200 : a.x + 200, { slow: a.slow, src: a.src, unblockable: a.unblockable, shot: true, shooter: a.shooter });
       // Klageschrei der Banshee: raubt Wut, verschärft taumelt der Barbar kurz
       if (a.drain && (r === 'hit' || r === 'blocked')) {
         p.energy = Math.max(0, p.energy - a.drain);
@@ -2017,6 +2055,7 @@ function updateWorld(dt) {
     else {
       updateIncidents(g, wdt);                  // Zwischenfälle, Blutaltar, Lavaflut, Erdbeben (js/incidents.js)
       warbandTick(g, wdt);                      // Leibgarde: die Horde heilt, solange ihr Hauptmann lebt (js/captains.js)
+      hauntTick(g, wdt);                        // Aschenregen (Heimsuchung, js/hauntings.js)
       g.spawnT -= dt;
       if (g.tribunal) tribunalTick(g, wdt);     // Schattentribunal: höchstens zwei Schatten zugleich (js/shadow.js)
       else if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) g.spawnT = spawnNext();
@@ -2123,7 +2162,7 @@ function step(dt) {
   // Stufen-Atmosphäre (js/render.js drawTierSky / drawTierAtmosphere): Ton im Takt des Bildes, nur im Kampf
   if (g.state === 'PLAYING' && !g.player.dead) {
     const look = lookTier().look;
-    if ((look === 1 || look === 3) && tierFlash(g.time) < dt) Sfx.thunder(0.8);
+    if ((look === 1 || look === 3 || hauntOn('stormsky')) && tierFlash(g.time) < dt) Sfx.thunder(0.8);   // Gewitterhimmel (Heimsuchung)
     if ((look === 2 || look === 3) && tierBeat(g.time) < dt) Sfx.heartbeat(terrorWarnBeat(g));   // vor dem Albdruck doppelt und lauter
   }
 

@@ -232,7 +232,11 @@ function validOffer(o) {
   if (!(ns >= 0 && ns <= 4) || !list.length || list.length > 2 || list.length !== o.list.length || new Set(list).size !== list.length) return null;
   const lie = o.lie && typeof o.lie === 'object' && (o.lie.i === 0 || o.lie.i === 1) && o.lie.i < list.length
     && MID_REALMS.includes(o.lie.to) && !list.includes(o.lie.to) ? { i: o.lie.i, to: o.lie.to } : null;
-  return { ns, list, lie, rerolled: o.rerolled === true };
+  // Heimsuchungen je Tor (js/hauntings.js): nur bekannte, ohne Doppel; passen sie nicht, würfelt openGates nach
+  const hs = Array.isArray(o.haunts) && o.haunts.length === list.length
+    && o.haunts.every((h) => Array.isArray(h) && h.length <= 4 && h.every((id) => HAUNTS[id]) && new Set(h).size === h.length)
+    ? o.haunts.map((h) => h.slice()) : undefined;
+  return { ns, list, lie, rerolled: o.rerolled === true, haunts: hs };
 }
 function validXpLog(v) {
   const out = {};
