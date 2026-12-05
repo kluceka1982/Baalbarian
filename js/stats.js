@@ -36,8 +36,8 @@ const STATS_COUNTERS = [
   // Endloser Abstieg, seit v0.9.0: Abstiege, Baals Stürze im Abstieg, angenommene Flüche, gezahlte Zehnte, Abgrundsegen
   'descents', 'endlessBaal', 'cursesBorne', 'tithes', 'abyssBoons',
   // Blutadel, seit v0.9.4: Affix-Fähigkeiten von Champions mit Tritt oder Erdspalter unterbrochen;
-  // seit v0.9.6: Schwergewichte im Zorn gefällt; seit v0.9.7: Champion-Hauptleute gefällt
-  'affixBreaks', 'wrathKills', 'captains',
+  // seit v0.9.6: Schwergewichte im Zorn gefällt; seit v0.9.7: Champion-Hauptleute gefällt; seit v0.9.8: Schattentribunale überstanden
+  'affixBreaks', 'wrathKills', 'captains', 'tribunals',
 ];
 // Seiten im Bestiarium und bei den Bossen: die alten Reiche, dann die Zerbrochenen Reiche paarweise nach Update
 // ('dream' = Baals Traum mit dem Schattenbarbaren, nur im Bestiarium)
@@ -73,7 +73,7 @@ const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTim
   'endlessWave', 'endlessCircle'];   // Endloser Abstieg: tiefste (durchgehende) Welle, tiefster Kreis
 const STATS_BOSS = ['fights', 'kills', 'deaths', 'best'];
 const STATS_FOE = ['kills', 'champs', 'slew'];   // slew = hat den Barbaren getötet
-const STATS_HERO = ['runs', 'wins', 'kills', 'best', 'time'];
+const STATS_HERO = ['runs', 'wins', 'kills', 'best', 'time', 'tribunals'];   // tribunals: Schattentribunale (seit v0.9.8)
 
 const Stats = (function () {
   const num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);

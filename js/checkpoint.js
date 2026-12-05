@@ -53,6 +53,8 @@ const Checkpoint = {
       realms: g.realmOrder ? g.realmOrder.slice() : null, souls: g.soulSwap ? { ...g.soulSwap } : null,
       offer: g.offer ? JSON.parse(JSON.stringify(g.offer)) : null,
       visited: { ...g.visited }, visitSeq: g.visitSeq,
+      // Schattentribunal: in diesem Durchgang schon gekommen (ab v0.9.8)
+      tribunal: !!g.tribunalDone,
       // Ruhmestaten: Laufzustand (Geizkragen, Asket, Ketten …), ab v0.8.14
       deeds: Deeds.saveRun(),
       // Endloser Abstieg: Kreis und ob Händler und Tor schon in den nächsten Kreis führen
@@ -106,7 +108,7 @@ const Checkpoint = {
       stock: Shop.cleanStock(s.stock), shopRerolled: s.shopRerolled === true,
       // ältere Runensteine: ohne Reichsfolge die gewohnte (der Pfad bis hierher war ohnehin fest)
       realms, souls: validSouls(s.souls),
-      offer: validOffer(s.offer), visited, visitSeq,
+      offer: validOffer(s.offer), visited, visitSeq, tribunal: s.tribunal === true,
       // Meisterschaft (ab v0.8.0); ältere Runensteine: Grad 1, keine Lauf-EP
       mxLv: clamp(Math.floor(num(s.mxLv, 1, 1)), 1, MASTERY.maxRank), xpRun: num(s.xpRun, 0, 0),
       xpLog: validXpLog(s.xpLog), xpRealms: Array.isArray(s.xpRealms) ? [...new Set(s.xpRealms.filter((id) => typeof id === 'string' && BIOME[id]))] : [],
@@ -197,6 +199,7 @@ const Checkpoint = {
     g.visited = s.visited;
     g.visitSeq = Math.max(s.visitSeq, ...Object.values(s.visited), 0);
     if (g.soulSwap && s.souls) g.soulSwap = s.souls;
+    g.tribunalDone = s.tribunal;   // nach rollDream: das Tribunal kommt je Durchgang nur einmal
     Render.prepare(s.biome);
     g.stage = 'after';
     g.queue = [];

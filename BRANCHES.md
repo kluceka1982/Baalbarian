@@ -4,6 +4,24 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-tribunal`
+
+**Status:** gemergt am 05.12.2026 (v0.9.8)
+**Spielversion:** v0.9.8 („BLOOD NOBILITY UPDATE“, Paket 4b des Blutadel-Konzepts)
+
+**Neu – Schattentribunal (ab Hart, im Abstieg ab Kreis II)**
+- Ereignis `tribunal` (`ng: 1`, `own`: nie aus dem Beutel, `eventAllowed`), Stufenfeld `tribunal` in `NG_PLUS`
+- `js/shadow.js`: `Shadow` mit `o.hero`, `o.ai`, `o.tribunal` (fremde Barbaren, gemeinsames Token); `tribunalPlan` / `tribunalDue` (Asche-Regel 30 % je Reich in Abschnittswelle 3/4, sonst Höllengemäuer; Traum-Regel statt eines Schattens), `tribunalEntries`, `tribunalTick` (höchstens zwei zugleich), `tribunalCleared`
+- `SHADOW.tribunalHp` / `tribunalJoin` / `tribunalJoinT` / `tribunalGap`; Lohn 3.000 Punkte, Gold je Schatten, eine seltene Segenswahl („Schattengabe“)
+- Hauptmann weicht dem Tribunal aus (`captainDue`); Runenstein sichert `tribunalDone`
+- Zähler `tribunals` (gesamt und je Barbar, `STATS_HERO`); Ruhmestaten `tribunal`, `allMirrors` (Beiname), `tribunalUntouched` (Asche & Traum, veil 1, Symbol `dTribunal`) – jetzt 88 Taten
+- Dev-Hitbox-Anzeige: Hieb, Tritt und Wirbel der Schatten; Testparameter `?tribunal=1`
+- Behoben (aus Paket 4): Duell in Abschnittswelle 4 verdrängte den Hauptmann → `captainLast`, Duell zurück in den Beutel; Traum-Regel: nach Baals Wette wartet der Schatten im Höllengemäuer aufs Tribunal
+- Schicksal-Seite der Statistik: Zeilenhöhe 17 (13 Ereignisse)
+- Version 0.9.8, Chronik, README beide Teile
+
+---
+
 ## `blutadel-hauptmann`
 
 **Status:** gemergt am 05.12.2026 (v0.9.7)

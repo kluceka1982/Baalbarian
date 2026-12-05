@@ -190,7 +190,7 @@ const INCIDENT_IDS = Object.keys(INCIDENTS);
 // Zwischenfall für Welle n würfeln (free = freies Budget großer Überraschungen) oder null
 function pickIncident(n, g, free) {
   if (START_INCIDENT) return START_INCIDENT;
-  if (n < INCIDENT.from || free < 1 || hasEvent(g, 'duel')) return null;
+  if (n < INCIDENT.from || free < 1 || hasEvent(g, 'duel') || hasEvent(g, 'tribunal')) return null;
   if (Math.random() >= runTier().waves.incident) return null;
   const b = biomeFor(n).id, ng = clamp(g.ng, 0, NG_MAX), w = {};
   for (const id of INCIDENT_IDS) {
@@ -369,6 +369,7 @@ const WAGER = { time: 5, forced: 3, fromNormal: 11 };
 function eventAllowed(id, n, g) {
   const ng = WAVE_EVENTS[id] && WAVE_EVENTS[id].ng;   // erst ab dieser Stufe (Leibgarde ab Hart; im Abstieg g.ng = Kreis − 1)
   if (ng && g.ng < ng) return false;
+  if (WAVE_EVENTS[id] && WAVE_EVENTS[id].own) return false;   // Schattentribunal: eigener Fahrplan (tribunalDue, js/shadow.js)
   if (id === 'wager' && g.ng === 0 && n < WAGER.fromNormal) return false;
   if (id === 'goldrush' && cursed('gold')) return false;   // Verfluchtes Gold: kein Goldrausch
   return true;

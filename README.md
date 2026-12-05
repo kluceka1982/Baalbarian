@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.7**
+Aktuelle Version: **v0.9.8**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -79,7 +79,7 @@ Narben gelten in jeder Stufe und lassen sich nicht ablegen; Gegner wachsen nicht
 
 ## Ruhmestaten
 
-85 Taten in zehn Gruppen – **Der Weg hinab**, **Kniffe der Herren**, **Kampfkunst**, **Omen & Horde**, **Gold, Händler & Askese**, **Barbaren & Meisterschaft**, **Asche & Traum**, **Zerbrochene Reiche & Arena**, **Der Abgrund** und **Geheimnisse** –, jede mit eigenem Pixel-Symbol und einem Rang: **Bronze**, **Silber** oder **Gold** (15 / 44 / 26). Der Lohn ist nur Zier – Beinamen und drei Paletten, keine Werte –, die Ruhmeshalle bleibt vergleichbar.
+88 Taten in zehn Gruppen – **Der Weg hinab**, **Kniffe der Herren**, **Kampfkunst**, **Omen & Horde**, **Gold, Händler & Askese**, **Barbaren & Meisterschaft**, **Asche & Traum**, **Zerbrochene Reiche & Arena**, **Der Abgrund** und **Geheimnisse** –, jede mit eigenem Pixel-Symbol und einem Rang: **Bronze**, **Silber** oder **Gold** (15 / 45 / 28). Der Lohn ist nur Zier – Beinamen und drei Paletten, keine Werte –, die Ruhmeshalle bleibt vergleichbar.
 
 - **Bildschirm:** Die Kachel **Ruhmestaten** im Hauptmenü öffnet sich nach dem ersten beendeten Lauf, ihre Zeile zählt die errungenen Taten („27 von 71“); aus der Pause geht es ebenfalls hinein. Reiter je Gruppe mit **←/→**, Tab, Mausrad, Klick oder LB/RB, die Liste mit **↑/↓**, Bild↑/↓ und Pos1/Ende; **Esc**, B oder Rechtsklick führen zurück. Jede Zeile zeigt Symbol, Rang, Name und Bedingung, Zähler-Taten einen Fortschrittsbalken („347 / 1.000“), errungene das Datum. Oben stehen die errungenen Taten gesamt und je Rang, der getragene Beiname und der Weg zur Palette Blutgold.
 - **Verhüllt bis zur Begegnung:** Die Kniff-Tat eines Herrn nennt Namen und Bedingung erst, wenn du ihn einmal bekämpft hast – davor steht dort ein verpixeltes Schattenbild. Taten aus Hart und Albtraum bleiben verhüllt, bis die Stufe erreicht ist. Die Gruppe **Der Abgrund** (neun Taten des [Endlosen Abstiegs](#endloser-abstieg): Kreis II, III und V erreichen, Welle 100, Baal in einem Abstieg dreimal stürzen, eine Welle mit allen zehn Flüchen, Kreis IV ohne gelösten Fluch und ohne Runenstein nach dem Tod, Kreis V ohne Baals Zehnt, alle elf mittleren Reiche in einem Abstieg) erscheint samt Reiter und Zählung erst, wenn dein erster Abstieg geendet hat. Die fünf **Geheimnisse** zeigen bis zum Erringen nur „???“ und eine dunkle Andeutung.
@@ -404,6 +404,7 @@ Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das 
 | **Goldrausch** | Münzen verglühen schon nach 5 s, und am Ende der Welle sammelt sich nichts von selbst; fällt mit dem Fluch *Verfluchtes Gold* aus | Gold ×2,5 |
 | **Baals Wette** | vor der Welle eine Wahl (5 s, ←/→ oder 1/2): **annehmen** – Gegner richten 25 % mehr Schaden an – oder **ablehnen** – eine gewöhnliche Welle. Auf Normal erst ab Welle 11. **Im Albtraum gilt sie immer:** Ablehnen ist versiegelt, nach 3 s beginnt die Welle | angenommen: doppeltes Gold und eine **zusätzliche Segenswahl** |
 | **Leibgarde** (ab Hart) | ein Champion-Hauptmann mit Leibwache führt die Horde gleich zu Beginn an; solange er lebt, heilen alle gewöhnlichen Gegner 2 % Leben je Sekunde (Fluchmale und Blutung halten sie auf) – weniger Gegner (×0,7) | Gold ×1,5, +1.500 Punkte |
+| **Schattentribunal** (ab Hart, einmal je Durchgang) | keine Horde: die Schatten der drei Barbaren, die du nicht gewählt hast, mit deren Waffen, Wirbeln und Eigenheiten; höchstens zwei zugleich, und immer greift nur einer an. Auf Hart ein eigenes Ereignis (Abschnittswelle 3 oder 4, zu 30 % je Reich, sonst sicher im Höllengemäuer), im Albtraum an Stelle eines eigenen Schattens | Gold je Schatten, +3.000 Punkte und eine **seltene Segenswahl** |
 
 In den Blutruinen (Welle 1–5) gibt es keine Ereignisse, ebenso wenig in der fünften Welle vor dem Boss, und nie zwei Ereignisse hintereinander. Wellen, in denen ein neuer Gegner auftritt, bekommen nur Ereignisse, die alle Gegner zulassen (alle außer Belagerung, Hatz und Duell). Kein Ereignis wiederholt sich, bevor alle elf an der Reihe waren. Wie oft das Omen zuschlägt, hängt von der Stufe ab:
 
@@ -732,6 +733,16 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.9.8 – Blood Nobility Update: Schattentribunal
+
+Paket 4b des Blutadel-Konzepts: das Ereignis Schattentribunal (`WAVE_EVENTS.tribunal`, Ablauf in `js/shadow.js`).
+- **Wann** (`NG_PLUS[n].tribunal`, ab Hart; im Abstieg ab Kreis II): höchstens einmal je Durchgang bzw. Kreis, nie in den Ruinen. **Asche-Regel** (Hart, Asche-Kreise): zu Beginn jedes mittleren Reichs zu 30 % eingeplant (Abschnittswelle 3 oder 4), sonst sicher im Höllengemäuer; verdrängt andere Ereignisse seiner Welle (`tribunalPlan`). **Traum-Regel** (Albtraum, Traum- und Misch-Kreise): tritt zu 30 % an die Stelle des gewöhnlichen Schattenbarbaren eines Reichs, im Höllengemäuer sicher, und belastet das Budget wie er (`tribunalDue`). Der Hauptmann weicht ihm aus wie dem Schatten. Nie aus dem Ereignisbeutel (`own`), nicht im Doppelten Omen; der Runenstein merkt sich, ob es schon kam.
+- **Ablauf:** keine Horde, die Schatten der drei anderen Barbaren in zufälliger Folge durch das schwarzrote Portal, mit Bildern, Hieb, Tritt, Wirbel und Eigenheiten ihres Vorbilds (`Shadow` mit `o.hero`). Höchstens zwei zugleich: der nächste tritt hinzu, sobald der stehende unter 35 % (Albtraum 50 %) Leben fällt oder nach 25 s (20 s), steht keiner mehr, sofort (`tribunalTick`). Gemeinsames Token: immer greift nur einer an, der andere hält Abstand. Leben ×0,65 (Albtraum ×0,8) eines gewöhnlichen Schattens; Gegner-KI der Stufe (Albtraum: Albtraum-KI). Über dem Kopf steht der Name des Vorbilds.
+- **Lohn:** Gold wie je ein Schatten, +3.000 Punkte, statt der Zusatzwahl je Schatten eine **seltene Segenswahl** („Schattengabe“).
+- **Ruhmestaten** (Asche & Traum, ab Hart sichtbar): *Vor dem Tribunal* (Silber), *Alle Spiegel* (Gold, Beiname „Der Spiegelbrecher“: mit jedem der vier Barbaren), *Unberührt vom Tribunal* (Gold, ohne Treffer eines Schattens). *Unberührt vom Schatten* bleibt beim eigenen Schatten, der Gruß der Tribunal-Schatten zählt für das Geheimnis. Neue Zähler `tribunals` (gesamt und je Barbar). Jetzt 88 Taten.
+- **Test:** `?tribunal=1` bringt das Tribunal in die erste Welle (jede Stufe), `?event=tribunal` ebenso. Die Dev-Hitbox-Anzeige zeigt jetzt auch Hieb, Tritt und Wirbel der Schatten.
+- **Behoben:** Ein Duell in Abschnittswelle 4 verdrängte den noch ausstehenden Hauptmann des Reichs (etwa jedes zehnte Reich ohne Hauptmann); es geht jetzt zurück in den Beutel (`captainLast`). Buch der Gefallenen, Seite Schicksal: etwas engere Zeilen für 13 Ereignisse.
 
 ### v0.9.7 – Blood Nobility Update: Hauptleute
 
@@ -1488,7 +1499,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.7**
+Current version: **v0.9.8**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1561,7 +1572,7 @@ Scars apply on every tier and cannot be set aside; enemies do not grow with them
 
 ### Deeds
 
-85 deeds in ten groups – **The Descent**, **Lords' Tricks**, **War Arts**, **Omens & Horde**, **Gold, Merchant & Abstinence**, **Barbarians & Mastery**, **Ash & Dream**, **Shattered Realms & Arena**, **The Abyss** and **Secrets** – each with a pixel icon of its own and a rank: **bronze**, **silver** or **gold** (15 / 44 / 26). The rewards are purely cosmetic – titles and three palettes, no stats – so the Hall of Legends stays comparable.
+88 deeds in ten groups – **The Descent**, **Lords' Tricks**, **War Arts**, **Omens & Horde**, **Gold, Merchant & Abstinence**, **Barbarians & Mastery**, **Ash & Dream**, **Shattered Realms & Arena**, **The Abyss** and **Secrets** – each with a pixel icon of its own and a rank: **bronze**, **silver** or **gold** (15 / 45 / 28). The rewards are purely cosmetic – titles and three palettes, no stats – so the Hall of Legends stays comparable.
 
 - **Screen:** the **Deeds** tile in the main menu opens after your first finished run, and its line counts the deeds earned (“27 of 71”); you can also open it from the pause menu. Switch groups with **←/→**, Tab, mouse wheel, click or LB/RB, move through the list with **↑/↓**, PgUp/PgDn and Home/End; **Esc**, B or right-click lead back. Each row shows icon, rank, name and condition, counter deeds a progress bar (“347 / 1,000”), earned deeds their date. At the top you see the deeds earned in total and per rank, the title you wear and how close Blood Gold is.
 - **Veiled until you meet them:** a lord's trick deed reveals its name and condition only once you have fought that lord – until then a pixelated silhouette stands there. Deeds of Hard and Nightmare stay veiled until you reach the tier. The group **The Abyss** (nine deeds of the [Endless Descent](#endless-descent): reach circles II, III and V, wave 100, cast Baal down three times in one descent, a wave under all ten curses, circle IV without breaking a curse and without rising from the runestone after death, circle V without Baal's Tithe, all eleven middle realms in one descent) appears with its tab and its count only once your first descent has ended. The five **secrets** show only “???” and a dark hint until earned.
@@ -1886,6 +1897,7 @@ Some waves fall under an evil omen. A violet banner heralds the **event**, and w
 | **Gold Rush** | coins fade after just 5 s, and nothing gathers by itself at the end of the wave; never comes under the *Cursed Gold* curse | gold ×2.5 |
 | **Baal's Wager** | a choice before the wave (5 s, ←/→ or 1/2): **accept** – foes deal 25% more damage – or **decline** – an ordinary wave. On Normal only from wave 11. **On Nightmare it always stands:** declining is sealed, the wave begins after 3 s | accepted: double gold and an **extra boon choice** |
 | **Warband** (from Hard) | a champion captain with his bodyguard leads the horde from the start; while he lives, every ordinary foe heals 2% health per second (hex marks and bleeding hold them back) – fewer foes (×0.7) | gold ×1.5, +1,500 points |
+| **Tribunal of Shades** (from Hard, once per playthrough) | no horde: the shadows of the three barbarians you did not choose, with their weapons, whirls and gifts; at most two at once, and only one strikes at a time. On Hard an event of its own (section wave 3 or 4, 30% per realm, otherwise certain in the Hell Keep), in Nightmare in place of one of your own shadows | gold per shade, +3,000 points and a **rare boon choice** |
 
 The Blood Ruins (waves 1–5) have no events, nor does the fifth wave before the boss, and never two events in a row. Waves in which a new foe appears only get events that allow every foe (all but Siege, The Hunt and Duel). No event repeats before all eleven have had their turn. How often the omen strikes depends on the tier:
 
@@ -2214,6 +2226,16 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.8 – Blood Nobility Update: Tribunal of Shades
+
+Package 4b of the Blood Nobility concept: the Tribunal of Shades event (`WAVE_EVENTS.tribunal`, logic in `js/shadow.js`).
+- **When** (`NG_PLUS[n].tribunal`, from Hard on; in the Descent from circle II): at most once per playthrough or circle, never in the ruins. **Ash rule** (Hard, ash circles): planned at the start of each middle realm with a 30% chance (section wave 3 or 4), otherwise certain in the Hell Keep; it replaces any other event of its wave (`tribunalPlan`). **Dream rule** (Nightmare, dream and mixed circles): takes the place of a realm's ordinary Shadow Barbarian with a 30% chance, certain in the Hell Keep, and weighs on the budget like him (`tribunalDue`). The captain makes way for it as for the shadow. Never drawn from the event bag (`own`), not part of the double omen; the runestone remembers whether it has come.
+- **Flow:** no horde – the shadows of the three other barbarians step through the black-red portal in random order, with the sprites, slash, kick, whirl and gifts of their original (`Shadow` with `o.hero`). At most two at once: the next joins once the one standing drops below 35% (Nightmare 50%) health or after 25 s (20 s), at once if none stands (`tribunalTick`). Shared token: only one strikes at a time, the other keeps its distance. Health ×0.65 (Nightmare ×0.8) of an ordinary shadow; the tier's enemy AI (Nightmare: Nightmare AI). The original's name stands above its head.
+- **Reward:** gold as for each shadow, +3,000 points, and instead of an extra choice per shadow one **rare boon choice** (“Shadow’s Gift”).
+- **Deeds** (Ash & Dream, revealed from Hard on): *Before the Tribunal* (silver), *All Mirrors* (gold, title “The Mirrorbreaker”: with each of the four barbarians), *Untouched by the Tribunal* (gold, without a hit from a shade). *Untouched by the Shadow* stays with your own shadow; the tribunal shades’ salute counts for the secret. New counters `tribunals` (total and per barbarian). Now 88 deeds.
+- **Test:** `?tribunal=1` brings the tribunal into the first wave (any tier), so does `?event=tribunal`. The dev hitbox view now also shows the shades’ slash, kick and whirl.
+- **Fixed:** a Duel in section wave 4 pushed out a realm's still-pending captain (roughly one realm in ten went without one); it now goes back into the bag (`captainLast`). Book of the Fallen, Fate page: slightly tighter rows for 13 events.
 
 #### v0.9.7 – Blood Nobility Update: Captains
 

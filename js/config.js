@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.7'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.8'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -824,12 +824,16 @@ const ENEMY_TYPES = {
    kickMix = Anteil der Tritte, dash = Tempo beim Nachsetzen in eine Lücke, rollCd = Abklingzeit der Rolle,
    escape = nach so vielen Treffern in Folge rollt er heraus, kickStamina/kickDaze = sein Tritt gegen einen Blockenden,
    whirlFirst/whirlCd/whirlTell/whirlReach = Wirbel (Höllengemäuer und Baal), salute = Gruß in der Atempause (s),
-   gold = Grundwert der Münzen (× GOLD.elite wie ein Champion), baalHp = Faktor auf sein Leben an Baals Seite */
+   gold = Grundwert der Münzen (× GOLD.elite wie ein Champion), baalHp = Faktor auf sein Leben an Baals Seite.
+   Schattentribunal (ab v0.9.8, je [Asche-Regel (Hart), Traum-Regel (Albtraum)]): tribunalHp = Faktor auf das Leben
+   jedes fremden Schattens, tribunalJoin = der nächste tritt hinzu, sobald der stehende unter diesen Lebensanteil fällt
+   (oder nach tribunalJoinT s), tribunalGap = Pause (s), wenn keiner mehr steht */
 const SHADOW = {
   hp: 1.6, dmg: 1, kick: 0.45, whirl: 0.8, tell: 0.24, recovery: 1.5, speed: 0.92, rise: 1.0,
   block: 0.45, roll: 0.15, perfect: 0.16, daze: 0.4, quick: 0.6, guard: 0.7, space: 40, cd: [0.6, 1.1], kickMix: 0.2,
   dash: 1.5, rollCd: 1.4, escape: 2, kickStamina: 50, kickDaze: 0.3,
   whirlFirst: 4, whirlCd: 9, whirlTell: 0.55, whirlReach: 130, salute: 0.9, gold: 4, baalHp: 0.5,
+  tribunalHp: [0.65, 0.8], tribunalJoin: [0.35, 0.5], tribunalJoinT: [25, 20], tribunalGap: 0.8,
 };
 
 // Begehbarer Bereich: sonst die ganze Arena, im Bosskampf ein gesperrter Bildschirm (js/bosses.js).
@@ -859,6 +863,7 @@ const Arena = {
    ashen = Chance auf ein Aschehäufchen je erschlagenem Gegner (Aschenacht, ASH), bolts = Blitzschlag statt Wetterleuchten (BOLT),
    dream = Baals Traum (Albtraum): gewürfelte Reichsfolge, fremde Seelen, Pulshieb und Albdruck (DREAM),
    shadow = der Schattenbarbar tritt in jedem Reich ab dem zweiten auf (SHADOW, js/shadow.js),
+   tribunal = einmal je Durchgang das Schattentribunal: die drei anderen Barbaren als Schatten (tribunalDue, js/shadow.js),
    taint = Chance auf eine verdorbene Karte in jeder gewöhnlichen Segenswahl (Albtraumsegen, CURSES in js/boons.js),
    waves = Zufall in den Wellen (js/waves.js, docs/zufalls-wellen.md):
      surprises = Budget großer Überraschungen je Welle (Ereignis und Schattenbarbar je 1, Doppeltes Omen 2),
@@ -885,7 +890,7 @@ const NG_PLUS = [
     champHp: 1.6, champDmg: 1.25, champGold: 4,
     heavyHp: 1, heavyDmg: 1, poise: { hits: 2, armorT: 1.4 }, wrath: 0, stunCut: 1,
     captains: 0, captainHp: 0, captainAffixes: 0,
-    awake: false, ashen: 0, bolts: false, dream: false, shadow: false, taint: 0, unchain: false, look: 0, music: 1, retinue: 0,
+    awake: false, ashen: 0, bolts: false, dream: false, shadow: false, tribunal: false, taint: 0, unchain: false, look: 0, music: 1, retinue: 0,
     waves: { surprises: 1, jitter: 0.2, eventRate: 0, eventMax: 1, eventHell: 0.35, omen: 0, affixes: 1, affix2: 0, champMin: 1, champFrom: 6, incident: 0.2,
              affixTokens: 1, affixCd: 1.5, affixTele: 1.2,
              props: [1, 2], propsHurt: 0.5, propsFoes: false,
@@ -897,7 +902,7 @@ const NG_PLUS = [
     champHp: 1.8, champDmg: 1.3, champGold: 2.5,
     heavyHp: 1.35, heavyDmg: 1.1, poise: { hits: 2, armorT: 1.8 }, wrath: 0.35, stunCut: 0.75,
     captains: 1, captainHp: 4, captainAffixes: 2,
-    awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false, taint: 0, unchain: false, look: 1, music: 1, retinue: 0,
+    awake: true, ashen: 0.3, bolts: true, dream: false, shadow: false, tribunal: true, taint: 0, unchain: false, look: 1, music: 1, retinue: 0,
     waves: { surprises: 2, jitter: 0.3, eventRate: 0.35, eventMax: 2, eventHell: 0.5, omen: 0, affixes: 1, affix2: 0.5, champMin: 2, champFrom: 3, incident: 0.25,
              affixTokens: 2, affixCd: 1, affixTele: 1,
              props: [2, 2], propsHurt: 1, propsFoes: false,
@@ -908,7 +913,7 @@ const NG_PLUS = [
     champHp: 2, champDmg: 1.35, champGold: 2.5,
     heavyHp: 1.6, heavyDmg: 1.15, poise: { hits: 1, armorT: 2.0 }, wrath: 0.4, stunCut: 0.6,
     captains: 1, captainHp: 5, captainAffixes: 3,
-    awake: true, ashen: 0, bolts: false, dream: true, shadow: true, taint: 0.3, unchain: true, look: 2, music: 1, retinue: 0,
+    awake: true, ashen: 0, bolts: false, dream: true, shadow: true, tribunal: true, taint: 0.3, unchain: true, look: 2, music: 1, retinue: 0,
     waves: { surprises: 2, jitter: 0.4, eventRate: 0.5, eventMax: 2, eventHell: 0.6, omen: 0.2, affixes: 2, affix2: 0.25, champMin: 3, champFrom: 3, incident: 0.35,
              affixTokens: 3, affixCd: 0.85, affixTele: 1,
              props: [2, 3], propsHurt: 1, propsFoes: true, shadowSurprises: 3, wagerForced: true, champCount: 0.8,

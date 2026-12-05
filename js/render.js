@@ -1345,6 +1345,7 @@ const Render = (() => {
     dBreak: ['...kkk...', '...kyk..r', '...kyk.r.', '...kyrr..', '..rryk...', '.r.kyk...', 'r..kkk...', '...kyk...', '...kkk...'],   // Unterbrecher: das „!“ gebrochen
     dCaptain: ['y..y.y..y', 'yy.yyy.yy', 'yyyyyyyyy', '.kkkkkkk.', 'ksssssssk', 'kskkskksk', 'ksssssssk', '.kssksk..', '..kkkk...'],   // Hauptmannsjäger: Helm mit Krone
     dBanner: ['k........', 'krrrrrr..', 'krRrrRrr.', 'krrRRrr..', 'krRrrRrr.', 'krrrrrr..', 'k........', 'k........', 'k........'],   // Ohne Leibwache: Kriegsbanner
+    dTribunal: ['...kkk...', '.kkPPPkk.', 'kPkPPPkPk', 'krkrPrkrk', 'kPkPPPkPk', 'kPPkPkPPk', '.kkPPPkk.', '..kPPPk..', '...kkk...'],   // Schattentribunal: drei Schattenhäupter, rote Augen
     dWrath: ['r.r...r.r', '.r..r..r.', 'k.kkkkk.k', 'kkrrrrrkk', 'krkRrRkrk', '.krrrrrk.', '.krkkkrk.', '..krrrk..', '...kkk...'],   // Zornbrecher: gehörnter Kopf im roten Dampf
     dBlood: ['....k....', '...krk...', '..krRrk..', '..krrrk..', '.krRrrmk.', '.krrrrmk.', '..krrmk..', 'r..kkk..r', '.r.....r.'],
     dCrowns: ['.y..y..y.', '.yyyyyyy.', '.ooooooo.', 'y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yYyyryyYy', 'ooooooooo'],
@@ -2321,7 +2322,7 @@ const Render = (() => {
           drawSigil(c, id, x0 + i * (sw + gap), y - 15, 2, lit && Math.floor(t * 12) % 2 ? '#ffffff' : AFFIXES[id].col);
         });
       } else if (e.elite) text(c, tr('hud.champion'), e.x, y - 6, { scale: 1, color: '#ffb35a' });
-      else if (e.duelist) text(c, tr('hud.shadow'), e.x, y - 6, { scale: 1, color: '#ff6a6a' });
+      else if (e.duelist) text(c, e.tribunal ? tr('hero.' + e.hero + '.name') : tr('hud.shadow'), e.x, y - 6, { scale: 1, color: '#ff6a6a' });   // Tribunal: wessen Schatten
     }
   }
 
@@ -5138,6 +5139,12 @@ const Render = (() => {
       box(e.hurtbox(), e.ghost ? '#8a6a9a' : '#ff4a4a');
       // gewöhnlicher Hieb: beim Ausholen gestrichelt angedeutet (blass), im Schlag voll (Nahkämpfer, §0 Hitboxen)
       if (!e.T.ranged && !e.duelist && (e.state === 'windup' || e.state === 'attack')) box(e.attackBox(), e.state === 'attack' ? '#ffa0ff' : '#7a4a7a');
+      // Schattenbarbar: Hieb und Tritt wie beim Barbaren (playerAttackBox), im Wirbel sein Trefferbereich
+      if (e.duelist && e.attack && e.attack.type !== 'whirl' && (e.state === 'windup' || e.state === 'attack')) box(playerAttackBox(e, e.attack), e.state === 'attack' ? '#ffa0ff' : '#7a4a7a');
+      if (e.duelist && e.whirl) {
+        const W = e.whirl.cfg, r = W.radius + p.w / 2;
+        box({ x: e.x - r, y: W.drill ? e.y - 70 : e.y - 40 - W.radius, w: 2 * r, h: W.drill ? 70 : 2 * W.radius }, '#ffa0ff');
+      }
     }
     const b = g.boss;
     if (b && !b.dead) {
@@ -5225,7 +5232,7 @@ const Render = (() => {
     const p = g.player, choices = g.boonChoices || [], rare = g.boonRare;
     text(c, tr('boon.title'), VIEW_W / 2, 148, { scale: 4, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, 162, 180);
-    const sub = g.boonFrom === 'RITE' ? (rare ? 'mastery.riteRare' : 'mastery.rite') : g.boonExtra === 'shadow' ? 'boon.subShadow' : g.boonExtra === 'wager' ? 'event.wager.boon' : g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
+    const sub = g.boonFrom === 'RITE' ? (rare ? 'mastery.riteRare' : 'mastery.rite') : g.boonExtra === 'shadow' ? 'boon.subShadow' : g.boonExtra === 'tribunal' ? 'boon.subTribunal' : g.boonExtra === 'wager' ? 'event.wager.boon' : g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
     text(c, tr(sub), VIEW_W / 2, 190, { scale: 2, color: g.boonExtra ? '#ffd34a' : rare ? '#ffd34a' : '#d0c0a8' });
 
     const GOLD = ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40'];
@@ -6863,7 +6870,7 @@ const Render = (() => {
     const ys = drawStatsGroups(c, S, [
       { col: 0, group: 'deaths', rows: BIOMES.map((B) => ({ label: tr('biome.' + B.id), val: (D) => D.biome[B.id] })) },
       { col: 1, group: 'omens', rows: Object.keys(WAVE_EVENTS).map((id) => ({ label: tr('event.' + id), val: (D) => D.ev[id] })) },
-    ], lx, y0, lw, 2, 18);
+    ], lx, y0, lw, 2, 17);   // 13 Ereignisse (seit v0.9.8): enger, damit der Pfad darunter über der Fußzeile bleibt
     // Spitzenreiter unter der rechten Spalte (die Tode je Reich füllen die linke)
     const cw = Math.floor((lw - 40) / 2), x = lx + cw + 40;
     let y = ys[1] - 12;   // eng gesetzt: ein zweizeiliger Pfad darf die Altstand-Zeile darunter nicht berühren

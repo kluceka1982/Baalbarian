@@ -2,7 +2,7 @@
 
 /* =========================================================
    Ruhmestaten (Achievements, ab v0.8.14) – Konzept: docs/ruhmestaten.md
-   85 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
+   88 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
    Beinamen (Ruhmeshalle) und drei Paletten je Barbar (Knochenweiß, Blutgold, Abgrund; js/mastery.js).
    Die Gruppe „Der Abgrund“ (Endloser Abstieg, ab v0.9.0) bleibt verhüllt, bis der erste Abstieg geendet hat
    (deedCats). Im Abstieg zählen die Zähler-Taten mit, die an einen Durchgang der Blutarena gebundenen
@@ -131,6 +131,10 @@ const DEEDS = [
   { id: 'shadowUntouched', cat: 'ash', rank: 'gold', icon: 'shadowoil', veil: 2 },
   { id: 'pulse10', cat: 'ash', rank: 'gold', icon: 'heart', veil: 2 },
   { id: 'taintedBaal', cat: 'ash', rank: 'gold', icon: 'forbidden', veil: 2 },
+  // Schattentribunal (Blutadel, seit v0.9.8)
+  { id: 'tribunal', cat: 'ash', rank: 'silver', icon: 'dTribunal', veil: 1, val: (S) => S.c.tribunals, goal: 1, watch: 'tribunals', bar: false },
+  { id: 'allMirrors', cat: 'ash', rank: 'gold', icon: 'oath', veil: 1, val: (S) => HERO_IDS.filter((h) => S.hero[h].tribunals > 0).length, goal: HERO_IDS.length, watch: 'tribunals', title: true },
+  { id: 'tribunalUntouched', cat: 'ash', rank: 'gold', icon: 'shadowoil', veil: 1 },
 
   // H · Zerbrochene Reiche & Arena
   { id: 'cartographer', cat: 'realms', rank: 'gold', icon: 'crowmap', val: (S) => MID_REALMS.filter((id) => S.realm[id] > 0).length, goal: MID_REALMS.length, title: true },
@@ -323,6 +327,7 @@ const Deeds = (() => {
         R.perfect = 0;
         if (B) { B.hurt = true; if (B.sword === 1) B.swordHurt = true; }
         if (a && ((typeof Shadow !== 'undefined' && a instanceof Shadow) || a.captain)) a.deedHit = true;   // Schatten, Hauptmann
+        if (a && a.tribunal && g.tribunal) g.tribunal.hurt = true;                                          // Schattentribunal
         break;
       case 'perfect':
         if (++R.perfect >= DEED_GOALS.perfect) earn('ironWall');
@@ -411,6 +416,7 @@ const Deeds = (() => {
         if (a.guarded) earn('noGuard');
         break;
       case 'salute': earn('shadowSalute'); break;
+      case 'tribunal': if (a.untouched) earn('tribunalUntouched'); break;   // a = { untouched } (tribunalCleared in js/shadow.js)
       case 'props':           // a = Objekt ('column' | 'keg'), b = so viele Gegner fielen
         if (b >= DEED_GOALS.props) earn(a === 'column' ? 'columnCrush' : 'kegBlast');
         break;
