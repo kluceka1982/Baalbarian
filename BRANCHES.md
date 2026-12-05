@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `endlos-abstieg`
 
-**Status:** fertig zum Merge (alle vier Etappen umgesetzt)
+**Status:** gemergt am 05.12.2026 (v0.9.0)
 **Spielversion:** v0.9.0 „Endless Descent“ (Banderole „ENDLESS DESCENT UPDATE“, neue Chronik-Gruppe; Konzept `docs/endlos-modus.md`)
 
 **Neu**
