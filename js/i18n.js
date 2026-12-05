@@ -30,7 +30,7 @@ const I18N = {
     'title.runestoneDeath': 'einmal nach dem Tod',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'SCARS OF MASTERY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'ENDLESS DESCENT UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': 'Pfeiltasten / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
     'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
 
@@ -46,6 +46,15 @@ const I18N = {
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, keine Versionen streichen.
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
+      ['ENDLESS DESCENT', 'Der Thron bleibt leer: Wer Baal stürzt, steigt hinab in einen tieferen Kreis – und das Gemetzel beginnt von vorn, nur härter.', [
+        ['0.9.0', 'Der Endlose Abstieg', [
+          'Ein neuer Modus ohne Ende öffnet sich, sobald du Baal in der Blutarena einmal gestürzt hast: Jeder Kreis bringt eine neue Reichsfolge, härtere Horden und die Regeln von Asche und Traum.',
+          'Vor jedem Abstieg wählst du einen Fluch, der deine Punkte steigert – oder zahlst Baals Zehnt mit deinem eigenen Blut.',
+          'Neue Abgrundsegen lassen sich immer wieder nehmen, einer je Kreis.',
+          'Eigener Runenstein, eigene Tafel in der Ruhmeshalle, neue Zahlen im Buch der Gefallenen und die Taten-Gruppe „Der Abgrund“.',
+          'Tiefe Kreise lohnen mit einem Siegel im Titelbild, glimmenden Rahmen in der Ruhmeshalle und der Farbe Abgrund für jeden Barbaren.',
+        ]],
+      ]],
       ['SCARS OF MASTERY', 'Jeder Lauf zählt: Deine Barbaren tragen ihre Narben von Lauf zu Lauf und werden langsam stärker.', [
         ['0.8.14', 'Ruhmestaten', [
           'Die Kachel Ruhmestaten ist offen: 71 Taten in neun Gruppen, in Bronze, Silber und Gold – vom ersten Blut bis zu Taten, die noch im Dunkeln liegen.',
@@ -1302,6 +1311,8 @@ const I18N = {
     'palette.locked': '{name} – erst ab Grad {n}',
     'palette.lockedBone': '{name} – erst nach einem Sieg über Baal im Albtraum',
     'palette.lockedGold': '{name} – erst ab {n} Ruhmestaten (bisher {have})',
+    'palette.abyss': 'Abgrund',
+    'palette.lockedAbyss': '{name} – erst ab Kreis {n} im Endlosen Abstieg',
     // Grundnarben (Zahl in Prozent, Leben ganz); Rollenwert je Barbar: energy Korvan, taken Grakhul, ws Vesh'kar, speed Rhazka
     'scar.base.hp.name': 'Zähes Fleisch',
     'scar.base.hp.desc': '+{n} Leben',
@@ -1791,6 +1802,7 @@ const I18N = {
     'deeds.tab.heroes': 'BARBAREN',
     'deeds.tab.ash': 'ASCHE',
     'deeds.tab.realms': 'REICHE',
+    'deeds.tab.abyss': 'ABGRUND',
     'deeds.tab.secrets': 'GEHEIM',
     'deeds.count': 'Errungen: {n} / {of}',
     'deeds.titleNow': 'Beiname: {name}',
@@ -1835,6 +1847,7 @@ const I18N = {
     'deed.title.ascetic': 'Der Asket',
     'deed.title.slayer3': 'Zehntausendschlächter',
     'deed.title.bloodBond': 'Blut der Vier',
+    'deed.title.abyssWalker': 'Abgrundgänger',
     'deed.firstBlood.name': 'Erstes Blut',
     'deed.firstBlood.desc': 'Erschlage deinen ersten Feind.',
     'deed.idol.name': 'Götzensturz',
@@ -1967,6 +1980,24 @@ const I18N = {
     'deed.kegBlast.desc': 'Sprenge {props} Gegner mit einem einzigen Pulverfass.',
     'deed.arenaKiller.name': 'Die Arena tötet mit',
     'deed.arenaKiller.desc': 'Lass {goal} Gegner durch Arena-Objekte sterben (über alle Läufe).',
+    'deed.descend2.name': 'Hinab',
+    'deed.descend2.desc': 'Erreiche im Endlosen Abstieg Kreis {goal}.',
+    'deed.descend3.name': 'Tiefer Kreis',
+    'deed.descend3.desc': 'Erreiche im Endlosen Abstieg Kreis {goal}.',
+    'deed.abyssWalker.name': 'Abgrundgänger',
+    'deed.abyssWalker.desc': 'Erreiche im Endlosen Abstieg Kreis {goal}.',
+    'deed.hundredfold.name': 'Hundert Wellen',
+    'deed.hundredfold.desc': 'Überstehe im Endlosen Abstieg Welle {hundred}.',
+    'deed.thriceFallen.name': 'Dreimal gestürzt',
+    'deed.thriceFallen.desc': 'Stürze Baal in einem einzigen Abstieg {thrice}-mal.',
+    'deed.abyssMarked.name': 'Gezeichnet vom Abgrund',
+    'deed.abyssMarked.desc': 'Überstehe eine Welle, während alle zehn Flüche zugleich auf dir lasten.',
+    'deed.unbrokenDescent.name': 'Ungebrochen',
+    'deed.unbrokenDescent.desc': 'Erreiche Kreis {unbroken}, ohne einen Fluch zu lösen und ohne nach dem Tod am Runenstein weiterzumachen.',
+    'deed.noTithe.name': 'Kein Zehnt',
+    'deed.noTithe.desc': 'Erreiche Kreis {noTithe}, ohne Baals Zehnt zu zahlen.',
+    'deed.deepCartographer.name': 'Kartograf der Tiefe',
+    'deed.deepCartographer.desc': 'Betritt in einem einzigen Abstieg alle {realms} mittleren Reiche.',
     'deed.impDeath.name': 'Funkenflug',
     'deed.impDeath.desc': 'Stirb am Feuertod eines Imps oder an der Rache eines Champions.',
     'deed.impDeath.hint': 'Manche Siege brennen nach.',
@@ -2745,7 +2776,7 @@ const I18N = {
     'title.runestoneDeath': 'one return after death',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'SCARS OF MASTERY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'ENDLESS DESCENT UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': 'arrow keys / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
     'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
 
@@ -2757,6 +2788,15 @@ const I18N = {
     'changelog.back': 'ESC – Back to main menu',
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
+      ['ENDLESS DESCENT', 'The throne stands empty: cast Baal down and you descend into a deeper circle – and the slaughter begins anew, only harsher.', [
+        ['0.9.0', 'The Endless Descent', [
+          'A new mode without end opens once you have cast Baal down in the Blood Arena: every circle brings a new order of realms, fiercer hordes and the laws of ash and dream.',
+          "Before each descent you choose a curse that raises your score – or pay Baal's Tithe in your own blood.",
+          'New abyss boons can be taken again and again, one per circle.',
+          'Its own runestone, its own board in the Hall of Legends, new records in the Book of the Fallen and the deed group "The Abyss".',
+          'Deep circles reward you with a seal on the title screen, glowing frames in the Hall of Legends and the Abyss colours for every barbarian.',
+        ]],
+      ]],
       ['SCARS OF MASTERY', 'Every run counts: your barbarians carry their scars from run to run and slowly grow stronger.', [
         ['0.8.14', 'Deeds of Renown', [
           'The Deeds tile is open: 71 deeds in nine groups, in bronze, silver and gold – from first blood to deeds still shrouded in darkness.',
@@ -3993,6 +4033,8 @@ const I18N = {
     'palette.locked': '{name} – only from rank {n}',
     'palette.lockedBone': '{name} – only after defeating Baal in Nightmare',
     'palette.lockedGold': '{name} – only from {n} deeds (so far {have})',
+    'palette.abyss': 'Abyss',
+    'palette.lockedAbyss': '{name} – only from circle {n} of the Endless Descent',
     // base scars (numbers in percent, health whole); role value per barbarian: energy Korvan, taken Grakhul, ws Vesh'kar, speed Rhazka
     'scar.base.hp.name': 'Tough Flesh',
     'scar.base.hp.desc': '+{n} health',
@@ -4478,6 +4520,7 @@ const I18N = {
     'deeds.tab.heroes': 'BARBARIANS',
     'deeds.tab.ash': 'ASH',
     'deeds.tab.realms': 'REALMS',
+    'deeds.tab.abyss': 'ABYSS',
     'deeds.tab.secrets': 'SECRETS',
     'deeds.count': 'Earned: {n} / {of}',
     'deeds.titleNow': 'Title: {name}',
@@ -4522,6 +4565,7 @@ const I18N = {
     'deed.title.ascetic': 'The Ascetic',
     'deed.title.slayer3': 'Slayer of Ten Thousand',
     'deed.title.bloodBond': 'Blood of the Four',
+    'deed.title.abyssWalker': 'The Abyss Walker',
     'deed.firstBlood.name': 'First Blood',
     'deed.firstBlood.desc': 'Slay your first foe.',
     'deed.idol.name': 'Idol Breaker',
@@ -4654,6 +4698,24 @@ const I18N = {
     'deed.kegBlast.desc': 'Blast {props} foes with a single powder keg.',
     'deed.arenaKiller.name': 'The Arena Kills Too',
     'deed.arenaKiller.desc': 'Let the arena itself slay {goal} foes (across all runs).',
+    'deed.descend2.name': 'Downward',
+    'deed.descend2.desc': 'Reach circle {goal} of the Endless Descent.',
+    'deed.descend3.name': 'Deeper Circle',
+    'deed.descend3.desc': 'Reach circle {goal} of the Endless Descent.',
+    'deed.abyssWalker.name': 'Abyss Walker',
+    'deed.abyssWalker.desc': 'Reach circle {goal} of the Endless Descent.',
+    'deed.hundredfold.name': 'Hundredfold',
+    'deed.hundredfold.desc': 'Survive wave {hundred} of the Endless Descent.',
+    'deed.thriceFallen.name': 'Thrice Fallen',
+    'deed.thriceFallen.desc': 'Cast Baal down {thrice} times in a single descent.',
+    'deed.abyssMarked.name': 'Abyss-Marked',
+    'deed.abyssMarked.desc': 'Survive a wave while all ten curses weigh on you at once.',
+    'deed.unbrokenDescent.name': 'Unbroken Descent',
+    'deed.unbrokenDescent.desc': 'Reach circle {unbroken} without breaking a curse and without rising from the runestone after death.',
+    'deed.noTithe.name': 'No Tithe',
+    'deed.noTithe.desc': "Reach circle {noTithe} without paying Baal's Tithe.",
+    'deed.deepCartographer.name': 'Cartographer of the Deep',
+    'deed.deepCartographer.desc': 'Set foot in all {realms} middle realms in a single descent.',
     'deed.impDeath.name': 'Sparks Fly',
     'deed.impDeath.desc': 'Die in a fire imp’s death blaze or to a vengeful champion.',
     'deed.impDeath.hint': 'Some victories keep on burning.',

@@ -314,10 +314,10 @@ function pickPalette(id) {
   if (id === Mastery.palette(h)) return;
   if (!Mastery.setPalette(h, id)) {
     Sfx.denied();
-    // Bedingung je Palette: Gezeichnet (Grad 100), Knochenweiß und Blutgold (Ruhmestaten)
-    const key = id === 'bone' ? 'palette.lockedBone' : id === 'gold' ? 'palette.lockedGold' : 'palette.locked';
-    const n = id === 'gold' ? DEED_GOLD_PAL : MASTERY.maxRank;
-    g.toast = { text: tr(key, { name: tr('palette.' + id), n: fmtInt(n), have: fmtInt(Deeds.count()) }), t: 2.2 };
+    // Bedingung je Palette: Gezeichnet (Grad 100), Knochenweiß und Blutgold (Ruhmestaten), Abgrund (Kreis VI)
+    const key = id === 'bone' ? 'palette.lockedBone' : id === 'gold' ? 'palette.lockedGold' : id === 'abyss' ? 'palette.lockedAbyss' : 'palette.locked';
+    const n = id === 'gold' ? DEED_GOLD_PAL : id === 'abyss' ? roman(DEPTH_REWARD.palette) : MASTERY.maxRank;
+    g.toast = { text: tr(key, { name: tr('palette.' + id), n: typeof n === 'string' ? n : fmtInt(n), have: fmtInt(Deeds.count()) }), t: 2.2 };
     return;
   }
   Sfx.select();
@@ -1323,6 +1323,7 @@ function descend() {
   g.circle++; g.circleGate = true;
   g.ng = Math.min(NG_MAX, g.circle - 1);
   Stats.circleReached(g.circle);
+  Deeds.on('circle', g.circle);     // Ruhmestaten (Ungebrochen, Kein Zehnt) und Lohn der Tiefe
   rollDream();
   g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bossesSlain = [];
   g.wave = 0;

@@ -1353,6 +1353,12 @@ const Render = (() => {
     dColumn: ['kkkkkkk', 'kSsSsSk', '.kkkkk.', '.ksSsk.', '.ksSsk.', '.ksSsk.', '.ksSsk.', '.ksSsk.', '.kkkkk.', 'kSsSsSk', 'kkkkkkk'],
     dKeg: ['....kF...', '...k.f...', '.kkkkkkk.', 'kbbnbbnbk', 'kSSSSSSSk', 'kbbnbbnbk', 'kbbnbbnbk', 'kSSSSSSSk', 'kbbnbbnbk', '.kkkkkkk.'],
     lock: ['..kkk..', '.kSSSk.', 'kS...Sk', 'kS...Sk', 'kyyyyyk', 'kyykyyk', 'kyykoyk', 'koooook', '.kkkkk.'],
+    // Der Abgrund (Endloser Abstieg): Stufen hinab, Schlund, Hundert, ungebrochene Kette; Abgrund-Siegel im Titelbild
+    dStair: ['kkkk.....', 'kSsSk....', 'kkkkkkk..', '...kSsSk.', '...kkkkkk', '......kSk', '.p....kkk', '..pP.Pp..', '...pPp...'],
+    dAbyss: ['..kkkkk..', '.kPPPPPk.', 'kPpkkkpPk', 'kPkkPkkPk', 'kPkPpPkPk', 'kPkkPkkPk', 'kPpkkkpPk', '.kPPPPPk.', '..kkkkk..'],
+    dHundred: ['.kkkkkk.', 'kRrrrrrk', 'kRkkkkkk', 'kRk.....', 'kRk.....', 'kRkkkkkk', 'kRrrrrrk', '.kkkkkk.'],
+    dChain: ['.kkk.....', 'kSsSk....', 'kSkSkkk..', 'kSsSsSsk.', '.kkkSkSk.', '...kSsSk.', '....kkkk.', '......kSk', '.......k.'],
+    abyssSeal: ['...kkkkk...', '..kPPPPPk..', '.kPpppppPk.', 'kPpkkkkkpPk', 'kPpkrRrkpPk', 'kPpkRmRkpPk', 'kPpkrRrkpPk', 'kPpkkkkkpPk', '.kPpppppPk.', '..kPPPPPk..', '...kkkkk...'],
   };
   // ausgegraute Fassung der Palette (gesperrte Kacheln): Helligkeit gedämpft, Tinte bleibt
   const ICON_PAL_GREY = Object.fromEntries(Object.entries(ICON_PAL).map(([k, col]) => {
@@ -4448,15 +4454,28 @@ const Render = (() => {
     if (g.highscore > 0) {
       text(c, tr('title.record', { score: fmt(g.highscore), wave: fmtInt(g.bestWave) }), VIEW_W / 2, VIEW_H - 46, { scale: 1, color: '#a89fae' });
     }
-    // wahres Ende erreicht: Abzeichen unter dem Logo
+    /* Abzeichen unter dem Logo, als Reihe zentriert: wahres Ende (Krone + Text), Trophäe für alle Gold-Taten,
+       Abgrund-Siegel mit der Ziffer des tiefsten je erreichten Kreises (Lohn der Tiefe, ab Kreis V) */
+    const badges = [], by = VIEW_H - 70;
     if (g.trueEnd) {
-      const label = tr('title.trueEnd.' + g.trueEnd);
-      const lw = measure(c, label, 1);
-      icon(c, g.trueEnd === 'shatter' ? 'crownBroken' : 'crown', VIEW_W / 2 - lw / 2 - 12, VIEW_H - 70, 2);
-      text(c, label, VIEW_W / 2 + 6, VIEW_H - 66, { scale: 1, color: g.trueEnd === 'shatter' ? '#ffc8a0' : '#ffd34a' });
-      // alle Gold-Taten errungen: Trophäe neben dem Abzeichen
-      if (Deeds.allGold()) icon(c, 'trophy', VIEW_W / 2 + lw / 2 + 22, VIEW_H - 70, 2);
-    } else if (Deeds.allGold()) icon(c, 'trophy', VIEW_W / 2, VIEW_H - 70, 2);
+      const label = tr('title.trueEnd.' + g.trueEnd), lw = measure(c, label, 1);
+      badges.push({ w: 27 + lw, draw: (x) => {
+        icon(c, g.trueEnd === 'shatter' ? 'crownBroken' : 'crown', x + 9, by, 2);
+        text(c, label, x + 27, by + 4, { scale: 1, align: 'left', color: g.trueEnd === 'shatter' ? '#ffc8a0' : '#ffd34a' });
+      } });
+    }
+    if (Deeds.allGold()) badges.push({ w: 18, draw: (x) => icon(c, 'trophy', x + 9, by, 2) });
+    if (Deeds.deep() >= DEPTH_REWARD.seal) {
+      const num = roman(Deeds.deep()), nw = measure(c, num, 1);
+      badges.push({ w: 26 + nw, draw: (x) => {
+        icon(c, 'abyssSeal', x + 11, by, 2);
+        text(c, num, x + 26, by + 4, { scale: 1, align: 'left', color: Deeds.deep() >= DEPTH_REWARD.ember ? '#ffb35a' : '#c88aff' });
+      } });
+    }
+    if (badges.length) {
+      let bx = VIEW_W / 2 - (badges.reduce((n, b) => n + b.w, 0) + 14 * (badges.length - 1)) / 2;
+      for (const b of badges) { b.draw(Math.round(bx)); bx += b.w + 14; }
+    }
     text(c, hint('title.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
   }
 
@@ -5277,7 +5296,7 @@ const Render = (() => {
     // Palettentupfer: gesperrte mit Schloss; die gewählte gerahmt
     const pals = Mastery.PALETTES, cur = Mastery.palette(id), sw = 14, gap = 8;
     const px0 = snap(x + cw / 2 - (pals.length * sw + (pals.length - 1) * gap) / 2), py = y + 22;
-    const COL = { normal: ['#8a6a4a', '#c8a070'], marked: ['#7a1a14', '#ffd34a'], bone: ['#d8d0bc', '#8ad8ff'], gold: ['#8a1010', '#ffd34a'] };
+    const COL = { normal: ['#8a6a4a', '#c8a070'], marked: ['#7a1a14', '#ffd34a'], bone: ['#d8d0bc', '#8ad8ff'], gold: ['#8a1010', '#ffd34a'], abyss: ['#2a1a3a', '#b88aff'] };
     pals.forEach((pid, k) => {
       const px = px0 + k * (sw + gap), open = Mastery.paletteOpen(id, pid), on = pid === cur;
       fill(c, px - 2, py - 2, sw + 4, sw + 4, on ? (Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a') : INK);
@@ -6279,12 +6298,12 @@ const Render = (() => {
     divider(c, VIEW_W / 2, py + 60, 200);
 
     const lx = px + 30, lw = pw - 60, ty = py + 76, th = 24;
-    drawTabs(c, 'deedsTab', DEED_CATS.map((id) => tr('deeds.tab.' + id)), v.tab, lx, ty, lw, th);
+    drawTabs(c, 'deedsTab', deedCats().map((id) => tr('deeds.tab.' + id)), v.tab, lx, ty, lw, th);
 
     // Kopfzeile: errungen gesamt und je Rang, rechts Beiname und Weg zur Palette Blutgold
     const hy = ty + th + 16;
     let hx = lx + 4;
-    hx += text(c, tr('deeds.count', { n: fmtInt(Deeds.count()), of: fmtInt(DEEDS.length) }), hx, hy, { scale: 1, align: 'left', baseline: 'middle', color: '#f4e4c4' }) + 18;
+    hx += text(c, tr('deeds.count', { n: fmtInt(Deeds.shownCount()), of: fmtInt(Deeds.total()) }), hx, hy, { scale: 1, align: 'left', baseline: 'middle', color: '#f4e4c4' }) + 18;
     for (const r of DEED_RANKS) {
       deedMedal(c, r, hx + 6, hy, false);
       hx += 16 + text(c, fmtInt(Deeds.countRank(r)) + ' / ' + fmtInt(Deeds.totalRank(r)), hx + 16, hy, { scale: 1, align: 'left', baseline: 'middle', color: DEED_COL[r] }) + 14;

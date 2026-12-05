@@ -2,8 +2,12 @@
 
 /* =========================================================
    Ruhmestaten (Achievements, ab v0.8.14) – Konzept: docs/ruhmestaten.md
-   71 Taten in 9 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
-   Beinamen (Ruhmeshalle) und zwei Paletten je Barbar (Knochenweiß, Blutgold; js/mastery.js).
+   80 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
+   Beinamen (Ruhmeshalle) und drei Paletten je Barbar (Knochenweiß, Blutgold, Abgrund; js/mastery.js).
+   Die Gruppe „Der Abgrund“ (Endloser Abstieg, ab v0.9.0) bleibt verhüllt, bis der erste Abstieg geendet hat
+   (deedCats). Im Abstieg zählen die Zähler-Taten mit, die an einen Durchgang der Blutarena gebundenen
+   Ereignis-Taten (Geizkragen, Asket, verdorbener Baal, Wanderer) nicht. Lohn der Tiefe: tiefster je erreichter
+   Kreis (data.deep) für Abgrund-Siegel, Palette „Abgrund“ (DEPTH_REWARD, js/config.js).
 
    Zwei Arten von Taten:
      – Zähler-Taten (val + goal): lesen das Buch der Gefallenen (Stats.data) bzw. die Meisterschaft.
@@ -16,15 +20,19 @@
    Laufzustand g.deedRun (Deeds.runStart, im Runenstein gesichert: Deeds.saveRun / Deeds.resume):
      je Durchlauf: bought, potion, tainted (startNewGamePlus leert sie)
      je Lauf: revived (vom Runenstein nach dem Tod weiter – verwirkt Geizkragen und Asket), flawless, perfect, pulse, lie
+     je Abstieg: baal (Stürze Baals), broke (Fluchbrecher benutzt), tithed (Baals Zehnt gezahlt)
      je Bosskampf: boss = { id, hurt, skulls, grabbed, poisoned, frozen, risen, burst, stalls, decoy, sword, swordHurt, snap }
      je Welle: ash (ein Aschegänger stieg auf)
 
-   Speicher: baalbarian.deeds = { v: 1, done: { id: isoDatum }, retro: [ids], title: id | null }
+   Speicher: baalbarian.deeds = { v: 1, done: { id: isoDatum }, retro: [ids], title: id | null, deep: tiefster Kreis }
    Zeichnen: drawDeeds und die Plakette im HUD in js/render.js. Texte: deeds.*, deed.* in js/i18n.js.
    ========================================================= */
 
 const DEEDS_KEY = 'baalbarian.deeds';
-const DEED_CATS = ['path', 'lords', 'art', 'omens', 'gold', 'heroes', 'ash', 'realms', 'secrets'];
+const DEED_CATS = ['path', 'lords', 'art', 'omens', 'gold', 'heroes', 'ash', 'realms', 'abyss', 'secrets'];
+// sichtbare Reiter: „Der Abgrund“ erst, wenn ein Abstieg geendet hat (Buch der Gefallenen: tiefste Welle im Abstieg)
+const deedCats = () => DEED_CATS.filter((id) => id !== 'abyss' || Stats.data.best.endlessWave > 0);
+const deedShown = (d) => d.cat !== 'abyss' || Stats.data.best.endlessWave > 0;
 const DEED_RANKS = ['bronze', 'silver', 'gold'];
 const DEED_POP_DUR = 3.5;      // so lange steht die Plakette im Kampf (s)
 const DEED_GOLD_PAL = 35;      // so viele Taten schalten die Palette Blutgold frei (die Hälfte)
@@ -122,6 +130,17 @@ const DEEDS = [
   { id: 'kegBlast', cat: 'realms', rank: 'silver', icon: 'dKeg' },
   { id: 'arenaKiller', cat: 'realms', rank: 'bronze', icon: 'groundrune', val: (S) => S.c.propKills, goal: 100, watch: 'propKills' },
 
+  // J · Der Abgrund (Endloser Abstieg)
+  { id: 'descend2', cat: 'abyss', rank: 'bronze', icon: 'dStair', val: (S) => S.best.endlessCircle, goal: 2, watch: 'endlessCircle', bar: false },
+  { id: 'descend3', cat: 'abyss', rank: 'silver', icon: 'dStair', val: (S) => S.best.endlessCircle, goal: 3, watch: 'endlessCircle', bar: false },
+  { id: 'abyssWalker', cat: 'abyss', rank: 'gold', icon: 'dAbyss', val: (S) => S.best.endlessCircle, goal: 5, watch: 'endlessCircle', bar: false, title: true },
+  { id: 'hundredfold', cat: 'abyss', rank: 'gold', icon: 'dHundred' },
+  { id: 'thriceFallen', cat: 'abyss', rank: 'silver', icon: 'boss:hell' },
+  { id: 'abyssMarked', cat: 'abyss', rank: 'silver', icon: 'forbidden' },
+  { id: 'unbrokenDescent', cat: 'abyss', rank: 'gold', icon: 'dChain' },
+  { id: 'noTithe', cat: 'abyss', rank: 'silver', icon: 'heart' },
+  { id: 'deepCartographer', cat: 'abyss', rank: 'silver', icon: 'crowmap' },
+
   // I · Geheimnisse
   { id: 'impDeath', cat: 'secrets', rank: 'bronze', icon: 'salamander', hidden: true },
   { id: 'kegFool', cat: 'secrets', rank: 'bronze', icon: 'dKeg', hidden: true },
@@ -133,17 +152,21 @@ const DEED = Object.fromEntries(DEEDS.map((d) => [d.id, d]));
 // Platzhalter der Bedingungstexte (deed.<id>.desc): {goal} und die Schwellen aus DEED_GOALS
 function deedVars(d) {
   const o = {};
-  for (const [k, v] of Object.entries(DEED_GOALS)) o[k] = k === 'deathsDoor' ? fmtInt(v * 100) : fmtInt(v);
-  if (d && d.goal) o.goal = fmtInt(d.goal);
+  const circle = ['unbroken', 'noTithe'];   // Kreise in römischen Ziffern
+  for (const [k, v] of Object.entries(DEED_GOALS)) o[k] = k === 'deathsDoor' ? fmtInt(v * 100) : circle.includes(k) ? roman(v) : fmtInt(v);
+  o.realms = fmtInt(MID_REALMS.length);
+  if (d && d.goal) o.goal = d.watch === 'endlessCircle' ? roman(d.goal) : fmtInt(d.goal);
   return o;
 }
 // Schwellen der Ereignis-Taten (⚖ beim Spielen prüfen)
 const DEED_GOALS = { skulls: 10, walls: 3, stalls: 3, swift: 60, perfect: 5, quake: 6, flawless: 5, pulse: 10, tainted: 3,
-  wander: 9, ashWave: 6, props: 3, dice: 3, deathsDoor: 0.05, forged: 5, affixes: 2, combo: 4 };
+  wander: 9, ashWave: 6, props: 3, dice: 3, deathsDoor: 0.05, forged: 5, affixes: 2, combo: 4,
+  hundred: 100, thrice: 3, unbroken: 4, noTithe: 5 };
 
 const Deeds = (() => {
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const blank = () => ({ v: 1, done: {}, retro: [], title: null });
+  const blank = () => ({ v: 1, done: {}, retro: [], title: null, deep: 0 });
+  const circleOk = (v) => (Number.isFinite(v) && v >= 1 ? Math.min(999, Math.floor(v)) : 0);
 
   // gespeicherten Stand bereinigen: unbekannte Taten und kaputte Daten fallen weg
   function clean(s) {
@@ -154,6 +177,7 @@ const Deeds = (() => {
     }
     if (Array.isArray(s.retro)) out.retro = [...new Set(s.retro.filter((id) => own(out.done, id)))];
     if (typeof s.title === 'string' && own(out.done, s.title) && DEED[s.title].title) out.title = s.title;
+    out.deep = circleOk(s.deep);
     return out;
   }
 
@@ -168,8 +192,11 @@ const Deeds = (() => {
   const live = () => typeof g !== 'undefined' && !g.practice && !!g.deedRun;
   const has = (id) => own(data.done, id);
   const count = () => Object.keys(data.done).length;
-  const countRank = (r) => DEEDS.filter((d) => d.rank === r && has(d.id)).length;
-  const totalRank = (r) => DEEDS.filter((d) => d.rank === r).length;
+  // Kopfzeile der Taten: die verhüllte Gruppe „Der Abgrund“ zählt erst mit, wenn sie sichtbar ist
+  const countRank = (r) => DEEDS.filter((d) => d.rank === r && has(d.id) && deedShown(d)).length;
+  const totalRank = (r) => DEEDS.filter((d) => d.rank === r && deedShown(d)).length;
+  const total = () => DEEDS.filter(deedShown).length;
+  const shownCount = () => DEEDS.filter((d) => has(d.id) && deedShown(d)).length;
 
   /* Tat errungen. o.retro = nachträglich (ohne Plakette, als „vor den Ruhmestaten“ markiert).
      Im Lauf kommt sie in die Warteschlange der Plakette und in die Liste fürs Laufende. */
@@ -240,7 +267,8 @@ const Deeds = (() => {
     stalls: 0, decoy: false, sword: 0, swordHurt: false, snap: null });
   // neuer Lauf (auch beim Fortsetzen am Runenstein): Warteschlange und Liste fürs Laufende leeren
   function runStart() {
-    g.deedRun = { live: true, bought: false, potion: false, tainted: 0, revived: false, flawless: 0, perfect: 0, pulse: 0, lie: null, boss: null, ash: false };
+    g.deedRun = { live: true, bought: false, potion: false, tainted: 0, revived: false, flawless: 0, perfect: 0, pulse: 0, lie: null, boss: null, ash: false,
+      baal: 0, broke: false, tithed: false };
     g.deedPops = []; g.deedPop = null; g.deedNew = [];
   }
   // Hauptmenü: der Lauf ist vorbei, keine Plaketten mehr
@@ -252,13 +280,15 @@ const Deeds = (() => {
   function saveRun() {
     const R = g.deedRun;
     if (!R) return null;
-    return { bought: R.bought, potion: R.potion, tainted: R.tainted, revived: R.revived, flawless: R.flawless, perfect: R.perfect, pulse: R.pulse, lie: R.lie };
+    return { bought: R.bought, potion: R.potion, tainted: R.tainted, revived: R.revived, flawless: R.flawless, perfect: R.perfect, pulse: R.pulse, lie: R.lie,
+      baal: R.baal, broke: R.broke, tithed: R.tithed };
   }
   function cleanRun(s) {
     if (!s || typeof s !== 'object') return null;
     const n = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
     return { bought: s.bought === true, potion: s.potion === true, tainted: n(s.tainted), revived: s.revived === true,
-      flawless: n(s.flawless), perfect: n(s.perfect), pulse: n(s.pulse), lie: MID_REALMS.includes(s.lie) ? s.lie : null };
+      flawless: n(s.flawless), perfect: n(s.perfect), pulse: n(s.pulse), lie: MID_REALMS.includes(s.lie) ? s.lie : null,
+      baal: n(s.baal), broke: s.broke === true, tithed: s.tithed === true };
   }
   /* Fortsetzen am Runenstein: nach „Speichern & Beenden“ geht nichts verloren; nach dem Tod verwirkt der Lauf
      Geizkragen und Asket, und die Ketten (Makellos, Eiserne Wand, Pulshiebe) beginnen neu.
@@ -320,9 +350,27 @@ const Deeds = (() => {
         if (a && ids.includes('fog')) earn('fogWalker');
         if (a && g.event2) earn('doubleOmen');
         if (runTier().ashen > 0 && g.wave >= DEED_GOALS.ashWave && !R.ash) earn('noAshen');
-        if (Object.keys(g.visited).length >= DEED_GOALS.wander) earn('wanderer');
+        if (!isEndless()) {
+          if (Object.keys(g.visited).length >= DEED_GOALS.wander) earn('wanderer');
+          break;
+        }
+        // Endloser Abstieg
+        if (absWave() >= DEED_GOALS.hundred) earn('hundredfold');
+        if (CURSE_IDS.every((id) => (g.player.mods.curses || {})[id] > 0)) earn('abyssMarked');
+        if (MID_REALMS.every((id) => g.visited[id])) earn('deepCartographer');
         break;
       }
+      // Endloser Abstieg: Baal gestürzt (vor dem Abstieg), Kreis erreicht (a), Fluch gelöst, Zehnt gezahlt
+      case 'circleCleared':
+        if (++R.baal >= DEED_GOALS.thrice) earn('thriceFallen');
+        break;
+      case 'circle':
+        deepen(a);
+        if (a >= DEED_GOALS.unbroken && !R.broke && !R.revived) earn('unbrokenDescent');
+        if (a >= DEED_GOALS.noTithe && !R.tithed) earn('noTithe');
+        break;
+      case 'curseBroken': if (isEndless()) R.broke = true; break;
+      case 'tithe': R.tithed = true; break;
       case 'bossStart': R.boss = freshBoss(a); break;
       // Einzelheiten im Bosskampf (js/bosses.js): a = Art
       case 'boss':
@@ -379,6 +427,7 @@ const Deeds = (() => {
       case 'desert': if (!B.burst) earn('stillHunter'); break;
       case 'spire': if (!B.decoy) earn('neverFooled'); break;
       case 'hell':
+        if (isEndless()) break;   // Geizkragen, Asket und verdorbener Baal gelten nur in der Blutarena
         if (!R.revived && !R.bought) earn('miser');
         if (!R.revived && !R.potion) earn('ascetic');
         if (g.ng >= NG_MAX && R.tainted >= DEED_GOALS.tainted) earn('taintedBaal');
@@ -425,6 +474,14 @@ const Deeds = (() => {
     try { fn(); } finally { cause = was; }
   }
 
+  /* ---------- Lohn der Tiefe: tiefster je erreichter Kreis (nur echte Läufe) ---------- */
+  function deepen(c) {
+    if (!live() || !(c > data.deep)) return;
+    data.deep = circleOk(c);
+    save();
+  }
+  const deep = () => data.deep;
+
   /* ---------- Zurücksetzen, Export, Import ---------- */
   // Ruhmestaten löschen: die Zähler-Taten kommen aus der Statistik gleich wieder (still, als „vor den Ruhmestaten“)
   function reset() {
@@ -446,39 +503,40 @@ const Deeds = (() => {
       }
     }
     if (!data.title && s.title) data.title = s.title;
+    if (s.deep > data.deep) { data.deep = s.deep; changed = true; }
     save();
     return check(null) > 0 || changed;
   }
 
   return {
     get data() { return data; },
-    has, count, countRank, totalRank, unlock, check, init, progress, shown, title, setTitle,
+    has, count, countRank, totalRank, total, shownCount, deep, unlock, check, init, progress, shown, title, setTitle,
     runStart, runLeave, saveRun, resume, on, tick, during, reset, exportData, merge,
     isRetro: (id) => data.retro.includes(id),
     date: (id) => (has(id) ? data.done[id] : null),
     any: () => count() > 0,
-    // alle Gold-Taten errungen: Trophäe im Titelbild
-    allGold: () => DEEDS.every((d) => d.rank !== 'gold' || has(d.id)),
+    // alle Gold-Taten der Blutarena errungen: Trophäe im Titelbild (der Abgrund hat sein eigenes Siegel)
+    allGold: () => DEEDS.every((d) => d.rank !== 'gold' || d.cat === 'abyss' || has(d.id)),
     // einmaliger Hinweis im Hauptmenü nach dem nachträglichen Freischalten
     takeNote() { const n = note; note = 0; return n; },
   };
 })();
 
 /* ---------- Bildschirm im Hauptmenü bzw. aus der Pause (Zustand DEEDS, Zeichnen: drawDeeds in js/render.js) ----------
-   g.deedsView = { tab, sel, top, from }: Reiter (DEED_CATS), markierte Zeile, erste sichtbare Zeile, Herkunft */
+   g.deedsView = { tab, sel, top, from }: Reiter (deedCats), markierte Zeile, erste sichtbare Zeile, Herkunft */
 const DEEDS_ROWS = 8;
-const deedsOf = (tab) => DEEDS.filter((d) => d.cat === DEED_CATS[tab]);
+const deedsOf = (tab) => DEEDS.filter((d) => d.cat === deedCats()[tab]);
 
 function openDeeds(from) {
   Sfx.select();
   Stats.flush();
   const v = g.deedsView;
-  g.deedsView = { tab: v ? v.tab : 0, sel: 0, top: 0, from: from || 'TITLE' };   // der Reiter bleibt vom letzten Öffnen
+  g.deedsView = { tab: v ? Math.min(v.tab, deedCats().length - 1) : 0, sel: 0, top: 0, from: from || 'TITLE' };   // der Reiter bleibt vom letzten Öffnen
   setState('DEEDS');
 }
 
 function deedsTabTo(i) {
-  const v = g.deedsView, n = DEED_CATS.length;
+  const v = g.deedsView, n = deedCats().length;
   i = ((i % n) + n) % n;
   if (i === v.tab) return;
   v.tab = i; v.sel = 0; v.top = 0;

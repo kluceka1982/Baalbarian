@@ -162,9 +162,27 @@ const SpriteGen = (() => {
     clawer: { ...GOLD_ARMOR, L: '#ffd34a', l: '#a87a20', M: '#8a0e18', m: '#5a0810', n: '#2e0408', e: '#ffd040',
       B: '#fff4c0', b: '#ffc848', c: '#b07018', R: '#ffd34a', h: '#5a0a0a', j: '#a8141c' },
   };
+  /* Lohn der Tiefe (Endloser Abstieg, Kreis VI): Abgrund – Rüstung in Schwarz und Violett, aschfahle Haut,
+     Waffe mit kalt-violettem Glimmen (bei voller Energie lodert es weiß-violett) */
+  const ABYSS_SKIN = { H: '#c8c2cc', s: '#9893a2', S: '#686474', q: '#3c3846' };
+  const ABYSS_EDGE = { B: '#f0e4ff', b: '#c0a0f0', c: '#6a3aa8', e: '#c88aff' };
+  const ABYSS_ARMOR = { F: '#3a2a4c', f: '#241a32', g: '#120c1a', G: '#b07ae8', y: '#5a2e8a', W: '#d8ccec', w: '#9a88b8', v: '#5a4a74' };
+  const PAL_ABYSS = {
+    player: { ...ABYSS_SKIN, ...ABYSS_EDGE, ...ABYSS_ARMOR, h: '#2a2232', j: '#1a1420', L: '#3e3050', l: '#221a2e',
+      M: '#2a2234', m: '#1a1422', n: '#0e0a14' },
+    axeman: { ...ABYSS_SKIN, ...ABYSS_EDGE, ...ABYSS_ARMOR, h: '#2e2636', j: '#1c1624', L: '#3e3050', l: '#221a2e',
+      M: '#2a2234', m: '#1a1422', n: '#0e0a14', I: '#4a3a62', i: '#2a2040', R: '#b070ff', T: '#3e3050', t: '#221a2e' },
+    hexer: { ...ABYSS_SKIN, ...ABYSS_EDGE, ...ABYSS_ARMOR, h: '#2e2636', j: '#1c1624', L: '#6a4a9a', l: '#3a2a5a',
+      M: '#2a2234', m: '#1a1422', n: '#0e0a14', P: '#d0a8ff', p: '#7a4ab8', R: '#a060f0' },
+    clawer: { ...ABYSS_SKIN, ...ABYSS_EDGE, ...ABYSS_ARMOR, h: '#1e1826', j: '#3a2e48', L: '#4a3a62', l: '#2a2040',
+      M: '#2a2234', m: '#1a1422', n: '#0e0a14', R: '#b070ff' },
+  };
+  const ABYSS_GLOW = { B: '#ffffff', b: '#e4ccff', c: '#a060ff', e: '#f4e0ff' };
   const deedVariants = (hero, boneGlow, goldGlow) => ({
     bone: PAL_BONE[hero], boneGlow: { ...PAL_BONE[hero], ...boneGlow },
     gold: PAL_BLOODGOLD[hero], goldGlow: { ...PAL_BLOODGOLD[hero], ...goldGlow },
+    abyss: PAL_ABYSS[hero], abyssGlow: { ...PAL_ABYSS[hero], ...ABYSS_GLOW, ...(hero === 'hexer' ? { P: '#f4e4ff', p: '#c080ff' } : {}),
+      ...(hero === 'clawer' || hero === 'axeman' ? { R: '#e0c0ff' } : {}) },
   });
   const ELITE_CULT = { R: '#64303a', r: '#44202a', q: '#22090f', B: '#e8b848', b: '#8a6a20', e: '#ffd040', X: '#e8b848', x: '#8a5a10' };
   const VARIANTS = {
@@ -6357,7 +6375,8 @@ const SpriteGen = (() => {
   // Dateinamen der Farbvarianten pro Figur (Basis + Variante)
   const VARIANT_FILES = {
     player: { glow: 'player-glow.png', marked: 'player-marked.png', markedGlow: 'player-marked-glow.png',
-      bone: 'player-bone.png', boneGlow: 'player-bone-glow.png', gold: 'player-gold.png', goldGlow: 'player-gold-glow.png' },
+      bone: 'player-bone.png', boneGlow: 'player-bone-glow.png', gold: 'player-gold.png', goldGlow: 'player-gold-glow.png',
+      abyss: 'player-abyss.png', abyssGlow: 'player-abyss-glow.png' },
     ghoul: { elite: 'ghoul-elite.png' },
     cultist: { elite: 'cultist-elite.png' },
     shield: { elite: 'shield-elite.png' },

@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.8.14'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.0'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -919,7 +919,7 @@ const ENDLESS = {
 };
 // Lohn der Tiefe (nur Zier): frame = glimmender Rahmen auf der Abgrund-Tafel und Abgrund-Siegel im Titelbild ab diesem Kreis,
 // ember = Rahmen in Glut, palette = Palette „Abgrund“ für alle Barbaren, sobald irgendein Barbar diesen Kreis erreicht
-const DEPTH_REWARD = { frame: 5, ember: 8, palette: 6 };
+const DEPTH_REWARD = { seal: 5, frame: 5, ember: 8, palette: 6 };
 // Regelwerk eines Kreises: none (I), ash, dream, mix (Aschentraum)
 const circleRule = (c) => (c <= 1 ? 'none' : c >= ENDLESS.mixFrom ? 'mix' : c % 2 === 0 ? 'ash' : 'dream');
 const CIRCLE_TIERS = {};

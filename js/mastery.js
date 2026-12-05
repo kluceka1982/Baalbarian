@@ -22,7 +22,7 @@
 const Mastery = (() => {
   const KEY = 'baalbarian.mastery', PAL_KEY = 'baalbarian.palette';
   // Knochenweiß und Blutgold kommen aus den Ruhmestaten (js/deeds.js)
-  const PALETTES = ['normal', 'marked', 'bone', 'gold'];
+  const PALETTES = ['normal', 'marked', 'bone', 'gold', 'abyss'];
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const CREDIT_KEEP = 8;   // so viele Hochwassermarken (Läufe) bleiben gespeichert
 
@@ -149,7 +149,8 @@ const Mastery = (() => {
     return s && typeof s === 'object' ? s : {};
   }
   const paletteOpen = (hero, id) => id === 'normal' || (id === 'marked' && rank(hero) >= MASTERY.maxRank)
-    || (id === 'bone' && Deeds.has('nightmare')) || (id === 'gold' && Deeds.count() >= DEED_GOLD_PAL);
+    || (id === 'bone' && Deeds.has('nightmare')) || (id === 'gold' && Deeds.count() >= DEED_GOLD_PAL)
+    || (id === 'abyss' && Deeds.deep() >= DEPTH_REWARD.palette);   // Lohn der Tiefe: tiefster je erreichter Kreis
   let testPal = {};   // Testlauf: Wahl nur für diese Sitzung
   function palette(hero) {
     const h = heroId(hero), want = test !== null ? testPal[h] || palStore()[h] : palStore()[h];

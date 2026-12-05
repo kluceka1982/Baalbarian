@@ -194,7 +194,7 @@ const MENUS = {
       // Ruhmestaten (js/deeds.js): wie die Statistik erst nach dem ersten beendeten Lauf
       tile('deeds', 1, 'menuDeeds', () => openDeeds('TITLE'), {
         locked: !Stats.unlocked(), lockKey: 'tile.locked.deeds',
-        desc: () => tr('tile.deeds.desc', { n: fmtInt(Deeds.count()), of: fmtInt(DEEDS.length) }),
+        desc: () => tr('tile.deeds.desc', { n: fmtInt(Deeds.shownCount()), of: fmtInt(Deeds.total()) }),
       }),
       // Meisterschaft (js/mastery.js): sobald ein Barbar Erfahrung hat
       tile('mastery', 1, 'menuMastery', openMasteryView, { locked: !(Mastery.any() || Mastery.test !== null), lockKey: 'tile.locked.mastery' }),
