@@ -13,3 +13,6 @@ desktop.ini
 # Musik- und Soundeffekt-Export (tools/music-export.html, tools/sfx-export.html) – jederzeit neu erzeugbar, nicht einchecken
 assets/music/
 assets/sfx/
+
+# Claude Code (lokale Einstellungen)
+.claude/settings.local.json
