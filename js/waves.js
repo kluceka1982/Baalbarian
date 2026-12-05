@@ -24,7 +24,7 @@ function waveDifficulty(n, ng = 0) {
     speed: Math.min(1.15, 1 + 0.008 * a) * Math.min(1.25, 1 + 0.02 * b) * N.speed,
     count: Math.round((n <= 20 ? 5 + 15 * Math.pow(a / 19, 0.6) : Math.min(40, 20 + 2 * b)) * N.count),
     maxAlive: (n <= 20 ? 6 : 7) + N.alive,            // gleichzeitig auf dem Feld
-    attackers: 2 + N.tokens,                          // Angriffs-Token
+    attackers: 2 + N.tokens + (N.tokensLate && n >= N.tokensLate ? 1 : 0),   // Angriffs-Token (Hart: eines mehr ab Welle 11)
     spawn: (n <= 20 ? 1.4 - 0.03 * a : Math.max(0.45, 0.83 - 0.04 * b)) * N.spawn,
     // Flüche (Albtraumsegen): Champions-Horde, Rote Klingen
     elite: Math.min(0.6, (n <= 20 ? 0 : 0.12 + 0.03 * (n - 21) * N.steep) + N.elite + curseV('horde')),   // Elite-Chance je Gegner

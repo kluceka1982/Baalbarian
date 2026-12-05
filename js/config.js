@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.9'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.10'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -847,7 +847,7 @@ const Arena = {
 /* Schwierigkeitsstufen = New-Game+-Stufen: 0 Normal (erster Durchlauf), 1 Hart (NG+1), 2 Albtraum (NG+2).
    Name: Schlüssel diff.<n> in js/i18n.js.
    hp/dmg/speed auf die Wellengegner, bossHp/bossDmg auf die Bosse, count/spawn auf die Wellen,
-   alive/tokens werden addiert, elite = zusätzliche Champion-Chance in jeder Welle,
+   alive/tokens werden addiert, tokensLate = ab dieser Welle ein Angriffs-Token mehr, elite = zusätzliche Champion-Chance in jeder Welle,
    champHp/champDmg = Faktor auf Leben bzw. Schaden der Champions, champGold = Goldfaktor der Champions (dropGold),
    heavyHp/heavyDmg = zusätzlicher Faktor auf Leben bzw. Schaden der Schwergewichte (Rolle heavy, mal champHp/champDmg),
    poise = Standfestigkeit der Schwergewichte { hits, armorT } (POISE), wrath = Zorn unter diesem Lebensanteil (0 = aus, WRATH),
@@ -899,7 +899,7 @@ const NG_PLUS = [
              formations: { trickle: 4, twin: 2, surge: 2, flank: 2 } },
     ai: { relief: 2.5, lowHp: 0.35, dominate: 20, wait: [0.5, 1.1], heavyUnblock: 0.15, rollWindow: 0.25,
           backShot: 0.4, stagger: 0.45, spawnBias: 0.6, jostle: 6 } },
-  { hp: 1.6, dmg: 1.35, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, elite: 0.12, tempo: 0.88, score: 1.5,
+  { hp: 1.75, dmg: 1.45, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, tokensLate: 11, elite: 0.12, tempo: 0.88, score: 1.5,
     bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
     champHp: 1.8, champDmg: 1.3, champGold: 2.5,
     heavyHp: 1.35, heavyDmg: 1.1, poise: { hits: 2, armorT: 1.8 }, wrath: 0.35, stunCut: 0.75,
@@ -910,7 +910,7 @@ const NG_PLUS = [
              props: [2, 2], propsHurt: 1, propsFoes: false,
              formations: { trickle: 3, twin: 2, surge: 2, flank: 1.5, ambush: 1.5 } },
     ai: { pincer: 12 } },
-  { hp: 2.3, dmg: 1.7,  speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
+  { hp: 2.6, dmg: 1.85, speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
     bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
     champHp: 2, champDmg: 1.35, champGold: 2.5,
     heavyHp: 1.6, heavyDmg: 1.15, poise: { hits: 1, armorT: 2.0 }, wrath: 0.4, stunCut: 0.6,

@@ -746,12 +746,14 @@ class Enemy {
     this.captain = !!entry.captain;    // Champion-Hauptmann (js/captains.js): eigener Faktor statt champHp/champDmg
     const hpK = this.captain ? RT.captainHp || CAPTAIN.hpBase : elite ? RT.champHp : 1;
     // Champions und Schwergewichte je Stufe (NG_PLUS: champHp/champDmg, heavyHp/heavyDmg – beide multiplizieren sich)
-    this.maxHp = Math.round(T.hp * D.hp * hpK * (heavy ? RT.heavyHp : 1) * (entry.hpMul || 1));
+    // Blutmaß (js/might.js): Sondergegner wachsen nur mit dem halben Überschuss
+    const special = this.captain || elite || heavy;
+    this.maxHp = Math.round(T.hp * D.hp * hpK * (heavy ? RT.heavyHp : 1) * (entry.hpMul || 1) * (special ? Might.cut(D, 'hp') : 1));
     this.bounty = !!entry.bounty;      // Kopfgeld-Ziel: flieht, greift nie an, entkommt nach BOUNTY.time
     this.bountyT = BOUNTY.time;
     this.leapT = 0;                    // Kopfgeld-Ziel springt über den Barbaren, wenn es in der Ecke sitzt
     this.hp = this.maxHp;
-    this.dmg = Math.round(T.dmg * D.dmg * (this.captain ? CAPTAIN.dmg : elite ? RT.champDmg : 1) * (heavy ? RT.heavyDmg : 1));
+    this.dmg = Math.round(T.dmg * D.dmg * (this.captain ? CAPTAIN.dmg : elite ? RT.champDmg : 1) * (heavy ? RT.heavyDmg : 1) * (special ? Might.cut(D, 'dmg') : 1));
     this.speed = T.speed * D.speed * rand(0.9, 1.1);
     // Champions sind gleich groß gezeichnet (*-elite.png); nur der Hauptmann ist größer – Körper, Hieb und Sonderangriffe
     // wachsen mit dem Bild (scale, reach, js/traits.js)
