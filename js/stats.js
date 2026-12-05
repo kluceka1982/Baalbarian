@@ -360,6 +360,22 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) Stats
    Reiter: groups = Werte in zwei Spalten, table = eigene Tabelle (Bosse, Barbaren).
    Zeile: val(S) aus S = Stats.data; fmt: int | time | combo | diff | of (x / r.of) | realm (Reichsname).
    pages = Zahl der Seiten (Bestiarium, Bosse: STATS_PAGES), rh = Zeilenhöhe der Gruppen (Standard 22) */
+/* ---------- Sagen (Reiter „SAGEN“, drawStatsLore in js/render.js; Texte lore.* in js/i18n.js) ----------
+   Kein eigener Speicher: Jeder Eintrag öffnet sich über eine Prüffunktion auf dem Stand S = Stats.data.
+   Wer später eine zweite Quelle braucht (Sagenfragmente der Blutsaga), hängt sie hier mit „||“ an.
+     realm: Reich betreten (Ruinen immer) · foe: wie im Bestiarium · lord: dem Herrn begegnet (sein Name erscheint)
+     boss: Herr bezwungen (seine Sage erscheint) · hero: ein Lauf mit dem Barbaren · abyss(i): Absatz i des Abgrunds */
+const lorePages = () => REALM_IDS.concat(['heroes', 'abyss']);
+const LORE_ABYSS = [1, 2, 4, 8];   // Absatz i ab diesem Kreis; der erste, sobald ein Abstieg gezählt ist
+const Lore = {
+  foe: (S, type) => { const f = S.foe[type]; return !!f && (f.kills > 0 || f.slew > 0); },
+  lord: (S, id) => { const b = S.boss[id]; return !!b && (b.fights > 0 || b.kills > 0 || b.deaths > 0); },
+  boss: (S, id) => !!S.boss[id] && S.boss[id].kills > 0,
+  realm: (S, id) => id === 'ruins' || S.biome[id] > 0 || S.realm[id] > 0 || Lore.lord(S, id) || ROLES.some((r) => Lore.foe(S, BIOME[id].roster[r])),
+  hero: (S, id) => !!S.hero[id] && S.hero[id].runs > 0,
+  abyss: (S, i) => S.c.descents > 0 && (i === 0 || S.best.endlessCircle >= LORE_ABYSS[i]),
+};
+
 const STATS_TABS = [
   { id: 'chronicle', rh: 20, groups: [
     { col: 0, group: 'runs', rows: [
@@ -422,6 +438,8 @@ const STATS_TABS = [
     ] },
   ] },
   { id: 'bestiary', table: 'foe', pages: STATS_PAGES.length },
+  // Sagen (seit v0.9.2): eine Seite je Reich, dann die Barbaren und der Abgrund
+  { id: 'lore', table: 'lore', get pages() { return lorePages().length; } },
   { id: 'fate', table: 'fate' },
   { id: 'bosses', table: 'boss', pages: STATS_PAGES.length },
   { id: 'heroes', table: 'hero' },

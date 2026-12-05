@@ -69,6 +69,8 @@ const g = {
   boonRollT: 0,         // Aufblitzen nach dem Neu-Würfeln
   gold: 0, coins: [],   // Gold des Laufs, liegende Münzen (js/shop.js)
   merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
+  overLine: null,       // Zeile im Todesbild: { key, i } (pickOverLine)
+  bark: null,           // Satz des Barbaren über der Figur: { key, i, t, wait } (bark, updateBark)
   gate: null,           // Tor zum nächsten Abschnitt: { x, t, state: open | idle | enter, biome }
   shopTab: 0, shopSel: 0, shopTop: 0, shopSelBy: {}, shopFlash: null,   // Reiter, Auswahl, erste sichtbare Zeile (je Reiter gemerkt), Kauf-/Verweigerungsblitz { id, t, ok }
   shopSeen: [], shopRollT: 0,   // Auslage des letzten Händlers (kommt seltener wieder), Würfel-Wackeln der Liste
@@ -610,7 +612,8 @@ function addScore(g, n) {
 function clearRunWorld() {
   g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.boss = null; g.stage = 'wave'; Arena.reset();
-  g.cam.x = clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
+  g.bark = null;
+  g.cam.x =clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null; g.ashes = []; g.boltFlash = 0;
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.showHelp = false;
@@ -852,6 +855,33 @@ function realmXp(id) {
   if (g.practice || Mastery.hasRealm(g.player.hero, id) || g.xpRealms.includes(id)) return;
   g.xpRealms.push(id);
   gainXp('realms', MASTERY.xp.realm);
+  bark(BARK_HOME[heroId(g.player.hero)] === id ? 'home' : 'realm');   // derselbe Merker: einmal je Reich und Barbar
+}
+
+/* ---------- Barks der Barbaren (seit v0.9.3) ----------
+   Ein kurzer Satz des gespielten Barbaren über der Figur, nur zu vier Anlässen: Herr gefallen (boss), ein Reich zum
+   ersten Mal mit diesem Barbaren (realm), dem Tod entronnen (revive), Kreistor durchschritten (circle).
+   Texte bark.<held>.<anlass> (je drei, reihum über rotaNext). Gemerkt wird { key, i }, damit der Sprachwechsel stimmt.
+   Ein Bark wartet, bis kein Banner mehr steht und kein Herr in der Arena ist; wer zu lange wartet, verfällt.
+   Im Bosskampf selbst fällt keiner: „revive“ entfällt dort ganz. Ein neuer Bark ersetzt einen wartenden. */
+const BARK = { dur: 2.8, fade: 0.3, delay: 0.5, stale: 12 };
+const BARK_HOME = { sword: 'ruins', axe: 'field', staff: 'swamp', claw: 'cave' };   // das gefallene Reich des Barbaren (lore.hero.*): dort „home“ statt „realm“
+function bark(kind) {
+  if (kind === 'revive' && g.boss) return;
+  const key = 'bark.' + heroId(g.player.hero) + '.' + kind;
+  g.bark = { key, i: rotaNext(key, tr(key).length), t: -BARK.delay, wait: 0 };
+}
+function updateBark(dt) {
+  const b = g.bark;
+  if (!b || g.state !== 'PLAYING') return;   // Segenswahl, Händler, Pause: der Bark wartet
+  if (g.player.dead) { g.bark = null; return; }
+  if (b.t <= 0 && (g.banners.length || g.boss)) {   // noch nicht dran
+    b.wait += dt;
+    if (b.wait > BARK.stale) g.bark = null;
+    return;
+  }
+  b.t += dt;
+  if (b.t >= BARK.dur) g.bark = null;
 }
 
 // Anzeige am Laufende: der Grad-Balken füllt sich nach delay s über dur s; Klang bei jedem Aufstieg
@@ -1254,6 +1284,7 @@ function bossCleared() {
   g.stage = 'after';
   healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal), 16, 1.2);
   g.banners.push({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain'), dur: 2.4, t: 0, elite: true });
+  bark('boss');
   Sfx.waveClear();
   g.boonRare = true;
   g.boonChoices = Boons.roll(p, true);
@@ -1278,6 +1309,7 @@ function circleCleared(b) {
   healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal), 16, 1.2);
   g.banners.push({ title: tr('boss.slain'), sub: tr('boss.' + b.id + '.slain'), dur: 2.4, t: 0, elite: true });
   g.banners.push({ title: tr('circle.throne'), sub: tr('circle.throneSub', { n: fmtInt(pts) }), dur: 3, t: 0, boss: true, sfx: 'omen' });
+  bark('boss');
   Sfx.waveClear();
   g.boonRare = true;
   g.boonChoices = Boons.roll(p, true);
@@ -1613,7 +1645,7 @@ function passGate() {
   g.cam.x = clamp(p.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.coins = []; g.hazards = [];
   g.mosaicT = Render.MOSAIC_DUR;
-  if (g.circleGate) { g.circleGate = false; circleBanner(); }   // Endloser Abstieg: ein tieferer Kreis beginnt
+  if (g.circleGate) { g.circleGate = false; circleBanner(); bark('circle'); }   // Endloser Abstieg: ein tieferer Kreis beginnt
   startWave(g.wave + 1, 1.6);
 }
 
@@ -1765,7 +1797,19 @@ function spawnEnemy(entry, force = 0, ambush = false) {
   return side;
 }
 
+// Zeile unter „DU BIST GEFALLEN“: ein Satz zum Reich des Todes (im Abstieg ab Kreis II auch zum Abgrund) oder ein Tipp.
+// Wer aufgibt, bekommt nur Tipps; in den ersten Läufen (Bestwelle unter 10) überwiegen sie. Gemerkt wird Schlüssel + Index,
+// nicht der Text, damit der Sprachwechsel stimmt. Reihum statt gewürfelt (rotaNext, js/waves.js).
+function pickOverLine() {
+  const turn = rotaNext('over.turn', g.bestWave < 10 ? 4 : 2);
+  let key;
+  if (g.gaveUp || turn !== 1) key = isEndless() && rotaNext('over.tipTurn', 3) === 2 ? 'over.tips.endless' : 'over.tips';
+  else key = isEndless() && g.circle > 1 && rotaNext('over.abyssTurn', 2) === 1 ? 'over.lines.abyss' : 'over.lines.' + (BIOME[g.biome] ? g.biome : 'ruins');
+  return { key, i: rotaNext(key, tr(key).length) };
+}
+
 function endRun() {
+  g.overLine = pickOverLine();
   Checkpoint.markFallen(g.runId);   // ab jetzt zählt die Tod-Ladung des Runensteins
   Stats.runEnded(g.gaveUp ? 'surrender' : 'death');   // vor recordRun: Bosskampf zählt als Niederlage
   masteryCredit();
@@ -1969,6 +2013,7 @@ function updateFx(dt) {
     b.t += dt;
     if (b.t >= b.dur) g.banners.shift();
   }
+  updateBark(dt);
   if (g.toast) { g.toast.t -= dt; if (g.toast.t <= 0) g.toast = null; }
 }
 

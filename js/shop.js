@@ -428,6 +428,18 @@ const Shop = {
 };
 
 // Wucherbrief: beim nächsten Händler zahlt der Barbar zurück; was fehlt, kostet Lebensmaximum (nie unter LOAN.minHp)
+// Grüße des Händlers: der allgemeine Vorrat, dazu doppelt gewichtet die des Reichs (am Kreistor des Endlosen Abstiegs
+// stattdessen die Torgrüße) und der Stufe – Asche, Traum, im Aschentraum beide. Gezogen wird über g.merchant.greet.
+// lookTier(): vor dem Kreistor gilt noch das Gesicht des alten Kreises.
+function merchantGreets() {
+  const look = lookTier().look, out = tr('shop.greet').slice();
+  const twice = (key) => { const l = tr(key); out.push(...l, ...l); };
+  twice(g.circleGate ? 'shop.greet.gate' : 'shop.greet.' + (BIOME[g.biome] ? g.biome : 'ruins'));
+  if (look === 1 || look === 3) twice('shop.greet.ash');
+  if (look >= 2) twice('shop.greet.dream');
+  return out;
+}
+
 function settleDebt(g) {
   const p = g.player, due = p.mods.debt;
   if (!(due > 0)) return;

@@ -4,6 +4,47 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `stimmen-der-nacht`
+
+**Status:** gemergt am 05.12.2026 (v0.9.3)
+**Spielversion:** v0.9.3 „Die Vier erheben die Stimme“ (v0.9.2 „Sagen der gefallenen Reiche“, v0.9.1 „Stimmen der Nacht“; Paket (a) war reiner Text-Feinschliff ohne Erhöhung; Konzept `docs/stimmen-der-nacht.md`)
+
+**Neu (Paket d, v0.9.3)**
+- Barks der Barbaren: ein Satz über der Figur zu vier Anlässen – Herr gefallen (`boss`), Reich zum ersten Mal mit diesem Barbaren (`realm`), dem Tod entronnen (`revive`), Kreistor durchschritten (`circle`)
+- `bark(kind)` / `updateBark(dt)` in `js/game.js` (`g.bark = { key, i, t, wait }`, `BARK`), Auslöser in `realmXp`, `bossCleared`, `circleCleared`, `passGate` und `cheatDeath` (`js/combat.js`); `drawBark` in `js/render.js`
+- Wartet auf Banner und Boss, nur im Zustand PLAYING, verfällt nach 12 s; im Bosskampf kein `revive`-Bark; ein neuer Bark ersetzt einen wartenden
+- Texte `bark.<held>.<anlass>`: je drei Zeilen, höchstens 40 Zeichen, reihum über `rotaNext`; dazu `bark.<held>.home` für das Heimatreich (`BARK_HOME`: Ruinen, Feld, Moor, Stollen) und `bark.quote` – 52 Zeilen je Sprache
+- Abweichungen vom Konzept: mitwandernder Text statt `fxText`; Heimat-Satz zusätzlich; „einmal je Reich und Barbar“ über den Meisterschafts-Merker (`realmXp`) statt eines eigenen, daher nicht in Testläufen
+- Chronik-Eintrag 0.9.3, README-Versionsverlauf in beiden Teilen
+
+**Neu (Paket c, v0.9.2)**
+- Neunter Reiter „SAGEN“ im Buch der Gefallenen (`STATS_TABS`, `table: 'lore'`), 15 Seiten: je Reich eine, dann „Die Vier“ und „Der Abgrund“ (`lorePages()`); Blättern wie im Bestiarium
+- Freischaltung ohne neuen Speicher über `Lore` in `js/stats.js` (liest `Stats.data`): Reich ab Betreten (Ruinen immer), Gegner wie im Bestiarium, Name des Herrn ab der ersten Begegnung, seine Sage ab dem ersten Sieg, Barbar ab dem ersten Lauf, Abgrund ab dem ersten Abstieg und Kreis II, IV, VIII (`LORE_ABYSS`)
+- `drawStatsLore` in `js/render.js`: Reichsseite zweispaltig (links Sage und Herr, rechts „Seine Horde“), Barbaren im 2×2-Raster, Abgrund in vier Absätzen; Verdecktes als `???` bzw. `lore.veiled` / `lore.lordVeiled`
+- Texte: 86 Einträge je Sprache (`lore.realm.*` 13, `lore.foe.*` 52, `lore.boss.*` 13, `lore.hero.*` 4, `lore.abyss.1–4`), dazu Überschriften `lore.lord`, `lore.horde`, `lore.heroes`, `lore.abyss` und `stats.tab.lore`
+- Kanon festgelegt: roter Mond = Baals offenes Auge; unter dem Thron liegen ältere Höllen; jeder Barbar stammt aus einem gefallenen Reich (Ruinen, Feld, Moor, Stollen)
+- Abweichung vom Konzept: Die Seite „Der Abgrund“ ist immer da (15 feste Seiten) und bleibt bis zum ersten Abstieg verhüllt, statt erst dann zu erscheinen
+- Chronik-Eintrag 0.9.2, README (Versionsverlauf, Reiterliste „neun Reiter“) in beiden Teilen
+
+**Neu (Paket b, v0.9.1)**
+- Sprüche je Stufe: `lines.<reich>.ash` / `.dream`, je Reich 3, in den Ruinen 4 (80 je Sprache); `waveLines()` wählt über `runTier().look`, der Aschentraum zieht aus beiden Listen
+- `waveHint`: ab `look >= 1` (Hart, Albtraum, Abstieg ab Kreis II) keine Lernhinweise in den Ruinen, sonst nur der erste je Reich; Abschnittswellen 2 und 3 zeigen Sprüche. `hint.9` entfällt dort ebenfalls
+- `rotaNext(pool, n)` in `js/waves.js`: Zeilen reihum statt `n % length`, ohne Zufall, Startpunkt aus `Stats.data.c.runs`; gilt auch auf Normal
+- Zeile im Todesbild: `pickOverLine()` in `endRun` → `g.overLine = { key, i }`, gezeichnet in `drawGameOver` bei y 186; Vorräte `over.lines.<reich>` (2 je Reich), `over.lines.abyss` (4), `over.tips` (9), `over.tips.endless` (3); bei Aufgabe nur Tipps
+- Händler: `merchantGreets()` in `js/shop.js` mischt `shop.greet` mit `shop.greet.<reich>` (am Kreistor `.gate`) und `.ash` / `.dream` (über `lookTier().look`), Reich und Stufe doppelt gewichtet
+- Chronik-Eintrag 0.9.1 in der Gruppe „Endless Descent“, README-Versionsverlauf in beiden Teilen
+
+**Geändert (Paket a)**
+- Feinschliff an 22 Flavor-Zeilen in `js/i18n.js` (15 deutsch, 21 englisch), keine neuen Schlüssel, keine Mechanik
+- Leitwort „Hunger“ bleibt nur bei Vharog; Finsterwald, Blutgötze, Moor-Ankündigung, Rattenkönig, Friedhof und Feld bekommen eigene Bilder
+- Neue Untertitel für Schwarze Stollen, Krähenfriedhof und Höllengemäuer; neue Sprüche in Ruinen (2), Frostpass (1) und Hölle (2); Runenstein-Hinweis
+- Nur Englisch neu gefasst: je ein Spruch Wrackküste und Drachenhort, ein Kreisbanner, Untertitel und Siegzeile des Gruftkönigs, je eine Zeile im Storybild „Baals Traum“ und im Thron-Epilog
+
+**Behoben**
+- Malakar: die weißen Kugeln wurden für Grakhul mit jedem Wechsel schneller (sein Rückschlag-Bonus floss ins nächste Zuspiel ein); jetzt kommen sie bei allen Barbaren gleich schnell zurück
+
+---
+
 ## `endlos-abstieg`
 
 **Status:** gemergt am 05.12.2026 (v0.9.0)
