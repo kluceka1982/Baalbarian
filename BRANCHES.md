@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `blutadel-schwergewichte`
 
-**Status:** in Arbeit
+**Status:** gemergt am 05.12.2026 (v0.9.6)
 **Spielversion:** v0.9.6 („BLOOD NOBILITY UPDATE“, Paket 3 des Blutadel-Konzepts)
 
 **Neu – Schwergewichte (ab Hart)**
