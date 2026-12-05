@@ -14,8 +14,8 @@
    Lohn: score Punkte (× Stufe), Gold wie gold Champions (dropGold), ein Heiltrank oder heal Leben.
 
    Wann (captainDue): einmal je Reich in Abschnittswelle 3 (zur Hälfte) oder 4, in den Ruinen nur 4; nie in der Welle
-   des Schattenbarbaren (steht er im Reich noch aus, kommt der Hauptmann sicher in Abschnittswelle 3), nie bei Duell
-   oder Leibgarde. Im Endlosen Abstieg ab Kreis IV zwei je Reich (Abschnittswelle 2 und 4). Zählt nicht zum
+   des Schattenbarbaren oder des Schattentribunals (steht einer von beiden im Reich noch für Abschnittswelle 4 aus,
+   kommt der Hauptmann sicher in Abschnittswelle 3), nie bei Duell oder Leibgarde (ein Duell in Abschnittswelle 4 weicht ihm, captainLast). Im Endlosen Abstieg ab Kreis IV zwei je Reich (Abschnittswelle 2 und 4). Zählt nicht zum
    Überraschungsbudget. ?captain=1: in der ersten Welle (jede Stufe).
 
    Leibgarde (WAVE_EVENTS.warband, ab Hart): der Hauptmann kommt gleich zu Beginn; solange er lebt, heilen alle
@@ -44,17 +44,23 @@ const CAPTAIN_TIP = {
 function captainDue(n, shadow) {
   if (shadow) return false;
   const ev = waveEvent(g);
-  if (ev && (ev.captain || ev.duel)) return false;
+  if (ev && (ev.captain || ev.duel || ev.tribunal)) return false;
   if (START_CAPTAIN > 0 && n === START_WAVE) return true;
   const count = runTier().captains || 0;
   const b = biomeFor(n), done = g.captainDone[b.id] || 0;
   if (done >= count) return false;
   const k = n - realmFrom(b);   // Abschnittswelle − 1
-  // steht der Schatten im Reich noch aus, kann er Abschnittswelle 4 belegen (shadowDue)
-  const shadowOpen = shadowOn() && !g.shadowDone[b.id] && b.id !== realmOrder()[0];
+  // steht der Schatten im Reich noch aus, kann er Abschnittswelle 4 belegen (shadowDue); ebenso das Tribunal (tribunalPlan)
+  const shadowOpen = (shadowOn() && !g.shadowDone[b.id] && b.id !== realmOrder()[0]) || g.tribunalAt === realmFrom(b) + 3;
   if (count >= 2) return k === 1 || k === 3 || (k === 2 && (count - done >= 2 || shadowOpen));
   if (b.id === realmOrder()[0]) return k === 3;
   return (k === 2 && (shadowOpen || Math.random() < 0.5)) || k === 3;
+}
+
+// letzte Gelegenheit im Reich (Abschnittswelle 4), ein fester Hauptmann steht noch aus – ein Duell weicht ihm (startWave)
+function captainLast(n) {
+  const b = biomeFor(n), count = runTier().captains || 0;
+  return (g.captainDone[b.id] || 0) < count && n - realmFrom(b) >= 3;
 }
 
 // Einträge für die Warteschlange: der Hauptmann, dahinter seine Leibwache

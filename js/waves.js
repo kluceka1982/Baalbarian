@@ -77,6 +77,8 @@ function pickFrom(list) {
    champions   = alle Gegner sind Champions (Champions-Nacht), wager = Baals Wette (Omen-Wahl vor der Welle, js/incidents.js)
    captain     = ein Hauptmann mit Leibwache gleich zu Beginn, die Horde regeneriert, solange er lebt (Leibgarde, js/captains.js)
    ng          = erst ab dieser Stufe (eventAllowed in js/incidents.js; zählt nicht für die Ruhmestat Omendeuter)
+   tribunal    = Schattentribunal: reine Schattenwelle mit den drei anderen Barbaren (js/shadow.js)
+   own         = eigener Fahrplan (tribunalDue), nie aus dem Beutel gezogen
    Laufzeitlogik von Seuche, Erdbeben, Goldrausch und Wette: js/incidents.js
    Texte: event.<id>, event.<id>.sub, event.<id>.reward in js/i18n.js */
 // Zusätzliche Heilung (Anteil des Lebens) nach jeder überstandenen Ereignis-Welle, zur normalen Wellenheilung hinzu
@@ -99,6 +101,8 @@ const WAVE_EVENTS = {
   wager: { keepsRoster: true, wager: true, gold: 2, diff: (D) => ({ ...D, dmg: D.dmg * 1.25 }) },
   // seit v0.9.7 (Blutadel, docs/blutadel.md §3.2): Leibgarde, erst ab Hart
   warband: { keepsRoster: true, captain: true, count: 0.7, gold: 1.5, score: 1500, ng: 1 },
+  // seit v0.9.8 (Blutadel §3.3): Schattentribunal, ab Hart, einmal je Durchgang
+  tribunal: { tribunal: true, score: 3000, ng: 1, own: true },
 };
 const EVENT_IDS = Object.keys(WAVE_EVENTS);
 const BOUNTY = { flee: 0.95, time: 15 };   // Kopfgeld-Ziel: Fluchttempo, Sekunden bis zur Flucht durchs Portal
@@ -210,7 +214,7 @@ const THEMES = ['ordinary', 'pack', 'strays'];
 const THEME = { pack: 2.5, packCaps: 2, strays: [1, 3], jitterFrom: 3, from: 6 };
 
 function pickTheme(n, ev) {
-  if (n < THEME.from || (ev && (ev.roles || ev.duel))) return 'ordinary';
+  if (n < THEME.from || (ev && (ev.roles || ev.duel || ev.tribunal))) return 'ordinary';
   const r = Math.random();
   if (n > 20) return r < 0.35 ? 'pack' : 'ordinary';       // in der Hölle mischen sich die Reiche ohnehin
   return r < 0.6 ? 'ordinary' : r < 0.85 ? 'pack' : 'strays';
@@ -224,7 +228,7 @@ const FORMATIONS = ['trickle', 'twin', 'surge', 'flank', 'ambush'];
 const FORM = { from: 3, twinDelay: 1.6, surge: 3, surgeGap: 0.3, surgeRest: 3, ambushEvery: 4, ambushMin: 260, ambushWarn: 0.4 };
 
 function pickFormation(n, ev, ng) {
-  if (n < FORM.from || (ev && ev.duel)) return 'trickle';
+  if (n < FORM.from || (ev && (ev.duel || ev.tribunal))) return 'trickle';
   return pickWeighted(tierRow(ng).waves.formations);
 }
 
@@ -233,6 +237,8 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   const hell = n > 20;
   const src = () => (hell ? pick(pathRealms()) : biomeFor(n));
 
+  // Schattentribunal: die drei anderen Barbaren als Schatten, ohne Horde (tribunalTick in js/shadow.js lässt sie ein)
+  if (ev && ev.tribunal) return tribunalEntries(g);
   // Duell: ein einzelner, besonders zäher Champion
   if (ev && ev.duel) {
     const type = src().roster[pick(['guard', 'heavy'])];

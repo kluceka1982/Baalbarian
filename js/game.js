@@ -149,6 +149,9 @@ const g = {
   soulSwap: null,       // Baals Traum: Gegnertyp → Typ, dessen Eigenheit er trägt (js/traits.js), sonst null
   soulSeen: {},         // Baals Traum: Typen, deren fremde Seele die Rune schon gezeigt hat
   shadowDone: {},       // Baals Traum: Reiche, in denen der Schattenbarbar schon auftrat (js/shadow.js)
+  tribunalDone: false,  // Schattentribunal: in diesem Durchgang schon gekommen (js/shadow.js, im Runenstein gesichert)
+  tribunalAt: 0,        // Asche-Regel: Welle des Tribunals im laufenden Reich (0 = keine)
+  tribunal: null,       // laufendes Tribunal: { hurt, since, n } (tribunalTick)
   boltFlash: 0,         // Aufblitzen beim Blitzschlag
   pincerT: 0,           // Abklingzeit bis zum nächsten Zangenschlag
   takeToken(e) {
@@ -626,6 +629,7 @@ function clearRunWorld() {
   g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
   g.boss = null; g.stage = 'wave'; Arena.reset();
   g.captain = null; g.captainBar = null; g.captainDone = {};   // Champion-Hauptmann (js/captains.js)
+  g.tribunal = null; g.tribunalDone = false; g.tribunalAt = 0;   // Schattentribunal (js/shadow.js)
   g.bark = null;
   g.cam.x =clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
   g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null; g.ashes = []; g.boltFlash = 0;
@@ -742,7 +746,7 @@ function resetRun(tier = 0) {
   g.hintT = 8;
   g.runBosses = [];
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
-    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_CAPTAIN > 0 || START_TAINT > 0 || START_MIGHT >= 0
+    || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_CAPTAIN > 0 || START_TRIBUNAL > 0 || START_TAINT > 0 || START_MIGHT >= 0
     || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || START_ENDLESS > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   // ?endless=1 / ?circle=: nur der erste Lauf des Seitenaufrufs ist ein Abstieg – danach gilt die Wahl im Hauptmenü
   if (START_ENDLESS && !g.urlEndlessDone) { g.mode = 'endless'; g.urlEndlessDone = true; }
@@ -1017,6 +1021,8 @@ const START_ASHEN = urlInt('ashen', 0, 1, 0);
 const START_SHADOW = urlInt('shadow', 0, 1, 0);
 // ?captain=1: ein Champion-Hauptmann mit Leibwache schon in der ersten Welle (jede Stufe; js/captains.js)
 const START_CAPTAIN = urlInt('captain', 0, 1, 0);
+// ?tribunal=1: das Schattentribunal in der ersten Welle (jede Stufe; Stärke nach der Stufe, js/shadow.js)
+const START_TRIBUNAL = urlInt('tribunal', 0, 1, 0);
 // ?taint=1: in jeder gewöhnlichen Segenswahl eine verdorbene Karte (in jeder Stufe)
 const START_TAINT = urlInt('taint', 0, 1, 0);
 // ?might=120: das Blutmaß P steht fest auf diesem Wert (js/might.js), unabhängig von Segen, Waren und Leben
@@ -1057,6 +1063,7 @@ function rollDream() {
   g.soulSeen = {};
   g.shadowDone = {};
   g.captainDone = {};      // Hauptleute je Reich (js/captains.js)
+  g.tribunalDone = false; g.tribunalAt = 0;   // Schattentribunal: einmal je Durchgang (js/shadow.js)
   g.realmOrder = (START_REALMS || RUN_ORDER).slice();
   g.offer = null; g.lied = false;
   g.soulSwap = runTier().dream ? Object.assign(rollSouls(), START_SOULS || {}) : null;
@@ -1076,8 +1083,26 @@ function startWave(n, intro) {
   const W = runTier().waves;
   // letzte Gelegenheit des Schattens im Reich: ein Ereignis, das ihn ausschlösse, geht zurück in den Beutel
   if (!forced && g.event && SHADOW_NO_EVENT[g.event] && shadowLast(n)) { g.eventBag.push(g.event); g.event = null; }
-  const shadow = shadowDue(n);
-  if (!forced && g.event) {
+  // ebenso dem Hauptmann (js/captains.js): ein Duell in seiner letzten Gelegenheit geht zurück in den Beutel
+  if (!forced && g.event === 'duel' && captainLast(n)) { g.eventBag.push(g.event); g.event = null; }
+  let shadow = shadowDue(n);
+  // Traum-Regel: nach Baals Wette (erzwungener Neustart der Welle) wartet der Schatten im Höllengemäuer auf eine Welle
+  // ohne Wette, solange das Tribunal noch aussteht – dort ist es ihm sicher (tribunalDue)
+  if (forced && shadow && runTier().shadow && tribunalOn() && !g.tribunalDone && biomeFor(n).id === 'hell') shadow = false;
+  // Schattentribunal (js/shadow.js): eigene Welle ohne andere Ereignisse – Asche-Regel nach Plan, Traum-Regel statt
+  // des gewöhnlichen Schattens (belastet das Budget wie er)
+  tribunalPlan(n);
+  if (!forced && tribunalDue(n, shadow)) {
+    if (g.event) g.eventBag.push(g.event);
+    g.event = 'tribunal'; g.event2 = null;
+  }
+  const tribunal = g.event === 'tribunal';
+  if (tribunal) {
+    if (shadow) g.shadowDone[biomeFor(n).id] = true;
+    shadow = false;
+    g.tribunalDone = true;
+  }
+  if (!forced && g.event && !tribunal) {
     if (shadow && W.surprises < 2) { g.eventBag.push(g.event); g.event = null; }
     else if (!shadow && W.surprises >= 2) g.event2 = pickOmen2(n, g, g.event);
   }
@@ -1103,7 +1128,8 @@ function startWave(n, intro) {
   }
   // Champion-Hauptmann mit Leibwache bzw. Leibgarde (js/captains.js) – zählt nicht zum Überraschungsbudget
   g.captain = null;
-  captainQueue(g, n, shadow);
+  captainQueue(g, n, shadow || tribunal);
+  g.tribunal = tribunal ? { hurt: false, since: 0, n: 0 } : null;
   // Zwischenfall (js/incidents.js): nur mit freiem Budget; mit dem Schattenbarbaren gilt im Albtraum ein größeres
   const used = eventIds(g).length + (shadow ? 1 : 0);
   const inc = pickIncident(n, g, (shadow ? W.shadowSurprises || W.surprises : W.surprises) - used);
@@ -1185,6 +1211,7 @@ function waveCleared() {
   gainXp('waves', MASTERY.xp.wave);
   if (flawless) Stats.add('flawless');
   Deeds.on('waveCleared', flawless);   // vor dem Räumen von g.event
+  tribunalCleared(g);                  // Schattentribunal: Zähler, Ruhmestaten, seltene Segenswahl (js/shadow.js)
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
   healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * curseV('drought'), 16, 1.2);
@@ -1264,10 +1291,11 @@ function chooseBoon(i) {
   }
   // Kopfgeld erlegt: gleich noch eine (gewöhnliche) Segenswahl
   if (g.bonusBoon) {
-    g.boonExtra = g.bonusBoon === 'shadow' || g.bonusBoon === 'wager' ? g.bonusBoon : true;   // Untertitel der Segenswahl nennt Kopfgeld, Schatten oder Wette
+    // Untertitel der Segenswahl nennt Kopfgeld, Schatten, Wette oder Tribunal (Schattengabe: eine seltene Wahl)
+    g.boonExtra = g.bonusBoon === 'shadow' || g.bonusBoon === 'wager' || g.bonusBoon === 'tribunal' ? g.bonusBoon : true;
+    g.boonRare = g.bonusBoon === 'tribunal';
     g.bonusBoon = false;
-    g.boonRare = false;
-    g.boonChoices = Boons.roll(p, false);
+    g.boonChoices = Boons.roll(p, g.boonRare);
     g.boonSel = 0;
     setState('BOON');
     return;
@@ -1285,7 +1313,7 @@ function chooseBoon(i) {
 function startBoss() {
   const p = g.player, id = biomeFor(g.wave).id;   // der Boss des Reichs (die Boss-IDs sind die Reichs-IDs)
   g.stage = 'boss';
-  g.queue = []; g.enemies = []; g.arrows = []; g.hazards = []; g.captain = null;
+  g.queue = []; g.enemies = []; g.arrows = []; g.hazards = []; g.captain = null; g.tribunal = null;
   g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.props = []; g.timeRift = 0;
   g.diff = waveDifficulty(g.wave, runTier());
   Arena.set(BOSS.arena[0], BOSS.arena[1]);
@@ -1809,9 +1837,9 @@ function spawnNext() {
 // Gibt die Seite zurück (Schattenbarbar: undefined).
 function spawnEnemy(entry, force = 0, ambush = false) {
   const p = g.player;
-  if (entry.shadow) {          // Schattenbarbar: auf der Seite gegenüber dem Barbaren, im Bild
+  if (entry.shadow) {          // Schattenbarbar: auf der Seite gegenüber dem Barbaren, im Bild (Tribunal: fremder Barbar)
     const s = p.x < g.cam.x + VIEW_W / 2 ? 1 : -1;
-    spawnShadow(g, clamp(p.x + s * 300, g.cam.x + 60, g.cam.x + VIEW_W - 60));
+    spawnShadow(g, clamp(p.x + s * 300, g.cam.x + 60, g.cam.x + VIEW_W - 60), entry.tribunal ? tribunalOpts(entry) : {});
     return;
   }
   let side = force;
@@ -1990,7 +2018,8 @@ function updateWorld(dt) {
       updateIncidents(g, wdt);                  // Zwischenfälle, Blutaltar, Lavaflut, Erdbeben (js/incidents.js)
       warbandTick(g, wdt);                      // Leibgarde: die Horde heilt, solange ihr Hauptmann lebt (js/captains.js)
       g.spawnT -= dt;
-      if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) g.spawnT = spawnNext();
+      if (g.tribunal) tribunalTick(g, wdt);     // Schattentribunal: höchstens zwei Schatten zugleich (js/shadow.js)
+      else if (g.queue.length && g.enemies.length < g.diff.maxAlive && g.spawnT <= 0) g.spawnT = spawnNext();
       // glimmende Aschehäufchen und ein ausstehender Zwischenfall halten das Ende auf
       if (!g.queue.length && g.enemies.length === 0 && !ashPending(g) && !incidentPending(g)) waveCleared();
     }

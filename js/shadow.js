@@ -15,14 +15,24 @@
    passt die Landung ab. Nach einem vollen Treffer am Barbaren (Atempause) tritt er zurück und hebt die Klinge zum Gruß.
    Konter: ein Tritt bricht seinen Block wie bei einem Schildträger; nach seinem Angriff ist er lange offen.
    Werte: SHADOW in js/config.js · Auftritt: shadowDue in js/game.js · Zeichnung: drawShadow in js/render.js
+
+   Schattentribunal (ab v0.9.8, Blutadel §3.3; ab Hart, im Abstieg ab Kreis II): einmal je Durchgang eine reine
+   Schattenwelle mit den drei ANDEREN Barbaren (o.hero), in zufälliger Folge, höchstens zwei zugleich (tribunalTick).
+   Sie teilen sich ein Token: immer greift nur einer an, der andere hält Abstand. Asche-Regel (Hart, Asche-Kreise):
+   eigenes Ereignis in Abschnittswelle 3 oder 4 zu 30 % je Reich, sicher im Höllengemäuer, KI der Stufe (tierAI).
+   Traum-Regel (Albtraum, Traum- und Misch-Kreise): tritt zu 30 % an die Stelle des gewöhnlichen Schattens eines
+   Reichs, sicher im Höllengemäuer, Albtraum-KI. Lohn: Gold je Schatten, 3.000 Punkte, eine seltene Segenswahl.
    ========================================================= */
 
 class Shadow extends Enemy {
-  // o.realm = Reich, dessen Schildträger Leben und Schaden vorgibt; o.whirl = mit Wirbel; o.hpMul = Faktor aufs Leben
+  // o.realm = Reich, dessen Schildträger Leben und Schaden vorgibt; o.whirl = mit Wirbel; o.hpMul = Faktor aufs Leben;
+  // o.hero = Vorbild (sonst der gewählte Barbar), o.ai = Gegner-KI (sonst Albtraum), o.tribunal = Schatten des Tribunals
   constructor(x, D, o = {}) {
     super('shadow', x, D, {});
-    const S = SHADOW, hero = g.player.hero;
+    const S = SHADOW, hero = isHeroId(o.hero) ? o.hero : g.player.hero;
     this.duelist = true;
+    this.tribunal = !!o.tribunal;
+    this.ai = o.ai || aiOf(NG_MAX);
     this.hero = hero;
     this.def = HEROES[heroId(hero)];
     const ref = ENEMY_TYPES[BIOME[o.realm || biomeFor(Math.max(1, g.wave)).id].roster.guard];
@@ -255,8 +265,10 @@ class Shadow extends Enemy {
   }
 
   think(g, p, dist, dir, dt) {
-    const S = SHADOW, A = aiOf(NG_MAX);
+    const S = SHADOW, A = this.ai;
     if (p.dead) { this.vx = 0; return; }
+    // Tribunal: ein gemeinsames Token – greift ein anderer Schatten gerade an, wartet dieser
+    const mate = this.tribunal ? g.enemies.find((o) => o !== this && !o.dead && o.tribunal && (o.attack || o.whirl)) : null;
 
     // 1. ausweichen: Wirbel oder Erdspalter des Barbaren
     if ((p.whirl && dist < p.whirlRadius + 50)
@@ -287,7 +299,7 @@ class Shadow extends Enemy {
       if (r < S.block + S.roll && this.tryRoll(g, Math.random() < 0.5 ? dir : -dir)) return;
     }
     // 4. Wirbel (Höllengemäuer und Baal)
-    if (this.whirlOn && this.whirlT <= 0 && dist < S.whirlReach && p.onGround) {
+    if (!mate && this.whirlOn && this.whirlT <= 0 && dist < S.whirlReach && p.onGround) {
       this.startAttack(g, 'whirl');
       return;
     }
@@ -312,8 +324,10 @@ class Shadow extends Enemy {
     }
 
     // Abstand: zwischen zwei Angriffen knapp außer Reichweite, sonst heran – in eine Lücke schneller
-    const ready = this.cooldown <= 0 || quick;
-    const want = ready ? reach - 10 : reach + S.space;
+    const ready = !mate && (this.cooldown <= 0 || quick);
+    // der wartende Schatten steht nicht im Rücken des angreifenden (gleiche Seite, zu dicht): weiter zurück
+    const crowd = mate && (mate.x >= p.x) === (this.x >= p.x) && Math.abs(mate.x - this.x) < 50 ? 60 : 0;
+    const want = ready ? reach - 10 : reach + S.space + crowd;
     if (dist > want + 8) this.vx = dir * this.pace * (quick ? S.dash : 1);
     else if (!ready && dist < want - 30) this.vx = -dir * this.pace * 0.6;
     else this.vx = 0;
@@ -463,7 +477,8 @@ function shadowLast(n) {
 function spawnShadow(g, x, o = {}) {
   const p = g.player;
   x = clamp(x, Arena.l + 40, Arena.r - 40);
-  const e = new Shadow(x, g.diff, { realm: o.realm, hpMul: o.hpMul, whirl: o.whirl || biomeFor(Math.max(1, g.wave)).id === 'hell' });
+  const e = new Shadow(x, g.diff, { realm: o.realm, hpMul: o.hpMul, hero: o.hero, ai: o.ai, tribunal: o.tribunal,
+    whirl: o.whirl || biomeFor(Math.max(1, g.wave)).id === 'hell' });
   e.facing = p.x >= x ? 1 : -1;
   g.enemies.push(e);
   g.portals.push({ x, t: 0, dur: SHADOW.rise + 0.4, h: e.h, dark: true });
@@ -472,7 +487,8 @@ function spawnShadow(g, x, o = {}) {
     angle: -Math.PI / 2, spread: 2.5, speed: [10, 70], life: [0.6, 1.2], grav: -40, ground: false,
   });
   const tx = clamp(x, g.cam.x + 160, g.cam.x + VIEW_W - 160);
-  fxText(g, tx, GROUND_Y - e.h - 60, tr('fx.shadow'), '#ff5a5a', 22, 2.2);
+  // Tribunal: mit dem Namen des fremden Barbaren
+  fxText(g, tx, GROUND_Y - e.h - 60, e.tribunal ? tr('fx.shadowOf', { name: tr('hero.' + e.hero + '.name') }) : tr('fx.shadow'), '#ff5a5a', 22, 2.2);
   addShake(g, 5);
   Sfx.shadow();
   return e;
@@ -481,10 +497,74 @@ function spawnShadow(g, x, o = {}) {
 // Schatten fällt: Gold wie ein Champion (dropGold), in einer Welle eine zusätzliche Segenswahl
 function shadowSlain(g, e) {
   Stats.add('shadows');
-  Deeds.on('shadow', e);   // Ruhmestat „Unberührt vom Schatten“ (e.deedHit: hat er dich getroffen?)
+  if (!e.tribunal) Deeds.on('shadow', e);   // Ruhmestat „Unberührt vom Schatten“ (e.deedHit) – nur der eigene Schatten
   addShake(g, 10);
   fxText(g, e.x, e.y - e.h - 64, tr('fx.shadowFalls'), '#ff8a8a', 20, 1.8);
   fxBurst(g, e.x, e.y - e.h / 2, { n: 40, jx: e.w / 2, jy: e.h / 2, colors: ['#0a0408', '#1a0a12', '#5a0a1a', '#ff3a3a'], angle: -Math.PI / 2, spread: 2.2, speed: [30, 160], life: [0.6, 1.4], size: [1.5, 3.5], grav: -80, drag: 1.2, ground: false });
   Sfx.shadowFall();
-  if (g.stage === 'wave') g.bonusBoon = 'shadow';
+  if (g.stage === 'wave' && !e.tribunal) g.bonusBoon = 'shadow';   // Tribunal: eine seltene Wahl am Ende (tribunalCleared)
+}
+
+/* ---------- Schattentribunal ---------- */
+const tribunalOn = () => !!runTier().tribunal || START_TRIBUNAL > 0;
+// Index in SHADOW.tribunal*: 0 = Asche-Regel (Hart), 1 = Traum-Regel (Albtraum, Traum- und Misch-Kreise)
+const tribunalRule = () => (runTier().shadow ? 1 : 0);
+
+// Asche-Regel: zu Beginn eines Reichs festlegen, ob (und in welcher Abschnittswelle) das Tribunal hier kommt
+function tribunalPlan(n) {
+  const b = biomeFor(n);
+  if (n !== realmFrom(b)) return;
+  g.tribunalAt = 0;
+  if (!tribunalOn() || runTier().shadow || g.tribunalDone || b.id === realmOrder()[0]) return;
+  if (b.id === 'hell' || Math.random() < 0.3) g.tribunalAt = n + (Math.random() < 0.5 ? 2 : 3);
+}
+
+// Kommt in Welle n das Tribunal? shadow = der gewöhnliche Schatten wäre jetzt dran (shadowDue)
+function tribunalDue(n, shadow) {
+  if (START_TRIBUNAL > 0 && n === START_WAVE && !g.tribunalDone) return true;
+  if (!tribunalOn() || g.tribunalDone) return false;
+  const b = biomeFor(n);
+  if (b.id === realmOrder()[0]) return false;
+  if (runTier().shadow) return shadow && (b.id === 'hell' || Math.random() < 0.3);
+  return n === g.tribunalAt;
+}
+
+// Warteschlange: die drei anderen Barbaren in zufälliger Folge
+function tribunalEntries(g) {
+  const list = HERO_IDS.filter((h) => h !== heroId(g.player.hero));
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = (Math.random() * (i + 1)) | 0;
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list.map((hero) => ({ type: 'shadow', shadow: true, tribunal: true, hero }));
+}
+
+// statt spawnNext (js/game.js): höchstens zwei zugleich; der nächste kommt, wenn der stehende angeschlagen ist
+// (tribunalJoin) oder nach tribunalJoinT s, steht keiner mehr, nach tribunalGap s
+function tribunalTick(g, dt) {
+  const T = g.tribunal, S = SHADOW, r = tribunalRule();
+  T.since += dt;
+  if (!g.queue.length) return;
+  const alive = g.enemies.filter((e) => !e.dead && e.tribunal);
+  if (alive.length >= 2) return;
+  const go = alive.length
+    ? alive[0].state !== 'spawn' && (alive[0].hp / alive[0].maxHp <= S.tribunalJoin[r] || T.since >= S.tribunalJoinT[r])
+    : T.since >= S.tribunalGap || !T.n;
+  if (!go) return;
+  T.since = 0; T.n = (T.n || 0) + 1;
+  spawnEnemy(g.queue.shift());
+}
+
+// Spawn-Optionen eines Tribunal-Schattens (spawnEnemy in js/game.js)
+const tribunalOpts = (entry) => ({ hero: entry.hero, tribunal: true, hpMul: SHADOW.tribunalHp[tribunalRule()],
+  ai: tribunalRule() ? aiOf(NG_MAX) : tierAI() });
+
+// überstanden (waveCleared, vor dem Räumen von g.event): Zähler, Ruhmestaten, seltene Segenswahl
+function tribunalCleared(g) {
+  if (!g.tribunal) return;
+  Stats.heroAdd('tribunals');
+  Stats.add('tribunals');
+  Deeds.on('tribunal', { untouched: !g.tribunal.hurt });
+  g.bonusBoon = 'tribunal';
+  g.tribunal = null;
 }
