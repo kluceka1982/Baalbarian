@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `blutadel-siegel`
 
-**Status:** in Arbeit
+**Status:** gemergt am 06.12.2026 (v0.9.12)
 **Spielversion:** v0.9.12 („BLOOD NOBILITY UPDATE“, Paket 8 des Blutadel-Konzepts)
 
 **Neu – Siegesmal: Siegel je Stufe am Barbaren**
