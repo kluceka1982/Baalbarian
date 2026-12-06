@@ -24,7 +24,8 @@
      je Bosskampf: boss = { id, startHp, hurt, skulls, grabbed, poisoned, frozen, risen, burst, stalls, decoy, sword, swordHurt, snap }
      je Welle: ash (ein Aschegänger stieg auf)
 
-   Speicher: baalbarian.deeds = { v: 1, done: { id: isoDatum }, retro: [ids], title: id | null, deep: tiefster Kreis }
+   Speicher: baalbarian.deeds = { v: 2, done: { id: isoDatum }, retro: [ids], title: id | null, deep: tiefster Kreis,
+     gold: Blutgold mit der alten Schwelle freigeschaltet (Speicherstände v: 1 mit mindestens DEED_GOLD_OLD Taten) }
    Zeichnen: drawDeeds und die Plakette im HUD in js/render.js. Texte: deeds.*, deed.* in js/i18n.js.
    ========================================================= */
 
@@ -35,7 +36,8 @@ const deedCats = () => DEED_CATS.filter((id) => id !== 'abyss' || Stats.data.bes
 const deedShown = (d) => d.cat !== 'abyss' || Stats.data.best.endlessWave > 0;
 const DEED_RANKS = ['bronze', 'silver', 'gold'];
 const DEED_POP_DUR = 3.5;      // so lange steht die Plakette im Kampf (s)
-const DEED_GOLD_PAL = 35;      // so viele Taten schalten die Palette Blutgold frei (die Hälfte)
+const DEED_GOLD_PAL = 46;      // so viele Taten schalten die Palette Blutgold frei (die Hälfte, abgerundet)
+const DEED_GOLD_OLD = 35;      // Schwelle bis v0.9.12: wer sie mit einem älteren Speicherstand (v: 1) erreicht hat, behält Blutgold (data.gold)
 
 // höchster Meistergrad aller Barbaren (gespeicherte EP, nie der Testgrad ?mastery=…)
 const deedTopRank = () => Math.max(...HERO_IDS.map((h) => Mastery.rankOf(Mastery.xp(h))));
@@ -186,7 +188,7 @@ const DEED_GOALS = { skulls: 10, walls: 3, stalls: 3, swift: 60, perfect: 5, qua
 
 const Deeds = (() => {
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const blank = () => ({ v: 1, done: {}, retro: [], title: null, deep: 0 });
+  const blank = () => ({ v: 2, done: {}, retro: [], title: null, deep: 0, gold: false });
   const circleOk = (v) => (Number.isFinite(v) && v >= 1 ? Math.min(999, Math.floor(v)) : 0);
 
   // gespeicherten Stand bereinigen: unbekannte Taten und kaputte Daten fallen weg
@@ -199,11 +201,14 @@ const Deeds = (() => {
     if (Array.isArray(s.retro)) out.retro = [...new Set(s.retro.filter((id) => own(out.done, id)))];
     if (typeof s.title === 'string' && own(out.done, s.title) && DEED[s.title].title) out.title = s.title;
     out.deep = circleOk(s.deep);
+    // bereits freigeschaltete Palette bleibt: Stände vor v: 2 galten mit DEED_GOLD_OLD Taten als Blutgold
+    out.gold = s.gold === true || (!(s.v >= 2) && Object.keys(out.done).length >= DEED_GOLD_OLD);
     return out;
   }
 
   const stored = Store.get(DEEDS_KEY, null);
   let data = clean(stored) || blank();
+  if (stored && !(stored.v >= 2)) Store.set(DEEDS_KEY, data);   // alten Stand gleich mit dem Blutgold-Vermerk sichern
   let first = !stored;          // erster Start mit Ruhmestaten: Altstand nachträglich prüfen (Deeds.init)
   let note = 0;                 // so viele wurden nachträglich errungen (einmaliger Hinweis im Hauptmenü)
   let cause = null;             // laufende Explosion für die Todesursache (Feuertod, eigenes Pulverfass)
@@ -213,6 +218,7 @@ const Deeds = (() => {
   const live = () => typeof g !== 'undefined' && !g.practice && !!g.deedRun;
   const has = (id) => own(data.done, id);
   const count = () => Object.keys(data.done).length;
+  const goldOpen = () => data.gold || count() >= DEED_GOLD_PAL;
   // Kopfzeile der Taten: die verhüllte Gruppe „Der Abgrund“ zählt erst mit, wenn sie sichtbar ist
   const countRank = (r) => DEEDS.filter((d) => d.rank === r && has(d.id) && deedShown(d)).length;
   const totalRank = (r) => DEEDS.filter((d) => d.rank === r && deedShown(d)).length;
@@ -547,13 +553,14 @@ const Deeds = (() => {
     }
     if (!data.title && s.title) data.title = s.title;
     if (s.deep > data.deep) { data.deep = s.deep; changed = true; }
+    if (s.gold && !data.gold) { data.gold = true; changed = true; }
     save();
     return check(null) > 0 || changed;
   }
 
   return {
     get data() { return data; },
-    has, count, countRank, totalRank, total, shownCount, deep, unlock, check, init, progress, shown, title, setTitle,
+    has, count, goldOpen, countRank, totalRank, total, shownCount, deep, unlock, check, init, progress, shown, title, setTitle,
     runStart, runLeave, saveRun, resume, on, tick, during, reset, exportData, merge,
     isRetro: (id) => data.retro.includes(id),
     date: (id) => (has(id) ? data.done[id] : null),

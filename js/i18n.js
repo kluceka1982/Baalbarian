@@ -47,6 +47,9 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
+        ['0.9.13', 'Ruhmestaten des Blutadels', [
+          'Die Palette Blutgold verlangt jetzt 46 Ruhmestaten, die Hälfte aller 93. Wer sie schon trägt, behält sie.',
+        ]],
         ['0.9.12', 'Siegesmal', [
           'Jeder Barbar trägt auf seiner Karte drei Siegel: eines für jede Stufe, auf der er Baal gestürzt hat – Normal, Hart, Albtraum. Dazu die römische Ziffer seines tiefsten Abstiegs.',
           'Auch die Statistik und der Status zeigen die Siegel; frühere Siege werden aus der Ruhmeshalle nachgetragen.',
@@ -3408,6 +3411,9 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
+        ['0.9.13', 'Deeds of the Blood Nobility', [
+          'The Blood Gold palette now asks for 46 deeds, half of all 93. Whoever already wears it keeps it.',
+        ]],
         ['0.9.12', 'Mark of Victory', [
           'Every barbarian’s card bears three seals: one for each tier on which they felled Baal – Normal, Hard, Nightmare. Beside them, the Roman numeral of their deepest descent.',
           'The statistics and the status screen show the seals too; earlier victories are carried over from the Hall of Fame.',

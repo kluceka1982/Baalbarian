@@ -6629,7 +6629,7 @@ const Render = (() => {
       deedMedal(c, r, hx + 6, hy, false);
       hx += 16 + text(c, fmtInt(Deeds.countRank(r)) + ' / ' + fmtInt(Deeds.totalRank(r)), hx + 16, hy, { scale: 1, align: 'left', baseline: 'middle', color: DEED_COL[r] }) + 14;
     }
-    const tid = Deeds.title(), gold = Deeds.count() >= DEED_GOLD_PAL;
+    const tid = Deeds.title(), gold = Deeds.goldOpen();
     const right = [
       tid ? tr('deeds.titleNow', { name: tr('deed.title.' + tid) }) : tr('deeds.titleNone'),
       gold ? tr('deeds.goldOpen', { name: tr('palette.gold') }) : tr('deeds.goldPal', { name: tr('palette.gold'), n: fmtInt(Deeds.count()), of: fmtInt(DEED_GOLD_PAL) }),

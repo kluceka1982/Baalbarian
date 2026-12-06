@@ -151,7 +151,7 @@ const Mastery = (() => {
     return s && typeof s === 'object' ? s : {};
   }
   const paletteOpen = (hero, id) => id === 'normal' || (id === 'marked' && rank(hero) >= MASTERY.maxRank)
-    || (id === 'bone' && Deeds.has('nightmare')) || (id === 'gold' && Deeds.count() >= DEED_GOLD_PAL)
+    || (id === 'bone' && Deeds.has('nightmare')) || (id === 'gold' && Deeds.goldOpen())
     || (id === 'abyss' && Deeds.deep() >= DEPTH_REWARD.palette);   // Lohn der Tiefe: tiefster je erreichter Kreis
   let testPal = {};   // Testlauf: Wahl nur für diese Sitzung
   function palette(hero) {
