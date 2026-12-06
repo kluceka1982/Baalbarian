@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `blutadel-version`
 
-**Status:** in Arbeit
+**Status:** gemergt am 06.12.2026 (v0.9.4)
 **Spielversion:** v0.9.4 („BLOOD NOBILITY UPDATE“, alle Blutadel-Pakete zusammen)
 
 **Geändert – Blutadel als ein Versionssprung**
