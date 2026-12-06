@@ -36,8 +36,9 @@ class Shadow extends Enemy {
     this.hero = hero;
     this.def = HEROES[heroId(hero)];
     const ref = ENEMY_TYPES[BIOME[o.realm || biomeFor(Math.max(1, g.wave)).id].roster.guard];
-    this.maxHp = this.hp = Math.round(ref.hp * D.hp * S.hp * (o.hpMul || 1));
-    const base = ref.dmg * D.dmg * S.dmg;
+    // Blutmaß (js/might.js): Schatten sind Sondergegner, nur der halbe Überschuss
+    this.maxHp = this.hp = Math.round(ref.hp * D.hp * S.hp * (o.hpMul || 1) * Might.cut(D, 'hp'));
+    const base = ref.dmg * D.dmg * S.dmg * Might.cut(D, 'dmg');
     // Hieb und Tritt mit den Zeiten des Barbaren – etwas länger angekündigt, länger offen danach
     this.cfg = {};
     for (const type of ['slash', 'kick']) {

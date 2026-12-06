@@ -3,20 +3,24 @@
 /* =========================================================
    Blutmaß (Blutadel, docs/blutadel.md §5): eine unsichtbare Wertung, wie stark der Barbar ist.
    P = Segen-Stufen (seltene doppelt) + Warenstufen + (Lebensmaximum − Startwert) / hpPer.
-   P_ref = Erwartung je Stufe bzw. Kreis und Welle (Arbeitswerte, die echte Kurve kommt aus Messläufen).
+   P_ref = Erwartung je Stufe bzw. Kreis und Welle (aus dem Code geschätzt: Pflicht-Segen, seltene Segen nach den
+   Bossen, Warenkäufe aus dem Gold je Durchgang; echte Läufe aus dem Erbe justieren nur noch die Zahlen).
    Überschuss E = P − P_ref ergibt Faktoren für Wellen und Bosse (gedeckelt, nie unter 1).
-   Paket 0 misst nur: die Faktoren wirken noch nirgends. Gemessen wird bei jedem Wellen- und
-   Bossstart (g.might); mit ?dev=1 kommt jeder Messpunkt ins Protokoll (baalbarian.might, Ringpuffer),
-   das das Dev-Menü (Reiter „Blutmaß“) als JSON exportiert. ?might=N setzt P fest (Testlauf).
+   Wellen (Paket 6): startWave legt die Faktoren auf g.diff (Might.wave) – gewöhnliche Gegner und Gefahren voll,
+   Sondergegner (Champions, Schwergewichte, Hauptleute, Schatten) nur mit dem Anteil special (Might.cut).
+   Bosse folgen in Paket 7. Gemessen wird bei jedem Wellen- und Bossstart (g.might); mit ?dev=1 kommt jeder
+   Messpunkt ins Protokoll (baalbarian.might, Ringpuffer), das das Dev-Menü (Reiter „Blutmaß“) als JSON exportiert.
+   ?might=N setzt P fest (Testlauf).
    ========================================================= */
 
 const MIGHT = {
   // Blutarena: Stufe → [Start in Welle 1, + je Welle]; Normal hat keine Erwartung
-  ref: { 1: [40, 1.2], 2: [70, 1.2] },
-  // Endloser Abstieg: ab Kreis from die Albtraum-Kurve, + perCircle je weiteren Kreis (Kreis I: keine Erwartung)
-  endless: { from: 2, base: 70, perCircle: 30, perWave: 1.2 },
+  ref: { 1: [60, 2.6], 2: [130, 2.8] },
+  // Endloser Abstieg: ab Kreis from base, + perCircle je weiteren Kreis, + perWave je Welle (Kreis I: keine Erwartung)
+  endless: { from: 2, base: 60, perCircle: 70, perWave: 2.7 },
   wave: { hp: 0.012, hpMax: 1.5, dmg: 0.006, dmgMax: 1.25 },
   boss: { hp: 0.015, hpMax: 1.6 },   // Boss-Schaden wie in den Wellen
+  special: 0.5,                      // Anteil des Überschusses für Sondergegner (Champions, Schwergewichte, Hauptleute, Schatten)
   hpPer: 20,                         // so viel zusätzliches Lebensmaximum zählt einen Punkt
   rareW: 2,                          // seltene Segen zählen doppelt
   logMax: 3000,
@@ -59,6 +63,19 @@ const Might = {
       bossHp: Math.min(B.hpMax, 1 + B.hp * e),
     };
   },
+
+  // Kennwerte einer Welle mit dem Blutmaß: Leben und Schaden voll, die Faktoren bleiben für Might.cut am D
+  wave(D, m) {
+    const f = m.f;
+    return { ...D, hp: D.hp * f.hp, dmg: D.dmg * f.dmg, might: { hp: f.hp, dmg: f.dmg } };
+  },
+  // Sondergegner: nur der Anteil special des Überschusses (1 + (f − 1)·special statt f); ohne Blutmaß am D → 1
+  cut(D, key) {
+    const f = D && D.might ? D.might[key] : 1;
+    return f > 1 ? (1 + (f - 1) * MIGHT.special) / f : 1;
+  },
+  // Faktor für Sondergegner (Dev-Menü)
+  half(f) { return 1 + (f - 1) * MIGHT.special; },
 
   // vollständige Messung für den laufenden Stand
   read() {

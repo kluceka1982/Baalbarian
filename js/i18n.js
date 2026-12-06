@@ -47,6 +47,12 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
+        ['0.9.10', 'Blutmaß', [
+          'Ab Hart wachsen die Gegner mit deinem Barbaren: Wer mehr Segen, Waren und Leben trägt, als Baal erwartet, trifft auf zähere und härtere Feinde.',
+          'Champions, Schwergewichte, Hauptleute und Schatten wachsen nur halb so stark mit.',
+          'Hart und Albtraum sind härter geworden: Die Gegner haben mehr Leben und treffen fester; auf Hart greift ab Welle 11 ein Gegner mehr zugleich an.',
+          'Im Endlosen Abstieg steigt die Erwartung mit jedem Kreis.',
+        ]],
         ['0.9.9', 'Heimsuchungen', [
           'Ab Hart trägt jedes Tor eine Heimsuchung: eine Regel für alle Wellen des Reichs dahinter – Eisenhaut, Blutdurst, Aschenregen, Mondlose Nacht und acht weitere.',
           'Siegel und ein bis drei Schädel zeigen am Tor die Gefahr, davor steht die Regel. Je größer die Gefahr, desto mehr Gold und Punkte – die Wahl des Reichs wird zur Abwägung.',
@@ -1440,6 +1446,7 @@ const I18N = {
     'dev.might.none': '– (keine Erwartung)',
     'dev.might.excess': 'Überschuss E',
     'dev.might.waves': 'Wellen: Leben · Schaden',
+    'dev.might.special': 'Sondergegner: Leben · Schaden',
     'dev.might.boss': 'Bosse: Leben',
     'dev.might.log': 'Protokoll exportieren',
     'dev.might.entries': 'Einträge: {n}',
@@ -3381,6 +3388,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
+        ['0.9.10', 'Blood Measure', [
+          'From Hard on, foes grow with your barbarian: carry more boons, wares and life than Baal expects, and the enemy grows tougher and hits harder.',
+          'Champions, heavyweights, captains and shades grow only half as much.',
+          'Hard and Nightmare cut deeper: foes have more life and strike harder; on Hard, one more foe attacks at once from wave 11 on.',
+          'In the Endless Descent, Baal expects more with every circle.',
+        ]],
         ['0.9.9', 'Hauntings', [
           'From Hard on, every gate bears a haunting: one rule for all waves of the realm beyond – Ironskin, Bloodthirst, Ashfall, Moonless Night and eight more.',
           'A sigil and one to three skulls show the danger at the gate, and its rule stands before it. The greater the danger, the more gold and score – choosing a realm becomes a wager.',
@@ -4755,6 +4768,7 @@ const I18N = {
     'dev.might.none': '– (no expectation)',
     'dev.might.excess': 'Surplus E',
     'dev.might.waves': 'Waves: life · damage',
+    'dev.might.special': 'Special foes: life · damage',
     'dev.might.boss': 'Lords: life',
     'dev.might.log': 'Export log',
     'dev.might.entries': 'entries: {n}',

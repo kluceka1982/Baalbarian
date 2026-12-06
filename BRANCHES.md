@@ -4,6 +4,23 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-blutmass`
+
+**Status:** gemergt am 06.12.2026 (v0.9.10)
+**Spielversion:** v0.9.10 („BLOOD NOBILITY UPDATE“, Paket 6 des Blutadel-Konzepts)
+
+**Neu – Blutmaß wirkt, neue Grundzahlen (ab Hart, im Abstieg ab Kreis II)**
+- `js/might.js`: P_ref aus dem Code geschätzt statt der Arbeitswerte: Hart 60 + 2,6 je Welle, Albtraum 130 + 2,8, Abstieg ab Kreis II 60 + 70 je Kreis + 2,7 je Welle
+- `Might.wave` legt die Faktoren in `startWave` auf `g.diff` (Leben, Schaden, `D.might`); gewöhnliche Gegner und Gefahren voll
+- `Might.cut` / `MIGHT.special` 0,5: Champions, Schwergewichte, Hauptleute und Schatten nur mit dem halben Überschuss (`Enemy`, `Shadow`)
+- Bosse und Gefolge unberührt (`startBoss` ohne Blutmaß, Paket 7)
+- Grundzahlen §5.1: Hart 1,75 / 1,45 und `tokensLate: 11` (`waveDifficulty`), Albtraum 2,6 / 1,85; `bossHp`/`bossDmg` unverändert
+- Dev-Menü (Reiter Blutmaß): Zeile „Sondergegner“
+- §6 (Abstieg) war bis auf die Blutmaß-Kurve schon mit den Paketen 2–5 da
+- Version 0.9.10, Chronik, README beide Teile
+
+---
+
 ## `blutadel-heimsuchungen`
 
 **Status:** gemergt am 06.12.2026 (v0.9.9)

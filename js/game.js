@@ -1139,8 +1139,8 @@ function startWave(n, intro) {
   }
   const ev = waveEvent(g);
   // Heimsuchungen (js/hauntings.js) nur in den Wellen, nicht im Bosskampf
-  g.diff = hauntDiff(ev && ev.diff ? ev.diff(waveDifficulty(n, runTier())) : waveDifficulty(n, runTier()));
-  Might.measure('wave');   // Blutmaß (js/might.js): nur gemessen, wirkt noch nicht
+  // Blutmaß (js/might.js): Leben und Schaden wachsen mit der Stärke des Barbaren (Sondergegner nur zur Hälfte)
+  g.diff = Might.wave(hauntDiff(ev && ev.diff ? ev.diff(waveDifficulty(n, runTier())) : waveDifficulty(n, runTier())), Might.measure('wave'));
   // Mischung und Formation (js/waves.js): still gewürfelt, ohne Banner
   g.theme = START_THEME && n >= THEME.from && !(ev && (ev.roles || ev.duel)) ? START_THEME : pickTheme(n, ev);
   g.queue = buildWave(n, ev, runTier(), g.theme);
@@ -1360,7 +1360,7 @@ function startBoss() {
   p.aegis = boonN(p, 'aegis');                  // Blutschild (Blutsegen): auch vor dem Boss frisch
   p.secondWind = false;                         // Zweiter Atem (Bund-Segen): auch vor dem Boss
   blowWarhorn();
-  Might.measure('boss');   // Blutmaß (js/might.js): nur gemessen, wirkt noch nicht
+  Might.measure('boss');   // Blutmaß (js/might.js): am Boss nur gemessen, wirkt ab Paket 7
   g.boss = new Boss(id, g);
   Stats.bossFight(id);
   Deeds.on('bossStart', id);
