@@ -73,7 +73,9 @@ const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTim
   'endlessWave', 'endlessCircle'];   // Endloser Abstieg: tiefste (durchgehende) Welle, tiefster Kreis
 const STATS_BOSS = ['fights', 'kills', 'deaths', 'best'];
 const STATS_FOE = ['kills', 'champs', 'slew'];   // slew = hat den Barbaren getötet
-const STATS_HERO = ['runs', 'wins', 'kills', 'best', 'time', 'tribunals'];   // tribunals: Schattentribunale (seit v0.9.8)
+// tribunals: Schattentribunale (seit v0.9.8); deep: tiefster Kreis im Endlosen Abstieg (Siegesmal, seit v0.9.12).
+// Dazu je Barbar baal = [Normal, Hart, Albtraum]: Baal-Stürze je Stufe (Siegel auf der Barbarenkarte, heroSeals)
+const STATS_HERO = ['runs', 'wins', 'kills', 'best', 'time', 'tribunals', 'deep'];
 
 const Stats = (function () {
   const num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
@@ -82,10 +84,11 @@ const Stats = (function () {
   function fresh() {
     return {
       v: 1, unlocked: false, legacy: false, since: new Date().toISOString(),
+      seals: true,          // Siegel je Barbar schon aus Ruhmeshalle und Abgrund-Tafel nachgetragen (sealMigrate)
       c: zeros(STATS_COUNTERS),
       best: { ...zeros(STATS_BESTS), fastestClear: 0 },
       boss: Object.fromEntries(BOSS_IDS.map((id) => [id, zeros(STATS_BOSS)])),
-      hero: Object.fromEntries(HERO_IDS.map((id) => [id, zeros(STATS_HERO)])),
+      hero: Object.fromEntries(HERO_IDS.map((id) => [id, { ...zeros(STATS_HERO), baal: [0, 0, 0] }])),
       foe: Object.fromEntries(Object.keys(ENEMY_TYPES).map((id) => [id, zeros(STATS_FOE)])),
       biome: zeros(BIOMES.map((b) => b.id)),               // Tode je Abschnitt
       ev: zeros(Object.keys(WAVE_EVENTS)),                 // überstandene Ereignis-Wellen je Art
@@ -109,7 +112,12 @@ const Stats = (function () {
     take(out.c, s.c, STATS_COUNTERS);
     take(out.best, s.best, STATS_BESTS.concat(['fastestClear']));
     for (const id of BOSS_IDS) take(out.boss[id], s.boss && s.boss[id], STATS_BOSS);
-    for (const id of HERO_IDS) take(out.hero[id], s.hero && s.hero[id], STATS_HERO);
+    for (const id of HERO_IDS) {
+      const h = s.hero && s.hero[id];
+      take(out.hero[id], h, STATS_HERO);
+      if (h && Array.isArray(h.baal)) out.hero[id].baal = out.hero[id].baal.map((_, i) => num(h.baal[i]));
+    }
+    out.seals = s.seals === true;
     // v0.8.6: der Kriegstrommler ersetzt das Kadaverross – dessen Zähler gehen auf ihn über
     if (s.foe && typeof s.foe === 'object' && s.foe.carrion && !s.foe.wardrummer) s.foe.wardrummer = s.foe.carrion;
     for (const id of Object.keys(out.foe)) take(out.foe[id], s.foe && s.foe[id], STATS_FOE);
@@ -150,6 +158,27 @@ const Stats = (function () {
     return s;
   }
 
+  /* Siegesmal (seit v0.9.12): Siegel je Barbar und Stufe nachtragen, so gut es geht – nur erhöhen, nie senken.
+     Ruhmeshalle: clears ≥ 1 / 2 / 3 bzw. ein wahres Ende ergeben Normal / Hart / Albtraum (ein Erbe-Start zählt die
+     übersprungenen Stufen mit); Abgrund-Tafel: tiefster Kreis; ein Barbar mit Siegen, aber ohne Siegel, bekommt Normal. */
+  function sealMigrate(d) {
+    for (const e of Scores.list) {
+      const h = e.hero && d.hero[e.hero];
+      if (!h) continue;
+      const n = e.ending ? NG_MAX + 1 : Math.min(NG_MAX + 1, num(e.clears));
+      for (let i = 0; i < n; i++) h.baal[i] = Math.max(h.baal[i], 1);
+    }
+    for (const e of Scores.endless.list) {
+      const h = e.hero && d.hero[e.hero];
+      if (h) h.deep = Math.max(h.deep, num(e.circle));
+    }
+    for (const id of HERO_IDS) {
+      const h = d.hero[id];
+      if (h.wins > 0 && !h.baal.some((n) => n > 0)) h.baal[0] = 1;
+    }
+    d.seals = true;
+  }
+
   // wahres Ende schon vor der Statistik gewählt: mindestens einmal gezählt (sonst bliebe die Zeile verborgen)
   function countTrueEnd() {
     const trueEnd = Store.get('baalbarian.trueEnd', null);
@@ -159,7 +188,8 @@ const Stats = (function () {
   const stored = Store.get(STATS_KEY, null);
   let data = clean(stored);
   let dirty = false;
-  if (!data) { data = migrate(); Store.set(STATS_KEY, data); }
+  if (!data) { data = migrate(); sealMigrate(data); Store.set(STATS_KEY, data); }
+  else if (!data.seals) { sealMigrate(data); Store.set(STATS_KEY, data); }
   countTrueEnd();
 
   // Statistik leeren (Optionen → Fortschritt zurücksetzen, js/menu.js) – ohne migrate(),
@@ -218,7 +248,12 @@ const Stats = (function () {
       hi(data.boss[id], s.boss[id]);
       data.boss[id].best = best;
     }
-    for (const id of Object.keys(data.hero)) hi(data.hero[id], s.hero[id]);
+    for (const id of Object.keys(data.hero)) {
+      const baal = data.hero[id].baal.map((n, i) => Math.max(n, s.hero[id].baal[i]));
+      hi(data.hero[id], s.hero[id]);
+      data.hero[id].baal = baal;
+    }
+    sealMigrate(data);   // eingelesene Ruhmeshalle: ihre Siegel gleich mit nachtragen
     for (const id of Object.keys(data.foe)) hi(data.foe[id], s.foe[id]);
     hi(data.biome, s.biome);
     hi(data.ev, s.ev);
@@ -263,6 +298,8 @@ const Stats = (function () {
     circleReached(c) {
       if (!live()) return;
       max('endlessCircle', c);
+      const h = data.hero[heroId(g.player.hero)];
+      if (c > h.deep) { h.deep = c; touch(); }
       Deeds.check();
     },
     killed(e) {
@@ -331,6 +368,7 @@ const Stats = (function () {
       add('clears');
       heroAdd('wins');
       data.baal[clamp(g.ng, 0, 2)]++;
+      data.hero[heroId(g.player.hero)].baal[clamp(g.ng, 0, 2)]++;   // Siegel des Barbaren auf dieser Stufe
       if (g.clears === 1 && g.runTime > 0 && (!data.best.fastestClear || g.runTime < data.best.fastestClear)) data.best.fastestClear = g.runTime;
       max('clearsInRun', g.clears);
       flush();
@@ -357,6 +395,7 @@ const Stats = (function () {
       max('clearsInRun', g.clears);
       const h = data.hero[heroId(g.player.hero)];
       h.best = Math.max(h.best, g.score);
+      if (g.mode === 'endless') h.deep = Math.max(h.deep, g.circle);   // Siegesmal: tiefster Kreis des Barbaren
       data.unlocked = true;
       touch(); flush();
       Deeds.check();

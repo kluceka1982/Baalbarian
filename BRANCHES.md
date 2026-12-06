@@ -4,6 +4,20 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-siegel`
+
+**Status:** in Arbeit
+**Spielversion:** v0.9.12 („BLOOD NOBILITY UPDATE“, Paket 8 des Blutadel-Konzepts)
+
+**Neu – Siegesmal: Siegel je Stufe am Barbaren**
+- `js/stats.js`: je Barbar `baal` [3] und `deep` (in `STATS_HERO`); gezählt in `cleared()`, `circleReached()` und `runEnded()`; `merge` nimmt beide mit
+- Migration `sealMigrate` (Flag `seals`): Ruhmeshalle (`clears`, `ending`), Abgrund-Tafel (`circle`), Siege ohne Siegel → Normal; auch nach einem Import
+- `js/render.js`: `drawSeal` / `drawHeroSeals` (Stufenfarben, „?“-Umriss bis `best.ng`, römische Ziffer für `deep`) auf der Barbarenkarte, im Statistik-Reiter Barbaren und in der Grad-Zeile des Status; `selectMasteryLine` nennt „Baal gestürzt: …“ (`select.seals`)
+- Ruhmestaten `threeSeals` (Gold, Beiname, Symbol `dSeals`) und `nightmareBond` (Gold, veil 2) – jetzt 93 Taten (Gold-Palette bleibt bei 35, Anpassung in Paket 9)
+- Version 0.9.12, Chronik, README beide Teile
+
+---
+
 ## `blutadel-bosse`
 
 **Status:** gemergt am 06.12.2026 (v0.9.11)
