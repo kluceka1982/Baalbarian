@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.11**
+Aktuelle Version: **v0.9.12**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -736,6 +736,14 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.9.12 – Blood Nobility Update: Siegesmal
+
+Paket 8 des Blutadel-Konzepts: Siegel je Stufe am Barbaren.
+- **Daten:** je Barbar `baal = [Normal, Hart, Albtraum]` (Baal-Stürze je Stufe, gezählt in `Stats.cleared`) und `deep` (tiefster Abstiegs-Kreis, beim Kreiswechsel und am Laufende) im Buch der Gefallenen; Export und Import nehmen beide mit.
+- **Rückwirkend** (einmalig, `sealMigrate`): Einträge der Ruhmeshalle mit Barbar ergeben aus `clears` ≥ 1 / 2 / 3 (bzw. einem wahren Ende) die Siegel Normal / Hart / Albtraum – ein Erbe-Start zählt die übersprungenen Stufen mit; die Abgrund-Tafel ergibt den tiefsten Kreis; ein Barbar mit Siegen, aber ohne Siegel, bekommt das Normal-Siegel. Ein Import trägt seine Siegel genauso nach.
+- **Anzeige:** drei kleine Siegel in Stufenfarbe (Gold, Aschstahl, Blutrot) auf der Barbarenkarte unter der Tastenkappe, darunter die römische Ziffer des tiefsten Kreises; Hart- und Albtraum-Siegel bleiben ein Umriss mit „?“, bis die Stufe erreicht ist. Die Zeile unter den Karten nennt „Baal gestürzt: Normal · Hart“. Dazu hinter dem Namen im Statistik-Reiter Barbaren und hinter dem Grad im Status (Reiter Meisterschaft).
+- **Ruhmestaten** (Barbaren & Meisterschaft): *Drei Siegel* (Gold, Beiname „Dreifach gesiegelt“: ein Barbar trägt alle drei Siegel), *Bund der Albträume* (Gold, ab Albtraum sichtbar: alle vier Barbaren tragen das Albtraum-Siegel). Beide fallen nach der Migration auch rückwirkend. Jetzt 93 Taten.
 
 ### v0.9.11 – Blood Nobility Update: Zähere Herren
 
@@ -1530,7 +1538,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.11**
+Current version: **v0.9.12**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2260,6 +2268,14 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.12 – Blood Nobility Update: Mark of Victory
+
+Package 8 of the Blood Nobility concept: seals per tier on the barbarian.
+- **Data:** per barbarian `baal = [Normal, Hard, Nightmare]` (Baal felled per tier, counted in `Stats.cleared`) and `deep` (deepest Descent circle, on each new circle and at run end) in the Book of the Fallen; export and import carry both.
+- **Retroactive** (once, `sealMigrate`): Hall of Fame entries with a barbarian turn `clears` ≥ 1 / 2 / 3 (or a true ending) into the Normal / Hard / Nightmare seals – a legacy start counts the skipped tiers; the Abyss board yields the deepest circle; a barbarian with wins but no seal gets the Normal seal. An import fills in its seals the same way.
+- **Display:** three small seals in tier colours (gold, ash steel, blood red) on the barbarian card below the key cap, the Roman numeral of the deepest circle beneath; the Hard and Nightmare seals stay an outline with “?” until the tier is reached. The line below the cards reads “Baal felled: Normal · Hard”. They also follow the name in the Barbarians tab of the statistics and the rank in the status screen (Mastery tab).
+- **Deeds** (Barbarians & Mastery): *Three Seals* (gold, title “Thrice-Sealed”: one barbarian bears all three seals), *Bond of Nightmares* (gold, revealed from Nightmare: all four barbarians bear the Nightmare seal). Both can also fall retroactively after the migration. Now 93 deeds.
 
 #### v0.9.11 – Blood Nobility Update: Tougher Lords
 

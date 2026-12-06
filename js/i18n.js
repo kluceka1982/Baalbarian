@@ -47,6 +47,11 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
+        ['0.9.12', 'Siegesmal', [
+          'Jeder Barbar trägt auf seiner Karte drei Siegel: eines für jede Stufe, auf der er Baal gestürzt hat – Normal, Hart, Albtraum. Dazu die römische Ziffer seines tiefsten Abstiegs.',
+          'Auch die Statistik und der Status zeigen die Siegel; frühere Siege werden aus der Ruhmeshalle nachgetragen.',
+          'Zwei neue Ruhmestaten: Drei Siegel, Bund der Albträume.',
+        ]],
         ['0.9.11', 'Zähere Herren', [
           'Ab Hart schließt sich vor einem Herrn nur ein Teil deiner Wunden: auf Hart 60 %, im Albtraum 40 % des fehlenden Lebens, im Abstieg ab dem vierten Kreis 30 %. Das Banner nennt die Regel.',
           'Die Herren wachsen mit deinem Barbaren: Wer stärker ist, als Baal erwartet, trifft auf zähere und härter schlagende Herren.',
@@ -1574,6 +1579,7 @@ const I18N = {
     'select.stat.speed': 'Tempo',
     'select.stat.reach': 'Reichweite',
     'select.info': 'Kampfweise',
+    'select.seals': 'Baal gestürzt: {list}',
 
     // Meisterschaft (js/mastery.js): Grad, Narben, Startvorteile, Paletten
     'mastery.rankShort': 'GRAD {n}',
@@ -2264,6 +2270,7 @@ const I18N = {
     'deed.title.abyssWalker': 'Abgrundgänger',
     'deed.title.allMirrors': 'Der Spiegelbrecher',
     'deed.title.haunted': 'Der Heimgesuchte',
+    'deed.title.threeSeals': 'Dreifach gesiegelt',
     'deed.firstBlood.name': 'Erstes Blut',
     'deed.firstBlood.desc': 'Erschlage deinen ersten Feind.',
     'deed.idol.name': 'Götzensturz',
@@ -2386,6 +2393,10 @@ const I18N = {
     'deed.halfWay.desc': 'Bringe einen Barbaren auf Grad {goal}.',
     'deed.firstMarked.name': 'Erstmals gezeichnet',
     'deed.firstMarked.desc': 'Bringe einen Barbaren auf Grad {goal} – Gezeichnet.',
+    'deed.threeSeals.name': 'Drei Siegel',
+    'deed.threeSeals.desc': 'Stürze Baal mit demselben Barbaren auf Normal, Hart und Albtraum.',
+    'deed.nightmareBond.name': 'Bund der Albträume',
+    'deed.nightmareBond.desc': 'Stürze Baal im Albtraum mit jedem der {goal} Barbaren.',
     'deed.ashDouser.name': 'Aschelöscher',
     'deed.ashDouser.desc': 'Lösche {goal} Aschehäufchen (über alle Läufe).',
     'deed.noAshen.name': 'Keine Asche steigt',
@@ -3397,6 +3408,11 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
+        ['0.9.12', 'Mark of Victory', [
+          'Every barbarian’s card bears three seals: one for each tier on which they felled Baal – Normal, Hard, Nightmare. Beside them, the Roman numeral of their deepest descent.',
+          'The statistics and the status screen show the seals too; earlier victories are carried over from the Hall of Fame.',
+          'Two new deeds: Three Seals, Bond of Nightmares.',
+        ]],
         ['0.9.11', 'Tougher Lords', [
           'From Hard on, only part of your wounds close before a lord: 60% of your missing life on Hard, 40% in Nightmare, 30% in the Descent from the fourth circle on. The banner names the rule.',
           'The lords grow with your barbarian: be stronger than Baal expects, and they grow tougher and strike harder.',
@@ -4904,6 +4920,7 @@ const I18N = {
     'select.stat.speed': 'Speed',
     'select.stat.reach': 'Reach',
     'select.info': 'Ways of war',
+    'select.seals': 'Baal felled: {list}',
     // Mastery (js/mastery.js): rank, scars, starting boons, palettes
     'mastery.rankShort': 'RANK {n}',
     'mastery.selectLine': 'Rank {n} · {have} / {need} XP  ·  next scar at rank {r}: {scar}',
@@ -5590,6 +5607,7 @@ const I18N = {
     'deed.title.abyssWalker': 'The Abyss Walker',
     'deed.title.allMirrors': 'The Mirrorbreaker',
     'deed.title.haunted': 'The Haunted',
+    'deed.title.threeSeals': 'Thrice-Sealed',
     'deed.firstBlood.name': 'First Blood',
     'deed.firstBlood.desc': 'Slay your first foe.',
     'deed.idol.name': 'Idol Breaker',
@@ -5712,6 +5730,10 @@ const I18N = {
     'deed.halfWay.desc': 'Raise a barbarian to rank {goal}.',
     'deed.firstMarked.name': 'Marked at Last',
     'deed.firstMarked.desc': 'Raise a barbarian to rank {goal} – Marked.',
+    'deed.threeSeals.name': 'Three Seals',
+    'deed.threeSeals.desc': 'Fell Baal with the same barbarian on Normal, Hard and Nightmare.',
+    'deed.nightmareBond.name': 'Bond of Nightmares',
+    'deed.nightmareBond.desc': 'Fell Baal in Nightmare with each of the {goal} barbarians.',
     'deed.ashDouser.name': 'Ash Quencher',
     'deed.ashDouser.desc': 'Douse {goal} ash heaps (across all runs).',
     'deed.noAshen.name': 'No Ash Shall Rise',

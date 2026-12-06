@@ -2,7 +2,7 @@
 
 /* =========================================================
    Ruhmestaten (Achievements, ab v0.8.14) – Konzept: docs/ruhmestaten.md
-   91 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
+   93 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
    Beinamen (Ruhmeshalle) und drei Paletten je Barbar (Knochenweiß, Blutgold, Abgrund; js/mastery.js).
    Die Gruppe „Der Abgrund“ (Endloser Abstieg, ab v0.9.0) bleibt verhüllt, bis der erste Abstieg geendet hat
    (deedCats). Im Abstieg zählen die Zähler-Taten mit, die an einen Durchgang der Blutarena gebundenen
@@ -125,6 +125,9 @@ const DEEDS = [
   { id: 'impaler', cat: 'heroes', rank: 'silver', icon: 'claw', val: (S) => S.c.impales, goal: 50, watch: 'impales' },
   { id: 'halfWay', cat: 'heroes', rank: 'silver', icon: 'warpaint', val: deedTopRank, goal: 50, fmt: 'rank' },
   { id: 'firstMarked', cat: 'heroes', rank: 'gold', icon: 'dMark', val: deedTopRank, goal: MASTERY.maxRank, fmt: 'rank' },
+  // Blutadel (v0.9.12): Siegesmal – Baal-Stürze je Barbar und Stufe (Stats.data.hero[h].baal)
+  { id: 'threeSeals', cat: 'heroes', rank: 'gold', icon: 'dSeals', val: (S) => Math.max(...HERO_IDS.map((h) => S.hero[h].baal.filter((n) => n > 0).length)), goal: NG_MAX + 1, title: true },
+  { id: 'nightmareBond', cat: 'heroes', rank: 'gold', icon: 'dEye', veil: 2, val: (S) => HERO_IDS.filter((h) => S.hero[h].baal[NG_MAX] > 0).length, goal: HERO_IDS.length },
 
   // G · Asche & Traum (Hart und Albtraum)
   { id: 'ashDouser', cat: 'ash', rank: 'silver', icon: 'ashurn', veil: 1, val: (S) => S.c.ashDoused, goal: 100, watch: 'ashDoused' },

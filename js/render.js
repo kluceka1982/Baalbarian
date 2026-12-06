@@ -1362,6 +1362,7 @@ const Render = (() => {
     menuStats: ['.kkkkkkkkkkk..', 'kbbbbbbbbbbbk.', 'knbbbbbbbbbbek', 'knbbbeeeebbbek', 'knbbeeeeeebbek', 'knbbekkekkbbek', 'knbbeeeeeebbek', 'knbbbeeekebbek', 'knbbbbeeebbbek', 'knbbbekekebbek', 'knbbbbbbbbbbek', 'knbbbbbbbbbbek', 'knnnnnnnnnneek', '.kkkkkkkkkkkk.'],
     menuOptions: ['......kkk......', '..kk.ksssk.kk..', '.ksskkssskkSSk.', '.ksssssssssSSk.', '..ksssssssSSk..', '.kkssssssSSSkk.', 'ksssss...SSSSSk', 'ksssss...SSSSSk', 'ksssss...SSSSSk', '.kksssSSSSSSkk.', '..kssSSSSSSSk..', '.kssSSSSSSSSSk.', '.ksskkSSSkkSSk.', '..kk.kSSSk.kk..', '......kkk......'],
     // Ruhmestaten (js/deeds.js)
+    dSeals: ['.k...k...k.', 'kyk.ksk.krk', 'kYk.kSk.kRk', 'kyk.ksk.krk', '.k...k...k.', '.y...s...r.', 'y.y.s.s.r.r'],   // Drei Siegel: Normal, Hart, Albtraum
     dBreak: ['...kkk...', '...kyk..r', '...kyk.r.', '...kyrr..', '..rryk...', '.r.kyk...', 'r..kkk...', '...kyk...', '...kkk...'],   // Unterbrecher: das „!“ gebrochen
     dCaptain: ['y..y.y..y', 'yy.yyy.yy', 'yyyyyyyyy', '.kkkkkkk.', 'ksssssssk', 'kskkskksk', 'ksssssssk', '.kssksk..', '..kkkk...'],   // Hauptmannsjäger: Helm mit Krone
     dBanner: ['k........', 'krrrrrr..', 'krRrrRrr.', 'krrRRrr..', 'krRrrRrr.', 'krrrrrr..', 'k........', 'k........', 'k........'],   // Ohne Leibwache: Kriegsbanner
@@ -5118,7 +5119,9 @@ const Render = (() => {
       if (!on) col = e.sub === 'perk' ? '#ffd9a0' : '#ffd34a';
     }
     text(c, name, lx + 44, y, { scale: 2, align: 'left', baseline: 'middle', color: col });
-    if (lx + 44 + measure(c, name, 2) + 16 + measure(c, right, 1) <= rx) text(c, right, rx, y, { scale: 1, align: 'right', baseline: 'middle', color: rcol });
+    // Grad-Zeile: dahinter das Siegesmal des Barbaren
+    const sw = e.sub === 'rank' ? drawHeroSeals(c, h, lx + 44 + measure(c, name, 2) + 12, y - SEAL / 2) + 12 : 0;
+    if (lx + 44 + measure(c, name, 2) + sw + 16 + measure(c, right, 1) <= rx) text(c, right, rx, y, { scale: 1, align: 'right', baseline: 'middle', color: rcol });
   }
   // Beschreibung der Auswahl im Reiter Meisterschaft (wie drawStatusBoon)
   function drawStatusMx(c, p, e, lx, dyy, lw) {
@@ -5508,6 +5511,7 @@ const Render = (() => {
       Hits.add('hero', i, x, y0 - 8, cw, ch + 8);
       drawKey(c, String(i + 1), x + 18, y + 30);
       drawSelectMastery(c, id, sel, x, y, cw, t);
+      drawHeroSeals(c, id, x + 10, y + 46, { below: true });   // Siegesmal unter der Tastenkappe
 
       // Porträt mit Bodenschatten
       // festes Raster (Versatz zu y): Porträt-Fuß 204, Name 238, Beiname 256, Trennlinie 264, Waffe darunter
@@ -5585,12 +5589,42 @@ const Render = (() => {
       Hits.add('palette', k, px - 2, py - 2, sw + 4, sw + 4);
     });
   }
-  // Zeile unter den Karten: Grad, EP und die nächste Narbe des gewählten Barbaren (bzw. Gezeichnet und Ruhmessterne)
+  // Zeile unter den Karten: Grad, EP und die nächste Narbe des gewählten Barbaren (bzw. Gezeichnet und Ruhmessterne),
+  // dahinter die Stufen, auf denen er Baal gestürzt hat (Siegesmal)
   function selectMasteryLine(id) {
     const pr = Mastery.progress(id), xp = { have: fmtInt(Math.floor(pr.have)), need: fmtInt(pr.need) };
-    if (pr.star) return tr('mastery.selectMarked', { stars: fmtInt(pr.stars), ...xp, pal: tr('palette.' + Mastery.palette(id)) });
+    const won = Stats.data.hero[heroId(id)].baal.map((n, i) => (n > 0 ? tr('diff.' + i) : null)).filter(Boolean);
+    const seals = won.length ? '   ·   ' + tr('select.seals', { list: won.join(' · ') }) : '';
+    if (pr.star) return tr('mastery.selectMarked', { stars: fmtInt(pr.stars), ...xp, pal: tr('palette.' + Mastery.palette(id)) }) + seals;
     const nx = Mastery.next(id, pr.rank, 1)[0];
-    return tr('mastery.selectLine', { n: fmtInt(pr.rank), ...xp, r: fmtInt(nx.rank), scar: scarName(id, nx) });
+    return tr('mastery.selectLine', { n: fmtInt(pr.rank), ...xp, r: fmtInt(nx.rank), scar: scarName(id, nx) }) + seals;
+  }
+
+  /* Siegesmal (Blutadel): drei Siegel je Barbar – Baal auf Normal, Hart, Albtraum gestürzt (Stats.data.hero[h].baal).
+     Gefüllt in Stufenfarbe, sonst leer; Hart und Albtraum bleiben ein Umriss mit „?“, bis die Stufe erreicht ist
+     (Stats.data.best.ng). Dahinter die römische Ziffer des tiefsten Abstiegs-Kreises (deep). Rückgabe: Breite. */
+  const SEAL_COL = [['#c8902a', '#ffd870'], ['#8090a8', '#dce4f0'], ['#a01830', '#ff7a90']];
+  const SEAL = 10, SEAL_GAP = 3;
+  function drawSeal(c, x, y, i, state) {
+    const col = state === 'veiled' ? ['#4a4050', '#4a4050'] : SEAL_COL[i];
+    fill(c, x + 2, y, 6, 10, INK); fill(c, x, y + 2, 10, 6, INK); fill(c, x + 1, y + 1, 8, 8, INK);
+    fill(c, x + 2, y + 1, 6, 8, col[0]); fill(c, x + 1, y + 2, 8, 6, col[0]);
+    if (state === 'won') { fill(c, x + 3, y + 3, 4, 4, col[1]); fill(c, x + 4, y + 4, 2, 2, col[0]); return; }
+    fill(c, x + 3, y + 2, 4, 6, '#2a2030'); fill(c, x + 2, y + 3, 6, 4, '#2a2030');
+    if (state === 'veiled') { fill(c, x + 4, y + 3, 2, 1, '#8a7f90'); fill(c, x + 5, y + 4, 1, 1, '#8a7f90'); fill(c, x + 4, y + 5, 1, 1, '#8a7f90'); fill(c, x + 4, y + 7, 1, 1, '#8a7f90'); }
+  }
+  function drawHeroSeals(c, id, x, y, o = {}) {
+    const h = Stats.data.hero[heroId(id)], reach = Stats.data.best.ng;
+    for (let i = 0; i <= NG_MAX; i++) {
+      drawSeal(c, x + i * (SEAL + SEAL_GAP), y, i, h.baal[i] > 0 ? 'won' : i > reach ? 'veiled' : 'open');
+    }
+    let w = (NG_MAX + 1) * (SEAL + SEAL_GAP) - SEAL_GAP;
+    if (h.deep > 0) {
+      const rn = roman(h.deep);
+      if (o.below) text(c, rn, x, y + SEAL + 10, { scale: 1, align: 'left', baseline: 'middle', color: '#b88aff' });
+      else { text(c, rn, x + w + 6, y + SEAL / 2, { scale: 1, align: 'left', baseline: 'middle', color: '#b88aff' }); w += 6 + measure(c, rn, 1); }
+    }
+    return w;
   }
 
   /* ---------------- Kampfweise: Infobildschirm zum Barbaren (aus der Barbarenwahl, Taste I / Y) ----------------
@@ -6990,6 +7024,7 @@ const Render = (() => {
       if (i % 2 === 0) fill(c, lx, y - rh / 2 + 4, lw, rh - 8, '#1e1628');
       icon(c, HEROES[id].icon, lx + 28, y, 3);
       text(c, tr(hk + '.name'), lx + 60, y - 8, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd9a0' });
+      drawHeroSeals(c, id, lx + 60 + measure(c, tr(hk + '.name'), 2) + 10, y - 13);   // Siegesmal hinter dem Namen
       text(c, tr(hk + '.epithet'), lx + 60, y + 12, { scale: 1, align: 'left', baseline: 'middle', color: '#c8a070' });
       const fav = statsTop(S.heroRealm[id]);
       if (fav) {
