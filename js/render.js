@@ -5723,6 +5723,10 @@ const Render = (() => {
      Rechts die fünf Paletten als große Plätze – errungene mit Vorschau, Name und Herkunft, gesperrte nur „???“
      (keine Farbe, kein Name, keine Bedingung) – und darunter das Raster der errungenen Beinamen. */
   const palSheet = (pid) => (pid === 'normal' ? 'normal' : pid);
+  // sichtbarer Umriss der Idle-Bilder ab Fußpunkt (links, rechts, oben) – per file:// nicht auslesbar,
+  // daher gemessen; bei neuen Sprite-Bögen nachmessen
+  const GUISE_BOX = { player: [10, 29, 48], axeman: [10, 24, 48], hexer: [10, 20, 60], clawer: [13, 32, 45] };
+  const GUISE_ART = 120;   // Höhe der Bildfläche eines Farbplatzes (Vesh'kars Stab bei doppelter Größe)
   function drawGuise(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.62)');
     const id = heroId(g.player.hero), H = HEROES[id], key = 'hero.' + id;
@@ -5774,7 +5778,7 @@ const Render = (() => {
     let y = py + 84;
     text(c, tr('guise.palettes'), rx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
     text(c, tr('guise.count', { n: fmtInt(open), m: fmtInt(PAL.length) }), rx + rw, y, { scale: 1, align: 'right', baseline: 'middle', color: '#9a8fa0' });
-    const sw = 92, sh = 104, sg = Math.floor((rw - PAL.length * sw) / (PAL.length - 1)), sy = y + 16;
+    const sw = 96, sh = GUISE_ART + 22, sg = Math.floor((rw - PAL.length * sw) / (PAL.length - 1)), sy = y + 16;
     PAL.forEach((pid, k) => {
       const sx = snap(rx + k * (sw + sg)), isOpen = Mastery.paletteOpen(id, pid), cur = v.row === 0 && v.i === k;
       if (pid === worn) outline(c, sx - 4, sy - 4, sw + 8, sh + 8, blink, 2);
@@ -5785,30 +5789,34 @@ const Render = (() => {
         const sp = Sprites.get(H.sprite, Math.floor(g.stateT * 1.6) % 2 ? 'idle1' : 'idle0', { pal: palSheet(pid) });
         if (sp) {
           c.save();
-          c.beginPath(); c.rect(sx + 2, sy + 2, sw - 4, sh - 24); c.clip();
+          // Umriss mittig in die Bildfläche, Füße auf ihren Boden; passt er doppelt nicht, einfache Größe
+          const [L, R, U] = GUISE_BOX[H.sprite] || [sp.ax, sp.cv.width - sp.ax, sp.ay];
+          const SC = (L + R) * 2 <= sw - 6 && U * 2 <= GUISE_ART ? 2 : 1;
+          const fx = sx + sw / 2 - ((R - L) / 2) * SC, fy = sy + 4 + GUISE_ART - SC;   // die Fußzeile selbst ist eine Pixelreihe hoch
+          c.beginPath(); c.rect(sx + 2, sy + 2, sw - 4, GUISE_ART + 2); c.clip();
           c.imageSmoothingEnabled = false;
-          c.drawImage(sp.cv, snap(sx + sw / 2 - 4 - sp.ax * 2), snap(sy + 76 - sp.ay * 2), sp.cv.width * 2, sp.cv.height * 2);
+          c.drawImage(sp.cv, snap(fx - sp.ax * SC), snap(fy - sp.ay * SC), sp.cv.width * SC, sp.cv.height * SC);
           c.restore();
         }
-        text(c, tr('palette.' + pid), sx + sw / 2, sy + sh - 12, { scale: 1, baseline: 'middle', color: pid === worn ? HC.gold : '#d0c0a8' });
+        text(c, tr('palette.' + pid), sx + sw / 2, sy + sh - 11, { scale: 1, baseline: 'middle', color: pid === worn ? HC.gold : '#d0c0a8' });
       } else {
-        icon(c, 'lock', sx + sw / 2, sy + 40, 2, ICON_PAL_GREY);
-        text(c, tr('guise.unknown'), sx + sw / 2, sy + sh - 12, { scale: 1, baseline: 'middle', color: '#5a5060' });
+        icon(c, 'lock', sx + sw / 2, sy + 4 + GUISE_ART / 2, 2, ICON_PAL_GREY);
+        text(c, tr('guise.unknown'), sx + sw / 2, sy + sh - 11, { scale: 1, baseline: 'middle', color: '#5a5060' });
       }
       Hits.add('guiseSlot', k, sx, sy, sw, sh, { row: 0 });
     });
     // Zeile zum Platz unter dem Zeiger: Herkunft nur bei errungenen Farben
-    y = sy + sh + 18;
+    y = sy + sh + 16;
     const line = curOpen ? tr('palette.' + curPal) + '  ·  ' + tr('guise.src.' + curPal) + (curPal === worn ? '  ·  ' + tr('guise.wornPal') : '') : tr('guise.veiled');
     text(c, line, rcx, y, { scale: 1, baseline: 'middle', color: curOpen ? '#ffcf6a' : '#8a7f90' });
 
     // Beiname: „keiner“ und alle errungenen (gilt für alle Barbaren)
-    y += 30;
+    y += 26;
     text(c, tr('guise.titles'), rx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
     text(c, tr('guise.titlesAll'), rx + rw, y, { scale: 1, align: 'right', baseline: 'middle', color: '#9a8fa0' });
     const titles = [null, ...DEEDS.filter((d) => d.title && Deeds.has(d.id)).map((d) => d.id)];
     const veiled = DEEDS.filter((d) => d.title && !Deeds.has(d.id)).length;
-    const COLS = 3, colW = Math.floor(rw / COLS), rh = 22, gy = y + 18;
+    const COLS = 3, colW = Math.floor(rw / COLS), rh = 20, gy = y + 18;
     titles.forEach((tid2, k) => {
       const col = k % COLS, row = Math.floor(k / COLS), tx = rx + col * colW, ty = gy + row * rh;
       const cur = v.row === 1 && v.i === k, on = tid2 === tid;
