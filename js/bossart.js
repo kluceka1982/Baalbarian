@@ -2313,7 +2313,7 @@ function makeBossArt(H) {
         glow(c, L().arcaneGlow, x, y, 90 * k, 90 * k, near ? 0.8 + 0.2 * Math.sin(t * Math.PI * 6) : 0.75);   // weicher Puls (3 Hz) statt Flackern
         if (Sprites.has('malakarorb', 'white')) H.drawSpriteAt(c, Sprites.get('malakarorb', near ? 'flash' : 'white', {}), x, y + 13);
         else { pixEllipse(c, x, y, 13, 13, '#3a1a7a'); pixEllipse(c, x, y, 11, 11, '#e8e0ff'); pixEllipse(c, x - 3, y - 3, 5, 5, '#ffffff'); }
-        if (s.rally > 0) {   // Ballwechsel: Spur hinter der Kugel
+        if (s.rally > 0 && s.mode !== 'hold') {   // Ballwechsel: Spur hinter der Kugel (nicht, solange Malakar sie hält)
           c.save(); c.globalCompositeOperation = 'lighter';
           for (let i = 1; i < 5; i++) box(c, snap(x - Math.sign(s.vx) * i * 12) - 3, snap(y) - 3, 6, 6, `rgba(220,200,255,${0.5 - i * 0.1})`);
           c.restore();

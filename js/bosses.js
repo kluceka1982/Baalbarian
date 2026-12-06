@@ -3760,13 +3760,16 @@ function ignarethThink(g, b, dt) {
 /* ---------------- Malakar, der Sternenfresser (Sternenturm) ----------------
    w/h = Trefferzone, hover = schwebt so hoch über dem Boden, orbY = Höhe der weißen Kugeln über dem Boden, speed = Tempo der
    ersten Kugel, speedup = schneller je Wechsel (Hieb und Rückspiel), speedMax = Grundtempo höchstens (sonst ist sie ab dem
-   vierten Wechsel kaum noch zu treffen), axeMul = so viel schneller fliegt Grakhuls Rückschlag zu Malakar (nur dieser
+   vierten Wechsel kaum noch zu treffen), hold = so lange hält er die Kugel am Stab, bevor er sie zurückspielt (s) –
+   steckt der Barbar dann noch in seinem Hieb, wartet er dessen Ende ab, höchstens holdMore s länger,
+   react = Reaktionszeit nach dem Ausholen: das Zuspiel braucht bis zum Barbaren mindestens react + sein Ausholen (s),
+   slowest = langsamer fliegt sie dabei nie (px/s), axeMul = so viel schneller fliegt Grakhuls Rückschlag zu Malakar (nur dieser
    Flug, das nächste Zuspiel kommt wieder im Grundtempo), padRef = Bezugsreichweite für das Hiebfenster,
    rallies = so oft spielt er zurück, bevor er verfehlt [Phase 1, Phase 2] (erwacht einer mehr), open = so lange ist er nach dem
    Barrierebruch verwundbar (s), breakDmg = Anteil des Lebens, den die durchbrechende Kugel kostet, keep = Wunschabstand,
    imageBack = so lange bis ein Trugbild neu entsteht (s), shuffle = [min, max] Abstand der Platztausche in Phase 2 (s),
    shuffleFade = so lange verblassen bzw. erscheinen alle drei beim Tausch (s) */
-const MALA = { w: 110, h: 250, hover: 26, orbY: 56, speed: 420, speedup: 1.12, speedMax: 760, axeMul: 1.3, padRef: 80, rallies: [2, 3], open: 4,
+const MALA = { w: 110, h: 250, hover: 26, orbY: 56, speed: 420, speedup: 1.12, speedMax: 760, hold: 0.3, holdMore: 0.6, react: 0.4, slowest: 140, axeMul: 1.3, padRef: 80, rallies: [2, 3], open: 4,
   breakDmg: 0.05, keep: 380, imageBack: 6, shuffle: [6, 8], shuffleFade: 0.45 };
 
 // drei Plätze: der echte zuerst (sein jetziger), dann zwei für die Trugbilder
@@ -3780,9 +3783,20 @@ function malakarSlots(g, b) {
 // die weiße Arkankugel werfen (zurückschlagbar) – nur der echte Malakar wirft, die Trugbilder nie
 function malakarOrb(g, b) {
   const p = g.player, dir = p.x >= b.x ? 1 : -1;
-  bossShot(g, { kind: 'arcane', arcane: true, returnable: true, x: b.x + dir * 40,
+  const s = bossShot(g, { kind: 'arcane', arcane: true, returnable: true, x: b.x + dir * 40,
     y: GROUND_Y - MALA.orbY, r: 13, vx: dir * MALA.speed, spd: MALA.speed, dmg: Math.round(16 * b.N.dmg), life: 6, rally: 0 });
+  arcaneTowardPlayer(g, s);
   Sfx.arcaneCast();
+}
+
+// Zuspiel zum Barbaren: Grundtempo s.spd, aber nie schneller, als er nach Ausholen und MALA.react noch treffen kann –
+// Grakhul holt lange aus und bekommt mehr Zeit als Rhazka; je näher er steht, desto langsamer kommt sie
+function arcaneTowardPlayer(g, s) {
+  const p = g.player, dir = p.x >= s.x ? 1 : -1, mx = p.mx || { windup: 1, reach: 0 };
+  const a = heroAttack(p.hero, 'slash');
+  const way = Math.max(0, Math.abs(p.x - s.x) - (a.reach + (mx.reach || 0)));
+  const v = Math.max(MALA.slowest, Math.min(s.spd, way / (MALA.react + a.windup * (mx.windup || 1))));
+  s.mode = 'fly'; s.vx = dir * v; s.life = 6;
 }
 
 // Warnzeichen beim Ausholen: über dem echten und über jedem Trugbild (sie täuschen den Angriff mit an)
@@ -3837,6 +3851,14 @@ function updateArcane(g, s, dt) {
   s.x += s.vx * dt;
   s.spin = (s.spin || 0) + dt * 12;
   if (s.x < Arena.l - 40 || s.x > Arena.r + 40) { s.dead = true; return; }
+  if (s.mode === 'hold') {    // Malakar hält sie am Stab, dann spielt er sie zurück
+    s.x = b.x + (p.x >= b.x ? 1 : -1) * 40;
+    if ((s.holdT -= dt) > 0 || (p.attack && s.holdT > -MALA.holdMore)) return;
+    if (b.mode !== 'fight') { shotBreak(g, s); return; }
+    arcaneTowardPlayer(g, s);
+    Sfx.rally(s.rally);
+    return;
+  }
   if (s.mode === 'back') {    // zurückgeschlagen: zu Malakar
     if (Math.abs(s.x - b.x) < 34 || (s.vx > 0 ? s.x > b.x : s.x < b.x)) malakarCatch(g, b, s);
     return;
@@ -3857,11 +3879,10 @@ function malakarCatch(g, b, s) {
   if (b.mode !== 'fight') { shotBreak(g, s); return; }
   const need = MALA.rallies[b.phase > 0 ? 1 : 0] + (b.awake ? 1 : 0);
   if (b.barrier && s.rally < need) {
-    s.mode = 'fly'; s.x = b.x + (g.player.x >= b.x ? 1 : -1) * 40;
+    // erst halten (MALA.hold, so lang wie sein Stabhieb), dann zurückspielen (updateArcane → arcaneTowardPlayer)
+    s.mode = 'hold'; s.holdT = MALA.hold; s.vx = 0; s.x = b.x + (g.player.x >= b.x ? 1 : -1) * 40;
     s.spd = arcaneSpeedUp(s);                                    // vom Grundtempo aus, ohne Grakhuls Rückschlag-Bonus
-    s.vx = (g.player.x >= b.x ? 1 : -1) * s.spd;
-    b.act = 'rally'; b.at = 0.3; b.facing = g.player.x >= b.x ? 1 : -1;
-    Sfx.rally(s.rally);
+    b.act = 'rally'; b.at = MALA.hold; b.facing = g.player.x >= b.x ? 1 : -1;
     return;
   }
   s.dead = true;
