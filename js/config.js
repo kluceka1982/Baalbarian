@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.4'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.5'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -39,6 +39,7 @@ const KEYS = {
   importScores: ['KeyI'],
   changelog: ['KeyN', 'PadView'],   // im Hauptmenü: Chronik der Versionen (V ist im Mausmodus Vollbild)
   heroInfo: ['KeyI', 'PadY'],       // in der Barbarenwahl: Kampfweise des Barbaren (Infobildschirm); I sonst nur in der Ruhmeshalle
+  heroGuise: ['KeyG', 'PadRB'],     // in der Barbarenwahl: Gestalt (Farben und Beiname)
   // lange Listen (Chronik): seitenweise blättern, an Anfang / Ende springen, Gruppe vor / zurück am Pad
   pageUp:   ['PageUp'],
   pageDown: ['PageDown'],

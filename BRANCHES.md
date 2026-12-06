@@ -4,6 +4,21 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `barbaren-gestalt`
+
+**Status:** gemergt am 06.12.2026 (v0.9.5)
+**Spielversion:** v0.9.5 („BLOOD NOBILITY UPDATE“)
+
+**Neu – Kampfweise und Gestalt aus der Barbarenwahl**
+- Jede Karte hat unten zwei gerahmte Knöpfe „Kampfweise“ / „Gestalt“ mit Tastenkappe (`drawSelectCardButtons` statt `drawSelectInfoLink`, Trefferflächen `heroInfoCard` / `heroGuiseCard`); Werte-Balken 4 Einheiten höher
+- Neuer State `GUISE` (`openGuise` / `updateGuise` in `js/game.js`, `drawGuise` in `js/render.js`): fünf Palettenplätze mit Vorschau und Herkunft, Beinamen-Raster (global, `Deeds.setTitle`), Porträt in der Farbe unter dem Zeiger
+- Spoilerfrei: gesperrte Farben nur „???“ mit Schloss und Silhouette, gesperrte Beinamen nur als Anzahl; `palette.locked*` gelöscht, `pickPalette` nur noch mit Verweigerungston
+- Barbarenwahl: Farbtupfer entfernt, ↑/↓ springt nur zwischen errungenen Farben (`nextOpenPalette`); Kampfweise-Fuß mit Link „G – Gestalt“
+- Neue feste Taste `KEYS.heroGuise` (G, RB); neue Texte `guise.*`, `select.guise`, `heroInfo.guise` (de/en)
+- README beide Teile (Version, Tastentabellen, Versionsverlauf), Chronik 0.9.5
+
+---
+
 ## `blutadel-version`
 
 **Status:** gemergt am 06.12.2026 (v0.9.4)
