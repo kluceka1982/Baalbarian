@@ -4,6 +4,19 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-taten`
+
+**Status:** in Arbeit
+**Spielversion:** v0.9.13 („BLOOD NOBILITY UPDATE“, Paket 9 des Blutadel-Konzepts)
+
+**Neu – Abschluss der Ruhmestaten**
+- `DEED_GOLD_PAL` 35 → 46 (die Hälfte von 93, abgerundet); `Deeds.goldOpen()` statt `count() >= DEED_GOLD_PAL` in `js/mastery.js` und `drawDeeds`
+- Speicher `baalbarian.deeds` jetzt `v: 2` mit `gold`: Stände `v: 1` mit mindestens 35 Taten (`DEED_GOLD_OLD`) behalten Blutgold; gleich beim Laden gesichert, `merge` übernimmt den Vermerk aus Exportdateien
+- Kopfkommentar (93 Taten) und `omenReader` waren schon nachgezogen; Retro-Vergabe der neuen Zähler-Taten läuft über `Deeds.init`
+- README beide Teile: 93 Taten (15 / 47 / 31), 15 Beinamen, Blutgold 46; Version 0.9.13, Chronik
+
+---
+
 ## `blutadel-siegel`
 
 **Status:** gemergt am 06.12.2026 (v0.9.12)

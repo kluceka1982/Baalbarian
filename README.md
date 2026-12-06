@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.12**
+Aktuelle Version: **v0.9.13**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -79,13 +79,13 @@ Narben gelten in jeder Stufe und lassen sich nicht ablegen; Gegner wachsen nicht
 
 ## Ruhmestaten
 
-88 Taten in zehn Gruppen – **Der Weg hinab**, **Kniffe der Herren**, **Kampfkunst**, **Omen & Horde**, **Gold, Händler & Askese**, **Barbaren & Meisterschaft**, **Asche & Traum**, **Zerbrochene Reiche & Arena**, **Der Abgrund** und **Geheimnisse** –, jede mit eigenem Pixel-Symbol und einem Rang: **Bronze**, **Silber** oder **Gold** (15 / 45 / 28). Der Lohn ist nur Zier – Beinamen und drei Paletten, keine Werte –, die Ruhmeshalle bleibt vergleichbar.
+93 Taten in zehn Gruppen – **Der Weg hinab**, **Kniffe der Herren**, **Kampfkunst**, **Omen & Horde**, **Gold, Händler & Askese**, **Barbaren & Meisterschaft**, **Asche & Traum**, **Zerbrochene Reiche & Arena**, **Der Abgrund** und **Geheimnisse** –, jede mit eigenem Pixel-Symbol und einem Rang: **Bronze**, **Silber** oder **Gold** (15 / 47 / 31). Der Lohn ist nur Zier – Beinamen und drei Paletten, keine Werte –, die Ruhmeshalle bleibt vergleichbar.
 
 - **Bildschirm:** Die Kachel **Ruhmestaten** im Hauptmenü öffnet sich nach dem ersten beendeten Lauf, ihre Zeile zählt die errungenen Taten („27 von 71“); aus der Pause geht es ebenfalls hinein. Reiter je Gruppe mit **←/→**, Tab, Mausrad, Klick oder LB/RB, die Liste mit **↑/↓**, Bild↑/↓ und Pos1/Ende; **Esc**, B oder Rechtsklick führen zurück. Jede Zeile zeigt Symbol, Rang, Name und Bedingung, Zähler-Taten einen Fortschrittsbalken („347 / 1.000“), errungene das Datum. Oben stehen die errungenen Taten gesamt und je Rang, der getragene Beiname und der Weg zur Palette Blutgold.
 - **Verhüllt bis zur Begegnung:** Die Kniff-Tat eines Herrn nennt Namen und Bedingung erst, wenn du ihn einmal bekämpft hast – davor steht dort ein verpixeltes Schattenbild. Taten aus Hart und Albtraum bleiben verhüllt, bis die Stufe erreicht ist. Die Gruppe **Der Abgrund** (neun Taten des [Endlosen Abstiegs](#endloser-abstieg): Kreis II, III und V erreichen, Welle 100, Baal in einem Abstieg dreimal stürzen, eine Welle mit allen zehn Flüchen, Kreis IV ohne gelösten Fluch und ohne Runenstein nach dem Tod, Kreis V ohne Baals Zehnt, alle elf mittleren Reiche in einem Abstieg) erscheint samt Reiter und Zählung erst, wenn dein erster Abstieg geendet hat. Die fünf **Geheimnisse** zeigen bis zum Erringen nur „???“ und eine dunkle Andeutung.
 - **Im Kampf:** Eine Plakette unter den Vorräten nennt die Tat in ihrer Rangfarbe – an der Stelle der Grad-Meldung und nie zugleich mit ihr –, dazu ein tiefer Gong mit Amboss-Nachhall (je Rang ein heller Schlag mehr). Der Kampf läuft weiter. Game Over und Sieg führen die neuen Taten des Laufs in einer Zeile unter der Laufstatistik auf.
-- **Beinamen:** Zwölf Taten schalten einen Beinamen frei, etwa Götzenstürzer, Gottesmörder, Zehntausendschlächter, Der Kartograf oder Abgrundgänger. **Enter** oder ein Klick auf eine errungene Tat legt ihn an, noch einmal legt ihn ab. Die Ruhmeshalle zeigt ihn klein unter dem Namen des Laufs.
-- **Paletten:** **Knochenweiß** (Sieg über Baal im Albtraum) mit bleicher Haut, Knochenrüstung und kalt glimmender Waffe, **Blutgold** (35 Taten) mit Rüstung in Blutrot und Gold. Dazu **Abgrund** (Kreis VI im Endlosen Abstieg, siehe [Lohn der Tiefe](#endloser-abstieg)). Alle stehen neben Normal und Gezeichnet in der Barbarenwahl (**↑/↓** oder Farbtupfer), auch der Schattenbarbar trägt sie.
+- **Beinamen:** Fünfzehn Taten schalten einen Beinamen frei, etwa Götzenstürzer, Gottesmörder, Zehntausendschlächter, Der Kartograf oder Abgrundgänger. **Enter** oder ein Klick auf eine errungene Tat legt ihn an, noch einmal legt ihn ab. Die Ruhmeshalle zeigt ihn klein unter dem Namen des Laufs.
+- **Paletten:** **Knochenweiß** (Sieg über Baal im Albtraum) mit bleicher Haut, Knochenrüstung und kalt glimmender Waffe, **Blutgold** (46 Taten, die Hälfte; wer es vor v0.9.13 mit 35 Taten freigeschaltet hat, behält es) mit Rüstung in Blutrot und Gold. Dazu **Abgrund** (Kreis VI im Endlosen Abstieg, siehe [Lohn der Tiefe](#endloser-abstieg)). Alle stehen neben Normal und Gezeichnet in der Barbarenwahl (**↑/↓** oder Farbtupfer), auch der Schattenbarbar trägt sie.
 - **Was zählt:** nur echte Läufe, Testläufe (`?wave=…`, `?boss=…`, `?mastery=…`, `?endless=…`, Dev-Cheats …) nie. Im Endlosen Abstieg zählen die Zähler-Taten und die meisten Ereignis-Taten mit, nicht aber Geizkragen, Asket, Verdorben bis ins Mark und Wanderer ohne Wiederkehr, die an einen Durchgang der Blutarena gebunden sind. Die Trophäe im Titelbild verlangt nur die Gold-Taten der Blutarena. Ein Lauf, der in einer freigeschalteten NG+-Stufe beginnt, zählt voll; Erbe und Startvorteile gelten bei „nichts gekauft“ und „kein Trank“ nicht als Kauf bzw. Trank. Viele Taten lesen das Buch der Gefallenen (dort neu: zurückgetretene Geschosse). Wer schon gespielt hat, bekommt diese beim ersten Start nachträglich, markiert als „vor den Ruhmestaten errungen“, mit einem einzigen Hinweis im Hauptmenü.
 - **Runenstein:** Nach „Speichern & Beenden“ geht nichts verloren. Wer nach dem Tod vom Runenstein weiterkämpft, verwirkt Geizkragen und Asket, und die Ketten (Makellos, Eiserne Wand, Pulshiebe) beginnen von vorn.
 - **Zurücksetzen und Export:** Optionen → Fortschritt zurücksetzen → **Ruhmestaten zurücksetzen**; Taten, die auf der Statistik beruhen, kehren dabei sofort als „vor den Ruhmestaten errungen“ zurück. „Gesamten Fortschritt löschen“ nimmt die Taten mit. Die Exportdatei (`version: 5`, jetzt `version: 6`) trägt sie mit, samt dem tiefsten erreichten Kreis; beim Import gilt je Tat das frühere Datum. Im Entwicklermodus (`?dev=1`) löst der Reiter **Taten** einzelne Taten aus oder setzt alle zurück – das macht den Lauf zum Testlauf.
@@ -736,6 +736,12 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.9.13 – Blood Nobility Update: Ruhmestaten des Blutadels
+
+Paket 9 des Blutadel-Konzepts: Abschluss der Ruhmestaten. Die 13 neuen Taten kamen mit ihren Paketen (v0.9.4–v0.9.12); jetzt 93 Taten, 15 / 47 / 31 in Bronze / Silber / Gold, 15 Beinamen.
+- **Palette Blutgold:** verlangt jetzt 46 Taten (die Hälfte, abgerundet) statt 35. Wer sie mit einem älteren Stand schon hatte, behält sie: Speicher `baalbarian.deeds` jetzt `v: 2` mit dem Vermerk `gold`, gesetzt beim ersten Laden eines `v: 1`-Stands mit mindestens 35 Taten; ein Import älterer Exportdateien trägt ihn genauso nach.
+- **Rückwirkend:** Alle neuen Zähler-Taten (Vor dem Tribunal, Alle Spiegel, Hauptmannsjäger, Unterbrecher, Zornbrecher, Heimgesucht, Drei Siegel, Bund der Albträume) fallen beim Start aus dem Buch der Gefallenen nach und zählen auch im Endlosen Abstieg.
 
 ### v0.9.12 – Blood Nobility Update: Siegesmal
 
@@ -1538,7 +1544,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.12**
+Current version: **v0.9.13**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1611,13 +1617,13 @@ Scars apply on every tier and cannot be set aside; enemies do not grow with them
 
 ### Deeds
 
-88 deeds in ten groups – **The Descent**, **Lords' Tricks**, **War Arts**, **Omens & Horde**, **Gold, Merchant & Abstinence**, **Barbarians & Mastery**, **Ash & Dream**, **Shattered Realms & Arena**, **The Abyss** and **Secrets** – each with a pixel icon of its own and a rank: **bronze**, **silver** or **gold** (15 / 45 / 28). The rewards are purely cosmetic – titles and three palettes, no stats – so the Hall of Legends stays comparable.
+93 deeds in ten groups – **The Descent**, **Lords' Tricks**, **War Arts**, **Omens & Horde**, **Gold, Merchant & Abstinence**, **Barbarians & Mastery**, **Ash & Dream**, **Shattered Realms & Arena**, **The Abyss** and **Secrets** – each with a pixel icon of its own and a rank: **bronze**, **silver** or **gold** (15 / 47 / 31). The rewards are purely cosmetic – titles and three palettes, no stats – so the Hall of Legends stays comparable.
 
 - **Screen:** the **Deeds** tile in the main menu opens after your first finished run, and its line counts the deeds earned (“27 of 71”); you can also open it from the pause menu. Switch groups with **←/→**, Tab, mouse wheel, click or LB/RB, move through the list with **↑/↓**, PgUp/PgDn and Home/End; **Esc**, B or right-click lead back. Each row shows icon, rank, name and condition, counter deeds a progress bar (“347 / 1,000”), earned deeds their date. At the top you see the deeds earned in total and per rank, the title you wear and how close Blood Gold is.
 - **Veiled until you meet them:** a lord's trick deed reveals its name and condition only once you have fought that lord – until then a pixelated silhouette stands there. Deeds of Hard and Nightmare stay veiled until you reach the tier. The group **The Abyss** (nine deeds of the [Endless Descent](#endless-descent): reach circles II, III and V, wave 100, cast Baal down three times in one descent, a wave under all ten curses, circle IV without breaking a curse and without rising from the runestone after death, circle V without Baal's Tithe, all eleven middle realms in one descent) appears with its tab and its count only once your first descent has ended. The five **secrets** show only “???” and a dark hint until earned.
 - **In battle:** a plaque below your supplies names the deed in its rank colour – in the place of the rank-up notice and never at the same time – along with a deep gong and an anvil echo (one bright strike more per rank). The fight goes on. Game over and victory list the run's new deeds in a line below the run statistics.
-- **Titles:** twelve deeds unlock a title, such as Idolbreaker, Godslayer, Slayer of Ten Thousand, The Cartographer or The Abyss Walker. **Enter** or a click on an earned deed puts it on, again takes it off. The Hall of Legends shows it in small letters below the run's name.
-- **Palettes:** **Bone White** (defeat Baal in Nightmare) with pale skin, bone armour and a coldly glowing weapon, **Blood Gold** (35 deeds) with armour in blood red and gold. Then **Abyss** (circle VI of the Endless Descent, see [Rewards of the deep](#endless-descent)). All sit next to Normal and Marked in the barbarian selection (**↑/↓** or the colour dots), and the Shadow Barbarian wears them too.
+- **Titles:** fifteen deeds unlock a title, such as Idolbreaker, Godslayer, Slayer of Ten Thousand, The Cartographer or The Abyss Walker. **Enter** or a click on an earned deed puts it on, again takes it off. The Hall of Legends shows it in small letters below the run's name.
+- **Palettes:** **Bone White** (defeat Baal in Nightmare) with pale skin, bone armour and a coldly glowing weapon, **Blood Gold** (46 deeds, half of them; if you unlocked it with 35 deeds before v0.9.13, you keep it) with armour in blood red and gold. Then **Abyss** (circle VI of the Endless Descent, see [Rewards of the deep](#endless-descent)). All sit next to Normal and Marked in the barbarian selection (**↑/↓** or the colour dots), and the Shadow Barbarian wears them too.
 - **What counts:** only real runs, never test runs (`?wave=…`, `?boss=…`, `?mastery=…`, `?endless=…`, dev cheats …). In the Endless Descent counter deeds and most event deeds count as well, but not Miser, Ascetic, Tainted to the Marrow and Wanderer Without Return, which belong to a run through the Blood Arena. The trophy on the title screen asks only for the gold deeds of the Blood Arena. A run that starts on an unlocked NG+ tier counts in full; legacy and starting boons do not count as a purchase or a potion for “bought nothing” and “no potion”. Many deeds read the Book of the Fallen (new there: projectiles kicked back). If you have played before, you receive those on the first start after the fact, marked as “earned before the deeds”, with a single notice in the main menu.
 - **Runestone:** after “Save & quit” nothing is lost. Fight on from the runestone after death and the run forfeits Miser and Ascetic, and the chains (Flawless, Wall of Iron, pulse strikes) start over.
 - **Reset and export:** Options → Reset progress → **Reset deeds**; deeds built on your statistics return at once, marked as earned before the deeds. “Erase all progress” takes the deeds along. The export file (`version: 5`, now `version: 6`) carries them along with the deepest circle reached, and on import each deed keeps the earlier date. In developer mode (`?dev=1`) the **Deeds** tab grants single deeds or resets them all – that makes the run a test run.
@@ -2268,6 +2274,12 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.13 – Blood Nobility Update: Deeds of the Blood Nobility
+
+Package 9 of the Blood Nobility concept: the deeds are complete. The 13 new deeds came with their packages (v0.9.4–v0.9.12); now 93 deeds, 15 / 47 / 31 in bronze / silver / gold, 15 titles.
+- **Blood Gold palette:** now asks for 46 deeds (half, rounded down) instead of 35. If an older save had already unlocked it, you keep it: storage `baalbarian.deeds` is now `v: 2` with the flag `gold`, set when a `v: 1` save with at least 35 deeds is first loaded; importing an older export file fills it in the same way.
+- **Retroactive:** all new counter deeds (Before the Tribunal, All Mirrors, Captain Hunter, Interrupter, Wrathbreaker, Haunted, Three Seals, Bond of Nightmares) fall after the fact on start from the Book of the Fallen and count in the Endless Descent as well.
 
 #### v0.9.12 – Blood Nobility Update: Mark of Victory
 
