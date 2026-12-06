@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `blutadel-taten`
 
-**Status:** in Arbeit
+**Status:** gemergt am 06.12.2026 (v0.9.13)
 **Spielversion:** v0.9.13 („BLOOD NOBILITY UPDATE“, Paket 9 des Blutadel-Konzepts)
 
 **Neu – Abschluss der Ruhmestaten**
