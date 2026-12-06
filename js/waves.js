@@ -99,9 +99,9 @@ const WAVE_EVENTS = {
   quake: { keepsRoster: true, score: 750 },
   goldrush: { keepsRoster: true, gold: 2.5 },
   wager: { keepsRoster: true, wager: true, gold: 2, diff: (D) => ({ ...D, dmg: D.dmg * 1.25 }) },
-  // seit v0.9.7 (Blutadel, docs/blutadel.md §3.2): Leibgarde, erst ab Hart
+  // seit v0.9.4 (Blutadel, docs/blutadel.md §3.2): Leibgarde, erst ab Hart
   warband: { keepsRoster: true, captain: true, count: 0.7, gold: 1.5, score: 1500, ng: 1 },
-  // seit v0.9.8 (Blutadel §3.3): Schattentribunal, ab Hart, einmal je Durchgang
+  // seit v0.9.4 (Blutadel §3.3): Schattentribunal, ab Hart, einmal je Durchgang
   tribunal: { tribunal: true, score: 3000, ng: 1, own: true },
 };
 const EVENT_IDS = Object.keys(WAVE_EVENTS);

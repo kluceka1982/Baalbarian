@@ -4,6 +4,20 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-version`
+
+**Status:** gemergt am 06.12.2026 (v0.9.4)
+**Spielversion:** v0.9.4 („BLOOD NOBILITY UPDATE“, alle Blutadel-Pakete zusammen)
+
+**Geändert – Blutadel als ein Versionssprung**
+- Die Pakete 1–9 (lokal v0.9.4–v0.9.13, nicht gepusht) erscheinen zusammen als v0.9.4: `GAME_VERSION` 0.9.13 → 0.9.4
+- Chronik (de/en): ein Eintrag „Blutadel“ / „Blood Nobility“ mit 8 Punkten statt zehn Einträgen (Ausnahme von der 3–5-Regel, im Kommentar vermerkt)
+- README beide Teile: ein Versionsverlauf-Eintrag v0.9.4 mit den neun Paketen als Unterpunkten (Details unverändert, Zwischenstände „Jetzt N Taten“ entfernt); Umstellungs-Hinweis „viermal“
+- CLAUDE.md: vierte Umstellung vermerkt; Code-Kommentare „seit v0.9.x“ → „seit v0.9.4“, `DEED_GOLD_OLD` „bis v0.9.3“
+- Die Abschnitte der Blutadel-Branches unten behalten ihre Zwischennummern; Commits bleiben unverändert
+
+---
+
 ## `blutadel-taten`
 
 **Status:** gemergt am 06.12.2026 (v0.9.13)

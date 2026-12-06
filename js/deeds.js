@@ -37,7 +37,7 @@ const deedShown = (d) => d.cat !== 'abyss' || Stats.data.best.endlessWave > 0;
 const DEED_RANKS = ['bronze', 'silver', 'gold'];
 const DEED_POP_DUR = 3.5;      // so lange steht die Plakette im Kampf (s)
 const DEED_GOLD_PAL = 46;      // so viele Taten schalten die Palette Blutgold frei (die Hälfte, abgerundet)
-const DEED_GOLD_OLD = 35;      // Schwelle bis v0.9.12: wer sie mit einem älteren Speicherstand (v: 1) erreicht hat, behält Blutgold (data.gold)
+const DEED_GOLD_OLD = 35;      // Schwelle bis v0.9.3: wer sie mit einem älteren Speicherstand (v: 1) erreicht hat, behält Blutgold (data.gold)
 
 // höchster Meistergrad aller Barbaren (gespeicherte EP, nie der Testgrad ?mastery=…)
 const deedTopRank = () => Math.max(...HERO_IDS.map((h) => Mastery.rankOf(Mastery.xp(h))));
@@ -80,7 +80,7 @@ const DEEDS = [
   { id: 'bladeOfGod', cat: 'lords', rank: 'gold', icon: 'boss:hell', boss: 'hell' },
   { id: 'untouched', cat: 'lords', rank: 'gold', icon: 'buckler' },
   { id: 'swiftDoom', cat: 'lords', rank: 'silver', icon: 'dHourglass' },
-  // Blutadel (v0.9.11): Teilheilung vor den Herren ab Hart
+  // Blutadel (v0.9.4): Teilheilung vor den Herren ab Hart
   { id: 'threadbare', cat: 'lords', rank: 'silver', icon: 'potionEmpty', veil: 1 },
 
   // C · Kampfkunst
@@ -106,7 +106,7 @@ const DEEDS = [
   { id: 'wagerWon', cat: 'omens', rank: 'silver', icon: 'dice', val: (S) => S.c.wagersWon, goal: 5, watch: 'wagersWon' },
   { id: 'wraithCatcher', cat: 'omens', rank: 'bronze', icon: 'crowcoin', val: (S) => S.c.wraiths, goal: 10, watch: 'wraiths' },
   { id: 'doubleAffix', cat: 'omens', rank: 'bronze', icon: 'duelring' },
-  // Blutadel (v0.9.7): Champion-Hauptleute (js/captains.js)
+  // Blutadel (v0.9.4): Champion-Hauptleute (js/captains.js)
   { id: 'captainHunter', cat: 'omens', rank: 'silver', icon: 'dCaptain', veil: 1, val: (S) => S.c.captains, goal: 10, watch: 'captains' },
   { id: 'captainUntouched', cat: 'omens', rank: 'gold', icon: 'dCaptain', veil: 1 },
   { id: 'noGuard', cat: 'omens', rank: 'silver', icon: 'dBanner', veil: 1 },
@@ -127,7 +127,7 @@ const DEEDS = [
   { id: 'impaler', cat: 'heroes', rank: 'silver', icon: 'claw', val: (S) => S.c.impales, goal: 50, watch: 'impales' },
   { id: 'halfWay', cat: 'heroes', rank: 'silver', icon: 'warpaint', val: deedTopRank, goal: 50, fmt: 'rank' },
   { id: 'firstMarked', cat: 'heroes', rank: 'gold', icon: 'dMark', val: deedTopRank, goal: MASTERY.maxRank, fmt: 'rank' },
-  // Blutadel (v0.9.12): Siegesmal – Baal-Stürze je Barbar und Stufe (Stats.data.hero[h].baal)
+  // Blutadel (v0.9.4): Siegesmal – Baal-Stürze je Barbar und Stufe (Stats.data.hero[h].baal)
   { id: 'threeSeals', cat: 'heroes', rank: 'gold', icon: 'dSeals', val: (S) => Math.max(...HERO_IDS.map((h) => S.hero[h].baal.filter((n) => n > 0).length)), goal: NG_MAX + 1, title: true },
   { id: 'nightmareBond', cat: 'heroes', rank: 'gold', icon: 'dEye', veil: 2, val: (S) => HERO_IDS.filter((h) => S.hero[h].baal[NG_MAX] > 0).length, goal: HERO_IDS.length },
 
@@ -138,7 +138,7 @@ const DEEDS = [
   { id: 'shadowUntouched', cat: 'ash', rank: 'gold', icon: 'shadowoil', veil: 2 },
   { id: 'pulse10', cat: 'ash', rank: 'gold', icon: 'heart', veil: 2 },
   { id: 'taintedBaal', cat: 'ash', rank: 'gold', icon: 'forbidden', veil: 2 },
-  // Schattentribunal (Blutadel, seit v0.9.8)
+  // Schattentribunal (Blutadel, seit v0.9.4)
   { id: 'tribunal', cat: 'ash', rank: 'silver', icon: 'dTribunal', veil: 1, val: (S) => S.c.tribunals, goal: 1, watch: 'tribunals', bar: false },
   { id: 'allMirrors', cat: 'ash', rank: 'gold', icon: 'oath', veil: 1, val: (S) => HERO_IDS.filter((h) => S.hero[h].tribunals > 0).length, goal: HERO_IDS.length, watch: 'tribunals', title: true },
   { id: 'tribunalUntouched', cat: 'ash', rank: 'gold', icon: 'shadowoil', veil: 1 },
@@ -149,7 +149,7 @@ const DEEDS = [
   { id: 'columnCrush', cat: 'realms', rank: 'silver', icon: 'dColumn' },
   { id: 'kegBlast', cat: 'realms', rank: 'silver', icon: 'dKeg' },
   { id: 'arenaKiller', cat: 'realms', rank: 'bronze', icon: 'groundrune', val: (S) => S.c.propKills, goal: 100, watch: 'propKills' },
-  // Heimsuchungen (Blutadel, seit v0.9.9): jede einmal bis zum Herrn überstanden bzw. ein Reich mit Gefahr 3
+  // Heimsuchungen (Blutadel, seit v0.9.4): jede einmal bis zum Herrn überstanden bzw. ein Reich mit Gefahr 3
   { id: 'haunted', cat: 'realms', rank: 'gold', icon: 'dPortal', veil: 1, val: (S) => HAUNT_IDS.filter((id) => S.haunt[id] > 0).length, goal: HAUNT_IDS.length, title: true },
   { id: 'direHaunt', cat: 'realms', rank: 'silver', icon: 'dSkull', veil: 1 },
 

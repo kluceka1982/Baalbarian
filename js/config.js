@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.13'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.4'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -825,7 +825,7 @@ const ENEMY_TYPES = {
    escape = nach so vielen Treffern in Folge rollt er heraus, kickStamina/kickDaze = sein Tritt gegen einen Blockenden,
    whirlFirst/whirlCd/whirlTell/whirlReach = Wirbel (Höllengemäuer und Baal), salute = Gruß in der Atempause (s),
    gold = Grundwert der Münzen (× GOLD.elite wie ein Champion), baalHp = Faktor auf sein Leben an Baals Seite.
-   Schattentribunal (ab v0.9.8, je [Asche-Regel (Hart), Traum-Regel (Albtraum)]): tribunalHp = Faktor auf das Leben
+   Schattentribunal (ab v0.9.4, je [Asche-Regel (Hart), Traum-Regel (Albtraum)]): tribunalHp = Faktor auf das Leben
    jedes fremden Schattens, tribunalJoin = der nächste tritt hinzu, sobald der stehende unter diesen Lebensanteil fällt
    (oder nach tribunalJoinT s), tribunalGap = Pause (s), wenn keiner mehr steht */
 const SHADOW = {

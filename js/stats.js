@@ -36,7 +36,7 @@ const STATS_COUNTERS = [
   // Endloser Abstieg, seit v0.9.0: Abstiege, Baals Stürze im Abstieg, angenommene Flüche, gezahlte Zehnte, Abgrundsegen
   'descents', 'endlessBaal', 'cursesBorne', 'tithes', 'abyssBoons',
   // Blutadel, seit v0.9.4: Affix-Fähigkeiten von Champions mit Tritt oder Erdspalter unterbrochen;
-  // seit v0.9.6: Schwergewichte im Zorn gefällt; seit v0.9.7: Champion-Hauptleute gefällt; seit v0.9.8: Schattentribunale überstanden
+  // Schwergewichte im Zorn gefällt; Champion-Hauptleute gefällt; Schattentribunale überstanden
   'affixBreaks', 'wrathKills', 'captains', 'tribunals',
 ];
 // Seiten im Bestiarium und bei den Bossen: die alten Reiche, dann die Zerbrochenen Reiche paarweise nach Update
@@ -73,7 +73,7 @@ const STATS_BESTS = ['score', 'wave', 'combo', 'runKills', 'runPerfect', 'runTim
   'endlessWave', 'endlessCircle'];   // Endloser Abstieg: tiefste (durchgehende) Welle, tiefster Kreis
 const STATS_BOSS = ['fights', 'kills', 'deaths', 'best'];
 const STATS_FOE = ['kills', 'champs', 'slew'];   // slew = hat den Barbaren getötet
-// tribunals: Schattentribunale (seit v0.9.8); deep: tiefster Kreis im Endlosen Abstieg (Siegesmal, seit v0.9.12).
+// tribunals: Schattentribunale (Blutadel, seit v0.9.4); deep: tiefster Kreis im Endlosen Abstieg (Siegesmal, seit v0.9.4).
 // Dazu je Barbar baal = [Normal, Hart, Albtraum]: Baal-Stürze je Stufe (Siegel auf der Barbarenkarte, heroSeals)
 const STATS_HERO = ['runs', 'wins', 'kills', 'best', 'time', 'tribunals', 'deep'];
 
@@ -97,7 +97,7 @@ const Stats = (function () {
       realm: zeros(MID_REALMS),
       paths: {},
       heroRealm: Object.fromEntries(HERO_IDS.map((id) => [id, zeros(MID_REALMS)])),
-      haunt: zeros(HAUNT_IDS),                             // Blutadel (seit v0.9.9): Heimsuchungen bis zum Herrn überstanden
+      haunt: zeros(HAUNT_IDS),                             // Blutadel (seit v0.9.4): Heimsuchungen bis zum Herrn überstanden
     };
   }
 
@@ -158,7 +158,7 @@ const Stats = (function () {
     return s;
   }
 
-  /* Siegesmal (seit v0.9.12): Siegel je Barbar und Stufe nachtragen, so gut es geht – nur erhöhen, nie senken.
+  /* Siegesmal (Blutadel, seit v0.9.4): Siegel je Barbar und Stufe nachtragen, so gut es geht – nur erhöhen, nie senken.
      Ruhmeshalle: clears ≥ 1 / 2 / 3 bzw. ein wahres Ende ergeben Normal / Hart / Albtraum (ein Erbe-Start zählt die
      übersprungenen Stufen mit); Abgrund-Tafel: tiefster Kreis; ein Barbar mit Siegen, aber ohne Siegel, bekommt Normal. */
   function sealMigrate(d) {

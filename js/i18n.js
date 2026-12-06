@@ -45,65 +45,18 @@ const I18N = {
     // [Update-Name, Einleitung, [[Version, Titel, [Punkte …]], …]] – neueste zuerst; Versionen wie in I18N.en,
     // die oberste muss GAME_VERSION sein (Prüfung beim Laden). Beim Versionssprung oben ergänzen, keine Versionen streichen.
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
+    // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
-        ['0.9.13', 'Ruhmestaten des Blutadels', [
-          'Die Palette Blutgold verlangt jetzt 46 Ruhmestaten, die Hälfte aller 93. Wer sie schon trägt, behält sie.',
-        ]],
-        ['0.9.12', 'Siegesmal', [
-          'Jeder Barbar trägt auf seiner Karte drei Siegel: eines für jede Stufe, auf der er Baal gestürzt hat – Normal, Hart, Albtraum. Dazu die römische Ziffer seines tiefsten Abstiegs.',
-          'Auch die Statistik und der Status zeigen die Siegel; frühere Siege werden aus der Ruhmeshalle nachgetragen.',
-          'Zwei neue Ruhmestaten: Drei Siegel, Bund der Albträume.',
-        ]],
-        ['0.9.11', 'Zähere Herren', [
-          'Ab Hart schließt sich vor einem Herrn nur ein Teil deiner Wunden: auf Hart 60 %, im Albtraum 40 % des fehlenden Lebens, im Abstieg ab dem vierten Kreis 30 %. Das Banner nennt die Regel.',
-          'Die Herren wachsen mit deinem Barbaren: Wer stärker ist, als Baal erwartet, trifft auf zähere und härter schlagende Herren.',
-          'Auf Hart und im Albtraum haben die Herren mehr Leben.',
-          'Neue Ruhmestat: Am seidenen Faden.',
-        ]],
-        ['0.9.10', 'Blutmaß', [
-          'Ab Hart wachsen die Gegner mit deinem Barbaren: Wer mehr Segen, Waren und Leben trägt, als Baal erwartet, trifft auf zähere und härtere Feinde.',
-          'Champions, Schwergewichte, Hauptleute und Schatten wachsen nur halb so stark mit.',
-          'Hart und Albtraum sind härter geworden: Die Gegner haben mehr Leben und treffen fester; auf Hart greift ab Welle 11 ein Gegner mehr zugleich an.',
-          'Im Endlosen Abstieg steigt die Erwartung mit jedem Kreis.',
-        ]],
-        ['0.9.9', 'Heimsuchungen', [
-          'Ab Hart trägt jedes Tor eine Heimsuchung: eine Regel für alle Wellen des Reichs dahinter – Eisenhaut, Blutdurst, Aschenregen, Mondlose Nacht und acht weitere.',
-          'Siegel und ein bis drei Schädel zeigen am Tor die Gefahr, davor steht die Regel. Je größer die Gefahr, desto mehr Gold und Punkte – die Wahl des Reichs wird zur Abwägung.',
-          'Vor dem Herrn des Reichs weicht die Heimsuchung. Im Abstieg tragen die Tore ab dem vierten Kreis zwei.',
-          'Zwei neue Ruhmestaten: Heimgesucht, Drei Schädel.',
-        ]],
-        ['0.9.8', 'Schattentribunal', [
-          'Neues Ereignis ab Hart: Im Schattentribunal trittst du gegen die Schatten der drei Barbaren an, die du nicht gewählt hast – mit ihren Waffen, ihren Wirbeln und ihren Eigenheiten.',
-          'Höchstens zwei Schatten stehen zugleich, und immer greift nur einer an; der nächste tritt hinzu, sobald der vorige wankt.',
-          'Einmal je Durchgang, im Albtraum an Stelle eines eigenen Schattens; im Abstieg ab dem zweiten Kreis. Lohn: Gold, Ruhm und eine seltene Segenswahl.',
-          'Drei neue Ruhmestaten: Vor dem Tribunal, Alle Spiegel, Unberührt vom Tribunal.',
-        ]],
-        ['0.9.7', 'Hauptleute', [
-          'Ab Hart führt in jedem Reich ein Champion-Hauptmann eine Welle an: größer, zäher, mit mehreren Gaben, eigenem Namen und Lebensbalken – angekündigt von Banner und Kriegshorn.',
-          'Zwei Leibwächter stellen sich ihm zur Seite und dem Barbaren in den Weg; fällt ihr Herr, ergreifen sie die Flucht.',
-          'Wer einen Hauptmann fällt, erbeutet einen Heiltrank, reichlich Gold und Ruhm. Im Abstieg führen ab dem vierten Kreis zwei Hauptleute jedes Reich.',
-          'Neues Ereignis ab Hart: Leibgarde – der Hauptmann kommt gleich zu Beginn, und solange er steht, schließen sich die Wunden der Horde.',
-          'Drei neue Ruhmestaten: Hauptmannsjäger, Unberührt vom Banner, Durch die Leibwache.',
-        ]],
-        ['0.9.6', 'Schwergewichte', [
-          'Ab Hart sind die Schwergewichte zäher und schlagen härter zu – im Albtraum noch mehr, im Abstieg wachsen sie mit jedem Kreis.',
-          'Sie stehen fester: Im Albtraum schütteln sie schon den zweiten Hieb in Folge ab, und der Erdspalter betäubt sie kürzer.',
-          'Bei wenig Leben packt sie der Zorn: roter Dampf, ein Brüllen, schnellere Schritte und Hiebe. Klingen bringen sie dann nicht mehr ins Wanken – nur ein Tritt.',
-          'Neue Ruhmestat: Zornbrecher.',
-        ]],
-        ['0.9.5', 'Mehr Champions', [
-          'Ab Hart führt jede Welle mindestens zwei Champions heran, im Albtraum drei – und im Abstieg werden es mit der Tiefe mehr.',
-          'Champions werden mit jeder Stufe zäher und schlagen härter zu; ab Hart tragen sie öfter eine Gabe mehr.',
-          'Drei neue Gaben: Eisig lähmt deine Schritte mit Kälte, Sturmgeladen ruft Blitze auf deine Stelle, Seelenband teilt den Schmerz mit einem Gefährten – töte den Gebundenen zuerst.',
-          'Ab Hart zahlen Champions weniger Gold, dafür gibt es mehr von ihnen.',
-        ]],
-        ['0.9.4', 'Champions erwachen', [
-          'Champions setzen ihre Affixe ein: Jede der neun Gaben hat jetzt eine eigene Fähigkeit – vom Blutsog bis zum Schattenschritt.',
-          'Jede Fähigkeit kündigt sich an: Siegel und Glyphe leuchten über dem Champion, dazu erklingt ein eigener Ton.',
-          'Ein Tritt oder der Erdspalter bricht die Ankündigung ab und lässt den Champion taumeln.',
-          'Siegel über dem Lebensbalken und ein Bodenring in Affixfarbe zeigen auf einen Blick, was ein Champion kann.',
-          'Neue Ruhmestat: Unterbrecher.',
+        ['0.9.4', 'Blutadel', [
+          'Champions setzen ihre Gaben ein: Jedes Affix hat eine eigene Fähigkeit, angekündigt von Siegel, Glyphe und Ton. Ein Tritt oder der Erdspalter bricht sie ab und lässt den Champion taumeln.',
+          'Ab Hart kommen mehr und stärkere Champions, im Abstieg mit jeder Tiefe noch mehr. Drei neue Gaben: Eisig, Sturmgeladen, Seelenband.',
+          'Schwergewichte werden ab Hart zäher und stehen fester; bei wenig Leben packt sie der Zorn – dann bringt sie nur noch ein Tritt ins Wanken.',
+          'Ab Hart führt in jedem Reich ein Champion-Hauptmann mit zwei Leibwächtern eine Welle an. Neues Ereignis: Leibgarde.',
+          'Neues Ereignis ab Hart: Im Schattentribunal trittst du gegen die Schatten der drei Barbaren an, die du nicht gewählt hast.',
+          'Ab Hart trägt jedes Tor eine Heimsuchung – eine Regel für alle Wellen des Reichs dahinter. Je größer die Gefahr, desto mehr Gold und Punkte.',
+          'Hart und Albtraum werden härter, und Gegner wie Herren wachsen mit deinem Barbaren. Vor einem Herrn schließt sich ab Hart nur ein Teil deiner Wunden.',
+          'Jeder Barbar trägt Siegel für die Stufen, auf denen er Baal gestürzt hat. Dazu 13 neue Ruhmestaten; Blutgold verlangt jetzt 46 Taten – wer es schon trägt, behält es.',
         ]],
       ]],
       ['ENDLESS DESCENT', 'Der Thron bleibt leer: Wer Baal stürzt, steigt hinab in einen tieferen Kreis – und das Gemetzel beginnt von vorn, nur härter.', [
@@ -3411,63 +3364,15 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
-        ['0.9.13', 'Deeds of the Blood Nobility', [
-          'The Blood Gold palette now asks for 46 deeds, half of all 93. Whoever already wears it keeps it.',
-        ]],
-        ['0.9.12', 'Mark of Victory', [
-          'Every barbarian’s card bears three seals: one for each tier on which they felled Baal – Normal, Hard, Nightmare. Beside them, the Roman numeral of their deepest descent.',
-          'The statistics and the status screen show the seals too; earlier victories are carried over from the Hall of Fame.',
-          'Two new deeds: Three Seals, Bond of Nightmares.',
-        ]],
-        ['0.9.11', 'Tougher Lords', [
-          'From Hard on, only part of your wounds close before a lord: 60% of your missing life on Hard, 40% in Nightmare, 30% in the Descent from the fourth circle on. The banner names the rule.',
-          'The lords grow with your barbarian: be stronger than Baal expects, and they grow tougher and strike harder.',
-          'On Hard and in Nightmare the lords have more life.',
-          'New deed: Hanging by a Thread.',
-        ]],
-        ['0.9.10', 'Blood Measure', [
-          'From Hard on, foes grow with your barbarian: carry more boons, wares and life than Baal expects, and the enemy grows tougher and hits harder.',
-          'Champions, heavyweights, captains and shades grow only half as much.',
-          'Hard and Nightmare cut deeper: foes have more life and strike harder; on Hard, one more foe attacks at once from wave 11 on.',
-          'In the Endless Descent, Baal expects more with every circle.',
-        ]],
-        ['0.9.9', 'Hauntings', [
-          'From Hard on, every gate bears a haunting: one rule for all waves of the realm beyond – Ironskin, Bloodthirst, Ashfall, Moonless Night and eight more.',
-          'A sigil and one to three skulls show the danger at the gate, and its rule stands before it. The greater the danger, the more gold and score – choosing a realm becomes a wager.',
-          'Before the realm’s lord, the haunting lifts. In the Descent, gates bear two from the fourth circle on.',
-          'Two new deeds: Haunted, Three Skulls.',
-        ]],
-        ['0.9.8', 'Tribunal of Shades', [
-          'New event from Hard on: in the Tribunal of Shades you face the shadows of the three barbarians you did not choose – with their weapons, their whirls and their gifts.',
-          'At most two shades stand at once, and only one strikes at a time; the next steps in as soon as the last one falters.',
-          'Once per playthrough, in Nightmare in place of your own shadow; in the Descent from the second circle on. Reward: gold, glory and a rare choice of boons.',
-          'Three new deeds: Before the Tribunal, All Mirrors, Untouched by the Tribunal.',
-        ]],
-        ['0.9.7', 'Captains', [
-          'From Hard on, a champion captain leads one wave in every realm: larger, tougher, bearing several gifts, with a name and a health bar of his own – heralded by banner and war horn.',
-          'Two bodyguards take his side and bar the barbarian’s way; if their lord falls, they break and run.',
-          'Fell a captain and you claim a healing potion, rich gold and glory. In the Descent, from the fourth circle on, two captains lead every realm.',
-          'New event from Hard on: Warband – the captain comes at once, and while he stands the horde’s wounds close.',
-          'Three new deeds: Captain Hunter, Untouched by the Banner, Through the Guard.',
-        ]],
-        ['0.9.6', 'Heavyweights', [
-          'From Hard on, heavyweights are tougher and hit harder – more so in Nightmare, and in the Descent they grow with every circle.',
-          'They stand firmer: in Nightmare they shrug off the second blow in a row, and the Earthsplitter stuns them for less time.',
-          'Wounded deep, they fall into wrath: red steam, a roar, quicker steps and swings. Blades no longer make them reel – only a kick does.',
-          'New deed: Wrathbreaker.',
-        ]],
-        ['0.9.5', 'More Champions', [
-          'From Hard on, every wave brings at least two champions, three in Nightmare – and in the Descent their number grows with the depth.',
-          'Champions grow tougher and hit harder with every tier; from Hard on they bear an extra gift more often.',
-          'Three new gifts: Frostbound chills your every step, Stormcharged calls lightning down where you stand, Soulbound shares its pain with a companion – slay the bound one first.',
-          'From Hard on, champions pay less gold – but there are more of them.',
-        ]],
-        ['0.9.4', 'Champions Awaken', [
-          'Champions wield their affixes: each of the nine gifts now grants an ability of its own – from the blood siphon to the shadowstep.',
-          'Every ability is called forth first: sigil and glyph flare above the champion, and a tone of its own rings out.',
-          'A kick or a ground smash breaks the call and leaves the champion reeling.',
-          'Sigils above the health bar and a ground ring in the affix colour show at a glance what a champion can do.',
-          'New deed: Interrupter.',
+        ['0.9.4', 'Blood Nobility', [
+          'Champions wield their gifts: every affix has an ability of its own, heralded by sigil, glyph and sound. A kick or the Earthsplitter breaks it off and leaves the champion reeling.',
+          'From Hard on, more and stronger champions come – in the Descent, ever more with each depth. Three new gifts: Frostbound, Stormcharged, Soulbound.',
+          'From Hard on, heavyweights grow tougher and stand firmer; at low life, wrath seizes them – and then only a kick can make them stagger.',
+          'From Hard on, a champion captain with two bodyguards leads a wave in every realm. New event: Warband.',
+          'New event from Hard on: in the Tribunal of Shades you face the shadows of the three barbarians you did not choose.',
+          'From Hard on, every gate bears a haunting – one rule for every wave of the realm beyond. The greater the danger, the more gold and score.',
+          'Hard and Nightmare grow harsher, and foes and lords alike grow with your barbarian. From Hard on, only part of your wounds close before a lord.',
+          'Every barbarian bears seals for the tiers on which they felled Baal. Plus 13 new deeds; Blood Gold now asks for 46 – whoever already wears it keeps it.',
         ]],
       ]],
       ['ENDLESS DESCENT', 'The throne stands empty: cast Baal down and you descend into a deeper circle – and the slaughter begins anew, only harsher.', [
