@@ -4291,7 +4291,8 @@ const Render = (() => {
     const cy = 190, maxW = VIEW_W - 80;
     // lange Unterzeilen (Wellen-Hinweise, Boss-Phasen) ausgewogen auf mehrere Zeilen umbrechen
     const subs = bannerLines(c, b.sub, maxW, 2);
-    const extra = Math.max(0, subs.length - 1) * 22;
+    // note = Regelzeile unter dem Untertitel (Boss-Banner: Teilheilung ab Hart)
+    const extra = (Math.max(0, subs.length - 1) + (b.note ? 1 : 0)) * 22;
     band(c, cy - 6 + extra / 2, 96 + extra, 0.7);
     const card = b.boss && g && g.boss;
     if (card) bossCard(c, g.boss.id, cy, q, t || 0);
@@ -4321,6 +4322,7 @@ const Render = (() => {
       fill(c, VIEW_W / 2 - 8, cy + 8, 16, 6, '#f0c8ff');
     } else if (!card) fill(c, VIEW_W / 2 - 200, cy + 10, 400, 2, '#c83c28');
     subs.forEach((line, i) => text(c, line, VIEW_W / 2, cy + 36 + i * 22, { scale: 2, color: '#d0c0a8' }));
+    if (b.note) text(c, b.note, VIEW_W / 2, cy + 36 + subs.length * 22, { scale: 2, color: '#e0907a' });
     c.restore();
   }
 

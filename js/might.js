@@ -8,7 +8,8 @@
    Überschuss E = P − P_ref ergibt Faktoren für Wellen und Bosse (gedeckelt, nie unter 1).
    Wellen (Paket 6): startWave legt die Faktoren auf g.diff (Might.wave) – gewöhnliche Gegner und Gefahren voll,
    Sondergegner (Champions, Schwergewichte, Hauptleute, Schatten) nur mit dem Anteil special (Might.cut).
-   Bosse folgen in Paket 7. Gemessen wird bei jedem Wellen- und Bossstart (g.might); mit ?dev=1 kommt jeder
+   Bosse (Paket 7): startBoss gibt die Faktoren dem Boss-Konstruktor (Leben bossHp, Schaden wie die Wellen);
+   ihr Gefolge bleibt ohne Blutmaß. Gemessen wird bei jedem Wellen- und Bossstart (g.might); mit ?dev=1 kommt jeder
    Messpunkt ins Protokoll (baalbarian.might, Ringpuffer), das das Dev-Menü (Reiter „Blutmaß“) als JSON exportiert.
    ?might=N setzt P fest (Testlauf).
    ========================================================= */

@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.10'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.11'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -846,7 +846,8 @@ const Arena = {
 
 /* Schwierigkeitsstufen = New-Game+-Stufen: 0 Normal (erster Durchlauf), 1 Hart (NG+1), 2 Albtraum (NG+2).
    Name: Schlüssel diff.<n> in js/i18n.js.
-   hp/dmg/speed auf die Wellengegner, bossHp/bossDmg auf die Bosse, count/spawn auf die Wellen,
+   hp/dmg/speed auf die Wellengegner, bossHp/bossDmg auf die Bosse, bossHeal = Anteil des fehlenden Lebens, der vor
+   jedem Boss geheilt wird (1 = voll), count/spawn auf die Wellen,
    alive/tokens werden addiert, tokensLate = ab dieser Welle ein Angriffs-Token mehr, elite = zusätzliche Champion-Chance in jeder Welle,
    champHp/champDmg = Faktor auf Leben bzw. Schaden der Champions, champGold = Goldfaktor der Champions (dropGold),
    heavyHp/heavyDmg = zusätzlicher Faktor auf Leben bzw. Schaden der Schwergewichte (Rolle heavy, mal champHp/champDmg),
@@ -888,7 +889,7 @@ const Arena = {
 const NG_MAX = 2;
 const NG_PLUS = [
   { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
-    bossHp: 1,   bossDmg: 1,    steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
+    bossHp: 1,   bossDmg: 1,    bossHeal: 1,   steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
     champHp: 1.6, champDmg: 1.25, champGold: 4,
     heavyHp: 1, heavyDmg: 1, poise: { hits: 2, armorT: 1.4 }, wrath: 0, stunCut: 1,
     captains: 0, captainHp: 0, captainAffixes: 0, haunts: 0, hauntRuins: 0,
@@ -900,7 +901,7 @@ const NG_PLUS = [
     ai: { relief: 2.5, lowHp: 0.35, dominate: 20, wait: [0.5, 1.1], heavyUnblock: 0.15, rollWindow: 0.25,
           backShot: 0.4, stagger: 0.45, spawnBias: 0.6, jostle: 6 } },
   { hp: 1.75, dmg: 1.45, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, tokensLate: 11, elite: 0.12, tempo: 0.88, score: 1.5,
-    bossHp: 1.6, bossDmg: 1.35, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
+    bossHp: 1.8, bossDmg: 1.35, bossHeal: 0.6, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
     champHp: 1.8, champDmg: 1.3, champGold: 2.5,
     heavyHp: 1.35, heavyDmg: 1.1, poise: { hits: 2, armorT: 1.8 }, wrath: 0.35, stunCut: 0.75,
     captains: 1, captainHp: 4, captainAffixes: 2, haunts: 1, hauntRuins: 0,
@@ -911,7 +912,7 @@ const NG_PLUS = [
              formations: { trickle: 3, twin: 2, surge: 2, flank: 1.5, ambush: 1.5 } },
     ai: { pincer: 12 } },
   { hp: 2.6, dmg: 1.85, speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
-    bossHp: 2.3, bossDmg: 1.7,  steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
+    bossHp: 2.6, bossDmg: 1.7,  bossHeal: 0.4, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
     champHp: 2, champDmg: 1.35, champGold: 2.5,
     heavyHp: 1.6, heavyDmg: 1.15, poise: { hits: 1, armorT: 2.0 }, wrath: 0.4, stunCut: 0.6,
     captains: 1, captainHp: 5, captainAffixes: 3, haunts: 1, hauntRuins: 1,
@@ -940,7 +941,7 @@ const tierRow = (x) => (x && typeof x === 'object' ? x : ngOf(x));
    ashenMix = Aschehäufchen im Aschentraum (fremde Seelen und Häufchen wären sonst zu dicht), omenAll = Doppeltes Omen
    in Traum-Kreisen ab V und im Aschentraum, retinueFrom/retinue = Gefolge der Herren, retinueTempo = Tempo stattdessen
    für Herren mit eigenen Kriegern, music/musicMax = Musik je Kreis ab IV schneller.
-   tithe/titheFloor = Baals Zehnt (Lebensmaximum × tithe, nie unter titheFloor des Startwerts), cursePts = Punkte je
+   bossHeal = Teilheilung vor jedem Herrn ab Kreis IV, tithe/titheFloor = Baals Zehnt (Lebensmaximum × tithe, nie unter titheFloor des Startwerts), cursePts = Punkte je
    getragener Fluchstufe, circleBonus = Punkte × Kreis nach Baals Sturz, xp = Kreisfaktor der Meisterschaft ab Kreis IV. */
 const ENDLESS = {
   mixFrom: 8,
@@ -951,7 +952,7 @@ const ENDLESS = {
           heavyHp: 0.05, captainAffixMax: 4 },
   eventRate: 0.55, eventHell: 0.7, props: [3, 3], surprises: 3, ashenMix: 0.2, omenAll: 0.3, hauntDire: 8,
   retinueFrom: 4, retinue: 2, retinueTempo: 1.1, music: 0.03, musicMax: 0.12,
-  tithe: 0.85, titheFloor: 0.4, cursePts: 0.2, circleBonus: 10000,
+  tithe: 0.85, titheFloor: 0.4, cursePts: 0.2, circleBonus: 10000, bossHeal: 0.3,
   xp: { step: 0.25, max: 4 },
 };
 // Lohn der Tiefe (nur Zier): frame = glimmender Rahmen auf der Abgrund-Tafel und Abgrund-Siegel im Titelbild ab diesem Kreis,
@@ -978,6 +979,7 @@ function circleTier(c) {
     T.elite = Math.min(G.eliteMax, dream.elite + G.elite * k);
     T.tempo = Math.max(G.tempoMin, dream.tempo * G.tempo ** k);
     T.score = T.gold = dream.score + G.score * k;
+    T.bossHeal = ENDLESS.bossHeal;
     T.champHp = Math.min(G.champHpMax, dream.champHp + G.champHp * k);
     T.heavyHp = dream.heavyHp + G.heavyHp * k;
     T.captains = 2; T.captainAffixes = Math.min(G.captainAffixMax, dream.captainAffixes + Math.floor(k / 2));

@@ -4,6 +4,21 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutadel-bosse`
+
+**Status:** in Arbeit
+**Spielversion:** v0.9.11 („BLOOD NOBILITY UPDATE“, Paket 7 des Blutadel-Konzepts)
+
+**Neu – zähere Herren (ab Hart, im Abstieg ab Kreis II)**
+- Blutmaß am Boss: `startBoss` gibt `Might.measure('boss').f` an `new Boss(id, g, might)`; `N.hp` × `bossHp` (≤ 1,6), `N.dmg` × `dmg` (≤ 1,25); Phasenschutz bleibt, Gefolge ohne Blutmaß, Vorschaubilder ohne
+- Grundleben `bossHp` Hart 1,8, Albtraum 2,6 (Abstieg ab Kreis IV weiter ×1,3 je Kreis); `bossDmg` unverändert
+- Teilheilung: Stufenfeld `bossHeal` (1 / 0,6 / 0,4, `ENDLESS.bossHeal` 0,3 ab Kreis IV) = Anteil des fehlenden Lebens; Banner-Feld `note` zeigt die Regel (`boss.heal`)
+- Ruhmestat `threadbare` (Herren, Silber, veil 1, unter 30 % Leben zu Kampfbeginn, `R.boss.startHp`) – jetzt 91 Taten (Gold-Palette bleibt bei 35, Anpassung in Paket 9)
+- Dev-Menü: Herren mit Leben und Schaden
+- Version 0.9.11, Chronik, README beide Teile
+
+---
+
 ## `blutadel-blutmass`
 
 **Status:** gemergt am 06.12.2026 (v0.9.10)

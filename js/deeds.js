@@ -2,7 +2,7 @@
 
 /* =========================================================
    Ruhmestaten (Achievements, ab v0.8.14) – Konzept: docs/ruhmestaten.md
-   90 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
+   91 Taten in 10 Gruppen, je Rang Bronze / Silber / Gold. Belohnungen sind nur Kosmetik:
    Beinamen (Ruhmeshalle) und drei Paletten je Barbar (Knochenweiß, Blutgold, Abgrund; js/mastery.js).
    Die Gruppe „Der Abgrund“ (Endloser Abstieg, ab v0.9.0) bleibt verhüllt, bis der erste Abstieg geendet hat
    (deedCats). Im Abstieg zählen die Zähler-Taten mit, die an einen Durchgang der Blutarena gebundenen
@@ -21,7 +21,7 @@
      je Durchlauf: bought, potion, tainted (startNewGamePlus leert sie)
      je Lauf: revived (vom Runenstein nach dem Tod weiter – verwirkt Geizkragen und Asket), flawless, perfect, pulse, lie
      je Abstieg: baal (Stürze Baals), broke (Fluchbrecher benutzt), tithed (Baals Zehnt gezahlt)
-     je Bosskampf: boss = { id, hurt, skulls, grabbed, poisoned, frozen, risen, burst, stalls, decoy, sword, swordHurt, snap }
+     je Bosskampf: boss = { id, startHp, hurt, skulls, grabbed, poisoned, frozen, risen, burst, stalls, decoy, sword, swordHurt, snap }
      je Welle: ash (ein Aschegänger stieg auf)
 
    Speicher: baalbarian.deeds = { v: 1, done: { id: isoDatum }, retro: [ids], title: id | null, deep: tiefster Kreis }
@@ -78,6 +78,8 @@ const DEEDS = [
   { id: 'bladeOfGod', cat: 'lords', rank: 'gold', icon: 'boss:hell', boss: 'hell' },
   { id: 'untouched', cat: 'lords', rank: 'gold', icon: 'buckler' },
   { id: 'swiftDoom', cat: 'lords', rank: 'silver', icon: 'dHourglass' },
+  // Blutadel (v0.9.11): Teilheilung vor den Herren ab Hart
+  { id: 'threadbare', cat: 'lords', rank: 'silver', icon: 'potionEmpty', veil: 1 },
 
   // C · Kampfkunst
   { id: 'slayer1', cat: 'art', rank: 'bronze', icon: 'headsman', val: (S) => S.c.kills, goal: 100, watch: 'kills' },
@@ -169,14 +171,14 @@ const DEED = Object.fromEntries(DEEDS.map((d) => [d.id, d]));
 function deedVars(d) {
   const o = {};
   const circle = ['unbroken', 'noTithe'];   // Kreise in römischen Ziffern
-  for (const [k, v] of Object.entries(DEED_GOALS)) o[k] = k === 'deathsDoor' ? fmtInt(v * 100) : circle.includes(k) ? roman(v) : fmtInt(v);
+  for (const [k, v] of Object.entries(DEED_GOALS)) o[k] = k === 'deathsDoor' || k === 'threadbare' ? fmtInt(v * 100) : circle.includes(k) ? roman(v) : fmtInt(v);
   o.realms = fmtInt(MID_REALMS.length);
   if (d && d.goal) o.goal = d.watch === 'endlessCircle' ? roman(d.goal) : fmtInt(d.goal);
   return o;
 }
 // Schwellen der Ereignis-Taten (⚖ beim Spielen prüfen)
 const DEED_GOALS = { skulls: 10, walls: 3, stalls: 3, swift: 60, perfect: 5, quake: 6, flawless: 5, pulse: 10, tainted: 3,
-  wander: 9, ashWave: 6, props: 3, dice: 3, deathsDoor: 0.05, forged: 5, affixes: 2, combo: 4,
+  wander: 9, ashWave: 6, props: 3, dice: 3, deathsDoor: 0.05, threadbare: 0.3, forged: 5, affixes: 2, combo: 4,
   hundred: 100, thrice: 3, unbroken: 4, noTithe: 5 };
 
 const Deeds = (() => {
@@ -283,7 +285,7 @@ const Deeds = (() => {
   }
 
   /* ---------- Laufzustand ---------- */
-  const freshBoss = (id) => ({ id, hurt: false, skulls: 0, grabbed: false, poisoned: false, frozen: false, risen: false, burst: false,
+  const freshBoss = (id, startHp = 1) => ({ id, startHp, hurt: false, skulls: 0, grabbed: false, poisoned: false, frozen: false, risen: false, burst: false,
     stalls: 0, decoy: false, sword: 0, swordHurt: false, snap: null });
   // neuer Lauf (auch beim Fortsetzen am Runenstein): Warteschlange und Liste fürs Laufende leeren
   function runStart() {
@@ -392,7 +394,7 @@ const Deeds = (() => {
         break;
       case 'curseBroken': if (isEndless()) R.broke = true; break;
       case 'tithe': R.tithed = true; break;
-      case 'bossStart': R.boss = freshBoss(a); break;
+      case 'bossStart': R.boss = freshBoss(a, b); break;   // b = Lebensanteil zu Kampfbeginn
       // Einzelheiten im Bosskampf (js/bosses.js): a = Art
       case 'boss':
         if (!B || !g.boss || g.boss.id !== B.id) break;
@@ -443,6 +445,8 @@ const Deeds = (() => {
     if (!B.hurt) earn('untouched');
     if (time > 0 && time < DEED_GOALS.swift) earn('swiftDoom');
     if (snap.hp < DEED_GOALS.deathsDoor) earn('deathsDoor');
+    // Am seidenen Faden: nur wo vor dem Herrn bloß teilweise geheilt wird (ab Hart)
+    if (runTier().bossHeal < 1 && B.startHp < DEED_GOALS.threadbare) earn('threadbare');
     if (R.lie === b.id) earn('deceived');
     switch (b.id) {
       case 'forest': if (!B.poisoned) earn('cleanWeb'); break;

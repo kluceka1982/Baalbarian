@@ -47,6 +47,12 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
+        ['0.9.11', 'Zähere Herren', [
+          'Ab Hart schließt sich vor einem Herrn nur ein Teil deiner Wunden: auf Hart 60 %, im Albtraum 40 % des fehlenden Lebens, im Abstieg ab dem vierten Kreis 30 %. Das Banner nennt die Regel.',
+          'Die Herren wachsen mit deinem Barbaren: Wer stärker ist, als Baal erwartet, trifft auf zähere und härter schlagende Herren.',
+          'Auf Hart und im Albtraum haben die Herren mehr Leben.',
+          'Neue Ruhmestat: Am seidenen Faden.',
+        ]],
         ['0.9.10', 'Blutmaß', [
           'Ab Hart wachsen die Gegner mit deinem Barbaren: Wer mehr Segen, Waren und Leben trägt, als Baal erwartet, trifft auf zähere und härtere Feinde.',
           'Champions, Schwergewichte, Hauptleute und Schatten wachsen nur halb so stark mit.',
@@ -1447,7 +1453,7 @@ const I18N = {
     'dev.might.excess': 'Überschuss E',
     'dev.might.waves': 'Wellen: Leben · Schaden',
     'dev.might.special': 'Sondergegner: Leben · Schaden',
-    'dev.might.boss': 'Bosse: Leben',
+    'dev.might.boss': 'Bosse: Leben · Schaden',
     'dev.might.log': 'Protokoll exportieren',
     'dev.might.entries': 'Einträge: {n}',
     'dev.might.clear': 'Protokoll leeren',
@@ -2306,6 +2312,8 @@ const I18N = {
     'deed.untouched.desc': 'Besiege einen Herrn, ohne Schaden zu nehmen.',
     'deed.swiftDoom.name': 'Schnelles Gericht',
     'deed.swiftDoom.desc': 'Besiege einen Herrn in weniger als {swift} Sekunden.',
+    'deed.threadbare.name': 'Am seidenen Faden',
+    'deed.threadbare.desc': 'Besiege ab Hart einen Herrn, obwohl der Kampf mit weniger als {threadbare} % Leben beginnt.',
     'deed.slayer1.name': 'Schlächter I',
     'deed.slayer1.desc': 'Erschlage {goal} Gegner (über alle Läufe).',
     'deed.slayer2.name': 'Schlächter II',
@@ -3059,6 +3067,7 @@ const I18N = {
     'boss.echo.hell': 'Der Traum erinnert sich an Baal – Feuersäulen im Herzschlag',
     'boss.echo.all': 'Alle Echos kehren wieder – im Takt des Herzschlags',
     'boss.slain': 'BOSS BEZWUNGEN',
+    'boss.heal': 'Vor dem Herrn schließen sich nur {n} % deiner Wunden',
     'boss.ruins': 'DER BLUTGÖTZE',
     'boss.ruins.sub': 'Stein, der sein Opfer fordert',
     'boss.ruins.tip': 'Tritt ({@kick}) die Schädel zurück – drei Treffer brechen sein Siegel auf, dann schlag zu!',
@@ -3388,6 +3397,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
+        ['0.9.11', 'Tougher Lords', [
+          'From Hard on, only part of your wounds close before a lord: 60% of your missing life on Hard, 40% in Nightmare, 30% in the Descent from the fourth circle on. The banner names the rule.',
+          'The lords grow with your barbarian: be stronger than Baal expects, and they grow tougher and strike harder.',
+          'On Hard and in Nightmare the lords have more life.',
+          'New deed: Hanging by a Thread.',
+        ]],
         ['0.9.10', 'Blood Measure', [
           'From Hard on, foes grow with your barbarian: carry more boons, wares and life than Baal expects, and the enemy grows tougher and hits harder.',
           'Champions, heavyweights, captains and shades grow only half as much.',
@@ -4769,7 +4784,7 @@ const I18N = {
     'dev.might.excess': 'Surplus E',
     'dev.might.waves': 'Waves: life · damage',
     'dev.might.special': 'Special foes: life · damage',
-    'dev.might.boss': 'Lords: life',
+    'dev.might.boss': 'Lords: life · damage',
     'dev.might.log': 'Export log',
     'dev.might.entries': 'entries: {n}',
     'dev.might.clear': 'Clear log',
@@ -5623,6 +5638,8 @@ const I18N = {
     'deed.untouched.desc': 'Defeat a lord without taking any damage.',
     'deed.swiftDoom.name': 'Swift Judgement',
     'deed.swiftDoom.desc': 'Defeat a lord in under {swift} seconds.',
+    'deed.threadbare.name': 'Hanging by a Thread',
+    'deed.threadbare.desc': 'From Hard on, defeat a lord although the fight begins with less than {threadbare}% of your life.',
     'deed.slayer1.name': 'Slaughterer I',
     'deed.slayer1.desc': 'Slay {goal} foes (across all runs).',
     'deed.slayer2.name': 'Slaughterer II',
@@ -6375,6 +6392,7 @@ const I18N = {
     'boss.echo.hell': 'The dream remembers Baal – fire pillars on the heartbeat',
     'boss.echo.all': 'Every echo returns – to the beat of the heart',
     'boss.slain': 'BOSS SLAIN',
+    'boss.heal': 'Before the lord, only {n}% of your wounds close',
     'boss.ruins': 'THE BLOOD IDOL',
     'boss.ruins.sub': 'Stone that will have its sacrifice',
     'boss.ruins.tip': 'Kick ({@kick}) the skulls back – three hits shatter its seal, then strike!',
