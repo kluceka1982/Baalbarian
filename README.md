@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.4**
+Aktuelle Version: **v0.9.5**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -71,7 +71,7 @@ Jeder Barbar wächst über alle Läufe hinweg: Er sammelt in jedem Lauf **Erfahr
 
 Narben gelten in jeder Stufe und lassen sich nicht ablegen; Gegner wachsen nicht mit. Sie stapeln mit den Blutsegen (Zuschläge addieren sich, Faktoren multiplizieren sich), die Untergrenzen der Segen bleiben. Startvorteile kommen auch zum NG+-Erbe hinzu, gedeckelt wie im Laden.
 
-- **Gezeichnet:** Wer Grad 100 erreicht, ist **Gezeichnet** und bekommt eine eigene Palette – Korvan mit goldgefasster Klinge und blutrotem Umhang, Grakhul in schwarzem Fell mit glimmender Axt, Vesh’kar in blutroter Kutte mit goldenen Runen, Rhazka mit blutroten Klauen und Kriegsbemalung. Sie wird automatisch angelegt und lässt sich in der Barbarenwahl mit **↑/↓** (oder Klick auf die Farbtupfer) wieder abwählen; auch der Schattenbarbar trägt sie. Danach gibt es je 1.500 EP einen **Ruhmesstern** (★).
+- **Gezeichnet:** Wer Grad 100 erreicht, ist **Gezeichnet** und bekommt eine eigene Palette – Korvan mit goldgefasster Klinge und blutrotem Umhang, Grakhul in schwarzem Fell mit glimmender Axt, Vesh’kar in blutroter Kutte mit goldenen Runen, Rhazka mit blutroten Klauen und Kriegsbemalung. Sie wird automatisch angelegt und lässt sich in der Barbarenwahl mit **↑/↓** oder in der **Gestalt** (Taste **G**) wieder abwählen; auch der Schattenbarbar trägt sie. Danach gibt es je 1.500 EP einen **Ruhmesstern** (★).
 - **Anzeige:** Die Zahl in der Wappenspitze ist der Grad, der Wappenrahmen wechselt von Eisen (1–24) über Bronze, Silber und Gold bis zum glimmenden Gold (100). Im Kampf zeigt eine schmale **Erfahrungsleiste** unter der Energieleiste die EP zum nächsten Grad (ab Grad 100 zum nächsten Ruhmesstern), samt der EP dieses Laufs; steigt der Barbar mitten im Lauf auf, springt die Wappenzahl mit goldenem Winkel auf den neuen Grad und eine kurze Meldung nennt die neue Narbe – sie gilt wie alle Narben erst ab dem nächsten Lauf. In der Barbarenwahl steht oben rechts auf jeder Karte der Grad mit EP-Balken, darunter für den gewählten Barbaren die nächste Narbe. Im Status (Pause) zeigt der Reiter **Meisterschaft** Grad, Grundnarben mit Gesamtwirkung, Barbaren-Narben und Startvorteile; die Werte im Reiter „Werte“ enthalten die Narben schon. Ab Grad 50 weist die Stufenwahl auf Hart hin. Die Ruhmeshalle zeigt den Grad unter dem Barbaren-Symbol.
 - **Zurücksetzen und Export:** Optionen → Fortschritt zurücksetzen → **Meisterschaft zurücksetzen** (alle Barbaren auf Grad 1, die Palette fällt auf Normal). Die Exportdatei (seit `version: 4`, jetzt `version: 6`) trägt die Meisterschaft mit; beim Import gilt je Barbar der höhere Stand.
 - **Im Hauptmenü:** Die Kachel **Meisterschaft** (offen, sobald ein Barbar Erfahrung hat) zeigt je Barbar (Reiter, ←/→) Grad, EP, die Gesamtwirkung der Grundnarben und den ganzen Pfad von Grad 2 bis 100 – Errungenes hell, Offenes gedämpft, eine goldene Linie markiert den Stand; ↑/↓, Bild↑/↓, Pos1/Ende oder das Mausrad blättern, unter der Liste stehen Wirkung und wie viele EP bis dahin fehlen.
@@ -85,7 +85,7 @@ Narben gelten in jeder Stufe und lassen sich nicht ablegen; Gegner wachsen nicht
 - **Verhüllt bis zur Begegnung:** Die Kniff-Tat eines Herrn nennt Namen und Bedingung erst, wenn du ihn einmal bekämpft hast – davor steht dort ein verpixeltes Schattenbild. Taten aus Hart und Albtraum bleiben verhüllt, bis die Stufe erreicht ist. Die Gruppe **Der Abgrund** (neun Taten des [Endlosen Abstiegs](#endloser-abstieg): Kreis II, III und V erreichen, Welle 100, Baal in einem Abstieg dreimal stürzen, eine Welle mit allen zehn Flüchen, Kreis IV ohne gelösten Fluch und ohne Runenstein nach dem Tod, Kreis V ohne Baals Zehnt, alle elf mittleren Reiche in einem Abstieg) erscheint samt Reiter und Zählung erst, wenn dein erster Abstieg geendet hat. Die fünf **Geheimnisse** zeigen bis zum Erringen nur „???“ und eine dunkle Andeutung.
 - **Im Kampf:** Eine Plakette unter den Vorräten nennt die Tat in ihrer Rangfarbe – an der Stelle der Grad-Meldung und nie zugleich mit ihr –, dazu ein tiefer Gong mit Amboss-Nachhall (je Rang ein heller Schlag mehr). Der Kampf läuft weiter. Game Over und Sieg führen die neuen Taten des Laufs in einer Zeile unter der Laufstatistik auf.
 - **Beinamen:** Fünfzehn Taten schalten einen Beinamen frei, etwa Götzenstürzer, Gottesmörder, Zehntausendschlächter, Der Kartograf oder Abgrundgänger. **Enter** oder ein Klick auf eine errungene Tat legt ihn an, noch einmal legt ihn ab. Die Ruhmeshalle zeigt ihn klein unter dem Namen des Laufs.
-- **Paletten:** **Knochenweiß** (Sieg über Baal im Albtraum) mit bleicher Haut, Knochenrüstung und kalt glimmender Waffe, **Blutgold** (46 Taten, die Hälfte; wer es vor v0.9.4 mit 35 Taten freigeschaltet hat, behält es) mit Rüstung in Blutrot und Gold. Dazu **Abgrund** (Kreis VI im Endlosen Abstieg, siehe [Lohn der Tiefe](#endloser-abstieg)). Alle stehen neben Normal und Gezeichnet in der Barbarenwahl (**↑/↓** oder Farbtupfer), auch der Schattenbarbar trägt sie.
+- **Paletten:** **Knochenweiß** (Sieg über Baal im Albtraum) mit bleicher Haut, Knochenrüstung und kalt glimmender Waffe, **Blutgold** (46 Taten, die Hälfte; wer es vor v0.9.4 mit 35 Taten freigeschaltet hat, behält es) mit Rüstung in Blutrot und Gold. Dazu **Abgrund** (Kreis VI im Endlosen Abstieg, siehe [Lohn der Tiefe](#endloser-abstieg)). Alle stehen neben Normal und Gezeichnet in der **Gestalt** der Barbarenwahl (Taste **G** oder Knopf auf der Karte; **↑/↓** wechselt auf der Karte schnell zwischen errungenen), auch der Schattenbarbar trägt sie.
 - **Was zählt:** nur echte Läufe, Testläufe (`?wave=…`, `?boss=…`, `?mastery=…`, `?endless=…`, Dev-Cheats …) nie. Im Endlosen Abstieg zählen die Zähler-Taten und die meisten Ereignis-Taten mit, nicht aber Geizkragen, Asket, Verdorben bis ins Mark und Wanderer ohne Wiederkehr, die an einen Durchgang der Blutarena gebunden sind. Die Trophäe im Titelbild verlangt nur die Gold-Taten der Blutarena. Ein Lauf, der in einer freigeschalteten NG+-Stufe beginnt, zählt voll; Erbe und Startvorteile gelten bei „nichts gekauft“ und „kein Trank“ nicht als Kauf bzw. Trank. Viele Taten lesen das Buch der Gefallenen (dort neu: zurückgetretene Geschosse). Wer schon gespielt hat, bekommt diese beim ersten Start nachträglich, markiert als „vor den Ruhmestaten errungen“, mit einem einzigen Hinweis im Hauptmenü.
 - **Runenstein:** Nach „Speichern & Beenden“ geht nichts verloren. Wer nach dem Tod vom Runenstein weiterkämpft, verwirkt Geizkragen und Asket, und die Ketten (Makellos, Eiserne Wand, Pulshiebe) beginnen von vorn.
 - **Zurücksetzen und Export:** Optionen → Fortschritt zurücksetzen → **Ruhmestaten zurücksetzen**; Taten, die auf der Statistik beruhen, kehren dabei sofort als „vor den Ruhmestaten errungen“ zurück. „Gesamten Fortschritt löschen“ nimmt die Taten mit. Die Exportdatei (`version: 5`, jetzt `version: 6`) trägt sie mit, samt dem tiefsten erreichten Kreis; beim Import gilt je Tat das frühere Datum. Im Entwicklermodus (`?dev=1`) löst der Reiter **Taten** einzelne Taten aus oder setzt alle zurück – das macht den Lauf zum Testlauf.
@@ -129,6 +129,7 @@ Feste Tasten (damit man sich nie aussperrt):
 | Bestenliste exportieren / importieren | E / I (in der Ruhmeshalle) |
 | Chronik der Versionen | N (im Hauptmenü) oder Klick auf die Versions-Plakette |
 | Kampfweise des Barbaren | I (in der Barbarenwahl) oder Rechtsklick |
+| Gestalt (Farben und Beiname) | G (in der Barbarenwahl und Kampfweise) |
 | Laden: Reiter wechseln | ←/→ (oder die Lauftasten) oder Klick auf den Reiter |
 | Laden verlassen | Esc, Rechtsklick oder Klick auf „Zurück in die Arena“ |
 
@@ -158,6 +159,7 @@ Ein Gamepad (Xbox, PlayStation, 8BitDo … – alles, was der Browser als Standa
 | Hilfe (Tastenleiste) | Ansicht / Create |
 | Chronik der Versionen (Hauptmenü) | Ansicht / Create |
 | Kampfweise (Barbarenwahl) | Y / △ |
+| Gestalt (Barbarenwahl) | RB / R1 |
 | Pause           | Menü / Options (fest) |
 
 In allen Menüs wählst du mit Steuerkreuz oder Stick, **A / ✕** bestätigt, **B / ○** geht zurück. Im Belegungsmenü wechselst du in der obersten Zeile den Modus (und damit die Seite), die Reiter mit **LB/RB**; **A** belegt, **X** leert, **Y** stellt den Standard wieder her, **Menü** bricht eine Neubelegung ab. In der Steuerungsübersicht öffnet **Y** die Belegung. Für die Ruhmeshalle erscheint eine Buchstabenauswahl: **A** setzt das Zeichen, **X** löscht, **Menü** oder „Fertig“ meißelt den Namen ein. Bei schweren Treffern vibriert der Controller (abschaltbar unter **Optionen → Vibration**). Wird er im Kampf getrennt, pausiert das Spiel. Ton, Sprache und Röhrenbild stellst du mit dem Controller in den Optionen um.
@@ -736,6 +738,16 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.9.5 – Blood Nobility Update: Gestalt der Barbaren
+
+Die Barbarenwahl führt jetzt sichtbar zu Kampfweise und Aussehen jedes Barbaren.
+- **Knöpfe auf jeder Karte:** Statt des kleinen „i Kampfweise“-Links stehen unten auf allen vier Karten zwei gerahmte Knöpfe **Kampfweise** und **Gestalt**, jeweils mit Tastenkappe (I / Y bzw. G / RB, passend zum Gerät). Ein Klick öffnet den Bildschirm genau dieses Barbaren, ohne ihn zu bestätigen. Die Werte-Balken rücken dafür 4 Einheiten nach oben.
+- **Gestalt (neuer Bildschirm `GUISE`):** links das animierte Porträt in der Farbe unter dem Zeiger, darunter Name, getragener Beiname und Palette, Seite n / 4 mit ◀ ▶. Rechts die **Farben des Blutes**: fünf große Plätze mit Vorschau des Barbaren, Name und Zähler „n / 5 errungen“; unter dem Zeiger steht die Herkunft der Farbe (z. B. „errungen durch die Ruhmestaten“). Darunter der **Beiname** (gilt für alle Barbaren): „keiner“ und alle errungenen im Raster, der getragene mit ◆.
+- **Nichts wird gespoilert:** Nicht errungene Farben sind dunkle Plätze mit Schloss und „???“ – ohne Farbe, Name oder Bedingung; das Porträt zeigt dann nur eine Silhouette. Nicht errungene Beinamen erscheinen nur als Anzahl („??? · n weitere noch verborgen“). Die alten Hinweise beim Anwählen gesperrter Paletten (`palette.locked*`) sind entfallen.
+- **Bedienung:** ←→↑↓ bewegen den Zeiger, ENTER / Hieb / Klick legt an; 1–4, Mausrad, LB / RB und ◀ ▶ wechseln den Barbaren; I / Y führt zur Kampfweise, ESC / B / G / Rechtsklick zurück zur Wahl. Die Kampfweise hat im Fuß einen Link „G – Gestalt“.
+- **Barbarenwahl:** Die Farbtupfer oben auf der Karte sind entfallen; **↑/↓** wechselt weiter schnell, aber nur noch zwischen errungenen Farben (ohne Hinweis-Toast). Die Hilfezeile nennt ↑↓ und G.
+- Neue feste Taste `KEYS.heroGuise` (G, Controller RB).
 
 ### v0.9.4 – Blood Nobility Update
 
@@ -1530,7 +1542,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.4**
+Current version: **v0.9.5**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1595,7 +1607,7 @@ Every barbarian grows across all runs: each run earns **experience (XP)** – ev
 
 Scars apply on every tier and cannot be set aside; enemies do not grow with them. They stack with blood boons (bonuses add up, factors multiply), and the boons' floors remain. Starting boons are added to an NG+ legacy too, capped as in the shop.
 
-- **Marked:** reaching rank 100 makes a barbarian **Marked** with a palette of their own – Korvan with a gold-edged blade and blood-red cloak, Grakhul in black fur with a smouldering axe, Vesh’kar in a blood-red robe with golden runes, Rhazka with blood-red claws and war paint. It is put on automatically and can be taken off in the barbarian selection with **↑/↓** (or a click on the colour dots); the shadow barbarian wears it too. After that, every 1,500 XP earn a **star of glory** (★).
+- **Marked:** reaching rank 100 makes a barbarian **Marked** with a palette of their own – Korvan with a gold-edged blade and blood-red cloak, Grakhul in black fur with a smouldering axe, Vesh’kar in a blood-red robe with golden runes, Rhazka with blood-red claws and war paint. It is put on automatically and can be taken off in the barbarian selection with **↑/↓** or in the **Guise** (key **G**); the shadow barbarian wears it too. After that, every 1,500 XP earn a **star of glory** (★).
 - **Display:** the number in the crest's tip is the rank, and the crest's rim turns from iron (1–24) through bronze, silver and gold to smouldering gold (100). In battle a slim **experience bar** below the energy bar shows the XP to the next rank (from rank 100 to the next star of glory), including this run's XP; rise in rank mid-run and the crest's number jumps to the new rank with a golden chevron while a short notice names the new scar – like every scar, it only takes hold in the next run. In the barbarian selection, each card shows the rank with an XP bar at the top right, and the line below names the chosen barbarian's next scar. On the status screen (pause), the **Mastery** tab lists rank, base scars with their total effect, barbarian scars and starting boons; the values on the stats tab already include the scars. From rank 50 on, the tier selection points you to Hard. The Hall of Legends shows the rank below the barbarian icon.
 - **Reset and export:** Options → Reset progress → **Reset mastery** (all barbarians back to rank 1, the palette returns to Normal). The export file (since `version: 4`, now `version: 6`) carries the mastery; on import, each barbarian keeps the higher progress.
 - **In the main menu:** the **Mastery** tile (open once a barbarian has experience) shows each barbarian (tabs, ←/→) with rank, XP, the total effect of the base scars and the whole path from rank 2 to 100 – earned bright, open muted, a golden line marks where you stand; ↑/↓, PgUp/PgDn, Home/End or the mouse wheel scroll, and below the list you see the effect and how much XP is still missing.
@@ -1609,7 +1621,7 @@ Scars apply on every tier and cannot be set aside; enemies do not grow with them
 - **Veiled until you meet them:** a lord's trick deed reveals its name and condition only once you have fought that lord – until then a pixelated silhouette stands there. Deeds of Hard and Nightmare stay veiled until you reach the tier. The group **The Abyss** (nine deeds of the [Endless Descent](#endless-descent): reach circles II, III and V, wave 100, cast Baal down three times in one descent, a wave under all ten curses, circle IV without breaking a curse and without rising from the runestone after death, circle V without Baal's Tithe, all eleven middle realms in one descent) appears with its tab and its count only once your first descent has ended. The five **secrets** show only “???” and a dark hint until earned.
 - **In battle:** a plaque below your supplies names the deed in its rank colour – in the place of the rank-up notice and never at the same time – along with a deep gong and an anvil echo (one bright strike more per rank). The fight goes on. Game over and victory list the run's new deeds in a line below the run statistics.
 - **Titles:** fifteen deeds unlock a title, such as Idolbreaker, Godslayer, Slayer of Ten Thousand, The Cartographer or The Abyss Walker. **Enter** or a click on an earned deed puts it on, again takes it off. The Hall of Legends shows it in small letters below the run's name.
-- **Palettes:** **Bone White** (defeat Baal in Nightmare) with pale skin, bone armour and a coldly glowing weapon, **Blood Gold** (46 deeds, half of them; if you unlocked it with 35 deeds before v0.9.4, you keep it) with armour in blood red and gold. Then **Abyss** (circle VI of the Endless Descent, see [Rewards of the deep](#endless-descent)). All sit next to Normal and Marked in the barbarian selection (**↑/↓** or the colour dots), and the Shadow Barbarian wears them too.
+- **Palettes:** **Bone White** (defeat Baal in Nightmare) with pale skin, bone armour and a coldly glowing weapon, **Blood Gold** (46 deeds, half of them; if you unlocked it with 35 deeds before v0.9.4, you keep it) with armour in blood red and gold. Then **Abyss** (circle VI of the Endless Descent, see [Rewards of the deep](#endless-descent)). All sit next to Normal and Marked in the **Guise** of the barbarian selection (key **G** or the button on the card; **↑/↓** on the card quickly cycles through the earned ones), and the Shadow Barbarian wears them too.
 - **What counts:** only real runs, never test runs (`?wave=…`, `?boss=…`, `?mastery=…`, `?endless=…`, dev cheats …). In the Endless Descent counter deeds and most event deeds count as well, but not Miser, Ascetic, Tainted to the Marrow and Wanderer Without Return, which belong to a run through the Blood Arena. The trophy on the title screen asks only for the gold deeds of the Blood Arena. A run that starts on an unlocked NG+ tier counts in full; legacy and starting boons do not count as a purchase or a potion for “bought nothing” and “no potion”. Many deeds read the Book of the Fallen (new there: projectiles kicked back). If you have played before, you receive those on the first start after the fact, marked as “earned before the deeds”, with a single notice in the main menu.
 - **Runestone:** after “Save & quit” nothing is lost. Fight on from the runestone after death and the run forfeits Miser and Ascetic, and the chains (Flawless, Wall of Iron, pulse strikes) start over.
 - **Reset and export:** Options → Reset progress → **Reset deeds**; deeds built on your statistics return at once, marked as earned before the deeds. “Erase all progress” takes the deeds along. The export file (`version: 5`, now `version: 6`) carries them along with the deepest circle reached, and on import each deed keeps the earlier date. In developer mode (`?dev=1`) the **Deeds** tab grants single deeds or resets them all – that makes the run a test run.
@@ -1653,6 +1665,7 @@ Fixed keys (so you can never lock yourself out):
 | Export / import high scores | E / I (in the Hall of Legends) |
 | Chronicle of Ages | N (in the main menu) or click the version badge |
 | Ways of War of a barbarian | I (in the barbarian selection) or right-click |
+| Guise (colours and title) | G (in the barbarian selection and ways of war) |
 | Shop: switch tabs | ←/→ (or your run keys) or click a tab |
 | Leave the shop  | Esc, right-click or click “Back to the arena” |
 
@@ -1682,6 +1695,7 @@ A gamepad (Xbox, PlayStation, 8BitDo … – anything the browser reports as a s
 | Help (key bar)  | View / Create      |
 | Chronicle of Ages (main menu) | View / Create |
 | Ways of War (barbarian selection) | Y / △ |
+| Guise (barbarian selection) | RB / R1 |
 | Pause           | Menu / Options (fixed) |
 
 In every menu you choose with the D-pad or stick, **A / ✕** confirms and **B / ○** goes back. In the key bindings menu the top row switches the mode (and with it the page) and **LB/RB** switch the tabs; **A** rebinds, **X** clears, **Y** restores the defaults and **Menu** cancels a rebind. On the controls screen **Y** opens the bindings. For the Hall of Legends a letter picker appears: **A** sets a letter, **X** erases, **Menu** or “Done” carves the name in stone. Heavy blows make the controller rumble (switch it off under **Options → Rumble**). If it disconnects mid-fight, the game pauses. With a controller, sound, language and CRT filter are changed in the options.
@@ -2260,6 +2274,16 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.9.5 – Blood Nobility Update: Guise of the Barbarians
+
+The barbarian selection now leads visibly to every barbarian’s ways of war and appearance.
+- **Buttons on every card:** instead of the small “i Ways of war” link, all four cards carry two framed buttons, **Ways of war** and **Guise**, each with a key cap (I / Y or G / RB, matching the device). A click opens that barbarian’s screen without confirming the choice. The stat bars move up 4 units to make room.
+- **Guise (new `GUISE` screen):** on the left the animated portrait in the colour under the cursor, with name, worn title and palette, page n / 4 with ◀ ▶. On the right the **Colours of the blood**: five large slots with a preview of the barbarian, the name and an “n / 5 earned” counter; the line below tells where the colour under the cursor came from (e.g. “earned through deeds of glory”). Below that the **Title** (shared by every barbarian): “none” and all earned titles in a grid, the worn one marked with ◆.
+- **No spoilers:** colours not yet earned are dark slots with a lock and “???” – no colour, name or condition; the portrait then shows only a silhouette. Titles not yet earned appear only as a count (“??? · n more still veiled”). The old hints when picking a locked palette (`palette.locked*`) are gone.
+- **Controls:** ←→↑↓ move the cursor, ENTER / slash / click wears; 1–4, mouse wheel, LB / RB and ◀ ▶ switch the barbarian; I / Y leads to the ways of war, ESC / B / G / right-click back to the selection. The ways of war gained a “G – Guise” link in the footer.
+- **Barbarian selection:** the colour dots on top of the card are gone; **↑/↓** still switches quickly, but only between earned colours (no hint toast). The help line mentions ↑↓ and G.
+- New fixed key `KEYS.heroGuise` (G, controller RB).
 
 #### v0.9.4 – Blood Nobility Update
 

@@ -315,19 +315,19 @@ function selectHero(i) {
   Sfx.select();
 }
 
-// Palette wählen: gesperrte verweigern (mit Hinweis auf Grad 100)
+// Palette wählen: gesperrte nur mit dem Verweigerungston (kein Name, keine Bedingung – nichts wird verraten)
 function pickPalette(id) {
   const h = g.player.hero;
   if (id === Mastery.palette(h)) return;
-  if (!Mastery.setPalette(h, id)) {
-    Sfx.denied();
-    // Bedingung je Palette: Gezeichnet (Grad 100), Knochenweiß und Blutgold (Ruhmestaten), Abgrund (Kreis VI)
-    const key = id === 'bone' ? 'palette.lockedBone' : id === 'gold' ? 'palette.lockedGold' : id === 'abyss' ? 'palette.lockedAbyss' : 'palette.locked';
-    const n = id === 'gold' ? DEED_GOLD_PAL : id === 'abyss' ? roman(DEPTH_REWARD.palette) : MASTERY.maxRank;
-    g.toast = { text: tr(key, { name: tr('palette.' + id), n: typeof n === 'string' ? n : fmtInt(n), have: fmtInt(Deeds.count()) }), t: 2.2 };
-    return;
-  }
+  if (!Mastery.setPalette(h, id)) { Sfx.denied(); return; }
   Sfx.select();
+}
+
+// nächste errungene Palette in Richtung d (±1) für den gewählten Barbaren; null, wenn keine andere offen ist
+function nextOpenPalette(d) {
+  const h = g.player.hero, L = Mastery.PALETTES, at = L.indexOf(Mastery.palette(h));
+  for (let k = 1; k < L.length; k++) { const id = L[(at + d * k + 2 * L.length) % L.length]; if (Mastery.paletteOpen(h, id)) return id; }
+  return null;
 }
 
 // Barbar mit ←/→, Rad oder 1–4 wechseln (Barbarenwahl und Kampfweise)
@@ -352,25 +352,25 @@ function confirmHero() {
 
 // Kampfweise (Infobildschirm) öffnen bzw. schließen: I / Y, Hilfe-Taste, Rechtsklick
 const heroInfoPressed = () => Input.wasPressed(KEYS.heroInfo) || Controls.pressed('help') || Input.wasPressed(['Mouse2']);
+// Gestalt öffnen: G / RB (in der Gestalt selbst schließt nur G – RB blättert dort zum nächsten Barbaren)
+const heroGuisePressed = () => Input.wasPressed(KEYS.heroGuise);
 
 function updateSelect() {
-  // Link „Kampfweise“ unten auf einer Karte: vor dem Kartenklick prüfen, sonst bestätigte derselbe Klick den Barbaren
+  // Knöpfe „Kampfweise“ / „Gestalt“ unten auf einer Karte: vor dem Kartenklick prüfen, sonst bestätigte derselbe Klick den Barbaren
   const info = Hits.click('heroInfoCard');
   if (info) { selectHero(info.i); Sfx.select(); setState('HEROINFO'); return; }
+  const guise = Hits.click('heroGuiseCard');
+  if (guise) { selectHero(guise.i); openGuise(); return; }
   const hov = Hits.hover('hero'), click = Hits.click('hero');
   if (hov) selectHero(hov.i);
   if (click) selectHero(click.i);
   browseHeroes();
   if (heroInfoPressed()) { Sfx.select(); setState('HEROINFO'); return; }
-  // Meisterschaft: Palette des gewählten Barbaren (↑/↓ oder Klick auf einen Tupfer)
-  const palClick = Hits.click('palette');
-  if (palClick) { pickPalette(Mastery.PALETTES[palClick.i]); return; }
+  if (heroGuisePressed()) { openGuise(); return; }
+  // schneller Farbwechsel: ↑/↓ springt zur nächsten errungenen Palette; gesperrte werden nie angewählt
   if (navPressed('Up') || navPressed('Down')) {
-    // zur nächsten offenen Palette in dieser Richtung; gesperrte werden übersprungen (Hinweis nur, wenn keine offen ist)
-    const h = g.player.hero, L = Mastery.PALETTES, at = L.indexOf(Mastery.palette(h)), d = navPressed('Up') ? -1 : 1;
-    let next = null;
-    for (let k = 1; k < L.length && !next; k++) { const id = L[(at + d * k + 2 * L.length) % L.length]; if (Mastery.paletteOpen(h, id)) next = id; }
-    pickPalette(next || L[(at + d + L.length) % L.length]);
+    const next = nextOpenPalette(navPressed('Up') ? -1 : 1);
+    if (next) pickPalette(next);
   }
   if (Input.wasPressed(KEYS.start) || Controls.pressedKey('slash') || click) confirmHero();
   else if (Input.wasPressed(KEYS.back)) {
@@ -381,14 +381,82 @@ function updateSelect() {
 }
 
 /* ---------- Kampfweise: Infobildschirm zum Barbaren (aus der Barbarenwahl) ----------
-   ←/→ blättert durch die Barbaren, ENTER / Hieb wählt ihn, ESC / I / Y / Rechtsklick führt zurück zur Wahl */
+   ←/→ blättert durch die Barbaren, ENTER / Hieb wählt ihn, G / RB öffnet die Gestalt,
+   ESC / I / Y / Rechtsklick führt zurück zur Wahl */
 function updateHeroInfo() {
   const link = Hits.click('heroInfoLinks');
   if (link && link.id === 'prev') selectHero(HERO_IDS.indexOf(g.player.hero) - 1);
   else if (link && link.id === 'next') selectHero(HERO_IDS.indexOf(g.player.hero) + 1);
   else browseHeroes();
-  if ((link && link.id === 'pick') || Input.wasPressed(KEYS.start) || Controls.pressedKey('slash')) confirmHero();
+  if ((link && link.id === 'guise') || heroGuisePressed()) openGuise();
+  else if ((link && link.id === 'pick') || Input.wasPressed(KEYS.start) || Controls.pressedKey('slash')) confirmHero();
   else if ((link && link.id === 'back') || Input.wasPressed(KEYS.back) || heroInfoPressed()) { Sfx.select(); setState('SELECT'); }
+}
+
+/* ---------- Gestalt: Farben des Barbaren und Beiname (aus Barbarenwahl und Kampfweise) ----------
+   Zeile 0: die fünf Paletten des Barbaren (gesperrte sind „???“-Plätze ohne jeden Hinweis).
+   Zeile 1: Beinamen – „keiner“ und alle errungenen (gilt für alle Barbaren).
+   ←/→/↑/↓ bewegen den Zeiger, ENTER / Hieb / Klick legt an; 1–4, Rad, LB/RB und ◀ ▶ wechseln den Barbaren;
+   I / Y öffnet die Kampfweise; ESC / B / G / Rechtsklick führt zurück zur Wahl. */
+const GUISE_COLS = 3;   // Spalten im Beinamen-Raster
+const guiseTitles = () => [null, ...DEEDS.filter((d) => d.title && Deeds.has(d.id)).map((d) => d.id)];
+
+function guiseReset() {
+  g.guise = { row: 0, i: Math.max(0, Mastery.PALETTES.indexOf(Mastery.palette(g.player.hero))) };
+}
+function openGuise() {
+  guiseReset();
+  Sfx.select();
+  setState('GUISE');
+}
+
+function guiseAct(row, i) {
+  if (row === 0) {
+    const id = Mastery.PALETTES[i];
+    if (!Mastery.paletteOpen(g.player.hero, id)) { Sfx.denied(); return; }
+    pickPalette(id);
+    return;
+  }
+  const id = guiseTitles()[i];
+  if (id === undefined || id === Deeds.title()) return;
+  Deeds.setTitle(id);
+  Sfx.select();
+  g.toast = { text: id ? tr('deeds.titleOn', { name: tr('deed.title.' + id) }) : tr('deeds.titleOff'), t: 1.8 };
+}
+
+function updateGuise() {
+  const v = g.guise || (guiseReset(), g.guise), titles = guiseTitles(), nP = Mastery.PALETTES.length;
+  // Barbar wechseln (Zeiger springt auf dessen getragene Palette, im Beinamen-Raster bleibt er stehen)
+  const before = g.player.hero, link = Hits.click('guiseLinks');
+  const i0 = HERO_IDS.indexOf(g.player.hero);
+  if (link && link.id === 'prev') selectHero(i0 - 1);
+  else if (link && link.id === 'next') selectHero(i0 + 1);
+  else if (Input.wasPressed(['WheelUp', ...KEYS.groupPrev])) selectHero(i0 - 1);
+  else if (Input.wasPressed(['WheelDown', ...KEYS.groupNext])) selectHero(i0 + 1);
+  for (let k = 0; k < HERO_IDS.length; k++) if (Input.wasPressed(['Digit' + (k + 1), 'Numpad' + (k + 1)])) selectHero(k);
+  if (g.player.hero !== before && v.row === 0) v.i = Math.max(0, Mastery.PALETTES.indexOf(Mastery.palette(g.player.hero)));
+
+  // Zeiger: Maus (Platz unter dem Zeiger) oder Pfeile
+  const hov = Hits.hover('guiseSlot');
+  if (hov) { v.row = hov.row; v.i = hov.i; }
+  const len = v.row === 0 ? nP : titles.length;
+  if (navPressed('Left')) { v.i = (v.i - 1 + len) % len; Sfx.select(); }
+  else if (navPressed('Right')) { v.i = (v.i + 1) % len; Sfx.select(); }
+  else if (navPressed('Down') && v.row === 0) { v.row = 1; v.i = Math.min(Math.floor(v.i * GUISE_COLS / nP), titles.length - 1); Sfx.select(); }
+  else if (navPressed('Down') && v.i + GUISE_COLS < titles.length) { v.i += GUISE_COLS; Sfx.select(); }
+  else if (navPressed('Up') && v.row === 1) {
+    if (v.i >= GUISE_COLS) v.i -= GUISE_COLS;
+    else { v.row = 0; v.i = Math.min(Math.round(v.i * nP / GUISE_COLS), nP - 1); }
+    Sfx.select();
+  }
+  v.i = clamp(v.i, 0, (v.row === 0 ? nP : titles.length) - 1);
+
+  const click = Hits.click('guiseSlot');
+  if (click) { v.row = click.row; v.i = click.i; guiseAct(v.row, v.i); return; }
+  if (Input.wasPressed(KEYS.start) || Controls.pressedKey('slash')) { guiseAct(v.row, v.i); return; }
+  if ((link && link.id === 'info') || Input.wasPressed(KEYS.heroInfo)) { Sfx.select(); setState('HEROINFO'); return; }
+  if ((link && link.id === 'fight')) { confirmHero(); return; }
+  if ((link && link.id === 'back') || Input.wasPressed(KEYS.back) || Input.wasPressed(['KeyG', 'Mouse2'])) { Sfx.select(); setState('SELECT'); }
 }
 
 /* ---------- Startstufe wählen (nur mit freigeschalteter NG+-Stufe) ----------
@@ -2236,6 +2304,12 @@ function step(dt) {
       g.player.animT += dt;
       updateFx(dt);
       if (g.stateT > 0.2) updateHeroInfo();
+      break;
+
+    case 'GUISE':
+      g.player.animT += dt;
+      updateFx(dt);
+      if (g.stateT > 0.2) updateGuise();
       break;
 
     // Meisterschaft (js/mastery.js) vor der Titel-Szene

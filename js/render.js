@@ -5515,7 +5515,7 @@ const Render = (() => {
 
       // Porträt mit Bodenschatten
       // festes Raster (Versatz zu y): Porträt-Fuß 204, Name 238, Beiname 256, Trennlinie 264, Waffe darunter
-      // (ein- oder zweizeilig), Eigenheiten 306, Werte 322/336/350 und Kampfweise-Link 366 auf allen Karten gleich hoch
+      // (ein- oder zweizeilig), Eigenheiten 306, Werte 318/332/346 und Knöpfe Kampfweise / Gestalt 358–378 auf allen Karten gleich hoch
       const fx = x + cw / 2 - 8, fy = y + 204;
       fill(c, snap(fx - 64), fy - 2, 128, 4, '#120c18');
       const s = Sprites.get(H.sprite, selectFrame(id, sel, g.stateT), { pal: Mastery.spritePal(id, false) });   // gewählte Palette
@@ -5540,33 +5540,40 @@ const Render = (() => {
       wl.slice(0, 2).forEach((ln, i) => text(c, ln, x + cw / 2, y + wy + i * 13, { scale: 1, color: '#d0c0a8' }));
       text(c, tr(key + '.perks'), x + cw / 2, y + 306, { scale: 1, color: sel ? '#ffcf6a' : '#b89a6a' });   // Eigenheiten
 
-      drawHeroStatBars(c, stats[id], x + pad, x + cw - pad, y + 322, step, sel);   // Werte des Hiebs
-      drawSelectInfoLink(c, i, x + cw / 2, y + 366, sel);                          // Link zur Kampfweise
+      drawHeroStatBars(c, stats[id], x + pad, x + cw - pad, y + 318, step, sel);   // Werte des Hiebs
+      drawSelectCardButtons(c, i, x, y + 358, cw, sel);                            // Knöpfe Kampfweise / Gestalt
     });
 
     text(c, selectMasteryLine(g.player.hero), VIEW_W / 2, y0 + ch + 22, { scale: 1, color: '#d8c090' });
     text(c, hint('select.help'), VIEW_W / 2, y0 + ch + 42, { scale: 1, color: '#c8b8a0' });
   }
 
-  // anklickbarer Link „i Kampfweise“ unten auf der Karte (eigene Trefferfläche über der Karte, öffnet HEROINFO)
-  function drawSelectInfoLink(c, i, cx, cy, sel) {
-    const label = tr('select.info'), tw = measure(c, label, 1), bw = 14, gap = 6;
-    const w = bw + gap + tw, x = snap(cx - w / 2), hx = x - 6, hy = cy - 10, hw = w + 12, hh = 20;
-    const over = mouseIn(hx, hy, hw, hh);
-    const col = over ? '#ffd9a0' : sel ? '#d8b080' : '#9a8fa0';
-    if (over) { fill(c, hx, hy, hw, hh, 'rgba(255,200,120,0.10)'); fill(c, hx, hy + hh - 2, hw, 2, '#c8a060'); }
-    // „i“-Kästchen im Stil der Tastenkappen
-    const by = snap(cy - bw / 2);
-    fill(c, x, by, bw, bw, INK);
-    fill(c, x + 2, by + 2, bw - 4, bw - 4, over ? '#6a4a2a' : '#3e3446');
-    fill(c, x + 6, by + 3, 2, 2, col);
-    fill(c, x + 6, by + 6, 2, 5, col);
-    text(c, label, x + bw + gap, cy, { scale: 1, align: 'left', baseline: 'middle', color: col });
-    Hits.add('heroInfoCard', i, hx, hy, hw, hh);
+  /* zwei Knöpfe unten auf jeder Karte: Kampfweise (HEROINFO) und Gestalt (GUISE), je mit kleiner Tastenkappe davor
+     (I / Y bzw. G / RB; passt sie nicht, entfällt sie). Eigene Trefferflächen über der Karte, damit der Klick nicht bestätigt. */
+  function drawSelectCardButtons(c, i, x, by, cw, sel) {
+    const bw = Math.floor((cw - 24) / 2), bh = 20, cy = by + bh / 2;
+    [['heroInfoCard', 'heroInfo', 'select.info'], ['heroGuiseCard', 'heroGuise', 'select.guise']].forEach(([kind, kid, lk], k) => {
+      const bx = snap(x + 8 + k * (bw + 8)), over = mouseIn(bx, by, bw, bh);
+      fill(c, bx, by, bw, bh, INK);
+      fill(c, bx + 2, by + 2, bw - 4, bh - 4, over ? '#6a4a2a' : sel ? '#4a3a52' : '#2c2434');
+      fill(c, bx + 2, by + 2, bw - 4, 2, over ? '#c8a060' : sel ? '#7a6a82' : '#443a4c');
+      fill(c, bx + 2, by + bh - 4, bw - 4, 2, over ? '#ffd9a0' : '#1a1420');
+      const label = tr(lk), cap = keyCaps(c, [kid])[0], tw = measure(c, label, 1);
+      const kw = snap(Math.max(12, measure(c, cap, 1) + 8)), gap = 5, showCap = kw + gap + tw <= bw - 8;
+      let tx = snap(bx + bw / 2 - (showCap ? kw + gap + tw : tw) / 2);
+      if (showCap) {
+        fill(c, tx, snap(cy - 7), kw, 14, INK);
+        fill(c, tx + 1, snap(cy - 6), kw - 2, 12, over ? '#8a5a2a' : '#3e3446');
+        text(c, cap, tx + kw / 2, cy, { scale: 1, baseline: 'middle', color: '#f2e4c8' });
+        tx += kw + gap;
+      }
+      text(c, label, tx, cy, { scale: 1, align: 'left', baseline: 'middle', color: over ? '#ffd9a0' : sel ? '#f4e4c4' : '#a89aa8' });
+      Hits.add(kind, i, bx, by, bw, bh);
+    });
   }
 
-  /* Meisterschaft in der Barbarenwahl: oben rechts Grad und EP-Balken (Ruhmessterne ab Grad 100);
-     beim gewählten Barbaren oben in der Mitte die Palettentupfer (Normal, Gezeichnet; ↑/↓ oder Klick) */
+  /* Meisterschaft in der Barbarenwahl: oben rechts Grad und EP-Balken (Ruhmessterne ab Grad 100).
+     Die Farben wählt die Gestalt (drawGuise); ↑/↓ wechselt auf der Karte nur zwischen errungenen. */
   function drawSelectMastery(c, id, sel, x, y, cw, t) {
     const pr = Mastery.progress(id), mt = mxTier(pr.rank), rx = x + cw - 16;
     text(c, tr('mastery.rankShort', { n: fmtInt(pr.rank) }), rx, y + 26, { scale: 1, align: 'right', baseline: 'middle', color: mt.rim });
@@ -5575,19 +5582,6 @@ const Render = (() => {
     fill(c, rx - bw + 2, by + 2, bw - 4, 2, '#2a2030');
     fill(c, rx - bw + 2, by + 2, snap((bw - 4) * clamp(pr.k, 0, 1)), 2, pr.star ? HC.gold : sel ? '#ffb35a' : '#b0704a');
     if (pr.stars > 0) text(c, '★' + fmtInt(pr.stars), rx, y + 50, { scale: 1, align: 'right', baseline: 'middle', color: pr.stars >= 10 ? HC.gold : pr.stars >= 5 ? '#e4e8ee' : '#d09a5a' });
-    if (!sel) return;
-    // Palettentupfer: gesperrte mit Schloss; die gewählte gerahmt
-    const pals = Mastery.PALETTES, cur = Mastery.palette(id), sw = 14, gap = 8;
-    const px0 = snap(x + cw / 2 - (pals.length * sw + (pals.length - 1) * gap) / 2), py = y + 22;
-    const COL = { normal: ['#8a6a4a', '#c8a070'], marked: ['#7a1a14', '#ffd34a'], bone: ['#d8d0bc', '#8ad8ff'], gold: ['#8a1010', '#ffd34a'], abyss: ['#2a1a3a', '#b88aff'] };
-    pals.forEach((pid, k) => {
-      const px = px0 + k * (sw + gap), open = Mastery.paletteOpen(id, pid), on = pid === cur;
-      fill(c, px - 2, py - 2, sw + 4, sw + 4, on ? (Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a') : INK);
-      fill(c, px, py, sw, sw, open ? COL[pid][0] : '#2a2030');
-      fill(c, px + 2, py + 2, sw - 4, 4, open ? COL[pid][1] : '#3a3040');
-      if (!open) { fill(c, px + 4, py + 6, 6, 6, '#8a7f90'); fill(c, px + 5, py + 3, 4, 3, '#8a7f90'); fill(c, px + 6, py + 4, 2, 2, '#2a2030'); }
-      Hits.add('palette', k, px - 2, py - 2, sw + 4, sw + 4);
-    });
   }
   // Zeile unter den Karten: Grad, EP und die nächste Narbe des gewählten Barbaren (bzw. Gezeichnet und Ruhmessterne),
   // dahinter die Stufen, auf denen er Baal gestürzt hat (Siegesmal)
@@ -5720,7 +5714,117 @@ const Render = (() => {
     text(c, tr('heroInfo.common'), rcx, py + ph - 42, { scale: 1, color: '#8a7f90' });
 
     // unten: wählen / zurück
-    drawLinks(c, 'heroInfoLinks', [{ id: 'pick', label: hint('heroInfo.pick') }, { id: 'back', label: hint('heroInfo.back') }],
+    drawLinks(c, 'heroInfoLinks', [{ id: 'pick', label: hint('heroInfo.pick') }, { id: 'guise', label: hint('heroInfo.guise') }, { id: 'back', label: hint('heroInfo.back') }],
+      py + ph - 18, { color: '#c8b8a0' });
+  }
+
+  /* ---------------- Gestalt: Farben und Beiname des Barbaren (aus Barbarenwahl und Kampfweise, Taste G / RB) ----------------
+     Links das Porträt in der Farbe unter dem Zeiger (gesperrt: dunkle Silhouette), Name und getragener Beiname.
+     Rechts die fünf Paletten als große Plätze – errungene mit Vorschau, Name und Herkunft, gesperrte nur „???“
+     (keine Farbe, kein Name, keine Bedingung) – und darunter das Raster der errungenen Beinamen. */
+  const palSheet = (pid) => (pid === 'normal' ? 'normal' : pid);
+  function drawGuise(c, g, t) {
+    overlay(c, 'rgba(0,0,0,0.62)');
+    const id = heroId(g.player.hero), H = HEROES[id], key = 'hero.' + id;
+    const v = g.guise || { row: 0, i: 0 }, PAL = Mastery.PALETTES, worn = Mastery.palette(id);
+    const curPal = v.row === 0 ? PAL[v.i] : worn, curOpen = Mastery.paletteOpen(id, curPal);
+    const px = 40, py = 24, pw = VIEW_W - 80, ph = VIEW_H - 48;
+    snesWindow(c, px, py, pw, ph);
+
+    // linke Spalte: Porträt in der Farbe unter dem Zeiger, Name, Beiname, Seite
+    const lw = 250, lx = px + 20, cx = lx + lw / 2, SC = 3, fy = py + 206;
+    fill(c, snap(cx - 8 - 64), fy - 2, 128, 4, '#120c18');
+    const frame = selectFrame(id, true, g.stateT);
+    const s = curOpen ? Sprites.get(H.sprite, frame, { pal: palSheet(curPal) }) : silhouette(H.sprite, frame, false, '#160e1c');
+    if (s) {
+      c.save();
+      c.imageSmoothingEnabled = false;
+      if (!curOpen) {   // verborgene Farbe: nur der Umriss, mit schwachem Rand, damit er sich vom Fenster abhebt
+        const rim = silhouette(H.sprite, frame, false, '#4a3a58');
+        for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) {
+          c.drawImage(rim.cv, snap(cx - 8 - s.ax * SC) + ox, snap(fy - s.ay * SC) + oy, s.cv.width * SC, s.cv.height * SC);
+        }
+      }
+      c.drawImage(s.cv, snap(cx - 8 - s.ax * SC), snap(fy - s.ay * SC), s.cv.width * SC, s.cv.height * SC);
+      c.restore();
+    }
+    text(c, tr(key + '.name'), cx, py + 240, { scale: 3, color: '#ffd9a0', glow: '#6a2a08' });
+    text(c, tr(key + '.epithet'), cx, py + 258, { scale: 1, color: '#c8a070' });
+    fill(c, snap(cx - 60), py + 266, 120, 2, '#6a2a20');
+    const tid = Deeds.title();
+    if (tid) text(c, tr('guise.worn', { name: tr('deed.title.' + tid) }), cx, py + 284, { scale: 1, color: HC.gold });
+    text(c, tr('palette.' + worn), cx, py + (tid ? 300 : 284), { scale: 1, color: '#9a8fa0' });
+    const n = HERO_IDS.length, hi = HERO_IDS.indexOf(id), ay = py + ph - 64;
+    text(c, tr('heroInfo.page', { n: fmtInt(hi + 1), m: fmtInt(n) }), cx, ay, { scale: 2, baseline: 'middle', color: '#c8b8a0' });
+    [['prev', '◀', cx - 70], ['next', '▶', cx + 70]].forEach(([lid, sym, ax], k) => {
+      const over = mouseIn(ax - 16, ay - 14, 32, 28);
+      text(c, sym, ax, ay, { scale: 2, baseline: 'middle', color: over ? '#ffd9a0' : '#9a8fa0' });
+      Hits.add('guiseLinks', 10 + k, ax - 16, ay - 14, 32, 28, { id: lid });
+    });
+
+    // rechte Spalte: Überschrift
+    const rx = px + lw + 44, rw = px + pw - 28 - rx, rcx = rx + rw / 2;
+    fill(c, rx - 22, py + 24, 2, ph - 96, '#3a2a30');
+    text(c, tr('guise.title'), rcx, py + 44, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, rcx, py + 58, 160);
+    const blink = Math.floor(t * 4) % 2 ? '#ffc070' : '#ff9a3a';
+
+    // Farben des Blutes: fünf Plätze
+    const open = PAL.filter((pid) => Mastery.paletteOpen(id, pid)).length;
+    let y = py + 84;
+    text(c, tr('guise.palettes'), rx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
+    text(c, tr('guise.count', { n: fmtInt(open), m: fmtInt(PAL.length) }), rx + rw, y, { scale: 1, align: 'right', baseline: 'middle', color: '#9a8fa0' });
+    const sw = 92, sh = 104, sg = Math.floor((rw - PAL.length * sw) / (PAL.length - 1)), sy = y + 16;
+    PAL.forEach((pid, k) => {
+      const sx = snap(rx + k * (sw + sg)), isOpen = Mastery.paletteOpen(id, pid), cur = v.row === 0 && v.i === k;
+      if (pid === worn) outline(c, sx - 4, sy - 4, sw + 8, sh + 8, blink, 2);
+      fill(c, sx, sy, sw, sh, INK);
+      fill(c, sx + 2, sy + 2, sw - 4, sh - 4, cur ? '#3a2c40' : isOpen ? '#221a28' : '#140e18');
+      if (cur) outline(c, sx, sy, sw, sh, '#ffd9a0', 2);
+      if (isOpen) {
+        const sp = Sprites.get(H.sprite, Math.floor(g.stateT * 1.6) % 2 ? 'idle1' : 'idle0', { pal: palSheet(pid) });
+        if (sp) {
+          c.save();
+          c.beginPath(); c.rect(sx + 2, sy + 2, sw - 4, sh - 24); c.clip();
+          c.imageSmoothingEnabled = false;
+          c.drawImage(sp.cv, snap(sx + sw / 2 - 4 - sp.ax * 2), snap(sy + 76 - sp.ay * 2), sp.cv.width * 2, sp.cv.height * 2);
+          c.restore();
+        }
+        text(c, tr('palette.' + pid), sx + sw / 2, sy + sh - 12, { scale: 1, baseline: 'middle', color: pid === worn ? HC.gold : '#d0c0a8' });
+      } else {
+        icon(c, 'lock', sx + sw / 2, sy + 40, 2, ICON_PAL_GREY);
+        text(c, tr('guise.unknown'), sx + sw / 2, sy + sh - 12, { scale: 1, baseline: 'middle', color: '#5a5060' });
+      }
+      Hits.add('guiseSlot', k, sx, sy, sw, sh, { row: 0 });
+    });
+    // Zeile zum Platz unter dem Zeiger: Herkunft nur bei errungenen Farben
+    y = sy + sh + 18;
+    const line = curOpen ? tr('palette.' + curPal) + '  ·  ' + tr('guise.src.' + curPal) + (curPal === worn ? '  ·  ' + tr('guise.wornPal') : '') : tr('guise.veiled');
+    text(c, line, rcx, y, { scale: 1, baseline: 'middle', color: curOpen ? '#ffcf6a' : '#8a7f90' });
+
+    // Beiname: „keiner“ und alle errungenen (gilt für alle Barbaren)
+    y += 30;
+    text(c, tr('guise.titles'), rx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
+    text(c, tr('guise.titlesAll'), rx + rw, y, { scale: 1, align: 'right', baseline: 'middle', color: '#9a8fa0' });
+    const titles = [null, ...DEEDS.filter((d) => d.title && Deeds.has(d.id)).map((d) => d.id)];
+    const veiled = DEEDS.filter((d) => d.title && !Deeds.has(d.id)).length;
+    const COLS = 3, colW = Math.floor(rw / COLS), rh = 22, gy = y + 18;
+    titles.forEach((tid2, k) => {
+      const col = k % COLS, row = Math.floor(k / COLS), tx = rx + col * colW, ty = gy + row * rh;
+      const cur = v.row === 1 && v.i === k, on = tid2 === tid;
+      if (cur) { fill(c, tx, ty, colW - 8, rh - 2, 'rgba(255,200,120,0.12)'); fill(c, tx, ty + rh - 4, colW - 8, 2, '#c8a060'); }
+      if (on) text(c, '◆', tx + 10, ty + rh / 2 - 1, { scale: 1, baseline: 'middle', color: HC.gold });
+      const label = tid2 ? tr('deed.title.' + tid2) : tr('guise.noTitle');
+      text(c, label, tx + 22, ty + rh / 2 - 1, { scale: 1, align: 'left', baseline: 'middle', color: on ? HC.gold : cur ? '#ffd9a0' : tid2 ? '#d0c0a8' : '#9a8fa0' });
+      Hits.add('guiseSlot', k, tx, ty, colW - 8, rh - 2, { row: 1 });
+    });
+    const ey = gy + Math.ceil(titles.length / COLS) * rh + 10;
+    if (titles.length === 1) text(c, tr('guise.noTitles'), rx + colW + 22, gy + rh / 2 - 1, { scale: 1, align: 'left', baseline: 'middle', color: '#8a7f90' });
+    if (veiled > 0) text(c, tr('guise.titlesVeiled', { n: fmtInt(veiled) }), rx + 22, ey, { scale: 1, align: 'left', baseline: 'middle', color: '#5a5060' });
+
+    // unten: Bedienung, Kampfweise / In den Kampf / zurück
+    text(c, hint('guise.help'), rcx, py + ph - 42, { scale: 1, color: '#8a7f90' });
+    drawLinks(c, 'guiseLinks', [{ id: 'info', label: hint('guise.info') }, { id: 'fight', label: hint('guise.fight') }, { id: 'back', label: hint('guise.back') }],
       py + ph - 18, { color: '#c8b8a0' });
   }
 
@@ -7839,6 +7943,7 @@ const Render = (() => {
       case 'TITLE': drawTitle(screen, g, t); break;
       case 'SELECT': drawSelect(screen, g, t); break;
       case 'HEROINFO': drawHeroInfo(screen, g, t); break;
+      case 'GUISE': drawGuise(screen, g, t); break;
       case 'TIER': drawTier(screen, g, t); break;
       case 'DESCENT': drawDescent(screen, g, t); break;
       case 'STORY': drawStory(screen, g, t); break;

@@ -48,6 +48,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
+        ['0.9.5', 'Gestalt der Barbaren', [
+          'Jede Karte der Barbarenwahl hat zwei Knöpfe: Kampfweise und Gestalt (Taste G).',
+          'Die Gestalt zeigt alle errungenen Farben mit Vorschau und den Beinamen zum Anlegen; was noch nicht errungen ist, bleibt verborgen.',
+        ]],
         ['0.9.4', 'Blutadel', [
           'Champions setzen ihre Gaben ein: Jedes Affix hat eine eigene Fähigkeit, angekündigt von Siegel, Glyphe und Ton. Ein Tritt oder der Erdspalter bricht sie ab und lässt den Champion taumeln.',
           'Ab Hart kommen mehr und stärkere Champions, im Abstieg mit jeder Tiefe noch mehr. Drei neue Gaben: Eisig, Sturmgeladen, Seelenband.',
@@ -1528,13 +1532,14 @@ const I18N = {
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'WÄHLE DEINEN BARBAREN',
-    'select.help': '←→ / 1–4 wählen  ·  {#heroInfo} – Kampfweise  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
-    'select.helpMouse': '←→ / Rad / 1–4 wählen  ·  Rechtsklick – Kampfweise  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
-    'select.helpPad': '✚ – wählen  ·  {#heroInfo} – Kampfweise  ·  {#start} oder {@slash} – In den Kampf  ·  {#back} – zurück',
+    'select.help': '←→ / 1–4 wählen  ·  ↑↓ Farbe  ·  {#heroInfo} – Kampfweise  ·  {#heroGuise} – Gestalt  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
+    'select.helpMouse': '←→ / Rad / 1–4 wählen  ·  Rechtsklick – Kampfweise  ·  {#heroGuise} – Gestalt  ·  ENTER oder {@slash} – In den Kampf  ·  ESC – zurück',
+    'select.helpPad': '✚ – wählen  ·  {#heroInfo} – Kampfweise  ·  {#heroGuise} – Gestalt  ·  {#start} oder {@slash} – In den Kampf  ·  {#back} – zurück',
     'select.stat.dmg': 'Wucht',
     'select.stat.speed': 'Tempo',
     'select.stat.reach': 'Reichweite',
     'select.info': 'Kampfweise',
+    'select.guise': 'Gestalt',
     'select.seals': 'Baal gestürzt: {list}',
 
     // Meisterschaft (js/mastery.js): Grad, Narben, Startvorteile, Paletten
@@ -1585,11 +1590,7 @@ const I18N = {
     'palette.marked': 'Gezeichnet',
     'palette.bone': 'Knochenweiß',
     'palette.gold': 'Blutgold',
-    'palette.locked': '{name} – erst ab Grad {n}',
-    'palette.lockedBone': '{name} – erst nach einem Sieg über Baal im Albtraum',
-    'palette.lockedGold': '{name} – erst ab {n} Ruhmestaten (bisher {have})',
     'palette.abyss': 'Abgrund',
-    'palette.lockedAbyss': '{name} – erst ab Kreis {n} im Endlosen Abstieg',
     // Grundnarben (Zahl in Prozent, Leben ganz); Rollenwert je Barbar: energy Korvan, taken Grakhul, ws Vesh'kar, speed Rhazka
     'scar.base.hp.name': 'Zähes Fleisch',
     'scar.base.hp.desc': '+{n} Leben',
@@ -1764,6 +1765,33 @@ const I18N = {
     'heroInfo.pickPad': '{#start} – In den Kampf',
     'heroInfo.back': 'ESC – zurück zur Wahl',
     'heroInfo.backPad': '{#back} – zurück zur Wahl',
+    'heroInfo.guise': '{#heroGuise} – Gestalt',
+    // Gestalt: Farben und Beiname des Barbaren (aus Barbarenwahl und Kampfweise, drawGuise in js/render.js).
+    // Gesperrte Farben bleiben „???“ – keine Namen, keine Bedingungen; Herkunft nur bei errungenen.
+    'guise.title': 'GESTALT',
+    'guise.palettes': 'Farben des Blutes',
+    'guise.count': '{n} / {m} errungen',
+    'guise.unknown': '???',
+    'guise.veiled': '???  ·  noch verborgen',
+    'guise.worn': '„{name}“',
+    'guise.wornPal': 'getragen',
+    'guise.src.normal': 'die Farben des ersten Erwachens',
+    'guise.src.marked': 'errungen auf dem höchsten Meistergrad',
+    'guise.src.bone': 'errungen mit dem Sieg im Albtraum',
+    'guise.src.gold': 'errungen durch die Ruhmestaten',
+    'guise.src.abyss': 'errungen in der Tiefe des Abstiegs',
+    'guise.titles': 'Beiname',
+    'guise.titlesAll': 'gilt für alle Barbaren',
+    'guise.noTitle': 'keiner',
+    'guise.noTitles': 'Noch kein Beiname errungen – Ruhmestaten verleihen sie.',
+    'guise.titlesVeiled': '???  ·  {n} weitere noch verborgen',
+    'guise.help': '←→↑↓ – wählen  ·  ENTER oder {@slash} – anlegen  ·  1–4 / Rad – Barbar wechseln',
+    'guise.helpMouse': 'Zeigen – wählen  ·  Klick – anlegen  ·  Rad / 1–4 – Barbar wechseln',
+    'guise.helpPad': '✚ – wählen  ·  {#start} – anlegen  ·  {#groupPrev} {#groupNext} – Barbar wechseln',
+    'guise.info': '{#heroInfo} – Kampfweise',
+    'guise.fight': 'In den Kampf',
+    'guise.back': 'ESC – zurück zur Wahl',
+    'guise.backPad': '{#back} – zurück zur Wahl',
     'hero.sword.info.style': 'Ein Duellant, der jeden Angriff abfängt und mit eigenem Stahl zurückzahlt. Wer perfekt blockt und ohne Pause trifft, schneidet am tiefsten.',
     'hero.sword.info.slash': 'Schneller Schwerthieb mit kurzer Erholung – wie gemacht, um Treffer aneinanderzureihen.',
     'hero.sword.perk1.name': 'Riposte',
@@ -3364,6 +3392,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
+        ['0.9.5', 'Guise of the barbarians', [
+          'Every card in the barbarian selection has two buttons: Ways of war and Guise (key G).',
+          'The guise shows every colour you have earned, with a preview, and lets you wear a title; what is not yet earned stays veiled.',
+        ]],
         ['0.9.4', 'Blood Nobility', [
           'Champions wield their gifts: every affix has an ability of its own, heralded by sigil, glyph and sound. A kick or the Earthsplitter breaks it off and leaves the champion reeling.',
           'From Hard on, more and stronger champions come – in the Descent, ever more with each depth. Three new gifts: Frostbound, Stormcharged, Soulbound.',
@@ -4824,13 +4856,14 @@ const I18N = {
 
     // Barbaren & Auswahl (Namen in beiden Sprachen gleich)
     'select.title': 'CHOOSE YOUR BARBARIAN',
-    'select.help': '←→ / 1–4 choose  ·  {#heroInfo} – ways of war  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
-    'select.helpMouse': '←→ / wheel / 1–4 choose  ·  right-click – ways of war  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
-    'select.helpPad': '✚ – choose  ·  {#heroInfo} – ways of war  ·  {#start} or {@slash} – Into battle  ·  {#back} – back',
+    'select.help': '←→ / 1–4 choose  ·  ↑↓ colours  ·  {#heroInfo} – ways of war  ·  {#heroGuise} – guise  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
+    'select.helpMouse': '←→ / wheel / 1–4 choose  ·  right-click – ways of war  ·  {#heroGuise} – guise  ·  ENTER or {@slash} – Into battle  ·  ESC – back',
+    'select.helpPad': '✚ – choose  ·  {#heroInfo} – ways of war  ·  {#heroGuise} – guise  ·  {#start} or {@slash} – Into battle  ·  {#back} – back',
     'select.stat.dmg': 'Might',
     'select.stat.speed': 'Speed',
     'select.stat.reach': 'Reach',
     'select.info': 'Ways of war',
+    'select.guise': 'Guise',
     'select.seals': 'Baal felled: {list}',
     // Mastery (js/mastery.js): rank, scars, starting boons, palettes
     'mastery.rankShort': 'RANK {n}',
@@ -4880,11 +4913,7 @@ const I18N = {
     'palette.marked': 'Marked',
     'palette.bone': 'Bone White',
     'palette.gold': 'Blood Gold',
-    'palette.locked': '{name} – only from rank {n}',
-    'palette.lockedBone': '{name} – only after defeating Baal in Nightmare',
-    'palette.lockedGold': '{name} – only from {n} deeds (so far {have})',
     'palette.abyss': 'Abyss',
-    'palette.lockedAbyss': '{name} – only from circle {n} of the Endless Descent',
     // base scars (numbers in percent, health whole); role value per barbarian: energy Korvan, taken Grakhul, ws Vesh'kar, speed Rhazka
     'scar.base.hp.name': 'Tough Flesh',
     'scar.base.hp.desc': '+{n} health',
@@ -5058,6 +5087,32 @@ const I18N = {
     'heroInfo.pickPad': '{#start} – Into battle',
     'heroInfo.back': 'ESC – back to selection',
     'heroInfo.backPad': '{#back} – back to selection',
+    'heroInfo.guise': '{#heroGuise} – Guise',
+    // Guise: colours and title of the barbarian (from the selection and the ways of war, drawGuise in js/render.js)
+    'guise.title': 'GUISE',
+    'guise.palettes': 'Colours of the blood',
+    'guise.count': '{n} / {m} earned',
+    'guise.unknown': '???',
+    'guise.veiled': '???  ·  still veiled',
+    'guise.worn': '“{name}”',
+    'guise.wornPal': 'worn',
+    'guise.src.normal': 'the colours of the first awakening',
+    'guise.src.marked': 'earned at the highest rank of mastery',
+    'guise.src.bone': 'earned by victory in Nightmare',
+    'guise.src.gold': 'earned through deeds of glory',
+    'guise.src.abyss': 'earned in the depths of the Descent',
+    'guise.titles': 'Title',
+    'guise.titlesAll': 'shared by every barbarian',
+    'guise.noTitle': 'none',
+    'guise.noTitles': 'No title earned yet – deeds of glory bestow them.',
+    'guise.titlesVeiled': '???  ·  {n} more still veiled',
+    'guise.help': '←→↑↓ – choose  ·  ENTER or {@slash} – wear  ·  1–4 / wheel – switch barbarian',
+    'guise.helpMouse': 'point – choose  ·  click – wear  ·  wheel / 1–4 – switch barbarian',
+    'guise.helpPad': '✚ – choose  ·  {#start} – wear  ·  {#groupPrev} {#groupNext} – switch barbarian',
+    'guise.info': '{#heroInfo} – Ways of war',
+    'guise.fight': 'Into battle',
+    'guise.back': 'ESC – back to selection',
+    'guise.backPad': '{#back} – back to selection',
     'hero.sword.info.style': 'A duellist who catches every blow and repays it in steel. Block perfectly and strike without pause, and his blade cuts deepest.',
     'hero.sword.info.slash': 'A swift sword slash with a short recovery – made for stringing hits together.',
     'hero.sword.perk1.name': 'Riposte',
