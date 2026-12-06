@@ -1,7 +1,7 @@
 'use strict';
 
 /* =========================================================
-   Champion-Hauptleute und Leibgarde (Blutadel, ab v0.9.7) – Konzept: docs/blutadel.md §3.1–3.2
+   Champion-Hauptleute und Leibgarde (Blutadel, ab v0.9.4) – Konzept: docs/blutadel.md §3.1–3.2
 
    Hauptmann (ab Hart, NG_PLUS[n].captains je Reich): ein Champion aus dem Roster des Reichs (zu CAPTAIN.heavy ein
    Schwergewicht, sonst ein Schildträger; im Höllengemäuer aus pathRealms()), mit Maßstab CAPTAIN.scale gezeichnet –

@@ -1,7 +1,7 @@
 'use strict';
 
 /* =========================================================
-   Heimsuchungen je Reich (Blutadel, ab v0.9.9) – Konzept: docs/blutadel.md §4 und §6
+   Heimsuchungen je Reich (Blutadel, ab v0.9.4) – Konzept: docs/blutadel.md §4 und §6
 
    Ab Hart trägt jedes Tor beim Würfeln des Angebots (summonMerchant, rerollGates in js/game.js) eine Heimsuchung:
    eine Regel für alle Wellen des Reichs dahinter, nie im Bosskampf. Das Tor zeigt Siegel, Name und 1–3 Schädel

@@ -53,7 +53,7 @@ const Checkpoint = {
       realms: g.realmOrder ? g.realmOrder.slice() : null, souls: g.soulSwap ? { ...g.soulSwap } : null,
       offer: g.offer ? JSON.parse(JSON.stringify(g.offer)) : null,
       visited: { ...g.visited }, visitSeq: g.visitSeq,
-      // Schattentribunal: in diesem Durchgang schon gekommen (ab v0.9.8)
+      // Schattentribunal: in diesem Durchgang schon gekommen (Blutadel, ab v0.9.4)
       tribunal: !!g.tribunalDone,
       // Ruhmestaten: Laufzustand (Geizkragen, Asket, Ketten …), ab v0.8.14
       deeds: Deeds.saveRun(),

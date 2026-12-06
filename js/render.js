@@ -6979,7 +6979,7 @@ const Render = (() => {
     const ys = drawStatsGroups(c, S, [
       { col: 0, group: 'deaths', rows: BIOMES.map((B) => ({ label: tr('biome.' + B.id), val: (D) => D.biome[B.id] })) },
       { col: 1, group: 'omens', rows: Object.keys(WAVE_EVENTS).map((id) => ({ label: tr('event.' + id), val: (D) => D.ev[id] })) },
-    ], lx, y0, lw, 2, 17);   // 13 Ereignisse (seit v0.9.8): enger, damit der Pfad darunter über der Fußzeile bleibt
+    ], lx, y0, lw, 2, 17);   // 13 Ereignisse (seit v0.9.4, Blutadel): enger, damit der Pfad darunter über der Fußzeile bleibt
     // Spitzenreiter unter der rechten Spalte (die Tode je Reich füllen die linke)
     const cw = Math.floor((lw - 40) / 2), x = lx + cw + 40;
     let y = ys[1] - 12;   // eng gesetzt: ein zweizeiliger Pfad darf die Altstand-Zeile darunter nicht berühren

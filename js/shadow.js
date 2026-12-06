@@ -16,7 +16,7 @@
    Konter: ein Tritt bricht seinen Block wie bei einem Schildträger; nach seinem Angriff ist er lange offen.
    Werte: SHADOW in js/config.js · Auftritt: shadowDue in js/game.js · Zeichnung: drawShadow in js/render.js
 
-   Schattentribunal (ab v0.9.8, Blutadel §3.3; ab Hart, im Abstieg ab Kreis II): einmal je Durchgang eine reine
+   Schattentribunal (ab v0.9.4, Blutadel §3.3; ab Hart, im Abstieg ab Kreis II): einmal je Durchgang eine reine
    Schattenwelle mit den drei ANDEREN Barbaren (o.hero), in zufälliger Folge, höchstens zwei zugleich (tribunalTick).
    Sie teilen sich ein Token: immer greift nur einer an, der andere hält Abstand. Asche-Regel (Hart, Asche-Kreise):
    eigenes Ereignis in Abschnittswelle 3 oder 4 zu 30 % je Reich, sicher im Höllengemäuer, KI der Stufe (tierAI).
