@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.10**
+Aktuelle Version: **v0.9.11**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -291,7 +291,7 @@ In den Reichen von v0.7.5: Die Schlickkrabbe bleibt 1,5 s im Panzer und kontert 
 
 ## Bosse
 
-Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **voll geheilt**, die Arena schließt sich auf einen Bildschirm, und der Boss des Abschnitts tritt auf – mit eigener breiter Lebensleiste am unteren Rand (Kerben markieren die Phasen) und einem Taktik-Hinweis darüber. Jeder Boss verlangt eine eigene Taktik und wechselt bei halbem Leben in eine zweite Phase (kurz unverwundbar, Banner, Geschosse verlöschen). Wer im Bosskampf fällt, beendet den Lauf wie sonst auch; Phönixfeder und Unbeugsam retten wie gewohnt. Nach dem Sieg folgen Münzregen, Punkte (5.000 × Platz im Durchgang), eine **seltene** Segenswahl und dann Händler und Tore. Jeder Boss hat ein **eigenes, schnelleres Kampfthema**, das mit jeder Phase anzieht (Baals letzte Phase steigt einen Halbton höher).
+Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **geheilt** (auf Normal voll, ab Hart nur teilweise, siehe [Spielende & New Game+](#spielende--new-game)), die Arena schließt sich auf einen Bildschirm, und der Boss des Abschnitts tritt auf – mit eigener breiter Lebensleiste am unteren Rand (Kerben markieren die Phasen) und einem Taktik-Hinweis darüber. Jeder Boss verlangt eine eigene Taktik und wechselt bei halbem Leben in eine zweite Phase (kurz unverwundbar, Banner, Geschosse verlöschen). Wer im Bosskampf fällt, beendet den Lauf wie sonst auch; Phönixfeder und Unbeugsam retten wie gewohnt. Nach dem Sieg folgen Münzregen, Punkte (5.000 × Platz im Durchgang), eine **seltene** Segenswahl und dann Händler und Tore. Jeder Boss hat ein **eigenes, schnelleres Kampfthema**, das mit jeder Phase anzieht (Baals letzte Phase steigt einen Halbton höher).
 
 | Abschnitt | Boss | Taktik | Phase 2 |
 |---|---|---|---|
@@ -350,8 +350,9 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 
 - **Normal (erster Durchlauf):** Wellengegner haben ×0,9 Leben und ×0,8 Schaden, rote unblockbare Hiebe kommen seltener (×0,7), die Höllenwellen ab Welle 21 steigen langsamer an, jede überstandene Welle und jeder Boss heilt zusätzlich 10 %, und der Barbar beginnt mit einem Heiltrank. Die Bosse selbst bleiben unverändert.
 - **Bleibt erhalten:** Blutsegen (samt Lebensmaximum), Gold, Ausrüstung, Tränke, Phönixfeder, Würfel und die Punkte. Unbeugsam lädt sich neu auf.
-- **Wird härter:** Wellengegner haben in NG+1 ×1,75 Leben und ×1,45 Schaden, in NG+2 ×2,6 und ×1,85 (Bosse ×1,6 / ×1,35 bzw. ×2,3 / ×1,7), sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; auf Hart greift ab Welle 11 ein Gegner mehr zugleich an, Bosse holen schneller aus.
-- **Blutmaß:** Ab Hart wachsen die Wellengegner mit deinem Barbaren. Gezählt werden Segenstufen (seltene doppelt), Warenstufen und je 20 Lebensmaximum über dem Startwert ein Punkt. Liegt das über Baals Erwartung (Hart 60 in Welle 1, +2,6 je Welle; Albtraum 130, +2,8), steigen Leben um 1,2 % und Schaden um 0,6 % je Punkt Überschuss, höchstens ×1,5 bzw. ×1,25. Champions, Schwergewichte, Hauptleute und Schatten wachsen nur mit dem halben Überschuss. Ein schwacher Build wird nie entlastet; die Bosse bleiben vorerst unberührt.
+- **Wird härter:** Wellengegner haben in NG+1 ×1,75 Leben und ×1,45 Schaden, in NG+2 ×2,6 und ×1,85 (Bosse ×1,8 / ×1,35 bzw. ×2,6 / ×1,7), sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; auf Hart greift ab Welle 11 ein Gegner mehr zugleich an, Bosse holen schneller aus.
+- **Blutmaß:** Ab Hart wachsen die Wellengegner mit deinem Barbaren. Gezählt werden Segenstufen (seltene doppelt), Warenstufen und je 20 Lebensmaximum über dem Startwert ein Punkt. Liegt das über Baals Erwartung (Hart 60 in Welle 1, +2,6 je Welle; Albtraum 130, +2,8), steigen Leben um 1,2 % und Schaden um 0,6 % je Punkt Überschuss, höchstens ×1,5 bzw. ×1,25. Champions, Schwergewichte, Hauptleute und Schatten wachsen nur mit dem halben Überschuss. Ein schwacher Build wird nie entlastet. Die Herren wachsen ebenso: Leben um 1,5 % je Punkt (höchstens ×1,6), Schaden wie die Wellen; ihr Gefolge bleibt unberührt.
+- **Teilheilung vor den Herren:** Ab Hart heilt der Barbar vor einem Herrn nur einen Teil des fehlenden Lebens – auf Hart 60 %, im Albtraum 40 % (im Endlosen Abstieg ab Kreis IV 30 %). Das Boss-Banner nennt die Regel.
 - **Die Horde kämpft je Stufe anders:** Auf **Normal** lässt sie dir mehr Luft – längere Atempause nach einem Treffer und schon unter 35 % Leben, geduldigeres Aussitzen eines Blocks, seltener rote Hiebe gegen Blockende, gemächlichere Hiebfolge, seltener **Gedränge** (je Seite alle 6 s statt 3,5 s). **Hart:** Zwei Nahkämpfer auf gegenüberliegenden Seiten stimmen sich höchstens alle 12 s zum **Zangenschlag** ab (ab Welle 3): Rote Warnkreise unter beiden zeigen, wer heranrückt; dann wächst ein flackernder Strich am Boden über beide hinweg, ein Zischen ertönt, und beide holen im selben Augenblick aus. Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten; springen hilft nicht. **Albtraum:** kürzere Atempause (erst unter 20 % Leben), ungeduldigere Gegner, mehr rote Hiebe gegen Blockende, Schützen nutzen deinen Rücken stärker, öfter Gedränge (je Seite alle 2,5 s) – und im **Herzschlag** greift ein Gegner mehr an (nicht im Bosskampf).
 - **Aschenacht (nur Hart):** Ein Teil der erschlagenen gewöhnlichen Gegner (30 %) hinterlässt ein glimmendes **Aschehäufchen**. Es glüht immer heller, in der letzten Sekunde schlagen Funken hoch und es knistert – nach 3 s steigt ein **Aschegänger** auf: grau, halb durchscheinend, halbes Leben, ohne Eigenheit, kein Gold, halbe Punkte. Ein **Tritt**, ein **Erdspalter** in Reichweite oder eine **Rolle** darüber löscht das Häufchen und gibt Wut. Glimmende Häufchen zählen in der Anzeige der übrigen Gegner mit und halten das Wellenende auf. Dazu wird das Wetterleuchten zum **Blitzschlag** (ab Welle 3, nicht im Bosskampf): bei jedem Blitz schlagen ein bis zwei Blitze ein – angekündigt 1 s vorher durch fahlblaue Warnkreise, einer nahe bei dir, einer mitten in der lauernden Meute. Sie treffen alle darin, dich wie die Gegner, am Boden wie in der Luft; ein Gegner, den der Blitz fällt, bringt +50 % Punkte („VOM BLITZ ERSCHLAGEN“). Trifft ein Blitz ein Aschehäufchen, steigt der Aschegänger sofort und mit vollem Leben auf.
 - **Baals Traum (nur Albtraum):** Die Welt ist Baals Traum und gehorcht ihren Regeln nicht mehr.
@@ -735,6 +736,15 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich dreimal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9.
+
+### v0.9.11 – Blood Nobility Update: Zähere Herren
+
+Paket 7 des Blutadel-Konzepts: Blutmaß, Grundleben und Teilheilung für die Bosse (keine neuen Angriffe).
+- **Blutmaß am Boss:** `startBoss` gibt die Faktoren aus `Might.measure('boss')` an den `Boss`-Konstruktor: Leben × (1 + 0,015 · E), höchstens ×1,6; Schaden wie in den Wellen (höchstens ×1,25). Wirkt auf `N.hp`/`N.dmg` und damit auch auf Hydraköpfe und Tritt-Schaden; der Phasenschutz bleibt, keine Phase wird übersprungen. Gefolge und Echos ohne eigenes Blutmaß.
+- **Grundleben:** `bossHp` Hart 1,6 → 1,8, Albtraum 2,3 → 2,6; im Endlosen Abstieg ab Kreis IV weiter ×1,3 je Kreis. `bossDmg`, Pausen und Ausholen unverändert.
+- **Teilheilung** (`bossHeal`): vor jedem Herrn wird nur ein Anteil des fehlenden Lebens geheilt – Normal 1 (voll), Hart 0,6, Albtraum 0,4, Abstieg ab Kreis IV 0,3. Das Boss-Banner nennt die Regel in einer eigenen Zeile.
+- **Ruhmestat** *Am seidenen Faden* (Kniffe der Herren, Silber, ab Hart sichtbar): einen Herrn besiegen, obwohl der Kampf mit weniger als 30 % Leben begann. Jetzt 91 Taten.
+- **Dev-Menü:** Reiter Blutmaß zeigt für die Herren Leben und Schaden.
 
 ### v0.9.10 – Blood Nobility Update: Blutmaß
 
@@ -1520,7 +1530,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.10**
+Current version: **v0.9.11**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1805,7 +1815,7 @@ In the realms of v0.7.5: the reefclaw stays shelled for 1.5 s and then counters 
 
 ### Bosses
 
-After the fifth wave of a region and your boon choice, the barbarian is **fully healed**, the arena closes to a single screen and the region's boss appears – with a wide health bar of its own along the bottom (notches mark the phases) and a tactic tip above it. Every boss demands its own tactic and enters a second phase at half health (briefly untouchable, banner, missiles fade away). Fall in a boss fight and the run ends as usual; the Phoenix Feather and Unbroken save you as always. Victory brings a shower of coins, points (5,000 × place in the pass), a **rare** boon choice, then the merchant and the gates. Every boss has a **battle theme of its own**, faster and fiercer, that tightens with each phase (Baal's last phase climbs a semitone).
+After the fifth wave of a region and your boon choice, the barbarian is **healed** (fully on Normal, only partly from Hard on, see New Game+), the arena closes to a single screen and the region's boss appears – with a wide health bar of its own along the bottom (notches mark the phases) and a tactic tip above it. Every boss demands its own tactic and enters a second phase at half health (briefly untouchable, banner, missiles fade away). Fall in a boss fight and the run ends as usual; the Phoenix Feather and Unbroken save you as always. Victory brings a shower of coins, points (5,000 × place in the pass), a **rare** boon choice, then the merchant and the gates. Every boss has a **battle theme of its own**, faster and fiercer, that tightens with each phase (Baal's last phase climbs a semitone).
 
 | Region | Boss | Tactic | Phase 2 |
 |---|---|---|---|
@@ -1864,8 +1874,9 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 
 - **Normal (first run):** wave foes have ×0.9 health and ×0.8 damage, red unblockable blows come less often (×0.7), the hell waves from wave 21 climb more gently, every wave and every boss you survive heals an extra 10%, and the barbarian starts with one healing potion. The bosses themselves stay as they are.
 - **Carried over:** blood boons (including max health), gold, gear, potions, Phoenix Feather, dice and your score. Unbroken recharges.
-- **Harder:** wave foes have ×1.75 health and ×1.45 damage in NG+1, ×2.6 and ×1.85 in NG+2 (bosses ×1.6 / ×1.35 and ×2.3 / ×1.7), are a little faster, come in larger and denser numbers and more often as champions; on Hard one more foe attacks at once from wave 11 on, and bosses wind up faster.
-- **Blood Measure:** from Hard on, wave foes grow with your barbarian. It counts boon stacks (rare ones double), ware ranks and one point per 20 max health above the starting value. Whatever lies above Baal’s expectation (Hard 60 in wave 1, +2.6 per wave; Nightmare 130, +2.8) raises health by 1.2% and damage by 0.6% per point of surplus, at most ×1.5 and ×1.25. Champions, heavyweights, captains and shades grow with only half the surplus. A weak build is never eased; bosses stay untouched for now.
+- **Harder:** wave foes have ×1.75 health and ×1.45 damage in NG+1, ×2.6 and ×1.85 in NG+2 (bosses ×1.8 / ×1.35 and ×2.6 / ×1.7), are a little faster, come in larger and denser numbers and more often as champions; on Hard one more foe attacks at once from wave 11 on, and bosses wind up faster.
+- **Blood Measure:** from Hard on, wave foes grow with your barbarian. It counts boon stacks (rare ones double), ware ranks and one point per 20 max health above the starting value. Whatever lies above Baal’s expectation (Hard 60 in wave 1, +2.6 per wave; Nightmare 130, +2.8) raises health by 1.2% and damage by 0.6% per point of surplus, at most ×1.5 and ×1.25. Champions, heavyweights, captains and shades grow with only half the surplus. A weak build is never eased. The lords grow likewise: health by 1.5% per point (at most ×1.6), damage as in the waves; their retinue stays untouched.
+- **Partial healing before the lords:** from Hard on, the barbarian heals only part of the missing health before a lord – 60% on Hard, 40% in Nightmare (30% in the Endless Descent from circle IV). The boss banner names the rule.
 - **The horde fights differently on every tier:** on **Normal** it gives you more room – a longer breather after a hit and already below 35% health, more patience before it sits out your block, fewer red blows against a blocker, a slower rhythm of blows, less **jostling** (every 6 s per side instead of 3.5 s). **Hard:** at most every 12 s, two melee foes on opposite sides coordinate a **pincer strike** (from wave 3): red warning rings beneath both show who is closing in; then a flickering line grows across the ground over both of them, a hiss sounds, and both wind up at the same instant. Your block covers only one side – roll, or kick one away first; jumping won't help. **Nightmare:** a shorter breather (only below 20% health), more impatient foes, more red blows against a blocker, archers exploit your back harder, more jostling (every 2.5 s per side) – and on every **heartbeat** one more foe attacks (not in boss fights).
 - **Ash night (Hard only):** some of the ordinary foes you slay (30%) leave a smouldering **ash heap**. It glows ever brighter, sparks fly and it crackles in its last second – after 3 s an **ash walker** rises from it: grey, half-translucent, half health, no trait, no gold, half the points. A **kick**, an **Earthsplitter** in range or a **roll** across it snuffs the heap out and grants rage. Smouldering heaps count towards the foes still left and hold back the end of the wave. On top of that, the heat lightning turns into **lightning strikes** (from wave 3, not in boss fights): with every flash one or two bolts come down – announced 1 s ahead by pale blue warning rings, one close to you, one right in the lurking pack. They strike everyone inside, you and your foes alike, on the ground or in the air; a foe felled by lightning is worth +50% points (“STRUCK DOWN”). If a bolt hits an ash heap, the ash walker rises at once and at full health.
 - **Baal's Dream (Nightmare only):** the world is Baal's dream and no longer obeys its own rules.
@@ -2249,6 +2260,15 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively three times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9.
+
+#### v0.9.11 – Blood Nobility Update: Tougher Lords
+
+Package 7 of the Blood Nobility concept: Blood Measure, base health and partial healing for the bosses (no new attacks).
+- **Blood Measure on bosses:** `startBoss` hands the factors from `Might.measure('boss')` to the `Boss` constructor: health × (1 + 0.015 · E), at most ×1.6; damage as in the waves (at most ×1.25). It acts on `N.hp`/`N.dmg`, so hydra heads and kick damage follow; phase protection stays, no phase is skipped. Retinue and echoes get no Blood Measure of their own.
+- **Base health:** `bossHp` Hard 1.6 → 1.8, Nightmare 2.3 → 2.6; in the Endless Descent from circle IV a further ×1.3 per circle. `bossDmg`, pauses and wind-ups unchanged.
+- **Partial healing** (`bossHeal`): before each lord only a share of the missing health is restored – Normal 1 (full), Hard 0.6, Nightmare 0.4, Descent from circle IV 0.3. The boss banner names the rule on a line of its own.
+- **Deed** *Hanging by a Thread* (Lords, silver, revealed from Hard on): defeat a lord although the fight began with less than 30% health. Now 91 deeds.
+- **Dev menu:** the Blood Measure tab shows health and damage for the lords.
 
 #### v0.9.10 – Blood Nobility Update: Blood Measure
 

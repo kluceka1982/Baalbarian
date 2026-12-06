@@ -1356,18 +1356,22 @@ function startBoss() {
   p.buffer = null; p.attack = null; p.dodge = null; p.smash = null;
   g.cam.x = Arena.l;
   for (const c of g.coins) c.pull = true;
-  healPlayer(g, p.maxHp, 18, 1.6);              // vor jedem Boss: volle Heilung
+  // vor jedem Boss: Heilung um den Anteil bossHeal des fehlenden Lebens (Normal voll, ab Hart nur teilweise)
+  const heal = runTier().bossHeal;
+  healPlayer(g, heal >= 1 ? p.maxHp : (p.maxHp - p.hp) * heal, 18, 1.6);
   p.aegis = boonN(p, 'aegis');                  // Blutschild (Blutsegen): auch vor dem Boss frisch
   p.secondWind = false;                         // Zweiter Atem (Bund-Segen): auch vor dem Boss
   blowWarhorn();
-  Might.measure('boss');   // Blutmaß (js/might.js): am Boss nur gemessen, wirkt ab Paket 7
-  g.boss = new Boss(id, g);
+  // Blutmaß (js/might.js): Leben und Schaden des Herrn wachsen mit der Stärke des Barbaren
+  g.boss = new Boss(id, g, Might.measure('boss').f);
   Stats.bossFight(id);
-  Deeds.on('bossStart', id);
+  Deeds.on('bossStart', id, p.hp / p.maxHp);      // Am seidenen Faden: Leben zu Kampfbeginn
   g.bossStart = g.runTime;
   g.bossTip = 11;                                // Taktik-Hinweis über der Bossleiste
   g.mosaicT = Render.MOSAIC_DUR;
-  pushBanner(() => ({ title: tr('boss.' + id), sub: tr('boss.' + id + '.sub') }), { dur: 3.2, boss: true, sfx: 'bossRoar' });
+  // Teilheilung: das Banner nennt die Regel
+  pushBanner(() => ({ title: tr('boss.' + id), sub: tr('boss.' + id + '.sub'), note: heal < 1 ? tr('boss.heal', { n: fmtInt(Math.round(heal * 100)) }) : null }),
+    { dur: 3.2, boss: true, sfx: 'bossRoar' });
 }
 
 // Todeskampf vorbei: Belohnung, dann seltener Segen → Händler und Tor; nach Baal der Abspann

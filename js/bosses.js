@@ -129,7 +129,8 @@ const playerLow = (p, h = 60) => p.y > GROUND_Y - h;
 
 /* ---------------- Der Boss ---------------- */
 class Boss {
-  constructor(id, g) {
+  // might = Faktoren des Blutmaßes (js/might.js, Might.measure in startBoss): { bossHp, dmg }; fehlt bei Vorschaubildern
+  constructor(id, g, might = null) {
     this.id = id; this.D = BOSS_DEFS[id];
     // Faktoren der Schwierigkeitsstufe; Leben und Schaden der Bosse eigens (bossHp/bossDmg), damit
     // die Erleichterungen der Stufe Normal nur die Wellen betreffen
@@ -138,6 +139,8 @@ class Boss {
     // Tiefenfaktor: ein Boss fern seines gewohnten Platzes wird zäher bzw. schwächer
     this.depth = bossDepth(id, this.D);
     this.N.hp *= this.depth; this.N.dmg *= this.depth; this.N.tempo /= this.depth ** BOSS_DEPTH.tempoExp;
+    // Blutmaß (ab Hart): ein starker Barbar trifft auf einen zäheren, härteren Herrn (Phasenschutz bleibt)
+    if (might) { this.N.hp *= might.bossHp; this.N.dmg *= might.dmg; }
     this.awake = !!N.awake;      // Hart, Albtraum: frühere Phasengrenzen und ein neuer Kniff
     this.unchained = !!N.unchain;  // Albtraum (Endloser Abstieg ab Kreis III): dritte Phase mit Echo
     // Gefolge (Endloser Abstieg ab Kreis IV): Herren, deren Kampf von eigenen Kriegern lebt, werden stattdessen schneller

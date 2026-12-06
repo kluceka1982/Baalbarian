@@ -448,7 +448,7 @@ MENUS.dev = () => {
     ];
   }
   if (tab === 'might') {
-    // Live-Messung für den laufenden Stand; die Wellen-Faktoren wirken (Sondergegner zur Hälfte), am Boss ab Paket 7
+    // Live-Messung für den laufenden Stand: Wellen (Sondergegner zur Hälfte) und Herren
     const m = () => Might.read();
     const num = (x) => fmtDec1(Math.round(x * 10) / 10);
     const info = (id, value, label) => ({ id, label: label || (() => tr('dev.might.' + id)), value });
@@ -458,7 +458,7 @@ MENUS.dev = () => {
       info('excess', () => { const r = m(); return r.E === null ? tr('dev.might.none') : (r.E > 0 ? '+' : '') + num(r.E); }),
       info('waves', () => { const f = m().f; return Dev.speedLabel(f.hp) + '  ·  ' + Dev.speedLabel(f.dmg); }),
       info('special', () => { const f = m().f; return Dev.speedLabel(Might.half(f.hp)) + '  ·  ' + Dev.speedLabel(Might.half(f.dmg)); }),
-      info('boss', () => Dev.speedLabel(m().f.bossHp)),
+      info('boss', () => { const f = m().f; return Dev.speedLabel(f.bossHp) + '  ·  ' + Dev.speedLabel(f.dmg); }),
       { id: 'log', label: () => tr('dev.might.log'), value: () => tr('dev.might.entries', { n: fmtInt(Might.log().length) }), act: () => Dev.mightExport() },
       { id: 'clear', label: () => tr('dev.might.clear'), act: () => Dev.mightClear() },
       close,
