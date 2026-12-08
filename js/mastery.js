@@ -295,13 +295,18 @@ function scarName(hero, u) {
 }
 // Wirkung dieses einen Schritts
 function scarDesc(hero, u) {
-  if (u.kind === 'base') return tr('scar.base.' + u.id + '.desc', { n: scarBaseNum(u.id, scarBaseDef(hero, u.id).add) });
+  if (u.kind === 'base') return tr('scar.base.' + u.id + '.desc', scarBaseArgs(hero, u.id, 1));
   if (u.kind === 'scar') return tr('scar.' + heroId(hero) + '.' + u.id + '.desc', scarArgs(hero, u.id));
   return tr('scar.perk.' + u.id + '.desc');
 }
 // Gesamtwirkung einer Grundnarbe nach n Stufen (wie boon.<id>.sum)
 function scarSum(hero, id, n) {
-  return tr('scar.base.' + id + '.desc', { n: scarBaseNum(id, scarBaseDef(hero, id).add * n) });
+  return tr('scar.base.' + id + '.desc', scarBaseArgs(hero, id, n));
+}
+// Grundnarbe: Zahl plus Wirbel- und Sturzname des Barbaren, dem die Narbe gehört (nicht zwingend der gewählte)
+function scarBaseArgs(hero, id, n) {
+  const h = 'hero.' + heroId(hero);
+  return { n: scarBaseNum(id, scarBaseDef(hero, id).add * n), whirl: tr(h + '.whirl'), smash: tr(h + '.smashName') };
 }
 
 /* ---------- Bildschirm im Hauptmenü (Zustand MASTERY, Zeichnen: drawMasteryView in js/render.js) ----------

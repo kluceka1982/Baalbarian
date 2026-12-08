@@ -3548,6 +3548,7 @@ const Render = (() => {
     c.globalAlpha = stepA(alpha);
     let total = 0;
     const parts = tr('strip').map(([ids, label]) => {
+      if (ids[0] === 'special') label = tr('hero.' + heroId(g.player.hero) + '.whirl');   // Wirbel heißt je Barbar anders
       const keys = keyCaps(c, ids);
       let w = 0;
       keys.forEach((q) => { w += keyW(c, q) + 4; });
