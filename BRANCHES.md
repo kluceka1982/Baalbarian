@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `steuerungs-tafel`
 
-**Status:** in Arbeit
+**Status:** gemergt am 08.12.2026 (v0.9.6)
 **Spielversion:** v0.9.6 („BLOOD NOBILITY UPDATE“)
 
 **Neu – Steuerungs-Tafel vor Welle 1**
