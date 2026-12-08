@@ -79,7 +79,17 @@ function openOptions(from) {
 
 function openControls(from) {
   g.controlsFrom = from;
+  g.controlsPage = 0;
   setState('CONTROLS');
+}
+
+// Steuerungs-Tafel: Seite wechseln, am Ende geht es wieder von vorn los
+const CONTROLS_PAGES = 3;
+function controlsPageTo(i) {
+  i = (i + CONTROLS_PAGES) % CONTROLS_PAGES;
+  if (i === g.controlsPage) return;
+  g.controlsPage = i;
+  Sfx.select();
 }
 
 /* ---------- Chronik der Versionen (Klick auf die Versions-Plakette im Titel, Taste N) ----------

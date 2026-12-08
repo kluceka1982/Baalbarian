@@ -87,7 +87,8 @@ const g = {
   scoresTab: 0, newRankTab: 0,   // Ruhmeshalle: Reiter (0 Blutarena, 1 Abgrund), Tafel der frisch eingetragenen Zeile
   bindingsFrom: 'OPTIONS', // woher die Tastenbelegung geöffnet wurde
   optionsFrom: 'TITLE', // woher die Optionen geöffnet wurden (TITLE / PAUSED)
-  controlsFrom: 'SELECT', // SELECT = vor dem Kampf (mit Autostart), PAUSED / OPTIONS = nur ansehen
+  controlsFrom: 'SELECT', // SELECT = vor dem Kampf, PAUSED / OPTIONS = nur ansehen
+  controlsPage: 0,        // Steuerungs-Tafel: Seite (0 Dein Barbar, 1 Die Feinde, 2 Überleben)
   storyPending: false,  // „Kampf beginnen“ im Hauptmenü: nach der Barbarenwahl folgt das Storybild
   story: { kind: 'intro', page: 0, t: 0 },   // Storybild: Art (intro / ash / dream / normal / throne / shatter), Seite, Zeit seit Seitenbeginn
   menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
@@ -2351,12 +2352,16 @@ function step(dt) {
       if (!fromPause) { g.player.animT += dt; updateFx(dt); }
       if (g.stateT <= 0.2) break;
       const link = Hits.click('ctrlLinks');
+      // Seiten blättern: Reiter, Pfeile / Bewegungstasten, Mausrad, Schultertasten (Tab öffnet die Belegung)
+      const tab = Hits.click('ctrlTab');
+      if (tab) { controlsPageTo(tab.i); break; }
+      if (navPressed('Left') || Input.wasPressed(['WheelUp', 'PadLB'])) { controlsPageTo(g.controlsPage - 1); break; }
+      if (navPressed('Right') || Input.wasPressed(['WheelDown', 'PadRB'])) { controlsPageTo(g.controlsPage + 1); break; }
       if (Input.wasPressed(KEYS.openBinds) || (link && link.id === 'binds')) { Sfx.select(); openBindings('CONTROLS'); }
       else if (g.controlsFrom === 'SELECT') {
-        // vor dem Kampf: ENTER, Wirbel oder Klick startet, sonst nach 15 s von selbst
+        // vor dem Kampf: bleibt stehen, bis ENTER, Wirbel oder Klick den Lauf startet
         if (Input.wasPressed(KEYS.start) || Controls.pressed('special') || (link && link.id === 'start')) { Sfx.select(); resetRun(g.startTier); }
         else if (Input.wasPressed(KEYS.back)) { Sfx.select(); setState(ngUnlocked() > 0 && !isEndless() ? 'TIER' : 'SELECT'); }
-        else if (g.stateT > 15 && document.hasFocus()) resetRun(g.startTier);   // ohne Fokus warten, statt unbemerkt loszukämpfen
       } else if (Input.wasPressed(KEYS.start) || Input.wasPressed(KEYS.back) || (link && link.id === 'back')) {
         Sfx.select();
         setState(g.controlsFrom);

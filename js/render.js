@@ -4753,61 +4753,268 @@ const Render = (() => {
     return y;
   }
 
-  function drawControlRows(c, x, y, rowH, heroKey) {
-    const hero = 'hero.' + heroId(heroKey);
-    for (let [ids, label, sub] of tr('controls.rows')) {
-      // Hieb, Wirbel und Erdspalter heißen je nach gewähltem Barbaren
-      if (ids[0] === 'slash') { label = tr(hero + '.slash'); sub = tr(hero + '.slashSub'); }
-      else if (ids[0] === 'special') { label = tr(hero + '.whirl'); sub = tr(hero + '.whirlSub'); }
-      else if (ids[0] === 'up') sub = tr(hero + '.jumpSub');
-      else if (ids[0] === 'block') sub = tr(hero + '.blockSub');
-      let kx = x;
-      for (const q of keyCaps(c, ids, true, 104)) kx += drawKey(c, q, kx, y) + 4;
-      const tx = x + 110;
-      const lw = text(c, label, tx, y, { scale: 2, align: 'left', baseline: 'middle', color: '#f4e4c4' });
-      if (ids[0] === 'pause' && Controls.padView()) sub = tr('controls.pauseSubPad');
-      else if (sub) sub = fillKeys(sub);   // tr() löst verschachtelte Listen nicht auf
-      if (sub) text(c, '– ' + sub, tx + lw + 10, y, { scale: 1, align: 'left', baseline: 'middle', color: '#a89fae' });
-      y += rowH;
-    }
-    return y;
+  /* ---------- Steuerungs-Tafel (vor Welle 1, aus Pause und Optionen): drei Seiten mit Spielgrafik ----------
+     Seite 0 Dein Barbar (Moves), 1 Die Feinde (Rollen, Warnzeichen, Champions), 2 Überleben (Leisten, Combo, Gold, System). */
+
+  // gebackenes Sprite in der UI-Ebene: Fußpunkt (fx, fy) in Einheiten, SC Einheiten je Spritepixel (2 = Weltgröße)
+  function drawSpriteUI(c, s, fx, fy, SC = 2, alpha = 1) {
+    if (!s) return;
+    c.save();
+    c.imageSmoothingEnabled = false;
+    if (alpha < 1) c.globalAlpha *= alpha;
+    c.drawImage(s.cv, snap(fx - s.ax * SC), snap(fy - s.ay * SC), s.cv.width * SC, s.cv.height * SC);
+    c.restore();
   }
 
+  // gezeichnete Umrisse der gezeigten Frames ab dem Fußpunkt: [links, rechts, oben, unten] in Spritepixeln
+  // (am Sprite gemessen, v0.9.6 – nach dem Neuzeichnen eines Bogens nachmessen); fehlt ein Eintrag, gilt die Zelle
+  const CTRL_BOX = {
+    player: { run2: [8, 30, 47, 1], jumpUp: [14, 28, 47, 1], slashWind: [17, 11, 56, 1], slashHit: [14, 33, 45, 1], kickHit: [17, 21, 52, 1], block: [12, 16, 50, 1], roll1: [11, 11, 28, 0], whirl1: [15, 29, 47, 1], idle0: [10, 30, 48, 1] },
+    axeman: { run2: [9, 26, 47, 1], jumpUp: [11, 25, 55, 1], slashWind: [22, 15, 58, 1], slashHit: [15, 42, 44, 1], kickHit: [12, 21, 57, 1], block: [12, 17, 55, 1], roll1: [13, 14, 38, 0], whirl1: [13, 38, 47, 1], idle0: [10, 25, 48, 1] },
+    hexer: { run2: [8, 25, 58, 1], jumpUp: [14, 28, 66, 1], slashWind: [32, 13, 65, 1], slashHit: [14, 43, 45, 13], kickHit: [17, 25, 67, 1], block: [12, 16, 68, 1], roll1: [14, 15, 50, 0], whirl1: [15, 41, 47, 9], idle0: [10, 21, 60, 1] },
+    clawer: { run2: [8, 30, 46, 1], jumpUp: [14, 30, 42, 1], slashWind: [31, 12, 55, 1], slashHit: [26, 32, 45, 1], kickHit: [18, 25, 47, 1], block: [12, 22, 47, 1], roll1: [17, 17, 27, 0], whirl1: [24, 25, 47, 1], idle0: [13, 32, 45, 1] },
+    ghoul: { windup: [10, 19, 32, 0] },
+    cultist: { walk0: [21, 13, 36, 1] },   // samt Schild davor
+    archer: { shoot: [10, 21, 43, 1] },
+    brute: { windup0: [17, 39, 80, 1] },
+  };
+
+  // Figur in eine Bildfläche stellen: Umriss waagerecht mittig, Füße auf den Boden (6 über der Unterkante);
+  // lift hebt sie an (Sprung), soweit Platz ist; passt sie nicht ganz hinein, bleibt der Kopf sichtbar.
+  // Gibt { fx, fy, top } zurück (Fußpunkt und Oberkante der Figur) oder null, solange der Bogen lädt.
+  function placeSprite(c, type, frame, o, x, y, w, h, lift = 0) {
+    const s = Sprites.get(type, frame, o);
+    if (!s) return null;
+    const b = (CTRL_BOX[type] && CTRL_BOX[type][frame]) || [s.ax, s.cv.width - s.ax, s.ay, 0];
+    const [L, R, U, D] = o.flip ? [b[1], b[0], b[2], b[3]] : b;
+    const fx = snap(x + w / 2 - (R - L)), ground = y + h - 6;
+    let fy = ground - D * 2 - Math.max(0, Math.min(lift, ground - D * 2 - U * 2 - y - 4));
+    if (fy - U * 2 < y + 2) fy = y + 2 + U * 2;
+    fy = snap(fy);
+    c.save();
+    c.beginPath(); c.rect(x, y, w, h); c.clip();
+    const sw = fy < ground - 4 ? 32 : 48;   // Bodenschatten, unter der springenden Figur kleiner
+    fill(c, snap(x + w / 2 - sw / 2), ground - 2, sw, 4, '#0a0610');
+    drawSpriteUI(c, s, fx, fy, 2, o.alpha);
+    c.restore();
+    return { fx, fy, top: fy - U * 2, s };
+  }
+
+  // Bildfläche einer Karte: dunkler Grund mit Bodenstrich
+  function artWell(c, x, y, w, h) {
+    fill(c, x, y, w, h, '#0e0a14');
+    fill(c, x, y + h - 6, w, 2, '#3a2c48');
+    fill(c, x, y + h - 4, w, 4, '#16101e');
+  }
+
+  // Karte mit Tintenrand und Bronzekante oben
+  function ctrlCard(c, x, y, w, h) {
+    fill(c, x, y, w, h, INK);
+    fill(c, x + 2, y + 2, w - 4, h - 4, '#1c1426');
+    fill(c, x + 2, y + 2, w - 4, 2, '#4a3a50');
+  }
+
+  // Name in Größe 2, wenn er passt, sonst in Größe 1
+  function fitTitle(c, str, x, y, maxW, o = {}) {
+    const sc = measure(c, str, 2) <= maxW ? 2 : 1;
+    return text(c, str, x, y, { scale: sc, align: 'left', baseline: 'middle', color: '#f4e4c4', ...o });
+  }
+
+  // Moves der Seite „Dein Barbar“: Aktions-IDs der Tastenkappen und gezeigter Frame;
+  // Hieb, Sturz und Wirbel heißen je Barbar anders, Block und Sturz haben je Barbar eine eigene Unterzeile
+  const CTRL_MOVES = [
+    { id: 'walk', keys: ['left', 'right', 'down'], frame: 'run2' },
+    { id: 'jump', keys: ['up'], frame: 'jumpUp', lift: 24 },
+    { id: 'smash', keys: ['up', 'up', 'down'], frame: 'slashWind', lift: 30 },
+    { id: 'slash', keys: ['slash'], frame: 'slashHit' },
+    { id: 'kick', keys: ['kick'], frame: 'kickHit' },
+    { id: 'block', keys: ['block'], frame: 'block' },
+    { id: 'dodge', keys: ['dodge'], frame: 'roll1' },
+    { id: 'special', keys: ['special'], frame: 'whirl1' },
+    { id: 'potion', keys: ['potion'], frame: 'idle0' },
+  ];
+
+  function ctrlMoveText(id, hero) {
+    const h = 'hero.' + hero;
+    if (id === 'slash') return [tr(h + '.slash'), tr(h + '.slashSub')];
+    if (id === 'special') return [tr(h + '.whirl'), tr(h + '.whirlSub')];
+    if (id === 'smash') return [tr(h + '.smashName'), tr(h + '.smashSub')];
+    if (id === 'block') return [tr('controls.move.block'), tr(h + '.blockSub')];
+    return [tr('controls.move.' + id), tr('controls.move.' + id + 'Sub')];
+  }
+
+  function drawCtrlMoves(c, g, t, X, Y, W, H) {
+    const hero = heroId(g.player.hero), H0 = HEROES[hero];
+    const pal = { pal: Mastery.spritePal(hero, false) };
+    const gap = 8, cw = Math.floor((W - 2 * gap) / 3 / 2) * 2, ch = Math.floor((H - 2 * 6) / 3 / 2) * 2;
+    const AW = 110;   // Breite der Bildfläche (Vesh'kars weitester Stabhieb: 114 – die Spitzen dürfen anstoßen)
+    CTRL_MOVES.forEach((m, i) => {
+      const x = X + (i % 3) * (cw + gap), y = Y + Math.floor(i / 3) * (ch + 6);
+      ctrlCard(c, x, y, cw, ch);
+      const ax = x + 4, ay = y + 4, ah = ch - 8;
+      artWell(c, ax, ay, AW, ah);
+      const p = placeSprite(c, H0.sprite, m.frame, pal, ax, ay, AW, ah, m.lift || 0);
+      if (p) {
+        // kleine Zutaten: Sturzlinien unter dem Sturz, Wischspuren hinter der Rolle, Trank neben der Hand
+        if (m.id === 'smash') for (let k = 0; k < 3; k++) fill(c, p.fx - 14 + k * 14, p.fy + 6 + (k % 2) * 6, 2, 12, '#8a7f90');
+        if (m.id === 'dodge') for (let k = 0; k < 3; k++) fill(c, p.fx - 44 - k * 6, p.fy - 40 + k * 14, 22, 2, '#6a5e72');
+        if (m.id === 'potion') icon(c, 'potion', ax + 18, p.top + 14, 2);
+      }
+      const tx = ax + AW + 8, tw = x + cw - 6 - tx;   // Platz für „Laufen & Ducken“ in Größe 2 (164)
+      const [name, sub] = ctrlMoveText(m.id, hero);
+      fitTitle(c, name, tx, y + 18, tw);
+      let kx = tx;
+      const caps = m.id === 'smash' ? m.keys.map((a) => Controls.actionLabel(a)) : keyCaps(c, m.keys, true, tw);
+      for (const q of caps) kx += drawKey(c, q, kx, y + 42) + 4;
+      let ty = y + 64;
+      if (m.id === 'special') { text(c, tr('controls.move.specialNote'), tx, ty, { scale: 1, align: 'left', baseline: 'middle', color: '#ffb35a' }); ty += 13; }
+      wrap(c, fillKeys(sub), tx, ty, tw, 13, { scale: 1, align: 'left', baseline: 'middle', color: '#a89fae' });
+    });
+  }
+
+  // Seite „Die Feinde“: die vier Rollen am Beispiel der Ruinen, darunter Warnzeichen und Champions
+  const CTRL_FOES = [
+    { role: 'lunger', type: 'ghoul', frame: 'windup', mark: '!' },
+    { role: 'guard', type: 'cultist', frame: 'walk0', shield: true },
+    { role: 'ranged', type: 'archer', frame: 'shoot' },
+    { role: 'heavy', type: 'brute', frame: 'windup0', mark: '!!' },
+  ];
+
+  function warnMark(c, t, mark, x, y, big) {
+    if (t >= 0 && Math.floor(t * 4) % 4 === 3) return;   // flackert wie im Kampf (t < 0: ruhig)
+    text(c, mark, x, y, { scale: big ? 3 : 2, color: mark === '!!' ? '#ff3a2a' : '#ffffff', glow: INK });
+  }
+
+  function drawCtrlFoes(c, g, t, X, Y, W, H) {
+    const gap = 8, cw = Math.floor((W - 3 * gap) / 4 / 2) * 2, ch = 276, AH = 170;
+    CTRL_FOES.forEach((f, i) => {
+      const x = X + i * (cw + gap), y = Y;
+      ctrlCard(c, x, y, cw, ch);
+      artWell(c, x + 4, y + 4, cw - 8, AH);
+      // die Brut holt zum roten (unblockbaren) Hieb aus: Zornfarben flackern wie im Kampf
+      const o = { flip: true, pal: f.mark === '!!' && Math.floor(t * 6) % 2 ? 'rage' : 'normal' };
+      const p = placeSprite(c, f.type, f.frame, o, x + 4, y + 4, cw - 8, AH);
+      if (p && f.shield) drawSpriteUI(c, Sprites.get(ENEMY_TYPES[f.type].shieldSprite, 'up', o), p.fx, p.fy);
+      // Warnzeichen über dem Kopf; reicht der Platz nicht (Brut mit erhobener Keule), neben dem Kopf
+      if (p && f.mark) {
+        const above = p.top - 16 >= y + 18;
+        warnMark(c, t, f.mark, above ? p.fx : p.fx + 52, above ? p.top - 16 : p.top + 44, false);
+      }
+      const key = 'controls.foe.' + f.role;
+      text(c, tr('enemy.' + f.type), x + cw / 2, y + AH + 20, { scale: 2, color: '#f4e4c4' });
+      text(c, tr(key), x + cw / 2, y + AH + 36, { scale: 1, color: '#ffb35a' });
+      wrap(c, fillKeys(tr(key + 'Sub')), x + 12, y + AH + 54, cw - 24, 13, { scale: 1, align: 'left', baseline: 'middle', color: '#a89fae' });
+    });
+
+    // Warnzeichen
+    const by = Y + ch + 8, bh = H - ch - 8, bw = Math.floor((W - gap) / 2 / 2) * 2;
+    ctrlCard(c, X, by, bw, bh);
+    text(c, tr('controls.warn.title'), X + 14, by + 18, { scale: 2, align: 'left', baseline: 'middle', color: '#ffb35a' });
+    [['!', 'controls.warn.one'], ['!!', 'controls.warn.two']].forEach(([mark, key], k) => {
+      const ry = by + 62 + k * 54, str = fillKeys(tr(key)), n = wrapLines(c, str, bw - 92, 1).length;
+      warnMark(c, -1, mark, X + 40, ry, true);
+      wrap(c, str, X + 76, ry - (n - 1) * 7, bw - 92, 14, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+    });
+
+    // Champions: ein Kultist in Elite-Farben kündigt seine Gabe an (Glyphe, Name, Leiste wie im Kampf)
+    const cx = X + bw + gap, cw2 = W - bw - gap, AW = 150, aff = 'ironclad', A = AFFIXES[aff];
+    ctrlCard(c, cx, by, cw2, bh);
+    artWell(c, cx + 4, by + 4, AW, bh - 8);
+    c.save();
+    c.beginPath(); c.rect(cx + 4, by + 4, AW, bh - 8); c.clip();
+    glow(c, L.affixGlow[aff], cx + 4 + AW / 2, by + bh - 50, 120, 120, 0.7 + 0.3 * Math.sin(t * 4));
+    c.restore();
+    const p = placeSprite(c, 'cultist', 'walk0', { flip: true, pal: 'elite' }, cx + 4, by + 4, AW, bh - 8);
+    if (p) {
+      drawSpriteUI(c, Sprites.get(ENEMY_TYPES.cultist.shieldSprite, 'up', { flip: true, pal: 'elite' }), p.fx, p.fy);
+      const gy = snap(p.top - 28), q = (t * 0.4) % 1;
+      drawSigil(c, aff, snap(p.fx - 7), gy, 3, Math.floor(t * 12) % 2 && q < 0.85 ? '#ffffff' : A.col);
+      text(c, tr('affix.' + aff + '.act'), p.fx, gy - 10, { scale: 1, color: A.col, glow: INK });
+      fill(c, snap(p.fx - 14), gy + 20, 28, 4, INK);
+      fill(c, snap(p.fx - 13), gy + 21, snap(26 * q), 2, A.col);
+    }
+    const tx = cx + AW + 16;
+    text(c, tr('controls.champ.title'), tx, by + 18, { scale: 2, align: 'left', baseline: 'middle', color: '#ffb35a' });
+    wrap(c, fillKeys(tr('controls.champ.text')), tx, by + 44, cx + cw2 - 14 - tx, 13, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+  }
+
+  // Seite „Überleben“: je Zeile ein Bild aus dem HUD, darunter Pause & System
+  function drawCtrlSurvive(c, g, t, X, Y, W, H) {
+    const tips = tr('controls.survive'), RH = 60, IW = 170;
+    ctrlCard(c, X, Y, W, tips.length * RH + 12);
+    tips.forEach((tip, i) => {
+      const y = Y + 6 + i * RH, cy = y + RH / 2, ix = X + 22;
+      if (i % 2 === 1) fill(c, X + 4, y, W - 8, RH, '#221a2c');
+      if (i === 0) {        // Ausdauer: vier Ladungen
+        hudIcon(c, 'hudSt', ix, cy);
+        slimBar(c, ix + 18, cy - 4, 120, 8, 0.75, { well: '#0c160c', rows: ['#c8f8a8', '#6ac04a', '#2a6a24'], ticks: STAMINA.max / STAMINA.cost });
+      } else if (i === 1) { // Energie: voll, mit rotierender Palette
+        const bx = ix + 18, ey = cy - 3, w = 120;
+        hudIcon(c, 'hudEn', ix, cy);
+        slimBar(c, bx, ey, w, 6, 1, { rim: HC.gold, well: '#1a1008', ticks: 4 });
+        const PAL = ['#fff6c0', '#ffd34a', '#ffa830', '#ffd34a'];
+        for (let k = 0, sx = bx; sx < bx + w; k++, sx += 26) fill(c, sx, ey, Math.min(26, bx + w - sx), 6, PAL[(k + Math.floor(t * 14)) % PAL.length]);
+        fill(c, bx, ey, w, 2, '#fffbe8');
+        for (let k = 1; k < 4; k++) fill(c, bx + snap((w * k) / 4) - 2, ey, 2, 6, INK);
+      } else if (i === 2) { // Combo
+        text(c, tr('hud.combo', { m: fmtDec1(4) }), ix - 8, cy, { scale: 2, align: 'left', baseline: 'middle', color: '#ff4a3a', glow: INK });
+      } else if (i === 3) { // Wellenheilung: Lebensleiste mit grünem Rand
+        hudIcon(c, 'hudHp', ix, cy);
+        slimBar(c, ix + 18, cy - 5, 120, 10, 1, { rim: '#7ad07a', rimLo: '#2a5a24', well: '#2a0c10', rows: ['#ff8a6a', '#d83828', '#8a1418'], seg: 12 });
+      } else {              // Gold und Heiltränke
+        icon(c, 'coin', ix, cy, 2);
+        const gw = text(c, fmtInt(250), ix + 12, cy, { scale: 2, align: 'left', baseline: 'middle', color: '#ffd34a', glow: INK });
+        for (let k = 0; k < 2; k++) icon(c, 'potion', ix + 12 + gw + 22 + k * 20, cy, 2);
+      }
+      wrap(c, fillKeys(tip), X + IW + 16, cy - (wrapLines(c, fillKeys(tip), W - IW - 36, 1).length - 1) * 7, W - IW - 36, 14,
+        { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+    });
+
+    // Pause & System: Tastenkappen in drei Spalten (mit dem Controller nur Pause und Tastenleiste, Rest in den Optionen)
+    const sy = Y + tips.length * RH + 20, sh = Y + H - sy;
+    ctrlCard(c, X, sy, W, sh);
+    text(c, tr('controls.system'), X + 14, sy + 18, { scale: 2, align: 'left', baseline: 'middle', color: '#ffb35a' });
+    const pad = Controls.padView();
+    const rows = tr('controls.sys').filter(([ids]) => !pad || ids[0] === 'pause' || ids[0] === 'help');
+    const colW = Math.floor((W - 28) / 3);
+    rows.forEach(([ids, label], k) => {
+      const x = X + 14 + (k % 3) * colW, y = sy + 50 + Math.floor(k / 3) * 32;
+      let kx = x;
+      for (const q of keyCaps(c, ids, true, 110)) kx += drawKey(c, q, kx, y) + 4;
+      text(c, label, kx + 6, y, { scale: 1, align: 'left', baseline: 'middle', color: '#d0c0a8' });
+    });
+    if (pad) text(c, fillKeys(tr('controls.pauseSubPad')), X + 14, sy + 82, { scale: 1, align: 'left', baseline: 'middle', color: '#a89fae' });
+  }
+
+  const CTRL_TABS = ['moves', 'foes', 'survive'];
   function drawControls(c, g, t) {
     const view = g.controlsFrom !== 'SELECT';     // nur ansehen (aus den Optionen oder der Pause)
     overlay(c, view && controlsOrigin() === 'PAUSED' ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.45)');
-    const px = 50, py = 40, pw = VIEW_W - 100, ph = VIEW_H - 80;
+    const px = 16, py = 8, pw = VIEW_W - 32, ph = VIEW_H - 16;
     snesWindow(c, px, py, pw, ph);
-    text(c, tr('controls.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    const X = px + 16, W = pw - 32;
+    // Kopf: Titel links, rechts daneben die Reiter
+    const tw = text(c, tr('controls.title'), X + 4, py + 26, { scale: 2, align: 'left', baseline: 'middle', color: LOGO, glow: '#6a0a0a' });
+    const page = clamp(g.controlsPage || 0, 0, CTRL_TABS.length - 1);
+    drawTabs(c, 'ctrlTab', CTRL_TABS.map((id) => tr('controls.tab.' + id)), page, X + tw + 24, py + 14, X + W - (X + tw + 24), 24);
+    const Y = py + 46, H = ph - 46 - 34;
+    if (page === 0) drawCtrlMoves(c, g, t, X, Y, W, H);
+    else if (page === 1) drawCtrlFoes(c, g, t, X, Y, W, H);
+    else drawCtrlSurvive(c, g, t, X, Y, W, H);
 
-    drawControlRows(c, px + 36, py + 100, 32, g.player.hero);
-
-    // Taktik-Tipps
-    const tx = px + 560, tw = pw - 560 - 30;
-    let ty = py + 100;
-    text(c, tr('controls.survival'), tx, ty, { scale: 2, align: 'left', baseline: 'middle', color: '#ffb35a' });
-    ty += 30;
-    const syms = [['!', '#ffffff'], ['!!', '#ff3a2a'], ['◆', '#ff9a3a'], ['×', '#ffd34a'], ['+', '#7ad07a']];
-    const tipTexts = tr('controls.tips');
-    for (let i = 0; i < syms.length; i++) {
-      const [sym, colr] = syms[i], tip = tipTexts[i];
-      text(c, sym, tx + 8, ty, { scale: 2, color: colr });
-      ty = wrap(c, tip, tx + 26, ty, tw - 26, 16, { scale: 1, align: 'left', color: '#d0c0a8' }) + 12;
-    }
-
+    // Fuß: links Blättern, Mitte Start bzw. Zurück, rechts Tastenbelegung
+    const fy = py + ph - 20;
+    text(c, hint('controls.pages'), X + 4, fy, { scale: 1, align: 'left', baseline: 'middle', color: '#9a8fa0' });
     const binds = { id: 'binds', label: hint('controls.binds') };
     if (view) {
-      drawLinks(c, 'ctrlLinks', [binds, { id: 'back', label: hint('controls.back') }], py + ph - 34, { scale: 2, color: '#ffd9a0' });
+      drawLinks(c, 'ctrlLinks', [binds, { id: 'back', label: hint('controls.back') }], fy, { scale: 2, color: '#ffd9a0' });
       return;
     }
-    drawLinks(c, 'ctrlLinks', [binds], py + ph - 20, { right: px + pw - 30, color: '#c8b8a0' });
+    drawLinks(c, 'ctrlLinks', [binds], fy, { right: X + W - 4, color: '#c8b8a0' });
     const sl = hint('controls.start'), sw = measure(c, sl, 2);
-    const over = mouseIn(VIEW_W / 2 - sw / 2 - 8, py + ph - 52, sw + 16, 30);
-    if (over || blink(t, 1.4, 0.72)) text(c, sl, VIEW_W / 2, py + ph - 36, { scale: 2, color: over ? '#fff0c0' : '#ffd9a0', glow: '#7a2a08' });
-    Hits.add('ctrlLinks', 0, VIEW_W / 2 - sw / 2 - 8, py + ph - 52, sw + 16, 30, { id: 'start' });
-    const prog = clamp(g.stateT / 15, 0, 1);
-    fill(c, VIEW_W / 2 - 120, py + ph - 22, 240, 4, '#2a2030');
-    fill(c, VIEW_W / 2 - 120, py + ph - 22, 240 * prog, 4, '#ffb45a');
+    const over = mouseIn(VIEW_W / 2 - sw / 2 - 8, fy - 14, sw + 16, 28);
+    if (over || blink(t, 1.4, 0.72)) text(c, sl, VIEW_W / 2, fy, { scale: 2, baseline: 'middle', color: over ? '#fff0c0' : '#ffd9a0', glow: '#7a2a08' });
+    Hits.add('ctrlLinks', 0, VIEW_W / 2 - sw / 2 - 8, fy - 14, sw + 16, 28, { id: 'start' });
   }
 
   // Blutsegen, Ausrüstung und Werte zeigt der Status-Bildschirm (drawStatus)

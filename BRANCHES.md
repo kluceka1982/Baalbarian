@@ -4,6 +4,22 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `steuerungs-tafel`
+
+**Status:** in Arbeit
+**Spielversion:** v0.9.6 („BLOOD NOBILITY UPDATE“)
+
+**Neu – Steuerungs-Tafel vor Welle 1**
+- `drawControls` neu: drei Reiter „Dein Barbar“ · „Die Feinde“ · „Überleben“ (`g.controlsPage`, `controlsPageTo` in `js/menu.js`); blättern mit ←/→ bzw. Bewegungstasten, Mausrad, LB/RB, Klick auf Reiter (`ctrlTab`)
+- Dein Barbar: 3 × 3 Move-Karten mit Standbild des gewählten Barbaren in seiner Palette, Tastenkappen und Unterzeile; neue Texte `hero.<id>.smashSub`
+- Die Feinde: Ghul, Kultist, Skelettschütze, Brut als die vier Rollen mit Konter; Warnzeichen ! / !!; Champion (Kultist in Elite-Farben mit Siegel, Gabe und Leiste)
+- Überleben: Ausdauer, Energie, Combo, Wellenheilung, Gold/Tränke mit HUD-Grafik; Pause & System mit Tastenkappen
+- Kein 15-s-Autostart mehr: die Tafel wartet auf Enter, Wirbel oder Klick
+- Neue Helfer `drawSpriteUI`, `placeSprite`, Umrisstabelle `CTRL_BOX` (am Sprite gemessen); `drawControlRows`, `controls.rows`, `controls.tips`, `controls.survival` entfallen
+- Version 0.9.6, Chronik, README beide Teile
+
+---
+
 ## `blutsaga`
 
 **Status:** verworfen am 08.12.2026 (nie gemergt, Branch gelöscht)
