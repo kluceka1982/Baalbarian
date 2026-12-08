@@ -58,10 +58,14 @@ const Controls = {
     for (const mode of BIND_PAGES) {
       const set = this.binds[mode] = {};
       const missing = [];
+      // Überbleibsel des verworfenen Branchs „blutsaga“: Er hatte eine eigene Aktion „jump“ und dafür
+      // Leertaste (Wirbel) bzw. A (Controller-Sprung) umgezogen. Wem diese Codes fehlen, bekommt den Standard zurück.
+      const legacy = saved && saved[mode] && Array.isArray(saved[mode].jump) ? saved[mode].jump.filter(Boolean) : [];
       for (const a of ACTIONS) {
         const s = saved && saved[mode] && saved[mode][a];
         const ok = Array.isArray(s) && s.length === 2 && s.every((c) => c === null || typeof c === 'string');
-        if (ok) set[a] = s.slice();
+        const lost = ok && legacy.some((c) => DEFAULT_BINDINGS[mode][a].includes(c) && !s.includes(c));
+        if (ok && !lost) set[a] = s.slice();
         else missing.push(a);
       }
       // Aktionen, die in einer älteren Belegung fehlen, erhalten den Standard –

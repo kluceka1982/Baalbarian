@@ -1354,7 +1354,6 @@ const Render = (() => {
     // Kacheln des Hauptmenüs (drawTiles): Modi und Menüs, dazu das Schloss gesperrter Kacheln
     menuRunestone: ['....kkkkk....', '...ksSSSSk...', '..ksSSSSSSk..', '.ksSSSSSSSSk.', '.ksSSpPpSSSk.', '.ksSSSpSSSSk.', '.ksSSpPpSSSk.', '.ksSSSpSSSSk.', '.ksSSpSpSSSk.', '.ksSSSSSSSSk.', '.ksSSSSSSSSk.', 'ksSSSSSSSSSSk', 'kgdgddgddgddk', '.kkkkkkkkkkk.'],
     menuArena: ['.kk...........kk.', 'kwsk.........kswk', '.kwsk...k...kswk.', '..kwsk.krk.kswk..', '...kwskkRkkswk...', '....kwskkkswk....', '.....kwskswk.....', '......kwswk......', '....k.kswsk.k....', '...kykswkwskyk...', '....kywk.kwyk....', '....kkyk.kykk....', '...kbkkykykkbk...', '..kbk..k.k..kbk..', '.kyk.........kyk.', '..k...........k..'],
-    menuSaga: ['.....kkkkkkk.....', '...kkSSSSSSSkk...', '..kSSsssssssSSk..', '.kSsskkkkkkkssSk.', '.kSskkkkkkkkksSk.', 'kSskkkkkkkkkkksSk', 'kSskkfkfkkkkkksSk', 'kSskkkkkkkkkkksSk', 'kSskkkkkkkkkeEsSk', 'kSskkkkkkkeEEEsSk', 'kSskkkkkeEEEEEsSk', 'kSskkkeEEEEEEEsSk', 'kSskeEEEEEEEEEsSk', 'kSseEEEEEEEEEEsSk', '.kkkkkkkkkkkkkkk.'],
     menuEndless: ['.......kkk.......', '.....kkmmmkk.....', '...kkmmm.mmmkk...', '..kmm..rrr..mmk..', '..km.rrr.rrr.mk..', '.km.rr.fff.rr.mk.', '.km.r.ff.ff...mk.', 'kmmrrff.Y.ff..mmk', 'km.r.f.YYY.f...mk', 'kmmrrff.Y.ff..mmk', '.km.r.f..ff.r.mk.', '.km.rr.....rr.mk.', '..km.rrr.rrr.mk..', '..kmm..rrr..mmk..', '...kkmmm.mmmkk...', '.....kkmmmkk.....', '.......kkk.......'],
     menuHall: ['.kkkkkkkkkkkkk.', 'kyyyyyyyyyyyyyk', 'ky..yYYyyyo..yk', 'ky..yYyyyyo..yk', '.ky.yYyyyyo.yk.', '..kyyYyyyyoyk..', '...kkyYyyokk...', '.....kyyok.....', '......kyk......', '.....kyyok.....', '....kyyyook....', '...koooooook...', '....kkkkkkk....'],
     menuDeeds: ['.kk.....kk.', 'krRk...kRrk', '.krRk.kRrk.', '..krRkRrk..', '...krRrk...', '..koooook..', '.koyyYyyok.', 'koyyyYyyyok', 'koyYYYYYyok', 'koyyYYYyyok', 'koyyYyYyyok', '.koyyyyyok.', '..koooook..', '...kkkkk...'],
@@ -3634,7 +3633,7 @@ const Render = (() => {
      Gewählt in Bronze mit Glut hinter dem Symbol; gesperrt (locked) grau mit Schloss, kommende Modi (soon)
      dazu mit Banderole. Jede Kachel wird Trefferfläche; Rückgabe: Unterkante der letzten Reihe. */
   // Modus-Reihe füllt TILE_W; Menü-Reihe mit fester Breite je Kachel (tw), mittig, damit die Barbaren der Titel-Szene frei stehen
-  // TILE_W so, dass bei drei Modus-Kacheln jeder Titel groß passt (längster: „Endloser Abstieg“)
+  // TILE_W so, dass auch bei drei Modus-Kacheln (mit Fortsetzen) jeder Titel groß passt (längster: „Endloser Abstieg“)
   const TILE_ROWS = [{ y: 246, h: 84, gap: 10, isc: 3 }, { y: 338, h: 60, gap: 8, isc: 2, tw: 82 }];
   const TILE_W = 560;
   function drawTiles(c, g, t, kind, items) {

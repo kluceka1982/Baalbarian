@@ -413,7 +413,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) Stats
    pages = Zahl der Seiten (Bestiarium, Bosse: STATS_PAGES), rh = Zeilenhöhe der Gruppen (Standard 22) */
 /* ---------- Sagen (Reiter „SAGEN“, drawStatsLore in js/render.js; Texte lore.* in js/i18n.js) ----------
    Kein eigener Speicher: Jeder Eintrag öffnet sich über eine Prüffunktion auf dem Stand S = Stats.data.
-   Wer später eine zweite Quelle braucht (Sagenfragmente der Blutsaga), hängt sie hier mit „||“ an.
+   Eine weitere Quelle lässt sich hier mit „||“ anhängen.
      realm: Reich betreten (Ruinen immer) · foe: wie im Bestiarium · lord: dem Herrn begegnet (sein Name erscheint)
      boss: Herr bezwungen (seine Sage erscheint) · hero: ein Lauf mit dem Barbaren · abyss(i): Absatz i des Abgrunds */
 const lorePages = () => REALM_IDS.concat(['heroes', 'abyss']);

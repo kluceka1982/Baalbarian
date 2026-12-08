@@ -180,13 +180,10 @@ const MENUS = {
       desc: () => tr('tile.' + id + '.desc'),
       ...o,
     });
-    const soon = (id) => ({ locked: true, soon: true, lockKey: 'tile.' + id + '.desc' });
     return [
       // Runenstein mit freier Ladung (js/checkpoint.js): Lauf fortsetzen
       ...(Checkpoint.charge('arena') ? [tile('continue', 0, 'menuRunestone', () => { Sfx.select(); g.mode = 'arena'; Checkpoint.resume(Checkpoint.charge('arena')); })] : []),
       tile('arena', 0, 'menuArena', () => { Sfx.select(); g.mode = 'arena'; g.storyPending = true; setState('SELECT'); }),
-      // kommender Modus: Blutsaga (Baalbarian 2.0, docs/baalbarian-2.md)
-      tile('saga', 0, 'menuSaga', null, soon('saga')),
       // Endloser Abstieg: versiegelt, bis Baal in der Blutarena einmal gestürzt ist (Buch der Gefallenen); die Zeile nennt den Rekord
       tile('endless', 0, 'menuEndless', openEndless, {
         locked: !endlessOpen(), lockKey: 'tile.locked.endless',

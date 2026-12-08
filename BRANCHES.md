@@ -4,6 +4,19 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `blutsaga`
+
+**Status:** verworfen am 08.12.2026 (nie gemergt, Branch gelöscht)
+**Spielversion:** – (Bastelstand auf v0.8.14, keine eigene Version)
+
+**Verworfen – Blutsaga / Baalbarian 2.0**
+- Das Konzept `docs/baalbarian-2.md` (Sidescroller-Modus) wird nicht weiterentwickelt
+- M0 Sandkasten lag nur auf dem Branch (Kacheln, Testraum, senkrechte Kamera, Sprunggefühl, Aktion `jump`, Regressionslauf `?replay=`); er wurde ohne Merge gelöscht
+- Auf `main` entfernt: versiegelte Hauptmenü-Kachel „Blutsaga“ (`tile.saga*`, Symbol `menuSaga`), README beide Teile; der Versionsverlauf v0.8.10 bleibt als Geschichte
+- `Controls.load` gibt Belegungen, die der Branch umgezogen hatte (Wirbel auf O, Leertaste/A bei `jump`), ihren Standard zurück
+
+---
+
 ## `barbaren-gestalt`
 
 **Status:** gemergt am 06.12.2026 (v0.9.5)
