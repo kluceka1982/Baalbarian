@@ -1166,7 +1166,7 @@ function updateAshNight(g, dt) {
   const f = tierFlash(g.time + BOLT.warn), wrapped = f < (g.boltPrev === undefined ? f : g.boltPrev);
   g.boltPrev = f;
   if (wrapped && (runTier().bolts || hauntOn('stormsky')) && g.stage === 'wave' && !g.boss && g.wave >= BOLT.fromWave && g.waveIntroT <= 0
-      && !g.gate && !(g.boonT > 0) && !p.dead) spawnBolts(g);
+      && !g.gate && !(g.boonT > 0) && !(g.vowT > 0) && !p.dead) spawnBolts(g);
 }
 
 // rückt noch ein Aschegänger nach? (hält das Wellenende auf)

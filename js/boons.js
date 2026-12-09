@@ -73,10 +73,10 @@ const BOONS = {
   spikes:    { max: 3, desc: () => ({ n: fmtInt(GIFT.spikes.dmg) }), sum: (n) => ({ n: fmtInt(GIFT.spikes.dmg * n) }), apply() {} },
   momentum:  { max: 3, desc: () => ({ n: giftPct(GIFT.momentum.mul), s: fmtDec1(GIFT.momentum.window) }), sum: (n) => ({ n: giftPct(GIFT.momentum.mul * n) }), apply() {} },
   skyfall:   { max: 3, desc: () => ({ n: giftPct(GIFT.skyfall.mul) }), sum: (n) => ({ n: giftPct(GIFT.skyfall.mul * n) }), apply() {} },
-  windstep:  { max: 2, desc: () => ({ n: giftPct(GIFT.windstep.cut) }), sum: (n) => ({ n: floorCut(GIFT.windstep.cut, n, GIFT.windstep.floor) }), apply() {} },
+  windstep:  { max: 2, fixedMax: true, desc: () => ({ n: giftPct(GIFT.windstep.cut) }), sum: (n) => ({ n: floorCut(GIFT.windstep.cut, n, GIFT.windstep.floor) }), apply() {} },
   reprisal:  { max: 3, desc: () => ({ n: fmtInt(GIFT.reprisal.energy), k: fmtInt(GIFT.reprisal.stamina) }),
     sum: (n) => ({ n: fmtInt(GIFT.reprisal.energy * n), k: fmtInt(GIFT.reprisal.stamina * n) }), apply() {} },
-  aegis:     { max: 2, desc: () => ({}), sum: (n) => ({ n: fmtInt(n) }), apply(m, p) { p.aegis = (p.aegis || 0) + 1; } },
+  aegis:     { max: 2, fixedMax: true, desc: () => ({}), sum: (n) => ({ n: fmtInt(n) }), apply(m, p) { p.aegis = (p.aegis || 0) + 1; } },
   crusher:   { max: 3, desc: () => ({ n: giftPct(GIFT.crusher.mul) }), sum: (n) => ({ n: giftPct(GIFT.crusher.mul * n) }), apply() {} },
   opener:    { max: 3, desc: () => ({ n: giftPct(GIFT.opener.mul) }), sum: (n) => ({ n: giftPct(GIFT.opener.mul * n) }), apply() {} },
   tempo:     { max: 3, desc: () => ({ n: giftPct(GIFT.tempo.keep) }), sum: (n) => ({ n: giftPct(Math.min(GIFT.tempo.cap, GIFT.tempo.keep * n)) }), apply() {} },
@@ -90,7 +90,7 @@ const BOONS = {
   mirror:   { rare: true, max: 1, desc: () => ({}), apply(m) { m.mirror = true; } },
   quake:    { rare: true, max: 1, desc: () => ({}), apply(m) { m.quake = true; } },
   undying:  { rare: true, max: 1, desc: () => ({ n: fmtInt(30) }), sum: true, apply(m) { m.undying = true; } },
-  frenzy:   { rare: true, max: 1, desc: () => ({ n: fmtInt(8) }), sum: true, apply(m) { m.frenzy += 0.08; } },
+  frenzy:   { rare: true, max: 1, desc: () => ({ n: giftPct(GIFT.frenzy) }), sum: true, apply(m) { m.frenzy += GIFT.frenzy; } },
   execute:  { rare: true, max: 1, desc: () => ({ n: fmtInt(15) }), sum: true, apply(m) { m.execute += 0.15; } },
   magma:    { rare: true, max: 1, desc: () => ({ s: fmtInt(CRATER.life), n: fmtInt(CRATER.dps) }), sum: true, apply(m) { m.magma = true; } },
 
@@ -110,7 +110,7 @@ const BOONS = {
 
   /* ---- Bund-Segen: selten, für alle Barbaren – im Angebot erst, wenn beide Segen aus needs getragen werden (BOND in js/config.js) ---- */
   b_counter: { rare: true, max: 1, needs: ['vigil', 'bulwark'], desc: () => ({}), apply() {} },
-  b_rush:    { rare: true, max: 1, needs: ['thirst', 'wrath'], desc: () => ({ n: fmtDec1(BOND.rush.mult), k: fmtInt(BOND.rush.energy) }), sum: true, apply() {} },
+  b_rush:    { rare: true, max: 1, needs: ['thirst', 'wrath'], desc: () => ({ n: fmtDec1(BOND.rush.mult), h: fmtDec1(BOND.rush.heal), k: fmtInt(BOND.rush.energy) }), sum: true, apply() {} },
   b_shadow:  { rare: true, max: 1, needs: ['boots', 'serpent'], desc: () => ({ s: fmtInt(BOND.shadow.window) }), sum: true, apply() {} },
   b_bolt:    { rare: true, max: 1, needs: ['rift', 'wrath'], desc: () => ({ n: fmtInt(BOND.bolt.energy) }), sum: true, apply() {} },
   b_wind:    { rare: true, max: 1, needs: ['ironhide', 'mend'], desc: () => ({ n: giftPct(BOND.wind.heal), k: giftPct(BOND.wind.hp) }), sum: true, apply() {} },
@@ -172,7 +172,7 @@ function curseV(id, lv = curseLv(id)) {
   return kind === 'add' ? k * lv : kind === 'cut' ? Math.max(0, 1 - (1 - k) * lv) : 1 + (k - 1) * lv;
 }
 // Abgrundsegen: dmg = Schaden +, plate = erlittener Schaden ×, hp = Lebensmaximum + (heilt ebenso viel), gold = Gold +
-const ABYSS = { dmg: 0.1, plate: 0.92, hp: 25, gold: 0.2 };
+const ABYSS = { dmg: 0.06, plate: 0.95, hp: 20, gold: 0.1 };
 // liegt dieser Fluch auf dem Barbaren? (ältere Spielstände haben noch keine Flüche;
 // beim Laden von js/game.js ist g noch nicht angelegt – waveDifficulty läuft dort schon einmal)
 const cursed = (id) => {
@@ -181,8 +181,8 @@ const cursed = (id) => {
 
 const Boons = {
   stack(p, id) { return p.mods.stacks[id] || 0; },
-  // Obergrenze: stapelbare gewöhnliche Segen erhalten je New-Game+-Stufe eine weitere
-  max(id) { const b = BOONS[id]; return b.rare || !Number.isFinite(b.max) ? b.max : b.max + ngLevel(); },
+  // Obergrenze: stapelbare gewöhnliche Segen erhalten je zweiter New-Game+-Stufe eine weitere (capGrow, außer fixedMax)
+  max(id) { const b = BOONS[id]; return b.rare || b.fixedMax || !Number.isFinite(b.max) ? b.max : b.max + capGrow(); },
 
   available(p, rare) {
     return Object.keys(BOONS).filter((id) => {

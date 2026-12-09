@@ -4,6 +4,28 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `balancing-bluteid`
+
+**Status:** in Arbeit
+**Spielversion:** v0.9.7 („BLOOD NOBILITY UPDATE“)
+
+**Neu – Bluteid und seltenere Segenswahl**
+- Gewöhnliche Segenswahl nur nach jeder zweiten Welle und vor dem Boss (`boonWave`, `BOON_RHYTHM` in `js/vows.js`); 15 statt 25 je Durchgang
+- Bluteid-Tafel in den freien Wellen (neu `js/vows.js`, Zustand `VOW`, `drawVow` in `js/render.js`): Vorzeichen der nächsten Welle (Gegner, neue Typen, folgender Herr) und zwei von sechs Eiden (`VOWS`) oder Weiterziehen; Eid wirkt über `vowDiff` (g.diff), `buildWave` (Anzahl, Champions), `waveCleared` (Heilung) und `vowGold` in `dropGold`
+- Kopfgeld und Wette zahlen einen Goldbeutel (`EVENT_PURSE`, `payPurse`) statt einer Segenswahl; Schatten und Tribunal bleiben
+
+**Geändert – Balancing**
+- Segen: Raserei 0,05, Erster Streich 0,3, Fallwucht 0,2, Goldgier 0,07, Blutrausch ×1,5 (`BOND.rush.heal`), Blutschild/Sturmflug `fixedMax`; Abgrundsegen 0,06 / 0,95 / 20 / 0,1
+- Waren: Höllenstahl 0,12, Blutpakt 0,25, Krone 0,025, Bemalung ×1,15, Steinhaut ×0,85, Krähenmünze ×1,3, Geierkralle 0,1, Blutrausch 2, Schwur 900, Bärenherz NG+ 20 (`WARE`, `SHOP_BUFF`); Reliquie 1× je Besuch, 200 + 125; Verbotene 800 + 400
+- Preise: `SHOP_PRICE` ×1,5 (Trank/Würfel ×1,25), Stufen-Feld `price` 1 / 1,2 / 1,4, im Abstieg +0,1 je Kreis
+- Stufen: `gold` 1 / 1,25 / 1,5, neues `leech` 1 / 0,75 / 0,6 (Kill-Heilung); Abstieg: Gold +0,25 je Kreis (von Punkten entkoppelt), `leech` −0,05 je Kreis (min. 0,4)
+- Obergrenzen wachsen nur je zwei Stufen/Kreise (`capGrow`, `CAP_GROW`, höchstens +3)
+- Blutmaß: Deckel 2,0 / 1,45 / Boss 2,2, im Abstieg je Kreis höher (`endlessCap`), `gearW` für starke Waren, neue Schätz-Erwartung (Hart 48 + 2,1, Albtraum 105 + 2,3, Abstieg 48 + 57 + 2,2)
+- Gesicherte Stände (NG+-Erbe, Runenstein) tragen `bal`; ältere rechnet `rebalanceKit` in `cleanKit` nach
+- Version 0.9.7, Chronik, README beide Teile
+
+---
+
 ## `steuerungs-tafel`
 
 **Status:** gemergt am 08.12.2026 (v0.9.6)

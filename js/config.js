@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.6'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.9.7'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -263,9 +263,10 @@ const whirlSpan = (W) => W.duration * (W.finisher ? W.finisher.raise : 1);
 //   reaper = Ausdauer je Tötung · laststand = Zuschlag auf allen Schaden unter hp Leben · hoard = Gold
 //   lean = Chance, dass eine Karte der gewöhnlichen Wahl aus schon getragenen Segen stammt (Neigung)
 const GIFT = {
-  spikes: { dmg: 8 }, momentum: { mul: 0.3, window: 1.5 }, skyfall: { mul: 0.25 }, windstep: { cut: 0.3, floor: 0.1 },
-  reprisal: { energy: 10, stamina: 10 }, crusher: { mul: 0.2 }, opener: { mul: 0.4 }, tempo: { keep: 0.25, cap: 0.8 },
-  reaper: { stamina: 5 }, laststand: { hp: 0.35, mul: 0.15 }, hoard: { mul: 0.1 }, lean: 0.6,
+  spikes: { dmg: 8 }, momentum: { mul: 0.3, window: 1.5 }, skyfall: { mul: 0.2 }, windstep: { cut: 0.3, floor: 0.1 },
+  reprisal: { energy: 10, stamina: 10 }, crusher: { mul: 0.2 }, opener: { mul: 0.3 }, tempo: { keep: 0.25, cap: 0.8 },
+  reaper: { stamina: 5 }, laststand: { hp: 0.35, mul: 0.15 }, hoard: { mul: 0.07 }, lean: 0.6,
+  frenzy: 0.05,   // Raserei (selten): Zuschlag je Combo-Stufe
 };
 // Barbaren-Segen (seltene Blutsegen je Barbar, js/boons.js) – verändern Eigenheit, Wirbel oder Erdspalter:
 //   Korvan:   flow = so lange gilt die Kette nach der Riposte · pierce = Taumeln durch den Ausfallstich · gale = Sekunden je Wirbeltreffer
@@ -279,11 +280,11 @@ const KIN = {
   deep: { max: 3 }, scent: { reach: 100, energy: 5 }, hunt: { rage: 0.3 },
 };
 // Bund-Segen (seltene Blutsegen, js/boons.js): erscheinen erst, wenn beide Voraussetzungen (needs) getragen werden
-//   counter = Umkreis und Taumeln nach dem perfekten Block · rush = ab dieser Combo heilen Tötungen doppelt, dazu Wut
+//   counter = Umkreis und Taumeln nach dem perfekten Block · rush = ab dieser Combo (mult) heilen Tötungen heal-fach, dazu Wut
 //   shadow = Fenster nach der Rolle, Faktor und Taumeln des Tritts · bolt = Wut je Getroffenem des Erdspalters
 //   wind = unter hp Leben einmal je Welle heal des Lebens zurück
 const BOND = {
-  counter: { reach: 90, stagger: 0.6 }, rush: { mult: 2, energy: 5 }, shadow: { window: 1, mul: 2, stagger: 0.9 },
+  counter: { reach: 90, stagger: 0.6 }, rush: { mult: 2, heal: 1.5, energy: 5 }, shadow: { window: 1, mul: 2, stagger: 0.9 },
   bolt: { energy: 8 }, wind: { hp: 0.3, heal: 0.15 },
 };
 const RIPOSTE = { window: 1.2, mul: 2 };
@@ -861,7 +862,8 @@ const Arena = {
    tempo = Faktor auf die Pausen der Bosse, score = Punktefaktor,
    steep = Faktor auf die Steigung der Höllenwellen (ab Welle 21), unblock = Faktor auf den Anteil roter Hiebe,
    heal = Zusatzheilung nach jeder Welle und jedem Boss (Anteil Leben), potions = Heiltränke zu Laufbeginn,
-   gold = Faktor auf das Gold der Gegner (die Wellenzählung beginnt in NG+ wieder bei 1),
+   gold = Faktor auf das Gold der Gegner (die Wellenzählung beginnt in NG+ wieder bei 1), price = Preisfaktor des Händlers
+   (Shop.price, Kredite ausgenommen), leech = Faktor auf die Heilung je Tötung (killEnemy),
    ai = Abweichungen der Gegner-KI von AI_BASE (siehe unten),
    awake = Eigenheiten erwacht: die Blutruinen haben eigene, alle anderen eine verschärfte Stufe (js/traits.js),
    ashen = Chance auf ein Aschehäufchen je erschlagenem Gegner (Aschenacht, ASH), bolts = Blitzschlag statt Wetterleuchten (BOLT),
@@ -890,7 +892,7 @@ const Arena = {
 const NG_MAX = 2;
 const NG_PLUS = [
   { hp: 0.9, dmg: 0.8,  speed: 1,    count: 1,    spawn: 1,   alive: 0, tokens: 0, elite: 0,   tempo: 1,    score: 1,
-    bossHp: 1,   bossDmg: 1,    bossHeal: 1,   steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1,
+    bossHp: 1,   bossDmg: 1,    bossHeal: 1,   steep: 0.65, unblock: 0.7, heal: 0.1, potions: 1, gold: 1, price: 1, leech: 1,
     champHp: 1.6, champDmg: 1.25, champGold: 4,
     heavyHp: 1, heavyDmg: 1, poise: { hits: 2, armorT: 1.4 }, wrath: 0, stunCut: 1,
     captains: 0, captainHp: 0, captainAffixes: 0, haunts: 0, hauntRuins: 0,
@@ -902,7 +904,7 @@ const NG_PLUS = [
     ai: { relief: 2.5, lowHp: 0.35, dominate: 20, wait: [0.5, 1.1], heavyUnblock: 0.15, rollWindow: 0.25,
           backShot: 0.4, stagger: 0.45, spawnBias: 0.6, jostle: 6 } },
   { hp: 1.75, dmg: 1.45, speed: 1.05, count: 1.25, spawn: 0.9, alive: 1, tokens: 0, tokensLate: 11, elite: 0.12, tempo: 0.88, score: 1.5,
-    bossHp: 1.8, bossDmg: 1.35, bossHeal: 0.6, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5,
+    bossHp: 1.8, bossDmg: 1.35, bossHeal: 0.6, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.25, price: 1.2, leech: 0.75,
     champHp: 1.8, champDmg: 1.3, champGold: 2.5,
     heavyHp: 1.35, heavyDmg: 1.1, poise: { hits: 2, armorT: 1.8 }, wrath: 0.35, stunCut: 0.75,
     captains: 1, captainHp: 4, captainAffixes: 2, haunts: 1, hauntRuins: 0,
@@ -913,7 +915,7 @@ const NG_PLUS = [
              formations: { trickle: 3, twin: 2, surge: 2, flank: 1.5, ambush: 1.5 } },
     ai: { pincer: 12 } },
   { hp: 2.6, dmg: 1.85, speed: 1.1,  count: 1.5,  spawn: 0.8, alive: 2, tokens: 1, elite: 0.2, tempo: 0.78, score: 2,
-    bossHp: 2.6, bossDmg: 1.7,  bossHeal: 0.4, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 2,
+    bossHp: 2.6, bossDmg: 1.7,  bossHeal: 0.4, steep: 1,    unblock: 1,   heal: 0,   potions: 0, gold: 1.5, price: 1.4, leech: 0.6,
     champHp: 2, champDmg: 1.35, champGold: 2.5,
     heavyHp: 1.6, heavyDmg: 1.15, poise: { hits: 1, armorT: 2.0 }, wrath: 0.4, stunCut: 0.6,
     captains: 1, captainHp: 5, captainAffixes: 3, haunts: 1, hauntRuins: 1,
@@ -933,7 +935,8 @@ const tierRow = (x) => (x && typeof x === 'object' ? x : ngOf(x));
    Kreis I–III übernehmen Normal, Hart (Aschenacht) und Albtraum (Baals Traum) vollständig. Ab Kreis IV wechseln die
    Regelwerke (gerade Kreise Asche, ungerade Traum), ab mixFrom gelten beide zugleich (Aschentraum). Die Zahlen rechnen ab
    Kreis IV vom Albtraum aus weiter (grow je Kreis, k = Kreis − 3):
-   hp/dmg multiplikativ, speed/count/elite/score/gold/incident additiv mit Deckel, spawn/tempo multiplikativ mit Boden,
+   hp/dmg multiplikativ, speed/count/elite/score/gold/price/incident additiv mit Deckel, spawn/tempo multiplikativ mit Boden,
+   leech sinkt je Kreis um leech (nie unter leechMin),
    alive +1 je zwei Kreise, tokens +1 je zwei Kreise ab V, Champions: champMin +champMin je Kreis (abgerundet, Deckel),
    champHp +champHp je Kreis (Deckel), affixCd × affixCd je Kreis (Boden), drei Affixe je Champion,
    Schwergewichte: heavyHp +heavyHp je Kreis (Standfestigkeit, Zorn und Betäubung wie im Albtraum),
@@ -947,6 +950,7 @@ const tierRow = (x) => (x && typeof x === 'object' ? x : ngOf(x));
 const ENDLESS = {
   mixFrom: 8,
   grow: { hp: 1.3, dmg: 1.15, speed: 0.03, speedMax: 1.25, count: 0.1, countMax: 2, spawn: 0.95, spawnMin: 0.6,
+          gold: 0.25, price: 0.1, leech: 0.05, leechMin: 0.4,
           elite: 0.05, eliteMax: 0.4, tempo: 0.95, tempoMin: 0.6, score: 0.5, incident: 0.05, incidentMax: 0.5,
           aliveMax: 4, tokensMax: 3,
           champMin: 0.5, champMinMax: 6, champHp: 0.1, champHpMax: 2.6, affixCd: 0.95, affixCdMin: 0.6,
@@ -979,7 +983,9 @@ function circleTier(c) {
     T.tokens = Math.min(G.tokensMax, dream.tokens + Math.floor(k / 2));
     T.elite = Math.min(G.eliteMax, dream.elite + G.elite * k);
     T.tempo = Math.max(G.tempoMin, dream.tempo * G.tempo ** k);
-    T.score = T.gold = dream.score + G.score * k;
+    T.score = dream.score + G.score * k;
+    T.gold = dream.gold + G.gold * k; T.price = dream.price + G.price * k;   // Gold seit v0.9.7 langsamer als die Punkte
+    T.leech = Math.max(G.leechMin, dream.leech - G.leech * k);
     T.bossHeal = ENDLESS.bossHeal;
     T.champHp = Math.min(G.champHpMax, dream.champHp + G.champHp * k);
     T.heavyHp = dream.heavyHp + G.heavyHp * k;

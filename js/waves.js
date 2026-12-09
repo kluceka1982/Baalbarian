@@ -282,7 +282,9 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
   // Ausweichrolle, wenn die gewürfelte gedeckelt ist: im Rudel dessen Rolle, sonst wie bisher die erste freie
   const spare = (r) => (packRole && !capped(packRole) ? packRole : Object.keys(weights).find((k) => !capped(k)) || r);
   // Champions-Nacht im Albtraum (und im Abstieg ab Kreis III): nur 40 % statt der Hälfte (waves.champCount der Stufe)
-  const total = Math.round(D.count * (ev && ev.count ? ev.count : 1) * (ev && ev.champions ? tierRow(ng).waves.champCount || 1 : 1));
+  // Bluteid „Horde“ (js/vows.js): mehr Gegner
+  const V = activeVow();
+  const total = Math.round(D.count * (ev && ev.count ? ev.count : 1) * (ev && ev.champions ? tierRow(ng).waves.champCount || 1 : 1) * (V && V.count ? V.count : 1));
   const list = [];
 
   // neu freigeschaltete Typen tauchen garantiert auf (sofern das Ereignis ihre Rolle zulässt)
@@ -329,6 +331,12 @@ function buildWave(n, ev = null, ng = 0, theme = 'ordinary') {
     for (let i = easy.length; i < queue.length; i++) if (!queue[i].elite) plain.push(queue[i]);
     let need = W.champMin - (queue.length - easy.length - plain.length);
     while (need-- > 0 && plain.length) plain.splice((Math.random() * plain.length) | 0, 1)[0].elite = true;
+  }
+  // Bluteid „Fürsten“ (js/vows.js): weitere Champions unter den gewöhnlichen Gegnern nach den zwei leichten Springern
+  if (V && V.champ) {
+    const plain = [];
+    for (let i = easy.length; i < queue.length; i++) if (!queue[i].elite) plain.push(queue[i]);
+    for (let k = 0; k < V.champ && plain.length; k++) plain.splice((Math.random() * plain.length) | 0, 1)[0].elite = true;
   }
   if (ev && ev.champions) for (const q of queue) q.elite = true;   // Champions-Nacht: alle Gegner sind Champions
   for (const q of queue) if (q.elite) q.affixes = rollAffixes(q.type, ng);

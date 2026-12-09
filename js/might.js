@@ -2,7 +2,7 @@
 
 /* =========================================================
    Blutmaß (Blutadel, docs/blutadel.md §5): eine unsichtbare Wertung, wie stark der Barbar ist.
-   P = Segen-Stufen (seltene doppelt) + Warenstufen + (Lebensmaximum − Startwert) / hpPer.
+   P = Segen-Stufen (seltene doppelt) + Warenstufen (starke Waren nach gearW gewichtet) + (Lebensmaximum − Startwert) / hpPer.
    P_ref = Erwartung je Stufe bzw. Kreis und Welle (aus dem Code geschätzt: Pflicht-Segen, seltene Segen nach den
    Bossen, Warenkäufe aus dem Gold je Durchgang; echte Läufe aus dem Erbe justieren nur noch die Zahlen).
    Überschuss E = P − P_ref ergibt Faktoren für Wellen und Bosse (gedeckelt, nie unter 1).
@@ -15,12 +15,18 @@
    ========================================================= */
 
 const MIGHT = {
-  // Blutarena: Stufe → [Start in Welle 1, + je Welle]; Normal hat keine Erwartung
-  ref: { 1: [60, 2.6], 2: [130, 2.8] },
+  // Blutarena: Stufe → [Start in Welle 1, + je Welle]; Normal hat keine Erwartung.
+  // Seit v0.9.7 geschätzt für die seltenere Segenswahl (jede zweite Welle und vor dem Boss, keine Zusatzwahl aus
+  // Kopfgeld und Wette, Blutreliquie einmal je Besuch, teurere Waren) – echte Erbe-Läufe (?dev=1) justieren nach
+  ref: { 1: [48, 2.1], 2: [105, 2.3] },
   // Endloser Abstieg: ab Kreis from base, + perCircle je weiteren Kreis, + perWave je Welle (Kreis I: keine Erwartung)
-  endless: { from: 2, base: 60, perCircle: 70, perWave: 2.7 },
-  wave: { hp: 0.012, hpMax: 1.5, dmg: 0.006, dmgMax: 1.25 },
-  boss: { hp: 0.015, hpMax: 1.6 },   // Boss-Schaden wie in den Wellen
+  endless: { from: 2, base: 48, perCircle: 57, perWave: 2.2 },
+  wave: { hp: 0.012, hpMax: 2.0, dmg: 0.006, dmgMax: 1.45 },
+  boss: { hp: 0.015, hpMax: 2.2 },   // Boss-Schaden wie in den Wellen
+  // Endloser Abstieg: die Deckel wachsen je Kreis ab Kreis II um so viel, damit auch Abgrund-Barbaren Gegenwind spüren
+  endlessCap: { hp: 0.1, dmg: 0.05, bossHp: 0.15 },
+  // starke Waren zählen mehr als eine Stufe (übrige: 1)
+  gearW: { hellsteel: 3, bloodpact: 4, wrathcrown: 2, oath: 3, headsman: 2, armor: 1.5 },
   special: 0.5,                      // Anteil des Überschusses für Sondergegner (Champions, Schwergewichte, Hauptleute, Schatten)
   hpPer: 20,                         // so viel zusätzliches Lebensmaximum zählt einen Punkt
   rareW: 2,                          // seltene Segen zählen doppelt
@@ -38,7 +44,7 @@ const Might = {
       boons += n * (B.rare ? MIGHT.rareW : 1);
     }
     let gear = 0;
-    for (const [, n] of Shop.gearList(p)) gear += n;
+    for (const [id, n] of Shop.gearList(p)) gear += n * (MIGHT.gearW[id] || 1);
     const start = p.mods.hpStart > 0 ? p.mods.hpStart : PLAYER.maxHp + ((p.mx && p.mx.hp) || 0);
     const hp = Math.max(0, p.maxHp - start) / MIGHT.hpPer;
     return { boons, gear, hp, total: boons + gear + hp };
@@ -57,11 +63,12 @@ const Might = {
 
   // Faktoren aus dem Überschuss E (null = keine Erwartung → alles ×1)
   factors(E) {
-    const W = MIGHT.wave, B = MIGHT.boss, e = Math.max(0, E || 0);
+    const W = MIGHT.wave, B = MIGHT.boss, C = MIGHT.endlessCap, e = Math.max(0, E || 0);
+    const k = isEndless() ? Math.max(0, (g.circle | 0) - 1) : 0;   // Abstieg: Deckel wachsen je Kreis ab II
     return {
-      hp: Math.min(W.hpMax, 1 + W.hp * e),
-      dmg: Math.min(W.dmgMax, 1 + W.dmg * e),
-      bossHp: Math.min(B.hpMax, 1 + B.hp * e),
+      hp: Math.min(W.hpMax + C.hp * k, 1 + W.hp * e),
+      dmg: Math.min(W.dmgMax + C.dmg * k, 1 + W.dmg * e),
+      bossHp: Math.min(B.hpMax + C.bossHp * k, 1 + B.hp * e),
     };
   },
 

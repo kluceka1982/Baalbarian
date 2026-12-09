@@ -6,7 +6,8 @@
    ein Händler in die Arena. Sein Laden hat Reiter (SHOP_TABS);
    jeder Besuch legt nur eine Auswahl aus (Shop.rollStock).
    Alles gilt für den laufenden Lauf (auch über New Game+;
-   Waren mit Stufen erhalten je NG+-Stufe eine weitere).
+   Waren mit Stufen erhalten je zweiter NG+-Stufe eine weitere, capGrow).
+   Seit v0.9.7: alle Preise × SHOP_PRICE und × Preisfaktor der Stufe (NG_PLUS.price).
    Texte: shop.<id>.name / shop.<id>.desc in js/i18n.js,
    Platzhalter aus desc() – Zahlen über fmtInt / fmtDec1.
    ========================================================= */
@@ -22,13 +23,17 @@ const GOLD = {
 };
 
 const POTION = { max: 3, heal: 0.4, cd: 0.6 };
-const BLOODLUST_HEAL = 3;   // Blutrauschtrunk: Leben je Kill
+const BLOODLUST_HEAL = 2;   // Blutrauschtrunk: Leben je Kill
 // Trankplätze samt Trankgürtel
 const potionMax = (p) => POTION.max + ((p.gear && p.gear.belt) || 0);
 
 // New-Game+-Stufe des laufenden Laufs (0 vor dem ersten Abspann)
 // Stufe für Obergrenzen, Sperren und Preise: Blutarena g.ng, Endloser Abstieg Kreis − 1 (ohne Deckel)
 const ngLevel = () => { try { return (g.mode === 'endless' ? g.circle - 1 : g.ng) || 0; } catch (e) { return 0; } };
+// Zuwachs der Obergrenzen von Segen und Waren: eine Stufe je every NG+-Stufen bzw. Kreise, höchstens max
+// (Normal und Hart +0, Albtraum +1; Abstieg: Kreis III–IV +1, V–VI +2, ab VII +3)
+const CAP_GROW = { every: 2, max: 3 };
+const capGrow = () => Math.min(CAP_GROW.max, Math.floor(ngLevel() / CAP_GROW.every));
 // Preis einer Stufe; jenseits der Liste (New Game+) je Stufe × 1,5, auf 5 gerundet
 const tier = (list, lv) => (lv < list.length ? list[lv]
   : Math.round(list[list.length - 1] * Math.pow(1.5, lv - list.length + 1) / 5) * 5);
@@ -45,13 +50,21 @@ const tier = (list, lv) => (lv < list.length ? list[lv]
    full(p)    gerade nichts mehr tragbar · why(p) eigener Grund (i18n-Schlüssel) oder null
    avail(p)   darf überhaupt ausliegen (Fluchbrecher nur mit Fluch)
    descKey(p) anderer Beschreibungstext (Barbaren-Varianten) */
-const SHOP_BUFF = { whetstone: 1.2, ragebrew: 1.4, ration: 1.3, shadowoil: 0.1 };
+// Vorräte: Wetzstein, Zorntrunk, Proviant, Schattenöl; Kriegsbemalung (Schaden ×), Steinhaut (erlittener Schaden ×),
+// Krähenmünze (Gold ×) – gelesen in Player.outMul, damagePlayer, dropGold, Bossgold, Ei, Goldgeist und im Status
+const SHOP_BUFF = { whetstone: 1.2, ragebrew: 1.4, ration: 1.3, shadowoil: 0.1, warpaint: 1.15, stoneskin: 0.85, crowcoin: 1.3 };
+// Preisfaktor aller Waren (base) bzw. von Heiltrank und Würfel (core); Kredite, Reliquien und Fluchbrecher ausgenommen
+const SHOP_PRICE = { base: 1.5, core: 1.25, coreIds: ['potion', 'dice'], flat: ['relic', 'forbidden', 'cursebreaker'] };
+// Werte der Waren, die desc() und apply() teilen
+const WARE = { hellsteel: 0.12, bloodpact: 0.25, bloodpactHp: 0.8, wrathcrown: 0.025, greed: 0.1, heart: 20 };
+// Kopfgeld und gewonnene Wette: Beutel Gold nach der Welle (× Goldfaktoren und Wellenstaffel wie dropGold)
+const EVENT_PURSE = { bounty: 60, wager: 60 };
 const SHOP_HAGGLE = 0.05;     // Feilschmünze: je Stufe −5 % auf alle Preise
 const HELL_NG2 = 1.25;        // Höllenwaren der Hart-Stufe kosten in Albtraum mehr (dort fließt doppeltes Gold)
 // Wucherbrief: base Gold × Goldfaktor der Stufe, zurück beim nächsten Händler mit interest Zins;
 // was der Beutel nicht hergibt, nimmt der Händler aus dem Leib: 1 Lebensmaximum je blood Gold
 const LOAN = { base: 200, interest: 0.3, blood: 10, minHp: 40 };
-const heartHp = () => (ngLevel() > 0 ? 30 : 20);   // Bärenherz: in NG+ mehr, damit es gegen den höheren Schaden trägt
+const heartHp = () => WARE.heart;   // Bärenherz (seit v0.9.7 in NG+ nicht mehr stärker)
 const atSmashMin = (p) => p.smashCdMax <= SMASH.cdMin;   // Bebenstein: Abklingzeit schon am Minimum
 const loanGold = () => Math.round(LOAN.base * runTier().gold / 5) * 5;
 const loanDue = (n) => Math.round(n * (1 + LOAN.interest) / 5) * 5;
@@ -71,15 +84,15 @@ const SHOP_ITEMS = {
     full: (p) => p.phoenix >= p.mods.phoenixMax,
     apply(g, p) { p.phoenix++; } },
   warpaint: { icon: 'warpaint', max: Infinity, buff: true, price: () => 110,
-    desc: () => ({ n: fmtInt(25) }) },
+    desc: () => ({ n: fmtInt(Math.round((SHOP_BUFF.warpaint - 1) * 100)) }) },
   warhorn: { icon: 'warhorn', max: Infinity, buff: true, price: () => 100,
     desc: () => ({}) },
   ward: { icon: 'ward', max: Infinity, buff: true, price: () => 75,
     desc: () => ({}) },
   stoneskin: { icon: 'stoneskin', max: Infinity, buff: true, price: () => 110,     // js/combat.js damagePlayer
-    desc: () => ({ n: fmtInt(20) }) },
+    desc: () => ({ n: fmtInt(Math.round((1 - SHOP_BUFF.stoneskin) * 100)) }) },
   crowcoin: { icon: 'crowcoin', max: Infinity, buff: true, price: () => 90,        // dropGold, Bossgold, Ei
-    desc: () => ({ n: fmtInt(50) }) },
+    desc: () => ({ n: fmtInt(Math.round((SHOP_BUFF.crowcoin - 1) * 100)) }) },
   bloodlust: { icon: 'bloodlust', max: Infinity, buff: true, price: () => 100,     // js/combat.js killEnemy
     desc: () => ({ n: fmtInt(BLOODLUST_HEAL) }) },
   whetstone: { icon: 'whetstone', max: Infinity, buff: true, price: () => 95,      // js/combat.js hitEnemy, js/bosses.js bossPartHit
@@ -138,7 +151,7 @@ const SHOP_ITEMS = {
     apply(g, p) { p.mods.comboKeep += 0.2; } },
 
   /* ---- Arkana ---- */
-  relic: { icon: 'relic', core: true, max: Infinity, price: (lv) => 150 + 75 * lv,
+  relic: { icon: 'relic', core: true, max: Infinity, once: true, price: (lv) => 200 + 125 * lv,   // je Besuch einmal (seit v0.9.7)
     desc: () => ({}),
     apply() { openBoonFromShop(false); } },
   belt: { icon: 'belt', max: 3, fixedMax: true, price: (lv) => tier([110, 200, 320], lv),
@@ -164,8 +177,8 @@ const SHOP_ITEMS = {
     desc: () => ({ n: fmtInt(10), k: fmtInt(10) }),
     apply(g, p) { p.mods.jump += 0.1; p.mods.smashRadius += 0.1; } },
   greed: { icon: 'greed', max: 5, price: (lv) => tier([90, 150, 225, 330, 460], lv),
-    desc: () => ({ n: fmtInt(15) }),
-    apply(g, p) { p.mods.goldMul += 0.15; p.mods.magnet += 40; } },
+    desc: () => ({ n: fmtInt(Math.round(WARE.greed * 100)) }),
+    apply(g, p) { p.mods.goldMul += WARE.greed; p.mods.magnet += 40; } },
   // Wirbelkette: Rhazkas Reißwirbel hat einen festen Umkreis – bei ihr bohrt er sich weiter
   chain: { icon: 'chain', max: 5, price: (lv) => tier([85, 155, 240, 350, 480], lv),
     desc: () => ({ n: fmtInt(8) }),
@@ -215,8 +228,8 @@ const SHOP_ITEMS = {
 
   /* ---- Höllenwaren (nur New Game+, feste Obergrenzen) ---- */
   hellsteel: { icon: 'hellsteel', ng: 1, max: 3, fixedMax: true, price: (lv) => tier([375, 560, 800], lv),
-    desc: () => ({ n: fmtInt(20) }),
-    apply(g, p) { p.mods.allDmg += 0.2; } },
+    desc: () => ({ n: fmtInt(Math.round(WARE.hellsteel * 100)) }),
+    apply(g, p) { p.mods.allDmg += WARE.hellsteel; } },
   thorns: { icon: 'thorns', ng: 1, max: 3, fixedMax: true, price: (lv) => tier([325, 500, 720], lv),
     desc: () => ({ n: fmtInt(40) }),
     apply(g, p) { p.mods.thorns += 0.4; } },
@@ -230,8 +243,8 @@ const SHOP_ITEMS = {
     desc: (p, owned) => ({ n: fmtInt(Math.round((p.mods.execute + (owned ? 0 : 0.05)) * 100)), k: fmtInt(5) }),   // Schwelle nach dem Kauf (im Status: die jetzige)
     apply(g, p) { p.mods.execute += 0.05; } },
   wrathcrown: { icon: 'wrathcrown', ng: 1, max: 2, fixedMax: true, price: (lv) => tier([400, 600], lv),
-    desc: () => ({ n: fmtInt(4) }),
-    apply(g, p) { p.mods.frenzy += 0.04; } },
+    desc: () => ({ n: fmtDec1(WARE.wrathcrown * 100) }),
+    apply(g, p) { p.mods.frenzy += WARE.wrathcrown; } },
   // Erdungsrune, Aschenurne: nur auf der Stufe, die Blitze bzw. Aschegänger kennt (Hart)
   groundrune: { icon: 'groundrune', ng: 1, max: 1, fixedMax: true, price: () => 360,   // boltStrike (js/traits.js)
     desc: () => ({ n: fmtInt(50) }),
@@ -245,17 +258,17 @@ const SHOP_ITEMS = {
     desc: () => ({ n: fmtInt(loanGold()), k: fmtInt(loanDue(loanGold())), b: fmtInt(LOAN.blood) }),
     why: (p) => (p.mods.debt > 0 ? 'shop.inDebt' : null),
     apply(g, p) { const n = loanGold(); g.gold += n; p.mods.debt += loanDue(n); } },
-  forbidden: { icon: 'forbidden', ng: 2, core: true, max: Infinity, once: true, price: (lv) => 600 + 300 * lv,
+  forbidden: { icon: 'forbidden', ng: 2, core: true, max: Infinity, once: true, price: (lv) => 800 + 400 * lv,
     desc: () => ({}),
     apply() { openBoonFromShop(true); } },
   bloodpact: { icon: 'bloodpact', ng: 2, max: 1, fixedMax: true, price: () => 500,
-    desc: () => ({ n: fmtInt(35), k: fmtInt(20) }),
+    desc: () => ({ n: fmtInt(Math.round(WARE.bloodpact * 100)), k: fmtInt(Math.round((1 - WARE.bloodpactHp) * 100)) }),
     apply(g, p) {
-      p.mods.allDmg += 0.35;
-      p.maxHp = Math.round(p.maxHp * 0.8); p.maxHpFlash = 1.2;
+      p.mods.allDmg += WARE.bloodpact;
+      p.maxHp = Math.round(p.maxHp * WARE.bloodpactHp); p.maxHpFlash = 1.2;
       p.hp = Math.min(p.hp, p.maxHp); p.hpLag = Math.min(p.hpLag, p.maxHp);
     } },
-  oath: { icon: 'oath', ng: 2, max: 1, fixedMax: true, price: () => 650,       // lädt „Unbeugsam“ bei jedem Händler neu (summonMerchant)
+  oath: { icon: 'oath', ng: 2, max: 1, fixedMax: true, price: () => 900,       // lädt „Unbeugsam“ bei jedem Händler neu (summonMerchant)
     desc: () => ({ n: fmtInt(30) }),
     apply(g, p) { p.mods.oath = true; p.mods.undying = true; } },
   // Fluchbrecher: löst einen zufälligen Fluch, der verdorbene Segen bleibt
@@ -297,19 +310,21 @@ const SHOP_ROLL = { owned: 2, seen: 0.5, rerolled: 0.2 };
 
 const Shop = {
   level(p, id) { return p.gear[id] || 0; },
-  // Fluch Gier des Händlers (Albtraumsegen): alle Preise höher, auf 5 gerundet
+  // Grundpreis × SHOP_PRICE (Heiltrank und Würfel core, Reliquien und Fluchbrecher ohne) × Preisfaktor der Stufe
+  // (NG_PLUS.price, im Abstieg je Kreis mehr); Fluch Gier des Händlers (Albtraumsegen): alle Preise höher, auf 5 gerundet
   // Meisterschaft (Grad 90) und Feilschmünze: alle Preise niedriger; Höllenwaren der Hart-Stufe in Albtraum teurer
   price(p, id) {
     const it = SHOP_ITEMS[id], v = it.price(this.level(p, id));
     if (it.loan) return v;
-    const k = curseV('greed') * (1 - ((g.mxPerks && g.mxPerks.haggle) || 0))
+    const base = SHOP_PRICE.flat.includes(id) ? 1 : SHOP_PRICE.coreIds.includes(id) ? SHOP_PRICE.core : SHOP_PRICE.base;
+    const k = base * (runTier().price || 1) * curseV('greed') * (1 - ((g.mxPerks && g.mxPerks.haggle) || 0))
       * (1 - SHOP_HAGGLE * this.level(p, 'haggler')) * (it.ng === 1 && ngLevel() >= 2 ? HELL_NG2 : 1);
     return k !== 1 ? Math.round(v * k / 5) * 5 : v;
   },
-  // Obergrenze: Waren mit Stufen erhalten je New-Game+-Stufe eine weitere (außer fixedMax)
+  // Obergrenze: Waren mit Stufen erhalten je zweiter New-Game+-Stufe eine weitere (capGrow, außer fixedMax)
   max(id) {
     const it = SHOP_ITEMS[id], m = it.max;
-    return Number.isFinite(m) && !it.fixedMax ? m + ngLevel() : m;
+    return Number.isFinite(m) && !it.fixedMax ? m + capGrow() : m;
   },
   locked(id) { return ngLevel() < (SHOP_ITEMS[id].ng || 0); },
   soldOut(p, id) { return this.level(p, id) >= this.max(id); },
@@ -483,13 +498,25 @@ function spillGold(g, x, y, v, max = 8) {
   }
 }
 
+// Beutel Gold nach einer Ereignis-Welle (Kopfgeld, Wette): Grundwert × Goldfaktoren × Wellenstaffel, gleich im Beutel
+function payPurse(g, id) {
+  const p = g.player;
+  const n = Math.round(EVENT_PURSE[id] * runTier().gold * p.mods.goldMul * (p.buffs.crowcoin ? SHOP_BUFF.crowcoin : 1)
+    * (1 + GOLD.perWave * (absWave() - 1)));
+  g.gold += n;
+  Stats.add('goldGained', n);
+  Sfx.coin(true);
+  return n;
+}
+
 function dropGold(g, e) {
   // Champions zahlen je Stufe (NG_PLUS.champGold: Normal vierfach, ab Hart ×2,5, dort gibt es mehr von ihnen),
   // das Kopfgeld-Ziel und der Schattenbarbar vierfach, der Blutmond verdoppelt alles,
   // New Game+ zahlt mehr (NG_PLUS.gold), Geierkralle und Krähenmünze ebenso, jedes Champion-Affix +50 % (AFFIX.gold),
   // Heimsuchungen nach ihrer Gefahr (hauntPay, js/hauntings.js)
   const mult = (e.bounty || e.duelist ? GOLD.elite : e.captain ? runTier().champGold * CAPTAIN.gold : e.elite ? runTier().champGold : 1) * eventMod(g, 'gold') * runTier().gold * g.player.mods.goldMul
-    * (g.player.buffs.crowcoin ? 1.5 : 1) * (1 + AFFIX.gold * (e.affixes ? e.affixes.length : 0)) * hauntPay();
+    * (g.player.buffs.crowcoin ? SHOP_BUFF.crowcoin : 1) * (1 + AFFIX.gold * (e.affixes ? e.affixes.length : 0)) * hauntPay()
+    * vowGold();   // Bluteid (js/vows.js)
   spillGold(g, e.x, e.y - e.h * 0.5, Math.round(GOLD.role[e.T.role] * mult * (1 + GOLD.perWave * (absWave() - 1))));
   // einmalig: Hinweis, wofür das Gold gut ist
   if (!Store.get('baalbarian.goldHint', false) && !g.goldHinted) {

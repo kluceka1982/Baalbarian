@@ -23,7 +23,7 @@ const STATUS_ROWS = 7;     // sichtbare Zeilen der Listen
    lower: kleiner ist besser · only(S): Zeile nur dann (Eigenheiten eines Barbaren; leere Gruppen fallen weg)
    text(S, v): eigener Text statt fmt · label(S): Platzhalter für die Beschriftung (status.stat.<id>) */
 // S.mx = Meister-Werte (p.mx) – Grund- und Laufwert tragen sie beide, hervorgehoben wird nur, was der Lauf dazubrachte
-const statusOut = (S) => S.m.allDmg * S.mx.dmg * (S.buffs.warpaint ? 1.25 : 1);   // wie Player.outMul
+const statusOut = (S) => S.m.allDmg * S.mx.dmg * (S.buffs.warpaint ? SHOP_BUFF.warpaint : 1);   // wie Player.outMul
 const STATUS_STATS = [
   // Spalte 0
   { col: 0, group: 'attack', stats: [
@@ -55,7 +55,7 @@ const STATUS_STATS = [
     { id: 'maxHp', fmt: 'int', val: (S) => S.maxHp },
     // Endloser Abstieg: gezahlte Zehnte (Baals Tribut senkt das Lebensmaximum)
     { id: 'tithes', fmt: 'int', lower: true, only: () => isEndless(), val: (S) => S.m.tithes | 0 },
-    { id: 'dmgTaken', fmt: 'pct', lower: true, val: (S) => S.m.dmgTaken * S.mx.taken * (S.buffs.stoneskin ? 0.8 : 1) },
+    { id: 'dmgTaken', fmt: 'pct', lower: true, val: (S) => S.m.dmgTaken * S.mx.taken * (S.buffs.stoneskin ? SHOP_BUFF.stoneskin : 1) },
     { id: 'blockChip', fmt: 'pct', lower: true, val: (S) => (1 - PLAYER.blockReduce) * Math.max(BOON_FLOOR.block, S.m.blockChip * S.mx.blockChip) },
     { id: 'blockCost', fmt: 'int', lower: true, val: (S) => Math.round(STAMINA.cost * S.m.blockCost) },
     { id: 'perfect', fmt: 'ms', val: (S) => (PLAYER.perfectWindow + S.m.perfectWindow + S.mx.perfectWin) * 1000 },
@@ -84,7 +84,7 @@ const STATUS_STATS = [
     { id: 'killHeal', fmt: 'int', val: (S) => S.m.killHeal + (S.buffs.bloodlust ? BLOODLUST_HEAL : 0) },
     { id: 'regen', fmt: 'dec1s', val: (S) => S.m.regen },
     { id: 'waveHeal', fmt: 'pct', val: (S) => S.m.waveHeal + tierRow(S.ng).heal },
-    { id: 'gold', fmt: 'pct', val: (S) => S.m.goldMul * tierRow(S.ng).gold * (S.buffs.crowcoin ? 1.5 : 1) },
+    { id: 'gold', fmt: 'pct', val: (S) => S.m.goldMul * tierRow(S.ng).gold * (S.buffs.crowcoin ? SHOP_BUFF.crowcoin : 1) },
     { id: 'magnet', fmt: 'pct', val: (S) => (GOLD.magnet + S.m.magnet) / GOLD.magnet },
   ] },
 ];

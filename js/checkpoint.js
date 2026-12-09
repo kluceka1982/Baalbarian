@@ -59,7 +59,7 @@ const Checkpoint = {
       deeds: Deeds.saveRun(),
       // Endloser Abstieg: Kreis und ob Händler und Tor schon in den nächsten Kreis führen
       mode: g.mode === 'endless' ? 'endless' : 'arena', circle: g.circle, circleGate: !!g.circleGate,
-      gameVersion: GAME_VERSION, date: new Date().toISOString(),
+      gameVersion: GAME_VERSION, bal: BALANCE_REV, date: new Date().toISOString(),
     });
     return true;
   },
@@ -178,6 +178,7 @@ const Checkpoint = {
     g.bossesSlain = s.bossesSlain;
     g.runBosses = s.runBosses;
     g.eventBag = s.eventBag; g.eventWave = s.eventWave; g.eventCount = {}; g.forceEvent = null; g.incident = null; g.altar = null; g.wager = null; g.props = [];
+    g.vowT = 0; g.vowPick = null; g.vow = null; g.vowAfter = false;   // Bluteid (js/vows.js) gilt nie über den Runenstein hinweg
     g.practice = false; g.gaveUp = false; g.lastFoe = null; g.newRecord = false; g.newRank = -1; g.hintT = 0;
     g.diff = waveDifficulty(Math.max(1, g.wave), runTier());
     // Meisterschaft: derselbe eingefrorene Grad wie beim Sichern, die Lauf-EP gehen weiter

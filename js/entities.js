@@ -195,7 +195,7 @@ class Player {
   // Faktor auf allen ausgeteilten Schaden: Höllenstahl, Blutpakt, Kriegsbemalung
   // Letztes Gefecht (Blutsegen): angeschlagen trifft alles härter
   get lastStand() { return boonN(this, 'laststand') > 0 && !this.dead && this.hp < this.maxHp * GIFT.laststand.hp; }
-  get outMul() { return this.mods.allDmg * this.mx.dmg * (this.buffs.warpaint ? 1.25 : 1) * (this.lastStand ? 1 + GIFT.laststand.mul * boonN(this, 'laststand') : 1); }
+  get outMul() { return this.mods.allDmg * this.mx.dmg * (this.buffs.warpaint ? SHOP_BUFF.warpaint : 1) * (this.lastStand ? 1 + GIFT.laststand.mul * boonN(this, 'laststand') : 1); }
   get whirlDmg() { return Math.round(this.whirlCfg.dmg * this.mods.whirlDmg * this.mx.ws * this.outMul); }
   get smashDmg() { return Math.round(this.smashCfg.dmg * this.mods.smashDmg * this.mx.ws * this.outMul); }
   // Raserei (Rhazka): Stufe 0..RAGE.max/RAGE.step nach der Kombo, Faktor aufs Tempo von Hieb, Tritt und Lauf

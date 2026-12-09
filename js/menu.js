@@ -143,7 +143,7 @@ function updateChangelog(dt) {
 function clearArena() {
   g.player.reset();
   g.enemies = []; g.arrows = []; g.particles = []; g.texts = []; g.portals = []; g.rings = []; g.banners = []; g.hazards = [];
-  g.coins = []; g.merchant = null; g.gate = null; g.boonChoices = null; g.boonT = 0;
+  g.coins = []; g.merchant = null; g.gate = null; g.boonChoices = null; g.boonT = 0; g.vowT = 0; g.vowPick = null; g.vow = null; g.vowAfter = false;
   g.boss = null; g.stage = 'wave'; g.credits = null; Arena.reset();
   g.event = null; g.event2 = null; g.incident = null; g.altar = null; g.wager = null; g.props = [];   // keine Nebel- oder Blutmond-Tönung hinter dem Titel
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
