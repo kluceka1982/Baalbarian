@@ -391,7 +391,7 @@ function bossDie(g, b) {
   fxText(g, cx, bb.y + 40, tr('fx.bossSlain'), '#ffd34a', 26, 2.4);
   fxText(g, cx, bb.y + 72, '+' + fmtInt(pts), '#ffb35a', 20, 2.4);
   // Geierkralle und Krähenmünze (Händler) gelten auch hier
-  spillGold(g, cx, bb.y + bb.h * 0.6, Math.round(BOSS.gold * no * (1 + GOLD.perWave * (absWave() - 1)) * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1)), 30);
+  spillGold(g, cx, bb.y + bb.h * 0.6, Math.round(BOSS.gold * no * (1 + GOLD.perWave * (absWave() - 1)) * g.player.mods.goldMul * (g.player.buffs.crowcoin ? SHOP_BUFF.crowcoin : 1)), 30);
 }
 
 /* ---------------- Angriffe des Barbaren auf den Boss (aus js/combat.js) ---------------- */

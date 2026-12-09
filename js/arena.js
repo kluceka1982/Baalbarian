@@ -395,7 +395,7 @@ function eggSmash(g, o, reward) {
   Sfx.eggCrack();
   addShake(g, 2);
   if (!reward) return;
-  spillGold(g, o.x, GROUND_Y - 24, Math.round(E.gold * runTier().gold * g.player.mods.goldMul * (g.player.buffs.crowcoin ? 1.5 : 1)));   // Krähenmünze
+  spillGold(g, o.x, GROUND_Y - 24, Math.round(E.gold * runTier().gold * g.player.mods.goldMul * (g.player.buffs.crowcoin ? SHOP_BUFF.crowcoin : 1)));   // Krähenmünze
   g.player.gainEnergy(E.rage);
   fxText(g, o.x, GROUND_Y - 70, tr('fx.eggSmashed'), '#ffd34a', 14, 1.0);
 }

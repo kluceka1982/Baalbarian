@@ -476,11 +476,12 @@ function killEnemy(g, e, how) {
   if (e.captain) captainSlain(g, e);         // Champion-Hauptmann: Lohn, Leibwache flieht (js/captains.js)
 
   // Blutdurst (Blutsegen), Vampirzahn, Blutrauschtrunk: jede Tötung heilt
-  // Blutrausch (Bund-Segen): ab dieser Combo heilt jede Tötung doppelt und gibt Wut
+  // Blutrausch (Bund-Segen): ab dieser Combo heilt jede Tötung stärker (BOND.rush.heal) und gibt Wut
+  // Stufe (NG_PLUS.leech): auf Hart und Albtraum und in tiefen Kreisen heilen Tötungen weniger
   const rush = boonN(p, 'b_rush') > 0 && comboMult(g) >= BOND.rush.mult;
   if (rush) p.gainEnergy(BOND.rush.energy);
   const killHeal = (p.mods.killHeal + (p.buffs.bloodlust ? BLOODLUST_HEAL : 0) + (hauntOn('moonless') ? HAUNT.moonKill : 0))   // Mondlose Nacht
-    * curseV('toll') * (rush ? 2 : 1);   // Fluch Blutzoll
+    * curseV('toll') * (rush ? BOND.rush.heal : 1) * (runTier().leech || 1);   // Fluch Blutzoll
   if (killHeal > 0) healPlayer(g, killHeal, 15, 0.9);
   // Blutwitterung (Barbaren-Segen, Rhazka): die Blutung des Gefallenen springt auf die Umstehenden über
   if ((e.bleed || e.bled) && boonN(p, 'r_scent')) {
@@ -771,7 +772,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
   }
 
   // Kettenpanzer, Steinhautsalbe, Wolfspelzmantel (gegen Geschosse) … und Meisterschaft
-  amount = Math.max(1, Math.round(amount * p.mods.dmgTaken * p.mx.taken * (p.buffs.stoneskin ? 0.8 : 1) * (opts.shot ? p.mods.shotTaken : 1)));
+  amount = Math.max(1, Math.round(amount * p.mods.dmgTaken * p.mx.taken * (p.buffs.stoneskin ? SHOP_BUFF.stoneskin : 1) * (opts.shot ? p.mods.shotTaken : 1)));
   // Todesursache für die Statistik: Gegnerart des Angreifers bzw. seines Geschosses / seiner Falle
   const foe = opts.src || (opts.attacker instanceof Enemy ? opts.attacker.type : null);
   if (foe) g.lastFoe = foe;

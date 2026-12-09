@@ -4740,7 +4740,12 @@ const Render = (() => {
   function wrapLines(c, str, maxW, scale = 1) {
     const out = [];
     let line = '';
-    for (const wd of str.split(' ')) {
+    // ein allein stehendes Prozentzeichen („75 %“) bleibt an seiner Zahl
+    const words = [];
+    for (const w of str.split(' ')) {
+      if (words.length && /^%[.,;:!?)]*$/.test(w)) words[words.length - 1] += ' ' + w; else words.push(w);
+    }
+    for (const wd of words) {
       const test = line ? line + ' ' + wd : wd;
       if (measure(c, test, scale) > maxW && line) { out.push(line); line = wd; } else line = test;
     }
@@ -5517,7 +5522,7 @@ const Render = (() => {
     const p = g.player, choices = g.boonChoices || [], rare = g.boonRare;
     text(c, tr('boon.title'), VIEW_W / 2, 148, { scale: 4, color: LOGO, glow: '#6a0a0a' });
     divider(c, VIEW_W / 2, 162, 180);
-    const sub = g.boonFrom === 'RITE' ? (rare ? 'mastery.riteRare' : 'mastery.rite') : g.boonExtra === 'shadow' ? 'boon.subShadow' : g.boonExtra === 'tribunal' ? 'boon.subTribunal' : g.boonExtra === 'wager' ? 'event.wager.boon' : g.boonExtra ? 'event.bounty.boon' : rare ? 'boon.subRare' : 'boon.sub';
+    const sub = g.boonFrom === 'RITE' ? (rare ? 'mastery.riteRare' : 'mastery.rite') : g.boonExtra === 'shadow' ? 'boon.subShadow' : g.boonExtra === 'tribunal' ? 'boon.subTribunal' : rare ? 'boon.subRare' : 'boon.sub';
     text(c, tr(sub), VIEW_W / 2, 190, { scale: 2, color: g.boonExtra ? '#ffd34a' : rare ? '#ffd34a' : '#d0c0a8' });
 
     const GOLD = ['#fff0c0', '#ffd890', '#ffc070', '#ffb35a', '#f09a40'];
@@ -5652,6 +5657,43 @@ const Render = (() => {
     fill(c, x0, by, snap(bw * q), 4, q < 0.3 && Math.floor(t * 8) % 2 ? '#ff6a5a' : '#a860d8');
     text(c, tr(w.forced ? 'wager.timeForced' : 'wager.time', { n: fmtInt(Math.ceil(w.t)) }), VIEW_W / 2, by + 22, { scale: 1, color: '#b8a0d0' });
     text(c, hint(w.forced ? 'wager.helpForced' : 'wager.help'), VIEW_W / 2, by + 44, { scale: 1, color: '#c8b8a0' });
+  }
+
+  // Bluteid und Vorzeichen (js/vows.js): oben die Gegner der nächsten Welle, darunter zwei Eide und „Weiterziehen“
+  function drawVow(c, g, t) {
+    const v = g.vowPick;
+    if (!v) return;
+    overlay(c, 'rgba(14,0,2,0.68)');
+    text(c, tr('vow.title'), VIEW_W / 2, 150, { scale: 4, color: '#ffc8b8', glow: '#5a0a0a' });
+    divider(c, VIEW_W / 2, 164, 180);
+    text(c, tr('vow.sub'), VIEW_W / 2, 190, { scale: 2, color: '#e8a090' });
+    // Vorzeichen: neue Gegnertypen zuerst und hervorgehoben, danach die übrigen (höchstens sechs Namen)
+    const P = v.portent, names = (list) => list.map((id) => tr('enemy.' + id)).join(', ');
+    const rest = P.types.filter((id) => !P.fresh.includes(id)).slice(0, Math.max(0, 6 - P.fresh.length));
+    let py = 216;
+    py = wrap(c, tr('vow.portent', { n: fmtInt(absWave(P.n)), list: names(rest.length ? rest : P.types.slice(0, 6)) }), VIEW_W / 2, py, VIEW_W - 160, 16, { scale: 1, color: '#d8c0b0' });
+    if (P.fresh.length) py = wrap(c, tr('vow.portentNew', { list: names(P.fresh) }), VIEW_W / 2, py, VIEW_W - 160, 16, { scale: 1, color: Math.floor(t * 3) % 2 ? '#ffd34a' : '#ffb35a' });
+    if (P.boss) py = wrap(c, tr('vow.portentBoss'), VIEW_W / 2, py, VIEW_W - 160, 16, { scale: 1, color: '#ff8a6a' });
+    const n = v.list.length, cw = 250, ch = 156, gap = 20, x0 = (VIEW_W - n * cw - (n - 1) * gap) / 2, y0 = Math.max(272, py + 14);
+    v.list.forEach((id, i) => {
+      const sel = i === v.sel, pass = id === 'pass', x = x0 + i * (cw + gap), y = y0 - (sel ? 8 : 0);
+      if (sel) outline(c, x - 6, y - 6, cw + 12, ch + 12, Math.floor(t * 4) % 2 ? '#ff8a6a' : '#c83a2a', 4);
+      snesWindow(c, x, y, cw, ch);
+      c.save(); c.globalAlpha = stepA(0.55); fill(c, x + 4, y + 4, cw - 8, ch - 8, pass ? '#120c10' : '#240608'); c.restore();
+      outline(c, x + 10, y + 10, cw - 20, ch - 20, pass ? '#4a3a40' : (Math.floor(t * 3) % 2 ? '#a02a1a' : '#7a1a10'), 2);
+      Hits.add('vow', i, x, y0 - 8, cw, ch + 8);
+      drawKey(c, String(i + 1), x + 18, y + 30);
+      const name = tr(pass ? 'vow.pass' : 'vow.' + id + '.name');
+      text(c, name, x + cw / 2, y + 56, { scale: measure(c, name, 2) <= cw - 60 ? 2 : 1, color: pass ? '#c8b8c0' : '#ffc8b8', glow: pass ? null : '#5a0a0a' });
+      fill(c, x + cw / 2 - 50, y + 68, 100, 2, pass ? '#4a3a40' : '#a02a1a');
+      wrap(c, tr(pass ? 'vow.pass.desc' : 'vow.' + id + '.desc', pass ? {} : vowParams(id)), x + cw / 2, y + 88, cw - 40, 16, { scale: 1, color: '#e0d0c8' });
+    });
+    // Frist: schrumpfender Balken, danach geht es ohne Eid weiter
+    const bw = n * cw + (n - 1) * gap, by = y0 + ch + 18, q = clamp(v.t / (v.max || VOW_CFG.time), 0, 1);
+    fill(c, x0 - 2, by - 2, bw + 4, 8, INK);
+    fill(c, x0, by, snap(bw * q), 4, q < 0.3 && Math.floor(t * 8) % 2 ? '#ffffff' : '#c83a2a');
+    text(c, tr('vow.time', { n: fmtInt(Math.ceil(v.t)) }), VIEW_W / 2, by + 18, { scale: 1, color: '#d0a8a0' });
+    text(c, hint('vow.help'), VIEW_W / 2, by + 36, { scale: 1, color: '#c8b8a0' });
   }
 
   // Laden des Wanderhändlers: links Porträt, Spruch, Vorräte und Beutel; rechts die Waren
@@ -8195,6 +8237,10 @@ const Render = (() => {
       case 'WAGER':
         drawHUD(screen, g, t);
         drawWager(screen, g, t);
+        break;
+      case 'VOW':
+        drawHUD(screen, g, t);
+        drawVow(screen, g, t);
         break;
       case 'SHOP':
         drawShop(screen, g, t);

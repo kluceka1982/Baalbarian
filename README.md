@@ -6,7 +6,7 @@ https://baalbarian.netlify.app/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.6**
+Aktuelle Version: **v0.9.7**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -355,7 +355,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Normal (erster Durchlauf):** Wellengegner haben ×0,9 Leben und ×0,8 Schaden, rote unblockbare Hiebe kommen seltener (×0,7), die Höllenwellen ab Welle 21 steigen langsamer an, jede überstandene Welle und jeder Boss heilt zusätzlich 10 %, und der Barbar beginnt mit einem Heiltrank. Die Bosse selbst bleiben unverändert.
 - **Bleibt erhalten:** Blutsegen (samt Lebensmaximum), Gold, Ausrüstung, Tränke, Phönixfeder, Würfel und die Punkte. Unbeugsam lädt sich neu auf.
 - **Wird härter:** Wellengegner haben in NG+1 ×1,75 Leben und ×1,45 Schaden, in NG+2 ×2,6 und ×1,85 (Bosse ×1,8 / ×1,35 bzw. ×2,6 / ×1,7), sind etwas schneller, kommen zahlreicher und dichter, öfter als Champions; auf Hart greift ab Welle 11 ein Gegner mehr zugleich an, Bosse holen schneller aus.
-- **Blutmaß:** Ab Hart wachsen die Wellengegner mit deinem Barbaren. Gezählt werden Segenstufen (seltene doppelt), Warenstufen und je 20 Lebensmaximum über dem Startwert ein Punkt. Liegt das über Baals Erwartung (Hart 60 in Welle 1, +2,6 je Welle; Albtraum 130, +2,8), steigen Leben um 1,2 % und Schaden um 0,6 % je Punkt Überschuss, höchstens ×1,5 bzw. ×1,25. Champions, Schwergewichte, Hauptleute und Schatten wachsen nur mit dem halben Überschuss. Ein schwacher Build wird nie entlastet. Die Herren wachsen ebenso: Leben um 1,5 % je Punkt (höchstens ×1,6), Schaden wie die Wellen; ihr Gefolge bleibt unberührt.
+- **Blutmaß:** Ab Hart wachsen die Wellengegner mit deinem Barbaren. Gezählt werden Segenstufen (seltene doppelt), Warenstufen (Höllenstahl ×3, Blutpakt ×4, Schwur ×3, Krone des Zorns und Henkersmal ×2, Kettenpanzer ×1,5) und je 20 Lebensmaximum über dem Startwert ein Punkt. Liegt das über Baals Erwartung (Hart 48 in Welle 1, +2,1 je Welle; Albtraum 105, +2,3), steigen Leben um 1,2 % und Schaden um 0,6 % je Punkt Überschuss, höchstens ×2,0 bzw. ×1,45 (im Endlosen Abstieg je Kreis ab II +0,1 bzw. +0,05). Champions, Schwergewichte, Hauptleute und Schatten wachsen nur mit dem halben Überschuss. Ein schwacher Build wird nie entlastet. Die Herren wachsen ebenso: Leben um 1,5 % je Punkt (höchstens ×2,2, im Abstieg je Kreis +0,15), Schaden wie die Wellen; ihr Gefolge bleibt unberührt.
 - **Teilheilung vor den Herren:** Ab Hart heilt der Barbar vor einem Herrn nur einen Teil des fehlenden Lebens – auf Hart 60 %, im Albtraum 40 % (im Endlosen Abstieg ab Kreis IV 30 %). Das Boss-Banner nennt die Regel.
 - **Die Horde kämpft je Stufe anders:** Auf **Normal** lässt sie dir mehr Luft – längere Atempause nach einem Treffer und schon unter 35 % Leben, geduldigeres Aussitzen eines Blocks, seltener rote Hiebe gegen Blockende, gemächlichere Hiebfolge, seltener **Gedränge** (je Seite alle 6 s statt 3,5 s). **Hart:** Zwei Nahkämpfer auf gegenüberliegenden Seiten stimmen sich höchstens alle 12 s zum **Zangenschlag** ab (ab Welle 3): Rote Warnkreise unter beiden zeigen, wer heranrückt; dann wächst ein flackernder Strich am Boden über beide hinweg, ein Zischen ertönt, und beide holen im selben Augenblick aus. Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten; springen hilft nicht. **Albtraum:** kürzere Atempause (erst unter 20 % Leben), ungeduldigere Gegner, mehr rote Hiebe gegen Blockende, Schützen nutzen deinen Rücken stärker, öfter Gedränge (je Seite alle 2,5 s) – und im **Herzschlag** greift ein Gegner mehr an (nicht im Bosskampf).
 - **Aschenacht (nur Hart):** Ein Teil der erschlagenen gewöhnlichen Gegner (30 %) hinterlässt ein glimmendes **Aschehäufchen**. Es glüht immer heller, in der letzten Sekunde schlagen Funken hoch und es knistert – nach 3 s steigt ein **Aschegänger** auf: grau, halb durchscheinend, halbes Leben, ohne Eigenheit, kein Gold, halbe Punkte. Ein **Tritt**, ein **Sturzangriff** in Reichweite oder eine **Rolle** darüber löscht das Häufchen und gibt Wut. Glimmende Häufchen zählen in der Anzeige der übrigen Gegner mit und halten das Wellenende auf. Dazu wird das Wetterleuchten zum **Blitzschlag** (ab Welle 3, nicht im Bosskampf): bei jedem Blitz schlagen ein bis zwei Blitze ein – angekündigt 1 s vorher durch fahlblaue Warnkreise, einer nahe bei dir, einer mitten in der lauernden Meute. Sie treffen alle darin, dich wie die Gegner, am Boden wie in der Luft; ein Gegner, den der Blitz fällt, bringt +50 % Punkte („VOM BLITZ ERSCHLAGEN“). Trifft ein Blitz ein Aschehäufchen, steigt der Aschegänger sofort und mit vollem Leben auf.
@@ -366,12 +366,12 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
   - **Albdruck:** Jeder vierte Herzschlag (alle 16 s) zieht die Sicht 2 s lang eng um dich zusammen wie im Nebel; aufblitzende Angriffe, Warnkreise und Geschosse bleiben sichtbar. Der Schlag davor kommt doppelt und lauter. Nicht im Bosskampf und nicht in Nebel-Wellen.
   - **Der Schattenbarbar:** Baal träumt von dem, der ihn zweimal erschlagen hat. In jedem Reich nach dem ersten tritt mitten in der dritten oder vierten Welle (nie mit Duell, Kopfgeld oder Nebel – fällt eines davon auf die vierte Welle, weicht es ihm) ein schwarzes Abbild deines Barbaren durch ein rotes Portal – mit seinen Hieben (Korvan schnell, Grakhul schwer, Vesh’kar weit reichend, Rhazka doppelt), Tritt, Block samt perfektem Block, Ausweichrolle und im Höllengemäuer auch dem Wirbel in der Form seines Vorbilds (Klingensturm, Schlachtmühle mit Endschlag, ein Seelensog, der dich heranreißt – herausrollen –, bzw. ein Reißwirbel quer durch die Arena – darüberspringen oder durchrollen). Der Schatten des Vesh’kar zeichnet dich mit jedem vollen Stabhieb; beim dritten Mal zerbirst der **Schattenfluch** (Zusatzschaden, kurzes Taumeln). Die Krallen des Schattens der Rhazka lassen dich bei jedem vollen Treffer **bluten**. Er springt nie, kämpft außerhalb der Angriffs-Token und liest dich: Er blockt deine Hiebe, sitzt deinen Block aus und bricht ihn mit dem Tritt, setzt nach deiner Rolle nach und passt deine Landung ab. Trifft er dich voll, tritt er zurück und hebt die Klinge zum Gruß. Konter: Ein **Tritt bricht seinen Block**, ebenso Korvans Riposte, Grakhuls zweiter Axthieb in Folge und Vesh’kars drittes Fluchmal; nach seinem Angriff ist er lange offen, nach zwei Treffern in Folge rollt er heraus. Ein perfekter Block von ihm lässt dich kurz taumeln, dann kontert er. Er hat das Leben eines Champions, zahlt Gold wie einer, und fällt er, folgt nach der Welle eine **zusätzliche Segenswahl**. In Baals letzter Gestalt tritt er ein letztes Mal an dessen Seite.
   - **Albtraumsegen:** In jeder gewöhnlichen Segenswahl ist zu 30 % eine Karte **verdorben** – violett-schwarz, mit **doppelter Wirkung** (zwei Stufen auf einmal), dafür mit einem **Fluch** bis zum Ende des Laufs. Niemand zwingt dich: Nimm eine andere Karte oder wirf die Knochenwürfel. Nie nach Bossen, nur bei Segen, deren doppelte Stufe noch passt, jeder Fluch höchstens einmal. Die zehn Flüche: Blutdürre (Wellenheilung −50 %), Gier des Händlers (Preise +30 %), Unruhe (ein Angreifer mehr), Champions-Horde (+10 % Champions), Rote Klingen (+15 Punkte rote Hiebe, schon ab Welle 1), Verfluchtes Gold (Münzen verglühen doppelt so schnell, kein Einsammeln am Wellenende), Dunkle Omen (doppelt so viele Ereignisse, ohne Zusatzheilung), Blutzoll (Heilung durch Tötungen −50 %), Brüchiger Stahl (Rolle und Block +15 % Ausdauer), Zorn der Fürsten (Bosse +25 % Leben). Die Flüche stehen in der Narbenchronik unter den Blutsegen.
-- **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte und Gold zählen ×1,5 bzw. ×2.
+- **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte zählen ×1,5 bzw. ×2, Gold ×1,25 bzw. ×1,5. Der Händler verlangt ×1,2 bzw. ×1,4, und Tötungen heilen nur noch zu 75 % bzw. 60 %.
 - **Atmosphäre:** In Hart rieselt graue Asche durch einen fahlen Schleier, über dem Horizont flackert Wetterleuchten und fernes Donnergrollen folgt; im Albtraum fällt schwarze Asche, Glutfunken steigen vom Boden auf, Blutnebel kriecht über den Grund, das Licht färbt sich blutig und die Dunkelheit am Bildrand pocht im Takt eines dumpfen Herzschlags.
 - **Gesicht der Stufen:** Nach dem Abspann leitet ein eigenes **Storybild** in die nächste Stufe über – „Die Aschenacht“ (Baal steigt aus der Asche seines Throns) bzw. „Baals Traum“ (du schläfst vor dem zerbrochenen Thron, die Reiche treiben als Scherben um dich, und in der Tiefe wartet dein Schatten); Esc überspringt es, beim Start aus der Stufenwahl entfällt es. In Hart heißen die Reichsbanner „… in Asche“, die Kulissen sind ausgeblichen und grau verhangen, und die Reichsthemen klingen einen Halbton tiefer mit dumpfer Totenglocke. Im Albtraum sind die Kulissen entsättigt mit Blutstich, roter Nebel hängt in der Ferne, jede zweite Stimme der Reichsthemen ist einen Viertelton verstimmt – und im Albdruck verstummt alles außer dem Herzschlag.
 - **Händler zum Neubeginn:** Vor der ersten Welle jedes New Game+ steht schon der Händler in der Arena – mit dem Reiter **Höllenwaren**, die es nur in NG+ gibt. Das Tor daneben führt zurück in die Ruinen.
 - **Startpunkt freischalten:** Wer NG+1 bzw. NG+2 erreicht, schaltet die Stufe dauerhaft frei. Gespeichert wird der Stand beim Eintritt: Blutsegen samt Lebensmaximum, gekaufte Waren und ihre Stufen, Tränke, Phönixfedern, Würfel und Gold. Ein neuer Lauf kann dann über die Stufenwahl oder „Erneut kämpfen“ direkt dort beginnen – mit genau diesem Erbe, dem Händler vor der ersten Welle und Punkten ab 0; er zählt normal für Rekord und Ruhmeshalle. Wer die Stufe erneut erreicht, überschreibt das Erbe. Testläufe (`?ng=…`, `?wave=…` usw.) speichern nichts.
-- **Obergrenzen:** Jede NG+-Stufe hebt die Obergrenze jedes stapelbaren Segens und jeder Ware mit Stufen um eins (seltene Segen bleiben einmalig; Trankgürtel, Rabenschwinge und die Höllenwaren haben feste Obergrenzen).
+- **Obergrenzen:** Albtraum hebt die Obergrenze jedes stapelbaren Segens und jeder Ware mit Stufen um eins, Hart noch nicht (seltene Segen bleiben einmalig; Blutschild, Sturmflug, Trankgürtel, Rabenschwinge und die Höllenwaren haben feste Obergrenzen).
 - **Wahres Ende:** Nach Baal in NG+2 wählt der Barbar sein Schicksal – **den Thron besteigen** oder **den Thron zerschlagen**. Die Wahl fällt vor dem leeren, glühenden Thron. Jede Wahl hat ein eigenes Storybild mit Epilog – beim Besteigen steht der Barbar auf dem Thron, die Horden knien nieder und Gold lodert auf; beim Zerschlagen zerbricht der Thron unter seinem Hieb, die Höllenglut erlischt und die Morgenröte bricht herein –, dazu eigene Farben und Musik; danach trägt das Titelbild ein Abzeichen.
 
 ## Endloser Abstieg
@@ -380,11 +380,11 @@ Der zweite Wellenmodus hat kein Ende. Die Kachel **Endloser Abstieg** im Hauptme
 
 - **Kreise:** Ein Kreis sind 25 Wellen wie in der Blutarena, mit Baal am Ende. Stürzt er, bleibt der Thron leer: **Kreisbonus** von 10.000 Punkten × Kreis (× Punktefaktor des Kreises und der Flüche), Heilung, eine **seltene Segenswahl**, dann die **Fluchwahl**. Danach stehen Händler und Tor in der Arena; das rot übertönte Tor führt in die Ruinen des nächsten Kreises, ein Banner mit römischer Ziffer und einem Spruch je Kreis empfängt dich. Jeder Kreis würfelt eine neue Reichsfolge, Ereignisse und Schatten beginnen von vorn; „Neues zuerst“ an den Portalen gilt über den ganzen Abstieg.
 - **Zählung:** Die Welle zählt durch – Kreis II beginnt mit Welle 26. HUD, Banner, Pause und Status zeigen „KREIS III · WELLE 57“ samt Regelwerk. Punkte und Gold wachsen mit der durchgehenden Welle.
-- **Härte und Regelwerke:** Kreis I spielt wie Normal, II wie Hart (Aschenacht), III wie Albtraum (Baals Traum). Ab Kreis IV wächst alles je Kreis weiter (Leben ×1,3, Schaden ×1,15, mehr, schnellere und dichtere Gegner, mehr Champions, Ereignisse, Zwischenfälle und Affixe, Punkte und Gold +0,5), und die Regelwerke wechseln: **Asche** (IV, VI: Aschegänger, Blitzschlag, Zangenschlag), **Traum** (V, VII: Trugportale, fremde Seelen, Pulshieb, Schattenbarbar, verdorbene Segen, Baals Wette als Pflicht) und ab **VIII** der **Aschentraum** mit beidem. Ab Kreis II sind die Wellen 2–4 der Ruinen für Ereignisse offen; in Traum-Kreisen ab V und im Aschentraum kann in jedem Reich ab der zweiten Welle ein **Doppeltes Omen** fallen (30 %).
-- **Blutmaß im Abstieg:** Ab Kreis II erwartet Baal 60 in der ersten Welle, +70 je weiteren Kreis und +2,7 je Welle; der Überschuss wirkt wie in der Blutarena (siehe [Spielende & New Game+](#spielende--new-game)).
+- **Härte und Regelwerke:** Kreis I spielt wie Normal, II wie Hart (Aschenacht), III wie Albtraum (Baals Traum). Ab Kreis IV wächst alles je Kreis weiter (Leben ×1,3, Schaden ×1,15, mehr, schnellere und dichtere Gegner, mehr Champions, Ereignisse, Zwischenfälle und Affixe, Punkte +0,5, Gold +0,25, Preise +0,1; Tötungen heilen je Kreis 5 Prozentpunkte weniger, nie unter 40 %), und die Regelwerke wechseln: **Asche** (IV, VI: Aschegänger, Blitzschlag, Zangenschlag), **Traum** (V, VII: Trugportale, fremde Seelen, Pulshieb, Schattenbarbar, verdorbene Segen, Baals Wette als Pflicht) und ab **VIII** der **Aschentraum** mit beidem. Ab Kreis II sind die Wellen 2–4 der Ruinen für Ereignisse offen; in Traum-Kreisen ab V und im Aschentraum kann in jedem Reich ab der zweiten Welle ein **Doppeltes Omen** fallen (30 %).
+- **Blutmaß im Abstieg:** Ab Kreis II erwartet Baal 48 in der ersten Welle, +57 je weiteren Kreis und +2,2 je Welle; der Überschuss wirkt wie in der Blutarena (siehe [Spielende & New Game+](#spielende--new-game)).
 - **Herren:** Ab Kreis III sind alle Herren **entfesselt** (dritte Phase mit Echo), auch in Asche-Kreisen. Ab Kreis IV bringt jeder Herr zwei Begleiter aus seinem Reich mit; im Feld der Gefallenen, im Pestdorf und im Höllengemäuer holt er stattdessen schneller aus. Der Schattenbarbar steht Baal nur in Traum-Kreisen bei.
 - **Fluchwahl („Baals Tribut“):** Vor jedem Abstieg wählst du einen von drei Flüchen – dieselben zehn wie bei den Albtraumsegen. Trägst du alle zehn, kehren sie **verschärft** wieder (doppelte Wirkung). Jede Fluchstufe hebt alle Punkte um 20 %. Als vierte Karte steht **Baals Zehnt**: −15 % Lebensmaximum bis zum Ende des Abstiegs, ohne Punktebonus; versiegelt, sobald das Lebensmaximum dadurch unter 40 % des Startwerts fiele. Knochenwürfel und Ahnenschädel würfeln auch hier, der Fluchbrecher senkt eine Stufe bzw. löst den Fluch. Der Status zeigt Flüche mit Stufe und die gezahlten Zehnte.
-- **Abgrundsegen:** Seltene Segenswahlen im Abstieg bieten vier Abgrundsegen ohne Obergrenze, jeden höchstens einmal je Kreis: **Abgrundmal** (+10 % Schaden), **Seelenpanzer** (−8 % erlittener Schaden), **Ewiges Blut** (+25 Lebensmaximum, heilt 25) und **Gierschlund** (+20 % Gold). Abgrundsegen und alles mit mehr als zehn Stufen zeigen Segenskarte, Status und Händler als Zahl statt als Kästchen.
+- **Abgrundsegen:** Seltene Segenswahlen im Abstieg bieten vier Abgrundsegen ohne Obergrenze, jeden höchstens einmal je Kreis: **Abgrundmal** (+6 % Schaden), **Seelenpanzer** (−5 % erlittener Schaden), **Ewiges Blut** (+20 Lebensmaximum, heilt 20) und **Gierschlund** (+10 % Gold). Abgrundsegen und alles mit mehr als zehn Stufen zeigen Segenskarte, Status und Händler als Zahl statt als Kästchen.
 - **Händler:** Die Waren der Aschenacht und von Baals Traum liegen aus, wenn der Kreis ihr Regelwerk trägt (der Traumfänger nur in Traum-Kreisen); Obergrenzen und Höllenwaren wachsen mit dem Kreis wie mit den NG+-Stufen.
 - **Gesicht und Ton:** Asche-Kreise tragen das Gesicht der Aschenacht, Traum-Kreise das von Baals Traum. Der Aschentraum zeigt schwarze Asche und Wetterleuchten über dem Blutnebel, die Reichsthemen klingen einen Halbton tiefer *und* verstimmt. Ab Kreis IV wird die Musik je Kreis 3 % schneller, höchstens um 12 %.
 - **Runenstein und Menüs:** Der Abstieg hat einen eigenen [Runenstein](#runenstein). Liegt einer bereit, fragt die Kachel zuerst: **Abstieg fortsetzen** (Kreis, Welle, Punkte) oder **Neuer Abstieg**. Game Over bietet Vom Runenstein weiterkämpfen · Erneut absteigen · Barbar wechseln · Ruhmeshalle · Hauptmenü; die Steuerungsübersicht führt mit Esc zurück zur Barbarenwahl.
@@ -403,13 +403,13 @@ Manche Wellen stehen unter einem bösen Omen. Ein violettes Banner kündigt das 
 | **Belagerung** | nur Schildträger und Fernkämpfer, mehr Schützen | +750 Punkte |
 | **Hatz** | nur Springer, fast doppelt so viele, schwächer, aber dicht hintereinander | +500 Punkte |
 | **Duell** | ein einzelner, besonders zäher Champion | +1.000 Punkte |
-| **Kopfgeld** | ein golden leuchtender Gezeichneter flieht vor dir und entkommt nach 15 s durch ein Portal; in die Ecke gedrängt springt er über dich hinweg | erlegt: Gold wie ein Champion und eine **zusätzliche Segenswahl** |
+| **Kopfgeld** | ein golden leuchtender Gezeichneter flieht vor dir und entkommt nach 15 s durch ein Portal; in die Ecke gedrängt springt er über dich hinweg | erlegt: Gold wie ein Champion und ein **Beutel Gold** (60 × Goldfaktoren, je Welle mehr) |
 | **Nebel** | Sicht nur in einem engen Kreis um den Barbaren; außerhalb verrät nur das Aufblitzen der Angriffe (!) die Gegner, mehr Fernkämpfer | +750 Punkte |
 | **Seuche** | jeder Gefallene verrottet zu einer kleinen Giftlache (in Hart entweder Lache oder Aschehäufchen) | +750 Punkte |
 | **Champions-Nacht** | nur Champions, jeder mit Affix – dafür halb so viele (Albtraum: 40 %); nie mit dem Schattenbarbaren | Gold ×1,5, +1.000 Punkte |
 | **Erdbeben** | alle 8 s bebt die Erde (1 s vorher rieselt Staub); wer am Boden steht, taumelt – Gegner ebenso; springen weicht aus. Im Albtraum bebt es im Takt des Herzschlags, nie zugleich mit dem Albdruck | +750 Punkte |
 | **Goldrausch** | Münzen verglühen schon nach 5 s, und am Ende der Welle sammelt sich nichts von selbst; fällt mit dem Fluch *Verfluchtes Gold* aus | Gold ×2,5 |
-| **Baals Wette** | vor der Welle eine Wahl (5 s, ←/→ oder 1/2): **annehmen** – Gegner richten 25 % mehr Schaden an – oder **ablehnen** – eine gewöhnliche Welle. Auf Normal erst ab Welle 11. **Im Albtraum gilt sie immer:** Ablehnen ist versiegelt, nach 3 s beginnt die Welle | angenommen: doppeltes Gold und eine **zusätzliche Segenswahl** |
+| **Baals Wette** | vor der Welle eine Wahl (5 s, ←/→ oder 1/2): **annehmen** – Gegner richten 25 % mehr Schaden an – oder **ablehnen** – eine gewöhnliche Welle. Auf Normal erst ab Welle 11. **Im Albtraum gilt sie immer:** Ablehnen ist versiegelt, nach 3 s beginnt die Welle | angenommen: doppeltes Gold und ein **Beutel Gold** (60 × Goldfaktoren, je Welle mehr) |
 | **Leibgarde** (ab Hart) | ein Champion-Hauptmann mit Leibwache führt die Horde gleich zu Beginn an; solange er lebt, heilen alle gewöhnlichen Gegner 2 % Leben je Sekunde (Fluchmale und Blutung halten sie auf) – weniger Gegner (×0,7) | Gold ×1,5, +1.500 Punkte |
 | **Schattentribunal** (ab Hart, einmal je Durchgang) | keine Horde: die Schatten der drei Barbaren, die du nicht gewählt hast, mit deren Waffen, Wirbeln und Eigenheiten; höchstens zwei zugleich, und immer greift nur einer an. Auf Hart ein eigenes Ereignis (Abschnittswelle 3 oder 4, zu 30 % je Reich, sonst sicher im Höllengemäuer), im Albtraum an Stelle eines eigenen Schattens | Gold je Schatten, +3.000 Punkte und eine **seltene Segenswahl** |
 
@@ -531,9 +531,11 @@ Ein Affix verträgt sich nicht mit jeder Eigenheit: kein *Rachsüchtig* mit dem 
 
 ## Blutsegen
 
-Nach jeder überstandenen Welle bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten für den laufenden Lauf – auch über New Game+ hinweg. Jeder neue Lauf beginnt wieder beim nackten Barbaren – außer er startet in einer freigeschalteten NG+-Stufe mit deren Erbe. Welche Segen du schon hast, zeigt der Status-Bildschirm (Pause → Status).
+Nach jeder zweiten überstandenen Welle (2, 4, 6 …) und nach der letzten Welle vor jedem Boss (5, 10, 15 …) bietet Baal drei Gaben an, eine davon nimmst du: **←/→** (oder **A/D**, im Mausmodus auch das Mausrad) wählt, **Enter** oder die Hieb-Taste nimmt an, **1–3** nimmt direkt. Die Segen gelten für den laufenden Lauf – auch über New Game+ hinweg. Jeder neue Lauf beginnt wieder beim nackten Barbaren – außer er startet in einer freigeschalteten NG+-Stufe mit deren Erbe. Welche Segen du schon hast, zeigt der Status-Bildschirm (Pause → Status).
 
-Gewöhnliche Segen lassen sich mehrfach nehmen (in New Game+ je Stufe einmal mehr):
+In den Wellen dazwischen wartet stattdessen der **Bluteid** (siehe unten).
+
+Gewöhnliche Segen lassen sich mehrfach nehmen (ab Albtraum einmal mehr, im Endlosen Abstieg je zwei Kreise einmal mehr, höchstens dreimal; Blutschild und Sturmflug wachsen nicht mit):
 
 | Segen | Wirkung je Stufe | max. |
 |---|---|---|
@@ -551,16 +553,16 @@ Gewöhnliche Segen lassen sich mehrfach nehmen (in New Game+ je Stufe einmal meh
 | Erdgrollen | Sturzangriff 1 s früher bereit, 10 % mehr Reichweite | 3 |
 | Dornenrolle | die Rolle durch einen Gegner fügt ihm 8 Schaden zu und lässt ihn kurz taumeln (jeden einmal je Rolle) | 3 |
 | Schwung | der erste Hieb binnen 1,5 s nach einer Rolle +30 % Schaden | 3 |
-| Fallwucht | Hiebe und Tritte in der Luft +25 % Schaden | 3 |
+| Fallwucht | Hiebe und Tritte in der Luft +20 % Schaden | 3 |
 | Sturmflug | Doppelsprung kostet 30 % weniger Ausdauer | 2 |
 | Vergeltung | ein perfekter Block gibt zusätzlich 10 Wut und 10 Ausdauer | 3 |
 | Blutschild | vor jeder Welle und jedem Boss ein Schild, der einen vollen Treffer schluckt (die Welle bleibt makellos); die Schildchen stehen rechts neben der Lebensleiste | 2 |
 | Schädelbrecher | +20 % Schaden gegen taumelnde und betäubte Gegner | 3 |
-| Erster Streich | der erste Treffer auf einen unverletzten Gegner +40 % Schaden | 3 |
+| Erster Streich | der erste Treffer auf einen unverletzten Gegner +30 % Schaden | 3 |
 | Blutrhythmus | nach einem vollen Treffer bleiben 25 % der Combo erhalten (höchstens 80 %) | 3 |
 | Schnitter | jede Tötung gibt 5 Ausdauer zurück | 3 |
 | Letztes Gefecht | unter 35 % Leben +15 % auf allen Schaden | 3 |
-| Goldgier | +10 % Gold | 3 |
+| Goldgier | +7 % Gold | 3 |
 
 Die ersten zwölf Segen verändern Werte, die zweiten zwölf knüpfen an eine Handlung – rollen, springen, blocken, treten, die Combo halten. Damit sich bei 24 Segen noch ein Stapel aufbauen lässt, hat Baal eine **Neigung**: Zeigt eine Wahl keinen Segen, den du schon trägst, tauscht er zu 60 % eine Karte gegen einen solchen aus.
 
@@ -572,7 +574,7 @@ Nach jedem Boss stehen stattdessen **seltene Segen** zur Wahl, jeder nur einmal 
 | Spiegelklinge | ein perfekter Block wirft Geschosse mit doppelter Wucht auf die Gegner zurück – auch Malakars Arkankugeln |
 | Erdstoß | ein Tritt lässt alle Gegner in der Nähe taumeln |
 | Unbeugsam | einmal pro Lauf: ein tödlicher Treffer lässt dich mit 30 % Leben zurück |
-| Schlächterrausch | jede Combo-Stufe gibt +8 % Schaden |
+| Schlächterrausch | jede Combo-Stufe gibt +5 % Schaden |
 | Henkersstreich | Gegner unter 15 % Leben sterben durch jeden Treffer |
 | Glutkrater | der Sturzangriff hinterlässt 3 s lang brennenden Boden (8 Schaden pro Sekunde an Gegnern darin) |
 
@@ -598,20 +600,35 @@ Dazu hat jeder Barbar drei eigene **Barbaren-Segen** – selten, einmal pro Lauf
 | Bund-Segen | Bund aus | Wirkung |
 |---|---|---|
 | Eherner Konter | Wachsamkeit + Bollwerk | ein perfekter Block lässt alle Gegner in 90 px taumeln |
-| Blutrausch | Blutdurst + Zorn | ab Combo ×2,0 heilt jede Tötung doppelt und gibt 5 Wut |
+| Blutrausch | Blutdurst + Zorn | ab Combo ×2,0 heilt jede Tötung 1,5-fach und gibt 5 Wut |
 | Schattentritt | Eisenstiefel + Schlangenrolle | der erste Tritt binnen 1 s nach einer Rolle trifft doppelt und lässt lange taumeln |
 | Donnerkeil | Erdgrollen + Zorn | der Sturzangriff gibt je getroffenem Gegner 8 Wut |
 | Zweiter Atem | Eisenhaut + Wundbrand | fällt das Leben unter 30 %, heilst du einmal je Welle (und je Boss) 15 % |
 
 Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
 
+### Bluteid
+
+Nach den Wellen ohne Segenswahl (1, 3, 7, 9, 11, 13, 17, 19, 21, 23) öffnet sich die Tafel des **Bluteids**. Oben steht das **Vorzeichen** der nächsten Welle: welche Gegner kommen, welche davon neu sind und ob danach der Herr des Reichs wartet (Ereignisse bleiben eine Überraschung). Darunter liegen zwei zufällige Eide und „Weiterziehen“: **←/→** wählt, **1–3** nimmt direkt, **Enter** oder die Hieb-Taste bestätigt; nach 8 s geht es ohne Eid weiter. Ein Eid erschwert nur die nächste Welle; hältst du durch, zahlt sie mehr Gold (auf jede Münze) und Punkte. Schatten und Tribunal schenken ihre Zusatzwahl weiterhin, sie kommt dann vor der Tafel.
+
+| Eid | Erschwernis der nächsten Welle | Lohn |
+|---|---|---|
+| Eid der Klingen | Gegner +25 % Schaden | +60 % Gold, 750 Punkte |
+| Eid der Horde | +30 % Gegner | +50 % Gold, 750 Punkte |
+| Eid des Eisens | Gegner +30 % Leben | +50 % Gold, 750 Punkte |
+| Eid der Fürsten | ein Champion mehr | +40 % Gold, 1.000 Punkte |
+| Eid des Durstes | keine Heilung nach der Welle | +75 % Gold, 500 Punkte |
+| Eid der Hast | Gegner +15 % Tempo, ein Angreifer mehr zugleich | +50 % Gold, 750 Punkte |
+
 ## Gold & Händler
 
 Jeder erschlagene Gegner lässt Gold fallen – Schwergewichte mehr als Springer, Champions das Vierfache (ab Hart, wo es mehr von ihnen gibt, das 2,5-Fache), und mit jeder Welle etwas mehr. Münzen in deiner Nähe fliegen dir von selbst zu; was am Ende einer Welle noch liegt, sammelt sich ebenfalls bei dir. Liegengelassene Münzen verglühen erst nach einiger Zeit.
 
-Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln – oder klick ihn einfach an: Der Barbar läuft von selbst hin (jede eigene Bewegung bricht das ab). Im Laden wechselt **←/→** (oder ein Klick) den Reiter, **↑/↓** (oder das Mausrad, **1–9**) wählt – längere Reiter scrollen –, **Enter**, die Hieb-Taste oder ein Klick kauft; **Esc**, ein Rechtsklick oder „Zurück in die Arena“ führt zurück – der Händler wartet. Zugleich öffnen sich auf der anderen Seite die **Tore** der Portalwahl (siehe „Abschnitte & Gegner“), in denen schon die Kulisse des nächsten Reichs zu sehen ist. Wenn du fertig bist, stell dich in eines hinein und drücke **Enter** (oder **E**) oder klick es an: Du schreitest hindurch, und die nächste Welle beginnt. Unter dem Mauszeiger leuchten Händler und Tore auf. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten dort je NG+-Stufe eine weitere (teurere) Stufe. Alles auf einmal kann sich niemand leisten: Wähle.
+Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wanderhändler** aus einem Portal, in New Game+ auch schon vor der ersten Welle. Geh zu ihm und drücke **Enter** (oder **E**), um zu handeln – oder klick ihn einfach an: Der Barbar läuft von selbst hin (jede eigene Bewegung bricht das ab). Im Laden wechselt **←/→** (oder ein Klick) den Reiter, **↑/↓** (oder das Mausrad, **1–9**) wählt – längere Reiter scrollen –, **Enter**, die Hieb-Taste oder ein Klick kauft; **Esc**, ein Rechtsklick oder „Zurück in die Arena“ führt zurück – der Händler wartet. Zugleich öffnen sich auf der anderen Seite die **Tore** der Portalwahl (siehe „Abschnitte & Gegner“), in denen schon die Kulisse des nächsten Reichs zu sehen ist. Wenn du fertig bist, stell dich in eines hinein und drücke **Enter** (oder **E**) oder klick es an: Du schreitest hindurch, und die nächste Welle beginnt. Unter dem Mauszeiger leuchten Händler und Tore auf. Gold und Waren gelten wie die Segen für den ganzen Lauf, auch in New Game+ – Waren mit Stufen erhalten ab Albtraum eine weitere (teurere) Stufe, im Endlosen Abstieg je zwei Kreise eine (höchstens drei). Alles auf einmal kann sich niemand leisten: Wähle.
 
-**Die Auslage:** Der Händler hat weit mehr im Wagen, als er zeigt. Bei jedem Besuch legt er je Reiter nur eine Auswahl aus: Vorräte 6 Plätze, Rüstzeug 5, Arkana 5, Höllenwaren 5. Heiltrank, Knochenwürfel und Blutreliquie (in Albtraum auch die Verbotene Reliquie) liegen immer aus, der Rest wird gezogen. Waren, die du schon trägst und noch steigern kannst, kommen doppelt so oft. Was beim letzten Besuch auslag, kommt seltener. Ausverkauftes, Waren anderer Barbaren und Waren anderer Stufen fehlen. Einmal je Besuch legt **R** (Controller **RB**, oder ein Klick auf die Zeile unten rechts) gegen einen **Knochenwürfel** neu aus. Die Krähenkarte erweitert jeden Reiter um einen Platz. Runenstein und „Speichern & Beenden“ merken sich die Auslage.
+**Preise:** Die Tabellen nennen Grundpreise. Der Händler verlangt davon das 1,5-Fache (Heiltrank und Knochenwürfel das 1,25-Fache; Reliquien und Fluchbrecher wie angegeben), auf Hart noch ×1,2, auf Albtraum ×1,4 und im Abstieg ab Kreis IV je Kreis 0,1 mehr. Gegner zahlen auf Hart ×1,25 und auf Albtraum ×1,5 Gold (Champions ×2,5).
+
+**Die Auslage:** Der Händler hat weit mehr im Wagen, als er zeigt. Bei jedem Besuch legt er je Reiter nur eine Auswahl aus: Vorräte 6 Plätze, Rüstzeug 5, Arkana 5, Höllenwaren 5. Heiltrank, Knochenwürfel und Blutreliquie (einmal je Besuch; in Albtraum auch die Verbotene Reliquie) liegen immer aus, der Rest wird gezogen. Waren, die du schon trägst und noch steigern kannst, kommen doppelt so oft. Was beim letzten Besuch auslag, kommt seltener. Ausverkauftes, Waren anderer Barbaren und Waren anderer Stufen fehlen. Einmal je Besuch legt **R** (Controller **RB**, oder ein Klick auf die Zeile unten rechts) gegen einen **Knochenwürfel** neu aus. Die Krähenkarte erweitert jeden Reiter um einen Platz. Runenstein und „Speichern & Beenden“ merken sich die Auslage.
 
 **Vorräte** – Verbrauchsgüter; alle ab der Kriegsbemalung wirken bis zum nächsten Händler und verlöschen, sobald er erscheint.
 
@@ -620,12 +637,12 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 | Heiltrank | heilt 40 % Leben auf Tastendruck (**Q**), höchstens 3 im Gepäck (mit Trankgürtel mehr) | 40 |
 | Phönixfeder | rettet einmal vor dem Tod (50 % Leben), danach neu kaufbar | 300, jedes Mal teurer |
 | Knochenwürfel | bei der Segenswahl mit **R** neue Karten ziehen – oder einmal je Händler eine neue Auslage und ein anderes Tor-Paar; höchstens 3 | 50 |
-| Kriegsbemalung | +25 % auf allen ausgeteilten Schaden | 110 |
+| Kriegsbemalung | +15 % auf allen ausgeteilten Schaden | 110 |
 | Kriegshorn | jede Welle und jeder Boss beginnt mit voller Wut | 100 |
 | Bannsiegel | Gift, Brand und Netz prallen ab | 75 |
-| Steinhautsalbe | −20 % erlittener Schaden | 110 |
-| Krähenmünze | +50 % Gold | 90 |
-| Blutrauschtrunk | jeder Kill heilt 3 Leben | 100 |
+| Steinhautsalbe | −15 % erlittener Schaden | 110 |
+| Krähenmünze | +30 % Gold | 90 |
+| Blutrauschtrunk | jeder Kill heilt 2 Leben | 100 |
 | Wetzstein | +20 % Schaden gegen Champions und Bosse | 95 |
 | Knochenamulett | wehrt in jeder Welle und jedem Bosskampf den ersten vollen Treffer ab | 120 |
 | Wutelixier | +40 % Wut | 80 |
@@ -638,7 +655,7 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 |---|---|---|
 | Geschmiedete Klinge | Hieb und Tritt +12 % Schaden | 75 / 140 / 225 / 330 / 460 |
 | Kettenpanzer | −10 % erlittener Schaden (Stufen multiplizieren sich) | 90 / 165 / 260 / 380 / 520 |
-| Bärenherz | +20 Lebensmaximum (in New Game+ +30) | 75 / 140 / 215 / 310 / 430 |
+| Bärenherz | +20 Lebensmaximum | 75 / 140 / 215 / 310 / 430 |
 | Trollblut | nach 3 s ohne Treffer +0,4 Leben pro Sekunde | 75 / 150 / 240 / 350 / 480 |
 | Wolfsläufe | +6 % Lauftempo, Rolle −10 % Ausdauer | 65 / 120 / 190 / 280 / 390 |
 | Eisenarmschienen | Block −15 % Ausdauer, −20 % Restschaden | 70 / 125 / 200 / 295 / 410 |
@@ -655,13 +672,13 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 
 | Ware | Wirkung | Preis |
 |---|---|---|
-| Blutreliquie | sofort ein zusätzlicher Blutsegen | 150, jedes Mal +75 |
+| Blutreliquie | sofort ein zusätzlicher Blutsegen, einmal je Besuch | 200, jedes Mal +125 |
 | Trankgürtel | +1 Trankplatz, gefüllt (3 Stufen) | 110 / 200 / 320 |
 | Alchemistenkessel | Tränke heilen +10 % des Lebens mehr (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
 | Sturmrune | +15 % Wut, Wirbel +20 % Schaden – bei Vesh’kar stattdessen Seelensog +10 % Reichweite (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
 | Bebenstein | Sturzangriff −1 s Abklingzeit und +25 % Schaden; ist die Abklingzeit bei 2 s angekommen, gibt jede weitere Stufe +50 % Schaden (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
 | Rabenschwinge | +10 % Sprungkraft, Sturzangriff +10 % Reichweite (4 Stufen) | 75 / 140 / 215 / 310 |
-| Geierkralle | +15 % Gold, Münzen fliegen von weiter her zu (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
+| Geierkralle | +10 % Gold, Münzen fliegen von weiter her zu (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
 | Wirbelkette | Wirbel +8 % Reichweite – Rhazkas Reißwirbel bohrt sich stattdessen 8 % weiter (5 Stufen) | 85 / 155 / 240 / 350 / 480 |
 | Duellantenring | Zeitfenster für den perfekten Block +20 % (3 Stufen) | 90 / 170 / 270 |
 | Feldscherbeutel | nach jeder Welle +5 % Leben zusätzlich geheilt (5 Stufen) | 70 / 130 / 205 / 300 / 420 |
@@ -687,18 +704,18 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 
 | Ware | ab | Wirkung | Preis |
 |---|---|---|---|
-| Höllenstahl | NG+1 | +20 % Schaden für Hieb, Tritt, Wirbel und Sturzangriff (3 Stufen) | 375 / 560 / 800 |
+| Höllenstahl | NG+1 | +12 % Schaden für Hieb, Tritt, Wirbel und Sturzangriff (3 Stufen) | 375 / 560 / 800 |
 | Dornenpanzer | NG+1 | 40 % des erlittenen Nahkampfschadens trifft den Angreifer, auch durch den Block; Bosse sind gefeit (3 Stufen) | 325 / 500 / 720 |
 | Seelenkäfig | NG+1 | jeder erschlagene Champion füllt einen Heiltrank | 440 |
 | Ewige Glut | NG+1 | je Stufe eine weitere Phönixfeder tragbar (2 Stufen) | 375 / 600 |
 | Henkersmal | NG+1 | +5 % Hinrichtungsschwelle je Stufe: Feinde darunter fallen durch jeden Treffer, zusätzlich zum Henkersstreich; Bosse trotzen dem Mal (3 Stufen) | 350 / 525 / 750 |
-| Krone des Zorns | NG+1 | jede Combo-Stufe +4 % auf Hieb und Tritt, zusätzlich zum Schlächterrausch (2 Stufen) | 400 / 600 |
+| Krone des Zorns | NG+1 | jede Combo-Stufe +2,5 % auf Hieb und Tritt, zusätzlich zum Schlächterrausch (2 Stufen) | 400 / 600 |
 | Erdungsrune | NG+1 | Blitze der Aschenacht −50 % Schaden; liegt nur in Hart aus | 360 |
 | Aschenurne | NG+1 | Gefallene steigen 35 % seltener als Aschegänger auf; liegt nur in Hart aus (2 Stufen) | 300 / 450 |
-| Wucherbrief | NG+1 | sofort 200 Gold × Goldfaktor der Stufe (Hart 300, Albtraum 400); beim nächsten Händler fordert er 30 % mehr zurück, was fehlt, kostet 1 Lebensmaximum je 10 Gold (nie unter 40); einmal je Besuch, nur ohne offene Schuld | Kredit |
-| Verbotene Reliquie | NG+2 | sofort ein **seltener** Blutsegen, einmal je Händlerbesuch | 600, jedes Mal +300 |
-| Blutpakt | NG+2 | +35 % auf allen Schaden, dafür −20 % Lebensmaximum | 500 |
-| Schwur des Unbeugsamen | NG+2 | einmal je Abschnitt statt des Todes mit 30 % Leben aufstehen; lädt sich bei jedem Händler neu | 650 |
+| Wucherbrief | NG+1 | sofort 200 Gold × Goldfaktor der Stufe (Hart 250, Albtraum 300); beim nächsten Händler fordert er 30 % mehr zurück, was fehlt, kostet 1 Lebensmaximum je 10 Gold (nie unter 40); einmal je Besuch, nur ohne offene Schuld | Kredit |
+| Verbotene Reliquie | NG+2 | sofort ein **seltener** Blutsegen, einmal je Händlerbesuch | 800, jedes Mal +400 |
+| Blutpakt | NG+2 | +25 % auf allen Schaden, dafür −20 % Lebensmaximum | 500 |
+| Schwur des Unbeugsamen | NG+2 | einmal je Abschnitt statt des Todes mit 30 % Leben aufstehen; lädt sich bei jedem Händler neu | 900 |
 | Fluchbrecher | NG+2 | löst einen zufälligen Fluch, der verdorbene Segen bleibt; liegt nur aus, solange ein Fluch auf dir liegt; einmal je Besuch | 500, jedes Mal +250 |
 | Traumfänger | NG+2 | Pulshiebe +25 Prozentpunkte Schaden, gegen Bosse die Hälfte (2 Stufen) | 450 / 650 |
 
@@ -740,6 +757,20 @@ Das Spiel erzeugt seine Musik live per WebAudio – sie wächst mit jeder Welle 
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.9.7 – Blood Nobility Update: Bluteid
+
+Blutsegen und Händlerwaren haben Hart und Albtraum zu leicht gemacht. Die Segenswahl kommt jetzt seltener, die Ausreißer sind gestutzt, der Händler verlangt mehr, und das Blutmaß wächst länger mit.
+- **Segen-Rhythmus:** Gewöhnliche Blutsegen gibt es nur noch nach jeder zweiten Welle und nach der letzten Welle vor jedem Boss (2, 4, 5, 6, 8, 10 … – 15 statt 25 je Durchgang, `boonWave`). Seltene Segen nach den Bossen bleiben.
+- **Bluteid und Vorzeichen** (neu, `js/vows.js`, Zustand `VOW`): In den Wellen ohne Segenswahl zeigt eine Tafel die Gegner der nächsten Welle (neue Typen hervorgehoben, Hinweis auf den folgenden Herrn) und bietet zwei von sechs Eiden oder „Weiterziehen“ an (8 s Frist). Eide: Klingen (Schaden +25 % → Gold +60 %), Horde (+30 % Gegner → +50 %), Eisen (Leben +30 % → +50 %), Fürsten (+1 Champion → +40 %), Durst (keine Heilung nach der Welle → +75 %), Hast (Tempo +15 %, +1 Angreifer → +50 %); dazu 500–1.000 Punkte. Schatten- und Tribunalwahl kommen vor der Tafel.
+- **Zusatzwahlen:** Kopfgeld und gewonnene Wette geben statt einer Segenswahl einen Beutel Gold (60 × Goldfaktoren × Wellenstaffel, `EVENT_PURSE`). Die Blutreliquie gibt es nur noch einmal je Besuch (200, +125 je Kauf), die Verbotene Reliquie kostet 800, +400.
+- **Segen gestutzt:** Schlächterrausch +8 → +5 % je Combo-Stufe, Erster Streich 40 → 30 %, Fallwucht 25 → 20 %, Goldgier 10 → 7 %, Blutrausch heilt ×1,5 statt doppelt; Blutschild und Sturmflug wachsen nicht mehr mit der Stufe. Abgrundsegen: Abgrundmal +6 % (statt 10), Seelenpanzer −5 % (statt 8), Ewiges Blut +20 (statt 25), Gierschlund +10 % (statt 20).
+- **Waren gestutzt:** Höllenstahl +12 % (statt 20) je Stufe, Blutpakt +25 % (statt 35), Krone des Zorns +2,5 % (statt 4), Kriegsbemalung +15 % (statt 25), Steinhautsalbe −15 % (statt 20), Krähenmünze +30 % (statt 50), Geierkralle +10 % (statt 15), Blutrauschtrunk 2 Leben (statt 3), Schwur des Unbeugsamen 900 (statt 650), Bärenherz in NG+ +20 (statt 30).
+- **Teurer:** Alle Waren kosten das 1,5-Fache, Heiltrank und Knochenwürfel das 1,25-Fache (`SHOP_PRICE`; Reliquien, Fluchbrecher und Kredit ausgenommen). Dazu neuer Stufen-Preisfaktor `price`: Hart ×1,2, Albtraum ×1,4, Abstieg ab Kreis IV +0,1 je Kreis.
+- **Stufen:** Gold Hart ×1,25 (statt 1,5), Albtraum ×1,5 (statt 2); neue Kill-Heilung `leech` Hart ×0,75, Albtraum ×0,6. Obergrenzen der Segen und Waren steigen nur noch alle zwei Stufen (Hart +0, Albtraum +1; Abstieg höchstens +3, `CAP_GROW`).
+- **Endloser Abstieg:** Gold wächst ab Kreis IV nur noch um +0,25 je Kreis (bisher +0,5 zusammen mit den Punkten), Preise +0,1, Kill-Heilung −5 Prozentpunkte je Kreis (nie unter 40 %).
+- **Blutmaß:** Deckel Wellen ×2,0 Leben / ×1,45 Schaden (statt 1,5 / 1,25), Bosse ×2,2 (statt 1,6), im Abstieg je Kreis höher (`endlessCap`). Starke Waren zählen mehr (`gearW`). Erwartung an die seltenere Wahl angepasst (Hart 48 + 2,1 je Welle, Albtraum 105 + 2,3, Abstieg 48 + 57 je Kreis + 2,2 je Welle) – geschätzt, echte Erbe-Läufe justieren nach.
+- **Gesicherte Stände:** NG+-Erbe und Runenstein tragen einen Balancing-Stand (`bal`); ältere werden beim Laden nachgerechnet (`rebalanceKit`), damit niemand die alten Werte mitnimmt.
 
 ### v0.9.6 – Blood Nobility Update: Die Tafel vor dem Kampf
 
@@ -1554,7 +1585,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.6**
+Current version: **v0.9.7**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1903,7 +1934,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **Normal (first run):** wave foes have ×0.9 health and ×0.8 damage, red unblockable blows come less often (×0.7), the hell waves from wave 21 climb more gently, every wave and every boss you survive heals an extra 10%, and the barbarian starts with one healing potion. The bosses themselves stay as they are.
 - **Carried over:** blood boons (including max health), gold, gear, potions, Phoenix Feather, dice and your score. Unbroken recharges.
 - **Harder:** wave foes have ×1.75 health and ×1.45 damage in NG+1, ×2.6 and ×1.85 in NG+2 (bosses ×1.8 / ×1.35 and ×2.6 / ×1.7), are a little faster, come in larger and denser numbers and more often as champions; on Hard one more foe attacks at once from wave 11 on, and bosses wind up faster.
-- **Blood Measure:** from Hard on, wave foes grow with your barbarian. It counts boon stacks (rare ones double), ware ranks and one point per 20 max health above the starting value. Whatever lies above Baal’s expectation (Hard 60 in wave 1, +2.6 per wave; Nightmare 130, +2.8) raises health by 1.2% and damage by 0.6% per point of surplus, at most ×1.5 and ×1.25. Champions, heavyweights, captains and shades grow with only half the surplus. A weak build is never eased. The lords grow likewise: health by 1.5% per point (at most ×1.6), damage as in the waves; their retinue stays untouched.
+- **Blood Measure:** from Hard on, wave foes grow with your barbarian. It counts boon stacks (rare ones double), ware ranks (Hellforged Steel ×3, Blood Pact ×4, the Oath ×3, Crown of Wrath and Headsman’s Mark ×2, chain mail ×1.5) and one point per 20 max health above the starting value. Whatever lies above Baal’s expectation (Hard 48 in wave 1, +2.1 per wave; Nightmare 105, +2.3) raises health by 1.2% and damage by 0.6% per point of surplus, at most ×2.0 and ×1.45 (in the Endless Descent +0.1 and +0.05 per circle from II). Champions, heavyweights, captains and shades grow with only half the surplus. A weak build is never eased. The lords grow likewise: health by 1.5% per point (at most ×2.2, in the Descent +0.15 per circle), damage as in the waves; their retinue stays untouched.
 - **Partial healing before the lords:** from Hard on, the barbarian heals only part of the missing health before a lord – 60% on Hard, 40% in Nightmare (30% in the Endless Descent from circle IV). The boss banner names the rule.
 - **The horde fights differently on every tier:** on **Normal** it gives you more room – a longer breather after a hit and already below 35% health, more patience before it sits out your block, fewer red blows against a blocker, a slower rhythm of blows, less **jostling** (every 6 s per side instead of 3.5 s). **Hard:** at most every 12 s, two melee foes on opposite sides coordinate a **pincer strike** (from wave 3): red warning rings beneath both show who is closing in; then a flickering line grows across the ground over both of them, a hiss sounds, and both wind up at the same instant. Your block covers only one side – roll, or kick one away first; jumping won't help. **Nightmare:** a shorter breather (only below 20% health), more impatient foes, more red blows against a blocker, archers exploit your back harder, more jostling (every 2.5 s per side) – and on every **heartbeat** one more foe attacks (not in boss fights).
 - **Ash night (Hard only):** some of the ordinary foes you slay (30%) leave a smouldering **ash heap**. It glows ever brighter, sparks fly and it crackles in its last second – after 3 s an **ash walker** rises from it: grey, half-translucent, half health, no trait, no gold, half the points. A **kick**, a **plunge attack** in range or a **roll** across it snuffs the heap out and grants rage. Smouldering heaps count towards the foes still left and hold back the end of the wave. On top of that, the heat lightning turns into **lightning strikes** (from wave 3, not in boss fights): with every flash one or two bolts come down – announced 1 s ahead by pale blue warning rings, one close to you, one right in the lurking pack. They strike everyone inside, you and your foes alike, on the ground or in the air; a foe felled by lightning is worth +50% points (“STRUCK DOWN”). If a bolt hits an ash heap, the ash walker rises at once and at full health.
@@ -1914,12 +1945,12 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
   - **Night terror:** every fourth heartbeat (every 16 s) your sight closes in tight around you for 2 s, as in the fog; flashing attacks, warning rings and projectiles stay visible. The beat before comes doubled and louder. Not in boss fights and not in fog waves.
   - **The Shadow Barbarian:** Baal dreams of the one who slew him twice. In every realm after the first, halfway through the third or fourth wave (never alongside a duel, bounty or fog – should one fall on the fourth wave, it gives way to him), a black likeness of your barbarian steps through a red portal – with his slashes (Korvan fast, Grakhul heavy, Vesh’kar far-reaching, Rhazka twofold), kick, block including the perfect block, dodge roll and, in the Infernal Keep, the whirl as well, in the form of his original (blade storm, slaughter mill with its final blow, a soul vortex that drags you in – roll out – or a rending whirl straight across the arena – jump over it or roll through). Vesh’kar's shadow marks you with every full staff blow; on the third mark the **shadow hex** bursts (extra damage, a brief stagger). The claws of Rhazka's shadow make you **bleed** with every full hit. He never jumps, fights outside the attack tokens and reads you: he blocks your slashes, waits out your guard and breaks it with a kick, follows up on your roll and times your landing. When he lands a full hit, he steps back and raises his blade in salute. Counter: a **kick breaks his block**, and so do Korvan's riposte, Grakhul's second axe blow in a row and Vesh’kar's third hex mark; after his own attack he stays open for long, and after two hits in a row he rolls out. A perfect block of his makes you stagger briefly, then he strikes back. He has a champion's health, pays gold like one, and if he falls, an **extra boon choice** follows the wave. In Baal's last form he stands at his side one final time.
   - **Nightmare boons:** in every ordinary boon choice, there is a 30% chance that one card is **tainted** – violet and black, with a **double effect** (two ranks at once) but bearing a **curse** until the end of the run. Nothing forces you: take another card or throw the bone dice. Never after bosses, only for boons whose double rank still fits, each curse at most once. The ten curses: Bloodthirst Drought (wave healing −50%), Merchant's Greed (prices +30%), Restless Horde (one more attacker), Horde of Champions (+10% champions), Crimson Blades (+15 points of red blows, from wave 1 on), Cursed Gold (coins burn away twice as fast, nothing gathered at the end of a wave), Dark Omens (twice as many omens, without extra healing), Blood Toll (healing from kills −50%), Brittle Steel (rolling and blocking +15% stamina), Wrath of the Lords (bosses +25% health). Your curses are listed in the Chronicle of Scars below your blood boons.
-- **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points and gold count ×1.5 and ×2.
+- **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points count ×1.5 and ×2, gold ×1.25 and ×1.5. The merchant asks ×1.2 and ×1.4, and kills heal only 75% and 60% as much.
 - **Atmosphere:** on Hard, grey ash drifts down through a pallid veil, heat lightning flickers on the horizon and distant thunder follows; on Nightmare, black ash falls, embers rise from the ground, blood mist crawls across the earth, the light turns to blood and the darkness at the edges throbs to a dull heartbeat.
 - **Faces of the tiers:** after the credits, a story scene of its own leads into the next tier – “The Night of Ash” (Baal rises from the ashes of his throne) or “Baal's Dream” (you sleep before the broken throne, the realms drift around you as shards, and in the deep your shadow waits); Esc skips it, and it is left out when you start from the tier choice. On Hard the realm banners read “… in ashes”, the backdrops are bleached and veiled in grey, and the realm themes sound a semitone lower with a muffled death knell. On Nightmare the backdrops are drained of colour with a tinge of blood, red mist hangs in the distance, every second voice of the realm themes is a quarter tone off – and during the night terror everything falls silent but the heartbeat.
 - **A merchant for the new beginning:** before the first wave of every New Game+ the merchant already stands in the arena – with the **Infernal Wares** tab, sold only in NG+. The gate beside him leads back into the ruins.
 - **Unlocking a starting point:** reaching NG+1 or NG+2 unlocks that tier for good. What you carry as you enter is saved: blood boons including max health, the wares you bought and their ranks, potions, Phoenix Feathers, dice and gold. A new run can then begin right there via the tier choice or “Fight again” – with exactly that legacy, the merchant before the first wave and a score starting at 0; it counts normally for the high score and the Hall of Legends. Reaching the tier again overwrites the legacy. Practice runs (`?ng=…`, `?wave=…` and so on) save nothing.
-- **Caps:** every NG+ level raises the cap of each stackable boon and each ranked ware by one (rare boons stay once-only; Potion Belt, Raven Wing and the infernal wares have fixed caps).
+- **Caps:** Nightmare raises the cap of each stackable boon and each ranked ware by one, Hard does not yet (rare boons stay once-only; Blood Shield, Storm Flight, Potion Belt, Raven Wing and the infernal wares have fixed caps).
 - **True ending:** after Baal in NG+2 the barbarian chooses his fate – **ascend the throne** or **shatter the throne**. The choice is made before the empty, glowing throne. Each has a story picture of its own with its epilogue – ascending, the barbarian stands upon the throne while the hordes kneel and gold flares up; shattering, the throne breaks beneath his blow, the fires of hell die out and dawn breaks – plus its own colours and music; afterwards the title screen bears a badge.
 
 ### Endless Descent
@@ -1928,11 +1959,11 @@ The second wave mode has no end. The **Endless Descent** tile in the main menu o
 
 - **Circles:** a circle is 25 waves as in the Blood Arena, with Baal at the end. When he falls, the throne stands empty: a **circle bonus** of 10,000 points × circle (× the score factor of the circle and your curses), healing, a **rare boon choice**, then the **curse choice**. Then the merchant and the gate stand in the arena; the blood-tinted gate leads into the ruins of the next circle, where a banner with a Roman numeral and a line of its own greets you. Every circle rolls a new order of realms, events and the shadow start over; “new first” at the portals holds for the whole descent.
 - **Counting:** the wave count runs on – circle II begins with wave 26. HUD, banners, pause and status show “CIRCLE III · WAVE 57” along with the rule set. Score and gold grow with the running wave.
-- **Harshness and rule sets:** circle I plays like Normal, II like Hard (Night of Ash), III like Nightmare (Baal's Dream). From circle IV everything keeps growing per circle (health ×1.3, damage ×1.15, more, faster and denser foes, more champions, events, incidents and affixes, score and gold +0.5), and the rule sets alternate: **Ash** (IV, VI: ash walkers, lightning strikes, pincer strikes), **Dream** (V, VII: false portals, foreign souls, pulse strikes, the Shadow Barbarian, tainted boons, Baal's Wager forced) and from **VIII** on the **Ashen Dream** with both. From circle II on, waves 2–4 of the ruins are open to events; in dream circles from V and in the Ash Dream a **double omen** can strike in any realm from the second wave (30 %).
-- **Blood Measure in the Descent:** from circle II on, Baal expects 60 in the first wave, +70 per further circle and +2.7 per wave; the surplus works as in the Blood Arena (see the Blood Measure entry under New Game+).
+- **Harshness and rule sets:** circle I plays like Normal, II like Hard (Night of Ash), III like Nightmare (Baal's Dream). From circle IV everything keeps growing per circle (health ×1.3, damage ×1.15, more, faster and denser foes, more champions, events, incidents and affixes, score +0.5, gold +0.25, prices +0.1; kills heal 5 percentage points less per circle, never below 40%), and the rule sets alternate: **Ash** (IV, VI: ash walkers, lightning strikes, pincer strikes), **Dream** (V, VII: false portals, foreign souls, pulse strikes, the Shadow Barbarian, tainted boons, Baal's Wager forced) and from **VIII** on the **Ashen Dream** with both. From circle II on, waves 2–4 of the ruins are open to events; in dream circles from V and in the Ash Dream a **double omen** can strike in any realm from the second wave (30 %).
+- **Blood Measure in the Descent:** from circle II on, Baal expects 48 in the first wave, +57 per further circle and +2.2 per wave; the surplus works as in the Blood Arena (see the Blood Measure entry under New Game+).
 - **Lords:** from circle III every lord is **unchained** (third phase with an echo), in ash circles too. From circle IV each lord brings two companions from his realm; on the Field of the Fallen, in Blightholm and in the Infernal Keep he strikes faster instead. The Shadow Barbarian stands at Baal's side only in dream circles.
 - **Curse choice (“Baal's Tribute”):** before each descent you choose one of three curses – the same ten as with the nightmare boons. Once you bear all ten, they return **worsened** (double effect). Every curse level raises all points by 20 %. The fourth card is **Baal's Tithe**: −15 % max health until the descent ends, no score bonus; sealed once it would drop your max health below 40 % of its starting value. Bone dice and the Ancestor's Skull reroll here too, and the Cursebreaker lowers a level or lifts the curse. The status screen lists your curses with their level and the tithes paid.
-- **Abyss boons:** rare boon choices in the descent offer four abyss boons without a cap, each at most once per circle: **Mark of the Abyss** (+10 % damage), **Soul Plate** (−8 % damage taken), **Undying Blood** (+25 max health, heals 25) and **Gold Maw** (+20 % gold). Abyss boons and anything with more than ten levels show a number instead of boxes on the boon card, in the status and at the merchant.
+- **Abyss boons:** rare boon choices in the descent offer four abyss boons without a cap, each at most once per circle: **Mark of the Abyss** (+6 % damage), **Soul Plate** (−5 % damage taken), **Undying Blood** (+20 max health, heals 20) and **Gold Maw** (+10 % gold). Abyss boons and anything with more than ten levels show a number instead of boxes on the boon card, in the status and at the merchant.
 - **Merchant:** the wares of the Night of Ash and of Baal's Dream are on offer when the circle carries their rule set (the Dreamcatcher only in dream circles); caps and infernal wares grow with the circle as they do with the NG+ tiers.
 - **Look and sound:** ash circles wear the face of the Night of Ash, dream circles that of Baal's Dream. The Ashen Dream shows black ash and sheet lightning above the blood mist, and the realm themes sound a semitone lower *and* detuned. From circle IV the music grows 3 % faster per circle, by 12 % at most.
 - **Runestone and menus:** the descent has its own [runestone](#runestone). When one awaits, the tile asks first: **Continue the descent** (circle, wave, score) or **New descent**. Game over offers Rise at the runestone · Descend again · Change barbarian · Hall of Legends · Main menu; Esc on the controls overview leads back to the barbarian choice.
@@ -1951,13 +1982,13 @@ Some waves fall under an evil omen. A violet banner heralds the **event**, and w
 | **Siege** | only shield-bearers and ranged foes, more archers | +750 points |
 | **The Hunt** | only leapers, almost twice as many, weaker but in quick succession | +500 points |
 | **Duel** | a single, especially tough champion | +1,000 points |
-| **Bounty** | a gold-glowing marked foe flees from you and escapes through a portal after 15 s; cornered, it leaps over you | slain: gold like a champion and an **extra boon choice** |
+| **Bounty** | a gold-glowing marked foe flees from you and escapes through a portal after 15 s; cornered, it leaps over you | slain: gold like a champion and a **purse of gold** (60 × gold factors, more each wave) |
 | **Fog** | you only see a narrow circle around the barbarian; beyond it only the flash of their attacks (!) gives foes away, more ranged foes | +750 points |
 | **Plague** | every fallen foe rots into a small pool of venom (on Hard either a pool or an ash pile) | +750 points |
 | **Night of Champions** | champions only, each with an affix – but half as many (Nightmare: 40%); never with the Shadow Barbarian | gold ×1.5, +1,000 points |
 | **Earthquake** | the ground heaves every 8 s (dust trickles 1 s before); whoever stands on the ground staggers – foes too; jumping avoids it. On Nightmare it quakes to the heartbeat, never during the night terror | +750 points |
 | **Gold Rush** | coins fade after just 5 s, and nothing gathers by itself at the end of the wave; never comes under the *Cursed Gold* curse | gold ×2.5 |
-| **Baal's Wager** | a choice before the wave (5 s, ←/→ or 1/2): **accept** – foes deal 25% more damage – or **decline** – an ordinary wave. On Normal only from wave 11. **On Nightmare it always stands:** declining is sealed, the wave begins after 3 s | accepted: double gold and an **extra boon choice** |
+| **Baal's Wager** | a choice before the wave (5 s, ←/→ or 1/2): **accept** – foes deal 25% more damage – or **decline** – an ordinary wave. On Normal only from wave 11. **On Nightmare it always stands:** declining is sealed, the wave begins after 3 s | accepted: double gold and a **purse of gold** (60 × gold factors, more each wave) |
 | **Warband** (from Hard) | a champion captain with his bodyguard leads the horde from the start; while he lives, every ordinary foe heals 2% health per second (hex marks and bleeding hold them back) – fewer foes (×0.7) | gold ×1.5, +1,500 points |
 | **Tribunal of Shades** (from Hard, once per playthrough) | no horde: the shadows of the three barbarians you did not choose, with their weapons, whirls and gifts; at most two at once, and only one strikes at a time. On Hard an event of its own (section wave 3 or 4, 30% per realm, otherwise certain in the Hell Keep), in Nightmare in place of one of your own shadows | gold per shade, +3,000 points and a **rare boon choice** |
 
@@ -2079,9 +2110,11 @@ Not every affix goes with every trait: no *Vengeful* with the fire death, no *Sh
 
 ### Blood boons
 
-After every wave you survive, Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run – New Game+ included. Every new run starts with the bare barbarian again – unless it begins in an unlocked NG+ tier with that tier's legacy. The status screen (Pause → Status) lists the boons you hold.
+After every second wave you survive (2, 4, 6 …) and after the last wave before each boss (5, 10, 15 …), Baal offers three gifts and you take one: **←/→** (or **A/D**, plus the mouse wheel in mouse mode) chooses, **Enter** or your slash key accepts, **1–3** takes one straight away. Boons last for the current run – New Game+ included. Every new run starts with the bare barbarian again – unless it begins in an unlocked NG+ tier with that tier's legacy. The status screen (Pause → Status) lists the boons you hold.
 
-Common boons can be taken several times (one more rank per New Game+ level):
+In the waves between, the **Blood Vow** awaits instead (see below).
+
+Common boons can be taken several times (one more rank from Nightmare on, one more per two circles in the Endless Descent, three at most; Blood Aegis and Windstep do not grow):
 
 | Boon | Effect per rank | Max |
 |---|---|---|
@@ -2099,16 +2132,16 @@ Common boons can be taken several times (one more rank per New Game+ level):
 | Rumbling Earth | Plunge attack ready 1 s sooner, 10% more reach | 3 |
 | Thorned Roll | rolling through a foe deals 8 damage to it and staggers it briefly (each foe once per roll) | 3 |
 | Momentum | the first slash within 1.5 s of a roll deals +30% damage | 3 |
-| Skyfall | slashes and kicks in mid-air deal +25% damage | 3 |
+| Skyfall | slashes and kicks in mid-air deal +20% damage | 3 |
 | Windstep | the double jump costs 30% less stamina | 2 |
 | Reprisal | a perfect block grants 10 more rage and 10 more stamina | 3 |
 | Blood Aegis | before every wave and every boss a shield that swallows one full hit (the wave stays flawless); the shield pips sit to the right of the health bar | 2 |
 | Skullbreaker | +20% damage against staggered and stunned foes | 3 |
-| First Strike | the first hit on an unwounded foe deals +40% damage | 3 |
+| First Strike | the first hit on an unwounded foe deals +30% damage | 3 |
 | Blood Rhythm | after a full hit you keep 25% of your combo (80% at most) | 3 |
 | Reaper | every kill returns 5 stamina | 3 |
 | Last Stand | below 35% health +15% to all damage | 3 |
-| Gold Hunger | +10% gold | 3 |
+| Gold Hunger | +7% gold | 3 |
 
 The first twelve boons change numbers, the second twelve answer an action – rolling, jumping, blocking, kicking, holding the combo. So that a stack can still be built from 24 boons, Baal has a **leaning**: when a choice shows no boon you already carry, there is a 60% chance he swaps one card for such a boon.
 
@@ -2120,7 +2153,7 @@ After every boss you choose from **rare boons** instead, each once per run:
 | Mirror Blade | a perfect block hurls missiles back at the enemy with double force – Malakar’s arcane orbs too |
 | Earthshaker | a kick staggers every foe nearby |
 | Unbroken | once per run, a killing blow leaves you at 30% health instead |
-| Butcher’s Frenzy | every combo tier adds +8% damage |
+| Butcher’s Frenzy | every combo tier adds +5% damage |
 | Headsman’s Stroke | foes below 15% health die to any blow |
 | Magma Crater | the plunge attack leaves burning ground for 3 s (8 damage per second to foes standing in it) |
 
@@ -2146,20 +2179,35 @@ Every barbarian also has three **barbarian boons** of their own – rare, once p
 | Bond boon | Bond of | Effect |
 |---|---|---|
 | Iron Counter | Vigilance + Bulwark | a perfect block staggers every foe within 90 px |
-| Bloodrush | Bloodthirst + Wrath | from combo ×2.0 on, every kill heals twice as much and grants 5 rage |
+| Bloodrush | Bloodthirst + Wrath | from combo ×2.0 on, every kill heals 1.5 times as much and grants 5 rage |
 | Shadow Kick | Iron-Shod Boots + Serpent Roll | the first kick within 1 s of a roll hits twice as hard and leaves the foe reeling |
 | Thunderbolt | Rumbling Earth + Wrath | the plunge attack grants 8 rage per foe it hits |
 | Second Wind | Iron Hide + Cauterise | when health drops below 30%, you heal 15% once per wave (and per boss) |
 
 Once everything is used up, the **Blood Offering** remains: 30% health and 500 points.
 
+#### Blood Vow
+
+After the waves without a boon choice (1, 3, 7, 9, 11, 13, 17, 19, 21, 23) the **Blood Vow** board opens. At the top stand the **portents** of the next wave: which foes are coming, which of them are new and whether the lord of the realm waits beyond it (events stay a surprise). Below lie two random vows and “Move on”: **←/→** chooses, **1–3** takes one straight away, **Enter** or your slash key confirms; after 8 s you move on unsworn. A vow only hardens the next wave; endure it and that wave pays more gold (on every coin) and points. The Shadow and the Tribunal still grant their extra choice, which then comes before the board.
+
+| Vow | Hardship of the next wave | Reward |
+|---|---|---|
+| Vow of Blades | foes +25% damage | +60% gold, 750 points |
+| Vow of the Horde | +30% foes | +50% gold, 750 points |
+| Vow of Iron | foes +30% health | +50% gold, 750 points |
+| Vow of Lords | one more champion | +40% gold, 1,000 points |
+| Vow of Thirst | no healing after the wave | +75% gold, 500 points |
+| Vow of Haste | foes +15% speed, one more attacker at once | +50% gold, 750 points |
+
 ### Gold & the merchant
 
 Every foe you slay drops gold – heavyweights more than leapers, champions four times as much (2.5 times from Hard on, where there are more of them), and a little more with every wave. Coins near you fly to you on their own, and whatever is still lying around when a wave ends gathers to you as well. Coins left behind only burn away after a while.
 
-After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade – or simply click him: your barbarian walks over on his own (any movement of yours takes over again). In the shop **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–9**) chooses – longer tabs scroll –, **Enter**, your slash key or a click buys, and **Esc**, a right-click or “Back to the arena” takes you back – the merchant waits. At the same time the **gates** of the portal choice open on your other side (see the realm table), already showing the scenery of the next realm. When you are done, step into one and press **Enter** (or **E**) or click it: you pass through and the next wave begins. Merchant and gates light up under the mouse pointer. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank per NG+ level. No one can afford it all: choose.
+After each boss of the first four regions a **wandering merchant** steps out of a portal once you have chosen your boon – in New Game+ he is also there before the first wave. Walk up to him and press **Enter** (or **E**) to trade – or simply click him: your barbarian walks over on his own (any movement of yours takes over again). In the shop **←/→** (or a click) switches tabs, **↑/↓** (or the mouse wheel, **1–9**) chooses – longer tabs scroll –, **Enter**, your slash key or a click buys, and **Esc**, a right-click or “Back to the arena” takes you back – the merchant waits. At the same time the **gates** of the portal choice open on your other side (see the realm table), already showing the scenery of the next realm. When you are done, step into one and press **Enter** (or **E**) or click it: you pass through and the next wave begins. Merchant and gates light up under the mouse pointer. Like boons, gold and wares last for the whole run, New Game+ included – ranked wares gain one more (dearer) rank from Nightmare on, and one per two circles in the Endless Descent (three at most). No one can afford it all: choose.
 
-**The wares on display:** the merchant carries far more than he shows. On every visit he lays out only a selection per tab: Supplies 6 slots, Armory 5, Arcana 5, Infernal Wares 5. Healing Potion, Bone Die and Blood Relic (on Nightmare also the Forbidden Relic) are always there; the rest is drawn. Wares you already own and can still raise come up twice as often. Whatever lay out at the last visit comes up less often. Sold-out wares, other barbarians’ wares and wares of other tiers stay in the cart. Once per visit **R** (controller **RB**, or a click on the line at the bottom right) recasts the display for a **bone die**. The Crow Map adds one slot to every tab. Runestone and “Save & quit” remember the display.
+**Prices:** the tables list base prices. The merchant asks 1.5 times as much (Healing Potion and Bone Die 1.25 times; relics and the Curse Breaker as listed), on top of that ×1.2 on Hard, ×1.4 on Nightmare and 0.1 more per circle from circle IV in the Descent. Foes pay ×1.25 gold on Hard and ×1.5 on Nightmare (champions ×2.5).
+
+**The wares on display:** the merchant carries far more than he shows. On every visit he lays out only a selection per tab: Supplies 6 slots, Armory 5, Arcana 5, Infernal Wares 5. Healing Potion, Bone Die and Blood Relic (once per visit; on Nightmare also the Forbidden Relic) are always there; the rest is drawn. Wares you already own and can still raise come up twice as often. Whatever lay out at the last visit comes up less often. Sold-out wares, other barbarians’ wares and wares of other tiers stay in the cart. Once per visit **R** (controller **RB**, or a click on the line at the bottom right) recasts the display for a **bone die**. The Crow Map adds one slot to every tab. Runestone and “Save & quit” remember the display.
 
 **Supplies** – consumables; everything from War Paint on lasts until the next merchant and fades the moment he appears.
 
@@ -2168,12 +2216,12 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 | Healing Potion | heals 40% health at the press of a key (**Q**), carry up to 3 (more with the Potion Belt) | 40 |
 | Phoenix Feather | saves you from death once (50% health), can be bought again afterwards | 300, dearer each time |
 | Bone Die | press **R** during a boon choice to draw new cards – or once per merchant for new wares and a different pair of gates; carry up to 3 | 50 |
-| War Paint | +25% to all damage you deal | 110 |
+| War Paint | +15% to all damage you deal | 110 |
 | War Horn | every wave and every boss begins with full fury | 100 |
 | Warding Sigil | poison, fire and webs cannot touch you | 75 |
-| Stoneskin Salve | −20% damage taken | 110 |
-| Crow’s Coin | +50% gold | 90 |
-| Bloodlust Draught | every kill heals 3 health | 100 |
+| Stoneskin Salve | −15% damage taken | 110 |
+| Crow’s Coin | +30% gold | 90 |
+| Bloodlust Draught | every kill heals 2 health | 100 |
 | Whetstone | +20% damage against champions and bosses | 95 |
 | Bone Charm | turns aside the first full hit of every wave and every boss fight | 120 |
 | Rage Draught | +40% fury | 80 |
@@ -2186,7 +2234,7 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 |---|---|---|
 | Forged Blade | slash and kick +12% damage | 75 / 140 / 225 / 330 / 460 |
 | Chainmail | −10% damage taken (ranks multiply) | 90 / 165 / 260 / 380 / 520 |
-| Bear Heart | +20 maximum health (+30 in New Game+) | 75 / 140 / 215 / 310 / 430 |
+| Bear Heart | +20 maximum health | 75 / 140 / 215 / 310 / 430 |
 | Troll Blood | after 3 s unharmed, +0.4 health per second | 75 / 150 / 240 / 350 / 480 |
 | Wolf Treads | +6% running speed, dodge roll −10% stamina | 65 / 120 / 190 / 280 / 390 |
 | Iron Bracers | block −15% stamina, −20% damage let through | 70 / 125 / 200 / 295 / 410 |
@@ -2203,13 +2251,13 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 
 | Ware | Effect | Price |
 |---|---|---|
-| Blood Relic | an extra blood boon at once | 150, +75 each time |
+| Blood Relic | an extra blood boon at once, once per visit | 200, +125 each time |
 | Potion Belt | +1 potion slot, filled (3 ranks) | 110 / 200 / 320 |
 | Alchemist's Cauldron | potions heal +10% more health (5 ranks) | 90 / 150 / 225 / 330 / 460 |
 | Storm Rune | +15% fury, whirl +20% damage – for Vesh’kar the soul vortex reaches +10% farther instead (5 ranks) | 100 / 175 / 265 / 380 / 520 |
 | Quake Stone | Plunge attack −1 s cooldown and +25% damage; once the cooldown is down to 2 s, every further rank gives +50% damage (5 ranks) | 100 / 175 / 265 / 380 / 520 |
 | Raven Wing | +10% jump height, plunge attack +10% reach (4 ranks) | 75 / 140 / 215 / 310 |
-| Vulture Talon | +15% gold, coins fly to you from farther away (5 ranks) | 90 / 150 / 225 / 330 / 460 |
+| Vulture Talon | +10% gold, coins fly to you from farther away (5 ranks) | 90 / 150 / 225 / 330 / 460 |
 | Whirling Chain | whirl +8% reach – Rhazka’s rending whirl drills 8% farther instead (5 ranks) | 85 / 155 / 240 / 350 / 480 |
 | Duelist’s Ring | perfect-block window +20% (3 ranks) | 90 / 170 / 270 |
 | Field Surgeon’s Kit | heal +5% more health after each wave (5 ranks) | 70 / 130 / 205 / 300 / 420 |
@@ -2235,18 +2283,18 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 
 | Ware | From | Effect | Price |
 |---|---|---|---|
-| Hellforged Steel | NG+1 | +20% damage for slash, kick, whirl and plunge attack (3 ranks) | 375 / 560 / 800 |
+| Hellforged Steel | NG+1 | +12% damage for slash, kick, whirl and plunge attack (3 ranks) | 375 / 560 / 800 |
 | Thornmail | NG+1 | 40% of the melee damage you take strikes the attacker, even through your block; bosses are immune (3 ranks) | 325 / 500 / 720 |
 | Soul Cage | NG+1 | every champion you slay fills a healing potion | 440 |
 | Undying Embers | NG+1 | carry one more Phoenix Feather per rank (2 ranks) | 375 / 600 |
 | Headsman’s Brand | NG+1 | +5% execution threshold per rank: foes below it fall to any blow, on top of Headsman’s Stroke; bosses defy the brand (3 ranks) | 350 / 525 / 750 |
-| Crown of Wrath | NG+1 | every combo tier +4% to slash and kick, on top of Butcher’s Frenzy (2 ranks) | 400 / 600 |
+| Crown of Wrath | NG+1 | every combo tier +2.5% to slash and kick, on top of Butcher’s Frenzy (2 ranks) | 400 / 600 |
 | Grounding Rune | NG+1 | Night of Ash lightning −50% damage; only laid out on Hard | 360 |
 | Ash Urn | NG+1 | the fallen rise as ash walkers 35% less often; only laid out on Hard (2 ranks) | 300 / 450 |
-| Usurer's Bond | NG+1 | 200 gold × the tier’s gold factor at once (Hard 300, Nightmare 400); at the next merchant he wants 30% more back, and whatever is missing costs 1 max health per 10 gold (never below 40); once per visit, only without open debt | loan |
-| Forbidden Relic | NG+2 | a **rare** blood boon at once, once per merchant visit | 600, +300 each time |
-| Blood Pact | NG+2 | +35% to all damage, at the cost of −20% maximum health | 500 |
-| Oath of the Unbroken | NG+2 | once per region, rise with 30% health instead of dying; renews at every merchant | 650 |
+| Usurer's Bond | NG+1 | 200 gold × the tier’s gold factor at once (Hard 250, Nightmare 300); at the next merchant he wants 30% more back, and whatever is missing costs 1 max health per 10 gold (never below 40); once per visit, only without open debt | loan |
+| Forbidden Relic | NG+2 | a **rare** blood boon at once, once per merchant visit | 800, +400 each time |
+| Blood Pact | NG+2 | +25% to all damage, at the cost of −20% maximum health | 500 |
+| Oath of the Unbroken | NG+2 | once per region, rise with 30% health instead of dying; renews at every merchant | 900 |
 | Cursebreaker | NG+2 | breaks a random curse, the tainted boon stays; only laid out while a curse lies on you; once per visit | 500, +250 each time |
 | Dreamcatcher | NG+2 | pulse strikes +25 percentage points of damage, half against bosses (2 ranks) | 450 / 650 |
 
@@ -2288,6 +2336,20 @@ The game creates its music live with WebAudio – it gains a layer with every wa
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.9.7 – Blood Nobility Update: Blood Vow
+
+Blood boons and the merchant’s wares had made Hard and Nightmare too easy. Boon choices now come less often, the outliers are cut back, the merchant asks more, and the Blood Measure keeps growing for longer.
+- **Boon rhythm:** common blood boons now come only after every second wave and after the last wave before each boss (2, 4, 5, 6, 8, 10 … – 15 instead of 25 per run, `boonWave`). Rare boons after the bosses remain.
+- **Blood Vow and portents** (new, `js/vows.js`, state `VOW`): in waves without a boon choice a board shows the foes of the next wave (new types highlighted, a note on the lord that follows) and offers two of six vows or “Move on” (8 s). Vows: Blades (damage +25% → gold +60%), Horde (+30% foes → +50%), Iron (health +30% → +50%), Lords (+1 champion → +40%), Thirst (no healing after the wave → +75%), Haste (speed +15%, +1 attacker → +50%); plus 500–1,000 points. Shadow and Tribunal choices come before the board.
+- **Extra choices:** bounty and a won wager grant a purse of gold instead of a boon choice (60 × gold factors × wave scaling, `EVENT_PURSE`). The Blood Relic is now once per visit (200, +125 per purchase); the Forbidden Relic costs 800, +400.
+- **Boons cut back:** Butcher’s Frenzy +8 → +5% per combo tier, First Strike 40 → 30%, Skyfall 25 → 20%, Gold Hunger 10 → 7%, Bloodrush heals ×1.5 instead of double; Blood Aegis and Windstep no longer grow with the tier. Abyss boons: Mark of the Abyss +6% (was 10), Soul Plate −5% (was 8), Undying Blood +20 (was 25), Gold Maw +10% (was 20).
+- **Wares cut back:** Hellforged Steel +12% (was 20) per rank, Blood Pact +25% (was 35), Crown of Wrath +2.5% (was 4), War Paint +15% (was 25), Stoneskin Salve −15% (was 20), Crow’s Coin +30% (was 50), Vulture Talon +10% (was 15), Bloodlust Draught 2 health (was 3), Oath of the Unbroken 900 (was 650), Bear Heart in NG+ +20 (was 30).
+- **Dearer:** all wares cost 1.5 times as much, Healing Potion and Bone Die 1.25 times (`SHOP_PRICE`; relics, Curse Breaker and the loan excepted). Plus a new tier price factor `price`: Hard ×1.2, Nightmare ×1.4, Descent +0.1 per circle from IV.
+- **Tiers:** gold Hard ×1.25 (was 1.5), Nightmare ×1.5 (was 2); new kill healing factor `leech` Hard ×0.75, Nightmare ×0.6. Caps of boons and wares now rise only every two tiers (Hard +0, Nightmare +1; Descent +3 at most, `CAP_GROW`).
+- **Endless Descent:** from circle IV gold grows by only +0.25 per circle (was +0.5 together with score), prices +0.1, kill healing −5 percentage points per circle (never below 40%).
+- **Blood Measure:** caps for waves ×2.0 health / ×1.45 damage (was 1.5 / 1.25), bosses ×2.2 (was 1.6), higher with every circle of the Descent (`endlessCap`). Strong wares count more (`gearW`). Expectation adjusted to the rarer choice (Hard 48 + 2.1 per wave, Nightmare 105 + 2.3, Descent 48 + 57 per circle + 2.2 per wave) – estimated; real legacy runs will fine-tune it.
+- **Saved states:** NG+ legacy and Runestone carry a balance revision (`bal`); older ones are recalculated on load (`rebalanceKit`), so nobody keeps the old values.
 
 #### v0.9.6 – Blood Nobility Update: The Board Before Battle
 

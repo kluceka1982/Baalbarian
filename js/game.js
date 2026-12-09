@@ -52,7 +52,11 @@ const g = {
   props: [],            // Arena-Objekte der Welle (js/arena.js)
   propLabelT: 0,        // so lange stehen ihre Namen über ihnen
   bountyCaught: false,  // Kopfgeld-Ziel dieser Welle erlegt
-  bonusBoon: false,     // nach der Segenswahl folgt noch eine (Kopfgeld; 'shadow' = Schattenbarbar erschlagen, 'wager' = Wette gewonnen)
+  bonusBoon: false,     // nach der Segenswahl folgt noch eine ('shadow' = Schattenbarbar erschlagen, 'tribunal' = Schattentribunal)
+  vowT: 0,              // Wartezeit bis zur Bluteid-Tafel nach einer freien Welle (js/vows.js)
+  vowPick: null,        // offene Bluteid-Tafel { list, sel, t, max, portent }
+  vow: null,            // abgelegter Eid für die laufende bzw. nächste Welle (VOWS-id)
+  vowAfter: false,      // nach der Zusatzwahl (Schatten, Tribunal) einer freien Welle folgt noch die Bluteid-Tafel
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
   boonT: 0,             // Wartezeit bis zur Segenswahl nach einer Welle (js/boons.js)
   boonChoices: null, boonSel: 0, boonRare: false,
@@ -710,6 +714,7 @@ function clearRunWorld() {
   g.event = null; g.event2 = null; g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
   g.incident = null; g.incidentLast = null; g.altar = null; g.wager = null; g.wagerChosen = false; g.props = [];
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
+  g.vowT = 0; g.vowPick = null; g.vow = null; g.vowAfter = false;
   g.coins = []; g.merchant = null; g.gate = null; g.offer = null; g.lied = false; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null; g.shopSeen = []; g.shopRollT = 0;
   g.statusTab = 0; g.statusSel = 0; g.statusTop = 0;
   g.bossesSlain = []; g.credits = null;
@@ -727,7 +732,7 @@ function saveNgStart(n) {
   all[n] = {
     mods: JSON.parse(JSON.stringify(p.mods)), maxHp: p.maxHp, gear: { ...p.gear },
     potions: p.potions, phoenix: p.phoenix, dice: p.dice, gold: g.gold, mxHp: p.mx.hp,
-    hero: p.hero, gameVersion: GAME_VERSION,
+    hero: p.hero, gameVersion: GAME_VERSION, bal: BALANCE_REV,
   };
   Store.set(NG_START_KEY, all);
 }
@@ -738,7 +743,40 @@ function loadNgStart(n) {
   return cleanKit(all && typeof all === 'object' ? all[n] : null);
 }
 
-// Stand des Barbaren (Segen, Lebensmaximum, Waren, Vorräte, Gold) bereinigen – für NG+-Erbe und Runenstein (js/checkpoint.js)
+/* Balancing-Stand gesicherter Bausätze (NG+-Erbe, Runenstein): sie tragen ausgerechnete mods. Ist ihr Stand (bal)
+   älter, werden die seither geänderten Werte je Segen-Stapel bzw. Warenstufe nachgerechnet:
+   add = so viel je Stufe vom Wert abziehen (alt − neu), mul = Faktor je Stufe (neu / alt), hp = Lebensmaximum je Stufe weniger.
+   Werte, die das Spiel zur Laufzeit aus Konstanten liest (Erstschlag, Fallwucht, Blutrausch, Vorräte …), brauchen nichts. */
+const BALANCE_REV = 1;
+const BALANCE_FIX = {
+  1: [   // v0.9.7: Raserei, Krone des Zorns, Höllenstahl, Blutpakt, Hort, Gierbeutel, Abgrundsegen
+    { stat: 'frenzy', boon: 'frenzy', add: 0.08 - 0.05 },
+    { stat: 'frenzy', gear: 'wrathcrown', add: 0.04 - 0.025 },
+    { stat: 'allDmg', gear: 'hellsteel', add: 0.2 - 0.12 },
+    { stat: 'allDmg', gear: 'bloodpact', add: 0.35 - 0.25 },
+    { stat: 'allDmg', boon: 'abyssmark', add: 0.1 - 0.06 },
+    { stat: 'goldMul', boon: 'hoard', add: 0.1 - 0.07 },
+    { stat: 'goldMul', gear: 'greed', add: 0.15 - 0.1 },
+    { stat: 'goldMul', boon: 'goldmaw', add: 0.2 - 0.1 },
+    { stat: 'dmgTaken', boon: 'soulplate', mul: 0.95 / 0.92 },
+    { boon: 'undyingblood', hp: 25 - 20 },
+  ],
+};
+function rebalanceKit(kit, bal) {
+  for (let r = (Number.isFinite(bal) ? bal : 0) + 1; r <= BALANCE_REV; r++) {
+    for (const f of BALANCE_FIX[r] || []) {
+      const n = f.boon ? kit.mods.stacks[f.boon] || 0 : kit.gear[f.gear] || 0;
+      if (!n) continue;
+      if (f.add) kit.mods[f.stat] -= f.add * n;
+      if (f.mul) kit.mods[f.stat] *= f.mul ** n;
+      if (f.hp) kit.maxHp = Math.max(Math.round(PLAYER.maxHp * 0.5), kit.maxHp - f.hp * n);
+    }
+  }
+  return kit;
+}
+
+// Stand des Barbaren (Segen, Lebensmaximum, Waren, Vorräte, Gold) bereinigen – für NG+-Erbe und Runenstein (js/checkpoint.js);
+// ältere Balancing-Stände werden dabei nachgerechnet (rebalanceKit)
 function cleanKit(s) {
   if (!s || typeof s !== 'object' || !s.mods || typeof s.mods !== 'object') return null;
   const num = (v, lo = 0) => (Number.isFinite(v) && v >= lo ? v : null);
@@ -755,12 +793,12 @@ function cleanKit(s) {
   for (const id of SHOP_IDS) if (own(sg, id) && num(sg[id], 1) !== null) gear[id] = Math.floor(sg[id]);
   const maxHp = num(s.maxHp, 1);
   if (maxHp === null) return null;
-  return {
+  return rebalanceKit({
     mods, maxHp, gear,
     potions: Math.floor(num(s.potions) || 0), phoenix: Math.floor(num(s.phoenix) || 0), dice: Math.floor(num(s.dice) || 0),
     gold: Math.floor(num(s.gold) || 0),
     mxHp: Math.min(maxHp - 1, Math.floor(num(s.mxHp) || 0)),   // Lebensbonus der Meisterschaft im gesicherten Lebensmaximum
-  };
+  }, s.bal);
 }
 
 // höchste freigeschaltete NG+-Stufe (0 = noch keine)
@@ -1209,7 +1247,8 @@ function startWave(n, intro) {
   const ev = waveEvent(g);
   // Heimsuchungen (js/hauntings.js) nur in den Wellen, nicht im Bosskampf
   // Blutmaß (js/might.js): Leben und Schaden wachsen mit der Stärke des Barbaren (Sondergegner nur zur Hälfte)
-  g.diff = Might.wave(hauntDiff(ev && ev.diff ? ev.diff(waveDifficulty(n, runTier())) : waveDifficulty(n, runTier())), Might.measure('wave'));
+  // Bluteid (js/vows.js): Leben, Schaden, Tempo und Angriffs-Token der Welle
+  g.diff = Might.wave(vowDiff(hauntDiff(ev && ev.diff ? ev.diff(waveDifficulty(n, runTier())) : waveDifficulty(n, runTier()))), Might.measure('wave'));
   // Mischung und Formation (js/waves.js): still gewürfelt, ohne Banner
   g.theme = START_THEME && n >= THEME.from && !(ev && (ev.roles || ev.duel)) ? START_THEME : pickTheme(n, ev);
   g.queue = buildWave(n, ev, runTier(), g.theme);
@@ -1318,7 +1357,9 @@ function waveCleared() {
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
   // Mondlose Nacht (Heimsuchung): keine Heilung nach der Welle
-  if (!hauntOn('moonless')) healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * curseV('drought'), 16, 1.2);
+  // Bluteid „Durst“ (js/vows.js): keine Heilung nach dieser Welle
+  const vow = activeVow();
+  if (!hauntOn('moonless') && !(vow && vow.noHeal)) healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * curseV('drought'), 16, 1.2);
   const cw = absWave();
   pushBanner(() => ({ title: tr('wave.cleared', { n: fmtInt(cw) }), sub: flawless ? tr('wave.flawless') : tr('wave.rest') }), { dur: 1.4, clear: true });
   Sfx.waveClear();
@@ -1339,17 +1380,30 @@ function waveCleared() {
     Stats.event(id);   // Ereignis-Welle überstanden
     if (ev.bounty && !g.bountyCaught) continue;
     if (ev.score) addScore(g, ev.score);
-    if (ev.bounty) g.bonusBoon = true;
-    if (ev.wager) { g.bonusBoon = 'wager'; Stats.add('wagersWon'); }
-    fxText(g, tx, p.y - 150 - 20 * line++, tr('event.' + id + '.reward', { n: fmtInt(ev.score || 0) }), '#d8a0ff', 16, 2.2);
+    // Kopfgeld und Wette zahlen seit v0.9.7 einen Beutel Gold statt einer weiteren Segenswahl (EVENT_PURSE, js/shop.js)
+    const purse = ev.bounty || ev.wager ? payPurse(g, ev.bounty ? 'bounty' : 'wager') : 0;
+    if (ev.wager) Stats.add('wagersWon');
+    fxText(g, tx, p.y - 150 - 20 * line++, tr('event.' + id + '.reward', { n: fmtInt(ev.score || purse || 0) }), '#d8a0ff', 16, 2.2);
   }
+  vowCleared(tx, p.y - 150 - 20 * line++);   // Bluteid gehalten: Punkte (js/vows.js)
   g.event = null; g.event2 = null;
   Stats.flush();
-  // nach dem Banner: Blutsegen wählen (selten gibt es sie nur nach Bossen), dann nächste Welle oder der Boss
+  // nach dem Banner: Blutsegen wählen (selten gibt es sie nur nach Bossen) – gewöhnliche nur nach jeder zweiten Welle
+  // und vor dem Boss (boonWave); sonst die Bluteid-Tafel, eine Zusatzwahl (Schatten, Tribunal) kommt vorher
   g.boonRare = false;
-  g.boonChoices = Boons.roll(p, g.boonRare);
-  g.boonSel = 0;
-  g.boonT = 1.4;
+  if (boonWave(g.wave)) {
+    g.boonChoices = Boons.roll(p, false);
+    g.boonSel = 0;
+    g.boonT = 1.4;
+  } else if (g.bonusBoon) {
+    g.boonExtra = g.bonusBoon;
+    g.boonRare = g.bonusBoon === 'tribunal';
+    g.bonusBoon = false;
+    g.vowAfter = true;
+    g.boonChoices = Boons.roll(p, g.boonRare);
+    g.boonSel = 0;
+    g.boonT = 1.4;
+  } else g.vowT = 1.4;
 }
 
 /* ---------- Blutsegen ---------- */
@@ -1393,10 +1447,10 @@ function chooseBoon(i) {
     if (g.stage !== 'after') startWave(START_WAVE, 2.2);
     return;
   }
-  // Kopfgeld erlegt: gleich noch eine (gewöhnliche) Segenswahl
+  // Schatten erschlagen oder Tribunal bestanden: gleich noch eine Segenswahl
   if (g.bonusBoon) {
-    // Untertitel der Segenswahl nennt Kopfgeld, Schatten, Wette oder Tribunal (Schattengabe: eine seltene Wahl)
-    g.boonExtra = g.bonusBoon === 'shadow' || g.bonusBoon === 'wager' || g.bonusBoon === 'tribunal' ? g.bonusBoon : true;
+    // Untertitel der Segenswahl nennt Schatten oder Tribunal (Schattengabe: eine seltene Wahl)
+    g.boonExtra = g.bonusBoon;
     g.boonRare = g.bonusBoon === 'tribunal';
     g.bonusBoon = false;
     g.boonChoices = Boons.roll(p, g.boonRare);
@@ -1406,6 +1460,8 @@ function chooseBoon(i) {
   }
   g.boonExtra = false;
   setState('PLAYING');
+  // freie Welle mit Zusatzwahl: danach die Bluteid-Tafel (js/vows.js)
+  if (g.vowAfter) { g.vowAfter = false; openVow(); return; }
   // Abschnittsende: nach der 5. Welle der Boss, nach dem Boss Händler und Tor, sonst die nächste Welle
   if (g.stage === 'after' && g.circlePending) openCursePick();      // Endloser Abstieg: nach Baal Fluchwahl, dann der nächste Kreis
   else if (g.stage === 'after') { summonMerchant(); setRunestone(); }   // Runenstein: Checkpoint nach jedem Boss
@@ -2123,6 +2179,9 @@ function updateWorld(dt) {
     else if (g.boonT > 0) {            // Welle geschafft – gleich folgt die Segenswahl
       g.boonT -= dt;
       if (g.boonT <= 0) openBoon();
+    } else if (g.vowT > 0) {           // freie Welle geschafft – gleich folgt die Bluteid-Tafel (js/vows.js)
+      g.vowT -= dt;
+      if (g.vowT <= 0) openVow();
     } else if (g.stage !== 'wave') { /* Bosskampf: der Boss lenkt sich selbst (js/bosses.js) */ }
     else if (g.waveIntroT > 0) g.waveIntroT -= dt;
     else {
@@ -2219,7 +2278,7 @@ function updateFx(dt) {
 function musicState(fromPause) {
   // Vorspiel nach der Barbarenwahl: mit jeder Zeile kommt eine Schicht dazu
   if (g.state === 'STORY' && g.story.kind === 'intro') return { track: 'story.intro', layer: g.story.page };
-  const run = g.state === 'PLAYING' || g.state === 'BOON' || g.state === 'WAGER' || g.state === 'SHOP' || g.state === 'PAUSED' || fromPause;
+  const run = g.state === 'PLAYING' || g.state === 'BOON' || g.state === 'WAGER' || g.state === 'VOW' || g.state === 'SHOP' || g.state === 'PAUSED' || fromPause;
   if (!run || g.player.dead) return null;
   const muffle = g.state !== 'PLAYING', b = g.boss;
   if (b) return b.dead ? null : { track: 'boss.' + b.id, layer: b.phase, muffle };
@@ -2407,6 +2466,11 @@ function step(dt) {
     case 'WAGER':         // Baals Wette (js/incidents.js): die Arena steht still, bis gewählt ist
       updateFx(dt);
       if (g.stateT > 0.5) updateWager(dt);   // Sperrfenster wie bei der Segenswahl
+      break;
+
+    case 'VOW':           // Bluteid und Vorzeichen (js/vows.js): die Arena steht still, bis gewählt ist
+      updateFx(dt);
+      if (g.stateT > 0.5) updateVow(dt);
       break;
 
     case 'SHOP':

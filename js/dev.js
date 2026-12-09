@@ -125,7 +125,7 @@ const Dev = {
   skip() {
     if (!this.alive()) return;
     if (g.boss) { this.skipPhase(); return; }
-    if (g.stage !== 'wave' || g.gate || g.boonT > 0) { Sfx.denied(); this.toast('dev.toast.noWave'); return; }
+    if (g.stage !== 'wave' || g.gate || g.boonT > 0 || g.vowT > 0) { Sfx.denied(); this.toast('dev.toast.noWave'); return; }
     g.queue = []; g.waveIntroT = 0;
     this.killAll();
   },
@@ -144,7 +144,7 @@ const Dev = {
     g.boss = null; Arena.reset();
     g.enemies = []; g.arrows = []; g.hazards = []; g.queue = []; g.portals = []; g.rings = []; g.banners = [];
     g.merchant = null; g.gate = null; g.sectionMouse = false;
-    g.boonT = 0; g.boonChoices = null; g.bonusBoon = false; g.boonExtra = false;
+    g.boonT = 0; g.boonChoices = null; g.bonusBoon = false; g.boonExtra = false; g.vowT = 0; g.vowPick = null; g.vow = null; g.vowAfter = false;
     g.event = null; g.event2 = null; g.forceEvent = null; g.incident = null; g.altar = null; g.props = [];
     for (const c of g.coins) c.pull = true;
     p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0; p.chill = null; p.attack = null; p.buffer = null; p.dodge = null; p.smash = null; p.autoWalk = null;
@@ -246,7 +246,7 @@ const Dev = {
   /* ---------- Zufall in den Wellen (docs/zufalls-wellen.md) ---------- */
   // nur mitten in einer Welle (kein Boss, kein Händler, keine Segenswahl)
   inWave() {
-    if (this.alive() && g.stage === 'wave' && !g.boss && !g.gate && !(g.boonT > 0)) return true;
+    if (this.alive() && g.stage === 'wave' && !g.boss && !g.gate && !(g.boonT > 0) && !(g.vowT > 0)) return true;
     Sfx.denied(); this.toast('dev.toast.noWave');
     return false;
   },
