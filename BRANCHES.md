@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `balancing-bluteid`
 
-**Status:** in Arbeit
+**Status:** gemergt am 09.12.2026 (v0.9.7)
 **Spielversion:** v0.9.7 („BLOOD NOBILITY UPDATE“)
 
 **Neu – Bluteid und seltenere Segenswahl**
