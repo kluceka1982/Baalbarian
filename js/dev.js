@@ -70,7 +70,7 @@ const Dev = {
     const p = g.player;
     if (!this.alive()) return;
     this.taint();
-    healPlayer(g, p.maxHp, 16, 1.2);
+    healPlayer(g, p.maxHp, 16, 1.2, true);
     p.dot = null; p.blight = null; p.frost = null; p.blindT = 0; p.slowT = 0; p.chill = null;
     p.energy = ENERGY.max; p.stamina = STAMINA.max;
     Sfx.potion();

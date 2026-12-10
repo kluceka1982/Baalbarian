@@ -5722,12 +5722,8 @@ const Render = (() => {
       fill(c, x + cw / 2 - 50, y + 68, 100, 2, pass ? '#4a3a40' : '#a02a1a');
       wrap(c, tr(pass ? 'vow.pass.desc' : 'vow.' + id + '.desc', pass ? {} : vowParams(id)), x + cw / 2, y + 88, cw - 40, 16, { scale: 1, color: '#e0d0c8' });
     });
-    // Frist: schrumpfender Balken, danach geht es ohne Eid weiter
-    const bw = n * cw + (n - 1) * gap, by = y0 + ch + 18, q = clamp(v.t / (v.max || VOW_CFG.time), 0, 1);
-    fill(c, x0 - 2, by - 2, bw + 4, 8, INK);
-    fill(c, x0, by, snap(bw * q), 4, q < 0.3 && Math.floor(t * 8) % 2 ? '#ffffff' : '#c83a2a');
-    text(c, tr('vow.time', { n: fmtInt(Math.ceil(v.t)) }), VIEW_W / 2, by + 18, { scale: 1, color: '#d0a8a0' });
-    text(c, hint('vow.help'), VIEW_W / 2, by + 36, { scale: 1, color: '#c8b8a0' });
+    // keine Frist: die Tafel wartet, bis gewählt ist
+    text(c, hint('vow.help'), VIEW_W / 2, y0 + ch + 34, { scale: 1, color: '#c8b8a0' });
   }
 
   // Laden des Wanderhändlers: links Porträt, Spruch, Vorräte und Beutel; rechts die Waren

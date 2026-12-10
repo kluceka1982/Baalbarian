@@ -4,6 +4,21 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `bluteid-seltener`
+
+**Status:** gemergt am 10.12.2026 (v0.9.7)
+**Spielversion:** v0.9.7 (Feinschliff am Bluteid, kein Versionssprung)
+
+**Geändert – Bluteid**
+- Tafel nur noch selten: höchstens eine je Reich (`g.vowRealm`), Chance 0,37 je freier Welle (`vowDue`, `VOW_CFG.chance`), im Schnitt etwa 3 je Durchgang; sonst folgt ohne Tafel und Vorzeichen gleich die nächste Welle (`afterFreeWave`)
+- Keine Frist mehr, die Tafel wartet auf die Wahl
+- Eide härter und besser bezahlt (`VOWS`): Klingen ×1,4, Horde ×1,5, Eisen ×1,5, Fürsten +2, Hast ×1,25; Gold +75 bis +100 %, 1.500–2.000 Punkte
+- Durst sperrt jede Heilung in und nach der Welle außer dem Heiltrank (`vowDry`, `healPlayer` mit `drink`)
+- Unter einem Eid kommt kein Duell, vor dem geplanten Tribunal (Hart) kein Eid
+- Testparameter `?vow=1`; Chronik und README beide Teile angepasst
+
+---
+
 ## `lebensleiste-feste-laenge`
 
 **Status:** gemergt am 10.12.2026 (v0.9.7)

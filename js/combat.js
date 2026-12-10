@@ -966,7 +966,9 @@ function thornsBack(g, e, n) {
 }
 
 // Heilung mit grüner Zahl und grün blinkender Lebensleiste (gedeckelt bei maxHp)
-function healPlayer(g, amount, size = 15, life = 1.0) {
+// drink = Heiltrank: wirkt auch unter dem Eid des Durstes (js/vows.js), der jede andere Heilung sperrt
+function healPlayer(g, amount, size = 15, life = 1.0, drink = false) {
+  if (!drink && vowDry()) return 0;
   const p = g.player;
   const n = Math.min(Math.round(amount * healMul(p)), p.maxHp - p.hp);   // Fäulnis: halbe Heilung
   if (n <= 0 || p.dead) return 0;
