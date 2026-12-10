@@ -1,6 +1,6 @@
 # Baalbarian
 
-https://baalbarian.netlify.app/
+https://kluceka1982.github.io/Baalbarian/
 
 ![Baalbarian – box art](docs/boxart-en.png)
 
