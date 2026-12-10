@@ -233,7 +233,7 @@ class Player {
     this.momentumT = Math.max(0, this.momentumT - dt);
     this.shadowKickT = Math.max(0, this.shadowKickT - dt);
     // Zweiter Atem (Bund-Segen): einmal je Welle, sobald das Leben unter die Schwelle fällt
-    if (!this.secondWind && !this.dead && this.hp > 0 && this.hp < this.maxHp * BOND.wind.hp && boonN(this, 'b_wind') && g) {
+    if (!this.secondWind && !this.dead && this.hp > 0 && this.hp < this.maxHp * BOND.wind.hp && boonN(this, 'b_wind') && g && !vowDry()) {
       this.secondWind = true;
       healPlayer(g, this.maxHp * BOND.wind.heal, 18, 1.2);
       fxText(g, this.x, this.y - 146, tr('fx.secondWind'), '#c8ffb0', 15, 1.2);
@@ -284,7 +284,7 @@ class Player {
     this.blindT = Math.max(0, this.blindT - dt);
     this.iceT = Math.max(0, this.iceT - dt);
     // Trollblut: nach 3 s ohne Treffer langsame Heilung, in ganzen Punkten (eine Zahl je 5 Leben)
-    if (this.mods.regen > 0 && !this.dead && this.calmT >= 3 && this.hp < this.maxHp) {
+    if (this.mods.regen > 0 && !this.dead && this.calmT >= 3 && this.hp < this.maxHp && !vowDry()) {
       this.regenAcc += this.mods.regen * healMul(this) * dt;   // Fäulnis: halbe Heilung
       if (this.regenAcc >= 1) {
         const n = Math.floor(this.regenAcc);
@@ -498,7 +498,7 @@ class Player {
     Deeds.on('potion');   // Ruhmestat „Asket“ verwirkt
     this.potionCd = POTION.cd;
     this.potionFlash = 0.5;
-    healPlayer(g, this.maxHp * (POTION.heal + this.mods.potionHeal), 18, 1.2);
+    healPlayer(g, this.maxHp * (POTION.heal + this.mods.potionHeal), 18, 1.2, true);
     Sfx.potion();
     fxBurst(g, this.x, this.y - 40, { n: 18, jx: 14, jy: 30, colors: ['#7ad07a', '#c8ffb0', '#3a9a3a'], angle: -Math.PI / 2, spread: 1.6, speed: [30, 120], life: [0.4, 0.8], size: [1, 2.4], grav: -60, add: true, ground: false });
   }

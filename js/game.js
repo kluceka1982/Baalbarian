@@ -53,10 +53,11 @@ const g = {
   propLabelT: 0,        // so lange stehen ihre Namen über ihnen
   bountyCaught: false,  // Kopfgeld-Ziel dieser Welle erlegt
   bonusBoon: false,     // nach der Segenswahl folgt noch eine ('shadow' = Schattenbarbar erschlagen, 'tribunal' = Schattentribunal)
-  vowT: 0,              // Wartezeit bis zur Bluteid-Tafel nach einer freien Welle (js/vows.js)
-  vowPick: null,        // offene Bluteid-Tafel { list, sel, t, max, portent }
+  vowT: 0,              // Atempause nach einer freien Welle, danach selten die Bluteid-Tafel, sonst die nächste Welle (js/vows.js)
+  vowPick: null,        // offene Bluteid-Tafel { list, sel, portent }
   vow: null,            // abgelegter Eid für die laufende bzw. nächste Welle (VOWS-id)
-  vowAfter: false,      // nach der Zusatzwahl (Schatten, Tribunal) einer freien Welle folgt noch die Bluteid-Tafel
+  vowAfter: false,      // nach der Zusatzwahl (Schatten, Tribunal) einer freien Welle geht es wie nach jeder freien Welle weiter (afterFreeWave)
+  vowRealm: 0,          // Reich der letzten Bluteid-Tafel (höchstens eine je Reich)
   practice: false,      // Testlauf ab späterer Welle (?wave=N) – zählt nicht für Rekorde
   boonT: 0,             // Wartezeit bis zur Segenswahl nach einer Welle (js/boons.js)
   boonChoices: null, boonSel: 0, boonRare: false,
@@ -714,7 +715,7 @@ function clearRunWorld() {
   g.event = null; g.event2 = null; g.eventBag = []; g.eventWave = 0; g.eventCount = {}; g.bountyCaught = false; g.bonusBoon = false; g.boonExtra = false;
   g.incident = null; g.incidentLast = null; g.altar = null; g.wager = null; g.wagerChosen = false; g.props = [];
   g.boonT = 0; g.boonChoices = null; g.boonSel = 0; g.boonRare = false; g.boonFrom = 'WAVE'; g.boonRollT = 0;
-  g.vowT = 0; g.vowPick = null; g.vow = null; g.vowAfter = false;
+  g.vowT = 0; g.vowPick = null; g.vow = null; g.vowAfter = false; g.vowRealm = 0;
   g.coins = []; g.merchant = null; g.gate = null; g.offer = null; g.lied = false; g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {}; g.shopFlash = null; g.shopSeen = []; g.shopRollT = 0;
   g.statusTab = 0; g.statusSel = 0; g.statusTop = 0;
   g.bossesSlain = []; g.credits = null;
@@ -856,7 +857,7 @@ function resetRun(tier = 0) {
   g.runBosses = [];
   g.practice = START_WAVE > 1 || START_GOLD > 0 || !!START_EVENT || !!START_BOSS || START_NG > 0 || START_CREDITS > 0
     || START_AI >= 0 || START_ASHEN > 0 || !!START_REALMS || !!START_PORTALS || START_LIE >= 0 || !!START_VISITED || START_DEPTH > 0 || !!START_SOULS || START_SHADOW > 0 || START_CAPTAIN > 0 || START_TRIBUNAL > 0 || START_TAINT > 0 || START_MIGHT >= 0 || !!START_HAUNT
-    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || START_ENDLESS > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
+    || !!START_FORMATION || !!START_THEME || !!START_AFFIX || !!START_INCIDENT || !!START_PROP || START_MASTERY > 0 || START_VOW > 0 || START_ENDLESS > 0 || Dev.used();     // Developer-Modus mit aktivem Cheat (js/dev.js)
   // ?endless=1 / ?circle=: nur der erste Lauf des Seitenaufrufs ist ein Abstieg – danach gilt die Wahl im Hauptmenü
   if (START_ENDLESS && !g.urlEndlessDone) { g.mode = 'endless'; g.urlEndlessDone = true; }
   g.circle = isEndless() ? START_CIRCLE || 1 : 1; g.circlePending = false; g.circleGate = false;
@@ -1102,6 +1103,8 @@ const urlPick = (name, list) => {
   const v = new URLSearchParams(location.search).get(name);
   return v && list.includes(v) ? v : null;
 };
+// ?vow=1: nach jeder freien Welle die Bluteid-Tafel (js/vows.js)
+const START_VOW = urlInt('vow', 0, 1, 0);
 const START_FORMATION = urlPick('formation', FORMATIONS);
 // ?incident=cavein: dieser Zwischenfall in jeder Welle (INCIDENTS in js/incidents.js)
 const START_INCIDENT = urlPick('incident', INCIDENT_IDS);
@@ -1204,6 +1207,8 @@ function startWave(n, intro) {
   if (!forced && g.event && SHADOW_NO_EVENT[g.event] && shadowLast(n)) { g.eventBag.push(g.event); g.event = null; }
   // ebenso dem Hauptmann (js/captains.js): ein Duell in seiner letzten Gelegenheit geht zurück in den Beutel
   if (!forced && g.event === 'duel' && captainLast(n)) { g.eventBag.push(g.event); g.event = null; }
+  // Bluteid (js/vows.js): kein Duell, Horde und Fürsten blieben dort ohne Wirkung
+  if (!forced && g.event === 'duel' && g.vow) { g.eventBag.push(g.event); g.event = null; }
   let shadow = shadowDue(n);
   // Traum-Regel: nach Baals Wette (erzwungener Neustart der Welle) wartet der Schatten im Höllengemäuer auf eine Welle
   // ohne Wette, solange das Tribunal noch aussteht – dort ist es ihm sicher (tribunalDue)
@@ -1357,9 +1362,8 @@ function waveCleared() {
   // nach einer Ereignis-Welle heilt Baal zusätzlich, in der Stufe Normal ebenso (eine gemeinsame Heilzahl)
   // Flüche (Albtraumsegen): Blutdürre halbiert die Heilung, Dunkle Omen streichen die Zusatzheilung
   // Mondlose Nacht (Heimsuchung): keine Heilung nach der Welle
-  // Bluteid „Durst“ (js/vows.js): keine Heilung nach dieser Welle
-  const vow = activeVow();
-  if (!hauntOn('moonless') && !(vow && vow.noHeal)) healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * curseV('drought'), 16, 1.2);
+  // Bluteid „Durst“ (js/vows.js): healPlayer sperrt auch diese Heilung
+  if (!hauntOn('moonless')) healPlayer(g, p.maxHp * (p.mods.waveHeal + runTier().heal + (g.event && !cursed('omens') ? EVENT_HEAL : 0)) * curseV('drought'), 16, 1.2);
   const cw = absWave();
   pushBanner(() => ({ title: tr('wave.cleared', { n: fmtInt(cw) }), sub: flawless ? tr('wave.flawless') : tr('wave.rest') }), { dur: 1.4, clear: true });
   Sfx.waveClear();
@@ -1389,7 +1393,7 @@ function waveCleared() {
   g.event = null; g.event2 = null;
   Stats.flush();
   // nach dem Banner: Blutsegen wählen (selten gibt es sie nur nach Bossen) – gewöhnliche nur nach jeder zweiten Welle
-  // und vor dem Boss (boonWave); sonst die Bluteid-Tafel, eine Zusatzwahl (Schatten, Tribunal) kommt vorher
+  // und vor dem Boss (boonWave); sonst selten die Bluteid-Tafel (afterFreeWave), eine Zusatzwahl (Schatten, Tribunal) kommt vorher
   g.boonRare = false;
   if (boonWave(g.wave)) {
     g.boonChoices = Boons.roll(p, false);
@@ -1460,8 +1464,8 @@ function chooseBoon(i) {
   }
   g.boonExtra = false;
   setState('PLAYING');
-  // freie Welle mit Zusatzwahl: danach die Bluteid-Tafel (js/vows.js)
-  if (g.vowAfter) { g.vowAfter = false; openVow(); return; }
+  // freie Welle mit Zusatzwahl: danach selten die Bluteid-Tafel, sonst die nächste Welle (js/vows.js)
+  if (g.vowAfter) { g.vowAfter = false; afterFreeWave(); return; }
   // Abschnittsende: nach der 5. Welle der Boss, nach dem Boss Händler und Tor, sonst die nächste Welle
   if (g.stage === 'after' && g.circlePending) openCursePick();      // Endloser Abstieg: nach Baal Fluchwahl, dann der nächste Kreis
   else if (g.stage === 'after') { summonMerchant(); setRunestone(); }   // Runenstein: Checkpoint nach jedem Boss
@@ -2179,9 +2183,9 @@ function updateWorld(dt) {
     else if (g.boonT > 0) {            // Welle geschafft – gleich folgt die Segenswahl
       g.boonT -= dt;
       if (g.boonT <= 0) openBoon();
-    } else if (g.vowT > 0) {           // freie Welle geschafft – gleich folgt die Bluteid-Tafel (js/vows.js)
+    } else if (g.vowT > 0) {           // freie Welle geschafft – selten folgt die Bluteid-Tafel, sonst die nächste Welle (js/vows.js)
       g.vowT -= dt;
-      if (g.vowT <= 0) openVow();
+      if (g.vowT <= 0) afterFreeWave();
     } else if (g.stage !== 'wave') { /* Bosskampf: der Boss lenkt sich selbst (js/bosses.js) */ }
     else if (g.waveIntroT > 0) g.waveIntroT -= dt;
     else {
@@ -2470,7 +2474,7 @@ function step(dt) {
 
     case 'VOW':           // Bluteid und Vorzeichen (js/vows.js): die Arena steht still, bis gewählt ist
       updateFx(dt);
-      if (g.stateT > 0.5) updateVow(dt);
+      if (g.stateT > 0.5) updateVow();
       break;
 
     case 'SHOP':
