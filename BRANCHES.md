@@ -4,6 +4,19 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `lebensleiste-feste-laenge`
+
+**Status:** gemergt am 10.12.2026 (v0.9.7)
+**Spielversion:** v0.9.7 (kleine HUD-Korrektur, kein Versionssprung)
+
+**Geändert – Lebensleiste des Barbaren**
+- Immer 200 px lang (bisher bis zu +60 px durch Lebens-Upgrades); Zahl und Blutschilde rücken nicht mehr Richtung Wellentitel
+- Fünf Optik-Stufen nach Lebensmaximum (`HP_TIERS`, `hpTier` in `js/render.js`): Bronze, Kupfer ab 160, Silber ab 220, Gold mit Dornkappe ab 300, Gold mit Glutschimmer ab 400
+- Segmente bleiben mindestens 10 px breit (`hpSeg`): je nach Maximum 10, 20, 50 … Leben je Segment
+- Ändert sich das Lebensmaximum, blinkt auch der Rahmen golden
+
+---
+
 ## `balancing-bluteid`
 
 **Status:** gemergt am 09.12.2026 (v0.9.7)

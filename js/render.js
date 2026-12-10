@@ -3759,6 +3759,20 @@ const Render = (() => {
     fill(c, x + w + 2, cy - 2, 4, 4, rim);
   }
 
+  // Lebensleiste des Barbaren: feste Länge, der Zuwachs an Lebensmaximum zeigt sich in der Optik.
+  // at = ab diesem Lebensmaximum, gloss = Glanzkante, spike = große Dornkappe, ember = wandernder Glutschimmer
+  const HP_TIERS = [
+    { at: 0, rim: HC.hi, lo: HC.lo, rows: ['#ff8a6a', '#d83828', '#8a1418'] },
+    { at: 160, rim: '#ffc888', lo: '#a0602c', rows: ['#ff6848', '#e81c18', '#980810'] },
+    { at: 220, rim: '#e4e8ee', lo: '#7a8290', rows: ['#ff6a64', '#d41c2c', '#840a20'], gloss: 0.2 },
+    { at: 300, rim: HC.gold, lo: '#a87a1c', rows: ['#ff5a5c', '#c01030', '#6a0622'], gloss: 0.28, spike: true },
+    { at: 400, rim: '#ffe890', lo: '#b07818', rows: ['#ff6a50', '#c80c2c', '#5c0420'], gloss: 0.34, spike: true, ember: true },
+  ];
+  const hpTier = (maxHp) => HP_TIERS.reduce((a, T) => (maxHp >= T.at ? T : a));
+  // Leben je Segment: kleinster Wert, dessen Segment mindestens 10 px breit bleibt
+  const HP_SEGS = [10, 20, 50, 100, 200, 500];
+  const hpSeg = (maxHp, w) => (w / maxHp) * (HP_SEGS.find((n) => (w * n) / maxHp >= 10) || maxHp);
+
   // kleine Raute (Zierniete für Meldungen und Zierlinien)
   function rivet(c, cx, cy, col) {
     cx = snap(cx); cy = snap(cy);
@@ -3905,21 +3919,41 @@ const Render = (() => {
     for (const ry of [19, 40, 57]) { fill(c, HUD.x + 20, ry - 2, ix - HUD.x - 20, 4, INK); fill(c, HUD.x + 20, ry - 1, ix - HUD.x - 20, 2, HC.mid); }
     drawCrest(c, p, t, HUD.x, HUD.y);
 
-    // Lebensleiste: wächst mit Eisenhaut nur maßvoll (höchstens +60 px), den Zuwachs zeigt die Zahl
-    const hy = 14, hh = 10;
-    const hw = snap(w + Math.min(60, (p.maxHp - PLAYER.maxHp) * 0.6));
+    // Lebensleiste: immer gleich lang; ein höheres Lebensmaximum zeigen die Zahl und die Stufe (HP_TIERS)
+    const hy = 14, hh = 10, ht = hpTier(p.maxHp);
+    const gold = p.maxHpFlash > 0 && Math.floor(t * 8) % 2 === 0;
     const healed = p.healFlash > 0 && Math.floor(t * 16) % 2 === 0;
     const lowHp = p.hp / p.maxHp < 0.3 && !p.dead;
     const low = lowHp && Math.floor(t * 6) % 2 === 0;
     hudIcon(c, 'hudHp', ix, hy + hh / 2);
-    slimBar(c, bx, hy, hw, hh, p.hp / p.maxHp, {
+    const hrim = healed ? '#7ad07a' : low ? '#ff6a5a' : gold ? '#fff0a0' : ht.rim;
+    slimBar(c, bx, hy, w, hh, p.hp / p.maxHp, {
       lag: p.hpLag / p.maxHp, lagRows: ['#e0b898', '#b88468', '#7a4a3a'],
-      rim: healed ? '#7ad07a' : low ? '#ff6a5a' : null, rimLo: healed ? '#2a5a24' : null, well: '#2a0c10',
-      rows: low ? ['#ffb0a0', '#ff5a4a', '#c02a22'] : ['#ff8a6a', '#d83828', '#8a1418'],
-      seg: (hw * 10) / p.maxHp,     // ein Segment = 10 Leben
+      rim: hrim, rimLo: healed ? '#2a5a24' : gold ? '#a87a1c' : ht.lo, well: '#2a0c10',
+      rows: low ? ['#ffb0a0', '#ff5a4a', '#c02a22'] : ht.rows,
+      seg: hpSeg(p.maxHp, w), cap: !ht.spike,
     });
-    const gold = p.maxHpFlash > 0 && Math.floor(t * 8) % 2 === 0;
-    let vx = bx + hw + 16;
+    const hf = snap(w * clamp(p.hp / p.maxHp, 0, 1));
+    if (ht.gloss && hf > 4) fill(c, bx, hy, hf, 2, `rgba(255,255,255,${ht.gloss})`);
+    if (ht.ember && hf > 4 && !lowHp && !p.dead) {
+      const gx = bx + snap(((t * 60) % (w + 120)) - 30);
+      c.save();
+      c.beginPath(); c.rect(bx, hy, hf, hh); c.clip();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha *= 0.35;
+      fill(c, gx, hy, 20, hh, '#ff7a2a');
+      fill(c, gx + 6, hy, 8, hh, '#ffd080');
+      c.restore();
+    }
+    if (ht.spike) {       // große Dornkappe: drei Zacken, endet vor der Zahl
+      const kx = bx + w + 2;
+      fill(c, kx, hy - 4, 6, hh + 8, INK);
+      fill(c, kx + 6, hy, 4, hh, INK);
+      fill(c, kx, hy - 2, 4, 4, hrim);
+      fill(c, kx, hy + hh - 2, 4, 4, hrim);
+      fill(c, kx, hy + 4, 8, 2, hrim);
+    }
+    let vx = bx + w + 16;
     vx += hudLabel(c, `${fmtInt(Math.max(0, Math.ceil(p.hp)))} / ${fmtInt(p.maxHp)}`, vx, hy + hh / 2,
       { align: 'left', color: gold ? '#ffd34a' : lowHp ? '#ff9a8a' : HC.text, glow: gold ? '#8a2a08' : INK });
 
@@ -4072,7 +4106,7 @@ const Render = (() => {
     const head = bossOn ? tr('hud.boss') : g.wave > 0 ? tr('wave.title', { n: fmtInt(absWave()) }) : tr('shop.arrive');
     const hcol = bossOn ? '#ff7a5a' : g.wave % 5 === 0 ? '#ffb35a' : '#efdcb8';
     const ww = measure(c, head, 2);
-    // Zierlinien so lang, wie links Platz bis zu den Spielerleisten bleibt (Eisenhaut verlängert die Lebensleiste)
+    // Zierlinien so lang, wie links Platz bis zu den Spielerleisten bleibt (Lebenszahl und Blutschilde)
     const oLen = snap(clamp(cx - ww / 2 - 20 - leftEnd - 12, 0, 34));
     if (oLen >= 10) {
       for (const d of [-1, 1]) {
