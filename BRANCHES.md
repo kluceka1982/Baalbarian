@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `lebensleiste-feste-laenge`
 
-**Status:** offen
+**Status:** gemergt am 10.12.2026 (v0.9.7)
 **Spielversion:** v0.9.7 (kleine HUD-Korrektur, kein Versionssprung)
 
 **Geändert – Lebensleiste des Barbaren**
