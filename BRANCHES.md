@@ -4,6 +4,18 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `lizenz`
+
+**Status:** gemergt am 10.12.2026 (v0.9.7)
+**Spielversion:** v0.9.7 (kein Versionssprung)
+
+**Neu – Lizenz**
+- `LICENSE` (Englisch und Deutsch): Copyright 2026 Philipp Kluck, alle Rechte vorbehalten; Spielen und Ansehen des Quellcodes erlaubt, Kopieren, Ändern, Weitergeben und Weiterverwenden nur mit schriftlicher Erlaubnis
+- lamejs in `tools/vendor/` behält seine LGPL-3.0
+- README beide Teile: neuer Abschnitt „Lizenz“ / „License“ vor dem Versionsverlauf
+
+---
+
 ## `bluteid-seltener`
 
 **Status:** gemergt am 10.12.2026 (v0.9.7)
