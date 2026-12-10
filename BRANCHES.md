@@ -4,6 +4,19 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `github-pages`
+
+**Status:** in Arbeit
+**Spielversion:** v0.9.7 (kein Versionssprung)
+
+**Geändert – Hosting**
+- Spiel zieht von Netlify zu GitHub Pages: https://kluceka1982.github.io/Baalbarian/ (Quelle: `main`, Wurzelordner); dafür wird das Repo öffentlich, Pages geht im kostenlosen Plan nur bei öffentlichen Repos
+- `.nojekyll`: Pages liefert die Dateien unverändert aus, ohne Jekyll-Lauf
+- Neue Adresse in `README.md` (Kopf) und `LICENSE` (beide Teile)
+- Spielstände liegen im `localStorage` je Adresse: Was Spieler auf netlify.app gespeichert haben, erscheint auf github.io nicht; Bestenlisten lassen sich per Export/Import mitnehmen
+
+---
+
 ## `lizenz`
 
 **Status:** gemergt am 10.12.2026 (v0.9.7)
