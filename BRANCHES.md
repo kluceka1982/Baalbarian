@@ -4,6 +4,20 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `tiefe-raum-und-luft`
+
+**Status:** in Arbeit, fertig zum Merge nach `tiefe`
+**Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
+
+**Neu – Paket (a) Raum und Luft** (alles Canvas 2D, auch mit `?gfx=classic` und ohne WebGL)
+- Fluchtboden: Jede Bodenzeile ist um die Arenamitte gestreckt und läuft entsprechend schneller, unten 1,35-fach (`FLOOR_K` in `js/render.js`). Die Fußlinie läuft genau mit der Spielebene, Füße rutschen nicht. Gilt auch für Lavarisse und Storybilder
+- Wackeln nach Tiefe (`SHAKE`): Himmel steht, fern 0,15, Mitte 0,45, Boden 1 bis 1,25, Vordergrund 1,4 (nur waagerecht)
+- Luftperspektive: Dunst in der Nebelfarbe über ferner (35 %) und mittlerer Ebene (15 %), einmal beim Backen (`HAZE`). `haze` je Reich regelt nach: Sternenturm und Hölle 0,5, Ruinen 0,7, Küste 0,75, Friedhof und Seuchendorf 0,8
+- Partikel in drei Tiefen (`MOTE_Z` in `js/biomes.js`, Feld `z` am Emitter, auch als Liste, die reihum gilt). Vorn höchstens 12, nie nah am Barbaren oder über dem HUD, keine bei Nebel, Sturm, Blendung und Albdruck
+- Titelbild folgt der Maus (`TILT`), vorn höchstens 8 Weltpixel; ohne Maus pendelt es in 14 s
+
+---
+
 ## `tiefe`
 
 **Status:** in Arbeit, Sammel-Branch für das Tiefe-Update (nach `main` erst, wenn alle Pakete fertig sind)

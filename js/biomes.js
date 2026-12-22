@@ -8,13 +8,24 @@
    roster: Gegnertyp je Kampfrolle (siehe ENEMY_TYPES)
    light:  Lichtquellen an TORCH_X (Art, Lichtschein, Funken)
    embers: Partikel-Emitter (every = Sekunden je Partikel,
-           at = ground | air | top, o = Optionen für fxBurst)
+           at = ground | air | top, o = Optionen für fxBurst,
+           z = Tiefe laut MOTE_Z oder eine Liste davon, die reihum
+           gilt; ohne z auf der Spielebene)
    fog:    Farbe und Stärke der Nebelschwaden
+   haze:   Dunst über den fernen Ebenen in der Nebelfarbe (1 = normal)
    Die Kulissen selbst zeichnet js/backdrops.js.
    ========================================================= */
 
 const TORCH_X = [190, 650, 1270, 1730];
 const ROLES = ['lunger', 'guard', 'ranged', 'heavy'];
+
+// Partikel in drei Tiefen: size, speed und par (Parallax) im Verhältnis zur Spielebene. Vorn höchstens max zugleich,
+// keep Einheiten Abstand zum Barbaren, nur zwischen top und bottom (darüber und darunter liegt das HUD)
+const MOTE_Z = {
+  back: { size: 0.6, speed: 0.6, par: 0.6 },
+  play: { size: 1, speed: 1, par: 1 },
+  front: { size: 1.8, speed: 1.5, par: 1.3, max: 12, keep: 90, top: 110, bottom: 480 },
+};
 
 const BIOMES = [
   {
@@ -26,9 +37,10 @@ const BIOMES = [
       spark: { y: 126, colors: ['#ffb35a', '#ffd34a'] },
     },
     embers: [
-      { every: 0.06, at: 'ground', o: { colors: ['#ff7a2a', '#ffb35a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.5, speed: [15, 45], life: [2.5, 5], size: [0.8, 2], grav: -6, drag: 0.15, add: true, ground: false } },
+      { every: 0.06, at: 'ground', z: ['play', 'back', 'play', 'play', 'back', 'front'], o: { colors: ['#ff7a2a', '#ffb35a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.5, speed: [15, 45], life: [2.5, 5], size: [0.8, 2], grav: -6, drag: 0.15, add: true, ground: false } },
     ],
     fog: { color: '#9682b4', alpha: 1 },
+    haze: 0.7,
   },
   {
     id: 'forest', from: 6,
@@ -40,9 +52,9 @@ const BIOMES = [
     },
     embers: [
       // Glühwürmchen
-      { every: 0.16, at: 'air', o: { colors: ['#d8ff7a', '#b0e860', '#fff6a0'], spread: Math.PI * 2, speed: [4, 18], life: [2, 4.5], size: [0.8, 1.8], grav: 0, drag: 0.1, add: true, ground: false } },
+      { every: 0.16, at: 'air', z: ['back', 'play'], o: { colors: ['#d8ff7a', '#b0e860', '#fff6a0'], spread: Math.PI * 2, speed: [4, 18], life: [2, 4.5], size: [0.8, 1.8], grav: 0, drag: 0.1, add: true, ground: false } },
       // fallendes Laub
-      { every: 0.3, at: 'top', o: { colors: ['#4a3a1e', '#6a4a22', '#3a2a14', '#5a2a14'], angle: Math.PI / 2, spread: 1.6, speed: [10, 30], life: [6, 9], size: [1.6, 2.6], grav: 14, drag: 0.4, ground: true } },
+      { every: 0.3, at: 'top', z: ['play', 'front', 'back'], o: { colors: ['#4a3a1e', '#6a4a22', '#3a2a14', '#5a2a14'], angle: Math.PI / 2, spread: 1.6, speed: [10, 30], life: [6, 9], size: [1.6, 2.6], grav: 14, drag: 0.4, ground: true } },
     ],
     fog: { color: '#7a9a8e', alpha: 1.15 },
   },
@@ -56,7 +68,7 @@ const BIOMES = [
     },
     embers: [
       // Irrlicht-Funken
-      { every: 0.12, at: 'air', o: { colors: ['#7affc8', '#4ad0a0', '#b0fff0'], spread: Math.PI * 2, speed: [4, 16], life: [1.5, 3.5], size: [0.8, 1.6], grav: -4, drag: 0.2, add: true, ground: false } },
+      { every: 0.12, at: 'air', z: ['back', 'play', 'play'], o: { colors: ['#7affc8', '#4ad0a0', '#b0fff0'], spread: Math.PI * 2, speed: [4, 16], life: [1.5, 3.5], size: [0.8, 1.6], grav: -4, drag: 0.2, add: true, ground: false } },
       // Faulgas-Blasen aus dem Morast
       { every: 0.22, at: 'ground', o: { colors: ['#5a7a5a', '#7a9a6a', '#3a5a3a'], angle: -Math.PI / 2, spread: 0.3, speed: [6, 16], life: [0.6, 1.3], size: [1.4, 2.6], grav: -10, drag: 0.5, ground: false } },
     ],
@@ -72,7 +84,7 @@ const BIOMES = [
     },
     embers: [
       // Staub rieselt von der Decke
-      { every: 0.1, at: 'top', o: { colors: ['#6a5e60', '#4a4248', '#8a7e78'], angle: Math.PI / 2, spread: 0.5, speed: [8, 22], life: [5, 8], size: [0.8, 1.6], grav: 4, drag: 0.3, ground: false } },
+      { every: 0.1, at: 'top', z: ['play', 'back', 'play', 'front'], o: { colors: ['#6a5e60', '#4a4248', '#8a7e78'], angle: Math.PI / 2, spread: 0.5, speed: [8, 22], life: [5, 8], size: [0.8, 1.6], grav: 4, drag: 0.3, ground: false } },
       // Wassertropfen
       { every: 0.45, at: 'top', o: { colors: ['#7a9ab0', '#9ac0d8'], angle: Math.PI / 2, spread: 0.05, speed: [40, 70], life: [1.2, 1.6], size: [1.2, 1.8], grav: 500, drag: 0, ground: true } },
     ],
@@ -89,11 +101,12 @@ const BIOMES = [
     },
     embers: [
       // treibende Seelenlichter
-      { every: 0.18, at: 'air', o: { colors: ['#b0ffe8', '#7ae8d0', '#e0fff8'], spread: Math.PI * 2, speed: [3, 12], life: [2.5, 5], size: [0.8, 1.6], grav: -3, drag: 0.15, add: true, ground: false } },
+      { every: 0.18, at: 'air', z: ['back', 'play', 'play'], o: { colors: ['#b0ffe8', '#7ae8d0', '#e0fff8'], spread: Math.PI * 2, speed: [3, 12], life: [2.5, 5], size: [0.8, 1.6], grav: -3, drag: 0.15, add: true, ground: false } },
       // fallende schwarze Federn
-      { every: 0.5, at: 'top', o: { colors: ['#1a1820', '#2a2632', '#121016'], angle: Math.PI / 2, spread: 1.6, speed: [8, 22], life: [6, 9], size: [1.6, 2.6], grav: 10, drag: 0.5, ground: true } },
+      { every: 0.5, at: 'top', z: ['play', 'front'], o: { colors: ['#1a1820', '#2a2632', '#121016'], angle: Math.PI / 2, spread: 1.6, speed: [8, 22], life: [6, 9], size: [1.6, 2.6], grav: 10, drag: 0.5, ground: true } },
     ],
     fog: { color: '#7a8aa0', alpha: 1.6 },
+    haze: 0.8,
   },
   {
     id: 'blight',
@@ -105,11 +118,12 @@ const BIOMES = [
     },
     embers: [
       // Fliegenschwärme
-      { every: 0.09, at: 'air', o: { colors: ['#1a1a12', '#2a2a1a', '#3a3a22'], spread: Math.PI * 2, speed: [20, 60], life: [0.8, 1.6], size: [0.8, 1.2], grav: 0, drag: 0.05, ground: false } },
+      { every: 0.09, at: 'air', z: ['play', 'back', 'play', 'play', 'front'], o: { colors: ['#1a1a12', '#2a2a1a', '#3a3a22'], spread: Math.PI * 2, speed: [20, 60], life: [0.8, 1.6], size: [0.8, 1.2], grav: 0, drag: 0.05, ground: false } },
       // grünliche Miasma-Schwaden
-      { every: 0.2, at: 'ground', o: { colors: ['#7a9a3a', '#5a7a2a', '#9ab04a'], angle: -Math.PI / 2, spread: 0.6, speed: [5, 14], life: [2, 4], size: [2, 3.4], grav: -3, drag: 0.4, ground: false } },
+      { every: 0.2, at: 'ground', z: ['play', 'back'], o: { colors: ['#7a9a3a', '#5a7a2a', '#9ab04a'], angle: -Math.PI / 2, spread: 0.6, speed: [5, 14], life: [2, 4], size: [2, 3.4], grav: -3, drag: 0.4, ground: false } },
     ],
     fog: { color: '#9aa060', alpha: 1.4 },
+    haze: 0.8,
   },
   // ---- v0.7.5 ----
   {
@@ -122,11 +136,12 @@ const BIOMES = [
     },
     embers: [
       // schräger Regen im Wind
-      { every: 0.025, at: 'top', o: { colors: ['#8aa8c0', '#a8c4d8', '#6a88a0'], angle: Math.PI / 2 - 0.35, spread: 0.06, speed: [420, 520], life: [0.9, 1.2], size: [0.8, 1.2], grav: 0, drag: 0, ground: false } },
+      { every: 0.025, at: 'top', z: ['back', 'play', 'back', 'play', 'front'], o: { colors: ['#8aa8c0', '#a8c4d8', '#6a88a0'], angle: Math.PI / 2 - 0.35, spread: 0.06, speed: [420, 520], life: [0.9, 1.2], size: [0.8, 1.2], grav: 0, drag: 0, ground: false } },
       // Gischt am Boden
       { every: 0.14, at: 'ground', o: { colors: ['#d8eaf4', '#a8c8dc', '#ffffff'], angle: -Math.PI / 2 - 0.3, spread: 0.7, speed: [30, 90], life: [0.4, 0.9], size: [1, 2], grav: 160, drag: 0.4, ground: false } },
     ],
     fog: { color: '#7a90a8', alpha: 1.5 },
+    haze: 0.75,
   },
   {
     id: 'field',
@@ -138,9 +153,9 @@ const BIOMES = [
     },
     embers: [
       // Krähenfedern
-      { every: 0.45, at: 'top', o: { colors: ['#1a1418', '#2a2026', '#120c10'], angle: Math.PI / 2, spread: 1.6, speed: [8, 22], life: [6, 9], size: [1.6, 2.6], grav: 10, drag: 0.5, ground: true } },
+      { every: 0.45, at: 'top', z: ['play', 'front'], o: { colors: ['#1a1418', '#2a2026', '#120c10'], angle: Math.PI / 2, spread: 1.6, speed: [8, 22], life: [6, 9], size: [1.6, 2.6], grav: 10, drag: 0.5, ground: true } },
       // glimmende Asche
-      { every: 0.08, at: 'ground', o: { colors: ['#ff7a2a', '#ffb35a', '#c84a1a'], angle: -Math.PI / 2, spread: 0.6, speed: [12, 40], life: [2, 4], size: [0.8, 1.8], grav: -5, drag: 0.15, add: true, ground: false } },
+      { every: 0.08, at: 'ground', z: ['play', 'back', 'play', 'back', 'front'], o: { colors: ['#ff7a2a', '#ffb35a', '#c84a1a'], angle: -Math.PI / 2, spread: 0.6, speed: [12, 40], life: [2, 4], size: [0.8, 1.8], grav: -5, drag: 0.15, add: true, ground: false } },
     ],
     fog: { color: '#a05a4a', alpha: 1.2 },
   },
@@ -155,7 +170,7 @@ const BIOMES = [
     },
     embers: [
       // Schneetreiben, schräg im Wind
-      { every: 0.03, at: 'top', o: { colors: ['#ffffff', '#e4f0ff', '#c8dcf0'], angle: Math.PI / 2 - 0.55, spread: 0.25, speed: [90, 150], life: [2.5, 3.6], size: [0.9, 1.8], grav: 0, drag: 0, ground: false } },
+      { every: 0.03, at: 'top', z: ['play', 'back', 'play', 'back', 'play', 'front'], o: { colors: ['#ffffff', '#e4f0ff', '#c8dcf0'], angle: Math.PI / 2 - 0.55, spread: 0.25, speed: [90, 150], life: [2.5, 3.6], size: [0.9, 1.8], grav: 0, drag: 0, ground: false } },
       // Pulverschnee-Böen am Boden
       { every: 0.12, at: 'ground', o: { colors: ['#f0f6ff', '#d8e6f4', '#ffffff'], angle: -Math.PI / 2 + 0.9, spread: 0.5, speed: [40, 110], life: [0.6, 1.2], size: [1, 2.2], grav: 40, drag: 0.5, ground: false } },
     ],
@@ -171,7 +186,7 @@ const BIOMES = [
     },
     embers: [
       // waagrecht treibender Sand
-      { every: 0.035, at: 'air', o: { colors: ['#c8a070', '#a88050', '#e0c090'], angle: 0.08, spread: 0.12, speed: [160, 240], life: [1.6, 2.6], size: [0.8, 1.5], grav: 0, drag: 0, ground: false } },
+      { every: 0.035, at: 'air', z: ['play', 'back', 'play', 'back', 'play', 'front'], o: { colors: ['#c8a070', '#a88050', '#e0c090'], angle: 0.08, spread: 0.12, speed: [160, 240], life: [1.6, 2.6], size: [0.8, 1.5], grav: 0, drag: 0, ground: false } },
       // Hitzeflimmern über dem Boden
       { every: 0.1, at: 'ground', o: { colors: ['#ffe0b0', '#f0c890', '#fff0d0'], angle: -Math.PI / 2, spread: 0.3, speed: [6, 18], life: [1.2, 2.2], size: [1.2, 2.4], grav: -4, drag: 0.3, add: true, ground: false } },
     ],
@@ -188,9 +203,9 @@ const BIOMES = [
     },
     embers: [
       // glitzernder Goldstaub
-      { every: 0.07, at: 'air', o: { colors: ['#fff0a0', '#ffd34a', '#ffe8c0'], spread: Math.PI * 2, speed: [3, 14], life: [2, 4], size: [0.7, 1.6], grav: 2, drag: 0.2, add: true, ground: false } },
+      { every: 0.07, at: 'air', z: ['play', 'back', 'front', 'play', 'back'], o: { colors: ['#fff0a0', '#ffd34a', '#ffe8c0'], spread: Math.PI * 2, speed: [3, 14], life: [2, 4], size: [0.7, 1.6], grav: 2, drag: 0.2, add: true, ground: false } },
       // Rauchfäden aus den Goldbergen
-      { every: 0.14, at: 'ground', o: { colors: ['#3a3028', '#4a3e34', '#2a221c'], angle: -Math.PI / 2, spread: 0.3, speed: [10, 26], life: [2.5, 4], size: [1.4, 2.8], grav: -6, drag: 0.3, ground: false } },
+      { every: 0.14, at: 'ground', z: ['back', 'play'], o: { colors: ['#3a3028', '#4a3e34', '#2a221c'], angle: -Math.PI / 2, spread: 0.3, speed: [10, 26], life: [2.5, 4], size: [1.4, 2.8], grav: -6, drag: 0.3, ground: false } },
     ],
     fog: { color: '#b08040', alpha: 0.8 },
   },
@@ -204,11 +219,12 @@ const BIOMES = [
     },
     embers: [
       // aufsteigende Runenfunken
-      { every: 0.09, at: 'ground', o: { colors: ['#e0c0ff', '#a070ff', '#80d8ff'], angle: -Math.PI / 2, spread: 0.4, speed: [20, 50], life: [1.8, 3.2], size: [0.8, 1.8], grav: -8, drag: 0.15, add: true, ground: false } },
+      { every: 0.09, at: 'ground', z: ['play', 'back', 'play', 'front'], o: { colors: ['#e0c0ff', '#a070ff', '#80d8ff'], angle: -Math.PI / 2, spread: 0.4, speed: [20, 50], life: [1.8, 3.2], size: [0.8, 1.8], grav: -8, drag: 0.15, add: true, ground: false } },
       // langsam treibender Sternenstaub
-      { every: 0.08, at: 'air', o: { colors: ['#ffffff', '#d8e4ff', '#c8b0ff'], spread: Math.PI * 2, speed: [2, 9], life: [3, 5], size: [0.6, 1.4], grav: 0, drag: 0.1, add: true, ground: false } },
+      { every: 0.08, at: 'air', z: ['back', 'play'], o: { colors: ['#ffffff', '#d8e4ff', '#c8b0ff'], spread: Math.PI * 2, speed: [2, 9], life: [3, 5], size: [0.6, 1.4], grav: 0, drag: 0.1, add: true, ground: false } },
     ],
     fog: { color: '#7a5ab0', alpha: 0.8 },
+    haze: 0.5,
   },
   {
     id: 'hell', from: 21,
@@ -220,11 +236,12 @@ const BIOMES = [
     },
     embers: [
       // dichte Glut
-      { every: 0.035, at: 'ground', o: { colors: ['#ff7a2a', '#ffb35a', '#ff4a1a', '#ffd34a'], angle: -Math.PI / 2, spread: 0.7, speed: [25, 80], life: [2, 4], size: [0.8, 2.2], grav: -10, drag: 0.15, add: true, ground: false } },
+      { every: 0.035, at: 'ground', z: ['play', 'back', 'play', 'back', 'play', 'front'], o: { colors: ['#ff7a2a', '#ffb35a', '#ff4a1a', '#ffd34a'], angle: -Math.PI / 2, spread: 0.7, speed: [25, 80], life: [2, 4], size: [0.8, 2.2], grav: -10, drag: 0.15, add: true, ground: false } },
       // Asche
-      { every: 0.1, at: 'top', o: { colors: ['#3a3438', '#59505a', '#2a2428'], angle: Math.PI / 2, spread: 1.2, speed: [10, 30], life: [5, 8], size: [1.2, 2.4], grav: 8, drag: 0.3, ground: false } },
+      { every: 0.1, at: 'top', z: ['play', 'back'], o: { colors: ['#3a3438', '#59505a', '#2a2428'], angle: Math.PI / 2, spread: 1.2, speed: [10, 30], life: [5, 8], size: [1.2, 2.4], grav: 8, drag: 0.3, ground: false } },
     ],
     fog: { color: '#8a4a3a', alpha: 0.9 },
+    haze: 0.5,
   },
 ];
 

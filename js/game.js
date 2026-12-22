@@ -32,7 +32,7 @@ const g = {
   highscore: Store.get('baalbarian.highscore', 0),
   bestWave: Store.get('baalbarian.bestwave', 0),
   newRecord: false, deathT: 0, hintT: 0, showHelp: false,
-  emitT: [], auraT: 0, toast: null,
+  emitT: [], emitN: [], auraT: 0, toast: null,
   biome: 'ruins',        // aktiver Abschnitt (Kulisse), siehe js/biomes.js
   nextBiome: 'ruins',    // Abschnitt der zuletzt gestarteten Welle (Banner evtl. noch ausstehend)
   diff: waveDifficulty(1),
@@ -2226,6 +2226,19 @@ function updateCamera(dt) {
   g.cam.x += (target - g.cam.x) * Math.min(1, 6 * dt);
 }
 
+// ein Partikel des Reichs. Hinten und vorn läuft dieselbe Bewegung langsamer bzw. schneller ab, x zählt im Parallax der Tiefe
+function emitMote(em, z) {
+  const Z = MOTE_Z[z], k = Z.speed;
+  if (Z.max && g.particles.filter((pt) => pt.z === z).length >= Z.max) return;
+  const y = em.at === 'ground' ? GROUND_Y + (z === 'back' ? -rand(0, 24) : z === 'front' ? rand(20, 60) : rand(0, 20))
+    : em.at === 'top' ? rand(-10, 60) : rand(GROUND_Y - 320, GROUND_Y - 30);
+  fxBurst(g, g.cam.x * Z.par + rand(-40, VIEW_W + 40), y, { n: 1, ...em.o });
+  if (z === 'play') return;
+  const pt = g.particles[g.particles.length - 1];
+  pt.z = z; pt.ground = false;
+  pt.vx *= k; pt.vy *= k; pt.grav *= k * k; pt.drag *= k; pt.life /= k; pt.max /= k;
+}
+
 function updateFx(dt) {
   // Glutfunken steigen aus dem Boden
   // Partikel des Abschnitts (Glut, Glühwürmchen, Staub …)
@@ -2234,8 +2247,8 @@ function updateFx(dt) {
     g.emitT[i] = (g.emitT[i] || 0) - dt;
     while (g.emitT[i] <= 0) {
       g.emitT[i] += em.every;
-      const y = em.at === 'ground' ? GROUND_Y + rand(0, 20) : em.at === 'top' ? rand(-10, 60) : rand(GROUND_Y - 320, GROUND_Y - 30);
-      fxBurst(g, g.cam.x + rand(-40, VIEW_W + 40), y, { n: 1, ...em.o });
+      const n = g.emitN[i] = (g.emitN[i] || 0) + 1;
+      emitMote(em, Array.isArray(em.z) ? em.z[n % em.z.length] : em.z || 'play');
     }
   });
   // Funken der Lichtquellen

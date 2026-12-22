@@ -28,6 +28,15 @@ const Render = (() => {
   const RW = Math.ceil(VIEW_W + (ARENA_W - VIEW_W) * PAR_RUINS + 4);
   const BW = Math.ceil(ARENA_W * PAR_FRONT + VIEW_W + 200);
 
+  // Wackeln nach Tiefe: Anteil am Wackeln der Spielebene. Der Himmel steht still, der Vordergrund wackelt nur waagerecht
+  const SHAKE = { far: 0.15, mid: 0.45, floor: 1.25, front: 1.4 };
+  // Fluchtboden: unterste Bodenzeile so viel breiter und schneller als die Fußlinie (1 = flach), dazwischen linear
+  const FLOOR_K = 1.35;
+  const FLOOR_H = (VIEW_H - GROUND_Y) / 2;                    // Bodenzeilen (Weltpixel)
+  const FLOOR_W = Math.ceil(ARENA_W * FLOOR_K / 4) * 2;       // Breite der gestreckten Ebene (Weltpixel)
+  // Luftperspektive: Deckkraft des Schleiers am Horizont in der Nebelfarbe, je Reich mal BIOMES[id].haze
+  const HAZE = { far: 0.35, mid: 0.15 };
+
   const INK = '#06040a';           // Konturfarbe (fast schwarz)
   const MOSAIC_DUR = 0.4;
 
@@ -263,19 +272,48 @@ const Render = (() => {
     prepare('ruins');
   }
 
+  // Schleier über einer fernen Ebene, nach oben halb so dicht, in gerasterten Stufen
+  function bakeHaze(c, w, h, col, a) {
+    if (a <= 0) return;
+    pixelize(c.canvas);           // erst harte Kanten, sonst machte der Schleier halb gedeckte Randpixel voll
+    dither(c, 0, 0, w, h, (x, y) => (y - 120) / (GROUND_Y - 120), bands([[0, col, a * 0.5], [1, col, a]], 6), true);
+  }
+  // Boden in die Flucht strecken: jede Zeile um die Arenamitte, unten am breitesten – Fugen laufen dadurch auseinander
+  const floorK = (j) => 1 + (FLOOR_K - 1) * j / (FLOOR_H - 1);
+  function fanFloor(layer) {
+    const F0 = mkCanvas(FLOOR_W, FLOOR_H), w = layer.c.width;
+    for (let j = 0; j < FLOOR_H; j++) {
+      const half = Math.round(w * floorK(j) / 2);
+      F0.c.drawImage(layer.c, 0, j, w, 1, FLOOR_W / 2 - half, j, half * 2, 1);
+    }
+    return { c: F0.cv, w: FLOOR_W * 2, h: layer.h };
+  }
+  // gestreckten Boden zeichnen: jede Zeile läuft so viel schneller, wie sie breiter ist (camPx: Kamera in Weltpixeln)
+  function drawFloor(c, layer, camPx, shx, shy) {
+    const lag = (j) => 1 + (SHAKE.floor - 1) * j / (FLOOR_H - 1);
+    let y = GROUND_Y / 2 + shy;
+    for (let j = 0; j < FLOOR_H; j++) {
+      const x = Math.round(PIX_W / 2 + (ARENA_W / 4 - PIX_W / 2 - camPx) * floorK(j)) - FLOOR_W / 2 + Math.round(shx * lag(j));
+      // die nächste Zeile kann beim Wackeln einen Pixel tiefer rutschen: bis dorthin füllen, die letzte bis zum Bildrand
+      const next = j < FLOOR_H - 1 ? GROUND_Y / 2 + j + 1 + Math.round(shy * lag(j + 1)) : Math.max(y + 1, PIX_H);
+      c.drawImage(layer.c, 0, j, FLOOR_W, 1, x, y, FLOOR_W, Math.max(1, next - y));
+      y = next;
+    }
+  }
+
   // Ebenen eines Abschnitts backen (einmalig, danach im Speicher)
   const Lb = {};
   const BD = makeBackdrops({ snap, box, dither, bands, pixEllipse, ell, flame, flick, MW, RW, BW, PAR_FRONT });
   function prepare(id) {
     if (Lb[id] || !BD[id]) return;
     const d = BD[id], B = BIOME[id];
-    const r = B.light.r;
+    const r = B.light.r, haze = B.haze ?? 1;
     Lb[id] = {
       sky: makeLayer(VIEW_W, VIEW_H, d.sky),
-      far: makeLayer(MW, VIEW_H, d.far),
-      mid: makeLayer(RW, VIEW_H, d.mid),
-      ground: makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.ground),
-      groundGlow: d.groundGlow ? makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.groundGlow, null) : null,
+      far: makeLayer(MW, VIEW_H, (c, w, h) => { d.far(c, w, h); bakeHaze(c, w, h, B.fog.color, HAZE.far * haze); }),
+      mid: makeLayer(RW, VIEW_H, (c, w, h) => { d.mid(c, w, h); bakeHaze(c, w, h, B.fog.color, HAZE.mid * haze); }),
+      ground: fanFloor(makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.ground)),
+      groundGlow: d.groundGlow ? fanFloor(makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.groundGlow, null)) : null,
       front: makeLayer(BW, VIEW_H, d.front),
       fog: makeLayer(540, 90, bakeFog(B.fog.color), null),
       light: [0.88, 0.94, 1].map((f) => makeGlow(r * f, r * f, B.light.stops, 6)),
@@ -287,14 +325,32 @@ const Render = (() => {
   let TL = null;      // erst beim ersten Titelbild gebacken
   function prepareTitle() {
     if (TL) return;
-    TL = {
-      sky: makeLayer(VIEW_W, VIEW_H, TA.sky),
-      far: makeLayer(VIEW_W, VIEW_H, TA.far),
-      mid: makeLayer(VIEW_W, VIEW_H, TA.mid),
-      ground: makeLayer(VIEW_W, VIEW_H, TA.ground),
-      groundGlow: makeLayer(VIEW_W, VIEW_H, TA.groundGlow, null),
+    // Ebenen mit gespiegeltem Rand, damit beim Neigen keine Lücke entsteht
+    const pad = (fn, hard) => {
+      const src = makeLayer(VIEW_W, VIEW_H, fn, hard).c, P = TILT.pad, B = mkCanvas(PIX_W + P * 2, PIX_H + P * 2);
+      for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
+        B.c.setTransform(i ? -1 : 1, 0, 0, j ? -1 : 1, P + (i > 0 ? PIX_W * 2 : 0), P + (j > 0 ? PIX_H * 2 : 0));
+        B.c.drawImage(src, 0, 0);
+      }
+      return B.cv;
     };
+    TL = { sky: pad(TA.sky), far: pad(TA.far), mid: pad(TA.mid), ground: pad(TA.ground), groundGlow: pad(TA.groundGlow, null) };
   }
+  /* Neigung: Die Ebenen folgen der Maus, vorn um höchstens x bzw. y Weltpixel, hinten um den Anteil aus depth.
+     Ohne Maus, oder wenn sie idle Sekunden ruht, pendelt das Bild von selbst (eine Schwingung in swing Sekunden) */
+  const TILT = { pad: 8, x: 8, y: 3, depth: { sky: 0.25, far: 0.4, mid: 0.7, ground: 1 }, swing: 14, idle: 6 };
+  const tilt = { x: 0, y: 0, t: 0, mx: -1, my: -1, moved: -99 };
+  function updateTilt(t) {
+    const m = Input.mouse, dt = clamp(t - tilt.t, 0, 0.1);
+    tilt.t = t;
+    if (m.x !== tilt.mx || m.y !== tilt.my) { if (tilt.mx >= 0) tilt.moved = t; tilt.mx = m.x; tilt.my = m.y; }
+    const led = m.inside && t >= tilt.moved && t - tilt.moved < TILT.idle, w = t * Math.PI * 2 / TILT.swing;
+    const k = 1 - Math.exp(-dt * (led ? 6 : 1.5));
+    tilt.x += ((led ? m.x / (VIEW_W / 2) - 1 : Math.sin(w)) - tilt.x) * k;
+    tilt.y += ((led ? m.y / (VIEW_H / 2) - 1 : 0.5 * Math.sin(w * 2)) - tilt.y) * k;
+  }
+  // Versatz einer Titel-Ebene in Weltpixeln
+  const tiltOf = (id) => [Math.round(tilt.x * TILT.x * TILT.depth[id]), Math.round(tilt.y * TILT.y * TILT.depth[id])];
 
   /* ---------------- Bosse (Zeichnungen: js/bossart.js) ---------------- */
   // großer Lichtschein in der Farbe eines Bosses (Aura, Lichtstoß, Todeskampf), je Boss einmal gebacken
@@ -1225,7 +1281,7 @@ const Render = (() => {
       bc.drawImage(lb.sky.c, 0, worldOY);
       bc.drawImage(lb.far.c, Math.round(-camIn * PAR_MOUNT / 2), worldOY);
       bc.drawImage(lb.mid.c, Math.round(-camIn * PAR_RUINS / 2), worldOY);
-      bc.drawImage(lb.ground.c, -cpx, foot);
+      bc.drawImage(lb.ground.c, -cpx - (FLOOR_W / 2 - ARENA_W / 4), foot);   // nur die obersten, fast ungestreckten Zeilen sind zu sehen
       bc.setTransform(1, 0, 0, 1, 0, 0);
     } else {
       bc.fillStyle = '#2a1438'; bc.fillRect(0, 0, bw, bh);
@@ -3435,17 +3491,31 @@ const Render = (() => {
     c.restore();
   }
 
-  function drawParticles(c, g) {
+  // z: Tiefe (MOTE_Z in js/biomes.js) – 'back' und 'front' laufen mit eigenem Parallax (camX, Wackeln sx/sy in Weltpixeln)
+  function drawParticles(c, g, z = 'play', camX = 0, sx = 0, sy = 0) {
+    const Z = MOTE_Z[z], front = z === 'front';
+    const ox = z === 'play' ? worldOX : Math.round(-camX * Z.par / 2) + sx, oy = z === 'play' ? worldOY : sy;
+    // vorn nie über dem HUD und nie nah am Barbaren (Bildeinheiten)
+    const px = g.player.x - camX, py = g.player.y - 45;
+    // bei enger Sicht (Nebel, Sturm, Blendung, Albdruck) keine: einzelne Funken sähen in der Dunkelheit wie Geschosse aus
+    const sight = !front ? 1 : hasEvent(g, 'fog') || stormOn(g) || g.player.blindT > 0 ? 0 : 1 - terrorK(g);
+    if (sight <= 0) return;
+    const clear = (pt) => {
+      const x = pt.x - camX * Z.par;
+      return pt.y < Z.top || pt.y > Z.bottom ? 0 : clamp((Math.hypot(x - px, pt.y - py) - Z.keep) / 40, 0, 1);
+    };
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     for (const add of [false, true]) {
       c.globalCompositeOperation = add ? 'lighter' : 'source-over';
       for (const pt of g.particles) {
-        if (pt.add !== add) continue;
-        c.globalAlpha = stepA(pt.life / pt.max);
+        if (pt.add !== add || pt.z !== z) continue;
+        const a = front ? clear(pt) * sight : 1;
+        if (a <= 0) continue;
+        c.globalAlpha = stepA(pt.life / pt.max * a);
         c.fillStyle = pt.color;
-        const s = Math.max(1, Math.round(pt.size / 2));
-        c.fillRect(Math.round(pt.x / 2) + worldOX - (s >> 1), Math.round(pt.y / 2) + worldOY - (s >> 1), s, s);
+        const s = Math.max(1, Math.round(Math.max(1, pt.size / 2) * Z.size));
+        c.fillRect(Math.round(pt.x / 2) + ox - (s >> 1), Math.round(pt.y / 2) + oy - (s >> 1), s, s);
       }
     }
     c.restore();
@@ -7531,15 +7601,17 @@ const Render = (() => {
     prepare(biome);
     const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha;
     c.drawImage(lb.sky.c, 0, 0);
-    const bx = Math.round(shx * 0.3), by = Math.round(shy * 0.3);
+    const by = Math.round(shy * SHAKE.far), my = Math.round(shy * SHAKE.mid), mx = Math.round(shx * SHAKE.mid);
     if (bd.skyFx) {               // Leben am Himmel (Fledermäuse, Krähen, Korona …)
       c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-      bd.skyFx(c, t, 0, by * 2);
+      bd.skyFx(c, t, 0, 0);
       c.setTransform(1, 0, 0, 1, 0, 0);
     }
     if (hasEvent(g, 'bloodmoon')) drawBloodMoon(c, t, biome);
     drawTierSky(c, g, t);
-    const farX = Math.round(-camX * PAR_MOUNT / 2) + bx, midX = Math.round(-camX * PAR_RUINS / 2) + bx;
+    // beim Wackeln am Arenarand nie über das Ende der Ebene hinaus
+    const layX = (layer, par, sh) => clamp(Math.round(-camX * par / 2) + Math.round(shx * sh), PIX_W - layer.c.width, 0);
+    const farX = layX(lb.far, PAR_MOUNT, SHAKE.far), midX = layX(lb.mid, PAR_RUINS, SHAKE.mid);
     c.drawImage(lb.far.c, farX, by);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     if (bd.farFx) bd.farFx(c, t, farX * 2, by * 2);
@@ -7549,13 +7621,14 @@ const Render = (() => {
     const deep = g.boss && g.boss.D.deep ? g.boss : null, deepK = deep ? deepFade(deep) : 0;
     if (deepK < 1) {
       c.globalAlpha = stepA(1 - deepK);
-      c.drawImage(lb.mid.c, midX, by);
+      c.drawImage(lb.mid.c, midX, my);
       c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-      if (bd.midFx) bd.midFx(c, t, midX * 2, by * 2);
+      if (bd.midFx) bd.midFx(c, t, midX * 2, my * 2);
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalAlpha = 1;
     }
-    if (deep) drawBossDeep(c, deep, t, -camPx + bx, by, deepK);
+    if (deep) drawBossDeep(c, deep, t, -camPx + mx, my, deepK);
+    drawParticles(c, g, 'back', camX, mx, my);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     drawFog(c, t, camX, 0.7, GROUND_Y - 50, 0.1 * fogA, 6, lb.fog);
     drawTierBackdrop(c, g, t, camX);   // Kulisse je Stufe: Asche bzw. Traum
@@ -7563,12 +7636,12 @@ const Render = (() => {
     // Spielebene
     worldOX = -camPx + shx; worldOY = shy;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(lb.ground.c, worldOX, GROUND_Y / 2 + worldOY);
+    drawFloor(c, lb.ground, camPx, shx, shy);
     if (lb.groundGlow) {          // pulsierender Schein (z. B. Lavarisse)
       c.save();
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = stepA(0.45 + 0.3 * Math.sin(t * 1.7));
-      c.drawImage(lb.groundGlow.c, worldOX, GROUND_Y / 2 + worldOY);
+      drawFloor(c, lb.groundGlow, camPx, shx, shy);
       c.restore();
     }
     wset(c);
@@ -7665,7 +7738,8 @@ const Render = (() => {
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     drawFog(c, t * 1.4, camX, 1.1, GROUND_Y - 10, 0.05 * fogA, 4, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), 0);
+    c.drawImage(lb.front.c, layX(lb.front, PAR_FRONT, SHAKE.front), 0);
+    drawParticles(c, g, 'front', camX, Math.round(shx * SHAKE.front), 0);
     c = drawTierAtmosphere(c, g, t, camX);
     if (hasEvent(g, 'bloodmoon')) {     // rotes Mondlicht über allem
       c = tint(c, '#ffa090');
@@ -7719,12 +7793,18 @@ const Render = (() => {
 
   function drawTitleScene(g, t) {
     prepareTitle();
-    const c = W.c, u = () => c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    worldOX = 0; worldOY = 0;
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    updateTilt(t);
+    const c = W.c;
+    let ox = 0, oy = 0;          // Versatz der laufenden Ebene
+    const u = () => c.setTransform(0.5, 0, 0, 0.5, ox, oy);
+    const layer = (id, dx = 0) => {
+      [ox, oy] = tiltOf(id);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.drawImage(TL[id], ox + dx - TILT.pad, oy - TILT.pad);
+    };
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    c.drawImage(TL.sky.c, 0, 0);
+    layer('sky');
     u();
 
     // Wetterleuchten in der Wolkenbank: kurzes Doppel-Flackern, das Baals Schatten aufscheinen lässt
@@ -7734,7 +7814,7 @@ const Render = (() => {
       c.save();
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = stepA(a);
-      box(c, 0, 0, VIEW_W, 250, '#2a0c1c');
+      box(c, -20, -20, VIEW_W + 40, 270, '#2a0c1c');
       c.restore();
     }
     // Mondschein atmet
@@ -7751,8 +7831,7 @@ const Render = (() => {
     }
 
     // Ferne: Gemäuer mit flackernden Fenstern und glühendem Tor
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(TL.far.c, 0, 0);
+    layer('far');
     u();
     for (const [x, y, i] of TA.WINDOWS) {
       const f = flick(t * 0.6, i);
@@ -7762,13 +7841,13 @@ const Render = (() => {
     drawFog(c, t, 0, 0, TA.KEEP_BASE - 20, 0.12, 5, Lb.ruins.fog);
 
     // Ruinen-Rahmen (sacht schwankend), Boden mit pulsierender Lava
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(TL.mid.c, Math.round(Math.sin(t * 0.23) * 2), 0);
-    c.drawImage(TL.ground.c, 0, 0);
+    layer('mid', Math.round(Math.sin(t * 0.23) * 2));
+    layer('ground');
+    worldOX = ox; worldOY = oy;   // die Barbaren stehen auf dem Boden
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.globalAlpha = stepA(0.45 + 0.3 * Math.sin(t * 1.7));
-    c.drawImage(TL.groundGlow.c, 0, 0);
+    c.drawImage(TL.groundGlow, ox - TILT.pad, oy - TILT.pad);
     c.restore();
     u();
 
@@ -7892,12 +7971,12 @@ const Render = (() => {
 
     worldOX = -camPx; worldOY = -lift;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(lb.ground.c, worldOX, GROUND_Y / 2 + worldOY);
+    drawFloor(c, lb.ground, camPx, 0, worldOY);
     if (lb.groundGlow && S.heat > 0) {
       c.save();
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = stepA((0.45 + 0.3 * Math.sin(t * 1.7)) * S.heat);
-      c.drawImage(lb.groundGlow.c, worldOX, GROUND_Y / 2 + worldOY);
+      drawFloor(c, lb.groundGlow, camPx, 0, worldOY);
       c.restore();
     }
     wset(c);

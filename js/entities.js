@@ -27,6 +27,7 @@ function fxBurst(g, x, y, o) {
       drag: o.drag ?? 1.5,
       add: !!o.add,
       ground: o.ground ?? true,
+      z: 'play',               // Tiefe (MOTE_Z in js/biomes.js); andere setzt nur emitMote
     });
   }
 }
