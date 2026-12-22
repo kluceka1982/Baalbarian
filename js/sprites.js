@@ -8,15 +8,22 @@
    Läuft auch per file://: Bilder werden nur gezeichnet, nie
    ausgelesen (sonst „tainted canvas“). Gespiegelte Bilder und die
    weiße Treffer-Silhouette entstehen daher per Zeichnen/Compositing.
+   Für die WebGL-Schicht (js/gl.js) kommen die Bögen per file:// aus
+   den Paketen in assets/sprites/data/ (data:-URIs, erzeugt mit
+   node tools/sprite-pack.js), sonst immer aus den PNG-Dateien.
    Farbvarianten (Champion, Zorn, glühende Klinge) sind eigene Bögen;
    fehlt einer, gilt der normale.
    ========================================================= */
 
+const SPRITE_DATA = {};       // Pakete tragen sich hier ein: Typ → { Datei → data:-URI }
+
 const Sprites = (() => {
   const BASE = 'assets/sprites/';
+  const PACKED = location.protocol === 'file:' && GFX_LEVEL !== 'classic';
   const sheets = {};          // type → { m, frames: { name → { pal: { variante → [normal, gespiegelt] }, white } } }
   let pending = 0;
   let ready = false;
+  let locked = false;         // per file:// aus einer PNG-Datei geladen: WebGL lehnt das Bild ab
 
   function canvas(w, h) {
     const cv = document.createElement('canvas');
@@ -93,16 +100,20 @@ const Sprites = (() => {
     });
   }
 
-  function loadSheet(type, pal, file, required) {
+  function loadSheet(type, pal, file, required, pack) {
     pending++;
-    const img = new Image();
-    img.onload = () => { addSheet(type, pal, img); done(); };
+    const img = new Image(), data = pack && pack[file];
+    img.onload = () => {
+      if (PACKED && !data) locked = true;
+      addSheet(type, pal, img);
+      done();
+    };
     img.onerror = () => {
       if (required) console.error(`[sprites] ${BASE}${file} fehlt – ${type} wird nicht gezeichnet`);
       else console.warn(`[sprites] ${BASE}${file} fehlt – ${type} nutzt die normalen Farben`);
       done();
     };
-    img.src = BASE + file;
+    img.src = data || BASE + file;
   }
 
   function done() { if (--pending === 0) ready = true; }
@@ -111,10 +122,37 @@ const Sprites = (() => {
     if (typeof SPRITE_MANIFEST === 'undefined') { console.error('[sprites] assets/sprites/manifest.js fehlt'); return; }
     for (const [type, m] of Object.entries(SPRITE_MANIFEST)) {
       sheets[type] = { m, frames: {} };
-      loadSheet(type, 'normal', m.sheet, true);
-      for (const [v, file] of Object.entries(m.variants || {})) loadSheet(type, v, file, false);
+      const all = () => {
+        loadSheet(type, 'normal', m.sheet, true, SPRITE_DATA[type]);
+        for (const [v, file] of Object.entries(m.variants || {})) loadSheet(type, v, file, false, SPRITE_DATA[type]);
+        delete SPRITE_DATA[type];
+      };
+      if (!PACKED) { all(); continue; }
+      pending++;
+      const s = document.createElement('script');
+      s.onload = s.onerror = () => { all(); done(); };   // ohne Paket: PNG-Dateien
+      s.src = BASE + 'data/' + type + '.js';
+      document.head.appendChild(s);
     }
   }
+
+  // Dev-Modus über http: Pakete melden, die nicht mehr zu ihren PNG-Dateien passen (per file:// ist kein Vergleich möglich)
+  async function checkPacks() {
+    const read = (url, as) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r[as]() : null));
+    const uri = (blob) => new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(blob); });
+    const stale = [];
+    await Promise.all(Object.entries(SPRITE_MANIFEST).map(async ([type, m]) => {
+      const pack = await read(BASE + 'data/' + type + '.js', 'text');
+      for (const file of [m.sheet, ...Object.values(m.variants || {})]) {
+        const png = await read(BASE + file, 'blob');
+        if (png && !(pack || '').includes(`'${file}': '${await uri(png)}'`)) { stale.push(type); return; }
+      }
+    }));
+    if (stale.length) console.warn(`[sprites] Pakete veraltet: ${stale.sort().join(', ')} – neu erzeugen mit node tools/sprite-pack.js`);
+  }
+  window.addEventListener('load', () => {
+    if (Dev.on && location.protocol !== 'file:') checkPacks().catch((e) => console.warn('[sprites] Pakete nicht geprüft: ' + e.message));
+  });
 
   /**
    * Bild holen: { cv, ax, ay } – ax/ay = Fußpunkt im Bild (Bodenzeile).
@@ -138,5 +176,5 @@ const Sprites = (() => {
   const names = (type) => (sheets[type] ? sheets[type].m.frames.slice() : []);
 
   load();
-  return { get, has, names, get ready() { return ready; } };
+  return { get, has, names, get ready() { return ready; }, get locked() { return locked; } };
 })();

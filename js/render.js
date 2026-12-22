@@ -9,6 +9,9 @@
      960×540-Spielraums), pixelscharf hochskaliert.
    - UI-Ebene direkt auf dem Bildschirm in 960er-Einheiten mit
      eingebauter Pixelschrift (js/pixelfont.js).
+   In der Arena läuft der Welt-Puffer durch die WebGL-Schicht
+   (js/gl.js); Wetter, Ankündigungen und alles darüber liegen dann
+   auf einer eigenen Deckebene. Ohne WebGL ist beides ein Puffer.
    Figuren sind handgezeichnete Pixel-Sprites (js/sprites.js),
    gebacken beim Start. Leuchteffekte (Schwertspur, Wirbel,
    Block, Auren) werden additiv darübergelegt.
@@ -40,6 +43,10 @@ const Render = (() => {
   const SPR_W = 180, SPR_H = 130, SPR_OX = 90, SPR_OY = 118;
   const S = mkCanvas(SPR_W, SPR_H, true);             // Sprite-Pass
   const M = mkCanvas(PIX_W, PIX_H);                   // Mosaik
+  // nur mit WebGL-Schicht (js/gl.js)
+  const F = mkCanvas(PIX_W, PIX_H);                   // Figurenebene: nur die Figuren, sonst durchsichtig
+  const O = mkCanvas(PIX_W, PIX_H);                   // Deckebene: Wetter, Ankündigungen, Vordergrund, Stimmung
+  const O2 = mkCanvas(PIX_W, PIX_H);                  // … und was über einem Farbschleier liegt (tint)
   let crt = null;                                     // Röhren-Muster (pro Skalierung)
 
   /* ---------------- kleine Helfer ---------------- */
@@ -293,7 +300,7 @@ const Render = (() => {
   // großer Lichtschein in der Farbe eines Bosses (Aura, Lichtstoß, Todeskampf), je Boss einmal gebacken
   const auraGlows = {};
   const auraGlow = (id) => auraGlows[id] || (auraGlows[id] = makeGlow(170, 170, [[0, BA.look(id).hot, 0.34], [0.35, BA.look(id).acc, 0.18], [0.7, BA.look(id).acc, 0.06], [1, BA.look(id).acc, 0]], 7));
-  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, makeLayer, layers: () => L, auraGlow: (id) => auraGlow(id) });
+  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, layers: () => L, auraGlow: (id) => auraGlow(id) });
   const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
 
   // in Pfaden gezeichnetes Bild backen: harte Kanten, 15-Bit-Farben, Kontur, ggf. ganz weiß (Treffer)
@@ -342,7 +349,9 @@ const Render = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     // im Todeskampf verblasst der Boss zum Schluss
     if (b.dead) c.globalAlpha = stepA(clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1), 4);
-    c.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    const put = (cc) => cc.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    put(c);
+    toFigs(c, put);
     c.restore();
   }
 
@@ -437,13 +446,15 @@ const Render = (() => {
     // der Leib steht hinter dem Feld und ist schon gezeichnet (drawBossDeep)
     if (b.D.deep) { wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
     // Sprite-Bosse direkt zeichnen – Bilddateien dürfen per file:// nicht ausgelesen (gebacken) werden
-    if (BA.sprite(c, b, t)) { wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
+    figs(true);
+    if (BA.sprite(c, b, t)) { figs(false); wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
     // gemischt: Sprites unter der gebackenen Code-Zeichnung (z. B. Baals Rumpf), darüber weitere (Köpfe, Fäuste)
     BA.under(c, b, t);
     wset(c);
     bakeBoss(c, b, t, worldOX, worldOY, PIX_H);
     wset(c);
     BA.over(c, b, t);
+    figs(false);
     wset(c);
     BA.front(c, b, t);
     wset(c);
@@ -646,6 +657,20 @@ const Render = (() => {
   let worldOX = 0, worldOY = 0;     // Weltpixel-Versatz (Kamera + Wackeln)
   const wset = (c) => c.setTransform(0.5, 0, 0, 0.5, worldOX, worldOY);
 
+  /* Figurenebene F (nur mit WebGL-Schicht): Was zwischen figs(true) und figs(false) auf die Welt gezeichnet wird, kommt an
+     derselben Stelle auch auf F – in den drei Sprite-Funktionen, bakeBoss und spriteDraw. Nicht hinein gehören Nachbilder,
+     Trugbilder und alles, was das Spiel versteckt: Schatten und Spiegelung würden es verraten. */
+  let figUse = false, figOn = false;
+  function figs(on) { figOn = on && figUse; }
+  // draw auf F wiederholen: Bildpixel, Deckkraft wie auf c
+  function toFigs(c, draw) {
+    if (!figOn || c !== W.c) return;
+    F.c.save();
+    F.c.globalAlpha = c.globalAlpha;
+    draw(F.c);
+    F.c.restore();
+  }
+
   /**
    * Vektorgezeichnetes Objekt (Fackel) in den Sprite-Puffer zeichnen (Ursprung = Fuß),
    * dann harte Kanten, 15-Bit-Farben und Kontur.
@@ -654,7 +679,9 @@ const Render = (() => {
     spriteBake(draw, o);
     const w = W.c;
     w.setTransform(1, 0, 0, 1, 0, 0);
-    w.drawImage(S.cv, Math.round(x / 2) + worldOX - SPR_OX, Math.round(y / 2) + worldOY - SPR_OY);
+    const put = (cc) => cc.drawImage(S.cv, Math.round(x / 2) + worldOX - SPR_OX, Math.round(y / 2) + worldOY - SPR_OY);
+    put(w);
+    toFigs(w, put);
     wset(w);
   }
 
@@ -695,7 +722,9 @@ const Render = (() => {
     if (!s) return;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(s.cv, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay);
+    const put = (cc) => cc.drawImage(s.cv, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay);
+    put(c);
+    toFigs(c, put);
     c.restore();
   }
 
@@ -704,10 +733,14 @@ const Render = (() => {
   function drawSpriteXf(c, s, x, y, rot, scale = 1, px = s && s.ax, py = s && s.ay) {
     if (!s) return;
     c.save();
-    c.setTransform(1, 0, 0, 1, Math.round(x / 2) + worldOX, Math.round(y / 2) + worldOY);
-    c.rotate(rot); c.scale(scale, scale);
     c.imageSmoothingEnabled = false;
-    c.drawImage(s.cv, -px, -py);
+    const put = (cc) => {
+      cc.setTransform(1, 0, 0, 1, Math.round(x / 2) + worldOX, Math.round(y / 2) + worldOY);
+      cc.rotate(rot); cc.scale(scale, scale);
+      cc.drawImage(s.cv, -px, -py);
+    };
+    put(c);
+    toFigs(c, put);
     c.restore();
   }
 
@@ -747,7 +780,9 @@ const Render = (() => {
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.imageSmoothingEnabled = false;
-    c.drawImage(D.cv, 0, 0, w, h, Math.round(x / 2) + worldOX - s.ax * scale, Math.round(y / 2) + worldOY - s.ay * scale, w * scale, h * scale);
+    const put = (cc) => cc.drawImage(D.cv, 0, 0, w, h, Math.round(x / 2) + worldOX - s.ax * scale, Math.round(y / 2) + worldOY - s.ay * scale, w * scale, h * scale);
+    put(c);
+    toFigs(c, put);
     c.restore();
   }
 
@@ -933,9 +968,10 @@ const Render = (() => {
     return b < 0.12 ? 1 : b < 0.28 ? 0.5 : b < 0.4 ? 0.85 : Math.max(0, 0.85 * (1 - (b - 0.4) / 1.6));
   }
 
+  // liefert die Ebene, auf der es weitergeht (tint)
   function drawTierAtmosphere(c, g, t, camX) {
     const fx = TIER_FX[lookTier().look];
-    if (!fx) return;
+    if (!fx) return c;
     const span = VIEW_W + 40, par = camX * 0.4;
     c.save();
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
@@ -960,19 +996,18 @@ const Render = (() => {
       const big = i % 3 === 0;
       box(c, x, GROUND_Y + 20 - p * (GROUND_Y + 40), big ? 4 : 2, big ? 4 : 2, i % 3 ? '#ff8a32' : '#ffd34a');
     }
+    c.restore();
     // Schleier über dem ganzen Bild
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.globalAlpha = 1;
-    c.globalCompositeOperation = 'multiply';
-    c.fillStyle = fx.veil;
-    c.fillRect(0, 0, PIX_W, PIX_H);
-    c.globalCompositeOperation = 'source-over';
+    c = tint(c, fx.veil);
     // Albtraum: die Dunkelheit pocht im Herzschlag
     if (fx.beat) {
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalAlpha = stepA(0.32 + 0.32 * heartPulse(t), 8);
       c.drawImage(L.vignette.c, 0, 0);
+      c.restore();
     }
-    c.restore();
+    return c;
   }
 
   function flame(c, x, y, rx, h, sway, col) {
@@ -1243,7 +1278,9 @@ const Render = (() => {
     shadow(c, m.x - dir * 30, 60, 0);
     c.save();
     W.c.globalAlpha = stepA(a);
+    figs(true);
     spriteDraw(m.x, GROUND_Y, (sc) => { sc.scale(dir, 1); merchantFig(sc, t); }, { outline: '#0a0608' });
+    figs(false);
     c.restore();
   }
 
@@ -1798,7 +1835,9 @@ const Render = (() => {
       box(c, lx + 4, GROUND_Y - 1, 10, 2, bl ? '#ff5a4a' : '#a8d8ff');
       box(c, lx - 1, GROUND_Y - 9, 2, 6, bl ? '#ff5a4a' : '#a8d8ff');
     }
+    figs(true);
     drawSpriteAt(c, Sprites.get(p.def.sprite, playerFrame(p, t), { flip: p.facing < 0, pal: Mastery.spritePal(p.hero, full) }), p.x, p.y);
+    figs(false);
     drawPlayerFx(c, p, t);
     if (p.slowT > 0 && !p.dead) drawWeb(c, p, t);
     if (p.shade && !p.dead) drawHexMarks(c, p.x, p.y - 104, p.shade, t, ['#ff8aa8', '#8a1a3a']);   // Schattenfluch
@@ -2025,11 +2064,13 @@ const Render = (() => {
     const upside = e.state === 'flipped';
     if (upside) { c.save(); c.translate(0, snap(2 * (e.y - e.h / 2))); c.scale(1, -1); }
     if (e.captain && e.state !== 'spawn') drawCaptainBanner(c, e, t);   // Kriegsbanner hinter dem Hauptmann
+    figs(veil >= 0.5);               // wer im Schatten verborgen ist, bleibt der Figurenebene fern
     for (const s of layers) {
       if (alpha < 1) drawSpriteDissolve(c, s, e.x, e.y, alpha, e.scale);
       else if (e.scale !== 1) drawSpriteXf(c, s, e.x, e.y, 0, e.scale);   // Hauptmann: größer, um den Bodenpunkt
       else drawSpriteAt(c, s, e.x, e.y);
     }
+    figs(false);
     if (upside) c.restore();
     if (e.state === 'shell') {   // im Panzer: harter Glanz
       glow(c, L.steelGlow, e.x, e.y - e.h / 2, e.w * 1.6, e.h * 1.6, 0.35 + 0.15 * Math.sin(t * 12));
@@ -2212,11 +2253,13 @@ const Render = (() => {
     const frame = e.state === 'salute' ? 'slashWind' : e.state === 'stagger' ? 'hurt' : playerFrame(e, t);
     const o = { flip: e.facing < 0, pal: 'shadow', white: e.flash > 0, base };
     const s = Sprites.get(sp, frame, o), r = Sprites.get(sp, frame, { flip: o.flip, pal: 'shadowRim', base });
+    figs(true);
     // tiefroter Umriss: die Silhouette um ein Bildpixel versetzt rundherum, darüber die schwarze Gestalt
     for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) {
       if (a < 1) drawSpriteDissolve(c, r, e.x + ox, e.y + oy, a); else drawSpriteAt(c, r, e.x + ox, e.y + oy);
     }
     if (a < 1) drawSpriteDissolve(c, s, e.x, e.y, a); else drawSpriteAt(c, s, e.x, e.y);
+    figs(false);
     // rot glühende Augen (nur aufrecht – in Rolle, Wirbel und Tritt nicht)
     const upright = !e.dodge && !e.whirl && e.state !== 'stagger' && !(e.attack && e.attack.type === 'kick');
     if (upright && a > 0.5) {
@@ -7431,9 +7474,48 @@ const Render = (() => {
     drawStatsGroups(c, S, STATS_HERO_ARTS, lx, y0 + 44 + HERO_IDS.length * rh - 10, lw, Math.max(...STATS_HERO_ARTS.map((gr) => gr.col)) + 1, 20);
   }
 
+  /* ---------------- WebGL-Schicht (js/gl.js) ----------------
+     Welt W → WebGL-Bild, darüber die Deckebene O. glView = null: alles steht wie ohne WebGL schon auf W */
+  let glView = null;       // { cv: fertiges WebGL-Bild, tints: [Farbe, …], top: O2 in Gebrauch }
+  function clearLayer(B) {
+    B.c.setTransform(1, 0, 0, 1, 0, 0);
+    B.c.globalAlpha = 1;
+    B.c.globalCompositeOperation = 'source-over';
+    B.c.clearRect(0, 0, PIX_W, PIX_H);
+    return B.c;
+  }
+  // Farbschleier über allem bisher Gezeichneten (multipliziert). Auf der durchsichtigen Deckebene geht das nicht:
+  // dann wird er für composeGl vorgemerkt, und was danach kommt, liegt auf O2. Liefert die Ebene, auf der es weitergeht
+  function tint(c, col) {
+    if (glView) {
+      glView.tints.push(col);
+      if (!glView.top) { glView.top = true; clearLayer(O2); }
+      return O2.c;
+    }
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'multiply';
+    c.fillStyle = col;
+    c.fillRect(0, 0, PIX_W, PIX_H);
+    c.restore();
+    return c;
+  }
+  // WebGL-Bild, Deckebene, Farbschleier und O2 übereinander; c ist deckend und in Bildpixeln
+  function composeGl(c, w, h) {
+    c.drawImage(glView.cv, 0, 0, w, h);
+    c.drawImage(O.cv, 0, 0, w, h);
+    c.globalCompositeOperation = 'multiply';
+    for (const col of glView.tints) { c.fillStyle = col; c.fillRect(0, 0, w, h); }
+    c.globalCompositeOperation = 'source-over';
+    if (glView.top) c.drawImage(O2.cv, 0, 0, w, h);
+  }
+
   /* ---------------- Hauptzeichnung ---------------- */
   function drawWorld(g, t) {
-    const c = W.c;
+    let c = W.c;                 // ab der Deckebene mit WebGL ein anderes Canvas
+    figUse = Gl.ready();
+    if (figUse) clearLayer(F);
     const p = g.player;
     const camPx = Math.round(g.cam.x / 2);
     const camX = camPx * 2;
@@ -7526,6 +7608,11 @@ const Render = (() => {
     drawParticles(c, g);
     drawRings(c, g);
     drawLights(c, g, t, biome);
+
+    // Deckebene: ab hier liegt alles unberührt über der WebGL-Schicht; ohne sie geht es auf W weiter
+    const cv = figUse ? Gl.frame(W.cv, F.cv, k) : null;
+    figUse = false;
+    if (cv) { glView = { cv, tints: [], top: false }; c = clearLayer(O); }
     if (hasEvent(g, 'fog')) {
       drawEventFog(c, g, t, camX, lb);
       wset(c);
@@ -7563,6 +7650,15 @@ const Render = (() => {
       drawQuakeWarn(c, g, t);
       drawProjectiles(c, g, t);
     }
+    // Ankündigungen und Geschosse liegen mit WebGL immer auf der Deckebene, damit kein Effekt sie verdeckt
+    if (glView && !(hasEvent(g, 'fog') || tk > 0 || stormOn(g) || (p.blindT > 0 && !p.dead))) {
+      wset(c);
+      drawHazards(c, g, t, true);
+      drawQuakeWarn(c, g, t);
+      drawProps(c, g, t, true);
+      drawPincer(c, g, t);
+      drawProjectiles(c, g, t);
+    }
     if (riftOn(g)) drawRift(c, g, t, camX);   // Zeitriss (Sternenturm): die Welt stockt, ein Riss klafft über der Arena
 
     // Vordergrund
@@ -7570,13 +7666,10 @@ const Render = (() => {
     drawFog(c, t * 1.4, camX, 1.1, GROUND_Y - 10, 0.05 * fogA, 4, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), 0);
-    drawTierAtmosphere(c, g, t, camX);
+    c = drawTierAtmosphere(c, g, t, camX);
     if (hasEvent(g, 'bloodmoon')) {     // rotes Mondlicht über allem
+      c = tint(c, '#ffa090');
       c.save();
-      c.globalCompositeOperation = 'multiply';
-      c.fillStyle = '#ffa090';
-      c.fillRect(0, 0, PIX_W, PIX_H);
-      c.globalCompositeOperation = 'source-over';
       c.fillStyle = 'rgba(110,0,0,0.12)';
       c.fillRect(0, 0, PIX_W, PIX_H);
       c.restore();
@@ -8143,6 +8236,7 @@ const Render = (() => {
       return;
     }
 
+    glView = null;               // setzt drawWorld, wenn die WebGL-Schicht läuft
     const view = titleBackdrop(g) ? drawTitleScene(g, t)
       : g.state === 'STORY' ? drawStoryScene(g, t, g.story.kind)
       : g.state === 'ENDING' ? drawStoryScene(g, t, 'choice')
@@ -8156,14 +8250,17 @@ const Render = (() => {
     const mq = g.mosaicT > 0 ? g.mosaicT / MOSAIC_DUR : 0;
     const blk = Math.round(1 + 11 * mq * mq);
     if (blk > 1) {
+      if (glView) {              // das Mosaik nimmt das fertige Bild: in Weltpixeln auf W zusammensetzen
+        W.c.setTransform(1, 0, 0, 1, 0, 0);
+        composeGl(W.c, PIX_W, PIX_H);
+      }
       const mw = PIX_W / blk, mh = PIX_H / blk;
       M.c.imageSmoothingEnabled = false;
       M.c.clearRect(0, 0, PIX_W, PIX_H);
       M.c.drawImage(W.cv, 0, 0, PIX_W, PIX_H, 0, 0, mw, mh);
       screen.drawImage(M.cv, 0, 0, mw, mh, 0, 0, PIX_W * k, PIX_H * k);
-    } else {
-      screen.drawImage(W.cv, 0, 0, PIX_W * k, PIX_H * k);
-    }
+    } else if (glView) composeGl(screen, PIX_W * k, PIX_H * k);
+    else screen.drawImage(W.cv, 0, 0, PIX_W * k, PIX_H * k);
 
     // UI-Ebene in 960er-Einheiten
     const u = k / 2;

@@ -4,6 +4,26 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `tiefe`
+
+**Status:** in Arbeit, Sammel-Branch für das Tiefe-Update (nach `main` erst, wenn alle Pakete fertig sind)
+**Spielversion:** v0.9.7 (`GAME_VERSION` steigt erst beim Abschluss)
+
+**Neu – Paket (0) Fundament**
+- `js/gl.js`: WebGL-2-Schicht zwischen Welt und Bildschirm; der Shader reicht das Bild noch unverändert durch
+- Figurenebene `F` (`figs`, `toFigs` in `js/render.js`): Gegner, Bosse, Barbar und Händler. Nicht darin: verborgene Champions (`veilAlpha` unter 0,5), Abgetauchte, Nachbilder, Malakars Trugbilder, Ulgroth am Horizont
+- Deckebene `O`: Wetter, Ankündigungen, Geschosse, Vordergrund, Stimmung, Vignette; liegt als 2D-Canvas über dem WebGL-Bild
+- Farbschleier (Blutmond, Hart, Albtraum) liegen als `multiply` auf dem fertigen Bild statt im Shader (`tint`, `composeGl`); was darüber gehört, kommt auf `O2`
+- Sprite-Pakete `assets/sprites/data/<typ>.js` für `file://`, erzeugt mit `node tools/sprite-pack.js`; im Dev-Modus über `http` meldet die Konsole veraltete
+- Rückfall auf das bisherige Bild ohne WebGL 2, bei Software-Rendering, gesperrter Textur, Shader-Fehler und verlorenem Grafikkontext; Grund in der Konsole (`[gl]`)
+- `?gfx=full|light|classic` (`GFX_LEVEL`); full und light sind noch gleich. `Gl.debug = 'figs'` in der Konsole zeigt die Figurenebene
+
+**Bildvergleich mit v0.9.7**
+- Klassisch: pixelgleich (13 Reiche in drei Stufen, Wetter, Mosaik, 13 Bosse)
+- WebGL: höchstens 3 von 255 Farbstufen Abweichung, mit zwei Ausnahmen: Ankündigungen werden doppelt gezeichnet, Warnkreise wirken etwas kräftiger und liegen über den Füßen; der Schein des Zeitrisses ist vor hellem Himmel etwas schwächer
+
+---
+
 ## `github-pages`
 
 **Status:** gemergt am 10.12.2026 (v0.9.7)

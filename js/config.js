@@ -131,6 +131,10 @@ const DEFAULT_BINDINGS = {
     fullscreen: [null, null],   // Controller-Tasten gelten nicht als Nutzergeste – der Browser lehnt das Vollbild ab
   },
 };
+// Grafikstufe (?gfx=full|light|classic): classic zeichnet ohne WebGL-Schicht (js/gl.js) und lädt immer die PNG-Bögen.
+// full und light unterscheiden sich erst, wenn es Lichteffekte gibt
+const GFX_LEVEL = ((v) => (['full', 'light', 'classic'].includes(v) ? v : 'full'))(new URLSearchParams(location.search).get('gfx'));
+
 // Developer-Modus (nur mit index.html?dev=1, js/dev.js): feste Schnelltasten im Kampf.
 // F1, F5, F11 und F12 bleiben dem Browser (Hilfe, Neuladen, Vollbild, Entwicklerwerkzeuge).
 const DEV_KEYS = {
