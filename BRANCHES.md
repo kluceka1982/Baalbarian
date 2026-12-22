@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `tiefe-licht`
 
-**Status:** fertig, noch nicht in `tiefe` gemergt
+**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), noch nicht in `main`
 **Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
 
 **Neu – Paket (b) Licht** (WebGL-Schicht `js/gl.js`)
@@ -44,7 +44,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 **Status:** in Arbeit, Sammel-Branch für das Tiefe-Update (nach `main` erst, wenn alle Pakete fertig sind)
 **Spielversion:** v0.9.7 (`GAME_VERSION` steigt erst beim Abschluss)
 
-**Enthält:** Paket (0) Fundament und Paket (a) Raum und Luft (Abschnitt `tiefe-raum-und-luft`)
+**Enthält:** Paket (0) Fundament, Paket (a) Raum und Luft (Abschnitt `tiefe-raum-und-luft`) und Paket (b) Licht (Abschnitt `tiefe-licht`)
 
 **Neu – Paket (0) Fundament**
 - `js/gl.js`: WebGL-2-Schicht zwischen Welt und Bildschirm; der Shader reicht das Bild noch unverändert durch
