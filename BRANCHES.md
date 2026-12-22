@@ -4,6 +4,27 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `tiefe-licht`
+
+**Status:** fertig, noch nicht in `tiefe` gemergt
+**Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
+
+**Neu – Paket (b) Licht** (WebGL-Schicht `js/gl.js`)
+- Echtes Licht (`Lights`): Fackeln, Feuer, Lava, Brandgeschosse, Explosionen, Blitze, Händlerlaterne, Bosskern. Höchstens 16 je Bild, die drei stärksten werfen Schlagschatten und blenden weich um
+- Schatten von Figuren und hohen Arena-Objekten (neue Objektebene `P` für Säule, Glocke, Spiegel, Katapult, Scheiterhaufen)
+- Randlicht an den Figuren, Lichtfahnen vom Mond (`shaft` je Reich in `js/biomes.js`, beim Blutmond rot), Glühen heller Stellen
+- Regler: `LIGHT` in `js/render.js`, je Reich `lightK` (Fackelstärke) und `rimUp` (Licht von unten: Drachenhort, Hölle), je Stufe `amb` in `TIER_FX`
+- Option **Grafikeffekte** (Voll, Sparsam, Klassisch), gespeichert unter `baalbarian.gfx`; heißt nicht „Effekte“, weil so schon der Lautstärkeregler heißt
+- Selbsttätiges Herunterschalten (`Gfx.watch`): drei Sekunden unter 50 Bildern/s im Kampf, nur für die Sitzung, nie nach eigener Wahl oder mit `?gfx=`
+- `Gl.debug` kennt jetzt auch `props`, `light`, `rim`, `shafts`, `glow`
+
+**Geprüft**
+- Klassisch pixelgleich mit `tiefe` (13 Reiche, je eine Szene mit Säule und Glocke)
+- `file://` in Chrome und Firefox, Verlust und Rückkehr des Grafikkontexts
+- Offen: schwacher Rechner (Laptop mit integrierter Grafik), Safari
+
+---
+
 ## `tiefe-raum-und-luft`
 
 **Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), noch nicht in `main`
@@ -32,7 +53,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 - Farbschleier (Blutmond, Hart, Albtraum) liegen als `multiply` auf dem fertigen Bild statt im Shader (`tint`, `composeGl`); was darüber gehört, kommt auf `O2`
 - Sprite-Pakete `assets/sprites/data/<typ>.js` für `file://`, erzeugt mit `node tools/sprite-pack.js`; im Dev-Modus über `http` meldet die Konsole veraltete
 - Rückfall auf das bisherige Bild ohne WebGL 2, bei Software-Rendering, gesperrter Textur, Shader-Fehler und verlorenem Grafikkontext; Grund in der Konsole (`[gl]`)
-- `?gfx=full|light|classic` (`GFX_LEVEL`); full und light sind noch gleich. `Gl.debug = 'figs'` in der Konsole zeigt die Figurenebene
+- `?gfx=full|light|classic` (seit `tiefe-licht` das Objekt `Gfx` samt Option im Menü). `Gl.debug = 'figs'` in der Konsole zeigt die Figurenebene
 
 **Bildvergleich mit v0.9.7**
 - Klassisch: pixelgleich (13 Reiche in drei Stufen, Wetter, Mosaik, 13 Bosse)

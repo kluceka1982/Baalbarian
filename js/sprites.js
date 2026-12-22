@@ -19,7 +19,7 @@ const SPRITE_DATA = {};       // Pakete tragen sich hier ein: Typ → { Datei �
 
 const Sprites = (() => {
   const BASE = 'assets/sprites/';
-  const PACKED = location.protocol === 'file:' && GFX_LEVEL !== 'classic';
+  const PACKED = Gfx.packed;
   const sheets = {};          // type → { m, frames: { name → { pal: { variante → [normal, gespiegelt] }, white } } }
   let pending = 0;
   let ready = false;

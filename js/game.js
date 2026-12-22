@@ -159,6 +159,7 @@ const g = {
   tribunalAt: 0,        // Asche-Regel: Welle des Tribunals im laufenden Reich (0 = keine)
   tribunal: null,       // laufendes Tribunal: { hurt, since, n } (tribunalTick)
   boltFlash: 0,         // Aufblitzen beim Blitzschlag
+  blasts: [],           // Explosionen der letzten Sekunde { x, r, at (g.time), col } – nur für ihr Licht
   pincerT: 0,           // Abklingzeit bis zum nächsten Zangenschlag
   takeToken(e) {
     if (!this.canToken(e)) return false;
@@ -708,7 +709,7 @@ function clearRunWorld() {
   g.haunt = null; g.warpathDone = {};                            // Heimsuchungen (js/hauntings.js)
   g.bark = null;
   g.cam.x =clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
-  g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null; g.ashes = []; g.boltFlash = 0;
+  g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null; g.ashes = []; g.boltFlash = 0; g.blasts = [];
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.showHelp = false;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
@@ -2608,6 +2609,7 @@ let acc = 0;
 
 function frame(now) {
   let dt = (now - last) / 1000;
+  const real = dt;
   last = now;
   if (dt > 0.25) dt = 0.25;
   Dev.frame(now);
@@ -2617,6 +2619,8 @@ function frame(now) {
     acc -= STEP;
   }
   Render.draw(g, ctx);
+  const down = Gfx.watch(real, g.state === 'PLAYING' && Gl.state === 'on');
+  if (down) g.toast = { text: tr('toast.gfxDown', { level: tr('gfx.' + down) }), t: 3 };
   requestAnimationFrame(frame);
 }
 

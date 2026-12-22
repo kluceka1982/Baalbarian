@@ -41,7 +41,7 @@ Dutzende **Ruhmestaten** belohnen kühne Läufe mit Beinamen für deinen Eintrag
 Die Welt spricht: Jedes Reich empfängt dich mit eigenen Sprüchen je Schwierigkeitsstufe, der Händler hat für jeden ein Wort, und die vier Barbaren erheben selbst die Stimme – knapp, spöttisch, gelehrt oder wild.
 
 #### 🎮 Echte 16-Bit-Optik
-Alle Figuren sind von Hand gepixelt. Dazu kommen Dithering, Mosaik-Übergänge, eine eigene Pixelschrift und ein zuschaltbarer Röhrenbild-Filter. Jedes Reich und jeder Boss hat ein **eigenes Musikthema**, das mit jeder Welle und jeder Phase wächst.
+Alle Figuren sind von Hand gepixelt. Dazu kommen Dithering, Mosaik-Übergänge, eine eigene Pixelschrift und ein zuschaltbarer Röhrenbild-Filter. Fackeln, Feuer und Blitze werfen **echtes Licht** mit langen Schlagschatten, und der Mond bricht in Lichtfahnen durch die Wolken. Jedes Reich und jeder Boss hat ein **eigenes Musikthema**, das mit jeder Welle und jeder Phase wächst.
 
 #### 🏆 Ruhmeshalle
 Trag deinen Namen bei den zehn Besten ein, mit Waffenzeichen, dem Pfad deines Laufs durch die Reiche und Kronen für vollendete Durchläufe. Die Bestenliste lässt sich exportieren, sodass du sie auf einen anderen Rechner mitnehmen kannst.
@@ -94,7 +94,7 @@ Dozens of **deeds** reward daring runs with titles for your entry in the Hall of
 The world speaks: every realm greets you with lines of its own for each tier, the merchant has a word for everyone, and the four barbarians find their own voices – terse, mocking, learned or feral.
 
 #### 🎮 True 16-Bit Style
-Every character is pixelled by hand. On top of that come dithering, mosaic transitions, a custom pixel font and an optional CRT filter. Every realm and every boss has a **theme of its own** that swells with each wave and each phase.
+Every character is pixelled by hand. On top of that come dithering, mosaic transitions, a custom pixel font and an optional CRT filter. Torches, fires and lightning cast **real light** with long shadows, and the moon breaks through the clouds in shafts. Every realm and every boss has a **theme of its own** that swells with each wave and each phase.
 
 #### 🏆 Hall of Legends
 Carve your name among the top ten, marked with your weapon, the path your run took through the realms and crowns for completed runs. You can export the leaderboard to take it to another computer.

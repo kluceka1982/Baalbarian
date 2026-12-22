@@ -13,6 +13,10 @@
            gilt; ohne z auf der Spielebene)
    fog:    Farbe und Stärke der Nebelschwaden
    haze:   Dunst über den fernen Ebenen in der Nebelfarbe (1 = normal)
+   Nur mit WebGL-Schicht (Standardwerte: LIGHT in js/render.js):
+   ambient: Grundlicht, lightK: wie stark Lichter die Kulisse aufhellen
+   (helle Böden brauchen weniger), rimUp: Glut von unten als Randlicht,
+   shaft:  Lichtfahnen vom Mond bzw. der Sonne, Farbe und Stärke
    Die Kulissen selbst zeichnet js/backdrops.js.
    ========================================================= */
 
@@ -41,6 +45,7 @@ const BIOMES = [
     ],
     fog: { color: '#9682b4', alpha: 1 },
     haze: 0.7,
+    shaft: { col: '#c8443a', k: 0.16 },
   },
   {
     id: 'forest', from: 6,
@@ -57,6 +62,7 @@ const BIOMES = [
       { every: 0.3, at: 'top', z: ['play', 'front', 'back'], o: { colors: ['#4a3a1e', '#6a4a22', '#3a2a14', '#5a2a14'], angle: Math.PI / 2, spread: 1.6, speed: [10, 30], life: [6, 9], size: [1.6, 2.6], grav: 14, drag: 0.4, ground: true } },
     ],
     fog: { color: '#7a9a8e', alpha: 1.15 },
+    shaft: { col: '#a8c8e0', k: 0.14 },
   },
   {
     id: 'swamp', from: 11,
@@ -73,6 +79,8 @@ const BIOMES = [
       { every: 0.22, at: 'ground', o: { colors: ['#5a7a5a', '#7a9a6a', '#3a5a3a'], angle: -Math.PI / 2, spread: 0.3, speed: [6, 16], life: [0.6, 1.3], size: [1.4, 2.6], grav: -10, drag: 0.5, ground: false } },
     ],
     fog: { color: '#8ab49a', alpha: 1.7 },
+    lightK: 2.2,
+    shaft: { col: '#a0d8c0', k: 0.14 },
   },
   {
     id: 'cave', from: 16,
@@ -107,6 +115,7 @@ const BIOMES = [
     ],
     fog: { color: '#7a8aa0', alpha: 1.6 },
     haze: 0.8,
+    shaft: { col: '#a8c0e8', k: 0.14 },
   },
   {
     id: 'blight',
@@ -124,6 +133,7 @@ const BIOMES = [
     ],
     fog: { color: '#9aa060', alpha: 1.4 },
     haze: 0.8,
+    shaft: { col: '#c8c878', k: 0.13 },
   },
   // ---- v0.7.5 ----
   {
@@ -142,6 +152,7 @@ const BIOMES = [
     ],
     fog: { color: '#7a90a8', alpha: 1.5 },
     haze: 0.75,
+    shaft: { col: '#a8c4e0', k: 0.12 },
   },
   {
     id: 'field',
@@ -158,6 +169,8 @@ const BIOMES = [
       { every: 0.08, at: 'ground', z: ['play', 'back', 'play', 'back', 'front'], o: { colors: ['#ff7a2a', '#ffb35a', '#c84a1a'], angle: -Math.PI / 2, spread: 0.6, speed: [12, 40], life: [2, 4], size: [0.8, 1.8], grav: -5, drag: 0.15, add: true, ground: false } },
     ],
     fog: { color: '#a05a4a', alpha: 1.2 },
+    lightK: 1.7,
+    shaft: { col: '#e08a5a', k: 0.12 },
   },
   // ---- v0.7.7 ----
   {
@@ -175,6 +188,8 @@ const BIOMES = [
       { every: 0.12, at: 'ground', o: { colors: ['#f0f6ff', '#d8e6f4', '#ffffff'], angle: -Math.PI / 2 + 0.9, spread: 0.5, speed: [40, 110], life: [0.6, 1.2], size: [1, 2.2], grav: 40, drag: 0.5, ground: false } },
     ],
     fog: { color: '#b8cce0', alpha: 1.3 },
+    lightK: 1.4,
+    shaft: { col: '#c8dcff', k: 0.1 },
   },
   {
     id: 'desert',
@@ -191,6 +206,8 @@ const BIOMES = [
       { every: 0.1, at: 'ground', o: { colors: ['#ffe0b0', '#f0c890', '#fff0d0'], angle: -Math.PI / 2, spread: 0.3, speed: [6, 18], life: [1.2, 2.2], size: [1.2, 2.4], grav: -4, drag: 0.3, add: true, ground: false } },
     ],
     fog: { color: '#c09a6a', alpha: 1.0 },
+    lightK: 1.4,
+    shaft: { col: '#ffc890', k: 0.12 },
   },
   // ---- v0.7.8 ----
   {
@@ -208,6 +225,8 @@ const BIOMES = [
       { every: 0.14, at: 'ground', z: ['back', 'play'], o: { colors: ['#3a3028', '#4a3e34', '#2a221c'], angle: -Math.PI / 2, spread: 0.3, speed: [10, 26], life: [2.5, 4], size: [1.4, 2.8], grav: -6, drag: 0.3, ground: false } },
     ],
     fog: { color: '#b08040', alpha: 0.8 },
+    lightK: 2.2,
+    rimUp: '#7a3a10',
   },
   {
     id: 'spire',
@@ -225,6 +244,7 @@ const BIOMES = [
     ],
     fog: { color: '#7a5ab0', alpha: 0.8 },
     haze: 0.5,
+    lightK: 2.2,
   },
   {
     id: 'hell', from: 21,
@@ -242,6 +262,7 @@ const BIOMES = [
     ],
     fog: { color: '#8a4a3a', alpha: 0.9 },
     haze: 0.5,
+    rimUp: '#a8340c',
   },
 ];
 
