@@ -16,7 +16,10 @@
    Nur mit WebGL-Schicht (Standardwerte: LIGHT in js/render.js):
    ambient: Grundlicht, lightK: wie stark Lichter die Kulisse aufhellen
    (helle Böden brauchen weniger), rimUp: Glut von unten als Randlicht,
-   shaft:  Lichtfahnen vom Mond bzw. der Sonne, Farbe und Stärke
+   shaft:  Lichtfahnen vom Mond bzw. der Sonne, Farbe und Stärke,
+   wet:    Spiegelung in den Wasserstellen der Kulisse (groundWet in
+   js/backdrops.js): Farbe, Stärke, Wellen; Arena-Objekte: PROP_WET,
+   heat:   Hitzeflimmern der Kulisse (1 = höchstens 2 Weltpixel)
    Die Kulissen selbst zeichnet js/backdrops.js.
    ========================================================= */
 
@@ -29,6 +32,12 @@ const MOTE_Z = {
   back: { size: 0.6, speed: 0.6, par: 0.6 },
   play: { size: 1, speed: 1, par: 1 },
   front: { size: 1.8, speed: 1.5, par: 1.3, max: 12, keep: 90, top: 110, bottom: 480 },
+};
+
+// spiegelnde Arena-Objekte (nur mit WebGL-Schicht): Farbe, Stärke, Wellen (Weltpixel)
+const PROP_WET = {
+  tidepool: { col: '#8ac8f0', k: 0.6, wave: 1 },
+  ice: { col: '#d8f0ff', k: 0.5, wave: 0 },
 };
 
 const BIOMES = [
@@ -81,6 +90,7 @@ const BIOMES = [
     fog: { color: '#8ab49a', alpha: 1.7 },
     lightK: 2.2,
     shaft: { col: '#a0d8c0', k: 0.14 },
+    wet: { col: '#8ae0b0', k: 0.45, wave: 1 },
   },
   {
     id: 'cave', from: 16,
@@ -208,6 +218,7 @@ const BIOMES = [
     fog: { color: '#c09a6a', alpha: 1.0 },
     lightK: 1.4,
     shaft: { col: '#ffc890', k: 0.12 },
+    heat: 0.8,
   },
   // ---- v0.7.8 ----
   {
@@ -227,6 +238,7 @@ const BIOMES = [
     fog: { color: '#b08040', alpha: 0.8 },
     lightK: 2.2,
     rimUp: '#7a3a10',
+    heat: 0.7,
   },
   {
     id: 'spire',
@@ -263,6 +275,7 @@ const BIOMES = [
     fog: { color: '#8a4a3a', alpha: 0.9 },
     haze: 0.5,
     rimUp: '#a8340c',
+    heat: 1,
   },
 ];
 

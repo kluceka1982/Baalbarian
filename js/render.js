@@ -290,15 +290,72 @@ const Render = (() => {
     return { c: F0.cv, w: FLOOR_W * 2, h: layer.h };
   }
   // gestreckten Boden zeichnen: jede Zeile läuft so viel schneller, wie sie breiter ist (camPx: Kamera in Weltpixeln)
+  const floorLag = (j) => 1 + (SHAKE.floor - 1) * j / (FLOOR_H - 1);
+  const floorX = (j, camPx, shx) => Math.round(PIX_W / 2 + (ARENA_W / 4 - PIX_W / 2 - camPx) * floorK(j)) - FLOOR_W / 2 + Math.round(shx * floorLag(j));
   function drawFloor(c, layer, camPx, shx, shy) {
-    const lag = (j) => 1 + (SHAKE.floor - 1) * j / (FLOOR_H - 1);
+    const lag = floorLag;
     let y = GROUND_Y / 2 + shy;
     for (let j = 0; j < FLOOR_H; j++) {
-      const x = Math.round(PIX_W / 2 + (ARENA_W / 4 - PIX_W / 2 - camPx) * floorK(j)) - FLOOR_W / 2 + Math.round(shx * lag(j));
+      const x = floorX(j, camPx, shx);
       // die nächste Zeile kann beim Wackeln einen Pixel tiefer rutschen: bis dorthin füllen, die letzte bis zum Bildrand
       const next = j < FLOOR_H - 1 ? GROUND_Y / 2 + j + 1 + Math.round(shy * lag(j + 1)) : Math.max(y + 1, PIX_H);
       c.drawImage(layer.c, 0, j, FLOOR_W, 1, x, y, FLOOR_W, Math.max(1, next - y));
       y = next;
+    }
+  }
+
+  /* Bodenspuren (g.marks, addMark in js/entities.js): matt und dunkel, damit sie niemand für eine Ankündigung hält.
+     Je Art, Farbe, Form (v), Größe und Stufe des Verwehens ein kleiner Stempel, der zeilenweise mit dem Fluchtboden läuft */
+  const MARK_H = { blood: 7, burn: 9, crack: 11 }, MARK_STEPS = 6;
+  let markStamps = new Map();
+  function markStamp(m, step) {
+    const key = [m.kind, m.col, m.v, m.r, step].join('|');
+    let s = markStamps.get(key);
+    if (s) return s;
+    if (markStamps.size > 300) markStamps = new Map();
+    const w = m.r + 8, h = MARK_H[m.kind], r = mulberry32(m.v * 97 + m.r + m.kind.length * 13), B = mkCanvas(w, h);
+    const dot = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (bayer(x, y) < 1 - step / MARK_STEPS) { B.c.fillStyle = col; B.c.fillRect(x, y, 1, 1); } };
+    const cx = w / 2, cy = (h - 1) / 2;
+    if (m.kind === 'crack') {          // gezackte Strahlen von der Mitte, flach gedrückt
+      const n = 7 + (m.v & 1);
+      for (let i = 0; i < n; i++) {
+        const a = (i + r() * 0.7) / n * Math.PI * 2, len = (m.r / 2) * (0.55 + r() * 0.45);
+        let x = 0, y = 0;
+        for (let q = 0; q < len; q++) {
+          x += Math.cos(a) + (r() - 0.5) * 0.9; y += Math.sin(a) * (h / m.r) + (r() - 0.5) * 0.35;
+          if (Math.abs(y) > cy) break;
+          dot(cx + x, cy + y, 'rgba(4,3,6,0.85)');
+          if (q < len * 0.45) dot(cx + x, cy + y + 1, 'rgba(4,3,6,0.5)');
+        }
+      }
+    } else {
+      const [cr, cg, cb] = m.kind === 'blood' ? hexRgb(m.col).map((v) => Math.round(v * 0.5)) : [8, 6, 8];
+      const lobes = [r() * 6, r() * 6, r() * 6];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const dx = (x + 0.5 - cx) / (m.r / 2), dy = (y - cy) / (h / 2), a = Math.atan2(dy, dx);
+        const d = Math.hypot(dx, dy) / (0.72 + 0.12 * Math.sin(a * 3 + lobes[0]) + 0.1 * Math.sin(a * 5 + lobes[1]) + 0.06 * Math.sin(a * 9 + lobes[2]));
+        if (m.kind === 'blood') { if (d < 1) dot(x, y, `rgba(${cr},${cg},${cb},${d < 0.6 ? 0.85 : 0.65})`); }
+        else if (d < 0.6 || (d < 1.15 && bayer(x + 1, y + 2) > (d - 0.6) / 0.55)) dot(x, y, `rgba(${cr},${cg},${cb},${d < 0.6 ? 0.6 : 0.45})`);
+      }
+      if (m.kind === 'blood') for (let i = 0; i < 7; i++) dot(cx + (r() - 0.5) * w * 0.95, r() * (h - 1), `rgba(${cr},${cg},${cb},0.7)`);   // Spritzer
+    }
+    s = B.cv;
+    markStamps.set(key, s);
+    return s;
+  }
+  function drawMarks(c, g, camPx, shx, shy) {
+    for (const m of g.marks) {
+      const age = g.time - m.at;
+      if (m.biome !== g.biome || age < 0 || age >= MARKS.life) continue;
+      // die Spur liegt vor der Fußlinie: so verankert, dass sie beim Entstehen genau unter ihrem Anlass liegt
+      const mid = m.cam + VIEW_W / 2, wx = (mid + (m.x - mid) / floorK(m.j)) / 2 - PIX_W / 2 - camPx;
+      if (Math.abs(wx) > PIX_W / 2 + 60) continue;
+      const s = markStamp(m, Math.max(0, Math.ceil((age - MARKS.life + MARKS.fade) / MARKS.fade * (MARK_STEPS - 1))));
+      for (let i = 0; i < s.height; i++) {
+        const j = m.j - (s.height >> 1) + i;
+        if (j < 0 || j >= FLOOR_H) continue;
+        c.drawImage(s, 0, i, s.width, 1, Math.round(PIX_W / 2 + wx * floorK(j)) + Math.round(shx * floorLag(j)) - (s.width >> 1), GROUND_Y / 2 + j + Math.round(shy * floorLag(j)), s.width, 1);
+      }
     }
   }
 
@@ -316,9 +373,18 @@ const Render = (() => {
       ground: fanFloor(makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.ground)),
       groundGlow: d.groundGlow ? fanFloor(makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.groundGlow, null)) : null,
       front: makeLayer(BW, VIEW_H, d.front),
+      wet: null, frontGl: null,       // nur mit WebGL-Schicht (prepareGl)
       fog: makeLayer(540, 90, bakeFog(B.fog.color), null),
       light: [0.88, 0.94, 1].map((f) => makeGlow(r * f, r * f, B.light.stops, 6)),
     };
+  }
+
+  // was nur die WebGL-Schicht braucht: Maske nasser Flächen, Vordergrund samt seiner hohen Stücke
+  function prepareGl(id) {
+    const lb = Lb[id], d = BD[id];
+    if (lb.frontGl) return;
+    lb.frontGl = d.frontDense ? makeLayer(BW, VIEW_H, (c, w, h) => { d.frontDense(c, w, h); d.front(c, w, h); }) : lb.front;
+    if (d.groundWet) lb.wet = fanFloor(makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.groundWet));
   }
 
   /* ---------------- Titelbild des Hauptmenüs (Ebenen: js/titleart.js) ---------------- */
@@ -1149,13 +1215,36 @@ const Render = (() => {
     const blood = hasEvent(g, 'bloodmoon');
     return { x: m[0] / 2, y: m[1] / 2, r: m[2] / 2, lean: Math.atan2(VIEW_W / 2 - m[0], 420), rgb: Lights.parse(blood ? '#ff3a28' : S.col), k: S.k * (blood ? 1.6 : 1) };
   }
-  function lightScene(g, t, biome) {
+  // Durchsicht im Vordergrund: Ovale um Barbar, Boss und Gefahrenzonen (Bildpixel)
+  function frontHoles(g) {
+    const p = g.player, out = [], G = GROUND_Y;
+    const add = (x, y, rx, ry) => { if (x + rx > g.cam.x && x - rx < g.cam.x + VIEW_W) out.push([x / 2 + worldOX, y / 2 + worldOY, rx / 2, ry / 2]); };
+    add(p.x, p.y - 44, 150, 130);
+    if (g.boss && !g.boss.D.deep) { const b = g.boss.D.bbox(g.boss); add(b.x + b.w / 2, b.y + b.h / 2, b.w * 0.75 + 40, b.h * 0.75 + 40); }
+    const near = g.hazards.filter((h) => h.x !== undefined && !h.dead && !(h.t < 0)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+    for (const h of near.slice(0, 6)) add(h.x, G - 20, (h.w ? h.w / 2 : h.r || 60) + 50, 100);
+    return out;
+  }
+  // spiegelnde Flächen: Maske im Boden (Moor) und Arena-Objekte (PROP_WET)
+  function wetScene(g, biome, camPx, shx) {
+    const W0 = BIOME[biome].wet, lb = Lb[biome];
+    const pools = g.props.filter((o) => PROP_WET[o.id] && !o.dead && propRise(o) > 0.5).map((o) => {
+      const S = PROP_WET[o.id];
+      return { x: o.x / 2 + worldOX, rx: PROP[o.id].w / 4 + 6, rgb: Lights.parse(S.col), k: S.k, wave: S.wave };
+    });
+    return { pools, wet: W0 && lb.wet ? { cv: lb.wet.c, rows: Int32Array.from({ length: FLOOR_H }, (_, j) => floorX(j, camPx, shx)), rgb: Lights.parse(W0.col), k: W0.k, wave: W0.wave } : null };
+  }
+  const MIST = 0.34;           // Deckkraft der dichtesten Schwaden, mal BIOMES[id].fog.alpha
+  function lightScene(g, t, biome, camPx, shx, frontX) {
     const B = BIOME[biome], fx = TIER_FX[lookTier().look], full = Gfx.level === 'full';
     const amb = (B.ambient ?? LIGHT.amb) * (fx && fx.beat ? 1 - LIGHT.beat / 2 + LIGHT.beat * heartPulse(t) : 1);
     return {
       lights: collectLights(g, t, biome), ox: worldOX, oy: worldOY, t, full,
       amb: ((fx && fx.amb) || [1, 1, 1]).map((v) => v * amb), gain: B.lightK ?? LIGHT.gain, shine: LIGHT.shine,
       rimUp: B.rimUp ? Lights.parse(B.rimUp) : null, moon: full ? shaftMoon(g, biome) : null,
+      scroll: -worldOX, heat: full ? (B.heat || 0) * 2 : 0, front: { cv: Lb[biome].frontGl.c, x: frontX }, holes: frontHoles(g),
+      fog: full ? { rgb: Lights.parse(B.fog.color), k: Math.min(0.5, MIST * B.fog.alpha) } : null,
+      ...(full ? wetScene(g, biome, camPx, shx) : { pools: [], wet: null }),
     };
   }
 
@@ -7685,7 +7774,9 @@ const Render = (() => {
     // Kulisse des aktiven Abschnitts (Parallax) – ganze Pixel
     const biome = g.biome;
     prepare(biome);
-    const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha;
+    if (figUse) prepareGl(biome);
+    // mit ziehendem Nebel (WebGL, volle Stufe) werden die gemalten Schwaden schwächer
+    const lb = Lb[biome], bd = BD[biome], full = figUse && Gfx.level === 'full', fogA = BIOME[biome].fog.alpha * (full ? 2 / 3 : 1);
     c.drawImage(lb.sky.c, 0, 0);
     const by = Math.round(shy * SHAKE.far), my = Math.round(shy * SHAKE.mid), mx = Math.round(shx * SHAKE.mid);
     if (bd.skyFx) {               // Leben am Himmel (Fledermäuse, Krähen, Korona …)
@@ -7730,6 +7821,8 @@ const Render = (() => {
       drawFloor(c, lb.groundGlow, camPx, shx, shy);
       c.restore();
     }
+    drawMarks(c, g, camPx, shx, shy);
+    if (full && BIOME[biome].heat) Gl.back(W.cv);
     wset(c);
     drawTorches(c, t, camX, biome);
     drawPortals(c, g);
@@ -7769,7 +7862,8 @@ const Render = (() => {
     drawRings(c, g);
 
     // Deckebene: ab hier liegt alles unberührt über der WebGL-Schicht; ohne sie geht es auf W weiter, mit einfachem Lichtschein
-    const cv = figUse ? Gl.frame(W.cv, F.cv, propUse ? P.cv : null, k, lightScene(g, t, biome)) : null;
+    const frontX = layX(lb.front, PAR_FRONT, SHAKE.front);
+    const cv = figUse ? Gl.frame(W.cv, F.cv, propUse ? P.cv : null, k, lightScene(g, t, biome, camPx, shx, frontX)) : null;
     figUse = false;
     if (cv) { glView = { cv, tints: [], top: false }; c = clearLayer(O); }
     else drawLights(c, g, t, biome);
@@ -7825,7 +7919,7 @@ const Render = (() => {
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     drawFog(c, t * 1.4, camX, 1.1, GROUND_Y - 10, 0.05 * fogA, 4, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(lb.front.c, layX(lb.front, PAR_FRONT, SHAKE.front), 0);
+    if (!glView) c.drawImage(lb.front.c, frontX, 0);      // mit WebGL liegt er schon darunter und öffnet sich
     drawParticles(c, g, 'front', camX, Math.round(shx * SHAKE.front), 0);
     c = drawTierAtmosphere(c, g, t, camX);
     if (hasEvent(g, 'bloodmoon')) {     // rotes Mondlicht über allem

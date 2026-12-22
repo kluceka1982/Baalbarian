@@ -11,6 +11,9 @@
    (pulsierender Schein, additiv), lightPos, moon ([x, y, r] des
    Mondes bzw. der Sonne am Himmel – dort färbt der Blutmond, und von
    dort fallen die Lichtfahnen; moonRed: er ist schon rot gemalt).
+   Nur mit WebGL-Schicht: groundWet (Maske der spiegelnden Flächen im
+   Boden, weiß) und frontDense (hoher Vordergrund, der sich um den
+   Barbaren öffnet – ohne Durchsicht nähme er die Sicht).
    Die Pinsel (dither, box …) kommen aus js/render.js.
    ========================================================= */
 
@@ -335,6 +338,82 @@ function makeBackdrops(P) {
     }
     return out;
   })();
+  /* Hoher Vordergrund (frontDense): dunkle Umrisse über die ganze Bildhöhe, selten genug, dass höchstens zwei zugleich
+     im Bild stehen. at = Stellen auf der Ebene (Einheiten), draw(x, i) zeichnet einen */
+  const DENSE = '#07060a';
+  const denseAt = (at, draw) => at.forEach((x, i) => draw(snap(x), i));
+  // Blutruinen: geborstene Säulen
+  function ruinsDense(c) {
+    const r = mulberry32(601);
+    denseAt([300, 1010, 1560, 2290], (x, i) => {
+      const top = i % 2 ? 150 + r() * 60 : -4, w = 58;
+      c.fillStyle = DENSE;
+      c.beginPath(); c.moveTo(x - w / 2, VIEW_H + 4); c.lineTo(x - w / 2, top + 16);
+      for (let k = 0; k <= 6; k++) c.lineTo(x - w / 2 + k * w / 6, top + (k % 2 ? 0 : 20) * (0.5 + r() * 0.8));
+      c.lineTo(x + w / 2, VIEW_H + 4); c.closePath(); c.fill();
+      for (const dx of [-16, 0, 16]) box(c, x + dx - 2, top + 30, 4, VIEW_H, '#120e18');    // Kannelüren
+      box(c, x - w / 2, top + 30, 2, VIEW_H, '#1c1622');
+      box(c, x - w / 2 - 12, VIEW_H - 40, w + 24, 14, DENSE); box(c, x - w / 2 - 18, VIEW_H - 26, w + 36, 30, DENSE);
+      box(c, x - w / 2 - 12, VIEW_H - 40, w + 24, 2, '#1c1622');
+    });
+  }
+  // Finsterwald: nahe Stämme mit Wurzeln und Aststümpfen
+  function forestDense(c) {
+    const r = mulberry32(607);
+    denseAt([240, 980, 1640, 2300], (x) => {
+      const w = 62 + r() * 24, lean = (r() - 0.5) * 40;
+      c.fillStyle = '#040805';
+      c.beginPath(); c.moveTo(x - w * 1.1, VIEW_H + 4); c.quadraticCurveTo(x - w / 2, VIEW_H - 40, x - w / 2 + lean * 0.4, 300);
+      c.lineTo(x - w * 0.42 + lean, -4); c.lineTo(x + w * 0.42 + lean, -4); c.lineTo(x + w / 2 + lean * 0.4, 300);
+      c.quadraticCurveTo(x + w / 2, VIEW_H - 40, x + w * 1.1, VIEW_H + 4); c.closePath(); c.fill();
+      c.strokeStyle = '#040805'; c.lineCap = 'round';
+      for (const s of [-1, 1]) { const y = 120 + r() * 140, len = 40 + r() * 50; c.lineWidth = 10; c.beginPath(); c.moveTo(x + lean * 0.6, y); c.lineTo(x + lean * 0.6 + s * (w / 2 + len), y - 30 - r() * 30); c.stroke(); }
+      c.strokeStyle = '#0e160f'; c.lineWidth = 2.5;      // Rinde
+      for (let k = 0; k < 9; k++) { const bx = x - w * 0.36 + r() * w * 0.72, y = 20 + r() * 380; c.beginPath(); c.moveTo(bx + lean * (1 - y / 540), y); c.lineTo(bx + 3 + lean * (1 - (y + 50) / 540), y + 40 + r() * 40); c.stroke(); }
+    });
+  }
+  // Stollen: Stützbalken mit Querholz und Strebe
+  function caveDense(c) {
+    denseAt([330, 1240, 2080], (x, i) => {
+      const s = i % 2 ? -1 : 1, col = '#070508', hi = '#17111a';
+      box(c, x - 17, 0, 34, VIEW_H + 4, col); box(c, x - 17, 0, 2, VIEW_H, hi);
+      box(c, x - 90, 96, 220, 24, col); box(c, x - 90, 96, 220, 2, hi);
+      c.strokeStyle = col; c.lineWidth = 16; c.lineCap = 'butt';
+      c.beginPath(); c.moveTo(x, 210); c.lineTo(x + s * 80, 110); c.stroke();
+      for (const y of [150, 270, 400]) { box(c, x - 19, y, 38, 6, '#0e0a12'); box(c, x - 6, y + 2, 2, 2, '#2a2430'); box(c, x + 6, y + 2, 2, 2, '#2a2430'); }   // Eisenbänder
+    });
+  }
+  // Wrackküste: schräge Masten mit Rah und hängendem Tauwerk
+  function shoreDense(c) {
+    const r = mulberry32(613);
+    denseAt([380, 1300, 2160], (x, i) => {
+      const lean = (i % 2 ? -1 : 1) * (60 + r() * 30), at = (y) => x + lean * (1 - y / VIEW_H);
+      c.strokeStyle = '#04070a'; c.lineCap = 'butt';
+      c.lineWidth = 26; c.beginPath(); c.moveTo(at(VIEW_H + 6), VIEW_H + 6); c.lineTo(at(-6), -6); c.stroke();
+      c.lineWidth = 10; c.beginPath(); c.moveTo(at(150) - 110, 168); c.lineTo(at(150) + 120, 128); c.stroke();
+      c.lineWidth = 3;
+      for (const [a, b, sag] of [[-100, 0, 60], [0, 110, 80]]) { c.beginPath(); c.moveTo(at(150) + a, 150 - a * 0.17); c.quadraticCurveTo(at(150) + (a + b) / 2, 160 + sag, at(150) + b, 150 - b * 0.17); c.stroke(); }
+      c.beginPath(); c.moveTo(at(150) + 84, 134); c.lineTo(at(150) + 88, 250 + r() * 50); c.stroke();
+      c.fillStyle = '#04070a';                       // zerrissenes Segel
+      c.beginPath(); c.moveTo(at(150) - 96, 166); c.lineTo(at(150) - 22, 154); c.lineTo(at(150) - 30, 210); c.lineTo(at(150) - 48, 190); c.lineTo(at(150) - 64, 236); c.lineTo(at(150) - 78, 196); c.closePath(); c.fill();
+      c.strokeStyle = '#121a20'; c.lineWidth = 2; c.beginPath(); c.moveTo(at(VIEW_H) - 12, VIEW_H); c.lineTo(at(0) - 12, 0); c.stroke();
+    });
+  }
+  // Höllengemäuer: schwere Ketten aus dem Dunkel, einige mit Haken
+  function hellDense(c) {
+    const r = mulberry32(617);
+    denseAt([250, 330, 1080, 1700, 1770, 2360], (x, i) => {
+      const len = 200 + r() * 150, col = '#060203', hi = '#24100c';
+      for (let y = -8, k = 0; y < len; y += 16, k++) {
+        if (k % 2) box(c, x - 2, y, 6, 20, col);
+        else { box(c, x - 8, y, 18, 20, col); c.clearRect(x - 2, y + 6, 6, 8); box(c, x - 8, y, 2, 18, hi); }
+      }
+      if (i % 2 === 0) {
+        c.strokeStyle = col; c.lineWidth = 8; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x + 1, len); c.lineTo(x + 1, len + 22); c.arc(x - 13, len + 24, 14, 0, Math.PI * 0.95); c.stroke();
+      }
+    });
+  }
   function bakeBranches(c) {
     c.strokeStyle = '#040306'; c.lineCap = 'round';
     for (const b of BRANCHES) {
@@ -960,18 +1039,31 @@ function makeBackdrops(P) {
     }
   }
 
+  function swampPools(r, w, draw) {
+    for (let i = 0; i < 16; i++) {
+      const x = r() * w, y = 18 + r() * 30, rx = 30 + r() * 60, ry = 4 + r() * 4;
+      draw(x, y, rx, ry, r() < 0.6);
+    }
+  }
+  // Maske der Lachen, die Seerosen bleiben ausgespart
+  function swampWet(c, w) {
+    const lilies = [];
+    swampPools(mulberry32(79), w, (x, y, rx, ry, lily) => { pixEllipse(c, x, y, rx, ry, '#ffffff'); if (lily) lilies.push([x + rx * 0.3, y]); });
+    c.globalCompositeOperation = 'destination-out';
+    for (const [x, y] of lilies) pixEllipse(c, x, y, 6, 2, '#ffffff');
+    c.globalCompositeOperation = 'source-over';
+  }
   function swampGround(c, w, h) {
     const r = mulberry32(79);
     dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#1e2018'], [0.4, '#14160f'], [1, '#060705']], 6));
     box(c, 0, 0, w, 4, '#2a3424');
     box(c, 0, 0, w, 2, '#3a4430');
     // Wasserlachen mit Lichtkante und Seerosen
-    for (let i = 0; i < 16; i++) {
-      const x = r() * w, y = 18 + r() * 30, rx = 30 + r() * 60, ry = 4 + r() * 4;
+    swampPools(r, w, (x, y, rx, ry, lily) => {
       pixEllipse(c, x, y, rx, ry, '#08141a');
       box(c, x - rx * 0.5, y - ry + 2, rx, 2, '#2a4a46');
-      if (r() < 0.6) pixEllipse(c, x + rx * 0.3, y, 6, 2, '#1e3a22');
-    }
+      if (lily) pixEllipse(c, x + rx * 0.3, y, 6, 2, '#1e3a22');
+    });
     // Schlammbrocken, Halme, Knochen
     rubble(c, r, w, 60, ['#2a2a1e', '#1a1c14']);
     for (let i = 0; i < 60; i++) box(c, r() * w, 2 + r() * 10, 2, 4 + r() * 6, '#1e2a18');
@@ -2907,18 +2999,18 @@ function makeBackdrops(P) {
   }
 
   return {
-    shore: { sky: shoreSky, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, ground: shoreGround, front: shoreFront, light: shoreLight, moon: [420, 100, 30] },
+    shore: { sky: shoreSky, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, ground: shoreGround, front: shoreFront, frontDense: shoreDense, light: shoreLight, moon: [420, 100, 30] },
     pass: { sky: passSky, far: passFar, farFx: passFarFx, mid: passMid, ground: passGround, front: passFront, light: passLight, moon: [610, 92, 24] },
     lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight },
     spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
     desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44] },
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },
-    ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, ground: bakeGround, front: bakeBranches, light: drawTorch, moon: [736, 112, 46], moonRed: true },
-    forest: { sky: forestSky, far: forestFar, mid: forestMid, midFx: forestMidFx, ground: forestGround, front: forestFront, light: forestLight, moon: [250, 96, 32] },
-    swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, moon: [660, 150, 44] },
-    cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, ground: caveGround, front: caveFront, light: caveLight },
+    ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, ground: bakeGround, front: bakeBranches, frontDense: ruinsDense, light: drawTorch, moon: [736, 112, 46], moonRed: true },
+    forest: { sky: forestSky, far: forestFar, mid: forestMid, midFx: forestMidFx, ground: forestGround, front: forestFront, frontDense: forestDense, light: forestLight, moon: [250, 96, 32] },
+    swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, groundWet: swampWet, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, moon: [660, 150, 44] },
+    cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, ground: caveGround, front: caveFront, frontDense: caveDense, light: caveLight },
     graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, light: graveyardLight, moon: [560, 118, 38] },
     blight: { sky: blightSky, far: blightFar, farFx: blightFarFx, mid: blightMid, midFx: blightMidFx, ground: blightGround, front: blightFront, light: blightLight, moon: [780, 130, 40] },
-    hell: { sky: hellSky, skyFx: hellSkyFx, far: hellFar, farFx: hellFarFx, mid: hellMid, ground: hellGround, groundGlow: hellGroundGlow, front: hellFront, light: hellLight, midFx: hellMidFx },
+    hell: { sky: hellSky, skyFx: hellSkyFx, far: hellFar, farFx: hellFarFx, mid: hellMid, ground: hellGround, groundGlow: hellGroundGlow, front: hellFront, frontDense: hellDense, light: hellLight, midFx: hellMidFx },
   };
 }
