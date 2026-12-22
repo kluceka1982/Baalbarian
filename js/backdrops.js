@@ -9,7 +9,8 @@
    (direkt in die Welt). Optional: skyFx/farFx/midFx (animiert über
    der Ebene, Einheiten, ox/oy = Lage der Ebene), groundGlow
    (pulsierender Schein, additiv), lightPos, moon ([x, y, r] des
-   Mondes bzw. der Sonne am Himmel – dort färbt der Blutmond).
+   Mondes bzw. der Sonne am Himmel – dort färbt der Blutmond, und von
+   dort fallen die Lichtfahnen; moonRed: er ist schon rot gemalt).
    Die Pinsel (dither, box …) kommen aus js/render.js.
    ========================================================= */
 
@@ -2912,7 +2913,7 @@ function makeBackdrops(P) {
     spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
     desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44] },
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },
-    ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, ground: bakeGround, front: bakeBranches, light: drawTorch },
+    ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, ground: bakeGround, front: bakeBranches, light: drawTorch, moon: [736, 112, 46], moonRed: true },
     forest: { sky: forestSky, far: forestFar, mid: forestMid, midFx: forestMidFx, ground: forestGround, front: forestFront, light: forestLight, moon: [250, 96, 32] },
     swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, moon: [660, 150, 44] },
     cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, ground: caveGround, front: caveFront, light: caveLight },

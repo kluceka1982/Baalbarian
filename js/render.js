@@ -54,6 +54,7 @@ const Render = (() => {
   const M = mkCanvas(PIX_W, PIX_H);                   // Mosaik
   // nur mit WebGL-Schicht (js/gl.js)
   const F = mkCanvas(PIX_W, PIX_H);                   // Figurenebene: nur die Figuren, sonst durchsichtig
+  const P = mkCanvas(PIX_W, PIX_H);                   // Objektebene: was Schatten wirft, aber kein Randlicht bekommt
   const O = mkCanvas(PIX_W, PIX_H);                   // Deckebene: Wetter, Ankündigungen, Vordergrund, Stimmung
   const O2 = mkCanvas(PIX_W, PIX_H);                  // … und was über einem Farbschleier liegt (tint)
   let crt = null;                                     // Röhren-Muster (pro Skalierung)
@@ -717,14 +718,26 @@ const Render = (() => {
      derselben Stelle auch auf F – in den drei Sprite-Funktionen, bakeBoss und spriteDraw. Nicht hinein gehören Nachbilder,
      Trugbilder und alles, was das Spiel versteckt: Schatten und Spiegelung würden es verraten. */
   let figUse = false, figOn = false;
-  function figs(on) { figOn = on && figUse; }
+  // Objektebene P: hohe Arena-Objekte und der Schattenbarbar (dark). Andere Figuren stanzen sich dort aus, wo sie davorstehen
+  let propUse = false, figDark = false;
+  function figs(on, dark = false) {
+    figOn = on && figUse;
+    figDark = dark;
+    if (figOn && dark) openProps();
+  }
+  function openProps() {
+    if (!propUse) { propUse = true; clearLayer(P); }
+  }
   // draw auf F wiederholen: Bildpixel, Deckkraft wie auf c
   function toFigs(c, draw) {
     if (!figOn || c !== W.c) return;
-    F.c.save();
-    F.c.globalAlpha = c.globalAlpha;
-    draw(F.c);
-    F.c.restore();
+    for (const B of propUse ? [F, P] : [F]) {
+      B.c.save();
+      B.c.globalAlpha = c.globalAlpha;
+      if (B === P && !figDark) B.c.globalCompositeOperation = 'destination-out';
+      draw(B.c);
+      B.c.restore();
+    }
   }
 
   /**
@@ -842,7 +855,9 @@ const Render = (() => {
     c.restore();
   }
 
+  let bare = false;               // nur die Gestalt zeichnen: ohne Schein und Warnkreise (Objektebene P)
   function glow(c, L1, x, y, w, h, alpha = 1) {
+    if (bare) return;
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.globalAlpha *= stepA(alpha);
@@ -868,7 +883,7 @@ const Render = (() => {
   // die Ruinen haben schon einen roten Mond, Stollen, Hort und Hölle haben keinen
   function drawBloodMoon(c, t, biome) {
     const m = BD[biome].moon;
-    if (!m) return;
+    if (!m || BD[biome].moonRed) return;
     const [x, y, r] = m;
     c.save();
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
@@ -961,14 +976,15 @@ const Render = (() => {
   // Atmosphäre der Schwierigkeitsstufe (NG+1 Hart: Ascheregen, NG+2 Albtraum: Höllenglut);
   // rein deterministisch über i und t, ohne Zustand
   // flash = Wetterleuchten am Himmel, bloodFog = roter Bodennebel, beat = Vignette pocht im Herzschlag
+  // amb = Grundlicht der WebGL-Schicht, malgenommen mit dem des Reichs (kalt in der Aschenacht, im Traum mit beat pochend)
   const TIER_FX = {
     1: { ash: 72, ashFall: 0.05, ashCol: ['#8a8290', '#bab2bc'], embers: 0, veil: '#d2ccdc', flash: 1, bloodFog: 0, beat: 0,
-         bleach: 0.55, haze: '#2a2830', hazeA: 0.35 },
+         bleach: 0.55, haze: '#2a2830', hazeA: 0.35, amb: [0.94, 1, 1.12] },
     2: { ash: 44, ashFall: 0.07, ashCol: ['#4a2630', '#7a3a46'], embers: 30, veil: '#d0a4b4', flash: 0, bloodFog: 1, beat: 1,
-         bleach: 0.5, tint: '#dca8b0', farFog: 1 },
+         bleach: 0.5, tint: '#dca8b0', farFog: 1, amb: [1.06, 0.95, 0.98] },
     // Aschentraum (Endloser Abstieg ab Kreis VIII): schwarze Asche und Wetterleuchten über dem Blutnebel
     3: { ash: 60, ashFall: 0.06, ashCol: ['#141016', '#3a2a30'], embers: 18, veil: '#c8a0ac', flash: 1, bloodFog: 1, beat: 1,
-         bleach: 0.6, haze: '#1e1618', hazeA: 0.3, tint: '#d4a0a8', farFog: 1 },
+         bleach: 0.6, haze: '#1e1618', hazeA: 0.3, tint: '#d4a0a8', farFog: 1, amb: [0.98, 0.96, 1.08] },
   };
   /* Kulisse je Stufe (nur Himmel und Hintergrund, vor der Spielebene): bleach = Anteil der Entsättigung,
      haze = Dunst (aufgehellt, Aschenacht), tint = Blutstich (multipliziert, Baals Traum), farFog = roter Nebel in der Ferne */
@@ -1087,6 +1103,63 @@ const Render = (() => {
     });
   }
 
+  /* Licht der WebGL-Schicht (js/gl.js): alle Quellen des Bilds in die Lichterliste, dazu Grundlicht und Mond.
+     Umgebung fast wie gemalt, dafür starke Fackeln: gain vervielfacht die Kulisse, shine legt einen schwachen Schein darüber */
+  const LIGHT = { amb: 0.9, gain: 3, shine: 0.12, reach: 1.25, beat: 0.14 };
+  const BURNING = { fire: 90, wyrmfire: 80, orb: 110, skull: 80 };      // brennende Geschosse: Reichweite ihres Lichts
+  function collectLights(g, t, biome) {
+    const d = BD[biome], B = BIOME[biome].light, G = GROUND_Y, camX = g.cam.x;
+    Lights.clear();
+    TORCH_X.forEach((x, i) => {
+      const o = d.lightPos ? d.lightPos(i, t) : [0, 0];
+      Lights.add(x + (B.dx || 0) + o[0], G - B.y + o[1], B.r * LIGHT.reach, B.stops[0][1], 1, { flick: flick(t, i), cast: true });
+    });
+    const p = g.player;
+    Lights.add(p.x, p.y - 50, 170, '#ff9650', 0.16);
+    const m = g.merchant;
+    if (m && m.facing) {
+      const [lx, ly] = lanternAt(t), a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : 1;
+      Lights.add(m.x + m.facing * lx, G + ly, 200, '#ffc864', 0.4 * a, { flick: flick(t, 7), cast: true });
+    }
+    const fire = (x, y, r, k, i = 0) => Lights.add(x, y, r, '#ff8232', k, { flick: flick(t, x + i) });
+    for (const o of g.props) {
+      if (o.id === 'pyre') fire(o.x, G - 50, 210, 0.5 * propRise(o));
+      else if (o.id === 'fissure' && o.open > 0) fire(o.x, G - 50, 170, 0.6 * clamp(o.open / 0.2, 0, 1));
+    }
+    for (const h of g.hazards) {
+      if (h.kind === 'pillar' && h.lit) fire(h.x, G - 80, 190, 0.8 * clamp((HAZARD.pillar.warn + HAZARD.pillar.burn - h.t) / 0.2, 0, 1));
+      else if (h.kind === 'wyrmband' && !(h.delay > 0) && h.t >= h.warn) fire(h.x, G - 60, h.w * 0.6 + 120, 0.8 * clamp((h.warn + h.burn - h.t) / 0.25, 0, 1));
+      else if (h.kind === 'bolt' && h.struck) Lights.add(h.x, G - 220, 460, '#b8ccff', 0.9 * clamp(1 - (h.t - BOLT.warn) / 0.35, 0, 1), { cast: true });
+    }
+    for (const a of g.arrows) if (BURNING[a.kind]) fire(a.x, a.y, BURNING[a.kind], 0.6);
+    for (const b of g.blasts) {
+      const q = (g.time - b.at) / 0.35;
+      if (q >= 0 && q < 1) Lights.add(b.x, G - 70, 180 + b.r, b.col, 1.2 * (1 - q), { cast: true });
+    }
+    if (g.boss) {
+      const core = BA.core(g.boss), k = BA.lightK(g.boss);
+      Lights.add(core.x, core.y, core.r * 2.2, BA.look(g.boss.id).acc, 0.35 * k);
+    }
+    return Lights.pick(camX);
+  }
+  // Mond über den Lichtfahnen (Bildpixel); beim Blutmond rot und stärker
+  function shaftMoon(g, biome) {
+    const m = BD[biome].moon, S = BIOME[biome].shaft;
+    if (!m || !S) return null;
+    const blood = hasEvent(g, 'bloodmoon');
+    return { x: m[0] / 2, y: m[1] / 2, r: m[2] / 2, lean: Math.atan2(VIEW_W / 2 - m[0], 420), rgb: Lights.parse(blood ? '#ff3a28' : S.col), k: S.k * (blood ? 1.6 : 1) };
+  }
+  function lightScene(g, t, biome) {
+    const B = BIOME[biome], fx = TIER_FX[lookTier().look], full = Gfx.level === 'full';
+    const amb = (B.ambient ?? LIGHT.amb) * (fx && fx.beat ? 1 - LIGHT.beat / 2 + LIGHT.beat * heartPulse(t) : 1);
+    return {
+      lights: collectLights(g, t, biome), ox: worldOX, oy: worldOY, t, full,
+      amb: ((fx && fx.amb) || [1, 1, 1]).map((v) => v * amb), gain: B.lightK ?? LIGHT.gain, shine: LIGHT.shine,
+      rimUp: B.rimUp ? Lights.parse(B.rimUp) : null, moon: full ? shaftMoon(g, biome) : null,
+    };
+  }
+
+  // Lichtschein ohne WebGL-Schicht: nur additiv, nichts wird dunkler
   function drawLights(c, g, t, biome) {
     const camX = g.cam.x, d = BD[biome], lb = Lb[biome], B = BIOME[biome].light;
     TORCH_X.forEach((x, i) => {
@@ -2309,7 +2382,7 @@ const Render = (() => {
     const frame = e.state === 'salute' ? 'slashWind' : e.state === 'stagger' ? 'hurt' : playerFrame(e, t);
     const o = { flip: e.facing < 0, pal: 'shadow', white: e.flash > 0, base };
     const s = Sprites.get(sp, frame, o), r = Sprites.get(sp, frame, { flip: o.flip, pal: 'shadowRim', base });
-    figs(true);
+    figs(true, true);                // wirft einen Schatten, bekommt aber kein Randlicht: er soll dunkel bleiben
     // tiefroter Umriss: die Silhouette um ein Bildpixel versetzt rundherum, darüber die schwarze Gestalt
     for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) {
       if (a < 1) drawSpriteDissolve(c, r, e.x + ox, e.y + oy, a); else drawSpriteAt(c, r, e.x + ox, e.y + oy);
@@ -2705,9 +2778,20 @@ const Render = (() => {
     }
   }
 
+  // hohe Objekte noch einmal auf die Objektebene P, damit sie Schatten werfen
+  function castProps(g, t) {
+    if (!g.props.some((o) => PROP_TALL[o.id])) return;
+    openProps();
+    wset(P.c);
+    bare = true;
+    drawProps(P.c, g, t);
+    bare = false;
+  }
+
   function drawProps(c, g, t, warnOnly = false) {
     const G = GROUND_Y, blink = Math.floor(t * 12) % 2;
     for (const o of g.props) {
+      if (bare && !PROP_TALL[o.id]) continue;
       const q = propRise(o);
       if (q <= 0) continue;                   // steckt noch im Boden
       if (q < 1) propRiseTf(c, o, q);
@@ -3468,6 +3552,7 @@ const Render = (() => {
   // flacher Warnkreis am Boden (Explosionsradius, Zielkreis): getönte Fläche, dunkle Kontur, kräftiger Farbring.
   // q (0…1, optional): Countdown – innere Füllung wächst bis zum Rand. hot: Aufblitzen (hellere Fläche, weißer Innenring)
   function outlineRing(c, x, y, r, col, q = null, hot = false) {
+    if (bare) return;
     const X = snap(x), Y = snap(y), ry = Math.max(6, r * 0.22);
     c.save();
     c.fillStyle = col;
@@ -5526,8 +5611,8 @@ const Render = (() => {
   // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Vollbild, Steuerungsmodus, Steuerung, Tastenbelegung
   function drawOptions(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const items = MENUS.options(), rowH = items.length > 11 ? 30 : 33;
-    // aus dem Titel kommt „Fortschritt zurücksetzen …“ hinzu: das Fenster wächst mit, ab 12 Punkten enger gesetzt
+    const items = MENUS.options(), rowH = items.length > 12 ? 28 : items.length > 11 ? 30 : 33;
+    // aus dem Titel kommt „Fortschritt zurücksetzen …“ hinzu: das Fenster wächst mit, ab 12 und 13 Punkten enger gesetzt
     const pw = 640, ph = 140 + items.length * rowH, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
     snesWindow(c, px, py, pw, ph);
     text(c, tr('opt.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
@@ -7586,6 +7671,7 @@ const Render = (() => {
     let c = W.c;                 // ab der Deckebene mit WebGL ein anderes Canvas
     figUse = Gl.ready();
     if (figUse) clearLayer(F);
+    propUse = false;
     const p = g.player;
     const camPx = Math.round(g.cam.x / 2);
     const camX = camPx * 2;
@@ -7652,6 +7738,7 @@ const Render = (() => {
     drawCoins(c, g, t);
     drawAshes(c, g, t);
     drawProps(c, g, t);
+    if (figUse) castProps(g, t);
     drawHazards(c, g, t);
     drawQuakeWarn(c, g, t);
     drawAltar(c, g, t);
@@ -7680,12 +7767,12 @@ const Render = (() => {
     drawAimLines(c, g);
     drawParticles(c, g);
     drawRings(c, g);
-    drawLights(c, g, t, biome);
 
-    // Deckebene: ab hier liegt alles unberührt über der WebGL-Schicht; ohne sie geht es auf W weiter
-    const cv = figUse ? Gl.frame(W.cv, F.cv, k) : null;
+    // Deckebene: ab hier liegt alles unberührt über der WebGL-Schicht; ohne sie geht es auf W weiter, mit einfachem Lichtschein
+    const cv = figUse ? Gl.frame(W.cv, F.cv, propUse ? P.cv : null, k, lightScene(g, t, biome)) : null;
     figUse = false;
     if (cv) { glView = { cv, tints: [], top: false }; c = clearLayer(O); }
+    else drawLights(c, g, t, biome);
     if (hasEvent(g, 'fog')) {
       drawEventFog(c, g, t, camX, lb);
       wset(c);
