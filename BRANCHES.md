@@ -4,6 +4,28 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `tiefe-boden-und-luft`
+
+**Status:** fertig, noch nicht in `tiefe` gemergt
+**Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
+
+**Neu – Paket (c) Boden und Luft**
+- Bodenspuren (Canvas 2D, in jeder Stufe): Blut nach Kills, Brandflecken nach Explosion, Feuersäule, Feuerband und Blitz, Risse nach Erdspalter und Bossstampfern. `addMark` in `js/entities.js`, höchstens 40, 20 s; laufen mit dem Fluchtboden (`drawMarks`)
+- Hoher Vordergrund (`frontDense` in `js/backdrops.js`) in Ruinen, Finsterwald, Stollen, Wrackküste und Höllengemäuer, nur mit WebGL. Er öffnet sich um Barbar, Boss und Gefahrenzonen, Figuren scheinen überall durch
+- Der Vordergrund liegt mit WebGL unter Wetter und Ankündigungen statt darüber
+- Spiegelungen: Lachen im Totenmoor (`groundWet`, `wet` in `js/biomes.js`), Gezeitentümpel und Eisfläche (`PROP_WET`)
+- Ziehender Nebel in der Nebelfarbe des Reichs, von Fackeln gefärbt (`MIST`); die gemalten Schwaden sind dafür ein Drittel schwächer. Das Ereignis Nebel ist unverändert
+- Hitzeflimmern in Höllengemäuer, Drachenhort und Knochenwüste (`heat`), höchstens 2 Weltpixel, nur auf der Kulisse
+- Spiegelungen, Nebel und Flimmern gibt es nur in der Stufe Voll
+- `Gl.debug` kennt jetzt auch `mist` und `wet`
+
+**Geprüft**
+- Klassisch ohne Bodenspuren pixelgleich mit `tiefe` (13 Reiche)
+- `file://` in Chrome und Firefox, Verlust und Rückkehr des Grafikkontexts, Bildgrößen 960×540 bis 1920×1080
+- Offen: schwacher Rechner (Laptop mit integrierter Grafik), Safari
+
+---
+
 ## `tiefe-licht`
 
 **Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), noch nicht in `main`

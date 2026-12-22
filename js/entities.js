@@ -38,6 +38,20 @@ function fxSparks(g, x, y, dir, colors = ['#ffffff', '#ffe6b0', '#ffc070'], n = 
 
 function addShake(g, m) { g.shake = Math.max(g.shake, m); Pad.rumble(m); }   // Controller rüttelt mit
 
+/* Bodenspuren (nur Optik, drawMarks in js/render.js): Blut, Brandflecken, Risse. Höchstens max zugleich, die älteste geht
+   zuerst; nach life Sekunden sind sie verweht, die letzten fade davon lösen sie sich im Raster auf */
+const MARKS = { max: 40, life: 20, fade: 4 };
+/** kind: 'blood' | 'burn' | 'crack', x = Mitte, r = halbe Breite (Einheiten), col = Farbe des Blutes */
+function addMark(g, kind, x, r, col = null) {
+  r = clamp(Math.round(r / 8) * 8, 8, 96);
+  // auf einem gleichen, frischen Fleck kein zweiter: er bleibt nur länger liegen
+  const same = g.marks.find((m) => m.kind === kind && m.biome === g.biome && Math.abs(m.x - x) < 14 && m.r >= r);
+  if (same && kind !== 'blood') { same.at = g.time; return; }
+  g.marks = g.marks.filter((m) => g.time - m.at < MARKS.life && m.biome === g.biome);
+  g.marks.push({ kind, x, r, col, at: g.time, biome: g.biome, cam: g.cam.x, v: Math.floor(Math.random() * 4), j: kind === 'blood' ? 3 + Math.floor(Math.random() * 9) : 5 });
+  if (g.marks.length > MARKS.max) g.marks.shift();
+}
+
 /* ---------- Spieler: der Barbar ---------- */
 class Player {
   // mx = Meister-Werte des Barbaren (js/mastery.js): bleiben über reset() hinweg, resetRun legt sie fest

@@ -458,6 +458,8 @@ function killEnemy(g, e, how) {
     size: [1.5, 3.5], grav: -60, drag: 1.2, ground: false,
   });
 
+  addMark(g, 'blood', e.x, e.w * 0.45 + 8, e.T.blood[0]);
+
   Sfx.enemyDie(e.T.role === 'heavy');
   const p = g.player;
   if (p.whirl) p.whirl.kills++;
@@ -609,6 +611,7 @@ function whirlFinisher(g, p) {
   }
   if (g.boss && bossWhirl(g, p, dmg)) n++;
   g.rings.push({ x: p.x, t: 0, dur: 0.3, r: rad });
+  addMark(g, 'crack', p.x + p.facing * 40, 40);
   g.hitstop = Math.max(g.hitstop, n ? 0.09 : 0.04);
   addShake(g, n ? 12 : 8);
   Sfx.smash();
@@ -683,6 +686,7 @@ function smashImpact(g, p) {
   }
   p.invuln = Math.max(p.invuln, SMASH.invuln);
   g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad, hex: !!S.ward, steel: !!S.dive });
+  addMark(g, 'crack', p.x, rad * 0.5);
   // Glutkrater (seltener Blutsegen): brennender Boden an der Aufschlagstelle
   if (p.mods.magma && !S.ward) {
     g.hazards.push({ kind: 'crater', x: p.x, t: 0, life: CRATER.life });

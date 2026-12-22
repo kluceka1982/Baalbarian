@@ -11,14 +11,16 @@
      1 LIGHT   Licht mit Schlagschatten und Lichtfahnen (960×540, sparsam 480×270)
      2 RIM     Randlicht, pixelgenau (480×270)
      3 BRIGHT, BLUR   Glühen (240×135)
-     4 COMPOSE Zusammensetzen in Bildschirmgröße
+     4 MIST    Schwaden des Bodennebels (240×135)
+     5 COMPOSE Zusammensetzen in Bildschirmgröße: Hitzeflimmern, Spiegelungen,
+               Licht, Nebel, Vordergrund mit Durchsicht, Glühen
 
    Rückfall: Gl.ready() liefert false, dann zeichnet render.js alles
    in einem Zug auf W, mit dem einfachen Lichtschein. Der Grund steht
    einmal in der Konsole ([gl]). Per file:// sind die Sprites nur dank
    der Pakete in assets/sprites/data/ als Textur erlaubt (js/sprites.js).
    Zum Nachsehen in der Konsole: Gl.debug = 'figs' | 'props' | 'light' |
-   'rim' | 'shafts' | 'glow' zeigt den jeweiligen Zwischenstand.
+   'rim' | 'shafts' | 'glow' | 'mist' | 'wet' zeigt den jeweiligen Zwischenstand.
    ========================================================= */
 
 /* Lichterliste: je Bild von render.js gefüllt (Welteinheiten), höchstens max gelten – die stärksten im Bild.
@@ -47,6 +49,7 @@ const Lights = (() => {
 
 const Gl = (() => {
   // ein Dreieck über das ganze Bild, ohne Puffer
+  const FLOOR_ROWS = (VIEW_H - GROUND_Y) / 2, POOLS = 4, HOLES = 8;
   const VERT = `#version 300 es
 void main() {
   vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
@@ -162,6 +165,26 @@ void main() {
   }
   color = vec4(sum / n, 1.0);
 }`;
+  // Ziehender Nebel: zwei Lagen Rauschen, die gegeneinander über den Boden treiben (uScroll: Kamera in Weltpixeln)
+  const MIST = `${HEAD}
+uniform float uFoot, uTime, uScroll;
+out vec4 color;
+float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float banks(vec2 p) { return noise(p) * 0.6 + noise(p * 2.1 + 7.3) * 0.28 + noise(p * 4.3 + 3.1) * 0.12; }
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, float(SIZE.y) * 0.5 - gl_FragCoord.y) * 2.0;
+  float y = p.y - uFoot, env = smoothstep(-62.0, 2.0, y) * mix(1.0, 0.55, smoothstep(4.0, 44.0, y)), d = 0.0;
+  if (env > 0.0) {
+    d = smoothstep(0.38, 0.8, banks(vec2((p.x + uScroll) * 0.016 + uTime * 0.10, y * 0.045 - uTime * 0.03)))
+      + smoothstep(0.42, 0.85, banks(vec2((p.x + uScroll * 1.15) * 0.026 - uTime * 0.07 + 40.0, y * 0.07 + uTime * 0.02))) * 0.6;
+  }
+  color = vec4(vec3(min(1.0, d * env / 1.3)), 1.0);
+}`;
   /* Zusammensetzen: jeder Weltpixel punktgenau als Block aus ck × ck Bildpunkten, das Licht darüber stufenlos.
      Verstärken statt abdunkeln: Licht vervielfacht die Farbe der Kulisse, Arena-Objekte
      und Figuren bekommen weniger, Figuren nie unter FIG_MIN */
@@ -170,6 +193,21 @@ uniform int uScale, uShow;
 uniform sampler2D uLight, uShafts, uRim, uGlow;
 uniform vec3 uAmb;
 uniform float uGain, uShine, uGlowK;
+uniform float uFoot, uTime;
+uniform sampler2D uBack;      // Kulisse samt Boden, noch ohne Spielebene
+uniform float uHeat;          // Hitzeflimmern: größte Verschiebung (Weltpixel), 0 = aus
+uniform sampler2D uWet;       // Maske der Wasserstellen im gestreckten Boden
+uniform int uRow[${FLOOR_ROWS}];    // linker Rand jeder Bodenzeile auf dem Schirm (Weltpixel), wie drawFloor
+uniform vec4 uWetCol;         // Farbe, Stärke (0 = keine)
+uniform float uWetWave;
+uniform vec4 uPool[${POOLS}]; // spiegelnde Arena-Objekte: Mitte x, halbe Breite, Wellen, Stärke (0 = keins)
+uniform vec4 uPoolCol[${POOLS}];
+uniform sampler2D uMist;
+uniform vec3 uFog;
+uniform float uFogK;
+uniform sampler2D uFront;     // Vordergrund, vormultipliziert
+uniform int uFrontX;          // Lage der Ebene; unter -9999 gibt es keine
+uniform vec4 uHole[${HOLES}]; // Durchsicht: Mitte, Halbachsen (0 = keine)
 out vec4 color;
 const float FIG_MIN = 0.85, FIG_GAIN = 0.7, GLOW_MAX = 0.35;
 float top(vec3 c) { return max(c.r, max(c.g, c.b)); }
@@ -180,11 +218,55 @@ vec3 gain(vec3 c, vec3 k) {
   if (m <= 0.75) return v;
   return v * (max(0.75 + 0.25 * (1.0 - exp((0.75 - m) / 0.25)), min(m, top(c))) / m);
 }
+// Hitze: nur wo auf der Kulisse nichts steht, ganze Weltpixel seitwärts
+vec3 backdrop(ivec2 p, vec3 c) {
+  float y = float(p.y), up = uFoot - y;
+  if (up <= 0.0 || up > 150.0 || figAt(p) > 0.0 || propAt(p) > 0.0) return c;
+  vec3 d = abs(texelFetch(uBack, p, 0).rgb - c);
+  if (top(d) > 0.002) return c;
+  float w = sin(y * 0.42 + uTime * 5.0 + float(p.x) * 0.035) + sin(y * 0.17 + uTime * 3.1 - float(p.x) * 0.05);
+  int dx = int(round(w * 0.5 * uHeat * (1.0 - smoothstep(30.0, 150.0, up))));
+  return texelFetch(uBack, ivec2(clamp(p.x + dx, 0, SIZE.x - 1), p.y), 0).rgb;
+}
+// Spiegelung an der Fußlinie; squash = so viel Höhe zeigt eine Bodenzeile (flacher Blick auf die Fläche)
+vec4 mirror(ivec2 p, int j, float squash, float wave) {
+  float dx = wave * sin(float(j) * 0.9 + uTime * 3.2 + float(p.x) * 0.12);
+  ivec2 q = ivec2(p.x + int(round(dx)), int(uFoot) - 1 - int(float(j) * squash));
+  return inside(q) ? texelFetch(uFigs, q, 0) : vec4(0.0);
+}
+vec3 wet(ivec2 p, vec3 c, out float mask) {
+  mask = 0.0;
+  int j = p.y - int(uFoot);
+  if (j < 0 || j >= ${FLOOR_ROWS} || figAt(p) > 0.5) return c;
+  if (uWetCol.a > 0.0) {
+    ivec2 u = ivec2(p.x - uRow[j], j);
+    if (u.x >= 0 && u.x < textureSize(uWet, 0).x && texelFetch(uWet, u, 0).a > 0.5) {
+      vec4 f = mirror(p, j, 1.0, uWetWave);
+      c = c * (1.0 - f.a * uWetCol.a) + f.rgb * uWetCol.rgb * uWetCol.a;
+      mask = 1.0;
+    }
+  }
+  for (int i = 0; i < ${POOLS}; i++) {
+    vec4 P = uPool[i];
+    if (P.w <= 0.0) continue;
+    vec2 d = vec2((float(p.x) - P.x) / P.y, float(j) / 7.0);     // der nasse Rand reicht etwas weiter als das Objekt
+    float k = P.w * (1.0 - smoothstep(0.45, 1.0, dot(d, d)));
+    if (k <= 0.0) continue;
+    vec4 f = mirror(p, j, 2.0, P.z);
+    c = c * (1.0 - f.a * k) + f.rgb * uPoolCol[i].rgb * k;
+    mask = max(mask, k);
+  }
+  return c;
+}
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy) / uScale;
   p.y = SIZE.y - 1 - p.y;
   vec2 uv = gl_FragCoord.xy / vec2(SIZE * uScale);
-  vec3 c = texelFetch(uWorld, p, 0).rgb, L = texture(uLight, uv).rgb * 2.0;
+  vec3 c = texelFetch(uWorld, p, 0).rgb;
+  float pool;
+  if (uHeat > 0.0) c = backdrop(p, c);
+  c = wet(p, c, pool);
+  vec3 L = texture(uLight, uv).rgb * 2.0;
   vec3 K = mix(L, vec3(top(L)), 0.22);       // zum Verstärken etwas blasser, damit die Farben der Kulisse hervortreten
   float fig = figAt(p);
   // was selbst leuchtet (Flammen, Lava, Runen) und die fast weißen Kerne darin behalten ihre Farbe
@@ -193,7 +275,22 @@ void main() {
   vec3 scene = mix(gain(c, uAmb + mix(uGain, min(uGain, 1.2), propAt(p)) * K), c, hot) + (L * uShine + texture(uShafts, uv).rgb) * (1.0 - c);
   vec3 body = gain(c, max(vec3(FIG_MIN), uAmb) + FIG_GAIN * K) + texelFetch(uRim, ivec2(p.x, SIZE.y - 1 - p.y), 0).rgb;
   vec3 g = texture(uGlow, uv).rgb * uGlowK;
-  vec3 o = mix(scene, body, fig) + g * min(1.0, GLOW_MAX / max(top(g), 0.001));
+  vec3 o = mix(scene, body, fig);
+  float mist = texture(uMist, uv).r;
+  if (uFogK > 0.0) o = mix(o, uFog * (uAmb * 0.75 + L * 1.1), mist * uFogK * mix(1.0, 0.4, fig));
+  if (uFrontX > -9999) {
+    vec4 f = texelFetch(uFront, ivec2(p.x - uFrontX, p.y), 0);
+    if (f.a > 0.0) {
+      // Figuren und hohe Objekte scheinen überall durch, samt dem Raum über ihren Köpfen (Zeichen, Lebensbalken)
+      float near = 0.0;
+      for (int i = 0; i < 15; i++) near += figAt(p + ivec2((i % 3 - 1) * 9, (i / 3) * 8));
+      float see = max(0.7 * max(fig, propAt(p)), 0.6 * min(1.0, near / 4.0));
+      vec2 at = vec2(uv.x, 1.0 - uv.y) * vec2(SIZE);
+      for (int i = 0; i < ${HOLES}; i++) if (uHole[i].z > 0.0) see = max(see, 0.92 * (1.0 - smoothstep(0.35, 1.0, length((at - uHole[i].xy) / uHole[i].zw))));
+      o = o * (1.0 - f.a * (1.0 - see)) + f.rgb * (1.0 - see);
+    }
+  }
+  o += g * min(1.0, GLOW_MAX / max(top(g), 0.001));
   // feines Rauschen gegen Streifen in den weichen Verläufen
   o += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
   if (uShow == 1) { vec4 f = texelFetch(uFigs, p, 0); o = f.rgb + vec3(0.25, 0.0, 0.25) * (1.0 - f.a); }
@@ -202,14 +299,18 @@ void main() {
   if (uShow == 4) o = texelFetch(uRim, ivec2(p.x, SIZE.y - 1 - p.y), 0).rgb;
   if (uShow == 5) o = texture(uShafts, uv).rgb;
   if (uShow == 6) o = g;
+  if (uShow == 7) o = vec3(mist);
+  if (uShow == 8) o = vec3(pool);
   color = vec4(o, 1.0);
 }`;
-  const SHOW = { figs: 1, props: 2, light: 3, rim: 4, shafts: 5, glow: 6 };
+  const SHOW = { figs: 1, props: 2, light: 3, rim: 4, shafts: 5, glow: 6, mist: 7, wet: 8 };
 
   let state = 'new';                        // new → on ⇄ lost, off = endgültig ohne WebGL
   let cv = null, gl = null, prog = null, tex = null, buf = null;
   let propsOn = false;                      // auf der Textur der Objektebene steht etwas
-  const UNIT = { world: 0, figs: 1, props: 2, light: 3, shafts: 4, rim: 5, glow: 6, src: 7 };
+  let backOn = false;                       // die Kulisse dieses Bilds ist hochgeladen (back)
+  const still = { wet: null, front: null }; // feste Ebenen: zuletzt hochgeladenes Canvas
+  const UNIT = { world: 0, figs: 1, props: 2, light: 3, shafts: 4, rim: 5, glow: 6, src: 7, back: 8, wet: 9, front: 10, mist: 11 };
 
   function off(reason) {
     if (state === 'off') return;
@@ -265,21 +366,24 @@ void main() {
   // Shader, Texturen und Zwischenbilder; auch nach einem verlorenen Grafikkontext
   function build() {
     try {
-      prog = { light: link(LIGHT), rim: link(RIM), bright: link(BRIGHT), blur: link(BLUR), compose: link(COMPOSE) };
+      prog = { light: link(LIGHT), rim: link(RIM), bright: link(BRIGHT), blur: link(BLUR), mist: link(MIST), compose: link(COMPOSE) };
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);        // Farben vormultipliziert, wie im Canvas
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       const w = VIEW_W / 2, h = VIEW_H / 2;
       tex = {};
-      for (const n of ['world', 'figs', 'props']) tex[n] = texture(UNIT[n], w, h, gl.RGBA8, gl.NEAREST);
+      for (const n of ['world', 'figs', 'props', 'back']) tex[n] = texture(UNIT[n], w, h, gl.RGBA8, gl.NEAREST);
       // Licht zweimal: voll in doppelter Weltauflösung, sparsam in einfacher; frame() bindet das passende
       const lamp = (s) => target([UNIT.light, UNIT.shafts], w * s, h * s, gl.RGB10_A2, gl.LINEAR);
       buf = { light1: lamp(1), light2: lamp(2), rim: target([UNIT.rim], w, h, gl.RGBA8, gl.NEAREST),
+        mist: target([UNIT.mist], w / 2, h / 2, gl.RGBA8, gl.LINEAR),
         glowA: target([UNIT.src], w / 2, h / 2, gl.RGBA8, gl.LINEAR), glowB: target([UNIT.glow], w / 2, h / 2, gl.RGBA8, gl.LINEAR) };
     } catch (e) {
       off('Shader lässt sich nicht übersetzen – ' + e.message);
       return;
     }
     propsOn = false;
+    backOn = false;
+    for (const n in still) { still[n] = null; tex[n] = texture(UNIT[n], 1, 1, gl.RGBA8, gl.NEAREST); }   // Platzhalter
     state = 'on';
   }
 
@@ -319,6 +423,22 @@ void main() {
     gl.bindTexture(gl.TEXTURE_2D, tex[name]);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
   }
+  // feste Ebene (Vordergrund, Maske nasser Flächen): wird nur hochgeladen, wenn sie wechselt
+  function layer(name, src) {
+    if (still[name] === src) return;
+    gl.deleteTexture(tex[name]);
+    tex[name] = texture(UNIT[name], src.width, src.height, gl.RGBA8, gl.NEAREST);
+    upload(name, src);
+    still[name] = src;
+  }
+  function refuse(e) {
+    off(e.name === 'SecurityError' ? 'gesperrte Textur (Bilddatei per file://)' : 'Textur abgelehnt – ' + e.message);
+  }
+  // Kulisse samt Boden, bevor die Spielebene darauf kommt (nur nötig, wenn frame() mit heat folgt)
+  function back(world) {
+    if (!ready()) return;
+    try { upload('back', world); backOn = true; } catch (e) { refuse(e); }
+  }
   function bind(unit, t) {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -333,11 +453,15 @@ void main() {
   }
 
   const posA = new Float32Array(Lights.CFG.max * 4), colA = new Float32Array(Lights.CFG.max * 4);
+  const poolA = new Float32Array(POOLS * 4), poolC = new Float32Array(POOLS * 4), holeA = new Float32Array(HOLES * 4);
 
   /**
    * Ein Bild rechnen: world, figs und props sind Canvases in Weltpixeln (props = null: leer), k der Maßstab des Bildschirms.
    * o: { lights: Lights.pick(), ox, oy: Versatz der Spielebene (Weltpixel), amb: Grundlicht [r, g, b], gain, shine,
-   *      rimUp: [r, g, b] | null, moon: { x, y, r, lean, rgb, k } | null (Bildpixel), t, full: mit Lichtfahnen und Glühen }
+   *      rimUp: [r, g, b] | null, moon: { x, y, r, lean, rgb, k } | null (Bildpixel), t, full: mit Lichtfahnen und Glühen,
+   *      scroll: Kamera, heat: Flimmern (Weltpixel, braucht back()), fog: { rgb, k } | null,
+   *      front: { cv, x } | null, holes: [[x, y, rx, ry], …] (Bildpixel),
+   *      wet: { cv, rows, rgb, k, wave } | null, pools: [{ x, rx, rgb, k, wave }, …] (Bildpixel) }
    * Liefert das fertige Canvas (nur in diesem Bild gültig) oder null, wenn klassisch weitergezeichnet werden muss.
    */
   function frame(world, figs, props, k, o) {
@@ -352,10 +476,14 @@ void main() {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, world.width, world.height, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(world.width * world.height * 4));
       }
       propsOn = !!props;
+      if (o.front) layer('front', o.front.cv);
+      if (o.wet) layer('wet', o.wet.cv);
     } catch (e) {
-      off(e.name === 'SecurityError' ? 'gesperrte Textur (Bilddatei per file://)' : 'Textur abgelehnt – ' + e.message);
+      refuse(e);
       return null;
     }
+    const heat = backOn ? o.heat : 0;
+    backOn = false;
     const n = o.lights.length, foot = GROUND_Y / 2 + o.oy;
     o.lights.forEach((l, i) => {
       posA.set([l.x / 2 + o.ox, l.y / 2 + o.oy, l.r / 2, l.k * l.flick], i * 4);
@@ -382,6 +510,18 @@ void main() {
       bind(UNIT.src, buf.glowB.t[0]);
       pass(prog.blur, buf.glowA, (loc) => gl.uniform2f(loc.uDir, 0, 1 / buf.glowA.h));
     }
+    if (o.fog) pass(prog.mist, buf.mist, (loc) => {
+      gl.uniform1f(loc.uFoot, foot);
+      gl.uniform1f(loc.uTime, o.t);
+      gl.uniform1f(loc.uScroll, o.scroll);
+    });
+    poolA.fill(0); holeA.fill(0);
+    o.pools.slice(0, POOLS).forEach((q, i) => { poolA.set([q.x, q.rx, q.wave, q.k], i * 4); poolC.set([...q.rgb, 0], i * 4); });
+    o.holes.slice(0, HOLES).forEach((q, i) => holeA.set(q, i * 4));
+    bind(UNIT.back, tex.back);
+    bind(UNIT.mist, buf.mist.t[0]);
+    bind(UNIT.wet, tex.wet);
+    bind(UNIT.front, tex.front);
     bind(UNIT.light, lb.t[0]);
     bind(UNIT.shafts, lb.t[1]);
     bind(UNIT.rim, buf.rim.t[0]);
@@ -393,10 +533,22 @@ void main() {
       gl.uniform1f(loc.uGain, o.gain);
       gl.uniform1f(loc.uShine, o.shine);
       gl.uniform1f(loc.uGlowK, o.full ? 1.1 : 0);
+      gl.uniform1f(loc.uFoot, foot);
+      gl.uniform1f(loc.uTime, o.t);
+      gl.uniform1f(loc.uHeat, heat);
+      gl.uniform4f(loc.uWetCol, ...(o.wet ? [...o.wet.rgb, o.wet.k] : [0, 0, 0, 0]));
+      gl.uniform1f(loc.uWetWave, o.wet ? o.wet.wave : 0);
+      if (o.wet) gl.uniform1iv(loc.uRow, o.wet.rows);
+      gl.uniform4fv(loc.uPool, poolA);
+      gl.uniform4fv(loc.uPoolCol, poolC);
+      gl.uniform3fv(loc.uFog, o.fog ? o.fog.rgb : [0, 0, 0]);
+      gl.uniform1f(loc.uFogK, o.fog ? o.fog.k : 0);
+      gl.uniform1i(loc.uFrontX, o.front ? o.front.x : -10000);
+      gl.uniform4fv(loc.uHole, holeA);
     });
     return gl.isContextLost() ? null : cv;
   }
 
-  const api = { ready, available, frame, debug: null, get state() { return state; }, get context() { return gl; } };
+  const api = { ready, available, back, frame, debug: null, get state() { return state; }, get context() { return gl; } };
   return api;
 })();

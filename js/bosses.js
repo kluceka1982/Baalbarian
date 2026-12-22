@@ -1073,7 +1073,7 @@ const BOSS_DEFS = {
           if (p2) for (let i = 0; i < 3; i++) g.hazards.push({ kind: 'rubble', x: rand(Arena.l + 60, wall - 20), t: -i * 0.35, dmg: Math.round(14 * b.N.dmg) });
           fxBurst(g, b.x - 190, GROUND_Y, { n: 30, jx: 30, colors: ['#4a4450', '#6a6270', '#8a1a1a'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.4, 0.8], size: [1.5, 3.5], grav: 800 });
           addShake(g, 12);
-          Sfx.stomp();
+          Sfx.stomp(); addMark(g, 'crack', b.x - 190, 72);
           b.act = 'slamRec'; b.at = cd(0.7);
           break;
         case 'slamRec':
@@ -1155,7 +1155,7 @@ const BOSS_DEFS = {
         b.vy += 1900 * dt; b.y += b.vy * dt;
         if (b.y >= QUEEN.groundY) {
           b.y = QUEEN.groundY; b.ground = true; b.vy = 0;
-          addShake(g, 14); Sfx.stomp();
+          addShake(g, 14); Sfx.stomp(); addMark(g, 'crack', b.x, 88);
           fxBurst(g, b.x, GROUND_Y, { n: 30, jx: 60, colors: ['#3a3040', '#5a5060', '#2a3a14'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.4, 0.8], grav: 800 });
         }
       }
@@ -1254,7 +1254,7 @@ const BOSS_DEFS = {
             if (!p.dead && Math.abs(p.x - b.x) < 100 && playerLow(p)) bossHurt(g, b, 22, b.x, { unblockable: true, push: 420 });
             g.rings.push({ x: b.x, t: 0, dur: 0.35, r: 100 });
             fxBurst(g, b.x, GROUND_Y, { n: 26, jx: 50, colors: ['#3a3040', '#5a5060', '#2a3a14'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 240], life: [0.3, 0.7], grav: 800 });
-            addShake(g, 12); Sfx.stomp();
+            addShake(g, 12); Sfx.stomp(); addMark(g, 'crack', b.x, 72);
             if (b.awake) g.hazards.push({ kind: 'webzone', x: b.x, t: 0, life: 3.0 });   // erwacht: Netz an der Landestelle
             b.act = 'stuck'; b.at = 1.9;
           }
@@ -1450,7 +1450,7 @@ const BOSS_DEFS = {
             if (aabb(box, p.hurtbox())) bossHurt(g, b, 28, b.x, { unblockable: true });
             if (p2) for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + b.facing * 130 + d * 20, dir: d, t: 0, dmg: Math.round(14 * b.N.dmg) });
             fxBurst(g, b.x + b.facing * 130, GROUND_Y, { n: 24, jx: 20, colors: ['#4a4248', '#6a5e60', '#e8dcc8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], grav: 800 });
-            addShake(g, 11); Sfx.stomp();
+            addShake(g, 11); Sfx.stomp(); addMark(g, 'crack', b.x + b.facing * 130, 56);
           }
           b.act = 'recover'; b.at = b.cd(0.9); b.tell = null; b.slam = 0.5;
           break;
@@ -1674,7 +1674,7 @@ const BOSS_DEFS = {
           if (!p.dead && Math.abs(p.x - b.x) < AZHUL.landR + p.w / 2 && playerLow(p, 80)) bossHurt(g, b, 22, b.x, { unblockable: true });
           fxBurst(g, b.x, GROUND_Y, { n: 24, jx: AZHUL.landR * 0.6, colors: ['#3a3e44', '#5a5e64', '#8affd8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], size: [1.5, 3.5], grav: 800 });
           addShake(g, 9);
-          Sfx.stomp();
+          Sfx.stomp(); addMark(g, 'crack', b.x, 64);
           // Deckelsprung: er reißt den Deckel unter sich auf
           if (b.lidTgt) { if (!b.lidTgt.open) azhulOpen(g, b, b.lidTgt, true); b.lidTgt = null; }
           b.act = 'recover'; b.at = b.cd(AZHUL.rest);
@@ -2876,7 +2876,7 @@ function hydraTick(b, g, h, dt) {
           res = bossHurt(g, b, h.main ? 24 : 18, h.tx + (h.bx > p.x ? 40 : -40), { push: 380, attacker: { dead: false, stagger: () => { h.parried = true; } } });
         }
         fxBurst(g, h.tx, GROUND_Y, { n: 18, jx: 30, colors: ['#3a5a4a', '#5a7a5a', '#2a3a2a'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 220], life: [0.3, 0.7], grav: 700 });
-        addShake(g, 6); Sfx.stomp();
+        addShake(g, 6); Sfx.stomp(); addMark(g, 'crack', h.tx, 40);
         h.open = !!h.parried || !(res === 'hit' || res === 'blocked');   // nur ein festgesteckter Kopf bleibt beim Zurückziehen offen
         if (h.parried) { h.parried = false; h.s = 'stuck'; h.t = 2.0; fxText(g, h.tx, GROUND_Y - 120, tr('fx.stunned'), '#ffd34a', 15, 1.0); }
         else if (!h.open) { h.s = 'recoil'; h.t = 0.5; }
@@ -3108,7 +3108,7 @@ function baalWarrior(b, g, dt, p) {
       if (b.at > 0) break;
       for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + d * 60, dir: d, t: 0, dmg: Math.round(18 * b.N.dmg) });
       fxBurst(g, b.x, GROUND_Y, { n: 30, jx: 40, colors: ['#ff7a2a', '#ffb35a', '#3a2428'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], grav: 800, add: true });
-      addShake(g, 12); Sfx.stomp();
+      addShake(g, 12); Sfx.stomp(); addMark(g, 'crack', b.x, 72);
       b.act = 'recover'; b.at = b.cd(0.8); b.tell = null;
       break;
     case 'rowWind':
@@ -3184,7 +3184,7 @@ function baalColossus(b, g, dt, p) {
       if (!p.dead && Math.abs(p.x - f.x) < 84 && playerLow(p, 90)) bossHurt(g, b, 30, f.x, { unblockable: true, push: 460 });
       g.rings.push({ x: f.x, t: 0, dur: 0.35, r: 90 });
       fxBurst(g, f.x, GROUND_Y, { n: 34, jx: 40, colors: ['#3a2428', '#5a3a3a', '#ff7a2a', '#ffb35a'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 280], life: [0.3, 0.8], grav: 800 });
-      addShake(g, 14); Sfx.stomp();
+      addShake(g, 14); Sfx.stomp(); addMark(g, 'crack', f.x, 72);
       b.act = 'idle'; b.at = b.cd(2.4); b.tell = null;
       fxText(g, f.x, GROUND_Y - 110, tr('fx.fistHint', { key: Controls.actionLabel('down') }), '#ffd34a', 13, 1.6);
       break;
@@ -3267,7 +3267,7 @@ function draugmarThink(g, b, dt) {
           attacker: { dead: false, stagger: () => { b.act = 'stagger'; b.at = 1.0; } } });
       }
       if (b.at > 0 || b.act !== act) break;          // pariert: taumelt
-      if (act === 'slam') { addShake(g, 6); dust(g, b.x + b.facing * 170, 8); Sfx.stomp(); }
+      if (act === 'slam') { addShake(g, 6); dust(g, b.x + b.facing * 170, 8); Sfx.stomp(); addMark(g, 'crack', b.x + b.facing * 170, 48); }
       b.cN++;
       if (b.cN === 1) { b.act = 'lashHighWind'; b.at = b.cd(0.32); Sfx.enemyWindup(false); }
       else if (b.cN === 2) { b.act = 'slamWind'; b.at = b.cd(0.55); Sfx.enemyWindup(true); }
@@ -3455,7 +3455,7 @@ function hrimgarThink(g, b, dt) {
       if (!p.dead && Math.abs(p.x - b.x) < HRIM.landR + p.w / 2 && playerLow(p, 80)) bossHurt(g, b, 22, b.x, { unblockable: true, push: 520 });
       fxBurst(g, b.x, GROUND_Y, { n: 40, jx: HRIM.landR, colors: ['#ffffff', '#e8f6ff', '#a8d8ff', '#7ac0f0'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 320], life: [0.3, 0.8], size: [1.5, 4], grav: 700 });
       addShake(g, 12);
-      Sfx.stomp(); Sfx.iceBreak();
+      Sfx.stomp(); Sfx.iceBreak(); addMark(g, 'crack', b.x, 88);
       b.act = 'recover'; b.at = b.cd(1.0);
       break;
     }
@@ -3633,7 +3633,7 @@ function ignaStomp(g, b) {
   fxBurst(g, px, GROUND_Y - 6, { n: 30, jx: 40, colors: ['#3a3040', '#5a4a3a', '#8a7a60', '#ffd34a'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 280], life: [0.4, 0.9], size: [1.5, 3.5], grav: 800 });
   for (let i = 0; i < 14; i++) fxBurst(g, rand(lo, hi), 30, { n: 1, colors: ['#4a4248', '#6a5e60', '#2a2428'], angle: Math.PI / 2, spread: 0.3, speed: [80, 200], life: [0.6, 1.0], size: [1, 2.5], grav: 600, ground: false });
   addShake(g, 12); b.shake = 6;
-  Sfx.stomp(); Sfx.quake();
+  Sfx.stomp(); Sfx.quake(); addMark(g, 'crack', px, 72);
 }
 
 // Treffer auf den benommenen Kopf: voller Schaden bis zum Deckel des Fensters
@@ -4430,7 +4430,7 @@ function ulgFistLand(g, b, h) {
   fxBurst(g, h.x, GROUND_Y - 6, { n: 40, jx: ULG.fistR, colors: ['#3a2a24', '#5a4a3a', '#8a6a4a', '#d8c8b0'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 320], life: [0.4, 0.9], size: [1.5, 3.5], grav: 800 });
   addShake(g, 14);
   g.hitstop = Math.max(g.hitstop, 0.05);
-  Sfx.stomp(); Sfx.quake();
+  Sfx.stomp(); Sfx.quake(); addMark(g, 'crack', h.x, 88);
   // erwacht: der Schlag erstickt das Feuer – es springt auf die andere Seite
   if (b && b.awake && b.mode === 'fight') ulgLight(g, b, 1 - b.lit, 'fx.pyreSnuffed');
 }
