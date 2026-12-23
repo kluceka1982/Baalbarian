@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.9.7**
+Aktuelle Version: **v0.10.0**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -765,6 +765,18 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.0 – Fire & Shadow Update
+
+Feuer wirft lange Schatten: Die 2D-Welt bekommt echtes Licht und Tiefe. Das Update kam in fünf Paketen und ändert nur die Optik – Regeln, Schaden und Trefferzonen bleiben gleich.
+- **Echtes Licht** (WebGL 2, `js/gl.js`): Fackeln, Feuer, Lava, Explosionen und Blitze beleuchten Kulisse und Figuren, höchstens 16 Lichter je Bild. Die drei stärksten werfen Schlagschatten von Figuren, Säulen und Glocken. Dazu Randlicht, Lichtfahnen vom Mond und Glühen.
+- **Grafikeffekte** (neu in den Optionen): Voll, Sparsam und Klassisch (Bild ohne WebGL). Stockt das Bild im Kampf, schaltet das Spiel für diese Sitzung eine Stufe herunter. Ohne WebGL 2 oder nach einem Verlust des Grafikkontexts läuft es klassisch weiter. Testparameter `?gfx=full|light|classic`.
+- **Raum und Luft:** Der Boden läuft nach vorn schneller, ferne Ebenen liegen im Dunst, Beben bewegt die Ebenen verschieden stark, Asche und Funken fliegen in drei Tiefen. Das Titelbild folgt der Maus.
+- **Boden:** Blut, Brandflecken und Risse bleiben 20 Sekunden liegen. Lachen, Gezeitentümpel und Eis spiegeln die Figuren, Nebel zieht über den Boden, über Lava und Sand flirrt die Luft.
+- **Hoher Vordergrund** in fünf Reichen (Blutruinen, Finsterwald, Schwarze Stollen, Wrackküste, Höllengemäuer): Säulen, Stämme und Masten öffnen sich um Barbar, Boss und Gefahrenzonen.
+- **Auftritt aus der Tiefe:** Gegner wachsen im Portal in fünf Größenstufen heran. Vharog, Azhul, der Rattenkönig, Draugmar und Hrimgar kommen aus der Kulisse nach vorn; der Auftritt dauert weiter 2,8 s. Portale und Tore haben eine hintere und eine vordere Ringhälfte.
+- **Trümmer und Druckwelle:** Bossstampfer, stürzende Säulen und Pulverfässer schleudern Brocken zur Kamera. Erdspalter, Bossstampfer und Explosionen schicken eine Druckwelle durch die Kulisse (nur in der Stufe Voll).
+- **Sprites per Doppelklick:** Mit `file://` lädt das Spiel in den Stufen Voll und Sparsam gepackte Sprites aus `assets/sprites/data/` (erzeugt mit `node tools/sprite-pack.js`).
 
 ### v0.9.7 – Blood Nobility Update: Bluteid
 
@@ -1593,7 +1605,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.9.7**
+Current version: **v0.10.0**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2352,6 +2364,18 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.0 – Fire & Shadow Update
+
+Fire casts long shadows: the 2D world gains real light and depth. The update came in five packages and changes only the look – rules, damage and hit zones stay the same.
+- **Real light** (WebGL 2, `js/gl.js`): torches, fires, lava, explosions and lightning light up backdrop and figures, 16 lights per frame at most. The three strongest cast shadows of figures, columns and bells. Plus rim light, shafts of moonlight and glow.
+- **Visual effects** (new in the options): Full, Light and Classic (the picture without WebGL). If the picture stutters in a fight, the game drops one level for that session. Without WebGL 2, or after losing the graphics context, it carries on in Classic. Test parameter `?gfx=full|light|classic`.
+- **Space and air:** the ground moves faster towards the front, distant layers lie in haze, quakes shake the layers by different amounts, ash and sparks fly at three depths. The title picture follows the mouse.
+- **Ground:** blood, scorch marks and cracks stay for 20 seconds. Pools, tide pools and ice mirror the figures, fog drifts across the ground, and the air shimmers above lava and sand.
+- **Tall foreground** in five realms (Blood Ruins, Blackwood, Black Deeps, Wreckshore, Infernal Keep): columns, trunks and masts open up around the barbarian, the boss and danger zones.
+- **Out of the depth:** foes grow in their portal in five stages of size. Vharog, Azhul, the Rat King, Draugmar and Hrimgar step forward out of the backdrop; the entrance still takes 2.8 s. Portals and gates have a back and a front half of the ring.
+- **Rubble and shock wave:** boss stomps, falling columns and powder kegs hurl rubble at the camera. The Earthsplitter, boss stomps and explosions send a shock wave through the backdrop (level Full only).
+- **Sprites on double-click:** with `file://` the game loads packed sprites from `assets/sprites/data/` at the Full and Light levels (made with `node tools/sprite-pack.js`).
 
 #### v0.9.7 – Blood Nobility Update: Blood Vow
 

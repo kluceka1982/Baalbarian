@@ -30,7 +30,7 @@ const I18N = {
     'title.runestoneDeath': 'einmal nach dem Tod',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'BLOOD NOBILITY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'FIRE & SHADOW UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': 'Pfeiltasten / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
     'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
 
@@ -47,6 +47,12 @@ const I18N = {
     // Spoilerfrei (keine Boss-Namen, Lösungen, Wendungen, Enden, Geheimnisse); Features 3–5 Punkte, Optik/Technik 1–2, keine Bugfixes (CLAUDE.md).
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
+      ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.0', 'Feuer und Schatten', [
+          'Fackeln, Flammen und Blitze werfen echtes Licht und lange Schatten. Nebel zieht über den Boden, Lachen spiegeln die Kämpfer, und deine Feinde treten aus der Tiefe hervor.',
+          'Neu in den Optionen: Grafikeffekte in drei Stufen – Voll, Sparsam und Klassisch.',
+        ]],
+      ]],
       ['BLOOD NOBILITY', 'Baals Adel erwacht: Champions tragen ihre Gaben nicht mehr still – sie führen sie gegen dich.', [
         ['0.9.7', 'Bluteid', [
           'Blutsegen gibt es nur noch nach jeder zweiten Welle und vor jedem Herrn eines Reichs.',
@@ -3462,7 +3468,7 @@ const I18N = {
     'title.runestoneDeath': 'one return after death',
     'title.logo': 'BAALBARIAN',   // Schriftzug am Titel (beide Sprachen gleich)
     'title.version': 'v{v}',
-    'title.update': 'BLOOD NOBILITY UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
+    'title.update': 'FIRE & SHADOW UPDATE',   // Name des Updates (beide Sprachen gleich), leer = keine Banderole
     'title.hint': 'arrow keys / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
     'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
 
@@ -3474,6 +3480,12 @@ const I18N = {
     'changelog.back': 'ESC – Back to main menu',
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
+      ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.0', 'Fire and Shadow', [
+          'Torches, flames and lightning cast real light and long shadows. Fog drifts across the ground, pools mirror the fighters, and your foes step forward out of the depth.',
+          'New in the options: visual effects at three levels – Full, Light and Classic.',
+        ]],
+      ]],
       ['BLOOD NOBILITY', 'Baal’s nobility awakens: champions no longer bear their gifts in silence – they turn them against you.', [
         ['0.9.7', 'Blood Vow', [
           'Blood boons now come only after every second wave and before each lord of a realm.',

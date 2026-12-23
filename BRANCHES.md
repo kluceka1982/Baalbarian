@@ -20,7 +20,10 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 **Geprüft**
 - Klassisch nach dem Auftritt pixelgleich mit `tiefe` (13 Reiche mit zwei Gegnern, 13 Bosse; bei Hrimgar steht nur das Gehbild in einem anderen Schritt)
 - 13 Bosskämpfe in allen drei Stufen ohne Fehler, Druckwelle in 13 Reichen nur in Voll sichtbar
-- `file://` in Chrome (alle drei Stufen) und Firefox (Voll), Verlust und Rückkehr des Grafikkontexts
+- `file://` in Chrome und Edge sowie in Firefox (Voll), Verlust und Rückkehr des Grafikkontexts
+- Aschenacht, Baals Traum und Aschentraum in 13 Reichen; Auftritt der fünf Herren in allen Stufen des Spiels
+- Nebel, Stürme, Blendung und Albdruck: Gegner aus der Tiefe sind nicht besser zu sehen als vorher, Trümmer fallen aus
+- Champions mit allen 12 Affixen, Verborgene bleiben verborgen, vier Schattenbarbaren, vier Barbaren in fünf Paletten
 - Offen: schwacher Rechner (Laptop mit integrierter Grafik), Safari
 
 ---
@@ -84,10 +87,14 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `tiefe`
 
-**Status:** in Arbeit, Sammel-Branch für das Tiefe-Update (nach `main` erst, wenn alle Pakete fertig sind)
-**Spielversion:** v0.9.7 (`GAME_VERSION` steigt erst beim Abschluss)
+**Status:** fertig, Sammel-Branch für das Tiefe-Update, noch nicht in `main`
+**Spielversion:** v0.10.0 – „FIRE & SHADOW UPDATE“
 
 **Enthält:** Paket (0) Fundament, Paket (a) Raum und Luft (Abschnitt `tiefe-raum-und-luft`), Paket (b) Licht (Abschnitt `tiefe-licht`), Paket (c) Boden und Luft (Abschnitt `tiefe-boden-und-luft`) und Paket (d) Bewegung in der Tiefe (Abschnitt `tiefe-bewegung`)
+
+**Neu – Abschluss (v0.10.0)**
+- `GAME_VERSION` 0.10.0, Update-Name „FIRE & SHADOW UPDATE“ (`title.update`), neue Gruppe in der Chronik, Versionsverlauf in beiden Teilen der README
+- Offen vor dem Merge: Probespiel von Hand, schwacher Rechner (Laptop mit integrierter Grafik), Safari
 
 **Neu – Paket (0) Fundament**
 - `js/gl.js`: WebGL-2-Schicht zwischen Welt und Bildschirm; der Shader reicht das Bild noch unverändert durch
