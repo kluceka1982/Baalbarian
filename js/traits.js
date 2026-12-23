@@ -628,6 +628,7 @@ function explode(g, x, r, dmg, colors, src, fire) {
   g.blasts = g.blasts.filter((b) => g.time - b.at < 1).concat({ x, r, at: g.time, col: colors[1] });   // Lichtblitz (js/render.js, collectLights)
   addShake(g, 9);
   addMark(g, 'burn', x, r * 0.6);
+  addShock(g, x, GROUND_Y - 20);
   Sfx.boom();
   propFire(g, x, r, fire || (src ? 'foe' : 'world'));
 }

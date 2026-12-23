@@ -52,6 +52,26 @@ function addMark(g, kind, x, r, col = null) {
   if (g.marks.length > MARKS.max) g.marks.shift();
 }
 
+/* Wucht schwerer Schläge (nur Optik, beides rechnet allein aus dem Alter): Druckwelle, die durch die Kulisse läuft (js/gl.js,
+   nur mit WebGL), und Brocken, die zur Kamera fliegen und unten aus dem Bild fallen (drawDebris in js/render.js) */
+const SHOCK = { max: 2, dur: 0.25, r: 300, px: 3 };       // Reichweite (Einheiten), größte Verschiebung (Weltpixel)
+const DEBRIS = { max: 8, dur: 0.7, up: [430, 580], side: [60, 300], grav: 2400 };
+function addShock(g, x, y = GROUND_Y - 10) {
+  g.shocks = g.shocks.filter((s) => g.time - s.at < SHOCK.dur).concat({ x, y, at: g.time }).slice(-SHOCK.max);
+}
+/** kind: 'stone' | 'wood'. Die Brocken fliegen vom Barbaren weg */
+function addDebris(g, x, kind = 'stone') {
+  const n = 2 + Math.floor(Math.random() * 3), away = x >= g.player.x ? 1 : -1;
+  const add = Array.from({ length: n }, (_, i) => ({ x: x + away * i * 14, vx: away * lerp(...DEBRIS.side, (i + Math.random()) / n), vy: -rand(...DEBRIS.up), kind, v: Math.floor(Math.random() * 4), big: i === 0, at: g.time }));
+  g.debris = g.debris.filter((d) => g.time - d.at < DEBRIS.dur).concat(add).slice(-DEBRIS.max);
+}
+
+/* Portal, durch das ein Gegner kommt: sein Bild wächst dabei aus der Tiefe nach vorn (fromDepth, drawEnemy in js/render.js) */
+function enemyPortal(g, e, o = {}) {
+  e.fromDepth = true;
+  g.portals.push({ x: e.x, t: 0, dur: 1.1, h: e.h, ...o });
+}
+
 /* ---------- Spieler: der Barbar ---------- */
 class Player {
   // mx = Meister-Werte des Barbaren (js/mastery.js): bleiben über reset() hinweg, resetRun legt sie fest

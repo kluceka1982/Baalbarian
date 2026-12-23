@@ -687,6 +687,7 @@ function smashImpact(g, p) {
   p.invuln = Math.max(p.invuln, SMASH.invuln);
   g.rings.push({ x: p.x, t: 0, dur: 0.35, r: rad, hex: !!S.ward, steel: !!S.dive });
   addMark(g, 'crack', p.x, rad * 0.5);
+  addShock(g, p.x);
   // Glutkrater (seltener Blutsegen): brennender Boden an der Aufschlagstelle
   if (p.mods.magma && !S.ward) {
     g.hazards.push({ kind: 'crater', x: p.x, t: 0, life: CRATER.life });

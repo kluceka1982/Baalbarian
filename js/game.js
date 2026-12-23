@@ -160,6 +160,7 @@ const g = {
   tribunal: null,       // laufendes Tribunal: { hurt, since, n } (tribunalTick)
   boltFlash: 0,         // Aufblitzen beim Blitzschlag
   marks: [],            // Bodenspuren (addMark in js/entities.js), nur Optik
+  shocks: [], debris: [],   // Druckwellen und Trümmer (addShock, addDebris in js/entities.js), nur Optik
   blasts: [],           // Explosionen der letzten Sekunde { x, r, at (g.time), col } – nur für ihr Licht
   pincerT: 0,           // Abklingzeit bis zum nächsten Zangenschlag
   takeToken(e) {
@@ -710,7 +711,7 @@ function clearRunWorld() {
   g.haunt = null; g.warpathDone = {};                            // Heimsuchungen (js/hauntings.js)
   g.bark = null;
   g.cam.x =clamp(g.player.x - VIEW_W / 2, 0, ARENA_W - VIEW_W);
-  g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null; g.ashes = []; g.boltFlash = 0; g.blasts = []; g.marks = [];
+  g.comboHits = 0; g.meleeGapT = 0; g.reliefT = 0; g.pincer = null; g.pincerFx = null; g.ashes = []; g.boltFlash = 0; g.blasts = []; g.marks = []; g.shocks = []; g.debris = [];
   g.shake = 0; g.hitstop = 0; g.hurtFlash = 0; g.deathT = 0;
   g.showHelp = false;
   g.biome = 'ruins'; g.nextBiome = 'ruins'; g.emitT = [];
@@ -2040,10 +2041,10 @@ function spawnEnemy(entry, force = 0, ambush = false) {
   // erwachte Pestratten kommen paarweise aus demselben Portal
   if (soulOf(e.type) === 'plaguerat' && awake() && !entry.twin && !entry.bounty && !entry.elite) {
     const t2 = new Enemy(entry.type, clamp(x + (x < p.x ? -26 : 26), Arena.l + 30, Arena.r - 30), g.diff, { ...entry, twin: true });
-    t2.facing = e.facing; t2.t += 0.25;
+    t2.facing = e.facing; t2.t += 0.25; t2.fromDepth = true;
     g.enemies.push(t2);
   }
-  g.portals.push({ x, t: 0, dur: 1.1 + (ambush ? FORM.ambushWarn : 0), h: e.h, air: air ? HARPY.alt : 0, dark: !!entry.captain });
+  enemyPortal(g, e, { dur: 1.1 + (ambush ? FORM.ambushWarn : 0), air: air ? HARPY.alt : 0, dark: !!entry.captain });
   fxBurst(g, x, (air ? e.y : GROUND_Y) - e.h / 2, {
     n: 14, jx: 10, jy: e.h / 2, colors: ['#5a2a7a', '#8a4ab0', '#2a1438'],
     angle: -Math.PI / 2, spread: 2.5, speed: [10, 60], life: [0.5, 1.0], grav: -40, add: true, ground: false,
@@ -2086,7 +2087,10 @@ function updateWorld(dt) {
   const wdt = p.dead ? dt * 0.45 : dt;     // Zeitlupe beim Tod
 
   if (g.gate && g.state === 'PLAYING' && !p.dead) sectionMouse();
-  if (g.gate && g.gate.state === 'enter') { p.animT += wdt; p.vx = 0; }   // schreitet durchs Tor: keine Eingaben
+  if (g.gate && g.gate.state === 'enter') {   // schreitet durchs Tor (in seine Mitte): keine Eingaben
+    p.animT += wdt; p.vx = 0;
+    p.x = lerp(p.x, g.gate.list[g.gate.sel].x, Math.min(1, wdt * 9));
+  }
   else p.update(wdt, g);
   g.meleeGapT = Math.max(0, g.meleeGapT - wdt);
   g.reliefT = Math.max(0, g.reliefT - wdt);
@@ -2275,7 +2279,7 @@ function updateFx(dt) {
   for (const t of g.texts) { t.y += t.vy * dt; t.vy *= Math.max(0, 1 - 2.5 * dt); t.life -= dt; }
   g.texts = g.texts.filter((t) => t.life > 0);
 
-  for (const po of g.portals) po.t += dt;
+  for (const po of g.portals) { po.near = po.near || (g.player.x >= po.x ? 1 : -1); po.t += dt; }   // near: dort liegt die vordere Hälfte des Rings
   g.portals = g.portals.filter((po) => po.t < po.dur);
   for (const rg of g.rings) rg.t += dt;                  // Schockwellen des Erdspalters
   g.rings = g.rings.filter((rg) => rg.t < rg.dur);

@@ -104,7 +104,7 @@ function affixSummon(e, g, x) {
   m.summoner = e;
   m.facing = g.player.x >= x ? 1 : -1;
   g.enemies.push(m);
-  g.portals.push({ x, t: 0, dur: 1.1, h: m.h });
+  enemyPortal(g, m);
   return m;
 }
 const summonedBy = (g, e) => g.enemies.filter((m) => m.summoner === e && !m.dead).length;

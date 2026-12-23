@@ -12,8 +12,8 @@
      2 RIM     Randlicht, pixelgenau (480×270)
      3 BRIGHT, BLUR   Glühen (240×135)
      4 MIST    Schwaden des Bodennebels (240×135)
-     5 COMPOSE Zusammensetzen in Bildschirmgröße: Hitzeflimmern, Spiegelungen,
-               Licht, Nebel, Vordergrund mit Durchsicht, Glühen
+     5 COMPOSE Zusammensetzen in Bildschirmgröße: Hitzeflimmern, Druckwellen,
+               Spiegelungen, Licht, Nebel, Vordergrund mit Durchsicht, Glühen
 
    Rückfall: Gl.ready() liefert false, dann zeichnet render.js alles
    in einem Zug auf W, mit dem einfachen Lichtschein. Der Grund steht
@@ -49,7 +49,7 @@ const Lights = (() => {
 
 const Gl = (() => {
   // ein Dreieck über das ganze Bild, ohne Puffer
-  const FLOOR_ROWS = (VIEW_H - GROUND_Y) / 2, POOLS = 4, HOLES = 8;
+  const FLOOR_ROWS = (VIEW_H - GROUND_Y) / 2, POOLS = 4, HOLES = 8, SHOCKS = SHOCK.max;
   const VERT = `#version 300 es
 void main() {
   vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
@@ -195,7 +195,9 @@ uniform vec3 uAmb;
 uniform float uGain, uShine, uGlowK;
 uniform float uFoot, uTime;
 uniform sampler2D uBack;      // Kulisse samt Boden, noch ohne Spielebene
+uniform bool uBackOn;         // uBack gilt für dieses Bild
 uniform float uHeat;          // Hitzeflimmern: größte Verschiebung (Weltpixel), 0 = aus
+uniform vec4 uShock[${SHOCKS}]; // Druckwellen: Mitte, Radius des Rings, größte Verschiebung (Weltpixel, 0 = keine)
 uniform sampler2D uWet;       // Maske der Wasserstellen im gestreckten Boden
 uniform int uRow[${FLOOR_ROWS}];    // linker Rand jeder Bodenzeile auf dem Schirm (Weltpixel), wie drawFloor
 uniform vec4 uWetCol;         // Farbe, Stärke (0 = keine)
@@ -218,15 +220,22 @@ vec3 gain(vec3 c, vec3 k) {
   if (m <= 0.75) return v;
   return v * (max(0.75 + 0.25 * (1.0 - exp((0.75 - m) / 0.25)), min(m, top(c))) / m);
 }
-// Hitze: nur wo auf der Kulisse nichts steht, ganze Weltpixel seitwärts
+// Hitze und Druckwellen verschieben um ganze Weltpixel, nur wo auf der Kulisse nichts steht
 vec3 backdrop(ivec2 p, vec3 c) {
+  ivec2 d = ivec2(0);
   float y = float(p.y), up = uFoot - y;
-  if (up <= 0.0 || up > 150.0 || figAt(p) > 0.0 || propAt(p) > 0.0) return c;
-  vec3 d = abs(texelFetch(uBack, p, 0).rgb - c);
-  if (top(d) > 0.002) return c;
-  float w = sin(y * 0.42 + uTime * 5.0 + float(p.x) * 0.035) + sin(y * 0.17 + uTime * 3.1 - float(p.x) * 0.05);
-  int dx = int(round(w * 0.5 * uHeat * (1.0 - smoothstep(30.0, 150.0, up))));
-  return texelFetch(uBack, ivec2(clamp(p.x + dx, 0, SIZE.x - 1), p.y), 0).rgb;
+  if (uHeat > 0.0 && up > 0.0 && up <= 150.0) {
+    float w = sin(y * 0.42 + uTime * 5.0 + float(p.x) * 0.035) + sin(y * 0.17 + uTime * 3.1 - float(p.x) * 0.05);
+    d.x = int(round(w * 0.5 * uHeat * (1.0 - smoothstep(30.0, 150.0, up))));
+  }
+  for (int i = 0; i < ${SHOCKS}; i++) {
+    vec2 v = vec2(p) - uShock[i].xy;
+    float l = length(v), w = 1.0 - abs(l - uShock[i].z) / 16.0;
+    if (uShock[i].w > 0.0 && w > 0.0 && l > 1.0) d -= ivec2(round(v / l * uShock[i].w * min(1.0, w * 1.5)));
+  }
+  if (d == ivec2(0) || figAt(p) > 0.0 || propAt(p) > 0.0) return c;
+  if (top(abs(texelFetch(uBack, p, 0).rgb - c)) > 0.002) return c;
+  return texelFetch(uBack, clamp(p + d, ivec2(0), SIZE - 1), 0).rgb;
 }
 // Spiegelung an der Fußlinie; squash = so viel Höhe zeigt eine Bodenzeile (flacher Blick auf die Fläche)
 vec4 mirror(ivec2 p, int j, float squash, float wave) {
@@ -264,7 +273,7 @@ void main() {
   vec2 uv = gl_FragCoord.xy / vec2(SIZE * uScale);
   vec3 c = texelFetch(uWorld, p, 0).rgb;
   float pool;
-  if (uHeat > 0.0) c = backdrop(p, c);
+  if (uBackOn) c = backdrop(p, c);
   c = wet(p, c, pool);
   vec3 L = texture(uLight, uv).rgb * 2.0;
   vec3 K = mix(L, vec3(top(L)), 0.22);       // zum Verstärken etwas blasser, damit die Farben der Kulisse hervortreten
@@ -434,7 +443,7 @@ void main() {
   function refuse(e) {
     off(e.name === 'SecurityError' ? 'gesperrte Textur (Bilddatei per file://)' : 'Textur abgelehnt – ' + e.message);
   }
-  // Kulisse samt Boden, bevor die Spielebene darauf kommt (nur nötig, wenn frame() mit heat folgt)
+  // Kulisse samt Boden, bevor die Spielebene darauf kommt (nur nötig, wenn frame() mit heat oder shocks folgt)
   function back(world) {
     if (!ready()) return;
     try { upload('back', world); backOn = true; } catch (e) { refuse(e); }
@@ -453,13 +462,13 @@ void main() {
   }
 
   const posA = new Float32Array(Lights.CFG.max * 4), colA = new Float32Array(Lights.CFG.max * 4);
-  const poolA = new Float32Array(POOLS * 4), poolC = new Float32Array(POOLS * 4), holeA = new Float32Array(HOLES * 4);
+  const poolA = new Float32Array(POOLS * 4), poolC = new Float32Array(POOLS * 4), holeA = new Float32Array(HOLES * 4), shockA = new Float32Array(SHOCKS * 4);
 
   /**
    * Ein Bild rechnen: world, figs und props sind Canvases in Weltpixeln (props = null: leer), k der Maßstab des Bildschirms.
    * o: { lights: Lights.pick(), ox, oy: Versatz der Spielebene (Weltpixel), amb: Grundlicht [r, g, b], gain, shine,
    *      rimUp: [r, g, b] | null, moon: { x, y, r, lean, rgb, k } | null (Bildpixel), t, full: mit Lichtfahnen und Glühen,
-   *      scroll: Kamera, heat: Flimmern (Weltpixel, braucht back()), fog: { rgb, k } | null,
+   *      scroll: Kamera, heat: Flimmern (Weltpixel) und shocks: [{ x, y, r, px }, …] (Bildpixel) – beide brauchen back(), fog: { rgb, k } | null,
    *      front: { cv, x } | null, holes: [[x, y, rx, ry], …] (Bildpixel),
    *      wet: { cv, rows, rgb, k, wave } | null, pools: [{ x, rx, rgb, k, wave }, …] (Bildpixel) }
    * Liefert das fertige Canvas (nur in diesem Bild gültig) oder null, wenn klassisch weitergezeichnet werden muss.
@@ -482,7 +491,7 @@ void main() {
       refuse(e);
       return null;
     }
-    const heat = backOn ? o.heat : 0;
+    const backdrop = backOn;
     backOn = false;
     const n = o.lights.length, foot = GROUND_Y / 2 + o.oy;
     o.lights.forEach((l, i) => {
@@ -515,7 +524,8 @@ void main() {
       gl.uniform1f(loc.uTime, o.t);
       gl.uniform1f(loc.uScroll, o.scroll);
     });
-    poolA.fill(0); holeA.fill(0);
+    poolA.fill(0); holeA.fill(0); shockA.fill(0);
+    o.shocks.slice(0, SHOCKS).forEach((q, i) => shockA.set([q.x, q.y, q.r, q.px], i * 4));
     o.pools.slice(0, POOLS).forEach((q, i) => { poolA.set([q.x, q.rx, q.wave, q.k], i * 4); poolC.set([...q.rgb, 0], i * 4); });
     o.holes.slice(0, HOLES).forEach((q, i) => holeA.set(q, i * 4));
     bind(UNIT.back, tex.back);
@@ -535,7 +545,9 @@ void main() {
       gl.uniform1f(loc.uGlowK, o.full ? 1.1 : 0);
       gl.uniform1f(loc.uFoot, foot);
       gl.uniform1f(loc.uTime, o.t);
-      gl.uniform1f(loc.uHeat, heat);
+      gl.uniform1i(loc.uBackOn, backdrop ? 1 : 0);
+      gl.uniform1f(loc.uHeat, o.heat);
+      gl.uniform4fv(loc.uShock, shockA);
       gl.uniform4f(loc.uWetCol, ...(o.wet ? [...o.wet.rgb, o.wet.k] : [0, 0, 0, 0]));
       gl.uniform1f(loc.uWetWave, o.wet ? o.wet.wave : 0);
       if (o.wet) gl.uniform1iv(loc.uRow, o.wet.rows);

@@ -4,6 +4,27 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `tiefe-bewegung`
+
+**Status:** fertig, noch nicht in `tiefe` gemergt
+**Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
+
+**Neu – Paket (d) Bewegung in der Tiefe**
+- Auftritt aus der Tiefe: Gegner wachsen im Portal in fünf Größenstufen heran (`enemyPortal` in `js/entities.js`, `DEPTH` in `js/render.js`). Wer aus Asche, Grab, Ei oder Glocke kommt, erscheint wie bisher
+- Vharog, Azhul, Rattenkönig, Draugmar und Hrimgar kommen aus der Kulisse nach vorn, hinter Fackeln und Objekten vorbei (`fromDepth`, `approach` in `js/bosses.js`). Der Auftritt dauert weiter 2,8 s, danach stehen sie am selben Platz wie vorher
+- Portale und Tore haben eine hintere und eine vordere Ringhälfte; der Barbar geht durch das Tor hindurch und verschwindet im Licht
+- Trümmer zur Kamera (`addDebris`) bei Bossstampfern, stürzender Säule und Pulverfass, höchstens 8. Nie über dem Barbaren oder einer Ankündigung, keine bei Nebel, Sturm, Blendung und Albdruck
+- Druckwelle (`addShock`, `SHOCKS` in `js/gl.js`) bei Erdspalter, Bossstampfern und Explosionen: 0,25 s, höchstens 3 Weltpixel, höchstens 2 zugleich, nur auf der Kulisse und nur in der Stufe Voll
+- Alle Bossstampfer laufen über `bossStomp` (Risse, Druckwelle, Trümmer)
+
+**Geprüft**
+- Klassisch nach dem Auftritt pixelgleich mit `tiefe` (13 Reiche mit zwei Gegnern, 13 Bosse; bei Hrimgar steht nur das Gehbild in einem anderen Schritt)
+- 13 Bosskämpfe in allen drei Stufen ohne Fehler, Druckwelle in 13 Reichen nur in Voll sichtbar
+- `file://` in Chrome (alle drei Stufen) und Firefox (Voll), Verlust und Rückkehr des Grafikkontexts
+- Offen: schwacher Rechner (Laptop mit integrierter Grafik), Safari
+
+---
+
 ## `tiefe-boden-und-luft`
 
 **Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), noch nicht in `main`
