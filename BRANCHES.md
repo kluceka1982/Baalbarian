@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `tiefe-bewegung`
 
-**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), noch nicht in `main`
+**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), mit `tiefe` in `main` seit 23.12.2026 (v0.10.0)
 **Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
 
 **Neu – Paket (d) Bewegung in der Tiefe**
@@ -30,7 +30,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `tiefe-boden-und-luft`
 
-**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), noch nicht in `main`
+**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), mit `tiefe` in `main` seit 23.12.2026 (v0.10.0)
 **Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
 
 **Neu – Paket (c) Boden und Luft**
@@ -52,7 +52,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `tiefe-licht`
 
-**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), noch nicht in `main`
+**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), mit `tiefe` in `main` seit 23.12.2026 (v0.10.0)
 **Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
 
 **Neu – Paket (b) Licht** (WebGL-Schicht `js/gl.js`)
@@ -73,7 +73,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `tiefe-raum-und-luft`
 
-**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), noch nicht in `main`
+**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), mit `tiefe` in `main` seit 23.12.2026 (v0.10.0)
 **Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
 
 **Neu – Paket (a) Raum und Luft** (alles Canvas 2D, auch mit `?gfx=classic` und ohne WebGL)
@@ -87,14 +87,14 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `tiefe`
 
-**Status:** fertig, Sammel-Branch für das Tiefe-Update, noch nicht in `main`
+**Status:** gemergt am 23.12.2026 (v0.10.0), Sammel-Branch für das Tiefe-Update
 **Spielversion:** v0.10.0 – „FIRE & SHADOW UPDATE“
 
 **Enthält:** Paket (0) Fundament, Paket (a) Raum und Luft (Abschnitt `tiefe-raum-und-luft`), Paket (b) Licht (Abschnitt `tiefe-licht`), Paket (c) Boden und Luft (Abschnitt `tiefe-boden-und-luft`) und Paket (d) Bewegung in der Tiefe (Abschnitt `tiefe-bewegung`)
 
 **Neu – Abschluss (v0.10.0)**
 - `GAME_VERSION` 0.10.0, Update-Name „FIRE & SHADOW UPDATE“ (`title.update`), neue Gruppe in der Chronik, Versionsverlauf in beiden Teilen der README
-- Offen vor dem Merge: Probespiel von Hand, schwacher Rechner (Laptop mit integrierter Grafik), Safari
+- Beim Merge noch offen: Probespiel von Hand, schwacher Rechner (Laptop mit integrierter Grafik), Safari
 
 **Neu – Paket (0) Fundament**
 - `js/gl.js`: WebGL-2-Schicht zwischen Welt und Bildschirm; der Shader reicht das Bild noch unverändert durch
