@@ -5163,6 +5163,20 @@ const Render = (() => {
     c.restore();
   }
 
+  // Neue Spielversion (js/update.js): anklickbares Banner oben in der Mitte, Goldrand pulsiert ruhig
+  function drawUpdateNotice(c, g, t) {
+    if (!Updater.latest) return;
+    const busy = Updater.loading;
+    const label = busy ? tr('update.loading', { v: Updater.latest }) : hint('update.ready', { v: Updater.latest });
+    const w = snap(measure(c, label, 2) + 44), h = 34, x = snap(VIEW_W / 2 - w / 2), y = 12;
+    const over = !busy && mouseIn(x, y, w, h);
+    fill(c, x, y, w, h, INK);
+    fill(c, x + 2, y + 2, w - 4, h - 4, over ? '#ffe9a8' : !busy && blink(t, 0.8, 0.6) ? '#e8b860' : '#8a5a28');
+    fill(c, x + 4, y + 4, w - 8, h - 8, over ? '#4a1410' : '#1e0a10');
+    text(c, label, VIEW_W / 2, y + h / 2 + 1, { scale: 2, baseline: 'middle', color: busy ? '#c8b8a0' : over ? '#fff0c0' : '#ffd34a' });
+    if (!busy) Hits.add('update', 0, x, y, w, h);
+  }
+
   function drawTitle(c, g, t) {
     // Hintergrund: Titel-Szene (drawTitleScene) – die Mitte ist dort schon dunkel
     // roter Schein hinter dem Logo
@@ -5220,6 +5234,7 @@ const Render = (() => {
       for (const b of badges) { b.draw(Math.round(bx)); bx += b.w + 14; }
     }
     text(c, hint('title.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
+    drawUpdateNotice(c, g, t);
   }
 
   // Wortumbruch: Zeilen, die je höchstens maxW breit sind (ein einzelnes zu langes Wort bleibt eine Zeile)
@@ -5566,10 +5581,11 @@ const Render = (() => {
     divider(c, VIEW_W / 2, y + 78, 140);
     info.forEach(([l, col], i) => text(c, l, VIEW_W / 2, y + 100 + i * 15, { scale: 1, color: col }));
     drawMenu(c, g, t, 'pause', items, VIEW_W / 2, y + 114 + ih, { rowH, minW: 340 });
-    text(c, hint('pause.hint'), VIEW_W / 2, bottom - 22, { scale: 1, color: '#8a7f90' });
-    // unten links die Schwierigkeitsstufe, rechts die Version
+    text(c, hint('pause.hint'), VIEW_W / 2, bottom - (Updater.latest ? 30 : 22), { scale: 1, color: '#8a7f90' });
+    // unten links die Schwierigkeitsstufe, rechts die Version (und eine neuere, falls online eine liegt)
     text(c, tr('pause.diff', { diff: tierName() }), VIEW_W / 2 - 274, bottom - 12, { scale: 1, align: 'left', color: g.ng > 0 || isEndless() ? '#c88aff' : '#6a6070' });
-    text(c, tr('title.version', { v: GAME_VERSION }), VIEW_W / 2 + 274, bottom - 12, { scale: 1, align: 'right', color: '#6a6070' });
+    const ver = Updater.latest ? tr('update.pause', { v: GAME_VERSION, to: Updater.latest }) : tr('title.version', { v: GAME_VERSION });
+    text(c, ver, VIEW_W / 2 + 274, bottom - 12, { scale: 1, align: 'right', color: Updater.latest ? '#d8a850' : '#6a6070' });
     if (g.confirm) drawConfirm(c, g, t);
   }
 

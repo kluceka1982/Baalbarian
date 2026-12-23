@@ -2362,8 +2362,13 @@ function step(dt) {
     case 'TITLE':
       g.player.animT += dt;
       updateFx(dt);
+      // Neue Spielversion (js/update.js): Klick aufs Banner oder U lädt sie; dabei ruht das Menü,
+      // damit das Neuladen keinen eben begonnenen Lauf abbricht
+      Updater.poll();
+      if (Updater.loading) { canvas.style.cursor = ''; break; }
+      if (g.stateT > 0.2 && Updater.latest && (Hits.click('update') || Input.wasPressed(KEYS.update))) { Sfx.select(); Updater.load(); break; }
       // Versions-Plakette: Zeiger wird zur Hand, Klick oder N öffnet die Chronik
-      canvas.style.cursor = Hits.at('badge') ? 'pointer' : '';
+      canvas.style.cursor = Hits.at('badge') || Hits.at('update') ? 'pointer' : '';
       if (g.stateT > 0.2 && (Hits.click('badge') || Input.wasPressed(KEYS.changelog))) { openChangelog(); break; }
       // Ruhmestaten beim ersten Start nachträglich errungen: einmal ein Hinweis
       if (Deeds.any()) { const n = Deeds.takeNote(); if (n) g.toast = { text: tr(n === 1 ? 'deeds.retroHintOne' : 'deeds.retroHint', { n: fmtInt(n) }), t: 4.5 }; }
@@ -2505,6 +2510,7 @@ function step(dt) {
       break;
 
     case 'PAUSED':
+      Updater.poll();
       if (g.stateT <= 0.15) break;
       if (g.confirm) {
         // Rückfrage („Lauf aufgeben?“ / „Speichern & Beenden?“): ESC / P heißt Nein
@@ -2733,5 +2739,6 @@ Input.onBlur = () => {
 };
 window.addEventListener('resize', resize);
 resize();
+Updater.poll();   // gleich beim Start: vielleicht kam schon diese Seite aus dem Cache
 canvas.focus();
 requestAnimationFrame(frame);
