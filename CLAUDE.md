@@ -30,5 +30,8 @@ Das Spiel ist vollständig auf Deutsch **und** Englisch spielbar (Umschalten mit
 - Hinweiszeilen per `hint('schlüssel')`: Varianten `…Pad` (Controller) und `…Mouse` (Modus Tastatur + Maus) werden automatisch gewählt.
 - Englische Texte sind meist länger: Layout (Panels, Tastenleiste, Banner) in **beiden** Sprachen im Browser prüfen.
 - Ton der Texte: düster-episch; Englisch sinngemäß übersetzen, nicht wörtlich.
+- Ausnahme Wirkungstexte (`shop.*.desc`, `boon.*.desc` / `.sum`, `curse.*.desc`, `haunt.*.desc`, `wager.*.desc`): knapp und sachlich, ohne Stimmungssätze. Wirkung mit Zahl zuerst, dann Bedingung, dann Grenze oder Ausnahme (z. B. „Wirkt nicht gegen Bosse.“). Zahlen kommen über `desc()` aus denselben Konstanten wie `apply()` (`WARE`, `GIFT`, `KIN`, `BOND`, `HAUNT` …), nie fest im Text. Ausgeben über `Shop.desc`, `Boons.desc` bzw. `hauntDesc`, damit Zusätze (`note`) und Varianten mitkommen.
+- Neue Waren und Segen, die einen Wert ändern: Zeile in `STATUS_STATS` oder `PREVIEW_STATS` (`js/status.js`), damit die Wertvorschau in Laden und Segenswahl sie zeigt. Greift `apply()` über den Barbaren hinaus (Gold, Zustandswechsel, Heilung), braucht der Eintrag `preview: false`, denn die Vorschau ruft `apply()` an einer Kopie auf.
+- Einheitliche Wörter: „Energie“ / „energy“ (nicht Wut, rage, fury), „Tötung“ (nicht Kill), „Lebensmaximum“ / “max health”.
 - `README.md` hat einen deutschen und einen englischen Teil – Änderungen in beiden nachziehen (z. B. neue Tasten in beiden Tabellen).
 - Code-Kommentare dürfen deutsch bleiben.

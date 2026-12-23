@@ -319,7 +319,7 @@ class Player {
     this.blindT = Math.max(0, this.blindT - dt);
     this.iceT = Math.max(0, this.iceT - dt);
     // Trollblut: nach 3 s ohne Treffer langsame Heilung, in ganzen Punkten (eine Zahl je 5 Leben)
-    if (this.mods.regen > 0 && !this.dead && this.calmT >= 3 && this.hp < this.maxHp && !vowDry()) {
+    if (this.mods.regen > 0 && !this.dead && this.calmT >= WARE.trollCalm && this.hp < this.maxHp && !vowDry()) {
       this.regenAcc += this.mods.regen * healMul(this) * dt;   // Fäulnis: halbe Heilung
       if (this.regenAcc >= 1) {
         const n = Math.floor(this.regenAcc);

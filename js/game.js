@@ -830,7 +830,7 @@ function applyNgStart(s) {
   }
   // Lebensbonus der Meisterschaft: der gesicherte (mxHp) fällt weg, der heutige kommt dazu
   p.mods = s.mods; p.maxHp = Math.max(1, s.maxHp - s.mxHp + p.mx.hp); p.gear = s.gear;
-  p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(3, s.dice);
+  p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(DICE_MAX, s.dice);
   if (p.mods.stacks.undying) p.mods.undying = true;
   p.hp = p.maxHp; p.hpLag = p.maxHp;
   g.gold = s.gold;
@@ -964,7 +964,7 @@ function masteryLiveTick(dt) {
 function applyMasteryStart() {
   const p = g.player, k = g.mxPerks;
   p.potions = Math.min(potionMax(p), p.potions + k.potions);
-  p.dice = Math.min(3, p.dice + k.dice);
+  p.dice = Math.min(DICE_MAX, p.dice + k.dice);
   p.phoenix = Math.min(p.mods.phoenixMax, p.phoenix + k.phoenix);
   g.gold += k.gold;
 }
@@ -1306,7 +1306,7 @@ function startWave(n, intro) {
     const hs = hauntIds().slice();
     if (hs.length) {
       pushBanner(() => (hs.length === 1
-        ? { title: tr('haunt.' + hs[0] + '.name').toLocaleUpperCase(Lang.locale), sub: tr('haunt.' + hs[0] + '.desc') }
+        ? { title: tr('haunt.' + hs[0] + '.name').toLocaleUpperCase(Lang.locale), sub: hauntDesc(hs[0]) }
         : { title: tr('haunt.bannerMany'), sub: hs.map((id) => tr('haunt.' + id + '.name')).join(' · ') }), { dur: 2.8, haunt: hs[0], sfx: 'omen' });
       intro += 2.6;
     }
@@ -1443,8 +1443,8 @@ function chooseBoon(i) {
   const tx = clamp(p.x, g.cam.x + 270, g.cam.x + VIEW_W - 270);
   fxText(g, tx, p.y - 150, tr('boon.' + id + '.name'), BOONS[id].rare ? '#ffd34a' : '#ffb35a', 18, 2.2);
   // ab Stufe 2 die Gesamtwirkung statt der Wirkung einer Stufe
-  const rank = Boons.stack(p, id), sum = rank > 1 ? Boons.sumText(id, rank) : null;
-  fxText(g, tx, p.y - 128, sum ? tr('boon.fxTotal', { n: fmtInt(rank), sum }) : tr('boon.' + id + '.desc', BOONS[id].desc()), '#e8d8b8', 12, 2.2);
+  const rank = Boons.stack(p, id), sum = Boons.sumText(id, rank);
+  fxText(g, tx, p.y - 128, sum ? (rank > 1 ? tr('boon.fxTotal', { n: fmtInt(rank), sum }) : sum) : Boons.desc(p, id), '#e8d8b8', 12, 2.2);
   if (curse) fxText(g, tx, p.y - 174, tr('curse.taken', { name: tr('curse.' + curse + '.name') }), '#c88aff', 15, 2.6);
   // Erste Weihe: danach beginnt der Lauf (Welle 1 bzw. beim NG+-Erbe der Händler, der schon wartet)
   if (g.boonFrom === 'RITE') {

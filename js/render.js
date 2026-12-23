@@ -755,7 +755,7 @@ const Render = (() => {
     if (!near) return top;
     // am Tor: Regel(n) und Lohn, umbrochen auf die Breite der Plakette (Platz für höchstens drei Zeilen je Regel)
     const rows = [[tr('haunt.pay', { n: fmtInt(Math.round((hauntPayOf(hs) - 1) * 100)) }), '#ffd34a']];
-    for (const id of hs.slice().reverse()) for (const l of wrapLines(c, tr('haunt.' + id + '.desc'), PLAQUE.w, 1).slice(0, 3).reverse()) rows.push([l, '#e8d8c0']);
+    for (const id of hs.slice().reverse()) for (const l of wrapLines(c, hauntDesc(id), PLAQUE.w, 1).slice(0, 3).reverse()) rows.push([l, '#e8d8c0']);
     rows.forEach(([l, col], k) => text(c, l, x, top + 2 - k * 12, { scale: 1, color: col, glow: '#1a0a14' }));
     return top - rows.length * 12 - 4;
   }
@@ -5226,10 +5226,10 @@ const Render = (() => {
   function wrapLines(c, str, maxW, scale = 1) {
     const out = [];
     let line = '';
-    // ein allein stehendes Prozentzeichen („75 %“) bleibt an seiner Zahl
+    // Prozentzeichen und Einheiten („75 %“, „2 s“, „90 px“) bleiben an ihrer Zahl
     const words = [];
     for (const w of str.split(' ')) {
-      if (words.length && /^%[.,;:!?)]*$/.test(w)) words[words.length - 1] += ' ' + w; else words.push(w);
+      if (words.length && (/^%[.,;:!?)]*$/.test(w) || (/^(s|ms|px)[.,;:!?)]*$/.test(w) && /\d$/.test(words[words.length - 1])))) words[words.length - 1] += ' ' + w; else words.push(w);
     }
     for (const wd of words) {
       const test = line ? line + ' ' + wd : wd;
@@ -5546,7 +5546,7 @@ const Render = (() => {
       return rows;
     }
     if (g.stage !== 'wave' || g.boss || !(g.wave > 0)) return rows;
-    for (const id of hauntIds()) add(tr('pause.haunt', { name: tr('haunt.' + id + '.name'), desc: tr('haunt.' + id + '.desc') }), HAUNTS[id].col);
+    for (const id of hauntIds()) add(tr('pause.haunt', { name: tr('haunt.' + id + '.name'), desc: hauntDesc(id) }), HAUNTS[id].col);
     if (g.event) add(tr('pause.event', { list: eventIds(g).map((id) => tr('event.' + id)).join(' + ') }), EVENT_COLOR);
     if (g.form && g.form.id !== 'trickle') add(tr('pause.formation', { name: tr('formation.' + g.form.id) }), '#c8a0e8');
     const n = {};
@@ -5782,8 +5782,8 @@ const Render = (() => {
     if (e.kind === 'boon') { drawStatusBoon(c, p, e, lx, dyy, lw); return; }
     if (e.kind === 'mx') { drawStatusMx(c, p, e, lx, dyy, lw); return; }
     const desc = e.kind === 'curse' ? tr('curse.' + e.id + '.desc', CURSES[e.id].desc(e.n))
-      : e.kind === 'haunt' ? tr('haunt.' + e.id + '.desc')
-      : tr('shop.' + e.id + '.desc', SHOP_ITEMS[e.id].desc(p, true));
+      : e.kind === 'haunt' ? hauntDesc(e.id)
+      : Shop.desc(p, e.id, true);
     const ty2 = wrap(c, desc, lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     const info = e.kind === 'curse' ? (isEndless() ? tr('status.curseInfoEndless', { n: fmtInt(Math.round(ENDLESS.cursePts * 100)) }) : tr('status.curseInfo'))
       : e.kind === 'haunt' ? tr('status.hauntInfo', { n: fmtInt(Math.round(HAUNT.pay[HAUNTS[e.id].danger] * 100)) })
@@ -5849,7 +5849,7 @@ const Render = (() => {
     const B = BOONS[e.id], cx = lx + lw / 2, sum = Boons.sumText(e.id, e.n);
     let y = dyy + 22;
     if (sum) { text(c, tr('status.boonNow', { sum }), cx, y, { scale: 1, color: '#ffd34a' }); y += 20; }
-    const desc = tr('boon.' + e.id + '.desc', B.desc());
+    const desc = Boons.desc(p, e.id);
     y = wrap(c, e.rare ? desc : tr('status.boonPerRank', { desc }), cx, y, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
     let info;
     if (B.abyss) info = tr('status.abyssBoon', { n: fmtInt(e.n) });
@@ -5940,6 +5940,27 @@ const Render = (() => {
   function outline(c, x, y, w, h, col, th = 2) {
     fill(c, x, y, w, th, col); fill(c, x, y + h - th, w, th, col);
     fill(c, x, y, th, h, col); fill(c, x + w - th, y, th, h, col);
+  }
+
+  /* Wertvorschau (previewStats, js/status.js): „Leben 100 → 120  ·  …“ mittig um cx, umbrochen nur zwischen den Werten;
+     besser golden, schlechter rot. Liefert die Grundlinie nach der letzten Zeile (ohne Werte: y unverändert) */
+  function drawPreview(c, rows, cx, y, maxW, lh = 16) {
+    const SEP = '  ·  ', sw = measure(c, SEP, 1), lines = [];
+    for (const r of rows) {
+      const s = previewLabel(r), w = measure(c, s, 1), last = lines[lines.length - 1];
+      if (last && last.w + sw + w <= maxW) { last.w += sw + w; last.seg.push([s, w, r.d]); }
+      else lines.push({ w, seg: [[s, w, r.d]] });
+    }
+    for (const l of lines) {
+      let x = cx - l.w / 2;
+      l.seg.forEach(([s, w, d], i) => {
+        if (i) { text(c, SEP, x, y, { scale: 1, align: 'left', color: '#8a7f90' }); x += sw; }
+        text(c, s, x, y, { scale: 1, align: 'left', color: d < 0 ? '#ff7a5a' : '#ffd34a' });
+        x += w;
+      });
+      y += lh;
+    }
+    return y;
   }
 
   // Blutsegen: bis zu drei Karten nebeneinander, Auswahl angehoben
@@ -6047,7 +6068,7 @@ const Render = (() => {
       text(c, name, x + cw / 2, y + (bad ? 64 : 76), { scale: ns, color: B.rare ? GOLD : bad ? '#e8c8ff' : sel ? '#ffd9a0' : '#f4e4c4', glow: B.rare ? '#6a2a08' : bad ? '#3a0a5a' : null });
       fill(c, x + cw / 2 - 60, y + (bad ? 76 : 88), 120, 2, B.rare ? '#b08a40' : bad ? '#7a3ab0' : '#6a2a20');
       if (bad) text(c, tr('boon.twice'), x + cw / 2, y + 90, { scale: 1, color: '#ffd34a' });
-      wrap(c, tr('boon.' + id + '.desc', B.desc()), x + cw / 2, y + (bad ? 108 : 112), cw - 44, bad ? 14 : 16, { scale: 1, color: '#d0c0a8' });
+      wrap(c, Boons.desc(p, id), x + cw / 2, y + (bad ? 108 : 112), cw - 44, bad ? 14 : 16, { scale: 1, color: '#d0c0a8' });
 
       // verdorben: der Fluch, der mit der Gabe kommt
       if (bad) {
@@ -6092,6 +6113,9 @@ const Render = (() => {
       fill(c, x0 - 8, y0 - 16, n * cw + (n - 1) * gap + 16, ch + 24, '#fff6dc');
       c.restore();
     }
+    // Wertvorschau der gewählten Karte (verdorben: zwei Stufen samt Fluch)
+    const cur = choices[g.boonSel];
+    if (cur) drawPreview(c, previewStats(p, 'boon', cur, tn && tn.i === g.boonSel ? tn.curse : null), VIEW_W / 2, y0 + ch + 22, VIEW_W - 60, 14);
     text(c, hint('boon.help'), VIEW_W / 2, y0 + ch + 40, { scale: 1, color: '#c8b8a0' });
     // Ahnenschädel (Arkana): der erste Wurf jeder Wahl kostet keinen Würfel
     const free = ancestorFree();
@@ -6125,7 +6149,7 @@ const Render = (() => {
       const name = tr('wager.' + id);
       text(c, name, x + cw / 2, y + 66, { scale: measure(c, name, 2) <= cw - 40 ? 2 : 1, color: i ? '#c8b8d0' : '#e8c8ff', glow: i ? null : '#3a0a5a' });
       fill(c, x + cw / 2 - 60, y + 78, 120, 2, i ? '#4a3058' : '#7a3ab0');
-      wrap(c, tr('wager.' + id + '.desc'), x + cw / 2, y + 102, cw - 44, 16, { scale: 1, color: '#d0c0d8' });
+      wrap(c, tr('wager.' + id + '.desc', { n: fmtInt((WAGER_STAKE.dmg - 1) * 100), g: fmtInt(WAGER_STAKE.gold), k: fmtInt(purseGold(g.player, 'wager')) }), x + cw / 2, y + 102, cw - 44, 16, { scale: 1, color: '#d0c0d8' });
       if (sealed) {
         c.restore();
         // Siegel: zwei rote Balken über Kreuz und der Hinweis darunter (blinkt bei einem Versuch)
@@ -6756,13 +6780,14 @@ const Render = (() => {
     const id = items[sel], it = SHOP_ITEMS[id];
     const dyy = y0 + ROWS * rowH - 11;
     fill(c, lx, dyy, lw, 2, '#4a3a50');
-    const ty2 = wrap(c, tr(Shop.descKey(p, id), it.desc(p)), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    let ty2 = wrap(c, Shop.desc(p, id), lx + lw / 2, dyy + 22, lw - 30, 16, { scale: 1, color: '#d0c0a8' });
+    if (!Shop.locked(id) && !Shop.soldOut(p, id) && !Shop.active(p, id)) ty2 = drawPreview(c, previewStats(p, 'shop', id), lx + lw / 2, ty2, lw - 30);
     const lv = Shop.level(p, id), mx = Shop.max(id);
     let info = null;
     if (Shop.locked(id)) info = isEndless() ? tr('shop.lockedCircle', { n: roman(it.ng + 1) }) : tr('shop.lockedNg', { n: fmtInt(it.ng) });
     else if (Number.isFinite(mx)) info = tr('shop.tier', { n: fmtInt(Math.min(lv + 1, mx)), max: fmtInt(mx) });
     else if (id === 'potion') info = tr('shop.have', { n: fmtInt(p.potions) + ' / ' + fmtInt(potionMax(p)) });
-    else if (id === 'dice') info = tr('shop.have', { n: fmtInt(p.dice) + ' / ' + fmtInt(3) });
+    else if (id === 'dice') info = tr('shop.have', { n: fmtInt(p.dice) + ' / ' + fmtInt(DICE_MAX) });
     else if (id === 'phoenix') info = tr('shop.have', { n: fmtInt(p.phoenix) + ' / ' + fmtInt(p.mods.phoenixMax) });
     else if (id === 'usury' && p.mods.debt > 0) info = tr('shop.owe', { n: fmtInt(p.mods.debt) });
     else if (it.buff) info = tr('shop.untilNext');

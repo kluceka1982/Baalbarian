@@ -188,7 +188,7 @@ const Checkpoint = {
     Deeds.resume(s.deeds, kind);
     // wie applyNgStart, aber „Unbeugsam“ und Leben genau wie gesichert (Lebensbonus der Meisterschaft neu verrechnet)
     p.mods = s.mods; p.maxHp = Math.max(1, s.maxHp - s.mxHp + p.mx.hp); p.gear = s.gear;
-    p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(3, s.dice);
+    p.potions = Math.min(potionMax(p), s.potions); p.phoenix = Math.min(p.mods.phoenixMax, s.phoenix); p.dice = Math.min(DICE_MAX, s.dice);
     p.hp = p.hpLag = Math.min(p.maxHp, s.hp);
     g.gold = s.gold;
     g.biome = g.nextBiome = s.biome;
