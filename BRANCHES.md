@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `klare-werte`
 
-**Status:** in Arbeit, noch nicht gemergt
+**Status:** gemergt am 23.12.2026 (v0.10.1)
 **Spielversion:** v0.10.1
 
 **Neu**
