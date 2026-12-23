@@ -472,7 +472,9 @@ const Render = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     // im Todeskampf verblasst der Boss zum Schluss
     if (b.dead) c.globalAlpha = stepA(clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1), 4);
-    const put = (cc) => cc.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    if (far) c.globalAlpha = stepA(Math.min(1, far.q * far.seen));
+    const put = (cc) => (far ? cc.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, toX((x0 - ox) * 2), toY((y0 - oy) * 2), Math.round((x1 - x0) * far.k), Math.round((y1 - y0) * far.k))
+      : cc.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0));
     put(c);
     toFigs(c, put);
     c.restore();
@@ -558,14 +560,20 @@ const Render = (() => {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  function drawBoss(c, g, t) {
+  // Herr, der noch aus der Kulisse nach vorn kommt (BOSS_DEFS: fromDepth): sein Platz in der Tiefe, sonst null
+  function bossFar(b) {
+    const d = b && b.D.fromDepth && b.mode === 'intro' ? depthAt(b.introK / BOSS.near, b.x, GROUND_Y, DEPTH.boss) : null;
+    return d && Object.assign(d, { boss: true });
+  }
+  // back = false: ohne das Bühnenbild des Herrn (Wracks, Särge) – es steht schon vorn, wenn er noch aus der Tiefe kommt
+  function drawBoss(c, g, t, back = true) {
     const b = g.boss;
     if (!b) return;
     if (!b.D.deep) BA.begin();
     wset(c);
     BA.aura(c, b, t, 'back');       // Schein hinter dem Boss, Bodenschatten
     wset(c);
-    BA.back(c, b, t);
+    if (back) BA.back(c, b, t);
     // der Leib steht hinter dem Feld und ist schon gezeichnet (drawBossDeep)
     if (b.D.deep) { wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
     // Sprite-Bosse direkt zeichnen – Bilddateien dürfen per file:// nicht ausgelesen (gebacken) werden
@@ -778,7 +786,29 @@ const Render = (() => {
 
   /* ---------------- Sprite-Pass (Fackeln) ---------------- */
   let worldOX = 0, worldOY = 0;     // Weltpixel-Versatz (Kamera + Wackeln)
-  const wset = (c) => c.setTransform(0.5, 0, 0, 0.5, worldOX, worldOY);
+  const wset = (c) => (far ? c.setTransform(0.5 * far.k, 0, 0, 0.5 * far.k, toX(0), toY(0)) : c.setTransform(0.5, 0, 0, 0.5, worldOX, worldOY));
+
+  /* Auftritt aus der Tiefe: Solange far steht, zeichnen wset, die drei Sprite-Funktionen und bakeBoss alles um den Punkt
+     (x, y) verkleinert und um lift angehoben – in den festen Stufen aus DEPTH.k. Nur das Bild; die Figur steht schon vorn.
+     lift: Höhe über der Fußlinie in der hintersten Stufe, seen: so viel schneller als spawnAlpha wird die Figur deckend,
+     hold: gilt auch noch in der vordersten Stufe, sonst würde sie dort wieder durchscheinend */
+  const DEPTH = { k: [0.5, 0.625, 0.75, 0.875, 1], foe: { lift: 22, seen: 1.8, hold: true }, boss: { lift: 40, seen: 5 } };
+  let far = null;
+  const toX = (x) => Math.round((far ? far.x + (x - far.x) * far.k : x) / 2) + worldOX;
+  const toY = (y) => Math.round((far ? far.y + (y - far.y) * far.k - far.lift : y) / 2) + worldOY;
+  // q = 0 (hinten) … 1 (vorn, dann null)
+  function depthAt(q, x, y, D, lift = D.lift) {
+    const k = DEPTH.k[Math.min(DEPTH.k.length - 1, Math.floor(q * DEPTH.k.length))];
+    return k < 1 || (D.hold && q < 1) ? { k, x, y, lift: lift * Math.max(0, 1 - q * DEPTH.k.length / (DEPTH.k.length - 1)), seen: D.seen, q } : null;
+  }
+  // draw in der Tiefe d (depthAt) zeichnen, danach gilt wieder die Spielebene
+  function inDepth(c, d, draw) {
+    far = d;
+    wset(c);
+    draw();
+    far = null;
+    wset(c);
+  }
 
   /* Figurenebene F (nur mit WebGL-Schicht): Was zwischen figs(true) und figs(false) auf die Welt gezeichnet wird, kommt an
      derselben Stelle auch auf F – in den drei Sprite-Funktionen, bakeBoss und spriteDraw. Nicht hinein gehören Nachbilder,
@@ -855,24 +885,25 @@ const Render = (() => {
   // gebackenes Bild an ganzer Weltpixel-Position (Bodenpunkt x/y in Einheiten)
   function drawSpriteAt(c, s, x, y) {
     if (!s) return;
+    if (far) { drawSpriteDissolve(c, s, x, y, 1); return; }
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    const put = (cc) => cc.drawImage(s.cv, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay);
+    const put = (cc) => cc.drawImage(s.cv, toX(x) - s.ax, toY(y) - s.ay);
     put(c);
     toFigs(c, put);
     c.restore();
   }
 
-  // Sprite gedreht und skaliert um den Bildpunkt (px, py) des Sprites – grobe Pixel wie beim Mode-7-Zoom des SNES
+  // Sprite gedreht und skaliert um den Bildpunkt (cx, cy) des Sprites – grobe Pixel wie beim Mode-7-Zoom des SNES
   // (rot und scale gibt der Aufrufer in festen Stufen vor)
-  function drawSpriteXf(c, s, x, y, rot, scale = 1, px = s && s.ax, py = s && s.ay) {
+  function drawSpriteXf(c, s, x, y, rot, scale = 1, cx = s && s.ax, cy = s && s.ay) {
     if (!s) return;
     c.save();
     c.imageSmoothingEnabled = false;
     const put = (cc) => {
-      cc.setTransform(1, 0, 0, 1, Math.round(x / 2) + worldOX, Math.round(y / 2) + worldOY);
-      cc.rotate(rot); cc.scale(scale, scale);
-      cc.drawImage(s.cv, -px, -py);
+      cc.setTransform(1, 0, 0, 1, toX(x), toY(y));
+      cc.rotate(rot); cc.scale(scale * (far ? far.k : 1), scale * (far ? far.k : 1));
+      cc.drawImage(s.cv, -cx, -cy);
     };
     put(c);
     toFigs(c, put);
@@ -894,10 +925,18 @@ const Render = (() => {
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (BAYER[y * 4 + x] < lvl / 16) mc.fillRect(x, y, 1, 1);
     return D.c.createPattern(m, 'repeat');
   });
-  // scale: Maßstab um den Bodenpunkt (Champion-Hauptmann 1,2; grobe Pixel wie drawSpriteXf)
+  // scale: Maßstab um den Bodenpunkt (Champion-Hauptmann 1,2; grobe Pixel wie drawSpriteXf).
+  // In der Tiefe wird erst verkleinert, dann maskiert – sonst fiele das Raster beim Verkleinern zusammen
   function drawSpriteDissolve(c, s, x, y, alpha, scale = 1) {
     if (!s || alpha <= 0) return;
-    const w = s.cv.width, h = s.cv.height, dc = D.c;
+    let ax = s.ax * scale, ay = s.ay * scale, w = s.cv.width, h = s.cv.height;
+    const dc = D.c;
+    if (far) {
+      const z = scale * far.k;
+      ax = Math.round(s.ax * z); ay = Math.round(s.ay * z); w = Math.round(w * z); h = Math.round(h * z);
+      alpha = Math.min(1, alpha * far.seen * (far.boss ? far.q : 1));
+      scale = 1;
+    }
     // Boss-Zellen sind größer als 128×128: Puffer bei Bedarf wachsen lassen (Muster wiederholen sich)
     if (D.cv.width < w || D.cv.height < h) {
       D.cv.width = Math.max(D.cv.width, w);
@@ -907,7 +946,7 @@ const Render = (() => {
     dc.setTransform(1, 0, 0, 1, 0, 0);
     dc.globalCompositeOperation = 'source-over';
     dc.clearRect(0, 0, w, h);
-    dc.drawImage(s.cv, 0, 0);
+    dc.drawImage(s.cv, 0, 0, w, h);
     dc.globalCompositeOperation = 'destination-in';
     dc.fillStyle = MASKS[Math.round(clamp(alpha, 0, 1) * 16)];
     dc.fillRect(0, 0, w, h);
@@ -915,7 +954,7 @@ const Render = (() => {
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.imageSmoothingEnabled = false;
-    const put = (cc) => cc.drawImage(D.cv, 0, 0, w, h, Math.round(x / 2) + worldOX - s.ax * scale, Math.round(y / 2) + worldOY - s.ay * scale, w * scale, h * scale);
+    const put = (cc) => cc.drawImage(D.cv, 0, 0, w, h, toX(x) - ax, toY(y) - ay, w * scale, h * scale);
     put(c);
     toFigs(c, put);
     c.restore();
@@ -1234,6 +1273,13 @@ const Render = (() => {
     });
     return { pools, wet: W0 && lb.wet ? { cv: lb.wet.c, rows: Int32Array.from({ length: FLOOR_H }, (_, j) => floorX(j, camPx, shx)), rgb: Lights.parse(W0.col), k: W0.k, wave: W0.wave } : null };
   }
+  // laufende Druckwellen (addShock in js/entities.js) in Bildpixeln: der Ring läuft aus und wird dabei schwächer
+  function shocksNow(g) {
+    return g.shocks.filter((s) => g.time >= s.at && g.time - s.at < SHOCK.dur).map((s) => {
+      const q = (g.time - s.at) / SHOCK.dur;
+      return { x: s.x / 2 + worldOX, y: s.y / 2 + worldOY, r: SHOCK.r / 2 * easeOut(q), px: SHOCK.px * Math.min(1, (1 - q) * 1.6) };
+    });
+  }
   const MIST = 0.34;           // Deckkraft der dichtesten Schwaden, mal BIOMES[id].fog.alpha
   function lightScene(g, t, biome, camPx, shx, frontX) {
     const B = BIOME[biome], fx = TIER_FX[lookTier().look], full = Gfx.level === 'full';
@@ -1242,7 +1288,7 @@ const Render = (() => {
       lights: collectLights(g, t, biome), ox: worldOX, oy: worldOY, t, full,
       amb: ((fx && fx.amb) || [1, 1, 1]).map((v) => v * amb), gain: B.lightK ?? LIGHT.gain, shine: LIGHT.shine,
       rimUp: B.rimUp ? Lights.parse(B.rimUp) : null, moon: full ? shaftMoon(g, biome) : null,
-      scroll: -worldOX, heat: full ? (B.heat || 0) * 2 : 0, front: { cv: Lb[biome].frontGl.c, x: frontX }, holes: frontHoles(g),
+      scroll: -worldOX, heat: full ? (B.heat || 0) * 2 : 0, shocks: full ? shocksNow(g) : [], front: { cv: Lb[biome].frontGl.c, x: frontX }, holes: frontHoles(g),
       fog: full ? { rgb: Lights.parse(B.fog.color), k: Math.min(0.5, MIST * B.fog.alpha) } : null,
       ...(full ? wetScene(g, biome, camPx, shx) : { pools: [], wet: null }),
     };
@@ -1291,17 +1337,34 @@ const Render = (() => {
     }
   }
 
-  function drawPortals(c, g) {
+  /* Portale haben zwei Hälften: hinten (front = false) Schein, Öffnung und der ferne Rand, vor den Figuren der nahe Rand.
+     Der nahe liegt auf der Seite des Barbaren (po.near) – wer herauskommt, tritt zwischen beiden hindurch */
+  function drawPortals(c, g, front = false) {
     for (const po of g.portals) {
       const q = po.t / po.dur;
-      const a = Math.sin(Math.min(1, q) * Math.PI);
+      const a = Math.sin(Math.min(1, q) * Math.PI), near = po.near || 1;
       const hh = po.h * 0.75 + 24, cy = GROUND_Y - (po.air || 0) - hh / 2 - 2;   // air: Portal in der Luft (Harpyie im Hinterhalt)
-      glow(c, po.dark ? L.darkPortal : L.portal, po.x, cy, 88, 88 * hh / 60, a);
+      if (!front) glow(c, po.dark ? L.darkPortal : L.portal, po.x, cy, 88, 88 * hh / 60, a);
       c.save();
       c.globalAlpha = stepA(0.8 * a);
-      pixEllipse(c, po.x, cy, 11 * a, hh * 0.42, '#08040e');
+      if (!front) pixEllipse(c, po.x, cy, 11 * a, hh * 0.42, '#08040e');
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      const X = Math.round(po.x / 2) + worldOX, Y = Math.round(cy / 2) + worldOY, rx = Math.round(7 * a), ry = Math.round(hh * 0.21) + 1;
+      if (rx > 1) {
+        const side = front ? near : -near, col = po.dark ? ['#5a0a1a', '#e6283a'] : ['#3c1464', '#aa50e6'];
+        halfRing(c, X, Y, rx, ry, front ? 3 : 2, side, col[0]);
+        halfRing(c, X, Y, rx, ry, 1, side, front ? col[1] : col[0]);
+      }
       c.restore();
     }
+  }
+  // eine Seite (-1 / 1) eines ovalen Rings, in Pixelzeilen (Weltpixel): innen rx × ry, th dick
+  function halfRing(c, x, cy, rx, ry, th, side, col) {
+    c.fillStyle = col;
+    ovalRows(cy, rx + th, ry + th, (y, hw) => {
+      const yy = (y - cy + 0.5) / ry, inner = Math.abs(yy) < 1 ? Math.round(rx * Math.sqrt(1 - yy * yy)) : 0;
+      if (hw > inner) c.fillRect(side > 0 ? x + inner : x - hw, y, hw - inner, 1);
+    });
   }
 
   /* ---------------- Händler & Gold (js/shop.js) ---------------- */
@@ -1397,16 +1460,50 @@ const Render = (() => {
   // Trugportal: kurz nach jedem Herzschlag flackert die Vorschau in das wahre Ziel
   const gateLieFlick = (g, o) => o.to !== o.biome && tierBeat(g.time) < GATE.lieBeat;
 
-  function drawGate(c, g, t) {
+  function drawGate(c, g, t, front = false) {
     const G = g.gate;
     if (!G) return;
-    G.list.forEach((o, i) => drawPortal(c, g, t, G, o, i));
+    G.list.forEach((o, i) => (front ? drawPortalFront : drawPortal)(c, g, t, G, o, i));
+  }
+  // Zustand eines der Tore: nur das gewählte flammt auf
+  function gateState(G, i) {
+    const enter = G.state === 'enter' && i === G.sel;
+    return { enter, state: G.state === 'enter' && !enter ? 'idle' : G.state, t: G.t };
+  }
+  // Farben des Rands von außen nach innen: dunkle Kontur, Purpur, pulsierendes Gold
+  const gateRim = (t) => { const p = Math.floor(t * 4) % 2; return [INK, '#3c1464', p ? '#8a4ab0' : '#6a2a9a', p ? '#ffd34a' : '#e0a040']; };
+  function gateSparks(c, t, x, cy, rx, ry, side = 0) {
+    c.fillStyle = '#fff0c0';
+    for (let k = 0; k < 6; k++) {
+      const a = t * 1.6 + (k * Math.PI) / 3;
+      if (side && Math.cos(a) * side <= 0) continue;
+      c.fillRect(Math.round(x + Math.cos(a) * (rx + 2)), Math.round(cy + Math.sin(a) * (ry + 2)), 1, 1);
+    }
+  }
+  /* Vordere Hälfte eines Tors, über den Figuren: der Rand auf der Seite, von der der Barbar kommt (dort steht der Händler).
+     Ohne Figur davor deckt sie sich mit dem Ring aus drawPortal. Beim Durchschreiten verschluckt ihn das Licht des Tors */
+  function drawPortalFront(c, g, t, G, o, i) {
+    const gt = gateState(G, i), s = gateScale(gt);
+    if (s <= 0) return;
+    const rx = Math.max(1, Math.round(GATE_RX * s)), ry = Math.max(1, Math.round(GATE_RY * s));
+    const x = Math.round(o.x / 2) + worldOX, cy = GROUND_Y / 2 + worldOY - ry - 1;
+    const side = (g.merchant ? g.merchant.x : ARENA_W / 2) >= o.x ? 1 : -1;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (gt.enter) {
+      c.globalAlpha = stepA(clamp((gt.t / 0.7 - 0.3) / 0.6, 0, 1));
+      c.fillStyle = '#fff6e0';
+      ovalRows(cy, rx, ry, (y, hw) => c.fillRect(x - hw, y, hw * 2, 1));
+      c.globalAlpha = 1;
+    }
+    gateRim(t).forEach((col, n) => halfRing(c, x, cy, rx, ry, 4 - n, side, col));
+    gateSparks(c, t, x, cy, rx, ry, side);
+    c.restore();
   }
 
   // ein Tor der Portalwahl: o = { x, biome (gezeigt), to (Ziel) }
   function drawPortal(c, g, t, G, o, i) {
-    const enter = G.state === 'enter' && i === G.sel;
-    const gt = { x: o.x, state: G.state === 'enter' && !enter ? 'idle' : G.state, t: G.t };
+    const gt = { x: o.x, ...gateState(G, i) }, enter = gt.enter;
     const s = gateScale(gt);
     if (s <= 0) return;
     const rx = Math.max(1, Math.round(GATE_RX * s)), ry = Math.max(1, Math.round(GATE_RY * s));
@@ -1422,13 +1519,8 @@ const Render = (() => {
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
 
-    // Rand: dunkle Kontur, Purpur, pulsierendes Gold
-    const pulse = Math.floor(t * 4) % 2;
-    const ring = (d, col) => { c.fillStyle = col; ovalRows(cy, rx + d, ry + d, (y, hw) => c.fillRect(gx - hw, y, hw * 2, 1)); };
-    ring(4, INK);
-    ring(3, '#3c1464');
-    ring(2, pulse ? '#8a4ab0' : '#6a2a9a');
-    ring(1, pulse ? '#ffd34a' : '#e0a040');
+    // Rand
+    gateRim(t).forEach((col, n) => { c.fillStyle = col; ovalRows(cy, rx + 4 - n, ry + 4 - n, (y, hw) => c.fillRect(gx - hw, y, hw * 2, 1)); });
 
     // Torinneres: Zielkulisse in den Puffer, Kamera mit halbem Parallax
     const bw = GB.cv.width, bh = GB.cv.height, ox = gx - bw / 2, oy = foot - bh + 4;
@@ -1471,11 +1563,7 @@ const Render = (() => {
     c.globalAlpha = 0.7;
     ovalRows(cy, rx, ry, (y, hw) => { c.fillRect(gx - hw, y, 1, 1); c.fillRect(gx + hw - 1, y, 1, 1); });
     c.globalAlpha = 1;
-    c.fillStyle = '#fff0c0';
-    for (let k = 0; k < 6; k++) {
-      const a = t * 1.6 + (k * Math.PI) / 3;
-      c.fillRect(Math.round(gx + Math.cos(a) * (rx + 2)), Math.round(cy + Math.sin(a) * (ry + 2)), 1, 1);
-    }
+    gateSparks(c, t, gx, cy, rx, ry);
 
     // Durchschreiten: das Innere glüht weiß auf
     if (enter) {
@@ -2210,6 +2298,11 @@ const Render = (() => {
     }
   }
 
+  // durch ein Portal gekommen (enemyPortal in js/entities.js): beim Erscheinen wächst das Bild aus der Tiefe nach vorn
+  function foeFar(e) {
+    if (e.state !== 'spawn' || !e.fromDepth) return null;
+    return e.airSpawn ? depthAt(e.spawnAlpha, e.x, e.y - e.h / 2, DEPTH.foe, 0) : depthAt(e.spawnAlpha, e.x, GROUND_Y, DEPTH.foe);   // Harpyie: Portal in der Luft
+  }
   function drawEnemy(c, e, t) {
     if (e.duelist) { drawShadow(c, e, t); return; }   // Schattenbarbar: Bilder des Barbaren
     // Moorleiche abgetaucht: nur ein dunkler, wandernder Fleck im Boden (Blasen sind Partikel)
@@ -3691,6 +3784,78 @@ const Render = (() => {
         const s = Math.max(1, Math.round(Math.max(1, pt.size / 2) * Z.size));
         c.fillRect(Math.round(pt.x / 2) + ox - (s >> 1), Math.round(pt.y / 2) + oy - (s >> 1), s, s);
       }
+    }
+    c.restore();
+  }
+
+  /* Trümmer zur Kamera (addDebris in js/entities.js): Brocken steigen auf, werden in Stufen größer und fallen unten aus dem Bild.
+     Um den Barbaren, laufende Ankündigungen und Geschosse lösen sie sich auf, bei enger Sicht gibt es keine */
+  const DEBRIS_R = [4, 6, 10, 15, 21], DEBRIS_COL = { stone: ['#2e2834', '#5a4e44', '#8a7a6a', '#b8a890'], wood: ['#2a1a10', '#4a3020', '#7a5232', '#a87a4a'] };
+  const debrisStamps = {};
+  function debrisStamp(kind, v, r) {
+    const key = kind + v + '|' + r;
+    if (debrisStamps[key]) return debrisStamps[key];
+    // kantiger Brocken: sechs Ecken, je Kante eine Fläche im Licht von oben rechts, in der Mitte die Stirnfläche
+    const B = mkCanvas(r * 2 + 3, r * 2 + 3), rnd = mulberry32(v * 31 + kind.length), cols = DEBRIS_COL[kind], m = r + 1, N = 6;
+    const slim = kind === 'wood' ? 0.42 : 0.85, tilt = v * 0.8 + 0.3, co = Math.cos(tilt), si = Math.sin(tilt);
+    const pts = Array.from({ length: N }, (_, i) => {
+      const q = (i + rnd() * 0.6) / N * Math.PI * 2, l = r * (0.72 + rnd() * 0.28), x = Math.cos(q) * l, y = Math.sin(q) * l * slim;
+      return [x * co - y * si, x * si + y * co];
+    });
+    const face = (x, y, z = 1) => {      // Kante, zu deren Fläche der Punkt gehört; -1 = außerhalb des z-fach verkleinerten Brockens
+      let at = -1, best = -1e9;
+      for (let i = 0; i < N; i++) {
+        const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % N], len = Math.hypot(bx - ax, by - ay) || 1;
+        const out = ((x - ax * z) * (by - ay) - (y - ay * z) * (bx - ax)) / len;      // Abstand nach außen
+        if (out > 0) return -1;
+        if (out > best) { best = out; at = i; }
+      }
+      return at;
+    };
+    const tone = pts.map(([ax, ay], i) => {
+      const [bx, by] = pts[(i + 1) % N], len = Math.hypot(bx - ax, by - ay) || 1;
+      return clamp(Math.round(1.3 + ((by - ay) * 0.6 + (bx - ax) * 0.8) / len * 1.8), 0, 3);
+    });
+    for (let y = 0; y < B.cv.height; y++) for (let x = 0; x < B.cv.width; x++) {
+      const f = face(x - m, y - m);
+      if (f >= 0) B.c.fillStyle = cols[r > 5 && face(x - m, y - m, 0.5) >= 0 ? 2 : tone[f]];
+      else if (face(x - 1 - m, y - m) >= 0 || face(x + 1 - m, y - m) >= 0 || face(x - m, y - 1 - m) >= 0 || face(x - m, y + 1 - m) >= 0) B.c.fillStyle = INK;
+      else continue;
+      B.c.fillRect(x, y, 1, 1);
+    }
+    return (debrisStamps[key] = B.cv);
+  }
+  // Rechtecke, die frei bleiben müssen (Einheiten): [links, oben, rechts, unten]
+  function keepClear(g) {
+    const p = g.player, G = GROUND_Y, out = [[p.x - 34, p.y - 104, p.x + 34, p.y + 14]];
+    const low = (x, hw, h = 120) => out.push([x - hw, G - h, x + hw, G + 24]);
+    for (const h of g.hazards) if (h.x !== undefined && !h.dead && !(h.t < 0)) low(h.x, (h.w ? h.w / 2 : h.r || 50) + 12);
+    for (const o of g.props) if (!o.dead && (o.warn > 0 || o.fuse > 0 || o.wob > 0 || o.state === 'fall')) low(o.x, 90, 170);
+    for (const a of g.arrows) out.push([a.x - 26, a.y - 26, a.x + 26, a.y + 26]);
+    for (const e of g.enemies) if (e.state === 'windup' || e.state === 'cast' || e.state === 'dive') low(e.x, e.w / 2 + 20, e.h + 60);
+    const b = g.boss;
+    if (b && b.tell) low(b.x, 110, 330);
+    if (b && (b.act === 'leap' || b.act === 'leapWind') && b.leapX !== undefined) low(b.leapX, 130);
+    if (quakeWarnK(g) > 0) low(p.x, VIEW_W);
+    return out;
+  }
+  function drawDebris(c, g, camX) {
+    if (!g.debris.length || hasEvent(g, 'fog') || stormOn(g) || g.player.blindT > 0 || terrorK(g) > 0) return;
+    const clear = keepClear(g);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    for (const d of g.debris) {
+      const age = g.time - d.at;
+      if (age < 0 || age >= DEBRIS.dur) continue;
+      const x = d.x + d.vx * age, y = GROUND_Y - 10 + d.vy * age + DEBRIS.grav * age * age / 2;
+      const r = DEBRIS_R[Math.min(d.big ? 4 : 3, Math.floor(age / DEBRIS.dur * 6))];
+      let gap = 1e9;                     // Abstand zum nächsten Rechteck
+      for (const [x0, y0, x1, y1] of clear) gap = Math.min(gap, Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(y0 - y, y - y1, 0)));
+      const a = stepA(clamp((gap - r * 2) / 24, 0, 1));
+      if (a <= 0) continue;
+      c.globalAlpha = a;
+      const s = debrisStamp(d.kind, (d.v + Math.floor(age * 14)) % 4, r);      // taumelt durch vier Formen
+      c.drawImage(s, Math.round((x - camX) / 2) - (s.width >> 1), Math.round(y / 2) - (s.height >> 1));
     }
     c.restore();
   }
@@ -7822,8 +7987,10 @@ const Render = (() => {
       c.restore();
     }
     drawMarks(c, g, camPx, shx, shy);
-    if (full && BIOME[biome].heat) Gl.back(W.cv);
+    if (full && (BIOME[biome].heat || shocksNow(g).length)) Gl.back(W.cv);
     wset(c);
+    const bossDeep = bossFar(g.boss);      // kommt noch aus der Kulisse: hinter Fackeln und Bühnenbild
+    if (bossDeep) inDepth(c, bossDeep, () => drawBoss(c, g, t, false));
     drawTorches(c, t, camX, biome);
     drawPortals(c, g);
     drawGate(c, g, t);
@@ -7836,10 +8003,12 @@ const Render = (() => {
     drawQuakeWarn(c, g, t);
     drawAltar(c, g, t);
     drawPincer(c, g, t);
-    if (g.boss) { drawBoss(c, g, t); wset(c); drawHazards(c, g, t, false, true); wset(c); }
+    if (g.boss) { if (bossDeep) BA.back(c, g.boss, t); else drawBoss(c, g, t); wset(c); drawHazards(c, g, t, false, true); wset(c); }
     // wer im Gedränge über seinen Vordermann setzt, wird zuletzt gezeichnet – über ihm
     const inView = (e) => e.x > camX - 150 && e.x < camX + VIEW_W + 150;
-    for (const e of g.enemies) if (e.state !== 'vault' && inView(e)) drawEnemy(c, e, t);
+    const deepOf = new Map(g.enemies.map((e) => [e, foeFar(e)]));      // wer erst aus der Tiefe kommt, steht hinter allen
+    for (const e of g.enemies) if (deepOf.get(e) && inView(e)) inDepth(c, deepOf.get(e), () => drawEnemy(c, e, t));
+    for (const e of g.enemies) if (e.state !== 'vault' && !deepOf.get(e) && inView(e)) drawEnemy(c, e, t);
     for (const e of g.enemies) if (e.state === 'vault' && inView(e)) drawEnemy(c, e, t);
     shadow(c, p.x, 22, GROUND_Y - p.y);
     const blinkOff = p.invuln > 0 && !p.dead && Math.floor(t * 18) % 2 === 0;
@@ -7856,6 +8025,8 @@ const Render = (() => {
       } else glow(c, L.frostGlow, p.x, p.y - 44, 70 + p.frost.n * 14, 90, 0.25 * p.frost.n);
     }
     if (p.chill && !p.dead) glow(c, L.frostGlow, p.x, p.y - 44, 80, 100, 0.25 + 0.4 * p.chill.k);   // Kälte (Affix Eisig)
+    drawPortals(c, g, true);
+    drawGate(c, g, t, true);
     drawProjectiles(c, g, t);
     drawAimLines(c, g);
     drawParticles(c, g);
@@ -7921,6 +8092,7 @@ const Render = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (!glView) c.drawImage(lb.front.c, frontX, 0);      // mit WebGL liegt er schon darunter und öffnet sich
     drawParticles(c, g, 'front', camX, Math.round(shx * SHAKE.front), 0);
+    drawDebris(c, g, camX);
     c = drawTierAtmosphere(c, g, t, camX);
     if (hasEvent(g, 'bloodmoon')) {     // rotes Mondlicht über allem
       c = tint(c, '#ffa090');

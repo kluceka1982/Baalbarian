@@ -575,6 +575,7 @@ function columnImpact(g, o) {
   douseAshes(g, x0, x1);      // Trümmerstaub löscht Aschehäufchen
   for (let x = x0; x < x1; x += 24) fxBurst(g, x, GROUND_Y - 6, { n: 4, jx: 12, colors: ['#8a7a6a', '#5a4e44', '#b8a890', '#3a3040'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 240], life: [0.4, 0.9], grav: 700 });
   addShake(g, 10);
+  addDebris(g, o.x + o.dir * C.len * 0.6);
   Sfx.propCrash();
 }
 
@@ -599,6 +600,7 @@ function kegBlast(g, o) {
     if (propHit(g, e, 'keg', K.kb, e.x >= o.x ? 1 : -1, 0.6)) slain++;
   }
   Deeds.on('props', 'keg', slain);   // Ruhmestat „Pulverdampf“
+  addDebris(g, o.x, 'wood');
   // trifft den Barbaren im Radius (unblockbar, die Rolle schützt); zündet weitere Fässer (propFire über explode)
   Deeds.during(o.kicked ? 'kegSelf' : null, () => explode(g, o.x, K.r, propDmg(g, K.dmg), ['#ffd34a', '#ff7a2a', '#ffffff', '#c83a14'], undefined, 'chain'));
 }

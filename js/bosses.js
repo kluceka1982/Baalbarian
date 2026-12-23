@@ -50,6 +50,8 @@
      kick(b, g, p, s)    eigener Tritt gegen ein Geschoss (true = erledigt, z. B. Ulgroths Kadaver schlittern)
      addDied(b, g, e)    ein Geworfener (e.carrion) ist gefallen (aus killEnemy, js/combat.js)
      deep                der Boss steht hinter dem Feld: body wird in der Kulisse gezeichnet (js/render.js)
+     fromDepth           Auftritt aus der Tiefe: er steht schon an seinem Platz (approach), nur sein Bild kommt in Größenstufen
+                         aus der Kulisse nach vorn (drawBoss in js/render.js)
      phase(b, g)         beim Phasenwechsel
      bbox(b)             Bereich, den die Zeichnung belegt (zum Backen)
    ========================================================= */
@@ -57,6 +59,7 @@
 const BOSS = {
   arena: [480, 1440],   // gesperrter Bildschirm in der Arenamitte
   intro: 2.8,           // Auftritt: unverwundbar, greift nicht an
+  near: 0.8,            // … Anteil davon, nach dem ein Herr aus der Tiefe (fromDepth) vorn angekommen ist
   phaseT: 2.2,          // Phasenwechsel
   dieT: 3.4,            // Todeskampf, danach Belohnung (Baal: länger)
   score: 5000,          // Punkte × Platz im Durchgang (1 = Ruinen … 5 = Hölle)
@@ -103,10 +106,12 @@ function bossSpawnAdd(g, type, x, o = {}) {
   const e = new Enemy(type, x, g.diff, { elite: false, hpMul: o.hpMul || 1 });
   e.facing = g.player.x >= x ? 1 : -1;
   g.enemies.push(e);
-  g.portals.push({ x, t: 0, dur: 1.1, h: e.h });
+  enemyPortal(g, e);
   fxBurst(g, x, GROUND_Y - e.h / 2, { n: 12, jx: 10, jy: e.h / 2, colors: ['#5a2a7a', '#8a4ab0', '#2a1438'], angle: -Math.PI / 2, spread: 2.5, speed: [10, 60], life: [0.5, 1.0], grav: -40, add: true, ground: false });
   return e;
 }
+// Stampfer eines Herrn am Boden: Risse, Druckwelle durch die Kulisse, Brocken zur Kamera (js/entities.js); r = halbe Breite der Risse
+function bossStomp(g, x, r) { addMark(g, 'crack', x, r); addShock(g, x); addDebris(g, x); }
 const addsAlive = (g) => g.enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
 
 // Gefolge: zu Kampfbeginn n Krieger aus dem Reich des Herrn, links und rechts am Rand
@@ -126,6 +131,13 @@ const kickDmg = (b, frac) => Math.ceil(b.maxHp * frac / Math.sqrt(b.N.hp));
 
 // Abschnitt am Boden, in dem sich der Barbar befindet (für Bodenwellen und Explosionen)
 const playerLow = (p, h = 60) => p.y > GROUND_Y - h;
+
+// Auftritt aus der Tiefe: o (der Herr oder der Rattenkönig) steht bei x und geht auf der Stelle, bis sein Bild vorn ist
+function approach(b, o, x, dt) {
+  const go = b.introK < BOSS.near;
+  o.x = x; o.vx = go ? -1 : 0;
+  if (go) o.walkT = (o.walkT || 0) + dt;
+}
 
 /* ---------------- Der Boss ---------------- */
 class Boss {
@@ -1073,7 +1085,7 @@ const BOSS_DEFS = {
           if (p2) for (let i = 0; i < 3; i++) g.hazards.push({ kind: 'rubble', x: rand(Arena.l + 60, wall - 20), t: -i * 0.35, dmg: Math.round(14 * b.N.dmg) });
           fxBurst(g, b.x - 190, GROUND_Y, { n: 30, jx: 30, colors: ['#4a4450', '#6a6270', '#8a1a1a'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.4, 0.8], size: [1.5, 3.5], grav: 800 });
           addShake(g, 12);
-          Sfx.stomp(); addMark(g, 'crack', b.x - 190, 72);
+          Sfx.stomp(); bossStomp(g, b.x - 190, 72);
           b.act = 'slamRec'; b.at = cd(0.7);
           break;
         case 'slamRec':
@@ -1155,7 +1167,7 @@ const BOSS_DEFS = {
         b.vy += 1900 * dt; b.y += b.vy * dt;
         if (b.y >= QUEEN.groundY) {
           b.y = QUEEN.groundY; b.ground = true; b.vy = 0;
-          addShake(g, 14); Sfx.stomp(); addMark(g, 'crack', b.x, 88);
+          addShake(g, 14); Sfx.stomp(); bossStomp(g, b.x, 88);
           fxBurst(g, b.x, GROUND_Y, { n: 30, jx: 60, colors: ['#3a3040', '#5a5060', '#2a3a14'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.4, 0.8], grav: 800 });
         }
       }
@@ -1254,7 +1266,7 @@ const BOSS_DEFS = {
             if (!p.dead && Math.abs(p.x - b.x) < 100 && playerLow(p)) bossHurt(g, b, 22, b.x, { unblockable: true, push: 420 });
             g.rings.push({ x: b.x, t: 0, dur: 0.35, r: 100 });
             fxBurst(g, b.x, GROUND_Y, { n: 26, jx: 50, colors: ['#3a3040', '#5a5060', '#2a3a14'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 240], life: [0.3, 0.7], grav: 800 });
-            addShake(g, 12); Sfx.stomp(); addMark(g, 'crack', b.x, 72);
+            addShake(g, 12); Sfx.stomp(); bossStomp(g, b.x, 72);
             if (b.awake) g.hazards.push({ kind: 'webzone', x: b.x, t: 0, life: 3.0 });   // erwacht: Netz an der Landestelle
             b.act = 'stuck'; b.at = 1.9;
           }
@@ -1357,10 +1369,11 @@ const BOSS_DEFS = {
 
   /* ---------------- Schwarze Stollen: Vharog der Ausgezehrte ---------------- */
   cave: {
+    fromDepth: true,
     hp: 860, phases: [0.5], wake: [0.6],
     blood: ['#5a4a3a', '#3a2a20', '#1a120c'],
     init(b) {
-      b.x = Arena.r + 120; b.facing = -1; b.vx = 0; b.kb = 0;
+      b.x = Arena.r - 220; b.facing = -1; b.vx = 0; b.kb = 0;
       b.act = 'walk'; b.at = 0.8; b.turnT = 0; b.bounced = false; b.crashes = 0;
       b.shriekCd = 2.5; b.behindT = 0;
     },
@@ -1388,11 +1401,8 @@ const BOSS_DEFS = {
       }];
     },
     idle(b, g, dt) {
-      if (b.mode === 'intro') {        // schleicht gebeugt aus dem Dunkel herein
-        b.x = lerp(Arena.r + 120, Arena.r - 220, easeOut(b.introK));
-        b.vx = -1;
-        b.walkT = (b.walkT || 0) + dt;
-      } else b.vx = 0;
+      if (b.mode === 'intro') approach(b, b, Arena.r - 220, dt);   // schleicht gebeugt aus dem Dunkel
+      else b.vx = 0;
     },
     update(b, g, dt) {
       const p = g.player, p2 = b.phase > 0;
@@ -1450,7 +1460,7 @@ const BOSS_DEFS = {
             if (aabb(box, p.hurtbox())) bossHurt(g, b, 28, b.x, { unblockable: true });
             if (p2) for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + b.facing * 130 + d * 20, dir: d, t: 0, dmg: Math.round(14 * b.N.dmg) });
             fxBurst(g, b.x + b.facing * 130, GROUND_Y, { n: 24, jx: 20, colors: ['#4a4248', '#6a5e60', '#e8dcc8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], grav: 800 });
-            addShake(g, 11); Sfx.stomp(); addMark(g, 'crack', b.x + b.facing * 130, 56);
+            addShake(g, 11); Sfx.stomp(); bossStomp(g, b.x + b.facing * 130, 56);
           }
           b.act = 'recover'; b.at = b.cd(0.9); b.tell = null; b.slam = 0.5;
           break;
@@ -1529,6 +1539,7 @@ const BOSS_DEFS = {
      dann steigt er aus dem nächsten Sarg in einen neuen Leib. Sind zwei Deckel zu, springt er auf einen davon
      und reißt ihn auf (b.lidTgt). Erwacht drückt eine Geisterhand einen Deckel von innen auf (cf.push). */
   graveyard: {
+    fromDepth: true,
     hp: 720, home: 3, phases: [0.5], wake: [0.6],
     blood: ['#8affd8', '#4a8a7a', '#2a3a38'],
     init(b) {
@@ -1580,8 +1591,8 @@ const BOSS_DEFS = {
       return out;
     },
     idle(b, g, dt) {
-      if (b.mode === 'intro') b.x = lerp(Arena.r + 80, Arena.r - 220, easeOut(b.introK));
-      b.vx = 0;
+      if (b.mode === 'intro') approach(b, b, Arena.r - 220, dt);
+      else b.vx = 0;
     },
     update(b, g, dt) {
       const p = g.player, p2 = b.phase > 0;
@@ -1674,7 +1685,7 @@ const BOSS_DEFS = {
           if (!p.dead && Math.abs(p.x - b.x) < AZHUL.landR + p.w / 2 && playerLow(p, 80)) bossHurt(g, b, 22, b.x, { unblockable: true });
           fxBurst(g, b.x, GROUND_Y, { n: 24, jx: AZHUL.landR * 0.6, colors: ['#3a3e44', '#5a5e64', '#8affd8'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], size: [1.5, 3.5], grav: 800 });
           addShake(g, 9);
-          Sfx.stomp(); addMark(g, 'crack', b.x, 64);
+          Sfx.stomp(); bossStomp(g, b.x, 64);
           // Deckelsprung: er reißt den Deckel unter sich auf
           if (b.lidTgt) { if (!b.lidTgt.open) azhulOpen(g, b, b.lidTgt, true); b.lidTgt = null; }
           b.act = 'recover'; b.at = b.cd(AZHUL.rest);
@@ -1716,6 +1727,7 @@ const BOSS_DEFS = {
      bleiben Pestratten als Nachzügler übrig (ratKingStray) – an ihnen lädt sich der Wirbel auf. In Phase 2
      greift immer nur ein König an, und nur er ist offen (b.turn); nach vier Zügen vereinen sie sich wieder. */
   blight: {
+    fromDepth: true,
     hp: 680, home: 3, phases: [0.5], wake: [0.6],
     blood: ['#5a4a3a', '#7a6a50', '#3a4a1a'],
     init(b) {
@@ -1740,8 +1752,8 @@ const BOSS_DEFS = {
     },
     // Erdspalter: jede Form zerquetscht einen Rattenteppich im Radius
     smashAll(b, g, p, rad) { for (const h of ratCarpets(g)) if (ratCarpetIn(h, p.x, rad - 10)) ratCarpetCrush(g, b, h); },
-    idle(b, g) {
-      if (b.mode === 'intro') b.kings[0].x = lerp(Arena.r + 80, Arena.r - 220, easeOut(b.introK));
+    idle(b, g, dt) {
+      if (b.mode === 'intro') approach(b, b.kings[0], Arena.r - 220, dt);
       b.x = b.kings[0].x;
     },
     update(b, g, dt) {
@@ -1760,6 +1772,7 @@ const BOSS_DEFS = {
      krachen – der Anker verhakt sich, Draugmar zerrt wehrlos an der Kette (b.anchor). Phase 2: Sturm mit Flutwellen und
      Blitzen; ein Blitz unter der gespannten Kette fährt in den Kapitän. */
   shore: {
+    fromDepth: true,
     hp: 700, home: 3, phases: [0.5], wake: [0.6],
     blood: ['#5a7a7a', '#3a5a5a', '#c8d8c8'],
     init(b) {
@@ -1792,7 +1805,7 @@ const BOSS_DEFS = {
       }];
     },
     idle(b, g, dt) {
-      if (b.mode === 'intro') { b.x = lerp(Arena.r + 120, Arena.r - 240, easeOut(b.introK)); b.walkT = (b.walkT || 0) + dt; b.vx = -1; }
+      if (b.mode === 'intro') approach(b, b, Arena.r - 240, dt);
       else b.vx = 0;
     },
     update(b, g, dt) { draugmarThink(g, b, dt); },
@@ -1851,6 +1864,7 @@ const BOSS_DEFS = {
      bis es nachwächst. Wut dafür geben perfekte Blocks gegen seine Keule und die Eiswichte aus dem Schnee.
      Blutung und Fluchbruch gehen durch den Panzer, sprengen ihn aber nicht. Phase 2: Schneesturm und Lawinenbrocken. */
   pass: {
+    fromDepth: true,
     hp: 760, home: 3, phases: [0.5], wake: [0.6],
     blood: ['#6a2a3a', '#9a3a4a', '#c8ecff'],
     init(b) {
@@ -1874,7 +1888,7 @@ const BOSS_DEFS = {
       return [part];
     },
     idle(b, g, dt) {
-      if (b.mode === 'intro') { b.x = lerp(Arena.r + 140, Arena.r - 260, easeOut(b.introK)); b.walkT = (b.walkT || 0) + dt; b.vx = -1; }
+      if (b.mode === 'intro') approach(b, b, Arena.r - 260, dt);
       else b.vx = 0;
     },
     update(b, g, dt) { hrimgarThink(g, b, dt); },
@@ -2876,7 +2890,7 @@ function hydraTick(b, g, h, dt) {
           res = bossHurt(g, b, h.main ? 24 : 18, h.tx + (h.bx > p.x ? 40 : -40), { push: 380, attacker: { dead: false, stagger: () => { h.parried = true; } } });
         }
         fxBurst(g, h.tx, GROUND_Y, { n: 18, jx: 30, colors: ['#3a5a4a', '#5a7a5a', '#2a3a2a'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 220], life: [0.3, 0.7], grav: 700 });
-        addShake(g, 6); Sfx.stomp(); addMark(g, 'crack', h.tx, 40);
+        addShake(g, 6); Sfx.stomp(); bossStomp(g, h.tx, 40);
         h.open = !!h.parried || !(res === 'hit' || res === 'blocked');   // nur ein festgesteckter Kopf bleibt beim Zurückziehen offen
         if (h.parried) { h.parried = false; h.s = 'stuck'; h.t = 2.0; fxText(g, h.tx, GROUND_Y - 120, tr('fx.stunned'), '#ffd34a', 15, 1.0); }
         else if (!h.open) { h.s = 'recoil'; h.t = 0.5; }
@@ -3108,7 +3122,7 @@ function baalWarrior(b, g, dt, p) {
       if (b.at > 0) break;
       for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + d * 60, dir: d, t: 0, dmg: Math.round(18 * b.N.dmg) });
       fxBurst(g, b.x, GROUND_Y, { n: 30, jx: 40, colors: ['#ff7a2a', '#ffb35a', '#3a2428'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], grav: 800, add: true });
-      addShake(g, 12); Sfx.stomp(); addMark(g, 'crack', b.x, 72);
+      addShake(g, 12); Sfx.stomp(); bossStomp(g, b.x, 72);
       b.act = 'recover'; b.at = b.cd(0.8); b.tell = null;
       break;
     case 'rowWind':
@@ -3184,7 +3198,7 @@ function baalColossus(b, g, dt, p) {
       if (!p.dead && Math.abs(p.x - f.x) < 84 && playerLow(p, 90)) bossHurt(g, b, 30, f.x, { unblockable: true, push: 460 });
       g.rings.push({ x: f.x, t: 0, dur: 0.35, r: 90 });
       fxBurst(g, f.x, GROUND_Y, { n: 34, jx: 40, colors: ['#3a2428', '#5a3a3a', '#ff7a2a', '#ffb35a'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 280], life: [0.3, 0.8], grav: 800 });
-      addShake(g, 14); Sfx.stomp(); addMark(g, 'crack', f.x, 72);
+      addShake(g, 14); Sfx.stomp(); bossStomp(g, f.x, 72);
       b.act = 'idle'; b.at = b.cd(2.4); b.tell = null;
       fxText(g, f.x, GROUND_Y - 110, tr('fx.fistHint', { key: Controls.actionLabel('down') }), '#ffd34a', 13, 1.6);
       break;
@@ -3267,7 +3281,7 @@ function draugmarThink(g, b, dt) {
           attacker: { dead: false, stagger: () => { b.act = 'stagger'; b.at = 1.0; } } });
       }
       if (b.at > 0 || b.act !== act) break;          // pariert: taumelt
-      if (act === 'slam') { addShake(g, 6); dust(g, b.x + b.facing * 170, 8); Sfx.stomp(); addMark(g, 'crack', b.x + b.facing * 170, 48); }
+      if (act === 'slam') { addShake(g, 6); dust(g, b.x + b.facing * 170, 8); Sfx.stomp(); bossStomp(g, b.x + b.facing * 170, 48); }
       b.cN++;
       if (b.cN === 1) { b.act = 'lashHighWind'; b.at = b.cd(0.32); Sfx.enemyWindup(false); }
       else if (b.cN === 2) { b.act = 'slamWind'; b.at = b.cd(0.55); Sfx.enemyWindup(true); }
@@ -3455,7 +3469,7 @@ function hrimgarThink(g, b, dt) {
       if (!p.dead && Math.abs(p.x - b.x) < HRIM.landR + p.w / 2 && playerLow(p, 80)) bossHurt(g, b, 22, b.x, { unblockable: true, push: 520 });
       fxBurst(g, b.x, GROUND_Y, { n: 40, jx: HRIM.landR, colors: ['#ffffff', '#e8f6ff', '#a8d8ff', '#7ac0f0'], angle: -Math.PI / 2, spread: 1.6, speed: [80, 320], life: [0.3, 0.8], size: [1.5, 4], grav: 700 });
       addShake(g, 12);
-      Sfx.stomp(); Sfx.iceBreak(); addMark(g, 'crack', b.x, 88);
+      Sfx.stomp(); Sfx.iceBreak(); bossStomp(g, b.x, 88);
       b.act = 'recover'; b.at = b.cd(1.0);
       break;
     }
@@ -3633,7 +3647,7 @@ function ignaStomp(g, b) {
   fxBurst(g, px, GROUND_Y - 6, { n: 30, jx: 40, colors: ['#3a3040', '#5a4a3a', '#8a7a60', '#ffd34a'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 280], life: [0.4, 0.9], size: [1.5, 3.5], grav: 800 });
   for (let i = 0; i < 14; i++) fxBurst(g, rand(lo, hi), 30, { n: 1, colors: ['#4a4248', '#6a5e60', '#2a2428'], angle: Math.PI / 2, spread: 0.3, speed: [80, 200], life: [0.6, 1.0], size: [1, 2.5], grav: 600, ground: false });
   addShake(g, 12); b.shake = 6;
-  Sfx.stomp(); Sfx.quake(); addMark(g, 'crack', px, 72);
+  Sfx.stomp(); Sfx.quake(); bossStomp(g, px, 72);
 }
 
 // Treffer auf den benommenen Kopf: voller Schaden bis zum Deckel des Fensters
@@ -4430,7 +4444,7 @@ function ulgFistLand(g, b, h) {
   fxBurst(g, h.x, GROUND_Y - 6, { n: 40, jx: ULG.fistR, colors: ['#3a2a24', '#5a4a3a', '#8a6a4a', '#d8c8b0'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 320], life: [0.4, 0.9], size: [1.5, 3.5], grav: 800 });
   addShake(g, 14);
   g.hitstop = Math.max(g.hitstop, 0.05);
-  Sfx.stomp(); Sfx.quake(); addMark(g, 'crack', h.x, 88);
+  Sfx.stomp(); Sfx.quake(); bossStomp(g, h.x, 88);
   // erwacht: der Schlag erstickt das Feuer – es springt auf die andere Seite
   if (b && b.awake && b.mode === 'fight') ulgLight(g, b, 1 - b.lit, 'fx.pyreSnuffed');
 }

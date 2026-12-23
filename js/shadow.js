@@ -482,7 +482,7 @@ function spawnShadow(g, x, o = {}) {
     whirl: o.whirl || biomeFor(Math.max(1, g.wave)).id === 'hell' });
   e.facing = p.x >= x ? 1 : -1;
   g.enemies.push(e);
-  g.portals.push({ x, t: 0, dur: SHADOW.rise + 0.4, h: e.h, dark: true });
+  enemyPortal(g, e, { dur: SHADOW.rise + 0.4, dark: true });
   fxBurst(g, x, GROUND_Y - e.h / 2, {
     n: 24, jx: 12, jy: e.h / 2, colors: ['#1a0a12', '#5a0a1a', '#a01a2a', '#0a0408'],
     angle: -Math.PI / 2, spread: 2.5, speed: [10, 70], life: [0.6, 1.2], grav: -40, ground: false,
