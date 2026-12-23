@@ -16,7 +16,7 @@ function rollSpikes(g, p, d) {
 }
 
 function comboMult(g) {
-  return Math.min(4, 1 + Math.floor(g.comboHits / 5) * 0.5);
+  return 1 + Math.min(COMBO.max, Math.floor(g.comboHits / COMBO.hits)) * 0.5;
 }
 
 function playerAttackBox(p, a) {
@@ -143,8 +143,8 @@ function playerAttack(g, p, a) {
   if (landed && a.type === 'kick' && p.mods.quake && !a.quaked) {
     a.quaked = true;
     for (const e of g.enemies) {
-      if (e.dead || e.ghost || Math.abs(e.x - p.x) - e.w / 2 > 90 + p.w / 2) continue;
-      e.stagger(0.6);
+      if (e.dead || e.ghost || Math.abs(e.x - p.x) - e.w / 2 > GIFT.quake.reach + p.w / 2) continue;
+      e.stagger(GIFT.quake.stagger);
       e.kbVx = (e.x >= p.x ? 1 : -1) * 160 * e.T.kbResist;
     }
     fxBurst(g, p.x + dir * 30, GROUND_Y, { n: 22, jx: 60, colors: ['#5a4a3a', '#7a6a50', '#3a3040', '#ffb35a'], angle: -Math.PI / 2, spread: 1.4, speed: [60, 220], life: [0.3, 0.7], grav: 600 });
@@ -810,7 +810,7 @@ function damagePlayer(g, amount, srcX, opts = {}) {
       Deeds.on('perfect');   // Ruhmestat „Eiserne Wand“
       g.hitstop = Math.max(g.hitstop, 0.06);
       addShake(g, 3);
-      if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(0.7 + SHIELD_BASH.stagger * p.mods.shieldBash);   // Schildbuckel (Händler): länger
+      if (opts.attacker && !opts.attacker.dead) opts.attacker.stagger(SHIELD_BASH.base + SHIELD_BASH.stagger * p.mods.shieldBash);   // Schildbuckel (Händler): länger
       if (opts.attacker instanceof Enemy) affixDo(opts.attacker, 'onPerfect', g);   // Flink: Hechtsprung abgefangen
       // Eherner Konter (Bund-Segen): der perfekte Block lässt alle ringsum taumeln
       if (boonN(p, 'b_counter')) {
@@ -990,10 +990,10 @@ function cheatDeath(g) {
   let frac, label, colors;
   if (p.mods.undying) {
     p.mods.undying = false;
-    frac = 0.3; label = 'fx.undying'; Stats.add('undying'); colors = ['#ffd34a', '#ff7a2a', '#ffffff'];
+    frac = REVIVE.undying; label = 'fx.undying'; Stats.add('undying'); colors = ['#ffd34a', '#ff7a2a', '#ffffff'];
   } else if (p.phoenix > 0) {
     p.phoenix--;
-    frac = 0.5; label = 'fx.phoenix'; Stats.add('phoenix'); colors = ['#ff9a3a', '#ff4a1a', '#ffe080'];
+    frac = REVIVE.phoenix; label = 'fx.phoenix'; Stats.add('phoenix'); colors = ['#ff9a3a', '#ff4a1a', '#ffe080'];
   } else return false;
   p.hp = Math.round(p.maxHp * frac);
   p.invuln = 1.5;

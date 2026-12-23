@@ -23,7 +23,8 @@ const GOLD = {
 };
 
 const POTION = { max: 3, heal: 0.4, cd: 0.6 };
-const BLOODLUST_HEAL = 2;   // Blutrauschtrunk: Leben je Kill
+const DICE_MAX = 3;         // so viele Knochenwürfel trägt der Barbar
+const BLOODLUST_HEAL = 2;   // Blutrauschtrunk: Leben je Tötung
 // Trankplätze samt Trankgürtel
 const potionMax = (p) => POTION.max + ((p.gear && p.gear.belt) || 0);
 
@@ -49,14 +50,24 @@ const tier = (list, lv) => (lv < list.length ? list[lv]
    loan       Kredit: price() ist das ausgezahlte Gold, nichts wird abgezogen (Wucherbrief)
    full(p)    gerade nichts mehr tragbar · why(p) eigener Grund (i18n-Schlüssel) oder null
    avail(p)   darf überhaupt ausliegen (Fluchbrecher nur mit Fluch)
-   descKey(p) anderer Beschreibungstext (Barbaren-Varianten) */
+   descKey(p) anderer Beschreibungstext (Barbaren-Varianten)
+   note(p)    Zusatz hinter der Beschreibung, wenn er gerade gilt (js/boons.js: noteLeech, noteDot)
+   preview    false: keine Wertvorschau (js/status.js previewStats) */
 // Vorräte: Wetzstein, Zorntrunk, Proviant, Schattenöl; Kriegsbemalung (Schaden ×), Steinhaut (erlittener Schaden ×),
 // Krähenmünze (Gold ×) – gelesen in Player.outMul, damagePlayer, dropGold, Bossgold, Ei, Goldgeist und im Status
 const SHOP_BUFF = { whetstone: 1.2, ragebrew: 1.4, ration: 1.3, shadowoil: 0.1, warpaint: 1.15, stoneskin: 0.85, crowcoin: 1.3 };
 // Preisfaktor aller Waren (base) bzw. von Heiltrank und Würfel (core); Kredite, Reliquien und Fluchbrecher ausgenommen
 const SHOP_PRICE = { base: 1.5, core: 1.25, coreIds: ['potion', 'dice'], flat: ['relic', 'forbidden', 'cursebreaker'] };
 // Werte der Waren, die desc() und apply() teilen
-const WARE = { hellsteel: 0.12, bloodpact: 0.25, bloodpactHp: 0.8, wrathcrown: 0.025, greed: 0.1, heart: 20 };
+const WARE = {
+  blade: 0.12, armor: 0.1, heart: 20, troll: 0.4, trollCalm: 3, boots: { speed: 0.06, roll: 0.1 }, bracers: { cost: 0.15, chip: 0.2 },
+  salamander: 0.25, spurs: { dmg: 0.15, kb: 0.2 }, ironlung: 0.15, fang: 1, wolfcloak: 0.12, trophy: 0.1, warbraid: 0.2,
+  brew: 0.1, rune: { energy: 0.15, whirl: 0.2, pull: 0.1 }, quake: { cd: 1, dmg: 0.25, dmgMax: 0.5 }, raven: { jump: 0.1, reach: 0.1 },
+  greed: 0.1, magnet: 40, chain: 0.08, duelring: 0.2, fieldkit: 0.05, warsong: 15,
+  fencer: 0.25, stormblade: 1, wedge: 0.25, ironbelt: 0.1, hexbone: 0.25, harvestvial: 2, bloodletter: 0.25, scentherb: 0.01,
+  hellsteel: 0.12, thorns: 0.4, headsman: 0.05, wrathcrown: 0.025, groundrune: 0.5, ashurn: 0.35,
+  bloodpact: 0.25, bloodpactHp: 0.8, dream: 0.25,
+};
 // Kopfgeld und gewonnene Wette: Beutel Gold nach der Welle (× Goldfaktoren und Wellenstaffel wie dropGold)
 const EVENT_PURSE = { bounty: 60, wager: 60 };
 const SHOP_HAGGLE = 0.05;     // Feilschmünze: je Stufe −5 % auf alle Preise
@@ -64,7 +75,6 @@ const HELL_NG2 = 1.25;        // Höllenwaren der Hart-Stufe kosten in Albtraum 
 // Wucherbrief: base Gold × Goldfaktor der Stufe, zurück beim nächsten Händler mit interest Zins;
 // was der Beutel nicht hergibt, nimmt der Händler aus dem Leib: 1 Lebensmaximum je blood Gold
 const LOAN = { base: 200, interest: 0.3, blood: 10, minHp: 40 };
-const heartHp = () => WARE.heart;   // Bärenherz (seit v0.9.7 in NG+ nicht mehr stärker)
 const atSmashMin = (p) => p.smashCdMax <= SMASH.cdMin;   // Bebenstein: Abklingzeit schon am Minimum
 const loanGold = () => Math.round(LOAN.base * runTier().gold / 5) * 5;
 const loanDue = (n) => Math.round(n * (1 + LOAN.interest) / 5) * 5;
@@ -76,24 +86,24 @@ const SHOP_ITEMS = {
     full: (p) => p.potions >= potionMax(p),
     apply(g, p) { p.potions++; } },
   dice: { icon: 'dice', core: true, max: Infinity, price: () => 50,
-    desc: () => ({ max: fmtInt(3) }),
-    full: (p) => p.dice >= 3,
+    desc: () => ({ max: fmtInt(DICE_MAX) }),
+    full: (p) => p.dice >= DICE_MAX,
     apply(g, p) { p.dice++; } },
   phoenix: { icon: 'phoenix', max: Infinity, price: (lv) => Math.round(300 * Math.pow(1.5, lv) / 5) * 5,
-    desc: () => ({ n: fmtInt(50) }),
+    desc: () => ({ n: giftPct(REVIVE.phoenix) }),
     full: (p) => p.phoenix >= p.mods.phoenixMax,
     apply(g, p) { p.phoenix++; } },
-  warpaint: { icon: 'warpaint', max: Infinity, buff: true, price: () => 110,
+  warpaint: { icon: 'warpaint', max: Infinity, buff: true, note: (p) => noteDot(p), price: () => 110,
     desc: () => ({ n: fmtInt(Math.round((SHOP_BUFF.warpaint - 1) * 100)) }) },
   warhorn: { icon: 'warhorn', max: Infinity, buff: true, price: () => 100,
     desc: () => ({}) },
-  ward: { icon: 'ward', max: Infinity, buff: true, price: () => 75,
+  ward: { icon: 'ward', preview: false, max: Infinity, buff: true, price: () => 75,
     desc: () => ({}) },
   stoneskin: { icon: 'stoneskin', max: Infinity, buff: true, price: () => 110,     // js/combat.js damagePlayer
     desc: () => ({ n: fmtInt(Math.round((1 - SHOP_BUFF.stoneskin) * 100)) }) },
   crowcoin: { icon: 'crowcoin', max: Infinity, buff: true, price: () => 90,        // dropGold, Bossgold, Ei
     desc: () => ({ n: fmtInt(Math.round((SHOP_BUFF.crowcoin - 1) * 100)) }) },
-  bloodlust: { icon: 'bloodlust', max: Infinity, buff: true, price: () => 100,     // js/combat.js killEnemy
+  bloodlust: { icon: 'bloodlust', max: Infinity, buff: true, note: () => noteLeech(), price: () => 100,     // js/combat.js killEnemy
     desc: () => ({ n: fmtInt(BLOODLUST_HEAL) }) },
   whetstone: { icon: 'whetstone', max: Infinity, buff: true, price: () => 95,      // js/combat.js hitEnemy, js/bosses.js bossPartHit
     desc: () => ({ n: fmtInt(Math.round((SHOP_BUFF.whetstone - 1) * 100)) }) },
@@ -108,89 +118,90 @@ const SHOP_ITEMS = {
 
   /* ---- Rüstzeug ---- */
   blade: { icon: 'blade', max: 5, price: (lv) => tier([75, 140, 225, 330, 460], lv),
-    desc: () => ({ n: fmtInt(12) }),
-    apply(g, p) { p.mods.slashDmg += 0.12; p.mods.kickDmg += 0.12; } },
+    desc: () => ({ n: giftPct(WARE.blade) }),
+    apply(g, p) { p.mods.slashDmg += WARE.blade; p.mods.kickDmg += WARE.blade; } },
   armor: { icon: 'armor', max: 5, price: (lv) => tier([90, 165, 260, 380, 520], lv),
-    desc: () => ({ n: fmtInt(10) }),
-    apply(g, p) { p.mods.dmgTaken *= 0.9; } },       // multiplikativ: nähert sich nie 0
+    desc: () => ({ n: giftPct(WARE.armor) }),
+    apply(g, p) { p.mods.dmgTaken *= 1 - WARE.armor; } },       // multiplikativ: nähert sich nie 0
   heart: { icon: 'heart', max: 5, price: (lv) => tier([75, 140, 215, 310, 430], lv),
-    desc: () => ({ n: fmtInt(heartHp()) }),
-    apply(g, p) { const n = heartHp(); p.maxHp += n; p.maxHpFlash = 1.2; p.hp = Math.min(p.maxHp, p.hp + n); } },
+    desc: () => ({ n: fmtInt(WARE.heart) }),
+    apply(g, p) { const n = WARE.heart; p.maxHp += n; p.maxHpFlash = 1.2; p.hp = Math.min(p.maxHp, p.hp + n); } },
   trollblood: { icon: 'troll', max: 5, price: (lv) => tier([75, 150, 240, 350, 480], lv),
-    desc: () => ({ n: fmtDec1(0.4), s: fmtInt(3) }),
-    apply(g, p) { p.mods.regen += 0.4; } },
+    desc: () => ({ n: fmtDec1(WARE.troll), s: fmtInt(WARE.trollCalm) }),
+    apply(g, p) { p.mods.regen += WARE.troll; } },
   boots: { icon: 'boots', max: 5, price: (lv) => tier([65, 120, 190, 280, 390], lv),
-    desc: () => ({ n: fmtInt(6), k: fmtInt(10) }),
-    apply(g, p) { p.mods.speed += 0.06; p.mods.rollCost = Math.max(BOON_FLOOR.roll, p.mods.rollCost - 0.1); } },
+    desc: () => ({ n: giftPct(WARE.boots.speed), k: giftPct(WARE.boots.roll), max: giftPct(1 - BOON_FLOOR.roll) }),
+    apply(g, p) { p.mods.speed += WARE.boots.speed; p.mods.rollCost = Math.max(BOON_FLOOR.roll, p.mods.rollCost - WARE.boots.roll); } },
   bracers: { icon: 'bracers', max: 5, price: (lv) => tier([70, 125, 200, 295, 410], lv),
-    desc: () => ({ n: fmtInt(15), k: fmtInt(20) }),
-    apply(g, p) { p.mods.blockCost = Math.max(BOON_FLOOR.block, p.mods.blockCost * 0.85); p.mods.blockChip *= 0.8; } },
+    desc: () => ({ n: giftPct(WARE.bracers.cost), k: giftPct(WARE.bracers.chip) }),
+    apply(g, p) { p.mods.blockCost = Math.max(BOON_FLOOR.block, p.mods.blockCost * (1 - WARE.bracers.cost)); p.mods.blockChip *= 1 - WARE.bracers.chip; } },
   salamander: { icon: 'salamander', max: 5, price: (lv) => tier([55, 105, 165, 240, 335], lv),
-    desc: () => ({ n: fmtInt(25) }),
-    apply(g, p) { p.mods.dotTaken *= 0.75; } },
+    desc: () => ({ n: giftPct(WARE.salamander) }),
+    apply(g, p) { p.mods.dotTaken *= 1 - WARE.salamander; } },
   spurs: { icon: 'spurs', max: 5, price: (lv) => tier([65, 120, 190, 280, 390], lv),
-    desc: () => ({ n: fmtInt(15), k: fmtInt(20) }),
-    apply(g, p) { p.mods.kickDmg += 0.15; p.mods.kickKb += 0.2; } },
+    desc: () => ({ n: giftPct(WARE.spurs.dmg), k: giftPct(WARE.spurs.kb) }),
+    apply(g, p) { p.mods.kickDmg += WARE.spurs.dmg; p.mods.kickKb += WARE.spurs.kb; } },
   ironlung: { icon: 'ironlung', max: 5, price: (lv) => tier([60, 115, 180, 265, 370], lv),
-    desc: () => ({ n: fmtInt(15) }),
-    apply(g, p) { p.mods.staminaRegen += 0.15; } },
-  fang: { icon: 'fang', max: 5, price: (lv) => tier([80, 150, 235, 345, 480], lv),
-    desc: () => ({ n: fmtInt(1) }),
-    apply(g, p) { p.mods.killHeal += 1; } },
+    desc: () => ({ n: giftPct(WARE.ironlung) }),
+    apply(g, p) { p.mods.staminaRegen += WARE.ironlung; } },
+  fang: { icon: 'fang', max: 5, note: () => noteLeech(), price: (lv) => tier([80, 150, 235, 345, 480], lv),
+    desc: () => ({ n: fmtInt(WARE.fang) }),
+    apply(g, p) { p.mods.killHeal += WARE.fang; } },
   wolfcloak: { icon: 'wolfcloak', max: 5, price: (lv) => tier([70, 130, 205, 300, 420], lv),   // damagePlayer (opts.shot)
-    desc: () => ({ n: fmtInt(12) }),
-    apply(g, p) { p.mods.shotTaken *= 0.88; } },
+    desc: () => ({ n: giftPct(WARE.wolfcloak) }),
+    apply(g, p) { p.mods.shotTaken *= 1 - WARE.wolfcloak; } },
   trophy: { icon: 'trophy', max: 5, price: (lv) => tier([80, 150, 235, 345, 480], lv),          // hitEnemy (Champions, Schattenbarbar)
-    desc: () => ({ n: fmtInt(10) }),
-    apply(g, p) { p.mods.champDmg += 0.1; } },
+    desc: () => ({ n: giftPct(WARE.trophy) }),
+    apply(g, p) { p.mods.champDmg += WARE.trophy; } },
   buckler: { icon: 'buckler', max: 3, price: (lv) => tier([85, 160, 250], lv),                  // damagePlayer (Block)
-    desc: () => ({ n: fmtDec1(0.3) }),
+    desc: () => ({ n: fmtDec1(SHIELD_BASH.stagger) }),
     apply(g, p) { p.mods.shieldBash += 1; } },
   warbraid: { icon: 'warbraid', max: 3, fixedMax: true, price: (lv) => tier([90, 170, 270], lv), // damagePlayer (Kombo)
-    desc: () => ({ n: fmtInt(20) }),
-    apply(g, p) { p.mods.comboKeep += 0.2; } },
+    desc: () => ({ n: giftPct(WARE.warbraid), max: giftPct(GIFT.tempo.cap) }),
+    apply(g, p) { p.mods.comboKeep += WARE.warbraid; } },
 
   /* ---- Arkana ---- */
-  relic: { icon: 'relic', core: true, max: Infinity, once: true, price: (lv) => 200 + 125 * lv,   // je Besuch einmal (seit v0.9.7)
+  relic: { icon: 'relic', preview: false, core: true, max: Infinity, once: true, price: (lv) => 200 + 125 * lv,   // je Besuch einmal (seit v0.9.7)
     desc: () => ({}),
     apply() { openBoonFromShop(false); } },
   belt: { icon: 'belt', max: 3, fixedMax: true, price: (lv) => tier([110, 200, 320], lv),
     desc: () => ({}),
     apply(g, p) { p.potions++; } },      // der neue Platz kommt gefüllt
   brew: { icon: 'brew', max: 5, price: (lv) => tier([90, 150, 225, 330, 460], lv),
-    desc: () => ({ n: fmtInt(10) }),
-    apply(g, p) { p.mods.potionHeal += 0.1; } },
+    desc: () => ({ n: giftPct(WARE.brew) }),
+    apply(g, p) { p.mods.potionHeal += WARE.brew; } },
   // Sturmrune: Vesh'kars Seelensog macht kaum Schaden – bei ihm wächst stattdessen der Sog
   stormrune: { icon: 'stormrune', max: 5, price: (lv) => tier([100, 175, 265, 380, 520], lv),
-    desc: (p) => ({ n: fmtInt(15), k: fmtInt(heroId(p.hero) === 'staff' ? 10 : 20) }),
+    desc: (p) => ({ n: giftPct(WARE.rune.energy), k: giftPct(heroId(p.hero) === 'staff' ? WARE.rune.pull : WARE.rune.whirl) }),
     descKey: (p) => (heroId(p.hero) === 'staff' ? 'shop.stormrune.descStaff' : null),
-    apply(g, p) { p.mods.energyGain += 0.15; if (heroId(p.hero) === 'staff') p.mods.whirlRadius += 0.1; else p.mods.whirlDmg += 0.2; } },
+    apply(g, p) { p.mods.energyGain += WARE.rune.energy; if (heroId(p.hero) === 'staff') p.mods.whirlRadius += WARE.rune.pull; else p.mods.whirlDmg += WARE.rune.whirl; } },
   // Bebenstein: ist die Abklingzeit am Minimum, gibt jede weitere Stufe doppelt so viel Wucht
   quakestone: { icon: 'quakestone', max: 5, price: (lv) => tier([100, 175, 265, 380, 520], lv),
-    desc: (p) => ({ s: fmtInt(1), n: fmtInt(atSmashMin(p) ? 50 : 25), min: fmtInt(SMASH.cdMin) }),
-    descKey: (p) => (atSmashMin(p) ? 'shop.quakestone.descMax' : null),
+    desc: (p, owned) => ({ s: fmtInt(WARE.quake.cd), n: giftPct(atSmashMin(p) && !owned ? WARE.quake.dmgMax : WARE.quake.dmg), min: fmtInt(SMASH.cdMin) }),
+    descKey: (p, owned) => (atSmashMin(p) && !owned ? 'shop.quakestone.descMax' : null),
     apply(g, p) {
-      if (atSmashMin(p)) p.mods.smashDmg += 0.5;
-      else { p.mods.smashCdCut += 1; p.mods.smashDmg += 0.25; }
+      if (atSmashMin(p)) p.mods.smashDmg += WARE.quake.dmgMax;
+      else { p.mods.smashCdCut += WARE.quake.cd; p.mods.smashDmg += WARE.quake.dmg; }
     } },
   ravenwing: { icon: 'ravenwing', max: 4, fixedMax: true, price: (lv) => tier([75, 140, 215, 310], lv),
-    desc: () => ({ n: fmtInt(10), k: fmtInt(10) }),
-    apply(g, p) { p.mods.jump += 0.1; p.mods.smashRadius += 0.1; } },
+    desc: () => ({ n: giftPct(WARE.raven.jump), h: giftPct(Math.pow(1 + WARE.raven.jump, 2) - 1), k: giftPct(WARE.raven.reach) }),   // Höhe wächst mit dem Quadrat der Sprungkraft
+    descKey: (p) => (heroSmash(p.hero).dive ? 'shop.ravenwing.descClaw' : null),
+    apply(g, p) { p.mods.jump += WARE.raven.jump; p.mods.smashRadius += WARE.raven.reach; } },
   greed: { icon: 'greed', max: 5, price: (lv) => tier([90, 150, 225, 330, 460], lv),
-    desc: () => ({ n: fmtInt(Math.round(WARE.greed * 100)) }),
-    apply(g, p) { p.mods.goldMul += WARE.greed; p.mods.magnet += 40; } },
+    desc: () => ({ n: giftPct(WARE.greed), k: giftPct(WARE.magnet / GOLD.magnet) }),
+    apply(g, p) { p.mods.goldMul += WARE.greed; p.mods.magnet += WARE.magnet; } },
   // Wirbelkette: Rhazkas Reißwirbel hat einen festen Umkreis – bei ihr bohrt er sich weiter
   chain: { icon: 'chain', max: 5, price: (lv) => tier([85, 155, 240, 350, 480], lv),
-    desc: () => ({ n: fmtInt(8) }),
+    desc: () => ({ n: giftPct(WARE.chain) }),
     descKey: (p) => (heroId(p.hero) === 'claw' ? 'shop.chain.descClaw' : null),
-    apply(g, p) { p.mods.whirlRadius += 0.08; } },
+    apply(g, p) { p.mods.whirlRadius += WARE.chain; } },
   duelring: { icon: 'duelring', max: 3, fixedMax: true, price: (lv) => tier([90, 170, 270], lv),
-    desc: () => ({ n: fmtInt(20) }),
-    apply(g, p) { p.mods.perfectWindow += PLAYER.perfectWindow * 0.2; } },
+    desc: () => ({ n: fmtInt(PLAYER.perfectWindow * WARE.duelring * 1000) }),
+    apply(g, p) { p.mods.perfectWindow += PLAYER.perfectWindow * WARE.duelring; } },
   fieldkit: { icon: 'fieldkit', max: 5, price: (lv) => tier([70, 130, 205, 300, 420], lv),
-    desc: () => ({ n: fmtInt(5) }),
-    apply(g, p) { p.mods.waveHeal += 0.05; } },
-  crowmap: { icon: 'crowmap', max: 2, fixedMax: true, price: (lv) => tier([150, 300], lv),     // Shop.slots
+    desc: () => ({ n: giftPct(WARE.fieldkit) }),
+    apply(g, p) { p.mods.waveHeal += WARE.fieldkit; } },
+  crowmap: { icon: 'crowmap', preview: false, max: 2, fixedMax: true, price: (lv) => tier([150, 300], lv),     // Shop.slots
     desc: () => ({ n: fmtInt(1) }),
     apply(g) { Shop.topUp(g); } },
   haggler: { icon: 'haggler', max: 3, fixedMax: true, price: (lv) => tier([120, 220, 340], lv), // Shop.price
@@ -198,41 +209,41 @@ const SHOP_ITEMS = {
   ancestor: { icon: 'ancestor', max: 1, fixedMax: true, price: () => 320,                      // updateBoon (js/game.js)
     desc: () => ({}) },
   warsong: { icon: 'warsong', max: 3, price: (lv) => tier([80, 150, 235], lv),                  // startWave / startBoss
-    desc: () => ({ n: fmtInt(15) }),
-    apply(g, p) { p.mods.warsong += 15; } },
+    desc: () => ({ n: fmtInt(WARE.warsong) }),
+    apply(g, p) { p.mods.warsong += WARE.warsong; } },
   /* Barbarenwaren: nur für den gewählten Barbaren */
   fencer: { icon: 'fencer', hero: 'sword', max: 3, price: (lv) => tier([90, 170, 265], lv),     // Player.startAttack (Riposte)
-    desc: () => ({ n: fmtInt(25) }),
-    apply(g, p) { p.mods.riposteDmg += 0.25; } },
+    desc: () => ({ n: giftPct(WARE.fencer) }),
+    apply(g, p) { p.mods.riposteDmg += WARE.fencer; } },
   stormblade: { icon: 'stormblade', hero: 'sword', max: 2, fixedMax: true, price: (lv) => tier([120, 230], lv),
-    desc: () => ({ n: fmtInt(1) }),
-    apply(g, p) { p.mods.whirlHits += 1; } },
+    desc: () => ({ n: fmtInt(WARE.stormblade) }),
+    apply(g, p) { p.mods.whirlHits += WARE.stormblade; } },
   wedge: { icon: 'wedge', hero: 'axe', max: 3, price: (lv) => tier([90, 170, 265], lv),         // whirlFinisher
-    desc: () => ({ n: fmtInt(25) }),
-    apply(g, p) { p.mods.finisherDmg += 0.25; } },
+    desc: () => ({ n: giftPct(WARE.wedge) }),
+    apply(g, p) { p.mods.finisherDmg += WARE.wedge; } },
   ironbelt: { icon: 'ironbelt', hero: 'axe', max: 3, fixedMax: true, price: (lv) => tier([85, 160, 250], lv),   // damagePlayer (Eiserner Wille)
-    desc: () => ({ n: fmtInt(10) }),
-    apply(g, p) { p.mods.ironCut += 0.1; } },
+    desc: () => ({ n: giftPct(WARE.ironbelt), min: giftPct(IRONWILL.floor) }),
+    apply(g, p) { p.mods.ironCut += WARE.ironbelt; } },
   hexbone: { icon: 'hexbone', hero: 'staff', max: 3, price: (lv) => tier([90, 170, 265], lv),   // hexBurst, bossHex
-    desc: () => ({ n: fmtInt(25) }),
-    apply(g, p) { p.mods.hexDmg += 0.25; } },
+    desc: () => ({ n: giftPct(WARE.hexbone) }),
+    apply(g, p) { p.mods.hexDmg += WARE.hexbone; } },
   harvestvial: { icon: 'harvestvial', hero: 'staff', max: 3, price: (lv) => tier([80, 150, 235], lv),   // hexGifts
-    desc: () => ({ n: fmtInt(2) }),
-    apply(g, p) { p.mods.hexHeal += 2; } },
+    desc: () => ({ n: fmtInt(WARE.harvestvial) }),
+    apply(g, p) { p.mods.hexHeal += WARE.harvestvial; } },
   bloodletter: { icon: 'bloodletter', hero: 'claw', max: 3, price: (lv) => tier([90, 170, 265], lv),     // bleedTick, bossBleedTick
-    desc: () => ({ n: fmtInt(25) }),
-    apply(g, p) { p.mods.bleedDmg += 0.25; } },
+    desc: () => ({ n: giftPct(WARE.bloodletter) }),
+    apply(g, p) { p.mods.bleedDmg += WARE.bloodletter; } },
   scentherb: { icon: 'scentherb', hero: 'claw', max: 3, fixedMax: true, price: (lv) => tier([85, 160, 250], lv),   // Player.rageStep
-    desc: () => ({ n: fmtInt(1) }),
-    apply(g, p) { p.mods.rageStep += 0.01; } },
+    desc: () => ({ n: giftPct(WARE.scentherb) }),
+    apply(g, p) { p.mods.rageStep += WARE.scentherb; } },
 
   /* ---- Höllenwaren (nur New Game+, feste Obergrenzen) ---- */
-  hellsteel: { icon: 'hellsteel', ng: 1, max: 3, fixedMax: true, price: (lv) => tier([375, 560, 800], lv),
+  hellsteel: { icon: 'hellsteel', note: (p) => noteDot(p), ng: 1, max: 3, fixedMax: true, price: (lv) => tier([375, 560, 800], lv),
     desc: () => ({ n: fmtInt(Math.round(WARE.hellsteel * 100)) }),
     apply(g, p) { p.mods.allDmg += WARE.hellsteel; } },
   thorns: { icon: 'thorns', ng: 1, max: 3, fixedMax: true, price: (lv) => tier([325, 500, 720], lv),
-    desc: () => ({ n: fmtInt(40) }),
-    apply(g, p) { p.mods.thorns += 0.4; } },
+    desc: () => ({ n: giftPct(WARE.thorns) }),
+    apply(g, p) { p.mods.thorns += WARE.thorns; } },
   soulcage: { icon: 'soulcage', ng: 1, max: 1, fixedMax: true, price: () => 440,
     desc: () => ({}),
     apply(g, p) { p.mods.soulPotion = true; } },
@@ -240,28 +251,28 @@ const SHOP_ITEMS = {
     desc: () => ({}),
     apply(g, p) { p.mods.phoenixMax += 1; } },
   headsman: { icon: 'headsman', ng: 1, max: 3, fixedMax: true, price: (lv) => tier([350, 525, 750], lv),
-    desc: (p, owned) => ({ n: fmtInt(Math.round((p.mods.execute + (owned ? 0 : 0.05)) * 100)), k: fmtInt(5) }),   // Schwelle nach dem Kauf (im Status: die jetzige)
-    apply(g, p) { p.mods.execute += 0.05; } },
+    desc: (p, owned) => ({ n: giftPct(p.mods.execute + (owned ? 0 : WARE.headsman)), k: giftPct(WARE.headsman) }),   // Schwelle nach dem Kauf (im Status: die jetzige)
+    apply(g, p) { p.mods.execute += WARE.headsman; } },
   wrathcrown: { icon: 'wrathcrown', ng: 1, max: 2, fixedMax: true, price: (lv) => tier([400, 600], lv),
-    desc: () => ({ n: fmtDec1(WARE.wrathcrown * 100) }),
+    desc: () => comboArgs(WARE.wrathcrown),
     apply(g, p) { p.mods.frenzy += WARE.wrathcrown; } },
   // Erdungsrune, Aschenurne: nur auf der Stufe, die Blitze bzw. Aschegänger kennt (Hart)
   groundrune: { icon: 'groundrune', ng: 1, max: 1, fixedMax: true, price: () => 360,   // boltStrike (js/traits.js)
-    desc: () => ({ n: fmtInt(50) }),
+    desc: () => ({ n: giftPct(WARE.groundrune) }),
     avail: () => !!runTier().bolts,
-    apply(g, p) { p.mods.boltTaken = 0.5; } },
+    apply(g, p) { p.mods.boltTaken = 1 - WARE.groundrune; } },
   ashurn: { icon: 'ashurn', ng: 1, max: 2, fixedMax: true, price: (lv) => tier([300, 450], lv),   // leaveRemains (js/traits.js)
-    desc: () => ({ n: fmtInt(35) }),
+    desc: () => ({ n: giftPct(WARE.ashurn) }),
     avail: () => runTier().ashen > 0,
-    apply(g, p) { p.mods.ashCut += 0.35; } },
-  usury: { icon: 'usury', ng: 1, max: Infinity, once: true, loan: true, price: () => loanGold(),   // Rückzahlung: settleDebt (js/game.js)
-    desc: () => ({ n: fmtInt(loanGold()), k: fmtInt(loanDue(loanGold())), b: fmtInt(LOAN.blood) }),
+    apply(g, p) { p.mods.ashCut += WARE.ashurn; } },
+  usury: { icon: 'usury', preview: false, ng: 1, max: Infinity, once: true, loan: true, price: () => loanGold(),   // Rückzahlung: settleDebt (js/game.js)
+    desc: () => ({ n: fmtInt(loanGold()), k: fmtInt(loanDue(loanGold())), b: fmtInt(LOAN.blood), min: fmtInt(LOAN.minHp) }),
     why: (p) => (p.mods.debt > 0 ? 'shop.inDebt' : null),
     apply(g, p) { const n = loanGold(); g.gold += n; p.mods.debt += loanDue(n); } },
-  forbidden: { icon: 'forbidden', ng: 2, core: true, max: Infinity, once: true, price: (lv) => 800 + 400 * lv,
+  forbidden: { icon: 'forbidden', preview: false, ng: 2, core: true, max: Infinity, once: true, price: (lv) => 800 + 400 * lv,
     desc: () => ({}),
     apply() { openBoonFromShop(true); } },
-  bloodpact: { icon: 'bloodpact', ng: 2, max: 1, fixedMax: true, price: () => 500,
+  bloodpact: { icon: 'bloodpact', note: (p) => noteDot(p), ng: 2, max: 1, fixedMax: true, price: () => 500,
     desc: () => ({ n: fmtInt(Math.round(WARE.bloodpact * 100)), k: fmtInt(Math.round((1 - WARE.bloodpactHp) * 100)) }),
     apply(g, p) {
       p.mods.allDmg += WARE.bloodpact;
@@ -269,10 +280,10 @@ const SHOP_ITEMS = {
       p.hp = Math.min(p.hp, p.maxHp); p.hpLag = Math.min(p.hpLag, p.maxHp);
     } },
   oath: { icon: 'oath', ng: 2, max: 1, fixedMax: true, price: () => 900,       // lädt „Unbeugsam“ bei jedem Händler neu (summonMerchant)
-    desc: () => ({ n: fmtInt(30) }),
+    desc: () => ({ n: giftPct(REVIVE.undying) }),
     apply(g, p) { p.mods.oath = true; p.mods.undying = true; } },
   // Fluchbrecher: löst einen zufälligen Fluch, der verdorbene Segen bleibt
-  cursebreaker: { icon: 'cursebreaker', ng: 2, max: Infinity, once: true, price: (lv) => 500 + 250 * lv,
+  cursebreaker: { icon: 'cursebreaker', preview: false, ng: 2, max: Infinity, once: true, price: (lv) => 500 + 250 * lv,
     desc: () => ({}),
     avail: (p) => Boons.cursesOf(p).length > 0,
     why: (p) => (Boons.cursesOf(p).length ? null : 'shop.noCurse'),
@@ -284,9 +295,9 @@ const SHOP_ITEMS = {
       g.toast = { text: tr('toast.curseBroken', { name: tr('curse.' + id + '.name') }), t: 2.6 };
     } },
   dreamcatcher: { icon: 'dreamcatcher', ng: 2, max: 2, fixedMax: true, price: (lv) => tier([450, 650], lv),   // hitEnemy, bossStrike (Pulshieb)
-    desc: () => ({ n: fmtInt(25) }),
+    desc: () => ({ n: giftPct(WARE.dream), k: fmtNum(WARE.dream * 50, 1) }),
     avail: () => !!runTier().dream,   // wirkt nur auf den Pulshieb (Baals Traum; im Abstieg nur in Traum-Kreisen)
-    apply(g, p) { p.mods.pulse += 0.25; } },
+    apply(g, p) { p.mods.pulse += WARE.dream; } },
 };
 const SHOP_IDS = Object.keys(SHOP_ITEMS);
 
@@ -331,8 +342,11 @@ const Shop = {
   full(p, id) { const it = SHOP_ITEMS[id]; return !!(it.full && it.full(p)); },
   active(p, id) { return !!SHOP_ITEMS[id].buff && !!p.buffs[id]; },
   boughtNow(g, id) { return !!SHOP_ITEMS[id].once && !!g.merchant && !!g.merchant.bought[id]; },
-  // Beschreibung (Barbaren-Varianten)
-  descKey(p, id) { const it = SHOP_ITEMS[id]; return (it.descKey && it.descKey(p)) || 'shop.' + id + '.desc'; },
+  // Beschreibung samt Zusatz (Barbaren-Varianten); owned = schon im Besitz (Status) statt vor dem Kauf (Laden)
+  desc(p, id, owned) {
+    const it = SHOP_ITEMS[id];
+    return withNote(tr((it.descKey && it.descKey(p, owned)) || 'shop.' + id + '.desc', it.desc(p, owned)), it, p);
+  },
   // sichtbare Reiter: die Höllenwaren erst in New Game+
   tabs() { return SHOP_TABS.filter((tb) => ngLevel() >= (tb.ng || 0)); },
 
@@ -499,10 +513,10 @@ function spillGold(g, x, y, v, max = 8) {
 }
 
 // Beutel Gold nach einer Ereignis-Welle (Kopfgeld, Wette): Grundwert × Goldfaktoren × Wellenstaffel, gleich im Beutel
+const purseGold = (p, id) => Math.round(EVENT_PURSE[id] * runTier().gold * p.mods.goldMul * (p.buffs.crowcoin ? SHOP_BUFF.crowcoin : 1)
+  * (1 + GOLD.perWave * (absWave() - 1)));
 function payPurse(g, id) {
-  const p = g.player;
-  const n = Math.round(EVENT_PURSE[id] * runTier().gold * p.mods.goldMul * (p.buffs.crowcoin ? SHOP_BUFF.crowcoin : 1)
-    * (1 + GOLD.perWave * (absWave() - 1)));
+  const n = purseGold(g.player, id);
   g.gold += n;
   Stats.add('goldGained', n);
   Sfx.coin(true);

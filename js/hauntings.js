@@ -60,6 +60,19 @@ const HAUNTS = {
   warpath: { col: '#c0182a', danger: 3, sig: ['x...x', '.x.x.', '..x..', '.x.x.', 'x...x'] },
 };
 const HAUNT_IDS = Object.keys(HAUNTS);
+// Regeltext einer Heimsuchung (Tor, Banner, Pause, Status) mit den Zahlen aus HAUNT
+const HAUNT_ARGS = {
+  ironskin: () => ({ n: fmtInt(HAUNT.plates) }),
+  restless: () => ({ n: fmtInt(HAUNT.restless * 100) }),
+  ranks: () => ({ n: fmtInt(HAUNT.ranks.alive), k: fmtInt((1 - HAUNT.ranks.spawn) * 100) }),
+  bloodthirst: () => ({ n: fmtInt(HAUNT.thirst * 100) }),
+  lordsblood: () => ({ n: fmtInt(HAUNT.lords * 100) }),
+  giants: () => ({ n: fmtInt(HAUNT.giants * 100) }),
+  ashfall: () => ({ s: fmtInt(HAUNT.ashfall.every), k: fmtInt(HAUNT.ashfall.life) }),
+  crimson: () => ({ n: fmtInt(HAUNT.crimson * 100) }),
+  moonless: () => ({ n: fmtInt(HAUNT.moonKill * (runTier().leech || 1)) }),   // wie killEnemy: die Stufe mindert
+};
+const hauntDesc = (id) => tr('haunt.' + id + '.desc', HAUNT_ARGS[id] ? HAUNT_ARGS[id]() : undefined);
 
 // aktive Heimsuchungen: nur in den Wellen des heimgesuchten Reichs, nie im Bosskampf
 // (g fehlt beim Laden von js/game.js, wo waveDifficulty schon läuft – daher try)

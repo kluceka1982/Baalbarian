@@ -4,6 +4,25 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `klare-werte`
+
+**Status:** gemergt am 23.12.2026 (v0.10.1)
+**Spielversion:** v0.10.1
+
+**Neu**
+- Wertvorschau im Laden (unter der Beschreibung) und in der Segenswahl (unter den Karten, für die gewählte): `previewStats` in `js/status.js` rechnet an einer Kopie des Barbaren mit den Formeln des Status-Bildschirms, `drawPreview` in `js/render.js` zeichnet. Golden = besser, rot = schlechter, höchstens vier Werte; verdorbene Karten mit zwei Stufen und Fluch
+- Zusätze nach Lage (`note` in `BOONS` / `SHOP_ITEMS`): Abzug der Stufe bei Heilung je Tötung, „Blutung und Glut bleiben unverändert“ bei Schadensboni
+
+**Geändert**
+- Alle Wirkungstexte von Waren, Blutsegen, Flüchen, Heimsuchungen und Baals Wette in DE und EN neu: knapp und sachlich, am Code abgeglichen, mit Obergrenzen und Boss-Ausnahmen
+- „Energie“ statt „Wut“, „Tötung“ statt „Kill“ in allen Texten (Eigennamen und alte Chronik-Einträge bleiben)
+- Zahlen in `desc()` und `apply()` teilen sich die Konstanten (`WARE`, `REVIVE`, `COMBO`, `GIFT.quake`, `WAGER_STAKE`); Beschreibungen laufen über `Boons.desc`, `Shop.desc`, `hauntDesc`
+- Lebensbonus von Eisenhaut und Ewigem Blut als Feld `hp`, angewendet in `Boons.apply`
+- Status-Bildschirm rechnet Stufe, Blutzoll, Blutdürre, Brüchigen Stahl, Eiserne Ration und Wutelixier ein
+- Keine Änderung an der Balance
+
+---
+
 ## `tiefe-bewegung`
 
 **Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), mit `tiefe` in `main` seit 23.12.2026 (v0.10.0)

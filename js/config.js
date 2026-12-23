@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.10.0'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.10.1'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -267,6 +267,7 @@ const GIFT = {
   reprisal: { energy: 10, stamina: 10 }, crusher: { mul: 0.2 }, opener: { mul: 0.3 }, tempo: { keep: 0.25, cap: 0.8 },
   reaper: { stamina: 5 }, laststand: { hp: 0.35, mul: 0.15 }, hoard: { mul: 0.07 }, lean: 0.6,
   frenzy: 0.05,   // Raserei (selten): Zuschlag je Combo-Stufe
+  quake: { reach: 90, stagger: 0.6 },   // Erdstoß (selten): Umkreis und Taumeln nach einem treffenden Tritt
 };
 // Barbaren-Segen (seltene Blutsegen je Barbar, js/boons.js) – verändern Eigenheit, Wirbel oder Erdspalter:
 //   Korvan:   flow = so lange gilt die Kette nach der Riposte · pierce = Taumeln durch den Ausfallstich · gale = Sekunden je Wirbeltreffer
@@ -287,11 +288,15 @@ const BOND = {
   counter: { reach: 90, stagger: 0.6 }, rush: { mult: 2, heal: 1.5, energy: 5 }, shadow: { window: 1, mul: 2, stagger: 0.9 },
   bolt: { energy: 8 }, wind: { hp: 0.3, heal: 0.15 },
 };
+// Aufstehen statt sterben (cheatDeath): Anteil des Lebensmaximums bei Unbeugsam bzw. Phönixfeder
+const REVIVE = { undying: 0.3, phoenix: 0.5 };
+// Combo-Stufen (comboMult): alle hits Treffer eine, höchstens max
+const COMBO = { hits: 5, max: 6 };
 const RIPOSTE = { window: 1.2, mul: 2 };
 const CHAIN = { gap: 0.5, n: 3, reach: 40, mul: 1.5, kb: 1.5, lunge: 260 };
 const IRONWILL = { mul: 0.7, floor: 0.25 };   // floor: Eisenwille-Gurt (Händler) dämpft nie stärker
 // Schildbuckel (Händler): je Stufe stagger s längeres Taumeln nach dem perfekten Block, push Rückstoß beim Block
-const SHIELD_BASH = { stagger: 0.3, push: 140 };
+const SHIELD_BASH = { base: 0.7, stagger: 0.3, push: 140 };
 const CLEAVE = { hits: 2, window: 2 };
 //   Fluchmal (Vesh'kar): Hieb, Seelensog und Blutbann setzen je ein Mal (auch durch einen Schild), höchstens max;
 //     das max. Mal lässt den Fluch zerbersten: dmg Schaden (× Hiebschaden-Segen), durchschlägt Panzer und Standfestigkeit,

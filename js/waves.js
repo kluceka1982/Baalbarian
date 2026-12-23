@@ -83,6 +83,8 @@ function pickFrom(list) {
    Texte: event.<id>, event.<id>.sub, event.<id>.reward in js/i18n.js */
 // Zusätzliche Heilung (Anteil des Lebens) nach jeder überstandenen Ereignis-Welle, zur normalen Wellenheilung hinzu
 const EVENT_HEAL = 0.1;
+// Baals Wette: Schaden der Gegner und Goldfaktor (auch im Kartentext wager.accept.desc)
+const WAGER_STAKE = { dmg: 1.25, gold: 2 };
 
 const WAVE_EVENTS = {
   bloodmoon: { keepsRoster: true, gold: 2, tempo: 0.85, recover: 0.8,
@@ -98,7 +100,7 @@ const WAVE_EVENTS = {
   champions: { keepsRoster: true, champions: true, count: 0.5, gold: 1.5, score: 1000 },
   quake: { keepsRoster: true, score: 750 },
   goldrush: { keepsRoster: true, gold: 2.5 },
-  wager: { keepsRoster: true, wager: true, gold: 2, diff: (D) => ({ ...D, dmg: D.dmg * 1.25 }) },
+  wager: { keepsRoster: true, wager: true, gold: WAGER_STAKE.gold, diff: (D) => ({ ...D, dmg: D.dmg * WAGER_STAKE.dmg }) },
   // seit v0.9.4 (Blutadel, docs/blutadel.md §3.2): Leibgarde, erst ab Hart
   warband: { keepsRoster: true, captain: true, count: 0.7, gold: 1.5, score: 1500, ng: 1 },
   // seit v0.9.4 (Blutadel §3.3): Schattentribunal, ab Hart, einmal je Durchgang

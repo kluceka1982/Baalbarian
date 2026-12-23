@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.0**
+Aktuelle Version: **v0.10.1**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -40,8 +40,8 @@ Hast du schon einmal New Game+ erreicht, folgt auf die Barbarenwahl die **Stufen
 | | **Korvan** – Die Klinge der Ruinen | **Grakhul** – Der Schlächter | **Vesh’kar** – Der Blutrufer | **Rhazka** – Die Krallenbestie |
 |---|---|---|---|---|
 | Waffe | Breitschwert | zweihändige Kriegsaxt | Knochenstab mit Blutkristall | zwei Metallklauen an eisernen Fesseln |
-| Hieb | 20 Schaden, schnell (0,46 s) | 30 Schaden, weit ausholend und träge (0,82 s), etwas mehr Reichweite und Rückstoß | 14 Schaden, mittleres Tempo (0,56 s), die größte Reichweite (90) | **zwei Schnitte** à 9 Schaden, das schnellste Tempo (0,34 s), die kürzeste Reichweite (55); wenig Wut je Schnitt |
-| Eigenheiten | **Riposte:** Nach einem perfekten Block ist der nächste Hieb binnen 1,2 s eine Riposte – doppelter Schaden, bricht Schilde und den Block des Schattenbarbaren.<br>**Klingenkette:** Der dritte treffende Hieb in Folge (je höchstens 0,5 s Pause) wird zum **Ausfallstich**: +40 Reichweite, ×1,5 Schaden und Rückstoß, ein Satz nach vorn. Ein Tritt, eine Rolle oder ein voller Treffer reißt die Kette. | **Eiserner Wille:** Trifft ihn ein voller Treffer im Ausholen oder Zuschlagen, läuft der Hieb weiter – 30 % weniger Schaden, kein Rückstoß. Die Combo reißt trotzdem.<br>**Schildspalter:** Zwei Axthiebe binnen 2 s auf denselben Schild brechen die Deckung wie ein Tritt (auch beim Schattenbarbaren). Der erste prallt noch ab. | **Fluchmal:** Hieb, Seelensog und Blutbann setzen je ein violettes Mal (über dem Kopf sichtbar, auch im Nebel und bei *Schattenhaft*; es verblasst nach 4 s ohne neues Mal). Beim dritten **zerbirst der Fluch**: 25 Zusatzschaden, durch Panzer und Standfestigkeit, bricht *Gepanzert* wie ein Tritt und lässt den Moortroll 3 s lang nicht heilen. Das Mal sickert durch Schilde und den Block des Schattenbarbaren – das dritte bricht seinen Block –, nur die Glut des Höllenritter-Schilds frisst es; dafür fängt der Stab dort kein Feuer. Den Kriegsschrei und den Ansturm bricht der Fluch nicht.<br>**Seelenernte:** Jeder Fluchbruch gibt +10 Wut. | **Blutung:** Jeder Schnitt und der Reißwirbel lassen bluten – 2 s lang 3 Schaden pro Sekunde, frischt nur auf, geht durch jeden Panzer und hält den Moortroll vom Heilen ab; ein Blutstropfen über dem Kopf verrät den Gegner auch im Nebel. Auch Henkersstreich richtet durch Blutung hin, der Kultist kann blutend nicht opfern. Der Schwarzgoblin entkommt nur dem ersten Schnitt, Gegenhieb und *Stachelhaut* zählen einmal je Hieb.<br>**Raserei:** Jede Kombo-Stufe (alle 5 Treffer) macht sie 5 % schneller – Hieb, Tritt und Lauf, bis +20 %. Ein voller Treffer reißt die Kombo und damit die Raserei. |
+| Hieb | 20 Schaden, schnell (0,46 s) | 30 Schaden, weit ausholend und träge (0,82 s), etwas mehr Reichweite und Rückstoß | 14 Schaden, mittleres Tempo (0,56 s), die größte Reichweite (90) | **zwei Schnitte** à 9 Schaden, das schnellste Tempo (0,34 s), die kürzeste Reichweite (55); wenig Energie je Schnitt |
+| Eigenheiten | **Riposte:** Nach einem perfekten Block ist der nächste Hieb binnen 1,2 s eine Riposte – doppelter Schaden, bricht Schilde und den Block des Schattenbarbaren.<br>**Klingenkette:** Der dritte treffende Hieb in Folge (je höchstens 0,5 s Pause) wird zum **Ausfallstich**: +40 Reichweite, ×1,5 Schaden und Rückstoß, ein Satz nach vorn. Ein Tritt, eine Rolle oder ein voller Treffer reißt die Kette. | **Eiserner Wille:** Trifft ihn ein voller Treffer im Ausholen oder Zuschlagen, läuft der Hieb weiter – 30 % weniger Schaden, kein Rückstoß. Die Combo reißt trotzdem.<br>**Schildspalter:** Zwei Axthiebe binnen 2 s auf denselben Schild brechen die Deckung wie ein Tritt (auch beim Schattenbarbaren). Der erste prallt noch ab. | **Fluchmal:** Hieb, Seelensog und Blutbann setzen je ein violettes Mal (über dem Kopf sichtbar, auch im Nebel und bei *Schattenhaft*; es verblasst nach 4 s ohne neues Mal). Beim dritten **zerbirst der Fluch**: 25 Zusatzschaden, durch Panzer und Standfestigkeit, bricht *Gepanzert* wie ein Tritt und lässt den Moortroll 3 s lang nicht heilen. Das Mal sickert durch Schilde und den Block des Schattenbarbaren – das dritte bricht seinen Block –, nur die Glut des Höllenritter-Schilds frisst es; dafür fängt der Stab dort kein Feuer. Den Kriegsschrei und den Ansturm bricht der Fluch nicht.<br>**Seelenernte:** Jeder Fluchbruch gibt +10 Energie. | **Blutung:** Jeder Schnitt und der Reißwirbel lassen bluten – 2 s lang 3 Schaden pro Sekunde, frischt nur auf, geht durch jeden Panzer und hält den Moortroll vom Heilen ab; ein Blutstropfen über dem Kopf verrät den Gegner auch im Nebel. Auch Henkersstreich richtet durch Blutung hin, der Kultist kann blutend nicht opfern. Der Schwarzgoblin entkommt nur dem ersten Schnitt, Gegenhieb und *Stachelhaut* zählen einmal je Hieb.<br>**Raserei:** Jede Kombo-Stufe (alle 5 Treffer) macht sie 5 % schneller – Hieb, Tritt und Lauf, bis +20 %. Ein voller Treffer reißt die Kombo und damit die Raserei. |
 | Wirbel | **Klingensturm:** 0,9 s, 5 Treffer à 10, wenig Rückstoß – er läuft dabei mit vollem Tempo | **Schlachtmühle:** 1,1 s, steht fest, die Axt kreist flach in Radius 140 (ein Glutring am Boden zeigt die Reichweite), 3 Treffer à 15, dann holt er aus zum **Endschlag** (30 Schaden, wirft um) | **Seelensog:** 0,9 s, ein Strudel aus Geistern in Radius 125, 3 Treffer à 10 – er **zieht die Gegner zu sich heran**, statt sie wegzustoßen (nicht Bosse, Kopfgeld-Ziele und den Schattenbarbaren); jeder Treffer setzt ein Mal | **Reißwirbel:** 0,6 s, sie **bohrt sich 260 px** in Blickrichtung durch die Arena, 6 Treffer à 7, jeden Gegner höchstens zweimal – alle bluten. An Arenawand, Säule, einem Stürmenden, einem gehobenen Schild, Vharogs Knochenschild (von vorn) oder dem Stein des Blutgötzen prallt sie ab und dreht dort aus; im Treibsand und im Bodennetz der Spinnenkönigin bohrt sie nur halb so weit. Aschehäufchen auf dem Weg verlöschen, Fässer rollen, Säulen fallen |
 | Sturzangriff | **Sturzklinge:** kleinerer Kreis (100), 1,2 s betäubt, schon nach **5 s** wieder bereit | **Erdriss:** Aufprall wie gewohnt, dann läuft eine **Schockwelle** 240 px nach beiden Seiten über den Boden (betäubt 1 s, springende Gegner entgehen ihr); Abklingzeit **10 s** | **Blutbann:** 10 Schaden und nur 0,8 s betäubt, dafür ein Mal und ein **Bannkreis**, der 3 s liegen bleibt: Gegner darin laufen mit 40 % Tempo (Kopfgeld-Ziele mit 70 %, auch auf Treibsand nie langsamer), holen halb so schnell aus, springen nicht (kein Satz, kein Übersprung, kein Ausweichsprung) und tauchen nicht ab; Aschehäufchen darin verlöschen, der Ghul frisst dort nicht. Mit **Glutkrater** brennt der ganze Kreis (8 Schaden/s) und zündet Fässer | **Raubvogelsturz:** Sie stürzt **schräg** auf einen Landepunkt 120 px voraus (ein Fadenkreuz am Boden zeigt ihn). Wer dort steht, wird **aufgespießt**: dreifacher Schaden, 2,2 s betäubt, blutet. Der Rest im kleineren Ring (90) ist 1 s betäubt; eine Säule im Ring fällt in Sturzrichtung |
 
@@ -207,7 +207,7 @@ Jeder Abschnitt hat seine **eigene Musik** – Kriegstrommeln und Totenglocke in
 
 Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer späteren Welle starten, mit `?boss=swamp` direkt beim Boss eines Abschnitts (`ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `shore`, `field`, `pass`, `desert`, `lair`, `spire`, `hell`), mit `?ng=1` bzw. `?ng=2` in New Game+, mit `?ai=0` bis `?ai=2` mit der Gegner-KI einer anderen Stufe (z. B. Albtraum-KI in Normal), mit `?ng=1&ashen=1` hinterlässt in Hart jeder gewöhnliche Gegner ein Aschehäufchen, mit `?realms=cave,forest,swamp` legst du die Reihenfolge der mittleren drei Reiche fest (in jeder Stufe; jede Wahl zeigt dann nur ein Tor), mit `?portals=swamp,cave` das nächste Tor-Paar, mit `?lie=1` bzw. `?lie=0` ein Trugportal an bzw. aus (in jeder Stufe), mit `?visited=forest` gelten Reiche als schon betreten, mit `?boss=forest&depth=4` kämpft der Boss mit dem Tiefenfaktor dieses Platzes, mit `?ng=2&soul=ghoul:drowned` (mehrere mit Komma, Typ:Spender derselben Kampfrolle) einzelne fremde Seelen, mit `?shadow=1` tritt der Schattenbarbar schon in der ersten Welle auf (in jeder Stufe), mit `?taint=1` ist in jeder gewöhnlichen Segenswahl eine Karte verdorben (in jeder Stufe), mit `?formation=ambush` bzw. `?theme=pack` bekommt jede Welle diese Formation bzw. dieses Wellenthema (siehe „Gewürfelte Wellen“), mit `?affix=vampiric` bzw. `?affix=vampiric,swift` trägt jeder Champion genau diese Affixe (siehe „Champion-Affixe“), mit `?vow=1` öffnet sich nach jeder Welle ohne Segenswahl der Bluteid, und mit `?credits=1` (Abspann) bzw. `?credits=2` (Wahl des wahren Endes). Solche Testläufe zählen nicht für Rekord und Ruhmeshalle. Davon unabhängig stellt `?gfx=classic` das Bild ohne WebGL-Schicht dar (ebenso `?gfx=full` und `?gfx=light`; gilt nur für diesen Aufruf, ohne selbsttätiges Herunterschalten).
 
-**Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Wut, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle, jedem Reich, jedem Boss und jeder New-Game+-Stufe, den Barbaren wechseln, Heilen, Gold, Vorräte und beliebige Blutsegen; im Reiter „Zufall“ einen Zwischenfall auslösen, ein Arena-Objekt vor dem Barbaren aufstellen, dem nächsten Gegner ein Affix verleihen und an den offenen Toren ein Trugportal an- oder abschalten oder ein Reich ins linke Tor legen und dem Barbaren Frost oder Fäulnis auflegen. Schnelltasten im Kampf:
+**Developer-Modus:** `index.html?dev=1` schaltet Cheats frei (lässt sich mit den Parametern oben kombinieren, z. B. `?dev=1&wave=16`). `^` (auf US-Tastaturen `` ` ``) öffnet im Kampf das Dev-Menü – alternativ Pause → „Dev-Menü“, so auch mit dem Controller. Dort gibt es Gottmodus, Ein-Treffer-Tod, endlose Ausdauer und Energie, Trefferflächen, FPS-Anzeige, Spieltempo (×0,25 bis ×4), alle Feinde vernichten, Welle bzw. Boss-Phase überspringen, Sprung zu jeder Welle, jedem Reich, jedem Boss und jeder New-Game+-Stufe, den Barbaren wechseln, Heilen, Gold, Vorräte und beliebige Blutsegen; im Reiter „Zufall“ einen Zwischenfall auslösen, ein Arena-Objekt vor dem Barbaren aufstellen, dem nächsten Gegner ein Affix verleihen und an den offenen Toren ein Trugportal an- oder abschalten oder ein Reich ins linke Tor legen und dem Barbaren Frost oder Fäulnis auflegen. Schnelltasten im Kampf:
 
 | Taste | Wirkung |
 |---|---|
@@ -215,7 +215,7 @@ Zum Ausprobieren lässt sich das Spiel mit `index.html?wave=16` direkt in einer 
 | `F3` | Ein Hieb tötet an/aus (Bosse: ein Hieb je Phase) |
 | `F4` | Alle Feinde vernichten |
 | `F6` | Welle überspringen, im Bosskampf die Phase |
-| `F7` | Leben, Wut und Ausdauer füllen |
+| `F7` | Leben, Energie und Ausdauer füllen |
 | `F8` | Trefferflächen an/aus |
 | `F9` | Spieltempo durchschalten |
 
@@ -245,7 +245,7 @@ Ab dem Finsterwald hat jeder Gegner zusätzlich zu seiner Kampfrolle eine **eige
 | Gehörnter Schlächter | **Ansturm**: stürmt aus der Ferne quer durch die Arena | durch ihn hindurchrollen oder springen |
 | Grabhund | **Rudelheulen**: heult 0,8 s (rot „!!“), dann setzen alle Grabhunde im Umkreis von 400 px zugleich zum Satz an | das Heulen mit einem Treffer unterbrechen, sonst rollen |
 | Geisterritter | **Körperlos**: Hiebe, Wirbel und Fluchbruch gleiten durch Schild und Leib (halb durchscheinend); nach seinem Angriff und nach einem Tritt ist er 2 s körperlich | Tritt, dann zuschlagen |
-| Banshee | **Klageschrei**: jeder dritte Angriff ist ein Schrei auf Kopfhöhe, der durch den Block geht und 30 Wut raubt | ducken |
+| Banshee | **Klageschrei**: jeder dritte Angriff ist ein Schrei auf Kopfhöhe, der durch den Block geht und 30 Energie raubt | ducken |
 | Totengräber | **Grube**: jeder dritte Hieb reißt vor ihm ein offenes Grab auf (3 s); wer hineintritt, hängt 0,8 s fest (danach 2 s Schutz), hineingetretene Gegner stecken 2 s fest | springen, umgehen; Gegner hineintreten |
 | Pestratte | **Pestbiss**: jeder Treffer bringt **Fäulnis** | blocken, rollen |
 | Pestbüttel | **Barrikade**: stellt alle 10 s eine Bohlenbarrikade neben sich, die jedes Geschoss und den Barbaren am Boden aufhält (Gegner kommen durch) | ein Tritt oder Sturzangriff zerschlägt sie, darüber springen |
@@ -309,7 +309,7 @@ Nach der fünften Welle jedes Abschnitts und der Segenswahl wird der Barbar **ge
 | Pestdorf | **Der Rattenkönig** – ein buckliger Berg aus Hunderten Ratten unter Pestmaske und Knochenkrone | In seinem **Mantel aus Ratten** ist er **unverwundbar**; im vollen Mantel schiebt er höchstens einen Angriff ein, dann schickt er den Teppich. Jeder **Rattenteppich** ist ein Stück Mantel: Er läuft zur Wand (springen), wendet und kehrt zu ihm zurück (Doppelsprung oder ihm entgegenspringen) – der ganze Pulk trifft, nicht nur die Spitze; solange er fehlt, ist der König kleiner und verwundbar (ein fahler Schein zeigt es). Der **Sturzangriff** zerquetscht den Teppich unterwegs, ebenso Erdriss, Wirbel, Seelensog und der brennende Bannkreis; im Bannkreis steht er still. Dann schickt er keinen weiteren und bleibt offen, bis er **neue Ratten ruft** – spätestens nach 3 s. Jedes Fenster hat eine **Schmerzgrenze**: Nach 6,5 % seines Lebens (frühestens dem zweiten Treffer) kehrt der Teppich um und hetzt heim, nach 17 % ruft er sofort. Im Ruf (1 s) prallen Hiebe schon ab, am Ende bricht ein **Rattenschwall** aus dem Boden (zurückweichen oder springen). Schließt sich der Mantel, bleiben **Pestratten als Nachzügler** übrig: eine nach heimgekehrtem Teppich, nach dem Ruf bis zu zwei; höchstens zwei leben zugleich, in Phase 2 nur eine – an ihnen lädt sich der Wirbel auf. Dazu Biss mit Fäulnis und Wälzen am Barbaren vorbei (durchrollen); von der Wand rückt er zur Mitte zurück. | Er **reißt sich entzwei**: zwei kleinere Könige mit geteilter Leiste und je einem Stück Mantel. Es greift immer nur einer an, und nur er ist offen; der andere lauert im Mantel. Leben nach vier Zügen noch beide, vereinen sie sich und heilen 10 % – wer einen vorher fällt, kämpft danach nur gegen den anderen |
 | Wrackküste | **Draugmar, der Ertrunkene Kapitän** – aufgedunsen, Tangbart, Dreispitz, ein Anker an rostiger Kette | Salzverkrustet und zäh (Schaden ×0,3), solange er weder verhakt ist noch nach einer Parade taumelt. Der **Ankerschwung** (1 s Ankündigung: die Kette klirrt, der Anker glüht weiß) fegt auf Kopf- und Sprunghöhe bis zum Arenarand – **duck dich** oder **roll durch**: Der Anker kracht ins Wrack und verhakt sich, Draugmar zerrt 3 s wehrlos an der Kette (Schaden ×1,5). Ein Sprung reicht nicht, ein Block kostet viel Ausdauer. Dazu Entersäbel-Kombo (die dritte rot), Kanonenschüsse vom Wrack mit Zielmarke und Salzwasser, das dich bremst. | Der Sturm bricht los: Flutwellen von der See (springen), Blitze, zwei Wrackplünderer – und ein Blitz unter der gespannten Kette fährt in den Kapitän (10 % seines Lebens) |
 | Feld der Gefallenen | **Ulgroth, der Aasberg** – ein Berg aus verwachsenen Gefallenen, Schilden und Speeren hinter dem Schlachtfeld, mit einem Kranz aus Mäulern | Er steht **hinter dem Feld**, kein Hieb erreicht ihn. Er greift in sich hinein und **schleudert Gefallene aufs Feld** (Berserker, Geisterlegionär, Belagerungsschütze): Sie wachsen aus der Tiefe heran, ein Warnring zeigt den Einschlag (hinauslaufen oder rollen). Wer von ihnen fällt, bleibt als **Kadaver** liegen und steht nach 9 s wieder auf. Links und rechts steht je ein **Scheiterhaufen**, nur einer brennt (zufällig, nach jedem Opfer neu gewürfelt). **Ein Tritt lässt den Kadaver über den Boden schlittern** (rund 520 px; lebende Gegner halten ihn auf): Im brennenden Haufen verbrennt er, und das Seelenfeuer reißt 7,5 % aus dem Berg (auf Normal, auf höheren Stufen weniger), am kalten prallt er ab. Dazu schlägt seine **Faust** aus der Tiefe aufs Feld (wachsender Schatten, dann Bodenwellen nach beiden Seiten – springen); sie trifft auch seine eigenen Krieger mit der Hälfte ihres Lebens. Wer im brennenden Haufen steht, fängt Feuer. | Bis zu drei Würfe je Salve, darunter der Kriegstrommler (sein Kadaver zählt doppelt), zwei Faustschläge hintereinander, Kadaver stehen schon nach 7 s auf. Der **Sog** zieht liegende Kadaver langsam zur Arenamitte |
-| Frostpass | **Hrimgar, der Frostjarl** – ein Riese in Fellen mit weißem Bart, Eiskrone und Eiskeule | Am **Eispanzer** kratzen Hiebe, Tritte und Sturzangriffe nur (×0,25). **Jeder Wirbel** sprengt ihn – Klingensturm, Schlachtmühle, Seelensog (ohne Heranziehen) und Reißwirbel (der prallt danach ab); dann ist er 6 s nackt (×1,25), bis das Eis knirschend nachwächst. Blutung und Fluchbruch gehen voll durch den Panzer, sprengen ihn aber nicht. Wut dafür: ein **perfekter Block** gegen die Keule (+30) und die **Eiswichte**, die alle 15 s aus dem Schnee steigen. Dazu Keulenkombo (die dritte rot), Frostatem im Kegel (gibt Frost, ducken hilft nicht – hinaus oder durchrollen) und drei Eisspeere nacheinander. | Schneesturm: enge Sicht, der Wind schiebt dich und wechselt die Richtung, jede Keule löst Lawinenbrocken; das Eis wächst schon nach 5 s nach |
+| Frostpass | **Hrimgar, der Frostjarl** – ein Riese in Fellen mit weißem Bart, Eiskrone und Eiskeule | Am **Eispanzer** kratzen Hiebe, Tritte und Sturzangriffe nur (×0,25). **Jeder Wirbel** sprengt ihn – Klingensturm, Schlachtmühle, Seelensog (ohne Heranziehen) und Reißwirbel (der prallt danach ab); dann ist er 6 s nackt (×1,25), bis das Eis knirschend nachwächst. Blutung und Fluchbruch gehen voll durch den Panzer, sprengen ihn aber nicht. Energie dafür: ein **perfekter Block** gegen die Keule (+30) und die **Eiswichte**, die alle 15 s aus dem Schnee steigen. Dazu Keulenkombo (die dritte rot), Frostatem im Kegel (gibt Frost, ducken hilft nicht – hinaus oder durchrollen) und drei Eisspeere nacheinander. | Schneesturm: enge Sicht, der Wind schiebt dich und wechselt die Richtung, jede Keule löst Lawinenbrocken; das Eis wächst schon nach 5 s nach |
 | Knochenwüste | **Der Dünenschlund** – ein riesiger Sandwurm mit kreisrundem Schlund voller Zahnringe | Er spürt **Erschütterungen** und bricht dort hervor, wo du zuletzt gelaufen bist (1 s vorher wölbt sich ein Hügel; Staubringe unter deinen Füßen verraten dich). **Steh still** (0,8 s ohne Laufschritt; Hiebe und Block erlaubt) oder bleib in der Luft – dann taucht er suchend auf und **lauscht** 2,5 s mit offenem Schlund (Treffer ×2, sein Sandpanzer sonst ×0,3). Jeder **Sturzangriff** ködert ihn: 1 s später bricht er am Aufprallpunkt hervor (Erdriss: am Ende der Welle, Raubvogelsturz: am Landepunkt) und liegt offen (×1,5). Die Schlachtmühle zählt als Stillstand. Dazu Sandfontänen (drei Säulen) und Steinspucken. | Sandsturm: enge Sicht und Wind; er schwimmt in Bögen quer durch die Arena – spring über seinen Leib; er lauscht nur noch 2 s |
 | Drachenhort | **Ignareth, die Aschenschwinge** – eine alte Drachin, die ihre Höhle am rechten Arenarand nicht verlässt: Kopf, Hals und eine Vorderpranke ragen aus dem Fels | Die **Schuppen** halten jeden Hieb ab, und an ihr kommt niemand vorbei. Ihre **Pranke** hebt sich (0,9 s) und stampft: eine Bodenwelle (springen), dann stürzen **Felsbrocken** mit Schattenwarnung von der Decke (wer darunter steht, wird getroffen) und bleiben liegen – höchstens drei, ein vierter lässt den ältesten zerbröckeln. **Tritt** die Brocken an ihren Kopf: Drei Treffer, und er kracht **benommen** zu Boden – 3,2 s lang treffen Hiebe voll (höchstens 12 % Leben je Fenster). **Flammenwalze:** Der Kopf senkt sich, der Rachen glüht (1 s), dann rollt eine Feuerwand über den Boden – springen, durchrollen oder hinter einem liegenden Brocken Deckung suchen, an dem sie sich staut – der Brocken zerspringt dabei (Phase 2: er glüht stattdessen). **Feuerbälle** schlagen im Bogen mit Warnkreis ein und lassen kurz Glut zurück. Wer an der Höhle klebt, wird **gebissen** (Ankündigung, zurückweichen oder durchrollen) | Phase 2: **Glutbrocken** – Walze und Feuerbälle bringen getroffene Brocken 4 s zum Glühen (ein Feuerball zielt eigens auf einen kalten); ein glühender Brocken verbrennt beim Tritt und rührt sich nicht. Das Stampfen löst drei Brocken, sie holt schneller aus |
 | Sternenturm | **Malakar, der Sternenfresser** – ein ausgezehrter Hexenmeister in zerschlissener Kutte, aus dessen Brust Sternenlicht leckt | Hinter seiner **Runenbarriere** ist er unverwundbar. Seine weißen **Arkankugeln** schlägst du mit einem getimten **Hieb** zurück (die Kugel blitzt im richtigen Moment auf), er spielt sie zurück, jedes Mal schneller – ein **Ballwechsel**. Nach zwei Wechseln (Phase 2: drei) verfehlt er, die Kugel zerschlägt die Barriere, und er ist 4 s verwundbar. Grakhul muss früher schlagen, dafür fliegt seine Kugel schneller; bei Rhazka zählt der erste Schnitt; mit der **Spiegelklinge** schlägt auch ein perfekter Block zurück, ein Tritt nie. Dazu eine Kugelsalve auf Kopfhöhe (ducken), Sternenfall in Warnkreisen und ein Teleport an den anderen Rand. Phase 2: zwei **Trugbilder** – nur der echte Malakar wirft einen Schatten; sie täuschen jeden seiner Angriffe mit an, nur er lässt ihn los, und alle 6–8 s tauschen sie mit ihm die Plätze; ein Treffer löst ein Trugbild auf, nach 6 s entsteht es neu |
@@ -360,7 +360,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Blutmaß:** Ab Hart wachsen die Wellengegner mit deinem Barbaren. Gezählt werden Segenstufen (seltene doppelt), Warenstufen (Höllenstahl ×3, Blutpakt ×4, Schwur ×3, Krone des Zorns und Henkersmal ×2, Kettenpanzer ×1,5) und je 20 Lebensmaximum über dem Startwert ein Punkt. Liegt das über Baals Erwartung (Hart 48 in Welle 1, +2,1 je Welle; Albtraum 105, +2,3), steigen Leben um 1,2 % und Schaden um 0,6 % je Punkt Überschuss, höchstens ×2,0 bzw. ×1,45 (im Endlosen Abstieg je Kreis ab II +0,1 bzw. +0,05). Champions, Schwergewichte, Hauptleute und Schatten wachsen nur mit dem halben Überschuss. Ein schwacher Build wird nie entlastet. Die Herren wachsen ebenso: Leben um 1,5 % je Punkt (höchstens ×2,2, im Abstieg je Kreis +0,15), Schaden wie die Wellen; ihr Gefolge bleibt unberührt.
 - **Teilheilung vor den Herren:** Ab Hart heilt der Barbar vor einem Herrn nur einen Teil des fehlenden Lebens – auf Hart 60 %, im Albtraum 40 % (im Endlosen Abstieg ab Kreis IV 30 %). Das Boss-Banner nennt die Regel.
 - **Die Horde kämpft je Stufe anders:** Auf **Normal** lässt sie dir mehr Luft – längere Atempause nach einem Treffer und schon unter 35 % Leben, geduldigeres Aussitzen eines Blocks, seltener rote Hiebe gegen Blockende, gemächlichere Hiebfolge, seltener **Gedränge** (je Seite alle 6 s statt 3,5 s). **Hart:** Zwei Nahkämpfer auf gegenüberliegenden Seiten stimmen sich höchstens alle 12 s zum **Zangenschlag** ab (ab Welle 3): Rote Warnkreise unter beiden zeigen, wer heranrückt; dann wächst ein flackernder Strich am Boden über beide hinweg, ein Zischen ertönt, und beide holen im selben Augenblick aus. Der Block deckt nur eine Seite – rollen oder einen vorher wegtreten; springen hilft nicht. **Albtraum:** kürzere Atempause (erst unter 20 % Leben), ungeduldigere Gegner, mehr rote Hiebe gegen Blockende, Schützen nutzen deinen Rücken stärker, öfter Gedränge (je Seite alle 2,5 s) – und im **Herzschlag** greift ein Gegner mehr an (nicht im Bosskampf).
-- **Aschenacht (nur Hart):** Ein Teil der erschlagenen gewöhnlichen Gegner (30 %) hinterlässt ein glimmendes **Aschehäufchen**. Es glüht immer heller, in der letzten Sekunde schlagen Funken hoch und es knistert – nach 3 s steigt ein **Aschegänger** auf: grau, halb durchscheinend, halbes Leben, ohne Eigenheit, kein Gold, halbe Punkte. Ein **Tritt**, ein **Sturzangriff** in Reichweite oder eine **Rolle** darüber löscht das Häufchen und gibt Wut. Glimmende Häufchen zählen in der Anzeige der übrigen Gegner mit und halten das Wellenende auf. Dazu wird das Wetterleuchten zum **Blitzschlag** (ab Welle 3, nicht im Bosskampf): bei jedem Blitz schlagen ein bis zwei Blitze ein – angekündigt 1 s vorher durch fahlblaue Warnkreise, einer nahe bei dir, einer mitten in der lauernden Meute. Sie treffen alle darin, dich wie die Gegner, am Boden wie in der Luft; ein Gegner, den der Blitz fällt, bringt +50 % Punkte („VOM BLITZ ERSCHLAGEN“). Trifft ein Blitz ein Aschehäufchen, steigt der Aschegänger sofort und mit vollem Leben auf.
+- **Aschenacht (nur Hart):** Ein Teil der erschlagenen gewöhnlichen Gegner (30 %) hinterlässt ein glimmendes **Aschehäufchen**. Es glüht immer heller, in der letzten Sekunde schlagen Funken hoch und es knistert – nach 3 s steigt ein **Aschegänger** auf: grau, halb durchscheinend, halbes Leben, ohne Eigenheit, kein Gold, halbe Punkte. Ein **Tritt**, ein **Sturzangriff** in Reichweite oder eine **Rolle** darüber löscht das Häufchen und gibt Energie. Glimmende Häufchen zählen in der Anzeige der übrigen Gegner mit und halten das Wellenende auf. Dazu wird das Wetterleuchten zum **Blitzschlag** (ab Welle 3, nicht im Bosskampf): bei jedem Blitz schlagen ein bis zwei Blitze ein – angekündigt 1 s vorher durch fahlblaue Warnkreise, einer nahe bei dir, einer mitten in der lauernden Meute. Sie treffen alle darin, dich wie die Gegner, am Boden wie in der Luft; ein Gegner, den der Blitz fällt, bringt +50 % Punkte („VOM BLITZ ERSCHLAGEN“). Trifft ein Blitz ein Aschehäufchen, steigt der Aschegänger sofort und mit vollem Leben auf.
 - **Baals Traum (nur Albtraum):** Die Welt ist Baals Traum und gehorcht ihren Regeln nicht mehr.
   - **Trugportale:** Bei der Portalwahl lügt eines der beiden Tore: Es zeigt ein Reich, führt aber in ein drittes, das noch nicht an der Reihe war. Kurz nach jedem Herzschlag flackert seine Vorschau in die Kulisse des wahren Ziels, und seine Plakette zittert – wer hinsieht, erkennt die Lüge. Die Reichsbanner heißen „Traum vom Finsterwald“ usw.; nach einer Täuschung steht darunter „Baal hat dich getäuscht“. Der Knochenwürfel würfelt auch die Lüge neu, der Runenstein hält sie fest. Mit den drei mittleren Reichen kann nur die erste Wahl lügen – für die zweite bleibt kein drittes Reich.
   - **Fremde Seelen:** Jeder Gegnertyp trägt die Eigenheit eines anderen derselben Kampfrolle (in ihrer erwachten Fassung) – ein Ghul taucht ab wie die Moorleiche, ein Kultist brennt wie der Höllenritter. Beim ersten Auftreten eines Typs zeigt eine Rune über seinem Kopf, wessen Seele er trägt („SEELE: Moorleiche“); danach verrät ihn ein Schimmer in der Farbe des Herkunftsreichs.
@@ -432,7 +432,7 @@ Ein **Zwischenfall** kommt ohne Banner und ohne Vorwarnung mitten in der Welle: 
 |---|---|---|
 | **Verstärkung** | überall | drei Springer brechen zugleich aus Portalen, auch über die übliche Höchstzahl hinaus |
 | **Goldgeist** | überall | ein goldenes Wesen greift nie an und entkommt nach 10 s durchs Portal – erlegt zerplatzt es in einen Goldregen |
-| **Blutaltar** | überall | wer 2 s daneben steht, bekommt volle Wut und 15 % Leben – aber alle Gegner rasen 8 s lang; nach 12 s versinkt er |
+| **Blutaltar** | überall | wer 2 s daneben steht, bekommt volle Energie und 15 % Leben – aber alle Gegner rasen 8 s lang; nach 12 s versinkt er |
 | **Wurzelbruch** | Finsterwald | zwei Wurzelwellen laufen von beiden Bildrändern aufeinander zu – springen |
 | **Faulgas** | Totenmoor | vier Giftlachen blubbern nach einem Warnkreis hoch |
 | **Steinschlag** | Schwarze Stollen | sechs Brocken fallen nacheinander, der erste nahe bei dir |
@@ -464,7 +464,7 @@ Ab Welle 2 stehen in jeder Welle **Arena-Objekte** des Reichs mitten im Kampfges
 | Wrackküste | **Gezeitentümpel** | wer darin steht, ist durchnässt: Brand erlischt, Aschehäufchen darin erlöschen; hineingetretene Gegner rutschen aus (1 s). **Blitze** treffen jeden im Tümpel, auch wenn der Warnkreis woanders liegt („GEGRILLT“) – an der Küste schlägt je Gewitter ein Blitz mehr ein |
 | Frostpass | **Eisfläche** | alle rutschen (doppelter Bremsweg, die Rolle geht weiter); hineingetretene Gegner schlittern bis zur Wand oder zum nächsten Objekt und zerschellen dort („ZERSCHELLT“). Aschehäufchen darauf glimmen doppelt so lange; Feuer (Bombe, Feuersäule, Glutkrater, brennender Bannkreis) taut sie zu einem Gezeitentümpel |
 | Knochenwüste | **Knochenhügel** | ein Tritt schleudert einen Fächer aus Knochensplittern in Blickrichtung, der jeden Gegner darin zweimal trifft („DURCHBOHRT“); nach zwei Tritten ist er verbraucht. Sturzangriffe verstreuen ihn ohne Splitter (der Raubvogelsturz wirft den Fächer nach vorn), der Reißwirbel bohrt hindurch; der erwachte Ghul frisst daran |
-| Drachenhort | **Drachenei** | ein Tritt (oder ein Sturzangriff, der Reißwirbel) zerschmettert es: 30 Gold und +20 Wut. Sonst schlüpft nach 20 s ein Drakling (mit Gold); Feuer lässt es sofort schlüpfen, im brennenden Bannkreis doppelt so schnell. Im Albtraum zertreten Ansturm und Schneewalze Eier, der Schattenbarbar tritt sie (ohne Lohn) |
+| Drachenhort | **Drachenei** | ein Tritt (oder ein Sturzangriff, der Reißwirbel) zerschmettert es: 30 Gold und +20 Energie. Sonst schlüpft nach 20 s ein Drakling (mit Gold); Feuer lässt es sofort schlüpfen, im brennenden Bannkreis doppelt so schnell. Im Albtraum zertreten Ansturm und Schneewalze Eier, der Schattenbarbar tritt sie (ohne Lohn) |
 | Sternenturm | **Runenspiegel** | wirft Geschosse zurück, die seine Spiegelseite treffen – zurückgeworfene gegnerische Geschosse treffen Gegner („GESPIEGELT“). Ein Tritt dreht ihn um, Sturzangriffe vom Aufprall weg (der Raubvogelsturz in Sturzrichtung), zwei Hiebe zerschlagen ihn; der Reißwirbel prallt an ihm ab. Schützen gehen um ihn herum, bevor sie schießen |
 | Feld der Gefallenen | **Verwaistes Katapult** | ein Tritt oder Sturzangriff löst den Wurfarm: ein Felsbrocken fliegt in Blickrichtung (beim Raubvogelsturz in Sturzrichtung) und trifft nach einem Warnband alle am Einschlag, dich eingeschlossen („ZERSCHMETTERT“). Einmal je Welle |
 | Höllengemäuer | **Lavaspalte** | bricht alle 6–8 s auf (im Albtraum auf jeden zweiten Herzschlag), 1 s vorher glüht ein Warnkreis; wer darübersteht, brennt; Aschehäufchen stehen sofort auf. Jedes Erdbeben reißt sie sofort auf |
@@ -545,25 +545,25 @@ Gewöhnliche Segen lassen sich mehrfach nehmen (ab Albtraum einmal mehr, im Endl
 | Schwerer Stahl | Waffenhieb +15 % Schaden | 5 |
 | Eisenstiefel | Tritt +50 % Schaden, +25 % Rückstoß | 3 |
 | Zähes Blut | Ausdauer regeneriert 20 % schneller | 4 |
-| Schlangenrolle | Rolle kostet 20 % weniger Ausdauer | 3 |
-| Blutdurst | +2 Leben je Tötung | 3 |
+| Schlangenrolle | Rolle kostet 20 % weniger Ausdauer (insgesamt höchstens −80 %) | 3 |
+| Blutdurst | +2 Leben je Tötung (auf Hart 75 %, auf Albtraum 60 % davon, im Abstieg ab Kreis IV weniger, nie unter 40 %) | 3 |
 | Zorn | +25 % Energiegewinn | 3 |
 | Wachsamkeit | Fenster für den perfekten Block +40 ms | 3 |
 | Bollwerk | geblockte Treffer −25 % Schaden, Block −15 % Ausdauer | 3 |
-| Wundbrand | Heilung nach der Welle +10 % | 3 |
+| Wundbrand | nach jeder Welle und jedem Boss zusätzlich 10 % des Lebensmaximums geheilt | 3 |
 | Flinke Füße | +8 % Laufgeschwindigkeit | 3 |
-| Erdgrollen | Sturzangriff 1 s früher bereit, 10 % mehr Reichweite | 3 |
+| Erdgrollen | Sturzangriff 1 s früher bereit (nie unter 2 s), 10 % mehr Reichweite | 3 |
 | Dornenrolle | die Rolle durch einen Gegner fügt ihm 8 Schaden zu und lässt ihn kurz taumeln (jeden einmal je Rolle) | 3 |
 | Schwung | der erste Hieb binnen 1,5 s nach einer Rolle +30 % Schaden | 3 |
 | Fallwucht | Hiebe und Tritte in der Luft +20 % Schaden | 3 |
 | Sturmflug | Doppelsprung kostet 30 % weniger Ausdauer | 2 |
-| Vergeltung | ein perfekter Block gibt zusätzlich 10 Wut und 10 Ausdauer | 3 |
+| Vergeltung | ein perfekter Block gibt zusätzlich 10 Energie und 10 Ausdauer | 3 |
 | Blutschild | vor jeder Welle und jedem Boss ein Schild, der einen vollen Treffer schluckt (die Welle bleibt makellos); die Schildchen stehen rechts neben der Lebensleiste | 2 |
-| Schädelbrecher | +20 % Schaden gegen taumelnde und betäubte Gegner | 3 |
-| Erster Streich | der erste Treffer auf einen unverletzten Gegner +30 % Schaden | 3 |
+| Schädelbrecher | +20 % Schaden gegen taumelnde und betäubte Gegner (nicht gegen Bosse) | 3 |
+| Erster Streich | der erste Treffer auf einen unverletzten Gegner +30 % Schaden (nicht gegen Bosse) | 3 |
 | Blutrhythmus | nach einem vollen Treffer bleiben 25 % der Combo erhalten (höchstens 80 %) | 3 |
 | Schnitter | jede Tötung gibt 5 Ausdauer zurück | 3 |
-| Letztes Gefecht | unter 35 % Leben +15 % auf allen Schaden | 3 |
+| Letztes Gefecht | unter 35 % Leben +15 % auf allen Schaden (nicht auf Blutung und Glut) | 3 |
 | Goldgier | +7 % Gold | 3 |
 
 Die ersten zwölf Segen verändern Werte, die zweiten zwölf knüpfen an eine Handlung – rollen, springen, blocken, treten, die Combo halten. Damit sich bei 24 Segen noch ein Stapel aufbauen lässt, hat Baal eine **Neigung**: Zeigt eine Wahl keinen Segen, den du schon trägst, tauscht er zu 60 % eine Karte gegen einen solchen aus.
@@ -574,11 +574,11 @@ Nach jedem Boss stehen stattdessen **seltene Segen** zur Wahl, jeder nur einmal 
 |---|---|
 | Sturmwirbel | Wirbelangriff mit 35 % mehr Reichweite und einem Treffer mehr |
 | Spiegelklinge | ein perfekter Block wirft Geschosse mit doppelter Wucht auf die Gegner zurück – auch Malakars Arkankugeln |
-| Erdstoß | ein Tritt lässt alle Gegner in der Nähe taumeln |
-| Unbeugsam | einmal pro Lauf: ein tödlicher Treffer lässt dich mit 30 % Leben zurück |
-| Schlächterrausch | jede Combo-Stufe gibt +5 % Schaden |
-| Henkersstreich | Gegner unter 15 % Leben sterben durch jeden Treffer |
-| Glutkrater | der Sturzangriff hinterlässt 3 s lang brennenden Boden (8 Schaden pro Sekunde an Gegnern darin) |
+| Erdstoß | ein Tritt, der trifft, lässt alle Gegner im Umkreis von 90 px 0,6 s taumeln |
+| Unbeugsam | einmal: ein tödlicher Treffer lässt dich mit 30 % Leben zurück; lädt sich mit New Game+ neu auf |
+| Schlächterrausch | jede Combo-Stufe (alle 5 Treffer) gibt Hieb und Tritt +5 % Schaden, höchstens +30 % |
+| Henkersstreich | Gegner unter 15 % Leben sterben durch jeden Treffer (nicht gegen Bosse) |
+| Glutkrater | der Sturzangriff hinterlässt 3 s lang brennenden Boden (8 Schaden pro Sekunde an Gegnern darin, nicht an Bossen) |
 
 Dazu hat jeder Barbar drei eigene **Barbaren-Segen** – selten, einmal pro Lauf und nur für ihn. Nach jedem Boss ist einer davon unter den drei Karten, solange noch einer übrig ist; die Karte trägt Namen, Waffensymbol und Farbe des Barbaren. Auch die Verbotene Reliquie zeigt sie.
 
@@ -588,13 +588,13 @@ Dazu hat jeder Barbar drei eigene **Barbaren-Segen** – selten, einmal pro Lauf
 | Korvan | Durchstoß | der Ausfallstich lässt bluten (2 s) und taumeln |
 | Korvan | Sturmschritt | jeder Treffer des Klingensturms macht die Sturzklinge 0,5 s früher bereit |
 | Grakhul | Nachbeben | der Endschlag der Schlachtmühle schickt die Schockwelle des Erdrisses aus; wen der Endschlag traf, den trifft sie nicht noch einmal |
-| Grakhul | Unaufhaltsam | Eiserner Wille dämpft 50 % statt 30 % und gibt je durchgestandenem Treffer 15 Wut |
-| Grakhul | Henkersaxt | Schildspalter schon beim ersten Hieb; Hiebe auf taumelnde und betäubte Gegner ×1,5 |
+| Grakhul | Unaufhaltsam | Eiserner Wille dämpft 50 % statt 30 % und gibt je durchgestandenem Treffer 15 Energie |
+| Grakhul | Henkersaxt | Schildspalter schon beim ersten Hieb; Hiebe auf taumelnde und betäubte Gegner ×1,5 (nicht gegen Bosse) |
 | Vesh’kar | Seuchenfluch | ein Fluchbruch setzt je ein Mal auf alle Gegner in 120 px; ein so ausgelöster Bruch springt nicht weiter |
 | Vesh’kar | Blutmahl | jeder Fluchbruch heilt 3 Leben, auch am Boss |
 | Vesh’kar | Bannmeister | der Bannkreis liegt 6 s statt 3 s und setzt alle 1,5 s ein Mal auf alle darin |
 | Rhazka | Tiefe Wunden | Blutung stapelt bis dreifach (bis 9 Schaden pro Sekunde), auch am Boss |
-| Rhazka | Blutwitterung | stirbt ein blutender Gegner, springt die Blutung auf alle in 100 px über, +5 Wut |
+| Rhazka | Blutwitterung | stirbt ein blutender Gegner, springt die Blutung auf alle in 100 px über, +5 Energie |
 | Rhazka | Hetzjagd | tötet der Raubvogelsturz den Aufgespießten, ist er sofort wieder bereit; Raserei bis +30 % |
 
 **Bund-Segen** gehen aus zwei Segen hervor, die du schon trägst: Erst wenn du beide mindestens einmal genommen hast, mischen sie sich unter die seltenen Karten nach einem Boss. Sie gelten für alle Barbaren, jeder einmal pro Lauf; die Karte trägt „BUND“ und nennt die beiden Segen.
@@ -602,9 +602,9 @@ Dazu hat jeder Barbar drei eigene **Barbaren-Segen** – selten, einmal pro Lauf
 | Bund-Segen | Bund aus | Wirkung |
 |---|---|---|
 | Eherner Konter | Wachsamkeit + Bollwerk | ein perfekter Block lässt alle Gegner in 90 px taumeln |
-| Blutrausch | Blutdurst + Zorn | ab Combo ×2,0 heilt jede Tötung 1,5-fach und gibt 5 Wut |
+| Blutrausch | Blutdurst + Zorn | ab Combo ×2,0 heilt jede Tötung 1,5-fach und gibt 5 Energie |
 | Schattentritt | Eisenstiefel + Schlangenrolle | der erste Tritt binnen 1 s nach einer Rolle trifft doppelt und lässt lange taumeln |
-| Donnerkeil | Erdgrollen + Zorn | der Sturzangriff gibt je getroffenem Gegner 8 Wut |
+| Donnerkeil | Erdgrollen + Zorn | der Sturzangriff gibt je getroffenem Gegner 8 Energie |
 | Zweiter Atem | Eisenhaut + Wundbrand | fällt das Leben unter 30 %, heilst du einmal je Welle (und je Boss) 15 % |
 
 Ist alles ausgeschöpft, bleibt das **Blutopfer**: 30 % Leben und 500 Punkte.
@@ -639,15 +639,15 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 | Heiltrank | heilt 40 % Leben auf Tastendruck (**Q**), höchstens 3 im Gepäck (mit Trankgürtel mehr) | 40 |
 | Phönixfeder | rettet einmal vor dem Tod (50 % Leben), danach neu kaufbar | 300, jedes Mal teurer |
 | Knochenwürfel | bei der Segenswahl mit **R** neue Karten ziehen – oder einmal je Händler eine neue Auslage und ein anderes Tor-Paar; höchstens 3 | 50 |
-| Kriegsbemalung | +15 % auf allen ausgeteilten Schaden | 110 |
-| Kriegshorn | jede Welle und jeder Boss beginnt mit voller Wut | 100 |
-| Bannsiegel | Gift, Brand und Netz prallen ab | 75 |
+| Kriegsbemalung | +15 % Schaden mit allen Angriffen (nicht auf Blutung und Glut) | 110 |
+| Kriegshorn | jede Welle und jeder Boss beginnt mit voller Energie | 100 |
+| Bannsiegel | Gift, Brand, Netze, Kälte, Frost und Fäulnis prallen ab | 75 |
 | Steinhautsalbe | −15 % erlittener Schaden | 110 |
 | Krähenmünze | +30 % Gold | 90 |
-| Blutrauschtrunk | jeder Kill heilt 2 Leben | 100 |
+| Blutrauschtrunk | jede Tötung heilt 2 Leben (Abzug je Stufe wie beim Blutdurst) | 100 |
 | Wetzstein | +20 % Schaden gegen Champions und Bosse | 95 |
 | Knochenamulett | wehrt in jeder Welle und jedem Bosskampf den ersten vollen Treffer ab | 120 |
-| Wutelixier | +40 % Wut | 80 |
+| Wutelixier | +40 % Energie | 80 |
 | Eiserne Ration | Ausdauer kehrt 30 % schneller zurück | 70 |
 | Schattenöl | die Ausweichrolle schützt 0,1 s länger | 90 |
 
@@ -661,10 +661,10 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 | Trollblut | nach 3 s ohne Treffer +0,4 Leben pro Sekunde | 75 / 150 / 240 / 350 / 480 |
 | Wolfsläufe | +6 % Lauftempo, Rolle −10 % Ausdauer | 65 / 120 / 190 / 280 / 390 |
 | Eisenarmschienen | Block −15 % Ausdauer, −20 % Restschaden | 70 / 125 / 200 / 295 / 410 |
-| Salamanderhaut | Gift und Brand −25 % Schaden, Netze halten kürzer | 55 / 105 / 165 / 240 / 335 |
+| Salamanderhaut | Gift, Brand und Fäulnis −25 % Schaden; Netze, Kälte, Frost und Fäulnis halten 25 % kürzer | 55 / 105 / 165 / 240 / 335 |
 | Eisensporen | Tritt +15 % Schaden, +20 % Rückstoß | 65 / 120 / 190 / 280 / 390 |
 | Eisenlunge | Ausdauer kehrt 15 % schneller zurück | 60 / 115 / 180 / 265 / 370 |
-| Vampirzahn | jeder Kill heilt 1 Leben | 80 / 150 / 235 / 345 / 480 |
+| Vampirzahn | jede Tötung heilt 1 Leben (Abzug je Stufe wie beim Blutdurst) | 80 / 150 / 235 / 345 / 480 |
 | Wolfspelzmantel | Geschosse −12 % Schaden (Stufen multiplizieren sich) | 70 / 130 / 205 / 300 / 420 |
 | Trophäengürtel | +10 % Schaden gegen Champions (auch gegen den Schattenbarbaren) | 80 / 150 / 235 / 345 / 480 |
 | Schildbuckel | jeder Block stößt den Angreifer zurück, nach dem perfekten Block taumelt er 0,3 s länger (3 Stufen) | 85 / 160 / 250 |
@@ -676,18 +676,18 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 |---|---|---|
 | Blutreliquie | sofort ein zusätzlicher Blutsegen, einmal je Besuch | 200, jedes Mal +125 |
 | Trankgürtel | +1 Trankplatz, gefüllt (3 Stufen) | 110 / 200 / 320 |
-| Alchemistenkessel | Tränke heilen +10 % des Lebens mehr (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
-| Sturmrune | +15 % Wut, Wirbel +20 % Schaden – bei Vesh’kar stattdessen Seelensog +10 % Reichweite (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
+| Alchemistenkessel | Tränke heilen zusätzlich 10 % des Lebensmaximums (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
+| Sturmrune | +15 % Energie, Wirbel +20 % Schaden – bei Vesh’kar stattdessen Seelensog +10 % Reichweite (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
 | Bebenstein | Sturzangriff −1 s Abklingzeit und +25 % Schaden; ist die Abklingzeit bei 2 s angekommen, gibt jede weitere Stufe +50 % Schaden (5 Stufen) | 100 / 175 / 265 / 380 / 520 |
-| Rabenschwinge | +10 % Sprungkraft, Sturzangriff +10 % Reichweite (4 Stufen) | 75 / 140 / 215 / 310 |
-| Geierkralle | +10 % Gold, Münzen fliegen von weiter her zu (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
+| Rabenschwinge | +10 % Sprungkraft (rund 21 % mehr Höhe), Sturzangriff +10 % Reichweite (4 Stufen) | 75 / 140 / 215 / 310 |
+| Geierkralle | +10 % Gold, Münzen fliegen aus 33 % größerer Entfernung zu (5 Stufen) | 90 / 150 / 225 / 330 / 460 |
 | Wirbelkette | Wirbel +8 % Reichweite – Rhazkas Reißwirbel bohrt sich stattdessen 8 % weiter (5 Stufen) | 85 / 155 / 240 / 350 / 480 |
-| Duellantenring | Zeitfenster für den perfekten Block +20 % (3 Stufen) | 90 / 170 / 270 |
-| Feldscherbeutel | nach jeder Welle +5 % Leben zusätzlich geheilt (5 Stufen) | 70 / 130 / 205 / 300 / 420 |
+| Duellantenring | Zeitfenster für den perfekten Block +30 ms (3 Stufen) | 90 / 170 / 270 |
+| Feldscherbeutel | nach jeder Welle und jedem Boss zusätzlich 5 % des Lebensmaximums geheilt (5 Stufen) | 70 / 130 / 205 / 300 / 420 |
 | Krähenkarte | jeder Reiter legt einen Platz mehr aus, sofort (2 Stufen) | 150 / 300 |
 | Feilschmünze | alle Preise −5 % (3 Stufen) | 120 / 220 / 340 |
 | Ahnenschädel | in jeder Segenswahl ist der erste Wurf neuer Karten umsonst | 320 |
-| Schlachtgesang | jede Welle und jeder Boss beginnt mit +15 Wut (3 Stufen) | 80 / 150 / 235 |
+| Schlachtgesang | jede Welle und jeder Boss beginnt mit +15 Energie (3 Stufen) | 80 / 150 / 235 |
 
 **Barbarenwaren** – liegen im Reiter Arkana, aber nur für den gewählten Barbaren aus.
 
@@ -696,7 +696,7 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 | Fechterhandschuh | Korvan | Riposte +25 % Schaden (3 Stufen) | 90 / 170 / 265 |
 | Sturmriemen | Korvan | Klingensturm +1 Treffer (2 Stufen) | 120 / 230 |
 | Spaltkeil | Grakhul | Endschlag der Schlachtmühle +25 % Schaden (3 Stufen) | 90 / 170 / 265 |
-| Eisenwille-Gurt | Grakhul | Eiserner Wille dämpft volle Treffer um weitere 10 % (nie unter ×0,25; 3 Stufen) | 85 / 160 / 250 |
+| Eisenwille-Gurt | Grakhul | Eiserner Wille dämpft volle Treffer um weitere 10 Prozentpunkte (mindestens 25 % kommen durch; 3 Stufen) | 85 / 160 / 250 |
 | Hexenknochen | Vesh’kar | Fluchbruch +25 % Schaden (3 Stufen) | 90 / 170 / 265 |
 | Ernte-Phiole | Vesh’kar | jeder Fluchbruch heilt 2 Leben (3 Stufen) | 80 / 150 / 235 |
 | Aderlasser | Rhazka | Blutung +25 % Schaden (3 Stufen) | 90 / 170 / 265 |
@@ -708,10 +708,10 @@ Nach jedem Boss der ersten vier Abschnitte tritt nach der Segenswahl ein **Wande
 |---|---|---|---|
 | Höllenstahl | NG+1 | +12 % Schaden für Hieb, Tritt, Wirbel und Sturzangriff (3 Stufen) | 375 / 560 / 800 |
 | Dornenpanzer | NG+1 | 40 % des erlittenen Nahkampfschadens trifft den Angreifer, auch durch den Block; Bosse sind gefeit (3 Stufen) | 325 / 500 / 720 |
-| Seelenkäfig | NG+1 | jeder erschlagene Champion füllt einen Heiltrank | 440 |
+| Seelenkäfig | NG+1 | jeder erschlagene Champion füllt einen Heiltrank, solange ein Platz frei ist | 440 |
 | Ewige Glut | NG+1 | je Stufe eine weitere Phönixfeder tragbar (2 Stufen) | 375 / 600 |
-| Henkersmal | NG+1 | +5 % Hinrichtungsschwelle je Stufe: Feinde darunter fallen durch jeden Treffer, zusätzlich zum Henkersstreich; Bosse trotzen dem Mal (3 Stufen) | 350 / 525 / 750 |
-| Krone des Zorns | NG+1 | jede Combo-Stufe +2,5 % auf Hieb und Tritt, zusätzlich zum Schlächterrausch (2 Stufen) | 400 / 600 |
+| Henkersmal | NG+1 | +5 Prozentpunkte Hinrichtungsschwelle je Stufe: Feinde darunter fallen durch jeden Treffer, zusätzlich zum Henkersstreich; Bosse trotzen dem Mal (3 Stufen) | 350 / 525 / 750 |
+| Krone des Zorns | NG+1 | jede Combo-Stufe +2,5 % auf Hieb und Tritt (höchstens +15 % je Stufe der Krone), zusätzlich zum Schlächterrausch (2 Stufen) | 400 / 600 |
 | Erdungsrune | NG+1 | Blitze der Aschenacht −50 % Schaden; liegt nur in Hart aus | 360 |
 | Aschenurne | NG+1 | Gefallene steigen 35 % seltener als Aschegänger auf; liegt nur in Hart aus (2 Stufen) | 300 / 450 |
 | Wucherbrief | NG+1 | sofort 200 Gold × Goldfaktor der Stufe (Hart 250, Albtraum 300); beim nächsten Händler fordert er 30 % mehr zurück, was fehlt, kostet 1 Lebensmaximum je 10 Gold (nie unter 40); einmal je Besuch, nur ohne offene Schuld | Kredit |
@@ -765,6 +765,15 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.1 – Klare Werte
+
+Die Beschreibungen von Waren, Blutsegen, Flüchen und Heimsuchungen sagen jetzt knapp und genau, was sie bewirken, und der Laden zeigt vor dem Kauf, was sich ändert. An der Balance ändert sich nichts.
+- **Wertvorschau** (`previewStats` in `js/status.js`, `drawPreview` in `js/render.js`): Im Laden steht unter der Beschreibung, wie sich die betroffenen Werte ändern (z. B. „Lebensmaximum 100 → 120“), in der Segenswahl unter den Karten für die gewählte. Verbesserungen sind golden, Nachteile rot. Eine verdorbene Karte rechnet mit zwei Stufen und ihrem Fluch. Gerechnet wird an einer Kopie des Barbaren mit denselben Formeln wie im Status-Bildschirm. Ohne Vorschau bleiben Waren und Segen, die keinen Wert ändern.
+- **Texte:** Wirkung mit Zahl zuerst, dann Bedingung, dann Grenze. Neu genannt werden Obergrenzen (Rolle, Combo, Eiserner Wille, Abklingzeit), Umkreis und Dauer in Zahlen und was nicht gegen Bosse wirkt. Baals Wette nennt den Beutel in Gold, die Heimsuchungen nennen Zahlen statt „mehr“.
+- **Zusätze nach Lage** (`note` in `BOONS` und `SHOP_ITEMS`): Heilung je Tötung nennt den Abzug der Stufe; Schadensboni weisen darauf hin, dass Blutung und Glut unverändert bleiben, wenn du sie hast.
+- **Einheitliche Wörter:** überall „Energie“ statt „Wut“ und „Tötung“ statt „Kill“.
+- **Behoben im Status-Bildschirm:** Leben je Tötung rechnet Stufe und Blutzoll ein, Ausdauer-Erholung die Eiserne Ration, Energiegewinn das Wutelixier, Rolle und Block den Brüchigen Stahl, Heilung je Welle die Blutdürre.
 
 ### v0.10.0 – Fire & Shadow Update
 
@@ -1605,7 +1614,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.0**
+Current version: **v0.10.1**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1639,8 +1648,8 @@ Once you have reached New Game+, choosing your barbarian is followed by the **ti
 | | **Korvan** – Blade of the Ruins | **Grakhul** – The Butcher | **Vesh’kar** – The Bloodcaller | **Rhazka** – The Clawbeast |
 |---|---|---|---|---|
 | Weapon | broadsword | two-handed war axe | bone staff with a blood crystal | twin steel claws on broken iron shackles |
-| Strike | 20 damage, swift (0.46 s) | 30 damage, a wide and sluggish swing (0.82 s), a little more reach and knockback | 14 damage, middling speed (0.56 s), the longest reach (90) | **two cuts** of 9 damage, the fastest of all (0.34 s), the shortest reach (55); little fury per cut |
-| Traits | **Riposte:** after a perfect block, your next slash within 1.2 s is a riposte – double damage, breaks shields and the Shadow Barbarian's guard.<br>**Blade chain:** the third landed slash in a row (at most 0.5 s apart) becomes a **lunge**: +40 reach, ×1.5 damage and knockback, a leap forward. A kick, a roll or a full hit breaks the chain. | **Iron will:** a full hit taken while winding up or striking does not stop the swing – 30% less damage, no knockback. The combo still breaks.<br>**Shieldsplitter:** two axe blows within 2 s on the same shield break the guard like a kick (the Shadow Barbarian's too). The first still glances off. | **Hex mark:** strike, soul vortex and blood ward each set a violet mark (shown above the head, even in fog and on *shrouded* champions; it fades after 4 s without a new one). The third one **bursts**: 25 extra damage, through armour and poise, breaks *ironclad* like a kick and keeps the bog troll from healing for 3 s. A mark seeps through shields and the Shadow Barbarian's guard – the third one breaks his block – only the embers of the hell knight's shield devour it; in return the staff never catches fire there. The burst does not break a war cry or a charge.<br>**Soul harvest:** every hex burst grants +10 fury. | **Bleed:** every cut and the rending whirl draw blood – 3 damage per second for 2 s, it only refreshes, ignores all armour and keeps the bog troll from healing; a drop of blood above the head gives the foe away even in fog. Headsman’s Strike executes through bleeding too, and a bleeding cultist cannot make his offering. The black goblin only escapes the first cut; counter-strike and *thorned* count once per strike.<br>**Frenzy:** every combo tier (every 5 hits) makes her 5% faster – strike, kick and stride, up to +20%. A full hit breaks the combo, and the frenzy with it. |
+| Strike | 20 damage, swift (0.46 s) | 30 damage, a wide and sluggish swing (0.82 s), a little more reach and knockback | 14 damage, middling speed (0.56 s), the longest reach (90) | **two cuts** of 9 damage, the fastest of all (0.34 s), the shortest reach (55); little energy per cut |
+| Traits | **Riposte:** after a perfect block, your next slash within 1.2 s is a riposte – double damage, breaks shields and the Shadow Barbarian's guard.<br>**Blade chain:** the third landed slash in a row (at most 0.5 s apart) becomes a **lunge**: +40 reach, ×1.5 damage and knockback, a leap forward. A kick, a roll or a full hit breaks the chain. | **Iron will:** a full hit taken while winding up or striking does not stop the swing – 30% less damage, no knockback. The combo still breaks.<br>**Shieldsplitter:** two axe blows within 2 s on the same shield break the guard like a kick (the Shadow Barbarian's too). The first still glances off. | **Hex mark:** strike, soul vortex and blood ward each set a violet mark (shown above the head, even in fog and on *shrouded* champions; it fades after 4 s without a new one). The third one **bursts**: 25 extra damage, through armour and poise, breaks *ironclad* like a kick and keeps the bog troll from healing for 3 s. A mark seeps through shields and the Shadow Barbarian's guard – the third one breaks his block – only the embers of the hell knight's shield devour it; in return the staff never catches fire there. The burst does not break a war cry or a charge.<br>**Soul harvest:** every hex burst grants +10 energy. | **Bleed:** every cut and the rending whirl draw blood – 3 damage per second for 2 s, it only refreshes, ignores all armour and keeps the bog troll from healing; a drop of blood above the head gives the foe away even in fog. Headsman’s Strike executes through bleeding too, and a bleeding cultist cannot make his offering. The black goblin only escapes the first cut; counter-strike and *thorned* count once per strike.<br>**Frenzy:** every combo tier (every 5 hits) makes her 5% faster – strike, kick and stride, up to +20%. A full hit breaks the combo, and the frenzy with it. |
 | Whirl | **Blade storm:** 0.9 s, 5 hits of 10, little knockback – he keeps moving at full speed | **Slaughter mill:** 1.1 s, stands firm, the axe sweeps flat around him at radius 140 (a ring of embers on the ground shows its reach), 3 hits of 15, then he heaves it up for a **final blow** (30 damage, fells everyone) | **Soul vortex:** 0.9 s, a maelstrom of ghosts at radius 125, 3 hits of 10 – it **drags foes in** instead of hurling them away (not bosses, bounty targets or the Shadow Barbarian); every hit sets a mark | **Rending whirl:** 0.6 s, she **drills 260 px** across the arena in the direction she faces, 6 hits of 7, each foe at most twice – all of them bleed. The arena wall, a column, a charging brute, a raised shield, Vharog's bone shield (from the front) or the Blood Idol's stone deflect her and she spins out on the spot; in quicksand and in the Spider Queen's ground web she drills only half as far. Ash piles in her path go out, kegs roll, columns topple |
 | Plunge attack | **Falling blade:** smaller ring (100), 1.2 s stun, ready again after just **5 s** | **Earthrift:** the usual impact, then a **shockwave** runs 240 px along the ground to both sides (1 s stun, leaping foes escape it); cooldown **10 s** | **Blood ward:** 10 damage and only a 0.8 s stun, but a mark and a **binding circle** that lingers for 3 s: foes inside move at 40% speed (bounty targets at 70%, never slower even on quicksand), wind up at half speed, cannot leap (no lunge, no vault, no evasive hop) and cannot burrow; ash piles inside go out, and ghouls cannot feed there. With **Magma Crater** the whole circle burns (8 damage/s) and lights kegs | **Raptor dive:** she plunges **at a slant** onto a landing point 120 px ahead (a crosshair on the ground marks it). Whoever stands there is **impaled**: triple damage, 2.2 s stun, bleeding. Everyone else in the smaller ring (90) is stunned for 1 s; a column in the ring topples in the direction of the dive |
 
@@ -1806,7 +1815,7 @@ Every region has **music of its own** – war drums and a death knell in the rui
 
 To try things out, start straight into a later wave with `index.html?wave=16`, at a region's boss with `?boss=swamp` (`ruins`, `forest`, `swamp`, `cave`, `graveyard`, `blight`, `shore`, `field`, `pass`, `desert`, `lair`, `spire`, `hell`), in New Game+ with `?ng=1` or `?ng=2`, with the enemy AI of another tier with `?ai=0` to `?ai=2` (e.g. Nightmare AI on Normal), with every ordinary foe leaving an ash heap on Hard with `?ng=1&ashen=1`, with a fixed order of the three middle realms with `?realms=cave,forest,swamp` (on any tier; every choice then shows a single gate), with a forced pair of gates with `?portals=swamp,cave`, with a false portal switched on or off with `?lie=1` or `?lie=0` (on any tier), with realms counted as already entered with `?visited=forest`, with a boss fought at the depth of a given place with `?boss=forest&depth=4`, with chosen foreign souls with `?ng=2&soul=ghoul:drowned` (several separated by commas, type:donor of the same combat role), with the Shadow Barbarian already in the first wave with `?shadow=1` (on any tier), with a tainted card in every ordinary boon choice with `?taint=1` (on any tier), with a fixed formation or wave theme for every wave with `?formation=ambush` or `?theme=pack` (see “Rolled waves”), with exactly these affixes on every champion with `?affix=vampiric` or `?affix=vampiric,swift` (see “Champion affixes”), with `?vow=1` the Blood Vow opens after every wave without a boon choice, and with `?credits=1` (credits) or `?credits=2` (true-ending choice). Such practice runs don't count towards the high score or the Hall of Legends. Independently of that, `?gfx=classic` draws the picture without the WebGL layer (likewise `?gfx=full` and `?gfx=light`; valid for this visit only, without the automatic drop to a lower level).
 
-**Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and rage, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave, realm, boss or New Game+ tier, switching barbarians, healing, gold, supplies and any blood boon; the “Fortune” tab triggers an incident, places an arena object in front of the barbarian, bestows an affix on the nearest foe and switches a false portal on or off at the open gates or puts a chosen realm in the left gate, and lays frost or blight on the barbarian. Battle shortcuts:
+**Developer mode:** `index.html?dev=1` unlocks cheats (combines with the parameters above, e.g. `?dev=1&wave=16`). `` ` `` (`^` on German keyboards) opens the dev menu in battle – or Pause → “Dev menu”, which also works with a controller. It offers god mode, one-hit kills, endless stamina and energy, hitboxes, a frame-rate counter, game speed (×0.25 to ×4), slay all foes, skip a wave or boss phase, jump to any wave, realm, boss or New Game+ tier, switching barbarians, healing, gold, supplies and any blood boon; the “Fortune” tab triggers an incident, places an arena object in front of the barbarian, bestows an affix on the nearest foe and switches a false portal on or off at the open gates or puts a chosen realm in the left gate, and lays frost or blight on the barbarian. Battle shortcuts:
 
 | Key | Effect |
 |---|---|
@@ -1814,7 +1823,7 @@ To try things out, start straight into a later wave with `index.html?wave=16`, a
 | `F3` | One blow kills on/off (bosses: one blow per phase) |
 | `F4` | Slay all foes |
 | `F6` | Skip wave, or the phase in a boss fight |
-| `F7` | Restore life, rage and stamina |
+| `F7` | Restore life, energy and stamina |
 | `F8` | Hitboxes on/off |
 | `F9` | Cycle game speed |
 
@@ -1844,7 +1853,7 @@ From the Blackwood on, every enemy has a **mechanic of its own** on top of its c
 | Horned Butcher | **Onslaught**: charges across the arena from afar | roll through it or jump |
 | Gravehound | **Pack howl**: howls for 0.8 s (red “!!”), then every gravehound within 400 px leaps at once | break the howl with a hit, otherwise roll |
 | Phantom Knight | **Incorporeal**: slashes, whirls and hex bursts pass through shield and body (half see-through); after his own attack and after a kick he is solid for 2 s | kick, then strike |
-| Banshee | **Wail**: every third attack is a scream at head height that goes through your guard and steals 30 fury | duck |
+| Banshee | **Wail**: every third attack is a scream at head height that goes through your guard and steals 30 energy | duck |
 | Gravedigger | **Pit**: every third blow tears open a grave in front of him (3 s); step in and you are held for 0.8 s (then 2 s of protection), foes kicked in are stuck for 2 s | jump, go around; kick foes in |
 | Plague Rat | **Plague bite**: every hit brings **blight** | block, roll |
 | Plague Warden | **Barricade**: every 10 s he sets up a plank barricade that stops every missile and the barbarian on the ground (foes pass through) | a kick or plunge attack smashes it, or jump over |
@@ -1908,7 +1917,7 @@ After the fifth wave of a region and your boon choice, the barbarian is **healed
 | Blightholm | **The Rat King** – a hunched mound of hundreds of rats beneath a plague mask and a crown of bone | In his **cloak of rats** he **cannot be hurt**; in his full cloak he fits in one attack at most, then sends out the carpet. Every **rat carpet** is a piece of that cloak: it runs to the wall (jump), turns and returns to him (double jump, or jump towards it) – the whole pack bites, not just its front; while it is gone, the king is smaller and vulnerable (a pale glow shows it). The **plunge attack** crushes the carpet on its way, as do the earth rift, whirls, the soul vortex and a burning binding circle; inside a binding circle it stands still. He then sends no further carpet and stays open until he **calls new rats** – after 3 s at the latest. Every opening has a **pain threshold**: after 6.5% of his life (the second hit at the earliest) the carpet turns back and races home, after 17% he calls at once. During the call (1 s) blows already glance off, and it ends in a **rush of rats** bursting from the ground (step back or jump). Whenever the cloak closes, **plague rats are left behind as stragglers**: one after the carpet comes home, up to two after the call; two alive at most, only one in phase 2 – they are what charges your whirlwind. Plus a bite with blight and a roll past the barbarian (roll through); from the wall he moves back to the middle. | He **tears himself in two**: two smaller kings with a shared bar and one piece of cloak each. Only one attacks at a time, and only he lies open; the other lurks in his cloak. If both still live after four turns, they join and heal 10% – fell one first and only the other fights on |
 | Wreckshore | **Draugmar, the Drowned Captain** – bloated, kelp-bearded, a tricorn hat, an anchor on a rusted chain | Salt-crusted and tough (damage ×0.3) unless snagged or staggered by a parry. The **anchor swing** (1 s warning: the chain rattles, the anchor glows white) sweeps at head and jump height to the edge of the arena – **duck** or **roll through**: the anchor crashes into the wreck and snags, and Draugmar tugs at the chain for 3 s, defenceless (damage ×1.5). A jump isn't enough, a block costs a lot of stamina. Plus a cutlass combo (the third one red), cannon shots from the wreck with a target mark and brine that slows you. | The storm breaks: flood waves from the sea (jump), lightning, two wreckers – and lightning beneath the taut chain runs into the captain (10% of his health) |
 | Field of the Fallen | **Ulgroth, the Carrion Mountain** – a mountain of fused dead, shields and spears behind the battlefield, crowned with a ring of maws | It stands **behind the field**; no blow can reach it. It digs into itself and **hurls the fallen onto the field** (berserker, phantom legionnaire, siege archer): they grow as they fly in from the depths, and a warning ring marks the impact (step or roll out). Whoever you slay stays behind as a **carcass** and rises again after 9 s. A **pyre** stands at either edge, and only one burns (at random, rolled anew after every offering). **A kick sends the carcass sliding across the ground** (about 520 px; living foes stop it): in the burning pyre it is consumed and the soul fire tears 7.5 % out of the mountain (on Normal, less on higher tiers), at the cold one it bounces off. On top of that its **fist** crashes down from the depths (a growing shadow, then ground waves to both sides – jump); it also strikes its own warriors for half their health. Stand in the burning pyre and you catch fire. | Up to three throws per volley, the war drummer among them (his carcass counts double), two fist slams in a row, carcasses rise after only 7 s. The **pull** slowly drags lying carcasses toward the middle of the arena |
-| Frostfang Pass | **Hrimgar, the Frost Jarl** – a giant in furs with a white beard, a crown of ice and an ice club | Slashes, kicks and plunge attacks only scratch his **ice armour** (×0.25). **Any whirl** shatters it – Blade storm, Slaughter mill, Soul vortex (without the pull) and Rending whirl (which then glances off); then he stands bare for 6 s (×1.25) until the ice grinds back. Bleeding and hex bursts pass fully through the armour but don't shatter it. Rage for the whirl: a **perfect block** against the club (+30) and the **ice wights** that climb out of the snow every 15 s. Plus a club combo (the third one red), frost breath in a cone (gives frost, ducking won't help – step out or roll through) and three ice spears in a row. | Blizzard: narrow view, the wind drives you and changes direction, every club blow brings rocks down; the ice grows back after only 5 s |
+| Frostfang Pass | **Hrimgar, the Frost Jarl** – a giant in furs with a white beard, a crown of ice and an ice club | Slashes, kicks and plunge attacks only scratch his **ice armour** (×0.25). **Any whirl** shatters it – Blade storm, Slaughter mill, Soul vortex (without the pull) and Rending whirl (which then glances off); then he stands bare for 6 s (×1.25) until the ice grinds back. Bleeding and hex bursts pass fully through the armour but don't shatter it. Energy for the whirl: a **perfect block** against the club (+30) and the **ice wights** that climb out of the snow every 15 s. Plus a club combo (the third one red), frost breath in a cone (gives frost, ducking won't help – step out or roll through) and three ice spears in a row. | Blizzard: narrow view, the wind drives you and changes direction, every club blow brings rocks down; the ice grows back after only 5 s |
 | Bone Wastes | **The Dune Maw** – a vast sandworm with a round maw full of rings of teeth | It feels **tremors** and bursts out where you last walked (a mound heaves 1 s before; dust rings under your feet give you away). **Stand still** (0.8 s without a step; slashes and blocks are fine) or stay in the air – then it surfaces, searching, and **listens** for 2.5 s with its maw agape (hits ×2, its sand-hide otherwise ×0.3). Every **plunge attack** lures it: 1 s later it bursts out at the impact point (Earthrift: at the end of the wave, Raptor dive: at the landing point) and lies open (×1.5). The Slaughter mill counts as standing still. Plus sand fountains (three columns) and spat stones. | Sandstorm: narrow view and wind; it swims in arcs across the arena – jump its body; it listens for only 2 s |
 | Wyrm’s Hoard | **Ignareth, the Ashwing** – an ancient wyrm who never leaves her cave at the right edge of the arena: head, neck and one forepaw jut from the rock | Her **scales** turn every blow, and no one gets past her. Her **claw** rises (0.9 s) and stamps: a shockwave (jump), then **boulders** fall from the roof with shadow warnings (whoever stands beneath is hit) and stay where they land – three at most; a fourth crumbles the oldest. **Kick** the boulders at her head: three hits and it crashes down **stunned** – for 3.2 s your blows strike in full (at most 12 % of her life per window). **Rolling flame:** her head lowers, her throat glows (1 s), then a wall of fire rolls along the ground – jump, roll through, or take cover behind a lying boulder, where it breaks – and the boulder shatters (phase 2: it glows instead). **Fireballs** crash down in arcs with warning circles and leave embers for a moment. Whoever clings to the cave gets **bitten** (telegraphed – back off or roll through) | Phase 2: **glowing boulders** – the rolling flame and fireballs set boulders they hit aglow for 4 s (one fireball aims at a cold one); a glowing boulder burns you when kicked and doesn't budge. Her stamp drops three boulders, and she strikes faster |
 | Star-Sundered Spire | **Malakar, the Star-Eater** – a gaunt warlock in tattered robes, starlight leaking from his chest | Behind his **rune barrier** he cannot be harmed. Strike his white **arcane orbs** back with a well-timed **slash** (the orb flashes at the right moment); he returns them, faster every time – a **rally**. After two exchanges (phase 2: three) he misses, the orb shatters the barrier, and he is vulnerable for 4 s. Grakhul has to swing early but sends the orb back faster; for Rhazka the first cut counts; with the **Mirror Blade** a perfect block returns it too, a kick never does. Add a volley of orbs at head height (duck), falling stars in warning circles and a teleport to the far edge. Phase 2: two **false images** – only the true Malakar casts a shadow; they feint his every attack, only he lets it loose, and every 6–8 s they trade places with him; one hit dispels an image, and it re-forms after 6 s |
@@ -1959,7 +1968,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **Blood Measure:** from Hard on, wave foes grow with your barbarian. It counts boon stacks (rare ones double), ware ranks (Hellforged Steel ×3, Blood Pact ×4, the Oath ×3, Crown of Wrath and Headsman’s Mark ×2, chain mail ×1.5) and one point per 20 max health above the starting value. Whatever lies above Baal’s expectation (Hard 48 in wave 1, +2.1 per wave; Nightmare 105, +2.3) raises health by 1.2% and damage by 0.6% per point of surplus, at most ×2.0 and ×1.45 (in the Endless Descent +0.1 and +0.05 per circle from II). Champions, heavyweights, captains and shades grow with only half the surplus. A weak build is never eased. The lords grow likewise: health by 1.5% per point (at most ×2.2, in the Descent +0.15 per circle), damage as in the waves; their retinue stays untouched.
 - **Partial healing before the lords:** from Hard on, the barbarian heals only part of the missing health before a lord – 60% on Hard, 40% in Nightmare (30% in the Endless Descent from circle IV). The boss banner names the rule.
 - **The horde fights differently on every tier:** on **Normal** it gives you more room – a longer breather after a hit and already below 35% health, more patience before it sits out your block, fewer red blows against a blocker, a slower rhythm of blows, less **jostling** (every 6 s per side instead of 3.5 s). **Hard:** at most every 12 s, two melee foes on opposite sides coordinate a **pincer strike** (from wave 3): red warning rings beneath both show who is closing in; then a flickering line grows across the ground over both of them, a hiss sounds, and both wind up at the same instant. Your block covers only one side – roll, or kick one away first; jumping won't help. **Nightmare:** a shorter breather (only below 20% health), more impatient foes, more red blows against a blocker, archers exploit your back harder, more jostling (every 2.5 s per side) – and on every **heartbeat** one more foe attacks (not in boss fights).
-- **Ash night (Hard only):** some of the ordinary foes you slay (30%) leave a smouldering **ash heap**. It glows ever brighter, sparks fly and it crackles in its last second – after 3 s an **ash walker** rises from it: grey, half-translucent, half health, no trait, no gold, half the points. A **kick**, a **plunge attack** in range or a **roll** across it snuffs the heap out and grants rage. Smouldering heaps count towards the foes still left and hold back the end of the wave. On top of that, the heat lightning turns into **lightning strikes** (from wave 3, not in boss fights): with every flash one or two bolts come down – announced 1 s ahead by pale blue warning rings, one close to you, one right in the lurking pack. They strike everyone inside, you and your foes alike, on the ground or in the air; a foe felled by lightning is worth +50% points (“STRUCK DOWN”). If a bolt hits an ash heap, the ash walker rises at once and at full health.
+- **Ash night (Hard only):** some of the ordinary foes you slay (30%) leave a smouldering **ash heap**. It glows ever brighter, sparks fly and it crackles in its last second – after 3 s an **ash walker** rises from it: grey, half-translucent, half health, no trait, no gold, half the points. A **kick**, a **plunge attack** in range or a **roll** across it snuffs the heap out and grants energy. Smouldering heaps count towards the foes still left and hold back the end of the wave. On top of that, the heat lightning turns into **lightning strikes** (from wave 3, not in boss fights): with every flash one or two bolts come down – announced 1 s ahead by pale blue warning rings, one close to you, one right in the lurking pack. They strike everyone inside, you and your foes alike, on the ground or in the air; a foe felled by lightning is worth +50% points (“STRUCK DOWN”). If a bolt hits an ash heap, the ash walker rises at once and at full health.
 - **Baal's Dream (Nightmare only):** the world is Baal's dream and no longer obeys its own rules.
   - **False portals:** when you choose a portal, one of the two gates lies: it shows one realm but leads into a third that was not yet due. Just after every heartbeat its preview flickers into the scenery of its true destination and its plaque trembles – look closely and you will see the lie. The realm banners read “Dream of the Blackwood” and so on; after a deception the line beneath reads “Baal deceived you”. The bone die rolls the lie anew as well, and the runestone keeps it. With the three middle realms only the first choice can lie – the second leaves no third realm.
   - **Foreign souls:** every kind of foe carries the trait of another of the same combat role (in its awakened form) – a ghoul dives like the bog corpse, a cultist burns like the hell knight. The first time a kind appears, a rune above its head shows whose soul it carries (“SOUL: Bog Corpse”); after that a shimmer in the colour of its home realm gives it away.
@@ -2031,7 +2040,7 @@ An **incident** strikes without banner or warning in the middle of a wave: once 
 |---|---|---|
 | **Reinforcements** | everywhere | three leapers burst from portals at once, even beyond the usual maximum |
 | **Gold Wraith** | everywhere | a golden creature never attacks and escapes through a portal after 10 s – slain, it bursts into a rain of gold |
-| **Blood Altar** | everywhere | stand beside it for 2 s for full rage and 15% health – but every foe rages for 8 s; it sinks after 12 s |
+| **Blood Altar** | everywhere | stand beside it for 2 s for full energy and 15% health – but every foe rages for 8 s; it sinks after 12 s |
 | **Root Upheaval** | Blackwood | two root waves run towards each other from both edges of the screen – jump |
 | **Bog Gas** | Deadmire | four pools of venom bubble up after a warning ring |
 | **Cave-in** | Black Deeps | six boulders fall one after another, the first close to you |
@@ -2063,7 +2072,7 @@ From wave 2, every wave places **arena objects** of the realm in the thick of th
 | Wreckshore | **Tide Pool** | standing in it soaks you: burning goes out, ash heaps in it are doused; foes kicked in slip (1 s). **Lightning** strikes everyone in the pool, even when the warning ring lies elsewhere (“FRIED”) – on the shore every storm brings one more bolt |
 | Frostfang Pass | **Ice Sheet** | everyone slides (twice the stopping distance, the roll carries further); foes kicked onto it skid to the wall or the next object and shatter there (“SHATTERED”). Ash heaps on it smoulder twice as long; fire (bomb, fire pillar, Magma Crater, burning ward) thaws it into a tide pool |
 | Bone Wastes | **Bone Mound** | a kick hurls a fan of bone splinters the way you face, striking every foe in it twice (“IMPALED”); after two kicks it is spent. Plunge attacks scatter it without splinters (the Raptor dive throws the fan forward), the Rending whirl bores through; the awakened ghoul feeds on it |
-| Wyrm’s Hoard | **Dragon Egg** | a kick (or a plunge attack, the Rending drill) smashes it: 30 gold and +20 rage. Otherwise a drakeling hatches after 20 s (with gold); fire hatches it at once, a burning warding circle twice as fast. On Nightmare charges and snow rollers crush eggs, and the Shadow Barbarian kicks them (no reward) |
+| Wyrm’s Hoard | **Dragon Egg** | a kick (or a plunge attack, the Rending drill) smashes it: 30 gold and +20 energy. Otherwise a drakeling hatches after 20 s (with gold); fire hatches it at once, a burning warding circle twice as fast. On Nightmare charges and snow rollers crush eggs, and the Shadow Barbarian kicks them (no reward) |
 | Star-Sundered Spire | **Rune Mirror** | throws back projectiles that strike its mirror side – reflected enemy projectiles hit foes (“REFLECTED”). A kick turns it round, plunge attacks away from the impact (the Raptor dive along its dive), two slashes shatter it; the Rending drill bounces off it. Archers walk round it before they shoot |
 | Field of the Fallen | **Abandoned Catapult** | a kick or plunge attack releases the arm: a boulder flies the way you face (with the raptor dive, the way you dived) and after a warning band hits everyone at the impact, you included (“CRUSHED”). Once per wave |
 | Infernal Keep | **Lava Fissure** | bursts open every 6–8 s (on Nightmare on every second heartbeat), a warning ring glows 1 s before; whoever stands above it burns; ash piles rise at once. Every earthquake tears it open immediately |
@@ -2144,25 +2153,25 @@ Common boons can be taken several times (one more rank from Nightmare on, one mo
 | Heavy Steel | weapon strike +15% damage | 5 |
 | Iron-Shod Boots | kick +50% damage, +25% knockback | 3 |
 | Stubborn Blood | stamina regenerates 20% faster | 4 |
-| Serpent Roll | roll costs 20% less stamina | 3 |
-| Bloodthirst | +2 health per kill | 3 |
+| Serpent Roll | roll costs 20% less stamina (−80% in total at most) | 3 |
+| Bloodthirst | +2 health per kill (75% of it on Hard, 60% on Nightmare, less from circle IV of the Descent on, never below 40%) | 3 |
 | Wrath | +25% energy gain | 3 |
 | Vigilance | perfect-block window +40 ms | 3 |
 | Bulwark | blocked blows −25% damage, block −15% stamina | 3 |
-| Cauterise | +10% healing after each wave | 3 |
+| Cauterise | after every wave and boss, heal an extra 10% of max health | 3 |
 | Fleet Foot | +8% running speed | 3 |
-| Rumbling Earth | Plunge attack ready 1 s sooner, 10% more reach | 3 |
+| Rumbling Earth | Plunge attack ready 1 s sooner (never below 2 s), 10% more reach | 3 |
 | Thorned Roll | rolling through a foe deals 8 damage to it and staggers it briefly (each foe once per roll) | 3 |
 | Momentum | the first slash within 1.5 s of a roll deals +30% damage | 3 |
 | Skyfall | slashes and kicks in mid-air deal +20% damage | 3 |
 | Windstep | the double jump costs 30% less stamina | 2 |
-| Reprisal | a perfect block grants 10 more rage and 10 more stamina | 3 |
+| Reprisal | a perfect block grants 10 more energy and 10 more stamina | 3 |
 | Blood Aegis | before every wave and every boss a shield that swallows one full hit (the wave stays flawless); the shield pips sit to the right of the health bar | 2 |
-| Skullbreaker | +20% damage against staggered and stunned foes | 3 |
-| First Strike | the first hit on an unwounded foe deals +30% damage | 3 |
+| Skullbreaker | +20% damage against staggered and stunned foes (not against bosses) | 3 |
+| First Strike | the first hit on an unwounded foe deals +30% damage (not against bosses) | 3 |
 | Blood Rhythm | after a full hit you keep 25% of your combo (80% at most) | 3 |
 | Reaper | every kill returns 5 stamina | 3 |
-| Last Stand | below 35% health +15% to all damage | 3 |
+| Last Stand | below 35% health +15% to all damage (not to bleeding and embers) | 3 |
 | Gold Hunger | +7% gold | 3 |
 
 The first twelve boons change numbers, the second twelve answer an action – rolling, jumping, blocking, kicking, holding the combo. So that a stack can still be built from 24 boons, Baal has a **leaning**: when a choice shows no boon you already carry, there is a 60% chance he swaps one card for such a boon.
@@ -2173,11 +2182,11 @@ After every boss you choose from **rare boons** instead, each once per run:
 |---|---|
 | Stormwhirl | whirlwind with 35% more reach and one more hit |
 | Mirror Blade | a perfect block hurls missiles back at the enemy with double force – Malakar’s arcane orbs too |
-| Earthshaker | a kick staggers every foe nearby |
-| Unbroken | once per run, a killing blow leaves you at 30% health instead |
-| Butcher’s Frenzy | every combo tier adds +5% damage |
-| Headsman’s Stroke | foes below 15% health die to any blow |
-| Magma Crater | the plunge attack leaves burning ground for 3 s (8 damage per second to foes standing in it) |
+| Earthshaker | a kick that lands staggers every foe within 90 px for 0.6 s |
+| Unbroken | once, a killing blow leaves you at 30% health instead; recharges with New Game+ |
+| Butcher’s Frenzy | every combo tier (5 hits) adds +5% damage to slash and kick, +30% at most |
+| Headsman’s Stroke | foes below 15% health die to any blow (not bosses) |
+| Magma Crater | the plunge attack leaves burning ground for 3 s (8 damage per second to foes standing in it, not to bosses) |
 
 Every barbarian also has three **barbarian boons** of their own – rare, once per run and only for them. After every boss one of them is among the three cards for as long as any remain; the card bears the barbarian's name, weapon icon and colour. The Forbidden Relic shows them as well.
 
@@ -2187,13 +2196,13 @@ Every barbarian also has three **barbarian boons** of their own – rare, once p
 | Korvan | Run Through | the lunge makes its victim bleed (2 s) and stagger |
 | Korvan | Gale Step | every hit of the Blade storm readies the Falling blade 0.5 s sooner |
 | Grakhul | Aftershock | the final blow of the Slaughter mill sends out the shockwave of the Earthrift; whoever the final blow hit is not hit again |
-| Grakhul | Unstoppable | Iron will dampens 50% instead of 30% and grants 15 rage per hit stood through |
-| Grakhul | Headsman's Axe | Shieldsplitter on the very first blow; slashes on staggered and stunned foes ×1.5 |
+| Grakhul | Unstoppable | Iron will dampens 50% instead of 30% and grants 15 energy per hit stood through |
+| Grakhul | Headsman's Axe | Shieldsplitter on the very first blow; slashes on staggered and stunned foes ×1.5 (not against bosses) |
 | Vesh’kar | Spreading Curse | a hex burst puts one mark on every foe within 120 px; a burst caused that way does not spread on |
 | Vesh’kar | Blood Feast | every hex burst heals 3 health, on bosses too |
 | Vesh’kar | Wardmaster | the binding circle lingers 6 s instead of 3 s and marks everyone inside every 1.5 s |
 | Rhazka | Deep Wounds | bleeding stacks up to three times (up to 9 damage per second), on bosses too |
-| Rhazka | Blood Scent | when a bleeding foe dies, the bleeding leaps to all within 100 px, +5 rage |
+| Rhazka | Blood Scent | when a bleeding foe dies, the bleeding leaps to all within 100 px, +5 energy |
 | Rhazka | The Chase | if the Raptor dive kills the impaled, it is ready again at once; frenzy up to +30% |
 
 **Bond boons** grow out of two boons you already carry: only once you have taken both at least once do they join the rare cards after a boss. They work for every barbarian, each once per run; the card says “BOND” and names the two boons.
@@ -2201,9 +2210,9 @@ Every barbarian also has three **barbarian boons** of their own – rare, once p
 | Bond boon | Bond of | Effect |
 |---|---|---|
 | Iron Counter | Vigilance + Bulwark | a perfect block staggers every foe within 90 px |
-| Bloodrush | Bloodthirst + Wrath | from combo ×2.0 on, every kill heals 1.5 times as much and grants 5 rage |
+| Bloodrush | Bloodthirst + Wrath | from combo ×2.0 on, every kill heals 1.5 times as much and grants 5 energy |
 | Shadow Kick | Iron-Shod Boots + Serpent Roll | the first kick within 1 s of a roll hits twice as hard and leaves the foe reeling |
-| Thunderbolt | Rumbling Earth + Wrath | the plunge attack grants 8 rage per foe it hits |
+| Thunderbolt | Rumbling Earth + Wrath | the plunge attack grants 8 energy per foe it hits |
 | Second Wind | Iron Hide + Cauterise | when health drops below 30%, you heal 15% once per wave (and per boss) |
 
 Once everything is used up, the **Blood Offering** remains: 30% health and 500 points.
@@ -2238,15 +2247,15 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 | Healing Potion | heals 40% health at the press of a key (**Q**), carry up to 3 (more with the Potion Belt) | 40 |
 | Phoenix Feather | saves you from death once (50% health), can be bought again afterwards | 300, dearer each time |
 | Bone Die | press **R** during a boon choice to draw new cards – or once per merchant for new wares and a different pair of gates; carry up to 3 | 50 |
-| War Paint | +15% to all damage you deal | 110 |
-| War Horn | every wave and every boss begins with full fury | 100 |
-| Warding Sigil | poison, fire and webs cannot touch you | 75 |
+| War Paint | +15% damage with all attacks (not to bleeding and embers) | 110 |
+| War Horn | every wave and every boss begins with full energy | 100 |
+| Warding Sigil | poison, fire, webs, cold, frost and blight cannot touch you | 75 |
 | Stoneskin Salve | −15% damage taken | 110 |
 | Crow’s Coin | +30% gold | 90 |
-| Bloodlust Draught | every kill heals 2 health | 100 |
+| Bloodlust Draught | every kill heals 2 health (reduced per tier like Bloodthirst) | 100 |
 | Whetstone | +20% damage against champions and bosses | 95 |
 | Bone Charm | turns aside the first full hit of every wave and every boss fight | 120 |
-| Rage Draught | +40% fury | 80 |
+| Rage Draught | +40% energy | 80 |
 | Iron Ration | stamina returns 30% faster | 70 |
 | Shadow Oil | the dodge roll protects 0.1 s longer | 90 |
 
@@ -2260,10 +2269,10 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 | Troll Blood | after 3 s unharmed, +0.4 health per second | 75 / 150 / 240 / 350 / 480 |
 | Wolf Treads | +6% running speed, dodge roll −10% stamina | 65 / 120 / 190 / 280 / 390 |
 | Iron Bracers | block −15% stamina, −20% damage let through | 70 / 125 / 200 / 295 / 410 |
-| Salamander Hide | poison and fire −25% damage, webs hold you for less time | 55 / 105 / 165 / 240 / 335 |
+| Salamander Hide | poison, fire and blight −25% damage; webs, cold, frost and blight last 25% shorter | 55 / 105 / 165 / 240 / 335 |
 | Iron Spurs | kick +15% damage, +20% knockback | 65 / 120 / 190 / 280 / 390 |
 | Iron Lungs | stamina returns 15% faster | 60 / 115 / 180 / 265 / 370 |
-| Vampire Fang | every kill heals 1 health | 80 / 150 / 235 / 345 / 480 |
+| Vampire Fang | every kill heals 1 health (reduced per tier like Bloodthirst) | 80 / 150 / 235 / 345 / 480 |
 | Wolfpelt Cloak | missiles −12% damage (ranks multiply) | 70 / 130 / 205 / 300 / 420 |
 | Trophy Belt | +10% damage against champions (and the shadow barbarian) | 80 / 150 / 235 / 345 / 480 |
 | Shield Spike | every block drives the attacker back, after a perfect block he reels 0.3 s longer (3 ranks) | 85 / 160 / 250 |
@@ -2275,18 +2284,18 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 |---|---|---|
 | Blood Relic | an extra blood boon at once, once per visit | 200, +125 each time |
 | Potion Belt | +1 potion slot, filled (3 ranks) | 110 / 200 / 320 |
-| Alchemist's Cauldron | potions heal +10% more health (5 ranks) | 90 / 150 / 225 / 330 / 460 |
-| Storm Rune | +15% fury, whirl +20% damage – for Vesh’kar the soul vortex reaches +10% farther instead (5 ranks) | 100 / 175 / 265 / 380 / 520 |
+| Alchemist's Cauldron | potions heal an extra 10% of max health (5 ranks) | 90 / 150 / 225 / 330 / 460 |
+| Storm Rune | +15% energy, whirl +20% damage – for Vesh’kar the soul vortex reaches +10% farther instead (5 ranks) | 100 / 175 / 265 / 380 / 520 |
 | Quake Stone | Plunge attack −1 s cooldown and +25% damage; once the cooldown is down to 2 s, every further rank gives +50% damage (5 ranks) | 100 / 175 / 265 / 380 / 520 |
-| Raven Wing | +10% jump height, plunge attack +10% reach (4 ranks) | 75 / 140 / 215 / 310 |
-| Vulture Talon | +10% gold, coins fly to you from farther away (5 ranks) | 90 / 150 / 225 / 330 / 460 |
+| Raven Wing | +10% jump power (about 21% more height), plunge attack +10% reach (4 ranks) | 75 / 140 / 215 / 310 |
+| Vulture Talon | +10% gold, coins fly to you from 33% farther away (5 ranks) | 90 / 150 / 225 / 330 / 460 |
 | Whirling Chain | whirl +8% reach – Rhazka’s rending whirl drills 8% farther instead (5 ranks) | 85 / 155 / 240 / 350 / 480 |
-| Duelist’s Ring | perfect-block window +20% (3 ranks) | 90 / 170 / 270 |
-| Field Surgeon’s Kit | heal +5% more health after each wave (5 ranks) | 70 / 130 / 205 / 300 / 420 |
+| Duelist’s Ring | perfect-block window +30 ms (3 ranks) | 90 / 170 / 270 |
+| Field Surgeon’s Kit | after every wave and boss, heal an extra 5% of max health (5 ranks) | 70 / 130 / 205 / 300 / 420 |
 | Crow Map | every tab lays out one more slot, at once (2 ranks) | 150 / 300 |
 | Haggler's Coin | all prices −5% (3 ranks) | 120 / 220 / 340 |
 | Ancestor's Skull | in every boon choice your first reroll is free | 320 |
-| War Song | every wave and every boss begins with +15 fury (3 ranks) | 80 / 150 / 235 |
+| War Song | every wave and every boss begins with +15 energy (3 ranks) | 80 / 150 / 235 |
 
 **Barbarian wares** – laid out in the Arcana tab, but only for the barbarian you play.
 
@@ -2295,7 +2304,7 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 | Fencer's Gauntlet | Korvan | riposte +25% damage (3 ranks) | 90 / 170 / 265 |
 | Storm Strap | Korvan | blade storm +1 hit (2 ranks) | 120 / 230 |
 | Splitting Wedge | Grakhul | final blow of the slaughter mill +25% damage (3 ranks) | 90 / 170 / 265 |
-| Iron Will Girdle | Grakhul | iron will softens full hits by another 10% (never below ×0.25; 3 ranks) | 85 / 160 / 250 |
+| Iron Will Girdle | Grakhul | iron will softens full hits by another 10 percentage points (at least 25% gets through; 3 ranks) | 85 / 160 / 250 |
 | Hex Bone | Vesh’kar | hex burst +25% damage (3 ranks) | 90 / 170 / 265 |
 | Harvest Vial | Vesh’kar | every hex burst heals 2 health (3 ranks) | 80 / 150 / 235 |
 | Bloodletter | Rhazka | bleeding +25% damage (3 ranks) | 90 / 170 / 265 |
@@ -2307,10 +2316,10 @@ After each boss of the first four regions a **wandering merchant** steps out of 
 |---|---|---|---|
 | Hellforged Steel | NG+1 | +12% damage for slash, kick, whirl and plunge attack (3 ranks) | 375 / 560 / 800 |
 | Thornmail | NG+1 | 40% of the melee damage you take strikes the attacker, even through your block; bosses are immune (3 ranks) | 325 / 500 / 720 |
-| Soul Cage | NG+1 | every champion you slay fills a healing potion | 440 |
+| Soul Cage | NG+1 | every champion you slay fills a healing potion, as long as a slot is free | 440 |
 | Undying Embers | NG+1 | carry one more Phoenix Feather per rank (2 ranks) | 375 / 600 |
-| Headsman’s Brand | NG+1 | +5% execution threshold per rank: foes below it fall to any blow, on top of Headsman’s Stroke; bosses defy the brand (3 ranks) | 350 / 525 / 750 |
-| Crown of Wrath | NG+1 | every combo tier +2.5% to slash and kick, on top of Butcher’s Frenzy (2 ranks) | 400 / 600 |
+| Headsman’s Brand | NG+1 | +5 percentage points of execution threshold per rank: foes below it fall to any blow, on top of Headsman’s Stroke; bosses defy the brand (3 ranks) | 350 / 525 / 750 |
+| Crown of Wrath | NG+1 | every combo tier +2.5% to slash and kick (+15% at most per rank of the crown), on top of Butcher’s Frenzy (2 ranks) | 400 / 600 |
 | Grounding Rune | NG+1 | Night of Ash lightning −50% damage; only laid out on Hard | 360 |
 | Ash Urn | NG+1 | the fallen rise as ash walkers 35% less often; only laid out on Hard (2 ranks) | 300 / 450 |
 | Usurer's Bond | NG+1 | 200 gold × the tier’s gold factor at once (Hard 250, Nightmare 300); at the next merchant he wants 30% more back, and whatever is missing costs 1 max health per 10 gold (never below 40); once per visit, only without open debt | loan |
@@ -2364,6 +2373,15 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.1 – Clear Values
+
+The descriptions of wares, blood boons, curses and hauntings now say briefly and exactly what they do, and the shop shows what will change before you buy. The balance stays the same.
+- **Value preview** (`previewStats` in `js/status.js`, `drawPreview` in `js/render.js`): in the shop, the line below the description shows how the affected values change (e.g. “Max health 100 → 120”); in the boon choice it stands below the cards for the selected one. Improvements are gold, drawbacks red. A tainted card counts two ranks and its curse. The numbers come from a copy of the barbarian and the same formulas as the status screen. Wares and boons that change no value have no preview.
+- **Texts:** effect and number first, then the condition, then the limit. Now stated: caps (roll, combo, Iron will, cooldown), radius and duration in numbers, and what has no effect on bosses. Baal's Wager names its purse in gold, hauntings give numbers instead of “more”.
+- **Notes when they matter** (`note` in `BOONS` and `SHOP_ITEMS`): healing per kill names the tier's reduction; damage bonuses point out that bleeding and embers stay unchanged if you have them.
+- **One word for one thing:** “energy” everywhere instead of “rage” and “fury”.
+- **Fixed in the status screen:** health per kill includes the tier and Blood Toll, stamina recovery the Iron Ration, energy gain the Rage Draught, roll and block Brittle Steel, healing per wave the drought curse.
 
 #### v0.10.0 – Fire & Shadow Update
 
