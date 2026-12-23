@@ -1965,11 +1965,13 @@ function makeBossArt(H) {
     // Trugbilder: halb durchscheinend, verblassen mit dem echten (Teleport, Platztausch) und ahmen sein Ausholen
     // und Zurückspielen nach; benommen ist nur der echte
     const real = mkFrame(b), mimic = real === 'cast' || real === 'star' || real === 'rally';
+    H.figs(false);               // nur der echte wirft einen Schatten (mkBack), also gehören Trugbilder nicht auf die Figurenebene
     for (const im of b.images) {
       if (!im.alive) continue;
       const s = Sprites.get('malakar', mimic ? real : 'float' + (Math.floor(b.hover * 2 + 1) % 2), { flip: g.player.x < im.x, pal });
       if (s) H.drawSpriteDissolve(c, s, im.x, mkY(b, im.x * 0.01), 0.72 * (b.fade ?? 1));
     }
+    H.figs(true);
     const s = Sprites.get('malakar', mkFrame(b), { flip: b.facing < 0, white: b.flash > 0, pal });
     const a = (b.fade ?? 1) * (b.dead ? clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1) : 1);
     if (!s) return true;

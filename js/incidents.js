@@ -68,7 +68,7 @@ const INCIDENTS = {
         e.summoned = true;
         e.facing = p.x >= x ? 1 : -1;
         g.enemies.push(e);
-        g.portals.push({ x, t: 0, dur: 1.1, h: e.h });
+        enemyPortal(g, e);
       }
     } },
   // ein flüchtiges, goldenes Wesen: greift nie an, entkommt nach INCIDENT.wraith.time s; erlegt ein Goldregen
@@ -81,7 +81,7 @@ const INCIDENTS = {
       e.bountyT = e.bountyMax = INCIDENT.wraith.time;
       e.facing = p.x >= x ? 1 : -1;
       g.enemies.push(e);
-      g.portals.push({ x, t: 0, dur: 1.1, h: e.h });
+      enemyPortal(g, e);
     } },
   // Blutaltar: wer daneben steht, bekommt volle Wut und Leben – aber die Horde rast
   altar: { weight: [2, 1, 1],

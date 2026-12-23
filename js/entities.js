@@ -27,6 +27,7 @@ function fxBurst(g, x, y, o) {
       drag: o.drag ?? 1.5,
       add: !!o.add,
       ground: o.ground ?? true,
+      z: 'play',               // Tiefe (MOTE_Z in js/biomes.js); andere setzt nur emitMote
     });
   }
 }
@@ -36,6 +37,40 @@ function fxSparks(g, x, y, dir, colors = ['#ffffff', '#ffe6b0', '#ffc070'], n = 
 }
 
 function addShake(g, m) { g.shake = Math.max(g.shake, m); Pad.rumble(m); }   // Controller rüttelt mit
+
+/* Bodenspuren (nur Optik, drawMarks in js/render.js): Blut, Brandflecken, Risse. Höchstens max zugleich, die älteste geht
+   zuerst; nach life Sekunden sind sie verweht, die letzten fade davon lösen sie sich im Raster auf */
+const MARKS = { max: 40, life: 20, fade: 4 };
+/** kind: 'blood' | 'burn' | 'crack', x = Mitte, r = halbe Breite (Einheiten), col = Farbe des Blutes */
+function addMark(g, kind, x, r, col = null) {
+  r = clamp(Math.round(r / 8) * 8, 8, 96);
+  // auf einem gleichen, frischen Fleck kein zweiter: er bleibt nur länger liegen
+  const same = g.marks.find((m) => m.kind === kind && m.biome === g.biome && Math.abs(m.x - x) < 14 && m.r >= r);
+  if (same && kind !== 'blood') { same.at = g.time; return; }
+  g.marks = g.marks.filter((m) => g.time - m.at < MARKS.life && m.biome === g.biome);
+  g.marks.push({ kind, x, r, col, at: g.time, biome: g.biome, cam: g.cam.x, v: Math.floor(Math.random() * 4), j: kind === 'blood' ? 3 + Math.floor(Math.random() * 9) : 5 });
+  if (g.marks.length > MARKS.max) g.marks.shift();
+}
+
+/* Wucht schwerer Schläge (nur Optik, beides rechnet allein aus dem Alter): Druckwelle, die durch die Kulisse läuft (js/gl.js,
+   nur mit WebGL), und Brocken, die zur Kamera fliegen und unten aus dem Bild fallen (drawDebris in js/render.js) */
+const SHOCK = { max: 2, dur: 0.25, r: 300, px: 3 };       // Reichweite (Einheiten), größte Verschiebung (Weltpixel)
+const DEBRIS = { max: 8, dur: 0.7, up: [430, 580], side: [60, 300], grav: 2400 };
+function addShock(g, x, y = GROUND_Y - 10) {
+  g.shocks = g.shocks.filter((s) => g.time - s.at < SHOCK.dur).concat({ x, y, at: g.time }).slice(-SHOCK.max);
+}
+/** kind: 'stone' | 'wood'. Die Brocken fliegen vom Barbaren weg */
+function addDebris(g, x, kind = 'stone') {
+  const n = 2 + Math.floor(Math.random() * 3), away = x >= g.player.x ? 1 : -1;
+  const add = Array.from({ length: n }, (_, i) => ({ x: x + away * i * 14, vx: away * lerp(...DEBRIS.side, (i + Math.random()) / n), vy: -rand(...DEBRIS.up), kind, v: Math.floor(Math.random() * 4), big: i === 0, at: g.time }));
+  g.debris = g.debris.filter((d) => g.time - d.at < DEBRIS.dur).concat(add).slice(-DEBRIS.max);
+}
+
+/* Portal, durch das ein Gegner kommt: sein Bild wächst dabei aus der Tiefe nach vorn (fromDepth, drawEnemy in js/render.js) */
+function enemyPortal(g, e, o = {}) {
+  e.fromDepth = true;
+  g.portals.push({ x: e.x, t: 0, dur: 1.1, h: e.h, ...o });
+}
 
 /* ---------- Spieler: der Barbar ---------- */
 class Player {

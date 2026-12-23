@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.9.7'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.10.0'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -1117,3 +1117,43 @@ const Store = {
     try { localStorage.removeItem(key); } catch (e) { /* ignorieren */ }
   },
 };
+
+/* ---------- Grafikstufe (Option „Grafikeffekte“, js/menu.js) ----------
+   full = alles, light = WebGL ohne Lichtfahnen und Glühen und mit gröberem Licht, classic = ohne WebGL-Schicht (js/gl.js).
+   Per file:// lädt classic die PNG-Bögen statt der Pakete (js/sprites.js); die taugen nicht für WebGL, deshalb gilt der
+   Wechsel zu einer anderen Stufe dort erst ab dem nächsten Start.
+   ?gfx=… legt die Stufe für einen Aufruf fest: nicht gespeichert, ohne selbsttätiges Herunterschalten. */
+const GFX_LEVELS = ['full', 'light', 'classic'];
+const GFX_AUTO = { fps: 50, t: 3 };      // so lange unter dieser Bildrate im Kampf: eine Stufe herunter
+const Gfx = (() => {
+  const known = (v) => (GFX_LEVELS.includes(v) ? v : null);
+  const url = known(new URLSearchParams(location.search).get('gfx'));
+  const first = url || known(Store.get('baalbarian.gfx', null)) || 'full';
+  const packed = location.protocol === 'file:' && first !== 'classic';
+  let auto = !url, n = 0, t = 0, low = 0;
+  return {
+    level: first,           // gilt jetzt
+    pick: first,            // steht in den Optionen (weicht ab, solange der Neustart aussteht)
+    packed,                 // Sprites kommen aus den Paketen
+    // Wahl des Spielers; false = gilt erst ab dem nächsten Start
+    set(v) {
+      this.pick = v;
+      Store.set('baalbarian.gfx', v);
+      auto = false;         // wer selbst wählt, behält seine Wahl
+      if (v !== 'classic' && location.protocol === 'file:' && !packed) return false;
+      this.level = v;
+      return true;
+    },
+    // je Bild mit seiner Dauer (s): liefert die neue Stufe, wenn es im Kampf dauerhaft stockt. Nur für diese Sitzung
+    watch(dt, fighting) {
+      if (!auto || this.level === 'classic' || !fighting || dt >= 0.25) { n = t = low = 0; return null; }
+      n++; t += dt;
+      if (t < 1) return null;
+      low = n / t < GFX_AUTO.fps ? low + 1 : 0;   // sekundenweise, damit ein einzelner Hänger nicht zählt
+      n = t = 0;
+      if (low < GFX_AUTO.t) return null;
+      low = 0;
+      return (this.level = this.pick = GFX_LEVELS[GFX_LEVELS.indexOf(this.level) + 1]);
+    },
+  };
+})();

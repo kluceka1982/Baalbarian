@@ -9,6 +9,9 @@
      960×540-Spielraums), pixelscharf hochskaliert.
    - UI-Ebene direkt auf dem Bildschirm in 960er-Einheiten mit
      eingebauter Pixelschrift (js/pixelfont.js).
+   In der Arena läuft der Welt-Puffer durch die WebGL-Schicht
+   (js/gl.js); Wetter, Ankündigungen und alles darüber liegen dann
+   auf einer eigenen Deckebene. Ohne WebGL ist beides ein Puffer.
    Figuren sind handgezeichnete Pixel-Sprites (js/sprites.js),
    gebacken beim Start. Leuchteffekte (Schwertspur, Wirbel,
    Block, Auren) werden additiv darübergelegt.
@@ -25,6 +28,15 @@ const Render = (() => {
   const RW = Math.ceil(VIEW_W + (ARENA_W - VIEW_W) * PAR_RUINS + 4);
   const BW = Math.ceil(ARENA_W * PAR_FRONT + VIEW_W + 200);
 
+  // Wackeln nach Tiefe: Anteil am Wackeln der Spielebene. Der Himmel steht still, der Vordergrund wackelt nur waagerecht
+  const SHAKE = { far: 0.15, mid: 0.45, floor: 1.25, front: 1.4 };
+  // Fluchtboden: unterste Bodenzeile so viel breiter und schneller als die Fußlinie (1 = flach), dazwischen linear
+  const FLOOR_K = 1.35;
+  const FLOOR_H = (VIEW_H - GROUND_Y) / 2;                    // Bodenzeilen (Weltpixel)
+  const FLOOR_W = Math.ceil(ARENA_W * FLOOR_K / 4) * 2;       // Breite der gestreckten Ebene (Weltpixel)
+  // Luftperspektive: Deckkraft des Schleiers am Horizont in der Nebelfarbe, je Reich mal BIOMES[id].haze
+  const HAZE = { far: 0.35, mid: 0.15 };
+
   const INK = '#06040a';           // Konturfarbe (fast schwarz)
   const MOSAIC_DUR = 0.4;
 
@@ -40,6 +52,11 @@ const Render = (() => {
   const SPR_W = 180, SPR_H = 130, SPR_OX = 90, SPR_OY = 118;
   const S = mkCanvas(SPR_W, SPR_H, true);             // Sprite-Pass
   const M = mkCanvas(PIX_W, PIX_H);                   // Mosaik
+  // nur mit WebGL-Schicht (js/gl.js)
+  const F = mkCanvas(PIX_W, PIX_H);                   // Figurenebene: nur die Figuren, sonst durchsichtig
+  const P = mkCanvas(PIX_W, PIX_H);                   // Objektebene: was Schatten wirft, aber kein Randlicht bekommt
+  const O = mkCanvas(PIX_W, PIX_H);                   // Deckebene: Wetter, Ankündigungen, Vordergrund, Stimmung
+  const O2 = mkCanvas(PIX_W, PIX_H);                  // … und was über einem Farbschleier liegt (tint)
   let crt = null;                                     // Röhren-Muster (pro Skalierung)
 
   /* ---------------- kleine Helfer ---------------- */
@@ -256,23 +273,118 @@ const Render = (() => {
     prepare('ruins');
   }
 
+  // Schleier über einer fernen Ebene, nach oben halb so dicht, in gerasterten Stufen
+  function bakeHaze(c, w, h, col, a) {
+    if (a <= 0) return;
+    pixelize(c.canvas);           // erst harte Kanten, sonst machte der Schleier halb gedeckte Randpixel voll
+    dither(c, 0, 0, w, h, (x, y) => (y - 120) / (GROUND_Y - 120), bands([[0, col, a * 0.5], [1, col, a]], 6), true);
+  }
+  // Boden in die Flucht strecken: jede Zeile um die Arenamitte, unten am breitesten – Fugen laufen dadurch auseinander
+  const floorK = (j) => 1 + (FLOOR_K - 1) * j / (FLOOR_H - 1);
+  function fanFloor(layer) {
+    const F0 = mkCanvas(FLOOR_W, FLOOR_H), w = layer.c.width;
+    for (let j = 0; j < FLOOR_H; j++) {
+      const half = Math.round(w * floorK(j) / 2);
+      F0.c.drawImage(layer.c, 0, j, w, 1, FLOOR_W / 2 - half, j, half * 2, 1);
+    }
+    return { c: F0.cv, w: FLOOR_W * 2, h: layer.h };
+  }
+  // gestreckten Boden zeichnen: jede Zeile läuft so viel schneller, wie sie breiter ist (camPx: Kamera in Weltpixeln)
+  const floorLag = (j) => 1 + (SHAKE.floor - 1) * j / (FLOOR_H - 1);
+  const floorX = (j, camPx, shx) => Math.round(PIX_W / 2 + (ARENA_W / 4 - PIX_W / 2 - camPx) * floorK(j)) - FLOOR_W / 2 + Math.round(shx * floorLag(j));
+  function drawFloor(c, layer, camPx, shx, shy) {
+    const lag = floorLag;
+    let y = GROUND_Y / 2 + shy;
+    for (let j = 0; j < FLOOR_H; j++) {
+      const x = floorX(j, camPx, shx);
+      // die nächste Zeile kann beim Wackeln einen Pixel tiefer rutschen: bis dorthin füllen, die letzte bis zum Bildrand
+      const next = j < FLOOR_H - 1 ? GROUND_Y / 2 + j + 1 + Math.round(shy * lag(j + 1)) : Math.max(y + 1, PIX_H);
+      c.drawImage(layer.c, 0, j, FLOOR_W, 1, x, y, FLOOR_W, Math.max(1, next - y));
+      y = next;
+    }
+  }
+
+  /* Bodenspuren (g.marks, addMark in js/entities.js): matt und dunkel, damit sie niemand für eine Ankündigung hält.
+     Je Art, Farbe, Form (v), Größe und Stufe des Verwehens ein kleiner Stempel, der zeilenweise mit dem Fluchtboden läuft */
+  const MARK_H = { blood: 7, burn: 9, crack: 11 }, MARK_STEPS = 6;
+  let markStamps = new Map();
+  function markStamp(m, step) {
+    const key = [m.kind, m.col, m.v, m.r, step].join('|');
+    let s = markStamps.get(key);
+    if (s) return s;
+    if (markStamps.size > 300) markStamps = new Map();
+    const w = m.r + 8, h = MARK_H[m.kind], r = mulberry32(m.v * 97 + m.r + m.kind.length * 13), B = mkCanvas(w, h);
+    const dot = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (bayer(x, y) < 1 - step / MARK_STEPS) { B.c.fillStyle = col; B.c.fillRect(x, y, 1, 1); } };
+    const cx = w / 2, cy = (h - 1) / 2;
+    if (m.kind === 'crack') {          // gezackte Strahlen von der Mitte, flach gedrückt
+      const n = 7 + (m.v & 1);
+      for (let i = 0; i < n; i++) {
+        const a = (i + r() * 0.7) / n * Math.PI * 2, len = (m.r / 2) * (0.55 + r() * 0.45);
+        let x = 0, y = 0;
+        for (let q = 0; q < len; q++) {
+          x += Math.cos(a) + (r() - 0.5) * 0.9; y += Math.sin(a) * (h / m.r) + (r() - 0.5) * 0.35;
+          if (Math.abs(y) > cy) break;
+          dot(cx + x, cy + y, 'rgba(4,3,6,0.85)');
+          if (q < len * 0.45) dot(cx + x, cy + y + 1, 'rgba(4,3,6,0.5)');
+        }
+      }
+    } else {
+      const [cr, cg, cb] = m.kind === 'blood' ? hexRgb(m.col).map((v) => Math.round(v * 0.5)) : [8, 6, 8];
+      const lobes = [r() * 6, r() * 6, r() * 6];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const dx = (x + 0.5 - cx) / (m.r / 2), dy = (y - cy) / (h / 2), a = Math.atan2(dy, dx);
+        const d = Math.hypot(dx, dy) / (0.72 + 0.12 * Math.sin(a * 3 + lobes[0]) + 0.1 * Math.sin(a * 5 + lobes[1]) + 0.06 * Math.sin(a * 9 + lobes[2]));
+        if (m.kind === 'blood') { if (d < 1) dot(x, y, `rgba(${cr},${cg},${cb},${d < 0.6 ? 0.85 : 0.65})`); }
+        else if (d < 0.6 || (d < 1.15 && bayer(x + 1, y + 2) > (d - 0.6) / 0.55)) dot(x, y, `rgba(${cr},${cg},${cb},${d < 0.6 ? 0.6 : 0.45})`);
+      }
+      if (m.kind === 'blood') for (let i = 0; i < 7; i++) dot(cx + (r() - 0.5) * w * 0.95, r() * (h - 1), `rgba(${cr},${cg},${cb},0.7)`);   // Spritzer
+    }
+    s = B.cv;
+    markStamps.set(key, s);
+    return s;
+  }
+  function drawMarks(c, g, camPx, shx, shy) {
+    for (const m of g.marks) {
+      const age = g.time - m.at;
+      if (m.biome !== g.biome || age < 0 || age >= MARKS.life) continue;
+      // die Spur liegt vor der Fußlinie: so verankert, dass sie beim Entstehen genau unter ihrem Anlass liegt
+      const mid = m.cam + VIEW_W / 2, wx = (mid + (m.x - mid) / floorK(m.j)) / 2 - PIX_W / 2 - camPx;
+      if (Math.abs(wx) > PIX_W / 2 + 60) continue;
+      const s = markStamp(m, Math.max(0, Math.ceil((age - MARKS.life + MARKS.fade) / MARKS.fade * (MARK_STEPS - 1))));
+      for (let i = 0; i < s.height; i++) {
+        const j = m.j - (s.height >> 1) + i;
+        if (j < 0 || j >= FLOOR_H) continue;
+        c.drawImage(s, 0, i, s.width, 1, Math.round(PIX_W / 2 + wx * floorK(j)) + Math.round(shx * floorLag(j)) - (s.width >> 1), GROUND_Y / 2 + j + Math.round(shy * floorLag(j)), s.width, 1);
+      }
+    }
+  }
+
   // Ebenen eines Abschnitts backen (einmalig, danach im Speicher)
   const Lb = {};
   const BD = makeBackdrops({ snap, box, dither, bands, pixEllipse, ell, flame, flick, MW, RW, BW, PAR_FRONT });
   function prepare(id) {
     if (Lb[id] || !BD[id]) return;
     const d = BD[id], B = BIOME[id];
-    const r = B.light.r;
+    const r = B.light.r, haze = B.haze ?? 1;
     Lb[id] = {
       sky: makeLayer(VIEW_W, VIEW_H, d.sky),
-      far: makeLayer(MW, VIEW_H, d.far),
-      mid: makeLayer(RW, VIEW_H, d.mid),
-      ground: makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.ground),
-      groundGlow: d.groundGlow ? makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.groundGlow, null) : null,
+      far: makeLayer(MW, VIEW_H, (c, w, h) => { d.far(c, w, h); bakeHaze(c, w, h, B.fog.color, HAZE.far * haze); }),
+      mid: makeLayer(RW, VIEW_H, (c, w, h) => { d.mid(c, w, h); bakeHaze(c, w, h, B.fog.color, HAZE.mid * haze); }),
+      ground: fanFloor(makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.ground)),
+      groundGlow: d.groundGlow ? fanFloor(makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.groundGlow, null)) : null,
       front: makeLayer(BW, VIEW_H, d.front),
+      wet: null, frontGl: null,       // nur mit WebGL-Schicht (prepareGl)
       fog: makeLayer(540, 90, bakeFog(B.fog.color), null),
       light: [0.88, 0.94, 1].map((f) => makeGlow(r * f, r * f, B.light.stops, 6)),
     };
+  }
+
+  // was nur die WebGL-Schicht braucht: Maske nasser Flächen, Vordergrund samt seiner hohen Stücke
+  function prepareGl(id) {
+    const lb = Lb[id], d = BD[id];
+    if (lb.frontGl) return;
+    lb.frontGl = d.frontDense ? makeLayer(BW, VIEW_H, (c, w, h) => { d.frontDense(c, w, h); d.front(c, w, h); }) : lb.front;
+    if (d.groundWet) lb.wet = fanFloor(makeLayer(ARENA_W, VIEW_H - GROUND_Y, d.groundWet));
   }
 
   /* ---------------- Titelbild des Hauptmenüs (Ebenen: js/titleart.js) ---------------- */
@@ -280,20 +392,38 @@ const Render = (() => {
   let TL = null;      // erst beim ersten Titelbild gebacken
   function prepareTitle() {
     if (TL) return;
-    TL = {
-      sky: makeLayer(VIEW_W, VIEW_H, TA.sky),
-      far: makeLayer(VIEW_W, VIEW_H, TA.far),
-      mid: makeLayer(VIEW_W, VIEW_H, TA.mid),
-      ground: makeLayer(VIEW_W, VIEW_H, TA.ground),
-      groundGlow: makeLayer(VIEW_W, VIEW_H, TA.groundGlow, null),
+    // Ebenen mit gespiegeltem Rand, damit beim Neigen keine Lücke entsteht
+    const pad = (fn, hard) => {
+      const src = makeLayer(VIEW_W, VIEW_H, fn, hard).c, P = TILT.pad, B = mkCanvas(PIX_W + P * 2, PIX_H + P * 2);
+      for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
+        B.c.setTransform(i ? -1 : 1, 0, 0, j ? -1 : 1, P + (i > 0 ? PIX_W * 2 : 0), P + (j > 0 ? PIX_H * 2 : 0));
+        B.c.drawImage(src, 0, 0);
+      }
+      return B.cv;
     };
+    TL = { sky: pad(TA.sky), far: pad(TA.far), mid: pad(TA.mid), ground: pad(TA.ground), groundGlow: pad(TA.groundGlow, null) };
   }
+  /* Neigung: Die Ebenen folgen der Maus, vorn um höchstens x bzw. y Weltpixel, hinten um den Anteil aus depth.
+     Ohne Maus, oder wenn sie idle Sekunden ruht, pendelt das Bild von selbst (eine Schwingung in swing Sekunden) */
+  const TILT = { pad: 8, x: 8, y: 3, depth: { sky: 0.25, far: 0.4, mid: 0.7, ground: 1 }, swing: 14, idle: 6 };
+  const tilt = { x: 0, y: 0, t: 0, mx: -1, my: -1, moved: -99 };
+  function updateTilt(t) {
+    const m = Input.mouse, dt = clamp(t - tilt.t, 0, 0.1);
+    tilt.t = t;
+    if (m.x !== tilt.mx || m.y !== tilt.my) { if (tilt.mx >= 0) tilt.moved = t; tilt.mx = m.x; tilt.my = m.y; }
+    const led = m.inside && t >= tilt.moved && t - tilt.moved < TILT.idle, w = t * Math.PI * 2 / TILT.swing;
+    const k = 1 - Math.exp(-dt * (led ? 6 : 1.5));
+    tilt.x += ((led ? m.x / (VIEW_W / 2) - 1 : Math.sin(w)) - tilt.x) * k;
+    tilt.y += ((led ? m.y / (VIEW_H / 2) - 1 : 0.5 * Math.sin(w * 2)) - tilt.y) * k;
+  }
+  // Versatz einer Titel-Ebene in Weltpixeln
+  const tiltOf = (id) => [Math.round(tilt.x * TILT.x * TILT.depth[id]), Math.round(tilt.y * TILT.y * TILT.depth[id])];
 
   /* ---------------- Bosse (Zeichnungen: js/bossart.js) ---------------- */
   // großer Lichtschein in der Farbe eines Bosses (Aura, Lichtstoß, Todeskampf), je Boss einmal gebacken
   const auraGlows = {};
   const auraGlow = (id) => auraGlows[id] || (auraGlows[id] = makeGlow(170, 170, [[0, BA.look(id).hot, 0.34], [0.35, BA.look(id).acc, 0.18], [0.7, BA.look(id).acc, 0.06], [1, BA.look(id).acc, 0]], 7));
-  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, makeLayer, layers: () => L, auraGlow: (id) => auraGlow(id) });
+  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, layers: () => L, auraGlow: (id) => auraGlow(id) });
   const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
 
   // in Pfaden gezeichnetes Bild backen: harte Kanten, 15-Bit-Farben, Kontur, ggf. ganz weiß (Treffer)
@@ -342,7 +472,11 @@ const Render = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     // im Todeskampf verblasst der Boss zum Schluss
     if (b.dead) c.globalAlpha = stepA(clamp(((b.D.dieT || BOSS.dieT) - b.dieT) / 1.0, 0, 1), 4);
-    c.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    if (far) c.globalAlpha = stepA(Math.min(1, far.q * far.seen));
+    const put = (cc) => (far ? cc.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, toX((x0 - ox) * 2), toY((y0 - oy) * 2), Math.round((x1 - x0) * far.k), Math.round((y1 - y0) * far.k))
+      : cc.drawImage(BB.cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0));
+    put(c);
+    toFigs(c, put);
     c.restore();
   }
 
@@ -426,24 +560,32 @@ const Render = (() => {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  function drawBoss(c, g, t) {
+  // Herr, der noch aus der Kulisse nach vorn kommt (BOSS_DEFS: fromDepth): sein Platz in der Tiefe, sonst null
+  function bossFar(b) {
+    const d = b && b.D.fromDepth && b.mode === 'intro' ? depthAt(b.introK / BOSS.near, b.x, GROUND_Y, DEPTH.boss) : null;
+    return d && Object.assign(d, { boss: true });
+  }
+  // back = false: ohne das Bühnenbild des Herrn (Wracks, Särge) – es steht schon vorn, wenn er noch aus der Tiefe kommt
+  function drawBoss(c, g, t, back = true) {
     const b = g.boss;
     if (!b) return;
     if (!b.D.deep) BA.begin();
     wset(c);
     BA.aura(c, b, t, 'back');       // Schein hinter dem Boss, Bodenschatten
     wset(c);
-    BA.back(c, b, t);
+    if (back) BA.back(c, b, t);
     // der Leib steht hinter dem Feld und ist schon gezeichnet (drawBossDeep)
     if (b.D.deep) { wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
     // Sprite-Bosse direkt zeichnen – Bilddateien dürfen per file:// nicht ausgelesen (gebacken) werden
-    if (BA.sprite(c, b, t)) { wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
+    figs(true);
+    if (BA.sprite(c, b, t)) { figs(false); wset(c); BA.front(c, b, t); wset(c); BA.aura(c, b, t, 'front'); return; }
     // gemischt: Sprites unter der gebackenen Code-Zeichnung (z. B. Baals Rumpf), darüber weitere (Köpfe, Fäuste)
     BA.under(c, b, t);
     wset(c);
     bakeBoss(c, b, t, worldOX, worldOY, PIX_H);
     wset(c);
     BA.over(c, b, t);
+    figs(false);
     wset(c);
     BA.front(c, b, t);
     wset(c);
@@ -644,7 +786,55 @@ const Render = (() => {
 
   /* ---------------- Sprite-Pass (Fackeln) ---------------- */
   let worldOX = 0, worldOY = 0;     // Weltpixel-Versatz (Kamera + Wackeln)
-  const wset = (c) => c.setTransform(0.5, 0, 0, 0.5, worldOX, worldOY);
+  const wset = (c) => (far ? c.setTransform(0.5 * far.k, 0, 0, 0.5 * far.k, toX(0), toY(0)) : c.setTransform(0.5, 0, 0, 0.5, worldOX, worldOY));
+
+  /* Auftritt aus der Tiefe: Solange far steht, zeichnen wset, die drei Sprite-Funktionen und bakeBoss alles um den Punkt
+     (x, y) verkleinert und um lift angehoben – in den festen Stufen aus DEPTH.k. Nur das Bild; die Figur steht schon vorn.
+     lift: Höhe über der Fußlinie in der hintersten Stufe, seen: so viel schneller als spawnAlpha wird die Figur deckend,
+     hold: gilt auch noch in der vordersten Stufe, sonst würde sie dort wieder durchscheinend */
+  const DEPTH = { k: [0.5, 0.625, 0.75, 0.875, 1], foe: { lift: 22, seen: 1.8, hold: true }, boss: { lift: 40, seen: 5 } };
+  let far = null;
+  const toX = (x) => Math.round((far ? far.x + (x - far.x) * far.k : x) / 2) + worldOX;
+  const toY = (y) => Math.round((far ? far.y + (y - far.y) * far.k - far.lift : y) / 2) + worldOY;
+  // q = 0 (hinten) … 1 (vorn, dann null)
+  function depthAt(q, x, y, D, lift = D.lift) {
+    const k = DEPTH.k[Math.min(DEPTH.k.length - 1, Math.floor(q * DEPTH.k.length))];
+    return k < 1 || (D.hold && q < 1) ? { k, x, y, lift: lift * Math.max(0, 1 - q * DEPTH.k.length / (DEPTH.k.length - 1)), seen: D.seen, q } : null;
+  }
+  // draw in der Tiefe d (depthAt) zeichnen, danach gilt wieder die Spielebene
+  function inDepth(c, d, draw) {
+    far = d;
+    wset(c);
+    draw();
+    far = null;
+    wset(c);
+  }
+
+  /* Figurenebene F (nur mit WebGL-Schicht): Was zwischen figs(true) und figs(false) auf die Welt gezeichnet wird, kommt an
+     derselben Stelle auch auf F – in den drei Sprite-Funktionen, bakeBoss und spriteDraw. Nicht hinein gehören Nachbilder,
+     Trugbilder und alles, was das Spiel versteckt: Schatten und Spiegelung würden es verraten. */
+  let figUse = false, figOn = false;
+  // Objektebene P: hohe Arena-Objekte und der Schattenbarbar (dark). Andere Figuren stanzen sich dort aus, wo sie davorstehen
+  let propUse = false, figDark = false;
+  function figs(on, dark = false) {
+    figOn = on && figUse;
+    figDark = dark;
+    if (figOn && dark) openProps();
+  }
+  function openProps() {
+    if (!propUse) { propUse = true; clearLayer(P); }
+  }
+  // draw auf F wiederholen: Bildpixel, Deckkraft wie auf c
+  function toFigs(c, draw) {
+    if (!figOn || c !== W.c) return;
+    for (const B of propUse ? [F, P] : [F]) {
+      B.c.save();
+      B.c.globalAlpha = c.globalAlpha;
+      if (B === P && !figDark) B.c.globalCompositeOperation = 'destination-out';
+      draw(B.c);
+      B.c.restore();
+    }
+  }
 
   /**
    * Vektorgezeichnetes Objekt (Fackel) in den Sprite-Puffer zeichnen (Ursprung = Fuß),
@@ -654,7 +844,9 @@ const Render = (() => {
     spriteBake(draw, o);
     const w = W.c;
     w.setTransform(1, 0, 0, 1, 0, 0);
-    w.drawImage(S.cv, Math.round(x / 2) + worldOX - SPR_OX, Math.round(y / 2) + worldOY - SPR_OY);
+    const put = (cc) => cc.drawImage(S.cv, Math.round(x / 2) + worldOX - SPR_OX, Math.round(y / 2) + worldOY - SPR_OY);
+    put(w);
+    toFigs(w, put);
     wset(w);
   }
 
@@ -693,21 +885,28 @@ const Render = (() => {
   // gebackenes Bild an ganzer Weltpixel-Position (Bodenpunkt x/y in Einheiten)
   function drawSpriteAt(c, s, x, y) {
     if (!s) return;
+    if (far) { drawSpriteDissolve(c, s, x, y, 1); return; }
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(s.cv, Math.round(x / 2) + worldOX - s.ax, Math.round(y / 2) + worldOY - s.ay);
+    const put = (cc) => cc.drawImage(s.cv, toX(x) - s.ax, toY(y) - s.ay);
+    put(c);
+    toFigs(c, put);
     c.restore();
   }
 
-  // Sprite gedreht und skaliert um den Bildpunkt (px, py) des Sprites – grobe Pixel wie beim Mode-7-Zoom des SNES
+  // Sprite gedreht und skaliert um den Bildpunkt (cx, cy) des Sprites – grobe Pixel wie beim Mode-7-Zoom des SNES
   // (rot und scale gibt der Aufrufer in festen Stufen vor)
-  function drawSpriteXf(c, s, x, y, rot, scale = 1, px = s && s.ax, py = s && s.ay) {
+  function drawSpriteXf(c, s, x, y, rot, scale = 1, cx = s && s.ax, cy = s && s.ay) {
     if (!s) return;
     c.save();
-    c.setTransform(1, 0, 0, 1, Math.round(x / 2) + worldOX, Math.round(y / 2) + worldOY);
-    c.rotate(rot); c.scale(scale, scale);
     c.imageSmoothingEnabled = false;
-    c.drawImage(s.cv, -px, -py);
+    const put = (cc) => {
+      cc.setTransform(1, 0, 0, 1, toX(x), toY(y));
+      cc.rotate(rot); cc.scale(scale * (far ? far.k : 1), scale * (far ? far.k : 1));
+      cc.drawImage(s.cv, -cx, -cy);
+    };
+    put(c);
+    toFigs(c, put);
     c.restore();
   }
 
@@ -726,10 +925,18 @@ const Render = (() => {
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (BAYER[y * 4 + x] < lvl / 16) mc.fillRect(x, y, 1, 1);
     return D.c.createPattern(m, 'repeat');
   });
-  // scale: Maßstab um den Bodenpunkt (Champion-Hauptmann 1,2; grobe Pixel wie drawSpriteXf)
+  // scale: Maßstab um den Bodenpunkt (Champion-Hauptmann 1,2; grobe Pixel wie drawSpriteXf).
+  // In der Tiefe wird erst verkleinert, dann maskiert – sonst fiele das Raster beim Verkleinern zusammen
   function drawSpriteDissolve(c, s, x, y, alpha, scale = 1) {
     if (!s || alpha <= 0) return;
-    const w = s.cv.width, h = s.cv.height, dc = D.c;
+    let ax = s.ax * scale, ay = s.ay * scale, w = s.cv.width, h = s.cv.height;
+    const dc = D.c;
+    if (far) {
+      const z = scale * far.k;
+      ax = Math.round(s.ax * z); ay = Math.round(s.ay * z); w = Math.round(w * z); h = Math.round(h * z);
+      alpha = Math.min(1, alpha * far.seen * (far.boss ? far.q : 1));
+      scale = 1;
+    }
     // Boss-Zellen sind größer als 128×128: Puffer bei Bedarf wachsen lassen (Muster wiederholen sich)
     if (D.cv.width < w || D.cv.height < h) {
       D.cv.width = Math.max(D.cv.width, w);
@@ -739,7 +946,7 @@ const Render = (() => {
     dc.setTransform(1, 0, 0, 1, 0, 0);
     dc.globalCompositeOperation = 'source-over';
     dc.clearRect(0, 0, w, h);
-    dc.drawImage(s.cv, 0, 0);
+    dc.drawImage(s.cv, 0, 0, w, h);
     dc.globalCompositeOperation = 'destination-in';
     dc.fillStyle = MASKS[Math.round(clamp(alpha, 0, 1) * 16)];
     dc.fillRect(0, 0, w, h);
@@ -747,11 +954,15 @@ const Render = (() => {
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.imageSmoothingEnabled = false;
-    c.drawImage(D.cv, 0, 0, w, h, Math.round(x / 2) + worldOX - s.ax * scale, Math.round(y / 2) + worldOY - s.ay * scale, w * scale, h * scale);
+    const put = (cc) => cc.drawImage(D.cv, 0, 0, w, h, toX(x) - ax, toY(y) - ay, w * scale, h * scale);
+    put(c);
+    toFigs(c, put);
     c.restore();
   }
 
+  let bare = false;               // nur die Gestalt zeichnen: ohne Schein und Warnkreise (Objektebene P)
   function glow(c, L1, x, y, w, h, alpha = 1) {
+    if (bare) return;
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.globalAlpha *= stepA(alpha);
@@ -777,7 +988,7 @@ const Render = (() => {
   // die Ruinen haben schon einen roten Mond, Stollen, Hort und Hölle haben keinen
   function drawBloodMoon(c, t, biome) {
     const m = BD[biome].moon;
-    if (!m) return;
+    if (!m || BD[biome].moonRed) return;
     const [x, y, r] = m;
     c.save();
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
@@ -870,14 +1081,15 @@ const Render = (() => {
   // Atmosphäre der Schwierigkeitsstufe (NG+1 Hart: Ascheregen, NG+2 Albtraum: Höllenglut);
   // rein deterministisch über i und t, ohne Zustand
   // flash = Wetterleuchten am Himmel, bloodFog = roter Bodennebel, beat = Vignette pocht im Herzschlag
+  // amb = Grundlicht der WebGL-Schicht, malgenommen mit dem des Reichs (kalt in der Aschenacht, im Traum mit beat pochend)
   const TIER_FX = {
     1: { ash: 72, ashFall: 0.05, ashCol: ['#8a8290', '#bab2bc'], embers: 0, veil: '#d2ccdc', flash: 1, bloodFog: 0, beat: 0,
-         bleach: 0.55, haze: '#2a2830', hazeA: 0.35 },
+         bleach: 0.55, haze: '#2a2830', hazeA: 0.35, amb: [0.94, 1, 1.12] },
     2: { ash: 44, ashFall: 0.07, ashCol: ['#4a2630', '#7a3a46'], embers: 30, veil: '#d0a4b4', flash: 0, bloodFog: 1, beat: 1,
-         bleach: 0.5, tint: '#dca8b0', farFog: 1 },
+         bleach: 0.5, tint: '#dca8b0', farFog: 1, amb: [1.06, 0.95, 0.98] },
     // Aschentraum (Endloser Abstieg ab Kreis VIII): schwarze Asche und Wetterleuchten über dem Blutnebel
     3: { ash: 60, ashFall: 0.06, ashCol: ['#141016', '#3a2a30'], embers: 18, veil: '#c8a0ac', flash: 1, bloodFog: 1, beat: 1,
-         bleach: 0.6, haze: '#1e1618', hazeA: 0.3, tint: '#d4a0a8', farFog: 1 },
+         bleach: 0.6, haze: '#1e1618', hazeA: 0.3, tint: '#d4a0a8', farFog: 1, amb: [0.98, 0.96, 1.08] },
   };
   /* Kulisse je Stufe (nur Himmel und Hintergrund, vor der Spielebene): bleach = Anteil der Entsättigung,
      haze = Dunst (aufgehellt, Aschenacht), tint = Blutstich (multipliziert, Baals Traum), farFog = roter Nebel in der Ferne */
@@ -933,9 +1145,10 @@ const Render = (() => {
     return b < 0.12 ? 1 : b < 0.28 ? 0.5 : b < 0.4 ? 0.85 : Math.max(0, 0.85 * (1 - (b - 0.4) / 1.6));
   }
 
+  // liefert die Ebene, auf der es weitergeht (tint)
   function drawTierAtmosphere(c, g, t, camX) {
     const fx = TIER_FX[lookTier().look];
-    if (!fx) return;
+    if (!fx) return c;
     const span = VIEW_W + 40, par = camX * 0.4;
     c.save();
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
@@ -960,19 +1173,18 @@ const Render = (() => {
       const big = i % 3 === 0;
       box(c, x, GROUND_Y + 20 - p * (GROUND_Y + 40), big ? 4 : 2, big ? 4 : 2, i % 3 ? '#ff8a32' : '#ffd34a');
     }
+    c.restore();
     // Schleier über dem ganzen Bild
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.globalAlpha = 1;
-    c.globalCompositeOperation = 'multiply';
-    c.fillStyle = fx.veil;
-    c.fillRect(0, 0, PIX_W, PIX_H);
-    c.globalCompositeOperation = 'source-over';
+    c = tint(c, fx.veil);
     // Albtraum: die Dunkelheit pocht im Herzschlag
     if (fx.beat) {
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalAlpha = stepA(0.32 + 0.32 * heartPulse(t), 8);
       c.drawImage(L.vignette.c, 0, 0);
+      c.restore();
     }
-    c.restore();
+    return c;
   }
 
   function flame(c, x, y, rx, h, sway, col) {
@@ -996,6 +1208,93 @@ const Render = (() => {
     });
   }
 
+  /* Licht der WebGL-Schicht (js/gl.js): alle Quellen des Bilds in die Lichterliste, dazu Grundlicht und Mond.
+     Umgebung fast wie gemalt, dafür starke Fackeln: gain vervielfacht die Kulisse, shine legt einen schwachen Schein darüber */
+  const LIGHT = { amb: 0.9, gain: 3, shine: 0.12, reach: 1.25, beat: 0.14 };
+  const BURNING = { fire: 90, wyrmfire: 80, orb: 110, skull: 80 };      // brennende Geschosse: Reichweite ihres Lichts
+  function collectLights(g, t, biome) {
+    const d = BD[biome], B = BIOME[biome].light, G = GROUND_Y, camX = g.cam.x;
+    Lights.clear();
+    TORCH_X.forEach((x, i) => {
+      const o = d.lightPos ? d.lightPos(i, t) : [0, 0];
+      Lights.add(x + (B.dx || 0) + o[0], G - B.y + o[1], B.r * LIGHT.reach, B.stops[0][1], 1, { flick: flick(t, i), cast: true });
+    });
+    const p = g.player;
+    Lights.add(p.x, p.y - 50, 170, '#ff9650', 0.16);
+    const m = g.merchant;
+    if (m && m.facing) {
+      const [lx, ly] = lanternAt(t), a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : 1;
+      Lights.add(m.x + m.facing * lx, G + ly, 200, '#ffc864', 0.4 * a, { flick: flick(t, 7), cast: true });
+    }
+    const fire = (x, y, r, k, i = 0) => Lights.add(x, y, r, '#ff8232', k, { flick: flick(t, x + i) });
+    for (const o of g.props) {
+      if (o.id === 'pyre') fire(o.x, G - 50, 210, 0.5 * propRise(o));
+      else if (o.id === 'fissure' && o.open > 0) fire(o.x, G - 50, 170, 0.6 * clamp(o.open / 0.2, 0, 1));
+    }
+    for (const h of g.hazards) {
+      if (h.kind === 'pillar' && h.lit) fire(h.x, G - 80, 190, 0.8 * clamp((HAZARD.pillar.warn + HAZARD.pillar.burn - h.t) / 0.2, 0, 1));
+      else if (h.kind === 'wyrmband' && !(h.delay > 0) && h.t >= h.warn) fire(h.x, G - 60, h.w * 0.6 + 120, 0.8 * clamp((h.warn + h.burn - h.t) / 0.25, 0, 1));
+      else if (h.kind === 'bolt' && h.struck) Lights.add(h.x, G - 220, 460, '#b8ccff', 0.9 * clamp(1 - (h.t - BOLT.warn) / 0.35, 0, 1), { cast: true });
+    }
+    for (const a of g.arrows) if (BURNING[a.kind]) fire(a.x, a.y, BURNING[a.kind], 0.6);
+    for (const b of g.blasts) {
+      const q = (g.time - b.at) / 0.35;
+      if (q >= 0 && q < 1) Lights.add(b.x, G - 70, 180 + b.r, b.col, 1.2 * (1 - q), { cast: true });
+    }
+    if (g.boss) {
+      const core = BA.core(g.boss), k = BA.lightK(g.boss);
+      Lights.add(core.x, core.y, core.r * 2.2, BA.look(g.boss.id).acc, 0.35 * k);
+    }
+    return Lights.pick(camX);
+  }
+  // Mond über den Lichtfahnen (Bildpixel); beim Blutmond rot und stärker
+  function shaftMoon(g, biome) {
+    const m = BD[biome].moon, S = BIOME[biome].shaft;
+    if (!m || !S) return null;
+    const blood = hasEvent(g, 'bloodmoon');
+    return { x: m[0] / 2, y: m[1] / 2, r: m[2] / 2, lean: Math.atan2(VIEW_W / 2 - m[0], 420), rgb: Lights.parse(blood ? '#ff3a28' : S.col), k: S.k * (blood ? 1.6 : 1) };
+  }
+  // Durchsicht im Vordergrund: Ovale um Barbar, Boss und Gefahrenzonen (Bildpixel)
+  function frontHoles(g) {
+    const p = g.player, out = [], G = GROUND_Y;
+    const add = (x, y, rx, ry) => { if (x + rx > g.cam.x && x - rx < g.cam.x + VIEW_W) out.push([x / 2 + worldOX, y / 2 + worldOY, rx / 2, ry / 2]); };
+    add(p.x, p.y - 44, 150, 130);
+    if (g.boss && !g.boss.D.deep) { const b = g.boss.D.bbox(g.boss); add(b.x + b.w / 2, b.y + b.h / 2, b.w * 0.75 + 40, b.h * 0.75 + 40); }
+    const near = g.hazards.filter((h) => h.x !== undefined && !h.dead && !(h.t < 0)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+    for (const h of near.slice(0, 6)) add(h.x, G - 20, (h.w ? h.w / 2 : h.r || 60) + 50, 100);
+    return out;
+  }
+  // spiegelnde Flächen: Maske im Boden (Moor) und Arena-Objekte (PROP_WET)
+  function wetScene(g, biome, camPx, shx) {
+    const W0 = BIOME[biome].wet, lb = Lb[biome];
+    const pools = g.props.filter((o) => PROP_WET[o.id] && !o.dead && propRise(o) > 0.5).map((o) => {
+      const S = PROP_WET[o.id];
+      return { x: o.x / 2 + worldOX, rx: PROP[o.id].w / 4 + 6, rgb: Lights.parse(S.col), k: S.k, wave: S.wave };
+    });
+    return { pools, wet: W0 && lb.wet ? { cv: lb.wet.c, rows: Int32Array.from({ length: FLOOR_H }, (_, j) => floorX(j, camPx, shx)), rgb: Lights.parse(W0.col), k: W0.k, wave: W0.wave } : null };
+  }
+  // laufende Druckwellen (addShock in js/entities.js) in Bildpixeln: der Ring läuft aus und wird dabei schwächer
+  function shocksNow(g) {
+    return g.shocks.filter((s) => g.time >= s.at && g.time - s.at < SHOCK.dur).map((s) => {
+      const q = (g.time - s.at) / SHOCK.dur;
+      return { x: s.x / 2 + worldOX, y: s.y / 2 + worldOY, r: SHOCK.r / 2 * easeOut(q), px: SHOCK.px * Math.min(1, (1 - q) * 1.6) };
+    });
+  }
+  const MIST = 0.34;           // Deckkraft der dichtesten Schwaden, mal BIOMES[id].fog.alpha
+  function lightScene(g, t, biome, camPx, shx, frontX) {
+    const B = BIOME[biome], fx = TIER_FX[lookTier().look], full = Gfx.level === 'full';
+    const amb = (B.ambient ?? LIGHT.amb) * (fx && fx.beat ? 1 - LIGHT.beat / 2 + LIGHT.beat * heartPulse(t) : 1);
+    return {
+      lights: collectLights(g, t, biome), ox: worldOX, oy: worldOY, t, full,
+      amb: ((fx && fx.amb) || [1, 1, 1]).map((v) => v * amb), gain: B.lightK ?? LIGHT.gain, shine: LIGHT.shine,
+      rimUp: B.rimUp ? Lights.parse(B.rimUp) : null, moon: full ? shaftMoon(g, biome) : null,
+      scroll: -worldOX, heat: full ? (B.heat || 0) * 2 : 0, shocks: full ? shocksNow(g) : [], front: { cv: Lb[biome].frontGl.c, x: frontX }, holes: frontHoles(g),
+      fog: full ? { rgb: Lights.parse(B.fog.color), k: Math.min(0.5, MIST * B.fog.alpha) } : null,
+      ...(full ? wetScene(g, biome, camPx, shx) : { pools: [], wet: null }),
+    };
+  }
+
+  // Lichtschein ohne WebGL-Schicht: nur additiv, nichts wird dunkler
   function drawLights(c, g, t, biome) {
     const camX = g.cam.x, d = BD[biome], lb = Lb[biome], B = BIOME[biome].light;
     TORCH_X.forEach((x, i) => {
@@ -1038,17 +1337,34 @@ const Render = (() => {
     }
   }
 
-  function drawPortals(c, g) {
+  /* Portale haben zwei Hälften: hinten (front = false) Schein, Öffnung und der ferne Rand, vor den Figuren der nahe Rand.
+     Der nahe liegt auf der Seite des Barbaren (po.near) – wer herauskommt, tritt zwischen beiden hindurch */
+  function drawPortals(c, g, front = false) {
     for (const po of g.portals) {
       const q = po.t / po.dur;
-      const a = Math.sin(Math.min(1, q) * Math.PI);
+      const a = Math.sin(Math.min(1, q) * Math.PI), near = po.near || 1;
       const hh = po.h * 0.75 + 24, cy = GROUND_Y - (po.air || 0) - hh / 2 - 2;   // air: Portal in der Luft (Harpyie im Hinterhalt)
-      glow(c, po.dark ? L.darkPortal : L.portal, po.x, cy, 88, 88 * hh / 60, a);
+      if (!front) glow(c, po.dark ? L.darkPortal : L.portal, po.x, cy, 88, 88 * hh / 60, a);
       c.save();
       c.globalAlpha = stepA(0.8 * a);
-      pixEllipse(c, po.x, cy, 11 * a, hh * 0.42, '#08040e');
+      if (!front) pixEllipse(c, po.x, cy, 11 * a, hh * 0.42, '#08040e');
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      const X = Math.round(po.x / 2) + worldOX, Y = Math.round(cy / 2) + worldOY, rx = Math.round(7 * a), ry = Math.round(hh * 0.21) + 1;
+      if (rx > 1) {
+        const side = front ? near : -near, col = po.dark ? ['#5a0a1a', '#e6283a'] : ['#3c1464', '#aa50e6'];
+        halfRing(c, X, Y, rx, ry, front ? 3 : 2, side, col[0]);
+        halfRing(c, X, Y, rx, ry, 1, side, front ? col[1] : col[0]);
+      }
       c.restore();
     }
+  }
+  // eine Seite (-1 / 1) eines ovalen Rings, in Pixelzeilen (Weltpixel): innen rx × ry, th dick
+  function halfRing(c, x, cy, rx, ry, th, side, col) {
+    c.fillStyle = col;
+    ovalRows(cy, rx + th, ry + th, (y, hw) => {
+      const yy = (y - cy + 0.5) / ry, inner = Math.abs(yy) < 1 ? Math.round(rx * Math.sqrt(1 - yy * yy)) : 0;
+      if (hw > inner) c.fillRect(side > 0 ? x + inner : x - hw, y, hw - inner, 1);
+    });
   }
 
   /* ---------------- Händler & Gold (js/shop.js) ---------------- */
@@ -1144,16 +1460,50 @@ const Render = (() => {
   // Trugportal: kurz nach jedem Herzschlag flackert die Vorschau in das wahre Ziel
   const gateLieFlick = (g, o) => o.to !== o.biome && tierBeat(g.time) < GATE.lieBeat;
 
-  function drawGate(c, g, t) {
+  function drawGate(c, g, t, front = false) {
     const G = g.gate;
     if (!G) return;
-    G.list.forEach((o, i) => drawPortal(c, g, t, G, o, i));
+    G.list.forEach((o, i) => (front ? drawPortalFront : drawPortal)(c, g, t, G, o, i));
+  }
+  // Zustand eines der Tore: nur das gewählte flammt auf
+  function gateState(G, i) {
+    const enter = G.state === 'enter' && i === G.sel;
+    return { enter, state: G.state === 'enter' && !enter ? 'idle' : G.state, t: G.t };
+  }
+  // Farben des Rands von außen nach innen: dunkle Kontur, Purpur, pulsierendes Gold
+  const gateRim = (t) => { const p = Math.floor(t * 4) % 2; return [INK, '#3c1464', p ? '#8a4ab0' : '#6a2a9a', p ? '#ffd34a' : '#e0a040']; };
+  function gateSparks(c, t, x, cy, rx, ry, side = 0) {
+    c.fillStyle = '#fff0c0';
+    for (let k = 0; k < 6; k++) {
+      const a = t * 1.6 + (k * Math.PI) / 3;
+      if (side && Math.cos(a) * side <= 0) continue;
+      c.fillRect(Math.round(x + Math.cos(a) * (rx + 2)), Math.round(cy + Math.sin(a) * (ry + 2)), 1, 1);
+    }
+  }
+  /* Vordere Hälfte eines Tors, über den Figuren: der Rand auf der Seite, von der der Barbar kommt (dort steht der Händler).
+     Ohne Figur davor deckt sie sich mit dem Ring aus drawPortal. Beim Durchschreiten verschluckt ihn das Licht des Tors */
+  function drawPortalFront(c, g, t, G, o, i) {
+    const gt = gateState(G, i), s = gateScale(gt);
+    if (s <= 0) return;
+    const rx = Math.max(1, Math.round(GATE_RX * s)), ry = Math.max(1, Math.round(GATE_RY * s));
+    const x = Math.round(o.x / 2) + worldOX, cy = GROUND_Y / 2 + worldOY - ry - 1;
+    const side = (g.merchant ? g.merchant.x : ARENA_W / 2) >= o.x ? 1 : -1;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (gt.enter) {
+      c.globalAlpha = stepA(clamp((gt.t / 0.7 - 0.3) / 0.6, 0, 1));
+      c.fillStyle = '#fff6e0';
+      ovalRows(cy, rx, ry, (y, hw) => c.fillRect(x - hw, y, hw * 2, 1));
+      c.globalAlpha = 1;
+    }
+    gateRim(t).forEach((col, n) => halfRing(c, x, cy, rx, ry, 4 - n, side, col));
+    gateSparks(c, t, x, cy, rx, ry, side);
+    c.restore();
   }
 
   // ein Tor der Portalwahl: o = { x, biome (gezeigt), to (Ziel) }
   function drawPortal(c, g, t, G, o, i) {
-    const enter = G.state === 'enter' && i === G.sel;
-    const gt = { x: o.x, state: G.state === 'enter' && !enter ? 'idle' : G.state, t: G.t };
+    const gt = { x: o.x, ...gateState(G, i) }, enter = gt.enter;
     const s = gateScale(gt);
     if (s <= 0) return;
     const rx = Math.max(1, Math.round(GATE_RX * s)), ry = Math.max(1, Math.round(GATE_RY * s));
@@ -1169,13 +1519,8 @@ const Render = (() => {
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
 
-    // Rand: dunkle Kontur, Purpur, pulsierendes Gold
-    const pulse = Math.floor(t * 4) % 2;
-    const ring = (d, col) => { c.fillStyle = col; ovalRows(cy, rx + d, ry + d, (y, hw) => c.fillRect(gx - hw, y, hw * 2, 1)); };
-    ring(4, INK);
-    ring(3, '#3c1464');
-    ring(2, pulse ? '#8a4ab0' : '#6a2a9a');
-    ring(1, pulse ? '#ffd34a' : '#e0a040');
+    // Rand
+    gateRim(t).forEach((col, n) => { c.fillStyle = col; ovalRows(cy, rx + 4 - n, ry + 4 - n, (y, hw) => c.fillRect(gx - hw, y, hw * 2, 1)); });
 
     // Torinneres: Zielkulisse in den Puffer, Kamera mit halbem Parallax
     const bw = GB.cv.width, bh = GB.cv.height, ox = gx - bw / 2, oy = foot - bh + 4;
@@ -1190,7 +1535,7 @@ const Render = (() => {
       bc.drawImage(lb.sky.c, 0, worldOY);
       bc.drawImage(lb.far.c, Math.round(-camIn * PAR_MOUNT / 2), worldOY);
       bc.drawImage(lb.mid.c, Math.round(-camIn * PAR_RUINS / 2), worldOY);
-      bc.drawImage(lb.ground.c, -cpx, foot);
+      bc.drawImage(lb.ground.c, -cpx - (FLOOR_W / 2 - ARENA_W / 4), foot);   // nur die obersten, fast ungestreckten Zeilen sind zu sehen
       bc.setTransform(1, 0, 0, 1, 0, 0);
     } else {
       bc.fillStyle = '#2a1438'; bc.fillRect(0, 0, bw, bh);
@@ -1218,11 +1563,7 @@ const Render = (() => {
     c.globalAlpha = 0.7;
     ovalRows(cy, rx, ry, (y, hw) => { c.fillRect(gx - hw, y, 1, 1); c.fillRect(gx + hw - 1, y, 1, 1); });
     c.globalAlpha = 1;
-    c.fillStyle = '#fff0c0';
-    for (let k = 0; k < 6; k++) {
-      const a = t * 1.6 + (k * Math.PI) / 3;
-      c.fillRect(Math.round(gx + Math.cos(a) * (rx + 2)), Math.round(cy + Math.sin(a) * (ry + 2)), 1, 1);
-    }
+    gateSparks(c, t, gx, cy, rx, ry);
 
     // Durchschreiten: das Innere glüht weiß auf
     if (enter) {
@@ -1243,7 +1584,9 @@ const Render = (() => {
     shadow(c, m.x - dir * 30, 60, 0);
     c.save();
     W.c.globalAlpha = stepA(a);
+    figs(true);
     spriteDraw(m.x, GROUND_Y, (sc) => { sc.scale(dir, 1); merchantFig(sc, t); }, { outline: '#0a0608' });
+    figs(false);
     c.restore();
   }
 
@@ -1798,7 +2141,9 @@ const Render = (() => {
       box(c, lx + 4, GROUND_Y - 1, 10, 2, bl ? '#ff5a4a' : '#a8d8ff');
       box(c, lx - 1, GROUND_Y - 9, 2, 6, bl ? '#ff5a4a' : '#a8d8ff');
     }
+    figs(true);
     drawSpriteAt(c, Sprites.get(p.def.sprite, playerFrame(p, t), { flip: p.facing < 0, pal: Mastery.spritePal(p.hero, full) }), p.x, p.y);
+    figs(false);
     drawPlayerFx(c, p, t);
     if (p.slowT > 0 && !p.dead) drawWeb(c, p, t);
     if (p.shade && !p.dead) drawHexMarks(c, p.x, p.y - 104, p.shade, t, ['#ff8aa8', '#8a1a3a']);   // Schattenfluch
@@ -1953,6 +2298,11 @@ const Render = (() => {
     }
   }
 
+  // durch ein Portal gekommen (enemyPortal in js/entities.js): beim Erscheinen wächst das Bild aus der Tiefe nach vorn
+  function foeFar(e) {
+    if (e.state !== 'spawn' || !e.fromDepth) return null;
+    return e.airSpawn ? depthAt(e.spawnAlpha, e.x, e.y - e.h / 2, DEPTH.foe, 0) : depthAt(e.spawnAlpha, e.x, GROUND_Y, DEPTH.foe);   // Harpyie: Portal in der Luft
+  }
   function drawEnemy(c, e, t) {
     if (e.duelist) { drawShadow(c, e, t); return; }   // Schattenbarbar: Bilder des Barbaren
     // Moorleiche abgetaucht: nur ein dunkler, wandernder Fleck im Boden (Blasen sind Partikel)
@@ -2025,11 +2375,13 @@ const Render = (() => {
     const upside = e.state === 'flipped';
     if (upside) { c.save(); c.translate(0, snap(2 * (e.y - e.h / 2))); c.scale(1, -1); }
     if (e.captain && e.state !== 'spawn') drawCaptainBanner(c, e, t);   // Kriegsbanner hinter dem Hauptmann
+    figs(veil >= 0.5);               // wer im Schatten verborgen ist, bleibt der Figurenebene fern
     for (const s of layers) {
       if (alpha < 1) drawSpriteDissolve(c, s, e.x, e.y, alpha, e.scale);
       else if (e.scale !== 1) drawSpriteXf(c, s, e.x, e.y, 0, e.scale);   // Hauptmann: größer, um den Bodenpunkt
       else drawSpriteAt(c, s, e.x, e.y);
     }
+    figs(false);
     if (upside) c.restore();
     if (e.state === 'shell') {   // im Panzer: harter Glanz
       glow(c, L.steelGlow, e.x, e.y - e.h / 2, e.w * 1.6, e.h * 1.6, 0.35 + 0.15 * Math.sin(t * 12));
@@ -2212,11 +2564,13 @@ const Render = (() => {
     const frame = e.state === 'salute' ? 'slashWind' : e.state === 'stagger' ? 'hurt' : playerFrame(e, t);
     const o = { flip: e.facing < 0, pal: 'shadow', white: e.flash > 0, base };
     const s = Sprites.get(sp, frame, o), r = Sprites.get(sp, frame, { flip: o.flip, pal: 'shadowRim', base });
+    figs(true, true);                // wirft einen Schatten, bekommt aber kein Randlicht: er soll dunkel bleiben
     // tiefroter Umriss: die Silhouette um ein Bildpixel versetzt rundherum, darüber die schwarze Gestalt
     for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) {
       if (a < 1) drawSpriteDissolve(c, r, e.x + ox, e.y + oy, a); else drawSpriteAt(c, r, e.x + ox, e.y + oy);
     }
     if (a < 1) drawSpriteDissolve(c, s, e.x, e.y, a); else drawSpriteAt(c, s, e.x, e.y);
+    figs(false);
     // rot glühende Augen (nur aufrecht – in Rolle, Wirbel und Tritt nicht)
     const upright = !e.dodge && !e.whirl && e.state !== 'stagger' && !(e.attack && e.attack.type === 'kick');
     if (upright && a > 0.5) {
@@ -2606,9 +2960,20 @@ const Render = (() => {
     }
   }
 
+  // hohe Objekte noch einmal auf die Objektebene P, damit sie Schatten werfen
+  function castProps(g, t) {
+    if (!g.props.some((o) => PROP_TALL[o.id])) return;
+    openProps();
+    wset(P.c);
+    bare = true;
+    drawProps(P.c, g, t);
+    bare = false;
+  }
+
   function drawProps(c, g, t, warnOnly = false) {
     const G = GROUND_Y, blink = Math.floor(t * 12) % 2;
     for (const o of g.props) {
+      if (bare && !PROP_TALL[o.id]) continue;
       const q = propRise(o);
       if (q <= 0) continue;                   // steckt noch im Boden
       if (q < 1) propRiseTf(c, o, q);
@@ -3369,6 +3734,7 @@ const Render = (() => {
   // flacher Warnkreis am Boden (Explosionsradius, Zielkreis): getönte Fläche, dunkle Kontur, kräftiger Farbring.
   // q (0…1, optional): Countdown – innere Füllung wächst bis zum Rand. hot: Aufblitzen (hellere Fläche, weißer Innenring)
   function outlineRing(c, x, y, r, col, q = null, hot = false) {
+    if (bare) return;
     const X = snap(x), Y = snap(y), ry = Math.max(6, r * 0.22);
     c.save();
     c.fillStyle = col;
@@ -3392,18 +3758,104 @@ const Render = (() => {
     c.restore();
   }
 
-  function drawParticles(c, g) {
+  // z: Tiefe (MOTE_Z in js/biomes.js) – 'back' und 'front' laufen mit eigenem Parallax (camX, Wackeln sx/sy in Weltpixeln)
+  function drawParticles(c, g, z = 'play', camX = 0, sx = 0, sy = 0) {
+    const Z = MOTE_Z[z], front = z === 'front';
+    const ox = z === 'play' ? worldOX : Math.round(-camX * Z.par / 2) + sx, oy = z === 'play' ? worldOY : sy;
+    // vorn nie über dem HUD und nie nah am Barbaren (Bildeinheiten)
+    const px = g.player.x - camX, py = g.player.y - 45;
+    // bei enger Sicht (Nebel, Sturm, Blendung, Albdruck) keine: einzelne Funken sähen in der Dunkelheit wie Geschosse aus
+    const sight = !front ? 1 : hasEvent(g, 'fog') || stormOn(g) || g.player.blindT > 0 ? 0 : 1 - terrorK(g);
+    if (sight <= 0) return;
+    const clear = (pt) => {
+      const x = pt.x - camX * Z.par;
+      return pt.y < Z.top || pt.y > Z.bottom ? 0 : clamp((Math.hypot(x - px, pt.y - py) - Z.keep) / 40, 0, 1);
+    };
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     for (const add of [false, true]) {
       c.globalCompositeOperation = add ? 'lighter' : 'source-over';
       for (const pt of g.particles) {
-        if (pt.add !== add) continue;
-        c.globalAlpha = stepA(pt.life / pt.max);
+        if (pt.add !== add || pt.z !== z) continue;
+        const a = front ? clear(pt) * sight : 1;
+        if (a <= 0) continue;
+        c.globalAlpha = stepA(pt.life / pt.max * a);
         c.fillStyle = pt.color;
-        const s = Math.max(1, Math.round(pt.size / 2));
-        c.fillRect(Math.round(pt.x / 2) + worldOX - (s >> 1), Math.round(pt.y / 2) + worldOY - (s >> 1), s, s);
+        const s = Math.max(1, Math.round(Math.max(1, pt.size / 2) * Z.size));
+        c.fillRect(Math.round(pt.x / 2) + ox - (s >> 1), Math.round(pt.y / 2) + oy - (s >> 1), s, s);
       }
+    }
+    c.restore();
+  }
+
+  /* Trümmer zur Kamera (addDebris in js/entities.js): Brocken steigen auf, werden in Stufen größer und fallen unten aus dem Bild.
+     Um den Barbaren, laufende Ankündigungen und Geschosse lösen sie sich auf, bei enger Sicht gibt es keine */
+  const DEBRIS_R = [4, 6, 10, 15, 21], DEBRIS_COL = { stone: ['#2e2834', '#5a4e44', '#8a7a6a', '#b8a890'], wood: ['#2a1a10', '#4a3020', '#7a5232', '#a87a4a'] };
+  const debrisStamps = {};
+  function debrisStamp(kind, v, r) {
+    const key = kind + v + '|' + r;
+    if (debrisStamps[key]) return debrisStamps[key];
+    // kantiger Brocken: sechs Ecken, je Kante eine Fläche im Licht von oben rechts, in der Mitte die Stirnfläche
+    const B = mkCanvas(r * 2 + 3, r * 2 + 3), rnd = mulberry32(v * 31 + kind.length), cols = DEBRIS_COL[kind], m = r + 1, N = 6;
+    const slim = kind === 'wood' ? 0.42 : 0.85, tilt = v * 0.8 + 0.3, co = Math.cos(tilt), si = Math.sin(tilt);
+    const pts = Array.from({ length: N }, (_, i) => {
+      const q = (i + rnd() * 0.6) / N * Math.PI * 2, l = r * (0.72 + rnd() * 0.28), x = Math.cos(q) * l, y = Math.sin(q) * l * slim;
+      return [x * co - y * si, x * si + y * co];
+    });
+    const face = (x, y, z = 1) => {      // Kante, zu deren Fläche der Punkt gehört; -1 = außerhalb des z-fach verkleinerten Brockens
+      let at = -1, best = -1e9;
+      for (let i = 0; i < N; i++) {
+        const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % N], len = Math.hypot(bx - ax, by - ay) || 1;
+        const out = ((x - ax * z) * (by - ay) - (y - ay * z) * (bx - ax)) / len;      // Abstand nach außen
+        if (out > 0) return -1;
+        if (out > best) { best = out; at = i; }
+      }
+      return at;
+    };
+    const tone = pts.map(([ax, ay], i) => {
+      const [bx, by] = pts[(i + 1) % N], len = Math.hypot(bx - ax, by - ay) || 1;
+      return clamp(Math.round(1.3 + ((by - ay) * 0.6 + (bx - ax) * 0.8) / len * 1.8), 0, 3);
+    });
+    for (let y = 0; y < B.cv.height; y++) for (let x = 0; x < B.cv.width; x++) {
+      const f = face(x - m, y - m);
+      if (f >= 0) B.c.fillStyle = cols[r > 5 && face(x - m, y - m, 0.5) >= 0 ? 2 : tone[f]];
+      else if (face(x - 1 - m, y - m) >= 0 || face(x + 1 - m, y - m) >= 0 || face(x - m, y - 1 - m) >= 0 || face(x - m, y + 1 - m) >= 0) B.c.fillStyle = INK;
+      else continue;
+      B.c.fillRect(x, y, 1, 1);
+    }
+    return (debrisStamps[key] = B.cv);
+  }
+  // Rechtecke, die frei bleiben müssen (Einheiten): [links, oben, rechts, unten]
+  function keepClear(g) {
+    const p = g.player, G = GROUND_Y, out = [[p.x - 34, p.y - 104, p.x + 34, p.y + 14]];
+    const low = (x, hw, h = 120) => out.push([x - hw, G - h, x + hw, G + 24]);
+    for (const h of g.hazards) if (h.x !== undefined && !h.dead && !(h.t < 0)) low(h.x, (h.w ? h.w / 2 : h.r || 50) + 12);
+    for (const o of g.props) if (!o.dead && (o.warn > 0 || o.fuse > 0 || o.wob > 0 || o.state === 'fall')) low(o.x, 90, 170);
+    for (const a of g.arrows) out.push([a.x - 26, a.y - 26, a.x + 26, a.y + 26]);
+    for (const e of g.enemies) if (e.state === 'windup' || e.state === 'cast' || e.state === 'dive') low(e.x, e.w / 2 + 20, e.h + 60);
+    const b = g.boss;
+    if (b && b.tell) low(b.x, 110, 330);
+    if (b && (b.act === 'leap' || b.act === 'leapWind') && b.leapX !== undefined) low(b.leapX, 130);
+    if (quakeWarnK(g) > 0) low(p.x, VIEW_W);
+    return out;
+  }
+  function drawDebris(c, g, camX) {
+    if (!g.debris.length || hasEvent(g, 'fog') || stormOn(g) || g.player.blindT > 0 || terrorK(g) > 0) return;
+    const clear = keepClear(g);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    for (const d of g.debris) {
+      const age = g.time - d.at;
+      if (age < 0 || age >= DEBRIS.dur) continue;
+      const x = d.x + d.vx * age, y = GROUND_Y - 10 + d.vy * age + DEBRIS.grav * age * age / 2;
+      const r = DEBRIS_R[Math.min(d.big ? 4 : 3, Math.floor(age / DEBRIS.dur * 6))];
+      let gap = 1e9;                     // Abstand zum nächsten Rechteck
+      for (const [x0, y0, x1, y1] of clear) gap = Math.min(gap, Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(y0 - y, y - y1, 0)));
+      const a = stepA(clamp((gap - r * 2) / 24, 0, 1));
+      if (a <= 0) continue;
+      c.globalAlpha = a;
+      const s = debrisStamp(d.kind, (d.v + Math.floor(age * 14)) % 4, r);      // taumelt durch vier Formen
+      c.drawImage(s, Math.round((x - camX) / 2) - (s.width >> 1), Math.round(y / 2) - (s.height >> 1));
     }
     c.restore();
   }
@@ -5413,8 +5865,8 @@ const Render = (() => {
   // Optionen: Lautstärke, Ton, Sprache, Röhrenbild, Vollbild, Steuerungsmodus, Steuerung, Tastenbelegung
   function drawOptions(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.55)');
-    const items = MENUS.options(), rowH = items.length > 11 ? 30 : 33;
-    // aus dem Titel kommt „Fortschritt zurücksetzen …“ hinzu: das Fenster wächst mit, ab 12 Punkten enger gesetzt
+    const items = MENUS.options(), rowH = items.length > 12 ? 28 : items.length > 11 ? 30 : 33;
+    // aus dem Titel kommt „Fortschritt zurücksetzen …“ hinzu: das Fenster wächst mit, ab 12 und 13 Punkten enger gesetzt
     const pw = 640, ph = 140 + items.length * rowH, px = (VIEW_W - pw) / 2, py = snap((VIEW_H - ph) / 2);
     snesWindow(c, px, py, pw, ph);
     text(c, tr('opt.title'), VIEW_W / 2, py + 50, { scale: 3, color: LOGO, glow: '#6a0a0a' });
@@ -7431,9 +7883,49 @@ const Render = (() => {
     drawStatsGroups(c, S, STATS_HERO_ARTS, lx, y0 + 44 + HERO_IDS.length * rh - 10, lw, Math.max(...STATS_HERO_ARTS.map((gr) => gr.col)) + 1, 20);
   }
 
+  /* ---------------- WebGL-Schicht (js/gl.js) ----------------
+     Welt W → WebGL-Bild, darüber die Deckebene O. glView = null: alles steht wie ohne WebGL schon auf W */
+  let glView = null;       // { cv: fertiges WebGL-Bild, tints: [Farbe, …], top: O2 in Gebrauch }
+  function clearLayer(B) {
+    B.c.setTransform(1, 0, 0, 1, 0, 0);
+    B.c.globalAlpha = 1;
+    B.c.globalCompositeOperation = 'source-over';
+    B.c.clearRect(0, 0, PIX_W, PIX_H);
+    return B.c;
+  }
+  // Farbschleier über allem bisher Gezeichneten (multipliziert). Auf der durchsichtigen Deckebene geht das nicht:
+  // dann wird er für composeGl vorgemerkt, und was danach kommt, liegt auf O2. Liefert die Ebene, auf der es weitergeht
+  function tint(c, col) {
+    if (glView) {
+      glView.tints.push(col);
+      if (!glView.top) { glView.top = true; clearLayer(O2); }
+      return O2.c;
+    }
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'multiply';
+    c.fillStyle = col;
+    c.fillRect(0, 0, PIX_W, PIX_H);
+    c.restore();
+    return c;
+  }
+  // WebGL-Bild, Deckebene, Farbschleier und O2 übereinander; c ist deckend und in Bildpixeln
+  function composeGl(c, w, h) {
+    c.drawImage(glView.cv, 0, 0, w, h);
+    c.drawImage(O.cv, 0, 0, w, h);
+    c.globalCompositeOperation = 'multiply';
+    for (const col of glView.tints) { c.fillStyle = col; c.fillRect(0, 0, w, h); }
+    c.globalCompositeOperation = 'source-over';
+    if (glView.top) c.drawImage(O2.cv, 0, 0, w, h);
+  }
+
   /* ---------------- Hauptzeichnung ---------------- */
   function drawWorld(g, t) {
-    const c = W.c;
+    let c = W.c;                 // ab der Deckebene mit WebGL ein anderes Canvas
+    figUse = Gl.ready();
+    if (figUse) clearLayer(F);
+    propUse = false;
     const p = g.player;
     const camPx = Math.round(g.cam.x / 2);
     const camX = camPx * 2;
@@ -7447,17 +7939,21 @@ const Render = (() => {
     // Kulisse des aktiven Abschnitts (Parallax) – ganze Pixel
     const biome = g.biome;
     prepare(biome);
-    const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha;
+    if (figUse) prepareGl(biome);
+    // mit ziehendem Nebel (WebGL, volle Stufe) werden die gemalten Schwaden schwächer
+    const lb = Lb[biome], bd = BD[biome], full = figUse && Gfx.level === 'full', fogA = BIOME[biome].fog.alpha * (full ? 2 / 3 : 1);
     c.drawImage(lb.sky.c, 0, 0);
-    const bx = Math.round(shx * 0.3), by = Math.round(shy * 0.3);
+    const by = Math.round(shy * SHAKE.far), my = Math.round(shy * SHAKE.mid), mx = Math.round(shx * SHAKE.mid);
     if (bd.skyFx) {               // Leben am Himmel (Fledermäuse, Krähen, Korona …)
       c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-      bd.skyFx(c, t, 0, by * 2);
+      bd.skyFx(c, t, 0, 0);
       c.setTransform(1, 0, 0, 1, 0, 0);
     }
     if (hasEvent(g, 'bloodmoon')) drawBloodMoon(c, t, biome);
     drawTierSky(c, g, t);
-    const farX = Math.round(-camX * PAR_MOUNT / 2) + bx, midX = Math.round(-camX * PAR_RUINS / 2) + bx;
+    // beim Wackeln am Arenarand nie über das Ende der Ebene hinaus
+    const layX = (layer, par, sh) => clamp(Math.round(-camX * par / 2) + Math.round(shx * sh), PIX_W - layer.c.width, 0);
+    const farX = layX(lb.far, PAR_MOUNT, SHAKE.far), midX = layX(lb.mid, PAR_RUINS, SHAKE.mid);
     c.drawImage(lb.far.c, farX, by);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     if (bd.farFx) bd.farFx(c, t, farX * 2, by * 2);
@@ -7467,13 +7963,14 @@ const Render = (() => {
     const deep = g.boss && g.boss.D.deep ? g.boss : null, deepK = deep ? deepFade(deep) : 0;
     if (deepK < 1) {
       c.globalAlpha = stepA(1 - deepK);
-      c.drawImage(lb.mid.c, midX, by);
+      c.drawImage(lb.mid.c, midX, my);
       c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-      if (bd.midFx) bd.midFx(c, t, midX * 2, by * 2);
+      if (bd.midFx) bd.midFx(c, t, midX * 2, my * 2);
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalAlpha = 1;
     }
-    if (deep) drawBossDeep(c, deep, t, -camPx + bx, by, deepK);
+    if (deep) drawBossDeep(c, deep, t, -camPx + mx, my, deepK);
+    drawParticles(c, g, 'back', camX, mx, my);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     drawFog(c, t, camX, 0.7, GROUND_Y - 50, 0.1 * fogA, 6, lb.fog);
     drawTierBackdrop(c, g, t, camX);   // Kulisse je Stufe: Asche bzw. Traum
@@ -7481,15 +7978,19 @@ const Render = (() => {
     // Spielebene
     worldOX = -camPx + shx; worldOY = shy;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(lb.ground.c, worldOX, GROUND_Y / 2 + worldOY);
+    drawFloor(c, lb.ground, camPx, shx, shy);
     if (lb.groundGlow) {          // pulsierender Schein (z. B. Lavarisse)
       c.save();
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = stepA(0.45 + 0.3 * Math.sin(t * 1.7));
-      c.drawImage(lb.groundGlow.c, worldOX, GROUND_Y / 2 + worldOY);
+      drawFloor(c, lb.groundGlow, camPx, shx, shy);
       c.restore();
     }
+    drawMarks(c, g, camPx, shx, shy);
+    if (full && (BIOME[biome].heat || shocksNow(g).length)) Gl.back(W.cv);
     wset(c);
+    const bossDeep = bossFar(g.boss);      // kommt noch aus der Kulisse: hinter Fackeln und Bühnenbild
+    if (bossDeep) inDepth(c, bossDeep, () => drawBoss(c, g, t, false));
     drawTorches(c, t, camX, biome);
     drawPortals(c, g);
     drawGate(c, g, t);
@@ -7497,14 +7998,17 @@ const Render = (() => {
     drawCoins(c, g, t);
     drawAshes(c, g, t);
     drawProps(c, g, t);
+    if (figUse) castProps(g, t);
     drawHazards(c, g, t);
     drawQuakeWarn(c, g, t);
     drawAltar(c, g, t);
     drawPincer(c, g, t);
-    if (g.boss) { drawBoss(c, g, t); wset(c); drawHazards(c, g, t, false, true); wset(c); }
+    if (g.boss) { if (bossDeep) BA.back(c, g.boss, t); else drawBoss(c, g, t); wset(c); drawHazards(c, g, t, false, true); wset(c); }
     // wer im Gedränge über seinen Vordermann setzt, wird zuletzt gezeichnet – über ihm
     const inView = (e) => e.x > camX - 150 && e.x < camX + VIEW_W + 150;
-    for (const e of g.enemies) if (e.state !== 'vault' && inView(e)) drawEnemy(c, e, t);
+    const deepOf = new Map(g.enemies.map((e) => [e, foeFar(e)]));      // wer erst aus der Tiefe kommt, steht hinter allen
+    for (const e of g.enemies) if (deepOf.get(e) && inView(e)) inDepth(c, deepOf.get(e), () => drawEnemy(c, e, t));
+    for (const e of g.enemies) if (e.state !== 'vault' && !deepOf.get(e) && inView(e)) drawEnemy(c, e, t);
     for (const e of g.enemies) if (e.state === 'vault' && inView(e)) drawEnemy(c, e, t);
     shadow(c, p.x, 22, GROUND_Y - p.y);
     const blinkOff = p.invuln > 0 && !p.dead && Math.floor(t * 18) % 2 === 0;
@@ -7521,11 +8025,19 @@ const Render = (() => {
       } else glow(c, L.frostGlow, p.x, p.y - 44, 70 + p.frost.n * 14, 90, 0.25 * p.frost.n);
     }
     if (p.chill && !p.dead) glow(c, L.frostGlow, p.x, p.y - 44, 80, 100, 0.25 + 0.4 * p.chill.k);   // Kälte (Affix Eisig)
+    drawPortals(c, g, true);
+    drawGate(c, g, t, true);
     drawProjectiles(c, g, t);
     drawAimLines(c, g);
     drawParticles(c, g);
     drawRings(c, g);
-    drawLights(c, g, t, biome);
+
+    // Deckebene: ab hier liegt alles unberührt über der WebGL-Schicht; ohne sie geht es auf W weiter, mit einfachem Lichtschein
+    const frontX = layX(lb.front, PAR_FRONT, SHAKE.front);
+    const cv = figUse ? Gl.frame(W.cv, F.cv, propUse ? P.cv : null, k, lightScene(g, t, biome, camPx, shx, frontX)) : null;
+    figUse = false;
+    if (cv) { glView = { cv, tints: [], top: false }; c = clearLayer(O); }
+    else drawLights(c, g, t, biome);
     if (hasEvent(g, 'fog')) {
       drawEventFog(c, g, t, camX, lb);
       wset(c);
@@ -7563,20 +8075,28 @@ const Render = (() => {
       drawQuakeWarn(c, g, t);
       drawProjectiles(c, g, t);
     }
+    // Ankündigungen und Geschosse liegen mit WebGL immer auf der Deckebene, damit kein Effekt sie verdeckt
+    if (glView && !(hasEvent(g, 'fog') || tk > 0 || stormOn(g) || (p.blindT > 0 && !p.dead))) {
+      wset(c);
+      drawHazards(c, g, t, true);
+      drawQuakeWarn(c, g, t);
+      drawProps(c, g, t, true);
+      drawPincer(c, g, t);
+      drawProjectiles(c, g, t);
+    }
     if (riftOn(g)) drawRift(c, g, t, camX);   // Zeitriss (Sternenturm): die Welt stockt, ein Riss klafft über der Arena
 
     // Vordergrund
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     drawFog(c, t * 1.4, camX, 1.1, GROUND_Y - 10, 0.05 * fogA, 4, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), 0);
-    drawTierAtmosphere(c, g, t, camX);
+    if (!glView) c.drawImage(lb.front.c, frontX, 0);      // mit WebGL liegt er schon darunter und öffnet sich
+    drawParticles(c, g, 'front', camX, Math.round(shx * SHAKE.front), 0);
+    drawDebris(c, g, camX);
+    c = drawTierAtmosphere(c, g, t, camX);
     if (hasEvent(g, 'bloodmoon')) {     // rotes Mondlicht über allem
+      c = tint(c, '#ffa090');
       c.save();
-      c.globalCompositeOperation = 'multiply';
-      c.fillStyle = '#ffa090';
-      c.fillRect(0, 0, PIX_W, PIX_H);
-      c.globalCompositeOperation = 'source-over';
       c.fillStyle = 'rgba(110,0,0,0.12)';
       c.fillRect(0, 0, PIX_W, PIX_H);
       c.restore();
@@ -7626,12 +8146,18 @@ const Render = (() => {
 
   function drawTitleScene(g, t) {
     prepareTitle();
-    const c = W.c, u = () => c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    worldOX = 0; worldOY = 0;
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    updateTilt(t);
+    const c = W.c;
+    let ox = 0, oy = 0;          // Versatz der laufenden Ebene
+    const u = () => c.setTransform(0.5, 0, 0, 0.5, ox, oy);
+    const layer = (id, dx = 0) => {
+      [ox, oy] = tiltOf(id);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.drawImage(TL[id], ox + dx - TILT.pad, oy - TILT.pad);
+    };
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    c.drawImage(TL.sky.c, 0, 0);
+    layer('sky');
     u();
 
     // Wetterleuchten in der Wolkenbank: kurzes Doppel-Flackern, das Baals Schatten aufscheinen lässt
@@ -7641,7 +8167,7 @@ const Render = (() => {
       c.save();
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = stepA(a);
-      box(c, 0, 0, VIEW_W, 250, '#2a0c1c');
+      box(c, -20, -20, VIEW_W + 40, 270, '#2a0c1c');
       c.restore();
     }
     // Mondschein atmet
@@ -7658,8 +8184,7 @@ const Render = (() => {
     }
 
     // Ferne: Gemäuer mit flackernden Fenstern und glühendem Tor
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(TL.far.c, 0, 0);
+    layer('far');
     u();
     for (const [x, y, i] of TA.WINDOWS) {
       const f = flick(t * 0.6, i);
@@ -7669,13 +8194,13 @@ const Render = (() => {
     drawFog(c, t, 0, 0, TA.KEEP_BASE - 20, 0.12, 5, Lb.ruins.fog);
 
     // Ruinen-Rahmen (sacht schwankend), Boden mit pulsierender Lava
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(TL.mid.c, Math.round(Math.sin(t * 0.23) * 2), 0);
-    c.drawImage(TL.ground.c, 0, 0);
+    layer('mid', Math.round(Math.sin(t * 0.23) * 2));
+    layer('ground');
+    worldOX = ox; worldOY = oy;   // die Barbaren stehen auf dem Boden
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.globalAlpha = stepA(0.45 + 0.3 * Math.sin(t * 1.7));
-    c.drawImage(TL.groundGlow.c, 0, 0);
+    c.drawImage(TL.groundGlow, ox - TILT.pad, oy - TILT.pad);
     c.restore();
     u();
 
@@ -7799,12 +8324,12 @@ const Render = (() => {
 
     worldOX = -camPx; worldOY = -lift;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(lb.ground.c, worldOX, GROUND_Y / 2 + worldOY);
+    drawFloor(c, lb.ground, camPx, 0, worldOY);
     if (lb.groundGlow && S.heat > 0) {
       c.save();
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = stepA((0.45 + 0.3 * Math.sin(t * 1.7)) * S.heat);
-      c.drawImage(lb.groundGlow.c, worldOX, GROUND_Y / 2 + worldOY);
+      drawFloor(c, lb.groundGlow, camPx, 0, worldOY);
       c.restore();
     }
     wset(c);
@@ -8143,6 +8668,7 @@ const Render = (() => {
       return;
     }
 
+    glView = null;               // setzt drawWorld, wenn die WebGL-Schicht läuft
     const view = titleBackdrop(g) ? drawTitleScene(g, t)
       : g.state === 'STORY' ? drawStoryScene(g, t, g.story.kind)
       : g.state === 'ENDING' ? drawStoryScene(g, t, 'choice')
@@ -8156,14 +8682,17 @@ const Render = (() => {
     const mq = g.mosaicT > 0 ? g.mosaicT / MOSAIC_DUR : 0;
     const blk = Math.round(1 + 11 * mq * mq);
     if (blk > 1) {
+      if (glView) {              // das Mosaik nimmt das fertige Bild: in Weltpixeln auf W zusammensetzen
+        W.c.setTransform(1, 0, 0, 1, 0, 0);
+        composeGl(W.c, PIX_W, PIX_H);
+      }
       const mw = PIX_W / blk, mh = PIX_H / blk;
       M.c.imageSmoothingEnabled = false;
       M.c.clearRect(0, 0, PIX_W, PIX_H);
       M.c.drawImage(W.cv, 0, 0, PIX_W, PIX_H, 0, 0, mw, mh);
       screen.drawImage(M.cv, 0, 0, mw, mh, 0, 0, PIX_W * k, PIX_H * k);
-    } else {
-      screen.drawImage(W.cv, 0, 0, PIX_W * k, PIX_H * k);
-    }
+    } else if (glView) composeGl(screen, PIX_W * k, PIX_H * k);
+    else screen.drawImage(W.cv, 0, 0, PIX_W * k, PIX_H * k);
 
     // UI-Ebene in 960er-Einheiten
     const u = k / 2;

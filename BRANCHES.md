@@ -4,6 +4,113 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `tiefe-bewegung`
+
+**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), mit `tiefe` in `main` seit 23.12.2026 (v0.10.0)
+**Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
+
+**Neu – Paket (d) Bewegung in der Tiefe**
+- Auftritt aus der Tiefe: Gegner wachsen im Portal in fünf Größenstufen heran (`enemyPortal` in `js/entities.js`, `DEPTH` in `js/render.js`). Wer aus Asche, Grab, Ei oder Glocke kommt, erscheint wie bisher
+- Vharog, Azhul, Rattenkönig, Draugmar und Hrimgar kommen aus der Kulisse nach vorn, hinter Fackeln und Objekten vorbei (`fromDepth`, `approach` in `js/bosses.js`). Der Auftritt dauert weiter 2,8 s, danach stehen sie am selben Platz wie vorher
+- Portale und Tore haben eine hintere und eine vordere Ringhälfte; der Barbar geht durch das Tor hindurch und verschwindet im Licht
+- Trümmer zur Kamera (`addDebris`) bei Bossstampfern, stürzender Säule und Pulverfass, höchstens 8. Nie über dem Barbaren oder einer Ankündigung, keine bei Nebel, Sturm, Blendung und Albdruck
+- Druckwelle (`addShock`, `SHOCKS` in `js/gl.js`) bei Erdspalter, Bossstampfern und Explosionen: 0,25 s, höchstens 3 Weltpixel, höchstens 2 zugleich, nur auf der Kulisse und nur in der Stufe Voll
+- Alle Bossstampfer laufen über `bossStomp` (Risse, Druckwelle, Trümmer)
+
+**Geprüft**
+- Klassisch nach dem Auftritt pixelgleich mit `tiefe` (13 Reiche mit zwei Gegnern, 13 Bosse; bei Hrimgar steht nur das Gehbild in einem anderen Schritt)
+- 13 Bosskämpfe in allen drei Stufen ohne Fehler, Druckwelle in 13 Reichen nur in Voll sichtbar
+- `file://` in Chrome und Edge sowie in Firefox (Voll), Verlust und Rückkehr des Grafikkontexts
+- Aschenacht, Baals Traum und Aschentraum in 13 Reichen; Auftritt der fünf Herren in allen Stufen des Spiels
+- Nebel, Stürme, Blendung und Albdruck: Gegner aus der Tiefe sind nicht besser zu sehen als vorher, Trümmer fallen aus
+- Champions mit allen 12 Affixen, Verborgene bleiben verborgen, vier Schattenbarbaren, vier Barbaren in fünf Paletten
+- Offen: schwacher Rechner (Laptop mit integrierter Grafik), Safari
+
+---
+
+## `tiefe-boden-und-luft`
+
+**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), mit `tiefe` in `main` seit 23.12.2026 (v0.10.0)
+**Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
+
+**Neu – Paket (c) Boden und Luft**
+- Bodenspuren (Canvas 2D, in jeder Stufe): Blut nach Kills, Brandflecken nach Explosion, Feuersäule, Feuerband und Blitz, Risse nach Erdspalter und Bossstampfern. `addMark` in `js/entities.js`, höchstens 40, 20 s; laufen mit dem Fluchtboden (`drawMarks`)
+- Hoher Vordergrund (`frontDense` in `js/backdrops.js`) in Ruinen, Finsterwald, Stollen, Wrackküste und Höllengemäuer, nur mit WebGL. Er öffnet sich um Barbar, Boss und Gefahrenzonen, Figuren scheinen überall durch
+- Der Vordergrund liegt mit WebGL unter Wetter und Ankündigungen statt darüber
+- Spiegelungen: Lachen im Totenmoor (`groundWet`, `wet` in `js/biomes.js`), Gezeitentümpel und Eisfläche (`PROP_WET`)
+- Ziehender Nebel in der Nebelfarbe des Reichs, von Fackeln gefärbt (`MIST`); die gemalten Schwaden sind dafür ein Drittel schwächer. Das Ereignis Nebel ist unverändert
+- Hitzeflimmern in Höllengemäuer, Drachenhort und Knochenwüste (`heat`), höchstens 2 Weltpixel, nur auf der Kulisse
+- Spiegelungen, Nebel und Flimmern gibt es nur in der Stufe Voll
+- `Gl.debug` kennt jetzt auch `mist` und `wet`
+
+**Geprüft**
+- Klassisch ohne Bodenspuren pixelgleich mit `tiefe` (13 Reiche)
+- `file://` in Chrome und Firefox, Verlust und Rückkehr des Grafikkontexts, Bildgrößen 960×540 bis 1920×1080
+- Offen: schwacher Rechner (Laptop mit integrierter Grafik), Safari
+
+---
+
+## `tiefe-licht`
+
+**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), mit `tiefe` in `main` seit 23.12.2026 (v0.10.0)
+**Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
+
+**Neu – Paket (b) Licht** (WebGL-Schicht `js/gl.js`)
+- Echtes Licht (`Lights`): Fackeln, Feuer, Lava, Brandgeschosse, Explosionen, Blitze, Händlerlaterne, Bosskern. Höchstens 16 je Bild, die drei stärksten werfen Schlagschatten und blenden weich um
+- Schatten von Figuren und hohen Arena-Objekten (neue Objektebene `P` für Säule, Glocke, Spiegel, Katapult, Scheiterhaufen)
+- Randlicht an den Figuren, Lichtfahnen vom Mond (`shaft` je Reich in `js/biomes.js`, beim Blutmond rot), Glühen heller Stellen
+- Regler: `LIGHT` in `js/render.js`, je Reich `lightK` (Fackelstärke) und `rimUp` (Licht von unten: Drachenhort, Hölle), je Stufe `amb` in `TIER_FX`
+- Option **Grafikeffekte** (Voll, Sparsam, Klassisch), gespeichert unter `baalbarian.gfx`; heißt nicht „Effekte“, weil so schon der Lautstärkeregler heißt
+- Selbsttätiges Herunterschalten (`Gfx.watch`): drei Sekunden unter 50 Bildern/s im Kampf, nur für die Sitzung, nie nach eigener Wahl oder mit `?gfx=`
+- `Gl.debug` kennt jetzt auch `props`, `light`, `rim`, `shafts`, `glow`
+
+**Geprüft**
+- Klassisch pixelgleich mit `tiefe` (13 Reiche, je eine Szene mit Säule und Glocke)
+- `file://` in Chrome und Firefox, Verlust und Rückkehr des Grafikkontexts
+- Offen: schwacher Rechner (Laptop mit integrierter Grafik), Safari
+
+---
+
+## `tiefe-raum-und-luft`
+
+**Status:** in `tiefe` gemergt am 23.12.2026 (v0.9.7), mit `tiefe` in `main` seit 23.12.2026 (v0.10.0)
+**Spielversion:** v0.9.7 (kein Versionssprung, steigt erst beim Abschluss von `tiefe`)
+
+**Neu – Paket (a) Raum und Luft** (alles Canvas 2D, auch mit `?gfx=classic` und ohne WebGL)
+- Fluchtboden: Jede Bodenzeile ist um die Arenamitte gestreckt und läuft entsprechend schneller, unten 1,35-fach (`FLOOR_K` in `js/render.js`). Die Fußlinie läuft genau mit der Spielebene, Füße rutschen nicht. Gilt auch für Lavarisse und Storybilder
+- Wackeln nach Tiefe (`SHAKE`): Himmel steht, fern 0,15, Mitte 0,45, Boden 1 bis 1,25, Vordergrund 1,4 (nur waagerecht)
+- Luftperspektive: Dunst in der Nebelfarbe über ferner (35 %) und mittlerer Ebene (15 %), einmal beim Backen (`HAZE`). `haze` je Reich regelt nach: Sternenturm und Hölle 0,5, Ruinen 0,7, Küste 0,75, Friedhof und Seuchendorf 0,8
+- Partikel in drei Tiefen (`MOTE_Z` in `js/biomes.js`, Feld `z` am Emitter, auch als Liste, die reihum gilt). Vorn höchstens 12, nie nah am Barbaren oder über dem HUD, keine bei Nebel, Sturm, Blendung und Albdruck
+- Titelbild folgt der Maus (`TILT`), vorn höchstens 8 Weltpixel; ohne Maus pendelt es in 14 s
+
+---
+
+## `tiefe`
+
+**Status:** gemergt am 23.12.2026 (v0.10.0), Sammel-Branch für das Tiefe-Update
+**Spielversion:** v0.10.0 – „FIRE & SHADOW UPDATE“
+
+**Enthält:** Paket (0) Fundament, Paket (a) Raum und Luft (Abschnitt `tiefe-raum-und-luft`), Paket (b) Licht (Abschnitt `tiefe-licht`), Paket (c) Boden und Luft (Abschnitt `tiefe-boden-und-luft`) und Paket (d) Bewegung in der Tiefe (Abschnitt `tiefe-bewegung`)
+
+**Neu – Abschluss (v0.10.0)**
+- `GAME_VERSION` 0.10.0, Update-Name „FIRE & SHADOW UPDATE“ (`title.update`), neue Gruppe in der Chronik, Versionsverlauf in beiden Teilen der README
+- Beim Merge noch offen: Probespiel von Hand, schwacher Rechner (Laptop mit integrierter Grafik), Safari
+
+**Neu – Paket (0) Fundament**
+- `js/gl.js`: WebGL-2-Schicht zwischen Welt und Bildschirm; der Shader reicht das Bild noch unverändert durch
+- Figurenebene `F` (`figs`, `toFigs` in `js/render.js`): Gegner, Bosse, Barbar und Händler. Nicht darin: verborgene Champions (`veilAlpha` unter 0,5), Abgetauchte, Nachbilder, Malakars Trugbilder, Ulgroth am Horizont
+- Deckebene `O`: Wetter, Ankündigungen, Geschosse, Vordergrund, Stimmung, Vignette; liegt als 2D-Canvas über dem WebGL-Bild
+- Farbschleier (Blutmond, Hart, Albtraum) liegen als `multiply` auf dem fertigen Bild statt im Shader (`tint`, `composeGl`); was darüber gehört, kommt auf `O2`
+- Sprite-Pakete `assets/sprites/data/<typ>.js` für `file://`, erzeugt mit `node tools/sprite-pack.js`; im Dev-Modus über `http` meldet die Konsole veraltete
+- Rückfall auf das bisherige Bild ohne WebGL 2, bei Software-Rendering, gesperrter Textur, Shader-Fehler und verlorenem Grafikkontext; Grund in der Konsole (`[gl]`)
+- `?gfx=full|light|classic` (seit `tiefe-licht` das Objekt `Gfx` samt Option im Menü). `Gl.debug = 'figs'` in der Konsole zeigt die Figurenebene
+
+**Bildvergleich mit v0.9.7**
+- Klassisch: pixelgleich (13 Reiche in drei Stufen, Wetter, Mosaik, 13 Bosse)
+- WebGL: höchstens 3 von 255 Farbstufen Abweichung, mit zwei Ausnahmen: Ankündigungen werden doppelt gezeichnet, Warnkreise wirken etwas kräftiger und liegen über den Füßen; der Schein des Zeitrisses ist vor hellem Himmel etwas schwächer
+
+---
+
 ## `github-pages`
 
 **Status:** gemergt am 10.12.2026 (v0.9.7)

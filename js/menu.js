@@ -53,6 +53,14 @@ function toggleCrt() {
   g.toast = { text: g.crt ? tr('toast.crtOn') : tr('toast.crtOff'), t: 1.4 };
 }
 
+// Grafikstufe (Gfx in js/config.js): voll → sparsam → klassisch; ohne WebGL bleibt es bei klassisch
+function cycleGfx(dir = 1) {
+  if (!Gl.available()) { Sfx.denied(); return; }
+  const n = GFX_LEVELS.length, now = Gfx.set(GFX_LEVELS[(GFX_LEVELS.indexOf(Gfx.pick) + (dir < 0 ? -1 : 1) + n) % n]);
+  Sfx.select();
+  g.toast = { text: now ? tr('toast.gfx', { level: tr('gfx.' + Gfx.pick) }) : tr('toast.gfxRestart'), t: now ? 1.4 : 2.6 };
+}
+
 // Toast kommt erst mit fullscreenchange (FullScreen in js/game.js), damit er den echten Zustand zeigt
 function toggleFullscreen() {
   Sfx.select();
@@ -221,6 +229,7 @@ const MENUS = {
       toggle('sound', () => onOff(!Sfx.muted), toggleMute),
       toggle('lang', () => tr('lang.name'), toggleLang),
       toggle('crt', () => onOff(g.crt), toggleCrt),
+      { ...toggle('gfx', () => tr(Gl.available() ? 'gfx.' + Gfx.pick : 'gfx.none'), cycleGfx), dim: !Gl.available() },
       toggle('fullscreen', () => onOff(FullScreen.active()), toggleFullscreen),
       toggle('mode', () => tr('mode.' + Controls.mode), toggleControlMode),
       toggle('rumble', () => onOff(Pad.rumbleOn), toggleRumble),
