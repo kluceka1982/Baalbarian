@@ -34,6 +34,13 @@ const I18N = {
     'title.hint': 'Pfeiltasten / Maus – wählen  ·  ENTER / Klick – bestätigen  ·  {#changelog} – Chronik',
     'title.hintPad': '✚ – wählen  ·  {#start} – bestätigen  ·  {#changelog} – Chronik',
 
+    // Neue Spielversion auf dem Server (js/update.js): Banner im Titel, Zeile im Pausemenü
+    'update.ready': 'Neue Version v{v}  ·  {#update} / Klick – neu laden',
+    'update.readyPad': 'Neue Version v{v}  ·  {#update} – neu laden',
+    'update.loading': 'Version v{v} wird geladen …',
+    'update.failed': 'Neue Version ließ sich nicht laden',
+    'update.pause': 'v{v}  ·  v{to} im Hauptmenü verfügbar',
+
     // Chronik der Versionen (Klick auf die Versions-Plakette, js/menu.js openChangelog)
     'changelog.title': 'CHRONIK DER VERSIONEN',
     'changelog.new': 'NEU',
@@ -48,6 +55,9 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.2', 'Ruf der neuen Version', [
+          'Liegt eine neuere Version bereit, meldet es ein Banner im Hauptmenü; ein Klick oder die Taste U lädt sie. In der Pause steht der Hinweis neben der Versionsnummer.',
+        ]],
         ['0.10.1', 'Klare Werte', [
           'Der Händler zeigt vor dem Kauf, wie sich deine Werte ändern, die Segenswahl ebenso für die gewählte Karte: Gewinn in Gold, Nachteile in Rot.',
           'Waren, Blutsegen, Flüche und Heimsuchungen sagen knapp und in Zahlen, was sie bewirken – samt Obergrenzen und Ausnahmen.',
@@ -3500,6 +3510,12 @@ const I18N = {
     'title.hint': 'arrow keys / mouse – choose  ·  ENTER / click – confirm  ·  {#changelog} – chronicle',
     'title.hintPad': '✚ – choose  ·  {#start} – confirm  ·  {#changelog} – chronicle',
 
+    'update.ready': 'New version v{v}  ·  {#update} / click – reload',
+    'update.readyPad': 'New version v{v}  ·  {#update} – reload',
+    'update.loading': 'Loading version v{v} …',
+    'update.failed': 'The new version could not be loaded',
+    'update.pause': 'v{v}  ·  v{to} available in the main menu',
+
     'changelog.title': 'CHRONICLE OF AGES',
     'changelog.new': 'NEW',
     'changelog.open': 'Click – chronicle of ages',
@@ -3509,6 +3525,9 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.2', 'Call of the New Version', [
+          'When a newer version awaits, a banner in the main menu says so; a click or the U key loads it. While paused, the notice stands beside the version number.',
+        ]],
         ['0.10.1', 'Clear Values', [
           'The merchant shows how your values will change before you buy, and the boon choice does the same for the selected card: gains in gold, drawbacks in red.',
           'Wares, blood boons, curses and hauntings say briefly and in numbers what they do – limits and exceptions included.',
@@ -6974,10 +6993,10 @@ function heroWord(w) {
 }
 
 // Hinweiszeile: mit dem Controller die Fassung „…Pad“, im Modus Tastatur + Maus „…Mouse“ (falls vorhanden)
-function hint(key) {
-  if (typeof Controls !== 'undefined' && Controls.padView() && (key + 'Pad') in I18N.en) return tr(key + 'Pad');
-  if (typeof Controls !== 'undefined' && Controls.mode === 'mouse' && (key + 'Mouse') in I18N.en) return tr(key + 'Mouse');
-  return tr(key);
+function hint(key, params) {
+  if (typeof Controls !== 'undefined' && Controls.padView() && (key + 'Pad') in I18N.en) return tr(key + 'Pad', params);
+  if (typeof Controls !== 'undefined' && Controls.mode === 'mouse' && (key + 'Mouse') in I18N.en) return tr(key + 'Mouse', params);
+  return tr(key, params);
 }
 
 const fmtInt = (n) => Math.round(n).toLocaleString(Lang.locale);

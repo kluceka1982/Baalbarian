@@ -4,6 +4,26 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `versions-hinweis`
+
+**Status:** in Arbeit
+**Spielversion:** v0.10.2
+
+**Neu**
+- Hinweis auf eine neuere Spielversion (`Updater` in `js/update.js`): liest `GAME_VERSION` aus der `js/config.js` auf dem Server, beim Start und höchstens alle 10 Minuten, nur im Titel und in der Pause
+- Banner im Titel (`drawUpdateNotice` in `js/render.js`): Klick, U oder Controller X frischt Skripte und Sprite-Bögen im Cache auf und lädt neu
+- Pausemenü: Zeile neben der Versionsnummer, ohne Neuladen
+
+**Geändert**
+- `hint()` in `js/i18n.js` nimmt Platzhalter an wie `tr()`
+- Neue feste Taste `KEYS.update`
+
+**Zu wissen**
+- Pushes ohne Versionssprung (Bugfixes) lösen keinen Hinweis aus
+- Offene Tabs mit v0.10.1 oder älter bekommen keinen Hinweis, dort fehlt die Prüfung
+
+---
+
 ## `klare-werte`
 
 **Status:** gemergt am 23.12.2026 (v0.10.1)
