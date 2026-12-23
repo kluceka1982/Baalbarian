@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `versions-hinweis`
 
-**Status:** in Arbeit
+**Status:** gemergt am 24.12.2026 (v0.10.2)
 **Spielversion:** v0.10.2
 
 **Neu**
