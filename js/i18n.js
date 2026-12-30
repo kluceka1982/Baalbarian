@@ -67,6 +67,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.6', 'Was der Sand freigibt', [
+          'Die Knochenwüste ist fertig gemalt: eine geborstene Tempelhalle am Horizont, Windrippeln im Sand und Gebeine, Waffen und Trümmer im Vordergrund.',
+          'Auch der Herr der Knochenwüste hat eine neue Gestalt: Hornplatten, Dornen und Speere, die noch in seinem Leib stecken.',
+        ]],
         ['0.10.5', 'Der Griff nach dem Mond', [
           'In der Knochenwüste liegt der gefallene Titan nun in voller Größe im Sand: Seine Hand greift noch immer nach der roten Scheibe am Himmel, und Geier kreisen über ihm.',
           'Davor versinkt das Reich der Sonne: geneigte Obelisken, eine halb begrabene Sonnenscheibe, die Speere der Legion und zerfetzte Tücher im Wind.',
@@ -3559,6 +3563,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.6', 'What the Sand Gives Up', [
+          'The Bone Wastes are fully repainted: a shattered temple hall on the horizon, wind ripples in the sand, and bones, weapons and rubble in the foreground.',
+          'The lord of the Bone Wastes has a new shape, too: plates of horn, spines, and spears still lodged in his body.',
+        ]],
         ['0.10.5', 'Reaching for the Moon', [
           'In the Bone Wastes the fallen titan now lies in the sand in all his vastness: his hand still reaches for the red disc in the sky, and vultures circle above him.',
           'Before him the realm of the sun is sinking: leaning obelisks, a half-buried sun disc, the spears of the legion and torn cloth in the wind.',

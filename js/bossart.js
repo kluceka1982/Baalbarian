@@ -1667,10 +1667,11 @@ function makeBossArt(H) {
   const mawReady = () => Sprites.has('dunemaw', 'shut');
   function mawFrame(b) {
     if (b.dead) return 'dead';
-    if (b.act === 'arc') return 'arc';
-    if (b.act === 'listen' || b.act === 'baited' || b.act === 'surface') return 'open' + (Math.floor(b.anim * 3) % 2);
-    if (b.act === 'fountainWind' || b.act === 'spitWind') return 'roar';
-    return 'shut';
+    if (b.act === 'arc') return Math.floor(b.anim * 8) % 2 ? 'arc1' : 'arc';
+    if (b.act === 'surface') return 'open3';
+    if (b.act === 'listen' || b.act === 'baited') return 'open' + (Math.floor(b.anim * 6) % 4);      // die Lappen pulsen, die Zahnkränze mahlen
+    if (b.act === 'fountainWind' || b.act === 'spitWind') return Math.floor(b.anim * 10) % 2 ? 'roar1' : 'roar';
+    return Math.floor(b.anim * 2.5) % 2 ? 'shut1' : 'shut';
   }
   // ohne Bogen: Code-Zeichnung – ein segmentierter Leib mit kreisrundem Schlund voller Zahnringe
   function mawBody(c, b, t) {
@@ -1703,21 +1704,46 @@ function makeBossArt(H) {
     clipGround(c, () => spr(c, Sprites.get('dunemaw', mawFrame(b), o), b.x + shakeOf(b), G + (1 - rise) * MAW.h * 1.1, b));
     return true;
   }
-  // hinten: aufgewühlter Sand am Austritt
+  // aufgeworfener Sand: unruhiger Wall mit hellem Kamm, rieselt in groben Schritten
+  function mawSand(c, x, hw, hh, t, seed) {
+    const tick = Math.floor(t * 7);
+    for (let dx = -hw; dx < hw; dx += 2) {
+      const u = dx / hw, lump = 0.72 + 0.18 * Math.sin(dx * 0.19 + seed) + 0.1 * Math.sin(dx * 0.53 + seed * 3 + tick * 0.9);
+      const y = snap(G - hh * Math.pow(1 - u * u, 0.7) * lump), X = snap(x + dx);
+      box(c, X, y, 2, G + 6 - y, '#4a2a18');
+      box(c, X, y, 2, Math.min(8, G + 6 - y), '#8a5a34');
+      box(c, X, y, 2, 2, (dx / 2 + tick) % 7 ? '#c08a54' : '#e8bc84');
+    }
+  }
+  // Austrittsstellen: im Bogen taucht er hinten und vorn in den Sand
+  const mawHoles = (b) => (b.act === 'arc' ? [[-b.facing * 170, 62], [b.facing * 128, 46]] : [[-b.facing * 4, 92]]);
+  // hinten: der Wall hinter dem Leib
   function mawBack(c, b, t) {
     if (b.rise <= 0.05 && !b.dead) return;
-    pixEllipse(c, b.x, G + 2, 90, 10, '#5a4028');
-    pixEllipse(c, b.x - 10, G, 70, 6, '#a88050');
+    const k = b.dead ? Math.max(0, 1 - b.dieT * 0.4) : Math.min(1, b.rise * 1.5);
+    for (const [dx, hw] of mawHoles(b)) { pixEllipse(c, b.x + dx, G + 2, hw + 10, 8, '#4a2a18'); mawSand(c, b.x + dx, hw, 26 * k, t, 1); }
   }
+  // Augen je Bild in Bildpixeln ab Fußpunkt (y nach oben), am Bogen gemessen; lauschend sind sie abgewandt
+  const MAW_EYES = { shut: [2, 113], shut1: [4, 111], roar: [-14, 106], roar1: [-15, 106], arc: [40, 44], arc1: [39, 45] };
   function mawFront(c, b, t) {
-    if (b.dead || b.rise < 0.3) return;
-    const open = b.act === 'listen' || b.act === 'baited';
-    if (open) glow(c, L().sandGlow, b.x + b.facing * 96, G - 100, 150, 130, 0.35 + 0.15 * Math.sin(t * 6));
-    // glimmende Augen über dem Schlund (sitzen fest am Sprite, der um (1 - rise) · h · 1,1 versenkt ist)
-    const y = G + (1 - b.rise) * MAW.h * 1.1 - MAW.h + 40;
-    glow(c, L().fireGlow, b.x + b.facing * 20, y, b.phase > 0 ? 70 : 50, 30, 0.45 + 0.25 * Math.sin(t * 5));
-    // Sandpanzer bröselt, solange er oben ist
-    if (Math.random() < 0.1) box(c, snap(b.x + (Math.random() - 0.5) * 100), snap(y + Math.random() * 120), 2, 2, '#c8a070');
+    if (b.rise <= 0.05 && !b.dead) return;
+    const k = b.dead ? Math.max(0, 1 - b.dieT * 0.4) : Math.min(1, b.rise * 1.5), sink = (1 - b.rise) * MAW.h * 1.1;
+    if (!b.dead && b.rise >= 0.3) {
+      const open = b.act === 'listen' || b.act === 'baited', p2 = b.phase > 0;
+      if (open) glow(c, b.phase > 0 ? L().fireGlow : L().sandGlow, b.x + b.facing * 72, G - 104, 130, 130, 0.35 + 0.15 * Math.sin(t * 6));
+      const eye = mawReady() ? MAW_EYES[mawFrame(b)] : [10, 105];
+      if (eye && G - eye[1] * 2 + sink < G) glow(c, L().fireGlow, b.x + b.facing * eye[0] * 2, G - eye[1] * 2 + sink, p2 ? 60 : 44, p2 ? 40 : 30, 0.45 + 0.25 * Math.sin(t * 5));
+      // Sand rinnt aus den Fugen der Platten
+      if (b.act !== 'arc') for (let i = 0; i < 9; i++) {
+        const q = (t * (0.7 + (i % 3) * 0.12) + i * 0.37) % 1, y = G - 196 + (i * 53) % 150 + sink + q * q * 70;
+        if (y > G - 10) continue;
+        c.save(); c.globalAlpha = q < 0.6 ? 0.9 : 0.5;
+        box(c, snap(b.x + b.facing * (-58 + (i * 37) % 96)), snap(y), 2, q > 0.4 ? 6 : 4, i % 2 ? '#e0b47c' : '#b47e4a');
+        c.restore();
+      }
+    }
+    // vorn: der Wall verdeckt, wo der Leib im Boden steckt
+    mawHoles(b).forEach(([dx, hw], i) => mawSand(c, b.x + dx + 4, hw * 0.9, 15 * k, t, 4 + i));
   }
   const mawPortrait = () => (mawReady() ? composePortrait([{ s: Sprites.get('dunemaw', 'open0', { flip: true }), x: 0, y: 0 }], 0.55) : null);
 

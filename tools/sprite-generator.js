@@ -5861,84 +5861,208 @@ const SpriteGen = (() => {
   });
 
   /* ---------------- Der Dünenschlund (Fußpunkt = Austrittsstelle im Sand, schaut nach rechts) ----------------
-     Ein riesiger Sandwurm (~125 px über dem Sand): Leib aus geriffelten Panzerringen, ein Kopf mit kreisrundem Schlund
-     voller Zahnringe, im Rachen glimmt es. shut = geschlossen, open0/1 = lauschend offen, roar = speiend, arc = Bogen
-     durch Sand und Luft, dead. Phase 2: Variante wrath. Im Spiel wird er unterhalb der Bodenzeile abgeschnitten. */
+     Ein riesiger Sandwurm (~125 px über dem Sand), als räumliche Form berechnet: überlappende Hornplatten mit dunklem Fleisch in
+     den Fugen, Rückendornen, Hakenborsten am Bauch; im Leib stecken Speere der Legion. Der Kopf schließt sich mit fünf
+     Kieferlappen zum Schnabel; offen klappen sie auf wie eine Blüte, innen Zahnreihen und ein glimmender Rachen.
+     shut0/1 = geschlossen, open0–3 = lauschend offen, roar0/1 = speiend, arc0/1 = Bogen durch Sand und Luft, dead.
+     Phase 2: Variante wrath (Glut in den Fugen). Im Spiel wird er unterhalb der Bodenzeile abgeschnitten. */
   PAL.dunemaw = {
-    k: '#0a0604',
-    H: '#a8845a', h: '#7a5a38', j: '#4a3420',                                     // Haut
-    P: '#d8c098', p: '#a8906a',                                                   // Panzerringe
-    M: '#5a1a14', m: '#2a0808',                                                   // Schlund
-    W: '#f0e8d0', w: '#b8ac90',                                                   // Zähne
-    O: '#ffd0a0', o: '#ff7a3a', E: '#fff0c0', e: '#ffb04a',                       // Rachenglut, Augen
+    k: '#0c0505',
+    0: '#21120c', 1: '#3e2618', 2: '#624229', 3: '#8a643f', 4: '#b38c5a', 5: '#d8b580', 6: '#f6e2b4',      // Hornplatten
+    a: '#1a0707', b: '#38100f', c: '#5e1e18', d: '#8a3626', f: '#b85c42',                                  // Fleisch, Fugen
+    A: '#140405', B: '#320809', C: '#5e1110', D: '#92221a', F: '#cc4a24',                                  // Schlund
+    t: '#3e2c1e', u: '#86704e', v: '#c8b68e', w: '#fff2d2',                                                // Zähne, Dornen
+    o: '#ff7a2a', O: '#ffba58', Q: '#fff0b8', e: '#ffae34', E: '#fff4c4',                                  // Rachenglut, Augen
+    s: '#24140c', S: '#55351f', T: '#8c6038', m: '#54300f', M: '#a56c28', N: '#efbe62',                    // Speerschaft, Bronze
   };
-  VARIANTS.dunemaw = { wrath: { e: '#ff5a2a', E: '#ffd0a0', o: '#ff3a1a', O: '#ffb07a', H: '#b07040', h: '#84502c', P: '#e0b080' } };
-  POST.dunemaw = { ramps: [['P', 'p'], ['H', 'h', 'j'], ['W', 'w'], ['M', 'm']], rim: true, shade: true, dith: true, grain: 0.08, sel: true, seed: 15 };
+  VARIANTS.dunemaw = { wrath: {
+    0: '#1c0c0a', 1: '#381a14', 2: '#5a2e20', 3: '#824a30', 4: '#ac7044', 5: '#d69a62', 6: '#f8cc94',
+    a: '#3a0804', b: '#74160a', c: '#b8320e', d: '#f0641c', f: '#ffb04a', C: '#7a140c', D: '#c03012', F: '#f86a22', e: '#ff4a22', E: '#ffd0a0',
+  } };
   Object.assign(GRID, { dunemaw: [340, 220, 170, 200] });
-  const DM_HI = ['H', 'h', 'j'], DM_PL = ['P', 'p', 'h'];
-  // Leib: Ringe entlang der Punkte pts (vom Sand zum Kopf), Radius r0 → r1, Rückenstacheln
-  function dmBody(G, pts, r0, r1) {
-    const n = pts.length;
-    for (let i = 0; i < n; i++) {
-      const q = i / (n - 1), r = lerp(r0, r1, q), [x, y] = pts[i];
-      blob(G, x, y, r, r * 0.92, DM_HI);
-      if (i < n - 1) {
-        const [nx, ny] = pts[i + 1], a = Math.atan2(ny - y, nx - x), px = -Math.sin(a), py = Math.cos(a);
-        chain(G, [[[x + px * r * 0.95, y + py * r * 0.95], [x - px * r * 0.95, y - py * r * 0.95], 1.4, DM_PL]]);   // Panzerring
-        // überlappende Platte: dunkler Schatten unter der Ringkante, Sandkörner auf dem Panzer
-        const bx2 = Math.cos(a), by2 = Math.sin(a);
-        for (let k = -r * 0.8; k <= r * 0.8; k += 0.7) G.set(x + px * k - bx2 * 2.5, y + py * k - by2 * 2.5, 'j');
-        for (let k = 0; k < 4; k++) { const u = ((i * 7 + k * 13) % 17) / 17 - 0.5; G.set(x + px * u * r * 1.2 - bx2 * r * 0.4, y + py * u * r * 1.2 - by2 * r * 0.4, k % 2 ? 'P' : 'h'); }
-        tri(G, [x - px * r - 3, y - py * r], [x - px * r + 3, y - py * r], [x - px * (r + 8), y - py * (r + 8)], 'p');   // Stachel
-      }
-    }
-  }
-  // Kopf bei h, Blick in Richtung ang; open = Schlund offen (0 zu, 1 weit), glow = Rachen glimmt
-  function dmHead(G, h, ang, open, o = {}) {
-    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
-    const P = (a, n = 0) => [h[0] + ux * a + px * n, h[1] + uy * a + py * n];
-    blob(G, h[0], h[1], 26, 24, DM_HI);
-    chain(G, [[P(-6, -24), P(-6, 24), 1.8, DM_PL]]);
-    const c = P(16);
-    if (open > 0) {
-      const R = 14 + open * 7;
-      blob(G, c[0], c[1], R + 2, R + 2, DM_PL);
-      blob(G, c[0], c[1], R, R, ['M', 'M', 'm']);
-      blob(G, c[0] - ux * 3, c[1] - uy * 3, R * 0.45, R * 0.45, ['O', 'o', 'm']);
-      for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 12; i++) {
-        const a = i * Math.PI / 6 + ring * 0.26, rr = R - ring * 5;
-        const b = [c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr];
-        tri(G, [b[0] + Math.cos(a + 1.6) * 2, b[1] + Math.sin(a + 1.6) * 2], [b[0] - Math.cos(a + 1.6) * 2, b[1] - Math.sin(a + 1.6) * 2],
-          [c[0] + Math.cos(a) * (rr - 6), c[1] + Math.sin(a) * (rr - 6)], ring ? 'w' : 'W');
-      }
-    } else {
-      // geschlossen: drei Panzerlappen schließen sich zur Spitze
-      for (const n of [-12, 0, 12]) tri(G, P(4, n - 7), P(4, n + 7), P(30, n * 0.2), n ? 'p' : 'P');
-      chain(G, [[P(6), P(28), 0.8, ['k', 'k', 'k']]], false);
-    }
-    // Augen oben auf dem Kopf
-    for (const n of [-16, -10]) { const e = P(-2, n).map(Math.round); G.set(e[0], e[1], o.dim ? 'j' : 'E'); G.set(e[0] + 1, e[1], o.dim ? 'j' : 'e'); G.set(e[0], e[1] + 1, 'k'); }
-  }
-  // Leib vom Sand zum Kopf: eine Kurve (Kontrollpunkte in Bildpixeln), n Ringe
-  const dmCurve = (a, b, c, n) => Array.from({ length: n }, (_, i) => { const q = i / (n - 1); return [lerp(lerp(a[0], b[0], q), lerp(b[0], c[0], q), q), lerp(lerp(a[1], b[1], q), lerp(b[1], c[1], q), q)]; });
+  const dmV = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  const dmDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const dmLen = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+  const dmNorm = (a) => { const l = dmLen(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const dmCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dmHash = (x, y) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const dmNoise = (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+    return lerp(lerp(dmHash(i, j), dmHash(i + 1, j), a), lerp(dmHash(i, j + 1), dmHash(i + 1, j + 1), a), b);
+  };
+  const DM_RAMP = { plate: '0123456', flesh: 'abcdf', maw: 'ABCDF', horn: 'tuvw', wood: 'sST', bronze: 'mMN' };
+  /* o: { curve (vier Stützpunkte vom Sand zum Kopf, y nach oben), ang (Blick hebt sich, rad), turn (Kopf dreht zum Betrachter, rad),
+     open (0 zu … 1 weit), spin (Zahnkranz dreht sich), r0/r1 (Halbmesser am Sand bzw. am Kopf), dim (erloschen), low (kurze Dornen), bare (ohne Speere) } */
   function dunemaw(G, o) {
-    const head = o.head || [18, -110];
-    dmBody(G, dmCurve([0, 6], o.mid || [-8, -60], [head[0] - 18, head[1] + 16], 8), 25, 20);
-    dmHead(G, head, o.ang ?? -0.25, o.open || 0, o);
+    const [p0, p1, p2, p3] = o.curve, M = 44, r0 = o.r0 || 27, r1 = o.r1 || 20, open = o.open || 0, spin = o.spin || 0;
+    // Mittellinie mit Bogenlänge, Richtung T und Rückenseite D
+    const L = [];
+    for (let i = 0; i <= M; i++) {
+      const q = i / M, w = 1 - q, k = [w * w * w, 3 * w * w * q, 3 * w * q * q, q * q * q];
+      L.push({ p: [0, 1].map((a) => p0[a] * k[0] + p1[a] * k[1] + p2[a] * k[2] + p3[a] * k[3]) });
+    }
+    let len = 0;
+    L.forEach((l, i) => { if (i) len += Math.hypot(l.p[0] - L[i - 1].p[0], l.p[1] - L[i - 1].p[1]); l.s = len; });
+    const ringN = Math.round(len / 12.5), RL = len / ringN;
+    const radius = (s) => lerp(r0, r1, s / len) + Math.sin(s / len * Math.PI) * 1.5;
+    const at = (s) => {
+      let i = 1; while (i < M && L[i].s < s) i++;
+      const a = L[i - 1], b = L[i], q = (s - a.s) / (b.s - a.s || 1), t = dmNorm([b.p[0] - a.p[0], b.p[1] - a.p[1], 0]);
+      return { p: [lerp(a.p[0], b.p[0], q), lerp(a.p[1], b.p[1], q), 0], t, d: [-t[1], t[0], 0] };
+    };
+    // Kegel und Stäbe: [A, B, Halbmesser A, Halbmesser B, Material], nach Ringen bzw. am Kopf sortiert
+    const spikes = [], headBits = [];
+    const around = (c, phi) => dmNorm([c.d[0] * Math.cos(phi), c.d[1] * Math.cos(phi), Math.sin(phi)]);
+    for (let i = 0; i < ringN; i++) {
+      const s = (i + 0.3) * RL, c = at(s), R = radius(s), list = [];
+      const cone = (phi, l, w, back, mat) => { const n = around(c, phi), a = dmV(c.p, n, R * 0.92); list.push([a, dmV(dmV(a, n, l), c.t, -back), w, 0.3, mat]); };
+      cone(0, (o.low ? 7 : 11) + (i % 3) * (o.low ? 1.5 : 2.5), 3, 6, 'horn'); cone(0.8, 6 + (i % 2) * 2, 2.1, 4, 'horn'); cone(-0.8, 6, 2.1, 4, 'horn');
+      cone(2.15, 5, 1.2, -3, 'horn'); cone(2.6, 5, 1.1, -3, 'horn');
+      spikes.push(list);
+    }
+    // Speere der Legion stecken zwischen den Platten
+    if (!o.bare) for (const [k, phi, ex, ey, ez] of [[0.36, 0.95, -23, 17, 8], [0.66, 0.75, -26, 6, 10]]) {
+      const c = at(k * len), i = Math.min(ringN - 1, Math.floor(k * ringN)), n = around(c, phi), a = dmV(c.p, n, radius(k * len) * 0.86), e = [a[0] + ex, a[1] + ey, a[2] + ez], u = [ex, ey, ez];
+      spikes[i].push([a, e, 1.25, 1.1, 'wood']); spikes[i].push([dmV(a, u, 0.22), dmV(a, u, 0.34), 2, 2, 'bronze']); spikes[i].push([dmV(a, u, 0.94), e, 1.8, 1.8, 'bronze']);
+    }
+    // Kopf: Achse U, dazu zwei Querachsen
+    const hp = [p3[0], p3[1], 0], ct = Math.cos(o.turn || 0), U = [Math.cos(o.ang) * ct, Math.sin(o.ang) * ct, Math.sin(o.turn || 0)];
+    const X = dmNorm([-Math.sin(o.ang), Math.cos(o.ang), 0]), Y = dmCross(U, X);
+    const HP = (a, r, psi) => dmV(dmV(dmV(hp, U, a), X, Math.cos(psi) * r), Y, Math.sin(psi) * r);
+    const petals = [];
+    for (let i = 0; i < 5; i++) {
+      const psi = (i + 0.5) * Math.PI * 2 / 5, K = [[5, 17, lerp(9.6, 11.5, open)], [17, lerp(16, 25, open), lerp(9, 11, open)], [lerp(29, 24, open), lerp(9.5, 32, open), lerp(5.2, 7.5, open)], [lerp(41, 29, open), lerp(1.5, 36, open), lerp(1, 2, open)]];
+      const pts = K.map(([a, r, w]) => ({ c: HP(a, r, psi), w }));
+      const out = dmNorm(dmV(HP(0, 1, psi), hp, -1)), side = dmNorm(dmCross(U, out));
+      petals.push({ pts, side, out });
+      if (open > 0.05) {      // Zähne an beiden Kanten, ein Haken an der Spitze
+        for (let j = 0; j < 7; j++) {
+          const q = 0.1 + j * 0.36, n = Math.min(2, Math.floor(q)), f = q - n, A = pts[n], B = pts[n + 1], w = lerp(A.w, B.w, f) * 0.8, c = [0, 1, 2].map((k) => lerp(A.c[k], B.c[k], f));
+          for (const m of [-1, 1]) { const b = dmV(c, side, m * w); headBits.push([b, dmV(dmV(dmV(b, out, -5.5 + j * 0.3), side, -m * 1.6), U, 2.5 * open), 1.5, 0.25, 'horn']); }
+        }
+        headBits.push([pts[3].c, dmV(dmV(pts[3].c, out, -5), U, 5), 1.8, 0.3, 'horn']);
+      }
+      else for (let j = 0; j < 8; j++) {      // geschlossen: Hauer greifen über die Naht
+        const q = 0.35 + j * 0.3, n = Math.min(2, Math.floor(q)), f = q - n, A = pts[n], B = pts[n + 1], w = lerp(A.w, B.w, f), m = j % 2 ? 1 : -1, c = [0, 1, 2].map((k) => lerp(A.c[k], B.c[k], f));
+        const b = dmV(dmV(c, side, m * w * 0.86), out, 1.6); headBits.push([b, dmV(dmV(b, side, m * (3.4 - j * 0.2)), U, -1.6), 1.25, 0.3, 'horn']);
+      }
+    }
+    if (open > 0.05) for (const [n, a, r, l, sh] of [[15, 9, 15.5, 7, 0], [11, 2, 11.5, 5, 0.3]]) for (let i = 0; i < n; i++) {      // Zahnkränze im Rachen
+      const psi = (i + sh + spin) * Math.PI * 2 / n;
+      headBits.push([HP(a, r, psi), HP(a + 2, r - l, psi), 1.5, 0.25, 'horn']);
+    }
+    // Stirndornen und Augen an der sichtbaren Seite; im Raum gesucht, damit sie bei jeder Kopfdrehung sitzen
+    for (const [psi, l] of [[0, 12], [0.75, 9], [-0.75, 9], [1.5, 6]]) headBits.push([HP(-6, 20, psi), dmV(HP(-6, 20 + l, psi), U, -9), 3, 0.3, 'horn']);
+    const eyes = [];
+    for (const [psi, a, r] of [[0.62, 1, 2.7], [1.02, -1, 2.3], [0.95, 5, 1.8], [1.4, 1, 1.8], [0.3, 4, 1.7]]) eyes.push([HP(a, 21.5, o.turn > 0.2 ? psi * 0.8 : psi + 0.25), r]);
+    let mat = '', aux = 0;
+    const capsule = (x, y, z, C) => {
+      const [A, B, ra, rb] = C, dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], ax = x - A[0], ay = y - A[1], az = z - A[2];
+      const q = Math.max(0, Math.min(1, (ax * dx + ay * dy + az * dz) / (dx * dx + dy * dy + dz * dz)));
+      return dmLen(ax - dx * q, ay - dy * q, az - dz * q) - ra - (rb - ra) * q;
+    };
+    function scene(x, y, z) {
+      let d = 1e3; mat = ''; aux = 0;
+      const put = (v, m, a = 0) => { if (v < d) { d = v; mat = m; aux = a; } };
+      // Leib: nächster Punkt auf der Mittellinie
+      let best = 1e9, bi = 0, bq = 0;
+      for (let i = 0; i < M; i++) {
+        const a = L[i].p, b = L[i + 1].p, dx = b[0] - a[0], dy = b[1] - a[1], q = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
+        const ex = x - a[0] - dx * q, ey = y - a[1] - dy * q, v = ex * ex + ey * ey;
+        if (v < best) { best = v; bi = i; bq = q; }
+      }
+      const A = L[bi], B = L[bi + 1], s = lerp(A.s, B.s, bq), rad = Math.sqrt(best + z * z), R = radius(s);
+      if (rad > R + 22) put(rad - R - 14, 'plate');
+      else {
+        const tx = B.p[0] - A.p[0], ty = B.p[1] - A.p[1], tl = Math.hypot(tx, ty), cx = lerp(A.p[0], B.p[0], bq), cy = lerp(A.p[1], B.p[1], bq);
+        const up = ((x - cx) * -ty + (y - cy) * tx) / tl, phi = Math.atan2(z, up), ap = Math.abs(phi), end = Math.max(0, dmLen(x - cx, y - cy, 0) - rad);
+        const ring = s / RL + (dmNoise(phi * 3 + 20, Math.floor(s / RL) * 3.7) - 0.5) * 0.16, i = Math.floor(ring), t = ring - i;
+        const back = ap < 1.95;
+        // Platte: unten ausgestellt, oben unter der nächsten; Längskiele. Bauch: weiche Falten
+        let r = back ? (t < 0.84 ? R * (1.06 - t * 0.2) : R * 0.82) : R * (0.86 + 0.06 * Math.abs(Math.sin(ring * Math.PI * 2)));
+        if (back && t < 0.84) r += 0.9 * Math.cos(phi * 7.8) + (dmNoise(phi * 6 + i * 9, t * 5) - 0.5) * 1.3;
+        put((rad - r) * 0.72 + end, back && t < 0.84 ? 'plate' : 'flesh', back ? (t < 0.13 ? 1 : t > 0.66 ? -1 : 0) : 0);
+        for (let k = Math.max(0, i - 1); k <= Math.min(ringN - 1, i + 1); k++) for (const C of spikes[k]) put(capsule(x, y, z, C), C[4]);
+      }
+      // Kopf
+      const hx = x - hp[0], hy = y - hp[1], hz = z - hp[2], hd = dmLen(hx, hy, hz);
+      if (hd > 62) { put(hd - 48, 'plate'); return d; }
+      const ha = hx * U[0] + hy * U[1] + hz * U[2], hr = Math.sqrt(Math.max(0, hd * hd - ha * ha));
+      const psi = Math.atan2(hx * Y[0] + hy * Y[1] + hz * Y[2], hx * X[0] + hy * X[1] + hz * X[2]);
+      // Schädelkapsel mit Nahtleisten
+      const bulge = 22.5 + 1.1 * Math.cos(psi * 5) + (dmNoise(psi * 5 + 50, ha * 0.2) - 0.5) * 1.2;
+      let v = Math.max((dmLen(ha * 1.15 + 3, hr, 0) - bulge) * 0.8, ha - 11), m = 'plate', x2 = Math.abs(((psi / (Math.PI * 2) * 5 + 5.5) % 1) - 0.5) > 0.45 ? -1 : 0;
+      if (open > 0.05) {      // Rachen: Trichter in die Tiefe, auch durch den Hals
+        const cav = hr - (ha > -16 ? 11 + (ha + 16) * 0.2 : 11 - (-16 - ha));
+        if (-cav > v) { v = -cav * 0.8; m = 'maw'; x2 = ha; }
+        if (-cav * 0.8 > d) { d = -cav * 0.8; mat = 'maw'; aux = ha; }
+      }
+      put(v, m, x2);
+      for (const P of petals) for (let n = 0; n < 3; n++) {
+        const a = P.pts[n], b = P.pts[n + 1], dx = b.c[0] - a.c[0], dy = b.c[1] - a.c[1], dz = b.c[2] - a.c[2], ax = x - a.c[0], ay = y - a.c[1], az = z - a.c[2];
+        const q = Math.max(0, Math.min(1, (ax * dx + ay * dy + az * dz) / (dx * dx + dy * dy + dz * dz))), e = [ax - dx * q, ay - dy * q, az - dz * q];
+        const w = lerp(a.w, b.w, q), si = dmDot(e, P.side), th = 3.1 - (n + q) * 0.5, rest = Math.sqrt(Math.max(0, dmDot(e, e) - si * si));
+        const bow = rest;      // leicht gewölbt
+        const g = Math.sqrt((si / w) * (si / w) + (bow / th) * (bow / th)), dd = (g - 1) * (g > 1.6 ? th * 0.9 : th * 0.7);
+        const dl = Math.hypot(dx, dy, dz), nx = dmCross([dx / dl, dy / dl, dz / dl], P.side), inner = dmDot(e, nx) * (dmDot(nx, P.out) < 0 ? 1 : -1) > 0.3;
+        put(dd, inner && open > 0.05 ? 'maw' : 'plate', inner && open > 0.05 ? 10 + (Math.abs(si) / w > 0.7 ? 3 : 0) : Math.abs(si) / w > 0.9 ? -2 : Math.abs(si) < 1.1 ? 1 : 0);
+      }
+      for (const C of headBits) put(capsule(x, y, z, C), C[4]);
+      for (const [c, r] of eyes) { const w = dmLen(x - c[0], y - c[1], z - c[2]); put(w - r, 'eye', 0); if (w - r - 1.1 < d) put(w - r - 1.1 + (dmDot([x - c[0], y - c[1], z - c[2]], dmNorm(dmV(c, hp, -1))) > 0.4 ? 1.5 : 0), 'flesh', 0); }
+      return d;
+    }
+    const key = dmNorm([0.5, 0.72, 0.5]), fill = dmNorm([-0.75, 0.05, 0.35]), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const depth = new Float32Array(G.w * G.h).fill(-1e3);
+    for (let r = 0; r <= G.oy; r++) for (let c = 0; c < G.w; c++) {
+      const x = c - G.ox + 0.01, y = G.oy - r + 0.01;
+      let z = 62, d = 0, hit = false;
+      for (let i = 0; i < 90 && z > -50; i++) { d = scene(x, y, z); if (d < 0.12) { hit = true; break; } z -= Math.max(0.12, d * 0.8); }
+      if (!hit) continue;
+      const m = mat, ax = aux, e = 0.35;
+      depth[r * G.w + c] = z;
+      const n = dmNorm([scene(x + e, y, z) - scene(x - e, y, z), scene(x, y + e, z) - scene(x, y - e, z), scene(x, y, z + e) - scene(x, y, z - e)]);
+      const go = (v, q) => scene(x + v[0] * q, y + v[1] * q, z + v[2] * q);
+      const ao = Math.max(0, Math.min(1, 0.2 + (go(n, 1.5) / 1.5 + go(n, 5) / 5) * 0.44));
+      let sh = 1;
+      const kl = Math.max(0, dmDot(n, key));
+      if (kl > 0) for (let q = 1.6, i = 0; i < 10 && q < 36; i++) { const h = go(key, q); sh = Math.min(sh, Math.max(0, h * 5 / q)); if (sh <= 0.02) break; q += Math.max(1.4, h); }
+      let k = (0.1 + kl * (0.25 + 0.75 * sh) * 0.85 + Math.max(0, dmDot(n, fill)) * 0.2) * (0.35 + 0.65 * ao);
+      let ch, ramp = DM_RAMP[m] || DM_RAMP.plate;
+      const grit = dmNoise(x * 0.55 + z * 0.3, y * 0.55), th = (BAYER[(r & 3) * 4 + (c & 3)] + 0.5) / 16 - 0.5;
+      if (m === 'plate') {
+        k = k * (0.86 + grit * 0.3) + (ax === 1 ? 0.13 : ax === -1 ? -0.1 : ax === -2 ? -0.3 : 0) + (n[1] > 0.72 ? 0.05 : 0);
+        if (Math.abs(dmNoise(x * 0.16 + z * 0.1 + 7, y * 0.16) - 0.5) < 0.022) k -= 0.2;      // Risse
+      } else if (m === 'maw') {
+        if (ax < 10) { const q = Math.max(0, Math.min(1, (4 - ax) / 20)); k = k * 0.8 + 0.1 + (o.dim ? 0 : q * 0.55); if (!o.dim && q > 0.62) ramp = 'FoOQ', k = (q - 0.62) * 2.4; }
+        else k = k * 0.95 + (ax > 12 ? 0.18 : 0.08) + (grit > 0.62 ? 0.12 : 0);
+      } else if (m === 'horn') k = k * 1.15 + 0.12;
+      else if (m === 'flesh') k *= 1.15;
+      if (m === 'eye') ch = o.dim ? 'b' : n[0] * 0.3 + n[1] * 0.8 + n[2] * 0.3 > 0.55 ? 'E' : 'e';
+      else ch = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(Math.max(0, Math.min(0.999, k)) * ramp.length + th * 0.8)))];
+      G.d[r * G.w + c] = ch;
+    }
+    // Kontur außen; innen eine dunkle Linie, wo ein Teil deutlich vor dem nächsten liegt
+    const src = G.d.slice(), dark = { 6: '3', 5: '2', 4: '1', 3: '1', 2: '0', 1: '0', w: 'u', v: 't', u: 't', f: 'b', d: 'b', c: 'a', F: 'C', D: 'B', T: 's', N: 'm' };
+    for (let r = 0; r <= G.oy; r++) for (let c = 0; c < G.w; c++) {
+      const i = r * G.w + c, nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => (c + a < 0 || c + a >= G.w || r + b < 0 || r + b > G.oy ? -1 : i + a + b * G.w)).filter((q) => q >= 0);
+      if (src[i] === null) { if (nb.some((q) => src[q] !== null)) G.d[i] = 'k'; } else if (nb.some((q) => depth[q] - depth[i] > 5)) G.d[i] = dark[src[i]] || src[i];
+    }
     groundClip(G);
   }
+  // steigt aus dem Sand, bäumt sich auf bzw. neigt sich lauschend zum Barbaren hinab – der offene Schlund liegt in Hiebhöhe
+  const DM_UP = (dx, dy) => [[4, -14], [-10, 40], [-10 + dx, 84], [10 + dx, 98 + dy]], DM_BEND = (dx, dy) => [[2, -14], [-22, 70], [-4 + dx, 120 + dy], [22 + dx, 60 + dy]];
   FRAMES.dunemaw = {
-    shut: (G) => dunemaw(G, { head: [16, -112], mid: [-10, -60], ang: -0.3 }),
-    // lauschend: der Kopf neigt sich weit zum Barbaren hinab – der offene Schlund liegt in Hiebhöhe
-    open0: (G) => dunemaw(G, { head: [30, -52], mid: [2, -100], ang: 0.15, open: 1 }),
-    open1: (G) => dunemaw(G, { head: [32, -50], mid: [4, -98], ang: 0.2, open: 0.8 }),
-    roar: (G) => dunemaw(G, { head: [12, -118], mid: [-12, -64], ang: -0.7, open: 1 }),
-    arc: (G) => {   // Bogen: der Leib flach über dem Sand, der Kopf vorn
-      dmBody(G, dmCurve([-110, 4], [-50, -60], [30, -40], 9), 18, 22);
-      dmHead(G, [54, -36], 0.25, 0.8);
-      groundClip(G);
-    },
-    dead: (G) => { dmBody(G, dmCurve([-80, 4], [-30, -30], [20, -10], 8), 20, 18); dmHead(G, [44, -14], 0.1, 0.4, { dim: true }); groundClip(G); },
+    shut: (G) => dunemaw(G, { curve: DM_UP(0, 0), ang: 0.42, turn: 0.25 }),
+    shut1: (G) => dunemaw(G, { curve: DM_UP(2, -2), ang: 0.32, turn: 0.32 }),
+    open0: (G) => dunemaw(G, { curve: DM_BEND(0, 0), ang: -0.3, turn: 1.0, open: 0.9 }),
+    open1: (G) => dunemaw(G, { curve: DM_BEND(1, -1), ang: -0.3, turn: 1.0, open: 1, spin: 0.25 }),
+    open2: (G) => dunemaw(G, { curve: DM_BEND(2, -2), ang: -0.32, turn: 1.02, open: 0.9, spin: 0.5 }),
+    open3: (G) => dunemaw(G, { curve: DM_BEND(1, -1), ang: -0.31, turn: 1.01, open: 0.78, spin: 0.75 }),
+    roar: (G) => dunemaw(G, { curve: DM_UP(-6, -2), ang: 0.7, turn: 0.85, open: 0.85 }),
+    roar1: (G) => dunemaw(G, { curve: DM_UP(-7, 0), ang: 0.76, turn: 0.85, open: 1, spin: 0.5 }),
+    arc: (G) => dunemaw(G, { curve: [[-98, -16], [-62, 54], [-2, 58], [36, 27]], ang: -0.45, turn: 0.4, open: 0.8, r0: 18, r1: 18, low: true }),
+    arc1: (G) => dunemaw(G, { curve: [[-96, -16], [-64, 50], [-4, 61], [36, 28]], ang: -0.4, turn: 0.4, open: 0.95, spin: 0.5, r0: 18, r1: 18, low: true }),
+    dead: (G) => dunemaw(G, { curve: [[-84, -12], [-48, 40], [2, 22], [34, 12]], ang: -0.12, turn: 0.5, open: 0.4, r0: 20, r1: 18, dim: true }),
   };
 
   /* ---------------- Baal: Thron, sitzend, Krieger, wahre Gestalt, Faust ---------------- */

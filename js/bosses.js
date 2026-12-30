@@ -1917,10 +1917,11 @@ const BOSS_DEFS = {
       const open = b.act === 'listen' || b.act === 'baited';
       const mawMul = b.act === 'listen' ? MAW.listenMul : b.act === 'baited' ? MAW.baitMul : 1;
       const out = [];
-      if (open) out.push({ key: 'maw', x: b.x + b.facing * 96 - 46, y: GROUND_Y - 152, w: 92, h: 104, mul: mawMul });
+      if (open) out.push({ key: 'maw', x: b.x + b.facing * 80 - 52, y: GROUND_Y - 170, w: 104, h: 130, mul: mawMul });
       // der Panzer aus Sand und Zahnringen: Hiebe kratzen nur, der Reißwirbel prallt ab – außer er lauscht oder taumelt
       const soft = open || b.act === 'stagger';
-      out.push({ key: 'body', x: b.x - MAW.w / 2, y: GROUND_Y - MAW.h * b.rise, w: MAW.w, h: MAW.h * b.rise,
+      const H = (open ? MAW.bendH : MAW.h) * b.rise;       // lauschend beugt er sich herab
+      out.push({ key: 'body', x: b.x - MAW.w / 2, y: GROUND_Y - H, w: MAW.w, h: H,
         mul: b.act === 'stagger' ? 1 : MAW.hideMul, tough: b.act === 'stagger' ? null : 'fx.mawHide', wall: () => !soft });
       return out;
     },
@@ -4050,12 +4051,12 @@ function malakarThink(g, b, dt) {
 }
 
 /* ---------------- Der Dünenschlund (Knochenwüste) ----------------
-   w/h = Leib über dem Sand, hideMul = Schaden am Panzerleib, listenMul/baitMul = Schaden in den offenen Schlund (lauschend bzw.
+   w/h = Leib über dem Sand (bendH: herabgebeugt), hideMul = Schaden am Panzerleib, listenMul/baitMul = Schaden in den offenen Schlund (lauschend bzw.
    geködert), still = so lange ohne Laufbewegung gilt der Barbar als still (s), listen = [Phase 1, Phase 2] so lange lauscht er,
    listenAwake = dasselbe erwacht, mound = so lange wölbt sich der Hügel vor dem Durchbruch (s), lure = Ködern per Erdspalter (s),
    bait = so lange liegt er geködert offen, burstR = Reichweite des Durchbruchs, arc = Tempo seines Bogens in Phase 2,
    wind = Sandsturm (px/s) */
-const MAW = { w: 130, h: 250, hideMul: 0.3, listenMul: 2, baitMul: 1.5, still: 0.8, listen: [2.5, 2], listenAwake: [1.5, 1.2],
+const MAW = { w: 130, h: 250, bendH: 205, hideMul: 0.3, listenMul: 2, baitMul: 1.5, still: 0.8, listen: [2.5, 2], listenAwake: [1.5, 1.2],
   mound: 1.0, lure: 1.0, bait: 2.0, burstR: 66, arc: 560, wind: 60 };
 
 function maweThink(g, b, dt) {

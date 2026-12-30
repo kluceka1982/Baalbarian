@@ -424,8 +424,8 @@ const SPRITE_MANIFEST = {
     variants: { naked: 'hrimgar-naked.png', wrath: 'hrimgar-wrath.png', wrathNaked: 'hrimgar-wrath-naked.png' },
   },
   dunemaw: {
-    sheet: 'dunemaw.png', cell: [232, 160], foot: [134, 157], cols: 6,
-    frames: ['shut', 'open0', 'open1', 'roar', 'arc', 'dead'],
+    sheet: 'dunemaw.png', cell: [208, 152], foot: [120, 149], cols: 8,
+    frames: ['shut', 'shut1', 'open0', 'open1', 'open2', 'open3', 'roar', 'roar1', 'arc', 'arc1', 'dead'],
     variants: { wrath: 'dunemaw-wrath.png' },
   },
   baalthrone: {

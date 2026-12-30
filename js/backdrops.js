@@ -2540,9 +2540,7 @@ function makeBackdrops(P) {
       const v = Math.sin(x * 0.009 + y * 0.11) * 0.5 + Math.sin(x * 0.003 - y * 0.06) * 0.5;
       return 1 - Math.max(0, v) - Math.abs(y - my - 6) / 110;
     }, bands([[0, '#6a2c18', 0], [0.5, '#5a2414', 0.35], [1, '#4a1c10', 0.65]], 4), true);
-    // Geier kreisen hoch oben (gebacken), Sandschleier am Horizont
-    const r = mulberry32(603);
-    for (let i = 0; i < 6; i++) { const x = 500 + r() * 400, y = 50 + r() * 80; box(c, x - 6, y, 6, 2, '#1a0808'); box(c, x, y + 2, 2, 2, '#1a0808'); box(c, x + 2, y, 6, 2, '#1a0808'); }
+    // Sandschleier am Horizont
     dither(c, 0, 250, w, 100, (x, y) => 1 - (y - 250) / 100 + Math.sin(x * 0.02) * 0.15,
       bands([[0, '#c87a40', 0.3], [0.5, '#a05a2a', 0.12], [1, '#7a3a1a', 0]], 4), true);
   }
@@ -2663,14 +2661,40 @@ function makeBackdrops(P) {
     return 322 - bank(TITAN.hand[0] + 34, 60, 22) - bank(TITAN.skull[0] + 30, 90, 14) - bank(TITAN.cage[0] + 10, 170, 24) + Math.sin(x * 0.017) * 5 + Math.sin(x * 0.06) * 1.5;
   };
   let titanEye = [0, 0];
+  // Säulenhalle des Sonnenreichs, halb versunken. (cx, y) = Mitte am Boden; das Licht kommt von rechts, dort steht die Sonne
+  function sunTemple(c, cx, y) {
+    const STONE = bands([[0, '#0c0403'], [0.35, '#2e130a'], [0.7, '#743c1c'], [1, '#e09a5c']], 10), top = y - 76;
+    // Quader: f(u, v) = Helligkeit, u und v laufen von 0 bis 1; null = weggebrochen
+    const block = (x, yy, bw, bh, f) => dither(c, x, yy, bw, bh, (X, Y) => {
+      const k = f((X - x) / bw, (Y - yy) / bh, X, Y);
+      return k === null ? null : clamp(k + (wyrmNoise(X * 0.13, Y * 0.13) - 0.5) * 0.3, 0, 1);
+    }, STONE);
+    block(cx - 58, top + 6, 116, 72, () => 0.06);                                        // Dunkel der Halle
+    block(cx - 14, top + 26, 28, 52, (u, v) => (Math.abs(u - 0.5) > 0.4 || v < 0.08 ? 0.3 : 0));      // Tor zum Allerheiligsten
+    // Säulen mit Kanneluren, Kapitell und Basis; die vierte ist geborsten
+    [-52, -28, 28, 52].forEach((dx, i) => {
+      const h0 = i === 2 ? 38 : 0, x = cx + dx;
+      block(x - 6, top + 6 + h0, 12, 72 - h0, (u, v, X) => (h0 && v < 0.2 && v < wyrmNoise(X * 0.4, 5) * 0.3 ? null : 0.2 + u * 0.55 + (Math.floor(X / 2) % 2 ? 0 : -0.14)));
+      if (!h0) block(x - 9, top + 4, 18, 6, (u, v) => 0.35 + u * 0.4 - v * 0.2);
+      block(x - 8, y - 14, 16, 6, (u) => 0.3 + u * 0.45);
+    });
+    // Gebälk mit Zahnschnitt, rechts über der geborstenen Säule weggebrochen; darüber der Giebel mit der Sonne
+    block(cx - 66, top - 8, 132, 12, (u, v, X) => (u > 0.62 + v * 0.1 && u < 0.76 - v * 0.05 ? null : v < 0.25 ? 0.85 : v > 0.7 && Math.floor(X / 6) % 2 ? 0.08 : 0.42 + u * 0.2));
+    block(cx - 62, top - 34, 124, 26, (u, v, X, Y) => {
+      const rise = 1 - Math.abs(u - 0.5) * 2, d = rise - (1 - v);
+      if (d < 0 || u > 0.6 + wyrmNoise(Y * 0.18, 3) * 0.1) return null;                       // rechte Hälfte fehlt
+      if (d < 0.16) return u < 0.5 ? 0.45 : 0.85;
+      const sun = Math.hypot(X - cx, Y - (top - 17));
+      return sun < 5 ? 1 : sun < 7 ? 0.05 : 0.3;
+    });
+    // herabgestürzte Trommeln und Quader
+    for (const [dx, dy, bw, bh] of [[20, -17, 16, 12], [40, -14, 12, 8], [70, -16, 18, 12], [84, -12, 10, 8], [-80, -13, 14, 8]]) block(cx + dx, y + dy, bw, bh, (u, v) => (v < 0.2 ? 0.8 : 0.22 + u * 0.4));
+  }
   function desertFar(c, w, h) {
     const r = mulberry32(601);
     const lit = (x) => clamp(0.95 - Math.abs(x - 340) / 900, 0.3, 1);      // zur Sonne hin heller
     goldSlope(c, r, 0, w, desertDune, h, (x) => lit(x) * 0.8, [[0, '#260e09'], [0.4, '#401a0e'], [0.75, '#683016'], [1, '#a05a32']], 0);
-    // halb versunkener Tempel am linken Rand
-    const px = snap(w * 0.1), pb = 330;
-    for (let k = 0; k < 4; k++) { box(c, px - 40 + k * 26, pb - 70 + (k === 2 ? 26 : 0), 12, 70 - (k === 2 ? 26 : 0), '#2a1208'); box(c, px - 40 + k * 26, pb - 70 + (k === 2 ? 26 : 0), 2, 70 - (k === 2 ? 26 : 0), '#5a2a14'); }
-    box(c, px - 46, pb - 80, 74, 10, '#2a1208'); box(c, px - 46, pb - 80, 74, 2, '#5a2a14');
+    sunTemple(c, snap(w * 0.1), 330);
     titanCage.draw(c, ...TITAN.cage, TITAN_BONE);
     titanSkull.draw(c, ...TITAN.skull, TITAN_BONE);
     titanHand.draw(c, ...TITAN.hand, TITAN_BONE);
@@ -2724,7 +2748,7 @@ function makeBackdrops(P) {
     }
   }
   // Düne: Luvseite im Licht mit Windrippeln, Leeseite im Schatten, dazwischen zieht sich der Grat geschwungen herab
-  function wasteDune(c, cx, hw, hh, base, k, seed) {
+  function wasteDune(c, cx, hw, hh, base, k, seed, cols = WASTE_SAND) {
     const peak = 0.22;
     const top = perLine((x) => {
       const u = (x - cx) / hw, v = clamp(u < peak ? (u + 1) / (peak + 1) : (1 - u) / (1 - peak), 0, 1);
@@ -2738,7 +2762,7 @@ function makeBackdrops(P) {
       if (x > edge(y)) return clamp((d < 2 ? 0.4 : 0.16) + 0.12 * fade + (wyrmNoise(x * 0.05, y * 0.12 + seed) - 0.5) * 0.08, 0, 1) * k;
       const ripple = Math.sin(y * 0.9 + x * 0.16 + wyrmNoise(x * 0.04, y * 0.07 + seed) * 7) * 0.05;
       return clamp((d < 2 ? 0.95 : 0.3 + 0.36 * fade + ripple + (wyrmNoise(x * 0.05, y * 0.12 + seed) - 0.5) * 0.16) * k, 0, 1);
-    }, WASTE_SAND);
+    }, cols);
   }
   const WASTE_SAND = bands([[0, '#160907'], [0.3, '#2a130b'], [0.6, '#4a2412'], [1, '#a45c30']], 9);
   // Obelisk des Sonnenreichs, geneigt im Sand: Schauseite links im Licht mit Zeichenspalte und Sonnenscheibe; snapped = Spitze abgebrochen
@@ -2875,27 +2899,49 @@ function makeBackdrops(P) {
   }
   function desertGround(c, w, h) {
     const r = mulberry32(631);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#8a5a32'], [0.3, '#5a3a20'], [0.7, '#2e1c10'], [1, '#120a06']], 6));
+    // Windrippeln: nach vorn hin breiter, vom Rauschen verzogen; die Luvkante hell, dahinter Schatten
+    dither(c, 0, 0, w, h, (x, y) => {
+      const q = y / h, p = Math.pow(q, 0.62) * 9 + wyrmNoise(x * 0.007, q * 2.4) * 2.6 + wyrmNoise(x * 0.03, q * 5 + 9) * 0.5, f = p - Math.floor(p);
+      const patch = wyrmNoise(x * 0.011 + 30, y * 0.05) - 0.5;
+      return clamp(q * 0.94 + 0.05 + (f < 0.24 ? -0.2 : f < 0.5 ? 0.14 : 0.04) * (1 - q * 0.5) - patch * 0.16, 0, 1);
+    }, bands([[0, '#8a5a32'], [0.3, '#5a3a20'], [0.7, '#2e1c10'], [1, '#120a06']], 8));
     box(c, 0, 0, w, 4, '#a87a4a'); box(c, 0, 0, w, 2, '#c8a070');
-    // aschgrauer Sand in Wellen, Knochen, Schädel, Tonscherben
-    for (let i = 0; i < 40; i++) { const x = r() * w, y = 6 + r() * 36; box(c, x, y, 30 + r() * 40, 2, r() < 0.5 ? '#7a4e2a' : '#9a6a3a'); }
-    for (let i = 0; i < 160; i++) box(c, r() * w, 4 + r() * 46, 2, 2, r() < 0.5 ? '#b08050' : '#6a4424');
-    bones(c, r, w, 14, '#b8a888');
-    for (let i = 0; i < 4; i++) skull(c, r() * w, 12 + r() * 12, '#b8a888', '#e0d4b8');
+    for (let i = 0; i < 120; i++) box(c, r() * w, 4 + r() * 46, 2, 2, r() < 0.5 ? '#a87848' : '#5e3c20');      // Körner
+    // Tonscherben, Knochen und Schädel, halb zugeweht: der Sand liegt vorn darüber
+    for (let i = 0; i < 12; i++) { const x = r() * w, y = 12 + r() * 34; box(c, x, y, 8, 4, '#4a2010'); box(c, x, y, 6, 2, '#94522c'); box(c, x + 10, y + 2, 4, 2, '#7a3e20'); }
+    bones(c, r, w, 14, '#9c8260');
+    for (let i = 0; i < 5; i++) { const x = r() * w, y = 14 + r() * 16; box(c, x - 6, y + 4, 16, 2, '#3a2212'); skull(c, x, y, '#a08a68', '#d0bc94'); box(c, x - 6, y + 2, 14, 2, '#6a4426'); }
   }
+  /* Vordergrund: fast schwarze Dünen, nur die Kante zur Sonne glimmt. Je Düne ein Fundstück – alles bleibt unter den Füßen (FRONT_TOP) */
   function desertFront(c) {
-    const r = mulberry32(647);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#0a0503';
+    const r = mulberry32(647), base = VIEW_H + 6;
+    const SAND = bands([[0, '#050202'], [0.6, '#0b0504'], [1, '#34180d']], 6), INK = ['#050202', '#0d0605', '#2e150c'], EDGE = ['#050202', '#0b0504', '#43200f'];
     for (let i = 0; i < 9; i++) {
-      const x = 30 + i * (span / 9) + r() * 100;
-      // Dünenkamm und eine gebogene Rippe im Vordergrund
-      c.beginPath(); c.moveTo(x - 80, VIEW_H + 6); c.quadraticCurveTo(x, VIEW_H - 60 - r() * 20, x + 80, VIEW_H + 6); c.closePath(); c.fill();
-      // gebogene Rippe – bleibt unter den Füßen
-      const rh = FRONT_MAX + 2;
-      c.save(); c.translate(x + 60, VIEW_H + 6); c.rotate(-0.4 + r() * 0.2);
-      c.beginPath(); c.moveTo(-4, 0); c.quadraticCurveTo(-24, -rh * 0.5, 6, -rh); c.lineTo(12, -rh + 4); c.quadraticCurveTo(-14, -rh * 0.5, 4, 0); c.closePath(); c.fill();
-      c.restore();
+      const x = 30 + i * (FRONT_SPAN / 9) + r() * 90, hh = 44 + r() * 18, beast = i % 5 === 2, fx = x + (beast ? 136 : 96);
+      switch (i % 5) {
+        case 0: for (let k = 0; k < 4; k++) deadRib(c, fx + k * 19, base, [54, 72, 68, 50][k], 1, 5 - k * 0.4, EDGE); break;      // Rippenbogen
+        case 1:                                                                                              // Speere und ein Schild
+          litLine(c, [[fx, base], [fx + 22, VIEW_H - 60]], 4, INK); litLine(c, [[fx + 22, VIEW_H - 60], [fx + 26, VIEW_H - 70]], 6, EDGE); litLine(c, [[fx + 34, base], [fx + 20, VIEW_H - 40]], 4, INK);
+          pixEllipse(c, fx + 56, VIEW_H - 8, 30, 28, EDGE[2]); pixEllipse(c, fx + 58, VIEW_H - 6, 30, 28, INK[0]); pixEllipse(c, fx + 58, VIEW_H - 6, 8, 8, INK[2]); pixEllipse(c, fx + 60, VIEW_H - 4, 8, 8, INK[0]);
+          break;
+        case 2: {                                                                                            // Rinderschädel von vorn, schräg im Sand
+          const poly = (pts, col, o = 0) => { c.fillStyle = col; c.beginPath(); pts.forEach(([a, b], n) => (n ? c.lineTo(a + o, b + o) : c.moveTo(a + o, b + o))); c.closePath(); c.fill(); };
+          c.save(); c.translate(fx + 40, VIEW_H + 2); c.rotate(-0.16);
+          for (const [o, col] of [[0, EDGE[2]], [2.5, INK[1]]]) {
+            for (const m of [-1, 1]) poly([[m * 12, -54], [m * 30, -56], [m * 42, -62], [m * 48, -74], [m * 50, -58], [m * 40, -47], [m * 26, -43], [m * 12, -44]], col, o);      // Hörner
+            poly([[-15, -56], [0, -59], [15, -56], [20, -44], [15, -34], [9, -14], [10, 4], [-10, 4], [-9, -14], [-15, -34], [-20, -44]], col, o);      // Stirn, Schnauze
+          }
+          for (const m of [-1, 1]) { poly([[m * 7, -42], [m * 15, -44], [m * 14, -35], [m * 8, -34]], '#4a2814', 1); poly([[m * 2, -14], [m * 6, -12], [m * 4, -5]], '#3a1e10', 1); }      // Augen, Nüstern
+          c.restore();
+          break;
+        }
+        case 3: for (let k = 0; k < 3; k++) deadRib(c, fx + 50 - k * 22, base, [48, 64, 56][k], -1, 5, EDGE); break;      // Rippen, nach links geneigt
+        default:                                                                                             // Spitze eines Obelisken
+          for (const [o, col] of [[0, EDGE[2]], [3, INK[0]]]) { c.fillStyle = col; c.beginPath(); c.moveTo(fx - 16 + o, base); c.lineTo(fx - 2 + o, VIEW_H - 54); c.lineTo(fx + 14, VIEW_H - 70 + o); c.lineTo(fx + 22, VIEW_H - 50); c.lineTo(fx + 26, base); c.closePath(); c.fill(); }
+          for (let k = 0; k < 4; k++) box(c, fx + 2 - k, VIEW_H - 42 + k * 10, 8, 4, INK[2]);
+      }
+      wasteDune(c, x, 120 + r() * 30, hh, base, 0.95, i * 7 + 200, SAND);
+      wasteDune(c, fx + 40, 110, (20 + r() * 8) * (beast ? 0.7 : 1), base, 0.8, i * 7 + 203, SAND);
     }
   }
   /* =========================================================

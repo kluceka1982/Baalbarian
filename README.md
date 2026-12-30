@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.5**
+Aktuelle Version: **v0.10.6**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -766,6 +766,16 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.6 – Was der Sand freigibt
+
+Die übrigen Ebenen der Knochenwüste sind neu gemalt, und der Dünenschlund hat eine neue Gestalt; am Kampfablauf ändert sich nichts.
+- **Dünenschlund** (`dunemaw` in `tools/sprite-generator.js`): Der Wurm wird als räumliche Form mit Licht und Schatten berechnet und auf die Pixelpalette gerastert. Überlappende Hornplatten mit dunklem Fleisch in den Fugen, Rückendornen, Hakenborsten am Bauch und Speere der Legion im Leib. Der Kopf schließt sich mit fünf Kieferlappen zum Schnabel; offen klappen sie auf wie eine Blüte, innen mahlen zwei Zahnkränze vor dem glühenden Rachen. In Phase 2 glüht es in den Fugen. 11 statt 6 Einzelbilder, ein aufgeworfener Sandwall verdeckt, wo der Leib im Boden steckt, Sand rinnt aus den Platten.
+- **Trefferzonen:** Schlund und herabgebeugter Leib sind am neuen Bild nachgemessen (`parts` in `js/bosses.js`); Schaden, Zeiten und Reichweiten seiner Angriffe sind unverändert.
+- **Vordergrund** (`desertFront` in `js/backdrops.js`): fast schwarze Dünen mit glimmender Kante statt gleicher Kuppen, dazwischen im Wechsel Rippenbögen, Speere mit Schild, ein Rinderschädel und die Spitze eines Obelisken. Alles bleibt unter den Füßen.
+- **Tempelruine** (`sunTemple`): Säulenhalle mit Kanneluren, Gebälk und Giebel, eine Säule geborsten, die Trümmer liegen davor. Das Licht fällt von der Sonne her ein.
+- **Boden:** Windrippeln, die nach vorn breiter werden, dazu Tonscherben, Knochen und halb zugewehte Schädel.
+- **Himmel:** Die sechs fest gemalten, kaum sichtbaren Geier sind weg; es kreisen nur noch die drei bewegten.
 
 ### v0.10.5 – Der Griff nach dem Mond
 
@@ -1648,7 +1658,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.5**
+Current version: **v0.10.6**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2408,6 +2418,16 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.6 – What the Sand Gives Up
+
+The remaining layers of the Bone Wastes have been repainted, and the Dune Maw has a new shape; the fight itself plays as before.
+- **Dune Maw** (`dunemaw` in `tools/sprite-generator.js`): the worm is computed as a solid shape with light and shadow, then dithered to the pixel palette. Overlapping plates of horn with dark flesh in the joints, dorsal spines, hooked bristles on the belly, and the legion’s spears lodged in its body. The head closes into a beak of five jaw flaps; open, they unfold like a blossom, with two rings of teeth grinding in front of the glowing throat. In phase 2 the joints smoulder. 11 frames instead of 6, a bank of churned sand hides where the body enters the ground, and sand trickles from the plates.
+- **Hit zones:** maw and bent body have been measured against the new sprite (`parts` in `js/bosses.js`); damage, timing and reach of its attacks are unchanged.
+- **Foreground** (`desertFront` in `js/backdrops.js`): near-black dunes with a smouldering edge instead of identical humps, with arching ribs, spears and a shield, an ox skull and the tip of an obelisk taking turns between them. Everything stays below the fighters’ feet.
+- **Temple ruin** (`sunTemple`): a columned hall with fluting, entablature and pediment, one column shattered, its rubble in front. The light falls in from the sun.
+- **Ground:** wind ripples that widen towards the viewer, plus potsherds, bones and half-buried skulls.
+- **Sky:** the six painted, barely visible vultures are gone; only the three moving ones still circle.
 
 #### v0.10.5 – Reaching for the Moon
 
