@@ -6,7 +6,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ## `ladebildschirm`
 
-**Status:** in Arbeit, noch nicht gemergt
+**Status:** gemergt am 30.12.2026 (v0.10.4)
 **Spielversion:** v0.10.4
 
 **Neu**
