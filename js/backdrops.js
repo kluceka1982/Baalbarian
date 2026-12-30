@@ -612,17 +612,6 @@ function makeBackdrops(P) {
      im Bild stehen. at = Stellen auf der Ebene (Einheiten), draw(x, i) zeichnet einen */
   const DENSE = '#07060a';
   const denseAt = (at, draw) => at.forEach((x, i) => draw(snap(x), i));
-  // Stollen: Stützbalken mit Querholz und Strebe
-  function caveDense(c) {
-    denseAt([330, 1240, 2080], (x, i) => {
-      const s = i % 2 ? -1 : 1, col = '#070508', hi = '#17111a';
-      box(c, x - 17, 0, 34, VIEW_H + 4, col); box(c, x - 17, 0, 2, VIEW_H, hi);
-      box(c, x - 90, 96, 220, 24, col); box(c, x - 90, 96, 220, 2, hi);
-      c.strokeStyle = col; c.lineWidth = 16; c.lineCap = 'butt';
-      c.beginPath(); c.moveTo(x, 210); c.lineTo(x + s * 80, 110); c.stroke();
-      for (const y of [150, 270, 400]) { box(c, x - 19, y, 38, 6, '#0e0a12'); box(c, x - 6, y + 2, 2, 2, '#2a2430'); box(c, x + 6, y + 2, 2, 2, '#2a2430'); }   // Eisenbänder
-    });
-  }
   // Wrackküste: schräge Masten mit Rah und hängendem Tauwerk
   function shoreDense(c) {
     const r = mulberry32(613);
@@ -1022,7 +1011,7 @@ function makeBackdrops(P) {
 
   /* Was an den Ästen hängt: fertige kleine Bilder mit dem Strick oben, die forestFarFx zeilenweise pendeln lässt.
      L = Länge des Stricks, lx/ly = Richtung zum Mond */
-  function hangPic(kind, L, lx, ly, seed, s = 1) {
+  function hangPic(kind, L, lx, ly, seed, s = 1, dye = { rope: '#1c2620', body: WOOD.body, noose: '#4a5a44' }) {
     const w = 56, h = Math.ceil((L + 66 * s) / 2) * 2, m = w / 2;
     const { c: cv } = makeLayer(w, h, (c) => {
       const T = timber(0, 0, w, h), light = { moon: [m + lx, L + 20 + ly], reach: 420, fill: 0.34, bark: 0 };
@@ -1032,7 +1021,7 @@ function makeBackdrops(P) {
         box(c, X(-15), L + 6, 2, 40 * s, '#5e785c'); box(c, X(-15), L + 4, 30 * s, 2, '#5e785c');
         return;
       }
-      box(c, m - 1, 0, 2, L + 4, kind === 'silk' ? '#7a9488' : '#1c2620');
+      box(c, m - 1, 0, 2, L + 4, kind === 'silk' ? '#7a9488' : dye.rope);
       if (kind === 'silk') {
         T.path([[X(0), Y(0), R(2)], [X(0), Y(8), R(7)], [X(1), Y(22), R(10)], [X(0), Y(38), R(8)], [X(-1), Y(50), R(3)], [X(0), Y(56), 1.2]], { seed, rough: 0.1 });
         T.paint(c, WOOD.silk, Object.assign(light, { fill: 0.5 }));
@@ -1049,13 +1038,13 @@ function makeBackdrops(P) {
         T.path([[X(a * 6), Y(15), R(2.9), 1], [X(a * 8.5), Y(25), R(2.4), 1], [X(a * 7.5), Y(37), R(1.9), 1]], { seed: seed + a });
         T.path([[X(a * 3 - k), Y(32), R(3.6)], [X(a * 4), Y(44), R(3)], [X(a * 3.4), Y(55), R(2.3)], [X(a * 4 + k * 1.5), Y(58), R(2.2)]], { seed: seed + a * 2 });
       }
-      T.paint(c, WOOD.body, light);
+      T.paint(c, dye.body, light);
       dither(c, m - 14, Y(26), 28, 22 * s, (px, py) => {
         const v = (py - Y(26)) / (22 * s), hem = 0.55 + wyrmHash(Math.floor(px / 4), seed) * 0.5;
         if (v > hem || Math.abs(px - m) > (6 + v * 5) * s) return null;
         return (px - m) * Math.sign(lx) > (4 + v * 5) * s ? 0.75 : 0.18 + wyrmNoise(px * 0.3, seed) * 0.25;
-      }, WOOD.body);
-      box(c, X(k * 2) - 3, Y(12), 8, 2, '#4a5a44');      // Schlinge
+      }, dye.body);
+      box(c, X(k * 2) - 3, Y(12), 8, 2, dye.noose);      // Schlinge
     });
     return cv;
   }
@@ -2029,233 +2018,665 @@ function makeBackdrops(P) {
   const swampWarm = () => caller.warm() || (bakeWisp(), mirePit(0), false);
 
   /* =========================================================
-     SCHWARZE STOLLEN – Welle 16–20
+     SCHWARZE STOLLEN – Welle 16–20: die Kampfgrube
+     Ein riesiges Tretrad hängt schief über einem Schacht ohne Grund, an seinem Kranz Käfige und Gehenkte. Kaltes Licht fällt von den
+     Kristallen der Decke, warmes steigt aus der Grube; auf ihren Rängen johlen die Orks
      ========================================================= */
-  // Decke mit Tropfsteinen (Unterkante je Spalte)
-  function ceilingFn(seed, base, n, w) {
-    const r = mulberry32(seed);
-    const tips = [];
-    for (let i = 0; i < n; i++) tips.push([r() * w, 12 + r() * 30, 40 + r() * 100]);
-    const rough = ridgeFn(base, 12, 8, 4, seed + 1);
-    return (x) => {
-      let y = rough(x);
-      for (const [tx, hw, len] of tips) {
-        const d = Math.abs(x - tx);
-        if (d < hw) y = Math.max(y, rough(tx) + len * (1 - d / hw));
+  // Rad (Nabe, Halbmesser, Drehung aus der Bildebene, Tiefe) und Grube auf der fernen Ebene, dazu der große Kristall als kaltes Licht
+  const PIT = { x: 604, y: 206, r: 112, yaw: 0.62, deep: 56, mouth: [604, 374, 266, 42], gem: [846, 96], steps: 15, turn: 2.6 };
+  const MINE = {
+    mist: bands([[0, '#05050c'], [0.3, '#0c0e1c'], [0.6, '#1a2038'], [0.85, '#303a5a'], [1, '#4c5a7e']], 14),
+    rock: bands([[0, '#040409'], [0.2, '#0c0c18'], [0.42, '#1b1b30'], [0.64, '#343654'], [0.84, '#6a7098'], [1, '#c0cdf0']], 14),
+    near: bands([[0, '#030307'], [0.25, '#0b0a14'], [0.5, '#1a1828'], [0.75, '#343048'], [1, '#77729a']], 12),
+    wood: bands([[0, '#050406'], [0.22, '#120e14'], [0.46, '#2a2028'], [0.68, '#4c3a3c'], [0.86, '#86685a'], [1, '#d8b898']], 12),
+    pit: bands([[0, '#07060d'], [0.22, '#1c1018'], [0.45, '#4a1e18'], [0.68, '#94401c'], [0.86, '#d8782a'], [1, '#ffd27a']], 12),
+    body: bands([[0, '#040406'], [0.35, '#15121a'], [0.7, '#38303a'], [1, '#a8968e']], 8),
+    warm: bands([[0, '#5a200c', 0], [0.25, '#6a2810', 0.4], [0.6, '#b0541e', 0.55], [1, '#ffb45a', 0.75]], 8),
+    cold: bands([[0, '#4a5ac8', 0], [0.4, '#5a6ad8', 0.16], [1, '#a8b8ff', 0.44]], 7),
+    iron: ['#060609', '#2a2a36', '#7a7c92'],
+  };
+  /* Gebrochener Fels: kantige Flächen in zwei Größen, jede mit eigener Neigung, dazwischen Spalten; für den Ausschnitt x0, y0, w, h.
+     lit(x, y, lx, ly, reach) = Licht von einem Punkt, face(x, y) = matter Schein von vorn */
+  function crag(x0, y0, w, h, seed, k = 1) {
+    const W = (w >> 1) + 2, H = (h >> 1) + 2, NX = new Float32Array(W * H), NY = new Float32Array(W * H), F = new Float32Array(W * H);
+    let gap = 0, id = 0;
+    const cell = (x, y, sd) => {                     // nächster Kern: id = seine Kennung, gap = Abstand zur Bruchkante
+      const i0 = Math.floor(x), j0 = Math.floor(y);
+      let a = 9, b = 9;
+      for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
+        const dx = i + 0.1 + 0.8 * wyrmHash(i + sd, j) - x, dy = j + 0.1 + 0.8 * wyrmHash(i, j + sd * 5 + 3) - y, d = dx * dx + dy * dy;
+        if (d < a) { b = a; a = d; id = i * 57 + j * 131 + sd; } else if (d < b) b = d;
       }
-      return y;
+      gap = Math.sqrt(b) - Math.sqrt(a);
+    };
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const X = (x0 + i * 2) * k, Y = (y0 + j * 2) * k, q = j * W + i, bend = (wyrmNoise(X * 0.02, Y * 0.02 + seed) - 0.5) * 26;
+      cell((X + Y * 0.3 + bend) / 50, (Y + bend) / 72, seed);
+      const big = id, g1 = gap;
+      cell((X - Y * 0.22 + bend) / 19, (Y + X * 0.16) / 25, seed + 40);
+      const own = wyrmHash(big, 7);
+      NX[q] = (wyrmHash(big, 1) - 0.5) * 1.7 + (wyrmHash(id, 2) - 0.5) * 1.1; NY[q] = (wyrmHash(big, 3) - 0.5) * 1.5 + (wyrmHash(id, 4) - 0.5) * 1.1;
+      F[q] = (0.62 + own * 0.5 + (wyrmNoise(X * 0.13, Y * 0.13) - 0.5) * 0.45) * (g1 < 0.045 ? 0.12 : g1 < 0.09 ? 0.6 : 1) * (gap < 0.05 ? 0.5 : 1);
+    }
+    const at = (x, y) => clamp((y - y0) >> 1, 0, H - 1) * W + clamp((x - x0) >> 1, 0, W - 1);
+    return {
+      lit(x, y, lx, ly, reach) {
+        const i = at(x, y), dx = lx - x, dy = ly - y, l = Math.sqrt(dx * dx + dy * dy) + 1, nx = NX[i], ny = NY[i];
+        return Math.max(0, (0.3 + (nx * dx + ny * dy) / l) / Math.sqrt(1 + nx * nx + ny * ny)) * F[i] * Math.exp(-l / reach);
+      },
+      face: (x, y) => { const i = at(x, y); return (0.13 - NY[i] * 0.035) * F[i]; },
     };
   }
-  function fillCeiling(c, w, fn, col, rim) {
-    for (let x = 0; x < w; x += 2) {
-      const b = snap(fn(x));
-      c.fillStyle = col; c.fillRect(x, 0, 2, b);
-      if (rim) { c.fillStyle = rim; c.fillRect(x, b - 2, 2, 2); }
-    }
-  }
-  function crystal(c, x, y, s, r) {
-    for (let k = 0; k < 3; k++) {
-      const cx = x + (k - 1) * s * 0.8, hh = s * (1.4 + r() * 1.2), a = (k - 1) * 0.35;
-      c.save(); c.translate(cx, y); c.rotate(a);
-      c.fillStyle = '#3a4ab0'; c.beginPath(); c.moveTo(-s * 0.4, 0); c.lineTo(0, -hh); c.lineTo(s * 0.4, 0); c.closePath(); c.fill();
-      c.fillStyle = '#8aa8ff'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -hh); c.lineTo(s * 0.4, 0); c.closePath(); c.fill();
+  // Kristallgruppe: sechsseitige Säulen, jede mit dunkler, heller und gleißender Fläche. list: [Winkel, Länge, halbe Breite]
+  function gemCluster(c, x, y, list) {
+    for (const [a, len, hw] of list) {
+      c.save(); c.translate(x, y); c.rotate(a);
+      const face = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([u, v], i) => (i ? c.lineTo(u * hw, -v * len) : c.moveTo(u * hw, -v * len))); c.closePath(); c.fill(); };
+      face([[-1.25, 0], [-1.25, 0.82], [0, 1.05], [1.25, 0.82], [1.25, 0]], '#0b0c22');
+      face([[-1, 0], [-1, 0.8], [-0.1, 1], [-0.3, 0.72], [-0.3, 0]], '#8aa0f4');
+      face([[-0.3, 0], [-0.3, 0.72], [-0.1, 1], [0.45, 0.74], [0.45, 0]], '#4a58c4');
+      face([[0.45, 0], [0.45, 0.74], [-0.1, 1], [1, 0.8], [1, 0]], '#262c74');
+      face([[-0.86, 0.3], [-0.86, 0.78], [-0.56, 0.84], [-0.56, 0.3]], '#e4ecff');
       c.restore();
     }
+  }
+  /* Stollenmund: Stützholz, dahinter Feuerschein, oben und unten zugespitzte Pfähle wie Zähne. hw = halbe Breite, hh = Höhe */
+  function toothGate(c, x, foot, hw, hh, seed, glow, s = 1) {
+    dither(c, x - hw - 8, foot - hh - 10, hw * 2 + 16, hh + 14, (X, Y) => {
+      const u = X - x, v = foot - Y, g = v < 0 ? -1 : v < hh * 0.55 ? hw - Math.abs(u) : hw - Math.hypot(u, (v - hh * 0.55) * hw / (hh * 0.45));
+      const e = g + (wyrmNoise(X * 0.1, Y * 0.1 + seed) - 0.5) * 7;
+      if (e < 0) return null;
+      const cell = 10 * s, i = Math.floor(X / cell), f = Math.abs(X / cell - i - 0.5) * 2, long = (0.55 + wyrmHash(i, seed) * 0.6) * (1 - f);
+      if (v < long * 24 * s) return 0.02 + (X / cell - i > 0.5 ? 0.12 : 0);
+      if (hh * 0.96 - Math.abs(u) * 0.3 - v < long * 30 * s) return 0.02;
+      return clamp(glow * (0.98 - v / hh * 0.85 - Math.abs(u) / hw * 0.4) + (wyrmNoise(X * 0.13, Y * 0.1) - 0.5) * 0.2, 0.05, 1);
+    }, MINE.pit);
+    const T = timber(x - hw - 24, foot - hh - 24, hw * 2 + 48, hh + 34), R = 4.2 * s;
+    T.path([[x - hw - 3, foot + 4, R * 1.1], [x - hw + 2, foot - hh * 0.86, R]], { seed, rough: 0.2 });
+    T.path([[x + hw + 3, foot + 4, R * 1.1], [x + hw - 3, foot - hh * 0.9, R]], { seed: seed + 1, rough: 0.2 });
+    T.path([[x - hw - 11, foot - hh * 0.84, R * 1.1, 4], [x, foot - hh * 0.9, R, 4], [x + hw + 11, foot - hh * 0.9, R * 1.1, 4]], { seed: seed + 2, rough: 0.2 });
+    T.paint(c, MINE.wood, { moon: PIT.gem, reach: 340, fill: 0.34, rim: 0.7, fire: [x, foot - 6, hh * 0.8], fireCols: MINE.warm });
+    skull(c, x - 1, foot - hh * 0.9 - 1, '#6a6070', '#b0aac0');
+  }
+
+  /* ---- Rad ----
+     Ein Speichenabstand (30°) wird in PIT.steps Bildern gebacken, danach wiederholt es sich; so dreht es sich ohne Ende */
+  const WHEEL = { w: 272, h: 290 };
+  const wheelAt = (a, r, d) => { const { yaw, deep } = PIT, x = Math.cos(a) * r, z = d * deep; return [x * Math.cos(yaw) + z * Math.sin(yaw), Math.sin(a) * r - z * 0.16, -x * Math.sin(yaw) + z * Math.cos(yaw)]; };
+  const wheelPics = [];
+  const pitLight = (x0, y0) => ({ moon: [PIT.gem[0] - x0, PIT.gem[1] - y0], reach: 330, fill: 0.36, rim: 1, fire: [PIT.x - x0, 372 - y0, 105], fireCols: MINE.warm });
+  function bakeWheel(n) {
+    const { w, h } = WHEEL, mx = w / 2, my = h / 2, R = PIT.r, A = Math.PI / 6, off = n / PIT.steps * A;
+    return makeLayer(w, h, (c) => {
+      const P = (a, r, d, rad) => { const [x, y, z] = wheelAt(a, r, d); return [mx + x, my + y, rad, z]; };
+      const disc = (T, d, k) => {
+        for (let i = 0; i < 12; i++) {
+          const a = off + i * A, arc = (r, rad, seed) => T.path([0, 0.25, 0.5, 0.75, 1].map((q) => P(a + q * A, r, d, rad)), { seed, rough: 0.12 });
+          arc(R, 7.6 * k, 3); arc(R * 0.56, 3.6 * k, 5);
+          T.path([P(a, 8, d, 5.6 * k), P(a, R * 0.5, d, 4.8 * k), P(a, R, d, 5.2 * k)], { seed: 7, rough: 0.16 });
+          if (d > 0) T.path([P(a, R * 0.56, d, 2.6), P(a + A * 0.5, R * 0.97, d, 2.6)], { seed: 9, rough: 0.16 });              // Streben
+          if (d > 0) T.path([P(a + A / 2, R + 2, d, 4.4), P(a + A / 2 + 0.03, R + 20, d, 0.8)], { seed: 11, rough: 0.05, tone: 1.4 });   // Dornen
+        }
+      };
+      const lamp = pitLight(PIT.x - mx, PIT.y - my), B = timber(0, 0, w, h), T = timber(0, 0, w, h);
+      disc(B, -0.5, 0.84);
+      for (let i = 0; i < 24; i++) B.path([P(off + i * A / 2, R - 1, -0.5, 2.4), P(off + i * A / 2, R - 1, 0.5, 2.8)], { seed: 13, rough: 0.1 });   // Trittsprossen
+      B.paint(c, MINE.wood, Object.assign({}, lamp, { fill: 0.16, rim: 0.42 }));
+      disc(T, 0.5, 1);
+      T.path([P(0, 0, -0.62, 12), P(0, 0, 0.62, 13)], { seed: 17, rough: 0.05 });
+      T.paint(c, MINE.wood, Object.assign({}, lamp, { fill: 0.5, rim: 1.15 }));
+      // Eisenbänder und Nägel, wo die Speichen den Kranz fassen
+      for (let i = 0; i < 12; i++) for (const r of [R, R * 0.56]) {
+        const [x, y] = P(off + i * A, r, 0.5, 0), s = r === R ? 4 : 3;
+        pixEllipse(c, x, y, s + 1, s + 1, MINE.iron[0]); pixEllipse(c, x, y, s, s, MINE.iron[1]); box(c, x - 1, y - s + 1, 3, 2, MINE.iron[2]);
+      }
+    }).c;
+  }
+  const bakeWheels = () => { if (wheelPics.length < PIT.steps) wheelPics.push(bakeWheel(wheelPics.length)); return wheelPics.length < PIT.steps; };
+  // Gerüst: hinten und vorn je zwei schiefe Stämme, die sich über der Nabe kreuzen
+  function pitFrame(T, front, dx = 0, dy = 0) {
+    const [ax, ay] = wheelAt(0, 0, front ? 0.66 : -0.66), x = PIT.x + ax - dx, y = PIT.y + ay - dy, k = front ? 1 : 0.76, z = front ? 60 : -60;
+    const L = [[x + 24 * k, y - 60 * k, 5 * k, z], [x, y, 8 * k, z], [x - 62 * k, y + 104 * k, 9.4 * k, z], [x - 92 * k, y + (front ? 214 : 172 * k), 11 * k, z]];
+    const Q = [[x - 30 * k, y - 48 * k, 4.6 * k, z + 6], [x, y, 8 * k, z + 6], [x + 54 * k, y + 96 * k, 9 * k, z + 6], [x + 98 * k, y + (front ? 211 : 168 * k), 11 * k, z + 6]];
+    T.path(L, { seed: 21 + k, rough: 0.16, tone: k }); T.path(Q, { seed: 25 + k, rough: 0.16, tone: k });
+    T.path([[x - 86 * k, y + 122 * k, 5.4 * k, z + 12], [x + 4, y + 130 * k, 5 * k, z + 12], [x + 92 * k, y + 120 * k, 5.4 * k, z + 12]], { seed: 29, rough: 0.2, tone: k });
+    T.path([[x - 60 * k, y + 126 * k, 3.6 * k, z + 9], [x + 78 * k, y + 166 * k, 3.4 * k, z + 9]], { seed: 31, rough: 0.2, tone: k });
+    return [x, y];
+  }
+  // was am Kranz hängt: [Nummer der Speiche, Art, Kettenlänge]
+  const RIDERS = [[0, 'captive', 16], [2, 'man', 20], [4, 'bones', 14], [6, 'captive', 22], [8, 'man', 14], [10, 'open', 18]];
+  let riders = [], frameFront = null, pitCrowd = [], pitGates = [], gemGlints = [];
+  function riderPic(kind, L, seed) {
+    if (kind === 'man') return hangPic('man', L, 160, -80, seed, 0.92, { rope: '#4a4654', body: MINE.body, noose: '#6a5a50' });
+    return makeLayer(56, L + 62, (c) => {
+      const m = 28, top = L, IRON = '#3a3a4a', HI = '#8a8ca8';
+      for (let k = 0; k < L; k += 6) { box(c, m - 1, k, 2, 4, HI); box(c, m + 1, k + 2, 2, 2, IRON); }
+      if (kind === 'captive') {                    // kauernder Gefangener, die Arme hängen durch die Stäbe
+        pixEllipse(c, m + 1, top + 22, 6, 6, '#3c2c30'); box(c, m - 3, top + 18, 4, 2, '#8a6a60'); box(c, m - 1, top + 22, 2, 2, '#0a080c');
+        pixEllipse(c, m, top + 36, 10, 9, '#2c2028'); box(c, m - 9, top + 32, 2, 8, '#6a4e4a');
+        box(c, m + 8, top + 30, 10, 4, '#4a3634'); box(c, m + 16, top + 32, 4, 10, '#4a3634'); box(c, m + 16, top + 32, 2, 8, '#8a6a60');
+      } else if (kind === 'bones') {
+        skull(c, m - 3, top + 36, '#7a7480', '#c0bccc'); for (let k = 0; k < 4; k++) box(c, m + 5 + k * 3, top + 30 + k * 2, 2, 8, '#8a8490'); box(c, m - 9, top + 42, 18, 2, '#8a8490');
+      }
+      box(c, m - 3, top - 2, 7, 5, IRON);
+      dither(c, m - 14, top, 28, 48, (X, Y) => {     // Korb mit gewölbtem Dach
+        const u = Math.abs(X - m), v = Y - top, w = v < 12 ? 13 * Math.sqrt(1 - ((12 - v) / 12) ** 2) : 13;
+        if (u > w) return null;
+        if (v > 44 || Math.abs(v - 12) < 1.5 || Math.abs(v - 28) < 1.2 || u > w - 2) return X < m ? 0.35 : 0.85;
+        return (X - m + 60) % 6 < 2 ? 0.55 : null;
+      }, bands([[0, '#101018'], [0.5, '#34343f'], [1, '#8f92b0']], 6));
+      if (kind === 'open') { box(c, m + 13, top + 12, 11, 2, HI); box(c, m + 22, top + 12, 2, 32, IRON); box(c, m + 17, top + 12, 2, 32, IRON); box(c, m + 13, top + 42, 11, 2, IRON); }      // die Tür steht offen
+    }).c;
   }
 
   function caveSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([[0, '#040306'], [0.6, '#0a080c'], [1, '#161218']], 7));
-    halo(c, 480, 400, 260, [[0, '#ff6a2a', 0.16], [0.5, '#c8401a', 0.06], [1, '#a03014', 0]], 5);
-    fillCeiling(c, w, ceilingFn(61, 30, 14, w), '#060508', '#141018');
+    // Dunst in der großen Höhle: über der Grube am hellsten, damit sich das Rad davor abhebt
+    dither(c, 0, 0, w, h, (x, y) => {
+      const d = Math.hypot((x - 532) / 400, (y - 232) / 190);
+      return clamp(1.02 - d * 0.8 + (wyrmNoise(x * 0.008 + 3, y * 0.016) - 0.5) * 0.34 + (wyrmNoise(x * 0.03, y * 0.05 + 7) - 0.5) * 0.14, 0, 1);
+    }, MINE.mist);
+    // ferne Pfeiler, die sich im Dunst verlieren
+    for (const [x, hw, k] of [[300, 26, 0.4], [410, 13, 0.62], [664, 15, 0.6], [772, 30, 0.36]]) {
+      const wide = perLine((y) => hw * (0.6 + ((y / 400 - 0.5) * 2) ** 2 * 0.9) + (wyrmNoise(y * 0.05, hw) - 0.5) * hw * 0.5);
+      dither(c, x - hw * 2, 0, hw * 4, 420, (X, Y) => (Math.abs(X - x) > wide(Y) ? null : clamp(k + (X > x + wide(Y) * 0.5 ? 0.12 : 0) - Math.abs(Y - 230) / 700 + (wyrmNoise(X * 0.1, Y * 0.02) - 0.5) * 0.12, 0, 1)), MINE.mist);
+    }
+    // Feuerschein aus der Tiefe
+    dither(c, 0, 210, w, 250, (x, y) => clamp(1 - Math.hypot((x - 532) / 360, (y - 410) / 170), 0, 1), bands([[0, '#8a3414', 0], [0.4, '#a8461a', 0.22], [1, '#ff9a40', 0.62]], 8), true);
   }
 
-  // ferne Lagerfeuer der Goblins und Kristallspitzen (für caveFarFx)
-  const caveFires = [], caveGlints = [];
   function caveFar(c, w, h) {
-    const r = mulberry32(67);
-    caveFires.length = 0; caveGlints.length = 0;
-    // tiefste Halle: ferne Felsen im Feuerschein, darin Lagerfeuer
-    const deep = ridgeFn(286, 30, 14, 6, 49), rock = ridgeFn(320, 40, 18, 8, 51);
-    fillRidge(c, w, h, deep, '#0a080c', '#2a1610');
-    for (let i = 0; i < 12 && caveFires.length < 5; i++) {
-      const x = snap(40 + r() * (w - 80)), y = snap(Math.min(deep(x) + 24, rock(x) - 14));
-      if (y < deep(x) + 8 || caveFires.some((f) => Math.abs(f.x - x) < 120)) continue;
-      halo(c, x, y - 6, 40, [[0, '#ff6a2a', 0.28], [0.5, '#c8401a', 0.1], [1, '#a03014', 0]], 4);
-      caveFires.push({ x, y });
-      for (let k = 0; k < 3; k++) box(c, x - 14 + k * 12, y - 8 - (k % 2) * 4, 2, 8 + (k % 2) * 4, '#0a080c');   // Goblins am Feuer
-    }
-    fillCeiling(c, w, ceilingFn(71, 70, 22, w), '#0a080e', '#1a1520');
-    fillRidge(c, w, h, rock, '#0e0b12', '#1c1622');
-    // Erzadern im Fels
-    for (let i = 0; i < 18; i++) { const x = r() * w, y = rock(x) + 20 + r() * 60; box(c, x, y, 6 + r() * 14, 2, '#2a2236'); }
-    // Kristalle mit kaltem Schein
-    for (let i = 0; i < 9; i++) {
-      const x = 60 + r() * (w - 120), y = rock(x) + 10 + r() * 30, s = 6 + r() * 6;
-      halo(c, x, y - 10, 46, [[0, '#6a8aff', 0.3], [0.5, '#4a5ad8', 0.1], [1, '#2a3aa0', 0]], 4);
-      crystal(c, x, y, s, r);
-      caveGlints.push({ x: snap(x), y: snap(y - s * 1.6), s: r() * 10 });
-    }
-    // Hängebrücke der Goblins, daran Gehenkte und ein Käfig
-    const by = 230, bx0 = w * 0.25, bx1 = w * 0.55;
-    c.strokeStyle = '#1a1410'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(bx0, by); c.quadraticCurveTo((bx0 + bx1) / 2, by + 40, bx1, by); c.stroke();
-    c.beginPath(); c.moveTo(bx0, by - 16); c.quadraticCurveTo((bx0 + bx1) / 2, by + 24, bx1, by - 16); c.stroke();
-    for (let x = bx0; x < bx1; x += 8) {
-      const q = (x - bx0) / (bx1 - bx0), y = by + 80 * q * (1 - q);
-      box(c, x, y - 2, 6, 4, '#20180f');
-      if (Math.round((x - bx0) / 8) % 4 === 0) box(c, x, y - 16, 2, 14, '#1a1410');
-    }
-    const bq = (q) => [bx0 + (bx1 - bx0) * q, by + 80 * q * (1 - q)];
-    [[0.3, 30], [0.62, 46]].forEach(([q, len]) => { const [x, y] = bq(q); hanged(c, x, y, len, '#120e10', '#2a1c18'); });
-    { const [x, y] = bq(0.45); cage(c, x, y, 20, 22, 30, '#1a1612', '#7a7266'); }
-    box(c, 0, 420, w, h - 420, '#0e0b12');
-  }
-  function caveFarFx(c, t, ox, oy) {
-    caveFires.forEach((f, i) => {
-      const x = ox + f.x;
-      if (x < -30 || x > VIEW_W + 30) return;
-      pixFlame(c, x, oy + f.y, 10, 14, t, i * 3 + 1);
+    const r = mulberry32(67), [gx, gy] = PIT.gem, [px, py, prx, pry] = PIT.mouth;
+    pitCrowd = []; pitGates = []; gemGlints = [];
+    const K = crag(0, 0, w, h, 5), fireK = (x, y) => K.lit(x, y, px, 384, 120);
+    const gems = [[gx, gy, 150], [238, 262, 80], [1046, 300, 70]];
+    const rock = (x, y, k = 1) => {
+      let v = K.face(x, y) * k;
+      for (const [X, Y, q] of gems) if (Math.abs(x - X) < q * 3) v += K.lit(x, y, X, Y, q) * 1.1;
+      return clamp(v, 0, 1);
+    };
+    // Decke, Wände und Grubenrand in einem Zug: überall Fels, in der Mitte offen
+    const roof = perLine((x) => {
+      let y = 44 + 150 * Math.min(1, Math.abs(x - 590) / 520) ** 2.4 + (wyrmNoise(x * 0.028, 4) - 0.5) * 44 + (wyrmNoise(x * 0.11, 9) - 0.5) * 14;
+      for (const [tx, hw, len] of TIPS) { const d = Math.abs(x - tx) / hw; if (d < 1) y += len * (1 - d) ** 1.5; }
+      return y;
     });
-    for (const gl of caveGlints) {
-      const ph = (t * 0.5 + gl.s) % 1;
-      if (ph > 0.08) continue;
-      const x = ox + gl.x, y = oy + gl.y, k = ph < 0.04 ? 6 : 4;
-      box(c, x - k, y, k * 2 + 2, 2, '#e8f0ff'); box(c, x, y - k, 2, k * 2 + 2, '#e8f0ff');
+    const wallL = perLine((y) => 326 + (wyrmNoise(y * 0.022, 21) - 0.5) * 90 + (wyrmNoise(y * 0.09, 23) - 0.5) * 20 - Math.max(0, 210 - y) * 0.5 + Math.max(0, y - 300) * 0.4);
+    const wallR = perLine((y) => 878 + (wyrmNoise(y * 0.02, 31) - 0.5) * 96 + (wyrmNoise(y * 0.08, 33) - 0.5) * 20 + Math.max(0, 190 - y) * 0.45 - Math.max(0, y - 300) * 0.4);
+    const rim = perLine((x) => 356 + Math.abs(x - px) * 0.016 + (wyrmNoise(x * 0.06, 41) - 0.5) * 9);
+    const solid = (x, y) => y < roof(x) || x < wallL(y) || x > wallR(y) || y > rim(x);
+    // hinterer Rang: eine Felswand im Dunst mit Lichtern, noch vor dem Rad
+    dither(c, 260, 262, 700, 110, (x, y) => {
+      const top = 300 + Math.sin(x * 0.013) * 9 + (wyrmNoise(x * 0.05, 51) - 0.5) * 22;
+      if (y < top) return null;
+      return clamp(0.34 + (y - top < 3 ? 0.2 : 0) + K.face(x, y) * 0.7 - 0.12 + (y - top) / 320, 0, 1);
+    }, MINE.mist);
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (!solid(x, y)) return null;
+      const edge = !solid(x, y + 3) ? 0.22 : !solid(x + 3, y) || !solid(x - 3, y) ? 0.16 : y > rim(x) && !solid(x, y - 3) ? 0.34 : 0;
+      return clamp(rock(x, y) + edge * Math.exp(-Math.abs(x - 620) / 420), 0, 1);
+    }, MINE.rock);
+    dither(c, 0, 90, w, h - 90, (x, y) => (solid(x, y) ? clamp(fireK(x, y) * 1.7, 0, 1) : null), MINE.warm, true);
+    // Kristallsplitter und Erz in den Spalten
+    for (let i = 0; i < 90; i++) {
+      const x = snap(r() * w), y = snap(60 + r() * 290);
+      if (!solid(x, y) || !solid(x + 6, y - 8) || !solid(x - 6, y + 6) || wyrmNoise(x * 0.012, y * 0.014 + 60) < 0.5) continue;
+      const hh = 2 + ((r() * 4) | 0) * 2; box(c, x - 2, y - hh + 2, 6, hh, '#0b0c22'); box(c, x, y - hh, 2, hh, '#7f92ec'); box(c, x + 2, y - hh + 2, 2, hh - 2, '#333c94');
     }
-  }
 
-  function caveMid(c, w, h) {
-    const r = mulberry32(83);
-    const base = GROUND_Y - 6;
-    box(c, 0, base - 6, w, h - base + 6, '#0c0a10');
-    const BODY = '#141018', RIM = '#241e2a', DARK = '#0c0a10';
-    let x = 20 + r() * 60;
-    const pillars = [];
-    while (x < w) { pillars.push(x); x += 240 + r() * 220; }
-    // Ketten von der Decke
-    for (let i = 0; i < 10; i++) {
-      const cx = snap(r() * w), len = 60 + r() * 160;
-      for (let y = 0; y < len; y += 6) box(c, cx, y, 2, 4, '#2e2a34');
-      box(c, cx - 2, len, 6, 2, '#3a3640'); box(c, cx + 2, len + 2, 2, 4, '#3a3640');
-    }
-    for (const px of pillars) {
-      const bw = 50 + r() * 50, joined = r() < 0.5;
-      const topY = joined ? 0 : 120 + r() * 140, stal = joined ? 0 : 60 + r() * 120;
-      for (let y = 0; y < base; y += 2) {
-        let hw;
-        if (joined) hw = bw / 2 * (0.55 + 0.45 * Math.abs((y - base * 0.55) / (base * 0.55)) ** 1.5);
-        else if (y < stal) hw = bw / 2 * 0.8 * (1 - y / stal);
-        else if (y >= topY) hw = bw / 2 * ((y - topY) / (base - topY)) ** 0.6;
-        else continue;
-        hw = snap(hw + Math.sin(y * 0.09 + px) * 2);
-        if (hw <= 0) continue;
-        box(c, px - hw, y, hw * 2, 2, BODY);
-        box(c, px - hw, y, 2, 2, RIM);
-        box(c, px + hw - 4, y, 4, 2, DARK);
-        if (y % 22 === 0) box(c, px - hw + 4, y, hw * 2 - 8, 2, DARK);   // Gesteinsschichten
+    // die Grube: Ränge aus Stein, jeder tiefer und enger, zuunterst Glut
+    const TIERS = 3, ring = (k) => [prx * (1 - k * 0.18), pry * (1 - k * 0.16), py + k * 10];
+    const inside = (x, y, [rx, ry, cy], drop = 0) => ((x - px) / rx) ** 2 + ((y - cy - drop) / ry) ** 2 < 1;
+    dither(c, px - prx - 4, py - pry - 4, prx * 2 + 8, h - py + pry, (x, y) => {
+      if (!inside(x, y, ring(0))) return null;
+      const wob = (wyrmNoise(x * 0.09, y * 0.09) - 0.5) * 0.2;
+      for (let k = 0; k < TIERS; k++) {
+        const e = ring(k), heat = 0.16 + k * 0.08;
+        if (!inside(x, y, e, 10)) {                                                                  // Wand des Rangs mit dunklen Zellen
+          const a = Math.atan2((y - e[2]) / e[1], (x - px) / e[0]), q = a * e[0] / 15, f = Math.abs(q - Math.floor(q) - 0.5);
+          if (!inside(x, y, e, 2)) return 0.56 + k * 0.08;                                           // Kante im Feuerschein
+          return f < 0.24 && inside(x, y, e, 4) ? 0.05 : clamp(heat + 0.1 + wob, 0, 1);
+        }
+        if (!inside(x, y, ring(k + 1))) return clamp(heat - 0.06 + wob, 0, 1);
+      }
+      const e = ring(TIERS);
+      return clamp(0.5 + ((y - e[2]) / e[1] + 1) * 0.3 + wob, 0.3, 1);
+    }, MINE.pit);
+    for (let k = 0; k < TIERS; k++) {
+      const [rx, ry, cy] = ring(k);
+      for (let i = 0, n = 16 - k * 3; i < n; i++) {
+        const a = Math.PI * (1.08 + 0.84 * (i + r() * 0.8) / n), x = px + Math.cos(a) * rx * 0.93, y = cy + 10 + Math.sin(a) * ry * 0.9;
+        pitCrowd.push([snap(x), snap(y), 8 + ((r() * 3) | 0) * 2, r() < 0.28 ? 2 : r() < 0.4 ? 1 : 0, r() * 9]);
       }
     }
-    // Goblin-Gerüste mit Fahnen
-    for (let i = 0; i < 4; i++) {
-      const gx = snap(120 + r() * (w - 240)), gh = snap(120 + r() * 70), gw = snap(60 + r() * 50);
-      c.fillStyle = '#2a1c12';
-      c.fillRect(gx, base - gh, 8, gh); c.fillRect(gx + gw, base - gh + 10, 8, gh - 10);
-      c.fillStyle = '#3a2818';
-      c.fillRect(gx - 8, base - gh + 20, gw + 24, 6); c.fillRect(gx - 4, base - gh * 0.45, gw + 16, 6);
-      c.strokeStyle = '#2a1c12'; c.lineWidth = 4;
-      c.beginPath(); c.moveTo(gx + 4, base - gh * 0.45); c.lineTo(gx + gw + 4, base - gh + 26); c.stroke();
-      // Fahne mit weißer Hand
-      const fx = gx + gw * 0.3;
-      c.fillStyle = '#4a0e0e'; c.fillRect(fx, base - gh + 26, 26, 40);
-      for (let k = 0; k < 26; k += 6) c.fillRect(fx + k, base - gh + 66, 4, 4 + (k % 12));
-      c.fillStyle = '#c8c0b0'; c.fillRect(fx + 9, base - gh + 40, 8, 10); c.fillRect(fx + 8, base - gh + 34, 2, 6); c.fillRect(fx + 12, base - gh + 32, 2, 8); c.fillRect(fx + 16, base - gh + 34, 2, 6);
+
+    dither(c, px - prx - 20, py, prx * 2 + 40, 60, (x, y) => {      // vordere Lippe: dunkler Fels mit glühender Kante
+      const q = (x - px) / prx, e = Math.abs(q) < 1 ? py + pry * Math.sqrt(1 - q * q) - 3 + (wyrmNoise(x * 0.08, 71) - 0.5) * 7 : 999, d = y - e;
+      return d < 0 || e > 900 ? null : d < 3 ? 0.62 - Math.abs(q) * 0.3 : clamp(0.13 - d / 300 + (wyrmNoise(x * 0.07, y * 0.12) - 0.5) * 0.12, 0, 1);
+    }, MINE.pit);
+
+    // Stollenmünder in den Wänden, dazu Stege und Leitern
+    const GATES = [[92, 330, 32, 74, 3, 0.95, 1], [226, 214, 20, 46, 5, 0.75, 0.8], [118, 176, 15, 34, 7, 0.5, 0.7], [1004, 318, 32, 76, 9, 0.95, 1], [926, 214, 18, 42, 11, 0.7, 0.8], [1064, 190, 16, 36, 13, 0.55, 0.7]];
+    for (const [x, f, hw, hh] of GATES) dither(c, x - hw * 2.4, f - hh * 1.6, hw * 4.8, hh * 2, (X, Y) => 1 - Math.hypot((X - x) / (hw * 2.3), (Y - f + hh * 0.4) / (hh * 1.1)), bands([[0, '#8a3414', 0], [0.5, '#a8481a', 0.14], [1, '#ff9a40', 0.3]], 6), true);
+    for (const [x, f, hw, hh, s, glow, k] of GATES) { toothGate(c, x, f, hw, hh, s, glow, k); pitGates.push([x, f, hw, hh, s]); }
+    const T = timber(0, 120, w, 300);
+    const deck = (x0, x1, y, s) => {
+      T.path([[x0, y, 3.4, 4], [(x0 + x1) / 2, y + 2, 3, 4], [x1, y - 1, 3.4, 4]], { seed: s, rough: 0.2 });
+      for (let x = x0 + 8; x < x1; x += 22) T.path([[x, y, 2.4], [x + 5, y + 26 + wyrmHash(x | 0, s) * 16, 1.8]], { seed: s + x, rough: 0.2 });
+    };
+    const ladder = (x, y0, y1, lean) => { for (const d of [-5, 5]) T.path([[x + d, y0, 1.7, 6], [x + d + lean, y1, 1.7, 6]], { seed: x + d }); for (let y = y0 + 5; y < y1; y += 8) T.path([[x - 5 + lean * (y - y0) / (y1 - y0), y, 1.2, 7], [x + 5 + lean * (y - y0) / (y1 - y0), y, 1.2, 7]], { seed: y }); };
+    deck(30, 176, 332, 41); deck(188, 280, 216, 43); deck(84, 156, 178, 45); deck(944, 1080, 320, 47); deck(896, 966, 216, 49); deck(1034, 1100, 192, 51);
+    ladder(190, 218, 330, -34); ladder(132, 180, 330, -8); ladder(966, 216, 318, 22); ladder(1046, 194, 318, -6);
+    T.paint(c, MINE.wood, { moon: PIT.gem, reach: 420, fill: 0.36, rim: 0.7, fire: [px, 372, 150], fireCols: MINE.warm });
+
+    // Kristalle: der große an der Decke ist das Licht der Höhle
+    for (const [x, y, rad] of [[gx, gy, 210], [238, 262, 90], [1046, 300, 80]]) dither(c, x - rad, y - rad, rad * 2, rad * 2, (X, Y) => 1 - Math.hypot(X - x, Y - y) / rad, MINE.cold, true);
+    gemCluster(c, gx + 14, gy - 62, [[Math.PI * 0.72, 66, 9], [Math.PI * 1.36, 58, 8], [Math.PI * 0.86, 104, 13], [Math.PI * 1.2, 92, 11], [Math.PI * 1.03, 128, 16]]);
+    dither(c, gx - 50, 0, 120, gy - 34, (x, y) => (Math.hypot((x - gx - 12) / 46, (y - gy + 84) / (32 + (wyrmNoise(x * 0.14, 3) - 0.5) * 26)) < 1 ? clamp(K.face(x, y) + K.lit(x, y, gx, gy + 20, 90) * 1.4 + 0.08, 0, 1) : null), MINE.rock);
+    gemCluster(c, 226, 288, [[-0.75, 24, 4.5], [0.8, 30, 5], [-0.3, 40, 6.5], [0.3, 48, 7]]);
+    gemCluster(c, 1052, 322, [[-0.7, 26, 5], [0.7, 20, 4], [-0.2, 40, 6.5]]);
+    for (const [x, y] of [[gx - 2, gy + 30], [gx + 40, gy + 6], [gx - 34, gy + 10], [240, 246], [1044, 286]]) gemGlints.push([snap(x), snap(y), r() * 10]);
+
+    // Gerüst: hintere Beine auf der Ebene, vordere als eigenes Bild vor dem Rad
+    const B = timber(PIT.x - 150, 90, 300, 330);
+    pitFrame(B, false);
+    B.paint(c, MINE.wood, { moon: PIT.gem, reach: 300, fill: 0.2, rim: 0.7, fire: [px, 372, 90], fireCols: MINE.warm });
+    frameFront = makeLayer(300, 300, (f) => {
+      const F = timber(0, 0, 300, 300), [x, y] = pitFrame(F, true, PIT.x - 150, 120);
+      F.paint(f, MINE.wood, pitLight(PIT.x - 150, 120));
+      pixEllipse(f, x, y, 15, 15, MINE.iron[0]); pixEllipse(f, x, y, 13, 13, MINE.iron[1]); pixEllipse(f, x + 1, y - 1, 9, 9, '#3e3e50'); pixEllipse(f, x, y, 5, 5, MINE.iron[0]);      // Nabe
+      for (let k = 0; k < 8; k++) box(f, x + Math.cos(k * 0.785) * 11 - 1, y + Math.sin(k * 0.785) * 11 - 1, 2, 2, MINE.iron[2]);
+      for (const [bx, by, a] of [[x - 46, y + 78, 0.52], [x + 42, y + 74, -0.5]]) { f.save(); f.translate(bx, by); f.rotate(a); for (const v of [-7, 0, 7]) { box(f, -11, v, 22, 3, '#6a5c50'); box(f, -11, v + 2, 22, 2, '#15101a'); } f.restore(); }      // Taue
+      skull(f, x - 20, y - 40, '#7a7484', '#ccc8dc'); skull(f, x + 18, y - 48, '#7a7484', '#ccc8dc');
+    }).c;
+    riders = RIDERS.map(([i, kind, L], n) => ({ cv: riderPic(kind, L, n + 2), a: i * Math.PI / 6, s: n * 1.7, k: kind === 'man' ? 1 : 0.5 }));
+    while (bakeWheels());
+    // Dunst über der Grube
+    dither(c, 0, 330, w, GROUND_Y - 330, (x, y) => 1 - Math.abs(y - 400) / 70 + (wyrmNoise(x * 0.012, y * 0.05) - 0.5) * 0.8, bands([[0, '#5a5470', 0], [0.5, '#5a5470', 0.1], [1, '#6e6480', 0.24]], 6), true);
+  }
+  // Tropfsteine der Decke: [x, halbe Breite, Länge]
+  const TIPS = [[60, 34, 60], [150, 22, 96], [214, 28, 50], [300, 18, 84], [372, 30, 46], [446, 14, 70], [508, 20, 30], [690, 22, 36], [744, 15, 66], [800, 26, 30], [946, 24, 90], [1000, 16, 60], [1062, 34, 84]];
+
+  // Das Rad dreht sich, was daran hängt, bleibt im Lot; Ketten laufen in den Schacht, die Ränge johlen, Feuer und Kristalle leben
+  function caveFarFx(c, t, ox, oy) {
+    const cx = ox + PIT.x, cy = oy + PIT.y, tick = Math.floor(t * 60 / (PIT.turn * 60 / PIT.steps)), n = ((tick % PIT.steps) + PIT.steps) % PIT.steps;
+    const turn = tick / PIT.steps * Math.PI / 6, [px, py] = PIT.mouth, beat = Math.max(0, 1 - ((t * 1.6) % 1) * 3);
+    // Horde auf den Rängen: reißt im Takt der Trommeln die Waffen hoch
+    for (const [x, y, hh, kind, s] of pitCrowd) {
+      const X = ox + x, up = Math.sin(t * 5 + s * 4) > 0.5 || beat > 0.6 && s > 4 ? 2 : 0, Y = oy + y - up;
+      box(c, X - 2, Y - hh, 8, 4, '#0b070c'); box(c, X, Y - hh + 4, 4, hh - 4, '#0b070c'); box(c, X, Y - hh - 4, 4, 4, '#0b070c'); box(c, X - 2, Y - hh - 4, 8, 2, '#0b070c');
+      if (kind) box(c, X - 4, Y - hh - 8 - up, 2, hh + 6, '#0b070c');
+      if (kind === 2) { const f = flick(t, s) > 0.86 ? 6 : 4; box(c, X - 6, Y - hh - 10 - up - f, 4, f, '#ff8a2a'); box(c, X - 5, Y - hh - 10 - up, 2, 2, '#ffe0a0'); }
     }
-    // Schädeltotems
-    for (let i = 0; i < 5; i++) {
-      const tx = snap(r() * w);
-      c.fillStyle = '#2a1c12'; c.fillRect(tx - 3, base - 120, 6, 120);
-      for (let k = 0; k < 3; k++) skull(c, tx, base - 116 + k * 14, '#7a7266', '#9a9286');
-      c.fillStyle = '#3a2818'; c.fillRect(tx - 14, base - 124, 28, 4);
+    // Ketten, vom Kranz senkrecht hinab
+    const run = snap(t * PIT.r * Math.PI / 6 / PIT.turn) % 12;
+    for (const [a, dir] of [[Math.PI, 1], [0, -1]]) {
+      const [dx, dy] = wheelAt(a, PIT.r + 5, 0), X = snap(cx + dx), y0 = cy + dy, y1 = oy + py + 22;
+      for (let y = y0 + ((run * dir + 12) % 12) - 12; y < y1; y += 12) { if (y >= y0) { box(c, X - 1, y, 4, 8, '#0a0a10'); box(c, X, y, 2, 6, '#5c5e74'); } if (y + 7 >= y0) box(c, X, y + 7, 2, 4, '#8a6a58'); }
     }
-    // Fleischerhaken an Ketten, daran Beute der Goblins
-    for (let i = 0; i < 5; i++) {
-      const hx = snap(60 + r() * (w - 120)), len = 90 + r() * 100;
-      for (let y = 0; y < len; y += 6) box(c, hx, y, 2, 4, '#2e2a34');
-      box(c, hx - 2, len, 2, 8, '#4a4650'); box(c, hx - 2, len + 6, 6, 2, '#4a4650');
-      if (i % 2) hanged(c, hx, len + 6, 2, '#1a1418', '#3a2228');
-      else { box(c, hx - 8, len + 8, 16, 30, '#2a1418'); box(c, hx - 8, len + 8, 16, 2, '#4a2228'); box(c, hx - 4, len + 38, 8, 6, '#2a1418'); }
+    const pic = wheelPics[n], hang = () => {
+      for (const o of riders) { const [dx, dy] = wheelAt(o.a + turn, PIT.r + 2, 0.3); sway(c, o, snap(cx + dx), snap(cy + dy), t, 5); }
+    };
+    if (pic) c.drawImage(pic, snap(cx - WHEEL.w / 2), snap(cy - WHEEL.h / 2), WHEEL.w, WHEEL.h);
+    hang();
+    if (frameFront) c.drawImage(frameFront, cx - 150, oy + 120, 300, 300);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = 0.05 + Math.round((flick(t, 4) * 0.5 + beat * 0.5) * 4) / 4 * 0.06;
+    pixEllipse(c, ox + px, oy + py + 22, 190, 40, '#ff8a2a'); pixEllipse(c, ox + px, oy + py + 26, 110, 26, '#ffb04a');
+    for (const [x, f, hw, hh, s] of pitGates) { c.globalAlpha = Math.round(flick(t, s) * 4) / 4 * 0.07; pixEllipse(c, ox + x, oy + f - hh * 0.16, hw * 0.8, hh * 0.2, '#ff8a2a'); }
+    for (let i = 0; i < 16; i++) {                        // Funken steigen aus dem Schacht
+      const q = (t * 0.13 + i * 0.137) % 1, x = px + Math.sin(i * 2.4) * 130 + Math.sin(t * 0.8 + i) * 10;
+      c.globalAlpha = (1 - q) * 0.8; box(c, ox + x, oy + py + 10 - q * 230, 2, 2, i % 3 ? '#ff8a3a' : '#ffd070');
     }
-    // Lorenschienen und umgekippte Erzloren
-    box(c, 0, base - 4, w, 2, '#2a2a30'); box(c, 0, base - 2, w, 2, '#140f16');
-    for (let x2 = 0; x2 < w; x2 += 18) box(c, x2, base - 2, 8, 4, '#24180e');
-    for (let i = 0; i < 3; i++) {
-      const lx = snap(100 + r() * (w - 200)), tilt = i === 1;
-      c.save(); c.translate(lx, base - 4); c.rotate(tilt ? -0.5 : 0);
-      c.fillStyle = '#1e1a20'; c.beginPath(); c.moveTo(-22, -26); c.lineTo(22, -26); c.lineTo(16, -4); c.lineTo(-16, -4); c.closePath(); c.fill();
-      c.fillStyle = '#3a3640'; c.fillRect(-22, -26, 44, 2);
-      c.fillStyle = '#0c0a10'; c.fillRect(-12, -4, 6, 6); c.fillRect(6, -4, 6, 6);
-      c.fillStyle = '#3a3448'; for (let k = 0; k < 4; k++) c.fillRect(-16 + k * 8, -32 + (k % 2) * 2, 6, 6);
+    c.restore();
+    for (const [x, y, s] of gemGlints) {
+      const ph = (t * 0.34 + s) % 1;
+      if (ph > 0.08) continue;
+      const k = ph > 0.02 && ph < 0.06 ? 8 : 4, X = ox + x, Y = oy + y;
+      box(c, X - k, Y, k * 2 + 2, 2, '#c8d4ff'); box(c, X, Y - k, 2, k * 2 + 2, '#c8d4ff'); box(c, X, Y, 2, 2, '#ffffff');
+    }
+  }
+
+  /* ---- Mittelebene: Rand der Grube. In der Mitte niedrig, damit Rad und Ränge frei stehen ---- */
+  // Kriegstrommel von schräg vorn: Fell, Spannseile, Schädel am Reif. caveMidFx lässt das Fell beben
+  function warDrum(c, x, y, R, s) {
+    const at = (q) => x + s * q;
+    dither(c, x - R * 1.6, y - R - 6, R * 3.2, R * 2 + 12, (X, Y) => {
+      const u = (X - x) * s, v = Y - y, face = Math.hypot((u + R * 0.24) / (R * 0.8), v / R);
+      if (face < 0.9) {                                              // Fell mit aufgemalter Hand
+        const hand = Math.hypot((u + R * 0.24) / 0.8, v - R * 0.16) < R * 0.24 || (v < R * 0.12 && v > -R * (0.5 - Math.abs(u + R * 0.24) / R * 0.5) && Math.abs((((u + R * 0.24) / (R * 0.15) + 10.5) % 1) - 0.5) < 0.3 && Math.abs(u + R * 0.24) < R * 0.28);
+        return hand ? 0.12 : clamp(0.7 - face * 0.34 - v / R * 0.16 + (wyrmNoise(X * 0.09, Y * 0.09) - 0.5) * 0.3, 0, 1);
+      }
+      if (face < 1) return 0.3 + (wyrmHash(Math.floor(Math.atan2(v, u) * 7), 3) > 0.5 ? 0.3 : 0);
+      const w = R * (1 + 0.1 * Math.sin(clamp(u / R, 0, 1) * Math.PI));
+      if (u < -R * 0.24 || u > R * 0.86 + 0.42 * Math.sqrt(Math.max(0, R * R - v * v)) - R * 0.3 || Math.abs(v) > w) return null;
+      const rope = Math.abs(((v / R * 2.6 + u / R * 1.2 + 20) % 1) - 0.5) < 0.09 || Math.abs(((v / R * 2.6 - u / R * 1.2 + 20) % 1) - 0.5) < 0.09;
+      return clamp(0.36 - v / R * 0.2 + (rope ? 0.3 : 0) + (Math.floor((v + 200) / 8) % 2 ? 0.05 : 0) - (Math.abs(v) > w - 3 ? 0.2 : 0), 0, 1);
+    }, MINE.wood);
+    for (const a of [-2.3, -1.57, -0.84]) skull(c, at(-R * 0.24 + Math.cos(a) * R * 0.86), y + Math.sin(a) * R * 1.03, '#7a7078', '#c4b8b4');
+  }
+  // Lore voll Erz und Kristall; tilt = umgekippt
+  function mineCart(c, x, y, tilt, seed) {
+    c.save(); c.translate(x, y); c.rotate(tilt);
+    for (let i = 0; i < 9; i++) { const a = -26 + i * 6.4, hh = 6 + wyrmHash(i, seed) * 9; c.fillStyle = i % 3 === 1 ? '#4a58c4' : '#1c1a28'; c.beginPath(); c.moveTo(a - 5, -36); c.lineTo(a - 1, -36 - hh); c.lineTo(a + 6, -36); c.closePath(); c.fill(); if (i % 3 === 1) { c.fillStyle = '#b4c4ff'; c.fillRect(a - 2, -36 - hh + 3, 2, hh - 4); } }
+    hoardPoly(c, 0, 0, 0, [[-34, -38], [34, -38], [25, -9], [-25, -9]], ['#060509', '#28232e', '#64586a']);
+    c.fillStyle = '#74667a'; c.fillRect(-36, -40, 72, 3); c.fillStyle = '#16121a'; c.fillRect(-36, -37, 72, 2);
+    for (const k of [-18, 0, 18]) { c.fillStyle = '#16121a'; c.fillRect(k * 0.9 - 1, -35, 4, 25); c.fillStyle = '#8a7c8c'; for (const v of [-32, -16]) c.fillRect(k * 0.9, v, 2, 2); }
+    c.fillStyle = '#6a3420'; c.fillRect(-22, -28, 8, 12); c.fillRect(8, -24, 10, 9);       // Rost
+    c.restore();
+    for (const k of [-15, 15]) { const wx = x + k * Math.cos(tilt) + 6 * Math.sin(tilt), wy = y + k * Math.sin(tilt) - 6 * Math.cos(tilt); pixEllipse(c, wx, wy, 8, 8, '#060509'); pixEllipse(c, wx, wy, 6, 6, '#3a3442'); pixEllipse(c, wx, wy, 3, 3, '#0c0a10'); box(c, wx - 3, wy - 6, 6, 2, '#8a7c90'); }
+  }
+  let caveSwing = [], caveDrums = [];
+  function caveMid(c, w, h) {
+    const r = mulberry32(83), base = GROUND_Y - 6, PX = 748, GX = 990;      // Grube und Kristall aus Sicht der Ebene, Kamera in der Mitte
+    caveSwing = []; caveDrums = [];
+    const K = crag(0, 0, w, h, 17, 0.8), gems = [[206, base - 30, 70], [1236, base - 34, 76]];
+    // Felspfeiler rahmen das Bild, unten eine Halde, in der Mitte nur kniehoch
+    const PILE = [[-10, 86, 0], [268, 34, 1], [1128, 36, 2], [1400, 92, 3]];
+    const sides = PILE.map(([, hw, s]) => perLine((y) => hw * (0.62 + Math.abs((y / base - 0.52) * 2) ** 2.2 * 0.75) + (wyrmNoise(y * 0.024, s * 9) - 0.5) * hw * 0.45 + (wyrmNoise(y * 0.09, s * 9 + 4) - 0.5) * 7));
+    const heap = perLine((x) => base - 6 - 34 * Math.min(1, Math.max(0, Math.abs(x - PX) - 190) / 330) * (0.4 + wyrmNoise(x * 0.016, 61) * 0.9) - wyrmNoise(x * 0.07, 63) * 9);
+    const solid = (x, y) => y > heap(x) || PILE.some(([px], i) => Math.abs(x - px - (y - base) * (i % 2 ? 0.05 : -0.03)) < sides[i](y));
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (!solid(x, y)) return null;
+      const s = x < PX ? 1 : -1, edge = !solid(x + 3 * s, y) ? 0.3 : y > heap(x) && !solid(x, y - 3) ? 0.36 : !solid(x - 3 * s, y) ? 0.05 : 0;
+      let v = K.face(x, y) * 0.9 + K.lit(x, y, GX, 90, 300) * 0.55 + edge * Math.exp(-Math.abs(x - PX) / 560);
+      for (const [X, Y, q] of gems) if (Math.abs(x - X) < 200) v += K.lit(x, y, X, Y, q);
+      return clamp(v, 0, 1);
+    }, MINE.near);
+    dither(c, 0, 150, w, h - 150, (x, y) => (solid(x, y) ? clamp(K.lit(x, y, PX, 390, 190) * 1.3, 0, 1) : null), MINE.warm, true);
+
+    const T = timber(0, 0, w + 2, h), P = (pts, seed, rough = 0.18) => T.path(pts, { seed, rough });
+    // Förderturm links und Trommelbühne rechts: Stämme, Streben, Bohlen
+    const tower = (x, W2, top, s) => {
+      for (const k of [-1, 1]) { P([[x + k * W2, base + 6, 7.5, k * 4], [x + k * W2 * 0.86, base - 90, 6.6, k * 4], [x + k * W2 * 0.7, top, 6, k * 4]], s + k); }
+      P([[x - W2 * 1.3, top + 8, 5.6, 10], [x + W2 * 1.3, top + 4, 5.6, 10]], s + 3);
+      P([[x - W2 * 1.02, base - 74, 4.8, 10], [x + W2 * 1.02, base - 78, 4.8, 10]], s + 5);
+      P([[x - W2 * 0.84, base - 76, 3.8, 6], [x + W2 * 0.7, top + 8, 3.6, 6]], s + 7); P([[x + W2 * 0.96, base - 4, 3.8, 6], [x - W2 * 0.86, base - 74, 3.6, 6]], s + 9);
+    };
+    tower(410, 46, 210, 101); tower(1040, 58, 306, 121);
+    P([[330, 176, 5.4, 12], [410, 204, 6, 12], [524, 178, 4.6, 12], [560, 166, 3.6, 12]], 141);                  // Kranarm des Turms
+    for (let k = 0; k < 9; k++) P([[984 + k * 14, 300, 6, 16], [988 + k * 14, 306, 5.4, 18]], 150 + k, 0.1);      // Bohlen der Bühne
+    // Zaun der Kampfgrube: zugespitzte Pfähle, nach innen geneigt; in der Mitte fehlen welche
+    for (let x = 486, i = 0; x < 1000; x += 15 + r() * 9, i++) {
+      if (Math.abs(x - 716) < 74 && i % 3) continue;
+      const hh = (18 + r() * 18) * (Math.abs(x - PX) < 150 ? 0.7 : 1), lean = (PX - x) * 0.03 + (r() - 0.5) * 8;
+      P([[x, base + 6, 4.4, 14], [x + lean * 0.7, base - hh * 0.72, 3.9, 14], [x + lean, base - hh - 5, 0.8, 14]], 170 + i, 0.14);
+    }
+    P([[500, base - 15, 2.6, 19], [580, base - 18, 2.4, 19], [640, base - 13, 2.4, 19]], 220); P([[806, base - 14, 2.4, 19], [900, base - 19, 2.4, 19], [990, base - 14, 2.6, 19]], 221);
+    // Stollenportal links am Pfeiler: Stützen, Kappe
+    for (const x of [98, 178]) P([[x, base + 6, 9, 10], [x + (x < 130 ? 4 : -4), base - 104, 8, 10]], 230 + x);
+    P([[80, base - 104, 9, 14], [138, base - 112, 8.4, 14], [198, base - 106, 9, 14]], 233);
+    dither(c, 98, base - 106, 80, 112, (x, y) => clamp(0.4 * Math.exp(-(base - y) / 40) - Math.abs(x - 138) / 200 + (wyrmNoise(x * 0.12, y * 0.09) - 0.5) * 0.16, 0, 1), MINE.pit);
+    T.paint(c, MINE.wood, { moon: [GX, 90], reach: 620, fill: 0.42, rim: 0.6, fire: [PX, 380, 230], fireCols: MINE.warm });
+    // Seilwicklungen und Schädel an den Balken
+    for (const [x, y] of [[372, base - 74], [450, base - 78], [986, base - 76], [1094, base - 80], [102, base - 102], [174, base - 104]]) for (const v of [-5, 0, 5]) { box(c, x - 9, y + v, 19, 3, '#74624e'); box(c, x - 9, y + v + 2, 19, 2, '#17121a'); }
+    for (const x of [128, 146]) skull(c, x, base - 108, '#7a7078', '#c8bcc0');
+    // Trommeln: eine große auf der Bühne, eine kleinere am Boden
+    for (const [x, y, R, s] of [[1044, 258, 44, 1], [322, base - 28, 30, -1]]) { warDrum(c, x, y, R, s); caveDrums.push([x - s * R * 0.24, y, R]); }
+    // Kristalle zwischen den Steinen
+    for (const [x, y, rad] of gems) dither(c, x - rad, y - rad, rad * 2, rad * 2, (X, Y) => 0.85 - Math.hypot(X - x, Y - y) / rad, MINE.cold, true);
+    gemCluster(c, 212, base - 4, [[-0.7, 26, 5], [0.75, 30, 5.5], [-0.25, 50, 8], [0.25, 38, 7]]);
+    gemCluster(c, 1236, base - 2, [[-0.8, 30, 6], [0.8, 26, 5], [0.3, 46, 8], [-0.25, 60, 9]]);
+    // Gleis mit Schwellen, Loren
+    for (let x = 0; x < w; x += 20) { box(c, x, base - 2, 12, 5, '#1a1218'); box(c, x, base - 2, 12, 2, '#4a3834'); }
+    box(c, 0, base - 5, w, 4, '#0c0a10'); box(c, 0, base - 5, w, 2, '#7a7288');
+    mineCart(c, 596, base - 5, 0, 3); mineCart(c, 1172, base - 8, -0.5, 7);
+    for (let i = 0; i < 26; i++) { const x = 1100 + r() * 56, s = 3 + r() * 5; hoardPoly(c, x, base - 1 - r() * 5, r() * 3, [[-s, 0], [0, -s], [s, 0], [0, s * 0.6]], i % 4 ? ['#060509', '#28232e', '#64586a'] : ['#0b0c22', '#4a58c4', '#c4d0ff'], 2); }
+    // Pfähle mit Schädeln
+    for (const [x, hh] of [[540, 84], [866, 92], [936, 70], [1290, 78]]) pike(c, x, base + 4, hh, '#2a1e20', '#857a80', '#d0c4c4');
+    // Banner der Grubenherren am Turm
+    dither(c, 392, 222, 40, 86, (x, y) => {
+      const u = (x - 412) / 17, v = (y - 222) / 80, wave = Math.sin(v * 6 + u) * 0.12;
+      if (Math.abs(u) > 1 || v > 0.84 + wyrmHash(x >> 2, 5) * 0.2 - Math.abs(u) * 0.1) return null;
+      const hand = Math.hypot(x - 412, (y - 266) * 0.9) < 7 || (y > 246 && y < 264 && Math.abs(((x - 402.5) / 5.5) % 1 - 0.5) < 0.32 && Math.abs(x - 412) < 11 && y > 248 + Math.abs(x - 413) * 0.5);
+      return hand ? 1 : clamp(0.36 + wave - u * 0.12 + (wyrmNoise(x * 0.12, y * 0.12) - 0.5) * 0.3, 0, 0.74);
+    }, bands([[0, '#1c060a'], [0.4, '#4e0e12'], [0.74, '#8a2018'], [0.8, '#a89a90'], [1, '#d8ccc0']], 9));
+    // Hängendes an Kranarm und Decke: pendelt (caveMidFx)
+    const hung = (kind, x, y, L, s) => caveSwing.push({ cv: riderPic(kind, L, caveSwing.length + 4), x: snap(x), y, s: x, k: s });
+    hung('captive', 546, 172, 40, 0.5); hung('bones', 1262, -4, 128, 0.6); hung('man', 208, -4, 150, 0.9);
+    dither(c, 0, base - 50, w, h - base + 50, (x, y) => Math.abs(y - base + 6) / 44 + (wyrmNoise(x * 0.014, y * 0.05 + 3) - 0.5) * 0.8, bands([[0, '#6a6284', 0.22], [0.5, '#5a5474', 0.1], [1, '#4a4664', 0]], 5), true);
+  }
+  // Käfige pendeln, die Trommeln schlagen: Das Fell bebt, Staub springt vom Rand
+  function caveMidFx(c, t, ox, oy) {
+    for (const o of caveSwing) if (ox + o.x > -40 && ox + o.x < VIEW_W + 40) sway(c, o, ox + o.x, oy + o.y, t, 6);
+    const q = (t * 1.6) % 1;
+    for (const [x, y, R] of caveDrums) {
+      if (q > 0.4 || ox + x < -60 || ox + x > VIEW_W + 60) continue;
+      const k = q / 0.4;
+      c.save(); c.globalAlpha = Math.round((1 - k) * 5) / 5 * 0.7;
+      for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; box(c, ox + x + Math.cos(a) * R * 0.72 * k, oy + y + Math.sin(a) * R * 0.88 * k, 2, 2, '#f0d8b0'); }
+      for (let i = 0; i < 6; i++) box(c, ox + x + (i - 2.5) * R * 0.3, oy + y - R - k * (6 + (i * 7) % 9), 2, 2, '#8a7c88');
       c.restore();
     }
   }
 
+  /* Boden der Grube: gebrochene Platten, zertretener Schutt, Bohlenstege und Gitter über alten Zellen. In den Mulden steht
+     Sickerwasser und spiegelt (caveWet) */
+  const cavePool = (x, y, h) => wyrmNoise(x * 0.0078 + 51, y / h * 2.2 + 14) * 0.8 + wyrmNoise(x * 0.05, y * 0.13 + 27) * 0.2 - 0.67 - Math.max(0, 0.15 - y / h) * 1.4;      // > 0: Wasser
+  const CAVE_DECK = [[330, 210], [1040, 170], [1560, 230]], CAVE_GRATE = [[720, 40], [1364, 34], [170, 44]];      // Stege [x, Breite], Gitter [x, y]
+  const onDeck = (x, y) => CAVE_DECK.some(([a, b]) => x > a - y * 0.35 && x < a + b + y * 0.35);
+  function caveWet(c, w, h) { dither(c, 0, 0, w, h, (x, y) => (cavePool(x, y, h) > 0.012 && !onDeck(x, y) ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]); }
   function caveGround(c, w, h) {
-    const r = mulberry32(89);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#2a2430'], [0.4, '#1a1520'], [1, '#08070a']], 6));
-    box(c, 0, 0, w, 4, '#3a3240');
-    box(c, 0, 0, w, 2, '#5a4a48');
-    cracks(c, r, w, 50, '#0e0b12');
-    for (let i = 0; i < 12; i++) {
-      const x = r() * w, y = 20 + r() * 30, rx = 20 + r() * 40;
-      pixEllipse(c, x, y, rx, 4, '#0e1420');
-      box(c, x - rx * 0.4, y - 2, rx * 0.8, 2, '#2a3a50');
-      if (i % 3 === 0) box(c, x - 4, y, 8, 2, '#8a5a2a');      // Fackelglanz im Wasser
-    }
-    // Blutspur zur Höhle hin, Krallenabdrücke
-    for (let i = 0; i < 4; i++) { let x = r() * w; const y = 14 + r() * 20; for (let k = 0; k < 8; k++) { box(c, x, y + Math.sin(k) * 3, 6 + r() * 8, 2, '#2a0c10'); x += 12 + r() * 6; } }
-    for (let i = 0; i < 10; i++) { const x = snap(r() * w), y = snap(6 + r() * 30); for (let k = 0; k < 3; k++) box(c, x + k * 4, y - (k === 1 ? 2 : 0), 2, 4, '#0e0b12'); }
-    rubble(c, r, w, 90, ['#3a3040', '#241c28', '#4a4050']);
-    bones(c, r, w, 16);
-    for (let i = 0; i < 6; i++) skull(c, r() * w, 10 + r() * 8);
-    // zerbrochene Speere
-    for (let i = 0; i < 8; i++) {
-      const x = r() * w, y = 8 + r() * 12, a = (r() - 0.5) * 0.4;
-      c.strokeStyle = '#3a2818'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 24, y + Math.sin(a) * 6); c.stroke();
-      box(c, x + Math.cos(a) * 24, y + Math.sin(a) * 6 - 2, 4, 4, '#6a6a72');
-    }
-  }
-
-  function caveFront(c) {
-    const r = mulberry32(109);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#030205';
-    for (let i = 0; i < 14; i++) {
-      const x0 = 30 + i * (span / 14) + r() * 100;
-      for (let k = 0; k < 3; k++) {
-        const x = x0 + k * 18 + r() * 10, hh = 26 + r() * 44, bw = 10 + r() * 10;
-        c.beginPath(); c.moveTo(x - bw, VIEW_H + 4); c.lineTo(x + (r() - 0.5) * 6, VIEW_H + 4 - hh); c.lineTo(x + bw, VIEW_H + 4); c.closePath(); c.fill();
+    const r = mulberry32(89), fade = (y) => 1 - 0.64 * Math.pow(y / h, 0.8);
+    const DIRT = bands([[0, '#040408'], [0.3, '#0d0b14'], [0.55, '#1c1824'], [0.8, '#383040'], [1, '#6c5e6c']], 9);
+    const SLAB = bands([[0, '#050509'], [0.3, '#14131f'], [0.55, '#292738'], [0.8, '#4c4a62'], [1, '#9290b0']], 10);
+    const POOL = bands([[0, '#04050a'], [0.5, '#0c1122'], [0.85, '#242e54'], [1, '#8a9cd8']], 7);
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.76 + (wyrmNoise(x * 0.09, 2) - 0.5) * 0.6;
+      const s = 0.4 + y / h;
+      return clamp((0.4 + (wyrmNoise(x * 0.04 / s, y * 0.1 / s) - 0.5) * 0.5 + (wyrmNoise(x * 0.16 / s, y * 0.4 / s) - 0.5) * 0.3 + (wyrmHash(x >> 1, y >> 1) - 0.5) * 0.12) * fade(y), 0, 1);
+    }, DIRT);
+    // Platten: unregelmäßige Vielecke, zum Betrachter hin größer; manche fehlen
+    const plate = (x, y) => {
+      const v = Math.pow(y / h, 0.7) * 3.6 + 0.35, wide = 58 + v * 18, u = (x - 960) / wide + 40, i0 = Math.floor(u), j0 = Math.floor(v);
+      let a = 9, b = 9, id = 0, hy = 0;
+      for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
+        const dx = i + 0.12 + 0.76 * wyrmHash(i + 31, j) - u, dy = j + 0.12 + 0.76 * wyrmHash(i, j + 77) - v, d = dx * dx + dy * dy;
+        if (d < a) { b = a; a = d; id = i * 57 + j * 131; hy = dy; } else if (d < b) b = d;
       }
-      ell(c, x0 + 40, VIEW_H + 4, 30, 14); c.fill();
+      return [Math.sqrt(b) - Math.sqrt(a), id, hy];
+    };
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 4 || cavePool(x, y, h) > -0.03) return null;
+      const [gap, id, hy] = plate(x, y), own = wyrmHash(id, 5), worn = wyrmNoise(x * 0.1, y * 0.24) * 0.05;
+      if (own < 0.16) return null;
+      if (gap < 0.055 + worn) return 0.03;
+      const edge = gap < 0.15 + worn ? (hy > 0.08 ? 0.3 : hy < -0.08 ? -0.14 : 0.06) : 0, crack = Math.abs(wyrmNoise(x * 0.03 + id, y * 0.1) - 0.5) < 0.016 ? -0.26 : 0;
+      return clamp((0.45 + (own - 0.58) * 0.5 + edge + crack + (wyrmNoise(x * 0.05, y * 0.14) - 0.5) * 0.24 + (wyrmHash(x >> 1, y >> 1) - 0.5) * 0.06) * fade(y) * 1.15, 0, 1);
+    }, SLAB);
+    // Sickerwasser: dunkler Spiegel, der hintere Rand im Schatten, der vordere hell
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = cavePool(x, y, h);
+      if (p < 0) return p > -0.02 ? 0.02 : null;
+      return cavePool(x, y - 4, h) < 0 ? 0.08 : clamp(0.4 + (wyrmNoise(x * 0.02, y * 0.5) - 0.5) * 0.7 + (cavePool(x, y + 3, h) < 0 ? 0.44 : 0), 0, 1) * (0.5 + 0.5 * fade(y));
+    }, POOL);
+    // altes Blut, in die Fugen gelaufen
+    for (let i = 0; i < 7; i++) {
+      const x0 = (i + 0.2 + r() * 0.6) * w / 7, y0 = 16 + r() * 30, rx = 22 + r() * 26;
+      dither(c, x0 - rx * 1.4, y0 - 12, rx * 2.8, 26, (x, y) => {
+        const d = Math.hypot((x - x0) / rx, (y - y0) / (rx * 0.2)) + (wyrmNoise(x * 0.06, y * 0.18 + i) - 0.5) * 0.9;
+        return d > 1 || cavePool(x, y, h) > 0 ? null : clamp(1 - d, 0, 1);
+      }, bands([[0, '#2c0a10', 0.55], [0.5, '#420c12', 0.7], [1, '#6a1416', 0.75]], 5), true);
+    }
+    // Gitter über den Zellen: unten schwach Glut, Hände greifen durch die Stäbe
+    for (const [gx, gy] of CAVE_GRATE) {
+      const wd = (y) => 44 + (y - gy) * 0.5, H = 22;
+      dither(c, gx - 66, gy - 4, 132, H + 8, (x, y) => {
+        const q = Math.abs(x - gx) / wd(y), v = (y - gy) / H;
+        if (v < -0.14 || v > 1.14 || q > 1.08) return null;
+        if (v < 0 || v > 1 || q > 1) return v < 0 ? 0.3 : v > 1 ? 0.86 : 0.6;                       // Rahmen
+        const bar = (((x - gx) / wd(y) * 5.5 + 40) % 1);
+        if (bar < 0.3) return bar < 0.13 ? 0.82 : 0.44;
+        if (Math.abs(v - 0.5) < 0.09) return 0.6;
+        return 0.02 + (v > 0.55 ? 0.14 : 0);
+      }, bands([[0, '#050406'], [0.16, '#2a100c'], [0.3, '#1a1822'], [0.6, '#3a3848'], [1, '#7e7c96']], 9));
+      for (const dx of [-22, 14]) { box(c, gx + dx, gy + 6, 10, 4, '#6a4c46'); box(c, gx + dx, gy + 6, 10, 2, '#a07a6a'); for (let k = 0; k < 4; k++) box(c, gx + dx + k * 3, gy + 10, 2, 4, '#7a5a50'); }
+    }
+    // Bohlenstege quer über die Mulden
+    for (const [a, b] of CAVE_DECK) dither(c, a - 40, 2, b + 80, h - 2, (x, y) => {
+      const rowY = Math.pow(y / h, 0.72) * 5, row = Math.floor(rowY), f = rowY - row;
+      const l = a - y * 0.35 + (wyrmHash(row, a) - 0.5) * 26, R = a + b + y * 0.35 + (wyrmHash(row, a + 5) - 0.5) * 26;
+      if (x < l || x > R || row > 3 || wyrmHash(row, a + 9) < 0.14) return x > l + 4 && x < R + 5 && row <= 4 && f < 0.12 ? 0.01 : null;
+      if (f > 0.9) return 0.02;
+      const nail = (x - l < 12 && x - l > 8 || R - x < 12 && R - x > 8) && Math.abs(f - 0.45) < 0.14;
+      const split = Math.abs(wyrmNoise(x * 0.012 + row * 9, y * 0.12) - 0.5) < 0.02;
+      return clamp(((nail ? 0.95 : 0.46) + (f < 0.16 ? 0.24 : 0) + (split ? -0.34 : 0) + (wyrmNoise(x * 0.035, y * 0.7 + row * 7) - 0.5) * 0.5 + (wyrmHash(row, a + 3) - 0.5) * 0.2) * fade(y), 0, 1);
+    }, bands([[0, '#050406'], [0.3, '#1a1216'], [0.55, '#35262a'], [0.8, '#5e463e'], [1, '#a4806a']], 9));
+    // Kiesel und Erzsplitter
+    for (let i = 0; i < 120; i++) {
+      const x = snap(r() * w), y = snap(5 + r() * (h - 14)), s = y > 36 ? 2 : 0;
+      if (cavePool(x, y, h) > -0.01 || onDeck(x, y)) continue;
+      if (i % 11 === 0) { box(c, x, y - 4 - s, 4, 6 + s, '#4a58c4'); box(c, x, y - 4 - s, 2, 4 + s, '#b4c4ff'); box(c, x - 2, y + 2, 8, 2, '#050509'); continue; }
+      box(c, x, y + 2, 6 + s, 2, '#050509'); box(c, x, y, 4 + s, 2 + (i % 3 ? 0 : 2), y > 36 ? '#282434' : '#3e3a50'); box(c, x, y, 2 + s, 2, y > 36 ? '#3c384c' : '#6c688a');
+    }
+    // Ketten mit Handschellen, zerbrochene Speere, Gebeine
+    for (let i = 0; i < 6; i++) {
+      let x = (i + r() * 0.6) * w / 6 + 40, y = 16 + r() * 26;
+      for (let k = 0; k < 9; k++) { box(c, x, y + 2, 6, 2, '#050509'); box(c, x, y, 6, 2, k % 2 ? '#74748c' : '#3e3e50'); if (k % 2) box(c, x + 2, y, 2, 2, '#0a0a10'); x += 6; y += Math.round(Math.sin(k * 0.9 + i)) * 2; }
+      c.strokeStyle = '#050509'; c.lineWidth = 5; c.beginPath(); c.arc(x + 6, y + 1, 6, 0, 7); c.stroke(); c.strokeStyle = '#74748c'; c.lineWidth = 2.5; c.beginPath(); c.arc(x + 6, y, 6, 0, 7); c.stroke();
+    }
+    for (let i = 0; i < 6; i++) { const x = r() * w, y = 12 + r() * 20, a = (r() - 0.5) * 0.5, ex = x + Math.cos(a) * 44, ey = y + Math.sin(a) * 14; litLine(c, [[x, y], [ex, ey]], 3, ['#050406', '#3c2a26', '#7e6050']); hoardPoly(c, ex, ey, a + Math.PI / 2, [[-4, 0], [0, -14], [4, 0]], MINE.iron, 2); }
+    bones(c, r, w, 14, '#6e6872');
+    for (let i = 0; i < 6; i++) { const x = (i + 0.2 + r() * 0.6) * w / 6, y = 12 + r() * 16; box(c, x - 6, y + 5, 16, 2, '#050509'); skull(c, x, y, '#746e7c', '#b8b2c4'); }
+  }
+
+  /* Vordergrund: Abraumhalden im Dunkel, nur der Kamm im kalten Licht. Dazwischen im Wechsel Spitzhacke und Schaufel, Kristalle,
+     ein Lorenrad mit Kette, der Schädel eines Orks und Pfähle; alles bleibt unter den Füßen (FRONT_TOP) */
+  function caveFront(c) {
+    const r = mulberry32(109), base = VIEW_H + 6, N = 10, W = Math.ceil(FRONT_SPAN / 2) * 2 + 240;
+    const HEAP = bands([[0, '#020204'], [0.4, '#08070d'], [0.75, '#1b1928'], [1, '#5c5a7c']], 9), WOOD_N = ['#030204', '#150f12', '#5a4238'], IRON_N = ['#030305', '#13131b', '#62647c'], BONE = ['#040305', '#1e1a20', '#8a8290'];
+    const K = crag(0, VIEW_H - 84, W, 90, 71, 0.9);
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 70, fx = x + 108;
+      switch (i % 5) {
+        case 0:                                                                                     // Spitzhacke und Schaufel im Abraum
+          litLine(c, [[fx - 26, base], [fx + 4, VIEW_H - 62]], 5, WOOD_N);
+          c.save(); c.translate(fx + 4, VIEW_H - 62); c.rotate(0.44); hoardPoly(c, 0, 0, 0, [[-36, 13], [-20, -2], [0, -8], [20, -2], [36, 13], [18, 5], [0, 1], [-18, 5]], IRON_N, 2); c.restore();
+          litLine(c, [[fx + 60, base], [fx + 46, VIEW_H - 46]], 4, WOOD_N); hoardPoly(c, fx + 45, VIEW_H - 48, -0.22, [[-10, 2], [-11, -16], [0, -26], [11, -16], [10, 2]], IRON_N, 2);
+          break;
+        case 1:                                                                                     // Kristalle, groß und nah
+          for (const [a, len, hw] of [[-0.75, 40, 7], [0.72, 46, 8], [-0.3, 60, 10], [0.24, 74, 12]]) {
+            c.save(); c.translate(fx, base); c.rotate(a);
+            const f = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([u, v], k) => (k ? c.lineTo(u * hw, -v * len) : c.moveTo(u * hw, -v * len))); c.closePath(); c.fill(); };
+            f([[-1.2, 0], [-1.2, 0.8], [0, 1.03], [1.2, 0.8], [1.2, 0]], '#030308'); f([[-1, 0], [-1, 0.78], [-0.1, 0.98], [-0.3, 0.7], [-0.3, 0]], '#343e88'); f([[-0.3, 0], [-0.3, 0.7], [-0.1, 0.98], [1, 0.78], [1, 0]], '#12163a');
+            f([[-0.96, 0.2], [-0.96, 0.78], [-0.7, 0.83], [-0.7, 0.2]], '#8a9cf0');
+            c.restore();
+          }
+          break;
+        case 2: {                                                                                   // Lorenrad mit Kette
+          const y = VIEW_H - 32;
+          for (const [R, col] of [[36, '#030305'], [34, '#5a5c74'], [32, '#14141c'], [25, '#030305'], [23, '#4a4c62'], [22, '#0a0a10']]) { c.fillStyle = col; ell(c, fx + (R === 32 || R === 22 ? 1.5 : 0), y + (R === 32 || R === 22 ? 1.5 : 0), R, R); c.fill(); }
+          for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3; litLine(c, [[fx, y], [fx + Math.cos(a) * 25, y + Math.sin(a) * 25]], 5, IRON_N); }
+          c.fillStyle = '#5a5c74'; ell(c, fx, y, 9, 9); c.fill(); c.fillStyle = '#14141c'; ell(c, fx + 1, y + 1, 8, 8); c.fill();
+          for (let k = 0; k < 8; k++) { c.strokeStyle = k % 2 ? '#3c3e52' : '#1c1c28'; c.lineWidth = 4; c.beginPath(); c.ellipse(fx + 40 + k * 11, VIEW_H - 24 + Math.sin(k * 0.8) * 5 + k, k % 2 ? 7 : 6, k % 2 ? 4 : 2, 0.2, 0, 7); c.stroke(); }
+          break;
+        }
+        case 3:                                                                                     // Schädel eines Orks: Hauer, Eisenhaube
+          c.save(); c.translate(fx + 8, VIEW_H - 30); c.rotate(0.14);
+          hoardPoly(c, 0, 0, 0, [[-28, -14], [-22, -34], [0, -42], [22, -34], [28, -12], [22, 8], [16, 26], [-14, 28], [-22, 10]], BONE, 3);
+          hoardPoly(c, 0, 0, 0, [[-31, -14], [-25, -36], [0, -45], [25, -36], [31, -13], [0, -20]], IRON_N, 2);
+          c.fillStyle = '#030204'; ell(c, -11, -6, 8, 7); c.fill(); ell(c, 12, -5, 8, 7); c.fill(); c.beginPath(); c.moveTo(0, 0); c.lineTo(-4, 9); c.lineTo(5, 9); c.closePath(); c.fill();
+          for (let k = -2; k < 3; k++) c.fillRect(k * 6 - 1, 15, 2, 10);
+          for (const s of [-1, 1]) hoardPoly(c, s * 17, 20, 0, [[-5, 4], [-3, -8], [s * 6, -24], [4, -6], [5, 4]], ['#040305', '#4a424a', '#c8bec0'], 2);
+          c.restore();
+          break;
+        default:                                                                                    // Pfähle mit Strick
+          for (const [dx, hh, l] of [[-34, 58, -7], [-10, 74, 3], [16, 62, 8], [40, 70, -4]]) hoardPoly(c, fx + dx, base, 0, [[-8, 0], [l - 6, -hh + 16], [l, -hh], [l + 6, -hh + 16], [8, 0]], WOOD_N, 2);
+          for (const v of [0, 5]) litLine(c, [[fx - 44, VIEW_H - 30 + v], [fx, VIEW_H - 26 + v], [fx + 50, VIEW_H - 32 + v]], 2.5, ['#030204', '#2a201c', '#7a6450']);
+      }
+      for (const [dx, hw, hh, s] of [[10, 122 + r() * 26, 32 + r() * 12, 0], [168, 98, 20, 3]]) {      // Halden davor
+        const cx = x + dx, top = perLine((X) => base - hh * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) ** 1.1 - (wyrmNoise(X * 0.05, i * 7 + s) - 0.2) * 12 - wyrmHash(X >> 3, i + s) * 5);
+        dither(c, cx - hw, VIEW_H - 70, hw * 2, 76, (X, Y) => {
+          const d = Y - top(X);
+          return d < 0 ? null : clamp((d < 3 ? 0.82 : 0.2 + K.face(X, Y) * 1.6 + K.lit(X, Y, X - 300, Y - 500, 9000) * 0.5 - d * 0.008) - Math.max(0, (X - cx) / hw) * 0.3, 0, 1);
+        }, HEAP);
+      }
     }
   }
 
-  // Fackel auf einem Speerpfahl mit Schädel
+  /* Pechfeuer der Grube: roher Stamm mit Eisenkorb, daran Hauer, Schädel und Ketten. Der Stamm ist gebacken (lightPic), Flammen und
+     Korbstäbe davor entstehen je Bild neu (caveLight). Fuß = (44, 164) */
+  let caveStakes = null;
+  const caveLightPic = (i) => (caveStakes || (caveStakes = [0, 1].map((n) => bowlPic(makeLayer(88, 170, (c) => {
+    const X = 44, Y = 164, T = timber(0, 0, 88, 170), cols = bands([[0, '#070509'], [0.3, '#20161a'], [0.6, '#4a3430'], [0.85, '#946a4a'], [1, '#f0b870']], 10);
+    T.path([[X, Y + 2, 7.5], [X + 2 - n * 4, Y - 44, 6], [X - 1 + n * 2, Y - 90, 5.4], [X, Y - 116, 5.4]], { seed: 340 + n, rough: 0.2 });
+    for (const k of [-1, 1]) T.path([[X + k * 22, Y + 1, 3.6, 5], [X + k * 11, Y - 12, 3.8, 5], [X, Y - 32, 3.4, 5]], { seed: 344 + k + n, rough: 0.2 });
+    T.path([[X - 24, Y - 1, 3.4, 9], [X, Y - 5, 3.8, 9], [X + 24, Y - 1, 3.4, 9]], { seed: 348 + n, rough: 0.2 });
+    T.path([[X - 20, Y - 92 + n * 3, 2.8, 8], [X, Y - 95, 3.2, 8], [X + 20, Y - 90 - n * 3, 2.8, 8]], { seed: 350 + n, rough: 0.2 });      // Querholz
+    T.paint(c, cols, { moon: [X, Y - 134], reach: 80, fill: 0.44, bark: 0.8 });
+    for (const y of [-37, -33, -29, -98, -94]) { box(c, X - 8, Y + y, 17, 2, '#7a6248'); box(c, X - 8, Y + y + 2, 17, 2, '#1c1412'); }
+    // Korb: Boden, Reif, hintere Stäbe
+    hoardPoly(c, X, Y - 112, 0, [[-6, 6], [-11, 0], [11, 0], [6, 6]], MINE.iron, 2);
+    for (const k of [-1, 1]) litLine(c, [[X + k * 9, Y - 112], [X + k * 14, Y - 122], [X + k * 14, Y - 132]], 2.5, MINE.iron);
+    box(c, X - 11, Y - 116, 22, 4, '#2a1410'); box(c, X - 9, Y - 116, 4, 2, '#c84a1a'); box(c, X + 1, Y - 116, 6, 2, '#ff8a2a');
+    // Schädel mit Hauern in der Mitte, am Querholz Ketten mit Knochen
+    const S = n ? ['#7a7078', '#cabec0'] : ['#8a7e76', '#dccab4'];
+    dither(c, X - 10, Y - 90, 21, 24, (x, y) => {
+      const u = (x - X - 0.5) / 9, v = (y - Y + 80) / 9;
+      if (v < 0.55 ? u * u + (v / 1.02) ** 2 > 1 : Math.abs(u) > 0.62 || v > 1.35) return null;
+      if (Math.hypot((Math.abs(u) - 0.42) / 0.3, (v - 0.12) / 0.34) < 1 || (Math.abs(u) < 0.14 && v > 0.42 && v < 0.72)) return 0;
+      return v > 0.92 && (x >> 1) % 2 ? 0.2 : clamp(0.72 - v * 0.3 - u * 0.12, 0, 1);
+    }, bands([[0, '#0a070a'], [0.5, S[0]], [1, S[1]]], 7));
+    for (const k of [-1, 1]) { box(c, X + k * 7 - (k > 0 ? 1 : 2), Y - 74, 3, 6, S[1]); box(c, X + k * 9 - 1, Y - 78, 2, 6, S[1]); }
+    for (const [k, len] of [[-1, 4 + n * 2], [1, 6 - n * 2]]) {
+      for (let q = 0; q < len; q++) { box(c, X + k * 18 - 1, Y - 88 + q * 5, 3, 3, '#7a7c92'); box(c, X + k * 18, Y - 85 + q * 5, 2, 2, '#2a2a36'); }
+      const y = Y - 88 + len * 5; if ((k > 0) === !!n) skull(c, X + k * 18 - 1, y + 4, ...S); else { box(c, X + k * 18 - 1, y, 3, 12, S[0]); box(c, X + k * 18 - 3, y - 1, 7, 3, S[1]); box(c, X + k * 18 - 3, y + 11, 7, 3, S[1]); }
+    }
+  }), 22, 82))))[i % 2];
   function caveLight(c, i, t) {
-    c.fillStyle = '#2a2420'; c.fillRect(-12, -6, 24, 6);
-    c.fillStyle = '#2a2018'; c.fillRect(-3, -130, 6, 130);
-    c.fillStyle = '#4a3a2a'; c.fillRect(-3, -130, 2, 130);
-    c.fillStyle = '#3a3640'; c.fillRect(-12, -104, 24, 4);
-    c.fillStyle = '#8a8274'; c.fillRect(-6, -98, 12, 10); c.fillRect(-4, -88, 8, 4);
-    c.fillStyle = '#b0a896'; c.fillRect(-6, -98, 12, 2);
-    c.fillStyle = '#0a080c'; c.fillRect(-4, -94, 2, 2); c.fillRect(2, -94, 2, 2);
-    c.fillStyle = '#4a3020'; c.fillRect(-6, -138, 12, 10);
-    c.fillStyle = '#6a4a30'; c.fillRect(-6, -138, 12, 2);
     const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 10) + i) * 2);
-    flame(c, 0, -137, 10, 30 * f, sway, '#c8341a');
-    flame(c, 0, -137, 7, 20 * f, sway * 0.8, '#ff8a2a');
-    flame(c, 0, -137, 3, 11 * f, sway * 0.5, '#fff0b0');
+    flame(c, -6, -116, 6, 22 * f, sway * 0.6, '#a8260c'); flame(c, 7, -116, 6, 20 * f, sway * 0.7, '#a8260c');
+    flame(c, 0, -116, 12, 50 * f, sway, '#c8341a');
+    flame(c, 0, -116, 9, 36 * f, sway * 0.8, '#ff8a2a');
+    flame(c, 0, -116, 4, 21 * f, sway * 0.5, '#fff0b0');
+    c.fillStyle = '#16121a'; for (const x of [-9, -1, 7]) c.fillRect(x, -130, 3, 18);
+    c.fillStyle = '#c87a4a'; for (const x of [-9, -1, 7]) c.fillRect(x, -130, 1, 18);
+    c.fillStyle = '#2a2a36'; c.fillRect(-15, -132, 30, 4); c.fillStyle = '#a89080'; c.fillRect(-15, -132, 30, 2);
   }
+
+  /* Pulverfass (Arena-Objekt, gezeichnet in js/render.js): stehend 40 × 46 mit Fuß (20, 44), rollend der Deckel in 16 Drehungen,
+     36 × 36 um die Mitte. Breite und Höhe wie bisher */
+  let kegPics = null;
+  function bakeKegs() {
+    const WOOD_K = bands([[0, '#0c0608'], [0.25, '#38190e'], [0.5, '#6e3a1a'], [0.75, '#a8642a'], [1, '#eaa85a']], 11), IRON_K = bands([[0, '#0a0a10'], [0.4, '#30303e'], [0.75, '#66687e'], [1, '#c0c4dc']], 8);
+    // Brandzeichen: rote Flamme auf verkohltem Holz, weithin zu erkennen (−1 = außerhalb)
+    const mark = (u, v) => { const q = (v + 8) / 14; return Math.hypot(u, v) > 9 ? -1 : q > 0 && q < 1 && Math.abs(u - Math.sin(v * 0.7) * 0.9) < 5 * Math.sin(Math.pow(q, 1.5) * Math.PI) + 0.6 ? (Math.abs(u) < 1.7 && v > -1 && v < 5 ? 2 : 1) : 0; };
+    const BRAND = [[34, 12, 10, 1], [226, 58, 20, 1], [255, 200, 96, 1]];
+    const stand = makeLayer(40, 46, (c) => {
+      const X = 20, Y = 44, half = (v) => 12.4 + 2.8 * Math.sin(clamp(v / 33, 0, 1) * Math.PI);
+      box(c, X - 14, Y - 1, 28, 3, '#070508');
+      const part = (iron) => dither(c, 2, 8, 36, 38, (x, y) => {
+        const v = Y - y, u = (x - X) / half(v);
+        if (v < 0 || v > 33 || Math.abs(u) > 1) return null;
+        const hoop = Math.min(Math.abs(v - 6), Math.abs(v - 27)) < 2.2;
+        if (hoop !== iron) return null;
+        const a = Math.asin(clamp(u, -1, 1)), lit = Math.cos(a + 0.75);
+        if (iron) return clamp(0.06 + lit * 0.5 + (Math.floor(a * 6 + 40) % 4 === 0 ? 0.3 : 0), 0, 1);
+        const q = a * 4.2 + 20, s = q - Math.floor(q);
+        return clamp(0.12 + lit * 0.62 + (wyrmHash(Math.floor(q), 9) - 0.5) * 0.2 - (s < 0.16 ? 0.3 : 0) + (wyrmNoise(x * 0.3, y * 0.09) - 0.5) * 0.24 + (v > 31 ? 0.2 : 0), 0, 1);
+      }, iron ? IRON_K : WOOD_K);
+      part(false); part(true);
+      dither(c, X - 10, Y - 28, 20, 22, (x, y) => { const m = mark((x - X) * 1.12, y - Y + 16.5); return m < 0 ? null : m / 2; }, BRAND);
+      box(c, X - 4, Y - 35, 9, 3, '#1a0e0c'); box(c, X - 4, Y - 36, 9, 2, '#8a5628');                     // Spund mit Pech
+      box(c, X + 1, Y - 40, 2, 6, '#e0cfa0'); box(c, X + 3, Y - 42, 2, 4, '#e0cfa0');                     // Lunte
+      for (const [dx, dy] of [[-12, 1], [-15, 1], [13, 0]]) box(c, X + dx, Y + dy, 2, 2, '#3a3a48');      // verschüttetes Pulver
+    });
+    const roll = Array.from({ length: 16 }, (_, n) => makeLayer(36, 36, (c) => {
+      const a0 = n * Math.PI / 8, ca = Math.cos(a0), sa = Math.sin(a0);
+      dither(c, 0, 0, 36, 36, (x, y) => {
+        const X = x - 18, Y = y - 18, d = Math.hypot(X, Y);
+        if (d > 16.6) return null;
+        const lit = 0.5 - (X + Y) / 40;
+        if (d > 14.4) return 0;
+        if (d > 11) return clamp(0.2 + lit * 0.6 + (Math.floor((Math.atan2(Y, X) - a0) * 8 / Math.PI + 32) % 4 === 0 ? 0.3 : 0), 0.15, 1);
+        const u = X * ca + Y * sa, v = -X * sa + Y * ca, q = u / 5.4 + 20.5, s = q - Math.floor(q);
+        return clamp(0.24 + lit * 0.5 - (s < 0.18 ? 0.26 : 0) + (wyrmHash(Math.floor(q), 4) - 0.5) * 0.2 - (d > 9.6 ? 0.2 : 0), 0, 1);
+      }, WOOD_K);
+      dither(c, 0, 0, 36, 36, (x, y) => { const X = x - 18, Y = y - 18, d = Math.hypot(X, Y); return d > 14.4 || d < 11 ? null : clamp(0.62 - (X + Y) / 44 + (Math.floor((Math.atan2(Y, X) - a0) * 8 / Math.PI + 32) % 4 === 0 ? 0.3 : 0), 0, 1); }, IRON_K);
+      dither(c, 0, 0, 36, 36, (x, y) => { const X = x - 18, Y = y - 18, m = mark(X * ca + Y * sa, -X * sa + Y * ca + 1); return m < 0 ? null : m / 2; }, BRAND);
+    }));
+    return (kegPics = { stand, roll });
+  }
+  const kegPic = () => kegPics || bakeKegs();
 
   /* =========================================================
      HÖLLENGEMÄUER – ab Welle 21
@@ -4616,7 +5037,7 @@ function makeBackdrops(P) {
     ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, midFx: ruinsMidFx, ground: bakeGround, groundWet: ruinsWet, front: bakeBranches, light: drawTorch, moon: CATH.moon, moonRed: true, warm: ruinsWarm, bossVeil: ['#12060c', 0.42] },
     forest: { sky: forestSky, skyFx: forestSkyFx, far: forestFar, farFx: forestFarFx, mid: forestMid, midFx: forestMidFx, ground: forestGround, groundWet: forestWet, front: forestFront, light: forestLight, lightPic: forestLightPic, hedge: thornHedge, warm: () => (thornHedge(0), forestLightPic(0), false), moon: GALLOWS.moon, bossVeil: ['#081210', 0.4] },
     swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, groundWet: swampWet, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, mire: mirePit, warm: swampWarm, moon: SUNK.moon, bossVeil: ['#071210', 0.45] },
-    cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, ground: caveGround, front: caveFront, frontDense: caveDense, light: caveLight },
+    cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, midFx: caveMidFx, ground: caveGround, groundWet: caveWet, front: caveFront, light: caveLight, lightPic: caveLightPic, keg: kegPic, warm: () => bakeWheels() || (caveLightPic(0), kegPic(), false), bossVeil: ['#08080f', 0.42] },
     graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, light: graveyardLight, moon: [560, 118, 38] },
     blight: { sky: blightSky, far: blightFar, farFx: blightFarFx, mid: blightMid, midFx: blightMidFx, ground: blightGround, front: blightFront, light: blightLight, moon: [780, 130, 40] },
     hell: { sky: hellSky, skyFx: hellSkyFx, far: hellFar, farFx: hellFarFx, mid: hellMid, ground: hellGround, groundGlow: hellGroundGlow, front: hellFront, frontDense: hellDense, light: hellLight, midFx: hellMidFx },

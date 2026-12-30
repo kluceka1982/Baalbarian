@@ -399,7 +399,7 @@ const SPRITE_MANIFEST = {
     variants: { wrath: 'hydrabody-wrath.png' },
   },
   vharog: {
-    sheet: 'vharog.png', cell: [136, 144], foot: [71, 136], cols: 8,
+    sheet: 'vharog.png', cell: [128, 136], foot: [65, 133], cols: 8,
     frames: ['walk0', 'walk1', 'walk2', 'walk3', 'clawWind', 'claw', 'swipeWind', 'swipe', 'shriekWind', 'shriek', 'chargeWind', 'charge', 'stunned', 'stagger', 'dead'],
     variants: { wrath: 'vharog-wrath.png' },
   },

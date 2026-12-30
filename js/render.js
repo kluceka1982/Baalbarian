@@ -3195,28 +3195,14 @@ const Render = (() => {
             glow(c, L.fireGlow, o.x + 2, G - 40, 40, 40, blink ? 1 : 0.5);
           }
           if (warnOnly) break;
-          if (o.state === 'roll') {          // rollt: liegend, man sieht den Boden mit den Reifen
-            const X = snap(o.x), Y = G - 16, a = o.spin / 16;
-            pixEllipse(c, X, Y, 16, 16, INK);
-            pixEllipse(c, X, Y, 14, 14, '#6a3e1c');
-            pixEllipse(c, X, Y, 10, 10, '#4a4a52');
-            pixEllipse(c, X, Y, 8, 8, '#7a4a22');
-            for (const d of [0, Math.PI / 2]) {
-              box(c, snap(X + Math.cos(a + d) * 6) - 2, snap(Y + Math.sin(a + d) * 6) - 2, 4, 4, '#3a2210');
-              box(c, snap(X - Math.cos(a + d) * 6) - 2, snap(Y - Math.sin(a + d) * 6) - 2, 4, 4, '#3a2210');
-            }
+          const pics = BD.cave.keg();        // gebacken in js/backdrops.js
+          if (o.state === 'roll') {          // rollt: liegend, man sieht den Deckel mit dem Brandzeichen
+            const n = ((Math.round(o.spin / 16 / (Math.PI / 8)) % 16) + 16) % 16;
+            c.drawImage(pics.roll[n].c, snap(o.x) - 18, G - 34, 36, 36);
             break;
           }
           const X = snap(o.x);
-          box(c, X - 15, G - 34, 30, 34, INK);
-          box(c, X - 13, G - 32, 26, 32, '#7a4a22');
-          box(c, X - 13, G - 32, 4, 32, '#9a6a32');
-          box(c, X + 5, G - 32, 4, 32, '#5a3418');
-          box(c, X - 14, G - 28, 28, 4, '#4a4a52');
-          box(c, X - 14, G - 10, 28, 4, '#4a4a52');
-          box(c, X - 5, G - 22, 10, 8, '#2a1a0e');          // Brandzeichen
-          box(c, X - 3, G - 20, 6, 4, '#c83a14');
-          box(c, X + 2, G - 40, 2, 6, '#c8b890');           // Lunte
+          c.drawImage(pics.stand.c, X - 20, G - 44, 40, 46);
           if (o.fuse > 0) box(c, X + 1, G - 42, 4, 4, blink ? '#ffffff' : '#ffd34a');
           break;
         }
@@ -4741,7 +4727,7 @@ const Render = (() => {
     }
     // Sterne über betäubten Bossen
     let sx = null, sy = 0, rx = 40;
-    if (b.id === 'cave' && b.act === 'stunned') { sx = b.x; sy = GROUND_Y - VHAROG.h + 30; }
+    if (b.id === 'cave' && b.act === 'stunned') { sx = b.x + b.facing * 44; sy = GROUND_Y - 162; }
     else if (b.id === 'graveyard' && b.seq && b.seq.stage === 'down') { sx = b.seq.x; sy = GROUND_Y - 50; }
     else if (b.id === 'blight') { for (const k of b.kings) if (k.act === 'recover' && k.at > 0.8) stars(c, k.x, GROUND_Y - RATKING.h * k.k - 20, 34, t); }
     else if (b.id === 'forest' && b.act === 'stuck') { sx = b.x; sy = b.y - 70; }

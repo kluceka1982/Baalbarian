@@ -111,6 +111,8 @@ const BIOMES = [
       { every: 0.45, at: 'top', o: { colors: ['#7a9ab0', '#9ac0d8'], angle: Math.PI / 2, spread: 0.05, speed: [40, 70], life: [1.2, 1.6], size: [1.2, 1.8], grav: 500, drag: 0, ground: true } },
     ],
     fog: { color: '#5a5268', alpha: 0.8 },
+    haze: 0.35,
+    wet: { col: '#a0aee8', k: 0.42, wave: 0.6 },
   },
   // ---- Zerbrochene Reiche (v0.7.3): kommen nur über die Portalwahl, an jede mittlere Stelle ----
   {

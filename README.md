@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.12**
+Aktuelle Version: **v0.10.14**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -766,6 +766,31 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.14 – Der Herr der Schwarzen Stollen
+
+Vharog der Ausgezehrte ist neu gezeichnet. Schaden, Zeiten und Ablauf des Kampfes sind unverändert.
+
+- **Gestalt** (`vharog` in `tools/sprite-generator.js`): als räumliche Form berechnet wie die Spinnenkönigin. Fahle Haut spannt sich über Rippen, Sehnen und knotige Gelenke, das Rückgrat liegt blank. Dazu geringelte Hörner, eines davon abgebrochen, strähniges Haar, lange Krallen und geborstene Fesseln mit Kettenresten an Handgelenk und Knöchel.
+- **Knochenschild:** gebunden aus Oberschenkelknochen, Rippen, vier Schädeln und Hauern. Im Ansturm duckt sich Vharog ganz dahinter.
+- **Phase 2:** Adern, Augen und der gehörnte Schädel im Schild glühen.
+- **Wappen:** Am Lebensbalken steht sein gehörntes Haupt statt der ganzen, kaum erkennbaren Gestalt.
+- **Trefferzonen** am neuen Bild gemessen (`VHAROG.box`): Im Stand reicht der Schild 88 statt 96 Einheiten nach vorn, im Ansturm 114 statt 122. Betäubt ist Vharog 124 statt 132 Einheiten hoch. Die Reichweiten von Prankenhieb und Hammerschlag bleiben gleich.
+
+### v0.10.13 – Die Kampfgrube
+
+Die Kulisse der Schwarzen Stollen ist neu gemalt. Gegner, Vharog, Schaden und Zeiten sind unverändert.
+- **Tretrad** (`bakeWheel`, `caveFarFx` in `js/backdrops.js`): ein riesiges Rad aus zwei Kränzen mit Trittsprossen und Dornen an einem schiefen Gerüst. Es dreht sich langsam: Ein Speichenabstand ist in 15 Bildern gebacken und wiederholt sich. Daran hängen Käfige mit Gefangenen und Gebeinen sowie Gehenkte, sie bleiben im Lot und pendeln.
+- **Kampfgrube** (`caveFar`): steinerne Ränge um einen glühenden Schacht. Darauf steht die Horde und reißt im Takt der Trommeln Waffen und Fackeln hoch. Ketten laufen vom Rad in die Tiefe, Funken steigen auf.
+- **Fels-Maler** (`crag`): gebrochene Flächen in zwei Größen mit Spalten, beleuchtet von Kristallen und Feuer.
+- **Höhle:** Kristalle an der Decke geben kaltes Licht, dazu Tropfsteine, Stege, Leitern und Stollenmünder (`toothGate`), in denen zugespitzte Pfähle wie Zähne stehen.
+- **Rand der Grube** (`caveMid`, `caveMidFx`): Förderturm mit Käfig und Banner, zwei Kriegstrommeln mit bebendem Fell, Loren auf dem Gleis, Pfahlzaun, Schädelpfähle und Kristalle. In der Mitte bleibt alles niedrig, damit Rad und Grube frei stehen.
+- **Boden** (`caveGround`, `caveWet`): gebrochene Steinplatten, Bohlenstege, altes Blut, Ketten mit Handschellen und Gitter, durch die Hände greifen; in den Mulden steht Sickerwasser und spiegelt (WebGL-Stufe „Voll“).
+- **Pechfeuer** (`caveLightPic`, `caveLight`): Eisenkörbe auf rohen Stämmen, mit Schädeln und Knochen an Ketten.
+- **Pulverfässer** (`bakeKegs`): bauchige Fässer mit Eisenreifen und einem roten Flammenzeichen. Rollt eines, dreht sich der Deckel mit. Größe und Wirkung sind unverändert.
+- **Vordergrund** (`caveFront`): Abraumhalden mit Spitzhacke und Schaufel, Kristallen, einem Lorenrad, einem Orkschädel und Pfählen, alles unter den Füßen.
+- **Freie Sicht:** Die schwarzen Stützbalken über die ganze Bildhöhe, die Gegner und Fässer verdeckten, sind weg.
+- **Bosskampf:** Die Ferne tritt dunkler zurück (`bossVeil`).
 
 ### v0.10.12 – Die Herrin des Totenmoors
 
@@ -1732,7 +1757,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.12**
+Current version: **v0.10.14**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2492,6 +2517,31 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.14 – The Lord of the Black Deeps
+
+Vharog the Withered has been redrawn. Damage, timing and the course of the fight are unchanged.
+
+- **Form** (`vharog` in `tools/sprite-generator.js`): computed as a solid shape like the Brood Queen. Pallid skin stretches over ribs, sinew and knotted joints, and the spine lies bare. He has ringed horns, one of them snapped off, stringy hair, long claws, and broken shackles with ends of chain at wrist and ankle.
+- **Bone shield:** bound from thigh bones, ribs, four skulls and tusks. When he charges, Vharog ducks right behind it.
+- **Phase 2:** his veins, his eyes and the horned skull in the shield glow.
+- **Crest:** the health bar shows his horned head instead of the whole figure, which could hardly be made out.
+- **Hit zones** measured on the new image (`VHAROG.box`): standing, the shield reaches 88 units forward instead of 96, and 114 instead of 122 in the charge. Stunned, Vharog is 124 units tall instead of 132. The reach of the claw strike and the hammer blow is unchanged.
+
+#### v0.10.13 – The Fighting Pit
+
+The backdrop of the Black Deeps has been repainted. Enemies, Vharog, damage and timing are unchanged.
+- **Treadwheel** (`bakeWheel`, `caveFarFx` in `js/backdrops.js`): a giant wheel of two rims with treads and spikes, hung in a crooked frame. It turns slowly: one spoke’s distance is baked in 15 frames and then repeats. From it hang cages with captives and bones as well as hanged men; they stay plumb and sway.
+- **Fighting pit** (`caveFar`): tiers of stone around a glowing shaft. The horde stands on them and throws up weapons and torches to the beat of the drums. Chains run from the wheel into the depths, sparks rise.
+- **Rock painter** (`crag`): fractured faces in two sizes with clefts between them, lit by crystals and fire.
+- **Cavern:** crystals in the roof give cold light, along with stalactites, walkways, ladders and tunnel mouths (`toothGate`) in which sharpened stakes stand like teeth.
+- **Edge of the pit** (`caveMid`, `caveMidFx`): a hoist tower with a cage and a banner, two war drums with trembling skins, ore carts on the rails, a palisade, skull stakes and crystals. Everything stays low in the middle so that the wheel and the pit stand clear.
+- **Ground** (`caveGround`, `caveWet`): broken slabs of stone, plank walkways, old blood, chains with shackles and grates with hands reaching through; seepage stands in the hollows and reflects the scene (WebGL level “Full”).
+- **Pitch fires** (`caveLightPic`, `caveLight`): iron baskets on rough-hewn posts, hung with skulls and bones on chains.
+- **Powder kegs** (`bakeKegs`): bulging barrels with iron hoops and a red flame brand. When one rolls, its lid turns with it. Size and effect are unchanged.
+- **Foreground** (`caveFront`): spoil heaps with a pickaxe and shovel, crystals, a cart wheel, an orc skull and stakes, all below the fighters’ feet.
+- **Clear view:** the black props running the full height of the screen, which hid enemies and kegs, are gone.
+- **Boss fight:** the distance recedes into the dark (`bossVeil`).
 
 #### v0.10.12 – The Lady of the Deadmire
 

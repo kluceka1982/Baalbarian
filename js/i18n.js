@@ -67,6 +67,14 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.14', 'Der Herr der Schwarzen Stollen', [
+          'Der Herr der Schwarzen Stollen hat eine neue Gestalt: Haut spannt sich über Rippen und Sehnen, das Rückgrat liegt blank, und an Hand und Fuß hängen geborstene Fesseln.',
+          'Sein Schild ist aus Knochen, Rippen und Schädeln gebunden, und am Lebensbalken prangt sein gehörntes Haupt.',
+        ]],
+        ['0.10.13', 'Die Kampfgrube', [
+          'Die Schwarzen Stollen sind neu gemalt: Über einem glühenden Schacht dreht sich ein riesiges Tretrad, an dem Käfige und Gehenkte hängen, und von den Rängen johlt die Horde.',
+          'Kaltes Licht fällt von den Kristallen der Höhlendecke, Kriegstrommeln beben, Pech brennt in eisernen Körben, und die Pulverfässer tragen nun ein rotes Flammenzeichen.',
+        ]],
         ['0.10.12', 'Die Herrin des Totenmoors', [
           'Die Herrin des Totenmoors hat eine neue Gestalt: mächtige Schuppenhälse, Rachen voller Nadelzähne, Halskrausen, die sich vor dem Biss spreizen, und eine Krone aus Knochen und Tempelgold.',
           'In ihrem Leib stecken noch die Toten, die man ihr versenkte: Schädel, Gesichter unter der Haut und Hände, die herausgreifen.',
@@ -3587,6 +3595,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.14', 'The Lord of the Black Deeps', [
+          'The lord of the Black Deeps has a new form: skin stretched over ribs and sinew, a spine laid bare, and broken shackles at wrist and ankle.',
+          'His shield is bound from bones, ribs and skulls, and his horned head now marks the health bar.',
+        ]],
+        ['0.10.13', 'The Fighting Pit', [
+          'The Black Deeps have been repainted: a giant treadwheel hung with cages and corpses turns above a glowing shaft, and the horde howls from the tiers.',
+          'Cold light falls from the crystals in the cavern roof, war drums tremble, pitch burns in iron baskets, and the powder kegs now bear a red flame brand.',
+        ]],
         ['0.10.12', 'The Lady of the Deadmire', [
           'The Lady of the Deadmire has a new form: mighty scaled necks, jaws full of needle teeth, frills that flare before the bite, and a crown of bone and temple gold.',
           'Lodged in her flesh are the dead who were sunk to feed her: skulls, faces beneath the skin, and hands that still reach out.',

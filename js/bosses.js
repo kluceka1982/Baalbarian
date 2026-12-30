@@ -952,7 +952,7 @@ const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reac
 const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5,
   backMul: 0.5, wrathWind: 0.35, wrathWind2: 0.28,      // Rückentreffer ohne Betäubung: halber Schaden, Rückhieb
   // Leib samt Knochenschild je Haltung am Sprite gemessen: [hinten, vorn, Höhe], +x = Blickrichtung
-  box: { walk: [-42, 96, 196], charge: [-60, 122, 110], stunned: [-20, 70, 132] },
+  box: { walk: [-40, 88, 196], charge: [-62, 114, 112], stunned: [-20, 72, 124] },
   clawR: 118, swipeR: 140 };   // Prankenhieb bis zur Klauenspitze, Hammerschlag bis zum Aufschlag
 const vharogPose = (b) => (b.act === 'charge' ? 'charge' : b.act === 'stunned' ? 'stunned' : 'walk');
 function vharogBox(b) {

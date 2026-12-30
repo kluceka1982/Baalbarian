@@ -307,6 +307,8 @@ function makeBossArt(H) {
     return true;
   }
   const vharogPortrait = () => (Sprites.has('vharog', 'walk0') ? composePortrait([{ s: Sprites.get('vharog', 'walk0', { flip: true }), x: 0, y: 0 }], 0.7) : null);   // hoch und schmal: kleiner, damit er neben den anderen nicht übergroß wirkt
+  // Wappen am Lebensbalken: nur das gehörnte Haupt
+  const vharogCrest = () => (Sprites.has('vharog', 'walk0') ? composePortrait([{ s: Sprites.get('vharog', 'walk0', { flip: true }), x: 0, y: 0 }], 1, [-41, -109, -5, -73]) : null);
 
   /* ---- Baal: Thron, sitzend und Krieger ganz als Sprites; die wahre Gestalt mit
      Rumpf und Fäusten als Sprites, die Arme dazwischen im Code (Code-Zeichnung gebacken) ---- */
@@ -869,21 +871,24 @@ function makeBossArt(H) {
   }
 
   // Kopfmitte (Welteinheiten) für Kreischwellen
-  // Maul in Einheiten, abgestimmt auf die Köpfe der Sprite-Posen (VH_HEAD; Maul ≈ Kopf + [3, 6] px)
+  // Maul in Einheiten, am Sprite-Bogen gemessen
   function vharogMouth(b) {
-    if (b.act === 'charge' || b.act === 'chargeWind') return [b.x + b.facing * 74, G - 66];
-    return [b.x + b.facing * (b.act === 'shriek' ? 66 : 30), G - (b.act === 'shriek' ? 170 : 186)];
+    if (b.act === 'charge' || b.act === 'chargeWind') return [b.x + b.facing * 72, G - 94];
+    return [b.x + b.facing * (b.act === 'shriek' ? 76 : 48), G - (b.act === 'shriek' ? 164 : 192)];
   }
-  // Kopfmitte je Pose in Bildpixeln (vharog() in tools/sprite-generator.js), für das Glimmen der Augen
-  const VH_HEAD = { walk0: [24, -88], walk1: [24, -89], walk2: [24, -88], walk3: [24, -89], clawWind: [20, -90], claw: [32, -82],
-    swipeWind: [22, -90], swipe: [32, -80], shriekWind: [12, -98], shriek: [30, -90], chargeWind: [30, -42], charge: [34, -38], stagger: [10, -92] };
+  // Augen und Schildschädel je Pose in Bildpixeln, am Sprite-Bogen gemessen. Beim Ansturm verdeckt der Schild das Gesicht
+  const VH_EYE = { walk0: [28.5, -87], walk1: [28.5, -88], walk2: [28.5, -87], walk3: [28.5, -88], clawWind: [23.5, -90], claw: [35.5, -82],
+    swipeWind: [25.5, -91], swipe: [35.5, -79], shriekWind: [16, -99.5], shriek: [32.5, -90], stagger: [12, -95] };
+  const VH_SKULL = { walk0: [35, -47], walk1: [35, -48], walk2: [35, -47], walk3: [35, -48], clawWind: [32, -48], claw: [35, -42], swipeWind: [34, -47],
+    swipe: [32, -41], shriekWind: [30, -47], shriek: [32, -45], chargeWind: [45, -28], charge: [48, -27], stunned: [-29, -15], stagger: [28, -53] };
 
   function vharogFront(c, b, t) {
     if (b.dead) return;
     // glimmende Augen (Phase 2 rot), sitzen auf dem Sprite-Kopf und zittern mit ihm
-    const hd = Sprites.has('vharog', 'walk0') && VH_HEAD[vharogFrame(b)];
+    const own = Sprites.has('vharog', 'walk0'), hd = own && VH_EYE[vharogFrame(b)], sk = own && b.phase > 0 && VH_SKULL[vharogFrame(b)];
+    if (sk) glow(c, L().redAura, b.x + shakeOf(b) + b.facing * sk[0] * 2, G + sk[1] * 2, 46, 34, 0.35 + 0.2 * Math.sin(t * 6));      // Phase 2: der Schädel im Schild glüht
     if (hd) {
-      const p2 = b.phase > 0, ex = b.x + shakeOf(b) + b.facing * (hd[0] + 3.5) * 2, ey = G + (hd[1] - 1) * 2;
+      const p2 = b.phase > 0, ex = b.x + shakeOf(b) + b.facing * hd[0] * 2, ey = G + hd[1] * 2;
       glow(c, p2 ? L().redAura : L().fireGlow, ex, ey, p2 ? 34 : 30, p2 ? 24 : 22, (p2 ? 0.45 : 0.55) + 0.2 * Math.sin(t * (p2 ? 9 : 4)));
     }
     if (b.act === 'chargeWind' || b.act === 'charge') glow(c, L().redAura, b.x, G - 60, 200, 140, 0.4 + 0.2 * Math.sin(t * 20));
@@ -2569,7 +2574,7 @@ function makeBossArt(H) {
     ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
     forest: { body: queenBody, back: queenBack, front: queenFront, sprite: queenSprite, portrait: queenPortrait, crest: queenCrest },
     swamp: { body: hydraBody, back: hydraBack, front: hydraFront, sprite: hydraSprite, portrait: hydraPortrait, crest: hydraCrest },
-    cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait },
+    cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait, crest: vharogCrest },
     graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait },
     blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait },
     shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait },
