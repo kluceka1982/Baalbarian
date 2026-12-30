@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.9**
+Aktuelle Version: **v0.10.10**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -766,6 +766,23 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.10 – Der Galgenbaum
+
+Der Finsterwald und die Spinnenkönigin sind neu gemalt. Schaden, Zeiten und Angriffsfolge sind unverändert; die Trefferzone der Königin ist an der neuen Gestalt gemessen und etwas größer.
+- **Galgenbaum** (`forestFar` in `js/backdrops.js`): ein riesiger toter Baum auf einer Lichtung, mit verdrehten Strängen, Krallenwurzeln und einem Astloch wie ein schreiendes Gesicht, in dessen Augen es ab und zu glimmt. Steht die Kamera in der Arenamitte, hängt der lange Galgenast genau vor dem Mond. Zwischen den Wurzeln liegen Schädel und Kerzen.
+- **Was daran hängt** (`hangPic`, `forestFarFx`): Gehenkte, Käfige und eingesponnene Leiber pendeln im Wind, Raben kreisen um die Krone.
+- **Rundholz-Maler** (`timber`): Stämme, Äste, Wurzeln und hängende Leiber entstehen als Röhren mit Tiefe, Rinde, Mondkante, Schlagschatten und Feuerschein.
+- **Lichtung** (`forestMid`): mächtige Stämme stehen nur noch an den Seiten und verdecken weder Mond noch Stamm des Baums. Dazwischen ein gestürzter Stamm, ein Stumpf mit Beil, Speere und Schädelpfähle der Jäger, Netze und Augen im Unterholz. Dahinter drei Lagen Tannen im Dunst.
+- **Boden** (`forestGround`, `forestWet`): Erde, Moospolster, Laubhaufen, Wurzeln und Pilze; in den Senken steht Wasser und spiegelt (WebGL-Stufe „Voll“).
+- **Laternen** (`forestLightPic`, `forestLight`): eiserne Laternen an knorrigen Pfählen mit Seil und Schädel oder Rune.
+- **Dornenhecken** (`thornHedge`): dicke, verschlungene Ranken mit langen Dornen, Blutrosen und Beeren in zwei Fassungen. Breite und Wirkung sind unverändert.
+- **Vordergrund** (`forestFront`): Mooshügel mit Wurzelbögen, Hirschschädeln, Pilzen, Fangeisen und Farn, alles unter den Füßen. Die schwarzen Stämme über die ganze Bildhöhe, die viel verdeckten, sind weg.
+- **Spinnenkönigin** (`queen` in `tools/sprite-generator.js`): als räumliche Form berechnet wie Ignareth und der Blutgötze. Haariger Hinterleib mit Knochendornen und einem roten Totenkopf als Brutmal, Knochenkrone, acht Augen, Giftklauen und gegliederte Beine. 18 statt 9 Bilder, neu sind Speien, Ausholen zum Stich, Netzsalve, Eiablage und Sturz sowie ein flüssigerer Gang. In Phase zwei glühen Brutmal, Augen und Gelenke.
+- **Netzdach** (`bakeQueenRoof` in `js/bossart.js`): Radnetze, Kokons und Gebein über der ganzen Arena statt der neun Bögen. Es senkt sich mit ihrem Auftritt herab und vergeht mit ihrem Tod.
+- **Trefferzone** (`QUEEN` in `js/bosses.js`): deckt Leib und Haupt, nicht die Beine, 242 × 110 statt 195 × 92 Einheiten, hängend 14 höher. Gift und Netze kommen aus den Giftklauen, Eier fallen aus dem Hinterleib, das Ausrufezeichen steht über den Augen.
+- **Lebensbalken:** Ihr Wappen zeigt nur Haupt und Krone (`crest`).
+- **Bosskampf:** Die Ferne tritt dunkler zurück (`bossVeil`), damit sich die Königin abhebt.
 
 ### v0.10.9 – Die geborstene Kathedrale
 
@@ -1690,7 +1707,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.9**
+Current version: **v0.10.10**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2450,6 +2467,23 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.10 – The Hanging Tree
+
+The Blackwood and the Brood Queen have been repainted. Damage, timing and attack order are unchanged; the queen's hit zone was measured on her new form and is slightly larger.
+- **Hanging tree** (`forestFar` in `js/backdrops.js`): a vast dead tree in a clearing, with twisted strands, clawing roots and a hollow like a screaming face whose eyes smoulder now and then. When the camera is at the centre of the arena, the long gallows bough hangs right in front of the moon. Skulls and candles lie among the roots.
+- **What hangs from it** (`hangPic`, `forestFarFx`): hanged men, cages and cocooned bodies sway in the wind, ravens circle the crown.
+- **Timber painter** (`timber`): trunks, boughs, roots and hanging bodies are built from tubes with depth, bark, a moonlit rim, cast shadows and firelight.
+- **Clearing** (`forestMid`): mighty trunks now stand only at the sides and hide neither the moon nor the trunk of the tree. Between them are a fallen trunk, a stump with an axe, the hunters’ spears and skull stakes, webs, and eyes in the undergrowth. Behind them stand three layers of firs in the haze.
+- **Ground** (`forestGround`, `forestWet`): earth, cushions of moss, drifts of leaves, roots and mushrooms; water stands in the hollows and reflects the scene (WebGL level “Full”).
+- **Lanterns** (`forestLightPic`, `forestLight`): iron lanterns on gnarled posts with a rope and a skull or rune.
+- **Thornbushes** (`thornHedge`): thick, tangled canes with long thorns, blood roses and berries in two versions. Width and effect are unchanged.
+- **Foreground** (`forestFront`): mossy mounds with root arches, stag skulls, mushrooms, a bear trap and ferns, all below the fighters’ feet. The black full-height trunks that hid much of the view are gone.
+- **Brood Queen** (`queen` in `tools/sprite-generator.js`): computed as a spatial form like Ignareth and the Blood Idol. A hairy abdomen with bone spines and a red skull as brood mark, a crown of bone, eight eyes, venomous fangs and jointed legs. 18 frames instead of 9; new are spitting, the wind-up to the stab, the web volley, egg laying and the fall, plus a smoother walk. In phase two the brood mark, eyes and joints glow.
+- **Web roof** (`bakeQueenRoof` in `js/bossart.js`): orb webs, cocoons and bones above the whole arena instead of the nine arcs. It lowers as she enters and fades with her death.
+- **Hit zone** (`QUEEN` in `js/bosses.js`): covers body and head, not the legs, 242 × 110 instead of 195 × 92 units, 14 taller while she hangs. Venom and webs come from her fangs, eggs drop from her abdomen, the exclamation mark sits above her eyes.
+- **Health bar:** her crest shows only head and crown (`crest`).
+- **Boss fight:** the distance recedes into the dark (`bossVeil`) so that the queen stands out.
 
 #### v0.10.9 – The Shattered Cathedral
 

@@ -4261,108 +4261,6 @@ const SpriteGen = (() => {
   const rotP = (p, a, c = [0, 0]) => [c[0] + (p[0] - c[0]) * Math.cos(a) - (p[1] - c[1]) * Math.sin(a), c[1] + (p[0] - c[0]) * Math.sin(a) + (p[1] - c[1]) * Math.cos(a)];
   const mirP = (pts) => pts.map(([x, y]) => [-x, y]);
 
-  /* ---------------- Spinnenkönigin (Ankerpunkt = Körpermitte) ---------------- */
-  PAL.queen = {
-    k: '#08060a', A: '#7e5e88', B: '#574262', b: '#3a2a46', d: '#241a2e', D: '#140e1a',
-    M: '#d83a3a', m: '#7a1a1a', F: '#e2d6ba', f: '#a89a7a', e: '#ff4a3a', E: '#ffd0a0', V: '#9aff5a',
-  };
-  // Phase 2: das Brutmal glüht, die Augen brennen gelb
-  VARIANTS.queen = { wrath: { M: '#ff5a3a', m: '#b0201a', e: '#ffb040', E: '#ffffff', A: '#8e6898' } };
-  Object.assign(GRID, { queen: [190, 170, 95, 90] });
-  POST.queen = { ramps: [['A', 'B', 'b', 'd', 'D'], ['F', 'f']], rim: true, shade: true, dith: true, grain: 0.07, sel: true, seed: 3 };
-  // Beine fächern weit auf: Knie (x, Höhe) und Fuß (x) je Bein, 0 = vorderstes
-  const QKX = [30, 14, -16, -34], QKY = [-26, -32, -32, -24], QFX = [54, 26, -30, -58];
-
-  // Beinpose: gibt [Knie, Fuß] für Bein i (0 = vorn), Seite (1 = vorn, 0 = hinten)
-  function queenLeg(o, i, side) {
-    const bx = 18 - i * 9 - (side ? 0 : 4), by = o.by || 0;
-    const kx = QKX[i], ky = QKY[i], fx = QFX[i];
-    switch (o.legs) {
-      case 'ground': {
-        const w = o.wide || 1, step = ((i + side + (o.ph || 0)) % 2 ? 5 : -5) * (o.walk ? 1 : 0);
-        return [[bx + kx * w, ky + by * 0.6], [bx + fx * w + step, 24]];
-      }
-      case 'hang': {
-        const sw = (o.sw || 0) * (i % 2 ? 1 : -1);
-        return [[bx + kx * 0.85, ky * 0.6 + sw], [bx + fx * 0.8 + sw, 26 + i * 3]];
-      }
-      case 'stab':
-        if (i < 2) return [[bx + kx * 0.6, 0], [bx + fx * 0.4, 52 + i * 4]];
-        return [[bx + kx * 0.85, ky * 0.6], [bx + fx * 0.8, 26 + i * 3]];
-      case 'tuck': return [[bx + kx * 0.6, -22], [bx + fx * 0.35, 8]];
-      default: return [[bx + kx * 0.35, -30], [bx + fx * 0.12, -20]];   // eingerollt (tot)
-    }
-  }
-
-  function queen(G, o) {
-    const by = o.by || 0;
-    const legs = (side) => {
-      for (let i = 3; i >= 0; i--) {
-        const [kn, ft] = queenLeg(o, i, side);
-        const base = [18 - i * 9, 4 + by + (side ? 2 : -2)];
-        const ramp = side ? ['B', 'b', 'd'] : ['b', 'd', 'D'];
-        chain(G, [[base, kn, 2.8, ramp], [kn, ft, 2.0, ramp]]);
-        // Gelenkknoten, Ring am Unterschenkel, Borsten am Oberschenkel, Klaue am Fuß
-        blob(G, kn[0], kn[1], 2.6, 2.6, side ? ['A', 'B', 'b'] : ['B', 'b', 'd']);
-        const seg = (a, b, q) => [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
-        const nrm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
-        const [lx, ly] = nrm(kn, ft), ring = seg(kn, ft, 0.45);
-        for (let k = -2; k <= 2; k++) G.set(ring[0] + lx * k, ring[1] + ly * k, side ? 'd' : 'D');
-        let [ux, uy] = nrm(base, kn);
-        if (uy > 0) { ux = -ux; uy = -uy; }                 // Borsten zeigen nach oben
-        for (const q of [0.3, 0.55, 0.8]) {
-          const p = seg(base, kn, q);
-          G.set(p[0] + ux * 3.6, p[1] + uy * 3.6, 'k'); G.set(p[0] + ux * 4.6 + 0.5, p[1] + uy * 4.6, side ? 'b' : 'd');
-        }
-        const fx = Math.round(ft[0]), fy = Math.round(ft[1]);
-        G.set(fx, fy, side ? 'F' : 'f'); G.set(fx + 1, fy, side ? 'f' : 'd'); G.set(fx, fy - 1, side ? 'f' : 'd');
-      }
-    };
-    legs(0);
-    // Hinterleib mit Stacheln und Sanduhr
-    for (let i = 0; i < 4; i++) {
-      const x = -46 + i * 12, top = -26 + by + Math.abs(i - 1.5) * 2;
-      tri(G, [x - 3, top + 3], [x + 3, top + 3], [x + 2, top - 10 - (i % 2) * 4], 'F');
-    }
-    blob(G, -26, -4 + by, 32, 24, ['A', 'B', 'b']);
-    for (let a = -0.6; a <= 0.6; a += 0.3) for (let r = 18; r <= 22; r++) G.set(Math.round(-26 + Math.sin(a) * r), Math.round(-4 + by - Math.cos(a) * r * 0.75), 'b');
-    // Chitin-Bänder quer über den Hinterleib, Glanzlicht oben rechts, Spinnwarzen hinten
-    for (const [r0, ch] of [[27, 'b'], [14, 'B']]) for (let a = -1.2; a <= 1.2; a += 0.04) G.set(Math.round(-26 + Math.sin(a) * r0 * 1.1), Math.round(-4 + by + Math.cos(a) * r0 * 0.62), ch);
-    for (let a = -0.5; a <= 0.1; a += 0.05) G.set(Math.round(-26 + 26 * Math.cos(a - 0.9)), Math.round(-4 + by + 18 * Math.sin(a - 0.9)), 'A');
-    for (const [x, y] of [[-14, -18], [-13, -18], [-12, -19], [-11, -19], [-13, -17]]) G.set(x, y + by, 'A');
-    for (const dy of [-2, 2]) { G.set(-58, dy + by, 'k'); G.set(-59, dy + by, 'k'); G.set(-57, dy + by, 'f'); }
-    part(G, { ax: 3, ay: 4, rows: ['MMMMMMM', '.MMMMM.', '..mMm..', '...M...', '..mMm..', '.MMMMM.', 'MMMMMMM'] }, -26, -2 + by);
-    // Kopfbrust mit Knochenkrone
-    for (let i = 0; i < 5; i++) {
-      const x = 3 + i * 5.5;
-      tri(G, [x - 2.5, -9 + by], [x + 2.5, -9 + by], [x, -20 + by - (i === 2 ? 6 : i % 2 ? 0 : 3)], 'F');
-    }
-    blob(G, 13, 3 + by, 20, 15, ['A', 'B', 'b']);
-    // Kopfbrust: Mittelnaht und Glanz
-    for (let x = 0; x <= 22; x++) G.set(x, -1 + by - Math.round(Math.abs(x - 11) / 6), 'b');
-    for (const [x, y] of [[18, -8], [19, -8], [20, -7], [21, -7]]) G.set(x, y + by, 'A');
-    // Augenhaufen
-    for (const [x, y, ch] of [[24, -1, 'e'], [27, -3, 'e'], [29, 0, 'e'], [26, 2, 'e'], [22, 1, 'e'], [30, -2, 'e'], [27, -4, 'E'], [24, -2, 'E']]) G.set(x, y + by, o.dead ? 'd' : ch);
-    // Giftklauen
-    const op = o.open ? 3 : 0;
-    chain(G, [[[27, 10 + by], [30 + op, 18 + by], 1.6, ['F', 'F', 'f']], [[30 + op, 18 + by], [27 + op, 22 + by], 1.0, ['F', 'f', 'f']]]);
-    chain(G, [[[19, 12 + by], [21 + op, 19 + by], 1.4, ['F', 'F', 'f']], [[21 + op, 19 + by], [19 + op, 23 + by], 0.9, ['F', 'f', 'f']]]);
-    if (o.open) { G.set(28 + op, 23 + by, 'V'); G.set(28 + op, 25 + by, 'V'); }
-    legs(1);
-  }
-
-  FRAMES.queen = {
-    hang0: (G) => queen(G, { legs: 'hang', sw: -3 }),
-    hang1: (G) => queen(G, { legs: 'hang', sw: 3, open: true }),
-    stab: (G) => queen(G, { legs: 'stab', open: true }),
-    walk0: (G) => queen(G, { legs: 'ground', walk: true, ph: 0 }),
-    walk1: (G) => queen(G, { legs: 'ground', walk: true, ph: 1 }),
-    crouch: (G) => queen(G, { legs: 'ground', by: 8, wide: 1.1, open: true }),
-    leap: (G) => queen(G, { legs: 'tuck' }),
-    stuck: (G) => queen(G, { legs: 'ground', by: 9, wide: 1.32 }),
-    dead: (G) => queen(G, { legs: 'curl', dead: true }),
-  };
-
   /* ---------------- Moorhydra: Köpfe (Ankerpunkt = Halsansatz, Schnauze nach rechts) ---------------- */
   PAL.hydrahead = {
     k: '#060a08', A: '#6e9e6a', B: '#40704e', b: '#2a4a3a', d: '#1a2c22', m: '#160a0e', r: '#7a1414',
@@ -6180,6 +6078,8 @@ const SpriteGen = (() => {
       else if (m === 'heap') k = k * 0.72 + tone * 0.4 + (n[1] > 0.8 ? 0.06 : 0);
       else if (m === 'gold') k = k * 1.25 + 0.12 + tone + spec * 0.7;
       else if (m === 'stone') k = k * (0.9 + grit * 0.16) + tone * (0.3 + k) + spec * 0.12;
+      else if (m === 'chitin') k = k * 0.92 + tone * (0.3 + k) + spec * 0.6;
+      else if (m === 'velvet') k = k * (0.78 + grit * 0.2) + tone * (0.3 + k);
       if (m === 'ink') ch = 'k'; else if (m === 'eye') ch = 'y'; else if (m === 'glint') ch = 'Y';
       if (o.paint) { const q = o.paint(x, y, z, n, m, k); if (q) ch = q; }
       if (heat > 0 && !ch) {
@@ -6689,6 +6589,150 @@ const SpriteGen = (() => {
     sweepWind: (G) => idolArm(G, { el: [-10, 20], ha: [-36, 6] }),
     sweep: (G) => idolArm(G, { el: [38, 26], ha: [76, 64] }),
     sweepLow: (G) => idolArm(G, { el: [36, 50], ha: [62, 110] }),
+  };
+
+  /* =========================================================
+     Spinnenkönigin (v0.10.10) – als räumliche Form berechnet wie Ignareth (igRender). Ankerpunkt = Körpermitte, der Boden liegt
+     QN_FLOOR Pixel darunter. x nach vorn, y nach oben, z zum Betrachter. Samtiger Hinterleib mit Knochendornen und einem roten
+     Totenkopf als Brutmal, Knochenkrone auf der Kopfbrust, acht Augen, gegliederte Beine mit Dornen und Klauen.
+     Phase 2: Variante wrath – Brutmal, Augen und Gelenke glühen.
+     ========================================================= */
+  PAL.queen = {
+    k: '#07050a', 0: '#0c0812', 1: '#1a1325', 2: '#2d2140', 3: '#46335c', 4: '#664d7e', 5: '#9279a8', 6: '#d6c4de',       // Chitin
+    g: '#1c1418', h: '#4c3e3a', i: '#8a7a66', j: '#c8b896', l: '#efe4c6', W: '#fffae6',                                // Knochen, Klauen
+    m: '#180c1c', n: '#321a36', p: '#56305a', q: '#8a5486',                                                          // Haut an den Gelenken
+    A: '#1a0408', B: '#46090e', C: '#8a1a1c', D: '#d0443a',
+    R: '#a82426', r: '#6a1218', y: '#ff3a2c', Y: '#ffd8b0', V: '#9aff5a', v: '#4c9a2c', S: '#0c0812', T: '#1a1325', H: '#59436e',
+  };
+  VARIANTS.queen = { wrath: { 4: '#744a82', 5: '#a878b0', B: '#7a1a10', R: '#ff6a34', r: '#c43018', D: '#ffb45a', y: '#ffb42c', Y: '#ffffff', n: '#3e141c', p: '#7c2422', q: '#d65a2a' } };
+  Object.assign(GRID, { queen: [250, 230, 122, 92] });
+  const QN_FLOOR = 24;
+  IG_RAMP.chitin = IG_RAMP.velvet = '0123456';
+  const QN_ABD = [-31, 7, 0], QN_SPINES = [[-10, 30, 0, 12], [-22, 33, 0, 17], [-35, 33, 0, 17], [-46, 28, 0, 14], [-55, 19, 0, 10], [-17, 28, 13, 9], [-31, 29, 15, 11], [-45, 25, 13, 9]];
+  const QN_CROWN = [[[7, 13, 0], [1, 38, 0], 2.8], [[10, 13, 6], [5, 31, 9], 2.4], [[14, 12, 9.5], [12, 26, 14], 2.2], [[19, 10, 10], [21, 21, 15], 1.9], [[16, 13, 0], [14, 28, 0], 2.2]];
+  /** o: { by (Höhe), pitch (Neigung, + = Kopf hoch), feet: [[x, y] je Bein: Seite vorn 0–3, Seite hinten 0–3], knee (Höhe der Knie),
+      kn: { Bein: [x, y] } einzelne Knie, open (Giftklauen 0–1), venom, breath, cock (Hinterleib nach unten/vorn gekippt), dead } */
+  function queen(G, o) {
+    const by = o.by || 0, pt = o.pitch || 0, open = o.open || 0, puff = 1 + (o.breath || 0) * 0.03, rot = igTurn(pt), back = igTurn(-pt), abd = igTurn(-(o.cock || 0));
+    const legs = [];
+    for (let s = 0; s < 2; s++) for (let i = 0; i < 4; i++) {
+      const n = s * 4 + i, sg = s ? -1 : 1, [fx, fy] = o.feet[n], [bx0, by0] = rot(17 - i * 8, -5), base = [bx0, by0 + by, sg * 12];
+      const fz = sg * [24, 33, 40, 38][i], K = o.kn && o.kn[n], kh = (o.knee ?? 33) - [5, 0, 1, 6][i];
+      const kx = K ? K[0] : base[0] + (fx - base[0]) * [0.34, 0.4, 0.46, 0.44][i], ky = K ? K[1] : Math.max(kh + by * 0.5, fy + 20), knee = [kx, ky, sg * (12 + (Math.abs(fz) - 12) * [0.6, 0.62, 0.85, 0.9][i])];
+      const A = o.an && o.an[n], an = A ? [A[0], A[1], fz * 0.95] : [lerp(kx, fx, 0.74), lerp(ky, fy, 0.62), lerp(knee[2], fz, 0.86)], ft = [fx, fy, fz];
+      const box = [0, 1, 2].map((a) => [Math.min(base[a], knee[a], an[a], ft[a]) - 6, Math.max(base[a], knee[a], an[a], ft[a]) + 6]);
+      // Dornen am Schienbein, nach außen
+      const out = Math.sign(fx - base[0]) || 1, spur = [0.3, 0.62].map((q) => { const p = [0, 1, 2].map((a) => lerp(knee[a], an[a], q)); return [[...p, 1.5], [p[0] + out * 6.5, p[1] + 3.5, p[2] + sg * 1.5, 0.3]]; });
+      legs.push({ base, knee, an, ft, box, spur, s });
+    }
+    const L = (p, r) => [...p, r];
+    const scene = (x, y, z) => {
+      igD = 1e3; igM = 'chitin'; igT = 0;
+      const [X, Y] = back(x, y - by), az = Math.abs(z);
+      // Hinterleib, am Stiel gekippt; Querfurchen und zwei Dornenreihen
+      if (X < 12) {
+        const [ux, uy] = abd(X + 6, Y - 2), ax = ux - QN_ABD[0] + 6, ay = uy - QN_ABD[1] + 2;
+        let d = igBall(ax, ay, z, 30 * puff, 25 * puff, 26 * puff);
+        d = igJoin(d, igBall(ax + 22, ay + 6, z, 13, 12, 12), 9);
+        const seg = Math.sin((ax + ay * ay * 0.012) * 0.62);
+        if (d < 3) d += Math.max(0, seg - 0.82) * 2.4;
+        igPut(d * 0.9, 'velvet', seg > 0.82 ? -0.12 : 0);
+        if (ay > 6) for (const [sx, sy, sz, len] of QN_SPINES) {
+          const q = az - sz, bx = ux - sx, yy = uy - sy + 4;
+          if (Math.abs(bx + len * 0.3) < len && Math.abs(q) < 8) igPut(igCap(bx, yy, q, [0, 0, 0, 3], [-len * 0.45, len, sz * 0.25, 0.3]), 'horn', yy < 4 ? -0.16 : 0);
+        }
+        for (const [sx, sz] of [[-60, 3], [-59, -3]]) igPut(igCap(ux, uy, z, [sx + 5, -4, sz, 3.2], [sx - 3, -9, sz * 1.3, 1.4]), 'skin', 0);      // Spinnwarzen
+      }
+      if (X > -14) {
+        // Stiel, Kopfbrust mit Rückenfurche, Haupt
+        let d = igBall(X - 12, Y - 1, z, 21, 13.5, 17.5);
+        d = igJoin(d, igCap(X, Y, z, [-10, 1, 0, 6], [0, 1, 0, 8]), 3);
+        const groove = Math.abs(Math.sin(Math.atan2(z, X - 8) * 4)) < 0.13 && Y > 4 ? -0.16 : 0;
+        igPut(d * 0.95, 'chitin', groove);
+        igPut(igBall(X - 33, Y + 1, z, 12, 11, 12.5) * 0.95, 'chitin', 0.06);
+        igPut(igBall(X - 34, Y - 8, z, 11, 3.6, 11.5) * 0.9, 'chitin', 0.14);                                                        // Stirnwulst
+        // Knochenkrone: Reif und geschwungene Zacken
+        igPut(Math.max(Math.abs(dmLen((X - 13) / 1.05, z, 0) - 10.5) - 1.6, Math.abs(Y - 13.2 + (X - 13) * 0.16) - 2) * 0.75, 'horn', -0.04);
+        if (Y > 6) for (const [a, b, r] of QN_CROWN) igPut(igCap(X, Y, a[2] ? az : z, [...a, r], [...b, 0.3]), 'horn', 0.05);
+        // Augen
+        for (const [ex, ey, ez, r] of [[43.4, 2, 4, 3.1], [39.6, 3.6, 9.6, 2.4], [40, -3, 10, 1.6], [34, 3.4, 12.2, 1.7]]) { const d2 = dmLen(X - ex, Y - ey, az - ez) - r; igPut(d2, o.dead ? 'skin' : dmLen(X - ex - 1, Y - ey - 1.1, az - ez - 1) < 1.5 ? 'glint' : 'eye', 0); }
+        // Kieferklauen: dicke Grundglieder, lange Giftzähne
+        const ca = open * 4;
+        igPut(igCap(X, Y, az, [39, -6, 5, 5.8], [44 + ca, -14, 6 + open, 4.6]), 'chitin', 0.03);
+        igPut(igChain(X, Y, az, [[44 + ca, -15, 6 + open, 3.2], [47 + ca * 2, -22, 6.2 + open * 2, 2.3], [42 + ca * 2.6, -29, 5 + open * 2, 0.3]]), 'tooth', 0);
+        // Taster
+        igPut(igChain(X, Y, az, [[31, -6, 10, 2.8], [44, 0 + open * 3, 14, 2.4], [51, -10 + open * 5, 14, 2], [50, -17 + open * 7, 13, 1]]), 'chitin', -0.02);
+      }
+      for (const l of legs) {
+        const [bx, bY, bz] = l.box, far = Math.max(bx[0] - x, x - bx[1], bY[0] - y, y - bY[1], bz[0] - z, z - bz[1]);
+        if (far > igD) continue;
+        if (far > 6) { igPut(far, 'chitin', 0); continue; }
+        const t = l.s ? -0.1 : 0;
+        const f = igCap(x, y, z, L(l.base, 3.2), L(l.knee, 3.5)), fq = igQ; igPut(f - Math.sin(fq * Math.PI) * 0.8, 'chitin', t);
+        const b = igCap(x, y, z, L(l.knee, 3.1), L(l.an, 2.2)), bq = igQ; igPut(b - Math.sin(bq * Math.PI) * 0.5, 'chitin', t + (Math.abs(bq - 0.5) < 0.05 ? -0.2 : 0));
+        igPut(dmLen(x - l.knee[0], y - l.knee[1], z - l.knee[2]) - 4.1, 'skin', t + 0.06);
+        igPut(dmLen(x - l.an[0], y - l.an[1], z - l.an[2]) - 2.7, 'skin', t);
+        const c = igCap(x, y, z, L(l.an, 2.1), L(l.ft, 0.5)); igPut(c, igQ > 0.55 ? 'tooth' : 'chitin', t);
+        for (const [a, e] of l.spur) igPut(igCap(x, y, z, a, e), 'horn', t);
+      }
+      return igD;
+    };
+    const paint = (x, y, z, n, m, k) => {
+      if (m !== 'velvet') return null;
+      const [X, Y] = back(x, y - by), [ux, uy] = abd(X + 6, Y - 2), u = ux + 6 + 29, v = uy + 2 - 8, au = Math.abs(u);
+      // Brutmal: ein Totenkopf auf der Flanke
+      if (z > 8) {
+        const wob = (dmNoise(x * 0.42 + 7, y * 0.42) - 0.5) * 0.42, bu = au + (dmNoise(y * 0.5, x * 0.2) - 0.5) * 1.4;
+        const cran = Math.hypot(u / 12.5, (v - 3) / 10.5) + wob, eye = Math.hypot((bu - 5.2) / 3.5, (v - 0.4 + au * 0.24) / 3.6) < 1, nose = au < 1.7 && v < -3 && v > -7 + au, jaw = au < 7.4 - (v + 14) * 0.05 + wob * 3 && v > -14 && v < -4;
+        if ((cran < 1 || jaw) && !eye && !nose) {
+          if (v < -8 && (Math.abs(v + 10.6) < 0.6 || Math.abs((au + 0.7) % 3 - 1.5) < 0.5)) return '0';
+          const q = k * 1.7 + (dmNoise(x * 0.9, y * 0.35) - 0.5) * 0.7 - Math.max(0, cran - 0.7) * 0.9 + (((Math.floor(x) + Math.floor(y)) & 1) - 0.5) * 0.16;
+          return q > 0.86 ? 'D' : q > 0.5 ? 'R' : q > 0.24 ? 'r' : 'B';
+        }
+        if (cran < 1 && (eye || nose)) return '0';
+      }
+      // helle Haarbüschel in Strichen, die nach hinten laufen
+      const hair = dmNoise(x * 0.5 + y * 0.9, y * 0.16 - x * 0.1 + 30);
+      return hair > 0.8 && k > 0.2 ? 'H' : hair < 0.16 ? '1' : null;
+    };
+    igRender(G, { scene, near: 48, far: -48, tilt: 0.14, paint });
+    // Haarsaum: Borsten stehen von der Kontur ab, am Hinterleib dichter
+    const src = G.d.slice();
+    for (let r = 2; r < G.h - 2; r++) for (let c = 2; c < G.w - 2; c++) {
+      if (src[r * G.w + c] !== 'k') continue;
+      const px = c - G.ox, py = G.oy - r, onAbd = px < -6 && py > -24 + by && Math.hypot((px + 30) / 40, (py - by - 6) / 32) < 1.15;
+      if (dmHash(c, r + 7) > (onAbd ? 0.52 : 0.16)) continue;
+      for (const [dx, dy] of onAbd ? [[-1, -1], [1, -1], [-1, 1]] : [[0, -1]]) if (src[(r + dy) * G.w + c + dx] === null && src[(r + dy) * G.w + c] === null) {
+        G.d[(r + dy) * G.w + c + dx] = 'k'; if (onAbd && dmHash(c + 3, r) > 0.5) G.d[(r + dy * 2) * G.w + c + dx * 2] ??= 'k';
+        break;
+      }
+    }
+    if (o.venom) for (const [dx, dy] of [[0, 0], [1, 3], [-1, 7]]) { const [X, Y] = rot(43 + open * 10, -31); G.set(X + dx, -(Y + by) + dy, dy < 5 ? 'V' : 'v'); G.set(X + dx, -(Y + by) + dy + 1, 'v'); }
+  }
+  // Beinstellungen: Füße [x, y] je Bein (vordere Seite 0–3, hintere 0–3)
+  const qnGround = (w = 1, off = [0, 0, 0, 0, 0, 0, 0, 0], lift = []) => [62, 35, -36, -70, 56, 29, -31, -64].map((x, i) => [x * w + off[i], -QN_FLOOR + (i < 4 ? 3 : 0) + (lift[i] || 0)]);
+  const qnHang = (sw) => [[56, -26], [30, -38], [-14, -44], [-44, -36], [50, -18], [22, -34], [-20, -36], [-54, -20]].map(([x, y], i) => [x + (i % 2 ? sw : -sw), y + (i % 3 - 1) * sw * 0.7]);
+  const qnWalk = (p) => { const off = [], lift = []; for (let i = 0; i < 8; i++) { const a = p * Math.PI / 2 + ((i % 4) % 2 === (i < 4 ? 0 : 1) ? 0 : Math.PI); off.push(Math.cos(a) * 7); lift.push(Math.max(0, -Math.sin(a)) * 9); } return qnGround(1, off, lift); };
+  const QN_STAB = { feet: [[34, -99], [4, -101], [-30, -34], [-60, -18], [20, -98], [-14, -100], [-24, -30], [-54, -14]], kn: { 0: [40, -22], 1: [20, -30], 4: [30, -24], 5: [4, -30] }, an: { 0: [38, -66], 1: [10, -70], 4: [25, -66], 5: [-8, -70] } };
+  FRAMES.queen = {
+    hang0: (G) => queen(G, { pitch: -0.2, feet: qnHang(-3), knee: 25, kn: { 3: [-13, 17] } }),
+    hang1: (G) => queen(G, { pitch: -0.2, feet: qnHang(0), knee: 26, kn: { 3: [-13, 17] }, breath: 1, open: 0.2 }),
+    hang2: (G) => queen(G, { pitch: -0.2, feet: qnHang(3), knee: 25, kn: { 3: [-13, 17] }, breath: 1, open: 0.4 }),
+    spit: (G) => queen(G, { pitch: 0.12, feet: qnHang(5), knee: 31, breath: 2, open: 1, venom: true }),
+    stabWind: (G) => queen(G, { pitch: 0.08, open: 0.7, feet: [[58, 26], [44, 16], [-28, -36], [-60, -20], [52, 30], [38, 22], [-22, -32], [-54, -16]], kn: { 0: [38, 40], 1: [26, 44], 4: [33, 42], 5: [22, 44] }, an: { 0: [58, 36], 1: [44, 30], 4: [52, 40], 5: [39, 35] }, knee: 25 }),
+    stab: (G) => queen(G, { pitch: -0.26, open: 1, knee: 24, ...QN_STAB }),
+    walk0: (G) => queen(G, { by: 5, pitch: 0.06, feet: qnWalk(0) }),
+    walk1: (G) => queen(G, { by: 6, pitch: 0.06, feet: qnWalk(1) }),
+    walk2: (G) => queen(G, { by: 5, pitch: 0.06, feet: qnWalk(2), breath: 1 }),
+    walk3: (G) => queen(G, { by: 6, pitch: 0.06, feet: qnWalk(3), breath: 1 }),
+    crouch: (G) => queen(G, { by: 0, pitch: 0.14, feet: qnGround(1.02), knee: 40, open: 1 }),
+    spray: (G) => queen(G, { by: 7, pitch: 0.24, feet: qnGround(0.96), knee: 32, open: 1, venom: true, breath: 2 }),
+    lay: (G) => queen(G, { by: 7, pitch: 0, feet: qnGround(1), cock: 0.3, breath: 2 }),
+    leap: (G) => queen(G, { pitch: 0.2, feet: [[48, 6], [30, -14], [-46, -40], [-76, -36], [44, 12], [24, -10], [-40, -36], [-70, -30]], knee: 30, open: 0.6 }),
+    fall: (G) => queen(G, { pitch: -0.14, feet: [[66, -14], [44, -34], [-38, -34], [-70, -8], [60, -6], [36, -28], [-32, -28], [-62, 0]], knee: 42, open: 1 }),
+    stuck0: (G) => queen(G, { by: 2, pitch: 0.02, feet: qnGround(1.1), knee: 35, open: 0.3 }),
+    stuck1: (G) => queen(G, { by: 3, pitch: 0.1, feet: qnGround(1.1), knee: 38, open: 0.8, breath: 2 }),
+    dead: (G) => queen(G, { by: 2, dead: true, pitch: 0.04, feet: [[26, 4], [16, 2], [-2, 4], [-12, 6], [24, 8], [14, 6], [0, 8], [-10, 10]], kn: { 0: [44, 24], 1: [28, 33], 2: [-6, 35], 3: [-24, 30], 4: [40, 27], 5: [24, 36], 6: [-4, 38], 7: [-20, 33] }, an: { 0: [40, 8], 1: [27, 10], 2: [-10, 12], 3: [-26, 12], 4: [37, 12], 5: [24, 14], 6: [-8, 16], 7: [-22, 16] } }),
   };
 
   /* ---------------- Malakar, der Sternenfresser (Fußpunkt = Saum der Kutte, schaut nach rechts) ----------------

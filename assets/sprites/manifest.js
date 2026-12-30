@@ -374,8 +374,8 @@ const SPRITE_MANIFEST = {
     variants: {  },
   },
   queen: {
-    sheet: 'queen.png', cell: [192, 104], foot: [95, 43], cols: 8,
-    frames: ['hang0', 'hang1', 'stab', 'walk0', 'walk1', 'crouch', 'leap', 'stuck', 'dead'],
+    sheet: 'queen.png', cell: [160, 176], foot: [84, 66], cols: 8,
+    frames: ['hang0', 'hang1', 'hang2', 'spit', 'stabWind', 'stab', 'walk0', 'walk1', 'walk2', 'walk3', 'crouch', 'spray', 'lay', 'leap', 'fall', 'stuck0', 'stuck1', 'dead'],
     variants: { wrath: 'queen-wrath.png' },
   },
   hydrahead: {

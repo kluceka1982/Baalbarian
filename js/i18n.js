@@ -67,6 +67,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.10', 'Der Galgenbaum', [
+          'Der Finsterwald ist neu gemalt: Auf einer Lichtung ragt ein riesiger toter Baum vor dem Mond auf, und an seinen Ästen pendeln Gehenkte, Käfige und Kokons.',
+          'Auch die Herrin des Finsterwalds hat eine neue Gestalt: haarig und dornenbewehrt, mit einer Krone aus Knochen und einem Totenkopf auf dem Hinterleib. Über ihr spannt sich ein Dach aus Netzen.',
+        ]],
         ['0.10.9', 'Die geborstene Kathedrale', [
           'Die Blutruinen sind neu gemalt: Der rote Mond steht hinter der zerbrochenen Rose einer Kathedrale, Blut rinnt über ihre Stufen, und davor liegt das abgeschlagene Haupt eines Kolosses.',
           'Auch der Herr der Blutruinen hat eine neue Gestalt: gehörnt und bärtig, mit Hauern, bronzenen Reifen und Glut im Rachen.',
@@ -3575,6 +3579,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.10', 'The Hanging Tree', [
+          'The Blackwood has been repainted: in a clearing, a vast dead tree looms before the moon, and from its boughs sway hanged men, cages and cocoons.',
+          'The Lady of the Blackwood has a new form as well: bristling with hair and spines, crowned in bone, a skull upon her abdomen. Above her stretches a roof of webs.',
+        ]],
         ['0.10.9', 'The Shattered Cathedral', [
           'The Blood Ruins have been repainted: the red moon hangs behind the broken rose window of a cathedral, blood runs down its steps, and before it lies the severed head of a colossus.',
           'The Lord of the Blood Ruins has a new form as well: horned and bearded, with tusks, bands of bronze and embers in his throat.',

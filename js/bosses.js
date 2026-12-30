@@ -943,7 +943,9 @@ const SEAL = { cracks: 3, time: 3.2, cap: 0.12, sink: 90, in: 0.4, out: 0.7, sx:
 const ADVANCE = { every: 7, first: 2.5, step: 70, dur: 0.9, push: 50, shove: 320, minRoom: 300, tempo: 0.8 };
 const SICKLE = { y: 84, yLow: 20, speed: 560, r: 14, dmg: 14, gap: 0.45, x: 250 };
 const PILGRIM = { every: 15, first: 4, n: 2, heal: 0.05, kneel: 1.2, hp: 0.8, pace: 0.8 };
-const QUEEN = { hangY: GROUND_Y - 285, lowY: GROUND_Y - 206, groundY: GROUND_Y - 48, w: 140, back: 125, h: 92 };
+const QUEEN = { hangY: GROUND_Y - 285, lowY: GROUND_Y - 206, groundY: GROUND_Y - 48,
+  back: 146, front: 96, top: 64, h: 110,      // Leib samt Haupt ohne Beine, am Sprite gemessen: hinter und vor der Mitte, darüber, Höhe
+  eye: 84 };                                 // Augen vor der Mitte (Ausrufezeichen, Speien)
 const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reach: 270 };
 const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5,
   backMul: 0.5, wrathWind: 0.35, wrathWind2: 0.28,      // Rückentreffer ohne Betäubung: halber Schaden, Rückhieb
@@ -1149,11 +1151,11 @@ const BOSS_DEFS = {
       b.facing = -1; b.thread = true; b.ground = false;
       b.act = 'hang'; b.at = 1.4; b.shadowX = null;
     },
-    bbox: (b) => ({ x: b.x - 150, y: b.y - 110, w: 300, h: 220 }),
+    bbox: (b) => ({ x: b.x - 160, y: b.y - 120, w: 320, h: 240 }),
     target: () => null,
     parts(b) {
-      // Kopfbrust vorn, Hinterleib hinten (am Sprite gemessen: bis QUEEN.back hinter die Mitte)
-      const box = { x: b.facing > 0 ? b.x - QUEEN.back : b.x - QUEEN.w / 2, y: b.y - QUEEN.h / 2, w: QUEEN.w / 2 + QUEEN.back, h: QUEEN.h };
+      // Kopfbrust vorn, Hinterleib hinten; hängend kippt er höher
+      const up = b.ground ? 0 : 14, box = { x: b.facing > 0 ? b.x - QUEEN.back : b.x - QUEEN.front, y: b.y - QUEEN.top - up, w: QUEEN.front + QUEEN.back, h: QUEEN.h + up };
       if (!b.ground) return [box];   // hängend nur per Doppelsprung erreichbar, herabgelassen schon im einfachen Sprung
       // am Boden gepanzert, nur festgesteckt (nach dem Sprung) verwundbar
       if (b.act === 'stuck') return [{ ...box, mul: 1.25 }];
@@ -1200,7 +1202,7 @@ const BOSS_DEFS = {
             else { b.act = 'spit'; b.at = b.cd(0.6); Sfx.enemyWindup(false); }
             break;
           case 'spit':
-            b.tell = { x: b.x, y: b.y - 70, red: false };
+            b.tell = { x: b.x + b.facing * QUEEN.eye, y: b.y - 58, red: false };
             if (b.at > 0) break;
             queenSpit(g, b, b.n % 2 === 0);
             b.act = 'hang'; b.at = b.cd(1.5);
@@ -1213,7 +1215,7 @@ const BOSS_DEFS = {
             b.y = QUEEN.lowY + Math.sin(b.anim * 3) * 4;
             b.tell = null;
             b.stabT -= dt;
-            if (b.stabT <= 0 && dist < 100) { b.act = 'stab'; b.st = b.cd(0.45); b.tell = { x: b.x, y: b.y - 80, red: false }; Sfx.enemyWindup(false); break; }
+            if (b.stabT <= 0 && dist < 100) { b.act = 'stab'; b.st = b.cd(0.45); b.tell = { x: b.x + b.facing * QUEEN.eye, y: b.y - 112, red: false }; Sfx.enemyWindup(false); break; }
             if (b.at <= 0) { b.act = 'ascend'; b.at = 0.7; }
             break;
           case 'stab':
@@ -1224,6 +1226,7 @@ const BOSS_DEFS = {
               if (aabb(box, p.hurtbox())) bossHurt(g, b, 14, b.x, { attacker: { dead: false, stagger: () => { b.at = Math.max(b.at, 1.2); } } });
             }
             Sfx.sweep();
+            b.stabAt = b.anim;      // das Bild hält den Stich noch kurz (queenFrame in js/bossart.js)
             b.act = 'low'; b.stabT = b.cd(1.2); b.tell = null;
             break;
           case 'ascend':
@@ -1250,7 +1253,7 @@ const BOSS_DEFS = {
           break;
         }
         case 'leapWind':
-          b.tell = { x: b.x, y: b.y - 80, red: true };
+          b.tell = { x: b.x + b.facing * QUEEN.eye, y: b.y - 78, red: true };
           b.shadowX = clamp(lerp(b.shadowX, p.x, Math.min(1, dt * 3)), Arena.l + 80, Arena.r - 80);
           if (b.at > 0) break;
           b.act = 'leap'; b.lt = 0; b.x0 = b.x; b.tx = b.shadowX; b.tell = null;
@@ -1276,14 +1279,14 @@ const BOSS_DEFS = {
           if (b.at <= 0) { b.act = 'walk'; b.at = b.cd(1.3); }
           break;
         case 'sprayWind':
-          b.tell = { x: b.x, y: b.y - 80, red: false };
+          b.tell = { x: b.x + b.facing * QUEEN.eye, y: b.y - 78, red: false };
           if (b.at > 0) break;
           queenSpray(g, b);
           b.act = 'walk'; b.at = b.cd(1.6);
           break;
         case 'lay':
           if (b.at > 0) break;
-          bossShot(g, { kind: 'egg', land: 'egg', x: b.x - b.facing * 40, y: b.y - 20, r: 14, harm: false, grav: 1200, vx: -b.facing * 140, vy: -300, dmg: 0 });
+          bossShot(g, { kind: 'egg', land: 'egg', x: clamp(b.x - b.facing * 100, Arena.l + 40, Arena.r - 40), y: b.y, r: 14, harm: false, grav: 1200, vx: -b.facing * 140, vy: -300, dmg: 0 });
           b.layT = 15; b.act = 'walk'; b.at = b.cd(1.0);
           break;
       }
@@ -2818,7 +2821,7 @@ function ratKingJoin(g, b) {
 /* ---------------- Spinnenkönigin ---------------- */
 function queenSpit(g, b, web) {
   const p = g.player;
-  const x0 = b.x + b.facing * 40, y0 = b.y + 30;
+  const x0 = b.x + b.facing * QUEEN.eye, y0 = b.y + 34;      // aus den Giftklauen
   if (web) {
     // Netz: gezielter Schuss schräg nach unten, verlangsamt
     const tx = p.x, ty = p.y - 40, d = Math.hypot(tx - x0, ty - y0) || 1, sp = 420;
@@ -2835,10 +2838,10 @@ function queenSpray(g, b) {
   const p = g.player;
   for (let i = -1; i <= 1; i++) {
     const tx = clamp(p.x + i * 130, Arena.l + 30, Arena.r - 30);
-    const s = bossShot(g, { kind: 'web', land: 'web', x: b.x + b.facing * 50, y: b.y - 20, r: 12, dmg: Math.round(8 * b.N.dmg), slow: 2, life: 4 });
+    const s = bossShot(g, { kind: 'web', land: 'web', x: b.x + b.facing * QUEEN.eye, y: b.y - 4, r: 12, dmg: Math.round(8 * b.N.dmg), slow: 2, life: 4 });
     lobShot(s, tx, GROUND_Y - 12, 0.8, 1300);
   }
-  const s = bossShot(g, { kind: 'venom', land: 'puddle', x: b.x + b.facing * 50, y: b.y - 30, r: 11, dmg: Math.round(12 * b.N.dmg), poison: true, life: 4 });
+  const s = bossShot(g, { kind: 'venom', land: 'puddle', x: b.x + b.facing * QUEEN.eye, y: b.y - 10, r: 11, dmg: Math.round(12 * b.N.dmg), poison: true, life: 4 });
   lobShot(s, clamp(p.x, Arena.l + 30, Arena.r - 30), GROUND_Y - s.r, 1.0, 1200);
   Sfx.shoot('venom');
 }

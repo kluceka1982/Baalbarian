@@ -72,7 +72,9 @@ const BIOMES = [
       { every: 0.3, at: 'top', z: ['play', 'front', 'back'], o: { colors: ['#4a3a1e', '#6a4a22', '#3a2a14', '#5a2a14'], angle: Math.PI / 2, spread: 1.6, speed: [10, 30], life: [6, 9], size: [1.6, 2.6], grav: 14, drag: 0.4, ground: true } },
     ],
     fog: { color: '#7a9a8e', alpha: 1.15 },
+    haze: 0.4,
     shaft: { col: '#a8c8e0', k: 0.14 },
+    wet: { col: '#b8d8b0', k: 0.4, wave: 0.5 },
   },
   {
     id: 'swamp', from: 11,

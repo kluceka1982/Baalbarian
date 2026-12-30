@@ -651,6 +651,9 @@ const Render = (() => {
 
   // Bildnis eines Bosses für den Abspann (einmal gebacken, in Bildpixeln)
   const portraits = {};
+  // Wappen am Lebensbalken: eigener Ausschnitt (crest in js/bossart.js), sonst das Bildnis
+  const crests = {};
+  const bossCrest = (id) => crests[id] || (crests[id] = BA.crest(id) || bossPortrait(id));
   function bossPortrait(id) {
     if (portraits[id]) return portraits[id];
     const sp = BA.portrait(id);                       // aus Sprite-Bögen, ohne Auslesen
@@ -2952,7 +2955,7 @@ const Render = (() => {
      Warnband der stürzenden Säule, Lunte des Fasses, Glühen der Lavaspalte */
   // Auftritt zu Wellenbeginn (propRise, js/arena.js): hohe Objekte wachsen um so viel (px) aus dem Boden,
   // flache (PROP_FLAT) breiten sich von der Mitte her aus
-  const PROP_RISE_H = { column: 180, bell: 120, catapult: 130, mirror: 110, pyre: 100, keg: 44, egg: 52, bones: 40, thorns: 34 };
+  const PROP_RISE_H = { column: 180, bell: 120, catapult: 130, mirror: 110, pyre: 100, keg: 44, egg: 52, bones: 40, thorns: 48 };
   function propRiseTf(c, o, q) {
     const e = easeOut(q);
     c.save();
@@ -3051,19 +3054,8 @@ const Render = (() => {
         }
         case 'thorns': {
           if (warnOnly) break;
-          const hw = PROP.thorns.w / 2, hs = [18, 26, 22, 30, 20, 24];
-          const bx = (i) => o.x - hw + 10 + i * ((hw * 2 - 20) / 5);
-          for (let i = 0; i < 6; i++) pixEllipse(c, bx(i), G - hs[i] / 2, 14, hs[i] / 2 + 2, INK);
-          for (let i = 0; i < 6; i++) {
-            const x = bx(i), h = hs[i];
-            pixEllipse(c, x, G - h / 2, 12, h / 2, i % 2 ? '#2a3a1a' : '#33461e');
-            pixEllipse(c, x - 3, G - h + 6, 6, 4, '#4a6a2a');
-            box(c, x - 14, G - h / 2 - 2, 4, 2, '#d8d0a0');      // Dornen
-            box(c, x + 10, G - h + 6, 4, 2, '#d8d0a0');
-            box(c, x - 2, G - h - 2, 2, 4, '#d8d0a0');
-          }
-          box(c, snap(o.x) - 8, G - 20, 4, 4, '#a01818');          // Beeren
-          box(c, snap(o.x) + 22, G - 14, 4, 4, '#a01818');
+          const H = BD.forest.hedge(o.x);      // gebacken in js/backdrops.js
+          c.drawImage(H.cv, snap(o.x) - H.ax * 2, G - H.ay * 2, H.cv.width * 2, H.cv.height * 2);
           break;
         }
         case 'bell': {        // Totenglocke im Glockenstuhl: schwingt nach dem Schlag
@@ -4713,7 +4705,7 @@ const Render = (() => {
       fill(c, px - 2, y - 8, 2, 2, lit ? '#ffffff' : '#5a4a54');
     }
     // Wappen: Bildnis des Bosses links neben der Leiste
-    const P = bossPortrait(b.id), ms = 40, mx = x - 6 - ms - 18, my = y + h / 2 - ms / 2;
+    const P = bossCrest(b.id), ms = 40, mx = x - 6 - ms - 18, my = y + h / 2 - ms / 2;
     frame(c, mx, my, ms, ms, hit ? '#ffffff' : lk.frame, '#1a0608');
     fill(c, mx + 4, my + 4, ms - 8, ms - 8, lk.dark);
     if (P) {

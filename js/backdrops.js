@@ -612,21 +612,6 @@ function makeBackdrops(P) {
      im Bild stehen. at = Stellen auf der Ebene (Einheiten), draw(x, i) zeichnet einen */
   const DENSE = '#07060a';
   const denseAt = (at, draw) => at.forEach((x, i) => draw(snap(x), i));
-  // Finsterwald: nahe Stämme mit Wurzeln und Aststümpfen
-  function forestDense(c) {
-    const r = mulberry32(607);
-    denseAt([240, 980, 1640, 2300], (x) => {
-      const w = 62 + r() * 24, lean = (r() - 0.5) * 40;
-      c.fillStyle = '#040805';
-      c.beginPath(); c.moveTo(x - w * 1.1, VIEW_H + 4); c.quadraticCurveTo(x - w / 2, VIEW_H - 40, x - w / 2 + lean * 0.4, 300);
-      c.lineTo(x - w * 0.42 + lean, -4); c.lineTo(x + w * 0.42 + lean, -4); c.lineTo(x + w / 2 + lean * 0.4, 300);
-      c.quadraticCurveTo(x + w / 2, VIEW_H - 40, x + w * 1.1, VIEW_H + 4); c.closePath(); c.fill();
-      c.strokeStyle = '#040805'; c.lineCap = 'round';
-      for (const s of [-1, 1]) { const y = 120 + r() * 140, len = 40 + r() * 50; c.lineWidth = 10; c.beginPath(); c.moveTo(x + lean * 0.6, y); c.lineTo(x + lean * 0.6 + s * (w / 2 + len), y - 30 - r() * 30); c.stroke(); }
-      c.strokeStyle = '#0e160f'; c.lineWidth = 2.5;      // Rinde
-      for (let k = 0; k < 9; k++) { const bx = x - w * 0.36 + r() * w * 0.72, y = 20 + r() * 380; c.beginPath(); c.moveTo(bx + lean * (1 - y / 540), y); c.lineTo(bx + 3 + lean * (1 - (y + 50) / 540), y + 40 + r() * 40); c.stroke(); }
-    });
-  }
   // Stollen: Stützbalken mit Querholz und Strebe
   function caveDense(c) {
     denseAt([330, 1240, 2080], (x, i) => {
@@ -906,225 +891,592 @@ function makeBackdrops(P) {
   }
 
   /* =========================================================
-     FINSTERWALD – Welle 6–10
+     FINSTERWALD – Welle 6–10: der Galgenbaum
+     Ein riesiger toter Baum auf der Lichtung, an seinen Ästen Gehenkte, Käfige und Kokons; der Mond steht hinter dem Galgenast
      ========================================================= */
+  // Fuß des Baums auf der fernen Ebene, Mond am Himmel. In der Arenamitte hängt der Galgenast genau vor der Scheibe
+  const GALLOWS = { x: 722, foot: 398, moon: [508, 176, 66], shrine: [676, 392] };
+  const WOOD = {
+    far: bands([[0, '#040807'], [0.2, '#0a1311'], [0.42, '#16241f'], [0.64, '#2e4538'], [0.84, '#728e6c'], [1, '#d6e6b8']], 12),
+    near: bands([[0, '#040706'], [0.25, '#0b130f'], [0.5, '#17241b'], [0.75, '#2f4430'], [1, '#6f8c5e']], 10),
+    body: bands([[0, '#040606'], [0.3, '#0e1513'], [0.6, '#2a352c'], [1, '#a8bc90']], 8),
+    silk: bands([[0, '#101a18'], [0.3, '#2c3e38'], [0.62, '#647c70'], [1, '#dcead0']], 9),
+  };
+  /* Rundholz: gebogene, sich verjüngende Röhren mit Tiefe, einzeln eingetragen und zusammen beleuchtet. Für Stämme, Wurzeln, Äste
+     und hängende Leiber. path([[x, y, Halbmesser, Tiefe], …]); paint(c, Farbreihe, { moon: [x, y], … }) */
+  function timber(x0, y0, w, h) {
+    const W = w >> 1, H = h >> 1, N = W * H;
+    const Z = new Float32Array(N).fill(-1e6), NX = new Float32Array(N), NY = new Float32Array(N), U = new Float32Array(N), A = new Float32Array(N), T = new Float32Array(N);
+    function seg(a, b, u0, seed, rough, tone) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 0.01, m = Math.max(a[2], b[2]) * (1 + rough) + 2;
+      const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - m - x0) / 2)), i1 = Math.min(W - 1, Math.ceil((Math.max(a[0], b[0]) + m - x0) / 2));
+      const j0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - m - y0) / 2)), j1 = Math.min(H - 1, Math.ceil((Math.max(a[1], b[1]) + m - y0) / 2));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const X = x0 + i * 2 + 1 - a[0], Y = y0 + j * 2 + 1 - a[1], q = clamp((X * dx + Y * dy) / (len * len), 0, 1);
+        const px = X - dx * q, py = Y - dy * q, d = Math.hypot(px, py), r0 = lerp(a[2], b[2], q);
+        if (d > r0 * (1 + rough) + 1) continue;
+        const side = X * dy - Y * dx > 0 ? 1 : -1, u = u0 + q * len;
+        const r = Math.max(1.05, r0 * (1 + rough * (wyrmNoise(u * 0.045 + seed, side * 5 + seed) + wyrmNoise(u * 0.16 + seed, side * 9) * 0.6 - 0.8) * 1.25));
+        if (d > r) continue;
+        const s = d / r, z = lerp(a[3] || 0, b[3] || 0, q) + Math.sqrt(1 - s * s) * r, k = j * W + i;
+        if (z <= Z[k]) continue;
+        Z[k] = z; NX[k] = px / r; NY[k] = py / r; U[k] = u + seed * 37; A[k] = side * Math.asin(s); T[k] = r0 > 5 ? tone : -tone;
+      }
+    }
+    return {
+      path(pts, { seed = 1, rough = 0.16, tone = 1 } = {}) {
+        const at = (i) => pts[clamp(i, 0, pts.length - 1)], out = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const P0 = at(i - 1), P1 = at(i), P2 = at(i + 1), P3 = at(i + 2), n = Math.max(2, Math.ceil(Math.hypot(P2[0] - P1[0], P2[1] - P1[1]) / 9));
+          for (let k = i ? 1 : 0; k <= n; k++) {
+            const q = k / n;
+            out.push([0, 1, 2, 3].map((d) => {
+              const p1 = P1[d] || 0, p2 = P2[d] || 0;
+              if (d > 1) return lerp(p1, p2, q);
+              return 0.5 * (2 * p1 + (p2 - P0[d]) * q + (2 * P0[d] - 5 * p1 + 4 * p2 - P3[d]) * q * q + (3 * p1 - P0[d] - 3 * p2 + P3[d]) * q * q * q);
+            }));
+          }
+        }
+        let u = 0;
+        for (let i = 0; i < out.length - 1; i++) { seg(out[i], out[i + 1], u, seed, rough, tone); u += Math.hypot(out[i + 1][0] - out[i][0], out[i + 1][1] - out[i][1]); }
+        return out;
+      },
+      // kahle Zweige: knicken bei jeder Gabelung
+      twig(r, x, y, a, len, rad, depth, seed) {
+        const a1 = a + (r() - 0.5) * 0.7, mx = x + Math.cos(a) * len * 0.5, my = y + Math.sin(a) * len * 0.5, ex = mx + Math.cos(a1) * len * 0.5, ey = my + Math.sin(a1) * len * 0.5;
+        this.path([[x, y, rad], [mx, my, rad * 0.8], [ex, ey, rad * 0.55]], { seed: seed + depth, rough: 0.1 });
+        if (depth <= 0) return;
+        const s = r() < 0.5 ? -1 : 1;
+        this.twig(r, ex, ey, a1 + s * (0.3 + r() * 0.4), len * (0.62 + r() * 0.2), rad * 0.55, depth - 1, seed + 3);
+        this.twig(r, mx, my, a - s * (0.5 + r() * 0.5), len * (0.45 + r() * 0.25), rad * 0.5, depth - 1, seed + 7);
+      },
+      /* moon: Ort des Lichts (dahinter: es fasst nur die Kanten), reach: wie weit es trägt, fill: matter Schein von vorn, bark: Stärke der
+         Rinde, fire: [x, y, Reichweite] = Feuerschein in eigener Farbreihe (fireCols), fog(x, y) = Dunst 0…1 als Aufhellung */
+      paint(c, cols, { moon, reach = 300, fill = 0.3, bark = 1, rim = 1, fire = null, fireCols = null, fog = null }) {
+        const lit = (X, Y, L, back) => {
+          const k = ((Y - y0) >> 1) * W + ((X - x0) >> 1), z = Z[k];
+          const nx = NX[k], ny = NY[k], nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+          const lx = L[0] - X, ly = L[1] - Y, l = Math.hypot(lx, ly) || 1, ux = lx / l, uy = ly / l;
+          let e = Math.max(0, (nx * ux + ny * uy) * (1 - back * 0.1) - nz * back + (1 - back) * 0.25);
+          for (const s of [4, 9, 16]) {      // was davor liegt, wirft Schatten
+            const i = Math.round((X + ux * s - x0) / 2), j = Math.round((Y + uy * s - y0) / 2);
+            if (i >= 0 && j >= 0 && i < W && j < H && Z[j * W + i] > z + 3 + s * 0.5) { e *= 0.35; break; }
+          }
+          return e * Math.exp(-l / L[2]);
+        };
+        dither(c, x0, y0, w, h, (X, Y) => {
+          const k = ((Y - y0) >> 1) * W + ((X - x0) >> 1);
+          if (k < 0 || k >= N || Z[k] < -1e5) return null;
+          const nx = NX[k], ny = NY[k], nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), thick = T[k] > 0;
+          let grain = 1;
+          if (bark && thick) {
+            const g = wyrmNoise(A[k] * 5.2 + 40, U[k] * 0.03) * 0.65 + wyrmNoise(A[k] * 11 + 9, U[k] * 0.07) * 0.35;
+            grain = 1 + bark * (Math.abs(g - 0.5) < 0.045 ? -0.62 : (g - 0.5) * 1.5);
+          }
+          const front = Math.max(0, -nx * 0.15 - ny * 0.45 + nz * 0.72) * fill;
+          return clamp((0.04 + front) * grain * Math.abs(T[k]) + lit(X, Y, [moon[0], moon[1], reach], 0.42) * 1.5 * rim * (0.6 + 0.4 * grain) + (fog ? fog(X, Y) : 0), 0, 1);
+        }, cols);
+        if (fire) dither(c, x0, y0, w, h, (X, Y) => {
+          const k = ((Y - y0) >> 1) * W + ((X - x0) >> 1);
+          if (k < 0 || k >= N || Z[k] < -1e5) return null;
+          return clamp(lit(X, Y, fire, 0.05) * 1.25, 0, 1);
+        }, fireCols, true);
+      },
+    };
+  }
+  const WOOD_FIRE = bands([[0, '#5a2a10', 0], [0.25, '#5a2a10', 0.45], [0.6, '#8a4a1c', 0.55], [1, '#d08a40', 0.7]], 7);
+  // Seide: Speichen zu Ankerpunkten, dazwischen durchhängende Fäden
+  function silkWeb(c, cx, cy, anchors, rings, col, hi) {
+    c.lineCap = 'butt'; c.lineWidth = 2;
+    c.strokeStyle = col;
+    for (const [x, y] of anchors) { c.beginPath(); c.moveTo(cx, cy); c.lineTo(x, y); c.stroke(); }
+    for (let k = 1; k <= rings; k++) {
+      const q = k / (rings + 0.6);
+      c.strokeStyle = k % 2 ? col : hi;
+      c.beginPath();
+      anchors.forEach(([x, y], i) => {
+        const px = lerp(cx, x, q), py = lerp(cy, y, q);
+        if (!i) { c.moveTo(px, py); return; }
+        const [ox, oy] = anchors[i - 1], qx = lerp(cx, ox, q), qy = lerp(cy, oy, q);
+        c.quadraticCurveTo(lerp((px + qx) / 2, cx, 0.16), lerp((py + qy) / 2, cy, 0.16) + 2, px, py);
+      });
+      c.stroke();
+    }
+  }
+  // Tanne im Dunst: ausgefranste Lagen, unten geht sie in die Nebelfarbe über
+  function mistFir(c, x, base, h, seed, cols, moonX) {
+    const s = x < moonX ? 1 : -1, wide = h * 0.19, tiers = 6 + (seed % 3);
+    const half = (y, side) => {
+      const f = (y - base + h) / h;
+      if (f < 0) return -1;
+      const q = f * tiers + wyrmHash(seed, side + 5) * 0.5, l = q - Math.floor(q);
+      return 1 + (0.06 + 0.94 * f) * (0.3 + 0.7 * l) * wide * (0.7 + 0.55 * wyrmHash(Math.floor(q), seed + side)) + (wyrmHash(y >> 1, seed + side * 3) - 0.5) * 4;
+    };
+    dither(c, x - wide * 1.5, base - h, wide * 3, h, (X, Y) => {
+      const d = X - x, hw = half(Y, d > 0 ? 1 : 0);
+      if (Math.abs(d) > hw) return null;
+      const f = (Y - base + h) / h, edge = d * s > hw - 3 ? 0.2 * (1 - f) : 0;
+      return clamp(0.05 + f * f * 0.95 + edge + (wyrmHash(X >> 1, Y >> 1) - 0.5) * 0.1, 0, 1);
+    }, cols);
+  }
+
+  /* Was an den Ästen hängt: fertige kleine Bilder mit dem Strick oben, die forestFarFx zeilenweise pendeln lässt.
+     L = Länge des Stricks, lx/ly = Richtung zum Mond */
+  function hangPic(kind, L, lx, ly, seed, s = 1) {
+    const w = 56, h = Math.ceil((L + 66 * s) / 2) * 2, m = w / 2;
+    const { c: cv } = makeLayer(w, h, (c) => {
+      const T = timber(0, 0, w, h), light = { moon: [m + lx, L + 20 + ly], reach: 420, fill: 0.34, bark: 0 };
+      const Y = (v) => L + v * s, X = (v) => m + v * s, R = (v) => v * s;
+      if (kind === 'cage') {
+        cage(c, m, 0, L, 30 * s, 44 * s, '#26342c', '#8a947c');
+        box(c, X(-15), L + 6, 2, 40 * s, '#5e785c'); box(c, X(-15), L + 4, 30 * s, 2, '#5e785c');
+        return;
+      }
+      box(c, m - 1, 0, 2, L + 4, kind === 'silk' ? '#7a9488' : '#1c2620');
+      if (kind === 'silk') {
+        T.path([[X(0), Y(0), R(2)], [X(0), Y(8), R(7)], [X(1), Y(22), R(10)], [X(0), Y(38), R(8)], [X(-1), Y(50), R(3)], [X(0), Y(56), 1.2]], { seed, rough: 0.1 });
+        T.paint(c, WOOD.silk, Object.assign(light, { fill: 0.5 }));
+        for (let y = Y(4); y < Y(50); y += 5) dither(c, m - 14, y - 4, 28, 10, (px, py) => (Math.abs(py - y - (px - m) * (Math.floor(y) % 2 ? 0.22 : -0.18)) < 1 ? 0 : null), bands([[0, '#c4d6bc', 0.55], [1, '#c4d6bc', 0.55]], 2), true);
+        if (seed % 2) { box(c, X(-4), Y(14), 3, 3, '#0a100e'); box(c, X(3), Y(14), 3, 3, '#0a100e'); box(c, X(-2), Y(20), 5, 2, '#0a100e'); }      // ein Gesicht drückt sich durch
+        else { T.path([[X(8), Y(20), R(2.4)], [X(14), Y(28), R(2)], [X(15), Y(38), 1.4]], { seed }); T.paint(c, WOOD.silk, light); }                      // ein Arm hängt heraus
+        return;
+      }
+      // Gehenkter: Kopf zur Seite gekippt, Arme schlaff oder auf dem Rücken, zerlumpter Rock
+      const k = seed % 2 ? 1 : -1;
+      T.path([[X(k * 4), Y(7), R(5.4), 3], [X(k * 3), Y(9), R(4.6), 3]], { seed, rough: 0.04 });
+      T.path([[X(0), Y(15), R(6.2)], [X(0), Y(24), R(6.6)], [X(-k), Y(32), R(5.6)]], { seed, rough: 0.08 });
+      for (const a of [-1, 1]) {
+        T.path([[X(a * 6), Y(15), R(2.9), 1], [X(a * 8.5), Y(25), R(2.4), 1], [X(a * 7.5), Y(37), R(1.9), 1]], { seed: seed + a });
+        T.path([[X(a * 3 - k), Y(32), R(3.6)], [X(a * 4), Y(44), R(3)], [X(a * 3.4), Y(55), R(2.3)], [X(a * 4 + k * 1.5), Y(58), R(2.2)]], { seed: seed + a * 2 });
+      }
+      T.paint(c, WOOD.body, light);
+      dither(c, m - 14, Y(26), 28, 22 * s, (px, py) => {
+        const v = (py - Y(26)) / (22 * s), hem = 0.55 + wyrmHash(Math.floor(px / 4), seed) * 0.5;
+        if (v > hem || Math.abs(px - m) > (6 + v * 5) * s) return null;
+        return (px - m) * Math.sign(lx) > (4 + v * 5) * s ? 0.75 : 0.18 + wyrmNoise(px * 0.3, seed) * 0.25;
+      }, WOOD.body);
+      box(c, X(k * 2) - 3, Y(12), 8, 2, '#4a5a44');      // Schlinge
+    });
+    return cv;
+  }
+  // [Art, x auf der Ebene, Stricklänge, Größe]; die Höhe kommt vom Ast
+  const HANGING = [
+    ['silk', 446, 34, 0.8], ['man', 486, 30, 0.95], ['cage', 530, 44, 0.9], ['man', 570, 26, 1], ['man', 604, 58, 0.95], ['silk', 640, 30, 1],
+    ['man', 796, 36, 1], ['silk', 828, 62, 0.95], ['cage', 866, 30, 0.95], ['man', 908, 40, 0.85],
+  ];
+  let hanging = [], mawPic = null;
+
   function forestSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#04070a'], [0.5, '#0b1414'], [0.82, '#16221e'], [1, '#1e2c24'],
-    ], 9));
-    stars(c, w, 50, 13, ['#2e3c3a', '#4a5a56', '#7a8a82'], h * 0.45);
-    const mx = 250, my = 96;
-    halo(c, mx, my, 170, [[0, '#c8d8b0', 0.32], [0.4, '#9ab090', 0.14], [1, '#6a8070', 0]]);
-    disc(c, mx, my, 32, [[0, '#f4f8e0'], [0.5, '#d0dcb8'], [1, '#7a8a70']], 0.3, -0.3);
-    [[-10, -6, 6], [8, 8, 5], [-4, 14, 4]].forEach(([dx, dy, r2]) => pixEllipse(c, mx + dx, my + dy, r2, r2 * 0.8, '#b8c4a0'));
-    // Wolkenfetzen vor dem Mond, fahl gesäumt
-    const rc = mulberry32(14);
-    cloudBank(c, rc, mx - 130, my + 20, 200, '#09110f', '#4a5a4a', 14, '#0e1816');
-    cloudBank(c, rc, mx + 20, my - 14, 120, '#0b1412', '#6a7a64', 8);
-    cloudBank(c, rc, 520, 150, 340, '#0c1614', '#1c2a24', 16);
-    cloudBank(c, rc, w - 260, 80, 220, '#0a1210', '#16221e', 10);
-    // fahles Mondlicht fällt schräg in den Wald
-    shaft(c, mx - 10, my + 34, 34, 300, 120, '#b8d0a0', 0.16);
-    shaft(c, mx + 40, my + 30, 20, 280, 170, '#b8d0a0', 0.12);
+    const [mx, my, mr] = GALLOWS.moon;
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y + (wyrmNoise(x * 0.007, y * 0.018) - 0.5) * 0.2, bands([
+      [0, '#03060a'], [0.35, '#081214'], [0.65, '#10211f'], [0.85, '#1a322e'], [1, '#28443b'],
+    ], 11));
+    stars(c, w, 70, 13, ['#2e3c3a', '#4a5a56', '#8a9a92'], h * 0.42);
+    halo(c, mx, my, 340, [[0, '#cfe4b4', 0.5], [0.22, '#94bc98', 0.32], [0.5, '#5a8a74', 0.16], [1, '#2e5048', 0]], 9);
+    disc(c, mx, my, mr, [[0, '#fbfbe4'], [0.45, '#e2eac4'], [0.75, '#b4c89c'], [1, '#7c987c']]);
+    dither(c, mx - mr, my - mr, mr * 2, mr * 2, (x, y) => {      // Meere und Krater
+      if (Math.hypot(x - mx, y - my) > mr - 3) return null;
+      const n = wyrmNoise(x * 0.045 + 3, y * 0.05 + 8) * 0.7 + wyrmNoise(x * 0.12, y * 0.12) * 0.3;
+      return n > 0.52 ? (n - 0.52) * 4 : null;
+    }, bands([[0, '#b8ca9e', 0.5], [1, '#8ea684', 0.9]], 4));
+    // Wolkenschleier, die am Mond ausfransen
+    dither(c, 0, 60, w, 230, (x, y) => {
+      const n = wyrmNoise(x * 0.012 + y * 0.01, y * 0.05 + 4) * 0.65 + wyrmNoise(x * 0.035, y * 0.11 + 9) * 0.35, d = Math.hypot(x - mx, y - my);
+      const k = (n - 0.54) * 5 * Math.min(1, Math.abs(y - 60) / 40, (290 - y) / 60);
+      return k <= 0 || (d < mr + 4 && n < 0.66) ? null : clamp(k, 0, 1);
+    }, bands([[0, '#16302c', 0.35], [1, '#0a1716', 0.85]], 5));
   }
 
   function forestFar(c, w, h) {
-    const hill = ridgeFn(336, 26, 12, 4, 21);
-    fillRidge(c, w, h, hill, '#0c1412', '#16201c');
-    const r = mulberry32(31);
-    for (let x = -10; x < w + 20; x += 12 + r() * 18) pine(c, snap(x), snap(hill(x) + 24), 60 + r() * 90, '#0c1412', '#1a2620');
-    dither(c, 0, 320, w, 110, (x, y) => 1 - Math.abs(y - 380) / 60,
-      bands([[0, '#5a7a6a', 0], [0.6, '#5a7a6a', 0.14], [1, '#6a8a7a', 0.26]], 4), true);
-    // ferne Fackeln der Jäger zwischen den Stämmen
-    for (let i = 0; i < 5; i++) {
-      const x = snap(80 + r() * (w - 160)), y = snap(370 + r() * 20);
-      box(c, x, y, 2, 2, '#ffb050'); box(c, x, y + 2, 2, 4, '#2a1a0e');
+    const r = mulberry32(31), { x: tx, foot } = GALLOWS, [mx0, my] = GALLOWS.moon, mx = mx0 + 72;      // Mond aus Sicht der Ebene, Kamera in der Mitte
+    // drei Lagen Tannen, je ferner, desto heller im Dunst; über der Lichtung bleiben sie niedrig
+    const open = (x) => 1 - 0.55 * Math.exp(-(((x - 640) / 210) ** 2));
+    const LAYERS = [
+      [368, 70, 60, 15, [[0, '#162828'], [0.5, '#1c3231'], [1, '#223c39']]],
+      [386, 96, 80, 21, [[0, '#0d1a19'], [0.5, '#132523'], [1, '#1b302e']]],
+      [406, 130, 110, 34, [[0, '#070f0f'], [0.5, '#0b1817'], [1, '#132523']]],
+    ];
+    LAYERS.forEach(([base, h0, h1, step, stops], n) => {
+      const cols = bands(stops, 7);
+      for (let x = -20; x < w + 20; x += step * (0.5 + r())) {
+        const o = open(x);
+        if (n === 2 && Math.abs(x - tx) < 210) continue;
+        mistFir(c, snap(x), base, (h0 + r() * h1) * o, 11 + ((r() * 900) | 0), cols, mx);
+      }
+      dither(c, 0, base - 70, w, 100, (x, y) => Math.abs(y - base + 6) / 60 + (wyrmNoise(x * 0.012, y * 0.05 + n * 7) - 0.5) * 0.7,
+        bands([[0, '#3e5a58', 0.26], [0.5, '#324b49', 0.13], [1, '#263e3c', 0]], 6), true);
+    });
+    // Hügel der Lichtung, mit Gras am Kamm; darauf der Baum
+    const hill = perLine((x) => 414 - 24 * Math.exp(-(((x - tx) / 150) ** 2)) + Math.sin(x * 0.02) * 3 + (wyrmNoise(x * 0.4, 3) - 0.5) * 7);
+    const knoll = (off, k) => dither(c, 0, 370, w, h - 370, (x, y) => {
+      const d = y - hill(x) - off;
+      if (d < 0) return null;
+      const near = Math.exp(-Math.abs(x - mx) / 330);
+      return clamp((d < 3 ? 0.5 + near * 0.4 : 0.3 * near + 0.12 - d / 260 + (wyrmNoise(x * 0.06, y * 0.16) - 0.5) * 0.26) * k, 0, 1);
+    }, WOOD.far);
+    knoll(0, 1);
+
+    const T = timber(tx - 340, -20, 600, 460), P = (pts, seed, rough, tone) => T.path(pts, { seed, rough, tone });
+    // Äste: hinten zuerst, der lange nach links ist der Galgen
+    const bough = P([[tx, 214, 20, -4], [tx - 40, 160, 16, 2], [tx - 100, 128, 12.5, 4], [tx - 160, 122, 10, 4], [tx - 222, 130, 7.5, 4], [tx - 272, 122, 5, 4], [tx - 306, 98, 2.4, 4]], 3, 0.2);
+    const right = P([[tx + 4, 206, 19, -4], [tx + 54, 160, 14, 0], [tx + 112, 142, 10, 0], [tx + 166, 148, 6.5, 0], [tx + 206, 134, 3, 0]], 5, 0.2);
+    P([[tx, 190, 19], [tx - 8, 130, 14], [tx + 14, 76, 9.5], [tx + 2, 28, 6], [tx + 16, -18, 4]], 7, 0.18);
+    P([[tx - 6, 142, 11], [tx - 50, 92, 7.5], [tx - 96, 70, 5.4], [tx - 134, 38, 3.4], [tx - 150, 0, 1.8]], 9, 0.16);
+    P([[tx + 8, 108, 10], [tx + 58, 80, 6.6], [tx + 94, 44, 4.4], [tx + 138, 14, 2.4]], 11, 0.16);
+    P([[tx + 14, 262, 14], [tx + 50, 236, 11], [tx + 76, 232, 9]], 13, 0.14);                             // abgebrochener Aststumpf
+    const rt = mulberry32(57);
+    for (const [line, up] of [[bough, 1], [right, 1]]) for (let i = 9; i < line.length - 1; i += 4) T.twig(rt, line[i][0], line[i][1], -Math.PI / 2 + (rt() - 0.5) * 1.7 * up, 26 + rt() * 24, Math.max(1.8, line[i][2] * 0.4), 2, i);
+    for (const [x, y, a, l] of [[tx - 306, 98, -2.2, 26], [tx + 206, 134, -0.5, 30], [tx - 134, 38, -2.7, 34], [tx - 92, 70, -2.0, 34], [tx + 94, 44, 0.1, 38], [tx + 138, 14, -0.7, 24], [tx + 10, 78, -2.3, 40], [tx + 4, 34, -0.7, 36], [tx - 48, 94, 2.7, 34]]) T.twig(rt, x, y, a, l, 2.6, 2, 60 + l);
+    // Stamm: drei verdrehte Stränge, Wurzeln krallen sich in den Hügel
+    P([[tx + 2, foot + 14, 42], [tx - 4, 346, 32], [tx + 5, 290, 27], [tx - 2, 236, 25], [tx + 2, 180, 19]], 1, 0.16);
+    P([[tx - 34, foot + 10, 17, 14], [tx - 26, 342, 15, 14], [tx - 4, 286, 13, 20], [tx + 16, 232, 12, 12], [tx + 8, 180, 9, 6]], 15, 0.2);
+    P([[tx + 34, foot + 12, 18, 10], [tx + 25, 350, 14, 12], [tx + 22, 298, 11, 8], [tx - 14, 226, 11, 14], [tx - 30, 176, 9, 10]], 17, 0.2);
+    for (const [dx, len, rad, dip, z] of [[-30, -120, 13, 12, 8], [-24, -74, 11, 22, 16], [-8, -36, 10, 30, 22], [12, 34, 10, 30, 22], [26, 82, 12, 20, 14], [34, 132, 12, 10, 6]]) {
+      P([[tx + dx, 356, rad, z], [tx + dx + len * 0.35, foot - 10, rad * 0.85, z], [tx + dx + len * 0.7, foot + dip * 0.5, rad * 0.55, z], [tx + dx + len, foot + dip, rad * 0.25, z]], 20 + dx, 0.22);
     }
-    const near = ridgeFn(392, 14, 8, 3, 23);
-    for (let x = -20; x < w + 20; x += 16 + r() * 26) pine(c, snap(x), snap(near(x) + 30), 100 + r() * 110, '#080e0c', '#121c18');
-    // Mondbahnen im Dunst zwischen den Tannen
-    shaft(c, 120, 230, 40, 200, 90, '#a8c0a0', 0.14);
-    shaft(c, 520, 210, 26, 220, 120, '#a8c0a0', 0.1);
-    dither(c, 0, 380, w, 60, (x, y) => Math.abs(y - 410) / 30 + Math.sin(x * 0.02) * 0.2,
-      bands([[0, '#6a8a7a', 0.3], [0.6, '#5a7a6a', 0.12], [1, '#5a7a6a', 0]], 4), true);
-    box(c, 0, 420, w, h - 420, '#080e0c');
+    const [sx, sy] = GALLOWS.shrine;
+    T.paint(c, WOOD.far, { moon: [mx, my], reach: 300, fill: 0.24, fire: [sx, sy, 34], fireCols: WOOD_FIRE });
+    // Netze zwischen den Ästen
+    silkWeb(c, tx - 86, 98, [[tx - 128, 40], [tx - 92, 72], [tx - 52, 92], [tx - 44, 122], [tx - 74, 134], [tx - 112, 124], [tx - 146, 116]], 5, '#5c7a6c', '#9ab8a0');
+    silkWeb(c, tx + 62, 116, [[tx + 16, 92], [tx + 52, 86], [tx + 92, 50], [tx + 108, 134], [tx + 70, 152], [tx + 30, 172], [tx + 12, 130]], 4, '#3e564c', '#6c8a7a');
+    // Opfergaben zwischen den Wurzeln: Schädelhaufen und Kerzen der Jäger
+    for (const [dx, dy, col] of [[-34, 6, 0], [-22, 4, 1], [-8, 7, 0], [6, 9, 0], [16, 5, 1], [-15, -3, 1], [-28, -2, 0]]) skull(c, sx + dx, sy + dy, col ? '#6e5c40' : '#5a4e3a', col ? '#e0b070' : '#b08850');
+    for (const [dx, hh] of CANDLES) { box(c, sx + dx, sy + 6 - hh, 4, hh, '#c0a878'); box(c, sx + dx, sy + 6 - hh, 2, hh, '#f0deb0'); }
+    knoll(22, 0.8);
+    // Dunst über der Lichtung
+    dither(c, 0, 372, w, GROUND_Y - 372, (x, y) => 1 - (y - 372) / 80 + (wyrmNoise(x * 0.012, y * 0.05) - 0.5) * 0.7, bands([[0, '#3e5a58', 0.26], [0.5, '#324b49', 0.13], [1, '#263e3c', 0]], 6), true);
+
+    mawPic = bakeMaw();
+    const yAt = (line, x) => line.reduce((b, p) => (Math.abs(p[0] - x) < Math.abs(b[0] - x) ? p : b));
+    hanging = HANGING.map(([kind, x, L, s], i) => {
+      const p = yAt(x < tx ? bough : right, x), y = snap(p[1] + p[2] * 0.5);
+      return { cv: hangPic(kind, L, mx - x, my - y - L, i + 3, s), x: snap(x), y, L, s: i * 1.7, k: kind === 'cage' ? 0.6 : 1 };
+    });
+  }
+  /* Schlund im Stamm: ein Astloch wie ein schreiender Mund, darüber zwei Knoten. Eigenes Bild, das forestFarFx über die Ebene legt:
+     Der Schleier der Ferne (HAZE) machte das Schwarz sonst grau */
+  const bakeMaw = () => makeLayer(56, 88, (c) => dither(c, 0, 0, 56, 88, (x, y) => {
+    const u = x - 28, wob = (wyrmNoise(x * 0.12, y * 0.09) - 0.5) * 0.45;
+    const d = Math.hypot((u + (y - 58) * 0.06) / (y > 58 ? 10 : 12), (y - 58) / 23) + wob;
+    const e = Math.min(Math.hypot((u + 13) / 7, (y - 20 - (u + 13) * 0.45) / 4.5), Math.hypot((u - 13) / 6.5, (y - 18 + (u - 13) * 0.45) / 4.5)) + wob * 0.5;
+    const k = Math.min(d, e);
+    if (k > 1.22) return null;
+    if (k > 1) return y > 58 || u > 4 ? 0.85 : 0.5;                            // Wulst, unten und rechts im Licht
+    return wyrmHash(x >> 2, 3) > 0.62 && Math.abs(y - 58) > 23 * (0.35 + wyrmHash(x >> 2, 5) * 0.4) && d < 1 ? 0.45 : 0;      // Holzsplitter wie Zähne
+  }, bands([[0, '#020404'], [0.5, '#1a2822'], [1, '#4a6250']], 7)));
+  const CANDLES = [[-42, 12], [-2, 16], [11, 10], [24, 14]];      // [Abstand vom Schrein, Höhe]
+  // Pendeln: das Bild wird in Streifen gleicher Verschiebung gezeichnet, damit die Pixel ganz bleiben
+  function sway(c, o, x, y, t, amp) {
+    const a = (Math.sin(t * 0.9 + o.s) + 0.35 * Math.sin(t * 2.1 + o.s * 3)) * amp * o.k, H = o.cv.height, W = o.cv.width;
+    let from = 0, off = 0;
+    for (let j = 0; j <= H; j++) {
+      const v = snap(a * (j * 2 / 80));
+      if (j < H && v === off) continue;
+      if (j > from) c.drawImage(o.cv, 0, from, W, j - from, x - W + off, y + from * 2, W * 2, (j - from) * 2);
+      from = j; off = v;
+    }
+  }
+  function forestFarFx(c, t, ox, oy) {
+    for (const o of hanging) if (ox + o.x > -40 && ox + o.x < VIEW_W + 40) sway(c, o, ox + o.x, oy + o.y, t, 5);
+    const sx = ox + GALLOWS.shrine[0], sy = oy + GALLOWS.shrine[1];
+    CANDLES.forEach(([dx, hh], i) => {
+      const f = flick(t, i * 3) > 0.86 ? 6 : 4;
+      box(c, sx + dx, sy + 6 - hh - f, 2 + (i % 2) * 2, f, '#ff9a3a'); box(c, sx + dx, sy + 6 - hh - 2, 2, 2, '#fff0b0');
+    });
+    c.drawImage(mawPic.c, ox + GALLOWS.x - 28, oy + 260, 56, 88);
+    // in den Knoten über dem Schlund glimmt es, dann erlischt es wieder
+    const ember = Math.round(Math.max(0, Math.sin(t * 0.5)) * 5) / 5;
+    if (ember > 0) {
+      c.save(); c.globalAlpha = ember * 0.8;
+      for (const dx of [-14, 12]) { box(c, ox + GALLOWS.x + dx, oy + 278, 4, 2, '#d85a22'); box(c, ox + GALLOWS.x + dx, oy + 280, 2, 2, '#ffb050'); }
+      c.restore();
+    }
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.05 + Math.round(flick(t, 2) * 4) / 4 * 0.05;
+    pixEllipse(c, sx - 8, sy, 46, 24, '#ff8a2a'); pixEllipse(c, sx - 8, sy, 26, 14, '#ffb04a');
+    c.restore();
+  }
+  // Raben kreisen um die Krone
+  function forestSkyFx(c, t, ox, oy) {
+    flyers(c, t, ox, oy, { n: 6, sp: 26, size: 2, col: '#060a0a', seed: 5, circle: [600, 74] });
   }
 
   // Augen im Dunkel des Waldes (blinzeln in forestMidFx)
   const forestEyes = [];
+  let forestSwing = [];
   function forestMid(c, w, h) {
-    const r = mulberry32(47);
-    const base = GROUND_Y - 6;
-    forestEyes.length = 0;
-    box(c, 0, base - 6, w, h - base + 6, '#0a100c');
-    const BODY = '#121a14', RIM = '#26342a', DARK = '#0a0f0c', MOSS = '#24321e', MOSS2 = '#33452a';
-    const trunks = [];
-    let x = 30 + r() * 60;
-    while (x < w) { trunks.push({ x, tw: 40 + r() * 44, s1: r() * 6, s2: r() * 6 }); x += 220 + r() * 200; }
-    // Gebüsch hinter den Stämmen, zwei Lagen
-    for (let bx = 0; bx < w; bx += 40 + r() * 60) pixEllipse(c, bx, base - 20, 30 + r() * 30, 26 + r() * 20, '#09110c');
-    for (let bx = 0; bx < w; bx += 30 + r() * 50) pixEllipse(c, bx, base - 6, 24 + r() * 26, 14 + r() * 16, '#0c140e');
-    // Augen im Dunkel: im Gebüsch, manche rot, manche giftgrün
+    const r = mulberry32(47), base = GROUND_Y - 6, moon = [716, 150];
+    forestEyes.length = 0; forestSwing = [];
+    // Unterholz in zwei Lagen: Laubkuppen mit Mondkante, zur Mitte hin niedrig, damit der Baum frei steht
+    const brush = (top, amp, seed, k, cols) => {
+      const crown = perLine((x) => top - amp * (0.35 + 0.65 * Math.min(1, Math.abs(x - 720) / 460)) * (0.35 + wyrmNoise(x * 0.018, seed) * 0.9) - Math.abs(Math.sin(x * 0.055 + seed)) * 7 - wyrmHash(x >> 2, seed) * 6);
+      dither(c, 0, top - amp * 1.5, w, h - top + amp * 1.5, (x, y) => {
+        const d = y - crown(x);
+        if (d < 0) return null;
+        const leaf = wyrmHash((x + (y >> 2) * 3) >> 2, (y >> 2) + seed * 7);
+        return clamp(((d < 3 ? 0.6 : d < 14 ? 0.34 : 0.16) + (leaf - 0.5) * 0.3 * Math.exp(-d / 30)) * k * (0.55 + 0.6 * Math.exp(-Math.abs(x - moon[0]) / 420)), 0, 1);
+      }, cols);
+    };
+    brush(base - 14, 44, 3, 1, bands([[0, '#0a1613'], [0.5, '#183028'], [1, '#4a7058']], 7));
     for (let i = 0; i < 12; i++) {
-      const red = r() < 0.35;
-      forestEyes.push({ x: snap(r() * w), y: snap(base - 30 - r() * 120), gap: red ? 8 : 6, col: red ? '#ff4a2a' : '#c8ff6a', dim: '#0a100c', s: r() * 10, sp: 0.2 + r() * 0.3, glow: red, look: 1 });
+      const red = r() < 0.4, x = snap(r() * w);
+      forestEyes.push({ x, y: snap(base - 18 - r() * (Math.abs(x - 720) > 380 ? 36 : 12)), gap: red ? 8 : 6, col: red ? '#ff4a2a' : '#c8ff6a', dim: '#0a100c', s: r() * 10, sp: 0.2 + r() * 0.3, glow: red, look: 1 });
     }
-    for (const T of trunks) {
-      c.strokeStyle = BODY; c.lineCap = 'round';
-      // Wurzeln
-      for (let k = 0; k < 5; k++) {
-        const side = k % 2 ? 1 : -1, sx = T.x + T.tw / 2 + side * T.tw * 0.3;
-        c.lineWidth = 10 - k;
-        c.beginPath(); c.moveTo(sx, base - 50);
-        c.quadraticCurveTo(sx + side * (20 + r() * 20), base - 20, sx + side * (40 + r() * 40), base + 2);
-        c.stroke();
-      }
-      // Stamm Zeile für Zeile, unten ausgestellt
-      for (let y = -4; y < base; y += 2) {
-        const wob = Math.sin(y * 0.02 + T.s1) * 6 + Math.sin(y * 0.07 + T.s2) * 2;
-        const flare = y > base - 70 ? ((y - (base - 70)) / 70) ** 2 * T.tw * 0.7 : 0;
-        const x0 = snap(T.x + wob - flare / 2), wd = snap(T.tw + flare);
-        box(c, x0, y, wd, 2, BODY);
-        box(c, x0, y, 4, 2, RIM);
-        box(c, x0 + wd - 6, y, 6, 2, DARK);
-        for (let s = 10; s < wd - 8; s += 9) if (((y + s * 7 + Math.floor(T.s1 * 10)) % 46) < 30) box(c, x0 + s, y, 2, 2, DARK);
-      }
-      // Astlöcher, Äste, Moosbärte
-      pixEllipse(c, T.x + T.tw * 0.45, base - 140 - r() * 80, 5, 8, '#050806');
-      for (let k = 0; k < 3; k++) {
-        const by = 60 + r() * 200, side = r() < 0.5 ? -1 : 1;
-        const sx = T.x + (side > 0 ? T.tw : 0);
-        const end = branchTree(c, r, sx, by, side > 0 ? -0.5 - r() * 0.4 : Math.PI + 0.5 + r() * 0.4, 40 + r() * 40, 9, 2, BODY, 0.4);
-        for (let m = 0; m < 2; m++) box(c, end[0] - 8 + r() * 16, end[1] + 4, 2, 8 + r() * 18, m % 2 ? MOSS : MOSS2);
-      }
-      for (let m = 0; m < 2; m++) box(c, T.x + 4 + r() * (T.tw - 8), 40 + r() * 220, 2, 8 + r() * 18, m % 3 ? MOSS : MOSS2);
-      // Krallenspuren und eine eingeritzte Warnrune
-      const kx = T.x + T.tw * 0.3, ky = base - 120 - r() * 60;
-      for (let k = 0; k < 3; k++) for (let q = 0; q < 8; q++) box(c, kx + k * 6 + q, ky + q * 4, 2, 4, '#2e3a2c');
-      if (r() < 0.6) { const rx = T.x + T.tw * 0.55, ry = base - 200 - r() * 40; box(c, rx, ry, 2, 22, '#3a2a1a'); box(c, rx - 6, ry + 4, 14, 2, '#3a2a1a'); box(c, rx - 4, ry + 14, 10, 2, '#3a2a1a'); }
-    }
-    // Spinnweben zwischen Stamm und Ast, eingesponnene Leiber
-    for (let i = 0; i < trunks.length; i++) {
-      const T = trunks[i], right = i % 2 === 0;
-      const wx = T.x + (right ? T.tw + 2 : -2), wy = 70 + r() * 120;
-      web(c, wx, wy, 44 + r() * 26, '#2c3830', right ? 0.1 : Math.PI - 0.1 - Math.PI / 2, Math.PI / 2);
-      if (r() < 0.7) {
-        const cx = wx + (right ? 30 : -30), cy = wy + 60 + r() * 40;
-        box(c, cx, wy + 20, 2, cy - wy - 30, '#5a665c');
-        pixEllipse(c, cx + 1, cy, 7, 16, '#3a4238');
-        for (let q = -12; q < 14; q += 5) box(c, cx - 6, cy + q, 14, 2, '#5a665c');
-        box(c, cx - 2, cy - 14, 4, 2, '#7a8678');
-      }
-    }
-    // Schädel und Gebeine im Wurzelwerk
-    for (const T of trunks) {
-      if (r() < 0.6) skull(c, T.x + T.tw / 2 + (r() - 0.5) * 30, base - 8, '#6a6658', '#8a8674');
-      for (let k = 0; k < 3; k++) box(c, T.x + r() * T.tw, base - 4 - r() * 6, 8 + r() * 6, 2, '#5a564a');
-    }
-    // Farn am Fuß
-    c.strokeStyle = '#101a10'; c.lineWidth = 3;
-    for (let fx = 0; fx < w; fx += 26 + r() * 40) {
-      for (let k = 0; k < 4; k++) {
-        const a = -Math.PI / 2 + (k - 1.5) * 0.45;
-        c.beginPath(); c.moveTo(fx, base); c.quadraticCurveTo(fx + Math.cos(a) * 14, base + Math.sin(a) * 24, fx + Math.cos(a) * 30, base + Math.sin(a) * 20); c.stroke();
-      }
-    }
+    // mächtige Stämme nur an den Seiten: Sie rahmen die Lichtung und verdecken weder Mond noch Stamm des Galgenbaums
+    const T = timber(0, -20, w + 2, h + 20), rt = mulberry32(91);
+    const TR = [[58, 40, 14], [296, 30, -16], [1206, 32, 16], [1362, 42, -10]];
+    TR.forEach(([x, R, lean], i) => {
+      T.path([[x, base + 10, R * 1.35], [x + lean * 0.2, base - 70, R], [x + lean * 0.9, 250, R * 0.86], [x + lean * 0.6, 120, R * 0.84], [x + lean * 1.5, -30, R * 0.95]], { seed: 30 + i, rough: 0.14 });
+      T.path([[x - R * 0.7, base + 8, R * 0.5, R * 0.7], [x - R * 0.4, 330, R * 0.4, R * 0.7], [x + lean * 0.9 + R * 0.3, 190, R * 0.34, R * 0.6], [x + lean + R * 0.1, 60, R * 0.3, R * 0.5]], { seed: 40 + i, rough: 0.2 });
+      for (const [k, len, z] of [[-1, 1.9, 6], [1, 2.1, 6], [-0.5, 1.1, 26], [0.6, 1.2, 26]]) T.path([[x + k * R * 0.6, base - 48, R * 0.42, z], [x + k * R * len * 0.7, base - 14, R * 0.3, z], [x + k * R * len * 1.35, base + 6, R * 0.12, z]], { seed: 50 + i * 3 + k, rough: 0.2 });
+      const s = x < 720 ? 1 : -1;
+      const b = T.path([[x + lean * 0.7, 150, R * 0.42, 4], [x + s * R * 1.9, 100, R * 0.28, 4], [x + s * R * 3.4, 96, R * 0.17, 4], [x + s * R * 4.4, 72, R * 0.08, 4]], { seed: 60 + i, rough: 0.2 });
+      for (let q = 6; q < b.length; q += 4) T.twig(rt, b[q][0], b[q][1], (rt() < 0.6 ? -1 : 1) * (0.7 + rt() * 0.9) + (s < 0 ? Math.PI : 0), 24 + rt() * 20, 2.6, 2, q + i);
+      T.path([[x - s * R * 0.4, 236, R * 0.34, 4], [x - s * R * 1.6, 206, R * 0.22, 4], [x - s * R * 2.3, 210, R * 0.18, 4]], { seed: 70 + i, rough: 0.2 });
+      forestSwing.push({ cv: hangPic(i % 2 ? 'silk' : 'man', 40 + i * 9, moon[0] - x, -120, i + 4, 1.25), x: snap(x + s * R * 2.6), y: 98, s: i * 2.3, k: 1 });
+    });
+    // gestürzter Stamm, Baumstumpf, knorrige Schösslinge
+    T.path([[486, base - 4, 17], [560, base - 12, 16], [650, base - 9, 13], [700, base - 14, 11]], { seed: 81, rough: 0.16 });
+    T.twig(rt, 610, base - 20, -1.2, 32, 4, 2, 83); T.twig(rt, 546, base - 24, -1.9, 22, 3.4, 1, 84);
+    T.path([[902, base + 8, 26], [900, base - 22, 18], [902, base - 36, 17]], { seed: 86, rough: 0.12 });
+    for (const [k, l] of [[-1, 46], [1, 52]]) T.path([[902 + k * 12, base - 12, 8, 8], [902 + k * l * 0.6, base - 2, 5, 8], [902 + k * l, base + 6, 2, 8]], { seed: 87 + k });
+    for (const [x, a] of [[424, -1.35], [782, -1.75], [1052, -1.5]]) { T.path([[x, base + 6, 7], [x + Math.cos(a) * 24, base - 26, 5]], { seed: x, rough: 0.2 }); T.twig(rt, x + Math.cos(a) * 24, base - 26, a, 40, 4.4, 3, x); }
+    T.paint(c, WOOD.near, { moon, reach: 520, fill: 0.42, rim: 0.85 });
+    // Schnittfläche des Stumpfs mit Jahresringen, darin das Beil eines Jägers
+    dither(c, 884, base - 46, 36, 14, (x, y) => { const d = Math.hypot((x - 902) / 17, (y - base + 39) / 6); return d > 1 ? null : 0.55 + (Math.floor(d * 5) % 2 ? 0.2 : 0) + (wyrmHash(x >> 1, y) - 0.5) * 0.2; }, WOOD.near);
+    c.strokeStyle = '#33281a'; c.lineWidth = 4; c.lineCap = 'butt'; c.beginPath(); c.moveTo(906, base - 40); c.lineTo(930, base - 78); c.stroke();
+    hoardPoly(c, 904, base - 40, 0, [[-8, 4], [-4, -12], [8, -8], [6, 2]], ['#141c1a', '#3a4a46', '#a8c0ac']);
+    // Netze an den Stämmen
+    const silk = ['#2c4038', '#4c665a'];
+    silkWeb(c, 152, 146, [[96, 96], [150, 98], [206, 92], [236, 150], [200, 214], [130, 226], [98, 170]], 5, ...silk);
+    silkWeb(c, 1116, 150, [[1174, 112], [1110, 100], [1066, 88], [1062, 150], [1100, 206], [1172, 220]], 5, ...silk);
+    silkWeb(c, 654, base - 34, [[618, base - 46], [640, base - 60], [690, base - 28], [664, base - 18], [622, base - 22]], 3, ...silk);
+    // Pfähle der Jäger mit aufgespießten Schädeln, Speere, Gebeine
+    for (const [x, hh] of [[452, 62], [838, 74], [986, 58], [1104, 66]]) pike(c, x, base + 4, hh, '#1a1a12', '#6e7460', '#a8b492');
+    c.lineWidth = 3;
+    for (const [x, dx] of [[720, 14], [734, -10], [1010, 12]]) { c.strokeStyle = '#2a2418'; c.beginPath(); c.moveTo(x, base + 4); c.lineTo(x + dx, base - 66); c.stroke(); hoardPoly(c, x + dx, base - 66, dx / 70, [[-3, 0], [0, -14], [3, 0]], ['#1a2422', '#5a6e64', '#b4c8b0']); }
+    for (const [x, y] of [[120, 3], [350, 4], [520, 2], [760, 4], [876, 5], [1150, 3], [1290, 4]]) skull(c, x, base - y, '#5e6452', '#98a486');
+    brush(base + 6, 20, 9, 0.85, bands([[0, '#070d0a'], [0.5, '#101c14'], [1, '#33482e']], 6));
+    dither(c, 0, base - 60, w, h - base + 60, (x, y) => Math.abs(y - base + 8) / 46 + (wyrmNoise(x * 0.014, y * 0.05 + 3) - 0.5) * 0.8, bands([[0, '#4a7464', 0.26], [0.5, '#4a7464', 0.12], [1, '#3a6054', 0]], 5), true);
   }
 
+  /* Waldboden: Erde, Moos und Laub, zum Betrachter hin gröber und dunkler; in Senken steht Wasser (forestWet spiegelt dort) */
+  const forestPool = (x, y, h) => wyrmNoise(x * 0.0085 + 21, y / h * 2.1 + 6) * 0.8 + wyrmNoise(x * 0.05, y * 0.12 + 2) * 0.2 - 0.7 - Math.max(0, 0.16 - y / h) * 1.2;      // > 0: Wasser
+  function forestWet(c, w, h) { dither(c, 0, 0, w, h, (x, y) => (forestPool(x, y, h) > 0.012 ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]); }
   function forestGround(c, w, h) {
-    const r = mulberry32(77);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#1c2216'], [0.4, '#12160e'], [1, '#060805']], 6));
-    box(c, 0, 0, w, 4, '#2a3420');
-    box(c, 0, 0, w, 2, '#3e4a2a');
-    // Wurzeln quer über den Boden
-    for (let i = 0; i < 26; i++) {
-      let x = r() * w, y = 6 + r() * 30;
-      c.lineCap = 'round';
-      c.strokeStyle = '#1e180e'; c.lineWidth = 5;
-      c.beginPath(); c.moveTo(x, y);
-      const pts = [];
-      for (let q = 0; q < 5; q++) { x += 12 + r() * 20; y += r() * 10 - 4; pts.push([x, y]); c.lineTo(x, y); }
-      c.stroke();
-      c.strokeStyle = '#3a2c1a'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(pts[0][0], pts[0][1] - 2); for (const p of pts) c.lineTo(p[0], p[1] - 2); c.stroke();
+    const r = mulberry32(77), fade = (y) => 1 - 0.66 * Math.pow(y / h, 0.8);
+    const EARTH = bands([[0, '#040504'], [0.3, '#0d100b'], [0.55, '#1c1d12'], [0.8, '#35331e'], [1, '#5e5632']], 9);
+    const MOSS = bands([[0, '#050806'], [0.35, '#0f1a10'], [0.65, '#22361e'], [1, '#5c7a3c']], 8);
+    const POOL = bands([[0, '#040908'], [0.5, '#0b1a18'], [0.85, '#1e3a34'], [1, '#7ca088']], 7);
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.72 + (wyrmNoise(x * 0.09, 2) - 0.5) * 0.6;
+      const s = 0.4 + y / h, lump = wyrmNoise(x * 0.03 / s, y * 0.09 / s) - 0.5, grit = wyrmHash(x >> 1, y >> 1) - 0.5;
+      return clamp((0.5 + lump * 0.7 + (wyrmNoise(x * 0.16 / s, y * 0.4 / s) - 0.5) * 0.4 + grit * 0.12) * fade(y), 0, 1);
+    }, EARTH);
+    // Moospolster: Oberkante im Mondlicht
+    const moss = (x, y) => wyrmNoise(x * 0.014 + 3, y / h * 2.6 + 11) * 0.65 + wyrmNoise(x * 0.07, y * 0.16) * 0.35 - 0.5;
+    dither(c, 0, 0, w, h, (x, y) => {
+      const m = moss(x, y);
+      if (m < 0 || forestPool(x, y, h) > -0.02) return null;
+      return clamp((0.44 + (moss(x, y - 4) < 0 ? 0.4 : 0) + (wyrmHash(x >> 1, y >> 1) - 0.5) * 0.34 + (wyrmNoise(x * 0.12, y * 0.3) - 0.5) * 0.4) * fade(y), 0, 1);
+    }, MOSS);
+    // Laub: liegt in Haufen, einzeln mit Schatten darunter
+    const LEAF = [['#6a4a22', '#8e6a30'], ['#4a3218', '#6a4a22'], ['#5a2e16', '#84441e'], ['#3a3a1c', '#5a5a2c']], DIM = [['#2c2010', '#3c2c16'], ['#22180c', '#30220f'], ['#2a160c', '#3a1e10'], ['#1c1e10', '#2a2c18']];
+    for (let i = 0; i < 620; i++) {
+      const x = snap(r() * w), y = snap(5 + r() * (h - 12)), k = (r() * 4) | 0, big = y > 34 ? 2 : 0;
+      if (forestPool(x, y, h) > 0 && r() < 0.8) continue;
+      if (wyrmNoise(x * 0.02, y * 0.07 + 30) < 0.42 && r() < 0.75) continue;
+      const [mid, hi] = (y > 34 ? DIM : LEAF)[k];
+      box(c, x, y + 2, 4 + big, 2, '#070806'); box(c, x, y, 4 + big, 2, mid); box(c, x + (k % 2) * 2, y - (k > 1 ? 2 : 0), 2, 2, hi);
     }
-    // Laub
-    const LEAF = ['#4a3a1e', '#3a2a14', '#5a3a1a', '#2e3a1a'];
-    for (let i = 0; i < 220; i++) box(c, r() * w, 4 + r() * 50, 4, 2, LEAF[(r() * 4) | 0]);
-    // Pilze, manche leuchten fahl
-    for (let i = 0; i < 16; i++) {
-      const x = snap(r() * w), y = snap(12 + r() * 10);
-      box(c, x, y - 6, 2, 6, '#c8bca0');
-      box(c, x - 3, y - 10, 8, 4, r() < 0.5 ? '#8a2a1a' : '#6a4a8a');
-      box(c, x - 1, y - 10, 2, 2, '#e8d8c0');
+    // Wasser in den Senken: dunkler Spiegel mit hellem Saum oben
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = forestPool(x, y, h);
+      if (p < 0) return p > -0.022 ? 0.02 : null;
+      return forestPool(x, y - 4, h) < 0 ? 0.1 : clamp(0.42 + (wyrmNoise(x * 0.02, y * 0.5) - 0.5) * 0.7 + (forestPool(x, y + 3, h) < 0 ? 0.4 : 0), 0, 1) * (0.5 + 0.5 * fade(y));
+    }, POOL);
+    // Wurzeln laufen quer durch den Boden
+    const T = timber(0, 0, w, h);
+    for (let i = 0; i < 12; i++) {
+      let x = (i + r() * 0.7) * w / 12, y = 10 + r() * 30, R = 3.4 + y * 0.09;
+      const dir = r() < 0.5 ? -1 : 1, pts = [[x, y - 2, R * 0.4, -2]];
+      const bow = r() < 0.5 ? -1 : 1;
+      for (let q = 0; q < 5; q++) { x += dir * (14 + r() * 18); y += (q % 2 ? 1 : -1) * bow * (1 + r() * 8) + r() * 4; pts.push([x, clamp(y, 5, h - 12), R * (1 - q * 0.17), q === 2 ? 1 : -0.5]); }
+      T.path(pts, { seed: 130 + i, rough: 0.25 });
+      if (r() < 0.7) T.path([pts[2], [pts[2][0] + dir * 22, pts[2][1] + 7, R * 0.5], [pts[2][0] + dir * 46, pts[2][1] + 11, 1.2]], { seed: 160 + i, rough: 0.2 });
     }
-    for (let i = 0; i < 10; i++) {
-      const x = snap(r() * w), y = snap(8 + r() * 20);
-      for (let k = 0; k < 3; k++) { box(c, x + k * 6, y - 4 - k % 2 * 2, 2, 4 + k % 2 * 2, '#8ab0a0'); box(c, x + k * 6 - 2, y - 6 - k % 2 * 2, 6, 2, '#a8ffd0'); }
+    T.paint(c, bands([[0, '#040504'], [0.3, '#15120b'], [0.6, '#352a18'], [0.85, '#665636'], [1, '#a09a6c']], 9), { moon: [w / 2, -900], reach: 2400, fill: 0.5, rim: 0.6 });
+    // Pilze in Grüppchen: rote Hüte und solche, die fahl leuchten
+    for (let i = 0; i < 13; i++) {
+      const x0 = snap((i + 0.15 + r() * 0.7) * w / 13), y0 = snap(12 + r() * 22), pale = i % 3 === 0;
+      if (forestPool(x0, y0, h) > -0.02) continue;
+      for (let k = 0, n = 2 + ((r() * 3) | 0); k < n; k++) {
+        const x = x0 + k * 8 - (k % 2) * 2, y = y0 + ((r() * 3) | 0) * 2, hh = 4 + ((r() * 3) | 0) * 2, s = k ? 2 : 4;
+        box(c, x - 2, y, 8, 2, '#050705');
+        box(c, x, y - hh, 2, hh, pale ? '#8ab4a0' : '#a89a7a');
+        box(c, x - s, y - hh - 2, s * 2 + 2, 2, pale ? '#5aa88a' : '#6a1c14'); box(c, x - s + 2, y - hh - 4, s * 2 - 2, 2, pale ? '#b4f0d0' : '#a8382a');
+        if (!pale && s > 2) box(c, x, y - hh - 4, 2, 2, '#e8d0b0');
+      }
     }
-    // Spinnenfäden über dem Waldboden, ein abgenagter Hirschschädel
-    for (let i = 0; i < 8; i++) { const x = r() * w; box(c, x, 4 + r() * 20, 30 + r() * 30, 2, '#3a4438'); }
-    for (let i = 0; i < 2; i++) {
-      const x = snap(r() * w), y = 28;
-      box(c, x - 6, y - 4, 14, 8, '#9a9280'); box(c, x - 2, y + 4, 6, 6, '#9a9280'); box(c, x - 4, y - 2, 2, 2, '#0a080c'); box(c, x + 4, y - 2, 2, 2, '#0a080c');
-      c.strokeStyle = '#8a8270'; c.lineWidth = 2.5;
-      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + 1 + s * 6, y - 4); c.lineTo(x + 1 + s * 14, y - 14); c.lineTo(x + 1 + s * 12, y - 22); c.moveTo(x + 1 + s * 14, y - 14); c.lineTo(x + 1 + s * 22, y - 18); c.stroke(); }
-    }
-    rubble(c, r, w, 50, ['#2a3022', '#1a2016']);
-    bones(c, r, w, 16);
-    for (let i = 0; i < 6; i++) skull(c, r() * w, 10 + r() * 8);
+    bones(c, r, w, 10, '#6a6a54');
+    for (let i = 0; i < 4; i++) { const x = (i + 0.2 + r() * 0.6) * w / 4, y = 14 + r() * 12; box(c, x - 6, y + 5, 16, 2, '#050705'); skull(c, x, y, '#6a6a56', '#a4a486'); }
+    // Halme an der Bodenkante
+    for (let x = 0; x < w; x += 6 + r() * 16) box(c, x, 2, 2, 4 + ((r() * 3) | 0) * 2, r() < 0.4 ? '#5c7a3c' : '#1c2a16');
   }
-  function forestMidFx(c, t, ox, oy) { blinkEyes(c, forestEyes, t, ox, oy); }
+  function forestMidFx(c, t, ox, oy) {
+    blinkEyes(c, forestEyes, t, ox, oy);
+    for (const o of forestSwing) if (ox + o.x > -40 && ox + o.x < VIEW_W + 40) sway(c, o, ox + o.x, oy + o.y, t, 6);
+  }
 
+  // Farnwedel: gebogene Rippe, Fiedern laufen zur Spitze hin aus; die Oberseite fängt etwas Licht
+  function fern(c, x, y, len, n, seed, [dark, hi]) {
+    for (let k = 0; k < n; k++) {
+      const u = n > 1 ? k / (n - 1) * 2 - 1 : 0, L = len * (0.78 + 0.22 * wyrmHash(k, seed)), dx = u * L * 0.95, dy = L * (1 - 0.55 * u * u);
+      for (let q = 0; q <= 1; q += 0.045) {
+        const X = x + dx * q, Y = y - dy * (1.55 * q - 0.55 * q * q * (1 + Math.abs(u))), leaf = (1 - q) * 13 * Math.min(1, q * 5) + 2;
+        box(c, X - 1, Y, 3, 3, dark);
+        for (const s of [-1, 1]) for (let e = 0; e < leaf; e += 2) box(c, X + s * e, Y + e * 0.55 - (s === Math.sign(u) ? 0 : e * 0.25), 2, 2, e > leaf - 3 && s < 0 ? hi : dark);
+      }
+    }
+  }
+  /* Vordergrund: dunkle Mooshügel, nur der Kamm im Mondlicht. Dazwischen im Wechsel Wurzeln, Hirschschädel, Pilze, Fangeisen und Farn;
+     alles bleibt unter den Füßen (FRONT_TOP) */
   function forestFront(c) {
-    const r = mulberry32(103);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.lineCap = 'round';
-    for (let i = 0; i < 10; i++) {
-      const x0 = 60 + i * (span / 10) + r() * 120;
-      // Farnwedel
-      c.strokeStyle = '#030504';
-      for (let k = 0; k < 6; k++) {
-        const a = -Math.PI / 2 + (k - 2.5) * 0.32, len = 40 + r() * 26;
-        const ex = x0 + Math.cos(a) * len, ey = VIEW_H + 6 + Math.sin(a) * len;
-        c.lineWidth = 4;
-        c.beginPath(); c.moveTo(x0, VIEW_H + 6); c.quadraticCurveTo(x0 + Math.cos(a) * len * 0.6, VIEW_H + 6 + Math.sin(a) * len * 0.9, ex, ey); c.stroke();
-        c.lineWidth = 3;
-        for (let s = 0.3; s < 1; s += 0.18) {
-          const px = lerp(x0, ex, s), py = lerp(VIEW_H + 6, ey, s);
-          c.beginPath(); c.moveTo(px, py); c.lineTo(px - 8 * (1 - s) - 2, py + 4); c.stroke();
-          c.beginPath(); c.moveTo(px, py); c.lineTo(px + 8 * (1 - s) + 2, py + 4); c.stroke();
+    const r = mulberry32(103), base = VIEW_H + 6, FERN = ['#050a07', '#22341f'];
+    const HEAP = bands([[0, '#020302'], [0.45, '#070c08'], [0.8, '#182416'], [1, '#4c6638']], 8);
+    const BARK = bands([[0, '#020302'], [0.4, '#0a0d09'], [0.75, '#26301f'], [1, '#6c7c50']], 8), BONE = bands([[0, '#050604'], [0.35, '#24241a'], [0.7, '#5e5a42'], [1, '#aca47e']], 8);
+    const W = Math.ceil(FRONT_SPAN / 2) * 2 + 200, top0 = FRONT_TOP - 2;
+    const wood = timber(0, top0, W, VIEW_H - top0 + 2), bone = timber(0, top0, W, VIEW_H - top0 + 2), late = [];
+    const N = 10;
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 80, fx = x + 100, s = i % 2 ? 1 : -1;
+      switch (i % 5) {
+        case 0:                                                                                     // Wurzelbogen mit Netz
+          wood.path([[fx - 62, base + 6, 13], [fx - 38, VIEW_H - 46, 11], [fx + 6, VIEW_H - 62, 9], [fx + 44, VIEW_H - 38, 8], [fx + 66, base + 4, 7]], { seed: 200 + i, rough: 0.22 });
+          wood.path([[fx - 34, VIEW_H - 48, 7, 4], [fx - 14, VIEW_H - 30, 5, 4], [fx - 8, base + 4, 4, 4]], { seed: 210 + i, rough: 0.2 });
+          wood.path([[fx + 10, VIEW_H - 62, 5], [fx + 26, VIEW_H - 72, 3], [fx + 44, VIEW_H - 74, 1.6]], { seed: 220 + i, rough: 0.2 });
+          late.push(() => silkWeb(c, fx + 20, VIEW_H - 26, [[fx - 10, VIEW_H - 32], [fx + 2, VIEW_H - 52], [fx + 26, VIEW_H - 48], [fx + 46, VIEW_H - 28], [fx + 40, VIEW_H - 6]], 3, '#1a2620', '#34463a'));
+          break;
+        case 1: {                                                                                   // Hirschschädel, das Geweih bleibt flach
+          const y = VIEW_H - 24;
+          bone.path([[fx - s * 14, y - 12, 13], [fx, y - 6, 11], [fx + s * 18, y + 6, 7], [fx + s * 32, y + 14, 5]], { seed: 230 + i, rough: 0.06 });
+          for (const [k, z] of [[-1, 3], [1, -4]]) {
+            const ax = fx - s * 18 + k * 8;
+            bone.path([[ax, y - 22, 4.4, z], [ax + k * 24 - s * 6, y - 34, 3.8, z], [ax + k * 48 - s * 8, y - 36, 3, z], [ax + k * 68, y - 46, 1.4, z]], { seed: 240 + i + k, rough: 0.12 });
+            bone.path([[ax + k * 22, y - 34, 3, z], [ax + k * 26, y - 50, 1.3, z]], { seed: 250 + i }); bone.path([[ax + k * 44, y - 36, 2.8, z], [ax + k * 44, y - 52, 1.3, z]], { seed: 252 + i });
+          }
+          late.push(() => { pixEllipse(c, fx - s * 2, y - 10, 5, 5, '#030403'); box(c, fx + s * 25, y + 8, 4, 4, '#030403'); });
+          break;
         }
+        case 2:                                                                                     // Pilze, groß und nah, mit fahlem Rand
+          late.push(() => [[-26, 40, 15], [4, 60, 22], [30, 34, 13]].forEach(([dx, hh, hw], n) => {
+            const X = fx + dx, Y = VIEW_H - hh;
+            dither(c, X - 5, Y, 10, hh + 4, (px) => 0.3 + (px < X - 2 ? 0.35 : 0), BARK);
+            dither(c, X - hw, Y - hw * 0.7, hw * 2, hw, (px, py) => {
+              const u = (px - X) / hw, v = (py - Y) / (hw * 0.7);
+              if (v > 0.12 + 0.1 * Math.abs(u) || u * u + v * v > 1) return null;
+              const spot = wyrmHash(Math.floor((px + n * 7) / 7), Math.floor(py / 5)) > 0.8 ? 0.25 : 0;
+              return clamp(0.22 + (u * u + v * v > 0.76 && v < -0.1 ? 0.5 : 0) + spot - u * 0.12, 0, 1);
+            }, bands([[0, '#030605'], [0.4, '#0e1e1a'], [0.75, '#2c5a4c'], [1, '#8cd0b0']], 7));
+          }));
+          break;
+        case 3:                                                                                     // Fangeisen der Jäger und ein Speer
+          late.push(() => {
+            const y = VIEW_H - 16, IRON = ['#040504', '#1a201c', '#64746a'];
+            for (const k of [-1, 1]) {
+              const at = (q) => [fx + k * (6 + Math.sin(q * Math.PI / 2) * 34), y - 2 - (1 - Math.cos(q * Math.PI / 2)) * 34];
+              litLine(c, [0, 0.25, 0.5, 0.75, 1].map(at), 5, IRON);
+              for (let q = 0.3; q <= 1.01; q += 0.175) { const [X, Y] = at(q); hoardPoly(c, X, Y, 0, [[-4, 3], [-k * 15, -5], [4, -4]], ['#040504', '#38443c', '#9cac9c'], 2); }
+            }
+            litLine(c, [[fx - 46, y], [fx + 46, y]], 5, IRON); litLine(c, [[fx + 46, y], [fx + 62, y + 8], [fx + 80, y + 4], [fx + 96, y + 14]], 3, IRON);
+            litLine(c, [[fx - 70, base], [fx - 40, VIEW_H - 58]], 4, ['#030403', '#17150c', '#4a4228']); hoardPoly(c, fx - 40, VIEW_H - 58, 0.46, [[-5, 2], [0, -18], [5, 2]], IRON, 2);
+          });
+          break;
+        default: late.push(() => { fern(c, fx + 34, base, 62, 5, i, FERN); fern(c, fx - 20, base, 72, 7, i + 9, FERN); });
       }
-      // Dornenranke
-      let x = x0 + 50 + r() * 60, y = VIEW_H + 4;
-      c.lineWidth = 3;
-      c.beginPath(); c.moveTo(x, y);
-      for (let q = 0; q < 6; q++) {
-        x += 10 + r() * 8; y -= 4 + r() * 8; if (y < GROUND_Y + 26) y = GROUND_Y + 26;
-        c.lineTo(x, y);
-        c.moveTo(x, y); c.lineTo(x + 4, y - 6); c.moveTo(x, y);
+    }
+    wood.paint(c, BARK, { moon: [W / 2, -1400], reach: 5000, fill: 0.34, rim: 0.7 });
+    bone.paint(c, BONE, { moon: [W / 2, -1400], reach: 5000, fill: 0.62, rim: 0.5, bark: 0.3 });
+    late.forEach((f) => f());
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 60, hh = 24 + r() * 14;
+      for (const [dx, hw, k, s] of [[10, 118 + r() * 30, 1, 0], [170, 96, 0.66, 3]]) {
+        const cx = x + dx, top = perLine((X) => base - hh * k * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) ** 1.1 - wyrmNoise(X * 0.06, i * 7 + s) * 7 - wyrmHash(X >> 1, i + s) * 5);
+        dither(c, cx - hw, VIEW_H - 64, hw * 2, 70, (X, Y) => {
+          const d = Y - top(X);
+          return d < 0 ? null : clamp((d < 3 ? 0.9 : 0.6 - d * 0.02 + (wyrmHash(X >> 1, Y >> 1) - 0.5) * 0.3 * Math.max(0, 1 - d / 26)) - Math.max(0, (X - cx) / hw) * 0.3, 0, 1);
+        }, HEAP);
       }
-      c.stroke();
+      if (i % 5 !== 4) fern(c, x + 196, base, 36 + r() * 12, 5, i + 30, FERN);
     }
   }
 
-  // Laterne am Galgenpfahl (Sprite-Koordinaten, Fuß = 0/0)
+  /* Laterne: knorriger Pfahl aus einem toten Ast, daran hängt eine eiserne Laterne; am Stamm Seil, Schädel oder Rune.
+     Einmal gebacken (lightPic), die Flamme hinter dem Glas entsteht je Bild neu (forestLight). Fuß = (44, 172) */
+  let forestLamps = null;
+  const forestLightPic = (i) => (forestLamps || bakeLamps())[i % 2];
+  const bakeLamps = () => (forestLamps = [0, 1].map((n) => bowlPic(makeLayer(104, 178, (c) => {
+    const X = 44, Y = 172, T = timber(0, 0, 104, 178), IRON = ['#080a0a', '#2c3230', '#7c8a80'];
+    const cols = bands([[0, '#080706'], [0.3, '#1e1a12'], [0.6, '#463a26'], [0.85, '#8a7044'], [1, '#e0b468']], 10);
+    T.path([[X - 1, Y + 2, 9], [X - 5, Y - 34, 6.5], [X + 2 + n * 2, Y - 78, 5.8], [X - 4, Y - 120, 5.4], [X - 1, Y - 150, 4.6], [X - 9, Y - 168, 2]], { seed: 300 + n, rough: 0.24 });
+    T.path([[X - 3, Y - 138, 4.4, 1], [X + 8, Y - 153, 4, 1], [X + 22, Y - 154, 3.4, 1], [X + 33, Y - 160, 1.6, 1]], { seed: 304 + n, rough: 0.2 });
+    T.path([[X - 3, Y - 108, 2.6, 3], [X + 6, Y - 128, 2.4, 3], [X + 15, Y - 150, 2.2, 3]], { seed: 308 + n, rough: 0.16 });
+    for (const [dx, z] of [[-24, 3], [-12, 6], [13, 6], [25, 3]]) T.path([[X - 1, Y - 18, 5, z], [X + dx * 0.55, Y - 7, 4, z], [X + dx, Y + 1, 1.6, z]], { seed: 312 + dx, rough: 0.2 });
+    T.path([[X - 3, Y - 92, 3.4, 2], [X - 15, Y - 104 - n * 6, 2.4, 2], [X - 19, Y - 118 - n * 6, 1.2, 2]], { seed: 320 + n });
+    T.paint(c, cols, { moon: [X + 22, Y - 126], reach: 70, fill: 0.44, rim: 1, bark: 0.8 });
+    // Kette und Laterne (Glas bei 15…29 / −136…−118, siehe light in js/biomes.js)
+    for (let k = 0; k < 8; k += 4) box(c, X + 21, Y - 152 + k, 2, 2, '#7c8a80');
+    hoardPoly(c, X + 22, Y - 138, 0, [[-10, 0], [-5, -7], [5, -7], [10, 0]], IRON, 2);
+    box(c, X + 12, Y - 138, 20, 2, IRON[2]); box(c, X + 12, Y - 118, 20, 4, IRON[1]); box(c, X + 12, Y - 118, 20, 2, IRON[2]); box(c, X + 18, Y - 114, 8, 2, IRON[1]);
+    box(c, X + 12, Y - 136, 2, 18, IRON[1]); box(c, X + 30, Y - 136, 2, 18, IRON[1]);
+    // Seilwicklung, Schädel bzw. eingeritzte Rune
+    for (let k = 0; k < 4; k++) box(c, X - 9, Y - 66 + k * 4, 15, 2, k % 2 ? '#8a7650' : '#5a4a2e');
+    if (n) skull(c, X - 3, Y - 78, '#8a8468', '#d8cca0');
+    else { box(c, X - 3, Y - 98, 2, 16, '#e08a3a'); box(c, X - 7, Y - 94, 10, 2, '#a85a24'); box(c, X - 5, Y - 86, 8, 2, '#a85a24'); }
+    for (let k = 0; k < 16; k++) box(c, X - 24 + k * 3, Y - 2 - (k * 7 % 5), 2, 6, k % 3 ? '#26361c' : '#4c6a30');      // Gras am Fuß
+  }), 22, 86)));
   function forestLight(c, i, t) {
-    c.fillStyle = '#2a2420'; c.fillRect(-10, -6, 20, 6);
-    c.fillStyle = '#1e1812'; c.fillRect(-4, -150, 8, 150);
-    c.fillStyle = '#3a2e22'; c.fillRect(-4, -150, 2, 150);
-    c.fillStyle = '#1e1812'; c.fillRect(-4, -154, 32, 6);
-    c.fillStyle = '#3a2e22'; c.fillRect(-4, -154, 32, 2);
-    c.strokeStyle = '#1e1812'; c.lineWidth = 4;
-    c.beginPath(); c.moveTo(2, -128); c.lineTo(16, -150); c.stroke();
-    c.fillStyle = '#4a4440'; c.fillRect(21, -148, 2, 10);
     const f = Math.round(flick(t, i) * 6) / 6;
-    c.fillStyle = '#2a2420'; c.fillRect(13, -140, 18, 4); c.fillRect(13, -118, 18, 4); c.fillRect(19, -144, 6, 4);
-    c.fillStyle = f > 0.9 ? '#ffd27a' : '#ffb84a'; c.fillRect(15, -136, 14, 18);
-    c.fillStyle = '#2a2420'; c.fillRect(13, -136, 2, 18); c.fillRect(29, -136, 2, 18); c.fillRect(21, -136, 2, 18);
-    flame(c, 22, -120, 3, 12 * f, Math.round(Math.sin(Math.floor(t * 10) + i)), '#fff0b0');
+    c.fillStyle = f > 0.9 ? '#ffc864' : '#f0a63e'; c.fillRect(14, -136, 16, 18);
+    c.fillStyle = '#c8742a'; c.fillRect(14, -136, 16, 2); c.fillRect(14, -120, 4, 2); c.fillRect(26, -120, 4, 2);
+    c.fillStyle = '#2c3230'; c.fillRect(21, -136, 2, 4);
+    flame(c, 22, -119, 4, 13 * f, Math.round(Math.sin(Math.floor(t * 10) + i)), '#fff4c0');
   }
+
+  /* Dornenhecke (Arena-Objekt, gezeichnet in js/render.js): verschlungene Ranken mit fingerlangen Dornen, Blutrosen und Beeren.
+     Zwei Fassungen, 124 × 60, Fuß = (62, 56) */
+  let hedgePics = null;
+  const thornHedge = (i) => (hedgePics || (hedgePics = [0, 1].map((n) => bowlPic(makeLayer(124, 62, (c) => {
+    const X = 62, Y = 56, r = mulberry32(401 + n * 8), hw = 46;
+    const CANE = bands([[0, '#070906'], [0.3, '#1c2214'], [0.6, '#44502a'], [0.85, '#7e8c48'], [1, '#c4cc84']], 9), LEAF = bands([[0, '#060a06'], [0.4, '#16280f'], [0.75, '#35561f'], [1, '#76a03c']], 7);
+    // dichtes Laub im Innern
+    dither(c, X - hw - 4, Y - 32, hw * 2 + 8, 34, (x, y) => {
+      const u = (x - X) / (hw + 3), top = Y - 27 * Math.pow(Math.max(0, 1 - u * u), 0.42) + (wyrmNoise(x * 0.12, 7 + n) - 0.5) * 13;
+      if (Math.abs(u) > 1 || y < top) return null;
+      const leaf = wyrmHash((x + (y >> 2) * 3) >> 2, (y >> 2) + n * 50);
+      return clamp(0.3 - (y - top) * 0.012 + (leaf - 0.5) * 0.4 + (y - top < 3 ? 0.2 : 0), 0, 1);
+    }, LEAF);
+    const T = timber(0, 0, 124, 62), spikes = [];
+    // vier dicke Ranken, die sich überkreuzen; die Dornen stehen nach außen ab
+    for (const [k, a, b, hh, R] of n ? [[0, -46, 28, 40, 4.4], [1, 44, 2, 30, 3.8], [2, -28, 46, 20, 3.4], [3, 6, -44, 26, 3.2]] : [[0, -44, 6, 36, 4.2], [1, 40, -14, 40, 4], [2, -20, 44, 28, 3.6], [3, 14, -46, 24, 3.4]]) {
+      const A = X + a, B = X + b;
+      const line = T.path([[A, Y + 2, R, k], [A + (B - A) * 0.12, Y - hh * 0.75, R * 0.95, k], [A + (B - A) * 0.5, Y - hh, R * 0.85, k + 1], [A + (B - A) * 0.88, Y - hh * 0.62, R * 0.7, k], [B, Y - 2, R * 0.5, k]], { seed: 410 + k + n * 20, rough: 0.16 });
+      for (let q = 2; q < line.length - 1; q += 2) {
+        const [x0, y0] = line[q - 1], [x1, y1] = line[q + 1], l = Math.hypot(x1 - x0, y1 - y0) || 1, s = (x1 > x0 ? 1 : -1) * (q % 6 === 4 ? -1 : 1);
+        spikes.push([line[q][0], line[q][1], (y1 - y0) / l * s, -(x1 - x0) / l * s, line[q][2]]);
+      }
+    }
+    T.paint(c, CANE, { moon: [X - 20, -60], reach: 400, fill: 0.72, rim: 0.7, bark: 0 });
+    for (const [x, y, nx, ny, R] of spikes) {      // breiter Ansatz, helle Spitze
+      const L = R + 9;
+      for (let q = R - 1; q < L; q += 1) { const wd = q < R + 3 ? 4 : 2; box(c, x + nx * q - wd / 2, Math.min(Y - 2, y + ny * q) - wd / 2, wd, wd, q > L - 4 ? '#fff4cc' : q < R + 3 ? '#8a7648' : '#d0c08c'); }
+    }
+    // Blutrosen und Beeren
+    for (const [dx, dy] of n ? [[-12, 34], [2, 13], [36, 9]] : [[-32, 11], [8, 34], [26, 14]]) {
+      const x = X + dx, y = Y - dy;
+      pixEllipse(c, x, y, 6, 5, '#3a060a'); pixEllipse(c, x, y - 1, 5, 4, '#8a1418'); box(c, x - 3, y - 4, 4, 2, '#d83a30'); box(c, x + 1, y - 1, 2, 2, '#d83a30'); box(c, x - 1, y, 2, 2, '#3a060a');
+    }
+    for (let k = 0; k < 4; k++) { const x = X - hw + 8 + r() * (hw * 2 - 16), y = Y - 6 - r() * 18; box(c, x, y, 4, 4, '#5a0c10'); box(c, x, y, 2, 2, '#e84a3a'); }
+  }), 31, 28))))[Math.abs(Math.round(i)) % 2];
 
   /* =========================================================
      TOTENMOOR – Welle 11–15
@@ -3717,12 +4069,12 @@ function makeBackdrops(P) {
      Einmal gebacken (warm) und als fertiges Bild gezeichnet (lightPic), nur die Flammen (light) entstehen je Bild neu. Fuß = (48, 150) */
   let lairBowls = null;
   // dunkle Kontur ringsum, wie sie spriteDraw den Flammen gibt
-  const bowlPic = ({ c: src }) => {
+  const bowlPic = ({ c: src }, ax = 24, ay = 75) => {
     const mk = () => { const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; return cv; }, rim = mk(), out = mk(), a = rim.getContext('2d'), b = out.getContext('2d');
     a.drawImage(src, 0, 0); a.globalCompositeOperation = 'source-in'; a.fillStyle = '#0a0608'; a.fillRect(0, 0, rim.width, rim.height);
     for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b.drawImage(rim, x, y);
     b.drawImage(src, 0, 0);
-    return { cv: out, ax: 24, ay: 75 };
+    return { cv: out, ax, ay };
   };
   const lairLightPic = (i) => (lairBowls || bakeBowls())[i % 2];
   const bakeBowls = () => (lairBowls = [1, -1].map((dir) => bowlPic(makeLayer(96, 156, (c) => {
@@ -3946,7 +4298,7 @@ function makeBackdrops(P) {
     desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, midFx: desertMidFx, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44], warm: titanWarm },
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },
     ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, midFx: ruinsMidFx, ground: bakeGround, groundWet: ruinsWet, front: bakeBranches, light: drawTorch, moon: CATH.moon, moonRed: true, warm: ruinsWarm, bossVeil: ['#12060c', 0.42] },
-    forest: { sky: forestSky, far: forestFar, mid: forestMid, midFx: forestMidFx, ground: forestGround, front: forestFront, frontDense: forestDense, light: forestLight, moon: [250, 96, 32] },
+    forest: { sky: forestSky, skyFx: forestSkyFx, far: forestFar, farFx: forestFarFx, mid: forestMid, midFx: forestMidFx, ground: forestGround, groundWet: forestWet, front: forestFront, light: forestLight, lightPic: forestLightPic, hedge: thornHedge, warm: () => (thornHedge(0), forestLightPic(0), false), moon: GALLOWS.moon, bossVeil: ['#081210', 0.4] },
     swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, groundWet: swampWet, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, moon: [660, 150, 44] },
     cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, ground: caveGround, front: caveFront, frontDense: caveDense, light: caveLight },
     graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, light: graveyardLight, moon: [560, 118, 38] },

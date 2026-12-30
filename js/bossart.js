@@ -192,8 +192,9 @@ function makeBossArt(H) {
     fn();
     c.restore();
   }
-  // Bildnis für den Abspann aus mehreren Sprites (x/y in Bildpixeln relativ zum Fußpunkt), ohne Auslesen
-  function composePortrait(layers, scale) {
+  // Bildnis für den Abspann aus mehreren Sprites (x/y in Bildpixeln relativ zum Fußpunkt), ohne Auslesen;
+  // crop = [x0, y0, x1, y1]: nur dieser Ausschnitt
+  function composePortrait(layers, scale, crop) {
     layers = layers.filter((l) => l.s);
     if (!layers.length) return null;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -202,6 +203,7 @@ function makeBossArt(H) {
       x0 = Math.min(x0, lx); y0 = Math.min(y0, ly);
       x1 = Math.max(x1, lx + l.s.cv.width); y1 = Math.max(y1, ly + l.s.cv.height);
     }
+    if (crop) [x0, y0, x1, y1] = crop;
     const full = document.createElement('canvas');
     full.width = x1 - x0; full.height = y1 - y0;
     const fc = full.getContext('2d');
@@ -259,22 +261,33 @@ function makeBossArt(H) {
   /* ---- Spinnenkönigin als Sprite (queen.png), Fußpunkt = Körpermitte ---- */
   function queenFrame(b) {
     if (b.dead) return 'dead';
+    const n = (hz, k) => Math.floor(b.anim * hz) % k;
     if (!b.ground) {
-      if (b.mode === 'phase' && !b.thread) return 'leap';         // stürzt herab
-      if (b.act === 'stab') return 'stab';
-      return Math.floor(b.anim * 2.4) % 2 ? 'hang1' : 'hang0';
+      if (b.mode === 'phase' && !b.thread) return 'fall';         // stürzt herab
+      if (b.act === 'stab') return b.st < 0.06 ? 'stab' : 'stabWind';
+      if (b.stabAt !== undefined && b.anim - b.stabAt < 0.2) return 'stab';
+      if (b.act === 'spit') return 'spit';
+      return 'hang' + [0, 1, 2, 1][n(3, 4)];
     }
-    if (b.act === 'leapWind' || b.act === 'sprayWind' || b.act === 'lay') return 'crouch';
-    if (b.act === 'leap') return 'leap';
-    if (b.act === 'stuck') return 'stuck';
-    return Math.floor(b.anim * 6) % 2 ? 'walk1' : 'walk0';
+    switch (b.act) {
+      case 'leapWind': return 'crouch';
+      case 'sprayWind': return 'spray';
+      case 'lay': return 'lay';
+      case 'leap': return b.lt < 0.42 ? 'leap' : 'fall';
+      case 'stuck': return 'stuck' + n(5, 2);
+      default: return 'walk' + n(8, 4);
+    }
   }
+  // Augen je Haltung (Einheiten vor und unter der Mitte), für den Schein
+  const QUEEN_EYES = { hang: [83, 15], spit: [83, -12], stabWind: [84, -8], stab: [81, 20], walk: [84, -16], crouch: [83, -14], spray: [81, -36], lay: [84, -16], leap: [82, -18], fall: [83, 10], stuck: [84, -11] };
   function queenSprite(c, b, t) {
     if (!Sprites.has('queen', 'walk0')) return false;
     spr(c, Sprites.get('queen', queenFrame(b), { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' }), b.x + shakeOf(b), b.y, b);
     return true;
   }
-  const queenPortrait = () => (Sprites.has('queen', 'hang0') ? composePortrait([{ s: Sprites.get('queen', 'hang0', { flip: true }), x: 0, y: 0 }], 1) : null);
+  const queenPortrait = () => (Sprites.has('queen', 'hang0') ? composePortrait([{ s: Sprites.get('queen', 'hang0', { flip: true }), x: 0, y: 0 }], 1, [-63, -60, 79, 56]) : null);
+  // Wappen am Lebensbalken: nur Haupt und Krone, sonst bleibt von der ganzen Spinne bei 30 Pixeln nichts erkennbar
+  const queenCrest = () => (Sprites.has('queen', 'stab') ? composePortrait([{ s: Sprites.get('queen', 'stab', { flip: true }), x: 0, y: 0 }], 1, [-54, -34, -4, 16]) : null);
 
   /* ---- Moorhydra: Köpfe als Sprites (hydrahead.png), Hälse weiter im Code ---- */
   const hydraSprites = () => Sprites.has('hydrahead', 'head');
@@ -474,23 +487,53 @@ function makeBossArt(H) {
     c.restore();
   }
 
+  const ROOF_H = 150;
+  let queenRoof = null;
+  function bakeQueenRoof() {
+    return (queenRoof = H.makeLayer(ARENA_W, ROOF_H, (c) => {
+      const r = mulberry32(977);
+      c.lineCap = 'butt'; c.lineWidth = 2;
+      // Radnetze, die von oben hereinhängen: Speichen, dazwischen durchhängende Fäden
+      for (let k = 0; k < 7; k++) {
+        const cx = 130 + k * 276 + (r() - 0.5) * 70, cy = -6 + r() * 14, rad = 92 + r() * 44, n = 9, pts = [];
+        for (let i = 0; i < n; i++) { const a = Math.PI * (0.02 + 0.96 * i / (n - 1)) + (r() - 0.5) * 0.12, l = rad * (i === 0 || i === n - 1 ? 1.5 : 0.8 + r() * 0.35); pts.push([Math.cos(a) * l, Math.sin(a) * l]); }
+        c.strokeStyle = '#6a7284';
+        for (const [x, y] of pts) { c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + x, cy + y); c.stroke(); }
+        for (let q = 0.2, j = 0; q < 1; q += 0.155, j++) {
+          c.strokeStyle = j % 2 ? '#8e96a8' : '#b4bccc';
+          c.beginPath();
+          pts.forEach(([x, y], i) => {
+            const X = cx + x * q, Y = cy + y * q;
+            if (!i) { c.moveTo(X, Y); return; }
+            const [ox, oy] = pts[i - 1];
+            c.quadraticCurveTo(cx + (x + ox) / 2 * q * 0.86, cy + (y + oy) / 2 * q * 0.86, X, Y);
+          });
+          c.stroke();
+        }
+      }
+      // lose Fäden, daran Tautropfen, Gebein und kleine Kokons
+      for (let i = 0; i < 26; i++) {
+        const x = snap(r() * ARENA_W), l = 30 + r() * 86;
+        box(c, x, 0, 2, l, '#7c8496');
+        for (let y = 12; y < l; y += 14 + r() * 16) box(c, x, y, 2, 2, '#eef2f8');
+        if (i % 4 === 0) { pixEllipse(c, x + 1, l + 8, 7, 12, '#2a2c38'); pixEllipse(c, x + 1, l + 8, 6, 11, '#8a90a0'); for (let y = -6; y < 9; y += 5) box(c, x - 5, l + 8 + y, 12, 2, '#d4dae4'); }
+        else if (i % 4 === 2) { box(c, x - 4, l, 10, 8, '#a89e88'); box(c, x - 4, l, 10, 2, '#e2d8be'); box(c, x - 2, l + 4, 2, 2, '#14101a'); box(c, x + 2, l + 4, 2, 2, '#14101a'); box(c, x - 2, l + 8, 6, 2, '#a89e88'); }
+      }
+    }));
+  }
   function queenBack(c, b, t) {
     // Faden ans Netzdach
     if (b.thread && !b.dead) {
       c.save();
       c.strokeStyle = 'rgba(230,230,245,0.75)'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(snap(b.x - b.facing * 54), 0); c.lineTo(snap(b.x - b.facing * 54), snap(b.y - 50)); c.stroke();
+      c.beginPath(); c.moveTo(snap(b.x - b.facing * 54), 0); c.lineTo(snap(b.x - b.facing * 54), snap(b.y - 70)); c.stroke();
       c.restore();
     }
-    // Netzdach über der Arena
+    // Netzdach über der Arena: senkt sich mit ihrem Auftritt herab und zerreißt mit ihrem Tod
+    const roof = queenRoof || bakeQueenRoof(), gone = b.dead ? clamp(b.dieT / 1.2, 0, 1) : 0;
     c.save();
-    c.globalAlpha = 0.5;
-    c.strokeStyle = '#c8c8d8'; c.lineWidth = 2;
-    for (let i = 0; i < 9; i++) {
-      const x0 = Arena.l + i * 120;
-      c.beginPath(); c.moveTo(x0, 0); c.quadraticCurveTo(x0 + 60, 60, x0 + 120, 0); c.stroke();
-      c.beginPath(); c.moveTo(x0 + 60, 0); c.lineTo(x0 + 60, 40 + (i % 3) * 8); c.stroke();
-    }
+    c.globalAlpha = Math.ceil((1 - gone) * 6) / 6 * 0.8;
+    c.drawImage(roof.c, 0, snap(-ROOF_H * (1 - (b.introK ?? 1))), ARENA_W, ROOF_H);
     c.restore();
     // Schatten der Landestelle
     if (b.shadowX !== null && b.shadowX !== undefined) {
@@ -504,9 +547,8 @@ function makeBossArt(H) {
 
   function queenFront(c, b, t) {
     if (b.dead) return;
-    const hx = b.x + b.facing * 52, hy = b.y + 2;
-    glow(c, L().redAura, hx, hy, 46, 30, 0.45 + 0.2 * Math.sin(t * 7));
-    for (let i = 0; i < 6; i++) box(c, hx - 10 + (i % 3) * 8, hy - 6 + Math.floor(i / 3) * 6, 4, 4, '#ff4a3a');
+    const [ex, ey] = QUEEN_EYES[queenFrame(b).replace(/\d$/, '')] || QUEEN_EYES.walk;
+    glow(c, L().redAura, b.x + b.facing * ex + shakeOf(b), b.y + ey, 46, 30, 0.35 + 0.15 * Math.sin(t * 7));
     if (b.act === 'stuck') glow(c, L().bountyAura, b.x, b.y, 220, 120, 0.25 + 0.15 * Math.sin(t * 10));
   }
 
@@ -2397,7 +2439,7 @@ function makeBossArt(H) {
   /* ---------------- Verteiler ---------------- */
   const ART = {
     ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
-    forest: { body: queenBody, back: queenBack, front: queenFront, sprite: queenSprite, portrait: queenPortrait },
+    forest: { body: queenBody, back: queenBack, front: queenFront, sprite: queenSprite, portrait: queenPortrait, crest: queenCrest },
     swamp: { body: hydraBody, front: hydraFront, over: hydraOver, portrait: hydraPortrait },
     cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait },
     graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait },
@@ -2846,10 +2888,11 @@ function makeBossArt(H) {
     // Boss hinter dem Feld (D.deep): Glühen über der Ebene, nachdem render.js den Leib in der Kulisse gebacken hat
     deepOver(c, b, t) { const a = ART[b.id]; if (a && a.deepOver) a.deepOver(c, b, t); },
     portrait(id) { const a = ART[id]; return a && a.portrait ? a.portrait() : null; },
+    crest(id) { const a = ART[id]; return a && a.crest ? a.crest() : null; },      // Ausschnitt für den Lebensbalken
     shot, hazard,
     begin() { frameNo++; },
     // beim Laden stückweise backen (warmSteps, js/render.js); true = noch nicht fertig
-    warm: warmRocks,
+    warm: () => { if (!queenRoof) bakeQueenRoof(); return warmRocks(); },
     look: (id) => LOOK[id] || LOOK.hell,
     core: bossCore,
     aura,
