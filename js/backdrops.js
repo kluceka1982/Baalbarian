@@ -5,7 +5,8 @@
    Jeder Abschnitt liefert die Parallax-Ebenen sky / far / mid /
    ground / front (in Einheiten des 960×540-Spielraums, werden
    halb so groß gebacken und auf 15-Bit-Farben gebracht) und seine
-   Lichtquelle: light (Sprite-Pass, Fuß = 0/0) oder lightDirect
+   Lichtquelle: light (Sprite-Pass, Fuß = 0/0; davor lightPic(i),
+   falls es ein fertiges Bild { cv, ax, ay } gibt) oder lightDirect
    (direkt in die Welt). Optional: skyFx/farFx/midFx (animiert über
    der Ebene, Einheiten, ox/oy = Lage der Ebene), groundGlow
    (pulsierender Schein, additiv), lightPos, moon ([x, y, r] des
@@ -18,7 +19,7 @@
    ========================================================= */
 
 function makeBackdrops(P) {
-  const { snap, box, dither, bands, pixEllipse, ell, flame, flick, MW, RW, BW, PAR_FRONT } = P;
+  const { snap, box, dither, bands, pixEllipse, ell, flame, flick, makeLayer, MW, RW, BW, PAR_FRONT } = P;
   // Vordergrund (front) bleibt unter den Füßen: nichts darf über FRONT_TOP hinausragen
   const FRONT_MAX = VIEW_H - GROUND_Y - 8, FRONT_TOP = VIEW_H - FRONT_MAX;
   const FRONT_SPAN = ARENA_W * PAR_FRONT + VIEW_W;
@@ -3224,7 +3225,8 @@ function makeBackdrops(P) {
   let lairMaw = [0, 0], lairEye = [0, 0];
   // Im Schädel schläft etwas: die Glut in Rachen und Augenhöhle geht im Takt des Atems, ab und zu öffnet sich darin ein Auge;
   // Staub sinkt durch den Lichtschacht
-  function lairFarFx(c, t, ox, oy) {
+  // calm (0…1): im Bosskampf bleibt das Auge zu, damit der Schädel Ignareth nicht die Schau stiehlt
+  function lairFarFx(c, t, ox, oy, calm = 0) {
     const mx = ox + lairMaw[0], my = oy + lairMaw[1], ex = ox + lairEye[0], ey = oy + lairEye[1];
     if (mx < -260 || mx > VIEW_W + 260) return;
     const step = (a) => Math.round(a * 20) / 20, breath = 0.5 + 0.5 * Math.sin(t * 0.9);
@@ -3241,7 +3243,7 @@ function makeBackdrops(P) {
       box(c, px, oy + 40 + q * 230, 2, 2, '#ffe0a0');
     }
     c.restore();
-    if (open <= 0) return;
+    if (open <= 0 || calm > 0) return;
     const look = Math.round(Math.sin(t * 0.7) * 1.4);
     for (let i = -5; i <= 5; i++) {                                // mandelförmig, das Lid fällt zur Schnauze hin ab, Schlitzpupille
       const hh = Math.round(open * (1 - (i / 6) ** 2) * 5) * 2;
@@ -3253,6 +3255,103 @@ function makeBackdrops(P) {
   }
   // Funkeln auf den Goldbergen
   const lairGlints = [];
+  /* ---- Fundstücke des Horts ----
+     Farbsätze wie bei WASTE: [Rand, Fläche, Lichtkante] */
+  const HOARD = { iron: ['#0c0705', '#332821', '#7c664e'], bone: ['#0c0604', '#64472a', '#b98c56'], gold: ['#1c0e04', '#9a661c', '#f6cc62'],
+    dark: ['#040201', '#0d0805', '#6a4a1c'], glow: ['#040201', '#120a04', '#9a6a22'] };
+  // Vieleck mit Rand und Lichtkante links oben; pts um (x, y), gedreht um rot
+  function hoardPoly(c, x, y, rot, pts, [ink, mid, hi], wd = 3) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.lineJoin = 'round';
+    const path = (o) => { c.beginPath(); pts.forEach(([a, b], i) => (i ? c.lineTo(a + o, b + o) : c.moveTo(a + o, b + o))); c.closePath(); };
+    path(0); c.strokeStyle = ink; c.lineWidth = wd; c.stroke();
+    c.fillStyle = hi; c.fill(); c.clip();
+    path(2); c.fillStyle = mid; c.fill();
+    c.restore();
+  }
+  // Krone: Reif mit drei Zacken und Steinen, w = halbe Breite
+  function hoardCrown(c, x, y, w, rot, cols, gems) {
+    const h = w * 1.2;
+    hoardPoly(c, x, y, rot, [[-w, 0], [-w * 1.24, -h], [-w * 0.5, -h * 0.46], [0, -h * 1.3], [w * 0.5, -h * 0.46], [w * 1.24, -h], [w, 0]], cols);
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.fillStyle = cols[0]; c.fillRect(-w, -h * 0.34, w * 2, 2);
+    gems.forEach((g, i) => { c.fillStyle = g; c.fillRect(-w * 0.6 + i * w * 0.6 - 1, -h * 0.24, 3, 3); });
+    c.restore();
+  }
+  // aufrechtes Schwert: Spitze bei (x, y), len nach oben, geneigt um rot
+  function hoardSword(c, x, y, len, rot, blade, hilt) {
+    const at = (a, b) => [x + Math.cos(rot) * a - Math.sin(rot) * b, y + Math.sin(rot) * a + Math.cos(rot) * b];
+    litLine(c, [at(0, 0), at(0, -len * 0.74)], 4, blade);
+    litLine(c, [at(-9, -len * 0.74), at(9, -len * 0.74)], 4, hilt);
+    litLine(c, [at(0, -len * 0.76), at(0, -len * 0.94)], 3, hilt);
+    const [px, py] = at(0, -len); pixEllipse(c, px, py, 4, 4, hilt[0]); pixEllipse(c, px, py, 2, 2, hilt[2]);
+  }
+  // Totenkopf im Halbprofil, dir = Blickrichtung
+  function hoardSkull(c, x, y, dir, [ink, mid, hi]) {
+    pixEllipse(c, x, y, 10, 9, ink); box(c, x + dir * 5 - 6, y + 2, 12, 10, ink);
+    pixEllipse(c, x, y, 8, 7, mid); box(c, x + dir * 5 - 4, y + 4, 8, 6, mid); pixEllipse(c, x - 2, y - 3, 5, 3, hi);
+    box(c, x + dir * 4 - 2, y - 1, 4, 4, ink); box(c, x + dir * 9 - 1, y + 3, 2, 2, ink);
+    for (let k = 0; k < 2; k++) box(c, x + dir * 5 - 2 + k * 4, y + 8, 2, 2, ink);
+  }
+  // Schild mit Buckel und Strebenkreuz, halb im Gold
+  function hoardShield(c, x, y, rad, [ink, mid, hi], boss) {
+    pixEllipse(c, x, y, rad + 2, rad + 2, ink); pixEllipse(c, x, y, rad, rad, hi); pixEllipse(c, x + 2, y + 2, rad - 2, rad - 2, mid);
+    box(c, x - rad + 4, y - 1, rad * 2 - 8, 2, ink); box(c, x - 1, y - rad + 4, 2, rad * 2 - 8, ink);
+    pixEllipse(c, x, y, rad * 0.34, rad * 0.34, ink); pixEllipse(c, x - 1, y - 1, rad * 0.24, rad * 0.24, boss);
+  }
+  // kleiner Goldhaufen, in dem ein Fundstück steckt
+  const HOARD_HEAP = [[0, '#0c0704'], [0.35, '#3a240c'], [0.7, '#80581c'], [1, '#e8b450']];
+  const hoardHeap = (c, r, x, y, hw, hh, k) => goldSlope(c, r, x - hw, x + hw, (X) => y - hh * Math.max(0, Math.cos((X - x) / hw * Math.PI / 2)) ** 1.3 - wyrmNoise(X * 0.2, x) * 3, y + 2, () => k, HOARD_HEAP, Math.round(hw * 0.6));
+
+  /* Könige und Ritter, die im Hort verbrannten: 0 = kniet auf sein Schwert gestützt, 1 = halb versunken, reckt eine Krone empor,
+     2 = Helm auf dem Schwert, Schild daneben. (x, y) = Boden */
+  function hoardDead(c, r, x, y, pose) {
+    const { iron, bone, gold } = HOARD, L = (pts, wd, cols) => litLine(c, pts.map(([a, b]) => [x + a, y + b]), wd, cols);
+    if (pose === 0) {
+      hoardPoly(c, x, y, 0, [[-8, -46], [-20, -30], [-32, -2], [-24, -6], [-18, 0], [-12, -8], [-2, -2], [2, -40]], ['#0c0504', '#3e120c', '#6e2416']);   // Mantel
+      hoardSword(c, x + 24, y, 62, 0.03, iron, gold);
+      L([[-8, -16], [-16, -4], [-28, -2]], 6, iron); L([[-6, -16], [12, -18], [12, -1]], 7, iron);
+      L([[-4, -40], [-7, -18]], 15, iron);
+      for (let k = 0; k < 3; k++) box(c, x - 12 + k, y - 36 + k * 6, 12, 2, bone[k ? 1 : 2]);            // Rippen im aufgeplatzten Harnisch
+      L([[-4, -40], [10, -34], [23, -46]], 5, iron); pixEllipse(c, x + 24, y - 47, 4, 3, bone[1]);
+      pixEllipse(c, x - 6, y - 42, 8, 6, iron[0]); pixEllipse(c, x - 7, y - 43, 6, 4, iron[1]); box(c, x - 11, y - 47, 6, 2, iron[2]);
+      hoardSkull(c, x + 5, y - 53, 1, bone);
+      hoardCrown(c, x + 3, y - 59, 8, 0.2, gold, ['#c83a2a', '#3a98c0', '#c83a2a']);
+      for (const [dx, dy, l] of [[-12, -40, 10], [-6, -40, 6], [6, -34, 8], [12, -18, 6]]) { box(c, x + dx, y + dy, 2, l, gold[1]); box(c, x + dx, y + dy, 2, 2, gold[2]); }      // geschmolzenes Gold rinnt herab
+    } else if (pose === 1) {
+      L([[-6, -22], [-22, -10], [-34, -4]], 5, iron);
+      L([[4, -26], [16, -38], [18, -56]], 4, bone); for (const d of [-4, 0, 4]) L([[18, -56], [18 + d, -63]], 1.6, bone);
+      hoardCrown(c, x + 19, y - 61, 9, 0.28, gold, ['#3a98c0', '#c83a2a', '#3a98c0']);
+      L([[-2, -28], [2, 0]], 4, bone);
+      for (let k = 0; k < 4; k++) { const hw = [11, 13, 12, 9][k]; box(c, x - hw - 1, y - 27 + k * 6, hw * 2 + 2, 5, bone[0]); box(c, x - hw, y - 26 + k * 6, hw * 2, 2, bone[1]); box(c, x - hw, y - 26 + k * 6, hw, 2, bone[2]); }
+      L([[-10, -28], [6, -30]], 6, iron);
+      hoardSkull(c, x - 6, y - 40, -1, bone);
+    } else {
+      hoardShield(c, x - 20, y - 14, 18, ['#0c0705', '#4a1a10', '#a0602a'], gold[2]);
+      hoardSword(c, x + 10, y, 66, -0.1, iron, gold);
+      hoardPoly(c, x + 15, y - 62, -0.1, [[-11, 8], [-11, -4], [-6, -12], [4, -13], [11, -6], [11, 8], [5, 10], [4, 0], [0, 0], [0, 10]], iron);                             // Helm
+      hoardPoly(c, x + 15, y - 74, -0.1, [[-10, 2], [-20, -6], [-18, 6], [-8, 8]], ['#0c0504', '#5a1a10', '#98341c'], 2);                                                      // Federbusch
+      L([[26, 0], [38, -12]], 6, iron); L([[38, -12], [46, -8]], 4, bone);
+    }
+    hoardHeap(c, r, x - 4, y, 44, 12, 0.72);
+  }
+  /* abgestreifte Drachenhaut, über das Gold drapiert: überlappende Schuppenreihen, auf dem Rücken noch die Dornen.
+     Verblichene Bronze – Rot sähe aus wie ein glühender Brocken. (x, y) = Boden, dir = Seite, zu der sie abfällt */
+  const HIDE_COLS = bands([[0, '#0a0504'], [0.25, '#2c190e'], [0.55, '#5e3c1e'], [0.8, '#a07036'], [1, '#f0c878']], 9);
+  function hoardHide(c, r, x, y, hw, hh, dir) {
+    const top = perLine((X) => { const u = (X - x) * dir / hw; return y - hh * Math.max(0, Math.cos((u + 0.2 - 0.2 * u * u) * Math.PI / 2)) ** 0.8 - Math.sin(X * 0.11) * 2; });
+    for (let k = 0; k < 7; k++) {
+      const X = x + dir * hw * (-0.78 + k * 0.23), Y = top(X) + 4, l = 15 - Math.abs(k - 2) * 1.8;
+      litLine(c, [[X, Y], [X + dir * 3, Y - l * 0.6]], 5, HOARD.bone); litLine(c, [[X + dir * 3, Y - l * 0.6], [X + dir * 7, Y - l]], 2, HOARD.bone);
+    }
+    dither(c, x - hw, y - hh - 6, hw * 2, hh + 6, (X, Y) => {
+      const d = Y - top(X), u = (X - x) / hw;
+      if (d < 0 || Math.abs(u) > 0.97 - 0.05 * Math.sin(Y * 0.7)) return null;
+      if (d < 2) return 0.86 - u * 0.3;
+      const v = d / 9 + Math.sin(X * 0.05 + x) * 0.5 + 9, row = Math.floor(v), b = v - row, q = (X - x) / 13 + row * 0.5 + 99, a = Math.abs(q - Math.floor(q) - 0.5) * 2;
+      if (b > 1 - a * a * 0.75 || a > 0.93) return 0.03;                                                      // Fuge unter der Schuppe
+      return clamp(0.42 - u * 0.22 - d / hh * 0.2 + (b < 0.22 ? -0.2 : b > 0.52 && a < 0.6 ? 0.24 : 0) + (a < 0.16 ? 0.12 : 0) + (wyrmNoise(X * 0.09, Y * 0.12) - 0.5) * 0.24, 0, 1);
+    }, HIDE_COLS);
+  }
   function lairMidFx(c, t, ox, oy) {
     for (const gl of lairGlints) {
       const ph = (t * 0.4 + gl.s) % 1;
@@ -3278,56 +3377,167 @@ function makeBackdrops(P) {
         if (y < base) { const g = r() < 0.5; box(c, x, y, 4, 2, g ? '#c83a2a' : '#3a98c0'); box(c, x, y, 2, 2, g ? '#ff9a7a' : '#a8e8ff'); }
       }
     }
-    // verkohlte Ritterskelette in geschmolzenen Rüstungen
-    for (let i = 0; i < 4; i++) {
-      const x = snap(160 + i * (w / 4) + r() * 120);
-      c.fillStyle = '#1a1414'; c.fillRect(x - 18, base - 10, 36, 10);
-      pixEllipse(c, x + 22, base - 12, 9, 8, '#2a2220');
-      box(c, x + 18, base - 14, 3, 3, '#000000');
-      c.fillStyle = '#3a3a40'; c.fillRect(x - 30, base - 4, 70, 4);                 // geschmolzener Stahl
-      box(c, x - 26, base - 4, 20, 2, '#6a6a72');
-      c.save(); c.translate(x - 30, base - 2); c.rotate(-0.4); c.fillStyle = '#4a4a52'; c.fillRect(0, -2, 50, 3); c.restore();   // Schwert
-    }
-    // abgeworfene Schuppenplatten zwischen dem Gold
-    for (let i = 0; i < 3; i++) {
-      const sx = snap(r() * w);
-      for (let k = 0; k < 6; k++) for (let q = 0; q < 3; q++) { box(c, sx + k * 10 + (q % 2) * 5, base - 20 - q * 6, 8, 6, '#3a2a1a'); box(c, sx + k * 10 + (q % 2) * 5, base - 20 - q * 6, 8, 2, '#6a5434'); }
-    }
+    // am Fuß der Berge sammelt sich Schatten, sonst enden die hellen Flanken wie abgeschnitten
+    dither(c, 0, base - 30, w, h - base + 30, (x, y) => clamp((y - base + 30) / 32 + (wyrmNoise(x * 0.05, y * 0.1) - 0.5) * 0.3, 0, 1), bands([[0, '#0c0603', 0], [1, '#0c0603', 0.62]], 5), true);
+    // abgestreifte Drachenhaut zwischen den Goldbergen
+    for (const [q, dir] of [[0.115, 1], [0.44, -1], [0.79, 1]]) { hoardHide(c, r, snap(q * w), base, 62, 42, dir); hoardHeap(c, r, snap(q * w) + dir * 26, base, 46, 13, 0.7); }
+    // die Könige, die hier Schutz suchten
+    [[0.045, 2], [0.25, 0], [0.36, 1], [0.585, 2], [0.69, 0], [0.91, 1]].forEach(([q, pose]) => hoardDead(c, r, snap(q * w), base, pose));
     // Schuppen glitzern im Glutlicht
-    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#ffc84a', 0], [0.6, '#ffc84a', 0.06], [1, '#ffe0a0', 0.12]], 4), true);
+    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#ffc84a', 0], [0.6, '#ffc84a', 0.05], [1, '#ffe0a0', 0.07]], 4), true);
   }
+  /* Boden: Steinplatten einer versunkenen Königshalle, zum Betrachter hin breiter, darüber verwehtes Gold.
+     Münzen werden nach vorn größer; das Gold liegt in Zungen, damit Figuren und Warnkreise ruhigen Grund behalten */
   function lairGround(c, w, h) {
-    const r = mulberry32(733);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#6a4a1e'], [0.3, '#4a3214'], [0.7, '#24180a'], [1, '#0c0804']], 6));
-    box(c, 0, 0, w, 4, '#a87a2a'); box(c, 0, 0, w, 2, '#e0b050');
-    for (let i = 0; i < 200; i++) box(c, r() * w, 4 + r() * 46, 2 + (r() < 0.3 ? 2 : 0), 2, r() < 0.5 ? '#c89a3a' : '#7a5418');   // Münzen
-    for (let i = 0; i < 30; i++) box(c, r() * w, 6 + r() * 40, 2, 2, r() < 0.5 ? '#c83a2a' : '#3aa8d8');
-    bones(c, r, w, 10, '#5a4a3a');
-    for (let i = 0; i < 3; i++) skull(c, r() * w, 12 + r() * 12, '#4a3e30', '#6a5a46');
+    const r = mulberry32(733), ROWS = 4.6;
+    const rowOf = (y) => Math.pow(y / h, 0.62) * ROWS;
+    const gold = (x, y) => wyrmNoise(x * 0.008 + 5, y / h * 1.7 + 3) * 0.72 + wyrmNoise(x * 0.04, y * 0.09) * 0.28 - 0.56;      // > 0: hier liegt Gold
+    const STONE = bands([[0, '#0a0604'], [0.25, '#1e130a'], [0.5, '#3c2814'], [0.75, '#6a4a22'], [1, '#a87c3a']], 9);
+    const COIN = bands([[0, '#1a0e05'], [0.3, '#4e3210'], [0.6, '#966620'], [1, '#f0c050']], 8);
+    const fade = (y) => 1 - 0.72 * Math.pow(y / h, 0.8);
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = rowOf(y), row = Math.floor(p), f = p - row, wide = 104 + row * 6, sx = x / wide + row * 0.5 + wyrmHash(row, 3) * 0.3, col = Math.floor(sx), e = (sx - col) * wide;
+      const tone = wyrmHash(col, row + 40), jag = wyrmNoise(x * 0.12, y * 0.3) * 1.6;
+      if (y < 4) return 0.62 + tone * 0.2 + (wyrmNoise(x * 0.1, 2) - 0.5) * 0.5;                          // Kante im Widerschein
+      if (e < 1.4 + jag || f < 0.07) return 0.02;                                                          // Fuge
+      const crack = tone > 0.55 && Math.abs(wyrmNoise(x * 0.035 + col * 9, y * 0.09 + row * 7) - 0.5) < 0.016;
+      if (crack) return 0.06;
+      const bevel = f < 0.2 || e < 4.5 ? 0.16 : wide - e < 3 ? -0.1 : 0;
+      return clamp((0.42 + tone * 0.2 + bevel + (wyrmNoise(x * 0.06, y * 0.14) - 0.5) * 0.3 + (wyrmNoise(x * 0.3, y * 0.5) - 0.5) * 0.14) * fade(y), 0, 1);
+    }, STONE);
+    // Goldzungen: Kante im Licht, darunter Schatten auf dem Stein
+    dither(c, 0, 0, w, h, (x, y) => {
+      const g = gold(x, y);
+      if (g < 0) return g > -0.02 && y > 5 && gold(x, y - 4) > 0 ? 0 : null;
+      return clamp((0.5 + (g < 0.025 ? 0.2 : 0) + (wyrmNoise(x * 0.09, y * 0.22) - 0.5) * 0.5 + (wyrmHash(x >> 1, y >> 1) - 0.5) * 0.36) * (fade(y) + 0.06), 0, 1);
+    }, COIN);
+    // einzelne Münzen: Oberseite hell, Schatten darunter
+    for (let i = 0; i < 620; i++) {
+      const x = r() * w, y = 5 + r() * r() * (h - 26), g = gold(x, y), lit = fade(y);
+      if (g < -0.1 && r() < 0.86) continue;
+      const cw = y < 22 ? 4 : 6, k = lit * (0.7 + r() * 0.5);
+      box(c, x, y + 2, cw, 2, k > 0.6 ? '#3a220a' : '#1a0e05');
+      box(c, x, y, cw, 2, k > 0.85 ? '#ffdc7a' : k > 0.6 ? '#d09a34' : k > 0.4 ? '#8a5e1e' : '#50340f');
+    }
+    for (let i = 0; i < 34; i++) {                                                                          // Edelsteine
+      const x = r() * w, y = 8 + r() * 34, red = r() < 0.5;
+      if (gold(x, y) < -0.06) continue;
+      box(c, x, y, 4, 4, red ? '#7a1c14' : '#1c5a7a'); box(c, x, y, 2, 2, red ? '#ff7a5a' : '#8adcff');
+    }
+    bones(c, r, w, 9, '#7a6040');
+    for (let i = 0; i < 4; i++) { const x = (i + 0.2 + r() * 0.6) * w / 4, y = 14 + r() * 14; box(c, x - 6, y + 4, 18, 2, '#120a05'); skull(c, x, y, '#7a6242', '#b4946a'); }
   }
+  /* Vordergrund: dunkle Goldhaufen, nur der Kamm glimmt. Je Haufen ein Fundstück – alles bleibt unter den Füßen (FRONT_TOP) */
   function lairFront(c) {
-    const r = mulberry32(743);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#060402';
+    const r = mulberry32(743), base = VIEW_H + 6, { dark, glow } = HOARD;
+    const HEAP = bands([[0, '#040201'], [0.45, '#0e0804'], [0.8, '#362109'], [1, '#8a5e1c']], 8);
+    const ROCK = bands([[0, '#040201'], [0.45, '#120a06'], [1, '#6e4a1e']], 7);
+    // Tropfstein vom Boden: gewulstet, die linke Flanke im Licht
+    const stump = (x, hw, hh, seed) => dither(c, x - hw * 1.4, base - hh, hw * 2.8, hh, (X, Y) => {
+      const q = (base - Y) / hh, wd = hw * (Math.pow(1 - q, 0.75) * (0.85 + 0.15 * Math.sin(q * 17 + seed)) + 0.06) , u = (X - x - (wyrmNoise(q * 3, seed) - 0.5) * hw * 0.5) / wd;
+      if (Math.abs(u) > 1) return null;
+      return clamp((u < -0.62 ? 0.85 : 0.34 - u * 0.24) + (wyrmNoise(X * 0.2, Y * 0.06 + seed) - 0.5) * 0.3 + q * 0.14, 0, 1);
+    }, ROCK);
     for (let i = 0; i < 9; i++) {
-      const x = 30 + i * (span / 9) + r() * 100;
-      // Goldhaufen und ein Tropfstein im Vordergrund – bleibt unter den Füßen
-      c.beginPath(); c.moveTo(x - 90, VIEW_H + 6); c.quadraticCurveTo(x, VIEW_H - 50 - r() * 20, x + 90, VIEW_H + 6); c.closePath(); c.fill();
-      c.fillStyle = '#4a3410'; c.fillRect(x - 20, VIEW_H - 22, 4, 2); c.fillRect(x + 14, VIEW_H - 18, 4, 2); c.fillStyle = '#060402';
-      c.beginPath(); c.moveTo(x + 62, VIEW_H + 6); c.lineTo(x + 76, VIEW_H - FRONT_MAX + 6 + r() * 20); c.lineTo(x + 90, VIEW_H + 6); c.closePath(); c.fill();
+      const x = 30 + i * (FRONT_SPAN / 9) + r() * 90, hh = 34 + r() * 14, fx = x + 104;
+      switch (i % 5) {
+        case 0:                                                                                              // Schwerter und ein Schild
+          hoardSword(c, fx - 8, base, 76, -0.22, dark, glow); hoardSword(c, fx + 26, base, 66, 0.3, dark, glow);
+          hoardShield(c, fx + 48, VIEW_H - 14, 28, ['#040201', '#100904', '#8a5e1c'], '#8a5e1c');
+          break;
+        case 1: stump(fx + 34, 15, 60, 3); stump(fx - 2, 20, 76, 1); stump(fx + 16, 11, 40, 6); break;        // Tropfsteine
+        case 2:                                                                                              // Schädel eines Königs, die Krone verrutscht
+          c.save(); c.translate(fx + 20, VIEW_H - 24); c.rotate(-0.12);
+          for (const [o, col] of [[0, '#a07030'], [2.5, '#1c1108']]) {
+            c.fillStyle = col; ell(c, o, o - 4, 27, 23); c.fill(); c.fillRect(-16 + o, 8 + o, 30, 20);
+          }
+          c.fillStyle = '#030201'; ell(c, -11, 0, 7, 8); c.fill(); ell(c, 10, 0, 7, 8); c.fill(); c.beginPath(); c.moveTo(-1, 6); c.lineTo(-5, 15); c.lineTo(3, 15); c.closePath(); c.fill();
+          for (let k = -2; k < 3; k++) c.fillRect(k * 6 - 2, 19, 2, 9);
+          c.fillStyle = '#6a4714'; c.fillRect(-16, 8, 10, 2); c.fillRect(5, 8, 10, 2);
+          c.restore();
+          hoardCrown(c, fx + 14, VIEW_H - 44, 20, -0.16, ['#040201', '#180d05', '#d09a38'], ['#7a2418', '#1c4a5a', '#7a2418']);
+          break;
+        case 3: {                                                                                            // offene Truhe, das Gold quillt heraus
+          const tx = fx + 6, ty = VIEW_H - 30;
+          hoardPoly(c, tx, ty, 0, [[-32, 0], [-38, -20], [-28, -34], [26, -34], [36, -20], [32, 0]], ['#040201', '#120b05', '#7a5218']);
+          for (let k = -2; k < 3; k++) box(c, tx + k * 14 - 1, ty - 32, 2, 30, '#22150a');
+          dither(c, tx - 30, ty - 12, 60, 14, (X, Y) => (Y < ty - 10 * Math.sqrt(Math.max(0, 1 - ((X - tx) / 30) ** 2)) ? null : 0.9 - (Y - ty + 12) * 0.03 + (wyrmHash(X >> 1, Y >> 1) - 0.5) * 0.5), HEAP);
+          hoardPoly(c, tx, ty, 0, [[-32, 0], [32, 0], [30, 38], [-30, 38]], ['#040201', '#0c0704', '#5a3c12']);
+          box(c, tx - 24, ty + 2, 4, 34, '#2c1b09'); box(c, tx + 20, ty + 2, 4, 34, '#2c1b09'); box(c, tx - 5, ty + 2, 10, 12, '#4a3010'); box(c, tx - 1, ty + 6, 2, 5, '#040201');
+          break;
+        }
+        default: for (let k = 0; k < 4; k++) deadRib(c, fx + 6 + k * 18, base, [52, 70, 74, 56][k], 1, 5 - k * 0.4, ['#040201', '#140c06', '#7a5628']);      // Rippen
+      }
+      for (const [dx, hw, k, s] of [[0, 126 + r() * 26, 1, 0], [146, 100, 0.62, 3]]) {
+        const cx = x + dx, top = perLine((X) => { const u = (X - cx) / hw; return base - hh * k * Math.max(0, Math.cos(u * Math.PI / 2)) ** 1.2 - wyrmNoise(X * 0.07, i * 7 + s) * 6 - wyrmNoise(X * 0.24, i + 30) * 3; });
+        dither(c, cx - hw, VIEW_H - 70, hw * 2, 76, (X, Y) => {
+          const d = Y - top(X), u = (X - cx) / hw;
+          if (d < 0) return null;
+          return clamp((d < 2 ? 0.95 : 0.66 - d * 0.02 + (wyrmHash(X >> 1, Y >> 1) - 0.5) * 0.3 * Math.max(0, 1 - d / 30)) - Math.max(0, u) * 0.35, 0, 1);
+        }, HEAP);
+        for (let n = 0; n < 16; n++) {                                                                       // Münzen am Kamm
+          const X = cx + (r() - 0.6) * hw * 1.3, d = 2 + r() * r() * 26;
+          box(c, X, top(X) + d, 6, 2, d < 10 ? '#a87826' : '#5a3c12'); box(c, X, top(X) + d + 2, 6, 2, '#040201');
+        }
+      }
     }
   }
-  // Widerschein: eine Schale voller Gold auf einem Steinsockel, darin glimmt ein Feuer
+  /* Feuerschale des Horts: Sockel, Säule mit umlaufendem Goldwurm, Krallen halten die Schale voller Münzen.
+     Einmal gebacken (warm) und als fertiges Bild gezeichnet (lightPic), nur die Flammen (light) entstehen je Bild neu. Fuß = (48, 150) */
+  let lairBowls = null;
+  // dunkle Kontur ringsum, wie sie spriteDraw den Flammen gibt
+  const bowlPic = ({ c: src }) => {
+    const mk = () => { const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; return cv; }, rim = mk(), out = mk(), a = rim.getContext('2d'), b = out.getContext('2d');
+    a.drawImage(src, 0, 0); a.globalCompositeOperation = 'source-in'; a.fillStyle = '#0a0608'; a.fillRect(0, 0, rim.width, rim.height);
+    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b.drawImage(rim, x, y);
+    b.drawImage(src, 0, 0);
+    return { cv: out, ax: 24, ay: 75 };
+  };
+  const lairLightPic = (i) => (lairBowls || bakeBowls())[i % 2];
+  const bakeBowls = () => (lairBowls = [1, -1].map((dir) => bowlPic(makeLayer(96, 156, (c) => {
+    const X0 = 48, Y0 = 150, STONE = bands([[0, '#0a0604'], [0.3, '#251a11'], [0.6, '#54402a'], [1, '#b08a54']], 8), GOLD = bands([[0, '#1a0c04'], [0.3, '#5a3810'], [0.65, '#c08a2a'], [1, '#fff0a8']], 8);
+    // liegende Scheibe bzw. Trommel: y0…y1 (nach oben), halbe Breite hw(q), Licht von links oben
+    const drum = (y0, y1, hw, cols, k = 1) => dither(c, 0, Y0 - y1, 96, y1 - y0, (X, Y) => {
+      const v = Y0 - Y, q = (v - y0) / (y1 - y0), u = (X - X0) / hw(q);
+      if (Math.abs(u) > 1) return null;
+      return clamp(((y1 - v < 2 ? 0.4 : v - y0 < 2 ? -0.22 : 0) + 0.52 - u * 0.3 - u * u * 0.3 + (wyrmNoise(X * 0.16 + y0, Y * 0.12) - 0.5) * 0.24) * k, 0, 1);
+    }, cols);
+    drum(0, 8, () => 28, STONE); drum(8, 16, (q) => 24 - q * 2, STONE);
+    drum(16, 22, () => 17, GOLD, 0.85);
+    const shaft = (q) => 13 - q * 2.5;
+    dither(c, 0, Y0 - 100, 96, 78, (X, Y) => {
+      const v = Y0 - Y, q = (v - 22) / 78, hw = shaft(q), u = (X - X0) / hw;
+      const th = Math.asin(clamp(u, -1, 1)) / (Math.PI * 2);
+      if (Math.abs(u) > 1) return null;
+      const flute = Math.cos(th * Math.PI * 2 * 7) * 0.1, chip = Math.abs(wyrmNoise(X * 0.1 + dir * 9, Y * 0.07) - 0.5) < 0.02 ? -0.3 : 0;
+      const p = ((v / 31 + th * dir) % 1 + 1) % 1 * 31;      // Schatten, den der Wurm auf den Stein wirft
+      return clamp((0.5 - u * 0.32 - u * u * 0.26 + flute + chip + (wyrmNoise(X * 0.2, Y * 0.2) - 0.5) * 0.2) * (p > 24 ? 0.45 : 1) * (0.6 + q * 0.4), 0, 1);
+    }, STONE);
+    // Goldwurm: vorn sichtbare Windungen, leicht über den Rand hinaus
+    dither(c, 0, Y0 - 100, 96, 78, (X, Y) => {
+      const v = Y0 - Y, q = (v - 22) / 78, hw = shaft(q) + 3, u = (X - X0) / hw;
+      if (Math.abs(u) > 1) return null;
+      const th = Math.asin(u) / (Math.PI * 2), p = ((v / 31 + th * dir) % 1 + 1) % 1 * 31, wd = 9 - q * 2;
+      if (p > wd) return null;
+      if (p < 1.6 || wd - p < 1) return p < 1.6 ? 0.04 : 0.95;
+      return clamp(0.28 + p / wd * 0.44 - u * 0.22 + (Math.floor(th * 44 + p * 0.25) % 2 ? 0.12 : -0.06), 0, 1);
+    }, GOLD);
+    drum(100, 104, () => 14, GOLD, 0.9); drum(104, 110, (q) => 13 + q * 4, STONE);
+    drum(110, 130, (q) => 13 + 13 * Math.sqrt(q), GOLD, 0.8); drum(128, 133, () => 29, GOLD);
+    for (let k = 0; k < 7; k++) box(c, X0 - 25 + k * 8, Y0 - 131, 2, 2, k % 2 ? '#c83a2a' : '#5a3810');
+    // Krallen greifen von unten um die Schale
+    for (const [a, b] of [[-15, -27], [0, 1], [15, 27]]) litLine(c, [[X0 + a * 0.6, Y0 - 106], [X0 + b * 0.94, Y0 - 118], [X0 + b, Y0 - 128], [X0 + b * 0.82, Y0 - 138]], 4, ['#0a0604', '#7a5a34', '#e0bc84']);
+    // Münzen in der Schale und am Fuß
+    const r = mulberry32(77 + dir);
+    for (let k = 0; k < 40; k++) { const q = r() * 2 - 1, x = X0 + q * 22, y = Y0 - 133 - r() * 6 * (1 - q * q); box(c, x, y, 4, 2, r() < 0.5 ? '#ffd660' : '#b07a24'); box(c, x, y + 2, 4, 2, '#5a3810'); }
+    for (let k = 0; k < 46; k++) { const q = r() * 2 - 1, x = X0 - 2 + q * 36, y = Y0 - 2 - r() * 11 * (1 - Math.abs(q)); box(c, x, y, 4, 2, r() < 0.4 ? '#f0c050' : '#9a6a20'); box(c, x, y + 2, 4, 2, '#2a1808'); }
+  }))));
   function lairLight(c, i, t) {
-    c.fillStyle = '#1a1208'; c.fillRect(-10, -120, 20, 120);
-    c.fillStyle = '#3a2810'; c.fillRect(-10, -120, 4, 120);
-    c.fillStyle = '#2a1e10'; c.fillRect(-20, -134, 40, 14);
-    c.fillStyle = '#c89a3a'; c.fillRect(-20, -136, 40, 3);
-    for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? '#ffd34a' : '#a87a2a'; c.fillRect(-16 + k * 6, -140, 4, 4); }
-    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 8) + i) * 2);
-    flame(c, 0, -138, 10, 18 * f, sway, '#8a4a0a');
-    flame(c, 0, -138, 6, 12 * f, sway * 0.8, '#ffb030');
-    flame(c, 0, -138, 3, 6 * f, sway * 0.5, '#fff0a0');
+    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 8) + i) * 2), lick = Math.round(Math.sin(Math.floor(t * 10) * 1.7 + i * 2) * 3);
+    flame(c, -9, -136, 7, 18 * f + lick, sway - 2, '#8a3208'); flame(c, 10, -136, 7, 16 * f - lick, sway + 2, '#8a3208');
+    flame(c, 0, -136, 12, 32 * f, sway, '#a8480c');
+    flame(c, -5, -136, 5, 16 * f + lick, sway, '#f08a20'); flame(c, 1, -136, 8, 23 * f, sway * 0.8, '#ffb030');
+    flame(c, 0, -136, 4, 12 * f, sway * 0.5, '#fff0a0');
   }
 
   /* =========================================================
@@ -3500,7 +3710,7 @@ function makeBackdrops(P) {
   return {
     shore: { sky: shoreSky, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, ground: shoreGround, front: shoreFront, frontDense: shoreDense, light: shoreLight, moon: [420, 100, 30] },
     pass: { sky: passSky, far: passFar, farFx: passFarFx, mid: passMid, ground: passGround, front: passFront, light: passLight, moon: [610, 92, 24] },
-    lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight, warm: wyrm.warm },
+    lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight, lightPic: lairLightPic, warm: () => wyrm.warm() || (lairBowls || bakeBowls(), false), bossVeil: ['#1c1009', 0.62] },
     spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
     desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, midFx: desertMidFx, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44], warm: titanWarm },
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },

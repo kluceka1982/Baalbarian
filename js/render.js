@@ -366,7 +366,7 @@ const Render = (() => {
 
   // Ebenen eines Abschnitts backen (einmalig, danach im Speicher)
   const Lb = {};
-  const BD = makeBackdrops({ snap, box, dither, bands, pixEllipse, ell, flame, flick, MW, RW, BW, PAR_FRONT });
+  const BD = makeBackdrops({ snap, box, dither, bands, pixEllipse, ell, flame, flick, makeLayer, MW, RW, BW, PAR_FRONT });
   function prepare(id) {
     if (Lb[id] || !BD[id]) return;
     const d = BD[id], B = BIOME[id];
@@ -428,7 +428,7 @@ const Render = (() => {
   // großer Lichtschein in der Farbe eines Bosses (Aura, Lichtstoß, Todeskampf), je Boss einmal gebacken
   const auraGlows = {};
   const auraGlow = (id) => auraGlows[id] || (auraGlows[id] = makeGlow(170, 170, [[0, BA.look(id).hot, 0.34], [0.35, BA.look(id).acc, 0.18], [0.7, BA.look(id).acc, 0.06], [1, BA.look(id).acc, 0]], 7));
-  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, layers: () => L, auraGlow: (id) => auraGlow(id) });
+  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, dither, bands, layers: () => L, auraGlow: (id) => auraGlow(id) });
   const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
 
   // in Pfaden gezeichnetes Bild backen: harte Kanten, 15-Bit-Farben, Kontur, ggf. ganz weiß (Treffer)
@@ -1207,6 +1207,7 @@ const Render = (() => {
     const d = BD[biome];
     TORCH_X.forEach((x, i) => {
       if (x < camX - 80 || x > camX + VIEW_W + 80) return;
+      if (d.lightPic) drawSpriteAt(c, d.lightPic(i), x, GROUND_Y);
       if (d.light) spriteDraw(x, GROUND_Y, (sc) => d.light(sc, i, t), { outline: '#0a0608' });
       if (d.lightDirect) d.lightDirect(c, x, i, t);
     });
@@ -2951,7 +2952,7 @@ const Render = (() => {
      Warnband der stürzenden Säule, Lunte des Fasses, Glühen der Lavaspalte */
   // Auftritt zu Wellenbeginn (propRise, js/arena.js): hohe Objekte wachsen um so viel (px) aus dem Boden,
   // flache (PROP_FLAT) breiten sich von der Mitte her aus
-  const PROP_RISE_H = { column: 180, bell: 120, catapult: 130, mirror: 110, pyre: 100, keg: 44, egg: 42, bones: 40, thorns: 34 };
+  const PROP_RISE_H = { column: 180, bell: 120, catapult: 130, mirror: 110, pyre: 100, keg: 44, egg: 52, bones: 40, thorns: 34 };
   function propRiseTf(c, o, q) {
     const e = easeOut(q);
     c.save();
@@ -2972,6 +2973,43 @@ const Render = (() => {
     bare = true;
     drawProps(P.c, g, t);
     bare = false;
+  }
+
+  /* Drachenei (Arena-Objekt): dachziegelartig geschuppte Schale in einem Nest aus Münzen. Gebacken: Schale heil, angerissen, geborsten – und das Nest */
+  const EGG = { w: 44, h: 56, rx: 17, ry: 47 };
+  let eggPics = null;
+  function bakeEgg() {
+    const cols = bands([[0, '#120504'], [0.22, '#48100a'], [0.45, '#942c14'], [0.68, '#d85e22'], [0.86, '#ffa848'], [1, '#fff0b0']], 11);
+    const CRACKS = [[[2, 40], [-3, 34], [3, 29], [-5, 23], [-1, 17]], [[3, 29], [10, 26], [7, 19], [12, 14]], [[-3, 34], [-10, 31], [-13, 25]], [[-5, 23], [-11, 17], [-8, 11]]];
+    const shell = (cracks) => makeLayer(EGG.w, EGG.h, (c) => {
+      dither(c, 0, 0, EGG.w, EGG.h, (X, Y) => {
+        const v = (EGG.h - 4 - Y) / EGG.ry, x = X - EGG.w / 2;
+        if (v < 0 || v > 1) return null;
+        const q = Math.pow(v, 0.84) * 2 - 1, hw = EGG.rx * Math.sqrt(1 - q * q);      // unten bauchig, oben schmal
+        if (Math.abs(x) > hw) return null;
+        if (hw - Math.abs(x) < 1.6) return 0;
+        const nx = x / (hw + 0.5), th = Math.asin(nx) / Math.PI, row = Math.floor((1 - v) * 7.4), b = (1 - v) * 7.4 - row;
+        const a = Math.abs(((th * 6 + row * 0.5 + 9) % 1) - 0.5) * 2;                  // 0 = Mitte der Schuppe, 1 = Fuge
+        const ball = 0.44 + nx * 0.2 + q * 0.2 - nx * nx * 0.22;                       // Licht von oben rechts
+        const plate = b > 1.08 - a * 0.55 ? -0.3 : b < 0.22 && a > 0.5 ? -0.16 : a < 0.34 && b > 0.3 ? 0.2 : 0.04;
+        return clamp(ball + plate + (Math.hypot(nx - 0.36, q - 0.5) < 0.22 ? 0.26 : 0), 0, 1);
+      }, cols);
+      CRACKS.slice(0, cracks).forEach((pts) => {
+        for (const [o, wd, col] of [[-1, 4, '#120504'], [0, 2, cracks > 1 ? '#fff0a0' : '#ff9a3a']]) {
+          c.strokeStyle = col; c.lineWidth = wd; c.beginPath();
+          pts.forEach(([a, b], i) => (i ? c.lineTo(EGG.w / 2 + a + o, EGG.h - 4 - b) : c.moveTo(EGG.w / 2 + a + o, EGG.h - 4 - b))); c.stroke();
+        }
+      });
+    });
+    const nest = makeLayer(72, 24, (c) => {
+      const r = mulberry32(57);
+      pixEllipse(c, 36, 20, 34, 4, '#120804');
+      dither(c, 2, 0, 68, 22, (X, Y) => { const u = (X - 36) / 33, top = 20 - 11 * Math.sqrt(Math.max(0, 1 - u * u)) * (0.75 + 0.25 * Math.sin(X * 0.4)); return Math.abs(u) > 1 || Y < top ? null : clamp(0.72 - (Y - top) * 0.05 + u * 0.12, 0, 1); }, bands([[0, '#1c0e04'], [0.4, '#6e4614'], [1, '#d89c38']], 6));
+      for (let i = 0; i < 44; i++) { const u = r() * 2 - 1, x = 36 + u * 31, y = 20 - r() * 11 * Math.sqrt(1 - u * u); box(c, x - 2, y + 2, 4, 2, '#2a1606'); box(c, x - 2, y, 4, 2, r() < 0.4 ? '#ffe08a' : '#c08a2c'); }
+      for (const [x, y, col] of [[14, 14, '#e84a34'], [50, 16, '#5ac0e8'], [40, 12, '#e84a34']]) { box(c, x, y, 4, 4, INK); box(c, x, y, 2, 2, col); }
+    });
+    eggPics = { shell: [shell(0), shell(1), shell(4)], nest };
+    return eggPics;
   }
 
   function drawProps(c, g, t, warnOnly = false) {
@@ -3076,18 +3114,14 @@ const Render = (() => {
           box(c, snap(o.x - hw + 10 + q * (hw * 2 - 20)), G, 6, 1, '#ffffff');
           break;
         }
-        case 'egg': {         // Drachenei: rotgoldene Schuppenschale, die kurz vor dem Schlüpfen zittert und reißt
+        case 'egg': {         // Drachenei: rotgoldene Schuppenschale im Münznest, die kurz vor dem Schlüpfen zittert und reißt
           if (warnOnly) break;
           const x = snap(o.x + (o.wob > 0 ? Math.round(Math.sin(t * 60) * 2) : 0)), crack = clamp(1 - o.hatchT / 8, 0, 1);
           glow(c, L.goldGlow, o.x, G - 20, 70, 60, 0.25 + 0.1 * Math.sin(t * 3 + o.x));
-          pixEllipse(c, x, G + 1, 18, 4, INK);
-          pixEllipse(c, x, G - 18, 15, 20, INK);
-          pixEllipse(c, x, G - 18, 13, 18, '#8a2a14');
-          pixEllipse(c, x + 3, G - 22, 8, 12, '#c84a1a');
-          pixEllipse(c, x + 5, G - 28, 3, 4, '#ffb35a');
-          for (const [dx, dy] of [[-6, -10], [2, -6], [-4, -24], [6, -14]]) box(c, x + dx, G + dy, 4, 2, '#ffd34a');
-          if (crack > 0.2) { box(c, x - 6, G - 30, 2, 6, INK); box(c, x - 4, G - 26, 2, 6, INK); box(c, x - 2, G - 22, 4, 2, INK); }
-          if (crack > 0.6) { box(c, x + 2, G - 34, 2, 8, INK); box(c, x + 4, G - 28, 4, 2, INK); if (blink) box(c, x - 1, G - 27, 2, 2, '#ffe080'); }
+          const E = eggPics || bakeEgg(), nx = snap(o.x);
+          c.drawImage(E.shell[crack > 0.6 ? 2 : crack > 0.2 ? 1 : 0].c, x - EGG.w / 2, G - EGG.h, EGG.w, EGG.h);
+          c.drawImage(E.nest.c, nx - 36, G - 20, 72, 24);
+          if (crack > 0.6) glow(c, L.fireGlow, x, G - 28, 50, 50, blink ? 0.8 : 0.4);
           break;
         }
         case 'mirror': {      // Runenspiegel: Steinrahmen auf einem Sockel, die Spiegelseite leuchtet zur Seite o.face
@@ -7965,6 +7999,15 @@ const Render = (() => {
     if (glView.top) c.drawImage(O2.cv, 0, 0, w, h);
   }
 
+  // Schleier über der Ferne im Bosskampf: 0…1, zieht in gut einer Sekunde auf und nach dem Sieg wieder ab
+  const veilS = { k: 0, t: 0 };
+  function bossVeilK(g, t) {
+    const to = g.boss && !g.boss.dead ? 1 : 0, dt = clamp(t - veilS.t, 0, 0.1);
+    veilS.t = t;
+    veilS.k = to > veilS.k ? Math.min(to, veilS.k + dt * 0.8) : Math.max(to, veilS.k - dt * 0.8);
+    return veilS.k;
+  }
+
   /* ---------------- Hauptzeichnung ---------------- */
   function drawWorld(g, t) {
     let c = W.c;                 // ab der Deckebene mit WebGL ein anderes Canvas
@@ -8001,7 +8044,14 @@ const Render = (() => {
     const farX = layX(lb.far, PAR_MOUNT, SHAKE.far), midX = layX(lb.mid, PAR_RUINS, SHAKE.mid);
     c.drawImage(lb.far.c, farX, by);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    if (bd.farFx) bd.farFx(c, t, farX * 2, by * 2);
+    // Bosskampf vor einer Kulisse, die dem Boss ähnelt (bossVeil: [Farbe, Deckung]): Die Ferne tritt zurück, solange er lebt
+    const veil = bd.bossVeil ? bossVeilK(g, t) : 0;
+    if (bd.farFx) bd.farFx(c, t, farX * 2, by * 2, veil);
+    if (veil > 0) {
+      c.globalAlpha = stepA(veil, 12) * bd.bossVeil[1];
+      c.fillStyle = bd.bossVeil[0]; c.fillRect(0, 0, VIEW_W, VIEW_H);
+      c.globalAlpha = 1;
+    }
     drawFog(c, t, camX, 0.3, GROUND_Y - 120, 0.14 * fogA, 5, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
     // Boss hinter dem Feld (Ulgroth): die Mittelschicht weicht einer Mode-7-Ebene, an deren Horizont er steht
@@ -8704,6 +8754,7 @@ const Render = (() => {
       if (BD[id].warm) steps.push(BD[id].warm);
       steps.push(() => prepare(id));
     }
+    steps.push(BA.warm, () => { if (!eggPics) bakeEgg(); });
     for (const id of BOSS_IDS) steps.push(() => { auraGlow(id); });
     steps.push(() => useGl && Gl.warm());
     for (const id of Object.keys(BD)) steps.push(() => { if (Gl.ready()) prepareGl(id); });
@@ -8775,7 +8826,7 @@ const Render = (() => {
         if ((o.id === 'column' && o.state !== 'stand') || propRise(o) < 0.6) continue;   // erst, wenn es aus dem Boden ist
         // am Bildrand ganz sichtbar halten wie die Fließtexte
         const pn = tr('prop.' + o.id), phw = measure(screen, pn, 1) / 2 + 10;
-        text(screen, pn, clamp(o.x, view.camX + phw, view.camX + VIEW_W - phw), GROUND_Y - (o.id === 'column' ? 186 : o.id === 'bell' ? 128 : o.id === 'pyre' ? 104 : o.id === 'catapult' ? 138 : o.id === 'keg' ? 58 : o.id === 'bones' ? 62 : 46), { scale: 1, color: '#ffd9a0', glow: INK });
+        text(screen, pn, clamp(o.x, view.camX + phw, view.camX + VIEW_W - phw), GROUND_Y - (o.id === 'column' ? 186 : o.id === 'bell' ? 128 : o.id === 'pyre' ? 104 : o.id === 'catapult' ? 138 : o.id === 'keg' || o.id === 'egg' ? 58 : o.id === 'bones' ? 62 : 46), { scale: 1, color: '#ffd9a0', glow: INK });
       }
       screen.restore();
     }

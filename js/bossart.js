@@ -2035,19 +2035,60 @@ function makeBossArt(H) {
     }
     glow(c, L().goldGlow, b.x + 30, G - 20, 200, 60, 0.25 + 0.08 * Math.sin(t * 3));
   }
-  // Felsbrocken (liegend, fallend, zurückgetreten); hot = 0…1 Glut
-  function igRock(c, x, y, r, spin, hot) {
-    c.save(); c.translate(snap(x), snap(y)); c.rotate(spin || 0);
-    const pts = [];
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, k = [1, 0.85, 0.95, 0.8, 1, 0.9, 0.82, 0.92][i]; pts.push(Math.cos(a) * r * k * 1.1, Math.sin(a) * r * k); }
-    const base = hot > 0.6 ? '#c84a1a' : hot > 0.3 ? '#8a3a22' : hot > 0 ? '#5a3a34' : '#4a4248';
-    const lt = hot > 0.6 ? '#ffb35a' : hot > 0.3 ? '#ff7a2a' : hot > 0 ? '#8a5a4a' : '#6a5e60';
-    poly(c, '#1e181c', pts.map((v) => v * 1.08));
-    poly(c, base, pts);
-    poly(c, lt, [pts[10], pts[11], pts[12], pts[13], pts[14], pts[15], 0, -r * 0.1]);
-    rect(c, hot > 0.3 ? '#ffe080' : '#8a8090', -r * 0.2, -r * 0.7, r * 0.5, 3);
-    if (hot > 0) { limb(c, hot > 0.5 ? '#ffe080' : '#ff7a2a', 2, [-r * 0.6, 0, -r * 0.1, r * 0.2, r * 0.4, -r * 0.2]); }
-    c.restore();
+  /* Felsbrocken (liegend, fallend, zurückgetreten): kantiger Block mit Goldadern, je Drehung und Glutstufe einmal gebacken,
+     damit das Licht von oben rechts beim Rollen stehen bleibt. Form = Schnitt aus Halbräumen, je Bildpunkt gerechnet */
+  const ROCK = { spins: 24, box: 72, r: IGNA.rockR };
+  const ROCK_FACES = (() => {
+    const r = mulberry32(911), out = [];
+    for (let i = 0; i < 26; i++) {
+      const z = 1 - 2 * (i + 0.5) / 26, a = i * 2.39996 + r() * 0.9, k = Math.sqrt(1 - z * z);
+      out.push([Math.cos(a) * k, Math.sin(a) * k, z, 0.78 + r() * 0.26, 0.74 + r() * 0.44]);
+    }
+    return out;
+  })();
+  const ROCK_COLS = [
+    [[0, '#0c0706'], [0.25, '#2e211d'], [0.5, '#5c4a40'], [0.75, '#96806a'], [1, '#e8d4a8']],
+    [[0, '#100807'], [0.25, '#38201e'], [0.5, '#66403a'], [0.75, '#9a6a54'], [1, '#e0b890']],
+    [[0, '#180805'], [0.25, '#54180e'], [0.5, '#8e341a'], [0.75, '#cc6428'], [1, '#ffc070']],
+    [[0, '#260a04'], [0.25, '#8a2410'], [0.5, '#cc4e1a'], [0.75, '#f88a30'], [1, '#ffe8a0']],
+  ];
+  const rockPics = [];
+  function bakeRock(heat, n) {
+    const a0 = n / ROCK.spins * Math.PI * 2, co = Math.cos(a0), si = Math.sin(a0), half = ROCK.box / 2;
+    const F = ROCK_FACES.map(([x, y, z, d, tone]) => [x * co - y * si, x * si + y * co, z, d, tone]);
+    const noise = (x, y, z) => Math.sin(x * 5.1 + Math.sin(y * 4.3 + 1.7) * 1.4 + z * 2.2) + Math.sin(y * 6.3 + Math.sin(z * 5.2 + x * 2.6) * 1.5);
+    const cols = H.bands([...ROCK_COLS[heat]], 10), vein = heat ? ['#c84a1a', '#ff8a2a', '#fff0a0'][heat - 1] : '#d8a040';
+    const veins = [];
+    const pic = H.makeLayer(ROCK.box, ROCK.box, (c) => {
+      H.dither(c, 0, 0, ROCK.box, ROCK.box, (X, Y) => {
+        const x = (X - half) / ROCK.r / 1.1, y = (Y - half) / ROCK.r / 1.02;
+        let z1 = 9, z2 = 9, back = -9, hit = null, rim = false;
+        for (const f of F) {
+          const k = f[3] - f[0] * x - f[1] * y;
+          if (Math.abs(f[2]) < 0.03) { if (k < 0) return null; continue; }
+          const z = k / f[2];
+          if (f[2] > 0) { if (z < z1) { z2 = z1; z1 = z; hit = f; } else if (z < z2) z2 = z; } else if (z > back) back = z;
+        }
+        if (z1 < back) return null;
+        if (z1 - back < 0.16) rim = true;
+        const lit = Math.max(0, hit[0] * 0.4 - hit[1] * 0.74 + hit[2] * 0.52), warm = Math.max(0, hit[1] * 0.8 + hit[2] * 0.2);
+        const ox = x * co + y * si, oy = -x * si + y * co, v = noise(ox, oy, z1);      // Maserung dreht mit
+        if (!rim && Math.abs(v - 0.35) < (heat ? 0.1 + heat * 0.05 : 0.12) && (heat || Math.sin(ox * 9 + oy * 7) > -0.3)) veins.push([X, Y]);
+        const edge = z2 - z1 < 0.06 ? (hit[1] < 0.3 ? 0.2 : -0.1) : 0;
+        const gx = Math.floor(ox * 11), gy = Math.floor(oy * 11), grit = Math.sin(gx * 127.1 + gy * 311.7) * 43758.5, pit = grit - Math.floor(grit);      // Körnung und Scharten
+        return clamp((0.08 + lit * 0.74 + warm * 0.12) * hit[4] + edge + v * 0.05 + (pit - 0.5) * 0.14 - (pit > 0.93 ? 0.2 : 0) - (rim ? 0.2 : 0), 0, 1);
+      }, cols);
+      for (const [X, Y] of veins) box(c, X - 1, Y - 1, 2, 2, vein);
+    });
+    return pic;
+  }
+  const rockPic = (heat, n) => (rockPics[heat * ROCK.spins + n] ||= bakeRock(heat, n));
+  let rockWarm = 0;
+  const warmRocks = () => { for (let i = 0; i < 12 && rockWarm < ROCK.spins * 4; i++, rockWarm++) rockPic(Math.floor(rockWarm / ROCK.spins), rockWarm % ROCK.spins); return rockWarm < ROCK.spins * 4; };
+  // hot = 0…1 Glut
+  function igRock(c, x, y, spin, hot) {
+    const n = ((Math.round((spin || 0) / (Math.PI * 2) * ROCK.spins) % ROCK.spins) + ROCK.spins) % ROCK.spins;
+    c.drawImage(rockPic(hot > 0.6 ? 3 : hot > 0.3 ? 2 : hot > 0 ? 1 : 0, n).c, snap(x) - ROCK.box / 2, snap(y) - ROCK.box / 2, ROCK.box, ROCK.box);
   }
 
   /* =========================================================
@@ -2472,7 +2513,7 @@ function makeBossArt(H) {
       case 'boulder':       // Felsbrocken Ignareths: liegend tretbar, glühend (Phase 2) nicht; zurückgetreten mit Leuchtspur
         if (s.hot > 0) glow(c, L().fireGlow, x, y, 80, 60, 0.4 + 0.5 * s.hot / IGNA.hotT);
         if (s.mode === 'back') glow(c, L().bountyAura, x, y, 90, 90, 1);
-        igRock(c, x, y, s.r, s.mode === 'back' ? s.spin * 0.3 : s.spin || 0, (s.hot || 0) / IGNA.hotT);
+        igRock(c, x, y, s.mode === 'back' ? s.spin * 0.3 : s.spin || 0, (s.hot || 0) / IGNA.hotT);
         if (s.mode === 'rest' && !(s.hot > 0) && Math.floor(t * 3) % 3 === 0) box(c, snap(x) - 2, snap(y - s.r) - 14, 4, 6, '#ffd34a');   // tretbar: kurzes Funkeln
         break;
       case 'carcass': {     // Kadaver (Ulgroth): der Gefallene liegt auf der Seite, tretbar; vor dem Aufstehen blinkt er
@@ -2712,7 +2753,7 @@ function makeBossArt(H) {
         c.restore();
         if (q > 0.1) outlineRing(c, h.x, G, IGNA.rockR + 8, '#ffb35a', q, !!blink);
         if (warnOnly) break;
-        if (q > 0.55) igRock(c, h.x, mix(-60, G - IGNA.rockR, Math.pow((q - 0.55) / 0.45, 2)), IGNA.rockR, q * 3, 0);
+        if (q > 0.55) igRock(c, h.x, mix(-60, G - IGNA.rockR, Math.pow((q - 0.55) / 0.45, 2)), q * 3, 0);
         break;
       }
       case 'rubble': {
@@ -2805,6 +2846,8 @@ function makeBossArt(H) {
     portrait(id) { const a = ART[id]; return a && a.portrait ? a.portrait() : null; },
     shot, hazard,
     begin() { frameNo++; },
+    // beim Laden stückweise backen (warmSteps, js/render.js); true = noch nicht fertig
+    warm: warmRocks,
     look: (id) => LOOK[id] || LOOK.hell,
     core: bossCore,
     aura,

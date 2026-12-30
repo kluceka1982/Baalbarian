@@ -67,6 +67,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.8', 'Die Könige im Gold', [
+          'Der Drachenhort ist fertig gemalt: Im Gold knien die verbrannten Könige, Feuerschalen in mächtigen Krallen erhellen die Halle, und vorn liegen Kronen, Truhen und Klingen im Dunkel.',
+          'Dracheneier tragen nun Schuppen und ruhen in Nestern aus Münzen; kurz vor dem Schlüpfen glüht es aus den Rissen.',
+        ]],
         ['0.10.7', 'Haupt aus Glut und Horn', [
           'Die Herrin des Drachenhorts ist neu gemalt: Schuppe für Schuppe, mit geschwungenen Hörnern, einem Hals, der sich aufbäumt und streckt, und mächtigen Krallen im Gold.',
           'Holt sie Atem, steigt die Glut sichtbar durch ihren Hals – und im Zorn glimmen die Risse zwischen den Schuppen.',
@@ -3567,6 +3571,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.8', 'Kings in the Gold', [
+          'The Wyrm’s Hoard is fully repainted: burnt kings kneel in the gold, fire bowls held by claws light the hall, and crowns, chests and blades lie in the dark up front.',
+          'Dragon eggs now wear scales and rest in nests of coin; just before they hatch, the cracks begin to glow.',
+        ]],
         ['0.10.7', 'Crowned in Horn and Ember', [
           'The mistress of the Wyrm’s Hoard has been repainted scale by scale: sweeping horns, a neck that rears and strikes, and mighty claws resting in the gold.',
           'When she draws breath, embers climb visibly through her throat – and in her wrath the cracks between her scales smoulder.',

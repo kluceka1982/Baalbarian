@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.7**
+Aktuelle Version: **v0.10.8**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -766,6 +766,17 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.8 – Die Könige im Gold
+
+Die übrigen Teile des Drachenhorts sind neu gemalt und passen nun zu Urdrachenschädel und Ignareth. Am Spielablauf ändert sich nichts.
+- **Vordergrund** (`lairFront` in `js/backdrops.js`): dunkle Goldhaufen mit glimmendem Kamm statt gleicher Buckel, dazwischen im Wechsel Schwerter mit Schild, Tropfsteine, ein gekrönter Schädel, eine offene Truhe und Rippen. Alles bleibt unter den Füßen.
+- **Feuerschalen** (`lairLight`): Steinsäule mit umlaufendem Goldwurm, Krallen halten eine Schale voller Münzen, darin ein mehrzüngiges Feuer.
+- **Boden** (`lairGround`): Steinplatten einer versunkenen Halle mit Fugen und Rissen, darüber Zungen aus Gold, Münzen und Edelsteine.
+- **Zwischen den Goldbergen** (`hoardDead`, `hoardHide`): verbrannte Könige und Ritter in drei Haltungen, dazu abgestreifte Drachenhaut mit überlappenden Schuppen und Rückendornen.
+- **Felsbrocken** (`igRock` in `js/bossart.js`): kantiger Stein mit Goldadern, in 24 Drehungen und vier Glutstufen vorab gebacken; das Licht bleibt beim Rollen oben rechts. Glühende Brocken sind durch helle Risse deutlicher von kalten zu unterscheiden.
+- **Drachenei:** Schuppenschale in einem Nest aus Münzen; vor dem Schlüpfen reißt sie in zwei Stufen, zuletzt glüht es heraus.
+- **Bosskampf:** Der Urdrachenschädel tritt dunkel zurück und hält das Auge geschlossen, solange Ignareth lebt (`bossVeil`); danach hellt die Halle wieder auf.
 
 ### v0.10.7 – Haupt aus Glut und Horn
 
@@ -1669,7 +1680,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.7**
+Current version: **v0.10.8**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2429,6 +2440,17 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.8 – Kings in the Gold
+
+The remaining parts of the Wyrm’s Hoard have been repainted to match the great skull and Ignareth. Gameplay is unchanged.
+- **Foreground** (`lairFront` in `js/backdrops.js`): dark heaps of gold with a smouldering crest instead of identical humps, with swords and a shield, stalagmites, a crowned skull, an open chest and ribs taking turns between them. Everything stays below the fighters’ feet.
+- **Fire bowls** (`lairLight`): a stone column with a golden wyrm coiled around it, claws holding a bowl full of coins, and a fire of several tongues within.
+- **Ground** (`lairGround`): the flagstones of a sunken hall with joints and cracks, covered by drifts of gold, coins and gems.
+- **Between the mountains of gold** (`hoardDead`, `hoardHide`): burnt kings and knights in three poses, and shed dragon hide with overlapping scales and dorsal spines.
+- **Boulders** (`igRock` in `js/bossart.js`): angular stone with veins of gold, baked in advance in 24 rotations and four stages of heat; the light stays at the upper right as they roll. Bright cracks make glowing boulders easier to tell from cold ones.
+- **Dragon egg:** a scaled shell in a nest of coins; before hatching it cracks in two stages and finally glows from within.
+- **Boss fight:** the great skull recedes into the dark and keeps its eye shut while Ignareth lives (`bossVeil`); afterwards the hall brightens again.
 
 #### v0.10.7 – Crowned in Horn and Ember
 
