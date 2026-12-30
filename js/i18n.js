@@ -67,6 +67,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.5', 'Der Griff nach dem Mond', [
+          'In der Knochenwüste liegt der gefallene Titan nun in voller Größe im Sand: Seine Hand greift noch immer nach der roten Scheibe am Himmel, und Geier kreisen über ihm.',
+          'Davor versinkt das Reich der Sonne: geneigte Obelisken, eine halb begrabene Sonnenscheibe, die Speere der Legion und zerfetzte Tücher im Wind.',
+        ]],
         ['0.10.4', 'Klinge in der Esse', [
           'Neuer Ladebildschirm: In der Esse glüht eine Klinge vom Heft bis zur Spitze durch, während dir die Gefallenen einen Rat geben.',
           'Alle Reiche werden vor dem Start vorbereitet – im Lauf stockt nichts mehr, wenn du ein neues betrittst.',
@@ -3555,6 +3559,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.5', 'Reaching for the Moon', [
+          'In the Bone Wastes the fallen titan now lies in the sand in all his vastness: his hand still reaches for the red disc in the sky, and vultures circle above him.',
+          'Before him the realm of the sun is sinking: leaning obelisks, a half-buried sun disc, the spears of the legion and torn cloth in the wind.',
+        ]],
         ['0.10.4', 'Blade in the Forge', [
           'New loading screen: a blade in the forge heats through from hilt to tip while the fallen lend you a word of counsel.',
           'Every realm is prepared before the game begins – entering a new one no longer makes a run stutter.',

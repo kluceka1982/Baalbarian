@@ -2546,57 +2546,141 @@ function makeBackdrops(P) {
     dither(c, 0, 250, w, 100, (x, y) => 1 - (y - 250) / 100 + Math.sin(x * 0.02) * 0.15,
       bands([[0, '#c87a40', 0.3], [0.5, '#a05a2a', 0.12], [1, '#7a3a1a', 0]], 4), true);
   }
+  /* Der gefallene Titan (relief): Er sollte den roten Mond löschen. Er liegt auf dem Rücken im Sand, die Hand greift noch nach der
+     Scheibe am Himmel, der Schädel ist zu ihr gekippt, dahinter wölbt sich der Brustkorb. Licht fällt von links aus der Sonne. */
+  const TITAN = { hand: [384, 236], skull: [560, 214], cage: [812, 252], key: [-0.8, 0.42, 0.42], fill: [0.5, 0.75, -0.1] };
+  const TITAN_BONE = bands([[0, '#160706'], [0.16, '#2c100a'], [0.38, '#562614'], [0.62, '#8c4822'], [0.84, '#c07a40'], [1, '#f0c08a']], 11);
+  const titanTint = (p) => {      // Flecken und Risse
+    const grain = 0.8 + 0.32 * wyrmNoise(p[2] * 5 + p[0] * 3 + 40, p[1] * 6 + 9);
+    return grain * (Math.abs(wyrmNoise(p[2] * 2.4 + p[0] * 1.7 + 52, p[1] * 3.1 + 31) - 0.5) < 0.016 ? 0.5 : 1);
+  };
+  // Knochen mit verdickten Enden von A nach B
+  function titanBone(x, y, z, A, B, r) {
+    const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], ax = x - A[0], ay = y - A[1], az = z - A[2];
+    const q = clamp((ax * dx + ay * dy + az * dz) / (dx * dx + dy * dy + dz * dz), 0, 1), e = (2 * q - 1) * (2 * q - 1);
+    return wyrmLen(ax - dx * q, ay - dy * q, az - dz * q) - r * (0.82 + 0.42 * e * e);
+  }
+  // Brustkorb: x zur Seite, y nach oben, z zum Hals. Rippen als offene Bögen in Ebenen quer zur Wirbelsäule: [z, halbe Breite, Höhe,
+  // Winkel der Spitze (0 = Scheitel) auf der nahen und der fernen Seite – groß = abgebrochen]
+  const TITAN_RIBS = [
+    [1.3, 0.66, 0.92, 0.36, 0.36], [0.95, 0.84, 1.1, 0.3, 0.3], [0.6, 0.95, 1.24, 0.26, 0.95], [0.25, 1.0, 1.3, 1.05, 0.26], [-0.1, 1.0, 1.28, 0.28, 0.28],
+    [-0.45, 0.97, 1.18, 0.32, 0.32], [-0.8, 0.9, 1.02, 0.4, 1.15], [-1.15, 0.78, 0.8, 0.55, 0.45],
+  ];
+  function titanCageDist(px, y, z) {
+    const x = Math.abs(px), side = px > 0 ? 3 : 4, zz = z + y * 0.22;
+    let d = 9;
+    const i0 = Math.round((1.3 - zz) / 0.35);
+    for (let i = Math.max(0, Math.min(7, i0) - 1); i <= Math.min(7, Math.max(0, i0) + 1); i++) {
+      const [rz, a, b, tip0, tip1] = TITAN_RIBS[i], tip = side === 3 ? tip0 : tip1;
+      const u = x / a, v = y / b, phi = Math.atan2(u, v);
+      let e;
+      if (phi < tip) { const ex = x - a * Math.sin(tip), ey = y - b * Math.cos(tip); e = Math.sqrt(ex * ex + ey * ey); }
+      else { const k0 = Math.sqrt(u * u + v * v), k1 = Math.sqrt(u * u / (a * a) + v * v / (b * b)); e = k1 > 0 ? Math.abs(k0 * (k0 - 1) / k1) : Math.min(a, b); }
+      const dz = zz - rz, r = tip > 0.9 ? 0.062 : 0.024 + 0.044 * clamp((phi - tip) / 0.9, 0, 1);      // läuft zur Spitze hin dünn aus
+      d = Math.min(d, Math.sqrt(e * e + dz * dz) - r);
+    }
+    // Schlüsselbein und Oberarm der nahen Seite
+    d = Math.min(d, titanBone(x, y, z, [0.12, 0.66, 1.55], [0.92, 0.3, 1.5], 0.075));
+    if (px > 0) d = Math.min(d, titanBone(x, y, z, [1.0, 0.18, 1.45], [1.3, -0.85, 2.7], 0.12));
+    return d * 0.85;
+  }
+  // Schädel: x zur Seite (gespiegelt), y nach oben, z zum Gesicht; das ferne Horn ist abgebrochen
+  const TITAN_EYE = [0.33, 0.1, 0.74, 0.22, 0.23, 0.42];
+  const TITAN_HORN = [[0.54, 0.84, -0.1, 0.22], [1.0, 1.06, -0.3, 0.18], [1.36, 1.44, -0.36, 0.13], [1.44, 1.92, -0.14, 0.075], [1.26, 2.32, 0.2, 0.015]];
+  const TITAN_TEETH = (() => {      // [x, y, z, Länge, Halbmesser], oben nach unten, unten (Länge < 0) nach oben
+    const out = [];
+    for (let i = 0; i < 5; i++) {
+      const x = 0.055 + i * 0.095, z = 0.84 - x * x * 1.1;
+      out.push([x, -0.6, z, i === 3 ? 0.36 : 0.19, i === 3 ? 0.07 : 0.058]);      // oben ein Reißzahn
+      out.push([x, -1.24, z - 0.08, i === 2 ? -0.26 : -0.13, 0.055]);
+    }
+    return out;
+  })();
+  function titanSkullDist(px, y, z) {
+    const x = Math.abs(px);
+    const ball = (cx, cy, cz, rx, ry, rz) => wyrmBall(x - cx, y - cy, z - cz, rx, ry, rz);
+    const bone = (ax, ay, az, ra, bx, by, bz, rb) => wyrmBone(x - ax, y - ay, z - az, ra, bx - ax, by - ay, bz - az, rb);
+    const join = wyrmJoin, carve = (a, b, k) => -wyrmJoin(-a, b, k);
+    // Hirnschale, Gesicht, Oberkiefer
+    let d = ball(0, 0.5, -0.28, 0.72, 0.76, 0.9);
+    d = join(d, ball(0, -0.12, 0.32, 0.48, 0.52, 0.42), 0.2);
+    d = join(d, bone(0, -0.42, 0.52, 0.28, 0, -0.56, 0.56, 0.27), 0.12);
+    // Brauenwulst, Jochbein, Nasenbein
+    d = join(d, bone(0.08, 0.36, 0.68, 0.1, 0.58, 0.4, 0.38, 0.12), 0.1);
+    d = join(d, bone(0.36, -0.2, 0.66, 0.12, 0.7, -0.06, 0.16, 0.12), 0.1);
+    d = join(d, bone(0.7, -0.06, 0.16, 0.12, 0.7, 0.02, -0.4, 0.07), 0.08);
+    d = join(d, bone(0, 0.22, 0.72, 0.09, 0, 0.02, 0.86, 0.05), 0.08);
+    // Höhlen: Auge, Nase, Schläfe
+    d = carve(d, ball(...TITAN_EYE), 0.05);
+    d = carve(d, ball(0.07, -0.2, 0.86, 0.1, 0.17, 0.26), 0.04);
+    d = carve(d, ball(0.82, 0.14, 0.06, 0.13, 0.22, 0.2), 0.06);
+    d = join(d, bone(0.6, 0.4, 0.4, 0.1, 0.66, -0.12, 0.36, 0.11), 0.07);      // Knochensteg neben dem Auge
+    // Unterkiefer, herabgefallen
+    if (y < 0.3) {
+      let j = bone(0.66, -0.12, -0.12, 0.1, 0.58, -1.0, -0.04, 0.13);
+      j = join(j, bone(0.58, -1.0, -0.04, 0.13, 0.2, -1.36, 0.62, 0.14), 0.1);
+      j = join(j, ball(0, -1.37, 0.68, 0.28, 0.17, 0.16), 0.1);
+      d = Math.min(d, j);
+      if (z > 0.3 && x < 0.8) for (const [tx, ty, tz, l, r] of TITAN_TEETH) if (Math.abs(x - tx) - 0.1 < d) d = Math.min(d, bone(tx, ty, tz, r, tx * 1.03, ty - l, tz + 0.02, r * 0.45));
+    }
+    // Hörner mit Ringwülsten
+    for (let i = 0; i < (px > 0 ? 4 : 1); i++) {
+      const A = TITAN_HORN[i], B = TITAN_HORN[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
+      const q = clamp(((x - A[0]) * dx + (y - A[1]) * dy + (z - A[2]) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1), r = A[3] + (B[3] - A[3]) * q;
+      d = join(d, wyrmLen(x - A[0] - dx * q, y - A[1] - dy * q, z - A[2] - dz * q) - r * (1 + 0.09 * Math.sin((i + q) * 24)), i ? 0.03 : 0.1);
+    }
+    return d;
+  }
+  // Hand: x nach rechts, y nach oben, z zum Betrachter. Je Finger die Gelenke von der Handwurzel bis zur Spitze
+  const TITAN_FINGERS = [
+    [[-0.02, -0.62, 0.22], [-0.5, -0.32, 0.42], [-0.92, 0.0, 0.42], [-1.16, 0.34, 0.34]],
+    [[0.08, -0.62, 0.12], [-0.34, 0.14, 0.24], [-0.68, 0.7, 0.28], [-1.02, 0.98, 0.24], [-1.32, 0.98, 0.18]],
+    [[0.18, -0.6, 0.04], [-0.06, 0.28, 0.08], [-0.26, 0.98, 0.1], [-0.58, 1.38, 0.08], [-0.92, 1.46, 0.04]],
+    [[0.28, -0.6, -0.04], [0.22, 0.24, -0.08], [0.2, 0.92, -0.1], [-0.02, 1.36, -0.1], [-0.34, 1.52, -0.1]],
+    [[0.38, -0.64, -0.12], [0.48, 0.08, -0.24], [0.6, 0.62, -0.28], [0.52, 0.98, -0.28], [0.3, 1.2, -0.26]],
+  ];
+  function titanHandDist(x, y, z) {
+    let d = Math.min(titanBone(x, y, z, [0.98, -2.5, 0.1], [0.34, -0.92, 0.1], 0.13), titanBone(x, y, z, [0.72, -2.6, -0.12], [0.06, -0.94, 0.02], 0.1));      // Elle und Speiche
+    for (const [cx, cy, cz, r] of [[0.02, -0.76, 0.12, 0.14], [0.2, -0.78, 0.06, 0.15], [0.36, -0.76, -0.02, 0.13]]) d = Math.min(d, wyrmLen(x - cx, y - cy, z - cz) - r);
+    if (y > -0.9) for (const F of TITAN_FINGERS) for (let i = 0; i < F.length - 1; i++) d = Math.min(d, titanBone(x, y, z, F[i], F[i + 1], 0.095 - i * 0.013));
+    return d;
+  }
+  const titanHand = relief({ dist: titanHandDist, axes: reliefAxes({ yaw: 0, pitch: 0, roll: 0 }), s: 58, box: { x: -90, y: -100, w: 84, h: 110 }, key: TITAN.key, fill: TITAN.fill, fillK: 0.22, tint: titanTint });
+  const titanCage = relief({ dist: titanCageDist, axes: reliefAxes({ yaw: 0.92, pitch: 0.1, roll: -0.04 }), s: 128, box: { x: -330, y: -200, w: 290, h: 140 }, key: TITAN.key, fill: TITAN.fill, fillK: 0.22, tint: titanTint });
+  const titanSkull = relief({
+    dist: titanSkullDist, axes: reliefAxes({ yaw: 0.56, pitch: 0.12, roll: 0.22 }), s: 76, box: { x: -110, y: -190, w: 125, h: 155 }, key: TITAN.key, fill: TITAN.fill, fillK: 0.22,
+    tint(p) {
+      const [ex, ey, ez, ew, eh, el] = TITAN_EYE;      // tief in der Augenhöhle bleibt es schwarz
+      return titanTint(p) * (Math.hypot((Math.abs(p[0]) - ex) / ew, (p[1] - ey) / eh, (p[2] - ez) / el) < 1.04 ? 0.3 : 1);
+    },
+  });
+  const titanWarm = () => titanHand.warm() || titanCage.warm() || titanSkull.warm();
+
+  const desertDune = (x) => 300 + Math.sin(x * 0.0085 + 2.2) * 22 + Math.sin(x * 0.021 + 0.7) * 7;      // Kamm der fernen Dünen
+  // Sand vor dem Titanen: an Hand, Schädel und Brustkorb angeweht
+  const desertDrift = (x) => {
+    const bank = (at, wd, hh) => hh * Math.exp(-(((x - at) / wd) ** 2));
+    return 322 - bank(TITAN.hand[0] + 34, 60, 22) - bank(TITAN.skull[0] + 30, 90, 14) - bank(TITAN.cage[0] + 10, 170, 24) + Math.sin(x * 0.017) * 5 + Math.sin(x * 0.06) * 1.5;
+  };
+  let titanEye = [0, 0];
   function desertFar(c, w, h) {
     const r = mulberry32(601);
-    // ferne Dünen
-    for (let x = 0; x < w; x += 2) {
-      const top = Math.round(320 - Math.abs(Math.sin(x * 0.004 + 0.6)) * 60 - Math.sin(x * 0.012) * 14);
-      box(c, x, top, 2, h - top, '#3a1a10');
-      box(c, x, top, 2, 2, '#6a3a1e');
-    }
-    // das Gerippe eines toten Titanen, halb im Sand: geschwungenes Rückgrat, Rippen, die sich darüber wölben,
-    // ein gehörnter Schädel mit klaffendem Kiefer
-    const BONE = '#2a120a', LIT = '#6a3418', tx = snap(w * 0.5), ty = 322;
-    const spine = (x) => ty - 34 - Math.sin(clamp((x - (tx - 240)) / 480, 0, 1) * Math.PI) * 26;
-    for (let k = 0; k < 10; k++) {                                       // Rippen: vom Rückgrat aus nach vorn gebogen
-      const x = tx - 210 + k * 44, sy = spine(x), hh = 110 + Math.sin(k / 9 * Math.PI) * 110;
-      c.strokeStyle = BONE; c.lineWidth = 10 - Math.abs(k - 4.5) * 0.6; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(x, sy); c.bezierCurveTo(x - 50, sy - hh * 0.5, x - 10, sy - hh, x + 30, sy - hh * 0.9); c.stroke();
-      c.strokeStyle = LIT; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(x + 4, sy - 4); c.bezierCurveTo(x - 44, sy - hh * 0.5, x - 6, sy - hh + 2, x + 30, sy - hh * 0.9 + 4); c.stroke();
-      if (k % 3 === 1) { c.strokeStyle = BONE; c.lineWidth = 6; c.beginPath(); c.moveTo(x + 30, sy - hh * 0.9); c.lineTo(x + 40, sy - hh * 0.9 + 16); c.stroke(); }   // abgebrochene Spitze
-    }
-    for (let x = tx - 240; x < tx + 250; x += 14) {                       // Wirbel
-      const y = spine(x);
-      box(c, x, y - 8, 12, 14, BONE); box(c, x + 4, y - 16, 4, 8, BONE); box(c, x, y - 8, 12, 2, LIT);
-    }
-    // Schädel: Stirn mit Hörnern, Augenhöhlen, Nasenloch, Zahnreihe, Unterkiefer im Sand
-    const sx = tx + 300, sy = ty - 52;
-    pixEllipse(c, sx, sy, 54, 38, BONE);
-    box(c, sx + 10, sy, 56, 30, BONE);
-    c.fillStyle = BONE;
-    c.beginPath(); c.moveTo(sx - 30, sy - 24); c.quadraticCurveTo(sx - 90, sy - 50, sx - 70, sy - 110); c.lineTo(sx - 60, sy - 104); c.quadraticCurveTo(sx - 70, sy - 56, sx - 14, sy - 34); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(sx + 4, sy - 34); c.quadraticCurveTo(sx + 10, sy - 90, sx + 60, sy - 110); c.lineTo(sx + 62, sy - 100); c.quadraticCurveTo(sx + 24, sy - 80, sx + 20, sy - 32); c.closePath(); c.fill();
-    box(c, sx - 16, sy - 12, 18, 14, '#7a3418'); box(c, sx + 14, sy - 10, 14, 12, '#7a3418');
-    box(c, sx - 12, sy - 8, 8, 6, '#c86a2a');                              // Glut in der Augenhöhle
-    box(c, sx + 46, sy + 6, 8, 6, '#120604');
-    for (let k = 0; k < 7; k++) box(c, sx + 12 + k * 8, sy + 28, 4, 8 + (k % 2) * 4, '#4a2412');
-    c.save(); c.translate(sx + 20, sy + 50); c.rotate(0.25); c.fillStyle = BONE; c.fillRect(-10, -6, 80, 14); c.restore();
-    box(c, sx - 54, sy - 4, 2, 30, LIT); box(c, sx - 40, sy - 32, 30, 2, LIT);
-    // Sand weht über die unteren Knochen
-    for (let x = tx - 280; x < tx + 400; x += 2) {
-      const y = Math.round(ty - 10 + Math.sin(x * 0.03) * 4 + Math.sin(x * 0.011) * 6);
-      box(c, x, y, 2, 40, '#3a1a10'); box(c, x, y, 2, 2, '#6a3a1e');
-    }
+    const lit = (x) => clamp(0.95 - Math.abs(x - 340) / 900, 0.3, 1);      // zur Sonne hin heller
+    goldSlope(c, r, 0, w, desertDune, h, (x) => lit(x) * 0.8, [[0, '#260e09'], [0.4, '#401a0e'], [0.75, '#683016'], [1, '#a05a32']], 0);
     // halb versunkener Tempel am linken Rand
     const px = snap(w * 0.1), pb = 330;
     for (let k = 0; k < 4; k++) { box(c, px - 40 + k * 26, pb - 70 + (k === 2 ? 26 : 0), 12, 70 - (k === 2 ? 26 : 0), '#2a1208'); box(c, px - 40 + k * 26, pb - 70 + (k === 2 ? 26 : 0), 2, 70 - (k === 2 ? 26 : 0), '#5a2a14'); }
     box(c, px - 46, pb - 80, 74, 10, '#2a1208'); box(c, px - 46, pb - 80, 74, 2, '#5a2a14');
-    for (let i = 0; i < 30; i++) box(c, r() * w, 330 + r() * 50, 4, 2, '#5a2a16');
+    titanCage.draw(c, ...TITAN.cage, TITAN_BONE);
+    titanSkull.draw(c, ...TITAN.skull, TITAN_BONE);
+    titanHand.draw(c, ...TITAN.hand, TITAN_BONE);
+    titanEye = titanSkull.pt(...TITAN.skull, TITAN_EYE[0], TITAN_EYE[1] - 0.18, TITAN_EYE[2]).map(snap);
+    goldSlope(c, r, 0, w, desertDrift, h, lit, [[0, '#2a100a'], [0.4, '#4a2010'], [0.75, '#76391a'], [1, '#c07440']], 0);
+    for (let i = 0; i < 30; i++) box(c, r() * w, 340 + r() * 50, 4, 2, '#5a2a16');
     desertCrests.length = 0;
-    for (let x = 30; x < w; x += 120 + r() * 80) desertCrests.push({ x: snap(x), y: Math.round(320 - Math.abs(Math.sin(x * 0.004 + 0.6)) * 60 - Math.sin(x * 0.012) * 14) });
+    for (let x = 30; x < w; x += 120 + r() * 80) desertCrests.push({ x: snap(x), y: Math.round(Math.min(desertDune(x), desertDrift(x))) });
   }
-  // Sandschleier wehen von den Dünenkämmen
+  // Sandschleier wehen von den Dünenkämmen, Sand rinnt aus der Augenhöhle, Geier kreisen zwischen Hand und Schädel
   const desertCrests = [];
   function desertFarFx(c, t, ox, oy) {
     desertCrests.forEach((p, i) => {
@@ -2609,48 +2693,185 @@ function makeBackdrops(P) {
         c.restore();
       }
     });
+    const ex = ox + titanEye[0], ey = oy + titanEye[1];
+    for (let i = 0; i < 12; i++) {
+      const q = (t * 0.7 + i / 12) % 1;
+      box(c, ex + (i % 3) * 2 - 2 + q * 4, ey + q * q * 74, 2, q > 0.5 ? 4 : 2, i % 2 ? '#e0a060' : '#a8683a');
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = t * (0.2 + i * 0.03) + i * 2.3, x = ox + TITAN.hand[0] + 50 + Math.cos(a) * (120 + i * 26), y = oy + 116 + i * 16 + Math.sin(a) * 18;
+      const up = (t * 0.35 + i * 0.4) % 1 < 0.3 && Math.floor(t * 6 + i) % 2 ? 4 : 0;      // meist im Gleitflug
+      box(c, x - 12, y - up - 2, 6, 2, '#0c0403'); box(c, x - 8, y - up / 2, 8, 2, '#0c0403'); box(c, x - 2, y, 4, 4, '#0c0403'); box(c, x, y - up / 2, 8, 2, '#0c0403'); box(c, x + 6, y - up - 2, 6, 2, '#0c0403');
+    }
   }
+  /* Mittelebene der Knochenwüste: gedämpft, damit nichts mit Sonnenlegionären, Knochenkolossen oder Beute verwechselt wird. Licht wie dort von links.
+     Hohe Obelisken stehen nur neben Hand und Schädel, dazwischen bleibt alles unter dem Kiefer (rund 130 Einheiten) */
+  const WASTE = { bone: ['#140806', '#50342a', '#86603e'], wood: ['#100604', '#28130b', '#4c2a16'], bronze: ['#140905', '#402510', '#74481f'] };
+  // Stab mit dunklem Rand und Licht auf der linken bzw. oberen Kante; pts = Linienzug
+  function litLine(c, pts, wd, [ink, mid, hi]) {
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [o, lw, col] of [[0, wd + 3, ink], [0, wd, mid], [-wd * 0.25, Math.max(1.5, wd * 0.35), hi]]) {
+      c.strokeStyle = col; c.lineWidth = lw;
+      c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x + o, y + o) : c.moveTo(x + o, y + o))); c.stroke();
+    }
+  }
+  // gebogene Rippe, läuft zur Spitze hin dünn aus; dir = Seite, zu der sie sich neigt
+  function deadRib(c, x, y, len, dir, wd, [ink, mid, hi] = WASTE.bone) {
+    const at = (q) => { const a = 2 * q * (1 - q), b = q * q; return [x - dir * len * 0.42 * a + dir * len * 0.4 * b, y - len * 0.75 * a - len * b]; };
+    for (const [o, grow, col] of [[0, 1.6, ink], [0, 0, mid], [-1, -0.55, hi]]) for (let q = 0; q <= 1; q += 0.02) {
+      const [X, Y] = at(q), rr = wd * (1 - q * 0.7) * (grow < 0 ? 1 + grow : 1) + Math.max(0, grow);
+      box(c, X - rr + o * wd * 0.4, Y - 1, rr * 2, 2, col);
+    }
+  }
+  // Düne: Luvseite im Licht mit Windrippeln, Leeseite im Schatten, dazwischen zieht sich der Grat geschwungen herab
+  function wasteDune(c, cx, hw, hh, base, k, seed) {
+    const peak = 0.22;
+    const top = perLine((x) => {
+      const u = (x - cx) / hw, v = clamp(u < peak ? (u + 1) / (peak + 1) : (1 - u) / (1 - peak), 0, 1);
+      return base - hh * (0.35 * v + 0.65 * v * v * (3 - 2 * v)) + (wyrmNoise(x * 0.03, seed) - 0.5) * 4;
+    });
+    const edge = perLine((y) => { const q = clamp((y - base + hh) / hh, 0, 1); return cx + hw * (peak - Math.sin(q * 4.2) * 0.07 * (1 + q) + q * 0.16) + (wyrmNoise(y * 0.08, seed + 5) - 0.5) * 10; });
+    dither(c, cx - hw, base - hh - 6, hw * 2, hh + 8, (x, y) => {
+      const d = y - top(x);
+      if (d < 0) return null;
+      const fade = 1 - d / (hh + 10);
+      if (x > edge(y)) return clamp((d < 2 ? 0.4 : 0.16) + 0.12 * fade + (wyrmNoise(x * 0.05, y * 0.12 + seed) - 0.5) * 0.08, 0, 1) * k;
+      const ripple = Math.sin(y * 0.9 + x * 0.16 + wyrmNoise(x * 0.04, y * 0.07 + seed) * 7) * 0.05;
+      return clamp((d < 2 ? 0.95 : 0.3 + 0.36 * fade + ripple + (wyrmNoise(x * 0.05, y * 0.12 + seed) - 0.5) * 0.16) * k, 0, 1);
+    }, WASTE_SAND);
+  }
+  const WASTE_SAND = bands([[0, '#160907'], [0.3, '#2a130b'], [0.6, '#4a2412'], [1, '#a45c30']], 9);
+  // Obelisk des Sonnenreichs, geneigt im Sand: Schauseite links im Licht mit Zeichenspalte und Sonnenscheibe; snapped = Spitze abgebrochen
+  function wasteObelisk(c, x, y, oh, tilt, seed, snapped) {
+    const co = Math.cos(tilt), si = Math.sin(tilt), cap = snapped ? 0 : 22, pad = oh * Math.abs(si) + 24;
+    dither(c, x - pad, y - oh - cap - 4, pad * 2, oh + cap + 8, (X, Y) => {
+      const dx = X - x, dy = Y - y, lx = dx * co + dy * si, ly = dx * si - dy * co;
+      if (ly < -4 || ly > oh + cap) return null;
+      if (snapped && ly > oh - 14 + lx * 0.5 + wyrmNoise(X * 0.16, seed) * 12) return null;
+      const hw = ly > oh ? 11 * (1 - (ly - oh) / cap) : 19 - 8 * ly / oh, rim = hw * 0.4;
+      if (Math.abs(lx) > hw) return null;
+      if (hw - Math.abs(lx) < 2) return lx < 0 ? 0.8 : 0;
+      const wear = (wyrmNoise(X * 0.12, Y * 0.12 + seed) - 0.5) * 0.24;
+      if (Math.abs(wyrmNoise(X * 0.07 + seed, Y * 0.05) - 0.5) < 0.014) return 0;      // Riss
+      if (lx > rim) return clamp(0.12 + wear * 0.5, 0, 1);
+      const sun = Math.hypot(lx - (rim - hw) / 2, ly - oh * 0.72);
+      if (sun < 7) return sun < 4 ? 1 : 0.08;
+      const cx = Math.floor((lx + hw) / 4), cy = Math.floor(ly / 5);
+      const glyph = ly < oh * 0.62 && ly > 26 && lx > -hw + 5 && lx < rim - 3 && ly % 15 > 4 && wyrmHash(cx + seed * 7, cy) < 0.5;
+      return clamp((glyph ? 0.16 : 0.5) + wear + (ly > oh ? 0.16 : 0), 0, 1);
+    }, bands([[0, '#110605'], [0.3, '#2c140c'], [0.6, '#5a2e18'], [1, '#a86030']], 8));
+  }
+  // Geier auf Beute oder Stein: geduckter Leib, Halskrause, kahler Kopf; dir = Blickrichtung
+  function vulture(c, x, y, dir) {
+    const b = (dx, dy, bw, bh, col) => box(c, dir > 0 ? x + dx : x - dx - bw, y + dy, bw, bh, col);
+    b(-10, -16, 14, 10, '#0e0504'); b(-14, -10, 12, 8, '#0e0504'); b(-18, -4, 8, 6, '#0e0504'); b(-4, -6, 4, 6, '#0e0504');
+    b(-8, -18, 12, 2, '#5a2c18'); b(-12, -12, 4, 2, '#3a1a10');
+    b(2, -20, 4, 6, '#7a4a2e'); b(4, -24, 6, 6, '#5e2c1e'); b(10, -22, 4, 4, '#2a120c'); b(6, -22, 2, 2, '#a86030');
+  }
+  // Verurteilter am Balken, bis auf die Knochen ausgedörrt. (x, y) = Halsansatz; arms / legs: Gelenke relativ dazu, tilt = Kopfneigung
+  function wasteDead(c, x, y, arms, legs, tilt) {
+    for (const L of [...legs, ...arms]) litLine(c, L.map(([a, b]) => [x + a, y + b]), 2.6, WASTE.bone);
+    litLine(c, [[x, y], [x + tilt * 0.3, y + 32]], 3, WASTE.bone);                                  // Wirbelsäule
+    for (let k = 0; k < 5; k++) {                                                                    // Rippen
+      const hw = [7, 9, 9, 8, 5][k];
+      box(c, x - hw - 1, y + 3 + k * 4, hw * 2 + 2, 4, WASTE.bone[0]);
+      box(c, x - hw, y + 3 + k * 4, hw * 2, 2, WASTE.bone[1]); box(c, x - hw, y + 3 + k * 4, hw, 2, WASTE.bone[2]);
+    }
+    box(c, x - 7, y + 30, 14, 6, WASTE.bone[0]); box(c, x - 6, y + 30, 12, 4, WASTE.bone[1]);          // Becken
+    const hx = snap(x + tilt), hy = y - 9, face = tilt < 0 ? -2 : 2;                                  // Kopf, zur Seite gesunken
+    pixEllipse(c, hx, hy, 9, 9, WASTE.bone[0]); pixEllipse(c, hx, hy, 7, 7, '#60402e'); pixEllipse(c, hx - 2, hy - 3, 4, 3, '#8e6844');
+    box(c, hx + face - 4, hy, 4, 4, '#120605'); box(c, hx + face + 2, hy, 4, 4, '#120605');
+    box(c, hx + face - 4, hy + 6, 8, 4, '#50342a'); box(c, hx + face - 2, hy + 6, 2, 4, '#120605');
+  }
+  let wasteRags = [];      // Stofffetzen, die desertMidFx im Wind flattern lässt: [x, y, Länge, Breite]
   function desertMid(c, w, h) {
-    const r = mulberry32(613);
-    const base = GROUND_Y - 6;
-    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#4a2414'], [1, '#2a120a']], 4));
-    box(c, 0, base - 6, w, h - base + 6, '#24100a');
-    // nähere Dünenkämme
-    for (let x = 0; x < w; x += 2) {
-      const top = Math.round(base - 40 - Math.abs(Math.sin(x * 0.006 + 1.4)) * 40);
-      box(c, x, top, 2, base - top, '#3a1c0e');
-      box(c, x, top, 2, 2, '#8a4a22');
+    const r = mulberry32(613), base = GROUND_Y - 6;
+    goldSlope(c, r, 0, w, (x) => base - 66 + Math.sin(x * 0.007 + 1) * 9 + Math.sin(x * 0.019) * 4, h, () => 0.42, [[0, '#1c0c08'], [0.5, '#34180d'], [1, '#6a3419']], 0);
+    // hintere Dünen
+    for (const [x, hw, hh, k] of [[90, 260, 84, 0.86], [1290, 270, 92, 0.7], [470, 250, 70, 0.92], [860, 300, 88, 0.8]]) wasteDune(c, x, hw, hh, base + 4, k, x);
+
+    // Obelisken: zwei hohe am Rand, ein geborstener in der Mitte, seine Spitze liegt daneben
+    wasteObelisk(c, 232, base, 176, -0.09, 3); wasteObelisk(c, 1016, base, 188, 0.08, 11); wasteObelisk(c, 1352, base, 150, -0.13, 19);
+    wasteObelisk(c, 622, base, 92, 0.12, 27, true); wasteObelisk(c, 716, base - 8, 34, 1.32, 31);
+    vulture(c, 232 - 15, base - 192, 1); vulture(c, 622 + 9, base - 80, -1);
+
+    // halb versunkene Sonnenscheibe des Reichs
+    const sx = 872, sy = base - 26;
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (1.02 + i * 0.12), l = i === 5 ? 48 : 62; litLine(c, [[sx + Math.cos(a) * 40, sy + Math.sin(a) * 40], [sx + Math.cos(a) * l, sy + Math.sin(a) * l]], 5, WASTE.bronze); }
+    dither(c, sx - 44, sy - 44, 88, 70, (x, y) => {
+      const dx = x - sx, dy = y - sy, d = Math.hypot(dx, dy);
+      if (d > 42) return null;
+      if (d > 39 || Math.abs(d - 28) < 1.6) return 0;
+      return clamp(0.42 - dx / 120 - dy / 110 + (d > 28 ? 0.14 : 0) + (wyrmNoise(x * 0.14, y * 0.14) - 0.5) * 0.5, 0, 1);
+    }, bands([[0, WASTE.bronze[0]], [0.45, '#2e1a0c'], [0.75, '#523113'], [1, '#855626']], 7));
+
+    // Verurteilte: am Querbalken, am Schragen, an den Handgelenken aufgehängt; ein Pfahl ist leer bis auf einen Arm
+    wasteRags = [];
+    litLine(c, [[404, base + 4], [408, base - 128]], 7, WASTE.wood); litLine(c, [[372, base - 104], [444, base - 108]], 5, WASTE.wood);
+    wasteDead(c, 407, base - 100, [[[-4, 2], [-18, 0], [-33, -5]], [[4, 2], [18, 1], [34, -8]]], [[[-4, 34], [-7, 50], [-2, 66]], [[4, 34], [5, 50], [2, 68]]], -5);
+    wasteRags.push([401, base - 68, 26, 8]);
+    litLine(c, [[752, base + 4], [810, base - 112]], 6, WASTE.wood); litLine(c, [[812, base + 4], [754, base - 112]], 6, WASTE.wood);
+    wasteDead(c, 782, base - 78, [[[-4, 2], [-15, -9], [-24, -26]], [[4, 2], [16, -8], [25, -25]]], [[[-4, 34], [-12, 48], [-20, 66]], [[4, 34], [14, 50]]], 4);
+    litLine(c, [[1164, base + 4], [1160, base - 126]], 7, WASTE.wood); litLine(c, [[1160, base - 122], [1190, base - 122]], 5, WASTE.wood);
+    wasteDead(c, 1184, base - 78, [[[-4, 2], [-7, -18], [-1, -40]], [[4, 2], [8, -18], [2, -40]]], [[[-4, 34], [-5, 52], [-3, 68]], [[4, 34], [6, 50], [4, 64]]], 5);
+    wasteRags.push([1180, base - 46, 30, 10]); vulture(c, 1160, base - 125, 1);
+    litLine(c, [[50, base + 4], [38, base - 116]], 7, WASTE.wood); litLine(c, [[8, base - 88], [72, base - 100]], 5, WASTE.wood);
+    litLine(c, [[66, base - 97], [68, base - 78], [62, base - 62]], 2.6, WASTE.bone); wasteRags.push([12, base - 88, 22, 6]);
+
+    // Gerippe von Lasttieren: Rückgrat, zwei Rippenreihen, langer Schädel
+    for (const [x, n, len] of [[508, 6, 54], [1236, 5, 46]]) {
+      const back = (k) => base - 16 - Math.sin((k + 0.5) / n * Math.PI) * 10;
+      for (let k = 0; k < n; k++) deadRib(c, x + k * 13 + 8, back(k) + 4, len * (0.66 + 0.24 * Math.sin((k + 0.6) / n * Math.PI)), 1, 2.4, ['#100604', '#2a1810', '#3e261a']);
+      for (let k = -1; k <= n; k++) { box(c, x + k * 13 - 5, back(k) - 3, 11, 8, WASTE.bone[0]); box(c, x + k * 13 - 4, back(k) - 2, 9, 5, WASTE.bone[1]); box(c, x + k * 13 - 4, back(k) - 2, 6, 2, WASTE.bone[2]); }
+      for (let k = 0; k < n; k++) deadRib(c, x + k * 13, back(k) + 6, len * (0.74 + 0.3 * Math.sin((k + 0.6) / n * Math.PI)), 1, 3.2);
     }
-    // halb versunkene Obelisken mit Sonnenzeichen
-    for (let x = 140 + r() * 120; x < w; x += 420 + r() * 300) {
-      const oh = 120 + r() * 80, tilt = (r() - 0.5) * 0.3;
-      c.save(); c.translate(snap(x), base); c.rotate(tilt);
-      c.fillStyle = '#1a0c08';
-      c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.lineTo(10, -oh); c.lineTo(0, -oh - 16); c.lineTo(-10, -oh); c.closePath(); c.fill();
-      c.fillStyle = '#5a2a16'; c.fillRect(-4, -oh * 0.6, 8, 8); c.fillRect(-8, -oh * 0.6 + 2, 16, 4);
-      // ein Geier hockt auf der Spitze
-      c.fillStyle = '#120604'; c.fillRect(-6, -oh - 26, 12, 12); c.fillRect(2, -oh - 32, 4, 8); c.fillRect(4, -oh - 32, 6, 4); c.fillRect(-10, -oh - 22, 4, 10);
-      c.restore();
+    // ihre Schädel liegen davor im Sand
+    for (const [x, y] of [[484, base - 16], [1214, base - 18]]) {
+      litLine(c, [[x + 8, y - 4], [x + 18, y - 18], [x + 14, y - 28]], 3, WASTE.bone);      // Horn
+      pixEllipse(c, x + 4, y, 11, 9, WASTE.bone[0]); pixEllipse(c, x - 10, y + 6, 13, 7, WASTE.bone[0]);
+      pixEllipse(c, x + 4, y, 9, 7, WASTE.bone[1]); pixEllipse(c, x - 10, y + 6, 11, 5, WASTE.bone[1]);
+      pixEllipse(c, x, y - 3, 8, 3, WASTE.bone[2]); box(c, x - 18, y + 2, 12, 2, WASTE.bone[2]); box(c, x + 2, y - 2, 6, 5, '#120605'); box(c, x - 18, y + 5, 4, 2, '#120605');
     }
-    // Gekreuzigte an Pfahlkreuzen, ausgedörrt bis auf die Knochen
-    for (let i = 0; i < 4; i++) {
-      const cx = snap(80 + i * (w - 160) / 3 + r() * 60), ch = 120 + r() * 30;
-      box(c, cx - 3, base - ch, 6, ch, '#1e0c06'); box(c, cx - 30, base - ch + 18, 60, 5, '#1e0c06');
-      skull(c, cx, base - ch + 10, '#b8a888', '#e0d4b8');
-      box(c, cx - 6, base - ch + 22, 12, 24, '#8a7a60');
-      for (let k = 0; k < 4; k++) box(c, cx - 6, base - ch + 24 + k * 5, 12, 2, '#5a4a36');       // Rippen
-      box(c, cx - 26, base - ch + 20, 20, 3, '#8a7a60'); box(c, cx + 6, base - ch + 20, 20, 3, '#8a7a60');
-      box(c, cx - 5, base - ch + 46, 3, 26, '#8a7a60'); box(c, cx + 2, base - ch + 46, 3, 22, '#8a7a60');
-      box(c, cx - 8, base - ch + 30, 2, 20, '#4a1a0a');      // Fetzen eines Tuchs
+    // Speere und Spiegelschilde der gefallenen Legion
+    for (const [x, len, lean, rag] of [[330, 92, 0.16, 1], [560, 74, -0.3, 0], [940, 96, -0.12, 1], [956, 70, 0.24, 0], [1090, 84, 0.2, 0]]) {
+      const tx = x + Math.sin(lean) * len, ty = base - Math.cos(lean) * len;
+      litLine(c, [[x, base + 4], [tx, ty]], 2.4, WASTE.wood);
+      litLine(c, [[tx, ty], [tx + Math.sin(lean) * 13, ty - 13]], 4, WASTE.bronze);
+      if (rag) wasteRags.push([snap(tx), snap(ty) + 4, 28, 10]);
     }
-    for (let i = 0; i < 8; i++) {      // Rippenknochen aus dem Sand
-      const x = r() * w;
-      c.save(); c.translate(snap(x), base); c.rotate((r() - 0.5) * 0.5);
-      c.fillStyle = '#8a7a60'; c.fillRect(-2, -40 - r() * 30, 5, 70); c.fillStyle = '#b8a888'; c.fillRect(-2, -40, 2, 30);
-      c.restore();
+    for (const [x, y, q] of [[356, base - 22, 22], [1116, base - 22, 24]]) {
+      dither(c, x - q, y - q, q * 2, q * 2, (X, Y) => {      // runder Schild, schräg im Sand: Randwulst, Buckel, Spiegelglanz
+        const dx = (X - x) / q, dy = (Y - y) / q * 1.12, d = Math.hypot(dx, dy);
+        if (d > 1) return null;
+        if (d > 0.9 || Math.abs(d - 0.7) < 0.06) return 0;
+        if (d < 0.2) return dx + dy < 0 ? 1 : 0.3;
+        return clamp(0.4 - dx * 0.28 - dy * 0.24 + (d > 0.7 ? 0.2 : 0) + (Math.abs(dx - dy * 0.6 + 0.2) < 0.09 ? 0.4 : 0), 0, 1);
+      }, bands([[0, WASTE.bronze[0]], [0.45, '#2e1a0c'], [0.75, '#4e2f14'], [1, '#7c5228']], 7));
     }
+
+    // vordere Dünen: alles steckt mit den Füßen im Sand
+    for (const [x, hw, hh, k] of [[300, 210, 28, 0.62], [1180, 230, 30, 0.6], [690, 240, 26, 0.64], [-10, 160, 30, 0.6], [960, 180, 22, 0.6], [1400, 170, 32, 0.56], [500, 150, 20, 0.66]]) wasteDune(c, x, hw, hh, base + 6, k, x + 77);
     // Hitzeflimmern
-    dither(c, 0, base - 60, w, 60, (x, y) => (y - (base - 60)) / 60, bands([[0, '#e0a060', 0], [0.6, '#e0a060', 0.08], [1, '#ffd0a0', 0.16]], 4), true);
+    dither(c, 0, base - 60, w, 60, (x, y) => (y - (base - 60)) / 60, bands([[0, '#e0a060', 0], [0.6, '#e0a060', 0.05], [1, '#ffd0a0', 0.1]], 4), true);
+  }
+  // Stofffetzen flattern nach rechts im Wind, Sand kriecht in dünnen Schlangen über die Dünen
+  function desertMidFx(c, t, ox, oy) {
+    for (const [rx, ry, len, wd] of wasteRags) {
+      const x = ox + rx, y = oy + ry;
+      if (x < -40 || x > VIEW_W + 10) continue;
+      for (let i = 0; i < len; i += 2) {
+        const q = i / len, sway = Math.round(Math.sin(t * 5 - i * 0.28 + rx) * 3 * q) * 2, hh = Math.max(2, snap(wd * (1 - q * 0.6)));
+        box(c, x + i, y + i * 0.35 + sway * 0.7, 2, hh, (i >> 1) % 5 === 4 ? '#2c0c08' : '#54160e');
+        box(c, x + i, y + i * 0.35 + sway * 0.7, 2, 2, '#8a2e1a');
+      }
+    }
+    for (let i = 0; i < 9; i++) {
+      const q = (t * (0.05 + (i % 3) * 0.015) + i * 0.137) % 1, x = snap(((i * 211 + q * 420) % (RW + 80)) - 40 + ox), y = oy + GROUND_Y - 14 - (i % 4) * 11;
+      if (x < -60 || x > VIEW_W) continue;
+      c.save(); c.globalAlpha = q < 0.2 || q > 0.8 ? 0.2 : 0.4;
+      for (let k = 0; k < 14; k++) box(c, x + k * 4, y + Math.sin(k * 0.6 + t * 3 + i) * 2, 4, 2, k % 4 ? '#b8764a' : '#e0a870');
+      c.restore();
+    }
   }
   function desertGround(c, w, h) {
     const r = mulberry32(631);
@@ -2777,88 +2998,99 @@ function makeBackdrops(P) {
     const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
     return lerp(lerp(wyrmHash(i, j), wyrmHash(i + 1, j), a), lerp(wyrmHash(i, j + 1), wyrmHash(i + 1, j + 1), a), b);
   }
-  // Schädelpunkt → Bild (Einheiten), passend zur Drehung in wyrmSkull
-  const wyrmAxes = (() => {
-    const sy = Math.sin(WYRM.yaw), cy = Math.cos(WYRM.yaw), sp = Math.sin(WYRM.pitch), cp = Math.cos(WYRM.pitch);
+  /* Plastische Formen (Urdrache, Titan): eine Abstandsfunktion wird je Weltpixel mit einem Strahl abgetastet, ausgeleuchtet und
+     über eine Farbreihe gerastert. Blickachsen im Raum der Form: R nach rechts, U nach oben, V zum Betrachter */
+  function reliefAxes({ yaw, pitch, roll }) {
+    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
     const R = [cy, 0, -sy], V = [sy * cp, -sp, cy * cp], U = [sy * sp, cp, cy * sp];
-    const cr = Math.cos(WYRM.roll), sr = Math.sin(WYRM.roll);      // Neigung: Schnauze hebt sich
+    const cr = Math.cos(roll), sr = Math.sin(roll);      // Neigung: was nach links zeigt, hebt sich
     return { V, R: R.map((r, i) => r * cr + U[i] * sr), U: U.map((u, i) => u * cr - R[i] * sr) };
-  })();
-  function wyrmPt(cx, cy, x, y, z) {
-    const { R, U } = wyrmAxes;
-    return [cx + (x * R[0] + y * R[1] + z * R[2]) * WYRM.s, cy - (x * U[0] + y * U[1] + z * U[2]) * WYRM.s];
   }
-  // Helligkeit je Weltpixel um den Schädelpunkt, −1 = leer. Die ganze Form kostet rund eine Viertelsekunde und das nächste Reich
-  // soll auch ohne Ladebildschirm (js/loader.js) nicht länger stocken als nötig – dort entsteht sie zeilenweise (warm); fehlt noch etwas, holt wyrmSkull es nach
-  const WYRM_BOX = { x: -190, y: -230, w: 200, h: 175 }, wyrmMap = new Float32Array(WYRM_BOX.w * WYRM_BOX.h);
-  let wyrmRows = 0;
-  function wyrmBake(rows) {
-    for (const end = Math.min(WYRM_BOX.h, wyrmRows + rows); wyrmRows < end; wyrmRows++) {
-      for (let i = 0; i < WYRM_BOX.w; i++) wyrmMap[wyrmRows * WYRM_BOX.w + i] = wyrmLight(WYRM_BOX.x + i * 2 + 1, WYRM_BOX.y + wyrmRows * 2 + 1);
-    }
-  }
-  const wyrmWarm = () => { wyrmBake(5); return wyrmRows < WYRM_BOX.h; };
-  function wyrmSkull(c, cx, cy) {
-    wyrmBake(WYRM_BOX.h);
-    const B = WYRM_BOX;
-    dither(c, cx + B.x, cy + B.y, B.w * 2, B.h * 2, (X, Y) => {
-      const k = wyrmMap[((Y - cy - B.y) >> 1) * B.w + ((X - cx - B.x) >> 1)];
-      return k < 0 ? null : k;
-    }, bands([[0, '#050303'], [0.16, '#1c0f08'], [0.36, '#4a2a12'], [0.58, '#8a5a28'], [0.8, '#cc9c58'], [1, '#fff0c8']], 11));
-  }
-  const wyrmLight = (() => {
-    const { R, U, V } = wyrmAxes, S = WYRM.s;
-    const dir = (r, u, v) => { const o = [0, 1, 2].map((i) => R[i] * r + U[i] * u + V[i] * v), n = Math.hypot(...o); return o.map((q) => q / n); };
-    const key = dir(-0.3, 0.85, 0.45), fill = dir(-0.35, -0.8, 0.45);     // Lichtschacht von oben, Widerschein des Golds von unten
+  /* o: dist(x, y, z), axes, s (Einheiten je Formmaß), box (Ausschnitt um den Bezugspunkt, w × h in Weltpixeln), key und fill
+     (Lichter als [rechts, oben, vorn]), fillK, tint(p) = Flecken, Risse, Höhlen als Faktor.
+     Gerechnet wird einmal, eine große Form kostet rund eine Viertelsekunde: beim Laden zeilenweise (warm, true = noch nicht fertig),
+     fehlt beim Zeichnen noch etwas, holt draw es nach. Helligkeit −1 = leer */
+  function relief(o) {
+    const { R, U, V } = o.axes, S = o.s, B = o.box, dist = o.dist;
+    const dir = ([r, u, v]) => { const q = [0, 1, 2].map((i) => R[i] * r + U[i] * u + V[i] * v), n = Math.hypot(...q); return q.map((a) => a / n); };
+    const key = dir(o.key), fill = dir(o.fill);
     const from = (X, Y) => { const u = X / S, v = -Y / S; return [R[0] * u + U[0] * v + V[0] * 3.2, R[1] * u + U[1] * v + V[1] * 3.2, R[2] * u + U[2] * v + V[2] * 3.2]; };
     // Blöcke zu 16 Einheiten tasten sich gemeinsam vor: leere fallen ganz weg, die übrigen Strahlen beginnen kurz vor dem Knochen
     const BL = 16, reach = BL * 0.71 / S + 0.03, starts = new Map();
     const startOf = (X, Y) => {
-      const bx = Math.floor(X / BL), by = Math.floor(Y / BL), key = by * 4096 + bx + 2048;
-      let t = starts.get(key);
+      const bx = Math.floor(X / BL), by = Math.floor(Y / BL), id = by * 4096 + bx + 2048;
+      let t = starts.get(id);
       if (t !== undefined) return t;
-      const o = from((bx + 0.5) * BL, (by + 0.5) * BL);
+      const a = from((bx + 0.5) * BL, (by + 0.5) * BL);
       t = 0;
       for (let i = 0; i < 40; i++) {
-        const d = wyrmDist(o[0] - V[0] * t, o[1] - V[1] * t, o[2] - V[2] * t) - reach;
+        const d = dist(a[0] - V[0] * t, a[1] - V[1] * t, a[2] - V[2] * t) - reach;
         if (d < 0.01) break;
         t += d * 0.9;
         if (t > 6.4) { t = -1; break; }
       }
-      starts.set(key, t);
+      starts.set(id, t);
       return t;
     };
-    return (X, Y) => {
+    const light = (X, Y) => {
       let t = startOf(X, Y), d = 1, near = 1;
       if (t < 0) return -1;
-      const o = from(X, Y);
+      const a = from(X, Y);
       for (let i = 0; i < 44 && t < 6.4; i++) {
-        d = wyrmDist(o[0] - V[0] * t, o[1] - V[1] * t, o[2] - V[2] * t);
+        d = dist(a[0] - V[0] * t, a[1] - V[1] * t, a[2] - V[2] * t);
         near = Math.min(near, d);
         if (d < 0.008) break;
         t += d * 0.9;
       }
       if (d > 0.02) return near < 0.02 ? 0 : -1;                      // dunkle Kontur
-      const p = [0, 1, 2].map((i) => o[i] - V[i] * t), e = 0.012;
-      const n = [wyrmDist(p[0] + e, p[1], p[2]) - d, wyrmDist(p[0], p[1] + e, p[2]) - d, wyrmDist(p[0], p[1], p[2] + e) - d];
+      const p = [0, 1, 2].map((i) => a[i] - V[i] * t), e = 0.012;
+      const n = [dist(p[0] + e, p[1], p[2]) - d, dist(p[0], p[1] + e, p[2]) - d, dist(p[0], p[1], p[2] + e) - d];
       const nl = Math.hypot(...n) || 1;
       for (let i = 0; i < 3; i++) n[i] /= nl;
       const lit = (L) => Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
-      const at = (L, q) => wyrmDist(p[0] + L[0] * q, p[1] + L[1] * q, p[2] + L[2] * q);
+      const at = (L, q) => dist(p[0] + L[0] * q, p[1] + L[1] * q, p[2] + L[2] * q);
       const ao = clamp(0.25 + (at(n, 0.08) / 0.08 + at(n, 0.25) / 0.25) * 0.42, 0, 1);
-      let k = lit(key), sh = 1;
+      const k = lit(key);
+      let sh = 1;
       if (k > 0) for (let q = 0.08, i = 0; i < 9 && q < 1.8; i++) { const h = at(key, q); sh = Math.min(sh, h * 9 / q); if (sh <= 0) { sh = 0; break; } q += Math.max(0.05, h); }
+      return (0.04 + k * sh * 0.95 + lit(fill) * o.fillK) * ao * o.tint(p);
+    };
+    const map = new Float32Array(B.w * B.h);
+    let rows = 0;
+    const bake = (n) => {
+      for (const end = Math.min(B.h, rows + n); rows < end; rows++) {
+        for (let i = 0; i < B.w; i++) map[rows * B.w + i] = light(B.x + i * 2 + 1, B.y + rows * 2 + 1);
+      }
+    };
+    return {
+      // Punkt der Form → Bild
+      pt: (cx, cy, x, y, z) => [cx + (x * R[0] + y * R[1] + z * R[2]) * S, cy - (x * U[0] + y * U[1] + z * U[2]) * S],
+      warm: () => { bake(5); return rows < B.h; },
+      draw(c, cx, cy, cols) {
+        bake(B.h);
+        dither(c, cx + B.x, cy + B.y, B.w * 2, B.h * 2, (X, Y) => {
+          const k = map[((Y - cy - B.y) >> 1) * B.w + ((X - cx - B.x) >> 1)];
+          return k < 0 ? null : k;
+        }, cols);
+      },
+    };
+  }
+  const wyrm = relief({
+    dist: wyrmDist, axes: reliefAxes(WYRM), s: WYRM.s, box: { x: -190, y: -230, w: 200, h: 175 },
+    key: [-0.3, 0.85, 0.45], fill: [-0.35, -0.8, 0.45], fillK: 0.3,      // Lichtschacht von oben, Widerschein des Golds von unten
+    tint(p) {
       // Flecken und feine Risse
       const grain = 0.8 + 0.32 * wyrmNoise(p[2] * 5 + p[0] * 3, p[1] * 7), crack = Math.abs(wyrmNoise(p[2] * 2.6 + 7, p[1] * 3.4 + p[0] * 2) - 0.5) < 0.018 ? 0.5 : 1;
       // tief in der Augenhöhle bleibt es schwarz
       const [ex, ey, ez, ew, eh, el] = WYRM_EYE, hollow = Math.hypot((Math.abs(p[0]) - ex) / ew, (p[1] - ey) / eh, (p[2] - ez) / el) < 1.03 ? 0.22 : 1;
-      return (0.04 + k * sh * 0.95 + lit(fill) * 0.3) * ao * grain * crack * hollow;
-    };
-  })();
+      return grain * crack * hollow;
+    },
+  });
+  const WYRM_BONE = bands([[0, '#050303'], [0.16, '#1c0f08'], [0.36, '#4a2a12'], [0.58, '#8a5a28'], [0.8, '#cc9c58'], [1, '#fff0c8']], 11);
 
   // Kamm der fernen Goldberge
   const lairDune = ridgeFn(322, 20, 9, 3, 717);
-  // Goldhang: Kamm im Licht, darunter gerastert in den Schatten, übersät mit Münzen. lit(x) = 0…1 Helligkeit
+  // Goldhang: Kamm im Licht, darunter gerastert in den Schatten, übersät mit Münzen (coins = 0: Sanddüne). lit(x) = 0…1 Helligkeit
   function goldSlope(c, r, x0, x1, topFn, bot, litFn, stops, coins) {
     const top = perLine(topFn), lit = perLine(litFn);
     dither(c, x0, 200, x1 - x0, bot - 200, (x, y) => {
@@ -2916,16 +3148,16 @@ function makeBackdrops(P) {
       pixEllipse(c, x, y, s * 0.85, s * 0.8, '#0c0604'); pixEllipse(c, x, y, s * 0.6, s * 0.6, '#6a441c'); box(c, x - s * 0.4, y - s * 0.6, s * 0.7, 2, '#c89a54');
     }
     // Schlund: Dunkel zwischen den Kiefern, darin glimmt es
-    const maw = wyrmPt(cx, cy, 0.05, -0.72, 0.75);
+    const maw = wyrm.pt(cx, cy, 0.05, -0.72, 0.75);
     c.fillStyle = '#050303'; c.beginPath();
-    [[0.7, -0.2, -0.4], [0.42, -0.25, 0.6], [0.2, -0.35, 1.9], [-0.2, -0.35, 1.9], [-0.2, -1.35, 1.75], [0.2, -1.35, 1.75], [0.5, -0.9, 0.45]].forEach((q, i) => { const [x, y] = wyrmPt(cx, cy, ...q); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+    [[0.7, -0.2, -0.4], [0.42, -0.25, 0.6], [0.2, -0.35, 1.9], [-0.2, -0.35, 1.9], [-0.2, -1.35, 1.75], [0.2, -1.35, 1.75], [0.5, -0.9, 0.45]].forEach((q, i) => { const [x, y] = wyrm.pt(cx, cy, ...q); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
     c.closePath(); c.fill();
-    wyrmSkull(c, cx, cy);
+    wyrm.draw(c, cx, cy, WYRM_BONE);
     lairMaw = [snap(maw[0]), snap(maw[1])];
-    lairEye = wyrmPt(cx, cy, 0.56, 0.17, 0.3).map(snap);
+    lairEye = wyrm.pt(cx, cy, 0.56, 0.17, 0.3).map(snap);
     // Lanzen gescheiterter Helden stecken in Stirn und Schnauze
     for (const [p, dx, dy] of [[[0.1, 0.72, -0.2], -34, -70], [[0.1, 0.16, 1.5], -46, -66]]) {
-      const [x, y] = wyrmPt(cx, cy, ...p);
+      const [x, y] = wyrm.pt(cx, cy, ...p);
       for (const [o, wd, col] of [[2, 4, '#0c0604'], [0, 2, '#8a5e2c']]) { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); c.moveTo(x + o, y); c.lineTo(x + dx + o, y + dy); c.stroke(); }
       c.fillStyle = '#6a1c12'; c.beginPath(); c.moveTo(x + dx * 0.9, y + dy * 0.9); c.lineTo(x + dx * 0.9 + 20, y + dy * 0.9 + 6); c.lineTo(x + dx * 0.72 + 14, y + dy * 0.72 + 8); c.lineTo(x + dx * 0.7, y + dy * 0.7); c.closePath(); c.fill();   // zerfetzter Wimpel
     }
@@ -3222,9 +3454,9 @@ function makeBackdrops(P) {
   return {
     shore: { sky: shoreSky, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, ground: shoreGround, front: shoreFront, frontDense: shoreDense, light: shoreLight, moon: [420, 100, 30] },
     pass: { sky: passSky, far: passFar, farFx: passFarFx, mid: passMid, ground: passGround, front: passFront, light: passLight, moon: [610, 92, 24] },
-    lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight, warm: wyrmWarm },
+    lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight, warm: wyrm.warm },
     spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
-    desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44] },
+    desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, midFx: desertMidFx, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44], warm: titanWarm },
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },
     ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, ground: bakeGround, front: bakeBranches, frontDense: ruinsDense, light: drawTorch, moon: [736, 112, 46], moonRed: true },
     forest: { sky: forestSky, far: forestFar, mid: forestMid, midFx: forestMidFx, ground: forestGround, front: forestFront, frontDense: forestDense, light: forestLight, moon: [250, 96, 32] },

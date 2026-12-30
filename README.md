@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.4**
+Aktuelle Version: **v0.10.5**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -191,7 +191,7 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 | Portal | Der Drachenhort | Drakling | Schuppenritter | Wyrmpriesterin | Hortgolem |
 | Portal | Der Sternenturm | Leerenpirscher | Runenwächter | Sternenseher | Leerenkoloss |
 
-Die **Zerbrochenen Reiche** (seit v0.7.3) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (vernagelte Fachwerkhäuser mit Pestkreuzen, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.7.5 die **Wrackküste** (schwarzer Kiesstrand, ein gestrandetes Kriegsschiff, ein erloschener Leuchtturm, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (blutroter Abendhimmel, zerbrochene Belagerungstürme, Speerwälder und zerfetzte Banner, Pechfackeln auf Lanzen, Marschtrommel und Fanfare); seit v0.7.7 der **Frostpass** (steile Felswände, verschneite Tannen, ein verfallener Grenzturm mit zerrissenem Banner, eine Hängebrücke im Sturm, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.7.8 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, das Gerippe eines Urdrachen halb im Hort versunken – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (die zerborstene Sternwarte eines Hexenmeisters über dem Abgrund, schwebende Brocken, fremde Sternbilder, violette Risse in der Luft, schwebende Kristalle, Glasharmonika und Uhrenticken).
+Die **Zerbrochenen Reiche** (seit v0.7.3) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (vernagelte Fachwerkhäuser mit Pestkreuzen, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.7.5 die **Wrackküste** (schwarzer Kiesstrand, ein gestrandetes Kriegsschiff, ein erloschener Leuchtturm, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (blutroter Abendhimmel, zerbrochene Belagerungstürme, Speerwälder und zerfetzte Banner, Pechfackeln auf Lanzen, Marschtrommel und Fanfare); seit v0.7.7 der **Frostpass** (steile Felswände, verschneite Tannen, ein verfallener Grenzturm mit zerrissenem Banner, eine Hängebrücke im Sturm, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, dessen Hand noch nach ihr greift, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.7.8 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, das Gerippe eines Urdrachen halb im Hort versunken – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (die zerborstene Sternwarte eines Hexenmeisters über dem Abgrund, schwebende Brocken, fremde Sternbilder, violette Risse in der Luft, schwebende Kristalle, Glasharmonika und Uhrenticken).
 
 **Portalwahl:** Die Blutruinen stehen immer am Anfang, das Höllengemäuer immer am Ende – den Weg dazwischen wählst du (die Tabelle zeigt die gewohnte Folge). Nach dem Boss der Ruinen öffnen sich neben dem Händler **zwei Tore**. Jedes zeigt die Kulisse seines Reichs, darüber schwebt eine Plakette mit dem Reichsnamen und der Silhouette seines Bosses. Durch welches du schreitest, dieses Reich kommt als nächstes; nach dessen Boss wählst du zwischen den beiden übrigen, nach dem dritten bleibt ein Tor. Kein Reich kommt in einem Durchgang zweimal.
 - **Neues zuerst:** Die Tore zeigen bevorzugt Reiche, die dein Lauf noch nicht betreten hat – über alle NG+-Stufen hinweg –, danach die am längsten nicht gesehenen.
@@ -766,6 +766,15 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.5 – Der Griff nach dem Mond
+
+Ferne und Mittelebene der Knochenwüste sind neu gemalt; am Spielablauf ändert sich nichts.
+- **Titan** (`TITAN` in `js/backdrops.js`): Statt des flachen Umrisses liegt ein plastisch ausgeleuchteter Riese auf dem Rücken im Sand. Der gehörnte Schädel ist zur Sonne gekippt, das ferne Horn abgebrochen; dahinter wölbt sich der Brustkorb mit naher und ferner Rippenreihe, einige Rippen sind gebrochen. Links ragt die Knochenhand aus der Düne und greift nach der roten Scheibe, die er der Legende nach löschen sollte.
+- **Leben:** Sand rinnt aus der Augenhöhle, drei Geier kreisen zwischen Hand und Schädel.
+- **Dünen:** Die fernen Dünen sind gerastert, zur Sonne hin heller und an den Knochen angeweht.
+- **Mittelebene** (`desertMid`): Dünen mit Licht- und Schattenflanke statt geknickter Linien, geneigte Obelisken mit Zeichenspalte, eine halb versunkene Sonnenscheibe, Speere und Schilde der gefallenen Legion, Gerippe von Lasttieren, vier unterschiedliche Richtpfähle. Stofffetzen flattern, Sand kriecht über die Dünen (`desertMidFx`). Die Farben sind gedämpft, damit sich Sonnenlegionäre und Knochenkolosse klar abheben; hohe Obelisken stehen so, dass sie Hand und Schädel höchstens kurz streifen.
+- **Technik:** Der Strahlenrechner des Drachenschädels ist jetzt ein gemeinsames Werkzeug (`relief`) für alle plastischen Formen; die Kulisse des Drachenhorts bleibt Pixel für Pixel gleich. Auch der Titan entsteht beim Laden.
 
 ### v0.10.4 – Klinge in der Esse
 
@@ -1639,7 +1648,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.4**
+Current version: **v0.10.5**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1824,7 +1833,7 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 | Portal | The Wyrm’s Hoard | Drakeling | Scaleguard | Wyrmspeaker | Hoard Golem |
 | Portal | The Star-Sundered Spire | Void Stalker | Rune Sentinel | Starseer | Void Colossus |
 
-The **Shattered Realms** (since v0.7.3) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.7.5 also the **Wreckshore** (a black shingle beach, a stranded warship, a dead lighthouse, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a blood-red evening sky, broken siege towers, forests of spears and torn banners, pitch torches on lances, marching drum and fanfare); since v0.7.7 the **Frostfang Pass** (sheer cliffs, snow-laden firs, a crumbling border tower with a torn banner, a rope bridge in the storm, braziers in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.7.8 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, the bones of an elder dragon half sunk in the hoard – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a warlock’s shattered observatory above the abyss, floating rocks, alien constellations, violet rifts in the air, floating crystals, glass harmonica and a ticking clock).
+The **Shattered Realms** (since v0.7.3) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.7.5 also the **Wreckshore** (a black shingle beach, a stranded warship, a dead lighthouse, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a blood-red evening sky, broken siege towers, forests of spears and torn banners, pitch torches on lances, marching drum and fanfare); since v0.7.7 the **Frostfang Pass** (sheer cliffs, snow-laden firs, a crumbling border tower with a torn banner, a rope bridge in the storm, braziers in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan whose hand still reaches for it, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.7.8 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, the bones of an elder dragon half sunk in the hoard – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a warlock’s shattered observatory above the abyss, floating rocks, alien constellations, violet rifts in the air, floating crystals, glass harmonica and a ticking clock).
 
 **Choosing the portal:** the Blood Ruins always come first and the Infernal Keep always comes last – the road between them is yours to choose (the table shows the usual order). After the boss of the ruins, **two gates** open beside the merchant. Each shows the scenery of its realm, and above it floats a plaque with the realm's name and the silhouette of its boss. Whichever you step through, that realm comes next; after its boss you choose between the remaining two, and after the third only one gate is left. No realm comes twice in one pass.
 - **New ground first:** the gates favour realms your run has not yet entered – across every NG+ tier – and after those the ones you have not seen for longest.
@@ -2399,6 +2408,15 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.5 – Reaching for the Moon
+
+The far and middle distance of the Bone Wastes have been repainted; gameplay is unchanged.
+- **Titan** (`TITAN` in `js/backdrops.js`): the flat outline has given way to a sculpted giant lying on his back in the sand. The horned skull is tilted towards the sun, its far horn snapped off; behind it arches the rib cage with a near and a far row of ribs, some of them broken. On the left the skeletal hand rises from the dune and reaches for the red disc that, so the legend goes, he was sent to put out.
+- **Signs of life:** sand trickles from the eye socket, and three vultures circle between hand and skull.
+- **Dunes:** the distant dunes are dithered, brighter towards the sun and drifted up against the bones.
+- **Middle distance** (`desertMid`): dunes with a lit and a shaded flank instead of kinked lines, leaning obelisks with a column of glyphs, a half-buried sun disc, spears and shields of the fallen legion, skeletons of pack animals, four different execution posts. Scraps of cloth flutter and sand creeps over the dunes (`desertMidFx`). The colours are muted so that sun legionnaires and bone colossi stand out clearly; the tall obelisks are placed so that they brush past hand and skull only briefly, if at all.
+- **Under the hood:** the ray caster of the dragon skull is now a shared tool (`relief`) for all sculpted shapes; the scenery of the Wyrm’s Hoard stays identical pixel for pixel. The titan, too, is built while loading.
 
 #### v0.10.4 – Blade in the Forge
 
