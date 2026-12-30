@@ -2789,7 +2789,7 @@ function makeBackdrops(P) {
     return [cx + (x * R[0] + y * R[1] + z * R[2]) * WYRM.s, cy - (x * U[0] + y * U[1] + z * U[2]) * WYRM.s];
   }
   // Helligkeit je Weltpixel um den Schädelpunkt, −1 = leer. Die ganze Form kostet rund eine Viertelsekunde und das nächste Reich
-  // wird mitten im Kampf vorbereitet – darum entsteht sie nach dem Laden zeilenweise nebenher (wyrmWarm); fehlt noch etwas, holt wyrmSkull es nach
+  // soll auch ohne Ladebildschirm (js/loader.js) nicht länger stocken als nötig – dort entsteht sie zeilenweise (warm); fehlt noch etwas, holt wyrmSkull es nach
   const WYRM_BOX = { x: -190, y: -230, w: 200, h: 175 }, wyrmMap = new Float32Array(WYRM_BOX.w * WYRM_BOX.h);
   let wyrmRows = 0;
   function wyrmBake(rows) {
@@ -2797,8 +2797,7 @@ function makeBackdrops(P) {
       for (let i = 0; i < WYRM_BOX.w; i++) wyrmMap[wyrmRows * WYRM_BOX.w + i] = wyrmLight(WYRM_BOX.x + i * 2 + 1, WYRM_BOX.y + wyrmRows * 2 + 1);
     }
   }
-  function wyrmWarm() { if (wyrmRows < WYRM_BOX.h) { wyrmBake(3); setTimeout(wyrmWarm, 40); } }
-  setTimeout(wyrmWarm, 2500);
+  const wyrmWarm = () => { wyrmBake(5); return wyrmRows < WYRM_BOX.h; };
   function wyrmSkull(c, cx, cy) {
     wyrmBake(WYRM_BOX.h);
     const B = WYRM_BOX;
@@ -3223,7 +3222,7 @@ function makeBackdrops(P) {
   return {
     shore: { sky: shoreSky, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, ground: shoreGround, front: shoreFront, frontDense: shoreDense, light: shoreLight, moon: [420, 100, 30] },
     pass: { sky: passSky, far: passFar, farFx: passFarFx, mid: passMid, ground: passGround, front: passFront, light: passLight, moon: [610, 92, 24] },
-    lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight },
+    lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight, warm: wyrmWarm },
     spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
     desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44] },
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },

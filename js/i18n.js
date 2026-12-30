@@ -13,6 +13,18 @@ const I18N = {
     'meta.label': 'Baalbarian – Spielfläche',
     'lang.name': 'Deutsch',
 
+    // Ladebildschirm (js/loader.js): Zeilen gleichmäßig über den Balken verteilt; Ratschläge kommen aus over.tips
+    'load.status': [
+      'Die Esse wird angefacht …',
+      'Die Horden sammeln sich …',
+      'Dreizehn Reiche zerbrechen …',
+      'Runen fressen sich in den Stahl …',
+      'Etwas öffnet die Augen …',
+    ],
+    'load.percent': '{n} %',
+    'load.tip': 'RAT DER GEFALLENEN',
+    'load.failed': 'Die Glut ist erloschen – das Spiel ließ sich nicht laden',
+    'load.retry': 'Klicke oder drücke eine Taste für einen neuen Versuch',
     // Startbildschirm vor dem Intro (bittet um die erste Eingabe, damit der Browser Ton erlaubt)
     'wake.title': 'ENTFACHE DIE GLUT',
     'wake.prompt': 'Klicke oder drücke eine Taste',
@@ -55,6 +67,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.4', 'Klinge in der Esse', [
+          'Neuer Ladebildschirm: In der Esse glüht eine Klinge vom Heft bis zur Spitze durch, während dir die Gefallenen einen Rat geben.',
+          'Alle Reiche werden vor dem Start vorbereitet – im Lauf stockt nichts mehr, wenn du ein neues betrittst.',
+        ]],
         ['0.10.3', 'Der Schädel im Hort', [
           'Der Drachenhort ist neu gemalt: Im Gold liegt das Gerippe eines Urdrachen, Licht fällt von der Höhlendecke darauf – und in seiner Augenhöhle glimmt noch etwas.',
         ]],
@@ -3495,6 +3511,17 @@ const I18N = {
     'meta.label': 'Baalbarian – game area',
     'lang.name': 'English',
 
+    'load.status': [
+      'Stoking the forge …',
+      'The hordes are gathering …',
+      'Thirteen realms are breaking …',
+      'Runes bite into the steel …',
+      'Something opens its eyes …',
+    ],
+    'load.percent': '{n}%',
+    'load.tip': 'COUNSEL OF THE FALLEN',
+    'load.failed': 'The embers have died – the game could not be loaded',
+    'load.retry': 'Click or press any key to try again',
     'wake.title': 'KINDLE THE EMBERS',
     'wake.prompt': 'Click or press any key',
     'wake.sound': 'Sound on – headphones recommended',
@@ -3528,6 +3555,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.4', 'Blade in the Forge', [
+          'New loading screen: a blade in the forge heats through from hilt to tip while the fallen lend you a word of counsel.',
+          'Every realm is prepared before the game begins – entering a new one no longer makes a run stutter.',
+        ]],
         ['0.10.3', 'The Skull in the Hoard', [
           'The Wyrm’s Hoard has been repainted: the bones of an elder dragon lie in the gold, light falls on them from the cavern roof – and something still smoulders in its eye socket.',
         ]],

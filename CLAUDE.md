@@ -1,6 +1,6 @@
 # Baalbarian – Projektregeln
 
-2D-Arena-Brawler, reines JavaScript auf einem Canvas, keine ES-Module und kein Build (muss per `file://` laufen). Skript-Reihenfolge steht in `index.html`.
+2D-Arena-Brawler, reines JavaScript auf einem Canvas, keine ES-Module und kein Build (muss per `file://` laufen). Skript-Reihenfolge steht in `index.html`; neue Skripte dort als `<script type="text/x-game" src="…">` eintragen, der Ladebildschirm (`js/loader.js`) hängt sie ein. Was sonst beim ersten Gebrauch mitten im Lauf gebacken würde, gehört in `warmSteps` (`js/render.js`).
 
 ## Versionsnummer (Pflicht)
 

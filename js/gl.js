@@ -327,20 +327,24 @@ void main() {
     console.warn('[gl] Rückfall auf das klassische Bild: ' + reason);
   }
 
-  function compile(type, src) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
-    return s;
+  // Übersetzen anstoßen, ohne nach dem Ergebnis zu fragen – erst die Frage danach wartet auf den Treiber
+  function begin(frag) {
+    const p = gl.createProgram();
+    const shaders = [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]].map(([type, src]) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      gl.attachShader(p, s);
+      return s;
+    });
+    gl.linkProgram(p);
+    return { p, shaders };
   }
   // Programm samt Orten seiner Uniforms; die Texturen liegen auf festen Einheiten
-  function link(frag) {
-    const p = gl.createProgram();
-    gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, frag));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
+  function link({ p, shaders }) {
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+      throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).find(Boolean) || gl.getProgramInfoLog(p));
+    }
     const loc = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
     gl.useProgram(p);
     for (let i = 0; i < n; i++) {
@@ -372,10 +376,17 @@ void main() {
     return { f, t, w, h };
   }
 
+  const FRAGS = { light: LIGHT, rim: RIM, bright: BRIGHT, blur: BLUR, mist: MIST, compose: COMPOSE };
+  let ahead = null;                         // vom Ladebildschirm angestoßene Programme (warm)
+  const beginAll = () => Object.fromEntries(Object.entries(FRAGS).map(([n, frag]) => [n, begin(frag)]));
+
   // Shader, Texturen und Zwischenbilder; auch nach einem verlorenen Grafikkontext
   function build() {
     try {
-      prog = { light: link(LIGHT), rim: link(RIM), bright: link(BRIGHT), blur: link(BLUR), mist: link(MIST), compose: link(COMPOSE) };
+      const begun = ahead || beginAll();
+      ahead = null;
+      prog = {};
+      for (const n in begun) prog[n] = link(begun[n]);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);        // Farben vormultipliziert, wie im Canvas
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       const w = VIEW_W / 2, h = VIEW_H / 2;
@@ -396,14 +407,14 @@ void main() {
     state = 'on';
   }
 
-  function start() {
+  function open() {
     const opt = { alpha: false, antialias: false, depth: false, stencil: false };
     cv = document.createElement('canvas');
     gl = cv.getContext('webgl2', { ...opt, failIfMajorPerformanceCaveat: true });
     if (!gl) {
       const soft = document.createElement('canvas').getContext('webgl2', opt);
       off(soft ? 'nur Software-Rendering' : 'kein WebGL 2');
-      return;
+      return false;
     }
     cv.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();                 // sonst stellt der Browser den Kontext nie wieder her
@@ -412,7 +423,18 @@ void main() {
       console.warn('[gl] Grafikkontext verloren – klassisches Bild, bis er wieder da ist');
     });
     cv.addEventListener('webglcontextrestored', () => { if (state === 'lost') build(); });
-    build();
+    return true;
+  }
+  function start() { if (gl || open()) build(); }
+
+  /* Beim Laden (Render.warmSteps): Shader im Hintergrund übersetzen lassen; true = der Treiber ist noch nicht fertig.
+     Kennt der Browser die Nachfrage nicht, wartet erst available() auf sie */
+  function warm() {
+    if (state !== 'new' || Sprites.locked) return false;
+    if (!gl) return open();                                         // je Aufruf ein Schritt, dazwischen wird gezeichnet
+    if (!ahead) { ahead = beginAll(); return true; }
+    const ext = gl.getExtension('KHR_parallel_shader_compile');
+    return !!ext && Object.values(ahead).some(({ p }) => !gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR));
   }
 
   // Taugt WebGL hier überhaupt? Startet die Schicht beim ersten Aufruf
@@ -561,6 +583,6 @@ void main() {
     return gl.isContextLost() ? null : cv;
   }
 
-  const api = { ready, available, back, frame, debug: null, get state() { return state; }, get context() { return gl; } };
+  const api = { ready, available, warm, back, frame, debug: null, get state() { return state; }, get context() { return gl; } };
   return api;
 })();

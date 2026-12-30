@@ -22,6 +22,7 @@ const Sprites = (() => {
   const PACKED = Gfx.packed;
   const sheets = {};          // type → { m, frames: { name → { pal: { variante → [normal, gespiegelt] }, white } } }
   let pending = 0;
+  let count = 0, cutN = 0;    // Bögen insgesamt / fertig (Ladebildschirm)
   let ready = false;
   let locked = false;         // per file:// aus einer PNG-Datei geladen: WebGL lehnt das Bild ab
 
@@ -100,17 +101,28 @@ const Sprites = (() => {
     });
   }
 
+  // Bögen nacheinander mit Pausen zerschneiden: Alle auf einmal stauen sich auf der Grafikkarte, und das Ladebild steht still
+  const queue = [];
+  function cutLater(job) { if (queue.push(job) === 1) setTimeout(cutNext, 0); }
+  function cutNext() {
+    queue[0]();
+    queue.shift();
+    if (queue.length) setTimeout(cutNext, 4);
+  }
+
   function loadSheet(type, pal, file, required, pack) {
     pending++;
     const img = new Image(), data = pack && pack[file];
-    img.onload = () => {
+    img.onload = () => cutLater(() => {
       if (PACKED && !data) locked = true;
       addSheet(type, pal, img);
+      cutN++;
       done();
-    };
+    });
     img.onerror = () => {
       if (required) console.error(`[sprites] ${BASE}${file} fehlt – ${type} wird nicht gezeichnet`);
       else console.warn(`[sprites] ${BASE}${file} fehlt – ${type} nutzt die normalen Farben`);
+      cutN++;
       done();
     };
     img.src = data || BASE + file;
@@ -122,6 +134,7 @@ const Sprites = (() => {
     if (typeof SPRITE_MANIFEST === 'undefined') { console.error('[sprites] assets/sprites/manifest.js fehlt'); return; }
     for (const [type, m] of Object.entries(SPRITE_MANIFEST)) {
       sheets[type] = { m, frames: {} };
+      count += 1 + Object.keys(m.variants || {}).length;
       const all = () => {
         loadSheet(type, 'normal', m.sheet, true, SPRITE_DATA[type]);
         for (const [v, file] of Object.entries(m.variants || {})) loadSheet(type, v, file, false, SPRITE_DATA[type]);
@@ -150,9 +163,10 @@ const Sprites = (() => {
     }));
     if (stale.length) console.warn(`[sprites] Pakete veraltet: ${stale.sort().join(', ')} – neu erzeugen mit node tools/sprite-pack.js`);
   }
-  window.addEventListener('load', () => {
+  // nach dem Backen (Render.warmSteps), damit die Prüfung das Laden nicht bremst
+  function check() {
     if (Dev.on && location.protocol !== 'file:') checkPacks().catch((e) => console.warn('[sprites] Pakete nicht geprüft: ' + e.message));
-  });
+  }
 
   /**
    * Bild holen: { cv, ax, ay } – ax/ay = Fußpunkt im Bild (Bodenzeile).
@@ -176,5 +190,5 @@ const Sprites = (() => {
   const names = (type) => (sheets[type] ? sheets[type].m.frames.slice() : []);
 
   load();
-  return { get, has, names, get ready() { return ready; }, get locked() { return locked; } };
+  return { get, has, names, check, get ready() { return ready; }, get loaded() { return count ? cutN / count : 1; }, get locked() { return locked; } };
 })();
