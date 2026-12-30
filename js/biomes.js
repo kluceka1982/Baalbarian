@@ -236,6 +236,7 @@ const BIOMES = [
       { every: 0.14, at: 'ground', z: ['back', 'play'], o: { colors: ['#3a3028', '#4a3e34', '#2a221c'], angle: -Math.PI / 2, spread: 0.3, speed: [10, 26], life: [2.5, 4], size: [1.4, 2.8], grav: -6, drag: 0.3, ground: false } },
     ],
     fog: { color: '#b08040', alpha: 0.8 },
+    haze: 0.4,
     lightK: 2.2,
     rimUp: '#7a3a10',
     heat: 0.7,

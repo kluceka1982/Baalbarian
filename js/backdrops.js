@@ -2696,53 +2696,282 @@ function makeBackdrops(P) {
     // vereinzelte Glitzerpunkte: Gold in den Wänden
     for (let i = 0; i < 40; i++) box(c, snap(r() * w), snap(120 + r() * 200), 2, 2, r() < 0.5 ? '#6a4a1a' : '#a8782a');
   }
+  /* Schädel des Urdrachen: einmalig beim Backen als plastische Form berechnet (Abstandsfunktion, Strahl je Weltpixel)
+     und über eine Knochen-Farbreihe gerastert. Schädelraum: x zur Seite (gespiegelt), y nach oben, z zur Schnauze. */
+  const WYRM = { s: 74, yaw: 0.86, pitch: 0.2, roll: 0.1 };    // Einheiten je Schädelmaß, Drehung nach links, Blick von unten, Neigung
+  const WYRM_EYE = [0.7, 0.2, 0.34, 0.4, 0.29, 0.34];          // Augenhöhle: Mitte und Halbmesser
+  const WYRM_HORNS = [      // Kette aus Punkten mit Halbmesser: [x, y, z, r]
+    [[0.42, 0.62, -0.7, 0.25], [0.8, 1.08, -1.25, 0.2], [1.12, 1.62, -1.55, 0.14], [1.2, 2.2, -1.5, 0.08], [1.08, 2.65, -1.2, 0.02]],
+    [[0.78, 0.3, -0.85, 0.17], [1.25, 0.42, -1.45, 0.12], [1.62, 0.75, -1.8, 0.06], [1.74, 1.1, -1.85, 0.015]],
+    [[0.85, -0.2, -0.65, 0.13], [1.25, -0.32, -1.1, 0.07], [1.5, -0.28, -1.45, 0.015]],
+  ];
+  const WYRM_TEETH = (() => {      // [x, y, z, Länge, Halbmesser], oben nach unten, unten (Länge < 0) nach oben
+    const out = [], len = [0.5, 0.3, 0.42, 0.24, 0.34, 0.2, 0.26, 0.16];
+    for (let i = 0; i < 8; i++) { const q = i / 7; out.push([0.2 + 0.26 * Math.sqrt(q), -0.36 + q * 0.1, 2.06 - q * 1.65, len[i], 0.05 + len[i] * 0.09]); }
+    for (let i = 0; i < 7; i++) { const q = i / 6; out.push([0.16 + 0.3 * Math.sqrt(q), -1.2 + q * 0.5, 1.72 - q * 1.35, -(len[(i + 1) % 8] * 0.9), 0.05 + len[(i + 1) % 8] * 0.07]); }
+    return out;
+  })();
+  // Math.hypot wäre in diesen dicht aufgerufenen Helfern viel zu langsam
+  const wyrmLen = (a, b, e) => Math.sqrt(a * a + b * b + e * e);
+  function wyrmBall(x, y, z, rx, ry, rz) {
+    const a = x / rx, b = y / ry, d = z / rz, k0 = wyrmLen(a, b, d), k1 = wyrmLen(a / rx, b / ry, d / rz);
+    return k1 > 0 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz);
+  }
+  function wyrmBone(x, y, z, ra, dx, dy, dz, rb) {      // Kapsel vom Ursprung nach (dx, dy, dz), Halbmesser ra → rb
+    const q = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) / (dx * dx + dy * dy + dz * dz)));
+    return wyrmLen(x - dx * q, y - dy * q, z - dz * q) - ra - (rb - ra) * q;
+  }
+  function wyrmJoin(a, b, k) { const m = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - m * m * k * 0.25; }
+  function wyrmDist(px, py, pz) {
+    const x = Math.abs(px), y = py, z = pz;
+    const ball = (cx, cy, cz, rx, ry, rz) => wyrmBall(x - cx, y - cy, z - cz, rx, ry, rz);
+    const bone = (ax, ay, az, ra, bx, by, bz, rb) => wyrmBone(x - ax, y - ay, z - az, ra, bx - ax, by - ay, bz - az, rb);
+    const join = wyrmJoin, carve = (a, b, k) => -wyrmJoin(-a, b, k);
+    // Hirnschale, Schnauze, Nasenrücken
+    let d = ball(0, 0.22, -0.45, 0.72, 0.56, 0.78);
+    d = join(d, bone(0, 0.08, 0.1, 0.46, 0, -0.12, 1.85, 0.27), 0.22);
+    d = join(d, ball(0, -0.1, 1.95, 0.33, 0.24, 0.3), 0.14);
+    d = join(d, bone(0, 0.62, -0.1, 0.1, 0, 0.17, 1.75, 0.06), 0.14);
+    // Brauenwulst, Jochbein, Oberkiefer
+    d = join(d, bone(0.26, 0.4, 0.85, 0.09, 0.66, 0.62, 0.1, 0.17), 0.1);
+    d = join(d, bone(0.66, 0.62, 0.1, 0.17, 0.72, 0.6, -0.7, 0.15), 0.1);
+    d = join(d, bone(0.46, -0.16, 0.75, 0.13, 0.86, -0.14, -0.55, 0.17), 0.1);
+    d = join(d, bone(0.44, -0.26, 0.3, 0.12, 0.2, -0.32, 2.0, 0.11), 0.1);
+    // Höhlen: Auge, Schläfe, Wange, Nüster, Gaumen
+    d = carve(d, ball(...WYRM_EYE), 0.06);
+    d = carve(d, ball(0.84, 0.2, -0.46, 0.22, 0.17, 0.17), 0.05);
+    d = carve(d, ball(0.5, 0.02, 0.98, 0.2, 0.1, 0.24), 0.05);
+    d = carve(d, ball(0.27, -0.02, 1.95, 0.13, 0.09, 0.17), 0.04);
+    d = carve(d, ball(0, -0.62, 0.9, 0.3, 0.42, 1.3), 0.08);
+    d = join(d, bone(0.7, 0.56, -0.02, 0.1, 0.84, -0.1, -0.14, 0.12), 0.08);      // Knochensteg hinter dem Auge
+    // Unterkiefer, weit aufgerissen
+    if (y < 0.4) {
+      let j = bone(0.8, -0.3, -0.5, 0.19, 0.5, -0.86, 0.45, 0.17);
+      j = join(j, bone(0.5, -0.86, 0.45, 0.17, 0.18, -1.32, 1.75, 0.12), 0.1);
+      j = join(j, ball(0, -1.36, 1.78, 0.26, 0.13, 0.2), 0.1);
+      d = Math.min(d, j);
+    }
+    // Hörner mit Ringwülsten, Nasenhorn, Zacken auf dem Scheitel
+    for (const H of WYRM_HORNS) {
+      const a = H[0], e = H[H.length - 1], mx = x - (a[0] + e[0]) / 2, my = y - (a[1] + e[1]) / 2, mz = z - (a[2] + e[2]) / 2;
+      const far = Math.max(0, d) + wyrmLen(a[0] - e[0], a[1] - e[1], a[2] - e[2]) / 2 + 0.4;
+      if (mx * mx + my * my + mz * mz > far * far) continue;      // kann nicht näher liegen als das, was schon gefunden ist
+      for (let i = 0; i < H.length - 1; i++) {
+        const A = H[i], B = H[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
+        const q = clamp(((x - A[0]) * dx + (y - A[1]) * dy + (z - A[2]) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
+        const r = A[3] + (B[3] - A[3]) * q;
+        d = join(d, wyrmLen(x - A[0] - dx * q, y - A[1] - dy * q, z - A[2] - dz * q) - r * (1 + 0.1 * Math.sin((i + q) * 26)), i ? 0.03 : 0.1);
+      }
+    }
+    d = join(d, bone(0, 0.02, 1.8, 0.13, 0, 0.5, 1.72, 0.015), 0.08);
+    for (let i = 0; i < 3; i++) d = join(d, bone(0, 0.66 - i * 0.02, 0.05 - i * 0.4, 0.09, 0, 1.0 - i * 0.02, -0.18 - i * 0.42, 0.012), 0.06);
+    // Zähne
+    if (y < 0 && x < 0.8 && z > 0.1) for (const [tx, ty, tz, l, r] of WYRM_TEETH) if (Math.abs(z - tz) - 0.2 < d) d = Math.min(d, bone(tx, ty, tz, r, tx * 1.04, ty - l, tz - 0.06, 0.008));
+    return d;
+  }
+  // weiches Rauschen 0…1 für Flecken und Risse im Knochen
+  const wyrmHash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  // Werte je Spalte (bzw. Zeile) merken: beim Rastern fragt jedes Pixel denselben Kamm ab
+  const perLine = (fn) => { const m = new Map(); return (v) => { let q = m.get(v); if (q === undefined) m.set(v, q = fn(v)); return q; }; };
+  function wyrmNoise(x, y) {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+    return lerp(lerp(wyrmHash(i, j), wyrmHash(i + 1, j), a), lerp(wyrmHash(i, j + 1), wyrmHash(i + 1, j + 1), a), b);
+  }
+  // Schädelpunkt → Bild (Einheiten), passend zur Drehung in wyrmSkull
+  const wyrmAxes = (() => {
+    const sy = Math.sin(WYRM.yaw), cy = Math.cos(WYRM.yaw), sp = Math.sin(WYRM.pitch), cp = Math.cos(WYRM.pitch);
+    const R = [cy, 0, -sy], V = [sy * cp, -sp, cy * cp], U = [sy * sp, cp, cy * sp];
+    const cr = Math.cos(WYRM.roll), sr = Math.sin(WYRM.roll);      // Neigung: Schnauze hebt sich
+    return { V, R: R.map((r, i) => r * cr + U[i] * sr), U: U.map((u, i) => u * cr - R[i] * sr) };
+  })();
+  function wyrmPt(cx, cy, x, y, z) {
+    const { R, U } = wyrmAxes;
+    return [cx + (x * R[0] + y * R[1] + z * R[2]) * WYRM.s, cy - (x * U[0] + y * U[1] + z * U[2]) * WYRM.s];
+  }
+  // Helligkeit je Weltpixel um den Schädelpunkt, −1 = leer. Die ganze Form kostet rund eine Viertelsekunde und das nächste Reich
+  // wird mitten im Kampf vorbereitet – darum entsteht sie nach dem Laden zeilenweise nebenher (wyrmWarm); fehlt noch etwas, holt wyrmSkull es nach
+  const WYRM_BOX = { x: -190, y: -230, w: 200, h: 175 }, wyrmMap = new Float32Array(WYRM_BOX.w * WYRM_BOX.h);
+  let wyrmRows = 0;
+  function wyrmBake(rows) {
+    for (const end = Math.min(WYRM_BOX.h, wyrmRows + rows); wyrmRows < end; wyrmRows++) {
+      for (let i = 0; i < WYRM_BOX.w; i++) wyrmMap[wyrmRows * WYRM_BOX.w + i] = wyrmLight(WYRM_BOX.x + i * 2 + 1, WYRM_BOX.y + wyrmRows * 2 + 1);
+    }
+  }
+  function wyrmWarm() { if (wyrmRows < WYRM_BOX.h) { wyrmBake(3); setTimeout(wyrmWarm, 40); } }
+  setTimeout(wyrmWarm, 2500);
+  function wyrmSkull(c, cx, cy) {
+    wyrmBake(WYRM_BOX.h);
+    const B = WYRM_BOX;
+    dither(c, cx + B.x, cy + B.y, B.w * 2, B.h * 2, (X, Y) => {
+      const k = wyrmMap[((Y - cy - B.y) >> 1) * B.w + ((X - cx - B.x) >> 1)];
+      return k < 0 ? null : k;
+    }, bands([[0, '#050303'], [0.16, '#1c0f08'], [0.36, '#4a2a12'], [0.58, '#8a5a28'], [0.8, '#cc9c58'], [1, '#fff0c8']], 11));
+  }
+  const wyrmLight = (() => {
+    const { R, U, V } = wyrmAxes, S = WYRM.s;
+    const dir = (r, u, v) => { const o = [0, 1, 2].map((i) => R[i] * r + U[i] * u + V[i] * v), n = Math.hypot(...o); return o.map((q) => q / n); };
+    const key = dir(-0.3, 0.85, 0.45), fill = dir(-0.35, -0.8, 0.45);     // Lichtschacht von oben, Widerschein des Golds von unten
+    const from = (X, Y) => { const u = X / S, v = -Y / S; return [R[0] * u + U[0] * v + V[0] * 3.2, R[1] * u + U[1] * v + V[1] * 3.2, R[2] * u + U[2] * v + V[2] * 3.2]; };
+    // Blöcke zu 16 Einheiten tasten sich gemeinsam vor: leere fallen ganz weg, die übrigen Strahlen beginnen kurz vor dem Knochen
+    const BL = 16, reach = BL * 0.71 / S + 0.03, starts = new Map();
+    const startOf = (X, Y) => {
+      const bx = Math.floor(X / BL), by = Math.floor(Y / BL), key = by * 4096 + bx + 2048;
+      let t = starts.get(key);
+      if (t !== undefined) return t;
+      const o = from((bx + 0.5) * BL, (by + 0.5) * BL);
+      t = 0;
+      for (let i = 0; i < 40; i++) {
+        const d = wyrmDist(o[0] - V[0] * t, o[1] - V[1] * t, o[2] - V[2] * t) - reach;
+        if (d < 0.01) break;
+        t += d * 0.9;
+        if (t > 6.4) { t = -1; break; }
+      }
+      starts.set(key, t);
+      return t;
+    };
+    return (X, Y) => {
+      let t = startOf(X, Y), d = 1, near = 1;
+      if (t < 0) return -1;
+      const o = from(X, Y);
+      for (let i = 0; i < 44 && t < 6.4; i++) {
+        d = wyrmDist(o[0] - V[0] * t, o[1] - V[1] * t, o[2] - V[2] * t);
+        near = Math.min(near, d);
+        if (d < 0.008) break;
+        t += d * 0.9;
+      }
+      if (d > 0.02) return near < 0.02 ? 0 : -1;                      // dunkle Kontur
+      const p = [0, 1, 2].map((i) => o[i] - V[i] * t), e = 0.012;
+      const n = [wyrmDist(p[0] + e, p[1], p[2]) - d, wyrmDist(p[0], p[1] + e, p[2]) - d, wyrmDist(p[0], p[1], p[2] + e) - d];
+      const nl = Math.hypot(...n) || 1;
+      for (let i = 0; i < 3; i++) n[i] /= nl;
+      const lit = (L) => Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      const at = (L, q) => wyrmDist(p[0] + L[0] * q, p[1] + L[1] * q, p[2] + L[2] * q);
+      const ao = clamp(0.25 + (at(n, 0.08) / 0.08 + at(n, 0.25) / 0.25) * 0.42, 0, 1);
+      let k = lit(key), sh = 1;
+      if (k > 0) for (let q = 0.08, i = 0; i < 9 && q < 1.8; i++) { const h = at(key, q); sh = Math.min(sh, h * 9 / q); if (sh <= 0) { sh = 0; break; } q += Math.max(0.05, h); }
+      // Flecken und feine Risse
+      const grain = 0.8 + 0.32 * wyrmNoise(p[2] * 5 + p[0] * 3, p[1] * 7), crack = Math.abs(wyrmNoise(p[2] * 2.6 + 7, p[1] * 3.4 + p[0] * 2) - 0.5) < 0.018 ? 0.5 : 1;
+      // tief in der Augenhöhle bleibt es schwarz
+      const [ex, ey, ez, ew, eh, el] = WYRM_EYE, hollow = Math.hypot((Math.abs(p[0]) - ex) / ew, (p[1] - ey) / eh, (p[2] - ez) / el) < 1.03 ? 0.22 : 1;
+      return (0.04 + k * sh * 0.95 + lit(fill) * 0.3) * ao * grain * crack * hollow;
+    };
+  })();
+
+  // Kamm der fernen Goldberge
+  const lairDune = ridgeFn(322, 20, 9, 3, 717);
+  // Goldhang: Kamm im Licht, darunter gerastert in den Schatten, übersät mit Münzen. lit(x) = 0…1 Helligkeit
+  function goldSlope(c, r, x0, x1, topFn, bot, litFn, stops, coins) {
+    const top = perLine(topFn), lit = perLine(litFn);
+    dither(c, x0, 200, x1 - x0, bot - 200, (x, y) => {
+      const d = y - top(x);
+      if (d < 0) return null;
+      const lump = wyrmNoise(x * 0.05, y * 0.11) * 0.3 + wyrmNoise(x * 0.16, y * 0.3) * 0.16;
+      return clamp((lit(x) * (1 - d / 120) + lump - 0.22) * (d < 3 ? 1.5 : 1), 0, 1);
+    }, bands(stops, 8));
+    for (let i = 0; i < coins; i++) {
+      const x = x0 + r() * (x1 - x0), d = 3 + r() * r() * 80, y = top(x) + d;
+      if (y > bot || r() > lit(x) * 1.2) continue;
+      box(c, x, y, r() < 0.4 ? 4 : 2, 2, d < 26 && r() < 0.35 ? '#ffe9a0' : r() < 0.06 ? '#b8402a' : '#c08a34');
+      box(c, x, y + 2, 2, 2, '#2a1808');
+    }
+  }
+  // Felssäule vom Boden bis in die Decke, in der Mitte schmal; die Kante zur Bildmitte fängt Licht
+  function lairPillar(c, x, hw, side, seed, base) {
+    const wide = perLine((Y) => hw * (0.55 + ((Y / base - 0.56) * 2) ** 2 * 0.75) + (wyrmNoise(Y * 0.045, seed) - 0.5) * hw * 0.5);
+    const bend = perLine((Y) => (wyrmNoise(Y * 0.02, seed + 9) - 0.5) * hw * 0.6);
+    dither(c, x - hw * 1.8, 0, hw * 3.6, base, (X, Y) => {
+      const u = (X - x - bend(Y)) / wide(Y);
+      if (Math.abs(u) > 1) return null;
+      const groove = wyrmNoise(X * 0.09, Y * 0.014 + seed), edge = Math.max(0, u * side);
+      return clamp((0.1 + edge * edge * edge * 0.75 + groove * 0.22) * (0.25 + 0.75 * Y / base), 0, 1);
+    }, bands([[0, '#070403'], [0.35, '#1c100a'], [0.7, '#4a2e14'], [1, '#9a6a2c']], 7));
+  }
+
   function lairFar(c, w, h) {
     const r = mulberry32(709);
-    // Höhlenwände, dahinter ferne Goldberge im Widerschein
-    for (let x = 0; x < w; x += 2) {
-      const top = Math.round(300 - Math.abs(Math.sin(x * 0.005 + 0.3)) * 70 - Math.sin(x * 0.017) * 12);
-      box(c, x, top, 2, h - top, '#2a1a0c');
-      box(c, x, top, 2, 2, '#8a6224');
-      if ((x * 7) % 26 === 0) box(c, x, top + 6 + ((x * 3) % 20), 2, 2, '#c89a3a');
+    const cx = snap(w * 0.5), cy = 276, bright = (x) => clamp(1.05 - Math.abs(x - cx + 30) / 520, 0.2, 1);
+    // Rückwand der Halle: Fels im Dunkel, hinter dem Schädel glimmt goldener Dunst
+    const roof = perLine((x) => 70 + 100 * ((x - cx) / (w * 0.5)) ** 2 + wyrmNoise(x * 0.03, 3) * 60 + wyrmNoise(x * 0.12, 8) * 16);
+    dither(c, 0, 0, w, 400, (x, y) => {
+      if (y < roof(x)) return null;
+      const glow = Math.max(0, 1 - Math.hypot((x - cx) / 420, (y - 300) / 250));
+      return clamp(glow * 0.85 + (wyrmNoise(x * 0.022, y * 0.03) - 0.5) * 0.25 + (wyrmNoise(x * 0.09, y * 0.05) - 0.5) * 0.12, 0, 1);
+    }, bands([[0, '#080504'], [0.3, '#170d08'], [0.6, '#35200e'], [1, '#6e4618']], 9));
+    // Säulen, hinten schmal, vorn wuchtig
+    lairPillar(c, cx - 262, 24, 1, 21, 350); lairPillar(c, cx + 306, 28, -1, 33, 350);
+    lairPillar(c, cx - 420, 46, 1, 45, 370); lairPillar(c, cx + 458, 44, -1, 57, 370);
+    goldSlope(c, r, 0, w, lairDune, 400, (x) => bright(x) * 0.8, [[0, '#120a05'], [0.35, '#3a220c'], [0.7, '#80561c'], [1, '#d8a044']], 260);
+    // Gerippe hinter dem Schädel: Wirbel mit Dornen, darunter Rippenbögen, die im Gold versinken
+    const spine = (q) => [cx + 78 + q * 250, 246 - Math.sin(q * 2.5) * 58 + q * 104];
+    for (let i = 7; i >= 1; i--) {
+      const [x, y] = spine(i / 8), len = 150 - Math.abs(i - 3) * 16;
+      for (const [o, wd, col] of [[0, 9, '#0c0604'], [0, 6, '#5a3816'], [-2, 2, '#a87838']]) {
+        c.strokeStyle = col; c.lineWidth = wd; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x + o, y + o); c.bezierCurveTo(x + 34 + o, y + 10, x + 40 + o, y + len * 0.6, x + 4 + o, y + len); c.stroke();
+      }
     }
-    // ein Drachenschädel als Torbogen in der Mitte
-    const sx = snap(w * 0.5), sy = 330;
-    c.fillStyle = '#140c08';
-    c.beginPath(); c.ellipse(sx, sy - 90, 150, 100, 0, Math.PI, 0); c.fill();
-    c.fillRect(sx - 150, sy - 90, 40, 90); c.fillRect(sx + 110, sy - 90, 40, 90);
-    c.fillStyle = '#04030a'; c.beginPath(); c.ellipse(sx, sy - 40, 96, 80, 0, Math.PI, 0); c.fill();
-    for (const s of [-1, 1]) {        // Augenhöhlen und Hörner
-      pixEllipse(c, sx + s * 70, sy - 140, 22, 16, '#04030a');
-      c.fillStyle = '#140c08';
-      c.beginPath(); c.moveTo(sx + s * 110, sy - 160); c.quadraticCurveTo(sx + s * 200, sy - 230, sx + s * 160, sy - 300); c.lineTo(sx + s * 150, sy - 290); c.quadraticCurveTo(sx + s * 180, sy - 220, sx + s * 100, sy - 150); c.closePath(); c.fill();
+    for (let i = 22; i >= 0; i--) {
+      const [x, y] = spine(i / 22), s = 11 - i * 0.24;
+      c.fillStyle = '#0c0604'; c.beginPath(); c.moveTo(x - s * 0.6, y); c.lineTo(x + s * 0.9, y - s * 2.9); c.lineTo(x + s * 0.8, y); c.closePath(); c.fill();
+      c.fillStyle = '#7a4e20'; c.beginPath(); c.moveTo(x - s * 0.3, y); c.lineTo(x + s * 0.8, y - s * 2.5); c.lineTo(x + s * 0.4, y); c.closePath(); c.fill();
+      pixEllipse(c, x, y, s * 0.85, s * 0.8, '#0c0604'); pixEllipse(c, x, y, s * 0.6, s * 0.6, '#6a441c'); box(c, x - s * 0.4, y - s * 0.6, s * 0.7, 2, '#c89a54');
     }
-    for (let i = 0; i < 9; i++) { const x = sx - 90 + i * 22; c.fillStyle = '#2a1e14'; c.beginPath(); c.moveTo(x, sy - 40); c.lineTo(x + 8, sy - 40); c.lineTo(x + 4, sy - 12); c.closePath(); c.fill(); }   // Zähne
-    // Goldwiderschein von unten auf Kiefer und Wangen, Risse im Knochen
-    for (let k = -150; k < 150; k += 2) { const yy = sy - 90 - Math.sqrt(Math.max(0, 1 - (k / 150) ** 2)) * 100; if (Math.abs(k) > 96) box(c, sx + k, sy - 4, 2, 2, '#8a6224'); if (k % 6 === 0 && Math.abs(k) > 100) box(c, sx + k, yy + 4, 2, 2, '#4a3214'); }
-    box(c, sx - 150, sy - 90, 2, 90, '#6a4a1a'); box(c, sx + 148, sy - 90, 2, 90, '#6a4a1a');
-    for (let k = 0; k < 5; k++) box(c, sx - 120 + k * 60, sy - 160 + (k % 2) * 20, 2, 18, '#04030a');
-    for (const s of [-1, 1]) box(c, sx + s * 70 - 10, sy - 140, 20, 2, '#4a3214');
-    // Im Schlund liegt etwas und wartet: ein Augenpaar öffnet sich langsam (lairFarFx)
-    lairMaw = [sx, sy - 66];
-    for (let i = 0; i < 30; i++) box(c, r() * w, 300 + r() * 60, 4, 2, '#6a4a1a');
+    // Schlund: Dunkel zwischen den Kiefern, darin glimmt es
+    const maw = wyrmPt(cx, cy, 0.05, -0.72, 0.75);
+    c.fillStyle = '#050303'; c.beginPath();
+    [[0.7, -0.2, -0.4], [0.42, -0.25, 0.6], [0.2, -0.35, 1.9], [-0.2, -0.35, 1.9], [-0.2, -1.35, 1.75], [0.2, -1.35, 1.75], [0.5, -0.9, 0.45]].forEach((q, i) => { const [x, y] = wyrmPt(cx, cy, ...q); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+    c.closePath(); c.fill();
+    wyrmSkull(c, cx, cy);
+    lairMaw = [snap(maw[0]), snap(maw[1])];
+    lairEye = wyrmPt(cx, cy, 0.56, 0.17, 0.3).map(snap);
+    // Lanzen gescheiterter Helden stecken in Stirn und Schnauze
+    for (const [p, dx, dy] of [[[0.1, 0.72, -0.2], -34, -70], [[0.1, 0.16, 1.5], -46, -66]]) {
+      const [x, y] = wyrmPt(cx, cy, ...p);
+      for (const [o, wd, col] of [[2, 4, '#0c0604'], [0, 2, '#8a5e2c']]) { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); c.moveTo(x + o, y); c.lineTo(x + dx + o, y + dy); c.stroke(); }
+      c.fillStyle = '#6a1c12'; c.beginPath(); c.moveTo(x + dx * 0.9, y + dy * 0.9); c.lineTo(x + dx * 0.9 + 20, y + dy * 0.9 + 6); c.lineTo(x + dx * 0.72 + 14, y + dy * 0.72 + 8); c.lineTo(x + dx * 0.7, y + dy * 0.7); c.closePath(); c.fill();   // zerfetzter Wimpel
+    }
+    // Hort davor: der Unterkiefer versinkt im Gold
+    const drift = (x) => 362 - 16 * Math.exp(-(((x - cx - 90) / 120) ** 2)) - 14 * Math.exp(-(((x - cx + 110) / 46) ** 2)) - 12 * Math.exp(-(((x - cx + 190) / 90) ** 2)) + Math.sin(x * 0.021) * 6 + Math.sin(x * 0.09) * 2;
+    goldSlope(c, r, 0, w, drift, h, bright, [[0, '#140a05'], [0.35, '#44290d'], [0.7, '#94641e'], [1, '#f8c458']], 420);
+    // Kelche, Truhen und Klingen ragen heraus
+    for (const [dx, kind] of [[-250, 0], [-196, 1], [-70, 2], [60, 0], [150, 1], [226, 2]]) {
+      const x = snap(cx + dx), y = snap(drift(cx + dx)) + 4;
+      if (kind === 0) { box(c, x - 6, y - 16, 12, 8, '#c8902e'); box(c, x - 8, y - 18, 16, 2, '#ffe08a'); box(c, x - 2, y - 8, 4, 8, '#8a5c1c'); box(c, x - 6, y - 16, 2, 8, '#ffd268'); }
+      else if (kind === 1) { box(c, x - 16, y - 14, 32, 16, '#2c170a'); box(c, x - 16, y - 20, 32, 6, '#4a2a10'); box(c, x - 16, y - 14, 32, 2, '#c8902e'); box(c, x - 10, y - 20, 2, 22, '#8a5c1c'); box(c, x + 8, y - 20, 2, 22, '#8a5c1c'); box(c, x - 2, y - 14, 4, 4, '#ffe08a'); }
+      else { box(c, x - 2, y - 40, 4, 34, '#6a5a50'); box(c, x - 2, y - 40, 2, 34, '#b8a088'); box(c, x - 8, y - 44, 16, 4, '#a87224'); box(c, x - 2, y - 52, 4, 8, '#4a2a10'); }
+    }
+    // Lichtschacht von der Höhlendecke auf den Schädel
+    shaft(c, cx + 40, 0, 44, 330, -70, '#ffd890', 0.12);
+    shaft(c, cx + 58, 0, 16, 300, -62, '#fff0c0', 0.1);
   }
-  let lairMaw = [0, 0];
+  let lairMaw = [0, 0], lairEye = [0, 0];
+  // Im Schädel schläft etwas: die Glut in Rachen und Augenhöhle geht im Takt des Atems, ab und zu öffnet sich darin ein Auge;
+  // Staub sinkt durch den Lichtschacht
   function lairFarFx(c, t, ox, oy) {
-    const x = ox + lairMaw[0], y = oy + lairMaw[1];
-    if (x < -120 || x > VIEW_W + 120) return;
+    const mx = ox + lairMaw[0], my = oy + lairMaw[1], ex = ox + lairEye[0], ey = oy + lairEye[1];
+    if (mx < -260 || mx > VIEW_W + 260) return;
+    const step = (a) => Math.round(a * 20) / 20, breath = 0.5 + 0.5 * Math.sin(t * 0.9);
     const cyc = (t * 0.09) % 1;                                    // ein Zyklus ≈ 11 s
     const open = cyc < 0.45 ? 0 : cyc < 0.55 ? (cyc - 0.45) / 0.1 : cyc < 0.85 ? 1 : cyc < 0.9 ? 1 - (cyc - 0.85) / 0.05 : 0;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = step(0.05 + 0.1 * breath);
+    pixEllipse(c, mx - 10, my - 6, 34, 14, '#c8401a'); pixEllipse(c, mx - 14, my - 6, 20, 8, '#e05a1e');
+    c.globalAlpha = step(0.1 + 0.15 * breath + 0.1 * open);
+    pixEllipse(c, ex, ey, 14, 10, '#a83414'); pixEllipse(c, ex, ey, 8, 6, '#e0601e');
+    for (let i = 0; i < 14; i++) {
+      const q = (t * (0.02 + (i % 4) * 0.006) + i * 0.37) % 1, px = mx + 150 - q * 60 + ((i * 29) % 44) - 22 + Math.sin(t * 0.6 + i) * 6;
+      c.globalAlpha = Math.sin(q * Math.PI) > 0.5 ? 0.6 : 0.3;
+      box(c, px, oy + 40 + q * 230, 2, 2, '#ffe0a0');
+    }
+    c.restore();
     if (open <= 0) return;
-    const look = Math.round(Math.sin(t * 0.7) * 2) * 2;
-    for (const s of [-1, 1]) {
-      const ex = x + s * 34;
-      const hh = Math.max(2, Math.round(open * 5) * 2);
-      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 * open;
-      pixEllipse(c, ex, y, 22, 12, '#ff9a1e');
-      c.restore();
-      box(c, ex - 12, y - hh / 2, 24, hh, '#ffb030');
-      box(c, ex - 10, y - hh / 2, 20, 2, '#ffe07a');
-      box(c, ex - 2 + look, y - hh / 2, 4, hh, '#1a0604');           // Schlitzpupille
+    const look = Math.round(Math.sin(t * 0.7) * 1.4);
+    for (let i = -5; i <= 5; i++) {                                // mandelförmig, das Lid fällt zur Schnauze hin ab, Schlitzpupille
+      const hh = Math.round(open * (1 - (i / 6) ** 2) * 5) * 2;
+      if (hh <= 0) continue;
+      const yy = snap(ey - hh / 2 - i * 0.5), slit = i === look;
+      box(c, ex + i * 2, yy, 2, hh, slit ? '#1a0604' : Math.abs(i) > 3 ? '#c8501a' : '#ff9a28');
+      if (!slit && hh > 4 && Math.abs(i) < 4) box(c, ex + i * 2, yy + 2, 2, 2, '#ffd870');
     }
   }
   // Funkeln auf den Goldbergen
@@ -2759,24 +2988,17 @@ function makeBackdrops(P) {
   function lairMid(c, w, h) {
     const r = mulberry32(719);
     const base = GROUND_Y - 6;
-    dither(c, 0, base - 80, w, 80, (x, y) => (y - (base - 80)) / 80, bands([[0, '#3a2810'], [1, '#1a1208']], 4));
-    box(c, 0, base - 6, w, h - base + 6, '#140c06');
-    // Berge aus Gold und Geschmeide: oben hell vom Widerschein, nach unten in den Schatten
+    // Berge aus Gold und Geschmeide: Kamm im Widerschein, die Flanken gerastert in den Schatten
     lairGlints.length = 0;
+    goldSlope(c, r, 0, w, (x) => base - 34 + Math.sin(x * 0.011) * 10 + Math.sin(x * 0.037) * 4, h, () => 0.5, [[0, '#0a0604'], [0.4, '#22140a'], [1, '#6a4618']], 200);
     for (let k = 0; k < 7; k++) {
-      const cx = 90 + k * (w / 7) + r() * 80, hw = 90 + r() * 70, hh = 50 + r() * 50;
-      for (let x = -hw; x <= hw; x += 2) {
-        const top = Math.round(base - hh * Math.cos((x / hw) * Math.PI / 2));
-        const col = x > hw * 0.3 ? '#6a4818' : x > 0 ? '#8a6020' : '#a87a2a';
-        box(c, snap(cx + x), top, 2, base - top, col);
-        box(c, snap(cx + x), top + 10 + Math.abs(Math.sin(x * 0.2 + k)) * 10, 2, base - top, '#4a3010');
-        box(c, snap(cx + x), base - 12, 2, 12, '#2a1c0a');
-        box(c, snap(cx + x), top, 2, 2, x > hw * 0.3 ? '#c89a3a' : '#ffd34a');
-        if ((x & 30) === 0 && r() < 0.3) lairGlints.push({ x: snap(cx + x), y: top + 4, s: r() * 10 });
-      }
-      for (let i = 0; i < 26; i++) {   // Münzen, Kelche, Edelsteine
-        const x = cx + (r() - 0.5) * hw * 1.6, y = base - r() * hh * 0.8;
-        box(c, snap(x), snap(y), 4, 2, r() < 0.15 ? '#c83a2a' : r() < 0.3 ? '#3aa8d8' : '#ffe080');
+      const cx = 90 + k * (w / 7) + r() * 80, hw = 90 + r() * 70, hh = 50 + r() * 50, lean = (r() - 0.5) * 0.5;
+      const top = (x) => { const u = (x - cx) / hw; return base - hh * Math.max(0, Math.cos(u * Math.PI / 2)) ** 1.25 * (1 + lean * u) - wyrmNoise(x * 0.06, k) * 7 - wyrmNoise(x * 0.22, k + 20) * 3; };
+      goldSlope(c, r, cx - hw, cx + hw, top, base + 2, (x) => clamp(0.7 - (x - cx) / hw * 0.36, 0.2, 1), [[0, '#0c0704'], [0.35, '#2e1c0a'], [0.7, '#6e4a18'], [1, '#d8a040']], 110);
+      for (let i = 0; i < 5; i++) { const x = cx + (r() - 0.6) * hw; lairGlints.push({ x: snap(x), y: snap(top(x)) + 4, s: r() * 10 }); }
+      for (let i = 0; i < 12; i++) {   // Edelsteine
+        const x = cx + (r() - 0.5) * hw * 1.4, y = top(x) + 6 + r() * hh * 0.6;
+        if (y < base) { const g = r() < 0.5; box(c, x, y, 4, 2, g ? '#c83a2a' : '#3a98c0'); box(c, x, y, 2, 2, g ? '#ff9a7a' : '#a8e8ff'); }
       }
     }
     // verkohlte Ritterskelette in geschmolzenen Rüstungen

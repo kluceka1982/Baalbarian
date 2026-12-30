@@ -55,6 +55,9 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.3', 'Der Schädel im Hort', [
+          'Der Drachenhort ist neu gemalt: Im Gold liegt das Gerippe eines Urdrachen, Licht fällt von der Höhlendecke darauf – und in seiner Augenhöhle glimmt noch etwas.',
+        ]],
         ['0.10.2', 'Ruf der neuen Version', [
           'Liegt eine neuere Version bereit, meldet es ein Banner im Hauptmenü; ein Klick oder die Taste U lädt sie. In der Pause steht der Hinweis neben der Versionsnummer.',
         ]],
@@ -3525,6 +3528,9 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.3', 'The Skull in the Hoard', [
+          'The Wyrm’s Hoard has been repainted: the bones of an elder dragon lie in the gold, light falls on them from the cavern roof – and something still smoulders in its eye socket.',
+        ]],
         ['0.10.2', 'Call of the New Version', [
           'When a newer version awaits, a banner in the main menu says so; a click or the U key loads it. While paused, the notice stands beside the version number.',
         ]],

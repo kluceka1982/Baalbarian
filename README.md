@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.2**
+Aktuelle Version: **v0.10.3**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -191,7 +191,7 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 | Portal | Der Drachenhort | Drakling | Schuppenritter | Wyrmpriesterin | Hortgolem |
 | Portal | Der Sternenturm | Leerenpirscher | Runenwächter | Sternenseher | Leerenkoloss |
 
-Die **Zerbrochenen Reiche** (seit v0.7.3) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (vernagelte Fachwerkhäuser mit Pestkreuzen, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.7.5 die **Wrackküste** (schwarzer Kiesstrand, ein gestrandetes Kriegsschiff, ein erloschener Leuchtturm, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (blutroter Abendhimmel, zerbrochene Belagerungstürme, Speerwälder und zerfetzte Banner, Pechfackeln auf Lanzen, Marschtrommel und Fanfare); seit v0.7.7 der **Frostpass** (steile Felswände, verschneite Tannen, ein verfallener Grenzturm mit zerrissenem Banner, eine Hängebrücke im Sturm, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.7.8 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, ein Drachenschädel als Torbogen – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (die zerborstene Sternwarte eines Hexenmeisters über dem Abgrund, schwebende Brocken, fremde Sternbilder, violette Risse in der Luft, schwebende Kristalle, Glasharmonika und Uhrenticken).
+Die **Zerbrochenen Reiche** (seit v0.7.3) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (vernagelte Fachwerkhäuser mit Pestkreuzen, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.7.5 die **Wrackküste** (schwarzer Kiesstrand, ein gestrandetes Kriegsschiff, ein erloschener Leuchtturm, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (blutroter Abendhimmel, zerbrochene Belagerungstürme, Speerwälder und zerfetzte Banner, Pechfackeln auf Lanzen, Marschtrommel und Fanfare); seit v0.7.7 der **Frostpass** (steile Felswände, verschneite Tannen, ein verfallener Grenzturm mit zerrissenem Banner, eine Hängebrücke im Sturm, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.7.8 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, das Gerippe eines Urdrachen halb im Hort versunken – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (die zerborstene Sternwarte eines Hexenmeisters über dem Abgrund, schwebende Brocken, fremde Sternbilder, violette Risse in der Luft, schwebende Kristalle, Glasharmonika und Uhrenticken).
 
 **Portalwahl:** Die Blutruinen stehen immer am Anfang, das Höllengemäuer immer am Ende – den Weg dazwischen wählst du (die Tabelle zeigt die gewohnte Folge). Nach dem Boss der Ruinen öffnen sich neben dem Händler **zwei Tore**. Jedes zeigt die Kulisse seines Reichs, darüber schwebt eine Plakette mit dem Reichsnamen und der Silhouette seines Bosses. Durch welches du schreitest, dieses Reich kommt als nächstes; nach dessen Boss wählst du zwischen den beiden übrigen, nach dem dritten bleibt ein Tor. Kein Reich kommt in einem Durchgang zweimal.
 - **Neues zuerst:** Die Tore zeigen bevorzugt Reiche, die dein Lauf noch nicht betreten hat – über alle NG+-Stufen hinweg –, danach die am längsten nicht gesehenen.
@@ -766,6 +766,14 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.3 – Der Schädel im Hort
+
+Die Kulisse des Drachenhorts ist neu gemalt; am Spielablauf ändert sich nichts.
+- **Urdrache** (`wyrmSkull` in `js/backdrops.js`): Statt des flachen Torbogens liegt ein plastischer Drachenschädel mit Hörnern, Reißzähnen und aufgerissenem Kiefer halb im Gold, dahinter Wirbelsäule und Rippenbögen. Lanzen gescheiterter Helden stecken in Stirn und Schnauze. Der Schädel wird als räumliche Form mit Licht, Schatten und Rissen berechnet und auf die Pixelpalette gerastert.
+- **Leben:** Rachen und Augenhöhle glimmen im Takt eines Atems, ab und zu öffnet sich darin ein Auge mit Schlitzpupille (ersetzt das Augenpaar im Schlund). Staub sinkt durch einen Lichtschacht.
+- **Höhle und Hort:** Felssäulen, zerklüftete Decke, gerasterte Goldhänge mit Münzen, Edelsteinen, Truhen, Kelchen und Klingen. Der Dunst ist dünner, damit Tiefe und Kontrast bleiben.
+- **Technik:** Der Schädel entsteht nach dem Laden zeilenweise nebenher, damit das Vorbereiten des Reichs nicht mitten im Kampf ruckelt.
 
 ### v0.10.2 – Hinweis auf neue Versionen
 
@@ -1622,7 +1630,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.2**
+Current version: **v0.10.3**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1807,7 +1815,7 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 | Portal | The Wyrm’s Hoard | Drakeling | Scaleguard | Wyrmspeaker | Hoard Golem |
 | Portal | The Star-Sundered Spire | Void Stalker | Rune Sentinel | Starseer | Void Colossus |
 
-The **Shattered Realms** (since v0.7.3) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.7.5 also the **Wreckshore** (a black shingle beach, a stranded warship, a dead lighthouse, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a blood-red evening sky, broken siege towers, forests of spears and torn banners, pitch torches on lances, marching drum and fanfare); since v0.7.7 the **Frostfang Pass** (sheer cliffs, snow-laden firs, a crumbling border tower with a torn banner, a rope bridge in the storm, braziers in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.7.8 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, a dragon skull as an archway – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a warlock’s shattered observatory above the abyss, floating rocks, alien constellations, violet rifts in the air, floating crystals, glass harmonica and a ticking clock).
+The **Shattered Realms** (since v0.7.3) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.7.5 also the **Wreckshore** (a black shingle beach, a stranded warship, a dead lighthouse, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a blood-red evening sky, broken siege towers, forests of spears and torn banners, pitch torches on lances, marching drum and fanfare); since v0.7.7 the **Frostfang Pass** (sheer cliffs, snow-laden firs, a crumbling border tower with a torn banner, a rope bridge in the storm, braziers in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.7.8 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, the bones of an elder dragon half sunk in the hoard – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a warlock’s shattered observatory above the abyss, floating rocks, alien constellations, violet rifts in the air, floating crystals, glass harmonica and a ticking clock).
 
 **Choosing the portal:** the Blood Ruins always come first and the Infernal Keep always comes last – the road between them is yours to choose (the table shows the usual order). After the boss of the ruins, **two gates** open beside the merchant. Each shows the scenery of its realm, and above it floats a plaque with the realm's name and the silhouette of its boss. Whichever you step through, that realm comes next; after its boss you choose between the remaining two, and after the third only one gate is left. No realm comes twice in one pass.
 - **New ground first:** the gates favour realms your run has not yet entered – across every NG+ tier – and after those the ones you have not seen for longest.
@@ -2382,6 +2390,14 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.3 – The Skull in the Hoard
+
+The scenery of the Wyrm’s Hoard has been repainted; gameplay is unchanged.
+- **Elder dragon** (`wyrmSkull` in `js/backdrops.js`): the flat archway has given way to a sculpted dragon skull with horns, fangs and gaping jaws, half sunk in the gold, with spine and ribs behind it. The lances of failed heroes stick in its brow and snout. The skull is computed as a solid shape with light, shadow and cracks, then dithered to the pixel palette.
+- **Signs of life:** maw and eye socket smoulder in time with a breath, and now and then an eye with a slit pupil opens in the socket (replacing the pair of eyes in the maw). Dust sinks through a shaft of light.
+- **Cavern and hoard:** rock pillars, a jagged roof, dithered slopes of gold with coins, gems, chests, goblets and blades. The haze is thinner, so depth and contrast remain.
+- **Under the hood:** the skull is built row by row after loading, so preparing the realm does not stutter in the middle of a fight.
 
 #### v0.10.2 – Notice of new versions
 
