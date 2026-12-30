@@ -3182,15 +3182,8 @@ const Render = (() => {
         }
         case 'quicksand': {
           if (warnOnly) break;
-          const hw = PROP.quicksand.w / 2;
-          pixEllipse(c, o.x, G + 2, hw, 9, INK);
-          pixEllipse(c, o.x, G + 2, hw - 2, 8, '#2a2418');
-          pixEllipse(c, o.x, G + 1, hw - 12, 6, '#4a3e2a');
-          pixEllipse(c, o.x, G + 1, hw - 30, 4, '#5a4c32');
-          for (let i = 0; i < 5; i++) {      // Strudel: Schlieren kreisen langsam
-            const a = t * 0.9 + i * 1.26, r = (hw - 18) * (0.4 + 0.12 * i);
-            box(c, snap(o.x + Math.cos(a) * r) - 4, snap(G + 1 + Math.sin(a) * 4), 8, 2, i % 2 ? '#6a5a3a' : '#3a3020');
-          }
+          const M = BD.swamp.mire(t + o.x * 0.01);      // Strudel, gebacken in js/backdrops.js
+          c.drawImage(M.cv, snap(o.x) - M.ax * 2, G + 2 - M.ay * 2, M.cv.width * 2, M.cv.height * 2);
           const b = (t * 1.3 + o.x * 0.01) % 1;   // eine Blase steigt und platzt
           if (b < 0.7) pixEllipse(c, o.x + 20 * Math.sin(o.x + Math.floor(t * 1.3 + o.x * 0.01)), G - 2, 2 + b * 4, 1 + b * 3, '#8a7a4a');
           break;
@@ -4755,7 +4748,7 @@ const Render = (() => {
     else if (b.id === 'shore' && (b.act === 'hooked' || b.act === 'stagger')) { sx = b.x; sy = GROUND_Y - DRAUG.h - 10; rx = 50; }
     else if (b.id === 'pass' && b.act === 'stagger') { sx = b.x; sy = GROUND_Y - HRIM.h - 10; rx = 50; }
     else if (b.id === 'hell' && (b.act === 'stagger' || b.act === 'stunned')) { sx = b.form === 'warrior' ? b.x : 960; sy = b.form === 'warrior' ? GROUND_Y - BAAL.h - 20 : baalHeartY(b) - 80; rx = 50; }
-    if (b.id === 'swamp') for (const h of hydraAll(b)) if (h.alive && h.s === 'stuck') stars(c, h.x, h.y - 46, 30, t);
+    if (b.id === 'swamp') for (const h of hydraAll(b)) if (h.alive && h.s === 'stuck') stars(c, h.x, h.y - (h.main ? 104 : 78), 30, t);
     if (sx !== null) stars(c, sx, sy, rx, t);
   }
   function stars(c, x, y, rx, t) {

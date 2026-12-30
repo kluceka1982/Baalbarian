@@ -4261,73 +4261,6 @@ const SpriteGen = (() => {
   const rotP = (p, a, c = [0, 0]) => [c[0] + (p[0] - c[0]) * Math.cos(a) - (p[1] - c[1]) * Math.sin(a), c[1] + (p[0] - c[0]) * Math.sin(a) + (p[1] - c[1]) * Math.cos(a)];
   const mirP = (pts) => pts.map(([x, y]) => [-x, y]);
 
-  /* ---------------- Moorhydra: Köpfe (Ankerpunkt = Halsansatz, Schnauze nach rechts) ---------------- */
-  PAL.hydrahead = {
-    k: '#060a08', A: '#6e9e6a', B: '#40704e', b: '#2a4a3a', d: '#1a2c22', m: '#160a0e', r: '#7a1414',
-    W: '#e8e0c8', w: '#a8a088', e: '#e8ff7a', E: '#ffffff', F: '#dccaa0', f: '#a8987a',
-  };
-  // Phase 2: giftiger Zorn – rote Augen, glimmender Schlund, fahlere Schuppen
-  VARIANTS.hydrahead = { wrath: { e: '#ff5a2a', E: '#ffe08a', m: '#3a0c08', A: '#7eae6e' } };
-  Object.assign(GRID, { hydrahead: [150, 130, 55, 60] });
-  POST.hydrahead = { ramps: [['A', 'B', 'b', 'd'], ['W', 'w'], ['F', 'f']], rim: true, shade: true, dith: true, grain: 0.06, sel: true, seed: 4 };
-
-  function hydraHeadPx(G, o) {
-    const k = o.main ? 1.45 : 1, rot = o.down ? 0.95 : 0, open = o.open;
-    const T = (p) => rotP([p[0] * k, p[1] * k], rot);
-    const hinge = [-6, 3];
-    const lower = [[-12, 3], [5, 3], [23, 4], [22, 8], [0, 9], [-12, 7]].map((p) => T(rotP(p, open, hinge)));
-    const upper = [[-14, -8], [8, -10], [24, -5], [27, 0], [6, 1], [-14, 3]].map(T);
-    // Kamm hinter dem Kopf
-    for (let i = 0; i < 3; i++) {
-      const b0 = T([-12 + i * 6, -8]), b1 = T([-7 + i * 6, -9]), tip = T([-13 + i * 6, -16 - i]);
-      tri(G, b0, b1, tip, 'd');
-    }
-    polyFill(G, lower, ['b', 'd', 'd']);
-    // offener Schlund
-    if (open > 0.2) polyFill(G, [T(hinge), T([26, 1]), T(rotP([22, 6], open, hinge))], ['m', 'm', 'm'], { flat: true, outline: false });
-    // Zähne unten
-    for (let t = 0.25; t < 0.95; t += 0.17) {
-      const p = T(rotP([lerp(5, 22, t), 3], open, hinge));
-      G.set(Math.round(p[0]), Math.round(p[1]) - 1, 'W'); G.set(Math.round(p[0]), Math.round(p[1]) - 2, 'w');
-    }
-    polyFill(G, upper, ['A', 'B', 'b']);
-    for (let t = 0.15; t < 0.95; t += 0.16) {
-      const p = T([lerp(6, 26, t), lerp(1, 0, t)]);
-      G.set(Math.round(p[0]), Math.round(p[1]) + 1, 'W'); G.set(Math.round(p[0]), Math.round(p[1]) + 2, 'w');
-    }
-    // Schuppen: versetzte Reihen kleiner Bögen (dunkle Kante, helles Glanzpixel)
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 5 - j; i++) {
-      const p = T([-10 + i * 6 + j * 3, -5 + j * 3]);
-      const px = Math.round(p[0]), py = Math.round(p[1]);
-      G.set(px - 1, py, 'b'); G.set(px, py + 1, 'b'); G.set(px + 1, py, 'b'); G.set(px, py - 1, 'A');
-    }
-    // Brauenwulst über dem Auge, Kiemenlappen hinten am Kiefer
-    for (let i = 0; i <= 6; i++) { const p = T([4 + i, -8 - (i > 1 && i < 5 ? 1 : 0)]); G.set(Math.round(p[0]), Math.round(p[1]), i < 3 ? 'B' : 'A'); }
-    tri(G, T([-13, 2]), T([-13, 7]), T([-20, 8]), 'b');
-    tri(G, T([-12, -2]), T([-12, 2]), T([-19, 1]), 'B');
-    // Nüster, Auge
-    const n = T([24, -3]); G.set(Math.round(n[0]), Math.round(n[1]), 'k'); G.set(Math.round(n[0]) - 1, Math.round(n[1]), 'k');
-    // Geifer am Kieferrand
-    if (open > 0.3) { const q = T(rotP([20, 7], open, hinge)); G.set(Math.round(q[0]), Math.round(q[1]) + 1, 'e'); }
-    const ey = T([8, -5]);
-    for (const [dx, dy] of [[-2, -1], [-1, -1], [0, -1], [1, -1], [-2, 1], [-1, 1], [0, 1], [1, 1], [-3, 0], [2, 0]]) G.set(Math.round(ey[0]) + dx, Math.round(ey[1]) + dy, 'k');
-    for (const dx of [-2, -1, 0, 1]) G.set(Math.round(ey[0]) + dx, Math.round(ey[1]), dx === 0 ? 'E' : 'e');
-    // Knochenkrone des Hauptkopfs
-    if (o.main) for (let i = 0; i < 4; i++) {
-      const b0 = T([-9 + i * 6, -9]), b1 = T([-5 + i * 6, -9.5]), tip = T([-8 + i * 6, -17 - (i % 2) * 4]);
-      tri(G, b0, b1, tip, 'F');
-    }
-  }
-
-  FRAMES.hydrahead = {
-    head: (G) => hydraHeadPx(G, { open: 0.08 }),
-    headOpen: (G) => hydraHeadPx(G, { open: 0.55 }),
-    headDown: (G) => hydraHeadPx(G, { open: 0.4, down: true }),
-    main: (G) => hydraHeadPx(G, { open: 0.08, main: true }),
-    mainOpen: (G) => hydraHeadPx(G, { open: 0.55, main: true }),
-    mainDown: (G) => hydraHeadPx(G, { open: 0.4, down: true, main: true }),
-  };
-
   /* ---------------- Vharog der Ausgezehrte (Fußpunkt = Boden, schaut nach rechts) ----------------
      Hager und gebeugt, fahles Fleisch über Rippen und Wirbeln, Schädelgesicht mit kleinen
      schwarzen Hörnern und gelben Augen, Krallenhand hinten, Knochenschild vorn. */
@@ -6734,6 +6667,238 @@ const SpriteGen = (() => {
     stuck1: (G) => queen(G, { by: 3, pitch: 0.1, feet: qnGround(1.1), knee: 38, open: 0.8, breath: 2 }),
     dead: (G) => queen(G, { by: 2, dead: true, pitch: 0.04, feet: [[26, 4], [16, 2], [-2, 4], [-12, 6], [24, 8], [14, 6], [0, 8], [-10, 10]], kn: { 0: [44, 24], 1: [28, 33], 2: [-6, 35], 3: [-24, 30], 4: [40, 27], 5: [24, 36], 6: [-4, 38], 7: [-20, 33] }, an: { 0: [40, 8], 1: [27, 10], 2: [-10, 12], 3: [-26, 12], 4: [37, 12], 5: [24, 14], 6: [-8, 16], 7: [-22, 16] } }),
   };
+
+  /* ---------------- Moorhydra (alle Teile schauen nach rechts) ----------------
+     Räumlich berechnet wie Ignareth, in vier Bögen, die js/bossart.js zusammensetzt:
+       hydrahead    Haupt, Ankerpunkt = Mitte des Schädels; ohne Vorsilbe Nebenkopf, m… = gekrönter Hauptkopf
+       hydraneck    ein Halsring je Größe (g0 am Haupt … g5 am Leib) und Richtung; Ankerpunkt = Mitte des Rings
+       hydrastump   abgeschlagener Hals (cut) und nachwachsende Knospe (bud0 … bud2), Ankerpunkt = Wasserlinie
+       hydrabody    der Buckel im Morast, verwachsen mit den Versenkten, Ankerpunkt = Wasserlinie in der Arenamitte
+     Phase 2: Variante wrath – Augen glühen rot, in den Rissen steht Gift (S/T) */
+  const HY_PAL = {
+    k: '#040807',
+    0: '#0a1210', 1: '#16231c', 2: '#283d2a', 3: '#425f38', 4: '#69864a', 5: '#9db062', 6: '#e2e6a4',      // Schuppen
+    a: '#1f150e', b: '#453018', c: '#77592c', d: '#ab8746', e: '#d9bc74', f: '#f8eab4',                    // Kehle, Bauchschilde
+    g: '#1a1711', h: '#4a4330', i: '#8a8260', j: '#c6bf92', l: '#efe9c4', W: '#fffff0',                    // Horn, Zähne, Gebein
+    m: '#1a0712', n: '#43102c', p: '#782244', q: '#b8465e',                                                // Haut der Segel
+    A: '#12040a', B: '#3e0a20', C: '#7e1c3a', D: '#c85068',                                                // Rachen, Zunge
+    o: '#3c9a1e', O: '#96e63c', Q: '#f2ffb8',                                                              // Gift
+    y: '#e4e64a', Y: '#ffffe0', S: '#080f0c', T: '#121e18',                                                // Auge, Risse
+    z: '#241a08', s: '#4c360c', t: '#96701e', u: '#dcae40', v: '#fff2ac',                                  // Gold
+    H: '#0a160c', I: '#1b3417', J: '#3f5f22', K: '#86a23c',                                                // Algen
+  };
+  const HY_WRATH = { 5: '#a8ba5a', q: '#cc4236', p: '#8c1f32', S: '#a6f23c', T: '#3e7a1a', y: '#ff5a24', Y: '#ffe29a' };
+  for (const t of ['hydrahead', 'hydraneck', 'hydrastump', 'hydrabody']) { PAL[t] = HY_PAL; VARIANTS[t] = { wrath: HY_WRATH }; }
+  Object.assign(GRID, { hydrahead: [230, 210, 105, 115], hydraneck: [90, 90, 45, 45], hydrastump: [90, 90, 45, 70], hydrabody: [370, 120, 185, 96] });
+  IG_RAMP.weed = 'HIJK'; IG_RAMP.flesh = '01234';
+
+  // Fächer der Halskrause: Strahlen vom Kiefer nach hinten, dazwischen Haut. [Ansatz, Spitze angelegt, Spitze gespreizt]
+  const HY_FAN = [
+    [[-10, 20, 7], [-34, 25, 9], [-26, 52, 16]], [[-13, 13, 13], [-40, 15, 17], [-42, 38, 32]], [[-13, 4, 15], [-41, 3, 20], [-50, 14, 40]],
+    [[-11, -5, 14], [-36, -8, 19], [-46, -12, 38]], [[-7, -12, 11], [-27, -17, 15], [-33, -34, 28]],
+  ];
+  // Zähne: lange, krumme Nadeln. [x, z, Länge, Halbmesser]
+  const HY_UP = [[76, 2.6, 13, 1.8], [70, 5, 9, 1.5], [63, 6.4, 15, 2], [56, 7.4, 8, 1.4], [49, 8.4, 11, 1.7], [42, 9.2, 7, 1.4], [35, 10, 9, 1.5], [28, 10.8, 6, 1.3]];
+  const HY_LOW = [[73, 3, 14, 1.8], [66, 4.8, 8, 1.4], [59, 5.8, 12, 1.7], [52, 6.8, 7, 1.3], [45, 7.6, 9, 1.5], [38, 8.4, 6, 1.2], [31, 9.2, 7, 1.3]];
+  // Knochenkrone des Hauptkopfs: Hörner im Kranz, ein Reif aus Tempelgold, vorn die Mondsichel der Blutrufer
+  const HY_CROWN = [igArc([4, 24, 0], [-2, 40, 0], [-20, 58, 0], 4.2, 0.4, 4), igArc([10, 22, 8], [8, 38, 15], [-6, 54, 21], 3.8, 0.4, 4), igArc([-6, 22, 10], [-16, 36, 19], [-34, 46, 25], 3.8, 0.4, 4), igArc([-16, 17, 12], [-32, 25, 22], [-52, 28, 27], 3.4, 0.4, 4)];
+  /** o: { k (Größe), main (gekrönt), pitch (Schnauze hebt sich, rad), jaw (Unterkiefer sinkt), yaw, flare (Halskrause 0…1), lid, sac (Kehlsack
+         0…1), venom (Gift im Rachen 0…1), tongue, limp } */
+  function hydraSkull(G, o = {}) {
+    const K = o.k || 0.64, yaw = o.yaw === undefined ? 0.42 : o.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw), jaw = o.jaw || 0, lid = o.lid || 0, flare = o.flare || 0, sac = o.sac || 0, main = o.main;
+    const P = igTurn(-(o.pitch || 0)), J = igTurn(jaw), Pv = igTurn(o.pitch || 0), OFF = 22;      // Ankerpunkt liegt im Schädel, nicht im Kiefergelenk
+    const toModel = (x, y, z) => { const X = x * cy + z * sy, Z = -x * sy + z * cy, [a, b] = P(X, y); return [a + OFF, b + 4, Z]; };
+    const toView = (a, b, z) => { const [X, y] = Pv(a - OFF, b - 4); return [X * cy - z * sy, y, X * sy + z * cy]; };
+    const FAN = HY_FAN.map(([a, s, f]) => [a, [0, 1, 2].map((i) => lerp(s[i], f[i], flare))]);
+    // Algen hängen lotrecht, wohin der Kopf sich auch neigt: [Ansatz im Schädel, Länge]
+    const WEED = (main ? [[-4, 26, 9, 26], [-14, 16, 14, 34], [22, 1, 11, 20], [-2, -14, 9, 26], [40, -1, 9, 16]] : [[-12, 16, 13, 24], [18, 1, 12, 15], [0, -13, 9, 20]]).map(([a, b, z, l], i) => {
+      const p = toView(a, b, z), s = (i % 2 ? 1 : -1) * 2.2; return [[...p, 2], [p[0] + s, p[1] - l * 0.5, p[2] + 2, 1.7], [p[0] - s * 0.4, p[1] - l, p[2] + 2, 0.5]];
+    });
+    const scene = (ux, uy, uz) => {
+      const vx = ux / K, vy = uy / K, vz = uz / K, [x, y, zz] = toModel(vx, vy, vz), z = Math.abs(zz);
+      igD = 1e3; igM = 'scale'; igT = 0;
+      // Schädel: flach und lang wie bei einer Muräne, die Brauen stehen als Knochenwülste vor
+      let d = igBall(x + 2, y - 9, z, 23, 15, 16.5);
+      d = igJoin(d, igCap(x, y, z, [12, 9, 0, 12.5], [70, 3.4, 0, 6.6]), 8);
+      d = igJoin(d, igBall(x - 74, y - 5, z, 8, 6.6, 7.4), 4);
+      d = igJoin(d, igCap(x, y, z, [46, 11, 5.5, 2], [28, 17, 12.4, 3.6]), 2.6);
+      d = igJoin(d, igCap(x, y, z, [28, 17, 12.4, 3.6], [4, 20, 14.4, 4.4]), 2.6);
+      d = igJoin(d, igCap(x, y, z, [44, 2, 10, 2.4], [0, 2, 16, 6.6]), 5);                          // Kaumuskel
+      d = igJoin(d, igCap(x, y, z, [78, 0.6, 4.6, 1.7], [22, 0.4, 12, 2.4]), 1.8);                  // Lefze
+      d = igJoin(d, igBall(x + 18, y - 1, z, 17, 15.5, 14.5), 8);                                  // Nacken
+      d = igCarve(d, igBall(x - 24, y - 11.6, z - 15, 9.4, 5, 6.6), 1.6);
+      d = igCarve(d, igBall(x - 79, y - 7.6, z - 4.6, 3, 2, 2.6), 1);
+      d = igCarve(d, igBall(x - 50, y - 7, z - 12.6, 14, 2, 3.4), 2);
+      if (x > 4) d = igCarve(d, igBall(x - 42, y + 6.2, z, 40, 6.6, 9.4), 1.4);
+      let tone = 0, mat = 'scale';
+      if (d < 2) {
+        const a = Math.atan2(z, y - 4);
+        if (x > 4 && y < 1.2 && z < 11 - x * 0.06) { mat = 'maw'; tone = Math.sin(x * 0.8) * 0.1; }
+        else if (y < 2 && x > 20) { mat = 'skin'; tone = 0.04; }
+        else {
+          const wart = dmNoise(x * 0.32 + 7, a * 5 + 3);      // Warzen zwischen den Schuppen
+          tone = igScales(x / 7.4, a * (x > 38 ? 1.6 : 2.3)) + (wart > 0.76 ? 0.16 : 0);
+        }
+      }
+      igPut(d * 0.86, mat, tone);
+      // Auge: vorgewölbt, senkrechter Schlitz
+      const ex = x - 25, ey = y - 11.6, ez = z - 10.6, eb = dmLen(ex * 0.8, ey, ez) - 5;
+      if (eb < igD) {
+        const cut = 2.3 - lid * 5.4, up = ey + ex * 0.36;
+        if (up > cut || lid >= 1) igPut(eb - 0.4, 'scale', up > cut && up < cut + 1.2 ? -0.2 : 0.02);
+        else if (Math.abs(ex - 1.2) < 0.95 && !o.limp) igPut(eb, 'ink');
+        else igPut(eb, o.limp ? 'belly' : ey > -1.6 && Math.abs(ex - 1.2) < 3 ? 'glint' : 'eye');
+      }
+      // Scheitelkamm: Segel auf Dornen
+      if (z < 6 && x < 30 && x > -44 && !main) {
+        const S0 = [[20, 21], [6, 23], [-9, 21], [-23, 14]], S1 = [[10, 31], [-8, 40 + flare * 6], [-26, 36 + flare * 8], [-40, 24 + flare * 8]];
+        for (let i = 0; i < 4; i++) { igPut(igCap(x, y, z, [...S0[i], 0, 1.9], [...S1[i], 0, 0.4]) * 0.9, 'horn', -0.08); if (i) { igPut(igSheet(x, y, z, [...S0[i - 1], 0], [...S1[i - 1], 0], [...S0[i], 0], 0.6) * 0.9, 'skin', -0.04); igPut(igSheet(x, y, z, [...S1[i - 1], 0], [...S0[i], 0], [S1[i][0] * 0.85 + S0[i][0] * 0.15, S1[i][1] * 0.85 + S0[i][1] * 0.15, 0], 0.6) * 0.9, 'skin', 0.06); } }
+      }
+      if (main) {
+        for (let i = 0; i < 4; i++) { const H = HY_CROWN[i]; igPut(igChain(x, y, i ? z : Math.abs(zz), H, 7) * 0.9, 'horn', 0.02 + (y - 20) * 0.004); }
+        const cx = x + 1, cv = y - 19.4 + cx * 0.05, rr = Math.sqrt(cx * cx * 0.62 + z * z * 1.1);          // Reif
+        igPut(Math.max(Math.abs(rr - 14.6) - 1.8, Math.abs(cv) - 3.2 - (Math.abs(((Math.atan2(z, cx) * 4 + 9) % 1) - 0.5) < 0.2 ? 1.8 : 0)) * 0.8, 'gold', Math.abs(cv) < 0.8 ? -0.32 : 0.02);
+        const mx = x - 20, my = y - 31, m1 = Math.hypot(my, zz) - 9.4, m2 = Math.hypot(my - 4.6, zz) - 8;      // Sichel, Spitzen nach oben
+        igPut(Math.max(m1, -m2, Math.abs(mx + my * 0.2) - 1.5) * 0.8, 'gold', 0.16);
+      }
+      // Halskrause: Dornen und Haut
+      if (x < 4) for (let i = 0; i < FAN.length; i++) {
+        const [a, b] = FAN[i];
+        igPut(igCap(x, y, z, [...a, 2.3], [...b, 0.4]) * 0.9, 'horn', -0.1);
+        if (!i) continue;
+        const [a0, b0] = FAN[i - 1], mid = [0, 1, 2].map((q) => (b0[q] + b[q]) / 2 * 0.82 + (a0[q] + a[q]) / 2 * 0.18), st = Math.sin(dmLen(x + 6, y, z) * 0.62) * 0.12;
+        for (const [p, q, r] of [[a0, b0, mid], [a0, mid, a], [a, mid, b]]) igPut(igSheet(x, y, z, p, q, r, 0.55) * 0.9, 'skin', st);
+      }
+      for (const [tx, tz, l, r] of HY_UP) if (Math.abs(x - tx) < igD + 5) igPut(igChain(x, y, z, [[tx, 1.4, tz, r], [tx + 1.4, 1 - l * 0.55, tz + 1.2, r * 0.7], [tx - 1.6, 0.8 - l, tz + 0.6, 0.25]]) * 0.92, 'tooth', (0.6 - y) / l * 0.2 - 0.16);
+      // Unterkiefer, darunter der Kehlsack
+      const [jx, jy] = J(x, y);
+      let j = igCap(jx, jy, z, [-1, -4, 13, 6.4], [26, -8.6, 9.4, 4.6]);
+      j = igJoin(j, igCap(jx, jy, z, [26, -8.6, 9.4, 4.6], [70, -5.8, 3.6, 3.2]), 3);
+      j = igJoin(j, igBall(jx - 72, jy + 6.2, z, 7, 4.2, 5.6), 3);
+      j = igJoin(j, igBall(jx - 34, jy + 8.6 + sac * 5, z, 38, 3.8 + sac * 9, 8 + sac * 5), 3);
+      j = igJoin(j, igBall(jx + 8, jy + 8 + sac * 6, z, 17 + sac * 4, 10 + sac * 11, 11 + sac * 6), 6);
+      if (jx > 6) j = igCarve(j, igBall(jx - 42, jy + 1.2, z, 37, 4.8, 6.6), 1.4);
+      if (j < igD) {
+        const inn = jx > 5 && z < 10 - jx * 0.075 && jy > -7, lip = jy > -4.2 && jx > 16 && jx < 71, under = jy < -7.6 + Math.max(0, jx - 30) * 0.06;
+        igPut(j * 0.86, inn ? 'maw' : lip ? 'skin' : under ? 'belly' : 'scale', inn || lip ? 0 : under ? (((jx / 6 + jy * 0.03) % 1 + 1) % 1 < 0.24 ? -0.28 : 0.03) + sac * 0.1 : igScales(jx / 7.4, jy * 0.17 + 9));
+      }
+      for (const [tx, tz, l, r] of HY_LOW) if (Math.abs(jx - tx) < igD + 5) igPut(igChain(jx, jy, z, [[tx, -4.4, tz, r], [tx + 1.6, -4 + l * 0.55, tz + 1.4, r * 0.7], [tx - 1, -3.8 + l, tz + 0.8, 0.25]]) * 0.92, 'tooth', (jy + 4) / l * 0.2 - 0.18);
+      // Bartfäden am Kinn, gespaltene Zunge
+      for (const [bx, bz, l] of [[66, 3, 17], [54, 5, 13]]) igPut(igChain(jx, jy, z, [[bx, -9, bz, 1.7], [bx - 5, -9 - l * 0.6, bz + 2, 1.2], [bx - 3, -9 - l, bz + 3, 0.3]]) * 0.9, 'skin', 0);
+      if (jaw > 0.3 || o.tongue) {
+        const w = o.tongue ? 1 : 0, T = w ? [[10, -4, 0, 4], [48, -2.4, 4, 3.4], [72, -3, 9, 2.2]] : [[10, -5, 0, 4], [38, -1 + jaw * 6, 0, 3.4], [66, 3 + jaw * 16, 0, 1.8]], zt = w ? zz : z, E = T[2];
+        for (let i = 0; i < 2; i++) igPut(igCap(jx, jy, zt, T[i], T[i + 1]) * 0.9, 'maw', zt * zt < 1.2 ? 0.1 : 0.3);
+        for (const f of [-1, 1]) igPut(igCap(jx, jy, w ? zz - f * 3 : zz - f * 3, [E[0], E[1], E[2] - f * 3, 1.5], [E[0] + 12, E[1] + (w ? -9 : 7), E[2] + f * 3, 0.3]) * 0.9, 'maw', 0.34);
+      }
+      for (const W of WEED) {
+        if (vx < W[1][0] - 9 - igD || vx > W[1][0] + 9 + igD) continue;
+        igPut((igChain(vx, vy, vz, W) + Math.sin(vy * 1.1) * 0.5) * 0.8, 'weed', Math.sin(vy * 1.4 + vx) * 0.2);
+      }
+      return igD * K;
+    };
+    const heat = o.venom ? (ux, uy, uz) => {
+      const [x, y, z] = toModel(ux / K, uy / K, uz / K);
+      if (sac && y < -6 && x < 60) return o.venom * 0.9 * Math.max(0, 1 - Math.abs(x - 12) / 60);
+      if (x < 2 || Math.abs(z) > 13) return 0;
+      return o.venom * Math.max(0, 1.1 - x / 80) * Math.max(0, 1.25 - Math.abs(y + Math.tan(jaw * 0.5) * x) / (4 + x * 0.42) * 0.6);
+    } : null;
+    igRender(G, { scene, near: 62 * K, far: -62 * K, heat, dark: 0.95 });
+  }
+  // Neigung und Kiefer je Bild; js/bossart.js (HY_FR) braucht dieselben Werte für Hals, Augen und Rachen
+  const HY_POSE = {
+    idle: { jaw: 0.1, pitch: -0.1, flare: 0.1 }, idle1: { jaw: 0.17, pitch: -0.06, flare: 0.2 }, blink: { jaw: 0.1, pitch: -0.1, flare: 0.1, lid: 1 },
+    hiss: { jaw: 0.42, pitch: 0.14, flare: 0.6, lid: 0.2 }, rear: { jaw: 0.72, pitch: 0.3, flare: 1, lid: 0.1 },
+    strike: { jaw: 0.9, pitch: -0.5, flare: 0.5, lid: 0.15 }, stuck: { jaw: 0.5, pitch: -0.56, flare: 0.8, lid: 0.1 }, stuck1: { jaw: 0.62, pitch: -0.5, flare: 1, lid: 0.7 },
+    dead: { jaw: 0.3, pitch: -0.4, flare: 0, limp: 1, tongue: 1, yaw: 0.55 },
+  };
+  const HY_MAIN = { ...HY_POSE, gulp: { jaw: 0.06, pitch: 0.36, flare: 0.7, sac: 1, venom: 0.8 }, breath: { jaw: 0.74, pitch: -0.1, flare: 1, sac: 0.35, venom: 1.2, lid: 0.3 }, breath1: { jaw: 0.8, pitch: -0.06, flare: 0.9, sac: 0.2, venom: 1.35, lid: 0.3 } };
+  FRAMES.hydrahead = {};
+  for (const [n, p] of Object.entries(HY_POSE)) FRAMES.hydrahead[n] = (G) => hydraSkull(G, p);
+  for (const [n, p] of Object.entries(HY_MAIN)) FRAMES.hydrahead['m' + n] = (G) => hydraSkull(G, { ...p, main: true, k: 0.86 });
+
+  /* ---- Halsring ---- R = Halbmesser, deg = Richtung zum Haupt; band Pixel bleiben sichtbar, den Rest deckt der nächste Ring */
+  const HY_NECK = { sizes: [10, 12, 14, 16.5, 19, 22], from: -75, step: 15, n: 17, band: 8 };
+  function hydraRing(G, R, deg) {
+    const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), k = R / 15, back = -7;
+    const scene = (x, y, z) => {
+      const s = x * ca + y * sa, d = -x * sa + y * ca, phi = Math.atan2(z, d), ap = Math.abs(phi), rad = Math.sqrt(d * d + z * z * 1.2);
+      igD = 1e3; igM = 'scale'; igT = 0;
+      const belly = ap > 1.95, v = phi * 2.2 + 20, b = v + 0.5 - Math.floor(v + 0.5) - 0.5, lip = belly ? 0 : 7.4 * b * b * 0.8;
+      const r = R * (1.07 - (s - back) * 0.012) + (belly ? 0.6 : 0), shade = s > back + HY_NECK.band - 2 ? -0.16 : 0;
+      igPut(Math.max(rad - r, back + lip - s, s - 8) * 0.8, belly ? 'belly' : 'scale', belly ? (s < back + 1.3 ? 0.2 : ap < 2.12 ? -0.3 : -0.1) + shade : igScales((s - back) / 4, v - 0.5) + shade);
+      // Rückensegel: ein Dorn je Ring, dahinter die Haut bis zum nächsten
+      const N = (h, q) => [-sa * (R * 0.9 + h) + ca * q, ca * (R * 0.9 + h) + sa * q, 0], A = N(0, -1), T = N(11 * k, -8 * k), B = N(0, 9), C = N(8 * k, 4);
+      igPut(igCap(x, y, z, [...A, 2 * k], [...T, 0.4]) * 0.9, 'horn', -0.06);
+      igPut(igSheet(x, y, z, A, T, C, 0.6) * 0.9, 'skin', 0.02); igPut(igSheet(x, y, z, A, C, B, 0.6) * 0.9, 'skin', -0.06);
+      return igD;
+    };
+    igRender(G, { scene, near: 32, far: -32, dark: 0.82, edge: (x, y) => { const s = x * ca + y * sa, d = -x * sa + y * ca; return (s < back + 2 || s > 7) && Math.abs(d) < R * 0.96 ? '0' : 'k'; } });
+  }
+  FRAMES.hydraneck = {};
+  HY_NECK.sizes.forEach((R, g) => { for (let i = 0; i < HY_NECK.n; i++) FRAMES.hydraneck[`g${g}a${i}`] = (G) => hydraRing(G, R, HY_NECK.from + i * HY_NECK.step); });
+
+  /* ---- Stumpf und Knospe ---- */
+  function hydraStump(G, o) {
+    const R = 16, h = o.h, bud = o.bud || 0;
+    const scene = (x, y, z) => {
+      igD = 1e3; igM = 'scale'; igT = 0;
+      const lean = x - y * y * 0.004, ang = Math.atan2(z, -lean), ap = Math.abs(ang), rad = Math.hypot(lean, z), belly = ap > 1.95, top = h + (dmNoise(ang * 3 + 9, 4) - 0.5) * 9;
+      const r = R * (1.1 - y * 0.006) + Math.sin(y * 0.78) * 0.5;
+      igPut(Math.max(rad - r, y - top) * 0.8, y > top - 3 ? 'maw' : belly ? 'belly' : 'scale', y > top - 3 ? 0.12 : belly ? ((y / 7 % 1 + 1) % 1 < 0.22 ? -0.28 : 0.02) : igScales(y / 6, ang * 2.2 + 20));
+      if (!bud) {
+        igPut(Math.max(Math.hypot(lean + 1, z) - 5.4, y - top - 4, top - 8 - y) * 0.8, 'horn', Math.hypot(lean + 1, z) < 2.6 ? -0.5 : 0.1);      // Wirbel ragt heraus
+        for (const [a, l] of [[0.6, 10], [1.7, 15], [2.6, 8]]) igPut(igChain(x, y, z, [[-Math.cos(a) * R * 0.9, top - 2, Math.sin(a) * R * 0.9, 2.6], [-Math.cos(a) * R * 1.14, top - l * 0.6, Math.sin(a) * R * 1.14, 1.8], [-Math.cos(a) * R * 1.14, top - l - 4, Math.sin(a) * R * 1.14, 0.8]]) * 0.9, 'maw', 0.24);
+      } else {
+        const b = igBall(lean - 1, y - h - 5 * bud, z, 8 + 6 * bud, 9 + 13 * bud, 8 + 6 * bud);      // Knospe: rohes Fleisch, darin schon Augen
+        igPut(b * 0.84, 'skin', Math.sin(y * 0.8 + Math.sin(ang * 3)) * 0.12);
+        for (const [ey, ez, er] of [[h + 14 * bud, 8.6, 3.4], [h + 6 * bud, 11, 2.2]]) igPut(dmLen(lean - 8 * bud - 1, y - ey, z - ez * bud) - er * bud, Math.abs(lean - 8 * bud - 2) < 0.9 ? 'ink' : 'eye');
+      }
+      return igD;
+    };
+    igRender(G, { scene, near: 32, far: -32, ground: true, dark: 0.9 });
+  }
+  FRAMES.hydrastump = { cut: (G) => hydraStump(G, { h: 25 }), bud0: (G) => hydraStump(G, { h: 25, bud: 0.45 }), bud1: (G) => hydraStump(G, { h: 26, bud: 0.75 }), bud2: (G) => hydraStump(G, { h: 27, bud: 1 }) };
+
+  /* ---- Rumpf ---- ein Buckel mit zwei Schlingen, Dornensegel auf dem Grat; im Fleisch stecken die Toten, die man ihr versenkte */
+  const HY_DEAD = [[-74, 13, 28, -0.4], [-30, 26, 34, 0.25], [38, 20, 36, -0.2], [86, 12, 26, 0.5], [6, 9, 39, 0.1], [-112, 10, 20, 0.3], [122, 9, 20, -0.3]];
+  function hydraHump(G, o = {}) {
+    const br = o.breath || 0, H = (x) => { const c = Math.max(0, 1 - (x / 104) ** 2), l = Math.max(0, 1 - ((Math.abs(x) - 135) / 34) ** 2); return Math.max(41 * Math.sqrt(c) * (1 + br * 0.05), 22 * Math.sqrt(l)); };
+    const scene = (x, y, z) => {
+      igD = 1e3; igM = 'scale'; igT = 0;
+      let d = igBall(x, y + 4, z, 108, 44 + br * 2, 40 + br);
+      for (const s of [-1, 1]) { d = igJoin(d, igBall(x - s * 135, y + 6, z, 36, 28, 25), 8); d = igJoin(d, igBall(x - s * 62, y + 2, z - 12, 30, 27, 26), 10); }
+      d = igCarve(d, igCap(x, y, z, [-60, 60, 34, 14], [60, 60, 34, 14]), 4);
+      if (d < 3) { const a = Math.atan2(z, y + 14), fold = Math.abs(Math.sin(x * 0.05 + Math.sin(a * 2) * 0.4)); d += (1 - fold) ** 4 * 2; igPut(d * 0.8, a > 1.42 ? 'belly' : 'scale', a > 1.42 ? -0.1 + (((x / 9) % 1 + 1) % 1 < 0.2 ? -0.2 : 0) : igScales(x / 6.4, a * 5.2) + (dmNoise(x * 0.12, a * 5) > 0.76 ? 0.14 : 0)); } else igPut(d * 0.8, 'scale');
+      // Dornensegel auf dem Grat
+      if (Math.abs(z) < 5 + igD) for (let i = -4; i <= 4; i++) {
+        const bx = i * 21, h0 = H(bx) - 5, l = 24 - Math.abs(i) * 3, tip = [bx - 9, h0 + l, 0], n = [bx + 21, H(bx + 21) - 5, 0];
+        if (Math.abs(x - bx) > 30 + igD) continue;
+        igPut(igCap(x, y, z, [bx, h0, 0, 3.4], [...tip, 0.5]) * 0.9, 'horn', -0.04);
+        if (i < 4) { igPut(igSheet(x, y, z, [bx, h0, 0], tip, [bx + 11, h0 + l * 0.42, 0], 0.7) * 0.9, 'skin', 0); igPut(igSheet(x, y, z, [bx, h0, 0], [bx + 11, h0 + l * 0.42, 0], n, 0.7) * 0.9, 'skin', -0.06); }
+      }
+      // die Versenkten: Gesichter und Schädel drücken sich durch die Haut, Rippen und Arme stehen heraus
+      for (let i = 0; i < HY_DEAD.length; i++) {
+        const [dx, dy, dz, rot] = HY_DEAD[i];
+        if (Math.abs(x - dx) > 22 + igD) continue;
+        const c = Math.cos(rot), s = Math.sin(rot), X = (x - dx) * c - (y - dy) * s, Y = (x - dx) * s + (y - dy) * c, Z = z - dz, ax = Math.abs(X), bone = i % 2 === 0;
+        let f = igJoin(igBall(X, Y - 2, Z, 7.4, 8, 7), igBall(X, Y + 5, Z - 1.6, 4.8, 5.4, 5), 3);
+        f = igCarve(f, igBall(ax - 3, Y - 1.4, Z - 6.4, 2.3, 2.5, 3.4), 0.8); f = igCarve(f, igBall(X, Y + 6.4, Z - 6, 2.2, 3.4, 3.4), 0.8); f = igCarve(f, igBall(X, Y + 1.8, Z - 7.4, 0.9, 1.5, 2), 0.4);
+        igPut(f * 0.84, bone ? 'horn' : 'flesh', bone ? -0.06 : 0.3);
+      }
+      for (const [ax, ay, az, dir] of [[-52, 17, 33, -1], [62, 14, 33, 1], [-94, 8, 24, -1]]) {      // greifende Arme
+        if (Math.abs(x - ax) > 26 + igD) continue;
+        const hx = ax + dir * 9, hy = ay + 15, hz = az + 7;
+        igPut(igChain(x, y, z, [[ax, ay - 4, az - 4, 2.6], [ax + dir * 7, ay + 5, az + 6, 2], [hx, hy, hz, 1.6]]) * 0.9, 'horn', 0);
+        for (let q = -1; q <= 2; q++) igPut(igChain(x, y, z, [[hx, hy, hz, 1.4], [hx + dir * (q * 2.4), hy + 5, hz, 1], [hx + dir * (q * 3 + 2), hy + 7 - Math.abs(q), hz + 2, 0.4]]) * 0.9, 'horn', 0.05);
+      }
+      for (let i = 0; i < 5; i++) { const x0 = 14 + i * 7; if (Math.abs(x - x0) < 12 + igD) igPut(igChain(x, y, z, [[x0, 33 - i * 1.6, 20, 1.6], [x0 + 3, 30 - i * 1.6, 32, 1.5], [x0 + 4, 18 - i, 40, 0.5]]) * 0.9, 'horn', -0.05); }
+      // Algen hängen vom Grat
+      for (let i = 0; i < 9; i++) { const x0 = -96 + i * 24 + (i % 3) * 4; if (Math.abs(x - x0) > 6 + igD) continue; const h0 = H(x0) * 0.8; igPut((igChain(x, y, z, [[x0, h0, 24, 2.4], [x0 + 2, h0 * 0.55, 37, 2], [x0 - 1, h0 * 0.1, 42, 0.8]]) + Math.sin(y * 1.1) * 0.4) * 0.8, 'weed', Math.sin(y * 1.3 + i) * 0.2); }
+      return igD;
+    };
+    igRender(G, { scene, near: 56, far: -46, ground: true, dark: 0.5 });
+  }
+  FRAMES.hydrabody = { rest: (G) => hydraHump(G), rest1: (G) => hydraHump(G, { breath: 1 }) };
 
   /* ---------------- Malakar, der Sternenfresser (Fußpunkt = Saum der Kutte, schaut nach rechts) ----------------
      Ein ausgezehrter Hexenmeister (~125 px = 250 Einheiten) in zerschlissener Kutte (R/r/q) mit Goldborte (B/b),

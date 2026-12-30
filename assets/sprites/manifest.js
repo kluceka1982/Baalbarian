@@ -379,9 +379,24 @@ const SPRITE_MANIFEST = {
     variants: { wrath: 'queen-wrath.png' },
   },
   hydrahead: {
-    sheet: 'hydrahead.png', cell: [80, 80], foot: [35, 40], cols: 6,
-    frames: ['head', 'headOpen', 'headDown', 'main', 'mainOpen', 'mainDown'],
+    sheet: 'hydrahead.png', cell: [128, 128], foot: [74, 63], cols: 8,
+    frames: ['idle', 'idle1', 'blink', 'hiss', 'rear', 'strike', 'stuck', 'stuck1', 'dead', 'midle', 'midle1', 'mblink', 'mhiss', 'mrear', 'mstrike', 'mstuck', 'mstuck1', 'mdead', 'mgulp', 'mbreath', 'mbreath1'],
     variants: { wrath: 'hydrahead-wrath.png' },
+  },
+  hydraneck: {
+    sheet: 'hydraneck.png', cell: [80, 88], foot: [42, 46], cols: 8,
+    frames: ['g0a0', 'g0a1', 'g0a2', 'g0a3', 'g0a4', 'g0a5', 'g0a6', 'g0a7', 'g0a8', 'g0a9', 'g0a10', 'g0a11', 'g0a12', 'g0a13', 'g0a14', 'g0a15', 'g0a16', 'g1a0', 'g1a1', 'g1a2', 'g1a3', 'g1a4', 'g1a5', 'g1a6', 'g1a7', 'g1a8', 'g1a9', 'g1a10', 'g1a11', 'g1a12', 'g1a13', 'g1a14', 'g1a15', 'g1a16', 'g2a0', 'g2a1', 'g2a2', 'g2a3', 'g2a4', 'g2a5', 'g2a6', 'g2a7', 'g2a8', 'g2a9', 'g2a10', 'g2a11', 'g2a12', 'g2a13', 'g2a14', 'g2a15', 'g2a16', 'g3a0', 'g3a1', 'g3a2', 'g3a3', 'g3a4', 'g3a5', 'g3a6', 'g3a7', 'g3a8', 'g3a9', 'g3a10', 'g3a11', 'g3a12', 'g3a13', 'g3a14', 'g3a15', 'g3a16', 'g4a0', 'g4a1', 'g4a2', 'g4a3', 'g4a4', 'g4a5', 'g4a6', 'g4a7', 'g4a8', 'g4a9', 'g4a10', 'g4a11', 'g4a12', 'g4a13', 'g4a14', 'g4a15', 'g4a16', 'g5a0', 'g5a1', 'g5a2', 'g5a3', 'g5a4', 'g5a5', 'g5a6', 'g5a7', 'g5a8', 'g5a9', 'g5a10', 'g5a11', 'g5a12', 'g5a13', 'g5a14', 'g5a15', 'g5a16'],
+    variants: { wrath: 'hydraneck-wrath.png' },
+  },
+  hydrastump: {
+    sheet: 'hydrastump.png', cell: [48, 64], foot: [22, 61], cols: 4,
+    frames: ['cut', 'bud0', 'bud1', 'bud2'],
+    variants: { wrath: 'hydrastump-wrath.png' },
+  },
+  hydrabody: {
+    sheet: 'hydrabody.png', cell: [352, 72], foot: [175, 69], cols: 2,
+    frames: ['rest', 'rest1'],
+    variants: { wrath: 'hydrabody-wrath.png' },
   },
   vharog: {
     sheet: 'vharog.png', cell: [136, 144], foot: [71, 136], cols: 8,

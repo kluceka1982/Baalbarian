@@ -1479,238 +1479,554 @@ function makeBackdrops(P) {
   }), 31, 28))))[Math.abs(Math.round(i)) % 2];
 
   /* =========================================================
-     TOTENMOOR – Welle 11–15
+     TOTENMOOR – Welle 11–15: die versunkene Stadt der Blutrufer
+     Ein schiefer Mondtempel sinkt in den schwarzen See, in seiner geborstenen Kuppel liegt der Mond. Unter Wasser brennt noch Licht
      ========================================================= */
-  function swampSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#06080a'], [0.45, '#0e1612'], [0.8, '#1c2a20'], [1, '#2c3c2a'],
-    ], 9));
-    stars(c, w, 30, 17, ['#2a3a30', '#4a5a4a'], h * 0.35);
-    const mx = 660, my = 150;
-    halo(c, mx, my, 240, [[0, '#b8c890', 0.38], [0.35, '#8aa070', 0.16], [1, '#5a7050', 0]]);
-    disc(c, mx, my, 44, [[0, '#e8ecc0'], [0.5, '#c0c890'], [1, '#6a7a4a']]);
-    // Dunstschwaden quer über den Mond
-    for (let i = 0; i < 6; i++) {
-      const y = 120 + i * 18;
-      for (let x = 0; x < w; x += 2) {
-        const v = Math.sin(x * 0.012 + i * 1.7) + Math.sin(x * 0.031 + i);
-        if (v > 0.6) box(c, x, y + Math.round(Math.sin(x * 0.02 + i) * 4), 2, 4, i % 2 ? '#16221a' : '#1a281e');
-      }
-    }
-    const rc = mulberry32(18);
-    cloudBank(c, rc, mx - 200, my + 40, 260, '#0c1410', '#4a5a3a', 14, '#121c16');
-    cloudBank(c, rc, 60, 90, 300, '#0a100e', '#1a2418', 12);
-  }
-
-  // Lichtfenster im versinkenden Turm (Einheiten der fernen Ebene, für swampFarFx)
-  let swampTower = null;
-  function swampFar(c, w, h) {
-    const r = mulberry32(41);
-    const line = ridgeFn(376, 8, 5, 2, 41);
-    // versinkender Turm, Steinlagen, gebrochene Zinnen, ein Riss
-    const tx = snap(w * 0.62), tb = 392, a = 0.14;
-    c.save(); c.translate(tx, tb); c.rotate(a);
-    c.fillStyle = '#101a14'; c.fillRect(-22, -170, 44, 170);
-    for (let k = -22; k < 22; k += 12) c.fillRect(k, -180 + (k > 6 ? 6 : 0), 8, 10);
-    c.fillStyle = '#0a120e'; for (let k = -160; k < 0; k += 14) c.fillRect(-22, k, 44, 2);
-    c.fillStyle = '#060a08'; c.fillRect(-4, -130, 6, 10); c.fillRect(-12, -70, 6, 10);
-    c.fillRect(6, -100, 2, 30); c.fillRect(8, -72, 2, 20);
-    c.fillStyle = '#1e2a22'; c.fillRect(18, -170, 4, 170);
-    c.restore();
-    const ca = Math.cos(a), sa = Math.sin(a);
-    swampTower = [[-1, -125], [-9, -65]].map(([px, py]) => [tx + px * ca - py * sa, tb + px * sa + py * ca]);
-    fillRidge(c, w, h, line, '#0e1612', '#1a2620');
-    // halb versunkene Hütte auf Stelzen
-    const hx = snap(w * 0.2), hb = snap(line(hx) + 4);
-    for (let k = 0; k < 4; k++) box(c, hx - 30 + k * 20, hb - 30, 3, 34, '#0c1410');
-    c.save(); c.translate(hx, hb - 30); c.rotate(-0.08);
-    c.fillStyle = '#0c1410'; c.fillRect(-40, -34, 80, 34);
-    c.beginPath(); c.moveTo(-48, -34); c.lineTo(0, -60); c.lineTo(48, -34); c.closePath(); c.fill();
-    c.fillStyle = '#1a2a20'; c.fillRect(-40, -34, 80, 2);
-    c.fillStyle = '#060a08'; c.fillRect(10, -26, 12, 14);
-    c.restore();
-    // tote Bäume auf dem Ufer
-    for (let x = 20; x < w; x += 60 + r() * 120) {
-      branchTree(c, r, x, line(x) + 2, -Math.PI / 2 + (r() - 0.5) * 0.3, 26 + r() * 30, 6, 3, '#0e1612', 0.45);
-    }
-    // Wasserfläche mit Spiegelung
-    box(c, 0, 400, w, h - 400, '#0a1412');
-    for (let i = 0; i < 70; i++) box(c, r() * w, 404 + r() * 40, 8 + r() * 30, 2, r() < 0.5 ? '#16262a' : '#1e3632');
-    dither(c, 0, 330, w, 110, (x, y) => 1 - Math.abs(y - 390) / 60,
-      bands([[0, '#6a8a70', 0], [0.6, '#6a8a70', 0.18], [1, '#7a9a80', 0.3]], 4), true);
-  }
-
-  function swampMid(c, w, h) {
-    const r = mulberry32(53);
-    const base = GROUND_Y - 6;
-    box(c, 0, base - 6, w, h - base + 6, '#0a110e');
-    box(c, 0, base - 26, w, 20, '#0a1614');
-    for (let i = 0; i < 60; i++) box(c, r() * w, base - 24 + r() * 16, 6 + r() * 26, 2, r() < 0.5 ? '#14282a' : '#1e3632');
-    const BODY = '#0e1612', RIM = '#24342a', MOSS = ['#3a4a38', '#2a3828', '#4a5a44'];
-    let x = 60 + r() * 80;
-    while (x < w) {
-      const top = 40 + r() * 120;
-      // Wurzelbögen
-      c.strokeStyle = BODY; c.lineCap = 'round';
-      for (let k = 0; k < 5; k++) {
-        const side = k % 2 ? 1 : -1, sy = base - 50 - r() * 30;
-        c.lineWidth = 6;
-        c.beginPath(); c.moveTo(x, sy);
-        c.quadraticCurveTo(x + side * (16 + r() * 18), sy - 10, x + side * (24 + r() * 34), base - 18);
-        c.stroke();
-      }
-      // krummer Stamm
-      let px = x, py = base - 60, wd = 20 + r() * 8;
-      const segs = 7;
-      for (let s = 0; s < segs; s++) {
-        const nx = px + (r() - 0.5) * 22, ny = py - (base - 60 - top) / segs;
-        c.strokeStyle = BODY; c.lineWidth = wd;
-        c.beginPath(); c.moveTo(px, py); c.lineTo(nx, ny); c.stroke();
-        c.strokeStyle = RIM; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(px + wd / 2 - 1, py); c.lineTo(nx + wd / 2 - 1, ny); c.stroke();
-        if (r() < 0.5) {
-          const end = branchTree(c, r, nx, ny, r() < 0.5 ? -0.7 : Math.PI + 0.7, 26 + r() * 30, wd * 0.4, 2, BODY, 0.5);
-          for (let m = 0; m < 3; m++) box(c, end[0] - 8 + r() * 16, end[1], 2, 8 + r() * 24, MOSS[(r() * 3) | 0]);
+  // Fuß des Tempels und Wasserlinie auf der fernen Ebene. In der Arenamitte (Kamera 480) liegt der Mond genau in der Bresche der Kuppel
+  const SUNK = { x: 622, foot: 396, lean: -0.11, moon: [588, 156, 54] };
+  const SUNK_MOON = SUNK.moon[0] + 72;      // Mond aus Sicht der fernen Ebene, Kamera in der Mitte
+  const DROWN = {
+    far: bands([[0, '#03080a'], [0.18, '#081517'], [0.4, '#143029'], [0.62, '#2c5545'], [0.82, '#75a07a'], [1, '#e2efbc']], 14),
+    haze: bands([[0, '#0c1c1c'], [0.4, '#143029'], [0.75, '#214539'], [1, '#3e6c57']], 9),
+    near: bands([[0, '#030607'], [0.22, '#0a1514'], [0.48, '#17291f'], [0.72, '#334c35'], [0.9, '#6d8a5c'], [1, '#a8c086']], 12),
+    lake: bands([[0, '#03090b'], [0.45, '#07171a'], [0.8, '#0f2c2c'], [1, '#1f4c45']], 9),
+    ghost: bands([[0, '#1c8a70', 0], [0.4, '#1c8a70', 0.28], [0.75, '#3cc8a0', 0.42], [1, '#9affdc', 0.6]], 7),
+    shroud: bands([[0, '#0a1212'], [0.3, '#26342e'], [0.62, '#5c6e5c'], [1, '#c4d0a8']], 9),
+  };
+  /* Runder Bau mit Tiefe: Halbmesser R(v) über der Höhe v, um lean geneigt, von unten gesehen (Gesimse wölben sich nach oben und
+     zeigen ihre dunkle Unterseite; tilt < 0: von oben, die Deckfläche ist zu sehen). tex(ang, v, r, d) = Helligkeit dazu (Zahl) oder
+     [Wert] für eine feste, d = Abstand von der Achse; cut(ang, v) = dort fehlt die
+     Wand, man sieht hinein und durch. key = Licht (rechts, oben, vorn) */
+  function rotunda(c, o) {
+    const { x, foot, h, R, tex, cut } = o, sl = Math.sin(o.lean || 0), cl = Math.cos(o.lean || 0), T = o.tilt ?? 0.24, Rm = o.rad + 2;
+    const n0 = Math.hypot(...o.key), key = o.key.map((v) => v / n0), low = o.low ?? 0;
+    const reach = Rm + Math.abs(sl) * (h + 30);
+    dither(c, x - reach, foot - h - Rm * Math.abs(T) - 8, reach * 2, h + Rm * Math.abs(T) + 10 + low, (X, Y) => {
+      const dx = X - x, dy = Y - foot, a = dx * cl + dy * sl, b = dx * sl - dy * cl;
+      if (Y > foot + low || Math.abs(a) > Rm) return null;
+      for (let z = Rm; z > 0; z -= 1.5) {
+        const v = b - T * z;
+        if (v > h) continue;
+        const r = R(v);
+        if (r < 0.5 || a * a + z * z > r * r) continue;
+        const ang = Math.atan2(a, z);
+        if (cut && cut(ang, v)) {
+          if (!cut(ang - 0.07 * Math.sign(key[0]), v) || !cut(ang, v - 4)) return 0.6;      // Bruchkante im Licht
+          const back = -Math.sqrt(Math.max(0, r * r - a * a)), vb = b - T * back;
+          if (vb > h || R(vb) < Math.abs(a) || cut(Math.PI - ang, vb)) return null;
+          return clamp(0.1 + (o.inner || 0) * Math.exp(-Math.max(0, vb - o.innerV) / 40) + (masonry(ang * r, vb, 18, 9, 7, 0.2) - 0.1) * 0.5, 0, 1);
         }
-        px = nx; py = ny; wd *= 0.86;
+        const s = clamp((R(v + 1.5) - R(v - 1.5)) / 3, -4, 4), nl = Math.hypot(1, s), nx = a / r / nl, ny = -s / nl, nz = z / r / nl;
+        const lit = Math.max(0, nx * key[0] + ny * key[1] + nz * key[2]), k = tex(ang, v, r, Math.hypot(a, z));
+        if (Array.isArray(k)) return k[0];
+        return clamp((0.05 + lit * 0.62 + nz * 0.07 - (ny < -0.5 ? 0.06 : 0)) * (0.55 + k * 1.5) + (o.add || 0), 0, 1);
       }
-      branchTree(c, r, px, py, -Math.PI / 2 + (r() - 0.5) * 0.6, 30, wd, 3, BODY, 0.55);
-      for (let m = 0; m < 4; m++) box(c, px - 10 + r() * 20, py + 4 + r() * 10, 2, 8 + r() * 24, MOSS[(r() * 3) | 0]);
-      x += 200 + r() * 220;
-    }
-    // Moorweiden: Vorhänge aus Hängeästen von oben
-    c.strokeStyle = '#080e0b'; c.lineCap = 'round';
-    for (let i = 0; i < 22; i++) {
-      const hx = r() * w, len = 40 + r() * 110;
-      c.lineWidth = 3; c.beginPath(); c.moveTo(hx, -4); c.quadraticCurveTo(hx + 8, len * 0.5, hx + 2, len); c.stroke();
-      if (i % 4 === 0) { c.lineWidth = 8; c.beginPath(); c.moveTo(hx - 50, -6); c.quadraticCurveTo(hx, 14, hx + 40, 4); c.stroke(); }
-    }
-    // versunkener Kahn, Käfig über dem Wasser
-    const bx = snap(w * 0.45);
-    c.save(); c.translate(bx, base - 18); c.rotate(-0.18);
-    c.fillStyle = '#16120e'; c.beginPath(); c.moveTo(-50, 0); c.lineTo(46, -4); c.lineTo(56, -18); c.lineTo(-40, -12); c.closePath(); c.fill();
-    c.fillStyle = '#2a2218'; c.fillRect(-40, -14, 90, 2);
-    c.fillStyle = '#16120e'; c.fillRect(30, -60, 4, 48);
-    c.restore();
-    const gx = snap(w * 0.78);
-    box(c, gx, base - 200, 6, 200, '#14110e'); box(c, gx, base - 200, 60, 6, '#14110e');
-    c.strokeStyle = '#14110e'; c.lineWidth = 4; c.beginPath(); c.moveTo(gx + 3, base - 160); c.lineTo(gx + 40, base - 196); c.stroke();
-    cage(c, gx + 48, base - 194, 30, 26, 40, '#1e1c18', '#8a8a74');
-    // Hände der Ertrunkenen ragen aus dem Morast
-    for (let i = 0; i < 9; i++) {
-      const hx = snap(r() * w), hy = base - 14 - r() * 8, hh = 10 + r() * 16, s = r() < 0.5 ? -1 : 1;
-      box(c, hx, hy - hh, 4, hh, '#3a4438');
-      box(c, hx - 2, hy - hh - 6, 8, 6, '#3a4438');
-      for (let k = 0; k < 4; k++) box(c, hx - 2 + k * 2, hy - hh - 12 + (k % 2) * 2, 2, 6, '#4a5446');
-      box(c, hx + (s > 0 ? 6 : -4), hy - hh - 2, 4, 2, '#3a4438');
-      box(c, hx - 6, hy, 16, 2, '#2a4a46');
-    }
-    // Schilf und Rohrkolben
-    for (let rx = 0; rx < w; rx += 14 + r() * 40) {
-      const n = 3 + ((r() * 4) | 0);
-      for (let k = 0; k < n; k++) {
-        const sx = snap(rx + k * 4), hh = snap(30 + r() * 50);
-        box(c, sx, base - hh, 2, hh, '#121c14');
-        if (r() < 0.4) box(c, sx - 1, base - hh - 2, 4, 12, '#2a1e14');
-      }
-    }
-    // morsche Pfähle
-    for (let i = 0; i < 6; i++) {
-      const sx = r() * w;
-      c.save(); c.translate(sx, base - 10); c.rotate((r() - 0.5) * 0.4);
-      c.fillStyle = '#1a1612'; c.fillRect(-4, -50 - r() * 30, 8, 60);
-      c.restore();
-    }
+      return null;
+    }, o.cols);
+  }
+  // Rundbogen: Abstand nach innen (> 0 = in der Öffnung); hw = halbe Breite, v0…v1 = Sohle und Kämpfer
+  const roundArch = (u, v, hw, v0, v1) => (v < v0 ? v - v0 : v < v1 ? hw - Math.abs(u) : hw - Math.hypot(u, v - v1));
+  // n Bögen rund um den Bau: [Abstand nach innen, seitliche Lage, Nummer]
+  function archRing(ang, v, r, n, hw, v0, v1, turn = 0) {
+    const q = (ang + turn) / (Math.PI * 2) * n, i = Math.floor(q), u = (q - i - 0.5) * Math.PI * 2 / n * r;
+    return [roundArch(u, v, hw, v0, v1), u, i];
+  }
+  // Quader, Algenbahnen unter den Gesimsen, Risse, helle Wasserränder über dem See
+  function drownedStone(ang, v, r, seed, bw = 16, bh = 8) {
+    const u = ang * r, weed = wyrmNoise(u * 0.16 + seed, v * 0.014) * 0.7 + wyrmNoise(u * 0.4, v * 0.03 + seed) * 0.3;
+    const crack = Math.abs(wyrmNoise(u * 0.028 + seed * 3, v * 0.034) - 0.5) < 0.011 ? -0.3 : 0;
+    const tide = v < 34 ? 0.1 * Math.sin(v * 0.9 + wyrmNoise(u * 0.05, 2) * 3) * (1 - v / 34) - 0.1 * (1 - v / 34) : 0;
+    return masonry(u, v + 900, bw, bh, seed, 0.36) + crack + tide - Math.max(0, weed - 0.56) * 1.3;
   }
 
-  function swampPools(r, w, draw) {
-    for (let i = 0; i < 16; i++) {
-      const x = r() * w, y = 18 + r() * 30, rx = 30 + r() * 60, ry = 4 + r() * 4;
-      draw(x, y, rx, ry, r() < 0.6);
+  /* ---- Mondtempel: zwei Säulengeschosse, Tambour, Rippenkuppel; oben rechts ist sie aufgebrochen ---- */
+  const TEMPLE = { h: 262, rad: 140, dome: 172 };
+  const templeR = (v) => {
+    if (v < 74) return 124;
+    if (v < 86) return 130 + Math.floor((v - 74) / 4) * 3;
+    if (v < 132) return 96;
+    if (v < 143) return 101 + Math.floor((v - 132) / 4) * 3;
+    if (v < TEMPLE.dome - 8) return 79;
+    if (v < TEMPLE.dome) return 87;
+    const q = (v - TEMPLE.dome) / 88;
+    return q < 1 ? 84 * Math.sqrt(1 - q * q) : 0;
+  };
+  const templeCut = (ang, v) => {
+    // links steht die Schale noch hoch, rechts ist sie bis auf den Tambour herausgebrochen; hinten bleibt etwas mehr stehen
+    const s = Math.sin(ang), w = (wyrmNoise(ang * 4 + 30, 6) - 0.5) * 30 + (wyrmNoise(ang * 13 + 9, v * 0.12) - 0.5) * 12;
+    return v + w > 188 + 78 * clamp(0.16 - s * 1.05, 0, 1.2) + (Math.cos(ang) < 0 ? 9 : 0);
+  };
+  function templeTex(ang, v, r) {
+    if (v < 74) {                              // Säulenhalle: hohe Bögen, davor Halbsäulen
+      const [g, u, i] = archRing(ang, v, r, 20, 11.5, -40, 44);
+      if (g > 0) return g < 2.4 ? [u < 0 ? 0.5 : 0.16] : [Math.max(0.02, 0.2 - v / 260) * (wyrmHash(i, 5) > 0.5 ? 1 : 0.4)];
+      if (g > -3.4) return 0.62;
+      const e = 19.5 - Math.abs(u);
+      return e < 4.4 ? 0.58 - (e / 4.4) * 0.1 + (v > 60 && v < 66 ? 0.3 : 0) : drownedStone(ang, v, r, 3);
     }
+    if (v < 86) return (v - 74) % 4 < 1.4 ? 0.1 : 0.5 + (Math.floor(ang * r / 5) % 2 ? 0.16 : 0);
+    if (v < 132) {                             // Galerie: Zwillingsfenster, dazwischen Mondsicheln
+      const [g, u, i] = archRing(ang, v, r, 26, 6.4, 94, 114, 0.1);
+      if (g > 0) return g < 1.8 ? [u < 0 ? 0.46 : 0.14] : [0.03];
+      if (g > -2.2) return 0.6;
+      const m = Math.hypot(Math.abs(u) - 11.6, v - 123);
+      if (i % 2 && m < 4.6 && Math.hypot(Math.abs(u) - 13, v - 124.6) > 3.8) return 0.95;
+      return drownedStone(ang, v, r, 5, 14, 7);
+    }
+    if (v < 143) return (v - 132) % 4 < 1.4 ? 0.1 : 0.55;
+    if (v < TEMPLE.dome - 8) { const [g, u] = archRing(ang, v, r, 24, 5, 146, 153); return g > 0 ? [g < 1.6 && u < 0 ? 0.4 : 0.03] : drownedStone(ang, v, r, 7, 12, 6); }
+    if (v < TEMPLE.dome) return (v - TEMPLE.dome) % 4 > -1.4 ? 0.12 : 0.6;
+    // Kuppel: Rippen, dazwischen Schuppen aus Bleiplatten
+    const n = 18, q = ang / (Math.PI * 2) * n, f = Math.abs(q - Math.floor(q) - 0.5) * 2;
+    if (f > 0.84) return 0.72;
+    if (f > 0.76) return 0.12;
+    const row = Math.floor(v / 7), tile = Math.floor(q * 4 + (row & 1) * 0.5);
+    return 0.36 + (wyrmHash(tile, row) - 0.5) * 0.24 + (v - row * 7 < 1.5 ? -0.2 : 0) - Math.max(0, wyrmNoise(q * 3, v * 0.02) - 0.55) * 1.2;
   }
-  // Maske der Lachen, die Seerosen bleiben ausgespart
-  function swampWet(c, w) {
-    const lilies = [];
-    swampPools(mulberry32(79), w, (x, y, rx, ry, lily) => { pixEllipse(c, x, y, rx, ry, '#ffffff'); if (lily) lilies.push([x + rx * 0.3, y]); });
-    c.globalCompositeOperation = 'destination-out';
-    for (const [x, y] of lilies) pixEllipse(c, x, y, 6, 2, '#ffffff');
-    c.globalCompositeOperation = 'source-over';
-  }
-  function swampGround(c, w, h) {
-    const r = mulberry32(79);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#1e2018'], [0.4, '#14160f'], [1, '#060705']], 6));
-    box(c, 0, 0, w, 4, '#2a3424');
-    box(c, 0, 0, w, 2, '#3a4430');
-    // Wasserlachen mit Lichtkante und Seerosen
-    swampPools(r, w, (x, y, rx, ry, lily) => {
-      pixEllipse(c, x, y, rx, ry, '#08141a');
-      box(c, x - rx * 0.5, y - ry + 2, rx, 2, '#2a4a46');
-      if (lily) pixEllipse(c, x + rx * 0.3, y, 6, 2, '#1e3a22');
+
+  // schlanke Türme: Ring mit Balkon, Fensterspirale; cap = 'onion' | 'cone' | null (abgebrochen)
+  function sunkTower(c, x, foot, rad, h, lean, cap, seed, cols, o = {}) {
+    const side = x < SUNK_MOON ? 1 : -1, belt = h * 0.68;
+    const R = (v) => {
+      if (v > h) {
+        const q = (v - h) / (rad * (cap === 'cone' ? 3.4 : 2.7));
+        if (!cap || q > 1) return 0;
+        return cap === 'cone' ? (q < 0.05 ? rad * 1.25 : rad * 1.2 * (1 - q)) : q < 0.55 ? rad * (0.92 + 0.42 * Math.sin((q / 0.55) * Math.PI) ** 0.8) : Math.max(1, rad * 0.9 * (1 - (q - 0.55) / 0.45) ** 1.7);
+      }
+      if (v > h - 6) return rad * 1.18;
+      if (Math.abs(v - belt) < 5) return rad * 1.34;
+      if (v > belt - 12 && v < belt) return rad * (1.02 + (v - belt + 12) * 0.024);
+      return rad * (1.1 - 0.12 * clamp(v / h, 0, 1));
+    };
+    const top = cap ? h + rad * (cap === 'cone' ? 3.4 : 2.7) : h;
+    rotunda(c, {
+      x, foot, h: top, rad: rad * 1.36, lean, R, cols, low: o.low, add: o.add, key: [side * 0.8, 0.4, 0.2], inner: 0, innerV: 0,
+      cut: cap ? null : (ang, v) => v + (wyrmNoise(ang * 3 + seed, 4) - 0.5) * h * 0.34 + (wyrmNoise(ang * 9, seed) - 0.5) * 12 > h * 0.84,
+      tex(ang, v, r) {
+        if (v > h) return cap === 'cone' ? 0.34 + (Math.floor(v / 5) % 2 ? 0.12 : 0) + (wyrmHash(Math.floor(ang * r / 5), Math.floor(v / 5)) - 0.5) * 0.24 : 0.34 + (Math.abs(((ang * 12 / Math.PI + 40) % 1) - 0.5) > 0.38 ? 0.3 : 0);
+        if (v > h - 6 || Math.abs(v - belt) < 5) return Math.abs(v - belt + 1) < 1 ? 0.1 : 0.55 + (Math.floor(ang * r / 4) % 2 ? 0.14 : 0);
+        const turn = Math.floor(v / 40), [g, u] = archRing(ang, v - turn * 40, r, 7, Math.min(5, rad * 0.16), 14, 24, turn * 0.42 + seed);
+        if (g > 0) return [g < 1.6 ? 0.42 : 0.03];
+        return g > -1.8 ? 0.56 : drownedStone(ang, v, r, seed, 13, 7);
+      },
     });
-    // Schlammbrocken, Halme, Knochen
-    rubble(c, r, w, 60, ['#2a2a1e', '#1a1c14']);
-    for (let i = 0; i < 60; i++) box(c, r() * w, 2 + r() * 10, 2, 4 + r() * 6, '#1e2a18');
-    bones(c, r, w, 14, '#5a5a4a');
-    for (let i = 0; i < 6; i++) skull(c, r() * w, 10 + r() * 8, '#7a7a64', '#9a9a80');
-    // Blasen und Faulgasringe auf den Lachen
-    for (let i = 0; i < 30; i++) { const x = snap(r() * w), y = snap(20 + r() * 30); box(c, x, y, 2, 2, '#4a6a5a'); if (i % 3 === 0) { box(c, x - 4, y + 2, 2, 2, '#2a4a46'); box(c, x + 4, y + 2, 2, 2, '#2a4a46'); } }
   }
-  // Turmlicht pulsiert, Mondspiegelung flimmert im Wasser vor den Weiden
+  // Brücke auf Rundbögen; der Steg endet zwischen x0 und x1 abgebrochen (torn = Seite der Bruchstelle)
+  function sunkBridge(c, x0, x1, top, foot, torn, seed) {
+    litStone(c, x0, top - 12, x1 - x0, foot - top + 12, (X, Y) => {
+      const e = torn > 0 ? x1 - X : X - x0;
+      if (X < x0 || X > x1 || Y > foot || Y < top - (Math.floor(X / 7) % 3 ? 7 : 3) || e < 5 + wyrmNoise(Y * 0.12, seed) * 24) return null;
+      const u = (((X - x0) % 46) + 46) % 46 - 23, g = roundArch(u, foot - Y, 17, -9, foot - top - 32);
+      if (g > 0) return g < 2 ? 0.48 : null;
+      if (g > -3) return 0.4;
+      return masonry(X, Y, 14, 8, seed, 0.3) + (Math.abs(Y - top) < 2 ? 0.24 : 0) - Math.max(0, wyrmNoise(X * 0.2, Y * 0.02) - 0.58);
+    }, DROWN.far, SUNK_MOON, 0.34);
+  }
+
+  function swampSky(c, w, h) {
+    const [mx, my, mr] = SUNK.moon;
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y + (wyrmNoise(x * 0.006, y * 0.016) - 0.5) * 0.2, bands([
+      [0, '#03070b'], [0.35, '#071417'], [0.65, '#0d2523'], [0.86, '#18392f'], [1, '#27503d'],
+    ], 12));
+    stars(c, w, 60, 17, ['#22362f', '#40564a', '#7e9684'], h * 0.36);
+    halo(c, mx, my, 330, [[0, '#d8e8a8', 0.5], [0.2, '#9cc094', 0.32], [0.5, '#4e8a6e', 0.16], [1, '#1f5044', 0]], 10);
+    disc(c, mx, my, mr, [[0, '#fbfbdc'], [0.45, '#e4ecb8'], [0.75, '#b2c890'], [1, '#71946c']], 0.2, -0.3);
+    dither(c, mx - mr, my - mr, mr * 2, mr * 2, (x, y) => {
+      if (Math.hypot(x - mx, y - my) > mr - 3) return null;
+      const n = wyrmNoise(x * 0.05 + 13, y * 0.055 + 2) * 0.7 + wyrmNoise(x * 0.13, y * 0.13) * 0.3;
+      return n > 0.53 ? (n - 0.53) * 4 : null;
+    }, bands([[0, '#b8cc94', 0.5], [1, '#8aa67c', 0.9]], 4));
+    // Dunstbänke: weich ausgefranst, vor der Scheibe nur hauchdünn
+    dither(c, 0, 40, w, 270, (x, y) => {
+      const n = wyrmNoise(x * 0.009 + y * 0.012, y * 0.045 + 14) * 0.65 + wyrmNoise(x * 0.03, y * 0.11 + 2) * 0.35, d = Math.hypot(x - mx, y - my);
+      const k = (n - 0.52) * 4.6 * Math.min(1, (y - 40) / 50, (310 - y) / 70);
+      return k <= 0 || d < mr + 3 ? null : clamp(k * Math.min(1, (d - mr) / 50), 0, 1);
+    }, bands([[0, '#15352e', 0.3], [0.6, '#0c211f', 0.6], [1, '#081716', 0.85]], 6));
+  }
+
+  let sunkLights = [], sunkDeep = [];      // brennende Fenster über und unter Wasser: [x, y, Breite, Höhe, Zufall]
+  function swampFar(c, w, h) {
+    const { x: tx, foot, lean } = SUNK, r = mulberry32(41);
+    // ferne Türme im Dunst
+    for (const [x, rad, hh, ln, cap] of [[30, 13, 120, -0.06, 'onion'], [128, 17, 84, 0.1, null], [268, 12, 150, 0.05, 'cone'], [430, 15, 118, -0.12, 'onion'], [812, 14, 146, 0.09, 'cone'], [846, 18, 90, -0.05, null], [1000, 12, 170, 0.06, 'onion'], [1076, 19, 104, -0.09, null]]) sunkTower(c, x, foot, rad, hh, ln, cap, (x * 7) % 31, DROWN.haze, { add: 0.12 });
+    dither(c, 0, foot - 170, w, 170, (x, y) => (y - foot + 170) / 170 + (wyrmNoise(x * 0.01, y * 0.03) - 0.5) * 0.5, bands([[0, '#3c6e5a', 0], [0.5, '#2c5a4a', 0.16], [1, '#3c6e5a', 0.42]], 6), true);
+    // Brücken vom Tempel zu den Türmen, beide geborsten
+    sunkBridge(c, 748, 880, foot - 62, foot, -1, 4);
+    sunkBridge(c, 330, 482, foot - 54, foot, 1, 9);
+    // vordere Türme: jeder sinkt in eine andere Richtung
+    sunkTower(c, 330, foot, 27, 168, -0.15, 'cone', 3, DROWN.far);
+    sunkTower(c, 902, foot, 30, 190, 0.17, 'onion', 11, DROWN.far);
+    sunkTower(c, 1016, foot, 38, 112, -0.07, null, 19, DROWN.far);
+    sunkTower(c, 84, foot, 34, 136, 0.08, null, 23, DROWN.far);
+    // eine Kuppel, von der nur noch die Kappe herausragt
+    const cap = (x, rad, hh, ln, seed) => rotunda(c, {
+      x, foot, h: hh, rad, lean: ln, tilt: 0.1, cols: DROWN.far, key: [x < SUNK_MOON ? 0.8 : -0.8, 0.5, 0.15], R: (v) => (v < 0 ? rad : rad * Math.sqrt(Math.max(0, 1 - (v / hh) ** 2))),
+      tex(ang, v) { const q = ang * 16 / Math.PI / 2, f = Math.abs(q - Math.floor(q) - 0.5) * 2; return f > 0.82 ? 0.7 : 0.34 + (wyrmHash(Math.floor(q * 3), Math.floor(v / 6) + seed) - 0.5) * 0.26 + ((v + 60) % 6 < 1.4 ? -0.18 : 0); },
+    });
+    cap(208, 60, 50, 0.1, 2); cap(768, 38, 30, -0.12, 5);
+    // der Tempel
+    rotunda(c, { x: tx, foot, h: TEMPLE.h, rad: TEMPLE.rad, lean, R: templeR, tex: templeTex, cut: (ang, v) => v > 150 && templeCut(ang, v), cols: DROWN.far, key: [0.72, 0.5, 0.3], inner: 0.34, innerV: 168 });
+    // Efeu und Algen hängen von den Simsen
+    const at = (a, v) => [tx + a * Math.cos(lean) + v * Math.sin(lean), foot + a * Math.sin(lean) - v * Math.cos(lean)];
+    for (let i = 0; i < 54; i++) {
+      const low = i % 2, rr = low ? 132 : 104, a = (r() * 2 - 1) * rr * 0.98, z = Math.sqrt(rr * rr - a * a), [X, Y] = at(a, (low ? 76 : 134) + 0.24 * z), L = 8 + r() * r() * 46;
+      for (let k = 0; k < L; k += 2) box(c, X + snap(Math.sin(k * 0.12 + i) * 1.6), Y + k, k < L * 0.5 && i % 3 ? 4 : 2, 2, k % 6 < 2 ? '#2c5545' : '#0c1f1b');
+    }
+    // Lichter, die nie jemand angezündet hat
+    sunkLights = [];
+    for (const [i, n, rr, v0, wd, hh] of [[-2, 20, 124, 14, 8, 26], [1, 20, 124, 10, 8, 30], [3, 20, 124, 16, 8, 24], [-5, 26, 96, 98, 6, 12], [0, 26, 96, 98, 6, 12], [4, 26, 96, 98, 6, 12]]) {
+      const ang = (i + 0.5) / n * Math.PI * 2 - (n === 26 ? 0.1 : 0), [X, Y] = at(Math.sin(ang) * rr, v0 + 0.24 * Math.cos(ang) * rr);
+      sunkLights.push([snap(X), snap(Y), wd * Math.max(0.4, Math.cos(ang)), hh, r() * 9]);
+    }
+    for (const [X, Y] of [[314, 318], [932, 262], [922, 318], [1012, 340], [92, 322]]) sunkLights.push([X, Y, 4, 10, r() * 9]);
+    dither(c, 0, foot - 90, w, 90, (x, y) => {      // Geisterschein steigt aus dem Wasser an den Mauern hoch
+      const d = foot - y;
+      return clamp(Math.exp(-d / 26) * (0.5 + 0.5 * Math.exp(-(((x - tx) / 210) ** 2))) + (wyrmNoise(x * 0.05, y * 0.06) - 0.5) * 0.2, 0, 1);
+    }, DROWN.ghost, true);
+
+    // der See: dunkel, dann das Spiegelbild der Stadt zeilenweise, zum Ufer hin unruhiger
+    dither(c, 0, foot, w, h - foot, (x, y) => clamp(0.86 - (y - foot) / 70 + (wyrmNoise(x * 0.01, y * 0.2) - 0.5) * 0.3 + 0.2 * Math.exp(-(((x - SUNK_MOON) / 90) ** 2)), 0, 1), DROWN.lake);
+    for (let y = 0; y < 66; y += 2) {
+      const off = snap((wyrmNoise(y * 0.35, 8) - 0.5) * (3 + y * 0.32)), src = Math.round((foot - 2 - y * 2.5) / 2);
+      if (src < 0) break;
+      c.globalAlpha = 0.6 * (1 - y / 84);
+      c.drawImage(c.canvas, 0, src, c.canvas.width, 1, off, foot + y, c.canvas.width * 2, 2);
+    }
+    c.globalAlpha = 1;
+    for (let i = 0; i < 150; i++) { const q = r(), y = snap(foot + 2 + q * q * 56), l = 6 + q * 34 * r(); box(c, r() * w, y, l, 2, r() < 0.45 ? '#2a5c50' : r() < 0.6 ? '#143430' : '#04100f'); }
+    // tief unten: Fenster versunkener Häuser
+    sunkDeep = [];
+    for (let i = 0; i < 26; i++) { const x = snap(r() * w), y = snap(foot + 12 + r() * 36); sunkDeep.push([x, y, 4 + ((r() * 3) | 0) * 2, 4, r() * 9]); }
+    dither(c, 0, foot - 34, w, 60, (x, y) => 1 - Math.abs(y - foot + 2) / 32 + (wyrmNoise(x * 0.013, y * 0.05) - 0.5) * 0.7, bands([[0, '#5a9a80', 0], [0.5, '#4a8a72', 0.1], [1, '#8ac0a0', 0.32]], 5), true);
+  }
+  // Fenster glimmen, Mondlicht zittert auf dem See, Totenlichter treiben, ab und zu bricht ein Rücken durch die Fläche
   function swampFarFx(c, t, ox, oy) {
-    if (!swampTower) return;
-    swampTower.forEach(([x, y], i) => {
-      const k = Math.floor(t * 4 + i * 3);
-      if ((k * 7 + i) % 11 === 0) return;
-      const p = 0.5 + 0.5 * Math.sin(t * 1.6 + i * 2);
-      c.save(); c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = 0.18 + 0.14 * p; pixEllipse(c, ox + x, oy + y, 18, 14, '#3ac8a0');
-      c.restore();
-      box(c, ox + x - 2, oy + y - 4, 6, 8, p > 0.5 ? '#b0ffe0' : '#7affc8');
-    });
-  }
-  function swampMidFx(c, t, ox, oy) {
-    const mx = 660, y0 = oy + GROUND_Y - 30;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35;
-    for (let k = 0; k < 9; k++) {
-      const wob = Math.round(Math.sin(t * 2.2 + k * 1.3) * 3) * 2, len = 36 - k * 3 + Math.round(Math.sin(t * 3 + k) * 4);
-      box(c, mx - len / 2 + wob, y0 + k * 2, len, 2, k % 2 ? '#7a8a60' : '#a8b880');
+    const foot = oy + SUNK.foot;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [x, y, wd, hh, s] of sunkLights) {
+      const p = Math.round((0.5 + 0.5 * Math.sin(t * 0.7 + s)) * 5) / 5, X = ox + x, Y = oy + y;
+      if (X < -20 || X > VIEW_W + 20) continue;
+      c.globalAlpha = 0.1 + p * 0.14; pixEllipse(c, X, Y - hh / 2, wd + 6, hh * 0.7 + 4, '#2ab890');
+      c.globalAlpha = 0.25 + p * 0.5; box(c, X - wd / 2, Y - hh, wd, hh, '#48d8ac'); box(c, X - wd / 2, Y - hh * 0.45, wd, hh * 0.45, '#b4ffe0');
+    }
+    for (const [x, y, wd, hh, s] of sunkDeep) {
+      const p = Math.sin(t * 0.5 + s * 3) + 0.4 * Math.sin(t * 1.7 + s);
+      if (p < -0.4) continue;
+      const X = ox + x + snap(Math.sin(t * 1.1 + s) * 3);
+      c.globalAlpha = 0.2 + 0.16 * p; box(c, X, oy + y, wd, hh, '#48d8ac'); box(c, X - 2, oy + y + hh + 2, wd + 4, 2, '#1c8a70');
+    }
+    const mx = SUNK.moon[0];
+    for (let k = 0; k < 26; k++) {      // Mondstraße: folgt dem Mond, nicht der Ebene
+      const wob = snap(Math.sin(t * 1.9 + k * 1.7) * (3 + k * 0.5)), len = 26 + k * 0.9 + Math.sin(t * 2.6 + k * 2.3) * 16;
+      c.globalAlpha = 0.34 * (1 - k / 34); box(c, mx - len / 2 + wob, foot + 2 + k * 2, len, 2, k % 3 ? '#8aa870' : '#dcecb0');
     }
     c.restore();
-  }
-
-  function swampFront(c) {
-    const r = mulberry32(107);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.strokeStyle = '#020403'; c.lineCap = 'round';
-    for (let i = 0; i < 12; i++) {
-      const x0 = 40 + i * (span / 12) + r() * 100;
-      for (let k = 0; k < 7; k++) {
-        const x = x0 + k * 6 + r() * 6, hh = 34 + r() * 36, bend = (r() - 0.5) * 20;
-        c.lineWidth = 3;
-        c.beginPath(); c.moveTo(x, VIEW_H + 4); c.quadraticCurveTo(x, VIEW_H - hh * 0.5, x + bend, VIEW_H + 4 - hh); c.stroke();
-        if (r() < 0.35) { c.fillStyle = '#020403'; ell(c, x + bend, VIEW_H - hh + 8, 3, 7); c.fill(); }
+    for (let i = 0; i < 12; i++) {      // Totenlichter auf kleinen Schalen
+      const x = snap(((i * 101 + t * (1.4 + (i % 3))) % 1160) - 30 + ox), y = snap(foot + 8 + (i * 29) % 26 + Math.sin(t * 0.9 + i * 2) * 1.4), f = flick(t, i) > 0.88;
+      box(c, x - 4, y, 10, 2, '#0a0f0c'); box(c, x - 2, y - 2, 6, 2, '#5a4a30'); box(c, x, y - (f ? 8 : 6), 2, f ? 6 : 4, '#ffb050'); box(c, x, y - 4, 2, 2, '#fff0c0');
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.14; pixEllipse(c, x + 1, y - 3, 10, 7, '#ff9a3a'); c.globalAlpha = 0.3; box(c, x - 1, y + 4, 4, 2, '#ff9a3a'); box(c, x + snap(Math.sin(t * 3 + i)), y + 8, 2, 2, '#c8702a'); c.restore();
+    }
+    const q = (t % 34) / 7;            // alle 34 s zieht etwas Großes vorbei
+    if (q < 1) {
+      const n = Math.floor(t / 34), dir = n % 2 ? -1 : 1, x0 = ox + 560 + dir * (q - 0.5) * 260, y0 = foot + 30;
+      for (let k = 0; k < 4; k++) {
+        const up = Math.sin(clamp(q * 1.6 - k * 0.14, 0, 1) * Math.PI) * (15 - k * 2.5), x = x0 - dir * k * 34;
+        if (up < 2) continue;
+        for (let j = 0; j < up; j += 2) { const hw = 15 * Math.sqrt(1 - (j / up) ** 2); box(c, x - hw, y0 - j, hw * 2, 2, j > up - 4 ? '#3c6e58' : '#061211'); }
+        box(c, x - 2, y0 - up - 4, 4, 6, '#061211'); box(c, x - 22, y0 + 2, 44, 2, '#4a8a74');
       }
     }
   }
 
-  // Irrlicht: schwebt frei, kein Sprite – direkt in die Welt gezeichnet
-  const wispPos = (i, t) => [Math.sin(t * 0.7 + i * 2) * 16, Math.sin(t * 1.3 + i) * 10];
-  function swampLightDirect(c, x, i, t) {
-    const [dx, dy] = wispPos(i, t);
-    const cx = x + dx, cy = GROUND_Y - 120 + dy;
-    const pulse = Math.floor(t * 6 + i) % 2;
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    pixEllipse(c, cx, cy, 10 + pulse * 2, 10 + pulse * 2, 'rgba(60,200,150,0.35)');
-    pixEllipse(c, cx, cy, 6, 6, 'rgba(120,255,200,0.7)');
-    c.restore();
-    pixEllipse(c, cx, cy, 3, 3, '#e8fff6');
-    for (let k = 1; k <= 3; k++) {
-      const [tx, ty] = wispPos(i, t - k * 0.12);
-      box(c, x + tx, GROUND_Y - 120 + ty + k * 2, 2, 2, k < 3 ? '#7affc8' : '#3ac8a0');
+  /* ---- Mittelebene ----
+     Standbild eines Blutrufers (relief): Kapuze, leere Augen, in den Händen eine Schale, in der noch Geisterfeuer brennt */
+  const CALLER = { s: 74, bowl: [0, 0.34, 0.92] };
+  function callerDist(px, y, z) {
+    const x = Math.abs(px), join = wyrmJoin, carve = (a, b, k) => -wyrmJoin(-a, b, k);
+    const ball = (cx, cy, cz, rx, ry, rz) => wyrmBall(x - cx, y - cy, z - cz, rx, ry, rz);
+    const bone = (ax, ay, az, ra, bx, by, bz, rb) => wyrmBone(x - ax, y - ay, z - az, ra, bx - ax, by - ay, bz - az, rb);
+    const wide = 0.33 + Math.max(0, 0.45 - y) * 0.12, fold = 0.05 * Math.sin(Math.atan2(px, z) * 11 + y * 1.2) * clamp((0.4 - y) * 1.6, 0, 1);
+    let d = Math.max((Math.hypot(x, z * 1.2) - wide - fold) * 0.8, y - 0.5, -1.7 - y);
+    d = join(d, ball(0, 0.46, -0.02, 0.45, 0.24, 0.32), 0.12);
+    d = join(d, ball(0, 0.95, 0, 0.3, 0.4, 0.34), 0.12);                             // Kapuze mit Zipfel
+    d = join(d, bone(0, 1.16, -0.08, 0.16, 0, 1.44, -0.26, 0.03), 0.1);
+    d = carve(d, ball(0, 0.88, 0.32, 0.19, 0.29, 0.24), 0.03);
+    let f = ball(0, 0.88, 0.1, 0.155, 0.235, 0.17);                                  // Antlitz im Schatten
+    f = carve(f, ball(0.066, 0.92, 0.27, 0.045, 0.05, 0.07), 0.02); f = carve(f, ball(0, 0.75, 0.25, 0.05, 0.03, 0.05), 0.02);
+    d = Math.min(d, f);
+    d = join(d, bone(0.38, 0.44, 0.02, 0.15, 0.38, 0.1, 0.3, 0.14), 0.08);            // Arme vorgestreckt, die weiten Ärmel hängen herab
+    d = join(d, bone(0.38, 0.1, 0.3, 0.14, 0.24, 0.2, 0.62, 0.12), 0.05);
+    d = join(d, wyrmBall(x - 0.29, y + 0.06, z - 0.52, 0.09, 0.3, 0.13), 0.06);
+    d = Math.min(d, bone(0.23, 0.2, 0.64, 0.06, 0.14, 0.2, 0.86, 0.05));
+    const [, by, bz] = CALLER.bowl, bowl = Math.max(ball(0, by, bz, 0.25, 0.18, 0.25), y - by - 0.03);
+    return Math.min(d, carve(bowl, ball(0, by + 0.07, bz, 0.2, 0.13, 0.2), 0.02)) * 0.85;
+  }
+  const caller = relief({
+    dist: callerDist, axes: reliefAxes({ yaw: 0.95, pitch: -0.06, roll: 0.06 }), s: CALLER.s, box: { x: -86, y: -122, w: 84, h: 112 }, key: [-0.72, 0.56, 0.42], fill: [0.5, -0.2, 0.8], fillK: 0.2,
+    tint(p) {
+      const weed = wyrmNoise(p[0] * 9 + p[2] * 7 + 40, p[1] * 1.3 + 9), grain = 0.7 + 0.5 * wyrmNoise(p[2] * 9 + p[0] * 8 + 20, p[1] * 9 + 9);
+      return grain * (weed > 0.6 ? 0.5 : 1) * (Math.abs(wyrmNoise(p[0] * 2.1 + p[2] + 12, p[1] * 2.3 + 31) - 0.5) < 0.014 ? 0.3 : 1) * (p[1] < -0.75 ? 0.6 : 1);
+    },
+  });
+  let callerFire = [], swampSwing = [], ferryLamp = null;
+  // versunkenes Haus: nur noch der Dachfirst schaut heraus, Schindeln fehlen
+  function sunkRoof(c, x, base, hw, hh, lean, seed) {
+    const s = x < 740 ? 1 : -1;
+    c.lineCap = 'butt';
+    dither(c, x - hw - 14, base - hh - 10, hw * 2 + 28, hh + 12, (X, Y) => {
+      const up = base - Y - (X - x) * lean, q = up / hh, u = (X - x) / hw;
+      if (up < 0 || q > 1) return null;
+      const gable = u * s > 0.3;                                                       // Giebelseite zum Mond hin
+      const e = gable ? 1 - q * 0.7 - (u * s - 0.3) : 1 - Math.abs(u) - q * 0.25;
+      if (e < 0) return null;
+      if (gable) return u * s - 0.3 < 0.05 ? 0.12 : e < 0.06 ? 0.8 : 0.3 + (Math.floor(X / 6) % 2 ? 0.1 : 0) - (Math.hypot((u * s - 0.55) * hw, up - hh * 0.3) < 6 ? 0.3 : 0);
+      const row = Math.floor(up / 7), t = Math.floor(X / 9 + (row & 1) * 0.5), gone = wyrmHash(t + seed, row) > 0.84;
+      if (gone) return 0.03;
+      return clamp((q > 0.93 ? 0.8 : 0.36) + (wyrmHash(t, row + seed) - 0.5) * 0.26 + (up % 7 < 1.5 ? -0.22 : 0), 0, 1);
+    }, DROWN.near);
+  }
+  // Schilf und Rohrkolben; lean = Windrichtung
+  function reeds(c, r, x, base, n, hh, col, hi, cob = '#33241a') {
+    for (let k = 0; k < n; k++) {
+      const X = x + (k - n / 2) * 4 + r() * 4, H = hh * (0.55 + r() * 0.5), bend = (r() - 0.4) * H * 0.3, head = r() < 0.4;
+      for (let y = 0; y < H; y += 2) { const q = y / H; box(c, X + bend * q * q, base - y, 2, 2, q > 0.72 && k % 3 === 0 ? hi : col); }
+      if (head) { box(c, X + bend - 1, base - H - 4, 4, 12, cob); box(c, X + bend - 1, base - H - 4, 2, 10, '#5c4630'); box(c, X + bend, base - H - 10, 2, 6, col); }
     }
   }
+  function swampMid(c, w, h) {
+    const r = mulberry32(53), base = GROUND_Y - 6, MX = SUNK.moon[0] + 216, near = DROWN.near;      // Mond aus Sicht der Ebene
+    callerFire = []; swampSwing = [];
+    const pillar = (x, rad, hh, lean, seed, o = {}) => rotunda(c, {
+      x, foot: base + 4, h: hh, rad: rad * 1.42, lean, cols: near, key: [x < MX ? 0.85 : -0.85, 0.35, 0.22], tilt: 0.16, inner: 0, innerV: 0,
+      R: (v) => (v < 12 ? rad * 1.4 : v < 20 ? rad * 1.24 : !o.torn && v > hh - 26 ? rad * (1 + (v - hh + 26) / 26 * 0.36) : rad * (1.02 - v * 0.0003)),
+      cut: o.torn ? (ang, v) => v + (wyrmNoise(ang * 2.4 + seed, 3) - 0.5) * 60 + (wyrmNoise(ang * 9, seed) - 0.5) * 14 > hh * 0.86 : null,
+      tex(ang, v, q) {
+        if (v < 20 || (!o.torn && v > hh - 26)) return 0.42 + (v % 7 < 1.6 ? -0.26 : 0) + (wyrmNoise(ang * 6, v * 0.2) - 0.5) * 0.3;
+        if (o.band && Math.abs(v - o.band) < 17) {      // Reliefband: Mondphasen
+          const f = ang / (Math.PI * 2) * 12, i = Math.floor(f), u = (f - i - 0.5) * Math.PI * 2 / 12 * q, d = Math.hypot(u, v - o.band);
+          if (Math.abs(v - o.band) > 14) return 0.7;
+          return d < 7 && Math.hypot(u - ((i * 5) % 11) + 5, v - o.band) > 6 ? 0.85 : 0.2;
+        }
+        const f = ang / (Math.PI * 2) * 22, g = Math.abs(f - Math.floor(f) - 0.5) * 2;      // Kannelüren
+        return 0.3 + g * 0.26 + (v % 46 < 2 ? -0.24 : 0) + (wyrmNoise(ang * q * 0.1, v * 0.06 + seed) - 0.5) * 0.3 - Math.max(0, wyrmNoise(ang * q * 0.2 + seed, v * 0.012) - 0.56) * 1.6;
+      },
+    });
+    // Rahmen links und rechts: Säulen eines Prachttors, zur Mitte hin bleibt der Blick auf den See frei
+    pillar(54, 34, 520, 0.02, 4, { band: 214 }); pillar(262, 24, 210, -0.1, 7, { torn: true });
+    pillar(1346, 36, 520, -0.03, 14, { band: 236 }); pillar(1150, 23, 150, 0.16, 17, { torn: true });
+    pillar(552, 13, 44, 0.2, 21, { torn: true }); pillar(930, 14, 62, -0.12, 25, { torn: true });
+    // Dächer der Unterstadt
+    sunkRoof(c, 176, base, 72, 66, 0.08, 3); sunkRoof(c, 1244, base, 80, 74, -0.1, 8); sunkRoof(c, 690, base, 50, 26, 0.1, 5); sunkRoof(c, 880, base, 44, 22, -0.12, 11);
+
+    // tote Weiden mit Moosbärten
+    const T = timber(0, -20, w + 2, h + 20), rt = mulberry32(17);
+    for (const [x, R, s] of [[148, 17, 1], [1262, 18, -1]]) {
+      T.path([[x, base + 8, R * 1.5], [x + s * 6, base - 60, R], [x - s * 10, 286, R * 0.82], [x + s * 8, 190, R * 0.66], [x + s * 34, 120, R * 0.46], [x + s * 84, 86, R * 0.28], [x + s * 138, 92, R * 0.12]], { seed: x, rough: 0.2 });
+      T.path([[x + s * 4, 210, R * 0.5], [x - s * 26, 140, R * 0.36], [x - s * 44, 60, R * 0.24], [x - s * 40, -20, R * 0.18]], { seed: x + 3, rough: 0.2 });
+      T.path([[x - s * 8, 262, R * 0.4], [x + s * 40, 222, R * 0.24], [x + s * 74, 216, R * 0.1]], { seed: x + 5, rough: 0.2 });
+      for (const [k, l] of [[-1, 60], [1, 66], [-0.4, 34], [0.5, 36]]) T.path([[x + k * 10, base - 34, 6, 8], [x + k * l * 0.7, base - 12, 4.4, 8], [x + k * l, base + 6, 2, 8]], { seed: x + k * 9, rough: 0.2 });
+      for (const [a, b, g] of [[84, 86, -1.1], [34, 122, -1.9], [-44, 62, -2.4], [72, 216, -0.5], [120, 90, 0.2]]) T.twig(rt, x + s * a, b, s > 0 ? g : Math.PI - g, 34, 3, 2, x + a);
+      for (let i = 0; i < 9; i++) swampSwing.push([snap(x + s * (-40 + i * 21)), snap(i < 2 ? 78 : i < 4 ? 156 - i * 16 : 90 + Math.abs(i - 6) * 3), 34 + rt() * 74, rt() * 6]);
+    }
+    T.paint(c, near, { moon: [MX, 140], reach: 560, fill: 0.36, rim: 0.9 });
+
+    // zwei Blutrufer aus Stein: Sie wachen beiderseits des Sees, dem linken fehlt das Haupt
+    const pic = makeLayer(180, 230, (q) => caller.draw(q, 90, 124, near));
+    for (const [x, s, y] of [[1034, 1, base - 62], [404, -1, base - 54]]) {
+      c.save(); c.translate(x, y); c.scale(s, 1);
+      if (s < 0) {      // Bruch am Hals: Zeile für Zeile abgeschnitten
+        for (let X = 0; X < 180; X += 2) { const cut = 78 + snap((wyrmNoise(X * 0.11, 3) - 0.5) * 16 + (X - 90) * 0.16); c.drawImage(pic.c, X / 2, cut / 2, 1, (230 - cut) / 2, X - 90, cut - 124, 2, 230 - cut); }
+      } else c.drawImage(pic.c, -90, -124, 180, 230);
+      c.restore();
+      const [bx, by] = caller.pt(0, 0, 0, 0.38, 0.92);
+      callerFire.push([snap(x + bx * s), snap(y + by), s > 0 ? 1 : 0.7]);
+      dither(c, x - 80, y - 110, 160, 180, (X, Y) => {      // Widerschein des Feuers auf Antlitz, Ärmeln und Schale
+        const d = Math.hypot(X - x - bx * s, (Y - y - by + 12) * 0.9);
+        return d > 60 ? null : clamp((1 - d / 60) ** 1.7 * (0.62 + (wyrmNoise(X * 0.09, Y * 0.09) - 0.5) * 0.5), 0, 1);
+      }, DROWN.ghost, true);
+    }
+
+    // Kahn des Fährmanns, noch immer unterwegs
+    const kx = 770, ky = base - 12;
+    hoardPoly(c, kx, ky, -0.05, [[-72, -22], [-54, -8], [-30, 6], [34, 6], [60, -8], [78, -26], [62, -16], [30, -8], [-30, -8], [-58, -14]], ['#040606', '#1b1c14', '#6e7048']);
+    for (const k of [-34, -8, 18, 42]) box(c, kx + k, ky - 6, 2, 10, '#070a08');
+    hoardPoly(c, kx - 30, ky - 8, 0, [[-12, 0], [-14, -26], [-8, -44], [2, -50], [10, -42], [12, -20], [14, 0]], ['#040606', '#141c18', '#4a5c44']);      // Fährmann, vornübergesunken
+    pixEllipse(c, kx - 24, ky - 50, 9, 9, '#0a100e'); pixEllipse(c, kx - 21, ky - 49, 5, 6, '#93a078'); box(c, kx - 22, ky - 50, 2, 2, '#040606'); box(c, kx - 18, ky - 50, 2, 2, '#040606');
+    litLine(c, [[kx - 14, ky - 30], [kx + 4, ky - 34]], 3, ['#040606', '#6a7458', '#a8b48a']); litLine(c, [[kx + 6, ky + 8], [kx - 4, ky - 92]], 2.6, ['#040606', '#2a2618', '#7c7a50']);
+    litLine(c, [[kx + 70, ky - 22], [kx + 74, ky - 58], [kx + 64, ky - 62]], 2.4, ['#040606', '#2a2618', '#7c7a50']);
+    ferryLamp = [kx + 64, ky - 56];
+    // Tote im Leichentuch treiben am Ufer, beschwert mit Steinen
+    const S = timber(300, base - 60, 800, 80), DEAD = [[588, 1, 6], [842, -1, 4], [962, 1, 8], [338, -1, 6]];
+    for (const [x, s, y] of DEAD) {
+      S.path([[x - s * 30, base - y, 5], [x - s * 24, base - y - 3, 7.4], [x - s * 14, base - y - 2, 6.4], [x, base - y - 4, 10], [x + s * 22, base - y - 2, 8], [x + s * 42, base - y, 4.6], [x + s * 48, base - y - 3, 4]], { seed: x, rough: 0.07 });
+    }
+    S.paint(c, DROWN.shroud, { moon: [MX, 100], reach: 700, fill: 0.5, rim: 0.7, bark: 0.4 });
+    for (const [x, s, y] of DEAD) for (const k of [-18, -2, 16, 32]) box(c, x + s * k, base - y - 12, 2, 16, '#2a2a1c');
+    // Hände der Ertrunkenen
+    for (const [x, hh, s] of [[470, 28, 1], [636, 22, -1], [828, 26, 1], [990, 34, -1], [1090, 24, 1], [318, 30, -1]]) {
+      const B = ['#050807', '#3c4c3c', '#8a9c78'], wx = x + s * 5, wy = base - hh;
+      litLine(c, [[x, base + 4], [wx, wy]], 4, B);
+      for (const [a, l] of [[-0.9, 9], [-0.35, 13], [0.1, 14], [0.55, 11]]) { const m = [wx + Math.sin(a) * l * 0.6, wy - Math.cos(a) * l * 0.6]; litLine(c, [[wx, wy], m, [m[0] + Math.sin(a + s * 0.7) * 6, m[1] - Math.cos(a + s * 0.7) * 5]], 1.6, B); }
+      litLine(c, [[wx, wy + 3], [wx + s * 9, wy - 2]], 1.6, B);
+    }
+    // Uferschlamm mit Schilf, darin Pfähle und Schädel
+    const bank = perLine((x) => base - 4 - 9 * wyrmNoise(x * 0.02, 5) - 12 * Math.min(1, Math.abs(x - 720) / 600) - wyrmHash(x >> 1, 2) * 3);
+    dither(c, 0, base - 40, w, h - base + 40, (x, y) => { const d = y - bank(x); return d < 0 ? null : clamp((d < 3 ? 0.62 : 0.26 - d * 0.006 + (wyrmNoise(x * 0.08, y * 0.2) - 0.5) * 0.24) * (0.7 + 0.5 * Math.exp(-Math.abs(x - MX) / 300)), 0, 1); }, near);
+    for (let x = 0; x < w; x += 26 + r() * 52) reeds(c, r, x, base + 2, 4 + ((r() * 5) | 0), Math.abs(x - 720) < 330 ? 30 : 58, '#0d1a14', '#4a6a48');
+    for (const [x, hh] of [[232, 66], [600, 34], [912, 40], [1112, 60]]) { litLine(c, [[x, base + 6], [x + 4, base - hh]], 5, ['#040606', '#1c1c12', '#5c5e3e']); box(c, x - 1, base - hh * 0.6, 10, 2, '#6e6a44'); box(c, x - 1, base - hh * 0.6 + 4, 10, 2, '#4a4830'); }
+    for (const x of [120, 656, 1086]) skull(c, x, base - 2, '#56624e', '#94a47e');
+    dither(c, 0, base - 60, w, h - base + 60, (x, y) => Math.abs(y - base + 10) / 46 + (wyrmNoise(x * 0.013, y * 0.05 + 3) - 0.5) * 0.8, bands([[0, '#4a8a74', 0.22], [0.5, '#4a8a74', 0.1], [1, '#3a705c', 0]], 5), true);
+  }
+  // Geisterfeuer in den Schalen, Moosbärte schwingen, die Laterne des Fährmanns pendelt
+  function swampMidFx(c, t, ox, oy) {
+    for (const [x, y, L, s] of swampSwing) {
+      const X = ox + x;
+      if (X < -20 || X > VIEW_W + 20) continue;
+      for (let k = 0; k < L; k += 2) {
+        const q = k / L, dx = snap(Math.sin(t * 0.9 + s + k * 0.02) * 5 * q * q);
+        box(c, X + dx, oy + y + k, q < 0.45 ? 6 : q < 0.8 ? 4 : 2, 2, s > 3 ? '#1c3226' : '#13221b');
+        if (q < 0.7) box(c, X + dx, oy + y + k, 2, 2, '#38543e');
+      }
+    }
+    callerFire.forEach(([x, y, k], i) => {
+      const X = ox + x, Y = oy + y, f = Math.round(flick(t, i + 3) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 8) + i * 2) * 2);
+      if (X < -60 || X > VIEW_W + 60) return;
+      flame(c, X, Y + 4, 10 * k, 30 * f * k, sway, '#1c8a70'); flame(c, X, Y + 4, 7 * k, 20 * f * k, sway * 0.8, '#5ae0b4'); flame(c, X, Y + 4, 3 * k, 11 * f * k, sway * 0.5, '#e8fff4');
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.07; pixEllipse(c, X, Y - 8, 44 * k, 36 * k, '#2ab890'); pixEllipse(c, X, Y - 8, 24 * k, 22 * k, '#5ae0b4'); c.restore();
+    });
+    if (ferryLamp) {
+      const [x, y] = ferryLamp, X = snap(ox + x + Math.sin(t * 1.1) * 2), Y = oy + y;
+      box(c, X, Y - 6, 2, 6, '#0a0f0c'); box(c, X - 4, Y, 10, 12, '#141a12'); box(c, X - 2, Y + 2, 6, 8, flick(t, 5) > 0.88 ? '#ffd078' : '#e89a40'); box(c, X, Y + 4, 2, 4, '#fff4c8');
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.12; pixEllipse(c, X + 1, Y + 6, 26, 20, '#ff9a3a'); c.restore();
+    }
+  }
+
+  /* ---- Boden: das alte Pflaster der Uferstraße, halb im Schlamm; dazwischen steht schwarzes Wasser (swampWet spiegelt dort) ---- */
+  const swampPool = (x, y, h) => wyrmNoise(x * 0.007 + 31, y / h * 2.3 + 4) * 0.82 + wyrmNoise(x * 0.045, y * 0.12 + 7) * 0.18 - 0.58 - Math.max(0, 0.13 - y / h) * 1.6;      // > 0: Wasser
+  function swampWet(c, w, h) { dither(c, 0, 0, w, h, (x, y) => (swampPool(x, y, h) > 0.012 ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]); }
+  function swampGround(c, w, h) {
+    const r = mulberry32(79), fade = (y) => 1 - 0.64 * Math.pow(y / h, 0.8), ROWS = 5.2;
+    const MUD = bands([[0, '#040605'], [0.3, '#0d130f'], [0.55, '#1b231a'], [0.8, '#35402b'], [1, '#6a7448']], 9);
+    const STONE = bands([[0, '#050808'], [0.3, '#121c1a'], [0.55, '#28362f'], [0.8, '#4a5c4a'], [1, '#8c9c74']], 9);
+    const POOL = bands([[0, '#02080a'], [0.45, '#07181a'], [0.8, '#133632'], [1, '#6aa88c']], 8);
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.76 + (wyrmNoise(x * 0.09, 2) - 0.5) * 0.6;
+      const s = 0.4 + y / h;
+      return clamp((0.48 + (wyrmNoise(x * 0.03 / s, y * 0.1 / s) - 0.5) * 0.8 + (wyrmNoise(x * 0.15 / s, y * 0.4 / s) - 0.5) * 0.4 + (wyrmHash(x >> 1, y >> 1) - 0.5) * 0.1) * fade(y), 0, 1);
+    }, MUD);
+    // Pflastersteine: verkantet, manche fehlen, Moos in den Fugen
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 4 || swampPool(x, y, h) > -0.03) return null;
+      const p = Math.pow(y / h, 0.62) * ROWS, row = Math.floor(p), f = p - row, wide = 34 + row * 9, sx = x / wide + row * 0.5 + wyrmHash(row, 23) * 0.4, col = Math.floor(sx), e = sx - col, own = wyrmHash(col + 9, row + 40);
+      if (own < 0.24 || wyrmNoise(x * 0.012, row * 0.6 + 50) < 0.36) return null;
+      const d = Math.min(e, 1 - e) * wide, g = Math.min(f, 1 - f) * 12, round = Math.min(d, g * 1.2) - wyrmNoise(x * 0.14, y * 0.3) * 2.4;
+      if (round < 0.4) return 0.03;
+      return clamp((0.36 + own * 0.26 + (f < 0.3 ? 0.26 : f > 0.76 ? -0.14 : 0) + (wyrmNoise(x * 0.12, y * 0.3) - 0.5) * 0.36) * fade(y), 0, 1);
+    }, STONE);
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = swampPool(x, y, h);
+      if (p < 0) return p > -0.02 ? 0.02 : null;
+      return swampPool(x, y - 4, h) < 0 ? 0.08 : clamp(0.4 + (wyrmNoise(x * 0.018, y * 0.5) - 0.5) * 0.7 + (swampPool(x, y + 3, h) < 0 ? 0.46 : 0), 0, 1) * (0.5 + 0.5 * fade(y));
+    }, POOL);
+    // Seerosen mit fahlen Blüten auf dem Wasser
+    for (let i = 0, n = 0; i < 900 && n < 46; i++) {
+      const x = snap(r() * w), y = snap(9 + r() * (h - 26)), s = 0.7 + y / h * 1.2;
+      if (swampPool(x, y, h) < 0.03 || swampPool(x + 10, y, h) < 0.02 || swampPool(x - 10, y, h) < 0.02) continue;
+      n++;
+      pixEllipse(c, x, y + 1, 8 * s, 3 * s, '#030807'); pixEllipse(c, x, y, 7 * s, 2.6 * s, y > 40 ? '#14301f' : '#214a2c'); box(c, x - 3 * s, y - 2 * s, 5 * s, 2, y > 40 ? '#24482e' : '#4a7c46'); box(c, x + 2, y, 6 * s, 2, '#07181a');
+      if (n % 4 === 0) { box(c, x - 4, y - 4, 8, 2, '#8a9c8c'); box(c, x - 2, y - 6, 4, 4, '#dce8d0'); box(c, x, y - 4, 2, 2, '#c8a850'); }
+    }
+    bones(c, r, w, 12, '#6a705a');
+    for (let i = 0; i < 6; i++) { const x = (i + 0.2 + r() * 0.6) * w / 6, y = 12 + r() * 12; box(c, x - 6, y + 5, 16, 2, '#040605'); skull(c, x, y, '#646e58', '#a4b08a'); }
+    for (let i = 0; i < 8; i++) {      // Opfermünzen und Scherben mit Mondsichel
+      const x = snap((i + r() * 0.8) * w / 8), y = snap(10 + r() * 20);
+      if (swampPool(x, y, h) > -0.02) continue;
+      if (i % 2) { box(c, x, y, 4, 2, '#b89a4a'); box(c, x + 8, y + 4, 4, 2, '#7a6430'); box(c, x - 6, y + 4, 4, 2, '#8e7438'); }
+      else { box(c, x - 6, y + 2, 16, 4, '#040605'); box(c, x - 6, y, 14, 4, '#3a4a3e'); box(c, x - 6, y, 14, 2, '#6a7c62'); }
+    }
+    for (let x = 0; x < w; x += 7 + r() * 18) box(c, x, 2, 2, 4 + ((r() * 3) | 0) * 2, r() < 0.35 ? '#5a7a48' : '#182418');
+  }
+
+  /* Vordergrund: Schlammhügel, nur der Kamm im Mondlicht. Dazwischen Schilf, ein steinernes Haupt, ein Krug mit Geisterlicht,
+     eine Hand und eine geborstene Säule; alles bleibt unter den Füßen (FRONT_TOP) */
+  function swampFront(c) {
+    const r = mulberry32(107), base = VIEW_H + 6, N = 10, INK = ['#020404', '#0a1210', '#3c5a46'], BONE = ['#030504', '#2a3428', '#7e8e6a'];
+    const HEAP = bands([[0, '#020303'], [0.45, '#060c0a'], [0.8, '#14231b'], [1, '#48684c']], 8);
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 80, fx = x + 100, hh = 26 + r() * 12;
+      switch (i % 5) {
+        case 0: reeds(c, r, fx, base, 11, 74, '#060d0a', '#30493a', '#120d08'); reeds(c, r, fx + 60, base, 7, 58, '#060d0a', '#30493a', '#120d08'); break;
+        case 1:                                                                                     // Haupt eines Blutrufers, bis zu den Augen versunken
+          caller.draw(c, snap(fx + 20), VIEW_H + 36, bands([[0, '#020404'], [0.3, '#0a1210'], [0.6, '#1a2c23'], [0.85, '#3c5a44'], [1, '#6c8a62']], 9));
+          break;
+        case 2:                                                                                     // Urne, aus dem Riss glimmt es
+          rotunda(c, {
+            x: fx + 6, foot: base + 8, h: 74, rad: 32, lean: 0.36, tilt: -0.3, key: [-0.5, 0.7, 0.5], cols: bands([[0, '#020404'], [0.3, '#0a1210'], [0.6, '#1c2e25'], [0.85, '#3e5c48'], [1, '#7c9a70']], 9),
+            R: (v) => (v > 74 ? 0 : v > 68 ? 17 : v > 58 ? 11 : 30 * Math.sqrt(Math.max(0, 1 - ((v - 28) / 34) ** 2))),
+            tex: (a, v, q, d) => (v > 70 && d < 11 ? [0] : v > 40 && v < 47 ? (Math.floor(a * 6 + 20) % 2 ? 0.75 : 0.15) : 0.4 + (wyrmNoise(a * 6, v * 0.15) - 0.5) * 0.3),
+          });
+          litLine(c, [[fx + 12, VIEW_H - 40], [fx + 20, VIEW_H - 28], [fx + 14, VIEW_H - 20], [fx + 22, VIEW_H - 6]], 2, ['#020404', '#1c8a70', '#8affd8']);
+          break;
+        case 3: {                                                                                   // Knochenhand greift aus dem Schlamm, um das Gelenk ein Strick
+          const wx = fx + 4, wy = VIEW_H - 26;
+          litLine(c, [[fx - 6, base], [wx, wy]], 8, BONE);
+          for (const [a, l] of [[-0.95, 22], [-0.45, 30], [0.02, 33], [0.46, 28]]) { const m = [wx + Math.sin(a) * l * 0.6, wy - Math.cos(a) * l * 0.6]; litLine(c, [[wx + a * 7, wy], m, [m[0] + Math.sin(a + 0.6) * l * 0.42, m[1] - Math.cos(a + 0.6) * l * 0.36]], 3.4, BONE); }
+          litLine(c, [[wx + 2, wy + 6], [wx + 18, wy], [wx + 26, wy - 10]], 3.4, BONE);
+          litLine(c, [[wx - 10, wy + 10], [wx + 8, wy + 13]], 3, ['#020303', '#4a4028', '#7c6c42']); litLine(c, [[wx + 8, wy + 13], [wx + 30, wy + 24], [wx + 58, base]], 2.4, ['#020303', '#3a3220', '#5c5034']);
+          break;
+        }
+        default:                                                                                    // Säulentrommel, Seerosen
+          rotunda(c, { x: fx + 10, foot: base, h: 48, rad: 40, lean: -0.24, tilt: -0.34, cols: bands([[0, '#020404'], [0.3, '#0a1210'], [0.6, '#1c2e25'], [0.85, '#3e5c48'], [1, '#7c9a70']], 9), key: [-0.2, 0.9, 0.4], R: (v) => (v > 48 ? 0 : v > 38 ? 36 : 29), tex: (a, v, q, d) => (v > 46 ? (Math.abs(d - 24) < 1.6 || d < 5 ? 0.02 : 0.24) : v > 38 ? 0.5 : 0.3 + Math.abs(((a * 4 + 20) % 1) - 0.5) * 0.6) });
+          reeds(c, r, fx + 74, base, 6, 52, '#060d0a', '#30493a', '#120d08');
+      }
+      for (const [dx, hw, k, s] of [[10, 122 + r() * 28, 1, 0], [170, 98, 0.62, 3]]) {
+        const cx = x + dx, top = perLine((X) => base - hh * k * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) ** 1.1 - wyrmNoise(X * 0.07, i * 7 + s) * 8 - wyrmHash(X >> 2, i + s) * 2);
+        dither(c, cx - hw, VIEW_H - 62, hw * 2, 68, (X, Y) => {
+          const d = Y - top(X);
+          return d < 0 ? null : clamp((d < 3 ? 0.9 : 0.56 - d * 0.02 + (wyrmNoise(X * 0.09, Y * 0.2) - 0.5) * 0.4) - Math.max(0, (X - cx) / hw) * 0.3, 0, 1);
+        }, HEAP);
+      }
+      reeds(c, r, x + 212, base, 4, 40, '#060d0a', '#30493a', '#120d08');
+    }
+  }
+
+  // Irrlicht: der Schädel eines Versenkten, in Geisterfeuer gehüllt; schwebt frei, kein Sprite – direkt in die Welt gezeichnet
+  const wispPos = (i, t) => [Math.sin(t * 0.7 + i * 2) * 16, Math.sin(t * 1.3 + i) * 10];
+  const WISP = ['..XXXX..', '.XXXXXX.', 'XXXXXXXX', 'X--XX--X', 'XX-XX-XX', '.xX--Xx.', '..XXXX..', '..X-X-..'];      // X hell, x Schatten, - Höhlen
+  let wispHalo = null;
+  const bakeWisp = () => wispHalo || (wispHalo = makeLayer(88, 88, (c) => halo(c, 44, 44, 43, [[0, '#5ae0b4', 0.62], [0.3, '#3cc8a0', 0.34], [0.65, '#1c8a70', 0.14], [1, '#1c8a70', 0]], 9), null));
+  function swampLightDirect(c, x, i, t) {
+    const [dx, dy] = wispPos(i, t), cx = snap(x + dx), cy = snap(GROUND_Y - 120 + dy), f = Math.round(flick(t, i) * 6) / 6;
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.34 + f * 0.2; c.drawImage(bakeWisp().c, cx - 44, cy - 44, 88, 88); c.restore();
+    for (let k = 5; k > 0; k--) {      // Schweif aus Funken
+      const [tx, ty] = wispPos(i, t - k * 0.16);
+      box(c, x + tx + Math.sin(t * 5 + k * 2) * 2, GROUND_Y - 112 + ty + k * 4, k < 3 ? 4 : 2, 2, k < 3 ? '#5ae0b4' : '#1c8a70');
+    }
+    const lean = clamp(-Math.cos(t * 0.7 + i * 2) * 5, -5, 5) + Math.round(Math.sin(Math.floor(t * 9) + i) * 1.4);
+    const lick = (k) => 0.75 + 0.25 * Math.sin(Math.floor(t * 10) * 1.9 + i + k * 2.4);      // drei Zungen, jede flackert für sich
+    for (const [dx, w, h, col] of [[-6, 7, 32, '#147a64'], [6, 7, 28, '#147a64'], [0, 11, 44, '#1f9a7c'], [-4, 5, 22, '#4ae0b4'], [5, 4, 18, '#4ae0b4'], [0, 7, 30, '#6af0c8']]) flame(c, cx + dx, cy + 8, w, h * f * lick(dx), lean * (h / 26), col);
+    WISP.forEach((row, j) => { for (let k = 0; k < 8; k++) if (row[k] !== '.') box(c, cx - 8 + k * 2, cy - 6 + j * 2, 2, 2, row[k] === 'X' ? '#dcfff2' : row[k] === 'x' ? '#5f9c88' : '#04201c'); });
+  }
+
+  /* Treibsand (Arena-Objekt, gezeichnet in js/render.js): ein Strudel aus Schlamm in zehn Bildern, am Rand Schädel, Rippen und eine
+     Hand, die niemand mehr ergriffen hat. 156 × 48, Mitte = (78, 34) */
+  let mirePics = null;
+  const mirePit = (t) => (mirePics || (mirePics = Array.from({ length: 10 }, (_, n) => bowlPic(makeLayer(156, 48, (c) => {
+    const X = 78, Y = 34, HW = PROP.quicksand.w / 2, B = ['#070806', '#6a6a4c', '#c0b88c'];
+    const MIRE = bands([[0, '#0a0906'], [0.25, '#241d12'], [0.5, '#4c3f26'], [0.75, '#7c6a40'], [1, '#c4ac70']], 10);
+    dither(c, 0, 0, 156, 48, (x, y) => {
+      const u = (x - X) / HW, v = (y - Y) / 11, d = Math.hypot(u, v) + (wyrmNoise(x * 0.12, y * 0.2) - 0.5) * 0.08;
+      if (d > 1) return null;
+      if (d > 0.88) return v > 0 ? 0.8 - Math.abs(u) * 0.3 : 0.1;                        // Rand: unten Licht, oben Schatten
+      const arm = Math.sin(Math.atan2(v, u) * 3 + d * 9 + n / 10 * Math.PI * 2);
+      return clamp(0.12 + d * 0.5 + arm * 0.2 * (0.4 + d) + (wyrmNoise(x * 0.2, y * 0.4 + n) - 0.5) * 0.12, 0, 1);
+    }, MIRE);
+    skull(c, X - 46, Y - 4, B[1], B[2]);
+    for (let k = 0; k < 3; k++) litLine(c, [[X + 38 + k * 8, Y + 2], [X + 41 + k * 8, Y - 9 + k * 2], [X + 47 + k * 8, Y - 11 + k * 3]], 1.8, B);
+    litLine(c, [[X - 14, Y - 3], [X - 12, Y - 15]], 3.4, B);
+    for (const [a, l] of [[-0.8, 8], [-0.2, 11], [0.35, 10]]) litLine(c, [[X - 12, Y - 15], [X - 12 + Math.sin(a) * l, Y - 15 - Math.cos(a) * l]], 1.6, B);
+  }), 39, 17))))[Math.floor(t * 7) % 10];
+  const swampWarm = () => caller.warm() || (bakeWisp(), mirePit(0), false);
 
   /* =========================================================
      SCHWARZE STOLLEN – Welle 16–20
@@ -4299,7 +4615,7 @@ function makeBackdrops(P) {
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },
     ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, midFx: ruinsMidFx, ground: bakeGround, groundWet: ruinsWet, front: bakeBranches, light: drawTorch, moon: CATH.moon, moonRed: true, warm: ruinsWarm, bossVeil: ['#12060c', 0.42] },
     forest: { sky: forestSky, skyFx: forestSkyFx, far: forestFar, farFx: forestFarFx, mid: forestMid, midFx: forestMidFx, ground: forestGround, groundWet: forestWet, front: forestFront, light: forestLight, lightPic: forestLightPic, hedge: thornHedge, warm: () => (thornHedge(0), forestLightPic(0), false), moon: GALLOWS.moon, bossVeil: ['#081210', 0.4] },
-    swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, groundWet: swampWet, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, moon: [660, 150, 44] },
+    swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, groundWet: swampWet, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, mire: mirePit, warm: swampWarm, moon: SUNK.moon, bossVeil: ['#071210', 0.45] },
     cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, ground: caveGround, front: caveFront, frontDense: caveDense, light: caveLight },
     graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, light: graveyardLight, moon: [560, 118, 38] },
     blight: { sky: blightSky, far: blightFar, farFx: blightFarFx, mid: blightMid, midFx: blightMidFx, ground: blightGround, front: blightFront, light: blightLight, moon: [780, 130, 40] },

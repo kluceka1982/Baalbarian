@@ -67,6 +67,14 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.12', 'Die Herrin des Totenmoors', [
+          'Die Herrin des Totenmoors hat eine neue Gestalt: mächtige Schuppenhälse, Rachen voller Nadelzähne, Halskrausen, die sich vor dem Biss spreizen, und eine Krone aus Knochen und Tempelgold.',
+          'In ihrem Leib stecken noch die Toten, die man ihr versenkte: Schädel, Gesichter unter der Haut und Hände, die herausgreifen.',
+        ]],
+        ['0.10.11', 'Die versunkene Stadt', [
+          'Das Totenmoor ist neu gemalt: Schiefe Türme sinken in den schwarzen See, in der geborstenen Kuppel eines Tempels liegt der Mond, und hinter den Fenstern brennt noch Licht.',
+          'Steinerne Blutrufer wachen am Ufer, Totenlichter treiben auf dem Wasser, und in den Irrlichtern brennen die Schädel der Versenkten.',
+        ]],
         ['0.10.10', 'Der Galgenbaum', [
           'Der Finsterwald ist neu gemalt: Auf einer Lichtung ragt ein riesiger toter Baum vor dem Mond auf, und an seinen Ästen pendeln Gehenkte, Käfige und Kokons.',
           'Auch die Herrin des Finsterwalds hat eine neue Gestalt: haarig und dornenbewehrt, mit einer Krone aus Knochen und einem Totenkopf auf dem Hinterleib. Über ihr spannt sich ein Dach aus Netzen.',
@@ -3579,6 +3587,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.12', 'The Lady of the Deadmire', [
+          'The Lady of the Deadmire has a new form: mighty scaled necks, jaws full of needle teeth, frills that flare before the bite, and a crown of bone and temple gold.',
+          'Lodged in her flesh are the dead who were sunk to feed her: skulls, faces beneath the skin, and hands that still reach out.',
+        ]],
+        ['0.10.11', 'The Drowned City', [
+          'The Deadmire has been repainted: leaning towers sink into the black lake, the moon rests in the shattered dome of a temple, and behind the windows light still burns.',
+          'Bloodcallers of stone keep watch on the shore, grave-lights drift upon the water, and in the will-o’-the-wisps burn the skulls of the sunken dead.',
+        ]],
         ['0.10.10', 'The Hanging Tree', [
           'The Blackwood has been repainted: in a clearing, a vast dead tree looms before the moon, and from its boughs sway hanged men, cages and cocoons.',
           'The Lady of the Blackwood has a new form as well: bristling with hair and spines, crowned in bone, a skull upon her abdomen. Above her stretches a roof of webs.',

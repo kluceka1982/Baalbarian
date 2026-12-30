@@ -90,8 +90,9 @@ const BIOMES = [
       // Faulgas-Blasen aus dem Morast
       { every: 0.22, at: 'ground', o: { colors: ['#5a7a5a', '#7a9a6a', '#3a5a3a'], angle: -Math.PI / 2, spread: 0.3, speed: [6, 16], life: [0.6, 1.3], size: [1.4, 2.6], grav: -10, drag: 0.5, ground: false } },
     ],
-    fog: { color: '#8ab49a', alpha: 1.7 },
-    lightK: 2.2,
+    fog: { color: '#6aa08c', alpha: 1.2 },
+    haze: 0.35,
+    lightK: 1.7,
     shaft: { col: '#a0d8c0', k: 0.14 },
     wet: { col: '#8ae0b0', k: 0.45, wave: 1 },
   },

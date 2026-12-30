@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.10**
+Aktuelle Version: **v0.10.12**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -737,7 +737,7 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 **Per Doppelklick (`file://`)** lädt das Spiel die Bögen aus den Sprite-Paketen in `assets/sprites/data/`, weil der Browser Bilddateien dort nicht für WebGL freigibt. Nach einer Änderung also `node tools/sprite-pack.js` ausführen (schreibt nur geänderte Pakete neu) oder das Spiel mit `index.html?gfx=classic` bzw. mit den Grafikeffekten auf „Klassisch“ starten, dann nimmt es immer die PNG-Dateien. Fehlt ein Paket, zeigt das Spiel das Bild ohne WebGL-Schicht. Veraltete Pakete meldet die Konsole im Developer-Modus über `http` (`?dev=1`).
 
 - **Ein Bogen pro Figur** (`player.png`, `axeman.png`, `hexer.png` und `clawer.png` für die vier Barbaren, `ghoul.png`, `werewolf.png`, `treant.png` … sowie die Schilde `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): alle Animationsbilder in einem Raster aus gleich großen Zellen, zeilenweise von links nach rechts. Alle Figuren einer Kampfrolle haben dieselben Bildnamen.
-- **Bosse:** eigene Bögen mit wenigen Schlüsselposen – `idol.png` (Blutgötze: Körper, mit Rissen für Phase 2) und `idolarm.png` (sein vorderer Arm, Fußpunkt = Schulter), `queen.png` (Spinnenkönigin, Fußpunkt = Körpermitte), `hydrahead.png` (Neben- und Hauptkopf der Hydra, Fußpunkt = Halsansatz; die Hälse zeichnet das Spiel), `vharog.png`, `baal.png` (sitzend und als Krieger), `baalthrone.png` (Thron ganz und zerstört), `baalcolossus.png` (wahre Gestalt ohne Arme) und `baalfist.png`. Fehlt ein Boss-Bogen, zeichnet das Spiel den Boss wie bisher selbst.
+- **Bosse:** eigene Bögen mit wenigen Schlüsselposen – `idol.png` (Blutgötze: Körper, mit Rissen für Phase 2) und `idolarm.png` (sein vorderer Arm, Fußpunkt = Schulter), `queen.png` (Spinnenkönigin, Fußpunkt = Körpermitte), die Moorhydra in vier Teilen (`hydrahead.png` Neben- und Hauptkopf, Fußpunkt = Schädelmitte; `hydraneck.png` Halsringe je Größe und Richtung; `hydrastump.png` Stumpf und Knospen; `hydrabody.png` Rumpf, Fußpunkt = Wasserlinie), `vharog.png`, `baal.png` (sitzend und als Krieger), `baalthrone.png` (Thron ganz und zerstört), `baalcolossus.png` (wahre Gestalt ohne Arme) und `baalfist.png`. Fehlt ein Boss-Bogen, zeichnet das Spiel den Boss wie bisher selbst.
 - **1 Bildpixel = 1 Spielpixel.** Alle Figuren schauen nach **rechts**; nach links spiegelt das Spiel selbst.
 - **Fußpunkt:** In jeder Zelle steht die Figur an derselben Stelle auf dem Boden. Zellgröße (`cell`), Fußpunkt (`foot`), Bilder pro Zeile (`cols`) und die Reihenfolge der Bilder (`frames`) stehen in `assets/sprites/manifest.js`.
 - **Vorlagen:** `assets/sprites/guides/*-guide.png` zeigen jeden Bogen vergrößert mit Bildnamen, Bodenlinie und rot markiertem Fußpunkt.
@@ -766,6 +766,31 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.12 – Die Herrin des Totenmoors
+
+Die Moorhydra ist neu gezeichnet. Schaden, Zeiten, Reichweite und Ablauf ihrer Angriffe sind unverändert.
+- **Köpfe** (`hydrahead`, 21 Bilder): räumlich berechnete Muränenschädel mit Nadelzähnen, Bartfäden, Algen und einer Halskrause, die sich vor dem Biss spreizt. Der Hauptkopf trägt eine Krone aus Knochen, einen Reif aus Tempelgold und die Mondsichel der Blutrufer. Sein Kehlsack bläht sich vor dem Giftatem, danach schießt der Schwall sichtbar aus dem Rachen.
+- **Hälse** (`hydraneck`): Ringe in sechs Größen und 17 Richtungen, aneinandergereiht entlang einer Kurve fester Länge. In Ruhe steht der Hals als S, beim Biss schlägt er im Bogen über den Rumpf, und beim Wenden schwingt er um.
+- **Rumpf** (`hydrabody`): ein Buckel mit Dornensegel. Im Fleisch stecken die Versenkten: Schädel, Gesichter unter der Haut, Rippen und greifende Hände. Beim Auftritt hebt er sich aus dem Morast.
+- **Stümpfe** (`hydrastump`): Ein abgeschlagener Hals bleibt blutig stehen. In Phase 2 schwillt daraus in den letzten Sekunden eine Knospe an, bevor der Kopf nachwächst.
+- **Phase 2:** rote Augen und Segel, Gift in den Rissen der Schuppen. Der mittlere Nebenkopf ruht jetzt im Rücken des Hauptkopfs, statt von ihm verdeckt zu werden.
+- **Todeskampf:** Die Köpfe kippen nacheinander in den Morast, dann versinkt der Rumpf.
+- **Trefferzonen** (`HYDRA.skull` in `js/bosses.js`): am neuen Schädel gemessen und deshalb größer, 106 statt 76 Einheiten breit bei den Nebenköpfen, 146 statt 110 beim Hauptkopf. Die Halskrause zählt nicht.
+- **Wappen und Bildnis:** Am Lebensbalken sieht man das Auge des gekrönten Haupts, im Bildnis alle drei Köpfe.
+
+### v0.10.11 – Die versunkene Stadt
+
+Das Totenmoor ist neu gemalt. Gegner, Moorhydra, Schaden und Zeiten sind unverändert.
+- **Versunkene Stadt** (`swampFar` in `js/backdrops.js`): Die Stadt der Blutrufer sinkt in den schwarzen See, jeder Turm neigt sich in eine andere Richtung. In der Mitte steht ein schiefer Mondtempel mit Säulenhalle und Galerie. Steht die Kamera in der Arenamitte, liegt der Mond genau in seiner geborstenen Kuppel. Die Stadt spiegelt sich im See.
+- **Rundbau-Maler** (`rotunda`): Tempel, Türme, Kuppeln und Säulen entstehen als runde Körper mit Tiefe, mit gewölbten Gesimsen, Bogenfenstern, Algenbahnen und Bruchkanten, durch die man hinein- und hindurchsieht.
+- **Leben im See** (`swampFarFx`): Hinter den Fenstern und tief unter Wasser glimmt Geisterlicht, die Mondstraße zittert, Totenlichter treiben vorbei, und alle 34 Sekunden bricht ein großer Rücken durch die Fläche.
+- **Ufer** (`swampMid`): zwei steinerne Blutrufer mit Feuerschalen (dem linken fehlt das Haupt), Säulen eines Prachttors, versunkene Dächer, tote Weiden mit schwingenden Moosbärten, ein toter Fährmann in seinem Kahn, Leichen in Tüchern, Schilf und Hände der Ertrunkenen.
+- **Boden** (`swampGround`, `swampWet`): das alte Pflaster der Uferstraße, halb im Schlamm, dazwischen Wasser mit Seerosen, das spiegelt (WebGL-Stufe „Voll“).
+- **Irrlichter** (`swampLightDirect`): Schädel in Geisterfeuer statt leuchtender Kugeln.
+- **Treibsand** (`mirePit`): ein kreisender Strudel aus Schlamm mit Schädel, Rippen und einer Hand am Rand. Breite und Wirkung sind unverändert.
+- **Vordergrund** (`swampFront`): Schlammhügel mit Schilf, einem versunkenen Standbild, einem Krug, einer Knochenhand und einer Säulentrommel, alles unter den Füßen.
+- **Licht:** weniger Dunst über der Ferne, etwas schwächere Irrlichter (`haze`, `fog`, `lightK` in `js/biomes.js`). Im Bosskampf tritt die Stadt dunkler zurück (`bossVeil`).
 
 ### v0.10.10 – Der Galgenbaum
 
@@ -1707,7 +1732,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.10**
+Current version: **v0.10.12**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2438,7 +2463,7 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 **With a double-click (`file://`)** the game loads the sheets from the sprite packs in `assets/sprites/data/`, because browsers don't release image files to WebGL there. So after a change run `node tools/sprite-pack.js` (it only rewrites packs that changed), or start the game with `index.html?gfx=classic` or with the visual effects set to "Classic", which always uses the PNG files. If a pack is missing, the game shows the picture without the WebGL layer. In developer mode over `http` (`?dev=1`) the console reports outdated packs.
 
 - **One sheet per character** (`player.png`, `axeman.png`, `hexer.png` and `clawer.png` for the four barbarians, `ghoul.png`, `werewolf.png`, `treant.png` … plus the shields `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): all animation frames in a grid of equally sized cells, row by row from left to right. All characters of a combat role share the same frame names.
-- **Bosses:** sheets of their own with a few key poses – `idol.png` (Blood Idol: body, cracked for phase 2) and `idolarm.png` (its front arm, foot point = shoulder), `queen.png` (Brood Queen, foot point = body centre), `hydrahead.png` (the Hydra’s lesser and great head, foot point = neck joint; the game draws the necks), `vharog.png`, `baal.png` (seated and as a warrior), `baalthrone.png` (throne whole and shattered), `baalcolossus.png` (true form without arms) and `baalfist.png`. If a boss sheet is missing, the game draws the boss itself as before.
+- **Bosses:** sheets of their own with a few key poses – `idol.png` (Blood Idol: body, cracked for phase 2) and `idolarm.png` (its front arm, foot point = shoulder), `queen.png` (Brood Queen, foot point = body centre), the Mire Hydra in four parts (`hydrahead.png` lesser and great head, foot point = centre of the skull; `hydraneck.png` neck rings by size and direction; `hydrastump.png` stump and buds; `hydrabody.png` body, foot point = waterline), `vharog.png`, `baal.png` (seated and as a warrior), `baalthrone.png` (throne whole and shattered), `baalcolossus.png` (true form without arms) and `baalfist.png`. If a boss sheet is missing, the game draws the boss itself as before.
 - **1 image pixel = 1 game pixel.** All characters face **right**; the game mirrors them for facing left.
 - **Foot point:** in every cell the character stands on the ground at the same spot. Cell size (`cell`), foot point (`foot`), frames per row (`cols`) and frame order (`frames`) are listed in `assets/sprites/manifest.js`.
 - **Guides:** `assets/sprites/guides/*-guide.png` show each sheet enlarged with frame names, ground line and the foot point marked in red.
@@ -2467,6 +2492,31 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.12 – The Lady of the Deadmire
+
+The Mire Hydra has been redrawn. The damage, timing, reach and sequence of her attacks are unchanged.
+- **Heads** (`hydrahead`, 21 frames): spatially computed moray skulls with needle teeth, barbels, weeds and a frill that flares before the bite. The great head wears a crown of bone, a circlet of temple gold and the bloodcallers’ crescent moon. Its throat sac swells before the poison breath, and the gush then visibly bursts from its jaws.
+- **Necks** (`hydraneck`): rings in six sizes and 17 directions, strung along a curve of fixed length. At rest the neck stands in an S, for the bite it lashes over the body in an arc, and when turning it swings around.
+- **Body** (`hydrabody`): a hump with a spined sail. Lodged in the flesh are the drowned dead: skulls, faces beneath the skin, ribs and grasping hands. On her entrance it heaves itself out of the mire.
+- **Stumps** (`hydrastump`): a severed neck stays behind, bleeding. In phase 2 it swells into a bud during the last seconds before the head grows back.
+- **Phase 2:** red eyes and sails, venom in the cracks between the scales. The middle lesser head now rests behind the great head’s back instead of being hidden by it.
+- **Death throes:** the heads topple into the mire one after another, then the body sinks.
+- **Hit zones** (`HYDRA.skull` in `js/bosses.js`): measured on the new skull and therefore larger, 106 instead of 76 units wide for the lesser heads, 146 instead of 110 for the great head. The frill does not count.
+- **Crest and portrait:** the health bar shows the eye of the crowned head, the portrait all three heads.
+
+#### v0.10.11 – The Drowned City
+
+The Deadmire has been repainted. Enemies, the Mire Hydra, damage and timing are unchanged.
+- **Drowned city** (`swampFar` in `js/backdrops.js`): the city of the bloodcallers sinks into the black lake, every tower leaning a different way. At its heart stands a tilted moon temple with a colonnade and a gallery. When the camera is at the centre of the arena, the moon rests exactly in its shattered dome. The city is mirrored in the lake.
+- **Rotunda painter** (`rotunda`): temple, towers, domes and columns are built as round bodies with depth, with curving cornices, arched windows, trails of weed and broken edges you can see into and through.
+- **Life in the lake** (`swampFarFx`): ghost light glows behind the windows and deep under water, the moon’s path trembles, grave-lights drift past, and every 34 seconds a great back breaks the surface.
+- **Shore** (`swampMid`): two bloodcallers of stone with bowls of fire (the left one has lost its head), the columns of a grand gate, sunken roofs, dead willows with swaying beards of moss, a dead ferryman in his boat, shrouded corpses, reeds and the hands of the drowned.
+- **Ground** (`swampGround`, `swampWet`): the old paving of the shore road, half sunk in mud, with water and water lilies in between that reflects the scene (WebGL level “Full”).
+- **Will-o’-the-wisps** (`swampLightDirect`): skulls wreathed in ghost fire instead of glowing orbs.
+- **Quicksand** (`mirePit`): a turning whirl of mud with a skull, ribs and a hand at its rim. Width and effect are unchanged.
+- **Foreground** (`swampFront`): mounds of mud with reeds, a sunken statue, an urn, a skeletal hand and a column drum, all below the fighters’ feet.
+- **Light:** less haze over the distance, slightly weaker will-o’-the-wisps (`haze`, `fog`, `lightK` in `js/biomes.js`). In the boss fight the city recedes into the dark (`bossVeil`).
 
 #### v0.10.10 – The Hanging Tree
 

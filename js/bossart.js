@@ -289,32 +289,6 @@ function makeBossArt(H) {
   // Wappen am Lebensbalken: nur Haupt und Krone, sonst bleibt von der ganzen Spinne bei 30 Pixeln nichts erkennbar
   const queenCrest = () => (Sprites.has('queen', 'stab') ? composePortrait([{ s: Sprites.get('queen', 'stab', { flip: true }), x: 0, y: 0 }], 1, [-54, -34, -4, 16]) : null);
 
-  /* ---- Moorhydra: Köpfe als Sprites (hydrahead.png), Hälse weiter im Code ---- */
-  const hydraSprites = () => Sprites.has('hydrahead', 'head');
-  function hydraOver(c, b, t) {
-    if (!hydraSprites()) return;
-    // Köpfe tauchen hinter dem trüben Wasserstreifen (hydraBody) auf, nicht davor
-    c.save();
-    c.beginPath(); c.rect(Arena.l - 400, -200, Arena.r - Arena.l + 800, G - 2 + 200); c.clip();
-    for (const h of hydraAll(b)) {
-      if ((!h.alive && h.s !== 'severed') || h.y > G + 50) continue;
-      const low = h.s === 'strike' || h.s === 'stuck';
-      const open = h.s === 'windup' || h.s === 'breathWind' || h.s === 'breath';
-      const name = (h.main ? 'main' : 'head') + (low ? 'Down' : open ? 'Open' : '');
-      const right = low ? h.tx >= h.bx : h.s === 'breathWind' || h.s === 'breath' ? h.side > 0 : g.player.x >= h.x;
-      spr(c, Sprites.get('hydrahead', name, { flip: !right, white: h.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' }), h.x, h.y, b);
-    }
-    c.restore();
-  }
-  function hydraPortrait() {
-    if (!hydraSprites()) return null;
-    return composePortrait([
-      { s: Sprites.get('hydrahead', 'head', { flip: true }), x: -44, y: 14 },
-      { s: Sprites.get('hydrahead', 'head'), x: 44, y: 14 },
-      { s: Sprites.get('hydrahead', 'mainOpen'), x: 0, y: 0 },
-    ], 1);
-  }
-
   /* ---- Vharog als Sprite (vharog.png), Fußpunkt = Boden ---- */
   function vharogFrame(b) {
     if (b.dead) return 'dead';
@@ -625,7 +599,7 @@ function makeBossArt(H) {
       }
       if (h.y > G + 50) continue;
       const ang = hydraNeck(c, h, h.main ? 40 : 30);
-      if (!hydraSprites()) hydraHeadArt(c, h, ang, t);   // sonst Kopf-Sprites in hydraOver
+      hydraHeadArt(c, h, ang, t);
     }
     // trübes Wasser vor den Hälsen
     rect(c, '#1a2a20', Arena.l - 40, G - 4, Arena.r - Arena.l + 80, 12);
@@ -633,10 +607,164 @@ function makeBossArt(H) {
     c.restore();
   }
 
+  /* ---- Moorhydra als Sprites ---- (tools/sprite-generator.js) hinten Hälse und Stümpfe, davor der Rumpf, zuvorderst zubeißende
+     Köpfe mit ihrem vorderen Halsstück. Fehlt ein Bogen, gilt die Code-Zeichnung hydraBody. */
+  const hydraReady = () => Sprites.has('hydrahead', 'idle') && Sprites.has('hydraneck', 'g0a0') && Sprites.has('hydrabody', 'rest') && Sprites.has('hydrastump', 'cut');
+  // Neigung der Schnauze und Öffnung des Kiefers je Bild (rad, wie HY_POSE im Generator) – für Hals, Augen- und Rachenglut
+  const HY_FR = { idle: [-0.1, 0.1], idle1: [-0.06, 0.17], blink: [-0.1, 0.1], hiss: [0.14, 0.42], rear: [0.3, 0.72], strike: [-0.5, 0.9], stuck: [-0.56, 0.5], stuck1: [-0.5, 0.62],
+    dead: [-0.4, 0.3], gulp: [0.36, 0.06], breath: [-0.1, 0.74], breath1: [-0.06, 0.8] };
+  // len = Länge des Halses, step = Abstand der Ringe (Einheiten); k = Größe des Haupts, dip = Biss: das Maul statt des Schädels trifft den Zielpunkt
+  const HY_NECK = { len: 370, lenMain: 440, step: 14, sizes: 5, from: -75, turn: 15, n: 17, root: 16 };
+  const HY_SIZE = { side: 0.64, main: 0.86, dip: 26, lift: 30 };
+  const hyLow = (h) => h.s === 'strike' || h.s === 'stuck';
+  function hyFrame(b, h) {
+    if (b.dead || h.s === 'severed') return 'dead';
+    switch (h.s) {
+      case 'windup': return h.t > 0.6 ? 'hiss' : 'rear';
+      case 'breathWind': return 'gulp';
+      case 'breath': return Math.floor(b.anim * 12) % 2 ? 'breath1' : 'breath';
+      case 'strike': return 'strike';
+      case 'stuck': return Math.floor(b.anim * 5) % 2 ? 'stuck1' : 'stuck';
+      case 'recoil': case 'rise': return 'hiss';
+    }
+    const q = (h.sway + h.bx * 0.013) % 4.3;
+    return q < 0.13 ? 'blink' : q > 2.4 && q < 2.9 ? 'hiss' : Math.sin(h.sway * 1.7) > 0 ? 'idle1' : 'idle';
+  }
+  /* Sichtbare Haltung eines Kopfs, je Bild einmal: Blickrichtung und Halslänge laufen weich nach, damit der Hals beim Wenden
+     umschwingt statt zu springen. x/y = Ankerpunkt des Haupts, rings = Halsringe vom Leib zum Nacken */
+  const hyMemo = new WeakMap();
+  function hyPose(b, h, t) {
+    let v = hyMemo.get(h);
+    if (v && v.frame === frameNo) return v;
+    const low = hyLow(h), px = g.player.x;
+    if (!v) { v = { f: px >= h.bx ? 1 : -1, face: px >= h.bx ? 1 : -1, low: 0, len: 60, t }; hyMemo.set(h, v); }
+    const dt = clamp(t - v.t, 0, 0.05);
+    if (!b.dead) {
+      if (low || h.s === 'windup') v.face = h.tx >= h.bx ? 1 : -1;
+      else if (h.s === 'breathWind' || h.s === 'breath') v.face = h.side > 0 ? 1 : -1;
+      else if (h.s !== 'severed' && Math.abs(px - h.x) > 24) v.face = px > h.x ? 1 : -1;
+    }
+    v.f += (v.face - v.f) * Math.min(1, dt * 9);
+    if (low && h.s === 'strike') v.f = v.face;
+    // Todeskampf: ein Haupt nach dem anderen kippt zur Seite und sinkt in den Morast
+    const fall = b.dead ? clamp((b.dieT - (h.main ? 0.6 : Math.abs(h.bx - 700) / 1400)) / 1.1, 0, 1) ** 2 : 0;
+    v.low += ((low ? 1 : fall) - v.low) * Math.min(1, dt * (low ? 26 : b.dead ? 12 : 5));
+    v.frame = frameNo; v.t = t; v.name = hyFrame(b, h); v.k = h.main ? HY_SIZE.main : HY_SIZE.side;
+    v.side = v.f >= 0 ? 1 : -1;
+    v.x = h.x - v.side * HY_SIZE.dip * v.low * v.k; v.y = h.y - HY_SIZE.lift * v.low * v.k;
+    if (b.dead) { v.x = mix(v.x, h.bx + v.side * (h.main ? 290 : 230), fall); v.y = mix(v.y, G - 26, fall) + Math.max(0, b.dieT - 2) * 40; }
+    const A = hyAt(v, -36, -5), B = { x: h.bx, y: G + HY_NECK.root }, dist = Math.hypot(A.x - B.x, A.y - B.y);
+    const want = h.s === 'rise' || h.s === 'down' ? Math.min(dist * 1.12, HY_NECK.len) : h.main ? HY_NECK.lenMain : HY_NECK.len;
+    v.len += (want - v.len) * Math.min(1, dt * (want < v.len ? 12 : 4));
+    v.rings = h.s === 'severed' ? hyStub(v) : hyNeck(v, A, B, h.main ? 1 : 0);
+    return v;
+  }
+  // Punkt am Haupt: (x, y) in Bildpunkten der Form ab Ankerpunkt, x zur Schnauze, y nach oben
+  function hyAt(v, x, y, turn = 0) {
+    const a = HY_FR[v.name][0] + turn, cs = Math.cos(a), sn = Math.sin(a), k = 2 * v.k;
+    return { x: v.x + v.side * k * 0.92 * (x * cs - y * sn), y: v.y - k * (x * sn + y * cs) };
+  }
+  const hyRing = (F, x, y, dx, dy, g) => {
+    let deg = Math.atan2(-dy, dx * F) * 180 / Math.PI;
+    if (deg < -135) deg += 360;
+    return { x, y, g, a: clamp(Math.round((deg - HY_NECK.from) / HY_NECK.turn), 0, HY_NECK.n - 1) };
+  };
+  // Kurve fester Länge: aufgerichtet ein S, beim Biss ein Bogen, der über den Rumpf hinwegschlägt
+  function hyNeck(v, A, B, size) {
+    const N = 32, F = v.f, L = v.low, near = clamp(1 - Math.abs(A.x - B.x) / 280, 0, 1);      // Biss nah am Leib: der Bogen holt nach hinten aus
+    const curve = (h) => {
+      const x1 = B.x + mix(F * h * 0.85, -F * h * (0.2 + near * 1.6), L), y1 = mix(mix(B.y, A.y, 0.42), B.y - 30 - h * 1.5, L);
+      const x2 = A.x - F * mix(34 + h * 1.15, 20 + h * 0.2, L), y2 = A.y + mix(26, -30 - h * (1.4 - near * 0.3), L), out = [];
+      let len = 0;
+      for (let i = 0; i <= N; i++) {
+        const q = i / N, w = 1 - q, k0 = w * w * w, k1 = 3 * w * w * q, k2 = 3 * w * q * q, k3 = q * q * q;
+        const x = B.x * k0 + x1 * k1 + x2 * k2 + A.x * k3, y = B.y * k0 + y1 * k1 + y2 * k2 + A.y * k3;
+        if (i) len += Math.hypot(x - out[i - 1].x, y - out[i - 1].y);
+        out.push({ x, y, s: len });
+      }
+      return out;
+    };
+    let lo = 0, hi = 230;
+    for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (curve(m)[N].s < v.len) lo = m; else hi = m; }
+    const pts = curve(lo), len = pts[N].s, n = Math.ceil(len / HY_NECK.step), out = [];
+    for (let i = 0, j = 1; i <= n; i++) {
+      const s = Math.max(0, len - (n - i) * HY_NECK.step);
+      while (j < N && pts[j].s < s) j++;
+      const p = pts[j - 1], q = pts[j], k = (s - p.s) / (q.s - p.s || 1);
+      out.push(hyRing(v.side, mix(p.x, q.x, k), mix(p.y, q.y, k), q.x - p.x, q.y - p.y, size + clamp(Math.floor((1 - s / len) * HY_NECK.sizes), 0, HY_NECK.sizes - 1)));
+    }
+    return out;
+  }
+  // abgeschlagenes Haupt: nur ein Halsstumpf hängt noch daran
+  function hyStub(v) {
+    const A = hyAt(v, -36, -5), out = [];
+    for (let i = 4; i >= 0; i--) out.push(hyRing(v.side, A.x - v.side * i * 11, A.y + i * i * 2, v.side * 11, -4 * i, 0));
+    return out;
+  }
+  // nachwachsende Knospe: die letzten Sekunden vor dem Auftauchen (nur Phase 2)
+  const hyStumpFrame = (b, h) => (b.phase === 0 || h.t > 4 ? 'cut' : h.t > 2.6 ? 'bud0' : h.t > 1.2 ? 'bud1' : 'bud2');
+  function hydraSprite(c, b, t) {
+    if (!hydraReady()) return false;
+    const pal = b.phase > 0 || b.dead ? 'wrath' : 'normal', sink = b.dead ? Math.max(0, b.dieT - 1.7) * 40 : 0;
+    const up = b.mode === 'intro' ? (1 - clamp(b.introK * 1.4, 0, 1)) * 130 : 0;
+    const rings = (v, from, to) => { for (let i = from; i < to; i++) { const r = v.rings[i]; spr(c, Sprites.get('hydraneck', `g${r.g}a${r.a}`, { flip: v.side < 0, pal }), r.x, r.y, b); } };
+    const head = (h, v) => spr(c, Sprites.get('hydrahead', (h.main ? 'm' : '') + v.name, { flip: v.side < 0, white: h.flash > 0 && !(b.dieT > 0.12), pal }), v.x, v.y, b);
+    const seen = hydraAll(b).filter((h) => (h.alive || h.s === 'severed') && h.y < G + 90), front = [];
+    c.save();
+    c.beginPath(); c.rect(Arena.l - 400, -200, Arena.r - Arena.l + 800, G + 2 + 200); c.clip();
+    for (const h of hydraAll(b)) {
+      if (h.main || h.alive || b.dead) continue;
+      const mid = 1 - Math.min(1, Math.abs(h.bx - 960) / 240);      // auf dem Buckel sitzt der Stumpf höher
+      spr(c, Sprites.get('hydrastump', hyStumpFrame(b, h), { flip: h.bx > 960, pal }), h.bx, G - 14 - mid * 54 + sink + up, b);
+    }
+    for (const h of seen.sort((p, q) => q.main - p.main)) {      // der Hauptkopf zuhinterst: sein Hals soll keinen Nebenkopf verdecken
+      const v = hyPose(b, h, t), n = v.rings.length;
+      if (v.low > 0.4 || h.s === 'severed') { const q = h.s === 'severed' ? 0 : n >> 1; rings(v, 0, q); front.push([h, v, q]); } else { rings(v, 0, n); head(h, v); }
+    }
+    spr(c, Sprites.get('hydrabody', Math.sin(b.anim * 1.3) > 0 ? 'rest1' : 'rest', { pal }), 960, G + 2 + sink + up, b);
+    for (const [h, v, q] of front) { rings(v, q, v.rings.length); head(h, v); }
+    c.restore();
+    return true;
+  }
+  // Bildnis: alle drei Häupter; Wappen am Lebensbalken: nur das gekrönte
+  const hydraPortrait = () => (hydraReady() ? composePortrait([
+    { s: Sprites.get('hydrahead', 'hiss', { flip: true }), x: -62, y: 34 }, { s: Sprites.get('hydrahead', 'hiss'), x: 62, y: 34 }, { s: Sprites.get('hydrahead', 'mrear'), x: -4, y: -12 },
+  ], 1) : null);
+  const hydraCrest = () => (hydraReady() ? composePortrait([{ s: Sprites.get('hydrahead', 'midle', { flip: true }), x: 0, y: 0 }], 1, [-26, -26, 10, 10]) : null);
+  // hinten: das Moor um den Leib ist schwarz und aufgewühlt
+  function hydraBack(c, b) {
+    if (!hydraReady() || b.mode === 'intro' && b.introK < 0.1) return;
+    c.save(); c.globalAlpha *= 0.55;
+    pixEllipse(c, 960, G + 2, 390, 13, '#04100c');
+    c.restore();
+  }
   function hydraFront(c, b, t) {
+    const pic = hydraReady();
+    if (pic && !b.dead) {      // Schaum an der Wasserlinie des Rumpfs
+      for (let i = 0; i < 26; i++) {
+        const x = 960 + (i - 12.5) * 27 + Math.sin(t * 0.9 + i * 1.7) * 7, w = 10 + (i * 7 % 5) * 4;
+        c.save(); c.globalAlpha *= 0.35 + 0.25 * Math.sin(t * 1.6 + i * 2.3);
+        box(c, snap(x), G + (i % 3 ? 2 : 4), w, 2, i % 4 ? '#7fae9a' : '#c4e6d0');
+        c.restore();
+      }
+    }
     for (const h of hydraAll(b)) {
       if (!h.alive || h.y > G + 20) continue;
-      if (h.s === 'breathWind' || h.s === 'breath') glow(c, L().venomGlow, h.x + h.side * 40, h.y, 200, 120, 0.8);
+      const v = pic && !b.dead ? hyPose(b, h, t) : null, wind = h.s === 'breathWind', blow = h.s === 'breath';
+      if (v && b.phase > 0 && !wind) { const e = hyAt(v, 4, 8); glow(c, L().fireGlow, e.x, e.y, 40, 30, 0.35 + 0.15 * Math.sin(t * 7 + h.bx)); }
+      if (wind || blow) {
+        const m = v ? (wind ? hyAt(v, -8, -22) : hyAt(v, 22, -4, -HY_FR[v.name][1] / 2)) : { x: h.x + h.side * 40, y: h.y };
+        glow(c, L().venomGlow, m.x, m.y, 200, 130, 0.8);
+        if (v && blow) {      // Giftschwall: aus dem Rachen schräg zum Boden, vorn breit und trüb
+          const y1 = G - 20, x1 = m.x + h.side * 330;
+          for (let i = 0; i < 30; i++) {
+            const q = (i / 30 + t * 1.5) % 1, r = 5 + q * 30;
+            c.save(); c.globalAlpha *= 0.6 * (1 - q * 0.8);
+            pixEllipse(c, mix(m.x, x1, q) + Math.sin(i * 2.4) * 16 * q, mix(m.y, y1, q * q) + Math.sin(t * 18 + i * 2.1) * 12 * q, r, r * 0.7, q < 0.2 ? '#f2ffb8' : q < 0.5 ? '#96e63c' : '#4f9a2c');
+            c.restore();
+          }
+        }
+      }
       if (h.s === 'stuck') glow(c, L().bountyAura, h.x, h.y, 140, 90, 0.2 + 0.12 * Math.sin(t * 10));
       // Zielmarke des Bisses
       if (h.s === 'windup') outlineRing(c, h.tx, G, h.main ? 56 : 44, '#c8ff7a', null, blinkOn(t, 10));
@@ -2440,7 +2568,7 @@ function makeBossArt(H) {
   const ART = {
     ruins: { body: goetzeBody, front: goetzeFront, sprite: goetzeSprite, portrait: goetzePortrait },
     forest: { body: queenBody, back: queenBack, front: queenFront, sprite: queenSprite, portrait: queenPortrait, crest: queenCrest },
-    swamp: { body: hydraBody, front: hydraFront, over: hydraOver, portrait: hydraPortrait },
+    swamp: { body: hydraBody, back: hydraBack, front: hydraFront, sprite: hydraSprite, portrait: hydraPortrait, crest: hydraCrest },
     cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait },
     graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait },
     blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait },

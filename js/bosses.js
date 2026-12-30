@@ -946,7 +946,9 @@ const PILGRIM = { every: 15, first: 4, n: 2, heal: 0.05, kneel: 1.2, hp: 0.8, pa
 const QUEEN = { hangY: GROUND_Y - 285, lowY: GROUND_Y - 206, groundY: GROUND_Y - 48,
   back: 146, front: 96, top: 64, h: 110,      // Leib samt Haupt ohne Beine, am Sprite gemessen: hinter und vor der Mitte, darüber, Höhe
   eye: 84 };                                 // Augen vor der Mitte (Ausrufezeichen, Speien)
-const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reach: 270 };
+const HYDRA = { bases: [690, 960, 1230], idleY: GROUND_Y - 250, regrow: 10, reach: 270,
+  skull: { side: [60, 46, 68], main: [84, 62, 98] },      // Schädel ohne Halskrause, am Sprite gemessen: hinter und vor dem Zielpunkt, darüber
+  rest: { main: [0, -8], 690: [-30, 0], 825: [-20, 56], 960: [125, 60], 1230: [30, 0] } };   // Phase 2: Versatz der Ruhelage
 const VHAROG = { w: 84, h: 196, chargeH: 96, walk: 72, charge: 620, charge2: 730, shriekR: 230, shriekCd: 5, shriekCd2: 3.5,
   backMul: 0.5, wrathWind: 0.35, wrathWind2: 0.28,      // Rückentreffer ohne Betäubung: halber Schaden, Rückhieb
   // Leib samt Knochenschild je Haltung am Sprite gemessen: [hinten, vorn, Höhe], +x = Blickrichtung
@@ -1315,8 +1317,8 @@ const BOSS_DEFS = {
       for (const h of hydraAll(b)) {
         // verwundbar nur im Biss und festgesteckt (samt dem Zurückziehen danach) – nach einem Treffer oder Block zuckt der Kopf unversehrt zurück
         if (!h.alive || (h.s !== 'stuck' && h.s !== 'strike' && !(h.s === 'recoil' && h.open))) continue;
-        const w = h.main ? 110 : 76, hh = h.main ? 70 : 52;
-        out.push({ key: h, x: h.x - w / 2, y: h.y - hh / 2, w, h: hh, hit: (g, kind, dmg) => hydraHit(g, b, h, dmg, kind) });
+        const [back, front, up] = HYDRA.skull[h.main ? 'main' : 'side'], w = back + front;
+        out.push({ key: h, x: h.x - (h.tx >= h.bx ? back : front), y: h.y - up, w, h: up + 24, hit: (g, kind, dmg) => hydraHit(g, b, h, dmg, kind) });
       }
       return out;
     },
@@ -1329,10 +1331,14 @@ const BOSS_DEFS = {
       b.heads.forEach((h, i) => { h.s = 'down'; h.t = 5 + i * 2.5; h.alive = false; h.max = Math.round(90 * b.N.hp); });
       // erwacht: ein vierter Nebenkopf wächst neben dem Hauptkopf nach
       if (b.awake) b.heads.push({ ...hydraHead(825, Math.round(90 * b.N.hp), false, 0), s: 'down', t: 3.5, alive: false });
+      // Ruhelage: Nebenköpfe weichen dem Hauptkopf aus, sonst verdeckt der mittlere ihn
+      for (const h of hydraAll(b)) [h.ox, h.oy] = HYDRA.rest[h.main ? 'main' : h.bx];
       b.strikeT = 2.4; b.breathT = 5;
     },
     update(b, g, dt) {
       const p = g.player, p2 = b.phase > 0;
+      // Phase 2: der mittlere Nebenkopf ruht im Rücken des Hauptkopfs, abseits seines Rachens (erwacht teilt er sich den Platz mit dem vierten)
+      if (p2 && b.heads.length < 4 && Math.abs(p.x - 960) > 30) b.heads[1].ox = HYDRA.rest[960][0] * (p.x < 960 ? 1 : -1);
       for (const h of hydraAll(b)) {
         hydraAnim(b, h, dt);
         hydraTick(b, g, h, dt);
@@ -2856,7 +2862,7 @@ const hydraAll = (b) => b.heads.concat([b.main]);
 function hydraAnim(b, h, dt) {
   h.flash = Math.max(0, h.flash - dt);
   h.sway += dt;
-  const idleX = h.bx + Math.sin(h.sway * 1.3) * 18, idleY = HYDRA.idleY - (h.main ? 40 : 0) + Math.sin(h.sway * 2.1) * 8;
+  const idleX = h.bx + (h.ox || 0) + Math.sin(h.sway * 1.3) * 18, idleY = HYDRA.idleY + (h.oy || 0) - (h.main ? 40 : 0) + Math.sin(h.sway * 2.1) * 8;
   let tx = idleX, ty = idleY, k = 6;
   switch (h.s) {
     case 'down': tx = h.bx; ty = GROUND_Y + 60; k = 4; break;
