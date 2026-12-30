@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.10.3'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.10.4'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -1123,6 +1123,27 @@ const Store = {
     try { localStorage.removeItem(key); } catch (e) { /* ignorieren */ }
   },
 };
+
+/* ---------- Skalierung: ganzzahlig, damit jedes Weltpixel gleich groß ist ----------
+   Im Vollbild füllt das Bild den Bildschirm (16:9 bleibt): passt kein ganzzahliger Faktor (z. B. 1440p),
+   wird eine Stufe größer gezeichnet und gleichmäßig verkleinert – so bleiben Pixel und Scanlines gleich dick. */
+// Bild füllt den Bildschirm: im Vollbild oder wenn das Fenster den ganzen Bildschirm bedeckt (F11)
+const fillsScreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement)
+  || (Math.abs(window.innerWidth - screen.width) <= 1 && Math.abs(window.innerHeight - screen.height) <= 1);
+
+// Canvas an das Fenster anpassen (js/game.js, js/loader.js); liefert die Gerätepixel je Weltpixel
+function fitScreen(canvas) {
+  const dpr = window.devicePixelRatio || 1, pw = VIEW_W / 2, ph = VIEW_H / 2;
+  const fitDev = Math.min(window.innerWidth * dpr / pw, window.innerHeight * dpr / ph);
+  let k = Math.max(2, Math.floor(fitDev));          // mind. 960×540, sonst wird die Schrift unlesbar
+  let shown = Math.min(k, fitDev);                  // angezeigter Faktor
+  if (fillsScreen() && fitDev - k > 0.01) { k = Math.ceil(fitDev); shown = fitDev; }
+  if (canvas.width !== pw * k || canvas.height !== ph * k) { canvas.width = pw * k; canvas.height = ph * k; }
+  canvas.style.width = (pw * shown / dpr) + 'px';
+  canvas.style.height = (ph * shown / dpr) + 'px';
+  canvas.style.imageRendering = shown < k ? 'auto' : 'pixelated';
+  return k;
+}
 
 /* ---------- Grafikstufe (Option „Grafikeffekte“, js/menu.js) ----------
    full = alles, light = WebGL ohne Lichtfahnen und Glühen und mit gröberem Licht, classic = ohne WebGL-Schicht (js/gl.js).

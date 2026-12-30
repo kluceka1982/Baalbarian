@@ -30,47 +30,50 @@
 <body>
   <canvas id="game" width="960" height="540" tabindex="0" aria-label="Baalbarian – game area"></canvas>
 
-  <!-- Reihenfolge ist wichtig: keine ES-Module, damit das Spiel auch per Doppelklick (file://) läuft -->
-  <script src="js/config.js"></script>
-  <script src="js/biomes.js"></script>
-  <script src="js/pixelfont.js"></script>
-  <script src="assets/sprites/manifest.js"></script>
-  <script src="js/sprites.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/mastery.js"></script>
-  <script src="js/highscores.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/gamepad.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/entities.js"></script>
-  <script src="js/combat.js"></script>
-  <script src="js/traits.js"></script>
-  <script src="js/affixes.js"></script>
-  <script src="js/arena.js"></script>
-  <script src="js/shadow.js"></script>
-  <script src="js/captains.js"></script>
-  <script src="js/hauntings.js"></script>
-  <script src="js/waves.js"></script>
-  <script src="js/incidents.js"></script>
-  <script src="js/vows.js"></script>
-  <script src="js/bosses.js"></script>
-  <script src="js/boons.js"></script>
-  <script src="js/shop.js"></script>
-  <script src="js/might.js"></script>
-  <script src="js/status.js"></script>
-  <script src="js/stats.js"></script>
-  <script src="js/deeds.js"></script>
-  <script src="js/checkpoint.js"></script>
-  <script src="js/backdrops.js"></script>
-  <script src="js/titleart.js"></script>
-  <script src="js/bossart.js"></script>
-  <script src="js/menu.js"></script>
-  <script src="js/update.js"></script>
-  <script src="js/intro.js"></script>
-  <script src="js/credits.js"></script>
-  <script src="js/gl.js"></script>
-  <script src="js/render.js"></script>
-  <script src="js/dev.js"></script>
-  <script src="js/game.js"></script>
+  <!-- Reihenfolge ist wichtig: keine ES-Module, damit das Spiel auch per Doppelklick (file://) läuft.
+       type="text/x-game": Der Browser führt sie nicht selbst aus, der Ladebildschirm (js/loader.js) hängt sie der Reihe
+       nach ein. Neue Skripte genauso eintragen. config, pixelfont und i18n stehen vorn, weil er sie zum Zeichnen braucht. -->
+  <script type="text/x-game" src="js/config.js"></script>
+  <script type="text/x-game" src="js/pixelfont.js"></script>
+  <script type="text/x-game" src="js/i18n.js"></script>
+  <script type="text/x-game" src="js/biomes.js"></script>
+  <script type="text/x-game" src="assets/sprites/manifest.js"></script>
+  <script type="text/x-game" src="js/sprites.js"></script>
+  <script type="text/x-game" src="js/mastery.js"></script>
+  <script type="text/x-game" src="js/highscores.js"></script>
+  <script type="text/x-game" src="js/input.js"></script>
+  <script type="text/x-game" src="js/gamepad.js"></script>
+  <script type="text/x-game" src="js/audio.js"></script>
+  <script type="text/x-game" src="js/entities.js"></script>
+  <script type="text/x-game" src="js/combat.js"></script>
+  <script type="text/x-game" src="js/traits.js"></script>
+  <script type="text/x-game" src="js/affixes.js"></script>
+  <script type="text/x-game" src="js/arena.js"></script>
+  <script type="text/x-game" src="js/shadow.js"></script>
+  <script type="text/x-game" src="js/captains.js"></script>
+  <script type="text/x-game" src="js/hauntings.js"></script>
+  <script type="text/x-game" src="js/waves.js"></script>
+  <script type="text/x-game" src="js/incidents.js"></script>
+  <script type="text/x-game" src="js/vows.js"></script>
+  <script type="text/x-game" src="js/bosses.js"></script>
+  <script type="text/x-game" src="js/boons.js"></script>
+  <script type="text/x-game" src="js/shop.js"></script>
+  <script type="text/x-game" src="js/might.js"></script>
+  <script type="text/x-game" src="js/status.js"></script>
+  <script type="text/x-game" src="js/stats.js"></script>
+  <script type="text/x-game" src="js/deeds.js"></script>
+  <script type="text/x-game" src="js/checkpoint.js"></script>
+  <script type="text/x-game" src="js/backdrops.js"></script>
+  <script type="text/x-game" src="js/titleart.js"></script>
+  <script type="text/x-game" src="js/bossart.js"></script>
+  <script type="text/x-game" src="js/menu.js"></script>
+  <script type="text/x-game" src="js/update.js"></script>
+  <script type="text/x-game" src="js/intro.js"></script>
+  <script type="text/x-game" src="js/credits.js"></script>
+  <script type="text/x-game" src="js/gl.js"></script>
+  <script type="text/x-game" src="js/render.js"></script>
+  <script type="text/x-game" src="js/dev.js"></script>
+  <script type="text/x-game" src="js/game.js"></script>
+  <script src="js/loader.js"></script>
 </body>
 </html>

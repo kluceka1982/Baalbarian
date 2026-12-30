@@ -221,7 +221,7 @@ const Render = (() => {
     dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, (y - h / 2) * 1.25) - GLARE_SIGHT + 30) / 90,
       bands([[0, '#fff4d8', 0], [0.22, '#fff0c8', 0.42], [0.42, '#a08050', 0.6], [0.65, '#120c08', 0.86], [1, '#0a0604', 0.94]], 6));
   }
-  let darkLayer = null;
+  let darkLayer = null, bloodFogLayer = null;
   function bakeDarkness(c, w, h) {
     dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, (y - h / 2) * 1.25) - FOG_SIGHT + 40) / 120,
       bands([[0, '#06040a', 0], [0.5, '#0a0810', 0.7], [1, '#06040a', 0.94]], 5));
@@ -230,6 +230,11 @@ const Render = (() => {
     return (c, w, h) => dither(c, 0, 0, w, h, (x, y) => Math.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)),
       bands([[0, color, 0.55], [0.6, color, 0.25], [1, color, 0]], 4));
   }
+  // einmal gebacken: beim Laden (warmSteps), sonst beim ersten Gebrauch
+  const needDark = () => { darkLayer ||= makeLayer(VIEW_W * 2, VIEW_H * 2, bakeDarkness, null); };
+  const needGlare = () => { glareLayer ||= makeLayer(VIEW_W * 2, VIEW_H * 2, bakeGlare, null); };
+  const needStorm = (kind) => { stormLayers[kind] ||= makeLayer(VIEW_W * 2, VIEW_H * 2, bakeStorm(kind === 'snow' ? '#c8d4e0' : '#6a4a2a'), null); };
+  const needBloodFog = () => { bloodFogLayer ||= makeLayer(540, 90, bakeFog('#7a0c1a'), null); };
 
   // Lichtschein, Partikel-Konfiguration usw. teilen sich alle Abschnitte; die Kulissen
   // selbst (js/backdrops.js) werden je Abschnitt erst bei Bedarf gebacken.
@@ -1001,7 +1006,7 @@ const Render = (() => {
 
   // Wellen-Ereignis Nebel: Dunkelheit mit Sichtkreis um den Barbaren, darüber dichte Schwaden
   function drawEventFog(c, g, t, camX, lb) {
-    if (!darkLayer) darkLayer = makeLayer(VIEW_W * 2, VIEW_H * 2, bakeDarkness, null);
+    needDark();
     const p = g.player;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(darkLayer.c, Math.round(p.x / 2) + worldOX - VIEW_W / 2, Math.round((p.y - 50) / 2) + worldOY - VIEW_H / 2);
@@ -1013,7 +1018,7 @@ const Render = (() => {
 
   // Albdruck (Baals Traum): dieselbe Dunkelheit wie im Nebel, deren Sichtkreis sich zusammenzieht (k 0 → 1)
   function drawTerror(c, g, k) {
-    if (!darkLayer) darkLayer = makeLayer(VIEW_W * 2, VIEW_H * 2, bakeDarkness, null);
+    needDark();
     const p = g.player, s = terrorScale(k), cv = darkLayer.c;
     const w = cv.width * s, h = cv.height * s;
     const cx = Math.round(p.x / 2) + worldOX, cy = Math.round((p.y - 50) / 2) + worldOY;
@@ -1025,7 +1030,7 @@ const Render = (() => {
   // Sandsturm bzw. Schneesturm: getönte Dunkelheit mit weitem Sichtkreis, waagrechte Schlieren im Wind, im Sand Pfeile
   function drawStorm(c, g, t, camX) {
     const S = g.storm, kind = S.kind === 'snow' ? 'snow' : 'sand';
-    if (!stormLayers[kind]) stormLayers[kind] = makeLayer(VIEW_W * 2, VIEW_H * 2, bakeStorm(kind === 'snow' ? '#c8d4e0' : '#6a4a2a'), null);
+    needStorm(kind);
     const p = g.player, dir = S.dir || 1;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(stormLayers[kind].c, Math.round(p.x / 2) + worldOX - VIEW_W / 2, Math.round((p.y - 50) / 2) + worldOY - VIEW_H / 2);
@@ -1069,7 +1074,7 @@ const Render = (() => {
   }
   // Blendung: der Sichtkreis zieht sich rasch zusammen und öffnet sich am Ende wieder (ohne Flackern)
   function drawGlare(c, g) {
-    if (!glareLayer) glareLayer = makeLayer(VIEW_W * 2, VIEW_H * 2, bakeGlare, null);
+    needGlare();
     const p = g.player, k = clamp(p.blindT / 0.3, 0, 1);   // schließt sofort, öffnet sich in den letzten 0,3 s
     const s = terrorScale(k), cv = glareLayer.c;
     const w = cv.width * s, h = cv.height * s;
@@ -1113,14 +1118,13 @@ const Render = (() => {
     }
     c.restore();
     if (fx.farFog) {
-      if (!bloodFogLayer) bloodFogLayer = makeLayer(540, 90, bakeFog('#7a0c1a'), null);
+      needBloodFog();
       c.save();
       c.setTransform(0.5, 0, 0, 0.5, 0, 0);
       drawFog(c, t * 0.6, camX, 0.5, GROUND_Y - 110, 0.16, 5, bloodFogLayer);
       c.restore();
     }
   }
-  let bloodFogLayer = null;       // erst beim ersten Albtraum gebacken
 
   // Hart: Wetterleuchten – Doppelblitz hinter Bergen und Ruinen (zwischen Himmel und lb.far gezeichnet)
   function drawTierSky(c, g, t) {
@@ -1154,7 +1158,7 @@ const Render = (() => {
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     // Albtraum: Blutnebel kriecht über den Boden
     if (fx.bloodFog) {
-      if (!bloodFogLayer) bloodFogLayer = makeLayer(540, 90, bakeFog('#7a0c1a'), null);
+      needBloodFog();
       drawFog(c, t * 0.9, camX, 1.05, GROUND_Y - 14, 0.22, 5, bloodFogLayer);
     }
     // Asche rieselt schräg im Wind herab
@@ -8689,6 +8693,25 @@ const Render = (() => {
     Hits.add('story', 0, 0, 0, VIEW_W, VIEW_H);
   }
 
+  /* Vorladen (js/loader.js): alles backen, was sonst beim ersten Gebrauch mitten im Lauf entstünde. Kleine Schritte,
+     damit der Ladebildschirm weiterläuft; liefert einer true, ist er noch nicht fertig und kommt gleich wieder dran */
+  function warmSteps(g) {
+    const useGl = Gfx.level !== 'classic';
+    const steps = [() => { if (useGl) Gl.warm(); }, () => { if (useGl) Gl.warm(); },   // Kontext, dann übersetzt der Treiber nebenher
+      () => { if (!L) bake(); }, prepareTitle, () => { IntroArt.get(); }, needDark, needGlare, needBloodFog,
+      () => needStorm('snow'), () => needStorm('sand')];
+    for (const id of Object.keys(BD)) {
+      if (BD[id].warm) steps.push(BD[id].warm);
+      steps.push(() => prepare(id));
+    }
+    for (const id of BOSS_IDS) steps.push(() => { auraGlow(id); });
+    steps.push(() => useGl && Gl.warm());
+    for (const id of Object.keys(BD)) steps.push(() => { if (Gl.ready()) prepareGl(id); });
+    // Titel und Arena einmal unsichtbar zeichnen: Dabei übersetzt der Grafiktreiber die Shader erst wirklich
+    steps.push(() => { drawTitleScene(g, 0); }, () => { drawWorld(g, 0); glView = null; }, () => Sprites.check());
+    return steps;
+  }
+
   function draw(g, screen) {
     if (!L) bake();
     const t = g.time;
@@ -8912,5 +8935,5 @@ const Render = (() => {
     }
   }
 
-  return { setScale, draw, prepare, MOSAIC_DUR };
+  return { setScale, draw, prepare, warmSteps, MOSAIC_DUR };
 })();

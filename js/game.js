@@ -2650,12 +2650,6 @@ const FullScreen = {
   el() { return document.fullscreenElement || document.webkitFullscreenElement || null; },
   available() { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); },
   active() { return !!this.el(); },
-  // Bild füllt den Bildschirm: im Vollbild oder wenn das Fenster den ganzen Bildschirm bedeckt (F11)
-  filling() {
-    return this.active()
-      || (Math.abs(window.innerWidth - screen.width) <= 1 && Math.abs(window.innerHeight - screen.height) <= 1);
-  },
-
   enter() {
     const root = document.documentElement;
     const req = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' })
@@ -2706,27 +2700,10 @@ document.addEventListener('fullscreenchange', () => FullScreen.changed());
 document.addEventListener('webkitfullscreenchange', () => FullScreen.changed());
 window.addEventListener('pagehide', () => { FullScreen.leaving = true; });
 
-/* ---------- Skalierung: ganzzahlig, damit jedes Weltpixel gleich groß ist ----------
-   Im Vollbild füllt das Bild den Bildschirm (16:9 bleibt): passt kein ganzzahliger Faktor (z. B. 1440p),
-   wird eine Stufe größer gezeichnet und gleichmäßig verkleinert – so bleiben Pixel und Scanlines gleich dick. */
-function resize() {
-  const dpr = window.devicePixelRatio || 1;
-  const fitDev = Math.min(window.innerWidth * dpr / PIX_W, window.innerHeight * dpr / PIX_H);
-  let k = Math.max(2, Math.floor(fitDev));          // mind. 960×540, sonst wird die Schrift unlesbar
-  let shown = Math.min(k, fitDev);                  // angezeigter Faktor (Gerätepixel je Weltpixel)
-  if (FullScreen.filling() && fitDev - k > 0.01) { k = Math.ceil(fitDev); shown = fitDev; }
-  canvas.width = PIX_W * k;
-  canvas.height = PIX_H * k;
-  canvas.style.width = (PIX_W * shown / dpr) + 'px';
-  canvas.style.height = (PIX_H * shown / dpr) + 'px';
-  canvas.style.imageRendering = shown < k ? 'auto' : 'pixelated';
-  Render.setScale(k);
-}
+// Bildgröße (fitScreen in js/config.js)
+function resize() { Render.setScale(fitScreen(canvas)); }
 
 Input.onAnyKey = (code) => { Sfx.init(); FullScreen.restore(code); };
-Sfx.init();     // Musik schon im Intro – sofern der Browser Ton ohne Eingabe zulässt
-// sonst zuerst der Startbildschirm, der um den ersten Klick bittet (entfällt bei „Ton aus“ und ohne WebAudio)
-if (Sfx.available() && !Sfx.running() && !Sfx.muted) g.state = 'WAKE';
 Pad.onConnect = (name) => { g.toast = { text: tr('toast.padOn', { name: name || tr('mode.gamepad') }), t: 2.2 }; };
 Pad.onDisconnect = () => {
   g.toast = { text: tr('toast.padOff'), t: 2.2 };
@@ -2737,8 +2714,20 @@ Input.onBlur = () => {
   if (g.bind.capturing) cancelCapture();
   if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');
 };
-window.addEventListener('resize', resize);
-resize();
-Updater.poll();   // gleich beim Start: vielleicht kam schon diese Seite aus dem Cache
-canvas.focus();
-requestAnimationFrame(frame);
+
+/* ---------- Start: ruft der Ladebildschirm (js/loader.js), sobald alles bereit ist ---------- */
+function bootGame() {
+  Sfx.init();     // Musik schon im Intro – sofern der Browser Ton ohne Eingabe zulässt
+  // sonst zuerst der Startbildschirm, der um den ersten Klick bittet (entfällt bei „Ton aus“, ohne WebAudio und
+  // wenn schon beim Laden geklickt wurde)
+  if (Sfx.available() && !Sfx.running() && !Sfx.muted) g.state = 'WAKE';
+  Input.reset();    // was beim Laden gedrückt wurde, überspringt nicht das Intro
+  window.addEventListener('resize', resize);
+  resize();
+  Updater.poll();   // gleich beim Start: vielleicht kam schon diese Seite aus dem Cache
+  canvas.focus();
+  last = performance.now();
+  requestAnimationFrame(frame);
+}
+if (typeof Loader !== 'undefined') Loader.ready(bootGame);
+else bootGame();

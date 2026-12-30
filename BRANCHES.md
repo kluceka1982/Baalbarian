@@ -4,6 +4,28 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 
 ---
 
+## `ladebildschirm`
+
+**Status:** gemergt am 30.12.2026 (v0.10.4)
+**Spielversion:** v0.10.4
+
+**Neu**
+- Ladebildschirm (`js/loader.js`): Klinge in der Esse als Ladebalken, Runen, Baals Augen, Statuszeile und Ratschlag; am Ende Aufflammen und Übergang in „Entfache die Glut“ bzw. ins Studio-Intro
+- Alles wird vorab geladen und gebacken: Skripte, Sprite-Bögen, Titelbild, Kulissen aller Reiche, Lichtscheine, Shader (`Render.warmSteps`, `Gl.warm`)
+- Fehlermeldung mit neuem Versuch, wenn ein Skript nicht lädt
+
+**Geändert**
+- `index.html`: Spielskripte als `<script type="text/x-game">`, der Lader hängt sie ein; `pixelfont` und `i18n` stehen gleich hinter `config`
+- `js/game.js`: Start in `bootGame()`, den der Lader ruft; Skalierung als `fitScreen` in `js/config.js`
+- `js/gl.js`: Shader werden erst alle angestoßen, dann abgeholt
+- Der Drachenschädel im Hort entsteht beim Laden statt per Timer nebenher
+
+**Zu wissen**
+- Neue Skripte in `index.html` ebenfalls mit `type="text/x-game"` und `src` eintragen, sonst laufen sie vor dem Lader bzw. der Updater findet sie nicht
+- Mindestens rund zwei Sekunden Ladebild, auch wenn alles im Cache liegt (`CFG.minFill`)
+
+---
+
 ## `versions-hinweis`
 
 **Status:** gemergt am 24.12.2026 (v0.10.2)
