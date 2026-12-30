@@ -3,8 +3,9 @@
 /* =========================================================
    Ladebildschirm: In der Esse liegt eine Klinge, deren Glut vom
    Heft zur Spitze wandert – sie ist der Ladebalken. Hinter ihr
-   öffnet Baals Schatten langsam die Augen. Danach geht es in den
-   Startbildschirm („Entfache die Glut“) bzw. ins Studio-Intro.
+   öffnet Baals Schatten langsam die Augen. Ist alles bereit, bleibt
+   das Bild stehen und bittet um eine Taste („Entfache die Glut“);
+   sie gibt zugleich den Ton frei. Dann folgt das Studio-Intro.
 
    Ablauf:
    1. Skripte: Sie stehen in index.html als <script type="text/x-game">
@@ -17,6 +18,7 @@
    2. Sprite-Bögen: warten, bis js/sprites.js alle zerlegt hat.
    3. Backen: Titelbild, Kulissen aller Reiche, Lichtscheine, Shader
       (Render.warmSteps), damit im Lauf nichts mehr nachgeladen wird.
+   4. Warten auf Taste oder Klick, Aufflammen.
    Dann startet bootGame() aus js/game.js die Spielschleife.
 
    Der Lader läuft vor allen Spielskripten: Gezeichnet wird ab
@@ -32,7 +34,7 @@ const Loader = (() => {
     sheetWait: 30,      // so lange höchstens auf Sprite-Bögen warten (s)
     tries: 3,           // Versuche je Skript
     tipEvery: 6,        // Sekunden je Ratschlag
-    flare: 0.7,         // Aufflammen am Ende (s)
+    flare: 0.8,         // Aufflammen nach dem Tastendruck (s)
   };
   // große Dateien zählen am Balken mehr
   const WEIGHT = { 'js/i18n.js': 5, 'js/render.js': 6, 'js/bosses.js': 3, 'js/backdrops.js': 3, 'js/bossart.js': 3, 'js/game.js': 2, 'js/traits.js': 2 };
@@ -44,6 +46,7 @@ const Loader = (() => {
   const files = [...document.querySelectorAll('script[type="text/x-game"]')].map((s) => s.getAttribute('src'));
   const part = { scripts: 0, sheets: 0, warm: 0 };       // je 0…1
   let boot = null, config = false, failed = false, over = false;
+  let askT = -1;                                          // seit wann auf die Taste gewartet wird (Uhr t), -1 = lädt noch
   let t = 0, last = performance.now(), shown = 0, flareT = -1;
 
   const nextFrame = () => new Promise((ok) => requestAnimationFrame(ok));
@@ -106,6 +109,32 @@ const Loader = (() => {
     }
   }
 
+  // Wartet auf eine frische Taste oder einen Klick und liefert ihren Code. Mausrad, Alt und Win zählen nicht (Fensterwechsel).
+  // Controller-Tasten geben den Ton im Browser nicht frei und zählen nur, wenn er schon läuft oder nicht gebraucht wird.
+  async function askKey() {
+    const soundless = () => Sfx.running() || Sfx.muted || !Sfx.available();
+    let code = null;
+    const onInput = (e) => {
+      const c = e.type === 'mousedown' ? 'Mouse' + e.button : e.code;
+      if (!e.repeat && c && !/^(Alt|Meta|OS)/.test(c)) code = code || c;
+    };
+    Pad.poll();           // was schon gehalten wird, gilt nicht als Druck
+    Input.reset();
+    askT = t;
+    canvas.removeAttribute('aria-busy');
+    for (const ev of ['keydown', 'mousedown']) window.addEventListener(ev, onInput);
+    while (!code) {
+      await nextFrame();
+      Pad.poll();
+      if (!code && soundless()) code = [...Input.pressed].find((c) => isPadCode(c) && !c.startsWith('PadLs')) || null;
+    }
+    for (const ev of ['keydown', 'mousedown']) window.removeEventListener(ev, onInput);
+    // Input.onAnyKey (js/game.js) hat den Ton angestoßen; gibt der Browser ihn nicht frei (z. B. bei Esc), geht es stumm weiter
+    const until = performance.now() + WAKE_WAIT * 1000;
+    while (!soundless() && performance.now() < until) await nextFrame();
+    return code;
+  }
+
   async function run() {
     try {
       await loadScripts();
@@ -118,11 +147,12 @@ const Loader = (() => {
       return;
     }
     while (shown < 1) await nextFrame();
+    const code = await askKey();
     flareT = 0;
+    if (Sfx.running()) Sfx.ignite();
     while (flareT < CFG.flare) await nextFrame();
     over = true;
-    canvas.removeAttribute('aria-busy');
-    boot();
+    boot(code);
   }
 
   /* ---------- Bild (Weltpixel 480×270) ---------- */
@@ -141,16 +171,18 @@ const Loader = (() => {
   const FLAME = ['#ffd34a', '#ff8a32', '#ff5a1e', '#c83a14', '#7a1a0a'];   // unten → oben
   const LOGO_HOT = ['#fff8e0', '#f8e0a8', '#f0c878', '#d89a48', '#b06a28', '#d89040', '#f0c060'];
   const LOGO_COLD = ['#4a4652', '#423e4a', '#3a3642', '#322e3a', '#2a2632', '#322e3a', '#3a3642'];
-  // Name der Klinge in Runen: BAALBARIAN
+  // Name der Klinge: ᛒᛅᛅᛚᛋ᛬ᛒᛅᚾᛁ, altnordisch „Baals bani“ = Baals Töter. Jüngeres Futhark (Langzweigrunen), die Schrift der
+  // Wikingerzeit. Achtung: Bei ᛅ (a) steigt der Querstrich nach rechts, bei ᚾ (n) fällt er; ᛬ trennt die Wörter.
   const RUNE = {
-    B: ['#..', '##.', '#.#', '##.', '#.#', '##.', '#..'],
-    A: ['#..', '##.', '#.#', '##.', '#.#', '#..', '#..'],
-    L: ['#..', '##.', '#.#', '#..', '#..', '#..', '#..'],
-    R: ['##.', '#.#', '#.#', '##.', '#.#', '#.#', '#.#'],
-    I: ['.#.', '.#.', '.#.', '.#.', '.#.', '.#.', '.#.'],
-    N: ['.#.', '.#.', '##.', '.##', '.#.', '.#.', '.#.'],
+    B: ['##.....', '####...', '##.##..', '##..##.', '##.##..', '####...', '##.##..', '##..##.', '##.##..', '####...', '##.....'],
+    A: ['...##...', '...##...', '...##...', '...##..#', '...##.##', '...####.', '.####...', '##.##...', '#..##...', '...##...', '...##...'],
+    L: ['##.....', '####...', '##.##..', '##..##.', '##...##', '##.....', '##.....', '##.....', '##.....', '##.....', '##.....'],
+    S: ['##.....', '##.....', '##.....', '##...##', '##.####', '####.##', '##...##', '.....##', '.....##', '.....##', '.....##'],
+    N: ['...##...', '...##...', '...##...', '#..##...', '##.##...', '.####...', '...####.', '...##.##', '...##..#', '...##...', '...##...'],
+    I: ['##', '##', '##', '##', '##', '##', '##', '##', '##', '##', '##'],
+    ':': ['..', '..', '##', '##', '..', '..', '..', '##', '##', '..', '..'],
   };
-  const RUNES = [...'BAALBARIAN'].map((ch, i) => ({ x: BLADE.x0 + 14 + i * 19, px: RUNE[ch] }));
+  const RUNES = [...'BAALS:BANI'].map((ch, i) => ({ x: BLADE.x0 + 18 + i * 19 - (RUNE[ch][0].length >> 1), px: RUNE[ch] }));
 
   const mk = (w, h) => {
     const cv = document.createElement('canvas');
@@ -223,8 +255,8 @@ const Loader = (() => {
       const q = half(x), X = x - x0;
       dot(c, X, h + 1 - q - 1, 1, q * 2 + 3, INK);
       for (let y = -q; y <= q; y++) {
-        const groove = Math.abs(y) <= 4 && x < x1 - tip - 6;
-        let s = y === -q ? 5 : y === q ? 1 : groove ? (y === -4 ? 0 : y === 4 ? 4 : 1) : y < 0 ? 4 : 2;
+        const groove = Math.abs(y) <= 6 && x < x1 - tip - 6;
+        let s = y === -q ? 5 : y === q ? 1 : groove ? (y === -6 ? 0 : y === 6 ? 4 : 1) : y < 0 ? 4 : 2;
         if (!groove && s > 1 && s < 5 && noise(x, y) > 0.82) s--;      // Hammerspuren
         dot(c, X, h + 1 + y, 1, 1, cols[s]);
       }
@@ -233,7 +265,7 @@ const Loader = (() => {
     return B.cv;
   }
   function rune(c, r, ox, y, col) {
-    r.px.forEach((row, j) => { for (let i = 0; i < 3; i++) if (row[i] === '#') dot(c, r.x + ox + i * 2, y - 3 + j, 2, 1, col); });
+    r.px.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') dot(c, r.x + ox + i, y - 5 + j, 1, 1, col); });
   }
 
   // Heft: Knauf mit Dorn, umwickelter Griff, gehörnte Parierstange mit Schädel
@@ -412,16 +444,25 @@ const Loader = (() => {
       say(tr('load.retry'), cx, 414, 2, '#c8b8a0');
       return;
     }
-    const lines = tr('load.status'), x0 = 180, x1 = 820;
-    say(lines[Math.min(lines.length - 1, Math.floor(shown * lines.length))], x0, 382, 2, '#ffb35a', { align: 'left', shadow: '#3a0c06' });
-    say(tr('load.percent', { n: fmtInt(Math.floor(shown * 100)) }), x1, 382, 2, '#a8806a', { align: 'right' });
+    if (askT >= 0) {                     // bereit: statt der Statuszeile die Bitte um eine Taste
+      const wait = t - askT, a = ctx.globalAlpha;
+      ctx.globalAlpha = a * step(wait * 3);
+      say(tr('wake.title'), cx, 380, 3, '#ffd9a0');
+      if (flareT >= 0 || wait % 1.2 < 0.86) say(tr('wake.prompt'), cx, 410, 2, '#ffd34a');
+      if (!Sfx.muted) say(tr('wake.sound'), cx, 432, 1, '#8a7a68');
+      ctx.globalAlpha = a;
+    } else {
+      const lines = tr('load.status'), x0 = 180, x1 = 820;
+      say(lines[Math.min(lines.length - 1, Math.floor(shown * lines.length))], x0, 382, 2, '#ffb35a', { align: 'left', shadow: '#3a0c06' });
+      say(tr('load.percent', { n: fmtInt(Math.floor(shown * 100)) }), x1, 382, 2, '#a8806a', { align: 'right' });
+    }
 
     // Ratschlag: dieselben Sätze wie nach dem Tod; sie nennen Tasten, brauchen also Controls und Pad
     if (typeof Controls === 'undefined' || typeof Pad === 'undefined') return;
     const tips = tr('over.tips'), n = Math.floor(t / CFG.tipEvery), q = t - n * CFG.tipEvery;
     ctx.globalAlpha *= step(Math.min(q, CFG.tipEvery - q) * 3);
-    say(tr('load.tip'), cx, 446, 1, '#c84a30');
-    wrap(tips[(A.tip + n) % tips.length], 760, 2).forEach((l, i) => say(l, cx, 470 + i * 24, 2, '#c8b8a0'));
+    say(tr('load.tip'), cx, 458, 1, '#c84a30');
+    wrap(tips[(A.tip + n) % tips.length], 760, 2).forEach((l, i) => say(l, cx, 480 + i * 22, 2, '#c8b8a0'));
   }
 
   function draw(dt) {
@@ -447,9 +488,9 @@ const Loader = (() => {
     ctx.setTransform(k / 2, 0, 0, k / 2, 0, 0);
     drawTexts(fl);
     ctx.restore();
-    if (fl > 0 && fl < 0.4) {
+    if (fl > 0.14 && fl < 0.54) {         // Blitz im Moment des Schlags (Sfx.ignite)
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = step(1 - Math.abs(fl - 0.18) / 0.2) * 0.6;
+      ctx.globalAlpha = step(1 - Math.abs(fl - 0.34) / 0.2) * 0.6;
       ctx.fillStyle = '#ff9a4a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.globalCompositeOperation = 'source-over';
     }
@@ -481,6 +522,6 @@ const Loader = (() => {
   canvas.setAttribute('aria-busy', 'true');
   requestAnimationFrame(loop);
   setTimeout(run, 0);
-  // von js/game.js am Ende gerufen: fn startet die Spielschleife
-  return { ready(fn) { boot = fn; }, get progress() { return shown; } };
+  // von js/game.js am Ende gerufen: fn(code) startet die Spielschleife, code = Taste, die den Ladebildschirm beendet hat
+  return { ready(fn) { boot = fn; }, get progress() { return shown; }, get waiting() { return askT >= 0 && !over; } };
 })();

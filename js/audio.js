@@ -4,7 +4,8 @@
    Sound: komplett per WebAudio synthetisiert (das Spiel lädt keine Dateien).
    Audiodateien gibt es nur als Export: Musik (renderTrack, tools/music-export.html) und Effekte (renderSfx, tools/sfx-export.html).
    Wird schon beim Laden gestartet. Verbietet der Browser Ton ohne Eingabe,
-   bittet der Startbildschirm (Zustand WAKE) um den ersten Klick/Tastendruck.
+   gibt ihn der Klick/Tastendruck frei, der den Ladebildschirm (js/loader.js) beendet;
+   ohne Ladebildschirm bittet der Startbildschirm (Zustand WAKE) darum.
    Hinweis: "Sfx" statt "Audio", um window.Audio nicht zu überschreiben.
    ========================================================= */
 

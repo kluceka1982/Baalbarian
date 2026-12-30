@@ -2334,7 +2334,7 @@ function step(dt) {
     || g.state === 'STATUS' || g.state === 'DEV' || (g.state === 'DEEDS' && g.deedsView.from === 'PAUSED');
 
   switch (g.state) {
-    // Startbildschirm: wartet auf die erste Eingabe, damit der Browser den Ton freigibt
+    // Startbildschirm: wartet auf die erste Eingabe, damit der Browser den Ton freigibt (nur ohne Ladebildschirm, der fragt sonst selbst)
     case 'WAKE': {
       const w = g.wake;
       if (!w.lit) {
@@ -2715,13 +2715,13 @@ Input.onBlur = () => {
   if (g.state === 'PLAYING' && !g.player.dead) setState('PAUSED');
 };
 
-/* ---------- Start: ruft der Ladebildschirm (js/loader.js), sobald alles bereit ist ---------- */
-function bootGame() {
+/* ---------- Start: ruft der Ladebildschirm (js/loader.js), sobald alles bereit ist und eine Taste gedrückt wurde (code) ---------- */
+function bootGame(code) {
   Sfx.init();     // Musik schon im Intro – sofern der Browser Ton ohne Eingabe zulässt
-  // sonst zuerst der Startbildschirm, der um den ersten Klick bittet (entfällt bei „Ton aus“, ohne WebAudio und
-  // wenn schon beim Laden geklickt wurde)
-  if (Sfx.available() && !Sfx.running() && !Sfx.muted) g.state = 'WAKE';
+  // ohne Ladebildschirm zuerst der Startbildschirm, der um den ersten Klick bittet (entfällt bei „Ton aus“ und ohne WebAudio)
+  if (!code && Sfx.available() && !Sfx.running() && !Sfx.muted) g.state = 'WAKE';
   Input.reset();    // was beim Laden gedrückt wurde, überspringt nicht das Intro
+  if (code) Input.pressed.add(code);   // Kürzel (Ton, Sprache, Vollbild …) wirken trotzdem, das Intro überhört die Taste
   window.addEventListener('resize', resize);
   resize();
   Updater.poll();   // gleich beim Start: vielleicht kam schon diese Seite aus dem Cache

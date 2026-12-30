@@ -25,7 +25,7 @@ const I18N = {
     'load.tip': 'RAT DER GEFALLENEN',
     'load.failed': 'Die Glut ist erloschen – das Spiel ließ sich nicht laden',
     'load.retry': 'Klicke oder drücke eine Taste für einen neuen Versuch',
-    // Startbildschirm vor dem Intro (bittet um die erste Eingabe, damit der Browser Ton erlaubt)
+    // fertiger Ladebildschirm bzw. Startbildschirm: Bitte um die erste Eingabe, damit der Browser Ton erlaubt
     'wake.title': 'ENTFACHE DIE GLUT',
     'wake.prompt': 'Klicke oder drücke eine Taste',
     'wake.sound': 'Mit Ton – am besten mit Kopfhörern',

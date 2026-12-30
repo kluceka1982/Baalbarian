@@ -10,7 +10,7 @@ Kurzer Überblick, was in welchem Branch eingebaut oder geändert wird und was b
 **Spielversion:** v0.10.4
 
 **Neu**
-- Ladebildschirm (`js/loader.js`): Klinge in der Esse als Ladebalken, Runen, Baals Augen, Statuszeile und Ratschlag; am Ende Aufflammen und Übergang in „Entfache die Glut“ bzw. ins Studio-Intro
+- Ladebildschirm (`js/loader.js`): Klinge in der Esse als Ladebalken, Runen, Baals Augen, Statuszeile und Ratschlag; am Ende Aufflammen und Übergang ins Studio-Intro (Nachtrag direkt auf `main`: wartet auf Taste oder Klick, echte Runeninschrift „Baals bani“)
 - Alles wird vorab geladen und gebacken: Skripte, Sprite-Bögen, Titelbild, Kulissen aller Reiche, Lichtscheine, Shader (`Render.warmSteps`, `Gl.warm`)
 - Fehlermeldung mit neuem Versuch, wenn ein Skript nicht lädt
 
