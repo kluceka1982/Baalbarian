@@ -449,9 +449,24 @@ const SPRITE_MANIFEST = {
     variants: {  },
   },
   ignarethhead: {
-    sheet: 'ignarethhead.png', cell: [168, 104], foot: [85, 59], cols: 5,
-    frames: ['shut', 'open', 'wide', 'daze', 'dead'],
+    sheet: 'ignarethhead.png', cell: [192, 112], foot: [105, 66], cols: 8,
+    frames: ['shut', 'shut1', 'blink', 'snarl', 'open', 'breath', 'breath1', 'rear', 'lob', 'bite', 'daze', 'daze1', 'dead'],
     variants: { wrath: 'ignarethhead-wrath.png' },
+  },
+  ignarethneck: {
+    sheet: 'ignarethneck.png', cell: [88, 80], foot: [46, 46], cols: 8,
+    frames: ['g0a0', 'g0a1', 'g0a2', 'g0a3', 'g0a4', 'g0a5', 'g0a6', 'g0a7', 'g0a8', 'g0a9', 'g0a10', 'g0a11', 'g0a12', 'g1a0', 'g1a1', 'g1a2', 'g1a3', 'g1a4', 'g1a5', 'g1a6', 'g1a7', 'g1a8', 'g1a9', 'g1a10', 'g1a11', 'g1a12', 'g2a0', 'g2a1', 'g2a2', 'g2a3', 'g2a4', 'g2a5', 'g2a6', 'g2a7', 'g2a8', 'g2a9', 'g2a10', 'g2a11', 'g2a12', 'g3a0', 'g3a1', 'g3a2', 'g3a3', 'g3a4', 'g3a5', 'g3a6', 'g3a7', 'g3a8', 'g3a9', 'g3a10', 'g3a11', 'g3a12', 'g4a0', 'g4a1', 'g4a2', 'g4a3', 'g4a4', 'g4a5', 'g4a6', 'g4a7', 'g4a8', 'g4a9', 'g4a10', 'g4a11', 'g4a12'],
+    variants: { wrath: 'ignarethneck-wrath.png' },
+  },
+  ignarethpaw: {
+    sheet: 'ignarethpaw.png', cell: [208, 144], foot: [144, 141], cols: 8,
+    frames: ['rest', 'rest1', 'up1', 'up2', 'up3', 'up4', 'up5', 'up6', 'up7', 'up8', 'slam'],
+    variants: { wrath: 'ignarethpaw-wrath.png' },
+  },
+  ignarethden: {
+    sheet: 'ignarethden.png', cell: [168, 248], foot: [100, 245], cols: 2,
+    frames: ['back', 'front'],
+    variants: {  },
   },
   malakar: {
     sheet: 'malakar.png', cell: [160, 168], foot: [70, 163], cols: 7,

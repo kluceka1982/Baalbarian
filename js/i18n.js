@@ -67,6 +67,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.7', 'Haupt aus Glut und Horn', [
+          'Die Herrin des Drachenhorts ist neu gemalt: Schuppe für Schuppe, mit geschwungenen Hörnern, einem Hals, der sich aufbäumt und streckt, und mächtigen Krallen im Gold.',
+          'Holt sie Atem, steigt die Glut sichtbar durch ihren Hals – und im Zorn glimmen die Risse zwischen den Schuppen.',
+        ]],
         ['0.10.6', 'Was der Sand freigibt', [
           'Die Knochenwüste ist fertig gemalt: eine geborstene Tempelhalle am Horizont, Windrippeln im Sand und Gebeine, Waffen und Trümmer im Vordergrund.',
           'Auch der Herr der Knochenwüste hat eine neue Gestalt: Hornplatten, Dornen und Speere, die noch in seinem Leib stecken.',
@@ -3563,6 +3567,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.7', 'Crowned in Horn and Ember', [
+          'The mistress of the Wyrm’s Hoard has been repainted scale by scale: sweeping horns, a neck that rears and strikes, and mighty claws resting in the gold.',
+          'When she draws breath, embers climb visibly through her throat – and in her wrath the cracks between her scales smoulder.',
+        ]],
         ['0.10.6', 'What the Sand Gives Up', [
           'The Bone Wastes are fully repainted: a shattered temple hall on the horizon, wind ripples in the sand, and bones, weapons and rubble in the foreground.',
           'The lord of the Bone Wastes has a new shape, too: plates of horn, spines, and spears still lodged in his body.',

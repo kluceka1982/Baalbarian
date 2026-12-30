@@ -1976,7 +1976,7 @@ const BOSS_DEFS = {
     parts(b) {
       const dazed = b.act === 'dazeIn' || b.act === 'daze';
       const head = { x: b.hx - IGNA.headL, y: b.hy - IGNA.headH / 2, w: IGNA.headW, h: IGNA.headH };
-      const paw = { x: b.x - 150, y: GROUND_Y - 90 - Math.max(0, b.paw) * 110, w: 110, h: 90, clang: 'fx.wyrmScales' };
+      const paw = { x: b.x - 170, y: GROUND_Y - 80 - Math.max(0, b.paw) * 160, w: 150, h: 80, clang: 'fx.wyrmScales' };
       if (!dazed) { head.clang = 'fx.wyrmScales'; return [head, paw]; }
       head.hit = (g, kind, dmg) => ignaHeadHit(g, b, head, dmg, kind);
       return [head, paw];
@@ -3556,9 +3556,9 @@ const IGNA = { x: 1330, wall: 180, headW: 200, headL: 115, headH: 100, kick: 0.0
   stompWind: 0.9, stompWind2: 0.75, rocks: 2, rocks2: 3, rockR: 22, maxRocks: 3, hotT: 4, hotDmg: 10,
   pat1: ['sweep', 'stomp', 'lob', 'stomp', 'sweep', 'lob'], pat2: ['stomp', 'sweep', 'lob', 'stomp', 'lob', 'sweep'] };
 // Kopfhaltung je Handlung: Versatz der Kopfmitte zu (b.x, Boden)
-const IGNA_POSE = { idle: [-130, -180], cave: [170, -215], sweepWind: [-165, -88], sweep: [-185, -62], lobWind: [-70, -275],
-  lob: [-150, -215], biteWind: [-70, -195], bite: [-290, -95], biteRec: [-200, -135], stompWind: [-110, -210], stompRec: [-130, -170],
-  daze: [-205, -46], dead: [-200, -40] };
+const IGNA_POSE = { idle: [-130, -180], cave: [170, -215], sweepWind: [-165, -100], sweep: [-185, -98], lobWind: [-70, -275],
+  lob: [-150, -215], biteWind: [-70, -195], bite: [-290, -95], biteRec: [-200, -135], stompWind: [-64, -282], stompRec: [-130, -170],
+  daze: [-205, -56], dead: [-200, -52] };
 const IGNA_OPEN = { sweepWind: 0.6, sweep: 1, lobWind: 0.45, lob: 0.9, biteWind: 0.55, bite: 1, stompWind: 0.7, daze: 0.2, dead: 0.3 };
 
 function ignaPoseFor(b, act) {
@@ -3714,7 +3714,7 @@ function ignarethThink(g, b, dt) {
       break;
     case 'stompWind':         // die Pranke hebt sich
       b.paw = clamp(1 - b.at / (b.windT || 1), 0, 1);
-      b.tell = { x: b.x - 95, y: GROUND_Y - 260, red: true };
+      b.tell = { x: b.hx - 20, y: b.hy - 80, red: true };
       if (b.at > 0) break;
       b.tell = null;
       ignaStomp(g, b);

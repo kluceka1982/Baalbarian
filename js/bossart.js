@@ -1748,10 +1748,10 @@ function makeBossArt(H) {
   const mawPortrait = () => (mawReady() ? composePortrait([{ s: Sprites.get('dunemaw', 'open0', { flip: true }), x: 0, y: 0 }], 0.55) : null);
 
   /* =========================================================
-     Ignareth, die Aschenschwinge (Drachenhort, v0.7.8; neu v0.8.3)
-     Höhlenmaul am rechten Rand, daraus Hals, Kopf (schaut nach links) und eine Vorderpranke.
-     Kopf: b.hx/b.hy (Mitte), b.open (Rachen 0…1); Pranke: b.paw (0…1 erhoben, < 0 aufgeschlagen).
-     Code-Zeichnung, gebacken; Leuchten (Augen, Rachen, Benommenheit) kommt in igFront darüber.
+     Ignareth, die Aschenschwinge (Drachenhort, v0.7.8; neu v0.8.3, Sprites seit v0.10.7)
+     Höhlenmaul am rechten Rand, daraus Hals, Haupt (schaut nach links) und eine Vorderpranke.
+     Haupt: b.hx/b.hy (Mitte), b.open (Rachen 0…1); Pranke: b.paw (0…1 erhoben, < 0 aufgeschlagen).
+     Sprites in igSprite; Leuchten (Augen, Rachen, Glut im Hals, Benommenheit) kommt in igFront darüber.
      ========================================================= */
   const IG = { scale: '#2a1c1a', scaleLt: '#4a2e26', scaleDk: '#140c0c', belly: '#c89a5a', bellyLt: '#e8c080',
     horn: '#d8c8a8', hornDk: '#8a7a60', eye: '#ffb030', ember: '#ff7a2a', mouth: '#4a0808',
@@ -1882,27 +1882,100 @@ function makeBossArt(H) {
     igPaw(c, b, P);
     c.restore();
     igCaveLip(c, b, P);
-    if (!igHeadReady()) { reveal(); igHeadShape(c, b, P, t); }
+    reveal(); igHeadShape(c, b, P, t);
     c.restore();
   }
-  // Kopf als Sprite (ignarethhead.png, Anker = Kiefergelenk, schaut nach rechts) über der gebackenen Zeichnung
-  const igHeadReady = () => Sprites.has('ignarethhead', 'shut');
+  /* Sprites (tools/sprite-generator.js), von hinten nach vorn: Fels mit Höhlenmaul, Halsringe entlang einer Kurve, Arm mit
+     Pranke, Hort, Haupt. Fehlt ein Bogen, gilt die Code-Zeichnung igBody. */
+  const igReady = () => Sprites.has('ignarethhead', 'shut') && Sprites.has('ignarethneck', 'g0a0') && Sprites.has('ignarethpaw', 'rest') && Sprites.has('ignarethden', 'back');
+  // Neigung der Schnauze und Öffnung des Kiefers je Bild (rad, wie im Generator) – für Hals, Rachen- und Augenglut
+  const IG_FR = { shut: [0, 0], shut1: [0.03, 0.06], blink: [0, 0], snarl: [0.06, 0.24], open: [0.1, 0.42], breath: [0.24, 0.64], breath1: [0.27, 0.68],
+    rear: [0.42, 0.3], lob: [0.46, 0.66], bite: [0.26, 0.62], daze: [0.02, 0.12], daze1: [0.05, 0.16], dead: [0.03, 0.2] };
   function igHeadFrame(b) {
+    const flick = Math.floor(b.anim * 12) % 2;
     if (b.dead) return 'dead';
-    if (igDazed(b)) return 'daze';
-    const o = b.open || 0;
-    return o > 0.75 ? 'wide' : o > 0.22 ? 'open' : 'shut';
+    if (b.mode === 'phase' || (b.mode === 'intro' && b.introK > 0.65 && b.introK < 0.95)) return 'bite';      // Brüllen
+    switch (b.act) {
+      case 'dazeIn': return 'bite';
+      case 'daze': return Math.floor(b.anim * 1.6) % 2 ? 'daze1' : 'daze';
+      case 'sweepWind': return b.open > 0.4 ? 'open' : 'snarl';
+      case 'sweep': return flick ? 'breath1' : 'breath';
+      case 'lobWind': return b.open > 0.25 ? 'rear' : 'snarl';
+      case 'lob': return 'lob';
+      case 'bite': return 'bite';
+      case 'biteWind': case 'biteRec': case 'stompWind': case 'dazeOut': return 'snarl';
+    }
+    if (b.shake > 1 || b.open > 0.3) return 'snarl';
+    if (b.anim % 3.7 < 0.14) return 'blink';
+    return Math.sin(b.anim * 1.6) > 0 ? 'shut1' : 'shut';
   }
-  function igOver(c, b, t) {
-    if (!igHeadReady()) return;
+  // Punkt am Haupt: (x, y) in Bildpixeln ab Kiefergelenk, x zur Schnauze, y nach oben; a = Neigung
+  function igHead(b, x, y, a) {
+    const h = igHinge(b), cs = Math.cos(a), sn = Math.sin(a);
+    return { x: h.x - 2 * (x * cs - y * sn), y: h.y - 2 * (x * sn + y * cs) };
+  }
+  const igEye = (b) => igHead(b, 18, 13, IG_FR[igHeadFrame(b)][0]);
+  const igMouth = (b) => { const [p, j] = IG_FR[igHeadFrame(b)]; return igHead(b, 58, 0, p - j / 2); };
+  /* Hals: Kurve fester Länge vom Leib in der Höhle zum Nacken. Zieht sie den Kopf zurück, bäumt er sich auf, beim Biss streckt er
+     sich. LEN = Länge, STEP = Abstand der Ringe (ihr sichtbares Band) in Einheiten */
+  const IG_NECK = { len: 430, step: 18, sizes: 5, from: -75, turn: 15, n: 13, top: 190 };
+  let igNeckMemo = null;
+  function igNeckRings(b) {
+    if (igNeckMemo && igNeckMemo.b === b && igNeckMemo.f === frameNo) return igNeckMemo.out;
+    const A = igHead(b, -13, 4, IG_FR[igHeadFrame(b)][0]), B = { x: b.x + 176, y: G - 140 }, N = 40;
+    const curve = (h) => {
+      const P = [B.x, B.y, B.x - 30, B.y - h, A.x + 84, A.y - h * 0.85, A.x, A.y], out = [];
+      let len = 0;
+      for (let i = 0; i <= N; i++) {
+        const q = i / N, w = 1 - q, k = [w * w * w, 3 * w * w * q, 3 * w * q * q, q * q * q];
+        const x = P[0] * k[0] + P[2] * k[1] + P[4] * k[2] + P[6] * k[3], y = P[1] * k[0] + P[3] * k[1] + P[5] * k[2] + P[7] * k[3];
+        if (i) len += Math.hypot(x - out[i - 1].x, y - out[i - 1].y);
+        out.push({ x, y, s: len });
+      }
+      return out;
+    };
+    let lo = 0, hi = IG_NECK.top;
+    for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (curve(m)[N].s < IG_NECK.len) lo = m; else hi = m; }
+    const pts = curve(lo), len = pts[N].s, n = Math.ceil(len / IG_NECK.step), out = [];
+    for (let i = 0, j = 1; i <= n; i++) {
+      const s = Math.max(0, len - (n - i) * IG_NECK.step);
+      while (j < N && pts[j].s < s) j++;
+      const p = pts[j - 1], q = pts[j], k = (s - p.s) / (q.s - p.s || 1), deg = Math.atan2(p.y - q.y, p.x - q.x) * 180 / Math.PI;
+      out.push({ x: mix(p.x, q.x, k), y: mix(p.y, q.y, k), g: clamp(Math.floor((1 - s / len) * IG_NECK.sizes), 0, IG_NECK.sizes - 1),
+        a: clamp(Math.round((deg - IG_NECK.from) / IG_NECK.turn), 0, IG_NECK.n - 1) });
+    }
+    igNeckMemo = { b, f: frameNo, out };
+    return out;
+  }
+  const igPawFrame = (b) => (b.dead ? 'slam' : b.paw > 0.06 ? 'up' + clamp(Math.ceil(b.paw * 8), 1, 8) : b.paw < -0.2 ? 'slam' : Math.sin(b.anim * 0.9) > 0.8 ? 'rest1' : 'rest');
+  const IG_PAW = -60;      // Pranke: Abstand der Handfläche zum Höhlenrand (Einheiten)
+  function igSprite(c, b, t) {
+    if (!igReady()) return false;
+    const pal = b.phase > 0 || b.dead ? 'wrath' : 'normal', o = { flip: true, white: b.flash > 0, pal };
     const h = igHinge(b), k = b.mode === 'intro' ? clamp(b.introK, 0, 1) : 1;
-    c.save();
-    if (k < 1) { c.beginPath(); c.rect(Arena.l - 400, -200, b.x + 40 + k * k * 500 - (Arena.l - 400), G + 400); c.clip(); }
-    spr(c, Sprites.get('ignarethhead', igHeadFrame(b), { flip: true, white: b.flash > 0, pal: b.phase > 0 || b.dead ? 'wrath' : 'normal' }), h.x, h.y, b);
-    c.restore();
+    // Auftritt: Haupt, Hals und Pranke schieben sich aus dem Dunkel des Mauls
+    const reveal = (fn) => {
+      if (k >= 1) { fn(); return; }
+      c.save();
+      c.beginPath(); c.rect(Arena.l - 400, -200, b.x + 40 + k * k * 500 - (Arena.l - 400), G + 400); c.clip();
+      fn();
+      c.restore();
+    };
+    spr(c, Sprites.get('ignarethden', 'back', { flip: true }), b.x, G, b);
+    const paw = () => spr(c, Sprites.get('ignarethpaw', igPawFrame(b), o), b.x + IG_PAW, G + 4, b), lifted = b.paw > 0.06;
+    reveal(() => {
+      for (const r of igNeckRings(b)) spr(c, Sprites.get('ignarethneck', `g${r.g}a${r.a}`, o), r.x, r.y, b);
+      if (!lifted) paw();
+    });
+    spr(c, Sprites.get('ignarethden', 'front', { flip: true }), b.x, G + 6, b);
+    reveal(() => {
+      clipGround(c, () => spr(c, Sprites.get('ignarethhead', igHeadFrame(b), o), h.x, h.y, b));
+      if (lifted) paw();      // die erhobene Pranke kündigt das Stampfen an: immer vor dem Haupt
+    });
+    return true;
   }
-  // Bildnis: Kopf allein
-  const igPortrait = () => (igHeadReady() ? composePortrait([{ s: Sprites.get('ignarethhead', 'shut', { flip: true }), x: 0, y: 0 }], 1) : null);
+  // Bildnis: Haupt allein
+  const igPortrait = () => (igReady() ? composePortrait([{ s: Sprites.get('ignarethhead', 'snarl', { flip: true }), x: 0, y: 0 }], 1) : null);
   // hinten: Schatten unter Kopf und erhobener Pranke
   function igBack(c, b, t) {
     if (b.dead) return;
@@ -1910,23 +1983,47 @@ function makeBossArt(H) {
     c.save(); c.globalAlpha *= 0.25 + 0.3 * lowK;
     pixEllipse(c, b.hx - 30, G + 2, 70 + 40 * lowK, 8, '#000000');
     c.restore();
-    if (b.paw > 0) { c.save(); c.globalAlpha *= 0.35 + 0.3 * b.paw; pixEllipse(c, b.x - 100, G + 2, 40 + 24 * b.paw, 6, '#000000'); c.restore(); }
+    if (b.paw > 0) { c.save(); c.globalAlpha *= 0.35 + 0.3 * b.paw; pixEllipse(c, b.x - 90, G + 2, 40 + 24 * b.paw, 6, '#000000'); c.restore(); }
   }
   // vorn: Augenglühen, Glut im Rachen vor dem Atem, Sterne über dem benommenen Kopf
   function igFront(c, b, t) {
     if (b.dead) return;
-    const p2 = b.phase > 0, eye = igPt(b, -56, -38), mouth = igPt(b, -140, 0);
-    if (!igDazed(b)) {
+    const p2 = b.phase > 0, pic = igReady(), eye = pic ? igEye(b) : igPt(b, -56, -38), mouth = pic ? igMouth(b) : igPt(b, -140, 0);
+    const hidden = b.mode === 'intro' && b.introK < 0.35;
+    if (!igDazed(b) && !hidden) {
       const crack = (b.cracks || 0) / IGNA.daze;
-      glow(c, L().fireGlow, eye.x, eye.y, (p2 ? 60 : 44) + crack * 30, (p2 ? 40 : 30) + crack * 20, 0.55 + 0.25 * Math.sin(t * (p2 ? 10 : 4)) + crack * 0.2);
+      glow(c, L().fireGlow, eye.x, eye.y, (p2 ? 60 : 44) + crack * 30, (p2 ? 40 : 30) + crack * 20, 0.4 + 0.2 * Math.sin(t * (p2 ? 10 : 4)) + crack * 0.2);
     }
-    const wind = b.act === 'sweepWind' || b.act === 'lobWind';
-    if (wind) glow(c, L().fireGlow, mouth.x + 30, mouth.y, 120, 90, 0.5 + 0.4 * Math.abs(Math.sin(t * 16)));
-    if (b.act === 'sweep' || b.act === 'lob') glow(c, L().fireGlow, mouth.x, mouth.y + 10, 160, 110, 0.9);
-    if (b.act === 'sweep') {
+    // Atemholen: die Glut steigt durch den Hals ins Maul
+    const wind = b.act === 'sweepWind' || b.act === 'lobWind', fire = b.act === 'sweep' || b.act === 'lob';
+    if (pic && wind) {
+      const rings = igNeckRings(b), q = clamp(1 - b.at / (b.act === 'sweepWind' ? IGNA.sweepWarn : IGNA.lobWind), 0, 1);
+      for (let i = 0; i < 3; i++) {
+        const r = rings[Math.floor(clamp(q * 1.25 - i * 0.09, 0, 1) * (rings.length - 1))];
+        glow(c, L().fireGlow, r.x, r.y, 110 - i * 22, 100 - i * 20, 0.75 - i * 0.18);
+      }
+    }
+    if (wind) glow(c, L().fireGlow, mouth.x + 40, mouth.y, 130, 90, 0.35 + 0.4 * Math.abs(Math.sin(t * 16)));
+    if (fire) glow(c, L().fireGlow, mouth.x, mouth.y + 6, 170, 110, 0.85);
+    if (b.act === 'sweep') {      // Feuerstrahl vom Rachen hinab zum Boden: erst schmal und hell, vorn breit und rot
       c.save(); c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 4; i++) H.flame(c, mouth.x - 10 - i * 14, mouth.y + 18 + i * 10, 12 - i, 34 + Math.sin(t * 20 + i) * 8, -8, i % 2 ? 'rgba(255,140,40,0.7)' : 'rgba(255,210,90,0.6)');
+      const x0 = mouth.x + 74, y0 = mouth.y - 4, x1 = mouth.x - 66, y1 = G - 12;
+      for (let i = 0; i < 16; i++) {
+        const q = (i / 16 + t * 2.6) % 1, x = mix(x0, x1, q), y = mix(y0, y1, q * q) + Math.sin(t * 24 + i * 2.1) * 5 * q, r = 6 + q * 17;
+        pixEllipse(c, x, y, r, r * 0.62, q < 0.3 ? 'rgba(255,240,170,0.75)' : q < 0.65 ? 'rgba(255,160,50,0.5)' : 'rgba(230,80,26,0.38)');
+      }
+      for (let i = 0; i < 4; i++) H.flame(c, x1 - 26 + i * 18, G, 11, 34 + Math.sin(t * 20 + i) * 10, -8, i % 2 ? 'rgba(255,140,40,0.7)' : 'rgba(255,210,90,0.6)');
       c.restore();
+    }
+    // Rauch aus den Nüstern
+    if (pic && !hidden && !wind && !fire && !igDazed(b)) {
+      const n = igHead(b, 78, 9, IG_FR[igHeadFrame(b)][0]);
+      for (let i = 0; i < 5; i++) {
+        const q = (t * 0.55 + i * 0.2) % 1, s = 2 + Math.round(q * 3) * 2;
+        c.save(); c.globalAlpha *= 0.4 * (1 - q);
+        box(c, snap(n.x - q * 30 + Math.sin(t * 2 + i * 2) * 5), snap(n.y - q * 56), s, s, q < 0.25 ? '#c8623a' : '#7a6a62');
+        c.restore();
+      }
     }
     if (b.act === 'stompWind') glow(c, L().fireGlow, b.x - 95, G - 40 - b.paw * 160, 90, 60, 0.25 * b.paw);
     if (igDazed(b) || b.act === 'dazeOut') {
@@ -2266,7 +2363,7 @@ function makeBossArt(H) {
     field: { body: ulgBody, back: ulgBack, front: ulgFront, deepOver: ulgDeepOver },
     pass: { body: hrimBody, back: hrimBack, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },
     desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },
-    lair: { body: igBody, back: igBack, front: igFront, over: igOver, portrait: igPortrait },
+    lair: { body: igBody, back: igBack, front: igFront, sprite: igSprite, portrait: igPortrait },
     spire: { body: mkBody, back: mkBack, front: mkFront, sprite: mkSprite, portrait: mkPortrait },
     hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };

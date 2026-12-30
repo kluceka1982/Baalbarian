@@ -6321,86 +6321,398 @@ const SpriteGen = (() => {
   FRAMES.baalcolossus = { torso: (G) => baalKoloss(G, false), roar: (G) => baalKoloss(G, true) };
   FRAMES.baalfist = { fist: (G) => baalFaust(G) };
 
-  /* ---------------- Ignareth, die Aschenschwinge: Kopf (Ankerpunkt = Kiefergelenk, schaut nach rechts) ----------------
-     Seit v0.8.3 ragt nur ihr Haupt aus der Höhle (Hals, Pranke und Höhle zeichnet js/bossart.js im Code):
-     ~160 × 70 px = 320 × 140 Einheiten. Schwarz verkrustete Schuppen (S/s/t/T, Glanz U), heller Kehlbauch (B/b/c),
-     Hörner und Zähne (W/w), Glut in Augen und Rachen (O/o/R, E/e). Bilder: shut (Rachen zu), open (halb), wide (weit,
-     Feuer im Rachen), daze (benommen, Auge zu), dead. Phase 2: Variante wrath. */
-  PAL.ignarethhead = {
-    k: '#060304',
-    S: '#7a4630', s: '#4e2c22', t: '#2e1a16', T: '#180e0c', U: '#9a5c3a',          // Schuppen (U: Glanz)
-    B: '#e8c080', b: '#c89a5a', c: '#8a6038',                                     // Kehle
-    W: '#e8dcc0', w: '#a8987a',                                                   // Hörner, Zähne
-    O: '#ffd080', o: '#ff7a2a', R: '#6a0e08', E: '#ffffff', e: '#ffb030',         // Glut, Rachen, Augen
+  /* ---------------- Ignareth, die Aschenschwinge (alle Teile schauen nach rechts) ----------------
+     Räumlich berechnet wie der Dünenschlund, aber in vier Teilen, die js/bossart.js zusammensetzt:
+       ignarethhead   Haupt, Ankerpunkt = Kiefergelenk
+       ignarethneck   ein Halsring je Größe (g0 am Haupt … g4 am Leib) und Richtung; Ankerpunkt = Mitte des Rings
+       ignarethpaw    Arm und Pranke, Ankerpunkt = Boden unter der Pranke; up1 … up8 = erhoben, slam = aufgeschlagen
+       ignarethden    Fels mit Höhlenmaul (back) und Hort davor (front), Ankerpunkt = Boden am Höhlenrand
+     Phase 2: Variante wrath – dieselben Bilder, in den Rissen zwischen den Schuppen (S/T) glüht es. */
+  const IG_PAL = {
+    k: '#070304',
+    0: '#12080a', 1: '#271012', 2: '#471a1a', 3: '#712a22', 4: '#a0452e', 5: '#cf7448', 6: '#f6b884',      // Schuppen
+    a: '#23120c', b: '#4a2a17', c: '#7e4f28', d: '#b48146', e: '#dfb67a', f: '#fbe6b8',                    // Kehle, Bauchschilde
+    g: '#1d1512', h: '#4c3a2c', i: '#8a7356', j: '#c6b08a', l: '#f1e4c2', W: '#fffbea',                    // Horn, Zähne
+    m: '#200810', n: '#4c1018', p: '#852420', q: '#c04a2c',                                                // Haut der Kämme
+    A: '#1a0406', B: '#460c0e', C: '#861e1a', D: '#c4483a',                                                // Rachen, Zunge
+    o: '#e2501a', O: '#ff9c34', Q: '#fff0a0',                                                              // Glut
+    y: '#ffa81e', Y: '#fff2a8', S: '#1a0b0d', T: '#2c1212',                                                // Auge, Risse
+    z: '#241206', s: '#472708', t: '#99641a', u: '#e2aa3a', v: '#fff0a6',                                                // Gold
   };
-  VARIANTS.ignarethhead = { wrath: { S: '#9a3e24', s: '#5e2416', U: '#c8643a', o: '#ff4a1a', O: '#ffb07a', e: '#ff5a2a' } };
-  Object.assign(GRID, { ignarethhead: [190, 110, 96, 64] });
-  POST.ignarethhead = { ramps: [['U', 'S', 's', 't', 'T'], ['B', 'b', 'c'], ['W', 'w']], rim: true, shade: true, dith: true, grain: 0.06, sel: true, seed: 12 };
-  // Schuppenreihen: kleine Bögen im Raster (nur auf Schuppenfarben, liest das fertige Raster)
-  function scaleRows(G, x0, y0, x1, y1, step = 6) {
-    if (!G.d) return;
-    const at = (x, y) => { const c = Math.round(x) + G.ox, r = Math.round(y) + G.oy; return c < 0 || r < 0 || c >= G.w || r >= G.h ? null : G.d[r * G.w + c]; };
-    const sc = (ch) => ch === 'S' || ch === 's' || ch === 't';
-    for (let y = y0, row = 0; y <= y1; y += 4, row++) for (let x = x0 + (row % 2) * (step / 2); x <= x1; x += step) {
-      if (!sc(at(x, y)) || !sc(at(x - 2, y)) || !sc(at(x + 2, y)) || !sc(at(x, y + 2))) continue;
-      const base = at(x, y), dk = base === 'S' ? 's' : 't';
-      G.set(x - 2, y, dk); G.set(x - 1, y + 1, dk); G.set(x, y + 1, dk); G.set(x + 1, y + 1, dk); G.set(x + 2, y, dk);
-      if (base === 'S') G.set(x, y - 1, 'U');
+  const IG_WRATH = {
+    1: '#2e0c0c', 2: '#5a1410', 3: '#922214', 4: '#cc421c', 5: '#f47a34', 6: '#ffc880',
+    n: '#6a1410', p: '#b0301a', q: '#f0682a', S: '#ff7a1e', T: '#a82c0e', y: '#ffe25a', Y: '#ffffff',
+  };
+  for (const t of ['ignarethhead', 'ignarethneck', 'ignarethpaw']) { PAL[t] = IG_PAL; VARIANTS[t] = { wrath: IG_WRATH }; }
+  Object.assign(GRID, { ignarethhead: [250, 180, 120, 100], ignarethneck: [110, 110, 55, 55], ignarethpaw: [210, 200, 140, 180] });
+  const IG_RAMP = { scale: '0123456', belly: 'abcdef', horn: 'ghijl', tooth: 'hijlW', skin: 'mnpq', maw: 'ABCD', gold: 'stuv', heap: 'zstu', wood: 'gabcd' };
+  const IG_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  // Material des nächstgelegenen Teils: Name, Aufhellung, Muster (setzen die Formen in ihrer Abstandsfunktion)
+  let igD = 0, igM = '', igT = 0;
+  const igPut = (d, m, tone = 0) => { if (d < igD) { igD = d; igM = m; igT = tone; } };
+  const igJoin = (a, b, k) => { const m = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - m * m * k * 0.25; };
+  const igCarve = (a, b, k) => -igJoin(-a, b, k);
+  const igBall = (x, y, z, rx, ry, rz) => { const k0 = dmLen(x / rx, y / ry, z / rz), k1 = dmLen(x / rx / rx, y / ry / ry, z / rz / rz); return k1 > 0 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz); };
+  let igQ = 0;      // Lage auf der zuletzt gemessenen Kapsel (0 … 1)
+  const igCap = (x, y, z, A, B) => {      // A, B = [x, y, z, Halbmesser]
+    const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], ax = x - A[0], ay = y - A[1], az = z - A[2];
+    igQ = Math.max(0, Math.min(1, (ax * dx + ay * dy + az * dz) / (dx * dx + dy * dy + dz * dz)));
+    return dmLen(ax - dx * igQ, ay - dy * igQ, az - dz * igQ) - A[3] - (B[3] - A[3]) * igQ;
+  };
+  // Kette aus Kapseln; ring > 0: Ringwülste (Hörner)
+  const igChain = (x, y, z, P, ring = 0) => {
+    let d = 1e3;
+    for (let i = 0; i < P.length - 1; i++) {
+      let v = igCap(x, y, z, P[i], P[i + 1]);
+      if (ring && v < 4) v -= Math.sin((i + igQ) * ring) * 0.45 * (1 - (i + igQ) / P.length);
+      d = i ? igJoin(d, v, 1.5) : v;
+    }
+    return d;
+  };
+  // Hautfläche: Abstand zu einem dünnen Dreieck
+  const igSheet = (x, y, z, A, B, C, th) => {
+    const p = [x, y, z], ba = dmV(B, A, -1), cb = dmV(C, B, -1), ac = dmV(A, C, -1), pa = dmV(p, A, -1), pb = dmV(p, B, -1), pc = dmV(p, C, -1), n = dmCross(ba, ac);
+    const side = Math.sign(dmDot(dmCross(ba, n), pa)) + Math.sign(dmDot(dmCross(cb, n), pb)) + Math.sign(dmDot(dmCross(ac, n), pc));
+    const edge = (e, q) => { const h = Math.max(0, Math.min(1, dmDot(e, q) / dmDot(e, e))), r = dmV(q, e, -h); return dmDot(r, r); };
+    return Math.sqrt(side < 2 ? Math.min(edge(ba, pa), edge(cb, pb), edge(ac, pc)) : dmDot(n, pa) ** 2 / dmDot(n, n)) - th;
+  };
+  // Schuppenreihen: u läuft zum Haupt, jede Reihe liegt mit rundem Rand auf der hinteren. Liefert die Aufhellung
+  const igScales = (u, v) => {
+    const i = Math.floor(u), loc = (r) => { const w = v + (r & 1) * 0.5, c = Math.floor(w), b = w - c - 0.5; return [r + 2 * b * b * 1.1, c]; };
+    const [e0, c0] = loc(i);
+    if (u >= e0) return (u - e0 < 0.24 ? 0.2 : 0.07 - (u - e0) * 0.12) + (dmHash(i, c0 + 40) - 0.5) * 0.1;
+    return (e0 - u < 0.22 ? -0.36 : -0.08) + (dmHash(i - 1, loc(i - 1)[1] + 40) - 0.5) * 0.1;
+  };
+  const igTurn = (a) => { const c = Math.cos(a), s = Math.sin(a); return (x, y) => [x * c - y * s, x * s + y * c]; };
+  /* Form abtasten, ausleuchten und rastern. o: { scene(x, y, z) → Abstand, setzt Material; near/far (Strahl in z), tilt (Blick von
+     oben), heat(x, y, z) = Glut 0…1, ground = am Boden abschneiden, edge(x, y) = Farbe der Kontur, dark = Grundhelligkeit der Schuppen } */
+  function igRender(G, o) {
+    const key = dmNorm([0.42, 0.78, 0.46]), fill = dmNorm([0.35, -0.8, 0.35]), rim = dmNorm([-0.8, 0.35, -0.35]);
+    const tilt = o.tilt || 0, scene = o.scene, depth = new Float32Array(G.w * G.h).fill(-1e3), last = o.ground ? G.oy : G.h - 1;
+    // Blöcke zu 8 Pixeln tasten sich gemeinsam vor: leere fallen weg, die übrigen Strahlen beginnen kurz vor der Form
+    const BL = 8, bw = Math.ceil(G.w / BL), starts = new Map();
+    const startOf = (c, r) => {
+      const bc = c >> 3, br = r >> 3, id = br * bw + bc;
+      if (starts.has(id)) return starts.get(id);
+      const x = (bc + 0.5) * BL - G.ox, Y = G.oy - (br + 0.5) * BL, reach = BL * 0.75;
+      let z = o.near;
+      for (let i = 0; i < 80 && z > o.far; i++) { const d = scene(x, Y + z * tilt, z) - reach; if (d < 0.2) break; z -= Math.max(0.2, d * 0.78); }
+      starts.set(id, z);
+      return z;
+    };
+    for (let r = 0; r <= last; r++) for (let c = 0; c < G.w; c++) {
+      const x = c - G.ox + 0.01, Y = G.oy - r + 0.01;
+      let z = startOf(c, r), hit = false;
+      for (let i = 0; i < 110 && z > o.far; i++) { const d = scene(x, Y + z * tilt, z); if (d < 0.1) { hit = true; break; } z -= Math.max(0.1, d * 0.78); }
+      if (!hit) continue;
+      const y = Y + z * tilt, m = igM, tone = igT, e = 0.4;
+      depth[r * G.w + c] = z;
+      const n = dmNorm([scene(x + e, y, z) - scene(x - e, y, z), scene(x, y + e, z) - scene(x, y - e, z), scene(x, y, z + e) - scene(x, y, z - e)]);
+      const go = (v, q) => scene(x + v[0] * q, y + v[1] * q, z + v[2] * q);
+      const ao = Math.max(0, Math.min(1, 0.15 + (go(n, 1.5) / 1.5 + go(n, 6) / 6) * 0.46));
+      const kl = Math.max(0, dmDot(n, key));
+      let sh = 1;
+      if (kl > 0) for (let q = 1.4, i = 0; i < 12 && q < 44; i++) { const h = go(key, q); sh = Math.min(sh, Math.max(0, h * 6 / q)); if (sh <= 0.02) break; q += Math.max(1.3, h); }
+      // Lichtschacht von oben, Widerschein des Golds von unten, dünne Kante im Rücken
+      let k = (0.09 + kl * (0.22 + 0.78 * sh) * 0.86 + Math.max(0, dmDot(n, fill)) * 0.27 + Math.max(0, dmDot(n, rim)) * 0.1) * (0.32 + 0.68 * ao);
+      const spec = Math.max(0, dmDot(dmNorm(dmV(key, [0, 0, 1])), n)) ** 26 * sh;
+      const heat = o.heat ? o.heat(x, y, z, n) : 0, grit = dmNoise(x * 0.5 + z * 0.3 + 90, y * 0.5 + 40), th = (IG_BAYER[(r & 3) * 4 + (c & 3)] + 0.5) / 16 - 0.5;
+      let ramp = IG_RAMP[m], ch;
+      if (m === 'scale') {
+        k = k * ((o.dark || 0.8) + grit * 0.1) + tone * (0.25 + k * 1.1) + spec * 0.2;
+        const v = Math.abs(dmNoise(x * 0.085 + z * 0.07 + 11, y * 0.1 + 5) - 0.5);
+        if (tone < -0.1 && v < 0.05) ch = v < 0.03 ? 'S' : 'T'; else if (v < 0.008) ch = 'S';
+      } else if (m === 'belly') k = k * 1.12 + 0.05 + tone;
+      else if (m === 'horn') k = k * 1.05 + 0.04 + tone + spec * 0.3;
+      else if (m === 'tooth') k = k * 1.15 + 0.2 + tone + spec * 0.3;
+      else if (m === 'skin') k = k * 1.2 + 0.06 + tone;
+      else if (m === 'maw') k = k * 0.95 + 0.06 + tone;
+      else if (m === 'wood') k = k * 0.7 + tone;
+      else if (m === 'heap') k = k * 0.72 + tone * 0.4 + (n[1] > 0.8 ? 0.06 : 0);
+      else if (m === 'gold') k = k * 1.25 + 0.12 + tone + spec * 0.7;
+      if (m === 'ink') ch = 'k'; else if (m === 'eye') ch = 'y'; else if (m === 'glint') ch = 'Y';
+      if (heat > 0 && !ch) {
+        if (m === 'maw') { k += heat * 0.9; if (k > 0.72) { ramp = 'oOQ'; k = (k - 0.72) * 1.5; } } else k += heat * 0.3;
+      }
+      if (!ch) ch = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(Math.max(0, Math.min(0.999, k)) * ramp.length + th * 0.75)))];
+      G.d[r * G.w + c] = ch;
+    }
+    // Kontur außen; innen eine dunkle Linie, wo ein Teil deutlich vor dem nächsten liegt
+    const src = G.d.slice(), dark = { 6: '3', 5: '2', 4: '1', 3: '1', 2: '0', 1: '0', f: 'c', e: 'b', d: 'b', c: 'a', b: 'a', W: 'i', l: 'h', j: 'h', i: 'g', h: 'g', q: 'n', p: 'm', n: 'm', D: 'B', C: 'A', v: 't', u: 's', t: 's' };
+    for (let r = 0; r <= last; r++) for (let c = 0; c < G.w; c++) {
+      const i = r * G.w + c, nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => (c + a < 0 || c + a >= G.w || r + b < 0 || r + b > last ? -1 : i + a + b * G.w)).filter((q) => q >= 0);
+      if (src[i] === null) { if (nb.some((q) => src[q] !== null)) G.d[i] = o.edge ? o.edge(c - G.ox, G.oy - r) : 'k'; } else if (nb.some((q) => depth[q] - depth[i] > 4.5)) G.d[i] = dark[src[i]] || src[i];
     }
   }
-  const IG_SC = ['S', 's', 't'], IG_SCd = ['s', 't', 'T'], IG_BE = ['B', 'b', 'c'];
-  /** o: { up (Oberkopf hebt sich, rad), jaw (Unterkiefer sinkt, rad), fire (Glut im Rachen), shut (Auge zu), dim (erloschen) } */
+
+  /* ---- Haupt ---- Raum der Form: x zur Schnauze, y nach oben, z zur Seite (gespiegelt); Kiefergelenk im Ursprung */
+  // Bogen durch drei Punkte [x, y, z], Halbmesser r0 → r1
+  const igArc = (A, B, C, r0, r1, n) => Array.from({ length: n + 1 }, (_, i) => { const q = i / n, w = 1 - q; return [0, 1, 2].map((a) => A[a] * w * w + B[a] * 2 * w * q + C[a] * q * q).concat(r0 + (r1 - r0) * Math.pow(q, 1.25)); });
+  const IG_HORNS = [
+    { p: igArc([-2, 23, 9], [-46, 38, 24], [-84, 62, 17], 6.6, 0.4, 7), ring: 7 },      // Haupthörner
+    { p: igArc([-12, 14, 14], [-34, 17, 27], [-54, 27, 28], 4.2, 0.3, 4), ring: 7 },
+    { p: igArc([-10, 3, 16], [-26, 1, 27], [-42, 3, 29], 3.2, 0.3, 3), ring: 0 },
+    { p: igArc([-6, -7, 15], [-18, -13, 22], [-29, -15, 23], 2.6, 0.3, 3), ring: 0 },
+    { p: [[34, 18, 9, 2.4], [28, 25, 12, 0.3]], ring: 0 }, { p: [[24, 23, 12, 2.8], [15, 32, 16, 0.3]], ring: 0 },                 // Brauendornen
+  ];
+  const IG_CREST = [[73, 11, 4.2, 63, 30], [60, 13, 2.6, 53, 22], [48, 16, 2.2, 42, 23], [12, 27, 2.8, 3, 37], [0, 27, 3, -10, 37], [-11, 23, 3, -22, 32]];
+  // Zähne: [x, z, Länge, Halbmesser]; der Oberkiefer greift außen über den Unterkiefer
+  const IG_UP = [[80, 4, 7, 1.7], [74, 6.4, 12, 2.3], [67, 7.4, 6, 1.5], [60, 8.4, 9, 1.9], [53, 9.4, 5, 1.4], [46, 10.2, 7.5, 1.7], [39, 11, 5, 1.4], [32, 11.8, 6, 1.5], [25, 12.6, 4, 1.3]];
+  const IG_LOW = [[77, 3.4, 9, 1.9], [70, 5, 5, 1.4], [63, 6, 7, 1.6], [56, 7, 4.5, 1.3], [49, 8, 6, 1.5], [42, 8.8, 4, 1.2], [35, 9.6, 5, 1.3], [28, 10.4, 3.5, 1.2]];
+  /** o: { pitch (Schnauze hebt sich, rad), jaw (Unterkiefer sinkt, rad), yaw (zum Betrachter gedreht), fire (Glut im Rachen 0…1),
+         lid (Auge 0 offen … 1 zu), tongue (hängt heraus), dim (erloschen) } */
   function ignarethHead(G, o = {}) {
-    const U = (p) => rotP(p, -(o.up || 0)), J = (p) => rotP(p, o.jaw || 0);
-    const Ri = (p) => U(p).map(Math.round);
-    // Hörner nach hinten (das hintere dunkler)
-    chain(G, [[U([-6, -18]), U([-46, -30]), 3.4, ['w', 'w', 't']], [U([-46, -30]), U([-66, -26]), 2, ['w', 'w', 't']]]);
-    chain(G, [[U([-6, -22]), U([-40, -46]), 4.4, ['W', 'w', 'w']], [U([-40, -46]), U([-60, -48]), 3, ['W', 'w', 'w']], [U([-60, -48]), U([-74, -44]), 1.6, ['W', 'w', 'w']]]);
-    // Unterkiefer mit heller Kehle
-    polyFill(G, [J([2, -1]), J([74, 1]), J([70, 9]), J([32, 13]), J([-6, 12])], IG_SCd);
-    polyFill(G, [J([6, 6]), J([64, 7]), J([62, 10]), J([30, 12]), J([0, 11])], IG_BE, { outline: false });
-    // Rachen
-    if ((o.jaw || 0) > 0.05) {
-      polyFill(G, [[0, 0], U([74, -1]), J([70, 2]), J([30, 4])], ['R', 'R', 'R'], { outline: false, flat: true });
-      // Feuer: Glut tief im Rachen, heller Kern
-      if (o.fire) {
-        polyFill(G, [[8, 1], U([58, 0]), J([54, 2]), J([24, 3])], ['o', 'o', 'o'], { outline: false, flat: true });
-        polyFill(G, [[14, 1], U([40, 1]), J([36, 2])], ['O', 'O', 'O'], { outline: false, flat: true });
+    const yaw = o.yaw === undefined ? 0.4 : o.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw), P = igTurn(-(o.pitch || 0)), J = igTurn(o.jaw || 0), jaw = o.jaw || 0, lid = o.lid || 0;
+    const toModel = (x, y, z) => { const X = x * cy + z * sy, Z = -x * sy + z * cy, [a, b] = P(X, y); return [a, b, Z]; };
+    const scene = (vx, vy, vz) => {
+      const [x, y, zz] = toModel(vx, vy, vz), z = Math.abs(zz);
+      igD = 1e3; igM = 'scale'; igT = 0;
+      // Oberkopf
+      let d = igBall(x + 2, y - 12, z, 23, 16, 16);
+      d = igJoin(d, igCap(x, y, z, [12, 10, 0, 14], [76, 5, 0, 8.4]), 7);
+      d = igJoin(d, igBall(x - 78, y - 6, z, 10, 7.4, 9), 4);
+      d = igJoin(d, igCap(x, y, z, [50, 12, 6, 2], [31, 19, 12.4, 3.4]), 2.4);
+      d = igJoin(d, igCap(x, y, z, [31, 19, 12.4, 3.4], [8, 24, 14.4, 5]), 2.4);
+      d = igJoin(d, igCap(x, y, z, [52, 3, 9.4, 2.6], [4, 5, 15, 6]), 4);                         // Jochbein
+      d = igJoin(d, igCap(x, y, z, [82, 1.4, 6, 1.8], [26, 1.2, 12.4, 2.2]), 1.6);                 // Lefze
+      d = igJoin(d, igBall(x + 16, y - 3, z, 18, 17, 15), 8);                                     // Nacken
+      d = igCarve(d, igBall(x - 25, y - 13.4, z - 15, 9, 4.6, 6.4), 1.4);
+      d = igCarve(d, igBall(x - 85, y - 9, z - 6.4, 3.8, 2.2, 3), 1);
+      d = igCarve(d, igBall(x - 52, y - 8.6, z - 14, 13, 2.2, 3.4), 2);                            // Furche an der Schnauze
+      if (x > 4) d = igCarve(d, igBall(x - 44, y + 6.4, z, 42, 7, 9.6), 1.4);                     // Gaumen
+      let tone = 0, mat = 'scale';
+      const low = x > 4 && y < 1.4 && z < 11.2 - x * 0.055;
+      if (d < 2) {
+        if (low) { mat = 'maw'; tone = Math.sin(x * 0.9) * 0.08; }
+        else if (y < 2.6 && x > 22) { mat = 'skin'; tone = 0.05; }
+        else {
+          const a = Math.atan2(z, y - 5), big = x > 30 && a < 0.62;
+          tone = big ? igScales(x / 9, a * 1.3 + 0.5) : igScales(x / 6.6, a * (x > 40 ? 1.7 : 2.5));
+        }
       }
-    }
-    for (let i = 0; i < 6; i++) { const p = J([16 + i * 10, 0]).map(Math.round); G.set(p[0], p[1], 'W'); G.set(p[0], p[1] - 1, 'W'); G.set(p[0], p[1] - 2, 'w'); }
-    // Oberkopf: Schädel, Brauenwulst, lange Schnauze
-    polyFill(G, [U([-20, -2]), U([-19, -20]), U([2, -28]), U([20, -29]), U([42, -22]), U([68, -15]), U([80, -9]), U([79, -1]), U([40, 1]), U([0, 1])], IG_SC);
-    blob(G, ...U([2, -14]), 20, 15, IG_SC);
-    // Wangenkamm: Zacken nach hinten
-    for (const [x, y] of [[-14, -8], [-18, 0], [-12, 6]]) tri(G, U([x + 4, y - 3]), U([x + 4, y + 3]), U([x - 10, y + 1]), 't');
-    // Rückenzacken auf dem Schädel
-    for (let i = 0; i < 4; i++) { const p = U([-12 + i * 7, -26 + i * 0.5]); tri(G, add(p, [-3, 2]), add(p, [3, 2]), add(p, [-2, -7]), 'w'); }
-    scaleRows(G, -16, -24, 64, -4, 6);
-    // Zähne im Oberkiefer (der Fangzahn länger)
-    for (let i = 0; i < 6; i++) { const p = Ri([14 + i * 10, 1]); G.set(p[0], p[1], 'W'); G.set(p[0], p[1] + 1, 'W'); }
-    { const p = Ri([62, 1]); for (let k = 0; k < 4; k++) G.set(p[0], p[1] + k, k < 3 ? 'W' : 'w'); }
-    // Brauenwulst und Auge
-    polyFill(G, [U([14, -25]), U([40, -21]), U([36, -16]), U([16, -19])], IG_SCd, { outline: false });
-    const eye = Ri([28, -14]);
-    for (let dx = -3; dx <= 3; dx++) G.set(eye[0] + dx, eye[1] + 1, 'k');
-    if (o.shut || o.dim) for (let dx = -3; dx <= 3; dx++) G.set(eye[0] + dx, eye[1], 'k');
-    else {
-      for (let dx = -2; dx <= 2; dx++) G.set(eye[0] + dx, eye[1], dx === 0 ? 'k' : Math.abs(dx) === 2 ? 'o' : 'e');
-      G.set(eye[0] - 1, eye[1] - 1, 'E'); G.set(eye[0] + 1, eye[1] - 1, 'e');
-    }
-    for (let dx = -4; dx <= 4; dx++) { G.set(eye[0] + dx, eye[1] - 2, 'k'); G.set(eye[0] + dx, eye[1] - 3, 'U'); }
-    // Schuppenhöcker auf der Schnauze, Nüster
-    for (let a = 46; a <= 72; a += 6) G.set(...Ri([a, -14 + (a - 46) * 0.2]), 'U');
-    { const n = Ri([74, -8]); G.set(n[0], n[1], 'k'); G.set(n[0] - 1, n[1], 'k'); }
+      igPut(d * 0.86, mat, tone);
+      // Auge unter dem Brauenwulst: Schlitzpupille, Lid
+      const ex = x - 25, ey = y - 13.2, ez = z - 10.2, eb = dmLen(ex * 0.78, ey, ez) - 4.6;
+      if (eb < igD) {
+        const cut = 1.9 - lid * 4.6, up = ey + ex * 0.34;
+        if (up > cut || lid >= 1) igPut(eb - 0.35, 'skin', up > cut && up < cut + 1 ? -0.2 : 0.02);
+        else if (Math.abs(ex - 1) < 0.8) igPut(eb, 'ink');
+        else igPut(eb, ey > -1.4 && Math.abs(ex - 1) < 2.4 ? 'glint' : 'eye');
+      }
+      // Hörner mit Ringwülsten, die Spitzen heller; Krone eines Königs steckt am vorderen Haupthorn
+      for (let h = 0; h < IG_HORNS.length; h++) {
+        const H = IG_HORNS[h], A = H.p[0], E = H.p[H.p.length - 1];
+        const far = dmLen(x - (A[0] + E[0]) / 2, y - (A[1] + E[1]) / 2, z - (A[2] + E[2]) / 2) - dmLen(A[0] - E[0], A[1] - E[1], A[2] - E[2]) / 2 - 9;
+        if (far > igD) continue;
+        igPut(igChain(x, y, z, H.p, H.ring) * 0.9, 'horn', dmLen(x - A[0], y - A[1], z - A[2]) * 0.004 - 0.12 + (H.ring ? Math.sin(dmLen(x - A[0], y - A[1], z - A[2]) * 0.78) * 0.09 : 0));
+      }
+      if (zz > 0) {
+        const c = [-30, 34, 17.2], t = dmNorm([-41, 18, 5]), w = [x - c[0], y - c[1], z - c[2]], a = dmDot(w, t), q = dmV(w, t, -a), rr = dmLen(...q), ph = Math.atan2(q[2], dmDot(q, dmNorm([0.4, 0.91, 0])));
+        const spike = Math.max(0, 1 - Math.abs(((ph / Math.PI * 3.5 + 7.5) % 1) - 0.5) * 2.4) * 8;
+        igPut(Math.max(Math.abs(rr - 7.6 - a * 0.22) - 0.8, a - 1.4 - spike, -3.4 - a) * 0.5, 'gold', Math.abs(a - 0.6) < 0.7 ? -0.3 : 0);
+      }
+      // Dornen auf Schnauze und Scheitel
+      for (const [bx, by, br, tx, ty] of IG_CREST) igPut(igCap(x, y, z, [bx, by, 0, br], [tx, ty, 0, 0.3]) * 0.9, 'horn', -0.06);
+      // Kamm: Haut zwischen den Wangendornen
+      if (x < 2 && x > -46) {
+        const s1 = [-10, 13, 14], s2 = [-46, 22.5, 28], s3 = [-9, 2, 15.5], s4 = [-37, 2, 28.6], s5 = [-6, -8, 14.5], s6 = [-26, -14.5, 22.6], m1 = [-29, 9, 24], m2 = [-22, -6.5, 22];
+        for (const [a, b, c] of [[s1, s2, m1], [s1, m1, s3], [s3, m1, s4], [s3, s4, m2], [s3, m2, s5], [s5, m2, s6]]) igPut(igSheet(x, y, z, a, b, c, 0.55) * 0.9, 'skin', Math.sin(Math.atan2(y - 3, x - 6) * 26) * 0.07);
+      }
+      for (const [tx, tz, l, r] of IG_UP) if (Math.abs(x - tx) < igD + 4) igPut(igCap(x, y, z, [tx, 1.6, tz, r], [tx - 1.8 - l * 0.12, 0.6 - l, tz + 0.3, 0.25]) * 0.92, 'tooth', (0.6 - y) / l * 0.2 - 0.12);
+      // Unterkiefer
+      const [jx, jy] = J(x, y);
+      let j = igCap(jx, jy, z, [-1, -4, 12.6, 6.6], [26, -9.5, 9.6, 5]);
+      j = igJoin(j, igCap(jx, jy, z, [26, -9.5, 9.6, 5], [74, -6.4, 4.2, 3.6]), 3);
+      j = igJoin(j, igBall(jx - 76, jy + 7, z, 8, 4.8, 6.6), 3);
+      j = igJoin(j, igBall(jx - 34, jy + 9.4, z, 40, 4.2, 8.4), 3);
+      j = igJoin(j, igBall(jx + 6, jy + 7, z, 17, 10, 11), 6);
+      if (jx > 6) j = igCarve(j, igBall(jx - 44, jy + 1.6, z, 39, 5, 7), 1.4);
+      if (j < igD) {
+        const inn = jx > 5 && z < 10.4 - jx * 0.07 && jy > -7.4, lip = jy > -4.6 && jx > 16 && jx < 74;
+        const under = jy < -9 + Math.max(0, jx - 30) * 0.07;
+        igPut(j * 0.86, inn ? 'maw' : lip ? 'skin' : under ? 'belly' : 'scale', inn ? 0 : lip ? 0 : under ? (((jx / 5.4) % 1 + 1) % 1 < 0.22 ? -0.26 : 0.03) : igScales(jx / 6.6, jy * 0.17 + 9));
+      }
+      for (const [tx, tz, l, r] of IG_LOW) if (Math.abs(jx - tx) < igD + 4) igPut(igCap(jx, jy, z, [tx, -4.6, tz, r], [tx - 1, -4.2 + l, tz + 0.2, 0.25]) * 0.92, 'tooth', (jy + 4) / l * 0.2 - 0.14);
+      for (const [bx, tx, ty] of [[64, 56, -20], [50, 41, -20], [34, 24, -21]]) igPut(igCap(jx, jy, z, [bx, -9.6, bx > 60 ? 0 : 5, 2.2], [tx, ty, bx > 60 ? 0 : 7, 0.3]) * 0.9, 'horn', -0.04);
+      // Zunge
+      if (jaw > 0.12 || o.tongue) {
+        const w = o.tongue || 0, T = w ? [[10, -4, 0, 4.4], [50, -2.4, 3, 4], [72, -2, 9, 3], [80, -12, 11, 1.6]] : [[10, -5, 0, 4.6], [36, -2 + jaw * 4, 0, 4.2], [58, 1 + jaw * 8, 0, 3], [72, -1 + jaw * 12, 0, 1]];
+        const zt = w ? zz : z;
+        for (let i = 0; i < 3; i++) { const v = igCap(jx, jy, zt, T[i], T[i + 1]); igPut(v * 0.9, 'maw', zt * zt < 1.2 ? 0.1 : 0.26); }
+      }
+      return igD;
+    };
+    // Glut: am hellsten tief im Schlund, färbt Zähne und Lefzen von innen
+    const heat = o.fire ? (vx, vy, vz) => {
+      const [x, y, z] = toModel(vx, vy, vz);
+      if (x < 2 || Math.abs(z) > 13) return 0;
+      const mid = -Math.tan(jaw * 0.5) * x, off = Math.abs(y - mid) / (4 + x * 0.42);
+      return o.fire * Math.max(0, 1.12 - x / 84) * Math.max(0, 1.25 - off * 0.6);
+    } : null;
+    igRender(G, { scene, near: 62, far: -62, heat });
   }
   FRAMES.ignarethhead = {
-    shut: (G) => ignarethHead(G, {}),
-    open: (G) => ignarethHead(G, { up: 0.08, jaw: 0.26 }),
-    wide: (G) => ignarethHead(G, { up: 0.18, jaw: 0.5, fire: true }),
-    daze: (G) => ignarethHead(G, { jaw: 0.1, shut: true }),
-    dead: (G) => ignarethHead(G, { jaw: 0.16, dim: true }),
+    shut: (G) => ignarethHead(G, { jaw: 0.02 }),
+    shut1: (G) => ignarethHead(G, { jaw: 0.06, pitch: 0.03 }),
+    blink: (G) => ignarethHead(G, { jaw: 0.02, lid: 1 }),
+    snarl: (G) => ignarethHead(G, { jaw: 0.24, pitch: 0.06, lid: 0.25 }),
+    open: (G) => ignarethHead(G, { jaw: 0.42, pitch: 0.1, fire: 0.75, lid: 0.2 }),
+    breath: (G) => ignarethHead(G, { jaw: 0.64, pitch: 0.24, fire: 1.05, lid: 0.35 }),
+    breath1: (G) => ignarethHead(G, { jaw: 0.68, pitch: 0.27, fire: 1.2, lid: 0.35 }),
+    rear: (G) => ignarethHead(G, { jaw: 0.3, pitch: 0.42, fire: 0.8 }),
+    lob: (G) => ignarethHead(G, { jaw: 0.66, pitch: 0.46, fire: 1.2, lid: 0.3 }),
+    bite: (G) => ignarethHead(G, { jaw: 0.62, pitch: 0.26, lid: 0.15 }),
+    daze: (G) => ignarethHead(G, { jaw: 0.12, pitch: 0.02, yaw: 0.5, lid: 0.72, tongue: 1 }),
+    daze1: (G) => ignarethHead(G, { jaw: 0.16, pitch: 0.05, yaw: 0.5, lid: 1, tongue: 1 }),
+    dead: (G) => ignarethHead(G, { jaw: 0.2, pitch: 0.03, yaw: 0.5, lid: 1, tongue: 1 }),
   };
+
+  /* ---- Halsring ---- R = Halbmesser, a = Richtung zum Haupt; ein Band von 9 Pixeln bleibt sichtbar, den Rest deckt der nächste */
+  const IG_NECK = { sizes: [17, 19.5, 22, 24.5, 27], from: -75, step: 15, n: 13, band: 9 };
+  function ignarethRing(G, R, deg) {
+    const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), k = R / 21, back = -8.5;
+    const scene = (x, y, z) => {
+      const s = x * ca + y * sa, d = -x * sa + y * ca, phi = Math.atan2(z, d), ap = Math.abs(phi), rad = Math.sqrt(d * d + z * z * 1.3);
+      igD = 1e3; igM = 'scale'; igT = 0;
+      const u = (s - back) / 4.5, belly = ap > 2.05;
+      const v = phi * 2.6 + 20, b = v + 0.5 - Math.floor(v + 0.5) - 0.5, lip = belly ? 0 : 9.9 * b * b * 0.8;      // hinterer Rand in Schuppenbögen
+      const r = R * (1.06 - (s - back) * 0.009) + (belly ? 0.7 : 0);
+      const shade = s > back + IG_NECK.band - 2.2 ? -0.16 : 0;      // Schatten des nächsten Rings
+      const tone = belly ? (s < back + 1.4 ? 0.2 : ap < 2.2 ? -0.3 : 0.02) + shade : igScales(u, v - 0.5) + shade;
+      igPut(Math.max(rad - r, back + lip - s, s - 9) * 0.8, belly ? 'belly' : 'scale', tone);
+      const cone = (f, l, w) => { const n = [-sa * Math.cos(f), ca * Math.cos(f), Math.sin(f) * 0.88], A = [n[0] * R * 0.92 + ca * -1, n[1] * R * 0.92 + sa * -1, n[2] * R * 0.92]; igPut(igCap(x, y, z, [...A, w], [A[0] + n[0] * l - ca * 8 * k, A[1] + n[1] * l - sa * 8 * k, A[2] + n[2] * l, 0.3]) * 0.9, 'horn', -0.04); };
+      cone(0, 13 * k, 3.2 * k); cone(0.75, 6 * k, 2 * k); cone(-0.75, 6 * k, 2 * k);
+      return igD;
+    };
+    // zwischen den Ringen keine schwarze Kontur, nur an Rücken und Bauch
+    igRender(G, { scene, near: 40, far: -40, dark: 0.68, edge: (x, y) => { const s = x * ca + y * sa, d = -x * sa + y * ca; return (s < back + 2 || s > 8) && Math.abs(d) < R * 0.96 ? '0' : 'k'; } });
+  }
+  FRAMES.ignarethneck = {};
+  IG_NECK.sizes.forEach((R, g) => { for (let i = 0; i < IG_NECK.n; i++) FRAMES.ignarethneck[`g${g}a${i}`] = (G) => ignarethRing(G, R, IG_NECK.from + i * IG_NECK.step); });
+
+  /* ---- Arm und Pranke ---- up = 0 … 1 erhoben; flat = aufgeschlagen, curl = Zehen greifen */
+  function ignarethPaw(G, o = {}) {
+    const up = o.up || 0, py = 9 + up * 80, spread = o.flat ? 1.35 : 1 + up * 0.25, droop = up * 0.9, W = igTurn(up * 0.35);
+    const Sh = [-112, 70, -6, 31], El = [-62 + up * 6, 58 + up * 44, 6, 19], Wr = [-17, py + 10 + up * 2, 0, 11.5];
+    const toes = [-17, -6, 6, 18].map((z, i) => {
+      const zz = z * spread, len = i === 0 || i === 3 ? 0.86 : 1, lift = o.flat ? -1.5 : o.curl && i > 1 ? 4 : 1.5;
+      const q = (a, b) => W(a, b).map((v, j) => v + (j ? py : 0));
+      const A = q(2, 3), B = q(2 + 16 * len, 8 + lift * 1.4 - droop * 2), C = q(2 + 27 * len, 0.5 - droop * 5), D = q(2 + 39 * len, 2.5 - droop * 9), E = q(2 + 51 * len, -8 - droop * 17);
+      return { skin: [[...A, z * 0.6, 7], [...B, zz, 5.6], [...C, zz * 1.12, 4.4]], claw: igArc([...C, zz * 1.12], [...D, zz * 1.2], [...E, zz * 1.22], 4, 0.3, 4) };
+    });
+    const armTone = (x, y, z, A, B) => {      // Schuppen um die Kapsel, Reihen zur Schulter hin
+      const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy), s = ((x - A[0]) * dx + (y - A[1]) * dy) / l, d = ((y - A[1]) * dx - (x - A[0]) * dy) / l;
+      return [s, Math.atan2(z - A[2], d)];
+    };
+    const scene = (x, y, z) => {
+      igD = 1e3; igM = 'scale'; igT = 0;
+      const d1 = igCap(x, y, z, Sh, El), d2 = igCap(x, y, z, El, Wr), pb = igBall(x + 1, y - py - 3, z, 19, 11, 17);
+      let d = igJoin(igJoin(d1, d2, 5), pb, 7);
+      if (d < 2) {
+        const near2 = d2 < d1, [s, ph] = near2 ? armTone(x, y, z, El, Wr) : armTone(x, y, z, Sh, El), in2 = Math.abs(ph) > 2.25;
+        igPut(d * 0.86, in2 ? 'belly' : 'scale', in2 ? (((s / 7) % 1 + 1) % 1 < 0.2 ? -0.28 : 0) : igScales(s / (near2 ? 6 : 8.5), ph * (near2 ? 2.1 : 2.6) + 9));
+      } else igPut(d * 0.86, 'scale');
+      // Ellbogendornen und Kamm auf dem Unterarm
+      for (const [t, l, w] of [[0.02, 22, 5], [0.28, 14, 3.8], [0.52, 10, 3]]) {
+        const bx = lerp(El[0], Wr[0], t) + 5, by = lerp(El[1], Wr[1], t) + lerp(El[3], Wr[3], t) * 0.95;
+        igPut(igCap(x, y, z, [bx, by, 4, w], [bx - l * 0.8, by + l * 0.75, 6, 0.3]) * 0.9, 'horn', -0.05);
+      }
+      // Goldreif am Handgelenk
+      { const t = dmNorm([Wr[0] - El[0], Wr[1] - El[1], 0]), c = [Wr[0] - t[0] * 9, Wr[1] - t[1] * 9, 2], w = [x - c[0], y - c[1], z - c[2]], a = dmDot(w, t), rr = dmLen(...dmV(w, t, -a));
+        igPut(Math.max(Math.abs(rr - 13.4) - 1.1, Math.abs(a) - 3.2) * 0.8, 'gold', Math.abs(a) < 0.7 ? -0.3 : 0); }
+      for (const T of toes) {
+        const t = igChain(x, y, z, T.skin);
+        if (t < igD) igPut(t * 0.9, 'scale', igScales((x + 200) / 4.6, (y - py) * 0.13 + z * 0.11 + 9) * 0.8);
+        igPut(igChain(x, y, z, T.claw) * 0.9, 'horn', 0.06 - Math.max(0, x - T.claw[0][0]) * 0.012);
+      }
+      { const A = W(-12, 0), B = W(-22, -2 - droop * 6), C = W(-27, -8 - droop * 9); igPut(igChain(x, y, z, [[A[0], A[1] + py, 9, 4.6], [B[0], B[1] + py, 13, 3], [C[0], C[1] + py, 14, 0.3]]) * 0.9, 'horn', -0.08); }
+      return igD;
+    };
+    igRender(G, { scene, near: 52, far: -48, tilt: 0.3, ground: true, dark: 0.68 });
+  }
+  FRAMES.ignarethpaw = { rest: (G) => ignarethPaw(G), rest1: (G) => ignarethPaw(G, { curl: true }) };
+  for (let i = 1; i <= 8; i++) FRAMES.ignarethpaw['up' + i] = (G) => ignarethPaw(G, { up: i / 8 });
+  FRAMES.ignarethpaw.slam = (G) => ignarethPaw(G, { flat: true });
+
+  /* ---- Höhlenmaul und Hort ---- */
+  PAL.ignarethden = { ...IG_PAL,
+    0: '#0b0608', 1: '#1b1013', 2: '#31201d', 3: '#4e3425', 4: '#75502f', 5: '#a8783e', 6: '#e2b060',      // Fels im Goldlicht
+    m: '#100609', n: '#1f0c0d', p: '#361612', q: '#54241a' };                                             // ihr Leib im Dunkel
+  Object.assign(GRID, { ignarethden: [170, 250, 96, 242] });
+  function ignarethCave(G) {
+    const edge = (y) => 9 + (dmNoise(y * 0.045, 3) - 0.5) * 20 + (dmNoise(y * 0.16, 9) - 0.5) * 7 + Math.max(0, y - 130) ** 2 * 0.0036;
+    // Maul der Höhle: gezackter Rand, oben Tropfsteine wie Zähne
+    const hole = (x, y) => {
+      const dx = (x + 42) / 41, dy = (y - 88) / 62, a = Math.atan2(dy, dx), l = Math.hypot(dx, dy) - 1 + (dmNoise(a * 2.4 + 9, 4) - 0.5) * 0.2 + (dmNoise(a * 8 + 30, 7) - 0.5) * 0.1;
+      let v = l * 42;
+      for (const [sx, len, w] of [[-70, 26, 6], [-54, 38, 7], [-39, 24, 5], [-27, 31, 5.5], [-15, 17, 4]]) {
+        const top = 88 + 62 * Math.sqrt(Math.max(0, 1 - ((sx + 42) / 41) ** 2)) + 4, q = (top - y) / len;
+        if (q > -0.3 && q < 1) v = Math.max(v, w * (1 - Math.max(0, q)) - Math.abs(x - sx - Math.sin(y * 0.3) * 0.7));
+      }
+      return v;
+    };
+    const height = (x, y) => {
+      const u = Math.min(1, Math.max(0, (edge(y) - x) / 34)), rnd = Math.sqrt(1 - (1 - u) * (1 - u)) * 20, h = hole(x, y);
+      const strata = Math.abs(((y + x * 0.22 + dmNoise(x * 0.05, y * 0.05) * 22) / 15 % 1 + 1) % 1 - 0.5) * 7;
+      return rnd + strata + dmNoise(x * 0.09 + 5, y * 0.07) * 13 + dmNoise(x * 0.27, y * 0.22 + 8) * 5 + Math.max(0, 1 - Math.abs(h - 5) / 6) * 5 - Math.max(0, 3 - h) * 3;
+    };
+    const L = dmNorm([0.55, 0.62, 0.5]), F = dmNorm([0.4, -0.75, 0.45]);
+    for (let r = 0; r <= G.oy; r++) for (let c = 0; c < G.w; c++) {
+      const x = c - G.ox, y = G.oy - r;
+      if (x > edge(y)) continue;
+      const th = (IG_BAYER[(r & 3) * 4 + (c & 3)] + 0.5) / 16 - 0.5, h = hole(x, y), i = r * G.w + c;
+      if (h < 0) {      // im Dunkel ruht ihr Leib: eine Windung mit Schuppen, unten vom Gold beschienen
+        const dx = x + 66, dy = y - 44, rr = Math.hypot(dx, dy * 1.1), sc = igScales(rr / 7, Math.atan2(dy, dx) * 7 + 20);
+        const k = Math.max(0, Math.min(1, (h + 26) / 26)) * 0.12 + (rr < 58 ? (0.3 + sc * 1.1 + Math.max(0, 1 - rr / 58) * 0.35) * Math.max(0, 1 - y / 110) * 1.5 : 0);
+        const lv = Math.floor(k * 5 + th * 0.8 + 0.2);
+        G.d[i] = lv <= 0 ? 'k' : 'mnpq'[Math.min(3, lv - 1)];
+        continue;
+      }
+      const H = height(x, y), n = dmNorm([H - height(x + 1, y), H - height(x, y + 1), 1.3]);
+      let sh = 1;
+      for (let q = 2; q < 22; q += 2) sh = Math.min(sh, 1 - Math.max(0, height(x + L[0] * q, y + L[1] * q) - H - q * 0.85) * 0.2);
+      let k = 0.05 + Math.max(0, dmDot(n, L)) * (0.25 + 0.75 * Math.max(0, sh)) * 0.62 + Math.max(0, dmDot(n, F)) * 0.36 * Math.max(0.1, 1 - y / 190);
+      k *= 0.62 + 0.38 * Math.max(0, 1 - y / 240) + (edge(y) - x < 3 ? 0.35 : 0);
+      let ch = '0123456'[Math.max(0, Math.min(6, Math.floor(Math.max(0, Math.min(0.999, k)) * 7 + th * 0.8)))];
+      // Goldadern, Krallenspuren
+      const ore = Math.abs(dmNoise(x * 0.06 + 60, y * 0.045 + 3) - 0.5);
+      if (ore < 0.02 && dmNoise(x * 0.05 + 7, y * 0.05 + 70) > 0.6 && dmHash(x, y) > 0.3) ch = k > 0.4 ? 'v' : k > 0.2 ? 'u' : 't';
+      for (let j = 0; j < 4; j++) { const cx = -2 + j * 4.5 - (y - 176) * 0.32; if (y > 160 - j * 3 && y < 196 - j * 4) { if (Math.abs(x - cx) < 1) ch = '0'; else if (Math.abs(x - cx + 1.5) < 0.6) ch = '5'; } }
+      if (h < 1.2) ch = '0';
+      G.d[i] = ch;
+    }
+    const src = G.d.slice();
+    for (let r = 0; r <= G.oy; r++) for (let c = 1; c < G.w - 1; c++) { const i = r * G.w + c; if (src[i] === null && (src[i - 1] !== null || (r > 0 && src[i - G.w] !== null) || (r < G.oy && src[i + G.w] !== null))) G.d[i] = 'k'; }
+  }
+  // Hort vor der Höhle: Münzhang, darin Kelch, Truhe, Schwert und der Schädel eines Königs
+  function ignarethHoard(G) {
+    const top = (x) => 17 / (1 + Math.exp((x + 8) / 11)) + 4 + 4 * Math.exp(-(((x - 2) / 12) ** 2)) + (dmNoise(x * 0.12, 5) - 0.5) * 5;
+    const box = (x, y, z, w, h, d) => { const a = Math.abs(x) - w, b = Math.abs(y) - h, c = Math.abs(z) - d; return Math.min(Math.max(a, b, c), 0) + dmLen(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)); };
+    const rot = igTurn(-0.28), blade = igTurn(-1.12);
+    const scene = (x, y, z) => {
+      igD = 1e3; igM = 'gold'; igT = 0;
+      const h = top(x) - z * 0.45 - (x > 14 ? (x - 14) * 0.4 : 0);
+      igPut((y - h) * 0.66, 'heap', (dmNoise(x * 0.16, z * 0.3 + y * 0.3 + 30) - 0.5) * 0.5);
+      { const [a, b] = rot(x + 47, y - 21); igPut(box(a, b, z - 2, 13, 7, 8) - 0.8, 'wood', Math.abs(Math.abs(a) - 8) < 1.4 ? 0.3 : ((b + 20) % 4 < 1 ? -0.2 : -0.1)); igPut(Math.max(dmLen(0, b - 7, z - 2) - 8.6, Math.abs(a) - 14, 7 - b), 'wood', Math.abs(Math.abs(a) - 8) < 1.6 ? 0.35 : -0.06); igPut(box(a, b - 4, z - 10.6, 2, 2.6, 1), 'gold', 0.1); }
+      { const a = x + 23, b = y - 16, q = Math.hypot(a - b * 0.22, z - 3), prof = b > 9 ? 3 + Math.sqrt(Math.max(0, b - 9)) * 1.9 : b < 1.5 ? 5 - b : 1.3 + (Math.abs(b - 5) < 1.2 ? 1.2 : 0); igPut(Math.max(q - prof, b - 18, -b) * 0.6, 'gold', 0.12); }
+      { const a = x + 3, b = y - 10, c = z - 5; igPut(igJoin(igBall(a, b - 2, c, 8.4, 7.4, 7), igBall(a - 3.6, b + 5, c, 5.2, 4.6, 4.6), 2), 'tooth', -0.14);
+        igPut(igBall(a - 2.6, b - 1.2, c - 6, 2.3, 2, 2.4), 'ink'); igPut(igBall(a - 7.4, b - 1, c - 3, 1.8, 1.9, 2.4), 'ink'); igPut(igBall(a - 6, b + 3.2, c - 4, 1, 1.4, 1.6), 'ink');
+        const rr = Math.hypot(a + 1, c), ph = Math.atan2(c, a + 1); igPut(Math.max(Math.abs(rr - 7.8) - 0.9, b - 8 - Math.max(0, Math.cos(ph * 6)) * 6, 5.4 - b) * 0.6, 'gold', 0.1); }
+      { const [a, b] = blade(x + 34, y - 14); igPut(Math.max(Math.abs(b) - 1.7 + Math.max(0, a - 24) * 0.4, -a, a - 29, Math.abs(z - 4) - 0.8) * 0.8, 'tooth', b > 0 ? 0.1 : -0.25); }
+      return igD;
+    };
+    igRender(G, { scene, near: 70, far: -30, ground: true });
+    // Münzen: helle Scheiben mit Schatten, oben dichter; dazwischen Edelsteine
+    const heap = (x, y) => { const i = (G.oy - y) * G.w + x + G.ox; return i >= 0 && 'zstu'.includes(G.d[i] || '-'); };
+    for (let i = 0; i < 620; i++) {
+      const x = Math.floor(-96 + dmHash(i, 1) * 125), y = Math.floor(top(x) + 6 - dmHash(i, 2) ** 1.6 * 36), b = dmHash(i, 3);
+      if (y < 1 || !heap(x, y) || !heap(x + 1, y) || !heap(x, y - 1) || !heap(x + 1, y - 1)) continue;
+      const lit = y > top(x) * 0.5 ? b > 0.3 : b > 0.75;
+      G.set(x, -y, lit ? 'v' : 'u'); G.set(x + 1, -y, 'u'); if (b > 0.5 && heap(x + 2, y)) G.set(x + 2, -y, 't'); G.set(x, -y + 1, 's'); G.set(x + 1, -y + 1, 's');
+    }
+    for (const [x, y, a, b] of [[-30, 8, 'C', 'D'], [-13, 5, 'C', 'D'], [12, 3, 'C', 'D'], [-62, 9, 'C', 'D']]) { G.set(x, -y, a); G.set(x + 1, -y, b); G.set(x, -y - 1, b); G.set(x + 1, -y - 1, 'W'); }
+  }
+  FRAMES.ignarethden = { back: (G) => ignarethCave(G), front: (G) => ignarethHoard(G) };
 
   /* ---------------- Malakar, der Sternenfresser (Fußpunkt = Saum der Kutte, schaut nach rechts) ----------------
      Ein ausgezehrter Hexenmeister (~125 px = 250 Einheiten) in zerschlissener Kutte (R/r/q) mit Goldborte (B/b),

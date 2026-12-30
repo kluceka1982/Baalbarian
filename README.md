@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.6**
+Aktuelle Version: **v0.10.7**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -766,6 +766,17 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.7 – Haupt aus Glut und Horn
+
+Ignareth ist neu gezeichnet und passt nun zur Kulisse des Drachenhorts. Schaden, Zeiten und Angriffsfolge sind unverändert.
+- **Ganz aus Sprites:** Haupt, Hals, Pranke und Höhle werden in `tools/sprite-generator.js` als räumliche Formen mit Licht, Schatten und Widerschein des Golds berechnet und auf die Pixelpalette gerastert. Bisher war nur der Kopf ein Sprite, der Rest glatte Flächen im Code (sie bleiben als Ersatz, falls ein Bogen fehlt).
+- **Haupt** (`ignarethhead`, 13 statt 5 Bilder): überlappende Schuppenreihen, geschwungene Hörner, Wangenkamm, Schlitzaugen unter schwerem Brauenwulst, einzelne Zähne, am Horn die Krone eines Königs. Sie blinzelt, knurrt, brüllt beim Auftritt und beim Phasenwechsel; benommen hängt ihr die Zunge heraus.
+- **Hals** (`ignarethneck`): Ringe in fünf Größen und 13 Richtungen, die sich entlang einer Kurve fester Länge überlappen. Zieht sie den Kopf zurück, bäumt er sich auf, beim Biss streckt er sich.
+- **Pranke** (`ignarethpaw`): hebt sich in acht Stufen, mit Krallen, Ellbogendornen und Goldreif. Beim Ausholen nimmt sie den Kopf hoch, damit die erhobene Pranke gut zu sehen ist.
+- **Höhle und Hort** (`ignarethden`): zerklüfteter Fels mit Goldadern und Krallenspuren, im Dunkel eine Windung ihres Leibs, davor Münzen, Truhe, Kelch und ein gekrönter Schädel.
+- **Glut:** Beim Atemholen steigt sie durch den Hals ins Maul, die Flammenwalze beginnt mit einem Feuerstrahl aus dem Rachen, aus den Nüstern zieht Rauch. In Phase 2 glühen die Risse zwischen den Schuppen.
+- **Trefferzonen:** an allen Haltungen nachgemessen; die Zone der Pranke folgt jetzt dem Bild und steigt mit ihr auf. Der Kopf liegt beim Feueratem und benommen etwas höher, damit der Unterkiefer nicht im Boden steckt.
 
 ### v0.10.6 – Was der Sand freigibt
 
@@ -1658,7 +1669,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.6**
+Current version: **v0.10.7**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2418,6 +2429,17 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.7 – Crowned in Horn and Ember
+
+Ignareth has been redrawn and now matches the backdrop of the Wyrm’s Hoard. Damage, timing and attack pattern are unchanged.
+- **All sprites:** head, neck, forepaw and cave are computed in `tools/sprite-generator.js` as solid shapes with light, shadow and the glow of the gold, then dithered to the pixel palette. Until now only the head was a sprite and the rest flat shapes drawn in code (kept as a fallback in case a sheet is missing).
+- **Head** (`ignarethhead`, 13 frames instead of 5): overlapping rows of scales, sweeping horns, a cheek frill, slit eyes beneath a heavy brow, individual teeth, and a king’s crown stuck on one horn. She blinks, snarls, and roars at her entrance and at the phase change; when dazed, her tongue lolls out.
+- **Neck** (`ignarethneck`): rings in five sizes and 13 directions, overlapping along a curve of fixed length. It rears up when she draws her head back and stretches out when she bites.
+- **Forepaw** (`ignarethpaw`): rises in eight steps, with claws, elbow spines and a gold band. She lifts her head while winding up, so the raised paw is easy to see.
+- **Cave and hoard** (`ignarethden`): craggy rock with veins of gold and claw marks, a coil of her body in the dark, and in front of it coins, a chest, a goblet and a crowned skull.
+- **Embers:** as she draws breath they climb through her neck into her maw, the rolling flame starts with a jet of fire from her throat, and smoke trails from her nostrils. In phase 2 the cracks between her scales glow.
+- **Hit zones:** measured against every pose; the paw’s zone now follows the image and rises with it. Her head sits slightly higher while breathing fire and while dazed, so the lower jaw no longer sinks into the ground.
 
 #### v0.10.6 – What the Sand Gives Up
 
