@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.8**
+Aktuelle Version: **v0.10.9**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -766,6 +766,16 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.9 – Die geborstene Kathedrale
+
+Die Blutruinen und der Blutgötze sind neu gemalt. Schaden, Zeiten, Trefferzonen und Angriffsfolge sind unverändert.
+- **Kathedrale** (`cathStone` in `js/backdrops.js`): Fassade aus Quadern mit Glockenturm, Königsgalerie und gestaffeltem Portal. Der Blutmond steht hinter der zerbrochenen Fensterrose; steht die Kamera in der Arenamitte, deckt er sich genau mit ihr. Blut läuft aus der Rose und glänzt auf der Freitreppe, im Portal pulst Glut. Dahinter die Fensterwände des eingestürzten Langhauses.
+- **Haupt des Kolosses** (`fallenDist`): gehörnt und bärtig, als plastische Form berechnet wie Titan und Urdrache; es weint Blut. Im Bosskampf versinkt es im Dunst (`bossVeil`).
+- **Seitenschiff** (`bakeRuins`, `ruinsMidFx`): Bündelpfeiler mit Gewölberesten, Mauern mit Spitzbogenfenstern, kniende Trauernde aus Stein, Säulentrommeln, Schädelspeere und ein toter Baum. Blutfahnen wehen, Käfige pendeln, Kerzen flackern.
+- **Boden** (`bakeGround`, `ruinsWet`): Platten des Mittelschiffs, zum Betrachter hin breiter; Blut steht in Fugen und Lachen und spiegelt (WebGL-Stufe „Voll“).
+- **Vordergrund und Fackeln:** Chorgitter, Kapitell, Götzenkopf, Schwerter und Maßwerk im Schutt statt schwarzer Säulen über die ganze Bildhöhe, die viel verdeckten. Feuerkörbe auf Pfeilerstümpfen.
+- **Blutgötze** (`idol`, `idolarm`): in `tools/sprite-generator.js` als räumliche Form berechnet, verwandt mit dem gestürzten Haupt: Hörner, Bart in Lockenreihen, Hauer vor einem glühenden Rachen, Bronzereifen, das Siegel in einem Ring auf der Brust, Schädel und Blutrunen am Sockel. In Phase 2 bricht ein Horn, und Glutrisse ziehen über den Stein.
 
 ### v0.10.8 – Die Könige im Gold
 
@@ -1680,7 +1690,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.8**
+Current version: **v0.10.9**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2440,6 +2450,16 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.9 – The Shattered Cathedral
+
+The Blood Ruins and the Blood Idol have been repainted. Damage, timing, hit zones and attack pattern are unchanged.
+- **Cathedral** (`cathStone` in `js/backdrops.js`): an ashlar facade with a bell tower, a gallery of kings and a stepped portal. The blood moon hangs behind the broken rose window and lines up with it exactly when the camera is at the centre of the arena. Blood runs from the rose and glistens on the steps, embers pulse in the portal. Behind it stand the window walls of the collapsed nave.
+- **Head of the colossus** (`fallenDist`): horned and bearded, computed as a solid shape like the titan and the great wyrm; it weeps blood. During the boss fight it sinks into the haze (`bossVeil`).
+- **Side aisle** (`bakeRuins`, `ruinsMidFx`): clustered piers with remnants of vaulting, walls with pointed windows, kneeling mourners of stone, column drums, skull spears and a dead tree. Blood banners stir, cages sway, candles flicker.
+- **Ground** (`bakeGround`, `ruinsWet`): the flagstones of the nave, wider towards the viewer; blood stands in joints and pools and reflects the scene (WebGL level “Full”).
+- **Foreground and torches:** choir screen, capital, idol’s head, swords and tracery in the rubble instead of black full-height columns that hid much of the view. Fire baskets on stumps of piers.
+- **Blood Idol** (`idol`, `idolarm`): computed as a solid shape in `tools/sprite-generator.js`, akin to the fallen head: horns, a beard in rows of curls, tusks before a glowing throat, bands of bronze, the seal set in a ring on his chest, skulls and blood runes on the plinth. In phase 2 one horn breaks and glowing cracks spread across the stone.
 
 #### v0.10.8 – Kings in the Gold
 

@@ -25,17 +25,19 @@ function makeBackdrops(P) {
   const FRONT_SPAN = ARENA_W * PAR_FRONT + VIEW_W;
 
   /* =========================================================
-     BLUTRUINEN – Welle 1–5 (die ursprüngliche Kulisse)
+     BLUTRUINEN – Welle 1–5: die geborstene Kathedrale
+     Der Blutmond steht hinter der Fensterrose, davor liegt das abgeschlagene Haupt eines Kolosses Baals
      ========================================================= */
+  // Rose: Mitte und Halbmesser auf der fernen Ebene. In der Bildmitte (Kamera 480) deckt sie sich genau mit dem Mond
+  const CATH = { x: 502, foot: 372, ry: 158, rad: 50, moon: [430, 158, 46] };
   function bakeSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#07060c'], [0.5, '#141020'], [0.82, '#26131f'], [1, '#3a141a'],
-    ], 9));
-
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y + (wyrmNoise(x * 0.008, y * 0.02) - 0.5) * 0.16, bands([
+      [0, '#07050c'], [0.42, '#160c1a'], [0.75, '#34121e'], [1, '#5a1c22'],
+    ], 10));
     const r = mulberry32(5);
     const STAR = ['#4a4462', '#7a7498', '#b8b0e0', '#e8e2ff'];
     for (let i = 0; i < 90; i++) {
-      const b = r(), x = snap(r() * w), y = snap(r() * h * 0.55);
+      const b = r(), x = snap(r() * w), y = snap(r() * h * 0.42);
       c.fillStyle = STAR[Math.min(3, Math.floor(b * 4))];
       c.fillRect(x, y, 2, 2);
       if (b > 0.93) {          // helle Sterne als kleines Kreuz
@@ -43,33 +45,19 @@ function makeBackdrops(P) {
         c.fillRect(x - 2, y, 2, 2); c.fillRect(x + 2, y, 2, 2); c.fillRect(x, y - 2, 2, 2); c.fillRect(x, y + 2, 2, 2);
       }
     }
-
-    // blutroter Mond: Schein und Scheibe in Farbstufen
-    const mx = 736, my = 112;
-    dither(c, mx - 220, my - 220, 440, 440, (x, y) => Math.hypot(x - mx, y - my) / 210, bands([
-      [0, '#be281e', 0.5], [0.3, '#a01a1c', 0.25], [0.6, '#8c1419', 0.1], [1, '#780a14', 0],
-    ], 6));
-    const DISC = bands([[0, '#ffa078'], [0.35, '#e05a40'], [0.7, '#b0261c'], [1, '#5a0c10']], 6);
-    dither(c, mx - 48, my - 48, 96, 96, (x, y) => {
-      if (Math.hypot(x - mx, y - my) > 46) return null;
-      return Math.hypot(x - (mx - 14), y - (my - 16)) / 70;
-    }, DISC);
-    c.fillStyle = '#7a1418';
-    [[-14, -8, 9], [12, 10, 7], [6, -18, 5], [-6, 16, 6]].forEach(([dx, dy, r2]) => pixEllipse(c, mx + dx, my + dy, r2, r2 * 0.8, '#8a1a1a'));
-    // blutiger Dunst über dem Horizont
-    dither(c, 0, 200, w, GROUND_Y - 200, (x, y) => 1 - (y - 200) / (GROUND_Y - 200) + Math.sin(x * 0.01) * 0.12,
-      bands([[0, '#5a1420', 0.32], [0.5, '#3a0e1a', 0.14], [1, '#20081a', 0]], 4), true);
-    // Wolkenbänke, vom Mond rot gesäumt; eine schneidet die Scheibe
+    // Blutmond: weiter Schein, damit er auch neben der Fassade durch die Bresche glüht
+    const [mx, my, mr] = CATH.moon;
+    halo(c, mx, my, 330, [[0, '#ff4a2e', 0.62], [0.3, '#c8281e', 0.38], [0.6, '#8c1419', 0.16], [1, '#780a14', 0]], 9);
+    disc(c, mx, my, mr, [[0, '#ffc49a'], [0.35, '#f0764e'], [0.7, '#c83a28'], [1, '#7a1614']]);
+    [[-14, -8, 9], [12, 10, 7], [6, -18, 5], [-6, 16, 6], [22, -6, 4]].forEach(([dx, dy, r2]) => { pixEllipse(c, mx + dx, my + dy, r2, r2 * 0.8, '#b8382a'); pixEllipse(c, mx + dx + 1, my + dy + 1, r2 - 2, r2 * 0.8 - 2, '#a02c22'); });
+    // Wolkenbänke, zum Mond hin rot gesäumt
     const rc = mulberry32(6);
-    cloudBank(c, rc, mx - 150, my + 26, 230, '#0b0911', '#6a1a1e', 16, '#140c16');
-    cloudBank(c, rc, mx - 30, my - 16, 140, '#0e0a14', '#8a2a24', 10);
-    cloudBank(c, rc, mx - 320, my + 66, 360, '#100c18', '#4a1620', 18);
-    cloudBank(c, rc, 30, 150, 380, '#100c18', '#24141e', 20);
-    cloudBank(c, rc, 120, 70, 240, '#0c0a12', '#1c1220', 10);
-    cloudBank(c, rc, w - 140, 190, 180, '#120d1a', '#3a1420', 12);
-    // Mondlicht fällt in Bahnen durch die Wolkenlücken
-    shaft(c, mx - 70, my + 40, 30, 240, -150, '#a02a2a', 0.18);
-    shaft(c, mx - 10, my + 46, 18, 220, -80, '#a02a2a', 0.14);
+    cloudBank(c, rc, 560, 118, 300, '#140a14', '#8a2a24', 18, '#2a101a');
+    cloudBank(c, rc, 690, 190, 280, '#1a0c16', '#6a1e20', 16, '#30121a');
+    cloudBank(c, rc, -40, 150, 300, '#140a14', '#6a1e20', 18, '#2a101a');
+    cloudBank(c, rc, 60, 230, 260, '#200e18', '#7a2422', 14, '#381420');
+    cloudBank(c, rc, 760, 70, 230, '#0e0812', '#3a1420', 12);
+    cloudBank(c, rc, 130, 70, 220, '#0c0810', '#2e1220', 10);
   }
 
   function ridgeFn(base, a1, a2, a3, seed) {
@@ -86,278 +74,544 @@ function makeBackdrops(P) {
     }
   }
 
-  // Fenster der fernen Burg und Augen des Kolosses (für ruinsFarFx)
-  const ruinWins = [], ruinEyes = [];
+  /* ---- Mauerwerk ---- */
+  // Quadermauer: Helligkeit an (x, y) aus Fugen, Ton je Stein, Lichtkante oben links und Verwitterung
+  function masonry(x, y, bw, bh, seed, tone) {
+    const row = Math.floor(y / bh), sx = x / bw + (row & 1) * 0.5 + wyrmHash(row, seed) * 0.25, col = Math.floor(sx), ex = (sx - col) * bw, ey = y - row * bh;
+    if (ey < 2 || ex < 2) return tone * 0.42;
+    const own = wyrmHash(col + seed * 13, row);
+    return tone * (own > 0.94 ? 0.55 : 1) + (own - 0.5) * 0.16 + (ey < 4 || ex < 4 ? 0.09 : 0) + (wyrmNoise(x * 0.09, y * 0.09 + seed) - 0.5) * 0.22;
+  }
+  // Spitzbogen: Abstand nach innen (> 0 = in der Öffnung); hw = halbe Breite, ys = Kämpferhöhe, foot = Schwelle
+  function ogive(dx, y, hw, ys, foot) {
+    if (y > foot) return -9;
+    return y > ys ? hw - Math.abs(dx) : hw * 1.5 - Math.hypot(Math.abs(dx) + hw * 0.5, y - ys);
+  }
+  /* Gebautes aus einer Helligkeitsfunktion: f(x, y) = 0…1, null = Luft. Kanten zum Himmel leuchten im Mondlicht, am stärksten auf der
+     Seite, die zu mx zeigt */
+  function litStone(c, x, y, w, h, f, cols, mx, rim = 0.5) {
+    dither(c, x, y, w, h, (X, Y) => {
+      const k = f(X, Y);
+      if (k === null) return null;
+      const s = X < mx ? 1 : -1;
+      const edge = f(X + 2 * s, Y) === null ? 1 : f(X, Y - 2) === null ? 0.75 : f(X - 2 * s, Y) === null ? 0.12 : 0;
+      return clamp(k + edge * rim, 0, 1);
+    }, cols);
+  }
+  const RUIN = {
+    far: bands([[0, '#07040a'], [0.22, '#170d18'], [0.48, '#38202c'], [0.72, '#6a3a40'], [0.88, '#a85e52'], [1, '#e89a78']], 12),
+    dim: bands([[0, '#0c0710'], [0.35, '#24121e'], [0.7, '#4a2430'], [1, '#8a4240']], 8),
+    mid: bands([[0, '#070509'], [0.28, '#1a121c'], [0.55, '#33222e'], [0.8, '#583842'], [1, '#94605a']], 10),
+    head: bands([[0, '#08060b'], [0.14, '#17121b'], [0.36, '#332c38'], [0.6, '#5a5160'], [0.82, '#8a7d86'], [1, '#c8b2aa']], 12),
+    blood: ['#2a060c', '#5e0c14', '#a01a1c', '#d8382c'],
+  };
+
+  /* ---- Fassade ---- */
+  const cathTop = perLine((x) => {      // Mauerkrone je Spalte
+    const dx = x - CATH.x, jag = (s, a) => (wyrmNoise(x * 0.11, s) - 0.5) * a + (wyrmNoise(x * 0.03, s + 4) - 0.5) * a;
+    if (dx < -198) return 999;
+    if (dx < -98) {                          // linker Turm: Zinnenkranz mit Fialen, eine ist abgebrochen
+      const u = dx + 198;
+      if (u < 12) return 78 + Math.abs(u - 6) * 5;
+      if (u > 88) return 92 + Math.abs(u - 94) * 3;
+      return 104 + (Math.floor(u / 10) % 2 ? 10 : 0);
+    }
+    if (dx < 14) return 126 - (dx + 98) * 0.72 + (dx > -6 ? jag(3, 8) : 0);      // Giebel, zur Bresche hin abgerissen
+    if (dx < 98) return 102 + (dx - 14) * 1.15 + jag(7, 34);
+    if (dx < 196) return 214 + (dx - 98) * 0.62 + jag(11, 44);                    // rechter Turm: eingestürzt
+    return 999;
+  });
+  // Risse, die von der Rose ausgehen
+  const cathCrack = (dx, dy) => Math.abs(wyrmNoise(Math.atan2(dy, dx) * 2.4 + 20, Math.hypot(dx, dy) * 0.02) - 0.5) < 0.012;
+  function cathStone(x, y) {
+    const dx = x - CATH.x, ax = Math.abs(dx), dy = y - CATH.ry, foot = CATH.foot;
+    if (y > foot || y < cathTop(x)) return null;
+    const tower = ax > 98, tx = ax - 147, d = Math.hypot(dx, dy);
+    // Fensterrose
+    if (d < CATH.rad) {
+      const a = Math.atan2(dy, dx), torn = a > -1.5 && a < 0.35 + (wyrmNoise(d * 0.14, 9) - 0.5) * 0.9;
+      const spoke = Math.abs((((a / (Math.PI / 6)) % 1) + 1.5) % 1 - 0.5) * (Math.PI / 6) * d;
+      const pa = (Math.floor(a / (Math.PI / 6)) + 0.5) * (Math.PI / 6), pet = Math.hypot(dx - Math.cos(pa) * 39, dy - Math.sin(pa) * 39);
+      if (torn && d > 19) return null;
+      if (d < 5 || Math.abs(d - 17) < 2.2) return 0.3;
+      if (d > 17 && d < 32 && spoke < 1.7) return 0.24;
+      if (d >= 30 && Math.abs(pet - 9.6) < 1.8) return 0.28;
+      if (d > 45 && pet > 9) return 0.16;
+      return null;
+    }
+    // Bresche von der Rose bis über die Kante
+    const br = Math.atan2(dy, dx) + (wyrmNoise(d * 0.09, 17) - 0.5) * 0.7;
+    if (br > -1.12 && br < -0.42 && d < 150) return null;
+    const spill = 0.34 * Math.exp(-(d - CATH.rad) / 34), fire = 0.16 * Math.exp(-(foot - y) / 46), haze = 0.1 * Math.exp(-(foot - y) / 80);
+    if (d < 60) return d < 53 ? 0.82 : d < 55 ? 0.1 : d < 58 ? 0.6 : 0.12;      // Wulst um die Rose
+    // Portale: gestaffelte Bögen, dahinter Dunkel
+    const pw = tower ? 20 : 30, pd = ogive(tower ? tx : dx, y, pw + (tower ? 10 : 22), tower ? 340 : 330, foot);
+    if (pd > 0 && !(dx > 98)) {
+      const depth = tower ? 10 : 22;
+      if (pd > depth) return 0.03;
+      const q = pd / 5.5, f = q - Math.floor(q);
+      return clamp((f < 0.3 ? 0.62 : f < 0.7 ? 0.34 : 0.08) - pd * 0.006 + fire, 0, 1);
+    }
+    // Schallöffnungen im linken Turm (offen, die Glocke hängt darin) und ein Lanzettfenster
+    if (dx < -98) {
+      const bell = Math.max(ogive(tx + 17, y, 12, 152, 204), ogive(tx - 17, y, 12, 152, 204));
+      if (bell > 0) return bell < 2.2 ? 0.55 : null;
+      const lan = ogive(tx, y, 9, 246, 290);
+      if (lan > 0) return lan < 2.2 ? 0.5 : 0.02;
+    } else if (dx > 98) {
+      const lan = ogive(tx + 6, y, 9, 262, 304);
+      if (lan > 0) return lan < 2.2 ? 0.5 : 0.02;
+    }
+    // Königsgalerie: Nischen mit Standbildern
+    if (!tower && y > 222 && y < 250) {
+      const u = (((dx + 96) % 19.2) + 19.2) % 19.2 - 9.6, i = Math.floor((dx + 96) / 19.2), au = Math.abs(u);
+      if (ogive(u, y, 7.6, 231, 248) > 0) {
+        const cutHead = i === 2 || i === 6 || i === 7, by = y - 230;
+        const body = (by > 4 && au < 3.4 + by * 0.12) || (!cutHead && Math.hypot(u, y - 231) < 3.2);
+        return body && i !== 8 ? 0.62 - u * 0.05 : 0.04;
+      }
+      return 0.44 + spill;
+    }
+    // Gesimse
+    for (const g of tower ? [118, 214, 316] : [218, 252]) if (y >= g && y < g + 8) return (y < g + 2 ? 0.86 : y < g + 5 ? 0.5 : 0.06) + spill * 0.5;
+    // Strebepfeiler: linke Flanke hell, rechte dunkel
+    const bx = tower ? Math.min(Math.abs(ax - 105), Math.abs(ax - 189)) : Math.abs(ax - 90);
+    const near = tower ? (Math.abs(ax - 105) < Math.abs(ax - 189) ? 105 : 189) : 90, bu = (dx < 0 ? near - ax : ax - near);
+    let k = masonry(x, y, 20, 10, 3, 0.3) + spill + fire + haze;
+    if (bx < 8) k += bu < -4 ? 0.2 : bu > 3 ? -0.16 : 0.06;
+    if (cathCrack(dx, dy) && d < 190) return 0.03;
+    // Blut ist aus der Rose über die Wand gelaufen (dunkle Bahnen, Farbe kommt in cathBlood darüber)
+    return clamp(k, 0, 1);
+  }
+
+  /* Haupt des Kolosses (relief): x zur Seite (gespiegelt), y nach oben, z zum Gesicht. Bärtiger Götze mit Stirnreif und zwei Hörnern,
+     das ferne ist abgebrochen; es liegt schräg im Schutt und schaut zur Rose */
+  const FALLEN = { at: [816, 304], key: [-0.62, 0.72, 0.3], fill: [-0.2, -0.5, 0.8] };
+  const FALLEN_EYE = [0.33, 0.04, 0.86, 0.23, 0.15, 0.34];
+  const FALLEN_HORN = [[0.62, 0.62, -0.05, 0.25], [1.08, 0.78, -0.12, 0.21], [1.42, 1.14, -0.06, 0.16], [1.5, 1.62, 0.1, 0.1], [1.34, 2.0, 0.3, 0.02]];
+  function fallenDist(px, y, z) {
+    const x = Math.abs(px);
+    const ball = (cx, cy, cz, rx, ry, rz) => wyrmBall(x - cx, y - cy, z - cz, rx, ry, rz);
+    const bone = (ax, ay, az, ra, bx, by, bz, rb) => wyrmBone(x - ax, y - ay, z - az, ra, bx - ax, by - ay, bz - az, rb);
+    const join = wyrmJoin, carve = (a, b, k) => -wyrmJoin(-a, b, k);
+    let d = ball(0, 0.36, -0.12, 0.78, 0.84, 0.92);
+    d = join(d, ball(0, -0.26, 0.24, 0.62, 0.72, 0.58), 0.2);
+    // Brauen (finster zur Nase gezogen), Nasenrücken, Nasenflügel, Wangen
+    d = join(d, bone(0.08, 0.17, 0.95, 0.1, 0.62, 0.4, 0.56, 0.13), 0.05);
+    d = join(d, bone(0, 0.24, 0.88, 0.09, 0, -0.24, 1.14, 0.14), 0.05);
+    d = join(d, ball(0.14, -0.27, 0.98, 0.1, 0.09, 0.13), 0.04);
+    d = join(d, bone(0.42, -0.2, 0.7, 0.13, 0.62, -0.08, 0.3, 0.12), 0.07);
+    d = carve(d, ball(...FALLEN_EYE), 0.05);
+    d = carve(d, ball(0, -0.6, 0.9, 0.3, 0.13, 0.36), 0.05);                         // Mund, zum Schrei geöffnet
+    d = join(d, bone(0.04, -0.42, 1.02, 0.1, 0.5, -0.72, 0.74, 0.07), 0.03);        // Schnurrbart
+    // Bart in Lockenreihen
+    if (y < -0.3) {
+      const curl = 0.055 * Math.abs(Math.sin(y * 11)) * Math.abs(Math.cos(x * 10.5 + z * 6)) - 0.03;
+      d = join(d, Math.max(ball(0, -1.02, 0.46, 0.64, 0.78, 0.56), -1.6 - y) - curl, 0.05);
+      d = carve(d, ball(0, -0.6, 0.98, 0.26, 0.1, 0.34), 0.04);
+    }
+    // Stirnreif mit Buckel, Kappe darüber
+    d = Math.min(d, Math.max(ball(0, 0.34, -0.1, 0.87, 0.94, 1.02), Math.abs(y - 0.62) - 0.1));
+    d = Math.min(d, wyrmBall(x, y - 0.62, z - 0.9, 0.15, 0.17, 0.12));
+    for (let i = 0; i < (px > 0 ? 4 : 1); i++) {
+      const A = FALLEN_HORN[i], B = FALLEN_HORN[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
+      const q = clamp(((x - A[0]) * dx + (y - A[1]) * dy + (z - A[2]) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1), r = A[3] + (B[3] - A[3]) * q;
+      d = join(d, wyrmLen(x - A[0] - dx * q, y - A[1] - dy * q, z - A[2] - dz * q) - r * (1 + 0.08 * Math.sin((i + q) * 20)), i ? 0.03 : 0.08);
+    }
+    return d * 0.92;
+  }
+  const fallen = relief({
+    dist: fallenDist, axes: reliefAxes({ yaw: 0.5, pitch: 0.02, roll: 0.24 }), s: 74, box: { x: -140, y: -180, w: 146, h: 160 },
+    key: FALLEN.key, fill: FALLEN.fill, fillK: 0.16,
+    tint(p) {
+      const [ex, ey, ez, ew, eh, el] = FALLEN_EYE, hollow = Math.hypot((Math.abs(p[0]) - ex) / ew, (p[1] - ey) / eh, (p[2] - ez) / el) < 1.03 ? 0.2 : 1;
+      const grain = 0.62 + 0.5 * wyrmNoise(p[2] * 7 + p[0] * 6 + 40, p[1] * 8 + 9) + 0.2 * wyrmNoise(p[2] * 2 + p[0] * 2, p[1] * 2.5);
+      const joint = Math.abs(((p[1] + 5.02) % 0.62) - 0.31) > 0.297 ? 0.5 : 1;      // aus Blöcken gemauert
+      const beard = p[1] < -0.8 && p[2] > 0 ? 0.42 + 0.75 * Math.abs(Math.sin(p[1] * 13)) * Math.abs(Math.cos(Math.abs(p[0]) * 12 + p[2] * 5)) : 1;
+      return grain * joint * beard * hollow * (Math.abs(wyrmNoise(p[0] * 1.7 + p[2] * 0.8 + 52, p[1] * 1.9 + 31) - 0.5) < 0.014 ? 0.35 : 1);
+    },
+  });
+  const ruinsWarm = () => fallen.warm();
+
+  let fallenEyes = [], cathDrips = [];
   function bakeMountains(c, w, h) {
-    ruinWins.length = 0; ruinEyes.length = 0;
-    const r = mulberry32(4);
-    // fernste Kette im roten Dunst
-    fillRidge(c, w, h, ridgeFn(262, 36, 20, 5, 19), '#1e1424', '#3a1a2a');
-    dither(c, 0, 220, w, 120, (x, y) => (y - 220) / 120, bands([[0, '#3a1428', 0.3], [1, '#3a1428', 0]], 3), true);
-    const far = ridgeFn(300, 48, 22, 6, 3);
-    const COL = '#150f1d';
-    // ferne Burg auf dem Kamm: Türme mit Spitzdächern, Wehrgang, Fenster
-    const cx = snap(w * 0.58), by = snap(far(cx) + 14);
-    const towers = [[-48, 40, 10], [-34, 58, 12], [-16, 96, 16], [4, 70, 13], [20, 50, 10], [34, 34, 8]];
-    towers.forEach(([dx, th, tw], k) => {
-      box(c, cx + dx, by - th, tw, th, COL);
-      for (let s = 0; s < tw + 6; s += 2) {           // Spitzdach in Stufen
-        const hh = snap((1 - Math.abs(s - (tw + 6) / 2) / ((tw + 6) / 2)) * tw * 1.4);
-        box(c, cx + dx - 3 + s, by - th - hh, 2, hh, COL);
-      }
-      box(c, cx + dx + tw / 2 - 1, by - th - tw * 1.4 - 8, 2, 8, COL);   // Turmspitze
-      box(c, cx + dx + tw - 2, by - th, 2, th, '#2a1a2a');              // Mondkante
-      if (k % 2 === 0) ruinWins.push({ x: cx + dx + tw / 2 - 1, y: by - th + 10, w: 2, h: 4, s: k });
-      if (k === 2) ruinWins.push({ x: cx + dx + 6, y: by - th + 34, w: 2, h: 4, s: 9 });
-    });
-    box(c, cx - 50, by - 30, 92, 30, COL);
-    for (let k = -50; k < 42; k += 6) box(c, cx + k, by - 34, 4, 4, COL);   // Zinnen
-    ruinWins.push({ x: cx - 30, y: by - 22, w: 2, h: 4, s: 4 }, { x: cx + 12, y: by - 20, w: 2, h: 4, s: 7 });
-    // ein Koloss Baals auf dem Kamm: gehörntes Haupt, Arm mit zerbrochenem Schwert, glühende Augen
-    const kx = snap(w * 0.3), kb = snap(far(kx) + 18);
-    const colossus = (col, ox, oy) => {
-      box(c, kx - 26 + ox, kb - 90 + oy, 52, 90, col);                    // Rumpf
-      box(c, kx - 34 + ox, kb - 96 + oy, 68, 14, col);                    // Schultern
-      pixEllipse(c, kx + ox, kb - 108 + oy, 14, 16, col);                  // Haupt
-      c.fillStyle = col;
-      for (const s of [-1, 1]) {                                          // Hörner
-        c.beginPath(); c.moveTo(kx + ox + s * 8, kb + oy - 116); c.quadraticCurveTo(kx + ox + s * 34, kb + oy - 128, kx + ox + s * 30, kb + oy - 156); c.lineTo(kx + ox + s * 26, kb + oy - 152); c.quadraticCurveTo(kx + ox + s * 26, kb + oy - 128, kx + ox + s * 4, kb + oy - 112); c.closePath(); c.fill();
-      }
-      box(c, kx + 30 + ox, kb - 92 + oy, 12, 50, col);                    // rechter Arm
-      box(c, kx + 34 + ox, kb - 150 + oy, 4, 60, col);                    // Schwert, abgebrochen
-      box(c, kx + 28 + ox, kb - 94 + oy, 16, 4, col);
-      box(c, kx - 44 + ox, kb - 90 + oy, 10, 22, col);                    // linker Armstumpf
+    const r = mulberry32(4), { x: cx, foot, ry, rad } = CATH;
+    // ferne Hügel im roten Dunst, darauf brennt das Land
+    const hills = ridgeFn(312, 18, 12, 4, 19), hill = perLine(hills);
+    dither(c, 0, 250, w, h - 250, (x, y) => (y < hill(x) ? null : clamp(0.62 - (y - hill(x)) / 150 + (wyrmNoise(x * 0.04, y * 0.08) - 0.5) * 0.24 + (y - hill(x) < 2 ? 0.3 : 0), 0, 1)), RUIN.dim);
+    // Reste des Langhauses hinter der Fassade: offene Fensterwände, zum Rand hin immer weiter eingestürzt
+    const nave = (x0, x1, dir, top0, fall, seed) => {
+      const crown = perLine((x) => { const q = (dir > 0 ? x - x0 : x1 - x) / (x1 - x0); return top0 + q * q * fall + (wyrmNoise(x * 0.06, seed) - 0.5) * 46 + (wyrmNoise(x * 0.2, seed + 3) - 0.5) * 16; });
+      litStone(c, x0, 100, x1 - x0, foot + 10 - 100, (x, y) => {
+        if (x < x0 || x > x1 || y < crown(x) || y > foot + 8) return null;
+        const u = (((x - x0) % 78) + 78) % 78 - 39, win = ogive(u, y, 20, 246, 326);
+        if (win > 0) return win < 2.4 ? 0.62 : Math.abs(u) < 1.4 && wyrmHash(Math.floor((x - x0) / 78), seed) > 0.4 ? 0.3 : null;
+        if (win > -5) return 0.16;
+        if (Math.abs(u) > 33) return masonry(x, y, 14, 10, seed, 0.44) + (u * dir > 0 ? 0.1 : -0.1);      // Wandpfeiler
+        return masonry(x, y, 18, 10, seed, 0.3) + 0.14 * Math.exp(-(foot - y) / 60);
+      }, RUIN.dim, cx, 0.42);
     };
-    colossus('#30121c', 2, 0); colossus('#3a1620', 0, -2);
-    colossus(COL, 0, 0);
-    for (let k = 0; k < 6; k++) box(c, kx - 20 + r() * 40, kb - 80 + r() * 60, 2, 4 + r() * 10, '#0e0a14');   // Risse
-    box(c, kx - 10, kb - 114, 6, 4, '#2a0a0e'); box(c, kx + 4, kb - 114, 6, 4, '#2a0a0e');   // Augenhöhlen
-    ruinEyes.push({ x: kx - 10, y: kb - 114, gap: 14, w: 4, col: '#ff3a2a', dim: '#5a1010', s: 0.3, sp: 0.07, glow: true });
-    fillRidge(c, w, h, far, COL, '#251a2e');
-    fillRidge(c, w, h, ridgeFn(362, 28, 14, 5, 11), '#0f0b16', '#1c1424');
-    // Galgen und Pfähle auf dem nahen Kamm
-    const near = ridgeFn(362, 28, 14, 5, 11);
-    for (let i = 0; i < 6; i++) {
-      const x = snap(40 + r() * (w - 80)), y = snap(near(x));
-      if (i % 2) { box(c, x, y - 34, 4, 34, '#0f0b16'); box(c, x, y - 34, 18, 4, '#0f0b16'); box(c, x + 14, y - 30, 2, 8, '#0f0b16'); pixEllipse(c, x + 15, y - 18, 3, 4, '#0f0b16'); box(c, x + 13, y - 16, 6, 10, '#0f0b16'); }
-      else { box(c, x, y - 26, 2, 26, '#0f0b16'); box(c, x - 2, y - 30, 6, 6, '#0f0b16'); }
+    nave(cx + 150, cx + 540, 1, 196, 120, 23);
+    nave(cx - 470, cx - 170, -1, 214, 110, 31);
+    // Glasreste in der Rose: dunkles Rot, Violett und Bernstein vor dem Mond
+    const GLASS = [[112, 8, 22, 0.8], [46, 16, 72, 0.8], [140, 48, 16, 0.72], [84, 8, 40, 0.8]].map((q) => [q]);
+    for (let i = 0; i < 12; i++) {
+      const a = (i + 0.5) * Math.PI / 6 - Math.PI, sector = wyrmHash(i, 77);
+      if ((a > -1.6 && a < 0.5) || sector > 0.72) continue;
+      const px = cx + Math.cos(a) * 39, py = ry + Math.sin(a) * 39;
+      dither(c, px - 10, py - 10, 20, 20, (x, y) => (Math.hypot(x - px, y - py) < 9 ? 0 : null), GLASS[i % 4]);
+      dither(c, cx - 34, ry - 34, 68, 68, (x, y) => { const d = Math.hypot(x - cx, y - ry), q = Math.atan2(y - ry, x - cx); return d > 19 && d < 32 && Math.abs(q - a) < 0.24 && wyrmHash(i, 9) > 0.35 ? 0 : null; }, GLASS[(i + 2) % 4]);
     }
-    dither(c, 0, 360, w, GROUND_Y - 360, (x, y) => 1 - (y - 360) / (GROUND_Y - 360),
-      bands([[0, '#46233c', 0.4], [0.5, '#46233c', 0.18], [1, '#46233c', 0]], 4), true);
+    litStone(c, cx - 200, 60, 400, foot - 58, cathStone, RUIN.far, cx - 40, 0.5);
+    // Glocken im linken Turm
+    for (const [bx, by, s] of [[cx - 164, 158, 1], [cx - 130, 160, 0.86]]) {
+      box(c, bx - 1, by - 14, 2, 14, '#0c070c');
+      c.fillStyle = '#120a10'; c.beginPath(); c.moveTo(bx - 4 * s, by); c.quadraticCurveTo(bx - 7 * s, by + 14 * s, bx - 11 * s, by + 24 * s); c.lineTo(bx + 11 * s, by + 24 * s); c.quadraticCurveTo(bx + 7 * s, by + 14 * s, bx + 4 * s, by); c.closePath(); c.fill();
+      box(c, bx + 4 * s, by + 6, 2, 16 * s, '#a04a3a'); box(c, bx - 1, by + 24 * s, 4, 4, '#120a10');
+    }
+    // aus dem Hauptportal glimmt es rot; ein Torflügel hängt schief in der Angel
+    dither(c, cx - 30, 288, 60, foot - 288, (x, y) => (ogive(x - cx, y, 29, 330, foot) > 0 ? clamp((y - 296) / 76 - Math.abs(x - cx) / 90 + (wyrmNoise(x * 0.12, y * 0.08) - 0.5) * 0.3, 0, 1) : null),
+      bands([[0, '#0a0307'], [0.5, '#2a080d'], [0.85, '#6a1414'], [1, '#b8361e']], 8));
+    hoardPoly(c, cx + 12, foot, 0.06, [[0, 0], [3, -62], [10, -58], [18, -44], [18, 0]], ['#050306', '#160a0d', '#4e1c1a']);
+    for (const x of [18, 24]) box(c, cx + x, foot - 44, 2, 44, '#090508');
+
+    // Freitreppe, breit ausgetreten; darauf läuft das Blut aus dem Portal herab (ruinsFarFx lässt es glänzen)
+    for (let i = 0; i < 6; i++) {
+      const y = foot + i * 5, hw = 74 + i * 15;
+      dither(c, cx - hw, y, hw * 2, 6, (X, Y) => {
+        const wear = wyrmNoise(X * 0.07, i * 3);
+        if (Math.abs(X - cx) > hw - wear * 10) return null;
+        return clamp((Y - y < 2 ? 0.86 : 0.2) - Math.abs(X - cx) / 500 + (wear - 0.5) * 0.3, 0, 1);
+      }, RUIN.far);
+    }
+    const flow = (y) => 9 + (y - foot) * 0.62;
+    dither(c, cx - 60, foot - 6, 120, 40, (x, y) => {
+      const q = flow(y) + (wyrmNoise(x * 0.12, y * 0.1) - 0.5) * 9, d = Math.abs(x - cx + 4) / q;
+      return d > 1 ? null : clamp(0.55 - d * 0.5 + ((y - foot) % 5 < 2 ? 0.34 : 0), 0, 1);
+    }, bands([[0, RUIN.blood[0]], [0.5, RUIN.blood[1]], [0.85, RUIN.blood[2]], [1, RUIN.blood[3]]], 6));
+    // Blut aus der Rose: Bahnen unter dem Maßwerk
+    cathDrips = [];
+    for (const [dx, len] of [[-38, 60], [-24, 104], [-11, 46], [3, 132], [16, 70], [30, 38]]) {
+      const x = snap(cx + dx), y0 = snap(ry + Math.sqrt(rad * rad - dx * dx) + 2);
+      for (let y = 0; y < len; y += 2) { const q = y / len; box(c, x + snap((wyrmNoise(y * 0.06, dx + 50) - 0.5) * 6), y0 + y, q < 0.3 ? 4 : 2, 2, q < 0.5 ? RUIN.blood[1] : RUIN.blood[0]); }
+      cathDrips.push({ x, y: y0, len });
+    }
+
+    // Schutt vor der Fassade, darin das Haupt
+    const drift = perLine((x) => foot + 24 - 34 * Math.exp(-(((x - cx - 170) / 60) ** 2)) - 22 * Math.exp(-(((x - FALLEN.at[0] - 40) / 110) ** 2)) - 26 * Math.exp(-(((x - cx + 270) / 90) ** 2)) - 10 * Math.exp(-(((x - 1060) / 90) ** 2)) + (wyrmNoise(x * 0.05, 5) - 0.5) * 12);
+    const scree = (off, k, seed) => dither(c, 0, 300, w, h - 300, (x, y) => {
+      const d = y - drift(x) - off - (wyrmHash(x >> 3, seed) - 0.5) * 8;
+      if (d < 0) return null;
+      if (off === 0 && Math.abs(x - cx) < 130 && y < foot + 30) return null;      // Treppe bleibt frei
+      const cell = wyrmHash(Math.floor(x / 9 + wyrmNoise(x * 0.1, y * 0.1) * 1.5), Math.floor(y / 6) + seed * 31);
+      return clamp((0.62 + (cell - 0.5) * 0.5 + (d < 3 ? 0.34 : 0) - d / 110) * k - Math.abs(x - cx) / 1900, 0, 1);
+    }, RUIN.far);
+    scree(0, 0.9, 1);
+    fallen.draw(c, ...FALLEN.at, RUIN.head);
+    // Blut aus Augen und Mund des Hauptes
+    fallenEyes = [[0.33, -0.1, 0.9], [-0.33, -0.1, 0.9], [0.02, -0.66, 0.96]].map((p) => fallen.pt(...FALLEN.at, ...p).map(snap));
+    fallenEyes.forEach(([x, y], i) => {
+      for (let k = 0; k < [44, 38, 40][i]; k += 2) box(c, x + snap(k * 0.24 + (wyrmNoise(k * 0.1, i) - 0.5) * 5), y + k, i === 2 && k < 20 ? 6 : 4, 2, k < 16 ? RUIN.blood[2] : RUIN.blood[1]);
+    });
+    scree(20, 0.78, 2);
+    // Dunst am Boden
+    dither(c, 0, 350, w, GROUND_Y - 350, (x, y) => 1 - (y - 350) / (GROUND_Y - 350) + (wyrmNoise(x * 0.01, y * 0.04) - 0.5) * 0.5, bands([[0, '#5a1c28', 0.32], [0.5, '#5a1c28', 0.16], [1, '#5a1c28', 0]], 5), true);
   }
-  function ruinsFarFx(c, t, ox, oy) {
-    flickerWins(c, ruinWins, t, ox, oy, ['#5a1a0e', '#ff7a2a', '#ffb050']);
-    blinkEyes(c, ruinEyes, t, ox, oy);
+  // Blut glänzt auf der Treppe und tropft aus Rose, Augen und Mund; im Portal pulst die Glut
+  // calm (0…1): im Bosskampf versinkt das Haupt im Dunst, sonst schaute es hinter dem Blutgötzen hervor
+  function ruinsFarFx(c, t, ox, oy, calm = 0) {
+    const cx = ox + CATH.x, foot = oy + CATH.foot;
+    if (calm > 0) {
+      c.save(); c.globalAlpha = Math.round(calm * 8) / 8 * 0.5;
+      pixEllipse(c, ox + FALLEN.at[0] + 14, oy + FALLEN.at[1] + 4, 142, 122, '#260a12'); pixEllipse(c, ox + FALLEN.at[0] + 10, oy + FALLEN.at[1] + 6, 122, 104, '#260a12');
+      c.restore();
+    }
+    for (let i = 0; i < 12; i++) {      // Glanz läuft die Stufen hinab
+      const q = (t * 0.16 + i / 12 + wyrmHash(i, 3)) % 1, y = snap(foot + q * 30), wd = 4 + q * 16;
+      box(c, cx - 4 + (wyrmHash(i, 8) - 0.5) * wd * 1.6, y, 2 + (i % 3) * 2, 2, i % 3 ? RUIN.blood[3] : '#ff8a68');
+    }
+    cathDrips.forEach((d, i) => { const q = (t * (0.1 + (i % 3) * 0.03) + i * 0.37) % 1; box(c, ox + d.x, oy + d.y + q * d.len, 2, 4, RUIN.blood[3]); });
+    if (!calm) fallenEyes.forEach(([x, y], i) => { const q = (t * 0.22 + i * 0.41) % 1; box(c, ox + x + snap(q * 10), oy + y + q * 40, 2, 4, '#ff5a40'); });
+    const k = 0.5 + 0.5 * Math.sin(t * 1.3);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.05 + Math.round(k * 6) / 6 * 0.08;
+    box(c, cx - 20, foot - 34, 36, 34, '#c02a18'); box(c, cx - 14, foot - 20, 26, 20, '#ff5a2a');
+    c.restore();
   }
+  // Krähen kreisen um den Turm, Fledermäuse ziehen vorbei
   function ruinsSkyFx(c, t, ox, oy) {
-    flyers(c, t, ox, oy, { n: 7, y0: 60, y1: 200, sp: 38, size: 2, col: '#06040a', seed: 3, flap: 11 });
+    flyers(c, t, ox, oy, { n: 5, y0: 60, y1: 190, sp: 38, size: 2, col: '#0a0508', seed: 3, flap: 11 });
+    flyers(c, t, ox, oy, { n: 6, sp: 30, size: 2, col: '#0a0508', seed: 8, circle: [290, 92] });
   }
 
+  /* ---- Mittelebene: das Seitenschiff ---- In der Bildmitte bleibt alles niedrig, damit Rose, Treppe und Haupt frei stehen;
+     Licht vom Mond, also von der Mitte her. Gedämpft, damit sich Gegner und die umwerfbaren Säulen klar abheben */
+  const NAVE = { mid: 646, wood: ['#070406', '#22141a', '#4a2c2c'], iron: ['#060407', '#1a141c', '#4e3a42'], bone: ['#0c070a', '#54434a', '#8c7570'], wax: ['#120a0c', '#6e5a50', '#b09a82'] };
+  let ruinCandles = [], ruinCages = [], ruinFlags = [];
+  // Bündelpfeiler: drei Dienste mit runder Schattierung, Basis, Schaftring und Kapitell; broken = Krone geborsten
+  function navePier(c, x, base, hw, hh, broken, seed) {
+    const side = x < NAVE.mid ? 1 : -1, crown = perLine((X) => (broken ? (wyrmNoise(X * 0.13, seed) - 0.5) * 44 + (X - x) * side * -0.5 : 0));
+    litStone(c, x - hw - 14, base - hh - 26, hw * 2 + 28, hh + 32, (X, Y) => {
+      const up = base - Y, u = (X - x) / hw, au = Math.abs(X - x);
+      if (up < 0) return 0.2;
+      if (up < 22) return au < hw + 10 - Math.floor(up / 8) * 3 ? masonry(X, Y, 26, 8, seed, 0.34) + (up % 8 > 5 ? 0.16 : 0) : null;
+      const top = hh - crown(X);
+      if (!broken && up > hh - 18) return up < hh && au < hw + (up - hh + 18) * 0.6 ? (up > hh - 4 ? 0.62 : up > hh - 8 ? 0.12 : 0.3 + 0.2 * Math.abs(Math.sin(X * 0.5 + up * 0.3))) : null;      // Blattkapitell
+      if (up > top || au > hw) return null;
+      if (Math.abs(up - hh * 0.55) < 5) return up > hh * 0.55 + 2 ? 0.6 : 0.24;                          // Schaftring
+      const s = ((u + 1) * 1.5) % 1, round = 0.5 + side * (s - 0.5) * 0.9;
+      if (s < 0.1) return 0.03;
+      const band = Y % 34 < 2 ? -0.16 : 0;
+      return clamp(0.12 + round * 0.34 + band + side * u * 0.08 + (wyrmNoise(X * 0.1, Y * 0.07 + seed) - 0.5) * 0.22 - (Math.abs(wyrmNoise(X * 0.05 + seed, Y * 0.03) - 0.5) < 0.014 ? 0.3 : 0), 0, 1);
+    }, RUIN.mid, NAVE.mid, 0.36);
+  }
+  // Rest eines Gewölbebogens: Kreisbogen um (x, y), a0…a1 im Bogenmaß, das freie Ende ist abgebrochen
+  function naveRib(c, x, y, rad, wd, a0, a1, seed) {
+    litStone(c, x - rad - wd, y - rad - wd, (rad + wd) * 2, rad + wd * 2, (X, Y) => {
+      const d = Math.hypot(X - x, Y - y), a = Math.atan2(Y - y, X - x), e = Math.abs(d - rad);
+      if (e > wd / 2 || a < a0 || a > a1 + (wyrmNoise(d * 0.3, seed) - 0.5) * 0.12) return null;
+      const stone = (a * rad / 22) % 1;
+      return Math.abs(stone) < 0.1 ? 0.06 : clamp(0.28 + (d > rad ? 0.14 : -0.08) + (wyrmNoise(X * 0.1, Y * 0.1) - 0.5) * 0.24, 0, 1);
+    }, RUIN.mid, NAVE.mid, 0.3);
+  }
+  // Mauer mit Spitzbogenfenstern, durch die man die Ferne sieht. topFn = Krone; wins = [Mitte, halbe Breite, Kämpfer, Sohlbank] über Grund
+  function naveWall(c, x0, x1, base, topFn, wins, seed) {
+    const top = perLine(topFn);
+    litStone(c, x0, base - 260, x1 - x0, 266, (X, Y) => {
+      const up = base - Y;
+      if (X < x0 || X > x1 || up > top(X)) return null;
+      for (const [wx, hw, ys, sill] of wins) {
+        const g = ogive(X - wx, Y, hw, base - ys, base - sill);
+        if (g > 0) return g < 3 ? 0.5 : Math.abs(X - wx) < 1.5 && up < ys + 6 ? 0.22 : null;
+        if (g > -7) return g > -2.5 ? 0.08 : 0.42;
+      }
+      return masonry(X, Y, 24, 12, seed, 0.3) + (up > top(X) - 3 ? 0.1 : 0) - 0.1 * Math.exp(-up / 24);
+    }, RUIN.mid, NAVE.mid, 0.3);
+  }
+  // Schutthaufen aus behauenen Blöcken; der Kamm liegt im Licht
+  function naveHeap(c, cx, hw, hh, base, seed, k = 1) {
+    const lift = perLine((x) => { const u = (x - cx) / hw; return Math.abs(u) > 1 ? -99 : hh * (1 - u * u) + (wyrmNoise(x * 0.09, seed) - 0.5) * hh * 0.4; });
+    const side = cx < NAVE.mid ? 1 : -1;
+    dither(c, cx - hw, base - hh * 1.4, hw * 2, hh * 1.4 + 6, (x, y) => {
+      const bw = 15, row = Math.floor((y + wyrmNoise(x * 0.05, seed) * 9) / 9), sx = x / bw + wyrmHash(row, seed) + wyrmNoise(x * 0.07, row) * 0.7, col = Math.floor(sx), own = wyrmHash(col, row + seed * 7);
+      const d = y - base + lift(x) - own * 5;
+      if (d < 0) return null;
+      const ex = sx - col, seam = ex < 0.12 ? -0.24 : 0;
+      return clamp((0.34 + (own - 0.5) * 0.4 + seam + (d < 3 ? 0.34 : 0) + side * (x - cx) / hw * 0.14 - d / (hh * 3.4)) * k, 0, 1);
+    }, RUIN.mid);
+  }
+  // Trauernder aus Stein: kniet, das Haupt gesenkt, die Hände auf dem Schwertknauf; dir = Blickrichtung
+  function naveMourner(c, x, base, dir) {
+    const P0 = ['#0a070b', '#2a1d26', '#5e3e42'], p = (pts, cols = P0) => hoardPoly(c, x, base, 0, pts.map(([a, b]) => [a * dir, b]), cols);
+    box(c, x - 34, base - 18, 68, 18, '#1a121a'); box(c, x - 38, base - 22, 76, 6, '#3a2830'); box(c, x - 38, base - 22, 76, 2, '#6e4a4c');
+    for (let k = 0; k < 5; k++) box(c, x - 26 + k * 12, base - 12, 6, 2, '#5e0c14');      // Runenzeile
+    p([[-24, -22], [-28, -44], [-20, -70], [-6, -84], [10, -78], [16, -54], [26, -40], [28, -22]]);      // Mantel
+    p([[-6, -80], [14, -74], [24, -56], [18, -52], [4, -62]]);                                         // Arm zum Schwert
+    p([[-8, -82], [-10, -98], [0, -108], [12, -102], [16, -90], [10, -82]]);                       // Kapuze
+    box(c, x + (dir > 0 ? 6 : -12), base - 98, 6, 12, '#060407');
+    litLine(c, [[x + 24 * dir, base - 60], [x + 24 * dir, base - 22]], 4, NAVE.iron); litLine(c, [[x + 14 * dir, base - 52], [x + 34 * dir, base - 52]], 4, NAVE.iron);
+    for (const [a, b, l] of [[-14, -60, 30], [-4, -64, 36], [8, -50, 24]]) litLine(c, [[x + a * dir, base + b], [x + (a - 4) * dir, base + b + l]], 1, ['#120c12', '#120c12', '#120c12']);
+  }
+  // Kerzen auf dem Schutt: tropfendes Wachs; die Flammen zeichnet ruinsMidFx
+  function naveCandles(c, r, x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const cx = snap(x + (i - (n - 1) / 2) * 8 + r() * 3), hh = snap(6 + r() * 14), cy = snap(y + r() * 4);
+      box(c, cx - 4, cy - 2, 8, 4, NAVE.wax[0]); box(c, cx - 2, cy - hh, 4, hh, NAVE.wax[1]); box(c, cx - 2, cy - hh, 2, hh, NAVE.wax[2]); box(c, cx - 4, cy - 2, 6, 2, NAVE.wax[1]);
+      ruinCandles.push([cx, cy - hh, r() * 9]);
+    }
+  }
   function bakeRuins(c, w, h) {
-    const r = mulberry32(42);
-    const base = GROUND_Y - 6;
-    box(c, 0, base - 6, w, h - base + 6, '#120d18');
+    const r = mulberry32(42), base = GROUND_Y - 6;
+    ruinCandles = []; ruinCages = []; ruinFlags = [];
+    const jag = (x, s, a) => (wyrmNoise(x * 0.05, s) - 0.5) * a + (wyrmNoise(x * 0.17, s + 2) - 0.5) * a * 0.4;
+    // Seitenwände: außen hoch, zur Mitte hin eingestürzt
+    naveWall(c, -4, 356, base, (x) => 214 - Math.max(0, x - 210) * 1.15 + jag(x, 3, 40), [[60, 24, 116, 44], [164, 24, 116, 44], [262, 20, 72, 34]], 5);
+    naveWall(c, 1100, w + 4, base, (x) => 226 - Math.max(0, 1236 - x) * 1.35 + jag(x, 9, 40), [[1190, 17, 60, 30], [1296, 24, 118, 44], [1366, 20, 118, 44]], 8);
+    // Pfeiler mit Gewölberesten; zwischen ihnen hängen Käfige und Fahnen
+    naveRib(c, 206, base - 262, 92, 15, -Math.PI, -0.95, 4); naveRib(c, 1150, base - 262, 96, 15, -1.5, 0, 7); naveRib(c, 20, base - 262, 92, 15, -1.9, 0, 6); naveRib(c, 1352, base - 262, 104, 15, -Math.PI, -0.9, 6);
+    navePier(c, 113, base, 21, 270, false, 11); navePier(c, 1246, base, 21, 270, false, 12);
+    navePier(c, 330, base, 18, 178, true, 13); navePier(c, 1010, base, 18, 52, true, 14);
+    navePier(c, 470, base, 15, 70, true, 15); navePier(c, 862, base, 15, 58, true, 17);
+    ruinCages.push([206, base - 346, 96, 30, 46], [1306, base - 346, 60, 30, 46]);
+    ruinFlags.push([113, base - 236, 26, 104, 0], [1246, base - 236, 26, 112, 2], [330, base - 128, 20, 62, 4]);
 
-    const cols = [];
-    let x = 30;
-    while (x < w) {
-      cols.push({ x: snap(x), cw: snap(24 + r() * 16), ch: snap(110 + r() * 190), broken: r() < 0.45 });
-      x += 120 + r() * 120;
-    }
-    const COL = '#1b1524', COL_L = '#2a2034', COL_D = '#130f1a', RIM = '#3c1c2a';
-    // eingestürzte Mauer dahinter: Spitzbogenfenster, aus denen Dunkel starrt
-    for (let wx = r() * 120; wx < w; wx += 260 + r() * 200) {
-      const ww = snap(140 + r() * 120), wh = snap(120 + r() * 90);
-      for (let k = 0; k < ww; k += 2) {
-        const top = snap(base - wh + Math.abs(Math.sin(k * 0.07 + wx)) * 30 + (k > ww * 0.6 ? (k - ww * 0.6) * 0.5 : 0));
-        box(c, wx + k, top, 2, base - top, '#150f1c');
-      }
-      for (let k = 22; k < ww - 30; k += 46) {
-        const fh = 44, fy = base - wh + 50;
-        box(c, wx + k, fy, 16, fh, '#08060c');
-        for (let s = 0; s < 16; s += 2) box(c, wx + k + s, fy - 8 + Math.abs(s - 7) * 1.1, 2, 8, '#08060c');
-      }
-      for (let y = base - 14; y > base - wh + 30; y -= 14) box(c, wx, y, ww * (0.6 + r() * 0.3), 2, '#110c17');
-    }
-    // Bögen zwischen benachbarten Säulen
-    c.strokeStyle = COL; c.lineWidth = 16;
-    for (let i = 0; i < cols.length - 1; i++) {
-      const a = cols[i], b = cols[i + 1];
-      if (a.broken || b.broken || r() < 0.4) continue;
-      const top = base - Math.min(a.ch, b.ch);
-      const ax = a.x + a.cw / 2, bx = b.x + b.cw / 2;
-      c.beginPath(); c.arc((ax + bx) / 2, top + 8, (bx - ax) / 2, Math.PI, 0); c.stroke();
-    }
-    // Statue eines Kriegers
-    const sx = snap(w * 0.36);
-    c.fillStyle = '#18121f';
-    c.fillRect(sx - 30, base - 40, 60, 40);
-    c.beginPath();
-    c.moveTo(sx - 18, base - 40); c.lineTo(sx - 14, base - 150); c.quadraticCurveTo(sx, base - 175, sx + 14, base - 150);
-    c.lineTo(sx + 18, base - 40); c.closePath(); c.fill();
-    ell(c, sx, base - 160, 12, 14); c.fill();
-    c.fillRect(sx - 2, base - 140, 4, 110);
-    c.fillRect(sx - 12, base - 140, 24, 6);
-    // Hörnerhelm, erhobenes Schwert, abgebrochener Schildarm
-    c.beginPath(); c.moveTo(sx - 10, base - 166); c.quadraticCurveTo(sx - 26, base - 172, sx - 24, base - 192); c.lineTo(sx - 20, base - 190); c.quadraticCurveTo(sx - 20, base - 174, sx - 6, base - 170); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(sx + 10, base - 166); c.quadraticCurveTo(sx + 26, base - 172, sx + 24, base - 192); c.lineTo(sx + 20, base - 190); c.quadraticCurveTo(sx + 20, base - 174, sx + 6, base - 170); c.closePath(); c.fill();
-    c.fillRect(sx + 12, base - 168, 8, 34);
-    c.fillRect(sx + 14, base - 250, 4, 84); c.fillRect(sx + 6, base - 172, 20, 4);
-    c.fillRect(sx - 26, base - 146, 10, 16);
-    box(c, sx + 10, base - 150, 2, 110, RIM);
-    box(c, sx + 18, base - 248, 2, 76, RIM);
-    box(c, sx - 6, base - 166, 4, 2, '#4a0e12'); box(c, sx + 2, base - 166, 4, 2, '#4a0e12');   // leere Augen, blutig
-    for (let k = 0; k < 4; k++) box(c, sx - 14 + r() * 24, base - 130 + r() * 80, 2, 10 + r() * 16, COL_D);
-    box(c, sx - 4, base - 160, 2, 30, '#2a0c10');   // Blutspur aus dem Helm
-
-    cols.forEach((col) => {
-      const top = base - col.ch;
-      box(c, col.x - 6, base - 14, col.cw + 12, 14, COL);           // Sockel
-      box(c, col.x - 6, base - 14, col.cw + 12, 2, COL_L);
-      if (col.broken) {
-        c.fillStyle = COL;
-        c.beginPath();
-        c.moveTo(col.x, base); c.lineTo(col.x, top + 10);
-        c.lineTo(col.x + col.cw * 0.3, top - 6); c.lineTo(col.x + col.cw * 0.5, top + 8);
-        c.lineTo(col.x + col.cw * 0.75, top - 2); c.lineTo(col.x + col.cw, top + 14);
-        c.lineTo(col.x + col.cw, base); c.closePath(); c.fill();
-        box(c, col.x + col.cw + 8, base - 10, 18, 10, COL);           // Trümmer daneben
-        box(c, col.x + col.cw + 8, base - 10, 18, 2, COL_L);
-      } else {
-        box(c, col.x, top, col.cw, col.ch, COL);
-        box(c, col.x - 6, top - 10, col.cw + 12, 10, COL);            // Kapitell
-        box(c, col.x - 6, top - 10, col.cw + 12, 2, COL_L);
-        box(c, col.x - 6, top - 2, col.cw + 12, 2, COL_D);
-      }
-      for (let fx = col.x + 6; fx < col.x + col.cw - 3; fx += 8) box(c, fx, top + 12, 2, col.ch - 26, COL_D);   // Kannelur
-      box(c, col.x + col.cw - 2, top + 6, 2, col.ch - 20, RIM);       // Mondlicht-Kante
-      // Risse und tote Ranken
-      for (let k = 0; k < 2; k++) {
-        let qx = col.x + 4 + r() * (col.cw - 8), qy = top + 20 + r() * (col.ch - 60);
-        for (let q = 0; q < 5; q++) { box(c, qx, qy, 2, 4, '#0c0910'); qx += r() < 0.5 ? -2 : 2; qy += 4; }
-      }
-      if (!col.broken && r() < 0.7) {
-        for (let k = 0; k < col.cw + 8; k += 4) box(c, col.x - 4 + k, top - 2, 2, 6 + Math.abs(Math.sin(k * 0.9 + col.x)) * (20 + r() * 30), r() < 0.5 ? '#1a1a1a' : '#221a1e');
-      }
-    });
-
-    // aufgespießte Schädel zwischen den Säulen
-    for (let i = 0; i < 5; i++) pike(c, 60 + r() * (w - 120), base, 70 + r() * 40, '#140f1a', '#7a7064', '#a09486');
-
-    // toter Baum, an seinem Ast ein Gehenkter
-    const tx = w * 0.8;
-    c.strokeStyle = '#140f1a'; c.lineCap = 'round';
-    const tree = (x0, y0, ang, len, wd, d) => {
+    // toter Baum, der durch die Mauer gebrochen ist, an seinem Ast ein Gehenkter
+    const tree = [];
+    const grow = (x0, y0, ang, len, wd, d) => {
       const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
-      c.lineWidth = Math.max(2.5, wd); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-      if (d > 0) {
-        tree(x1, y1, ang - 0.35 - r() * 0.3, len * 0.72, wd * 0.65, d - 1);
-        tree(x1, y1, ang + 0.3 + r() * 0.3, len * 0.68, wd * 0.6, d - 1);
-      }
+      tree.push([x0, y0, x1, y1, wd]);
+      if (d > 0) { grow(x1, y1, ang - 0.32 - r() * 0.34, len * 0.74, wd * 0.66, d - 1); grow(x1, y1, ang + 0.3 + r() * 0.34, len * 0.7, wd * 0.6, d - 1); }
     };
-    tree(tx, base, -Math.PI / 2 - 0.08, 70, 12, 5);
-    c.lineWidth = 7; c.beginPath(); c.moveTo(tx - 2, base - 96); c.quadraticCurveTo(tx + 40, base - 110, tx + 74, base - 132); c.stroke();
-    c.lineWidth = 3; c.beginPath(); c.moveTo(tx + 60, base - 124); c.lineTo(tx + 76, base - 146); c.stroke();
-    hanged(c, tx + 52, base - 118, 18, '#140f1a', RIM);
+    grow(1192, base + 4, -Math.PI / 2 + 0.1, 58, 12, 5); grow(1196, base - 58, -2.75, 44, 6, 1);
+    c.lineCap = 'round';
+    for (const [o, col, thin] of [[0, '#080507', 0], [-1.5, '#3e262a', 3]]) for (const [a, b, x, y, wd] of tree) { if (wd - thin < 1) continue; c.strokeStyle = col; c.lineWidth = thin ? wd * 0.3 : Math.max(2.5, wd); c.beginPath(); c.moveTo(a + o, b); c.lineTo(x + o, y); c.stroke(); }
+    hanged(c, 1160, base - 76, 8, '#0a0609', '#5a3032');
+
+    // steinerne Trauernde, Schutt, Säulentrommeln
+    naveMourner(c, 396, base, 1); naveMourner(c, 735, base, -1);
+    for (const [x, hw, hh, s] of [[60, 120, 34, 1], [250, 90, 30, 2], [520, 96, 26, 3], [800, 100, 26, 4], [1080, 110, 36, 5], [1210, 80, 30, 6], [1360, 90, 38, 7]]) naveHeap(c, x, hw, hh, base + 4, s);
+    for (const [x, rad] of [[548, 17], [880, 15], [1090, 18], [196, 17]]) {      // umgestürzte Trommeln, Stirnseite zum Betrachter
+      const y = base - rad + 2, s = x < NAVE.mid ? 1 : -1;
+      dither(c, x - rad * 2.6, y - rad, rad * 5.2, rad * 2 + 2, (X, Y) => {
+        const dx = (X - x) / rad, dy = (Y - y) / rad, d = Math.hypot(dx, dy), body = -s * (X - x);
+        if (d < 1) return d > 0.86 ? 0.66 : d < 0.18 ? 0.02 : clamp(0.36 - dy * 0.14 + (wyrmNoise(X * 0.14, Y * 0.14) - 0.5) * 0.3, 0, 1);
+        if (body < 0 || body > rad * 1.5 || Math.abs(dy) > 1) return null;
+        return clamp(0.4 - dy * 0.34 + (Math.floor(Math.asin(dy) * 5) % 2 ? -0.14 : 0), 0, 1);
+      }, RUIN.mid);
+    }
+    // aufgespießte Schädel und Speere derer, die hier zuletzt standen
+    for (const [x, hh, lean] of [[292, 104, -0.06], [586, 62, 0.14], [716, 58, -0.12], [930, 66, 0.1], [1130, 92, -0.05]]) {
+      const tx = x + Math.sin(lean) * hh, ty = base - Math.cos(lean) * hh;
+      litLine(c, [[x, base + 4], [tx, ty]], 3, NAVE.wood); litLine(c, [[tx, ty], [tx + Math.sin(lean) * 12, ty - 12]], 2.4, NAVE.iron);
+      pixEllipse(c, tx, ty + 6, 8, 8, NAVE.bone[0]); pixEllipse(c, tx, ty + 5, 6, 6, NAVE.bone[1]); pixEllipse(c, tx - 1, ty + 2, 4, 3, NAVE.bone[2]);
+      box(c, tx - 4, ty + 4, 2, 4, NAVE.bone[0]); box(c, tx + 2, ty + 4, 2, 4, NAVE.bone[0]); box(c, tx - 2, ty + 10, 6, 4, NAVE.bone[1]);
+      box(c, tx - 1, ty + 14, 2, 14 + r() * 16, RUIN.blood[1]);
+    }
+    for (const [x, y, n] of [[356, base - 6, 3], [436, base - 4, 4], [612, base - 2, 3], [690, base - 2, 2], [896, base - 6, 4], [972, base - 4, 3], [150, base - 10, 3], [1290, base - 12, 4]]) naveCandles(c, r, x, y, n);
+    box(c, 0, base - 2, w, h - base + 2, '#0b0709');
+    // roter Dunst zwischen den Steinen
+    dither(c, 0, base - 70, w, 76, (x, y) => (y - base + 70) / 76 + (wyrmNoise(x * 0.012, y * 0.03) - 0.5) * 0.4, bands([[0, '#6a2230', 0], [0.6, '#6a2230', 0.08], [1, '#7a2c34', 0.16]], 4), true);
+  }
+  // Käfige pendeln an ihren Ketten, Blutfahnen wehen, Kerzen flackern
+  function ruinsMidFx(c, t, ox, oy) {
+    for (const [fx, fy, wd, len, s] of ruinFlags) {
+      const x = ox + fx, y = oy + fy;
+      if (x < -40 || x > VIEW_W + 40) continue;
+      box(c, x - wd / 2 - 4, y - 4, wd + 8, 4, '#2a1a1c'); box(c, x - wd / 2 - 4, y - 4, wd + 8, 2, '#6a4038');
+      for (let i = 0; i < len; i += 2) {
+        const q = i / len, sway = Math.round(Math.sin(t * 1.6 - i * 0.045 + s) * 2.4 * q) * 2, fold = Math.sin(i * 0.05 - t * 1.6 + s);
+        const tear = q > 0.72 ? snap((q - 0.72) * 40 * wyrmHash(i >> 2, s + 5)) : 0, hw = wd / 2;
+        box(c, x - hw + sway, y + i, wd - tear, 2, fold > 0.3 ? '#5a1216' : '#480e13');
+        box(c, x - hw + sway, y + i, 2, 2, '#8a2a24'); box(c, x + hw - 6 + sway - tear, y + i, 4, 2, '#2a080c');
+        const m = Math.abs(i - len * 0.36), mk = m < 12 ? 9 - m * 0.4 : 0;      // Baals gehörntes Zeichen
+        if (mk > 0) { box(c, x - mk + sway, y + i, 4, 2, '#b08a54'); box(c, x + mk - 4 + sway, y + i, 4, 2, '#8a6438'); if (i > len * 0.36) box(c, x - 1 + sway, y + i, 2, 2, '#b08a54'); }
+      }
+    }
+    ruinCages.forEach(([kx, ky, chain, wd, hh], n) => {
+      const x = ox + kx, a = Math.sin(t * 0.8 + n * 2) * 0.05;
+      if (x < -60 || x > VIEW_W + 60) return;
+      for (let k = 0; k < chain; k += 6) box(c, x + a * k, oy + ky + k, 2, 4, '#0c080c');
+      const kx2 = snap(x + a * chain), y = snap(oy + ky + chain);
+      box(c, kx2 - 4, y - 4, 10, 4, '#120c12'); box(c, kx2 - wd / 2 + 4, y, wd - 6, 4, '#120c12');
+      pixEllipse(c, kx2 + 3, y + hh - 26, 6, 6, '#7a6460'); box(c, kx2 + 1, y + hh - 26, 2, 4, '#0c070a'); box(c, kx2 + 5, y + hh - 26, 2, 4, '#0c070a');      // der Gefangene
+      box(c, kx2 - 2, y + hh - 18, 10, 2, '#5e4a4a'); box(c, kx2, y + hh - 14, 8, 2, '#5e4a4a'); box(c, kx2 + 2, y + hh - 20, 2, 14, '#7a6460'); box(c, kx2 - 8, y + hh - 6, 18, 4, '#5e4a4a');
+      for (let k = 0; k <= wd; k += 6) { box(c, kx2 - wd / 2 + k, y + 4, 2, hh - 4, '#120c12'); }
+      box(c, kx2 - wd / 2, y + 4, 2, hh - 4, '#6a4a48'); box(c, kx2 - wd / 2 - 2, y + hh, wd + 6, 4, '#120c12'); box(c, kx2 - wd / 2 - 2, y + hh * 0.5, wd + 6, 2, '#2a1c22');
+    });
+    ruinCandles.forEach(([kx, ky, s]) => {
+      const x = ox + kx, y = oy + ky;
+      if (x < -10 || x > VIEW_W + 10) return;
+      const f = Math.sin(Math.floor(t * 9) * 1.7 + s), sway = f > 0.6 ? 2 : 0;
+      box(c, x - 1, y - 4, 2, 4, '#ff8a3a'); box(c, x - 1 + sway, y - (f > 0 ? 8 : 6), 2, 4, '#ffd890');
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.1; pixEllipse(c, x, y - 4, 10, 9, '#ff7a30'); c.restore();
+    });
   }
 
+  /* ---- Boden: Platten des Mittelschiffs, zum Betrachter hin breiter. Blut steht in den Fugen und in flachen Lachen ----
+     Die Lachen spiegeln (ruinsWet), liegen aber dunkel genug, dass sie niemand für eine Ankündigung hält */
+  const ruinPool = (x, y) => wyrmNoise(x * 0.0085 + 11, y * 0.034 + 2) * 0.78 + wyrmNoise(x * 0.045, y * 0.13) * 0.22 - 0.7;      // > 0: hier steht Blut
   function bakeGround(c, w, h) {
-    const r = mulberry32(77);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#2a2230'], [0.4, '#1a141e'], [1, '#08070b']], 6));
-    box(c, 0, 0, w, 4, '#4a3a44');
-    box(c, 0, 0, w, 2, '#6a4a3e');           // Fackelschein auf der Kante
-
-    // Steinplatten: Fugen
-    box(c, 0, 30, w, 2, '#0c0a10');
-    box(c, 0, 32, w, 2, '#2c2430');
-    for (let x = r() * 60; x < w; x += 50 + r() * 60) {
-      box(c, x, 4, 2, 26, '#0c0a10');
-      box(c, x + 2, 4, 2, 26, '#2c2430');
-    }
-    for (let x = r() * 80; x < w; x += 70 + r() * 70) box(c, x, 34, 2, h - 34, '#0a080c');
-    // eingetrocknetes Blut in Lachen und Schleifspuren
-    for (let i = 0; i < 14; i++) {
-      const x = r() * w, y = 10 + r() * 40, rx = 10 + r() * 26;
-      pixEllipse(c, x, y, rx, 3 + r() * 3, '#240c12');
-      pixEllipse(c, x - rx * 0.2, y, rx * 0.5, 2, '#3a0e14');
-      if (r() < 0.5) box(c, x + rx * 0.6, y, 30 + r() * 40, 2, '#1e0a10');
-    }
-    // Moos in den Fugen
-    for (let i = 0; i < 60; i++) box(c, r() * w, 28 + (r() < 0.5 ? 0 : 4), 4 + r() * 8, 2, r() < 0.5 ? '#1e2218' : '#262a1c');
-    // Risse
-    c.strokeStyle = '#0e0b12'; c.lineWidth = 2;
-    for (let i = 0; i < 40; i++) {
-      let x = r() * w, y = 6 + r() * 56;
-      c.beginPath(); c.moveTo(x, y);
-      for (let q = 0; q < 4; q++) { x += r() * 14 - 4; y += r() * 8 - 3; c.lineTo(x, y); }
-      c.stroke();
-    }
-    // Geröll
-    for (let i = 0; i < 70; i++) {
-      const x = r() * w, y = 6 + r() * 10, rx = 2 + r() * 4, ry = 1.5 + r() * 2;
-      box(c, x - rx, y - ry, rx * 2, Math.max(2, ry * 2), r() < 0.5 ? '#3a3040' : '#241c28');
-    }
-    // Knochen & Schädel
-    for (let i = 0; i < 18; i++) {
-      const x = r() * w, y = 8 + r() * 14, a = r() * Math.PI, l = 7 + r() * 7;
-      c.strokeStyle = '#6a6258'; c.lineWidth = 2.5; c.lineCap = 'square';
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.4); c.stroke();
-    }
-    for (let i = 0; i < 6; i++) {
-      const x = snap(r() * w), y = snap(10 + r() * 8);
-      box(c, x - 4, y - 4, 10, 8, '#8a8274');
-      box(c, x - 4, y - 4, 10, 2, '#b0a896');
-      box(c, x - 2, y, 2, 2, '#0a080c'); box(c, x + 2, y, 2, 2, '#0a080c');
-    }
-    // zerbrochene Klingen und Helme der Gefallenen
+    const r = mulberry32(77), ROWS = 4.6, fade = (y) => 1 - 0.7 * Math.pow(y / h, 0.8);
+    const SLAB = bands([[0, '#08060a'], [0.25, '#1a131a'], [0.5, '#34262e'], [0.75, '#5a4046'], [1, '#94685e']], 9);
+    const GORE = bands([[0, '#120306'], [0.4, '#2c070c'], [0.75, '#5a0f14'], [1, '#a83028']], 7);
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = Math.pow(y / h, 0.62) * ROWS, row = Math.floor(p), f = p - row, wide = 92 + row * 8, sx = x / wide + row * 0.5 + wyrmHash(row, 13) * 0.3, col = Math.floor(sx), e = (sx - col) * wide;
+      const tone = wyrmHash(col + 7, row + 60), jag = wyrmNoise(x * 0.12, y * 0.3) * 1.6;
+      if (y < 4) return 0.7 + tone * 0.16 + (wyrmNoise(x * 0.1, 2) - 0.5) * 0.5;                          // Kante im Fackelschein
+      if (e < 1.4 + jag || f < 0.07) return 0.02;
+      if (tone > 0.5 && Math.abs(wyrmNoise(x * 0.035 + col * 9, y * 0.09 + row * 7) - 0.5) < 0.018) return 0.05;      // Riss
+      const bevel = f < 0.2 || e < 4.5 ? 0.16 : wide - e < 3 ? -0.1 : 0;
+      const seal = tone > 0.9 && Math.abs(Math.hypot((e - wide / 2) / wide * 2.4, (f - 0.5) * 2) - 0.7) < 0.1 ? -0.2 : 0;      // eingemeißelte Ringe auf Grabplatten
+      return clamp((0.4 + tone * 0.2 + bevel + seal + (wyrmNoise(x * 0.06, y * 0.14) - 0.5) * 0.3 + (wyrmNoise(x * 0.3, y * 0.5) - 0.5) * 0.14) * fade(y), 0, 1);
+    }, SLAB);
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 5) return null;
+      const g = ruinPool(x, y), p = Math.pow(y / h, 0.62) * ROWS, seam = p % 1 < 0.07;
+      if (g < 0) return seam && g > -0.16 ? 0.5 : null;                                                     // aus den Lachen in die Fugen gelaufen
+      return clamp((g < 0.018 ? 0.75 : 0.36 + (wyrmNoise(x * 0.05, y * 0.4) - 0.5) * 0.3) * (fade(y) + 0.1), 0, 1);
+    }, GORE);
+    // Splitter, Knochen, Schädel, Klingen und Helme der Gefallenen
+    for (let i = 0; i < 110; i++) { const x = r() * w, y = 6 + r() * 34, s = 2 + r() * 5; box(c, x, y + 2, s + 2, 2, '#0c080c'); box(c, x, y, s, 2, r() < 0.4 ? '#7a5852' : '#4a363c'); }
+    bones(c, r, w, 14, '#7a6660');
+    for (let i = 0; i < 6; i++) { const x = (i + 0.2 + r() * 0.6) * w / 6, y = 12 + r() * 14; box(c, x - 6, y + 4, 18, 2, '#0c080c'); skull(c, x, y, '#7e6c66', '#b09c90'); }
     for (let i = 0; i < 7; i++) {
-      const x = snap(r() * w), y = snap(10 + r() * 20);
-      if (i % 2) { box(c, x, y, 22, 4, '#5a5660'); box(c, x, y, 22, 2, '#8a8690'); box(c, x - 6, y - 2, 6, 6, '#2a1c14'); }
-      else { pixEllipse(c, x, y, 7, 5, '#3a3640'); box(c, x - 6, y - 2, 12, 2, '#5a5660'); box(c, x - 8, y - 4, 2, 4, '#6a6258'); box(c, x + 6, y - 4, 2, 4, '#6a6258'); }
+      const x = snap((i + r() * 0.8) * w / 7), y = snap(12 + r() * 20);
+      if (i % 2) { box(c, x, y + 2, 28, 2, '#0a070b'); box(c, x, y, 24, 2, '#8a7a80'); box(c, x - 2, y - 2, 2, 6, '#6a4a34'); box(c, x - 8, y, 6, 2, '#3a2420'); }
+      else { pixEllipse(c, x, y, 8, 5, '#2a2028'); pixEllipse(c, x - 1, y - 1, 6, 3, '#5a4a52'); box(c, x - 6, y + 2, 12, 2, '#0a070b'); box(c, x - 12, y - 4, 4, 2, '#8a7870'); box(c, x + 8, y - 4, 4, 2, '#8a7870'); }
+    }
+  }
+  const ruinsWet = (c, w, h) => dither(c, 0, 5, w, h - 5, (x, y) => (ruinPool(x, y) > 0.012 ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]);
+
+  /* Vordergrund: Schutt der Kathedrale, nur der Kamm glimmt. Je Haufen ein Fundstück – alles bleibt unter den Füßen (FRONT_TOP) */
+  function bakeBranches(c) {
+    const r = mulberry32(99), base = VIEW_H + 6, INK = ['#030204', '#0d080c', '#54282a'], IRON = ['#030204', '#0e0a0e', '#5a3434'];
+    const HEAP = bands([[0, '#030204'], [0.5, '#0d080c'], [0.8, '#2a161a'], [1, '#6e3632']], 7);
+    for (let i = 0; i < 9; i++) {
+      const x = 30 + i * (FRONT_SPAN / 9) + r() * 90, hh = 34 + r() * 14, fx = x + 100;
+      switch (i % 5) {
+        case 0:                                                                                              // Chorgitter, verbogen
+          for (let k = 0; k < 6; k++) { const px = fx - 20 + k * 17, top = VIEW_H - 66 + (k % 3) * 5, lean = (k - 2) * 1.6; litLine(c, [[px, base], [px + lean, top]], 3, IRON); hoardPoly(c, px + lean, top, 0.03 * k, [[-5, 0], [0, -11], [5, 0]], IRON, 2); }
+          litLine(c, [[fx - 26, VIEW_H - 44], [fx + 76, VIEW_H - 38]], 3, IRON);
+          break;
+        case 1:                                                                                              // Kapitell und Trommel
+          hoardPoly(c, fx + 10, VIEW_H - 8, -0.24, [[-34, -46], [36, -46], [30, -34], [22, -14], [22, 20], [-22, 20], [-22, -14], [-30, -34]], INK);
+          for (let k = -2; k < 3; k++) litLine(c, [[fx + 2 + k * 10, VIEW_H - 38 - k * 2], [fx + 8 + k * 9, VIEW_H - 8]], 1.6, [INK[0], '#2a161a', '#2a161a']);
+          break;
+        case 2: {                                                                                            // Kopf eines Standbilds, die Augen leer
+          hoardPoly(c, fx + 24, VIEW_H - 22, 0.32, [[-24, 26], [-28, -6], [-22, -30], [-6, -40], [14, -38], [26, -22], [28, 4], [20, 26]], INK);
+          hoardPoly(c, fx + 24, VIEW_H - 22, 0.32, [[-30, -20], [-24, -32], [26, -30], [30, -18]], IRON);
+          for (const m of [-10, 10]) hoardPoly(c, fx + 24 + m, VIEW_H - 26 + m * 0.3, 0.32, [[-6, -3], [6, -3], [4, 4], [-4, 4]], ['#030204', '#030204', '#030204']);
+          litLine(c, [[fx + 24, VIEW_H - 24], [fx + 20, VIEW_H - 12]], 3, INK); box(c, fx + 12, VIEW_H - 20, 2, 16, '#6e1216'); box(c, fx + 30, VIEW_H - 14, 2, 14, '#6e1216');
+          break;
+        }
+        case 3:                                                                                              // Schwerter der Gefallenen, ein Hörnerhelm
+          hoardSword(c, fx - 6, base, 78, -0.16, INK, IRON); hoardSword(c, fx + 30, base, 64, 0.26, INK, IRON);
+          pixEllipse(c, fx + 62, VIEW_H - 16, 20, 18, IRON[2]); pixEllipse(c, fx + 63, VIEW_H - 14, 20, 18, INK[1]); box(c, fx + 42, VIEW_H - 18, 42, 4, '#2a161a');
+          for (const s of [-1, 1]) litLine(c, [[fx + 62 + s * 18, VIEW_H - 22], [fx + 62 + s * 32, VIEW_H - 28], [fx + 62 + s * 34, VIEW_H - 44]], 5, INK);
+          break;
+        default:                                                                                             // Stück Maßwerk
+          for (const [o, col] of [[0, '#030204'], [0, INK[1]], [-1.5, INK[2]]]) {
+            c.strokeStyle = col; c.lineWidth = col === '#030204' ? 11 : col === INK[1] ? 8 : 2;
+            c.beginPath(); c.arc(fx + 24 + o, VIEW_H + 2 + o, 58, Math.PI * 1.06, Math.PI * 1.78); c.stroke();
+            for (const a of [1.2, 1.42, 1.62]) { c.beginPath(); c.moveTo(fx + 24 + o, VIEW_H + 4); c.lineTo(fx + 24 + Math.cos(Math.PI * a) * 56 + o, VIEW_H + 2 + Math.sin(Math.PI * a) * 56); c.stroke(); }
+          }
+      }
+      for (const [dx, hw, k, s] of [[0, 122 + r() * 26, 1, 0], [140, 98, 0.62, 3]]) {
+        const cx = x + dx, top = perLine((X) => { const u = (X - cx) / hw; return base - hh * k * Math.max(0, Math.cos(u * Math.PI / 2)) ** 1.1 - (wyrmHash(Math.floor(X / 14 + s), i) - 0.5) * 9 - wyrmNoise(X * 0.2, i + 30) * 3; });
+        dither(c, cx - hw, VIEW_H - 70, hw * 2, 76, (X, Y) => {
+          const d = Y - top(X);
+          if (d < 0) return null;
+          const cell = wyrmHash(Math.floor(X / 14 + s), Math.floor((Y + X * 0.2) / 10) + i);
+          return clamp((d < 2 ? 0.95 : 0.5 - d * 0.012 + (cell - 0.5) * 0.36) - Math.max(0, (X - cx) / hw) * 0.3, 0, 1);
+        }, HEAP);
+      }
     }
   }
 
+  // Fackel: eiserner Feuerkorb auf dem Stumpf eines Pfeilers, daran Ketten und ein Schädel
+  function drawTorch(c, i, t) {
+    const b = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    b(-18, -8, 36, 8, '#1c141a'); b(-18, -8, 36, 2, '#6a4a48'); b(-14, -16, 28, 8, '#2a1e26'); b(-14, -16, 28, 2, '#5a4044');
+    b(-10, -92, 20, 76, '#2a1e26'); b(-10, -92, 4, 76, '#6a4a4a'); b(-4, -92, 2, 76, '#120c12'); b(4, -92, 2, 76, '#120c12'); b(6, -92, 4, 76, '#1a121a');
+    b(-10, -56, 20, 4, '#120c12'); b(-10, -58, 20, 2, '#5a4044');
+    b(-14, -100, 28, 8, '#33242c'); b(-14, -100, 28, 2, '#8a5c50'); b(-14, -94, 28, 2, '#140d14');
+    b(-2, -112, 4, 12, '#140e14');
+    c.beginPath(); c.moveTo(-18, -122); c.lineTo(18, -122); c.lineTo(10, -108); c.lineTo(-10, -108); c.closePath(); c.fillStyle = '#1e161c'; c.fill();
+    for (const x of [-16, -8, 0, 8, 14]) b(x, -128, 2, 14, '#140e14');
+    b(-18, -122, 36, 2, '#a05a3a'); b(-14, -112, 28, 2, '#5a3830');
+    if (i % 2) { b(-6, -84, 12, 10, '#8a7a70'); b(-6, -84, 12, 2, '#bcaa9a'); b(-4, -80, 2, 4, '#0a070a'); b(2, -80, 2, 4, '#0a070a'); b(-4, -74, 8, 4, '#7a6a62'); b(-2, -68, 2, 14, '#6e1216'); }
+    else { for (let k = 0; k < 5; k++) b(12 + (k % 2) * 2, -110 + k * 6, 2, 4, '#3a2a30'); b(-6, -90, 2, 26, '#5e0c14'); b(0, -90, 2, 14, '#6e1216'); }
+    // Flackern in festen Schritten (wie Animationsbilder)
+    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 10) + i) * 2);
+    flame(c, 0, -121, 13, 33 * f, sway, '#c8341a');
+    flame(c, 0, -121, 9, 22 * f, sway * 0.8, '#ff8a2a');
+    flame(c, 0, -121, 4, 12 * f, sway * 0.5, '#fff0b0');
+    for (const x of [-12, -4, 4, 10]) b(x, -126, 2, 8, '#2a1a18');
+  }
 
-  // Vordergrund-Äste (bleiben unterhalb der Füße, damit nichts verdeckt wird)
-  const BRANCHES = (() => {
-    const r = mulberry32(99);
-    const out = [];
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    for (let i = 0; i < 7; i++) {
-      const segs = [];
-      const grow = (x, y, ang, wd, d) => {
-        const len = 12 + r() * 9;
-        const nx = x + Math.cos(ang) * len, ny = y + Math.sin(ang) * len;
-        segs.push([x, y, nx, ny, wd]);
-        if (d < 3) {
-          grow(nx, ny, ang + (r() - 0.5) * 0.6, wd * 0.72, d + 1);
-          if (r() < 0.5) grow(nx, ny, ang + (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.5), wd * 0.5, d + 2);
-        }
-      };
-      grow(0, VIEW_H + 8, -Math.PI / 2 + (r() - 0.5) * 0.9, 9, 0);
-      out.push({ x: 80 + i * (span / 7) + r() * 140, segs });
-    }
-    return out;
-  })();
   /* Hoher Vordergrund (frontDense): dunkle Umrisse über die ganze Bildhöhe, selten genug, dass höchstens zwei zugleich
      im Bild stehen. at = Stellen auf der Ebene (Einheiten), draw(x, i) zeichnet einen */
   const DENSE = '#07060a';
   const denseAt = (at, draw) => at.forEach((x, i) => draw(snap(x), i));
-  // Blutruinen: geborstene Säulen
-  function ruinsDense(c) {
-    const r = mulberry32(601);
-    denseAt([300, 1010, 1560, 2290], (x, i) => {
-      const top = i % 2 ? 150 + r() * 60 : -4, w = 58;
-      c.fillStyle = DENSE;
-      c.beginPath(); c.moveTo(x - w / 2, VIEW_H + 4); c.lineTo(x - w / 2, top + 16);
-      for (let k = 0; k <= 6; k++) c.lineTo(x - w / 2 + k * w / 6, top + (k % 2 ? 0 : 20) * (0.5 + r() * 0.8));
-      c.lineTo(x + w / 2, VIEW_H + 4); c.closePath(); c.fill();
-      for (const dx of [-16, 0, 16]) box(c, x + dx - 2, top + 30, 4, VIEW_H, '#120e18');    // Kannelüren
-      box(c, x - w / 2, top + 30, 2, VIEW_H, '#1c1622');
-      box(c, x - w / 2 - 12, VIEW_H - 40, w + 24, 14, DENSE); box(c, x - w / 2 - 18, VIEW_H - 26, w + 36, 30, DENSE);
-      box(c, x - w / 2 - 12, VIEW_H - 40, w + 24, 2, '#1c1622');
-    });
-  }
   // Finsterwald: nahe Stämme mit Wurzeln und Aststümpfen
   function forestDense(c) {
     const r = mulberry32(607);
@@ -414,29 +668,6 @@ function makeBackdrops(P) {
         c.beginPath(); c.moveTo(x + 1, len); c.lineTo(x + 1, len + 22); c.arc(x - 13, len + 24, 14, 0, Math.PI * 0.95); c.stroke();
       }
     });
-  }
-  function bakeBranches(c) {
-    c.strokeStyle = '#040306'; c.lineCap = 'round';
-    for (const b of BRANCHES) {
-      for (const s of b.segs) {
-        c.lineWidth = Math.max(3, s[4]);
-        c.beginPath(); c.moveTo(b.x + s[0], s[1]); c.lineTo(b.x + s[2], s[3]); c.stroke();
-      }
-    }
-  }
-
-  function drawTorch(c, i, t) {
-    c.fillStyle = '#231c24'; c.fillRect(-4, -118, 8, 118);
-    c.fillStyle = '#3a3040'; c.fillRect(-4, -118, 2, 118);
-    c.fillStyle = '#2e2630'; c.fillRect(-10, -6, 20, 6);
-    c.beginPath(); c.moveTo(-16, -122); c.lineTo(16, -122); c.lineTo(9, -110); c.lineTo(-9, -110); c.closePath();
-    c.fillStyle = '#4a3e48'; c.fill();
-    c.fillStyle = '#6a5a60'; c.fillRect(-16, -122, 32, 2);
-    // Flackern in festen Schritten (wie Animationsbilder)
-    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 10) + i) * 2);
-    flame(c, 0, -121, 12, 32 * f, sway, '#c8341a');
-    flame(c, 0, -121, 8, 22 * f, sway * 0.8, '#ff8a2a');
-    flame(c, 0, -121, 4, 12 * f, sway * 0.5, '#fff0b0');
   }
 
   /* =========================================================
@@ -3040,7 +3271,7 @@ function makeBackdrops(P) {
   // weiches Rauschen 0…1 für Flecken und Risse im Knochen
   const wyrmHash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   // Werte je Spalte (bzw. Zeile) merken: beim Rastern fragt jedes Pixel denselben Kamm ab
-  const perLine = (fn) => { const m = new Map(); return (v) => { let q = m.get(v); if (q === undefined) m.set(v, q = fn(v)); return q; }; };
+  function perLine(fn) { const m = new Map(); return (v) => { let q = m.get(v); if (q === undefined) m.set(v, q = fn(v)); return q; }; }
   function wyrmNoise(x, y) {
     const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
     return lerp(lerp(wyrmHash(i, j), wyrmHash(i + 1, j), a), lerp(wyrmHash(i, j + 1), wyrmHash(i + 1, j + 1), a), b);
@@ -3714,7 +3945,7 @@ function makeBackdrops(P) {
     spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
     desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, midFx: desertMidFx, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44], warm: titanWarm },
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },
-    ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, ground: bakeGround, front: bakeBranches, frontDense: ruinsDense, light: drawTorch, moon: [736, 112, 46], moonRed: true },
+    ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, midFx: ruinsMidFx, ground: bakeGround, groundWet: ruinsWet, front: bakeBranches, light: drawTorch, moon: CATH.moon, moonRed: true, warm: ruinsWarm, bossVeil: ['#12060c', 0.42] },
     forest: { sky: forestSky, far: forestFar, mid: forestMid, midFx: forestMidFx, ground: forestGround, front: forestFront, frontDense: forestDense, light: forestLight, moon: [250, 96, 32] },
     swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, groundWet: swampWet, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, moon: [660, 150, 44] },
     cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, ground: caveGround, front: caveFront, frontDense: caveDense, light: caveLight },

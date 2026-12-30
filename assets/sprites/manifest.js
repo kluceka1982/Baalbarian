@@ -364,12 +364,12 @@ const SPRITE_MANIFEST = {
     variants: { elite: 'voidcolossus-elite.png', rage: 'voidcolossus-rage.png', eliteRage: 'voidcolossus-elite-rage.png' },
   },
   idol: {
-    sheet: 'idol.png', cell: [200, 240], foot: [94, 237], cols: 6,
+    sheet: 'idol.png', cell: [216, 240], foot: [96, 237], cols: 6,
     frames: ['body0', 'body1', 'cracked0', 'cracked1', 'slump0', 'slump1'],
     variants: {  },
   },
   idolarm: {
-    sheet: 'idolarm.png', cell: [152, 224], foot: [56, 96], cols: 8,
+    sheet: 'idolarm.png', cell: [160, 232], foot: [59, 102], cols: 8,
     frames: ['rest', 'raise', 'throw', 'fistUp', 'fistSlam', 'sweepWind', 'sweep', 'sweepLow'],
     variants: {  },
   },

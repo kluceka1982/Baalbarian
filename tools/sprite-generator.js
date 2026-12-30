@@ -4159,69 +4159,10 @@ const SpriteGen = (() => {
 
   /* =========================================================
      Bosse (ab v0.5.1, js/bosses.js). Große Figuren mit eigenem
-     Rastermaß (GRID). Der Blutgötze besteht aus zwei Bögen:
-     idol (Sockel, Rumpf, Kopf, hinterer Arm) und idolarm
-     (vorderer Arm, Ankerpunkt = Schulter), den das Spiel ansetzt.
+     Rastermaß (GRID). Der Blutgötze steht weiter unten bei den
+     räumlichen Formen (idolBody, idolArm).
      ========================================================= */
-  const GRID = {
-    idol: [224, 244, 112, 234],      // Breite, Höhe, Ursprung x, Ursprung y
-    idolarm: [160, 240, 60, 112],     // Platz links für das Ausholen der Blutsichel (sweepWind)
-  };
-
-  // Steinfarben: A Glanz, S hell, s mittel, t dunkel, T tief; R/r Blutrunen, G/g Glut (Phase 2)
-  PAL.idol = {
-    k: '#0c0a10', A: '#a49aac', S: '#7e7488', s: '#5c5466', t: '#423c4a', T: '#2a2632',
-    R: '#8a1a1a', r: '#561010', G: '#ff5a2a', g: '#c8281e', Y: '#ffd34a',
-    c: '#120a0e', m: '#1a0c10', f: '#a8300e', F: '#ff9a3a',
-    W: '#ddd4c2', w: '#a69e8c', H: '#d0c4ae', h: '#958a74', j: '#5e5444',
-    e: '#ff3a2a', E: '#ffd34a', v: '#3e4c34', V: '#56683e',
-  };
-  PAL.idolarm = PAL.idol;
-  const STONE = ['A', 'S', 's', 't', 'T'];
-
-  // Steinkörper Zeile für Zeile (Trapez), Licht von oben rechts; o.seams = Quaderfugen
-  function slab(G, top, bot, halfTop, halfBot, o = {}) {
-    const cx = o.cx || 0;
-    for (let y = top; y <= bot; y++) {
-      const half = Math.round(lerp(halfTop, halfBot, (y - top) / Math.max(1, bot - top)));
-      const x0 = cx - half, x1 = cx + half;
-      for (let x = x0; x <= x1; x++) {
-        if (x === x0 || x === x1 || y === top || (y === bot && o.closed !== false)) { G.set(x, y, 'k'); continue; }
-        const u = (x - x0) / (x1 - x0);
-        let ch = u < 0.1 ? 'T' : u < 0.28 ? 't' : u < 0.6 ? 's' : u < 0.88 ? 'S' : 'A';
-        if (y <= top + 2) ch = u > 0.3 ? 'A' : 'S';                 // Oberkante fängt das Licht
-        G.set(x, y, ch);
-      }
-      if (o.seams && y > top + 3 && y < bot - 1 && (y - top) % o.seams === 0) {
-        for (let x = x0 + 2; x <= x1 - 2; x++) { G.set(x, y, 't'); if (x > cx) G.set(x, y + 1, 'S'); }
-      }
-      // senkrechte Fugen, versetzt je Quaderreihe
-      if (o.seams && y > top + 3 && y < bot - 1) {
-        const row = Math.floor((y - top) / o.seams);
-        for (let vx = x0 + 10 + (row % 2) * 12; vx < x1 - 6; vx += 24) if ((y - top) % o.seams) G.set(vx, y, 't');
-      }
-    }
-  }
-
-  // Flechten und Moos: kleiner Fleck aus v/V um (x, y), nur auf Stein (nicht über Kontur oder Glut)
-  function mossPatch(G, x, y, n, seed) {
-    for (let i = 0; i < n; i++) {
-      const a = (i * 2.399) + seed, r = Math.sqrt(i) * 1.3;
-      G.set(Math.round(x + Math.cos(a) * r * 1.6), Math.round(y + Math.sin(a) * r * 0.7), i % 3 ? 'v' : 'V');
-    }
-  }
-
-  // Blutrunen (5×7): r = Rune, im Glutzustand G
-  const IDOL_RUNES = [
-    ['r...r', '.r.r.', '..r..', '.rrr.', '..r..', '.r.r.', 'r...r'],
-    ['rrrrr', 'r....', 'rrrr.', 'r....', 'r....', 'r..r.', 'rrrr.'],
-    ['..r..', '.rrr.', 'r.r.r', '..r..', '..r..', '.r.r.', 'r...r'],
-  ];
-  function rune(G, i, x, y, glow) {
-    IDOL_RUNES[i % IDOL_RUNES.length].forEach((row, r) => {
-      for (let c = 0; c < row.length; c++) if (row[c] === 'r') G.set(x + c, y + r, glow ? (r % 3 ? 'G' : 'Y') : (r % 2 ? 'R' : 'r'));
-    });
-  }
+  const GRID = {};
 
   // Linie aus Einzelpixeln (Risse, Glutadern)
   function crack(G, pts, ch, core) {
@@ -4235,196 +4176,6 @@ const SpriteGen = (() => {
       }
     }
   }
-
-  // Kopf des Götzen (Gesicht nach rechts): Hörner, Stirnwulst, Augenhöhlen, Glutmaul
-  const IDOL_FACE = {
-    // Augenhöhle 18×11 mit glühendem Auge (e), im Glutzustand größer (E)
-    eye: ['kkkkkkkkkkkkkkkkkk', 'kccccccccccccccccc', 'kccccccccccccccccc', 'kcccccceeeeecccccc', 'kcccccceeeeeeccccc', 'kccccceeeeeeeccccc', 'kcccccceeeeeeccccc', 'kccccccceeeccccccc', 'kccccccccccccccccc', 'kccccccccccccccccc', 'kkkkkkkkkkkkkkkkkk'],
-    eyeGlow: ['kkkkkkkkkkkkkkkkkk', 'kccccccgggggcccccc', 'kcccccgEEEEEgccccc', 'kccccgEEEYEEEgcccc', 'kcccgEEEYYYEEEgccc', 'kcccgEEEYYYEEEgccc', 'kcccgEEEEYEEEEgccc', 'kccccgEEEEEEEgcccc', 'kcccccgEEEEEgccccc', 'kccccccgggggcccccc', 'kkkkkkkkkkkkkkkkkk'],
-  };
-
-  function idolHorn(G, side, chipped) {
-    const s = side;
-    chain(G, [
-      [[s * 27, -192], [s * 45, -201], 7, ['H', 'h', 'j']],
-      [[s * 45, -201], [s * 58, -214], 4.8, ['H', 'h', 'j']],
-      [[s * 58, -214], [s * (chipped ? 60 : 62), -(chipped ? 220 : 230)], 2.6, ['H', 'h', 'j']],
-    ]);
-    // Rillen im Horn
-    for (const [x, y] of [[35, -197], [43, -202], [50, -207], [55, -212]]) for (let k = -1; k <= 1; k++) G.set(s * x + k, y + k, 'j');
-  }
-
-  function idolHead(G, o) {
-    idolHorn(G, -1, false);
-    idolHorn(G, 1, o.cracked);
-    slab(G, -199, -131, 35, 37, { seams: 0 });
-    // Stirnband mit Runenpunkten
-    for (let x = -34; x <= 34; x++) G.set(x, -188, x % 6 === 0 ? (o.cracked ? 'G' : 'R') : 't');
-    // Stirnwulst
-    slab(G, -180, -170, 41, 41);
-    for (let x = 0; x <= 39; x++) G.set(x, -178, 'A');
-    // Augenhöhlen (vornübergesackt: nur noch schwache Glut)
-    const eye = o.cracked && !o.slump ? IDOL_FACE.eyeGlow : IDOL_FACE.eye;
-    const dim = o.slump ? { map: { e: 'f' } } : {};
-    part(G, { ax: 0, ay: 0, rows: eye }, -25, -169, dim);
-    part(G, { ax: 0, ay: 0, rows: eye }, 7, -169, dim);
-    // Nase
-    for (let y = -158; y <= -146; y++) {
-      const w = Math.round((y + 158) / 3);
-      for (let x = -w - 2; x <= w + 2; x++) G.set(x, y, x === -w - 2 || x === w + 2 ? 'k' : x > 0 ? 's' : 't');
-    }
-    // Maul mit Zähnen und Glut im Schlund
-    for (let y = -144; y <= -132; y++) for (let x = -23; x <= 23; x++) {
-      const edge = y === -144 || y === -132 || x === -23 || x === 23;
-      G.set(x, y, edge ? 'k' : y > -138 ? (o.breath ? 'F' : 'f') : 'm');
-    }
-    for (let i = 0; i < 7; i++) {
-      const tx = -20 + i * 6, len = i % 2 ? 3 : 5;
-      for (let k = 0; k < len; k++) { G.set(tx, -143 + k, 'W'); G.set(tx + 1, -143 + k, k === len - 1 ? 'w' : 'W'); }
-    }
-    for (let i = 0; i < 6; i++) { G.set(-17 + i * 7, -133, 'W'); G.set(-17 + i * 7, -134, 'w'); }
-    // Hauer aus dem Unterkiefer
-    for (const s of [-1, 1]) {
-      for (let k = 0; k < 9; k++) {
-        const w = k < 3 ? 2 : k < 6 ? 1 : 0;
-        for (let d = -w; d <= w; d++) G.set(s * 20 + d, -131 - k, k === 8 ? 'k' : d < 0 ? 'w' : 'W');
-        G.set(s * 20 - w - 1, -131 - k, 'k'); G.set(s * 20 + w + 1, -131 - k, 'k');
-      }
-    }
-    // Wangenknochen: Licht rechts, Schatten links
-    for (let x = 26; x <= 33; x++) { G.set(x, -151, 'A'); G.set(x, -150, 'S'); }
-    for (let x = -33; x <= -27; x++) { G.set(x, -151, 'T'); G.set(x, -150, 'T'); }
-    // Bluttränen aus den Augen
-    for (const ex of [-16, 16]) for (let y = -158; y <= -145 + (ex > 0 ? 0 : -3); y++) G.set(ex, y, o.cracked ? (y % 3 ? 'G' : 'Y') : (y % 2 ? 'R' : 'r'));
-    // Kinn
-    for (let x = -30; x <= 30; x++) G.set(x, -131, 'k');
-    if (o.cracked) {
-      crack(G, [[16, -199], [12, -189], [20, -181], [14, -171]], 'c', 'G');
-      crack(G, [[-30, -150], [-24, -142], [-29, -134]], 'c', 'g');
-    }
-  }
-
-  function idolBody(G, o) {
-    // hinterer Arm ruht auf dem Sockel
-    chain(G, [[[-50, -116], [-75, -86], 11.5, ['s', 't', 'T']], [[-75, -86], [-76, -55], 10, ['s', 't', 'T']]]);
-    blob(G, -76, -50, 15, 13, ['s', 't', 'T']);
-    for (const dx of [-8, -2, 4]) G.set(-76 + dx, -44, 'T');
-    // Sockel
-    slab(G, -33, 0, 79, 79);
-    for (let x = -77; x <= 77; x++) { G.set(x, -31, 'A'); G.set(x, -30, x > 0 ? 'S' : 's'); G.set(x, -27, 't'); }
-    for (let i = 0; i < 6; i++) rune(G, i, -66 + i * 25, -22, o.cracked);
-    for (const [x, y] of [[-70, -32], [-69, -32], [-60, -32], [-64, -31], [55, -32], [61, -32], [-75, -12], [-76, -11]]) G.set(x, y, 'V');
-    // Rumpf aus Quadern
-    slab(G, -126, -33, 48, 56, { seams: 18 });
-    // Brust-Siegel: Ring mit Raute
-    const sig = o.cracked ? ['Y', 'G'] : ['R', 'r'];
-    for (let a = 0; a < 72; a++) {
-      const t = (a / 72) * Math.PI * 2;
-      for (const rr of [13, 14]) G.set(Math.round(Math.cos(t) * rr), Math.round(-84 + Math.sin(t) * rr), rr === 13 ? sig[0] : sig[1]);
-    }
-    for (let y = -97; y <= -71; y++) {
-      const w = 6 - Math.round(Math.abs(y + 84) / 2.2);
-      for (let x = -w; x <= w; x++) G.set(x, y, x > 0 ? sig[1] : sig[0]);
-    }
-    if (o.breath) for (const [x, y] of [[0, -84], [1, -85], [-1, -83]]) G.set(x, y, o.cracked ? 'Y' : 'G');
-    // Siegelbruch: das Siegel klafft glühend auf, Risse strahlen nach außen
-    if (o.slump) {
-      for (let y = -97; y <= -71; y++) for (let x = -13; x <= 13; x++) {
-        const r = Math.hypot(x, y + 84);
-        if (r > 12) continue;
-        G.set(x, y, r < 4 ? (o.breath ? 'W' : 'Y') : r < 7 ? 'Y' : r < 10 ? 'G' : 'g');
-      }
-      crack(G, [[10, -92], [22, -104], [30, -110]], 'c', 'G');
-      crack(G, [[-11, -90], [-24, -100], [-30, -112]], 'c', 'G');
-      crack(G, [[12, -76], [24, -66], [34, -60]], 'c', 'g');
-      crack(G, [[-10, -74], [-22, -62], [-26, -48]], 'c', 'g');
-    }
-    // Moos und Flechten auf den Quadern, Risse in Phase 2
-    for (const [x, y] of [[-40, -124], [-39, -124], [-36, -123], [30, -125]]) G.set(x, y, 'v');
-    mossPatch(G, -38, -40, 9, 1); mossPatch(G, 34, -36, 6, 2); mossPatch(G, -44, -92, 5, 3);
-    // abgeplatzte Ecken an den Quadern: dunkle Kerben mit hellem Bruch
-    for (const [x, y] of [[-46, -108], [44, -70], [-50, -54], [40, -100]]) { G.set(x, y, 'T'); G.set(x + 1, y, 't'); G.set(x, y + 1, 't'); G.set(x + 1, y - 1, 'A'); }
-    if (o.cracked) {
-      crack(G, [[-30, -120], [-20, -101], [-28, -82], [-16, -56], [-22, -40]], 'c', 'G');
-      crack(G, [[36, -114], [26, -96], [38, -72], [30, -50]], 'c', 'g');
-      crack(G, [[-60, -30], [-52, -16], [-58, -4]], 'c', 'g');
-      crack(G, [[48, -28], [56, -14]], 'c', null);
-    }
-    // Schultern mit Fuge und Moos
-    blob(G, -52, -118, 21, 15, ['s', 't', 'T']);
-    blob(G, 52, -118, 21, 15, ['A', 'S', 's']);
-    for (let x = 36; x <= 66; x++) G.set(x, -112 + Math.round(Math.abs(x - 52) / 6), 's');
-    mossPatch(G, 46, -130, 7, 4); mossPatch(G, -58, -129, 5, 5);
-    idolHead(G, o);
-    mossPatch(G, -20, -198, 6, 6); mossPatch(G, 22, -132, 4, 7);
-  }
-
-  // Schädel in der Wurfhand (13×13)
-  const IDOL_SKULL = [
-    '...kkkkkkk...', '..kWWWWWWwk..', '.kWWWWWWWWwk.', 'kWWWWWWWWWWwk', 'kWcccWWWcccwk', 'kWcccWWWcccwk',
-    'kWWWWWcWWWWwk', '.kWWWcccWWwk.', '..kWWWWWWwk..', '..kWcWcWcwk..', '..kWWWWWWwk..', '...kkkkkkk...',
-  ];
-  const IDOL_FLAME = ['....F....', '...FFF...', '..FfFfF..', '.FfFfFfF.', 'FfffFfffF'];
-
-  // vorderer Arm, Ursprung = Schulter; Hand/Ellbogen relativ dazu (Weltpixel)
-  function idolArm(G, o) {
-    const sh = [0, 0], el = o.el, ha = o.ha;
-    chain(G, [[sh, el, 12, ['A', 'S', 's']], [el, ha, 10.5, ['A', 'S', 's']]]);
-    // Runenband am Handgelenk
-    const wr = [lerp(el[0], ha[0], 0.72), lerp(el[1], ha[1], 0.72)];
-    chain(G, [[wr, wr, 10.8, ['R', 'R', 'r']]]);
-    // Quaderfuge quer über den Oberarm und eine Blutrune darauf
-    const ux = el[0] - sh[0], uy = el[1] - sh[1], ul = Math.hypot(ux, uy) || 1, nx = -uy / ul, ny = ux / ul;
-    const mid = [lerp(sh[0], el[0], 0.5), lerp(sh[1], el[1], 0.5)];
-    for (let k = -11; k <= 11; k++) { G.set(mid[0] + nx * k, mid[1] + ny * k, 't'); G.set(mid[0] + nx * k + ux / ul, mid[1] + ny * k + uy / ul, 'A'); }
-    rune(G, 1, Math.round(lerp(sh[0], el[0], 0.25)) - 2, Math.round(lerp(sh[1], el[1], 0.25)) - 3, o.glow);
-    // Ellbogenfuge
-    for (let k = -9; k <= 9; k++) G.set(el[0] + nx * k, el[1] + ny * k, 's');
-    blob(G, ha[0], ha[1], 16, 14, ['A', 'S', 's']);
-    // Finger als Steinwülste, Daumen seitlich; Knöchel zur Schlagrichtung
-    const kn = o.fist ? 1 : -1;
-    for (const dx of [-8, -2, 4, 10]) for (let dy = -7; dy <= 7; dy++) {
-      if ((dx / 16) ** 2 + (dy / 14) ** 2 > 0.78) continue;
-      G.set(ha[0] + dx, ha[1] + dy, dy * kn > 3 ? 't' : 's');
-    }
-    for (const dx of [-9, -3, 3, 9]) { G.set(ha[0] + dx, ha[1] + kn * 6, 't'); G.set(ha[0] + dx, ha[1] + kn * 7, 'T'); G.set(ha[0] + dx + 1, ha[1] + kn * 5, 'A'); }
-    blob(G, ha[0] - 12, ha[1] - kn * 4, 5, 6, ['S', 's', 't']);
-    if (o.skull) {
-      part(G, { ax: 6, ay: 12, rows: IDOL_SKULL }, ha[0], ha[1] - 12);
-      part(G, { ax: 4, ay: 4, rows: IDOL_FLAME }, ha[0], ha[1] - 25);
-    }
-  }
-
-  // vornübergeneigt: alles oberhalb von pivot rückt nach vorn (k je Zeile) und sackt ab (drop je Zeile)
-  const leaned = (G, pivot, k, drop) => ({
-    set(x, y, ch) {
-      if (y < pivot) { const u = pivot - y; x += u * k; y += u * drop; }
-      G.set(x, y, ch);
-    },
-  });
-  // Siegelbruch (js/bosses.js SEAL): Rumpf und Kopf sacken nach vorn, die Schulter liegt bei IDOL_SHOULDER_SLUMP (js/bossart.js)
-  const IDOL_LEAN = [-40, 0.22, 0.12];
-  const idolSlump = (G, breath) => idolBody(leaned(G, ...IDOL_LEAN), { cracked: true, slump: true, breath });
-
-  FRAMES.idol = {
-    body0: (G) => idolBody(G, {}),
-    body1: (G) => idolBody(G, { breath: true }),
-    cracked0: (G) => idolBody(G, { cracked: true }),
-    cracked1: (G) => idolBody(G, { cracked: true, breath: true }),
-    slump0: (G) => idolSlump(G, false),
-    slump1: (G) => idolSlump(G, true),
-  };
-  FRAMES.idolarm = {
-    rest: (G) => idolArm(G, { el: [26, 30], ha: [26, 64] }),
-    raise: (G) => idolArm(G, { el: [32, 12], ha: [33, 8] }),
-    throw: (G) => idolArm(G, { el: [36, -9], ha: [38, -50], skull: true }),
-    fistUp: (G) => idolArm(G, { el: [39, -34], ha: [52, -76], fist: true }),
-    fistSlam: (G) => idolArm(G, { el: [44, 41], ha: [48, 99], fist: true }),
-    // Blutsichel: quer vor der Brust ausholen, dann nach vorn fegen (Kopfhöhe bzw. am Boden)
-    sweepWind: (G) => idolArm(G, { el: [-10, 20], ha: [-36, 6], fist: true }),
-    sweep: (G) => idolArm(G, { el: [38, 26], ha: [76, 64] }),
-    sweepLow: (G) => idolArm(G, { el: [36, 50], ha: [62, 110] }),
-  };
 
   /* ---------------- Nachbearbeitung der Boss-Bilder (v0.7.11) ----------------
      Läuft auf dem fertigen Raster eines Bildes (rasterize), fügt keine Pixel hinzu und
@@ -4472,9 +4223,6 @@ const SpriteGen = (() => {
       d[y * w + x] = out;
     }
   }
-  // Blutgötze: Stein mit Körnung, Kantenlicht und farbiger Kontur; Hörner und Zähne mit Kantenlicht
-  POST.idol = { ramps: [STONE, ['H', 'h', 'j'], ['W', 'w'], ['V', 'v']], rim: true, shade: true, dith: true, grain: 0.1, sel: true, seed: 1 };
-  POST.idolarm = { ...POST.idol, seed: 2 };
   // Schwergewichte (v0.7.13): Kantenlicht, Schattenkante, Dither, Körnung und farbige Kontur wie bei den Bossen.
   // Die Glanzfarbe A (über S) leitet palette() aus S ab – so stimmt sie auch bei Champion und Zorn.
   const HEAVY_TYPES = ['brute', 'treant', 'troll', 'warlord', 'demon', 'gravedigger', 'colossus', 'barnacle', 'frostogre', 'bonecolossus', 'hoardgolem', 'voidcolossus', 'wardrummer'];
@@ -6345,7 +6093,7 @@ const SpriteGen = (() => {
   };
   for (const t of ['ignarethhead', 'ignarethneck', 'ignarethpaw']) { PAL[t] = IG_PAL; VARIANTS[t] = { wrath: IG_WRATH }; }
   Object.assign(GRID, { ignarethhead: [250, 180, 120, 100], ignarethneck: [110, 110, 55, 55], ignarethpaw: [210, 200, 140, 180] });
-  const IG_RAMP = { scale: '0123456', belly: 'abcdef', horn: 'ghijl', tooth: 'hijlW', skin: 'mnpq', maw: 'ABCD', gold: 'stuv', heap: 'zstu', wood: 'gabcd' };
+  const IG_RAMP = { scale: '0123456', stone: '0123456', belly: 'abcdef', horn: 'ghijl', tooth: 'hijlW', skin: 'mnpq', maw: 'ABCD', gold: 'stuv', heap: 'zstu', wood: 'gabcd' };
   const IG_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   // Material des nächstgelegenen Teils: Name, Aufhellung, Muster (setzen die Formen in ihrer Abstandsfunktion)
   let igD = 0, igM = '', igT = 0;
@@ -6385,7 +6133,8 @@ const SpriteGen = (() => {
   };
   const igTurn = (a) => { const c = Math.cos(a), s = Math.sin(a); return (x, y) => [x * c - y * s, x * s + y * c]; };
   /* Form abtasten, ausleuchten und rastern. o: { scene(x, y, z) → Abstand, setzt Material; near/far (Strahl in z), tilt (Blick von
-     oben), heat(x, y, z) = Glut 0…1, ground = am Boden abschneiden, edge(x, y) = Farbe der Kontur, dark = Grundhelligkeit der Schuppen } */
+     oben), heat(x, y, z) = Glut 0…1, ground = am Boden abschneiden, edge(x, y) = Farbe der Kontur, dark = Grundhelligkeit der Schuppen,
+     paint(x, y, z, n, m, k) = Zeichen, das die Farbreihe ersetzt (Runen, Blut, Risse), oder null } */
   function igRender(G, o) {
     const key = dmNorm([0.42, 0.78, 0.46]), fill = dmNorm([0.35, -0.8, 0.35]), rim = dmNorm([-0.8, 0.35, -0.35]);
     const tilt = o.tilt || 0, scene = o.scene, depth = new Float32Array(G.w * G.h).fill(-1e3), last = o.ground ? G.oy : G.h - 1;
@@ -6430,7 +6179,9 @@ const SpriteGen = (() => {
       else if (m === 'wood') k = k * 0.7 + tone;
       else if (m === 'heap') k = k * 0.72 + tone * 0.4 + (n[1] > 0.8 ? 0.06 : 0);
       else if (m === 'gold') k = k * 1.25 + 0.12 + tone + spec * 0.7;
+      else if (m === 'stone') k = k * (0.9 + grit * 0.16) + tone * (0.3 + k) + spec * 0.12;
       if (m === 'ink') ch = 'k'; else if (m === 'eye') ch = 'y'; else if (m === 'glint') ch = 'Y';
+      if (o.paint) { const q = o.paint(x, y, z, n, m, k); if (q) ch = q; }
       if (heat > 0 && !ch) {
         if (m === 'maw') { k += heat * 0.9; if (k > 0.72) { ramp = 'oOQ'; k = (k - 0.72) * 1.5; } } else k += heat * 0.3;
       }
@@ -6713,6 +6464,232 @@ const SpriteGen = (() => {
     for (const [x, y, a, b] of [[-30, 8, 'C', 'D'], [-13, 5, 'C', 'D'], [12, 3, 'C', 'D'], [-62, 9, 'C', 'D']]) { G.set(x, -y, a); G.set(x + 1, -y, b); G.set(x, -y - 1, b); G.set(x + 1, -y - 1, 'W'); }
   }
   FRAMES.ignarethden = { back: (G) => ignarethCave(G), front: (G) => ignarethHoard(G) };
+
+  /* =========================================================
+     Blutgötze (v0.10.9) – als räumliche Form berechnet wie Ignareth (igRender), verwandt mit dem gestürzten Haupt der Kulisse
+     (fallenDist in js/backdrops.js): gehörnter, bärtiger Götze auf einem Sockel mit Blutrunen, im Maul brennt ein Ofen.
+     idol = Sockel, Rumpf, Haupt und hinterer Arm (Fußpunkt = Boden), idolarm = vorderer Arm (Ankerpunkt = Schulter).
+     Feste Punkte, auf die js/bosses.js und js/bossart.js bauen: Augen (±16, 163), Siegel (0, 84), Schulter (50, 116), Hände in FRAMES
+     ========================================================= */
+  const IDOL_PAL = {
+    k: '#08060a', 0: '#110c13', 1: '#201924', 2: '#352c39', 3: '#4f4452', 4: '#6d5f6e', 5: '#928388', 6: '#c4b0aa',       // Stein
+    g: '#1e130f', h: '#432e22', i: '#76563c', j: '#a98a62', l: '#dcc69c', W: '#f4ead0', w: '#b8a888',                     // Horn, Hauer
+    A: '#160507', B: '#3a0a0a', C: '#741810', D: '#b8381a', o: '#ec6a22', O: '#ffa83a', Q: '#fff0b0',                       // Glutmaul
+    s: '#1e110d', t: '#432616', u: '#6e4424', v: '#a87840',                                                             // Bronze
+    R: '#9c1a1a', r: '#5c0e12', G: '#ff5a2a', T: '#c22a1a', Y: '#ffd34a', S: '#0a0508', y: '#ff3a2a', c: '#120a0e',
+    f: '#a8300e', F: '#ff9a3a', V: '#434a3a', b: '#2f362b', a: '#1c211b',
+  };
+  PAL.idol = IDOL_PAL; PAL.idolarm = IDOL_PAL;
+  Object.assign(GRID, { idol: [250, 250, 115, 242], idolarm: [200, 260, 80, 120] });
+  // Blutrunen (5×7)
+  const IDOL_RUNES = [
+    ['r...r', '.r.r.', '..r..', '.rrr.', '..r..', '.r.r.', 'r...r'],
+    ['rrrrr', 'r....', 'rrrr.', 'r....', 'r....', 'r..r.', 'rrrr.'],
+    ['..r..', '.rrr.', 'r.r.r', '..r..', '..r..', '.r.r.', 'r...r'],
+  ];
+  const IDOL_EYE = [16, 163, 9.5, 5.8];
+  // Hörner: gespiegelt; das der abgewandten Seite bricht in Phase 2
+  const IDOL_HORN = [[28, 176, -2, 10.5], [47, 180, -6, 9.4], [64, 190, -5, 7.4], [73, 206, 0, 5.2], [71, 221, 5, 3], [63, 232, 8, 0.4]];
+  const IDOL_FANGS = [[4, 144.5, 138, 2], [10, 144, 135, 2.4], [16, 143, 139, 1.8], [6.5, 131, 135.5, 1.9], [12.5, 131.5, 141, 2.8]];      // [x, y Wurzel, y Spitze, Halbmesser]
+  const idolBox = (x, y, z, hx, hy, hz, r) => { const a = Math.abs(x) - hx + r, b = Math.abs(y) - hy + r, c = Math.abs(z) - hz + r; return dmLen(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) + Math.min(Math.max(a, b, c), 0) - r; };
+  // Fugen zwischen den Blöcken, aus denen er gemauert ist: Aufhellung
+  const idolJoint = (x, y, bw, bh) => { const row = Math.floor(y / bh), u = x / bw + (row & 1) * 0.5, ey = y - row * bh, ex = (u - Math.floor(u)) * bw; return ey < 1 || ex < 1 ? -0.2 : ey > bh - 1.2 ? 0.08 : (dmHash(Math.floor(u) + 9, row + 70) - 0.5) * 0.1; };
+  // Risse der Phase 2 als Linienzüge: Glut in der Mitte, dunkler Rand, zu den Enden hin dünner
+  const IDOL_CRACKS = [
+    [[-31, 124], [-22, 108], [-32, 92], [-21, 74], [-27, 57]], [[-32, 92], [-41, 84], [-39, 73]], [[37, 120], [27, 101], [39, 84], [31, 66], [36, 57]], [[27, 101], [17, 105]],
+    [[6, 181], [12, 175], [10, 169]], [[-29, 159], [-22, 150], [-27, 141]], [[27, 152], [21, 145], [25, 134], [18, 122]], [[-10, 200], [-4, 194], [-8, 190]],
+    [[-66, 129], [-55, 120], [-61, 109], [-52, 103]], [[48, 134], [56, 122], [51, 113], [66, 104]], [[-77, 96], [-71, 84], [-78, 74]],
+    [[-60, 34], [-50, 20], [-57, 9], [-52, 0]], [[44, 34], [54, 18], [47, 7], [52, 0]], [[54, 18], [66, 13]], [[-6, 32], [-12, 19], [-4, 9]],
+  ];
+  function idolVein(x, y) {
+    let best = 9, wide = 0;
+    const X = x + (dmNoise(y * 0.45, x * 0.1 + 4) - 0.5) * 4.4, Y = y + (dmNoise(x * 0.45, y * 0.1 + 9) - 0.5) * 3;
+    for (const L of IDOL_CRACKS) for (let i = 0; i < L.length - 1; i++) {
+      const [ax, ay] = L[i], bx = L[i + 1][0] - ax, by = L[i + 1][1] - ay, q = Math.max(0, Math.min(1, ((X - ax) * bx + (Y - ay) * by) / (bx * bx + by * by))), d = Math.hypot(X - ax - bx * q, Y - ay - by * q);
+      if (d < best) { best = d; wide = 0.5 + 1.3 * Math.sin(Math.PI * (0.12 + 0.76 * (i + q) / (L.length - 1))); }
+    }
+    return best < wide * 0.42 ? 'Y' : best < wide ? 'G' : best < wide + 1 ? 'S' : null;
+  }
+  /** o: { cracked (Phase 2: Glutrisse, ein Horn gebrochen), slump (vornübergesackt, das Siegel klafft), breath (Ofen lodert) } */
+  function idolBody(G, o) {
+    const hot = o.cracked ? 1 : 0.7, puff = o.breath ? 0.7 : 0;
+    // Siegelbruch: ab der Hüfte sackt er nach vorn (Schulter dann bei IDOL_SHOULDER_SLUMP, js/bossart.js)
+    const back = (X, Y) => { if (!o.slump || Y <= 40) return [X, Y]; const y = (Y - 4.8) / 0.88; return [X - (y - 40) * 0.22, y]; };
+    const scene = (X, Y, z) => {
+      const [x, y] = back(X, Y), ax = Math.abs(x);
+      igD = 1e3; igM = 'stone'; igT = 0;
+      // Sockel: Deckplatte, Block, Fußplatte
+      if (y < 60) {
+        igPut(idolBox(x, y - 29.5, z + 4, 79, 4, 40, 1.4), 'stone', 0.05);
+        igPut(idolBox(x, y - 15, z + 4, 73, 14, 34, 1), 'stone', 0);
+        igPut(idolBox(x, y - 3, z + 4, 79, 4, 40, 1.4), 'stone', -0.02);
+        for (const [sx, sz, r] of [[60, 41, 5], [70, 39, 4.4], [64.5, 38, 4.6]]) {      // Schädel als Opfergaben an den Ecken
+          const h = sx === 64.5 ? 12 : 4.6, d = Math.min(igBall(ax - sx, y - h, z - sz, r, r, r), igBall(ax - sx, y - h + 3.4, z - sz - 1.6, r * 0.6, r * 0.6, r * 0.6));
+          if (d < igD) igPut(igCarve(d, igBall(Math.abs(ax - sx) - 1.9, y - h + 0.4, z - sz - r, 1.4, 1.6, 2.4), 0.4), 'tooth', -0.34);
+        }
+      }
+      // Rock in schweren Falten, Gürtel
+      if (y < 66) {
+        const w = 47 + Math.max(0, 50 - y) * 0.42, fold = Math.sin(x * 0.52) * 1.5 * Math.max(0, Math.min(1, (52 - y) / 10));
+        igPut(Math.max(igBall(x, 0, z, w - fold, 60, 27 - fold), y - 50, 31 - y) * 0.8, 'stone', -0.04);
+        igPut(Math.max(igBall(x, 0, z, 49.5, 60, 29.5), Math.abs(y - 52) - 4) * 0.8, 'gold', Math.abs(y - 52) > 2.6 ? 0.1 : (Math.floor((x + 200) / 6) % 2 ? -0.16 : 0));
+      }
+      // Rumpf: Bauch, Brustkorb, Brustmuskeln, Schlüsselbeine
+      if (y > 40 && y < 150) {
+        let d = igBall(x, y - 74, z, 44 + puff * 0.5, 40, 24 + puff);
+        d = igJoin(d, igBall(x, y - 104, z + 2, 51 + puff, 26, 24), 9);
+        d = igJoin(d, igBall(ax - 22, y - 108, z - 15, 21, 12, 9 + puff), 3.4);
+        d = igJoin(d, igCap(x, y, z, [0, 118, 8, 17], [0, 134, 4, 16]), 5);      // Hals
+        for (const [mx, my] of [[31, 86], [30, 74], [27, 62]]) d = igJoin(d, igBall(ax - mx, y - my, z - 15, 9, 5.4, 6), 2.6);      // Flanken
+        igPut(d * 0.85, 'stone', d < 2 ? idolJoint(x + 60, y, 26, 17) * (y < 100 ? 1 : 0.6) : 0);
+        // Siegel: Bronzering auf der Brust, darin eine Mulde
+        const sd = Math.hypot(x, y - 86.4);
+        if (sd < 30) { const zz = Math.abs(z - 24 - puff) - 4; igPut(Math.max(Math.abs(sd - 14) - 2.6, zz) * 0.85, 'gold', Math.abs(sd - 14) < 0.7 ? -0.22 : 0.1); igPut(Math.max(sd - 12.5, Math.abs(z - 20) - 3.6) * 0.85, 'stone', -0.12); }
+        // Schultern mit gestuften Platten
+        for (let i = 0; i < 3; i++) igPut(igBall(ax - 51 - i * 2.4, y - 119 + i * 4.6, z - 1, 21.5 - i * 0.6, 17 - i * 1.4, 21) * 0.85, 'stone', 0.03 - i * 0.02);
+      }
+      // hinterer Arm, die Faust ruht auf dem Sockel
+      if (x < -28 && y < 136) {
+        let d = igCap(x, y, z, [-52, 114, -4, 13], [-76, 86, -6, 11.5]);
+        d = igJoin(d, igCap(x, y, z, [-76, 86, -6, 11.5], [-77, 58, 2, 10]), 3);
+        igPut(d * 0.9, 'stone', -0.03);
+        igPut(Math.max(Math.abs(dmLen(x + 76.6, (y - 64) * 0.2, z) - 11.4) - 1.6, Math.abs(y - 66) - 5) * 0.8, 'gold', Math.abs(y - 66) > 3.4 ? 0.1 : -0.06);
+        let f = igBall(x + 77, y - 46, z - 5, 14.5, 12.5, 13);
+        for (let i = 0; i < 4; i++) f = igJoin(f, igCap(x, y, z, [-88 + i * 7.4, 51, 14, 4.4], [-88 + i * 7.4, 39, 15, 3.8]), 0.9);
+        igPut(f * 0.9, 'stone', 0);
+      }
+      // Haupt
+      if (y > 92) {
+        let d = igBall(x, y - 172, z + 2, 34, 29, 31);
+        d = igJoin(d, igBall(x, y - 150, z - 4, 29, 25, 25), 8);
+        d = igJoin(d, igCap(ax, y, z, [4, 169.5, 32, 4.8], [29, 178, 20, 5.6]), 2.4);                  // Brauen, finster zur Nase gezogen
+        d = igJoin(d, igCap(x, y, z, [0, 171, 31, 4], [0, 153, 39, 6]), 2);
+        d = igJoin(d, igBall(ax - 5.6, y - 152, z - 34, 4.6, 4, 5), 1.6);
+        d = igJoin(d, igCap(ax, y, z, [16, 153.5, 27, 5.6], [29, 160, 11, 5.6]), 3);
+        d = igCarve(d, igBall(ax - IDOL_EYE[0], y - IDOL_EYE[1], z - 31, IDOL_EYE[2], IDOL_EYE[3], 11), 1.6);
+        d = igCarve(d, igBall(ax - 24, y - 146, z - 28, 7, 9, 7), 3);                                   // eingefallene Wangen
+        // Bart in Lockenreihen; darüber das aufgerissene Maul
+        if (y < 142) {
+          const curl = 1.9 * Math.abs(Math.sin(y * 0.36)) * Math.abs(Math.cos(x * 0.33)) - 0.8;
+          d = igJoin(d, Math.max(igBall(x, y - 126, z - 14, 27, 25, 19), 104.5 + ax * 0.22 - y) - curl, 2);
+        }
+        d = igCap(ax, y, z, [3, 149.4, 37, 3], [23, 143.5, 27, 2.6]) < 0.4 && d > 0.4 ? igCap(ax, y, z, [3, 149.4, 37, 3], [23, 143.5, 27, 2.6]) : d;      // Lippenbart
+        const mouth = igBall(x, y - 138, z - 32, 20, 7.6, 17);
+        if (mouth < d + 40) d = igCarve(d, mouth, 1);
+        const inside = igBall(x, y - 138, z - 32, 21.2, 8.6, 19) < 0.6;
+        igPut(d * 0.82, inside ? 'maw' : 'stone', inside ? 0 : y < 131 && d < 3 ? (Math.abs(Math.sin(y * 0.36)) < 0.24 || Math.abs(Math.cos(x * 0.33)) < 0.2 ? -0.2 : 0.04) : 0);
+        for (const [fx, y0, y1, r] of IDOL_FANGS) igPut(igCap(ax, y, z, [fx, y0, 35.5 - fx * 0.42, r], [fx, y1, 36.5 - fx * 0.42, 0.4]) * 0.9, 'tooth', 0);
+        // Stirnreif aus Bronze mit Buckel, darüber die gerippte Kappe
+        igPut(Math.max(igBall(x, y - 172, z + 2, 36.6, 33, 33.6), Math.abs(y - 185) - 5) * 0.78, 'gold', Math.abs(y - 185) > 3.4 ? 0.12 : -0.08);
+        igPut(igBall(x, y - 186, z - 30, 6.6, 7, 5) * 0.8, 'gold', 0.12);
+        // Hörner
+        const broken = o.cracked && x < 0, H = broken ? IDOL_HORN.slice(0, 3) : IDOL_HORN;
+        let h = igChain(ax, y, z, H, 7);
+        if (broken) h = Math.max(h, ax + (y - 180) * 0.5 - 59 - dmNoise(y * 0.5, z * 0.5) * 7);
+        igPut(h * 0.9, 'horn', 0);
+        igPut(Math.max(igCap(ax, y, z, [30, 176.6, -2, 12.4], [38, 178.4, -4, 11.8]), 0) + 0.01, 'gold', 0);
+      }
+      return igD;
+    };
+    const paint = (X, Y, z, n, m, k) => {
+      const [x, y] = back(X, Y), ax = Math.abs(x);
+      // Augen
+      const ex = ax - IDOL_EYE[0], ey = y - IDOL_EYE[1];
+      if (y > 150 && z > 12 && (ex / 9) ** 2 + (ey / 5.4) ** 2 < 1) {
+        const r = Math.hypot(ex, ey * 1.3);
+        return o.slump ? (r < 2 ? 'r' : 'S') : o.cracked ? (r < 2.6 ? 'Q' : r < 4.2 ? 'O' : r < 5.6 ? 'G' : 'S') : r < 2.4 ? 'O' : r < 4 ? 'y' : r < 5.2 ? 'r' : 'S';
+      }
+      // Siegel in der Mulde
+      const sx = x, sy = y - 86.4, sd = Math.hypot(sx, sy);
+      if (sd < 12.4 && z > 14 && y < 104) {
+        if (o.slump) return sd < 4 ? (o.breath ? 'Q' : 'Y') : sd < 7 ? 'Y' : sd < 9.6 ? 'G' : 'T';
+        const dia = Math.abs(sx) / 5.4 + Math.abs(sy) / 10.6;
+        if (dia < 1) return o.cracked ? (dia < 0.5 ? 'Y' : 'G') : dia < 0.4 && o.breath ? 'G' : sx > 0.2 ? 'R' : 'r';
+        return null;
+      }
+      if (o.slump && m === 'stone' && sd < 44 && y > 50 && z > 8) {      // vom Siegel strahlen Glutrisse aus
+        const a = Math.atan2(sy, sx) + (dmNoise(sd * 0.16, 3) - 0.5) * 0.9, u = Math.abs(((a / (Math.PI / 4)) % 1 + 1.5) % 1 - 0.5) * (Math.PI / 4) * sd;
+        if (u < 1.5 - sd * 0.02) return u < 0.7 ? 'Y' : 'G';
+      }
+      // Runen auf dem Sockel
+      if (y > 7 && y < 25 && n[2] > 0.7 && ax < 72 && y < 23) for (let i = 0; i < 6; i++) {
+        const cx = Math.floor(x + 66.5 - i * 25), cy = Math.floor(21.5 - y), row = IDOL_RUNES[i % 3][cy];
+        if (row && row[cx] === 'r') return o.cracked ? (cy % 3 ? 'G' : 'Y') : cy % 2 ? 'R' : 'r';
+      }
+      if (m !== 'stone') return null;
+      // Blut: aus Augen und Maul, vom Siegel über den Rock, in Bahnen über den Sockel
+      const run = (cx, y0, y1, w, s) => y < y0 && y > y1 && Math.abs(x - cx - (dmNoise(y * 0.13, s) - 0.5) * 3) < w * (0.45 + 0.55 * (y - y1) / (y0 - y1));
+      if (z > 8 && (run(-16, 158, 118, 1.5, 1) || run(17, 158, 112, 1.6, 2) || run(-7, 131, 106, 1.6, 3) || run(9, 131, 109, 1.3, 4) || run(2, 74, 40, 2, 5) || run(-5, 73, 52, 1.3, 6) || run(7, 73, 58, 1.1, 7)))
+        return o.cracked && y > 150 ? 'G' : k > 0.4 ? 'R' : 'r';
+      if (y < 33 && n[2] > 0.5 && (run(-40, 33, 6, 1.8, 8) || run(-77, 33, 12, 1.4, 9) || run(31, 33, 16, 1.4, 10) || run(3, 33, 9, 2.2, 11))) return k > 0.4 ? 'R' : 'r';
+      if (o.cracked) { const v = idolVein(x, y); if (v) return v; }
+      // Flechten auf dem, was nach oben zeigt
+      if (n[1] > 0.55 && z > -16 && dmNoise(x * 0.17 + 5, z * 0.17 + y * 0.09) > 0.74) return k > 0.5 ? 'V' : 'b';
+      return null;
+    };
+    const heat = (X, Y, z) => { const [, y] = back(X, Y); return y > 126 && y < 150 && z > 0 ? (o.slump ? 0.2 : hot + (o.breath ? 0.3 : 0)) * Math.max(0.25, Math.min(1, (30 - z) / 22)) : 0; };
+    igRender(G, { scene, near: 52, far: -48, tilt: 0.06, ground: true, heat, paint });
+  }
+
+  // Schädel in der Wurfhand (13×13)
+  const IDOL_SKULL = [
+    '...kkkkkkk...', '..kWWWWWWwk..', '.kWWWWWWWWwk.', 'kWWWWWWWWWWwk', 'kWcccWWWcccwk', 'kWcccWWWcccwk',
+    'kWWWWWcWWWWwk', '.kWWWcccWWwk.', '..kWWWWWWwk..', '..kWcWcWcwk..', '..kWWWWWWwk..', '...kkkkkkk...',
+  ];
+  const IDOL_FLAME = ['....F....', '...FFF...', '..FfFfF..', '.FfFfFfF.', 'FfffFfffF'];
+  // vorderer Arm, Ursprung = Schulter; el und ha = Ellbogen und Hand relativ dazu (Weltpixel, y nach unten)
+  function idolArm(G, o) {
+    const E = [o.el[0], -o.el[1], 4], H = [o.ha[0], -o.ha[1], 8], u = dmNorm(dmV(H, E, -1)), p = [-u[1], u[0], 0], ul = dmNorm(E);
+    const at = (a, b, z) => [H[0] + u[0] * a + p[0] * b, H[1] + u[1] * a + p[1] * b, H[2] + z];
+    const fingers = [-9.6, -3.2, 3.2, 9.6].map((b) => (o.skull ? [[...at(4, b, 6), 4.4], [...at(13, b * 1.05, 9), 3.8], [...at(19, b * 0.8, 7), 3]] : [[...at(6, b, 6), 4.6], [...at(9, b, 13), 4.3], [...at(0, b * 0.95, 15), 3.8]]));
+    const ring = (x, y, z, C, D, r, h) => { const w = [x - C[0], y - C[1], z - C[2]], a = dmDot(w, D), rr = dmLen(...dmV(w, D, -a)); return [Math.max(Math.abs(rr - r) - 1.5, Math.abs(a) - h) * 0.8, a]; };
+    const wr = [0, 1, 2].map((i) => lerp(E[i], H[i], 0.62)), up = [0, 1, 2].map((i) => E[i] * 0.52);
+    const scene = (x, y, z) => {
+      igD = 1e3; igM = 'stone'; igT = 0;
+      let d = igCap(x, y, z, [0, 0, 0, 14], [E[0] * 0.5, E[1] * 0.5, 3, 13.6]);
+      d = igJoin(d, igCap(x, y, z, [E[0] * 0.5, E[1] * 0.5, 3, 13.6], [...E, 11]), 2);
+      const f = igCap(x, y, z, [...E, 11.4], [...H, 9.4]);
+      igPut(igJoin(d, f, 1.4) * 0.9, 'stone', Math.abs(d - f) < 1 ? -0.14 : 0);
+      igPut(igBall(x - E[0], y - E[1], z - E[2] - 3, 9.5, 9.5, 10) * 0.85, 'stone', 0.03);
+      { const [q, a] = ring(x, y, z, up, ul, 14, 3.4); igPut(q, 'gold', Math.abs(a) > 2 ? 0.1 : -0.12); }
+      { const [q, a] = ring(x, y, z, wr, u, 11.4, 7); igPut(q, 'gold', Math.abs(a) > 5.2 ? 0.12 : Math.abs(a) < 1 ? -0.2 : 0); }
+      let h = igBall(x - H[0], y - H[1], z - H[2], 13.6, 13.6, 11);
+      for (const F of fingers) h = igJoin(h, igChain(x, y, z, F), 0.8);
+      h = igJoin(h, igCap(x, y, z, [...at(-4, -12, 5), 4.6], [...at(o.skull ? 9 : 4, -15, 11), 4]), 1);
+      igPut(h * 0.88, 'stone', 0);
+      return igD;
+    };
+    const paint = (x, y, z, n, m, k) => {
+      if (m !== 'stone') return null;
+      const a = (x - H[0]) * u[0] + (y - H[1]) * u[1], v = dmNoise(x * 0.3 + 60, y * 0.11 + 8);
+      if (a > -12 && v > 0.7 - a * 0.01) return k > 0.62 ? 'R' : 'r';      // die Faust ist blutverkrustet
+      const c = Math.abs(dmNoise(x * 0.07 + 13, y * 0.07 + 3) - 0.5); return c < 0.012 ? 'S' : null;
+    };
+    igRender(G, { scene, near: 44, far: -34, paint });
+    if (o.skull) {
+      part(G, { ax: 6, ay: 12, rows: IDOL_SKULL }, o.ha[0], o.ha[1] - 12);
+      part(G, { ax: 4, ay: 4, rows: IDOL_FLAME }, o.ha[0], o.ha[1] - 25);
+    }
+  }
+  FRAMES.idol = {
+    body0: (G) => idolBody(G, {}),
+    body1: (G) => idolBody(G, { breath: true }),
+    cracked0: (G) => idolBody(G, { cracked: true }),
+    cracked1: (G) => idolBody(G, { cracked: true, breath: true }),
+    slump0: (G) => idolBody(G, { cracked: true, slump: true }),
+    slump1: (G) => idolBody(G, { cracked: true, slump: true, breath: true }),
+  };
+  FRAMES.idolarm = {
+    rest: (G) => idolArm(G, { el: [26, 30], ha: [26, 64] }),
+    raise: (G) => idolArm(G, { el: [32, 12], ha: [33, 8] }),
+    throw: (G) => idolArm(G, { el: [36, -9], ha: [38, -50], skull: true }),
+    fistUp: (G) => idolArm(G, { el: [39, -34], ha: [52, -76] }),
+    fistSlam: (G) => idolArm(G, { el: [44, 41], ha: [48, 99] }),
+    // Blutsichel: quer vor der Brust ausholen, dann nach vorn fegen (Kopfhöhe bzw. am Boden)
+    sweepWind: (G) => idolArm(G, { el: [-10, 20], ha: [-36, 6] }),
+    sweep: (G) => idolArm(G, { el: [38, 26], ha: [76, 64] }),
+    sweepLow: (G) => idolArm(G, { el: [36, 50], ha: [62, 110] }),
+  };
 
   /* ---------------- Malakar, der Sternenfresser (Fußpunkt = Saum der Kutte, schaut nach rechts) ----------------
      Ein ausgezehrter Hexenmeister (~125 px = 250 Einheiten) in zerschlissener Kutte (R/r/q) mit Goldborte (B/b),

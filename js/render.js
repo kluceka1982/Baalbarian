@@ -8748,7 +8748,7 @@ const Render = (() => {
   function warmSteps(g) {
     const useGl = Gfx.level !== 'classic';
     const steps = [() => { if (useGl) Gl.warm(); }, () => { if (useGl) Gl.warm(); },   // Kontext, dann übersetzt der Treiber nebenher
-      () => { if (!L) bake(); }, prepareTitle, () => { IntroArt.get(); }, needDark, needGlare, needBloodFog,
+      BD.ruins.warm, () => { if (!L) bake(); }, prepareTitle, () => { IntroArt.get(); }, needDark, needGlare, needBloodFog,
       () => needStorm('snow'), () => needStorm('sand')];
     for (const id of Object.keys(BD)) {
       if (BD[id].warm) steps.push(BD[id].warm);

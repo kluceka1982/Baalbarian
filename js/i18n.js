@@ -67,6 +67,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.9', 'Die geborstene Kathedrale', [
+          'Die Blutruinen sind neu gemalt: Der rote Mond steht hinter der zerbrochenen Rose einer Kathedrale, Blut rinnt über ihre Stufen, und davor liegt das abgeschlagene Haupt eines Kolosses.',
+          'Auch der Herr der Blutruinen hat eine neue Gestalt: gehörnt und bärtig, mit Hauern, bronzenen Reifen und Glut im Rachen.',
+        ]],
         ['0.10.8', 'Die Könige im Gold', [
           'Der Drachenhort ist fertig gemalt: Im Gold knien die verbrannten Könige, Feuerschalen in mächtigen Krallen erhellen die Halle, und vorn liegen Kronen, Truhen und Klingen im Dunkel.',
           'Dracheneier tragen nun Schuppen und ruhen in Nestern aus Münzen; kurz vor dem Schlüpfen glüht es aus den Rissen.',
@@ -3571,6 +3575,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.9', 'The Shattered Cathedral', [
+          'The Blood Ruins have been repainted: the red moon hangs behind the broken rose window of a cathedral, blood runs down its steps, and before it lies the severed head of a colossus.',
+          'The Lord of the Blood Ruins has a new form as well: horned and bearded, with tusks, bands of bronze and embers in his throat.',
+        ]],
         ['0.10.8', 'Kings in the Gold', [
           'The Wyrm’s Hoard is fully repainted: burnt kings kneel in the gold, fire bowls held by claws light the hall, and crowns, chests and blades lie in the dark up front.',
           'Dragon eggs now wear scales and rest in nests of coin; just before they hatch, the cracks begin to glow.',

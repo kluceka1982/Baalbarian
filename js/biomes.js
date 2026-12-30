@@ -52,9 +52,10 @@ const BIOMES = [
     embers: [
       { every: 0.06, at: 'ground', z: ['play', 'back', 'play', 'play', 'back', 'front'], o: { colors: ['#ff7a2a', '#ffb35a', '#ff4a1a'], angle: -Math.PI / 2, spread: 0.5, speed: [15, 45], life: [2.5, 5], size: [0.8, 2], grav: -6, drag: 0.15, add: true, ground: false } },
     ],
-    fog: { color: '#9682b4', alpha: 1 },
-    haze: 0.7,
-    shaft: { col: '#c8443a', k: 0.16 },
+    fog: { color: '#a0586a', alpha: 0.9 },
+    haze: 0.3,
+    shaft: { col: '#e0503a', k: 0.2 },
+    wet: { col: '#ff6a5a', k: 0.4, wave: 0.4 },
   },
   {
     id: 'forest', from: 6,

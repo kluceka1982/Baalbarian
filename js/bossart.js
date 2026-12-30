@@ -378,8 +378,10 @@ function makeBossArt(H) {
     if (!slump) {
       glow(c, L().fireGlow, b.x - 31, y, p2 ? 90 : 60, p2 ? 70 : 46, k);
       glow(c, L().fireGlow, b.x + 31, y, p2 ? 90 : 60, p2 ? 70 : 46, k);
-      box(c, b.x - 38, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
-      box(c, b.x + 26, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
+      if (!idolReady()) {      // im Sprite sind die Augen schon gemalt
+        box(c, b.x - 38, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
+        box(c, b.x + 26, y - 4, 12, 6, p2 ? '#ffd34a' : '#ff3a2a');
+      }
     }
     // Brustsiegel: glüht mit jedem Riss stärker; offen pulsiert es weit sichtbar
     if (slump) {
