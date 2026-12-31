@@ -110,22 +110,43 @@ const Sprites = (() => {
     if (queue.length) setTimeout(cutNext, 4);
   }
 
+  // Höchstens LOAD_MAX Bögen zugleich anfordern: Rund 200 Anfragen auf einmal weist der Server teilweise ab.
+  // Schlägt eine fehl, folgen nach je einer Pause (ms) bis zu drei neue Versuche; erst dann gilt der Bogen als fehlend
+  const LOAD_MAX = 16, RETRY = [400, 1200, 3000];
+  const waiting = [];
+  let active = 0;
+  function pump() {
+    while (active < LOAD_MAX && waiting.length) { active++; waiting.shift()(); }
+  }
+  function fetchSheet(src, ok, fail, tries = 0) {
+    waiting.push(() => {
+      const img = new Image();
+      img.onload = () => { active--; pump(); ok(img); };
+      img.onerror = () => {
+        active--;
+        if (!PACKED && tries < RETRY.length) setTimeout(() => fetchSheet(src, ok, fail, tries + 1), RETRY[tries]);
+        else fail();
+        pump();
+      };
+      img.src = src;
+    });
+    pump();
+  }
+
   function loadSheet(type, pal, file, required, pack) {
     pending++;
-    const img = new Image(), data = pack && pack[file];
-    img.onload = () => cutLater(() => {
+    const data = pack && pack[file];
+    fetchSheet(data || BASE + file, (img) => cutLater(() => {
       if (PACKED && !data) locked = true;
       addSheet(type, pal, img);
       cutN++;
       done();
-    });
-    img.onerror = () => {
+    }), () => {
       if (required) console.error(`[sprites] ${BASE}${file} fehlt – ${type} wird nicht gezeichnet`);
       else console.warn(`[sprites] ${BASE}${file} fehlt – ${type} nutzt die normalen Farben`);
       cutN++;
       done();
-    };
-    img.src = data || BASE + file;
+    });
   }
 
   function done() { if (--pending === 0) ready = true; }
