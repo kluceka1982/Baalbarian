@@ -37,7 +37,7 @@ const Loader = (() => {
     flare: 0.8,         // Aufflammen nach dem Tastendruck (s)
   };
   // große Dateien zählen am Balken mehr
-  const WEIGHT = { 'js/i18n.js': 5, 'js/render.js': 6, 'js/bosses.js': 3, 'js/backdrops.js': 3, 'js/bossart.js': 3, 'js/game.js': 2, 'js/traits.js': 2 };
+  const WEIGHT = { 'js/i18n.js': 5, 'js/render.js': 6, 'js/bosses.js': 3, 'js/backdrops.js': 3, 'js/bossart.js': 3, 'js/ulgroth.js': 1, 'js/game.js': 2, 'js/traits.js': 2 };
   const weight = (f) => WEIGHT[f] || 1;
   // einzige feste Texte: falls schon js/i18n.js nicht lädt
   const FAIL_RAW = ['Loading failed – click to retry', 'Laden fehlgeschlagen – Klick versucht es erneut'];

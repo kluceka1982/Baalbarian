@@ -192,11 +192,12 @@ const Render = (() => {
 
   /* ---------------- Kulisse vorrendern ---------------- */
   // Vignette + Abdunklung unten (statt Verlauf: Dither-Stufen)
-  function bakeVignette(c, w, h) {
+  // hole = [x, y, r]: dort bleibt das Bild hell
+  function bakeVignette(c, w, h, hole) {
     dither(c, 0, 0, w, h, (x, y) => {
       const d = (Math.hypot(x - w / 2, y - h * 0.52) - 230) / 410;
       const b = (y - (h - 60)) / 60 * 0.6;
-      return Math.max(d, b);
+      return Math.max(d, b) * (hole ? clamp(Math.hypot(x - hole[0], y - hole[1]) / hole[2] * 1.6 - 0.6, 0, 1) : 1);
     }, bands([[0, '#000000', 0], [0.5, '#000000', 0.35], [1, '#000000', 0.75]], 5));
   }
   function bakeRed(c, w, h) {
@@ -240,7 +241,8 @@ const Render = (() => {
   // selbst (js/backdrops.js) werden je Abschnitt erst bei Bedarf gebacken.
   function bake() {
     L = {
-      vignette: makeLayer(VIEW_W, VIEW_H, bakeVignette, null),
+      vignette: makeLayer(VIEW_W, VIEW_H, (c, w, h) => bakeVignette(c, w, h), null),
+      vignettePyre: makeLayer(VIEW_W, VIEW_H, (c, w, h) => bakeVignette(c, w, h, [62, GROUND_Y - 80, 190]), null),      // Ulgroth: links brennt der Scheiterhaufen
       red: makeLayer(VIEW_W, VIEW_H, bakeRed, null),
       playerLight: makeGlow(170, 170, [[0, '#ff9650', 0.1], [1, '#ff9650', 0]], 4),
       aura: makeGlow(76, 76, [[0, '#ff9628', 0.34], [0.6, '#ff7a1e', 0.12], [1, '#ff781e', 0]], 5),
@@ -428,7 +430,7 @@ const Render = (() => {
   // großer Lichtschein in der Farbe eines Bosses (Aura, Lichtstoß, Todeskampf), je Boss einmal gebacken
   const auraGlows = {};
   const auraGlow = (id) => auraGlows[id] || (auraGlows[id] = makeGlow(170, 170, [[0, BA.look(id).hot, 0.34], [0.35, BA.look(id).acc, 0.18], [0.7, BA.look(id).acc, 0.06], [1, BA.look(id).acc, 0]], 7));
-  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, dither, bands, layers: () => L, auraGlow: (id) => auraGlow(id), crypt: () => BD.graveyard.crypt(), wreck: (...a) => BD.shore.wreck(...a) });
+  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, dither, bands, pixFlame: BD.field.flame, layers: () => L, auraGlow: (id) => auraGlow(id), crypt: () => BD.graveyard.crypt(), wreck: (...a) => BD.shore.wreck(...a) });
   const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
 
   // in Pfaden gezeichnetes Bild backen: harte Kanten, 15-Bit-Farben, Kontur, ggf. ganz weiß (Treffer)
@@ -498,16 +500,16 @@ const Render = (() => {
       // große helle und dunkle Flecken (kachelbar: ganze Perioden auf die Kantenlänge), damit die Tiefe lesbar wird
       const T2 = Math.PI * 2 / w;
       dither(c, 0, 0, w, h, (x, y) => 0.5 + 0.28 * Math.sin(x * T2 * 3 + Math.sin(y * T2 * 2) * 1.6) + 0.22 * Math.sin(y * T2 * 5 + Math.sin(x * T2) * 2),
-        bands([[0, '#1c0a08'], [0.45, '#3a1810'], [0.75, '#5a2c1c'], [1, '#7a4428']], 6));
+        bands([[0, '#0e0706'], [0.45, '#24130d'], [0.75, '#3c2216'], [1, '#553422']], 6));
       // alles neunfach versetzt zeichnen, damit die Textur ohne Naht kachelt
       const wrap = (fn) => { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) fn(dx, dy); };
       for (let i = 0; i < 9; i++) {            // Blutlachen
         const x = r() * w, y = r() * h, rx = 26 + r() * 46, ry = 14 + r() * 22;
-        wrap((dx, dy) => { pixEllipse(c, x + dx, y + dy, rx, ry, '#4a0c0a'); pixEllipse(c, x + dx - 4, y + dy - 2, rx * 0.7, ry * 0.6, '#8a1814'); });
+        wrap((dx, dy) => { pixEllipse(c, x + dx, y + dy, rx, ry, '#2c0808'); pixEllipse(c, x + dx - 4, y + dy - 2, rx * 0.7, ry * 0.6, '#541010'); });
       }
       for (let i = 0; i < 14; i++) {           // zertrampelte Furchen
         const x = r() * w, y = r() * h, len = 60 + r() * 120;
-        wrap((dx, dy) => { box(c, x + dx, y + dy, len, 6, '#120606'); box(c, x + dx + 6, y + dy + 6, len * 0.6, 4, '#8a5a3a'); });
+        wrap((dx, dy) => { box(c, x + dx, y + dy, len, 6, '#0a0404'); box(c, x + dx + 6, y + dy + 6, len * 0.6, 4, '#6a4428'); });
       }
       for (let i = 0; i < 26; i++) {           // liegende Speere und Klingen
         const x = r() * w, y = r() * h, len = 30 + r() * 50, up = r() < 0.5;
@@ -527,7 +529,7 @@ const Render = (() => {
     });
     // Dunst: zum Horizont hin verschwindet die Ebene im rostroten Nebel
     const ph = GROUND_Y - M7.hor;
-    const haze = makeLayer(VIEW_W, ph, (c, w, h) => dither(c, 0, 0, w, h, (x, y) => 1 - y / h, bands([[0, '#1a0806', 0], [0.4, '#5a2418', 0.1], [0.75, '#a05a4a', 0.42], [1, '#c07a5a', 0.86]], 7)), null);
+    const haze = makeLayer(VIEW_W, ph, (c, w, h) => dither(c, 0, 0, w, h, (x, y) => 1 - y / h, bands([[0, '#140806', 0], [0.4, '#3a1a10', 0.08], [0.75, '#6a3820', 0.28], [1, '#7a4628', 0.5]], 7)), null);
     return (m7 = { tex, haze, pat: W.c.createPattern(tex.c, 'repeat') });
   }
   // Ebene je Bildzeile: z = Tiefe, s = Texelbreite in Bildpixeln, v = Texturzeile (kein Auslesen, nur ein Muster je Zeile)
@@ -559,7 +561,7 @@ const Render = (() => {
       bakeBoss(c, b, t, ox, oy, M7.hor / 2 + oy + 1);
       drawMode7(c, oy, k, b.flow ? b.flow * M7.flow : 0);
       c.setTransform(0.5, 0, 0, 0.5, ox, oy);
-      BA.deepOver(c, b, t);
+      BA.deepOver(c, b, t, k);
     }
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -602,7 +604,7 @@ const Render = (() => {
   function bossLightLayer(id) {
     if (bossLights[id]) return bossLights[id];
     const lk = BA.look(id);
-    return (bossLights[id] = makeLayer(VIEW_W, VIEW_H, (c, w, h) => dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, (y - h * 0.5) * 1.25) - 170) / 430,
+    return (bossLights[id] = makeLayer(VIEW_W, VIEW_H, (c, w, h) => dither(c, 0, 0, w, h, (x, y) => (Math.hypot(x - w / 2, (y - h * 0.5) * 1.25) - (id === 'field' ? 330 : 170)) / 430,      // Ulgroth: die Scheiterhaufen am Rand bleiben hell
       bands([[0, lk.acc, 0], [0.45, lk.acc, 0.12], [0.75, lk.dark, 0.34], [1, '#000000', 0.55]], 6)), null));
   }
   function drawBossLight(c, g, t) {
@@ -668,7 +670,7 @@ const Render = (() => {
     const bb = fake.D.bbox(fake);
     const box0 = id === 'hell' ? { x: 760, y: GROUND_Y - 470, w: 400, h: 480 } : id === 'swamp' ? { x: 600, y: GROUND_Y - 360, w: 720, h: 380 }
       : id === 'graveyard' ? { x: fake.x - 150, y: GROUND_Y - 270, w: 300, h: 280 }
-      : id === 'field' ? { x: fake.x - 140, y: GROUND_Y - ULG.top - 6, w: 280, h: 250 } : bb;   // Ulgroth: nur der Scheitel mit dem Mäulerkranz
+      : bb;
     const s = 150 / Math.max(box0.w, box0.h);           // Zielgröße ca. 150 Einheiten
     const w = Math.ceil(box0.w * s / 2) + 4, h = Math.ceil(box0.h * s / 2) + 4;
     const P = mkCanvas(w, h, true);
@@ -1252,6 +1254,9 @@ const Render = (() => {
     if (g.boss) {
       const core = BA.core(g.boss), k = BA.lightK(g.boss);
       Lights.add(core.x, core.y, core.r * 2.2, BA.look(g.boss.id).acc, 0.35 * k);
+      // Ulgroth: der brennende Scheiterhaufen leuchtet, sonst ginge das Ziel des Kampfs am dunklen Rand unter
+      const b = g.boss;
+      if (b.id === 'field' && !b.dead && b.introK > 0.6) Lights.add(ulgPyreX(b.lit), G - 70, 250, '#ff8a3a', 0.42 * clamp((b.litT || 0) / 0.5, 0, 1), { flick: flick(t, 5), cast: true });
     }
     return Lights.pick(camX);
   }
@@ -3120,23 +3125,9 @@ const Render = (() => {
         case 'tidepool':      // Gezeitentümpel: Felsbecken, in dem Regen Ringe schlägt (js/backdrops.js)
           if (!warnOnly) BD.shore.pool(c, o.x, G, t);
           break;
-        case 'catapult': {    // Verwaistes Katapult: Holzgestell auf Rädern, gespannter Wurfarm mit Löffel
-          if (warnOnly) break;
-          const x = snap(o.x), d = o.fired ? o.dir : 1, arm = o.fired ? o.arm : 0;
-          for (const s of [-1, 1]) { pixEllipse(c, x + s * 20, G - 10, 10, 10, INK); pixEllipse(c, x + s * 20, G - 10, 8, 8, '#4a3220'); box(c, x + s * 20 - 1, G - 11, 2, 2, '#8a929a'); }
-          box(c, x - 30, G - 22, 60, 8, INK); box(c, x - 28, G - 20, 56, 4, '#5a4026');
-          box(c, x - 4, G - 58, 8, 38, INK); box(c, x - 2, G - 56, 4, 36, '#6a4a2a');
-          box(c, x - 14, G - 62, 28, 6, INK); box(c, x - 12, G - 60, 24, 2, '#7a5a34');
-          // Wurfarm: gespannt liegt er flach nach hinten, ausgelöst steht er steil in Wurfrichtung
-          const ang = lerp(-d * 1.25, d * 0.25, easeOut(arm));
-          c.save(); c.translate(x, G - 56); c.rotate(ang);
-          box(c, -3, -54, 6, 58, INK); box(c, -1, -52, 2, 54, '#8a6a3a');
-          box(c, -9, -62, 18, 10, INK); box(c, -7, -60, 14, 6, '#5a4026');
-          if (!o.fired) { pixEllipse(c, 0, -62, 8, 7, INK); pixEllipse(c, 0, -62, 6, 5, '#7a7068'); box(c, -2, -65, 2, 2, '#a8a098'); }
-          c.restore();
-          if (!o.fired) box(c, x - 1, G - 54, 2, 10, '#c8b890');   // gespannte Sehne
+        case 'catapult':      // Verwaistes Katapult: Gestell und Wurfarm sind gebacken (js/backdrops.js)
+          if (!warnOnly) BD.field.engine(c, o.x, G, o.fired ? o.dir : 1, o.fired ? easeOut(o.arm) : 0, o.fired);
           break;
-        }
         case 'quicksand': {
           if (warnOnly) break;
           const M = BD.swamp.mire(t + o.x * 0.01);      // Strudel, gebacken in js/backdrops.js
@@ -8126,7 +8117,13 @@ const Render = (() => {
       c.restore();
     }
     drawBossLight(c, g, t);
-    c.drawImage(L.vignette.c, 0, 0);
+    // der brennende Scheiterhaufen (Ulgroth) steht am Bildrand und darf dort nicht verdunkelt werden; rechts gespiegelt
+    if (g.boss && g.boss.id === 'field' && !g.boss.dead && g.boss.introK > 0.6) {
+      c.save();
+      if (g.boss.lit) { c.translate(PIX_W, 0); c.scale(-1, 1); }
+      c.drawImage(L.vignettePyre.c, 0, 0);
+      c.restore();
+    } else c.drawImage(L.vignette.c, 0, 0);
     drawLetterbox(c, g);
 
     if ((g.state === 'PLAYING' || g.state === 'PAUSED' || g.state === 'STATUS') && p.hp / p.maxHp < 0.3 && !p.dead) {

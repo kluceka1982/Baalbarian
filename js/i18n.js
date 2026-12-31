@@ -67,6 +67,14 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.22', 'Der Herr des Schlachtfelds, neu geformt', [
+          'Der Herr des Schlachtfelds hat eine neue Gestalt: ein Berg aus Hunderten Gefallener mit gehörntem Haupt, Lanzenkranz und einem Maul voller Zähne. Arme und Hände bestehen aus Leibern, und mit den Pranken zieht er sich über den Horizont.',
+          'Der brennende Scheiterhaufen leuchtet jetzt weit ins Feld, und am Lebensbalken prangt sein gehörntes Haupt.',
+        ]],
+        ['0.10.21', 'Die Schlacht endet nie', [
+          'Das Feld der Gefallenen ist neu gemalt: Vor der riesigen Sonne ist eine Kriegsbestie in die Knie gebrochen, auf ihrem Rücken brennt der Belagerungsturm. Auf dem Kamm dahinter kämpfen die Geister beider Heere weiter; wer fällt, steht im Nebel wieder auf.',
+          'Zwischen den Leichenbergen wehen die Banner der Stierlegion und des Nordheers, und eine verlassene Streitaxt erinnert an den letzten Lebenden. Im zertrampelten Schlamm spiegelt das Blut, Feuerkörbe und Katapulte sind neu gezimmert.',
+        ]],
         ['0.10.20', 'Der Herr der Wrackküste, neu geformt', [
           'Der Herr der Wrackküste hat eine neue Gestalt: Halb Kapitän, halb Krake, ist er mit seinem Schiff verwachsen. Spanten brechen aus seinem Rücken, daran baumelt eine Laterne voll Geisterlicht, und in seinem aufgerissenen Bauch glimmt dasselbe Licht.',
           'Sein Anker fliegt jetzt an einer Kette aus einzelnen Gliedern, an den Rändern der Arena ragen Kanonen aus den Wrackteilen. Am Lebensbalken prangt sein Haupt mit dem Dreispitz.',
@@ -3619,6 +3627,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.22', 'The Lord of the Battlefield, Reshaped', [
+          'The lord of the battlefield has a new form: a mountain of hundreds of fallen warriors with a horned head, a crown of lances and a maw full of teeth. Its arms and hands are made of bodies, and it hauls itself over the horizon with its claws.',
+          'The burning pyre now casts its light far across the field, and the horned head marks the health bar.',
+        ]],
+        ['0.10.21', 'The Battle Never Ends', [
+          'The Field of the Fallen has been repainted: before an enormous sun a war beast has sunk to its knees, the siege tower burning on its back. On the ridge behind it the ghosts of both armies fight on, and whoever falls rises again from the mist.',
+          'Between the mounds of the dead fly the banners of the Bull Legion and the northern host, and an abandoned battle axe recalls the last one living. Blood mirrors the sky in the trampled mud, and fire baskets and catapults have been built anew.',
+        ]],
         ['0.10.20', 'The Lord of the Wreckshore, Reshaped', [
           'The lord of the Wreckshore has a new form: half captain, half kraken, he has grown together with his ship. Ribs of the hull break from his back, a lantern full of ghost light dangles from them, and the same light glows in his torn belly.',
           'His anchor now flies on a chain of single links, and cannons jut from the wreckage at the edges of the arena. His head with its tricorn now marks the health bar.',

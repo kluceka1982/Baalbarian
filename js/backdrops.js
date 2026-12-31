@@ -2322,7 +2322,7 @@ function makeBackdrops(P) {
 
   /* ---- Mittelebene: Rand der Grube. In der Mitte niedrig, damit Rad und Ränge frei stehen ---- */
   // Kriegstrommel von schräg vorn: Fell, Spannseile, Schädel am Reif. caveMidFx lässt das Fell beben
-  function warDrum(c, x, y, R, s) {
+  function warDrum(c, x, y, R, s, cols = MINE.wood) {
     const at = (q) => x + s * q;
     dither(c, x - R * 1.6, y - R - 6, R * 3.2, R * 2 + 12, (X, Y) => {
       const u = (X - x) * s, v = Y - y, face = Math.hypot((u + R * 0.24) / (R * 0.8), v / R);
@@ -2335,7 +2335,7 @@ function makeBackdrops(P) {
       if (u < -R * 0.24 || u > R * 0.86 + 0.42 * Math.sqrt(Math.max(0, R * R - v * v)) - R * 0.3 || Math.abs(v) > w) return null;
       const rope = Math.abs(((v / R * 2.6 + u / R * 1.2 + 20) % 1) - 0.5) < 0.09 || Math.abs(((v / R * 2.6 - u / R * 1.2 + 20) % 1) - 0.5) < 0.09;
       return clamp(0.36 - v / R * 0.2 + (rope ? 0.3 : 0) + (Math.floor((v + 200) / 8) % 2 ? 0.05 : 0) - (Math.abs(v) > w - 3 ? 0.2 : 0), 0, 1);
-    }, MINE.wood);
+    }, cols);
     for (const a of [-2.3, -1.57, -0.84]) skull(c, at(-R * 0.24 + Math.cos(a) * R * 0.86), y + Math.sin(a) * R * 1.03, '#7a7078', '#c4b8b4');
   }
   // Lore voll Erz und Kristall; tilt = umgekippt
@@ -5029,170 +5029,628 @@ function makeBackdrops(P) {
   const shoreWarm = () => wreckStern.warm() || wreckBow.warm() || figurehead.warm() || mauler.warm() || (lampPic(), beaconPic(0), tidePic(0), wreckBit(0), false);
 
   /* =========================================================
-     FELD DER GEFALLENEN – Zerbrochene Reiche (v0.7.5)
+     FELD DER GEFALLENEN – Zerbrochene Reiche: die Schlacht endet nie
+     Vor der riesigen Sonne ist eine Kriegsbestie in die Knie gebrochen, auf ihrem Rücken brennt der Belagerungsturm. Auf dem Kamm
+     dahinter kämpfen die Geister beider Heere weiter; wer fällt, steht im Nebel wieder auf
      ========================================================= */
-  function fieldSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#0c0608'], [0.4, '#2a0e0e'], [0.72, '#5a1a12'], [1, '#8a3418'],
-    ], 9));
-    // tief stehende, blutrote Sonne im Dunst
-    const sx = 700, sy = 300;
-    halo(c, sx, sy, 260, [[0, '#ff8a4a', 0.32], [0.4, '#c84a22', 0.14], [1, '#6a1a0e', 0]]);
-    disc(c, sx, sy, 54, [[0, '#ffd0a0'], [0.5, '#ff8a4a'], [1, '#a8361a']]);
-    const r = mulberry32(563);
-    // Rauch und Dunst ziehen in Schlieren vor der Sonne vorbei (gedithert statt Balken)
-    dither(c, 0, sy - 70, w, 140, (x, y) => {
-      const v = Math.sin(x * 0.011 + y * 0.09) * 0.5 + Math.sin(x * 0.004 - y * 0.05) * 0.5;
-      return 1 - Math.max(0, v) - Math.abs(y - sy) / 140;
-    }, bands([[0, '#3a0e0c', 0], [0.5, '#3a0e0c', 0.3], [1, '#200808', 0.6]], 4), true);
-    cloudBank(c, r, 60, 120, 340, '#1a0808', '#5a1a10', 16);
-    cloudBank(c, r, w - 320, 90, 260, '#1a0808', '#6a2414', 12);
-    // Krähenschwärme in der Ferne
-    for (let i = 0; i < 40; i++) {
-      const x = r() * w, y = 40 + r() * 200;
-      box(c, x - 4, y, 4, 2, '#140808'); box(c, x, y + 2, 2, 2, '#140808'); box(c, x + 2, y, 4, 2, '#140808');
+  // Bestie (Mitte des Rumpfs) und Boden auf der fernen Ebene. In der Arenamitte (Kamera 480) stehen Haupt und Stoßzähne vor der Sonne
+  const WARFIELD = { x: 462, foot: 400, sun: [604, 232, 94], clash: 922, tower: [396, 214] };
+  const WARSUN = WARFIELD.sun[0] + 72;
+  const WAR = {
+    hide: bands([[0, '#070407'], [0.14, '#160c10'], [0.34, '#33191a'], [0.56, '#663426'], [0.78, '#ae6636'], [1, '#ffd894']], 14),
+    wood: bands([[0, '#060304'], [0.24, '#190d0c'], [0.5, '#3e2016'], [0.76, '#7e4824'], [1, '#e8a45a']], 12),
+    haze: bands([[0, '#2a1414'], [0.4, '#48231a'], [0.75, '#7a4424'], [1, '#c07c3a']], 9),
+    hill: bands([[0, '#0a0507'], [0.3, '#1c0e0f'], [0.6, '#3a1c16'], [0.85, '#6e3a20'], [1, '#d08a44']], 10),
+    // aus der Nähe: Eisen, Leiber, Gebein, Schlamm
+    iron: bands([[0, '#050406'], [0.24, '#14121a'], [0.5, '#34303a'], [0.76, '#6e6462'], [1, '#dcc098']], 12),
+    flesh: bands([[0, '#070405'], [0.26, '#1e1212'], [0.54, '#46302a'], [0.8, '#866450'], [1, '#d8b088']], 11),
+    mud: bands([[0, '#050304'], [0.3, '#130b0a'], [0.6, '#2c1a14'], [0.85, '#573522'], [1, '#a87444']], 10),
+    red: bands([[0, '#0a0304'], [0.3, '#2c080a'], [0.62, '#5c1512'], [0.85, '#8c3220'], [1, '#c87c4c']], 9),
+    blue: bands([[0, '#06070b'], [0.3, '#131a26'], [0.62, '#2a3846'], [0.85, '#526470'], [1, '#a09f90']], 9),
+    ember: bands([[0, '#7a2408'], [0.4, '#d85a18'], [0.75, '#ffac48'], [1, '#fff0b0']], 7),
+    fire: bands([[0, '#8a3410', 0], [0.3, '#8a3410', 0.32], [0.7, '#d8702a', 0.48], [1, '#ffb858', 0.68]], 7),
+    line: ['#060304', '#2c1812', '#8a5230'], steel: ['#060507', '#302c33', '#887a6a'], bone: ['#080506', '#5a4838', '#b89c74'], gold: ['#0c0604', '#7a5218', '#e8b850'],
+  };
+
+  /* ---- Die Kriegsbestie (relief) ---- x zur Seite (gespiegelt, −x ist die nahe Flanke), y nach oben, z zum Haupt. Sie kniet vorn, der
+     Rücken ist gepanzert, die Flanke bis auf die Rippen offen; der ferne Stoßzahn ist abgebrochen */
+  const BRUTE_TUSK = [[0.26, 0.54, 2.24, 0.15], [0.54, 0.3, 2.62, 0.15], [0.76, 0.3, 3.1, 0.125], [0.76, 0.66, 3.52, 0.09], [0.56, 1.2, 3.72, 0.014]];
+  const BRUTE_TRUNK = [[0, 0.62, 2.4, 0.2], [0.04, 0.3, 2.6, 0.16], [0.02, 0.12, 2.82, 0.13], [-0.18, 0.09, 3.04, 0.1], [-0.42, 0.1, 3.0, 0.075], [-0.5, 0.17, 2.84, 0.05]];
+  const bruteLame = (z) => { const q = (z + 1.4) / 0.29; return q - Math.floor(q); };
+  const brutePlate = (y, z) => (z < -1.42 || z > 1.42 ? -1 : y - (z > 1.0 ? 1.16 - (z - 1) * 0.3 : 1.36 + Math.abs(bruteLame(z) - 0.5) * 0.1));      // > 0: unter dem Panzer
+  function bruteDist(px, y, z) {
+    const x = Math.abs(px), join = wyrmJoin, carve = (a, b, k) => -wyrmJoin(-a, b, k);
+    const ball = (cx, cy, cz, rx, ry, rz) => wyrmBall(x - cx, y - cy, z - cz, rx, ry, rz);
+    const bone = (ax, ay, az, ra, bx, by, bz, rb) => wyrmBone(x - ax, y - ay, z - az, ra, bx - ax, by - ay, bz - az, rb);
+    // Rumpf: hinten hoch, vorn eingeknickt
+    let d = ball(0, 1.24, -0.98, 0.62, 0.7, 0.74);
+    d = join(d, ball(0, 1.2, -0.05, 0.74, 0.8, 1.05), 0.3);
+    d = join(d, ball(0, 1.16, 0.78, 0.62, 0.74, 0.6), 0.25);
+    d = join(d, bone(0, 1.14, 1.05, 0.46, 0, 0.92, 1.72, 0.36), 0.2);
+    if (px < 0) {      // offene Flanke, darin die Rippen
+      d = carve(d, ball(0.72, 1.0, -0.52, 0.3, 0.33, 0.42), 0.05);
+      for (const q of [-0.8, -0.6, -0.4, -0.22]) d = Math.min(d, bone(0.6, 1.4, q, 0.034, 0.75, 1.02, q - 0.03, 0.04), bone(0.75, 1.02, q - 0.03, 0.04, 0.58, 0.66, q + 0.02, 0.028));
     }
+    const pl = brutePlate(y, z);
+    if (pl > -0.05) d -= clamp(pl * 14 + 0.7, 0, 1) * (0.035 + 0.035 * bruteLame(z));      // Schienen des Panzers, dachziegelartig
+    for (const q of [-1.02, 0.34]) if (Math.abs(z - q) < 0.09) d -= 0.028 * clamp(3 - Math.abs(z - q) * 34, 0, 1);      // Gurte des Turms
+    // Vorderbeine gekniet, Hinterbeine halb eingeknickt
+    d = join(d, bone(0.44, 1.0, 0.8, 0.32, 0.56, 0.32, 1.22, 0.21), 0.14); d = join(d, bone(0.56, 0.2, 1.2, 0.2, 0.62, 0.15, 0.55, 0.17), 0.08); d = join(d, ball(0.62, 0.15, 0.46, 0.21, 0.19, 0.16), 0.05);
+    d = join(d, bone(0.42, 1.1, -1.05, 0.38, 0.54, 0.58, -0.78, 0.27), 0.14); d = join(d, bone(0.54, 0.56, -0.78, 0.25, 0.56, 0.14, -1.12, 0.2), 0.08); d = join(d, ball(0.56, 0.07, -1.08, 0.25, 0.12, 0.27), 0.05);
+    d = Math.min(d, bone(0, 1.5, -1.62, 0.07, 0.02, 0.7, -1.86, 0.03));      // Schwanz
+    // Haupt: hohe Stirn, Rüsselansatz, Kiefer; Rossstirn mit Dorn
+    let h = ball(0, 0.92, 1.98, 0.42, 0.5, 0.42);
+    h = join(h, bone(0, 0.8, 2.2, 0.3, 0, 0.56, 2.42, 0.21), 0.16);
+    h = join(h, bone(0.14, 1.02, 2.3, 0.09, 0.38, 0.94, 2.1, 0.11), 0.08); h = join(h, bone(0.3, 0.72, 2.0, 0.16, 0.24, 0.5, 2.28, 0.15), 0.1);
+    h = carve(h, ball(0.35, 0.82, 2.27, 0.1, 0.08, 0.12), 0.03);
+    if (x < 0.27 - (y - 1) * 0.1 && y > 0.74 && z > 2) h -= 0.035;
+    h = Math.min(h, bone(0, 1.14, 2.34, 0.075, 0, 1.46, 2.74, 0.008), bone(0.17, 1.3, 2.14, 0.05, 0.22, 1.56, 2.3, 0.008));
+    h = join(h, bone(0.12, 0.42, 2.0, 0.15, 0.06, 0.3, 2.36, 0.09), 0.08);
+    d = join(d, h, 0.12);
+    d = Math.min(d, Math.max(ball(0.56, 0.84, 1.72, 0.07, 0.52, 0.36), (wyrmNoise(y * 6, z * 5 + 3) - 0.7) * 0.2));      // zerfetztes Ohr
+    const limb = (P, X, n, ring, k) => {
+      let e = 9;
+      for (let i = 0; i < n; i++) {
+        const A = P[i], B = P[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], q = clamp(((X - A[0]) * dx + (y - A[1]) * dy + (z - A[2]) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
+        e = join(e, wyrmLen(X - A[0] - dx * q, y - A[1] - dy * q, z - A[2] - dz * q) - (A[3] + (B[3] - A[3]) * q) * (1 + ring * Math.sin((i + q) * k)), 0.04);
+      }
+      return e;
+    };
+    if (z > 1.9) d = Math.min(join(d, limb(BRUTE_TRUNK, px, 5, 0.06, 30), 0.1), limb(BRUTE_TUSK, x, px < 0 ? 4 : 1, 0.02, 20));
+    // Dornen auf den Schienen vor und hinter dem Turm
+    if (y > 1.5) for (const [q, top] of [[-1.26, 1.86], [0.62, 1.88], [0.92, 1.8], [1.2, 1.58]]) d = Math.min(d, bone(0, top - 0.08, q, 0.07, 0, top + 0.26, q - 0.1, 0.008));
+    return d * 0.84;
+  }
+  const brute = relief({
+    dist: bruteDist, axes: reliefAxes({ yaw: -0.94, pitch: -0.06, roll: -0.05 }), s: 97, box: { x: -190, y: -246, w: 276, h: 134 }, key: [0.66, 0.7, 0.12], fill: [-0.55, 0.25, 0.8], fillK: 0.26,
+    tint([x, y, z]) {
+      const near = Math.abs(x), nz = wyrmNoise(z * 7 + 9, y * 7 + near * 3);
+      if (z > 2.1 && Math.hypot((near - 0.35) / 0.12, (y - 0.82) / 0.1, (z - 2.27) / 0.16) < 1.1) return 0.08;                 // Auge, erloschen
+      if (z > 2.3 && y < 0.95 && near > 0.2 && Math.min(...BRUTE_TUSK.map((p, i) => (i < 4 ? wyrmBone(near - p[0], y - p[1], z - p[2], p[3], BRUTE_TUSK[i + 1][0] - p[0], BRUTE_TUSK[i + 1][1] - p[1], BRUTE_TUSK[i + 1][2] - p[2], BRUTE_TUSK[i + 1][3]) : 9))) < 0.03) return (1.5 - 0.3 * nz) * (Math.abs(wyrmNoise(z * 3, y * 12) - 0.5) < 0.03 ? 0.5 : 1);
+      if (x < 0 && Math.hypot((near - 0.72) / 0.3, (y - 1.0) / 0.35, (z + 0.52) / 0.44) < 1.05) return near > 0.55 && [-0.8, -0.6, -0.4, -0.22].some((q) => Math.abs(z - q) < 0.055) ? 1.5 : 0.3;      // Rippen in der Wunde
+      for (const q of [-1.02, 0.34]) if (Math.abs(z - q) < 0.075) return Math.floor(y * 16 + near * 8) % 2 ? 0.95 : 0.3;            // Kettengurte
+      const pl = brutePlate(y, z), plate = pl > 0 || (z > 2 && y > 0.74 && near < 0.27);
+      if (plate) return (0.86 + 0.34 * nz) * (pl > 0 && bruteLame(z) < 0.1 ? 0.25 : 1) * (pl > 0 && pl < 0.05 ? 1.4 : 1) * (Math.abs(((near * 5 + 0.5) % 1) - 0.5) < 0.07 && Math.abs(bruteLame(z) - 0.8) < 0.09 ? 0.3 : 1) * (wyrmNoise(z * 4, y * 1.2 + near * 2) > 0.68 ? 0.55 : 1);
+      // Haut: Falten quer, unten zottiges Fell
+      const fold = Math.abs(wyrmNoise(z * 3.4 + y * 1.4, y * 8) - 0.5) < 0.05 ? 0.5 : 1, fur = y < 0.9 ? 0.6 + 0.8 * wyrmNoise(z * 22 + near * 9, y * 2.2) : 1;
+      return clamp((0.58 + 0.3 * nz) * fold * fur, 0.05, 1.4);
+    },
+  });
+  const brutePt = (x, y, z) => brute.pt(WARFIELD.x, WARFIELD.foot, x, y, z);
+
+  function fieldSky(c, w, h) {
+    const [sx, sy, sr] = WARFIELD.sun;
+    dither(c, 0, 0, w, h, (x, y) => y / 372 + (wyrmNoise(x * 0.006, y * 0.02 + 7) - 0.5) * 0.2, bands([
+      [0, '#08060b'], [0.26, '#170d14'], [0.5, '#38191a'], [0.72, '#73361e'], [0.9, '#b06a2c'], [1, '#cc8a3c'],
+    ], 14));
+    halo(c, sx, sy, 380, [[0, '#ffd890', 0.62], [0.28, '#f09a48', 0.38], [0.55, '#b0522a', 0.18], [1, '#5a2018', 0]], 11);
+    disc(c, sx, sy, sr, [[0, '#fff6d0'], [0.4, '#ffe098'], [0.72, '#ffb458'], [1, '#e07a34']], 0, -0.3);
+    // Rauchbänke ziehen in Schlieren über den Himmel; an der Sonne reißen sie auf, ihr Rand glüht
+    const smoke = (x, y) => wyrmNoise(x * 0.0052 - y * 0.008, y * 0.028 + 31) * 0.64 + wyrmNoise(x * 0.021 - y * 0.02, y * 0.085 + 5) * 0.36;
+    dither(c, 0, 0, w, 330, (x, y) => {
+      const d = Math.hypot(x - sx, (y - sy) * 1.3), k = (smoke(x, y) - 0.43) * 3.6 * Math.min(1, (330 - y) / 130) * clamp((d - sr * 0.5) / 130, 0.16, 1);
+      return k <= 0 ? null : clamp(k, 0, 1);
+    }, bands([[0, '#4a2018', 0.12], [0.4, '#22100f', 0.5], [1, '#0a0609', 0.88]], 9));
+    dither(c, 0, 0, w, 330, (x, y) => {
+      const d = Math.hypot(x - sx, y - sy), e = smoke(x, y) - smoke(x - (x - sx) / (d + 1) * 8, y - (y - sy) / (d + 1) * 8);
+      return d < sr || e < 0.035 ? null : clamp(e * 9 * Math.exp(-d / 210), 0, 1);
+    }, bands([[0, '#c06a30', 0], [0.4, '#d88440', 0.3], [1, '#ffdc98', 0.7]], 6));
+    dither(c, sx - sr, sy - sr, sr * 2, sr * 2, (x, y) => {      // dünne Bänder vor der Scheibe, zum Horizont hin dichter
+      const v = (y - sy) / sr, n = wyrmNoise(x * 0.012, y * 0.11 + 3) * 0.7 + wyrmNoise(x * 0.04, y * 0.2) * 0.3;
+      return Math.hypot(x - sx, y - sy) > sr || n < 0.62 - v * 0.2 ? null : clamp((n - 0.62 + v * 0.2) * 3.4, 0, 1);
+    }, bands([[0, '#d8702e', 0.3], [1, '#8a3a1e', 0.75]], 4));
   }
   function fieldSkyFx(c, t, ox, oy) {
-    flyers(c, t, ox, oy, { n: 10, sp: 70, size: 2, col: '#100606', seed: 11, circle: [480, 150] });
+    flyers(c, t, ox, oy, { n: 9, sp: 46, size: 2, col: '#12080a', seed: 11, circle: [330, 128] });
+    flyers(c, t, ox, oy, { n: 6, y0: 150, y1: 250, sp: 26, size: 1, flap: 5, col: '#2a1210', seed: 5 });
   }
-  // brennende Belagerungstürme (Flammen in fieldFarFx)
-  const fieldFires = [];
-  function fieldFarFx(c, t, ox, oy) {
-    fieldFires.forEach((f, i) => { const x = ox + f.x; if (x > -40 && x < VIEW_W + 40) pixFlame(c, x, oy + f.y, f.w, f.h, t, i * 7 + 3); });
+
+  /* ---- Die Geister beider Heere ---- 1 Zeichen = 1 Weltpixel, Blick nach rechts; X Leib, x Kante, o Schild, = Klinge */
+  const GHOST_ART = {
+    march: [
+      ['....xx.......', '...xXXx......', '...XXXX......', '....XX.oo....', '..xXXXXoo....', '..XXXXXoo....', '===XXXXoo====', '..XXXX.oo....', '...XXX.......', '...XXXX......', '..XX..XX.....', '..X....X.....', '.XX....XX....'],
+      ['....xx.......', '...xXXx......', '...XXXX......', '....XX.oo....', '..xXXXXoo....', '..XXXXXoo....', '===XXXXoo====', '..XXXX.oo....', '...XXX.......', '...XXX.......', '...XXX.......', '....XX.......', '....XXX......'],
+    ],
+    fight: [
+      ['.........=...', '....xx..=....', '...xXXx=.....', '...XXXX......', '....XXXX.....', '.ooXXXX......', '.ooXXX.......', '.ooXXX.......', '...XXXX......', '..XX..XX.....', '..X....X.....', '.XX....XX....'],
+      ['.............', '.....xx......', '....xXXx.....', '....XXXX.....', '.....XX......', '..ooXXXXX====', '..ooXXXX...=.', '..ooXXX......', '...XXXX......', '..XXX.XX.....', '.XX....XX....', '.X.....XX....'],
+      ['...xx........', '..xXXx.......', '..XXXX.......', '...XXX..oo...', '...XXXXXoo...', '..XXXXX.oo...', '..XXXX.......', '...XXX.......', '...XXXX......', '....XXXX.....', '....XX.XX....', '....XX..XX...'],
+      ['.............', '.............', '.............', '.............', '.............', '.............', '.............', '..........xx.', '...XXXXXXXXX.', '.XXXXXoo.XXX.', 'XX..XXoo.....', 'X............'],
+    ],
+    ride: [
+      ['.....xx..........', '....xXXx.........', '.....XX.....=====', '....XXXX====.....', '....XXXX....xX...', '.X.XXXXXX..XXXX..', 'XXXXXXXXXXXXX.XX.', 'X.XXXXXXXXXX.....', '..XXXXXXXXX......', '..XX.....XX......', '.XX.......XX.....', 'XX.........X.....'],
+      ['.....xx..........', '....xXXx.........', '.....XX.....=====', '....XXXX====.....', '....XXXX....xX...', '.X.XXXXXX..XXXX..', 'XXXXXXXXXXXXX.XX.', 'X.XXXXXXXXXX.....', '..XXXXXXXXX......', '...XXX.XXX.......', '....XX.XX........', '...XX...XX.......'],
+    ],
+  };
+  let ghostPics = null;
+  const ghostArt = () => ghostPics || (ghostPics = Object.fromEntries(Object.entries(GHOST_ART).map(([k, list]) => [k, list.map((rows) => [1, -1].map((dir) => {
+    const W = rows[0].length, H = rows.length, cv = makeLayer(W * 2, H * 2, (c) => rows.forEach((row, j) => [...row].forEach((ch, i) => {
+      if (ch === '.') return;
+      c.globalAlpha = j > H - 4 ? [0.7, 0.45, 0.25][j - H + 3] : 1;      // unten löst er sich im Nebel auf
+      box(c, (dir > 0 ? i : W - 1 - i) * 2, j * 2, 2, 2, { X: '#1c5270', x: '#a0e4f8', o: '#5cb0d0', '=': '#e8fdff' }[ch]);
+    })), null).c;
+    return cv;
+  }))])));
+  const ghost = (c, kind, n, dir, x, y, a) => {
+    if (x < -40 || x > VIEW_W + 40 || a <= 0.03) return;
+    const p = ghostArt()[kind][n][dir > 0 ? 0 : 1];
+    c.globalAlpha = Math.round(clamp(a, 0, 1) * 10) / 10;
+    c.drawImage(p, snap(x) - p.width, snap(y) - p.height * 2 + 2, p.width * 2, p.height * 2);
+  };
+  // Kamm hinter der Bestie: hier treffen die Heere aufeinander
+  const warRidge = ridgeFn(346, 9, 5, 2, 569);
+  // Treffen bei cx (Ebene): je Paar schlagen zwei aufeinander ein, bis einer fällt; von beiden Seiten rückt Nachschub an
+  function ghostClash(c, t, ox, oy, cx, reachL, reachR, pairs, seed, k) {
+    const Y = (x) => oy + warRidge(x) + 6;
+    for (const [dir, reach] of [[1, reachL], [-1, reachR]]) for (let row = 0; row < 2; row++) {
+      const n = Math.floor(reach / 31), v = 9 + row * 3;
+      for (let i = 0; i < n; i++) {
+        const q = ((t * v + i * 31 + row * 14 + seed * 17) % reach) / reach, id = i * 3 + row + (dir > 0 ? 0 : 50) + seed * 7, x = cx - dir * (24 + (1 - q) * reach), rider = wyrmHash(id, 7) > 0.86;
+        const a = Math.min(1, q * 5, (1 - q) * 6) * (row ? 1 : 0.7) * k, step = Math.floor(t * 5 + wyrmHash(id, 3) * 9) % 2;
+        ghost(c, rider ? 'ride' : 'march', step, dir, ox + x, Y(x) - (row ? 0 : 7) + (step ? 0 : 2), a);
+        if (!rider && wyrmHash(id, 11) > 0.86) {      // Feldzeichen
+          const X = snap(ox + x - dir * 4), top = Y(x) - 50;
+          box(c, X, top, 2, 40, '#7cc4de'); for (let j = 0; j < 9; j++) box(c, X - dir * (2 + j * 2), top + 2 + snap(Math.sin(t * 5 - j * 0.7 + id) * (1 + j * 0.24)), 2, 14 - (j > 6 ? 4 : 0), dir > 0 ? '#2e7896' : '#5a5a9c');
+        }
+      }
+    }
+    for (let i = 0; i < pairs; i++) {
+      const P = 3.1 + wyrmHash(i, seed) * 1.3, u = t / P + wyrmHash(i, seed + 4), n = Math.floor(u), q = u - n, lose = wyrmHash(n, i + seed) > 0.5 ? 1 : -1, x = cx + (i - (pairs - 1) / 2) * 22 + Math.sin(i * 2.3) * 8, y = Y(x) + (i % 2 ? 4 : -2);
+      for (const dir of [1, -1]) {
+        const hitT = (q * P * 2.2 + (dir > 0 ? 0 : 0.5)) % 1, falls = dir === lose && q > 0.62, rise = clamp((q - 0.02) / 0.12, 0, 1);
+        if (falls) ghost(c, 'fight', q < 0.68 ? 2 : 3, dir, ox + x - dir * (13 + clamp((q - 0.62) * 40, 0, 7)), y, (1 - clamp((q - 0.76) / 0.2, 0, 1)) * k);
+        else ghost(c, 'fight', q > 0.62 ? 0 : hitT < 0.55 ? 0 : 1, dir, ox + x - dir * (12 - (hitT > 0.55 ? 3 : 0)), y, (n >= 0 && dir === (wyrmHash(n - 1, i + seed) > 0.5 ? 1 : -1) ? rise : 1) * k);
+      }
+      const s = (q * P * 2.2) % 1;      // Funken, wo die Klingen sich treffen
+      if (q < 0.62 && s > 0.55 && s < 0.7) { c.globalAlpha = k; box(c, ox + x - 1, y - 16, 4, 2, '#f4ffff'); box(c, ox + x, y - 20, 2, 10, '#c8f4ff'); }
+    }
+    c.globalAlpha = 1;
   }
+
+  // Rauch: weiche Ballen in vier Größen, von unten von der Glut gefärbt
+  let warPuffs = null;
+  const puffPic = (n) => (warPuffs || (warPuffs = [0, 1, 2, 3].map((i) => {
+    const R = 14 + i * 9;
+    return makeLayer(R * 2, R * 2, (c) => dither(c, 0, 0, R * 2, R * 2, (x, y) => { const d = Math.hypot(x - R, y - R) / R + (wyrmNoise(x * 0.11 + i * 9, y * 0.11) - 0.5) * 0.6; return d > 1 ? null : 1 - d; }, bands(i ? [[0, '#2a1614', 0], [0.3, '#2a1614', 0.34], [1, '#140b0d', 0.66]] : [[0, '#6a2c16', 0], [0.4, '#5a2616', 0.5], [1, '#2a1412', 0.8]], 6)), null).c;
+  })))[n];
+  function warSmoke(c, x, y, t, seed, high, wind, n = 13) {
+    for (let i = 0; i < n; i++) {
+      const q = (t * 0.045 + i / n + seed * 0.37) % 1, p = puffPic(q < 0.12 ? 0 : q < 0.36 ? 1 : q < 0.68 ? 2 : 3), X = x + wind * q ** 1.5 + Math.sin(q * 8 + i * 2 + seed) * 8, Y = y - high * q ** 0.86;
+      if (X < -70 || X > VIEW_W + 70) continue;
+      c.globalAlpha = Math.round(Math.min(1, q * 9, (1 - q) * 2.4) * 8) / 8;
+      c.drawImage(p, snap(X) - p.width, snap(Y) - p.height, p.width * 2, p.height * 2);
+    }
+    c.globalAlpha = 1;
+  }
+
+  // Belagerungsturm aus Bohlen: tx/ty = Mitte des Fußes, a = Neigung, H = Höhe, hw = halbe Breite; oben zerborsten, innen glüht es
+  function siegeTower(c, tx, ty, hw, H, a, seed, cols, mx, glowK = 1, add = 0) {
+    const ca = Math.cos(a), sa = Math.sin(a), pad = hw * 1.5 + H * Math.abs(sa);
+    const loc = (X, Y) => [(X - tx) * ca + (Y - ty) * sa, (X - tx) * sa - (Y - ty) * ca], st = H / 3.2;
+    const crown = (u) => H - wyrmNoise(u * 0.09 + seed, seed) * H * 0.3 - (u > hw * 0.1 ? wyrmNoise(u * 0.2, seed + 3) * H * 0.22 : 0);
+    const f = (X, Y) => {
+      const [u, v] = loc(X, Y), fl = Math.floor(v / st), e = v - fl * st, W = hw * (1 - v / H * 0.16);
+      if (v < 0) return null;
+      const ledge = v > st * 0.8 && (e > st - 4 || e < 3);                                  // Balkenköpfe der Stockwerke stehen über
+      if (Math.abs(u) > W + (ledge ? 5 : 0) || v > crown(u)) return null;
+      if (ledge) return e < 3 && e >= 1.5 ? 0.1 : 0.62 + add;
+      const post = Math.abs(Math.abs(u) - W + 3) < 3 || (Math.abs(u) < 2.4 && fl % 2 === 0);
+      const slit = Math.abs(Math.abs(u) - W * 0.46) < 3 && e > st * 0.36 && e < st * 0.78;
+      if (slit) return fl > 0 && wyrmHash(fl + (u > 0 ? 9 : 0), seed) > 0.4 ? 2 : 0.02;
+      const col = Math.floor((u + 200) / 5.4), own = wyrmHash(col, seed + fl);
+      if (!post && own > 0.9 - v / H * 0.16) return v > H * 0.5 && wyrmNoise(u * 0.2, v * 0.1) > 0.44 ? 2 : 0.03;      // fehlende Bohle
+      const brace = Math.abs(u / W - (e / st * 2 - 1) * (fl % 2 ? 1 : -1)) < 0.07;
+      return clamp((post ? 0.5 : brace ? 0.46 : 0.26 + own * 0.16 + (((u + 200) % 5.4) < 1.6 ? -0.18 : 0)) + u / W * 0.1 * (tx < mx ? 1 : -1) + (wyrmNoise(X * 0.24, Y * 0.05) - 0.5) * 0.2 + add - Math.max(0, v / H - 0.66) * 0.5, 0.02, 1);
+    };
+    litStone(c, tx - pad - 8, ty - H - 6, pad * 2 + 16, H + 14, (X, Y) => { const k = f(X, Y); return k === null ? null : k > 1 ? 0.02 : k; }, cols, mx, 0.46);
+    if (glowK > 0) dither(c, tx - pad, ty - H, pad * 2, H + 4, (X, Y) => { const k = f(X, Y); return k !== null && k > 1 ? clamp(0.7 - (wyrmNoise(X * 0.3, Y * 0.3) - 0.5), 0, 1) * glowK : null; }, WAR.ember);
+    return (u, v) => [tx + u * ca + v * sa, ty + u * sa - v * ca];
+  }
+
+  const fieldFires = [], fieldSmoke = [], fieldRags = [];
   function fieldFar(c, w, h) {
-    const r = mulberry32(569);
-    const line = ridgeFn(346, 24, 10, 4, 569);
-    fieldFires.length = 0;
-    fillRidge(c, w, h, line, '#180a0a', '#3a1610');
-    // ferne Burgruine auf dem Hügel
-    const cx = snap(w * 0.62), by = snap(line(cx) + 4);
-    box(c, cx - 70, by - 50, 140, 50, '#140808');
-    for (let k = -70; k < 70; k += 14) box(c, cx + k, by - 58, 8, 8, '#140808');
-    box(c, cx - 90, by - 110, 30, 110, '#140808'); box(c, cx + 50, by - 90, 26, 90, '#140808');
-    for (let k = 0; k < 30; k += 10) box(c, cx - 90 + k, by - 118, 6, 8, '#140808');
-    box(c, cx + 56, by - 100, 6, 10, '#3a1a10');
-    // zerbrochene Belagerungstürme
-    for (let x = 80 + r() * 100; x < w; x += 380 + r() * 260) {
-      const tb = snap(line(x) + 6), th = 110 + r() * 50;
-      c.save(); c.translate(snap(x), tb); c.rotate((r() - 0.5) * 0.25);
-      c.fillStyle = '#120808';
-      c.fillRect(-20, -th, 40, th); c.fillRect(-28, -th - 6, 56, 8);
-      c.fillStyle = '#2a1010'; for (let k = 20; k < th; k += 24) c.fillRect(-20, -th + k, 40, 2);
-      c.fillStyle = '#3a1410'; c.fillRect(-20, -th + 40, 40, 2);
-      c.fillStyle = '#5a1a0e'; c.fillRect(-12, -th + 8, 8, 10);       // Glut in der Schießscharte
-      c.restore();
-      fieldFires.push({ x: snap(x), y: tb - th - 4, w: 22, h: 34 });
-      // Rauchsäule, die der Wind nach rechts zieht
-      for (let k = 0; k < 16; k++) pixEllipse(c, x + Math.sin(k * 0.5 + x) * 6 + k * 6, tb - th - 30 - k * 12, 8 + k * 1.3, 6 + k * 0.6, k % 3 ? '#1e0a08' : '#260c0a');
-    }
-    // Pfähle mit Gepfählten auf dem Hügelkamm
-    for (let i = 0; i < 9; i++) {
-      const x = snap(30 + r() * (w - 60)), y = snap(line(x));
-      box(c, x, y - 44, 2, 44, '#140808');
-      if (i % 2) { box(c, x - 4, y - 40, 10, 16, '#140808'); pixEllipse(c, x + 1, y - 44, 4, 4, '#140808'); box(c, x - 6, y - 24, 2, 10, '#140808'); }
-    }
-  }
-  // Bannerstangen (das Tuch flattert in fieldMidFx)
-  const fieldBanners = [];
-  function fieldMidFx(c, t, ox, oy) {
-    fieldBanners.forEach((b, i) => {
-      const x = ox + b.x;
-      if (x < -60 || x > VIEW_W + 60) return;
-      for (let y = 0; y < 60; y += 2) {
-        const len = 40 - y * 0.2 + Math.sin(y * 0.3 - t * 6 + i) * 6 * (y / 60 + 0.3) + Math.sin(t * 2 + i) * 3;
-        box(c, x + 4, oy + b.y + 6 + y, snap(len), 2, y % 8 < 4 ? '#4a1610' : '#6a2216');
-      }
-      for (let k = 0; k < 4; k++) box(c, x + 10 + k * 8 + Math.round(Math.sin(t * 6 + k + i) * 2) * 2, oy + b.y + 66, 4, 6 + ((k * 5 + i) % 10), '#4a1610');
+    const r = mulberry32(569), { x: bx, foot, clash } = WARFIELD, S = WARSUN;
+    fieldFires.length = fieldSmoke.length = fieldRags.length = 0;
+    // brennende Stadt im Dunst, um die es einmal ging
+    const wall = perLine((x) => {
+      const q = Math.floor(x / 26), own = wyrmHash(q, 31), n = wyrmNoise(x * 0.02, 4), keep = Math.abs(x - 916) < 26 ? 58 : Math.abs(x - 1006) < 16 ? 46 : Math.abs(x - 120) < 20 ? 44 : 0;
+      return 338 - (own > 0.4 ? 14 + own * 20 : 9) * (0.6 + n * 0.8) - keep - (Math.floor(x / 5) % 2 ? 3 : 0) - (own > 0.8 ? Math.abs((x % 26) - 13) * -1.2 + 16 : 0);
     });
-  }
-  function fieldMid(c, w, h) {
-    const r = mulberry32(577);
-    fieldBanners.length = 0;
-    const base = GROUND_Y - 6;
-    box(c, 0, base - 6, w, h - base + 6, '#0e0606');
-    const POLE = '#160c0a', RIM = '#3a1e14';
-    // Leichenberge im Nebel
-    for (let x = 60 + r() * 120; x < w; x += 300 + r() * 260) {
-      const mw = 90 + r() * 70, mh = 26 + r() * 20;
-      pixEllipse(c, x, base - mh / 2, mw / 2, mh / 2 + 2, '#140a08');
-      for (let k = 0; k < 6; k++) box(c, x - mw / 3 + k * mw / 9, base - mh + r() * 10, 10, 4, '#2a1a14');
-      for (let k = 0; k < 3; k++) { c.save(); c.translate(snap(x - mw / 4 + k * mw / 4), base - mh); c.rotate((r() - 0.5) * 0.8); c.fillStyle = POLE; c.fillRect(-1, -40, 3, 40); c.restore(); }
+    dither(c, 0, 230, w, 130, (x, y) => (y < wall(x) ? null : clamp(0.5 - (y - wall(x)) * 0.004 + (y < wall(x) + 3 ? 0.24 : 0) - (wyrmHash(x >> 2, y >> 2) > 0.94 ? 0.3 : 0) + 0.2 * Math.exp(-Math.abs(x - S) / 200), 0, 1)), WAR.haze);
+    for (let i = 0; i < 34; i++) { const x = snap(r() * w), y = snap(wall(x) + 8 + r() * 22); box(c, x, y, 2, 4, i % 3 ? '#e07a2c' : '#ffc060'); }
+    for (const [x, hh, a, k] of [[1052, 92, 0.16, 3], [748, 70, -0.1, 5], [58, 84, -0.12, 9]]) { const at = siegeTower(c, x, warRidge(x) + 10, hh * 0.24, hh, a, k, WAR.haze, S, 0.8, 0.1), [fx, fy] = at(0, hh * 0.8); fieldFires.push({ x: snap(fx), y: snap(fy), w: 16, h: 24 }); fieldSmoke.push([snap(fx), snap(fy) - 14, k, 190, 120]); }
+    dither(c, 0, 270, w, 90, (x, y) => 1 - Math.abs(y - 330) / 58 + (wyrmNoise(x * 0.012, y * 0.05 + 3) - 0.5) * 0.9, bands([[0, '#c8803a', 0], [0.5, '#c8803a', 0.18], [1, '#d89048', 0.22]], 6), true);
+    // Kamm: zertrampelte Erde, oben im Gegenlicht, dicht besteckt mit Lanzen und Pfählen
+    const T = timber(0, 260, w + 2, 180), light = { moon: [S, 236], reach: 460, fill: 0.2, rim: 1 };
+    for (let i = 0; i < 120; i++) { const x = r() * w, y = warRidge(x) + 8, l = 14 + r() * 24, a = (r() - 0.5) * 0.6; if (Math.abs(x - clash) < 96 && r() < 0.8) continue; T.path([[x, y, 1.1], [x + Math.sin(a) * l, y - l, 1]], { seed: i, rough: 0 }); }
+    T.paint(c, WAR.hill, light);
+    dither(c, 0, 320, w, h - 320, (x, y) => {
+      const d = y - warRidge(x);
+      if (d < 0) return null;
+      return clamp((d < 3 ? 0.86 : 0.46 - d * 0.004) * (0.6 + 0.6 * Math.exp(-Math.abs(x - S) / 260)) + (wyrmNoise(x * 0.03, y * 0.16) - 0.5) * 0.3 + (wyrmHash(x >> 1, y >> 1) > 0.97 ? 0.2 : 0), 0, 1);
+    }, WAR.hill);
+
+    // Turm auf dem Rücken: zuerst, der Panzer verdeckt seinen Fuß
+    const [tx, ty] = [brutePt(0, 1.92, -0.36)[0], brutePt(0, 1.92, -0.36)[1] + 4], at = siegeTower(c, tx, ty, 41, 128, -0.1, 21, WAR.wood, S);
+    WARFIELD.tower = [tx, ty - 118];
+    const B = timber(200, 60, 420, 200);
+    for (const [u, v, U, V, q] of [[-38, 70, -44, 124, 3.4], [-12, 80, -8, 132, 3], [30, 58, 40, 104, 3.2], [-58, 78, 34, 82, 2.6]]) B.path([[...at(u, v), q], [...at(U, V), q * 0.7]], { seed: u + 90, rough: 0.1 });
+    B.path([[...at(38, 40), 3], [...at(66, 34), 2.6], [...at(82, 16), 2]], { seed: 77 });      // Rest der Fallbrücke
+    B.paint(c, WAR.wood, { moon: [S, 236], reach: 420, fill: 0.3, rim: 1 });
+    for (const [u, v, k] of [[-24, 48, 0], [3, 46, 0], [27, 50, 0], [-14, 88, 0]]) warShield(c, ...at(u, v), 12, -0.1, k, u + 60);
+    for (const [u, v, W, H] of [[-10, 104, 30, 46], [18, 84, 24, 34], [-30, 92, 20, 30]]) { const [X, Y] = at(u, v); fieldFires.push({ x: snap(X), y: snap(Y), w: W, h: H }); }
+    { const [X, Y] = at(-4, 112); fieldSmoke.push([snap(X), snap(Y) - 24, 1, 150, 210]); }
+    dither(c, tx - 90, ty - 190, 190, 190, (X, Y) => { const d = Math.hypot(X - tx + 4, Y - ty + 100) / 86; return d > 1 ? null : (1 - d) ** 1.7 * 0.6; }, WAR.fire, true);
+    { const [X, Y] = at(-44, 124); fieldRags.push([snap(X), snap(Y), 34, 16, 0]); }
+
+    brute.draw(c, bx, foot, WAR.hide);
+    // Gurte halten den Turm; Speere und Pfeile stecken in Rücken, Hals und Flanke
+    const spear = (x, y, z, l, a, rag) => { const [X, Y] = brutePt(x, y, z), ex = X + Math.sin(a) * l, ey = Y - Math.cos(a) * l; litLine(c, [[X, Y], [ex, ey]], 2, WAR.line); box(c, X - 2, Y - 1, 4, 4, '#2c0a0a'); if (rag) fieldRags.push([snap(ex), snap(ey) + 2, rag, 9, 1]); return [ex, ey]; };
+    for (const s of [[-0.3, 1.86, 0.6, 62, -0.5], [-0.42, 1.74, 0.82, 74, 0.24, 20], [-0.2, 1.62, 1.16, 58, -0.2], [-0.4, 1.42, 1.36, 66, 0.5], [-0.62, 1.4, 0.5, 48, -0.9], [-0.7, 1.1, 0.16, 46, -1.15], [-0.4, 1.74, -1.16, 66, -0.42, 22], [-0.5, 1.5, -1.3, 52, -0.9], [-0.66, 1.0, -1.0, 40, -1.3], [-0.6, 0.94, 0.86, 44, -1.0], [0, 1.88, 0.98, 50, 0.06]]) spear(...s);
+    for (let i = 0; i < 26; i++) { const z = -1.3 + r() * 2.5, y = 0.7 + r() * 0.9, [X, Y] = brutePt(-0.7 + Math.abs(y - 1.1) * 0.24, y, z), l = 8 + r() * 6; litLine(c, [[X, Y], [X - l * 0.8, Y - l * 0.6]], 1, WAR.line); box(c, X - l * 0.8 - 2, Y - l * 0.6 - 1, 4, 2, '#c8b090'); }
+    // Blut rinnt aus der Flanke und steht unter dem Leib
+    for (let i = 0; i < 9; i++) { const [X, Y] = brutePt(-0.72, 0.72 + r() * 0.1, -0.86 + i * 0.09); for (let k = 0, l = 16 + r() * 34; k < l; k += 2) box(c, X + (wyrmNoise(k * 0.1, i) - 0.5) * 6, Y + k, 2, 2, k < l * 0.4 ? '#3e0e0c' : '#2a0a0a'); }
+
+    // Vorfeld: Hänge voller Gefallener bis an die Füße der Bestie
+    const slope = perLine((x) => foot - 10 + Math.sin(x * 0.011 + 2) * 7 - 15 * Math.exp(-(((x - 770) / 90) ** 2)) - 12 * Math.exp(-(((x - 190) / 70) ** 2)) + (wyrmNoise(x * 0.07, 5) - 0.5) * 9);
+    dither(c, 0, foot - 48, w, h - foot + 48, (x, y) => {
+      const d = y - slope(x);
+      if (d < 0) return null;
+      const clut = wyrmNoise(x * 0.09, y * 0.24) * 0.6 + wyrmNoise(x * 0.24, y * 0.4 + 7) * 0.4;      // Leiber, Schilde, Helme als grobe Brocken
+      return clamp((d < 2 ? 0.74 : 0.36) * (0.62 + 0.5 * Math.exp(-Math.abs(x - S) / 240)) + (clut - 0.5) * 0.85 - d * 0.004, 0, 1);
+    }, WAR.hill);
+    for (let i = 0; i < 54; i++) {
+      const x = r() * w, y = slope(x) + 1 + r() * 8, k = i % 6, lit = x < S ? 1 : -1;
+      if (k < 2) { pixEllipse(c, x, y, 7, 6, '#0a0506'); pixEllipse(c, x, y, 5, 4, k ? '#5a1c14' : '#36363e'); box(c, x + lit * 2 - 1, y - 4, 4, 2, '#d08a4c'); }
+      else if (k < 4) { box(c, x - 9, y - 3, 18, 6, '#0a0506'); box(c, x - 8, y - 2, 13, 4, '#3a2620'); box(c, x + 5, y - 5, 6, 6, '#6e5244'); box(c, x + 5, y - 5, 6, 2, '#c08c58'); }
+      else { const l = 20 + r() * 26, a = (r() - 0.5) * 0.9; litLine(c, [[x, y + 2], [x + Math.sin(a) * l, y - Math.cos(a) * l]], 1.2, WAR.line); }
     }
-    // Speerwälder: dichte Reihen schräger Speere
-    for (let x = 0; x < w; x += 8 + r() * 14) {
-      const lh = 50 + r() * 70, a = (r() - 0.5) * 0.5;
-      c.save(); c.translate(snap(x), base); c.rotate(a);
-      c.fillStyle = POLE; c.fillRect(-1, -lh, 3, lh);
-      c.fillStyle = '#4a4040'; c.fillRect(-2, -lh - 6, 5, 6);
+    dither(c, 0, 340, w, 90, (x, y) => 1 - Math.abs(y - 402) / 46 + (wyrmNoise(x * 0.012, y * 0.05) - 0.5) * 0.9, bands([[0, '#c07a3c', 0], [0.5, '#c07a3c', 0.1], [1, '#e0a058', 0.26]], 6), true);
+  }
+  let warGlow = null, ghostMist = null;
+  const warGlowPic = () => warGlow || (warGlow = makeLayer(220, 220, (c) => halo(c, 110, 110, 109, [[0, '#ffa850', 0.55], [0.25, '#e0702a', 0.28], [0.6, '#9a3a16', 0.1], [1, '#5a1c0c', 0]], 9), null).c);
+  const ghostMistPic = () => ghostMist || (ghostMist = makeLayer(240, 60, (c) => dither(c, 0, 0, 240, 60, (x, y) => { const d = Math.hypot((x - 120) / 118, (y - 34) / 25); return d > 1 ? null : (1 - d) * (0.6 + wyrmNoise(x * 0.05, y * 0.14) * 0.8); }, bands([[0, '#1c4a62', 0], [0.4, '#1c4a62', 0.36], [1, '#3a86a4', 0.62]], 7)), null).c);
+  // calm: Bosskampf – die Geister verblassen, wenn sich das Feld selbst erhebt
+  function fieldFarFx(c, t, ox, oy, calm = 0) {
+    for (const [x, y, s, hh, wd] of fieldSmoke) warSmoke(c, ox + x, oy + y, t, s, hh, wd);
+    const k = 1 - calm, { clash } = WARFIELD;
+    if (k > 0.05) {
+      const m = ghostMistPic();
+      c.save();
+      for (const [x, s] of [[clash - 90, 1], [clash + 10, 2], [clash + 110, 3], [70, 4], [180, 5]]) { c.globalAlpha = Math.round((0.6 + 0.25 * Math.sin(t * 0.7 + s * 2)) * k * 10) / 10; c.drawImage(m, snap(ox + x + Math.sin(t * 0.3 + s) * 14) - 120, snap(oy + warRidge(x)) - 34, 240, 60); }
       c.restore();
-    }
-    // Gepfählte zwischen den Speeren
-    for (let i = 0; i < 6; i++) {
-      const px = snap(40 + r() * (w - 80)), ph = 110 + r() * 40;
-      box(c, px - 2, base - ph, 4, ph, POLE);
-      box(c, px - 6, base - ph + 18, 12, 28, '#1e0e0c'); pixEllipse(c, px + 2, base - ph + 12, 5, 6, '#1e0e0c');
-      box(c, px - 12, base - ph + 20, 6, 2, '#1e0e0c'); box(c, px + 6, base - ph + 22, 6, 2, '#1e0e0c');
-      box(c, px - 5, base - ph + 46, 4, 18, '#1e0e0c'); box(c, px + 1, base - ph + 46, 4, 14, '#1e0e0c');
-      box(c, px - 1, base - ph - 6, 2, 8, '#6a6262');
-      box(c, px - 2, base - ph + 30, 4, 30, '#3a0c0a');      // Blutspur am Pfahl
-    }
-    // zerfetzte Banner an hohen Stangen, Krähen auf der Querstange
-    for (let x = 140 + r() * 100; x < w; x += 340 + r() * 220) {
-      const ph = 150 + r() * 40;
-      box(c, x, base - ph, 4, ph, POLE); box(c, x, base - ph, 2, ph, RIM);
-      box(c, x - 2, base - ph - 2, 44, 4, POLE);
-      for (const cx2 of [x + 14, x + 32]) { box(c, cx2, base - ph - 10, 6, 8, '#0e0606'); box(c, cx2 + 6, base - ph - 10, 4, 2, '#0e0606'); box(c, cx2 - 2, base - ph - 6, 2, 4, '#0e0606'); }
-      fieldBanners.push({ x, y: base - ph });
-    }
-    // tiefer, rostroter Nebel
-    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#a05a4a', 0], [0.6, '#a05a4a', 0.12], [1, '#c07a5a', 0.24]], 4), true);
-  }
-  function fieldGround(c, w, h) {
-    const r = mulberry32(541);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#241612'], [0.4, '#160c0a'], [1, '#070404']], 6));
-    box(c, 0, 0, w, 4, '#30201a'); box(c, 0, 0, w, 2, '#40281e');
-    // zertrampelter Schlamm, Rüstungsteile, zerbrochene Klingen, steckende Pfeile
-    for (let i = 0; i < 18; i++) { const x = r() * w, y = 16 + r() * 34; pixEllipse(c, x, y, 26 + r() * 40, 3 + r() * 3, '#120806'); }
-    for (let i = 0; i < 26; i++) { const x = r() * w, y = 8 + r() * 30; box(c, x, y, 10, 6, '#3a3434'); box(c, x, y, 10, 2, '#5a5050'); }
-    for (let i = 0; i < 20; i++) { const x = r() * w, y = 10 + r() * 30; c.save(); c.translate(x, y); c.rotate((r() - 0.5) * 1.2); c.fillStyle = '#6a6464'; c.fillRect(-12, -1, 24, 2); c.fillStyle = '#2a1a10'; c.fillRect(-16, -1, 5, 3); c.restore(); }
-    for (let i = 0; i < 50; i++) { const x = r() * w; box(c, x, 0, 2, 4 + r() * 6, '#2a1a10'); box(c, x - 2, 0, 6, 2, '#8a8070'); }
-    rubble(c, r, w, 40, ['#2a1c16', '#1a100c']);
-    bones(c, r, w, 16, '#6a5e54');
-    for (let i = 0; i < 6; i++) skull(c, r() * w, 12 + r() * 10, '#8a7e70', '#b0a494');
-  }
-  function fieldFront(c) {
-    const r = mulberry32(557);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#030202';
-    for (let i = 0; i < 12; i++) {
-      const x = 30 + i * (span / 12) + r() * 90;
-      // abgebrochene Speere und Pfeilbündel – bleiben unter den Füßen (FRONT_MAX)
-      for (let k = 0; k < 3; k++) {
-        const a = -0.4 + k * 0.3 + (r() - 0.5) * 0.2, len = (FRONT_MAX - 10) / Math.cos(a) - r() * 18;
-        c.save(); c.translate(x + k * 14, VIEW_H + 6); c.rotate(a);
-        c.fillRect(-2, -len, 5, len + 6);
-        if (k !== 1) { c.fillRect(-4, -len - 2, 9, 4); c.fillRect(-1, -len - 8, 3, 6); }
-        c.restore();
+      ghostClash(c, t, ox, oy, clash, 116, 190, 7, 3, k); ghostClash(c, t + 40, ox, oy, 118, 118, 74, 3, 8, k);
+      // Pfeile fliegen im flachen Bogen zwischen den Reihen
+      for (let i = 0; i < 9; i++) {
+        const u = t * 0.42 + Math.floor(i / 3) * 0.33 + (i % 3) * 0.025, n = Math.floor(u), q = (u - n) / 0.5, dir = (n + Math.floor(i / 3)) % 2 ? 1 : -1;
+        if (q > 1) continue;
+        const X = ox + clash - dir * (100 - q * 200) + i * 5, Y = oy + 324 - Math.sin(q * Math.PI) * 44;
+        c.globalAlpha = 0.8 * k; box(c, X, Y, 4, 2, '#d0f6ff'); box(c, X - dir * 4, Y - Math.cos(q * Math.PI) * -2, 4, 2, '#5ca8c4');
       }
-      for (let k = 0; k < 4; k++) { c.save(); c.translate(x + 50 + k * 4, VIEW_H + 6); c.rotate(-0.3 + k * 0.18); c.fillRect(-1, -40 - k * 4, 2, 46); c.fillRect(-3, -40 - k * 4, 6, 4); c.restore(); }
-      if (r() < 0.4) { c.fillRect(x - 30, VIEW_H - 24, 60, 30); c.fillRect(x - 24, VIEW_H - 34, 48, 10); }   // umgestürzter Schild
+      c.globalAlpha = 1;
+    }
+    for (const [i, f] of fieldFires.entries()) { const x = ox + f.x; if (x > -40 && x < VIEW_W + 40) pixFlame(c, x, oy + f.y, f.w, f.h, t, i * 7 + 3); }
+    { const [x, y] = WARFIELD.tower, f = flick(t, 2) > 0.86 ? 1 : 0.8, X = snap(ox + x), Y = snap(oy + y); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7 * f; c.drawImage(warGlowPic(), X - 110, Y - 90, 220, 220); c.restore();
+      for (let i = 0; i < 16; i++) { const q = (t * (0.16 + (i % 4) * 0.03) + i * 0.618) % 1; box(c, X - 14 + wyrmHash(i, 3) * 40 + q * q * 120 + Math.sin(q * 9 + i) * 6, Y + 20 - q * 150, 2, 2, q < 0.4 ? '#ffd880' : q < 0.7 ? '#f08a38' : '#8a3418'); } }      // Funkenflug
+    for (const [x, y, l, wd, k] of fieldRags) warRag(c, ox + x, oy + y, l, wd, t, x, k);
+  }
+  // Fetzen im Wind; k = 0 rot, 1 blaugrau
+  function warRag(c, x, y, len, wd, t, s, k) {
+    if (x < -50 || x > VIEW_W + 20) return;
+    const [lo, mid, hi] = k ? ['#1c2430', '#3c4c5c', '#94a4a4'] : ['#3a0c0a', '#7e1e14', '#d86430'];
+    for (let i = 0; i < len; i += 2) {
+      const q = i / len, sw = snap(Math.sin(t * 5.4 - i * 0.24 + s) * 4 * q), hh = Math.max(2, snap(wd * (1 - q * 0.45) - (wyrmHash(i, s | 0) > 0.7 ? 4 * q : 0)));
+      box(c, x + i, y + i * 0.2 + sw, 2, hh, Math.sin(t * 5.4 - i * 0.24 + s) > 0.3 ? lo : mid); box(c, x + i, y + i * 0.2 + sw, 2, 2, hi);
     }
   }
-  // Pechfackel auf einer Lanze, darunter ein zerfetzter Wimpel
-  function fieldLight(c, i, t) {
-    c.fillStyle = '#1a100c'; c.fillRect(-10, -6, 20, 6);
-    c.fillStyle = '#2a1a10'; c.fillRect(-3, -150, 6, 150);
-    c.fillStyle = '#3e2818'; c.fillRect(-3, -150, 2, 150);
-    const sw = Math.round(Math.sin(t * 2 + i) * 3);
-    c.fillStyle = '#6a2216'; c.fillRect(3, -140, 18 + sw, 10); c.fillStyle = '#4a1610'; c.fillRect(3, -130, 12 + sw, 6);
-    c.fillStyle = '#2a2a2e'; c.fillRect(-6, -160, 12, 10);
-    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 9) + i) * 2);
-    flame(c, 0, -159, 9, 26 * f, sway, '#a02a14');
-    flame(c, 0, -159, 6, 18 * f, sway * 0.8, '#ff7a2a');
-    flame(c, 0, -159, 3, 9 * f, sway * 0.5, '#ffd07a');
+  /* ---- Mittelebene: die Gefallenen ---- */
+  // Helm: k = 0 Legion (Kamm), 1 Nordheer (Hörner), 2 Topfhelm; dir = Blickrichtung
+  function warHelm(c, x, y, dir, k, rot = 0, s = 1) {
+    const P = (pts) => pts.map(([a, b]) => [a * dir * s, b * s]), I = WAR.steel;
+    if (k === 0) hoardPoly(c, x, y, rot, P([[-9, -7], [-12, -15], [-4, -20], [6, -19], [11, -12], [7, -9]]), ['#0a0304', '#6a1610', '#c8482a'], 2);
+    if (k === 1) for (const q of [-1, 1]) litLine(c, [[x + q * 7 * s, y - 6 * s], [x + q * 14 * s, y - 9 * s], [x + q * 15 * s, y - 18 * s]], 3 * s, WAR.bone);
+    hoardPoly(c, x, y, rot, P(k === 2 ? [[-8, 7], [-8, -8], [-5, -11], [6, -11], [9, -8], [9, 7]] : [[-9, 5], [-9, -4], [-5, -11], [3, -12], [9, -6], [10, 6], [5, 8], [4, 0], [-2, 0], [-3, 7]]), I, 3);
+    c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = I[0]; if (k === 2) { c.fillRect(-2 * s, -4 * s, 10 * s, 2); c.fillRect(2 * s, -4 * s, 2, 9 * s); } else c.fillRect((dir > 0 ? 0 : -7) * s, -1 * s, 7 * s, 2); c.restore();
   }
+  // Schilde: 0 = Turmschild der Legion (rot, goldener Stierschädel), 1 = Rundschild des Nordheers (blaugrau, weiße Hand)
+  function warShield(c, x, y, q, a, k, seed) {
+    const ca = Math.cos(a), sa = Math.sin(a), R0 = q * 1.5;
+    dither(c, x - R0, y - R0, R0 * 2, R0 * 2, (X, Y) => {
+      const u = ((X - x) * ca + (Y - y) * sa) / q, v = ((Y - y) * ca - (X - x) * sa) / q, hack = wyrmNoise(Math.atan2(v, u) * 3 + seed, seed);
+      if (k) {
+        const d = Math.hypot(u, v);
+        if (d > 1 - (hack > 0.72 ? 0.16 : 0)) return null;
+        if (d > 0.86) return 0.7 - (u + v) * 0.2;
+        if (d < 0.2) return u + v < 0 ? 1 : 0.6;
+        const hand = (Math.abs(u) < 0.24 && v > 0.1 && v < 0.62) || (v > -0.62 && v < 0.2 && Math.abs(((u / 0.17 + 10.5) % 1) - 0.5) < 0.3 && Math.abs(u) < 0.42);
+        return clamp((hand ? 0.86 : 0.38) - (u + v) * 0.12 - (Math.abs(((u * 3 + 9) % 1) - 0.5) > 0.44 ? 0.2 : 0) + (wyrmNoise(X * 0.2, Y * 0.2) - 0.5) * 0.34, 0, 1);
+      }
+      if (Math.abs(u) > 0.62 || Math.abs(v) > 1 - u * u * 0.3 - (hack > 0.7 ? 0.14 : 0)) return null;
+      if (Math.abs(u) > 0.52 || Math.abs(v) > 0.88 - u * u * 0.3) return 0.82 - v * 0.1;
+      const skullK = Math.hypot(u / 0.2, (v - 0.02) / 0.34) < 1 || Math.abs(v + 0.26 - Math.abs(u) * 0.5 + (Math.abs(u) > 0.24 ? (Math.abs(u) - 0.24) * 1.6 : 0)) < 0.07;
+      if (skullK) return Math.abs(Math.abs(u) - 0.09) < 0.05 && Math.abs(v + 0.08) < 0.06 ? 0 : 1;
+      return clamp(0.46 - u * 0.3 - v * 0.08 + (wyrmNoise(X * 0.16, Y * 0.16) - 0.5) * 0.4 - (Math.abs(wyrmNoise(X * 0.1 + seed, Y * 0.3) - 0.5) < 0.04 ? 0.3 : 0), 0, 1);
+    }, k ? WAR.blue : WAR.red);
+    for (const o of [0, 1]) pixEllipse(c, x + o * 0.5, y, 1, 1, '#0a0506');
+  }
+  // Leib eines Gefallenen in ein Rundholz-Bild: (x, y) = Hüfte, a = Richtung zum Kopf, bend = Krümmung
+  function warBody(T, x, y, a, seed, bend = 0, z = 0) {
+    const R = (k) => wyrmHash(seed, k) - 0.5, P = (l, n) => [x + Math.cos(a) * l - Math.sin(a) * n, y + Math.sin(a) * l + Math.cos(a) * n + bend * l * l / 400];
+    T.path([[...P(-3, 0), 6.4, z], [...P(9, 0), 7, z], [...P(20, 0), 7.4, z], [...P(27, 1), 4, z]], { seed, rough: 0.1 });
+    T.path([[...P(30, 1), 4.4, z + 1], [...P(34, 2), 4.8, z + 1]], { seed: seed + 1, rough: 0.05, tone: 1.2 });
+    for (const s of [-1, 1]) {
+      T.path([[...P(22, s * 6), 3.2, z + 2], [...P(16 + R(s + 3) * 16, s * 13), 2.6, z + 2], [...P(12 + R(s + 5) * 34, s * 20 + R(s + 9) * 8), 2, z + 2]], { seed: seed + 2 + s });
+      T.path([[...P(-4, s * 3), 4.2, z], [...P(-17, s * 6 + R(s + 7) * 10), 3.4, z], [...P(-30, s * 4 + R(s + 11) * 14), 2.6, z], [...P(-34, s * 7 + R(s + 11) * 14), 2.8, z]], { seed: seed + 5 + s });
+    }
+  }
+  const warTop = (cx, hw, hh, base, seed) => perLine((x) => { const u = (x - cx) / hw; return Math.abs(u) > 1 ? 999 : base + 4 - (hh + 4) * Math.cos(u * Math.PI / 2) ** 0.85 - (wyrmNoise(x * 0.06, seed) - 0.5) * 12; });
+  /* Leichenberg: unten zertretene Rüstungen, darüber die Leiber, obenauf Schilde, Helme und Klingen */
+  function warHeap(c, cx, hw, hh, base, seed, mx) {
+    const r = mulberry32(seed), top = warTop(cx, hw, hh, base, seed);
+    dither(c, cx - hw, base - hh - 14, hw * 2, hh + 22, (x, y) => {
+      const d = y - top(x);
+      if (d < 0) return null;
+      const clut = wyrmNoise(x * 0.11 + seed, y * 0.17) * 0.6 + wyrmNoise(x * 0.27, y * 0.36 + seed) * 0.4;
+      return clamp((d < 3 ? 0.62 : 0.34 - d * 0.003) + (clut - 0.5) * 0.9, 0, 1);
+    }, WAR.mud);
+    const n = Math.round(hw * hh / 420), B = timber(cx - hw - 50, base - hh - 60, hw * 2 + 100, hh + 76), A = timber(cx - hw - 50, base - hh - 60, hw * 2 + 100, hh + 76);
+    for (let i = 0; i < n; i++) {
+      const u = (r() * 2 - 1) * 0.86, x = cx + u * hw, y = Math.min(base - 4, top(x) + 6 + r() * hh * 0.7 * (i % 3 ? 1 : 0.2)), down = u > 0 ? 0.5 : Math.PI - 0.5;
+      warBody(i % 3 === 1 ? A : B, x, y, down * (r() < 0.6 ? 1 : 0.2) + (r() - 0.5) * 0.9, seed * 3 + i * 13, 1.2, i);
+    }
+    const light = { moon: [mx, 170], reach: 620, fill: 0.44, rim: 0.95, bark: 0.5 };
+    B.paint(c, WAR.flesh, light); A.paint(c, WAR.iron, light);
+    for (let i = 0; i < Math.max(3, n * 0.7); i++) {
+      const u = (r() * 2 - 1) * 0.84, x = cx + u * hw, y = Math.min(base - 6, top(x) + 4 + r() * hh * 0.55), k = i % 4;
+      if (k === 0) warShield(c, x, y, 13 + r() * 5, (r() - 0.5) * 1.8, i % 8 ? 1 : 0, seed + i); else if (k === 2) warShield(c, x, y, 15 + r() * 4, (r() - 0.5) * 2, 0, seed + i);
+      else if (k === 1) warHelm(c, x, y, r() < 0.5 ? 1 : -1, (seed + i) % 3, (r() - 0.5) * 1.2); else hoardSkull(c, x, y, r() < 0.5 ? 1 : -1, WAR.bone);
+    }
+    return top;
+  }
+  // Lanze mit Blatt, optional geborsten
+  function warLance(c, x, y, l, a, broken) {
+    const X = x + Math.sin(a) * l, Y = y - Math.cos(a) * l;
+    litLine(c, [[x, y], [X, Y]], 2.4, WAR.line);
+    if (broken) litLine(c, [[X, Y], [X + 9 * Math.cos(a) + 4, Y + 13]], 2, WAR.line);
+    else hoardPoly(c, X, Y, a, [[-4, 2], [-5, -5], [0, -17], [5, -5], [4, 2]], WAR.steel, 2);
+    return [X, Y];
+  }
+  // Tuch beider Heere, 26 × 46 Weltpixel: 0 = Stierschädel auf Rot, 1 = weiße Hand auf Blaugrau; unten in Fetzen, durchschossen
+  let warCloths = null;
+  const warCloth = (k) => (warCloths || (warCloths = [0, 1].map((i) => makeLayer(52, 96, (c) => dither(c, 0, 0, 52, 96, (x, y) => {
+    const u = (x - 26) / 26, v = y / 96, hem = 0.72 + wyrmNoise(x * 0.14, i * 5 + 2) * 0.32 - (Math.floor(x / 6 + i) % 3 === 0 ? 0.1 : 0);
+    if (v > hem || Math.hypot((u + 0.44) / 0.17, (v - 0.56) / 0.06) < 1 || Math.hypot((u - 0.56) / 0.13, (v - 0.24) / 0.05) < 1) return null;
+    if (v < 0.04 || Math.abs(u) > 0.9) return 0.9;
+    const w = v * 96, X = Math.abs(x - 26);
+    const mark = i ? (X < 8 && w > 36 && w < 54) || (w > 16 && w < 40 && X < 13 && ((x - 26 + 30) % 6.6) > 1.8 && w > 20 + X * 0.5) || (x - 26 < -6 && x - 26 > -15 && Math.abs(w - 40 - (x - 26) * 0.5) < 4)
+      : (Math.hypot(X / 9, (w - 34) / 13) < 1 && !(Math.hypot(X - 4, w - 32) < 2.6)) || (w > 14 && w < 32 && Math.abs(X - 8 - (32 - w) * 0.1 - Math.sin((32 - w) / 18 * 2.4) * 7) < 3.2) || (X < 5 && w > 44 && w < 56);
+    return clamp((mark ? 0.94 : 0.46) + Math.sin(x * 0.3) * 0.1 - v * 0.12 + (wyrmNoise(x * 0.12, y * 0.06) - 0.5) * 0.4, 0, 1);
+  }, i ? WAR.blue : WAR.red)).c)))[k];
+  let fieldBanners = [], fieldCrows = [], fieldHung = [], fieldRagsMid = [];
+  function fieldMid(c, w, h) {
+    const r = mulberry32(577), base = GROUND_Y - 6, MX = WARFIELD.sun[0] + 216;
+    fieldBanners = []; fieldCrows = []; fieldHung = []; fieldRagsMid = [];
+    const light = { moon: [MX, 170], reach: 640, fill: 0.44, rim: 0.95 };
+    // ferne Reihen: gebrochene Lanzen im Dunst
+    const F = timber(0, base - 90, w + 2, 100);
+    for (let i = 0; i < 74; i++) { const x = r() * w, l = 20 + r() * 34, a = (r() - 0.5) * 0.8; F.path([[x, base - 4, 1.4], [x + Math.sin(a) * l, base - 4 - Math.cos(a) * l, 1.1]], { seed: i, rough: 0 }); }
+    F.paint(c, WAR.hill, light);
+
+    // Rahmen links: umgestürzter Belagerungsturm auf Rädern; rechts: Sturmleitern an einem Palisadenstück
+    const T = timber(0, -20, w + 2, h + 20);
+    for (const [x0, x1, y1, q] of [[22, 6, -10, 11], [104, 84, 40, 9.6]]) T.path([[x0, base + 8, q], [(x0 + x1) / 2 + 2, (base + y1) / 2, q * 0.92], [x1, y1, q * 0.7]], { seed: x0, rough: 0.1 });
+    for (let k = 0; k < 7; k++) { const y = base - 42 - k * 56, q = (base - y) / 440; T.path([[-6 - q * 12, y + 6, 6, 4], [118 - q * 26 - (k === 4 ? 40 : 0), y - 6, 5.4, 4]], { seed: 30 + k, rough: 0.14 }); if (k < 6 && k !== 3) T.path([[(k % 2 ? 8 : 96) - q * 14, y, 4, -4], [(k % 2 ? 96 : 8) - q * 14, y - 54, 4, -4]], { seed: 50 + k, rough: 0.1, tone: 0.8 }); }
+    T.path([[86, 118, 5, 6], [150, 104, 4.4, 6], [176, 108, 3.4, 6]], { seed: 61 });      // Kranbalken, daran der Käfig
+    for (let i = 0; i < 6; i++) { const x = 1290 + i * 21, H = [250, 300, 380, 420, 440, 460][i]; T.path([[x, base + 8, 10.4, i], [x + 3, base - H * 0.5, 9.6, i], [x + (i % 2 ? 5 : -2), base - H, 7, i], [x + 1, base - H - 20, 1.4, i]], { seed: 200 + i, rough: 0.12 }); }
+    for (const v of [90, 210]) T.path([[1276, base - v, 5, 10], [1330, base - v - 3, 5, 10], [1400, base - v + 2, 5, 10]], { seed: v, rough: 0.12 });
+    for (const [x0, x1, H] of [[1206, 1296, 262]]) { for (const o of [0, 26]) T.path([[x0 + o, base + 4, 4, 14], [x1 + o * 0.8, base - H, 3.2, 14]], { seed: 260 + o, rough: 0.06 }); for (let k = 1; k < 12; k++) if (k !== 5 && k !== 9) { const q = k / 12.4; T.path([[lerp(x0, x1, q) - 2, base - H * q, 2.4, 15], [lerp(x0 + 26, x1 + 21, q) + 2, base - H * q - 1, 2.4, 15]], { seed: 280 + k }); } }
+    // Pfähle der Gepfählten, geschleppte Ramme
+    const stakes = [[262, 150, -0.03, 1], [306, 118, 0.05, 0], [1124, 146, 0.04, 0], [1168, 112, -0.05, 1]];
+    for (const [x, hh, a] of stakes) T.path([[x, base + 6, 4.4], [x + a * hh * 0.5, base - hh * 0.5, 3.8], [x + a * hh, base - hh, 1.2]], { seed: x, rough: 0.12 });
+    T.path([[690, base - 12, 9], [744, base - 18, 9.6], [800, base - 24, 9]], { seed: 301, rough: 0.12 }); T.path([[716, base + 4, 4, 4], [742, base - 38, 3.6, 4], [768, base + 4, 4, 4]], { seed: 303 });
+    T.paint(c, WAR.wood, light);
+    { const X = 810, Y = base - 26;
+      dither(c, X - 24, Y - 20, 60, 40, (x, y) => { const u = (x - X) / 30, v = (y - Y - u * 8) / (u < 0 ? 15 : 15 - u * 7), d = Math.hypot(Math.max(0, u - 0.3) * 1.5, Math.min(0, u + 0.3) * 2.4, v); return d > 1 ? null : Math.hypot(x - X - 8, y - Y + 2) < 3 || Math.hypot(x - X - 27, y - Y - 9) < 2.4 ? 0 : clamp(0.42 - v * 0.34 + u * 0.12 - (Math.abs(u + 0.36) < 0.06 ? 0.3 : 0) + (wyrmNoise(x * 0.2, y * 0.2) - 0.5) * 0.4, 0, 1); }, WAR.iron);
+      litLine(c, Array.from({ length: 12 }, (_, k) => [X - 4 + Math.cos(-0.5 - k * 0.48) * (15 - k * 1.05), Y - 8 + Math.sin(-0.5 - k * 0.48) * (15 - k * 1.05)]), 5, ['#080506', '#5a4838', '#c0a478']); }      // Rammkopf: Widder aus Eisen
+    // Bohlen und Schilde am Turm, Räder davor
+    for (let k = 0; k < 9; k++) { const y = base - 66 - k * 36, x1 = 58 + wyrmHash(k, 5) * 40; if (k === 3 || k === 6) continue; dither(c, 0, y, x1, 26, (X, Y) => { const f = (Y - y) / 13 % 1, own = wyrmHash(Math.floor((Y - y) / 13) + k * 3, 8); return X > x1 - own * 18 ? null : f < 0.14 ? 0.03 : clamp(0.24 + own * 0.2 + X / 400 + (wyrmNoise(X * 0.05, Y * 0.6) - 0.5) * 0.3, 0, 1); }, WAR.wood); }
+    warShield(c, 58, base - 186, 26, 0.1, 0, 3); warShield(c, 40, base - 292, 22, -0.2, 0, 5); cartWheel(c, 58, base - 20, 42, 0.2, WAR.wood); cartWheel(c, 150, base - 8, 24, 0.7, WAR.wood);
+
+    // Gepfählte: der Leib hängt nach hinten durch, die Glieder schlaff
+    for (const [x, hh, a, k] of stakes) {
+      const B = timber(x - 50, base - hh - 30, 100, hh + 30), X = x + a * hh * 0.7, Y = base - hh * 0.72, s = k ? 1 : -1;
+      B.path([[X, Y + 16, 5.6], [X + s, Y + 4, 6.4], [X + s * 3, Y - 8, 6.6], [X + s * 8, Y - 15, 4]], { seed: x, rough: 0.1 }); B.path([[X + s * 13, Y - 15, 4.6, 2], [X + s * 16, Y - 12, 4.8, 2]], { seed: x + 1, rough: 0.05 });
+      for (const q of [-1, 1]) { B.path([[X + s * 4 + q * 4, Y - 9, 2.8, q], [X + s * 9 + q * 6, Y + 4, 2.4, q], [X + s * 9 + q * 7, Y + 18, 1.8, q]], { seed: x + 3 + q }); B.path([[X + q * 3, Y + 16, 3.6, q], [X + q * 5 - s * 2, Y + 30, 3, q], [X + q * 3 - s * 3, Y + 43, 2.2, q], [X + q * 4, Y + 47, 2.2, q]], { seed: x + 7 + q }); }
+      B.paint(c, k ? WAR.flesh : WAR.iron, Object.assign({}, light, { fill: 0.5, bark: 0.4 }));
+      for (let v = 0; v < 34; v += 2) box(c, X - 1 - a * v + (v % 6 ? 0 : 2), Y + 20 + v, 2, 2, v < 18 ? '#6a1812' : '#3c0e0c');
+      litLine(c, [[x + a * hh * 0.86, base - hh * 0.86], [x + a * hh, base - hh - 4]], 2, WAR.line);
+    }
+
+    // Leichenberge; auf dem höchsten steckt eine Streitaxt: Hier stand der letzte Lebende
+    const heaps = [[214, 96, 40, 11], [470, 104, 34, 23], [958, 122, 58, 37], [1150, 92, 38, 41]].map(([x, hw, hh, s]) => [x, hw, hh, warHeap(c, x, hw, hh, base, s, MX)]);
+    { const x = 964, y = base - 54, P = (u, v) => [x + u * Math.cos(0.16) + v * Math.sin(0.16), y + u * Math.sin(0.16) - v * Math.cos(0.16)];
+      litLine(c, [P(0, -6), P(0, 58)], 4, WAR.line); for (const v of [8, 12, 16, 50, 54]) { const [X, Y] = P(0, v); box(c, X - 3, Y, 6, 2, '#b8906a'); }
+      const [X, Y] = P(0, 44); for (const s of [-1, 1]) hoardPoly(c, X, Y, 0.16, [[2 * s, -9], [12 * s, -13], [27 * s, -22], [31 * s, 0], [26 * s, 19], [12 * s, 9], [2 * s, 7]], ['#060507', '#4a444a', '#d8c0a0'], 3); pixEllipse(c, X, Y, 5, 5, '#0a0506'); pixEllipse(c, X, Y, 3, 3, '#b07a38'); box(c, P(28, 44)[0], P(28, 44)[1] - 10, 2, 18, '#fff0cc'); }
+    // Kriegstrommel, umgestürzt, das Fell gerissen
+    warDrum(c, 596, base - 26, 30, -1, WAR.wood); litLine(c, [[584, base - 46], [596, base - 26], [588, base - 12]], 3, ['#050304', '#0a0506', '#2c1812']);
+    for (const [x, y, a] of [[636, base - 4, 1.2], [560, base - 2, -1.3]]) { const X = x + Math.sin(a) * 28, Y = y - Math.cos(a) * 28; litLine(c, [[x, y], [X, Y]], 3, WAR.line); pixEllipse(c, X, Y, 6, 5, '#0a0506'); pixEllipse(c, X, Y, 4, 3, '#a87c54'); }
+    // Kriegsross samt Reiter: Rippen und Sattel
+    { const X = 372, B = timber(X - 70, base - 60, 160, 70);
+      B.path([[X - 40, base - 12, 11], [X - 16, base - 18, 14], [X + 14, base - 16, 13], [X + 34, base - 14, 9]], { seed: 401, rough: 0.1 }); B.path([[X + 34, base - 14, 8], [X + 52, base - 8, 6.4], [X + 62, base - 4, 5.4], [X + 78, base - 2, 3.6]], { seed: 403, rough: 0.08 });
+      for (const [a, b, d] of [[-38, -58, -34], [-30, -46, -46], [20, 2, -42], [30, 44, -40]]) B.path([[X + a, base - 20, 5, 3], [X + (a + b) / 2, base - 26 + d * 0.3, 3.6, 3], [X + b, base + d, 2.6, 3]], { seed: 410 + a });
+      B.paint(c, WAR.flesh, light); hoardPoly(c, X - 2, base - 30, 0.06, [[-16, 8], [-18, -4], [-10, 0], [6, 0], [14, -8], [16, 6]], ['#080405', '#4c1610', '#b0482a'], 2); for (let k = 0; k < 6; k++) box(c, X + 42 + k * 4, base - 18 + k * 2, 2, 8, '#160b0c'); }
+    // Lanzen, Schwerter und Feldzeichen
+    for (const [x, l, a, b] of [[180, 96, 0.14, 0], [246, 80, -0.2, 1], [420, 88, 0.22, 0], [452, 64, -0.3, 0], [520, 72, 0.12, 1], [668, 52, -0.36, 1], [848, 56, 0.3, 1], [902, 94, -0.2, 0], [924, 112, -0.06, 0], [1016, 84, 0.26, 0], [1100, 78, -0.16, 0], [1174, 74, 0.3, 0], [1210, 86, 0.1, 1]]) warLance(c, x, base + 4 - (heaps.reduce((m, q) => Math.max(m, Math.min(30, base - q[3](x) - 6)), 0)), l, a, b);
+    for (const [x, y, l, a] of [[490, 28, 46, 0.12], [996, 38, 50, -0.2], [230, 34, 44, 0.2], [1134, 30, 48, -0.12], [650, 0, 46, 0.24]]) hoardSword(c, x, base - y + 6, l, a, WAR.steel, WAR.gold);
+    for (const [x, hh, a, k] of [[156, 176, -0.05, 0], [440, 146, 0.06, 1], [1072, 172, -0.04, 0], [1240, 150, 0.05, 1]]) {
+      const X = x + a * hh, Y = base - hh; litLine(c, [[x, base + 4], [X, Y]], 3.4, WAR.line); litLine(c, [[X - 28, Y + 6 + (k ? 3 : -2)], [X + 28, Y + 6 + (k ? -3 : 2)]], 3, WAR.line);
+      if (k) { pixEllipse(c, X, Y - 6, 6, 6, '#080506'); pixEllipse(c, X, Y - 6, 4, 4, '#b8b0a0'); } else { hoardSkull(c, X - 2, Y - 10, 1, WAR.bone); for (const s of [-1, 1]) litLine(c, [[X + s * 7, Y - 12], [X + s * 15, Y - 16], [X + s * 16, Y - 25]], 3, WAR.gold); }
+      fieldBanners.push([snap(X) - 26, snap(Y) + 8, k, x * 0.07]); fieldCrows.push([X + (k ? 20 : -20), Y + 4, x * 0.013, k ? -1 : 1]);
+    }
+    for (const [x, y, s, d] of [[214, base - 42, 0.2, 1], [488, base - 38, 1.3, -1], [922, base - 46, 2.2, 1], [1000, base - 54, 3.1, -1], [1162, base - 42, 4.4, -1], [366, base - 34, 5.2, 1], [596, base - 58, 6.1, 1], [744, base - 30, 7.7, 1]]) fieldCrows.push([x, y, s, d]);
+    fieldHung.push({ cv: makeLayer(56, 92, (q) => cage(q, 28, 0, 40, 32, 48, '#54382a', '#c0a680')).c, x: 170, y: 112, s: 1, k: 0.4 }, { cv: hangPic('man', 40, -80, -60, 4, 1, { rope: '#2c1812', body: WAR.flesh.slice(0, 9), noose: '#a07a50' }), x: 1312, y: 152, s: 5, k: 0.5 });
+    fieldRagsMid.push([84, 64, 40, 20, 0], [1378, 30, 30, 16, 1]);
+
+    // Schlammbank davor: alles steckt mit den Füßen im Boden, dazwischen glimmt es noch
+    const bank = perLine((x) => base - 3 - wyrmNoise(x * 0.02, 61) * 8 - wyrmHash(x >> 1, 2) * 2);
+    dither(c, 0, base - 24, w, h - base + 24, (x, y) => { const d = y - bank(x); return d < 0 ? null : clamp((d < 3 ? 0.76 : 0.42 - d * 0.01) * (0.7 + 0.5 * Math.exp(-Math.abs(x - MX) / 380)) + (wyrmNoise(x * 0.09, y * 0.24) - 0.5) * 0.46, 0, 1); }, WAR.mud);
+    for (let i = 0; i < 26; i++) { const x = r() * w, y = base - 4 + r() * 5, l = 9 + r() * 9; litLine(c, [[x, y], [x - 3 + r() * 6, y - l]], 1, WAR.line); box(c, x - 4, y - l - 2, 6, 2, i % 2 ? '#d0b890' : '#a83c24'); }
+    dither(c, 0, base - 70, w, h - base + 70, (x, y) => (y - base + 70) / 76 + (wyrmNoise(x * 0.013, y * 0.05 + 3) - 0.5) * 0.7, bands([[0, '#b87040', 0], [0.6, '#b87040', 0.08], [1, '#d89458', 0.2]], 5), true);
+  }
+  function fieldMidFx(c, t, ox, oy) {
+    for (const o of fieldHung) if (ox + o.x > -40 && ox + o.x < VIEW_W + 40) sway(c, o, ox + o.x, oy + o.y, t, 6);
+    for (const [x, y, l, wd, k] of fieldRagsMid) warRag(c, ox + x, oy + y, l, wd, t, x, k);
+    // Feldzeichen: das Tuch schwingt zeilenweise, unten am weitesten
+    for (const [x, y, k, s] of fieldBanners) {
+      const X = ox + x, p = warCloth(k);
+      if (X < -80 || X > VIEW_W + 30) continue;
+      for (let j = 0; j < 48; j += 2) { const q = j / 48; c.drawImage(p, 0, j, 26, 2, X + snap(Math.sin(t * 1.7 + s - q * 2.6) * 7 * q + Math.sin(t * 4.1 + s - q * 7) * 2.4 * q + 4 * q), oy + y + j * 2, 52, 4); }
+    }
+    // Krähen: sitzen auf den Toten, eine nach der anderen fliegt auf, kreist und landet wieder
+    for (const [x, y, s, dir] of fieldCrows) {
+      const P = 11 + (s * 7) % 6, q = ((t / P + s * 0.37) % 1) / 0.3, X = ox + x, Y = oy + y;
+      if (X < -120 || X > VIEW_W + 120) continue;
+      if (q < 1) { const a = q * Math.PI * 2; crowFly(c, X + dir * Math.sin(a) * 74, Y - (1 - Math.cos(a)) * 32, t, s, Math.cos(a) * dir > 0 ? 1 : -1, '#0a0608'); } else crowSit(c, X, Y, t, s, dir, 0, '#0a0608', '#6a4a3c');
+    }
+  }
+
+  /* ---- Boden: zertrampelter Schlamm mit Radspuren und Hufen; in den Senken steht Blut und spiegelt (fieldWet) ---- */
+  const gore = (x, y, h) => wyrmNoise(x * 0.0068 + 211, y / h * 2.2 + 15) * 0.8 + wyrmNoise(x * 0.05, y * 0.13 + 33) * 0.2 - 0.675 - Math.max(0, 0.15 - y / h) * 1.5;      // > 0: Lache
+  function fieldWet(c, w, h) { dither(c, 0, 0, w, h, (x, y) => (gore(x, y, h) > 0.012 ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]); }
+  function fieldGround(c, w, h) {
+    const r = mulberry32(541), fade = (y) => 1 - 0.55 * Math.pow(y / h, 0.8), dry = (x, y) => gore(x, y, h) < -0.03;
+    const MUD = bands([[0, '#050304'], [0.24, '#120a09'], [0.5, '#2a1912'], [0.76, '#573622'], [1, '#c08a56']], 13), POOL = bands([[0, '#090203'], [0.45, '#260609'], [0.8, '#5a1410'], [1, '#d07a4a']], 8);
+    // Relief aus Klumpen; die Karrenspuren schneiden sich als Rinnen mit aufgeworfenem Rand hinein
+    const ruts = [[24, 8, 0.0047, 1.4]].flatMap(([y0, amp, f, p]) => [[y0, amp, f, p], [y0 + 13, amp * 1.2, f, p]]);
+    const height = (x, y) => {
+      const q = Math.log(1 + y * 0.05) * 9;      // hinten flacher; x bleibt unverzerrt, sonst zieht die Stauchung das Muster zu Strähnen
+      let v = wyrmNoise(x * 0.045, q * 0.5 + 3) * 0.44 + wyrmNoise(x * 0.11 + 9, q * 0.95 + 4) * 0.36 + wyrmNoise(x * 0.26, q * 1.7) * 0.2;
+      for (const [y0, amp, f, p] of ruts) { const d = (y - y0 - Math.sin(x * f + p) * amp) / (2 + y0 * 0.04); if (Math.abs(d) < 2.4) v += (Math.abs(d) < 1 ? -0.34 + (Math.floor(x / 5) % 2 ? 0.1 : 0) : 0.1 * (2.4 - Math.abs(d))) * clamp(wyrmNoise(x * 0.012, y0) * 3 - 0.7, 0, 1); }
+      return v;
+    };
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.74 + (wyrmNoise(x * 0.09, 2) - 0.5) * 0.7;
+      const v = height(x, y);
+      return clamp((0.36 + (height(x, y + 2) - v) * -1.9 + (height(x + 2, y) - v) * 1.8 + (v - 0.5) * 0.8) * fade(y) + (wyrmHash(x >> 1, y >> 1) > 0.985 ? 0.24 : 0), 0, 1);
+    }, MUD);
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = gore(x, y, h);
+      if (p < 0) return p > -0.022 ? 0.02 : null;
+      return gore(x, y - 4, h) < 0 ? 0.06 : clamp(0.42 + (wyrmNoise(x * 0.02, y * 0.5) - 0.5) * 0.7 + (gore(x, y + 3, h) < 0 ? 0.44 : 0), 0, 1) * (0.55 + 0.45 * fade(y));
+    }, POOL);
+    // Huftritte
+    for (let i = 0; i < 90; i++) { const x = snap(r() * w), y = snap(8 + r() * (h - 18)); if (!dry(x, y)) continue; box(c, x, y, 6, 2, '#0a0506'); box(c, x - 2, y + 2, 2, 2, '#0a0506'); box(c, x + 6, y + 2, 2, 2, '#0a0506'); box(c, x, y + 4, 6, 2, '#4c2e1e'); }
+    // was von den Heeren blieb: Schilde, flach im Schlamm; Klingen, Helme, Gebein
+    for (let i = 0; i < 11; i++) {
+      const x = (i + 0.2 + r() * 0.6) * w / 11, y = 13 + r() * 34, q = 17 + r() * 6 + y * 0.12, k = i % 2, C = k ? WAR.blue : WAR.red;
+      if (!dry(x, y)) continue;
+      dither(c, x - q - 2, y - q * 0.42, q * 2 + 4, q, (X, Y) => { const u = (X - x) / q, v = (Y - y) / (q * 0.36), d = Math.hypot(u, v); if (d > 1.12) return null; if (d > 1) return v > 0 ? 0 : null; if (d > 0.84) return (v < 0 ? 0.62 : 0.4) * fade(y); if (d < 0.2) return 0.92 * fade(y); return clamp(0.34 + (Math.abs(u) < 0.08 || Math.abs(v) < 0.1 ? 0.24 : 0) + (wyrmNoise(X * 0.2, Y * 0.4 + i) - 0.5) * 0.5, 0, 1) * fade(y); }, C);
+    }
+    for (let i = 0; i < 22; i++) { const x = r() * w, y = 9 + r() * 42, a = (r() - 0.5) * 0.7, l = 15 + r() * 14; if (!dry(x, y)) continue; const dx = Math.cos(a) * l, dy = Math.sin(a) * l * 0.5; litLine(c, [[x - dx, y - dy], [x + dx, y + dy]], i % 3 ? 1.6 : 2.4, i % 3 ? WAR.line : ['#060405', '#4a4448', '#b8a48c']); if (i % 3 === 0) litLine(c, [[x - dx * 0.6 - 3, y - dy * 0.6 - 5], [x - dx * 0.6 + 3, y - dy * 0.6 + 5]], 2, WAR.gold); }
+    for (let i = 0; i < 12; i++) { const x = r() * w, y = 14 + r() * 26; if (!dry(x, y)) continue; pixEllipse(c, x, y + 1, 8, 6, '#060405'); pixEllipse(c, x, y, 6, 5, i % 2 ? '#3a343a' : '#46281c'); box(c, x - 4, y - 4, 6, 2, '#b89a78'); box(c, x, y + 1, 5, 2, '#060405'); if (i % 3 === 0) { box(c, x - 8, y - 6, 8, 4, '#7c1c14'); box(c, x - 8, y - 6, 8, 2, '#b83c24'); } }
+    bones(c, r, w, 14, '#7c6650');
+    for (let i = 0; i < 6; i++) { const x = (i + 0.2 + r() * 0.6) * w / 6, y = 13 + r() * 14; box(c, x - 6, y + 5, 16, 2, '#060405'); skull(c, x, y, '#7c6650', '#ccb48c'); }
+    for (let i = 0; i < 44; i++) { const x = snap(r() * w), y = snap(2 + r() * 30); box(c, x, y, 2, 8, '#3a2014'); box(c, x - 2, y - 2, 6, 2, i % 3 ? '#c4aa80' : '#a83c24'); box(c, x + 2, y + 6, 6, 2, '#060405'); }      // Pfeile
+  }
+
+  /* Vordergrund: aufgeworfener Schlamm, nur der Kamm im Abendlicht. Im Wechsel ein Karrenrad, ein Turmschild voller Pfeile, eine
+     Faust, die noch ihr Schwert reckt, Helme auf Schädeln und eine geborstene Trommel; alles bleibt unter den Füßen (FRONT_TOP) */
+  function fieldFront(c) {
+    const r = mulberry32(557), base = VIEW_H + 6, N = 10, top0 = FRONT_TOP + 4;
+    const near = (cols) => cols.map(([a, b, d, k]) => [a * 0.62, b * 0.6, d * 0.62, k]), MUD_N = bands([[0, '#010101'], [0.4, '#0a0606'], [0.75, '#2a1812'], [1, '#a4683a']], 9), W3 = ['#030202', '#201210', '#7a4c30'], I3 = ['#030203', '#24202a', '#8a7a6c'], B3 = ['#040303', '#4a3a30', '#b89c78'];
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 70, fx = x + 108;
+      switch (i % 5) {
+        case 0: cartWheel(c, fx, VIEW_H - 14, 48, 0.3, near(WAR.wood)); pixEllipse(c, fx, VIEW_H - 14, 5, 5, '#8a6a48'); break;
+        case 1: {                                                                                   // Turmschild, von Pfeilen gespickt
+          dither(c, fx - 60, top0, 130, base - top0, (X, Y) => {
+            const a = 0.36, u = ((X - fx) * Math.cos(a) + (Y - VIEW_H + 6) * Math.sin(a)) / 34, v = ((Y - VIEW_H + 6) * Math.cos(a) - (X - fx) * Math.sin(a)) / 56;
+            if (Math.abs(u) > 1 || v < -0.94 + u * u * 0.16) return null;
+            if (Math.abs(u) > 0.86 || v < -0.8 + u * u * 0.16) return 0.86;
+            return Math.hypot(u / 0.34, (v + 0.3) / 0.24) < 1 || Math.abs(v + 0.5 - Math.abs(u) * 0.3) < 0.05 ? 0.92 : clamp(0.42 - u * 0.24 + (wyrmNoise(X * 0.1, Y * 0.1) - 0.5) * 0.5, 0, 1);
+          }, near(WAR.red));
+          for (const [dx, dy, l, a] of [[-6, 34, 30, -0.7], [14, 26, 26, 0.5], [22, 42, 22, 0.9]]) { const X = fx + dx, Y = VIEW_H - dy, ex = X + Math.sin(a) * l, ey = Math.max(top0, Y - Math.cos(a) * l); litLine(c, [[X, Y], [ex, ey]], 1.6, W3); box(c, ex - 3, ey, 6, 4, '#a08a68'); }
+          break;
+        }
+        case 2:                                                                                     // Panzerhandschuh mit Schwert
+          litLine(c, [[fx, VIEW_H - 52], [fx + 5, base]], 8, I3); litLine(c, [[fx - 17, VIEW_H - 51], [fx + 17, VIEW_H - 55]], 5, ['#030202', '#5a3c14', '#a87a34']); litLine(c, [[fx - 1, VIEW_H - 54], [fx - 2, top0 + 5]], 4, W3); pixEllipse(c, fx - 2, top0 + 4, 5, 5, '#030202'); pixEllipse(c, fx - 2, top0 + 4, 3, 3, '#a87a34');
+          litLine(c, [[fx + 66, base], [fx + 40, VIEW_H - 34], [fx + 12, VIEW_H - 62]], 12, I3); for (let k = 0; k < 4; k++) litLine(c, [[fx + 22 + k * 9, VIEW_H - 60 + k * 9], [fx + 14 + k * 9, VIEW_H - 48 + k * 9]], 1.6, ['#030203', '#040304', '#040304']);
+          pixEllipse(c, fx + 1, VIEW_H - 64, 10, 9, '#030203'); for (let k = 0; k < 4; k++) { box(c, fx - 7, VIEW_H - 71 + k * 4, 14, 3, '#24202a'); box(c, fx - 7, VIEW_H - 71 + k * 4, 5, 2, '#8a7a6c'); }
+          break;
+        case 3:                                                                                     // Schädel unter Helmen
+          hoardSkull(c, fx + 34, VIEW_H - 20, 1, B3); warHelm(c, fx + 32, VIEW_H - 28, 1, 0, 0.12, 1.3); hoardSkull(c, fx - 18, VIEW_H - 26, -1, B3); warHelm(c, fx - 18, VIEW_H - 34, -1, 1, -0.14, 1.3); hoardSkull(c, fx + 76, VIEW_H - 14, -1, B3);
+          for (const [a, l, q] of [[-58, 44, -0.3], [62, 48, 0.24]]) litLine(c, [[fx + a, base], [fx + a + Math.sin(q) * l, base - Math.cos(q) * l]], 3, W3);
+          break;
+        default:                                                                                    // Lanzenbündel und zerrissenes Banner
+          for (const [a, l, q] of [[-40, 72, 0.34], [-22, 66, 0.1], [6, 74, -0.28], [40, 60, 0.42]]) { const X = fx + a + Math.sin(q) * l, Y = Math.max(top0 + 10, base - Math.cos(q) * l); litLine(c, [[fx + a, base], [X, Y]], 3.4, W3); hoardPoly(c, X, Y, q, [[-4, 2], [-5, -3], [0, -12], [5, -3], [4, 2]], I3, 2); }
+dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
+            const u = (X - fx + 56) / 116, t0 = VIEW_H - 46 + Math.sin(u * 5 + 0.6) * 5 + u * 8, fold = Math.sin(u * 26 + Y * 0.07 + wyrmNoise(u * 7, 3) * 4);
+            return Y < t0 || wyrmNoise(X * 0.07, Y * 0.09 + 4) > 0.72 ? null : clamp((Y < t0 + 3 ? 0.8 : 0.4) + fold * 0.2 - (Y - t0) * 0.004 + (wyrmNoise(X * 0.2, Y * 0.1) - 0.5) * 0.2, 0, 1);
+          }, near(WAR.red));
+      }
+      for (const [dx, hw, hh, s] of [[10, 118 + r() * 26, 32 + r() * 12, 0], [170, 94, 24, 3]]) {      // Schlammwälle davor
+        const cx = x + dx, top = perLine((X) => Math.max(top0, base - hh * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) ** 0.8 - (wyrmNoise(X * 0.05, i * 7 + s) - 0.4) * 12 - (wyrmNoise(X * 0.17, i + s) - 0.5) * 6 + 8));
+        dither(c, cx - hw, VIEW_H - 74, hw * 2, 80, (X, Y) => {
+          const d = Y - top(X);
+          return d < 0 ? null : clamp((d < 3 ? 0.8 : 0.34 - d * 0.009) + (top(X + 4) - top(X - 4)) * -0.03 * (d < 12 ? 1 : 0.3) + (wyrmNoise(X * 0.1, Y * 0.18) - 0.5) * 0.5, 0, 1);
+        }, MUD_N);
+      }
+    }
+  }
+
+  /* Feuerkorb der Heerlager: drei Lanzen, zum Bock gebunden, am Fuß Schild und Helm. Gebacken (lightPic), die Flamme und der Wimpel
+     entstehen je Bild neu (fieldLight). Fuß = (38, 168) */
+  let warFires = null;
+  const warFirePic = (i) => (warFires || (warFires = [0, 1].map((n) => bowlPic(makeLayer(76, 172, (c) => {
+    const X = 38, Y = 168, s = n ? 1 : -1, T = timber(0, 0, 76, 172);
+    for (const [a, b, z] of [[-22, 9, 0], [22, -9, 1], [s * 4, -s * 2, 3]]) T.path([[X + a, Y, 3.4, z], [X + a * 0.2 + b * 0.1, Y - 84, 3, z], [X + b, Y - 124, 2.6, z]], { seed: 480 + n * 9 + z, rough: 0.08 });
+    T.paint(c, WAR.wood, { moon: [X, Y - 190], reach: 260, fill: 0.7, rim: 0.7, fire: [X, Y - 140, 78], fireCols: WAR.fire });
+    for (const v of [80, 84, 88, 92]) { box(c, X - 7, Y - v, 14, 2, v % 8 ? '#c09a68' : '#8a6a44'); box(c, X - 7, Y - v + 2, 14, 2, '#0c0706'); }
+    dither(c, X - 15, Y - 137, 30, 22, (x, y) => { const v = (y - Y + 137) / 22, hw = 14 - v * v * 7; return Math.abs(x - X) > hw ? null : clamp(1 - v * 0.9 + (wyrmNoise(x * 0.3, y * 0.3) - 0.5) * 0.7, 0, 1); }, WAR.ember);
+    for (const k of [-1, -0.5, 0, 0.5, 1]) litLine(c, [[X + k * 17, Y - 142], [X + k * 14, Y - 126], [X + k * 6, Y - 114]], 2, WAR.steel);
+    for (const [v, hw] of [[138, 18], [126, 14]]) litLine(c, [[X - hw, Y - v], [X + hw, Y - v]], 2, WAR.steel);
+    for (const k of [-1, 1]) litLine(c, [[X + k * 18, Y - 138], [X + k * 22, Y - 150]], 2, WAR.steel);
+    warShield(c, X - s * 14, Y - 18, 17, s * 0.2, n, 7 + n); if (n) hoardSkull(c, X + s * 18, Y - 10, s, WAR.bone); else warHelm(c, X + s * 18, Y - 8, s, 1, 0.1);
+  }), 19, 84))))[i % 2];
+  function fieldLight(c, i, t) {
+    const f = Math.round(flick(t, i) * 6) / 6, wind = 4 + Math.round(Math.sin(Math.floor(t * 8) + i) * 2);
+    for (let k = 0; k < 24; k += 2) { const q = k / 24, sw = Math.round(Math.sin(t * 5 - k * 0.3 + i) * 3 * q); c.fillStyle = i % 2 ? '#3c4c5c' : '#7e1e14'; c.fillRect(8 + k, -92 + sw + k * 0.2, 2, 12 - k * 0.35); c.fillStyle = i % 2 ? '#94a4a4' : '#d86430'; c.fillRect(8 + k, -92 + sw + k * 0.2, 2, 2); }
+    for (const [dx, wd, hh, k, col] of [[0, 13, 34, 1, '#a02a10'], [-5, 7, 25, 1.1, '#e0581a'], [5, 6, 21, 1.2, '#e0581a'], [0, 9, 26, 0.9, '#ff8e30'], [0, 5, 14, 0.6, '#ffeeb0']]) flame(c, dx, -137, wd, hh * f * (0.9 + 0.1 * Math.sin(t * 13 + dx)), wind * k, col);
+    for (let k = 0; k < 3; k++) { const q = (t * 0.9 + k / 3 + i * 0.2) % 1; box(c, 4 + q * 26 + Math.sin(q * 8 + k) * 3, -152 - q * 24, 2, 2, q < 0.5 ? '#ffd070' : '#c85a1e'); }
+  }
+
+  /* Verwaistes Katapult (Arena-Objekt, gezeichnet in js/render.js): Gestell auf Scheibenrädern und Wurfarm mit Löffel, in dem der
+     Brocken liegt. Der Arm ist in neun Stellungen gebacken; Drehpunkt 56 über dem Boden, Maße wie bisher */
+  let siegePics = null;
+  const siegePic = () => siegePics || (siegePics = {
+    base: bowlPic(makeLayer(104, 76, (c) => {
+      const X = 52, Y = 72, T = timber(0, 0, 104, 76), wheel = (x, R, k) => cartWheel(c, x, Y - R, R, k, WAR.wood);
+      T.path([[X - 36, Y - 18, 4.6], [X + 36, Y - 18, 4.6]], { seed: 700, rough: 0.08 }); T.path([[X - 6, Y - 18, 4.4, 4], [X - 2, Y - 60, 3.8, 4]], { seed: 701 }); T.path([[X + 8, Y - 18, 4.4, 2], [X + 3, Y - 60, 3.8, 2]], { seed: 702 });
+      T.path([[X + 30, Y - 20, 3, 5], [X + 4, Y - 50, 2.8, 5]], { seed: 703 }); T.path([[X - 30, Y - 20, 3, 5], [X - 4, Y - 46, 2.8, 5]], { seed: 704 }); T.path([[X - 15, Y - 59, 3.6, 8], [X + 15, Y - 59, 3.6, 8]], { seed: 705 });
+      T.paint(c, WAR.wood, { moon: [X + 30, -80], reach: 300, fill: 0.72, rim: 0.7 });
+      for (let k = 0; k < 6; k++) { box(c, X - 9, Y - 34 + k * 3, 18, 2, k % 2 ? '#0c0706' : '#b89468'); }      // Sehnenbündel
+      wheel(X - 25, 13, 0.2); wheel(X + 25, 13, 0.6); box(c, X - 36, Y - 24, 6, 3, '#c8a878'); box(c, X + 30, Y - 24, 6, 3, '#c8a878');
+      hoardSkull(c, X + 1, Y - 24, 1, WAR.bone);
+    }), 26, 36),
+    arm: Array.from({ length: 9 }, (_, i) => [1, 0].map((full) => bowlPic(makeLayer(168, 168, (c) => {
+      const a = lerp(-1.25, 0.25, i / 8), at = (u, v) => [84 + Math.cos(a) * u + Math.sin(a) * v, 84 + Math.sin(a) * u - Math.cos(a) * v], T = timber(0, 0, 168, 168);
+      T.path([[...at(0, -8), 4.6], [...at(0, 26), 3.8], [...at(0, 54), 3]], { seed: 710, rough: 0.06 });
+      T.paint(c, WAR.wood, { moon: [120, -60], reach: 300, fill: 0.8, rim: 0.7 });
+      for (const v of [16, 20, 38, 42]) { const [x, y] = at(0, v); pixEllipse(c, x, y, 4, 2, v % 4 ? '#0c0706' : '#c8a878'); }
+      hoardPoly(c, ...at(0, 58), a, [[-13, -5], [13, -5], [9, 4], [-9, 4]], WAR.steel, 2);
+      if (full) { const [x, y] = at(0, 67); dither(c, x - 11, y - 11, 22, 22, (X, Y) => { const d = Math.hypot(X - x, Y - y) / (9.4 + (wyrmNoise(X * 0.4, Y * 0.4) - 0.5) * 2); return d > 1 ? null : clamp(0.6 + (X - x - Y + y) * 0.026 - d * 0.2 + (wyrmNoise(X * 0.3, Y * 0.3 + 5) - 0.5) * 0.5, 0, 1); }, WAR.iron); }
+      pixEllipse(c, 84, 84, 5, 5, '#0a0506'); pixEllipse(c, 84, 84, 3, 3, '#a08060');
+    }), 42, 42))),
+  });
+  // arm: 0 = gespannt … 1 = ausgelöst
+  function siegeEngine(c, x, G, dir, arm, fired) {
+    const S = siegePic(), p = S.arm[Math.round(clamp(arm, 0, 1) * 8)][fired ? 1 : 0], put = (q, y) => c.drawImage(q.cv, -q.ax * 2, y - q.ay * 2, q.cv.width * 2, q.cv.height * 2);
+    c.save(); c.translate(snap(x), G); if (dir < 0) c.scale(-1, 1);
+    put(p, -56); put(S.base, 0);
+    if (!fired) for (let k = 0; k < 9; k++) box(c, -34 + k * 0.4, -62 + k * 5, 2, 3, '#c8a878');      // das Seil hält ihn noch
+    c.restore();
+  }
+  const fieldWarm = () => brute.warm() || (ghostArt(), puffPic(0), warGlowPic(), ghostMistPic(), warCloth(0), warFirePic(0), siegePic(), false);
 
   /* =========================================================
      FROSTPASS – Zerbrochene Reiche (v0.7.7)
@@ -6543,7 +7001,7 @@ function makeBackdrops(P) {
     lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight, lightPic: lairLightPic, warm: () => wyrm.warm() || (lairBowls || bakeBowls(), false), bossVeil: ['#1c1009', 0.62] },
     spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
     desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, midFx: desertMidFx, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44], warm: titanWarm },
-    field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, front: fieldFront, light: fieldLight, moon: [700, 300, 54] },
+    field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, groundWet: fieldWet, front: fieldFront, light: fieldLight, lightPic: warFirePic, engine: siegeEngine, flame: pixFlame, moon: WARFIELD.sun, warm: fieldWarm, bossVeil: ['#120806', 0.42] },
     ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, midFx: ruinsMidFx, ground: bakeGround, groundWet: ruinsWet, front: bakeBranches, light: drawTorch, moon: CATH.moon, moonRed: true, warm: ruinsWarm, bossVeil: ['#12060c', 0.42] },
     forest: { sky: forestSky, skyFx: forestSkyFx, far: forestFar, farFx: forestFarFx, mid: forestMid, midFx: forestMidFx, ground: forestGround, groundWet: forestWet, front: forestFront, light: forestLight, lightPic: forestLightPic, hedge: thornHedge, warm: () => (thornHedge(0), forestLightPic(0), false), moon: GALLOWS.moon, bossVeil: ['#081210', 0.4] },
     swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, groundWet: swampWet, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, mire: mirePit, warm: swampWarm, moon: SUNK.moon, bossVeil: ['#071210', 0.45] },

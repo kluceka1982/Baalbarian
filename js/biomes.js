@@ -180,9 +180,9 @@ const BIOMES = [
     id: 'field',
     roster: { lunger: 'berserker', guard: 'legionnaire', ranged: 'siegearcher', heavy: 'wardrummer' },
     light: {
-      kind: 'lancefire', y: 118, r: 230,
+      kind: 'lancefire', y: 132, r: 230,
       stops: [[0, '#ff8a3a', 0.24], [0.4, '#e0501e', 0.09], [1, '#a02a14', 0]],
-      spark: { y: 110, colors: ['#ffb35a', '#ff7a2a'], rate: 4 },
+      spark: { y: 126, colors: ['#ffb35a', '#ff7a2a'], rate: 4 },
     },
     embers: [
       // Krähenfedern
@@ -190,9 +190,11 @@ const BIOMES = [
       // glimmende Asche
       { every: 0.08, at: 'ground', z: ['play', 'back', 'play', 'back', 'front'], o: { colors: ['#ff7a2a', '#ffb35a', '#c84a1a'], angle: -Math.PI / 2, spread: 0.6, speed: [12, 40], life: [2, 4], size: [0.8, 1.8], grav: -5, drag: 0.15, add: true, ground: false } },
     ],
-    fog: { color: '#a05a4a', alpha: 1.2 },
+    fog: { color: '#a8683c', alpha: 1 },
+    haze: 0.3,
+    shaft: { col: '#ffb868', k: 0.14 },
     lightK: 1.7,
-    shaft: { col: '#e08a5a', k: 0.12 },
+    wet: { col: '#e89a5a', k: 0.4, wave: 0.6 },
   },
   // ---- v0.7.7 ----
   {
