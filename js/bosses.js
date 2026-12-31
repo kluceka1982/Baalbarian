@@ -2046,15 +2046,14 @@ const BOSS_DEFS = {
     target: () => null,
     parts(b) {
       if (b.fade < 0.5) return [];                       // mitten im Teleport
-      const y = GROUND_Y - MALA.h - MALA.hover;
       const out = [];
       for (const im of b.images) {
         if (!im.alive) continue;
-        const part = { key: 'image', x: im.x - MALA.w / 2, y, w: MALA.w, h: MALA.h };
+        const part = { key: 'image', ...malakarBox(malakarPose(b, true), im.x, g.player.x < im.x ? -1 : 1) };
         part.hit = (g) => { malakarImageGone(g, b, im); Deeds.on('boss', 'decoy'); return 'hit'; };
         out.push(part);
       }
-      const body = { key: 'body', x: b.x - MALA.w / 2, y, w: MALA.w, h: MALA.h };
+      const body = { key: 'body', ...malakarBox(malakarPose(b), b.x, b.facing) };
       if (b.barrier) { body.clang = 'fx.runeBarrier'; body.wall = () => true; }
       out.push(body);
       return out;
@@ -3794,7 +3793,7 @@ function ignarethThink(g, b, dt) {
 }
 
 /* ---------------- Malakar, der Sternenfresser (Sternenturm) ----------------
-   w/h = Trefferzone, hover = schwebt so hoch über dem Boden, orbY = Höhe der weißen Kugeln über dem Boden, speed = Tempo der
+   box = Trefferzone je Haltung, am Bogen nachgemessen: [hinter ihm, vor ihm, Höhe über dem Saum], h = Körperhöhe für Zeichen und Funken, hover = schwebt so hoch über dem Boden, orbY = Höhe der weißen Kugeln über dem Boden, speed = Tempo der
    ersten Kugel, speedup = schneller je Wechsel (Hieb und Rückspiel), speedMax = Grundtempo höchstens (sonst ist sie ab dem
    vierten Wechsel kaum noch zu treffen), hold = so lange hält er die Kugel am Stab, bevor er sie zurückspielt (s) –
    steckt der Barbar dann noch in seinem Hieb, wartet er dessen Ende ab, höchstens holdMore s länger,
@@ -3805,8 +3804,24 @@ function ignarethThink(g, b, dt) {
    Barrierebruch verwundbar (s), breakDmg = Anteil des Lebens, den die durchbrechende Kugel kostet, keep = Wunschabstand,
    imageBack = so lange bis ein Trugbild neu entsteht (s), shuffle = [min, max] Abstand der Platztausche in Phase 2 (s),
    shuffleFade = so lange verblassen bzw. erscheinen alle drei beim Tausch (s) */
-const MALA = { w: 110, h: 250, hover: 26, orbY: 56, speed: 420, speedup: 1.12, speedMax: 760, hold: 0.3, holdMore: 0.6, react: 0.4, slowest: 140, axeMul: 1.3, padRef: 80, rallies: [2, 3], open: 4,
+const MALA = { box: { float: [-70, 74, 248], cast: [-78, 66, 248], rally: [-70, 78, 236], star: [-74, 74, 252], dazed: [-94, 58, 236] }, h: 250, hover: 26, orbY: 56, speed: 420, speedup: 1.12, speedMax: 760, hold: 0.3, holdMore: 0.6, react: 0.4, slowest: 140, axeMul: 1.3, padRef: 80, rallies: [2, 3], open: 4,
   breakDmg: 0.05, keep: 380, imageBack: 6, shuffle: [6, 8], shuffleFade: 0.45 };
+
+// Haltung (auch Bildname): Salve und Kugel sehen gleich aus; die Trugbilder ahmen Ausholen und Zurückspielen nach, benommen ist nur der echte
+const malakarPose = (b, image) => {
+  switch (b.act) {
+    case 'cast': case 'salvoWind': return 'cast';
+    case 'rally': return 'rally';
+    case 'starWind': return 'star';
+    case 'dazed': return image ? 'float' : 'dazed';
+  }
+  return 'float';
+};
+// Trefferzone an der Stelle x mit Blick nach dir
+function malakarBox(pose, x, dir) {
+  const [r, f, h] = MALA.box[pose];
+  return { x: dir > 0 ? x + r : x - f, y: GROUND_Y - MALA.hover - h, w: f - r, h };
+}
 
 // drei Plätze: der echte zuerst (sein jetziger), dann zwei für die Trugbilder
 function malakarSlots(g, b) {

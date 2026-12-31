@@ -489,8 +489,8 @@ const SPRITE_MANIFEST = {
     variants: {  },
   },
   malakar: {
-    sheet: 'malakar.png', cell: [160, 168], foot: [70, 163], cols: 7,
-    frames: ['float0', 'float1', 'cast', 'rally', 'star', 'dazed', 'dead'],
+    sheet: 'malakar.png', cell: [160, 200], foot: [76, 184], cols: 8,
+    frames: ['float0', 'float1', 'float2', 'float3', 'cast', 'rally', 'star', 'dazed', 'dead'],
     variants: { wrath: 'malakar-wrath.png' },
   },
   malakarorb: {

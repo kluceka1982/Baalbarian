@@ -7296,91 +7296,274 @@ const SpriteGen = (() => {
   }
   FRAMES.hydrabody = { rest: (G) => hydraHump(G), rest1: (G) => hydraHump(G, { breath: 1 }) };
 
-  /* ---------------- Malakar, der Sternenfresser (Fußpunkt = Saum der Kutte, schaut nach rechts) ----------------
-     Ein ausgezehrter Hexenmeister (~125 px = 250 Einheiten) in zerschlissener Kutte (R/r/q) mit Goldborte (B/b),
-     fahles Gesicht (H/h), weißer Bart (W/w), Stab (S/s) mit violettem Kristall (O/o); aus seiner Brust leckt
-     Sternenlicht (P/p). Er schwebt – die Kutte endet in Fetzen. Phase 2: Variante wrath. Kleinteile: malakarorb. */
+  /* =========================================================
+     Malakar, der Sternenfresser (v0.10.26) – als räumliche Form berechnet wie Hrimgar (igRender). Fußpunkt = Saum der Kutte (er
+     schwebt), schaut nach rechts; x nach vorn, y nach oben, z zum Betrachter. Ein ausgezehrter Hexenmeister in zerschlissener Kutte
+     mit Goldborte: Die Brust ist aufgebrochen, zwischen den gespreizten Rippen brennt ein verschluckter Stern, dessen Licht durch
+     Risse in Hals und Gesicht dringt. Unter der Kutte ist kein Leib mehr, nur Nachthimmel. Hinter der Kapuze steht ein Strahlenkranz
+     aus Messing; der Stab hält einen Kristallsplitter zwischen zwei Krallen. Phase 2: Variante wrath. Kleinteile: malakarorb.
+     ========================================================= */
   PAL.malakar = {
-    k: '#05040a',
-    R: '#3a2a5a', r: '#241a3e', q: '#120c22', B: '#d8b060', b: '#8a6a2a',
-    H: '#c8bcc8', h: '#8a7c90', W: '#eae6f0', w: '#b0a8c0',
-    S: '#6a5038', s: '#3e2c1e', O: '#e0c8ff', o: '#8a4ad8', P: '#ffffff', p: '#c8b0ff',
-    E: '#ffffff', e: '#c08aff',
+    k: '#04030a',
+    0: '#0b0918', 1: '#18122e', 2: '#291e4a', 3: '#403068', 4: '#5e4a8c', 5: '#8872b4', 6: '#b8a4dc',      // Kutte
+    a: '#10060f', b: '#2a0f26', c: '#4c1f3e', d: '#78385a',                                                 // Futter
+    m: '#1c1622', n: '#3e3340', p: '#6c5c64', q: '#9c8b8a', M: '#ccbeb2', N: '#f2e9da',                     // Haut, Knochen
+    A: '#3e3a58', B: '#7c789c', C: '#bcb8d4', D: '#f0eefa',                                                 // Bart
+    s: '#38220f', t: '#79531f', u: '#ba8a3a', v: '#f2d284',                                                 // Messing
+    S: '#140d14', T: '#2e2028', U: '#523c40', V: '#84665c',                                                 // Stab
+    G: '#170a36', H: '#361a70', I: '#5c36b0', J: '#8c62e4', K: '#c0a0ff', L: '#eee2ff', W: '#ffffff',      // Kristall
+    z: '#07060f', E: '#130f2a', F: '#241a4c',                                                               // Nachthimmel in der Kutte
+    O: '#6a48c4', P: '#a88cf4', Q: '#e2d4ff', y: '#d4b8ff', Y: '#ffffff',                                   // Sternenlicht, Augen
   };
-  VARIANTS.malakar = { wrath: { R: '#4a1a3a', r: '#2e0e24', q: '#180612', e: '#ff6ad8', o: '#c03ad8', p: '#ffb0f0' } };
-  Object.assign(GRID, { malakar: [180, 180, 90, 160] });
-  POST.malakar = { ramps: [['R', 'r', 'q'], ['B', 'b'], ['H', 'h'], ['W', 'w'], ['S', 's']], rim: true, shade: true, dith: true, grain: 0.04, sel: true, seed: 13 };
-  const MK_RO = ['R', 'r', 'q'], MK_SK = ['H', 'H', 'h'];
-  /** o: { lean, staff: [Hand vorn], staffAng, handB, star (Sternenlicht, 0..1), hood, slump } */
-  function malakar(G, o) {
-    const lean = o.lean || 0, sl = o.slump || 0;
-    const sh = [lean + 4, -86 + sl], head = [lean + 8, -100 + sl];
-    // Kutte: unten in Fetzen
-    // hoher Kragen mit Dornen hinter dem Kopf
-    polyFill(G, [[lean - 16, -84 + sl], [lean - 20, -112 + sl], [lean - 10, -100 + sl], [lean - 6, -118 + sl], [lean + 2, -98 + sl], [lean + 6, -88 + sl]], MK_RO);
-    polyFill(G, [[lean - 14, -94 + sl], [lean + 22, -94 + sl], [38, -12], [34, 0], [24, -7], [14, 2], [4, -5], [-6, 2], [-16, -6], [-26, 1], [-32, -10]], MK_RO);
-    for (let i = 0; i < 7; i++) chain(G, [[[-24 + i * 9, -44], [-26 + i * 9, -8], 0.4, ['q', 'q', 'q']]], false);
-    for (const [x0, x1] of [[lean - 6, -14], [lean + 10, 6], [lean + 18, 24]]) {          // lange Falten von der Brust zum Saum
-      crack(G, [[x0, -80 + sl], [lerp(x0, x1, 0.5) - 1, -46], [x1, -10]], 'q', null);
-      crack(G, [[x0 + 1, -78 + sl], [lerp(x0, x1, 0.5), -48]], 'R', null);
-    }
-    for (let x = lean - 10; x <= lean + 22; x++) G.set(x, -50 + Math.round(Math.abs(x - lean - 6) / 8), 'b');   // Gürtelschnur
-    for (const y of [-88 + sl, -86 + sl]) for (let x = lean - 12; x <= lean + 20; x++) G.set(x, y, 'B');
-    for (let x = -30; x <= 36; x += 3) G.set(x, -14 + ((x / 3) % 2 ? 1 : 0), 'b');
-    // Sternenlicht aus der Brust
-    const st = o.star ?? 0.6;
-    blob(G, lean + 8, -66 + sl, 4 + st * 3, 6 + st * 3, ['P', 'p', 'p']);
-    for (const [dx, dy] of [[-6, -4], [8, 2], [2, -12], [-2, 10]]) G.set(lean + 8 + dx, -66 + sl + dy, 'p');
-    // hinterer Arm
-    const hb = o.handB || [lean - 12, -56 + sl];
-    chain(G, [[add(sh, [-10, 2]), hb, 5, MK_RO]]);
-    blob(G, hb[0], hb[1], 2.2, 2.2, MK_SK);
-    for (const d of [-1, 1]) { G.set(hb[0] + d, hb[1] + 3, 'h'); G.set(hb[0] + d, hb[1] + 4, 'k'); }
-    // Kopf: hagere Züge, langer Bart, spitze Kapuze
-    blob(G, head[0], head[1], 7, 9, MK_SK);
-    for (let i = 0; i < 6; i++) chain(G, [[[head[0] - 3 + i * 1.6, head[1] + 5], [head[0] - 5 + i * 1.8, head[1] + 24 + (i % 2) * 4], 0.9, ['W', 'w', 'w']]], false);
-    for (let dx = -5; dx <= 6; dx++) for (const dy of [-7, -6, -5]) G.set(head[0] + dx, head[1] + dy, dy === -5 ? 'h' : 'q');   // Schatten der Kapuze
-    for (const ex of [head[0] - 1, head[0] + 4]) { G.set(ex - 1, head[1] - 3, 'k'); G.set(ex + 1, head[1] - 3, 'k'); G.set(ex, head[1] - 3, 'k'); G.set(ex, head[1] - 2, ex > head[0] ? 'E' : 'e'); G.set(ex + 1, head[1] - 2, 'e'); }
-    G.set(head[0] + 6, head[1] + 1, 'h'); G.set(head[0] + 5, head[1] + 2, 'h'); G.set(head[0] - 3, head[1] + 2, 'h');   // Nase, eingefallene Wangen
-    polyFill(G, [[head[0] - 11, head[1] + 4], [head[0] - 9, head[1] - 10], [head[0] - 2, head[1] - 22 - (o.hood || 0)], [head[0] + 8, head[1] - 12], [head[0] + 2, head[1] - 9], [head[0] - 4, head[1] + 6]], MK_RO);
-    // Sternenkrone: ein Goldreif auf der Kapuze, aus dem die Sternsplitter wachsen
-    for (let dx = -8; dx <= 7; dx++) { G.set(head[0] + dx, head[1] - 11 + Math.round(dx / 6), 'B'); G.set(head[0] + dx, head[1] - 10 + Math.round(dx / 6), 'b'); }
-    for (let i = 0; i < 5; i++) {
-      const x = head[0] - 7 + i * 3.6, y = head[1] - 12 + Math.round((i * 3.6 - 7) / 6), hgt = i === 2 ? 9 : i % 2 ? 6 : 4;
-      tri(G, [x - 1.6, y], [x + 1.6, y], [x, y - hgt], i % 2 ? 'p' : 'P');
-    }
-    // Stab mit Kristall
-    const hand = o.staff || [lean + 22, -60 + sl], a = o.staffAng ?? -1.45;
-    const top = [hand[0] + Math.cos(a) * 52, hand[1] + Math.sin(a) * 52], bot = [hand[0] - Math.cos(a) * 34, hand[1] - Math.sin(a) * 34];
-    chain(G, [[bot, top, 1.4, ['S', 's', 's']]]);
-    blob(G, top[0], top[1], 4.5, 6, ['O', 'o', 'o']);
-    G.set(Math.round(top[0]) + 1, Math.round(top[1]) - 2, 'P'); G.set(Math.round(top[0]) + 2, Math.round(top[1]) - 1, 'O');
-    chain(G, [[add(sh, [8, 2]), hand, 5, MK_RO]]);
-    blob(G, hand[0], hand[1], 2.4, 2.4, MK_SK);
-    if (o.orb) blob(G, o.orb[0], o.orb[1], 5, 5, ['P', 'P', 'p']);
+  VARIANTS.malakar = { wrath: { 0: '#140610', 1: '#280e22', 2: '#421834', 3: '#62264a', 4: '#8a3c64', 5: '#b46488', 6: '#dc9cb4', a: '#0c0614', b: '#1c1030', c: '#322050', d: '#523a7c',
+    G: '#2e0830', H: '#641464', I: '#a02c9c', J: '#dc58cc', K: '#ff9cec', L: '#ffe0fa', E: '#1c0a26', F: '#381442', O: '#a838b0', P: '#f07ae0', Q: '#ffd4f6', y: '#ffa8f0' } };
+  Object.assign(GRID, { malakar: [260, 220, 130, 196] });
+  Object.assign(IG_RAMP, { mrobe: '0123456', mfutter: 'abcd', mhaut: 'mnpqMN', mbart: 'ABCD', mstab: 'STUV' });
+  Object.assign(IG_TON, { mrobe: [1.02, 0.03, 1, 0.4, 0.12], mfutter: [0.9, 0.02, 1, 0, 0], mhaut: [1.12, 0.06, 1, 0, 0.15], mbart: [1.1, 0.14, 1, 0, 0.1], mstab: [1.15, 0.08, 1, 0, 0.15] });
+  const MK_INNEN = { 6: '3', 5: '2', 4: '1', 3: '1', 2: '0', 1: '0', d: 'b', c: 'a', b: 'a', N: 'p', M: 'p', q: 'n', p: 'n', n: 'm', D: 'B', C: 'A', B: 'A', v: 't', u: 's', t: 's', V: 'T', U: 'S', T: 'S', W: 'J', L: 'J', K: 'I', J: 'I', I: 'H', H: 'G' };
+  // vierzackiger Stern wie die Pupille des Auges am Himmel: zwei schlanke Nadeln und ein Kern
+  const mkStern = (u, v, w, r) => igJoin(igJoin(igBall(u, v, w, r * 0.2, r * 1.6, r * 0.24), igBall(u, v, w, r * 1.15, r * 0.2, r * 0.24), r * 0.3), igBall(u, v, w, r * 0.38, r * 0.38, r * 0.34), r * 0.4);
+
+  // Haupt im eigenen Raum (x zum Gesicht, y nach oben, z zur Seite)
+  function mkHaupt(x, y, z, open, dim) {
+    const az = Math.abs(z), J = open * 2.4;
+    let d = igBall(x + 0.6, y - 1.6, z, 8.6, 8.8, 7.6);
+    d = igJoin(d, igBall(x - 3.6, y + 6.4 + J, z, 5, 4.4, 4.4), 3);                                      // schmaler Kiefer
+    d = igJoin(d, igBall(x - 5, y + 1, az - 4.6, 2.6, 1.7, 2.2), 1.2);                                    // Jochbein
+    d = igJoin(d, igCap(x, y, az, [8.2, 3, 0, 1.5], [5, 4.6, 5.8, 1.5]), 1);                             // Braue
+    d = igCarve(d, igBall(x - 7.6, y - 0.6, az - 3.4, 2.8, 2.5, 2.4), 0.6);
+    d = igCarve(d, igBall(x - 4.4, y + 4.6 + J * 0.4, az - 5.4, 4, 2.6, 2), 0.9);                         // hohle Wangen
+    d = igCarve(d, igBall(x - 9, y + 5.2 + J * 0.5, z, 4.4, 0.7 + open * 2.2, 2.7), 0.4);
+    igPut(d * 0.82, 'mhaut', 0);
+    igPut(igBall(x - 6.4, y - 0.6, az - 3.3, 2.1, 2.1, 2.1) * 0.86, 'ink');
+    if (!dim) igPut(igBall(x - 8, y - 0.6, az - 3.4, 1.7, 1.4, 1.6) * 0.86, dmLen(x - 9.4, y - 0.7, az - 3.6) < 1 ? 'glint' : 'eye');
+    igPut(igJoin(igCap(x, y, z, [8, 2.4, 0, 1], [11.4, -1.8, 0, 1.2]), igCap(x, y, z, [11.4, -1.8, 0, 1.2], [9, -3, 0, 1.3]), 0.6) * 0.86, 'mhaut', 0.14);      // Hakennase
+    igPut(igBall(x - 5.4, y + 5.2 + J * 0.5, z, 3.9, 0.5 + open * 2.1, 2.5) * 0.8, open > 0.25 && !dim ? 'rachen' : 'ink');
+    // Kapuze: tief über der Stirn, hinten in eine Spitze gezogen
+    const c0 = igJoin(igJoin(igBall(x + 2, y - 2.6, z, 12.4, 12.6, 11.8), igCap(x, y, z, [-3, 7, 0, 9], [-9, 17, 0, 3.4]), 5), igCap(x, y, z, [-4, -4, 0, 11], [-7, -13, 0, 13]), 5), rim = x - 2.4 + Math.max(0, -y - 2) * 0.5 - Math.max(0, y - 3) * 0.62;
+    const falte = Math.sin(Math.atan2(y - 2, x + 3) * 7 + az * 0.35) * 0.4;
+    igPut(Math.max(c0 - falte, -(c0 + 1.7), rim, -y - 13) * 0.74, c0 < -0.9 ? 'mfutter' : 'mrobe', rim > -1.7 ? 0.26 : falte * 0.16);
+    // Stirnreif mit drei Sternsplittern
+    const [cx, cy] = igTurn(0.26)(x + 1.6, y - 8.6), q = Math.hypot(cx, z * 1.06), sp = Math.atan2(z, cx), k = Math.round(sp / 0.62), hh = k === 0 ? 8 : Math.abs(k) === 1 ? 5.4 : 3.4;
+    igPut(Math.max(Math.abs(q - 12.2) - 0.9, Math.abs(cy) - 1.3) * 0.76, 'jgold', Math.abs(cy) > 0.8 ? 0.16 : 0);
+    if (Math.abs(k) < 4) igPut(Math.max(Math.abs(q - 12.4 - Math.max(0, cy) * 0.14) - 0.8, Math.abs(sp - k * 0.62) * 10.6 - 1.7 * Math.max(0, 1 - cy / hh), -cy, cy - hh) * 0.7, 'jgold', 0.12);
+    igPut(igBall(cx - 13, cy + 0.2, z, 1.4, 2.5, 1.9) * 0.8, 'edel');
   }
-  FRAMES.malakar = {
-    float0: (G) => malakar(G, {}),
-    float1: (G) => malakar(G, { lean: 1, staff: [23, -62], hood: 1, star: 0.8 }),
-    cast: (G) => malakar(G, { lean: -1, staff: [12, -58], staffAng: -1.7, handB: [-4, -108], orb: [-3, -116], star: 1 }),
-    rally: (G) => malakar(G, { lean: 3, staff: [30, -70], staffAng: -0.35, handB: [-14, -60] }),
-    star: (G) => malakar(G, { lean: 0, staff: [20, -96], staffAng: -1.6, handB: [-8, -110], hood: 2, star: 1 }),
-    dazed: (G) => malakar(G, { lean: -4, slump: 8, staff: [16, -40], staffAng: -0.9, handB: [-18, -40], star: 0.2 }),
-    dead: (G) => {   // zusammengesunkene Kutte, der Stab daneben, der Kristall erloschen
-      chain(G, [[[-56, -2], [6, -4], 1.4, ['S', 's', 's']]]);
-      blob(G, -60, -4, 4, 5, ['o', 'q', 'q']); G.set(-58, -7, 'r');
-      polyFill(G, [[-34, 0], [-28, -10], [-12, -18], [10, -22], [26, -16], [36, -6], [38, 0]], MK_RO);
-      for (const [x0, x1] of [[-20, -26], [-4, -8], [12, 14]]) crack(G, [[x0, -16], [x1, -1]], 'q', null);
-      for (let x = -32; x <= 36; x += 3) G.set(x, -2 + ((x / 3) % 2 ? 1 : 0), 'b');
-      blob(G, 24, -18, 6, 6, MK_SK);
-      polyFill(G, [[16, -12], [18, -26], [28, -30], [36, -22], [34, -12]], MK_RO);
-      for (let i = 0; i < 5; i++) chain(G, [[[22 + i * 1.5, -14], [30 + i * 2, -4], 0.9, ['W', 'w', 'w']]], false);
-      G.set(26, -19, 'k'); G.set(27, -19, 'k');
-      for (const [x, y] of [[44, -2], [50, -3], [-40, -2], [56, -2]]) tri(G, [x - 1.5, y + 1], [x + 1.5, y + 1], [x, y - 3], 'p');
-    },
+
+  /** o (alles in Bildpunkten, y nach oben): { hip, sh, head [x, y], tip (Kopfneigung), open (Mund 0…1), handF, handB [x, y, z], bF, bB (Ellbogen),
+          sAng (Stab, rad), grip (Griff längs des Stabs), wave (Phase des Stoffs), trail (Kutte weht nach hinten), rib (Rippen gespreizt 0…1), star (Licht 0…1), claw (Finger gespreizt), dim } */
+  function malakar(G, o) {
+    const hip = o.hip || [-2, 50], sh = o.sh || [5, 85], hd = o.head || [16, 101], wv = o.wave || 0, tr = o.trail ?? 9, rib = o.rib ?? 0.35, st = o.star ?? 0.8, op = o.open ?? 0.25;
+    const yaw = 0.98, cf = Math.cos(yaw), sf = Math.sin(yaw), L = Math.hypot(sh[0] - hip[0], sh[1] - hip[1]), A = [(sh[0] - hip[0]) / L, (sh[1] - hip[1]) / L], F = [A[1], -A[0]];
+    const T = (a, f, l) => { const b = f * cf - l * sf; return [hip[0] + A[0] * a + F[0] * b, hip[1] + A[1] * a + F[1] * b, f * sf + l * cf]; };
+    const local = (x, y, z) => { const dx = x - hip[0], dy = y - hip[1], b = dx * F[0] + dy * F[1]; return [dx * A[0] + dy * A[1], b * cf + z * sf, -b * sf + z * cf]; };
+    const parts = [], add = (pts, m, f) => parts.push([[0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i])) - m), [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])) + m), f]);
+    const box = (a0, a1, f0, f1, w) => [a0, a1].flatMap((a) => [f0, f1].flatMap((f) => [T(a, f, w), T(a, f, -w)]));
+
+    // Rumpf: Brustkorb, Wespentaille, knochige Schultern; vorn aufgebrochen
+    const leib = (a, f, l) => igJoin(igJoin(igBall(a - L + 10, f + 0.5, l, 14, 9.6, 12.4), igBall(a - 9, f + 0.6, l, 14, 5.4, 7.4), 5), igBall(a - L + 2, f + 1, Math.abs(l) - 10, 4.6, 4.6, 5), 3);
+    const kluft = (a, f, l) => igBall(a - L + 13, f - 8.4, l, 11.6, 8.6, 5.4 + rib * 2.4), SC = [L - 13, 7.4, 0], SP = T(...SC);
+    add(box(-4, L + 6, -11, 14, 16), 2, (x, y, z) => {
+      const [a, f, l] = local(x, y, z), b = leib(a, f, l), rp = Math.sin((a - Math.abs(l) * 0.5) * 1.45);
+      igPut(igCarve(b - (a > 12 && a < L - 2 ? rp * 0.5 : 0), kluft(a, f, l), 0.8) * 0.8, 'mhaut', a > 12 ? rp * 0.1 : -0.06);
+      if (!o.dim) igPut(mkStern(l, a - SC[0], f - SC[1], 6 + st * 2) * 0.8, 'stern');
+      for (let i = 0; i < 4; i++) {      // aufgebogene Rippen
+        const a0 = L - 22 + i * 5.2, w = 5.6 + rib * 3.4 - Math.abs(i - 1.6) * 0.9, al = Math.abs(l), q = [[a0 - 1, 6, w + 3, 1.5], [a0, 10.6 + rib * 1.6, w + 1.6 + rib * 2, 1.3], [a0 + 1, 13 + rib * 3.6, w - 1.6 + rib * 3.6, 0.5]];
+        igPut(igChain(a, f, al, q) * 0.86, 'rippe', 0.1);
+      }
+    });
+    // Kutte am Leib: vorn klafft sie bis zum Gürtel
+    add(box(-4, L + 5, -15, 15, 20), 2, (x, y, z) => {
+      const [a, f, l] = local(x, y, z), ph = Math.atan2(l, f), b = leib(a, f, l), fa = Math.sin(ph * 9 + a * 0.12) * 0.5, w = 1.6 + Math.max(0, Math.min(1, (a - 3) / 13)) * (8.4 + rib * 3);
+      const e = Math.max(b - 2.7 - fa, -(b - 1.1), f > 0 ? w - Math.abs(l) : -9, a - L - 3, -a - 2);
+      const saum = f > 0 && Math.abs(l) - w < 1.7;
+      igPut(e * 0.74, b < 1.7 ? 'mfutter' : saum ? 'jgold' : 'mrobe', saum ? -0.05 : fa * 0.24);
+    });
+    add(box(-3, 5, -11, 12, 12), 2, (x, y, z) => {      // Gürtel mit Astrolab
+      const [a, f, l] = local(x, y, z), rr = Math.hypot(f * 1.14, l);
+      igPut(Math.max(Math.abs(rr - 9.7) - 1, Math.abs(a - 0.6) - 1.9) * 0.76, 'mstab', Math.abs(a - 0.6) > 1.2 ? 0.2 : 0);
+    });
+    const AP = T(-5, 10.6, 1); AP[2] += 1.4;
+    add([AP], 7, (x, y, z) => { const u = x - AP[0], v = y - AP[1], w = z - AP[2], r = Math.hypot(u, v); igPut(Math.min(Math.hypot(r - 4.4, w) - 1, Math.max(Math.abs(u + v * 0.5) - 0.5, r - 4, Math.abs(w) - 0.7), Math.max(Math.abs(v - u * 0.5) - 0.5, r - 4, Math.abs(w) - 0.7), r - 1.3 + Math.abs(w) * 0.4) * 0.76, 'jgold', 0.1); });
+
+    // Rock der Kutte: zerfetzter Kegel, vorn offen; darin nichts als Nachthimmel
+    const H = hip[1], rock = (x, y, z) => { const d = Math.max(0, H - y), k = d / 50, px = x - hip[0] + tr * k ** 1.7 - Math.sin(wv - k * 2.6) * 1.8 * k, f = px * cf + z * sf, l = -px * sf + z * cf; return [d, k, f, l, Math.atan2(l, f)]; };
+    const radius = (k, ph) => 9.4 + k * 9.5 + k * k * 4 + (Math.sin(ph * 7 + wv) * 1.5 + Math.sin(ph * 12 - wv * 2 + 1) * 0.8) * (0.25 + k);
+    const fetzen = (ph, w = 0) => { const s = Math.sin(ph) * 9, c = Math.cos(ph) * 9, u = (ph / Math.PI + 1) * 7 + w, i = Math.floor(u), t = 1 - Math.abs(u - i - 0.5) * 2; return H - 21 + dmNoise(s * 0.5 + 30, c * 0.5 + 7) * 7 + t * (8 + dmHash(i % 14, 5) * 12); };
+    const zipfel = Math.min(-1, hip[1] - H);
+    add([[hip[0] - 34 - tr, 0, 30], [hip[0] + 34, H + 4, -30]], 1, (x, y, z) => {
+      if (y < zipfel - 2) { igPut(2, 'mrobe'); return; }
+      const [d, k, f, l, ph] = rock(x, y, z), r = Math.hypot(f * 1.1, l), R = radius(k, ph), end = fetzen(ph), w = 0.16 + k * 0.62;
+      const e = Math.max(Math.abs(r - R) - 0.9, y - H - 2, d - end, (w - Math.abs(ph)) * Math.max(3, r)), innen = r < R - 0.3;
+      const saum = !innen && (Math.abs(ph) - w) * r < 1.9, fa = Math.sin(ph * 7 + wv + 0.7);
+      igPut(e * 0.56, innen ? 'mfutter' : saum ? 'jgold' : 'mrobe', saum ? -0.06 : fa * 0.12 + (end - d < 2.4 ? -0.14 : 0));
+      // Nachthimmel: füllt die Kutte und tropft in Fäden unter dem Saum hervor
+      const e2 = H - 13 + dmNoise(Math.sin(ph) * 3 + 60, Math.cos(ph) * 3 + wv * 0.4) * 14 - Math.abs(Math.sin(ph * 4)) * 5;
+      igPut(Math.max(r - R * 0.8, y - H, d - e2) * 0.6, 'nacht');
+    });
+
+    // Schultermantel mit hochgezogenen Spitzen, gefiedert
+    for (const s of [1, -1]) {
+      const p0 = T(L - 2, -1, s * 7), p1 = T(L + 2.5, -2, s * 18), p2 = T(L + 11, -4, s * 27);
+      add([p0, p1, p2, T(L - 13, 0, s * 20)], 9, (x, y, z) => {
+        const [a, f, l0] = local(x, y, z), l = l0 * s, c = igJoin(igCap(x, y, z, vhAt(p0, 7), vhAt(p1, 6)), igCap(x, y, z, vhAt(p1, 6), vhAt(p2, 0.6)), 3), fe = Math.sin(Math.atan2(a - L + 3, f) * 6 + l * 0.3) * 0.5;
+        igPut((c - fe) * 0.78, l > 25.5 ? 'jgold' : 'mrobe', l > 25.5 ? 0.05 : fe * 0.24 + 0.05);
+        // Behang aus drei Lagen Federn
+        const u = L + 1 - a, rr = Math.hypot(f * 1.1, l - 13), ph = Math.atan2(l - 13, f), lag = Math.min(2, Math.floor(u / 5)), t = 1 - Math.abs(((ph * 2.6 + lag * 0.5) % 1 + 1) % 1 - 0.5) * 2;
+        igPut(Math.max(rr - 8 - u * 0.2 - (u - lag * 5) * 0.16, -(rr - 5), u - 11 - t * 6, -u) * 0.62, 'mrobe', (u % 5 > 4 ? -0.2 : 0) + (t < 0.2 ? -0.16 : 0.04));
+      });
+    }
+    // Stehkragen hinter dem Haupt
+    const kr = T(L - 1, -1, 0);
+    add([...box(L - 2, L + 19, -20, 8, 18)], 1, (x, y, z) => {
+      const [a, f, l] = local(x, y, z), q = a - L + 1, ph = Math.abs(Math.atan2(l, f + 2)), R = 9 + q * 0.42, r = Math.hypot(f + 2, l), t = 1 - Math.abs(((ph * 2.1 + 0.35) % 1) - 0.5) * 2, top = 9 + t * 7 - Math.max(0, 1.7 - ph) * 9;
+      igPut(Math.max(Math.abs(r - R) - 0.9, -q, q - top, (1.05 - ph) * r) * 0.62, q > top - 1.6 ? 'jgold' : r < R ? 'mfutter' : 'mrobe', 0.04 + Math.cos(ph * 13) * 0.1);
+    });
+    // Stoffbahnen wehen im Rücken
+    [[-8, -7, -34, 10, 6.4, 0], [-9, 3, -28, 4, 5.4, 1.7], [-6, -14, -42, 22, 5, 3.1]].forEach(([x0, zc, x1, y1, hw, pf], i) => {
+      const X0 = sh[0] + x0, Y0 = sh[1] - 4, X1 = hip[0] + x1 * (0.62 + Math.min(tr, 13) * 0.042), c = Math.cos(0.5), s = Math.sin(0.5);
+      add([[X0 + 8, Y0, zc + 8], [X1 - 8, y1, zc - 8], [X0 + 8, y1, zc + 8]], 3, (x, y, z) => {
+        const u = Math.max(0, Math.min(1, (Y0 - y) / (Y0 - y1))), xc = X0 + (X1 - X0) * u ** 1.25 + Math.sin(u * 5.4 - wv + pf) * 3.2 * u, a = (x - xc) * c + (z - zc) * s, n = -(x - xc) * s + (z - zc) * c, w = hw * (1 - u * 0.45) - dmNoise(y * 0.5, i * 9) * 1.6;
+        const e = y1 + Math.abs(((a * 0.3 + 5) % 1) - 0.5) * 14 + dmNoise(a * 0.7 + 9, i) * 5;
+        igPut(Math.max(Math.abs(a) - w, Math.abs(n - Math.sin(a * 0.9 + u * 3) * 1) - 0.9, y - Y0, e - y) * 0.56, 'mrobe', -0.08 + Math.sin(a * 0.9 + u * 3) * 0.12);
+      });
+    });
+
+    // Arme: dürr, in weiten Ärmeln, die zerfetzt vom Unterarm hängen
+    const arm = (S, Hd, bend, tn, seed) => {
+      const e = dmV(Hd, S, -1), d = dmLen(...e) || 1, n = dmNorm(e), hh = Math.min(17, Math.sqrt(Math.max(6, 25 * 25 - d * d / 4))), sd = dmNorm(dmCross(n, [0, 0, 1])), E = [0, 1, 2].map((i) => S[i] + e[i] * 0.48 + sd[i] * hh * bend);
+      const u2 = dmNorm(dmV(Hd, E, -1)), l2 = dmLen(...dmV(Hd, E, -1)), W = vhMix(E, Hd, 0.72), tief = 19 * Math.min(1, Math.hypot(W[0] - E[0], W[2] - E[2]) / 12);
+      add([S, E, Hd, [W[0], W[1] - tief, W[2]], [E[0], E[1] - tief, E[2]]], 9, (x, y, z) => {
+        igPut(igJoin(igCap(x, y, z, vhAt(E, 2.5), vhAt(Hd, 1.9)), vhBall(x, y, z, vhMix(E, Hd, 0.3), 2.9), 2) * 0.86, 'mhaut', tn);
+        const f1 = Math.sin((x - y) * 0.7 + seed) * 0.4, a1 = igCap(x, y, z, vhAt(S, 6.4), vhAt(E, 5));
+        igPut((a1 - f1) * 0.8, 'mrobe', tn + f1 * 0.26);
+        const p = dmV([x, y, z], E, -1), u = dmDot(p, u2), rr = dmLen(p[0] - u2[0] * u, p[1] - u2[1] * u, p[2] - u2[2] * u), R = 4.8 + Math.max(0, u / l2) * 3.4, end = l2 * 0.72;
+        igPut(Math.max(Math.abs(rr - R - f1) - 0.9, -u - 2, u - end) * 0.7, end - u < 1.8 ? 'jgold' : rr < R ? 'mfutter' : 'mrobe', tn + f1 * 0.26);
+        // Behang: hängt lotrecht vom Unterarm
+        const g = Math.max(0, Math.min(1, u / end)), ax = [E[0] + u2[0] * u, E[1] + u2[1] * u, E[2] + u2[2] * u], q = Math.max(0, Math.min(1, ((x - E[0]) * (W[0] - E[0]) + (z - E[2]) * (W[2] - E[2])) / ((W[0] - E[0]) ** 2 + (W[2] - E[2]) ** 2 + 0.01))), y0 = E[1] + (W[1] - E[1]) * q, xh = E[0] + (W[0] - E[0]) * q, zh = E[2] + (W[2] - E[2]) * q;
+        const len = (6 + q * tief * 0.7) * (0.72 + dmNoise(q * 6 + seed, 3) * 0.5) + Math.abs(((q * 3.4 + seed) % 1) - 0.5) * 7;
+        igPut(Math.max(Math.hypot(x - xh, z - zh - Math.sin(y * 0.3 + wv + seed) * 0.9) - 1.1 - (y0 - y) * 0.02, y - y0, y0 - 3 - len - y) * 0.56, 'mrobe', tn - 0.08 + Math.sin(q * 16 + seed) * 0.12);
+      });
+      return { E, u2 };
+    };
+    // Hand: lange, knochige Finger; grip = um den Stab, sonst gespreizte Klaue
+    const hand = (P, u, tn, grip, claw) => {
+      const nn = [-u[1], u[0], 0], at = (a, b, w) => [P[0] + u[0] * a + nn[0] * b, P[1] + u[1] * a + nn[1] * b, P[2] + w], f = [];
+      for (let i = 0; i < 4; i++) { const b = (i - 1.5) * (grip ? 2.2 : 1.7 + claw * 0.9), g = (i - 1.5) * claw; f.push(grip ? [at(-1, b, 3), at(2.6, b, 3.4), at(3.4, b, 0.4)] : [at(1.6, b, 0), at(5.6, b + g * 1.5, 1.2), at(9.4 - Math.abs(i - 1.5) * 0.8, b + g * 2.2 - (1 - claw) * 2, 0.4)]); }
+      f.push(grip ? [at(-2, -3, 2), at(1, -4.6, 3.6), at(3, -3, 4)] : [at(-0.6, 2.4, 1.6), at(2.4, 5 + claw * 1.4, 2.6), at(5.6, 6.4 + claw * 2, 2)]);
+      add([P, ...f.flat()], 3, (x, y, z) => {
+        igPut(vhBall(x, y, z, P, 2.7) * 0.86, 'mhaut', tn);
+        for (const q of f) { igPut(igCap(x, y, z, vhAt(q[0], 1.15), vhAt(q[1], 1.1)) * 0.88, 'mhaut', tn + 0.1); igPut(igCap(x, y, z, vhAt(q[1], 1.1), vhAt(q[2], 0.55)) * 0.88, 'mhaut', tn + 0.02); }
+      });
+    };
+    const SB = T(L - 3, -1, 14), SF = T(L - 3, -1, -14), HB = o.handB || [-26, 52, 12], HF = o.handF || [33, 62, 4], AB = arm(SB, HB, o.bB ?? 1, 0.04, 3), AF = arm(SF, HF, o.bF ?? -1, -0.04, 8);
+    hand(HB, o.fB || [AB.u2[0], AB.u2[1], 0], -0.08, false, o.claw ?? 0.5);
+
+    if (o.tot) {      // zusammengesunken: ein Haufen leerer Stoff, durch den Schlitz schaut der Nachthimmel
+      parts.length = 0;
+      add([[-46, 0, 26], [40, 24, -24]], 2, (x, y, z) => {
+        const fa = Math.sin(x * 0.42 + Math.sin(z * 0.2) * 1.4 + y * 0.25) * 1 + (dmNoise(x * 0.16 + 5, z * 0.2 + y * 0.1) - 0.5) * 3.4;
+        const e = igJoin(igJoin(igBall(x + 6, y, z, 38, 9.4, 21), igBall(x - 12, y - 3, z + 3, 17, 14, 13), 7), igBall(x + 20, y - 2, z + 4, 12, 9, 12), 6) - fa, sl = igBall(x + 9 - y * 0.6, y - 5, z - 15, 14, 3.4, 9);
+        igPut(Math.max(e, -sl) * 0.66, sl < 1.5 ? 'jgold' : y < 1.8 && Math.sin(x * 1.3 + z) > -0.2 ? 'jgold' : 'mrobe', sl < 1.5 ? -0.08 : fa * 0.07);
+        igPut((e + 2.4) * 0.66, 'nacht');
+      });
+      hand([-31, 3.4, 21], [-0.96, 0.1, 0], -0.04, false, 0.7);
+    }
+
+    // Stab aus einem Stück: knorriges Holz, Messingringe, zwei Krallen um den Kristallsplitter
+    const sA = o.sAng ?? 1.5, sd = [Math.cos(sA), Math.sin(sA), 0], sn = [-sd[1], sd[0], 0], gr = o.grip ?? 0, ST = o.stabAt || dmV(HF, [0, 0, 1], 1.4), at = (u, v = 0, w = 0) => [ST[0] + sd[0] * (u - gr) + sn[0] * v, ST[1] + sd[1] * (u - gr) + sn[1] * v, ST[2] + w], U0 = -46, U1 = 40;
+    const stab = (x, y, z) => { const dx = x - ST[0], dy = y - ST[1]; return [dx * sd[0] + dy * sd[1] + gr, dx * sn[0] + dy * sn[1], z - ST[2]]; };
+    add([at(U0), at(U1)], 4, (x, y, z) => {
+      const [u, v, w] = stab(x, y, z), kn = Math.sin(u * 0.33) * 0.5, r = 1.5 + Math.abs(Math.sin(u * 0.21 + 1)) * 0.5 + (u > U1 - 6 ? 0.7 : 0);
+      igPut(Math.max(Math.hypot(v - kn, w) - r, Math.abs(u - (U0 + U1) / 2) - (U1 - U0) / 2) * 0.8, 'mstab', Math.sin(u * 0.9 + v) * 0.08);
+      for (const q of [U0 + 1, U0 + 5, -9, 12, U1 - 7, U1 - 2]) igPut(Math.max(Math.hypot(v - Math.sin(q * 0.33) * 0.5, w) - 2.7, Math.abs(u - q) - 0.9) * 0.76, 'jgold', 0.08);
+      igPut(igCap(u, v, w, [U0, 0, 0, 1.4], [U0 - 7, 0, 0, 0.3]) * 0.84, 'jgold', 0);
+    });
+    for (const s of [1, -1]) { const c = dgCurve3([[U1 - 2, 0], [U1 + 3, s * 7.4], [U1 + 12, s * 8.4], [U1 + 21, s * 3.4]].map(([u, v]) => (o.tot ? at(u, 0, v) : at(u, v))), 8).map((p, i) => vhAt(p, 2 - i * 0.2)); add(c, 2, (x, y, z) => igPut(igChain(x, y, z, c) * 0.84, 'jgold', 0.06)); }
+    const KP = at(U1 + 12); hgKristall(add, KP, at(U1 + 26), 4.4, 5); hgKristall(add, KP, at(U1 + 3), 4.2, 9);
+    if (!o.tot) hand(HF, [sn[0] * -1, sn[1] * -1, 0], 0.06, true, 0);
+
+    // Haupt, Hals, Strahlenkranz
+    const HS = 1.12, hr = 1.02, ch = Math.cos(hr), shh = Math.sin(hr), tip = o.tip || 0, P = igTurn(-tip), Pf = igTurn(tip), HZ = 5;
+    const Hp = (x, y, z) => { const [a, b] = Pf(x * HS, y * HS); return [hd[0] + a * ch - z * HS * shh, hd[1] + b, HZ + a * shh + z * HS * ch]; };
+    const n0 = T(L - 2, 2, 0), n1 = Hp(-1, -6, 0);
+    add([n0, n1], 6, (x, y, z) => { const c = igCap(x, y, z, vhAt(n0, 5), vhAt(n1, 3.8)); igPut((c - Math.sin(Math.atan2(z - n0[2], x - n0[0]) * 6) * 0.5) * 0.84, 'mhaut', -0.12); });
+    add([Hp(-21, -15, 15), Hp(16, 23, -15), Hp(-21, 23, 15), Hp(-21, -15, -15), Hp(16, -15, 15), Hp(16, 23, 15)], 2, (vx, vy, vz) => {
+      const px = vx - hd[0], pz = vz - HZ, [x, y] = P(px * ch + pz * shh, vy - hd[1]), z = -px * shh + pz * ch, d0 = igD, m0 = igM, t0 = igT;
+      igD = 1e3; mkHaupt(x / HS, y / HS, z / HS, op, o.dim); igD *= HS;
+      if (igD > d0) { igD = d0; igM = m0; igT = t0; }
+    });
+    // Bart: kurzer Kinnzopf und zwei lange, geteilte Strähnen, die am Stern vorbeiwehen
+    [[8, 0, 13, 0, 1.9], [6.4, 2.6, 16, 1, 1.6], [6.4, -2.6, 15, -1, 1.5], [7.4, 3.8, 33, 4.4, 1.7], [7.4, -3.8, 30, -4, 1.6], [5.6, 4.6, 25, 6, 1.3]].forEach(([bx, bz, l, aus, r], i) => {
+      const p = Hp(bx, -8.6 - op * 2, bz), g = o.dim ? 0.3 : 1, w = (q) => Math.sin(wv + i - q * 3) * 1.6 * q, vor = (o.bart ?? 2) + (i > 2 ? 3 : 0);
+      const c = dgCurve3([[p[0], p[1] + 1, p[2]], [p[0] + 1.5 + vor * 0.5, p[1] - l * 0.3 * g, p[2] + aus * 0.7 + 1], [p[0] + vor + w(0.6), p[1] - l * 0.7 * g, p[2] + aus + 1.6], [p[0] + vor * 0.3 + w(1), Math.max(2, p[1] - l * g), p[2] + aus]], 8).map((v, k) => vhAt(v, r - k * r * 0.1));
+      add(c, 2, (x, y, z) => igPut((igChain(x, y, z, c) - Math.sin(y * 1.3 + i * 2) * 0.2) * 0.8, 'mbart', (dmNoise(x * 1.2 + i * 5, y * 0.2) - 0.5) * 0.5));
+    });
+    const HC = o.kranz || [hd[0] - 7, hd[1] + 3, -13], hw = o.kranzYaw ?? 0.42, hc = Math.cos(hw), hs = Math.sin(hw), dreh = o.dreh || 0;
+    if (HC) add([dmV(HC, [30, 30, 14]), dmV(HC, [-30, -30, -14])], 0, (x, y, z) => {
+      const dx = x - HC[0], v = y - HC[1], dz = z - HC[2], u = dx * hc + dz * hs, w = -dx * hs + dz * hc, r = Math.hypot(u, v), an = Math.atan2(v, u) - dreh, i = Math.round(an / (Math.PI / 8)), q = Math.abs(an - i * Math.PI / 8) * r, lang = i & 1 ? 23.6 : 28;
+      igPut((Math.hypot(r - 19, w) - 1.25) * 0.86, 'jgold', 0.02); igPut((Math.hypot(r - 15.4, w) - 0.7) * 0.86, 'jgold', -0.12);
+      if (i & 1) igPut(Math.max(Math.hypot(q, w) - 0.7, r - lang, 15 - r) * 0.8, 'jgold', 0);
+      else igPut(Math.max(Math.hypot(q * 0.9, w * 1.3) - 2.2 * Math.max(0, (lang - r) / 9), 18.6 - r, r - lang) * 0.72, 'jgold', 0.12);
+      if (i & 1) igPut((Math.hypot(Math.hypot(q, w), r - lang) - 1.4) * 0.84, 'jgold', 0.14);
+    });
+
+    const n = parts.length, HX = new Float64Array(n * 6);
+    parts.forEach(([lo, hi], i) => { for (let q = 0; q < 3; q++) { HX[i * 6 + q] = lo[q]; HX[i * 6 + 3 + q] = hi[q]; } });
+    const scene = (x, y, z) => {
+      igD = 1e3; igM = 'mrobe'; igT = 0;
+      for (let i = 0, B = 0; i < n; i++, B += 6) {
+        const a = x < HX[B] ? HX[B] - x : x > HX[B + 3] ? x - HX[B + 3] : 0, b = y < HX[B + 1] ? HX[B + 1] - y : y > HX[B + 4] ? y - HX[B + 4] : 0, c = z < HX[B + 2] ? HX[B + 2] - z : z > HX[B + 5] ? z - HX[B + 5] : 0, h = a * a + b * b + c * c, v = igD > 0 ? igD : 0;
+        if (h > v * v) continue; if (h > 9) igPut(Math.sqrt(h), 'mrobe'); else parts[i][2](x, y, z);
+      }
+      return igD;
+    };
+    if (o.punkte) { o.punkte({ stern: SP, auge: Hp(9, -0.6, 0), kristall: KP, hand: HB, orb: o.orb || HB }); return; }
+    const MU = Hp(8, -5.4, 0), licht = (x, y, z, nr, Q, reach) => { const e = dmV(Q, [x, y, z], -1), d = dmLen(...e); return d > reach ? 0 : Math.max(0, dmDot(nr, e) / d) * (1 - d / reach); };
+    const paint = (x, y, z, nr, m, k) => {
+      const b = azBay(x, y);
+      if (m === 'stern') { const d = dmLen(x - SP[0], y - SP[1], z - SP[2]); return d < 7 + b * 3 ? 'Y' : 'Q'; }
+      if (m === 'rachen') return b > -0.1 ? 'Q' : 'P';
+      if (m === 'edel' && !o.dim) return k > 0.7 ? 'W' : k > 0.35 ? 'K' : 'I';
+      if (m === 'nacht') { const h = dmHash(Math.round(x), Math.round(y)); if (h > 0.984) return 'Y'; if (h > 0.965) return 'P'; const q = 1 - Math.abs(nr[2]) + b * 0.5 + (dmNoise(x * 0.13 + 7, y * 0.13 + 3) - 0.5) * 0.9; return q > 0.72 ? 'F' : q > 0.38 ? 'E' : 'z'; }
+      if (m === 'eis') return o.dim ? 'GH'[k > 0.5 ? 1 : 0] : k > 0.94 ? 'W' : null;
+      if (m === 'edel' && o.dim) return 'H';
+      if (o.dim || m === 'eye' || m === 'glint') return null;
+      const [a, f, l] = local(x, y, z);
+      // das Sternenlicht: im Brustkorb gleißend, auf Rippen, Kinn und Ärmeln als Widerschein
+      let g = licht(x, y, z, nr, SP, 27) * st * 0.95;
+      if (m === 'mhaut' && kluft(a, f, l) < 0.9) {      // die Höhle um den Stern: dunkel, zum Stern hin aufglühend
+        const q = (Math.abs(l) / 13) ** 0.7 + (Math.abs(a - SC[0]) / 17) ** 0.7 - (st - 0.8) * 0.4 + b * 0.22;
+        return q < 0.5 ? 'P' : q < 0.72 ? 'O' : q < 0.92 ? 'H' : q < 1.1 ? 'F' : 'E';
+      }
+      if (op > 0.25) g = Math.max(g, licht(x, y, z, nr, MU, 9) * op);
+      g += b * 0.2;
+      if (m === 'rippe') return g > 0.5 || k > 0.52 ? 'N' : k > 0.3 || g > 0.3 ? 'M' : k > 0.16 ? 'q' : 'p';
+      if (m === 'ink') return null;
+      if (g > 0.74) return 'Q'; if (g > 0.52) return 'P'; if (g > 0.38 && k < 0.5) return 'O';
+      if (m === 'mhaut') {      // Risse, durch die das Licht dringt
+        const v = Math.abs(dmNoise(x * 0.24 + 11, y * 0.2 + z * 0.14 + 3) - 0.5); if (v < 0.022 && y > hip[1] + 10) return st > 0.4 ? 'Q' : 'P'; if (v < 0.05 && y > hip[1] + 10) return 'n';
+      }
+      if (m === 'mrobe' && y < H && y > 3) {      // gestickte Sterne über dem Saum
+        const [d, , , , ph] = rock(x, y, z), u = ph * 7, v = d / 6.5, i = Math.floor(u), j = Math.floor(v), du = (u - i - 0.5) * 3.2, dv = (v - j - 0.5) * 6.5;
+        if (Math.abs(ph) < 1.3 && d > 16 && d < 40 && dmHash(i, j) > 0.78 && Math.min(Math.abs(du), Math.abs(dv)) < 0.55 && Math.abs(du) + Math.abs(dv) < 1.5 && nr[2] > 0.45) return k > 0.34 ? 'u' : 't';
+      }
+      return null;
+    };
+    igRender(G, { scene, near: 44, far: -44, tilt: o.tot ? 0.14 : 0.05, ground: o.tot, gap: 3.4, paint, inner: MK_INNEN });
+  }
+  const MK_POSE = {
+    cast: { hip: [-6, 50], sh: [0, 86], head: [12, 101], tip: -0.08, open: 0.6, handF: [34, 67, 8], sAng: 0.3, grip: 20, handB: [-30, 98, 14], bB: -1, fB: [-0.2, 0.98, 0], claw: 1, rib: 0.6, star: 1, trail: 13, wave: 1 },
+    rally: { hip: [-4, 49], sh: [12, 82], head: [26, 94], tip: -0.2, open: 0.7, handF: [25, 50, 14], sAng: -1.2, grip: 17, handB: [-26, 62, 14], claw: 0.8, rib: 0.5, star: 1, trail: 20, wave: 2.4 },
+    star: { hip: [-3, 51], sh: [2, 88], head: [11, 105], tip: 0.3, open: 0.8, handF: [34, 114, 4], bF: 1, sAng: 1.36, grip: 4, handB: [-32, 108, 12], bB: -1, fB: [-0.3, 0.95, 0], claw: 1, rib: 0.7, star: 1, trail: 6, wave: 3.6 },
+    dazed: { hip: [2, 47], sh: [-9, 80], head: [-5, 97], tip: 0.62, open: 1, handF: [30, 44, 8], sAng: 0.95, grip: 16, handB: [-38, 48, 14], claw: 0.9, rib: 1, star: 1.15, trail: -4, wave: 5, bart: 11 },
+    dead: { tot: true, dim: true, hip: [-4, 3], sh: [18, 8], head: [32, 10], tip: 0.95, open: 0.8, star: 0, stabAt: [-6, 3.6, 28], sAng: Math.PI - 0.03, kranz: [-33, 13, -15], kranzYaw: 0.75, dreh: 0.2, trail: 0 },
   };
+  FRAMES.malakar = {};
+  for (let i = 0; i < 4; i++) { const w = i * Math.PI / 2, s = Math.sin(w); FRAMES.malakar['float' + i] = (G, m) => malakar(G, { wave: w, star: 0.8 + s * 0.12, dreh: i * Math.PI / 16, sh: [5, 85 + (i === 1 ? 1 : 0)], head: [16, 101 + (i === 1 ? 1 : 0)], handF: [38, 62 + Math.round(s), 4], sAng: 1.4, handB: [-27 - Math.round(s), 52, 12], ...m }); }
+  for (const n of ['cast', 'rally', 'star', 'dazed', 'dead']) FRAMES.malakar[n] = (G, m) => malakar(G, { ...MK_POSE[n], ...m });
   // Kleinteile: Arkankugeln (weiß, aufblitzend, violett)
-  PAL.malakarorb = PAL.malakar;
+  PAL.malakarorb = { k: '#05040a', q: '#120c22', O: '#e0c8ff', o: '#8a4ad8', P: '#ffffff', p: '#c8b0ff' };
   Object.assign(GRID, { malakarorb: [40, 40, 20, 26] });
   FRAMES.malakarorb = {
     white: (G) => { blob(G, 0, -13, 6, 6, ['P', 'p', 'o']); G.set(2, -16, 'P'); },

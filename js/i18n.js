@@ -67,6 +67,14 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.26', 'Der Herr des Sternenturms, neu geformt', [
+          'Der Herr des Sternenturms hat eine neue Gestalt: ein ausgezehrter Hexenmeister vor einem Strahlenkranz aus Messing. In seiner aufgebrochenen Brust brennt ein verschluckter Stern, und unter der zerfetzten Kutte ist nur noch Nachthimmel.',
+          'Holt er zu einem Zauber aus, glüht der Kristall an seinem Stab auf.',
+        ]],
+        ['0.10.25', 'Das Auge der Leere', [
+          'Der Sternenturm ist neu gemalt: Der Himmel ist zersprungen wie Glas, und durch das Loch blickt ein gewaltiges Auge, das dir folgt und blinzelt. Der Turm der Seher löst sich auf und treibt Stück um Stück darauf zu, unten knien Versteinerte zwischen Büchern und Messinggerät.',
+          'Der polierte Boden mit seinen Sternkarten spiegelt die Kämpfer. Kristallleuchten und Runenspiegel sind neu, und am Glas siehst du klar, zu welcher Seite ein Spiegel Geschosse zurückwirft.',
+        ]],
         ['0.10.24', 'Der Herr des Frostpasses, neu geformt', [
           'Der Herr des Frostpasses hat eine neue Gestalt: ein gebückter Frostriese in zottigem Pelz, dessen Leib durch einen Panzer aus Gletschereis schimmert. In seiner Keule steckt ein erfrorener Krieger.',
           'Zerspringt der Panzer, fliegen Platten und Zacken davon; danach wächst das Eis sichtbar von den Füßen herauf nach.',
@@ -3635,6 +3643,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.26', 'The Lord of the Star-Sundered Spire, Reshaped', [
+          'The lord of the Star-Sundered Spire has a new form: an emaciated warlock before a brass halo of rays. A swallowed star burns in his broken chest, and beneath the tattered robe there is nothing but night sky.',
+          'When he winds up a spell, the crystal on his staff flares.',
+        ]],
+        ['0.10.25', 'The Eye of the Void', [
+          'The Star-Sundered Spire has been repainted: the sky has shattered like glass, and through the hole peers a colossal eye that follows you and blinks. The seers’ tower is coming apart and drifts towards it piece by piece, while petrified figures kneel among books and brass instruments below.',
+          'The polished floor with its star charts mirrors the fighters. Crystal lamps and rune mirrors are new, and the glass now shows clearly to which side a mirror throws projectiles back.',
+        ]],
         ['0.10.24', 'The Lord of the Frostfang Pass, Reshaped', [
           'The lord of the Frostfang Pass has a new form: a hunched frost giant in shaggy furs, his body showing through an armour of glacier ice. A frozen warrior is locked inside his club.',
           'When the armour shatters, plates and shards fly; then the ice visibly grows back from the feet up.',

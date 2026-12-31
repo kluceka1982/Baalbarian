@@ -3083,20 +3083,11 @@ const Render = (() => {
           if (crack > 0.6) glow(c, L.fireGlow, x, G - 28, 50, 50, blink ? 0.8 : 0.4);
           break;
         }
-        case 'mirror': {      // Runenspiegel: Steinrahmen auf einem Sockel, die Spiegelseite leuchtet zur Seite o.face
+        case 'mirror':        // Runenspiegel: Das Glas zeigt zur Seite o.face (gebacken in js/backdrops.js)
           if (warnOnly) break;
-          const x = snap(o.x), H = PROP.mirror.h, f = o.face, k = o.turn > 0 ? 1 - o.turn / 0.25 : 1;
-          box(c, x - 16, G - 10, 32, 10, INK); box(c, x - 14, G - 8, 28, 6, '#4a4058');
-          box(c, x - 8, G - H - 4, 16, H - 4, INK);
-          box(c, x - 6, G - H - 2, 12, H - 8, '#5a5070');
-          const pw = Math.max(2, Math.round(6 * k));
-          box(c, f > 0 ? x : x - pw, G - H + 2, pw, H - 16, o.flash > 0 ? '#ffffff' : '#c8b0ff');
-          box(c, f > 0 ? x + pw - 2 : x - pw, G - H + 6, 2, H - 26, '#ffffff');
-          for (let i = 0; i < 4; i++) box(c, x - 2, G - H + 10 + i * 18, 4, 4, Math.floor(t * 3 + i) % 4 ? '#7a5ad8' : '#e0c8ff');
-          if (o.hits > 0) { box(c, x - 4, G - H + 20, 2, 18, INK); box(c, x - 2, G - H + 36, 2, 10, INK); }
-          glow(c, L.arcaneGlow, o.x + f * 10, G - H / 2, 60, H * 1.2, (o.flash > 0 ? 0.9 : 0.3) + 0.1 * Math.sin(t * 4));
+          BD.spire.mirror(c, o, G, t);
+          glow(c, L.arcaneGlow, o.x + o.face * 10, G - PROP.mirror.h / 2, 60, PROP.mirror.h * 1.2, (o.flash > 0 ? 0.9 : 0.3) + 0.1 * Math.sin(t * 4));
           break;
-        }
         case 'bones': {       // Knochenhügel: Gebeine und Schädel aufgetürmt
           if (warnOnly) break;
           const x = snap(o.x), k = 1 - o.kicks * 0.3;

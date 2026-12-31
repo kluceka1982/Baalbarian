@@ -7216,158 +7216,613 @@ dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
   }
 
   /* =========================================================
-     STERNENTURM – Zerbrochene Reiche (v0.7.8)
-     Die zerborstene Sternwarte eines Hexenmeisters hoch über dem Abgrund
+     STERNENTURM – Zerbrochene Reiche: das Auge der Leere
+     Der Himmel ist wie Glas zersprungen. Durch das Loch blickt etwas herein, das dem Barbaren folgt; der geborstene Turm der Seher
+     löst sich auf und treibt Stück um Stück darauf zu
      ========================================================= */
-  function spireSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#05040e'], [0.45, '#120a2a'], [0.78, '#2a1450'], [1, '#4a2a6a'],
-    ], 9));
-    const r = mulberry32(801);
-    const STAR = ['#4a4472', '#7a74b8', '#c8c0ff', '#ffffff'];
-    for (let i = 0; i < 160; i++) {
-      const b = r(), x = snap(r() * w), y = snap(r() * h * 0.7);
-      c.fillStyle = STAR[Math.min(3, Math.floor(b * 4))];
-      c.fillRect(x, y, 2, 2);
-    }
-    // fremde Sternbilder: verbundene Sterne
-    for (let k = 0; k < 5; k++) {
-      let x = 80 + k * (w / 5) + r() * 60, y = 40 + r() * 120;
-      c.strokeStyle = '#5a4a9a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y);
-      for (let i = 0; i < 4; i++) { x += 20 + r() * 40; y += (r() - 0.5) * 60; c.lineTo(snap(x), snap(y)); box(c, snap(x) - 2, snap(y) - 2, 4, 4, '#e8e0ff'); }
-      c.stroke();
-    }
-    // violette Risse in der Luft (pulsieren in spireSkyFx)
-    spireRifts.length = 0;
-    for (let k = 0; k < 3; k++) {
-      let x = 200 + k * (w / 3) + r() * 100, y = 60 + r() * 80;
-      halo(c, x + 30, y + 60, 90, [[0, '#c08aff', 0.22], [1, '#6a3ad8', 0]]);
-      const pts = [[snap(x), snap(y)]];
-      c.strokeStyle = '#7a4ab0'; c.lineWidth = 5; c.beginPath(); c.moveTo(x, y);
-      for (let i = 0; i < 6; i++) { x += (r() - 0.3) * 24; y += 20 + r() * 10; c.lineTo(snap(x), snap(y)); pts.push([snap(x), snap(y)]); }
-      c.stroke();
-      spireRifts.push(pts);
-    }
-    // ein Auge in der Leere: eine ferne, blasse Iris hinter dem größten Riss
-    pixEllipse(c, 760, 70, 34, 12, '#130a28'); pixEllipse(c, 760, 70, 10, 10, '#26124a'); pixEllipse(c, 760, 70, 2, 8, '#05040e');
+  // Auge am Himmel (Mitte, Halbmesser des Lochs), Turm und Fernrohr auf der fernen Ebene, Himmelskugel und Seher auf der mittleren
+  const VOID_EYE = { x: 590, y: 184, rx: 200, ry: 94, w: 160, up: 62, low: 46, iris: 50, look: [50, 10] };
+  const VOID_FAR = VOID_EYE.x + 72, VOID_MID = VOID_EYE.x + 216;      // Auge aus Sicht der Ebenen, Kamera in der Mitte
+  const VOID = {
+    sky: bands([[0, '#03040d'], [0.3, '#080e28'], [0.55, '#141f4c'], [0.76, '#2c3470'], [0.9, '#5a4a84'], [1, '#946a86']], 14),
+    stone: bands([[0, '#04050d'], [0.22, '#0f1326'], [0.46, '#262d4c'], [0.68, '#4c5680'], [0.84, '#8c7a88'], [0.93, '#dca468'], [1, '#ffe6a8']], 14),
+    rock: bands([[0, '#03040b'], [0.26, '#0c0f20'], [0.52, '#1f2542'], [0.74, '#434a74'], [0.88, '#8a6c74'], [1, '#f0c080']], 13),
+    cloud: bands([[0, '#0a0e24'], [0.26, '#151c40'], [0.5, '#2a3264'], [0.7, '#52508c'], [0.85, '#a0748c'], [0.95, '#eab080'], [1, '#ffe8b4']], 14),
+    brass: bands([[0, '#090406'], [0.22, '#28150c'], [0.46, '#643c16'], [0.7, '#b07a2c'], [0.88, '#ecc05c'], [1, '#fff6cc']], 12),
+    robe: bands([[0, '#04040c'], [0.28, '#12132a'], [0.55, '#2c2e54'], [0.78, '#6a5e80'], [0.9, '#cc9464'], [1, '#ffe2a0']], 12),
+    wood: bands([[0, '#050408'], [0.3, '#170f18'], [0.6, '#362431'], [0.85, '#735062'], [1, '#d8a070']], 10),
+    lid: bands([[0, '#07030c'], [0.28, '#1e0c22'], [0.54, '#43203e'], [0.76, '#7c4152'], [0.9, '#c07858'], [1, '#ffcc88']], 12),
+    ball: bands([[0, '#030208'], [0.5, '#0c0720'], [0.8, '#1c1240'], [1, '#34205c']], 9),
+    iris: bands([[0, '#fff0b0'], [0.16, '#ffc850'], [0.4, '#e88428'], [0.62, '#a0401c'], [0.82, '#4a1830'], [1, '#080414']], 13),
+    crystal: bands([[0, '#0c0626'], [0.25, '#2c1a6a'], [0.5, '#5c44c0'], [0.75, '#a48cf4'], [1, '#ffffff']], 10),
+  };
+
+  /* ---- Der zersprungene Himmel ---- Strahlen und Ringe wie bei einem Einschuss; zwischen zwei Strahlen läuft der Lochrand gerade */
+  const PANE = 25;
+  const paneAng = Array.from({ length: PANE + 1 }, (_, i) => ((i % PANE) + (wyrmHash(i % PANE, 811) - 0.5) * 0.62 + (i === PANE ? PANE : 0)) / PANE * Math.PI * 2);
+  const paneRad = Array.from({ length: PANE + 1 }, (_, i) => 0.94 + wyrmHash(i % PANE, 823) * 0.24);
+  function paneAt(x, y) {      // Scherbe an dieser Stelle: rho < 1 = im Loch
+    const u = (x - VOID_EYE.x) / VOID_EYE.rx, v = (y - VOID_EYE.y) / VOID_EYE.ry, e = Math.hypot(u, v);
+    let a = Math.atan2(v, u); if (a < paneAng[0]) a += Math.PI * 2; if (a < paneAng[0]) a += Math.PI * 2;
+    let i = Math.min(PANE - 1, Math.max(0, Math.floor(a / (Math.PI * 2) * PANE) - 1));
+    while (i < PANE - 1 && a >= paneAng[i + 1]) i++;
+    const q = clamp((a - paneAng[i]) / (paneAng[i + 1] - paneAng[i]), 0, 1);
+    return { u, v, e, i, q, rho: e / lerp(paneRad[i], paneRad[i + 1], q) };
   }
-  const spireRifts = [];
+  // Ringsprung n zwischen den Strahlen i und i + 1, schräg gespannt
+  const paneRing = (i, q, n) => lerp([1.24, 1.62, 2.2][n] + (wyrmHash(i, 831 + n) - 0.5) * 0.34, [1.24, 1.62, 2.2][n] + (wyrmHash((i + 1) % PANE, 831 + n) - 0.5) * 0.34, q);
+  function paneCrack(x, y, P) {      // 0…1 = Sprung im Glas
+    let k = 0;
+    for (const j of [P.i, P.i + 1]) {
+      const n = j % PANE, long = 1.3 + wyrmHash(n, 841) ** 2 * 1.9;
+      if (P.rho > long || wyrmHash(n, 843) > 0.46) continue;
+      const A = paneAng[j] + (wyrmNoise(P.rho * 2.6, n * 7) - 0.5) * 0.09 * Math.min(1, P.rho - 1), dx = Math.cos(A) * VOID_EYE.rx, dy = Math.sin(A) * VOID_EYE.ry, l = Math.hypot(dx, dy);
+      const d = Math.abs((x - VOID_EYE.x) * dy - (y - VOID_EYE.y) * dx) / l;
+      if (d < 1.25) k = Math.max(k, 0.86 * (1 - (P.rho - 1) / (long - 1)) ** 0.8);
+    }
+    for (let n = 0; n < 3; n++) if (n === 0 && wyrmHash(P.i, 851) > 0.78 && Math.abs(P.rho - paneRing(P.i, P.q, n)) * 120 < 1.5) k = Math.max(k, 0.52 - n * 0.2);
+    return k;
+  }
+
+  /* ---- Das Auge ---- Augapfel, Iris (drei Weiten der Pupille) und Lider (fünf Stufen bis geschlossen) sind einzelne Bilder, damit es
+     blicken und blinzeln kann. Der Bildmittelpunkt liegt auf VOID_EYE */
+  const EYE_W = 480, EYE_H = 240;
+  const eyeOpen = (dx, q) => {      // Lidspalte je Spalte: [oben, unten], in den Winkeln laufen beide zusammen
+    const u = Math.abs(dx) / VOID_EYE.w, r = u >= 1 ? 0 : (1 - u * u) ** 0.72, tilt = dx * 0.055;
+    return [tilt - r * lerp(VOID_EYE.up, -17, q) + (wyrmNoise(dx * 0.05, 3) - 0.5) * 5 * (1 - q), tilt + r * lerp(VOID_EYE.low, 18, q)];
+  };
+  let voidEye = null;
+  const IRIS_R = 60;
+  function bakeEye() {
+    if (voidEye) return voidEye;
+    const E = VOID_EYE, hole = (x, y) => paneAt(x - EYE_W / 2 + E.x, y - EYE_H / 2 + E.y);
+    const IW = Math.ceil(IRIS_R * 0.55) * 4;
+    const ball = makeLayer(EYE_W, EYE_H, (c, w, h) => dither(c, 0, 0, w, h, (x, y) => {
+      if (hole(x, y).rho > 1) return null;
+      const dx = x - w / 2, dy = y - h / 2, [a, b] = eyeOpen(dx, 0), d = Math.min(dy - a, b - dy);
+      const vein = Math.min(Math.abs(wyrmNoise(dx * 0.034 + wyrmNoise(dy * 0.05, 4) * 1.4, dy * 0.075 + 9) - 0.5), Math.abs(wyrmNoise(dx * 0.05 + 30, dy * 0.045 + dx * 0.02) - 0.5) * 1.3);
+      const rad = Math.hypot(dx / 178, dy / 88), star = wyrmHash(x >> 1, y >> 1) > 0.985 ? 0.5 : 0;
+      return clamp(1.02 - rad ** 2 * 0.72 - Math.max(0, 1 - d / 20) * 0.42 - (vein < 0.018 && rad > 0.55 ? 0.12 * Math.min(1, (rad - 0.55) * 4) : 0) + (wyrmNoise(x * 0.07, y * 0.07) - 0.5) * 0.12 + star, 0, 1);
+    }, VOID.ball)).c;
+    // Pupille als vierzackiger Stern: > 0 = darin, ungefähr in Einheiten
+    const pupil = (dx, dy, s) => (1 - (Math.abs(dx) / (s * 2.6)) ** 0.62 - (Math.abs(dy) / (s * 1.6 + IRIS_R * 0.52)) ** 0.62) * 16;
+    const iris = [8, 12, 17].map((s) => makeLayer(IW, IW, (c) => {
+      const m = IW / 2;
+      dither(c, 0, 0, IW, IW, (x, y) => {
+        const dx = x - m, dy = y - m, r = Math.hypot(dx, dy) / IRIS_R, a = Math.atan2(dy, dx), p = pupil(dx, dy, s);
+        if (r > 1.05) return null;
+        if (r > 0.97 || p > 0) return 1;
+        const fib = wyrmNoise(a * 9 + 40, r * 2.2) * 0.6 + wyrmNoise(a * 23 + 90, r * 3) * 0.4;
+        return clamp(0.12 + r * 0.72 + (fib - 0.5) * 0.6 * (0.4 + r) - Math.max(0, 1 + p / 9) * 0.34 + (dy < -12 ? 0.1 : 0), 0, 0.98);
+      }, VOID.iris);
+      dither(c, 0, 0, IW, IW, (x, y) => (pupil(x - m, y - m, s) > 1.5 ? 0 : null), [[4, 2, 10, 1], [4, 2, 10, 1]]);
+      for (const [dx, dy, b] of [[0, -22, 1], [-3, -6, 0], [4, 8, 1], [-1, 24, 0], [6, -9, 0], [-7, 10, 0], [1, 0, 1]]) if (pupil(dx, dy, s) > 3) box(c, m + dx, m + dy, 2, 2, b ? '#f4eaff' : '#8c7ad8');      // darin ferne Sterne
+      dither(c, m - 38, m - 38, 34, 26, (x, y) => { const d = Math.hypot((x - m + 24 + (y - m + 25) * 0.4) / 9, (y - m + 25) / 7); return d > 1 ? null : d; }, bands([[0, '#ffffff'], [0.7, '#fff0c0', 0.9], [1, '#fff0c0', 0.3]], 4));
+    }, null).c);
+    const lids = [0, 0.3, 0.6, 0.85, 1].map((q) => makeLayer(EYE_W, EYE_H, (c, w, h) => dither(c, 0, 0, w, h, (x, y) => {
+      const P = hole(x, y);
+      if (P.rho > 1) return null;
+      const dx = x - w / 2, dy = y - h / 2, [a, b] = eyeOpen(dx, q), d = Math.max(a - dy, dy - b);
+      if (d < 0) return null;
+      const top = dy < (a + b) / 2, fold = d * (top ? 0.115 : 0.15) + wyrmNoise(dx * 0.02, top ? 5 : 8) * 1.3, f = fold - Math.floor(fold);
+      let k = 0.5 - d * 0.0075 + (f < 0.16 ? -0.2 : f < 0.36 ? 0.13 : 0) + (wyrmNoise(x * 0.06, y * 0.13) - 0.5) * 0.3 + (wyrmNoise(x * 0.2, y * 0.25) - 0.5) * 0.12;
+      if (d < 5) k = top ? 0.72 - d * 0.03 : 0.98 - d * 0.07;      // feuchter Lidrand
+      if (d < 2 && top) k = 0.16;
+      return clamp(k * clamp((1 - P.rho) * 7, 0, 1) ** 0.7 * (1 - 0.35 * Math.min(1, Math.abs(dx) / 220)), 0, 1);      // zum Lochrand hin ins Schwarze
+    }, VOID.lid)).c);
+    return (voidEye = { ball, iris, lids });
+  }
+  function drawEye(c, x, y, gx, gy, wide, lid, blood = false) {
+    const E = bakeEye(), X = snap(x - EYE_W / 2), Y = snap(y - EYE_H / 2);
+    if (lid < 4) { c.drawImage(E.ball, X, Y, EYE_W, EYE_H); const I = E.iris[wide], s = I.width; c.drawImage(I, snap(x + gx - s), snap(y + gy - s), s * 2, s * 2);
+      if (blood) { c.save(); c.globalCompositeOperation = 'multiply'; pixEllipse(c, snap(x + gx), snap(y + gy), IRIS_R + 1, IRIS_R + 1, '#ff3a2a'); c.restore(); } }      // Blutmond: die Iris selbst wird rot
+    c.drawImage(E.lids[lid], X, Y, EYE_W, EYE_H);
+  }
+
+  let paneGlow = null, paneBits = null;
+  function spireSky(c, w, h) {
+    const E = VOID_EYE;
+    // Nacht mit Sternennebel; nahe am Loch ist jede Scherbe ein wenig verkippt
+    dither(c, 0, 0, w, h, (x, y) => {
+      const P = paneAt(x, y);
+      if (P.rho < 1) return 0;
+      const n = P.rho < paneRing(P.i, P.q, 0) ? 0 : P.rho < paneRing(P.i, P.q, 1) ? 1 : P.rho < paneRing(P.i, P.q, 2) ? 2 : 3;
+      const tilt = n < 3 ? (wyrmHash(P.i * 5 + n, 861) - 0.5) * [0.34, 0.2, 0.08][n] : 0, sx = x + tilt * 120, sy = y - tilt * 60;
+      const band = (sy - 120) + (sx - 480) * 0.32, neb = wyrmNoise(sx * 0.009, sy * 0.014 + 5) * 0.6 + wyrmNoise(sx * 0.028, sy * 0.036) * 0.4;
+      return clamp(y / GROUND_Y * 0.86 + tilt * 0.8 + Math.exp(-((band / 130) ** 2)) * (neb - 0.3) * 0.62, 0, 1);
+    }, VOID.sky);
+    const r = mulberry32(801);
+    for (let i = 0; i < 300; i++) {
+      const b = r(), x = snap(r() * w), y = snap(r() * 330);
+      if (paneAt(x, y).rho < 1.05) continue;
+      box(c, x, y, 2, 2, ['#3a4478', '#6a78b4', '#b4c4f4', '#ffffff'][Math.min(3, Math.floor(b * 4))]);
+      if (b > 0.96) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) box(c, x + dx, y + dy, 2, 2, '#6a78b4');
+    }
+    // Schein des Auges auf der Nacht
+    dither(c, 0, 0, w, h, (x, y) => { const P = paneAt(x, y); return P.rho < 1 ? null : clamp((P.e - 0.9) / 1.5, 0, 1); }, bands([[0, '#ffc070', 0.5], [0.22, '#e07858', 0.3], [0.5, '#9a4a86', 0.15], [1, '#4a3a9a', 0]], 9));
+    // Bruchkante: dickes Glas, auf der Innenseite hell; dahinter Schwärze
+    dither(c, E.x - 260, E.y - 140, 520, 280, (x, y) => {
+      const P = paneAt(x, y), d = (P.rho - 1) * (90 + 90 * Math.abs(P.u) / Math.max(0.01, P.e));
+      if (d < 0 || d > 8) return null;
+      return clamp((d < 2.4 ? 1 : 0.62 - d * 0.05) + (wyrmHash(P.i, 871) - 0.5) * 0.44, 0, 1);
+    }, bands([[0, '#1a1c48'], [0.35, '#5a5a9c'], [0.65, '#c89c94'], [0.85, '#ffdc9c'], [1, '#ffffff']], 8));
+    dither(c, 0, 0, w, h, (x, y) => { const P = paneAt(x, y); if (P.rho < 1.02 || P.rho > 4.2) return null; const k = paneCrack(x, y, P); return k > 0.04 ? k : null; }, bands([[0, '#4a5ca4', 0.2], [0.4, '#7c8cd0', 0.5], [0.75, '#d8b4b0', 0.75], [1, '#ffe8cc', 0.95]], 7));
+    drawEye(c, E.x, E.y, 0, 8, 1, 0);
+    paneGlow = makeLayer(w, 400, (b) => dither(b, 0, 0, w, 400, (x, y) => { const P = paneAt(x, y); if (P.rho < 1.02 || P.rho > 3.2) return null; const k = Math.max(paneCrack(x, y, P), paneCrack(x - 2, y, P) * 0.5, paneCrack(x + 2, y, P) * 0.5); return k > 0.1 ? k : null; }, bands([[0, '#6a4ac0', 0.12], [0.6, '#b870b8', 0.36], [1, '#ffc890', 0.7]], 5)), null).c;
+    spireBits();
+  }
+  // lose Himmelsscherben: kleine Vielecke mit einem Stück Sternennacht darin
+  const spireBits = () => paneBits || (paneBits = Array.from({ length: 8 }, (_, n) => makeLayer(44, 44, (c) => {
+    const cor = Array.from({ length: 3 + (n % 3) }, (_, i, a = 3 + (n % 3)) => { const g = (i + wyrmHash(i, n + 881) * 0.7) / a * Math.PI * 2, q = 10 + wyrmHash(n, i + 883) * 10; return [22 + Math.cos(g) * q, 22 + Math.sin(g) * q * 0.8]; });
+    const inside = (x, y) => { let m = 99; cor.forEach(([ax, ay], i) => { const [bx, by] = cor[(i + 1) % cor.length], l = Math.hypot(bx - ax, by - ay); m = Math.min(m, ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / l); }); return m; };
+    dither(c, 0, 0, 44, 44, (x, y) => { const d = inside(x, y); return d < 0 ? null : d < 2 ? 1 : 0.16 + (x + y) * 0.006 + (wyrmHash(x | 0, (y | 0) + n) > 0.97 ? 0.6 : 0); }, bands([[0, '#0a1030'], [0.4, '#2c3678'], [0.7, '#8c8cd0'], [1, '#ffe8c0']], 7));
+  }).c));
+  const eyeS = { x: 0, y: 8, t: 0 };
   function spireSkyFx(c, t, ox, oy) {
-    spireRifts.forEach((pts, i) => {
-      const p = 0.5 + 0.5 * Math.sin(t * 1.4 + i * 2.1);
-      c.save(); c.globalCompositeOperation = 'lighter';
-      for (let k = 0; k < pts.length - 1; k++) {
-        const [x0, y0] = pts[k], [x1, y1] = pts[k + 1];
-        const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 4));
-        for (let s = 0; s < steps; s++) {
-          const x = x0 + (x1 - x0) * s / steps, y = oy + y0 + (y1 - y0) * s / steps;
-          c.globalAlpha = 0.25 + 0.35 * p; box(c, x - 2, y - 2, 6, 6, '#a070ff');
-          c.globalAlpha = 0.6 + 0.4 * p; box(c, x, y, 2, 4, '#f0e0ff');
-        }
+    const E = VOID_EYE, dt = clamp(t - eyeS.t, 0, 0.1), on = typeof g !== 'undefined' && g && g.player && g.cam;
+    eyeS.t = t;
+    // Es folgt dem Barbaren, träge wie etwas sehr Großes
+    const to = on ? clamp((g.player.x - g.cam.x - E.x) / 420, -1.25, 1) * E.look[0] : 0, ty = E.look[1] - (on ? clamp((GROUND_Y - g.player.y) / 14, 0, 12) : 0), k = 1 - Math.exp(-dt * 2.6);
+    eyeS.x += (to - eyeS.x) * k; eyeS.y += (ty - eyeS.y) * k;
+    const b = t % 9.7, q = b < 0.62 ? 1 - Math.abs(b / 0.31 - 1) : 0, wide = Math.sin(t * 0.7) > 0.45 ? 2 : Math.sin(t * 0.7) < -0.5 ? 0 : 1;
+    drawEye(c, ox + E.x, oy + E.y, eyeS.x, eyeS.y, wide, Math.min(4, Math.round(q * 4.6)), !!on && hasEvent(g, 'bloodmoon'));
+    if (paneGlow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.round((0.32 + 0.24 * Math.sin(t * 1.3)) * 12) / 12; c.drawImage(paneGlow, ox, oy, VIEW_W, 400); c.restore(); }
+    // Scherben und Sternenstaub kreisen und stürzen hinein
+    const bits = spireBits();
+    for (let i = 0; i < 9; i++) {
+      const z = (t * (0.012 + (i % 4) * 0.004) + i * 0.171) % 1, a = i * 2.4 + z * 1.6, rr = lerp(2.0, 0.98, z * z), s = snap(lerp(1, 0.4, z) * (22 + (i % 3) * 10));
+      c.globalAlpha = Math.min(1, z * 8, (1 - z) * 6); c.drawImage(bits[i % 8], ox + snap(E.x + Math.cos(a) * E.rx * rr - s / 2), oy + snap(E.y + Math.sin(a) * E.ry * rr - s / 2), s, s);
+    }
+    for (let i = 0; i < 70; i++) {
+      const z = (t * (0.05 + (i % 5) * 0.012) + i * 0.137) % 1, a = i * 1.31 + z * z * 3.4, rr = lerp(2.5, 0.5, z ** 1.5);
+      if (rr < 0.62) continue;
+      c.globalAlpha = Math.min(0.9, z * 4); box(c, ox + E.x + Math.cos(a) * E.rx * rr, oy + E.y + Math.sin(a) * E.ry * rr, i % 6 ? 2 : 4, 2, i % 3 ? '#ffd89c' : '#c8c0ff');
+    }
+    c.globalAlpha = 1;
+  }
+
+  /* ---- Der Turm der Seher ---- Er steht links auf seiner Klippe, die Seite zum Auge ist aufgerissen: Böden, Regale, Kerzenlicht.
+     Was oben fehlt, treibt als Trümmer davon (SPIRE_BITS, in spireFarFx) */
+  const SPIRE = { x: 292, foot: 346, scope: [1000, 284] };
+  const SPIRE_WIN = [[-36, 270], [-10, 312], [-90, 262], [-90, 300]];      // erleuchtete Fenster, vom Turm aus
+  // [x, y, Bild, Größe, Hub, Phase] auf der fernen Ebene
+  const SPIRE_BITS = [[306, 196, 0, 1, 4, 0], [350, 122, 1, 1, 6, 1.3], [416, 206, 4, 0.8, 6, 0.9], [444, 142, 3, 0.8, 7, 4.4], [478, 236, 5, 0.6, 6, 2.4]];
+  const SPIRE_ISLES = [[74, 208, 6, 1, 4, 0.6], [1020, 146, 7, 1, 5, 2.2], [900, 92, 8, 0.7, 4, 3.7]];
+  let spirePics = null, spireGlows = null;
+  const shelfK = (u, v, seed) => {      // Bücherwand: Helligkeit an (u, v), Fächer zu 15 hoch
+    const row = Math.floor(v / 15), e = v - row * 15, n = Math.floor(u / 4 + wyrmHash(row, seed) * 3), own = wyrmHash(n, row * 7 + seed);
+    if (e > 12.5) return 0.4;
+    return own < 0.2 || e < 2 + own * 5 ? 0.04 : 0.14 + own * 0.26 + ((u / 4 + wyrmHash(row, seed) * 3) % 1 < 0.3 ? -0.1 : 0);
+  };
+  // schwebendes Trumm: f(u, v) in eigenen Maßen, um rot gedreht und dann zum Auge hin ausgeleuchtet
+  const spireChunk = (w, h, rot, f, cols = VOID.stone, rim = 0.42) => makeLayer(w, h, (c) => {
+    const ca = Math.cos(rot), sa = Math.sin(rot);
+    litStone(c, 0, 0, w, h, (x, y) => { const dx = x - w / 2, dy = y - h / 2; return f(dx * ca + dy * sa, dy * ca - dx * sa, x, y); }, cols, 9999, rim);
+  }).c;
+  function bakeSpire() {
+    if (spirePics) return spirePics;
+    const jag = (a, s, k) => ((wyrmNoise(a * 0.045, s) - 0.5) * 0.9 + (wyrmNoise(a * 0.16, s + 7) - 0.5) * 0.25) * k;
+    const wall = (hw, hh, seed, win) => (u, v) => {      // Mauerstück mit Bruchrand
+      if (Math.abs(u) > hw + jag(v, seed, 20) - Math.abs(v) * 0.12 || Math.abs(v) > hh + jag(u, seed + 3, 20)) return null;
+      const o = win ? ogive(u, v, 6, -4, 13) : -9;
+      if (o > 0) return Math.abs(u) < 1.2 ? 0.05 : 0.95;
+      if (o > -3) return 0.5;
+      return clamp(masonry(u + 200, v + 200, 13, 8, seed, 0.46 + u / hw * 0.24), 0, 1);
+    };
+    const isle = (hw, hh, seed) => (u, v, x, y) => {      // Fels, oben flach, unten zerklüftet
+      const q = (v + hh * 0.4) / (hh * 1.4), half = hw * Math.max(0, 1 - q) ** 0.6 * (0.8 + wyrmNoise(v * 0.1, seed) * 0.42);
+      if (q < jag(u, seed, 0.16) || q > 1 || Math.abs(u) > half) return null;
+      const relf = (a) => wyrmNoise(a * 0.075 + wyrmNoise(v * 0.05, seed) * 1.6, v * 0.05 + a * 0.02 + seed);
+      return clamp(0.36 + (relf(u - 4) - relf(u + 4)) * 1.3 + u / hw * 0.24 - q * 0.12 + (q < 0.12 ? 0.3 : 0) + (wyrmNoise(u * 0.2, v * 0.2) - 0.5) * 0.2, 0, 1);
+    };
+    /* Turmscheibe von unten gesehen: vorn die Mauer, darunter schaut man in den dunklen Zylinder mit Balken und Kerzenlicht.
+       dome setzt die Kuppel der Sternwarte darauf: Kupferschalen mit Messingrippen, im Spalt das alte Rohr */
+    const drum = (hw, hh, seed, wins, dome) => (u, v) => {
+      const s = u / hw, arc = Math.sqrt(Math.max(0, 1 - s * s)) * 11, R = hw + 3;
+      if (dome && v < -hh - arc + 2) {
+        const e = Math.hypot(u / R, (v + hh) / (R * 0.94));
+        if (e > 1) return Math.abs(u) < 1.6 && v > -hh - R * 0.94 - 13 ? 0.8 : null;
+        const wd = Math.sqrt(Math.max(0.01, 1 - ((v + hh) / (R * 0.94)) ** 2)) * R, m = Math.asin(clamp(u / wd, -1, 1)) / 0.45, rib = Math.abs(m - Math.round(m));
+        if (Math.abs(m - 1) < 0.42) return rib < 0.08 ? 0.62 : 0.03;
+        return clamp(rib < 0.1 ? 0.84 : 0.4 + s * 0.26 + (v + hh) * -0.002 + (wyrmNoise(u * 0.12, v * 0.12) - 0.5) * 0.24, 0, 1);
       }
-      c.restore();
-    });
+      if (Math.abs(s) > 1 || v < -hh - arc + (dome ? 0 : jag(u, seed, 24) + 6)) return null;
+      const low = hh - arc + jag(u, seed + 3, 16);
+      if (v > low) {
+        if (v > hh + arc * 0.9 + jag(u, seed + 5, 6)) return null;
+        if (v - low < 3) return 0.82;
+        return Math.abs(((u + v * 0.4 + 60) % 17) - 8) < 1.6 ? 0.4 : 0.07;
+      }
+      for (const [wx, wy] of wins) { const o = ogive(u - wx, v, 6, wy - 3, wy + 14); if (o > 0) return Math.abs(u - wx) < 1.2 ? 0.05 : 0.97; if (o > -3) return 0.52; }
+      if (dome && v < -hh - arc + 9) return 0.68 + s * 0.16;
+      return clamp(masonry(Math.asin(clamp(s, -1, 1)) * hw + 300, v + arc + 200, 15, 9, seed, 0.38 + s * 0.24), 0, 1);
+    };
+    const stair = (u, v) => {      // Stück der Wendeltreppe
+      const n = Math.floor((u + 30) / 9), top = 14 - n * 5;
+      if (n < 0 || n > 6) return null;
+      if (v < top || v > top + 12 + jag(u, 9, 10)) return null;
+      return v < top + 2.5 ? 0.76 : (u + 30) % 9 < 1.6 ? 0.08 : 0.3 + (wyrmNoise(u * 0.2, v * 0.2) - 0.5) * 0.2;
+    };
+    return (spirePics = [
+      spireChunk(150, 96, 0.1, drum(55, 20, 21, [[-22, 0], [16, 2]])), spireChunk(180, 180, 0.27, (u, v) => drum(50, 17, 23, [[-6, -2]], true)(u, v - 26)), spireChunk(76, 60, -0.5, wall(20, 15, 25, 0)),
+      spireChunk(84, 72, -0.3, stair), spireChunk(60, 60, 0.9, wall(15, 15, 29, 1)), spireChunk(70, 56, 0.35, (u, v) => (Math.abs(u) > 24 || Math.abs(v) > 16 + jag(u, 4, 10) ? null : Math.abs(u) > 21 ? 0.5 : shelfK(u + 30, v + 30, 5))),
+      spireChunk(120, 100, 0.03, isle(46, 40, 31), VOID.rock), spireChunk(130, 116, -0.05, isle(52, 48, 37), VOID.rock), spireChunk(90, 80, 0.06, isle(34, 32, 41), VOID.rock),
+    ]);
+  }
+  const spireGlow = () => spireGlows || (spireGlows = {
+    warm: makeLayer(96, 96, (c) => dither(c, 0, 0, 96, 96, (x, y) => Math.hypot(x - 48, y - 48) / 48, bands([[0, '#ffd890', 0.6], [0.3, '#f0924a', 0.28], [1, '#8a3a5a', 0]], 6)), null).c,
+    star: makeLayer(120, 120, (c) => dither(c, 0, 0, 120, 120, (x, y) => Math.hypot(x - 60, y - 60) / 60, bands([[0, '#fffbe0', 0.9], [0.16, '#ffd870', 0.5], [0.5, '#e08a5a', 0.16], [1, '#6a3a8a', 0]], 7)), null).c,
+  });
+  // Messingrohr von (ax, ay) nach (bx, by), Halbmesser ra → rb, mit Ringen an den Stellen rings (0…1)
+  function brassTube(c, ax, ay, bx, by, ra, rb, rings, seed = 1) {
+    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy), m = Math.max(ra, rb) + 6;
+    dither(c, Math.min(ax, bx) - m, Math.min(ay, by) - m, Math.abs(dx) + m * 2, Math.abs(dy) + m * 2, (x, y) => {
+      const q = ((x - ax) * dx + (y - ay) * dy) / (l * l), v = ((y - ay) * dx - (x - ax) * dy) / l * Math.sign(dx);
+      if (q < 0 || q > 1) return null;
+      const ring = rings.some((p) => Math.abs(q - p) * l < 3), R = lerp(ra, rb, q) + (ring ? 3 : 0), s = v / R;
+      if (Math.abs(s) > 1) return null;
+      if (Math.abs(s) > 1 - 1.6 / R) return 0.05;
+      return clamp((s < -0.2 && s > -0.55 ? 0.94 : 0.66 - Math.abs(s + 0.35) * 0.55) * (ring ? 1.15 : 0.86) + (wyrmNoise(q * l * 0.08, v * 0.2 + seed) - 0.5) * 0.24, 0, 1);
+    }, VOID.brass);
   }
   function spireFar(c, w, h) {
-    const r = mulberry32(809);
-    // schwebende Gesteinsbrocken über dem Abgrund
-    for (let i = 0; i < 12; i++) {
-      const x = r() * w, y = 160 + r() * 140, rw = 20 + r() * 50;
-      c.fillStyle = '#1a1230';
-      c.beginPath(); c.moveTo(x - rw, y); c.lineTo(x + rw, y); c.lineTo(x + rw * 0.3, y + rw * 0.9); c.lineTo(x - rw * 0.4, y + rw * 0.6); c.closePath(); c.fill();
-      box(c, snap(x - rw), snap(y), snap(rw * 2), 2, '#5a4a8a');
-      // Kristalle wachsen aus den Brocken, Ketten hängen herab
-      if (i % 2 === 0) { box(c, snap(x - 4), snap(y - 14), 4, 14, '#a070ff'); box(c, snap(x), snap(y - 20), 4, 20, '#c8a8ff'); box(c, snap(x + 6), snap(y - 10), 4, 10, '#7a4ad8'); }
-      if (i % 3 === 0) for (let k = 0; k < 30; k += 6) box(c, snap(x - rw * 0.2), snap(y + rw * 0.6 + k), 2, 4, '#2a1e44');
-      box(c, snap(x - rw * 0.4), snap(y + rw * 0.6 - 2), snap(rw * 0.7), 2, '#3a2a6a');
+    const mx = VOID_FAR, { x: tx, foot } = SPIRE;
+    // ferne Zacken stechen aus einem Wolkenmeer, das unter dem Auge golden aufleuchtet
+    alps(c, w, 440, [[30, 262, 1.3, 1.1], [150, 296, 0.9, 1.1], [468, 306, 1.0, 0.9], [560, 326, 0.7, 0.8], [760, 300, 1.0, 1.2], [1070, 250, 1.1, 1.0]], 63, VOID.rock, mx, [280, 380, 0.5]);
+    const billow = (x, y, n) => { const v = Math.abs(wyrmNoise(x * 0.013 + n * 9, n * 3 + y) - 0.5) * 2; return (1 - v) * 24 + (1 - Math.abs(wyrmNoise(x * 0.034, n * 5 + 1) - 0.5) * 2) * 11 + wyrmNoise(x * 0.09, n) * 3; };
+    for (let n = 0; n < 4; n++) {
+      const top = perLine((x) => 352 + n * 24 - billow(x, 0.5, n));
+      dither(c, 0, 300, w, h - 300, (x, y) => {
+        const d = y - top(x);
+        if (d < 0) return null;
+        const near = Math.exp(-(((x - mx) / 250) ** 2)), puff = wyrmNoise(x * 0.03 + n * 4, y * 0.06) * 0.6 + wyrmNoise(x * 0.08, y * 0.13 + n) * 0.4;
+        return clamp((0.3 + near * 0.42) * (0.6 + 0.46 * Math.exp(-d / 16)) + (puff - 0.5) * 0.44 + (d < 3 ? 0.03 + near * 0.05 : 0) - n * 0.03, 0, 1);
+      }, VOID.cloud);
     }
-    // der zerborstene Turm: violettes Kantenlicht, damit er sich vom Himmel abhebt; er wurzelt im Abgrundrand
-    // (reicht bis zum Ebenenboden, der Rand deckt den Fuß – so schwebt er nicht über dem Gebirge)
-    const tx = snap(w * 0.58), base = 340;
-    const tower = (col, ox) => {
-      c.fillStyle = col;
-      c.beginPath(); c.moveTo(tx - 84 + ox, h); c.lineTo(tx - 70 + ox, base); c.lineTo(tx - 50 + ox, base - 260); c.lineTo(tx - 10 + ox, base - 230); c.lineTo(tx + 20 + ox, base - 250); c.lineTo(tx + 50 + ox, base - 220); c.lineTo(tx + 70 + ox, base); c.lineTo(tx + 84 + ox, h); c.closePath(); c.fill();
-    };
-    tower('#5a3a9a', -2); tower('#3a2468', 2); tower('#120c22', 0);
-    for (let k = base - 240; k < base; k += 18) box(c, tx - 50 + (k - base + 240) * -0.08, k, 100 - (k - base + 240) * -0.16, 2, '#1a1232');   // Steinlagen
-    for (let i = 0; i < 4; i++) box(c, tx - 30 + i * 18, base - 160, 8, 14, '#c08aff');            // erleuchtete Fenster
-    box(c, tx - 8, base - 100, 16, 24, '#7a4ad8'); box(c, tx - 6, base - 98, 12, 2, '#e0c8ff');
-    for (let k = 0; k < 4; k++) box(c, tx - 40 + k * 26, base - 200 + (k % 2) * 30, 2, 20 + (k % 3) * 10, '#05040e');   // Risse
-    for (let x = 0; x < w; x += 2) {   // ferner Abgrundrand, um den Turmfuß zu einem Felssockel aufgeworfen
-      const d = Math.abs(x - tx), mound = d < 130 ? (1 - d / 130) ** 1.5 * 26 : 0;
-      const top = Math.round(350 - Math.sin(x * 0.01) * 10 - mound);
-      box(c, x, top, 2, h - top, '#0e0a1c');
-      if (mound > 0) box(c, x, top, 2, 2, '#2a1e48');
+    // Klippe des Turms
+    const cragHalf = perLine((y) => 84 + (y - foot) * 0.75 + rough(y, 71, 26)), cragTop = perLine((x) => foot - 4 + Math.abs(x - tx + 14) * 0.1 + rough(x, 73, 9));
+    rimeCrag(c, tx - 200, foot - 16, 390, h - foot + 16, (x, y) => Math.min(cragHalf(y) - Math.abs(x - tx + 14), y - cragTop(x)), 13, VOID.rock, 1, 0.92);
+    // Nebenturm mit spitzem Helm, dann der Hauptturm
+    litStone(c, tx - 118, 140, 60, foot - 134, (x, y) => {
+      const dx = x - tx + 90, roof = (y - 158) * 0.36;
+      if (y < 214) return y < 158 || Math.abs(dx) > roof ? null : clamp(0.22 + dx / 22 * 0.24 + ((y + Math.abs(dx) * 0.3) % 7 < 1.6 ? -0.12 : 0.04) + (wyrmNoise(x * 0.2, y * 0.2) - 0.5) * 0.14, 0, 1);
+      if (Math.abs(dx) > (y < 222 ? 19 : 15 + (y - 222) * 0.02)) return null;
+      return y < 222 ? 0.46 : clamp(masonry(x, y, 11, 8, 17, 0.27 + dx / 15 * 0.18), 0, 1);
+    }, VOID.stone, 9999, 0.4);
+    box(c, tx - 91, 146, 2, 14, '#b07a2c'); box(c, tx - 93, 142, 6, 6, '#ecc05c');
+    const half = (y) => 57 + Math.max(0, y - 312) * 0.36, crown = perLine((x) => 238 + rough(x, 81, 34) + Math.abs(x - tx + 8) * 0.16);
+    const breach = (x, y) => 1 - Math.hypot((x - tx - 34) / 30, (y - 278) / 32) + (wyrmNoise(x * 0.09, y * 0.09 + 3) - 0.5) * 0.7;
+    litStone(c, tx - 76, 200, 152, foot - 192, (x, y) => {
+      const dx = x - tx;
+      if (y < crown(x) || y > foot + 6 || Math.abs(dx) > half(y)) return null;
+      const u = dx / half(y), open = breach(x, y);
+      if (open > 0.1) {      // Innenleben: Böden, Regale, Treppe
+        const fl = (y - 206) % 34;
+        if (fl < 4 && fl >= 0) return fl < 1.6 ? 0.84 : 0.3;
+        if (dx > 46) return 0.08;
+        return clamp(shelfK(dx + 80, y - 206 + 340, 9) * 1.15 + 0.03, 0, 1);
+      }
+      if (open > 0) return 0.7 + (wyrmNoise(x * 0.3, y * 0.3) - 0.5) * 0.4;      // Bruchkante
+      if (y > 318 && y < 322) return 0.52 + u * 0.2;
+      return clamp(masonry(x + 300, y, 15, 9, 19, 0.3 + u * 0.24) - (open > -0.12 ? 0.08 : 0), 0, 1);
+    }, VOID.stone, 9999, 0.46);
+    for (const [dx, y] of SPIRE_WIN) {
+      dither(c, tx + dx - 9, y - 16, 18, 34, (X, Y) => { const o = ogive(X - tx - dx, Y, 5, y - 2, y + 14); return o > 0 ? (Math.abs(X - tx - dx) < 1.2 ? 0.05 : 1 - (Y - y + 8) * 0.012) : o > -3 ? 0.12 : null; }, bands([[0, '#07060e'], [0.3, '#1a1c30'], [0.6, '#e08a3c'], [1, '#ffe8a8']], 6));
+    }
+    // abgerissene Ketten und Balken am Bruch
+    for (const [x, y, l] of [[tx - 24, 214, 26], [tx + 26, 210, 30]]) for (let k = 0; k < l; k += 6) { box(c, x + Math.sin(k * 0.2) * 3, y + k, 2, 4, '#4c5680'); box(c, x + 2 + Math.sin(k * 0.2) * 3, y + k, 2, 2, '#dca468'); }
+
+    // rechts: Klippe mit der Ruine der Sternwarte und dem großen Fernrohr, das noch immer auf das Auge zeigt
+    const cliff = perLine((y) => 866 + (y - 300) * 0.1 + rough(y, 91, 34)), edge = perLine((x) => 318 - Math.max(0, x - 1040) * 0.55 + rough(x, 93, 10));
+    const [sx, sy] = SPIRE.scope;
+    dither(c, 880, 170, 228, 160, (x, y) => {      // Gerippe der Kuppel
+      const dx = x - 1010, dy = y - 322, d = Math.hypot(dx, dy * 0.92), a = Math.atan2(-dy, dx), gone = wyrmNoise(a * 3.2, 5) > 0.66;
+      if (dy > 0) return null;
+      if (Math.abs(d - 124) < 3 && !gone) return 0.5 + (dx < 0 ? 0.24 : -0.16);
+      if (d > 124 || Math.abs(dx) < 1) return null;
+      for (const m of [0.34, 0.7]) { const rib = Math.sqrt(Math.max(0, 1 - (dy * 0.92 / 124) ** 2)) * 124 * m; if (Math.abs(Math.abs(dx) - rib) < 1.7 && wyrmNoise(y * 0.05 + m * 9 + (dx > 0 ? 7 : 0), 3) > 0.34) return 0.36 + (dx < 0 ? 0.16 : -0.1); }
+      return Math.abs(dy + 62) < 1.6 && wyrmNoise(x * 0.04, 8) > 0.42 ? 0.4 : null;
+    }, VOID.brass);
+    rimeCrag(c, 800, 236, w - 800, h - 236, (x, y) => Math.min(x - cliff(y), y - edge(x)), 17, VOID.rock, -1);
+    litStone(c, sx - 30, sy, 66, 66, (x, y) => (Math.abs(x - sx - 3) > 12 + Math.max(0, y - sy - 40) * 0.5 ? null : clamp(masonry(x, y, 11, 8, 23, 0.4 - (x - sx) / 80), 0, 1)), VOID.stone, mx, 0.4);
+    const L = [sx - 118, sy - 36], R = [sx + 62, sy + 19];
+    brassTube(c, sx + 34, sy + 10, R[0], R[1], 8, 6, [0.5, 1], 3); brassTube(c, sx - 40, sy - 12, sx + 40, sy + 12, 16, 11, [0, 0.55, 1], 5); brassTube(c, L[0], L[1], sx - 34, sy - 10, 21, 16, [0.02, 0.5, 0.86], 7);
+    dither(c, L[0] - 14, L[1] - 26, 26, 54, (x, y) => { const d = Math.hypot((x - L[0] + (y - L[1]) * -0.3) / 6, (y - L[1]) / 21); return d > 1 ? null : d; }, bands([[0, '#ffffff'], [0.4, '#ffe08a'], [0.8, '#e07838'], [1, '#3a1430']], 7));
+    dither(c, sx - 16, sy - 16, 36, 36, (x, y) => { const d = Math.hypot(x - sx - 2, y - sy - 1), a = Math.atan2(y - sy - 1, x - sx - 2) * 12 / Math.PI; return d > 15 || (d > 12.5 && Math.abs(a - Math.round(a)) > 0.27) ? null : d > 11 ? 0.8 : d < 3 ? 0.95 : 0.4 - (x - sx) * 0.016; }, VOID.brass);
+    bakeSpire(); spireGlow();
+  }
+  function spireFarFx(c, t, ox, oy, calm = 0) {
+    const pics = bakeSpire(), G = spireGlow(), tick = Math.floor(t * 10) / 10, ex = VOID_EYE.x, ey = VOID_EYE.y;
+    const put = ([x, y, n, s, amp, ph]) => { const p = pics[n], w = p.width * 2 * s, h = p.height * 2 * s; c.drawImage(p, ox + snap(x - w / 2), oy + snap(y - h / 2 + Math.sin(t * 0.6 + ph) * amp), snap(w), snap(h)); };
+    SPIRE_ISLES.forEach(put); SPIRE_BITS.forEach(put);
+    // Steinchen, Seiten und Balken im Sog zum Auge
+    for (let i = 0; i < 34; i++) {
+      const q = (t * (0.035 + (i % 5) * 0.008) + i * 0.0731) % 1, a = (1 - q) ** 2, b = 2 * q * (1 - q), e = q * q, x0 = ox + SPIRE.x - 10 + ((i * 37) % 70), y0 = 150 + ((i * 53) % 130);
+      const x = x0 * a + (x0 + 90) * b + (ex - 130) * e, y = y0 * a + (y0 - 70 + ((i * 29) % 80)) * b + ey * e + Math.sin(t * 1.5 + i) * 3;
+      c.globalAlpha = Math.min(1, q * 8, (1 - q) * 5); const s = i % 7 ? (q < 0.6 ? 4 : 2) : 6;
+      box(c, x, oy + y, s, i % 3 ? s : 2, i % 4 === 0 ? '#e8d8b0' : i % 2 ? '#4c5680' : '#8c7a88');
+    }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [i, [dx, y]] of SPIRE_WIN.entries()) { c.globalAlpha = (0.42 + 0.1 * Math.sin(tick * 5 + i * 2.3)) * (1 - calm * 0.4); c.drawImage(G.warm, ox + SPIRE.x + dx - 30, oy + y - 28, 60, 60); }
+    c.globalAlpha = (0.6 + 0.14 * Math.sin(tick * 3)) * (1 - calm * 0.4); c.drawImage(G.warm, ox + SPIRE.x - 16, oy + 228, 100, 100);
+    c.globalAlpha *= 0.7; c.drawImage(G.warm, ox + SPIRE.x - 36, oy + 182 + snap(Math.sin(t * 0.6) * 4), 100, 60); c.drawImage(G.warm, ox + SPIRE.x + 6, oy + 128 + snap(Math.sin(t * 0.6 + 1.3) * 6), 90, 56);      // Licht in den offenen Scheiben
+    c.globalAlpha = 0.5 + 0.2 * Math.sin(t * 1.1); c.drawImage(G.star, ox + SPIRE.scope[0] - 162, oy + SPIRE.scope[1] - 80, 88, 88);      // das Auge spiegelt sich in der Linse
+    c.restore(); c.globalAlpha = 1;
+  }
+
+  /* ---- Mittelgrund: die Terrasse der Sternwarte, am Rand schon weggebrochen. Seher knien versteinert vor dem Auge, in ihren leeren
+     Höhlen glimmt sein Licht. Die Himmelskugel dreht sich noch (spireMidFx) */
+  const ORRERY = { x: 612, y: 344, r: 54 };
+  const SPIRE_SEERS = [['pray', 330, 1.36], ['reach', 842, 1.42], ['stand', 1096, 1.4]];
+  const SPIRE_CANDLES = [[262, 420], [272, 420], [1150, 420]];
+  const SPIRE_BOOKS = [['#141024', '#342242', '#5c4058'], ['#0c1428', '#1e3050', '#40587c'], ['#180c12', '#44202a', '#784640'], ['#14100c', '#3e301c', '#7c6440'], ['#0a1418', '#1a383c', '#40645f']];
+  const terrace = perLine((x) => {      // Oberkante der Bruchsteine je Spalte
+    const n = Math.floor(x / 34 + 0.4), own = wyrmHash(n, 901);
+    return 412 + (own > 0.86 ? 16 : own * 9) + rough(x, 97, 3);
+  });
+  // Buch, liegend (w > h) oder stehend
+  function tome(c, x, y, w, h, n) { const [ink, mid, hi] = SPIRE_BOOKS[((n % 5) + 5) % 5]; x = snap(x); y = snap(y); box(c, x, y, w, h, ink); box(c, x, y, w - 2, h - 2, mid); if (w > h) { box(c, x, y, w - 2, 2, hi); box(c, x + w - 4, y + 2, 2, h - 4, '#d8c49c'); } else { box(c, x, y, 2, h - 2, hi); box(c, x, y + 4, w - 2, 2, hi); } }
+  function tomes(c, x, y, count, seed) { for (let i = 0; i < count; i++) { const w = 22 + ((wyrmHash(i, seed) * 5) | 0) * 2; tome(c, x - w / 2 + (wyrmHash(i, seed + 1) - 0.5) * 8, y - (i + 1) * 6, w, 6, (seed + i * 3) | 0); } }
+  function candle(c, x, y, h = 8) { box(c, x - 2, y - h, 4, h, '#b8a07c'); box(c, x - 2, y - h, 2, h, '#f0dcb0'); box(c, x - 4, y, 8, 2, '#643c16'); }
+  // Regal mit Büchern, mx = Lichtseite; oben abgebrochen
+  function bookcase(c, x, y, w, h, seed, mx) {
+    const top = perLine((X) => y + (wyrmNoise(X * 0.05, seed) - 0.3) * 34 * clamp((X - x) / w * (x < mx ? 1.4 : -1.4) + (x < mx ? 0 : 1.4), 0, 1));
+    dither(c, x, y - 20, w, h + 20, (X, Y) => { const d = Y - top(X), e = (Y - y) % 26, u = X - x; if (d < 0) return null; return u < 6 || u > w - 6 ? 0.52 + (u < 6 === x > mx ? 0.2 : -0.12) : d < 3 ? 0.7 : e < 4 && e >= 0 ? 0.56 - e * 0.07 : 0.06; }, VOID.wood);
+    for (let row = 0; row * 26 < h - 10; row++) {
+      const base = y + (row + 1) * 26;
+      for (let X = x + 7, i = 0; X < x + w - 12; i++) {
+        const own = wyrmHash(i + row * 31, seed), bw = 4 + ((own * 97 | 0) % 3) * 2, bh = 12 + ((own * 53 | 0) % 4) * 2;
+        if (own > 0.2 && base - bh > top(snap(X) + 1) + 2 && base <= y + h) { if (own > 0.93) { tomes(c, X + 12, base, 2, i + seed); X += 26; continue; } tome(c, X, base - bh, bw, bh, (own * 1000) | 0); }
+        X += bw + (own < 0.08 ? 10 : 0);
+      }
     }
   }
+  // geborstener Pfeiler mit Rippenansatz; dir = Seite, zu der die Rippe auskragt
+  function spirePier(c, x, top, base, hw, dir, seed, mx, k = 1) {
+    const crown = perLine((X) => top + rough(X, seed, 26)), cap = top + 54;
+    litStone(c, x - 110, top - 40, 220, base - top + 40, (X, Y) => {
+      const dx = X - x, R = 104, ex = dx - dir * (R + hw - 8), rib = Math.hypot(ex, Y - cap);      // Rippe: Viertelkreis zum fehlenden Gewölbe
+      const reach = (wyrmNoise(Y * 0.1, seed + 3) - 0.5) * 14;
+      if (Y < cap && dx * dir > 0 && rib > R - 8 && rib < R + 9 && dx * dir < 58 + reach) return clamp((0.42 + (rib - R) * 0.03 - (Math.abs(rib - R) < 1.4 ? 0.3 : 0) + (wyrmNoise(X * 0.1, Y * 0.1) - 0.5) * 0.2) * k, 0, 1);
+      const w = Y > base - 16 ? hw + 8 : Y > base - 24 ? hw + 3 : Math.abs(Y - cap) < 7 ? hw + 7 - Math.abs(Y - cap) * 0.4 : hw;
+      if (Y < crown(X) || Math.abs(dx) > w) return null;
+      const u = dx / w, s = X < mx ? 1 : -1, round = 0.33 + u * s * 0.24;
+      if (Math.abs(Y - cap) < 7) return clamp((round + (Math.abs(Y - cap + 5) < 2 ? 0.24 : 0)) * k, 0, 1);
+      const flute = Math.abs(((u + 1) * 2.5) % 1 - 0.5) < 0.12 && Y > cap && Y < base - 24 ? -0.13 : 0;
+      return clamp((masonry(X + 500, Y, 60, 24, seed, round) + flute) * k, 0, 1);
+    }, VOID.stone, mx, 0.4);
+  }
+  /* Seher in Kapuze und Kutte, Fuß bei (ax, ay), Blick nach rechts oben. pray: kniet mit gefalteten Händen, reach: beide Arme zum Auge,
+     bow: die Stirn am Boden, stand: aufrecht mit Stab */
+  function seer(kind, s, lx, ly, seed) {
+    const w = Math.ceil(76 * s / 2) * 2, h = Math.ceil(90 * s / 2) * 2, m = w / 2, f = h - 6;
+    let eye = null;
+    const cv = makeLayer(w, h, (c) => {
+      const T = timber(0, 0, w, h), P = (pts, tone = 1, rg = 0.12) => T.path(pts.map(([x, y, r, z = 0]) => [m + x * s, f + y * s, Math.max(1.05, r * s), z * s]), { seed: seed + pts.length, rough: rg, tone });
+      const hood = (x, y) => { P([[x - 5, y + 9, 7, 3], [x - 1, y + 1, 7.4, 3], [x - 5, y - 8, 4, 3], [x - 12, y - 13, 1.2, 3]], 1, 0.08); eye = [x + 3, y]; };
+      if (kind === 'bow') {
+        P([[-22, -5, 7], [-10, -12, 10.5], [4, -11, 9], [14, -7, 6]], 1, 0.16); hood(20, -8); P([[8, -8, 3.4, 8], [22, -2, 2.8, 8], [32, -2, 2, 8]]);
+      } else if (kind === 'stand') {
+        P([[-1, -3, 12.5], [0, -20, 10.5], [1, -40, 9], [2, -52, 6.4]], 1, 0.16); hood(6, -60);
+        P([[4, -47, 3.6, 8], [13, -38, 3.2, 8], [19, -42, 2.4, 8]]); P([[20, -74, 1.3, 6], [21, 0, 1.3, 6]], 1, 0.02); P([[16, -76, 1.2, 6], [20, -82, 1.6, 6], [25, -77, 1.2, 6], [20, -73, 1.2, 6]], 1, 0.02);
+      } else {
+        P([[-16, -4, 7.5], [-3, -6, 10.5], [8, -4, 7]], 1, 0.16); P([[-3, -8, 10.5], [-2, -22, 9.6], [1, -34, 7.6]], 1, 0.14); hood(5, -42);
+        if (kind === 'pray') { P([[3, -31, 3.8, 9], [12, -24, 3.2, 9], [17, -33, 2.4, 9]]); P([[17, -33, 2.2, 10], [18, -40, 1.4, 10]], 1, 0.02); }
+        else for (const [dx, z] of [[0, 9], [-7, -3]]) { P([[2 + dx, -31, 3.8, z], [12 + dx, -40, 3.6, z], [20 + dx, -54, 2.6, z]]); P([[20 + dx, -54, 2.2, z], [24 + dx, -61, 1.1, z]], 1, 0.02); P([[20 + dx, -54, 2, z], [19 + dx, -62, 1.05, z]], 1, 0.02); }
+      }
+      T.paint(c, VOID.robe, { moon: [m + lx, f - 34 * s + ly], reach: 620, fill: 0.34, bark: 0.42, rim: 0.8 });
+      const [ex, ey] = [m + eye[0] * s, f + eye[1] * s]; pixEllipse(c, ex, ey, 5, 6, '#04040c'); box(c, ex - 1, ey - 1, 2, 2, '#ffd870'); box(c, ex + 3, ey - 1, 2, 2, '#ffd870');
+    }).c;
+    return { cv, ax: m, ay: f, ex: eye[0] * s + 1, ey: eye[1] * s };
+  }
+  let spireRings = null, spireEyes = [];
+  // Himmelskugel: drei Messingringe um einen gefangenen Stern, 24 Bilder je halbe Drehung
+  const orreryPics = () => spireRings || (spireRings = Array.from({ length: 24 }, (_, f) => makeLayer(136, 136, (c) => {
+    const X = 68, Y = 68, z0 = [];
+    [[54, 0.35, 0, 4], [45, -0.8, Math.PI * f / 24 + 0.9, 4], [35, 0.9, -Math.PI * f / 24 - 0.5, 3]].forEach(([R, tilt, yaw, wd], n) => {
+      const N = R * 5;
+      for (let i = 0; i < N; i++) {
+        const a = i / N * Math.PI * 2, px = Math.cos(a) * R, py = Math.sin(a) * R, x = n ? px * Math.cos(yaw) : px, z = n ? px * Math.sin(yaw) : py * 0.34, y = n ? py : py * 0.94;
+        const sx = x * Math.cos(tilt) - y * Math.sin(tilt), sy = x * Math.sin(tilt) + y * Math.cos(tilt);
+        z0.push([z, X + sx, Y + sy, wd, clamp(0.5 + z / R * 0.3 + (sx - sy) / R * 0.2 + (i % 12 < 2 ? 0.16 : 0), 0.1, 1)]);
+      }
+    });
+    z0.sort((a, b) => a[0] - b[0]);
+    const pal = ['#180e0c', '#3a2416', '#54381c', '#6e4c24', '#967034', '#c8a058'];
+    let star = false;
+    for (const [z, x, y, wd, k] of z0) { if (z > 0 && !star) { star = true; disc(c, X, Y, 9, [[0, '#ffd070'], [0.4, '#f0943c'], [0.8, '#b84a1a'], [1, '#6a1c28']]); } box(c, x - wd / 2, y - wd / 2, wd, wd, pal[Math.min(5, (k * 6) | 0)]); }
+  }).c));
   function spireMid(c, w, h) {
-    const r = mulberry32(819);
-    const base = GROUND_Y - 6;
-    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#2a1a4a'], [1, '#140a24']], 4));
-    box(c, 0, base - 6, w, h - base + 6, '#0e0818');
-    // zerbrochene Säulen der Sternwarte, Bücherregale, zerrissene Folianten
-    for (let x = 100 + r() * 100; x < w; x += 300 + r() * 220) {
-      const ph = 100 + r() * 140;
-      c.fillStyle = '#1e1436'; c.fillRect(snap(x) - 16, base - ph, 32, ph);
-      c.fillStyle = '#3a2a5a'; c.fillRect(snap(x) - 16, base - ph, 6, ph);
-      c.fillStyle = '#1e1436'; c.beginPath(); c.moveTo(x - 16, base - ph); c.lineTo(x + 16, base - ph); c.lineTo(x + 6, base - ph - 20); c.closePath(); c.fill();
-      for (let i = 0; i < 3; i++) box(c, snap(x) - 4, base - ph + 20 + i * 30, 8, 8, '#7a5ad8');           // Runen
+    const mx = VOID_MID;
+    // Rahmen: Pfeiler des geborstenen Saals und Bücherwände an den Enden
+    spirePier(c, 226, 236, 420, 15, -1, 107, mx, 0.8); spirePier(c, 1172, 250, 420, 15, 1, 109, mx, 0.8);
+    bookcase(c, 96, 268, 112, 150, 111, mx); bookcase(c, 1198, 284, 104, 134, 113, mx);
+    spirePier(c, 58, 96, 424, 27, 1, 103, mx); spirePier(c, 1338, 80, 424, 27, -1, 105, mx);
+    // Terrasse: Bruchsteine, dazwischen fehlt schon manches Stück
+    dither(c, 0, 398, w, h - 398, (x, y) => {
+      const top = terrace(x), d = y - top, n = x / 34 + 0.4, e = (n - Math.floor(n)) * 34, own = wyrmHash(Math.floor(n), 903), near = Math.exp(-(((x - mx) / 330) ** 2));
+      if (d < 0) return null;
+      if (d < 3) return 0.6 + near * 0.3 + (own - 0.5) * 0.14;
+      if (d < 26 && (e < 2.4 || e > 32.6)) return 0.05;
+      return clamp(0.27 + near * 0.1 + (own - 0.5) * 0.16 - d * 0.004 + (wyrmNoise(x * 0.07, y * 0.12) - 0.5) * 0.24, 0.03, 1);
+    }, VOID.stone);
+    const at = (x) => terrace(snap(x) + 1) + 3;
+    // Himmelskugel: Sockel und Gabel, die Ringe zeichnet spireMidFx
+    const { x: ox, y: oy, r: or } = ORRERY;
+    brassTube(c, ox - 1, at(ox) + 6, ox + 1, oy + or - 6, 6, 4, [0.3, 0.9], 3);
+    dither(c, ox - 34, at(ox) - 8, 68, 16, (x, y) => { const d = Math.abs(x - ox), q = (y - at(ox) + 8) / 16; return d > 20 + q * 14 ? null : clamp(0.62 - q * 0.5 - (x < ox ? 0.14 : 0) + (q < 0.16 ? 0.3 : 0), 0, 1); }, VOID.brass);
+    dither(c, ox - or - 12, oy - 4, or * 2 + 24, or + 16, (x, y) => { const d = Math.hypot(x - ox, y - oy) - or - 6; return Math.abs(d) > 3 || y < oy + 6 ? null : 0.55 + (x - ox) / or * 0.25 - d * 0.07; }, VOID.brass);
+    for (const [x, n, s] of [[238, 5, 3], [1172, 4, 27]]) tomes(c, x, at(x) + 3, n, s);      // nur am Rand: die Mitte bleibt frei für die Kämpfer
+    // Seher
+    spireEyes = [];
+    for (const [i, [kind, x, s]] of SPIRE_SEERS.entries()) {
+      const flip = x > mx, S = seer(kind, s, Math.abs(mx - x), VOID_EYE.y - at(x) + 48, 907 + i * 5), y = at(x) + 7;
+      setFrozen(c, S, x, y, flip); spireEyes.push([x + (flip ? -S.ex : S.ex), y + S.ey]);
     }
-    for (let i = 0; i < 6; i++) {
-      const x = snap(r() * w);
-      c.fillStyle = '#2a1a1a'; c.fillRect(x, base - 50, 60, 50);
-      for (let k = 0; k < 8; k++) box(c, x + 4 + k * 7, base - 46 + (k % 3) * 16, 5, 12, ['#5a2a2a', '#2a3a5a', '#4a4a2a'][k % 3]);   // Bücher
-    }
-    // eine zerborstene Armillarsphäre, halb im Boden versunken, und der Hexenmeister, der über ihr verging
-    const ox = snap(w * 0.35), oyy = base - 70;
-    box(c, ox - 4, oyy, 8, 70, '#3a2a10'); box(c, ox - 20, base - 8, 40, 8, '#2a1e0c'); box(c, ox - 20, base - 8, 40, 2, '#8a6a2a');   // Sockel
-    c.lineCap = 'butt';
-    for (const [rx, ry, a0, a1, col] of [[60, 60, 0.9, 2.3, '#8a6a2a'], [60, 22, Math.PI, Math.PI * 2.2, '#c8a04a'], [22, 60, 1.2, 4.6, '#6a4a1a']]) {
-      c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.ellipse(ox, oyy, rx, ry, 0.2, a0, a1); c.stroke();
-    }
-    pixEllipse(c, ox, oyy, 8, 8, '#3a2a5a'); box(c, ox - 2, oyy - 2, 4, 4, '#e0c8ff');
-    box(c, ox + 50, base - 10, 34, 8, '#1a1228'); pixEllipse(c, ox + 88, base - 8, 6, 6, '#c8c0b0'); box(c, ox + 46, base - 12, 10, 4, '#3a1a6a');
-    box(c, ox + 60, base - 4, 22, 2, '#3a1a6a');
-    dither(c, 0, base - 60, w, 60, (x, y) => (y - (base - 60)) / 60, bands([[0, '#a070ff', 0], [0.6, '#a070ff', 0.06], [1, '#d0b0ff', 0.12]], 4), true);
+    for (const [x, y] of SPIRE_CANDLES) candle(c, x, Math.min(y, at(x)) + 0, 8);
+    orreryPics();
   }
+  function spireMidFx(c, t, ox, oy) {
+    const G = spireGlow(), { x, y } = ORRERY, pics = orreryPics(), tick = Math.floor(t * 10) / 10, fight = typeof g !== 'undefined' && g && g.boss && !g.boss.dead;
+    c.drawImage(pics[Math.floor(t * 5) % 24], ox + x - 68, oy + y - 68, 136, 136);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = (fight ? 0.14 : 0.3) + 0.08 * Math.sin(t * 2.1); c.drawImage(G.warm, ox + x - 54, oy + y - 54, 108, 108);
+    for (const [i, [cx, cy]] of SPIRE_CANDLES.entries()) { c.globalAlpha = 0.5 + 0.12 * Math.sin(tick * 7 + i * 2); c.drawImage(G.warm, ox + cx - 26, oy + Math.min(cy, terrace(snap(cx) + 1) + 3) - 38, 52, 52); }
+    c.restore(); c.globalAlpha = 1;
+    for (const [i, [cx, cy]] of SPIRE_CANDLES.entries()) { const Y = Math.min(cy, terrace(snap(cx) + 1) + 3) - 8, f = Math.floor(t * 9 + i * 3) % 3; box(c, ox + cx - 2, oy + Y - 6, 4, 6, '#ff9a30'); box(c, ox + cx - (f ? 0 : 2), oy + Y - 8 - f, 2, 6, '#ffe890'); }
+    // die Blicke der Seher flackern mit dem Auge
+    for (const [i, [ex, ey]] of spireEyes.entries()) if (Math.sin(t * 1.3 + i * 1.9) > 0.1) { box(c, ox + ex - 1, oy + ey - 1, 2, 2, '#fffbe0'); }
+    // Buchseiten lösen sich vom Boden und flattern hinauf
+    for (let i = 0; i < 12; i += fight ? 3 : 1) {      // im Bosskampf weniger, damit seine Geschosse lesbar bleiben
+      const q = (t * (0.045 + (i % 4) * 0.012) + i * 0.0833) % 1, x0 = 90 + ((i * 463) % 1230), sx = ox + lerp(x0, VOID_EYE.x - ox, q * q * 0.7) + Math.sin(t * 1.4 + i * 2) * 14, sy = oy + lerp(414, 214, q ** 1.4) + Math.sin(t * 2.2 + i) * 5;
+      if (sx < -10 || sx > VIEW_W + 10) continue;
+      const turn = Math.abs(Math.sin(t * 3.2 + i * 1.7)), pw = Math.max(2, snap((9 - q * 5) * turn) + 2);
+      c.globalAlpha = Math.min(1, q * 9, (1 - q) * 4); box(c, sx, sy, pw, q > 0.6 ? 4 : 6, turn > 0.5 ? '#ecdcb4' : '#9c8a84'); if (pw > 6 && q < 0.6) box(c, sx + 2, sy + 2, pw - 4, 2, '#7a6458');
+    }
+    c.globalAlpha = 1;
+  }
+
+  /* ---- Boden: polierter Stein mit eingelegten Sternkarten aus Messing. Durch die Sprünge schimmert die Leere ---- */
+  const CHART = [[150, 40], [560, 34], [985, 42], [1400, 34], [1790, 40]];
+  const SPIRE_ROWS = [3, 15, 33, 57, 90];
+  const starSlab = (x, y) => { let r = 0; while (r < 3 && y >= SPIRE_ROWS[r + 1]) r++; const s = x / 104 + (r & 1) * 0.5 + wyrmHash(r, 921) * 0.2, n = Math.floor(s); return { r, ex: (s - n) * 104, ey: y - SPIRE_ROWS[r], own: wyrmHash(n, 923 + r) }; };
+  const voidGap = (x, y) => { const m = wyrmNoise(x * 0.007 + 3, 0.5) * 0.7 + wyrmNoise(x * 0.02, y * 0.03 + 8) * 0.3; return m < 0.55 ? 9 : Math.abs(wyrmNoise(x * 0.022 + wyrmNoise(x * 0.09, y * 0.12) * 0.35, y * 0.035 + 12) - 0.5) / Math.min(1, (m - 0.55) * 9); };      // < 0,03: Spalt
+  function chartK(x, y) {      // eingelegtes Messing, 0 = keins
+    for (const [n, [cx, cy]] of CHART.entries()) {
+      const dx = x - cx, dy = (y - cy) * 4.4; if (Math.abs(dx) > 176) continue;
+      const d = Math.hypot(dx, dy), a = Math.atan2(dy, dx) + n, flat = Math.abs(dy) / Math.max(1, d) * 2.6;
+      if (Math.abs(d - 166) < 3 + flat || Math.abs(d - 138) < 1.6 + flat) return 0.62 + wyrmHash(x >> 2, n) * 0.2;
+      if (d > 143 && d < 163 && Math.abs(((a / Math.PI * 6) % 1 + 1) % 1 - 0.5) < 0.04) return 0.56;
+      if (d < 137) for (let k = 0; k < 5; k++) {      // Fünfstern der Seher
+        const a0 = k * Math.PI * 0.8 + n * 0.5, a1 = a0 + Math.PI * 0.8, ax = Math.cos(a0) * 137, ay = Math.sin(a0) * 137, bx = Math.cos(a1) * 137 - ax, by = Math.sin(a1) * 137 - ay;
+        if (Math.abs((dx - ax) * by - (dy - ay) * bx) / Math.hypot(bx, by) < 1.8 + Math.abs(bx) / Math.hypot(bx, by) * 2.8) return 0.54;
+      }
+      if (d < 24) return d < 8 ? 0.95 : d > 19 ? 0.7 : 0;
+    }
+    return 0;
+  }
+  function spireWet(c, w, h) { dither(c, 0, 0, w, h, (x, y) => { if (y < 5) return null; const s = starSlab(x, y); return s.own > 0.26 && s.ex > 3 && s.ey > 1.6 && voidGap(x, y) > 0.05 && !chartK(x, y) && wyrmNoise(x * 0.03, y * 0.09 + 4) > 0.3 ? 0 : null; }, [[255, 255, 255, 1], [255, 255, 255, 1]]); }
   function spireGround(c, w, h) {
-    const r = mulberry32(833);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#3a2a5a'], [0.3, '#24183e'], [0.7, '#120c22'], [1, '#06040e']], 6));
-    box(c, 0, 0, w, 4, '#6a5a9a'); box(c, 0, 0, w, 2, '#9a8ac8');
-    // Bodenplatten mit arkanen Kreisen
-    for (let x = 0; x < w; x += 80) box(c, x, 4, 2, 40, '#1a1230');
-    for (let k = 0; k < 5; k++) {
-      const cx = 120 + k * (w / 5) + r() * 80;
-      c.strokeStyle = '#7a5ad8'; c.lineWidth = 2;
-      c.beginPath(); c.ellipse(snap(cx), 22, 70, 12, 0, 0, Math.PI * 2); c.stroke();
-      c.beginPath(); c.ellipse(snap(cx), 22, 44, 7, 0, 0, Math.PI * 2); c.stroke();
-      for (let i = 0; i < 8; i++) box(c, snap(cx + Math.cos(i * 0.78) * 58), snap(22 + Math.sin(i * 0.78) * 10), 4, 2, '#c8b0ff');
+    const r = mulberry32(833), fade = (y) => 1 - 0.62 * (y / h) ** 0.9;
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.92;
+      const s = starSlab(x, y);
+      if (s.ex < 2.4 || s.ey < 1.6) return 0.05;
+      return clamp((0.42 + (s.own - 0.5) * 0.2 + (s.ex < 6 || s.ey < 3.4 ? 0.14 : 0) + (wyrmNoise(x * 0.012 + y * 0.05, y * 0.2) - 0.5) * 0.24 + (Math.abs(wyrmNoise(x * 0.03 + y * 0.04, y * 0.09 + 21) - 0.5) < 0.014 ? 0.14 : 0)) * fade(y), 0, 1);
+    }, VOID.stone);
+    dither(c, 0, 0, w, h, (x, y) => { const k = y > 5 ? chartK(x, y) : 0; return k ? clamp((k + (wyrmNoise(x * 0.05, y * 0.2) - 0.5) * 0.5) * (0.45 + 0.6 * fade(y)), 0.12, 1) : null; }, VOID.brass);
+    // Spalte: heller Bruchrand, darin Nacht mit Sternen
+    dither(c, 0, 0, w, h, (x, y) => { const d = voidGap(x, y); if (y < 6 || d > 0.05) return null; if (d > 0.036) return voidGap(x, y - 2) < d ? 0.6 : 0.95; return wyrmHash(x >> 1, y >> 1) > 0.95 ? 0.8 : 0.1 + (0.036 - d) * -2 + y * 0.002; }, bands([[0, '#05030f'], [0.2, '#1c1048'], [0.5, '#5a3cb0'], [0.8, '#c4a4f0'], [1, '#ffe2b8']], 8));
+    // Seiten, Bücher, Linsen, Zirkel, Gebein
+    for (let i = 0; i < 26; i++) {
+      const x = (i + 0.15 + r() * 0.7) * w / 26, y = 10 + r() * 38, q = 1 + y * 0.012;
+      if (voidGap(x, y) < 0.08) continue;
+      switch (i % 6) {
+        case 0: tome(c, x, y, 20, 6, i); tome(c, x + 4, y - 6, 16, 6, i + 2); break;
+        case 1: case 3: for (const [dx, dy, wd] of [[0, 0, 12], [15, 5, 10], [-11, 7, 8]]) { box(c, x + dx * q, y + dy, wd, 4, '#9c8c84'); box(c, x + dx * q, y + dy, wd - 2, 2, '#e4d4b0'); } break;
+        case 2: pixEllipse(c, x, y, 9, 5, '#28150c'); pixEllipse(c, x, y, 8, 4, '#ecc05c'); pixEllipse(c, x, y, 6, 3, '#3a4c8c'); box(c, x - 3, y - 2, 4, 2, '#d8e4ff'); break;
+        case 4: litLine(c, [[x - 9, y + 5], [x, y - 7], [x + 11, y + 3]], 2, ['#090406', '#8a5a20', '#fff0b0']); break;
+        default: skull(c, x, y, '#6c6a88', '#e4c8a8');
+      }
     }
-    for (let i = 0; i < 40; i++) box(c, r() * w, 6 + r() * 40, 6, 2, '#e0d8c8');   // zerrissene Seiten
   }
+
+  /* Vordergrund: Trümmer der Sternwarte im Gegenlicht; alles bleibt unter den Füßen (FRONT_TOP) */
   function spireFront(c) {
-    const r = mulberry32(847);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#04020a';
-    for (let i = 0; i < 9; i++) {
-      const x = 30 + i * (span / 9) + r() * 100;
-      // Trümmer der Sternwarte, ein Kristallsplitter und ein zerbrochener Messingring – alles unter den Füßen
-      // (früher schwebte hier ein Brocken mitten im Kampfgeschehen)
-      c.beginPath(); c.moveTo(x - 60, VIEW_H + 6); c.lineTo(x - 40, VIEW_H - 40 - r() * 20); c.lineTo(x + 10, VIEW_H - 30); c.lineTo(x + 50, VIEW_H + 6); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(x + 60, VIEW_H + 6); c.lineTo(x + 72, VIEW_H - FRONT_MAX + 10 + r() * 16); c.lineTo(x + 84, VIEW_H + 6); c.closePath(); c.fill();
-      c.strokeStyle = '#04020a'; c.lineWidth = 6;
-      c.beginPath(); c.arc(x + 130, VIEW_H + 10, 40, Math.PI * 1.1, Math.PI * 1.75); c.stroke();
+    const r = mulberry32(847), base = VIEW_H + 6, N = 10, top0 = FRONT_TOP + 4, dim = (cols, k = 0.55) => cols.map(([a, b, d, e]) => [a * k, b * k, d * k, e]), BR = dim(VOID.brass, 0.6), ST = dim(VOID.stone, 0.62), CR = dim(VOID.crystal, 0.62);
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 70, fx = x + 104;
+      switch (i % 5) {
+        case 0:      // Zahnrad der Himmelskugel
+          dither(c, fx - 52, top0, 104, base - top0, (X, Y) => {
+            const dx = X - fx, dy = Y - VIEW_H - 4, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), tooth = ((a / Math.PI * 9) % 1 + 1) % 1 < 0.5 ? 6 : 0;
+            if (d > 44 + tooth || d < 9) return null;
+            if (d < 31 && d > 15 && Math.abs(((a / Math.PI * 2.5) % 1 + 1) % 1 - 0.5) > 0.12) return null;
+            return clamp(0.5 - dy / 90 + dx / 160 + (d > 41 + tooth ? 0.24 : 0) + (wyrmNoise(X * 0.1, Y * 0.1) - 0.5) * 0.3 - 0.34, 0, 1);
+          }, BR); break;
+        case 1:      // Bücher mit Kerze
+          for (let k = 0; k < 7; k++) { const [ink, mid, hi] = SPIRE_BOOKS[(k * 2 + i) % 5], wd = 46 + ((k * 7) % 4) * 6, by = base - (k + 1) * 9, bx = snap(fx - wd / 2 + ((k * 5) % 7) - 3); box(c, bx, by, wd, 9, '#030308'); box(c, bx + 2, by + 2, wd - 4, 6, ink); box(c, bx + 2, by, wd - 6, 2, k > 3 ? mid : ink); if (k === 6) box(c, bx + 6, by, wd - 16, 2, hi); }
+          break;
+        case 2:      // Kristalle
+          for (const [dx, hh, wd, l] of [[-30, 48, 9, -0.2], [-10, 74, 12, 0.03], [14, 58, 10, 0.18], [34, 36, 8, 0.36]]) dither(c, fx + dx - 34, base - hh, 68, hh, (X, Y) => { const q = (Y - base + hh) / hh, u = (X - fx - dx - (1 - q) * hh * l) / (wd * Math.min(1, q * 3.2)); return Math.abs(u) > 1 ? null : clamp(u < -0.15 ? 0.2 : u < 0.4 ? 0.62 - q * 0.36 : 0.36 - q * 0.2, 0, 1); }, CR);
+          break;
+        case 3: hoardSkull(c, fx + 34, VIEW_H - 24, -1, ['#030308', '#3a3850', '#a08078']); hoardSkull(c, fx + 66, VIEW_H - 16, 1, ['#030308', '#2c2c46', '#7c6a78']);      // Schädel, geborstenes Rohr
+          brassTubeDim(c, fx - 50, VIEW_H + 2, fx + 14, top0 + 24, 13, 17, [0.4, 0.96], BR); break;
+        default:      // Säulentrommel
+          dither(c, fx - 44, top0 + 10, 90, base - top0, (X, Y) => { const u = (X - fx) / 40, v = Y - top0 - 22 - u * 6; if (Math.abs(u) > 1 || v < -8 * Math.sqrt(1 - u * u)) return null; if (v < 8 * Math.sqrt(1 - u * u)) return 0.72 + (wyrmNoise(X * 0.1, Y * 0.2) - 0.5) * 0.3; return clamp(0.3 + u * 0.12 - v * 0.004 - (Math.abs(((u + 1) * 4) % 1 - 0.5) < 0.12 ? 0.18 : 0), 0, 1); }, ST);
+      }
+      for (const [dx, hw, hh, s] of [[4, 112 + r() * 26, 28 + r() * 10, 0], [164, 88, 22, 3]]) {      // Schutt davor, in Blöcken
+        const cx = x + dx, top = perLine((X) => Math.max(top0, base - hh * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) - Math.floor(wyrmNoise(Math.floor(X / 13) * 0.7, i * 7 + s) * 4) * 4 + 10));
+        dither(c, cx - hw, VIEW_H - 74, hw * 2, 80, (X, Y) => { const d = Y - top(X); return d < 0 ? null : clamp((d < 3 ? 0.62 : 0.22 - d * 0.006) + (X % 13 < 1.6 ? -0.1 : 0) + (wyrmHash(Math.floor(X / 13), i) - 0.5) * 0.16 + (wyrmNoise(X * 0.08, Y * 0.14) - 0.5) * 0.18, 0, 1); }, ST);
+      }
     }
   }
-  // schwebender Kristall auf einem Messingständer: kalt violettes Licht
-  function spireLight(c, i, t) {
-    c.fillStyle = '#1a1424'; c.fillRect(-4, -104, 8, 104);
-    c.fillStyle = '#8a6a2a'; c.fillRect(-12, -6, 24, 6); c.fillRect(-10, -108, 20, 4);
-    const bob = Math.round(Math.sin(t * 2 + i) * 3);
-    c.fillStyle = '#3a1a7a'; c.beginPath(); c.moveTo(0, -150 + bob); c.lineTo(10, -128 + bob); c.lineTo(0, -114 + bob); c.lineTo(-10, -128 + bob); c.closePath(); c.fill();
-    c.fillStyle = '#c08aff'; c.beginPath(); c.moveTo(0, -146 + bob); c.lineTo(6, -128 + bob); c.lineTo(0, -118 + bob); c.closePath(); c.fill();
-    c.fillStyle = '#ffffff'; c.fillRect(-2, -138 + bob, 2, 4);
+  function brassTubeDim(c, ax, ay, bx, by, ra, rb, rings, cols) {
+    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy), m = Math.max(ra, rb) + 6;
+    dither(c, Math.min(ax, bx) - m, Math.max(FRONT_TOP, Math.min(ay, by) - m), Math.abs(dx) + m * 2, Math.abs(dy) + m * 2, (x, y) => {
+      const q = ((x - ax) * dx + (y - ay) * dy) / (l * l), v = ((y - ay) * dx - (x - ax) * dy) / l, ring = rings.some((p) => Math.abs(q - p) * l < 3), s = v / (lerp(ra, rb, q) + (ring ? 3 : 0));
+      return q < 0 || q > 1 || Math.abs(s) > 1 ? null : clamp((s < -0.2 && s > -0.55 ? 0.9 : 0.55 - Math.abs(s + 0.35) * 0.5) * (ring ? 1.2 : 0.85), 0, 1);
+    }, cols);
   }
+
+  /* Kristallleuchte: Messingständer mit drei Krallen, darüber schwebt ein Splitter, den Ringe halten. Gebacken (lightPic), Splitter und Funken
+     zeichnet spireLight. Zwei Fassungen: gewundene Schlange oder Bücherstapel am Fuß. Fuß = (38, 168) */
+  let spireLamps = null;
+  const spireLightPic = (i) => (spireLamps || (spireLamps = [0, 1].map((n) => bowlPic(makeLayer(76, 172, (c) => {
+    const X = 38, Y = 168, B = ['#090406', '#8a5a20', '#f4d080'];
+    for (const s of [-1, 1]) { litLine(c, [[X, Y - 30], [X + s * 12, Y - 20], [X + s * 17, Y - 4], [X + s * 23, Y - 1]], 4, B); pixEllipse(c, X + s * 22, Y - 3, 4, 3, '#643c16'); }
+    brassTube(c, X - 0.5, Y, X + 0.5, Y - 100, 5, 3.4, [0.05, 0.3, 0.62, 0.94], 11 + n);
+    dither(c, X - 9, Y - 74, 18, 18, (x, y) => { const d = Math.hypot(x - X, (y - Y + 65) * 1.1); return d > 8.5 ? null : d > 7.4 ? 0.06 : clamp(0.8 - Math.hypot(x - X + 3, y - Y + 68) * 0.07, 0, 1); }, VOID.brass);
+    if (n) for (let k = 0; k <= 60; k++) { const a = k * 0.34, y = Y - 24 - k * 0.62; if (Math.sin(a) > -0.1) { box(c, X + Math.cos(a) * 7 - 2, y - 1, 6, 5, '#1c0e20'); box(c, X + Math.cos(a) * 7 - 2, y - 1, 5, 3, k % 3 ? '#6a5cb0' : '#b8a4f0'); } }
+    else tomes(c, X + 15, Y + 1, 3, 31), tomes(c, X - 17, Y + 1, 2, 35);
+    // Kelch mit drei Krallen
+    dither(c, X - 15, Y - 112, 30, 14, (x, y) => { const v = (y - Y + 112) / 14, hw = 14 - v * v * 10; return Math.abs(x - X) > hw ? null : v < 0.18 ? 0.92 : clamp(0.6 - (x - X) / 40 - v * 0.24, 0, 1); }, VOID.brass);
+    for (const s of [-1, 1]) litLine(c, [[X + s * 12, Y - 110], [X + s * 19, Y - 124], [X + s * 17, Y - 140], [X + s * 10, Y - 149]], 3, B);
+  }), 19, 84))))[i % 2];
+  function spireLight(c, i, t) {
+    const y = -132 + Math.round(Math.sin(t * 1.8 + i * 1.7) * 2) * 2, tri = (col, pts) => { c.fillStyle = col; c.beginPath(); pts.forEach(([a, b], k) => (k ? c.lineTo(a, y + b) : c.moveTo(a, y + b))); c.closePath(); c.fill(); };
+    tri('#2c1a6a', [[0, -24], [10, -5], [6, 13], [0, 22], [-6, 13], [-10, -5]]); tri('#7a5ce0', [[0, -24], [-10, -5], [-6, 13], [0, 22], [1, -2]]); tri('#c4b0ff', [[0, -24], [-10, -5], [0, 0]]); tri('#a48cf4', [[0, -24], [10, -5], [0, 0]]);
+    c.fillStyle = '#ffffff'; c.fillRect(-4, y - 12, 2, 8); c.fillRect(-2, y - 16, 2, 4); c.fillRect(-2, y + 4, 2, 4);
+    for (let k = 0; k < 3; k++) { const a = t * 1.5 + k * 2.09 + i, q = Math.sin(a); if (q > -0.25) { c.fillStyle = k ? '#d8c8ff' : '#ffe2a0'; c.fillRect(snap(Math.cos(a) * 15), y + snap(q * 4) + (k - 1) * 9, 4, 4); } }
+  }
+
+  /* Runenspiegel (Arena-Objekt, gezeichnet in js/render.js): Steinrahmen mit Runen und Schlangenkrone, schräg gesehen. Das Glas zeigt nach
+     o.face, darin blickt das Auge; der Rücken ist blanker Stein. cracked = nach dem ersten Hieb */
+  let runeMirrors = null;
+  const runeMirrorPics = () => runeMirrors || (runeMirrors = [0, 1].map((cracked) => bowlPic(makeLayer(64, 120, (c) => {
+    const X = 32, Y = 116, cy = Y - 56, gx = X + 5;
+    dither(c, X - 22, Y - 12, 44, 14, (x, y) => { const v = y - Y + 12, hw = v < 5 ? 15 : 20; return Math.abs(x - X) > hw ? null : v < 2 || (v > 5 && v < 7) ? 0.8 : 0.36 + (x - X) * 0.006; }, VOID.stone);
+    dither(c, X - 20, Y - 108, 42, 98, (x, y) => {      // Rahmen: hinten dick, vorn schmal
+      const v = (y - cy) / 48, e = Math.hypot((x - X) / 18, v), g0 = Math.hypot((x - gx) / 11.5, (y - cy) / 41);
+      if (e > 1 && !(y > cy + 30 && Math.abs(x - X) < 8)) return null;
+      if (g0 < 1) return null;
+      if (g0 < 1.16) return 0.9;
+      const a = Math.atan2(v, (x - X) / 15), n = (a / Math.PI * 11 + 22) % 1;
+      return clamp(0.62 + (x - X) * 0.008 - v * 0.1 - (n < 0.12 ? 0.24 : 0) + (wyrmNoise(x * 0.16, y * 0.16) - 0.5) * 0.24, 0, 1);
+    }, VOID.stone);
+    dither(c, gx - 12, cy - 42, 24, 84, (x, y) => {
+      const u = (x - gx) / 11.5, v = (y - cy) / 41, e = Math.hypot(u, v);
+      if (e >= 1) return null;
+      if (cracked && (Math.abs(wyrmNoise(x * 0.12, y * 0.05 + 3) - 0.5) < 0.05 || Math.abs((x - gx) * 0.9 + (y - cy) * 0.34 + 3) < 1.1)) return 0.04;
+      return clamp(0.7 + ((u * 7 + v * 16 + 40) % 9 < 2.4 ? 0.3 : 0) - Math.abs(v) * 0.2 - (e > 0.86 ? 0.24 : 0), 0, 1);
+    }, VOID.crystal);
+    pixEllipse(c, gx, cy - 8, 9, 6, '#2c1a6a'); pixEllipse(c, gx, cy - 8, 7, 4, '#ffe8c8'); pixEllipse(c, gx, cy - 8, 3, 4, '#f08020'); box(c, gx - 1, cy - 11, 2, 6, '#1a0820');
+    for (const s of [-1, 1]) litLine(c, [[X, Y - 104], [X + s * 8, Y - 111], [X + s * 13, Y - 105]], 3, ['#090406', '#8a5a20', '#f4d080']);
+    disc(c, X, Y - 106, 4, [[0, '#ffffff'], [0.5, '#a48cf4'], [1, '#2c1a6a']]);
+  }), 16, 58)));
+  function runeMirror(c, o, G, t) {
+    const x = snap(o.x), p = runeMirrorPics()[o.hits > 0 ? 1 : 0], k = o.turn > 0 ? Math.max(0.12, Math.abs(1 - o.turn / 0.25 * 2)) : 1, dir = o.turn > 0.125 ? -o.face : o.face, w = Math.max(6, snap(p.cv.width * 2 * k));
+    c.save(); c.translate(x, 0); c.scale(dir, 1); c.drawImage(p.cv, -snap(w / 2), G - p.ay * 2, w, p.cv.height * 2);
+    if (k > 0.9) {
+      for (let i = 0; i < 5; i++) { const a = 2.2 + i * 0.46, on = Math.floor(t * 3 + i) % 5; box(c, snap(Math.cos(a) * 14) - 1, G - 56 + snap(Math.sin(a) * 38), 4, 4, on ? '#7a5ad8' : '#f0e0ff'); }
+      if (o.flash > 0) pixEllipse(c, 5, G - 56, 11, 40, '#ffffff');
+    }
+    c.restore();
+  }
+  const SPIRE_WARM = [bakeEye, spireBits, bakeSpire, orreryPics, () => (spireLightPic(0), runeMirrorPics(), spireGlow())];
+  let spireWarmN = 0;
+  const spireWarm = () => { if (spireWarmN < SPIRE_WARM.length) SPIRE_WARM[spireWarmN++](); return spireWarmN < SPIRE_WARM.length; };
+
 
   // Glutschale auf einem Obeliskstumpf: rotes Feuer
   function desertLight(c, i, t) {
@@ -7386,7 +7841,7 @@ dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
     shore: { sky: shoreSky, skyFx: shoreSkyFx, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, midFx: shoreMidFx, ground: shoreGround, groundWet: shoreWet, front: shoreFront, light: shoreLight, lightPic: beaconPic, pool: tidePool, wreck: wreckEdge, moon: REEF.moon, warm: shoreWarm, bossVeil: ['#050a14', 0.42] },
     pass: { sky: passSky, skyFx: passSkyFx, far: passFar, farFx: passFarFx, mid: passMid, midFx: passMidFx, ground: passGround, groundWet: passWet, front: passFront, light: passLight, lightPic: passLightPic, sheet: iceSheet, warm: passWarm, moon: SPAN.moon, bossVeil: ['#0a1226', 0.42] },
     lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight, lightPic: lairLightPic, warm: () => wyrm.warm() || (lairBowls || bakeBowls(), false), bossVeil: ['#1c1009', 0.62] },
-    spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
+    spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, farFx: spireFarFx, mid: spireMid, midFx: spireMidFx, ground: spireGround, groundWet: spireWet, front: spireFront, light: spireLight, lightPic: spireLightPic, mirror: runeMirror, moon: [VOID_EYE.x, VOID_EYE.y, 66], moonRed: true, warm: spireWarm, bossVeil: ['#070918', 0.45] },
     desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, midFx: desertMidFx, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44], warm: titanWarm },
     field: { sky: fieldSky, skyFx: fieldSkyFx, far: fieldFar, farFx: fieldFarFx, mid: fieldMid, midFx: fieldMidFx, ground: fieldGround, groundWet: fieldWet, front: fieldFront, light: fieldLight, lightPic: warFirePic, engine: siegeEngine, flame: pixFlame, moon: WARFIELD.sun, warm: fieldWarm, bossVeil: ['#120806', 0.42] },
     ruins: { sky: bakeSky, skyFx: ruinsSkyFx, far: bakeMountains, farFx: ruinsFarFx, mid: bakeRuins, midFx: ruinsMidFx, ground: bakeGround, groundWet: ruinsWet, front: bakeBranches, light: drawTorch, moon: CATH.moon, moonRed: true, warm: ruinsWarm, bossVeil: ['#12060c', 0.42] },

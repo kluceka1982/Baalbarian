@@ -271,9 +271,11 @@ const BIOMES = [
       // langsam treibender Sternenstaub
       { every: 0.08, at: 'air', z: ['back', 'play'], o: { colors: ['#ffffff', '#d8e4ff', '#c8b0ff'], spread: Math.PI * 2, speed: [2, 9], life: [3, 5], size: [0.6, 1.4], grav: 0, drag: 0.1, add: true, ground: false } },
     ],
-    fog: { color: '#7a5ab0', alpha: 0.8 },
-    haze: 0.5,
-    lightK: 2.2,
+    fog: { color: '#6468a8', alpha: 0.7 },
+    haze: 0.25,
+    wet: { col: '#c8b8e8', k: 0.42, wave: 0 },
+    lightK: 1.6,
+    shaft: { col: '#ffd8a0', k: 0.08 },
   },
   {
     id: 'hell', from: 21,

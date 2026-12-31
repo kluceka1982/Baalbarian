@@ -2075,22 +2075,20 @@ function makeBossArt(H) {
   }
 
   /* =========================================================
-     Malakar, der Sternenfresser (Sternenturm, v0.7.8)
+     Malakar, der Sternenfresser (Sternenturm, v0.7.8, neu geformt v0.10.26)
      Sprites: malakar.png (Wut: malakar-wrath.png) – Fußpunkt = Saum der Kutte, er schwebt MALA.hover darüber.
      Die Trugbilder (Phase 2) sind dieselben Bilder, halb durchscheinend und ohne Schatten.
      ========================================================= */
   const MK = { robe: '#2a1a3a', robeLt: '#4a2e62', robeDk: '#140a20', skin: '#b8a8b0', star: '#e8e0ff', rune: '#c08aff', staff: '#5a4a3a' };
   const mkReady = () => Sprites.has('malakar', 'float0');
-  const mkY = (b, k = 0) => G - MALA.hover + Math.sin(b.hover * 2 + k) * 5;
-  function mkFrame(b) {
-    if (b.dead) return 'dead';
-    switch (b.act) {
-      case 'cast': case 'salvoWind': return 'cast';
-      case 'rally': return 'rally';
-      case 'starWind': return 'star';
-      case 'dazed': return 'dazed';
-    }
-    return 'float' + (Math.floor(b.hover * 2) % 2);
+  // besiegt sinkt er zu Boden
+  const mkY = (b, k = 0) => { const y = G - MALA.hover + Math.sin(b.hover * 2 + k) * 5; return b.dead ? y + (G + 2 - y) * clamp(b.dieT / 0.25, 0, 1) : y; };
+  // Stern in der Brust, Augen und Kristall je Bild in Bildpixeln (aus der Form in tools/sprite-generator.js), für ihr Licht
+  const MK_LICHT = { float: [[6, -71], [21, -100], [47, -113]], cast: [[2, -72], [17, -100], [65, -76]], rally: [[10, -69], [31, -91], [38, -17]], star: [[4, -75], [16, -107], [44, -161]], dazed: [[-1, -69], [-1, -102], [51, -73]] };
+  function mkFrame(b, image) {
+    if (b.dead && !image) return 'dead';
+    const p = b.dead ? 'float' : malakarPose(b, image);
+    return p === 'float' ? 'float' + (Math.floor(b.hover * 5 + (image ? 2 : 0)) % 4) : p;
   }
   // ohne Bogen: Code-Zeichnung – hagere Gestalt in zerschlissener Kutte, Sternenlicht leckt aus der Brust
   function mkBody(c, b, t) {
@@ -2111,12 +2109,11 @@ function makeBossArt(H) {
     const pal = b.phase > 0 ? 'wrath' : 'normal';
     // Trugbilder: halb durchscheinend, verblassen mit dem echten (Teleport, Platztausch) und ahmen sein Ausholen
     // und Zurückspielen nach; benommen ist nur der echte
-    const real = mkFrame(b), mimic = real === 'cast' || real === 'star' || real === 'rally';
     H.figs(false);               // nur der echte wirft einen Schatten (mkBack), also gehören Trugbilder nicht auf die Figurenebene
     for (const im of b.images) {
       if (!im.alive) continue;
-      const s = Sprites.get('malakar', mimic ? real : 'float' + (Math.floor(b.hover * 2 + 1) % 2), { flip: g.player.x < im.x, pal });
-      if (s) H.drawSpriteDissolve(c, s, im.x, mkY(b, im.x * 0.01), 0.72 * (b.fade ?? 1));
+      const s = Sprites.get('malakar', mkFrame(b, true), { flip: g.player.x < im.x, pal });
+      if (s) H.drawSpriteDissolve(c, s, im.x, mkY(b, im.x * 0.01), 0.72 * (b.fade ?? 1) * (b.dead ? clamp(1 - b.dieT / 0.6, 0, 1) : 1));      // stirbt er, verwehen sie
     }
     H.figs(true);
     const s = Sprites.get('malakar', mkFrame(b), { flip: b.facing < 0, white: b.flash > 0, pal });
@@ -2133,13 +2130,34 @@ function makeBossArt(H) {
     pixEllipse(c, b.x, G + 2, 44, 7, '#000000');
     c.restore();
   }
-  // vorn: die kreisende Runenbarriere, das Sternenlicht in der Brust, Schimmer der Trugbilder
+  // Licht einer Gestalt: der Stern in der Brust, glimmende Augen, der Kristall lädt sich beim Ausholen auf (bei den Trugbildern ebenso)
+  function mkLicht(c, b, t, x, y, dir, image, a) {
+    const pose = malakarPose(b, image), [s, e, k] = MK_LICHT[pose], at = (p, w, h, q) => glow(c, L().arcaneGlow, x + dir * p[0] * 2, y + p[1] * 2, w, h, q * a), laden = pose === 'cast' || pose === 'star' || pose === 'rally';
+    const S = pose === 'dazed' ? 150 : 96;
+    at(s, S, S, (pose === 'dazed' ? 0.75 : 0.5) + 0.16 * Math.sin(t * 6));
+    at(e, 40, 24, 0.4 + 0.15 * Math.sin(t * 5));
+    at(k, laden ? 110 : 60, laden ? 110 : 70, laden ? 0.65 + 0.3 * Math.sin(t * 22) : 0.3);
+  }
+  // besiegt: der verschluckte Stern löst sich aus der Brust und steigt zum Himmel
+  function mkStern(c, b, t) {
+    const q = b.dieT / 2.2; if (q > 1) return;
+    const x = snap(b.x + b.facing * 12 + Math.sin(b.dieT * 3) * 8), y = snap(G - 90 - q * q * 420), r = snap(26 * (1 - q * 0.6)), w = blinkOn(t, 14) ? 4 : 2;
+    glow(c, L().arcaneGlow, x, y, 170 * (1 - q * 0.5), 170 * (1 - q * 0.5), 0.8 * (1 - q));
+    c.save(); c.globalAlpha *= clamp((1 - q) * 3, 0, 1);
+    box(c, x - 2, y - r, 4, r * 2, '#e2d4ff'); box(c, x - snap(r * 0.7), y - 2, snap(r * 0.7) * 2, 4, '#e2d4ff');
+    box(c, x - 4 - w, y - 4 - w, 8 + w * 2, 8 + w * 2, '#ffffff');
+    c.restore();
+  }
+  // vorn: die kreisende Runenbarriere, das Sternenlicht, Schimmer der Trugbilder
   function mkFront(c, b, t) {
-    if (b.dead) return;
+    if (b.dead) { mkStern(c, b, t); return; }
     const cy = G - MALA.hover - MALA.h * 0.5;
     const a = b.fade ?? 1;
     for (const im of b.images) if (im.alive) glow(c, L().arcaneGlow, im.x, cy, 180, 260, (0.25 + 0.08 * Math.sin(t * 3 + im.x)) * a);
-    glow(c, L().arcaneGlow, b.x + b.facing * 6, G - MALA.hover - 130, 90, 90, (0.6 + 0.2 * Math.sin(t * 6)) * a);
+    if (mkReady()) {
+      for (const im of b.images) if (im.alive) mkLicht(c, b, t, im.x, mkY(b, im.x * 0.01), g.player.x < im.x ? -1 : 1, true, a * 0.72);
+      mkLicht(c, b, t, b.x + shakeOf(b), mkY(b), b.facing, false, a);
+    }
     if (!b.barrier) return;
     const n = 12, rx = 90, ry = 140;
     glow(c, L().arcaneGlow, b.x, cy, rx * 2.6, ry * 2.2, 0.22 * a);
@@ -2152,6 +2170,8 @@ function makeBossArt(H) {
     }
   }
   const mkPortrait = () => (mkReady() ? composePortrait([{ s: Sprites.get('malakar', 'float0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
+  // Wappen am Lebensbalken: das Haupt vor dem Strahlenkranz
+  const mkCrest = () => (mkReady() ? composePortrait([{ s: Sprites.get('malakar', 'float0', { flip: true }), x: 0, y: 0 }], 1, [-37, -128, 7, -84]) : null);
 
   /* =========================================================
      Boss-Atmosphäre (nur Optik, liest den Zustand nur):
@@ -2388,7 +2408,7 @@ function makeBossArt(H) {
     pass: { body: hrimBody, back: hrimBack, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait, crest: hrimCrest },
     desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },
     lair: { body: igBody, back: igBack, front: igFront, sprite: igSprite, portrait: igPortrait },
-    spire: { body: mkBody, back: mkBack, front: mkFront, sprite: mkSprite, portrait: mkPortrait },
+    spire: { body: mkBody, back: mkBack, front: mkFront, sprite: mkSprite, portrait: mkPortrait, crest: mkCrest },
     hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
   };
 

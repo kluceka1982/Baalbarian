@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.24**
+Aktuelle Version: **v0.10.26**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -191,7 +191,7 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 | Portal | Der Drachenhort | Drakling | Schuppenritter | Wyrmpriesterin | Hortgolem |
 | Portal | Der Sternenturm | Leerenpirscher | Runenwächter | Sternenseher | Leerenkoloss |
 
-Die **Zerbrochenen Reiche** (seit v0.7.3) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (eine mit Brettern vernagelte Kirche, Fachwerkhäuser mit Pestkreuzen, Leichenkarren, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.7.5 die **Wrackküste** (schwarzer Kiesstrand, ein Kriegsschiff in zwei Hälften auf dem Riff, der Leuchtturm der Strandräuber, das Gerippe eines Seeungeheuers, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (eine gefallene Kriegsbestie vor der riesigen Abendsonne, kämpfende Geisterheere, Leichenberge und zerfetzte Banner, Feuerkörbe auf Lanzen, Marschtrommel und Fanfare); seit v0.7.7 der **Frostpass** (eine gewaltige vereiste Hängebrücke voller erfrorener Flüchtlinge, der Turm der Jarle mit verschlossenem Tor, Nordlicht, verschneite Tannen, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, dessen Hand noch nach ihr greift, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.7.8 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, das Gerippe eines Urdrachen halb im Hort versunken – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (die zerborstene Sternwarte eines Hexenmeisters über dem Abgrund, schwebende Brocken, fremde Sternbilder, violette Risse in der Luft, schwebende Kristalle, Glasharmonika und Uhrenticken).
+Die **Zerbrochenen Reiche** (seit v0.7.3) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (eine mit Brettern vernagelte Kirche, Fachwerkhäuser mit Pestkreuzen, Leichenkarren, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.7.5 die **Wrackküste** (schwarzer Kiesstrand, ein Kriegsschiff in zwei Hälften auf dem Riff, der Leuchtturm der Strandräuber, das Gerippe eines Seeungeheuers, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (eine gefallene Kriegsbestie vor der riesigen Abendsonne, kämpfende Geisterheere, Leichenberge und zerfetzte Banner, Feuerkörbe auf Lanzen, Marschtrommel und Fanfare); seit v0.7.7 der **Frostpass** (eine gewaltige vereiste Hängebrücke voller erfrorener Flüchtlinge, der Turm der Jarle mit verschlossenem Tor, Nordlicht, verschneite Tannen, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, dessen Hand noch nach ihr greift, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.7.8 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, das Gerippe eines Urdrachen halb im Hort versunken – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (ein zersprungener Himmel, durch den ein gewaltiges Auge dem Barbaren folgt, der geborstene Turm der Seher, dessen Trümmer darauf zutreiben, versteinerte Seher, Fernrohr und Himmelskugel aus Messing, Kristallleuchten, Glasharmonika und Uhrenticken).
 
 **Portalwahl:** Die Blutruinen stehen immer am Anfang, das Höllengemäuer immer am Ende – den Weg dazwischen wählst du (die Tabelle zeigt die gewohnte Folge). Nach dem Boss der Ruinen öffnen sich neben dem Händler **zwei Tore**. Jedes zeigt die Kulisse seines Reichs, darüber schwebt eine Plakette mit dem Reichsnamen und der Silhouette seines Bosses. Durch welches du schreitest, dieses Reich kommt als nächstes; nach dessen Boss wählst du zwischen den beiden übrigen, nach dem dritten bleibt ein Tor. Kein Reich kommt in einem Durchgang zweimal.
 - **Neues zuerst:** Die Tore zeigen bevorzugt Reiche, die dein Lauf noch nicht betreten hat – über alle NG+-Stufen hinweg –, danach die am längsten nicht gesehenen.
@@ -766,6 +766,29 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.26 – Der Herr des Sternenturms, neu geformt
+
+Malakar ist als räumliche Form neu berechnet, wie zuvor Hrimgar. Schaden, Zeiten, Kugeln und Ballwechsel sind unverändert.
+
+- **Gestalt** (`malakar` in `tools/sprite-generator.js`): ein ausgezehrter Hexenmeister mit Kapuze, Stirnreif und langem, geteiltem Bart vor einem Strahlenkranz aus Messing. Die Brust ist aufgebrochen, zwischen den gespreizten Rippen brennt ein verschluckter Stern in der Form der Pupille am Himmel; sein Licht dringt durch Risse in Hals und Gesicht. Unter der Kutte ist kein Leib mehr, nur Nachthimmel. Der Stab ist aus einem Stück und hält einen Kristallsplitter zwischen zwei Krallen. In Phase 2 färben sich Kutte und Licht purpurn.
+- **Haltungen:** vier statt zwei Bilder im Schweben, neue Bilder für Zauber, Rückspiel, Sternenfall und Taumel. Beim Ausholen glüht der Kristall auf, bei den Trugbildern ebenso (`mkLicht` in `js/bossart.js`).
+- **Tod:** Die leere Kutte sinkt zu Boden, die Trugbilder verwehen, und der Stern steigt aus der Brust zum Auge auf (`mkStern`).
+- **Trefferzonen** (`MALA.box` in `js/bosses.js`): eine je Haltung, am neuen Bogen nachgemessen. Sie sind breiter als bisher (rund 144 statt 110 Einheiten), auch bei den Trugbildern.
+- **Wappen** am Lebensbalken: sein Haupt vor dem Strahlenkranz.
+
+### v0.10.25 – Das Auge der Leere
+
+Die ganze Kulisse des Sternenturms ist neu gemalt. Gegner, Schaden, Zeiten und die Wirkung des Runenspiegels sind unverändert.
+
+- **Auge** (`VOID_EYE`, `bakeEye`, `spireSkyFx` in `js/backdrops.js`): Der Himmel ist wie Glas zersprungen, durch das Loch blickt ein gewaltiges Auge. Es hat einen schwarzen Augapfel, eine glühende Iris und eine sternförmige Pupille, die sich weitet und verengt, folgt dem Barbaren träge und blinzelt etwa alle zehn Sekunden. Bei Blutmond wird die Iris rot. Scherben und Sternenstaub stürzen hinein.
+- **Turm der Seher** (`SPIRE`, `spireFar`, `spireFarFx`): Vom Hauptturm steht nur noch der Stumpf mit dem Nebenturm. Darüber schweben zwei ganze Scheiben des Turms davon, die obere mit der Kuppel der Sternwarte; man schaut von unten in ihre offenen Böden. Steine und Balken ziehen im Sog hinterher. Rechts zeigt ein großes Messingfernrohr auf das Auge, darunter liegt ein Wolkenmeer.
+- **Terrasse** (`spireMid`, `spireMidFx`): versteinerte Seher mit glimmenden Augen und eine Himmelskugel mit drehenden Ringen, beide gedämpft, damit sich die Kämpfer abheben. Bücherwände, Kerzen und geborstene Pfeiler rahmen die Enden der Arena, einzelne Buchseiten flattern hinauf.
+- **Boden** (`spireGround`, `spireWet`): polierter Stein mit Sternkarten aus Messing, in dem sich die Kämpfer spiegeln; durch Sprünge schimmert die Leere.
+- **Kristallleuchte** (`spireLightPic`, `spireLight`): Messingständer mit drei Krallen, darüber ein schwebender Splitter; mal mit Schlange, mal mit Büchern am Fuß.
+- **Runenspiegel** (`runeMirror`): Steinrahmen mit Runen, schräg gesehen. Das helle Glas zeigt, zu welcher Seite er zurückwirft, nach dem ersten Hieb ist es gesprungen. Breite und Höhe der Wirkung wie bisher.
+- **Vordergrund** (`spireFront`): Zahnrad, Bücher, Kristalle, Schädel und Säulentrommel, alles unter den Füßen.
+- **Bosskampf:** Die Ferne tritt zurück (`bossVeil`), Himmelskugel und Seiten werden matter, damit Malakars weiße Kugeln lesbar bleiben.
 
 ### v0.10.24 – Der Herr des Frostpasses, neu geformt
 
@@ -1888,7 +1911,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.24**
+Current version: **v0.10.26**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2073,7 +2096,7 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 | Portal | The Wyrm’s Hoard | Drakeling | Scaleguard | Wyrmspeaker | Hoard Golem |
 | Portal | The Star-Sundered Spire | Void Stalker | Rune Sentinel | Starseer | Void Colossus |
 
-The **Shattered Realms** (since v0.7.3) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (a church boarded shut with planks, a corpse cart, nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.7.5 also the **Wreckshore** (a black shingle beach, a warship on the reef in two halves, the wreckers’ lighthouse, the skeleton of a sea monster, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a fallen war beast before an enormous evening sun, ghost armies locked in battle, mounds of the dead and torn banners, fire baskets on lances, marching drum and fanfare); since v0.7.7 the **Frostfang Pass** (a vast iced-over suspension bridge full of frozen refugees, the tower of the jarls with its gate shut, northern lights, snow-laden firs, fire baskets in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan whose hand still reaches for it, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.7.8 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, the bones of an elder dragon half sunk in the hoard – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a warlock’s shattered observatory above the abyss, floating rocks, alien constellations, violet rifts in the air, floating crystals, glass harmonica and a ticking clock).
+The **Shattered Realms** (since v0.7.3) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (a church boarded shut with planks, a corpse cart, nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.7.5 also the **Wreckshore** (a black shingle beach, a warship on the reef in two halves, the wreckers’ lighthouse, the skeleton of a sea monster, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a fallen war beast before an enormous evening sun, ghost armies locked in battle, mounds of the dead and torn banners, fire baskets on lances, marching drum and fanfare); since v0.7.7 the **Frostfang Pass** (a vast iced-over suspension bridge full of frozen refugees, the tower of the jarls with its gate shut, northern lights, snow-laden firs, fire baskets in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan whose hand still reaches for it, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.7.8 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, the bones of an elder dragon half sunk in the hoard – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a shattered sky through which a colossal eye follows the barbarian, the seers’ broken tower whose rubble drifts towards it, petrified seers, a brass telescope and armillary sphere, crystal lamps, glass harmonica and a ticking clock).
 
 **Choosing the portal:** the Blood Ruins always come first and the Infernal Keep always comes last – the road between them is yours to choose (the table shows the usual order). After the boss of the ruins, **two gates** open beside the merchant. Each shows the scenery of its realm, and above it floats a plaque with the realm's name and the silhouette of its boss. Whichever you step through, that realm comes next; after its boss you choose between the remaining two, and after the third only one gate is left. No realm comes twice in one pass.
 - **New ground first:** the gates favour realms your run has not yet entered – across every NG+ tier – and after those the ones you have not seen for longest.
@@ -2648,6 +2671,29 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.26 – The Lord of the Star-Sundered Spire, Reshaped
+
+Malakar has been recomputed as a solid form, like Hrimgar before him. Damage, timings, orbs and rallies are unchanged.
+
+- **Form** (`malakar` in `tools/sprite-generator.js`): an emaciated warlock with cowl, circlet and a long, parted beard before a brass halo of rays. His chest is broken open, and between the splayed ribs burns a swallowed star shaped like the pupil in the sky; its light seeps through cracks in his neck and face. Beneath the robe there is no body left, only night sky. The staff is a single piece and holds a crystal shard between two claws. In phase 2 robe and light turn a deep magenta.
+- **Poses:** four frames instead of two while hovering, new frames for casting, returning the orb, starfall and reeling. The crystal flares as he winds up, on the false images as well (`mkLicht` in `js/bossart.js`).
+- **Death:** the empty robe sinks to the ground, the false images blow away, and the star rises from his chest to the eye (`mkStern`).
+- **Hit zones** (`MALA.box` in `js/bosses.js`): one per pose, measured on the new sheet. They are wider than before (about 144 instead of 110 units), on the false images too.
+- **Crest** on the health bar: his head before the halo.
+
+#### v0.10.25 – The Eye of the Void
+
+The entire backdrop of the Star-Sundered Spire has been repainted. Enemies, damage, timings and the effect of the rune mirror are unchanged.
+
+- **Eye** (`VOID_EYE`, `bakeEye`, `spireSkyFx` in `js/backdrops.js`): the sky has shattered like glass, and a colossal eye peers through the hole. It has a black eyeball, a glowing iris and a star-shaped pupil that widens and narrows; it follows the barbarian sluggishly and blinks about every ten seconds. Under a blood moon the iris turns red. Shards and stardust plunge into it.
+- **Tower of the seers** (`SPIRE`, `spireFar`, `spireFarFx`): only the stump of the main tower and its side turret still stand. Above them two whole slices of the tower float away, the upper one bearing the observatory dome; you look up into their open floors. Stones and beams are drawn after them. On the right a great brass telescope points at the eye, above a sea of clouds.
+- **Terrace** (`spireMid`, `spireMidFx`): petrified seers with glimmering eyes and an armillary sphere with turning rings, both muted so that the fighters stand out. Walls of books, candles and broken pillars frame the ends of the arena, and a few pages flutter upwards.
+- **Ground** (`spireGround`, `spireWet`): polished stone inlaid with brass star charts, mirroring the fighters; the void shimmers through the cracks.
+- **Crystal lamp** (`spireLightPic`, `spireLight`): a brass stand with three claws and a shard floating above; some with a serpent, some with books at the foot.
+- **Rune mirror** (`runeMirror`): a stone frame with runes, seen at an angle. The bright glass shows to which side it throws projectiles back, and after the first slash it is cracked. Width and height of its effect as before.
+- **Foreground** (`spireFront`): cogwheel, books, crystals, skulls and a column drum, all below the feet.
+- **Boss fight:** the distance steps back (`bossVeil`), and the armillary sphere and pages grow fainter so that Malakar’s white orbs stay readable.
 
 #### v0.10.24 – The Lord of the Frostfang Pass, Reshaped
 
