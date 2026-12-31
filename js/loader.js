@@ -22,8 +22,8 @@
    Dann startet bootGame() aus js/game.js die Spielschleife.
 
    Der Lader läuft vor allen Spielskripten: Gezeichnet wird ab
-   js/config.js, Schrift erscheint ab js/pixelfont.js und js/i18n.js
-   (darum stehen die drei vorn). Fehlt er, startet js/game.js selbst.
+   js/config.js, Schrift erscheint ab js/pixelfont.js und js/i18n.js,
+   der Schriftzug ab js/logo.js (darum stehen die vier vorn). Fehlt er, startet js/game.js selbst.
    ========================================================= */
 
 const Loader = (() => {
@@ -169,8 +169,6 @@ const Loader = (() => {
     ['#e08a2a', '#ffae3a', '#ffcc5a', '#ffe48a', '#fff4c0', '#ffffff'],    // weiß glühend
   ];
   const FLAME = ['#ffd34a', '#ff8a32', '#ff5a1e', '#c83a14', '#7a1a0a'];   // unten → oben
-  const LOGO_HOT = ['#fff8e0', '#f8e0a8', '#f0c878', '#d89a48', '#b06a28', '#d89040', '#f0c060'];
-  const LOGO_COLD = ['#4a4652', '#423e4a', '#3a3642', '#322e3a', '#2a2632', '#322e3a', '#3a3642'];
   // Name der Klinge: ᛒᛅᛅᛚᛋ᛬ᛒᛅᚾᛁ, altnordisch „Baals bani“ = Baals Töter. Jüngeres Futhark (Langzweigrunen), die Schrift der
   // Wikingerzeit. Achtung: Bei ᛅ (a) steigt der Querstrich nach rechts, bei ᚾ (n) fällt er; ᛬ trennt die Wörter.
   const RUNE = {
@@ -197,7 +195,7 @@ const Loader = (() => {
   let A = null;        // gebackene Teile
   const sparks = [];
 
-  // Hintergrund: Glutschein und davor Baals gehörnter Schatten, wie er im Titelbild über dem Logo steht
+  // Hintergrund: Glutschein und davor Baals gehörnter Schatten über dem Schriftzug
   function bakeBack() {
     const M = mk(PW, PH), m = M.c, X = 240;
     m.fillStyle = '#fff';
@@ -431,12 +429,8 @@ const Loader = (() => {
     if (typeof tr === 'undefined') return;
     const say = (s, x, y, scale, color, o) => PixelFont.draw(ctx, s, x, y, { scale, color, outline: INK, align: 'center', baseline: 'middle', ...o });
     // Schriftzug: kaltes Eisen, das mit der Klinge durchglüht
-    const logo = tr('title.logo'), cx = VIEW_W / 2, lw = PixelFont.measure(ctx, logo, 7), ly = 190;
-    say(logo, cx, ly, 7, LOGO_COLD);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, cx - lw / 2 + lw * (failed ? 0 : shown), VIEW_H); ctx.clip();
-    say(logo, cx, ly, 7, LOGO_HOT);
-    ctx.restore();
+    const cx = VIEW_W / 2;
+    if (typeof Logo !== 'undefined') Logo.drawForge(ctx, tr('title.logo'), cx, 126, failed ? 0 : shown);
 
     ctx.globalAlpha *= step(1 - fl * 4);
     if (failed) {

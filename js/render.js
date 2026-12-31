@@ -395,24 +395,27 @@ const Render = (() => {
   }
 
   /* ---------------- Titelbild des Hauptmenüs (Ebenen: js/titleart.js) ---------------- */
-  const TA = makeTitleArt({ snap, box, dither, bands, pixEllipse, ell });
-  let TL = null;      // erst beim ersten Titelbild gebacken
+  const TL = {};      // gebackene Ebenen; mit gespiegeltem Rand, damit beim Neigen keine Lücke entsteht
+  function bakeTitle(id) {
+    if (TL[id]) return;
+    const [fn, hard] = TA.layers[id], src = makeLayer(VIEW_W, VIEW_H, fn, hard).c, P = TILT.pad, B = mkCanvas(PIX_W + P * 2, PIX_H + P * 2);
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
+      B.c.setTransform(i ? -1 : 1, 0, 0, j ? -1 : 1, P + (i > 0 ? PIX_W * 2 : 0), P + (j > 0 ? PIX_H * 2 : 0));
+      B.c.drawImage(src, 0, 0);
+    }
+    TL[id] = B.cv;
+  }
+  // Einzelschritte zum Vorladen (warmSteps); fehlt beim Zeichnen noch etwas, wird es nachgeholt
+  const titleSteps = () => [...TA.warm, ...Object.keys(TA.layers).map((id) => () => bakeTitle(id))];
+  let titleReady = false;
   function prepareTitle() {
-    if (TL) return;
-    // Ebenen mit gespiegeltem Rand, damit beim Neigen keine Lücke entsteht
-    const pad = (fn, hard) => {
-      const src = makeLayer(VIEW_W, VIEW_H, fn, hard).c, P = TILT.pad, B = mkCanvas(PIX_W + P * 2, PIX_H + P * 2);
-      for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
-        B.c.setTransform(i ? -1 : 1, 0, 0, j ? -1 : 1, P + (i > 0 ? PIX_W * 2 : 0), P + (j > 0 ? PIX_H * 2 : 0));
-        B.c.drawImage(src, 0, 0);
-      }
-      return B.cv;
-    };
-    TL = { sky: pad(TA.sky), far: pad(TA.far), mid: pad(TA.mid), ground: pad(TA.ground), groundGlow: pad(TA.groundGlow, null) };
+    if (titleReady) return;
+    for (const f of titleSteps()) while (f() === true);
+    titleReady = true;
   }
   /* Neigung: Die Ebenen folgen der Maus, vorn um höchstens x bzw. y Weltpixel, hinten um den Anteil aus depth.
      Ohne Maus, oder wenn sie idle Sekunden ruht, pendelt das Bild von selbst (eine Schwingung in swing Sekunden) */
-  const TILT = { pad: 8, x: 8, y: 3, depth: { sky: 0.25, far: 0.4, mid: 0.7, ground: 1 }, swing: 14, idle: 6 };
+  const TILT = { pad: 8, x: 8, y: 3, depth: { sky: 0.12, far: 0.25, depth: 0.2, gate: 0.6, ground: 1 }, swing: 14, idle: 6 };
   const tilt = { x: 0, y: 0, t: 0, mx: -1, my: -1, moved: -99 };
   function updateTilt(t) {
     const m = Input.mouse, dt = clamp(t - tilt.t, 0, 0.1);
@@ -4020,13 +4023,16 @@ const Render = (() => {
   // TILE_W so, dass auch bei drei Modus-Kacheln (mit Fortsetzen) jeder Titel groß passt (längster: „Endloser Abstieg“)
   const TILE_ROWS = [{ y: 246, h: 84, gap: 10, isc: 3 }, { y: 338, h: 60, gap: 8, isc: 2, tw: 82 }];
   const TILE_W = 560;
+  const tileW = (R, n) => R.tw || snap((TILE_W - R.gap * (n - 1)) / n);
+  // beim Laden backen: Logo und die Rahmen aller Kachelgrößen (Modus-Reihe mit und ohne Fortsetzen)
+  const warmTiles = () => { Logo.get(tr('title.logo')); for (const [R, n] of [[TILE_ROWS[0], 2], [TILE_ROWS[0], 3], [TILE_ROWS[1], 5]]) for (const k of ['off', 'on', 'heat', 'lock', 'lockOn']) TA.frame(tileW(R, n), R.h, k); };
   function drawTiles(c, g, t, kind, items) {
     const sel = clamp(g.menuSel[kind] || 0, 0, items.length - 1);
     let bottom = 0;
     TILE_ROWS.forEach((R, r) => {
       const idx = items.map((it, i) => (it.row === r ? i : -1)).filter((i) => i >= 0);
       if (!idx.length) return;
-      const w = R.tw || snap((TILE_W - R.gap * (idx.length - 1)) / idx.length);
+      const w = tileW(R, idx.length);
       const x0 = snap(VIEW_W / 2 - (w * idx.length + R.gap * (idx.length - 1)) / 2);
       // Titel der Modus-Reihe einheitlich groß: passt einer nicht, werden alle klein
       const ls = idx.every((i) => measure(c, items[i].label(), 2) <= w - 12) ? 2 : 1;
@@ -4039,19 +4045,14 @@ const Render = (() => {
 
   function drawTile(c, t, it, row, x, y, w, h, isc, on, ls) {
     const locked = !!it.locked, big = row === 0;
-    const hi = locked ? (on ? '#8a8098' : '#4a4452') : on ? '#ffb35a' : '#b08a50';
-    const lo = locked ? '#221c28' : on ? '#b07a3a' : '#3a2414';
-    // nur ein Tintenrand, die Innenfläche leicht getönt: die Titel-Szene scheint durch
-    fill(c, x, y, w, 2, INK);
-    fill(c, x, y + h - 2, w, 2, INK);
-    fill(c, x, y + 2, 2, h - 4, INK);
-    fill(c, x + w - 2, y + 2, 2, h - 4, INK);
-    fill(c, x + 2, y + 2, w - 4, 2, hi);
-    fill(c, x + 2, y + 2, 2, h - 4, hi);
-    fill(c, x + 2, y + h - 4, w - 4, 2, lo);
-    fill(c, x + w - 4, y + 2, 2, h - 4, lo);
-    fill(c, x + 4, y + 4, w - 8, h - 8, on ? (locked ? 'rgba(38,32,48,0.5)' : 'rgba(62,32,20,0.55)') : 'rgba(12,8,18,0.35)');
-    if (on && !locked) fill(c, x + 4, y + 4, w - 8, 2, '#6a3a1c');
+    // Rahmen aus Eisen auf dunklem Stein, fertig gebacken (js/titleart.js); die gewählte Kachel glüht
+    c.drawImage(TA.frame(w, h, locked ? (on ? 'lockOn' : 'lock') : on ? 'on' : 'off').c, x, y, w, h);
+    if (on && !locked) {
+      c.save();
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = stepA(0.5 + 0.2 * Math.sin(t * 3));
+      c.drawImage(TA.frame(w, h, 'heat').c, x, y, w, h);
+      c.restore();
+    }
     const cx = x + w / 2, iy = y + (big ? 32 : 21);
     if (on && !locked) glow(c, L.fireGlow, cx, iy, big ? 96 : 60, big ? 70 : 44, 0.45 + 0.1 * Math.sin(t * 4));
     icon(c, it.icon, cx, iy - (on && !locked ? 2 : 0), isc, locked ? ICON_PAL_GREY : ICON_PAL);
@@ -4063,7 +4064,7 @@ const Render = (() => {
       fill(c, x + 4, y + 16, sw, 2, '#2a0806');
       text(c, s, x + 4 + sw / 2, y + 12, { scale: 1, baseline: 'middle', color: '#ffc8a0' });
     }
-    const col = locked ? (on ? '#9a90a6' : '#6a6070') : on ? '#ffd9a0' : '#e8d8bc';
+    const col = locked ? (on ? '#b4a8bc' : '#8a7e90') : on ? '#ffd9a0' : '#e8d8bc';
     const glowC = on && !locked ? '#7a2a08' : INK;   // dunkler Schein: lesbar auf dem durchscheinenden Grund
     const label = it.label();
     if (big) {
@@ -4077,7 +4078,10 @@ const Render = (() => {
   // Textzeile auf dunklem Grund (Hauptmenü: Beschreibung der Kachel, Runenstein)
   function infoPill(c, str, y, col) {
     const w = measure(c, str, 1) + 24;
-    fill(c, snap(VIEW_W / 2 - w / 2), snap(y - 9), snap(w), 18, 'rgba(8,4,12,0.82)');
+    const x = snap(VIEW_W / 2 - w / 2), top = snap(y - 9), pw = snap(w);
+    fill(c, x, top, pw, 18, 'rgba(8,4,12,0.86)');
+    fill(c, x, top, pw, 2, '#4a3a38'); fill(c, x, top + 16, pw, 2, '#241a1e');
+    for (const X of [x - 2, x + pw - 2]) { fill(c, X, top, 4, 18, INK); fill(c, X, top + 2, 4, 14, '#6a5450'); fill(c, X, top + 2, 2, 6, '#c09070'); }
     text(c, str, VIEW_W / 2, y, { scale: 1, baseline: 'middle', color: col });
   }
 
@@ -4783,7 +4787,8 @@ const Render = (() => {
   // Versions-Plakette am Titel-Logo („DELUXE“-Aufkleber der 16-Bit-Zeit):
   // stempelt sich nach dem Logo ein, danach Glanzstreifen und Funkeln
   const BADGE_IN = 0.35;                          // Verzögerung nach Betreten des Titels
-  const BADGE_STAGES = [[0.06, 5], [0.12, 4]];    // Stempel: Schriftgröße 5 → 4 → 3
+  const BADGE_S = 2;                              // Schriftgröße der Plakette
+  const BADGE_STAGES = [[0.06, 4], [0.12, 3]];    // Stempel: Schriftgröße 4 → 3 → BADGE_S
   const BADGE_HIT = 0.17;                         // Ende des Aufschlags
   const GLINT_PERIOD = 3.5, GLINT_DUR = 0.5, TWINKLE_DUR = 0.4;
   const RIBBON_UNROLL = 0.3;                      // Banderole rollt in 4 Stufen aus
@@ -4794,7 +4799,7 @@ const Render = (() => {
   function drawUpdateRibbon(c, t, st, px, py, pw, ph) {
     const label = tr('title.update');
     if (!label) return;
-    const s = 2;
+    const s = BADGE_S - 1;
     const tw = measure(c, label, s);
     const rh = snap(PixelFont.capHeight(c, s) + 12);
     const right = px + 8;                         // rechtes Ende liegt unter der Plakette
@@ -4840,7 +4845,7 @@ const Render = (() => {
   function drawVersionBadge(c, g, t, logoRight, logoTop) {
     const st = g.stateT - BADGE_IN;
     if (st < 0) return;
-    let s = 3;
+    let s = BADGE_S;
     for (const [until, sc] of BADGE_STAGES) if (st < until) { s = sc; break; }
     const dy = st >= BADGE_STAGES[1][0] && st < BADGE_HIT ? 2 : 0;   // Aufschlag
 
@@ -4850,7 +4855,7 @@ const Render = (() => {
     const w = snap(tw + 2 * (8 + s * 3)), h = snap(th + 2 * (4 + s * 2));
     // Mittelpunkt fest (an der Endgröße ausgerichtet): sitzt auf der oberen rechten
     // Logo-Ecke und überlappt den letzten Buchstaben nur knapp
-    const hEnd = snap(PixelFont.capHeight(c, 3) + 2 * (4 + 3 * 2));
+    const hEnd = snap(PixelFont.capHeight(c, BADGE_S) + 2 * (4 + BADGE_S * 2));
     const cx = logoRight + 10, cy = logoTop - hEnd / 2 + 8;
     const x = snap(cx - w / 2), y = snap(cy - h / 2) + dy;
 
@@ -5110,19 +5115,13 @@ const Render = (() => {
   }
 
   function drawTitle(c, g, t) {
-    // Hintergrund: Titel-Szene (drawTitleScene) – die Mitte ist dort schon dunkel
-    // roter Schein hinter dem Logo
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    const tg = L.titleGlow;
-    c.drawImage(tg.c, snap(VIEW_W / 2 - tg.w / 2), snap(150 - tg.h / 2), tg.w, tg.h);
-    c.restore();
-
-    const logo = tr('title.logo');
-    text(c, logo, VIEW_W / 2, 176, { scale: 8, color: LOGO, glow: '#6a0a0a' });
-    drawVersionBadge(c, g, t, VIEW_W / 2 + measure(c, logo, 8) / 2, 176 - PixelFont.capHeight(c, 8));
-    text(c, tr('title.tagline'), VIEW_W / 2, 214, { scale: 2, color: '#c8b8a0' });
-    divider(c, VIEW_W / 2, 232, 160);
+    // Hintergrund: Titel-Szene (drawTitleScene). Logo und Plakette sitzen auf dem Sturz des Tors und neigen sich mit ihm
+    const logo = tr('title.logo'), [ox, oy] = tiltOf('gate').map((v) => v * 2);
+    glow(c, L.titleGlow, VIEW_W / 2 + ox, 150 + oy, L.titleGlow.w, L.titleGlow.h, 0.5 + 0.1 * Math.sin(t * 1.7));
+    const lw = Logo.draw(c, logo, VIEW_W / 2 + ox, 112 + oy, t, TA.beat(t));
+    drawVersionBadge(c, g, t, VIEW_W / 2 + ox + lw / 2 + 18, 106 + oy);
+    text(c, tr('title.tagline'), VIEW_W / 2, 221, { scale: 2, color: '#c8b8a0' });
+    divider(c, VIEW_W / 2, 235, 160);
 
     // Hauptmenü als Kacheln (Modi oben, Menüs unten), darunter die Beschreibung der gewählten Kachel
     const items = MENUS.main();
@@ -5153,7 +5152,7 @@ const Render = (() => {
         text(c, label, x + 27, by + 4, { scale: 1, align: 'left', color: g.trueEnd === 'shatter' ? '#ffc8a0' : '#ffd34a' });
       } });
     }
-    if (Deeds.allGold()) badges.push({ w: 18, draw: (x) => icon(c, 'trophy', x + 9, by, 2) });
+    if (Deeds.allGold()) badges.push({ w: 30, draw: (x) => icon(c, 'menuHall', x + 15, by, 2) });      // der Pokal; „trophy“ ist der Gürtel aus dem Laden
     if (Deeds.deep() >= DEPTH_REWARD.seal) {
       const num = roman(Deeds.deep()), nw = measure(c, num, 1);
       badges.push({ w: 26 + nw, draw: (x) => {
@@ -5165,7 +5164,7 @@ const Render = (() => {
       let bx = VIEW_W / 2 - (badges.reduce((n, b) => n + b.w, 0) + 14 * (badges.length - 1)) / 2;
       for (const b of badges) { b.draw(Math.round(bx)); bx += b.w + 14; }
     }
-    text(c, hint('title.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#8a7f90' });
+    text(c, hint('title.hint'), VIEW_W / 2, VIEW_H - 24, { scale: 1, color: '#a89cae' });
     drawUpdateNotice(c, g, t);
   }
 
@@ -8143,63 +8142,25 @@ const Render = (() => {
     prepareTitle();
     updateTilt(t);
     const c = W.c;
-    let ox = 0, oy = 0;          // Versatz der laufenden Ebene
-    const u = () => c.setTransform(0.5, 0, 0, 0.5, ox, oy);
-    const layer = (id, dx = 0) => {
-      [ox, oy] = tiltOf(id);
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.drawImage(TL[id], ox + dx - TILT.pad, oy - TILT.pad);
-    };
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    layer('sky');
-    u();
-
-    // Wetterleuchten in der Wolkenbank: kurzes Doppel-Flackern, das Baals Schatten aufscheinen lässt
-    const lt = (t + 2.4) % 8.7;
-    if (lt < 0.42) {
-      const a = lt < 0.06 ? 0.9 : lt < 0.14 ? 0.2 : lt < 0.22 ? 0.6 : 0.15;
-      c.save();
-      c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = stepA(a);
-      box(c, -20, -20, VIEW_W + 40, 270, '#2a0c1c');
-      c.restore();
-    }
-    // Mondschein atmet
-    const [mx, my, mr] = TA.MOON;
-    glow(c, L.moonGlow, mx, my, mr * 5, mr * 5, 0.5 + 0.2 * Math.sin(t * 1.1));
-    // Baals Augen glimmen langsam auf und ab, ab und zu ein Lidschlag
-    const ek = 0.55 + 0.45 * Math.sin(t * 0.8);
-    if ((t + 1.3) % 6.1 > 0.16) {
-      for (const [ex, ey] of TA.EYES) {
-        glow(c, L.redAura, ex, ey, 70, 44, 0.35 + 0.4 * ek);
-        box(c, ex - 8, ey - 2, 16, 4, ek > 0.5 ? '#ff4a24' : '#c0201a');
-        box(c, ex - 2, ey - 2, 6, 2, ek > 0.7 ? '#ffe090' : '#ff8a40');
-      }
+    // Ebenen von hinten nach vorn; put legt ein weiteres Bild (Schein) an dieselbe Stelle
+    for (const id of ['sky', 'far', 'depth', 'gate', 'ground']) {
+      const [ox, oy] = tiltOf(id), units = () => c.setTransform(0.5, 0, 0, 0.5, ox, oy);
+      const put = (pic) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(TL[pic], ox - TILT.pad, oy - TILT.pad); units(); };
+      put(id);
+      TA.fx[id](c, t, put);
+      worldOX = ox; worldOY = oy;      // Schalen und Barbaren stehen auf der letzten Ebene, den Stufen
     }
 
-    // Ferne: Gemäuer mit flackernden Fenstern und glühendem Tor
-    layer('far');
-    u();
-    for (const [x, y, i] of TA.WINDOWS) {
-      const f = flick(t * 0.6, i);
-      box(c, x, y, 4, 6, f > 0.95 ? '#ffd060' : f > 0.86 ? '#ff7a2a' : '#8a2a10');
-    }
-    glow(c, L.fireGlow, TA.KEEP_X, TA.KEEP_BASE - 14, 140, 90, 0.6 + 0.25 * Math.sin(t * 2.3));
-    drawFog(c, t, 0, 0, TA.KEEP_BASE - 20, 0.12, 5, Lb.ruins.fog);
+    TA.BOWLS.forEach(([x, y], i) => {
+      pixEllipse(c, x, y + 2, 30, 4, 'rgba(0,0,0,0.55)');
+      drawSpriteAt(c, BD.hell.lightPic(i), x, y);
+      spriteDraw(x, y, (sc) => BD.hell.light(sc, i, t), { outline: '#0a0608' });
+      glow(c, L.playerLight, x, y - 90, 380, 380, flick(t, i));
+    });
 
-    // Ruinen-Rahmen (sacht schwankend), Boden mit pulsierender Lava
-    layer('mid', Math.round(Math.sin(t * 0.23) * 2));
-    layer('ground');
-    worldOX = ox; worldOY = oy;   // die Barbaren stehen auf dem Boden
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = stepA(0.45 + 0.3 * Math.sin(t * 1.7));
-    c.drawImage(TL.groundGlow, ox - TILT.pad, oy - TILT.pad);
-    c.restore();
-    u();
-
-    // die Barbaren auf den Felsvorsprüngen, zur Mitte gewandt; der zuletzt gewählte im Fackelschein
+    // die Barbaren auf den Stufen, zur Mitte gewandt; der zuletzt gewählte im Fackelschein
     HERO_IDS.forEach((id, i) => {
       const [x, y] = TA.HEROES_AT[i];
       if (id === g.hero) glow(c, L.playerLight, x, y - 50, 300, 300, 0.75 + 0.1 * Math.sin(t * 3));
@@ -8207,17 +8168,7 @@ const Render = (() => {
       const fr = Math.floor(t * 1.6 + i * 0.5) % 2 ? 'idle1' : 'idle0';
       drawSpriteAt(c, Sprites.get(HEROES[id].sprite, fr, { flip: x > VIEW_W / 2, pal: Mastery.spritePal(id, false) }), x, y);
     });
-
-    // Glutfunken steigen aus der Lava
-    c.save();
-    for (let i = 0; i < 36; i++) {
-      const p = (t * (0.05 + (i % 7) * 0.012) + i * 0.173) % 1;
-      const x = ((i * 137.5) % VIEW_W) + Math.sin(t * 0.7 + i) * 18;
-      const y = VIEW_H + 10 - p * 440;
-      c.globalAlpha = stepA((1 - p) * 0.9);
-      box(c, x, y, i % 4 ? 2 : 4, i % 4 ? 2 : 4, i % 3 ? '#ff8a32' : '#ffd34a');
-    }
-    c.restore();
+    TA.sparks(c, t);
 
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(L.vignette.c, 0, 0);
@@ -8275,6 +8226,9 @@ const Render = (() => {
   }
 
   const SA = makeStoryArt({ snap, box, dither, bands, pixEllipse, makeLayer, glow, makeGlow, stepA, SOUL_COL }, kit);
+
+  // Titelbild (js/titleart.js); steht hier, weil es Baals Haupt aus den Storybildern braucht
+  const TA = makeTitleArt({ snap, box, dither, bands, makeLayer, makeGlow, glow, stepA, flick }, kit, SA);
 
   // Zeile so umbrechen, dass sich beim Schreiben nichts verschiebt
   function storyWrap(c, str, maxW, scale) {
@@ -8356,7 +8310,7 @@ const Render = (() => {
   function warmSteps(g) {
     const useGl = Gfx.level !== 'classic';
     const steps = [() => { if (useGl) Gl.warm(); }, () => { if (useGl) Gl.warm(); },   // Kontext, dann übersetzt der Treiber nebenher
-      BD.ruins.warm, () => { if (!L) bake(); }, prepareTitle, () => { IntroArt.get(); }, needDark, needGlare, needBloodFog,
+      BD.ruins.warm, () => { if (!L) bake(); }, ...titleSteps(), warmTiles, () => { IntroArt.get(); }, needDark, needGlare, needBloodFog,
       () => needStorm('snow'), () => needStorm('sand')];
     for (const id of Object.keys(BD)) {
       if (BD[id].warm) steps.push(BD[id].warm);

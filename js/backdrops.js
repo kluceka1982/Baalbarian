@@ -8145,8 +8145,8 @@ dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
     cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, midFx: caveMidFx, ground: caveGround, groundWet: caveWet, front: caveFront, light: caveLight, lightPic: caveLightPic, keg: kegPic, warm: () => bakeWheels() || (caveLightPic(0), kegPic(), false), bossVeil: ['#08080f', 0.42] },
     graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, groundWet: graveWet, light: graveyardLight, lightPic: graveLampPic, bell: tollBell, crypt: cryptPic, moon: BELFRY.moon, warm: graveWarm, bossVeil: ['#080b18', 0.42] },
     blight: { sky: blightSky, far: blightFar, farFx: blightFarFx, mid: blightMid, midFx: blightMidFx, ground: blightGround, groundWet: blightWet, front: blightFront, light: blightLight, lightPic: pestLampPic, pyre: pestPyre, moon: KIRK.moon, warm: blightWarm, bossVeil: ['#0c0e06', 0.42] },
-    // Pinsel für die Bilder des Vorspanns (js/storyart.js), kein Abschnitt
-    kit: { hash: wyrmHash, noise: wyrmNoise, perLine, join: wyrmJoin, ball: ballAt, cap: capAt, axes: reliefAxes, masonry, ogive, litStone, stars, timber, crag, chain: hellChain, sag: sagLine,
+    // Pinsel für Vorspann (js/storyart.js) und Titelbild (js/titleart.js), kein Abschnitt
+    kit: { hash: wyrmHash, noise: wyrmNoise, perLine, join: wyrmJoin, ball: ballAt, cap: capAt, axes: reliefAxes, relief, masonry, ogive, litStone, stars, timber, crag, chain: hellChain, sag: sagLine,
       litLine, poly: hoardPoly, skull, fir: mistFir, reeds, gems: gemCluster, silk: silkWeb, cage, pixFlame, flyers, heart: heartReady, heartBox: HBOX, HELL, MINE },
     hell: { sky: hellSky, skyFx: hellSkyFx, far: hellFar, farFx: hellFarFx, mid: hellMid, midFx: hellMidFx, ground: hellGround, groundWet: hellWet, groundGlow: hellGroundGlow, front: hellFront, frontDense: hellDense, light: hellLight, lightPic: hellLightPic, fissure: hellFissure, moon: [HSUN.x, HSUN.y, HSUN.r], moonRed: true, warm: hellWarm, bossVeil: ['#0a0509', 0.58] },
   };

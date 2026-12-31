@@ -2074,6 +2074,8 @@ function makeStoryArt(P, K) {
 
   // steps: alles vorab backen (js/loader.js); mehrfach genannte Schritte nur einmal
   return {
+    // Baals Haupt fürs Titelbild (js/titleart.js); STUFF = Nummern der Stoffe in draw
+    sculpt, baalForm, STUFF: { SKIN, HORN, GOLD, HAIR, EYE, MAW, IRON, LID },
     kinds: Object.keys(SCENES),
     bottom: (kind) => (['intro', 'ash', 'dream'].includes(kind) ? BOT : 402),
     steps: [...new Set(Object.values(SCENES).flat().flatMap((s) => s.steps))],
