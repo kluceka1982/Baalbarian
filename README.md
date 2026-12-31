@@ -772,10 +772,11 @@ Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; d
 Das Hauptmenü hat ein neues Titelbild in der Machart der neuen Reiche (`js/titleart.js`). Es liegt auch hinter allen Menüs, die von dort aufgehen. Lage der Kacheln, Tasten und Texte sind unverändert.
 
 - **Das Tor:** Zwei gefesselte Steinriesen (`titan`) tragen den Sturz, als Schlussstein blickt Baals steinernes Haupt herab (dieselbe Form wie im Vorspann) und blinzelt. Dahinter stehen die Türme des Gemäuers vor dem Blutmond.
-- **Der Schlund:** Hinter dem Menü führen gestaffelte Bögen in die Tiefe, unten pocht Glut. Beim Bewegen der Maus verschiebt sich der Blick durch das Tor.
+- **Der Schlund:** Hinter dem Menü führen gestaffelte Bögen in die Tiefe, unten pocht Glut.
 - **Die Stufen:** Feuerschalen, Kerzen, Gebein und Glutadern, dazwischen die vier Barbaren.
-- **Das Logo** hat eigene Buchstaben statt der Pixelschrift (`js/logo.js`): Klingen mit Mittelgrat und Dornen in einer eisernen Fassung, ein großes B und N mit Schwüngen unter dem Wort. Die Füße sind in Blut getaucht, es tropft herab, Risse glühen, und ab und zu wandert ein Glanz darüber. Es sitzt mit der kleiner gewordenen Versions-Plakette auf dem Sturz und neigt sich mit ihm.
+- **Das Logo** hat eigene Buchstaben statt der Pixelschrift (`js/logo.js`): Klingen mit Mittelgrat und Dornen in einer eisernen Fassung, ein großes B und N mit Schwüngen unter dem Wort. Die Füße sind in Blut getaucht, es tropft herab, Risse glühen, und ab und zu wandert ein Glanz darüber. Es sitzt mit der kleiner gewordenen Versions-Plakette auf dem Sturz.
 - **Der Ladebildschirm** trägt denselben Schriftzug: erst kaltes Eisen, das dann mit der Klinge durchglüht.
+- **Ruhiges Bild:** Das Titelbild folgt nicht mehr der Maus und pendelt nicht mehr von selbst.
 - **Die Kacheln** sind in genietetes Eisen auf dunklem Stein gefasst (`frame`): die gewählte glüht, gesperrte liegen in Ketten.
 
 ### v0.10.32 – Baals Traum, neu gemalt
@@ -2753,10 +2754,11 @@ All versions have been renumbered retroactively four times to arrive at this sch
 The main menu has a new title picture in the manner of the repainted realms (`js/titleart.js`). It also stands behind every menu opened from there. Tile positions, keys and texts are unchanged.
 
 - **The gate:** two shackled stone giants (`titan`) bear the lintel, and Baal's head of stone looks down as its keystone (the same shape as in the opening story), blinking now and then. Behind it the towers of the keep rise before the blood moon.
-- **The maw:** behind the menu, arch after arch leads into the depths, where embers throb. Moving the mouse shifts the view through the gate.
+- **The maw:** behind the menu, arch after arch leads into the depths, where embers throb.
 - **The steps:** fire bowls, candles, bones and veins of ember, and among them the four barbarians.
-- **The logo** has letters of its own instead of the pixel font (`js/logo.js`): thorned blades with a central ridge in an iron setting, a large B and N with flourishes beneath the word. Their feet are steeped in blood that drips down, cracks glow, and a gleam wanders across from time to time. It sits on the lintel together with the version badge, now smaller, and tilts along with it.
+- **The logo** has letters of its own instead of the pixel font (`js/logo.js`): thorned blades with a central ridge in an iron setting, a large B and N with flourishes beneath the word. Their feet are steeped in blood that drips down, cracks glow, and a gleam wanders across from time to time. It sits on the lintel together with the version badge, now smaller.
 - **The loading screen** bears the same lettering: cold iron at first, then glowing through along with the blade.
+- **A steady picture:** the title picture no longer follows the mouse, nor does it sway by itself.
 - **The tiles** are set in riveted iron on dark stone (`frame`): the chosen one glows, locked ones lie in chains.
 
 #### v0.10.32 – Baal's Dream, Repainted

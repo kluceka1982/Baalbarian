@@ -395,16 +395,8 @@ const Render = (() => {
   }
 
   /* ---------------- Titelbild des Hauptmenüs (Ebenen: js/titleart.js) ---------------- */
-  const TL = {};      // gebackene Ebenen; mit gespiegeltem Rand, damit beim Neigen keine Lücke entsteht
-  function bakeTitle(id) {
-    if (TL[id]) return;
-    const [fn, hard] = TA.layers[id], src = makeLayer(VIEW_W, VIEW_H, fn, hard).c, P = TILT.pad, B = mkCanvas(PIX_W + P * 2, PIX_H + P * 2);
-    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
-      B.c.setTransform(i ? -1 : 1, 0, 0, j ? -1 : 1, P + (i > 0 ? PIX_W * 2 : 0), P + (j > 0 ? PIX_H * 2 : 0));
-      B.c.drawImage(src, 0, 0);
-    }
-    TL[id] = B.cv;
-  }
+  const TL = {};      // gebackene Ebenen
+  function bakeTitle(id) { TL[id] ||= makeLayer(VIEW_W, VIEW_H, ...TA.layers[id]).c; }
   // Einzelschritte zum Vorladen (warmSteps); fehlt beim Zeichnen noch etwas, wird es nachgeholt
   const titleSteps = () => [...TA.warm, ...Object.keys(TA.layers).map((id) => () => bakeTitle(id))];
   let titleReady = false;
@@ -413,21 +405,6 @@ const Render = (() => {
     for (const f of titleSteps()) while (f() === true);
     titleReady = true;
   }
-  /* Neigung: Die Ebenen folgen der Maus, vorn um höchstens x bzw. y Weltpixel, hinten um den Anteil aus depth.
-     Ohne Maus, oder wenn sie idle Sekunden ruht, pendelt das Bild von selbst (eine Schwingung in swing Sekunden) */
-  const TILT = { pad: 8, x: 8, y: 3, depth: { sky: 0.12, far: 0.25, depth: 0.2, gate: 0.6, ground: 1 }, swing: 14, idle: 6 };
-  const tilt = { x: 0, y: 0, t: 0, mx: -1, my: -1, moved: -99 };
-  function updateTilt(t) {
-    const m = Input.mouse, dt = clamp(t - tilt.t, 0, 0.1);
-    tilt.t = t;
-    if (m.x !== tilt.mx || m.y !== tilt.my) { if (tilt.mx >= 0) tilt.moved = t; tilt.mx = m.x; tilt.my = m.y; }
-    const led = m.inside && t >= tilt.moved && t - tilt.moved < TILT.idle, w = t * Math.PI * 2 / TILT.swing;
-    const k = 1 - Math.exp(-dt * (led ? 6 : 1.5));
-    tilt.x += ((led ? m.x / (VIEW_W / 2) - 1 : Math.sin(w)) - tilt.x) * k;
-    tilt.y += ((led ? m.y / (VIEW_H / 2) - 1 : 0.5 * Math.sin(w * 2)) - tilt.y) * k;
-  }
-  // Versatz einer Titel-Ebene in Weltpixeln
-  const tiltOf = (id) => [Math.round(tilt.x * TILT.x * TILT.depth[id]), Math.round(tilt.y * TILT.y * TILT.depth[id])];
 
   /* ---------------- Bosse (Zeichnungen: js/bossart.js) ---------------- */
   // großer Lichtschein in der Farbe eines Bosses (Aura, Lichtstoß, Todeskampf), je Boss einmal gebacken
@@ -5115,11 +5092,11 @@ const Render = (() => {
   }
 
   function drawTitle(c, g, t) {
-    // Hintergrund: Titel-Szene (drawTitleScene). Logo und Plakette sitzen auf dem Sturz des Tors und neigen sich mit ihm
-    const logo = tr('title.logo'), [ox, oy] = tiltOf('gate').map((v) => v * 2);
-    glow(c, L.titleGlow, VIEW_W / 2 + ox, 150 + oy, L.titleGlow.w, L.titleGlow.h, 0.5 + 0.1 * Math.sin(t * 1.7));
-    const lw = Logo.draw(c, logo, VIEW_W / 2 + ox, 112 + oy, t, TA.beat(t));
-    drawVersionBadge(c, g, t, VIEW_W / 2 + ox + lw / 2 + 18, 106 + oy);
+    // Hintergrund: Titel-Szene (drawTitleScene). Logo und Plakette sitzen auf dem Sturz des Tors
+    const logo = tr('title.logo');
+    glow(c, L.titleGlow, VIEW_W / 2, 150, L.titleGlow.w, L.titleGlow.h, 0.5 + 0.1 * Math.sin(t * 1.7));
+    const lw = Logo.draw(c, logo, VIEW_W / 2, 112, t, TA.beat(t));
+    drawVersionBadge(c, g, t, VIEW_W / 2 + lw / 2 + 18, 106);
     text(c, tr('title.tagline'), VIEW_W / 2, 221, { scale: 2, color: '#c8b8a0' });
     divider(c, VIEW_W / 2, 235, 160);
 
@@ -8140,18 +8117,13 @@ const Render = (() => {
 
   function drawTitleScene(g, t) {
     prepareTitle();
-    updateTilt(t);
     const c = W.c;
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    // Ebenen von hinten nach vorn; put legt ein weiteres Bild (Schein) an dieselbe Stelle
-    for (const id of ['sky', 'far', 'depth', 'gate', 'ground']) {
-      const [ox, oy] = tiltOf(id), units = () => c.setTransform(0.5, 0, 0, 0.5, ox, oy);
-      const put = (pic) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(TL[pic], ox - TILT.pad, oy - TILT.pad); units(); };
-      put(id);
-      TA.fx[id](c, t, put);
-      worldOX = ox; worldOY = oy;      // Schalen und Barbaren stehen auf der letzten Ebene, den Stufen
-    }
+    worldOX = worldOY = 0;      // die Szene steht still
+    // Ebenen von hinten nach vorn; put legt ein weiteres Bild (Schein) darüber
+    const put = (pic) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(TL[pic], 0, 0); c.setTransform(0.5, 0, 0, 0.5, 0, 0); };
+    for (const id of ['sky', 'far', 'depth', 'gate', 'ground']) { put(id); TA.fx[id](c, t, put); }
 
     TA.BOWLS.forEach(([x, y], i) => {
       pixEllipse(c, x, y + 2, 30, 4, 'rgba(0,0,0,0.55)');
