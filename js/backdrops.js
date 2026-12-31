@@ -612,21 +612,6 @@ function makeBackdrops(P) {
      im Bild stehen. at = Stellen auf der Ebene (Einheiten), draw(x, i) zeichnet einen */
   const DENSE = '#07060a';
   const denseAt = (at, draw) => at.forEach((x, i) => draw(snap(x), i));
-  // Höllengemäuer: schwere Ketten aus dem Dunkel, einige mit Haken
-  function hellDense(c) {
-    const r = mulberry32(617);
-    denseAt([250, 330, 1080, 1700, 1770, 2360], (x, i) => {
-      const len = 200 + r() * 150, col = '#060203', hi = '#24100c';
-      for (let y = -8, k = 0; y < len; y += 16, k++) {
-        if (k % 2) box(c, x - 2, y, 6, 20, col);
-        else { box(c, x - 8, y, 18, 20, col); c.clearRect(x - 2, y + 6, 6, 8); box(c, x - 8, y, 2, 18, hi); }
-      }
-      if (i % 2 === 0) {
-        c.strokeStyle = col; c.lineWidth = 8; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(x + 1, len); c.lineTo(x + 1, len + 22); c.arc(x - 13, len + 24, 14, 0, Math.PI * 0.95); c.stroke();
-      }
-    });
-  }
 
   /* =========================================================
      Gemeinsame Pinsel für die neuen Abschnitte
@@ -2663,284 +2648,595 @@ function makeBackdrops(P) {
   const kegPic = () => kegPics || bakeKegs();
 
   /* =========================================================
-     HÖLLENGEMÄUER – ab Welle 21
+     HÖLLENGEMÄUER – ab Welle 21: das Herz in Ketten
+     Vor der schwarzen Sonne hängt ein Herz, größer als ein Haus. Zwei steinerne Riesen halten es an Ketten über dem Blutsee, in den alles
+     fließt, was die Reiche verloren haben. Es schlägt im Takt der Horde; steigt Baals wahre Gestalt herauf, hängen die Ketten leer
      ========================================================= */
+  const HSUN = { x: 620, y: 206, r: 134 };
+  const HEART = { x: HSUN.x + 72, y: 214, s: 88 };      // auf der fernen Ebene; Kamera in der Mitte: genau vor der Sonne
+  const HLAKE = 366;                                     // Ufer drüben
+  const HELL = {
+    sky: bands([[0, '#06050b'], [0.3, '#120a16'], [0.55, '#28101c'], [0.78, '#561a1c'], [0.92, '#a03c1e'], [1, '#f08a3a']], 15),
+    flare: bands([[0, '#5a1410', 0], [0.2, '#8a2412', 0.5], [0.45, '#d84e18', 0.85], [0.75, '#ffa83c'], [1, '#fff4c8']], 9),
+    flesh: bands([[0, '#090206'], [0.14, '#23060d'], [0.34, '#4a0c14'], [0.55, '#80181a'], [0.76, '#b43424'], [0.9, '#f07444'], [1, '#ffd8a0']], 15),
+    vein: bands([[0, '#ff3a1a', 0], [0.35, '#ff4a1e', 0.3], [0.7, '#ff8a30', 0.7], [1, '#ffe890', 0.95]], 6),
+    iron: bands([[0, '#050406'], [0.25, '#15121a'], [0.5, '#332d38'], [0.74, '#6a5a5e'], [0.9, '#c07a50'], [1, '#ffd09a']], 12),
+    giant: bands([[0, '#050409'], [0.2, '#110e18'], [0.42, '#272131'], [0.62, '#48394a'], [0.8, '#8a5048'], [0.92, '#dc8044'], [1, '#ffd08a']], 14),
+    wall: bands([[0, '#06050a'], [0.3, '#130e18'], [0.6, '#291c2a'], [0.82, '#54303a'], [0.94, '#a45434'], [1, '#f0a058']], 12),
+    lake: bands([[0, '#050207'], [0.28, '#12060c'], [0.55, '#2c0a12'], [0.74, '#5c1218'], [0.9, '#ac3420'], [1, '#ff9a50']], 13),
+    near: bands([[0, '#050407'], [0.26, '#120e16'], [0.52, '#2a212c'], [0.76, '#523e46'], [0.92, '#9a6450'], [1, '#e8a878']], 12),
+    skin: bands([[0, '#060408'], [0.3, '#1c1218'], [0.58, '#432a30'], [0.82, '#84544c'], [1, '#e09a6c']], 10),
+    bone: ['#0a0709', '#5c4a48', '#a88c78'],
+    ember: bands([[0, '#1c0508'], [0.3, '#6a1208'], [0.6, '#e85a1a'], [0.85, '#ffb848'], [1, '#fff4c0']], 8),
+  };
+  /* Herzschlag 0…1 (Doppelschlag) und Sekunden seit dem letzten: im Albtraum genau auf dem Herzschlag der Horde, sonst dreimal so schnell */
+  const heartEvery = () => (typeof g !== 'undefined' && g && g.player && lookTier().look >= 2 ? TIER_BEAT : TIER_BEAT / 3);
+  const heartAge = (t) => { const p = heartEvery(); return ((t % p) + p) % p; };
+  function heartBeat(t) {
+    const b = heartAge(t), hit = (d, at) => (d < at ? 0 : d < at + 0.07 ? (d - at) / 0.07 : Math.max(0, 1 - (d - at - 0.07) / 0.3));
+    return Math.max(hit(b, 0), hit(b, 0.26) * 0.72);
+  }
+  // Hat Baal es sich geholt? Dann hängen die Ketten leer
+  const heartGone = () => typeof g !== 'undefined' && !!g && g.state !== 'TITLE' && ((!!g.boss && g.boss.id === 'hell' && (g.boss.form === 'colossus' || g.boss.dead)) || (g.stage === 'after' && g.biome === 'hell'));
+
+  /* ---- Himmel ---- */
+  const sunFlame = (a, d, ph) => {      // Kranz: a = Winkel, d = Abstand vom Rand, ph = 0…1 (läuft rund)
+    const c1 = Math.cos(ph * Math.PI * 2) * 1.1, s1 = Math.sin(ph * Math.PI * 2) * 1.1, X = Math.cos(a), Y = Math.sin(a);
+    const n = wyrmNoise(X * 3.4 + c1 + 20, Y * 3.4 + s1 + 20) * 0.6 + wyrmNoise(X * 9 + s1 + 50 + d * 0.02, Y * 9 - c1 + 50) * 0.4;
+    const len = 7 + Math.max(0, n - 0.34) ** 1.5 * 150;
+    return clamp(1.12 - d / len, 0, 1);
+  };
+  const smokeAt = (x, y) => { const q = wyrmNoise(x * 0.006 + 3, y * 0.014) * 3; return wyrmNoise(x * 0.009 + q * 0.5, y * 0.026 + q * 0.3) * 0.6 + wyrmNoise(x * 0.03 + q, y * 0.062) * 0.28 + wyrmNoise(x * 0.09, y * 0.15 + q) * 0.12; };
   function hellSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#080204'], [0.45, '#1e0606'], [0.8, '#360a06'], [1, '#561408'],
-    ], 9));
-    // schwarze Sonne mit Feuerkranz
-    const mx = 700, my = 118;
-    halo(c, mx, my, 200, [[0, '#ff8a3a', 0.45], [0.25, '#e0401a', 0.22], [0.6, '#a01a10', 0.08], [1, '#5a0a08', 0]]);
-    pixEllipse(c, mx, my, 44, 44, '#ffb060');
-    pixEllipse(c, mx, my, 40, 40, '#0a0204');
-    // Rauchbänder
-    for (let i = 0; i < 6; i++) {
-      const y0 = 150 + i * 42;
-      for (let x = 0; x < w; x += 2) {
-        const v = Math.sin(x * 0.009 + i * 2.1) + Math.sin(x * 0.027 + i);
-        if (v > 0.2) box(c, x, y0 + Math.round(Math.sin(x * 0.01 + i) * 12), 2, 8 + Math.round(Math.sin(x * 0.03) * 4), i % 2 ? '#1a0606' : '#2a0a08');
-      }
+    const S = HSUN;
+    dither(c, 0, 0, w, h, (x, y) => {
+      const d = Math.hypot(x - S.x, (y - S.y) * 1.08), n = smokeAt(x, y), near = Math.exp(-Math.max(0, d - S.r) / 120), up = smokeAt(x + (S.x - x) * 0.03, y + (S.y - y) * 0.05);
+      const edge = clamp((n - up) * 5, -0.3, 0.45);      // Rauchkanten, die zur Sonne zeigen, glühen
+      return clamp(0.1 + (y / HLAKE) ** 2 * 0.24 + near * 0.42 + (n - 0.5) * (0.42 + near * 0.5) + edge * (0.18 + near * 0.9), 0, 0.97);
+    }, HELL.sky);
+    dither(c, S.x - 250, S.y - 210, 500, 430, (x, y) => { const d = Math.hypot(x - S.x, y - S.y) - S.r; return d < 0 ? 1 : clamp(1 - d / 72, 0, 1) ** 1.6 * 0.6; }, bands([[0, '#c8401a', 0], [0.5, '#e8641e', 0.3], [1, '#ffb050', 0.6]], 8));
+    dither(c, S.x - S.r - 2, S.y - S.r - 2, S.r * 2 + 4, S.r * 2 + 4, (x, y) => { const d = Math.hypot(x - S.x, y - S.y); return d > S.r ? null : clamp((d / S.r) ** 7 * 0.9 + (wyrmNoise(x * 0.02, y * 0.02) - 0.5) * 0.12, 0, 1); }, bands([[0, '#050207'], [0.5, '#0d050b'], [0.85, '#2c0a0e'], [1, '#7a1e12']], 7));
+    sunRings();
+  }
+  let sunPics = null;
+  const SUN_N = 10, SUN_W = 2 * (HSUN.r + 74);
+  const sunRings = () => sunPics || (sunPics = Array.from({ length: SUN_N }, (_, f) => makeLayer(SUN_W, SUN_W, (c, w) => dither(c, 0, 0, w, w, (x, y) => {
+    const dx = x - w / 2, dy = y - w / 2, d = Math.hypot(dx, dy) - HSUN.r;
+    if (d < -5 || d > 72) return null;
+    if (d < 0) return clamp(1 + d / 5, 0, 1) * 0.6;
+    const k = sunFlame(Math.atan2(dy, dx), d, f / SUN_N);
+    return k > 0.02 ? k : null;
+  }, HELL.flare)).c));
+  function hellSkyFx(c, t, ox, oy) {
+    const S = HSUN, P = sunRings();
+    c.drawImage(P[Math.floor(t * 7) % SUN_N], ox + S.x - SUN_W / 2, oy + S.y - SUN_W / 2, SUN_W, SUN_W);
+    // Asche und Funken treiben langsam um die Sonne
+    for (let i = 0; i < 46; i++) {
+      const a = i * 2.4 + t * (0.016 + (i % 5) * 0.005), rr = S.r + 18 + ((i * 47) % 190), y = oy + S.y + Math.sin(a) * rr * 0.86;
+      if (y > HLAKE) continue;
+      c.globalAlpha = 0.35 + 0.35 * Math.sin(t * 1.7 + i * 2); box(c, ox + S.x + Math.cos(a) * rr, y, 2, 2, i % 3 ? '#ff8a3a' : '#ffd890');
     }
-    stars(c, w, 40, 19, ['#5a1a0a', '#a03a10', '#ff7a2a'], h * 0.6);
-    // Aschewolken, von unten glutrot beschienen
-    const rc = mulberry32(23);
-    cloudBank(c, rc, 20, 60, 320, '#120406', '#3a0c08', 14, '#7a2a0e');
-    cloudBank(c, rc, mx - 260, my + 70, 200, '#140406', '#5a1a0a', 12, '#a0401a');
-    cloudBank(c, rc, w - 220, 200, 240, '#160606', '#4a120a', 16, '#8a3010');
-    cloudBank(c, rc, 300, 230, 260, '#180606', '#3a0c08', 12, '#c04a1a');
-    // riesige Ketten hängen aus dem Rauch
-    for (const [cx2, len] of [[90, 170], [180, 120], [880, 150]]) {
-      for (let y = -4; y < len; y += 10) { box(c, cx2, y, 4, 8, '#1a0808'); box(c, cx2 - 2, y + 6, 8, 4, '#120404'); }
-      box(c, cx2 - 4, len, 12, 4, '#2a0c0a'); box(c, cx2 + 6, len + 4, 4, 10, '#2a0c0a'); box(c, cx2 + 2, len + 12, 6, 4, '#2a0c0a');
+    c.globalAlpha = 1;
+  }
+
+  // Kapsel bzw. Ellipsoid mit festen Maßen als Funktion (x, y, z) → Abstand: ohne neue Listen je Aufruf, das spart beim Laden Sekunden
+  const capAt = ([ax, ay, az], ra, [bx, by, bz], rb) => { const dx = bx - ax, dy = by - ay, dz = bz - az, n = 1 / (dx * dx + dy * dy + dz * dz), dr = rb - ra; return (x, y, z) => { const X = x - ax, Y = y - ay, Z = z - az; let q = (X * dx + Y * dy + Z * dz) * n; q = q < 0 ? 0 : q > 1 ? 1 : q; const u = X - dx * q, v = Y - dy * q, w = Z - dz * q; return Math.sqrt(u * u + v * v + w * w) - ra - dr * q; }; };
+  const ballAt = (cx, cy, cz, rx, ry, rz) => { const a = 1 / rx, b = 1 / ry, e = 1 / rz, m = -Math.min(rx, ry, rz); return (x, y, z) => { const u = (x - cx) * a, v = (y - cy) * b, w = (z - cz) * e, k0 = Math.sqrt(u * u + v * v + w * w), p = u * a, q = v * b, r = w * e, k1 = Math.sqrt(p * p + q * q + r * r); return k1 > 0 ? k0 * (k0 - 1) / k1 : m; }; };
+  /* ---- Das Herz ---- x nach rechts, y nach oben, z zum Betrachter, 1 = HEART.s Einheiten. q = Schwellung 0…1; die Eisenbänder geben nicht
+     nach, dazwischen quillt der Muskel hervor */
+  const HBAND = [[0.34, 0.94, 0.03, -0.1], [-0.42, 0.9, 0.05, -0.16]];      // Ebenen der Bänder: Normale, Abstand
+  const bandAt = (i, x, y, z) => { const [a, b, e, k] = HBAND[i]; return a * x + b * y + e * z - k; };
+  function heartDist(q) {
+    const v = 1 + q * 0.075, u = 1 + (1 - q) * 0.07, J = wyrmJoin;
+    const left = ballAt(0.04, -0.06, 0, 0.62 * v, 0.68 * v, 0.54 * v), apex = capAt([0.06, -0.24, 0.06], 0.46 * v, [0.2, -0.92, 0.12], 0.15 * v), right = ballAt(-0.3, 0.02, 0.2, 0.4 * v, 0.5 * v, 0.38 * v);
+    const furrow = capAt([0.04, 0.4, 0.68], 0.045, [0.1, -0.5, 0.56], 0.02), earL = ballAt(-0.5, 0.48, 0.04, 0.3 * u, 0.25 * u, 0.3), earR = ballAt(0.46, 0.52, 0.02, 0.32 * u, 0.24 * u, 0.28);
+    const tubes = [[[0.04, 0.4, -0.02], 0.2, [0, 0.9, 0.02], 0.185, 0.04], [[0, 0.9, 0.02], 0.185, [0.18, 1.14, -0.04], 0.175, 0.04], [[0.18, 1.14, -0.04], 0.175, [0.46, 1.08, -0.14], 0.155, 0.04], [[0.46, 1.08, -0.14], 0.155, [0.62, 0.84, -0.22], 0.13, 0.04],
+      [[-0.14, 0.36, 0.36], 0.18, [-0.26, 0.78, 0.32], 0.165, 0.04], [[-0.26, 0.78, 0.32], 0.165, [-0.56, 0.98, 0.2], 0.14, 0.04], [[-0.56, 0.98, 0.2], 0.14, [-0.84, 0.92, 0.1], 0.115, 0.04],
+      [[0.1, 1.2, -0.04], 0.09, [0.06, 1.7, -0.02], 0.075, 0.07], [[0.34, 1.16, -0.08], 0.08, [0.42, 1.7, -0.04], 0.06, 0.07], [[-0.46, 0.6, -0.1], 0.13, [-0.34, 1.7, -0.1], 0.1, 0.06]].map(([A, ra, B, rb, k]) => [capAt(A, ra, B, rb), k]);
+    return (x, y, z) => {
+      let d = y > 1.05 ? 9 : J(left(x, y, z), apex(x, y, z), 0.3);
+      if (y <= 1.05) {
+        d = J(d, right(x, y, z), 0.1);
+        if (z > 0.3) d = -J(-d, furrow(x, y, z), 0.09);                 // Furche zwischen den Kammern
+        if (y > 0) { const ear = 0.022 * Math.sin(y * 26 + x * 9) * Math.sin(x * 21 + z * 8); d = J(J(d, earL(x, y, z) + ear, 0.05), earR(x, y, z) + ear, 0.05); }
+      }
+      if (y > 0.1) for (let i = 0; i < tubes.length; i++) d = J(d, tubes[i][0](x, y, z), tubes[i][1]);
+      if (d > 0.14) return d * 0.84 - 0.03;
+      if (y < 0.5) {      // Kranzgefäße treten hervor, unter den Bändern ist der Muskel eingeschnürt
+        if (z > 0 && d < 0.06) d -= Math.max(0, 0.034 - veinDist(x, y)) * 0.8;
+        for (let i = 0; i < 2; i++) { const e = bandAt(i, x, y, z); if (Math.abs(e) > 0.6) continue; d += 0.055 * Math.exp(-((e / 0.11) ** 2)) - (0.012 + q * 0.03) * Math.exp(-(((Math.abs(e) - 0.24) / 0.11) ** 2)); }
+      }
+      return d * 0.84;
+    };
+  }
+  // Kranzgefäße: Linienzüge auf der Vorderseite, die sich verzweigen; Ergebnis = Abstand
+  const HVEIN = [[[0.02, 0.34], [-0.02, 0.12], [0.07, -0.18], [0.09, -0.48], [0.17, -0.82]], [[-0.01, 0.14], [-0.2, 0.02], [-0.4, -0.06], [-0.5, -0.24]], [[0.05, -0.12], [-0.1, -0.3], [-0.16, -0.52], [-0.08, -0.7]], [[0, 0.2], [0.24, 0.1], [0.46, 0.06], [0.58, -0.1]], [[0.24, 0.1], [0.36, -0.1], [0.4, -0.34]], [[0.09, -0.4], [0.26, -0.46], [0.36, -0.6]], [[-0.1, 0.3], [-0.34, 0.24], [-0.56, 0.14], [-0.62, -0.08]], [[-0.2, 0.02], [-0.26, -0.2], [-0.36, -0.36]]];
+  const HSEG = HVEIN.flatMap((V) => V.slice(1).map((B, i) => [V[i][0], V[i][1], B[0] - V[i][0], B[1] - V[i][1], i / V.length]));
+  function veinDist(x, y) {
+    const X = x + (wyrmNoise(y * 9 + 5, x * 3) - 0.5) * 0.07, Y = y + (wyrmNoise(x * 9 + 9, y * 3) - 0.5) * 0.07;
+    let m = 9;
+    for (const [ax, ay, dx, dy, thin] of HSEG) { const u = X - ax, v = Y - ay, q = Math.max(0, Math.min(1, (u * dx + v * dy) / (dx * dx + dy * dy))), d = Math.sqrt((u - dx * q) ** 2 + (v - dy * q) ** 2) + thin * 0.014; if (d < m) m = d; }
+    return m;
+  }
+  const heartVein = (p) => (p[2] < 0 || p[1] > 0.4 ? 0 : Math.max(0, 1 - veinDist(p[0], p[1]) / 0.036));
+  const HAX = reliefAxes({ yaw: -0.16, pitch: 0.04, roll: 0 }), HLIGHT = { key: [-0.5, 0.62, 0.62], fill: [0.75, -0.3, 0.2] }, HBOX = { x: -96, y: -152, w: 96, h: 124 };
+  let heartPics = null;
+  const HBEATS = 3;
+  // Formen: je Schwellung der Muskel, zuletzt die Bänder mit dem Schloss (beim Laden zeilenweise gerechnet, siehe hellWarm)
+  const heartForms = [];
+  function heartForm(step) {
+    if (heartForms[step]) return heartForms[step];
+    const o = { axes: HAX, s: HEART.s, box: HBOX, ...HLIGHT, fillK: 0.42 };
+    if (step < HBEATS) return (heartForms[step] = relief({ ...o, dist: heartDist(step / (HBEATS - 1)), tint(p) {
+      // Fasern laufen schräg um den Muskel, dazu Flecken; die Gefäße dunkeln zu den Wurzeln hin ab
+      const fib = wyrmNoise(p[0] * 4 + p[1] * 3, p[1] * 17 - p[0] * 12 + p[2] * 5), blot = wyrmNoise(p[0] * 2.4 + 60, p[1] * 2.6 + p[2] * 2 + 60);
+      return (0.3 + 0.4 * fib + 0.32 * blot) * (1 + heartVein(p) * 0.5) * (p[1] > 0.7 ? clamp(1.16 - (p[1] - 0.7) * 0.66, 0.4, 1) : 0.98);
+    } }));
+    const rest = heartDist(0.35), ring = 0.09;
+    return (heartForms[step] = relief({ ...o,
+      dist(x, y, z) {
+        const X = x - 0.06, Y = y + 0.15, Z = z - 0.66;      // Schloss, wo sich die Bänder kreuzen
+        const lock = Math.min(Math.max(Math.abs(X) - 0.13, Math.abs(Y) - 0.16, Math.abs(Z) - 0.06), Math.abs(wyrmLen(X, Y - 0.17, 0) - ring) + Math.abs(Z) * 0.6 - 0.028), band = Math.min(Math.abs(bandAt(0, x, y, z)), Math.abs(bandAt(1, x, y, z))) - 0.058;
+        return Math.min(lock, band > 0.2 ? band : Math.max(rest(x, y, z) - 0.05, band)) * 0.8;
+      },
+      tint(p) {
+        const key = Math.hypot(p[0] - 0.06, p[1] + 0.13) < 0.034 || (Math.abs(p[0] - 0.06) < 0.016 && p[1] < -0.13 && p[1] > -0.23), u = p[0] * 0.93 - p[1] * 0.36, rivet = Math.abs(((u * 5.2) % 1 + 1) % 1 - 0.5) < 0.11 ? 1.45 : 1;
+        return p[2] > 0.7 && key ? 0.08 : (0.72 + 0.5 * wyrmNoise(p[0] * 9, p[1] * 9 + p[2] * 4)) * rivet;
+      },
+    }));
+  }
+  function bakeHeart(step) {
+    heartPics = heartPics || { flesh: [], glow: null, band: null };
+    const pic = (fn, soft) => makeLayer(HBOX.w * 2, HBOX.h * 2, fn, soft).c;
+    if (step < HBEATS) heartPics.flesh[step] = heartPics.flesh[step] || pic((c) => heartForm(step).draw(c, -HBOX.x, -HBOX.y, HELL.flesh));
+    else if (!heartPics.band) {
+      // Glut in den Kranzgefäßen: in der Bildebene, auf die Wölbung der Vorderseite geschätzt
+      heartPics.glow = pic((c) => dither(c, 0, 0, HBOX.w * 2, HBOX.h * 2, (X, Y) => { const x = ((X + HBOX.x) / HEART.s - 0.085) / 0.987, y = -(Y + HBOX.y) / HEART.s; if (Math.abs(x) > 0.7 || y > 0.45 || y < -0.9) return null; const d = veinDist(x, y); return d > 0.05 ? null : 1 - d / 0.05; }, HELL.vein), null);
+      heartPics.band = pic((c) => heartForm(step).draw(c, -HBOX.x, -HBOX.y, HELL.iron, 0.04));
+    }
+    return heartPics;
+  }
+  const heartReady = () => { for (let i = 0; i <= HBEATS; i++) if (!heartPics || (i < HBEATS ? !heartPics.flesh[i] : !heartPics.band)) bakeHeart(i); return heartPics; };
+
+  /* Kette entlang eines Linienzugs: abwechselnd offene Glieder von vorn und schmale von der Seite. s = halbe Gliedlänge, lx/ly = Ort des Lichts */
+  function hellChain(c, pts, s, cols = HELL.iron, lx = HEART.x, ly = HEART.y, k = 1) {
+    let left = 0;
+    for (let i = 0, n = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], l = Math.hypot(bx - ax, by - ay), a = Math.atan2(by - ay, bx - ax), ca = Math.cos(a), sa = Math.sin(a), step = s * 1.42;
+      let u = left;
+      for (; u < l; u += step, n++) {
+        const x = ax + ca * u, y = ay + sa * u, open = n % 2 === 0, W = open ? s * 0.62 : s * 0.24, th = Math.max(1.15, s * 0.2), m = s + 3, ll = Math.hypot(lx - x, ly - y) || 1, ux = (lx - x) / ll, uy = (ly - y) / ll;
+        dither(c, x - m, y - m, m * 2, m * 2, (X, Y) => {
+          const p = (X - x) * ca + (Y - y) * sa, q = -(X - x) * sa + (Y - y) * ca, pe = Math.max(0, Math.abs(p) - (s - W)) * Math.sign(p), r = Math.hypot(pe, q);
+          const d = open ? Math.abs(r - W + th) - th : r - W;
+          if (d > 1.1) return null;
+          if (d > 0) return 0.02;
+          const out = open ? (r > W - th ? 1 : -1) : 1, nx = pe * ca - q * sa, ny = pe * sa + q * ca, nn = Math.hypot(nx, ny) || 1;
+          return clamp((0.4 + (nx * ux + ny * uy) / nn * out * 0.34 + (open ? 0 : 0.1) + (wyrmHash(X | 0, Y | 0) - 0.5) * 0.12) * k, 0.03, 1);
+        }, cols);
+      }
+      left = u - l;
     }
   }
-  // Feuerkranz der schwarzen Sonne: Protuberanzen lodern reihum auf
-  function hellSkyFx(c, t, ox, oy) {
-    const mx = 700, my = oy + 118;
+  const sagLine = (ax, ay, bx, by, sag, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const q = i / n; return [lerp(ax, bx, q), lerp(ay, by, q) + Math.sin(q * Math.PI) * sag]; });
+
+  /* ---- Die Kettenhalter ---- Riesen aus Stein, bis zur Hüfte im Blutsee. x zum Herzen hin, y nach oben; der rechte ist gespiegelt */
+  const GIANT = { s: 100, y: 388, left: HEART.x - 268, right: HEART.x + 268, near: [0.62, 0.98, 0.4], far: [0.92, 1.2, -0.16] };
+  // Hörner: aus der Schläfe nach außen, dann im Bogen nach vorn oben
+  const giantHorn = [[-0.24, 1.72, 0.17, 0.1], [-0.4, 1.8, 0.4, 0.092], [-0.42, 2.02, 0.56, 0.066], [-0.26, 2.2, 0.56, 0.016]];
+  const GIANT_EYE = [0.03, 1.6, 0.11];
+  const giantForm = (() => {
+    const B = ballAt, C = capAt, both = (fn) => [fn(1), fn(-1)];
+    return {      // [Form, weicher Übergang]
+      low: [[C([-0.1, -0.1, 0], 0.4, [-0.34, 0.5, 0], 0.32), 0], [C([-0.06, -0.06, 0.26], 0.27, [0.5, 0.1, 0.44], 0.2), 0.1], ...[0.68, 0.5, 0.32].map((yy) => [B(0.02 - (yy - 0.3) * 0.32, yy, 0.13, 0.15, 0.1, 0.17), 0.035])],      // Bauch, Schenkel (das Knie steht aus dem Blut), Bauchmuskeln
+      chest: [[B(-0.42, 0.92, 0, 0.44, 0.44, 0.56), 0.16], ...both((s) => [B(-0.14, 0.99, 0.22 * s, 0.24, 0.2, 0.26), 0.05]), [B(-0.4, 1.2, 0.5, 0.28, 0.25, 0.25), 0.05], [B(-0.36, 1.2, -0.48, 0.26, 0.24, 0.24), 0.05],
+        // Arme: ziehen die Kette straff
+        [C([-0.38, 1.16, 0.54], 0.19, [0.1, 0.8, 0.66], 0.165), 0.04], [C([0.1, 0.8, 0.66], 0.17, [0.58, 0.97, 0.42], 0.1), 0.03], [C([-0.3, 1.2, -0.48], 0.18, [0.3, 1.04, -0.5], 0.15), 0.04], [C([0.3, 1.04, -0.5], 0.15, [0.86, 1.18, -0.18], 0.1), 0.03], [C([0.36, 0.89, 0.54], 0.16, [0.48, 0.935, 0.475], 0.155), 0.01],
+        ...[GIANT.near, GIANT.far].flatMap(([hx, hy, hz]) => [[B(hx, hy, hz, 0.13, 0.14, 0.14), 0.03], ...[0, 1, 2].map((k) => [B(hx + 0.05, hy + 0.08 - k * 0.075, hz + 0.1, 0.08, 0.036, 0.065), 0.01])])],
+      // Haupt: Nacken, Schädel, Stirnwulst, Nase, vorgeschobener Kiefer
+      head: [[C([-0.42, 1.3, 0], 0.24, [-0.24, 1.56, 0], 0.2), 0.08], [B(-0.17, 1.68, 0, 0.25, 0.26, 0.23), 0.05], [C([0.02, 1.7, -0.13], 0.06, [0.02, 1.7, 0.15], 0.065), 0.03], [C([0.07, 1.66, 0], 0.045, [0.14, 1.53, 0], 0.062), 0.025], [C([-0.1, 1.46, 0], 0.17, [0.06, 1.42, 0], 0.12), 0.04]],
+      eye: B(GIANT_EYE[0] + 0.03, GIANT_EYE[1], GIANT_EYE[2], 0.08, 0.042, 0.075), mouth: C([0.12, 1.455, 0.14], 0.02, [0.14, 1.455, -0.1], 0.02), beard: C([0.02, 1.36, 0], 0.13, [0.08, 1.02, 0.02], 0.05),
+      horn: [0, 1, 2].map((i) => { const [ax, ay, az, ra] = giantHorn[i], [bx, by, bz, rb] = giantHorn[i + 1]; return C([ax, ay, az], ra, [bx, by, bz], rb); }),
+    };
+  })();
+  function giantDist(x, y, z) {
+    const J = wyrmJoin, F = giantForm;
+    let d = 9;
+    const add = (list) => { for (let i = 0; i < list.length; i++) { const k = list[i][1], e = list[i][0](x, y, z); d = k ? J(d, e, k) : Math.min(d, e); } };
+    if (y < 1.2) add(F.low);
+    if (y > 0.2) add(F.chest);
+    if (y > 0.8) {
+      add(F.head);
+      d = -J(-d, F.eye(x, y, z), 0.015); d = -J(-d, F.mouth(x, y, z), 0.015);
+      if (y < 1.5) d = J(d, F.beard(x, y, z) - 0.016 * Math.sin(y * 44) * Math.cos(z * 26), 0.03);
+    }
+    if (y > 1.4) { const Z = Math.abs(z), ring = 0.007 * Math.sin((y * 1.4 + Z) * 46); for (let i = 0; i < 3; i++) d = J(d, F.horn[i](x, y, Z) + ring, 0.02); }
+    return d * 0.88;
+  }
+  const giant = relief({
+    dist: giantDist, axes: reliefAxes({ yaw: 0.5, pitch: 0.02, roll: 0 }), s: GIANT.s, box: { x: -140, y: -222, w: 132, h: 118 },
+    key: [0.8, 0.5, 0.42], fill: [-0.35, 0.55, 0.75], fillK: 0.27,
+    tint(p) {
+      const [ex, ey, ez] = GIANT_EYE;
+      if (Math.hypot(p[0] - ex, (p[1] - ey) * 1.5, Math.abs(p[2]) - ez) < 0.062) return 5;      // Glut in den Höhlen
+      const joint = Math.abs((((p[1] + p[0] * 0.12) % 0.34) + 0.34) % 0.34 - 0.17) > 0.16 ? 0.6 : 1, grain = 0.62 + 0.42 * wyrmNoise(p[0] * 7 + p[2] * 5, p[1] * 8 + 3) + 0.16 * wyrmNoise(p[0] * 21, p[1] * 21 + p[2] * 9);
+      const crack = Math.abs(wyrmNoise(p[0] * 2.6 + p[2] * 1.4 + 17, p[1] * 2.4 + 5) - 0.5) < 0.014 ? 0.3 : 1, wet = p[1] < 0.2 + wyrmNoise(p[0] * 8, 3) * 0.2 ? 0.6 : 1;
+      return grain * joint * crack * wet * 0.9;
+    },
+  });
+  const giantPt = (side, p) => { const [x, y] = giant.pt(0, 0, ...p); return [(side < 0 ? GIANT.left : GIANT.right) - side * x, GIANT.y + y]; };
+
+  /* Ketten am Herzen: straff (Herz da) oder gerissen (leer). Ausschnitt der fernen Ebene ab HCH */
+  const HCH = { x: HEART.x - 200, y: 0, w: 400, h: 420 };
+  let heartChains = null;
+  const chainPics = () => heartChains || (heartChains = [true, false].map((taut) => makeLayer(HCH.w, HCH.h, (c) => {
+    const O = ([x, y]) => [x - HCH.x, y - HCH.y], L = [HEART.x - HCH.x, HEART.y - HCH.y], go = (a, b, sag, s, k) => hellChain(c, sagLine(...O(a), ...O(b), sag), s, HELL.iron, ...L, k);
+    const hx = HEART.x, hy = HEART.y;
+    for (const side of [-1, 1]) {
+      const near = giantPt(side, GIANT.near), far = giantPt(side, GIANT.far);
+      if (taut) { go(far, [hx + side * 52, hy - 20], 5, 8, 0.8); go(near, [hx + side * 50, hy + 26], 9, 10); }
+      else { go(far, [far[0] + side * -8, 392], 0, 8, 0.8); go(near, [near[0] - side * 10, 396], 0, 10); }
+    }
+    for (const [x0, x1, y1, s, len] of [[-118, -44, -34, 8, 150], [128, 48, -38, 8, 118]]) {
+      if (taut) go([hx + x0, -8], [hx + x1, hy + y1], -3, s, 0.9); else go([hx + x0, -8], [hx + x0 * 0.86, len], 0, s, 0.9);
+    }
+    if (taut) go([hx + 22, hy + 82], [hx + 30, 398], 0, 8, 0.85);
+  }).c));
+
+  /* ---- Mauern der Hölle ---- gestaffelte Türme zu beiden Seiten, zur Sonne hin niedriger; Maßwerk, Simse, wenige Fenster mit Glut */
+  const HTOWER = [[-30, 118, -20, 0], [104, 78, 96, 1], [186, 70, 172, 2], [262, 62, 236, 1], [330, 52, 288, 2], [1000, 56, 262, 1], [1040, 84, 178, 2], [1118, 96, 60, 0]];      // [Mitte, halbe Breite…]
+  const hellWins = [];
+  function hellTower(c, x, hw, top, kind, n) {
+    const mx = HEART.x, s = x < mx ? 1 : -1, crown = perLine((X) => top + rough(X, 40 + n, 22) + (Math.floor((X - x + 400) / 12) % 2 ? 7 : 0));
+    const tone = 0.2 + 0.1 * clamp(1 - Math.abs(x - mx) / 620, 0, 1);
+    litStone(c, x - hw - 8, top - 26, hw * 2 + 16, HLAKE - top + 34, (X, Y) => {
+      const dx = X - x, u = dx / hw, v = Y - top;
+      const lip = [44, 128, 236].some((q) => v > q && v < q + 9) ? 5 : 0;
+      if (Math.abs(dx) > hw - 4 + lip || Y < crown(X)) return null;
+      const haze = clamp((Y - HLAKE + 90) / 90, 0, 1) * 0.14, flank = u * s * 0.12;
+      if (lip) return clamp(0.3 + flank + (((v - 44) % 1) < 2 ? 0.1 : 0) + haze, 0, 1);
+      // hohe Blendbögen, darin schlanke Säulen
+      const bay = hw / (kind === 0 ? 2 : 1.4), bx = (((dx + bay * 20) % (bay * 1)) + bay) % bay - bay / 2, sec = v < 128 ? [62, 126] : v < 236 ? [146, 234] : [254, 420], o = ogive(bx, Y, bay * 0.32, top + sec[0] + bay * 0.36, top + sec[1]);
+      if (o > 0) { if (o < 2) return tone + 0.26; return clamp(Math.abs(bx) < 1.4 ? 0.3 : 0.05 + haze, 0, 1); }
+      return clamp(masonry(X + n * 40, Y, 17, 9, 51 + n, tone) + flank + haze - Math.max(0, wyrmNoise(X * 0.05, Y * 0.011 + n) - 0.6) * 0.5, 0, 1);
+    }, HELL.wall, mx, 0.5);
+  }
+  function hellFar(c, w, h) {
+    const mx = HEART.x, E = HELL;
+    hellWins.length = 0;
+    // ferne Zinnen im Dunst hinter dem See
+    const back = perLine((x) => { const d = Math.abs(x - mx); return 352 - Math.max(0, d - 150) * 0.24 + rough(x, 21, 30) - (Math.floor(x / 9) % 2 ? 4 : 0) - (wyrmHash(Math.floor(x / 46), 33) > 0.6 ? 26 + (1 - Math.abs((x / 46) % 1 - 0.5) * 2) * 22 : 0); });
+    dither(c, 0, 150, w, HLAKE - 146, (x, y) => (y < back(x) ? null : clamp(0.46 + (y - 330) / 130 - (y - back(x) < 2 ? -0.16 : 0) + (wyrmNoise(x * 0.05, y * 0.1) - 0.5) * 0.14, 0, 1)), bands([[0, '#120a14'], [0.5, '#22101a'], [0.8, '#401a22'], [1, '#6a2a26']], 8));
+    HTOWER.map((q, i) => [...q, i]).sort((a, b) => Math.abs(b[0] - mx) < Math.abs(a[0] - mx) ? 1 : -1).forEach(([x, hw, top, kind, i]) => hellTower(c, x, hw, top, kind, i));
+    for (const [x, y, ww] of [[92, 236, 7], [206, 330, 6], [1052, 262, 6], [1096, 196, 7], [30, 180, 8]]) {
+      dither(c, x - ww - 4, y - ww * 2 - 4, ww * 2 + 8, 40, (X, Y) => { const o = ogive(X - x, Y, ww, y, y + 20); return o > 0 ? (Math.abs(X - x) < 1.2 || Math.abs(Y - y - 6) < 1 ? 0.1 : 0.95 - (Y - y + ww) / 60) : o > -3 ? 0 : null; }, E.ember);
+      hellWins.push([x, y + 4]);
+    }
+    // Blutsee: die Sonne liegt als Ring darin, das Herz als dunkler Fleck
+    dither(c, 0, HLAKE, w, h - HLAKE, (x, y) => {
+      const q = (y - HLAKE) / 90, k = 0.16 + q, dx = x - mx, n = wyrmNoise(x * 0.02 / k, y * 0.24 / Math.sqrt(k)) * 0.62 + wyrmNoise(x * 0.065 / k + 9, y * 0.55) * 0.38;
+      const ring = Math.exp(-(((Math.abs(dx) - 128) / (26 + q * 40)) ** 2)), mid = Math.exp(-((dx / 70) ** 2)), far = Math.exp(-((dx / 330) ** 2));
+      return clamp(0.24 + far * 0.14 - q * 0.16 + (n - 0.5) * (0.4 + ring * 0.7) + ring * 0.3 + mid * 0.1 + (y < HLAKE + 3 ? 0.34 * far : 0), 0, 1);
+    }, E.lake);
+    dither(c, 0, HLAKE - 34, w, 60, (x, y) => clamp(1 - Math.abs(y - HLAKE + 2) / 32 + (wyrmNoise(x * 0.014, y * 0.05) - 0.5) * 0.9, 0, 1), bands([[0, '#4a2430', 0], [0.6, '#5c2c34', 0.2], [1, '#8a4a44', 0.36]], 6));
+    // Riesen; am See werden sie nass und spiegeln sich
+    const G2 = makeLayer(264, 236, (b) => giant.draw(b, 140, 222, E.giant));
+    for (const side of [-1, 1]) {
+      const gx = side < 0 ? GIANT.left : GIANT.right;
+      c.save(); c.translate(snap(gx), 0); if (side > 0) c.scale(-1, 1);
+      c.drawImage(G2.c, -140, GIANT.y - 222, 264, 236); c.restore();
+      dither(c, gx - 130, GIANT.y - 4, 260, 34, (x, y) => { const q = (y - GIANT.y + 4) / 34, top = 4 + wyrmNoise(x * 0.05, 3) * 7, d = Math.abs(x - gx) - 84; if (y - GIANT.y + 4 < top || d > 40) return null; return clamp(0.2 + (wyrmNoise(x * 0.05, y * 0.4) - 0.5) * 0.5 + (y - GIANT.y + 4 < top + 2 ? 0.45 : 0) - q * 0.1, 0, 1); }, E.lake);
+      // Kette über den Rücken hinab
+      const b = giantPt(side, [-0.62, 1.36, 0.42]), e = giantPt(side, [-1.0, 0.06, 0.2]); hellChain(c, sagLine(...b, ...e, 0), 9, E.iron, mx, HEART.y, 0.62);
+    }
+    chainPics();
+  }
+  // Adern des Herzens: laufen aus den Gefäßen hinauf in die Finsternis. Zwei Fassungen: Fleisch und Glut (dort wandert der Schlag hinauf)
+  const HROOT = { x: HEART.x - 150, w: 300, h: 124 };
+  let heartRoots = null;
+  const rootPics = () => heartRoots || (heartRoots = [0, 1].map((hot) => makeLayer(HROOT.w, HROOT.h, (c) => {
+    const T = timber(0, 0, HROOT.w, HROOT.h), root = (pts, seed) => T.path(pts.map(([x, y, r]) => [150 + x, y, r]), { seed, rough: 0.16 });
+    root([[5, 112, 6.4], [4, 88, 7.2], [-2, 58, 7.4], [16, 26, 8.4], [4, -12, 10]], 5); root([[33, 108, 5], [36, 84, 5.8], [46, 50, 6], [84, 22, 6.8], [118, -10, 8]], 9); root([[-33, 116, 9.4], [-30, 88, 9.2], [-36, 56, 8.8], [-74, 30, 9], [-96, -12, 11]], 13);
+    root([[16, 30, 4], [46, 16, 3.6], [58, -8, 4]], 21); root([[-60, 38, 4], [-30, 14, 3.4], [-34, -8, 3.4]], 23);
+    T.paint(c, hot ? HELL.vein : HELL.flesh, { moon: hot ? [150, 60] : [96, 150], reach: hot ? 900 : 340, fill: hot ? 1.1 : 0.34, bark: 0.5, rim: hot ? 0 : 0.6 });
+  }, hot ? null : true).c));
+  const heartS = { k: 1, t: 0 };
+  let heartHalo = null;
+  const heartGlow = () => heartHalo || (heartHalo = makeLayer(320, 320, (c) => dither(c, 0, 0, 320, 320, (x, y) => Math.hypot(x - 160, y - 160) / 160, bands([[0, '#ff5a24', 0.5], [0.35, '#e03414', 0.26], [0.7, '#a01a10', 0.09], [1, '#6a0c0c', 0]], 8)), null).c);
+  // Storybilder: heat = Glut (0…1), sonst undefined; empty = Baal ist gefallen, die Ketten hängen leer
+  function hellFarFx(c, t, ox, oy, calm = 0, heat, empty = false) {
+    const H = heartReady(), Ch = chainPics(), X = ox + HEART.x, Y = oy + HEART.y, dt = clamp(t - heartS.t, 0, 0.1), beat = heartBeat(t), age = heartAge(t), dim = 1 - calm * 0.45;
+    heartS.t = t;
+    if (heat === undefined) heartS.k = clamp(heartS.k + (heartGone() ? -dt * 1.1 : dt * 2), 0, 1); else heartS.k = empty ? 0 : clamp((heat - 0.3) / 0.1, 0, 1);
+    const k = Math.round(heartS.k * 10) / 10;
+    // Wellen laufen vom Tropfpunkt über den See
+    for (let i = 0; i < 2; i++) {
+      const q = (age + i * heartEvery() / 2) / heartEvery(), rr = 16 + q * 210;
+      c.globalAlpha = (1 - q) * 0.55 * k;
+      for (let a = 0; a < 40; a++) { const y = oy + 392 + Math.sin(a / 40 * Math.PI * 2) * rr * 0.12; if (y < oy + HLAKE + 3) continue; box(c, X + 20 + Math.cos(a / 40 * Math.PI * 2) * rr, y, 6, 2, a % 3 ? '#a02a1a' : '#e86a34'); }
+    }
+    c.globalAlpha = 1;
+    if (!(heat <= 0.3)) for (const [i, [x, y]] of hellWins.entries()) { const f = 0.5 + 0.5 * Math.sin(t * 5 + i * 2.1); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.24 + Math.round(f * 4) * 0.04; c.drawImage(heartGlow(), ox + x - 40, oy + y - 40, 80, 80); c.restore(); }
+    if (k < 1) { c.globalAlpha = 1 - k; c.drawImage(Ch[1], ox + HCH.x, oy + HCH.y, HCH.w, HCH.h); c.globalAlpha = 1; }
+    if (k <= 0) { c.drawImage(rootPics()[0], ox + HROOT.x, oy, HROOT.w, HROOT.h); return; }
+    // Blut steigt in Fäden aus dem See zur Herzspitze
+    for (let n = 0; n < 3; n++) for (let y = 392; y > 288; y -= 4) {
+      const q = (392 - y) / 104, x = X + 20 + Math.sin(q * 5 + n * 2.1 + t * 0.9) * (16 * (1 - q) + 2) + n * 2, on = ((q * 3 - t * 1.4 + n * 0.37) % 1 + 1) % 1;
+      if (on > 0.8) continue;
+      c.globalAlpha = k * (on < 0.2 ? 1 : 0.75); box(c, x, oy + y, on < 0.2 ? 4 : 2, 4, on < 0.2 ? '#f0603a' : n ? '#7a1418' : '#a82220');
+    }
+    c.globalAlpha = k;
+    const f = Math.round(beat * (HBEATS - 1));
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = k * dim * (0.2 + Math.round(beat * 6) / 6 * 0.24); c.drawImage(heartGlow(), X - 170, Y - 170, 340, 340); c.restore();
+    c.globalAlpha = k; c.drawImage(H.flesh[f], X + HBOX.x, Y + HBOX.y, HBOX.w * 2, HBOX.h * 2);
+    c.globalAlpha = 1; c.drawImage(rootPics()[0], ox + HROOT.x, oy, HROOT.w, HROOT.h);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = k * dim * (0.16 + Math.round(beat * 6) / 6 * 0.74); c.drawImage(H.glow, X + HBOX.x, Y + HBOX.y, HBOX.w * 2, HBOX.h * 2);
+    c.restore();
+    c.globalAlpha = k; c.drawImage(H.band, X + HBOX.x, Y + HBOX.y, HBOX.w * 2, HBOX.h * 2); c.drawImage(Ch[0], ox + HCH.x, oy + HCH.y, HCH.w, HCH.h);
+    // der Schlag läuft als Glut die Adern hinauf
+    const wave = 124 - age / 0.75 * 150;
     c.save(); c.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < 16; k++) {
-      const a = k / 16 * Math.PI * 2 + 0.2;
-      const f = 0.5 + 0.5 * Math.sin(t * 2.3 + k * 1.9) * Math.sin(t * 0.7 + k);
-      const len = 4 + Math.round(f * 12) * 2;
-      for (let q = 0; q < len; q += 2) {
-        const rr = 44 + q;
-        c.globalAlpha = 0.55 * (1 - q / (len + 2));
-        box(c, mx + Math.cos(a) * rr - 1, my + Math.sin(a) * rr - 1, 4, 4, q < 4 ? '#ffd060' : '#ff6a1e');
-      }
+    for (const [d, hh, a] of [[0, 8, 0.4], [8, 14, 0.95], [22, 16, 0.6], [38, 20, 0.28]]) {
+      const y0 = clamp(snap(wave + d), 0, HROOT.h), y1 = clamp(snap(wave + d + hh), 0, HROOT.h);
+      if (y1 > y0) { c.globalAlpha = k * dim * a; c.drawImage(rootPics()[1], 0, y0 / 2, HROOT.w / 2, (y1 - y0) / 2, ox + HROOT.x, oy + y0, HROOT.w, y1 - y0); }
     }
     c.restore();
+    // Tropfen
+    for (let i = 0; i < 4; i++) { const q = (t * 0.7 + i * 0.29) % 1; if (q > 0.06) { c.globalAlpha = k; box(c, X + 14 + i * 5, oy + lerp(300, 392, q * q), 2, 6, '#d03a24'); } }
+    c.globalAlpha = 1;
   }
 
-  function hellFar(c, w, h) {
-    const r = mulberry32(97);
-    const rock = ridgeFn(344, 40, 22, 10, 61);
-    // brennende Festung
-    const cx = snap(w * 0.55), by = snap(rock(cx) + 10);
-    [[-50, 120, 16], [-26, 170, 20], [0, 210, 24], [28, 150, 18], [52, 100, 14]].forEach(([dx, th, tw]) => {
-      box(c, cx + dx, by - th, tw, th, '#0e0204');
-      for (let s = 0; s < tw + 4; s += 2) {
-        const hh = snap((1 - Math.abs(s - (tw + 4) / 2) / ((tw + 4) / 2)) * tw * 2);
-        box(c, cx + dx - 2 + s, by - th - hh, 2, hh, '#0e0204');
-      }
-      for (let k = 0; k < 3; k++) box(c, cx + dx + tw / 2 - 2, by - th + 20 + k * 30 + r() * 10, 4, 6, r() < 0.5 ? '#ff7a2a' : '#ffb050');
-    });
-    box(c, cx - 60, by - 60, 136, 60, '#0e0204');
-    // Dämonenfratze über dem Tor: Hörner, glühende Augen, aufgerissenes Maul
-    pixEllipse(c, cx + 8, by - 84, 30, 26, '#0e0204');
-    for (const s of [-1, 1]) {
-      c.fillStyle = '#0e0204';
-      c.beginPath(); c.moveTo(cx + 8 + s * 20, by - 98); c.quadraticCurveTo(cx + 8 + s * 60, by - 110, cx + 8 + s * 56, by - 150); c.lineTo(cx + 8 + s * 50, by - 146); c.quadraticCurveTo(cx + 8 + s * 48, by - 116, cx + 8 + s * 14, by - 104); c.closePath(); c.fill();
-      box(c, cx + 8 + s * 12 - 3, by - 92, 6, 4, '#ff7a2a');
-    }
-    box(c, cx - 6, by - 70, 28, 12, '#5a0a06'); box(c, cx - 4, by - 70, 24, 2, '#ffb050');
-    for (let k = 0; k < 6; k++) box(c, cx - 4 + k * 4, by - 70, 2, 4 + (k % 2) * 2, '#0e0204');
-    // Dornenspitzen auf dem Kamm
-    for (let x = 0; x < w; x += 26 + r() * 40) {
-      const y = rock(x), hh = 10 + r() * 22;
-      c.fillStyle = '#120406'; c.beginPath(); c.moveTo(x - 4, y + 4); c.lineTo(x + (r() - 0.5) * 6, y - hh); c.lineTo(x + 4, y + 4); c.closePath(); c.fill();
-    }
-    fillRidge(c, w, h, rock, '#120406', '#6a1a0a');
-    // Lavafälle über den Fels herab (vorher vom Kamm übermalt)
-    hellFalls.length = 0;
-    for (let i = 0; i < 5; i++) {
-      const lx = snap(60 + i * (w - 120) / 5 + r() * 120), top = snap(rock(lx) + 2), lw = snap(6 + r() * 8);
-      if (Math.abs(lx - cx) < 90) continue;
-      dither(c, lx, top, lw, h - top, (x, y) => (y - top) / (h - top) * 1.2 + Math.abs((x - lx) / lw - 0.5) * 0.6,
-        bands([[0, '#ffd060'], [0.3, '#ff7a1e'], [0.7, '#a0200a'], [1, '#3a0806']], 5));
-      box(c, lx - 4, top - 2, lw + 8, 4, '#ff9a3a');
-      hellFalls.push({ x: lx, y: top, w: lw, h: h - top });
-    }
-    dither(c, 0, 340, w, GROUND_Y - 340, (x, y) => (y - 340) / (GROUND_Y - 340),
-      bands([[0, '#ff4a14', 0], [1, '#ff4a14', 0.12]], 4), true);
+  /* ---- Mittelgrund: das Ufer. Verdammte schleppen Ketten, aus steinernen Fratzen bricht das Blut der Reiche, dazwischen bleibt der Blick frei ---- */
+  const HMID = HSUN.x + 216;
+  const hellShore = perLine((x) => 410 + Math.sin(x * 0.011 + 1) * 4 + rough(x, 61, 11) - 9 * Math.exp(-(((x - 470) / 70) ** 2)) - 9 * Math.exp(-(((x - 1168) / 70) ** 2)));
+  const HSPOUT = [[470, 330, 1], [1168, 326, -1]];
+  // Fratze am Pfeiler: Widderhörner, tiefe Brauen, der aufgerissene Mund ist ein Auslauf
+  const maskForm = (() => {
+    const B = ballAt, C = capAt, horn = [];
+    let A = [0.5, 0.56, 0.1], ra = 0.2;      // Widderhorn: Spirale
+    for (let i = 1; i <= 7; i++) { const w = i * 0.72, R = 0.42 - i * 0.026, E = [0.56 + 0.36 * Math.sin(w * 0.6) + i * 0.022, 0.34 + Math.cos(w) * R, 0.02 + i * 0.05 - Math.sin(w) * 0.16], rb = 0.2 - i * 0.024; horn.push(C(A, ra, E, rb)); A = E; ra = rb; }
+    return { horn, skull: B(0, 0.2, 0, 0.72, 0.66, 0.6), jaw: B(0, -0.42, 0.12, 0.56, 0.52, 0.52), cheek: B(0.42, -0.02, 0.38, 0.2, 0.17, 0.2), eye: B(0.27, 0.13, 0.62, 0.18, 0.11, 0.24), brow: C([0.05, 0.16, 0.72], 0.1, [0.56, 0.46, 0.4], 0.11),
+      nose: C([0, 0.14, 0.7], 0.09, [0, -0.1, 0.84], 0.13), maw: B(0, -0.52, 0.62, 0.33, 0.29, 0.5), teeth: [C([0.2, -0.27, 0.6], 0.055, [0.2, -0.47, 0.62], 0.012), C([0.09, -0.27, 0.6], 0.055, [0.09, -0.37, 0.62], 0.012), C([0.22, -0.78, 0.56], 0.06, [0.24, -0.56, 0.62], 0.012)] };
+  })();
+  function maskDist(px, y, z) {
+    const x = Math.abs(px), J = wyrmJoin, F = maskForm;
+    let d = J(J(F.skull(x, y, z), F.jaw(x, y, z), 0.2), F.cheek(x, y, z), 0.1);
+    d = -J(-d, F.eye(x, y, z), 0.04); d = J(J(d, F.brow(x, y, z), 0.05), F.nose(x, y, z), 0.05); d = -J(-d, F.maw(x, y, z), 0.04);
+    for (const f of F.teeth) d = Math.min(d, f(x, y, z));
+    for (const f of F.horn) d = J(d, f(x, y, z), 0.02);
+    return d * 0.86;
   }
-  const hellFalls = [];
-  // Glutbrocken rutschen die Lavafälle hinab
-  function hellFarFx(c, t, ox, oy) {
-    hellFalls.forEach((f, i) => {
-      const x = ox + f.x;
-      if (x < -20 || x > VIEW_W + 20) return;
-      for (let k = 0; k < 4; k++) {
-        const p = (t * (0.35 + k * 0.07) + k * 0.27 + i * 0.13) % 1;
-        box(c, x + 2 + ((k * 5) % Math.max(2, f.w - 4)), oy + f.y + p * Math.min(f.h, 140), 2, 6, p < 0.5 ? '#fff0a0' : '#ffb050');
+  let hellMasks = null;
+  const maskPics = () => hellMasks || (hellMasks = [1, -1].map((dir) => makeLayer(124, 116, (c) => relief({
+    dist: maskDist, axes: reliefAxes({ yaw: dir * 0.3, pitch: 0.04, roll: 0 }), s: 40, box: { x: -62, y: -58, w: 62, h: 58 },
+    key: [dir * 0.75, 0.55, 0.5], fill: [-dir * 0.5, 0.2, 0.8], fillK: 0.26,
+    tint: (p) => (Math.hypot((Math.abs(p[0]) - 0.27) / 0.09, (p[1] - 0.1) / 0.06) < 1 && p[2] > 0.2 ? 6 : (0.62 + 0.5 * wyrmNoise(p[0] * 7 + 9, p[1] * 7 + p[2] * 3)) * (Math.hypot(p[0] / 0.3, (p[1] + 0.52) / 0.26) < 1 && p[2] < 0.5 ? 0.3 : 1)),
+  }).draw(c, 62, 58, HELL.near.map(([a, b, d, e]) => [a * 0.8, b * 0.76, d * 0.8, e]))).c));
+  /* Verdammter: haul = stemmt sich in die Kette, fall = auf den Knien. Fuß bei (ax, ay), Blick nach rechts */
+  function damned(kind, s, lx, ly, seed) {
+    const w = Math.ceil(84 * s / 2) * 2, h = Math.ceil(76 * s / 2) * 2, m = w / 2, f = h - 4;
+    const cv = makeLayer(w, h, (c) => {
+      const T = timber(0, 0, w, h), P = (pts, tone = 1) => T.path(pts.map(([x, y, r, z = 0]) => [m + x * s, f + y * s, Math.max(1.05, r * s), z * s]), { seed: seed + pts.length, rough: 0.14, tone });
+      if (kind === 'haul') {
+        P([[-6, -25, 4.6], [3, -34, 5.2], [11, -41, 5.6]]); P([[13, -44, 2.6], [18, -46, 4.4, 2]]);                                 // Rumpf, Kopf hängt
+        P([[-6, -24, 3.8, 3], [-1, -13, 3, 3], [-10, -1, 2, 3], [-6, 0, 1.8, 3]]); P([[-7, -24, 3.6, -3], [-16, -13, 2.8, -3], [-25, -2, 1.9, -3], [-21, 0, 1.6, -3]]);
+        P([[11, -42, 2.4, 6], [17, -34, 2, 7], [12, -37, 1.6, 8]]); P([[8, -41, 2.4, -4], [0, -44, 2, 7]]);
+      } else {
+        P([[-7, -11, 4.8], [-3, -21, 5], [5, -28, 5.2]]); P([[7, -30, 2.4], [13, -29, 4.4, 2]]);
+        P([[-7, -11, 4, 3], [6, -8, 3, 3], [4, -1, 2.2, 3], [-6, 0, 1.8, 3]]); P([[-8, -10, 3.8, -3], [-2, -4, 2.8, -3], [-16, -1, 1.8, -3]]);
+        P([[5, -27, 2.2, 5], [12, -17, 1.8, 5], [17, -2, 1.5, 5]]); P([[3, -27, 2.2, -4], [14, -14, 1.7, -4], [23, -1, 1.4, -4]]);
       }
-    });
+      T.paint(c, HELL.skin, { moon: [m + lx, f - 30 * s + ly], reach: 620, fill: 0.42, bark: 0.45, rim: 0.9 });
+      box(c, m + (kind === 'haul' ? 15 : 10) * s, f - (kind === 'haul' ? 42 : 26) * s, 6 * s, 2, '#2a1814');
+    }).c;
+    return { cv, ax: m, ay: f };
   }
-
-  // Fensteröffnungen und Mauerkronen für die animierten Flammen (Einheiten der mittleren Ebene)
-  const hellWindows = [], hellTopFires = [];
+  // Käfig aus Eisenbändern mit Gebein, hängt an einem Galgen
+  function hellCage(c, x, y, s) {
+    const B = ['#050406', '#3c3038', '#a86a4c'];
+    for (let k = 0; k < 3; k++) skull(c, x - 6 * s + k * 6 * s, y + 40 * s - (k % 2) * 4, '#54403c', '#94705c');
+    for (const u of [-1, -0.45, 0.45, 1]) litLine(c, [[x, y], [x + u * 13 * s, y + 9 * s], [x + u * 14 * s, y + 38 * s], [x + u * 9 * s, y + 47 * s]], 1.8 * s, B);
+    for (const [yy, ww] of [[9, 13], [25, 14.5], [40, 14]]) litLine(c, [[x - ww * s, y + yy * s], [x, y + (yy + 2) * s], [x + ww * s, y + yy * s]], 1.8 * s, B);
+  }
+  function hellGibbet(c, x, base, top, dir, s) {
+    const T = timber(x - 90, top - 20, 180, base - top + 30);
+    T.path([[x, base + 4, 6.4 * s], [x + dir * 2, (base + top) / 2, 5.4 * s], [x - dir * 1, top, 4.6 * s]], { seed: 5 + (x | 0), rough: 0.14 });
+    T.path([[x - dir * 12, top + 8, 3.4, 4], [x + dir * 30, top + 3, 3.8, 4], [x + dir * 62, top - 3, 2.8, 4]], { seed: 9 + (x | 0), rough: 0.12 }); T.path([[x + dir * 1, top + 40, 2.8, 5], [x + dir * 26, top + 6, 2.6, 5]], { seed: 3 });
+    T.paint(c, HELL.near, { moon: [HMID, HSUN.y], reach: 560, fill: 0.3, bark: 0.8, rim: 0.9 });
+    const cx = x + dir * 50; hellChain(c, [[cx, top + 4], [cx, top + 44]], 5, HELL.iron, HMID, HSUN.y, 0.8); hellCage(c, cx, top + 44, 1.1 * s);
+  }
+  let hellFlames = [];
   function hellMid(c, w, h) {
-    const r = mulberry32(113);
-    const base = GROUND_Y - 6;
-    hellWindows.length = 0; hellTopFires.length = 0;
-    box(c, 0, base - 6, w, h - base + 6, '#120406');
-    let x = r() * 60;
-    while (x < w) {
-      const sw = snap(160 + r() * 140), sh = 150 + r() * 160;
-      // gezackte Mauerkrone
-      const tops = [];
-      for (let k = 0; k <= sw; k += 12) tops.push(base - sh + (r() < 0.35 ? r() * 60 : r() * 12));
-      for (let k = 0; k < sw; k += 2) {
-        const top = snap(tops[Math.floor(k / 12)]);
-        box(c, x + k, top, 2, base - top, '#1c0a0c');
-      }
-      // Ziegel: Fugen und hellere Steine
-      for (let y = base - 12; y > base - sh - 60; y -= 12) {
-        const off = ((base - y) / 12) % 2 ? 12 : 0;
-        for (let k = 0; k < sw; k += 24) {
-          const bx = x + k + off;
-          if (bx >= x + sw - 2) continue;
-          const top = snap(tops[Math.floor((bx - x) / 12)]);
-          if (y < top) continue;
-          box(c, bx, y, 2, 12, '#140608');
-          if (r() < 0.25) box(c, bx + 2, y + 2, Math.min(22, x + sw - bx - 2), 2, '#2c1214');
-          if (r() < 0.15) box(c, bx + 2, y + 2, Math.min(22, x + sw - bx - 2), 8, '#140608');
-        }
-        box(c, x, y, sw, 2, '#140608');
-      }
-      // Spitzbogenfenster mit Glut dahinter
-      const nWin = sw > 220 ? 2 : 1;
-      for (let wi = 0; wi < nWin; wi++) {
-        const ww = snap(30 + r() * 12), wh = snap(60 + r() * 30);
-        const wx = snap(x + (sw / (nWin + 1)) * (wi + 1) - ww / 2), wb = snap(base - 50 - r() * 40);
-        const minTop = Math.min(...tops.slice(Math.floor((wx - x) / 12), Math.floor((wx + ww - x) / 12) + 1));
-        if (wb - wh - ww * 0.87 < minTop + 10) continue;
-        box(c, wx - 4, wb - wh, ww + 8, wh + 4, '#3a1a1a');
-        dither(c, wx, wb - wh - ww * 0.87, ww, wh + ww * 0.87, (px, py) => {
-          const yy = py - (wb - wh);
-          if (yy < 0 && Math.hypot(Math.abs(px - (wx + ww / 2)) + ww / 2, yy) > ww) return null;
-          return 1 - (py - (wb - wh - ww * 0.87)) / (wh + ww * 0.87);
-        }, bands([[0, '#ffd060'], [0.4, '#ff6a1e'], [1, '#5a0a06']], 5));
-        hellWindows.push({ x: wx + ww / 2, y: wb, w: ww, h: wh });
-      }
-      for (let k = 0; k < 2; k++) if (r() < 0.6) {
-        const fx = x + 20 + r() * (sw - 40);
-        hellTopFires.push({ x: fx, y: snap(tops[Math.floor((fx - x) / 12)]) + 2, w: 18 + r() * 16, h: 26 + r() * 24 });
-      }
-      // Lichtkante von unten
-      dither(c, x, base - 90, sw, 90, (px, py) => (py - (base - 90)) / 90,
-        bands([[0, '#ff5a1e', 0], [1, '#ff5a1e', 0.1]], 3), true);
-      x += sw + 40 + r() * 100;
+    const E = HELL, mx = HMID;
+    hellFlames = [];
+    // Rahmen: gewaltige Pfeiler an den Enden
+    spirePier(c, 212, 214, 424, 17, -1, 207, mx, 0.62, E.near); spirePier(c, 1246, 226, 424, 17, 1, 209, mx, 0.62, E.near);
+    spirePier(c, 52, 60, 428, 32, 1, 203, mx, 0.86, E.near); spirePier(c, 1352, 48, 428, 32, -1, 205, mx, 0.86, E.near);
+    hellGibbet(c, 316, 416, 236, 1, 1); hellGibbet(c, 1050, 416, 262, 1, 0.86);
+    // Auslaufpfeiler unter den Fratzen
+    for (const [x, y] of HSPOUT) litStone(c, x - 34, y - 8, 68, 120, (X, Y) => {
+      const u = (X - x) / (Y > y + 78 ? 32 : Y > y + 70 ? 29 : 24), v = Y - y;
+      if (Math.abs(u) > 1 || v < -4 + rough(X, 71, 8)) return null;
+      return clamp(masonry(X, Y, 22, 13, 73, 0.3) + (X < mx ? u : -u) * 0.14 - (Math.abs(X - x) < 9 && v > 20 ? 0.12 : 0), 0, 1);
+    }, E.near, mx, 0.45);
+    // Ufer: gebrochener Basalt, an der Kante glänzt das Blut
+    dither(c, 0, 380, w, h - 380, (x, y) => {
+      const top = hellShore(x), d = y - top, near = Math.exp(-(((x - mx) / 320) ** 2));
+      if (d < 0) return null;
+      const n = Math.floor(x / 27 + wyrmNoise(x * 0.03, 5) * 1.4), own = wyrmHash(n, 81);
+      if (d < 3) return 0.5 + near * 0.3 + (own - 0.5) * 0.2;
+      return clamp(0.26 + near * 0.08 + (own - 0.5) * 0.18 - d * 0.004 + (wyrmNoise(x * 0.06, y * 0.13) - 0.5) * 0.34 - (Math.abs(wyrmNoise(x * 0.05, y * 0.05 + 8) - 0.5) < 0.02 ? 0.16 : 0), 0.02, 1);
+    }, E.near);
+    const at = (x) => hellShore(snap(x) + 1) + 3;
+    // Schädelhaufen und Pfähle
+    const r = mulberry32(1213);
+    for (const [cx, n, hw, hh] of [[392, 26, 46, 22], [604, 10, 26, 10], [1010, 11, 30, 11], [1236, 30, 50, 25], [134, 20, 44, 18]]) for (let i = 0; i < n; i++) {
+      const q = r() * 2 - 1, up = (1 - q * q) * hh * (1 - i / n), x = cx + q * hw, k = 0.5 + 0.5 * Math.exp(-(((x - mx) / 420) ** 2));
+      skull(c, x, at(x) - 3 - up, k > 0.7 ? '#644c48' : '#46363a', k > 0.7 ? '#a87e66' : '#745a56');
     }
-    // Pfähle mit aufgespießten Schädeln, Ketten
-    for (let i = 0; i < 7; i++) {
-      const sx = snap(r() * w), sh2 = 60 + r() * 50;
-      box(c, sx - 2, base - sh2, 4, sh2, '#1a0a0a');
-      box(c, sx - 1, base - sh2 - 8, 2, 8, '#3a2a2a');
-      skull(c, sx, base - sh2 + 10, '#6a5048', '#8a6a5a');
+    for (const [x, hh, a] of [[424, 74, 0.1], [648, 40, -0.12], [968, 46, 0.14], [1212, 82, -0.08], [1116, 58, 0.1]]) { litLine(c, [[x, at(x) + 2], [x + a * hh, at(x) - hh]], 3, ['#050406', '#2c2028', '#7c5444']); skull(c, x + a * hh, at(x) - hh + 6, '#6a504a', '#b08670'); }
+    // Kettenzüge der Verdammten
+    for (const [x0, dir, list] of [[250, 1, ['haul', 'haul', 'fall']], [1112, -1, ['haul', 'fall', 'haul']]]) {
+      const L = list.map((kind, i) => [kind, x0 + dir * i * 44, 1.06 + (i % 2) * 0.06]);
+      const line = L.map(([kind, x]) => [x + dir * 4, at(x) - (kind === 'haul' ? 44 : 27)]);
+      hellChain(c, [[x0 - dir * 66, at(x0 - dir * 60) + 2], [x0 - dir * 34, at(x0) - 22], ...line, [line[2][0] + dir * 26, line[2][1] + 14], [line[2][0] + dir * 40, 424]], 6, E.iron, mx, HSUN.y, 0.8);
+      L.forEach(([kind, x, s], i) => { const F = damned(kind, s, Math.abs(mx - x), HSUN.y - at(x) + 40, 1301 + i * 7 + (dir < 0 ? 50 : 0)); setFrozen(c, F, x, at(x) + 3, dir < 0); });
     }
-    for (let i = 0; i < 8; i++) {
-      const cx2 = snap(r() * w), len = 40 + r() * 120;
-      for (let y = 0; y < len; y += 6) box(c, cx2, y, 2, 4, '#2a1416');
-      // an jedem zweiten Haken hängt ein Verdammter, ein Käfig oder ein Schädelbündel
-      if (i % 3 === 0) hanged(c, cx2, len, 4, '#1a0808', '#5a1a0a');
-      else if (i % 3 === 1) cage(c, cx2, len, 4, 20, 28, '#2a1416', '#6a5048');
-      else for (let k = 0; k < 3; k++) skull(c, cx2 + (k - 1) * 6, len + 6 + k * 4, '#6a5048', '#8a6a5a');
+    // Fratzen, Becken
+    for (const [i, [x, y, dir]] of HSPOUT.entries()) {
+      c.drawImage(maskPics()[i], snap(x - 62), snap(y - 58), 124, 116);
+      dither(c, x - 40, at(x) - 12, 80, 18, (X, Y) => { const v = (Y - at(x) + 12) / 18, u = (X - x) / (38 - v * 8); return Math.abs(u) > 1 ? null : v < 0.2 ? 0.86 : clamp(0.5 - v * 0.3 + (X < mx ? u : -u) * 0.16, 0, 1); }, E.near);
+      dither(c, x - 34, at(x) - 12, 68, 5, (X) => 0.55 + (wyrmNoise(X * 0.1, 4) - 0.5) * 0.4, E.lake);
     }
-    // Wasserspeier auf den Mauerkronen
-    for (let i = 0; i < 5; i++) {
-      const gx = snap(80 + r() * (w - 160)), gy = snap(base - 160 - r() * 80);
-      box(c, gx - 10, gy, 20, 14, '#1c0a0c'); pixEllipse(c, gx + 6, gy - 4, 8, 7, '#1c0a0c');
-      c.fillStyle = '#1c0a0c'; c.beginPath(); c.moveTo(gx - 10, gy); c.lineTo(gx - 28, gy - 18); c.lineTo(gx - 6, gy - 4); c.closePath(); c.fill();
-      box(c, gx + 4, gy - 10, 2, 6, '#1c0a0c'); box(c, gx + 10, gy - 12, 2, 6, '#1c0a0c');
-      box(c, gx + 6, gy - 6, 2, 2, '#ff7a2a');
-      box(c, gx - 12, gy + 14, 26, 4, '#2c1214');
-    }
+    // Feuerschalen an den großen Pfeilern
+    for (const [x, y] of [[106, 268], [1298, 262]]) { litLine(c, [[x + (x < mx ? -24 : 24), y - 6], [x, y + 6]], 3, ['#050406', '#3c3038', '#a86a4c']); dither(c, x - 15, y - 4, 30, 12, (X, Y) => { const v = (Y - y + 4) / 12; return Math.abs(X - x) > 14 - v * v * 9 ? null : v < 0.2 ? 0.9 : 0.5 - v * 0.3; }, E.iron); hellFlames.push([x, y - 2]); }
   }
   function hellMidFx(c, t, ox, oy) {
-    let s = 0;
-    for (const wn of hellWindows) {
-      const x = ox + wn.x;
-      if (x < -60 || x > VIEW_W + 60) { s++; continue; }
-      pixFlame(c, x, oy + wn.y, wn.w * 0.9, wn.h * 1.1, t, s++);
+    const age = heartAge(t), surge = 0.5 + 0.5 * Math.max(0, 1 - age * 2.2);      // mit jedem Schlag schießt mehr Blut nach
+    for (const [i, [x, y, dir]] of HSPOUT.entries()) {
+      const X = ox + x + dir * 9, end = hellShore(snap(x) + 1) - 8, y0 = y + 26;
+      if (X < -60 || X > VIEW_W + 60) continue;
+      for (let Y = y0; Y < end; Y += 2) {
+        const q = (Y - y0) / (end - y0), hw = 3 + Math.round(surge * 2) + (wyrmNoise(Y * 0.12 - t * 9, i * 5) > 0.55 ? 1 : 0), bx = X + dir * Math.sqrt(q) * 9;
+        box(c, bx - hw - 1, oy + Y, hw * 2 + 2, 2, '#26060c'); box(c, bx - hw, oy + Y, hw * 2 - 1, 2, '#5e0e14');
+        if (wyrmNoise(Y * 0.07 - t * 7, 3 + i) > 0.46) box(c, bx - hw + 2, oy + Y, 2, 2, '#b83a26');
+      }
+      for (let k = 0; k < 7; k++) { const q = (t * 1.9 + k * 0.143) % 1, a = (k - 3) * 6; box(c, X + dir * 9 + a * q, oy + end - Math.sin(q * Math.PI) * (6 + (k % 3) * 4), 2, 2, k % 2 ? '#c8342a' : '#7a1216'); }
     }
-    for (const f of hellTopFires) {
-      const x = ox + f.x;
-      if (x < -60 || x > VIEW_W + 60) { s++; continue; }
-      pixFlame(c, x, oy + f.y, f.w, f.h, t, s++);
-    }
+    for (const [i, [x, y]] of hellFlames.entries()) if (ox + x > -40 && ox + x < VIEW_W + 40) pixFlame(c, ox + x, oy + y, 20, 34, t, i * 3 + 1);
   }
 
-  // Lavarisse: einmal festgelegt, für Boden und Glühen identisch
-  const HELL_CRACKS = (() => {
-    const r = mulberry32(127), out = [];
-    for (let i = 0; i < 34; i++) {
-      let x = r() * ARENA_W, y = 8 + r() * 50;
-      const pts = [[x, y]];
-      for (let q = 0; q < 6; q++) { x += 8 + r() * 18; y += r() * 10 - 5; y = clamp(y, 6, 80); pts.push([x, y]); }
-      out.push(pts);
+  /* ---- Boden: Basaltkruste. Die meisten Fugen sind kalt, in manchen steht die Lava; dazwischen Lachen vom See ---- */
+  function hellCrust(x, y) {      // Scholle an dieser Stelle: e = Abstand zur Fuge (ungefähr Einheiten), own = Eigenwert
+    const sq = 1 + y * 0.012, u = (x + (wyrmNoise(x * 0.05, y * 0.16) - 0.5) * 16) / 62, v = Math.sqrt(y + 4) * 0.62 + (wyrmNoise(x * 0.04 + 9, y * 0.1) - 0.5) * 0.3, i0 = Math.floor(u), j0 = Math.floor(v);
+    let a = 9, b = 9, own = 0;
+    for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
+      const d = Math.hypot(u - i - 0.15 - wyrmHash(i, j * 7 + 3) * 0.7, v - j - 0.15 - wyrmHash(i + 40, j * 5 + 1) * 0.7);
+      if (d < a) { b = a; a = d; own = wyrmHash(i * 3 + 1, j + 17); } else if (d < b) b = d;
     }
-    return out;
-  })();
-  function strokeCracks(c, wd, col) {
-    c.strokeStyle = col; c.lineWidth = wd; c.lineCap = 'round'; c.lineJoin = 'round';
-    for (const pts of HELL_CRACKS) {
-      c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
-      for (const p of pts) c.lineTo(p[0], p[1]);
-      c.stroke();
-    }
+    return { e: (b - a) * 26 / sq, own };
   }
+  const lavaAt = (x, y) => clamp((wyrmNoise(x * 0.0062 + 2, y * 0.02 + 4) - 0.53) * 6, 0, 0.8) * clamp((y - 5) / 8, 0, 1);      // 0…1: wie heiß die Fugen hier sind
+  const bloodAt = (x, y) => wyrmNoise(x * 0.0105 + 31, y * 0.042 + 6) * 0.76 + wyrmNoise(x * 0.05, y * 0.14 + 3) * 0.24 - 0.66;      // > 0: Lache
+  const hellPool = (x, y) => (y > 6 && lavaAt(x, y) < 0.05 ? bloodAt(x, y) : -1);
+  const hellWet = (c, w, h) => dither(c, 0, 0, w, h, (x, y) => (hellPool(x, y) > 0.008 ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]);
   function hellGround(c, w, h) {
-    const r = mulberry32(131);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#2a1010'], [0.4, '#180808'], [1, '#080304']], 6));
-    box(c, 0, 0, w, 4, '#5a1a0a');
-    box(c, 0, 0, w, 2, '#a03a10');
-    box(c, 0, 30, w, 2, '#0c0304');
-    for (let x = r() * 60; x < w; x += 50 + r() * 60) box(c, x, 4, 2, 26, '#0c0304');
-    strokeCracks(c, 5, '#3a0804');
-    strokeCracks(c, 2.5, '#d8501a');
-    strokeCracks(c, 1.5, '#ffd060');
-    rubble(c, r, w, 60, ['#3a1416', '#24080a']);
-    bones(c, r, w, 14, '#5a4a40');
-    for (let i = 0; i < 6; i++) skull(c, r() * w, 10 + r() * 8, '#6a5048', '#8a6a5a');
-    // Verkohlte, die zu fliehen versuchten; zerrissene Ketten
-    for (let i = 0; i < 6; i++) {
-      const x = snap(r() * w), y = snap(14 + r() * 24), s = r() < 0.5 ? -1 : 1;
-      box(c, x - 14, y, 28, 6, '#140606'); pixEllipse(c, x + s * 18, y + 2, 6, 5, '#140606');
-      box(c, x + s * 22, y - 6, 2, 8, '#140606'); box(c, x + s * 24, y - 8, 4, 2, '#140606');
-      box(c, x - 10, y, 14, 2, '#5a1a0a');
+    const r = mulberry32(131), E = HELL, fade = (y) => 1 - 0.5 * (y / h) ** 0.8;
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.86;
+      const s = hellCrust(x, y), hot = lavaAt(x, y);
+      if (s.e < 1.8) return 0.03;
+      return clamp((0.36 + (s.own - 0.5) * 0.22 + (s.e < 5 ? 0.12 : 0) + (wyrmNoise(x * 0.05, y * 0.13) - 0.5) * 0.34 + (wyrmNoise(x * 0.22, y * 0.3) - 0.5) * 0.16 - hot * 0.1) * fade(y), 0.03, 1);
+    }, E.near);
+    dither(c, 0, 0, w, h, (x, y) => { const p = hellPool(x, y); if (p < 0) return null; return p < 0.012 ? 0.3 : clamp(0.36 + (wyrmNoise(x * 0.03, y * 0.3) - 0.5) * 0.4 + (hellPool(x, y - 2) < 0 ? 0.36 : 0) - y * 0.002, 0, 1); }, E.lake);
+    dither(c, 0, 0, w, h, (x, y) => { const hot = lavaAt(x, y); if (hot < 0.05) return null; const e = hellCrust(x, y).e, wd = 1 + hot * 2.8; return e > wd ? null : clamp((1 - e / wd) * 0.8 + hot * 0.4, 0, 1); }, E.ember);
+    dither(c, 0, 0, w, h, (x, y) => { const hot = lavaAt(x, y); if (hot < 0.05) return null; const e = hellCrust(x, y).e; return e > 14 ? null : (1 - e / 14) * hot; }, bands([[0, '#c8401a', 0], [0.5, '#c8401a', 0.16], [1, '#ff7a2a', 0.4]], 5), true);
+    // Gebein, gesprengte Fesseln, Pfeile der Reiche
+    for (let i = 0; i < 22; i++) {
+      const x = (i + 0.15 + r() * 0.7) * w / 22, y = 11 + r() * 34;
+      if (lavaAt(x, y) > 0.1) continue;
+      switch (i % 5) {
+        case 0: case 3: skull(c, x, y, '#5c4a48', '#b0907a'); break;
+        case 1: hellChain(c, sagLine(x - 26, y + 2, x + 24, y - 1, 5, 8), 5, E.iron, x, y - 60, 0.95); break;
+        case 2: for (const [dx, dy, l] of [[-8, 0, 16], [2, 5, 12], [6, -3, 10]]) { box(c, x + dx, y + dy, l, 4, '#1a1012'); box(c, x + dx, y + dy, l - 2, 2, '#8c7264'); } break;
+        default: litLine(c, [[x - 14, y + 4], [x + 12, y - 3]], 2, ['#070506', '#54362a', '#a87450']); litLine(c, [[x + 12, y - 3], [x + 19, y - 5]], 3, ['#070506', '#6a5a5e', '#e0b090']);
+      }
     }
-    for (let i = 0; i < 8; i++) { const x = snap(r() * w), y = snap(8 + r() * 40); for (let k = 0; k < 4; k++) box(c, x + k * 6, y + (k % 2) * 2, 4, 2, '#3a2a2a'); }
   }
-  function hellGroundGlow(c) {
-    strokeCracks(c, 12, 'rgba(255,80,20,0.14)');
-    strokeCracks(c, 6, 'rgba(255,170,60,0.22)');
+  function hellGroundGlow(c, w, h) {
+    dither(c, 0, 0, w, h, (x, y) => { const hot = lavaAt(x, y); if (hot < 0.05) return null; const e = hellCrust(x, y).e; return e > 12 ? null : (1 - e / 12) ** 1.4 * hot; }, bands([[0, '#ff5014', 0], [0.4, '#ff5a1a', 0.16], [1, '#ffaa3c', 0.5]], 6));
   }
 
+  /* Vordergrund: was die Reiche verloren haben, im Gegenlicht; alles bleibt unter den Füßen (FRONT_TOP) */
   function hellFront(c) {
-    const r = mulberry32(137);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#030102';
-    for (let i = 0; i < 12; i++) {
-      const x0 = 30 + i * (span / 12) + r() * 120;
-      // Trümmerbrocken
-      for (let k = 0; k < 3; k++) {
-        const bw = 16 + r() * 22, bh = 10 + r() * 22;
-        c.save(); c.translate(x0 + k * 22, VIEW_H + 4); c.rotate((r() - 0.5) * 0.5);
-        c.fillRect(-bw / 2, -bh, bw, bh + 6); c.restore();
+    const r = mulberry32(1447), base = VIEW_H + 6, N = 10, top0 = FRONT_TOP + 4, dim = (cols, k) => cols.map(([a, b, d, e]) => [a * k, b * k, d * k, e]), ST = dim(HELL.near, 0.6), IR = dim(HELL.iron, 0.62), LI = ['#030204', '#1c1418', '#74483a'];
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 70, fx = x + 104;
+      switch (i % 5) {
+        case 0:      // aufgeschossene Kette
+          for (const [rr, y] of [[44, 4], [40, -8], [33, -19]]) hellChain(c, Array.from({ length: 15 }, (_, k) => { const a = Math.PI * (1 + k / 14); return [fx + Math.cos(a) * rr, VIEW_H + y + Math.sin(a) * 11]; }), 9, IR, fx, 300, 1); break;
+        case 1:      // Schädel
+          for (const [dx, y, d] of [[-30, -6, 1], [-8, -10, -1], [16, -7, 1], [36, -4, -1], [-18, -24, 1], [6, -27, 1], [24, -22, -1], [-3, -42, -1]]) hoardSkull(c, fx + dx, VIEW_H + y, d, y < -20 ? ['#030204', '#3c2c2e', '#9a6c54'] : ['#030204', '#2a1e22', '#6c4a40']); break;
+        case 2:      // eiserne Dornen
+          for (const [dx, hh, l] of [[-40, 40, -6], [-22, 62, -3], [-2, 70, 2], [18, 54, 5], [36, 44, 9]]) dither(c, fx + dx - 14, Math.max(top0, base - hh), 34, hh, (X, Y) => { const q = (Y - base + hh) / hh, u = (X - fx - dx - l * (1 - q)) / (1 + q * 6); return Math.abs(u) > 1 ? null : clamp(0.62 - Math.abs(u + 0.4) * 0.5 - q * 0.2, 0, 1); }, IR); break;
+        case 3:      // versunkene Krone eines Riesen
+          dither(c, fx - 60, top0, 120, base - top0, (X, Y) => { const u = (X - fx) / 54, v = VIEW_H + 2 - Y, tine = Math.abs(((u + 1) * 2.5) % 1 - 0.5) * 2, up = 26 + (1 - tine) * 34 * (wyrmHash(Math.floor((u + 1) * 2.5), 5) > 0.2 ? 1 : 0.4); if (Math.abs(u) > 1 || v > up || v < -8) return null; return clamp((v > 18 && v < 23 ? 0.7 : 0.42) - Math.abs(u + 0.3) * 0.3 + (v > up - 3 ? 0.36 : 0) + (wyrmNoise(X * 0.12, Y * 0.12) - 0.5) * 0.3, 0, 1); }, dim(bands([[0, '#090406'], [0.35, '#2e160c'], [0.65, '#7a4418'], [1, '#ffc868']], 9), 0.62)); break;
+        default:     // geborstener Pfeiler
+          dither(c, fx - 46, top0 + 8, 94, base - top0, (X, Y) => { const u = (X - fx) / 40, v = Y - top0 - 20 - u * 9 - rough(X, 91, 14); if (Math.abs(u) > 1 || v < 0) return null; return clamp((v < 3 ? 0.76 : 0.3) - u * 0.12 - v * 0.004 + (wyrmNoise(X * 0.09, Y * 0.09) - 0.5) * 0.28 - (Math.floor(v) % 22 < 2 ? 0.2 : 0), 0, 1); }, ST);
+          litLine(c, [[fx - 40, VIEW_H - 26], [fx + 40, VIEW_H - 20]], 5, LI);
       }
-      // Eisendornen
-      for (let k = 0; k < 4; k++) {
-        const x = x0 + 70 + k * 10 + r() * 6, hh = 30 + r() * 38;
-        c.beginPath(); c.moveTo(x - 3, VIEW_H + 4); c.lineTo(x, VIEW_H + 4 - hh); c.lineTo(x + 3, VIEW_H + 4); c.closePath(); c.fill();
+      for (const [dx, hw, hh, s] of [[4, 112 + r() * 26, 28 + r() * 10, 0], [164, 88, 22, 3]]) {
+        const cx = x + dx, top = perLine((X) => Math.max(top0, base - hh * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) - wyrmNoise(X * 0.09, i * 7 + s) * 14 + 10));
+        dither(c, cx - hw, VIEW_H - 74, hw * 2, 80, (X, Y) => { const d = Y - top(X); return d < 0 ? null : clamp((d < 3 ? 0.6 : 0.2 - d * 0.006) + (wyrmNoise(X * 0.08, Y * 0.14) - 0.5) * 0.24, 0, 1); }, ST);
       }
     }
   }
-
-  // Feuerbecken auf dreibeinigem Gestell
-  function hellLight(c, i, t) {
-    c.strokeStyle = '#2a2224'; c.lineWidth = 4; c.lineCap = 'square';
-    c.beginPath(); c.moveTo(-16, 0); c.lineTo(-6, -56); c.moveTo(16, 0); c.lineTo(6, -56); c.moveTo(0, -2); c.lineTo(0, -56); c.stroke();
-    c.fillStyle = '#3a3036';
-    c.beginPath(); c.moveTo(-24, -66); c.lineTo(24, -66); c.lineTo(14, -52); c.lineTo(-14, -52); c.closePath(); c.fill();
-    c.fillStyle = '#6a5a5a'; c.fillRect(-24, -68, 48, 3);
-    c.fillStyle = '#ff5a1e'; c.fillRect(-18, -72, 36, 4);
-    c.fillStyle = '#ffd060'; c.fillRect(-10, -72, 6, 2); c.fillRect(4, -72, 8, 2);
-    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 10) + i) * 3);
-    flame(c, 0, -70, 20, 58 * f, sway, '#c8341a');
-    flame(c, 0, -70, 14, 40 * f, sway * 0.8, '#ff8a2a');
-    flame(c, 0, -70, 7, 22 * f, sway * 0.5, '#fff0b0');
+  // Hoher Vordergrund (frontDense): schwere Ketten aus dem Dunkel, einige mit Haken
+  function hellDense(c) {
+    const r = mulberry32(617), D = bands([[0, '#030204'], [0.5, '#0e0a0e'], [0.8, '#241618'], [1, '#6a3828']], 8);
+    denseAt([250, 336, 860, 1500, 1930, 2016, 2360], (x, i) => {
+      const len = 190 + r() * 130;
+      hellChain(c, [[x, -14], [x + 2, len]], 17, D, x + 300, 160, 0.95);
+      if (i % 2 === 0) {
+        litLine(c, [[x + 2, len - 4], [x + 2, len + 24], [x - 4, len + 42], [x - 18, len + 48], [x - 30, len + 40], [x - 33, len + 24]], 8, ['#030204', '#120c10', '#4a2820']);
+        hoardPoly(c, x - 33, len + 26, 0, [[-7, 0], [0, -16], [5, 2]], ['#030204', '#120c10', '#4a2820']);
+      }
+    });
   }
+
+  /* Feuerbecken: gehörnter Schädel trägt auf eisernen Klauen die Schale. Zwei Fassungen. Fuß = (48, 124) */
+  let hellBowls = null;
+  const hellLightPic = (i) => (hellBowls || (hellBowls = [1, -1].map((dir) => bowlPic(makeLayer(96, 128, (c) => {
+    const X = 48, Y = 124, B = ['#050406', '#231c24', '#6e4a3c'], IR = HELL.iron.map(([a, b, d, e]) => [a * 0.74, b * 0.7, d * 0.7, e]);
+    // Dreibein aus Klauen, dazwischen hängt eine Kette mit einem Schloss
+    for (const s of [-1, 1, 0]) { const f = s * 25 + (s ? 0 : dir * 5); litLine(c, [[X + s * 13, Y - 60], [X + s * 9, Y - 38], [X + s * 13, Y - 18], [X + f, Y - 1]], 3.6, B); hoardPoly(c, X + f, Y, 0, [[-5, 0], [-2, -5], [3, -4], [s < 0 ? -9 : 9, 0]], B, 2); }
+    litLine(c, [[X - 10, Y - 34], [X + 10, Y - 34]], 2.6, B); hellChain(c, [[X, Y - 34], [X, Y - 14]], 4, IR, X, Y - 120, 0.9);
+    // Schale: tief, mit Reif und Dornenkranz
+    dither(c, X - 33, Y - 78, 66, 30, (x, y) => {
+      const v = (y - Y + 78) / 28, hw = v < 0.2 ? 32 : 30 * Math.sqrt(Math.max(0, 1 - ((v - 0.16) / 0.86) ** 2)), u = (x - X) / hw;
+      if (Math.abs(u) > 1 || v > 1) return null;
+      if (v < 0.08) return 1; if (v < 0.2) return 0.66 - u * 0.24; if (v < 0.27) return 0.03;
+      return clamp(0.46 - u * 0.34 - v * 0.2 + (Math.abs(((u + 1) * 3.5) % 1 - 0.5) < 0.07 ? 0.2 : 0) + (wyrmNoise(x * 0.2, y * 0.2) - 0.5) * 0.3, 0, 1);
+    }, IR);
+    for (const s of [-1, 1]) { litLine(c, [[X + s * 28, Y - 72], [X + s * 36, Y - 78], [X + s * 37, Y - 90]], 3, B); litLine(c, [[X + s * 18, Y - 54], [X + s * 27, Y - 58], [X + s * 31, Y - 66]], 2.4, B); }
+    hoardSkull(c, X + dir * 2, Y - 60, dir, ['#080507', '#54403a', '#92705a']);
+    for (let k = 0; k < 10; k++) box(c, X - 27 + k * 5.6, Y - 79 - (k % 3), 6, 4, k % 2 ? '#ff8a2a' : '#4a0f08');
+  }), 24, 62))))[i % 2];
+  function hellLight(c, i, t) {
+    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 9) + i) * 3), lick = Math.round(Math.sin(Math.floor(t * 10) * 1.7 + i * 2) * 4);
+    flame(c, -14, -78, 9, 27 * f + lick, sway - 3, '#8e1e0a'); flame(c, 14, -78, 9, 24 * f - lick, sway + 3, '#8e1e0a');
+    flame(c, 0, -78, 18, 50 * f, sway, '#c23412');
+    flame(c, -7, -78, 7, 24 * f + lick, sway, '#ff7a24'); flame(c, 3, -78, 12, 36 * f, sway * 0.8, '#ff8a2a');
+    flame(c, 0, -78, 7, 21 * f, sway * 0.5, '#ffd060'); flame(c, 0, -78, 4, 11 * f, sway * 0.3, '#fff4c0');
+  }
+
+  /* Lavaspalte (Arena-Objekt, gezeichnet in js/render.js): aufgeworfene Kruste, darin Glut; bricht sie auf, steht eine Lohe in voller Breite */
+  let hellRift = null;
+  const riftPics = () => hellRift || (hellRift = [0, 1].map((hot) => makeLayer(100, 28, (c) => {
+    const lip = (X, s) => 5 + wyrmNoise(X * 0.16, s) * 5, mid = (X) => 15 + (wyrmNoise(X * 0.09, 3) - 0.5) * 6;
+    dither(c, 0, 0, 100, 28, (X, Y) => {
+      const u = Math.abs(X - 50) / 47, gap = (3.4 + wyrmNoise(X * 0.2, 9) * 2.4) * Math.sqrt(Math.max(0, 1 - u * u)), d = Y - mid(X);
+      if (u > 1) return null;
+      if (Math.abs(d) < gap) return null;
+      const k = (Math.abs(d) - gap) / (lip(X, d < 0 ? 5 : 7) * (1 - u * u * 0.7));
+      return k > 1 ? null : clamp(0.74 - k * 0.5 + (d < 0 ? 0.08 : -0.06) + (wyrmNoise(X * 0.24, Y * 0.3) - 0.5) * 0.4, 0.04, 1);
+    }, HELL.near);
+    dither(c, 0, 0, 100, 28, (X, Y) => { const u = Math.abs(X - 50) / 47, gap = (3.4 + wyrmNoise(X * 0.2, 9) * 2.4) * Math.sqrt(Math.max(0, 1 - u * u)), d = Math.abs(Y - mid(X)); return u > 1 || d >= gap ? null : clamp((1 - d / gap) * (hot ? 0.7 : 0.4) + (hot ? 0.4 : 0.1) - u * 0.2, 0, 1); }, HELL.ember);
+  }).c));
+  // hot = bricht gerade aus, q = 0…1 seit dem Aufbruch, w = Breite der Gefahr
+  function hellFissure(c, x, G, w, t, hot, q, blink) {
+    c.drawImage(riftPics()[hot || blink ? 1 : 0], snap(x) - 50, G - 13, 100, 28);
+    if (!hot) return;
+    const hh = 96 * Math.min(1, q * 3) * (0.86 + 0.14 * Math.sin(t * 30));      // Zungen nebeneinander: die Glut füllt die volle Breite
+    for (const [kw, kh, col] of [[1, 1, '#7e1a0a'], [0.8, 0.86, '#d8441a'], [0.52, 0.66, '#ff8a28'], [0.24, 0.44, '#ffd870']]) for (let dx = -w / 2 + 3; dx < w / 2 - 2; dx += 2) {
+      const u = dx / (w / 2 * kw); if (Math.abs(u) > 1) continue;
+      const top = snap(hh * kh * (0.5 + 0.62 * wyrmNoise(dx * 0.09 + kw * 9, t * 11)) * (1 - Math.abs(u) ** 3 * 0.6)); box(c, snap(x) + dx, G - top, 2, top, col);
+    }
+    for (let i = 0; i < 9; i++) { const z = (t * 1.7 + i * 0.111) % 1, dx = (i - 4) * 9; box(c, x + dx * (0.6 + z * 0.8), G - Math.sin(z * Math.PI) * hh * (0.9 + (i % 3) * 0.16), 4, 4, i % 2 ? '#ffd060' : '#ff6a20'); }
+  }
+  const HELL_WARM = [...Array.from({ length: HBEATS + 1 }, (_, i) => () => bakeHeart(i)), sunRings, () => rootPics(), () => maskPics(), () => (hellLightPic(0), riftPics(), heartGlow()), () => chainPics()];
+  let hellWarmN = 0;
+  const hellWarm = () => { if (giant.warm()) return true; for (let i = 0; i <= HBEATS; i++) if (heartForm(i).warm()) return true; if (hellWarmN < HELL_WARM.length) HELL_WARM[hellWarmN++](); return hellWarmN < HELL_WARM.length; };
 
   /* =========================================================
      KRÄHENFRIEDHOF – Zerbrochene Reiche: der geborstene Glockenturm
@@ -7578,7 +7874,7 @@ dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
     }
   }
   // geborstener Pfeiler mit Rippenansatz; dir = Seite, zu der die Rippe auskragt
-  function spirePier(c, x, top, base, hw, dir, seed, mx, k = 1) {
+  function spirePier(c, x, top, base, hw, dir, seed, mx, k = 1, cols = VOID.stone) {
     const crown = perLine((X) => top + rough(X, seed, 26)), cap = top + 54;
     litStone(c, x - 110, top - 40, 220, base - top + 40, (X, Y) => {
       const dx = X - x, R = 104, ex = dx - dir * (R + hw - 8), rib = Math.hypot(ex, Y - cap);      // Rippe: Viertelkreis zum fehlenden Gewölbe
@@ -7590,7 +7886,7 @@ dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
       if (Math.abs(Y - cap) < 7) return clamp((round + (Math.abs(Y - cap + 5) < 2 ? 0.24 : 0)) * k, 0, 1);
       const flute = Math.abs(((u + 1) * 2.5) % 1 - 0.5) < 0.12 && Y > cap && Y < base - 24 ? -0.13 : 0;
       return clamp((masonry(X + 500, Y, 60, 24, seed, round) + flute) * k, 0, 1);
-    }, VOID.stone, mx, 0.4);
+    }, cols, mx, 0.4);
   }
   /* Seher in Kapuze und Kutte, Fuß bei (ax, ay), Blick nach rechts oben. pray: kniet mit gefalteten Händen, reach: beide Arme zum Auge,
      bow: die Stirn am Boden, stand: aufrecht mit Stab */
@@ -7850,6 +8146,6 @@ dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
     cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, midFx: caveMidFx, ground: caveGround, groundWet: caveWet, front: caveFront, light: caveLight, lightPic: caveLightPic, keg: kegPic, warm: () => bakeWheels() || (caveLightPic(0), kegPic(), false), bossVeil: ['#08080f', 0.42] },
     graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, groundWet: graveWet, light: graveyardLight, lightPic: graveLampPic, bell: tollBell, crypt: cryptPic, moon: BELFRY.moon, warm: graveWarm, bossVeil: ['#080b18', 0.42] },
     blight: { sky: blightSky, far: blightFar, farFx: blightFarFx, mid: blightMid, midFx: blightMidFx, ground: blightGround, groundWet: blightWet, front: blightFront, light: blightLight, lightPic: pestLampPic, pyre: pestPyre, moon: KIRK.moon, warm: blightWarm, bossVeil: ['#0c0e06', 0.42] },
-    hell: { sky: hellSky, skyFx: hellSkyFx, far: hellFar, farFx: hellFarFx, mid: hellMid, ground: hellGround, groundGlow: hellGroundGlow, front: hellFront, frontDense: hellDense, light: hellLight, midFx: hellMidFx },
+    hell: { sky: hellSky, skyFx: hellSkyFx, far: hellFar, farFx: hellFarFx, mid: hellMid, midFx: hellMidFx, ground: hellGround, groundWet: hellWet, groundGlow: hellGroundGlow, front: hellFront, frontDense: hellDense, light: hellLight, lightPic: hellLightPic, fissure: hellFissure, moon: [HSUN.x, HSUN.y, HSUN.r], moonRed: true, warm: hellWarm, bossVeil: ['#0a0509', 0.58] },
   };
 }

@@ -67,6 +67,14 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.28', 'Der Herr des Höllengemäuers, neu geformt', [
+          'Der Herr des Höllengemäuers hat eine neue Gestalt: ein gekrönter Stiergott in schwarzem Eisen und Gold, die gesprengten Fesseln noch an den Armen. Wo sein Herz schlagen sollte, klafft hinter den Rippen ein leeres Loch.',
+          'Auch sein Thron ist neu gebaut: Basalt und Gold, bewacht von Schädeln, darüber glüht sein Siegel.',
+        ]],
+        ['0.10.27', 'Das Herz in Ketten', [
+          'Das Höllengemäuer ist neu gemalt: Vor einer schwarzen Sonne hängt ein gewaltiges Herz in eisernen Bändern und schlägt. Zwei gehörnte Riesen aus Stein halten die Ketten straff, darunter liegt ein See aus Blut, an dessen Ufer Verdammte schuften.',
+          'Der Boden ist geborstener Basalt mit glühenden Adern und Blutlachen, in denen sich die Kämpfer spiegeln. Feuerschalen und Lavaspalten sind neu.',
+        ]],
         ['0.10.26', 'Der Herr des Sternenturms, neu geformt', [
           'Der Herr des Sternenturms hat eine neue Gestalt: ein ausgezehrter Hexenmeister vor einem Strahlenkranz aus Messing. In seiner aufgebrochenen Brust brennt ein verschluckter Stern, und unter der zerfetzten Kutte ist nur noch Nachthimmel.',
           'Holt er zu einem Zauber aus, glüht der Kristall an seinem Stab auf.',
@@ -3643,6 +3651,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.28', 'The Lord of the Infernal Keep, Reshaped', [
+          'The lord of the Infernal Keep has a new form: a crowned bull god in black iron and gold, the broken shackles still on his arms. Where his heart should beat, an empty hole gapes behind the ribs.',
+          'His throne has been rebuilt too: basalt and gold, guarded by skulls, with his sigil glowing above.',
+        ]],
+        ['0.10.27', 'The Heart in Chains', [
+          'The Infernal Keep has been repainted: before a black sun hangs a colossal heart in iron bands, beating. Two horned giants of stone hold the chains taut above a lake of blood, and the damned toil along its shore.',
+          'The floor is cracked basalt with glowing veins and pools of blood that mirror the fighters. Fire bowls and lava fissures are new.',
+        ]],
         ['0.10.26', 'The Lord of the Star-Sundered Spire, Reshaped', [
           'The lord of the Star-Sundered Spire has a new form: an emaciated warlock before a brass halo of rays. A swallowed star burns in his broken chest, and beneath the tattered robe there is nothing but night sky.',
           'When he winds up a spell, the crystal on his staff flares.',

@@ -959,9 +959,22 @@ function vharogBox(b) {
   const k = VHAROG.box[vharogPose(b)];
   return { x: b.facing > 0 ? b.x + k[0] : b.x - k[1], y: GROUND_Y - k[2], w: k[1] - k[0], h: k[2] };
 }
-const BAAL = { seat: 0.85, throneY: GROUND_Y - 102, w: 92, h: 214, hitH: 250, heartHi: GROUND_Y - 248, heartLo: GROUND_Y - 96, kick: 0.05,
+/* w = Breite für die Arenagrenzen, h = Höhe des Schwerthiebs; box = Trefferzone des Kriegers je Haltung [hinten, vorn, Höhe], am
+   Sprite-Bogen gemessen (baal(…, { leib: true }) in tools/sprite-generator.js, ohne Flügel und Klinge); orb = Kugel über der Hand auf dem
+   Thron, sigil = Siegel auf den Schulterstücken der wahren Gestalt (daraus kommen ihre Kugeln), fistW/fistH = Faust am Boden */
+const BAAL = { throneY: GROUND_Y - 102, w: 92, h: 214, tellY: GROUND_Y - 338, orb: [-104, 262], sigil: [204, 286], fistW: 104, fistH: 78, heartHi: GROUND_Y - 248, heartLo: GROUND_Y - 96, kick: 0.05,
   awakeLava: 70,     // erwacht: Lavabreite an jedem Rand schon ab Phase 1 (px)
+  box: { walk: [-48, 60, 264], comboWind: [-66, 50, 264], comboWind2: [-62, 60, 254], combo: [-46, 84, 246], combo2: [-46, 80, 250],
+    stompWind: [-58, 50, 272], rowWind: [-52, 56, 266], recover: [-42, 78, 230], stagger: [-86, 40, 248] },
   heartMul: 0.25 };  // Herz des Kolosses, solange er nicht zusammengesackt ist (zurückgetretene Kugeln: voller Schaden)
+
+// Haltung des Kriegers (auch Bildname; walk läuft in vier Bildern)
+const baalPose = (b) => (b.act === 'comboWind' ? (b.combo % 2 ? 'comboWind2' : 'comboWind') : b.act === 'combo' ? (b.combo % 2 ? 'combo2' : 'combo')
+  : BAAL.box[b.act] ? b.act : 'walk');
+function baalBox(b) {
+  const [r, f, h] = BAAL.box[baalPose(b)];
+  return { x: b.facing > 0 ? b.x + r : b.x - f, y: GROUND_Y - h, w: f - r, h };
+}
 
 const BOSS_DEFS = {
   /* ---------------- Blutruinen: der Blutgötze ---------------- */
@@ -2093,20 +2106,20 @@ const BOSS_DEFS = {
       return { x: Arena.l + 40, y: 0, w: Arena.r - Arena.l - 80, h: GROUND_Y + 10 };
     },
     target(b) {
-      if (b.form === 'throne') return { x: b.x, y: GROUND_Y - 300 * BAAL.seat };
+      if (b.form === 'throne') return { x: b.x, y: GROUND_Y - 250 };      // das Haupt
       if (b.form === 'colossus') return { x: 960, y: baalHeartY(b) };
       return null;
     },
     parts(b) {
       if (b.form === 'warrior') {
         const open = b.act === 'stagger';
-        return [{ x: b.x - BAAL.w / 2, y: GROUND_Y - BAAL.hitH, w: BAAL.w, h: BAAL.hitH, mul: open ? 1.3 : 0.25 }];   // bis über den Kopf
+        return [{ ...baalBox(b), mul: open ? 1.3 : 0.25 }];
       }
       if (b.form === 'colossus') {
         // das Herz glüht versiegelt hoch oben – erst wenn er nach dem Erdspalter auf die Faust zusammensackt, liegt es offen
         const hy = baalHeartY(b), sunk = b.slump > 0.5;
-        const out = [{ key: 'heart', x: 930, y: hy - 28, w: 60, h: 56, mul: sunk ? 1.5 : BAAL.heartMul, tough: sunk ? null : 'fx.heartSealed' }];
-        for (const f of b.fists) if (f.s === 'stuck') out.push({ key: f, x: f.x - 44, y: GROUND_Y - 64, w: 88, h: 64, clang: 'fx.fist', smash: (g) => baalStun(g, b, f) });
+        const out = [{ key: 'heart', x: 924, y: hy - 30, w: 72, h: 72, mul: sunk ? 1.5 : BAAL.heartMul, tough: sunk ? null : 'fx.heartSealed' }];
+        for (const f of b.fists) if (f.s === 'stuck') out.push({ key: f, x: f.x - BAAL.fistW / 2, y: GROUND_Y - BAAL.fistH, w: BAAL.fistW, h: BAAL.fistH, clang: 'fx.fist', smash: (g) => baalStun(g, b, f) });
         return out;
       }
       return [];      // auf dem Thron unerreichbar
@@ -3079,9 +3092,9 @@ function baalThrone(b, g, dt, p) {
       break;
     case 'orbWind':
       b.hand = 1;
-      b.tell = { x: b.x - 120 * BAAL.seat, y: GROUND_Y - 360 * BAAL.seat, red: false };
+      b.tell = { x: b.x + BAAL.orb[0], y: GROUND_Y - BAAL.orb[1] - 62, red: false };
       if (b.at > 0) break;
-      baalOrb(g, b, b.x - 120 * BAAL.seat, GROUND_Y - 260 * BAAL.seat);
+      baalOrb(g, b, b.x + BAAL.orb[0], GROUND_Y - BAAL.orb[1]);
       if (--b.orbs > 0) b.at = b.cd(0.7);
       else { b.act = 'sit'; b.at = b.cd(2.6); }
       break;
@@ -3109,7 +3122,7 @@ function baalWarrior(b, g, dt, p) {
       else { b.act = 'rowWind'; b.at = b.cd(0.6); Sfx.enemyWindup(false); }
       break;
     case 'comboWind':
-      b.tell = { x: b.x, y: GROUND_Y - BAAL.h - 40, red: false };
+      b.tell = { x: b.x, y: BAAL.tellY, red: false };
       if (b.at > 0) break;
       b.act = 'combo'; b.at = 0.14; b.tell = null;
       b.vx = b.facing * 160;
@@ -3118,7 +3131,7 @@ function baalWarrior(b, g, dt, p) {
       if (b.parried) {
         b.parried = false;
         b.act = 'stagger'; b.at = 2.0;
-        fxText(g, b.x, GROUND_Y - BAAL.h - 40, tr('fx.parried'), '#ffffff', 18, 1.2);
+        fxText(g, b.x, BAAL.tellY, tr('fx.parried'), '#ffffff', 18, 1.2);
         addShake(g, 8);
       }
       break;
@@ -3130,7 +3143,7 @@ function baalWarrior(b, g, dt, p) {
       else { b.act = 'recover'; b.at = b.cd(0.8); }
       break;
     case 'stompWind':
-      b.tell = { x: b.x, y: GROUND_Y - BAAL.h - 40, red: true };
+      b.tell = { x: b.x, y: BAAL.tellY, red: true };
       if (b.at > 0) break;
       for (const d of [-1, 1]) g.hazards.push({ kind: 'wave', x: b.x + d * 60, dir: d, t: 0, dmg: Math.round(18 * b.N.dmg) });
       fxBurst(g, b.x, GROUND_Y, { n: 30, jx: 40, colors: ['#ff7a2a', '#ffb35a', '#3a2428'], angle: -Math.PI / 2, spread: 1.4, speed: [80, 260], life: [0.3, 0.7], grav: 800, add: true });
@@ -3138,7 +3151,7 @@ function baalWarrior(b, g, dt, p) {
       b.act = 'recover'; b.at = b.cd(0.8); b.tell = null;
       break;
     case 'rowWind':
-      b.tell = { x: b.x, y: GROUND_Y - BAAL.h - 40, red: false };
+      b.tell = { x: b.x, y: BAAL.tellY, red: false };
       if (b.at > 0) break;
       for (let i = 0; i < 4; i++) {
         const x = b.x + b.facing * (130 + i * 110);
@@ -3219,7 +3232,7 @@ function baalColossus(b, g, dt, p) {
       b.hand = 1;
       b.tell = { x: 960, y: GROUND_Y - 380, red: false };
       if (b.at > 0) break;
-      baalOrb(g, b, 960 + (b.orbs % 2 ? -150 : 150), GROUND_Y - 300);
+      baalOrb(g, b, 960 + (b.orbs % 2 ? -1 : 1) * BAAL.sigil[0], GROUND_Y - BAAL.sigil[1]);
       if (--b.orbs > 0) b.at = b.cd(0.6);
       else { b.act = 'idle'; b.at = b.cd(2.0); }
       break;

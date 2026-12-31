@@ -995,7 +995,7 @@ const Render = (() => {
   }
 
   // Wellen-Ereignis Blutmond: der Mond (bzw. die Sonne) der Kulisse färbt sich rot – Lage aus js/backdrops.js (moon);
-  // die Ruinen haben schon einen roten Mond, Stollen, Hort und Hölle haben keinen
+  // die Ruinen haben schon einen roten Mond, Stollen und Hort haben keinen
   function drawBloodMoon(c, t, biome) {
     const m = BD[biome].moon;
     if (!m || BD[biome].moonRed) return;
@@ -3146,17 +3146,9 @@ const Render = (() => {
           if (warnOnly) break;
           const hot = o.open > 0;
           glow(c, L.fireGlow, o.x, G - 4, F.w * 1.4, 26, hot ? 0.9 : 0.25 + 0.1 * Math.sin(t * 3 + o.x));
-          for (const [dx, w, dy] of [[-hw, 14, 0], [-hw + 12, 12, 2], [-hw + 22, 16, 0], [-6, 14, 2], [6, 14, 0], [18, 12, 2], [hw - 14, 14, 0]]) {
-            box(c, snap(o.x + dx) - 2, G - 2 + dy, w + 4, 6, INK);          // gezackter Riss im Boden
-            box(c, snap(o.x + dx), G + dy, w, 2, hot ? '#ffe080' : blink && o.warn > 0 ? '#ffb35a' : '#a8341a');
-          }
-          if (hot) {        // Glut schießt hoch
-            const q = 1 - o.open / F.open, hh = snap(96 * Math.min(1, (1 - q) * 3) * (0.8 + 0.2 * Math.sin(t * 30)));
-            glow(c, L.fireGlow, o.x, G - hh / 2, F.w * 2, hh + 50, 1);
-            box(c, o.x - hw + 6, G - hh, F.w - 12, hh, '#ff5a1e');
-            box(c, o.x - hw + 14, G - hh + 8, F.w - 28, Math.max(0, hh - 8), '#ffa030');
-            box(c, o.x - 6, G - hh + 18, 12, Math.max(0, hh - 18), '#ffe080');
-          }
+          if (hot) glow(c, L.fireGlow, o.x, G - 40, F.w * 2, 140, 0.55);
+          // aufgeworfene Kruste; aufgebrochen steht eine Lohe in voller Breite (js/backdrops.js)
+          BD.hell.fissure(c, o.x, G, F.w, t, hot, hot ? 1 - o.open / F.open : 0, !!blink && o.warn > 0);
           break;
         }
       }
@@ -4664,7 +4656,7 @@ const Render = (() => {
     else if (b.id === 'forest' && b.act === 'stuck') { sx = b.x; sy = b.y - 70; }
     else if (b.id === 'shore' && (b.act === 'hooked' || b.act === 'stagger')) { sx = b.x; sy = GROUND_Y - DRAUG.h - 10; rx = 50; }
     else if (b.id === 'pass' && b.act === 'stagger') { sx = b.x + b.facing * 80; sy = GROUND_Y - HRIM.box.stagger[2] - 12; rx = 50; }
-    else if (b.id === 'hell' && (b.act === 'stagger' || b.act === 'stunned')) { sx = b.form === 'warrior' ? b.x : 960; sy = b.form === 'warrior' ? GROUND_Y - BAAL.h - 20 : baalHeartY(b) - 80; rx = 50; }
+    else if (b.id === 'hell' && (b.act === 'stagger' || b.act === 'stunned')) { sx = b.form === 'warrior' ? b.x : 960; sy = b.form === 'warrior' ? GROUND_Y - BAAL.box.stagger[2] - 6 : baalHeartY(b) - 80; rx = 50; }
     if (b.id === 'swamp') for (const h of hydraAll(b)) if (h.alive && h.s === 'stuck') stars(c, h.x, h.y - (h.main ? 104 : 78), 30, t);
     if (sx !== null) stars(c, sx, sy, rx, t);
   }
@@ -8253,6 +8245,7 @@ const Render = (() => {
   const STORY_PAN = [320, 480], STORY_PAN_DUR = 16;   // Intro: Kameraschwenk zum Thron (Einheiten, s)
   const STORY_THRONE = 960;
   const STORY_SEAT = GROUND_Y - 96;                   // Thron besteigen: Standhöhe auf der Sitzfläche
+  const STORY_HEART = ['intro', 'ash', 'dream'];       // hier hängt das Herz noch (oder wieder) in den Ketten, nach Baals Fall nicht
   // knieende Kultisten vor dem Thron: x, zum Thron gewandt
   const STORY_CULT = [700, 760, 816, 1104, 1160, 1220];
   const smooth = (q) => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
@@ -8317,7 +8310,7 @@ const Render = (() => {
     const farX = Math.round(-camX * PAR_MOUNT / 2), midX = Math.round(-camX * PAR_RUINS / 2);
     c.drawImage(lb.far.c, farX, -lift);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    if (bd.farFx && S.heat > 0.3) bd.farFx(c, t, farX * 2, -lift * 2);
+    if (bd.farFx) bd.farFx(c, t, farX * 2, -lift * 2, 0, S.heat, !STORY_HEART.includes(kind));
     c.setTransform(0.5, 0, 0, 0.5, 0, -lift);
     drawFog(c, t, camX, 0.3, GROUND_Y - 120, 0.14 * fogA, 5, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);

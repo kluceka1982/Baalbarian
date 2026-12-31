@@ -310,49 +310,50 @@ function makeBossArt(H) {
   // Wappen am Lebensbalken: nur das gehörnte Haupt
   const vharogCrest = () => (Sprites.has('vharog', 'walk0') ? composePortrait([{ s: Sprites.get('vharog', 'walk0', { flip: true }), x: 0, y: 0 }], 1, [-41, -109, -5, -73]) : null);
 
-  /* ---- Baal: Thron, sitzend und Krieger ganz als Sprites; die wahre Gestalt mit
-     Rumpf und Fäusten als Sprites, die Arme dazwischen im Code (Code-Zeichnung gebacken) ---- */
-  const baalSprites = () => Sprites.has('baal', 'sit') && Sprites.has('baalthrone', 'intact') && Sprites.has('baalcolossus', 'torso') && Sprites.has('baalfist', 'fist');
+  /* ---- Baal: Thron, sitzend und Krieger; die wahre Gestalt aus Rumpf, Armen und Schulterstücken (tools/sprite-generator.js) ---- */
+  const baalSprites = () => Sprites.has('baal', 'sit') && Sprites.has('baalthrone', 'intact') && Sprites.has('baalcolossus', 'torso') && Sprites.has('baalfist', 'rest') && Sprites.has('baalpauldron', 'iron');
   const baalOff = (b) => b.slump * (BAAL.heartLo - BAAL.heartHi) + (1 - (b.rise === undefined ? 1 : b.rise)) * 200 + (b.dead ? b.dieT * b.dieT * 26 : 0);
-
+  // Herzschlag der wahren Gestalt: zwei Stöße, benommen doppelt so schnell. 0…1
+  const baalSchlag = (b, t) => { const q = (t * (b.act === 'stunned' ? 1.9 : 0.95)) % 1; return Math.max(0, 1 - Math.abs(q - 0.08) / 0.08, 0.7 * (1 - Math.abs(q - 0.28) / 0.08)); };
+  // Bildpunkte je Bild (rechts, hoch; aus dem Generator gelesen): Augen, Griff und Spitze der Klinge
+  const BAAL_PT = {
+    walk0: [26, 120, 32, 67, 89, 92], walk1: [26, 118, 29, 65, 84, 93], walk2: [26, 120, 32, 67, 89, 92], walk3: [26, 118, 36, 65, 93, 87],
+    comboWind: [18, 120, -14, 131, -61, 170], comboWind2: [22, 112, -22, 67, -79, 45], combo: [40, 104, 40, 63, 78, 36], combo2: [40, 108, 36, 89, 78, 107],
+    stompWind: [14, 128, 28, 71, 64, 121], rowWind: [20, 124, 26, 121, 39, 181], recover: [38, 96, 41, 51, 70, 12], stagger: [-6, 120, 24, 54, 66, 19],
+  };
   function baalWarriorFrame(b) {
-    switch (b.act) {
-      case 'comboWind': return b.combo % 2 ? 'comboWind2' : 'comboWind';
-      case 'combo': case 'stompWind': case 'rowWind': case 'stagger': return b.act;
-    }
-    return b.vx ? (Math.floor((b.walkT || 0) * 5) % 2 ? 'walk1' : 'walk0') : 'walk0';
+    if (b.y < G - 6) return 'stompWind';                     // springt vom Thron
+    const p = baalPose(b);
+    return p === 'walk' ? 'walk' + (b.vx ? Math.floor((b.walkT || 0) * 6) % 4 : 0) : p;
+  }
+  // Arm der wahren Gestalt: das Bild, dessen Faust der Mitte gleich nah ist (alle 20 Pixel eins); den Rest verdeckt das Schulterstück
+  function baalArm(f) {
+    if (f.s === 'up') return { frame: 'rest', x: 960 + f.side * 292, y: G - 150 };
+    const q = clamp(Math.round((f.x - 960) * f.side / 40) * 20, -80, 220);
+    return { frame: (f.s === 'raise' ? 'r' : 's') + (q < 0 ? 'm' + -q : q), x: f.x, y: G - (f.s === 'raise' ? 300 : 36) };
   }
   function baalSprite(c, b, t) {
-    if (!baalSprites() || b.form === 'colossus') return false;
-    const o = { white: b.flash > 0 };
-    if (b.form === 'throne') {
-      spr(c, Sprites.get('baalthrone', 'intact'), 960, G, b);
-      spr(c, Sprites.get('baal', b.hand > 0.3 ? 'sitCast' : 'sit', o), b.x + shakeOf(b), G, b);
-    } else {
-      spr(c, Sprites.get('baalthrone', 'broken'), 960, G, b);
-      spr(c, Sprites.get('baal', baalWarriorFrame(b), { ...o, flip: b.facing < 0 }), b.x + shakeOf(b), b.y, b);
+    if (!baalSprites()) return false;
+    const o = { white: b.flash > 0 }, sh = shakeOf(b);
+    spr(c, Sprites.get('baalthrone', b.form === 'throne' ? 'intact' : 'broken'), 960, G, b);
+    if (b.form === 'throne') spr(c, Sprites.get('baal', b.hand > 0.3 ? 'sitCast' : 'sit', o), b.x + sh, G, b);
+    else if (b.form === 'warrior') spr(c, Sprites.get('baal', baalWarriorFrame(b), { ...o, flip: b.facing < 0 }), b.x + sh, b.y, b);
+    else {
+      const off = baalOff(b), schlag = baalSchlag(b, t) > 0.45, offen = b.act === 'stunned' || b.slump > 0.5 || b.dead;
+      clipGround(c, () => {
+        spr(c, Sprites.get('baalcolossus', offen ? (schlag ? 'stunbeat' : 'stun') : b.act === 'orbWind' ? 'roar' : schlag ? 'beat' : 'torso', o), 960 + sh, G + off, b);
+        for (const f of b.fists) { const a = baalArm(f); spr(c, Sprites.get('baalfist', a.frame, { ...o, flip: f.side < 0 }), a.x + (f.s === 'stuck' ? 0 : sh), a.y + off, b); }
+        for (const s of [-1, 1]) spr(c, Sprites.get('baalpauldron', 'iron', { ...o, flip: s < 0 }), 960 + s * 196 + sh, G - 260 + off, b);
+      });
     }
     return true;
-  }
-  // wahre Gestalt: Trümmer und Rumpf unter den (gebackenen) Armen, Fäuste darüber
-  function baalUnder(c, b, t) {
-    if (!baalSprites() || b.form !== 'colossus') return;
-    spr(c, Sprites.get('baalthrone', 'broken'), 960, G, b);
-    clipGround(c, () => spr(c, Sprites.get('baalcolossus', b.act === 'orbWind' ? 'roar' : 'torso', { white: b.flash > 0 }), 960 + shakeOf(b), G + baalOff(b), b));
-  }
-  function baalOver(c, b, t) {
-    if (!baalSprites() || b.form !== 'colossus') return;
-    const off = baalOff(b);
-    for (const f of b.fists) {
-      const x = f.s === 'up' ? 960 + f.side * 280 : f.x;
-      const y = f.s === 'stuck' ? G - 36 : f.s === 'raise' ? G - 330 + off : G - 150 + off;
-      spr(c, Sprites.get('baalfist', 'fist', { flip: f.side < 0, white: b.flash > 0 }), x + (f.s === 'stuck' ? 0 : shakeOf(b)), y, b);
-    }
   }
   const baalPortrait = () => (baalSprites() ? composePortrait([
     { s: Sprites.get('baalthrone', 'intact'), x: 0, y: 0 },
     { s: Sprites.get('baal', 'sit'), x: 0, y: 0 },
   ], 0.5) : null);
+  // Wappen am Lebensbalken: das gekrönte Haupt auf dem Thron
+  const baalCrest = () => (baalSprites() ? composePortrait([{ s: Sprites.get('baal', 'sit'), x: 0, y: 0 }], 1, [-22, -152, 26, -104]) : null);
 
   function goetzeFront(c, b, t) {
     if (b.dead && b.dieT > 2.2) return;
@@ -1045,13 +1046,12 @@ function makeBossArt(H) {
     c.restore();
   }
 
-  // armsOnly: Rumpf und Fäuste kommen als Sprites (baalUnder/baalOver), hier nur die Arme
-  function baalColossusArt(c, b, t, armsOnly) {
+  function baalColossusArt(c, b, t) {
     const off = b.slump * (BAAL.heartLo - BAAL.heartHi) + (1 - (b.rise === undefined ? 1 : b.rise)) * 200 + (b.dead ? b.dieT * b.dieT * 26 : 0);
     c.save();
     c.beginPath(); c.rect(Arena.l - 40, -100, Arena.r - Arena.l + 80, G + 8 + 100); c.clip();
     c.translate(960 + shakeOf(b), G + off);
-    if (!armsOnly) {
+    {
       baalWings(c, 1.8, 0.4 + 0.08 * Math.sin(t * 1.2));
       // Rumpf (der Unterleib steckt im Boden)
       poly(c, BAALC.skinDk, [-200, 40, 200, 40, 230, -260, 150, -340, -150, -340, -230, -260]);
@@ -1074,7 +1074,6 @@ function makeBossArt(H) {
       const ex = (sx + fx) / 2 + f.side * 60, ey = Math.min(sy, fy) - 20 + (f.s === 'stuck' ? 60 : 0);
       limb(c, BAALC.skinDk, 64, [sx, sy, ex, ey]);
       limb(c, BAALC.skin, 56, [ex, ey, fx, fy]);
-      if (armsOnly) continue;
       oval(c, BAALC.skin, fx, fy, 50, 42);
       oval(c, BAALC.skinLt, fx + 14, fy - 16, 22, 12);
       for (let i = 0; i < 4; i++) rect(c, BAALC.skinDk, fx - 34 + i * 18, fy + 14, 4, 18);
@@ -1085,13 +1084,12 @@ function makeBossArt(H) {
 
   function baalBody(c, b, t) {
     if (b.form === 'throne') {
-      // Thron etwas kleiner, damit die Anzeigen oben frei bleiben (BAAL.seat)
-      c.save(); c.translate(960, G); c.scale(BAAL.seat, BAAL.seat); c.translate(-960, -G);
+      // Thron etwas kleiner, damit die Anzeigen oben frei bleiben
+      c.save(); c.translate(960, G); c.scale(0.85, 0.85); c.translate(-960, -G);
       baalThroneArt(c, b, t, false); baalSeated(c, b, t);
       c.restore();
       return;
     }
-    if (b.form === 'colossus' && baalSprites()) { baalColossusArt(c, b, t, true); return; }
     baalThroneArt(c, b, t, true);
     if (b.form === 'warrior') baalWarriorArt(c, b, t);
     else baalColossusArt(c, b, t);
@@ -1100,20 +1098,25 @@ function makeBossArt(H) {
   function baalFront(c, b, t) {
     if (b.dead && b.dieT > 3.2) return;
     if (b.form === 'throne') {
-      // Augen und Orb-Hand nach dem Sprite (baalSitting: Kopf bei −128 px, Maßstab 1,06; Orb über der Hand bei [−51, −135] px)
-      const x = b.x + shakeOf(b), ey = G - 289;
-      glow(c, L().fireGlow, x - 14, ey, 40, 26, 0.9); glow(c, L().fireGlow, x + 14, ey, 40, 26, 0.9);
-      if (b.hand > 0.3) glow(c, L().fireGlow, x - 102, G - 270, 120, 120, b.hand);
+      // Augen und Kugel über der Hand, am Sprite gemessen
+      const x = b.x + shakeOf(b), ey = G - (b.hand > 0.3 ? 250 : 246);
+      glow(c, L().fireGlow, x - 4, ey, 30, 18, 0.7); glow(c, L().fireGlow, x + 22, ey, 30, 18, 0.7);
+      glow(c, L().redAura, x + 6, G - 178, 60, 70, 0.25 + 0.1 * Math.sin(t * 2));                                  // das leere Loch glimmt nach
+      if (b.hand > 0.3) glow(c, L().fireGlow, x + BAAL.orb[0], G - BAAL.orb[1], 120, 120, b.hand);
     } else if (b.form === 'warrior') {
-      if (b.act === 'stagger') glow(c, L().bountyAura, b.x, G - 110, 220, 260, 0.25 + 0.12 * Math.sin(t * 9));
-      if (b.act === 'combo') H.drawTrail(c, b.x + b.facing * 20, G - 170, b.facing > 0 ? -1.2 : Math.PI - 0.8, b.facing > 0 ? 0.8 : Math.PI + 1.2, 0.9, '255,110,40', 110);
-      glow(c, L().fireGlow, b.x + b.facing * 80, G - 150, 160, 60, 0.6 + 0.2 * Math.sin(t * 20));
+      const [ex, ey, hx, hy, tx, ty] = BAAL_PT[baalWarriorFrame(b)], X = b.x + shakeOf(b), Y = b.y, d = b.facing * 2;
+      if (b.act === 'stagger') glow(c, L().bountyAura, b.x, G - 130, 240, 290, 0.25 + 0.12 * Math.sin(t * 9));
+      if (b.act === 'combo') H.drawTrail(c, b.x + b.facing * 20, G - 150, b.facing > 0 ? -1.2 : Math.PI - 0.8, b.facing > 0 ? 0.8 : Math.PI + 1.2, 0.9, '255,110,40', 130);
+      glow(c, L().fireGlow, X + d * ex, Y - ey * 2, 34, 20, 0.6);
+      for (const q of [0.35, 0.62, 0.9]) glow(c, L().fireGlow, X + d * mix(hx, tx, q), Y - 2 * mix(hy, ty, q), 74, 74, 0.34 + 0.12 * Math.sin(t * 20 + q * 9));      // glühende Schneide
     } else {
-      const hy = baalHeartY(b) + (b.dead ? b.dieT * b.dieT * 26 : 0);
-      const beat = 0.7 + 0.3 * Math.abs(Math.sin(t * (b.act === 'stunned' ? 9 : 4)));
-      glow(c, L().redAura, 960, hy, 150 * beat, 140 * beat, 0.9);
-      pixEllipse(c, 960, hy, 22 * beat, 24 * beat, '#ff3a2a');
-      pixEllipse(c, 956, hy - 4, 10 * beat, 10 * beat, '#ffb35a');
+      const off = baalOff(b), hy = baalHeartY(b) + (b.dead ? b.dieT * b.dieT * 26 : 0), k = baalSchlag(b, t), offen = b.act === 'stunned' || b.slump > 0.5 || b.dead, x = 960 + shakeOf(b);
+      glow(c, L().redAura, x, hy + (offen ? 8 : 0), 150 + 60 * k, 150 + 60 * k, (offen ? 0.6 : 0.35) + 0.35 * k);
+      if (offen) glow(c, L().fireGlow, x, hy + 8, 90 + 40 * k, 90 + 40 * k, 0.3 + 0.35 * k);
+      else for (const s of [-1, 1]) glow(c, L().fireGlow, x + s * 19, G - 340 + off, 40, 22, 0.7);
+      // die Siegel auf den Schulterstücken laden sich auf, bevor die Kugel aus ihnen fährt
+      for (const s of [-1, 1]) glow(c, L().fireGlow, x + s * BAAL.sigil[0], G - BAAL.sigil[1] + off, 40, 40, 0.4);
+      if (b.act === 'orbWind') { const s = b.orbs % 2 ? -1 : 1, q = clamp(1 - b.at / 0.6, 0, 1); glow(c, L().fireGlow, x + s * BAAL.sigil[0], G - BAAL.sigil[1] + off, 60 + 90 * q, 60 + 90 * q, 0.4 + 0.6 * q); }
       // Schatten der erhobenen Faust
       for (const f of b.fists) {
         if (f.s !== 'raise') continue;
@@ -2237,7 +2240,7 @@ function makeBossArt(H) {
       case 'hell':
         if (b.form === 'colossus') return { x: 960, y: baalHeartY(b) + dd * 26, r: 240, sw: 0 };
         if (b.form === 'throne') return { x: 960, y: G - 190, r: 170, sw: 0 };
-        return { x: b.x, y: (b.y || G) - BAAL.h * 0.5, r: 120, sw: b.dead ? 0 : 62 };
+        return { x: b.x, y: (b.y || G) - 124, r: 130, sw: b.dead ? 0 : 70 };
     }
     return { x: b.x || 960, y: G - 120, r: 120, sw: 0 };
   }
@@ -2409,7 +2412,7 @@ function makeBossArt(H) {
     desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },
     lair: { body: igBody, back: igBack, front: igFront, sprite: igSprite, portrait: igPortrait },
     spire: { body: mkBody, back: mkBack, front: mkFront, sprite: mkSprite, portrait: mkPortrait, crest: mkCrest },
-    hell: { body: baalBody, front: baalFront, sprite: baalSprite, under: baalUnder, over: baalOver, portrait: baalPortrait },
+    hell: { body: baalBody, front: baalFront, sprite: baalSprite, portrait: baalPortrait, crest: baalCrest },
   };
 
   /* ---------------- Geschosse ---------------- */

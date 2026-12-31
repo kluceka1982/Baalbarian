@@ -291,9 +291,11 @@ const BIOMES = [
       // Asche
       { every: 0.1, at: 'top', z: ['play', 'back'], o: { colors: ['#3a3438', '#59505a', '#2a2428'], angle: Math.PI / 2, spread: 1.2, speed: [10, 30], life: [5, 8], size: [1.2, 2.4], grav: 8, drag: 0.3, ground: false } },
     ],
-    fog: { color: '#8a4a3a', alpha: 0.9 },
-    haze: 0.5,
-    rimUp: '#a8340c',
+    fog: { color: '#5c3440', alpha: 0.7 },
+    haze: 0.2,
+    wet: { col: '#d8604a', k: 0.4, wave: 0.5 },
+    shaft: { col: '#ff9a50', k: 0.07 },
+    rimUp: '#7a2410',
     heat: 1,
   },
 ];

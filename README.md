@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.26**
+Aktuelle Version: **v0.10.28**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -737,7 +737,7 @@ Alle Figuren liegen als PNG-Bögen in `assets/sprites/` und lassen sich mit jede
 **Per Doppelklick (`file://`)** lädt das Spiel die Bögen aus den Sprite-Paketen in `assets/sprites/data/`, weil der Browser Bilddateien dort nicht für WebGL freigibt. Nach einer Änderung also `node tools/sprite-pack.js` ausführen (schreibt nur geänderte Pakete neu) oder das Spiel mit `index.html?gfx=classic` bzw. mit den Grafikeffekten auf „Klassisch“ starten, dann nimmt es immer die PNG-Dateien. Fehlt ein Paket, zeigt das Spiel das Bild ohne WebGL-Schicht. Veraltete Pakete meldet die Konsole im Developer-Modus über `http` (`?dev=1`).
 
 - **Ein Bogen pro Figur** (`player.png`, `axeman.png`, `hexer.png` und `clawer.png` für die vier Barbaren, `ghoul.png`, `werewolf.png`, `treant.png` … sowie die Schilde `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): alle Animationsbilder in einem Raster aus gleich großen Zellen, zeilenweise von links nach rechts. Alle Figuren einer Kampfrolle haben dieselben Bildnamen.
-- **Bosse:** eigene Bögen mit wenigen Schlüsselposen – `idol.png` (Blutgötze: Körper, mit Rissen für Phase 2) und `idolarm.png` (sein vorderer Arm, Fußpunkt = Schulter), `queen.png` (Spinnenkönigin, Fußpunkt = Körpermitte), die Moorhydra in vier Teilen (`hydrahead.png` Neben- und Hauptkopf, Fußpunkt = Schädelmitte; `hydraneck.png` Halsringe je Größe und Richtung; `hydrastump.png` Stumpf und Knospen; `hydrabody.png` Rumpf, Fußpunkt = Wasserlinie), `vharog.png`, `baal.png` (sitzend und als Krieger), `baalthrone.png` (Thron ganz und zerstört), `baalcolossus.png` (wahre Gestalt ohne Arme) und `baalfist.png`. Fehlt ein Boss-Bogen, zeichnet das Spiel den Boss wie bisher selbst.
+- **Bosse:** eigene Bögen mit wenigen Schlüsselposen – `idol.png` (Blutgötze: Körper, mit Rissen für Phase 2) und `idolarm.png` (sein vorderer Arm, Fußpunkt = Schulter), `queen.png` (Spinnenkönigin, Fußpunkt = Körpermitte), die Moorhydra in vier Teilen (`hydrahead.png` Neben- und Hauptkopf, Fußpunkt = Schädelmitte; `hydraneck.png` Halsringe je Größe und Richtung; `hydrastump.png` Stumpf und Knospen; `hydrabody.png` Rumpf, Fußpunkt = Wasserlinie), `vharog.png`, `baal.png` (sitzend und als Krieger), `baalthrone.png` (Thron ganz und zerstört), `baalcolossus.png` (wahre Gestalt ohne Arme), `baalfist.png` (ihr Arm je Abstand der Faust, Fußpunkt = Faustmitte) und `baalpauldron.png` (Schulterstück). Fehlt ein Boss-Bogen, zeichnet das Spiel den Boss wie bisher selbst.
 - **1 Bildpixel = 1 Spielpixel.** Alle Figuren schauen nach **rechts**; nach links spiegelt das Spiel selbst.
 - **Fußpunkt:** In jeder Zelle steht die Figur an derselben Stelle auf dem Boden. Zellgröße (`cell`), Fußpunkt (`foot`), Bilder pro Zeile (`cols`) und die Reihenfolge der Bilder (`frames`) stehen in `assets/sprites/manifest.js`.
 - **Vorlagen:** `assets/sprites/guides/*-guide.png` zeigen jeden Bogen vergrößert mit Bildnamen, Bodenlinie und rot markiertem Fußpunkt.
@@ -766,6 +766,28 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.28 – Der Herr des Höllengemäuers, neu geformt
+
+Baal ist in allen drei Gestalten als räumliche Form neu berechnet, wie zuvor Hrimgar und Malakar. Schaden, Zeiten und Ablauf der Phasen sind unverändert.
+
+- **Gestalt** (`baal`, `baHaupt` in `tools/sprite-generator.js`): ein Stiergott mit geringelten Hörnern, goldener Krone, Nasenring und Hauern, in schwarzem Eisen und Gold, die gesprengten Fesseln noch an den Armen. Sein Herz hängt am Himmel in Ketten, darum klafft auf dem Thron und als Krieger hinter den Rippen ein leeres Loch.
+- **Thron** (`baThron`): Basalt mit Goldkanten, Schädeln und Hörnern, im Strahlenkranz glüht Baals Siegel. Zerbricht er, bleiben zwei Splitter mit glühenden Bruchkanten stehen.
+- **Krieger:** zwölf statt acht Bilder, mit vier Schritten, zwei verschiedenen Hieben und einer eigenen Haltung nach dem Schlag. Das schwarze Schwert hat eine glühende Schneide.
+- **Wahre Gestalt** (`baKoloss`, `baArm`): trägt das Herz selbst in der Brust, es schlägt hinter den Rippen. Sackt sie zusammen, spreizen sich die Rippen, und das Herz liegt frei. Das Haupt ist jetzt im Bild, und die Arme sind gezeichnet und folgen der Faust. Ihre Kugeln kommen aus den Siegeln auf den Schulterstücken.
+- **Trefferzonen** (`BAAL.box` in `js/bosses.js`): beim Krieger eine je Haltung, am neuen Bogen nachgemessen und breiter als bisher (108 bis 130 statt 92 Einheiten). Auch das Herz (72 statt 60) und die Faust am Boden (104 statt 88) sind etwas größer.
+- **Wappen** am Lebensbalken: sein gekröntes Haupt.
+
+### v0.10.27 – Das Herz in Ketten
+
+Die ganze Kulisse des Höllengemäuers ist neu gemalt. Gegner, Baal, Schaden, Zeiten und die Wirkung der Lavaspalte sind unverändert.
+
+- **Herz** (`HEART`, `heartDist`, `hellFarFx` in `js/backdrops.js`): Vor der schwarzen Sonne hängt ein gewaltiges Herz in Eisenbändern mit einem Schloss, als räumliche Form berechnet. Es schlägt etwa alle 1,3 Sekunden, im Albtraum genau im Takt des Herzschlags. Mit jedem Schlag glühen die Kranzgefäße auf, der Puls läuft die Adern hinauf ins Dunkel, und auf dem See ziehen Ringe. In Baals dritter Phase und nach seinem Fall hängen die Ketten leer.
+- **Riesen und Festung** (`giantDist`, `hellFar`): Zwei gehörnte Steinriesen stehen im Blutsee und halten die Ketten straff, an den Seiten ragen gotische Türme auf.
+- **Ufer** (`hellMid`, `hellMidFx`): Dämonenfratzen speien Blut, Verdammte schleppen Ketten, an Galgen hängen Käfige. Pfeiler rahmen die Enden der Arena.
+- **Boden** (`hellGround`, `hellWet`): Basaltkruste mit Lavaadern und Blutlachen, in denen sich die Figuren spiegeln.
+- **Feuerschalen, Lavaspalte und Vordergrund:** Dreibeine mit Schädeln (`hellLight`), aufgeworfene Kruste mit einer Lohe in voller Schadensbreite (`hellFissure`), Ketten und Haken im Vordergrund.
+- **Bildstimmung** (`hell` in `js/biomes.js`): kühlerer, dünnerer Dunst, damit sich rote Gegner abheben. Auch die Storybilder und Enden zeigen die neue Kulisse.
 
 ### v0.10.26 – Der Herr des Sternenturms, neu geformt
 
@@ -1911,7 +1933,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.26**
+Current version: **v0.10.28**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2642,7 +2664,7 @@ Every character lives as a PNG sheet in `assets/sprites/` and can be edited or r
 **With a double-click (`file://`)** the game loads the sheets from the sprite packs in `assets/sprites/data/`, because browsers don't release image files to WebGL there. So after a change run `node tools/sprite-pack.js` (it only rewrites packs that changed), or start the game with `index.html?gfx=classic` or with the visual effects set to "Classic", which always uses the PNG files. If a pack is missing, the game shows the picture without the WebGL layer. In developer mode over `http` (`?dev=1`) the console reports outdated packs.
 
 - **One sheet per character** (`player.png`, `axeman.png`, `hexer.png` and `clawer.png` for the four barbarians, `ghoul.png`, `werewolf.png`, `treant.png` … plus the shields `shield.png`, `shieldbark.png`, `shieldshell.png`, `shieldorc.png`, `shieldhell.png`): all animation frames in a grid of equally sized cells, row by row from left to right. All characters of a combat role share the same frame names.
-- **Bosses:** sheets of their own with a few key poses – `idol.png` (Blood Idol: body, cracked for phase 2) and `idolarm.png` (its front arm, foot point = shoulder), `queen.png` (Brood Queen, foot point = body centre), the Mire Hydra in four parts (`hydrahead.png` lesser and great head, foot point = centre of the skull; `hydraneck.png` neck rings by size and direction; `hydrastump.png` stump and buds; `hydrabody.png` body, foot point = waterline), `vharog.png`, `baal.png` (seated and as a warrior), `baalthrone.png` (throne whole and shattered), `baalcolossus.png` (true form without arms) and `baalfist.png`. If a boss sheet is missing, the game draws the boss itself as before.
+- **Bosses:** sheets of their own with a few key poses – `idol.png` (Blood Idol: body, cracked for phase 2) and `idolarm.png` (its front arm, foot point = shoulder), `queen.png` (Brood Queen, foot point = body centre), the Mire Hydra in four parts (`hydrahead.png` lesser and great head, foot point = centre of the skull; `hydraneck.png` neck rings by size and direction; `hydrastump.png` stump and buds; `hydrabody.png` body, foot point = waterline), `vharog.png`, `baal.png` (seated and as a warrior), `baalthrone.png` (throne whole and shattered), `baalcolossus.png` (true form without arms), `baalfist.png` (its arm by distance of the fist, foot point = centre of the fist) and `baalpauldron.png` (pauldron). If a boss sheet is missing, the game draws the boss itself as before.
 - **1 image pixel = 1 game pixel.** All characters face **right**; the game mirrors them for facing left.
 - **Foot point:** in every cell the character stands on the ground at the same spot. Cell size (`cell`), foot point (`foot`), frames per row (`cols`) and frame order (`frames`) are listed in `assets/sprites/manifest.js`.
 - **Guides:** `assets/sprites/guides/*-guide.png` show each sheet enlarged with frame names, ground line and the foot point marked in red.
@@ -2671,6 +2693,28 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.28 – The Lord of the Infernal Keep, Reshaped
+
+Baal has been recomputed as a solid form in all three guises, like Hrimgar and Malakar before him. Damage, timings and the course of the phases are unchanged.
+
+- **Form** (`baal`, `baHaupt` in `tools/sprite-generator.js`): a bull god with ringed horns, golden crown, nose ring and tusks, clad in black iron and gold, the broken shackles still on his arms. His heart hangs in chains in the sky, so on the throne and as a warrior an empty hole gapes behind his ribs.
+- **Throne** (`baThron`): basalt with gold edges, skulls and horns, with Baal's sigil glowing in a wreath of rays. Once it breaks, two shards with glowing fracture edges remain.
+- **Warrior:** twelve frames instead of eight, with four steps, two different slashes and a pose of its own after the blow. The black sword has a molten edge.
+- **True form** (`baKoloss`, `baArm`): carries the heart in its own chest, beating behind the ribs. When it slumps, the ribs spread and the heart lies open. The head is now on screen, and the arms are drawn sprites that follow the fist. Its orbs come from the sigils on the pauldrons.
+- **Hit zones** (`BAAL.box` in `js/bosses.js`): one per pose for the warrior, measured on the new sheet and wider than before (108 to 130 instead of 92 units). The heart (72 instead of 60) and the planted fist (104 instead of 88) are slightly larger as well.
+- **Crest** on the health bar: his crowned head.
+
+#### v0.10.27 – The Heart in Chains
+
+The entire backdrop of the Infernal Keep has been repainted. Enemies, Baal, damage, timings and the effect of the lava fissure are unchanged.
+
+- **Heart** (`HEART`, `heartDist`, `hellFarFx` in `js/backdrops.js`): before the black sun hangs a colossal heart in iron bands with a padlock, computed as a solid form. It beats about every 1.3 seconds, on Nightmare exactly in time with the heartbeat. With every beat the coronary vessels flare, the pulse runs up the arteries into the dark, and rings spread across the lake. In Baal's third phase and after his fall the chains hang empty.
+- **Giants and fortress** (`giantDist`, `hellFar`): two horned stone giants stand in the lake of blood and hold the chains taut, with gothic towers rising at the sides.
+- **Shore** (`hellMid`, `hellMidFx`): demon faces spew blood, the damned haul chains, and cages hang from gibbets. Piers frame the ends of the arena.
+- **Floor** (`hellGround`, `hellWet`): a basalt crust with veins of lava and pools of blood that mirror the figures.
+- **Fire bowls, lava fissure and foreground:** tripods with skulls (`hellLight`), a torn-up crust with a blaze as wide as its damage zone (`hellFissure`), chains and hooks in the foreground.
+- **Atmosphere** (`hell` in `js/biomes.js`): cooler, thinner haze so that red enemies stand out. The story pictures and endings show the new backdrop too.
 
 #### v0.10.26 – The Lord of the Star-Sundered Spire, Reshaped
 
