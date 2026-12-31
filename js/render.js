@@ -428,7 +428,7 @@ const Render = (() => {
   // großer Lichtschein in der Farbe eines Bosses (Aura, Lichtstoß, Todeskampf), je Boss einmal gebacken
   const auraGlows = {};
   const auraGlow = (id) => auraGlows[id] || (auraGlows[id] = makeGlow(170, 170, [[0, BA.look(id).hot, 0.34], [0.35, BA.look(id).acc, 0.18], [0.7, BA.look(id).acc, 0.06], [1, BA.look(id).acc, 0]], 7));
-  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, dither, bands, layers: () => L, auraGlow: (id) => auraGlow(id), crypt: () => BD.graveyard.crypt() });
+  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, dither, bands, layers: () => L, auraGlow: (id) => auraGlow(id), crypt: () => BD.graveyard.crypt(), wreck: (...a) => BD.shore.wreck(...a) });
   const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
 
   // in Pfaden gezeichnetes Bild backen: harte Kanten, 15-Bit-Farben, Kontur, ggf. ganz weiß (Treffer)
@@ -3117,23 +3117,9 @@ const Render = (() => {
           box(c, x + 2, G - 24 * k - 4, 3, 3, INK); box(c, x + 8, G - 24 * k - 4, 3, 3, INK);
           break;
         }
-        case 'tidepool': {    // Gezeitentümpel: dunkles Salzwasser zwischen Kieseln, Wellenringe, Gischtfunkeln
-          if (warnOnly) break;
-          const hw = PROP.tidepool.w / 2;
-          pixEllipse(c, o.x, G + 2, hw + 2, 8, INK);
-          pixEllipse(c, o.x, G + 2, hw, 7, '#1a3448');
-          pixEllipse(c, o.x, G + 1, hw - 8, 5, '#2a5470');
-          pixEllipse(c, o.x - 10, G, hw - 30, 2, '#5a8aa8');
-          for (let i = 0; i < 4; i++) {      // Wellenringe
-            const q = (t * 0.6 + i * 0.25) % 1, r = (hw - 10) * q;
-            c.save(); c.globalAlpha *= stepA(1 - q);
-            box(c, snap(o.x - r), G + 1, 4, 1, '#a8d8f0'); box(c, snap(o.x + r) - 4, G + 1, 4, 1, '#a8d8f0');
-            c.restore();
-          }
-          for (const [dx, w] of [[-hw - 6, 10], [hw - 4, 12], [-hw + 22, 6]]) { box(c, snap(o.x + dx), G - 2, w, 4, '#3a3a40'); box(c, snap(o.x + dx), G - 2, w, 1, '#6a6a72'); }
-          if (blink && Math.sin(t * 3 + o.x) > 0.6) box(c, snap(o.x + Math.sin(t * 7) * hw * 0.6), G - 1, 2, 2, '#ffffff');
+        case 'tidepool':      // Gezeitentümpel: Felsbecken, in dem Regen Ringe schlägt (js/backdrops.js)
+          if (!warnOnly) BD.shore.pool(c, o.x, G, t);
           break;
-        }
         case 'catapult': {    // Verwaistes Katapult: Holzgestell auf Rädern, gespannter Wurfarm mit Löffel
           if (warnOnly) break;
           const x = snap(o.x), d = o.fired ? o.dir : 1, arm = o.fired ? o.arm : 0;

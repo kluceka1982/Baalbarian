@@ -1795,18 +1795,20 @@ const BOSS_DEFS = {
       for (const s of [-1, 1]) bossSpawnAdd(g, 'wrecker', (Arena.l + Arena.r) / 2 + s * 360, { hpMul: 0.8 });
       b.addT = DRAUG.adds;
     },
-    bbox: (b) => ({ x: Math.min(b.x, b.anchor ? b.anchor.x : b.x) - 180, y: GROUND_Y - 330, w: Math.abs((b.anchor ? b.anchor.x : b.x) - b.x) + 360, h: 340 }),
+    bbox: (b) => ({ x: Math.min(b.x, b.anchor ? b.anchor.x : b.x) - 240, y: GROUND_Y - 380, w: Math.abs((b.anchor ? b.anchor.x : b.x) - b.x) + 480, h: 390 }),
     target: () => null,
     parts(b) {
       const hooked = b.act === 'hooked', open = hooked || b.act === 'stagger';
-      return [{
-        key: 'body', x: b.x - DRAUG.w / 2, y: GROUND_Y - DRAUG.hitH, w: DRAUG.w, h: DRAUG.hitH,
+      const h = DRAUG.hitH * (DRAUG.pose[b.act] || 1), zone = {
+        key: 'body', x: b.x + (DRAUG.lean[b.act] || 0) * b.facing - DRAUG.w / 2, y: GROUND_Y - h, w: DRAUG.w, h,
         // aufgedunsen und salzverkrustet: zäh – nur an der Kette zerrend (oder pariert taumelnd) liegt er offen
         mul: hooked ? DRAUG.hookMul : open ? 1 : DRAUG.bodyMul, tough: open ? null : 'fx.drowned',
         // stehend hält der Anker in seiner Hand den Reißwirbel von vorn auf; ist der Anker geworfen oder zerrt er an
         // der Kette, bohrt er durch
         wall: (g) => !open && !b.anchor && (g.player.x - b.x) * b.facing > 0,
-      }, {
+      };
+      // die Krakenarme liegen breit am Boden: flache Zone, sonst wie der Leib (ein Hieb trifft nur eine von beiden)
+      return [zone, { ...zone, x: b.x - DRAUG.legs[0] / 2, y: GROUND_Y - DRAUG.legs[1], w: DRAUG.legs[0], h: DRAUG.legs[1] }, {
         // Wrackteile an beiden Rändern: Holz und Eisen, Hiebe prallen ab
         x: Arena.l, y: GROUND_Y - DRAUG.wreckH, w: DRAUG.wreckW, h: DRAUG.wreckH, clang: 'fx.wreck',
       }, {
@@ -3230,20 +3232,24 @@ function baalColossus(b, g, dt, p) {
 }
 
 /* ---------------- Draugmar, der Ertrunkene Kapitän (Wrackküste) ----------------
-   w/h = Trefferzone, speed = Gehtempo, comboR = Reichweite der Säbelkombo, swingWarn = Ankündigung des Ankerschwungs (s),
+   w = Breite, h = Bezugshöhe (Ausrufezeichen), hitH = Höhe der Trefferzone, legs = [Breite, Höhe] der Krakenarme am Boden,
+   pose/lean = Höhe (Faktor) und Neigung nach vorn je Haltung, am Bild gemessen; anchorY = Höhe des fliegenden Ankers,
+   speed = Gehtempo, comboR = Reichweite der Tentakel, swingWarn = Ankündigung des Ankerschwungs (s),
    swing = Tempo des Ankers (px/s), band = Schwunghöhe über dem Boden [unten, oben] – unten knapp über der Duckhöhe, oben über
    dem Doppelsprung, hook = so lange zerrt er an der verhakten Kette (s), hookMul = Schaden dabei, wreckW/wreckH = Wrackteile
-   an den Rändern, cannon = Flugzeit des Kanonenschusses (s), blastR = Radius, spitR = Reichweite des Salzwasserspuckens,
+   an den Rändern, muzzle = Abstand der Kanonenmündung vom Arenarand (wreckBit in js/backdrops.js), cannon = Flugzeit des Kanonenschusses (s), blastR = Radius, spitR = Reichweite des Salzwasserspuckens,
    spitSlow = [Tempo, Dauer], flood = Abstand der Flutwellen in Phase 2 (s), bolt = Abstand der Sturmblitze (s),
    boltHit = Anteil seines Lebens, den ein Blitz in die Kette kostet, adds = Abstand der Wrackplünderer (s),
    bodyMul = Schaden, solange er weder verhakt ist noch taumelt, lashLow = Höhe des Fegehiebs am Boden (darüber springen),
    lashHigh = [unten, oben] des hohen Peitschenhiebs (unten knapp über der Duckhöhe) */
-const DRAUG = { w: 150, h: 240, hitH: 280, speed: 70, comboR: 210, lashLow: 40, lashHigh: [60, 200], swingWarn: 1.0, swing: 1150, band: [58, 300], hook: 3, hookMul: 1.5, bodyMul: 0.3,
-  wreckW: 70, wreckH: 150, cannon: 1.2, blastR: 64, spitR: 170, spitSlow: [0.55, 1], flood: 10, bolt: 4.5, boltHit: 0.1, adds: 20 };
-// Hand mit dem Anker (Einheiten)
-const draugHand = (b) => (b.act === 'hooked' ? [b.x + b.facing * 118, GROUND_Y - 190]
-  : b.act === 'anchorSwing' || b.act === 'recall' ? [b.x + b.facing * 97, GROUND_Y - 194]
-  : b.act === 'anchorWind' ? [b.x - b.facing * 15, GROUND_Y - 330] : [b.x + b.facing * 70, GROUND_Y - 144]);
+const DRAUG = { w: 150, h: 240, hitH: 268, legs: [232, 52],
+  pose: { lashLow: 0.93, slam: 0.9, hooked: 0.93, recover: 0.93, stagger: 1.02 }, lean: { lashLow: 14, slam: 18, lashHigh: 10, anchorSwing: 10, recall: 10, hooked: -26, stagger: -18 },
+  speed: 70, comboR: 210, lashLow: 40, lashHigh: [60, 200], swingWarn: 1.0, swing: 1150, band: [58, 300], anchorY: 100, hook: 3, hookMul: 1.5, bodyMul: 0.3,
+  wreckW: 70, wreckH: 150, muzzle: 78, cannon: 1.2, blastR: 64, spitR: 170, spitSlow: [0.55, 1], flood: 10, bolt: 4.5, boltHit: 0.1, adds: 20 };
+// Hand mit dem Anker (Einheiten); muss zu handF der Posen in tools/sprite-generator.js passen
+const draugHand = (b) => (b.act === 'hooked' ? [b.x + b.facing * 54, GROUND_Y - 170]
+  : b.act === 'anchorSwing' || b.act === 'recall' ? [b.x + b.facing * 100, GROUND_Y - 152]
+  : b.act === 'anchorWind' ? [b.x - b.facing * 16, GROUND_Y - 300] : [b.x + b.facing * 70, GROUND_Y - 144]);
 
 function draugmarThink(g, b, dt) {
   const p = g.player, p2 = b.phase > 0;
@@ -3303,7 +3309,7 @@ function draugmarThink(g, b, dt) {
       if (b.at > 0) break;
       {
         const r = DRAUG.spitR, box = { x: b.facing > 0 ? b.x : b.x - r, y: GROUND_Y - 190, w: r, h: 150 };
-        fxBurst(g, b.x + b.facing * 60, GROUND_Y - 190, { n: 30, jx: 6, colors: ['#1a1024', '#3a2a4a', '#6a4a7a'], angle: b.facing > 0 ? 0.25 : Math.PI - 0.25, spread: 0.6, speed: [200, 420], life: [0.25, 0.5], size: [1.5, 3], grav: 500 });
+        fxBurst(g, b.x + b.facing * 62, GROUND_Y - 196, { n: 30, jx: 6, colors: ['#1a1024', '#3a2a4a', '#6a4a7a'], angle: b.facing > 0 ? 0.25 : Math.PI - 0.25, spread: 0.6, speed: [200, 420], life: [0.25, 0.5], size: [1.5, 3], grav: 500 });
         Sfx.splash();
         if (aabb(box, p.hurtbox()) && bossHurt(g, b, 12, b.x, {}) === 'hit') {
           p.mireT = Math.max(p.mireT || 0, DRAUG.spitSlow[1]); p.mireK = DRAUG.spitSlow[0];
@@ -3337,7 +3343,7 @@ function draugmarThink(g, b, dt) {
         const res = bossHurt(g, b, 26, a.x - a.dir * 80, { stamina: 70, push: 620 });
         if (res !== 'ignored') { a.hit = true; a.recall = true; }
       }
-      if (Math.random() < 0.6) fxBurst(g, a.x, GROUND_Y - 150, { n: 1, colors: ['#c8d0d8', '#8a949e'], spread: Math.PI * 2, speed: [20, 60], life: [0.15, 0.3], size: [1, 2], grav: 0, ground: false });
+      if (Math.random() < 0.6) fxBurst(g, a.x, GROUND_Y - DRAUG.anchorY, { n: 1, colors: ['#c8d0d8', '#8a949e'], spread: Math.PI * 2, speed: [20, 60], life: [0.15, 0.3], size: [1, 2], grav: 0, ground: false });
       const edge = a.dir > 0 ? Arena.r - DRAUG.wreckW / 2 : Arena.l + DRAUG.wreckW / 2;
       if ((a.dir > 0 && a.x < edge) || (a.dir < 0 && a.x > edge)) break;
       a.x = edge;
@@ -4224,7 +4230,7 @@ function maweBurst(g, b) {
 // Kanonenschuss vom Wrack: im Bogen auf eine Zielmarke, schlägt mit einer Explosion ein
 function draugmarCannon(g, b, tx, delay = 0) {
   const fromL = Math.abs(tx - Arena.l) > Math.abs(tx - Arena.r);
-  const x0 = fromL ? Arena.l + 40 : Arena.r - 40;
+  const x0 = fromL ? Arena.l + DRAUG.muzzle : Arena.r - DRAUG.muzzle;
   const s = bossShot(g, { kind: 'cannonball', land: 'blast', x: x0, y: GROUND_Y - 150, r: 12, dmg: Math.round(18 * b.N.dmg), life: 5 });
   lobShot(s, tx, GROUND_Y - s.r, DRAUG.cannon + delay, 1300);
   fxBurst(g, x0, GROUND_Y - 150, { n: 18, jx: 6, colors: ['#ffe080', '#ff9a3a', '#5a5060', '#3a3040'], angle: fromL ? -0.6 : Math.PI + 0.6, spread: 0.8, speed: [60, 220], life: [0.3, 0.7], size: [1.5, 3.5], grav: -40, ground: false });

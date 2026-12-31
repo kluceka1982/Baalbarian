@@ -1429,17 +1429,22 @@ function makeBossArt(H) {
   const ratKingCrest = () => (ratKingReady() ? composePortrait([{ s: Sprites.get('ratking', 'walk0', { flip: true }), x: 0, y: 0 }], 1, [-49, -95, -9, -55]) : null);
 
   /* =========================================================
-     Draugmar, der Ertrunkene Kapitän (Wrackküste, v0.7.5)
+     Draugmar, der Ertrunkene Kapitän (Wrackküste, v0.7.5, neu geformt v0.10.20)
      Sprites: draugmar.png (Wut: draugmar-wrath.png), draugmaranchor.png (Anker, Kettenglied, Kanonenkugel)
      ========================================================= */
   const DG = { coat: '#24383c', coatLt: '#3a5458', skin: '#8a9a7a', skinLt: '#aab89a', hat: '#1a2224', weed: '#3a5a2a',
     iron: '#5a6068', ironLt: '#8a929a', rust: '#7a4a2a', eye: '#7affe0', wood: '#4a3420', woodLt: '#6a4c30',
     tent: '#86708e', tentDk: '#54425c', sucker: '#e0c4c8', flesh: '#a8303c' };
   const draugReady = () => Sprites.has('draugmar', 'walk0');
-  // Augenmitte je Bild in Bildpixeln (Kopf der Pose aus tools/sprite-generator.js + [4, -3]), für das Glimmen der Augen
-  const DG_HEAD = { walk0: [12, -132], walk1: [12, -133], walk2: [12, -132], walk3: [12, -133], lashLowWind: [5, -132], lashLow: [21, -126],
-    lashHighWind: [5, -133], lashHigh: [18, -129], slamWind: [4, -132], slam: [22, -124], spitWind: [20, -128], cannonWind: [9, -132],
-    anchorWind: [1, -132], anchorSwing: [24, -126], hooked0: [-4, -128], hooked1: [-7, -126], recover: [2, -131], stagger: [-6, -130] };
+  // Augen, Bauchwunde und Laterne je Bild in Bildpixeln (aus der Form in tools/sprite-generator.js), für ihr Glimmen
+  const DG_GLUT = {
+    walk0: [[23, -111], [3, -61], [-42, -100]], walk1: [[23, -112], [3, -62], [-44, -101]], walk2: [[23, -111], [3, -61], [-45, -100]],
+    walk3: [[23, -112], [3, -62], [-44, -101]], lashLowWind: [[15, -113], [0, -60], [-51, -94]], lashLow: [[34, -100], [10, -56], [-33, -101]],
+    lashHighWind: [[16, -114], [1, -61], [-50, -95]], lashHigh: [[30, -107], [9, -58], [-36, -102]], slamWind: [[12, -118], [0, -63], [-52, -96]],
+    slam: [[37, -94], [11, -54], [-30, -100]], spitWind: [[31, -107], [7, -58], [-38, -102]], cannonWind: [[20, -115], [3, -61], [-47, -98]],
+    anchorWind: [[15, -115], [-1, -63], [-52, -96]], anchorSwing: [[34, -105], [10, -57], [-33, -103]], hooked0: [[3, -105], [-7, -57], [-64, -80]],
+    hooked1: [[-3, -104], [-9, -55], [-67, -75]], recover: [[21, -97], [2, -57], [-44, -96]], stagger: [[-1, -115], [-5, -59], [-62, -82]],
+  };
   function draugFrame(b) {
     if (b.dead) return 'dead';
     switch (b.act) {
@@ -1448,7 +1453,7 @@ function makeBossArt(H) {
       case 'anchorSwing': case 'recall': return 'anchorSwing';
       case 'hooked': return 'hooked' + (Math.floor(b.anim * 6) % 2);
     }
-    return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 5) % 4) : 'walk0';
+    return 'walk' + (Math.floor(b.vx ? (b.walkT || 0) * 5 : b.anim * 2.2) % 4);      // auch im Stand winden sich die Arme
   }
   // ohne Bogen: grobe Code-Zeichnung (aufgedunsener Kapitän mit Dreispitz auf einem Krakenleib)
   const DG_LASH = { lashLowWind: [-60, -10], lashLow: [130, -8], lashHighWind: [-50, -200], lashHigh: [130, -120], slamWind: [40, -220], slam: [120, -8], cannonWind: [70, -180] };
@@ -1498,50 +1503,44 @@ function makeBossArt(H) {
     clipGround(c, () => spr(c, Sprites.get('draugmar', draugFrame(b), o), b.x + shakeOf(b), G + sink, b));
     return true;
   }
-  // Wrackteile an beiden Rändern: links ein Stück Rumpf mit Spanten, rechts ein Mastbruch mit Tauwerk
-  function draugBack(c, b, t) {
-    const W = DRAUG.wreckW, H = DRAUG.wreckH;
-    const xl = Arena.l, xr = Arena.r - W;
-    poly(c, '#06080a', [xl - 4, G, xl + W + 6, G, xl + W - 6, G - H + 20, xl + 20, G - H - 8, xl - 4, G - H + 10]);
-    poly(c, DG.wood, [xl, G, xl + W, G, xl + W - 10, G - H + 22, xl + 20, G - H - 2, xl, G - H + 14]);
-    for (let i = 0; i < 4; i++) rect(c, i % 2 ? DG.woodLt : '#2e2014', xl + 4, G - 26 - i * 30, W - 14, 4);
-    for (const sx of [xl + 16, xl + 44]) rect(c, '#1a120a', sx, G - H + 10, 5, H - 10);
-    rect(c, DG.iron, xl + W - 22, G - 70, 18, 10);   // Kanonenluke
-    rect(c, '#0a0a0c', xl + W - 18, G - 68, 10, 6);
-    poly(c, '#06080a', [xr + 18, G, xr + W, G, xr + W - 6, G - H - 30, xr + 28, G - H - 40]);
-    poly(c, DG.wood, [xr + 22, G, xr + W - 4, G, xr + W - 10, G - H - 26, xr + 30, G - H - 34]);
-    rect(c, DG.woodLt, xr + W - 18, G - H - 24, 4, H + 20);
-    limb(c, '#8a7a5a', 2, [xr + 30, G - H - 30, xr + 4, G - 20]);
-    limb(c, '#8a7a5a', 2, [xr + 40, G - H - 20, xr - 8, G - 40]);
-  }
+  // Wrackteile an beiden Rändern: Bordwand mit Spanten und Kanone (gebacken in js/backdrops.js)
+  function draugBack(c) { H.wreck(c, Arena.l, G, false); H.wreck(c, Arena.r, G, true); }
   // vorn: der Anker im Flug bzw. verhakt, die Kette zur Hand; glimmende Augen
   function draugFront(c, b, t) {
     const a = b.anchor;
     if (a && !b.dead) {
       const hand = draugHand(b), tug = b.act === 'hooked' ? Math.sin(t * 18) * 3 : 0;
-      const n = Math.max(2, Math.floor(Math.abs(a.x - hand[0]) / 12));
-      const sag = b.act === 'hooked' ? 6 : 24;
+      const Y = G - DRAUG.anchorY, end = a.x - Math.sign(a.x - hand[0]) * 38, n = Math.max(2, Math.round(Math.hypot(end - hand[0], Y - hand[1]) / 14)), sag = b.act === 'hooked' ? 5 : 22, hot = b.act === 'anchorSwing';
       for (let i = 1; i < n; i++) {
-        const q = i / n, x = mix(hand[0], a.x, q), y = mix(hand[1], G - 150, q) + Math.sin(q * Math.PI) * sag + tug;
-        if (Sprites.has('draugmaranchor', 'link')) spr(c, Sprites.get('draugmaranchor', 'link', {}), x, y + 4, null);
+        const q = i / n, x = mix(hand[0], end, q), y = mix(hand[1], Y, q) + Math.sin(q * Math.PI) * sag + tug, k = i % 2 ? 'link' : 'link2';
+        if (Sprites.has('draugmaranchor', k)) spr(c, Sprites.get('draugmaranchor', k, {}), x, y + 4, null);
         else { box(c, snap(x) - 4, snap(y) - 2, 8, 4, DG.iron); box(c, snap(x) - 2, snap(y) - 1, 4, 2, '#0a0a0c'); }
       }
-      const hot = b.act === 'anchorSwing';
-      if (hot) glow(c, L().glyphGlow, a.x, G - 150, 120, 80, 0.7);
-      if (Sprites.has('draugmaranchor', 'anchor')) spr(c, Sprites.get('draugmaranchor', 'anchor', { flip: a.dir < 0, pal: hot ? 'hot' : 'normal' }), a.x, G - 150 + 60, null);
-      else draugAnchorShape(c, a.x, G - 150, 1.6, hot);
+      if (hot) {      // Luftriss über die ganze Höhe des Schwungs: hier hilft kein Sprung
+        glow(c, L().glyphGlow, a.x, Y, 120, 80, 0.7);
+        for (let i = 0; i < 9; i++) {
+          const y = G - mix(DRAUG.band[0], DRAUG.band[1], (i + 0.5) / 9), l = 60 + ((i * 37 + Math.floor(t * 24) * 53) % 90), m = 1 - Math.abs(i - 1.5) / 9;
+          c.save(); c.globalAlpha *= Math.round(m * 0.5 * 10) / 10; box(c, snap(a.dir > 0 ? a.x - l : a.x), snap(y), snap(l), 2, i % 3 ? '#a8c8e8' : '#ffffff'); c.restore();
+        }
+      }
+      if (Sprites.has('draugmaranchor', 'anchor')) spr(c, Sprites.get('draugmaranchor', 'anchor', { flip: a.dir < 0, pal: hot ? 'hot' : 'normal' }), a.x, Y + 60, null);
+      else draugAnchorShape(c, a.x, Y, 1.2, hot);
     }
     if (b.act === 'anchorWind' && !b.dead) {
       const hd = draugHand(b);
       glow(c, L().glyphGlow, hd[0], hd[1] - 30, 150, 150, 0.5 + 0.3 * Math.sin(t * 20));
     }
     if (!draugReady() || b.dead) return;
-    const h = DG_HEAD[draugFrame(b)];
+    const h = DG_GLUT[draugFrame(b)], hi = b.phase > 0;
     if (!h) return;
-    const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + h[1] * 2;
-    glow(c, L().spiritGlow, x, y, b.phase > 0 ? 80 : 60, b.phase > 0 ? 50 : 38, 0.5 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
+    const at = (p, w, hh, k) => glow(c, L().spiritGlow, b.x + shakeOf(b) + b.facing * p[0] * 2, G + p[1] * 2, w, hh, k);
+    at(h[0], hi ? 80 : 60, hi ? 50 : 38, 0.5 + 0.25 * Math.sin(t * (hi ? 10 : 4)));
+    at(h[1], hi ? 120 : 90, hi ? 100 : 74, 0.36 + 0.14 * Math.sin(t * (hi ? 7 : 2.4)));
+    at(h[2], 70, 70, 0.4 + 0.1 * Math.sin(t * 5.3) + 0.06 * Math.sin(t * 13));
   }
-  const draugPortrait = () => (draugReady() ? composePortrait([{ s: Sprites.get('draugmar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.65) : null);
+  const draugPortrait = () => (draugReady() ? composePortrait([{ s: Sprites.get('draugmar', 'walk0', { flip: true }), x: 0, y: 0 }], 1) : null);
+  // Wappen am Lebensbalken: das Haupt mit dem Dreispitz
+  const draugCrest = () => (draugReady() ? composePortrait([{ s: Sprites.get('draugmar', 'walk0', { flip: true }), x: 0, y: 0 }], 1, [-40, -138, 16, -82]) : null);
 
   /* =========================================================
      Ulgroth, der Aasberg (Feld der Gefallenen, neu v0.8.5)
@@ -2572,7 +2571,7 @@ function makeBossArt(H) {
     cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait, crest: vharogCrest },
     graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait, crest: azhulCrest },
     blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait, crest: ratKingCrest },
-    shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait },
+    shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait, crest: draugCrest },
     field: { body: ulgBody, back: ulgBack, front: ulgFront, deepOver: ulgDeepOver },
     pass: { body: hrimBody, back: hrimBack, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },
     desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },

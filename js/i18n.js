@@ -67,6 +67,14 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.20', 'Der Herr der Wrackküste, neu geformt', [
+          'Der Herr der Wrackküste hat eine neue Gestalt: Halb Kapitän, halb Krake, ist er mit seinem Schiff verwachsen. Spanten brechen aus seinem Rücken, daran baumelt eine Laterne voll Geisterlicht, und in seinem aufgerissenen Bauch glimmt dasselbe Licht.',
+          'Sein Anker fliegt jetzt an einer Kette aus einzelnen Gliedern, an den Rändern der Arena ragen Kanonen aus den Wrackteilen. Am Lebensbalken prangt sein Haupt mit dem Dreispitz.',
+        ]],
+        ['0.10.19', 'Das falsche Leuchtfeuer', [
+          'Die Wrackküste ist neu gemalt: Ein Kriegsschiff liegt in zwei Hälften auf dem Riff, der Mond steht im Bruch, und in den Geschützpforten glimmt Geisterlicht. Auf der Klippe brennt der Leuchtturm, der es hierher gelockt hat.',
+          'Am Strand ragt eine betende Galionsfigur aus dem Sand, Ertrunkene hängen am Netz, und das Seeungeheuer zeigt seine Zähne. Der schwarze Kies glänzt nass, und kein Mast verdeckt mehr den Kampf.',
+        ]],
         ['0.10.18', 'Der Herr des Pestdorfs, neu geformt', [
           'Der Herr des Pestdorfs hat eine neue Gestalt: Unter Pestmaske und Knochenkrone lebt jede einzelne Ratte, und an seinem Bauch sind ihre Schwänze zu einem glimmenden Knoten verwachsen.',
           'Auch die Ratten, die am Boden heranrauschen, sind neu gezeichnet. Am Lebensbalken prangt das gekrönte Haupt ihres Herrn.',
@@ -3611,6 +3619,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.20', 'The Lord of the Wreckshore, Reshaped', [
+          'The lord of the Wreckshore has a new form: half captain, half kraken, he has grown together with his ship. Ribs of the hull break from his back, a lantern full of ghost light dangles from them, and the same light glows in his torn belly.',
+          'His anchor now flies on a chain of single links, and cannons jut from the wreckage at the edges of the arena. His head with its tricorn now marks the health bar.',
+        ]],
+        ['0.10.19', 'The False Beacon', [
+          'The Wreckshore has been repainted: a warship lies on the reef in two halves, the moon stands in the breach, and ghost light glimmers in the gunports. On the cliff burns the lighthouse that lured it here.',
+          'On the beach a praying figurehead rises from the sand, the drowned hang by the net, and the sea monster bares its teeth. The black shingle gleams wet, and no mast blocks the fight any more.',
+        ]],
         ['0.10.18', 'The Lord of Blightholm, Reshaped', [
           'The lord of Blightholm has a new form: beneath the plague mask and the crown of bone every single rat is alive, and at his belly their tails have grown into a glowing knot.',
           'The rats that rush in along the ground have been redrawn as well. Their lord’s crowned head now marks the health bar.',

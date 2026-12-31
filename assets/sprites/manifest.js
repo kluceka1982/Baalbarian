@@ -424,13 +424,13 @@ const SPRITE_MANIFEST = {
     variants: { wrath: 'ratkingrat-wrath.png' },
   },
   draugmar: {
-    sheet: 'draugmar.png', cell: [208, 208], foot: [88, 205], cols: 8,
+    sheet: 'draugmar.png', cell: [224, 192], foot: [103, 189], cols: 8,
     frames: ['walk0', 'walk1', 'walk2', 'walk3', 'lashLowWind', 'lashLow', 'lashHighWind', 'lashHigh', 'slamWind', 'slam', 'spitWind', 'cannonWind', 'anchorWind', 'anchorSwing', 'hooked0', 'hooked1', 'recover', 'stagger', 'dead'],
     variants: { wrath: 'draugmar-wrath.png' },
   },
   draugmaranchor: {
-    sheet: 'draugmaranchor.png', cell: [48, 48], foot: [23, 38], cols: 3,
-    frames: ['anchor', 'link', 'ball'],
+    sheet: 'draugmaranchor.png', cell: [56, 64], foot: [27, 60], cols: 4,
+    frames: ['anchor', 'link', 'link2', 'ball'],
     variants: { hot: 'draugmaranchor-hot.png' },
   },
   hrimgar: {

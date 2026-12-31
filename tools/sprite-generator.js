@@ -4266,271 +4266,6 @@ const SpriteGen = (() => {
   // alles unter der Bodenzeile verwerfen (Klingenspitzen, Schwänze, Ratten)
   function groundClip(G) { for (let r = G.oy + 1; r < G.h; r++) for (let c = 0; c < G.w; c++) G.d[r * G.w + c] = null; }
 
-  /* ---------------- Draugmar, der Ertrunkene Kapitän (Fußpunkt = Boden, schaut nach rechts) ----------------
-     Seit v0.7.15 halb Kapitän, halb Krake (~150 px hoch, ~120 px breit): Dreispitz mit zerfetzter Krempe, Tangbart,
-     Kiemen am Hals, der offene Mantel über einem aufgerissenen Bauch, aus dem Tentakel quellen. Statt Beinen trägt
-     ihn ein Gewirr aus Krakenarmen mit Saugnäpfen und Seepocken; sein hinterer Arm ist selbst zum Tentakel geworden
-     und peitscht zu. Der Anker hängt an rostiger Kette in der vorderen Hand. Augen und Kehle glimmen meergrün.
-     Phase 2: Variante wrath. Anker, Kettenglied und Kanonenkugel liegen im kleinen Bogen draugmaranchor. */
-  PAL.draugmar = {
-    k: '#04080a',
-    C: '#2e4a50', c: '#1e3238', q: '#101c20',                                     // Mantel
-    S: '#a8b8a0', s: '#7a8c76', t: '#526250', T: '#323e32',                       // aufgedunsene Haut
-    h: '#454c50', N: '#262a2c', n: '#141618', Y: '#c8a050', y: '#8a6a28',         // Dreispitz, Messing
-    G: '#4a7a3a', g: '#2e5224', V: '#e0d8c0',                                     // Tang, Seepocken
-    I: '#7a828a', i: '#4e555c', j: '#2a2e32', R: '#8a5a32', r: '#5a3a20',         // Eisen, Rost
-    P: '#86708e', p: '#5c4a66', U: '#3a2c44', Z: '#211828', O: '#e0c4c8',         // Krakenhaut, Saugnäpfe
-    Q: '#a8303c', x: '#5a1420',                                                   // rohes Fleisch, Kiemen
-    E: '#d8fff4', e: '#7affe0', o: '#0a2a24',                                     // Seelenlicht
-  };
-  PAL.draugmaranchor = PAL.draugmar;
-  VARIANTS.draugmar = { wrath: { e: '#c8fff0', E: '#ffffff', o: '#1a6a58', C: '#24524a', c: '#163a34', G: '#6aaa4a', g: '#3e7a2e',
-    P: '#9a6a9a', p: '#6a3e6e', U: '#3e2246', O: '#f0d0d8', Q: '#e0404a', x: '#8a1a28' } };
-  VARIANTS.draugmaranchor = { hot: { I: '#ffffff', i: '#e8f4ff', j: '#a8c8e8', R: '#e8f4ff', r: '#a8c8e8' } };
-  Object.assign(GRID, { draugmar: [360, 250, 180, 230], draugmaranchor: [90, 80, 45, 56] });
-  POST.draugmar = { ramps: [['C', 'c', 'q'], ['S', 's', 't', 'T'], ['h', 'N', 'n'], ['I', 'i', 'j'], ['P', 'p', 'U', 'Z'], ['Q', 'x'], ['Y', 'y']], rim: true, shade: true, dith: true, grain: 0.05, sel: true, seed: 8 };
-  POST.draugmaranchor = { ...POST.draugmar, sel: false, seed: 9 };
-  const DG_CO = ['C', 'c', 'q'], DG_SK = ['S', 's', 't'], DG_SKd = ['s', 't', 'T'], DG_IR = ['I', 'i', 'j'], DG_HT = ['h', 'N', 'n'];
-  const DG_TE = ['P', 'p', 'U'], DG_TEd = ['p', 'U', 'Z'];
-
-  // Anker: Ring bei p, Schaft in Richtung ang (rad), Länge len, Stärke k; die Glut kommt über die Variante (hot)
-  function dgAnchor(G, p, ang, len = 24, k = 1) {
-    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
-    const P = (a, n = 0) => [p[0] + ux * a + px * n, p[1] + uy * a + py * n];
-    blob(G, p[0], p[1], 2.6 * k, 2.6 * k, DG_IR);
-    G.set(Math.round(p[0]), Math.round(p[1]), 'k');
-    chain(G, [[P(5 * k, -9 * k), P(5 * k, 9 * k), 1.2 * k, DG_IR]]);                       // Stock
-    chain(G, [[P(2 * k), P(len), 1.9 * k, DG_IR]]);                                        // Schaft
-    const fl = len * 0.34;
-    chain(G, [[P(len), P(len - fl * 0.5, -fl * 0.9), 1.8 * k, DG_IR], [P(len - fl * 0.5, -fl * 0.9), P(len - fl, -fl * 1.15), 1.3 * k, DG_IR],
-      [P(len), P(len - fl * 0.5, fl * 0.9), 1.8 * k, DG_IR], [P(len - fl * 0.5, fl * 0.9), P(len - fl, fl * 1.15), 1.3 * k, DG_IR]]);
-    tri(G, P(len - fl * 1.25, -fl * 1.35), P(len - fl * 0.8, -fl * 0.95), P(len - fl * 0.9, -fl * 1.5), 'I');
-    tri(G, P(len - fl * 1.25, fl * 1.35), P(len - fl * 0.8, fl * 0.95), P(len - fl * 0.9, fl * 1.5), 'I');
-    for (const a of [0.3, 0.55, 0.8]) G.set(...P(len * a, 1).map(Math.round), 'R');
-    for (const a of [0.42, 0.68]) { G.set(...P(len * a, -1).map(Math.round), 'r'); G.set(...P(len * a + 1, 0).map(Math.round), 'r'); }
-    G.set(...P(len - fl * 0.5, fl * 0.9).map(Math.round), 'r');
-  }
-  // Kette von a nach b (durchhängend)
-  function dgChain(G, a, b, sag = 4) {
-    const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
-    for (let i = 0; i <= n; i++) {
-      const q = i / n, x = Math.round(lerp(a[0], b[0], q)), y = Math.round(lerp(a[1], b[1], q) + Math.sin(q * Math.PI) * sag);
-      G.set(x, y, i % 2 ? 'i' : 'R'); G.set(x, y + 1, 'k');
-    }
-  }
-  // glatte Kurve durch Stützpunkte (Catmull-Rom), etwa alle 2 px ein Punkt
-  function dgCurve(pts) {
-    const out = [];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-      const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 2));
-      for (let k = 0; k < n; k++) {
-        const t = k / n, t2 = t * t, t3 = t2 * t;
-        out.push([0, 1].map((d) => 0.5 * (2 * p1[d] + (-p0[d] + p2[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * t3)));
-      }
-    }
-    out.push(pts[pts.length - 1]);
-    return out;
-  }
-  // Krakenarm entlang der Stützpunkte, verjüngt von r0 auf r1; Saugnäpfe auf der Seite side (+1/-1), barn = Seepocken
-  function dgTentacle(G, pts, r0, r1, back, side = 1, barn = 0) {
-    const P = dgCurve(pts), n = P.length - 1, ramp = back ? DG_TEd : DG_TE;
-    const rad = (i) => lerp(r0, r1, Math.pow(i / n, 0.8));
-    const segs = [];
-    for (let i = 0; i < n; i++) segs.push([P[i], P[i + 1], rad(i), ramp]);
-    chain(G, segs);
-    for (let i = 2; i < n - 1; i += 2) {
-      const r = rad(i);
-      if (r < 1.5) continue;
-      const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      const nx = (-(b[1] - a[1]) / l) * side, ny = ((b[0] - a[0]) / l) * side;
-      const x = a[0] + nx * (r - 0.8), y = a[1] + ny * (r - 0.8);
-      G.set(x, y, back ? 'U' : 'O');
-      if (r > 3.2) G.set(x - nx, y - ny, back ? 'Z' : 'U');
-    }
-    for (let k = 0; k < barn; k++) {
-      const i = Math.floor(n * (0.12 + k * 0.16)), a = P[i];
-      if (!a) continue;
-      const r = rad(i);
-      blob(G, a[0] - side * r * 0.35, a[1] - r * 0.45, 1.5, 1.2, ['V', 'V', 'p']);
-    }
-  }
-  function dgArm(G, sh, hand, ramp, bend = 1, bare = false) {
-    const el = [lerp(sh[0], hand[0], 0.5) + 3 * bend, lerp(sh[1], hand[1], 0.5) + 5];
-    if (!bare) { chain(G, [[sh, el, 6.2, ramp], [el, hand, 5.2, ramp]]); blob(G, hand[0], hand[1], 4.6, 4.3, DG_SK); return; }
-    const at = (a, b, q) => [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
-    chain(G, [[at(sh, el, 0.4), el, 5.8, DG_SK], [el, at(el, hand, 0.5), 5.6, DG_SK], [at(el, hand, 0.5), hand, 4.6, DG_SK]]);   // aufgedunsener, nackter Arm
-    blob(G, el[0], el[1], 2.2, 2, ['S', 'S', 's']);
-    crack(G, [at(sh, el, 0.55), at(sh, el, 0.95)], 't', null);
-    blob(G, ...at(el, hand, 0.35), 1.6, 1.4, ['V', 'V', 's']);
-    blob(G, ...at(el, hand, 0.6), 1.2, 1.1, ['V', 'V', 's']);
-    crack(G, [at(el, hand, 0.2), at(el, hand, 0.7)], 't', null);                               // Venen
-    for (const q of [0.74, 0.86]) chain(G, [[at(el, hand, q).map((v, i) => v + (i ? -5 : -1)), at(el, hand, q).map((v, i) => v + (i ? 5 : 1)), 1.1, ['R', 'r', 'r']]]);   // Kettenwicklung
-    const se = at(sh, el, 0.42);                                                                // kurzer, zerrissener Mantelärmel
-    chain(G, [[sh, se, 7, ramp]]);
-    for (let k = -3; k <= 3; k++) G.set(se[0] + k * 1.8, se[1] + 5 + (k % 2 ? 2 : 0), k % 2 ? 'q' : 'c');
-    G.set(se[0] - 2, se[1] + 2, 'Y'); G.set(se[0] + 3, se[1] + 2, 'Y');
-    blob(G, hand[0], hand[1], 5.4, 5, DG_SK);                                                   // Pranke
-    for (let k = -2; k <= 2; k++) G.set(hand[0] + 4, hand[1] + k * 1.8, 'T');
-    G.set(hand[0] + 1, hand[1] - 3, 'S');
-  }
-  function dgHead(G, h, o = {}) {
-    const [x, y] = h.map(Math.round);
-    // Kiemen am Hals (hinter dem Bart)
-    blob(G, x - 6, y + 11, 6, 6, DG_SKd);
-    for (let i = 0; i < 3; i++) { crack(G, [[x - 11 + i * 3, y + 7], [x - 9 + i * 3, y + 14]], 'x', null); crack(G, [[x - 10 + i * 3, y + 8], [x - 9 + i * 3, y + 12]], 'Q', null); }
-    blob(G, x, y, 13, 14, DG_SK);                                       // aufgedunsenes Gesicht
-    blob(G, x - 5, y + 5, 4, 3.4, DG_SKd);
-    blob(G, x + 9, y + 3, 3.4, 3, ['V', 'V', 's']);                     // Seepocke an der Wange
-    blob(G, x - 8, y - 2, 2, 1.8, ['V', 'V', 's']);
-    for (const ex of [x + 1, x + 8]) {                                  // glimmende Augen in tiefen Höhlen
-      for (let dx = -2; dx <= 2; dx++) for (let dy = -4; dy <= -2; dy++) G.set(ex + dx, y + dy, 'k');
-      G.set(ex, y - 3, o.dim ? 'o' : 'E'); G.set(ex + 1, y - 3, o.dim ? 'k' : 'e'); G.set(ex - 1, y - 3, o.dim ? 'k' : 'e');
-    }
-    if (o.open) { blob(G, x + 5, y + 7, 4, 3.2, ['o', 'o', 'o']); G.set(x + 5, y + 7, 'e'); G.set(x + 6, y + 7, 'e'); G.set(x + 3, y + 5, 'V'); G.set(x + 7, y + 5, 'V'); }
-    else for (let i = 0; i < 7; i++) G.set(x + 1 + i, y + 7, i % 2 ? 'k' : 'V');
-    // Tangbart, darin kleine Fühler
-    for (let i = 0; i < 8; i++) chain(G, [[[x - 6 + i * 2.4, y + 8], [x - 8 + i * 2.6 + (o.sway || 0), y + 22 + (i % 2) * 5], 0.9, i % 3 === 1 ? ['P', 'p', 'p'] : ['G', 'g', 'g']]], false);
-    // Dreispitz: Kopfteil, darüber drei hochgeschlagene Krempen (vorn spitz, hinten zerfetzt)
-    polyFill(G, [[x - 12, y - 10], [x + 13, y - 11], [x + 11, y - 24], [x + 2, y - 29], [x - 9, y - 26]], ['N', 'n', 'n']);
-    polyFill(G, [[x - 22, y - 8], [x - 14, y - 12], [x + 2, y - 15], [x + 16, y - 14], [x + 24, y - 10], [x + 26, y - 14], [x + 22, y - 22], [x + 14, y - 25], [x + 8, y - 21], [x - 4, y - 25], [x - 14, y - 22], [x - 20, y - 17]], DG_HT);
-    // Falten und Kanten der Krempen
-    crack(G, [[x - 16, y - 13], [x - 6, y - 20]], 'n', null);
-    crack(G, [[x + 12, y - 16], [x + 19, y - 21]], 'n', null);
-    crack(G, [[x - 19, y - 17], [x - 13, y - 21], [x - 4, y - 24], [x + 7, y - 21], [x + 14, y - 24], [x + 21, y - 21]], 'h', null);
-    // Messingborte entlang der Krempe, stellenweise abgerissen
-    for (let i = -20; i <= 24; i += 2) if (i < -6 || i > 0) G.set(x + i, y - 10 - Math.round(Math.max(0, i) * 0.12) - (i < -10 ? 0 : 1), i % 4 ? 'y' : 'Y');
-    // Risse in der Krempe, Löcher
-    for (const tx of [x - 21, x - 12, x + 25]) { G.set(tx, y - 9, null); G.set(tx, y - 10, 'k'); G.set(tx + 1, y - 9, 'k'); }
-    G.set(x - 8, y - 20, 'k'); G.set(x - 7, y - 20, 'k'); G.set(x - 8, y - 19, 'k');
-    // Kokarde mit Totenkopf an der Seite
-    blob(G, x + 3, y - 18, 3.2, 3, ['Y', 'y', 'y']);
-    for (const [dx, dy] of [[2, -19], [3, -19], [4, -19], [2, -18], [4, -18], [3, -17]]) G.set(x + dx, y + dy, 'V');
-    G.set(x + 2, y - 18, 'k'); G.set(x + 4, y - 18, 'k');
-    // Seepocken auf dem Kopfteil, Tang hängt von der Krempe
-    for (const [dx, dy] of [[-6, -27], [7, -25], [-15, -20]]) blob(G, x + dx, y + dy, 1.3, 1.1, ['V', 'V', 'p']);
-    for (const [tx, l] of [[x - 18, 7], [x - 15, 4], [x + 22, 6]]) for (let i = 1; i <= l; i++) G.set(tx + (i > 3 ? 1 : 0), y - 9 + i, i % 2 ? 'G' : 'g');
-  }
-  // die vier Krakenarme, auf denen er sich bewegt (rp = Wellenschlag beim Kriechen, dig = in den Boden gekrallt)
-  const DG_LEGS = (rp = 0, dig = 0) => [
-    [[-6, -48], [-22, -38], [-34 - dig * 4, -18 + rp], [-46 - dig * 6, -4], [-56 - dig * 6, -3 + dig * 4], [-60 - dig * 4, -9 + dig * 10]],
-    [[-2, -46], [-10, -28], [-18 + rp * 2, -8], [-26, -2], [-32, -5 + dig * 6]],
-    [[4, -46], [10, -26], [16 - rp * 2, -7], [26, -2], [33, -6 + dig * 6]],
-    [[8, -48], [24, -38], [36 + dig * 2, -18 - rp], [48 + dig * 4, -4], [58 + dig * 4, -3 + dig * 4], [62 + dig * 2, -10 + dig * 11]],
-  ];
-  /** o (Bildpixel): { waist, sh, head, rp, dig, lash: Stützpunkte des Tentakelarms (ab hinterer Schulter), lashFront, handF,
-          anchor: 'hang'|'raised'|null, aAng, open, dim, sway, chainTo } */
-  function draugmar(G, o) {
-    const w = o.waist || [0, -54], sh = o.sh || [2, -100], head = o.head || [sh[0] + 6, sh[1] - 24];
-    const sw = o.sway || 0, handF = o.handF || [26, -72];
-    const legs = DG_LEGS(o.rp || 0, o.dig || 0);
-    const shB = [sh[0] - 15, sh[1] + 5];
-    const lash = [shB, ...(o.lash || [[shB[0] - 6, shB[1] + 18], [shB[0] - 3, shB[1] + 34], [shB[0] + 6, shB[1] + 42], [shB[0] + 11, shB[1] + 36]])];
-    // Mantelschöße hinten, zerfetzt über den Krakenarmen
-    polyFill(G, [[sh[0] - 19, sh[1]], [sh[0] - 8, sh[1] - 3], [w[0] - 3, w[1] + 5], [w[0] - 10, w[1] + 24 + sw], [w[0] - 15, w[1] + 15], [w[0] - 21, w[1] + 28 + sw], [w[0] - 26, w[1] + 16], [w[0] - 31, w[1] + 22], [sh[0] - 29, sh[1] + 24]], DG_CO);
-    crack(G, [[sh[0] - 16, sh[1] + 6], [w[0] - 12, w[1] + 4], [w[0] - 12, w[1] + 20 + sw]], 'q', null);
-    crack(G, [[sh[0] - 22, sh[1] + 14], [w[0] - 22, w[1] + 8], [w[0] - 22, w[1] + 24]], 'q', null);
-    for (const [x0, n] of [[-12, 5], [-20, 4], [-28, 6]]) for (let k = 0; k < n; k++) G.set(Math.round(w[0] + x0 + (k % 2)), w[1] + 20 + (x0 % 3) + k, k % 2 ? 'g' : 'G');
-    // hintere Krakenarme und – in Ruhe – der Tentakelarm
-    dgTentacle(G, legs[0], 7, 1.3, true, -1, 2);
-    dgTentacle(G, legs[1], 6, 1.2, true, -1, 1);
-    if (!o.lashFront) dgTentacle(G, lash, 5.5, 1, true, 1, 1);
-    blob(G, shB[0], shB[1], 6, 5, DG_TEd);
-    // Krakenleib unter dem Mantel, aus dem die Arme wachsen
-    blob(G, w[0] + 1, w[1] + 8, 17, 9, DG_TE);
-    for (const [dx, dy] of [[-10, 4], [-3, 8], [6, 6], [12, 3]]) G.set(w[0] + dx, w[1] + 8 + dy, 'U');
-    // Rumpf: Hemd, Mantel und der gebläht-fahle Bauch, aufgerissen – Tentakel quellen heraus
-    polyFill(G, [[w[0] - 17, w[1] + 3], [w[0] + 19, w[1] + 3], [sh[0] + 21, sh[1] + 8], [sh[0] + 16, sh[1] - 3], [sh[0] - 18, sh[1] - 3], [sh[0] - 21, sh[1] + 10]], DG_CO);
-    const belly = [Math.round(lerp(w[0], sh[0], 0.32) + 12), Math.round(lerp(w[1], sh[1], 0.32))];
-    blob(G, belly[0], belly[1], 18, 16, DG_SK);
-    blob(G, belly[0] + 5, belly[1] - 7, 8, 5, ['S', 'S', 's']);
-    for (const [dx, dy] of [[-6, -9], [9, -4], [-11, 3], [12, 7]]) blob(G, belly[0] + dx, belly[1] + dy, 1.4, 1.4, ['V', 'V', 'V']);
-    const wd = [belly[0] + 2, belly[1] + 4];
-    blob(G, wd[0], wd[1], 9, 7.5, ['Q', 'x', 'x']);
-    blob(G, wd[0], wd[1] + 1, 6.5, 5, ['o', 'o', 'o']);
-    for (const [dx, dy] of [[-8, -3], [-6, 5], [7, -4], [8, 3], [0, -7], [-3, 7], [4, 7]]) G.set(wd[0] + dx, wd[1] + dy, 'V');   // Rippensplitter
-    dgTentacle(G, [[wd[0] + 1, wd[1]], [wd[0] + 9, wd[1] + 8 + sw], [wd[0] + 15, wd[1] + 3], [wd[0] + 13, wd[1] - 3]], 3, 0.7, false, 1);
-    dgTentacle(G, [[wd[0] - 2, wd[1] + 2], [wd[0] - 4, wd[1] + 14], [wd[0] + 3, wd[1] + 21 - sw], [wd[0] + 8, wd[1] + 18]], 2.8, 0.7, false, -1);
-    // Falten am Rumpf, Mantelkante (Revers) vorn mit Messingknöpfen
-    crack(G, [[sh[0] - 10, sh[1] + 10], [w[0] - 12, w[1]]], 'q', null);
-    chain(G, [[[sh[0] + 3, sh[1] + 5], [lerp(sh[0], w[0], 0.55) + 2, lerp(sh[1], w[1], 0.55)], 2.8, DG_CO]]);
-    for (let i = 0; i < 3; i++) { const bx = Math.round(lerp(sh[0] + 6, w[0] + 6, 0.12 + i * 0.16)), by = Math.round(lerp(sh[1] + 5, w[1] + 3, 0.12 + i * 0.16)); G.set(bx, by, 'Y'); G.set(bx + 1, by, 'y'); }
-    // zerrissener Gürtel, ein Ende hängt
-    for (let x = -18; x <= -4; x++) { G.set(w[0] + x, w[1] + 1, 'r'); G.set(w[0] + x, w[1] + 2, 'R'); G.set(w[0] + x, w[1] + 3, 'r'); }
-    chain(G, [[[w[0] - 4, w[1] + 2], [w[0] - 2, w[1] + 12], 1.2, ['R', 'r', 'r']]]);
-    // vordere Krakenarme
-    dgTentacle(G, legs[2], 6, 1.2, false, 1, 1);
-    dgTentacle(G, legs[3], 7, 1.3, false, 1, 2);
-    // Schulterstück hinten, Kopf
-    blob(G, sh[0] - 14, sh[1] + 2, 9, 6.5, DG_CO);
-    dgHead(G, head, o);
-    // vorderer Arm, der Anker
-    if (o.anchor === 'raised') dgAnchor(G, [handF[0] - 2, handF[1] - 2], o.aAng ?? -2.4, 36, 1.3);
-    dgArm(G, [sh[0] + 15, sh[1] + 5], handF, DG_CO, 1, true);
-    blob(G, sh[0] + 14, sh[1] + 2, 10, 7, DG_CO);
-    for (let i = 0; i < 6; i++) { G.set(sh[0] + 6 + i * 3, sh[1] + 8, 'Y'); G.set(sh[0] + 6 + i * 3, sh[1] + 9, 'y'); }
-    if (o.anchor === 'hang') dgAnchor(G, [handF[0] + 1, handF[1] + 5], o.aAng ?? Math.PI / 2, 36, 1.3);
-    if (o.chainTo) dgChain(G, handF, o.chainTo, 2);
-    if (o.lashFront) dgTentacle(G, lash, 5.5, 1, false, 1, 1);
-    groundClip(G);
-  }
-  // gefallen: der Kapitän liegt zusammengesunken, die Krakenarme schlaff im Sand, der Anker daneben
-  function draugmarDead(G) {
-    dgTentacle(G, [[-10, -8], [-34, -6], [-58, -3], [-72, -5]], 6, 1.2, true, -1, 1);
-    dgTentacle(G, [[0, -8], [-12, -2], [-28, -1], [-40, -3]], 5, 1, true, -1);
-    polyFill(G, [[-40, -4], [24, -8], [30, 0], [-44, 0]], DG_CO);
-    blob(G, -6, -16, 18, 11, DG_SK);
-    blob(G, -4, -14, 6, 4.5, ['x', 'x', 'x']);
-    dgTentacle(G, [[6, -6], [20, -2], [40, -1], [54, -5]], 5.5, 1.1, false, 1, 1);
-    dgTentacle(G, [[-2, -12], [4, -22], [14, -20], [16, -14]], 2.6, 0.7, false, 1);
-    dgHead(G, [34, -12], { dim: true });
-    dgAnchor(G, [-66, -12], 0.05, 36, 1.3);
-    groundClip(G);
-  }
-  FRAMES.draugmar = {};
-  [1, 0, -1, 0].forEach((ph, i) => {
-    const up = i % 2 ? -1 : 0;
-    FRAMES.draugmar['walk' + i] = (G) => draugmar(G, {
-      waist: [0, -54 + up], sh: [2, -100 + up], head: [8, -129 + up], sway: ph * 2, rp: ph * 3,
-      handF: [35 + ph, -72 + up], anchor: 'hang',
-      lash: [[-19 - ph * 2, -78], [-16, -60], [-8 + ph * 2, -52], [-3, -58]],
-    });
-  });
-  const dgB = (sh) => [sh[0] - 15, sh[1] + 5];
-  Object.assign(FRAMES.draugmar, {
-    lashLowWind: (G) => draugmar(G, { sh: [-3, -100], head: [1, -129], handF: [24, -74], anchor: 'hang', rp: 2,
-      lash: [[-26, -76], [-38, -30], [-60, -7], [-76, -4], [-82, -10]] }),
-    lashLow: (G) => draugmar(G, { sh: [10, -96], head: [17, -123], handF: [30, -72], anchor: 'hang', rp: -2, lashFront: true,
-      lash: [[dgB([10, -96])[0] + 12, -60], [42, -12], [80, -4], [104, -4], [112, -10]] }),
-    lashHighWind: (G) => draugmar(G, { sh: [-3, -101], head: [1, -130], handF: [24, -74], anchor: 'hang',
-      lash: [[-28, -112], [-30, -134], [-38, -150], [-30, -160], [-22, -154]] }),
-    lashHigh: (G) => draugmar(G, { sh: [8, -98], head: [14, -126], handF: [30, -74], anchor: 'hang', lashFront: true, sway: -2,
-      lash: [[18, -100], [50, -94], [84, -90], [104, -92], [110, -98]] }),
-    slamWind: (G) => draugmar(G, { sh: [-4, -101], head: [0, -129], handF: [22, -74], anchor: 'hang', sway: 2,
-      lash: [[-18, -122], [-8, -152], [12, -168], [32, -168], [42, -158]] }),
-    slam: (G) => draugmar(G, { sh: [10, -94], head: [18, -121], handF: [30, -72], anchor: 'hang', lashFront: true, rp: -3, sway: -3,
-      lash: [[24, -86], [56, -60], [74, -18], [88, -3], [98, -6]] }),
-    spitWind: (G) => draugmar(G, { sh: [10, -98], head: [16, -125], open: true, handF: [30, -74], anchor: 'hang', sway: -3 }),
-    cannonWind: (G) => draugmar(G, { sh: [0, -100], head: [5, -129], handF: [24, -74], anchor: 'hang', lashFront: true,
-      lash: [[-4, -112], [20, -132], [40, -142], [52, -136], [54, -128]] }),
-    anchorWind: (G) => draugmar(G, { sh: [-5, -100], head: [-3, -129], handF: [-8, -164], anchor: 'raised', aAng: -2.2, rp: 2,
-      lash: [[-30, -76], [-34, -50], [-26, -40], [-20, -46]] }),
-    anchorSwing: (G) => draugmar(G, { sh: [14, -96], head: [20, -123], handF: [48, -97], anchor: null, rp: -3, sway: -3 }),
-    hooked0: (G) => draugmar(G, { sh: [-12, -98], head: [-8, -125], handF: [20, -90], anchor: null, chainTo: [59, -95], sway: 3, dig: 1,
-      lash: [[-36, -70], [-48, -30], [-56, -6], [-52, 2]] }),
-    hooked1: (G) => draugmar(G, { sh: [-15, -96], head: [-11, -123], handF: [17, -87], anchor: null, chainTo: [59, -93], sway: 4, dig: 1,
-      lash: [[-38, -68], [-50, -28], [-58, -5], [-54, 2]] }),
-    recover: (G) => draugmar(G, { sh: [-4, -99], head: [-2, -128], handF: [30, -72], anchor: 'hang' }),
-    stagger: (G) => draugmar(G, { sh: [-12, -98], head: [-10, -127], handF: [13, -123], anchor: 'hang', aAng: 1.2, open: true, rp: 3,
-      lash: [[-34, -104], [-46, -120], [-56, -112], [-54, -100]] }),
-    dead: (G) => draugmarDead(G),
-  });
-  FRAMES.draugmaranchor = {
-    anchor: (G) => dgAnchor(G, [0, -30], Math.PI / 2, 34, 1.3),
-    link: (G) => { blob(G, 0, -2, 2.4, 1.6, DG_IR); G.set(0, -2, 'k'); },
-    ball: (G) => { blob(G, 0, -6, 6, 6, ['i', 'j', 'j']); G.set(2, -9, 'I'); G.set(3, -8, 'I'); G.set(-3, -3, 'r'); },
-  };
-
   /* ---------------- Hrimgar, der Frostjarl (Fußpunkt = Boden, schaut nach rechts) ----------------
      Seit v0.7.15 ein gebückter Frostriese (~120 px hoch, ~130 px breit): kurze, krumme Beine, ein gewaltiger, nach vorn
      gekippter Rumpf, Arme dicker als ein Oger, der Kopf sitzt tief vorn zwischen den Schultern. Die hintere Faust
@@ -5332,7 +5067,7 @@ const SpriteGen = (() => {
   const igTurn = (a) => { const c = Math.cos(a), s = Math.sin(a); return (x, y) => [x * c - y * s, x * s + y * c]; };
   /* Form abtasten, ausleuchten und rastern. o: { scene(x, y, z) → Abstand, setzt Material; near/far (Strahl in z), tilt (Blick von
      oben), heat(x, y, z) = Glut 0…1, ground = am Boden abschneiden, edge(x, y) = Farbe der Kontur, gap = Tiefensprung für die Innenlinie, dark = Grundhelligkeit der Schuppen,
-     paint(x, y, z, n, m, k) = Zeichen, das die Farbreihe ersetzt (Runen, Blut, Risse), oder null } */
+     inner = eigene Farben der Innenlinie, paint(x, y, z, n, m, k) = Zeichen, das die Farbreihe ersetzt (Runen, Blut, Risse), oder null } */
   function igRender(G, o) {
     const key = dmNorm([0.42, 0.78, 0.46]), fill = dmNorm([0.35, -0.8, 0.35]), rim = dmNorm([-0.8, 0.35, -0.35]);
     const tilt = o.tilt || 0, gap = o.gap || 4.5, scene = o.scene, depth = new Float32Array(G.w * G.h).fill(-1e3), last = o.ground ? G.oy : G.h - 1;
@@ -5390,6 +5125,9 @@ const SpriteGen = (() => {
       else if (m === 'cowl') k = k * 0.95 + 0.1 + tone;
       else if (m === 'soul') k = k * 1.15 + 0.3 + tone + spec * 0.3;
       else if (m === 'hide' || m === 'hair') k = k * 0.95 + 0.05 + tone;
+      else if (m === 'kraken' || m === 'sucker') k = k * (m === 'sucker' ? 1.05 : 0.9) + (m === 'sucker' ? 0.1 : 0.05) + tone * (0.4 + k) + spec * 0.45;      // nasse Krakenhaut
+      else if (m === 'coat') k = k * 0.98 + 0.07 + tone;
+      else if (m === 'plank' || m === 'tang') k = k * 1.05 + 0.08 + tone;
       if (m === 'ink') ch = 'k'; else if (m === 'ember') ch = 'x'; else if (m === 'eye') ch = 'y'; else if (m === 'glint') ch = 'Y';
       if (o.paint) { const q = o.paint(x, y, z, n, m, k); if (q) ch = q; }
       if (heat > 0 && !ch) {
@@ -5402,7 +5140,7 @@ const SpriteGen = (() => {
     const src = G.d.slice(), dark = { 6: '3', 5: '2', 4: '1', 3: '1', 2: '0', 1: '0', f: 'c', e: 'b', d: 'b', c: 'a', b: 'a', W: 'i', l: 'h', j: 'h', i: 'g', h: 'g', q: 'n', p: 'm', n: 'm', D: 'B', C: 'A', v: 't', u: 's', t: 's' };
     for (let r = 0; r <= last; r++) for (let c = 0; c < G.w; c++) {
       const i = r * G.w + c, nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => (c + a < 0 || c + a >= G.w || r + b < 0 || r + b > last ? -1 : i + a + b * G.w)).filter((q) => q >= 0);
-      if (src[i] === null) { if (nb.some((q) => src[q] !== null)) G.d[i] = o.edge ? o.edge(c - G.ox, G.oy - r) : 'k'; } else if (nb.some((q) => depth[q] - depth[i] > gap)) G.d[i] = dark[src[i]] || src[i];
+      if (src[i] === null) { if (nb.some((q) => src[q] !== null)) G.d[i] = o.edge ? o.edge(c - G.ox, G.oy - r) : 'k'; } else if (nb.some((q) => depth[q] - depth[i] > gap)) G.d[i] = (o.inner && o.inner[src[i]]) || dark[src[i]] || src[i];
     }
   }
 
@@ -6694,6 +6432,389 @@ const SpriteGen = (() => {
     grey0: (G) => rkLaeufer(G, 'furB', 0),
     grey1: (G) => rkLaeufer(G, 'furB', 1),
     air: (G) => rkLaeufer(G, 'furA', 0, true),
+  };
+
+  /* =========================================================
+     Draugmar, der Ertrunkene Kapitän (v0.10.20) – als räumliche Form berechnet wie Azhul (igRender). Fußpunkt = Boden, schaut nach
+     rechts; x nach vorn, y nach oben, z zum Betrachter. Halb Kapitän, halb Krake, und mit seinem Schiff verwachsen: aus dem
+     Rücken brechen Spanten mit Plankenresten, daran hängt eine Laterne voll Geisterlicht. Der Bauch ist aufgerissen, darin glimmt
+     dasselbe Licht wie in den Pforten des Wracks. Krakenarme mit Saugnäpfen tragen ihn, der hintere Arm ist selbst einer. Dreispitz
+     mit Goldborte, Tangbart, Seepocken. Der Anker hängt in der vorderen Pranke; im Flug und an der Kette zeichnet ihn
+     draugmaranchor. Die Handpunkte müssen zu draugHand (js/bosses.js) passen. Phase 2: Variante wrath.
+     ========================================================= */
+  PAL.draugmar = {
+    k: '#05070a',
+    0: '#0c1412', 1: '#1e2e2a', 2: '#3a5046', 3: '#5e7564', 4: '#879a7c', 5: '#b2bf94', 6: '#e2e6c2', K: '#35505a', L: '#64868a',      // aufgedunsene Haut, Adern
+    m: '#17070f', n: '#3c1020', p: '#6c1f32', q: '#9c3a44', M: '#cc6a60', N: '#f0aa8c',                                             // Krakenhaut
+    A: '#3a1c24', B: '#84565a', C: '#c89c90', D: '#f6dcc4',                                                                         // Saugnäpfe
+    a: '#080d14', b: '#122230', c: '#1f3a4c', d: '#345a6a', e: '#588488', f: '#92b4a6',                                             // Mantel
+    s: '#33210e', t: '#77501e', u: '#c08c38', v: '#ffe09a',                                                                         // Goldborte
+    7: '#0c0d13', 8: '#262a34', 9: '#505a66',                                                                                       // Filz des Dreispitzes
+    g: '#17160f', h: '#4a4636', i: '#8a8268', j: '#c0b896', l: '#e8e2c6', W: '#fffdec',                                            // Knochen, Seepocken
+    S: '#130d0a', T: '#30221a', H: '#5c4632', V: '#947a56',                                                                         // Spanten
+    r: '#142a16', R: '#30602a', Z: '#74a044',                                                                                       // Tang
+    z: '#0b0d12', E: '#20262f', F: '#4a5562', G: '#8492a0', I: '#d4e0e8', X: '#4c2614', U: '#96542a',                              // Eisen, Rost
+    o: '#062530', O: '#10606c', Q: '#36b4b0', x: '#92ffe8', y: '#92ffe8', Y: '#f4fffc',                                             // Seelenlicht
+  };
+  VARIANTS.draugmar = { wrath: { o: '#0c4048', O: '#1c9a98', Q: '#6af4dc', x: '#d0fff6', y: '#c4fff4', Y: '#ffffff', K: '#1f8a88', L: '#6ae8d8',
+    n: '#54101e', p: '#96222c', q: '#cc423c', M: '#f47a54', N: '#ffc49a', c: '#24485a', R: '#3f8a34', Z: '#a4d85a' } };
+  PAL.draugmaranchor = PAL.draugmar;
+  VARIANTS.draugmaranchor = { hot: { z: '#6a8aa8', E: '#a8c8e8', F: '#d4e8fc', G: '#f4faff', I: '#ffffff', X: '#b8d4f0', U: '#e8f4ff', H: '#a8c8e8', V: '#e8f4ff', T: '#8aa8c8' } };
+  Object.assign(GRID, { draugmar: [330, 250, 160, 230], draugmaranchor: [90, 80, 45, 56] });
+  Object.assign(IG_RAMP, { kraken: 'mnpqMN', sucker: 'ABCD', coat: 'abcdef', plank: 'STHV', tang: 'rRZ' });
+
+  // glatte Kurve durch räumliche Stützpunkte (Catmull-Rom), n Stücke
+  function dgCurve3(pts, n) {
+    const out = [], S = pts.length - 1;
+    for (let k = 0; k <= n; k++) {
+      const g = Math.min(S - 1e-6, k / n * S), i = Math.floor(g), t = g - i, t2 = t * t, t3 = t2 * t, p = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(S, i + 2)]];
+      out.push([0, 1, 2].map((d) => 0.5 * (2 * p[1][d] + (p[2][d] - p[0][d]) * t + (2 * p[0][d] - 5 * p[1][d] + 4 * p[2][d] - p[3][d]) * t2 + (3 * p[1][d] - p[0][d] - 3 * p[2][d] + p[3][d]) * t3)));
+    }
+    return out;
+  }
+  /* Krakenarm: verjüngte Kette mit zwei Reihen Saugnäpfen auf der Seite side (+1/-1). Kommt in Stücken zu vier Gliedern in die
+     Teileliste, damit der Strahl nur nahe Stücke misst */
+  function dgTentakel(add, pts, r0, r1, side = 1, tone = 0, n = 16, floor = true, face = 0.42) {
+    const P = dgCurve3(pts, n), R = P.map((_, i) => r0 + (r1 - r0) * Math.pow(i / n, 0.82)), seg = [], WP = [0];
+    if (floor) P.forEach((p, i) => { p[1] = Math.max(p[1], R[i] * 0.86); });
+    for (let i = 0; i < n; i++) {
+      const e = dmV(P[i + 1], P[i], -1), l = dmLen(...e) || 1, t = dmNorm(e);
+      let N = [-t[1] * side, t[0] * side, face]; N = dmNorm(dmV(N, t, -dmDot(N, t)));
+      seg.push({ A: vhAt(P[i], R[i]), B: vhAt(P[i + 1], R[i + 1]), t, N, C: dmCross(t, N) });
+      WP.push(WP[i] + l / (0.98 * (R[i] + R[i + 1]) / 2));
+    }
+    for (let k = 0; k < n; k += 4) {
+      const e = Math.min(n, k + 4);
+      add(P.slice(k, e + 1), R[k] + 1.4, (x, y, z) => {
+        let d = 1e3, bi = k, bq = 0;
+        for (let i = k; i < e; i++) { const v = igCap(x, y, z, seg[i].A, seg[i].B); if (v < d) { d = v; bi = i; bq = igQ; } }
+        const s = seg[bi], r = s.A[3] + (s.B[3] - s.A[3]) * bq, o = [x - s.A[0] - (s.B[0] - s.A[0]) * bq, y - s.A[1] - (s.B[1] - s.A[1]) * bq, z - s.A[2] - (s.B[2] - s.A[2]) * bq], h = dmDot(o, s.N), w = WP[bi] + (WP[bi + 1] - WP[bi]) * bq;
+        const spot = dmNoise(w * 2.1 + 40 + r0 * 9, dmDot(o, s.C) / r * 1.3 + 20);
+        igPut((d - Math.sin(w * 6.28) * 0.05 * r) * 0.88, 'kraken', tone + (h > r * 0.1 ? 0.02 : spot > 0.64 ? -0.3 : spot < 0.24 ? 0.1 : 0));
+        if (r > 1.5 && h > 0 && d < 4) {
+          const u = (w - Math.round(w)) * 0.98 * r, b = Math.abs(dmDot(o, s.C)) - r * 0.45, q = Math.hypot(u, b);
+          igPut((dmLen(u, b, (h - r * 0.88) * 1.3) - r * 0.36) * 0.76, 'sucker', tone * 0.6 + (q < r * 0.16 ? -0.55 : 0.04));
+        }
+      });
+    }
+  }
+  /* Anker: Ring bei P, Schaft in Richtung ang (rad, y nach oben), Stock quer zum Betrachter gekippt */
+  function dgAnker(add, P, ang, len, k = 1) {
+    const c = Math.cos(ang), s = Math.sin(ang), at = (u, v, w = 0) => [P[0] + c * u - s * v, P[1] + s * u + c * v, P[2] + w];
+    const arms = [1, -1].map((q) => igArc([len, 0, 0], [len - 1 * k, q * 11 * k, 0], [len - 12 * k, q * 14.5 * k, 0], 2.7 * k, 1.5 * k, 5));
+    add([at(-4 * k, -17 * k, 7), at(-4 * k, 17 * k, -7), at(len + 4 * k, 17 * k, 7), at(len + 4 * k, -17 * k, -7)], 2, (x, y, z) => {
+      const dx = x - P[0], dy = y - P[1], u = dx * c + dy * s, v = -dx * s + dy * c, w = z - P[2];
+      igPut((Math.hypot(Math.hypot(u, v) - 3.1 * k, w) - 1.05 * k) * 0.86, 'steel', 0.06);
+      igPut(igCap(u, v, w, [3 * k, 0, 0, 1.9 * k], [len, 0, 0, 2.6 * k]) * 0.88, 'steel', 0);
+      igPut(igCap(u, v, w, [6.4 * k, -9.5 * k, -4 * k, 1.3 * k], [6.4 * k, 9.5 * k, 4 * k, 1.3 * k]) * 0.88, 'steel', 0.08);
+      for (const q of [1, -1]) igPut(igBall(u - 6.4 * k, v - q * 9.5 * k, w - q * 4 * k, 1.9 * k, 1.9 * k, 1.9 * k) * 0.88, 'steel', 0.12);
+      for (const a of arms) igPut(igChain(u, v, w, a) * 0.86, 'steel', 0);
+      const av = Math.abs(v), fu = u - len + 11 * k, fv = av - 13.4 * k, a1 = fu * 0.5 + fv * 0.86, a2 = fu * 0.86 - fv * 0.5;      // Flunken
+      igPut(Math.max(igBall(a2, a1, w, 6.4 * k, 1.9 * k, 4.6 * k)) * 0.8, 'steel', 0.14);
+      igPut(igCap(u, av, w, [len - 14 * k, 14.6 * k, 0, 1.6 * k], [len - 19 * k, 17 * k, 0, 0.3]) * 0.86, 'steel', 0.18);
+    });
+  }
+  // Seepocke: Kegelstumpf mit dunklem Loch; Mitte p, Achse nach außen a
+  function dgPocke(x, y, z, p, a, r) {
+    const e = [x - p[0], y - p[1], z - p[2]], h = dmDot(e, a), q = dmLen(e[0] - a[0] * h, e[1] - a[1] * h, e[2] - a[2] * h);
+    igPut(Math.max(q - r + Math.max(0, h) * 0.42, h - r * 1.05, -h - r) * 0.72, h > r * 0.72 && q < r * 0.36 ? 'ink' : 'tooth', -0.14 + Math.sin(Math.atan2(e[1], e[0] + e[2]) * 5) * 0.12);
+  }
+
+  // Haupt im eigenen Raum (x zum Gesicht, y nach oben, z zur Seite): aufgedunsen, tote Augenhöhlen mit Seelenlicht, Rachen
+  function dgHaupt(x, y, z, open, dim) {
+    const az = Math.abs(z);
+    let d = igBall(x, y - 1, z, 9.4, 10, 8.8);
+    d = igJoin(d, igBall(x - 3.4, y + 6.4 + open * 1.6, z, 6.4, 4.8 + open, 6.6), 3);                         // Kinn
+    d = igJoin(d, igBall(x - 5.2, y + 2, az - 5, 4.2, 4, 3.6), 1.6);                                          // Hängebacken
+    d = igJoin(d, igCap(x, y, az, [8.8, 4.4, 0.8, 1.7], [4.6, 5.2, 6.8, 1.8]), 1.2);                          // Brauenwulst
+    d = igCarve(d, igBall(x - 8.4, y - 1.6, az - 3.7, 3.1, 2.7, 2.6), 0.8);
+    d = igCarve(d, igBall(x - 10.4, y + 5.6 + open * 0.8, z, 6, 1.1 + open * 2.8, 4.6), 0.6);
+    igPut(d * 0.84, 'flesh', y < -1 ? -0.06 : 0.02);
+    igPut(igBall(x - 7.6, y - 1.6, az - 3.6, 2.4, 2.4, 2.2) * 0.86, 'ink');
+    if (!dim) igPut(igBall(x - 9, y - 1.5, az - 3.7, 1.5, 1.5, 1.5) * 0.86, dmLen(x - 10.4, y - 1.8, az - 3.6) < 1.1 ? 'glint' : 'eye');
+    igPut(igJoin(igCap(x, y, z, [9.4, 3.4, 0, 1.3], [11.6, -1.4, 0, 2]), igBall(x - 10.6, y + 1.6, az - 1.5, 1.4, 1.3, 1.2), 0.8) * 0.86, 'flesh', 0.08);      // Nase
+    igPut(igBall(x - 6, y + 5.6 + open * 0.8, z, 5, 1 + open * 2.6, 4.4) * 0.8, 'ink');
+    if (open > 0.4 && !dim) igPut(igBall(x - 7.4, y + 5.8 + open * 0.9, z, 4.2, open * 2, 2.9) * 0.8, 'maulglut');
+    for (const [tx, tz, l] of [[10.4, 0.9, 1.7], [9.8, 2.5, 2.4], [8.4, 3.9, 1.6]]) {
+      igPut(igCap(x, y, az, [tx, -4.4 + open * 2, tz, 0.8], [tx + 0.1, -4.6 + open * 2 - l, tz, 0.4]) * 0.9, 'tooth', 0.1);
+      igPut(igCap(x, y, az, [tx - 0.8, -7 - open * 3.4, tz, 0.8], [tx - 0.7, -6.8 - open * 3.4 + l * 0.9, tz, 0.4]) * 0.9, 'tooth', 0);
+    }
+    for (const [p, r] of [[[4.4, -3.4, 8.6], 2], [[1, -0.4, 8.9], 1.7], [[2, -5.6, 8.4], 1.5], [[-1.6, 3.4, 8.8], 1.3]]) dgPocke(x, y, z, p, dmNorm([p[0] * 0.3, p[1] * 0.2, p[2]]), r);
+  }
+  // Dreispitz im Raum des Haupts: drei hochgeschlagene Krempen mit Goldborte, Kopfteil, Totenkopf als Kokarde
+  function dgHut(x0, y0, z) {
+    const R = igTurn(-0.1), [x, y] = R(x0 + 0.6, y0 - 7.4), q = Math.hypot(x, z), a1 = x * 0.5 + z * 0.866, a2 = x * 0.5 - z * 0.866, e = Math.max(-x * 0.96, a1, a2);
+    const torn = dmNoise(x * 0.42 + 13, z * 0.42 + 31), top = 9.6 - Math.max(0, q - 11.5) * 0.24 - (torn > 0.72 ? (torn - 0.72) * 22 : 0);
+    igPut(Math.max(e - 10, Math.abs(y) - 0.9) * 0.76, 'cowl', -0.24);
+    const wall = Math.max(Math.abs(e - 10 - y * 0.34) - 0.95, -y - 0.8, y - top);
+    igPut(wall * 0.72, y > top - 1.9 ? 'gold' : 'cowl', y > top - 1.9 ? 0.02 : -0.02 + (dmNoise(x * 0.3 + 5, y * 0.4 + z * 0.3) - 0.5) * 0.3);
+    igPut(Math.max(igBall(x, y - 3, z, 8.6, 10.4, 8.6), -y) * 0.82, 'cowl', -0.12);
+    // Kokarde auf der Krempe, die zum Betrachter zeigt
+    const u = (-x * 0.866 + z * 0.5) * 0.84, h = a1 - 11.2 - y * 0.34, v = (y - 4.6) * 0.84;
+    if (h > -3) {
+      const eye = Math.hypot(Math.abs(u) - 1.5, v - 0.2) < 1.15 || (Math.abs(u) < 0.6 && v < -1 && v > -2);
+      igPut(igJoin(igBall(u, v - 0.6, h, 3.7, 3.3, 1.7), igBall(u, v + 2.7, h, 2.1, 1.9, 1.5), 0.8) * 0.8, eye ? 'ink' : 'tooth', v < -2.2 && Math.abs((u + 9) % 1.4 - 0.7) < 0.24 ? -0.5 : 0);
+      for (const s of [1, -1]) igPut(igCap(u, v, h, [-5.6 * s, -3.6, -0.6, 0.8], [5.6 * s, 2.8, -0.6, 0.8]) * 0.84, 'tooth', -0.2);
+    }
+    for (const [p, r] of [[[-3.6, 11.6, 5], 1.7], [[-6.6, 10, 4], 1.3]]) dgPocke(x, y, z, p, dmNorm([p[0], 6, p[2] * 1.4]), r);
+  }
+
+  /** o: Haltung in Bildpixeln, y nach unten wie im Bogen: { hip, sh, head, tip (Kopfneigung), open (Rachen 0…1), handF, bF (Ellbogen),
+          anchor: Winkel des hängenden Ankers (rad, null = nicht in der Hand), lash: Punkte des Tentakelarms ab der hinteren Schulter,
+          lashZ (Tiefe seiner Spitze, > 0 = vor dem Leib), rp (Wellenschlag der Beine), dig (in den Boden gestemmt), legs, sway, yaw, dim } */
+  function draugmar(G, o) {
+    const up = (p) => [p[0], -p[1]], hip = up(o.hip || [0, -48]), sh = up(o.sh || [3, -92]), hd = up(o.head || [13, -112]), yaw = o.yaw ?? 1.02, cf = Math.cos(yaw), sf = Math.sin(yaw), sw = o.sway || 0;
+    const L = Math.hypot(sh[0] - hip[0], sh[1] - hip[1]), A = [(sh[0] - hip[0]) / L, (sh[1] - hip[1]) / L], F = [A[1], -A[0]];
+    const T = (a, f, l) => { const b = f * cf - l * sf; return [hip[0] + A[0] * a + F[0] * b, hip[1] + A[1] * a + F[1] * b, f * sf + l * cf]; };
+    const parts = [], add = (pts, m, f) => parts.push([[0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i])) - m), [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])) + m), f]);
+    const local = (x, y, z) => { const dx = x - hip[0], dy = y - hip[1], b = dx * F[0] + dy * F[1]; return [dx * A[0] + dy * A[1], b * cf + z * sf, -b * sf + z * cf]; };
+    const wound = T(12, 13, 3), glut = T(13, 8, 2);
+
+    // Rumpf: Wanst und Brust, der Bauch aufgerissen; darüber der offene Kapitänsmantel als Schale
+    const torso = (a, f, l) => igJoin(igBall(a - 14, f - 3.4, l, 17, 14.4, 16.4), igBall(a - L + 8, f + 0.6, l, 13, 11.6, 16.8), 7);
+    const box = [T(-8, 19, 20), T(-8, 19, -20), T(L + 4, 19, 20), T(L + 4, -14, -20), T(-8, -14, 20), T(-8, -14, -20)];
+    add(box, 3, (x, y, z) => {
+      const [a, f, l] = local(x, y, z), b = torso(a, f, l), al = Math.abs(l), wx = a - 12.6 + (dmNoise(l * 0.4 + 7, a * 0.3) - 0.5) * 4, wl = l - 2.6 + (dmNoise(a * 0.4, l * 0.3 + 40) - 0.5) * 4;
+      const hole = igBall(wx, f - 16.5, wl, 10.4, 9.4, 8.2), body = igCarve(b, hole, 1.4);
+      igPut(body * 0.8, hole < 1.9 ? 'kraken' : 'flesh', hole < 1.9 ? 0.12 : 0);
+      igPut(igBall(a - 12.6, f - 5.4, l - 2, 9.6, 8, 8.4) * 0.8, 'cave');
+      // Mantelschale, vorn offen, Borte an der Kante
+      const open = 8.6 + Math.max(0, 1 - Math.abs(a - 13) / 16) * 5.4 + Math.max(0, a - L + 6) * 0.3, cut = Math.min(f - 1, open - al), fold = Math.sin(l * 0.8 + a * 0.16) * 0.4;
+      const shell = Math.max(Math.abs(b - 2.1 - fold) - 1.1, cut, a - L - 2, -a - 6);
+      igPut(shell * 0.72, f > 1 && cut > -2.2 ? 'gold' : 'coat', f > 1 && cut > -2.2 ? -0.06 : fold * 0.2 + (dmNoise(a * 0.2 + 3, l * 0.2 + 9) - 0.5) * 0.24);
+      // Knöpfe, quer gespannte Kette über der Brust
+      for (let i = 0; i < 3; i++) { const p = [L - 7 - i * 6.6, 0, 0]; if (Math.abs(a - p[0]) < 4 && f > 0) igPut((dmLen(a - p[0], (b - 3.4) * 1.2, al - open - 3.4) - 1.5) * 0.76, 'gold', 0.16); }
+    });
+    // Rippensplitter um die Wunde, Gedärm aus Fühlern
+    const spl = [[-1.2, 8.4, 1.6], [-0.4, 9, 1.2], [0.5, 8.6, 1.7], [1.3, 9, 1.3], [2.3, 8.2, 1.5], [3.1, 8.6, 1.2], [4, 8.6, 1.6]].map(([w, r, t]) => { const c = Math.cos(w), s = Math.sin(w); return [vhAt(T(12.6 + c * (r + 1.4), 15.4 - Math.abs(c) * 1.8, 2.6 + s * r), t), vhAt(T(12.6 + c * (r - 5), 18.4, 2.6 + s * (r - 4.4)), 0.3)]; });
+    add(spl.flat(), 2, (x, y, z) => { for (const [p, q] of spl) igPut(igCap(x, y, z, p, q) * 0.86, 'tooth', -0.02); });
+    if (!o.dim) {
+      const w0 = T(8, 12, 2);
+      dgTentakel(add, [w0, [w0[0] + 9, w0[1] - 5, w0[2] + 6], [w0[0] + 15 + sw * 0.4, w0[1] + 1, w0[2] + 7], [w0[0] + 13, w0[1] + 7, w0[2] + 8], [w0[0] + 9, w0[1] + 6, w0[2] + 9]], 3, 0.7, -1, 0.04, 10, false);
+      dgTentakel(add, [T(6, 11, 5), [w0[0] - 1, w0[1] - 9, w0[2] + 13], [w0[0] + 2 - sw * 0.5, w0[1] - 19, w0[2] + 14], [w0[0] + 8 - sw * 0.5, w0[1] - 20, w0[2] + 14]], 2.8, 0.6, 1, 0, 10, false);
+    }
+
+    // Mantelschöße: Glocke von der Hüfte, vorn offen, in Bahnen zerrissen
+    const SK = o.skirt ?? 34, sk = (d) => 17 + d * 0.5;
+    add([T(2, 18, 20), T(2, -18, -20), T(2, -18, 20), T(2, 18, -20), [hip[0] - 46 - sw, hip[1] - SK - 2, 38], [hip[0] + 32, hip[1] - SK - 2, -38]], 2, (x, y, z) => {
+      const d = Math.max(0, hip[1] + 1 - y), px = x - hip[0] + (0.2 * d) + sw * d / 26, f = px * cf + z * sf, l = -px * sf + z * cf, ph = Math.atan2(l, f), rr = Math.hypot(f * 1.04, l), fold = Math.sin(ph * 8 + 1) * (0.4 + d * 0.07);
+      const end = SK - dmNoise(ph * 2.6 + 20, 4) * 12 - Math.abs(((ph + 9) * 1.5) % 1 - 0.5) * 8;
+      let e = Math.max(Math.abs(rr - sk(d) - fold) - 1, y - hip[1] - 2, d - end, (0.72 - Math.abs(ph)) * 13);
+      if (d > 9) e = Math.max(e, (dmNoise(ph * 5 + 60, y * 0.2 + 8) - 0.8) * 14);
+      igPut(e * 0.62, d > end - 1.8 && d < 31 ? 'gold' : 'coat', d > end - 1.8 ? -0.2 : fold * 0.1 - 0.05);
+    });
+    // Gürtel mit Schließe
+    add([T(1, 18, 19), T(1, -16, -19), T(1, -16, 19), T(1, 18, -19)], 4, (x, y, z) => {
+      const [a, f, l] = local(x, y, z), rr = Math.hypot((f - 1.6) / 0.96, l);
+      igPut(Math.max(Math.abs(rr - 17.4) - 1, Math.abs(a + 1.4) - 2.1) * 0.74, 'plank', 0.02);
+      igPut(Math.max(Math.abs(Math.max(Math.abs(a + 1.4) - 1.6, Math.abs(l + 1) - 2.4)) - 0.9, Math.abs(f - 19.6) - 1) * 0.74, 'gold', 0.1);
+    });
+
+    // Krakenleib unter dem Mantel, daraus die Arme, auf denen er kriecht
+    add([[hip[0] - 19, hip[1] - 20, -16], [hip[0] + 19, hip[1] + 3, 16]], 2, (x, y, z) => igPut(igBall(x - hip[0], y - hip[1] + 8, z, 18, 11, 15) * 0.84, 'kraken', -0.12));
+    const rp = o.rp || 0, dig = o.dig || 0, hy = hip[1] - 6, hx = hip[0];
+    const legs = o.legs || [
+      [[hx - 8, hy, -8], [hx - 26, hy - 8, -13], [-36 - dig * 5, 15 + rp, -15], [-48 - dig * 5, 4, -14], [-60 - dig * 4, 4 - rp * 0.3, -12], [-66 - dig * 2, 11 - dig * 8 + rp, -10], [-60 - dig * 6, 16 - dig * 14, -9]],
+      [[hx + 8, hy, -8], [hx + 26, hy - 8, -13], [38 + dig * 3, 14 - rp, -15], [48 + dig * 4, 4, -14], [58 + dig * 5, 4 + rp * 0.3, -12], [63 + dig * 4, 11 - dig * 8 - rp, -10], [57 + dig * 6, 15 - dig * 13, -9]],
+      [[hx - 9, hy, 7], [hx - 20, hy - 14, 15], [-24 + rp * 1.4, 8, 19], [-35 + rp, 4, 21], [-46 + rp * 0.6, 4, 20], [-51, 10 - dig * 7 - rp * 0.6, 18], [-46, 13 - dig * 10, 17]],
+      [[hx + 9, hy, 7], [hx + 20, hy - 14, 15], [25 - rp * 1.4, 8, 19], [37 - rp, 4, 21], [48 - rp * 0.6, 4, 20], [53, 10 - dig * 7 + rp * 0.6, 18], [48, 14 - dig * 11, 17]],
+      [[hx, hy - 2, 11], [hx - 3, hy - 20, 21], [-1 + rp, 7, 25], [9 + rp * 1.4, 3.6, 27], [18 + rp, 4.4, 26], [21, 9 + rp * 0.5, 25]],
+    ];
+    legs.forEach((p, i) => dgTentakel(add, p, i < 2 ? 8 : i < 4 ? 7.8 : 6.6, 1, [-1, 1, -1, 1, 1][i], i < 2 ? -0.24 : -0.02, i === 4 ? 16 : 20));
+
+    // Schiffsspanten brechen aus dem Rücken, Plankenreste und Tau dazwischen, an der höchsten hängt die Laterne
+    const RB = (a, b, z) => [hip[0] + A[0] * a - F[0] * b, hip[1] + A[1] * a - F[1] * b, z];      // a am Leib hinauf, b nach hinten
+    const ribs = [0, 1, 2, 3].map((i) => igArc(RB(3 + i * 11.5, 7, -4), RB(-5 + i * 12.5, [30, 34, 34, 34][i], 1), RB([20, 30, 45, 62][i], [36, 42, 37, 47][i], 5), 2.9, 1.5, 7));
+    add(ribs.flat(), 5, (x, y, z) => {
+      ribs.forEach((r, i) => { const d = igChain(x, y, z, r), e = r[7]; igPut(Math.max(d, dmLen(x - e[0], y - e[1], z - e[2]) < 5 ? (y - e[1]) - 0.6 + dmNoise(x * 0.9 + i * 5, z) * 2.4 : -9) * 0.84, 'plank', 0.1 + (dmNoise(x * 0.5 + i * 7, y * 0.5) - 0.5) * 0.16); });
+    });
+    // zwei Plankenbahnen außen über den Spanten, an beiden Enden abgebrochen
+    for (const [q, i0, i1, o0, o1] of [[0.5, 0, 2, -0.35, 0.4], [0.3, 1, 3, -0.4, 0.25]]) {
+      const at = (i) => { const g = q * 7, n = Math.floor(g), c = Math.max(0, Math.min(3, i)); return vhMix(ribs[c][n], ribs[c][n + 1], g - n); }, C = [];
+      for (let i = i0; i <= i1; i++) C.push(at(i));
+      C[0] = dmV(C[0], dmV(at(i0 + 1), at(i0), -1), o0); C[C.length - 1] = dmV(C[C.length - 1], dmV(at(i1), at(i1 - 1), -1), o1);
+      add(C, 6, (x, y, z) => { for (let i = 0; i < C.length - 1; i++) {
+        const P = C[i], e = dmNorm(dmV(C[i + 1], P, -1)), l = dmLen(...dmV(C[i + 1], P, -1)), W = dmNorm(dmCross(e, [0, 0, 1])), v = [x - P[0], y - P[1], z - P[2] - 3], u = dmDot(v, e), w = dmDot(v, W), h = dmDot(v, dmCross(W, e)), end = i === 0 ? -u - dmNoise(w * 0.8 + 3, q * 40) * 3 : -9, end2 = i === C.length - 2 ? u - l + dmNoise(w * 0.8 + 9, q * 30) * 4 : -9;
+        igPut(Math.max(Math.abs(w) - 2.3, Math.abs(h) - 1, u - l - 0.6, -u - 0.6, end, end2) * 0.8, 'plank', 0.18 - (Math.abs(w + 0.6 + dmNoise(u * 0.2 + i * 9, q * 9)) < 0.4 ? 0.3 : 0) - (Math.hypot(u - 1, Math.abs(w) - 1.4) < 0.8 ? 0.5 : 0));
+      } });
+    }
+    const tipR = ribs[3][7], LT = [tipR[0] - 1 + sw * 0.7, tipR[1] - 13, tipR[2] + 1];
+    add([tipR, [LT[0], LT[1] - 7, LT[2]]], 5.5, (x, y, z) => {
+      igPut(igCap(x, y, z, vhAt(tipR, 0.6), vhAt([LT[0], LT[1] + 6, LT[2]], 0.6)) * 0.86, 'steel', 0.1);
+      const px = x - LT[0], py = y - LT[1], pz = z - LT[2], q = Math.hypot(px, pz), ph = Math.atan2(pz, px);
+      igPut(Math.max(q - 3.7 + Math.max(0, py - 3) * 1.1, Math.abs(Math.abs(py) - 4.2) - 1) * 0.76, 'steel', 0.06);
+      igPut(Math.max(Math.hypot(q - 3.5, Math.sin(ph * 3) * 1.6) - 0.75, Math.abs(py) - 4) * 0.7, 'steel', 0);
+      igPut(igBall(px, py, pz, 2.8, 3.5, 2.8) * 0.84, o.dim ? 'cowl' : 'laterne');
+    });
+    // Tang hängt von den Spanten
+    const hang = [[1, 7, 12], [2, 5, 10], [0, 6, 9], [3, 4, 8]].map(([r, n, l], i) => { const p = ribs[r][n]; return [vhAt(p, 1.2), [p[0] - 0.6 + sw * 0.3, p[1] - l * 0.5, p[2] + 1.4, 1], [p[0] + (i % 2 ? 1 : -1.4) + sw * 0.6, Math.max(1, p[1] - l), p[2] + 1.4, 0.3]]; });
+    add(hang.flat(), 2, (x, y, z) => { for (const h of hang) igPut(igChain(x, y, z, h) * 0.84, 'tang', Math.sin(y * 1.3) * 0.16); });
+
+    // der Tentakelarm aus der hinteren Schulter
+    const SB = T(L - 5, -1, -15), lash = (o.lash || [[-24, -70], [-30, -52], [-24, -38], [-14, -36], [-12, -44]]).map(up), lz = o.lashZ ?? -14;
+    dgTentakel(add, [SB, ...lash.map((p, i) => [p[0], p[1], SB[2] + (lz - SB[2]) * Math.min(1, (i + 1) / 2)])], 8, 1.1, o.lashSide ?? 1, lz > 0 ? 0.04 : -0.08, 24);
+    add([SB, T(L + 2, -1, -14)], 11, (x, y, z) => { const [a, f, l] = local(x, y, z); igPut((igBall(a - L + 3, f, l + 14, 7.4, 9, 8) + Math.sin(f * 1.1) * 0.3) * 0.82, 'coat', -0.08); });
+
+    // Kragen, Schulterstücke mit Fransen
+    add([T(L, 12, 14), T(L, -14, -14), T(L + 11, -14, 14), T(L + 11, 12, -14)], 3, (x, y, z) => {
+      const [a, f, l] = local(x, y, z), h = a - L, rr = Math.hypot(f + 1.4, l), ph = Math.atan2(l, f + 1.4);
+      const e = Math.max(Math.abs(rr - 9 - h * 0.34) - 1.1, h - 9 - Math.cos(ph) * -1.6, -h - 3, (0.85 - Math.abs(ph)) * 9);
+      igPut(e * 0.74, h > 7 - Math.cos(ph) * -1.6 ? 'gold' : 'coat', h > 7 ? -0.02 : 0.06);
+    });
+    const epau = (s, tone) => {
+      const c = T(L + 1.4, -0.4, s * 16);
+      add([c], 13, (x, y, z) => {
+        const [a, f, l] = local(x, y, z), h = a - L - 1, w = l * s - 15.4;
+        igPut(igBall(h, f + 0.4, w, 2.8, 7.4, 7.6) * 0.76, 'gold', tone + (Math.abs(Math.hypot(f + 0.4, w) - 4.6) < 0.7 ? -0.28 : 0));
+        const r = Math.hypot(f + 0.4, w), ph = Math.atan2(f + 0.4, w); igPut(Math.max(Math.abs(r - 7) - 0.9, h - 0.4, -h - 6 - Math.sin(ph * 5) * 0.8, -w - 2) * 0.66, 'gold', tone + (Math.sin(ph * 26) > 0 ? 0.06 : -0.34));
+        if (s > 0) { dgPocke(h, f, w, [2.2, 3, -2], [1, 0, 0.2], 1.8); dgPocke(h, f, w, [2.2, -1, 2.6], [1, 0, 0.3], 1.5); }
+      });
+    };
+    epau(-1, -0.16);
+
+    // vorderer Arm: Mantelärmel bis zum Ellbogen zerrissen, darunter fahles, gequollenes Fleisch, Kette um den Unterarm
+    const SF = T(L - 5, -0.6, 17), hp = up(o.handF || [35, -72]), H = [hp[0], hp[1], o.handZ ?? 18], dx = H[0] - SF[0], dy = H[1] - SF[1], ln = Math.hypot(dx, dy) || 1, bd = (o.bF ?? 1) * 8, E = [SF[0] + dx * 0.46 + dy / ln * bd, SF[1] + dy * 0.46 - dx / ln * bd, SF[2] + 4];
+    const uE = dmNorm(dmV(H, E, -1)), eH = dmLen(...dmV(H, E, -1));
+    add([SF, E, H], 9.5, (x, y, z) => {
+      let d = igCap(x, y, z, vhAt(SF, 6.4), vhAt(E, 5.6)); const q1 = igQ; d = igJoin(d, igCap(x, y, z, vhAt(E, 5.8), vhAt(H, 3.2)), 2);
+      d = igJoin(d, vhBall(x, y, z, vhMix(E, H, 0.34), 6.2), 2);
+      igPut(d * 0.86, 'flesh', 0.02);
+      const s1 = igCap(x, y, z, vhAt(SF, 8), vhAt(E, 7.8)), rag = dmNoise(x * 0.5 + 9, z * 0.5 + y * 0.3) * 0.34, fo = Math.sin(igQ * 15 + z * 0.4) * 0.4;
+      igPut(Math.max(s1 - fo, (igQ - 0.94 + rag) * 13) * 0.76, 'coat', fo * 0.24);
+      const e = dmV([x, y, z], E, -1), a = dmDot(e, uE), r = dmLen(e[0] - uE[0] * a, e[1] - uE[1] * a, e[2] - uE[2] * a), w = Math.atan2(z - E[2], (x - E[0]) * uE[1] - (y - E[1]) * uE[0]) / 6.283;
+      const t = (a / eH - 0.4) * 5 - w, u = (t - Math.round(t)) * eH / 5; if (a > eH * 0.36 && a < eH * 0.88) igPut((Math.hypot(r - 6.1 + (a / eH) * 1.6, u) - 1.15 - Math.sin(w * 6.283 * 5 + a) * 0.4) * 0.66, 'steel', 0.05);
+      dgPocke(x, y, z, [E[0] + 1, E[1] + 1, E[2] + 5.6], [0, 0.2, 0.98], 2); dgPocke(x, y, z, [E[0] - 2.6, E[1] - 1.6, E[2] + 5.2], [0, 0, 1], 1.5);
+    });
+    epau(1, 0.02);
+    // Pranke: vier Finger um den Ring geschlossen
+    const n2 = [-uE[1], uE[0], 0], HH = dmV(H, uE, 1.6), hq = (u, v, w) => { const p = dmV(dmV(HH, uE, u), n2, v); return [p[0], p[1], p[2] + w]; };
+    const fing = [0, 1, 2, 3].map((k) => { const v = (1.5 - k) * 3.1, l = [0.4, 1, 0.7, -0.4][k]; return [hq(0.6, v * 0.8, 3.6), hq(5 + l, v, 5), hq(6.4 + l, v * 0.96, 1.6), hq(3.4 + l, v * 0.9, -0.6)]; }), th = [hq(-2, 4, 3), hq(1.4, 7, 5), hq(5.4, 5.6, 6.4)];
+    add([H, ...fing.flat(), ...th], 5, (x, y, z) => {
+      igPut(igCap(x, y, z, vhAt(hq(-2, 0, 0), 4), vhAt(hq(1.6, 0, 0.6), 5.2)) * 0.86, 'flesh', -0.06);
+      for (const f of fing) { for (let k = 0; k < 3; k++) igPut(igCap(x, y, z, vhAt(f[k], 1.55), vhAt(f[k + 1], 1.4)) * 0.88, 'flesh', k ? -0.12 : 0.1); igPut(vhBall(x, y, z, f[1], 1.95) * 0.88, 'flesh', 0.26); }
+      for (let k = 0; k < 2; k++) igPut(igCap(x, y, z, vhAt(th[k], 1.9), vhAt(th[k + 1], 1.5)) * 0.88, 'flesh', 0.2);
+    });
+    if (o.anchor !== null && o.anchor !== undefined) dgAnker(add, [H[0] + uE[0] * 3, Math.max(4, H[1] + uE[1] * 3), H[2] + 1.6], o.anchor, o.ankerLen || 40, 1.2);
+
+    // Haupt mit Bart und Dreispitz
+    const HS = 1.24, hr = 0.78, ch = Math.cos(hr), shh = Math.sin(hr), tip = o.tip || 0, P = igTurn(-tip), Pf = igTurn(tip), HZ = 5, op = o.open || 0;
+    const Hp = (x, y, z) => { const [a, b] = Pf(x * HS, y * HS); return [hd[0] + a * ch - z * HS * shh, hd[1] + b, HZ + a * shh + z * HS * ch]; };
+    const nk0 = T(L - 2, 0, 0), nk1 = Hp(-1.6, -5, 0);
+    add([nk0, nk1], 10, (x, y, z) => igPut(igCap(x, y, z, vhAt(nk0, 9), vhAt(nk1, 7.6)) * 0.88, 'flesh', -0.1 + (Math.sin(igQ * 22) > 0.7 ? -0.3 : 0)));
+    const BD = [[8.6, 0, 19, 1], [7.4, 3, 23, 0], [7.4, -3, 20, 0], [5.4, 5, 17, 1], [5.2, -5, 16, 1], [3, 6.6, 20, 0], [1, 7.6, 14, 1], [9.2, 1.6, 13, 0], [6.4, 1.2, 26, 1], [-1, 8, 16, 0]];
+    BD.forEach(([bx, bz, l, tent], i) => {
+      const p = Hp(bx, -8 - op * 2.6, bz), s = sw * (0.6 + (i % 3) * 0.3), g = o.dim ? 0.3 : 1, yq = (v) => Math.max(1.2, p[1] - v * g), out = o.dim ? l * 0.7 : 0;
+      const c = [[p[0], p[1], p[2]], [p[0] + 1.6 + s * 0.3 + out * 0.4, yq(l * 0.36), p[2] + 1.6], [p[0] + (i % 2 ? 1.6 : -0.8) + s * 0.8 + out * 0.8, yq(l * 0.72), p[2] + 1.8], [p[0] + (i % 2 ? 4.4 : -3) + s + out, yq(l * (tent ? 0.86 : 1)), p[2] + 2]];
+      if (tent) dgTentakel(add, c, 2.7, 0.6, i % 4 ? 1 : -1, 0.06, 8, false);
+      else { const q = dgCurve3(c, 6).map((v, k) => vhAt(v, 1.8 - k * 0.24)); add(q, 2, (x, y, z) => igPut((igChain(x, y, z, q) - Math.sin(y * 1.5) * 0.3) * 0.8, 'tang', Math.sin(y * 1.5 + i) * 0.2)); }
+    });
+    add([Hp(-14, -14, 12), Hp(22, 24, -14), Hp(-16, 24, 14), Hp(-16, -14, -14), Hp(20, -14, 14), Hp(20, 24, 14)], 3, (vx, vy, vz) => {
+      const px = vx - hd[0], pz = vz - HZ, [x, y] = P(px * ch + pz * shh, vy - hd[1]), z = -px * shh + pz * ch, d0 = igD, m0 = igM, t0 = igT;
+      igD = 1e3; dgHaupt(x / HS, y / HS, z / HS, op, o.dim); if (!o.noHat) dgHut(x / HS, y / HS, z / HS); igD *= HS;
+      if (igD > d0) { igD = d0; igM = m0; igT = t0; }
+    });
+    if (o.noHat) {      // der Hut liegt daneben
+      const [kx, ky, w] = o.hatAt, R = igTurn(w);
+      add([[kx - 24, 0, -20], [kx + 24, 30, 24]], 1, (x, y, z) => { const [a, b] = R(x - kx, y - ky), d0 = igD, m0 = igM, t0 = igT, zz = z - 8; igD = 1e3; dgHut((a * ch + zz * shh) / HS, b / HS + 7, (-a * shh + zz * ch) / HS); igD *= HS; if (igD > d0) { igD = d0; igM = m0; igT = t0; } });
+    }
+    if (o.beside) dgAnker(add, [o.beside[0], -o.beside[1], -20], o.beside[2], 40, 1.2);
+
+    // Hüllquader in zwei Stufen: je vier Nachbarn der Teileliste gemeinsam, dann einzeln
+    const n = parts.length, gn = Math.ceil(n / 4), HB = new Float64Array(n * 6), GB = new Float64Array(gn * 6);
+    parts.forEach(([lo, hi], i) => { for (let q = 0; q < 3; q++) { HB[i * 6 + q] = lo[q]; HB[i * 6 + 3 + q] = hi[q]; } });
+    for (let g = 0; g < gn; g++) for (let q = 0; q < 3; q++) { const m = parts.slice(g * 4, g * 4 + 4); GB[g * 6 + q] = Math.min(...m.map((p) => p[0][q])); GB[g * 6 + 3 + q] = Math.max(...m.map((p) => p[1][q])); }
+    const gap2 = (B, i, x, y, z) => { const a = x < B[i] ? B[i] - x : x > B[i + 3] ? x - B[i + 3] : 0, b = y < B[i + 1] ? B[i + 1] - y : y > B[i + 4] ? y - B[i + 4] : 0, c = z < B[i + 2] ? B[i + 2] - z : z > B[i + 5] ? z - B[i + 5] : 0; return a * a + b * b + c * c; };
+    const scene = (x, y, z) => {
+      igD = 1e3; igM = 'flesh'; igT = 0;
+      for (let g = 0; g < gn; g++) {
+        const e = gap2(GB, g * 6, x, y, z), m = igD > 0 ? igD : 0;
+        if (e > m * m) continue;
+        for (let i = g * 4, l = Math.min(n, i + 4); i < l; i++) {
+          const h = gap2(HB, i * 6, x, y, z), v = igD > 0 ? igD : 0;
+          if (h > v * v) continue;
+          if (h > 9) { igPut(Math.sqrt(h), 'flesh'); continue; }
+          parts[i][2](x, y, z);
+        }
+      }
+      return igD;
+    };
+    const mouth = Hp(9, -5.6, 0), lamps = o.dim ? [] : [[wound, 17], [LT, 15], ...(op > 0.4 ? [[mouth, 14]] : [])];
+    const paint = (x, y, z, n, m, k) => dgFarbe(x, y, z, n, m, k, lamps, glut, o.dim);
+    igRender(G, { scene, near: 52, far: -48, tilt: 0.07, ground: true, paint, inner: DG_INNEN });
+  }
+  const DG_INNEN = { N: 'q', M: 'p', e: 'c', f: 'd', I: 'F', G: 'E', F: 'z', V: 'T', H: 'S', T: 'S', Z: 'r', R: 'r', 9: '7', 8: '7' };
+  // Farben jenseits der Reihen: Widerschein des Seelenlichts, Adern, Rost, angelaufenes Gold
+  function dgFarbe(x, y, z, n, m, k, lamps, glut, dim) {
+    const b = azBay(x, y);
+    if (m === 'cave') { const q = dim ? 0.1 : 1.24 - dmLen(x - glut[0], y - glut[1], z - glut[2]) / 13 + b * 0.24; return 'koOQxY'[Math.max(0, Math.min(5, Math.floor(q * 5.4)))]; }
+    if (m === 'maulglut') return b > 0 ? 'x' : 'Q';
+    if (m === 'laterne') return n[2] + b * 0.6 > 0.72 ? 'Y' : 'x';
+    if (m !== 'ink' && m !== 'eye' && m !== 'glint') for (const [p, r] of lamps) {
+      const e = [p[0] - x, p[1] - y, p[2] + 4 - z], d = dmLen(...e);
+      if (d > r || d < 0.1) continue;
+      const q = Math.max(0, dmDot(n, e) / d) * (1.2 - d / r) + b * 0.22;
+      if (q > 0.78) return 'x'; if (q > 0.52) return 'Q'; if (q > 0.36 && m !== 'tooth' && m !== 'gold') return 'O';
+    }
+    if (m === 'flesh') {
+      const q = (a, c) => dmNoise(a * 0.13 + z * 0.1 + 20, c * 0.1 + 7), v = q(x, y), g = Math.hypot(q(x + 1, y) - v, q(x, y + 1) - v) + 0.012;
+      return Math.abs(v - 0.5) / g < 0.5 && k > 0.2 ? (k > 0.5 ? 'L' : 'K') : null;
+    }
+    if (m === 'steel' && dmNoise(x * 0.62 + 17, y * 0.55 + z * 0.3) > 0.63) return k > 0.36 ? 'U' : k > 0.14 ? 'X' : null;
+    if (m === 'gold' && dmNoise(x * 0.3 + 47, y * 0.3 + z * 0.24) > 0.72) return k > 0.4 ? 'e' : 'c';      // Grünspan
+    return null;
+  }
+
+  FRAMES.draugmar = {};
+  // Kriechen: eine Welle läuft durch die Arme, der Leib hebt und senkt sich
+  const dgGang = (ph, up, swy) => ({
+    hip: [0, -48 + up], sh: [3, -92 + up], head: [14, -110 + up], tip: -0.04, sway: swy, rp: ph * 5.5, handF: [35, -72], anchor: -Math.PI / 2 - ph * 0.05,
+    lash: [[-26 - ph, -72], [-34, -54], [-31 + ph * 2, -38], [-20 + ph * 2, -33], [-15 + ph, -40], [-19, -46]],
+  });
+  [1, 0, -1, 0].forEach((ph, i) => { FRAMES.draugmar['walk' + i] = (G) => draugmar(G, dgGang(ph, i % 2 ? -1 : 0, ph * 2)); });
+  const dgRuhe = [[-26, -72], [-34, -54], [-31, -38], [-20, -33], [-15, -40], [-19, -46]], DG_HANG = -Math.PI / 2;
+  Object.assign(FRAMES.draugmar, {
+    lashLowWind: (G) => draugmar(G, { hip: [-2, -47], sh: [-4, -91], head: [6, -110], tip: 0.05, handF: [28, -70], anchor: DG_HANG + 0.1, rp: 2, sway: 2,
+      lash: [[-30, -76], [-44, -42], [-58, -14], [-74, -7], [-85, -13], [-81, -21]], lashSide: -1 }),
+    lashLow: (G) => draugmar(G, { hip: [5, -44], sh: [13, -84], head: [25, -100], tip: -0.15, handF: [30, -58], handZ: 12, bF: 1.5, anchor: DG_HANG - 0.3, rp: -3, sway: -4, open: 0.4,
+      lash: [[10, -64], [36, -26], [64, -7], [88, -4], [104, -5], [110, -11]], lashZ: 4, lashSide: -1 }),
+    lashHighWind: (G) => draugmar(G, { hip: [-1, -48], sh: [-3, -92], head: [7, -111], tip: 0.1, handF: [29, -70], anchor: DG_HANG + 0.1, sway: 2,
+      lash: [[-32, -108], [-40, -132], [-54, -146], [-65, -139], [-62, -129]], lashSide: -1 }),
+    lashHigh: (G) => draugmar(G, { hip: [4, -46], sh: [11, -88], head: [21, -106], tip: -0.06, handF: [34, -62], bF: 1.4, anchor: DG_HANG - 0.2, sway: -4, rp: -2, open: 0.4,
+      lash: [[8, -68], [38, -52], [70, -45], [96, -43], [109, -47], [108, -54]], lashZ: -10, lashSide: -1 }),
+    slamWind: (G) => draugmar(G, { hip: [-2, -50], sh: [-5, -95], head: [4, -114], tip: 0.2, handF: [27, -72], anchor: DG_HANG + 0.12, sway: 3, open: 0.6,
+      lash: [[-30, -116], [-26, -146], [-6, -164], [20, -167], [38, -158], [38, -149]], lashSide: -1 }),
+    slam: (G) => draugmar(G, { hip: [6, -42], sh: [15, -80], head: [28, -95], tip: -0.25, handF: [28, -52], handZ: 12, bF: 1.6, anchor: DG_HANG - 0.5, sway: -5, rp: -4, open: 0.6,
+      lash: [[2, -122], [36, -136], [70, -104], [87, -48], [97, -9], [108, -6]], lashZ: -16, lashSide: -1 }),
+    spitWind: (G) => draugmar(G, { hip: [2, -46], sh: [9, -89], head: [22, -105], tip: -0.02, open: 1, handF: [34, -66], bF: 1.3, anchor: DG_HANG - 0.1, sway: -4, lash: dgRuhe }),
+    cannonWind: (G) => draugmar(G, { hip: [0, -48], sh: [1, -92], head: [11, -111], tip: 0.14, handF: [31, -71], anchor: DG_HANG, open: 0.5,
+      lash: [[-26, -112], [-20, -140], [2, -155], [30, -154], [50, -147], [60, -151]], lashSide: -1 }),
+    anchorWind: (G) => draugmar(G, { hip: [-3, -50], sh: [-6, -96], head: [6, -113], tip: 0.02, handF: [-8, -150], handZ: 26, bF: -0.7, anchor: 2.5, rp: 2, sway: 4, open: 0.7,
+      lash: [[-32, -76], [-42, -50], [-40, -30], [-28, -25], [-22, -33]] }),
+    anchorSwing: (G) => draugmar(G, { hip: [5, -45], sh: [14, -86], head: [25, -104], tip: -0.1, handF: [50, -76], bF: 0.7, anchor: null, rp: -4, sway: -6, open: 1,
+      lash: [[-22, -80], [-42, -66], [-58, -70], [-68, -82], [-62, -90]] }),
+    hooked0: (G) => draugmar(G, { hip: [-6, -44], sh: [-16, -85], head: [-6, -102], tip: 0.12, handF: [28, -86], bF: 0.3, anchor: null, sway: 5, dig: 1, open: 0.8,
+      lash: [[-42, -64], [-54, -34], [-64, -10], [-72, -3], [-80, -5]], lashSide: -1 }),
+    hooked1: (G) => draugmar(G, { hip: [-8, -42], sh: [-20, -82], head: [-11, -99], tip: 0.24, handF: [25, -84], bF: 0.3, anchor: null, sway: 7, dig: 1, open: 1,
+      lash: [[-45, -62], [-57, -32], [-67, -9], [-75, -3], [-83, -6]], lashSide: -1 }),
+    recover: (G) => draugmar(G, { hip: [-1, -44], sh: [2, -85], head: [12, -99], tip: -0.3, handF: [30, -58], bF: 1.4, anchor: DG_HANG, sway: 1, open: 0.5,
+      lash: [[-24, -64], [-32, -40], [-34, -16], [-24, -5], [-12, -5]] }),
+    stagger: (G) => draugmar(G, { hip: [-4, -46], sh: [-14, -88], head: [-8, -108], tip: 0.45, handF: [16, -112], bF: 0.4, anchor: -0.9, open: 1, rp: 4, sway: 5,
+      lash: [[-40, -100], [-54, -118], [-68, -112], [-72, -98], [-64, -92]], lashSide: -1 }),
+    dead: (G) => draugmar(G, { hip: [-20, -15], sh: [22, -18], head: [42, -13], tip: 0.35, yaw: 0.95, dim: true, open: 0.6, skirt: 8, noHat: true, hatAt: [74, 5, -0.35], handF: [44, -4], bF: -0.4, anchor: null, beside: [-70, -46, -1.32],
+      lash: [[2, -10], [-10, -4], [-26, -3], [-38, -6]], lashZ: 26,
+      legs: [[[-24, 14, -8], [-42, 16, -13], [-58, 6, -15], [-74, 4, -14], [-88, 4, -12], [-96, 7, -10]], [[-20, 12, -8], [-26, 24, -16], [-40, 26, -18], [-52, 12, -18], [-62, 4, -16], [-70, 4, -14]],
+        [[-26, 12, 7], [-40, 10, 15], [-50, 5, 20], [-60, 4, 23], [-70, 4, 20], [-74, 8, 16]], [[-16, 8, 9], [-20, 5, 22], [-30, 4, 29], [-42, 4, 31], [-52, 4, 28], [-54, 8, 25]], [[-14, 8, 11], [-6, 5, 22], [4, 4, 30], [16, 4, 32], [26, 4, 30], [30, 7, 27]]] }),
+  });
+  // Anker im Flug (Flunken voran, der Ring zieht die Kette nach), Kettenglieder flach und hochkant, Kanonenkugel
+  const dgTeil = (G, build, near = 26) => {
+    const parts = []; build((pts, m, f) => parts.push(f));
+    igRender(G, { near, far: -near, tilt: 0.05, gap: 3, inner: DG_INNEN, scene: (x, y, z) => { igD = 1e3; igM = 'steel'; igT = 0; for (const f of parts) f(x, y, z); return igD; }, paint: (x, y, z, n, m, k) => dgFarbe(x, y, z, n, m, k, [], [0, 0, 0], true) });
+  };
+  FRAMES.draugmaranchor = {
+    anchor: (G) => dgTeil(G, (add) => dgAnker(add, [-19, 30, 0], 0, 40, 1.25)),
+    link: (G) => dgTeil(G, (add) => add([], 0, (x, y, z) => igPut((Math.hypot(Math.hypot(Math.max(0, Math.abs(x) - 1.6), y - 2) - 1.9, z) - 0.95) * 0.86, 'steel', 0.12)), 8),
+    link2: (G) => dgTeil(G, (add) => add([], 0, (x, y, z) => igPut((Math.hypot(Math.hypot(Math.max(0, Math.abs(x) - 1.6), z) - 1.9, y - 2) - 0.95) * 0.86, 'steel', -0.04)), 8),
+    ball: (G) => dgTeil(G, (add) => add([], 0, (x, y, z) => igPut(igBall(x, y - 6, z, 6.4, 6.4, 6.4), 'steel', -0.12)), 12),
   };
 
   /* =========================================================

@@ -170,9 +170,11 @@ const BIOMES = [
       // Gischt am Boden
       { every: 0.14, at: 'ground', o: { colors: ['#d8eaf4', '#a8c8dc', '#ffffff'], angle: -Math.PI / 2 - 0.3, spread: 0.7, speed: [30, 90], life: [0.4, 0.9], size: [1, 2], grav: 160, drag: 0.4, ground: false } },
     ],
-    fog: { color: '#7a90a8', alpha: 1.5 },
-    haze: 0.75,
-    shaft: { col: '#a8c4e0', k: 0.12 },
+    fog: { color: '#5a7c96', alpha: 1.05 },
+    haze: 0.3,
+    shaft: { col: '#a8c8e8', k: 0.14 },
+    lightK: 1.7,
+    wet: { col: '#90b8d8', k: 0.45, wave: 1 },
   },
   {
     id: 'field',

@@ -612,22 +612,6 @@ function makeBackdrops(P) {
      im Bild stehen. at = Stellen auf der Ebene (Einheiten), draw(x, i) zeichnet einen */
   const DENSE = '#07060a';
   const denseAt = (at, draw) => at.forEach((x, i) => draw(snap(x), i));
-  // Wrackküste: schräge Masten mit Rah und hängendem Tauwerk
-  function shoreDense(c) {
-    const r = mulberry32(613);
-    denseAt([380, 1300, 2160], (x, i) => {
-      const lean = (i % 2 ? -1 : 1) * (60 + r() * 30), at = (y) => x + lean * (1 - y / VIEW_H);
-      c.strokeStyle = '#04070a'; c.lineCap = 'butt';
-      c.lineWidth = 26; c.beginPath(); c.moveTo(at(VIEW_H + 6), VIEW_H + 6); c.lineTo(at(-6), -6); c.stroke();
-      c.lineWidth = 10; c.beginPath(); c.moveTo(at(150) - 110, 168); c.lineTo(at(150) + 120, 128); c.stroke();
-      c.lineWidth = 3;
-      for (const [a, b, sag] of [[-100, 0, 60], [0, 110, 80]]) { c.beginPath(); c.moveTo(at(150) + a, 150 - a * 0.17); c.quadraticCurveTo(at(150) + (a + b) / 2, 160 + sag, at(150) + b, 150 - b * 0.17); c.stroke(); }
-      c.beginPath(); c.moveTo(at(150) + 84, 134); c.lineTo(at(150) + 88, 250 + r() * 50); c.stroke();
-      c.fillStyle = '#04070a';                       // zerrissenes Segel
-      c.beginPath(); c.moveTo(at(150) - 96, 166); c.lineTo(at(150) - 22, 154); c.lineTo(at(150) - 30, 210); c.lineTo(at(150) - 48, 190); c.lineTo(at(150) - 64, 236); c.lineTo(at(150) - 78, 196); c.closePath(); c.fill();
-      c.strokeStyle = '#121a20'; c.lineWidth = 2; c.beginPath(); c.moveTo(at(VIEW_H) - 12, VIEW_H); c.lineTo(at(0) - 12, 0); c.stroke();
-    });
-  }
   // Höllengemäuer: schwere Ketten aus dem Dunkel, einige mit Haken
   function hellDense(c) {
     const r = mulberry32(617);
@@ -4336,202 +4320,713 @@ function makeBackdrops(P) {
   const blightWarm = () => kirk.warm() || (puffPics(), pestLampPic(0), pyrePic(), [0, 1].forEach((n) => { ratPic(n, 1); ratPic(n, -1); }), false);
 
   /* =========================================================
-     WRACKKÜSTE – Zerbrochene Reiche (v0.7.5)
+     WRACKKÜSTE – Zerbrochene Reiche: das falsche Leuchtfeuer
+     Auf der Klippe brennt der Leuchtturm wieder. Sein Feuer hat ein Kriegsschiff auf das Riff gelockt: Es liegt in zwei Hälften,
+     im Bruch steht der Mond, und in den Geschützpforten glimmt, was an Bord geblieben ist
      ========================================================= */
+  // Bruchstelle, Wasserlinie und Laterne auf der fernen Ebene. In der Arenamitte (Kamera 480) steht der Mond genau im Bruch
+  const REEF = { gap: 520, sea: 330, foot: 402, moon: [448, 178, 54], lamp: [930, 151], cliff: 836 };
+  const REEF_MOON = REEF.moon[0] + 72;
+  const SALT = {
+    // Holz im Mondlicht; die oberste Stufe ist das Geisterlicht hinter den Pforten
+    hull: [...bands([[0, '#02040a'], [0.16, '#070f1c'], [0.38, '#192f46'], [0.6, '#3c5f78'], [0.82, '#7c9eb0'], [1, '#d6e6e8']], 14), [150, 232, 255, 1]],
+    haze: bands([[0, '#0a1422'], [0.4, '#152739'], [0.75, '#284258'], [1, '#4c6c82']], 9),
+    sea: bands([[0, '#030812'], [0.3, '#081626'], [0.6, '#143048'], [0.85, '#346078'], [1, '#9cc4d0']], 12),
+    rock: bands([[0, '#020409'], [0.25, '#080f1a'], [0.5, '#132234'], [0.75, '#2c465c'], [1, '#7c9cae']], 11),
+    tower: bands([[0, '#04070e'], [0.25, '#0f1c2c'], [0.5, '#294056'], [0.78, '#5e7e94'], [1, '#c4d6da']], 12),
+    sail: bands([[0, '#050a13'], [0.3, '#15263a'], [0.62, '#3e5c74'], [0.86, '#86a4b2'], [1, '#d0dede']], 10),
+    // Strandgut aus der Nähe: Treibholz, Gebein, Segeltuch
+    drift: bands([[0, '#030509'], [0.24, '#0c1118'], [0.5, '#232830'], [0.76, '#4e5254'], [1, '#a8a694']], 12),
+    bone: bands([[0, '#05070b'], [0.24, '#161d24'], [0.52, '#3a454b'], [0.8, '#737f7c'], [1, '#b4b8a6']], 12),
+    cloth: bands([[0, '#070a10'], [0.3, '#232d38'], [0.62, '#5c6a72'], [1, '#c0c8c0']], 9),
+    sand: bands([[0, '#030509'], [0.3, '#0c1219'], [0.6, '#1c2630'], [0.85, '#394854'], [1, '#76888e']], 10),
+    lamp: bands([[0, '#5a2408'], [0.4, '#c8681a'], [0.75, '#ffb850'], [1, '#fff2b8']], 7),
+    fire: bands([[0, '#8a4414', 0], [0.3, '#8a4414', 0.3], [0.7, '#d07a28', 0.46], [1, '#ffbe5c', 0.66]], 7),
+    ghost: bands([[0, '#2a7a9a', 0], [0.4, '#2a7a9a', 0.24], [0.75, '#5ab8dc', 0.4], [1, '#b8f0ff', 0.6]], 7),
+    line: ['#03060c', '#1c2e40', '#6a8a9c'], iron: ['#04060a', '#28323c', '#8494a0'], wood: ['#04060a', '#2a2e32', '#82837a'], rib: ['#05070b', '#5c6868', '#ccd0bc'],
+  };
+
+  /* ---- Das Wrack (relief) ---- Jede Hälfte zählt e vom Bruch ins Schiff hinein, z zum Betrachter, y nach oben. Bug und Heck teilen
+     sich Rumpf, Spanten und Decks; der Riss im Holz ist je Plankengang anders tief */
+  const WRECK = {
+    stern: { s: 116, at: [-66, -72], len: 2.25, dir: -1, yaw: 0.74, pitch: -0.1, roll: 0.13, seed: 3, fill: [-0.42, 0.5, 0.76], box: { x: -276, y: -190, w: 190, h: 150 }, key: [0.86, 0.36, 0.42] },
+    bow: { s: 112, at: [74, -66], len: 2.1, dir: 1, yaw: -0.76, pitch: -0.08, roll: -0.2, seed: 11, fill: [0.42, 0.5, 0.76], box: { x: -104, y: -200, w: 190, h: 154 }, key: [-0.86, 0.36, 0.42] },
+  };
+  const wreckRail = (W, e) => 0.32 + e * e * 0.05 + (W.dir < 0 ? (e > 0.85 ? 0.3 : 0) + (e > 1.55 ? 0.28 : 0) : e > 1.15 ? 0.26 : 0);
+  const wreckHalf = (W, e, y) => {      // halbe Breite des Rumpfs
+    const b = y < -0.12 ? 0.54 * Math.sqrt(Math.max(0, 1 - ((y + 0.12) / 0.68) ** 2)) : 0.54 - (y + 0.12) ** 2 * 0.13;
+    const wale = Math.abs(y + 0.14) < 0.026 || Math.abs(y - 0.19) < 0.022 || Math.abs(y + 0.44) < 0.022 ? 0.02 : 0;
+    if (W.dir < 0) return b * (1 - (e > 1.5 && y < 0.05 ? ((e - 1.5) / 0.75) ** 2 * (0.05 - y) * 0.9 : 0)) + wale;
+    const l = 2.0 + clamp(y, -0.7, 0.6) * 0.32, q = (e - 0.75) / (l - 0.75);
+    return q > 1 ? -0.1 : q > 0 ? b * Math.sqrt(1 - q ** 2.2) + wale : b + wale;
+  };
+  const wreckTear = (W, y, z) => (z > 0 ? 0.3 : 0.06) + wyrmHash(Math.floor(y / 0.058) + 90, W.seed + (z > 0 ? 0 : 5)) * 0.26 + wyrmNoise(y * 3.2 + W.seed, z > 0 ? 2 : 7) * 0.42;
+  const wreckGap = (W, e, y, z) => (z > 0 && e < 1.7 ? wyrmNoise(e * 3.1 + W.seed * 3, y * 4.6 + W.seed) - 0.7 : -1);      // > 0: dort fehlen Planken
+  // Geschützpforten [Höhe, erste Lage, Abstand]; der Rest hat Seitenfenster in der Kajüte
+  const PORTS = [[-0.28, 0.62, 0.32], [0.04, 0.78, 0.32]];
+  function wreckDist(W) {
+    return (x, y, z) => {
+      const e = x * W.dir, az = Math.abs(z), hw = wreckHalf(W, e, y), side = (az - hw) * 0.72, rail = wreckRail(W, e);
+      let shell = Math.max(Math.abs(side + 0.028) - 0.028, (y - rail) * 0.9, -0.8 - y, wreckTear(W, y, z) - e, e - W.len);
+      if (shell < 0.3) {
+        shell = Math.max(shell, wreckGap(W, e, y, z) * 0.16);
+        const bal = e - Math.round(e / 0.09) * 0.09;      // Reling: Lücken zwischen den Stützen
+        shell = Math.max(shell, -Math.max(Math.abs(y - rail + 0.085) - 0.045, 0.014 - Math.abs(bal)));
+        if (z > 0) for (const [py, e0, st] of PORTS) { const i = clamp(Math.round((e - e0) / st), 0, 3), q = e - e0 - i * st; shell = Math.min(shell, slab(q, y - py - 0.088, side - 0.045, 0.058, 0.009, 0.05)); }
+      }
+      let d = shell;
+      // Decks, Spanten, Kiel, Schott
+      for (const [yd, from] of [[0.17, 0.12], [-0.17, 0.0], [-0.5, -0.1]]) d = Math.min(d, Math.max(Math.abs(y - yd - e * e * 0.03) - 0.022, side + 0.05, from + wyrmHash(Math.floor(z / 0.07) + 40, yd * 10 + W.seed | 0) * 0.24 - e, e - W.len + 0.06));
+      if (W.dir < 0) d = Math.min(d, Math.max(Math.abs(y - 0.5) - 0.022, side + 0.04, 0.86 - e, e - W.len + 0.06), Math.max(Math.abs(y - 0.82) - 0.022, side + 0.04, 1.56 - e, e - W.len + 0.06), Math.max(Math.abs(e - 0.9) - 0.025, side + 0.04, y - 0.52, 0.17 - y), Math.max(Math.abs(e - 1.6) - 0.025, side + 0.04, y - 0.84, 0.5 - y));
+      else d = Math.min(d, Math.max(Math.abs(y - 0.46) - 0.022, side + 0.04, 1.16 - e, e - W.len + 0.2), Math.max(Math.abs(e - 1.2) - 0.025, side + 0.04, y - 0.48, 0.17 - y));
+      const i = Math.round(e / 0.155), ee = e - i * 0.155, tall = i < 5 ? 0.24 - wyrmHash(i + 7, W.seed + (z > 0 ? 1 : 2)) * (i < 2 ? 0.8 : 0.34) : 0.2;
+      d = Math.min(d, Math.max(Math.abs(side + 0.074) - 0.03, Math.abs(ee) - 0.024, y - tall, -0.05 - e, e - 1.7, -0.8 - y));
+      d = Math.min(d, slab(e - W.len / 2 + 0.12, y + 0.8, z, W.len / 2 + 0.1, 0.05, 0.045), Math.max(Math.abs(e - 1.45) - 0.03, side + 0.03, y - 0.17));
+      return d * 0.9;
+    };
+  }
+  const wreckTint = (W) => ([x, y, z]) => {
+    const e = x * W.dir, hw = wreckHalf(W, e, y), outer = z > 0 && z > hw - 0.022, rail = wreckRail(W, e);
+    if (outer && y < rail) {
+      for (const [py, e0, st] of PORTS) {
+        const i = clamp(Math.round((e - e0) / st), 0, 3), q = Math.abs(e - e0 - i * st), v = Math.abs(y - py);
+        if (q < 0.052 && v < 0.056) return wyrmHash(i + 3, W.seed + (py > 0 ? 4 : 9)) > 0.42 ? 400 : 0.02;
+        if (q < 0.07 && v < 0.074) return 0.3;
+      }
+      if (W.dir < 0 && e > 1.62 && y > 0.5) {      // Kajütenfenster
+        const q = ((e - 1.62) / 0.19 % 1 + 1) % 1 - 0.5, v = y - 0.68 - (e * e * 0.05 - 0.13);
+        if (Math.abs(q) < 0.27 && v > -0.1 && v < 0.1 - q * q * 0.7) return 400;
+        if (Math.abs(q) < 0.4 && v > -0.14 && v < 0.15) return 1.1;
+      }
+    }
+    const row = Math.floor(y / 0.058), f = y / 0.058 - row, own = wyrmHash(Math.floor(e * 2.2 + wyrmHash(row, 4) * 3), row + W.seed);
+    let k = 0.62 + (own - 0.5) * 0.44 + (wyrmNoise(e * 7, y * 60) - 0.5) * 0.36;
+    if (f < 0.2) k *= 0.4;
+    if (Math.abs(((e * 2.2 + wyrmHash(row, 4) * 3) % 1) - 0.02) < 0.03) k *= 0.5;      // Stoß der Planken
+    if (outer && y > -0.08 && y < 0.155) k *= 1.65;                                      // verblichenes Pfortenband
+    k *= 1 - Math.max(0, wyrmNoise(e * 10, y * 1.1 + W.seed) - 0.55) * 1.7;             // Rost und Tang laufen herab
+    if (y < -0.42) k *= wyrmNoise(e * 24, y * 24) > 0.62 ? 1.5 : 0.7;                    // Seepocken
+    return clamp(k, 0.05, 1.3);
+  };
+  const wreckForm = (W) => relief({ dist: wreckDist(W), axes: reliefAxes(W), s: W.s, box: W.box, key: W.key, fill: W.fill, fillK: 0.56, tint: wreckTint(W) });
+  const wreckStern = wreckForm(WRECK.stern), wreckBow = wreckForm(WRECK.bow);
+  const wreckPt = (W, F, e, y, z) => F.pt(REEF.gap + W.at[0], REEF.foot + W.at[1], e * W.dir, y, z);
+
+  // zerrissenes Segel unter einer Rah von (x0, y0) nach (x1, y1); lit = Seite, von der der Mond scheint
+  function tornSail(c, x0, y0, x1, y1, len, seed, lit, cols = SALT.sail) {
+    const w = x1 - x0;
+    dither(c, x0, Math.min(y0, y1), w, len + Math.abs(y1 - y0) + 8, (X, Y) => {
+      const u = (X - x0) / w, v = (Y - lerp(y0, y1, u)) / len, n = wyrmNoise(u * 5 + seed, seed), slit = wyrmNoise(u * 13 + seed, v * 1.1 + 4);
+      const hem = 0.42 + n * 0.62 + (wyrmHash(X >> 2, seed) - 0.5) * 0.12, pull = Math.abs(u - 0.5) * 2;
+      if (v < 0 || v > hem || pull > 1 - v * 0.16 + (wyrmNoise(v * 7, seed) - 0.5) * 0.12 || (slit > 0.7 && v > 0.16)) return null;
+      return clamp(0.54 + (lit > 0 ? u - 0.5 : 0.5 - u) * 0.44 + Math.sin(u * 19 + v * 3 + seed) * 0.13 + (hem - v < 0.05 ? 0.16 : 0) - v * 0.12 + (wyrmNoise(X * 0.1, Y * 0.06) - 0.5) * 0.24, 0, 1);
+    }, cols);
+  }
+  // Wanten: Taue laufen von der Mastspitze zur Reling, dazwischen Webeleinen
+  function shrouds(c, x, y, x0, x1, yb, n, col, hi) {
+    c.lineCap = 'butt'; c.lineWidth = 2; c.strokeStyle = col;
+    for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(x, y); c.lineTo(lerp(x0, x1, i / n), yb); c.stroke(); }
+    c.strokeStyle = hi;
+    for (let q = 0.24; q < 1; q += 0.11) { c.beginPath(); c.moveTo(lerp(x, x0, q), lerp(y, yb, q)); c.lineTo(lerp(x, x1, q), lerp(y, yb, q)); c.stroke(); }
+  }
+  // Wrack im Dunst: Rumpf im Umriss, Mast und Rah
+  function farWreck(c, x, foot, s, lean, seed, add) {
+    const ca = Math.cos(lean), sa = Math.sin(lean), L = 58 * s;
+    for (const [dx, hh, wd] of [[-26, 92, 30], [8, 116, 40], [38, 70, 24]]) {
+      if (wyrmHash(seed, dx + 60) < 0.2) continue;
+      const cut = hh * s * (0.6 + wyrmHash(seed + 1, dx + 60) * 0.4), P = (u, v) => [x + u * s * ca + v * sa, foot + u * s * sa - v * ca];
+      litLine(c, [P(dx, 0), P(dx, cut)], 1.8 * s, ['#0e1a2a', '#16283a', '#38546a']);
+      if (cut > 50 * s) { const a = P(dx - wd * 0.6, cut * 0.8), b = P(dx + wd * 0.6, cut * 0.72); litLine(c, [a, b], 1.4 * s, ['#0e1a2a', '#16283a', '#38546a']); tornSail(c, Math.min(a[0], b[0]) + 2, a[1], Math.max(a[0], b[0]) - 2, b[1], 34 * s, seed + dx, x < REEF_MOON ? 1 : -1, SALT.haze); }
+    }
+    dither(c, x - L * 1.3, foot - 48 * s, L * 2.6, 60 * s, (X, Y) => {
+      const u = ((X - x) * ca + (Y - foot) * sa) / L, v = (foot - Y) * ca / s + (X - x) * sa / s;
+      if (Y > foot || Math.abs(u) > 1.1) return null;
+      const top = 15 + u * u * 12 + (u < -0.55 ? 13 : 0) + (u > 0.75 ? 7 : 0) - (wyrmNoise(u * 6 + seed, 3) > 0.6 ? 9 : 0), low = u > 0.7 ? (u - 0.7) * 44 : u < -0.95 ? 12 : -9;
+      if (v > top || v < low) return null;
+      return clamp(0.34 + add + (top - v < 3 ? 0.3 : 0) - (Math.abs(v - 7) < 2 && Math.floor(u * 9 + 20) % 2 ? 0.24 : 0) + (wyrmNoise(X * 0.1, Y * 0.3) - 0.5) * 0.2, 0, 1);
+    }, SALT.haze);
+  }
+  // Felszacken: kantige Flächen, die Seite zum Mond hin hell, oben nass glänzend
+  function crags(c, x0, x1, bottom, top, seed, cols, lx, add = 0, big = 1) {
+    const at = perLine((x) => { const a = Math.abs(((x + wyrmNoise(x * 0.02, seed) * 40) / 34 % 1) - 0.4), b = Math.abs(((x + 400) / 13 + wyrmNoise(x * 0.05, seed + 3) * 1.6) % 1 - 0.5); return top(x) + a * 26 + b * 9 - 12; });
+    let hi = 1e9; for (let x = x0; x < x1; x += 2) hi = Math.min(hi, at(x + 1));
+    dither(c, x0, hi - 2, x1 - x0, bottom - hi + 2, (X, Y) => {
+      const d = Y - at(X), s = X < lx ? 1 : -1;
+      if (d < 0) return null;
+      const u = (X * 0.075 + Y * 0.03 * s) / big + wyrmNoise(X * 0.03, Y * 0.03 + seed) * 1.6, v = (Y * 0.045 - X * 0.02 * s) / big, i = Math.floor(u), own = wyrmHash(i, Math.floor(v + wyrmHash(i, seed) * 3) + seed), slope = (at(X + 4 * s) - at(X - 4 * s)) * 0.045;
+      return clamp(0.34 + slope + (own - 0.5) * 0.34 + (d < 3 ? 0.3 : 0) - Math.min(0.3, d * 0.008 / big) - (Math.abs(u - i - 0.04) < 0.06 ? 0.16 : 0) + (wyrmNoise(X * 0.13, Y * 0.16) - 0.5) * 0.3 + add, 0, 1);
+    }, cols);
+  }
+
   function shoreSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#06080c'], [0.4, '#10161e'], [0.75, '#1e2a34'], [1, '#2e3e48'],
-    ], 9));
-    // Mond hinter schweren Sturmwolken
-    const mx = 420, my = 100;
-    halo(c, mx, my, 170, [[0, '#9ab0c0', 0.22], [0.45, '#5a7088', 0.08], [1, '#2a3a4a', 0]]);
-    disc(c, mx, my, 30, [[0, '#d8e4ec'], [0.5, '#a8b8c8'], [1, '#5a6a7a']]);
-    const r = mulberry32(401);
-    for (let i = 0; i < 9; i++) {      // Wolkenbänder, vom Wind zerrissen
-      const y = 60 + i * 26 + r() * 10, col = i % 2 ? '#0c1218' : '#141c24';
-      for (let x = -40; x < w; x += 2) {
-        const v = Math.sin(x * 0.006 + i * 1.3) + Math.sin(x * 0.019 + i * 2.2) * 0.6;
-        if (v > 0.2) box(c, x, y + Math.round(Math.sin(x * 0.011 + i) * 8), 2, 6 + Math.round(v * 6), col);
-      }
-    }
-    // schwere Sturmwolke schiebt sich vor die untere Mondhälfte
+    const [mx, my, mr] = REEF.moon;
+    dither(c, 0, 0, w, h, (x, y) => y / 360 + (wyrmNoise(x * 0.006, y * 0.017 + 5) - 0.5) * 0.26, bands([
+      [0, '#04060d'], [0.3, '#0a1322'], [0.6, '#14263a'], [0.85, '#264258'], [1, '#41657c'],
+    ], 13));
+    stars(c, w, 30, 401, ['#1c2838', '#445a70', '#a0b8c8'], h * 0.28);
+    halo(c, mx, my, 320, [[0, '#d4e8f4', 0.5], [0.22, '#7ea6c0', 0.28], [0.55, '#3a5c7a', 0.13], [1, '#1a2c44', 0]], 10);
+    disc(c, mx, my, mr, [[0, '#fbfffa'], [0.4, '#dcebee'], [0.75, '#a8c0cc'], [1, '#64809a']]);
+    dither(c, mx - mr, my - mr, mr * 2, mr * 2, (x, y) => {
+      const n = wyrmNoise(x * 0.05 + 23, y * 0.055 + 12) * 0.7 + wyrmNoise(x * 0.13, y * 0.13 + 4) * 0.3;
+      return Math.hypot(x - mx, y - my) > mr - 3 || n < 0.53 ? null : (n - 0.53) * 4.4;
+    }, bands([[0, '#a8c0c8', 0.5], [1, '#7894a6', 0.85]], 4));
+    // Sturmwolken, vom Wind schräg gezogen; um den Mond aufgerissen, ihr Rand leuchtet
+    const storm = (x, y) => wyrmNoise(x * 0.0062 + y * 0.013, y * 0.03 + 61) * 0.62 + wyrmNoise(x * 0.024 + y * 0.03, y * 0.08 + 9) * 0.38;
+    dither(c, 0, 0, w, 330, (x, y) => {
+      const d = Math.hypot(x - mx, (y - my) * 1.25), k = (storm(x, y) - 0.42) * 3.8 * Math.min(1, (330 - y) / 120) * clamp((d - mr * 0.72) / 84, 0, 1);
+      return k <= 0 ? null : clamp(k, 0, 1);
+    }, bands([[0, '#1a2c42', 0.16], [0.4, '#0c1626', 0.55], [1, '#050912', 0.9]], 9));
+    dither(c, 0, 0, w, 330, (x, y) => {
+      const d = Math.hypot(x - mx, y - my), e = storm(x, y) - storm(x - (x - mx) / (d + 1) * 8, y - (y - my) / (d + 1) * 8);
+      return d < mr || e < 0.035 ? null : clamp(e * 9 * Math.exp(-d / 190), 0, 1);
+    }, bands([[0, '#6a90aa', 0], [0.4, '#7ea4ba', 0.3], [1, '#d8ecf0', 0.7]], 6));
     const rc = mulberry32(402);
-    cloudBank(c, rc, mx - 150, my + 26, 260, '#182230', '#3a4a5c', 18, '#0e141c');
-    cloudBank(c, rc, 640, 70, 300, '#0c1218', '#2a3a48', 14);
-    // Regenschleier über der See
-    for (let i = 0; i < 6; i++) {
-      const rx = 60 + i * 160 + rc() * 60;
-      shaft(c, rx, 140, 50, 200, -50, '#6a8090', 0.12);
-    }
+    for (let i = 0; i < 7; i++) shaft(c, 30 + i * 146 + rc() * 50, 150, 44 + rc() * 30, 200, -62, '#7c9cb4', 0.1);      // Regenschleier
   }
+  // Wetterleuchten hinter dem Wrack: ein verästelter Blitz, dazu glimmt die Wolke auf
+  function shoreSkyFx(c, t, ox, oy) {
+    flyers(c, t, ox, oy, { n: 7, y0: 120, y1: 250, sp: 34, size: 2, flap: 3, col: '#0a1420', seed: 17 });
+    const P = 6.7, n = Math.floor(t / P), q = t - n * P;
+    if (q > 0.42) return;
+    const x0 = ox + [150, 700, 260, 640, 60][n % 5] + ((n * 53) % 50), rng = mulberry32(n * 13 + 7), a = q < 0.07 || (q > 0.12 && q < 0.2) ? 1 : 0.4 * (1 - q / 0.42);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [k, rad] of [[0.1, 130], [0.12, 80], [0.14, 44]]) { c.globalAlpha = stepped(k * a); pixEllipse(c, x0, oy + 74, rad * 1.7, rad * 0.5, '#8ab0d8'); }
+    if (q < 0.22) {
+      const fork = (x, y, end, wd, dx) => {
+        while (y < end) {
+          const nx = x + (rng() - 0.5) * 26 + dx, ny = y + 8 + rng() * 14;
+          for (let k = 0; k < ny - y; k += 2) box(c, lerp(x, nx, k / (ny - y)), y + k, wd, 2, wd > 2 ? '#e8f4ff' : '#9cc4e8');
+          if (wd > 2 && rng() < 0.24) fork(nx, ny, ny + 40 + rng() * 60, 2, rng() < 0.5 ? -7 : 7);
+          x = nx; y = ny;
+        }
+      };
+      c.globalAlpha = a; fork(x0, oy + 80, oy + 330, 4, 0);
+    }
+    c.restore();
+  }
+  const stepped = (a) => Math.round(a * 40) / 40;
+
+  let ghostPorts = [], reefFoam = [], wreckHung = [], wreckLamp = [0, 0];
   function shoreFar(c, w, h) {
-    const r = mulberry32(409);
-    const sea = 336;
-    // die See bis zum Horizont, mit Schaumkronen
-    dither(c, 0, sea, w, h - sea, (x, y) => (y - sea) / (h - sea), bands([[0, '#1a2a34'], [0.4, '#121e26'], [1, '#0a1218']], 5));
-    box(c, 0, sea, w, 2, '#3a4e5a');
-    for (let i = 0; i < 160; i++) box(c, r() * w, sea + 6 + r() * 120, 6 + r() * 14, 2, r() < 0.5 ? '#3a5260' : '#2a3e4a');
-    // Klippen rechts mit dem erloschenen Leuchtturm
-    const cx = snap(w * 0.78);
-    for (let x = cx - 120; x < w; x += 2) {
-      const top = sea - 30 - Math.min(140, (x - (cx - 120)) * 1.2) + Math.round(Math.sin(x * 0.05) * 6);
-      box(c, x, top, 2, h - top, '#0a0e12');
+    const { gap, sea, foot, lamp, cliff } = REEF, MX = REEF_MOON, r = mulberry32(409), S = WRECK.stern, B = WRECK.bow;
+    ghostPorts = []; reefFoam = []; wreckHung = [];
+    // See: zum Horizont hin feiner gerippelt, unter dem Mond hell
+    dither(c, 0, sea, w, h - sea, (x, y) => {
+      const q = (y - sea) / 90, k = 0.14 + q * 1.1, n = wyrmNoise(x * 0.022 / k, y * 0.22 / Math.sqrt(k)) * 0.65 + wyrmNoise(x * 0.07 / k + 9, y * 0.5) * 0.35;
+      const path = Math.exp(-(((x - MX) / (70 + q * 90)) ** 2));
+      return clamp(0.5 - q * 0.26 + (n - 0.5) * (0.5 + path * 0.7) + path * 0.2 + (y < sea + 3 ? 0.24 : 0), 0, 1);
+    }, SALT.sea);
+    // Schiffsfriedhof am Horizont: Das Feuer brennt nicht zum ersten Mal
+    for (const [x, y, s, a, k] of [[66, 8, 0.62, -0.2, 1], [176, 4, 0.46, 0.16, 2], [806, 6, 0.5, -0.14, 5], [1040, 8, 0.6, 0.12, 7]]) farWreck(c, x, sea + y, s, a, k, 0.12);
+    dither(c, 0, sea - 40, w, 90, (x, y) => 1 - Math.abs(y - sea - 6) / 44 + (wyrmNoise(x * 0.012, y * 0.05 + 3) - 0.5) * 0.9, bands([[0, '#4c6c84', 0], [0.5, '#4c6c84', 0.2], [1, '#7698ac', 0.4]], 6), true);
+    farWreck(c, 118, sea + 34, 1.15, 0.2, 13, -0.08);
+    // Klippe und Leuchtturm
+    crags(c, cliff - 14, w, h, (x) => 296 + 84 * clamp(1 - (x - cliff + 14) / 46, 0, 1) ** 1.6 - Math.sin(x * 0.03) * 6 + (Math.abs(x - lamp[0]) < 36 ? 0 : 5), 3, SALT.rock, MX, 0, 1.7);
+    crags(c, cliff - 56, w, h, (x) => 396 - 44 * clamp((x - cliff + 50) / 150, 0, 1) - Math.sin(x * 0.045) * 9, 8, SALT.rock, MX, -0.03, 1.3);
+    { const [lx, ly] = lamp, base = 282, H = base - ly - 10;
+      rotunda(c, {
+        x: lx, foot: base, h: H, rad: 34, cols: SALT.tower, key: [-0.86, 0.3, 0.32], lean: 0, tilt: 0.14,
+        R: (v) => (v > H - 5 ? 27 : v > H - 9 ? 23 : v < 10 ? 28 : 24 - v / H * 7),
+        tex: (a, v, q) => {
+          if (v > H - 9 || v < 10) return 0.55;
+          if (Math.abs(a - 0.1) < 0.16 && [30, 66].some((k) => Math.abs(v - k) < 7)) return [0.02];
+          return masonry(a * q + 300, v + 500, 11, 7, 6, 0.4) + (Math.floor((v + a * 9) / 24) % 2 ? 0.24 : -0.06) - Math.max(0, wyrmNoise(a * 7, v * 0.03) - 0.56) * 1.4;
+        },
+      });
+      dither(c, lx - 13, ly - 12, 26, 24, (X, Y) => (Math.abs(((X - lx + 40) % 8) - 4) < 1.2 ? 0 : 1 - Math.hypot(X - lx, Y - ly) / 26), SALT.lamp);
+      for (const s of [-1, 0, 1]) box(c, lx + s * 13 - 1, ly - 13, 2, 26, '#05080e');
+      for (let k = -26; k <= 26; k += 6) box(c, lx + k, ly + 4, 2, 9, '#0a1220'); box(c, lx - 28, ly + 3, 56, 2, '#6c8ca0');
+      dither(c, lx - 20, ly - 34, 40, 22, (X, Y) => { const q = (Y - ly + 34) / 22, u = (X - lx) / (3 + 16 * Math.sqrt(q)); return Math.abs(u) > 1 ? null : 0.5 - u * 0.36; }, SALT.tower);
+      box(c, lx - 1, ly - 46, 2, 14, '#4c6a80'); box(c, lx - 5, ly - 42, 10, 2, '#4c6a80');
+      for (const k of [30, 66]) { box(c, lx + 1, base - k - 5, 4, 9, '#d07a28'); box(c, lx + 1, base - k - 1, 4, 3, '#ffc868'); }
+      dither(c, lx - 90, ly - 60, 180, 190, (X, Y) => { const d = Math.hypot(X - lx, Y - ly); return d > 88 ? null : (1 - d / 88) ** 1.8; }, SALT.fire, true);
+      // Haus der Plünderer unter dem Turm
+      crags(c, lx + 26, lx + 104, 340, () => 285, 5, SALT.rock, MX, 0.16, 1.7);
+      hoardPoly(c, lx + 62, 283, 0, [[-26, 6], [-26, -20], [-30, -20], [-8, -38], [16, -38], [32, -20], [28, -20], [28, 6]], SALT.line); box(c, lx + 52, 270, 6, 6, '#ffb850'); box(c, lx + 72, 270, 6, 6, '#c8681a');
+      dither(c, lx, 226, 130, 120, (X, Y) => { const d = Math.hypot(X - lx - 64, (Y - 278) * 1.2); return d > 60 ? null : (1 - d / 60) ** 1.6 * 0.7; }, SALT.fire, true);
+      for (let k = 0; k < 11; k++) { box(c, cliff + 20 + k * 6, 346 - k * 6, 10, 2, '#4c5c64'); if (k % 2) box(c, cliff + 22 + k * 6, 334 - k * 6, 2, 12, '#22303c'); }      // Stiege im Fels
     }
-    box(c, cx + 30, sea - 260, 30, 100, '#0a0e12');
-    for (let k = 0; k < 30; k += 2) box(c, cx + 30 + k, sea - 268 - Math.min(k, 30 - k) * 0.4, 2, 10, '#0a0e12');
-    box(c, cx + 34, sea - 254, 22, 12, '#1a2228');            // leere Laterne
-    box(c, cx + 40, sea - 250, 10, 6, '#2a2a26');
-    // gestrandetes Kriegsschiff, schräg im Wasser, gebrochener Mast mit Segelfetzen
-    const sx = snap(w * 0.3), sb = sea + 30;
-    c.save(); c.translate(sx, sb); c.rotate(-0.08);
-    c.fillStyle = '#0a0e12';
-    c.beginPath(); c.moveTo(-170, -20); c.lineTo(160, -40); c.lineTo(190, -80); c.lineTo(120, -60); c.lineTo(-150, -50); c.lineTo(-200, -60); c.closePath(); c.fill();
-    c.fillRect(-150, -60, 300, 30);
-    c.fillRect(-20, -250, 8, 200); c.fillRect(-90, -200, 150, 6);
-    c.fillRect(80, -170, 6, 120);
-    c.fillStyle = '#121a20';
-    c.beginPath(); c.moveTo(-86, -194); c.lineTo(50, -194); c.lineTo(30, -120); c.lineTo(-10, -140); c.lineTo(-60, -110); c.closePath(); c.fill();
-    c.fillStyle = '#0a0e12';
-    for (let k = 0; k < 6; k++) c.fillRect(-120 + k * 44, -46, 10, 8);   // Kanonenluken
-    // Takelage, ein Gehenkter an der Rah, aufgerissener Rumpf mit Spanten
-    c.strokeStyle = '#0a0e12'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(-16, -250); c.lineTo(-150, -60); c.moveTo(-16, -250); c.lineTo(140, -50); c.moveTo(83, -170); c.lineTo(160, -44); c.stroke();
-    c.fillStyle = '#0a0e12'; c.fillRect(-84, -200, 2, 14); c.fillRect(-88, -186, 10, 4); c.fillRect(-88, -182, 4, 16); c.fillRect(-82, -182, 4, 18);
-    c.fillStyle = '#06080a'; c.fillRect(20, -52, 60, 22);
-    c.fillStyle = '#0a0e12'; for (let k = 0; k < 5; k++) c.fillRect(24 + k * 12, -52, 3, 22);
-    c.fillStyle = '#1a2a30'; c.fillRect(-150, -60, 300, 2);
+
+    // Masten zuerst, der Rumpf verdeckt ihren Fuß
+    const T = timber(0, 0, w + 2, h), Ps = (e, y, z) => wreckPt(S, wreckStern, e, y, z), Pb = (e, y, z) => wreckPt(B, wreckBow, e, y, z);
+    const mast = (a, b, r0, seed) => T.path([[a[0], a[1], r0], [(a[0] + b[0]) / 2 + 1, (a[1] + b[1]) / 2, r0 * 0.84], [b[0], b[1], r0 * 0.6]], { seed, rough: 0.08 });
+    const s1 = Ps(0.62, 0.1, 0), s2 = Ps(1.42, 0.5, 0), b1 = Pb(0.92, 0.1, 0), t1 = [s1[0] - 30, 92], t2 = [s2[0] - 32, 106], u1 = [b1[0] + 42, 84];
+    const prow = Pb(1.95, 0.34, 0), sprit = [prow[0] + 92, prow[1] - 44];
+    const on = (a, b, q, d = 0) => [lerp(a[0], b[0], q) + d, lerp(a[1], b[1], q)];
+    shrouds(c, ...on(s1, t1, 0.8), s1[0] - 40, s1[0] + 6, s1[1] - 14, 4, '#0a1626', '#1c3044'); shrouds(c, ...on(s2, t2, 0.8), s2[0] - 44, s2[0] - 4, s2[1] - 12, 4, '#0a1626', '#1c3044');
+    shrouds(c, ...on(b1, u1, 0.82), b1[0] - 8, b1[0] + 48, b1[1] - 18, 4, '#0a1626', '#1c3044');
+    for (const [p, q, sag] of [[t1, t2, 12], [u1, sprit, 26], [on(b1, u1, 0.6), sprit, 18], [t2, [t2[0] - 62, 236], 10], [t1, [gap - 34, 262], -16]]) { c.strokeStyle = '#16283a'; c.lineWidth = 2; c.beginPath(); c.moveTo(...p); c.quadraticCurveTo((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + sag, ...q); c.stroke(); }
+    mast(s1, t1, 6, 501); mast(s2, t2, 5, 503); mast(b1, u1, 6, 505); mast(Pb(1.6, 0.36, 0), sprit, 5, 507);
+    const yard = (p, l, r1, a, seed) => { const d = [Math.cos(a) * l, Math.sin(a) * l], k = [Math.cos(a) * r1, Math.sin(a) * r1]; T.path([[p[0] - d[0], p[1] - d[1], 1.8, 4], [p[0], p[1], 3.4, 4], [p[0] + k[0], p[1] + k[1], 1.8, 4]], { seed, rough: 0.06 }); return [[p[0] - d[0], p[1] - d[1]], [p[0] + k[0], p[1] + k[1]]]; };
+    const y1 = yard(on(s1, t1, 0.72), 66, 48, -0.1, 511), y2 = yard(on(s1, t1, 0.98), 36, 30, -0.06, 513), y3 = yard(on(s2, t2, 0.78), 44, 34, -0.18, 515), y4 = yard(on(b1, u1, 0.74), 46, 72, 0.16, 517), y5 = yard(on(b1, u1, 1), 28, 40, 0.1, 519);
+    for (const [[p, q], l, k, a, b, s] of [[y1, 66, 3, 0.06, 0.62, 1], [y2, 34, 8, 0.1, 0.94, 1], [y3, 56, 14, 0.05, 0.9, 1], [y4, 72, 21, 0.4, 0.96, -1], [y5, 36, 27, 0.08, 0.7, -1]]) {
+      const P = [lerp(p[0], q[0], a), lerp(p[1], q[1], a)], Q = [lerp(p[0], q[0], b), lerp(p[1], q[1], b)];
+      tornSail(c, P[0], P[1] + 2, Q[0], Q[1] + 2, l, k, s);
+    }
+    T.paint(c, SALT.hull.slice(0, 14), { moon: [MX, REEF.moon[1]], reach: 420, fill: 0.24, rim: 1 });
+    // Krähennest mit einem, der nicht herabkam
+    { const [x, y] = on(b1, u1, 0.88); hoardPoly(c, x, y, 0.12, [[-14, -10], [14, -10], [10, 4], [-10, 4]], SALT.line, 2); pixEllipse(c, x + 2, y - 15, 4, 4, '#54707e'); litLine(c, [[x + 8, y - 6], [x + 17, y + 6]], 2, SALT.line); }
+
+    wreckStern.draw(c, gap + S.at[0], foot + S.at[1], SALT.hull); wreckBow.draw(c, gap + B.at[0], foot + B.at[1], SALT.hull);
+    // Geisterlicht im aufgerissenen Bauch und an den Pforten
+    const cold = (x, y, rad, k) => dither(c, x - rad, y - rad, rad * 2, rad * 2, (a, b) => { const q = Math.hypot(a - x, b - y) / rad; return q > 1 ? null : (1 - q) ** 1.5 * k; }, SALT.ghost, true);
+    for (const [p, k] of [[Ps(0.5, -0.34, 0), 0.9], [Pb(0.5, -0.32, 0), 0.8]]) { cold(p[0], p[1], 48, k); ghostPorts.push([snap(p[0]), snap(p[1]), 40, 26, r() * 9, 1]); }
+    for (const [W, P] of [[S, Ps], [B, Pb]]) for (const [py, e0, st] of PORTS) for (let i = 0; i < 4; i++) {
+      if (wyrmHash(i + 3, W.seed + (py > 0 ? 4 : 9)) <= 0.42 || (W.dir > 0 && i > 2)) continue;
+      const e = e0 + i * st, [x, y] = P(e, py, wreckHalf(W, e, py)); cold(x, y, 18, 0.6); ghostPorts.push([snap(x), snap(y), 12, 9, r() * 9, 0]);
+    }
+    { const [x, y] = Ps(1.95, 0.72, wreckHalf(S, 1.95, 0.7)); cold(x, y, 34, 0.6); ghostPorts.push([snap(x), snap(y), 30, 13, 4, 0]); }
+    // Anker am Kettenrest
+    { const [ax, ay] = Pb(1.42, 0.0, 0.5); litLine(c, [[ax, ay], [ax + 2, ay + 38]], 1.6, SALT.line); litLine(c, [[ax + 2, ay + 36], [ax + 3, ay + 62]], 3, SALT.line); litLine(c, [[ax - 10, ay + 54], [ax - 4, ay + 63], [ax + 3, ay + 65], [ax + 10, ay + 62], [ax + 15, ay + 53]], 2.6, SALT.line); litLine(c, [[ax - 6, ay + 42], [ax + 10, ay + 41]], 2, SALT.line); }
+    const hung = (p, L, seed, k) => wreckHung.push({ cv: hangPic('man', L, p[0] < MX ? 60 : -60, -40, seed, 0.62, { rope: '#22384c', body: SALT.sail.slice(0, 9), noose: '#5c7c90' }), x: snap(p[0]), y: snap(p[1]), s: seed, k });
+    hung([lerp(y1[0][0], y1[1][0], 0.78), lerp(y1[0][1], y1[1][1], 0.78)], 20, 2, 0.6); hung([lerp(y1[0][0], y1[1][0], 0.93), lerp(y1[0][1], y1[1][1], 0.93)], 32, 5, 0.5); hung([lerp(y4[0][0], y4[1][0], 0.16), lerp(y4[0][1], y4[1][1], 0.16)], 26, 4, 0.5);
+    wreckLamp = [snap(sprit[0]), snap(sprit[1])];
+
+    // Riff vor dem Rumpf, Gischt in den Fugen
+    const reef = (x) => foot + 6 - 26 * Math.exp(-(((x - gap) / 50) ** 2)) - 17 * Math.exp(-(((x - 350) / 60) ** 2)) - 22 * Math.exp(-(((x - 676) / 62) ** 2)) - 10 * Math.exp(-(((x - 250) / 30) ** 2)) - 14 * Math.exp(-(((x - 782) / 24) ** 2));
+    dither(c, 210, foot - 24, 620, 60, (x, y) => { const d = y - reef(x) - 6 + (wyrmNoise(x * 0.09, 4) - 0.5) * 16; return d < 0 ? null : clamp(0.92 - d * 0.05 + (wyrmNoise(x * 0.07, y * 0.3) - 0.5) * 0.9, 0, 1); }, bands([[0, '#0a1a2a', 0], [0.4, '#2c5068', 0.5], [0.75, '#7aa2b4', 0.8], [1, '#e4f2f4', 0.95]], 8));
+    crags(c, 226, 816, foot + 10, (x) => reef(x) + 6 + (wyrmNoise(x * 0.03, 8) - 0.5) * 16, 21, SALT.rock, MX, 0.04);
+    for (const x of [252, 352, 452, 520, 596, 678, 782]) reefFoam.push([x, snap(reef(x)) + 2, r() * 7, 0.7 + r() * 0.6]);
+    reefFoam.push([cliff - 30, 390, 2, 1.2], [cliff - 6, 378, 5, 1]);
+    dither(c, 0, 346, w, 80, (x, y) => 1 - Math.abs(y - 404) / 46 + (wyrmNoise(x * 0.012, y * 0.05) - 0.5) * 0.9, bands([[0, '#5a7e94', 0], [0.5, '#5a7e94', 0.12], [1, '#8cb0c0', 0.3]], 6), true);
+  }
+
+  let lampGlow = null;
+  const lampPic = () => lampGlow || (lampGlow = makeLayer(200, 200, (c) => halo(c, 100, 100, 99, [[0, '#ffb050', 0.6], [0.2, '#e8822c', 0.34], [0.5, '#a8501a', 0.14], [1, '#6a300e', 0]], 10), null).c);
+  let ghostGlow = null;
+  const ghostPic = () => ghostGlow || (ghostGlow = makeLayer(80, 80, (c) => halo(c, 40, 40, 39, [[0, '#b0f0ff', 0.8], [0.25, '#4aa8d0', 0.42], [0.6, '#2a7a9a', 0.14], [1, '#1a4a6a', 0]], 9), null).c);
+  // Lichtkegel des Leuchtturms: dreht sich, steht kurz zum Betrachter hin und fährt dann über die See
+  function lampBeam(c, x, y, t) {
+    const a = t * 0.42, side = Math.cos(a), face = Math.sin(a);      // face > 0: zum Betrachter
+    const L = 900 * Math.abs(side), dir = side < 0 ? -1 : 1, power = 0.5 + 0.5 * Math.max(0, face + 0.3) / 1.3;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [k, col] of [[1, '#ff9a3a'], [0.62, '#ffb860'], [0.28, '#ffe0a0']]) for (let d = 14; d < L; d += 8) {
+      const q = d / 900, hw = snap((5 + d * (0.05 + 0.12 * Math.max(0, face))) * k), X = x + dir * d;
+      if (X < -8 || X > VIEW_W + 8) continue;
+      c.globalAlpha = Math.round(170 * power * (1 - q) * clamp((L - d) / (L * 0.7 + 1), 0, 1)) / 1000;
+      box(c, X, y + d * 0.075 - hw, 8, Math.max(2, hw * 2), col);
+    }
+    const f = Math.max(0, face) ** 6;      // Blendung, wenn das Licht herschaut
+    const g = snap(100 + f * 90); c.globalAlpha = stepped(0.55 + f * 0.45); c.drawImage(lampPic(), snap(x) - g, snap(y) - g, g * 2, g * 2);
     c.restore();
-    // Klippenrand mit Lichtkante, Gischt an den Felsen
-    for (let x = cx - 120; x < w; x += 2) {
-      const top = sea - 30 - Math.min(140, (x - (cx - 120)) * 1.2) + Math.round(Math.sin(x * 0.05) * 6);
-      if (x % 6 < 2) box(c, x, top, 2, 2, '#2a3440');
-    }
-    for (let i = 0; i < 30; i++) box(c, cx - 120 + r() * 40 - 20, sea - 4 - r() * 30, 4, 2, r() < 0.5 ? '#a8c0d0' : '#6a8a9a');
+    box(c, x - 4, y - 5, 8, 10, flick(t, 3) > 0.9 ? '#fffbe0' : '#ffe8a0');
   }
-  // Schaumkronen laufen über die See (zwischen Schiff und Klippe, Einheiten der fernen Ebene)
-  function shoreSeaFx(c, t, ox, oy) {
-    for (let i = 0; i < 26; i++) {
-      const y = 342 + ((i * 37) % 70), sp = 10 + (i % 4) * 6;
-      const x = ((i * 211 + t * sp) % 1100);
-      const ph = (t * 0.6 + i * 0.3) % 1;
-      if (ph > 0.75 || x > 720 || (x > 120 && x < 530 && y < 374)) continue;   // nicht über Wrack und Klippe
-      box(c, ox + x, oy + y, 6 + (i % 3) * 4, 2, ph < 0.3 ? '#8aa8b8' : '#4a6676');
-    }
-  }
-  // Wetterleuchten über dem Meer: ab und zu fährt ein Blitz in die See
   function shoreFarFx(c, t, ox, oy) {
-    shoreSeaFx(c, t, ox, oy);
-    const P = 5.3, n = Math.floor(t / P), q = t - n * P;
-    if (q > 0.18) return;
-    // nur über offener See: links vom Wrack oder zwischen Wrack und Klippe
-    const x0 = ox + (n % 2 ? 30 + ((n * 397) % 90) : 560 + ((n * 397) % 150));
-    if (x0 < -60 || x0 > VIEW_W + 60) return;
-    const rng = mulberry32(n * 13 + 7);
-    let x = x0, y = oy + 40;
-    c.save(); c.globalAlpha = q < 0.06 || (q > 0.1 && q < 0.14) ? 0.9 : 0.4;
-    while (y < oy + 336) {
-      const nx = x + (rng() - 0.5) * 40, ny = y + 18 + rng() * 26;
-      box(c, Math.min(x, nx) - 1, y, Math.abs(nx - x) + 3, ny - y, '#c8d8ff');
-      x = nx; y = ny;
+    const { sea, foot, lamp, moon } = REEF;
+    lampBeam(c, ox + lamp[0], oy + lamp[1], t);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [x, y, rx, ry, s, big] of ghostPorts) {
+      const p = Math.round((0.5 + 0.5 * Math.sin(t * 0.8 + s * 2)) * 5) / 5;
+      c.globalAlpha = (big ? 0.2 : 0.4) + p * 0.3; c.drawImage(ghostPic(), snap(ox + x) - snap(rx * 2.2), snap(oy + y) - snap(ry * 2.2), snap(rx * 2.2) * 2, snap(ry * 2.2) * 2);
+    }
+    for (let k = 0; k < 30; k++) {      // Mondstraße, nur wo offenes Wasser ist
+      const y = sea + 4 + k * 2, wob = snap(Math.sin(t * 1.7 + k * 1.7) * (3 + k * 0.6)), len = 20 + k * 1.1 + Math.sin(t * 2.4 + k * 2.3) * 14;
+      if (y > foot - 24) break;
+      c.globalAlpha = 0.36 * (1 - k / 44); box(c, moon[0] - len / 2 + wob, oy + y, len, 2, k % 3 ? '#7ca4bc' : '#e0f2f8');
     }
     c.restore();
-  }
-  function shoreMid(c, w, h) {
-    const r = mulberry32(419);
-    const base = GROUND_Y - 6;
-    // Brandung am Ufer
-    dither(c, 0, base - 60, w, 60, (x, y) => (y - (base - 60)) / 60, bands([[0, '#1a2a34'], [1, '#0c1418']], 4));
-    for (let i = 0; i < 5; i++) {
-      const y = base - 52 + i * 10;
-      for (let x = 0; x < w; x += 2) if (Math.sin(x * 0.03 + i * 1.7) + Math.sin(x * 0.011 + i) > 0.6) box(c, x, y, 2, 2, i % 2 ? '#8aa8b8' : '#5a7a8a');
+    for (let i = 0; i < 34; i++) {      // Schaumkronen auf der offenen See
+      const q = ((i * 37) % 60) / 60, y = sea + 8 + q * 56, x = ox + ((i * 211 + t * (6 + q * 16)) % 1180) - 30, ph = (t * 0.4 + i * 0.31) % 1, wx = x - ox;
+      if (ph > 0.7 || (wx > 226 && wx < 1200) || x < -20 || x > VIEW_W) continue;
+      box(c, x, oy + y, (4 + q * 12) * Math.sin(ph / 0.7 * Math.PI), 2, ph < 0.35 ? '#a8c8d4' : '#4c7086');
     }
-    box(c, 0, base - 6, w, h - base + 6, '#0c0e10');
-    const WOOD = '#14120e', RIM = '#2a2620';
-    // Spanten eines zerbrochenen Bootes, Treibholz, ein umgestürzter Kran
-    for (let x = 100 + r() * 200; x < w; x += 500 + r() * 300) {
-      for (let k = 0; k < 6; k++) {
-        c.save(); c.translate(snap(x + k * 22), base); c.rotate(-0.5 + k * 0.2);
-        c.fillStyle = WOOD; c.fillRect(-3, -70 + Math.abs(k - 2.5) * 8, 6, 70 - Math.abs(k - 2.5) * 8);
-        c.fillStyle = RIM; c.fillRect(-3, -70 + Math.abs(k - 2.5) * 8, 2, 20);
-        c.restore();
+    for (const o of wreckHung) if (ox + o.x > -40 && ox + o.x < VIEW_W + 40) sway(c, o, ox + o.x, oy + o.y, t, 6);
+    { const x = snap(ox + wreckLamp[0] + Math.sin(t * 1.3) * 3), y = oy + wreckLamp[1];      // Laterne am Bugspriet
+      box(c, x, y, 2, 10, '#22384c'); box(c, x - 4, y + 10, 10, 12, '#0a1420'); box(c, x - 2, y + 12, 6, 8, flick(t, 4) > 0.88 ? '#c8f8ff' : '#6cc4e4');
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7; c.drawImage(ghostPic(), x - 39, y - 24, 80, 80); c.restore(); }
+    for (const [x, y, s, k] of reefFoam) {      // Brecher schlagen gegen das Riff
+      const q = ((t * 0.24 + s) % 1) / 0.42;
+      if (q > 1 || ox + x < -60 || ox + x > VIEW_W + 60) continue;
+      for (let i = 0; i < 26; i++) {
+        const a = wyrmHash(i, s * 10 | 0), b = wyrmHash(i + 40, s * 10 | 0), px = (a - 0.5) * 60 * k * (0.4 + q), py = (26 + b * 34) * k * Math.sin(Math.min(1, q * (1 + a * 0.2)) * Math.PI) * (1 - Math.abs(a - 0.5) * 1.3);
+        if (py < 3) continue;
+        const z = q < 0.45 && b < 0.6 ? 4 : 2; box(c, ox + x + px, oy + y + 6 - py, z, z, b < 0.4 ? '#e8f4f6' : b < 0.75 ? '#9cc0ce' : '#5a8298');
       }
-      box(c, x - 10, base - 10, 140, 8, WOOD);
     }
-    for (let i = 0; i < 12; i++) {
-      const x = r() * w, len = 40 + r() * 70;
-      c.save(); c.translate(snap(x), base); c.rotate((r() - 0.5) * 0.3);
-      c.fillStyle = WOOD; c.fillRect(-len / 2, -8, len, 6); c.fillStyle = RIM; c.fillRect(-len / 2, -8, len, 2);
+  }
+
+  /* ---- Mittelebene: der Strand der Strandräuber ----
+     Galionsfigur (relief): eine Betende in geschnitztem Gewand, die Krone aus Korallen, der Leib läuft in eine Volute aus */
+  function figureDist(px, y, z) {
+    const x = Math.abs(px), join = wyrmJoin, carve = (a, b, k) => -wyrmJoin(-a, b, k);
+    const ball = (cx, cy, cz, rx, ry, rz) => wyrmBall(x - cx, y - cy, z - cz, rx, ry, rz);
+    const bone = (ax, ay, az, ra, bx, by, bz, rb) => wyrmBone(x - ax, y - ay, z - az, ra, bx - ax, by - ay, bz - az, rb);
+    const fold = 0.03 * Math.sin(Math.atan2(px, z + 0.25) * 12 + y) * clamp((0.2 - y) * 2, 0, 1);
+    let d = bone(0, 0.36, -0.04, 0.24, 0, -0.1, -0.06, 0.22);
+    d = join(d, bone(0, -0.1, -0.06, 0.25, 0, -1.1, -0.2, 0.33) - fold, 0.2);
+    d = join(d, bone(0.12, 0.47, -0.05, 0.12, 0.3, 0.4, -0.05, 0.1), 0.08);
+    d = join(d, bone(0, 0.5, -0.02, 0.09, 0, 0.8, 0.03, 0.085), 0.05);
+    // Haar: glatt am Scheitel, in Strähnen hinter die Schultern
+    d = Math.min(d, wyrmBall(x, y - 1.05, z + 0.08, 0.235, 0.25, 0.235)); d = join(d, bone(0.18, 1.0, -0.1, 0.1, 0.3, 0.2, -0.2, 0.07) + Math.sin(y * 24) * 0.012, 0.04);
+    let f = ball(0, 0.98, 0.07, 0.175, 0.255, 0.18);
+    f = carve(f, ball(0.075, 1.0, 0.27, 0.06, 0.035, 0.06), 0.02); f = join(f, bone(0, 1.03, 0.24, 0.018, 0, 0.92, 0.28, 0.034), 0.02); f = carve(f, ball(0, 0.83, 0.25, 0.055, 0.016, 0.05), 0.01);
+    d = Math.min(d, f);
+    d = Math.min(d, Math.max(Math.abs(Math.hypot(x, z + 0.05) - 0.215) - 0.02, Math.abs(y - 1.2) - 0.035));      // Reif mit drei Zacken
+    for (const [a, z0, l] of [[0, 0.16, 0.2], [0.15, 0.1, 0.15]]) d = Math.min(d, bone(a, 1.2, z0, 0.04, a * 1.2, 1.22 + l, z0, 0.01));
+    // Ärmel, vor der Brust gefaltete Hände
+    d = join(d, bone(0.33, 0.38, -0.03, 0.09, 0.34, 0.04, 0.14, 0.09), 0.04);
+    d = Math.min(d, bone(0.34, 0.04, 0.14, 0.095, 0.07, 0.34, 0.36, 0.055));
+    d = Math.min(d, bone(0.035, 0.32, 0.37, 0.05, 0.015, 0.56, 0.36, 0.026));
+    return d * 0.86;
+  }
+  const figurehead = relief({
+    dist: figureDist, axes: reliefAxes({ yaw: -0.42, pitch: -0.02, roll: 0.15 }), s: 80, box: { x: -76, y: -124, w: 76, h: 112 }, key: [0.8, 0.42, 0.42], fill: [-0.7, 0.2, 0.7], fillK: 0.36,
+    tint([x, y, z]) {
+      const face = y > 0.76 && z > 0.12, grain = Math.abs(wyrmNoise(x * 6 + z * 5, y * 1.3 + 4) - 0.5) < 0.05 ? 0.6 : 1, crack = Math.abs(wyrmNoise(x * 3 + z * 2 + 8, y * 1.1) - 0.52) < 0.014 ? 0.3 : 1;
+      if (y > 1.16) return 1.25;
+      if (face) return Math.abs(x) > 0.02 && Math.abs(x) < 0.12 && Math.abs(y - 1.0) < 0.016 ? 0.2 : 1.05;
+      const hair = y > 0.2 && z < 0.02 && Math.abs(x) > 0.1 ? 0.5 : 1, weed = wyrmNoise(x * 9 + 4, y * 1.6 + z * 6) > 0.68 ? 0.45 : 1;
+      return clamp(0.8 * grain * crack * hair * weed * (Math.abs(y - 0.12) < 0.03 ? 1.4 : 1), 0.05, 1.3);
+    },
+  });
+  /* Schädel des Seeungeheuers (relief): flache Stirn, lange Schnauze, die Zähne greifen ineinander */
+  function maulerDist(px, y, z) {
+    const x = Math.abs(px), join = wyrmJoin, carve = (a, b, k) => -wyrmJoin(-a, b, k);
+    const ball = (cx, cy, cz, rx, ry, rz) => wyrmBall(x - cx, y - cy, z - cz, rx, ry, rz);
+    const bone = (ax, ay, az, ra, bx, by, bz, rb) => wyrmBone(x - ax, y - ay, z - az, ra, bx - ax, by - ay, bz - az, rb);
+    let d = ball(0, 0.16, -0.4, 0.46, 0.34, 0.5);
+    d = join(d, bone(0, 0.1, 0, 0.3, 0, -0.05, 1.5, 0.15), 0.2); d = join(d, ball(0, -0.05, 1.56, 0.24, 0.14, 0.2), 0.08);
+    d = join(d, bone(0.24, 0.36, 0.26, 0.07, 0.46, 0.4, -0.5, 0.11), 0.07); d = join(d, bone(0.4, -0.02, 0.2, 0.09, 0.56, -0.04, -0.6, 0.12), 0.08);
+    d = carve(d, ball(0.38, 0.2, 0.06, 0.18, 0.15, 0.2), 0.05); d = carve(d, ball(0.5, 0.18, -0.46, 0.16, 0.12, 0.17), 0.04); d = carve(d, ball(0.12, 0.08, 1.52, 0.07, 0.08, 0.13), 0.03);
+    d = join(d, bone(0, 0.44, -0.3, 0.07, 0, 0.62, -0.86, 0.02), 0.08);      // Scheitelkamm
+    let j = bone(0.5, -0.12, -0.5, 0.11, 0.28, -0.46, 0.5, 0.1); j = join(j, bone(0.28, -0.46, 0.5, 0.1, 0.06, -0.62, 1.5, 0.08), 0.06);
+    d = Math.min(d, j);
+    if (z > 0.1 && z < 1.8) {
+      const i = Math.round((z - 0.3) / 0.17), q = 0.3 + clamp(i, 0, 7) * 0.17, xs = lerp(0.27, 0.13, (q - 0.3) / 1.2), l = 0.13 + (i % 3 === 0 ? 0.1 : 0);
+      d = Math.min(d, bone(xs, -0.06 - q * 0.04, q, 0.036, xs * 1.1, -0.1 - q * 0.04 - l, q + 0.02, 0.006), bone(xs * 0.96, -0.36 - q * 0.14, q + 0.08, 0.034, xs * 1.05, -0.2 - q * 0.14, q + 0.09, 0.006));
+    }
+    return d * 0.86;
+  }
+  const mauler = relief({
+    dist: maulerDist, axes: reliefAxes({ yaw: 0.98, pitch: -0.1, roll: 0.05 }), s: 68, box: { x: -128, y: -60, w: 116, h: 58 }, key: [-0.6, 0.66, 0.44], fill: [0.3, 0.2, 0.9], fillK: 0.24,
+    tint([x, y, z]) {
+      return (0.72 + 0.36 * wyrmNoise(z * 5 + x * 3, y * 7)) * (Math.abs(wyrmNoise(z * 2.6 + 7, y * 3.4 + x * 2) - 0.5) < 0.018 ? 0.45 : 1) * (y < -0.36 ? 0.7 : 1) * (Math.hypot((Math.abs(x) - 0.38) / 0.18, (y - 0.2) / 0.15, (z - 0.06) / 0.2) < 1.04 ? 0.2 : 1);
+    },
+  });
+  // Fass, stehend oder (a) geneigt; Reifen aus Eisen
+  function cask(c, x, base, hh, a, cols = SALT.drift, mx = 664) {
+    const hw = hh * 0.4, ca = Math.cos(a), sa = Math.sin(a), s = x < mx ? 1 : -1;
+    dither(c, x - hh, base - hh * 1.15, hh * 2, hh * 1.3, (X, Y) => {
+      const dx = X - x, dy = base - Y - hw * Math.abs(sa), v = (dy * ca + dx * sa) / hh, u = (dx * ca - dy * sa) / (hw * (0.82 + 0.18 * Math.sin(clamp(v, 0, 1) * Math.PI)));
+      if (v < 0 || v > 1 || Math.abs(u) > 1 || Y > base + 3) return null;
+      if (Math.abs(v - 0.2) < 0.045 || Math.abs(v - 0.8) < 0.045) return clamp(0.4 + u * s * 0.4, 0, 1);
+      if (v > 0.965) return 0.7;
+      return clamp(0.44 + u * s * 0.34 - u * u * 0.2 + (Math.abs(((Math.asin(u) * 2.6 + 9) % 1) - 0.5) > 0.42 ? -0.26 : 0) + (wyrmNoise(X * 0.2, Y * 0.06) - 0.5) * 0.3, 0, 1);
+    }, cols);
+  }
+
+  let shoreHung = [], strandLamps = [], gulls = [];
+  function shoreMid(c, w, h) {
+    const r = mulberry32(419), base = GROUND_Y - 6, MX = REEF.moon[0] + 216, D = SALT.drift;
+    shoreHung = []; strandLamps = []; gulls = [];
+    // auslaufende See, darüber die Kämme der Brecher
+    dither(c, 0, base - 40, w, 44, (x, y) => {
+      const q = (y - base + 40) / 40, n = wyrmNoise(x * 0.016, y * 0.24) * 0.6 + wyrmNoise(x * 0.05, y * 0.4 + 5) * 0.4, path = Math.exp(-(((x - MX) / 130) ** 2));
+      return clamp(0.4 + (n - 0.5) * 0.8 + path * 0.16 - q * 0.08, 0, 1);
+    }, SALT.sea);
+    for (const [y0, th, s] of [[base - 33, 5, 3], [base - 21, 7, 9]]) {
+      const crest = perLine((x) => y0 + Math.sin(x * 0.011 + s) * 4 + (wyrmNoise(x * 0.04, s) - 0.5) * 6), on = perLine((x) => clamp((wyrmNoise(x * 0.012, s + 20) - 0.36) * 3.4, 0, 1));
+      dither(c, 0, y0 - 14, w, 40, (x, y) => { const d = y - crest(x), k = on(x) * th; return d < -k || d > k * 1.6 || k < 1 ? null : d < 0 ? clamp(0.7 + (wyrmNoise(x * 0.2, y * 0.4) - 0.5) * 0.8, 0, 1) : clamp(0.42 - d / k * 0.3 + (wyrmNoise(x * 0.12, y * 0.3) - 0.5) * 0.6, 0, 1); }, bands([[0, '#0a1a2a', 0.2], [0.4, '#2c5068', 0.7], [0.75, '#7aa2b4', 0.9], [1, '#e4f2f4', 1]], 8));
+    }
+
+    const T = timber(0, -20, w + 2, h + 20), light = { moon: [MX, 150], reach: 600, fill: 0.46, rim: 0.85 };
+    // Rahmen: links und rechts das Gerippe gestrandeter Schiffe, die Spanten bis über den Bildrand
+    const hulk = (x0, s, n) => {
+      for (let i = 0; i < n; i++) {
+        const x = x0 + s * i * 34, H = [470, 430, 330, 236, 150][i] ?? 90, q = i / n;
+        T.path([[x + s * 30, base + 8, 11 - i, i], [x - s * 6, base - H * 0.24, 10 - i, i], [x - s * 22, base - H * 0.52, 9 - i, i], [x - s * 8, base - H * 0.8, 7.4 - i * 0.8, i], [x + s * (18 - q * 10), base - H, 5 - i * 0.5, i]], { seed: x | 0, rough: 0.12, tone: 1 - q * 0.1 });
+      }
+      for (let k = 0; k < 9; k++) {      // Planken, die noch halten
+        const y = base - 24 - k * 42, reach = Math.max(1, n - 1 - k * 0.5 - wyrmHash(k, x0 | 0) * 1.4), bend = -s * 16 * Math.sin(Math.min(1, (24 + k * 42) / 300) * Math.PI);
+        if (k === 3 || k === 6) continue;
+        T.path([[x0 - s * 40, y - 4, 7, -12], [x0 + s * reach * 17 + bend, y, 7, -12], [x0 + s * reach * 34 + bend, y + 5 + wyrmHash(k, 4) * 12, 5, -12]], { seed: 600 + k + (x0 | 0), rough: 0.1, tone: 0.72 });
+      }
+    };
+    hulk(34, 1, 5); hulk(1366, -1, 5);
+    // Galgenpfähle mit dem Netz dazwischen
+    T.path([[470, base + 6, 6.4], [474, base - 70, 5.4], [468, base - 134, 4.4]], { seed: 621 }); T.path([[598, base + 6, 6], [592, base - 60, 5], [600, base - 120, 4]], { seed: 623 });
+    T.path([[452, base - 126, 3.4, 5], [530, base - 128, 3.6, 5], [616, base - 114, 3, 5]], { seed: 625 });
+    // Spill und Balken im Sand, Pfahl mit den Laternen der Strandräuber
+    T.path([[1086, base + 6, 5.4], [1092, base - 66, 4.6], [1088, base - 128, 3.8]], { seed: 635 }); T.path([[1088, base - 118, 3, 4], [1056, base - 126, 2.4, 4]], { seed: 637 });
+    for (const [x, y, l, a, q] of [[210, 2, 120, -0.1, 6], [664, 3, 92, 0.07, 5], [838, 2, 70, -0.12, 4], [1186, 2, 130, 0.08, 6.4]]) T.path([[x - l / 2, base - y + a * l / 2, q], [x, base - y - 2, q * 1.05], [x + l / 2, base - y - a * l / 2, q * 0.7]], { seed: x, rough: 0.2 });
+    for (let i = 0; i < 4; i++) T.twig(r, [262, 1132, 178, 1226][i], base - 6, -1.2 + i * 0.25, 24, 3, 2, 640 + i * 7);
+    T.paint(c, D, light);
+
+    // das Seeungeheuer: Rippen als Bögen über den Strand, Wirbel, davor der Schädel
+    const B = timber(780, base - 170, 330, 190), rib = (x, H, z, seed, r0) => B.path([[x + 6, base - 14, r0 * 0.8, z], [x - H * 0.24, base - H * 0.42, r0, z], [x - H * 0.16, base - H * 0.84, r0 * 0.8, z], [x + H * 0.14, base - H, r0 * 0.3, z]], { seed, rough: 0.12 });
+    for (let i = 0; i < 7; i++) { const x = 912 + i * 23, H = 72 + Math.sin((i + 0.8) / 7.4 * Math.PI) * 52; rib(x + 15, H * 0.82, -8, 660 + i, 3.4); if (i !== 4) rib(x, H, 6, 670 + i, 5.4); else B.path([[x + 6, base - 14, 4.4, 6], [x - 10, base - 40, 4.6, 6]], { seed: 674 }); }
+    for (let i = 0; i < 15; i++) B.path([[892 + i * 13, base - 12 - Math.sin(i / 14 * Math.PI) * 5, 5.6 - i * 0.2, 10], [899 + i * 13, base - 12 - Math.sin(i / 14 * Math.PI) * 5, 6 - i * 0.2, 10]], { seed: 690 + i, rough: 0.2 });
+    B.paint(c, SALT.bone, { moon: [MX, 150], reach: 600, fill: 0.5, rim: 0.9, bark: 0.5 });
+    mauler.draw(c, 894, base - 38, SALT.bone);
+
+    // Schleppnetz zwischen den Pfählen, zerrissen; davor hängen die Ertrunkenen, die darin waren (shoreMidFx)
+    dither(c, 466, base - 130, 142, 124, (X, Y) => {
+      const u = (X - 472) / 122, t0 = base - 124 + 16 * Math.abs(Math.sin(u * Math.PI * 3)), hem = base - 26 - wyrmNoise(X * 0.05, 7) * 46, hole = Math.hypot((X - 506) / 17, (Y - base + 66) / 21);
+      if (u < 0 || u > 1 || Y < t0 || Y > hem || hole < 1) return null;
+      if (Y < t0 + 2) return 1;
+      const bow = Math.sin(u * Math.PI * 3) * 3 * (Y - t0) / 60, p = (X + bow + (Y - t0) + 600) % 12, q = (X + bow - (Y - t0) + 600) % 12;
+      return p < 2 || q < 2 ? 0.34 + (p < 2 && q < 2 ? 0.4 : 0) + (u > 0.7 ? 0.2 : 0) : null;
+    }, bands([[0, '#121a22'], [0.5, '#3c4a50'], [1, '#8c9890']], 6));
+    for (const [x, y] of [[494, base - 60], [530, base - 40], [566, base - 52], [586, base - 34]]) { pixEllipse(c, x, y, 4, 4, '#04060a'); pixEllipse(c, x, y, 3, 3, '#5c5a4c'); box(c, x - 2, y - 2, 2, 2, '#a09a82'); }
+
+    // Galionsfigur, vom Schiff gerissen und in den Sand gerammt
+    figurehead.draw(c, 356, base - 70, D);
+
+    // Anker, halb versunken, die Kette läuft zum Wasser
+    { const x = 698, y = base - 6, a = 0.42, P = (u, v) => [x + u * Math.cos(a) + v * Math.sin(a), y + u * Math.sin(a) - v * Math.cos(a)], I = SALT.iron;
+      litLine(c, [P(0, -4), P(0, 92)], 7, I); litLine(c, [P(-26, 78), P(26, 78)], 5.4, SALT.wood);
+      litLine(c, [P(-38, 22), P(-30, 6), P(-14, -4), P(0, -7), P(14, -4), P(30, 6), P(38, 22)], 6.4, I);
+      for (const s of [-1, 1]) { const [X, Y] = P(s * 38, 22); hoardPoly(c, X, Y, a, [[-8 * s, 4], [0, -13], [9 * s, 6]], I, 2); }
+      const [X, Y] = P(0, 97); c.strokeStyle = '#04060a'; c.lineWidth = 7; c.beginPath(); c.arc(X, Y, 7, 0, 7); c.stroke(); c.strokeStyle = '#4c5c68'; c.lineWidth = 3; c.stroke();
+      for (let k = 0; k < 9; k++) { const cx = X + 6 + k * 6.4, cy = Y + 6 + k * k * 1.15; if (cy < base) { pixEllipse(c, cx, cy, k % 2 ? 2 : 4, 4, '#04060a'); pixEllipse(c, cx, cy - 1, k % 2 ? 1 : 3, 2, '#6c7c88'); } } }
+    // Kanone auf dem Seitenstück, das Rohr zeigt zur See
+    { const x = 236, y = base - 16; dither(c, x - 50, y - 26, 104, 42, (X, Y) => { const u = (X - x) * 0.98 - (Y - y) * 0.17, v = (Y - y) * 0.98 + (X - x) * 0.17, R0 = u < -36 ? 0 : u < -30 ? 12 : 12.5 - (u + 30) * 0.05 + (Math.abs(u + 14) < 2 || Math.abs(u - 12) < 2 || u > 42 ? 2 : 0); if (u > 48 || Math.abs(v) > R0) return null; return u > 45 ? (Math.abs(v) < 5 ? 0 : 0.6) : clamp(0.5 - v / R0 * 0.42 + (wyrmNoise(X * 0.15, Y * 0.15) - 0.5) * 0.3, 0, 1); }, SALT.rock);
+      pixEllipse(c, x - 38, y + 6, 5, 5, '#22303c'); cartWheel(c, x - 12, base - 4, 13, 0.3, D); }
+    // Beute: Kisten, Fässer, eine Truhe, aus der Gold quillt
+    cask(c, 428, base + 2, 38, 0.06); cask(c, 404, base + 2, 30, -0.3); cask(c, 1158, base + 2, 40, -0.05); cask(c, 1190, base + 2, 32, 0.34);
+    { const x = 1122, y = base; hoardPoly(c, x, y, -0.05, [[-25, 2], [-25, -20], [25, -20], [25, 2]], SALT.wood); hoardPoly(c, x - 3, y - 22, -0.5, [[-25, 0], [-25, -9], [-16, -15], [16, -15], [25, -9], [25, 0]], SALT.wood); for (const k of [-17, 14]) box(c, x + k, y - 20, 4, 21, '#5c6c76');
+      dither(c, x - 24, y - 30, 48, 12, (X, Y) => { const u = (X - x) / 23; return Math.abs(u) > 1 || Y < y - 21 - 8 * (1 - u * u) ? null : wyrmHash(X >> 1, Y >> 1) * 0.8 + 0.1; }, bands([[0, '#2e1c08'], [0.5, '#8a6420'], [1, '#e8c868']], 6)); for (let i = 0; i < 14; i++) box(c, x - 36 + r() * 70, base - 1 - r() * 4, 4, 2, i % 3 ? '#8a6824' : '#dcb850'); }
+    // Pfahl mit Schiffslaternen: So wurde das falsche Feuer gelegt, bevor der Turm brannte
+    for (const [x, y] of [[1058, base - 112], [1102, base - 88]]) { litLine(c, [[x, y - 14], [x, y - 8]], 1.2, SALT.iron); hoardPoly(c, x, y + 8, 0, [[-7, 0], [-8, -12], [0, -18], [8, -12], [7, 0]], SALT.iron, 2); box(c, x - 4, y - 3, 8, 8, '#e08a34'); box(c, x - 2, y - 1, 4, 5, '#ffdc8a'); strandLamps.push([x, y + 1, r() * 9]); }
+    litLine(c, [[1090, base - 98], [1103, base - 102]], 2, SALT.wood);
+    // Schädel auf Rudern als Warnung
+    for (const [x, hh, a] of [[646, 52, -0.1], [1018, 44, -0.12], [300, 50, -0.08]]) { const X = x + a * hh; litLine(c, [[x, base + 4], [X, base - hh]], 2.8, SALT.wood); hoardPoly(c, x + a * 14, base - 12, a, [[-5, 10], [-6, -8], [6, -8], [5, 10]], SALT.wood, 2); skull(c, X, base - hh - 2, '#7c8680', '#c8cebc'); }
+
+    // Kiesbank mit Tang und Muscheln; das Wasser zieht Zungen hinein
+    const bank = perLine((x) => base - 4 - wyrmNoise(x * 0.018, 61) * 9 - 5 * Math.min(1, Math.abs(x - 700) / 500) - wyrmHash(x >> 1, 2) * 2);
+    dither(c, 0, base - 30, w, h - base + 30, (x, y) => { const d = y - bank(x); return d < 0 ? null : clamp((d < 3 ? 0.78 : 0.42 - d * 0.01) * (0.68 + 0.5 * Math.exp(-Math.abs(x - MX) / 380)) + (wyrmHash(x >> 2, y >> 1) - 0.5) * 0.24 + (wyrmNoise(x * 0.08, y * 0.2) - 0.5) * 0.24, 0, 1); }, SALT.sand);
+    for (let i = 0; i < 40; i++) { const x = r() * w, l = 10 + r() * 18; c.strokeStyle = i % 3 ? '#14201c' : '#2e443a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, base - 2 + r() * 4); c.quadraticCurveTo(x + l * 0.5, base - 9 + r() * 5, x + l, base + r() * 3); c.stroke(); }
+    const hung = (x, y, L, seed, k) => shoreHung.push({ cv: hangPic('man', L, x < MX ? 80 : -80, -60, seed, 0.96, { rope: '#3c4648', body: SALT.cloth, noose: '#8c9484' }), x, y: snap(y), s: seed, k });
+    hung(134, base - 300, 60, 2, 0.6); hung(1282, base - 280, 44, 5, 0.6); hung(500, base - 126, 22, 4, 0.5); hung(536, base - 128, 40, 7, 0.45); hung(572, base - 121, 16, 10, 0.55);
+    for (const [x, y] of [[1090, base - 142], [470, base - 148], [980, base - 128]]) gulls.push([x, y, r() * 9]);
+    dither(c, 0, base - 64, w, h - base + 64, (x, y) => Math.abs(y - base + 10) / 50 + (wyrmNoise(x * 0.013, y * 0.05 + 3) - 0.5) * 0.8, bands([[0, '#7698ac', 0.24], [0.5, '#5a7e94', 0.11], [1, '#466478', 0]], 5), true);
+  }
+  // Möwen auf den Pfählen: äugen umher, plustern sich; . leer, X hell, x grau, o dunkel, y Schnabel
+  const GULL = ['......XX.', '.....XoXy', 'o....XXX.', '.oxxxXXX.', '..xxxXXX.', '...XXXX..', '....y.y..'];
+  function shoreMidFx(c, t, ox, oy) {
+    for (const o of shoreHung) if (ox + o.x > -40 && ox + o.x < VIEW_W + 40) sway(c, o, ox + o.x, oy + o.y, t, 6);
+    for (const [x, y, s] of strandLamps) {
+      const X = ox + x;
+      if (X < -40 || X > VIEW_W + 40) continue;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (const [k, a] of [[34, 0.05], [22, 0.07], [11, 0.12]]) { c.globalAlpha = a * (flick(t, s) > 0.86 ? 1 : 0.7); pixEllipse(c, X, oy + y, k, k, '#ffa040'); }
       c.restore();
     }
-    // Felsen mit Tang
-    for (let x = 40 + r() * 60; x < w; x += 220 + r() * 240) {
-      const rw = 40 + r() * 50, rh = 20 + r() * 30;
-      pixEllipse(c, x, base - rh / 2, rw / 2, rh / 2 + 2, '#101418');
-      box(c, x - rw / 2 + 6, base - rh + 4, rw * 0.4, 2, '#2a3238');
-      for (let k = 0; k < 4; k++) box(c, x - rw / 3 + k * 8, base - rh / 2, 2, 10 + r() * 8, '#1e2e1a');
+    for (const [x, y, s] of gulls) {
+      const dir = Math.sin(t * 0.23 + s) > 0 ? 1 : -1, duck = Math.sin(t * 0.9 + s * 3) > 0.94 ? 2 : 0, X = snap(ox + x);
+      if (X < -20 || X > VIEW_W + 20) continue;
+      GULL.forEach((row, j) => { for (let k = 0; k < 9; k++) if (row[k] !== '.') box(c, X + dir * (k * 2 - 8) - (dir < 0 ? 2 : 0), oy + y + j * 2 + (j < 3 ? duck : 0), 2, 2, { X: '#a8b8bc', x: '#54666e', o: '#0a1016', y: '#c89440' }[row[k]]); });
     }
-    // Gerippe eines gestrandeten Seeungeheuers: Rippenbögen, Wirbel, Schädel mit Zahnreihe
-    const lx = snap(w * 0.62);
-    for (let k = 0; k < 8; k++) {
-      const bx = lx + k * 26, hh = 70 + Math.sin(k / 7 * Math.PI) * 50;
-      c.strokeStyle = '#3a3a34'; c.lineWidth = 5; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(bx, base - 4); c.quadraticCurveTo(bx - 26, base - hh * 0.7, bx + 10, base - hh); c.stroke();
-      c.strokeStyle = '#6a685c'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(bx + 1, base - 8); c.quadraticCurveTo(bx - 24, base - hh * 0.7, bx + 10, base - hh + 2); c.stroke();
+    // Auslaufende Wellen: eine Zunge aus Schaum läuft den Kies hinauf und zieht sich zurück
+    const base = oy + GROUND_Y - 6;
+    for (const [sp, s, amp] of [[0.13, 0, 12], [0.1, 0.5, 9]]) {
+      const n = Math.floor(t * sp + s), q = (t * sp + s) % 1, run = q < 0.4 ? Math.sin(q / 0.4 * Math.PI / 2) : 1 - (q - 0.4) / 0.6, a = q < 0.4 ? 0.8 : 0.8 * (1 - (q - 0.4) / 0.6);
+      if (a < 0.06) continue;
+      c.globalAlpha = Math.round(a * 6) / 6;
+      for (let x = -(((-ox) % 8 + 8) % 8); x < VIEW_W; x += 8) {
+        const wx = x - ox, k = wyrmNoise(wx * 0.013 + n * 7, n + s * 9) * 0.8 + wyrmNoise(wx * 0.05, n * 3) * 0.2, y = base - 12 + run * amp * k * 1.6;
+        if (k < 0.3) continue;
+        box(c, x, y, 8, 2, q < 0.5 ? '#c4dade' : '#7c9cac'); if (wyrmHash(wx >> 3, n) > 0.55) box(c, x + 2, y - 4, 4, 2, '#5c7e90');
+      }
     }
-    for (let k = 0; k < 18; k++) box(c, lx - 30 + k * 14, base - 8 - Math.sin(k / 17 * Math.PI) * 8, 10, 6, '#4a4840');
-    pixEllipse(c, lx - 50, base - 16, 26, 16, '#3a3a34'); box(c, lx - 62, base - 22, 8, 6, '#0a0e12');
-    for (let k = 0; k < 7; k++) box(c, lx - 74 + k * 6, base - 6, 2, 6, '#8a887a');
-    // Galgen am Ufer mit einem Ertrunkenen im Käfig, ein rostiger Anker
-    const gx = snap(w * 0.12);
-    box(c, gx, base - 170, 6, 170, WOOD); box(c, gx, base - 170, 56, 6, WOOD); box(c, gx, base - 170, 2, 170, RIM);
-    c.strokeStyle = WOOD; c.lineWidth = 4; c.beginPath(); c.moveTo(gx + 3, base - 130); c.lineTo(gx + 36, base - 166); c.stroke();
-    cage(c, gx + 46, base - 164, 26, 24, 42, '#1e2226', '#8a8a80');
-    const ax = snap(w * 0.4);
-    c.save(); c.translate(ax, base - 4); c.rotate(0.35);
-    c.fillStyle = '#2a2420'; c.fillRect(-3, -60, 6, 60); c.fillRect(-18, -52, 36, 4);
-    c.strokeStyle = '#2a2420'; c.lineWidth = 5; c.beginPath(); c.arc(0, -10, 22, 0.2, Math.PI - 0.2); c.stroke();
-    c.fillStyle = '#4a3a2a'; c.fillRect(-3, -60, 2, 60);
-    c.restore();
-    // Gischtdunst
-    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#7a90a8', 0], [0.6, '#7a90a8', 0.1], [1, '#a8c0d0', 0.2]], 4), true);
+    c.globalAlpha = 1;
   }
+
+  /* ---- Boden: runder schwarzer Kies, nass vom Regen; in den Senken steht Meerwasser und spiegelt (shoreWet) ---- */
+  const brine = (x, y, h) => wyrmNoise(x * 0.0066 + 131, y / h * 2.2 + 27) * 0.8 + wyrmNoise(x * 0.05, y * 0.13 + 33) * 0.2 - 0.6 - Math.max(0, 0.15 - y / h) * 1.5;      // > 0: Wasser
+  function shoreWet(c, w, h) { dither(c, 0, 0, w, h, (x, y) => (brine(x, y, h) > 0.012 ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]); }
   function shoreGround(c, w, h) {
-    const r = mulberry32(431);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#1a1c1e'], [0.4, '#101214'], [1, '#050607']], 6));
-    box(c, 0, 0, w, 4, '#2a2e32'); box(c, 0, 0, w, 2, '#3a4046');
-    // schwarzer Kies, nasse Flecken, Tang, Muscheln, ein Tau
-    for (let i = 0; i < 260; i++) box(c, r() * w, 2 + r() * 50, 2 + r() * 4, 2, r() < 0.3 ? '#2e3236' : r() < 0.6 ? '#1e2226' : '#14171a');
-    for (let i = 0; i < 16; i++) { const x = r() * w, y = 14 + r() * 30; pixEllipse(c, x, y, 20 + r() * 30, 3, '#0e1418'); box(c, x - 8, y - 1, 16, 2, '#3a4a56'); }
-    for (let i = 0; i < 40; i++) { const x = r() * w, y = 4 + r() * 30; c.strokeStyle = r() < 0.5 ? '#1e2e1a' : '#2a3a1e'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 6, y - 4, x + 14 + r() * 10, y + 2); c.stroke(); }
-    for (let i = 0; i < 14; i++) box(c, r() * w, 6 + r() * 30, 4, 2, '#b8b0a0');
-    bones(c, r, w, 8, '#6a6a62');
-    for (let i = 0; i < 2; i++) skull(c, r() * w, 12 + r() * 10, '#8a8a80', '#b0b0a6');
+    const r = mulberry32(431), fade = (y) => 1 - 0.58 * Math.pow(y / h, 0.8);
+    const PEB = bands([[0, '#020408'], [0.24, '#0a1018'], [0.5, '#1c2733'], [0.76, '#40515f'], [1, '#a4b8c0']], 12);
+    const SAND = bands([[0, '#04070c'], [0.4, '#0e161f'], [0.75, '#212d38'], [1, '#4e5e68']], 8);
+    const POOL = bands([[0, '#02060c'], [0.45, '#08182a'], [0.8, '#1c4058'], [1, '#90bccc']], 8);
+    // Kiesel: gestreute Mitten im verschobenen Raster, nach vorn größer; der nächste gewinnt
+    const rowOf = (y) => Math.log(1 + y * 0.045) * 12, yOf = (q) => (Math.exp(q / 12) - 1) / 0.045;
+    const sandy = (x, y) => wyrmNoise(x * 0.011 + 5, y * 0.03 + 63) * 0.7 + wyrmNoise(x * 0.06, y * 0.12 + 9) * 0.3;
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.72 + (wyrmNoise(x * 0.09, 2) - 0.5) * 0.7;
+      const q = rowOf(y), row = Math.floor(q);
+      let best = 9, own = 0, bu = 0, bv = 0;
+      for (let j = row - 1; j <= row + 1; j++) {
+        if (j < 0) continue;
+        const y0 = yOf(j), hh = yOf(j + 1) - y0, wd = hh * 2.1 + 3, f = x / wd + (j & 1) * 0.5 + wyrmHash(j, 3), i0 = Math.floor(f);
+        for (let i = i0 - 1; i <= i0 + 1; i++) {
+          const a = wyrmHash(i, j), b = wyrmHash(i + 50, j + 9), u = (f - i - 0.5 - (a - 0.5) * 0.5) * 2, v = (y - y0 - hh * (0.5 + (b - 0.5) * 0.5)) / hh * 2, e = Math.hypot(u, v) / (0.66 + b * 0.44);
+          if (e < best) { best = e; own = a; bu = u; bv = v; }
+        }
+      }
+      if (best > 0.98) return 0.03;
+      return clamp((0.38 + (own - 0.5) * 0.42 - bv * 0.26 - bu * 0.08 - best * best * 0.12 + (own > 0.6 && Math.hypot(bu + 0.2, bv + 0.4) < 0.26 ? 0.5 : 0)) * fade(y) * 1.1, 0, 1);
+    }, PEB);
+    dither(c, 0, 0, w, h, (x, y) => {      // Sandzungen mit Rippeln
+      const k = sandy(x, y);
+      if (y < 3 || k < 0.56) return null;
+      return clamp((0.44 + (sandy(x, y) - sandy(x, y + 3)) * 5 + Math.sin(y * 1.1 + wyrmNoise(x * 0.03, 4) * 9) * 0.1 + (wyrmHash(x >> 1, y >> 1) - 0.5) * 0.12) * fade(y) * 1.2, 0, 1);
+    }, SAND);
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = brine(x, y, h);
+      if (p < 0) return p > -0.02 ? 0.02 : null;
+      return brine(x, y - 4, h) < 0 ? 0.08 : clamp(0.44 + (wyrmNoise(x * 0.02, y * 0.5) - 0.5) * 0.7 + (brine(x, y + 3, h) < 0 ? 0.46 : 0), 0, 1) * (0.55 + 0.45 * fade(y));
+    }, POOL);
+    // Schaumreste, Tang, Muscheln und Seesterne, ein Tau, Münzen
+    for (let i = 0; i < 130; i++) { const x = snap(r() * w), y = snap(8 + r() * (h - 16)), p = brine(x, y, h); if (p > -0.05 && p < 0.02) { box(c, x, y, 4 + (i % 3) * 2, 2, '#54707e'); box(c, x, y, 2, 2, '#b4ccd2'); } }
+    for (let i = 0; i < 46; i++) { const x = r() * w, y = 6 + r() * 48, l = 12 + r() * 20; if (brine(x, y, h) > 0) continue; c.lineWidth = 2; for (const [o, col] of [[1, '#04070a'], [0, i % 3 ? '#1c2c24' : '#3c5444']]) { c.strokeStyle = col; c.beginPath(); c.moveTo(x, y + o * 2); c.bezierCurveTo(x + l * 0.3, y - 5 + o * 2, x + l * 0.6, y + 5 + o * 2, x + l, y - 1 + o * 2); c.stroke(); } }
+    for (let i = 0; i < 26; i++) { const x = snap(r() * w), y = snap(7 + r() * 40); if (brine(x, y, h) > 0) continue; box(c, x - 2, y + 2, 8, 2, '#04070a'); box(c, x, y, 4, 2, i % 4 ? '#8c948c' : '#a87c6c'); if (i % 4 === 0) { box(c, x - 2, y, 8, 2, '#8c5c50'); box(c, x, y - 2, 4, 6, '#8c5c50'); box(c, x, y, 2, 2, '#c89484'); } }
+    bones(c, r, w, 10, '#6c7870');
+    for (let i = 0; i < 6; i++) { const x = (i + 0.2 + r() * 0.6) * w / 6, y = 13 + r() * 14; box(c, x - 6, y + 5, 16, 2, '#04070a'); skull(c, x, y, '#6c7870', '#b4bcac'); }
+    for (const x0 of [260, 1180]) { const pts = Array.from({ length: 9 }, (_, k) => [x0 + k * 22, 24 + Math.sin(k * 1.1 + x0) * 9 + k]); litLine(c, pts, 2.6, ['#04070a', '#3c3a32', '#8c846c']); }
+    for (let i = 0; i < 12; i++) { const x = snap(r() * w), y = snap(9 + r() * 24); if (brine(x, y, h) < -0.02) { box(c, x, y, 4, 2, i % 3 ? '#7c6430' : '#c8a450'); } }
   }
+
+  /* Vordergrund: nasse Felsen, nur der Kamm im Mondlicht. Im Wechsel ein Steuerrad, die Mündung einer Kanone, Schädel im
+     Tang mit einer Flaschenpost, Tauwerk am Poller und ein geborstenes Beiboot; alles bleibt unter den Füßen (FRONT_TOP) */
   function shoreFront(c) {
-    const r = mulberry32(443);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#020304';
-    for (let i = 0; i < 9; i++) {
-      const x = 30 + i * (span / 9) + r() * 100;
-      // Brandungsfels und ein schräger Ruderstumpf
-      c.beginPath(); c.moveTo(x - 50, VIEW_H + 6); c.lineTo(x - 30, VIEW_H - 40 - r() * 20); c.lineTo(x + 10, VIEW_H - 56 - r() * 20); c.lineTo(x + 50, VIEW_H - 20); c.lineTo(x + 60, VIEW_H + 6); c.closePath(); c.fill();
-      if (i % 3 === 1) { c.fillRect(x - 20, VIEW_H - 44, 4, 30); c.fillRect(x - 26, VIEW_H - 50, 16, 8); c.fillRect(x - 30, VIEW_H - 44, 4, 10); for (let k = 0; k < 4; k++) c.fillRect(x - 26 + k * 4, VIEW_H - 58 + (k % 2) * 2, 2, 8); }   // Hand eines Ertrunkenen am Fels
-      c.save(); c.translate(x + 70, VIEW_H + 6); c.rotate(0.6 + r() * 0.3); c.fillRect(-3, -78, 6, 78); c.fillRect(-7, -88, 14, 18); c.restore();
+    const r = mulberry32(443), base = VIEW_H + 6, N = 10;
+    const ROCK = bands([[0, '#010204'], [0.4, '#050a12'], [0.75, '#142434'], [1, '#62889c']], 9), IRON_N = bands([[0, '#010204'], [0.35, '#0a121c'], [0.7, '#22323f'], [1, '#7c98a8']], 9), WOOD_N = bands([[0, '#020304'], [0.35, '#0c0e12'], [0.7, '#2a2c2e'], [1, '#807c6c']], 9);
+    const W3 = ['#020304', '#16181b', '#646256'], BONE = ['#030406', '#38423f', '#a4ac9c'], ROPE = ['#020304', '#2a2822', '#7c745c'];
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 70, fx = x + 108;
+      switch (i % 5) {
+        case 0: {                                                                                   // Steuerrad, halb im Sand
+          const X = fx, Y = VIEW_H - 10, R = 40;
+          for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.2; if (Math.sin(a) > 0.5) continue; litLine(c, [[X, Y], [X + Math.cos(a) * (R + 13), Math.max(FRONT_TOP + 5, Y + Math.sin(a) * (R + 13))]], 4, W3); }
+          dither(c, X - R - 6, Y - R - 6, R * 2 + 12, R + 24, (px, py) => { const q = Math.hypot(px - X, py - Y); return q < 11 ? 0.5 - (py - Y) / 26 : Math.abs(q - R + 4) > 5 ? null : clamp(0.46 - (py - Y) / R * 0.4 + (wyrmNoise(px * 0.15, py * 0.15) - 0.5) * 0.4, 0, 1); }, WOOD_N);
+          pixEllipse(c, X, Y, 4, 4, '#a08038');
+          break;
+        }
+        case 1:                                                                                     // Kanonenrohr
+          dither(c, fx - 70, VIEW_H - 62, 150, 68, (X, Y) => {
+            const a = -0.24, u = (X - fx) * Math.cos(a) + (Y - VIEW_H + 24) * Math.sin(a), v = (Y - VIEW_H + 24) * Math.cos(a) - (X - fx) * Math.sin(a), R0 = 21 - u * 0.05 + (u > 52 ? 5 : Math.abs(u - 20) < 3 || Math.abs(u + 28) < 3 ? 2.5 : 0);
+            return u > 62 || Math.abs(v) > R0 ? null : clamp(0.42 - v / R0 * 0.5 + (wyrmNoise(X * 0.12, Y * 0.12) - 0.5) * 0.36, 0, 1);
+          }, IRON_N);
+          pixEllipse(c, fx + 66, VIEW_H - 40, 7, 19, '#0c1722'); pixEllipse(c, fx + 67, VIEW_H - 40, 4, 12, '#010204');
+          break;
+        case 2:                                                                                     // Schädel im Tang, eine Flasche mit Brief (keine Krabbe: die gäbe es als Gegner)
+          hoardSkull(c, fx + 40, VIEW_H - 17, 1, BONE); hoardSkull(c, fx - 20, VIEW_H - 28, -1, BONE);
+          for (const [a, b] of [[-46, 22], [-34, 30], [6, 24], [22, 34], [58, 20]]) litLine(c, [[fx + a, base], [fx + a + 4, VIEW_H - b * 0.6], [fx + a - 3, VIEW_H - b - 6]], 2.6, ['#020403', '#14261e', '#3e6450']);
+          hoardPoly(c, fx + 84, VIEW_H - 24, 0.5, [[-20, 8], [-20, -8], [8, -8], [14, -4], [26, -4], [26, 4], [14, 4], [8, 8]], ['#020403', '#16342c', '#7ab8a0'], 2); box(c, fx + 72, VIEW_H - 34, 14, 5, '#b8b094');
+          break;
+        case 3:                                                                                     // Poller mit Tau
+          for (const [dx, hh] of [[-26, 60], [34, 48]]) dither(c, fx + dx - 13, VIEW_H - hh, 26, hh + 6, (X, Y) => { const u = (X - fx - dx) / 12, v = Y - VIEW_H + hh; return Math.abs(u) > 1 || v < 3 * u * u ? null : v < 6 ? 0.8 : clamp(0.44 - u * 0.34 - u * u * 0.16 + (wyrmNoise(X * 0.3, Y * 0.05) - 0.5) * 0.5, 0, 1); }, WOOD_N);
+          for (let k = 0; k < 4; k++) litLine(c, [[fx - 40, VIEW_H - 38 + k * 7], [fx - 26, VIEW_H - 34 + k * 7], [fx - 12, VIEW_H - 38 + k * 7]], 4, ROPE);
+          litLine(c, [[fx - 12, VIEW_H - 34], [fx + 6, VIEW_H - 14], [fx + 22, VIEW_H - 26]], 3.6, ROPE); litLine(c, [[fx + 22, VIEW_H - 26], [fx + 46, VIEW_H - 23]], 4, ROPE); litLine(c, [[fx + 46, VIEW_H - 22], [fx + 78, VIEW_H - 4], [fx + 104, base]], 3.6, ROPE);
+          break;
+        default:                                                                                    // Bug eines Beiboots
+          hoardPoly(c, fx, VIEW_H - 2, -0.1, [[-78, 8], [-74, -14], [-20, -22], [38, -34], [74, -50], [70, -30], [54, -6], [30, 10]], W3, 3);
+          for (const [a, b] of [[-8, -8], [2, 0]]) litLine(c, [[fx - 74, VIEW_H + a + 2], [fx - 10, VIEW_H + a - 8], [fx + 60, VIEW_H + b - 32]], 1.4, W3);
+          for (const k of [-54, -28, 0, 24]) litLine(c, [[fx + k, VIEW_H], [fx + k - 3, VIEW_H - 32 - (k + 54) * 0.12]], 3, W3);
+      }
+      for (const [dx, hw, hh, s] of [[10, 118 + r() * 26, 36 + r() * 12, 0], [170, 94, 26, 3]]) {      // Felsen davor
+        const cx = x + dx, top = perLine((X) => Math.max(FRONT_TOP + 4, base - hh * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) ** 0.8 - Math.abs(((X * 0.021 + s + i * 0.37) % 1) - 0.5) * 18 - (wyrmNoise(X * 0.06, i * 7 + s) - 0.4) * 10 + 8));
+        dither(c, cx - hw, VIEW_H - 74, hw * 2, 80, (X, Y) => {
+          const d = Y - top(X), slope = (top(X + 5) - top(X - 5)) * 0.03;
+          if (d < 0) return null;
+          const own = wyrmHash(Math.floor(X * 0.05 + Y * 0.04), Math.floor(Y * 0.05 - X * 0.012) + i);
+          return clamp((d < 3 ? 0.82 : 0.36 - d * 0.009 + (own - 0.5) * 0.24) + slope * (d < 14 ? 1 : 0.4) + (wyrmNoise(X * 0.09, Y * 0.16) - 0.5) * 0.3 + (d > 3 && wyrmHash(X >> 1, Y >> 1) > 0.985 ? 0.4 : 0), 0, 1);
+        }, ROCK);
+      }
     }
   }
-  // Signalfeuer: Eisenkorb auf einem Treibholzpfahl, kalt-orange Flamme, die im Wind schlägt
-  function shoreLight(c, i, t) {
-    c.fillStyle = '#16140e'; c.fillRect(-12, -6, 24, 6);
-    c.fillStyle = '#2a241a'; c.fillRect(-4, -126, 8, 126);
-    c.fillStyle = '#3e3424'; c.fillRect(-4, -126, 2, 126);
-    c.fillStyle = '#1e1e22'; c.fillRect(-14, -138, 28, 4); c.fillRect(-14, -138, 4, 16); c.fillRect(10, -138, 4, 16); c.fillRect(-14, -124, 28, 2);
-    c.fillStyle = '#3a3a42'; c.fillRect(-14, -138, 28, 2);
-    const f = Math.round(flick(t, i) * 6) / 6, wind = 4 + Math.round(Math.sin(Math.floor(t * 8) + i) * 2);
-    flame(c, 0, -137, 12, 26 * f, wind, '#a04a1a');
-    flame(c, 0, -137, 8, 18 * f, wind * 0.8, '#e07a3a');
-    flame(c, 0, -137, 4, 9 * f, wind * 0.5, '#ffd0a0');
+
+  /* Signalfeuer der Strandräuber: Eisenkorb auf einem Mastrest, daran Netz und Schwimmer bzw. Rettungsring und Glocke. Gebacken
+     (lightPic), die Flamme entsteht je Bild neu (shoreLight). Fuß = (38, 168) */
+  let beacons = null;
+  const beaconPic = (i) => (beacons || (beacons = [0, 1].map((n) => bowlPic(makeLayer(76, 172, (c) => {
+    const X = 38, Y = 168, s = n ? 1 : -1, T = timber(0, 0, 76, 172);
+    T.path([[X - s * 3, Y, 7], [X + s, Y - 60, 5.8], [X, Y - 118, 5]], { seed: 480 + n, rough: 0.18 });
+    T.path([[X - 18, Y, 3.4, 3], [X - 2, Y - 36, 2.8, 3]], { seed: 484 + n }); T.path([[X + 18, Y, 3.4, 3], [X + 2, Y - 32, 2.8, 3]], { seed: 486 + n });
+    T.path([[X - s * 14, Y - 86, 2.4, 6], [X + s * 26, Y - 94, 2.2, 6]], { seed: 488 + n });
+    T.paint(c, SALT.drift, { moon: [X, Y - 190], reach: 260, fill: 0.7, rim: 0.8, fire: [X, Y - 140, 74], fireCols: SALT.fire });
+    for (const v of [44, 48, 52, 108, 112]) { box(c, X - 7, Y - v, 14, 2, '#8c846c'); box(c, X - 7, Y - v + 2, 14, 2, '#0c0d10'); }
+    dither(c, X - 15, Y - 137, 30, 22, (x, y) => { const v = (y - Y + 137) / 22, hw = 14 - v * v * 7; return Math.abs(x - X) > hw ? null : clamp(1 - v * 0.9 + (wyrmNoise(x * 0.3, y * 0.3) - 0.5) * 0.7, 0, 1); }, SALT.lamp);
+    for (const k of [-1, -0.5, 0, 0.5, 1]) litLine(c, [[X + k * 17, Y - 140], [X + k * 14, Y - 126], [X + k * 6, Y - 114]], 2, SALT.iron);
+    for (const [v, hw] of [[138, 18], [126, 14]]) litLine(c, [[X - hw, Y - v], [X + hw, Y - v]], 2, SALT.iron);
+    const hx = X + s * 22, hy = Y - 90;
+    if (n) {      // Schiffsglocke
+      litLine(c, [[hx, hy], [hx, hy + 6]], 1.2, SALT.iron); hoardPoly(c, hx, hy + 24, 0, [[-9, 0], [-6, -5], [-5, -14], [0, -18], [5, -14], [6, -5], [9, 0]], ['#0c0804', '#6a4a1c', '#dcae58'], 2); box(c, hx - 1, hy + 24, 3, 4, '#3a2810');
+    } else {      // Netz mit Schwimmern
+      dither(c, hx - 12, hy - 1, 26, 44, (x, y) => { const v = (y - hy) / 42, hw = 11 * (1 - v * 0.5) * (0.7 + 0.3 * Math.sin(v * 9)); if (v < 0 || Math.abs(x - hx) > hw) return null; return (x + y + 400) % 8 < 2 || (x - y + 400) % 8 < 2 ? 0.8 : null; }, SALT.drift);
+      for (const [a, b] of [[-5, 14], [5, 24], [-2, 38]]) { pixEllipse(c, hx + a, hy + b, 4, 4, '#1c4a40'); box(c, hx + a - 2, hy + b - 2, 2, 2, '#8ad0b8'); }
+    }
+    skull(c, X - s * 14, Y - 82, '#8c948a', '#d4d8c4');
+  }), 19, 84))))[i % 2];
+  function shoreLight(c, i, t) {      // der Wind reißt an der Flamme
+    const f = Math.round(flick(t, i) * 6) / 6, wind = 5 + Math.round(Math.sin(Math.floor(t * 8) + i) * 2.4);
+    for (const [dx, wd, hh, k, col] of [[0, 13, 32, 1, '#a83e14'], [-5, 7, 24, 1.1, '#e0641e'], [5, 6, 20, 1.2, '#e0641e'], [0, 9, 25, 0.9, '#ff9434'], [0, 5, 14, 0.6, '#fff0b8']]) flame(c, dx, -135, wd, hh * f * (0.9 + 0.1 * Math.sin(t * 13 + dx)), wind * k, col);
+    for (let k = 0; k < 3; k++) { const q = (t * 0.9 + k / 3 + i * 0.2) % 1; box(c, 6 + q * 34 + Math.sin(q * 8 + k) * 3, -150 - q * 22, 2, 2, q < 0.5 ? '#ffd070' : '#c85a1e'); }
   }
+
+  /* Gezeitentümpel (Arena-Objekt, gezeichnet in js/render.js): Felsbecken mit klarem Meerwasser, Seesternen und Seeigeln.
+     Acht Bilder, in denen das Licht über den Grund läuft. 132 × 36, Mitte = (66, 20) */
+  let tidePics = null;
+  const tidePic = (t) => (tidePics || (tidePics = Array.from({ length: 8 }, (_, n) => bowlPic(makeLayer(132, 36, (c) => {
+    const X = 66, Y = 19, HW = PROP.tidepool.w / 2, a = n / 8 * Math.PI * 2;
+    dither(c, 0, 0, 132, 36, (x, y) => {
+      const u = (x - X) / HW, v = (y - Y) / 10, d = Math.hypot(u, v) + (wyrmNoise(x * 0.11, y * 0.2) - 0.5) * 0.12;
+      return d > 1.2 || d < 0.94 ? null : clamp((v > 0 ? 0.5 : 0.7) + (wyrmHash(Math.floor(Math.atan2(v, u) * 7), 3) - 0.5) * 0.5 - (d > 1.12 ? 0.3 : 0), 0, 1);
+    }, SALT.rock);
+    dither(c, 0, 0, 132, 36, (x, y) => {
+      const u = (x - X) / HW, v = (y - Y) / 10, d = Math.hypot(u, v) + (wyrmNoise(x * 0.11, y * 0.2) - 0.5) * 0.08;
+      if (d > 0.97) return null;
+      const net = Math.abs(Math.sin(x * 0.17 + Math.sin(y * 0.5 + a) * 1.4) + Math.sin(x * 0.09 - y * 0.6 + Math.cos(a) * 1.2));
+      return clamp((v < -0.62 ? 0.12 : 0.36 + (1 - d) * 0.2) + (net < 0.22 ? 0.3 : 0) + (d > 0.86 && v > 0 ? 0.34 : 0), 0, 1);
+    }, bands([[0, '#04121f'], [0.3, '#0c3048'], [0.6, '#226480'], [0.85, '#5cb0c8'], [1, '#d4f4f8']], 9));
+    box(c, X - 24, Y, 8, 2, '#b06a54'); box(c, X - 22, Y - 2, 4, 6, '#b06a54'); box(c, X - 22, Y, 2, 2, '#e8a888'); box(c, X + 20, Y + 2, 6, 4, '#0c1420'); box(c, X + 18, Y + 4, 10, 2, '#28384a'); box(c, X + 6, Y - 4, 4, 2, '#a8b8a8');
+    for (const k of [-34, 34]) for (let q = 0; q < 3; q++) box(c, X + k + q * 4 - 4, Y - 8 - (q % 2) * 2 + Math.abs(k) * 0.04, 2, 8, q % 2 ? '#3c6450' : '#1c3a30');
+  }), 33, 10))))[Math.floor(t * 5) % 8];
+  // Ringe, wo der Regen fällt
+  function tidePool(c, x, G, t) {
+    const p = tidePic(t + x * 0.01), X = snap(x);
+    c.drawImage(p.cv, X - p.ax * 2, G + 2 - p.ay * 2, p.cv.width * 2, p.cv.height * 2);
+    for (let i = 0; i < 3; i++) {
+      const q = (t * 0.9 + i / 3) % 1, n = Math.floor(t * 0.9 + i / 3), cx = X + (wyrmHash(n, i + (x | 0)) - 0.5) * 62, rr = 2 + q * 9;
+      c.save(); c.globalAlpha *= Math.round((1 - q) * 4) / 4; box(c, cx - rr, G + 1, 4, 2, '#d4f4f8'); box(c, cx + rr - 4, G + 1, 4, 2, '#d4f4f8'); if (q < 0.2) box(c, cx - 1, G - 3, 2, 4, '#ffffff'); c.restore();
+    }
+  }
+  /* Wrackteile an den Rändern der Kapitänsarena (js/bossart.js, draugBack): ein Stück Bordwand mit Spanten, aus der Pforte ragt die
+     Kanone, die für ihn feuert. 150 × 230, Bezug = (20, 210) am Boden, am rechten Rand gespiegelt */
+  let wreckBits = null;
+  const wreckBit = (n) => (wreckBits || (wreckBits = [0, 1].map((i) => bowlPic(makeLayer(150, 230, (c) => {
+    const X = 20, Y = 210, sd = i * 37 + 5, T = timber(0, 0, 150, 230), RUST = bands([[0, '#05070b'], [0.3, '#1c1a1c'], [0.6, '#4a3a32'], [0.82, '#7c6452'], [1, '#c0b49c']], 10);
+    // Spanten ragen über die Bordwand und biegen sich nach innen
+    for (const [x, h, k, r] of [[X + 2, 196, 12, 6], [X + 27, i ? 170 : 188, 16, 5.4], [X + 52, i ? 150 : 124, 13, 5]]) T.path([[x, Y + 4, r + 1], [x + 4, Y - h * 0.5, r], [x + k * 0.8, Y - h * 0.82, r * 0.9], [x + k * 1.7, Y - h, r * 0.66]], { seed: sd + x, rough: 0.1 });
+    T.paint(c, SALT.drift, { moon: [140, 30], reach: 260, fill: 0.3, rim: 1 });
+    const edge = perLine((row) => 66 - row * 1.2 + wyrmHash(row, sd) * 26 - (row > 11 ? (row - 11) * 13 : 0)), port = [X + 30, Y - 132];
+    dither(c, 0, 20, 150, 194, (x, y) => {
+      const v = Y - y, u = x - X, bow = Math.sin(clamp(v / 170, 0, 1) * 2.6) * 7, row = Math.floor(v / 10.5), f = v / 10.5 - row;
+      if (v < 0 || v > 176 - wyrmNoise(u * 0.12, sd) * 26 || u > edge(row) + bow + (wyrmNoise(y * 0.9, x * 0.3 + sd) - 0.5) * 4) return null;
+      const px = Math.abs(x - port[0]), py = Math.abs(y - port[1]);
+      if (px < 14 && py < 13) return 0.02;
+      if (px < 19 && py < 18) return px > 16.5 || py > 15.5 ? 0.3 : 0.78;
+      if (wyrmNoise(u * 0.055 + sd, v * 0.07 + 3) > 0.71 && v < 116) return null;      // fehlende Planken: dahinter die Spanten
+      const own = wyrmHash(Math.floor((u + wyrmHash(row, sd) * 60) / 46), row + sd);
+      let k = 0.34 + own * 0.2 + clamp(u / 70, 0, 1) * 0.22 + (wyrmNoise(x * 0.06, y * 0.9) - 0.5) * 0.24;
+      if (f < 0.2) k *= 0.35; else if (f > 0.8) k += 0.08;
+      if (row === 5 || row === 9) k += 0.14;
+      if (Math.abs(u % 27 - 6) < 1.2 && f > 0.4 && f < 0.7) k = 0.12;                       // Nägel
+      if (v < 46) k = k * 0.8 + (wyrmNoise(x * 0.4, y * 0.4 + sd) > 0.64 ? 0.4 : 0);         // Seepocken
+      return clamp(k - Math.max(0, wyrmNoise(x * 0.2, y * 0.02 + sd) - 0.56) * 0.9, 0.04, 1);
+    }, RUST);
+    // Kanone in der Pforte, die Mündung zeigt schräg nach oben ins Feld
+    const [gx, gy] = port, a = -0.34, at = (u, v) => [gx + Math.cos(a) * u - Math.sin(a) * v, gy + Math.sin(a) * u + Math.cos(a) * v];
+    dither(c, gx - 14, gy - 40, 90, 60, (x, y) => {
+      const u = (x - gx) * Math.cos(a) + (y - gy) * Math.sin(a), v = -(x - gx) * Math.sin(a) + (y - gy) * Math.cos(a), ring = Math.abs(u - 14) < 3 || Math.abs(u - 34) < 2 || u > 45, hw = 10 - u * 0.05 + (ring ? 2.4 : 0);
+      if (u < -8 || u > 51 || Math.abs(v) > hw) return null;
+      return clamp(0.66 - Math.abs(v + hw * 0.4) / hw * 0.6 + (ring ? 0.14 : 0) - (wyrmNoise(x * 0.3, y * 0.3) > 0.66 ? 0.16 : 0), 0, 1);
+    }, bands([[0, '#04060a'], [0.35, '#1a222c'], [0.65, '#465462'], [1, '#b4c4d0']], 9));
+    pixEllipse(c, ...at(51, 0), 5, 10, '#5c6c7a'); pixEllipse(c, ...at(52, 0), 3, 7, '#05070a');
+    // Tang und Tau, Schädel am Fuß
+    for (const [x, y, l] of [[X + 8, 92, 26], [X + 44, 118, 22], [X + 60, 150, 16], [X + 20, 128, 14]]) for (let q = 0; q < l; q += 4) box(c, x + (q % 8 ? 2 : 0), y + q, 4, 4, q % 8 ? '#1c3a2a' : '#34583a');
+    litLine(c, [[X + 12, 34], [X + 34, 66], [X + 62, 72]], 2, SALT.iron); litLine(c, [[X + 62, 72], [X + 66, 104]], 2, SALT.iron);
+    skull(c, X + 74 + i * 6, Y - 8, '#8c948a', '#d4d8c4');
+  }), 10, 105))))[n];
+  function wreckEdge(c, x, G, right) {
+    const p = wreckBit(right ? 1 : 0), X = snap(x);
+    c.save(); c.translate(X, G); if (right) c.scale(-1, 1);
+    c.drawImage(p.cv, -p.ax * 2, -p.ay * 2, p.cv.width * 2, p.cv.height * 2);
+    c.restore();
+  }
+  const shoreWarm = () => wreckStern.warm() || wreckBow.warm() || figurehead.warm() || mauler.warm() || (lampPic(), beaconPic(0), tidePic(0), wreckBit(0), false);
 
   /* =========================================================
      FELD DER GEFALLENEN – Zerbrochene Reiche (v0.7.5)
@@ -6043,7 +6538,7 @@ function makeBackdrops(P) {
   }
 
   return {
-    shore: { sky: shoreSky, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, ground: shoreGround, front: shoreFront, frontDense: shoreDense, light: shoreLight, moon: [420, 100, 30] },
+    shore: { sky: shoreSky, skyFx: shoreSkyFx, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, midFx: shoreMidFx, ground: shoreGround, groundWet: shoreWet, front: shoreFront, light: shoreLight, lightPic: beaconPic, pool: tidePool, wreck: wreckEdge, moon: REEF.moon, warm: shoreWarm, bossVeil: ['#050a14', 0.42] },
     pass: { sky: passSky, far: passFar, farFx: passFarFx, mid: passMid, ground: passGround, front: passFront, light: passLight, moon: [610, 92, 24] },
     lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight, lightPic: lairLightPic, warm: () => wyrm.warm() || (lairBowls || bakeBowls(), false), bossVeil: ['#1c1009', 0.62] },
     spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
