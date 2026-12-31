@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.30**
+Aktuelle Version: **v0.10.32**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -371,7 +371,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
   - **Albtraumsegen:** In jeder gewöhnlichen Segenswahl ist zu 30 % eine Karte **verdorben** – violett-schwarz, mit **doppelter Wirkung** (zwei Stufen auf einmal), dafür mit einem **Fluch** bis zum Ende des Laufs. Niemand zwingt dich: Nimm eine andere Karte oder wirf die Knochenwürfel. Nie nach Bossen, nur bei Segen, deren doppelte Stufe noch passt, jeder Fluch höchstens einmal. Die zehn Flüche: Blutdürre (Wellenheilung −50 %), Gier des Händlers (Preise +30 %), Unruhe (ein Angreifer mehr), Champions-Horde (+10 % Champions), Rote Klingen (+15 Punkte rote Hiebe, schon ab Welle 1), Verfluchtes Gold (Münzen verglühen doppelt so schnell, kein Einsammeln am Wellenende), Dunkle Omen (doppelt so viele Ereignisse, ohne Zusatzheilung), Blutzoll (Heilung durch Tötungen −50 %), Brüchiger Stahl (Rolle und Block +15 % Ausdauer), Zorn der Fürsten (Bosse +25 % Leben). Die Flüche stehen in der Narbenchronik unter den Blutsegen.
 - **Zählung:** Die Wellen beginnen wieder bei 1, HUD und Banner zeigen „NG+1 · Hart“/„NG+2 · Albtraum“, Punkte zählen ×1,5 bzw. ×2, Gold ×1,25 bzw. ×1,5. Der Händler verlangt ×1,2 bzw. ×1,4, und Tötungen heilen nur noch zu 75 % bzw. 60 %.
 - **Atmosphäre:** In Hart rieselt graue Asche durch einen fahlen Schleier, über dem Horizont flackert Wetterleuchten und fernes Donnergrollen folgt; im Albtraum fällt schwarze Asche, Glutfunken steigen vom Boden auf, Blutnebel kriecht über den Grund, das Licht färbt sich blutig und die Dunkelheit am Bildrand pocht im Takt eines dumpfen Herzschlags.
-- **Gesicht der Stufen:** Nach dem Abspann leitet ein eigenes **Storybild** in die nächste Stufe über – „Die Aschenacht“ (Baal steigt aus der Asche seines Throns) bzw. „Baals Traum“ (du schläfst vor dem zerbrochenen Thron, die Reiche treiben als Scherben um dich, und in der Tiefe wartet dein Schatten); Esc überspringt es, beim Start aus der Stufenwahl entfällt es. In Hart heißen die Reichsbanner „… in Asche“, die Kulissen sind ausgeblichen und grau verhangen, und die Reichsthemen klingen einen Halbton tiefer mit dumpfer Totenglocke. Im Albtraum sind die Kulissen entsättigt mit Blutstich, roter Nebel hängt in der Ferne, jede zweite Stimme der Reichsthemen ist einen Viertelton verstimmt – und im Albdruck verstummt alles außer dem Herzschlag.
+- **Gesicht der Stufen:** Nach dem Abspann leitet ein eigenes **Storybild** aus fünf bewegten Bildern in die nächste Stufe über – „Die Aschenacht“ (unter dem zertrümmerten Thron erwacht ein Funke, Baal steigt aus der Asche, und mit ihm stehen die Erschlagenen auf) bzw. „Baals Traum“ (du sinkst vor dem zerbrochenen Thron nieder, die Reiche treiben als Inseln durch die Nacht, und aus dem Wasser der Tiefe steigt dein Schatten); Esc überspringt es, beim Start aus der Stufenwahl entfällt es. In Hart heißen die Reichsbanner „… in Asche“, die Kulissen sind ausgeblichen und grau verhangen, und die Reichsthemen klingen einen Halbton tiefer mit dumpfer Totenglocke. Im Albtraum sind die Kulissen entsättigt mit Blutstich, roter Nebel hängt in der Ferne, jede zweite Stimme der Reichsthemen ist einen Viertelton verstimmt – und im Albdruck verstummt alles außer dem Herzschlag.
 - **Händler zum Neubeginn:** Vor der ersten Welle jedes New Game+ steht schon der Händler in der Arena – mit dem Reiter **Höllenwaren**, die es nur in NG+ gibt. Das Tor daneben führt zurück in die Ruinen.
 - **Startpunkt freischalten:** Wer NG+1 bzw. NG+2 erreicht, schaltet die Stufe dauerhaft frei. Gespeichert wird der Stand beim Eintritt: Blutsegen samt Lebensmaximum, gekaufte Waren und ihre Stufen, Tränke, Phönixfedern, Würfel und Gold. Ein neuer Lauf kann dann über die Stufenwahl oder „Erneut kämpfen“ direkt dort beginnen – mit genau diesem Erbe, dem Händler vor der ersten Welle und Punkten ab 0; er zählt normal für Rekord und Ruhmeshalle. Wer die Stufe erneut erreicht, überschreibt das Erbe. Testläufe (`?ng=…`, `?wave=…` usw.) speichern nichts.
 - **Obergrenzen:** Albtraum hebt die Obergrenze jedes stapelbaren Segens und jeder Ware mit Stufen um eins, Hart noch nicht (seltene Segen bleiben einmalig; Blutschild, Sturmflug, Trankgürtel, Rabenschwinge und die Höllenwaren haben feste Obergrenzen).
@@ -767,6 +767,28 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
 
+### v0.10.32 – Baals Traum, neu gemalt
+
+Auch das Storybild vor dem Albtraum hat jetzt fünf eigene Bilder, eines je Zeile (`SCENES.dream` in `js/storyart.js`), in Violett und Blut. Der Schein pocht im selben Herzschlag wie später die Welt. Texte, Tempo und Tasten sind unverändert.
+
+- **Zweimal erschlagen:** Vor dem Stumpf des Throns liegen zwei Häupter Baals, das ältere grau, das jüngere noch warm. Der Barbar sinkt nieder, die Kerzen verlöschen, und unter den Lidern des jüngeren zuckt es.
+- **Baal träumt:** Sein schlafendes Haupt liegt wie ein Gebirge im Wolkenmeer (`ridge`); aus seinem Atem wächst der rote Mond.
+- **Die Reiche treiben:** Die Welt zerbricht in dreizehn Inseln, jede mit dem Wahrzeichen ihres Reichs (`ISLES`).
+- **Der Schatten:** Im stillen Wasser folgt das Spiegelbild dem Barbaren nicht mehr. Es öffnet die Augen und steigt heraus, in der Gestalt des gewählten Barbaren.
+- **Erwache:** Der Mond schlägt das Lid auf, dahinter blickt Baals Auge. Über der Scholle des Barbaren hängt eine Stadt kopfüber, an der Decke zieht die Horde, und die Glut fällt nach oben.
+- Die alte gemeinsame Bühne für beide Storybilder ist aus `js/render.js` entfernt.
+
+### v0.10.31 – Die Aschenacht, neu gemalt
+
+Das Storybild vor Hart zeigte bisher für alle fünf Zeilen dieselbe Höllenkulisse mit einem Farbfilter. Jetzt hat jede Zeile ein eigenes Bild wie Vorspann und Enden (`SCENES.ash` in `js/storyart.js`): Alles ist grau, nur die Glut hat Farbe. Texte, Tempo und Tasten sind unverändert.
+
+- **Der Thron in Trümmern:** ein aufgerissenes Kirchenschiff, darin der Stumpf des Throns in Aschewehen. Zum Donner fährt ein Blitz durch den Spalt.
+- **Die Glut darunter:** Die Kamera sinkt durch Asche, Ketten und Gebein bis zu einem Glutnest, nach dem eine Riesenhand greift.
+- **Funke, Atemzug, Herzschlag:** Baals versteinertes Gesicht ganz nah (`cinder`). Ein Funke fällt hinein, Asche fährt aus den Nüstern, und mit jedem Schlag glühen Risse und Lidspalten auf.
+- **Baal erhebt sich:** Hörner, Haupt und Schultern brechen aus der Asche (`riser`), davor graben sich die Erschlagenen frei.
+- **Was fällt, steht wieder auf:** Dein Barbar steht auf dem Felssporn aus dem Vorspann unter einer fahlen Scheibe, ringsum erheben sich Aschegänger aus glimmenden Häufchen.
+- Donner und Herzschlag bleiben mit dem Bild zusammen, auch wenn du den Text mit **Enter** vorzeitig fertig schreiben lässt (`STORY_BEAT` in `js/config.js`).
+
 ### v0.10.30 – Drei Enden, neu gemalt
 
 Nach dem Vorspann haben auch die drei Enden eigene Bilder in der Machart der neuen Reiche (`js/storyart.js`), eines je Seite. Texte, Musik, Tempo und Tasten sind unverändert.
@@ -779,7 +801,7 @@ Nach dem Vorspann haben auch die drei Enden eigene Bilder in der Machart der neu
 
 ### v0.10.29 – Der rote Mond erwacht
 
-Der Vorspann nach der Barbarenwahl zeigte bisher für alle fünf Zeilen dasselbe Bild, Baal auf seinem Thron. Jetzt hat jede Zeile ein eigenes Bild in der Machart der neuen Reiche (`js/storyart.js`, gezeichnet von `drawPainted` in `js/render.js`). Texte, Musik, Tempo und Tasten sind unverändert.
+Der Vorspann nach der Barbarenwahl zeigte bisher für alle fünf Zeilen dasselbe Bild, Baal auf seinem Thron. Jetzt hat jede Zeile ein eigenes Bild in der Machart der neuen Reiche (`js/storyart.js`, gezeichnet von `drawStoryScene` in `js/render.js`). Texte, Musik, Tempo und Tasten sind unverändert.
 
 - **Der Schläfer:** Baal sitzt versteinert in der Krypta, von Ketten gehalten und von Wurzeln überwachsen, vor ihm Betende in einem Meer aus Kerzen. Unter den geschlossenen Lidern glimmt es. Haupt und Schultern sind als räumliche Form aus mehreren Stoffen berechnet (`baalForm`, `sculpt`).
 - **Der rote Mond:** Blut läuft über die fahle Scheibe, Himmel und Land färben sich mit. Im Gemäuer gehen die Lichter an, Fackeln quellen aus dem Tor, und die Horde setzt sich in Marsch.
@@ -1954,7 +1976,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.30**
+Current version: **v0.10.32**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2319,7 +2341,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
   - **Nightmare boons:** in every ordinary boon choice, there is a 30% chance that one card is **tainted** – violet and black, with a **double effect** (two ranks at once) but bearing a **curse** until the end of the run. Nothing forces you: take another card or throw the bone dice. Never after bosses, only for boons whose double rank still fits, each curse at most once. The ten curses: Bloodthirst Drought (wave healing −50%), Merchant's Greed (prices +30%), Restless Horde (one more attacker), Horde of Champions (+10% champions), Crimson Blades (+15 points of red blows, from wave 1 on), Cursed Gold (coins burn away twice as fast, nothing gathered at the end of a wave), Dark Omens (twice as many omens, without extra healing), Blood Toll (healing from kills −50%), Brittle Steel (rolling and blocking +15% stamina), Wrath of the Lords (bosses +25% health). Your curses are listed in the Chronicle of Scars below your blood boons.
 - **Counting:** waves start again at 1, the HUD and banners show “NG+1 · Hard”/“NG+2 · Nightmare”, points count ×1.5 and ×2, gold ×1.25 and ×1.5. The merchant asks ×1.2 and ×1.4, and kills heal only 75% and 60% as much.
 - **Atmosphere:** on Hard, grey ash drifts down through a pallid veil, heat lightning flickers on the horizon and distant thunder follows; on Nightmare, black ash falls, embers rise from the ground, blood mist crawls across the earth, the light turns to blood and the darkness at the edges throbs to a dull heartbeat.
-- **Faces of the tiers:** after the credits, a story scene of its own leads into the next tier – “The Night of Ash” (Baal rises from the ashes of his throne) or “Baal's Dream” (you sleep before the broken throne, the realms drift around you as shards, and in the deep your shadow waits); Esc skips it, and it is left out when you start from the tier choice. On Hard the realm banners read “… in ashes”, the backdrops are bleached and veiled in grey, and the realm themes sound a semitone lower with a muffled death knell. On Nightmare the backdrops are drained of colour with a tinge of blood, red mist hangs in the distance, every second voice of the realm themes is a quarter tone off – and during the night terror everything falls silent but the heartbeat.
+- **Faces of the tiers:** after the credits, a story scene of its own in five moving pictures leads into the next tier – “The Night of Ash” (a spark wakes beneath the shattered throne, Baal rises from the ashes, and the slain rise with him) or “Baal's Dream” (you sink down before the broken throne, the realms drift through the night as islands, and your shadow climbs from the water of the deep); Esc skips it, and it is left out when you start from the tier choice. On Hard the realm banners read “… in ashes”, the backdrops are bleached and veiled in grey, and the realm themes sound a semitone lower with a muffled death knell. On Nightmare the backdrops are drained of colour with a tinge of blood, red mist hangs in the distance, every second voice of the realm themes is a quarter tone off – and during the night terror everything falls silent but the heartbeat.
 - **A merchant for the new beginning:** before the first wave of every New Game+ the merchant already stands in the arena – with the **Infernal Wares** tab, sold only in NG+. The gate beside him leads back into the ruins.
 - **Unlocking a starting point:** reaching NG+1 or NG+2 unlocks that tier for good. What you carry as you enter is saved: blood boons including max health, the wares you bought and their ranks, potions, Phoenix Feathers, dice and gold. A new run can then begin right there via the tier choice or “Fight again” – with exactly that legacy, the merchant before the first wave and a score starting at 0; it counts normally for the high score and the Hall of Legends. Reaching the tier again overwrites the legacy. Practice runs (`?ng=…`, `?wave=…` and so on) save nothing.
 - **Caps:** Nightmare raises the cap of each stackable boon and each ranked ware by one, Hard does not yet (rare boons stay once-only; Blood Shield, Storm Flight, Potion Belt, Raven Wing and the infernal wares have fixed caps).
@@ -2715,6 +2737,28 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
 
+#### v0.10.32 – Baal's Dream, Repainted
+
+The story scene before Nightmare now has five pictures of its own too, one per line (`SCENES.dream` in `js/storyart.js`), in violet and blood. Its glow throbs to the same heartbeat as the world that follows. Texts, pace and keys are unchanged.
+
+- **Twice slain:** two of Baal's heads lie before the stump of the throne, the older one grey, the younger still warm. The barbarian sinks down, the candles die, and something twitches beneath the younger one's lids.
+- **Baal dreams:** his sleeping head lies like a mountain range in a sea of clouds (`ridge`); the red moon grows from his breath.
+- **The realms adrift:** the world breaks into thirteen islands, each with the landmark of its realm (`ISLES`).
+- **The shadow:** in the still water the reflection no longer follows the barbarian. It opens its eyes and climbs out, wearing the shape of the barbarian you chose.
+- **Awaken:** the moon opens its lid, and Baal's eye looks out from behind it. A city hangs upside down above the barbarian's floating rock, the horde marches along the ceiling, and the embers fall upwards.
+- The old stage both story scenes shared is gone from `js/render.js`.
+
+#### v0.10.31 – The Night of Ash, Repainted
+
+The story scene before Hard used to show the same infernal backdrop with a colour filter for all five lines. Now each line has a picture of its own, like the prologue and the endings (`SCENES.ash` in `js/storyart.js`): everything is grey, only the embers have colour. Texts, pace and keys are unchanged.
+
+- **The throne in ruins:** a nave torn open, in it the stump of the throne among drifts of ash. With the thunder a bolt strikes through the gap.
+- **The ember beneath:** the camera sinks through ash, chains and bones to a nest of embers that a giant hand reaches for.
+- **A spark, a breath, a heartbeat:** Baal's petrified face, very close (`cinder`). A spark falls in, ash bursts from the nostrils, and with every beat the cracks and the slits of the lids flare up.
+- **Baal rises:** horns, head and shoulders break out of the ash (`riser`), and before him the slain dig themselves free.
+- **What falls shall rise again:** your barbarian stands on the rocky spur from the prologue beneath a pale disc, while ash walkers rise from smouldering heaps all around.
+- Thunder and heartbeat stay in step with the picture even if you finish the text early with **Enter** (`STORY_BEAT` in `js/config.js`).
+
 #### v0.10.30 – Three Endings, Repainted
 
 After the prologue, the three endings have pictures of their own too, made like the new realms (`js/storyart.js`), one per page. Texts, music, pace and keys are unchanged.
@@ -2727,7 +2771,7 @@ After the prologue, the three endings have pictures of their own too, made like 
 
 #### v0.10.29 – The Red Moon Wakes
 
-The prologue after choosing a barbarian used to show the same picture for all five lines, Baal on his throne. Now each line has a picture of its own, made like the new realms (`js/storyart.js`, drawn by `drawPainted` in `js/render.js`). Texts, music, pace and keys are unchanged.
+The prologue after choosing a barbarian used to show the same picture for all five lines, Baal on his throne. Now each line has a picture of its own, made like the new realms (`js/storyart.js`, drawn by `drawStoryScene` in `js/render.js`). Texts, music, pace and keys are unchanged.
 
 - **The sleeper:** Baal sits petrified in the crypt, held by chains and overgrown with roots, worshippers before him in a sea of candles. Something smoulders beneath his closed lids. Head and shoulders are computed as a solid form made of several materials (`baalForm`, `sculpt`).
 - **The red moon:** blood runs down the pale disc, and sky and land take on its colour. Lights kindle in the keep, torches pour from the gate, and the horde begins to march.

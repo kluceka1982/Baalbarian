@@ -67,6 +67,12 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.32', 'Baals Traum, neu gemalt', [
+          'Auch die Überleitung in den Albtraum ist neu gemalt: fünf eigene, bewegte Bilder in Violett und Blut, die im Takt eines Herzschlags pochen. Die dreizehn Reiche treiben darin als Inseln durch die Nacht.',
+        ]],
+        ['0.10.31', 'Die Aschenacht, neu gemalt', [
+          'Die Überleitung in die Stufe Hart ist neu gemalt: Jede ihrer fünf Zeilen hat ein eigenes, bewegtes Bild. Alles liegt unter grauer Asche, nur die Glut hat noch Farbe, und Blitze zucken zum Donner.',
+        ]],
         ['0.10.30', 'Drei Enden, neu gemalt', [
           'Auch die Schlussbilder aller Enden sind neu gemalt: jede Seite ein eigenes, bewegtes Bild mit deinem gewählten Barbaren.',
         ]],
@@ -3658,6 +3664,12 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.32', 'Baal’s Dream, Repainted', [
+          'The passage into Nightmare has been repainted too: five moving pictures of its own in violet and blood, throbbing to a heartbeat. In them the thirteen realms drift through the night as islands.',
+        ]],
+        ['0.10.31', 'The Night of Ash, Repainted', [
+          'The passage into Hard has been repainted: each of its five lines has a moving picture of its own. Everything lies beneath grey ash, only the embers still hold colour, and lightning flares with the thunder.',
+        ]],
         ['0.10.30', 'Three Endings, Repainted', [
           'The closing pictures of every ending have been repainted too: each page is a moving picture of its own, with the barbarian you chose.',
         ]],

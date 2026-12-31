@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.10.30'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.10.32'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -18,6 +18,7 @@ const STORY_CHAR = 0.032;      // Storybild: Schreibtempo je Zeichen (s)
 const STORY_HOLD = 2.4;        // … Standzeit einer fertig geschriebenen Zeile, dann folgt die nächste (s)
 const STORY_END = 4.0;         // … nach der letzten Seite geht es von selbst weiter (s)
 const STORY_STRIKE = 0.6;      // … Ende „Thron zerschlagen“: Zeitpunkt des Hiebs auf der zweiten Seite (s)
+const STORY_BEAT = 1.1;        // … Aschenacht, dritte Seite: Abstand der Herzschläge (s)
 const WAKE_WAIT = 1.5;         // gibt der Browser den Ton nach einer Eingabe so lange nicht frei, geht es stumm weiter (s)
 // Gleichzeitige Gegner und Angriffs-Token hängen von der Welle ab: siehe waveDifficulty() in js/waves.js
 

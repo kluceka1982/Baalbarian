@@ -520,7 +520,6 @@ const storyHeart = (t) => 0.7 * t + 0.18 * t * t;
 function openStory(kind) {
   if (kind === 'intro') g.storyPending = false;
   g.story = { kind, page: 0, t: 0, clock: 0 };
-  if (ngStory(kind)) Render.prepare('hell');   // Kulisse des Thronsaals (Mosaik verdeckt das Backen); Vorspann und Enden haben eigene Bilder (js/storyart.js)
   setState('STORY');
   if (kind === 'intro' || kind === 'normal' || kind === 'ash' || kind === 'dream') Sfx.omen();
 }
@@ -534,11 +533,11 @@ function finishStory() {
   setState('CREDITS');
 }
 
-// Geräusche der End-Bilder (Bild dazu: js/storyart.js bzw. drawStoryScene in js/render.js); t0 → t1 = Uhr der Seite
+// Geräusche der Storybilder (Bild dazu: js/storyart.js); t0 → t1 = Uhr der Seite
 function storySounds(s, t0, t1) {
   // Aschenacht: Donner zu Beginn jeder Seite · Baals Traum: der Herzschlag schlägt alle vier Sekunden
   if (s.kind === 'ash' && t0 <= 0.05 && t1 > 0.05 && s.page !== 2) Sfx.thunder();
-  if (s.kind === 'ash' && s.page === 2 && Math.floor(t0 / 1.1) < Math.floor(t1 / 1.1)) Sfx.heartbeat();
+  if (s.kind === 'ash' && s.page === 2 && Math.floor(t0 / STORY_BEAT) < Math.floor(t1 / STORY_BEAT)) Sfx.heartbeat();
   if (s.kind === 'dream' && tierBeat(g.time) < STEP) Sfx.heartbeat(s.page >= 3);
   if (s.kind === 'shatter' && s.page === 1 && t0 < STORY_STRIKE && t1 >= STORY_STRIKE) { Sfx.smash(); Sfx.boom(); }
   if (s.kind === 'normal' && s.page === 2 && Math.floor(storyHeart(t0)) < Math.floor(storyHeart(t1))) Sfx.land();
@@ -548,9 +547,9 @@ function storySounds(s, t0, t1) {
 function updateStory(dt) {
   const s = g.story, pages = storyPages(s.kind), last = s.page >= pages.length - 1;
   // clock läuft auf jeder Seite stetig weiter; t springt vor, wenn man den Text vorzeitig fertig schreiben lässt
-  const t0 = ngStory(s.kind) ? s.t : s.clock;
+  const t0 = s.clock;
   s.t += dt; s.clock += dt;
-  storySounds(s, t0, ngStory(s.kind) ? s.t : s.clock);
+  storySounds(s, t0, s.clock);
   const typed = storyChars(pages[s.page]) * STORY_CHAR;
   const next = () => {
     if (last) finishStory();

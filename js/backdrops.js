@@ -2943,11 +2943,10 @@ function makeBackdrops(P) {
   const heartS = { k: 1, t: 0 };
   let heartHalo = null;
   const heartGlow = () => heartHalo || (heartHalo = makeLayer(320, 320, (c) => dither(c, 0, 0, 320, 320, (x, y) => Math.hypot(x - 160, y - 160) / 160, bands([[0, '#ff5a24', 0.5], [0.35, '#e03414', 0.26], [0.7, '#a01a10', 0.09], [1, '#6a0c0c', 0]], 8)), null).c);
-  // Storybilder: heat = Glut (0…1), sonst undefined
-  function hellFarFx(c, t, ox, oy, calm = 0, heat) {
+  function hellFarFx(c, t, ox, oy, calm = 0) {
     const H = heartReady(), Ch = chainPics(), X = ox + HEART.x, Y = oy + HEART.y, dt = clamp(t - heartS.t, 0, 0.1), beat = heartBeat(t), age = heartAge(t), dim = 1 - calm * 0.45;
     heartS.t = t;
-    if (heat === undefined) heartS.k = clamp(heartS.k + (heartGone() ? -dt * 1.1 : dt * 2), 0, 1); else heartS.k = clamp((heat - 0.3) / 0.1, 0, 1);
+    heartS.k = clamp(heartS.k + (heartGone() ? -dt * 1.1 : dt * 2), 0, 1);
     const k = Math.round(heartS.k * 10) / 10;
     // Wellen laufen vom Tropfpunkt über den See
     for (let i = 0; i < 2; i++) {
@@ -2956,7 +2955,7 @@ function makeBackdrops(P) {
       for (let a = 0; a < 40; a++) { const y = oy + 392 + Math.sin(a / 40 * Math.PI * 2) * rr * 0.12; if (y < oy + HLAKE + 3) continue; box(c, X + 20 + Math.cos(a / 40 * Math.PI * 2) * rr, y, 6, 2, a % 3 ? '#a02a1a' : '#e86a34'); }
     }
     c.globalAlpha = 1;
-    if (!(heat <= 0.3)) for (const [i, [x, y]] of hellWins.entries()) { const f = 0.5 + 0.5 * Math.sin(t * 5 + i * 2.1); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.24 + Math.round(f * 4) * 0.04; c.drawImage(heartGlow(), ox + x - 40, oy + y - 40, 80, 80); c.restore(); }
+    for (const [i, [x, y]] of hellWins.entries()) { const f = 0.5 + 0.5 * Math.sin(t * 5 + i * 2.1); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.24 + Math.round(f * 4) * 0.04; c.drawImage(heartGlow(), ox + x - 40, oy + y - 40, 80, 80); c.restore(); }
     if (k < 1) { c.globalAlpha = 1 - k; c.drawImage(Ch[1], ox + HCH.x, oy + HCH.y, HCH.w, HCH.h); c.globalAlpha = 1; }
     if (k <= 0) { c.drawImage(rootPics()[0], ox + HROOT.x, oy, HROOT.w, HROOT.h); return; }
     // Blut steigt in Fäden aus dem See zur Herzspitze

@@ -8,13 +8,14 @@
      2 Die Horden        Wald, Moor und Stollen speien ihre Brut aus, dahinter brennen die Ruinen
      3 Der eine          der gewählte Barbar auf dem gestürzten Götzen vor der Mondscheibe
      4 Der Abstieg       die Treppe in die Tiefe; dort schlägt Baal die Augen auf
+   Dazu die drei Enden mit der Schicksalswahl und die Storybilder vor den Stufen Hart (Aschenacht) und Albtraum (Baals Traum).
    Ebenen in Einheiten des 960×540-Spielraums (halb so groß gebacken, 15-Bit-Farben) wie js/backdrops.js, aber breiter als
    das Bild: PAD Einheiten je Seite für die Kamerafahrt. Sichtbar ist der Streifen zwischen den Kinobalken (y 56 bis rund 428).
    Die Pinsel kommen aus js/render.js (P) und js/backdrops.js (K).
    ========================================================= */
 
 function makeStoryArt(P, K) {
-  const { snap, box, dither, bands, pixEllipse, makeLayer, glow, makeGlow, stepA } = P;
+  const { snap, box, dither, bands, pixEllipse, makeLayer, glow, makeGlow, stepA, SOUL_COL } = P;
   const { hash, noise, join, perLine, litStone, masonry } = K;
   const PAD = 40, LW = VIEW_W + PAD * 2, MX = LW / 2, BOT = 430;      // Breite und Mitte einer Ebene, Unterkante des Bildes
   const layer = (fn, hard) => makeLayer(LW, VIEW_H, fn, hard);
@@ -88,16 +89,17 @@ function makeStoryArt(P, K) {
   }
 
   /* ---- Baals Haupt ---- wie an der Figur (tools/sprite-generator.js, baHaupt): Stiergott mit geringelten Hörnern, Krone, Nasenring und
-     Hauern. x zur Seite (gespiegelt), y nach oben, z zum Betrachter. open = Maul 0…1, awake = Augen offen */
+     Hauern. droop = 1: er liegt auf dem Rücken, der Bart sinkt zur Brust. wide: für schräge Blicke, sonst springt der
+     Strahl seitlich über den Kopf hinweg. x zur Seite (gespiegelt), y nach oben, z zum Betrachter. open = Maul 0…1, awake = Augen offen */
   const SKIN = 0, HORN = 1, GOLD = 2, HAIR = 3, EYE = 4, MAW = 5, IRON = 6, LID = 7;
   const strand = (x, y, z) => Math.abs(Math.sin(x * 9.5 + Math.sin(y * 4.2 + x * 3) * 0.9 + z * 3));      // Strähnen von Mähne und Bart: 0 in der Furche, 1 obenauf
-  function baalForm({ open = 0, awake = false, body = true }) {
+  function baalForm({ open = 0, awake = false, body = true, droop = 0, wide = false }) {
     const B = K.ball, C = K.cap, o = open * 0.42;
     const skull = B(0, 0.36, -0.12, 0.78, 0.84, 0.92), face = B(0, -0.2, 0.26, 0.64, 0.62, 0.6), brow = C([0.06, 0.12, 0.98], 0.12, [0.68, 0.46, 0.48], 0.15), nose = C([0, 0.2, 0.9], 0.1, [0, -0.2, 1.18], 0.17);
     const wing = B(0.17, -0.25, 1.1, 0.13, 0.11, 0.14), hole = B(0.11, -0.33, 1.27, 0.055, 0.045, 0.08), cheek = C([0.4, -0.16, 0.76], 0.15, [0.68, 0, 0.28], 0.14), lip = C([0, -0.5, 1.02], 0.1, [0.42, -0.5, 0.7], 0.12);
     const socket = B(0.35, 0.05, 0.94, 0.22, 0.12, 0.3), ball = B(0.35, 0.03, 0.72, 0.21, 0.15, 0.17), jaw = C([0, -0.84 - o, 0.74], 0.21, [0.44, -0.6 - o * 0.7, 0.3], 0.22), maw = B(0, -0.64 - o * 0.52, 0.98, 0.37 + o * 0.16, 0.05 + o * 0.78, 0.46), w = o * 0.2;
     const tusk = [C([0.29 + w, -0.76 - o, 0.94], 0.1, [0.42 + w, -0.54 - o, 1.1], 0.08), C([0.42 + w, -0.54 - o, 1.1], 0.08, [0.42 + w, -0.2 - o, 1.16], 0.012)], fang = C([0.27, -0.5, 1.0], 0.075, [0.25, -0.86, 1.04], 0.01), tooth = C([0.1, -0.52, 1.08], 0.05, [0.1, -0.68, 1.1], 0.01), low = C([0.15, -0.8 - o, 0.96], 0.055, [0.15, -0.6 - o, 1.0], 0.01);
-    const mane = B(0, -0.12, -0.34, 1.12, 1.24, 0.7), beard = C([0, -1.0 - o * 1.25, 0.62 - o * 0.5], 0.3, [0, -1.66 - o, 0.62], 0.08), side = C([0.5, -0.78 - o * 0.8, 0.34 - o * 0.2], 0.2, [0.3, -1.4 - o, 0.6], 0.06), ear = C([0.78, 0.18, 0.02], 0.13, [1.14, 0.02, 0.06], 0.03);
+    const mane = B(0, -0.12, -0.34, 1.12, 1.24, 0.7), beard = C([0, -1.0 - o * 1.25, 0.62 - o * 0.5 - droop * 0.2], 0.3, [0, -1.66 - o + droop * 0.1, 0.62 - droop * 0.84], 0.08), side = C([0.5, -0.78 - o * 0.8, 0.34 - o * 0.2], 0.2, [0.3, -1.4 - o, 0.6], 0.06), ear = C([0.78, 0.18, 0.02], 0.13, [1.14, 0.02, 0.06], 0.03);
     const cap = B(0, 0.34, -0.1, 0.89, 0.96, 1.04), spike = [0, 0.62, 1.2].map((a, i) => C([Math.sin(a) * 0.8, 0.84, Math.cos(a) * 0.92 - 0.06], 0.1, [Math.sin(a) * 0.94, 1.36 - i * 0.12, Math.cos(a) * 1.06 - 0.06], 0.012)), gem = B(0, 0.72, 0.9, 0.1, 0.12, 0.1);
     const HP = [[0.6, 0.6, -0.08, 0.3], [1.1, 0.74, -0.06, 0.275], [1.62, 0.74, 0.06, 0.225], [2.08, 0.98, 0.2, 0.15], [2.3, 1.5, 0.3, 0.02]], horn = HP.slice(1).map((b, i) => C(HP[i], HP[i][3], b, b[3]));
     const chest = B(0, -2.7, -0.3, 1.9, 1.4, 0.95), pec = B(0.62, -2.5, 0.3, 0.72, 0.6, 0.5), neck = C([0, -0.9, -0.1], 0.62, [0, -1.8, -0.2], 0.9), arm = C([1.95, -1.9, -0.3], 0.66, [2.5, -3.2, 0.1], 0.6), plate = B(1.74, -1.66, -0.2, 0.96, 0.62, 0.86);
@@ -129,6 +131,7 @@ function makeStoryArt(P, K) {
         take(Math.hypot(Math.hypot(x, y + 0.5) - 0.17, z - 1.22 - (y + 0.5) * 0.12) - 0.036, GOLD);
         if (y > 0.3) { e = Math.max(cap(x, y, z), Math.abs(y - 0.72 - z * 0.05) - 0.12); take(e, GOLD); take(Math.max(cap(x, y, z) - 0.03, Math.abs(Math.abs(y - 0.72 - z * 0.05) - 0.11) - 0.025), GOLD); for (const p of spike) take(p(x, y, z), GOLD); take(gem(x, y, z), EYE); }
       }
+      if (wide && x >= 1.5 && y > -2.4) take(x - 1.2, SKIN);
       if (y > 0) {
         e = 9;
         for (let i = 0; i < horn.length; i++) e = join(e, horn[i](x, y, z), 0.05);
@@ -322,10 +325,10 @@ function makeStoryArt(P, K) {
 
   /* ---- Figuren der Horde ---- vorhandene Bögen, abgedunkelt und mit einer Lichtkante versehen (nur Compositing, kein Auslesen) */
   const figs = {};
-  function fig(type, frame, flip, dark, rim, sx = 1) {
-    const id = [type, frame, flip, dark, rim, sx].join('|');
+  function fig(type, frame, flip, dark, rim, sx = 1, pal = 'normal') {
+    const id = [type, frame, flip, dark, rim, sx, pal].join('|');
     if (figs[id]) return figs[id];
-    const s = Sprites.get(type, frame, { flip });
+    const s = Sprites.get(type, frame, { flip, pal });
     if (!s) return null;
     const mk = () => { const cv = document.createElement('canvas'); cv.width = s.cv.width + 2; cv.height = s.cv.height + 2; return cv; }, edge = mk(), a = edge.getContext('2d'), out = mk(), b = out.getContext('2d');
     a.drawImage(s.cv, 1, 1); a.globalCompositeOperation = 'source-in'; a.fillStyle = rim; a.fillRect(0, 0, edge.width, edge.height);
@@ -953,6 +956,495 @@ function makeStoryArt(P, K) {
   const riftBeam = (c) => dither(c, 240, 0, 620, 470, (x, y) => { const w = 60 + y * 0.5, u = (x - 550 + y * 0.12) / w; return Math.abs(u) > 1 ? null : clamp((1 - Math.abs(u)) * (1.05 - y / 620) + (noise(u * 5 + 9, 2) - 0.5) * 0.7, 0, 1); }, bands([[0, '#ffc888', 0], [0.4, '#ffd49a', 0.2], [1, '#fff0c8', 0.6]], 7));
 
   /* =========================================================
+     DIE ASCHENACHT ---- vor der Stufe Hart, fünf Bilder, eines je Zeile (story.ash.lines): alles ist grau, nur die Glut hat Farbe
+       0 der Thron in Trümmern · 1 die Glut darunter · 2 das Gesicht in der Asche · 3 Baal erhebt sich · 4 was fällt, steht wieder auf
+     ========================================================= */
+  const GREY = {
+    sky: bands([[0, '#090a10'], [0.3, '#171922'], [0.55, '#30333e'], [0.78, '#5c5f6a'], [0.92, '#92949a'], [1, '#c8c6c4']], 15),
+    disc: bands([[0, '#54565e'], [0.3, '#7c7e84'], [0.6, '#a8a8aa'], [0.85, '#d0cdc8'], [1, '#f0ebe0']], 12),
+    rock: bands([[0, '#050509'], [0.25, '#101118'], [0.5, '#272933'], [0.74, '#565862'], [0.9, '#94949a'], [1, '#e0dcd4']], 14),
+    ash: bands([[0, '#0b0b11'], [0.25, '#1f2028'], [0.5, '#42434c'], [0.74, '#76767c'], [0.9, '#aaa8a8'], [1, '#e4dfd8']], 14),
+    coal: bands([[0, '#7a1408', 0.3], [0.4, '#e0480e', 0.8], [0.8, '#ffa83a'], [1, '#fff2b0']], 8),
+    bone: bands([[0, '#0a0a0e'], [0.3, '#2a2a30'], [0.6, '#66646a'], [0.85, '#a8a49e'], [1, '#e8e0d4']], 13),
+  };
+  // Wetterleuchten: Doppelblitz ab der Zeit at (Uhr der Seite), im Takt mit dem Donner (storySounds in js/game.js)
+  const flash = (pt, at = 0.05) => { const s = pt - at; return s < 0 ? 0 : s < 0.1 ? 1 : s < 0.2 ? 0.25 : s < 0.32 ? 0.8 : Math.max(0, 0.8 * (1 - (s - 0.32) / 0.7)); };
+  // Mauerbrocken: gedrehter Quader mit heller Oberseite, Bruchkanten und Rissen; w = halbe Breite, (lx) = Seite des Lichts
+  function chunk(c, x, y, w, a, cols, lx = MX) {
+    const ca = Math.cos(a), sa = Math.sin(a), h = w * 0.62, s = lx > x ? 1 : -1;
+    dither(c, x - w * 1.5, y - w * 1.5, w * 3, w * 3, (X, Y) => {
+      const u = (X - x) * ca + (Y - y) * sa, v = -(X - x) * sa + (Y - y) * ca, r = (noise(X * 0.16 + x, Y * 0.16) - 0.5) * w * 0.5, e = Math.min(w - Math.abs(u), h - Math.abs(v)) + r * 0.6;
+      if (e < 0) return null;
+      const top = v < -h * 0.3 + u * 0.16, crack = Math.abs(noise(X * 0.09 + x, Y * 0.09 + 3) - 0.5) < 0.03;
+      return clamp((top ? 0.68 : 0.32 + s * u / w * 0.14) + (e < 2.5 ? (v < 0 ? 0.2 : -0.24) : 0) - (crack ? 0.22 : 0) + (noise(X * 0.2, Y * 0.2) - 0.5) * 0.26, 0, 1);
+    }, cols);
+  }
+  // gezackter Blitz von (x, y) abwärts, mit einem Ast
+  function boltPic(c, x, y, len, seed, wd = 5) {
+    const r = mulberry32(seed), pts = [[x, y]];
+    while (pts[pts.length - 1][1] < y + len) { const [a, b] = pts[pts.length - 1]; pts.push([a + (r() - 0.5) * 44, b + 12 + r() * 20]); }
+    const line = (p, w) => K.litLine(c, p, w, ['#5a62a0', '#c4ccf4', '#ffffff']);
+    line(pts, wd);
+    for (const i of [3, 6]) if (pts[i]) { const s = r() < 0.5 ? -1 : 1, q = [pts[i]]; for (let k = 0; k < 4; k++) { const [a, b] = q[k]; q.push([a + s * (10 + r() * 20), b + 8 + r() * 14]); } line(q, wd * 0.5); }
+  }
+
+  /* ---- 0 Der Thron in Trümmern ---- ein Kirchenschiff in die Tiefe: vier Bögen hintereinander, je weiter weg, desto heller der Aschedunst */
+  const NAVE = [[178, 236, 430], [250, 216, 430], [340, 190, 418], [470, 150, 440]];      // [halbe Breite, Kämpferhöhe, Schwelle]
+  const naveRift = (y) => 640 + (noise(y * 0.03, 77) - 0.5) * 60 + (y - 40) * 0.22;
+  function naveBack(c) {
+    dither(c, 0, 0, LW, VIEW_H, (x, y) => {      // offener Himmel hinter der eingestürzten Apsis
+      const n = noise(x * 0.008 + 4, y * 0.026) * 0.6 + noise(x * 0.03, y * 0.08 + 9) * 0.4, d = Math.hypot((x - MX) * 0.8, y - 300);
+      return clamp(0.34 + 0.5 * Math.exp(-d / 150) + (n - 0.5) * 0.7 - (y < 130 ? (130 - y) / 400 : 0), 0, 1);
+    }, GREY.sky);
+    litStone(c, 330, 150, 380, 260, (x, y) => {      // Reste der Apsis: Mauerzähne mit leeren Fenstern
+      const u = x - MX, top = 214 + Math.abs(noise(x * 0.05, 3) - 0.5) * 190 - Math.abs(u) * 0.34;
+      return y < top || K.ogive(((u + 420) % 60) - 30, y, 13, 262, 350) > 0 ? null : 0.34 + masonry(x, y, 18, 10, 4, 0.16);
+    }, GREY.sky.slice(1, 12), MX, 0.2);
+  }
+  function naveArch(c, i) {
+    const [hw, ys, foot] = NAVE[i], far = 1 - i / 3;
+    litStone(c, 0, 0, LW, VIEW_H, (x, y) => {
+      const u = x - MX, torn = (noise(x * 0.045, y * 0.045 + i * 9) - 0.5) * 70 + (noise(x * 0.16, y * 0.16 + i) - 0.5) * 14;
+      if (y > foot) return null;
+      const o = K.ogive(u, y, hw, ys, foot);
+      if (o > 0) return null;
+      // das Gewölbe ist rechts oben aufgerissen: durch alle Bögen fällt derselbe Spalt
+      const gap = 74 + i * 26 - Math.abs(x - naveRift(y) - i * 30) + torn;
+      if (y < ys + 10 && gap > 0) return null;
+      const rib = -o < 9 + i * 2 ? 0.5 - Math.abs(-o - 4 - i) * 0.03 : -o < 13 + i * 2 ? 0.05 : masonry(x, y, 22 + i * 7, 12 + i * 3, i, 0.24), shaft = y > ys && -o < 34 + i * 10 ? 0.12 * Math.sin((-o / (34 + i * 10)) * Math.PI * 3) : 0;
+      return clamp((rib + shaft) * (1 - far * 0.3) + far * 0.34 - (i === 3 ? 0.05 : 0) + (y > foot - 60 ? (y - foot + 60) / 60 * 0.1 : 0), 0, 1);
+    }, ASHEN.wall, MX + 60, 0.4 - i * 0.04);
+  }
+  const naveAsh = [396, 392, 402, 412].map((y0, i) => perLine((x) => y0 + (noise(x * (0.011 + i * 0.002), 50 + i) - 0.5) * 30 + (noise(x * 0.08, 60 + i) - 0.5) * 5 + (i === 1 ? 16 : 0) - (i === 3 ? 26 * Math.exp(-(((x - 180) / 150) ** 2)) + 46 * Math.exp(-(((x - 880) / 130) ** 2)) : 0)));
+  // der Stumpf des Throns, erkaltet
+  function coldStump(c, dy) {
+    const S = L.bits.stump, put1 = () => c.drawImage(S.c, 0, dy, S.w, S.h);
+    c.save(); put1();
+    c.globalCompositeOperation = 'saturation'; c.globalAlpha = 0.75; c.fillStyle = '#808080'; c.fillRect(0, 0, LW, VIEW_H);
+    c.globalCompositeOperation = 'destination-in'; c.globalAlpha = 1; put1();
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(88,90,104,0.45)'; c.fillRect(0, 0, LW, VIEW_H);
+    c.restore();
+  }
+  function naveMid(c) {      // der Stumpf des Throns, halb verweht
+    coldStump(c, -6);
+    dither(c, 330, 250, 380, 170, (x, y) => clamp((noise(x * 0.03, y * 0.16) - 0.5) * 1.6 + (y - 350) / 120, 0, 1), bands([[0, '#76767e', 0], [0.4, '#76767e', 0.3], [1, '#a4a2a2', 0.75]], 6), true);
+    const r = mulberry32(44);
+    for (const [x, w, a] of [[356, 24, 0.5], [684, 30, -0.4], [734, 18, 0.9], [322, 15, -0.8]]) chunk(c, x, naveAsh[1](snap(x) + 1) - w * 0.2, w, a, GREY.ash);
+    ashField(c, naveAsh[1], GREY.ash, MX, 31);
+    for (const [x, w, a] of [[420, 12, 0.3], [628, 14, -0.7], [586, 9, 0.2]]) chunk(c, x, naveAsh[1](snap(x) + 1) + 4, w, a, GREY.ash);
+    for (let i = 0; i < 20; i++) { const x = 180 + r() * 680; K.skull(c, x, naveAsh[1](snap(x) + 1) + 2 + r() * 16, '#5a5a60', '#b4b0ac'); }
+  }
+  // gestürzte Säule aus Trommeln, davor Wehen
+  function naveFront(c) {
+    ashField(c, naveAsh[2], GREY.ash, 420, 13);
+    for (const [x, y, R0, w, a] of [[742, 402, 30, 44, 0.1], [806, 404, 31, 40, -0.06], [872, 398, 31, 46, 0.16], [956, 410, 32, 42, -0.12]]) dither(c, x - 60, y - 60, 120, 110, (X, Y) => {
+      const ca = Math.cos(a), sa = Math.sin(a), u = (X - x) * ca + (Y - y) * sa, v = -(X - x) * sa + (Y - y) * ca, cap = Math.hypot((u + w / 2) / 11, v / R0);
+      if (cap < 1) return clamp(0.66 - cap * 0.2 + (cap > 0.86 ? 0.2 : cap < 0.2 ? -0.5 : 0) + (noise(X * 0.1, Y * 0.1) - 0.5) * 0.3, 0, 1);
+      if (Math.abs(v) > R0 || u < -w / 2 || u > w / 2 - 3 + (noise(Y * 0.2, x) - 0.5) * 8) return null;
+      const th = Math.asin(v / R0); return clamp(0.5 - v / R0 * 0.42 - (Math.abs(((th * 3.4) % 1 + 1) % 1 - 0.5) < 0.12 ? 0.22 : 0) + (noise(X * 0.09, Y * 0.09) - 0.5) * 0.24, 0, 1);
+    }, GREY.rock);
+    for (const [ax, ay, len, s] of [[196, 30, 220, 11], [318, 30, 120, 8], [842, 30, 250, 11]]) K.chain(c, K.sag(ax, ay, ax + 8, ay + len, 3), s, K.HELL.iron.map(([a, b, d, e]) => { const m = (a + b + d) / 3; return [m * 0.86, m * 0.88, m, e]; }), 640, 60, 0.8);
+    ashField(c, naveAsh[3], GREY.ash.slice(0, 12), 420, 3);
+    for (const [x0, a, l] of [[226, 0.24, 62], [128, -0.2, 80], [444, -0.36, 44]]) K.litLine(c, [[x0, naveAsh[3](snap(x0) + 1) + 8], [x0 + a * l, naveAsh[3](snap(x0) + 1) - l]], 4, ['#07070b', '#34343e', '#a8a4a4']);
+  }
+  // Asche rinnt in dünnen Strähnen aus dem Gewölbe: [x, Quelle, Aufschlag, Breite]
+  function trickle(c, t, list, X, dy = 0, cols = ['#6a6a72', '#a09c9c', '#4a4a52']) {
+    for (const [x, y0, y1, w, p = 0] of list) {
+      const a = Math.sin(t * 0.7 + p * 3) > -0.5 ? 1 : 0.4;
+      for (let i = 0; i < 46; i++) { const q = (t * 0.8 + i / 46 + p) % 1, y = lerp(y0, y1, q * q * 0.6 + q * 0.4); c.globalAlpha = stepA(a * (0.95 - q * 0.4)); box(c, x + X + (hash(i, Math.floor(t * 0.8 + i / 46 + p) + (x | 0)) - 0.5) * w * (0.6 + q * 1.4), y + dy, i % 5 ? 2 : 4, 2 + (i % 4) * 2, cols[i % 3]); }
+      for (let i = 0; i < 6; i++) { const q = (t * 1.1 + i / 6) % 1; c.globalAlpha = stepA((1 - q) * a * 0.8); box(c, x + X + (i - 2.5) * w * 0.8 * q, y1 + dy - Math.sin(q * Math.PI) * 8, 4, 2, cols[i % 3]); }
+    }
+    c.globalAlpha = 1;
+  }
+
+  /* ---- 1 Glut unter dem Thron ---- hoher Schnitt durch die Asche: Wehen, Schutt und Gebein, ganz unten ein Glutnest */
+  const PITH = { h: 1060, x: 540, y: 884 };
+  const pithTop = perLine((x) => 338 - 24 * Math.exp(-(((x - MX) / 220) ** 2)) + (noise(x * 0.014, 71) - 0.5) * 24 + (noise(x * 0.09, 72) - 0.5) * 5);
+  const pithNest = (x, y) => 1 - Math.hypot((x - PITH.x) / 168, (y - PITH.y) / 86) + (noise(x * 0.03, y * 0.03 + 5) - 0.5) * 0.5;      // > 0 = Höhlung
+  function pithCut(c) {
+    const H = PITH.h, G = K.crag(0, 560, LW, H - 560, 151, 1);
+    coldStump(c, -72);
+    dither(c, 0, 280, LW, H - 280, (x, y) => {
+      const d = y - pithTop(x);
+      if (d < 0) return null;
+      const warp = d + (noise(x * 0.01, y * 0.006) - 0.5) * 90, lay = noise(3, warp * 0.05) * 0.6 + noise(9, warp * 0.16) * 0.4, l = Math.hypot(x - PITH.x, y - PITH.y), warm = Math.exp(-l / 120);
+      const rock = clamp((warp - 330) / 60 + (noise(x * 0.03, y * 0.03) - 0.5) * 2, 0, 1), ash = 0.34 + (lay - 0.5) * 0.7 + (noise(x * 0.16, y * 0.16) - 0.5) * 0.2 - d / 1500 + (d < 3 ? 0.4 : 0);
+      if (rock > 0.5 && pithNest(x, y) > 0) return clamp(0.12 + 0.2 * noise(x * 0.06, y * 0.06), 0, 1);
+      return clamp(rock > 0.5 ? G.face(x, y) * 1.5 + G.lit(x, y, PITH.x, PITH.y, 130) * 1.1 : ash * (rock > 0.3 ? 0.5 : 1) + warm * 0.2, 0, 1);
+    }, GREY.rock);
+    // warmer Schein auf dem Fels ringsum
+    dither(c, PITH.x - 330, PITH.y - 260, 660, 440, (x, y) => { if (pithNest(x, y) > 0) return null; const e = G.lit(x, y, PITH.x, PITH.y + 10, 90); return clamp(e * 1.5, 0, 1) * clamp(1.35 - Math.hypot((x - PITH.x) / 330, (y - PITH.y + 40) / 215) * 1.35, 0, 1); }, PITC.glow, true);
+    // Verschüttetes: Riesenhand, die nach der Glut greift, Ketten, Rippen, Schädel
+    const T = K.timber(200, 380, 680, 470);
+    T.path([[350, 392, 30], [372, 470, 25], [418, 560, 22], [446, 616, 25]], { seed: 5, rough: 0.12 });
+    [[-22, 40, 5], [-4, 62, 9], [16, 66, 2], [36, 48, 7]].forEach(([u, l, s], i) => T.path([[446 + u * 0.6, 622, 11, 4], [462 + u * 1.5, 654, 9.4, 8], [470 + u * 1.7 + i * 3, 664 + l * 0.7, 7.4, 10], [474 + u * 1.5 + i * 5, 688 + l, 2.4, 10]], { seed: s, rough: 0.08 }));
+    T.path([[440, 606, 11, 8], [410, 640, 9, 10], [416, 676, 3, 12]], { seed: 21, rough: 0.08 });
+    for (let i = 0; i < 5; i++) T.path([[700 + i * 8, 470 + i * 30, 8], [770 + i * 4, 452 + i * 32, 7.4], [828 - i * 4, 486 + i * 31, 5.6], [840 - i * 6, 530 + i * 28, 1.6]], { seed: 30 + i, rough: 0.12 });
+    T.path([[694, 446, 9], [708, 540, 9.6], [740, 636, 8]], { seed: 41, rough: 0.34 });
+    T.paint(c, GREY.bone, { moon: [PITH.x, PITH.y - 60], reach: 380, fill: 0.44, bark: 0.4, fire: [PITH.x, PITH.y, 170], fireCols: SIEGE.fire });
+    for (const [a, b, s] of [[[250, 330], [300, 700], 12], [[610, 340], [642, 742], 10]]) K.chain(c, K.sag(...a, ...b, 14), s, K.HELL.iron.map(([p, q, d, e]) => { const m = (p + q + d) / 3; return [m * 1.06, m * 0.96, m, e]; }), PITH.x, PITH.y, 0.8);
+    const r = mulberry32(9);
+    for (let i = 0; i < 46; i++) { const x = 40 + r() * 960, y = pithTop(snap(x) + 1) + 24 + r() * 330, w = 6 + r() * 12; if (r() < 0.4) K.skull(c, x, y, '#66646a', '#b8b2aa'); else chunk(c, x, y, w, r() * 3, GREY.rock, PITH.x); }
+    chunk(c, 346, 398, 34, 0.4, GREY.rock, PITH.x); chunk(c, 372, 422, 18, -0.5, GREY.rock, PITH.x);
+    // Glutbett: verkohlte Brocken
+    for (let i = 0; i < 40; i++) { const q = r() * 2 - 1, x = PITH.x + q * 126, y = PITH.y + 40 - q * q * 22 + r() * 18, w = 7 + r() * 9; K.poly(c, x, y, r() * 3, [[-w, -w * 0.4], [w * 0.4, -w * 0.8], [w, w * 0.2], [0, w * 0.7]], ['#0a0406', '#1e1012', '#6a2a1a'], 2); }
+  }
+  const pithGlow = (c) => dither(c, 0, 560, LW, PITH.h - 560, (x, y) => {
+    const l = Math.hypot(x - PITH.x, (y - PITH.y) * 1.3), v = noise(x * 0.07, y * 0.1 + 7) * 0.7 + noise(x * 0.17, y * 0.2) * 0.3, floor = y - PITH.y - 16 + ((x - PITH.x) / 126) ** 2 * 26;
+    return pithNest(x, y) > -0.1 && floor > 0 && v > 0.47 ? clamp(1.2 - l / 200 + (v - 0.6) * 1.2, 0, 1) : null;
+  }, GREY.coal);
+
+  /* ---- 2 Das Gesicht in der Asche ---- Risse und Lidspalten sind ein eigener Stoff (MAW): er wird getrennt gezeichnet und glüht im Schlag */
+  const FACE = { at: [580, 262], s: 150 };
+  const cinder = sculpt({
+    dist: baalForm({ open: 0.22, wide: true }), axes: K.axes({ yaw: 0.34, pitch: 0.02, roll: 0.1 }), s: FACE.s, box: { x: -350, y: -226, w: 372, h: 178 },
+    key: [0.5, 0.62, 0.56], fill: [-0.8, 0.2, 0.4], fillK: 0.2, lamp: [0.1, -1.5, 2.1, 0.9],
+    tint(x, y, z, m, up) {
+      if (m === MAW) return -0.9;
+      const vein = Math.abs(noise(x * 1.9 + z * 0.8 + 32, y * 2.1 + 11) - 0.5), fine = Math.abs(noise(x * 4.6 + z + 7, y * 4.4 + 51) - 0.5), grain = 0.6 + 0.46 * noise(x * 7 + z * 5 + 40, y * 8 + 9) + 0.2 * noise(x * 19, y * 19 + z * 7);
+      if ((m === SKIN || m === LID) && (vein < 0.013 || (fine < 0.012 && vein < 0.09))) { mat = MAW; return -clamp(0.95 - Math.hypot(x, y + 0.2, z - 1) * 0.3, 0.35, 0.9); }
+      return grain * (0.78 + 0.5 * noise(x * 34, y * 34 + z * 20)) * (vein < 0.03 ? 0.55 : 1) * (0.8 + Math.max(0, up) * 0.55) * (m === HAIR ? 0.34 + 0.6 * strand(x, y, z) : m === LID ? 1.2 : 1);
+    },
+  });
+  const cinderNose = [-1, 1].map((s) => cinder.pt(...FACE.at, s * 0.11, -0.36, 1.3)), cinderEyes = [-1, 1].map((s) => cinder.pt(...FACE.at, s * 0.35, -0.03, 0.92));
+  const faceAsh = perLine((x) => 392 - 34 * Math.exp(-(((x - 800) / 150) ** 2)) - 26 * Math.exp(-(((x - 320) / 130) ** 2)) + (noise(x * 0.013, 91) - 0.5) * 20 + (noise(x * 0.09, 92) - 0.5) * 5);
+  function faceBack(c) {
+    dither(c, 0, 0, LW, VIEW_H, (x, y) => { const n = noise(x * 0.006 + 40, y * 0.02) * 0.6 + noise(x * 0.024, y * 0.06 + 5) * 0.4; return clamp(0.1 + (n - 0.42) * 0.6 + 0.24 * Math.exp(-Math.hypot(x - 820, y - 110) / 170), 0, 0.8); }, ASHEN.wall);
+    for (const [x, hw, t] of [[120, 30, 0.2], [330, 22, 0.14], [930, 34, 0.24]]) pillar(c, x, hw, 0, 430, x, t, ASHEN.wall, 700, 0.24);
+  }
+  function faceMid(c) {
+    const A = ASHEN;
+    cinder.draw(c, ...FACE.at, [A.head, A.horn, A.gold, A.head, A.head, [[14, 10, 14, 1], [22, 14, 18, 1]], A.head, A.head], 1.12);
+  }
+  function faceHot(c) { cinder.draw(c, ...FACE.at, [null, null, null, null, null, GREY.coal], 0.86); cinder.light(c, ...FACE.at, VAULT.candle, 0.8); }
+  function faceFront(c) {
+    ashField(c, (x) => faceAsh(x) - 10, GREY.ash, 760, 17); ashField(c, faceAsh, GREY.ash.slice(0, 12), 760, 23);
+    const r = mulberry32(12);
+    for (let i = 0; i < 24; i++) { const x = r() * LW; chunk(c, x, faceAsh(snap(x) + 1) + 4 + r() * 28, 5 + r() * 8, r() * 3, GREY.ash, 760); }
+  }
+
+  /* ---- 3 Baal erhebt sich ---- */
+  const RISEN = { at: [MX, 214], s: 86 };
+  const riser = sculpt({
+    dist: baalForm({ open: 0.75, awake: true, wide: true }), axes: K.axes({ yaw: -0.1, pitch: -0.12, roll: 0.03 }), s: RISEN.s, box: { x: -270, y: -156, w: 270, h: 170 },
+    key: [-0.6, 0.66, 0.4], fill: [0.8, 0.3, 0.3], fillK: 0.2, lamp: [0, -3.1, 2.7, 2.3],
+    tint(x, y, z, m, up) {
+      if (m === EYE) { if (y > 0.4) return -0.6; const q = Math.hypot((Math.abs(x) - 0.33) / 0.2, (y - 0.03) / 0.13); return Math.abs(Math.abs(x) - 0.33) < 0.024 ? -0.02 : -clamp(1.05 - q * 0.62, 0.3, 1); }
+      if (m === MAW) return -clamp(0.25 + (1.05 - z) * 0.9 + (noise(x * 9, y * 9) - 0.5) * 0.3, 0.12, 0.95);
+      const vein = Math.abs(noise(x * 1.7 + z + 12, y * 1.8 + 61) - 0.5), grain = 0.6 + 0.46 * noise(x * 6 + z * 5 + 40, y * 7 + 9) + 0.2 * noise(x * 17, y * 17 + z * 7);
+      if ((m === SKIN || m === IRON) && vein < 0.014) { mat = MAW; return -clamp(0.4 - y * 0.12, 0.35, 0.85); }
+      return grain * (vein < 0.03 ? 0.5 : 1) * (0.84 + Math.max(0, up) * 0.6) * (m === HAIR ? 0.3 + 0.75 * strand(x, y, z) : m === IRON ? 0.8 : 1);
+    },
+  });
+  const riserEyes = [-1, 1].map((s) => riser.pt(...RISEN.at, s * 0.35, 0.04, 0.88));
+  function riseSky(c) {
+    dither(c, 0, 0, LW, VIEW_H, (x, y) => {      // Aschewolke, die sich um die Mitte dreht
+      const u = x - MX, v = (y - 170) * 1.5, d = Math.hypot(u, v), a = Math.atan2(v, u) + d * 0.006, n = lerp(0.5, noise(Math.cos(a) * 3.2 + 20, Math.sin(a) * 3.2 + d * 0.012), clamp(d / 90, 0, 1)) * 0.62 + noise(x * 0.03, y * 0.07) * 0.38;
+      return clamp(0.2 + 0.4 * Math.exp(-d / 210) + (n - 0.5) * 0.9 - Math.max(0, d - 420) / 1600, 0, 0.92);
+    }, GREY.sky);
+    // geborstene Pfeiler und Bogenreste zu beiden Seiten
+    litStone(c, 0, 40, LW, 400, (x, y) => {
+      const u = Math.abs(x - MX), i = Math.floor(u / 96), v = u - i * 96 - 48, top = 96 + hash(i, x > MX ? 5 : 2) * 170 + (noise(x * 0.12, i) - 0.5) * 36;
+      if (u < 236 || Math.abs(v) > 18 + (y > 360 ? 6 : 0)) return null;
+      return y < top ? null : clamp(masonry(x, y, 18, 13, i, 0.22) + Math.sin((v / 18) * 5) * 0.06, 0, 1);
+    }, ASHEN.wall, MX, 0.5);
+  }
+  const riseTop = perLine((x) => 372 + (noise(x * 0.012, 95) - 0.5) * 24 + (noise(x * 0.08, 96) - 0.5) * 6 - 20 * Math.exp(-(((Math.abs(x - MX) - 300) / 70) ** 2)));
+  function riseBody(c) {
+    const A = ASHEN, warm = (p, a, b) => p.map(([r0, g0, b0, e]) => [Math.min(255, r0 * a), g0, b0 * b, e]);
+    riser.draw(c, ...RISEN.at, [warm(A.head, 1.06, 0.94), warm(A.horn, 1.05, 0.92), PITC.gold, A.floor, PITC.maw, PITC.maw, warm(A.floor, 1, 1)], 1.15);
+    riser.light(c, ...RISEN.at, PITC.glow, 1.1);
+  }
+  // Pranken, die sich auf den Rand stemmen
+  function riseHands(c) {
+    const T = K.timber(0, 260, LW, 180);
+    for (const s of [-1, 1]) {
+      const X = (u) => MX + s * u;
+      T.path([[X(258), 366, 22], [X(296), 346, 27, 4], [X(338), 352, 24, 4]], { seed: 6 + s, rough: 0.1 });
+      for (let i = 0; i < 4; i++) T.path([[X(262 + i * 24), 350 - (i % 3) * 3, 14, 16], [X(262 + i * 26), 368 - (i % 3) * 3, 13, 24], [X(260 + i * 28), 392, 10, 28], [X(260 + i * 28), 420, 2.6, 28]], { seed: i * 3 + s, rough: 0.07 });
+      T.path([[X(256), 366, 13, 14], [X(228), 380, 10, 22], [X(218), 408, 3, 24]], { seed: 17 + s, rough: 0.08 });
+    }
+    T.paint(c, ASHEN.head, { moon: [MX, 120], reach: 620, fill: 0.46, bark: 0.5, fire: [MX, 392, 150], fireCols: SIEGE.fire });
+    dither(c, 0, 370, LW, 170, (x, y) => { const d = y - 398 - (noise(x * 0.07, 98) - 0.5) * 18, u = Math.abs(Math.abs(x - MX) - 296); return d < 0 || u > 104 - d * 0.4 ? null : clamp(0.46 + (d < 3 ? 0.3 : 0) - d / 200 + (noise(x * 0.1, y * 0.14) - 0.5) * 0.4, 0, 1); }, GREY.ash);
+  }
+  function riseFront(c) {
+    ashField(c, riseTop, GREY.ash, MX, 27);
+    dither(c, 0, 340, LW, 200, (x, y) => { const d = y - riseTop(x); return d < 1 ? null : clamp(0.95 * Math.exp(-(((x - MX) / 170) ** 2)) * Math.exp(-d / 20) * (0.7 + noise(x * 0.05, y * 0.14) * 0.6), 0, 1); }, PITC.glow, true);
+  }
+
+  /* ---- 4 Was fällt, steht wieder auf ---- derselbe Felssporn wie im Vorspann, jetzt unter einer Sonne aus Asche */
+  const PALE = { sky: GREY.sky, moon: GREY.disc, rock: GREY.rock };
+  // Häufchen, aus denen sie aufstehen: [Typ, Abstand zur Mitte, Fuß, Größe der Verzögerung, Reihe]
+  const WAKE = (() => {
+    const r = mulberry32(64), T = ['ghoul', 'brute', 'cultist', 'werewolf', 'orcguard', 'archer', 'goblin', 'hellknight', 'troll', 'drowned', 'demon', 'legionnaire'], out = [];
+    for (const [n, gap, y, st] of [[16, 128, 398, 52], [14, 170, 436, 62]]) for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, k = i >> 1; out.push({ type: T[Math.floor(r() * T.length)], x: s * (gap + k * st + r() * 20), y: y + (r() - 0.5) * 12 - k * 1.5, at: 0.5 + k * 0.26 + r() * 0.5 + (y > 420 ? 0.5 : 0), near: y > 420 }); }
+    return out;
+  })();
+
+  /* =========================================================
+     BAALS TRAUM ---- vor der Stufe Albtraum, fünf Bilder, eines je Zeile (story.dream.lines): Violett und Blut, alles pocht im Herzschlag
+     (o.pulse, heartPulse in js/render.js)
+       0 der Barbar sinkt nieder · 1 Baal träumt · 2 die Reiche treiben · 3 der Schatten im Spiegel · 4 erwache
+     ========================================================= */
+  const DUSK = {
+    sky: bands([[0, '#07030c'], [0.3, '#180a24'], [0.55, '#3c1640'], [0.78, '#82284e'], [0.92, '#cc525a'], [1, '#ffa890']], 16),
+    wall: bands([[0, '#06030a'], [0.25, '#120918'], [0.5, '#29142e'], [0.75, '#4e2646'], [0.92, '#8c4460'], [1, '#d88078']], 14),
+    rock: bands([[0, '#060309'], [0.25, '#150b1a'], [0.5, '#331c36'], [0.74, '#6e3a56'], [0.9, '#ba6872'], [1, '#ffc4ac']], 14),
+    skin: bands([[0, '#08040b'], [0.18, '#1c0e22'], [0.4, '#41223e'], [0.62, '#7a4058'], [0.82, '#bc7478'], [1, '#ffd0b4']], 16),
+    horn: bands([[0, '#0a060c'], [0.3, '#30222e'], [0.62, '#7c6064'], [0.86, '#c4a08e'], [1, '#fbe4c4']], 13),
+    hair: bands([[0, '#050208'], [0.4, '#1a0c1e'], [0.75, '#43203a'], [1, '#96485a']], 11),
+    lit: bands([[0, '#8c1430', 0], [0.12, '#9c1a34', 0.34], [0.4, '#dc3a3e', 0.55], [0.75, '#ff7a54', 0.72], [1, '#ffd0a0', 0.86]], 9),
+  };
+  const LIE_T = 1.9;      // ab dann liegt der Barbar
+
+  /* ---- 0 Zweimal erschlagen ---- vor dem Stumpf des Throns liegen Baals Häupter: das ältere grau, das jüngere noch warm */
+  const TWICE = { old: [788, 300], new: [812, 300] };      // beide im Bild des ungespiegelten Haupts; das alte wird gespiegelt gezeichnet
+  const twiceLids = [-1, 1].map((s) => [0, 1, 2, 3, 4, 5].map((i) => { const x = 0.22 + i * 0.05; return fallenHead.pt(...TWICE.new, s * x, -0.03 + (x - 0.35) * 0.3, 0.92); }));
+  const twiceAsh = perLine((x) => 398 + 10 * Math.exp(-(((x - MX) / 130) ** 2)) + (noise(x * 0.014, 101) - 0.5) * 18 + (noise(x * 0.09, 102) - 0.5) * 5);
+  function twiceMid(c) {
+    const S = L.bits.stump; c.drawImage(S.c, 0, -14, S.w, S.h);
+    c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(48,18,48,0.5)'; c.fillRect(0, 0, LW, VIEW_H); c.restore();
+    ashField(c, (x) => twiceAsh(x) - 14, DUSK.rock.slice(0, 12), MX, 61);
+  }
+  function twiceHeads(c) {
+    const A = ASHEN, F = DUSK, old = layer((b) => { fallenHead.draw(b, ...TWICE.old, [A.head, A.horn, A.gold, A.floor, A.head, A.head, A.head, A.head], 0.9); });
+    c.save(); c.translate(LW, 0); c.scale(-1, 1); c.drawImage(old.c, 0, 0, LW, VIEW_H); c.restore();
+    fallenHead.draw(c, ...TWICE.new, [F.skin, F.horn, PITC.gold, F.hair, PITC.maw, PITC.maw, F.hair, F.skin], 1.1);
+    fallenHead.light(c, ...TWICE.new, F.lit, 1);
+  }
+  let twiceWax = [];      // Kerzen: [x, y, Größe, Phase, erlischt bei]
+  function twiceFront(c) {
+    ashField(c, twiceAsh, DUSK.rock.slice(0, 12), MX, 67);
+    const r = mulberry32(37);
+    twiceWax = [];
+    for (let i = 0; i < 26; i++) {
+      const s = i % 2 ? 1 : -1, x = MX + s * (96 + r() * 250), y = twiceAsh(snap(x) + 1) + 3 + r() * 22, h = 4 + r() * 12;
+      box(c, x - 2, y - h, 4, h, '#6a4450'); box(c, x - 2, y - h, 2, h, '#c8909a'); box(c, x - 4, y - 2, 8, 2, '#3a2030');
+      twiceWax.push([x, y - h, 0.7 + r() * 0.6, r() * 9, 0.8 + Math.abs(x - MX) / 350 * -1.2 + 2.6 + r() * 0.5]);
+    }
+    for (const [x, w, a] of [[150, 16, 0.4], [930, 20, -0.3], [430, 8, 0.8]]) chunk(c, x, twiceAsh(snap(x) + 1) + 4, w, a, DUSK.rock);
+  }
+
+  /* ---- 1 Baal träumt ---- das schlafende Haupt liegt auf dem Rücken wie ein Gebirge: Krone links, Bart rechts, die Nase ragt auf */
+  const RIDGE = { at: [548, 340], s: 150 };
+  const ridge = sculpt({
+    dist: baalForm({ body: false, droop: 1, wide: true }), axes: (() => { const a = -0.14, b = 0.12, R = [0, -Math.cos(b), -Math.sin(b)], u = [0, -Math.sin(b), Math.cos(b)], v = [-1, 0, 0]; return { R, U: u.map((q, i) => q * Math.cos(a) - v[i] * Math.sin(a)), V: v.map((q, i) => q * Math.cos(a) + u[i] * Math.sin(a)) }; })(),
+    s: RIDGE.s, box: { x: -262, y: -210, w: 256, h: 128 }, key: [0.5, 0.8, 0.1], fill: [-0.7, 0.4, 0.5], fillK: 0.26, lamp: [-0.9, 0.2, 2, 0.9],
+    tint(x, y, z, m, up) {
+      const grain = 0.62 + 0.46 * noise(x * 7 + z * 5 + 40, y * 8 + 9) + 0.18 * noise(x * 19, y * 19 + z * 7), crack = Math.abs(noise(x * 2.2 + z + 52, y * 2.4 + 31) - 0.5) < 0.014 ? 0.3 : 1;
+      return m === MAW ? 0.12 : grain * crack * (m === HAIR ? 0.24 + 1.1 * strand(x, y, z) : m === LID ? 1.3 : 1);
+    },
+  });
+  // Lidspalten und Nase im Bild: nur die dem Betrachter zugewandte Seite (x < 0)
+  const ridgeLid = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const x = 0.18 + i * 0.05; return ridge.pt(...RIDGE.at, -x, -0.03 + (x - 0.35) * 0.3, 0.92); }), ridgeNose = ridge.pt(...RIDGE.at, -0.11, -0.36, 1.32);
+  const RMOON = [770, 192];
+  function ridgeSky(c) {
+    dither(c, 0, 0, LW, VIEW_H, (x, y) => {      // Traumwirbel um den Mond, der erst entsteht
+      const u = x - RMOON[0], v = (y - RMOON[1]) * 1.3, d = Math.hypot(u, v), a = Math.atan2(v, u) - d * 0.008, n = lerp(0.5, noise(Math.cos(a) * 2.6 + 30, Math.sin(a) * 2.6 + d * 0.01), clamp(d / 90, 0, 1)) * 0.65 + noise(x * 0.02, y * 0.05 + 3) * 0.35;
+      return clamp(0.2 + 0.3 * Math.exp(-d / 230) + (n - 0.5) * 0.9 + (y / 440) * 0.16, 0, 0.86);
+    }, DUSK.sky);
+    K.stars(c, LW, 150, 23, ['#5a3a6a', '#a878a8', '#ffe0e0'], 300);
+  }
+  const mist = (y0, seed, amp = 40) => perLine((x) => y0 + (noise(x * 0.01, seed) - 0.5) * amp + (noise(x * 0.04, seed + 1) - 0.5) * amp * 0.4);
+  const cloudSea = (y0, seed, cols) => { const f = mist(y0, seed); return (c) => dither(c, 0, y0 - 40, LW, VIEW_H - y0 + 40, (x, y) => { const d = y - f(x); return d < 0 ? null : clamp(0.62 - d / 110 + (noise(x * 0.02, d * 0.06 + seed) - 0.5) * 0.7 + (d < 3 ? 0.2 : 0), 0, 1); }, cols); };
+  function ridgeHead(c) {
+    const F = DUSK;
+    ridge.draw(c, ...RIDGE.at, [F.skin, F.horn, PITC.gold, F.hair, F.skin, F.hair, F.hair, F.skin], 1.15);
+  }
+  // Felsplatte vorn, auf der der Barbar schläft
+  const slabTop = perLine((x) => 408 + Math.max(0, Math.abs(x - 262) - 120) * 0.5 + (noise(x * 0.06, 111) - 0.5) * 5);
+  function ridgeSlab(c) {
+    const G = K.crag(40, 380, 460, 160, 77, 1.2);
+    dither(c, 40, 380, 460, 160, (x, y) => { const d = y - slabTop(x); return d < 0 ? null : clamp(G.face(x, y) * 1.3 + G.lit(x, y, 640, 150, 420) * 0.8 + (d < 3 ? 0.5 : 0), 0, 1); }, DUSK.rock);
+  }
+
+  /* ---- 2 Die Reiche treiben ---- dreizehn Inseln, jede mit dem Wahrzeichen ihres Reichs, in dessen Farbe. f(u, v, m) = Helligkeit an der
+     Stelle u (zur Seite) und v (nach oben, Boden = 0), null = Luft; m(bw, bh) = Mauerwerk dort. lamps = Lichter [u, v, Breite, Höhe] */
+  const tower = (u, v, x, hw, h, m, top = 6) => (Math.abs(u - x) > hw + (v > h - top ? 2 : 0) || v > h || (v > h - 4 && Math.floor((u + 99) / 4) % 2) ? null : m(8, 5) - (u - x) / hw * 0.08);
+  const roof = (u, v, x, hw, y0, h) => (v < y0 || v > y0 + h || Math.abs(u - x) > hw * (1 - (v - y0) / h) ? null : 0.3 - (u - x) / hw * 0.1 + (Math.floor(v / 4) % 2 ? 0.06 : 0));
+  const first = (...a) => { for (const k of a) if (k !== null) return k; return null; };
+  const ISLES = {
+    ruins: { w: 62, lamps: [[-2, 42, 6, 6], [-34, 50, 3, 8]], f(u, v, m) {
+      const jag = (noise(u * 0.2 + 9, 3) - 0.5) * 22, d = Math.hypot(u, v - 44);
+      if (d < 11) return d > 9 ? 0.6 : Math.abs(((Math.atan2(v - 44, u) / 0.785) % 1 + 1) % 1 - 0.5) > 0.4 ? 0.3 : null;
+      if (K.ogive(u, -v, 7, -16, 0) > 0) return 0.02;
+      return first(tower(u, v, -34, 12, 86, m), v < 60 + jag && Math.abs(u - 34) < 12 ? m(8, 5) : null, Math.abs(u) < 26 && v < 58 + (26 - Math.abs(u)) * 1.1 - (u > 4 ? 16 + jag : 0) ? m(9, 5) : null);
+    } },
+    forest: { w: 58, lamps: [], f: () => null, more(c, x, y) {
+      const T = K.timber(0, 0, 220, 220), r = mulberry32(14);
+      T.path([[x - 4, y + 6, 13], [x + 2, y - 26, 9], [x - 6, y - 56, 7], [x + 4, y - 86, 4]], { seed: 3, rough: 0.3 }); T.path([[x, y - 48, 6], [x + 28, y - 70, 4.4], [x + 60, y - 66, 2]], { seed: 5, rough: 0.2 });
+      for (const [a, b, g, l, w] of [[-4, -60, -2.5, 34, 4], [4, -84, -1.2, 26, 3], [2, -80, -2, 28, 3], [40, -70, -0.9, 20, 2.4], [-2, -40, -2.8, 26, 3]]) T.twig(r, x + a, y + b, g, l, w, 2, a + 9);
+      for (const s of [-1, 1]) T.path([[x + s * 6, y - 4, 6], [x + s * 24, y + 2, 4], [x + s * 36, y + 10, 1.6]], { seed: s + 4, rough: 0.2 });
+      return T;
+    }, hang: [[46, -66, 20], [58, -64, 13], [28, -70, 26]] },
+    swamp: { w: 60, lamps: [[0, 16, 4, 6]], f(u, v0, m) {
+      const v = v0 + u * 0.14 + 4;
+      if (v < 6) return Math.abs(u) < 46 ? 0.5 - (v < 3 ? 0.2 : 0) : null;
+      if (v < 42) { for (const x of [-34, -17, 0, 17, 34]) if (Math.abs(u - x) < 4.4 && !(x === 17 && v > 20 + noise(u, 2) * 8)) return 0.62 - (u - x) * 0.07 - (Math.floor(u + 90) % 3 ? 0 : 0.14); return v < 8 ? 0.3 : null; }
+      if (u > 8 + (noise(v * 0.3, 4) - 0.5) * 10 && u < 28) return null;
+      return v < 50 && Math.abs(u) < 42 ? m(10, 8) + 0.1 : v < 50 + (42 - Math.abs(u)) * 0.5 ? 0.42 + (Math.hypot(u, v - 58) < 6 ? -0.3 : 0) : null;
+    }, drip: true },
+    cave: { w: 56, lamps: [[0, 12, 12, 10]], f(u, v) {
+      const top = 58 * Math.exp(-((u / 34) ** 2)) + (noise(u * 0.14 + 5, 8) - 0.5) * 18, g = K.ogive(u, -v, 15, -18, 0);
+      if (v > top || Math.abs(u) > 50) return null;
+      if (g > 0) return 0.04; if (g > -4) return 0.62;
+      return 0.4 + (noise(u * 0.12, v * 0.12) - 0.5) * 0.7 - u * 0.004;
+    }, gems: [[-30, 20, [[-0.5, 30, 5], [0.1, 40, 7], [0.6, 24, 4]]], [32, 14, [[-0.2, 34, 6], [0.5, 26, 5]]], [12, 46, [[0.2, 28, 5], [-0.4, 20, 4]]]] },
+    graveyard: { w: 58, lamps: [[-1, 14, 3, 6]], f(u, v, m) {
+      for (const [x, h] of [[-40, 18], [-28, 13], [30, 16], [43, 12]]) if ((Math.abs(u - x) < 2 && v < h) || (Math.abs(u - x) < 5 && Math.abs(v - h * 0.7) < 1.8)) return 0.6;
+      if (v > 50 && v < 74 && K.ogive(u, -v, 8, -64, -50) > 0) return Math.abs(u) < 5 - Math.max(0, v - 60) * 0.5 && v > 54 && v < 70 ? 0.8 - Math.abs(u) * 0.1 : null;
+      return first(tower(u, v, 0, 13, 78, m, 4), roof(u, v, 0, 15, 78, 34));
+    } },
+    blight: { w: 58, lamps: [[14, 18, 5, 8], [-22, 40, 4, 6]], f(u, v, m) {
+      if (Math.abs(u - 14) < 9 && v < 26) { const p = Math.min(Math.abs((v - 13) - (u - 14) * 0.9), Math.abs((v - 13) + (u - 14) * 0.9)); return p < 2.4 ? 0.78 : 0.05; }
+      return first(tower(u, v, -22, 9, 62, m, 3), roof(u, v, -22, 11, 62, 34), v < 34 && Math.abs(u - 12) < 26 ? m(9, 5) : null, v > 34 && noise(u * 0.2, v * 0.2) < 0.36 ? null : roof(u, v, 12, 30, 34, 26));
+    } },
+    shore: { w: 64, lamps: [[-30, 13, 4, 3], [-16, 13, 4, 3], [-2, 13, 4, 3]], f(u, v0) {
+      const v = v0 - u * 0.12, top = 26 + (u / 40) ** 2 * 12 + (u < -38 ? 8 : 0), torn = 22 + (noise(v * 0.24, 7) - 0.5) * 26;
+      if (Math.abs(u + 14) < 2.6 && v < 92 && v > 20) return 0.5;
+      if (v > 46 && v < 84 && u > -12 && u < 22 + (noise(v * 0.2, 9) - 0.5) * 30 - Math.abs(v - 66) * 0.4) return noise(u * 0.16, v * 0.12 + 5) < 0.38 ? null : 0.66 - (u + 12) * 0.01;
+      return v < 0 || u < -54 + (26 - v) * 0.5 || u > torn || v > top ? null : 0.4 + (Math.floor(v / 5) % 2 ? 0.08 : -0.06) + (v > top - 3 ? 0.22 : 0) + (noise(u * 0.06, v * 0.4) - 0.5) * 0.3;
+    }, ribs: [30, 40, 50] },
+    field: { w: 58, lamps: [[0, 58, 6, 5]], f(u, v) {
+      for (const [x, h, k] of [[-44, 44, 0.12], [-34, 36, -0.1], [36, 48, 0.06], [46, 34, 0.2]]) if (v < h && Math.abs(u - x - v * k) < 1.5) return v > h - 7 ? 0.9 : 0.46;
+      if (v > 84 && v < 112 && Math.abs(u) < 1.6) return 0.5;
+      if (v > 94 && v < 110 && u > 0 && u < 26 + (noise(v * 0.4, 3) - 0.5) * 14) return 0.74 + Math.sin(u * 0.3) * 0.12;
+      const hw = 22 - v * 0.1; if (v > 86 || Math.abs(u) > hw) return null;
+      if (v < 12 && Math.hypot(Math.abs(u) - 13, v - 6) < 7) return Math.hypot(Math.abs(u) - 13, v - 6) < 2 ? 0.8 : 0.24;
+      if (Math.abs(u) < 8 && (v % 28) > 14 && v < 80) return 0.05;
+      return 0.4 + (Math.floor((u + 60) / 5) % 2 ? 0.08 : -0.04) + (v % 28 < 3 ? 0.24 : 0) + (noise(u * 0.2, v * 0.05) - 0.5) * 0.24;
+    } },
+    pass: { w: 66, lamps: [[-46, 56, 4, 8]], f(u, v, m) {
+      const t = tower(u, v, -46, 11, 80, m); if (t !== null) return t;
+      if (Math.abs(u - 46) < 8 && v < 34) return m(8, 5);
+      if (u > 2 + (noise(v * 0.3, 2) - 0.5) * 8 && u < 22 + (noise(v * 0.3, 5) - 0.5) * 8) return null;
+      if (u < -36 || u > 56) return null;
+      if (v > 34 && v < 43) return 0.66 + (v > 40 ? 0.24 : 0); if (v >= 43 && v < 49 && Math.floor((u + 90) / 6) % 2) return 0.6;
+      return v <= 34 && v > 34 - noise(u * 0.5 + 40, 6) ** 2 * 44 ? 0.85 : null;      // Eiszapfen
+    } },
+    desert: { w: 60, lamps: [[0, 78, 4, 4]], f(u, v) {
+      const hw = 9 - v * 0.035;
+      if (v < 86 && Math.abs(u) < hw) return 0.6 - u * 0.03 - (Math.floor(v / 7) % 2 && Math.abs(u) < hw - 3 ? 0.24 : 0);
+      if (v >= 86 && v < 98 && Math.abs(u) < (98 - v) * 0.6) return 0.9;
+      const p = 46 - Math.abs(u + 26) * 1.25; if (v < p) return u < -26 ? 0.3 + (Math.floor(v / 5) % 2 ? 0.06 : 0) : 0.52 + (Math.floor(v / 5) % 2 ? 0.08 : 0);
+      return null;
+    }, ribs: [22, 33, 44] },
+    lair: { w: 58, lamps: [], f(u, v) {
+      const top = 40 * Math.exp(-((u / 30) ** 2)) + (noise(u * 0.3 + 4, 6) - 0.5) * 6;
+      for (const [x, h, k] of [[-22, 58, -0.2], [20, 54, 0.26]]) if (v < h && v > top - 4 && (Math.abs(u - x - (v - 20) * k) < 1.6 || (Math.abs(v - h + 10) < 1.6 && Math.abs(u - x - (v - 20) * k) < 7))) return 0.8;
+      return v > top || Math.abs(u) > 52 ? null : hash(Math.floor(u / 3) + 60, Math.floor(v / 2)) * 0.6 + 0.3 - v * 0.002;
+    }, crown: true },
+    spire: { w: 54, lamps: [[-2, 97, 4, 8]], f(u, v, m) {
+      const q = Math.hypot(u, v - 100), n = Math.floor(v / 26), off = [0, 3, -4, 5][n] || 0, hw = 14 - n * 2;
+      if (q < 17) return q > 13.5 ? 0.86 : q < 9 ? 0.3 + q * 0.05 : null;
+      return v > 80 || v % 26 > 20 + (noise(u * 0.3, n) - 0.5) * 6 || Math.abs(u - off) > hw ? null : m(7, 5) + 0.06;
+    } },
+    hell: { w: 62, lamps: [[-6, 6, 12, 16], [-30, 36, 3, 7], [28, 36, 3, 7], [-2, 50, 4, 8]], f(u, v, m) {
+      for (const s of [-1, 1]) { const x = u * s - 14, y = v - 78; if (x > -4 && y > -4 && Math.abs(Math.hypot(x - 2, y - 18) - 17) < 4 - y * 0.07 && x > 0 && y < 30) return 0.7; }
+      if (K.ogive(u, -v, 9, -14, 0) > 0) return 0.02;
+      return first(tower(u, v, 0, 17, 76, m), tower(u, v, -30, 10, 56, m), tower(u, v, 30, 10, 50, m), roof(u, v, -30, 11, 56, 22), roof(u, v, 30, 11, 50, 22));
+    }, drip: true },
+  };
+  const mixHex = (a, b, q) => '#' + [1, 3, 5].map((i) => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), q)).toString(16).padStart(2, '0')).join('');
+  // eine Insel als Bild (220 × 260, Boden der Mitte bei (110, 136)); dim = Dunst der Ferne 0…1
+  const isle = (id, n, dim) => makeLayer(220, 260, (c) => {
+    const I = ISLES[id], col = SOUL_COL[id], X = 110, Y = 136, cols = bands([[0, '#070309'], [0.28, mixHex(col, '#120716', 0.88)], [0.55, mixHex(col, '#241028', 0.66)], [0.78, mixHex(col, '#4a2440', 0.3)], [0.92, col], [1, mixHex(col, '#ffffff', 0.6)]], 14);
+    const G = K.crag(0, 110, 220, 150, 200 + n * 7, 1.6), top = (x) => Y + (noise(x * 0.09, n) - 0.5) * 7, seed = n * 13;
+    // Fels: oben flach, nach unten in Zapfen auslaufend
+    dither(c, 0, 110, 220, 150, (x, y) => {
+      const u = (x - X) / (I.w + 14), d = y - top(x), deep = (1 - Math.abs(u) ** 1.7) * (52 + 60 * noise(x * 0.06, seed) + 26 * noise(x * 0.2, seed + 1));
+      if (Math.abs(u) >= 1 || d < 0 || d > deep) return null;
+      return clamp(G.face(x, y) * 1.3 + G.lit(x, y, X - 60, 60, 120) * 0.7 + (d < 3 ? 0.62 : d < 6 ? 0.3 : 0) - d / 300, 0, 1);
+    }, cols);
+    const at = (u) => top(snap(X + u) + 1);
+    if (I.more) { const T = I.more(c, X, Y); T.paint(c, cols, { moon: [40, 20], reach: 300, fill: 0.5 }); }
+    if (I.ribs) { const T = K.timber(0, 0, 220, 200); I.ribs.forEach((u, i) => T.path([[X + u, Y + 6, 3.6], [X + u + 7, Y - 18, 3.2], [X + u + 2, Y - 40 + i * 6, 1.4]], { seed: i, rough: 0.1 })); T.paint(c, cols, { moon: [40, 20], reach: 300, fill: 0.7, bark: 0 }); }
+    litStone(c, 0, 0, 220, 142, (x, y) => { const u = x - X, v = Y + 2 - y; return v < 0 ? null : I.f(u, v, (bw, bh) => masonry(x, y, bw, bh, n, 0.42)); }, cols, 40, 0.42);
+    if (I.gems) for (const [u, v, l] of I.gems) K.gems(c, X + u, Y - v + 6, l);
+    if (I.hang) for (const [u, v, l] of I.hang) { box(c, X + u, Y + v - 4, 2, l + 4, mixHex(col, '#1a0a20', 0.35)); box(c, X + u - 2, Y + v + l, 6, 6, col); box(c, X + u - 3, Y + v + l + 6, 8, 14, mixHex(col, '#120716', 0.5)); }
+    if (I.crown) K.poly(c, X, Y - 38, 0.1, [[-13, 0], [-15, -12], [-7, -6], [0, -17], [7, -6], [15, -12], [13, 0]], ['#241004', '#c8861e', '#fff0a0'], 2);
+    for (const [u, v, w, h] of I.lamps) { box(c, X + u, at(u) - v - h, w, h, mixHex(col, '#ffffff', w > 8 ? 0.1 : 0.45)); box(c, X + u + 2, at(u) - v - (w > 8 ? h * 0.6 : 2), Math.max(2, w - 4), w > 8 ? h * 0.6 : 2, mixHex(col, '#ffffff', 0.7)); }
+    if (dim > 0) { c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = dim; c.fillStyle = '#2c1034'; c.fillRect(0, 0, 220, 260); c.restore(); }
+  });
+  // Bahn: [Reich, x, y, Tiefe 0…2]; aus der Mitte treiben sie an ihren Platz
+  const DRIFT = [['shore', 140, 196, 0], ['desert', 292, 160, 0], ['pass', 448, 144, 0], ['spire', 604, 180, 0], ['lair', 866, 146, 0], ['graveyard', 748, 222, 1], ['forest', 200, 284, 1], ['cave', 386, 256, 1], ['swamp', 908, 280, 1], ['blight', 610, 292, 1], ['ruins', 282, 380, 2], ['hell', 470, 394, 2], ['field', 766, 384, 2]];
+  function voidSky(c) {
+    dither(c, 0, 0, LW, VIEW_H, (x, y) => {
+      const u = x - MX, v = (y - 250) * 1.7, d = Math.hypot(u, v), a = Math.atan2(v, u) + d * 0.007, n = lerp(0.5, noise(Math.cos(a) * 3 + 50, Math.sin(a) * 3 + d * 0.01), clamp(d / 100, 0, 1)) * 0.7 + noise(x * 0.02 + 9, y * 0.05) * 0.3;
+      return clamp(0.1 + 0.4 * Math.exp(-d / 180) + (n - 0.5) * 0.95, 0, 0.9);
+    }, DUSK.sky);
+    K.stars(c, LW, 170, 71, ['#5a3a6a', '#b088b0', '#ffe8e8'], 440);
+  }
+  // gekippt zeichnen, ohne zu drehen: Streifen von 4 Weltpixeln, jeder um ganze Pixel versetzt
+  function tilted(c, im, x, y, slope, fold = 1) {
+    const w = im.c.width, X = snap(x - im.w / 2), Y = snap(y);
+    for (let i = 0; i < w; i += 4) { const o = Math.round((i - w / 2) * slope) * 2; if (fold > 0) c.drawImage(im.c, i, 0, 4, im.c.height, X + i * 2, Y + o, 8, im.h); else { c.save(); c.translate(0, Y + im.h + o); c.scale(1, -1); c.drawImage(im.c, i, 0, 4, im.c.height, X + i * 2, 0, 8, im.h); c.restore(); } }
+  }
+
+  /* ---- 3 Der Schatten ---- ein Schacht in der Tiefe, unten stilles Wasser. WL = Wasserlinie */
+  const WL = 306;
+  function wellBack(c) {
+    dither(c, 0, 0, LW, WL, (x, y) => {      // runde Schachtwand: Steine, die zu den Seiten schmaler werden
+      const u = clamp((x - MX) / 500, -1, 1), a = Math.asin(u), row = Math.floor(y / 22), bay = ((a / 0.36 + 9.5) % 1) - 0.5, n = K.ogive(bay * 100, y, 27, 176, WL - 8);
+      const far = 0.62 - Math.abs(u) * 0.46, st = masonry(a * 330 + row * 9, y, 34, 22, 6, 0.3);
+      if (n > 0) return clamp(0.05 + 0.12 * (y / WL), 0, 1);
+      if (n > -7) return clamp(0.5 * far + 0.1, 0, 1);
+      return clamp(st * far * 2.3 + 0.12 * Math.exp(-(((x - MX) / 130) ** 2)) - (y < 120 ? (120 - y) / 500 : 0) + (y > WL - 10 ? 0.16 : 0), 0, 1);
+    }, DUSK.wall);
+    // Licht fällt von oben in den Schacht
+    dither(c, 300, 0, 440, WL, (x, y) => { const w = 60 + y * 0.32, q = (x - MX) / w; return Math.abs(q) > 1 ? null : clamp((1 - Math.abs(q)) * (1 - y / 460) + (noise(q * 4 + 9, 3) - 0.5) * 0.5, 0, 1); }, bands([[0, '#c86a8a', 0], [0.4, '#c86a8a', 0.16], [1, '#ffc8c0', 0.46]], 6), true);
+    for (const [x, len, s] of [[262, 214, 11], [742, 250, 11], [356, 120, 8], [672, 96, 8], [120, 180, 12], [930, 150, 12]]) K.chain(c, K.sag(x, 0, x + 8, len, 4), s, K.HELL.iron.map(([a, b, d, e]) => [(a + b + d) / 3 * 0.95, (a + b + d) / 3 * 0.7, (a + b + d) / 3 * 0.95, e]), MX, 40, 0.8);
+  }
+  // Trittstein, auf dem der Barbar steht
+  function wellStone(c) {
+    const T = perLine((x) => WL - 7 + Math.max(0, Math.abs(x - 440) - 62) * 0.6 + (noise(x * 0.09, 121) - 0.5) * 4), G = K.crag(340, 280, 200, 60, 87, 1.6);
+    dither(c, 340, 280, 200, 60, (x, y) => { const d = y - T(x); return d < 0 || y > WL + 5 ? null : clamp(G.face(x, y) * 1.5 + (d < 3 ? 0.66 : 0.1) - Math.abs(x - 440) / 500, 0, 1); }, DUSK.rock);
+  }
+
+  /* ---- 4 Erwache ---- der Mond ist ein Lid: step 0 (zu) … EYES (offen); dahinter Baals Auge */
+  const EYES = 9;
+  const dreamEye = (step) => makeLayer(LONE.moon[2] * 2 + 8, LONE.moon[2] * 2 + 8, (c, w) => {
+    const R = LONE.moon[2], m = w / 2, o = step / EYES;
+    const gap = (u) => (1 - Math.abs(u / R) ** 2.2) * R * 0.62 * o;
+    dither(c, 0, 0, w, w, (x, y) => {
+      const u = x - m, v = y - m, d = Math.hypot(u, v) / R;
+      if (d > 1) return null;
+      const e = Math.abs(v - 6) - gap(u);
+      if (e < 0 && o > 0) return null;
+      const sea = noise(x * 0.016 + 4, y * 0.02 + 8) * 0.6 + noise(x * 0.045, y * 0.05 + 20) * 0.4, fold = o > 0 && e < 34 ? (e < 5 ? 0.3 : Math.sin(e * 0.36 + noise(x * 0.03, 3) * 3) * 0.1 * (1 - e / 34)) : 0;
+      return clamp(0.86 - d * d * 0.5 - (sea > 0.5 ? (sea - 0.48) * 1.7 : 0) + fold + (step ? 0 : Math.abs(v - 6 - Math.cos(u / R * 1.5) * 10) < 2.4 ? -0.5 : 0) + (noise(x * 0.16, y * 0.16) - 0.5) * 0.1, 0, 1);
+    }, DREAM_MOON);
+    if (o > 0) dither(c, 0, 0, w, w, (x, y) => {
+      const u = x - m, v = y - m - 6, d = Math.hypot(u, v), e = gap(u) - Math.abs(v);
+      if (Math.hypot(u, v + 6) > R || e <= 0) return null;
+      const a = Math.atan2(v, u), slit = Math.abs(u) - 12 * Math.sqrt(Math.max(0, 1 - (v / 92) ** 2));
+      if (d < 98) return slit < 0 ? 0 : clamp(1.02 - d / 130 + (noise(a * 9 + 30, d * 0.03) - 0.5) * 0.7 - (d > 90 ? 0.5 : 0) - (slit < 5 ? 0.3 : 0), 0.16, 1) * (e < 12 ? 0.55 : 1);
+      return clamp(0.3 + (Math.abs(noise(a * 6 + 9, d * 0.02) - 0.5) < 0.05 ? 0.2 : 0) - (d - 98) / 420 - (e < 14 ? 0.12 : 0), 0.08, 1);
+    }, PITC.skin.slice(0, 3).concat(bands([[0, '#5a0a12'], [0.3, '#b01c14'], [0.55, '#ff5a1c'], [0.8, '#ffb43a'], [1, '#fff4b0']], 11)));
+  });
+  const DREAM_MOON = bands([[0, '#3c0c24'], [0.3, '#741a34'], [0.6, '#b43a48'], [0.85, '#e4785e'], [1, '#ffc49a']], 13);
+  const WOKE = { sky: DUSK.sky, moon: DREAM_MOON, rock: DUSK.rock };
+  // die Decke: eine zweite Welt kopfüber. Gemalt mit dem Boden unten, beim Zeichnen gespiegelt
+  const capTop = perLine((x) => 412 + (noise(x * 0.012, 131) - 0.5) * 34 + (noise(x * 0.08, 132) - 0.5) * 6 - 20 * Math.abs(x - MX) / 520);
+  function capPic(c) {
+    const G = K.crag(0, 360, LW, 180, 141, 1);
+    litStone(c, 0, 200, LW, 260, (x, y) => {      // Türme und Dächer der Stadt
+      const i = Math.floor(x / 46), h = hash(i, 143), u = x - (i + 0.5) * 46, hw = 9 + h * 11, top = capTop(x) - 26 - h * 74;
+      if (y > capTop(x) + 6 || h < 0.22 || Math.abs(u) > hw || Math.abs(x - LONE.x) < 74) return null;
+      if (y < top) return h > 0.5 && y > top - hw * 2.4 && Math.abs(u) < (y - top + hw * 2.4) / 2.4 ? 0.24 : null;
+      return hash(Math.floor(u / 6) + i * 9, Math.floor(y / 12)) > 0.86 && y % 12 < 7 ? 1 : masonry(x, y, 11, 7, i, 0.26);
+    }, DUSK.rock, LONE.moon[0], 0.5);
+    dither(c, 0, 360, LW, 180, (x, y) => { const d = y - capTop(x); return d < 0 ? null : clamp(G.face(x, y) * 1.3 + G.lit(x, y, LONE.x, 200, 300) * 0.8 + (d < 3 ? 0.45 : 0), 0, 1); }, DUSK.rock);
+  }
+  // schwebende Scholle des Barbaren
+  function raftPic(c) {
+    const G = K.crag(330, 320, 360, 200, 83, 1.2), T = perLine((x) => LONE.y + 14 + (noise(x * 0.07, 4) - 0.5) * 6 + Math.max(0, Math.abs(x - LONE.x) - 96) * 0.4);
+    dither(c, 330, 320, 360, 200, (x, y) => { const u = (x - LONE.x) / 142, d = y - T(x), deep = (1 - Math.abs(u) ** 1.8) * (54 + 50 * noise(x * 0.05, 151) + 22 * noise(x * 0.18, 152)); return Math.abs(u) >= 1 || d < 0 || d > deep ? null : clamp(G.face(x, y) * 1.4 + G.lit(x, y, LONE.x, 200, 260) * 0.9 + (d < 3 ? 0.6 : d < 6 ? 0.24 : 0), 0, 1); }, DUSK.rock);
+    for (const [x, d] of [[430, 2], [592, 3], [404, 6]]) K.skull(c, x, T(snap(x) + 1) - 2 + d, '#5a3448', '#d88a88');
+    for (const [x, h, a] of [[420, 54, -0.2], [600, 46, 0.24]]) { const y = T(snap(x) + 1) + 4, q = (u, v) => [x + a * v + u, y - v], S = ['#060309', '#46263c', '#e88a7a']; K.litLine(c, [q(0, 0), q(0, h * 0.66)], 4, S); K.litLine(c, [q(-8, h * 0.66), q(8, h * 0.66)], 4, S); K.litLine(c, [q(0, h * 0.66), q(0, h * 0.95)], 3, S); }
+  }
+
+  /* =========================================================
      Ablauf: Ebenen je Bild erst beim Bedarf (bzw. beim Laden, warm) gebacken
      ========================================================= */
   const L = {};
@@ -1265,6 +1757,257 @@ function makeStoryArt(P, K) {
       },
     },
   ];
+  const warmBits = [() => throneForm.warm(), () => { need('throne', () => layer(thronePaint)); }, () => { need('bits', breakThrone); }];
+  const naveFall = [[330, 60, 392, 16, 0.2], [676, 40, 388, 20, 0.6], [560, 90, 384, 10, 0.9], [812, 60, 372, 16, 0.4]];
+  SCENES.ash = [
+    {      // 0 Der Thron in Trümmern
+      steps: [...warmBits, () => { need('nave0', () => layer(naveBack)); }, ...[0, 1, 2, 3].map((i) => () => { need('arch' + i, () => layer((c) => naveArch(c, i))); }), () => { need('nave1', () => layer(naveMid)); }, () => { need('nave2', () => layer(naveFront)); }, () => { need('nave3', () => layer((c) => boltPic(c, 668, 20, 300, 15))); }],
+      draw(c, t, pt, o) {
+        const pan = lerp(-26, 18, ease(pt / 7)), dy = lerp(-8, 0, ease(pt / 6)), k = flash(pt), X = (p) => -PAD - snap(pan * p);
+        put(c, L.nave0, pan, 0.06);
+        if (k > 0) { veil(c, '#7a84b8', k * 0.6, 'lighter'); c.save(); c.globalAlpha = stepA(k); put(c, L.nave3, pan, 0.06); c.restore(); }
+        glow(c, coldGlow(), MX + X(0.1), 300, 620, 380, 0.5 + 0.5 * k);
+        for (const [i, p] of [[0, 0.14], [1, 0.26]]) put(c, L['arch' + i], pan, p, dy * p);
+        put(c, L.nave1, pan, 0.36, dy * 0.4);
+        put(c, L.arch2, pan, 0.5, dy * 0.6);
+        trickle(c, t, naveFall.slice(0, 3), X(0.5), dy * 0.5);
+        ashFall(c, t, 40, 0.7);
+        put(c, L.arch3, pan, 0.86, dy);
+        put(c, L.nave2, pan, 1, dy);
+        trickle(c, t, naveFall.slice(3), X(1), dy);
+        heroAt(c, o, breathe(t), 300 + X(1), naveAsh[3](301) + dy + 4, k > 0.2 ? '#e8ecff' : '#a8b0c4', { dirs: [[2, 0], [0, -2]] });
+        ashFall(c, t + 9, 50);
+      },
+    },
+    {      // 1 Die Glut darunter: die Kamera sinkt
+      steps: [...warmBits, () => { need('nave0', () => layer(naveBack)); }, () => { need('pith0', () => makeLayer(LW, PITH.h, pithCut)); }, () => { need('pith1', () => makeLayer(LW, PITH.h, pithGlow, null)); }],
+      draw(c, t, pt) {
+        const up = ease((pt - 0.35) / 3.5) * (PITH.h - 470), pan = lerp(-10, 14, ease(pt / 6)), X = -PAD - pan, hot = ease((pt - 1.6) / 2.4), b = 0.5 + 0.5 * Math.sin(t * 2.2), k = flash(pt);
+        put(c, L.nave0, pan, 0.2, -up * 0.3);
+        if (up < 330) { veil(c, '#7a84b8', k * 0.6, 'lighter'); put(c, L.arch1, pan, 0.5, -up * 0.7); }
+        c.drawImage(L.pith0.c, snap(X), snap(-up), LW, PITH.h);
+        const gx = PITH.x + X, gy = PITH.y - up;
+        glow(c, pitGlow(), gx, gy + 20, 620, 400, 0.3 + hot * (0.4 + 0.2 * b));
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = stepA(0.25 + hot * (0.45 + 0.3 * b), 10); c.drawImage(L.pith1.c, snap(X), snap(-up), LW, PITH.h); c.restore();
+        glow(c, emberGlow(), gx, gy + 40, 260, 130, 0.3 + 0.6 * hot);
+        for (let i = 0; i < 34; i++) { const q = (t * (0.2 + (i % 5) * 0.05) + i * 0.171) % 1; c.globalAlpha = stepA((1 - q) * (0.4 + 0.6 * hot)); box(c, gx + (hash(i, 3) - 0.5) * 220 + Math.sin(t * 1.4 + i) * 8, gy + 44 - q * 110, i % 4 ? 2 : 4, i % 4 ? 2 : 4, i % 3 ? '#ff8a3a' : '#ffe090'); }
+        c.globalAlpha = 1;
+        if (up < 300) ashFall(c, t, 50, 1 - up / 300);
+      },
+    },
+    {      // 2 Funke, Atemzug, Herzschlag; geschlagen wird alle STORY_BEAT Sekunden (Ton: storySounds in js/game.js)
+      steps: [() => cinder.warm(), () => { need('face0', () => layer(faceBack)); }, () => { need('face1', () => layer(faceMid)); }, () => { need('face2', () => layer(faceHot, null)); }, () => { need('face3', () => layer(faceFront)); }],
+      draw(c, t, pt) {
+        const n = Math.floor(pt / STORY_BEAT), b = pt / STORY_BEAT - n, hit = n < 1 ? 0 : Math.max(0, 1 - b * 1.9) ** 1.4, wake = ease((pt - 0.7) / 3.4), pan = lerp(18, -10, ease(pt / 6)), dy = lerp(8, 0, ease(pt / 5)), sh = hit > 0.75 && n > 1 ? 2 : 0, X = -PAD - pan;
+        put(c, L.face0, pan, 0.3, dy * 0.3);
+        const [nx, ny] = [(cinderNose[0][0] + cinderNose[1][0]) / 2 + X, cinderNose[0][1] + dy];
+        glow(c, pitGlow(), nx, ny + 30, 860, 560, wake * 0.34 + hit * 0.5);
+        put(c, L.face1, pan, 1, dy + sh);
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = stepA(wake * 0.42 + hit * 0.6, 12); put(c, L.face2, pan, 1, dy + sh); c.restore();
+        for (const [ex, ey] of cinderEyes) glow(c, emberGlow(), ex + X, ey + dy + sh, 130, 70, wake * 0.4 + hit * 0.6);
+        // ein Funke sinkt ihm ins Maul
+        if (pt < 0.95) { const q = pt / 0.95, x = nx + (1 - q) * 210 - Math.sin(q * 7) * 26, y = 96 + (ny - 60) * q * q + 20 * q; glow(c, emberGlow(), x, y, 70, 60, 1); box(c, x - 2, y - 2, 4, 4, '#fff0b0'); for (let i = 1; i < 6; i++) box(c, x + i * 7 * (1 - q * 0.6), y - i * 6, 2, 2, i < 3 ? '#ffb04a' : '#c84a1a'); }
+        put(c, L.face3, pan, 1.15, dy + sh);
+        // Atem: aus beiden Nüstern fährt Asche, mit jedem Schlag ein Stoß
+        for (const [j, [x, y]] of cinderNose.entries()) for (let i = 0; i < 40; i++) {
+          const q = b + (i % 8) * 0.04 - 0.1; if (n < 1 || q <= 0 || q >= 1) continue;
+          const a = 1.25 + (j ? -0.42 : 0.5) + (hash(i, j) - 0.5) * 0.7, v = (80 + hash(i, 5 + j) * 190) * (1 - (1 - q) ** 2);
+          c.globalAlpha = stepA((1 - q) * 0.9); box(c, x + X + Math.cos(a) * v, y + dy + Math.sin(a) * v * 0.62 - q * q * 34, i % 3 ? 4 : 6, i % 3 ? 2 : 4, i % 5 === 0 ? '#ff9a4a' : i % 2 ? '#8c8a90' : '#c8c2bc');
+        }
+        c.globalAlpha = 1;
+        ashFall(c, t, 30, 0.8);
+        embers(c, t, 40, wake * 0.8);
+      },
+    },
+    {      // 3 Baal erhebt sich
+      steps: [() => riser.warm(), () => { need('rise0', () => layer(riseSky)); }, () => { need('rise1', () => layer(riseBody)); }, () => { need('rise2', () => layer(riseHands)); }, () => { need('rise3', () => layer(riseFront)); }, () => { need('rise4', () => layer((c) => { boltPic(c, 236, 20, 250, 8); boltPic(c, 838, 20, 210, 21, 4); })); }],
+      draw(c, t, pt) {
+        const up = ease((pt - 0.35) / 2.5), dn = (1 - up) * 262, hand = ease((pt - 0.2) / 0.7), eyes = ease((pt - 2.1) / 0.4), pan = lerp(-16, 10, ease(pt / 7)), X = -PAD - pan, k = Math.max(flash(pt), flash(pt, 2.3)), sh = up > 0 && up < 1 ? Math.round(Math.sin(t * 67)) * 2 : 0;
+        put(c, L.rise0, pan, 0.15);
+        if (k > 0) { veil(c, '#7a84b8', k * 0.55, 'lighter'); c.save(); c.globalAlpha = stepA(k); put(c, L.rise4, pan, 0.15); c.restore(); }
+        glow(c, pitGlow(), MX + X, 372, 900, 460, 0.45 + 0.35 * up + 0.08 * Math.sin(t * 6));
+        put(c, L.rise1, pan, 0.8, dn + sh);
+        const X1 = -PAD - snap(pan * 0.8);
+        for (const [x, y] of riserEyes) glow(c, emberGlow(), x + X1, y + dn, 170, 100, eyes * (0.8 + 0.2 * Math.sin(t * 9)));
+        // Asche rinnt von Hörnern und Schultern
+        if (pt > 0.4) for (let i = 0; i < 90; i++) { const q = (t * (0.7 + (i % 4) * 0.12) + i * 0.137) % 1, u = (hash(i, 3) - 0.5) * 2, x = MX + u * 230, y = (Math.abs(u) > 0.55 ? 330 : 150 + Math.abs(u) * 60) + dn; if (y > 380) continue; c.globalAlpha = stepA((1 - q) * (up < 1 ? 1 : Math.max(0.25, 1 - (pt - 2.8) / 2))); box(c, x + X1, y + q * q * 170, 2, 6 + q * 8, i % 3 ? '#a4a0a0' : '#5c5a62'); }
+        c.globalAlpha = 1;
+        put(c, L.rise3, pan, 1, 0);
+        if (hand > 0) { c.save(); c.beginPath(); c.rect(0, 0, VIEW_W, 424); c.clip(); put(c, L.rise2, pan, 1, (1 - hand) * 110); c.restore(); }
+        // die Erschlagenen graben sich frei
+        for (const [type, x, y, d, flip] of [['ghoul', 176, 412, 1.5, 0], ['brute', 256, 432, 2.1, 0], ['cultist', 92, 428, 2.4, 0], ['werewolf', 870, 414, 1.7, 1], ['orcguard', 792, 434, 2.2, 1], ['demon', 958, 430, 2.6, 1], ['goblin', 366, 436, 2.7, 0], ['ghoul', 668, 438, 2.5, 1]]) emerge(c, t, type, x + X, y, ease((pt - d) / 1.1), !!flip, '#ff8a3a');
+        ashFall(c, t, 40);
+        embers(c, t, 60, 0.4 + 0.6 * up);
+      },
+    },
+    {      // 4 Was fällt, steht wieder auf
+      steps: [() => { need('pale0', () => layer((c) => loneSky(c, PALE))); }, () => { need('pale1', () => layer((c) => loneFar(c, PALE))); }, () => { need('pale2', () => layer((c) => loneSpur(c, PALE, ['#07070b', '#3a3c46', '#c8c4c0'], ['#5a5a60', '#c0bab2']))); }, () => { need('pale3', () => layer((c) => { boltPic(c, 250, 20, 320, 33); boltPic(c, 800, 20, 260, 29, 4); })); }],
+      draw(c, t, pt, o) {
+        const pan = lerp(16, -12, ease(pt / 7)), dy = lerp(14, 0, ease(pt / 6)), [mx, my] = LONE.moon, X = -PAD - pan, k = Math.max(flash(pt), flash(pt, 5.2) * 0.7);
+        put(c, L.pale0, pan, 0.1, dy * 0.2);
+        if (k > 0) { veil(c, '#7a84b8', k * 0.5, 'lighter'); c.save(); c.globalAlpha = stepA(k); put(c, L.pale3, pan, 0.1); c.restore(); }
+        K.flyers(c, t, 0, 0, { n: 8, sp: 30, size: 2, col: '#14141a', seed: 7, circle: [mx - PAD + 70, my - 96] });
+        put(c, L.pale1, pan, 0.4, dy * 0.5);
+        glow(c, pitGlow(), mx - PAD, 430, 1100, 220, 0.3 + 0.3 * ease(pt / 3));
+        const row = (near) => WAKE.forEach((W, i) => {
+          if (W.near !== near) return;
+          const x = LONE.x + W.x + X, y = W.y + dy, q = ease((pt - W.at) / 1.0), hot = clamp((pt - W.at + 0.9) / 0.9, 0, 1) * (1 - q * 0.6);
+          glow(c, emberGlow(), x, y - 4, 90, 46, hot * (0.8 + 0.2 * Math.sin(t * 7 + i)));
+          emerge(c, t, W.type, x, y, q, W.x > 0, near ? '#ff9a4a' : '#c86a3a', near);
+          for (let j = 0; j < 7; j++) { const u = (j - 3) * 6; pixEllipse(c, x + u, y + 1, 7, 5 - Math.abs(j - 3), (j + i) % 3 ? '#3a3a42' : '#5c5a60'); if (hot > 0.3 && (j + Math.floor(t * 5) + i) % 3 === 0) box(c, x + u, y - 1, 2, 2, '#ffb04a'); }
+        });
+        row(false);
+        put(c, L.pale2, pan, 1, dy);
+        const hx = LONE.x + X, hy = LONE.y + dy + 2;
+        heroAt(c, o, breathe(t), hx, hy, '#f0ece4', { dirs: [[-2, 0], [2, 0], [0, -2]], pal: 'glow' });
+        row(true);
+        ashFall(c, t, 60);
+        embers(c, t, 46, 0.7);
+      },
+    },
+  ];
+  const ISLE_N = Object.keys(ISLES);
+  const isleSteps = DRIFT.map(([id, , , z]) => () => { need('isle' + id, () => isle(id, ISLE_N.indexOf(id), [0.5, 0.2, 0][z])); });
+  SCENES.dream = [
+    {      // 0 Zweimal erschlagen: der Barbar sinkt nieder, die Kerzen verlöschen
+      steps: [...warmBits, () => fallenHead.warm(), () => { need('twice0', () => layer((c) => hallBack(c, DUSK.wall, true))); }, () => { need('twice1', () => layer(twiceMid)); }, () => { need('twice2', () => layer(twiceHeads)); }, () => { need('twice3', () => layer(twiceFront)); }],
+      draw(c, t, pt, o) {
+        const pan = lerp(-18, 12, ease(pt / 7)), dy = lerp(-10, 0, ease(pt / 6)), X = -PAD - pan, gone = clamp((pt - 1.4) / 2.6, 0, 1);
+        put(c, L.twice0, pan, 0.35, dy * 0.4);
+        glow(c, veinGlow(), MX - PAD - pan * 0.4, 220, 900, 620, 0.25 + 0.5 * o.pulse * (0.4 + 0.6 * gone));
+        put(c, L.twice1, pan, 0.7, dy * 0.7);
+        put(c, L.twice2, pan, 0.9, dy);
+        // unter den Lidern des jüngeren Haupts zuckt es, sobald der Barbar schläft
+        const lid = ease((pt - LIE_T - 0.5) / 1.2) * (0.4 + 0.6 * o.pulse);
+        if (lid > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = stepA(lid, 6); for (const E of twiceLids) for (const [x, y] of E) box(c, x - PAD - snap(pan * 0.9), y + dy, 4, 3, '#ff6a34'); c.restore(); }
+        candleGlow(c, MX + X, 410, t, 1 - gone);
+        const hx = MX - 22 + X, hy = twiceAsh(MX) - 2 + dy, fr = pt < 0.8 ? breathe(t) : pt < 1.45 ? 'crouch' : pt < LIE_T ? 'dieFall' : 'dieLie';
+        heroAt(c, o, fr, hx, hy, gone < 0.8 ? '#ff9a5a' : '#c8607a', { dirs: [[-2, 0], [0, -2]] });
+        put(c, L.twice3, pan, 1, dy);
+        for (const [x, y, s, p, end] of twiceWax) {
+          const X1 = x + X, Y1 = y + dy;
+          if (pt < end) K.pixFlame(c, X1, Y1 + 1, 7 * s, 13 * s * clamp((end - pt) * 3, 0.3, 1), t, p);
+          else for (let i = 0; i < 5; i++) { const q = (pt - end) * 0.6 - i * 0.1; if (q > 0 && q < 1) { c.globalAlpha = stepA((1 - q) * 0.8); box(c, X1 + Math.sin(q * 8 + p) * 6 * q, Y1 - q * 46, 2, 4, '#9a8094'); c.globalAlpha = 1; } }
+        }
+        ashFall(c, t, 40, 0.8, ['#6a5064', '#a88a9a']);
+      },
+    },
+    {      // 1 Baal träumt: aus seinem Atem wächst der rote Mond
+      steps: [() => ridge.warm(), () => { need('ridge0', () => layer(ridgeSky)); }, () => { need('ridge1', () => layer(ridgeHead)); }, () => { need('ridge2', () => layer(cloudSea(352, 161, DUSK.sky.slice(0, 13)))); }, () => { need('ridge3', () => layer(cloudSea(400, 167, DUSK.sky.slice(0, 11)))); }, () => { need('ridge4', () => layer(ridgeSlab)); }, () => { need('moon' + MOON.n, () => moonPic(MOON.n)); }],
+      draw(c, t, pt, o) {
+        const pan = lerp(24, -14, ease(pt / 7)), X = -PAD - pan, grow = ease((pt - 0.7) / 3), M = L['moon' + MOON.n], mx = RMOON[0] - PAD - pan * 0.15, my = RMOON[1], br = Math.sin(t * 1.3) * 2;
+        put(c, L.ridge0, pan, 0.08);
+        glow(c, veinGlow(), mx, my, 760, 620, grow * (0.5 + 0.5 * o.pulse));
+        if (grow > 0) {      // die Scheibe verdichtet sich von der Mitte her
+          const r = MOON.r * grow;
+          c.save(); c.beginPath();
+          for (let y = -MOON.r; y < MOON.r; y += 4) { const e = r * (1.03 - (1 - grow) * 0.5 * noise(y * 0.05 + 9, t * 0.8)), w = e * e - y * y; if (w > 0) c.rect(snap(mx - Math.sqrt(w)), snap(my + y), snap(Math.sqrt(w) * 2), 4); }
+          c.clip(); c.drawImage(M.c, snap(mx - M.w / 2), snap(my - M.h / 2), M.w, M.h); c.restore();
+        }
+        put(c, L.ridge1, pan, 0.5, br);
+        const X1 = -PAD - snap(pan * 0.5), nx = ridgeNose[0] + X1, ny = ridgeNose[1] + br;
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = stepA(0.35 + 0.65 * o.pulse, 8); for (const [x, y] of ridgeLid) box(c, x + X1, y + snap(br), 6, 4, '#ff5a2a'); c.restore();
+        glow(c, emberGlow(), ridgeLid[3][0] + X1, ridgeLid[3][1], 150, 90, 0.3 + 0.7 * o.pulse);
+        // Atem steigt aus der Nase und dreht sich in den Mond
+        for (let i = 0; i < 120; i++) {
+          const q = (t * 0.26 + i / 120) % 1, w = Math.sin(q * 6.28 * 1.2 + (i % 3) * 0.5) * 34 * Math.sin(q * Math.PI), x = lerp(nx, mx, ease(q)) + w + (hash(i, 7) - 0.5) * 26 * q, y = lerp(ny, my, q) - Math.sin(q * Math.PI) * 50 + (hash(i, 9) - 0.5) * 24 * q;
+          c.globalAlpha = stepA(Math.sin(q * Math.PI) * 0.9); box(c, x, y, i % 3 ? 4 : 6, i % 3 ? 2 : 4, i % 4 ? '#c8506a' : '#ffb0a0');
+        }
+        c.globalAlpha = 1;
+        put(c, L.ridge2, pan - Math.sin(t * 0.2) * 14, 0.7);
+        put(c, L.ridge3, pan + Math.sin(t * 0.17) * 18, 0.9);
+        put(c, L.ridge4, pan, 1.1);
+        heroAt(c, o, 'dieLie', 262 - PAD - pan * 1.1, 414, '#ff9a8a', { dirs: [[2, 0], [0, -2]] });
+        embers(c, t, 26, 0.6, ['#c84a6a', '#ffb0a0']);
+      },
+    },
+    {      // 2 Die Reiche treiben
+      steps: [() => { need('void', () => layer(voidSky)); }, ...isleSteps],
+      draw(c, t, pt, o) {
+        const pan = lerp(-22, 22, ease(pt / 6)), out = 0.35 + 0.65 * ease((pt + 0.2) / 2.6);
+        put(c, L.void, pan, 0.1);
+        glow(c, veinGlow(), MX - PAD, 250, 1000, 700, 0.35 + 0.65 * o.pulse);
+        DRIFT.forEach(([id, x, y, z], i) => {
+          const im = L['isle' + id], p = [0.3, 0.7, 1.2][z], bob = Math.sin(t * (0.6 + (i % 4) * 0.13) + i * 1.9), X = MX + (x - MX) * out - PAD - pan * p + Math.sin(t * 0.2 + i) * 8, Y = 250 + (y - 250) * out + bob * (4 + z * 3), slope = Math.sin(t * 0.35 + i * 2.3) * 0.09;
+          glow(c, soulLight(id), X, Y - 24, 260, 220, (0.5 + 0.3 * o.pulse) * (z ? 1 : 0.6) * clamp(out * 1.6 - 0.6, 0.12, 1));
+          // Brocken brechen ab und fallen – mal hinab, mal hinauf
+          for (let k = 0; k < 9; k++) { const q = (t * 0.22 + k * 0.113 + i * 0.07) % 1, s = k % 3 ? 1 : -1; c.globalAlpha = stepA(1 - q); box(c, X + (hash(k, i) - 0.5) * 100, Y + 44 + s * q * 90, k % 2 ? 4 : 6, 4, k % 2 ? '#1a0c1e' : mixHex(SOUL_COL[id], '#1a0a20', 0.6)); }
+          c.globalAlpha = 1;
+          tilted(c, im, X, Y - 136, slope);
+          if (ISLES[id].drip) for (let k = 0; k < 16; k++) { const q = (t * 0.7 + k / 16) % 1; c.globalAlpha = stepA(1 - q); box(c, X + (id === 'hell' ? -44 : 50) + (hash(k, 3) - 0.5) * 6, Y + 4 + q * q * 130, 4, 6 + q * 6, SOUL_COL[id]); }
+          c.globalAlpha = 1;
+        });
+        embers(c, t, 50, 0.8, ['#c84a6a', '#ffb0a0']);
+      },
+    },
+    {      // 3 Der Schatten: erst folgt das Spiegelbild, dann nicht mehr, dann steigt es heraus
+      steps: [() => { need('well0', () => layer(wellBack)); }, () => { need('well1', () => layer(wellStone)); }],
+      draw(c, t, pt, o) {
+        const pan = lerp(16, -12, ease(pt / 7)), X = -PAD - pan, wake = ease((pt - 1.1) / 0.4), leave = ease((pt - 1.9) / 0.6), rise = ease((pt - 2.4) / 1.3), hx = 440 + X, sx = 640 + X;
+        put(c, L.well0, pan, 0.5);
+        glow(c, veinGlow(), MX - PAD - pan * 0.5, WL, 760, 300, 0.2 + 0.5 * o.pulse);
+        // Wasser: die Halle steht kopfüber darin, Zeile für Zeile verschoben
+        const W0 = L.well0.c, wave = (y) => Math.round(Math.sin(y * 0.21 + t * 1.9) * (1 + (y - WL) * 0.018)) * 2;
+        box(c, 0, WL, VIEW_W, VIEW_H - WL, '#07030b');
+        c.save(); c.globalAlpha = 0.5;
+        for (let y = WL; y < 446; y += 2) { const sy = (WL >> 1) - 1 - ((y - WL) >> 1); if (sy >= 0) c.drawImage(W0, 0, sy, W0.width, 1, snap(-PAD - pan * 0.5) + wave(y), y, LW, 2); }
+        c.restore();
+        // sein Spiegelbild: der Schatten
+        const fr = breathe(t), sfr = leave > 0 && leave < 1 ? 'slashWind' : wake > 0 ? 'idle0' : fr, shade = (x, yFoot, up, cutY) => {
+          const s = o.hero(sfr, { pal: 'shadow', flip: !up && leave > 0 ? true : up }), r = o.hero(sfr, { pal: 'shadowRim', flip: !up && leave > 0 ? true : up });
+          if (!s || !r) return;
+          const w = s.cv.width, n = s.ay, put1 = (im, ox, oy) => { for (let j = 0; j < n; j++) { const y = up ? yFoot - j * 2 - 2 : yFoot + j * 2; if (up ? y > cutY : y < cutY) continue; c.drawImage(im, 0, n - 1 - j, w, 1, snap(x) - s.ax * 2 + (up ? 0 : wave(y)) + ox, y + oy, w * 2, 2); } };
+          for (const [a, b] of [[-2, 0], [2, 0], [0, up ? -2 : 2]]) put1(r.cv, a, b);
+          put1(s.cv, 0, 0);
+        };
+        const slide = lerp(hx, sx, leave);
+        if (rise < 1) { c.save(); c.globalAlpha = stepA(1 - rise, 8); shade(slide, WL + 2, false, WL); c.restore(); }
+        // Augen im Wasser, dann über Wasser; brow = ihre Höhe über dem Fuß in der Haltung idle0
+        const brow = { player: 72, axeman: 74, hexer: 80, clawer: 70 }[o.type] || 72, eyes = (x, y, k, dir) => { if (k <= 0) return; glow(c, veinGlow(), x, y, 90, 60, k); box(c, x - 4 + dir * 3, y - 1, 4, k > 0.5 ? 4 : 2, '#ff3a2a'); box(c, x + 4 + dir * 3, y - 1, 4, k > 0.5 ? 4 : 2, '#ff3a2a'); };
+        if (rise < 0.4) eyes(slide + wave(WL + brow), WL + brow, wake, leave > 0 ? -1 : 1);
+        // Ringe
+        for (let i = 0; i < 4; i++) for (const [x, k] of [[hx, 0.5], [sx, rise > 0 ? 1 : 0]]) { if (!k) continue; const q = (t * 0.4 + i / 4) % 1, rx = 40 + q * 170; c.globalAlpha = stepA((1 - q) * k); box(c, x - rx, WL + 3 + q * 22, rx * 0.5, 2, '#a84a68'); box(c, x + rx * 0.5, WL + 3 + q * 22, rx * 0.5, 2, '#a84a68'); c.globalAlpha = 1; }
+        box(c, 0, WL, VIEW_W, 2, '#5a2440');
+        put(c, L.well1, pan, 1);
+        heroAt(c, o, fr, hx, WL - 5, '#ffb0a0', { dirs: [[0, -2], [2, 0]] });
+        // er steigt heraus: Wasser rinnt von ihm ab
+        if (rise > 0) {
+          const h = (1 - rise) * 130;
+          glow(c, veinGlow(), sx, WL - 50, 260, 260, rise * (0.6 + 0.4 * o.pulse));
+          shade(sx, WL + 4 + snap(h), true, WL);
+          eyes(sx, WL + 4 - brow + h, rise > 0.55 ? 1 : 0, -1);
+          for (let i = 0; i < 26; i++) { const q = (t * 1.3 + i * 0.137) % 1; c.globalAlpha = stepA((1 - q) * (1.3 - rise)); box(c, sx + (hash(i, 5) - 0.5) * 70, Math.min(WL, WL - 90 + h + q * q * 110), 2, 6, '#8a2a48'); }
+          c.globalAlpha = 1;
+        }
+        for (let i = 0; i < 20; i++) { const q = (t * 0.5 + hash(i, 2)) % 1; box(c, MX - PAD - 90 + hash(i, 4) * 180, q * q * WL, 2, 6, '#8a4a66'); }      // Tropfen im Lichtschacht
+      },
+    },
+    {      // 4 Erwache: der Mond schlägt das Lid auf, über dem Barbaren hängt eine Welt kopfüber
+      steps: [() => { need('woke0', () => layer((c) => loneSky(c, WOKE))); }, ...Array.from({ length: EYES + 1 }, (_, i) => () => { need('eye' + i, () => dreamEye(i)); }), () => { need('woke1', () => layer(capPic)); }, () => { need('woke2', () => layer(raftPic)); }, ...isleSteps],
+      draw(c, t, pt, o) {
+        const pan = lerp(18, -14, ease(pt / 7)), X = -PAD - pan, dy = lerp(18, 0, ease(pt / 5)), [mx, my] = LONE.moon, open = ease((pt - 1.2) / 1.1), blink1 = t % 5.3 < 0.14 && pt > 4 ? 0.2 : 1, E = L['eye' + Math.round(open * blink1 * EYES)], ex = mx - PAD - pan * 0.1, ey = my + 6;
+        put(c, L.woke0, pan, 0.1);
+        glow(c, veinGlow(), ex, ey, 1100, 900, 0.3 + 0.3 * open + 0.4 * o.pulse);
+        c.drawImage(E.c, snap(ex - E.w / 2), snap(ey - E.h / 2), E.w, E.h);
+        if (open > 0.5) glow(c, pitGlow(), ex, ey, 420, 300, (open - 0.5) * (0.7 + 0.6 * o.pulse));
+        for (const [id, x, y, p, up] of [['ruins', 150, 250, 0.5, 1], ['spire', 846, 218, 0.4, -1], ['hell', 906, 356, 0.8, 1], ['forest', 214, 384, 0.9, -1]]) tilted(c, L['isle' + id], x - PAD - pan * p + Math.sin(t * 0.3 + x) * 6, y - (up > 0 ? 136 : 124) + Math.sin(t * 0.7 + x) * 7, Math.sin(t * 0.4 + x) * 0.1, up);
+        // die Horde zieht an der Decke entlang
+        c.save(); c.translate(0, 500 - dy); c.scale(1, -1);
+        put(c, L.woke1, pan, 0.8);
+        let x0 = 0;
+        for (const [i, [type, w]] of MARCH.entries()) { const px = ((x0 - t * 20) % MARCH_W + MARCH_W) % MARCH_W; x0 += w; for (const x of [px, px + MARCH_W]) if (x < LW + 80) putFig(c, fig(type, 'walk' + (Math.floor(t * 4 + i * 1.3) % 4), true, 'rgba(16,4,16,0.84)', '#d8586a', mx > x ? 1 : -1), x - PAD - pan * 0.8, capTop(snap(x) + 1) + 4); }
+        c.restore();
+        const bob = snap(Math.sin(t * 0.9) * 4);
+        // Glut und Steine fallen nach oben
+        for (let i = 0; i < 70; i++) { const q = (t * (0.16 + (i % 5) * 0.05) + i * 0.171) % 1; c.globalAlpha = stepA(1.2 - q); box(c, (i * 151.3) % 980 - 10 + Math.sin(t + i) * 8, 450 - q * q * 400, i % 6 ? 2 : 6, i % 6 ? 6 : 6, i % 6 ? (i % 3 ? '#d8506a' : '#ffb0a0') : '#241026'); }
+        c.globalAlpha = 1;
+        put(c, L.woke2, pan, 1, dy + bob);
+        const hx = LONE.x + X, hy = LONE.y + 18 + dy + bob, fr = pt < 0.5 ? 'dieLie' : pt < 1.0 ? 'crouch' : breathe(t);
+        glow(c, veinGlow(), hx, hy - 40, 300, 240, 0.3 + 0.5 * o.pulse);
+        heroAt(c, o, fr, hx, hy, '#ffd0a0', { dirs: [[-2, 0], [2, 0], [0, -2]], pal: pt > 1 ? 'glow' : 'normal' });
+      },
+    },
+  ];
   const CROWD = ['ghoul', 'brute', 'cultist', 'werewolf', 'orcguard', 'demon', 'archer', 'goblin', 'hellknight', 'troll', 'drowned', 'colossus', 'legionnaire', 'imp', 'treant', 'gravehound'];
   const spriteAt = (c, s, x, y) => { if (s) c.drawImage(s.cv, snap(x) - s.ax * 2, snap(y) - s.ay * 2, s.cv.width * 2, s.cv.height * 2); };
   const KNEEL = { brute: 20, demon: 20, troll: 20, colossus: 20, treant: 20, cultist: 11, orcguard: 11, hellknight: 11, legionnaire: 11, archer: 11 };
@@ -1282,6 +2025,13 @@ function makeStoryArt(P, K) {
   function heroAt(c, o, frame, x, y, edge, { dirs = [[2, 0], [0, -2]], flip = false, pal = 'normal' } = {}) {
     if (edge) for (const [a, b] of dirs) spriteAt(c, o.sil(o.type, frame, flip, edge), x + a, y + b);
     spriteAt(c, o.hero(frame, { flip, pal }), x, y);
+  }
+  // Aschegänger steigt aus dem Boden: q = 0 (verschüttet) … 1 (steht), Fuß bei (x, y)
+  function emerge(c, t, type, x, y, q, flip, rim, near = true) {
+    if (q <= 0) return;
+    const f = fig(type, q < 1 && Sprites.has(type, 'stagger') ? 'stagger' : 'walk' + (Math.floor(t * 1.6 + x * 0.01) % 4), flip, near ? 'rgba(10,9,14,0.62)' : 'rgba(26,27,36,0.6)', rim, flip ? 1 : -1, 'ash');
+    if (!f) return;
+    c.save(); c.beginPath(); c.rect(0, 0, VIEW_W, snap(y)); c.clip(); putFig(c, f, x + (q < 1 ? Math.round(Math.sin(t * 23)) * 2 : 0), y + 2 + (1 - q) * f.ay * 2); c.restore();
   }
   const breathe = (t) => (Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0');
   // Marsch über den Kamm, von rechts nach links; t = Sekunden, seit der Mond sie geweckt hat (0: sie kauern noch im Dunkel)
@@ -1314,16 +2064,18 @@ function makeStoryArt(P, K) {
   const mireGlow = lazy(() => makeGlow(60, 60, [[0, '#9affd0', 0.34], [0.5, '#3aa088', 0.13], [1, '#1a4a44', 0]], 5));
   const goldGlow = lazy(() => makeGlow(200, 200, [[0, '#ffd860', 0.5], [0.4, '#e08a1e', 0.22], [1, '#6a3408', 0]], 9));
   const sunGlow = lazy(() => makeGlow(240, 240, [[0, '#fff0b0', 0.7], [0.25, '#ffc060', 0.36], [0.6, '#f07848', 0.14], [1, '#8a3a5a', 0]], 10));
+  const veinGlow = lazy(() => makeGlow(200, 200, [[0, '#ff4a4a', 0.4], [0.4, '#c02048', 0.18], [1, '#5a0a3a', 0]], 9));      // Baals Traum: Schein im Herzschlag
+  const soulGlows = {}, soulLight = (id) => soulGlows[id] || (soulGlows[id] = makeGlow(80, 80, [[0, SOUL_COL[id], 0.34], [1, SOUL_COL[id], 0]], 5));
   let warmGlow = null;
-  function candleGlow(c, x, y, t) {
+  function candleGlow(c, x, y, t, k = 1) {
     warmGlow = warmGlow || makeGlow(340, 110, [[0, '#ff9a3c', 0.34], [0.5, '#c84a18', 0.14], [1, '#7a1a0a', 0]], 7);
-    glow(c, warmGlow, x, y, 680, 220, 0.75 + 0.1 * Math.sin(t * 7) + 0.08 * Math.sin(t * 11.3));
+    glow(c, warmGlow, x, y, 680, 220, k * (0.75 + 0.1 * Math.sin(t * 7) + 0.08 * Math.sin(t * 11.3)));
   }
 
   // steps: alles vorab backen (js/loader.js); mehrfach genannte Schritte nur einmal
   return {
     kinds: Object.keys(SCENES),
-    bottom: (kind) => (kind === 'intro' ? BOT : 402),
+    bottom: (kind) => (['intro', 'ash', 'dream'].includes(kind) ? BOT : 402),
     steps: [...new Set(Object.values(SCENES).flat().flatMap((s) => s.steps))],
     draw(c, kind, page, t, pt, o) { const S = SCENES[kind][Math.min(page, SCENES[kind].length - 1)]; for (const f of S.steps) while (f() === true); S.draw(c, t, pt, o); },
   };
