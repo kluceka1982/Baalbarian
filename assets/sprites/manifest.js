@@ -503,4 +503,34 @@ const SPRITE_MANIFEST = {
     frames: ['white', 'flash', 'violet'],
     variants: {  },
   },
+  merchant: {
+    sheet: 'merchant.png', cell: [72, 72], foot: [32, 69], cols: 8,
+    frames: ['idle0', 'idle1', 'idle2', 'idle3', 'blink', 'count0', 'count1', 'offer0', 'offer1'],
+    variants: { ashen: 'merchant-ashen.png', dream: 'merchant-dream.png' },
+  },
+  merchantcart: {
+    sheet: 'merchantcart.png', cell: [72, 80], foot: [69, 77], cols: 1,
+    frames: ['rest'],
+    variants: { ashen: 'merchantcart-ashen.png', dream: 'merchantcart-dream.png' },
+  },
+  merchantlamp: {
+    sheet: 'merchantlamp.png', cell: [24, 32], foot: [11, 7], cols: 2,
+    frames: ['lit0', 'lit1'],
+    variants: { ashen: 'merchantlamp-ashen.png', dream: 'merchantlamp-dream.png' },
+  },
+  merchantstall: {
+    sheet: 'merchantstall.png', cell: [144, 160], foot: [72, 158], cols: 2,
+    frames: ['back', 'front'],
+    variants: { ashen: 'merchantstall-ashen.png', dream: 'merchantstall-dream.png' },
+  },
+  merchantbust: {
+    sheet: 'merchantbust.png', cell: [128, 136], foot: [60, 134], cols: 6,
+    frames: ['idle0', 'idle1', 'idle2', 'blink', 'glad', 'stern'],
+    variants: { ashen: 'merchantbust-ashen.png', dream: 'merchantbust-dream.png' },
+  },
+  merchantglim: {
+    sheet: 'merchantglim.png', cell: [40, 56], foot: [19, 7], cols: 2,
+    frames: ['lit0', 'lit1'],
+    variants: { ashen: 'merchantglim-ashen.png', dream: 'merchantglim-dream.png' },
+  },
 };

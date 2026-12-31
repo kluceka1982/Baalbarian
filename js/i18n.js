@@ -67,6 +67,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.35', 'Der Wanderhändler, neu geformt', [
+          'Der Händler ist neu gezeichnet: ein gebeugter Alter mit Bart, Schulterfell und goldenen Augen neben einem Karren mit gestreifter Plane. Kommst du näher, weist er auf seine Waren, sonst zählt er Münzen. In der Aschenacht und in Baals Traum trägt er andere Farben.',
+          'Im Laden sitzt er dir jetzt groß hinter der Theke gegenüber und verzieht die Miene, je nachdem, ob du kaufst oder dir das Gold fehlt. Seine Waren stehen auf einer eisenbeschlagenen Holztafel.',
+        ]],
         ['0.10.34', 'Bilder und Klang mit langem Atem', [
           'Alle Storybilder stehen jetzt länger und wechseln im Takt der Musik, im Vorspann schwillt sie so mit jeder Zeile hörbar an.',
           'Die Enden haben eigene Musikstücke, jedes in seiner Stimmung.',
@@ -3672,6 +3676,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.35', 'The Wandering Merchant, Reshaped', [
+          'The merchant has been redrawn: a stooped old man with a beard, a fur mantle and golden eyes, beside a cart with a striped awning. Step closer and he points to his wares, otherwise he counts his coins. In the Night of Ash and in Baal’s Dream he wears other colours.',
+          'In his shop he now faces you from behind the counter, and his expression changes when you buy or when you lack the gold. His wares are listed on an iron-bound wooden board.',
+        ]],
         ['0.10.34', 'Pictures and Music That Breathe', [
           'All story pictures now stay on screen longer and change in time with the music, so in the prologue you can hear it swell with every line.',
           'The endings have music of their own, each in its own mood.',

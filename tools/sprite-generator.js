@@ -7837,6 +7837,347 @@ for (let i = 0; i < 4; i++) { const a0 = LO[0] + 7.6 - i * 4.8, w = 9.6 - Math.m
     igRender(G, { scene: bau(), near: 50, far: -40, tilt: 0.04, gap: 5, inner: BA_INNEN, paint(x, y, z, n, m, k) { const b = azBay(x, y); if (m === 'schwarz') { const s = baStrich(x + 4, y - 13, BA_SIEGEL.map(([p, q]) => [[p[0] * 0.72, p[1] * 0.72], [q[0] * 0.72, q[1] * 0.72]])); return s < 0.8 ? 'Q' : s < 1.7 ? 'O' : 'z'; } return baFarbe(x, y, z, n, m, k, b); } });
   } };
 
+  /* =========================================================
+     Der Wanderhändler (v0.10.35) – als räumliche Form berechnet wie Malakar (igRender). Fußpunkt = Boden, schaut nach rechts;
+     x nach vorn, y nach oben, z zum Betrachter. Ein gebeugter Alter in geflickter Kutte mit Schulterfell, Kapuze tief im Gesicht:
+     Man sieht nur zwei goldene Augen, eine lange Nase und den Bart. Der Karren (merchantcart) steht für sich, damit er beim Umdrehen
+     stehen bleibt; sein Fußpunkt ist der des Händlers. Die Laterne (merchantlamp) hängt am Haken des Stabs (HD_HAKEN, in
+     js/render.js als LAMP_HOOK) und pendelt; ihr Ankerpunkt ist der Haken. Stufen: Varianten ashen (Aschenacht), dream (Baals Traum).
+     ========================================================= */
+  const HD_PAL = {
+    k: '#07040a',
+    0: '#0d0813', 1: '#1b1222', 2: '#2d2038', 3: '#443150', 4: '#5f486c', 5: '#83698c', 6: '#ad95b0',      // Kutte
+    a: '#150c0a', b: '#33201a', c: '#5a3c2a', d: '#87613f', e: '#b48f60', f: '#dcc090',                     // Fell, Sackleinen
+    m: '#2a1412', n: '#5c3224', p: '#9c6444', q: '#d8a274',                                                 // Haut
+    A: '#3c3840', B: '#76707a', C: '#b2aaae', D: '#ece4dc',                                                 // Bart, Gebein
+    s: '#3c2208', t: '#85561a', u: '#d09a34', v: '#ffe694',                                                 // Gold
+    S: '#160c0a', T: '#38221a', U: '#664430', V: '#98704c',                                                 // Holz
+    z: '#0c0a10', E: '#25222c', F: '#504c5a', X: '#96949e',                                                 // Eisen
+    g: '#280a0e', h: '#5c1418', i: '#98282a', j: '#d05a44',                                                 // rotes Tuch
+    G: '#0c2a1c', H: '#1e6038', I: '#4caa58', J: '#b8f09a', K: '#1c1a44', L: '#4a4aa0', M: '#9aa8f0',      // Trankglas
+    y: '#ffc83a', Y: '#fff4b8', o: '#c8641c', O: '#ff9a34', Q: '#ffe07a', W: '#fffbe0',                     // Augen, Laternenlicht
+  };
+  const HD_ASHEN = { 0: '#0c0c10', 1: '#1a1a20', 2: '#2c2c34', 3: '#45454e', 4: '#66656e', 5: '#8f8d94', 6: '#c0bcbe',
+    a: '#100e10', b: '#28252a', c: '#474248', d: '#6e676a', e: '#9a9292', f: '#c8c0ba', g: '#1c0c0c', h: '#421a16', i: '#702c20', j: '#a85038',
+    m: '#241a1a', n: '#4e403c', p: '#867068', q: '#c0a898', y: '#ff8a2a', Y: '#ffe0a0' };
+  const HD_DREAM = { 0: '#10030c', 1: '#200818', 2: '#380e2a', 3: '#54163c', 4: '#74244e', 5: '#963c66', 6: '#bc6c88',
+    a: '#120818', b: '#261432', c: '#402652', d: '#603e78', e: '#866298', f: '#b492c4', g: '#1a0826', h: '#3a1058', i: '#6a2494', j: '#a858d0',
+    m: '#24101e', n: '#523048', p: '#8c5c78', q: '#c898ac', y: '#ff6ac0', Y: '#ffe0f4' };
+  for (const t of ['merchant', 'merchantcart', 'merchantlamp']) PAL[t] = HD_PAL;
+  VARIANTS.merchant = VARIANTS.merchantcart = { ashen: HD_ASHEN, dream: HD_DREAM };
+  VARIANTS.merchantlamp = { ashen: { o: '#a83a14', O: '#f07024', Q: '#ffb050', W: '#ffeccc' }, dream: { o: '#a02a90', O: '#e858c0', Q: '#ffa8e4', W: '#fff0fc' } };
+  Object.assign(GRID, { merchant: [110, 90, 46, 82], merchantcart: [130, 100, 90, 92], merchantlamp: [40, 44, 20, 12] });
+  Object.assign(IG_RAMP, { krobe: '0123456', kfell: 'abcdef', khaut: 'mnpq', kbart: 'ABCD', kholz: 'STUV', ktuch: 'ghij', ksack: 'bcdef', kgruen: 'GHIJ', kblau: 'KLM' });
+  Object.assign(IG_TON, { krobe: [1.12, 0.06, 1, 0.4, 0.06], kfell: [1.05, 0.06, 1, 0, 0], khaut: [1.2, 0.16, 1, 0, 0.2], kbart: [1.15, 0.2, 1, 0, 0.1], kholz: [1.15, 0.1, 1, 0, 0.08],
+    ktuch: [1.12, 0.08, 1, 0, 0], ksack: [1.05, 0.08, 1, 0, 0], kgruen: [0.9, 0.18, 1, 0, 0.9], kblau: [0.9, 0.18, 1, 0, 0.9] });
+  const HD_INNEN = { 6: '3', 5: '2', 4: '1', 3: '1', 2: '0', 1: '0', f: 'd', e: 'c', d: 'b', c: 'a', b: 'a', q: 'n', p: 'n', n: 'm', D: 'B', C: 'A', B: 'A', v: 't', u: 's', t: 's', V: 'T', U: 'S', T: 'S', X: 'E', F: 'z', E: 'z', j: 'h', i: 'g', h: 'g', J: 'H', I: 'G', H: 'G', M: 'L', L: 'K' };
+  const HD_HAKEN = [31, 57];
+  const hdFrac = (v) => v - Math.floor(v);
+
+  // Haupt im eigenen Raum (x zum Gesicht, y nach oben, z zur Seite), Halbmesser der Kapuze rund 10
+  function hdHaupt(x, y, z, lid, fein = false) {
+    const az = Math.abs(z);
+    igPut(igBall(x - 0.5, y + 0.5, z, 7.4, 7.6, 6.6) * 0.86, 'ink');
+    if (lid < 1) igPut(igBall(x - 7.2, y - 0.8, az - 3, 1.5, 1.35 * (1 - lid * 0.6), 1.7) * 0.86, dmLen(x - 8.4, y - 0.9, az - 3) < 0.9 ? 'glint' : 'eye');
+    const nase = igJoin(igCap(x, y, z, [6.6, 0.6, 0, 1.5], [11.6, -3.4, 0, 1.7]), igBall(x - 11.8, y + 3.8, z, 1.9, 1.8, 1.8), 1);
+    igPut(igJoin(nase, igBall(x - 6.6, y + 2.8, az - 3.2, 2, 1.5, 2), 1) * 0.86, 'khaut', 0.06);
+    if (fein) {      // im Laden: Wangen, Brauen, Warze, Schnurrbart
+      igPut((igBall(x - 5.6, y + 1.2, az - 3.6, 2.4, 1.5, 2.2) - Math.sin(y * 5) * 0.08) * 0.84, 'khaut', -0.12); igPut(igCap(x, y, az, [8.3, 2.5, 1, 0.55], [6.8, 3.4, 5, 0.7]) * 0.84, 'kbart', 0.05);
+      igPut(vhBall(x, y, z, [12.4, -3, 1.3], 0.5) * 0.84, 'khaut', -0.1); igPut((igCap(x, y, az, [9.4, -5, 0.6, 1.1], [7.4, -7.6, 5, 0.4]) - Math.sin(z * 5) * 0.12) * 0.82, 'kbart', 0.12);
+    }
+    // Bart: breiter Bausch, in eine Spitze auslaufend
+    const bart = igJoin(igBall(x - 7, y + 6.6, z, 4, 3, 4.6), igCap(x, y, z, [9, -8, 0, 3.6], [12.4, -17.5, 0, 0.6]), 2) - Math.sin(z * 2.6 + y * 0.4) * 0.3, str = fein ? Math.sin(z * 4.4 + Math.sin(y * 0.8) * 1.6 + (x - y) * 0.5) : 0;
+    igPut((bart - str * 0.16) * 0.82, 'kbart', Math.sin(z * 2.6 + y * 0.4) * 0.14 + (str < -0.55 ? -0.24 : str * 0.1));
+    // Kapuze: tief über der Stirn, die Spitze fällt nach hinten
+    const c0 = igJoin(igJoin(igBall(x + 1, y - 0.8, z, 10, 10, 9.6), igJoin(igCap(x, y, z, [-3, 5, 0, 7], [-11, 9, 0, 3.8]), igCap(x, y, z, [-11, 9, 0, 3.8], [-17.5, 3.4, 2, 1.2]), 2), 4), igCap(x, y, z, [-2, -5, 0, 9], [-4, -11, 0, 9.6]), 4);
+    const rim = x - 3.6 + Math.max(0, -y - 1) * 0.42 - Math.max(0, y - 2) * 0.72, falte = Math.sin(Math.atan2(y - 1, x + 3) * 6 + az * 0.4) * 0.4;
+    igPut(Math.max(c0 - falte, -(c0 + 1.5), rim, -y - 11) * 0.74, c0 < -0.8 ? 'ink' : 'krobe', rim > -1.6 ? 0.2 : falte * 0.2);
+  }
+
+  // Arme: weite Ärmel, knochige Hände
+  const hdArm = (add, S, H, bieg, tn) => {
+    const e = dmV(H, S, -1), d = dmLen(...e) || 1, n = dmNorm(e), hh = Math.min(9, Math.sqrt(Math.max(4, 144 - d * d / 4))), sd = dmNorm(dmCross(n, [0, 0, 1])), E = [0, 1, 2].map((i) => S[i] + e[i] * 0.5 + sd[i] * hh * bieg), u2 = dmNorm(dmV(H, E, -1)), l2 = dmLen(...dmV(H, E, -1));
+    add([S, E, H], 9, (x, y, z) => {
+      igPut(igCap(x, y, z, vhAt(E, 1.9), vhAt(H, 1.6)) * 0.86, 'khaut', tn);
+      const f1 = Math.sin((x - y) * 0.9) * 0.35;
+      igPut((igCap(x, y, z, vhAt(S, 5.6), vhAt(E, 4.6)) - f1) * 0.8, 'krobe', tn + f1 * 0.24);
+      const p = dmV([x, y, z], E, -1), u = dmDot(p, u2), rr = dmLen(p[0] - u2[0] * u, p[1] - u2[1] * u, p[2] - u2[2] * u), R = 4 + Math.max(0, u / l2) * 2.2 + Math.max(0, -(p[1] - u2[1] * u) / 6) * Math.max(0, u / l2) * 1.5;
+      igPut(Math.max(rr - R - f1, -(rr - R + 1.3 + Math.max(0, l2 * 0.4 - u)), -u - 2, u - l2 * 0.76) * 0.7, rr < R - 0.8 ? 'ink' : 'krobe', l2 * 0.76 - u < 1.4 ? 0.14 : tn + f1 * 0.24);
+    });
+    return u2;
+  };
+  const hdFinger = (add, P, u, v, griff) => {
+    const f = [], w = dmCross(u, v), p = (a, b, c) => [0, 1, 2].map((i) => P[i] + u[i] * a + v[i] * b + w[i] * c);
+    for (let i = 0; i < 4; i++) f.push(griff ? [p(-1, (i - 1.5) * 1.7, 2.2), p(1.8, (i - 1.5) * 1.7, 2.2), p(2.4, (i - 1.5) * 1.7, 0)] : [p(1.2, 0, (i - 1.5) * 1.3), p(3.6, 0.2, (i - 1.5) * 1.7), p(5.6, 1.5, (i - 1.5) * 1.9)]);
+    if (!griff) f.push([p(-0.4, 0.6, 1.8), p(1.4, 2.2, 2.8), p(3, 3.2, 2.4)]);
+    add([P, ...f.flat()], 2, (x, y, z) => { igPut(vhBall(x, y, z, P, 2.1) * 0.86, 'khaut', 0.06); for (const q of f) { igPut(igCap(x, y, z, vhAt(q[0], 0.95), vhAt(q[1], 0.85)) * 0.88, 'khaut', 0.14); igPut(igCap(x, y, z, vhAt(q[1], 0.85), vhAt(q[2], 0.55)) * 0.88, 'khaut', 0.08); } });
+  };
+  const hdQuader = (x, y, z, a, b, r = 0.4) => { const c = [0, 1, 2].map((i) => [x, y, z][i] - (a[i] + b[i]) / 2), h = [0, 1, 2].map((i) => Math.abs(b[i] - a[i]) / 2 - r), q = [0, 1, 2].map((i) => Math.abs(c[i]) - h[i]); return dmLen(...q.map((v) => Math.max(v, 0))) + Math.min(0, Math.max(...q)) - r; };
+  const hdSack = (add, cx, cy, cz, r, tn) => add([[cx, cy, cz], [cx, cy + r, cz]], r * 1.3, (x, y, z) => igPut((igJoin(igBall(x - cx, y - cy, z - cz, r, r * 0.95, r * 0.9), igCap(x, y, z, [cx, cy + r * 0.8, cz, r * 0.26], [cx + 1, cy + r * 1.3, cz, r * 0.34]), 1.6) - Math.sin((x - cx) * 1.3 + y * 0.3) * 0.25) * 0.82, 'ksack', tn + Math.sin((x - cx) * 1.3 + y * 0.3) * 0.08));
+  const hdKrug = (add, cx, r, m, tn = 0, boden = 29, cz = 12) => { const y0 = boden + r; add([[cx, y0, cz], [cx, y0 + r * 2, cz]], r * 1.2, (x, y, z) => { igPut(igJoin(igBall(x - cx, y - y0, z - cz, r, r, r), igCap(x, y, z, [cx, y0 + r, cz, r * 0.42], [cx, y0 + r * 1.6, cz, r * 0.4]), 0.8) * 0.84, m, tn); igPut(Math.max(Math.hypot(x - cx, z - cz) - r * 0.46, Math.abs(y - y0 - r * 1.8) - r * 0.3) * 0.84, 'kholz', 0.2); }); };
+  /** o: { atem (0…1), kopf [dx, dy], neig (Haupt nickt, rad), hand [x, y, z] der freien Hand, bieg (Ellbogen), offen (Handfläche nach oben), muenze (Münzen in der Hand: 0 keine), lid } */
+  function haendler(G, o = {}) {
+    const { add, bau } = baTeile(), at = o.atem || 0, up = at * 1.1, sh = [1, 36 + up], hd = [8.6 + (o.kopf ? o.kopf[0] : 0), 43.6 + up + (o.kopf ? o.kopf[1] : 0)];
+    // Kutte: weiter Kegel, vorn übereinandergeschlagen, Saum in Fetzen
+    const ax = (y) => -1.5 + (y / 38) ** 1.6 * 3, rad = (y) => (y < 21 ? 13.6 - y * 0.2 : 9.4 + Math.sin((y - 21) / 17 * Math.PI) * 1.4);
+    add([[-17, 0, 14], [16, 42 + up, -14]], 1, (x, y, z) => {
+      const dx = x - ax(Math.min(y, 38)), ph = Math.atan2(z, dx), r = Math.hypot(dx, z * 1.06), k = Math.max(0, 1 - y / 24), fa = Math.sin(ph * 8 + Math.sin(y * 0.12) * 1.2) * (0.25 + k * 0.85);
+      const saum = 1.4 + dmNoise(ph * 3.2 + 20, 4) * 2.6 + Math.max(0, Math.sin(ph * 11)) * 1.2, R = rad(Math.min(y, 38)) + fa;
+      const nah = Math.abs(ph - 0.62 - y * 0.012) * r;      // Kante des Umschlags
+      igPut(Math.max(r - R, y - 38 - up, saum - y) * 0.66, 'krobe', nah < 0.7 && y < 34 ? -0.26 : fa * 0.16 + (y < saum + 1.8 ? -0.12 : 0));
+    });
+    add([[-7, 0, 4], [12, 5, -8]], 3, (x, y, z) => { for (const [fx, fz] of [[5.4, 6], [1.4, -5]]) igPut(igJoin(igBall(x - fx, y - 1.8, z - fz, 5.4, 2.4, 2.7), igBall(x - fx - 4.6, y - 2, z - fz, 2, 2, 2), 1) * 0.84, 'kholz', -0.08); });
+    // Buckel und Schulterfell in zwei zottigen Lagen
+    const BU = [-5, 34 + up, 0];
+    add([BU, sh], 15, (x, y, z) => {
+      const c = igJoin(igBall(x - BU[0], y - BU[1], z, 9.4, 8.6, 10.6), igBall(x - sh[0] - 2, y - sh[1] + 1, z, 9.4, 6.4, 11.6), 4), ph = Math.atan2(z, x - 0.5), t = Math.abs(hdFrac(ph * 2.3 + (y > 32 + up ? 0.5 : 0)) - 0.5) * 2;
+      const zott = Math.sin(ph * 21 + y * 0.5) * 0.35, unt = 26 + up + t * 4.6, mitte = Math.abs(y - 33 - up - t * 3) < 0.7;
+      igPut(Math.max(c - 1.1 - zott, unt - y) * 0.7, 'kfell', mitte ? -0.24 : zott * 0.3 + (y - unt < 1.4 ? -0.1 : 0.02));
+    });
+    add([[9, 33 + up, 9]], 4, (x, y, z) => { const r = Math.hypot(x - 8.6, y - 33 - up, z - 9.4); igPut((r - 2.3) * 0.84, r < 9 && Math.hypot(x - 9.2, y - 33.4 - up) < 0.9 ? 'ink' : 'jgold', 0.08); });      // Fibel
+    // Gürtel mit Schnalle, Geldkatze, Schlüsselring und Schriftrollen
+    add([[-13, 17, 13], [13, 23, -13]], 1, (x, y, z) => { const dx = x - ax(20), r = Math.hypot(dx, z * 1.06), ph = Math.atan2(z, dx); igPut(Math.max(Math.abs(r - 11) - 0.9, Math.abs(y - 20.4) - 1.5) * 0.76, Math.abs(ph - 0.75) < 0.17 ? 'jgold' : 'kholz', Math.abs(ph - 0.75) < 0.17 ? 0.1 : Math.sin(ph * 26) * 0.08); });
+    add([[1, 15, 13]], 6, (x, y, z) => {
+      igPut(igJoin(igBall(x - 1, y - 14.2, z - 12, 4.1, 4.4, 3.6), igCap(x, y, z, [1, 18, 11.6, 1.6], [1, 20, 11, 1.2]), 1.4) * 0.84, 'ksack', 0.06 + Math.sin((x - 1) * 1.6 + y * 0.3) * 0.1);
+      igPut(Math.max(Math.abs(Math.hypot(x - 1, z - 11.8) - 2.1) - 0.5, Math.abs(y - 17.9) - 0.6) * 0.8, 'jgold', 0.1);
+    });
+    add([[-7, 15, 10]], 6, (x, y, z) => { const r = Math.hypot(x + 7.4, y - 15.4); igPut((Math.hypot(r - 2.8, z - 10.6) - 0.55) * 0.84, 'jgold', 0.05); for (const [a, l] of [[-0.4, 5], [0.1, 6.4], [0.6, 4.6]]) igPut(igCap(x, y, z, [-7.4 + a * 3, 12.6, 10.8, 0.55], [-7.4 + a * 5, 12.6 - l, 11, 0.8]) * 0.84, 'jeisen', 0.16); });
+
+    // Stab: knorrig, oben zum Haken gebogen
+    const stab = dgCurve3([[20, 0, 1], [20.6, 20, 1], [19.6, 40, 1], [20.4, 54, 1], [23, 61.5, 1], [28, 62.6, 1], [31, 60, 1]], 5).map((p, i) => vhAt([p[0] + Math.sin(i * 1.7) * 0.4, p[1], p[2]], 1.5 - i * 0.022));
+    add(stab, 2, (x, y, z) => igPut((igChain(x, y, z, stab) - Math.sin(y * 0.8 + x) * 0.16) * 0.82, 'kholz', 0.05 + Math.sin(y * 0.8 + x) * 0.1));
+    add([[20, 0, 1], [20, 53, 1]], 3, (x, y, z) => { for (const [q, r] of [[1.4, 2.1], [45, 2.1], [48, 2.1]]) igPut(Math.max(Math.hypot(x - 20, z - 1) - r, Math.abs(y - q) - (q < 5 ? 1.8 : 0.7)) * 0.78, q < 5 ? 'jeisen' : 'jgold', 0.08); });
+    add([[31, 59, 1]], 3, (x, y, z) => igPut((Math.hypot(Math.hypot(x - 31, y - 58.4) - 1.4, z - 1) - 0.5) * 0.84, 'jeisen', 0.2));
+    // Glücksbringer am Stab: ein Zahn und eine Feder
+    add([[18, 43, 3], [16, 33, 4]], 3, (x, y, z) => { igPut(igCap(x, y, z, [18.6, 45, 2.6, 0.4], [17.4, 39, 4, 0.4]) * 0.84, 'kholz', 0.1); igPut(igCap(x, y, z, [17.4, 39, 4, 1.2], [16.4, 34.6, 4, 0.3]) * 0.84, 'kbart', 0.1); });
+    const HF = [19.6, 30 + up * 0.5, 2.4];
+    hdArm(add, [5, 34 + up, -5], HF, -0.6, -0.04); hdFinger(add, HF, [0.8, 0, 0.6], [0, 1, 0], true);
+
+    // freie Hand
+    const HB = o.hand || [6, 24.5, 14.5], SB = [-3, 34 + up, 11], uB = hdArm(add, SB, HB, o.bieg ?? -0.6, 0.03);
+    if (o.offen) hdFinger(add, HB, dmNorm([uB[0], uB[1] * 0.3, uB[2]]), [0, 1, 0], false); else hdFinger(add, HB, dmNorm([0.8, -0.1, 0.4]), [0, 1, 0], false);
+    if (o.muenze) for (const [cx, cy] of o.muenze) add([[HB[0] + cx, HB[1] + cy, HB[2] + 1]], 3, (x, y, z) => igPut(Math.max(Math.hypot(x - HB[0] - cx, y - HB[1] - cy) - 1.9, Math.abs(z - HB[2] - 1) - 0.8) * 0.8, 'jgold', 0.2));
+
+    // Haupt, zum Betrachter gedreht
+    const HS = 0.92, yw = 0.62, ch = Math.cos(yw), sn = Math.sin(yw), P = igTurn(-(o.neig || 0) + 0.1), lid = o.lid || 0;
+    add([[hd[0] - 16, hd[1] - 16, -14], [hd[0] + 15, hd[1] + 15, 16]], 1, (vx, vy, vz) => {
+      const px = vx - hd[0], pz = vz - 2, [x, y] = P(px * ch + pz * sn, vy - hd[1]), z = -px * sn + pz * ch, d0 = igD, m0 = igM, t0 = igT;
+      igD = 1e3; hdHaupt(x / HS, y / HS, z / HS, lid); igD *= HS;
+      if (igD > d0) { igD = d0; igM = m0; igT = t0; }
+    });
+    const scene = bau();
+    igRender(G, { scene, near: 32, far: -26, tilt: 0.05, ground: true, gap: 3, inner: HD_INNEN, paint: (x, y, z, n, m, k) => {
+      if (m === 'krobe' && y < 30) {      // Flicken mit Nähten
+        for (const [fx, fy, w, h, r] of [[8.4, 8, 2.8, 3, 0.15]]) {
+          const u = (x - fx) + (y - fy) * r, v = (y - fy) - (x - fx) * r; if (z < 2 || Math.abs(u) > w || Math.abs(v) > h) continue;
+          if (Math.abs(u) > w - 0.9 || Math.abs(v) > h - 0.9) return Math.round(u + v) & 1 ? 'e' : null;
+          return 'ghij'[Math.max(0, Math.min(3, Math.floor(k * 5.4 + azBay(x, y) * 0.8)))];
+        }
+      }
+      return null;
+    } });
+  }
+  FRAMES.merchant = {};
+  for (let i = 0; i < 4; i++) FRAMES.merchant['idle' + i] = (G) => haendler(G, { atem: [0, 0.5, 1, 0.5][i], kopf: [0, [0, 0, 0.4, 0.4][i]] });
+  FRAMES.merchant.blink = (G) => haendler(G, { lid: 1 });
+  FRAMES.merchant.count0 = (G) => haendler(G, { neig: -0.22, kopf: [0, -0.6], hand: [12, 28, 15], offen: true, muenze: [[4, 2.4]] });
+  FRAMES.merchant.count1 = (G) => haendler(G, { neig: -0.12, kopf: [0, -0.2], hand: [12, 28.6, 15], offen: true, muenze: [[4, 9]] });
+  FRAMES.merchant.offer0 = (G) => haendler(G, { atem: 0.4, neig: 0.08, hand: [-19, 31, 12], bieg: 0.5, offen: true });
+  FRAMES.merchant.offer1 = (G) => haendler(G, { atem: 0.9, neig: 0.12, hand: [-20, 33, 12], bieg: 0.5, offen: true });
+
+  // Karren mit Plane; x von −64 bis −14, die Deichsel ruht vorn auf einer Stütze
+  function haendlerKarren(G) {
+    const { add, bau } = baTeile(), X0 = -61, X1 = -19, XM = -40;
+    const holz = (a, b, tn = 0, m = 'kholz') => add([a, b], 1.5, (x, y, z) => igPut(hdQuader(x, y, z, a, b) * 0.86, m, tn + Math.sin((Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? y * 1.7 + x * 0.12 : x * 1.7 + y * 0.12)) * 0.07));
+    // Kasten: Boden, drei Bretter je Seite, Eisenbänder
+    holz([X0, 15, -12], [X1, 17.4, 12], -0.1);
+    for (const z of [11, -13]) for (let i = 0; i < 3; i++) holz([X0 - 1, 17.6 + i * 3.7, z], [X1 + 1, 20.9 + i * 3.7, z + 2], [0.02, 0.1, -0.03][i]);
+    holz([X0 - 1.6, 16, -12], [X0 + 0.4, 28, 12], -0.05); holz([X1 - 0.4, 16, -12], [X1 + 1.6, 28, 12], 0.06);
+    for (const x of [X0 + 3, XM, X1 - 3]) add([[x, 15, 14], [x, 29, 14]], 3, (px, y, z) => { igPut(hdQuader(px, y, z, [x - 1.2, 15.6, 12.4], [x + 1.2, 28.8, 13.8]) * 0.86, 'jeisen', 0); for (const h of [17.6, 26.8]) igPut(igBall(px - x, y - h, z - 13.8, 0.9, 0.9, 0.8) * 0.86, 'jeisen', 0.34); });
+    // Räder mit Speichen, Eisenreif und Nabe
+    for (const [z0, tn] of [[16, 0.04], [-16, -0.16]]) add([[XM - 13, 0, z0 - 2], [XM + 13, 26, z0 + 2]], 1, (x, y, z) => {
+      const u = x - XM, v = y - 12.6, r = Math.hypot(u, v), w = z - z0, a = Math.atan2(v, u) + 0.2, i = Math.round(a / (Math.PI / 4)), q = Math.abs(a - i * Math.PI / 4) * r;
+      igPut(Math.max(Math.abs(r - 10.6) - 1.3, Math.abs(w) - 1.4) * 0.82, 'kholz', tn + 0.06); igPut(Math.max(Math.abs(r - 12.3) - 0.6, Math.abs(w) - 1.6) * 0.82, 'jeisen', tn + 0.1);
+      igPut(Math.max(q - 0.95, r - 10, Math.abs(w) - 0.9) * 0.8, 'kholz', tn + 0.08); igPut(Math.max(r - 3.1, Math.abs(w) - 2.2) * 0.84, 'kholz', tn - 0.04); igPut(igBall(u, v, w - Math.sign(z0) * 2.2, 1.6, 1.6, 1.3) * 0.84, 'jeisen', 0.3);
+    });
+    // Deichsel und Stütze
+    for (const z of [8, -8]) { const p = [[X1, 18.6, z, 1.5], [X1 + 9, 19, z, 1.4], [X1 + 15, 21, z * 0.9, 1.2]]; add(p, 2, (x, y, zz) => igPut(igChain(x, y, zz, p) * 0.84, 'kholz', z > 0 ? 0.08 : -0.12)); }
+    add([[X1 + 3, 0, 8], [X1 + 1, 18, 8]], 3, (x, y, z) => igPut(igCap(x, y, z, [X1 + 1, 18, 8, 1.2], [X1 + 3.4, 1, 8, 1]) * 0.84, 'kholz', 0));
+    // Pfosten und Plane: geflicktes Tuch, in der Mitte durchhängend, mit Zacken und Münzen am Rand
+    for (const [x, z] of [[X0, 11], [X1, 11], [X0, -11], [X1, -11]]) holz([x - 1, 26, z - 1], [x + 1, 60, z + 1], z > 0 ? 0.06 : -0.14);
+    const dach = (x, z) => { const u = (x - XM) / 25; return 58.6 + u * u * 3.4 + (1 - (z / 16) ** 2) * 6 + Math.sin(x * 0.5) * 0.35; };
+    add([[X0 - 5, 47, -17], [X1 + 5, 71, 17]], 1, (x, y, z) => {
+      const zz = Math.max(-15, Math.min(15, z)), xx = Math.max(X0 - 4, Math.min(X1 + 4, x)), h = dach(xx, zz), aus = Math.max(Math.abs(x - XM) - 25, Math.abs(z) - 15), bahn = Math.floor((x - X0 + 4) / 7.15);
+      igPut(Math.max(Math.abs(y - h) - 0.9, aus) * 0.7, bahn & 1 ? 'ktuch' : 'ksack', -0.3 + (dmNoise(x * 0.3 + 4, z * 0.3 + 9) - 0.5) * 0.36);
+      // Behang vorn und hinten
+      const g = hdFrac((x - X0 + 4) / 7.15), za = 7.4 - Math.abs(g - 0.5) * 7, y0 = dach(xx, 15);
+      igPut(Math.max(Math.abs(Math.abs(z) - 15.2 - Math.sin(x * 0.9) * 0.3) - 0.7, y - y0 - 0.6, y0 - za - y, Math.abs(x - XM) - 25) * 0.66, bahn & 1 ? 'ktuch' : 'ksack', -0.12 + Math.sin(x * 0.9) * 0.1 + (dmNoise(x * 0.4 + 2, y * 0.4) - 0.5) * 0.3);
+    });
+    for (let i = 0; i < 7; i++) { const x = X0 - 4 + (i + 0.5) * 7.15, y = dach(x, 15) - 8.4; add([[x, y, 15.6]], 2.4, (a, b, c) => igPut(Math.max(Math.hypot(a - x, b - y) - 1.3, Math.abs(c - 15.6) - 0.6) * 0.84, 'jgold', 0.12)); }
+
+    // Ladung: Säcke, Truhe, Fass mit Klingen, Krüge auf dem Rand
+    hdSack(add, -54, 32, 2, 7, 0.02); hdSack(add, -47.6, 30.4, 6, 5.6, 0.1);
+    add([[-41, 27, -4], [-25, 40, 9]], 2, (x, y, z) => {      // Truhe, einen Spalt offen, Gold quillt hervor
+      const u = x + 33, band = Math.abs(Math.abs(u) - 5) < 1.1, v = hdQuader(x, y, z, [-40.6, 25, -4], [-25.4, 32.6, 8.6]), [a, b] = igTurn(-0.32)(z + 4, y - 34.4), dk = Math.max(Math.hypot((a - 6) * 0.9, b) - 5.8, -b, Math.abs(u) - 7.6);
+      igPut(v * 0.84, band ? 'jgold' : 'kholz', band ? 0 : 0.1 + Math.sin(y * 2) * 0.05); igPut(dk * 0.8, band ? 'jgold' : 'kholz', band ? 0.06 : 0.12);
+      igPut((igBall(u, y - 32.6, z - 5, 6.8, 2.4, 4) - Math.sin(x * 2.1) * Math.sin(z * 2.3 + y) * 0.4) * 0.8, 'jgold', 0.18 + Math.sin(x * 2.7 + y * 3) * 0.14);
+      igPut(Math.max(Math.hypot(u, y - 30) - 1.7, Math.abs(z - 9) - 0.6) * 0.84, Math.hypot(u, y - 29.8) < 0.8 ? 'ink' : 'jgold', 0.14);
+    });
+    hdKrug(add, -23.4, 2.7, 'kgruen'); hdKrug(add, -58, 2.5, 'kblau', 0.04);
+    // unter der Plane: Kette, Schädel, Kelle, Hörnchen und zwei Klingen
+    const schnur = (x, y1, z = 9) => add([[x, 58, z], [x, y1, z]], 1.4, (a, b, c) => igPut(igCap(a, b, c, [x, 58, z, 0.45], [x, y1, z, 0.45]) * 0.84, 'kholz', 0.1));
+    schnur(-54, 50); baSchaedel(add, [-54, 47, 9], 2.9, 0.3, 0.06);
+    schnur(-28, 50); add([[-28, 49, 9], [-28, 40, 9]], 4, (x, y, z) => { igPut(Math.max(Math.abs(Math.hypot(x + 28, y - 46.4) - 3) - 0.8, Math.abs(z - 9) - 0.7) * 0.84, 'jgold', 0.1); igPut(igBall(x + 28, y - 42.4, z - 9, 1.4, 1.7, 1.2) * 0.84, 'ktuch', 0.4); });
+    for (const [x, l, tn] of [[-45.6, 13, 0.1], [-41, 15.4, 0.2]]) add([[x, 57, 8], [x, 40, 8]], 4, (a, b, c) => { const u = a - x, v = 55 - b; igPut(Math.max(Math.abs(u) - 1.7 * Math.min(1, (l + 3 - v) / 4), Math.abs(c - 8) - 0.7 + Math.abs(u) * 0.3, 3 - v, v - l - 3) * 0.74, 'jeisen', tn + (u > 0 ? 0.24 : 0)); igPut(Math.max(Math.abs(u) - 3, Math.abs(v - 2.4) - 0.8, Math.abs(c - 8) - 1) * 0.84, 'jgold', 0.1); igPut(igCap(a, b, c, [x, 58, 8, 0.9], [x, 53, 8, 0.9]) * 0.84, 'kholz', 0); });
+    const fz = 9; add([[-37, 57, fz], [-34, 44, fz]], 4, (x, y, z) => { const p = [[-36, 56, fz, 0.5], [-35.4, 49, fz, 2.3], [-33.4, 45, fz, 1.2], [-31, 44.4, fz, 0.4]]; igPut(igChain(x, y, z, p, 5) * 0.8, 'kbart', -0.04); });
+    igRender(G, { scene: bau(), near: 26, far: -26, tilt: 0.12, ground: true, gap: 3, inner: HD_INNEN });
+  }
+  FRAMES.merchantcart = { rest: (G) => haendlerKarren(G) };
+
+  // Laterne: Ankerpunkt = Haken; Eisenkorb mit Dach, dahinter die Flamme
+  function haendlerLaterne(G, o = {}) {
+    const { add, bau } = baTeile(), K = o.K || 1;
+    add([[0, 1, 0], [0, -4, 0]], 2, (x, y, z) => { igPut((Math.hypot(Math.hypot(x, y + 1.4) - 1.5, z) - 0.55) * 0.84, 'jeisen', 0.2); });
+    add([[-7, -21, -7], [7, -3, 7]], 1, (x, y, z) => {
+      const r = Math.hypot(x, z), a = Math.atan2(z, x) + 0.3, i = Math.round(a / (Math.PI / 3)), q = Math.abs(a - i * Math.PI / 3) * r;
+      igPut(Math.max(r - 1 - Math.max(0, -y - 3) * 1.3, y + 2.8, -y - 7.4) * 0.66, 'jeisen', 0.08); igPut(Math.max(r - 6.2, Math.abs(y + 7.6) - 0.7) * 0.8, 'jgold', 0);
+      igPut(Math.max(r - 5.4, Math.abs(y + 18.4) - 1.1) * 0.8, 'jeisen', 0.12); igPut(igBall(x, y + 20, z, 2, 1.4, 2) * 0.8, 'jgold', 0);
+      igPut(Math.max(q - 0.65, Math.abs(r - 5) - 0.6, Math.abs(y + 13) - 5.4) * 0.76, 'jeisen', 0.14); igPut(Math.max(r - 4.2, Math.abs(y + 13) - 5) * 0.8, 'licht');
+    });
+    const form = bau(), scene = (x, y, z) => form(x / K, y / K, z / K) * K;
+    igRender(G, { scene, near: 10 * K, far: -10 * K, tilt: 0.08, gap: 3 * K, inner: HD_INNEN, paint: (vx, vy, vz, n, m) => {
+      if (m !== 'licht') return null;
+      const x = vx / K, y = vy / K;
+      const f = o.f || 0, u = x - Math.sin((y + 18) * 0.5 + f) * 0.5, d = Math.hypot(u * 1.5, (y + 14.2) * (y > -14.2 ? 0.55 - f * 0.08 : 1)) + azBay(vx, vy) * 1.3;
+      return d < 1.5 ? 'W' : d < 3 ? 'Q' : d < 4.6 ? 'O' : 'o';
+    } });
+  }
+  FRAMES.merchantlamp = { lit0: (G) => haendlerLaterne(G), lit1: (G) => haendlerLaterne(G, { f: 1.6 }) };
+
+  /* ---- Der Stand im Laden (drawShop in js/render.js) ---- drei Bögen mit gemeinsamem Ankerpunkt (Mitte der Unterkante), 134 × 154
+     Pixel: merchantstall (back: Waren am Balken, front: Theke, Pfosten und Plane), dazwischen merchantbust, dazu merchantglim, die große
+     Laterne am Balken (Ankerpunkt = Haken, HD_BALKEN). Die Laterne beleuchtet alles (hdLampe) */
+  const HD_BALKEN = [44, 131], HD_FLAMME = [44, 97, 26];
+  for (const t of ['merchantstall', 'merchantbust', 'merchantglim']) PAL[t] = HD_PAL;
+  VARIANTS.merchantstall = VARIANTS.merchantbust = { ashen: HD_ASHEN, dream: HD_DREAM };
+  VARIANTS.merchantglim = VARIANTS.merchantlamp;
+  Object.assign(GRID, { merchantstall: [134, 154, 67, 154], merchantbust: [134, 154, 67, 154], merchantglim: [70, 90, 35, 12] });
+  // Malt k mit dem Licht der Laterne neu: Umgebung gedämpft, zur Flamme hin hell. x, y, z in Bildpunkten
+  const hdLampe = (x, y, z, n, m, k, dunkel = 0.62) => {
+    const R = IG_RAMP[m]; if (!R) return null;
+    const e = [HD_FLAMME[0] - x, HD_FLAMME[1] - y, HD_FLAMME[2] - z], d = dmLen(...e), l = Math.max(0, dmDot(n, e) / d + 0.12) * Math.min(1.15, 46 / (d + 14));
+    return R[Math.max(0, Math.min(R.length - 1, Math.floor(Math.max(0, Math.min(0.999, k * dunkel + l * 0.62 * (0.5 + k * 0.7))) * R.length + azBay(x, y) * 0.75)))];
+  };
+
+  /** Brustbild hinter der Theke. o: { atem, lid (0 offen … 1 zu), neig, hoch (rechte Hand hebt eine Münze, 0…1) } */
+  function haendlerBild(G, o = {}) {
+    const K = 2.45, { add, bau } = baTeile(), up = (o.atem || 0) * 0.42, ho = o.hoch || 0, HD = [1.4, 35 + up, 5];
+    // Leib und Buckel
+    add([[-20, 4, -12], [18, 30 + up, 10]], 1, (x, y, z) => {
+      const fa = Math.sin(x * 0.8 + Math.sin(y * 0.3) * 1.4) * 0.35, c = igJoin(igBall(x + 1, y - 14 - up * 0.6, z + 1, 15.4, 14.6, 8.6), igBall(x + 1, y - 22 - up, z, 14, 6, 7.6), 4);
+      igPut((c - fa) * 0.76, 'krobe', Math.abs(x - 2.6 - (y - 20) * 0.12) < 0.42 && z > 4 ? -0.3 : fa * 0.24);
+    });
+    add([[-22, 16, -16], [20, 41, 12]], 1, (x, y, z) => {      // Schulterfell über dem Buckel, drei Lagen
+      const c = igJoin(igBall(x + 9.6, y - 28 - up, z + 5.4, 11.4, 10.4, 9.4), igBall(x, y - 24 - up, z + 0.4, 17, 6.4, 9), 4), sx = x * 0.42 + Math.sin(y * 0.7) * 0.12, lag = hdFrac((y + Math.abs(hdFrac(sx + Math.floor(y / 3.6) * 0.5) - 0.5) * 3.2) / 3.6), t = Math.abs(hdFrac(sx) - 0.5) * 2, zo = (dmNoise(x * 1.5 + y * 0.5, y * 0.32 + 7) - 0.5) * 0.7;
+      igPut(Math.max(c - 0.7 - zo - (1 - lag) * 0.5, 18.4 + up + t * 3 + Math.abs(x) * 0.08 - y) * 0.7, 'kfell', (lag < 0.16 ? -0.2 : lag > 0.62 ? 0.1 : 0) + zo * 0.6);
+    });
+    add([[8.2, 23.6 + up, 9.4]], 4, (x, y, z) => { const u = x - 8.2, v = y - 22.6 - up, r = Math.hypot(u, v); igPut(Math.max(r - 2.5, Math.abs(z - 9.4) - 0.9 + r * 0.16) * 0.84, r < 0.9 ? 'ktuch' : 'jgold', r < 0.9 ? 0.5 : Math.abs(r - 1.7) < 0.3 ? -0.3 : 0.1); });
+    // Kette mit Münzen über der Brust
+    const kt = dgCurve3([[-9, 25 + up, 8.4], [-4, 18.4 + up, 10.4], [2.6, 17.4 + up, 10.6], [7.4, 22 + up, 9.8]], 7);
+    kt.forEach((p, i) => add([p], 1.8, (x, y, z) => igPut(Math.max(Math.hypot(x - p[0], y - p[1]) - (i % 3 === 1 ? 1.25 : 0.62), Math.abs(z - p[2]) - 0.5) * 0.84, 'jgold', i % 3 === 1 ? 0.12 : -0.1)));
+    // Arme: die eine Hand liegt auf dem Gold, die andere hebt eine Münze
+    const HL = [-12.4, 16.2, 13.4], HR = [15.4 + ho * 3.2, 17.8 + ho * 7.2, 13];
+    hdArm(add, [-14.4, 23 + up, 1], HL, -0.5, 0.02); hdArm(add, [14, 23 + up, 1], HR, 0.55, 0.02);
+    hdFinger(add, HL, dmNorm([0.72, -0.34, 0.6]), dmNorm([0.36, 0.93, 0.1]), false);
+    hdFinger(add, HR, dmNorm([-0.5, 0.62, 0.6]), dmNorm([0.6, 0.76, -0.2]), false);
+    const MZ = [HR[0] - 3, HR[1] + 5.4, HR[2] + 3.4];
+    add([MZ], 3, (x, y, z) => { const r = Math.hypot(x - MZ[0], y - MZ[1]); igPut(Math.max(r - 2.1, Math.abs(z - MZ[2] - (x - MZ[0]) * 0.3) - 0.45) * 0.8, 'jgold', Math.abs(r - 1.55) < 0.22 ? -0.2 : 0.16); });
+    for (const [H, a] of [[HL, 1], [HR, 2]]) add([H], 5, (x, y, z) => { const p = [H[0] + (a === 1 ? 2 : -0.6), H[1] + (a === 1 ? -0.4 : 1.4), H[2] + 2.6]; igPut((Math.hypot(Math.hypot(x - p[0], y - p[1]) - 1.05, z - p[2]) - 0.36) * 0.84, 'jgold', 0.12); });      // Ringe
+    // Haupt, fast dem Betrachter zugewandt
+    const HS = 1.13, yw = 0.98, ch = Math.cos(yw), sn = Math.sin(yw), P = igTurn(-(o.neig || 0) + 0.06), lid = o.lid ?? 0.34;
+    const kopf = (vx, vy, vz) => { const px = vx - HD[0], pz = vz - HD[2], [x, y] = P(px * ch + pz * sn, vy - HD[1]); return [x / HS, y / HS, (-px * sn + pz * ch) / HS]; };
+    add([[HD[0] - 18, HD[1] - 22, -16], [HD[0] + 18, HD[1] + 18, 24]], 1, (vx, vy, vz) => {
+      const [x, y, z] = kopf(vx, vy, vz), d0 = igD, m0 = igM, t0 = igT;
+      igD = 1e3; hdHaupt(x, y, z, lid, true); igD *= HS;
+      if (igD > d0) { igD = d0; igM = m0; igT = t0; }
+    });
+    const form = bau(), scene = (x, y, z) => form(x / K, y / K, z / K) * K;
+    igRender(G, { scene, near: 24 * K, far: -18 * K, tilt: 0.05, gap: 5, inner: HD_INNEN, paint: (x, y, z, n, m, k) => {
+      if (m === 'krobe') {      // Naht am Rand der Kapuze, Flicken
+        const [a, b, c] = kopf(x / K, y / K, z / K), rim = a - 3.6 + Math.max(0, -b - 1) * 0.42 - Math.max(0, b - 2) * 0.72;
+        if (Math.hypot(b, c) < 13 && Math.abs(rim + 2.5) < 0.22 && Math.sin(Math.atan2(b, c) * 26) > 0) return 'e';
+        const u = c - 5.6 + (b - 6) * 0.2, v = b - 6.4; if (a > -4 && Math.abs(u) < 2.3 && Math.abs(v) < 2.2) { if (Math.max(Math.abs(u) / 2.3, Math.abs(v) / 2.2) > 0.82) return Math.sin((u + v) * 5) > 0 ? 'e' : null; return hdLampe(x, y, z, n, 'ktuch', k); }
+      }
+      return hdLampe(x, y, z, n, m, k);
+    } });
+  }
+  FRAMES.merchantbust = {};
+  for (let i = 0; i < 3; i++) FRAMES.merchantbust['idle' + i] = (G) => haendlerBild(G, { atem: i / 2 });
+  FRAMES.merchantbust.blink = (G) => haendlerBild(G, { lid: 1 });
+  FRAMES.merchantbust.glad = (G) => haendlerBild(G, { atem: 1, hoch: 1, neig: 0.08, lid: 0 });        // Handel perfekt
+  FRAMES.merchantbust.stern = (G) => haendlerBild(G, { lid: 0.85, neig: -0.1 });             // nicht genug Gold
+
+  // Waren am Balken, im Halbdunkel hinter ihm
+  function standHinten(G) {
+    const K = 2.1, { add, bau } = baTeile(), Y = 62.4;
+    const holz = (a, b, tn = 0) => add([a, b], 1.5, (x, y, z) => igPut(hdQuader(x, y, z, a, b) * 0.86, 'kholz', tn + Math.sin((Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? y * 2.2 + x * 0.12 : x * 2.2 + y * 0.12)) * 0.08));
+    holz([-33, Y - 1.2, -1], [33, Y + 1.4, 1.6], 0.04);
+    holz([-33, 34, -8], [33, 36, -3], 0); holz([-33, 14, -10], [33, 60, -9], -0.42);      // Bord und Rückwand
+    const schnur = (x, y1, z = 2) => add([[x, Y, z], [x, y1, z]], 1.4, (a, b, c) => igPut(igCap(a, b, c, [x, Y, z, 0.32], [x, y1, z, 0.32]) * 0.84, 'ksack', 0));
+    schnur(-28, 55); baSchaedel(add, [-28, 51.6, 2], 3.4, 0.35, 0.02);
+    for (const [x, l, w, tn] of [[-21.4, 17, 1.5, 0.04], [-16.6, 13, 2.1, 0.1]]) add([[x, Y, 2], [x, Y - l - 9, 2]], 4, (a, b, c) => {      // Klingen, Spitze nach unten
+      const u = a - x, v = Y - 1 - b; igPut(igCap(a, b, c, [x, Y - 1, 2, 0.8], [x, Y - 6, 2, 0.8]) * 0.84, 'kholz', Math.sin(b * 5) * 0.14); igPut(Math.max(Math.abs(u) - 3, Math.abs(v - 5.8) - 0.7, Math.abs(c - 2) - 0.9) * 0.84, 'jgold', 0.06);
+      igPut(Math.max(Math.abs(u) - w * Math.min(1, (l + 7 - v) / 4), Math.abs(c - 2) - 0.6 + Math.abs(u) * 0.3, 6 - v, v - l - 7) * 0.72, 'jeisen', tn + (Math.abs(u) < 0.32 ? -0.3 : u > 0 ? 0.22 : 0));
+    });
+    // rechts: Kräuterbund, Horn, Kupferpfanne, Glücksringe
+    schnur(14.6, 57); add([[14.6, 57, 2], [14.6, 46, 2]], 4, (x, y, z) => { const v = 57 - y; igPut((igBall(x - 14.6, y - 51.4, z - 2, 1 + v * 0.26, 6, 1.8) - Math.sin(x * 5 + y * 1.4) * 0.3) * 0.74, 'kgruen', -0.24 + Math.sin(x * 5 + y * 1.4) * 0.16); });
+    const hp = [[29.6, 60, 2, 0.4], [30.6, 54, 2, 2.4], [28.6, 49, 2, 1.7], [25.4, 47.4, 2, 0.5]]; add(hp, 3, (x, y, z) => igPut(igChain(x, y, z, hp, 6) * 0.8, 'kbart', -0.08));
+    // auf dem Bord: Säcke, Krüge, Buch und Truhe
+    hdSack(add, -29, 40, -5, 4.6, 0); hdKrug(add, -21.6, 2.3, 'kblau', 0, 36, -5); hdKrug(add, 21.4, 2.6, 'kgruen', -0.04, 36, -5); hdSack(add, 29.6, 39.8, -5, 4.2, 0.04);
+    for (const [y, l, tn] of [[36, 5, 0], [38, 4.2, 0.1]]) add([[-18, y, -8], [-9, y + 2, -2]], 1, (x, yy, z) => igPut(hdQuader(x, yy, z, [-13 - l, y, -8], [-13 + l, y + 1.8, -2.6]) * 0.86, 'ktuch', tn));
+    const form = bau(), scene = (x, y, z) => form(x / K, y / K, z / K) * K;
+    igRender(G, { scene, near: 9 * K, far: -13 * K, tilt: 0.06, gap: 4, inner: HD_INNEN, paint: (x, y, z, n, m, k) => hdLampe(x, y, z, n, m, k, 0.42) });
+  }
+
+  // Theke mit Gold, Waage, Tränken und Dolch, dazu Pfosten und Plane davor
+  function standVorn(G) {
+    const K = 2.1, { add, bau } = baTeile(), T = 14.6;
+    const holz = (a, b, tn = 0) => add([a, b], 1.5, (x, y, z) => igPut(hdQuader(x, y, z, a, b) * 0.86, 'kholz', tn + Math.sin((Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? y * 2.4 + z * 2 + Math.sin(x * 0.2) : x * 2.4 + Math.sin(y * 0.3))) * 0.08));
+    for (const x of [-31.4, 31.4]) holz([x - 1.7, 12, 9], [x + 1.7, 80, 12], 0.02);
+    holz([-36, T - 2.4, 6], [36, T, 20], 0.1);
+    for (let i = 0; i < 6; i++) holz([-36 + i * 12, -6, 15], [-24.3 + i * 12, T - 2.6, 17], [0, -0.07, 0.05, -0.04, 0.03, -0.06][i]);
+    for (const y of [1.6, 9]) { add([[-36, y, 17], [36, y, 18]], 1, (x, yy, z) => igPut(hdQuader(x, yy, z, [-36, y - 1, 16.4], [36, y + 1, 17.8], 0.3) * 0.86, 'jeisen', -0.04)); for (let i = 0; i < 6; i++) add([[-30 + i * 12, y, 18]], 1, (x, yy, z) => igPut(igBall(x + 30 - i * 12, yy - y, z - 17.8, 0.8, 0.8, 0.7) * 0.86, 'jeisen', 0.34)); }
+    // Tuch über der Kante, mit Fransen und gesticktem Mond
+    add([[-9, 2, 6], [11, T + 1, 22]], 1, (x, y, z) => {
+      const u = x - 1, f = Math.sin(u * 1.5) * 0.22, za = 3.4 + Math.abs(u) * 0.34;
+      igPut(Math.max(Math.abs(u) - 9.4, hdQuader(x, y, z, [-9, T - 0.6, 7], [11, T + 0.6 + f, 20.6], 0.3)) * 0.8, 'ktuch', Math.abs(u) > 8.4 ? 0.3 : f * 0.3);
+      const m = Math.max(Math.hypot(u, y - 8.8) - 2.7, 2.3 - Math.hypot(u - 1.3, y - 9.6)) < 0;
+      igPut(Math.max(Math.abs(u) - 9.4, Math.abs(z - 20.6 - f) - 0.5, y - T, za - y) * 0.76, m || y - za < 1 ? 'jgold' : 'ktuch', m ? 0.06 : y - za < 1 ? Math.sin(x * 5) * 0.2 : f * 0.6);
+    });
+    // Münzen: ein Haufen unter der linken Hand, Stapel daneben
+    add([[-25, T, 8], [-11, T + 5, 18]], 2, (x, y, z) => { const c = igBall(x + 17.6, y - T + 0.6, z - 14, 8.4, 4.4, 4.6), w = Math.sin(x * 2.7 + z) * Math.sin(y * 3 + z * 2.4 + x * 0.6); igPut((c - w * 0.3) * 0.74, 'jgold', 0.02 + w * 0.26); });
+    for (const [x, z, h] of [[-9.6, 17.4, 5], [-6.4, 18.4, 3], [12.6, 17.6, 4]]) add([[x, T, z], [x, T + h * 0.9, z]], 2.2, (a, y, c) => { const i = Math.floor((y - T) / 0.9), dx = Math.sin(i * 2.3 + x) * 0.3; igPut(Math.max(Math.hypot(a - x - dx, c - z) - 1.7, y - T - h * 0.9, T - y) * 0.8, 'jgold', hdFrac((y - T) / 0.9) < 0.3 ? -0.26 : 0.1); });
+    // Waage
+    const WX = -23.6, WY = T + 13; add([[WX, T, 14], [WX, WY + 2, 14]], 2.6, (x, y, z) => { igPut(igJoin(igCap(x, y, z, [WX, T, 14, 0.7], [WX, WY, 14, 0.5]), igBall(x - WX, y - T, z - 14, 2.8, 1.2, 2.6), 1) * 0.82, 'jgold', 0.02); igPut(vhBall(x, y, z, [WX, WY + 1, 14], 0.9) * 0.84, 'jgold', 0.1); });
+    const WL = [WX - 5, WY - 1.4, 14.4], WR = [WX + 5.4, WY + 1.2, 14.4]; add([WL, WR], 1.4, (x, y, z) => igPut(igCap(x, y, z, vhAt(WL, 0.42), vhAt(WR, 0.42)) * 0.84, 'jgold', 0.06));
+    for (const p of [WL, WR]) add([p, [p[0], p[1] - 6.4, p[2]]], 3.6, (x, y, z) => { for (const s of [-1, 1]) igPut(igCap(x, y, z, vhAt(p, 0.26), [p[0] + s * 2.5, p[1] - 5.4, p[2], 0.26]) * 0.84, 'jgold', -0.1); const c = igBall(x - p[0], y - p[1] + 5.2, z - p[2], 3, 1.7, 2.6); igPut(Math.max(c, y - p[1] + 5.2) * 0.8, 'jgold', 0.08); });
+    // Tränke und Dolch
+    hdKrug(add, 21.6, 3.1, 'ktuch', 0.3, T, 15); hdKrug(add, 28, 2.5, 'kgruen', 0.04, T, 17); hdKrug(add, 27.4, 2.6, 'kblau', 0.04, T, 11);
+    add([[13, T, 18], [25, T + 2, 21]], 2, (x, y, z) => { const [a, b] = igTurn(0.12)(x - 17, z - 19.4), v = y - T - 0.5; igPut(Math.max(Math.abs(b) - 0.9 * Math.min(1, (a + 5.6) / 2.4), Math.abs(v) - 0.4, a - 1.6, -a - 5.6) * 0.76, 'jeisen', 0.24); igPut(Math.max(Math.abs(a - 1.9) - 0.5, Math.abs(b) - 1.7, Math.abs(v) - 0.7) * 0.84, 'jgold', 0.06); igPut(igCap(a, b, v, [2.4, 0, 0, 0.7], [5.4, 0, 0, 0.7]) * 0.84, 'ktuch', Math.sin(a * 5) * 0.16); });
+    // Plane: Bahnen mit Zacken, Münzen an den Spitzen
+    const kante = (x) => 66.6 + (x / 34) ** 2 * 2.6;
+    add([[-37, 58, 10], [37, 80, 18]], 1, (x, y, z) => {
+      const B = 9.2, g = hdFrac((x + 32.2) / B), i = Math.floor((x + 32.2) / B), za = kante(x) - 5.6 + Math.abs(g - 0.5) * 7.6, f = Math.sin(x * 1.1 + y * 0.12) * 0.5, fl = dmNoise(x * 0.36 + 3, y * 0.36) - 0.5;
+      igPut(Math.max(Math.abs(z - 13.6 - f + (y - 70) * 0.2) - 0.6, za - y) * 0.62, i & 1 ? 'ktuch' : 'ksack', -0.06 + f * 0.24 + fl * 0.34 + (y - za < 0.9 ? 0.16 : 0));
+    });
+    for (let i = -4; i < 4; i++) { const x = -32.2 + (i + 4.5) * 9.2, y = kante(x) - 7; if (Math.abs(x) < 33) add([[x, y, 15]], 2, (a, b, c) => { const r = Math.hypot(a - x, b - y); igPut(Math.max(r - 1.35, Math.abs(c - 15) - 0.5) * 0.84, 'jgold', Math.abs(r - 0.8) < 0.2 ? -0.1 : 0.14); }); }
+    const form = bau(), scene = (x, y, z) => form(x / K, y / K, z / K) * K;
+    igRender(G, { scene, near: 24 * K, far: 4 * K, tilt: 0.2, gap: 4.5, inner: HD_INNEN, paint: (x, y, z, n, m, k) => hdLampe(x, y, z, n, m, k, y > 110 ? 0.5 : 0.66) });
+  }
+  FRAMES.merchantstall = { back: (G) => standHinten(G), front: (G) => standVorn(G) };
+
+  FRAMES.merchantglim = { lit0: (G) => haendlerLaterne(G, { K: 2.1 }), lit1: (G) => haendlerLaterne(G, { K: 2.1, f: 1.6 }) };
+
   /* ---------------- Export: Bögen im festen Raster ---------------- */
   const COLS = 8, MARGIN = 2;
   // Dateinamen der Farbvarianten pro Figur (Basis + Variante)

@@ -73,7 +73,7 @@ const g = {
   mxLive: 1, mxStarsLive: 0, mxUp: null, mxXpShown: 0, mxXpFlash: 0,
   boonRollT: 0,         // Aufblitzen nach dem Neu-Würfeln
   gold: 0, coins: [],   // Gold des Laufs, liegende Münzen (js/shop.js)
-  merchant: null,       // Händler in der Arena: { x, t, state: arrive | idle | leave, greet }
+  merchant: null,       // Händler in der Arena: { x, cart: Seite des Karrens (±1), t, state: arrive | idle | leave, greet }
   overLine: null,       // Zeile im Todesbild: { key, i } (pickOverLine)
   bark: null,           // Satz des Barbaren über der Figur: { key, i, t, wait } (bark, updateBark)
   gate: null,           // Tor zum nächsten Abschnitt: { x, t, state: open | idle | enter, biome }
@@ -1749,7 +1749,7 @@ function summonMerchant(ngStart) {
   if (gone.length) g.toast = { text: tr('toast.buffsFade', { names: gone.map((id) => tr('shop.' + id + '.name')).join(', ') }), t: 2.6 };
   const side = p.x < ARENA_W / 2 ? 1 : -1;
   const x = clamp(p.x + side * MERCHANT.dist, 140, ARENA_W - 140);
-  g.merchant = { x, t: 0, state: 'arrive', greet: (Math.random() * 1000) | 0, bought: {}, rerolled: false };
+  g.merchant = { x, cart: side, t: 0, state: 'arrive', greet: (Math.random() * 1000) | 0, bought: {}, rerolled: false };
   g.shopTab = 0; g.shopSel = 0; g.shopTop = 0; g.shopSelBy = {};
   // Wucherbrief: erst wird die Schuld eingetrieben, dann legt der Händler eine neue Auslage aus
   settleDebt(g);

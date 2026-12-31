@@ -269,6 +269,7 @@ const Render = (() => {
       hexGlow: makeGlow(80, 80, [[0, '#b45aff', 0.4], [0.6, '#7a28c8', 0.14], [1, '#5a1a8a', 0]], 5),   // Vesh'kar
       clawGlow: makeGlow(80, 80, [[0, '#6ab4ff', 0.38], [0.6, '#3a78d8', 0.13], [1, '#1a3a8a', 0]], 5),   // Rhazka
       lanternGlow: makeGlow(130, 130, [[0, '#ffc864', 0.3], [0.45, '#ff9a3c', 0.1], [1, '#ff7a28', 0]], 5),
+      lanternDream: makeGlow(130, 130, [[0, '#ff8adc', 0.3], [0.45, '#c840a8', 0.1], [1, '#8a2080', 0]], 5),      // in Baals Traum
       coinGlow: makeGlow(16, 16, [[0, '#ffd34a', 0.45], [1, '#ffb030', 0]], 3),
       introGlow: makeGlow(190, 120, [[0, '#ff7a2a', 0.3], [0.5, '#c83a14', 0.12], [1, '#7a1a0a', 0]], 5),
       glyphGlow: makeGlow(64, 36, [[0, '#3ad8ff', 0.32], [0.6, '#2a8ad8', 0.1], [1, '#2a6ad8', 0]], 4),
@@ -1214,7 +1215,7 @@ const Render = (() => {
     const m = g.merchant;
     if (m && m.facing) {
       const [lx, ly] = lanternAt(t), a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : 1;
-      Lights.add(m.x + m.facing * lx, G + ly, 200, '#ffc864', 0.4 * a, { flick: flick(t, 7), cast: true });
+      Lights.add(m.x + m.facing * lx, G + ly, 200, merchantLook().light, 0.4 * a, { flick: flick(t, 7), cast: true });
     }
     const fire = (x, y, r, k, i = 0) => Lights.add(x, y, r, '#ff8232', k, { flick: flick(t, x + i) });
     for (const o of g.props) {
@@ -1303,7 +1304,7 @@ const Render = (() => {
     if (m && m.facing) {
       const [lx, ly] = lanternAt(t);
       const a = m.state === 'arrive' ? clamp((m.t - 0.25) / 0.6, 0, 1) : 1;
-      glow(c, L.lanternGlow, m.x + m.facing * lx, GROUND_Y + ly, 260 * flick(t, 7), 260 * flick(t, 7), a);
+      glow(c, L[merchantLook().glow], m.x + m.facing * lx, GROUND_Y + ly, 260 * flick(t, 7), 260 * flick(t, 7), a);
     }
   }
 
@@ -1361,68 +1362,24 @@ const Render = (() => {
   }
 
   /* ---------------- Händler & Gold (js/shop.js) ---------------- */
-  // Pendel der Laterne relativ zum Fuß (Einheiten, Blickrichtung rechts)
-  const lanternAt = (t) => { const s = Math.sin(t * 1.8); return [50 + Math.round(s * 4) * 2, -84 + Math.round(Math.abs(s) * 2) * 2]; };
+  /* Drei Bögen aus tools/sprite-generator.js, Fußpunkt jeweils der Händler: merchant (Figur mit Stab), merchantcart (Karren, bleibt
+     stehen, wenn er sich umdreht) und merchantlamp (Laterne, Ankerpunkt = Haken am Stab). Farben je Stufe: MERCHANT_LOOK */
+  const LAMP_HOOK = [62, -116], LAMP_FLAME = 28;                       // Haken am Stab (Einheiten, Blickrichtung rechts), Flamme darunter
+  const MERCHANT_LOOK = [
+    { pal: 'normal', light: '#ffc864', glow: 'lanternGlow' }, { pal: 'ashen', light: '#ff9a50', glow: 'lanternGlow' },
+    { pal: 'dream', light: '#ff8adc', glow: 'lanternDream' }, { pal: 'dream', light: '#ff8adc', glow: 'lanternDream' },
+  ];
+  const merchantLook = () => MERCHANT_LOOK[lookTier().look] || MERCHANT_LOOK[0];
+  // Pendel der Laterne: Haken, um höchstens einen Weltpixel versetzt; lanternAt = Flamme relativ zum Fuß
+  const lampSwing = (t) => Math.round(Math.sin(t * 1.8) * 1.3) * 2;
+  const lanternAt = (t) => [LAMP_HOOK[0] + lampSwing(t), LAMP_HOOK[1] + LAMP_FLAME];
 
-  // gebeugter Kapuzenhändler mit Wanderstab, Laterne und Handkarren (Ursprung = Fuß, schaut nach rechts)
-  function merchantFig(c, t) {
-    const bob = Math.sin(t * 1.5) > 0.3 ? -2 : 0;   // Atmen: ein Pixel
-    // Handkarren hinter ihm
-    box(c, -46, -54, 36, 4, '#4a3020');                       // Deichsel
-    box(c, -118, -66, 78, 34, '#5a3a22');                     // Kasten
-    box(c, -118, -66, 78, 4, '#7a5232');
-    box(c, -118, -48, 78, 2, '#3a2414');
-    for (const px of [-100, -80, -60]) box(c, px, -64, 2, 32, '#3a2414');
-    pixEllipse(c, -98, -76, 16, 14, '#7a6440');               // Säcke
-    pixEllipse(c, -98, -78, 12, 10, '#9a8458');
-    pixEllipse(c, -72, -80, 16, 16, '#8a7450');
-    pixEllipse(c, -74, -84, 10, 10, '#a8925e');
-    box(c, -58, -82, 16, 16, '#6a4220');                      // Truhe mit Goldbeschlag
-    box(c, -58, -82, 16, 4, '#8a5a2a');
-    box(c, -52, -76, 4, 4, '#ffd34a');
-    pixEllipse(c, -78, -20, 20, 20, '#2a1a10');               // Rad
-    pixEllipse(c, -78, -20, 14, 14, '#5a3a22');
-    box(c, -92, -22, 28, 4, '#3a2414'); box(c, -80, -34, 4, 28, '#3a2414');
-    pixEllipse(c, -78, -20, 4, 4, '#8a6a3a');
-
-    // Stab (vorn) und Laterne
-    box(c, 34, -102, 4, 102, '#5a3a22');
-    box(c, 34, -104, 18, 4, '#5a3a22');
-    const [lx, ly] = lanternAt(t);
-    box(c, 50, -100, 2, ly - 8 + 100, '#3a3038');            // Kette
-    box(c, lx - 8, ly - 10, 16, 4, '#2a2228');
-    box(c, lx - 6, ly - 6, 12, 14, '#2a2228');
-    box(c, lx - 4, ly - 4, 8, 10, '#ffcf6a');
-    box(c, lx - 2, ly - 2, 4, 4, '#fff6c0');
-    box(c, lx - 6, ly + 8, 12, 2, '#2a2228');
-
-    // Körper: weite Kutte, nach vorn gebeugt
-    c.save();
-    c.translate(0, bob);
-    c.fillStyle = '#3a2e44';
-    c.beginPath();
-    c.moveTo(-22, 0); c.lineTo(24, 0); c.lineTo(20, -50); c.lineTo(10, -70); c.lineTo(-10, -72); c.lineTo(-18, -50);
-    c.closePath(); c.fill();
-    box(c, -22, -50, 10, 50, '#2a2232');                      // Schattenseite
-    box(c, -22, -4, 46, 4, '#241c2c');                        // Saum, ausgefranst
-    box(c, -16, -2, 4, 4, '#3a2e44'); box(c, 6, -2, 4, 4, '#3a2e44');
-    box(c, -18, -36, 40, 4, '#6a4a2a');                       // Gürtel
-    pixEllipse(c, 10, -28, 6, 8, '#b08a40');                  // Geldbeutel
-    box(c, 8, -36, 4, 4, '#ffd34a');
-    pixEllipse(c, -10, -60, 18, 14, '#5a4632');                // Bündel auf dem Rücken
-    box(c, -24, -62, 28, 2, '#3a2c20');
-    // Arm zum Stab
-    box(c, 10, -62, 24, 10, '#3a2e44');
-    pixEllipse(c, 36, -58, 6, 6, '#c8a080');
-    // Kapuze, Gesicht im Dunkeln, glühende Augen, lange Nase
-    pixEllipse(c, 12, -80, 18, 16, '#4a3c56');
-    pixEllipse(c, 6, -84, 12, 10, '#5a4a66');
-    pixEllipse(c, 20, -78, 10, 10, '#0a0610');
-    const blinkEye = (t % 4.2) < 0.12;
-    if (!blinkEye) { box(c, 18, -82, 4, 2, '#ffd34a'); box(c, 24, -82, 4, 2, '#ffd34a'); }
-    box(c, 26, -76, 6, 4, '#a87a5a');
-    box(c, 18, -70, 8, 4, '#c8c0b0');                         // Bartspitze
-    c.restore();
+  // Bild der Figur: weist auf seine Waren, wenn der Barbar davorsteht, sonst atmet er, blinzelt und zählt ab und zu Münzen
+  function merchantFrame(m, t, dir) {
+    if (merchantNear() && dir !== m.cart) return t % 2.4 < 1.2 ? 'offer0' : 'offer1';
+    const q = t % 15;
+    if (q > 11 && q < 14.2) return (q - 11) % 0.8 < 0.4 ? 'count0' : 'count1';
+    return t % 4.2 < 0.12 ? 'blink' : 'idle' + (Math.floor(t / 0.9) % 4);
   }
 
   /*
@@ -1574,13 +1531,16 @@ const Render = (() => {
     if (a <= 0) return;
     const dir = g.player.x >= m.x ? 1 : -1;
     m.facing = dir;
-    shadow(c, m.x - dir * 30, 60, 0);
-    c.save();
-    W.c.globalAlpha = stepA(a);
+    shadow(c, m.x + m.cart * 80, 52, 0);
+    shadow(c, m.x, 30, 0);
+    const pal = merchantLook().pal, flip = dir < 0;
+    // er tritt aufgelöst aus dem Portal, wie die Gegner
+    const put = (s, x, y) => { if (a < 1) drawSpriteDissolve(c, s, x, y, a); else drawSpriteAt(c, s, x, y); };
     figs(true);
-    spriteDraw(m.x, GROUND_Y, (sc) => { sc.scale(dir, 1); merchantFig(sc, t); }, { outline: '#0a0608' });
+    put(Sprites.get('merchantcart', 'rest', { flip: m.cart > 0, pal }), m.x, GROUND_Y);
+    put(Sprites.get('merchant', merchantFrame(m, t, dir), { flip, pal }), m.x, GROUND_Y);
+    put(Sprites.get('merchantlamp', Math.floor(t * 6) % 2 ? 'lit1' : 'lit0', { flip, pal }), m.x + dir * (LAMP_HOOK[0] + lampSwing(t)), GROUND_Y + LAMP_HOOK[1]);
     figs(false);
-    c.restore();
   }
 
   function drawCoins(c, g, t) {
@@ -6556,28 +6516,23 @@ const Render = (() => {
     text(c, hint('menu.hint'), VIEW_W / 2, VIEW_H - 18, { scale: 1, color: '#8a7f90' });
   }
 
+  const SHOP_BOARD = [562, 378, 46, 30];      // Holztafel: Breite, Höhe, Oberkante der ersten Zeile, Zeilenhöhe
   function drawShop(c, g, t) {
     overlay(c, 'rgba(0,0,0,0.6)');
     const p = g.player;
     const px = 50, py = 24, pw = VIEW_W - 100, ph = VIEW_H - 48;
     snesWindow(c, px, py, pw, ph);
-    text(c, tr('shop.title'), VIEW_W / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
-    divider(c, VIEW_W / 2, py + 60, 200);
-
-    // Porträt: Figur im Sprite-Puffer backen, doppelt so groß ausschneiden (4 Einheiten je Pixel)
-    const cx = px + 150;
-    spriteBake((sc) => merchantFig(sc, g.time), { outline: '#0a0608' });
-    const sw = 68, sh = 60, sx = SPR_OX - 34, sy = SPR_OY - sh + 2;
-    const dw = sw * 4, dh = sh * 4, dx = snap(px + 20), dy = py + 76;
-    glow(c, L.lanternGlow, dx + (34 + 25) * 4, dy + (sh - 2 - 42) * 4, 300, 300, 0.9 * flick(t, 3));
-    c.save();
-    c.imageSmoothingEnabled = false;
-    c.drawImage(S.cv, sx, sy, sw, sh, dx, dy, dw, dh);
-    c.restore();
-    fill(c, px + 30, dy + dh, 240, 2, '#4a3a50');
+    // links der Stand des Händlers (js/shopart.js), rechts Titel, Reiter und Liste auf der Holztafel
+    const cx = px + 150, lx = px + 300, lw = pw - 300 - 30, ty = py + 76, th = 24, rowH = 30, y0 = ty + th + 26;
+    text(c, tr('shop.title'), lx + lw / 2, py + 46, { scale: 3, color: LOGO, glow: '#6a0a0a' });
+    divider(c, lx + lw / 2, py + 58, 200);
+    const look = merchantLook(), sx = cx - HA.STALL.w / 2, sy = py + 16;
+    frame(c, sx - 4, sy - 4, HA.STALL.w + 8, HA.STALL.h + 8);
+    HA.stall(c, sx, sy, t, look, L[look.glow], g.shopFlash);
+    const dy = sy + HA.STALL.h;
 
     const greet = merchantGreets();
-    const gy = wrap(c, greet[(g.merchant ? g.merchant.greet : 0) % greet.length], cx, dy + dh + 22, 236, 15, { scale: 1, color: '#d8c8b0' });
+    const gy = wrap(c, greet[(g.merchant ? g.merchant.greet : 0) % greet.length], cx, dy + 24, 252, 15, { scale: 1, color: '#d8c8b0' });
 
     // Vorräte: Tränke, Phönixfedern, Würfel; darunter die Abschnitts-Vorräte
     const pm = potionMax(p);
@@ -6601,9 +6556,9 @@ const Render = (() => {
     text(c, purse, cx + 8, py + ph - 52, { scale: 2, baseline: 'middle', color: '#ffd34a', glow: '#5a2a08' });
 
     // Reiter
-    const lx = px + 300, lw = pw - 300 - 30;
-    const tabs = Shop.tabs(), tabSel = clamp(g.shopTab, 0, tabs.length - 1);
-    const tw = Math.floor(lw / tabs.length), ty = py + 76, th = 24;
+    const tabs = Shop.tabs(), tabSel = clamp(g.shopTab, 0, tabs.length - 1), hellTab = tabs[tabSel].id === 'hell';
+    const tw = Math.floor(lw / tabs.length), bd = HA.board(...SHOP_BOARD, hellTab);
+    c.drawImage(bd.c, lx - 10, ty - 10, bd.w, bd.h);
     tabs.forEach((tb, i) => {
       const x0 = lx + i * tw, w0 = i === tabs.length - 1 ? lw - i * tw : tw - 4;
       const on = i === tabSel, hell = tb.id === 'hell';
@@ -6616,10 +6571,9 @@ const Render = (() => {
     });
 
     // Auslage des Reiters: SHOP_ROWS Zeilen ab g.shopTop, darüber hinaus scrollt sie
-    const items = Shop.items(tabs[tabSel]), hellTab = tabs[tabSel].id === 'hell';
-    const rowH = 30, y0 = ty + th + 26, ROWS = SHOP_ROWS;
+    const items = Shop.items(tabs[tabSel]), ROWS = SHOP_ROWS;
     // Knochenwürfel im Laden: einmal je Besuch eine neue Auslage (unten rechts, anklickbar)
-    const rrY = py + ph - 62, rrX = lx + lw / 2;
+    const rrY = py + ph - 65, rrX = lx + lw / 2;
     if (Shop.rerollable(g)) {
       const rl = tr('shop.reroll', { n: fmtInt(p.dice) }), rw = measure(c, rl, 1);
       const can = p.dice > 0;
@@ -6647,7 +6601,7 @@ const Render = (() => {
       const flash = fl && fl.id === id && Math.floor(t * 16) % 2 === 0;
       if (flash) fill(c, lx, y - 13, lw, 26, fl.ok ? '#6a4a14' : '#5a1010');
       else if (on) fill(c, lx, y - 13, lw, 26, hellTab ? '#32143e' : '#3e2014');
-      else if ((top + i) % 2 === 0) fill(c, lx, y - 13, lw, 26, '#1e1628');
+      else if ((top + i) % 2 === 0) fill(c, lx, y - 13, lw, 26, 'rgba(4,2,6,0.42)');
       if (on) { const ec = hellTab ? '#a06ad0' : '#b07a3a'; fill(c, lx, y - 13, lw, 2, ec); fill(c, lx, y + 11, lw, 2, ec); }
       Hits.add('shop', i, lx, y - rowH / 2, lw, rowH);
 
@@ -8202,6 +8156,8 @@ const Render = (() => {
   // Titelbild (js/titleart.js); steht hier, weil es Baals Haupt aus den Storybildern braucht
   const TA = makeTitleArt({ snap, box, dither, bands, makeLayer, makeGlow, glow, stepA, flick }, kit, SA);
 
+  const HA = makeShopArt({ snap, box, dither, bands, makeLayer, makeGlow, glow, flick }, kit);      // Laden (js/shopart.js)
+
   // Zeile so umbrechen, dass sich beim Schreiben nichts verschiebt
   function storyWrap(c, str, maxW, scale) {
     const out = [];
@@ -8288,7 +8244,7 @@ const Render = (() => {
       if (BD[id].warm) steps.push(BD[id].warm);
       steps.push(() => prepare(id));
     }
-    steps.push(...SA.steps, BA.warm, () => { if (!eggPics) bakeEgg(); });
+    steps.push(...SA.steps, HA.warm, () => { HA.board(...SHOP_BOARD, false); }, () => { HA.board(...SHOP_BOARD, true); }, BA.warm, () => { if (!eggPics) bakeEgg(); });
     for (const id of BOSS_IDS) steps.push(() => { auraGlow(id); });
     steps.push(() => useGl && Gl.warm());
     for (const id of Object.keys(BD)) steps.push(() => { if (Gl.ready()) prepareGl(id); });
@@ -8372,8 +8328,8 @@ const Render = (() => {
     if (overM && g.merchant) glow(screen, L.lanternGlow, g.merchant.x, GROUND_Y - 60, 220, 220, 0.55 + 0.15 * Math.sin(t * 6));
     if (live && g.merchant && merchantNear()) {
       const key = keyCaps(screen, ['interact'])[0];
-      if (overM || blink(t, 1.6, 0.8)) text(screen, tr(overM ? 'shop.promptMouse' : 'shop.prompt', { key }), g.merchant.x, GROUND_Y - 132, prompt);
-    } else if (overM) text(screen, tr('shop.promptMouse'), g.merchant.x, GROUND_Y - 132, prompt);
+      if (overM || blink(t, 1.6, 0.8)) text(screen, tr(overM ? 'shop.promptMouse' : 'shop.prompt', { key }), g.merchant.x, GROUND_Y - 146, prompt);
+    } else if (overM) text(screen, tr('shop.promptMouse'), g.merchant.x, GROUND_Y - 146, prompt);
     // Tore: Plakette (Reich und Boss) immer lesbar, Aufforderung nur direkt davor bzw. unter dem Mauszeiger
     if ((g.state === 'PLAYING' || g.state === 'PAUSED' || g.state === 'STATUS') && g.gate && g.gate.state !== 'enter') {
       const G = g.gate, near = live ? gateNear() : -1;
@@ -8400,7 +8356,7 @@ const Render = (() => {
     // Abschnittsende: Händler und Tor in der Arena anklickbar (Bildschirmkoordinaten)
     if (g.state === 'PLAYING' && g.gate) {
       const cx = view.camX - view.shx * 2;
-      if (g.merchant && g.merchant.state === 'idle') Hits.add('merchant', 0, g.merchant.x - cx - 42, GROUND_Y - 128, 84, 134);
+      if (g.merchant && g.merchant.state === 'idle') Hits.add('merchant', 0, g.merchant.x - cx - (g.merchant.cart > 0 ? 40 : 132), GROUND_Y - 138, 172, 144);      // samt Karren
       if (g.gate.state === 'idle') g.gate.list.forEach((o, i) => Hits.add('gate', i, o.x - cx - 52, GROUND_Y - 176, 104, 182));
     }
     const fromPause = g.optionsFrom === 'PAUSED';

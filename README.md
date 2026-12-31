@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.34**
+Aktuelle Version: **v0.10.35**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -766,6 +766,16 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.35 – Der Wanderhändler, neu geformt
+
+Der Händler und sein Laden sind neu gemalt. Waren, Preise, Auslage, Tasten und Texte sind unverändert.
+
+- **Gestalt** (`haendler` in `tools/sprite-generator.js`, Bogen `merchant`): als räumliche Form berechnet wie die Bosse. Ein gebeugter Alter in geflickter Kutte mit Schulterfell, Geldkatze und Schlüsselring; unter der Kapuze sieht man goldene Augen, eine lange Nase und den Bart. Er atmet, blinzelt, zählt ab und zu Münzen und weist auf seine Waren, wenn du vor ihm stehst.
+- **Karren** (`merchantcart`): gestreifte Plane mit Münzen am Rand, darunter Schädel, Klingen, Säcke, Tränke und eine Truhe voll Gold. Er bleibt stehen, wenn sich der Händler umdreht. Auch ein Klick auf den Karren führt zum Händler.
+- **Laterne** (`merchantlamp`): hängt am Haken des Stabs und pendelt, ihr Licht geht mit.
+- **Laden** (`js/shopart.js`, Bögen `merchantstall`, `merchantbust`, `merchantglim`): Der Händler sitzt groß hinter der Theke. Nach einem Kauf hebt er eine Münze und die Augen blitzen auf, fehlt dir das Gold, blickt er streng. Die Warenliste steht auf dunklen Bohlen mit Eisenrahmen, bei den Höllenwaren in Violett.
+- **Stufen:** eigene Farben für die Aschenacht (`ashen`) und Baals Traum (`dream`).
 
 ### v0.10.34 – Bilder und Klang mit langem Atem
 
@@ -1997,7 +2007,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.34**
+Current version: **v0.10.35**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2757,6 +2767,16 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.35 – The Wandering Merchant, Reshaped
+
+The merchant and his shop have been repainted. Wares, prices, stock, keys and texts are unchanged.
+
+- **Form** (`haendler` in `tools/sprite-generator.js`, sheet `merchant`): computed as a solid form like the bosses. A stooped old man in a patched robe with a fur mantle, a purse and a ring of keys; under the hood you see golden eyes, a long nose and his beard. He breathes, blinks, counts coins now and then, and points to his wares when you stand before him.
+- **Cart** (`merchantcart`): a striped awning edged with coins, below it a skull, blades, sacks, potions and a chest full of gold. It stays put when the merchant turns around. Clicking the cart leads to the merchant too.
+- **Lantern** (`merchantlamp`): hangs from the hook of his staff and swings, and its light moves with it.
+- **Shop** (`js/shopart.js`, sheets `merchantstall`, `merchantbust`, `merchantglim`): the merchant sits large behind the counter. After a purchase he raises a coin and his eyes flash; if you lack the gold, he looks stern. The list of wares stands on dark planks in an iron frame, violet for the infernal wares.
+- **Tiers:** colours of their own for the Night of Ash (`ashen`) and Baal’s Dream (`dream`).
 
 #### v0.10.34 – Pictures and Music That Breathe
 
