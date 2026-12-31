@@ -67,6 +67,10 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.34', 'Bilder und Klang mit langem Atem', [
+          'Alle Storybilder stehen jetzt länger und wechseln im Takt der Musik, im Vorspann schwillt sie so mit jeder Zeile hörbar an.',
+          'Die Enden haben eigene Musikstücke, jedes in seiner Stimmung.',
+        ]],
         ['0.10.33', 'Das Tor des Gemäuers', [
           'Das Hauptmenü ist neu gemalt: Du stehst vor dem Tor des Höllengemäuers. Zwei gefesselte Riesen aus Stein tragen den Sturz, darüber wacht ein gehörntes Haupt mit glimmenden Augen, und tief im Schlund pocht die Glut. Die vier Barbaren warten auf den Stufen.',
           'Der Schriftzug ist neu geschmiedet: Buchstaben wie Klingen, mit Dornen und in Eisen gefasst, von denen Blut tropft. Beim Laden glüht er mit der Klinge auf. Die Kacheln sitzen in genieteten Rahmen, und was noch versiegelt ist, liegt in Ketten.',
@@ -3668,6 +3672,10 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.34', 'Pictures and Music That Breathe', [
+          'All story pictures now stay on screen longer and change in time with the music, so in the prologue you can hear it swell with every line.',
+          'The endings have music of their own, each in its own mood.',
+        ]],
         ['0.10.33', 'The Gate of the Keep', [
           'The main menu has been repainted: you stand before the gate of the Infernal Keep. Two shackled giants of stone bear the lintel, a horned head with smouldering eyes keeps watch above, and embers throb deep in the maw. The four barbarians wait upon the steps.',
           'The game’s name has been forged anew: letters like blades, thorned and bound in iron, dripping with blood. While loading it kindles along with the blade. The tiles sit in riveted frames, and whatever is still sealed lies in chains.',

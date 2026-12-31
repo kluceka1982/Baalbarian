@@ -160,6 +160,7 @@ const Sfx = (() => {
     phrygian: [0, 1, 3, 5, 7, 8, 10],
     locrian: [0, 1, 3, 5, 6, 8, 10],
     harmonic: [0, 2, 3, 5, 7, 8, 11],
+    major: [0, 2, 4, 5, 7, 9, 11],
   };
 
   let tb = null;   // Bus des Themas, das gerade Noten plant
@@ -580,10 +581,10 @@ const Sfx = (() => {
     ] },
 
     /* ---- Storybilder ---- */
-    // Vorspiel (Storybild nach der Barbarenwahl): a-phrygisch, getragen; ein Takt ≈ eine Zeile,
+    // Tempo STORY_BPM, je Bild STORY_BARS Takte (js/config.js). Vorspiel nach der Barbarenwahl: a-phrygisch, getragen;
     // Schicht = Seite (musicState in js/game.js) – mit jeder Zeile schwillt es an:
     // Herzschlag und Grabchor → Tremolo und Totenglocke → kriechende Halbtöne → Nebelhörner → Bläser und Kriegstrommeln
-    'story.intro': { bpm: 56, div: 4, root: 110, scale: 'phrygian', prog: [0, 1, 0, 4], fade: 0.3, parts: [
+    'story.intro': { bpm: STORY_BPM, div: 4, root: 110, scale: 'phrygian', prog: [0, 1, 0, 4], fade: 0.3, parts: [
       { i: 'taiko', p: 'x.o.....x.o.....', v: 0.45 },
       { i: 'sub', p: '0...............', v: 0.14, len: 16, rel: 1, o: -1 },
       { i: 'choir', p: '0...............', v: 0.03, len: 16, rel: 1, chord: [0, 2, 4] },
@@ -596,6 +597,52 @@ const Sfx = (() => {
       { i: 'brass', p: '0.....0.0.......', v: 0.025, len: 2, rel: 1, chord: [0, 2, 4], L: 4 },
       { i: 'choir', p: '0...............', v: 0.025, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 4 },
       { i: 'taiko', p: '....x.....x.x.xx', v: 0.4, L: 4 },
+    ] },
+    /* Enden: neun Takte, drei je Seite, Schicht = Seite; to = letzte Schicht, in der eine Stimme noch spielt. Grundton und Tongeschlecht wie
+       im Abspann-Thema (CREDIT_SCALES), das danach einsetzt; der letzte Takt führt zum Grundton zurück */
+    // Baal ist gefallen: a-Moll. Grabchor → schreitender Bass und Streicher zum Aufstieg → Nebelhörner über dem Herzschlag (der kommt
+    // aus storySounds in js/game.js, darum schweigen dort die Trommeln)
+    'story.normal': { bpm: STORY_BPM, div: 4, root: 110, scale: 'harmonic', prog: [0, 3, 0, 0, 5, 3, 5, 3, 4], fade: 0.3, parts: [
+      { i: 'sub', p: '0...............', v: 0.13, len: 16, rel: 1, o: -1 },
+      { i: 'choir', p: '0...............', v: 0.026, len: 16, rel: 1, chord: [0, 2, 4] },
+      { i: 'bell', p: '0...............|................|................', v: 0.05, o: 1 },
+      { i: 'bow', p: '....0.......4...|2...........4...|2.......0.......', v: 0.045, len: 7, rel: 1 },
+      { i: 'taiko', p: 'x.......o.......', v: 0.4, L: 1, to: 1 },
+      { i: 'tom', p: '....o.......o.o.', v: 0.2, L: 1, to: 1 },
+      { i: 'bass', p: '0...4...7...4...', v: 0.07, len: 4, rel: 1, o: -1, L: 1, to: 1 },
+      { i: 'bow', p: '0...2...4...7...|4...7...9...7...|9.......7...4...', v: 0.036, len: 4, rel: 1, o: 1, L: 1 },
+      { i: 'fog', p: '0...............', v: 0.05, len: 12, rel: 1, o: -1, L: 2 },
+      { i: 'trem', p: '0000000000000000', v: 0.013, rel: 1, o: 1, chord: [0, 4], L: 2 },
+      { i: 'choir', p: '0...............', v: 0.022, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 2 },
+    ] },
+    // Der neue Blutgott: C-Dur, feierlich und schwer. Chor im leeren Saal → Pauken und Bläser zur Krönung → volles Blech, Glocken, Kriegstrommeln
+    'story.throne': { bpm: STORY_BPM, div: 4, root: 130.8, scale: 'major', prog: [0, 5, 3, 0, 3, 4, 5, 3, 4], fade: 0.3, parts: [
+      { i: 'sub', p: '0...............', v: 0.12, len: 16, rel: 1, o: -1 },
+      { i: 'choir', p: '0...............', v: 0.024, len: 16, rel: 1, chord: [0, 2, 4] },
+      { i: 'bell', p: '0...............|................|................', v: 0.05, o: 1, to: 1 },
+      { i: 'horn', p: '........4.......|........2.......|....0...2...4...', v: 0.04, len: 6, rel: 1 },
+      { i: 'taiko', p: 'x.....o.x...o.oo', v: 0.42, L: 1 },
+      { i: 'brass', p: '0.......0...0...', v: 0.02, len: 3, rel: 1, chord: [0, 2, 4], L: 1 },
+      { i: 'horn', p: '0.......4.......', v: 0.045, len: 8, rel: 1, o: -1, L: 1 },
+      { i: 'brass', p: '0...2...4.......|7.......4...2...|4...4.4.7.......', v: 0.03, len: 4, rel: 1, o: 1, L: 2 },
+      { i: 'choir', p: '0...............', v: 0.024, len: 16, rel: 1, chord: [0, 2, 4], o: 1, L: 2 },
+      { i: 'bell', p: '0.......4.......', v: 0.045, rel: 1, o: 1, L: 2 },
+      { i: 'taiko', p: '..x...x.....x.x.', v: 0.34, L: 2 },
+    ] },
+    // Die erste Morgenröte: D-Dur. Gespannte Quinten → nach dem Hieb nur Streicher und einzelne Glocken → Flöte, Harfe und Chor zum Sonnenaufgang
+    'story.shatter': { bpm: STORY_BPM, div: 4, root: 146.8, scale: 'major', prog: [0, 1, 0, 5, 3, 0, 0, 3, 4], fade: 0.3, parts: [
+      { i: 'pad', p: '0...............', v: 0.04, len: 16, rel: 1, chord: [0, 4] },
+      { i: 'sub', p: '0...............', v: 0.12, len: 16, o: -1, to: 0 },
+      { i: 'trem', p: '0000000000000000', v: 0.012, o: 1, to: 0 },
+      { i: 'taiko', p: 'x.o.....x.o.....', v: 0.4, to: 0 },
+      { i: 'bow', p: '0...............', v: 0.03, len: 15, rel: 1, o: 1, L: 1 },
+      { i: 'bell', p: '0.......4.......|....2...........|........7.......', v: 0.035, rel: 1, o: 1, L: 1 },
+      { i: 'bow', p: '........2.......|........4.......|........2.......', v: 0.026, len: 8, rel: 1, o: 1, L: 1 },
+      { i: 'sub', p: '0...............', v: 0.12, len: 16, rel: 1, o: -1, L: 2 },
+      { i: 'pluck', p: '0.2.4.7.9.7.4.2.', v: 0.05, rel: 1, L: 2 },
+      { i: 'flute', p: '0...2...4.......|7.......4...2...|4.......2...4...', v: 0.055, len: 6, rel: 1, o: 1, L: 2 },
+      { i: 'choir', p: '0...............', v: 0.026, len: 16, rel: 1, chord: [0, 2, 4], L: 2 },
+      { i: 'horn', p: '0.......4.......', v: 0.035, len: 8, rel: 1, L: 2 },
     ] },
   };
   for (const id in TRACKS) {
@@ -623,7 +670,7 @@ const Sfx = (() => {
     const tm = T.boss ? 0 : tierMode;
     for (let pi = 0; pi < T.parts.length; pi++) {
       const P = T.parts[pi];
-      if ((P.L || 0) > layer) continue;
+      if ((P.L || 0) > layer || layer > P.to) continue;
       const up = up0 + (tm === 1 || tm === 3 ? -1 : 0) + ((tm === 2 || tm === 3) && pi % 2 ? 0.5 : 0);
       const s = st - (P.sh || 0);
       if (s < 0) continue;
@@ -658,6 +705,7 @@ const Sfx = (() => {
       gn.gain.linearRampToValueAtTime(1, now + fade);
       gn.connect(trackLp);
       mus = { id, T, gain: gn, step: 0, nextT: now + 0.08 };
+      if (id.startsWith('story.')) { creditStep = 0; creditT = 0.8; }      // folgt der Abspann, beginnt sein Thema von vorn, sobald dieses verklungen ist
     }
     tuneDrone(T);
   }
@@ -1680,7 +1728,7 @@ const Sfx = (() => {
       noise({ ft: 'bandpass', f: 600, f2: 2400, q: 1.2, dur: 0.2, vol: 0.35 });
       tone({ type: 'triangle', f: 880, dur: 0.18, vol: 0.08, delay: 0.03 });
     },
-    // Abspann-Thema (creditNote), auch schon im Epilog
+    // Abspann-Thema (creditNote)
     creditsTheme(dt, kind) {
       if (!ac) return;
       creditT -= dt;

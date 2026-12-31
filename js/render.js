@@ -8190,7 +8190,7 @@ const Render = (() => {
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
     // die Bilder sind für den höchsten Textbalken gebaut; ist er niedriger, rücken sie um die Hälfte nach unten
     if (!choice) c.translate(0, snap(Math.max(0, storyBarTop(kind) - SA.bottom(kind)) / 2));
-    SA.draw(c, kind, page, t, pt, { kind, beat: storyHeart(pt), pulse: heartPulse(g.time), hero: (frame, o) => heroSprite(g, frame, o), type: HEROES[heroId(g.player.hero)].sprite, sil: silhouette });
+    SA.draw(c, kind, page, t, pt, { kind, len: choice ? STORY_BARS * STORY_BAR : g.story.len, beat: storyHeart(pt), pulse: heartPulse(g.time), hero: (frame, o) => heroSprite(g, frame, o), type: HEROES[heroId(g.player.hero)].sprite, sil: silhouette });
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (S.fade && pt < PAINTED_FADE) drawSpriteDissolve(c, { cv: S.shot.cv, ax: 0, ay: 0 }, worldOX * -2, worldOY * -2, 1 - pt / PAINTED_FADE);
     c.drawImage(L.vignette.c, 0, 0);

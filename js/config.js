@@ -4,7 +4,7 @@
    Baalbarian – Konstanten, Balancing & Hilfsfunktionen
    ========================================================= */
 
-const GAME_VERSION = '0.10.33'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
+const GAME_VERSION = '0.10.34'; // bei größeren Änderungen um 0.0.1 erhöhen (siehe CLAUDE.md)
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -15,8 +15,11 @@ const INTRO_DUR = 3.0;         // Studio-Intro vor dem Hauptmenü (s), jede Eing
 const INTRO_PING = 0.55;       // Zeitpunkt von Ping und Aufblitzen am Logo-Rand (s)
 const WAKE_FLARE = 0.8;        // Startbildschirm: Aufflammen der Glut bis zum Intro (s)
 const STORY_CHAR = 0.032;      // Storybild: Schreibtempo je Zeichen (s)
-const STORY_HOLD = 2.4;        // … Standzeit einer fertig geschriebenen Zeile, dann folgt die nächste (s)
-const STORY_END = 4.0;         // … nach der letzten Seite geht es von selbst weiter (s)
+const STORY_HOLD = 2.4;        // … so lange bleibt eine fertig geschriebene Zeile mindestens stehen (s)
+const STORY_BPM = 56;          // … Tempo der Stücke dazu (story.* in js/audio.js)
+const STORY_BAR = 240 / STORY_BPM;   // … ein Takt (s)
+const STORY_BARS = 3;          // … Standzeit eines Bildes in Takten; geblättert wird auf dem Taktanfang
+const STORY_LATE = 2 * STORY_BAR;    // … dritter Takt: späte Regung im Bild (s seit Seitenbeginn)
 const STORY_STRIKE = 0.6;      // … Ende „Thron zerschlagen“: Zeitpunkt des Hiebs auf der zweiten Seite (s)
 const STORY_BEAT = 1.1;        // … Aschenacht, dritte Seite: Abstand der Herzschläge (s)
 const WAKE_WAIT = 1.5;         // gibt der Browser den Ton nach einer Eingabe so lange nicht frei, geht es stumm weiter (s)

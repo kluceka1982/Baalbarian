@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.33**
+Aktuelle Version: **v0.10.34**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -766,6 +766,15 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.34 – Bilder und Klang mit langem Atem
+
+Jedes Storybild steht jetzt drei Takte lang (rund 13 s statt 4 bis 7 s): der Vorspann etwa 64 s, jedes Ende knapp 39 s, „Die Aschenacht“ und „Baals Traum“ je etwa 64 s. Texte, Schreibtempo und Tasten sind unverändert.
+
+- **Im Takt:** Geblättert wird auf dem Taktanfang (`storyLen` in `js/game.js`, `STORY_BPM` und `STORY_BARS` in `js/config.js`), und die neue Musikschicht setzt genau dort ein. Wer von Hand blättert, ist mit dem nächsten Bild wieder im Takt. Den Text mit **Enter** fertig schreiben zu lassen, verkürzt das Bild nicht mehr.
+- **Musik der Enden** (`story.normal`, `story.throne`, `story.shatter` in `js/audio.js`): drei eigene Stücke, die mit jeder Seite anschwellen – a-Moll mit Grabchor, Streichern und Nebelhörnern, C-Dur mit Pauken und Blech, D-Dur mit Glocken, Flöte und Chor. Das Abspann-Thema folgt danach im Abspann.
+- **Bilder:** Kamerafahrten, Aufstieg, Riss im Gewölbe und Sonnenaufgang laufen über die ganze Standzeit, im dritten Takt regt sich in vielen Bildern noch etwas. Das Herz schlägt ruhiger an und wird bis zum Schluss schneller.
+- Die drei Stücke stehen auch im Musik-Export (`tools/music-export.html`).
 
 ### v0.10.33 – Das Tor des Gemäuers
 
@@ -1988,7 +1997,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.33**
+Current version: **v0.10.34**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2748,6 +2757,15 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.34 – Pictures and Music That Breathe
+
+Every story picture now stays for three bars (about 13 s instead of 4 to 7 s): the prologue takes about 64 s, each ending just under 39 s, “The Night of Ash” and “Baal’s Dream” about 64 s each. Texts, writing pace and keys are unchanged.
+
+- **In time:** pages turn at the start of a bar (`storyLen` in `js/game.js`, `STORY_BPM` and `STORY_BARS` in `js/config.js`), and the new layer of music comes in right there. Turn a page by hand and the next one is back in time. Finishing the text with **Enter** no longer shortens the picture.
+- **Music for the endings** (`story.normal`, `story.throne`, `story.shatter` in `js/audio.js`): three pieces that swell with every page – A minor with a funeral choir, strings and fog horns, C major with war drums and brass, D major with bells, flute and choir. The credits theme follows in the credits.
+- **Pictures:** camera moves, the climb, the tear in the vault and the sunrise run over the whole time, and in the third bar something still stirs in many pictures. The heart starts more calmly and quickens to the end.
+- The three pieces are in the music export too (`tools/music-export.html`).
 
 #### v0.10.33 – The Gate of the Keep
 

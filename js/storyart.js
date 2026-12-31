@@ -1453,24 +1453,25 @@ function makeStoryArt(P, K) {
   SCENES.intro = [
     {      // 0 Der Schläfer
       steps: [() => sleeper.warm(), () => { need('hall0', () => layer((c) => hallBack(c))); }, () => { need('hall1', () => layer(hallMid)); }, () => { need('hall2', () => layer(hallFront)); }],
-      draw(c, t, pt) {
-        const pan = lerp(-20, 14, ease(pt / 9)), dy = lerp(-8, 0, ease(pt / 7));
+      draw(c, t, pt, o) {
+        const pan = lerp(-32, 28, o.cam), dy = lerp(-8, 0, o.cam);
         put(c, L.hall0, pan, 0.35, dy * 0.4);
         const q = 0.5 + 0.5 * Math.sin(t * 0.9);      // er atmet: ganz langsam hebt sich der Leib
         put(c, L.hall1, pan, 0.65, dy * 0.7);
-        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = stepA(q * 0.8, 6);
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = stepA(Math.min(1, q * 0.8 + o.late), 6);
         for (const E of lidGlow) for (const [i, [x, y]] of E.entries()) box(c, x - PAD - snap(pan * 0.65), y + snap(dy * 0.7), 4, 2, i % 6 ? '#ff6a24' : '#a02c10');
         c.restore();
+        if (o.late > 0) for (const E of lidGlow) glow(c, emberGlow(), E[E.length >> 1][0] - PAD - snap(pan * 0.65), E[E.length >> 1][1] + dy * 0.7, 120, 70, o.late * 0.8);      // im Schlaf zuckt das Lid, die Kerzen ducken sich
         candleGlow(c, MX - PAD - pan, 400, t);
         put(c, L.hall2, pan, 1, dy);
-        for (const [x, y, s, p] of flames0) K.pixFlame(c, x - PAD - pan, y + dy + 1, 7 * s, 13 * s, t, p);
+        for (const [x, y, s, p] of flames0) K.pixFlame(c, x - PAD - pan, y + dy + 1, 7 * s, 13 * s * (1 - 0.5 * o.late), t, p);
       },
     },
     {      // 1 Der rote Mond
       steps: [0, 1].flatMap((i) => [() => { need('night' + i, () => layer((c) => moonSky(c, i))); }, () => { need('land' + i, () => layer((c) => moonLand(c, i))); }]).concat(
         [() => { need('brink', () => layer(moonBrink)); }], Array.from({ length: MOON.n + 1 }, (_, i) => () => { need('moon' + i, () => moonPic(i)); })),
-      draw(c, t, pt) {
-        const wake = ease((pt - 0.5) / 2.6), pan = lerp(24, -14, ease(pt / 8)), dy = lerp(10, 0, ease(pt / 6)), red = (id, par, y) => { put(c, L[id + 0], pan, par, y); if (wake > 0) { c.save(); c.globalAlpha = stepA(wake, 10); put(c, L[id + 1], pan, par, y); c.restore(); } };
+      draw(c, t, pt, o) {
+        const wake = ease((pt - 0.5) / 2.6), pan = lerp(34, -28, o.cam), dy = lerp(10, 0, o.cam), red = (id, par, y) => { put(c, L[id + 0], pan, par, y); if (wake > 0) { c.save(); c.globalAlpha = stepA(wake, 10); put(c, L[id + 1], pan, par, y); c.restore(); } };
         red('night', 0.1, 0);
         const mx = snap(MOON.x - PAD - pan * 0.14), my = snap(MOON.y + dy * 0.2), M = L['moon' + Math.round(wake * MOON.n)];
         if (wake > 0) glow(c, moonGlow(), mx, my, 640, 640, wake * (0.8 + 0.2 * Math.sin(t * 1.8)));
@@ -1481,7 +1482,7 @@ function makeStoryArt(P, K) {
         // im Gemäuer gehen die Lichter an, dann quellen die Fackeln aus dem Tor
         for (const [x, y, p] of keepWins) if (wake > 0.25 + (p % 1) * 0.6) box(c, x + lx, y + ly, 2, 6, Math.sin(t * 5 + p) > -0.7 ? '#ffb04a' : '#c84a1a');
         if (wake > 0.5) { glow(c, emberGlow(), GATE[0] + lx, GATE[1] + ly - 12, 110, 80, 0.9); box(c, GATE[0] + lx - 8, GATE[1] + ly - 18, 16, 18, '#ffb04a'); box(c, GATE[0] + lx - 4, GATE[1] + ly - 24, 8, 24, '#ffd890'); }
-        const len = clamp((pt - 2) / 7, 0, 1);
+        const len = clamp((pt - 2) / 10, 0, 1);
         for (let i = 0; i < 120; i++) {
           const q = (i / 120 + t * 0.012) % 1;
           if (q > len) continue;
@@ -1495,8 +1496,8 @@ function makeStoryArt(P, K) {
     },
     {      // 2 Die Horden
       steps: [() => { need('siege0', () => layer(siegeSky)); }, () => { need('siege1', () => layer(siegeTown)); }, () => { need('siege2', () => layer(siegeLand)); }, () => { need('siege3', () => layer(siegeWood)); }, () => { need('siege4', () => layer(siegeMine)); }],
-      draw(c, t, pt) {
-        const pan = lerp(-30, 30, ease(pt / 6)), dy = 0, X1 = -PAD - snap(pan * 0.3), X2 = -PAD - snap(pan * 0.7), X3 = -PAD - pan;
+      draw(c, t, pt, o) {
+        const pan = lerp(-36, 36, o.cam), dy = 0, X1 = -PAD - snap(pan * 0.3), X2 = -PAD - snap(pan * 0.7), X3 = -PAD - pan;
         put(c, L.siege0, pan, 0.1);
         glow(c, moonGlow(), TOWNX + X1, 262, 620, 300, 0.75 + 0.2 * Math.sin(t * 5) * Math.sin(t * 3.1));
         put(c, L.siege1, pan, 0.3);
@@ -1534,7 +1535,7 @@ function makeStoryArt(P, K) {
     {      // 3 Der eine
       steps: [() => { need('lone0', () => layer((c) => loneSky(c))); }, () => { need('lone1', () => layer((c) => loneFar(c))); }, () => { need('lone2', () => layer((c) => loneSpur(c))); }],
       draw(c, t, pt, o) {
-        const pan = lerp(16, -12, ease(pt / 7)), dy = lerp(14, 0, ease(pt / 6)), [mx, my] = LONE.moon;
+        const pan = lerp(32, -30, o.cam), dy = lerp(14, 0, o.cam), [mx, my] = LONE.moon;
         put(c, L.lone0, pan, 0.1, dy * 0.2);
         glow(c, moonGlow(), mx - PAD, my, 800, 700, 0.4 + 0.16 * Math.sin(t * 1.4));
         K.flyers(c, t, 0, 0, { n: 8, sp: 30, size: 2, col: '#1a060a', seed: 7, circle: [mx - PAD + 70, my - 96] });
@@ -1551,16 +1552,16 @@ function makeStoryArt(P, K) {
         for (const [a, b] of [[-2, 0], [2, 0], [0, -2]]) spriteAt(c, o.sil(o.type, frame, false, '#ffd08a'), hx + a, hy + b);
         spriteAt(c, S, hx, hy);
         c.save(); c.globalAlpha = 0.18; spriteAt(c, o.sil(o.type, frame, false, '#14040a'), hx, hy); c.restore();
-        wall(22, 446, 11, 'rgba(9,2,6,0.95)', '#c84a28', 2, 116);
+        wall(22, 446, 11, 'rgba(9,2,6,0.95)', '#c84a28', 2, 116, pt > STORY_LATE ? raised : null);
         for (let i = 0; i < 40; i++) { const q = (t * (0.07 + (i % 5) * 0.02) + i * 0.171) % 1; c.globalAlpha = stepA(1 - q); box(c, ((i * 151.3 + t * 26) % 1000) - 20 + Math.sin(t + i) * 10, 440 - q * 390, i % 5 ? 2 : 4, i % 5 ? 2 : 4, i % 3 ? '#ff8a3a' : '#ffe090'); } c.globalAlpha = 1;
       },
     },
     {      // 4 Der Abstieg
       steps: [() => waker.warm(), () => { need('pit0', () => layer(pitBack)); }, () => { need('pit1', () => layer(pitWaker(false))); }, () => { need('pit2', () => layer(pitWaker(true))); }, () => { need('pit3', () => layer(pitStair)); }],
       draw(c, t, pt, o) {
-        const pan = lerp(-26, 16, ease(pt / 6)), dy = lerp(-16, 0, ease(pt / 5)), eyes = ease((pt - 0.5) / 0.35), lit = ease((pt - 1.1) / 1.3), X = -PAD - pan, quake = pt > 1 && pt < 2.2 ? Math.round(Math.sin(t * 71) * 2 * (2.2 - pt)) * 2 : 0;
+        const pan = lerp(-33, 30, o.cam), dy = lerp(-16, 0, o.cam), eyes = ease((pt - 0.5) / 0.35), lit = ease((pt - 1.1) / 1.3), X = -PAD - pan, quake = pt > 1 && pt < 2.2 ? Math.round(Math.sin(t * 71) * 2 * (2.2 - pt)) * 2 : Math.round(Math.sin(t * 71) * o.late) * 2;
         put(c, L.pit0, pan, 0.2, dy * 0.3);
-        glow(c, pitGlow(), 620 + X, 470, 900, 520, 0.35 + 0.55 * lit + 0.08 * Math.sin(t * 6));
+        glow(c, pitGlow(), 620 + X, 470, 900, 520, 0.35 + 0.55 * lit + 0.08 * Math.sin(t * 6) + 0.3 * o.late);
         const hx = pan * 0.5 + quake, hy = dy * 0.6 + lerp(26, 0, lit) + Math.sin(t * 1.1) * 2;
         put(c, L.pit1, hx, 1, hy);
         if (lit > 0) { c.save(); c.globalAlpha = stepA(lit, 12); put(c, L.pit2, hx, 1, hy); c.restore(); }
@@ -1568,7 +1569,7 @@ function makeStoryArt(P, K) {
         if (eyes > 0) for (const [x, y] of wakeEyes) {
           const ex = x - PAD - snap(hx), ey = y + snap(hy);
           if (lit < 1) { const h = Math.max(2, snap(12 * eyes)); box(c, ex - 14, ey - h / 2, 28, h, '#ff9a2a'); box(c, ex - 8, ey - h / 2, 16, h, '#fff0a0'); }
-          glow(c, emberGlow(), ex, ey, 150, 90, eyes * (0.75 + 0.2 * Math.sin(t * 9)));
+          glow(c, emberGlow(), ex, ey, 150 + 90 * o.late, 90 + 50 * o.late, eyes * (0.75 + 0.2 * Math.sin(t * 9)));
         }
         put(c, L.pit3, pan, 1.15, dy);
         const X3 = -PAD - pan * 1.15, sx = 196 + X3, sy = STEP_Y + dy + 2, frame = Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0';
@@ -1591,17 +1592,17 @@ function makeStoryArt(P, K) {
 
   const THRONE_STEPS = [() => throneForm.warm(), () => fallenHead.warm(), () => { need('hallw', () => layer(throneHall)); }, () => { need('throne', () => layer(thronePaint)); }, () => { need('thnear', () => layer(throneNear)); }];
   // der leere Thron: Halle, Thron, Glutschein; pan/dy = Kamera
-  function throneRoom(c, t, pan, dy, heat = 1) {
+  function throneRoom(c, t, pan, dy, heat = 1, late = 0) {      // late: das Siegel flammt auf
     put(c, L.hallw, pan, 0.4, dy * 0.4);
     glow(c, pitGlow(), MX - PAD - pan * 0.7, 250 + dy, 760, 560, heat * (0.42 + 0.1 * Math.sin(t * 1.6)));
     put(c, L.throne, pan, 0.8, dy);
-    glow(c, emberGlow(), throneSeal[0] - PAD - snap(pan * 0.8), throneSeal[1] + dy, 190, 160, heat * (0.6 + 0.3 * Math.sin(t * 1.6)));
+    glow(c, emberGlow(), throneSeal[0] - PAD - snap(pan * 0.8), throneSeal[1] + dy, 190 + 190 * late, 160 + 160 * late, heat * (0.6 + 0.3 * Math.sin(t * 1.6) + 0.4 * late));
   }
   const EMPTY = {      // Der leere Thron
     steps: THRONE_STEPS,
     draw(c, t, pt, o) {
-      const pan = lerp(-24, 18, ease(pt / 8)), dy = o.kind === 'choice' ? 0 : lerp(-10, 0, ease(pt / 6));
-      throneRoom(c, t, pan, dy);
+      const pan = lerp(-30, 28, o.cam), dy = o.kind === 'choice' ? 0 : lerp(-10, 0, o.cam);
+      throneRoom(c, t, pan, dy, 1, o.late);
       heroAt(c, o, breathe(t), 296 - pan, 400 + dy, '#ff8a3a');
       put(c, L.thnear, pan, 1.3, dy);
       embers(c, t, 46);
@@ -1612,11 +1613,11 @@ function makeStoryArt(P, K) {
     {      // Der Blutgott liegt in Asche
       steps: [() => fallenHead.warm(), () => { need('fall0', () => layer(fallBack)); }, () => { need('fall1', () => layer(fallMid)); }, () => { need('fall2', () => layer(fallFront)); }],
       draw(c, t, pt, o) {
-        const pan = lerp(28, -16, ease(pt / 9)), dy = lerp(-10, 0, ease(pt / 7));
+        const pan = lerp(34, -30, o.cam), dy = lerp(-10, 0, o.cam);
         put(c, L.fall0, pan, 0.35, dy * 0.4);
         ashFall(c, t, 40, 0.6);
         put(c, L.fall1, pan, 0.75, dy * 0.8);
-        glow(c, emberGlow(), 640 - PAD - pan * 0.75, 366, 420, 90, 0.3 + 0.14 * Math.sin(t * 1.3));      // ganz unten glimmt noch etwas
+        glow(c, emberGlow(), 640 - PAD - pan * 0.75, 366, 420 + 160 * o.late, 90 + 70 * o.late, 0.3 + 0.14 * Math.sin(t * 1.3) + 0.5 * o.late);      // ganz unten glimmt noch etwas
         put(c, L.fall2, pan, 1, dy);
         heroAt(c, o, breathe(t), 262 - PAD - pan, ashTop(263) + dy + 6, '#b8c0d0', { dirs: [[-2, 0], [0, -2]] });
         ashFall(c, t + 9, 46);
@@ -1625,14 +1626,14 @@ function makeStoryArt(P, K) {
     {      // Der Aufstieg
       steps: [() => { need('climb0', () => layer(climbSky)); }, () => { need('climb1', () => makeLayer(LW, CLIMB.h, climbCut)); }],
       draw(c, t, pt, o) {
-        const q = clamp((pt - 0.3) / 6.4, 0, 1), [hx, hy, dir] = climbAt(q), up = Math.min(CLIMB.h - 470, Math.max(0, hy - 270)), pan = clamp((hx - MX) * 0.12, -36, 36), X = -PAD - pan;
+        const q = clamp((pt - 0.3) / 11, 0, 1), [hx, hy, dir] = climbAt(q), up = Math.min(CLIMB.h - 470, Math.max(0, hy - 270)), pan = clamp((hx - MX) * 0.12, -36, 36), X = -PAD - pan;
         put(c, L.climb0, pan, 0.2, Math.min(300, up * 0.3));
         c.drawImage(L.climb1.c, snap(X), snap(-up), LW, CLIMB.h);
         const G = { ember: emberGlow(), cold: coldGlow(), mire: mireGlow(), moon: moonGlow() };
         climbLights.forEach(([x, y, kind, rr], i) => { const Y = y - up; if (Y > -200 && Y < 640) glow(c, G[kind], x + X, Y, rr * 1.7, rr * 1.4, 0.55 + 0.25 * Math.sin(t * (kind === 'ember' ? 6 : 1.6) + i * 2)); });
         for (const [x, y] of [[360, 1300], [620, 1306], [470, 1296], [740, 1300]]) if (y - up < 480) K.pixFlame(c, x + X, y - up + 8, 20, 40, t, x);
         const run = q > 0 && q < 1;
-        heroAt(c, o, run ? 'run' + (Math.floor(t * 9) % 6) : breathe(t), hx + X, Math.floor(hy / 2) * 2 - up + 2, up > 830 ? '#ff8a3a' : up > 560 ? '#8a9cff' : up > 300 ? '#6ac0a0' : '#ff9a5a', { flip: dir < 0 });
+        heroAt(c, o, run ? 'run' + (Math.floor(t * 7.5) % 6) : breathe(t), hx + X, Math.floor(hy / 2) * 2 - up + 2, up > 830 ? '#ff8a3a' : up > 560 ? '#8a9cff' : up > 300 ? '#6ac0a0' : '#ff9a5a', { flip: dir < 0 });
         // Glut unten, Tropfen im Moor, Funken des Mondes oben
         if (up > 600) embers(c, t, 40, clamp((up - 600) / 200, 0, 1));
         for (let i = 0; i < 16; i++) { const y = 560 + hash(i, 3) * 60, Y = y + ((t * 0.7 + hash(i, 4)) % 1) ** 2 * 170 - up; if (Y > 40 && Y < 420) box(c, 260 + hash(i, 5) * 520 + X, Y, 2, 6, '#8ad0c0'); }
@@ -1641,7 +1642,7 @@ function makeStoryArt(P, K) {
     {      // Das Herz in der Asche; o.beat = Schläge seit Seitenbeginn (storyHeart in js/game.js)
       steps: [() => { need('pyre0', () => layer(pyreBack)); }, () => { need('pyre1', () => layer((c) => pyreRibs(c, true))); }, () => { need('pyre2', () => layer((c) => pyreRibs(c, false))); }, () => { need('pyre3', () => layer(pyreFront)); }, () => { need('pyre4', () => layer(pyreCracks, null)); }],
       draw(c, t, pt, o) {
-        const b = o.beat % 1, hit = o.beat < 1 && b > 0.5 ? 0 : Math.max(0, 1 - b * 3) ** 1.5, wake = ease(pt / 5), pan = lerp(-14, 10, ease(pt / 8)), dy = lerp(14, 0, ease(pt / 6)), X = -PAD - pan, sh = hit > 0.7 && o.beat > 3 ? 2 : 0;
+        const b = o.beat % 1, hit = o.beat < 1 && b > 0.5 ? 0 : Math.max(0, 1 - b * 3) ** 1.5, wake = ease(pt / 10), pan = lerp(-30, 28, o.cam), dy = lerp(14, 0, o.cam), X = -PAD - pan, sh = hit > 0.7 && o.beat > 3 ? 2 : 0;
         put(c, L.pyre0, pan, 0.3, dy * 0.4);
         const hx = EMB.x + X, hy = EMB.y + dy + sh;
         glow(c, pitGlow(), hx, hy + 10, 760, 560, (0.22 + 0.3 * wake) + 0.45 * hit);
@@ -1664,8 +1665,8 @@ function makeStoryArt(P, K) {
     {      // Die Krönung: er sitzt, die Krone senkt sich, die Horden knien
       steps: [...THRONE_STEPS, () => { need('mantle', () => makeLayer(160, 150, mantlePic)); need('legs', () => makeLayer(80, 84, legsPic)); need('crown', () => makeLayer(80, 60, crownPic)); }],
       draw(c, t, pt, o) {
-        const pan = lerp(16, -10, ease(pt / 8)), dy = lerp(12, 0, ease(pt / 6)), X = -PAD - snap(pan * 0.8), down = ease((pt - 1.4) / 1.3), on = pt > 2.7, flash = on ? Math.max(0, 1 - (pt - 2.7) / 0.8) : 0, gold = ease((pt - 2.7) / 1.4);
-        throneRoom(c, t, pan, dy);
+        const pan = lerp(30, -28, o.cam), dy = lerp(12, 0, o.cam), X = -PAD - snap(pan * 0.8), down = ease((pt - 1.4) / 1.3), on = pt > 2.7, flash = on ? Math.max(0, 1 - (pt - 2.7) / 0.8) : 0, gold = ease((pt - 2.7) / 3.5);
+        throneRoom(c, t, pan, dy, 1, o.late);
         glow(c, goldGlow(), MX + X, 220 + dy, 820, 640, 0.6 * gold + 0.4 * flash);
         const sx = THRONE.at[0] + X, sy = THRONE.at[1] + dy + 2, a = clamp(pt / 0.6, 0, 1);
         c.save(); c.globalAlpha = stepA(a, 8);
@@ -1685,7 +1686,7 @@ function makeStoryArt(P, K) {
     {      // Es lebe der Blutgott
       steps: [() => { need('gild0', () => layer((c) => loneSky(c, GILD))); }, () => { need('gild1', () => layer((c) => loneFar(c, GILD))); }, () => { need('gild2', () => layer(godBack)); }, () => godForm.warm(), () => { need('god', () => layer(godPaint)); }, () => { for (const id of Object.keys(HEROES)) { const ty = HEROES[id].sprite; need('arms' + ty, () => layer(godArms(ty))); } }],
       draw(c, t, pt, o) {
-        const pan = lerp(-14, 10, ease(pt / 7)), dy = lerp(26, 0, ease(pt / 6)), X = -PAD - pan, eyes = ease((pt - 1.2) / 0.5), [mx, my] = LONE.moon, roar = eyes > 0.5;
+        const pan = lerp(-30, 28, o.cam), dy = lerp(26, 0, o.cam), X = -PAD - pan, eyes = ease((pt - 1.2) / 0.5), [mx, my] = LONE.moon, roar = eyes > 0.5;
         put(c, L.gild0, pan, 0.1, dy * 0.2);
         glow(c, goldGlow(), mx - PAD, my, 980, 860, 0.5 + 0.2 * Math.sin(t * 1.4) + 0.2 * eyes);
         put(c, L.gild1, pan, 0.35, dy * 0.5);
@@ -1709,7 +1710,7 @@ function makeStoryArt(P, K) {
     {      // Der Hieb: der Thron zerbirst, das Feuer verlischt, das Gewölbe reißt auf
       steps: [...THRONE_STEPS, () => { need('hallc', () => layer(throneCold)); }, () => { need('bits', breakThrone); }, () => { need('rift', () => layer(riftPic)); }, () => { need('beam', () => layer(riftBeam, null)); }],
       draw(c, t, pt, o) {
-        const q = pt - STRIKE_T, hit = q >= 0, sh = hit && q < 0.6 ? Math.round(Math.sin(t * 90) * 3 * (1 - q / 0.6)) * 2 : 0, pan = lerp(10, -8, ease(pt / 8)) + sh, X = -PAD - snap(pan * 0.8), cool = ease((q - 0.5) / 2.4), open = ease((q - 2.2) / 2), S = L.bits;
+        const q = pt - STRIKE_T, hit = q >= 0, sh = hit && q < 0.6 ? Math.round(Math.sin(t * 90) * 3 * (1 - q / 0.6)) * 2 : 0, pan = lerp(24, -22, o.cam) + sh, X = -PAD - snap(pan * 0.8), cool = ease((q - 0.5) / 3.6), open = ease((q - 2.8) / 5), S = L.bits;
         if (!hit) {
           throneRoom(c, t, pan, 0);
           if (q > -0.1) put(c, S.edge, pan, 0.8);
@@ -1717,7 +1718,11 @@ function makeStoryArt(P, K) {
           put(c, L.hallw, pan, 0.4);
           if (cool > 0) { c.save(); c.globalAlpha = stepA(cool, 12); put(c, L.hallc, pan, 0.4); c.restore(); }
           if (open > 0) {      // der Riss läuft von oben herab auf
-            c.save(); c.beginPath(); c.rect(0, 0, VIEW_W, 20 + 260 * open); c.clip(); put(c, L.rift, pan, 0.4); c.restore();
+            const X4 = -PAD - snap(pan * 0.4), tip = 30 + 250 * open, half = (y) => snap(riftHalf(y) * Math.min(1, (tip - y) / (30 + 60 * open)));      // vorn spitz
+            c.save(); c.beginPath();
+            for (let y = 0; y < tip; y += 2) { const w = half(y); if (w > 0) c.rect(snap(riftMid(y)) - w + X4, y, w * 2, 2); }
+            c.clip(); put(c, L.rift, pan, 0.4); c.restore();
+            if (open < 1) for (let y = 0; y < tip; y += 2) { const w = half(y); if (w > 0 && w < riftHalf(y) - 2) for (const e of [-w, w - 4]) box(c, snap(riftMid(y)) + e + X4, y, 4, 2, '#fff6d0'); }
           }
           glow(c, pitGlow(), MX + X, 250, 760, 560, (1 - cool) * 0.5);
           put(c, S.stump, pan, 0.8);
@@ -1742,7 +1747,7 @@ function makeStoryArt(P, K) {
     {      // Die erste Morgenröte: derselbe Fels wie im Vorspann, aber die Horde ist fort
       steps: [() => { need('morn0', () => layer(mornSky)); }, () => { need('morn1', () => layer(mornFar)); }, () => { need('morn2', () => layer(mornSpur)); }, () => { need('morn3', () => layer(mornRays, null)); }],
       draw(c, t, pt, o) {
-        const rise = ease((pt - 0.2) / 4.2), pan = lerp(-16, 12, ease(pt / 8)), dy = lerp(14, 0, ease(pt / 6)), X = -PAD - pan, sx = SUN.x - PAD - pan * 0.15, sy = lerp(SUN.y0, SUN.y, rise);
+        const rise = ease((pt - 0.2) / 9.5), pan = lerp(-32, 28, o.cam), dy = lerp(14, 0, o.cam), X = -PAD - pan, sx = SUN.x - PAD - pan * 0.15, sy = lerp(SUN.y0, SUN.y, rise);
         put(c, L.morn0, pan, 0.1, dy * 0.2);
         glow(c, sunGlow(), sx, sy, 900, 760, 0.3 + 0.7 * rise);
         pixEllipse(c, sx, sy, SUN.r + 4, SUN.r + 4, '#ffd070'); pixEllipse(c, sx, sy, SUN.r, SUN.r, '#ffeca0'); pixEllipse(c, sx, sy, SUN.r - 10, SUN.r - 10, '#fff8d8');
@@ -1763,7 +1768,7 @@ function makeStoryArt(P, K) {
     {      // 0 Der Thron in Trümmern
       steps: [...warmBits, () => { need('nave0', () => layer(naveBack)); }, ...[0, 1, 2, 3].map((i) => () => { need('arch' + i, () => layer((c) => naveArch(c, i))); }), () => { need('nave1', () => layer(naveMid)); }, () => { need('nave2', () => layer(naveFront)); }, () => { need('nave3', () => layer((c) => boltPic(c, 668, 20, 300, 15))); }],
       draw(c, t, pt, o) {
-        const pan = lerp(-26, 18, ease(pt / 7)), dy = lerp(-8, 0, ease(pt / 6)), k = flash(pt), X = (p) => -PAD - snap(pan * p);
+        const pan = lerp(-34, 32, o.cam), dy = lerp(-8, 0, o.cam), k = Math.max(flash(pt), flash(pt, STORY_LATE) * 0.6), X = (p) => -PAD - snap(pan * p);
         put(c, L.nave0, pan, 0.06);
         if (k > 0) { veil(c, '#7a84b8', k * 0.6, 'lighter'); c.save(); c.globalAlpha = stepA(k); put(c, L.nave3, pan, 0.06); c.restore(); }
         glow(c, coldGlow(), MX + X(0.1), 300, 620, 380, 0.5 + 0.5 * k);
@@ -1781,8 +1786,8 @@ function makeStoryArt(P, K) {
     },
     {      // 1 Die Glut darunter: die Kamera sinkt
       steps: [...warmBits, () => { need('nave0', () => layer(naveBack)); }, () => { need('pith0', () => makeLayer(LW, PITH.h, pithCut)); }, () => { need('pith1', () => makeLayer(LW, PITH.h, pithGlow, null)); }],
-      draw(c, t, pt) {
-        const up = ease((pt - 0.35) / 3.5) * (PITH.h - 470), pan = lerp(-10, 14, ease(pt / 6)), X = -PAD - pan, hot = ease((pt - 1.6) / 2.4), b = 0.5 + 0.5 * Math.sin(t * 2.2), k = flash(pt);
+      draw(c, t, pt, o) {
+        const up = ease((pt - 0.35) / 6) * (PITH.h - 470), pan = lerp(-28, 30, o.cam), X = -PAD - pan, hot = ease((pt - 2.6) / 5), b = 0.5 + 0.5 * Math.sin(t * 2.2), k = flash(pt);
         put(c, L.nave0, pan, 0.2, -up * 0.3);
         if (up < 330) { veil(c, '#7a84b8', k * 0.6, 'lighter'); put(c, L.arch1, pan, 0.5, -up * 0.7); }
         c.drawImage(L.pith0.c, snap(X), snap(-up), LW, PITH.h);
@@ -1797,8 +1802,8 @@ function makeStoryArt(P, K) {
     },
     {      // 2 Funke, Atemzug, Herzschlag; geschlagen wird alle STORY_BEAT Sekunden (Ton: storySounds in js/game.js)
       steps: [() => cinder.warm(), () => { need('face0', () => layer(faceBack)); }, () => { need('face1', () => layer(faceMid)); }, () => { need('face2', () => layer(faceHot, null)); }, () => { need('face3', () => layer(faceFront)); }],
-      draw(c, t, pt) {
-        const n = Math.floor(pt / STORY_BEAT), b = pt / STORY_BEAT - n, hit = n < 1 ? 0 : Math.max(0, 1 - b * 1.9) ** 1.4, wake = ease((pt - 0.7) / 3.4), pan = lerp(18, -10, ease(pt / 6)), dy = lerp(8, 0, ease(pt / 5)), sh = hit > 0.75 && n > 1 ? 2 : 0, X = -PAD - pan;
+      draw(c, t, pt, o) {
+        const n = Math.floor(pt / STORY_BEAT), b = pt / STORY_BEAT - n, hit = n < 1 ? 0 : Math.max(0, 1 - b * 1.9) ** 1.4, wake = ease((pt - 0.7) / 7), pan = lerp(32, -28, o.cam), dy = lerp(8, 0, o.cam), sh = hit > 0.75 && n > 1 ? 2 : 0, X = -PAD - pan;
         put(c, L.face0, pan, 0.3, dy * 0.3);
         const [nx, ny] = [(cinderNose[0][0] + cinderNose[1][0]) / 2 + X, cinderNose[0][1] + dy];
         glow(c, pitGlow(), nx, ny + 30, 860, 560, wake * 0.34 + hit * 0.5);
@@ -1821,14 +1826,14 @@ function makeStoryArt(P, K) {
     },
     {      // 3 Baal erhebt sich
       steps: [() => riser.warm(), () => { need('rise0', () => layer(riseSky)); }, () => { need('rise1', () => layer(riseBody)); }, () => { need('rise2', () => layer(riseHands)); }, () => { need('rise3', () => layer(riseFront)); }, () => { need('rise4', () => layer((c) => { boltPic(c, 236, 20, 250, 8); boltPic(c, 838, 20, 210, 21, 4); })); }],
-      draw(c, t, pt) {
-        const up = ease((pt - 0.35) / 2.5), dn = (1 - up) * 262, hand = ease((pt - 0.2) / 0.7), eyes = ease((pt - 2.1) / 0.4), pan = lerp(-16, 10, ease(pt / 7)), X = -PAD - pan, k = Math.max(flash(pt), flash(pt, 2.3)), sh = up > 0 && up < 1 ? Math.round(Math.sin(t * 67)) * 2 : 0;
+      draw(c, t, pt, o) {
+        const up = ease((pt - 0.35) / 2.5), dn = (1 - up) * 262, hand = ease((pt - 0.2) / 0.7), eyes = ease((pt - 2.1) / 0.4), pan = lerp(-30, 28, o.cam), X = -PAD - pan, k = Math.max(flash(pt), flash(pt, 2.3)), sh = up > 0 && up < 1 ? Math.round(Math.sin(t * 67)) * 2 : 0;
         put(c, L.rise0, pan, 0.15);
         if (k > 0) { veil(c, '#7a84b8', k * 0.55, 'lighter'); c.save(); c.globalAlpha = stepA(k); put(c, L.rise4, pan, 0.15); c.restore(); }
         glow(c, pitGlow(), MX + X, 372, 900, 460, 0.45 + 0.35 * up + 0.08 * Math.sin(t * 6));
         put(c, L.rise1, pan, 0.8, dn + sh);
         const X1 = -PAD - snap(pan * 0.8);
-        for (const [x, y] of riserEyes) glow(c, emberGlow(), x + X1, y + dn, 170, 100, eyes * (0.8 + 0.2 * Math.sin(t * 9)));
+        for (const [x, y] of riserEyes) glow(c, emberGlow(), x + X1, y + dn, 170 + 90 * o.late, 100 + 50 * o.late, eyes * (0.8 + 0.2 * Math.sin(t * 9)));
         // Asche rinnt von Hörnern und Schultern
         if (pt > 0.4) for (let i = 0; i < 90; i++) { const q = (t * (0.7 + (i % 4) * 0.12) + i * 0.137) % 1, u = (hash(i, 3) - 0.5) * 2, x = MX + u * 230, y = (Math.abs(u) > 0.55 ? 330 : 150 + Math.abs(u) * 60) + dn; if (y > 380) continue; c.globalAlpha = stepA((1 - q) * (up < 1 ? 1 : Math.max(0.25, 1 - (pt - 2.8) / 2))); box(c, x + X1, y + q * q * 170, 2, 6 + q * 8, i % 3 ? '#a4a0a0' : '#5c5a62'); }
         c.globalAlpha = 1;
@@ -1843,7 +1848,7 @@ function makeStoryArt(P, K) {
     {      // 4 Was fällt, steht wieder auf
       steps: [() => { need('pale0', () => layer((c) => loneSky(c, PALE))); }, () => { need('pale1', () => layer((c) => loneFar(c, PALE))); }, () => { need('pale2', () => layer((c) => loneSpur(c, PALE, ['#07070b', '#3a3c46', '#c8c4c0'], ['#5a5a60', '#c0bab2']))); }, () => { need('pale3', () => layer((c) => { boltPic(c, 250, 20, 320, 33); boltPic(c, 800, 20, 260, 29, 4); })); }],
       draw(c, t, pt, o) {
-        const pan = lerp(16, -12, ease(pt / 7)), dy = lerp(14, 0, ease(pt / 6)), [mx, my] = LONE.moon, X = -PAD - pan, k = Math.max(flash(pt), flash(pt, 5.2) * 0.7);
+        const pan = lerp(32, -30, o.cam), dy = lerp(14, 0, o.cam), [mx, my] = LONE.moon, X = -PAD - pan, k = Math.max(flash(pt), flash(pt, STORY_LATE) * 0.6);
         put(c, L.pale0, pan, 0.1, dy * 0.2);
         if (k > 0) { veil(c, '#7a84b8', k * 0.5, 'lighter'); c.save(); c.globalAlpha = stepA(k); put(c, L.pale3, pan, 0.1); c.restore(); }
         K.flyers(c, t, 0, 0, { n: 8, sp: 30, size: 2, col: '#14141a', seed: 7, circle: [mx - PAD + 70, my - 96] });
@@ -1872,7 +1877,7 @@ function makeStoryArt(P, K) {
     {      // 0 Zweimal erschlagen: der Barbar sinkt nieder, die Kerzen verlöschen
       steps: [...warmBits, () => fallenHead.warm(), () => { need('twice0', () => layer((c) => hallBack(c, DUSK.wall, true))); }, () => { need('twice1', () => layer(twiceMid)); }, () => { need('twice2', () => layer(twiceHeads)); }, () => { need('twice3', () => layer(twiceFront)); }],
       draw(c, t, pt, o) {
-        const pan = lerp(-18, 12, ease(pt / 7)), dy = lerp(-10, 0, ease(pt / 6)), X = -PAD - pan, gone = clamp((pt - 1.4) / 2.6, 0, 1);
+        const pan = lerp(-32, 28, o.cam), dy = lerp(-10, 0, o.cam), X = -PAD - pan, gone = clamp((pt - 1.4) / 2.6, 0, 1);
         put(c, L.twice0, pan, 0.35, dy * 0.4);
         glow(c, veinGlow(), MX - PAD - pan * 0.4, 220, 900, 620, 0.25 + 0.5 * o.pulse * (0.4 + 0.6 * gone));
         put(c, L.twice1, pan, 0.7, dy * 0.7);
@@ -1895,7 +1900,7 @@ function makeStoryArt(P, K) {
     {      // 1 Baal träumt: aus seinem Atem wächst der rote Mond
       steps: [() => ridge.warm(), () => { need('ridge0', () => layer(ridgeSky)); }, () => { need('ridge1', () => layer(ridgeHead)); }, () => { need('ridge2', () => layer(cloudSea(352, 161, DUSK.sky.slice(0, 13)))); }, () => { need('ridge3', () => layer(cloudSea(400, 167, DUSK.sky.slice(0, 11)))); }, () => { need('ridge4', () => layer(ridgeSlab)); }, () => { need('moon' + MOON.n, () => moonPic(MOON.n)); }],
       draw(c, t, pt, o) {
-        const pan = lerp(24, -14, ease(pt / 7)), X = -PAD - pan, grow = ease((pt - 0.7) / 3), M = L['moon' + MOON.n], mx = RMOON[0] - PAD - pan * 0.15, my = RMOON[1], br = Math.sin(t * 1.3) * 2;
+        const pan = lerp(26, -22, o.cam), X = -PAD - pan, grow = ease((pt - 0.7) / 8), M = L['moon' + MOON.n], mx = RMOON[0] - PAD - pan * 0.15, my = RMOON[1], br = Math.sin(t * 1.3) * 2;
         put(c, L.ridge0, pan, 0.08);
         glow(c, veinGlow(), mx, my, 760, 620, grow * (0.5 + 0.5 * o.pulse));
         if (grow > 0) {      // die Scheibe verdichtet sich von der Mitte her
@@ -1924,7 +1929,7 @@ function makeStoryArt(P, K) {
     {      // 2 Die Reiche treiben
       steps: [() => { need('void', () => layer(voidSky)); }, ...isleSteps],
       draw(c, t, pt, o) {
-        const pan = lerp(-22, 22, ease(pt / 6)), out = 0.35 + 0.65 * ease((pt + 0.2) / 2.6);
+        const pan = lerp(-34, 34, o.cam), out = 0.35 + 0.65 * ease((pt + 0.2) / 6);
         put(c, L.void, pan, 0.1);
         glow(c, veinGlow(), MX - PAD, 250, 1000, 700, 0.35 + 0.65 * o.pulse);
         DRIFT.forEach(([id, x, y, z], i) => {
@@ -1943,7 +1948,7 @@ function makeStoryArt(P, K) {
     {      // 3 Der Schatten: erst folgt das Spiegelbild, dann nicht mehr, dann steigt es heraus
       steps: [() => { need('well0', () => layer(wellBack)); }, () => { need('well1', () => layer(wellStone)); }],
       draw(c, t, pt, o) {
-        const pan = lerp(16, -12, ease(pt / 7)), X = -PAD - pan, wake = ease((pt - 1.1) / 0.4), leave = ease((pt - 1.9) / 0.6), rise = ease((pt - 2.4) / 1.3), hx = 440 + X, sx = 640 + X;
+        const pan = lerp(32, -28, o.cam), X = -PAD - pan, wake = ease((pt - 1.1) / 0.4), leave = ease((pt - 1.9) / 0.6), rise = ease((pt - 2.4) / 1.3), hx = 440 + X, sx = 640 + X;
         put(c, L.well0, pan, 0.5);
         glow(c, veinGlow(), MX - PAD - pan * 0.5, WL, 760, 300, 0.2 + 0.5 * o.pulse);
         // Wasser: die Halle steht kopfüber darin, Zeile für Zeile verschoben
@@ -1985,7 +1990,7 @@ function makeStoryArt(P, K) {
     {      // 4 Erwache: der Mond schlägt das Lid auf, über dem Barbaren hängt eine Welt kopfüber
       steps: [() => { need('woke0', () => layer((c) => loneSky(c, WOKE))); }, ...Array.from({ length: EYES + 1 }, (_, i) => () => { need('eye' + i, () => dreamEye(i)); }), () => { need('woke1', () => layer(capPic)); }, () => { need('woke2', () => layer(raftPic)); }, ...isleSteps],
       draw(c, t, pt, o) {
-        const pan = lerp(18, -14, ease(pt / 7)), X = -PAD - pan, dy = lerp(18, 0, ease(pt / 5)), [mx, my] = LONE.moon, open = ease((pt - 1.2) / 1.1), blink1 = t % 5.3 < 0.14 && pt > 4 ? 0.2 : 1, E = L['eye' + Math.round(open * blink1 * EYES)], ex = mx - PAD - pan * 0.1, ey = my + 6;
+        const pan = lerp(32, -28, o.cam), X = -PAD - pan, dy = lerp(18, 0, o.cam), [mx, my] = LONE.moon, open = ease((pt - 1.2) / 1.1), blink1 = t % 5.3 < 0.14 && pt > 4 ? 0.2 : 1, E = L['eye' + Math.round(open * blink1 * EYES)], ex = mx - PAD - pan * 0.1, ey = my + 6;
         put(c, L.woke0, pan, 0.1);
         glow(c, veinGlow(), ex, ey, 1100, 900, 0.3 + 0.3 * open + 0.4 * o.pulse);
         c.drawImage(E.c, snap(ex - E.w / 2), snap(ey - E.h / 2), E.w, E.h);
@@ -2079,6 +2084,13 @@ function makeStoryArt(P, K) {
     kinds: Object.keys(SCENES),
     bottom: (kind) => (['intro', 'ash', 'dream'].includes(kind) ? BOT : 402),
     steps: [...new Set(Object.values(SCENES).flat().flatMap((s) => s.steps))],
-    draw(c, kind, page, t, pt, o) { const S = SCENES[kind][Math.min(page, SCENES[kind].length - 1)]; for (const f of S.steps) while (f() === true); S.draw(c, t, pt, o); },
+    draw(c, kind, page, t, pt, o) {
+      const S = SCENES[kind][Math.min(page, SCENES[kind].length - 1)];
+      for (const f of S.steps) while (f() === true);
+      // cam: Kamerafahrt über die ganze Standzeit der Seite (o.len), sie kommt nie ganz zur Ruhe; late: eine späte Regung im dritten Takt
+      const q = clamp(pt / o.len, 0, 1);
+      o.cam = (q + ease(q)) / 2; o.late = ease((pt - STORY_LATE) / 0.6) * (1 - ease((pt - STORY_LATE - 1.4) / 2.4));
+      S.draw(c, t, pt, o);
+    },
   };
 }

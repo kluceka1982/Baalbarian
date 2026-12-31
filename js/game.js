@@ -95,7 +95,7 @@ const g = {
   controlsFrom: 'SELECT', // SELECT = vor dem Kampf, PAUSED / OPTIONS = nur ansehen
   controlsPage: 0,        // Steuerungs-Tafel: Seite (0 Dein Barbar, 1 Die Feinde, 2 Überleben)
   storyPending: false,  // „Kampf beginnen“ im Hauptmenü: nach der Barbarenwahl folgt das Storybild
-  story: { kind: 'intro', page: 0, t: 0 },   // Storybild: Art (intro / ash / dream / normal / throne / shatter), Seite, Zeit seit Seitenbeginn
+  story: { kind: 'intro', page: 0, t: 0, clock: 0, len: 1 },   // Storybild: Art (intro / ash / dream / normal / throne / shatter), Seite, Schreibzeit, Zeit seit Seitenbeginn, Standzeit
   menuSel: { main: 0, options: 0, pause: 0, confirm: 0, over: 0 },   // Auswahl je Menü (js/menu.js)
   confirm: null,        // offene Rückfrage – Pause: 'giveUp' („Lauf aufgeben?“) oder 'saveQuit' („Speichern & Beenden?“);
                         // Zurücksetzen: 'resetStats' | 'resetScores' | 'resetAll'
@@ -515,11 +515,17 @@ function storyPages(kind) {
 // Zeichen einer Seite inklusive Zeilenwechsel (so zählt auch drawStory)
 const storyChars = (page) => page.reduce((n, ln) => n + [...ln].length + 1, -1);
 // normales Ende, letzte Seite: Baals Herz schlägt in der Asche, immer schneller (Schläge seit Seitenbeginn)
-const storyHeart = (t) => 0.7 * t + 0.18 * t * t;
+const storyHeart = (t) => 0.7 * t + 0.1 * t * t;
+// Standzeit einer Seite, die zur Zeit at (seit Beginn der Sequenz) aufschlägt: STORY_BARS Takte bis zum Taktanfang, damit das nächste
+// Bild mit der Musik wechselt. Wer von Hand mitten im Takt blättert, bekommt bis zu einem halben Takt mehr oder weniger
+function storyLen(kind, page, at) {
+  const end = Math.ceil(at / STORY_BAR + STORY_BARS - 0.5 - 1e-6) * STORY_BAR;
+  return Math.max(end - at, storyChars(storyPages(kind)[page]) * STORY_CHAR + STORY_HOLD);
+}
 
 function openStory(kind) {
   if (kind === 'intro') g.storyPending = false;
-  g.story = { kind, page: 0, t: 0, clock: 0 };
+  g.story = { kind, page: 0, t: 0, clock: 0, len: storyLen(kind, 0, 0) };
   setState('STORY');
   if (kind === 'intro' || kind === 'normal' || kind === 'ash' || kind === 'dream') Sfx.omen();
 }
@@ -537,6 +543,7 @@ function finishStory() {
 function storySounds(s, t0, t1) {
   // Aschenacht: Donner zu Beginn jeder Seite · Baals Traum: der Herzschlag schlägt alle vier Sekunden
   if (s.kind === 'ash' && t0 <= 0.05 && t1 > 0.05 && s.page !== 2) Sfx.thunder();
+  if (s.kind === 'ash' && (s.page === 0 || s.page === 4) && t0 < STORY_LATE && t1 >= STORY_LATE) Sfx.thunder(0.6);   // zweiter Blitz, der Donner rollt nach
   if (s.kind === 'ash' && s.page === 2 && Math.floor(t0 / STORY_BEAT) < Math.floor(t1 / STORY_BEAT)) Sfx.heartbeat();
   if (s.kind === 'dream' && tierBeat(g.time) < STEP) Sfx.heartbeat(s.page >= 3);
   if (s.kind === 'shatter' && s.page === 1 && t0 < STORY_STRIKE && t1 >= STORY_STRIKE) { Sfx.smash(); Sfx.boom(); }
@@ -553,7 +560,7 @@ function updateStory(dt) {
   const typed = storyChars(pages[s.page]) * STORY_CHAR;
   const next = () => {
     if (last) finishStory();
-    else { s.page++; s.t = 0; s.clock = 0; }
+    else { s.page++; s.t = 0; s.clock = 0; s.len = storyLen(s.kind, s.page, g.stateT); }
   };
   if (g.stateT > 0.3) {
     if (Input.wasPressed(KEYS.back)) { Sfx.select(); finishStory(); return; }
@@ -563,7 +570,7 @@ function updateStory(dt) {
       return;
     }
   }
-  if (s.t >= typed + (last ? STORY_END : STORY_HOLD)) next();
+  if (s.clock >= s.len) next();
 }
 
 /* ---------- Ruhmeshalle ----------
@@ -2299,8 +2306,9 @@ function updateFx(dt) {
 // Musik (js/audio.js): Thema des Abschnitts oder des Bosses; Pause, Segenswahl und Händler dämpfen nur.
 // Schicht: Welle im Abschnitt (nach dem Boss nur die Grundschicht) bzw. Phase des Bosses.
 function musicState(fromPause) {
-  // Vorspiel nach der Barbarenwahl: mit jeder Zeile kommt eine Schicht dazu
-  if (g.state === 'STORY' && g.story.kind === 'intro') return { track: 'story.intro', layer: g.story.page };
+  // Vorspiel und Enden: mit jeder Seite kommt eine Schicht dazu. Noten werden 0,15 s im Voraus geplant, darum gilt die neue
+  // Schicht schon kurz vor dem Umblättern – sonst fehlte ihr der erste Schlag des Takts
+  if (g.state === 'STORY' && !ngStory(g.story.kind)) return { track: 'story.' + g.story.kind, layer: g.story.page + (g.story.len - g.story.clock < 0.2 ? 1 : 0) };
   const run = g.state === 'PLAYING' || g.state === 'BOON' || g.state === 'WAGER' || g.state === 'VOW' || g.state === 'SHOP' || g.state === 'PAUSED' || fromPause;
   if (!run || g.player.dead) return null;
   const muffle = g.state !== 'PLAYING', b = g.boss;
@@ -2610,7 +2618,6 @@ function step(dt) {
 
   Sfx.update(dt, musicState(fromPause));
   if (g.state === 'CREDITS') Sfx.creditsTheme(dt, g.credits && g.credits.kind);
-  else if (g.state === 'STORY' && g.story.kind !== 'intro' && !ngStory(g.story.kind)) Sfx.creditsTheme(dt, g.story.kind);   // Abspann-Musik beginnt schon im Epilog
   Input.endStep();
 }
 
