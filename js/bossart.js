@@ -1334,7 +1334,7 @@ function makeBossArt(H) {
     ratKingEyes(c, b, t);
     for (const k of b.kings) {
       if (!ratKingOpen(k) || k.act === 'roll') continue;
-      glow(c, L().glareGlow, k.x + shakeOf(b), G - RATKING.h * k.k * 0.45, RATKING.w * k.k * 1.6, RATKING.h * k.k * 1.3, 0.3 + 0.2 * Math.sin(t * 9));
+      glow(c, L().glareGlow, k.x + shakeOf(b), G - RATKING.h * k.k * 0.45, RATKING.w * k.k * 1.6, RATKING.h * k.k * 1.3, 0.17 + 0.13 * Math.sin(t * 9));
     }
   }
 
@@ -1391,7 +1391,7 @@ function makeBossArt(H) {
       case 'biteWind': case 'bite': case 'carpetWind': case 'rollWind': case 'recover': return k.act + sz;
       case 'callWind': return 'carpetWind' + sz;      // Ruf: dieselbe aufgebäumte Haltung
     }
-    return 'walk' + (k.vx ? Math.floor(k.walkT * 5) % 2 : 0) + sz;
+    return 'walk' + (Math.floor(k.vx ? k.walkT * 6 : (b.anim || 0) * 3.5) % 4) + sz;      // auch im Stand wimmelt der Berg
   }
   function ratKingSprite(c, b, t) {
     if (!ratKingReady()) return false;
@@ -1403,7 +1403,7 @@ function makeBossArt(H) {
         // offen (ein Stück Mantel fehlt, kein Ruf): der Leib pulsiert hell – nur dann ist er verwundbar
         if (!b.dead && ratKingOpen(k) && !(b.flash > 0)) {
           c.save();
-          c.globalAlpha *= 0.05 + 0.1 * (1 + Math.sin(t * 9));
+          c.globalAlpha *= 0.04 + 0.085 * (1 + Math.sin(t * 9));
           spr(c, Sprites.get('ratking', frame, { flip: k.facing < 0, white: true, pal }), k.x + shakeOf(b), G + sink, b);
           c.restore();
         }
@@ -1411,18 +1411,22 @@ function makeBossArt(H) {
     });
     return true;
   }
-  // grüner Schein hinter den Gläsern der Pestmaske
-  const RK_POSE = { carpetWind: [1.15, 0], callWind: [1.15, 0], rollWind: [0.82, 3], biteWind: [1.04, -4], bite: [1, 8], recover: [0.95, -3] };
+  // grüner Schein hinter dem Glas der Pestmaske und im Schwanzknoten am Bauch: je Haltung [Auge x, y, Knoten x, y] in
+  // Bildpixeln der vollen Größe, am Sprite-Bogen gemessen (M und S liegen im selben Verhältnis)
+  const RK_SPOT = { walk: [23.5, -68, 6, -31], biteWind: [13.5, -73.5, 3, -32], bite: [42.5, -58.5, 10, -30], carpetWind: [13.5, -80.5, 6, -35], callWind: [13.5, -80.5, 6, -35],
+    rollWind: [35.5, -50.5, 8, -25], recover: [19.5, -58.5, 4, -29] };
   function ratKingEyes(c, b, t) {
     if (!ratKingReady()) return;
     for (const k of b.kings) {
       if (k.act === 'roll') continue;
-      const [tall, lean] = RK_POSE[k.act] || [1, 0];
-      const x = k.x + k.facing * (39 * 0.44 + lean) * 2 * k.k, y = G - 86 * 0.68 * 2 * k.k * tall;
-      glow(c, L().venomGlow, x, y, 60 * k.k, 40 * k.k, (b.phase > 0 ? 0.6 : 0.4) + 0.2 * Math.sin(t * 6 + k.x));
+      const [ex, ey, nx, ny] = RK_SPOT[k.act] || RK_SPOT.walk, px = 2 * k.k, x0 = k.x + shakeOf(b), hot = b.phase > 0 ? 0.6 : 0.4;
+      glow(c, L().venomGlow, x0 + k.facing * ex * px, G + ey * px, 60 * k.k, 40 * k.k, hot + 0.2 * Math.sin(t * 6 + k.x * 0.01));
+      glow(c, L().venomGlow, x0 + k.facing * nx * px, G + ny * px, 84 * k.k, 66 * k.k, hot - 0.1 + (ratKingOpen(k) ? 0.25 : 0.1) * Math.sin(t * (ratKingOpen(k) ? 9 : 3)));
     }
   }
   const ratKingPortrait = () => (ratKingReady() ? composePortrait([{ s: Sprites.get('ratking', 'walk0', { flip: true }), x: 0, y: 0 }], 1) : null);
+  // Wappen am Lebensbalken: nur das gekrönte Haupt
+  const ratKingCrest = () => (ratKingReady() ? composePortrait([{ s: Sprites.get('ratking', 'walk0', { flip: true }), x: 0, y: 0 }], 1, [-49, -95, -9, -55]) : null);
 
   /* =========================================================
      Draugmar, der Ertrunkene Kapitän (Wrackküste, v0.7.5)
@@ -2567,7 +2571,7 @@ function makeBossArt(H) {
     swamp: { body: hydraBody, back: hydraBack, front: hydraFront, sprite: hydraSprite, portrait: hydraPortrait, crest: hydraCrest },
     cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait, crest: vharogCrest },
     graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait, crest: azhulCrest },
-    blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait },
+    blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait, crest: ratKingCrest },
     shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait },
     field: { body: ulgBody, back: ulgBack, front: ulgFront, deepOver: ulgDeepOver },
     pass: { body: hrimBody, back: hrimBack, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },

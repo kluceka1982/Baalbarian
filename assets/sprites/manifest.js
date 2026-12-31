@@ -414,12 +414,12 @@ const SPRITE_MANIFEST = {
     variants: { wrath: 'azhulsoul-wrath.png' },
   },
   ratking: {
-    sheet: 'ratking.png', cell: [128, 120], foot: [54, 117], cols: 8,
-    frames: ['walk0', 'walk1', 'biteWind', 'bite', 'carpetWind', 'rollWind', 'recover', 'dead', 'roll0', 'roll1', 'roll2', 'roll3', 'walk0M', 'walk1M', 'biteWindM', 'biteM', 'carpetWindM', 'rollWindM', 'recoverM', 'deadM', 'roll0M', 'roll1M', 'roll2M', 'roll3M', 'walk0S', 'walk1S', 'biteWindS', 'biteS', 'carpetWindS', 'rollWindS', 'recoverS', 'deadS', 'roll0S', 'roll1S', 'roll2S', 'roll3S'],
+    sheet: 'ratking.png', cell: [152, 128], foot: [71, 125], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'biteWind', 'bite', 'carpetWind', 'rollWind', 'recover', 'dead', 'roll0', 'roll1', 'roll2', 'roll3', 'walk0M', 'walk1M', 'walk2M', 'walk3M', 'biteWindM', 'biteM', 'carpetWindM', 'rollWindM', 'recoverM', 'deadM', 'roll0M', 'roll1M', 'roll2M', 'roll3M', 'walk0S', 'walk1S', 'walk2S', 'walk3S', 'biteWindS', 'biteS', 'carpetWindS', 'rollWindS', 'recoverS', 'deadS', 'roll0S', 'roll1S', 'roll2S', 'roll3S'],
     variants: { wrath: 'ratking-wrath.png' },
   },
   ratkingrat: {
-    sheet: 'ratkingrat.png', cell: [32, 16], foot: [18, 12], cols: 5,
+    sheet: 'ratkingrat.png', cell: [40, 24], foot: [27, 21], cols: 5,
     frames: ['crawl0', 'crawl1', 'grey0', 'grey1', 'air'],
     variants: { wrath: 'ratkingrat-wrath.png' },
   },

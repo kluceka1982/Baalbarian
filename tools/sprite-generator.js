@@ -4266,207 +4266,6 @@ const SpriteGen = (() => {
   // alles unter der Bodenzeile verwerfen (Klingenspitzen, Schwänze, Ratten)
   function groundClip(G) { for (let r = G.oy + 1; r < G.h; r++) for (let c = 0; c < G.w; c++) G.d[r * G.w + c] = null; }
 
-  /* ---------------- Der Rattenkönig (Fußpunkt = Boden, schaut nach rechts) ----------------
-     Ein aufragender Berg aus Dutzenden Ratten (~78 × 86 px), verknotete Schwänze, zwei Arme aus
-     Rattenleibern mit Knochenkrallen, eine geborstene Pestdoktormaske als Gesicht, darüber eine
-     Knochenkrone. Drei feste Größen (Suffix '', M, S) statt Skalierung; Phase 2: Variante wrath. */
-  PAL.ratking = {
-    k: '#0a0806',
-    F: '#86745a', f: '#5e4e3c', g: '#3a3028',          // braune Ratten
-    G: '#8e8676', j: '#625c52', J: '#3e3a34',          // graue Ratten
-    b: '#2e2620', d: '#1e1814', D: '#110d0a',          // Knoten
-    t: '#d0948a', T: '#8a5a54', p: '#e0a49a',          // Schwänze, Ohren
-    e: '#c8ff4a', E: '#f4ffc0',                         // Augen
-    M: '#dccca4', m: '#a8987a', n: '#6a5c44', x: '#4a3a26',   // Pestmaske, Risse
-    L: '#2a3a14',                                       // Augengläser
-    W: '#ece4cc', w: '#bcb296', v: '#7a7058',           // Knochen, Zähne, Krallen
-    o: '#1a0806',                                       // Maul
-  };
-  PAL.ratkingrat = PAL.ratking;
-  VARIANTS.ratking = { wrath: { e: '#f4ff6a', E: '#ffffff', x: '#c8ff4a', L: '#6a8a1a', o: '#3a4a08', T: '#b85a4a' } };
-  Object.assign(GRID, { ratking: [220, 160, 104, 140], ratkingrat: [40, 30, 20, 20] });
-  VARIANTS.ratkingrat = { wrath: { e: '#f4ff6a', T: '#b85a4a' } };
-  POST.ratking = { ramps: [['F', 'f', 'g'], ['G', 'j', 'J'], ['b', 'd', 'D'], ['M', 'm', 'n'], ['W', 'w', 'v']], rim: true, shade: false, dith: false, grain: 0, sel: false, seed: 7 };
-  const RK_FUR = [['F', 'f', 'g'], ['G', 'j', 'J'], ['f', 'g', 'D']];
-  const rkHash = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
-
-  // eine Ratte: face = Blickrichtung, s = Größe, ramp = Fell, o.tw = Schwanzschlag, o.dim = Augen erloschen
-  function rkRatte(G, x, y, face, s, ramp, o = {}) {
-    const tw = o.tw || 0;
-    crack(G, [[x - face * 4 * s, y + 1], [x - face * 8 * s, y + 1 + tw], [x - face * 11 * s, y - 1 + tw]], o.tail || 't', null);
-    blob(G, x, y, 4.2 * s, 2.6 * s, ramp);
-    blob(G, x + face * 4 * s, y - 0.6 * s, 2.3 * s, 1.9 * s, ramp);
-    G.set(x + face * 6.5 * s, y - 0.2 * s, 'k');
-    G.set(x + face * 6.0 * s, y - 0.4 * s, 'p');
-    G.set(x + face * 3.2 * s, y - 2.6 * s, 'p'); G.set(x + face * 2.4 * s, y - 2.9 * s, 'T'); G.set(x + face * 3.2 * s, y - 3.4 * s, 'k');
-    G.set(x + face * 4.6 * s, y - 1.2 * s, o.dim ? 'k' : 'e');
-    G.set(x - face * 1.5 * s, y - 2.2 * s, ramp[0]);
-  }
-
-  function rkArm(G, sh, claw, k, back) {
-    const ramp = back ? ['f', 'g', 'D'] : ['F', 'f', 'g'];
-    const el = [lerp(sh[0], claw[0], 0.5), lerp(sh[1], claw[1], 0.5) - 4 * k];
-    chain(G, [[sh, el, 6.5 * k, ramp], [el, claw, 5 * k, ramp]]);
-    const face = claw[0] >= sh[0] ? 1 : -1;
-    for (const q of [0.2, 0.45, 0.72]) { const p = q < 0.5 ? az2(sh, el, q * 2) : az2(el, claw, (q - 0.5) * 2); rkRatte(G, p[0], p[1] - 3 * k, face, 1.05 * k, back ? RK_FUR[2] : RK_FUR[q < 0.5 ? 1 : 0], { dim: back, tail: 'T' }); }
-    const ang = Math.atan2(claw[1] - el[1], claw[0] - el[0]);
-    for (let i = -1; i <= 1; i++) {
-      const a = ang + i * 0.45, s = Math.sin(a), c = Math.cos(a);
-      tri(G, [claw[0] - s * 1.5, claw[1] + c * 1.5], [claw[0] + s * 1.5, claw[1] - c * 1.5], [claw[0] + c * 10 * k, claw[1] + s * 10 * k], back ? 'w' : 'W');
-    }
-  }
-
-  // Pestmaske, Mitte (cx, cy), gedreht um rot; o.dead = Gläser erloschen
-  function rkMaske(G, cx, cy, k, rot, o = {}) {
-    const T = (x, y) => { const p = rotP([x * k, y * k], rot); return [cx + p[0], cy + p[1]]; };
-    polyFill(G, [T(4, -5), T(31, 7), T(29, 10), T(4, 8)], ['M', 'm', 'n']);
-    crack(G, [T(7, 1), T(29, 8)], 'n', null);
-    blob(G, ...T(0, 0), 10 * k, 10 * k, ['M', 'm', 'n']);
-    crack(G, [T(-7, -6), T(-3, -1), T(-5, 4), T(-2, 8)], 'x', null);
-    crack(G, [T(12, -3), T(17, 2), T(15, 5)], 'x', null);
-    for (const [ex, ey, r] of [[-3, -2, 3.3], [5, -3, 2.9]]) {
-      const p = T(ex, ey);
-      blob(G, p[0], p[1], r * k, r * k, ['L', 'L', 'L']);
-      G.set(p[0], p[1], o.dead ? 'L' : 'E'); G.set(p[0] + 1, p[1], o.dead ? 'L' : 'e'); G.set(p[0], p[1] + 1, o.dead ? 'L' : 'e');
-    }
-  }
-
-  // aufgerissenes Maul unter dem Schnabel (q = wie weit offen)
-  function rkMaul(G, cx, cy, k, q) {
-    const T = (x, y) => [cx + x * k, cy + y * k];
-    polyFill(G, [T(-9, 8), T(16, 9), T(13, 12 + 9 * q), T(-7, 11 + 7 * q)], ['o', 'o', 'o'], { flat: true });
-    for (let i = 0; i < 6; i++) {
-      const a = T(-6 + i * 4, 9.5), b = T(-5 + i * 4, 10.5 + 7 * q);
-      G.set(a[0], a[1], 'W'); G.set(a[0], a[1] + 1, 'W'); G.set(a[0], a[1] + 2, 'w');
-      if (q > 0.4) { G.set(b[0], b[1], 'W'); G.set(b[0], b[1] - 1, 'w'); }
-    }
-  }
-
-  function rkKrone(G, cx, cy, k, rot) {
-    const T = (x, y) => { const p = rotP([x * k, y * k], rot); return [cx + p[0], cy + p[1]]; };
-    polyFill(G, [T(-13, 0), T(13, 0), T(12, 4), T(-12, 4)], ['W', 'w', 'v']);
-    const hs = [8, 13, 18, 13, 8];
-    for (let i = 0; i < 5; i++) { const x = -10 + i * 5; tri(G, T(x - 2, 0.5), T(x + 2, 0.5), T(x + (i - 2) * 0.8, -hs[i]), i % 2 ? 'w' : 'W'); }
-    for (const x of [-8, 0, 8]) { const p = T(x, 2); G.set(p[0], p[1], 'k'); G.set(p[0] + 1, p[1], 'k'); }
-  }
-
-  // Umriss des Knotens: breit am Boden, buckelig nach oben (Anteile von W/H); ln neigt ihn nach vorn
-  const RK_HULL = [[-1, 0], [1, 0], [0.97, -0.32], [0.78, -0.62], [0.46, -0.86], [0.08, -0.98], [-0.36, -0.93], [-0.74, -0.7], [-0.96, -0.38]];
-  const rkHull = (W, H, ln) => RK_HULL.map(([x, y]) => [x * W - ln * y, y * H]);
-  function rkInside(pts, x, y) {
-    let c = false;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const [xi, yi] = pts[i], [xj, yj] = pts[j];
-      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
-    }
-    return c;
-  }
-  // Ratten innen (zufällig im Umriss) und am Rand (halb überstehend, buckelige Silhouette)
-  function rkFuellung(hull, n, rim, box) {
-    const out = [];
-    for (let i = 0; out.length < n && i < n * 6; i++) {
-      const x = box[0] + rkHash(i, 1) * (box[2] - box[0]), y = box[1] + rkHash(i, 2) * (box[3] - box[1]);
-      if (rkInside(hull, x, y)) out.push({ x, y, i, rim: false });
-    }
-    const edges = hull.slice(1).map((p, i) => [p, hull[(i + 2) % hull.length]]).filter(([a, b]) => a[1] < -1 || b[1] < -1);
-    const len = edges.reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
-    for (let r = 0; r < rim; r++) {
-      let d = ((r + 0.5) / rim) * len;
-      for (const [a, b] of edges) {
-        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (d > l) { d -= l; continue; }
-        out.push({ x: lerp(a[0], b[0], d / l), y: Math.min(-3, lerp(a[1], b[1], d / l)), i: n + r, rim: true });
-        break;
-      }
-    }
-    return out;
-  }
-  function rkSchwarm(G, list, k, o) {
-    list.sort((p, q) => p.y - q.y);
-    const sh = o.ph ? 1 : 0, s = 1.15 + 0.35 * k;
-    for (const r of list) {
-      const face = r.rim ? (r.x >= (o.cx || 0) ? 1 : -1) * (rkHash(r.i, 4) < 0.25 ? -1 : 1) : rkHash(r.i, 3) < 0.5 ? 1 : -1;
-      rkRatte(G, r.x + (r.i % 2 ? sh : -sh), r.y, face, s * (r.rim ? 1 : 0.9 + 0.2 * rkHash(r.i, 5)), RK_FUR[r.i % 3], { dim: o.dead, tw: ((r.i + sh) % 3) - 1, tail: r.rim ? 't' : 'T' });
-    }
-  }
-
-  /** o: { ph, lean, tall, wide, mouth, claw/bclaw ([x, y] als Anteil von W/H), dead } */
-  function ratKing(G, o, k) {
-    const W = 39 * k * (o.wide || 1), H = 86 * k * (o.tall || 1), ln = (o.lean || 0) * k;
-    for (let i = 0; i < 9; i++) {
-      const x0 = (i - 4) * W * 0.2;
-      crack(G, [[x0, -2], [x0 + (i % 2 ? 4 : -4) * k, 0], [x0 + ((i % 3) - 1) * 8 * k, -1], [x0 + (i % 2 ? -3 : 3) * k, -2]], i % 2 ? 't' : 'T', null);
-    }
-    const bc = o.bclaw || [-0.95, -0.15], fc = o.claw || [0.9, -0.18];
-    rkArm(G, [-W * 0.62 + ln * 0.5, -H * 0.58], [W * bc[0] + ln * 0.3, H * bc[1]], k, true);
-    const hull = rkHull(W * 0.86, H * (o.dead ? 0.8 : 0.84), ln);
-    polyFill(G, hull, ['b', 'd', 'D']);
-    rkSchwarm(G, rkFuellung(hull, Math.round(46 * k * k * (o.wide || 1) * (o.tall || 1)), Math.round(15 * k), [-W, -H * 0.84, W + Math.abs(ln), 0]), k, { ph: o.ph, dead: o.dead, cx: ln * 0.4 });
-    rkArm(G, [W * 0.58 + ln * 0.5, -H * 0.58], [W * fc[0] + ln, H * fc[1]], k, false);
-    if (o.dead) {
-      rkMaske(G, W * 0.78, -10 * k, k, 0.45, { dead: true });
-      rkKrone(G, -W * 0.8, -4 * k, k * 0.9, -1.2);
-      groundClip(G);
-      return;
-    }
-    const mx = W * 0.44 + ln, my = -H * 0.68;
-    if (o.mouth) rkMaul(G, mx, my, k, o.mouth);
-    rkMaske(G, mx, my, k, 0, o);
-    rkKrone(G, ln * 0.7 - W * 0.04, -H * 0.85, k, 0);
-    groundClip(G);
-  }
-
-  // Wälzen: eine Kugel aus Ratten, Maske und Krone drehen mit (i = Viertelumdrehung)
-  function ratKingRoll(G, k, i) {
-    const R = 36 * k, cy = -R - 1, rot = i * Math.PI / 2;
-    for (let j = 0; j < 7; j++) {
-      const a = rot + j * 0.9 + 0.3, p0 = [Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9], p1 = [Math.cos(a + 0.25) * (R + 8 * k), cy + Math.sin(a + 0.25) * (R + 8 * k)];
-      crack(G, [p0, p1], 't', null);
-    }
-    const hull = [];
-    for (let a = 0; a < 16; a++) hull.push([Math.cos(a * Math.PI / 8) * R * 0.9, cy + Math.sin(a * Math.PI / 8) * R * 0.9]);
-    polyFill(G, hull, ['b', 'd', 'D']);
-    const list = rkFuellung(hull, Math.round(40 * k * k), Math.round(16 * k), [-R, cy - R, R, cy + R]).map((r) => {
-      const p = rotP([r.x, r.y - cy], rot);
-      return { ...r, x: p[0], y: Math.min(-3, cy + p[1]) };
-    });
-    rkSchwarm(G, list, k, {});
-    const m = rotP([R * 0.42, -R * 0.12], rot), c = rotP([-R * 0.05, -R * 0.78], rot);
-    rkMaske(G, m[0], cy + m[1], k * 0.9, rot);
-    rkKrone(G, c[0], cy + c[1], k * 0.85, rot);
-    groundClip(G);
-  }
-
-  FRAMES.ratking = {};
-  for (const [sfx, k] of [['', 1], ['M', 0.85], ['S', 0.75]]) {
-    const P = (o) => (G) => ratKing(G, o, k);
-    Object.assign(FRAMES.ratking, {
-      ['walk0' + sfx]: P({}),
-      ['walk1' + sfx]: P({ ph: 1, claw: [0.88, -0.24], bclaw: [-0.92, -0.1] }),
-      ['biteWind' + sfx]: P({ lean: -4, tall: 1.04, mouth: 0.3, claw: [0.7, -0.8], bclaw: [-0.8, -0.72] }),
-      ['bite' + sfx]: P({ lean: 8, mouth: 1, claw: [1.3, -0.42], bclaw: [-0.35, -0.4] }),
-      ['carpetWind' + sfx]: P({ tall: 1.15, wide: 0.92, mouth: 0.7, claw: [0.9, -1.02], bclaw: [-0.95, -0.96] }),
-      ['rollWind' + sfx]: P({ tall: 0.82, wide: 1.06, lean: 3, claw: [0.92, -0.1], bclaw: [-0.92, -0.1] }),
-      ['recover' + sfx]: P({ lean: -3, tall: 0.95, claw: [0.75, -0.12], bclaw: [-0.85, -0.1] }),
-      ['dead' + sfx]: P({ tall: 0.42, wide: 1.1, dead: true, claw: [1.05, -0.05], bclaw: [-1.05, -0.05] }),
-    });
-    for (let i = 0; i < 4; i++) FRAMES.ratking['roll' + i + sfx] = (G) => ratKingRoll(G, k, i);
-  }
-
-  // einzelne Ratte (abgeschlagen, Rattenteppich, Rattenflut); Fußpunkt = Boden
-  function rkLaeufer(G, ramp, ph, air) {
-    if (air) { rkRatte(G, 0, -5, 1, 1.25, ramp, { tw: -2 }); for (const [x, y] of [[-3, -1], [-1, -2], [2, -2], [4, -1]]) G.set(x, y, 'g'); return; }
-    for (const [x, y] of ph ? [[-4, 0], [-1, -1], [2, 0], [4, -1]] : [[-3, -1], [-1, 0], [3, -1], [5, 0]]) G.set(x, y, 'g');
-    rkRatte(G, 0, -3, 1, 1.25, ramp, { tw: ph ? 1 : -1 });
-  }
-  FRAMES.ratkingrat = {
-    crawl0: (G) => rkLaeufer(G, RK_FUR[0], 0),
-    crawl1: (G) => rkLaeufer(G, RK_FUR[0], 1),
-    grey0: (G) => rkLaeufer(G, RK_FUR[1], 0),
-    grey1: (G) => rkLaeufer(G, RK_FUR[1], 1),
-    air: (G) => rkLaeufer(G, RK_FUR[0], 0, true),
-  };
-
   /* ---------------- Draugmar, der Ertrunkene Kapitän (Fußpunkt = Boden, schaut nach rechts) ----------------
      Seit v0.7.15 halb Kapitän, halb Krake (~150 px hoch, ~120 px breit): Dreispitz mit zerfetzter Krempe, Tangbart,
      Kiemen am Hals, der offene Mantel über einem aufgerissenen Bauch, aus dem Tentakel quellen. Statt Beinen trägt
@@ -5532,11 +5331,11 @@ const SpriteGen = (() => {
   };
   const igTurn = (a) => { const c = Math.cos(a), s = Math.sin(a); return (x, y) => [x * c - y * s, x * s + y * c]; };
   /* Form abtasten, ausleuchten und rastern. o: { scene(x, y, z) → Abstand, setzt Material; near/far (Strahl in z), tilt (Blick von
-     oben), heat(x, y, z) = Glut 0…1, ground = am Boden abschneiden, edge(x, y) = Farbe der Kontur, dark = Grundhelligkeit der Schuppen,
+     oben), heat(x, y, z) = Glut 0…1, ground = am Boden abschneiden, edge(x, y) = Farbe der Kontur, gap = Tiefensprung für die Innenlinie, dark = Grundhelligkeit der Schuppen,
      paint(x, y, z, n, m, k) = Zeichen, das die Farbreihe ersetzt (Runen, Blut, Risse), oder null } */
   function igRender(G, o) {
     const key = dmNorm([0.42, 0.78, 0.46]), fill = dmNorm([0.35, -0.8, 0.35]), rim = dmNorm([-0.8, 0.35, -0.35]);
-    const tilt = o.tilt || 0, scene = o.scene, depth = new Float32Array(G.w * G.h).fill(-1e3), last = o.ground ? G.oy : G.h - 1;
+    const tilt = o.tilt || 0, gap = o.gap || 4.5, scene = o.scene, depth = new Float32Array(G.w * G.h).fill(-1e3), last = o.ground ? G.oy : G.h - 1;
     // Blöcke zu 8 Pixeln tasten sich gemeinsam vor: leere fallen weg, die übrigen Strahlen beginnen kurz vor der Form
     const BL = 8, bw = Math.ceil(G.w / BL), starts = new Map();
     const startOf = (c, r) => {
@@ -5585,6 +5384,10 @@ const SpriteGen = (() => {
       else if (m === 'iron') k = k * 1.1 + 0.06 + tone * 0.8 + spec * 0.6;
       else if (m === 'nail') k = k * 0.95 + tone + spec * 0.6;
       else if (m === 'steel' || m === 'crow' || m === 'blood') k = k * 1.1 + 0.08 + tone * 0.8 + spec * 0.6;
+      else if (m[0] === 'f' && m[1] === 'u') k = k * (1.12 + grit * 0.3) + 0.05 + tone * (0.4 + k);      // Fell der Ratten
+      else if (m === 'pink') k = k * 1.1 + 0.14 + tone + spec * 0.3;
+      else if (m === 'mask' || m === 'brass') k = k * 1.05 + 0.1 + tone + spec * 0.4;
+      else if (m === 'cowl') k = k * 0.95 + 0.1 + tone;
       else if (m === 'soul') k = k * 1.15 + 0.3 + tone + spec * 0.3;
       else if (m === 'hide' || m === 'hair') k = k * 0.95 + 0.05 + tone;
       if (m === 'ink') ch = 'k'; else if (m === 'ember') ch = 'x'; else if (m === 'eye') ch = 'y'; else if (m === 'glint') ch = 'Y';
@@ -5599,7 +5402,7 @@ const SpriteGen = (() => {
     const src = G.d.slice(), dark = { 6: '3', 5: '2', 4: '1', 3: '1', 2: '0', 1: '0', f: 'c', e: 'b', d: 'b', c: 'a', b: 'a', W: 'i', l: 'h', j: 'h', i: 'g', h: 'g', q: 'n', p: 'm', n: 'm', D: 'B', C: 'A', v: 't', u: 's', t: 's' };
     for (let r = 0; r <= last; r++) for (let c = 0; c < G.w; c++) {
       const i = r * G.w + c, nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => (c + a < 0 || c + a >= G.w || r + b < 0 || r + b > last ? -1 : i + a + b * G.w)).filter((q) => q >= 0);
-      if (src[i] === null) { if (nb.some((q) => src[q] !== null)) G.d[i] = o.edge ? o.edge(c - G.ox, G.oy - r) : 'k'; } else if (nb.some((q) => depth[q] - depth[i] > 4.5)) G.d[i] = dark[src[i]] || src[i];
+      if (src[i] === null) { if (nb.some((q) => src[q] !== null)) G.d[i] = o.edge ? o.edge(c - G.ox, G.oy - r) : 'k'; } else if (nb.some((q) => depth[q] - depth[i] > gap)) G.d[i] = dark[src[i]] || src[i];
     }
   }
 
@@ -6633,6 +6436,264 @@ const SpriteGen = (() => {
     fly0: (G) => azSeele(G, { at: [0, 0], jaw: 0.5, wisps: azWisps(0) }),
     fly1: (G) => azSeele(G, { at: [0, 0], jaw: 0.35, wisps: azWisps(1.6) }),
     down: (G) => azSeele(G, { at: [11, 8.4], jaw: 0.3, lie: true, wisps: [[[2, 6, 7, 1.7], [6, 1.6, 10, 1.5], [15, 1.4, 10, 0.5]], [[-12, 5, 0, 3], [-16, 2.6, 2, 2.2], [-20, 1.4, 2, 0.4]], [[-12, 5, -3, 2.6], [-17, 6, -3, 1.4], [-20, 5, -3, 0.3]]] }),
+  };
+
+  /* =========================================================
+     Der Rattenkönig (v0.10.18) – als räumliche Form berechnet wie Azhul (igRender). Fußpunkt = Boden, schaut nach rechts;
+     x nach vorn, y nach oben, z zum Betrachter. Ein buckliger Berg aus lebenden Ratten: jede ist eine eigene Form, ihre
+     Schwänze laufen am Bauch in den namengebenden Knoten zusammen, in dem die Seuche glimmt – alle Leiber streben strahlenförmig
+     von ihm weg. Darüber das Haupt unter einer Lederkapuze: Pestmaske, deren Schnabel im Biss aufklafft, und eine Knochenkrone.
+     Zwei Arme aus Rattenleibern enden in Knochenkrallen. Drei Größen (Suffix '', M, S): die Ratten bleiben fast gleich groß,
+     es werden weniger. Phase 2: Variante wrath – Knoten, Gläser und die Risse der Maske gleißen.
+     ========================================================= */
+  PAL.ratking = {
+    k: '#0a0806',
+    a: '#1a120c', b: '#33241a', c: '#563e2a', d: '#7e6042', e: '#a88860', f: '#d2b68a',      // braune Ratten
+    0: '#101011', 1: '#232327', 2: '#3b3b42', 3: '#5a5a60', 4: '#7f7e79', 5: '#aca99a',      // graue Ratten
+    m: '#150f10', n: '#2c2020', p: '#4a3734', q: '#74594e',                                  // schwarze Ratten
+    A: '#34141a', B: '#74343a', C: '#b86a68', D: '#eaa89c',                                  // Schwänze, Ohren, Pfoten
+    g: '#1d1810', h: '#50462f', i: '#8f8260', j: '#c6ba92', l: '#e9e0c0', W: '#fffbea',      // Knochen
+    s: '#3a2a18', t: '#6e5434', u: '#ad8e5e', v: '#dcc496',                                  // Leder der Maske
+    7: '#0e100c', 8: '#23271a', 9: '#474c30',                                                // Kapuze
+    E: '#1a130a', F: '#4e3a18', G: '#92702c', I: '#dcb45a',                                  // Messing
+    o: '#1c2a08', O: '#4c6e12', Q: '#90c422', x: '#d4ff5a', y: '#c8ff4a', Y: '#fbffe0', r: '#4a3a22', R: '#8a6a40',
+  };
+  VARIANTS.ratking = { wrath: { o: '#3a4a08', O: '#8ab018', Q: '#d8f840', x: '#faffb0', y: '#f4ff6a', Y: '#ffffff', r: '#a8e02a', R: '#eaff7a', B: '#8e2c34', C: '#d85c58', D: '#ffb0a0', 9: '#5a6a2a' } };
+  Object.assign(GRID, { ratking: [250, 170, 110, 145], ratkingrat: [44, 30, 24, 22] });
+  Object.assign(IG_RAMP, { furA: 'abcdef', furB: '012345', furC: 'mnpq', pink: 'ABCD', mask: 'stuv', cowl: '789', brass: 'EFGI', pest: 'oOQxY' });
+  const rkH = (i, s) => dmHash(i * 7 + 3, s * 13 + 5);
+  const RK_MAT = ['furA', 'furB', 'furA', 'furC', 'furB'];
+
+  /* eine Ratte: P = Bauch auf der Unterlage, D = Blickrichtung, N = Rücken, s = Größe, m = Fell, up = hebt den Kopf,
+     tail = Punkte des Schwanzes im Raum, legs = Beine (nur im Lauf), dim = Augen erloschen. Liefert [min, max, Form] */
+  function rkRatte({ P, D, N, s, m, tone = 0, up = 0, tail, legs, dim, seed = 0 }) {
+    const S = dmCross(D, N), at = (a, h, l) => [0, 1, 2].map((i) => P[i] + (D[i] * a + N[i] * h + S[i] * l) * s), T = tail.map((p, i) => [...p, (1.25 - i / tail.length * 0.95) * s]);
+    const pts = [at(-7, 0, 5), at(-7, 0, -5), at(-6, 7, 0), at(12, 2 + up, 0), at(11, 0, 0), at(5, 8 + up, 3), at(5, 8 + up, -3), at(4, -1, 5), at(4, -1, -5), ...tail];
+    const lo = [0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i])) - 1.6 * s), hi = [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])) + 1.6 * s);
+    return [lo, hi, (x, y, z) => {
+      const e = [(x - P[0]) / s, (y - P[1]) / s, (z - P[2]) / s], a = dmDot(e, D), h = dmDot(e, N), l = dmDot(e, S), al = Math.abs(l);
+      const q = igBall(a, h - 3, l, 10, 6, 6);
+      if (q < 6) {
+        let d = igBall(a - 0.6, h - 2.9, l, 4.6, 3, 3);
+        d = igJoin(d, igBall(a + 2.4, h - 3.7, l, 4.4, 4, 3.8), 1);      // runder Rücken
+        d = igJoin(d, igCap(a, h, l, [5, 3.2 + up * 0.5, 0, 2.6], [10.2, 1.9 + up, 0, 0.9]), 0.7);
+        igPut(d * s * 0.84, m, tone + (dmNoise(a * 0.45 + seed * 9, l * 1.5 + 30 + h * 0.4) - 0.5) * 0.55 - (h < 1.4 ? 0.14 : 0) - (a > 2.2 && a < 3.6 ? 0.1 : 0));      // Strähnen, dunkler Hals
+        igPut(igBall(a - 4.2, h - 6 - up * 0.5, al - 1.8, 0.95, 1.7, 1.15) * s * 0.84, 'pink', l * S[2] < 0 ? -0.3 : 0);
+        igPut(igBall(a - 7.2, h - 3.5 - up * 0.72, al - 1.4, 0.85, 0.85, 0.75) * s * 0.84, dim ? 'ink' : 'eye');
+        igPut(igBall(a - 11, h - 1.9 - up, l, 0.7, 0.7, 0.7) * s * 0.84, 'pink', 0.2);
+        if (legs) for (const [p0, p1] of legs) igPut(igCap(a, h, l, p0, p1) * s * 0.84, 'pink', p0[2] < 0 ? -0.3 : 0);
+        else igPut(igCap(a, h, al, [3.8, 1, 2, 0.8], [5.8, -0.4, 2.6, 0.5]) * s * 0.84, 'pink', -0.24);
+      } else igPut((q - 3) * s * 0.84, m);
+      igPut(igChain(x, y, z, T) * 0.85, 'pink', -0.06);
+    }];
+  }
+
+  /* Pestmaske im eigenen Raum: x zum Schnabel, y nach oben, z zur Seite; J dreht die untere Schnabelhälfte */
+  function rkMaske(x, y, z, J, open, dim) {
+    const az = Math.abs(z);
+    let d = igBall(x + 1, y - 1, z, 9.4, 9.6, 8.4);
+    d = igJoin(d, igCap(x, y, az, [6, 5.2, 2.4, 1.8], [-1, 6.4, 6.4, 1.6]), 1.4);
+    let b = igChain(x, y, z, [[5, 0.6, 0, 6], [14, 0, 0, 4.6], [23, -3.2, 0, 3], [31, -9, 0, 0.7]]);
+    b = Math.max(b, -(y + 1.6 + Math.max(0, x - 8) * 0.24));                                   // Unterkante: die Naht
+    d = igJoin(d, b, 1.6);
+    const seam = Math.abs(z) < 0.55 && x > 2 ? -0.4 : Math.abs(Math.sin(x * 1.1)) < 0.3 && x > 12 && az < 2 ? -0.2 : 0;
+    igPut(d * 0.8, 'mask', 0.04 + seam);
+    // untere Hälfte
+    const [jx, jy] = J(x - 2, y + 2);
+    let j = igChain(jx, jy, z, [[2, -1.6, 0, 4.6], [11, -2.6, 0, 3.4], [20, -5.6, 0, 2], [26.5, -9.4, 0, 0.5]]);
+    j = Math.max(j, jy + 1.2 + Math.max(0, jx - 6) * 0.24);
+    igPut(j * 0.8, 'mask', -0.16);
+    if (open) {
+      igPut(igBall(x - 7, y + 3.4, z, 8, 3.4, 3.4) * 0.8, 'pest', -0.3);
+      for (let i = 0; i < 6; i++) { const u = 6 + i * 3.2; igPut(igCap(x, y, az, [u, -1.6 - Math.max(0, u - 8) * 0.24, 2.9 - i * 0.4, 0.95], [u + 0.5, -5 - Math.max(0, u - 8) * 0.24 - (i % 2 ? 0 : 1.6), 2.7 - i * 0.4, 0.3]) * 0.88, 'tooth', 0.1); }
+      for (let i = 0; i < 5; i++) { const u = 5 + i * 3.4; igPut(igCap(jx, jy, az, [u, -1.4 - Math.max(0, u - 6) * 0.24, 2.4 - i * 0.35, 0.85], [u + 0.5, 1.8 - Math.max(0, u - 6) * 0.24, 2.4 - i * 0.35, 0.3]) * 0.88, 'tooth', 0.04); }
+    }
+    // Gläser in Messing
+    const gx = x - 6, gy = y - 2.4, gz = az - 6, r = Math.sqrt((gx * 0.62 - gz * 0.62) ** 2 + gy * gy), w = gx * 0.7 + gz * 0.7;
+    igPut((Math.hypot(r - 3.7, w - 0.4) - 1.15) * 0.8, 'brass', 0.06);
+    igPut(Math.max(igBall(gx, gy, gz, 3.6, 3.5, 3.6), w - 1.6) * 0.8, dim ? 'ink' : dmLen(gx - 1.6, gy - 1.3, gz - 0.6) < 1.7 ? 'glint' : 'eye');
+    // Riemen
+    igPut(Math.max(igBall(x + 1, y - 1, z, 9.9, 10.1, 8.9), Math.abs(y - 2.4 + x * 0.1) - 1, x - 3) * 0.8, 'cowl', 0.1);
+  }
+  // Knochenkrone im Raum des Hauptes: Reif aus gebundenen Knochen, Zacken aus Rippen und Unterarmknochen, vorn ein Rattenschädel
+  const RK_SPIKES = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2 + 0.35, h = [13, 7.5, 14, 7, 12, 3, 13, 8, 15, 7][i]; return [Math.cos(a), Math.sin(a), h]; });
+  function rkKrone(x, y, z) {
+    const q = Math.sqrt((x + 1) * (x + 1) + z * z), ph = Math.atan2(z, x + 1), kn = Math.cos(ph * 9);
+    igPut(Math.hypot((q - 9) * 0.9, (y - 9.4) * 0.6) - 1.5 - kn * 0.3, 'tooth', kn < -0.6 ? -0.4 : -0.16);
+    for (const [c, s, h] of RK_SPIKES) {
+      const A = [c * 9 - 1, 10, s * 9], M = [c * 10.6 - 1, 10 + h * 0.55, s * 10.6], B = [c * 10.6 - 1.4, 10 + h, s * 10.6];
+      igPut(igChain(x, y, z, [[...A, 2], [...M, 1.35], [...B, 0.25]]) * 0.86, 'tooth', s < -0.2 ? -0.42 : -0.02 - (1 - igQ) * 0.1);
+    }
+    let d = igBall(x - 9, y - 11, z, 3, 3, 2.7); d = igJoin(d, igCap(x, y, z, [10, 10, 0, 2], [14.6, 8.6, 0, 1]), 1);
+    igPut(d * 0.86, 'tooth', 0.06);
+    igPut(igBall(x - 10.8, y - 11.4, Math.abs(z) - 2, 1, 1.1, 1) * 0.86, 'ink');
+  }
+
+  /** o: { tall, wide, lean, dy, head: [x, y], tip, jaw, fc, bc (Krallen [x, y]), fe, be (Ellbogen), fa, ba (Krallenwinkel), ph (0–3 Gewimmel),
+          dead, roll (Viertelumdrehung) } – Maße in Bildpixeln der vollen Größe, y nach oben; k = Größe des Mantels */
+  function ratKing(G, o, k) {
+    const H = (o.tall || 1) * k, W = (o.wide || 1) * k, ln = (o.lean || 0) * k, ph = o.ph || 0, rs = 0.92 + 0.2 * k, roll = o.roll, R = 37 * k;
+    const parts = [], put = (p) => parts.push(p), box = (pts, m, f) => parts.push([[0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i])) - m), [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])) + m), f]);
+    // Kern: breiter Fuß, Buckel im Rücken, Schultern nach vorn; gewälzt eine Kugel, tot ein flacher Haufen
+    const core = roll !== undefined ? (x, y, z) => dmLen(x, y - R, z * 1.25) * 0.94 - (R - 4 * rs) * 0.94
+      : o.dead ? (x, y, z) => igJoin(igBall(x + 4 * k, y, z, 40 * k, 17 * k, 24 * k), igBall(x + 16 * k, y - 8 * k, z, 20 * k, 16 * k, 18 * k), 8)
+      : (x, y, z) => {
+        let d = igBall(x - ln * 0.2, y - 15 * H, z, 32 * W, 25 * H, 25 * k);
+        d = igJoin(d, igBall(x + 6 * W - ln * 0.6, y - 45 * H, z, 24 * W, 26 * H, 21 * k), 9 * k);
+        return igJoin(d, igBall(x - 9 * W - ln, y - 58 * H, z, 14 * W, 13 * H, 15 * k), 8 * k);
+      };
+    const grad = (x, y, z) => dmNorm([core(x + 0.5, y, z) - core(x - 0.5, y, z), core(x, y + 0.5, z) - core(x, y - 0.5, z), core(x, y, z + 0.5) - core(x, y, z - 0.5)]);
+    const onFace = (x, y) => { let z = 60; for (let i = 0; i < 60; i++) { const d = core(x, y, z); if (d < 0.1) return z; z -= Math.max(0.1, d * 0.8); if (z < -2) return null; } return z; };
+    // der Knoten am Bauch
+    const spin = roll !== undefined ? igTurn(-roll * Math.PI / 2) : null, KX = roll !== undefined ? 0 : o.dead ? 6 * k : 6 * W + ln * 0.5, KY = roll !== undefined ? R : o.dead ? 11 * k : 31 * H, KZ = onFace(KX, KY), KN = [KX, KY, KZ], kr = 7.6 * Math.sqrt(k);
+    // das Haupt
+    const hk = 0.32 + 0.68 * k, hd = roll !== undefined ? [R * 0.5, R * 1.08] : o.dead ? [33 * k, 11 * hk] : [(o.head ? o.head[0] : 21) * W + ln, (o.head ? o.head[1] : 66) * H], HZ = roll !== undefined ? 23 * k : o.dead ? 22 * k : 9 * k;
+
+    // Ratten: in Ringen um den Knoten, dazu ein Kranz am Umriss; alle streben von ihm weg und zeigen dem Betrachter die Flanke
+    const rats = [], rat = (p, sn, i, rimmed, far) => {
+      const h1 = rkH(i, 1), h2 = rkH(i, 2), h3 = rkH(i, 3), s = rs * (0.92 + 0.34 * h1), wob = ph * Math.PI / 2 + i * 2.4;
+      let a = Math.atan2(p[1] - KY, p[0] - KX) + (h2 - 0.5) * (rimmed ? 1 : far ? 2.2 : 0.8) + (rimmed ? 0 : 0.2) + Math.sin(wob) * 0.05;
+      if (p[1] < 9 * rs && roll === undefined) a = Math.cos(a) < 0 ? Math.PI - 0.1 : 0.1;                       // unten laufen sie am Boden
+      let D = [Math.cos(a), Math.sin(a), 0]; D = dmNorm(dmV(dmV(D, sn, -dmDot(D, sn) * 0.8), sn, rimmed ? 0.1 : 0.16));
+      const flip = spin ? (h3 < 0.5 ? 1 : -1) : D[0] < 0 ? -1 : 1, side = dmNorm([-D[1] * flip, D[0] * flip, 0]);
+      let N = dmV([side[0], side[1], side[2]], sn, 0.42 + h3 * 0.3); N = dmNorm(dmV(N, D, -dmDot(N, D)));
+      const P = dmV(dmV(dmV(p, D, Math.sin(wob) * 0.9), N, -2.8 * s), sn, 1.2 * s); if (roll === undefined) P[1] = Math.max(P[1], 0.8);
+      const B = dmV(dmV(P, D, -6.4 * s), N, 2.4 * s), nb = [-D[0], -D[1], -D[2]], lim = rimmed ? 9 * s : 13 * s;
+      let to = dmV(KN, B, -1); const l = dmLen(...to), tl = Math.min(l, lim); to = dmV([0, 0, 0], to, 1 / (l || 1));
+      const wig = Math.sin(wob * 1.3) * 1.5, tail = [B, ...[0.34, 0.68, 1].map((q, n) => { const m = dmV(dmV(B, dmV(nb, dmV(to, nb, -1), q), tl * q), N, n % 2 ? wig : -wig), g = core(...m); return g < 0.9 ? dmV(m, grad(...m), 0.9 - g) : g > 4 ? dmV(m, sn, 2 - g) : m; })];
+      for (const q of tail) q[1] = Math.max(1, q[1]);
+      rats.push(rkRatte({ P, D, N, s, m: RK_MAT[Math.floor(h3 * 5) % 5], tone: (rkH(i, 4) - 0.5) * 0.2, up: (rimmed ? 1.8 : 1.2) + rkH(i, 5 + (ph >> 1)) * 1.6, tail, dim: o.dead || h1 < 0.3, seed: rkH(i, 11) * 40 }));
+    };
+    let i = 0;
+    for (let v = 0; v < 8; v++) {
+      const rr = kr + (7 + v * 9.6) * rs, nn = Math.floor(Math.PI * 2 * rr / (10.6 * rs));
+      for (let u = 0; u < nn; u++) {
+        i++;
+        const a = (u + (v & 1) * 0.5 + (rkH(i, 8) - 0.5) * 0.4) / nn * Math.PI * 2 + v * 0.5 - (spin ? roll * Math.PI / 2 : 0), r1 = rr + (rkH(i, 9) - 0.5) * 4, x = KX + Math.cos(a) * r1, y = KY + Math.sin(a) * r1;
+        if (y < 2.6 * rs || core(x, y, 0) > -4 * rs) continue;
+        const z = onFace(x, y); if (z === null || (!o.dead && Math.hypot(x - hd[0], y - hd[1]) < 8 * hk)) continue;
+        rat([x, y, z], grad(x, y, z), i, false, v > 1);
+      }
+    }
+    const ring = 200; let acc = 5 * rs, last = null, C = roll !== undefined ? [0, R] : o.dead ? [-4 * k, 2] : [0, 34 * H], n = 200;
+    for (let q = 0; q <= ring; q++) {
+      const a = roll !== undefined ? q / ring * Math.PI * 2 - roll * Math.PI / 2 : -0.75 + q / ring * (Math.PI + 1.5), c = Math.cos(a), s = Math.sin(a);
+      let r = 0; for (let j = 0; j < 80; j++) { const d = core(C[0] + c * r, C[1] + s * r, 0); if (d > -0.1) break; r += Math.max(0.1, -d * 0.8); }
+      const p = [C[0] + c * r, C[1] + s * r, 0]; if (last) acc += Math.hypot(p[0] - last[0], p[1] - last[1]); last = p;
+      if (acc < 11 * rs || p[1] < 2.5 * rs) continue;
+      acc = 0; n++; 
+      if (!o.dead && Math.hypot(p[0] - hd[0], p[1] - hd[1]) < 13 * hk) continue;
+      rat([p[0], p[1], (rkH(n, 6) - 0.4) * 9], grad(...p), n, true);
+    }
+    rats.forEach(put);
+    put([[-60, -8, -40], [60, 110, 40], (x, y, z) => igPut(core(x, y, z) * 0.85, 'furC', -0.42)]);
+    // Knoten: verschlungene Schwänze um die glimmende Seuche
+    const loops = Array.from({ length: 7 }, (_, j) => { const a0 = j * 0.7 + (spin ? -roll * Math.PI / 2 : 0), t = 0.5 + 0.5 * rkH(j, 21); return Array.from({ length: 6 }, (_, m) => { const a = a0 + m * 0.62, r = kr * (0.35 + 0.75 * Math.abs(Math.cos(m * 0.6 + j * 1.3 * t))); return [KX + Math.cos(a) * r, KY + Math.sin(a) * r, KZ + 3.8 - r * 0.28 + Math.sin(m * 2.1 + j) * 1.4, 1.25 - Math.abs(m - 2.5) * 0.12]; }); });
+    box(loops.flat(), 4, (x, y, z) => { igPut(igBall(x - KX, y - KY, z - KZ, kr * 1.05, kr * 1.05, 3.4) * 0.85, 'pest', o.dead ? -0.5 : 0); for (const L of loops) igPut(igChain(x, y, z, L) * 0.85, 'pink', 0.04); });
+
+    // Arme aus Ratten, die sich aneinander festbeißen; Knochenkrallen
+    const arm = (S, E, Hn, ang, back, id) => {
+      const fing = [];
+      for (let j = 0; j < 4; j++) {
+        const s = j - 1.5, aa = ang + s * 0.3, bb = aa - 0.5, p0 = [Hn[0] + Math.cos(ang) * 2 - Math.sin(ang) * s * 1.7, Hn[1] + Math.sin(ang) * 2 + Math.cos(ang) * s * 1.7, Hn[2] + s * 1.6], l1 = 5.6 * hk, l2 = 8.4 * hk;
+        const p1 = [p0[0] + Math.cos(aa) * l1, p0[1] + Math.sin(aa) * l1, p0[2] + s], p2 = [p1[0] + Math.cos(bb) * l2, p1[1] + Math.sin(bb) * l2, p1[2]]; for (const p of [p1, p2]) p[1] = Math.max(0.8, p[1]);
+        fing.push([p0, p1, p2]);
+      }
+      box([S, E, Hn, ...fing.flat()], 6, (x, y, z) => {
+        igPut(igJoin(igCap(x, y, z, [...S, 5.4 * k], [...E, 3.8 * k]), igCap(x, y, z, [...E, 3.8 * k], [...Hn, 2.8 * k]), 2) * 0.86, 'furC', back ? -0.42 : -0.3);
+        for (const [p0, p1, p2] of fing) { igPut(igCap(x, y, z, [...p0, 1.9], [...p1, 1.5]) * 0.88, 'tooth', back ? -0.36 : -0.12); igPut(igBall(x - p1[0], y - p1[1], z - p1[2], 2, 2, 2) * 0.88, 'tooth', back ? -0.3 : 0); igPut(igCap(x, y, z, [...p1, 1.8], [...p2, 0.3]) * 0.88, 'tooth', back ? -0.26 : 0.06); }
+      });
+      const segs = [[S, E, 0.3], [S, E, 0.92], [E, Hn, 0.72]];
+      segs.forEach(([a, b, q], j) => {
+        const D = dmNorm(dmV(b, a, -1)), side = dmNorm(dmCross(D, [0, 0, 1])), Nn = dmNorm([side[0] * -0.45, side[1] * -0.45 + 0.25, 0.8]), N = dmNorm(dmV(Nn, D, -dmDot(Nn, D)));
+        const P = dmV(vhMix(a, b, q), N, (3.4 - j * 0.6) * k), s = rs * (1 - j * 0.07), B = dmV(P, D, -6 * s), tail = [dmV(B, N, 2 * s), dmV(dmV(B, D, -4 * s), N, 2.4 * s), dmV(dmV(B, D, -8 * s), N, 1.4 * s), [B[0] - D[0] * 10 * s, B[1] - D[1] * 10 * s - 3, B[2] + 2]];
+        put(rkRatte({ P, D, N, s, m: back ? 'furC' : RK_MAT[(j + id) % 3], tone: back ? -0.12 : 0.04, up: 0.4, tail, dim: o.dead }));
+      });
+    };
+    if (roll === undefined) {
+      const p3 = (p, z) => [p[0] * W + ln, p[1] * H, z * k], sb = p3([-6, 60], -15), sf = p3([12, 53], 15);
+      const bc = p3(o.bc || [-30, 14], -20), be = p3(o.be || [-32, 40], -22), fc = p3(o.fc || [37, 14], 20), fe = p3(o.fe || [35, 38], 22);
+      if (o.dead) { arm([14 * k, 14 * k, 2], [36 * k, 20 * k, -2], [56 * k, 8, -2], -0.4, false, 0); arm([-24 * k, 14 * k, 4], [-42 * k, 13 * k, 8], [-50 * k, 5, 10], Math.PI + 0.3, false, 1); }
+      else { arm(sb, be, bc, o.ba ?? -1.9, true, 1); arm(sf, fe, fc, o.fa ?? -1.2, false, 0); }
+    }
+
+    // Haupt: Kapuze, Maske, Krone
+    const hr = roll !== undefined ? 0.75 : 0.5, ch = Math.cos(hr), shh = Math.sin(hr), tip = (o.tip || 0) + (roll !== undefined ? -roll * Math.PI / 2 : 0), P = igTurn(-tip), Pf = igTurn(tip), J = igTurn(o.jaw || 0);
+    if (spin) { const p = spin(hd[0], hd[1] - R); hd[0] = p[0]; hd[1] = p[1] + R; }
+    const Hp = (x, y, z) => { const [a, b] = Pf((x * ch - z * shh) * hk, y * hk); return [hd[0] + a, hd[1] + b, HZ + (x * shh + z * ch) * hk]; };
+    const cs = []; for (const x of [-15, 33]) for (const y of [-20, 30]) for (const z of [-14, 14]) cs.push(Hp(x, y, z));
+    box(cs, 1, (vx, vy, vz) => {
+      const [u, v] = P(vx - hd[0], vy - hd[1]), pz = vz - HZ, x = (u * ch + pz * shh) / hk, y = v / hk, z = (-u * shh + pz * ch) / hk;
+      const d0 = igD; igD = d0 / hk;
+      rkMaske(x, y, z, J, (o.jaw || 0) > 0.1, o.dead);
+      const fold = Math.sin(Math.atan2(y, x + 3) * 8 + z * 0.4), rag = dmNoise(x * 0.4 + 40, z * 0.4 + 9) * 7;
+      igPut(Math.max(igCarve(igBall(x + 3.4, y + 1, z, 12.2, 13.4, 11.6) - fold * 0.5, igBall(x - 8, y, z, 13, 11, 9.6), 1), -(y + 13 - rag)) * 0.72, 'cowl', fold * 0.16 + 0.04);
+      if (!o.dead) rkKrone(x + 1, y - 1.4, z);
+      igD = igD === d0 / hk ? d0 : igD * hk;
+    });
+    if (o.dead) {      // die Krone ist davongerollt
+      const kx = -43 * k, ky = 9.4 * hk, Q = igTurn(1.15);
+      box([[kx - 24, 0, -4], [kx + 18, 26, 26]], 1, (x, y, z) => { const [a, b] = Q((x - kx) / hk, (y - ky) / hk), d0 = igD; igD = d0 / hk; rkKrone(a, b + 9, (z - 14) / hk); igD = igD === d0 / hk ? d0 : igD * hk; });
+    }
+
+    const scene = (x, y, z) => {
+      igD = 1e3; igM = 'furC'; igT = 0;
+      for (const [lo, hi, f] of parts) {
+        const e = dmLen(Math.max(lo[0] - x, 0, x - hi[0]), Math.max(lo[1] - y, 0, y - hi[1]), Math.max(lo[2] - z, 0, z - hi[2]));
+        if (e > igD) continue;
+        if (e > 3) { igPut(e, 'furC'); continue; }
+        f(x, y, z);
+      }
+      return igD;
+    };
+    const paint = (x, y, z, n, m, kk) => {
+      const b = azBay(x, y), e = [KX - x, KY - y, KZ + 2 - z], d = dmLen(...e);
+      if (m === 'pest') { const q = o.dead ? 0.1 : 1.15 - d / (kr * 1.5) + b * 0.3; return 'oOQxY'[Math.max(0, Math.min(4, Math.floor(q * 5)))]; }
+      if (!o.dead && (m === 'pink' || m[0] === 'f') && d < kr * 2.1 && d > 0.1) {      // Widerschein der Seuche
+        const q = Math.max(0, dmDot(n, e) / d) * (1.2 - d / (kr * 2)) + b * 0.24;
+        if (q > 0.66) return 'Q'; if (q > 0.46) return 'O';
+      }
+      if (m === 'mask') {      // Risse und altes Blut
+        const v = dmNoise(x * 0.17 + z * 0.1 + 71, y * 0.17 + 13), g = Math.hypot(dmNoise((x + 1) * 0.17 + z * 0.1 + 71, y * 0.17 + 13) - v, dmNoise(x * 0.17 + z * 0.1 + 71, (y + 1) * 0.17 + 13) - v) + 0.012;
+        return Math.abs(v - 0.5) / g < 0.42 && kk > 0.15 ? (kk > 0.5 ? 'R' : 'r') : null;
+      }
+      return null;
+    };
+    igRender(G, { scene, near: 52, far: -46, tilt: 0.06, ground: true, paint, gap: 3 });
+  }
+
+  FRAMES.ratking = {};
+  for (const [sfx, k] of [['', 1], ['M', 0.85], ['S', 0.75]]) {
+    const P = (o) => (G) => ratKing(G, o, k);
+    for (let i = 0; i < 4; i++) FRAMES.ratking['walk' + i + sfx] = P({ ph: i, head: [21, 66 + (i & 1)], fc: [37 + [2, 0, -2, 0][i], 14 + (i === 1 ? 3 : 0)], bc: [-30 - [2, 0, -2, 0][i], 14 + (i === 3 ? 3 : 0)] });
+    Object.assign(FRAMES.ratking, {
+      ['biteWind' + sfx]: P({ lean: -5, tall: 1.03, head: [17, 69], tip: 0.35, jaw: 0.3, fe: [37, 36], fc: [46, 24], fa: 0.3, be: [-32, 58], bc: [-34, 76], ba: 1.8 }),
+      ['bite' + sfx]: P({ ph: 1, lean: 9, tall: 0.96, head: [31, 60], tip: -0.12, jaw: 0.62, fe: [38, 48], fc: [50, 38], fa: 0, be: [-26, 42], bc: [-28, 20], ba: -1.6 }),
+      ['carpetWind' + sfx]: P({ ph: 2, tall: 1.14, wide: 0.93, head: [13, 69], tip: 0.42, jaw: 0.5, fe: [44, 62], fc: [54, 88], fa: 1.1, be: [-36, 68], bc: [-38, 90], ba: 1.8 }),
+      ['rollWind' + sfx]: P({ ph: 3, tall: 0.8, wide: 1.06, lean: 3, head: [28, 62], tip: -0.2, fe: [31, 28], fc: [37, 8], fa: -1.2, be: [-34, 34], bc: [-34, 8], ba: -1.9 }),
+      ['recover' + sfx]: P({ ph: 1, lean: -4, tall: 0.94, head: [20, 62], tip: -0.4, jaw: 0.18, fe: [31, 32], fc: [30, 9], fa: -1.4, be: [-30, 34], bc: [-28, 9], ba: -1.8 }),
+      ['dead' + sfx]: P({ dead: true, tip: -0.2, jaw: 0.25 }),
+    });
+    for (let i = 0; i < 4; i++) FRAMES.ratking['roll' + i + sfx] = P({ roll: i, ph: i });
+  }
+
+  // einzelne Ratte (abgeschlagen, Rattenteppich, Rattenflut); Fußpunkt = Boden
+  PAL.ratkingrat = PAL.ratking;
+  VARIANTS.ratkingrat = { wrath: { y: '#f4ff6a', B: '#8e2c34', C: '#d85c58', D: '#ffb0a0' } };
+  function rkLaeufer(G, m, ph, air) {
+    const yaw = 0.3, D = dmNorm([Math.cos(yaw), air ? 0.12 : 0, Math.sin(yaw)]), N = dmNorm(dmV([0, 1, 0], D, -D[1])), s = 1.12, y0 = air ? 5 : ph ? 2.3 : 1.7, P = [-4, y0, 0];      // die Nase ragt so weit über den Fußpunkt wie die Trefferzone des Teppichs (RATKING.carpet.front)
+    const st = air ? [[6, 3], [6, 3], [-7, -4], [-7, -4]] : ph ? [[3, -1], [6.4, 2.4], [-1, 3], [-6.4, -3.4]] : [[6.4, 2.4], [3, -1], [-6.4, -3.4], [-1, 3]], fy = (air ? 1 : 0) - y0 / s + 0.7;
+    const legs = [[3.6, 2.2], [3.6, -2.2], [-3, 2.8], [-3, -2.8]].map(([a, l], i) => [[a, 1.6, l, 1.1], [st[i][0], air ? 0 : fy + (i % 3 ? 0.6 : 0), l * 1.1, 0.7]]);
+    const w = air ? -3 : ph ? 1.4 : -1.2, tail = [[-7, y0 + 3, 0], [-11, y0 + 2.6 + w, 0], [-15.4, y0 + 1.6 - w * 0.4, 1], [-20, y0 + 2.4 + w * 0.8, 1]].map(([a, h, z]) => [a * Math.cos(yaw) - 4, Math.max(0.9, h), z]);
+    const [lo, hi, f] = rkRatte({ P, D, N, s, m, tone: 0.06, up: 0.8, tail, legs });
+    igRender(G, { near: 14, far: -14, tilt: 0.1, ground: true, gap: 3, scene: (x, y, z) => { igD = 1e3; igM = m; igT = 0; const e = dmLen(Math.max(lo[0] - x, 0, x - hi[0]), Math.max(lo[1] - y, 0, y - hi[1]), Math.max(lo[2] - z, 0, z - hi[2])); if (e > 3) igD = e; else f(x, y, z); return igD; } });
+  }
+  FRAMES.ratkingrat = {
+    crawl0: (G) => rkLaeufer(G, 'furA', 0),
+    crawl1: (G) => rkLaeufer(G, 'furA', 1),
+    grey0: (G) => rkLaeufer(G, 'furB', 0),
+    grey1: (G) => rkLaeufer(G, 'furB', 1),
+    air: (G) => rkLaeufer(G, 'furA', 0, true),
   };
 
   /* =========================================================

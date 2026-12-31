@@ -149,9 +149,11 @@ const BIOMES = [
       // grünliche Miasma-Schwaden
       { every: 0.2, at: 'ground', z: ['play', 'back'], o: { colors: ['#7a9a3a', '#5a7a2a', '#9ab04a'], angle: -Math.PI / 2, spread: 0.6, speed: [5, 14], life: [2, 4], size: [2, 3.4], grav: -3, drag: 0.4, ground: false } },
     ],
-    fog: { color: '#9aa060', alpha: 1.4 },
-    haze: 0.8,
-    shaft: { col: '#c8c878', k: 0.13 },
+    fog: { color: '#8a8c50', alpha: 0.9 },
+    haze: 0.3,
+    shaft: { col: '#d8d088', k: 0.14 },
+    lightK: 1.7,
+    wet: { col: '#c8c070', k: 0.4, wave: 0.6 },
   },
   // ---- v0.7.5 ----
   {

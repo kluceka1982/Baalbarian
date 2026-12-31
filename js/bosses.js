@@ -2459,7 +2459,7 @@ function azhulBell(g, b) {
    fall = unter diesem Anteil seiner Hälfte bricht ein König zusammen, joinHeal = Heilung beim Vereinen */
 const RATKING = {
   w: 156, h: 172, speed: 70, rollV: 420,
-  pose: { carpetWind: 1.2, callWind: 1.2, rollWind: 0.85, roll: 0.95 }, lean: { bite: 11 }, bite: { from: 174, reach: 148, top: 117 },
+  pose: { carpetWind: 1.2, callWind: 1.2, rollWind: 0.85, roll: 0.95, biteWind: 1.05, bite: 0.95, recover: 0.93 }, lean: { bite: 20, rollWind: 8, biteWind: -4 }, bite: { from: 174, reach: 148, top: 117 },
   sizes: { 2: [0.75, 0.85, 1], 1: [0.75, 0.85] }, mul: { thin: 1, bare: 1.25 },
   carpet: { front: 12, tail: 98, high: 22 }, carpetV: 330, carpetBack: 220, backAwake: 2, turnT: 0.5, crushRage: 12, crushN: 11, flinch: 0.9,
   pain: [0.065, 0.17], rushT: 0.3, rushV: 700,

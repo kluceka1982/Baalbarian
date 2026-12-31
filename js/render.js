@@ -3061,26 +3061,10 @@ const Render = (() => {
         case 'bell':          // Totenglocke im Glockenstuhl: schwingt nach dem Schlag (js/backdrops.js)
           if (!warnOnly) BD.graveyard.bell(c, snap(o.x), G, o, t, bare);
           break;
-        case 'pyre': {        // Scheiterhaufen: gestapelte Scheite, darin ein Pfahl, Flammen
-          const hw = PROP.pyre.w / 2;
+        case 'pyre':          // Scheiterhaufen: Scheite, zwei Tote am Pfahl, Flammen (js/backdrops.js)
           glow(c, L.fireGlow, o.x, G - 30, 220, 160, 0.6 + 0.15 * Math.sin(t * 9 + o.x));
-          if (warnOnly) break;
-          box(c, snap(o.x) - 2, G - 86, 4, 86, '#2a1a10');
-          for (let i = 0; i < 4; i++) {
-            const y = G - 8 - i * 8, w = hw * 2 - i * 10;
-            box(c, snap(o.x - w / 2) - 2, y - 2, w + 4, 10, INK);
-            box(c, snap(o.x - w / 2), y, w, 6, i % 2 ? '#5a3a22' : '#6a4a2a');
-            box(c, snap(o.x - w / 2), y, 4, 6, '#8a6a42');
-          }
-          for (let i = 0; i < 5; i++) {
-            const fx = o.x - hw * 0.7 + i * hw * 0.35, fl = Math.floor(t * 12 + i * 3) % 3;
-            const fh = 26 + ((i * 7) % 3) * 8 + fl * 4;
-            box(c, snap(fx) - 4, G - 30 - fh, 8, fh, '#c8341a');
-            box(c, snap(fx) - 2, G - 26 - fh * 0.7, 4, fh * 0.6, '#ff8a2a');
-            box(c, snap(fx) - 2, G - 22 - fh * 0.35, 4, fh * 0.3, '#ffe080');
-          }
+          if (!warnOnly) BD.blight.pyre(c, o.x, G, t, bare);
           break;
-        }
         case 'ice': {         // Eisfläche: blaues Eis mit Rissen und Glanzlicht
           if (warnOnly) break;
           const hw = PROP.ice.w / 2;
@@ -3277,9 +3261,10 @@ const Render = (() => {
           // an der Wand und im Bannkreis wimmelt der Teppich auf der Stelle: die Ratten schauen durcheinander
           const mill = h.wait > 0 || h.held;
           if (h.rats && Sprites.has('ratkingrat', 'crawl0')) {   // Rattenteppich des Rattenkönigs (Sprites)
-            for (let i = 0; i < 11; i++) {
-              if (h.len < (i % 6) * 16) continue;      // der Pulk quillt erst nach und nach aus dem König (js/bosses.js)
-              const x = h.x - h.dir * (i % 6) * 16 + (mill ? Math.sin(t * 9 + i * 2.3) * 6 : 0), y = GROUND_Y - Math.floor(i / 6) * 8;
+            for (let j = 0; j < 11; j++) {
+              const i = (j + 6) % 11, q = i % 6;       // erst die hintere Reihe, dann die vordere
+              if (h.len < q * 16) continue;            // der Pulk quillt erst nach und nach aus dem König (js/bosses.js)
+              const x = h.x - h.dir * (q * 16 + (q && q < 5 ? (i * 7) % 5 * 2 - 4 : 0)) + (mill ? Math.sin(t * 9 + i * 2.3) * 6 : 0), y = GROUND_Y - Math.floor(i / 6) * 8;
               drawSpriteAt(c, Sprites.get('ratkingrat', (i % 3 ? 'crawl' : 'grey') + (Math.floor(t * 14 + i) % 2), { flip: mill ? (i + Math.floor(t * 3)) % 2 === 0 : h.dir < 0 }), x, y);
             }
             break;

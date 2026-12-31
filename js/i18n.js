@@ -67,6 +67,14 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.18', 'Der Herr des Pestdorfs, neu geformt', [
+          'Der Herr des Pestdorfs hat eine neue Gestalt: Unter Pestmaske und Knochenkrone lebt jede einzelne Ratte, und an seinem Bauch sind ihre Schwänze zu einem glimmenden Knoten verwachsen.',
+          'Auch die Ratten, die am Boden heranrauschen, sind neu gezeichnet. Am Lebensbalken prangt das gekrönte Haupt ihres Herrn.',
+        ]],
+        ['0.10.17', 'Die vernagelte Pestkirche', [
+          'Das Pestdorf ist neu gemalt: Hinter den Fachwerkhäusern steht eine Kirche, deren Tor man mit Brettern vernagelt und mit einem roten Kreuz beschmiert hat. Drinnen brennt noch Licht, und aus den Fenstern strömen Ratten.',
+          'Auf dem Kirchplatz warten Tote in Leichentüchern auf den Karren, Pestfeuer lodern in Eisenkörben, und an den Scheiterhaufen der Arena brennen die Opfer der Seuche.',
+        ]],
         ['0.10.16', 'Der Herr des Krähenfriedhofs', [
           'Der Herr des Krähenfriedhofs hat eine neue Gestalt: Unter dem Leichentuch steht seine Brust offen, und zwischen den Rippen brennt seine Seele. Er trägt eine hohe Krone aus angelaufenem Gold, und auf seiner Schulter wacht ein Rabe.',
           'Seine Särge sind aus Stein gehauen, auf jedem Deckel liegt sein Abbild. Am Lebensbalken prangt sein gekröntes Haupt.',
@@ -3603,6 +3611,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.18', 'The Lord of Blightholm, Reshaped', [
+          'The lord of Blightholm has a new form: beneath the plague mask and the crown of bone every single rat is alive, and at his belly their tails have grown into a glowing knot.',
+          'The rats that rush in along the ground have been redrawn as well. Their lord’s crowned head now marks the health bar.',
+        ]],
+        ['0.10.17', 'The Boarded Plague Church', [
+          'Blightholm has been repainted: behind the timbered houses stands a church, its gate nailed shut with planks and daubed with a red cross. Light still burns inside, and rats pour from the windows.',
+          'In the church square the shrouded dead await the cart, plague fires blaze in iron baskets, and the victims of the blight burn on the pyres of the arena.',
+        ]],
         ['0.10.16', 'The Lord of the Crowgraves', [
           'The lord of the Crowgraves has a new form: beneath the burial shroud his chest gapes open, and his soul burns between the ribs. He wears a tall crown of tarnished gold, and a raven keeps watch on his shoulder.',
           'His coffins are hewn from stone, his likeness lying on every lid. His crowned head now marks the health bar.',

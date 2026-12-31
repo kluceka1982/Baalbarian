@@ -3679,184 +3679,661 @@ function makeBackdrops(P) {
   const cryptPic = () => crypt || bakeCrypt();
 
   /* =========================================================
-     PESTDORF – Zerbrochene Reiche (v0.7.3)
+     PESTDORF – Zerbrochene Reiche: die vernagelte Pestkirche
+     Man hat die Kranken in die Kirche getrieben und das Portal vernagelt. Drinnen brennt noch Licht, und aus Fenstern und Dach
+     quellen die Ratten
      ========================================================= */
-  function blightSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#08080a'], [0.45, '#141610'], [0.8, '#26281a'], [1, '#3a3a20'],
-    ], 9));
-    stars(c, w, 24, 307, ['#2a2a1e', '#4a4a32'], h * 0.3);
-    const mx = 780, my = 130;
-    halo(c, mx, my, 230, [[0, '#c8c070', 0.34], [0.35, '#a09a4a', 0.14], [1, '#6a6a2a', 0]]);
-    disc(c, mx, my, 40, [[0, '#f0e8b0'], [0.5, '#d0c070'], [1, '#7a6a30']]);
-    // Rauchsäulen der Pestfeuer quer über den Himmel
-    for (let i = 0; i < 7; i++) {
-      const y = 90 + i * 22;
-      for (let x = 0; x < w; x += 2) {
-        const v = Math.sin(x * 0.009 + i * 2.1) + Math.sin(x * 0.027 + i * 0.7);
-        if (v > 0.5) box(c, x, y + Math.round(Math.sin(x * 0.015 + i) * 6), 2, 6, i % 2 ? '#1a1a12' : '#202016');
+  // Kirche: Bezugspunkt über dem Fuß der ganzen Front, base = Schwelle im Formmaß. In der Arenamitte steht der Mond rechts neben dem Helm
+  const KIRK = { x: 452, foot: 402, s: 67, base: -1.3, yaw: -0.5, pitch: 0.12, roll: 0, moon: [596, 164, 58] };
+  const KIRK_AT = [KIRK.x, snap(KIRK.foot + KIRK.base * KIRK.s)];
+  const BLIGHT_MOON = KIRK.moon[0] + 72;      // Mond aus Sicht der fernen Ebene, Kamera in der Mitte
+  const PEST = {
+    haze: bands([[0, '#12150d'], [0.4, '#252a17'], [0.75, '#454b26'], [1, '#7d8248']], 9),
+    // Stein im fahlen Mondlicht; die oberste Stufe ist das Kerzenlicht hinter den Fenstern
+    kirk: [...bands([[0, '#050604'], [0.18, '#10130c'], [0.4, '#282b1b'], [0.62, '#4c4e36'], [0.82, '#837f5a'], [1, '#d6cda2']], 14), [255, 176, 70, 1]],
+    plaster: bands([[0, '#070705'], [0.24, '#191a11'], [0.5, '#363523'], [0.76, '#605b3c'], [1, '#a69c6a']], 11),
+    wood: bands([[0, '#040403'], [0.24, '#0f0c08'], [0.5, '#241b11'], [0.75, '#4b3a23'], [1, '#a08756']], 11),
+    roof: bands([[0, '#050504'], [0.28, '#12120d'], [0.56, '#25251a'], [0.82, '#484530'], [1, '#928a5e']], 11),
+    red: bands([[0, '#2a0705'], [0.4, '#641009'], [0.75, '#a82416'], [1, '#e2482a']], 7),
+    lamp: bands([[0, '#3a1604'], [0.4, '#a4520e'], [0.75, '#f09a30'], [1, '#ffe08a']], 7),
+    shroud: bands([[0, '#0b0b08'], [0.3, '#2b2a1e'], [0.6, '#69644a'], [0.85, '#a89f78'], [1, '#ddd2a4']], 10),
+    earth: bands([[0, '#050503'], [0.3, '#12110a'], [0.6, '#262314'], [0.85, '#453f24'], [1, '#7a7046']], 10),
+    fire: bands([[0, '#7a3a08', 0], [0.3, '#7a3a08', 0.3], [0.7, '#c06a18', 0.44], [1, '#f0a840', 0.6]], 7),
+    beam: ['#060503', '#2c2115', '#7a6238'], iron: ['#050504', '#24241c', '#7a765a'], bone: ['#090806', '#6a6448', '#c0b68a'], cloth: ['#0b0a07', '#565138', '#a89e74'],
+  };
+
+  /* ---- Kirche (relief) ---- x quer zur Front, z zum Betrachter: Treppengiebel mit Portal vorn, dahinter das Schiff mit aufgerissenem
+     Dach, rechts der Turm mit schiefem Helm */
+  const kirkGable = (ax) => 1.52 - Math.floor(ax / 0.21) * 0.25;
+  const kirkHole = (y, z) => Math.hypot((z + 1.32) / 0.62, (y - 0.72) / 0.4) - 1 + (wyrmNoise(z * 6 + 4, y * 7) - 0.5) * 0.7;      // < 0: dort fehlt das Dach
+  const kirkSide = (z) => { const u = ((z + 0.06) % 0.6 + 0.6) % 0.6 - 0.3; return u; };                                          // Lage im Joch der Längswand
+  // Bretter vor dem Portal: [Höhe, Schräge, halbe Länge]
+  const KIRK_PLANKS = [[-1.1, 0.1, 0.5], [-0.93, -0.17, 0.53], [-0.72, 0.06, 0.52], [-0.52, -0.1, 0.5], [-0.31, 0.2, 0.42]];
+  const kirkLean = (y) => (y > 1.5 ? (y - 1.5) ** 2 * 0.1 : 0);
+  const kirkTorn = (ang, y) => y > 1.72 && y < 2.4 && Math.abs(ang - 0.35) < 0.62 + (wyrmNoise(y * 8, 3) - 0.5) * 0.6;            // Loch im Helm
+  function kirkDist(x, y, z) {
+    const ax = Math.abs(x);
+    let d = 9;
+    if (z < 0.4 && x < 1.3) {
+      let nave = slab(x, y + 0.56, z + 1.25, 0.86, 0.76, 1.25);
+      if (x < -0.6 && y < 0.1 && y > -1) nave = Math.max(nave, -Math.max(lancet(kirkSide(z), y, 0.13, -0.86, -0.24), x + 0.77));      // Fenster der Längswand
+      d = nave;
+      const u = kirkSide(z + 0.3);
+      if (z < 0.1 && z > -2.6) d = Math.min(d, Math.max(slab(x + 0.92, y + 0.66, u, 0.13, 0.66, 0.075), (-(x + 0.92) * 0.7 + y - 0.02) * 0.8));      // Strebepfeiler
+      // Dach als Schale, Sparren tragen, was übrig ist
+      const slope = 0.747 * ax + 0.665 * (y - 1.24);
+      let roof = Math.max(slope, -slope - 0.07, 0.12 - y, Math.abs(z + 1.27) - 1.3);
+      if (x < 0.12) roof = Math.max(roof, -kirkHole(y, z) * 0.3);
+      const zz = z - Math.round(z / 0.24) * 0.24, q = clamp(((ax - 0.94) * -0.94 + (y - 0.14) * 1.04) / 1.965, 0, 1);
+      const raft = Math.max(wyrmLen(ax - 0.94 + q * 0.94, y - 0.14 - q * 1.04, zz) - 0.034, Math.abs(z + 1.27) - 1.26);
+      d = Math.min(d, roof, raft, Math.max(wyrmLen(x, y - 1.2, 0) - 0.05, Math.abs(z + 1.27) - 1.3));
+    }
+    // Front: Treppengiebel, oben bröckelnd
+    let front = Math.max(Math.abs(z - 0.06) - 0.1, ax - 1.02, (y - kirkGable(ax) + (wyrmNoise(x * 7, 6) - 0.4) * 0.12) * 0.7, -1.3 - y);
+    if (z > -0.05) {
+      front = Math.max(front, -Math.max(lancet(x, y, 0.35, -1.4, -0.62), 0.05 - z), -Math.max(Math.hypot(x, y - 0.42) - 0.27, 0.08 - z));
+      front = Math.max(front, -Math.max(lancet(ax - 0.68, y, 0.1, -0.7, -0.08), 0.08 - z), -Math.max(lancet(x, y, 0.07, 0.86, 1.08), 0.08 - z));
+      const arch = lancet(x, y, 0.4, -1.4, -0.62);
+      front = Math.min(front, Math.max(Math.abs(arch) - 0.045, Math.abs(z - 0.19) - 0.06), Math.max(Math.abs(Math.hypot(x, y - 0.42) - 0.3) - 0.035, Math.abs(z - 0.17) - 0.045));
+      if (ax < 0.62 && y < 0) for (const [h, a, l] of KIRK_PLANKS) { const ca = Math.cos(a), sa = Math.sin(a), Y = y - h; front = Math.min(front, slab(x * ca + Y * sa, Y * ca - x * sa, z - 0.27, l, 0.062, 0.022)); }
+      if (ax < 0.9) front = Math.min(front, slab(x, y + 1.27, z - 0.3, 0.62, 0.05, 0.22), slab(x, y + 1.19, z - 0.25, 0.5, 0.05, 0.15));      // Stufen
+    }
+    d = Math.min(d, front, slab(ax - 1.0, y + 0.62, z - 0.13, 0.1, 0.72, 0.14), slab(x, y + 0.02, z - 0.13, 1.03, 0.03, 0.08));
+    // Turm
+    const tx = x - 1.46, tz = z + 0.2, atx = Math.abs(tx), atz = Math.abs(tz), m = Math.max(atx, atz);
+    if (x > 0.7) {
+      let t = slab(tx, y - 0.05, tz, 0.41, 1.35, 0.41);
+      if (y > 0.5) t = Math.max(t, -slab(tx, y - 0.98, tz, 0.31, 0.4, 0.31), -Math.min(lancet(tx, y, 0.2, 0.66, 1.0), lancet(tz, y, 0.2, 0.66, 1.0)));
+      else if (y > -0.7) t = Math.max(t, -Math.max(lancet(tx, y, 0.07, -0.4, -0.1), 0.3 - tz), -Math.max(lancet(tz, y, 0.07, -0.4, -0.1), 0.3 + tx));
+      t = Math.min(t, slab(tx, y - 1.42, tz, 0.49, 0.05, 0.49), slab(tx, y - 0.52, tz, 0.45, 0.035, 0.45), slab(tx, y + 0.56, tz, 0.45, 0.035, 0.45), slab(tx, y + 1.2, tz, 0.47, 0.1, 0.47));
+      t = Math.min(t, slab(atx - 0.38, y + 0.5, atz - 0.38, 0.09, 0.82, 0.09));
+      if (y > 1.38) {      // Helm: achteckig, vom Feuer verzogen, vorn aufgerissen
+        const lx = tx - kirkLean(y), al = Math.abs(lx), oct = Math.max(al, atz, (al + atz) * 0.72), hw = 0.47 * (1 - (y - 1.46) / 1.62);
+        let h = Math.max((oct - hw) * 0.92, 1.46 - y, y - 3.04);
+        h = Math.max(h, -(oct - hw + 0.06) * 0.92);
+        const ang = Math.atan2(lx, tz);
+        if (kirkTorn(ang, y)) h = Math.max(h, 0.03);
+        const k8 = Math.PI / 4, a8 = Math.abs(ang - Math.round(ang / k8) * k8);
+        h = Math.min(h, Math.max(wyrmLen(Math.hypot(lx, tz) * Math.sin(a8), 0, Math.hypot(lx, tz) * Math.cos(a8) - hw * 0.98) - 0.026, 1.46 - y, y - 3.0) * 0.8);
+        h = Math.min(h, slab(lx, y - 3.2, tz, 0.018, 0.2, 0.018), slab(lx, y - 3.24, tz, 0.1, 0.02, 0.02));      // Kreuz
+        t = Math.min(t, h);
       }
+      d = Math.min(d, t);
     }
+    return d * 0.88;
+  }
+  const kirk = relief({
+    dist: kirkDist, axes: reliefAxes(KIRK), s: KIRK.s, box: { x: -160, y: -236, w: 152, h: 174 }, key: [0.66, 0.46, 0.6], fill: [-0.82, 0.24, 0.5], fillK: 0.5,
+    tint([x, y, z]) {
+      const ax = Math.abs(x);
+      if (x < 0.9) {
+        // Kerzenlicht hinter den Scheiben, dazwischen Blei
+        if (z < 0.1 && z > 0 && Math.hypot(x, y - 0.42) < 0.275) { const a = Math.atan2(x, y - 0.42), q = Math.hypot(x, y - 0.42); return q < 0.06 || Math.abs(((a / Math.PI * 4 + 8) % 1) - 0.5) > 0.36 || Math.abs(q - 0.17) < 0.02 ? 0.12 : wyrmHash(Math.floor(a / Math.PI * 4 + 8), q > 0.17 ? 1 : 2) > 0.72 ? 0.04 : 400; }
+        if (z < 0.1 && z > 0 && lancet(ax - 0.68, y, 0.1, -0.7, -0.08) < 0.01) return Math.abs(((y * 6 + 9) % 1) - 0.5) > 0.36 ? 0.1 : wyrmNoise(y * 5, x * 9) > 0.62 ? 0.05 : 400;
+        if (x < -0.74 && x > -0.8 && lancet(kirkSide(z), y, 0.13, -0.86, -0.24) < 0.01) { const n = Math.floor((z + 3.06) / 0.6); return Math.abs(kirkSide(z)) < 0.02 || Math.abs(((y * 5 + 9) % 1) - 0.5) > 0.4 ? 0.1 : n === 1 && y > -0.5 ? 0.05 : 400; }
+        if (z > 0.02 && z < 0.14 && lancet(x, y, 0.35, -1.4, -0.62) < 0.01) return Math.abs(((x * 7 + 9) % 1) - 0.5) > 0.42 ? 0.05 : Math.abs(((x * 7 + 9) % 1) - 0.5) > 0.36 && y > -1.15 ? 400 : 0.42;      // Tor: Licht in den Fugen
+        if (z > 0.24 && z < 0.3 && ax < 0.6 && y < -0.1 && y > -1.2) return 0.86 + (wyrmNoise(x * 5, y * 40) - 0.5) * 0.7;                                                   // Bretter
+      }
+      if (x > 0.9 && y > 1.47) {
+        const row = Math.floor(y * 15), own = wyrmHash(Math.floor((x - z) * 9 + (row & 1) * 0.5), row);
+        return (own > 0.88 ? 0.2 : 0.5 + own * 0.36) * (y * 15 - row < 0.22 ? 0.45 : 1);
+      }
+      if (x < 1.0 && z < -0.03 && y > 0.13) {
+        const slope = 0.747 * ax + 0.665 * (y - 1.24);
+        if (slope < -0.02) return Math.abs(slope) < 0.075 && kirkHole(y, z) > -0.4 ? 0.5 : 0.8;      // Sparren
+        const row = Math.floor(y * 13), own = wyrmHash(Math.floor(z * 8 + (row & 1) * 0.5), row);
+        return (own > 0.9 ? 0.2 : 0.62 + own * 0.5) * (y * 13 - row < 0.2 ? 0.4 : 1) * (1 - Math.max(0, wyrmNoise(z * 3, y * 4 + 5) - 0.55));
+      }
+      const side = x < -0.8 && z < -0.05, u = side ? z : x + z * 0.4;
+      const st = masonry(u * 67 + 400, (4 - y) * 67, 15, 8, side ? 4 : 9, 0.42), run = Math.max(0, wyrmNoise(u * 10, y * 1.2 + 11) - 0.54) * 1.5 * clamp(0.6 - y * 0.5, 0, 1);
+      return clamp(((0.24 + st * 1.62) - run) * (side ? 1 : 0.74), 0.05, 1.12);
+    },
+  });
+
+  /* ---- Fachwerkhaus ---- o: x, foot, hw = halbe Breite, h1/h2 = Höhe der Geschosse, hr = Dach, lean = Neigung, s = Maß der Teile, seed,
+     side = Traufseite vorn (Dachfläche sichtbar), door = Lage der Tür (null = keine), cross = Pestkreuz, lit = Licht in den Ritzen.
+     part liefert je Punkt [Schicht, Helligkeit]: 0 Putz, 1 Holz, 2 Dach, 3 Licht, 4 rote Farbe */
+  function plagueHouse(o) {
+    const { x, foot, hw, h1, h2, hr, s = 1, seed, lean = 0, side = false, door = null, cross = false, lit = 0 } = o, jut = 8 * s, H = (a, b) => wyrmHash(a + seed * 17, b), beams = [];
+    const add = (a, b, c, d, wd) => beams.push([a, b, c, d, wd * s, Math.hypot(c - a, d - b) || 1]);
+    const n1 = Math.max(3, Math.round(hw * 2 / (32 * s))), up = hw + jut;
+    add(-hw, 3 * s, hw, 3 * s, 3.4); add(-up, h1, up, h1, 4.4); add(-up, h1 + 9 * s, up, h1 + 9 * s, 2.4); add(-up, h2, up, h2, 3.6);
+    for (let i = 0; i <= n1; i++) {
+      const a = -hw + 3 * s + (hw * 2 - 6 * s) * i / n1, b = -up + 3 * s + (up * 2 - 6 * s) * i / n1;
+      add(a, 0, a + (H(i, 1) - 0.5) * 3 * s, h1, 3); add(b, h1, b + (H(i, 2) - 0.5) * 3 * s, h2, 3);
+      if (i < n1) {
+        const w1 = (hw * 2 - 6 * s) / n1, w2 = (up * 2 - 6 * s) / n1;
+        if (H(i, 3) < 0.45 && (door === null || Math.abs(a + w1 / 2 - door) > 24 * s)) add(a, 4 * s, a + w1, h1 * 0.62, 2.2);
+        if (H(i, 4) < 0.4) { add(b, h1 + 8 * s, b + w2, h2, 2.2); if (H(i, 5) < 0.5) add(b + w2, h1 + 8 * s, b, h2, 2.2); }
+      }
+      add(a, h1 - 12 * s, a + (a < 0 ? -1 : 1) * jut, h1, 2.2);
+    }
+    if (!side) { add(0, h2, 0, h2 + hr, 2.6); add(-up * 0.52, h2 + hr * 0.4, up * 0.52, h2 + hr * 0.4, 2.6); add(-up * 0.6, h2, -up * 0.2, h2 + hr * 0.4, 2); add(up * 0.6, h2, up * 0.2, h2 + hr * 0.4, 2); }
+    // Fenster [Mitte, unten, halbe Breite, Höhe, dunkel oder Licht]
+    const wins = [];
+    for (let i = 0; i < n1; i++) {
+      const a = -hw + hw * 2 * (i + 0.5) / n1, b = -up + up * 2 * (i + 0.5) / n1;
+      if (H(i, 7) < 0.6 && (door === null || Math.abs(a - door) > 27 * s)) wins.push([a, h1 * 0.36, 8.5 * s, 23 * s, H(i, 8) < lit]);
+      if (H(i, 9) < 0.72) wins.push([b, h1 + (h2 - h1) * 0.34, 8 * s, 21 * s, H(i, 10) < lit]);
+    }
+    if (!side) wins.push([up * 0.17 * (H(1, 1) < 0.5 ? 1 : -1), h2 + hr * 0.47, 6 * s, 14 * s, H(3, 3) < lit]);
+    const eave = up + 11 * s, sag = (u) => (side ? Math.sin(clamp((u / eave + 1) / 2, 0, 1) * Math.PI) * 7 * s : 0);
+    const part = (X, Y) => {
+      const v = foot - Y, u = X - x - lean * v, au = Math.abs(u);
+      if (v < -4 || v > h2 + hr + 4) return null;
+      const grime = 1 - 0.5 * Math.exp(-v / (24 * s));
+      // Dach
+      const q = (v - h2 + 8 * s + (side ? sag(u) : 0)) / (hr + 8 * s);
+      const half = side ? eave - 26 * s * q : eave * (1 - q);
+      if (q > 0 && q <= 1 && au < half) {
+        if (side || half - au < 9 * s) {
+          const row = Math.floor(v / (6 * s)), own = H(Math.floor((u + (row & 1) * 4 * s) / (9 * s)), row), hole = side ? wyrmNoise(u * 0.03 / s + seed, v * 0.045 / s) : 0;
+          if (hole > 0.7) { const r = ((u / (12 * s)) % 1 + 1) % 1; return r < 0.26 ? [1, 0.6] : [2, 0.02]; }
+          if (own > 0.93) return [2, 0.04];
+          return [2, clamp((0.42 + (own - 0.5) * 0.3 - (v / (6 * s) - row < 0.26 ? 0.24 : 0) + (side ? q * 0.16 : 0) + (hole > 0.65 ? -0.2 : 0)), 0, 1)];
+        }
+      } else if (v > h2 || au > (v > h1 ? up : hw)) return null;
+      // Tür mit Brettern
+      if (door !== null && Math.abs(u - door) < 17 * s && v < 54 * s) {
+        const du = (u - door) / s, dv = v / s, arms = Math.abs(dv - 34 - (wyrmNoise(du * 0.3, seed) - 0.5) * 3) < 3.6 && Math.abs(du) < 12.5, post = Math.abs(du - (wyrmNoise(dv * 0.14, seed + 2) - 0.5) * 2) < 3.4 && dv > 9 && dv < 49;
+        if (Math.abs(du) > 14 || dv > 50) return [1, 0.62];
+        for (const [h, a] of [[15, 0.16], [27, -0.2], [42, 0.09]]) { const e = dv - h - du * a; if (Math.abs(e) < 3.4) { if (cross && (arms || post)) return [4, 0.6 + e * 0.06]; return Math.abs(Math.abs(du) - 11) < 1.2 && Math.abs(e) < 1.2 ? [1, 0.05] : [1, 0.6 + e * 0.07 + (wyrmNoise(X * 0.12, Y * 0.5) - 0.5) * 0.24]; } if (e < -3.4 && e > -6) return [1, 0.06]; }
+        if (cross && (arms || post)) return [4, 0.4 + (wyrmNoise(X * 0.2, Y * 0.2) - 0.5) * 0.5];
+        if (cross && Math.abs(Math.abs(du) - 7 + H(2, du > 0 ? 1 : 2) * 3) < 1.1 && dv > 30 - H(4, du > 0 ? 1 : 2) * 16 && dv < 33) return [4, 0.3];
+        const joint = Math.abs(((du + 28) % 7) - 3.5) > 2.8;
+        return joint ? (lit > 0.3 && dv > 5 ? [3, 0.34] : [1, 0.02]) : [1, 0.28 + (wyrmNoise(X * 0.15, Y * 0.06) - 0.5) * 0.2];
+      }
+      // Fenster: vernagelt, in manchen brennt noch Licht
+      for (const [a, b, wd, wh, on] of wins) {
+        const e = u - a, f = v - b;
+        if (Math.abs(e) > wd + 2.4 * s || f < -2.4 * s || f > wh + 2.4 * s) continue;
+        for (const [h, k] of [[0.26, 0.2], [0.68, -0.16]]) { const g = (f - wh * h - e * k) / s; if (Math.abs(g) < 3) return [1, 0.64 + g * 0.08 + (wyrmNoise(X * 0.14, Y * 0.4) - 0.5) * 0.2]; if (g < -3 && g > -5) return [1, 0.05]; }
+        if (Math.abs(e) > wd || f < 0 || f > wh) return [1, 0.46];
+        if (Math.abs(e) < 1.2 * s) return [1, 0.1];
+        return on ? [3, 0.85 - Math.abs(f / wh - 0.4) * 0.8] : [1, 0.01];
+      }
+      let best = null, under = 0;
+      for (const [a, b, c, d, wd, len] of beams) {
+        const dx = c - a, dy = d - b, t = clamp(((u - a) * dx + (v - b) * dy) / (len * len), 0, 1), px = u - a - dx * t, py = v - b - dy * t, dist = Math.hypot(px, py);
+        if (dist < wd) best = Math.max(best || 0, 0.34 + (py > 0 ? 0.24 : -0.04) * (Math.abs(dy) < Math.abs(dx) ? 1 : 0.3) + (px * (x < o.mx ? 1 : -1) > wd * 0.3 && Math.abs(dy) > Math.abs(dx) ? 0.24 : 0));
+        else if (dist < wd + 3 * s && py < 0) under = 0.16;
+      }
+      if (best !== null) return [1, clamp((best + (wyrmNoise(X * 0.1 + seed, Y * 0.1) - 0.5) * 0.24) * grime, 0, 1)];
+      // Putz: Flecken, Laufspuren, abgeplatzt bis aufs Flechtwerk
+      const rot = wyrmNoise(u * 0.045 / s + seed * 3, v * 0.05 / s), run = Math.max(0, wyrmNoise(u * 0.16 / s, v * 0.018 / s + seed) - 0.52) * 1.1;
+      if (rot > 0.71) return [1, Math.floor(v / (3.4 * s)) % 2 ? 0.34 : 0.1];
+      return [0, clamp((0.56 + (wyrmNoise(X * 0.09, Y * 0.12) - 0.5) * 0.24 - run - under - (rot > 0.68 ? 0.24 : 0) - (v > h2 - 12 * s && v < h2 ? 0.2 : 0) - (v > h1 - 9 * s && v < h1 ? 0.24 : 0)) * grime, 0, 1)];
+    };
+    const reach = eave + Math.abs(lean) * (h2 + hr) + 6;
+    return { part, box: [x - reach + Math.min(0, lean) * 4, foot - h2 - hr - 6, reach * 2 + 8, h2 + hr + 10] };
+  }
+  // aus der Nähe: jede Schicht in ihrer Farbreihe, Kanten zum Mond hin hell. fires = [[x, y, Reichweite]] färben sie warm
+  function drawHouse(c, o, cols = [PEST.plaster, PEST.wood, PEST.roof, PEST.lamp, PEST.red]) {
+    const { part, box: B } = plagueHouse(o), side = o.x < o.mx ? 1 : -1, far = o.dim || 0;
+    cols.forEach((pal, L) => dither(c, ...B, (X, Y) => {
+      const p = part(X, Y);
+      if (!p || p[0] !== L) return null;
+      if (L === 3) return p[1];
+      const edge = part(X + 2 * side, Y) === null ? 0.3 : part(X, Y - 2) === null ? 0.24 : 0;
+      return clamp(p[1] * (0.82 + 0.3 * clamp(1 - Math.abs(X - o.mx) / 700, 0, 1)) + edge - far, 0, 1);
+    }, pal));
+  }
+  // im Dunst: dasselbe Haus in einer Farbreihe
+  function hazeHouse(c, o, cols, add) {
+    const { part, box: B } = plagueHouse(o), side = o.x < o.mx ? 1 : -1;
+    dither(c, ...B, (X, Y) => {
+      const p = part(X, Y);
+      if (!p || p[0] === 3) return null;
+      const edge = part(X + 2 * side, Y) === null || part(X, Y - 2) === null ? 0.3 : 0;
+      return clamp([0.56, 0.12, 0.3, 0, 0.2][p[0]] * 0.6 + p[1] * 0.4 + edge + add - 0.04, 0, 1);
+    }, cols);
+    dither(c, ...B, (X, Y) => { const p = part(X, Y); return p && p[0] === 3 ? p[1] : null; }, PEST.lamp);
+  }
+
+  function blightSky(c, w, h) {
+    const [mx, my, mr] = KIRK.moon;
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y + (wyrmNoise(x * 0.006, y * 0.017 + 8) - 0.5) * 0.24, bands([
+      [0, '#070805'], [0.34, '#12150b'], [0.62, '#262a13'], [0.84, '#474a1f'], [1, '#6e6a2c'],
+    ], 13));
+    stars(c, w, 34, 307, ['#2a2a1c', '#4c4a32', '#8a8660'], h * 0.3);
+    halo(c, mx, my, 310, [[0, '#e6da86', 0.46], [0.24, '#b0a452', 0.28], [0.55, '#6e7030', 0.13], [1, '#3c441c', 0]], 10);
+    disc(c, mx, my, mr, [[0, '#fffbd6'], [0.4, '#efe4a0'], [0.75, '#c8b468'], [1, '#86743a']]);
+    dither(c, mx - mr, my - mr, mr * 2, mr * 2, (x, y) => {      // Flecken wie Beulen
+      const n = wyrmNoise(x * 0.055 + 3, y * 0.06 + 9) * 0.7 + wyrmNoise(x * 0.14, y * 0.14) * 0.3;
+      return Math.hypot(x - mx, y - my) > mr - 3 || n < 0.55 ? null : (n - 0.55) * 5;
+    }, bands([[0, '#c0a85a', 0.45], [1, '#8a7436', 0.85]], 4));
+    // Rauchdecke, zum Mond hin aufgerissen
+    dither(c, 0, 0, w, 330, (x, y) => {
+      const n = wyrmNoise(x * 0.0065 - y * 0.012, y * 0.03 + 41) * 0.62 + wyrmNoise(x * 0.026, y * 0.085 + 6) * 0.38, d = Math.hypot(x - mx, (y - my) * 1.2);
+      const k = (n - 0.44) * 3.6 * Math.min(1, (330 - y) / 130) * clamp((d - mr * 0.7) / 90, 0, 1);
+      return k <= 0 ? null : clamp(k, 0, 1);
+    }, bands([[0, '#22260f', 0.12], [0.4, '#161909', 0.5], [1, '#0a0c06', 0.86]], 9));
     const rc = mulberry32(308);
-    cloudBank(c, rc, mx - 170, my + 30, 230, '#12140c', '#5a5a2a', 14, '#1a1c10');
-    cloudBank(c, rc, 40, 120, 340, '#101208', '#26281a', 16);
-    // giftiger Schein der Pestfeuer am Horizont
-    dither(c, 0, 280, w, GROUND_Y - 280, (x, y) => 1 - (y - 280) / (GROUND_Y - 280) + Math.abs(Math.sin(x * 0.006)) * 0.3,
-      bands([[0, '#6a7a2a', 0.3], [0.5, '#4a5a1a', 0.12], [1, '#2a3010', 0]], 4), true);
+    cloudBank(c, rc, mx - 30, my + 40, 230, '#14170b', '#a89a50', 10, '#23270f'); cloudBank(c, rc, mx - 190, my - 26, 170, '#10130a', '#6e6a34', 8); cloudBank(c, rc, mx + 60, my - 48, 170, '#0f1209', '#5c5a2c', 8);
   }
-  // Fenster und Scheiterhaufen des Dorfs (für die Fx)
-  const blightWins = [], blightPyres = [];
-  function blightFarFx(c, t, ox, oy) {
-    flickerWins(c, blightWins, t, ox, oy, ['#3a3010', '#a08a2a', '#e0c850']);
-    blightPyres.forEach((p, i) => { const x = ox + p.x; if (x > -30 && x < VIEW_W + 30) pixFlame(c, x, oy + p.y, 14, 22, t, i * 5 + 2); });
-  }
-  function blightMidFx(c, t, ox, oy) {
-    // Fliegenschwarm über dem Leichenkarren
-    const kx = ox + blightCart[0], ky = oy + blightCart[1];
-    if (kx < -60 || kx > VIEW_W + 60) return;
-    for (let i = 0; i < 16; i++) {
-      const a = t * (2 + (i % 5) * 0.4) + i * 2.4;
-      box(c, kx + Math.cos(a) * (14 + (i * 7) % 26), ky + Math.sin(a * 1.3) * (10 + (i * 3) % 12), 2, 2, '#0a0a06');
-    }
-  }
-  let blightCart = [0, 0];
 
+  /* Rauch: aufsteigende Ballen in vier gebackenen Größen; der Wind treibt sie nach rechts am Mond vorbei */
+  let puffs = null;
+  const puffPics = () => puffs || (puffs = [18, 30, 44, 60].map((d, i) => makeLayer(d, d, (c) => dither(c, 0, 0, d, d, (x, y) => {
+    const u = (x - d / 2) / (d / 2), v = (y - d / 2) / (d / 2), q = Math.hypot(u, v) + (wyrmNoise(x * 0.13 + i * 5, y * 0.13) - 0.5) * 0.7;
+    return q > 0.94 ? null : clamp(0.42 + u * 0.3 - v * 0.34 + (wyrmNoise(x * 0.1, y * 0.1 + i) - 0.5) * 0.5, 0, 1);
+  }, bands([[0, '#14160c', 0.7], [0.5, '#26281a', 0.62], [0.8, '#434428', 0.52], [1, '#7a7444', 0.44]], 6))).c));
+  function plume(c, x, y, t, seed, high, wind) {
+    const P = puffPics(), n = 13;
+    for (let i = 0; i < n; i++) {
+      const q = (t * 0.045 + i / n + seed * 0.37) % 1, p = P[Math.min(3, (q * 4.4) | 0)], d = p.width * 2;
+      const px = x + wind * q ** 1.4 + Math.sin(q * 7 + seed * 2 + i) * 9 * q, py = y - q * high;
+      if (px < -60 || px > VIEW_W + 60) continue;
+      c.globalAlpha = Math.round(Math.min(1, q * 9, (1 - q) * 2.2) * 6) / 6 * 0.8;
+      c.drawImage(p, snap(px - d / 2), snap(py - d / 2), d, d);
+    }
+    c.globalAlpha = 1;
+  }
+
+  let blightFires = [], blightWins = [], kirkGaps = [], ratRuns = [], blightHung = [];
   function blightFar(c, w, h) {
-    const r = mulberry32(311);
-    const line = ridgeFn(360, 10, 6, 2, 311);
-    // Dächer des Dorfs, ein Kirchturm ohne Glocke
-    blightWins.length = 0; blightPyres.length = 0;
-    let x = 0;
-    while (x < w) {
-      const hw = 40 + r() * 50, hh = 30 + r() * 40, base = snap(line(x));
-      box(c, x, base - hh, hw, hh + 60, '#121410');
-      for (let k = 0; k < hw; k += 2) box(c, x + k, base - hh - Math.min(k, hw - k) * 0.7, 2, Math.min(k, hw - k) * 0.7 + 2, '#121410');
-      if (r() < 0.4) box(c, x + hw * 0.6, base - hh - 26, 8, 20, '#121410');   // Schornstein
-      if (r() < 0.5) { box(c, x + hw * 0.3, base - hh + 10, 6, 8, '#2a2610'); blightWins.push({ x: snap(x + hw * 0.3), y: snap(base - hh + 10), w: 6, h: 8, s: x * 0.01 }); }
-      else if (r() < 0.4) { const rx = snap(x + hw * 0.2); for (let k = 0; k < hw * 0.5; k += 2) box(c, rx + k, base - hh - Math.min(k, hw - k) * 0.7 + 4, 2, 6, '#06060a'); }   // eingestürztes Dach
-      x += hw + r() * 20;
+    const r = mulberry32(311), [ax, ay] = KIRK_AT, MX = BLIGHT_MOON, P = (x, y, z) => kirk.pt(ax, ay, x, y, z);
+    blightFires = []; blightWins = []; kirkGaps = []; ratRuns = [];
+    const veil = (y0, a, seed) => dither(c, 0, y0, w, 100, (x, y) => (1 - Math.abs(y - y0 - 50) / 50) * (1.15 + (wyrmNoise(x * 0.011, y * 0.04 + seed) - 0.5) * 1.1), bands([[0, '#6e7032', 0], [0.5, '#62642c', a * 0.5], [1, '#8e8c46', a]], 6), true);
+    // Dorf am Hang: Reihe über Reihe
+    const terrace = (line, s, step, cols, add, seed, skip) => {
+      const top = perLine(line);
+      for (let x = -20, i = 0; x < w + 30; x += step * (0.7 + r() * 0.6), i++) {
+        if (skip && skip(x)) continue;
+        hazeHouse(c, { x: snap(x), foot: snap(line(x)) + 8, hw: (30 + r() * 20) * s, h1: (34 + r() * 14) * s, h2: (70 + r() * 26) * s, hr: (44 + r() * 26) * s, lean: (r() - 0.5) * 0.14, s: s * 0.72, seed: seed + i, side: r() < 0.45, lit: 0.16, mx: MX }, cols, add);
+      }
+      dither(c, 0, 250, w, h - 250, (x, y) => {
+        const d = y - top(x);
+        return d < 0 ? null : clamp(0.3 + add + (d < 3 ? 0.22 * Math.exp(-Math.abs(x - MX) / 380) : 0) - d / 150 + (wyrmNoise(x * 0.05, y * 0.11 + seed) - 0.5) * 0.26, 0, 1);
+      }, cols);
+    };
+    terrace((x) => 326 + Math.sin(x * 0.006 + 2) * 10 + Math.sin(x * 0.02) * 4, 0.55, 40, PEST.haze, 0.1, 3);
+    veil(284, 0.24, 1);
+    const hill2 = (x) => 360 + Math.sin(x * 0.008 + 0.6) * 8 - 10 * Math.exp(-(((x - 900) / 160) ** 2));
+    terrace(hill2, 0.86, 66, PEST.haze, -0.06, 41, (x) => x > KIRK.x - 178 && x < KIRK.x + 142);
+    for (const x of [212, 780, 962]) blightFires.push([x, snap(hill2(x)) + 6, 0.8, x]);
+    veil(322, 0.22, 5);
+
+    // Kirchhügel und Kirche
+    const knoll = perLine((x) => KIRK.foot + 8 - 9 * Math.exp(-(((x - KIRK.x) / 190) ** 2)) + (wyrmNoise(x * 0.05, 5) - 0.5) * 8);
+    dither(c, 0, 340, w, h - 340, (x, y) => {
+      const d = y - knoll(x);
+      return d < 0 ? null : clamp(0.34 + (d < 3 ? 0.28 * Math.exp(-Math.abs(x - MX) / 420) : 0) - d / 170 + (wyrmNoise(x * 0.06, y * 0.14) - 0.5) * 0.3, 0, 1);
+    }, PEST.earth);
+    kirk.draw(c, ax, ay, PEST.kirk);
+    // Kerzenschein auf dem Stein rings um Portal und Fenster
+    const warm = (x, y, z, rad, k) => { const [X, Y] = P(x, y, z); dither(c, X - rad, Y - rad, rad * 2, rad * 2, (a, b) => k - Math.hypot(a - X, b - Y) / rad * k, PEST.fire, true); };
+    warm(0, -0.8, 0.3, 50, 0.5); warm(0, 0.42, 0.2, 38, 0.6); warm(-0.68, -0.3, 0.2, 24, 0.5); warm(0.68, -0.3, 0.2, 24, 0.5); warm(-0.8, 0.66, -1.32, 46, 0.62);
+    for (const z of [-0.36, -0.96, -2.16]) warm(-0.8, -0.5, z, 20, 0.34);
+    // Portal: ein Bohlentor, durch dessen Fugen Licht fällt, kreuz und quer mit Brettern vernagelt. Gemalt auf der Ebene z der Front
+    const onPlane = (z, x0, y0, x1, y1, fn, cols) => {
+      const O = P(0, 0, z), A = P(1, 0, z), B = P(0, 1, z), a = A[0] - O[0], b = B[0] - O[0], e = A[1] - O[1], f = B[1] - O[1], det = a * f - b * e;
+      const at = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => P(x, y, z)), X0 = Math.min(...at.map((q) => q[0])), Y0 = Math.min(...at.map((q) => q[1]));
+      dither(c, X0, Y0, Math.max(...at.map((q) => q[0])) - X0, Math.max(...at.map((q) => q[1])) - Y0, (X, Y) => { const u = X - O[0], v = Y - O[1]; return fn((u * f - v * b) / det, (v * a - u * e) / det, X, Y); }, cols);
+    };
+    const inGate = (x, y) => y > -1.16 && lancet(x, y, 0.37, -1.4, -0.62) < 0, slit = (x) => Math.abs(((x / 0.145 + 9) % 1) - 0.5) > 0.37;
+    onPlane(0.1, -0.42, -1.2, 0.42, -0.02, (x, y, X, Y) => (inGate(x, y) ? 0.16 + (wyrmNoise(X * 0.2, Y * 0.06) - 0.5) * 0.24 + (lancet(x, y, 0.37, -1.4, -0.62) > -0.05 ? -0.14 : 0) : null), PEST.wood);
+    onPlane(0.1, -0.42, -1.2, 0.42, -0.02, (x, y) => (inGate(x, y) && slit(x) && lancet(x, y, 0.37, -1.4, -0.62) < -0.05 ? clamp(0.5 + (wyrmNoise(x * 9, y * 5) - 0.5) * 1.3, 0, 1) : null), PEST.lamp);
+    const BOARD = bands([[0, '#050403'], [0.2, '#1a120a'], [0.5, '#4a3520'], [0.78, '#83643a'], [1, '#c2a468']], 10);
+    for (const [h, a, l] of KIRK_PLANKS) onPlane(0.3, -0.66, h - 0.24, 0.66, h + 0.24, (x, y, X, Y) => {
+      const ca = Math.cos(a), sa = Math.sin(a), u = x * ca + (y - h) * sa, v = (y - h) * ca - x * sa, end = l + (wyrmHash(Math.floor(v * 40), 3) - 0.5) * 0.05;
+      if (Math.abs(u) > end || v > 0.07 || v < -0.115) return null;
+      if (v < -0.07) return 0.02;                                                                     // Schatten auf dem Tor
+      return Math.abs(Math.abs(u) - l + 0.07) < 0.018 && Math.abs(v) < 0.03 ? 0.04 : clamp(0.56 + v * 4 + (wyrmNoise(X * 0.07, v * 60) - 0.5) * 0.4, 0.1, 1);
+    }, BOARD);
+    // das rote Kreuz über Tor und Bretter gestrichen, die Farbe ist gelaufen
+    const daub = (x0, y0, x1, y1, wd) => {      // Strich auf der Ebene der Bretter
+      const z = 0.3, A = P(x0, y0, z), B = P(x1, y1, z), dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy);
+      dither(c, Math.min(A[0], B[0]) - wd - 2, Math.min(A[1], B[1]) - wd - 2, Math.abs(dx) + wd * 2 + 4, Math.abs(dy) + wd * 2 + 4, (X, Y) => {
+        const q = ((X - A[0]) * dx + (Y - A[1]) * dy) / (len * len), e = Math.abs((X - A[0]) * dy - (Y - A[1]) * dx) / len;
+        return q < -0.03 || q > 1.03 + (wyrmNoise(X * 0.3, 2) - 0.5) * 0.1 || e > wd * (0.82 + 0.4 * wyrmNoise(X * 0.2, Y * 0.2)) ? null : clamp(0.72 + (wyrmNoise(X * 0.16, Y * 0.3) - 0.5) * 0.7, 0, 1);
+      }, PEST.red, true);
+    };
+    daub(0, -0.14, 0.01, -1.18, 5); daub(-0.33, -0.5, 0.33, -0.47, 4.6);
+    for (const [x, y0, l] of [[-0.29, -0.55, 0.3], [-0.16, -0.54, 0.16], [0.17, -0.52, 0.24], [0.28, -0.52, 0.42]]) daub(x, y0, x, y0 - l, 1.2);
+    // Licht, das zwischen den Brettern flackert (blightFarFx)
+    for (const [x, y, z, ww, hh] of [[-0.145, -0.61, 0.1, 2, 8], [0.145, -0.83, 0.1, 2, 8], [-0.29, -0.82, 0.1, 2, 8], [0.29, -0.62, 0.1, 2, 6], [-0.145, -1.02, 0.1, 2, 6]]) { const [X, Y] = P(x, y, z); kirkGaps.push([snap(X), snap(Y), ww, hh, r() * 9]); }
+    for (const [x, y, z, ww, hh] of [[0, 0.42, 0.1, 34, 36], [-0.68, -0.32, 0.1, 12, 44], [0.68, -0.32, 0.1, 12, 44], [-0.78, -0.5, -0.36, 12, 42], [-0.78, -0.5, -0.96, 12, 42], [-0.78, -0.5, -2.16, 12, 42]]) { const [X, Y] = P(x, y, z); blightWins.push([snap(X), snap(Y), ww, hh, r() * 9]); }
+    // Rattenwege: aus Rose, Fenstern und Dach die Mauer hinab und über den Hügel davon
+    const run = (pts) => ratRuns.push(pts.map((p) => (p.length > 2 ? P(...p) : p)));
+    const G = KIRK.foot + 6;
+    run([[0.04, 0.24, 0.2], [0.42, 0.0, 0.24], [0.5, -0.9, 0.24], [0.62, -1.25, 0.4], [KIRK.x + 120, G], [KIRK.x + 230, G + 12]]);
+    run([[-0.1, 0.24, 0.2], [-0.44, -0.1, 0.24], [-0.5, -0.8, 0.24], [-0.7, -1.25, 0.4], [KIRK.x - 90, G + 4], [KIRK.x - 220, G + 14]]);
+    run([[-0.7, 0.45, -1.2], [-0.92, 0.15, -1.1], [-0.88, -0.7, -1.2], [-0.95, -1.28, -1.1], [KIRK.x - 130, G + 8], [KIRK.x - 60, G + 16]]);
+    // Bruch unter dem Dachloch, Grabhügel und schiefe Kreuze vor der Kirche
+    const Q = mulberry32(39), STONE = ['#060604', '#30321f', '#8c885c'];
+    for (let i = 0; i < 26; i++) { const q = Q(), x = KIRK.x - 86 - q * 90, y = knoll(x) + 2 + Q() * 12, k = 2 + Q() * 5; hoardPoly(c, x, y, (Q() - 0.5) * 0.9, [[-k * 1.2, 0], [-k, -k], [k, -k], [k * 1.2, 0]], STONE, 2); }
+    for (const [x, a, k] of [[KIRK.x + 150, 0.2, 1], [KIRK.x + 178, -0.14, 0.8], [KIRK.x + 204, 0.3, 1.1], [KIRK.x + 246, -0.2, 0.9], [KIRK.x - 196, -0.2, 1], [KIRK.x - 222, 0.16, 0.8], [KIRK.x + 300, 0.1, 1]]) {
+      const y = knoll(snap(x)) + 5;
+      dither(c, x - 16, y - 8, 32, 12, (X, Y) => { const q = Math.abs(X - x) / 15; return q > 1 || Y < y - 6 * (1 - q * q) ? null : clamp(0.7 - (Y - y + 6) * 0.05, 0, 1); }, PEST.earth);
+      litLine(c, [[x, y], [x + Math.sin(a) * 24 * k, y - 24 * k]], 2.2, PEST.beam); litLine(c, [[x + Math.sin(a) * 17 * k - 6, y - 17 * k - a * 5], [x + Math.sin(a) * 17 * k + 6, y - 17 * k + a * 5]], 2, PEST.beam);
     }
-    // Scheiterhaufen der Pesttoten zwischen den Häusern
-    for (let i = 0; i < 3; i++) {
-      const px = snap(120 + i * (w - 240) / 2 + r() * 80), pb = snap(line(px) + 10);
-      for (let k = 0; k < 5; k++) box(c, px - 18 + k * 7, pb - 8 - (k % 2) * 4, 8, 3, '#1a140c');
-      halo(c, px, pb - 14, 40, [[0, '#c8b040', 0.3], [1, '#6a6a2a', 0]], 4);
-      blightPyres.push({ x: px, y: pb - 10 });
+    for (const [x, k] of [[KIRK.x + 262, 1], [30, 1.1]]) blightFires.push([snap(x), snap(knoll(snap(x))) + 8, k, x]);
+    for (const [x, y, k] of blightFires) {      // Scheite der Pestfeuer
+      halo(c, x, y - 12, 66 * k, [[0, '#ffb040', 0.36], [0.4, '#c07a20', 0.18], [1, '#6a5a1a', 0]], 6);
+      for (let i = 0; i < 7; i++) litLine(c, [[x - 17 * k + i * 5 * k, y + 1], [x + (3 - i) * 3 * k, y - 13 * k]], 2.4 * k, ['#050403', '#23180c', '#8a5a26']);
     }
-    const cx = snap(w * 0.55), cb = snap(line(cx));
-    box(c, cx - 16, cb - 170, 32, 170, '#0e100c');
-    for (let k = 0; k < 32; k += 2) box(c, cx - 16 + k, cb - 170 - (30 - Math.abs(k - 15) * 2), 2, 30 - Math.abs(k - 15) * 2, '#0e100c');
-    box(c, cx - 8, cb - 150, 16, 18, '#2a2a18');                   // leerer Glockenstuhl
-    box(c, cx - 1, cb - 210, 2, 14, '#0e100c');
-    // Rauchsäulen
-    for (let i = 0; i < 5; i++) {
-      const sx = r() * w, sb = line(sx) - 40;
-      for (let k = 0; k < 18; k++) pixEllipse(c, sx + Math.sin(k * 0.7 + i) * 8 + k * 3, sb - k * 10, 8 + k, 6 + k * 0.6, '#1a1a12');
-    }
+    dither(c, 0, 360, w, GROUND_Y - 360, (x, y) => 1 - Math.abs(y - 424) / 56 + (wyrmNoise(x * 0.012, y * 0.05) - 0.5) * 0.8, bands([[0, '#6c6e34', 0], [0.5, '#6c6e34', 0.12], [1, '#94904c', 0.28]], 6), true);
   }
 
+  // Ratte im Lauf, 1 Zeichen = 1 Weltpixel: X Leib, x Rücken, - Schwanz, o Auge
+  const RAT_RUN = [
+    ['.........x...', '-....xxxXXXX.', '.--XXXXXXXXoX', '...XX.X..X.X.'],
+    ['.........x...', '.-...xxxXXXX.', '-.-XXXXXXXXoX', '....X.XX.X...'],
+  ];
+  const ratPics = new Map();
+  function ratPic(n, dir) {
+    const key = n * 2 + (dir > 0 ? 1 : 0);
+    let p = ratPics.get(key);
+    if (!p) { const W = RAT_RUN[n][0].length; ratPics.set(key, p = makeLayer(W * 2, 8, (c) => RAT_RUN[n].forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') box(c, (dir > 0 ? i : W - 1 - i) * 2, j * 2, 2, 2, ch === 'X' ? '#0c0b07' : ch === 'x' ? '#5a5236' : ch === '-' ? '#6a4636' : '#ff5a30'); })))); }
+    return p.c;
+  }
+  // Licht flackert hinter Scheiben und Brettern, Finger tasten durch die Ritzen, Ratten strömen, die Pestfeuer rauchen
+  function blightFarFx(c, t, ox, oy) {
+    for (const [x, y, k, s] of blightFires) if (ox + x > -260 && ox + x < VIEW_W + 60) plume(c, ox + x, oy + y - 26 * k, t, s % 9, 250 * k, 130);
+    { const [x, y] = kirk.pt(ox + KIRK_AT[0], oy + KIRK_AT[1], -0.4, 0.9, -1.32); plume(c, x, y, t, 4.2, 190, 60); }      // auch aus dem Dach zieht Rauch
+    for (const [x, y, k, s] of blightFires) {
+      const X = ox + x, Y = oy + y;
+      if (X < -40 || X > VIEW_W + 40) continue;
+      pixFlame(c, X - 7 * k, Y - 6, 13 * k, 20 * k, t, s); pixFlame(c, X + 7 * k, Y - 6, 13 * k, 17 * k, t, s + 3); pixFlame(c, X, Y - 8, 18 * k, 34 * k, t, s + 5);
+    }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [x, y, ww, hh, s] of blightWins) {
+      const X = ox + x, f = flick(t, s);
+      if (X < -40 || X > VIEW_W + 40) continue;
+      c.globalAlpha = Math.round(f * 5) / 5 * 0.09; pixEllipse(c, X, oy + y, ww * 1.5, hh * 0.9, '#ff9a30'); c.globalAlpha *= 1.3; pixEllipse(c, X, oy + y, ww * 0.8, hh * 0.55, '#ffb850');
+    }
+    c.restore();
+    for (const [x, y, ww, hh, s] of kirkGaps) {
+      const X = ox + x, Y = oy + y, k = Math.sin(t * 0.7 + s * 2);
+      box(c, X - ww / 2, Y - hh / 2, ww, hh, k > 0.72 ? '#0a0603' : flick(t, s) > 0.86 ? '#ffb040' : '#c8741e');      // jemand geht am Licht vorbei
+      if (k > 0.5 && k < 0.86) for (let i = 0; i < 3; i++) box(c, X - 4 + i * 4, Y - 1 + (i === 1 ? -2 : 0), 2, 6, '#c8b884');      // Finger
+    }
+    ratRuns.forEach((pts, n) => {
+      const seg = [];
+      let len = 0;
+      for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); len += l; }
+      for (let i = 0; i < 20; i++) {
+        let q = ((t * 34 + i * len / 20 + wyrmHash(i, n) * 14) % len), k = 0;
+        while (k < seg.length - 1 && q > seg[k]) { q -= seg[k]; k++; }
+        const f = q / seg[k], x = ox + lerp(pts[k][0], pts[k + 1][0], f) + (wyrmHash(i, n + 5) - 0.5) * 14, y = oy + lerp(pts[k][1], pts[k + 1][1], f) + (k > 2 ? wyrmHash(i, n + 9) * 7 : 0);
+        if (x < -10 || x > VIEW_W + 10) continue;
+        const dx = pts[k + 1][0] - pts[k][0], dir = dx > 0 ? 1 : -1, steep = Math.abs(pts[k + 1][1] - pts[k][1]) > Math.abs(dx), hop = Math.floor(t * 9 + i) % 2 * 2;
+        if (steep) { box(c, x, y - 2, 4, 6, '#0b0a06'); box(c, x + (hop ? 0 : 2), y - 8, 2, 6, '#1a1510'); }
+        else { box(c, x - 3, y - 2 - hop * 0.5, 8, 4, '#0b0a06'); box(c, x - dir * 8, y, 6, 2, '#1a1510'); }
+      }
+    });
+  }
+
+  /* ---- Mittelebene: Fachwerkhäuser rahmen das Bild, davor bleibt der Kirchplatz frei. Karren, Brunnen und Tote liegen niedrig ---- */
+  // Leib im Leichentuch, geschnürt; (x, y) = Kopf, a = Richtung zu den Füßen
+  function shrouded(T, x, y, len, a, rad, seed, z = 0) {
+    const at = (q, k, dy = 0) => [x + Math.cos(a) * len * q, y + Math.sin(a) * len * q + dy, rad * k, z];
+    T.path([at(0, 0.44), at(0.07, 0.8), at(0.13, 0.74), at(0.19, 0.42, 1), at(0.29, 0.96, -1), at(0.48, 0.84), at(0.74, 0.54, 1), at(0.92, 0.42, 1), at(0.96, 0.66, -3), at(1, 0.5, -5)], { seed, rough: 0.04 });
+  }
+  const bind = (c, x, y, len, a, rad, col = '#17140c') => { for (const q of [0.2, 0.42, 0.64, 0.86]) { const X = x + Math.cos(a) * len * q, Y = y + Math.sin(a) * len * q, k = rad * (q < 0.5 ? 0.95 : 0.7); c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(X + Math.sin(a) * k, Y - Math.cos(a) * k); c.lineTo(X - Math.sin(a) * k + 2, Y + Math.cos(a) * k); c.stroke(); } };
+  function cartWheel(c, x, y, R, turn, cols = PEST.wood) {
+    dither(c, x - R - 2, y - R - 2, R * 2 + 4, R * 2 + 4, (X, Y) => {
+      const u = X - x, v = Y - y, q = Math.hypot(u, v), a = ((Math.atan2(v, u) + turn) / (Math.PI / 4) % 1 + 1) % 1;
+      if (q > R) return null;
+      if (q > R * 0.8) return q > R - 1.6 ? 0.04 : 0.56 - (u + v) / R * 0.2 + (wyrmNoise(X * 0.2, Y * 0.2) - 0.5) * 0.2;
+      if (q < R * 0.24) return q < R * 0.09 ? 0.02 : 0.66;
+      const e = Math.min(a, 1 - a) * q * Math.PI / 4;
+      return e < 2.1 ? 0.6 : e < 3.4 ? 0.03 : null;
+    }, cols);
+  }
+  // Vogelscheuche in Mantel, Hut und Schnabelmaske: Hier geht es nicht weiter
+  function beakWarden(c, x, base, hh, dir, k = 1) {
+    const top = base - hh;
+    litLine(c, [[x, base + 2], [x + dir * 2, top]], 4 * k, PEST.beam); litLine(c, [[x - 24 * k, top + 25 * k], [x + 24 * k, top + 21 * k]], 3.4 * k, PEST.beam);
+    dither(c, x - 32 * k, top + 12 * k, 64 * k, 74 * k, (X, Y) => {      // zerschlissener Mantel
+      const v = (Y - top - 14 * k) / (62 * k), u = (X - x) / k, hem = 0.78 + wyrmHash(X >> 2, x | 0) * 0.3, half = v < 0.24 ? 25 - Math.abs(v - 0.12) * 20 : 11 + v * 9;
+      if (v < 0 || v > hem || Math.abs(u) > half || v > 0.24 && v < 0.42 && Math.abs(u) > 12) return null;
+      return clamp(0.3 + (x < 700 ? 1 : -1) * u * 0.012 + Math.sin(u * 0.62) * 0.1 - v * 0.14 + (Math.abs(u) < 1.6 ? -0.18 : 0) + (half - Math.abs(u) < 2.4 ? 0.2 : 0), 0, 1);
+    }, PEST.roof);
+    const y = top + 5 * k;
+    hoardPoly(c, x, y, 0, [[-7 * k, -7 * k], [7 * k, -7 * k], [8 * k, 5 * k], [-6 * k, 8 * k]], PEST.cloth, 2);
+    hoardPoly(c, x + dir * 5 * k, y - k, 0, [[0, -5 * k], [dir * 24 * k, 9 * k], [dir * 2 * k, 6 * k]], PEST.bone, 2);
+    pixEllipse(c, x + dir * 3 * k, y - 2 * k, 4 * k, 4 * k, '#080704'); box(c, x + dir * 3 * k - 1, y - 3 * k, 3, 3, '#d8c24a');
+    hoardPoly(c, x - dir * k, y - 7 * k, dir * 0.08, [[-19 * k, 1], [19 * k, 1], [18 * k, -3 * k], [9 * k, -4 * k], [7 * k, -13 * k], [-7 * k, -13 * k], [-9 * k, -4 * k], [-18 * k, -3 * k]], ['#040403', '#1a190f', '#726c44'], 2);
+  }
+
+  let pestCart = [0, 0], midRats = [], midLamps = [];
   function blightMid(c, w, h) {
-    const r = mulberry32(331);
-    const base = GROUND_Y - 6;
-    box(c, 0, base - 6, w, h - base + 6, '#0c0c08');
-    const WALL = '#1a1810', BEAM = '#0e0c08', RIM = '#2e2a1c';
-    // vernagelte Fachwerkhäuser mit roten Pestkreuzen
-    for (let x = 40 + r() * 80; x < w; x += 260 + r() * 200) {
-      const hw = 120 + r() * 60, hh = 110 + r() * 40;
-      box(c, x, base - hh, hw, hh, WALL);
-      box(c, x, base - hh, 2, hh, RIM);
-      for (let k = 0; k < hw + 20; k += 2) box(c, x - 10 + k, base - hh - Math.min(k, hw + 20 - k) * 0.55, 2, Math.min(k, hw + 20 - k) * 0.55 + 2, '#14120c');
-      // Fachwerk
-      box(c, x, base - hh + 40, hw, 4, BEAM); box(c, x, base - 8, hw, 4, BEAM);
-      for (let k = 0; k < hw; k += 30) box(c, x + k, base - hh, 4, hh, BEAM);
-      c.strokeStyle = BEAM; c.lineWidth = 4;
-      c.beginPath(); c.moveTo(x, base - hh + 40); c.lineTo(x + 30, base - 8); c.stroke();
-      // Tür mit Pestkreuz, vernagelte Fenster
-      const dx = x + hw / 2 - 14;
-      box(c, dx, base - 50, 28, 50, '#24180e');
-      box(c, dx + 12, base - 44, 4, 30, '#9a1a14'); box(c, dx + 4, base - 34, 20, 4, '#9a1a14');
-      box(c, x + 14, base - hh + 54, 22, 18, '#0a0a06');
-      box(c, x + 12, base - hh + 58, 26, 3, '#3a2a18'); box(c, x + 12, base - hh + 66, 26, 3, '#3a2a18');
-    }
-    // Galgen
-    const gx = snap(w * 0.3);
-    box(c, gx, base - 150, 8, 150, BEAM); box(c, gx, base - 150, 60, 6, BEAM);
-    c.strokeStyle = BEAM; c.lineWidth = 4; c.beginPath(); c.moveTo(gx + 4, base - 110); c.lineTo(gx + 40, base - 146); c.stroke();
-    box(c, gx + 50, base - 144, 2, 30, '#2a2418');
-    // Leichenkarren
-    const kx = snap(w * 0.72);
-    box(c, kx, base - 34, 80, 14, '#1e160e'); box(c, kx, base - 34, 80, 2, RIM);
-    for (const wx of [kx + 14, kx + 64]) { pixEllipse(c, wx, base - 14, 14, 14, BEAM); pixEllipse(c, wx, base - 14, 4, 4, '#2a2418'); }
-    for (let k = 0; k < 5; k++) pixEllipse(c, kx + 14 + k * 12, base - 40, 8, 5, k % 2 ? '#3a3628' : '#2a2a1e');
-    box(c, kx + 80, base - 30, 40, 3, BEAM);
-    // herabhängende Arme und Beine, ein Leichentuch
-    box(c, kx + 2, base - 34, 3, 16, '#4a4636'); box(c, kx + 0, base - 18, 6, 3, '#4a4636');
-    box(c, kx + 70, base - 34, 3, 12, '#3a3628'); box(c, kx + 74, base - 34, 3, 14, '#3a3628');
-    box(c, kx + 20, base - 48, 40, 4, '#5a5644'); box(c, kx + 24, base - 50, 30, 2, '#6a6650');
-    blightCart = [kx + 40, base - 60];
-    // Pestmasken auf Pfählen als Warnung, Ratten im Unrat
-    for (let i = 0; i < 6; i++) {
-      const px = snap(60 + r() * (w - 120)), ph = 70 + r() * 40;
-      box(c, px - 2, base - ph, 4, ph, BEAM);
-      pixEllipse(c, px, base - ph - 6, 8, 8, '#2a2418');
-      c.fillStyle = '#2a2418'; c.beginPath(); c.moveTo(px + 4, base - ph - 8); c.lineTo(px + 22, base - ph + 4); c.lineTo(px + 4, base - ph); c.closePath(); c.fill();
-      box(c, px - 4, base - ph - 10, 4, 4, '#8a8040'); box(c, px + 2, base - ph - 10, 4, 4, '#8a8040');
-      box(c, px - 10, base - ph + 6, 20, 2, '#3a2a18');
-    }
-    for (let i = 0; i < 10; i++) {
-      const rx = snap(r() * w), s = r() < 0.5 ? -1 : 1;
-      box(c, rx - 6, base - 6, 12, 6, '#1e1a12'); box(c, rx + s * 6, base - 6, 4, 4, '#1e1a12'); box(c, rx + s * 8, base - 6, 2, 2, '#8a2a1a');
-      box(c, rx - s * 6 - (s > 0 ? 10 : 0), base - 2, 10, 2, '#2a2418');
-    }
-    // Bodendunst
-    dither(c, 0, base - 50, w, 50, (x, y) => (y - (base - 50)) / 50, bands([[0, '#8a9050', 0], [0.6, '#8a9050', 0.12], [1, '#9aa060', 0.22]], 4), true);
-  }
+    const r = mulberry32(331), base = GROUND_Y - 6, MX = KIRK.moon[0] + 216;
+    midLamps = []; midRats = []; blightHung = [];
+    const house = (o) => drawHouse(c, Object.assign({ foot: base + 2, mx: MX }, o));
+    // hintere Reihe im Schatten, davor die großen Häuser
+    house({ x: 338, hw: 52, h1: 62, h2: 112, hr: 66, lean: -0.05, s: 0.82, seed: 23, side: true, lit: 0.2, dim: 0.1 });
+    house({ x: 1046, hw: 50, h1: 60, h2: 108, hr: 78, lean: 0.06, s: 0.82, seed: 31, lit: 0.3, dim: 0.1 });
+    house({ x: 72, hw: 82, h1: 88, h2: 158, hr: 104, lean: 0.045, seed: 5, door: 22, cross: true, lit: 0.34 });
+    house({ x: 238, hw: 62, h1: 80, h2: 142, hr: 88, lean: -0.035, s: 0.96, seed: 12, door: -14, cross: true, lit: 0.2 });
+    house({ x: 1168, hw: 74, h1: 84, h2: 150, hr: 72, lean: 0.03, seed: 8, side: true, door: -26, cross: true, lit: 0.42 });
+    house({ x: 1330, hw: 78, h1: 90, h2: 164, hr: 108, lean: -0.05, seed: 17, door: 8, cross: true, lit: 0.3 });
 
-  function blightGround(c, w, h) {
-    const r = mulberry32(347);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#22200e'], [0.4, '#161408'], [1, '#070604']], 6));
-    box(c, 0, 0, w, 4, '#2e2c18');
-    box(c, 0, 0, w, 2, '#3e3a20');
-    // Schlammpfützen mit grünem Schimmer
-    for (let i = 0; i < 14; i++) {
-      const x = r() * w, y = 18 + r() * 30, rx = 24 + r() * 50, ry = 3 + r() * 4;
-      pixEllipse(c, x, y, rx, ry, '#141808');
-      box(c, x - rx * 0.4, y - ry + 2, rx * 0.8, 2, '#3a4a1a');
-    }
-    // Stroh, Bretter, Knochen
-    for (let i = 0; i < 70; i++) box(c, r() * w, 2 + r() * 30, 4 + r() * 6, 2, r() < 0.5 ? '#4a4020' : '#3a3218');
-    for (let i = 0; i < 10; i++) box(c, r() * w, 10 + r() * 30, 22 + r() * 20, 4, '#2a2010');
-    rubble(c, r, w, 40, ['#2a2614', '#1a180c']);
-    bones(c, r, w, 12, '#6a6650');
-    for (let i = 0; i < 3; i++) skull(c, r() * w, 12 + r() * 8, '#8a8670', '#a8a488');
-  }
+    const earth = perLine((x) => base - 4 - wyrmNoise(x * 0.03, 61) * 7 - 7 * Math.exp(-(((x - 520) / 90) ** 2)) - wyrmHash(x >> 1, 2) * 2);
+    // Galgen: zwei am Strick, das Schild um den Hals
+    const T = timber(0, 0, w + 2, h), light = { moon: [MX, 150], reach: 560, fill: 0.44, rim: 0.7 };
+    T.path([[944, base + 6, 7], [946, base - 80, 6], [943, base - 164, 5.4]], { seed: 301 }); T.path([[928, base - 158, 5], [990, base - 160, 4.6], [1034, base - 156, 3.8]], { seed: 303 });
+    T.path([[946, base - 112, 3.6, 4], [984, base - 156, 3.4, 4]], { seed: 305 });
+    // Brunnen: zwei Pfosten und die Winde
+    for (const x of [348, 402]) T.path([[x, base, 4.4], [x + 1, base - 74, 3.8]], { seed: 310 + x });
+    T.path([[342, base - 52, 3.6, 5], [410, base - 52, 3.6, 5]], { seed: 316 });
+    // Deichsel und Rungen des Karrens
+    const kx = 806, ky = base - 34;
+    T.path([[kx + 60, ky + 4, 3.4, 6], [kx + 104, ky + 24, 3, 6], [kx + 132, base, 2.6, 6]], { seed: 320 }); T.path([[kx - 66, ky + 2, 4.2, 8], [kx, ky + 4, 4.6, 8], [kx + 66, ky + 2, 4.2, 8]], { seed: 322 });
+    for (const x of [-60, -30, 0, 30, 60]) T.path([[kx + x, ky + 4, 2.6, 9], [kx + x * 1.08, ky - 24, 2.2, 9]], { seed: 325 + x });
+    T.path([[kx - 68, ky - 18, 2.4, 11], [kx + 68, ky - 19, 2.4, 11]], { seed: 331 });
+    // Zaun, wo der Platz endet
+    for (let x = 520, i = 0; x < 760; x += 14 + r() * 5, i++) { if (i % 5 === 3) continue; T.path([[x, base + 4, 3], [x + (r() - 0.5) * 8, base - 20 - r() * 12, 2.4]], { seed: 340 + i }); }
+    T.path([[516, base - 13, 2.2, 4], [610, base - 16, 2.2, 4], [690, base - 11, 2, 4]], { seed: 361 });
+    // Brunnenrand und Schieferdach
+    dither(c, 336, base - 30, 78, 34, (X, Y) => { const u = (X - 375) / 38; return Math.abs(u) > 1 ? null : Y < base - 25 ? 0.72 : clamp(masonry(Math.asin(u) * 46 + 400, Y, 15, 8, 6, 0.42) + u * 0.12 - u * u * 0.2, 0, 1); }, PEST.plaster);
+    // die Toten auf dem Karren
+    const S = timber(kx - 100, base - 120, 210, 124), heap = [[-58, -8, 74, 0.04, 9], [54, -10, 76, Math.PI + 0.08, 9.5], [-50, -24, 78, 0.1, 9], [50, -27, 72, Math.PI - 0.06, 8.6], [-30, -41, 66, 0.03, 8.4]];
+    heap.forEach(([x, y, l, a, rad], i) => shrouded(S, kx + x, ky + y, l, a, rad, 70 + i, i * 2));
+    S.paint(c, PEST.shroud, { moon: [MX, 150], reach: 460, fill: 0.8, rim: 0.8, bark: 0.16 });
+    heap.forEach(([x, y, l, a, rad]) => bind(c, kx + x, ky + y, l, a, rad));
+    T.paint(c, PEST.wood, light);
+    const FL = PEST.bone;      // ein Arm und ein Bein hängen heraus
+    litLine(c, [[kx - 40, ky - 20], [kx - 47, ky - 2], [kx - 44, ky + 14]], 4, FL); for (const d of [-3, 0, 3]) litLine(c, [[kx - 44, ky + 14], [kx - 44 + d, ky + 21]], 1.2, FL);
+    litLine(c, [[kx + 38, ky - 30], [kx + 72, ky - 24], [kx + 78, ky - 6], [kx + 86, ky - 4]], 4.4, FL);
+    cartWheel(c, kx - 36, base - 19, 23, 0.2); cartWheel(c, kx + 38, base - 19, 23, 0.6);
+    pestCart = [kx, ky - 44];
+    dither(c, 326, base - 100, 98, 32, (X, Y) => { const v = (Y - base + 98) / 28, u = Math.abs(X - 375) / (4 + v * 44), row = Math.floor(v * 4), own = wyrmHash(Math.floor((X + row * 4) / 8), row + 3); return v < 0 || v > 1 || u > 1 || own > 0.93 ? null : clamp(0.46 + (X - 375) / 140 + (own - 0.5) * 0.34 - (v * 4 - row > 0.78 ? 0.3 : 0), 0, 1); }, PEST.roof);
+    litLine(c, [[375, base - 52], [375, base - 36]], 1.4, PEST.beam); hoardPoly(c, 375, base - 26, 0, [[-7, -10], [7, -10], [5, 2], [-5, 2]], PEST.beam, 2);
 
-  function blightFront(c) {
-    const r = mulberry32(359);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#030302';
-    for (let i = 0; i < 10; i++) {
-      const x = 40 + i * (span / 10) + r() * 120;
-      // schiefer Zaunpfahl mit Lumpen (bleibt unter den Füßen)
-      c.save(); c.translate(x, VIEW_H + 6); c.rotate((r() - 0.5) * 0.5);
-      c.fillRect(-4, -FRONT_MAX + 6, 8, FRONT_MAX);
-      c.fillRect(-26, -60, 52, 6);
-      c.fillRect(6, -54, 12, 22 + r() * 12);
+    dither(c, 0, base - 40, w, h - base + 40, (x, y) => { const d = y - earth(x); return d < 0 ? null : clamp((d < 3 ? 0.62 : 0.36 - d * 0.008) * (0.62 + 0.5 * Math.exp(-Math.abs(x - MX) / 380)) + (wyrmNoise(x * 0.09, y * 0.2) - 0.5) * 0.3, 0, 1); }, PEST.earth);
+    // Reihe der Toten vor der Kirche, noch nicht abgeholt; Kalk ringsum
+    const D = timber(480, base - 60, 340, 70), row = [[500, 62, 0.02], [578, 60, -0.02], [718, 62, Math.PI + 0.02], [738, 58, 0.03]];
+    row.forEach(([x, l, a], i) => shrouded(D, x, base - 9, l, a, 9.5, 90 + i, 0));
+    shrouded(D, 530, base - 25, 62, 0.06, 9, 97, 3);
+    D.paint(c, PEST.shroud, { moon: [MX, 150], reach: 460, fill: 0.8, rim: 0.8, bark: 0.16 });
+    row.forEach(([x, l, a]) => bind(c, x, base - 9, l, a, 9.5)); bind(c, 530, base - 25, 62, 0.06, 9);
+    for (let i = 0; i < 90; i++) { const x = 490 + r() * 270; box(c, x, base - 1 - r() * 4, 2 + (r() < 0.3 ? 2 : 0), 2, r() < 0.4 ? '#d8d0a8' : '#8a8460'); }
+    // Särge am Haus, Fässer, Pestwächter auf dem Pfahl
+    for (const [x, a, k] of [[1092, 0.12, 1], [1070, 0.2, 0.94]]) { hoardPoly(c, x, base + 2, a, [[-11, 0], [-16, -44], [-9, -62], [9, -62], [16, -44], [11, 0]].map((p) => p.map((q) => q * k)), PEST.beam); box(c, x + 6, base - 46 * k, 3, 24, '#7a1a10'); box(c, x, base - 40 * k, 14, 3, '#7a1a10'); }
+    for (const [x, k] of [[440, 0.9], [1238, 1.05], [1262, 0.9]]) {
+      dither(c, x - 18 * k, base - 38 * k, 36 * k, 40 * k, (X, Y) => { const v = (base + 1 - Y) / (38 * k), u = (X - x) / (17 * k * (0.86 + 0.14 * Math.sin(clamp(v, 0, 1) * Math.PI))); if (v > 1 || Math.abs(u) > 1) return null; if (Math.abs(v - 0.2) < 0.05 || Math.abs(v - 0.78) < 0.05) return 0.74 + u * 0.16; return clamp((Math.abs(((Math.asin(u) * 3 + 9) % 1) - 0.5) > 0.42 ? 0.1 : 0.44) + (x < MX ? u : -u) * 0.2 + (v > 0.95 ? 0.2 : 0), 0, 1); }, PEST.wood);
+    }
+    beakWarden(c, 898, base + 2, 104, -1, 1.05);      // links bliebe er vor der Kirche stehen
+    // Pestlaternen an den Häusern
+    for (const [x, y] of [[158, base - 92], [1096, base - 90]]) { litLine(c, [[x - 10, y - 10], [x + 6, y - 12]], 2, PEST.iron); box(c, x + 3, y - 10, 2, 6, '#24241c'); hoardPoly(c, x + 4, y + 8, 0, [[-6, 0], [-7, -12], [0, -17], [7, -12], [6, 0]], PEST.iron, 2); box(c, x + 1, y - 2, 6, 8, '#ffb84a'); midLamps.push([x + 4, y + 2, r() * 9]); }
+    // Gehenkte
+    const hung = (x, L, seed, k) => blightHung.push({ cv: hangPic('man', L, 80, -60, seed, 0.96, { rope: '#5e5234', body: PEST.shroud.slice(0, 8), noose: '#8a7a4c' }), x, y: base - 154, s: seed, k });
+    hung(986, 34, 2, 0.6); hung(1022, 48, 5, 0.5);
+    for (const x of [612, 890, 700, 1140]) skull(c, x, base - 3, '#7a7452', '#bcb284');
+    for (let i = 0; i < 9; i++) midRats.push([r() * w, 26 + r() * 40, r() < 0.5 ? -1 : 1, r() * 9]);
+    dither(c, 0, base - 60, w, h - base + 60, (x, y) => Math.abs(y - base + 8) / 48 + (wyrmNoise(x * 0.013, y * 0.05 + 3) - 0.5) * 0.8, bands([[0, '#8a8c48', 0.24], [0.5, '#767a3c', 0.11], [1, '#6a6e34', 0]], 5), true);
+  }
+  // Gehenkte pendeln, Ratten huschen, Fliegen kreisen über dem Karren
+  function blightMidFx(c, t, ox, oy) {
+    for (const o of blightHung) if (ox + o.x > -40 && ox + o.x < VIEW_W + 40) sway(c, o, ox + o.x, oy + o.y, t, 6);
+    const kx = ox + pestCart[0], ky = oy + pestCart[1];
+    if (kx > -90 && kx < VIEW_W + 90) for (let i = 0; i < 24; i++) { const a = t * (1.6 + (i % 5) * 0.4) + i * 2.4; box(c, kx + Math.cos(a) * (22 + (i * 7) % 52), ky - 6 + Math.sin(a * 1.3) * (9 + (i * 3) % 16), 2, 2, i % 4 ? '#080804' : '#4a4826'); }
+    const span = RW + 80;
+    for (const [x0, sp, dir, s] of midRats) {      // laufen in Schüben, halten inne
+      const p = t * 0.5 + s, go = Math.floor(p) + Math.min(1, (p % 1) * 1.7), x = ox + ((x0 + dir * go * sp * 2) % span + span) % span - 40;
+      if (x < -30 || x > VIEW_W + 30) continue;
+      c.drawImage(ratPic(p % 1 < 0.58 ? Math.floor(t * 11 + s) % 2 : 0, dir), snap(x) - 12, oy + GROUND_Y - 14, 26, 8);
+    }
+    for (const [x, y, s] of midLamps) {
+      const X = ox + x;
+      if (X < -40 || X > VIEW_W + 40) continue;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (const [k, a] of [[34, 0.05], [22, 0.07], [11, 0.12]]) { c.globalAlpha = a * (flick(t, s) > 0.86 ? 1 : 0.7); pixEllipse(c, X, oy + y, k, k, '#ffa040'); }
       c.restore();
     }
   }
 
-  // Pestfeuer: Eisenkorb auf einem Pfahl, kränklich gelbe Flamme
-  function blightLight(c, i, t) {
-    c.fillStyle = '#1e1a10'; c.fillRect(-10, -6, 20, 6);
-    c.fillStyle = '#2a2014'; c.fillRect(-3, -122, 6, 122);
-    c.fillStyle = '#3e3020'; c.fillRect(-3, -122, 2, 122);
-    c.fillStyle = '#2a2a2e'; c.fillRect(-12, -134, 24, 4); c.fillRect(-12, -134, 4, 14); c.fillRect(8, -134, 4, 14); c.fillRect(-12, -122, 24, 2);
-    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 9) + i) * 2);
-    flame(c, 0, -133, 10, 28 * f, sway, '#8a7a1a');
-    flame(c, 0, -133, 7, 19 * f, sway * 0.8, '#d0c040');
-    flame(c, 0, -133, 3, 10 * f, sway * 0.5, '#f8f0a0');
+  /* ---- Boden: Kopfsteinpflaster unter Schlamm, zwei Karrenspuren; in den Senken steht fauliges Wasser und spiegelt (blightWet) ---- */
+  const pestPool = (x, y, h) => wyrmNoise(x * 0.0076 + 91, y / h * 2.2 + 17) * 0.8 + wyrmNoise(x * 0.05, y * 0.13 + 13) * 0.2 - 0.63 - Math.max(0, 0.15 - y / h) * 1.5;      // > 0: Wasser
+  function blightWet(c, w, h) { dither(c, 0, 0, w, h, (x, y) => (pestPool(x, y, h) > 0.012 ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]); }
+  function blightGround(c, w, h) {
+    const r = mulberry32(347), fade = (y) => 1 - 0.6 * Math.pow(y / h, 0.8);
+    const STONE = bands([[0, '#050503'], [0.26, '#12110b'], [0.52, '#2a281a'], [0.78, '#524c32'], [1, '#a89c6c']], 11);
+    const MUD = bands([[0, '#050402'], [0.35, '#120f07'], [0.7, '#271f10'], [1, '#54451f']], 8);
+    const POOL = bands([[0, '#050603'], [0.5, '#171a0a'], [0.85, '#3e4218'], [1, '#b4ac58']], 7);
+    // Steinreihen werden nach vorn größer
+    const rowOf = (y) => Math.log(1 + y * 0.05) * 9.4, yOf = (q) => (Math.exp(q / 9.4) - 1) / 0.05;
+    const mud = (x, y) => wyrmNoise(x * 0.012 + 5, y * 0.03 + 3) * 0.7 + wyrmNoise(x * 0.06, y * 0.12) * 0.3;
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.72 + (wyrmNoise(x * 0.09, 2) - 0.5) * 0.7;
+      const q = rowOf(y), row = Math.floor(q), y0 = yOf(row), hh = yOf(row + 1) - y0, wd = hh * 2 + 5, col = Math.floor(x / wd + (row & 1) * 0.5 + wyrmHash(row, 3) * 0.6), own = wyrmHash(col, row);
+      const u = (x / wd + (row & 1) * 0.5 + wyrmHash(row, 3) * 0.6 - col) * 2 - 1, v = (y - y0) / hh * 2 - 1, e = Math.abs(u) ** 2.6 + Math.abs(v) ** 2.6;
+      if (e > 0.86) return 0.04;
+      return clamp((0.4 + (own - 0.5) * 0.3 - v * 0.24 + u * 0.05 - (e > 0.6 ? 0.1 : 0) + (v < -0.4 && e < 0.7 ? 0.16 : 0) + (wyrmNoise(x * 0.14, y * 0.2) - 0.5) * 0.16) * fade(y) * 1.12, 0, 1);
+    }, STONE);
+    dither(c, 0, 0, w, h, (x, y) => {      // Schlamm in den Fugen und Spuren
+      const rut = Math.min(...[20, 44].map((a) => Math.abs(y - a - Math.sin(x * 0.006 + a) * 3) / (a * 0.1 + 1))), k = mud(x, y) + (rut < 1 ? 0.2 : 0);
+      if (y < 3 || k < 0.58) return null;
+      return clamp((0.42 + (mud(x, y) - mud(x, y + 3)) * 5 + (rut < 1 ? -0.14 : 0) + (rut > 1 && rut < 1.5 ? 0.2 : 0) + (wyrmHash(x >> 1, y >> 1) - 0.5) * 0.08) * fade(y) * 1.2, 0, 1);
+    }, MUD);
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = pestPool(x, y, h);
+      if (p < 0) return p > -0.02 ? 0.02 : null;
+      return pestPool(x, y - 4, h) < 0 ? 0.08 : clamp(0.44 + (wyrmNoise(x * 0.02, y * 0.5) - 0.5) * 0.7 + (pestPool(x, y + 3, h) < 0 ? 0.42 : 0), 0, 1) * (0.5 + 0.5 * fade(y));
+    }, POOL);
+    // Schaum auf dem Wasser, Stroh, Knochen, tote Ratten
+    for (let i = 0; i < 60; i++) { const x = snap(r() * w), y = snap(10 + r() * (h - 18)); if (pestPool(x, y, h) > 0.03) { box(c, x, y, 4, 2, '#5c6424'); box(c, x, y, 2, 2, '#a8ac50'); } }
+    for (let i = 0; i < 90; i++) { const x = r() * w, y = 5 + r() * 50, a = (r() - 0.5) * 0.9, l = 6 + r() * 9; if (pestPool(x, y, h) > 0) continue; c.strokeStyle = i % 3 ? '#4a3e1c' : '#8a7634'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.5); c.stroke(); }
+    bones(c, r, w, 10, '#7a7250');
+    for (let i = 0; i < 7; i++) {
+      const x = snap((i + 0.2 + r() * 0.6) * w / 7), y = snap(14 + r() * 24), d = i % 2 ? 1 : -1;
+      if (i % 3 === 0) { box(c, x - 6, y + 5, 16, 2, '#050503'); skull(c, x, y, '#7e7854', '#c8bc8c'); continue; }
+      box(c, x - 9, y + 3, 20, 2, '#050503'); pixEllipse(c, x, y, 8, 4, '#0c0a06'); pixEllipse(c, x - 1, y - 1, 6, 2, '#4c4430'); box(c, x + d * 8 - 2, y - 1, 6, 4, '#0c0a06'); box(c, x + d * 8, y - 1, 2, 2, '#4c4430');
+      for (const k of [-4, 2]) box(c, x + k, y - 7, 2, 4, '#6a4636'); box(c, x - d * 14 - 4, y + 1, 10, 2, '#6a4636');
+    }
   }
+
+  /* Vordergrund: Schutthügel im Dunkel, nur der Kamm im Mondlicht. Im Wechsel ein umgestürztes Fass, die Maske eines toten Pestarztes,
+     ein gebrochenes Rad, vernagelte Bretter mit rotem Kreuz und eine Ratte auf einem Schädel; alles bleibt unter den Füßen (FRONT_TOP) */
+  const BIG_RAT = [[-40, 6], [-36, -8], [-22, -20], [-4, -24], [12, -20], [20, -24], [25, -29], [31, -24], [30, -18], [44, -8], [46, -4], [30, 2], [26, 8]];
+  function blightFront(c) {
+    const r = mulberry32(359), base = VIEW_H + 6, N = 10;
+    const HEAP = bands([[0, '#030302'], [0.4, '#0c0b06'], [0.75, '#252213'], [1, '#7a7040']], 9), WOOD_N = bands([[0, '#030302'], [0.3, '#0f0b06'], [0.6, '#241a0e'], [0.85, '#4c3a1e'], [1, '#927844']], 10);
+    const W3 = ['#030302', '#1a140b', '#6e5a32'], BONE = ['#040403', '#3a3624', '#a89e70'], RAT = ['#030302', '#0f0d08', '#5c5436'];
+    const rat = (x, y, a, k) => {
+      hoardPoly(c, x, y, a, BIG_RAT.map(([p, q]) => [p * k, q]), RAT, 2); box(c, x + 34 * k - 2, y - 14, 4, 4, '#ff5a30');
+      litLine(c, [[x - 38 * k, y + 2], [x - 58 * k, y - 6], [x - 76 * k, y + 4]], 2.6, ['#030302', '#2c1c14', '#7a503c']);
+    };
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 70, fx = x + 108;
+      switch (i % 5) {
+        case 0:                                                                                     // Fass auf der Seite, eine Ratte kriecht heraus
+          dither(c, fx - 60, VIEW_H - 62, 112, 68, (X, Y) => { const u = (X - fx + 4) / 52, v = (Y - VIEW_H + 24) / (32 - u * u * 7); if (Math.abs(u) > 1 || Math.abs(v) > 1) return null; if (Math.abs(Math.abs(u) - 0.62) < 0.07) return clamp(0.66 - v * 0.4, 0, 1); return clamp((Math.abs(((Math.asin(v) * 3.4 + 9) % 1) - 0.5) > 0.43 ? 0.06 : 0.4) - v * 0.34 + (wyrmNoise(X * 0.05, Y * 0.3) - 0.5) * 0.24, 0, 1); }, WOOD_N);
+          pixEllipse(c, fx + 48, VIEW_H - 22, 10, 27, '#030302'); rat(fx + 74, VIEW_H - 18, 0.06, 0.8);
+          break;
+        case 1:                                                                                     // Schnabelmaske und Hut
+          hoardPoly(c, fx - 4, VIEW_H - 18, -0.1, [[-34, 14], [-38, -10], [-24, -34], [2, -38], [20, -26], [74, 6], [78, 12], [22, 8], [10, 20]], BONE, 3);
+          pixEllipse(c, fx - 4, VIEW_H - 36, 11, 11, '#030302'); pixEllipse(c, fx - 4, VIEW_H - 36, 8, 8, '#5c5a1c'); box(c, fx - 8, VIEW_H - 42, 6, 4, '#e0d868');
+          for (let k = 0; k < 5; k++) box(c, fx + 18 + k * 9, VIEW_H - 32 + k * 5, 3, 3, '#0c0a06');
+          litLine(c, [[fx - 36, VIEW_H - 24], [fx - 70, VIEW_H - 14]], 3, W3); hoardPoly(c, fx - 66, VIEW_H - 6, 0.24, [[-52, 4], [48, 4], [44, -4], [22, -7], [17, -36], [-18, -38], [-24, -7], [-50, -4]], ['#030302', '#100f09', '#5a5434'], 3);
+          break;
+        case 2:                                                                                     // gebrochenes Rad
+          cartWheel(c, fx, VIEW_H - 14, 52, 0.3, WOOD_N); hoardPoly(c, fx + 58, VIEW_H - 4, 0.5, [[-40, -4], [36, -6], [44, 0], [36, 5], [-40, 5]], W3, 3);
+          break;
+        case 3:                                                                                     // Bretterwand mit Pestkreuz
+          for (let k = 0; k < 5; k++) { const X = fx - 44 + k * 21, hh = 60 + wyrmHash(k, i) * 14, a = (wyrmHash(k, i + 4) - 0.5) * 0.12; hoardPoly(c, X, base, a, [[-9, 0], [-9, -hh + 6], [-3, -hh], [5, -hh + 3], [9, -hh + 8], [9, 0]], W3, 3); }
+          hoardPoly(c, fx - 2, VIEW_H - 24, -0.07, [[-64, -5], [62, -5], [60, 5], [-62, 5]], W3, 3);
+          dither(c, fx - 30, VIEW_H - 62, 56, 60, (X, Y) => { const u = X - fx + 2 + (wyrmNoise(Y * 0.1, 3) - 0.5) * 4, v = Y - VIEW_H + 40 + (wyrmNoise(X * 0.1, 7) - 0.5) * 4; return (Math.abs(u) < 5 && v > -19) || (Math.abs(v) < 4.6 && Math.abs(u) < 22) || (Math.abs(Math.abs(u) - 17) < 1.4 && v > 0 && v < 9 + u * 0.4) ? clamp(0.5 + (wyrmNoise(X * 0.14, Y * 0.14) - 0.5) * 0.8, 0, 1) : null; }, PEST.red.slice(0, 5), true);
+          break;
+        default:                                                                                    // Ratte auf dem Schädel
+          hoardSkull(c, fx - 30, VIEW_H - 24, -1, BONE); hoardSkull(c, fx + 40, VIEW_H - 14, 1, BONE); rat(fx - 2, VIEW_H - 32, -0.05, 1);
+      }
+      for (const [dx, hw, hh, s] of [[10, 122 + r() * 26, 30 + r() * 12, 0], [168, 98, 20, 3]]) {      // Schutt davor
+        const cx = x + dx, top = perLine((X) => base - hh * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) ** 1.1 - (wyrmNoise(X * 0.05, i * 7 + s) - 0.2) * 12 - wyrmHash(X >> 2, i + s) * 3);
+        dither(c, cx - hw, VIEW_H - 70, hw * 2, 76, (X, Y) => {
+          const d = Y - top(X);
+          return d < 0 ? null : clamp((d < 3 ? 0.84 : 0.34 - d * 0.009 + (wyrmNoise(X * 0.09, Y * 0.16) - 0.5) * 0.3) - Math.max(0, (X - cx) / hw) * 0.3, 0, 1);
+        }, HEAP);
+        for (let X = cx - hw * 0.8; X < cx + hw * 0.8; X += 9 + r() * 18) { const L = 8 + r() * 14, a = -1.57 + (r() - 0.5) * 2.2, y0 = top(snap(X)) + 3; litLine(c, [[X, y0], [X + Math.cos(a) * L, Math.max(FRONT_TOP + 4, y0 + Math.sin(a) * L)]], 1.2, ['#030302', '#2a220f', '#8a7838']); }      // Stroh
+      }
+    }
+  }
+
+  /* Pestfeuer: Eisenkorb voller Kräuter auf einem Pfahl, daran Maske, Kräuterbündel und Räucherkugel. Gebacken (lightPic),
+     die Flamme entsteht je Bild neu (blightLight). Fuß = (36, 168) */
+  let pestLamps = null;
+  const pestLampPic = (i) => (pestLamps || (pestLamps = [0, 1].map((n) => bowlPic(makeLayer(76, 172, (c) => {
+    const X = 38, Y = 168, s = n ? 1 : -1, T = timber(0, 0, 76, 172);
+    T.path([[X - s * 2, Y, 6.4], [X + s, Y - 60, 5.4], [X, Y - 116, 5]], { seed: 380 + n, rough: 0.2 });
+    T.path([[X - 17, Y, 3.6, 3], [X - 2, Y - 34, 3, 3]], { seed: 384 + n }); T.path([[X + 17, Y, 3.6, 3], [X + 2, Y - 30, 3, 3]], { seed: 386 + n });
+    T.path([[X - s * 6, Y - 92, 2.8, 6], [X + s * 24, Y - 98, 2.4, 6]], { seed: 388 + n });
+    T.paint(c, PEST.wood, { moon: [X, Y - 190], reach: 260, fill: 0.62, rim: 0.8, fire: [X, Y - 140, 70], fireCols: PEST.fire });
+    for (const v of [30, 34, 88, 92]) { box(c, X - 7, Y - v, 14, 2, '#8a7a4c'); box(c, X - 7, Y - v + 2, 14, 2, '#0e0c07'); }
+    // Korb: Reifen und gebogene Bänder, dahinter Glut
+    dither(c, X - 15, Y - 136, 30, 22, (x, y) => { const v = (y - Y + 136) / 22, hw = 14 - v * v * 7; return Math.abs(x - X) > hw ? null : clamp(1 - v * 0.9 + (wyrmNoise(x * 0.3, y * 0.3) - 0.5) * 0.7, 0, 1); }, PEST.lamp);
+    for (const k of [-1, -0.5, 0, 0.5, 1]) litLine(c, [[X + k * 16, Y - 138], [X + k * 14, Y - 126], [X + k * 6, Y - 114]], 2, PEST.iron);
+    for (const [v, hw] of [[137, 17], [125, 14]]) litLine(c, [[X - hw, Y - v], [X + hw, Y - v]], 2, PEST.iron);
+    // Räucherkugel an der Kette bzw. Kräuterbündel, darunter die Maske
+    const hx = X + s * 22;
+    for (let k = 0; k < 5; k++) box(c, hx - 1, Y - 96 + k * 4, 2, 2, k % 2 ? '#24241c' : '#8a8460');
+    if (n) { pixEllipse(c, hx, Y - 70, 8, 8, '#050504'); pixEllipse(c, hx, Y - 70, 6, 6, '#3a3826'); pixEllipse(c, hx - 2, Y - 72, 3, 3, '#a89e6a'); for (const d of [-4, 0, 4]) box(c, hx + d - 1, Y - 69, 2, 3, '#ffb040'); }
+    else for (const [a, l] of [[-0.5, 20], [-0.22, 25], [0.05, 27], [0.3, 24], [0.55, 18]]) litLine(c, [[hx, Y - 76], [hx + Math.sin(a) * l, Y - 76 + Math.cos(a) * l]], 2, ['#050603', '#2c3414', '#7e8a3c']);
+    hoardPoly(c, X - s * 2, Y - 72, 0, [[-8, -9], [8, -9], [8, 4], [3, 9], [-6, 8]], PEST.cloth, 2); hoardPoly(c, X - s * 3, Y - 72, 0, [[0, -5], [-s * 26, 11], [-s * 24, 14], [0, 7]], PEST.bone, 2);
+    pixEllipse(c, X - s * 4, Y - 74, 4, 4, '#080704'); box(c, X - s * 4 - 1, Y - 75, 2, 2, '#e0c850');
+  }), 19, 84))))[i % 2];
+  function blightLight(c, i, t) {
+    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 9) + i) * 2), lick = Math.round(Math.sin(Math.floor(t * 10) * 1.7 + i * 2) * 3);
+    flame(c, -6, -136, 6, 17 * f + lick, sway - 2, '#8a5a10'); flame(c, 7, -136, 6, 15 * f - lick, sway + 2, '#8a5a10');
+    flame(c, 0, -135, 10, 30 * f, sway, '#a87818');
+    flame(c, 0, -135, 7, 21 * f, sway * 0.8, '#e8bc3a');
+    flame(c, 0, -135, 3.4, 11 * f, sway * 0.5, '#fff4b0');
+  }
+
+  /* Scheiterhaufen der Arena (gezeichnet aus js/render.js): kreuzweise geschichtete Scheite, am Pfahl zwei Tote im Leichentuch.
+     Gebacken, davor und dahinter Flammen. Breite und Höhe wie bisher; Fuß = (48, 108) */
+  let pyrePics = null;
+  const pyrePic = () => pyrePics || (pyrePics = bowlPic(makeLayer(96, 112, (c) => {
+    const X = 48, Y = 108, T = timber(0, 0, 96, 112), S = timber(0, 0, 96, 112), LOG = bands([[0, '#070403'], [0.25, '#1c100a'], [0.5, '#3c2414'], [0.76, '#7a4a24'], [1, '#d89650']], 11);
+    T.path([[X, Y - 10, 4], [X + 1, Y - 60, 3.6], [X, Y - 98, 3]], { seed: 401 });
+    T.path([[X - 15, Y - 78, 2.4, 4], [X + 15, Y - 82, 2.4, 4]], { seed: 402 });
+    [[36, 6, 0], [30, 15, 1], [32, 24, 0], [23, 32, 1]].forEach(([hw, v, k], i) => {
+      if (k) for (let q = -hw + 4; q <= hw - 4; q += 11) T.path([[X + q, Y - v, 5, 16], [X + q + 1, Y - v - 1, 5, 20]], { seed: 410 + i * 9 + q, rough: 0.06, tone: 1.25 });
+      else T.path([[X - hw, Y - v, 5, 12], [X, Y - v - 1, 5.4, 12], [X + hw, Y - v + 1, 4.8, 12]], { seed: 404 + i, rough: 0.12 });
+    });
+    for (const [a, b] of [[-38, -14], [38, 14]]) T.path([[X + a, Y, 3, 22], [X + b, Y - 38, 2.6, 22]], { seed: 440 + a });
+    T.paint(c, LOG, { moon: [X, Y - 56], reach: 70, fill: 0.5, rim: 0.9, fire: [X, Y - 40, 50], fireCols: PEST.fire });
+    for (const [k, y, l] of [[-1, 90, 52], [1, 86, 50]]) {      // Kopf auf die Brust gesunken, die Füße in den Scheiten
+      S.path([[X + k * 13, Y - y, 4.6, 6], [X + k * 12.6, Y - y + 5, 5.2, 6], [X + k * 12.4, Y - y + 9, 3.6, 6]], { seed: 450 + k, rough: 0.06, tone: 1.2 });
+      S.path([[X + k * 13, Y - y + 13, 6.4], [X + k * 13.4, Y - y + 22, 7.4], [X + k * 12.6, Y - y + 34, 5.6], [X + k * 12, Y - y + l, 4.4]], { seed: 454 + k, rough: 0.12 });
+    }
+    S.paint(c, bands([[0, '#0c0704'], [0.25, '#3a2618'], [0.55, '#866644'], [0.8, '#c8a876'], [1, '#f4e0ac']], 10), { moon: [X, Y - 130], reach: 130, fill: 0.8, rim: 0.7, bark: 0.6 });
+    dither(c, 0, Y - 62, 96, 40, (x, y) => (y - Y + 62) / 40 + (wyrmNoise(x * 0.2, y * 0.2) - 0.5) * 0.6, bands([[0, '#120904', 0], [0.5, '#120904', 0.4], [1, '#120904', 0.8]], 5), true);      // unten verkohlt
+    for (const k of [-1, 1]) for (const v of [72, 56]) { box(c, X + k * 13 - 7, Y - v, 15, 2, '#d0b070'); box(c, X + k * 13 - 7, Y - v + 2, 15, 2, '#120904'); }
+    [[33, 6], [30, 24]].forEach(([hw, v]) => { box(c, X - hw, Y - v - 5, hw * 2, 2, '#c07a3a'); });
+  }), 24, 54));
+  // bare: nur die Form, für den Schatten
+  function pestPyre(c, x, G, t, bare) {
+    const p = pyrePic(), X = snap(x);
+    if (!bare) for (const [d, wd, hh] of [[-14, 22, 58], [15, 22, 52], [0, 26, 74]]) pixFlame(c, X + d, G - 26, wd, hh, t, x + d);
+    c.drawImage(p.cv, X - p.ax * 2, G - p.ay * 2, p.cv.width * 2, p.cv.height * 2);
+    if (bare) return;
+    for (const [d, y, wd, hh] of [[-25, 8, 15, 38], [24, 8, 15, 40], [-10, 24, 14, 32], [10, 22, 14, 30], [0, 6, 16, 28]]) pixFlame(c, X + d, G - y, wd, hh, t * 1.1, x * 0.3 + d);
+    for (let i = 0; i < 6; i++) { const q = (t * 0.6 + i / 6 + wyrmHash(i, x | 0)) % 1; box(c, X + Math.sin(q * 6 + i * 2) * 14 + (i - 3) * 6, G - 40 - q * 84, 2, 2, q < 0.5 ? '#ffd070' : '#c85a1e'); }      // Funken
+  }
+  const blightWarm = () => kirk.warm() || (puffPics(), pestLampPic(0), pyrePic(), [0, 1].forEach((n) => { ratPic(n, 1); ratPic(n, -1); }), false);
 
   /* =========================================================
      WRACKKÜSTE – Zerbrochene Reiche (v0.7.5)
@@ -5577,7 +6054,7 @@ function makeBackdrops(P) {
     swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, groundWet: swampWet, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, mire: mirePit, warm: swampWarm, moon: SUNK.moon, bossVeil: ['#071210', 0.45] },
     cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, midFx: caveMidFx, ground: caveGround, groundWet: caveWet, front: caveFront, light: caveLight, lightPic: caveLightPic, keg: kegPic, warm: () => bakeWheels() || (caveLightPic(0), kegPic(), false), bossVeil: ['#08080f', 0.42] },
     graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, groundWet: graveWet, light: graveyardLight, lightPic: graveLampPic, bell: tollBell, crypt: cryptPic, moon: BELFRY.moon, warm: graveWarm, bossVeil: ['#080b18', 0.42] },
-    blight: { sky: blightSky, far: blightFar, farFx: blightFarFx, mid: blightMid, midFx: blightMidFx, ground: blightGround, front: blightFront, light: blightLight, moon: [780, 130, 40] },
+    blight: { sky: blightSky, far: blightFar, farFx: blightFarFx, mid: blightMid, midFx: blightMidFx, ground: blightGround, groundWet: blightWet, front: blightFront, light: blightLight, lightPic: pestLampPic, pyre: pestPyre, moon: KIRK.moon, warm: blightWarm, bossVeil: ['#0c0e06', 0.42] },
     hell: { sky: hellSky, skyFx: hellSkyFx, far: hellFar, farFx: hellFarFx, mid: hellMid, ground: hellGround, groundGlow: hellGroundGlow, front: hellFront, frontDense: hellDense, light: hellLight, midFx: hellMidFx },
   };
 }
