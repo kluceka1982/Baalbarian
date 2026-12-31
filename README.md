@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.28**
+Aktuelle Version: **v0.10.30**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -34,7 +34,7 @@ Beim Start lädt das Spiel alles vor – Skripte, Figuren, die Kulissen aller Re
 
 **I** (Controller: **Y / △**, Maus: Rechtsklick, außerdem die Hilfe-Taste **H**) öffnet die **Kampfweise** des gewählten Barbaren: links Porträt, Waffe, Werte und Grad, rechts seine Spielweise und je ein Absatz zu Hieb, beiden Eigenheiten, Wirbel und Sturzangriff – mit den echten Grundwerten aus `js/config.js` (ohne Narben). **←/→**, Mausrad, **1–4** oder ◀ ▶ blättert durch die Barbaren, **Enter** oder die Hieb-Taste zieht mit ihm in den Kampf, **Esc**, **I** oder Rechtsklick führt zurück zur Wahl.
 
-Kommst du aus dem Hauptmenü, folgt ein kurzes **Storybild**: Baal auf seinem Thron im Höllengemäuer, darunter erzählen fünf Zeilen, wie der rote Mond die Horden der Nacht weckt – und wer sich ihnen entgegenstellt. **Enter**, die Hieb-Taste oder ein Klick schreibt die Zeile fertig bzw. blättert weiter, **Esc** überspringt; sonst läuft es von selbst. Danach erklärt die Steuerungs-Tafel Moves, Feinde und Überleben; sie bleibt stehen, bis du mit **Enter**, Wirbel oder Klick in den Kampf ziehst. Bei „Erneut kämpfen“, „Barbar wechseln“, einem Start in NG+ und New Game+ entfällt das Storybild.
+Kommst du aus dem Hauptmenü, folgt ein kurzer **Vorspann** aus fünf Bildern: Fünf Zeilen erzählen, wie der rote Mond die Horden der Nacht weckt – und wer sich ihnen entgegenstellt. **Enter**, die Hieb-Taste oder ein Klick schreibt die Zeile fertig bzw. blättert weiter, **Esc** überspringt; sonst läuft es von selbst. Danach erklärt die Steuerungs-Tafel Moves, Feinde und Überleben; sie bleibt stehen, bis du mit **Enter**, Wirbel oder Klick in den Kampf ziehst. Bei „Erneut kämpfen“, „Barbar wechseln“, einem Start in NG+ und New Game+ entfällt das Storybild.
 
 Hast du schon einmal New Game+ erreicht, folgt auf die Barbarenwahl die **Stufenwahl** („Wähle deine Prüfung“): **Normal** oder jede freigeschaltete NG+-Stufe, darunter steht das Erbe der markierten Stufe. **↑/↓** oder die Maus wählt, **Enter** bzw. ein Klick bestätigt, **Esc** führt zurück zur Barbarenwahl. Die Wahl ist beim nächsten Mal vorausgewählt.
 
@@ -351,7 +351,7 @@ Fortgesetzt wird immer beim Händler vor den Toren des gesicherten Abschnitts �
 
 ## Spielende & New Game+
 
-Nach Baal erzählt ein **Storybild** den Epilog: der zerbrochene Thron, dein Barbar steigt hinauf ans Licht – und in der Asche beginnt ein Herz zu schlagen, immer schneller (**Enter**, die Hieb-Taste oder ein Klick blättert weiter, **Esc** überspringt). Danach läuft der **Abspann**: Parade aller Bosse, die dein Lauf bezwungen hat, mit Kampfzeit – in New Game+ über alle Stufen, je Durchlauf mit eigener Zwischenzeile – und die Statistik des Laufs (**Enter** gehalten spult vor, **Esc** überspringt). Danach trägt man sich in die Ruhmeshalle ein und sieht die Liste, dann geht es mit **New Game+** weiter – höchstens bis NG+2.
+Nach Baal erzählen drei **Storybilder** den Epilog: Baals gestürztes Haupt in der Asche, dann steigt dein Barbar durch Glut, Stollen, Moor und Wurzeln hinauf zu den Ruinen – und in der Asche beginnt ein Herz zu schlagen, immer schneller (**Enter**, die Hieb-Taste oder ein Klick blättert weiter, **Esc** überspringt). Danach läuft der **Abspann**: Parade aller Bosse, die dein Lauf bezwungen hat, mit Kampfzeit – in New Game+ über alle Stufen, je Durchlauf mit eigener Zwischenzeile – und die Statistik des Laufs (**Enter** gehalten spult vor, **Esc** überspringt). Danach trägt man sich in die Ruhmeshalle ein und sieht die Liste, dann geht es mit **New Game+** weiter – höchstens bis NG+2.
 
 Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Normal**, NG+1 **Hart**, NG+2 **Albtraum**. Die Stufe steht im Pausemenü, in NG+ auch im HUD und im Banner.
 
@@ -375,7 +375,7 @@ Jeder Durchlauf ist eine **Schwierigkeitsstufe**: der erste Durchlauf ist **Norm
 - **Händler zum Neubeginn:** Vor der ersten Welle jedes New Game+ steht schon der Händler in der Arena – mit dem Reiter **Höllenwaren**, die es nur in NG+ gibt. Das Tor daneben führt zurück in die Ruinen.
 - **Startpunkt freischalten:** Wer NG+1 bzw. NG+2 erreicht, schaltet die Stufe dauerhaft frei. Gespeichert wird der Stand beim Eintritt: Blutsegen samt Lebensmaximum, gekaufte Waren und ihre Stufen, Tränke, Phönixfedern, Würfel und Gold. Ein neuer Lauf kann dann über die Stufenwahl oder „Erneut kämpfen“ direkt dort beginnen – mit genau diesem Erbe, dem Händler vor der ersten Welle und Punkten ab 0; er zählt normal für Rekord und Ruhmeshalle. Wer die Stufe erneut erreicht, überschreibt das Erbe. Testläufe (`?ng=…`, `?wave=…` usw.) speichern nichts.
 - **Obergrenzen:** Albtraum hebt die Obergrenze jedes stapelbaren Segens und jeder Ware mit Stufen um eins, Hart noch nicht (seltene Segen bleiben einmalig; Blutschild, Sturmflug, Trankgürtel, Rabenschwinge und die Höllenwaren haben feste Obergrenzen).
-- **Wahres Ende:** Nach Baal in NG+2 wählt der Barbar sein Schicksal – **den Thron besteigen** oder **den Thron zerschlagen**. Die Wahl fällt vor dem leeren, glühenden Thron. Jede Wahl hat ein eigenes Storybild mit Epilog – beim Besteigen steht der Barbar auf dem Thron, die Horden knien nieder und Gold lodert auf; beim Zerschlagen zerbricht der Thron unter seinem Hieb, die Höllenglut erlischt und die Morgenröte bricht herein –, dazu eigene Farben und Musik; danach trägt das Titelbild ein Abzeichen.
+- **Wahres Ende:** Nach Baal in NG+2 wählt der Barbar sein Schicksal – **den Thron besteigen** oder **den Thron zerschlagen**. Die Wahl fällt vor dem leeren, glühenden Thron. Jede Wahl hat ein eigenes Storybild mit Epilog – beim Besteigen sitzt der Barbar gekrönt auf dem Thron, die Horden knien nieder und Gold lodert auf; beim Zerschlagen zerbricht der Thron unter seinem Hieb, die Höllenglut erlischt und die Morgenröte bricht herein –, dazu eigene Farben und Musik; danach trägt das Titelbild ein Abzeichen.
 
 ## Endloser Abstieg
 
@@ -766,6 +766,27 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.30 – Drei Enden, neu gemalt
+
+Nach dem Vorspann haben auch die drei Enden eigene Bilder in der Machart der neuen Reiche (`js/storyart.js`), eines je Seite. Texte, Musik, Tempo und Tasten sind unverändert.
+
+- **Baal ist gefallen:** das gestürzte Haupt des Blutgotts in der Asche; der Aufstieg durch Glut, Kristallstollen, Moor und Wurzeln bis zu den Ruinen unter dem roten Mond; das Herz zwischen den Rippen, dessen Schläge die Asche zum Glühen bringen.
+- **Den Thron besteigen:** der leere Thron neben Baals Haupt; die Hörnerkrone senkt sich auf den Barbaren, und die Horden sinken auf die Knie; der neue Blutgott mit der Waffe deines Barbaren vor dem goldenen Mond.
+- **Den Thron zerschlagen:** Der Thron zerbirst unter dem Hieb in Stücke, das Feuer verlischt, und das Gewölbe reißt auf; am Ende geht über dem Felssporn aus dem Vorspann die Sonne auf.
+- Die Schicksalswahl zeigt denselben leeren Thron.
+- Hieb und Herzschlag bleiben mit dem Ton zusammen, auch wenn du den Text mit **Enter** vorzeitig fertig schreiben lässt.
+
+### v0.10.29 – Der rote Mond erwacht
+
+Der Vorspann nach der Barbarenwahl zeigte bisher für alle fünf Zeilen dasselbe Bild, Baal auf seinem Thron. Jetzt hat jede Zeile ein eigenes Bild in der Machart der neuen Reiche (`js/storyart.js`, gezeichnet von `drawPainted` in `js/render.js`). Texte, Musik, Tempo und Tasten sind unverändert.
+
+- **Der Schläfer:** Baal sitzt versteinert in der Krypta, von Ketten gehalten und von Wurzeln überwachsen, vor ihm Betende in einem Meer aus Kerzen. Unter den geschlossenen Lidern glimmt es. Haupt und Schultern sind als räumliche Form aus mehreren Stoffen berechnet (`baalForm`, `sculpt`).
+- **Der rote Mond:** Blut läuft über die fahle Scheibe, Himmel und Land färben sich mit. Im Gemäuer gehen die Lichter an, Fackeln quellen aus dem Tor, und die Horde setzt sich in Marsch.
+- **Die Horden:** links der Finsterwald, in der Mitte das Totenmoor, rechts die Stollen; ihre Brut zieht auf die brennenden Ruinen zu.
+- **Der eine:** Der gewählte Barbar steht in seiner Gestalt vor der Mondscheibe, umringt von der Horde.
+- **Der Abstieg:** Am Ende der Treppe schlägt Baal die Augen auf, dann hebt die Glut sein Haupt aus dem Dunkel.
+- **Übergänge:** Beim Umblättern löst sich das alte Bild im Raster auf, in jedem Bild fährt die Kamera langsam über mehrere Ebenen. Alles wird beim Laden gebacken.
 
 ### v0.10.28 – Der Herr des Höllengemäuers, neu geformt
 
@@ -1933,7 +1954,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.28**
+Current version: **v0.10.30**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -1961,7 +1982,7 @@ Via the **Blood Arena** tile (or **Endless Descent**) you choose your barbarian:
 
 **I** (controller: **Y / △**, mouse: right-click, also the help key **H**) opens the chosen barbarian's **Ways of War**: portrait, weapon, stats and rank on the left; on the right their style of fighting and a paragraph each on slash, both traits, whirlwind and plunge attack – with the true base values from `js/config.js` (without scars). **←/→**, the mouse wheel, **1–4** or ◀ ▶ pages through the barbarians, **Enter** or your slash key takes the one shown into battle, **Esc**, **I** or right-click returns to the selection.
 
-Coming from the main menu, a short **story picture** follows: Baal on his throne in the Infernal Keep, while five lines tell how the red moon wakes the hordes of the night – and who stands against them. **Enter**, your slash key or a click finishes the line or turns to the next, **Esc** skips; otherwise it plays on by itself. Then the controls board explains moves, foes and survival; it stays until you march into battle with **Enter**, your whirl or a click. “Fight again”, “Change barbarian”, starting in NG+ and New Game+ skip the story picture.
+Coming from the main menu, a short **prologue** in five pictures follows: five lines tell how the red moon wakes the hordes of the night – and who stands against them. **Enter**, your slash key or a click finishes the line or turns to the next, **Esc** skips; otherwise it plays on by itself. Then the controls board explains moves, foes and survival; it stays until you march into battle with **Enter**, your whirl or a click. “Fight again”, “Change barbarian”, starting in NG+ and New Game+ skip the story picture.
 
 Once you have reached New Game+, choosing your barbarian is followed by the **tier choice** (“Choose your trial”): **Normal** or any unlocked NG+ tier, with the legacy of the highlighted tier shown below. **↑/↓** or the mouse chooses, **Enter** or a click confirms, **Esc** returns to the barbarian choice. Your choice is preselected next time.
 
@@ -2278,7 +2299,7 @@ You always resume at the merchant before the gates of the saved region – with 
 
 ### Ending & New Game+
 
-After Baal a **story picture** tells the epilogue: the shattered throne, your barbarian climbing back towards the light – and in the ashes a heart begins to beat, faster and faster (**Enter**, your slash key or a click turns the page, **Esc** skips). Then the **credits** roll: a parade of every boss your run slew, with fight times – in New Game+ across all tiers, each run with its own heading – and your run's statistics (hold **Enter** to speed up, **Esc** skips). Then you carve your name into the Hall of Legends and see the list, and continue with **New Game+** – up to NG+2.
+After Baal three **story pictures** tell the epilogue: Baal's fallen head in the ashes, then your barbarian climbing through embers, mines, mire and roots up to the ruins – and in the ashes a heart begins to beat, faster and faster (**Enter**, your slash key or a click turns the page, **Esc** skips). Then the **credits** roll: a parade of every boss your run slew, with fight times – in New Game+ across all tiers, each run with its own heading – and your run's statistics (hold **Enter** to speed up, **Esc** skips). Then you carve your name into the Hall of Legends and see the list, and continue with **New Game+** – up to NG+2.
 
 Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, NG+2 **Nightmare**. The pause menu shows the tier; in New Game+ the HUD and banner do too.
 
@@ -2302,7 +2323,7 @@ Every run is a **difficulty tier**: the first run is **Normal**, NG+1 **Hard**, 
 - **A merchant for the new beginning:** before the first wave of every New Game+ the merchant already stands in the arena – with the **Infernal Wares** tab, sold only in NG+. The gate beside him leads back into the ruins.
 - **Unlocking a starting point:** reaching NG+1 or NG+2 unlocks that tier for good. What you carry as you enter is saved: blood boons including max health, the wares you bought and their ranks, potions, Phoenix Feathers, dice and gold. A new run can then begin right there via the tier choice or “Fight again” – with exactly that legacy, the merchant before the first wave and a score starting at 0; it counts normally for the high score and the Hall of Legends. Reaching the tier again overwrites the legacy. Practice runs (`?ng=…`, `?wave=…` and so on) save nothing.
 - **Caps:** Nightmare raises the cap of each stackable boon and each ranked ware by one, Hard does not yet (rare boons stay once-only; Blood Shield, Storm Flight, Potion Belt, Raven Wing and the infernal wares have fixed caps).
-- **True ending:** after Baal in NG+2 the barbarian chooses his fate – **ascend the throne** or **shatter the throne**. The choice is made before the empty, glowing throne. Each has a story picture of its own with its epilogue – ascending, the barbarian stands upon the throne while the hordes kneel and gold flares up; shattering, the throne breaks beneath his blow, the fires of hell die out and dawn breaks – plus its own colours and music; afterwards the title screen bears a badge.
+- **True ending:** after Baal in NG+2 the barbarian chooses his fate – **ascend the throne** or **shatter the throne**. The choice is made before the empty, glowing throne. Each has a story picture of its own with its epilogue – ascending, the barbarian sits crowned upon the throne while the hordes kneel and gold flares up; shattering, the throne breaks beneath his blow, the fires of hell die out and dawn breaks – plus its own colours and music; afterwards the title screen bears a badge.
 
 ### Endless Descent
 
@@ -2693,6 +2714,27 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.30 – Three Endings, Repainted
+
+After the prologue, the three endings have pictures of their own too, made like the new realms (`js/storyart.js`), one per page. Texts, music, pace and keys are unchanged.
+
+- **Baal has fallen:** the Blood God's fallen head in the ashes; the climb through embers, crystal mines, mire and roots up to the ruins under the red moon; the heart between the ribs, whose beats set the ashes glowing.
+- **Ascend the throne:** the empty throne beside Baal's head; the horned crown descends upon the barbarian and the hordes sink to their knees; the new Blood God with your barbarian's weapon before the golden moon.
+- **Shatter the throne:** the throne bursts into pieces beneath the blow, the fire dies and the vault tears open; in the end the sun rises over the rock spur from the prologue.
+- The choice of fate shows the same empty throne.
+- Blow and heartbeat stay in time with the sound even if you finish the text early with **Enter**.
+
+#### v0.10.29 – The Red Moon Wakes
+
+The prologue after choosing a barbarian used to show the same picture for all five lines, Baal on his throne. Now each line has a picture of its own, made like the new realms (`js/storyart.js`, drawn by `drawPainted` in `js/render.js`). Texts, music, pace and keys are unchanged.
+
+- **The sleeper:** Baal sits petrified in the crypt, held by chains and overgrown with roots, worshippers before him in a sea of candles. Something smoulders beneath his closed lids. Head and shoulders are computed as a solid form made of several materials (`baalForm`, `sculpt`).
+- **The red moon:** blood runs down the pale disc, and sky and land take on its colour. Lights kindle in the keep, torches pour from the gate, and the horde begins to march.
+- **The hordes:** the Blackwood on the left, the mire in the middle, the mines on the right; their brood makes for the burning ruins.
+- **The one:** the chosen barbarian stands before the moon in their chosen guise, ringed by the horde.
+- **The descent:** at the foot of the stairs Baal opens his eyes, then the glow lifts his head out of the dark.
+- **Transitions:** when the page turns, the old picture dissolves in a dither pattern, and in every picture the camera drifts slowly across several layers. Everything is baked while loading.
 
 #### v0.10.28 – The Lord of the Infernal Keep, Reshaped
 

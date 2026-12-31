@@ -368,7 +368,7 @@ const Render = (() => {
 
   // Ebenen eines Abschnitts backen (einmalig, danach im Speicher)
   const Lb = {};
-  const BD = makeBackdrops({ snap, box, dither, bands, pixEllipse, ell, flame, flick, makeLayer, MW, RW, BW, PAR_FRONT });
+  const { kit, ...BD } = makeBackdrops({ snap, box, dither, bands, pixEllipse, ell, flame, flick, makeLayer, MW, RW, BW, PAR_FRONT });
   function prepare(id) {
     if (Lb[id] || !BD[id]) return;
     const d = BD[id], B = BIOME[id];
@@ -6980,7 +6980,7 @@ const Render = (() => {
   }
 
   function drawEnding(c, g, t) {
-    // Bild dahinter: der leere Thron (drawStoryScene 'choice'); nur ein leichter Schleier
+    // Bild dahinter: der leere Thron (js/storyart.js, 'choice'); nur ein leichter Schleier
     overlay(c, 'rgba(6,0,4,0.4)');
     c.save();
     c.globalAlpha = 0.6; fill(c, 0, 0, VIEW_W, 230, '#000');
@@ -8242,59 +8242,58 @@ const Render = (() => {
     return (silCache[key] = { cv, ax: s.ax, ay: s.ay });
   }
 
-  const STORY_PAN = [320, 480], STORY_PAN_DUR = 16;   // Intro: Kameraschwenk zum Thron (Einheiten, s)
   const STORY_THRONE = 960;
-  const STORY_SEAT = GROUND_Y - 96;                   // Thron besteigen: Standhöhe auf der Sitzfläche
-  const STORY_HEART = ['intro', 'ash', 'dream'];       // hier hängt das Herz noch (oder wieder) in den Ketten, nach Baals Fall nicht
-  // knieende Kultisten vor dem Thron: x, zum Thron gewandt
-  const STORY_CULT = [700, 760, 816, 1104, 1160, 1220];
   const smooth = (q) => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
 
   // Bühne je Art: Kamera, Hitze (Glut der Hölle), Art der Teilchen
-  // kind: intro / ash / dream / normal / throne / shatter (Storybilder) oder choice (Schicksalswahl, ENDING)
-  function storyStage(kind, page, pt, st) {
-    switch (kind) {
-      case 'ash': return { cam: lerp(500, 470, smooth(st / 20)), heat: page < 2 ? 0 : page === 2 ? 0.3 : 0.8, motes: 'ash' };
-      case 'dream': return { cam: 480, heat: 0.4, motes: 'ember' };
-      case 'intro': return { cam: lerp(STORY_PAN[0], STORY_PAN[1], smooth(st / STORY_PAN_DUR)), heat: 1, motes: 'ember' };
-      case 'normal': return {
-        cam: page === 1 ? lerp(480, 400, smooth(pt / 6)) : page === 2 ? lerp(400, 480, smooth(pt / 3)) : 480,
-        heat: page === 2 ? 0.7 : 0.5, motes: 'ash',
-      };
-      case 'shatter': {
-        const cool = page === 0 ? 0 : page === 1 ? smooth((pt - STORY_STRIKE) / 3) : 1;
-        return { cam: 480, heat: 1 - cool, motes: page === 2 ? 'dust' : 'ember', shake: page === 1 && pt >= STORY_STRIKE && pt < STORY_STRIKE + 0.45 };
-      }
-      default: return { cam: 480, heat: 1, motes: kind === 'throne' ? 'gold' : 'ember' };
-    }
-  }
+  // kind: ash / dream; Vorspann, Enden und Schicksalswahl haben eigene Bilder (drawPainted)
+  const storyStage = (kind, page, st) => (kind === 'ash'
+    ? { cam: lerp(500, 470, smooth(st / 20)), heat: page < 2 ? 0 : page === 2 ? 0.3 : 0.8, motes: 'ash' }
+    : { cam: 480, heat: 0.4, motes: 'ember' });
 
   // Storybilder: der Barbar in seiner gewählten Palette (Meisterschaft), glow = volle Wut
   const heroSprite = (g, frame, o = {}) => Sprites.get(HEROES[heroId(g.player.hero)].sprite, frame,
     !o.pal || o.pal === 'normal' || o.pal === 'glow' ? { ...o, pal: Mastery.spritePal(g.player.hero, o.pal === 'glow') } : o);
 
-  // Kultisten-Silhouetten mit farbiger Kante zum Thron hin; a(i) = Sichtbarkeit 0…1
-  function drawCult(c, rim, a) {
-    STORY_CULT.forEach((x, i) => {
-      const k = a(i);
-      if (k <= 0) return;
-      const flip = x > STORY_THRONE;
-      drawSpriteDissolve(c, silhouette('cultist', 'stagger', flip, rim), x + (flip ? -2 : 2), GROUND_Y, k);
-      drawSpriteDissolve(c, silhouette('cultist', 'stagger', flip, '#160608'), x, GROUND_Y, k);
-    });
+  /* Vorspann und Enden: ein eigenes Bild je Seite (js/storyart.js), auch hinter der Schicksalswahl (choice). Beim Umblättern löst sich
+     das alte Bild im Raster auf. Die Bilder folgen der Uhr der Seite (story.clock), nicht dem Text */
+  const painted = { kind: '', page: -1, at: 0, shot: null, fade: false };
+  const PAINTED_FADE = 0.7;
+  function drawPainted(g, t, kind) {
+    const S = painted, choice = kind === 'choice', page = choice ? 0 : g.story.page, pt = choice ? g.stateT : g.story.clock, c = W.c;
+    if (kind !== S.kind || page !== S.page || pt < S.at) {
+      const turn = kind === S.kind && page === S.page + 1;      // das Bild der vorigen Seite steht noch im Puffer
+      S.shot ||= mkCanvas(PIX_W, PIX_H);
+      S.shot.c.clearRect(0, 0, PIX_W, PIX_H);
+      if (turn) S.shot.c.drawImage(W.cv, 0, 0);
+      S.kind = kind; S.page = page; S.fade = turn;
+    }
+    S.at = pt;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = INK; c.fillRect(0, 0, PIX_W, PIX_H);
+    c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    // die Bilder sind für den höchsten Textbalken gebaut; ist er niedriger, rücken sie um die Hälfte nach unten
+    if (!choice) c.translate(0, snap(Math.max(0, storyBarTop(kind) - SA.bottom(kind)) / 2));
+    SA.draw(c, kind, page, t, pt, { kind, beat: storyHeart(pt), hero: (frame, o) => heroSprite(g, frame, o), type: HEROES[heroId(g.player.hero)].sprite, sil: silhouette });
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (S.fade && pt < PAINTED_FADE) drawSpriteDissolve(c, { cv: S.shot.cv, ax: 0, ay: 0 }, worldOX * -2, worldOY * -2, 1 - pt / PAINTED_FADE);
+    c.drawImage(L.vignette.c, 0, 0);
+    return { camX: 0, shx: 0, shy: 0 };
   }
 
   function drawStoryScene(g, t, kind) {
+    if (SA.kinds.includes(kind)) return drawPainted(g, t, kind);
     const biome = 'hell';
     prepare(biome);
     const lb = Lb[biome], bd = BD[biome], fogA = BIOME[biome].fog.alpha;
-    const s = g.story, page = kind === 'choice' ? 0 : s.page, pt = kind === 'choice' ? g.stateT : s.t;
-    const S = storyStage(kind, page, pt, g.stateT);
-    const shx = S.shake ? Math.round((Math.random() * 2 - 1) * 4) : 0;
-    const camPx = Math.round(S.cam / 2) - shx;
+    const page = g.story.page, pt = g.story.t;
+    const S = storyStage(kind, page, g.stateT);
+    const camPx = Math.round(S.cam / 2);
     const camX = camPx * 2;
     // Bild anheben, damit der Boden über dem unteren Kinobalken liegt (Weltpixel)
-    const lift = kind === 'choice' ? 0 : Math.max(0, Math.round((GROUND_Y + 24 - storyBarTop(kind)) / 2));
+    const lift = Math.max(0, Math.round((GROUND_Y + 24 - storyBarTop(kind)) / 2));
     const c = W.c;
 
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -8310,7 +8309,7 @@ const Render = (() => {
     const farX = Math.round(-camX * PAR_MOUNT / 2), midX = Math.round(-camX * PAR_RUINS / 2);
     c.drawImage(lb.far.c, farX, -lift);
     c.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    if (bd.farFx) bd.farFx(c, t, farX * 2, -lift * 2, 0, S.heat, !STORY_HEART.includes(kind));
+    if (bd.farFx) bd.farFx(c, t, farX * 2, -lift * 2, 0, S.heat);      // das Herz hängt wieder in den Ketten
     c.setTransform(0.5, 0, 0, 0.5, 0, -lift);
     drawFog(c, t, camX, 0.3, GROUND_Y - 120, 0.14 * fogA, 5, lb.fog);
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -8331,33 +8330,16 @@ const Render = (() => {
     wset(c);
     if (S.heat > 0.3) drawTorches(c, t, camX, biome);
 
-    const throne = (broken) => drawSpriteAt(c, Sprites.get('baalthrone', broken ? 'broken' : 'intact'), STORY_THRONE, GROUND_Y);
+    const throne = () => drawSpriteAt(c, Sprites.get('baalthrone', 'broken'), STORY_THRONE, GROUND_Y);
     const hero = (frame, x, y, o) => drawSpriteAt(c, heroSprite(g, frame, o), x, y);
     const idle = () => (Math.floor(t * 1.6) % 2 ? 'idle1' : 'idle0');
     const late = [];   // Baals Traum: erst nach dem Entsättigen zeichnen (behält seine Farbe)
 
     switch (kind) {
-      case 'intro': {
-        // Baal auf dem Thron; ab der zweiten Zeile („der rote Mond ist erwacht“) lodert sein Schein auf
-        const wake = page >= 1 ? clamp((page - 1 + pt) / 1.2, 0, 1) : 0;
-        glow(c, L.redAura, STORY_THRONE, GROUND_Y - 230, 560, 460, 0.2 + 0.45 * wake * (0.85 + 0.15 * Math.sin(t * 2.4)));
-        throne(false);
-        drawSpriteAt(c, Sprites.get('baal', wake > 0.5 && page >= 1 && page <= 2 ? 'sitCast' : 'sit'), STORY_THRONE, GROUND_Y);
-        drawCult(c, '#8a2010', () => 1);
-        // ab der vierten Zeile tritt der Barbar ins Bild: Silhouette mit Glutkante zum Thron hin
-        if (page >= 3) {
-          const a = page > 3 ? 1 : clamp(pt / 1.0, 0, 1);
-          const hx = camX + 150, spr = HEROES[heroId(g.player.hero)].sprite;
-          drawSpriteDissolve(c, silhouette(spr, 'idle0', false, '#ff6a2a'), hx + 2, GROUND_Y, a);
-          drawSpriteDissolve(c, silhouette(spr, 'idle0', false, '#0a0306'), hx, GROUND_Y, a);
-        }
-        break;
-      }
-
       // Aschenacht: der zerbrochene Thron in grauer Asche; darunter glimmt Glut, ein Herz aus Feuer schlägt,
       // aus der Asche erhebt sich Baal – der Barbar steht davor
       case 'ash': {
-        throne(true);
+        throne();
         const ember = page >= 1 ? clamp((page - 1 + pt) / 1.5, 0, 1) : 0;
         const hx = STORY_THRONE, hy = GROUND_Y - 18;
         if (ember > 0 && page < 3) {
@@ -8383,7 +8365,7 @@ const Render = (() => {
       case 'dream': {
         const beat = tierBeat(g.time), pulse = beat < 0.12 ? 1 : beat < 0.28 ? 0.5 : beat < 0.4 ? 0.85 : Math.max(0, 0.85 * (1 - (beat - 0.4) / 1.6));
         glow(c, L.redAura, STORY_THRONE, GROUND_Y - 200, 520, 420, 0.18 + 0.3 * pulse);
-        throne(true);
+        throne();
         hero('dieLie', 860, GROUND_Y);
         // Bruchstücke der Reiche und der Schatten kommen erst nach dem Entsättigen (late) – sie behalten ihre Farbe
         // Bruchstücke der Reiche: zackige Scherben in der Farbe ihres Reichs, schweben um den Thron
@@ -8423,91 +8405,22 @@ const Render = (() => {
         break;
       }
 
-      // Schicksalswahl: der leere Thron glüht, der Barbar steht davor
-      case 'choice':
-        glow(c, L.redAura, STORY_THRONE, GROUND_Y - 230, 560, 460, 0.35 + 0.15 * Math.sin(t * 1.6));
-        throne(false);
-        hero(idle(), 820, GROUND_Y);
-        break;
-
-      // Baal ist gefallen: zerbrochener Thron; der Barbar steigt hinauf, dann schlägt in der Asche ein Herz
-      case 'normal': {
-        throne(true);
-        if (page === 0) hero(idle(), 820, GROUND_Y);
-        else if (page === 1) {
-          const x = 820 - 75 * Math.max(0, pt - 0.6);
-          if (pt < 0.6) hero(idle(), 820, GROUND_Y, { flip: true });
-          else if (x > camX - 120) hero('run' + (Math.floor(pt * 7) % 6), x, GROUND_Y, { flip: true });
-        } else {
-          const beat = storyHeart(pt) % 1;
-          const pulse = Math.pow(Math.max(0, 1 - beat * 3), 2);
-          const hx = STORY_THRONE, hy = GROUND_Y - 18;
-          glow(c, L.redAura, hx, hy, 120 + 90 * pulse, 80 + 60 * pulse, 0.3 + 0.6 * pulse);
-          // pixeliges Herz, beim Schlag doppelt so groß
-          const sz = pulse > 0.4 ? 6 : 4;
-          const H = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
-          H.forEach((row, yy) => [...row].forEach((ch, xx) => {
-            if (ch === '#') box(c, hx + (xx - 3.5) * sz, hy - 10 + yy * sz, sz, sz, yy < 2 && xx < 3 ? '#ff7a5a' : '#c81414');
-          }));
-        }
-        break;
-      }
-
-      // Der neue Blutgott: der Barbar besteigt den Thron, die Horden knien nieder, Gold lodert auf
-      case 'throne': {
-        const flare = page === 2 ? smooth(pt / 1.5) : 0;
-        glow(c, L.bountyAura, STORY_THRONE, GROUND_Y - 220, 620, 520, 0.3 + 0.25 * (page >= 1 ? 1 : 0) + 0.3 * flare);
-        throne(false);
-        if (page === 0) hero(idle(), 820, GROUND_Y);
-        else {
-          const a = page === 1 ? clamp(pt / 0.8, 0, 1) : 1;
-          glow(c, L.aura, STORY_THRONE, STORY_SEAT - 42, 170, 170, 0.6 + 0.2 * Math.sin(t * 3));
-          drawSpriteDissolve(c, heroSprite(g, idle(), { pal: 'glow' }), STORY_THRONE, STORY_SEAT, a);
-          drawCult(c, '#c8901a', (i) => (page > 1 ? 1 : clamp((pt - 2.2 - i * 0.35) / 0.6, 0, 1)));
-        }
-        if (flare > 0) {
-          c.save();
-          c.setTransform(1, 0, 0, 1, 0, 0);
-          c.globalCompositeOperation = 'lighter';
-          c.globalAlpha = stepA(flare * (0.35 + 0.08 * Math.sin(t * 2)));
-          c.fillStyle = '#3a2804';
-          c.fillRect(0, 0, PIX_W, PIX_H);
-          c.restore();
-          wset(c);
-        }
-        break;
-      }
-
-      // Die erste Morgenröte: Hieb, der Thron zerbricht, die Glut erlischt, der Himmel reißt auf
-      case 'shatter': {
-        const broken = page > 1 || (page === 1 && pt >= STORY_STRIKE);
-        glow(c, L.redAura, STORY_THRONE, GROUND_Y - 230, 560, 460, (0.35 + 0.15 * Math.sin(t * 1.6)) * S.heat);
-        throne(broken);
-        let fr = idle();
-        if (page === 1 && pt < STORY_STRIKE + 0.5) fr = pt < STORY_STRIKE - 0.25 ? idle() : pt < STORY_STRIKE ? 'slashWind' : pt < STORY_STRIKE + 0.2 ? 'slashHit' : 'slashFollow';
-        hero(fr, 860, GROUND_Y, { pal: page === 1 && pt < STORY_STRIKE + 0.3 ? 'glow' : 'normal' });
-        break;
-      }
     }
 
-    // Funken, Asche oder Staub
+    // Funken oder Asche
     c.setTransform(0.5, 0, 0, 0.5, 0, -lift);
     c.save();
     for (let i = 0; i < 30; i++) {
       const sp = 0.06 + (i % 5) * 0.014;
-      const slow = S.motes === 'ash' || S.motes === 'dust';
-      const p = (t * (slow ? sp * 0.5 : sp) + i * 0.211) % 1;
+      const p = (t * (S.motes === 'ash' ? sp * 0.5 : sp) + i * 0.211) % 1;
       const x = ((i * 151.3) % VIEW_W) + Math.sin(t * 0.8 + i) * 16;
       const big = i % 4 === 0;
       if (S.motes === 'ash') {                // Asche rieselt herab
         c.globalAlpha = stepA(0.8 - p * 0.4);
         box(c, x, -10 + p * 470, big ? 4 : 2, 2, i % 3 ? '#6a6068' : '#9a9098');
-      } else if (S.motes === 'dust') {        // Staub im Morgenlicht
-        c.globalAlpha = stepA(0.7 * Math.sin(p * Math.PI));
-        box(c, x, 420 - p * 260, 2, 2, i % 3 ? '#ffe0c0' : '#fff4e0');
       } else {
         c.globalAlpha = stepA((1 - p) * 0.9);
-        const col = S.motes === 'gold' ? (i % 3 ? '#ffd34a' : '#fff0a8') : (i % 3 ? '#ff8a32' : '#ffd34a');
+        const col = i % 3 ? '#ff8a32' : '#ffd34a';
         box(c, x, VIEW_H - p * 460, big ? 4 : 2, big ? 4 : 2, col);
       }
     }
@@ -8516,7 +8429,7 @@ const Render = (() => {
     c.drawImage(lb.front.c, Math.round(-camX * PAR_FRONT / 2), -lift);
 
     // Aschenacht: das Bild ist ausgeblichen, nur die Glut behält ihre Farbe (vorn gezeichnet ist sie schon)
-    if (kind === 'ash' || kind === 'dream') {
+    {
       c.save();
       c.globalCompositeOperation = 'saturation';
       c.globalAlpha = stepA(kind === 'ash' ? (page >= 3 ? 0.5 : 0.8) : 0.6);
@@ -8530,44 +8443,11 @@ const Render = (() => {
       for (const f of late) f();
       c.setTransform(1, 0, 0, 1, 0, 0);
     }
-    // Zerschlagen: Blitz des Hiebs, dann kühlt das Bild ab und die Morgenröte bricht herein
-    if (kind === 'shatter') {
-      if (page === 1 && pt >= STORY_STRIKE && pt < STORY_STRIKE + 0.35) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.globalAlpha = stepA(1 - (pt - STORY_STRIKE) / 0.35);
-        c.fillStyle = '#fff0d0'; c.fillRect(0, 0, PIX_W, PIX_H);
-        c.restore();
-      }
-      if (S.heat < 1) {                       // Höllenglut erlischt: Rot weicht kaltem Grau
-        c.save();
-        c.globalCompositeOperation = 'multiply';
-        c.globalAlpha = stepA((1 - S.heat) * 0.85);
-        c.fillStyle = '#6a7098'; c.fillRect(0, 0, PIX_W, PIX_H);
-        c.restore();
-      }
-      const dawn = page === 2 ? smooth(pt / 3) : page === 1 ? 0.25 * smooth((pt - STORY_STRIKE - 2.5) / 2) : 0;
-      if (dawn > 0) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        // warmer Verlauf von oben, in vier Stufen
-        ['#8a4428', '#6a3420', '#4a2618', '#301a12', '#1c100c'].forEach((col, i) => {
-          c.globalAlpha = stepA(dawn);
-          c.fillStyle = col;
-          c.fillRect(0, i * 30, PIX_W, 30);
-        });
-        // schräge Lichtstrahlen
-        c.globalAlpha = stepA(dawn * 0.6);
-        c.fillStyle = '#6a4428';
-        for (const [x0, wd] of [[90, 14], [170, 8], [260, 18], [350, 10]]) {
-          for (let y = 0; y < 200; y += 2) c.fillRect(Math.round(x0 - y * 0.45), y, wd, 2);
-        }
-        c.restore();
-      }
-    }
     c.drawImage(L.vignette.c, 0, 0);
     return { camX, shx: 0, shy: 0 };
   }
+
+  const SA = makeStoryArt({ snap, box, dither, bands, pixEllipse, makeLayer, glow, makeGlow, stepA }, kit);
 
   // Zeile so umbrechen, dass sich beim Schreiben nichts verschiebt
   function storyWrap(c, str, maxW, scale) {
@@ -8655,7 +8535,7 @@ const Render = (() => {
       if (BD[id].warm) steps.push(BD[id].warm);
       steps.push(() => prepare(id));
     }
-    steps.push(BA.warm, () => { if (!eggPics) bakeEgg(); });
+    steps.push(...SA.steps, BA.warm, () => { if (!eggPics) bakeEgg(); });
     for (const id of BOSS_IDS) steps.push(() => { auraGlow(id); });
     steps.push(() => useGl && Gl.warm());
     for (const id of Object.keys(BD)) steps.push(() => { if (Gl.ready()) prepareGl(id); });

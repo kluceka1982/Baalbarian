@@ -67,6 +67,13 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.30', 'Drei Enden, neu gemalt', [
+          'Auch die Schlussbilder aller Enden sind neu gemalt: jede Seite ein eigenes, bewegtes Bild mit deinem gewählten Barbaren.',
+        ]],
+        ['0.10.29', 'Der rote Mond erwacht', [
+          'Der Vorspann ist neu gemalt: Jede seiner fünf Zeilen hat jetzt ein eigenes, bewegtes Bild. Der Blutgott schläft versteinert hinter tausend Kerzen, Blut läuft über den Mond, und aus Wald, Moor und Stollen kriecht die Brut auf die brennenden Ruinen zu.',
+          'Dein gewählter Barbar steht vor der Scheibe des roten Mondes, umringt von der Horde, und steigt dann hinab in die Tiefe.',
+        ]],
         ['0.10.28', 'Der Herr des Höllengemäuers, neu geformt', [
           'Der Herr des Höllengemäuers hat eine neue Gestalt: ein gekrönter Stiergott in schwarzem Eisen und Gold, die gesprengten Fesseln noch an den Armen. Wo sein Herz schlagen sollte, klafft hinter den Rippen ein leeres Loch.',
           'Auch sein Thron ist neu gebaut: Basalt und Gold, bewacht von Schädeln, darüber glüht sein Siegel.',
@@ -3651,6 +3658,13 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.30', 'Three Endings, Repainted', [
+          'The closing pictures of every ending have been repainted too: each page is a moving picture of its own, with the barbarian you chose.',
+        ]],
+        ['0.10.29', 'The Red Moon Wakes', [
+          'The prologue has been repainted: each of its five lines now has a moving picture of its own. The Blood God sleeps as stone behind a thousand candles, blood runs down the moon, and from forest, mire and deep the brood crawls towards the burning ruins.',
+          'Your chosen barbarian stands before the disc of the red moon, ringed by the horde, and then descends into the deep.',
+        ]],
         ['0.10.28', 'The Lord of the Infernal Keep, Reshaped', [
           'The lord of the Infernal Keep has a new form: a crowned bull god in black iron and gold, the broken shackles still on his arms. Where his heart should beat, an empty hole gapes behind the ribs.',
           'His throne has been rebuilt too: basalt and gold, guarded by skulls, with his sigil glowing above.',

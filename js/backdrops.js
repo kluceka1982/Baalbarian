@@ -2943,11 +2943,11 @@ function makeBackdrops(P) {
   const heartS = { k: 1, t: 0 };
   let heartHalo = null;
   const heartGlow = () => heartHalo || (heartHalo = makeLayer(320, 320, (c) => dither(c, 0, 0, 320, 320, (x, y) => Math.hypot(x - 160, y - 160) / 160, bands([[0, '#ff5a24', 0.5], [0.35, '#e03414', 0.26], [0.7, '#a01a10', 0.09], [1, '#6a0c0c', 0]], 8)), null).c);
-  // Storybilder: heat = Glut (0…1), sonst undefined; empty = Baal ist gefallen, die Ketten hängen leer
-  function hellFarFx(c, t, ox, oy, calm = 0, heat, empty = false) {
+  // Storybilder: heat = Glut (0…1), sonst undefined
+  function hellFarFx(c, t, ox, oy, calm = 0, heat) {
     const H = heartReady(), Ch = chainPics(), X = ox + HEART.x, Y = oy + HEART.y, dt = clamp(t - heartS.t, 0, 0.1), beat = heartBeat(t), age = heartAge(t), dim = 1 - calm * 0.45;
     heartS.t = t;
-    if (heat === undefined) heartS.k = clamp(heartS.k + (heartGone() ? -dt * 1.1 : dt * 2), 0, 1); else heartS.k = empty ? 0 : clamp((heat - 0.3) / 0.1, 0, 1);
+    if (heat === undefined) heartS.k = clamp(heartS.k + (heartGone() ? -dt * 1.1 : dt * 2), 0, 1); else heartS.k = clamp((heat - 0.3) / 0.1, 0, 1);
     const k = Math.round(heartS.k * 10) / 10;
     // Wellen laufen vom Tropfpunkt über den See
     for (let i = 0; i < 2; i++) {
@@ -8146,6 +8146,9 @@ dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
     cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, midFx: caveMidFx, ground: caveGround, groundWet: caveWet, front: caveFront, light: caveLight, lightPic: caveLightPic, keg: kegPic, warm: () => bakeWheels() || (caveLightPic(0), kegPic(), false), bossVeil: ['#08080f', 0.42] },
     graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, groundWet: graveWet, light: graveyardLight, lightPic: graveLampPic, bell: tollBell, crypt: cryptPic, moon: BELFRY.moon, warm: graveWarm, bossVeil: ['#080b18', 0.42] },
     blight: { sky: blightSky, far: blightFar, farFx: blightFarFx, mid: blightMid, midFx: blightMidFx, ground: blightGround, groundWet: blightWet, front: blightFront, light: blightLight, lightPic: pestLampPic, pyre: pestPyre, moon: KIRK.moon, warm: blightWarm, bossVeil: ['#0c0e06', 0.42] },
+    // Pinsel für die Bilder des Vorspanns (js/storyart.js), kein Abschnitt
+    kit: { hash: wyrmHash, noise: wyrmNoise, perLine, join: wyrmJoin, ball: ballAt, cap: capAt, axes: reliefAxes, masonry, ogive, litStone, stars, timber, crag, chain: hellChain, sag: sagLine,
+      litLine, poly: hoardPoly, skull, fir: mistFir, reeds, gems: gemCluster, silk: silkWeb, cage, pixFlame, flyers, heart: heartReady, heartBox: HBOX, HELL, MINE },
     hell: { sky: hellSky, skyFx: hellSkyFx, far: hellFar, farFx: hellFarFx, mid: hellMid, midFx: hellMidFx, ground: hellGround, groundWet: hellWet, groundGlow: hellGroundGlow, front: hellFront, frontDense: hellDense, light: hellLight, lightPic: hellLightPic, fissure: hellFissure, moon: [HSUN.x, HSUN.y, HSUN.r], moonRed: true, warm: hellWarm, bossVeil: ['#0a0509', 0.58] },
   };
 }
