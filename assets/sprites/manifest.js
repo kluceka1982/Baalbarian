@@ -404,12 +404,12 @@ const SPRITE_MANIFEST = {
     variants: { wrath: 'vharog-wrath.png' },
   },
   azhul: {
-    sheet: 'azhul.png', cell: [144, 144], foot: [58, 141], cols: 8,
+    sheet: 'azhul.png', cell: [144, 144], foot: [57, 141], cols: 8,
     frames: ['walk0', 'walk1', 'walk2', 'walk3', 'comboWind', 'combo', 'thrustWind', 'leapWind', 'leap', 'scytheWind', 'scythe', 'recover', 'collapse', 'rise', 'dead'],
     variants: { wrath: 'azhul-wrath.png' },
   },
   azhulsoul: {
-    sheet: 'azhulsoul.png', cell: [48, 24], foot: [24, 14], cols: 3,
+    sheet: 'azhulsoul.png', cell: [56, 40], foot: [29, 23], cols: 3,
     frames: ['fly0', 'fly1', 'down'],
     variants: { wrath: 'azhulsoul-wrath.png' },
   },

@@ -1200,45 +1200,34 @@ function makeBossArt(H) {
   // Sarkophage hinten in der Arena (immer da). Aus jedem offenen Sarg läuft ein Seelenfaden zu seiner Brust – der Anker.
   // Ein zugetretener Deckel rüttelt, bevor er wieder aufspringt; erwacht drückt ihn eine Geisterhand von innen auf (cf.push).
   function azhulBack(c, b, t) {
-    const s = b.seq, fight = b.mode === 'fight' && !b.dead && !s;
+    const s = b.seq, fight = b.mode === 'fight' && !b.dead && !s, pic = H.crypt();      // Steinsärge: gebacken in js/backdrops.js
     for (const cf of b.coffins) {
-      const x = cf.x, W = AZHUL.coffinW, H = AZHUL.coffinH;
-      if (cf.glow) glow(c, L().spiritGlow, x, G - H / 2, 200, 200, 0.6 + 0.3 * Math.sin(t * 9));
-      rect(c, AZ.stoneDk, x - W / 2 - 2, G - H, W + 4, H);
-      rect(c, AZ.stone, x - W / 2, G - H + 2, W, H - 2);
-      rect(c, AZ.stoneLt, x + W / 2 - 8, G - H + 2, 6, H - 2);
-      rect(c, AZ.stoneDk, x - W / 2, G - 12, W, 4);
+      const x = cf.x, X = snap(x), W = AZHUL.coffinW, CH = AZHUL.coffinH;
+      if (cf.glow) glow(c, L().spiritGlow, x, G - CH / 2, 200, 200, 0.6 + 0.3 * Math.sin(t * 9));
+      if (cf.open) c.drawImage(pic.lean.c, X + 24, G - 98, 76, 104);      // der Deckel lehnt daneben
+      c.drawImage(pic.body.c, X - 56, G - 118, 112, 124);
       if (cf.open) {
-        rect(c, '#060808', x - W / 2 + 6, G - H + 2, W - 12, 10);
         if (fight) {                                  // Seelenlicht im offenen Sarg: er hält den Anker
-          glow(c, L().spiritGlow, x, G - H, 130, 80, 0.4 + 0.12 * Math.sin(t * 4 + x));
-          rect(c, blinkOn(t, 3) ? AZ.soul : '#4ac0b0', x - W / 2 + 10, G - H + 4, W - 20, 5);
+          c.save(); c.globalAlpha *= blinkOn(t, 3) ? 1 : 0.7; c.drawImage(pic.soul.c, X - 56, G - 118, 112, 124); c.restore();
+          glow(c, L().spiritGlow, x, G - CH, 130, 80, 0.4 + 0.12 * Math.sin(t * 4 + x));
         }
-        // Deckel lehnt daneben
-        c.save(); c.translate(x + W / 2 + 6, G); c.rotate(0.22);
-        rect(c, AZ.stoneDk, -6, -H - 10, 14, H + 10); rect(c, AZ.stoneLt, -4, -H - 8, 4, H + 6);
-        c.restore();
       } else {
         const push = cf.push > 0, rattle = fight && (push || cf.shut <= AZHUL.rattle);
         // Rütteln: der Deckel hebt sich ruckweise, Seelenlicht dringt durch den Spalt
-        const lift = rattle ? (push ? 9 : 4) + (blinkOn(t, 14) ? 3 : 0) : 0, jx = rattle ? (blinkOn(t, 18) ? 3 : -2) : 0;
+        const lift = rattle ? (push ? 10 : 4) + (blinkOn(t, 14) ? 2 : 0) : 0, jx = rattle ? (blinkOn(t, 18) ? 2 : -2) : 0;
         if (rattle) {
-          if (!push) glow(c, L().spiritGlow, x, G - H, 150, 70, blinkOn(t, 10) ? 0.7 : 0.35);
-          rect(c, blinkOn(t, 10) ? AZ.soulLt : AZ.soul, x - W / 2 + 2, G - H - lift + 2, W - 4, lift);
+          if (!push) glow(c, L().spiritGlow, x, G - CH, 150, 70, blinkOn(t, 10) ? 0.7 : 0.35);
+          rect(c, blinkOn(t, 10) ? AZ.soulLt : AZ.soul, X - W / 2 + 4, G - CH - lift + 8, W - 8, lift + 6);
         }
+        c.drawImage(pic.lid.c, X - 56 + jx, G - CH - 32 - lift, 112, 64);
         // Geisterfinger krallen sich von innen über den Deckelrand
-        if (push) for (const dx of [-30, -14, 14, 30]) limb(c, '#c8fff0', 4, [x + dx, G - H + 2, x + dx + (dx < 0 ? -3 : 3), G - H - lift - 14, x + dx + (dx < 0 ? 4 : -4), G - H - lift - 20]);
-        rect(c, AZ.stoneDk, x - W / 2 - 6 + jx, G - H - 10 - lift, W + 12, 12);
-        rect(c, AZ.stoneLt, x - W / 2 - 4 + jx, G - H - 10 - lift, W + 8, 4);
-        rect(c, '#0a0c0e', x - 2 + jx, G - H - 8 - lift, 4, 8);
+        if (push) for (const dx of [-30, -20, 18, 28]) limb(c, '#c8fff0', 4, [x + dx, G - CH + 12 - lift, x + dx + (dx < 0 ? -3 : 3), G - CH + 2 - lift, x + dx + (dx < 0 ? 1 : -1), G - CH - 5 - lift]);
       }
-      // eingemeißeltes Kreuz
-      rect(c, AZ.stoneDk, x - 3, G - H + 18, 6, 30); rect(c, AZ.stoneDk, x - 12, G - H + 26, 24, 5);
     }
     if (!fight) return;
     // Seelenfäden: gestrichelt von jedem offenen Sarg zur aufgerissenen Brust; je weniger Särge offen, desto heller
     const open = b.coffins.filter((cf) => cf.open);
-    const cx = b.x + b.facing * 20, cy = G + (b.y || 0) - 150;
+    const cx = b.x + b.facing * 12, cy = G + (b.y || 0) - 154;
     c.save(); c.globalAlpha *= open.length === 1 ? 0.95 : 0.65;
     for (const cf of open) {
       const x0 = cf.x, y0 = G - AZHUL.coffinH + 4, n = Math.max(2, Math.floor(Math.hypot(cx - x0, cy - y0) / 16));
@@ -1352,9 +1341,9 @@ function makeBossArt(H) {
   /* ---- Azhul und der Rattenkönig als Sprites (azhul.png, azhulsoul.png, ratking.png, ratkingrat.png) ----
      Fußpunkt = Boden; Phase 2 nimmt die Wut-Fassung (…-wrath.png). Fehlt ein Bogen, gilt die Code-Zeichnung. */
   const azhulReady = () => Sprites.has('azhul', 'walk0');
-  // Kopfmitte je Bild in Bildpixeln (aus tools/sprite-generator.js), für das Glimmen der Augen
-  const AZ_HEAD = { walk0: [15, -100], walk1: [15, -101], walk2: [15, -100], walk3: [15, -101], comboWind: [6, -100], combo: [22, -92],
-    thrustWind: [17, -79], leapWind: [13, -80], leap: [14, -99], scytheWind: [2, -96], scythe: [25, -83], recover: [4, -94], rise: [9, -100] };
+  // Augen je Bild in Bildpixeln, am Sprite-Bogen gemessen
+  const AZ_EYE = { walk0: [20, -100], walk1: [20, -101], walk2: [20, -100], walk3: [20, -101], comboWind: [11, -102], combo: [28, -92],
+    thrustWind: [24, -78], leapWind: [20, -81], leap: [19, -101], scytheWind: [8, -97], scythe: [31, -82], recover: [9, -94], rise: [14, -101] };
   function azhulFrame(b) {
     if (b.dead) return 'dead';
     const s = b.seq;
@@ -1383,12 +1372,14 @@ function makeBossArt(H) {
   // glimmende Augenhöhlen unter der Krone (in Phase 2 heller)
   function azhulEyes(c, b, t) {
     if (!azhulReady() || b.dead) return;
-    const h = AZ_HEAD[azhulFrame(b)];
+    const h = AZ_EYE[azhulFrame(b)];
     if (!h || azhulRise(b) > 0.5) return;
-    const x = b.x + shakeOf(b) + b.facing * (h[0] + 3) * 2, y = G + (b.y || 0) + (h[1] - 2) * 2 + azhulRise(b) * AZHUL.riseSink;
+    const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + (b.y || 0) + h[1] * 2 + azhulRise(b) * AZHUL.riseSink;
     glow(c, L().spiritGlow, x, y, b.phase > 0 ? 70 : 50, b.phase > 0 ? 50 : 36, 0.55 + 0.25 * Math.sin(t * (b.phase > 0 ? 11 : 5)));
   }
   const azhulPortrait = () => (azhulReady() ? composePortrait([{ s: Sprites.get('azhul', 'walk0', { flip: true }), x: 0, y: 0 }], 0.75) : null);
+  // Wappen am Lebensbalken: nur das gekrönte Haupt
+  const azhulCrest = () => (azhulReady() ? composePortrait([{ s: Sprites.get('azhul', 'walk0', { flip: true }), x: 0, y: 0 }], 1, [-39, -125, -3, -89]) : null);
 
   const ratKingReady = () => Sprites.has('ratking', 'walk0');
   const rkSize = (k) => (k >= 0.95 ? '' : k >= 0.8 ? 'M' : 'S');      // feste Größen statt Skalierung (Pixelraster)
@@ -2575,7 +2566,7 @@ function makeBossArt(H) {
     forest: { body: queenBody, back: queenBack, front: queenFront, sprite: queenSprite, portrait: queenPortrait, crest: queenCrest },
     swamp: { body: hydraBody, back: hydraBack, front: hydraFront, sprite: hydraSprite, portrait: hydraPortrait, crest: hydraCrest },
     cave: { body: vharogBody, front: vharogFront, sprite: vharogSprite, portrait: vharogPortrait, crest: vharogCrest },
-    graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait },
+    graveyard: { body: azhulBody, back: azhulBack, front: azhulFront, sprite: azhulSprite, portrait: azhulPortrait, crest: azhulCrest },
     blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait },
     shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait },
     field: { body: ulgBody, back: ulgBack, front: ulgFront, deepOver: ulgDeepOver },

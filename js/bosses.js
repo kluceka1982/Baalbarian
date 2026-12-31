@@ -2232,13 +2232,13 @@ function bossHeal(g, b, frac, x, y) {
 /* ---------------- Azhul, der Gruftkönig ----------------
    Trefferzonen und Reichweiten sind am Sprite ausgemessen (assets/sprites/azhul.png, Bildpixel × 2 = Einheiten, x in
    Blickrichtung). Der Leichnam steht vornübergebeugt und lehnt sich je nach Haltung weit vor oder zurück, deshalb hat
-   jedes Bild seine eigene Zone. Wer das Sprite ändert, misst neu.
+   jedes Bild seine eigene Zone (recover = taumelnd nach einer Parade). Wer das Sprite ändert, misst neu.
    box = Leib-Zone je Haltung (b.act; stand = Gehen und alles Übrige): [hinten, vorn, Höhe, Unterkante]. Sie reicht vom
    Rücken unter dem Umhang bis vor den Schädel und bis zum Kronenreif; Kronenzacken, Umhangfetzen und ausgestreckte Arme
    zählen nicht. Unterkante > 0: angezogene Beine im Sprung.
    riseSink = so tief steckt er beim Aufstieg im Sarg (wie die Zeichnung), top = Oberkante der Krone (Anker für
    Ausrufezeichen und Fließtexte), soulW/soulH = liegende Seele,
-   comboR = Reichweite der Klauenkombo (Klaue bei +134), scytheR = des Fegehiebs (Arme bis +164), near = ab diesem Abstand
+   comboR = Reichweite der Klauenkombo (Klaue bei +138), scytheR = des Fegehiebs (Arme bis +164), near = ab diesem Abstand
    holt er zum Nahkampf aus, stop = so nah rückt er heran, landR = Radius der Sprunglandung (Ring am Boden),
    coffins = Abstand der drei Sarkophage zur Arenamitte, lid = so lange bleibt ein zugetretener Deckel zu (s, Phase 1/2),
    rattle = so lange rüttelt er vorher, lidLeapCd = Pause zwischen zwei Deckelsprüngen (s),
@@ -2252,9 +2252,9 @@ function bossHeal(g, b, frac, x, y) {
    der Leib selbst nimmt nie Schaden (azhulFlesh) – verwundbar ist nur die ausgesperrte Seele */
 const AZHUL = {
   box: {
-    stand: [-46, 54, 228, 0], comboWind: [-56, 40, 228, 0], combo: [-38, 68, 212, 0], thrustWind: [-46, 58, 186, 0],
-    leapWind: [-56, 50, 188, 0], leap: [-46, 46, 186, 42], scytheWind: [-66, 30, 220, 0], scythe: [-44, 74, 194, 0],
-    recover: [-50, 36, 216, 0],
+    stand: [-46, 52, 228, 0], comboWind: [-50, 34, 228, 0], combo: [-46, 68, 214, 0], thrustWind: [-50, 60, 186, 0],
+    leapWind: [-48, 50, 188, 0], leap: [-46, 48, 190, 36], scytheWind: [-50, 24, 220, 0], scythe: [-46, 74, 194, 0],
+    recover: [-48, 34, 222, 0],
   },
   riseSink: 260, top: 256, soulW: 76, soulH: 32,
   speed: 110, comboR: 140, scytheR: 170, near: 160, stop: 100, lunge: 240, leapT: 0.7, landR: 80,
@@ -2307,7 +2307,7 @@ function azhulSoulHit(g, b, part, dmg, kind) {
 // Leib-Zone passend zur Haltung; beim Aufstieg aus dem Sarg nur der Teil, der schon herausragt (null = noch nichts)
 function azhulBox(b) {
   const s = b.seq;
-  const [x0, x1, h0, lift] = AZHUL.box[b.seqStun ? 'recover' : b.act] || AZHUL.box.stand;
+  const [x0, x1, h0, lift] = AZHUL.box[b.seqStun ? 'recover' : b.act === 'recover' ? 'stand' : b.act] || AZHUL.box.stand;      // verschnaufend zeigt das Bild den Stand
   let h = h0;
   if (s && s.stage === 'rise') h -= clamp(s.t / AZHUL.riseT, 0, 1) * AZHUL.riseSink;
   if (h < 12) return null;
@@ -2368,7 +2368,7 @@ function azhulTear(g, b) {
   const mid = (Arena.l + Arena.r) / 2;
   b.vx = 0; b.y = 0; b.tell = null; b.act = 'walk'; b.lidTgt = null; b.seqStun = false;
   for (const cf of b.coffins) { cf.glow = false; cf.push = 0; }
-  const x0 = b.x + b.facing * 20, y0 = GROUND_Y - 150;       // aus der aufgerissenen Brust
+  const x0 = b.x + b.facing * 12, y0 = GROUND_Y - 154;       // aus der aufgerissenen Brust
   const to = clamp(b.x + (b.x > mid ? -100 : 100), Arena.l + 50, Arena.r - 50);
   b.seq = { stage: 'tear', t: AZHUL.tearT, x: x0, y: y0, x0, y0, to };
   fxText(g, b.x, GROUND_Y - AZHUL.top - 30, tr('fx.soulLocked'), '#ffd34a', 17, 1.3);

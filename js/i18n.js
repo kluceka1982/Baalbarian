@@ -67,6 +67,14 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.16', 'Der Herr des Krähenfriedhofs', [
+          'Der Herr des Krähenfriedhofs hat eine neue Gestalt: Unter dem Leichentuch steht seine Brust offen, und zwischen den Rippen brennt seine Seele. Er trägt eine hohe Krone aus angelaufenem Gold, und auf seiner Schulter wacht ein Rabe.',
+          'Seine Särge sind aus Stein gehauen, auf jedem Deckel liegt sein Abbild. Am Lebensbalken prangt sein gekröntes Haupt.',
+        ]],
+        ['0.10.15', 'Der geborstene Glockenturm', [
+          'Der Krähenfriedhof ist neu gemalt: Über einer Totenstadt voller Grablichter ragt ein aufgerissener Turm, in dem eine gesprungene Glocke schwingt. Bei jedem Schlag stieben die Krähen auf.',
+          'Steinerne Engel weinen zwischen offenen Gräbern, in Totenleuchten brennen Seelenflammen, und die Totenglocken hängen unter Schindeldächern. Wer eine läutet, sieht sie springen.',
+        ]],
         ['0.10.14', 'Der Herr der Schwarzen Stollen', [
           'Der Herr der Schwarzen Stollen hat eine neue Gestalt: Haut spannt sich über Rippen und Sehnen, das Rückgrat liegt blank, und an Hand und Fuß hängen geborstene Fesseln.',
           'Sein Schild ist aus Knochen, Rippen und Schädeln gebunden, und am Lebensbalken prangt sein gehörntes Haupt.',
@@ -3595,6 +3603,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.16', 'The Lord of the Crowgraves', [
+          'The lord of the Crowgraves has a new form: beneath the burial shroud his chest gapes open, and his soul burns between the ribs. He wears a tall crown of tarnished gold, and a raven keeps watch on his shoulder.',
+          'His coffins are hewn from stone, his likeness lying on every lid. His crowned head now marks the health bar.',
+        ]],
+        ['0.10.15', 'The Broken Belfry', [
+          'The Crowgraves have been repainted: above a city of tombs and grave lights rises a riven tower where a cracked bell swings. With every toll the crows burst into flight.',
+          'Stone angels weep among open graves, soul flames burn in lanterns of the dead, and the death bells hang beneath shingled roofs. Ring one and watch it crack.',
+        ]],
         ['0.10.14', 'The Lord of the Black Deeps', [
           'The lord of the Black Deeps has a new form: skin stretched over ribs and sinew, a spine laid bare, and broken shackles at wrist and ankle.',
           'His shield is bound from bones, ribs and skulls, and his horned head now marks the health bar.',

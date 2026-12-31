@@ -428,7 +428,7 @@ const Render = (() => {
   // großer Lichtschein in der Farbe eines Bosses (Aura, Lichtstoß, Todeskampf), je Boss einmal gebacken
   const auraGlows = {};
   const auraGlow = (id) => auraGlows[id] || (auraGlows[id] = makeGlow(170, 170, [[0, BA.look(id).hot, 0.34], [0.35, BA.look(id).acc, 0.18], [0.7, BA.look(id).acc, 0.06], [1, BA.look(id).acc, 0]], 7));
-  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, dither, bands, layers: () => L, auraGlow: (id) => auraGlow(id) });
+  const BA = makeBossArt({ snap, box, pixEllipse, glow, outlineRing, flame, drawTrail, drawSpriteAt, drawSpriteDissolve, drawSpriteXf, figs, makeLayer, dither, bands, layers: () => L, auraGlow: (id) => auraGlow(id), crypt: () => BD.graveyard.crypt() });
   const BB = mkCanvas(PIX_W, PIX_H, true);            // Back-Puffer der Bosse (Bildschirmgröße)
 
   // in Pfaden gezeichnetes Bild backen: harte Kanten, 15-Bit-Farben, Kontur, ggf. ganz weiß (Treffer)
@@ -3058,22 +3058,9 @@ const Render = (() => {
           c.drawImage(H.cv, snap(o.x) - H.ax * 2, G - H.ay * 2, H.cv.width * 2, H.cv.height * 2);
           break;
         }
-        case 'bell': {        // Totenglocke im Glockenstuhl: schwingt nach dem Schlag
-          if (warnOnly) break;
-          const x = snap(o.x), sw = o.ringT > 0 ? Math.sin(o.ringT * 18) * o.ringT * 0.5 : 0;
-          box(c, x - 22, G - 110, 6, 110, INK); box(c, x + 16, G - 110, 6, 110, INK);
-          box(c, x - 20, G - 108, 2, 108, '#4a3626'); box(c, x + 18, G - 108, 2, 108, '#4a3626');
-          box(c, x - 26, G - 116, 52, 8, INK); box(c, x - 24, G - 114, 48, 4, '#5a4230');
-          c.save(); c.translate(x, G - 108); c.rotate(sw);
-          box(c, -2, 0, 4, 10, '#2a2a2e');
-          box(c, -12, 10, 24, 6, INK); box(c, -16, 16, 32, 20, INK); box(c, -20, 34, 40, 6, INK);
-          box(c, -10, 12, 20, 4, '#a07a3a'); box(c, -14, 16, 28, 18, '#8a6a30'); box(c, -18, 34, 36, 4, '#6a4e20');
-          box(c, 6, 16, 4, 18, '#c89a50');
-          box(c, -2, 40, 4, 4, '#3a2a1a');
-          c.restore();
-          if (o.rings > 0) box(c, x - 4, G - 80, 2, 12, INK);    // ein Sprung im Erz
+        case 'bell':          // Totenglocke im Glockenstuhl: schwingt nach dem Schlag (js/backdrops.js)
+          if (!warnOnly) BD.graveyard.bell(c, snap(o.x), G, o, t, bare);
           break;
-        }
         case 'pyre': {        // Scheiterhaufen: gestapelte Scheite, darin ein Pfahl, Flammen
           const hw = PROP.pyre.w / 2;
           glow(c, L.fireGlow, o.x, G - 30, 220, 160, 0.6 + 0.15 * Math.sin(t * 9 + o.x));

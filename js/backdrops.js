@@ -2959,188 +2959,724 @@ function makeBackdrops(P) {
   }
 
   /* =========================================================
-     KRÄHENFRIEDHOF – Zerbrochene Reiche (v0.7.3)
+     KRÄHENFRIEDHOF – Zerbrochene Reiche: der geborstene Glockenturm
+     Über der Totenstadt ragt ein aufgerissener Turm, darin schwingt die gesprungene Totenglocke; Krähen kreisen um ihn
      ========================================================= */
+  // Turm: Fuß auf der fernen Ebene, bell = Größe der Glocke darin, Mond am Himmel. In der Arenamitte steht die Sichel links neben der Glockenstube
+  const BELFRY = { x: 682, foot: 398, s: 82, bell: 0.68, base: -1.9, yaw: 0.74, pitch: 0.13, roll: 0, moon: [430, 170, 56], swing: 0.27, pace: 1.12, steps: 15, pivot: [0, 1.36, 0] };
+  const BELFRY_AT = [BELFRY.x, snap(BELFRY.foot + BELFRY.base * BELFRY.s)];
+  const GRAVE_MOON = BELFRY.moon[0] + 72;      // Mond aus Sicht der fernen Ebene, Kamera in der Mitte
+  const GRAVE = {
+    haze: bands([[0, '#10152a'], [0.4, '#202a48'], [0.75, '#3a4866'], [1, '#667690']], 9),
+    far: bands([[0, '#04050c'], [0.18, '#0d1122'], [0.4, '#222a44'], [0.62, '#475272'], [0.82, '#8894b0'], [1, '#e8eef8']], 14),
+    near: bands([[0, '#030409'], [0.22, '#0b0d18'], [0.48, '#1d2234'], [0.72, '#3c445c'], [0.9, '#7c88a2'], [1, '#bcc8da']], 12),
+    earth: bands([[0, '#040408'], [0.3, '#100f18'], [0.6, '#22212e'], [0.85, '#403e4e'], [1, '#6e7084']], 10),
+    // Bronze mit Grünspan; die oberste Stufe ist das Seelenlicht im Sprung der Glocke
+    bell: [...bands([[0, '#07070a'], [0.2, '#1c1714'], [0.42, '#463420'], [0.64, '#86662e'], [0.84, '#ccA050'], [1, '#fce8b0']], 12), [150, 255, 214, 1]],
+    ghost: bands([[0, '#1c8a78', 0], [0.4, '#1c8a78', 0.26], [0.75, '#46c8ac', 0.42], [1, '#a8ffe4', 0.62]], 7),
+    body: bands([[0, '#040408'], [0.35, '#12131e'], [0.7, '#343a4e'], [1, '#a4b0c4']], 8),
+    iron: ['#05060b', '#1e2230', '#5e687e'], bone: ['#07080d', '#5c6070', '#a8aebc'], wood: ['#06060a', '#2a2228', '#6a5a58'],
+  };
+
+  /* ---- Glockenturm (relief) ----
+     x und z sind die beiden Mauerseiten, die Ecke +x+z zeigt zum Betrachter: Dort ist die Glockenstube bis ins Dach herausgebrochen */
+  const slab = (x, y, z, a, b, d) => {
+    const p = Math.abs(x) - a, q = Math.abs(y) - b, r = Math.abs(z) - d;
+    return wyrmLen(Math.max(p, 0), Math.max(q, 0), Math.max(r, 0)) + Math.min(Math.max(p, q, r), 0);
+  };
+  // Spitzbogen im Schnitt: < 0 = in der Öffnung
+  const lancet = (u, v, hw, v0, v1) => Math.max(v < v1 ? Math.abs(u) - hw : Math.sqrt((Math.abs(u) + hw * 0.6) ** 2 + (v - v1) ** 2) - hw * 1.6, v0 - v);
+  const belfryTear = (x, y, z) => {      // > 0: dort fehlt das Mauerwerk; gezackt in Steinlagen
+    const row = Math.floor(y * 9), jag = (wyrmHash(row, 5) - 0.5) * 0.2 + (wyrmHash(Math.floor((x - z) * 5), row >> 1) - 0.5) * 0.16;
+    const low = 0.4 + (wyrmNoise((x - z) * 3 + 9, 4) - 0.5) * 0.36;
+    return Math.min(x + z - 0.74 - jag - Math.max(0, 0.75 - y) * 0.3 + Math.max(0, y - 1.55) * 0.55, y - low);
+  };
+  function belfryDist(x, y, z) {
+    const ax = Math.abs(x), az = Math.abs(z);
+    let d = slab(x, y + 0.92, z, 0.7, 1.04, 0.7);
+    if (y < -1.3) {
+      d = Math.min(d, slab(x, y + 1.76, z, 0.84, 0.2, 0.84), slab(x, y + 1.5, z, 0.78, 0.08, 0.78));
+      d = Math.max(d, -Math.max(lancet(x + 0.02, y, 0.24, -1.95, -1.28), 0.5 - z));           // Tor
+    }
+    d = Math.min(d, slab(ax - 0.68, y + 0.95, az - 0.68, 0.12, 1.0, 0.12), slab(x, y + 0.78, z, 0.76, 0.045, 0.76));      // Eckstreben, Gesims
+    if (y > -0.75 && y < 0) d = Math.max(d, -Math.max(lancet(x, y, 0.085, -0.6, -0.26), 0.5 - z), -Math.max(lancet(z, y, 0.085, -0.6, -0.26), 0.5 - x));
+    d = Math.min(d, slab(x, y - 0.08, z, 0.8, 0.05, 0.8), slab(x, y - 0.17, z, 0.86, 0.05, 0.86));
+    if (y > -0.1) {
+      // Glockenstube: vier Pfeiler, hohe Bögen, Gesims und der Stumpf des Helms
+      let b = Math.max(slab(x, y - 0.85, z, 0.76, 0.68, 0.76), -slab(x, y - 0.86, z, 0.6, 0.66, 0.6));
+      const open = Math.min(lancet(x, y, 0.45, 0.3, 0.92), lancet(z, y, 0.45, 0.3, 0.92));
+      b = Math.max(b, -open);
+      b = Math.min(b, Math.max(slab(x, y - 1.55, z, 0.85, 0.06, 0.85), -slab(x, y - 1.55, z, 0.55, 0.2, 0.55)));
+      if (y > 1.4) {
+        const hw = 0.82 - (y - 1.6) * 0.5, m = Math.max(ax, az);
+        const top = 2.12 + (wyrmNoise(x * 4 + 3, z * 4 + 11) - 0.5) * 0.5 - (x + z) * 0.42;      // abgebrochener Helm
+        b = Math.min(b, Math.max((m - hw) * 0.88, -(m - hw + 0.07) * 0.88, 1.6 - y, (y - top) * 0.6));
+      }
+      b = Math.max(b, belfryTear(x, y, z) * 0.6);
+      d = Math.min(d, b);
+      if (y > 1.05) d = Math.min(d, wyrmBone(x + 0.66, y - 1.4, z - 0.66, 0.075, 1.32, 0, -1.32, 0.075));                     // Glockenbalken
+    }
+    return d * 0.94;
+  }
+  // Riss von der Bresche hinab bis zum Tor, auf der linken Mauer
+  const belfryCrack = (u, y) => Math.abs(u - 0.32 + (y + 0.1) * 0.16 - (wyrmNoise(y * 4.5, 8) - 0.5) * 0.36 - (wyrmNoise(y * 13, 3) - 0.5) * 0.09) < 0.012 + Math.max(0, y + 1.2) * 0.02;
+  const belfry = relief({
+    dist: belfryDist, axes: reliefAxes(BELFRY), s: BELFRY.s, box: { x: -112, y: -200, w: 114, h: 182 }, key: [-0.78, 0.46, 0.42], fill: [0.75, 0.2, 0.62], fillK: 0.2,
+    tint([x, y, z]) {
+      const left = Math.abs(z) > Math.abs(x) - 0.001, u = left ? x : z;
+      if (y > 1.63) {      // Schieferdach in Lagen, einzelne Platten fehlen
+        const row = Math.floor(y * 15), own = wyrmHash(Math.floor(u * 9 + (row & 1) * 0.5), row);
+        return (own > 0.86 ? 0.16 : 0.5 + own * 0.4) * (y * 15 - row < 0.22 ? 0.4 : 1);
+      }
+      if (Math.abs(x + z) < 0.09 && y > 1.3 && y < 1.5 && Math.abs(x) < 0.62) return 0.6 + 0.4 * wyrmNoise((x - z) * 9, y * 50);
+      const inner = y > 0.3 && Math.max(Math.abs(x), Math.abs(z)) < 0.62 ? 0.6 : 1;
+      if (left && y < 0.1 && z > 0 && belfryCrack(u, y)) return 0.06;
+      const st = masonry(u * 82 + 400, (3 - y) * 82, 17, 9, left ? 3 : 7, 0.42), damp = Math.max(0, wyrmNoise(u * 9, y * 1.1 + 30) - 0.52) * 1.5 * clamp(0.5 - y * 0.6, 0, 1);
+      return clamp((0.26 + st * 1.7) * inner - damp, 0.06, 1.25);
+    },
+  });
+
+  /* ---- Totenglocke: hängt am Balken, wird in BELFRY.steps Lagen gebacken; ein Sprung zieht sich vom Rand herauf ---- */
+  const BELL_R = [[-0.02, 0.1], [-0.1, 0.3], [-0.2, 0.38], [-0.45, 0.42], [-0.7, 0.485], [-0.86, 0.57], [-0.96, 0.62], [-1.02, 0.6]];
+  const bellR = (y) => {
+    if (y > BELL_R[0][0]) return BELL_R[0][1];
+    for (let i = 1; i < BELL_R.length; i++) if (y >= BELL_R[i][0]) { const [a, p] = BELL_R[i - 1], [b, q] = BELL_R[i]; return lerp(p, q, (y - a) / (b - a)); }
+    return 0.6;
+  };
+  const bellCrack = (a, y, k) => y < -0.3 && Math.abs(a - 0.52 - (wyrmNoise(y * 9, 2) - 0.5) * 0.5 - (wyrmNoise(y * 26, 6) - 0.5) * 0.16) < (0.03 + Math.max(0, -y - 0.45) * 0.12) * k;
+  function bellDist(x, y, z) {
+    const q = Math.sqrt(x * x + z * z), v = y + 0.1, r = bellR(v);
+    let d = Math.max((q - r) * 0.72, v + 0.02, -1.02 - v);
+    for (const b of [-0.22, -0.52, -0.84]) d = Math.min(d, Math.sqrt((q - bellR(b)) ** 2 + (v - b) ** 2) - 0.032);      // Zierringe: breiter als ein Weltpixel, sonst flimmern sie
+    if (v < -0.16) d = Math.max(d, -(Math.max((q - r + 0.07) * 0.72, v + 0.16)));
+    return Math.min(d, slab(x, y + 0.04, z, 0.05, 0.1, 0.13)) * 0.94;
+  }
+  const bellAt = (n) => (n / (BELFRY.steps - 1) * 2 - 1) * BELFRY.swing;
+  const bells = [];
+  // roll = Ausschlag, s = Größe, split = Breite des Sprungs (0 = heil)
+  const castBell = (roll, s, frame, split) => relief({
+    dist: bellDist, axes: reliefAxes({ yaw: 0, pitch: 0.2, roll }), s, box: frame, key: [-0.74, 0.5, 0.45], fill: [0.8, -0.1, 0.5], fillK: 0.2,
+    tint([x, y, z]) {
+      const a = Math.atan2(x, z), v = y + 0.1, q = Math.sqrt(x * x + z * z);
+      if (q < bellR(v) - 0.03 && v < -0.16) return 0.12;
+      if (split && z > 0 && bellCrack(a, v, split)) return 400;                      // Seelenlicht bricht durch den Sprung
+      const text = v > -0.48 && v < -0.26 && Math.abs(v + 0.37) < 0.075 && wyrmHash(Math.floor(a * 14), Math.floor(v * 26)) > 0.5 ? 0.55 : 1;      // Inschrift
+      const green = wyrmNoise(a * 3.4 + 5, v * 3 + 2) * 0.7 + wyrmNoise(a * 11, v * 9) * 0.3;
+      return (0.62 + 0.24 * wyrmNoise(a * 8, v * 14) - Math.max(0, green - 0.55) * 1.2) * text;
+    },
+  });
+  const bakeBell = (n) => makeLayer(136, 128, (c) => castBell(BELFRY.roll + bellAt(n), BELFRY.s * BELFRY.bell, { x: -68, y: -12, w: 68, h: 58 }, 1).draw(c, 68, 12, GRAVE.bell)).c;
+  let belfryFront = null;      // was vor der Glocke steht (Bruchkante, hängender Bogen): liegt über ihr
+  const graveWarm = () => {
+    if (belfry.warm()) return true;
+    if (bells.length < BELFRY.steps) { bells.push(bakeBell(bells.length)); return true; }
+    return angel.warm() || (graveLampPic(0), tollPic(), cryptPic(), false);
+  };
+
+  /* Weinender Engel (relief): Hände vor dem Gesicht, große Schwingen, das Gewand fällt in Falten auf den Sockel */
+  function angelDist(px, y, z) {
+    const x = Math.abs(px), join = wyrmJoin;
+    const ball = (a, b, d, rx, ry, rz) => wyrmBall(x - a, y - b, z - d, rx, ry, rz);
+    const bone = (a, b, d, ra, e, f, g, rb) => wyrmBone(x - a, y - b, z - d, ra, e - a, f - b, g - d, rb);
+    const q = clamp((0.45 - y) / 1.55, 0, 1), fold = 0.02 * Math.sin(Math.atan2(px, z) * 11 + y * 1.3) * q;
+    let d = Math.max(Math.sqrt(px * px + z * z * 1.5) - 0.2 - q * q * 0.26 - fold, y - 0.62, -1.12 - y) * 0.86;      // Gewand
+    d = join(d, ball(0, 0.62, 0, 0.27, 0.26, 0.17), 0.1);
+    d = join(d, bone(0, 0.8, 0.02, 0.09, 0, 1.02, 0.14, 0.1), 0.05);
+    d = Math.min(d, ball(0, 1.17, 0.2, 0.19, 0.23, 0.21));                                                          // gesenktes Haupt
+    d = Math.min(d, ball(0, 1.24, 0.1, 0.225, 0.23, 0.22), bone(0.17, 1.14, 0.04, 0.09, 0.22, 0.72, 0.06, 0.05));     // Haar
+    d = join(d, bone(0.25, 0.74, 0, 0.1, 0.36, 0.52, 0.22, 0.085), 0.05);                                           // Arme
+    d = Math.min(d, bone(0.36, 0.52, 0.22, 0.09, 0.1, 0.98, 0.4, 0.055), ball(0.085, 1.09, 0.42, 0.07, 0.13, 0.05));
+    // Schwingen: Bug hoch über den Schultern, die Federn fallen dahinter bis zum Saum
+    const w = (x - 0.16) / 0.78, back = z + 0.2 + w * 0.16;
+    if (w > -0.4 && w < 1.3) {
+      const crest = 1.02 + 0.52 * Math.sin(clamp(w, 0, 1) * 2.0) - Math.max(0, w - 0.8) * 1.4, hem = -0.62 + 0.9 * clamp(w, 0, 1) ** 1.6;
+      const quill = 0.03 * Math.abs(Math.sin(w * 13 + (y < 0.7 ? 0 : 1.2)));
+      d = Math.min(d, Math.max((y - crest) * 0.7, (hem - y + quill * 2.4) * 0.7, (x - 0.98) * 0.9, (0.1 - x), Math.abs(back) - 0.05 - quill));
+    }
+    return Math.min(d, slab(px, y + 1.22, z, 0.5, 0.1, 0.36), slab(px, y + 1.46, z, 0.42, 0.16, 0.3), slab(px, y + 1.68, z, 0.54, 0.08, 0.4)) * 0.9;
+  }
+  const ANGEL = { s: 62, foot: 1.74 };
+  const angel = relief({
+    dist: angelDist, axes: reliefAxes({ yaw: 0.42, pitch: 0.06, roll: 0.02 }), s: ANGEL.s, box: { x: -68, y: -112, w: 68, h: 112 }, key: [-0.66, 0.5, 0.62], fill: [0.8, 0.1, 0.5], fillK: 0.15,
+    tint([x, y, z]) {
+      const moss = Math.max(0, wyrmNoise(x * 5 + 7, y * 1.6 + z) - 0.55) * 1.3, tear = y < 1.0 && y > -0.2 && z > 0.1 && Math.abs(Math.abs(x) - 0.09 - (wyrmNoise(y * 6, 3) - 0.5) * 0.05) < 0.02 ? 0.3 : 1;
+      const wing = z < -0.1 && Math.abs(x) > 0.2 && y > -0.7 ? 0.6 + 0.4 * Math.abs(Math.sin((Math.abs(x) - 0.2) * 21 + (Math.floor(y * 3) & 1) * 1.6)) : 1;
+      return (0.72 + 0.4 * wyrmNoise(x * 9 + z * 5, y * 9) - moss) * tear * wing;
+    },
+  });
+
+  /* Grabmal aus einer Helligkeitsfunktion: u quer, v über dem Boden, um tilt gekippt. kind = crypt | obelisk | cross | slab | table */
+  function tomb(c, kind, x, foot, w, hh, seed, cols, mx, { tilt = 0, add = 0, rim = 0.42, scale = 1 } = {}) {
+    const hw = w / 2, ct = Math.cos(tilt), st = Math.sin(tilt), side = x < mx ? 1 : -1, m = 1.7 * scale;
+    const stone = (X, Y, k) => masonry(X + seed * 31, Y, 13 * scale, 7 * scale, seed, k);
+    const f = {
+      crypt(u, v, X, Y) {
+        const a = Math.abs(u), wall = hh * 0.62;
+        if (v > hh) return v < hh + 13 * scale && a < m || Math.abs(v - hh - 8 * scale) < m && a < 5 * scale ? 0.5 : null;
+        if (v > wall) {
+          const e = hw * 1.08 * (1 - (v - wall) / (hh - wall)) - a;
+          if (v < wall + 4 * scale) return a > hw * 1.1 ? null : v < wall + 1.5 * scale ? 0.1 : 0.62;
+          return e < 0 ? null : e < 4 * scale ? 0.56 : Math.hypot(u, v - wall - (hh - wall) * 0.38) < 5 * scale ? 0.06 : stone(X, Y, 0.28);
+        }
+        if (a > hw) return null;
+        const g = roundArch(u, v, hw * 0.27, -9, hh * 0.27);
+        if (g > 0) return g < 1.6 ? 0.5 : 0.02;
+        if (v < 5 * scale) return 0.5;
+        const p = Math.min(Math.abs(a - hw * 0.86), Math.abs(a - hw * 0.46)) / (hw * 0.1);
+        if (p < 1) return (v > wall - 6 * scale || v < 9 * scale ? 0.66 : 0.52) - (u * side > 0 ? 0 : 0.1) - p * 0.14;
+        return a < hw * 0.46 ? stone(X, Y, 0.27) : 0.13;
+      },
+      obelisk(u, v, X, Y) {
+        const a = Math.abs(u), foot = hh * 0.2;
+        if (v < foot) return a > hw * (v < foot * 0.4 ? 1 : 0.8) ? null : v > foot - 2 * scale || Math.abs(v - foot * 0.4) < 1.4 ? 0.64 : 0.32;
+        const r = hw * (0.56 - 0.24 * (v - foot) / (hh - foot)) * (v > hh * 0.93 ? (hh - v) / (hh * 0.07) : 1);
+        return a > r ? null : clamp(0.34 + (u * side > r * 0.2 ? 0.14 : -0.06) + (stone(X, Y, 0.3) - 0.3) * 0.5, 0, 1);
+      },
+      cross(u, v, X, Y) {
+        const a = Math.abs(u), t = Math.max(1.6, hw * 0.24), y0 = hh * 0.68;
+        if (Math.abs(Math.hypot(u, v - y0) - hw * 0.62) < t * 0.44 && seed % 3 === 0) return 0.42;
+        if (v > hh || !(a < t || (Math.abs(v - y0) < t && a < hw && !(seed % 5 === 0 && u > hw * 0.3)))) return null;
+        return 0.34 + (u * side > 0 ? 0.12 : 0) + (wyrmNoise(X * 0.15, Y * 0.15) - 0.5) * 0.3;
+      },
+      slab(u, v, X, Y) {
+        const top = hh - hw * 0.7, a = Math.abs(u), e = v < top ? hw - a : seed % 3 ? hw - Math.hypot(u, (v - top) * 1.4) : (hh - v) * 0.8 - a * 0.5 + hw * 0.2;
+        if (a > hw || v > hh || e < 0) return null;
+        if (e < 2 * scale) return 0.52;
+        const line = hh * 0.62 - v;
+        if (hw > 8 && line > 0 && line < hh * 0.36 && a < hw * 0.62 && line % (5 * scale) < 1.8 && wyrmHash(Math.floor(X / 3), Math.floor(line / 5) + seed) > 0.25) return 0.1;
+        return clamp(0.32 + (wyrmNoise(X * 0.12 + seed, Y * 0.12) - 0.5) * 0.36 - Math.max(0, 0.16 - v / hh) * 0.8, 0.04, 1);
+      },
+    }[kind];
+    litStone(c, x - w - hh * Math.abs(st) - 12, foot - hh - 24 * scale, w * 2 + hh * Math.abs(st) * 2 + 24, hh + 26 * scale + w * Math.abs(st), (X, Y) => {
+      if (Y > foot + 2) return null;
+      const dx = X - x, dy = foot - Y, k = f(dx * ct - dy * st, dx * st + dy * ct, X, Y);
+      return k === null || dx * st + dy * ct < -3 ? null : clamp(k + add, 0, 1);
+    }, cols, mx, rim);
+  }
+
+  /* ---- Krähen ---- Flugbilder nach rechts und sitzende, 1 Zeichen = 1 Weltpixel; X Leib, x Glanz, o Auge */
+  const CROW_FLY = [
+    ['...XX......', '...XXX.....', '....XXX....', 'XX..XXXXX..', '.XXXXXXXXXX', '...XXXXX...'],
+    ['...........', '.XXXX......', '...XXXXXX..', 'XX.XXXXXXX.', '.XXXXXXXXXX', '...XXXX....'],
+    ['...........', '...........', 'XX..XXXXX..', '.XXXXXXXXXX', '..XXXXXX...', '.XXXX......', '.XX........'],
+    ['...........', '...........', 'XX..XXXXX..', '.XXXXXXXXXX', '...XXXXX...', '....XXX....', '....XX.....'],
+  ];
+  const CROW_SIT = [
+    ['....XXX..', '....XoXXX', '...XXXX..', '..xXXX...', '.xXXXX...', 'XXXXX....', 'XX.X.X...'],
+    ['.........', '...XXX...', '...XoXXX.', '..xXXX...', '.xXXXX...', 'XXXXX....', 'XX.X.X...'],
+    ['...XXX...', 'XXXoX....', '..XXXX...', '..xXXX...', '.xXXXX...', 'XXXXX....', 'XX.X.X...'],
+  ];
+  const crowPics = new Map();
+  function crowPic(set, n, dir, col, hi) {
+    const key = [set === CROW_FLY ? 'f' : 's', n, dir, col].join();
+    let p = crowPics.get(key);
+    if (!p) {
+      const rows = set[n], W = rows[0].length;
+      crowPics.set(key, p = makeLayer(W * 2, rows.length * 2, (c) => rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') box(c, (dir > 0 ? i : W - 1 - i) * 2, j * 2, 2, 2, ch === 'X' ? col : ch === 'x' ? hi : '#a8ffe4'); }))));
+    }
+    return p.c;
+  }
+  const crowFly = (c, x, y, t, s, dir, col) => { const p = crowPic(CROW_FLY, [0, 1, 2, 3, 2, 1][Math.floor(t * 9 + s * 5) % 6], dir, col, col); c.drawImage(p, snap(x) - 10, snap(y) - 6, p.width * 2, p.height * 2); };
+  // sitzend: Fuß bei (x, y); schaut sich um, pickt, schlägt beim Glockenschlag kurz mit den Flügeln
+  function crowSit(c, x, y, t, s, dir, startle, col = '#07080f', hi = '#46526e') {
+    if (startle > 0.55 && s % 1 < 0.7) { crowFly(c, x, y - 8 - startle * 10, t * 1.6, s, dir, col); return; }
+    const q = (t * 0.23 + s * 1.37) % 1, p = crowPic(CROW_SIT, q < 0.08 || (q > 0.13 && q < 0.18) ? 1 : q > 0.6 && q < 0.82 ? 2 : 0, dir, col, hi);
+    c.drawImage(p, snap(x) - 8, snap(y) - 14, p.width * 2, p.height * 2);
+  }
+  // Schwung der Glocke −1…1 und Nachhall 1 → 0 nach jedem Schlag (am Ende jedes Schwungs)
+  const bellPhase = (t) => { const p = t * BELFRY.pace, q = ((p / Math.PI - 0.5) % 1 + 1) % 1; return [Math.sin(p), Math.max(0, 1 - q * 1.5), Math.floor(p / Math.PI - 0.5)]; };
+
   function graveyardSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#05060c'], [0.45, '#0c1220'], [0.8, '#18222e'], [1, '#26303a'],
-    ], 9));
-    stars(c, w, 70, 211, ['#2a3446', '#4a5670', '#8a96b0'], h * 0.5);
-    // Mondsichel hinter Wolkenfetzen
-    const mx = 560, my = 118;
-    halo(c, mx, my, 200, [[0, '#a8c0d0', 0.3], [0.4, '#6a8aa0', 0.12], [1, '#3a5068', 0]]);
-    // die Sichel: die Scheibe wird ausgespart, Himmel und Schein bleiben dahinter sichtbar
-    crescent(c, mx, my, 38, [[0, '#f0f6ff'], [0.5, '#c8d8e8'], [1, '#7a8aa0']], 16, -8, 0.9);
-    const rc = mulberry32(212);
-    cloudBank(c, rc, mx - 190, my + 50, 220, '#0a0e18', '#4a5a6a', 12, '#101624');
-    cloudBank(c, rc, mx + 50, my - 40, 120, '#0e1420', '#6a7a8a', 6);
-    cloudBank(c, rc, 60, 160, 320, '#101824', '#1e2a38', 16);
-    cloudBank(c, rc, w - 330, 104, 220, '#0e1420', '#22303e', 12);
-    shaft(c, mx - 60, my + 60, 50, 240, -120, '#a8c0d0', 0.07);
+    const [mx, my, mr] = BELFRY.moon;
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y + (wyrmNoise(x * 0.006, y * 0.016 + 5) - 0.5) * 0.2, bands([
+      [0, '#04050d'], [0.32, '#0a0e20'], [0.6, '#161d38'], [0.84, '#2b3654'], [1, '#4c5a76'],
+    ], 13));
+    stars(c, w, 90, 211, ['#262e48', '#4a5474', '#8c98b8', '#dfe6f8'], h * 0.5);
+    halo(c, mx, my, 300, [[0, '#c8d4ec', 0.42], [0.22, '#8c9cc4', 0.26], [0.55, '#4a5a88', 0.13], [1, '#2a3660', 0]], 10);
+    disc(c, mx, my, mr - 2, [[0, '#2c3654'], [1, '#1e2742']]);                      // aschfahles Licht auf der dunklen Seite
+    crescent(c, mx, my, mr, [[0, '#ffffff'], [0.45, '#e6ecf6'], [0.8, '#b0bcd2'], [1, '#76849f']], 22, -12, 0.92);
+    dither(c, mx - mr, my - mr, mr * 2, mr * 2, (x, y) => {                          // Krater
+      const n = wyrmNoise(x * 0.06 + 13, y * 0.065 + 2) * 0.7 + wyrmNoise(x * 0.15, y * 0.15) * 0.3;
+      return Math.hypot(x - mx, y - my) > mr - 3 || Math.hypot(x - mx - 22, y - my + 12) < mr * 0.92 + 2 || n < 0.54 ? null : (n - 0.54) * 5;
+    }, bands([[0, '#b4c0d6', 0.5], [1, '#8492ac', 0.9]], 4));
+    // zerrissene Wolken, um den Mond hell gesäumt
+    dither(c, 0, 30, w, 290, (x, y) => {
+      const n = wyrmNoise(x * 0.008 + y * 0.014, y * 0.04 + 24) * 0.62 + wyrmNoise(x * 0.028, y * 0.1 + 2) * 0.38, d = Math.hypot(x - mx, y - my);
+      const k = (n - 0.5) * 4.4 * Math.min(1, (y - 30) / 50, (320 - y) / 80);
+      return k <= 0 || d < mr + 3 ? null : clamp(k * Math.min(1, (d - mr) / 40), 0, 1);
+    }, bands([[0, '#141a30', 0.12], [0.4, '#0f1428', 0.5], [1, '#080b18', 0.86]], 9));
+    const rc = mulberry32(212);      // Fetzen vor und unter der Sichel, vom Mond gesäumt
+    cloudBank(c, rc, mx - 200, my + 62, 250, '#0c1022', '#5c6a90', 12, '#161c34'); cloudBank(c, rc, mx + 20, my + 34, 190, '#0a0e1e', '#8492b6', 9, '#161c34'); cloudBank(c, rc, mx - 130, my - 44, 120, '#0a0d1c', '#6a789e', 6);
   }
   function graveyardSkyFx(c, t, ox, oy) {
-    flyers(c, t, ox, oy, { n: 9, y0: 50, y1: 190, sp: 30, size: 2, col: '#04060a', seed: 7, flap: 6 });
-  }
-
-  // Kapellenfenster und Geisterlichter in den Mausoleen (für die Fx)
-  const graveWins = [], graveGhosts = [];
-  function graveyardFarFx(c, t, ox, oy) { flickerWins(c, graveWins, t, ox, oy, ['#1a3a3a', '#4a8a80', '#9affe0']); }
-  function graveyardMidFx(c, t, ox, oy) {
-    for (const gh of graveGhosts) {
-      const x = ox + gh.x;
-      if (x < -30 || x > VIEW_W + 30) continue;
-      const p = 0.5 + 0.5 * Math.sin(t * 1.1 + gh.s * 4);
-      const bob = Math.round(Math.sin(t * 0.8 + gh.s) * 3) * 2;
-      c.save(); c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = 0.12 + 0.2 * p;
-      pixEllipse(c, x, oy + gh.y + bob, 12, 16, '#7affd8');
-      c.globalAlpha = 0.3 + 0.4 * p;
-      pixEllipse(c, x, oy + gh.y + bob - 4, 4, 5, '#c0fff0');
-      c.restore();
+    const [mx, my] = BELFRY.moon;
+    for (let i = 0; i < 9; i++) {      // ein ferner Zug quer am Mond vorbei
+      const x = ((t * 15 + i * 23 + (i % 3) * 9) % 1240) - 140;
+      wing(c, ox + x, oy + my + 26 + Math.abs(i - 4) * 7 - x * 0.05 + Math.sin(t * 1.4 + i) * 4, Math.floor(t * 5 + i * 1.7) % 2, 2, x > mx - 60 && x < mx + 60 ? '#060811' : '#0a0e1c');
     }
   }
+
+  let graveCandles = [], graveCrows = [], graveWindows = [], ringer = null;
   function graveyardFar(c, w, h) {
-    const r = mulberry32(223);
-    const line = ridgeFn(332, 30, 12, 4, 223);
-    fillRidge(c, w, h, line, '#0c1018', '#1a2230');
-    // Friedhofskapelle mit spitzem Turm auf dem Hügel
-    const cx = snap(w * 0.4), by = snap(line(cx) + 6);
-    box(c, cx - 40, by - 60, 80, 60, '#0a0e16');
-    for (let k = -40; k < 40; k += 4) box(c, cx + k, by - 60 - (20 - Math.abs(k) / 2), 4, 20 - Math.abs(k) / 2, '#0a0e16');
-    box(c, cx + 20, by - 130, 24, 70, '#0a0e16');
-    for (let k = 0; k < 24; k += 2) box(c, cx + 20 + k, by - 130 - (12 - Math.abs(k - 11)), 2, 12 - Math.abs(k - 11), '#0a0e16');
-    box(c, cx + 31, by - 158, 2, 16, '#0a0e16'); box(c, cx + 27, by - 152, 10, 2, '#0a0e16');
-    box(c, cx + 28, by - 112, 8, 12, '#2a3a40');                // dunkles Turmfenster
-    box(c, cx - 8, by - 34, 12, 20, '#1a2a2a');                 // Kapellenfenster (Licht flackert in graveyardFarFx)
-    graveWins.length = 0;
-    graveWins.push({ x: cx - 6, y: by - 32, w: 8, h: 16, s: 1 }, { x: cx + 30, y: by - 110, w: 4, h: 8, s: 4 });
-    // Kreuze und Grabsteine auf dem Kamm, Krähen darauf
-    for (let x = 20; x < w; x += 24 + r() * 50) {
-      const y = snap(line(x));
-      if (r() < 0.5) {
-        box(c, x, y - 20, 4, 20, '#0c1018'); box(c, x - 6, y - 14, 16, 4, '#0c1018');
-        if (r() < 0.45) { box(c, x - 2, y - 26, 8, 6, '#05060a'); box(c, x + 6, y - 28, 4, 2, '#05060a'); box(c, x - 4, y - 22, 2, 2, '#05060a'); }
-      } else { box(c, x - 4, y - 12, 10, 12, '#0c1018'); box(c, x - 2, y - 14, 6, 2, '#0c1018'); }
+    const r = mulberry32(223), { x: tx, foot } = BELFRY, MX = GRAVE_MOON, [ax, ay] = BELFRY_AT;
+    graveCandles = []; graveCrows = []; graveWindows = [];
+    const KIND = ['slab', 'cross', 'slab', 'obelisk', 'cross', 'crypt', 'slab'];
+    // Totenstadt am Hang: Reihe über Reihe, jede näher, größer und dunkler
+    const terrace = (line, cols, add, size, step, seed, skip) => {
+      const top = perLine(line);
+      const put = [];
+      for (let x = -10; x < w + 10; x += step * (0.5 + r() * 0.9)) {
+        const k = KIND[(r() * KIND.length) | 0], big = k === 'crypt' ? 2.3 : k === 'obelisk' ? 1 : 0.62, hh = size * (k === 'crypt' ? 1.35 : k === 'obelisk' ? 1.9 : 1) * (0.75 + r() * 0.5);
+        if (!(skip && skip(x))) put.push([k, x, big * size * (0.8 + r() * 0.4), hh, (r() - 0.5) * (k === 'crypt' || k === 'obelisk' ? 0.05 : 0.26)]);
+        if (k === 'crypt') x += size * 1.3;
+      }
+      for (const [k, x, tw, hh, tilt] of put) tomb(c, k, x, line(x) + 5, tw, hh, (x * 7 | 0) % 29 + 1, cols, MX, { tilt, add, rim: 0.36, scale: Math.max(0.6, size / 34) });
+      dither(c, 0, 250, w, h - 250, (x, y) => {
+        const d = y - top(x);
+        return d < 0 ? null : clamp(0.34 + add + (d < 3 ? 0.26 * Math.exp(-Math.abs(x - MX) / 380) : 0) - d / 130 + (wyrmNoise(x * 0.05, y * 0.11 + seed) - 0.5) * 0.26, 0, 1);
+      }, cols);
+      for (const [k, x, , hh] of put) {
+        if (r() < 0.34) graveCandles.push([snap(x + (r() - 0.5) * 10), snap(line(x) + 5), r() * 9]);
+        if (k !== 'crypt' && size > 20 && r() < 0.3) graveCrows.push([snap(x), line(x) + 5 - hh, r() * 9, r() < 0.5 ? 1 : -1]);
+      }
+    };
+    const veil = (y0, a) => dither(c, 0, y0, w, 100, (x, y) => (1 - Math.abs(y - y0 - 50) / 50) * (1.15 + (wyrmNoise(x * 0.011, y * 0.04) - 0.5) * 1.1), bands([[0, '#5a6a8c', 0], [0.5, '#4e5e80', a * 0.5], [1, '#7484a4', a]], 6), true);
+    terrace((x) => 312 + Math.sin(x * 0.006 + 1) * 13 + Math.sin(x * 0.021) * 4 - 26 * Math.exp(-(((x - 960) / 170) ** 2)) - 22 * Math.exp(-(((x - 180) / 190) ** 2)), GRAVE.haze, 0.1, 17, 17, 3);
+    // Zypressen im Dunst
+    for (const [x, hh] of [[60, 92], [92, 70], [250, 84], [352, 62], [806, 76], [900, 98], [934, 74], [1056, 90]]) {
+      const b = 330, wd = perLine((y) => hh * 0.1 * Math.sin(clamp((b - y) / hh, 0, 1) ** 0.6 * Math.PI) + (wyrmHash(y >> 1, x) - 0.5) * 4);
+      dither(c, x - 16, b - hh, 32, hh, (X, Y) => (Math.abs(X - x) > wd(Y) ? null : 0.12 + (Y - b + hh) / hh * 0.3 + ((MX - x) * (X - x) > 0 && Math.abs(X - x) > wd(Y) - 2.5 ? 0.24 : 0)), GRAVE.haze);
     }
-    // ein Galgenbaum mit drei Gehenkten
-    const gt = snap(w * 0.78), gb = snap(line(gt));
-    branchTree(c, r, gt, gb + 2, -Math.PI / 2 - 0.1, 50, 10, 3, '#0a0e14', 0.6);
-    c.strokeStyle = '#0a0e14'; c.lineWidth = 5; c.beginPath(); c.moveTo(gt - 2, gb - 44); c.lineTo(gt + 70, gb - 62); c.stroke();
-    [[24, 10], [44, 16], [62, 8]].forEach(([dx, len]) => hanged(c, gt + dx, gb - 52 - dx * 0.22, len, '#0a0e14'));
-    // kahle Eiben
-    for (let x = 60; x < w; x += 160 + r() * 200) branchTree(c, r, x, line(x) + 2, -Math.PI / 2 + (r() - 0.5) * 0.2, 40 + r() * 30, 8, 4, '#0a0e14', 0.5);
+    veil(276, 0.34);
+    terrace((x) => 344 + Math.sin(x * 0.009 + 2.4) * 9 + Math.sin(x * 0.03) * 3 - 16 * Math.exp(-(((x - 60) / 130) ** 2)), GRAVE.far, 0.07, 27, 26, 7, (x) => Math.abs(x - tx) < 96);
+    veil(312, 0.3);
+
+    // Hügel mit dem Turm
+    const knoll = perLine((x) => foot + 6 - 14 * Math.exp(-(((x - tx) / 150) ** 2)) + 10 * Math.min(1, Math.abs(x - tx) / 420) + (wyrmNoise(x * 0.05, 5) - 0.5) * 9);
+    dither(c, 0, 330, w, h - 330, (x, y) => {
+      const d = y - knoll(x);
+      return d < 0 ? null : clamp(0.34 + (d < 3 ? 0.3 * Math.exp(-Math.abs(x - MX) / 420) : 0) - d / 170 + (wyrmNoise(x * 0.06, y * 0.14) - 0.5) * 0.3 - 0.16 * Math.exp(-(((x - tx - 90) / 70) ** 2)), 0, 1);
+    }, GRAVE.far);
+    belfry.draw(c, ax, ay, GRAVE.far);
+    // Grünspan läuft unter dem Gesims die Mauer hinab, Seelenlicht liegt in der Glockenstube
+    const P = (x, y, z) => belfry.pt(ax, ay, x, y, z), [gx, gy] = P(0, 0.62, 0);
+    dither(c, gx - 74, gy - 70, 148, 130, (x, y) => 0.92 - Math.hypot((x - gx) / 72, (y - gy) / 62) + (wyrmNoise(x * 0.08, y * 0.08) - 0.5) * 0.16, GRAVE.ghost, true);
+    belfryFront = makeLayer(228, 200, (f) => {
+      belfry.draw(f, 112, 200, GRAVE.far, 0.04);
+      dither(f, 112 + gx - ax - 74, 200 + gy - ay - 70, 148, 130, (x, y) => 0.8 - Math.hypot((x - 112 - gx + ax) / 72, (y - 200 - gy + ay) / 62) + (wyrmNoise(x * 0.08, y * 0.08) - 0.5) * 0.16, GRAVE.ghost, true);
+    }).c;
+    while (bells.length < BELFRY.steps) bells.push(bakeBell(bells.length));
+    for (const [x, y, z, ww, hh] of [[0, -0.5, 0.7, 6, 22], [0.7, -0.5, 0, 6, 22]]) { const [X, Y] = P(x, y, z); graveWindows.push([snap(X), snap(Y) - 6, ww, hh, r() * 9]); }
+    const [dx, dy] = P(-0.02, -1.5, 0.6); graveWindows.push([snap(dx), snap(dy), 14, 30, 4]);
+
+    // Bruch am Fuß: herabgestürzte Quader, die Spitze des Helms mit dem Kreuz liegt im Gras
+    const Q = mulberry32(37), STONE = ['#05060c', '#262e46', '#7e8aa6'];
+    for (let i = 0; i < 46; i++) {
+      const q = Q(), side = Q() < 0.62 ? -1 : 1, x = tx + side * (40 + q * q * 130), y = knoll(x) + 2 + Q() * 16, s = (3 + Q() * 8) * (1 - q * 0.4);
+      hoardPoly(c, x, y, (Q() - 0.5) * 0.9, [[-s * 1.2, 0], [-s * 1.1, -s], [s * 1.1, -s * 1.1], [s * 1.3, 0]], STONE, 2);
+    }
+    const sx = tx - 142, sy = knoll(sx) + 10;
+    hoardPoly(c, sx, sy, -0.16, [[52, -4], [50, -40], [30, -38], [-34, -10], [-36, -5], [32, 2]], ['#05060c', '#1c2238', '#7e8aa6']);
+    for (let k = 0; k < 6; k++) litLine(c, [[sx + 40 - k * 12, sy - 40 + k * 5.6], [sx + 42 - k * 11, sy - 10 + k * 1.2]], 1, ['#05060c', '#0c1020', '#3a4462']);
+    litLine(c, [[sx - 34, sy - 2], [sx - 62, sy + 4]], 2.4, GRAVE.iron); litLine(c, [[sx - 50, sy - 8], [sx - 46, sy + 12]], 2.4, GRAVE.iron);
+
+    // vordere Reihe am Hang, vor dem Turm frei
+    terrace((x) => 404 + Math.abs(x - tx) * 0.012 + Math.sin(x * 0.017) * 4, GRAVE.far, 0, 36, 40, 13, (x) => Math.abs(x - tx + 30) < 190);
+    // Krähen auf dem Turm
+    for (const [x, y, z] of [[-0.8, 1.62, 0.8], [-0.4, 1.62, 0.84], [0.84, 1.62, -0.5], [-0.84, 0.22, 0.86], [-0.5, 0.22, 0.86], [0.86, 0.22, 0.1], [0.86, 0.22, 0.5], [0.86, 0.22, -0.7], [-0.5, 2.2, 0.2], [0.78, -0.73, 0.4], [-0.6, -0.73, 0.78]]) { const [X, Y] = P(x, y, z); graveCrows.push([snap(X), snap(Y), r() * 9, r() < 0.5 ? 1 : -1]); }
+    graveCrows.push([sx + 48, sy - 46, 2.3, -1], [sx + 10, sy - 26, 5.1, 1]);
+    // der Glöckner hängt an seinem eigenen Seil
+    const [rx, ry] = P(-0.36, 0.24, 0.86);
+    ringer = { cv: hangPic('man', 74, -200, -60, 3, 0.62, { rope: '#5a6078', body: GRAVE.body, noose: '#8c90a4' }), x: snap(rx), y: snap(ry), s: 1.4, k: 0.5 };
+    dither(c, 0, 360, w, GROUND_Y - 360, (x, y) => 1 - Math.abs(y - 420) / 60 + (wyrmNoise(x * 0.012, y * 0.05) - 0.5) * 0.8, bands([[0, '#5a688a', 0], [0.5, '#5a688a', 0.12], [1, '#7c8cac', 0.3]], 6), true);
   }
 
+  // Die Glocke schwingt; bei jedem Schlag treiben Funken aus Seelenlicht hinaus und der Schwarm stiebt auseinander
+  function graveyardFarFx(c, t, ox, oy) {
+    const [ax, ay] = BELFRY_AT, X = ox + ax, Y = oy + ay, [sw, ring] = bellPhase(t);
+    for (const [x, y, s] of graveCandles) {      // Grablichter
+      const f = flick(t, s) > 0.86, px = ox + x;
+      if (px < -10 || px > VIEW_W + 10) continue;
+      box(c, px, oy + y - 6, 2, 6, '#5a1a1c'); box(c, px, oy + y - (f ? 10 : 8), 2, f ? 4 : 2, '#ff8a4a');
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = f ? 0.2 : 0.13; pixEllipse(c, px + 1, oy + y - 6, 5, 5, '#e0502a'); c.restore();
+    }
+    for (const [x, y, ww, hh, s] of graveWindows) {
+      const p = Math.round((0.5 + 0.5 * Math.sin(t * 0.8 + s)) * 5) / 5;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = 0.06 + p * 0.1; pixEllipse(c, ox + x, oy + y, ww * 1.6, hh * 0.8, '#46c8ac'); c.globalAlpha = 0.12 + p * 0.26; box(c, ox + x - ww / 2, oy + y - hh / 2, ww, hh, '#5ad8b8');
+      c.restore();
+    }
+    // Glocke samt Klöppel, davor die Bruchkante
+    const n = clamp(Math.round((sw + 1) / 2 * (BELFRY.steps - 1)), 0, BELFRY.steps - 1), [px, py] = belfry.pt(X, Y, ...BELFRY.pivot);
+    const lag = BELFRY.swing * Math.sin(t * BELFRY.pace - 0.5) * 1.25 + BELFRY.roll, long = 92 * BELFRY.bell, cx = px - Math.sin(lag) * long, cy = py + Math.cos(lag) * long;
+    box(c, snap(cx) - 1, snap(cy) - 18, 3, 18, '#14100e'); pixEllipse(c, snap(cx), snap(cy), 6, 6, '#0a0808'); pixEllipse(c, snap(cx) - 1, snap(cy) - 1, 3, 3, '#6a5836');
+    if (bells[n]) c.drawImage(bells[n], snap(px) - 68, snap(py) - 12, 136, 128);
+    if (belfryFront) c.drawImage(belfryFront, X - 112, Y - 200, 228, 200);
+    if (ringer) sway(c, ringer, ox + ringer.x, oy + ringer.y, t * 1.24, 4);
+    const by = py + 44;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const k of [1, 0.8, 0.6, 0.4]) { c.globalAlpha = 0.012 + Math.round(ring * 6) / 6 * 0.028; pixEllipse(c, snap(px), snap(by), 84 * k, 60 * k, '#46c8ac'); }
+    if (ring > 0) {      // nur ein Hauch aus Funken: Warnkreise im Kampf müssen anders aussehen
+      const q = 1 - ring, R = 70 + q * 260;
+      c.globalAlpha = Math.round((1 - q) * 6) / 6 * 0.3;
+      for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + wyrmHash(i, 3) * 0.12, y = by + Math.sin(a) * R * 0.5; if (y < oy + 392) box(c, px + Math.cos(a) * R * (0.94 + wyrmHash(i, 5) * 0.12), y, 2, 2, '#7ae8cc'); }
+    }
+    c.restore();
+    for (const [x, y, s, dir] of graveCrows) if (ox + x > -20 && ox + x < VIEW_W + 20) crowSit(c, ox + x, oy + y, t, s, dir, ring);
+    // der Schwarm um den Turm: zwei gegenläufige Ringe, der hintere kleiner und blasser
+    for (let i = 0; i < 44; i++) {
+      const back = i % 3 === 0, a = (t * (0.32 + (i % 7) * 0.035) + i * 2.399) * (i % 2 ? 1 : -1), wide = 96 + (i * 37) % 130 + ring * 46;
+      const x = px + Math.cos(a) * wide, y = by - 20 - ((i * 53) % 96) + Math.sin(a) * 26 + Math.sin(t * 1.7 + i) * 5, dir = -Math.sin(a) * (i % 2 ? 1 : -1) > 0 ? 1 : -1;
+      if (y < oy + 6 || (!back && Math.abs(x - px) < 74 && y > py - 20)) continue;      // die Glocke bleibt frei
+      if (back) wing(c, x, y, Math.floor(t * 7 + i) % 2, 2, '#161c30'); else crowFly(c, x, y, t, i * 0.37, dir, '#070912');
+    }
+  }
+
+  /* ---- Mittelebene: Mausoleen und Engel rahmen das Bild, in der Mitte bleiben die Gräber niedrig ---- */
+  let graveDoors = [], graveHands = [], midCandles = [], midCrows = [];
   function graveyardMid(c, w, h) {
-    const r = mulberry32(239);
-    const base = GROUND_Y - 6;
-    box(c, 0, base - 6, w, h - base + 6, '#0a0c10');
-    const STONE = '#141a22', RIM = '#2a3440', DARK = '#0a0e14';
-    graveGhosts.length = 0;
-    // Mausoleen mit eingesunkenen Dächern, aufgebrochenen Toren und Wächterengeln
-    for (let x = 80 + r() * 120; x < w; x += 420 + r() * 300) {
-      const mw = 110 + r() * 50, mh = 90 + r() * 30;
-      box(c, x, base - mh, mw, mh, STONE);
-      box(c, x, base - mh, 2, mh, RIM);
-      for (let k = 0; k < mw; k += 2) box(c, x + k, base - mh - (k < mw / 2 ? k * 0.4 : (mw - k) * 0.4) + (k > mw * 0.6 ? 6 : 0), 2, 6, STONE);
-      for (let k = 10; k < mw - 10; k += 22) box(c, x + k, base - mh + 14, 6, mh - 14, '#10161e');
-      box(c, x + mw / 2 - 14, base - 50, 28, 50, '#04060a');                  // offenes Tor
-      for (let s = 0; s < 28; s += 2) box(c, x + mw / 2 - 14 + s, base - 58 + Math.abs(s - 13) * 0.6, 2, 8, '#04060a');
-      c.save(); c.translate(x + mw / 2 + 18, base); c.rotate(0.5);           // umgestürzte Steintür
-      c.fillStyle = '#1a2028'; c.fillRect(-2, -46, 26, 46); c.fillStyle = RIM; c.fillRect(-2, -46, 26, 2);
+    const r = mulberry32(239), base = GROUND_Y - 6, MX = 640, C = 720, N = GRAVE.near;
+    graveDoors = []; graveHands = []; midCandles = []; midCrows = [];
+    const earth = perLine((x) => base - 5 - 20 * Math.min(1, Math.max(0, Math.abs(x - C) - 210) / 300) - wyrmNoise(x * 0.03, 61) * 9 - wyrmHash(x >> 1, 2) * 2);
+    // Mausoleen: das Tor von innen aufgedrückt, der Flügel liegt davor
+    for (const [x, tw, hh, s, tilt] of [[150, 190, 196, 5, -0.03], [1262, 206, 212, 11, 0.035]]) {
+      tomb(c, 'crypt', x, base + 2, tw, hh, s, N, MX, { tilt, scale: 1.7, rim: 0.4 });
+      const g = tw * 0.135;
+      dither(c, x - g, base - hh * 0.42, g * 2, hh * 0.42, (X, Y) => { const a = roundArch(X - x, base - Y, g - 2, -9, hh * 0.27); return a < 1 ? null : clamp(0.95 - (base - Y) / (hh * 0.5) + (wyrmNoise(X * 0.1, Y * 0.08) - 0.5) * 0.3, 0, 1); }, GRAVE.ghost, true);
+      const dir = x < C ? 1 : -1;
+      hoardPoly(c, x + dir * g * 2.3, base + 2, dir * 0.32, [[-g, 0], [-g, -hh * 0.36], [-g * 0.4, -hh * 0.44], [g * 0.5, -hh * 0.45], [g, -hh * 0.36], [g, 0]], ['#04050a', '#1f2538', '#7c88a2']);
+      const ddx = x + dir * g * 2.3 + dir * hh * 0.07;
+      box(c, ddx - 2, base - hh * 0.32, 4, 30, '#0a0c16'); box(c, ddx - 10, base - hh * 0.27, 20, 4, '#0a0c16');
+      // Risse und Efeu
+      for (let i = 0; i < 26; i++) { const X = x + (r() - 0.5) * tw * 0.94, y0 = base - hh * (0.56 + r() * 0.06), L = 12 + r() * r() * 90; for (let k = 0; k < L; k += 2) box(c, X + snap(Math.sin(k * 0.1 + i) * 3), y0 + k, k % 8 < 4 ? 4 : 2, 2, k % 10 < 3 ? '#3a4a52' : '#0e141c'); }
+      graveDoors.push([x, base - hh * 0.16, g, hh * 0.34, r() * 9]);
+      for (const q of [-0.42, 0.2, 0.36]) midCrows.push([snap(x + q * tw), base - hh * 0.64 - (1 - Math.abs(q) / 0.54) * hh * 0.36, r() * 9, r() < 0.5 ? 1 : -1]);
+    }
+    // Engel auf hohen Sockeln
+    for (const x of [378, 1052]) angel.draw(c, x, snap(base - ANGEL.foot * ANGEL.s + 4), N);
+    midCrows.push([1036, base - ANGEL.s * 3.42, 3.3, -1]);
+    // tote Bäume an den Rändern
+    const T = timber(0, 0, w + 2, h), R = mulberry32(77);
+    for (const [x, s, k] of [[22, 1, 1], [1382, -1, 1.1], [520, -1, 0.42], [948, 1, 0.4]]) {
+      T.path([[x - s * 4, base + 8, 15 * k], [x, base - 70 * k, 10.5 * k], [x + s * 16 * k, base - 150 * k, 8 * k], [x + s * 10 * k, base - 210 * k, 5.6 * k]], { seed: x, rough: 0.24 });
+      for (const [q, a, l, d] of [[70, -0.7, 74, 2], [130, -2.3, 60, 2], [160, -0.5, 84, 3], [208, -1.9, 62, 3], [208, -1.1, 70, 3]]) T.twig(R, x + s * (q > 100 ? 12 : 3) * k, base - q * k, s > 0 ? a : -Math.PI - a, l * k, 5 * k, d, x + q);
+    }
+    T.paint(c, N, { moon: [MX, 120], reach: 620, fill: 0.34, rim: 0.75 });
+    // Gräber: außen hoch, in der Mitte niedrig
+    const put = [];
+    for (let x = 262; x < 1170; x += 24 + r() * 40) {
+      const far = clamp((Math.abs(x - C) - 90) / 260, 0, 1), hh = 22 + far * 34 + r() * 14;
+      if (Math.abs(x - 378) < 46 || Math.abs(x - 1052) < 46) continue;
+      put.push([r() < 0.36 ? 'cross' : r() < 0.12 && far > 0.5 ? 'obelisk' : 'slab', x, hh]);
+    }
+    for (const [k, x, hh] of put) {
+      const tw = k === 'cross' ? hh * 0.6 : k === 'obelisk' ? hh * 0.5 : 18 + r() * 12;
+      tomb(c, k, x, base + 1, tw, k === 'obelisk' ? hh * 1.8 : hh, (x | 0) % 23 + 1, N, MX, { tilt: (r() - 0.5) * 0.34, scale: 1.1, rim: 0.42 });
+      if (r() < 0.2) midCrows.push([snap(x), base - hh * (k === 'obelisk' ? 1.8 : 1), r() * 9, r() < 0.5 ? 1 : -1]);
+    }
+    dither(c, 0, base - 60, w, h - base + 60, (x, y) => { const d = y - earth(x); return d < 0 ? null : clamp((d < 3 ? 0.6 : 0.36 - d * 0.008) * (0.62 + 0.5 * Math.exp(-Math.abs(x - MX) / 340)) + (wyrmNoise(x * 0.09, y * 0.2) - 0.5) * 0.3, 0, 1); }, GRAVE.earth);
+    // offene Gräber: Erdwall, Grube, der Sarg hochgekippt, der Deckel daneben
+    for (const [x, dir] of [[568, 1], [862, -1], [286, 1], [1154, -1]]) {
+      dither(c, x - 44, base - 26, 88, 34, (X, Y) => { const q = Math.abs(X - x + dir * 8) / 40, top = base - 2 - 17 * Math.max(0, 1 - q * q) + (wyrmNoise(X * 0.16, x) - 0.5) * 6; return q > 1 || Y < top ? null : clamp((Y - top < 3 ? 0.78 : 0.42 - (Y - top) * 0.012) + (wyrmHash(X >> 2, Y >> 2) - 0.5) * 0.24, 0, 1); }, GRAVE.earth);
+      hoardPoly(c, x + dir * 26, base + 2, dir * 0.42, [[-9, 0], [-13, -34], [-8, -46], [8, -46], [13, -34], [9, 0]], GRAVE.wood);
+      hoardPoly(c, x + dir * 26, base + 1, dir * 0.42, [[-5, -3], [-9, -33], [-5, -42], [5, -42], [9, -33], [5, -3]], ['#030307', '#07070d', '#14131c'], 1);
+      litLine(c, [[x - dir * 30, base], [x - dir * 40, base - 42]], 2.4, GRAVE.wood); hoardPoly(c, x - dir * 40, base - 40, -dir * 0.24, [[-5, 0], [-6, -13], [0, -17], [6, -13], [5, 0]], GRAVE.iron, 2);      // Schaufel
+      graveHands.push([x - dir * 4, base - 10, dir, r() * 9]);
+    }
+    // Eisenzaun mit Lücken, einzelne Felder hängen schief
+    for (let x = 440, i = 0; x < 1010; x += 11, i++) {
+      if (Math.abs(x - C) < 84 || wyrmHash(i >> 2, 9) < 0.3) continue;
+      const lean = (wyrmHash(i >> 2, 4) - 0.5) * 9, hh = 27 + (i % 4 === 0 ? 6 : 0);
+      litLine(c, [[x, base], [x + lean, base - hh]], i % 4 ? 1.6 : 2.6, GRAVE.iron); box(c, x + lean - 1, base - hh - 5, 3, 5, '#5e687e');
+      for (const v of [9, 22]) litLine(c, [[x + lean * v / hh, base - v], [x + 11 + lean * v / hh, base - v]], 1.2, GRAVE.iron);
+    }
+    // Grablichter in Gruppen, Schädel, Gebein
+    for (const [x, n] of [[470, 4], [650, 3], [792, 3], [920, 5], [346, 5], [1090, 4], [100, 3], [1206, 4]]) for (let i = 0; i < n; i++) midCandles.push([snap(x + i * 8 + r() * 4), snap(earth(x + i * 8) + 5), 6 + ((r() * 4) | 0) * 2, r() * 9]);
+    for (const [x, hh, , s] of midCandles) { box(c, x - 2, hh - 1, 6, 2, '#0a0a12'); }
+    for (const x of [612, 834, 230, 1178, 990]) skull(c, x, base - 3, '#6c7284', '#b4bccc');
+    dither(c, 0, base - 60, w, h - base + 60, (x, y) => Math.abs(y - base + 10) / 46 + (wyrmNoise(x * 0.013, y * 0.05 + 3) - 0.5) * 0.8, bands([[0, '#7484a6', 0.24], [0.5, '#66769a', 0.11], [1, '#5a6a8c', 0]], 5), true);
+  }
+  // Hände tasten aus den Gräbern, in den Mausoleen pulst Seelenlicht, Kerzen flackern, Krähen schauen sich um
+  function graveyardMidFx(c, t, ox, oy) {
+    const [, ring] = bellPhase(t);
+    for (const [x, y, hw, hh, s] of graveDoors) {
+      const X = ox + x;
+      if (X < -120 || X > VIEW_W + 120) continue;
+      const p = Math.round((0.5 + 0.5 * Math.sin(t * 0.9 + s)) * 6) / 6;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (const [k, a] of [[1.5, 0.03], [1.15, 0.04], [0.8, 0.07]]) { c.globalAlpha = a * (0.5 + p); pixEllipse(c, X, oy + y + 16, hw * k, hh * 0.62 * k, '#5ad8b8'); }
       c.restore();
-      graveGhosts.push({ x: x + mw / 2, y: base - 30, s: r() * 10 });
-      for (let k = 0; k < 6; k++) box(c, x + 6 + r() * (mw - 12), base - mh + 10 + r() * (mh - 20), 2, 6 + r() * 10, '#0a0e14');   // Risse
-      // Engel mit gesenktem Haupt und ausgebreiteten Flügeln auf dem Dach
-      const ax = x + mw * 0.3, ay = base - mh - 18;
-      box(c, ax - 4, ay - 26, 8, 26, STONE); pixEllipse(c, ax + 1, ay - 30, 4, 5, STONE);
-      for (const s of [-1, 1]) for (let k = 0; k < 6; k++) box(c, ax + s * (6 + k * 3) - (s < 0 ? 3 : 0), ay - 30 + k * 2, 3, 14 - k, STONE);
-      box(c, ax - 4, ay - 26, 2, 26, RIM);
-    }
-    // offene Gräber: Erdhaufen, Schaufel, umgestoßener Sarg
-    for (let i = 0; i < 4; i++) {
-      const gx = snap(60 + r() * (w - 120));
-      pixEllipse(c, gx, base - 8, 30, 10, '#141210'); box(c, gx - 22, base - 14, 44, 2, '#2a241e');
-      c.save(); c.translate(gx + 26, base - 4); c.rotate(0.4); c.fillStyle = '#2a2016'; c.fillRect(-1, -40, 3, 40); c.fillStyle = '#4a4a50'; c.fillRect(-4, -48, 9, 10); c.restore();
-      if (i % 2) { c.save(); c.translate(gx - 34, base - 2); c.rotate(-0.25); c.fillStyle = '#1e1812'; c.fillRect(-14, -12, 32, 12); c.fillStyle = '#3a2e22'; c.fillRect(-14, -12, 32, 2); c.restore(); }
-    }
-    // schiefe Grabsteine und Kreuze
-    for (let x = 10; x < w; x += 30 + r() * 60) {
-      c.save(); c.translate(snap(x), base); c.rotate((r() - 0.5) * 0.3);
-      if (r() < 0.45) { c.fillStyle = STONE; c.fillRect(-3, -40, 6, 40); c.fillRect(-12, -32, 24, 6); c.fillStyle = RIM; c.fillRect(-3, -40, 2, 40); }
-      else {
-        const sw = 18 + r() * 12, sh = 24 + r() * 20;
-        c.fillStyle = STONE; c.fillRect(-sw / 2, -sh, sw, sh);
-        c.fillRect(-sw / 2 + 2, -sh - 4, sw - 4, 4);
-        c.fillStyle = RIM; c.fillRect(-sw / 2, -sh, 2, sh);
-        c.fillStyle = DARK; c.fillRect(-4, -sh + 8, 8, 2); c.fillRect(-1, -sh + 5, 2, 8);
+      const q = (t * 0.07 + s) % 1;            // eine Gestalt tritt bis an die Schwelle und verlischt
+      if (q < 0.4) {
+        c.save(); c.globalAlpha = Math.round(Math.sin(q / 0.4 * Math.PI) * 5) / 5 * 0.8;
+        const Y = oy + y + hh * 0.5 - 4;
+        pixEllipse(c, X, Y - 38, 6, 8, '#04060a'); for (let k = 0; k < 36; k += 2) box(c, X - 5 - k * 0.14, Y - 32 + k, 10 + k * 0.28, 2, '#04060a');
+        box(c, X - 4, Y - 40, 2, 2, '#a8ffe4'); box(c, X + 2, Y - 40, 2, 2, '#a8ffe4');
+        c.restore();
       }
-      c.restore();
     }
-    // Eisenzaun mit Spitzen
-    for (let x = 0; x < w; x += 10) {
-      box(c, x, base - 34, 2, 34, '#0e1218');
-      box(c, x - 1, base - 38, 4, 4, '#0e1218');
+    for (const [x, y, dir, s] of graveHands) {
+      const X = ox + x, up = Math.sin(t * 0.6 + s * 2);
+      if (up < -0.2 || X < -30 || X > VIEW_W + 30) continue;
+      const hh = snap(Math.min(1, up + 0.2) * 20), g = Math.sin(t * 3 + s) > 0 ? 2 : 0, Y = oy + y;
+      litLine(c, [[X, Y + 4], [X + dir * 2, Y - hh]], 3, GRAVE.bone);
+      for (const [a, l] of [[-0.8, 7], [-0.25, 10], [0.25, 10], [0.75, 8]]) litLine(c, [[X + dir * 2, Y - hh], [X + dir * 2 + Math.sin(a) * l, Y - hh - Math.cos(a) * l + g]], 1.2, GRAVE.bone);
     }
-    box(c, 0, base - 28, w, 2, '#0e1218'); box(c, 0, base - 12, w, 2, '#0e1218');
-    // tiefer Bodennebel zwischen den Gräbern
-    dither(c, 0, base - 60, w, 60, (x, y) => (y - (base - 60)) / 60, bands([[0, '#6a7a90', 0], [0.6, '#6a7a90', 0.14], [1, '#8a9ab0', 0.26]], 4), true);
+    for (const [x, y, hh, s] of midCandles) {
+      const X = ox + x, Y = oy + y, f = flick(t, s) > 0.86 ? 6 : 4;
+      if (X < -10 || X > VIEW_W + 10) continue;
+      box(c, X, Y - hh, 4, hh, '#7a2422'); box(c, X, Y - hh, 2, hh, '#c0483a'); box(c, X, Y - hh - f, 2, f, '#ffa050'); box(c, X, Y - hh - 2, 2, 2, '#fff0c0');
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = f > 4 ? 0.1 : 0.07; pixEllipse(c, X + 1, Y - hh - 2, 11, 9, '#ff6a2a'); pixEllipse(c, X + 1, Y - hh - 2, 6, 5, '#ff8a3a'); c.restore();
+    }
+    for (const [x, y, s, dir] of midCrows) if (ox + x > -20 && ox + x < VIEW_W + 20) crowSit(c, ox + x, oy + y, t, s, dir, ring, '#05060b', '#5a6684');
   }
 
+  /* ---- Boden: gefrorene Erde zwischen eingesunkenen Grabplatten; in den Mulden steht Regenwasser und spiegelt (graveWet) ---- */
+  const gravePool = (x, y, h) => wyrmNoise(x * 0.0074 + 71, y / h * 2.2 + 9) * 0.8 + wyrmNoise(x * 0.048, y * 0.12 + 33) * 0.2 - 0.66 - Math.max(0, 0.15 - y / h) * 1.5;      // > 0: Wasser
+  // Grabplatten: [x, y, halbe Länge, halbe Tiefe, Schräge, Bild: 0 Kreuz, 1 Totenkopf, 2 Schrift]
+  const GRAVE_SLABS = [[110, 21, 84, 13, 0.6, 0], [330, 38, 92, 17, -0.4, 1], [560, 22, 80, 13, 0.3, 2], [790, 40, 96, 18, 0.4, 0], [1010, 21, 82, 13, -0.5, 1], [1236, 39, 94, 17, 0.2, 2],
+    [1450, 22, 82, 13, 0.4, 0], [1660, 38, 90, 17, -0.3, 1], [1850, 21, 78, 13, 0.3, 2]];
+  const slabAt = (x, y) => {
+    for (let i = 0; i < GRAVE_SLABS.length; i++) {
+      const [X, Y, l, d, k] = GRAVE_SLABS[i], v = (y - Y) / d, u = (x - X - (y - Y) * k) / l;
+      if (Math.abs(v) < 1.3 && Math.abs(u) < 1.06) return [i, u, v];
+    }
+    return null;
+  };
+  function graveWet(c, w, h) { dither(c, 0, 0, w, h, (x, y) => (gravePool(x, y, h) > 0.012 && !slabAt(x, y) ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]); }
   function graveyardGround(c, w, h) {
-    const r = mulberry32(251);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#1a1c1e'], [0.4, '#121416'], [1, '#060708']], 6));
-    box(c, 0, 0, w, 4, '#262a2e');
-    box(c, 0, 0, w, 2, '#343a40');
-    // eingesunkene Gräber (Erdhügel mit Grabplatte)
-    for (let i = 0; i < 14; i++) {
-      const x = r() * w, y = 16 + r() * 26;
-      pixEllipse(c, x, y, 26, 5, '#201a16');
-      box(c, x - 18, y - 3, 36, 2, '#2e2620');
-      if (r() < 0.5) box(c, x - 10, y - 2, 20, 4, '#3a3e44');
+    const r = mulberry32(251), fade = (y) => 1 - 0.62 * Math.pow(y / h, 0.8);
+    const EARTH = bands([[0, '#040409'], [0.28, '#0c0d17'], [0.52, '#1b1d2c'], [0.76, '#363a4e'], [1, '#747c94']], 10);
+    const SLAB = bands([[0, '#05060c'], [0.28, '#151a29'], [0.54, '#303850'], [0.8, '#5e6a88'], [1, '#b0bcd4']], 11);
+    const POOL = bands([[0, '#04060d'], [0.5, '#0d1628'], [0.85, '#2a3c60'], [1, '#a4b8dc']], 7);
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.74 + (wyrmNoise(x * 0.09, 2) - 0.5) * 0.7;
+      const s = 0.4 + y / h, clod = wyrmNoise(x * 0.07 / s, y * 0.2 / s);
+      return clamp((0.34 + (wyrmNoise(x * 0.02 / s, y * 0.07 / s) - 0.5) * 0.4 + (clod - wyrmNoise(x * 0.07 / s, (y + 3) * 0.2 / s)) * 0.7 + (wyrmHash(x >> 1, y >> 1) - 0.5) * 0.05) * fade(y), 0, 1);
+    }, EARTH);
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = gravePool(x, y, h);
+      if (p < 0) return p > -0.02 ? 0.02 : null;
+      return gravePool(x, y - 4, h) < 0 ? 0.08 : clamp(0.42 + (wyrmNoise(x * 0.02, y * 0.5) - 0.5) * 0.7 + (gravePool(x, y + 3, h) < 0 ? 0.44 : 0), 0, 1) * (0.5 + 0.5 * fade(y));
+    }, POOL);
+    // Platten: hintere Kante im Mondlicht, vorn die Dicke des Steins, eingehauene Zeichen, Sprünge und Moos
+    dither(c, 0, 0, w, h, (x, y) => {
+      const q = slabAt(x, y);
+      if (!q) return null;
+      const [i, u, v] = q, [, , l, d, , kind] = GRAVE_SLABS[i], au = Math.abs(u), chip = (wyrmNoise(x * 0.12, y * 0.3 + i) - 0.5) * 0.12;
+      if (v > 1) return au > 1 || v > 1 + 4 / d ? (v < 1 + 7 / d ? 0.01 : null) : 0.2 * fade(y);
+      if (v < -1 || au > 1 + chip) return v > -1.12 || au < 1.03 ? 0.02 : null;
+      const own = wyrmHash(i, 6), split = u - (own - 0.5) * 1.1 - v * 0.16 - (wyrmNoise(v * 3 + i, 4) - 0.5) * 0.3;
+      if (Math.abs(split) < 0.014) return 0.02;
+      if (own > 0.7 && split > 0.62 - v * 0.3) return null;      // eine Ecke fehlt
+      let k = 0.62 + (split > 0 ? 0.05 : -0.05) + (wyrmNoise(x * 0.03, y * 0.1 + i * 3) - 0.5) * 0.2 + (wyrmHash(x >> 1, y >> 1) - 0.5) * 0.04;
+      if (v < -1 + 2.4 / d) k += 0.36; else if (au > 0.955 || v > 0.86) k += 0.12; else if (Math.abs(au - 0.9) < 0.012 || Math.abs(Math.abs(v) - 0.72) < 0.09) k -= 0.2;
+      const cut = (a, b) => (kind === 0 ? (Math.abs(b) < 0.17 && a > -0.68 && a < 0.6) || (Math.abs(a + 0.26) < 0.075 && Math.abs(b) < 0.62)
+        : kind === 1 ? (Math.hypot((a + 0.3) / 0.17, b / 0.52) < 1 && !(Math.hypot((a + 0.27) / 0.05, (Math.abs(b) - 0.24) / 0.14) < 1)) || (Math.abs(a + 0.09) < 0.05 && Math.abs(b) < 0.3) || (a > 0.12 && a < 0.7 && Math.abs(((b + 1) * 2.4) % 1 - 0.5) < 0.17 && Math.abs(b) < 0.5 && wyrmHash(Math.floor(a * 26), i) > 0.3)
+          : a > -0.7 && a < 0.72 && Math.abs(b) < 0.58 && Math.abs(((b + 1) * 2.6) % 1 - 0.5) < 0.17 && wyrmHash(Math.floor(a * 24), Math.floor((b + 1) * 2.6) + i * 9) > 0.28);
+      if (cut(u, v)) k -= 0.4; else if (cut(u, v - 2.4 / d)) k += 0.14;
+      const moss = wyrmNoise(x * 0.07 + 40, y * 0.2 + i);
+      return clamp((k - Math.max(0, moss - 0.64) * 0.8) * fade(y) * 1.1, 0, 1);
+    }, SLAB);
+    // Kiesel, bereiftes Gras in Büscheln
+    for (let i = 0; i < 70; i++) {
+      const x = snap(r() * w), y = snap(5 + r() * (h - 14)), s = y > 36 ? 2 : 0;
+      if (gravePool(x, y, h) > -0.01 || slabAt(x, y)) continue;
+      box(c, x, y + 2, 6 + s, 2, '#040409'); box(c, x, y, 4 + s, 2 + (i % 3 ? 0 : 2), y > 36 ? '#252a3c' : '#3c435a'); box(c, x, y, 2 + s, 2, y > 36 ? '#3a4158' : '#707c98');
     }
-    rubble(c, r, w, 50, ['#262626', '#1a1c1e']);
-    for (let i = 0; i < 90; i++) box(c, r() * w, 2 + r() * 10, 2, 4 + r() * 6, r() < 0.5 ? '#1e2a22' : '#2a3428');
-    bones(c, r, w, 18, '#6a6a62');
-    for (let i = 0; i < 6; i++) skull(c, r() * w, 10 + r() * 10, '#8a8a80', '#b0b0a6');
-    // schwarze Federn
-    for (let i = 0; i < 30; i++) box(c, r() * w, 4 + r() * 40, 4, 2, '#0a0a10');
+    for (let i = 0; i < 40; i++) {
+      const x0 = r() * w, y0 = 5 + r() * r() * 56, n = 4 + ((r() * 5) | 0);
+      if (gravePool(x0, y0, h) > 0.03) continue;
+      if (slabAt(x0, y0)) continue;
+      for (let k = 0; k < n; k++) { const x = snap(x0 + (k - n / 2) * 3), hh = 4 + ((r() * 4) | 0) * 2, lean = k < n / 2 ? -2 : 2; box(c, x, y0 - hh * 0.5, 2, hh * 0.5 + 2, '#111a22'); box(c, x + (hh > 6 ? lean : 0), y0 - hh, 2, hh * 0.5 + 1, k % 3 ? '#2b3b48' : '#7d95a4'); }
+    }
+    // schwarze Federn, Gebein, Totenköpfe
+    for (let i = 0; i < 16; i++) { const x = snap(r() * w), y = snap(8 + r() * 46), d = i % 2 ? 2 : -2; box(c, x, y, 6, 2, '#05060c'); box(c, x + d, y - 2, 6, 2, '#0b0e1a'); box(c, x + d * 2, y - 2, 2, 2, '#4a5878'); }
+    bones(c, r, w, 9, '#666c80');
+    for (let i = 0; i < 7; i++) { const x = (i + 0.2 + r() * 0.6) * w / 7, y = 12 + r() * 16; box(c, x - 6, y + 5, 16, 2, '#05060c'); skull(c, x, y, '#6c7286', '#b8c0d2'); }
   }
 
+  /* Vordergrund: Erdhügel im Dunkel, nur der Kamm im Mondlicht. Dazwischen im Wechsel Grabsteine, ein offener Sarg, eine Krähe auf
+     dem Kreuz, die abgebrochene Schwinge eines Engels und Zaun mit Dornenranken; alles bleibt unter den Füßen (FRONT_TOP) */
+  const BIG_CROW = [[-34, 8], [-20, 0], [-14, -12], [-2, -22], [8, -26], [12, -34], [20, -37], [27, -33], [40, -29], [27, -26], [24, -18], [16, -6], [4, 2], [-14, 5]];
   function graveyardFront(c) {
-    const r = mulberry32(263);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#020304';
-    for (let i = 0; i < 14; i++) {
-      const x = 30 + i * (span / 14) + r() * 80;
-      c.save(); c.translate(x, VIEW_H + 6); c.rotate((r() - 0.5) * 0.4);
-      if (r() < 0.5) { c.fillRect(-5, -70, 10, 70); c.fillRect(-22, -56, 44, 10); }
-      else { c.fillRect(-20, -54, 40, 54); c.fillRect(-16, -62, 32, 8); }
-      c.restore();
-      // Grasbüschel
-      c.strokeStyle = '#020304'; c.lineWidth = 3; c.lineCap = 'round';
-      for (let k = 0; k < 5; k++) {
-        const gx = x + 30 + k * 5, hh = 16 + r() * 22;
-        c.beginPath(); c.moveTo(gx, VIEW_H + 4); c.quadraticCurveTo(gx, VIEW_H - hh * 0.5, gx + (r() - 0.5) * 14, VIEW_H + 4 - hh); c.stroke();
+    const r = mulberry32(263), base = VIEW_H + 6, N = 10;
+    const HEAP = bands([[0, '#020205'], [0.4, '#080a13'], [0.75, '#1a2034'], [1, '#5c6a8c']], 9), STONE = bands([[0, '#030307'], [0.3, '#0a0d18'], [0.6, '#191f32'], [0.85, '#363f5a'], [1, '#7886a6']], 10);
+    const WOOD_N = ['#030306', '#14121a', '#52485a'], IRON_N = ['#030306', '#10131e', '#5a6680'], BONE = ['#030306', '#22242e', '#8c92a4'], CROW = ['#030306', '#07080f', '#3e4a68'];
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 70, fx = x + 108;
+      switch (i % 5) {
+        case 0:                                                                                     // zwei schiefe Grabsteine
+          tomb(c, 'slab', fx - 26, base, 58, 74, 4, STONE, fx + 999, { tilt: -0.13, scale: 1.8, rim: 0.5 });
+          tomb(c, 'slab', fx + 44, base, 46, 52, 3, STONE, fx + 999, { tilt: 0.2, scale: 1.8, rim: 0.5 });
+          break;
+        case 1: {                                                                                   // offener Sarg, eine Hand auf dem Rand
+          hoardPoly(c, fx + 6, VIEW_H - 16, -0.12, [[-66, 26], [-72, -4], [-52, -22], [48, -26], [70, -10], [66, 26]], WOOD_N, 3);
+          hoardPoly(c, fx + 6, VIEW_H - 16, -0.12, [[-58, 2], [-46, -14], [44, -18], [60, -6], [56, 4]], ['#030306', '#040409', '#0c0d16'], 2);
+          litLine(c, [[fx - 8, VIEW_H - 24], [fx - 16, VIEW_H - 48]], 5, BONE);
+          for (const [a, b, d, e] of [[-26, -56, -32, -46], [-20, -60, -26, -68], [-13, -60, -12, -71], [-8, -56, -1, -64]]) litLine(c, [[fx - 16, VIEW_H - 48], [fx + a, VIEW_H + b], [fx + d, VIEW_H + e]], 2.4, BONE);
+          break;
+        }
+        case 2:                                                                                     // Krähe auf einem umgesunkenen Kreuz
+          tomb(c, 'cross', fx - 4, base, 60, 60, 2, STONE, fx + 999, { tilt: 0.34, scale: 2, rim: 0.5 });
+          hoardPoly(c, fx + 34, VIEW_H - 41, 0.05, BIG_CROW, CROW, 2); box(c, fx + 52, VIEW_H - 74, 4, 4, '#8affd8');
+          for (const d of [2, 10]) litLine(c, [[fx + 32 + d, VIEW_H - 42], [fx + 30 + d, VIEW_H - 30]], 2, CROW);
+          break;
+        case 3:                                                                                     // Schwinge eines Engels, Feder für Feder
+          for (let k = 8; k >= 0; k--) { const a = -0.42 - k * 0.13, L = 88 - k * 5, X = fx - 44 + k * 3, Y = VIEW_H + 4 - k * 2; hoardPoly(c, X, Y, a, [[0, -6], [L * 0.7, -7], [L, 0], [L * 0.7, 6], [0, 6]], ['#030307', k % 2 ? '#151a2a' : '#1b2134', '#6a789a'], 2); }
+          break;
+        default:                                                                                    // Zaunfeld mit Dornenranke
+          for (let k = 0; k < 6; k++) { const X = fx - 40 + k * 17, hh = 60 + (k % 2) * 8, l = (k - 3) * 2; litLine(c, [[X, base], [X + l, VIEW_H - hh + 10]], 4, IRON_N); hoardPoly(c, X + l, VIEW_H - hh + 10, 0, [[-5, 0], [0, -11], [5, 0]], IRON_N, 2); }
+          litLine(c, [[fx - 50, VIEW_H - 34], [fx + 56, VIEW_H - 38]], 3.4, IRON_N);
+          for (let k = 0; k < 22; k++) { const X = fx - 54 + k * 5.4, Y = VIEW_H - 32 + Math.sin(k * 0.75) * 13; litLine(c, [[X, Y], [X + 5.4, VIEW_H - 32 + Math.sin((k + 1) * 0.75) * 13]], 2.4, ['#030306', '#171420', '#4a4258']); if (k % 3 === 0) litLine(c, [[X, Y], [X + 3, Y - 8]], 1.2, ['#030306', '#171420', '#6a6078']); }
+      }
+      for (const [dx, hw, hh, s] of [[10, 122 + r() * 26, 30 + r() * 12, 0], [168, 98, 20, 3]]) {      // Erdhügel davor
+        const cx = x + dx, top = perLine((X) => base - hh * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) ** 1.1 - (wyrmNoise(X * 0.05, i * 7 + s) - 0.2) * 12 - wyrmHash(X >> 2, i + s) * 3);
+        dither(c, cx - hw, VIEW_H - 70, hw * 2, 76, (X, Y) => {
+          const d = Y - top(X);
+          return d < 0 ? null : clamp((d < 3 ? 0.84 : 0.34 - d * 0.009 + (wyrmNoise(X * 0.09, Y * 0.16) - 0.5) * 0.3) - Math.max(0, (X - cx) / hw) * 0.3, 0, 1);
+        }, HEAP);
+        for (let X = cx - hw * 0.8; X < cx + hw * 0.8; X += 7 + r() * 16) for (let k = -2; k <= 2; k++) { const L = 8 + r() * 12, y0 = top(snap(X)) + 3; litLine(c, [[X + k * 2, y0], [X + k * 4, Math.max(FRONT_TOP + 4, y0 - L)]], 1, ['#030306', '#121826', k ? '#2c384e' : '#7486a4']); }
       }
     }
   }
 
-  // Grablaterne: Pfahl mit Querholz, die Laterne hängt an einer Kette, fahlgrünes Licht
-  function graveyardLight(c, i, t) {
-    c.fillStyle = '#1e1a18'; c.fillRect(-10, -6, 20, 6);
-    c.fillStyle = '#2a221c'; c.fillRect(-3, -150, 6, 150);
-    c.fillStyle = '#3e3228'; c.fillRect(-3, -150, 2, 150);
-    c.fillStyle = '#2a221c'; c.fillRect(-3, -150, 22, 4);
-    const sw = Math.round(Math.sin(t * 1.4 + i) * 2);
-    c.fillStyle = '#4a4a50'; c.fillRect(15 + sw, -146, 2, 10);
-    c.fillStyle = '#1a1a1e'; c.fillRect(8 + sw, -136, 16, 22);
-    c.fillStyle = '#3a3a42'; c.fillRect(8 + sw, -136, 16, 2); c.fillRect(8 + sw, -116, 16, 2);
-    const f = Math.round(flick(t, i) * 6) / 6;
-    c.fillStyle = '#2a6a6a'; c.fillRect(10 + sw, -132, 12, 14);
-    flame(c, 16 + sw, -118, 6, 12 * f, 0, '#3ac0a8');
-    flame(c, 16 + sw, -118, 3, 7 * f, 0, '#c8fff0');
+  /* Totenleuchte: steinerner Pfeiler mit Lichthäuschen, darin brennt eine Seelenflamme. Der Stein ist gebacken (relief, lightPic),
+     die Flamme entsteht je Bild neu (graveyardLight). Fuß = (32, 164) */
+  function lanternDist(x, y, z) {
+    const ax = Math.abs(x), az = Math.abs(z), q = Math.max(ax, az, (ax + az) * 0.72);
+    let d = Math.min(slab(x, y + 1.94, z, 0.5, 0.08, 0.5), slab(x, y + 1.78, z, 0.39, 0.09, 0.39), slab(x, y + 1.6, z, 0.3, 0.1, 0.3));
+    d = Math.min(d, Math.max(q - 0.17 - 0.03 * Math.cos(clamp((y + 1.5) / 2.1, 0, 1) * Math.PI), y - 0.62, -1.6 - y));                 // achteckiger Schaft
+    for (const [v, b] of [[-0.42, 0.24], [0.62, 0.27], [0.74, 0.36]]) d = Math.min(d, Math.max(q - b, Math.abs(y - v) - 0.055));      // Ringe, Kapitell
+    let house = Math.max(slab(x, y - 1.09, z, 0.33, 0.33, 0.33), -slab(x, y - 1.1, z, 0.25, 0.3, 0.25), -Math.min(lancet(x, y, 0.2, 0.84, 1.1), lancet(z, y, 0.2, 0.84, 1.1)));
+    house = Math.min(house, slab(x, y - 1.42, z, 0.41, 0.045, 0.41), Math.max((Math.max(ax, az) - 0.4 + (y - 1.46) * 0.78) * 0.78, 1.46 - y, y - 1.96));
+    for (const s of [-1, 1]) house = Math.min(house, wyrmBone(x - s * 0.36, y - 1.46, z - 0.36, 0.05, 0, 0.17, 0, 0.012));                // Fialen
+    return Math.min(d, house, slab(x, y - 2.02, z, 0.032, 0.16, 0.032), slab(x, y - 2.06, z, 0.1, 0.03, 0.032)) * 0.92;
   }
+  let graveLamps = null;
+  const graveLampPic = (i) => (graveLamps || (graveLamps = [0, 1].map((n) => bowlPic(makeLayer(64, 168, (c) => {
+    const X = 32, Y = 164;
+    relief({
+      dist: lanternDist, axes: reliefAxes({ yaw: n ? 0.36 : -0.3, pitch: 0.05, roll: 0 }), s: 40, box: { x: -28, y: -90, w: 28, h: 86 }, key: [-0.62, 0.42, 0.55], fill: [0.8, 0.3, 0.5], fillK: 0.24,
+      tint([x, y, z]) {
+        const u = x + z * 0.6, joint = Math.abs(((y + 3.02) % 0.46) - 0.23) > 0.215 && y < 0.6 ? 0.45 : 1, crack = Math.abs(u * 0.7 - (wyrmNoise(y * 5 + n * 7, 2) - 0.5) * 0.5) < 0.014 && y < 0.3 ? 0.3 : 1;
+        const run = Math.max(0, wyrmNoise(u * 9 + n * 5, y * 1.3) - 0.55) * 1.4;
+        return (y > 1.47 && y < 1.95 ? 0.62 + 0.35 * (Math.floor(y * 14) % 2) : 0.8 + 0.4 * wyrmNoise(u * 10, y * 10)) * joint * crack - run * 0.5;
+      },
+    }).draw(c, X, Y - 80, bands([[0, '#06070d'], [0.26, '#141826'], [0.54, '#2a2e3e'], [0.8, '#50546a'], [1, '#a09cac']], 12));
+    // Seelenlicht auf dem Stein ringsum
+    dither(c, 0, Y - 170, 64, 110, (x, y) => 0.3 - Math.hypot((x - X) / 60, (y - Y + 122) / 66) * 0.5, GRAVE.ghost, true);
+    dither(c, X - 10, Y - 142, 20, 32, (x, y) => { const e = -lancet(x - X, y * -1, 6.5, 112 - Y, 126 - Y); return e < 0 ? null : clamp(0.1 + (y - Y + 142) / 60 + (e < 1.6 ? -0.1 : 0), 0, 1); }, bands([[0, '#04090d'], [0.5, '#0b2a2e'], [1, '#1c5a56']], 6));
+    // am Fuß Grablichter, eine Kette mit Totenkopf
+    for (const [dx, hh] of n ? [[-20, 8], [-14, 5], [17, 7]] : [[13, 5], [19, 9]]) { box(c, X + dx, Y - 4 - hh, 5, hh + 3, '#5c1c20'); box(c, X + dx, Y - 4 - hh, 2, hh + 3, '#b04438'); box(c, X + dx + 1, Y - 8 - hh, 2, 4, '#ffa050'); }
+    const s = n ? 1 : -1;
+    for (let k = 0; k < 5; k++) { box(c, X + s * 11 - 1, Y - 104 + k * 5, 3, 3, '#7a869e'); box(c, X + s * 11, Y - 101 + k * 5, 2, 2, '#1c2234'); }
+    skull(c, X + s * 11 - 1, Y - 76, '#7c8498', '#ccd4e2');
+  }), 16, 82))))[i % 2];
+  function graveyardLight(c, i, t) {
+    const f = Math.round(flick(t, i) * 6) / 6, sway = Math.round(Math.sin(Math.floor(t * 8) + i * 2) * 1.6);
+    flame(c, 0, -113, 5, 20 * f, sway * 0.5, '#2aa890');
+    flame(c, 0, -113, 3.6, 15 * f, sway * 0.5, '#7af0d0');
+    flame(c, 0, -113, 2, 8 * f, sway * 0.3, '#f4fffb');
+  }
+
+  /* Totenglocke der Arena (gezeichnet aus js/render.js): Glockenstuhl mit Schindeldach, darin dieselbe Bronze wie im Turm.
+     Nach dem ersten Schlag bricht Seelenlicht durch einen Sprung – der nächste zerbricht sie. Breite und Höhe wie bisher */
+  const TOLL = { n: 9, max: 0.36, s: 32, hang: 95 };
+  let tollPics = null;
+  function bakeToll() {
+    const frame = bowlPic(makeLayer(84, 126, (c) => {
+      const X = 42, Y = 122, T = timber(0, 0, 84, 126), cols = bands([[0, '#08070b'], [0.28, '#231b1e'], [0.55, '#4c3c38'], [0.8, '#8a7060'], [1, '#d0b498']], 10);
+      for (const k of [-1, 1]) {
+        T.path([[X + k * 28, Y + 1, 4.8, 4], [X + k * 26, Y - 50, 4.2, 4], [X + k * 25, Y - 104, 4, 4]], { seed: 410 + k, rough: 0.18 });
+        T.path([[X + k * 36, Y + 1, 3, 2], [X + k * 27, Y - 26, 2.6, 2]], { seed: 414 + k, rough: 0.18 });      // Strebe
+        T.path([[X + k * 26, Y - 78, 2.4, 6], [X + k * 14, Y - 96, 2.4, 6]], { seed: 418 + k, rough: 0.14 });    // Kopfband
+      }
+      T.path([[X - 31, Y - 97, 4, 9], [X, Y - 98, 4.4, 9], [X + 31, Y - 97, 4, 9]], { seed: 421, rough: 0.16 });
+      T.path([[X - 28, Y - 14, 2.6, 7], [X + 28, Y - 11, 2.6, 7]], { seed: 423, rough: 0.16 });
+      T.paint(c, cols, { moon: [X - 160, Y - 190], reach: 460, fill: 0.5, rim: 0.7, bark: 0.8 });
+      // Schindeldach mit First
+      dither(c, 0, 0, 84, 30, (x, y) => {
+        const v = (y - 3) / 21, u = Math.abs(x - X) / (12 + v * 27), row = Math.floor(v * 4), own = wyrmHash(Math.floor((x + row * 4) / 8), row + 3);
+        if (v < 0 || v > 1 + own * 0.12 || u > 1 || own > 0.93 && v > 0.3) return null;
+        return clamp(0.5 - (x - X) / 110 + (own - 0.5) * 0.34 - (v * 4 - row > 0.78 ? 0.3 : 0) + (v < 0.1 ? 0.3 : 0), 0, 1);
+      }, bands([[0, '#07080f'], [0.35, '#1c2030'], [0.65, '#3e465c'], [1, '#98a4bc']], 9));
+      for (const k of [-1, 1]) for (const v of [0, 4]) { box(c, X + k * 25 - 6, Y - 101 + v, 12, 2, '#8a7c70'); box(c, X + k * 25 - 6, Y - 99 + v, 12, 2, '#120f14'); }      // Taue
+      skull(c, X - 1, Y - 13, '#7c8498', '#ccd4e2');
+    }), 21, 61);
+    const swing = [false, true].map((cracked) => Array.from({ length: TOLL.n }, (_, n) => bowlPic(makeLayer(64, 60, (c) => castBell((n / (TOLL.n - 1) * 2 - 1) * TOLL.max, TOLL.s, { x: -32, y: -8, w: 32, h: 27 }, cracked ? 1.7 : 0).draw(c, 32, 8, GRAVE.bell)), 16, 4)));
+    return (tollPics = { frame, swing });
+  }
+  const tollPic = () => tollPics || bakeToll();
+  // x, G = Fuß; o = Objekt (ringT: Nachschwingen, rings: Schläge); bare: nur die Form, für den Schatten
+  function tollBell(c, x, G, o, t, bare) {
+    const { frame, swing } = tollPic(), a = o.ringT > 0 ? Math.sin(o.ringT * 18) * o.ringT * 0.4 : bare ? 0 : Math.sin(t * 0.9 + o.x) * 0.02, n = clamp(Math.round((a / TOLL.max + 1) / 2 * (TOLL.n - 1)), 0, TOLL.n - 1);
+    const put = (p, X, Y) => c.drawImage(p.cv, X - p.ax * 2, Y - p.ay * 2, p.cv.width * 2, p.cv.height * 2);
+    put(frame, x, G);
+    const lag = a * 1.3, cx = snap(x - Math.sin(lag) * 37), cy = snap(G - TOLL.hang + Math.cos(lag) * 37);
+    box(c, cx - 2, cy - 4, 4, 6, '#0a0808'); box(c, cx - 2, cy, 4, 2, '#7a6238');
+    put(swing[o.rings > 0 ? 1 : 0][n], x, G - TOLL.hang);
+    if (bare) return;
+    // aus dem Sprung fallen Seelenfunken
+    if (o.rings > 0) for (let k = 0; k < 3; k++) { const q = (t * 0.7 + k / 3) % 1; if (q < 0.8) box(c, snap(cx + 8 + Math.sin(k * 2.4 + t) * 5), snap(cy - 2 + q * 34), 2, 2, q < 0.4 ? '#c0fff0' : '#46c8ac'); }
+    // eine Krähe wacht auf dem First, bis die Glocke schlägt
+    if (!o.rings) crowSit(c, x + (Math.floor(o.x) % 2 ? 6 : -6), G - 117, t, o.x * 0.13, Math.floor(o.x) % 2 ? 1 : -1, 0, '#07080f', '#5a6684');
+    else if (o.ringT > 0) { const q = 1 - o.ringT / 0.9; crowFly(c, x + (Math.floor(o.x) % 2 ? 1 : -1) * q * 110, G - 126 - q * 90, t * 1.6, o.x, Math.floor(o.x) % 2 ? 1 : -1, '#07080f'); }
+  }
+
+  /* Steinsärge des Bosskampfs (gezeichnet aus js/bossart.js): Truhe mit Nischen, darin ein gekrönter Totenkopf zwischen Trauernden;
+     auf dem Deckel liegt das Bild des Königs. Zugetreten liegt der Deckel auf, offen lehnt er daneben. Breite 82, Höhe 96 wie die
+     Trefferzone (AZHUL.coffinW/H). Fuß der Truhe = (56, 118), Mitte des Deckels = (56, 40), Fuß des angelehnten = (34, 98) */
+  const CRYPT = { s: 41, yaw: -0.2, pitch: -0.38 };
+  function cryptDist(x, y, z) {
+    const ax = Math.abs(x), front = Math.abs(z - 0.5) - 0.11;
+    let d = slab(x, y - 0.09, z, 0.88, 1.0, 0.46);
+    d = Math.max(d, -Math.max(lancet(x, y, 0.29, -0.62, 0.42), front), -Math.max(lancet(ax - 0.57, y, 0.17, -0.62, 0.36), front));
+    d = Math.min(d, slab(x, y + 0.92, z, 0.98, 0.08, 0.56), slab(x, y + 0.79, z, 0.92, 0.06, 0.5), slab(x, y - 1.05, z, 0.96, 0.07, 0.54), slab(x, y - 0.93, z, 0.91, 0.05, 0.49));
+    d = Math.max(d, -slab(x, y - 0.8, z, 0.8, 0.7, 0.33));
+    // gekrönter Totenkopf über gekreuzten Knochen
+    let e = wyrmJoin(wyrmBall(x, y - 0.16, z - 0.4, 0.19, 0.19, 0.14), wyrmBall(x, y + 0.04, z - 0.42, 0.12, 0.13, 0.11), 0.05);
+    e = Math.max(e, -wyrmBall(ax - 0.08, y - 0.13, z - 0.56, 0.055, 0.06, 0.1));
+    e = Math.min(e, slab(x, y - 0.33, z - 0.42, 0.17, 0.035, 0.08));
+    for (const [k, h] of [[0, 0.17], [0.13, 0.13]]) e = Math.min(e, wyrmBone(ax - k, y - 0.35, z - 0.44, 0.035, k * 0.2, h, 0, 0.008));
+    for (const s of [-1, 1]) e = Math.min(e, wyrmBone(x + 0.19 * s, y + 0.5, z - 0.44, 0.035, 0.38 * s, 0.26, 0, 0.035));
+    // Trauernde in Kapuzen
+    e = Math.min(e, wyrmBone(ax - 0.57, y + 0.5, z - 0.4, 0.13, 0, 0.5, 0, 0.07), wyrmBall(ax - 0.57, y - 0.13, z - 0.42, 0.08, 0.1, 0.09));
+    return Math.min(d, e) * 0.88;
+  }
+  function cryptLidDist(x, y, z) {
+    const az = Math.abs(z);
+    let d = Math.min(slab(x, y, z, 1.02, 0.06, 0.58), slab(x, y - 0.08, z, 0.94, 0.04, 0.5));
+    // der König: Kissen, Haupt mit Krone, gefaltete Hände, Gewand bis zu den Füßen
+    let k = wyrmJoin(wyrmBall(x - 0.16, y - 0.2, z, 0.34, 0.2, 0.25), wyrmBone(x - 0.1, y - 0.18, az - 0.08, 0.14, -0.78, 0, 0, 0.09), 0.08);
+    k = Math.min(k, slab(x - 0.68, y - 0.14, z, 0.17, 0.05, 0.26), wyrmBall(x - 0.63, y - 0.3, z, 0.15, 0.16, 0.14), wyrmBall(x + 0.72, y - 0.22, az - 0.09, 0.05, 0.11, 0.06));
+    k = Math.min(k, Math.max(Math.abs(Math.hypot(y - 0.3, z) - 0.17) - 0.03, Math.abs(x - 0.76) - 0.05));
+    for (let i = 0; i < 5; i++) { const a = -0.3 + i * 0.94; k = Math.min(k, wyrmBone(x - 0.8, y - 0.3 - Math.sin(a) * 0.17, z - Math.cos(a) * 0.17, 0.035, 0.17, Math.sin(a) * 0.03, Math.cos(a) * 0.03, 0.006)); }
+    k = Math.min(k, wyrmBone(x - 0.36, y - 0.2, az - 0.24, 0.07, -0.26, 0.17, -0.2, 0.05), wyrmBone(x - 0.12, y - 0.4, z, 0.045, -0.66, -0.06, 0, 0.03), slab(x - 0.02, y - 0.39, z, 0.035, 0.035, 0.15));      // Arme, Schwert
+    return Math.min(d, k) * 0.86;
+  }
+  let crypt = null;
+  function bakeCrypt() {
+    const STONE = bands([[0, '#06070d'], [0.2, '#1b1d2c'], [0.42, '#43475c'], [0.68, '#7f8499'], [1, '#d2d3de']], 12), SOUL = bands([[0, '#062a28'], [0.4, '#1f8a78'], [0.75, '#8affd8'], [1, '#f2fffb']], 6);
+    const light = { key: [-0.5, 0.55, 0.85], fill: [0.8, 0.1, 0.5], fillK: 0.3, s: CRYPT.s };
+    const worn = (u, v, seed) => {      // Flecken, Risse, Moos
+      const crack = Math.abs(wyrmNoise(u * 2.4 + seed, v * 1.7 + 4) - 0.5) < 0.014 ? 0.35 : 1;
+      return (0.92 + 0.26 * wyrmNoise(u * 9 + seed, v * 9)) * crack - Math.max(0, wyrmNoise(u * 4 + 30, v * 1.4 + seed) - 0.62) * 0.8;
+    };
+    const chest = reliefAxes({ yaw: CRYPT.yaw, pitch: CRYPT.pitch, roll: 0 }), inside = ([x, y, z]) => Math.abs(x) < 0.82 && Math.abs(z) < 0.345 && y < 1.09 && y > 0.05;
+    const body = makeLayer(112, 124, (c) => {
+      pixEllipse(c, 56, 118, 48, 5, '#05060b');
+      relief({ ...light, dist: cryptDist, axes: chest, box: { x: -52, y: -56, w: 52, h: 54 }, tint: (p) => (inside(p) ? 0.2 : p[2] > 0.37 && p[2] < 0.42 && Math.abs(p[1]) < 0.75 ? 0.45 : 1) * worn(p[0] + p[2] * 0.6, p[1], 3) }).draw(c, 56, 72, STONE);
+    });
+    const soul = makeLayer(112, 124, (c) => relief({ ...light, dist: cryptDist, axes: chest, box: { x: -52, y: -56, w: 52, h: 24 }, tint: (p) => (inside(p) ? 0.7 + 1.5 * wyrmNoise(p[0] * 5, p[2] * 9 + p[1] * 4) : -1) }).draw(c, 56, 72, SOUL));
+    const lid = makeLayer(112, 64, (c) => relief({ ...light, dist: cryptLidDist, axes: chest, box: { x: -52, y: -36, w: 52, h: 32 }, tint: (p) => worn(p[0], p[2] + p[1], 11) }).draw(c, 56, 40, STONE));
+    const lean = makeLayer(76, 104, (c) => {
+      pixEllipse(c, 36, 98, 22, 4, '#05060b');
+      relief({ ...light, dist: (x, y, z) => cryptLidDist(y, z, -x), axes: reliefAxes({ yaw: 0.45, pitch: -0.1, roll: 0.13 }), box: { x: -36, y: -52, w: 36, h: 52 }, tint: (p) => worn(p[1], p[0] + p[2], 11) }).draw(c, 36, 54, STONE);
+    });
+    return (crypt = { body, soul, lid, lean });
+  }
+  const cryptPic = () => crypt || bakeCrypt();
 
   /* =========================================================
      PESTDORF – Zerbrochene Reiche (v0.7.3)
@@ -4399,13 +4935,14 @@ function makeBackdrops(P) {
       starts.set(id, t);
       return t;
     };
+    let hitAt = 0;      // Tiefe des letzten Strahls (näher = größer)
     const light = (X, Y) => {
       let t = startOf(X, Y), d = 1, near = 1;
       if (t < 0) return -1;
       const a = from(X, Y);
       for (let i = 0; i < 44 && t < 6.4; i++) {
         d = dist(a[0] - V[0] * t, a[1] - V[1] * t, a[2] - V[2] * t);
-        near = Math.min(near, d);
+        if (d < near) { near = d; hitAt = 3.2 - t; }
         if (d < 0.008) break;
         t += d * 0.9;
       }
@@ -4422,22 +4959,23 @@ function makeBackdrops(P) {
       if (k > 0) for (let q = 0.08, i = 0; i < 9 && q < 1.8; i++) { const h = at(key, q); sh = Math.min(sh, h * 9 / q); if (sh <= 0) { sh = 0; break; } q += Math.max(0.05, h); }
       return (0.04 + k * sh * 0.95 + lit(fill) * o.fillK) * ao * o.tint(p);
     };
-    const map = new Float32Array(B.w * B.h);
+    const map = new Float32Array(B.w * B.h), deep = new Float32Array(B.w * B.h);
     let rows = 0;
     const bake = (n) => {
       for (const end = Math.min(B.h, rows + n); rows < end; rows++) {
-        for (let i = 0; i < B.w; i++) map[rows * B.w + i] = light(B.x + i * 2 + 1, B.y + rows * 2 + 1);
+        for (let i = 0; i < B.w; i++) { map[rows * B.w + i] = light(B.x + i * 2 + 1, B.y + rows * 2 + 1); deep[rows * B.w + i] = hitAt; }
       }
     };
     return {
       // Punkt der Form → Bild
       pt: (cx, cy, x, y, z) => [cx + (x * R[0] + y * R[1] + z * R[2]) * S, cy - (x * U[0] + y * U[1] + z * U[2]) * S],
       warm: () => { bake(5); return rows < B.h; },
-      draw(c, cx, cy, cols) {
+      // front: nur zeichnen, was näher am Betrachter liegt (Tiefe im Formmaß, 0 = Mitte)
+      draw(c, cx, cy, cols, front = -9) {
         bake(B.h);
         dither(c, cx + B.x, cy + B.y, B.w * 2, B.h * 2, (X, Y) => {
-          const k = map[((Y - cy - B.y) >> 1) * B.w + ((X - cx - B.x) >> 1)];
-          return k < 0 ? null : k;
+          const i = ((Y - cy - B.y) >> 1) * B.w + ((X - cx - B.x) >> 1), k = map[i];
+          return k < 0 || deep[i] < front ? null : k;
         }, cols);
       },
     };
@@ -5038,7 +5576,7 @@ function makeBackdrops(P) {
     forest: { sky: forestSky, skyFx: forestSkyFx, far: forestFar, farFx: forestFarFx, mid: forestMid, midFx: forestMidFx, ground: forestGround, groundWet: forestWet, front: forestFront, light: forestLight, lightPic: forestLightPic, hedge: thornHedge, warm: () => (thornHedge(0), forestLightPic(0), false), moon: GALLOWS.moon, bossVeil: ['#081210', 0.4] },
     swamp: { sky: swampSky, far: swampFar, farFx: swampFarFx, mid: swampMid, midFx: swampMidFx, ground: swampGround, groundWet: swampWet, front: swampFront, lightDirect: swampLightDirect, lightPos: wispPos, mire: mirePit, warm: swampWarm, moon: SUNK.moon, bossVeil: ['#071210', 0.45] },
     cave: { sky: caveSky, far: caveFar, farFx: caveFarFx, mid: caveMid, midFx: caveMidFx, ground: caveGround, groundWet: caveWet, front: caveFront, light: caveLight, lightPic: caveLightPic, keg: kegPic, warm: () => bakeWheels() || (caveLightPic(0), kegPic(), false), bossVeil: ['#08080f', 0.42] },
-    graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, light: graveyardLight, moon: [560, 118, 38] },
+    graveyard: { sky: graveyardSky, skyFx: graveyardSkyFx, far: graveyardFar, farFx: graveyardFarFx, mid: graveyardMid, midFx: graveyardMidFx, ground: graveyardGround, front: graveyardFront, groundWet: graveWet, light: graveyardLight, lightPic: graveLampPic, bell: tollBell, crypt: cryptPic, moon: BELFRY.moon, warm: graveWarm, bossVeil: ['#080b18', 0.42] },
     blight: { sky: blightSky, far: blightFar, farFx: blightFarFx, mid: blightMid, midFx: blightMidFx, ground: blightGround, front: blightFront, light: blightLight, moon: [780, 130, 40] },
     hell: { sky: hellSky, skyFx: hellSkyFx, far: hellFar, farFx: hellFarFx, mid: hellMid, ground: hellGround, groundGlow: hellGroundGlow, front: hellFront, frontDense: hellDense, light: hellLight, midFx: hellMidFx },
   };

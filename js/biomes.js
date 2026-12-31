@@ -129,9 +129,11 @@ const BIOMES = [
       // fallende schwarze Federn
       { every: 0.5, at: 'top', z: ['play', 'front'], o: { colors: ['#1a1820', '#2a2632', '#121016'], angle: Math.PI / 2, spread: 1.6, speed: [8, 22], life: [6, 9], size: [1.6, 2.6], grav: 10, drag: 0.5, ground: true } },
     ],
-    fog: { color: '#7a8aa0', alpha: 1.6 },
-    haze: 0.8,
+    fog: { color: '#76849e', alpha: 1.0 },
+    haze: 0.3,
     shaft: { col: '#a8c0e8', k: 0.14 },
+    lightK: 1.7,
+    wet: { col: '#a0b4e4', k: 0.42, wave: 0.6 },
   },
   {
     id: 'blight',
