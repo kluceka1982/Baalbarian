@@ -1546,23 +1546,29 @@ function makeBossArt(H) {
   const ulg = makeUlgroth(H, { mix, shakeOf, blinkOn, qa: (a) => Math.ceil(clamp(a, 0, 1) * 4) / 4 });
 
   /* =========================================================
-     Hrimgar, der Frostjarl (Frostpass, v0.7.7)
-     Sprites: hrimgar.png (Varianten: naked = ohne Eispanzer, wrath / wrathNaked = Phase 2)
+     Hrimgar, der Frostjarl (Frostpass, v0.7.7, neu geformt v0.10.24)
+     Sprites: hrimgar.png (n-Bilder = ohne Gletscherpanzer; Phase 2: hrimgar-wrath.png), hrimgareis.png (Bruchstücke des Panzers)
      ========================================================= */
   const HG = { fur: '#5a4a3a', furLt: '#7a6650', skin: '#7a8ca0', skinLt: '#a0b4c8', beard: '#d8e4f0', ice: '#a8dcff', iceLt: '#e8f8ff',
     iceDk: '#4a8ac0', club: '#8ac8f0', clubLt: '#e0f4ff', eye: '#c8f0ff' };
   const hrimReady = () => Sprites.has('hrimgar', 'walk0');
-  // Augenmitte je Bild in Bildpixeln (Kopf der Pose aus tools/sprite-generator.js × HGK + [8, -2]), für das Glimmen der Augen
-  const HG_HEAD = { walk0: [56, -97], walk1: [56, -98], walk2: [56, -97], walk3: [56, -98], clubWind: [47, -112], club: [64, -87],
-    breathWind: [51, -114], breath: [62, -97], spearWind: [49, -109], leapWind: [52, -80], leap: [54, -112], recover: [49, -95], stagger: [37, -112] };
-  function hrimFrame(b) {
+  // Augen und Maul je Bild in Bildpixeln (aus der Form in tools/sprite-generator.js), für ihr Glimmen
+  const HG_GLUT = {
+    walk0: [[58, -95], [58, -88]], walk1: [[58, -96], [58, -89]], walk2: [[58, -95], [58, -88]], walk3: [[58, -96], [58, -89]], clubWind: [[52, -109], [53, -102]],
+    club: [[66, -83], [66, -77]], breathWind: [[52, -119], [54, -113]], breath: [[64, -94], [64, -87]], spearWind: [[52, -109], [53, -102]],
+    leapWind: [[54, -79], [55, -73]], leap: [[56, -110], [57, -104]], recover: [[51, -87], [51, -80]], stagger: [[39, -115], [41, -109]],
+  };
+  // Bruchstücke des Panzers: [Bild, Ort am Leib (x, y in Bildpixeln), Flug (x, y in Einheiten je Sekunde)]
+  const HG_SPLITTER = [['platte0', -16, -96, -190, -330], ['platte1', 18, -84, 120, -300], ['zacke0', -38, -86, -300, -240], ['zacke1', -30, -118, -170, -430], ['zacke0', 4, -124, 90, -460],
+    ['platte1', 52, -112, 250, -340], ['zacke1', 60, -124, 330, -400], ['platte0', 30, -58, 210, -190], ['platte1', -32, -28, -230, -160], ['zacke1', 14, -32, 170, -220]];
+  // Haltung (ohne Rücksicht auf den Panzer)
+  function hrimPose(b) {
     if (b.dead) return 'dead';
     switch (b.act) {
       case 'clubWind': case 'club': case 'breathWind': case 'breath': case 'spearWind': case 'leapWind': case 'leap': case 'recover': case 'stagger': return b.act;
     }
     return b.vx ? 'walk' + (Math.floor((b.walkT || 0) * 4) % 4) : 'walk0';
   }
-  const hrimPal = (b) => (b.phase > 0 ? (b.armor ? 'wrath' : 'wrathNaked') : (b.armor ? 'normal' : 'naked'));
   // ohne Bogen: grobe Code-Zeichnung (gebückter Riese, die hintere Faust am Boden, Gletscherkeule, darüber der Eisbuckel)
   function hrimBody(c, b, t) {
     const sink = b.dead ? Math.min(60, b.dieT * b.dieT * 12) : 0;
@@ -1596,25 +1602,45 @@ function makeBossArt(H) {
       if (b.y) { c.save(); c.globalAlpha *= 0.4 * clamp(1 + b.y / 400, 0.3, 1); pixEllipse(c, b.x, G + 2, HRIM.w * 0.5, 9, '#000000'); c.restore(); }
     }
   }
+  const HG_WUCHS = 0.8;      // so lange (s) wächst der Panzer sichtbar nach
   function hrimSprite(c, b, t) {
     if (!hrimReady()) return false;
     const sink = b.dead ? Math.min(40, b.dieT * b.dieT * 10) : 0;
-    const o = { flip: b.facing < 0, white: b.flash > 0, pal: hrimPal(b) };
-    clipGround(c, () => spr(c, Sprites.get('hrimgar', hrimFrame(b), o), b.x + shakeOf(b), G + (b.y || 0) + sink, b));
+    const o = { flip: b.facing < 0, white: b.flash > 0, pal: b.phase > 0 ? 'wrath' : 'normal' }, pose = hrimPose(b), x = b.x + shakeOf(b), y = G + (b.y || 0) + sink;
+    clipGround(c, () => spr(c, Sprites.get('hrimgar', (b.armor ? '' : 'n') + pose, o), x, y, b));
+    // das Eis wächst von den Füßen herauf nach
+    if (!b.armor && !b.dead && b.nakedT < HG_WUCHS) {
+      const top = snap(y - 300 * (1 - b.nakedT / HG_WUCHS));
+      c.save(); c.beginPath(); c.rect(x - 280, top, 560, G + 40 - top); c.clip();
+      spr(c, Sprites.get('hrimgar', pose, o), x, y, b);
+      c.restore();
+    }
     return true;
   }
-  // vorn: Glanz des Panzers, Knirschen beim Nachwachsen, eisblau glimmende Augen
+  // vorn: Bruchstücke des Panzers, sein Glanz, Knirschen beim Nachwachsen, eisblau glimmende Augen und Atem
   function hrimFront(c, b, t) {
     if (b.dead) return;
-    if (b.armor) glow(c, L().frostGlow, b.x, G - HRIM.h * 0.55, HRIM.w * 2.2, HRIM.h * 1.3, 0.18 + 0.06 * Math.sin(t * 3));
-    else if (b.nakedT < 1) glow(c, L().frostGlow, b.x, G - HRIM.h * 0.55, HRIM.w * 2, HRIM.h, 0.4 * (1 - b.nakedT) * (blinkOn(t, 10) ? 1 : 0.6));
-    if (b.act === 'breathWind' || b.act === 'breath') glow(c, L().frostGlow, b.x + b.facing * 126, G - 176, 160, 110, 0.6 + 0.3 * Math.sin(t * 20));
-    const h = hrimReady() ? HG_HEAD[hrimFrame(b)] : null;
+    const seit = b.armor ? 9 : (b.awake ? HRIM.nakedAwake : HRIM.naked)[b.phase > 0 ? 1 : 0] - b.nakedT;
+    if (seit >= 0 && seit < 1.1 && Sprites.has('hrimgareis', 'platte0')) {
+      c.save();
+      if (seit > 0.8) c.globalAlpha *= blinkOn(t, 20) ? 0.3 : 0.8;
+      HG_SPLITTER.forEach(([k, px, py, vx, vy], i) => {
+        const x = b.x + b.facing * (px * 2 + vx * seit), y = Math.min(G + 4 + (i % 3) * 4, G + py * 2 + vy * seit + 620 * seit * seit);
+        H.drawSpriteAt(c, Sprites.get('hrimgareis', k, { flip: (Math.floor(seit * 9 + i) % 2 === 0) === (y < G) }), x, y);
+      });
+      c.restore();
+    }
+    if (b.armor) glow(c, L().frostGlow, b.x + b.facing * 20, G + (b.y || 0) - HRIM.h * 0.55, HRIM.w * 2, HRIM.h * 1.3, 0.18 + 0.06 * Math.sin(t * 3));
+    else if (b.nakedT < 1) glow(c, L().frostGlow, b.x + b.facing * 20, G - HRIM.h * 0.55, HRIM.w * 2, HRIM.h, 0.4 * (1 - b.nakedT) * (blinkOn(t, 10) ? 1 : 0.6));
+    const h = hrimReady() ? HG_GLUT[hrimPose(b)] : null;
     if (!h) return;
-    const x = b.x + shakeOf(b) + b.facing * h[0] * 2, y = G + (b.y || 0) + h[1] * 2;
-    glow(c, L().frostGlow, x, y, b.phase > 0 ? 80 : 60, b.phase > 0 ? 46 : 34, 0.55 + 0.25 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
+    if (b.act === 'breathWind' || b.act === 'breath') glow(c, L().frostGlow, b.x + b.facing * (h[1][0] * 2 + 10), G + h[1][1] * 2, 160, 110, 0.6 + 0.3 * Math.sin(t * 20));
+    const x = b.x + shakeOf(b) + b.facing * h[0][0] * 2, y = G + (b.y || 0) + h[0][1] * 2;
+    glow(c, L().frostGlow, x, y, b.phase > 0 ? 70 : 48, b.phase > 0 ? 38 : 26, 0.42 + 0.2 * Math.sin(t * (b.phase > 0 ? 10 : 4)));
   }
   const hrimPortrait = () => (hrimReady() ? composePortrait([{ s: Sprites.get('hrimgar', 'walk0', { flip: true }), x: 0, y: 0 }], 0.62) : null);
+  // Wappen am Lebensbalken: das Haupt mit der Eiskrone
+  const hrimCrest = () => (hrimReady() ? composePortrait([{ s: Sprites.get('hrimgar', 'walk0', { flip: true }), x: 0, y: 0 }], 1, [-78, -113, -35, -70]) : null);
 
   /* =========================================================
      Der Dünenschlund (Knochenwüste, v0.7.7)
@@ -2359,7 +2385,7 @@ function makeBossArt(H) {
     blight: { body: ratKingBody, front: ratKingFront, sprite: ratKingSprite, portrait: ratKingPortrait, crest: ratKingCrest },
     shore: { body: draugBody, back: draugBack, front: draugFront, sprite: draugSprite, portrait: draugPortrait, crest: draugCrest },
     field: { body: ulg.body, back: ulg.back, front: ulg.front, deepOver: ulg.deepOver, portrait: ulg.portrait, crest: ulg.crest },
-    pass: { body: hrimBody, back: hrimBack, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait },
+    pass: { body: hrimBody, back: hrimBack, front: hrimFront, sprite: hrimSprite, portrait: hrimPortrait, crest: hrimCrest },
     desert: { body: mawBody, back: mawBack, front: mawFront, sprite: mawSprite, portrait: mawPortrait },
     lair: { body: igBody, back: igBack, front: igFront, sprite: igSprite, portrait: igPortrait },
     spire: { body: mkBody, back: mkBack, front: mkFront, sprite: mkSprite, portrait: mkPortrait },

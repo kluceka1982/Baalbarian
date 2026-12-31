@@ -3070,18 +3070,9 @@ const Render = (() => {
           glow(c, L.fireGlow, o.x, G - 30, 220, 160, 0.6 + 0.15 * Math.sin(t * 9 + o.x));
           if (!warnOnly) BD.blight.pyre(c, o.x, G, t, bare);
           break;
-        case 'ice': {         // Eisfläche: blaues Eis mit Rissen und Glanzlicht
-          if (warnOnly) break;
-          const hw = PROP.ice.w / 2;
-          pixEllipse(c, o.x, G + 2, hw + 2, 7, INK);
-          pixEllipse(c, o.x, G + 2, hw, 6, '#5a8ab0');
-          pixEllipse(c, o.x, G + 1, hw - 6, 4, '#a8d4f0');
-          pixEllipse(c, o.x - 16, G, hw - 40, 2, '#e8f6ff');
-          for (const [dx, w] of [[-40, 14], [10, 18], [36, 10]]) box(c, snap(o.x + dx), G + 1, w, 1, '#4a7aa0');
-          const q = (t * 0.4 + o.x * 0.001) % 1;   // Glanzlicht wandert über das Eis
-          box(c, snap(o.x - hw + 10 + q * (hw * 2 - 20)), G, 6, 1, '#ffffff');
+        case 'ice':           // Eisfläche: klares Eis im Schneeloch, ein Glanzlicht wandert darüber (js/backdrops.js)
+          if (!warnOnly) BD.pass.sheet(c, o.x, G, t);
           break;
-        }
         case 'egg': {         // Drachenei: rotgoldene Schuppenschale im Münznest, die kurz vor dem Schlüpfen zittert und reißt
           if (warnOnly) break;
           const x = snap(o.x + (o.wob > 0 ? Math.round(Math.sin(t * 60) * 2) : 0)), crack = clamp(1 - o.hatchT / 8, 0, 1);
@@ -4681,7 +4672,7 @@ const Render = (() => {
     else if (b.id === 'blight') { for (const k of b.kings) if (k.act === 'recover' && k.at > 0.8) stars(c, k.x, GROUND_Y - RATKING.h * k.k - 20, 34, t); }
     else if (b.id === 'forest' && b.act === 'stuck') { sx = b.x; sy = b.y - 70; }
     else if (b.id === 'shore' && (b.act === 'hooked' || b.act === 'stagger')) { sx = b.x; sy = GROUND_Y - DRAUG.h - 10; rx = 50; }
-    else if (b.id === 'pass' && b.act === 'stagger') { sx = b.x; sy = GROUND_Y - HRIM.h - 10; rx = 50; }
+    else if (b.id === 'pass' && b.act === 'stagger') { sx = b.x + b.facing * 80; sy = GROUND_Y - HRIM.box.stagger[2] - 12; rx = 50; }
     else if (b.id === 'hell' && (b.act === 'stagger' || b.act === 'stunned')) { sx = b.form === 'warrior' ? b.x : 960; sy = b.form === 'warrior' ? GROUND_Y - BAAL.h - 20 : baalHeartY(b) - 80; rx = 50; }
     if (b.id === 'swamp') for (const h of hydraAll(b)) if (h.alive && h.s === 'stuck') stars(c, h.x, h.y - (h.main ? 104 : 78), 30, t);
     if (sx !== null) stars(c, sx, sy, rx, t);

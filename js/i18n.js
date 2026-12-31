@@ -67,6 +67,14 @@ const I18N = {
     // Ausnahme Blutadel (v0.9.4): neun Pakete in einem Eintrag, bis 8 Punkte.
     'changelog.entries': [
       ['FIRE & SHADOW', 'Feuer wirft lange Schatten: Die Reiche bekommen echtes Licht und Tiefe.', [
+        ['0.10.24', 'Der Herr des Frostpasses, neu geformt', [
+          'Der Herr des Frostpasses hat eine neue Gestalt: ein gebückter Frostriese in zottigem Pelz, dessen Leib durch einen Panzer aus Gletschereis schimmert. In seiner Keule steckt ein erfrorener Krieger.',
+          'Zerspringt der Panzer, fliegen Platten und Zacken davon; danach wächst das Eis sichtbar von den Füßen herauf nach.',
+        ]],
+        ['0.10.23', 'Die Brücke der Erfrorenen', [
+          'Der Frostpass ist neu gemalt: Unter Nordlicht und Mondhalo hängt eine gewaltige Brücke über dem Abgrund, und auf ihr stehen noch die Flüchtlinge, wie der Winter sie traf. Das Tor am Turm der Jarle blieb zu, hinter den Fenstern brennt Licht.',
+          'In der Arena spiegelt blankes Eis die Kämpfer, und darunter drücken bleiche Gesichter und Hände dagegen. Die Flammen der vereisten Feuerkörbe schlagen im Wind.',
+        ]],
         ['0.10.22', 'Der Herr des Schlachtfelds, neu geformt', [
           'Der Herr des Schlachtfelds hat eine neue Gestalt: ein Berg aus Hunderten Gefallener mit gehörntem Haupt, Lanzenkranz und einem Maul voller Zähne. Arme und Hände bestehen aus Leibern, und mit den Pranken zieht er sich über den Horizont.',
           'Der brennende Scheiterhaufen leuchtet jetzt weit ins Feld, und am Lebensbalken prangt sein gehörntes Haupt.',
@@ -3627,6 +3635,14 @@ const I18N = {
     'changelog.backPad': '{#back} – Back to main menu',
     'changelog.entries': [
       ['FIRE & SHADOW', 'Fire casts long shadows: the realms gain true light and depth.', [
+        ['0.10.24', 'The Lord of the Frostfang Pass, Reshaped', [
+          'The lord of the Frostfang Pass has a new form: a hunched frost giant in shaggy furs, his body showing through an armour of glacier ice. A frozen warrior is locked inside his club.',
+          'When the armour shatters, plates and shards fly; then the ice visibly grows back from the feet up.',
+        ]],
+        ['0.10.23', 'The Bridge of the Frozen', [
+          'The Frostfang Pass has been repainted: beneath northern lights and a ringed moon a vast bridge hangs over the abyss, and on it the refugees still stand as winter found them. The gate of the jarls’ tower stayed shut, though light burns behind its windows.',
+          'In the arena bare ice mirrors the fighters, while pale faces and hands press against it from below. The flames of the iced-over fire baskets lash in the wind.',
+        ]],
         ['0.10.22', 'The Lord of the Battlefield, Reshaped', [
           'The lord of the battlefield has a new form: a mountain of hundreds of fallen warriors with a horned head, a crown of lances and a maw full of teeth. Its arms and hands are made of bodies, and it hauls itself over the horizon with its claws.',
           'The burning pyre now casts its light far across the field, and the horned head marks the health bar.',

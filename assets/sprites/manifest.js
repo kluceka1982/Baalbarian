@@ -434,9 +434,14 @@ const SPRITE_MANIFEST = {
     variants: { hot: 'draugmaranchor-hot.png' },
   },
   hrimgar: {
-    sheet: 'hrimgar.png', cell: [216, 208], foot: [86, 205], cols: 8,
-    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'clubWind', 'club', 'breathWind', 'breath', 'spearWind', 'leapWind', 'leap', 'recover', 'stagger', 'dead'],
-    variants: { naked: 'hrimgar-naked.png', wrath: 'hrimgar-wrath.png', wrathNaked: 'hrimgar-wrath-naked.png' },
+    sheet: 'hrimgar.png', cell: [248, 216], foot: [114, 213], cols: 8,
+    frames: ['walk0', 'walk1', 'walk2', 'walk3', 'clubWind', 'club', 'breathWind', 'breath', 'spearWind', 'leapWind', 'leap', 'recover', 'stagger', 'dead', 'nwalk0', 'nwalk1', 'nwalk2', 'nwalk3', 'nclubWind', 'nclub', 'nbreathWind', 'nbreath', 'nspearWind', 'nleapWind', 'nleap', 'nrecover', 'nstagger', 'ndead'],
+    variants: { wrath: 'hrimgar-wrath.png' },
+  },
+  hrimgareis: {
+    sheet: 'hrimgareis.png', cell: [40, 32], foot: [20, 28], cols: 4,
+    frames: ['platte0', 'platte1', 'zacke0', 'zacke1'],
+    variants: {},
   },
   dunemaw: {
     sheet: 'dunemaw.png', cell: [208, 152], foot: [120, 149], cols: 8,

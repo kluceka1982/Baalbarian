@@ -211,7 +211,9 @@ const BIOMES = [
       // Pulverschnee-Böen am Boden
       { every: 0.12, at: 'ground', o: { colors: ['#f0f6ff', '#d8e6f4', '#ffffff'], angle: -Math.PI / 2 + 0.9, spread: 0.5, speed: [40, 110], life: [0.6, 1.2], size: [1, 2.2], grav: 40, drag: 0.5, ground: false } },
     ],
-    fog: { color: '#b8cce0', alpha: 1.3 },
+    fog: { color: '#8cb4d0', alpha: 1 },
+    haze: 0.25,
+    wet: { col: '#a8d8f0', k: 0.45, wave: 0 },
     lightK: 1.4,
     shaft: { col: '#c8dcff', k: 0.1 },
   },

@@ -6,7 +6,7 @@ https://kluceka1982.github.io/Baalbarian/
 
 **Deutsch** · [English](#english)
 
-Aktuelle Version: **v0.10.22**
+Aktuelle Version: **v0.10.24**
 
 Ein 2D-Arena-Brawler im Browser (HTML5 Canvas, reines JavaScript). Spielbar auf Deutsch und Englisch.
 
@@ -191,7 +191,7 @@ Alle fünf Wellen wechselt die Kulisse, und mit ihr die Gegner. Jeder Abschnitt 
 | Portal | Der Drachenhort | Drakling | Schuppenritter | Wyrmpriesterin | Hortgolem |
 | Portal | Der Sternenturm | Leerenpirscher | Runenwächter | Sternenseher | Leerenkoloss |
 
-Die **Zerbrochenen Reiche** (seit v0.7.3) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (eine mit Brettern vernagelte Kirche, Fachwerkhäuser mit Pestkreuzen, Leichenkarren, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.7.5 die **Wrackküste** (schwarzer Kiesstrand, ein Kriegsschiff in zwei Hälften auf dem Riff, der Leuchtturm der Strandräuber, das Gerippe eines Seeungeheuers, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (eine gefallene Kriegsbestie vor der riesigen Abendsonne, kämpfende Geisterheere, Leichenberge und zerfetzte Banner, Feuerkörbe auf Lanzen, Marschtrommel und Fanfare); seit v0.7.7 der **Frostpass** (steile Felswände, verschneite Tannen, ein verfallener Grenzturm mit zerrissenem Banner, eine Hängebrücke im Sturm, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, dessen Hand noch nach ihr greift, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.7.8 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, das Gerippe eines Urdrachen halb im Hort versunken – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (die zerborstene Sternwarte eines Hexenmeisters über dem Abgrund, schwebende Brocken, fremde Sternbilder, violette Risse in der Luft, schwebende Kristalle, Glasharmonika und Uhrenticken).
+Die **Zerbrochenen Reiche** (seit v0.7.3) kommen nur über die Portalwahl und passen an jede mittlere Stelle: der **Krähenfriedhof** (schiefe Gräber, Mausoleen, fahle Grablaternen, Orgel und Spieluhr) und das **Pestdorf** (eine mit Brettern vernagelte Kirche, Fachwerkhäuser mit Pestkreuzen, Leichenkarren, Galgen, Pestfeuer, Drehleier und Pestklapper); seit v0.7.5 die **Wrackküste** (schwarzer Kiesstrand, ein Kriegsschiff in zwei Hälften auf dem Riff, der Leuchtturm der Strandräuber, das Gerippe eines Seeungeheuers, Blitze über dem Meer, Signalfeuer, ein Shanty in Moll) und das **Feld der Gefallenen** (eine gefallene Kriegsbestie vor der riesigen Abendsonne, kämpfende Geisterheere, Leichenberge und zerfetzte Banner, Feuerkörbe auf Lanzen, Marschtrommel und Fanfare); seit v0.7.7 der **Frostpass** (eine gewaltige vereiste Hängebrücke voller erfrorener Flüchtlinge, der Turm der Jarle mit verschlossenem Tor, Nordlicht, verschneite Tannen, Feuerkörbe im Wind, Alphorn und Kehlgesang) und die **Knochenwüste** (aschgraue Dünen unter roter Sonne, das Gerippe eines toten Titanen, dessen Hand noch nach ihr greift, halb versunkene Obelisken mit Glutschalen, Rahmentrommel und Rohrflöte); seit v0.7.8 der **Drachenhort** (eine Höhle, deren Decke im Dunkel verschwindet, Berge aus Gold, verkohlte Ritter in geschmolzenen Rüstungen, das Gerippe eines Urdrachen halb im Hort versunken – bewusst ohne Lava –, tiefe Blechbläser und ein schlafender Atem) und der **Sternenturm** (die zerborstene Sternwarte eines Hexenmeisters über dem Abgrund, schwebende Brocken, fremde Sternbilder, violette Risse in der Luft, schwebende Kristalle, Glasharmonika und Uhrenticken).
 
 **Portalwahl:** Die Blutruinen stehen immer am Anfang, das Höllengemäuer immer am Ende – den Weg dazwischen wählst du (die Tabelle zeigt die gewohnte Folge). Nach dem Boss der Ruinen öffnen sich neben dem Händler **zwei Tore**. Jedes zeigt die Kulisse seines Reichs, darüber schwebt eine Plakette mit dem Reichsnamen und der Silhouette seines Bosses. Durch welches du schreitest, dieses Reich kommt als nächstes; nach dessen Boss wählst du zwischen den beiden übrigen, nach dem dritten bleibt ein Tor. Kein Reich kommt in einem Durchgang zweimal.
 - **Neues zuerst:** Die Tore zeigen bevorzugt Reiche, die dein Lauf noch nicht betreten hat – über alle NG+-Stufen hinweg –, danach die am längsten nicht gesehenen.
@@ -766,6 +766,32 @@ Copyright © 2026 Philipp Kluck – **alle Rechte vorbehalten**. Spielen ist erl
 ## Versionsverlauf
 
 Die Versionen sind nachträglich viermal auf diese Zählung umgestellt worden; die Commit-Nachrichten im Git-Verlauf nennen noch die alten Nummern. Commits bis „Doppelsprung und Erdspalter (v1.6)“ tragen die erste Zählung (v0.5–v1.6). Die Commits danach bis „Vharog: Zorn bei Treffern in den Rücken (v1.4)“ tragen eine Zwischenzählung, die so aufgeht: v0.6 → v0.5.0, v0.7 und v0.8 → v0.5.1, v0.9 und v1.0 → v0.5.2, v1.1 bis v1.3 → v0.5.3, v1.4 → v0.5.4. Die Commits danach bis „Zerbrochene Reiche: Abgleich mit dem Konzept“ liegen eine Nebenversion zu hoch: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 und v0.8.1 → v0.7.0 und v0.7.1, v0.9.0 bis v0.9.7 → v0.7.2 bis v0.7.9. Zuletzt die Blutadel-Pakete: Die Commits von „Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)“ bis „Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)“ tragen v0.9.4–v0.9.13; zusammen sind sie v0.9.4.
+
+### v0.10.24 – Der Herr des Frostpasses, neu geformt
+
+Hrimgar ist neu gestaltet. Schaden, Zeiten, Reichweiten und die Regeln um den Eispanzer sind unverändert.
+
+- **Gestalt:** als räumliche Form berechnet wie Draugmar (`tools/sprite-generator.js`). Ein gebückter Frostriese in zottigem Pelz, mit frostverbrannter Haut, Runen aus Waid, Hauern, Raureifbart, bronzenen Armreifen und eiserner Krone. In Phase 2 glimmen Runen, Augen und Eis heller.
+- **Gletscherpanzer:** Kürass, Schulterstücke, Schienen, Zackengrat und Eiskrone sind ein eigenes Eisteil, durch das der Leib schimmert. Ohne Panzer gibt es eigene Bilder (`nwalk0` …) statt umgefärbter.
+- **Zerspringen und Nachwachsen:** Beim Wirbel fliegen Platten und Zacken davon (`hrimgareis`). Kurz vor Ablauf der Zeit wächst das Eis sichtbar von den Füßen herauf nach.
+- **Gletscherkeule:** Baumstamm mit Eisenbändern und Eisblock, darin ein erfrorener Krieger mit Hörnerhelm.
+- **Trefferzone:** eine Zone je Haltung (`HRIM.box`), am neuen Bogen nachgemessen; vorher stand eine feste Box vor dem Leib. Das Warnzeichen steht über der Krone.
+- **Lebensbalken:** Dort prangt jetzt sein Haupt mit der Eiskrone.
+
+### v0.10.23 – Die Brücke der Erfrorenen
+
+Die ganze Kulisse des Frostpasses ist neu gemalt. Hrimgar folgt in v0.10.24. Gegner, Schaden, Zeiten und die Wirkung der Eisfläche sind unverändert.
+
+- **Hängebrücke** (`SPAN`, `passFar` in `js/backdrops.js`): Sie überspannt den ganzen Abgrund, an Tragseilen, Hängern und Balken hängen Eiszapfen. Links halten sie zwei Pfosten mit Drachenhäuptern, ein Hänger ist gerissen.
+- **Die Erfrorenen** (`frozen`, `rime`): Flüchtlinge mit Bündeln, Alte am Stock, Mütter mit Kindern, ein Pferd vor dem Karren. Zwei hängen unter den Balken, andere strecken am Tor die Hand aus. Jede Figur ist ausgeleuchtet und mit Reif überzogen; in drei Laternen glimmt noch kaltes Licht.
+- **Turm der Jarle:** Quadermauer mit vereistem Fallgatter, erleuchteten Fenstern und wehendem Wolfsbanner, darunter ein gefrorener Wasserfall.
+- **Himmel** (`passSky`, `passSkyFx`): Nordlicht in zwei bewegten Vorhängen, dazu ein Mond mit Eishalo und zwei Nebenmonden statt der fahlen Sonne.
+- **Mittelgrund** (`passMid`, `passMidFx`): Schneewehen, verschneite Tannen als Rahmen, Schädelpfähle und eine zweite Gruppe Erfrorener mit Karren und Pferd. Schnee fegt über die Wehen.
+- **Boden** (`passGround`, `passWet`): verwehter Schnee mit Fährten, Schilden, Klingen und Bündeln. Dazwischen liegt blankes Eis, in dem sich die Kämpfer spiegeln; darunter drücken bleiche Gesichter und Hände dagegen.
+- **Feuerkorb** (`passLightPic`, `passLight`): beschlagener, vereister Pfahl mit Eisenkorb, mal mit Hirschschädel, mal mit Rundschild. Die Flamme schlägt in Böen zur Seite.
+- **Eisfläche** (`iceSheet`): klares Eis mit Sprüngen in einem Schneeloch, darüber wandert ein Glanzlicht. Breite wie bisher.
+- **Vordergrund** (`passFront`): Schneewehen mit Runenstein, vereistem Karrenrad, einer Hand, Helmen und Tannenspitzen.
+- **Bosskampf:** Die Ferne tritt zurück (`bossVeil`), damit sich Hrimgar von Brücke und Eis abhebt.
 
 ### v0.10.22 – Der Herr des Schlachtfelds, neu geformt
 
@@ -1862,7 +1888,7 @@ Das Großupdate fasst v0.5.8–v0.5.13 zusammen: Die beiden New-Game+-Stufen unt
 
 ## English
 
-Current version: **v0.10.22**
+Current version: **v0.10.24**
 
 A 2D arena brawler for the browser (HTML5 Canvas, plain JavaScript). Playable in German and English.
 
@@ -2047,7 +2073,7 @@ Every five waves the scenery changes, and the enemies with it. Each region has f
 | Portal | The Wyrm’s Hoard | Drakeling | Scaleguard | Wyrmspeaker | Hoard Golem |
 | Portal | The Star-Sundered Spire | Void Stalker | Rune Sentinel | Starseer | Void Colossus |
 
-The **Shattered Realms** (since v0.7.3) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (a church boarded shut with planks, a corpse cart, nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.7.5 also the **Wreckshore** (a black shingle beach, a warship on the reef in two halves, the wreckers’ lighthouse, the skeleton of a sea monster, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a fallen war beast before an enormous evening sun, ghost armies locked in battle, mounds of the dead and torn banners, fire baskets on lances, marching drum and fanfare); since v0.7.7 the **Frostfang Pass** (sheer cliffs, snow-laden firs, a crumbling border tower with a torn banner, a rope bridge in the storm, braziers in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan whose hand still reaches for it, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.7.8 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, the bones of an elder dragon half sunk in the hoard – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a warlock’s shattered observatory above the abyss, floating rocks, alien constellations, violet rifts in the air, floating crystals, glass harmonica and a ticking clock).
+The **Shattered Realms** (since v0.7.3) come only through the portal choice and fit any middle place: the **Crowgraves** (leaning graves, mausoleums, pale grave lanterns, organ and music box) and **Blightholm** (a church boarded shut with planks, a corpse cart, nailed-up timber houses with plague crosses, a gallows, plague fires, hurdy-gurdy and plague clappers); since v0.7.5 also the **Wreckshore** (a black shingle beach, a warship on the reef in two halves, the wreckers’ lighthouse, the skeleton of a sea monster, lightning over the sea, signal fires, a shanty in a minor key) and the **Field of the Fallen** (a fallen war beast before an enormous evening sun, ghost armies locked in battle, mounds of the dead and torn banners, fire baskets on lances, marching drum and fanfare); since v0.7.7 the **Frostfang Pass** (a vast iced-over suspension bridge full of frozen refugees, the tower of the jarls with its gate shut, northern lights, snow-laden firs, fire baskets in the wind, alphorn and throat singing) and the **Bone Wastes** (ash-grey dunes under a red sun, the skeleton of a dead titan whose hand still reaches for it, half-buried obelisks with fire bowls, frame drum and reed flute); since v0.7.8 the **Wyrm’s Hoard** (a cavern whose roof vanishes into darkness, mountains of gold, charred knights in melted armour, the bones of an elder dragon half sunk in the hoard – deliberately without lava –, deep brass and a sleeping breath) and the **Star-Sundered Spire** (a warlock’s shattered observatory above the abyss, floating rocks, alien constellations, violet rifts in the air, floating crystals, glass harmonica and a ticking clock).
 
 **Choosing the portal:** the Blood Ruins always come first and the Infernal Keep always comes last – the road between them is yours to choose (the table shows the usual order). After the boss of the ruins, **two gates** open beside the merchant. Each shows the scenery of its realm, and above it floats a plaque with the realm's name and the silhouette of its boss. Whichever you step through, that realm comes next; after its boss you choose between the remaining two, and after the third only one gate is left. No realm comes twice in one pass.
 - **New ground first:** the gates favour realms your run has not yet entered – across every NG+ tier – and after those the ones you have not seen for longest.
@@ -2622,6 +2648,32 @@ Copyright © 2026 Philipp Kluck – **all rights reserved**. You may play the ga
 ### Version history
 
 All versions have been renumbered retroactively four times to arrive at this scheme; commit messages in the Git history still carry the old numbers. Commits up to “Doppelsprung und Erdspalter (v1.6)” use the first scheme (v0.5–v1.6). The commits after that, up to “Vharog: Zorn bei Treffern in den Rücken (v1.4)”, use an interim scheme that maps as follows: v0.6 → v0.5.0, v0.7 and v0.8 → v0.5.1, v0.9 and v1.0 → v0.5.2, v1.1 to v1.3 → v0.5.3, v1.4 → v0.5.4. The commits after that, up to “Zerbrochene Reiche: Abgleich mit dem Konzept”, sit one minor version too high: v0.4 → v0.4.0, v0.5 → v0.4.1, v0.6.x → v0.5.x, v0.7.x → v0.6.x, v0.8.0 and v0.8.1 → v0.7.0 and v0.7.1, v0.9.0 to v0.9.7 → v0.7.2 to v0.7.9. Lastly the Blood Nobility packages: the commits from “Champions erwachen: aktive Affix-Fähigkeiten (v0.9.4)” to “Ruhmestaten des Blutadels: Blutgold ab 46 Taten (v0.9.13)” carry v0.9.4–v0.9.13; together they are v0.9.4.
+
+#### v0.10.24 – The Lord of the Frostfang Pass, Reshaped
+
+Hrimgar has been redesigned. Damage, timings, reaches and the rules around the ice armour are unchanged.
+
+- **Form:** computed as a solid shape like Draugmar (`tools/sprite-generator.js`). A hunched frost giant in shaggy furs, with frostbitten skin, woad runes, tusks, a beard of rime, bronze arm rings and an iron crown. In phase 2 runes, eyes and ice glow brighter.
+- **Glacier armour:** cuirass, pauldrons, bracers, greaves, jagged ridge and crown of ice are a separate piece of ice, with the body showing through. Without the armour he has images of his own (`nwalk0` …) instead of recoloured ones.
+- **Shattering and regrowing:** a whirl sends plates and shards flying (`hrimgareis`). Shortly before the time runs out, the ice visibly grows back from the feet up.
+- **Glacier club:** a tree trunk with iron bands and a block of ice, holding a frozen warrior in a horned helmet.
+- **Hit zone:** one zone per stance (`HRIM.box`), measured on the new sheet; before, a fixed box stood in front of the body. The warning sign sits above the crown.
+- **Health bar:** it now bears his head with the crown of ice.
+
+#### v0.10.23 – The Bridge of the Frozen
+
+The entire backdrop of the Frostfang Pass has been repainted. Hrimgar follows in v0.10.24. Enemies, damage, timings and the effect of the ice sheet are unchanged.
+
+- **Suspension bridge** (`SPAN`, `passFar` in `js/backdrops.js`): it spans the whole abyss, with icicles on cables, hangers and beams. On the left two posts with dragon heads hold it, and one hanger has snapped.
+- **The frozen** (`frozen`, `rime`): refugees with bundles, old folk leaning on sticks, mothers with children, a horse before its cart. Two dangle below the beams, others reach out at the gate. Every figure is lit and covered in rime; cold light still glows in three lanterns.
+- **Tower of the jarls:** ashlar walls with an iced-over portcullis, lit windows and a waving wolf banner, a frozen waterfall below.
+- **Sky** (`passSky`, `passSkyFx`): northern lights in two moving curtains, and a moon with an ice halo and two moon dogs in place of the pale sun.
+- **Middle ground** (`passMid`, `passMidFx`): snowdrifts, snow-laden firs as a frame, skull pikes and a second group of the frozen with cart and horse. Snow sweeps across the drifts.
+- **Ground** (`passGround`, `passWet`): drifted snow with tracks, shields, blades and bundles. Between them lies bare ice that mirrors the fighters; beneath it pale faces and hands press upwards.
+- **Fire basket** (`passLightPic`, `passLight`): an iron-bound, iced-over post with an iron basket, some with a stag skull, some with a round shield. The flame is blown sideways in gusts.
+- **Ice sheet** (`iceSheet`): clear, cracked ice in a hollow of snow, with a glint wandering across it. Same width as before.
+- **Foreground** (`passFront`): snowdrifts with a rune stone, an iced-over cart wheel, a hand, helmets and fir tops.
+- **Boss fight:** the distance steps back (`bossVeil`) so that Hrimgar stands out from bridge and ice.
 
 #### v0.10.22 – The Lord of the Battlefield, Reshaped
 

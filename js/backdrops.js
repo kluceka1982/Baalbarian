@@ -5653,163 +5653,550 @@ dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
   const fieldWarm = () => brute.warm() || (ghostArt(), puffPic(0), warGlowPic(), ghostMistPic(), warCloth(0), warFirePic(0), siegePic(), false);
 
   /* =========================================================
-     FROSTPASS – Zerbrochene Reiche (v0.7.7)
+     FROSTPASS – Zerbrochene Reiche: die Brücke der Erfrorenen
+     Eine gewaltige Hängebrücke führt über den Abgrund zum Turm der Jarle. Auf ihr stehen die Letzten, die fliehen wollten,
+     so wie der Winter sie traf. Das Tor blieb zu, hinter den Fenstern brennt noch Licht
      ========================================================= */
-  function passSky(c, w, h) {
-    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y, bands([
-      [0, '#080a12'], [0.4, '#141a2a'], [0.75, '#2a3448'], [1, '#4a5a70'],
-    ], 9));
-    // fahle Sonne hinter dem Schneesturm
-    const mx = 610, my = 92;
-    halo(c, mx, my, 150, [[0, '#c8d8e8', 0.2], [0.5, '#7a8aa8', 0.07], [1, '#2a3448', 0]]);
-    disc(c, mx, my, 24, [[0, '#f0f4f8'], [0.6, '#c8d4e0'], [1, '#7a8a9a']]);
-    const r = mulberry32(503);
-    for (let i = 0; i < 7; i++) {      // Sturmschleier über den Gipfeln
-      const y = 70 + i * 30 + r() * 12, col = i % 2 ? '#1a2232' : '#222c3e';
-      for (let x = -40; x < w; x += 2) {
-        const v = Math.sin(x * 0.005 + i * 1.7) + Math.sin(x * 0.017 + i * 2.4) * 0.5;
-        if (v > 0.35) box(c, x, y + Math.round(Math.sin(x * 0.009 + i) * 6), 2, 4 + Math.round(v * 5), col);
-      }
+  // Auf der fernen Ebene: Brückenköpfe links und rechts, Turm; Mond am Himmel (in der Arenamitte steht er über der Brückenmitte)
+  const SPAN = { x0: 172, x1: 812, y0: 292, y1: 288, sag: 30, top0: 118, top1: 138, dip: 104, tower: 890, moon: [446, 164, 30] };
+  const SPAN_MOON = SPAN.moon[0] + 72;
+  const spanK = (x) => clamp((x - SPAN.x0) / (SPAN.x1 - SPAN.x0), 0, 1);
+  const spanDeck = (x) => { const q = spanK(x); return lerp(SPAN.y0, SPAN.y1, q) + 4 * q * (1 - q) * SPAN.sag; };      // Lauffläche
+  const spanRope = (x) => { const q = spanK(x); return lerp(SPAN.top0, SPAN.top1, q) + 4 * q * (1 - q) * SPAN.dip; };  // Tragseil
+  const RIME = {
+    peak: bands([[0, '#0c1326'], [0.3, '#1a2742'], [0.55, '#34486a'], [0.8, '#6f88aa'], [1, '#c4d8ea']], 12),
+    crag: bands([[0, '#04060e'], [0.24, '#0b1222'], [0.5, '#1b2942'], [0.74, '#3f5678'], [0.9, '#8ba6c4'], [1, '#e2f0fa']], 13),
+    ice: bands([[0, '#081426'], [0.25, '#133253'], [0.5, '#2a6488'], [0.74, '#62a8c4'], [0.9, '#b0e2ec'], [1, '#f4ffff']], 12),
+    stone: bands([[0, '#05070f'], [0.25, '#10182a'], [0.5, '#273650'], [0.78, '#5a7192'], [1, '#c0d6ea']], 12),
+    wood: bands([[0, '#04050a'], [0.3, '#10131f'], [0.6, '#29304a'], [0.85, '#5c7090'], [1, '#c4dcec']], 10),
+    // Erfrorene: dunkler Leib, Reif an den Kanten
+    dead: bands([[0, '#03050c'], [0.28, '#0b1424'], [0.55, '#1c3450'], [0.78, '#4c84a2'], [1, '#d4f4fa']], 11),
+    near: bands([[0, '#050810'], [0.26, '#101a2c'], [0.52, '#25394f'], [0.78, '#4f7690'], [1, '#b8dce8']], 11),
+    snow: bands([[0, '#0a1020'], [0.3, '#18243c'], [0.58, '#324764'], [0.82, '#64809e'], [1, '#b4cce0']], 11),
+    fir: bands([[0, '#03060c'], [0.3, '#0a1420'], [0.6, '#182a3a'], [1, '#34506a']], 7),
+  };
+  // Zufall je Spalte als Zacken
+  const rough = (x, s, a) => (wyrmNoise(x * 0.06, s) - 0.5) * a + (wyrmNoise(x * 0.23, s + 5) - 0.5) * a * 0.45;
+  /* Gipfelkette: [x, y, Gefälle links, rechts]. Vom Gipfel läuft ein gewundener Grat herab, der Licht und Schatten trennt;
+     darunter Rippen und blanker Fels, zum Tal hin geht alles in Dunst über (mist: [von, bis, Helligkeit]) */
+  function alps(c, w, y1, list, seed, cols, mx, mist) {
+    const at = perLine((x) => {
+      let best = [9999, 0];
+      list.forEach(([px, py, sl, sr], i) => { const d = x - px, y = py + Math.abs(d) * (d < 0 ? sl : sr) + rough(x, seed + i, 13) * Math.min(1, 0.25 + Math.abs(d) / 60); if (y < best[0]) best = [y, i]; });
+      return best;
+    });
+    const y0 = Math.min(...list.map((p) => p[1])) - 14;
+    dither(c, 0, y0, w, y1 - y0, (x, y) => {
+      const [top, i] = at(x), d = y - top;
+      if (d < 0) return null;
+      const [px, py] = list[i], down = y - py, grat = px + (wyrmNoise(y * 0.022, seed + i * 3) - 0.5) * down * 0.75 + (wyrmNoise(y * 0.09, seed + i) - 0.5) * 14;
+      const side = x - grat, s = side * (mx - px) > 0 ? 1 : 0;
+      const rib = wyrmNoise(side * 0.045 + down * 0.018 * Math.sign(side) + seed, down * 0.012) - 0.5, fine = wyrmNoise(x * 0.11 + y * 0.05, y * 0.075 + seed) - 0.5;
+      let k = (s ? 0.66 : 0.24) + rib * (s ? 0.75 : 0.42) + fine * 0.24;
+      const bare = wyrmNoise(x * 0.13 + y * 0.05 * Math.sign(side) + seed, y * 0.05) * 0.6 + wyrmNoise(x * 0.32, y * 0.13 + seed) * 0.4 + rib * 0.6;      // blanker Fels, wo es zu steil für Schnee ist
+      if (bare > 0.58) k -= Math.min(1, (bare - 0.58) * 7) * (s ? 0.34 : 0.14);
+      if (d < 3 && s) k += 0.22;
+      const q = clamp((y - mist[0]) / (mist[1] - mist[0]), 0, 1);
+      return clamp(lerp(k, mist[2] + fine * 0.05, q * q * (3 - 2 * q)), 0, 1);
+    }, cols);
+  }
+  // Steilwand: inside(x, y) = Abstand nach innen (< 0 = Luft), dir = Lichtseite. Klüfte laufen senkrecht, auf den Simsen liegt Schnee
+  function rimeCrag(c, x, y, w, h, inside, seed, cols, dir, dark = 1) {
+    const relf = (X, Y) => wyrmNoise(X * 0.075 + wyrmNoise(Y * 0.03, seed) * 0.9, Y * 0.006 + seed) * 0.62 + wyrmNoise(X * 0.17 + seed, Y * 0.03) * 0.38;
+    dither(c, x, y, w, h, (X, Y) => {
+      const d = inside(X, Y);
+      if (d < 0) return null;
+      const bump = clamp((relf(X - dir * 3, Y) - relf(X + dir * 3, Y)) * 2.2, -0.24, 0.3), ly = Y * 0.026 + wyrmNoise(X * 0.03, seed + 8) * 2.6, ledge = ly - Math.floor(ly);
+      let k = 0.26 + bump + (relf(X, Y) - 0.5) * 0.35;
+      if (ledge < 0.15 && wyrmNoise(X * 0.045, Math.floor(ly) * 7 + seed) > 0.44) k = 0.74 - ledge * 1.6 + bump * 0.4;
+      if (inside(X, Y - 6) < 0) k = 0.86 + (wyrmNoise(X * 0.2, seed) - 0.5) * 0.2;
+      else if (inside(X + dir * 4, Y) < 0) k += 0.24;
+      return clamp(k * dark, 0, 1);
+    }, cols);
+  }
+  // Eiszapfen: oben breit, läuft dünn aus, Lichtkante auf der Seite des Mondes
+  function icicle(c, x, y, wd, len, mx, k = 0.7) {
+    const s = x < mx ? 1 : -1, bend = (wyrmHash(x | 0, len | 0) - 0.5) * 3;
+    dither(c, x - wd, y, wd * 2, len, (X, Y) => {
+      const q = (Y - y) / len, hw = wd / 2 * Math.max(0, 1 - q) ** 0.8 * (0.86 + 0.24 * wyrmNoise(Y * 0.16, x)) + 0.3, dx = X - x - bend * q;
+      if (Math.abs(dx) > Math.max(1, hw)) return null;
+      return clamp(k * (0.6 + 0.5 * (dx * s) / Math.max(1, hw)) + (1 - q) * 0.1 + (wyrmNoise(X * 0.3, Y * 0.06) - 0.5) * 0.3, 0.06, 1);
+    }, RIME.ice);
+  }
+  // Fransen aus Zapfen unter einer Kante
+  function icicles(c, r, x0, x1, yAt, step, len, mx, k) {
+    for (let x = x0; x < x1; x += step * (0.5 + r())) { const l = len * (0.25 + r() ** 2.2); icicle(c, x, yAt(x) - 1, 2.5 + l * 0.11, l + 4, mx, k); }
+  }
+  // Reif auf ein fertiges Figurenbild: Schnee auf allem, was nach oben zeigt, kleine Zapfen an den unteren Kanten
+  function rime(c, w, h, snow, hi, seed, drip = 0.16) {
+    const W = Math.ceil(w / 2), H = Math.ceil(h / 2), a = c.getImageData(0, 0, W, H).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && a[(y * W + x) * 4 + 3] > 100;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!on(x, y)) continue;
+      if (!on(x, y - 1) && on(x, y + 2) && (on(x - 1, y) || on(x + 1, y))) { box(c, x * 2, y * 2, 2, 2, hi); if (wyrmHash(x, seed) > 0.4) box(c, x * 2, y * 2 + 2, 2, 2, snow); }
+      if (!on(x, y + 1) && y < H - 4 && wyrmHash(x + seed, y) < drip) box(c, x * 2, y * 2 + 2, 2, 2 + ((wyrmHash(x, y + seed) * 4) | 0) * 2, wyrmHash(y, x) > 0.5 ? '#8ccadc' : '#4c84a2');
     }
   }
-  const passPeaks = [];
-  // Schneefahnen wehen von den Gipfeln nach rechts
-  function passFarFx(c, t, ox, oy) {
-    passPeaks.forEach((p, i) => {
-      const x0 = ox + p.x;
-      if (x0 < -100 || x0 > VIEW_W + 20) return;
-      for (let k = 0; k < 14; k++) {
-        const q = (t * 0.45 + k / 14 + i * 0.37) % 1;
-        const x = x0 + q * 110 + Math.sin(t * 3 + k) * 3, y = oy + p.y - 6 - q * 22 + Math.sin(q * 9 + i + k) * 5;
-        c.save(); c.globalAlpha = 0.75 * (1 - q);
-        box(c, x, y, q < 0.4 ? 4 : 2, 2, k % 3 ? '#e4eef8' : '#ffffff');
-        c.restore();
+  /* Erfrorene, Fuß bei (ax, ay), Blick nach rechts zum Turm; s = Größe, (lx, ly) = Richtung zum Mond.
+     walk: gebeugt mit Bündel und Stab, mother: Kind im Arm, old: am Stock, reach: die Hand zum Tor, kneel, child, horse, cling: hängt an der Kante */
+  function frozen(kind, s, lx, ly, seed, cols, opt = {}) {
+    const w = Math.ceil((kind === 'horse' ? 92 : 64) * s / 2) * 2, h = Math.ceil((kind === 'cling' ? 74 : 66) * s / 2) * 2, m = w / 2, f = kind === 'cling' ? 4 : h - 8;
+    const img = makeLayer(w, h, (c) => {
+      const T = timber(0, 0, w, h);
+      const P = (pts, tone = 1, rg = 0.14) => T.path(pts.map(([x, y, r, z = 0]) => [m + x * s, f + y * s, Math.max(1.05, r * s), z * s]), { seed: seed + pts.length, rough: rg, tone });
+      const boots = (a, b) => { P([[a, -9, 3.6, -2], [a, -1.6, 3, -2], [a + 3, -1.4, 2.2, -2]]); P([[b, -9, 3.6, 2], [b, -1.6, 3, 2], [b + 3, -1.4, 2.2, 2]]); };
+      if (kind === 'walk') {
+        boots(-5, 4);
+        P([[-1, -6, 8], [0, -17, 8.4], [4, -27, 7], [8, -34, 4.6]], 1, 0.2);
+        P([[-6, -21, 5.4, 4], [-6, -30, 7.4, 4], [-3, -37, 4.6, 4]], 0.85, 0.22);      // Bündel auf dem Rücken
+        P([[11, -38, 5.2, 4], [13.5, -36.5, 4.4, 4]], 1, 0.05);
+        P([[6, -30, 3, 8], [12, -23, 2.6, 8], [17, -25, 2.2, 8]]); P([[17, -47, 1.1, 6], [18, 0, 1.1, 6]], 1, 0.02);
+      } else if (kind === 'old') {
+        boots(-4, 4);
+        P([[-1, -6, 7.6], [-1, -16, 8], [4, -25, 7], [10, -29, 4.4]], 1, 0.2);
+        P([[14, -31, 5, 4], [16.5, -28.5, 4, 4]], 1, 0.05); P([[17, -25, 3, 5], [17, -19, 1.4, 5]]);
+        P([[7, -24, 2.8, 8], [13, -17, 2.3, 8], [18, -18, 2, 8]]); P([[18, -21, 1.1, 6], [20, 0, 1.1, 6]], 1, 0.02);
+      } else if (kind === 'mother') {
+        boots(-4, 4);
+        P([[0, -5, 8.6], [-1, -17, 8], [1, -29, 6.4], [2, -36, 4]], 1, 0.18);
+        P([[4, -40, 5.6, 3], [6, -38.5, 4.8, 3]], 1, 0.05);
+        P([[4, -24, 4.6, 7], [11, -28, 4.4, 7]], 0.8, 0.1); P([[12, -31, 3.2, 9], [12.6, -30.6, 3, 9]], 1, 0.04);      // das Kind im Tuch
+        P([[-1, -31, 3, 9], [2, -22, 2.8, 10], [11, -23, 2.2, 10]]);
+      } else if (kind === 'reach') {
+        boots(-7, 5);
+        P([[-2, -6, 7.8], [0, -18, 7.6], [4, -30, 6.4], [6, -36, 4]], 1, 0.2);
+        P([[9, -41, 5, 3], [11, -40, 4.4, 3]], 1, 0.05);
+        P([[6, -33, 3, 7], [15, -39, 2.4, 7], [23, -46, 1.9, 7]]); P([[23, -46, 1.7, 7], [26, -50, 1.05, 7]], 1, 0.02); P([[23, -46, 1.7, 7], [28, -47, 1.05, 7]], 1, 0.02);
+      } else if (kind === 'kneel') {
+        P([[-13, -3, 3.4, 2], [-3, -4, 4.6, 2]]); P([[-5, -7, 7], [-2, -15, 8], [2, -24, 6.6], [5, -29, 4]], 1, 0.2); P([[-2, -8, 5, 5], [8, -5, 4, 5], [9, -2, 2.6, 5]]);
+        P([[9, -32, 5.2, 4], [11.5, -29.5, 4.4, 4]], 1, 0.05);
+        P([[3, -24, 3, 8], [9, -17, 2.5, 8], [13, -20, 2.2, 8]]); P([[2, -23, 2.8, -4], [11, -17, 2.4, -4], [14, -21, 2, -4]]);
+      } else if (kind === 'sit') {      // zusammengesunken, die Knie an der Brust
+        P([[-3, -5, 7.4], [-4, -13, 8], [-1, -21, 6.4], [1, -25, 4]], 1, 0.2); P([[5, -28, 5.2, 4], [7, -25.5, 4.4, 4]], 1, 0.05);
+        P([[-1, -6, 4.4, 5], [9, -14, 3.8, 5], [12, -2, 3, 5]]); P([[-2, -19, 3, 8], [7, -13, 2.6, 8], [12, -12, 2.2, 8]]);
+      } else if (kind === 'cling') {      // hängt an einer Hand unter der Brücke
+        P([[0, 0, 2.2, 2], [1, 9, 2.4, 2], [3, 18, 2.8, 2]]); P([[7, 14, 4.6, 5], [8, 16, 4.2, 5]], 1, 0.05);
+        P([[4, 19, 5.4], [5, 31, 6.4], [4, 40, 5]], 1, 0.2); P([[8, 21, 2.6, 4], [13, 31, 2.1, 4], [13, 40, 1.7, 4]]);
+        P([[2, 38, 3.4], [1, 50, 2.6], [2, 58, 2.2], [5, 60, 1.6]]); P([[6, 38, 3.4, 3], [9, 49, 2.6, 3], [6, 58, 2, 3]]);
+      } else if (kind === 'horse') {
+        for (const [x, d, z] of [[-17, -2, -4], [9, 2, -4], [-13, 3, 4], [13, -2, 4]]) P([[x, -19, 4.4, z], [x + d, -10, 2.6, z], [x + d * 0.4, -1, 2.2, z]]);
+        P([[-20, -25, 8], [-5, -23, 9], [10, -25, 8.4]], 1, 0.12); P([[11, -28, 6.6, 2], [19, -35, 4.8, 2], [24, -37, 4, 2]], 1, 0.1);
+        P([[24, -37, 4, 3], [30, -29, 2.8, 3], [32, -26, 2.2, 3]], 1, 0.05); P([[-26, -27, 2.4], [-30, -16, 1.8], [-29, -7, 1.1]]);
       }
+      T.paint(c, cols, { moon: [m + lx, f - 30 * s + ly], reach: 520, fill: opt.fill || 0.5, bark: 0.4, rim: opt.rim || 1 });
+      rime(c, w, h, opt.snow || '#7ea6be', opt.hi || '#e4f6fc', seed, 0.13);
+    }).c;
+    return { cv: img, ax: m, ay: f };
+  }
+  const setFrozen = (c, F, x, y, flip = false) => { c.save(); c.translate(snap(x), snap(y)); if (flip) c.scale(-1, 1); c.drawImage(F.cv, -F.ax, -F.ay, F.cv.width * 2, F.cv.height * 2); c.restore(); };
+  // Karren der Flüchtlinge mit Hausrat, Fuß der Räder bei y
+  function fleeCart(c, x, y, s, cols, mx, snow) {
+    const b = (dx, dy, w, h, k) => dither(c, x + dx * s, y + dy * s, w * s, h * s, (X, Y) => clamp(k + (Y - y - dy * s < 3 ? 0.4 : 0) + (wyrmNoise(X * 0.08, Y * 0.5) - 0.5) * 0.3, 0, 1), cols);
+    b(-20, -32, 14, 14, 0.2); b(-7, -38, 13, 20, 0.28); b(7, -29, 13, 11, 0.16); b(-24, -19, 48, 7, 0.32);
+    for (const dx of [-24, -10, 4, 21]) b(dx, -26, 3, 14, 0.36);
+    b(22, -17, 22, 3, 0.3);
+    const R = 11 * s, cy = y - R;
+    dither(c, x - R - 4, cy - R, R * 2, R * 2, (X, Y) => { const dx = X - x + 4, dy = Y - cy, d = Math.hypot(dx, dy) / R, a = Math.atan2(dy, dx) * 8 / (Math.PI * 2); return d > 1 || (d < 0.74 && d > 0.24 && Math.abs(a - Math.round(a)) > 0.16) ? null : clamp(0.34 - dy / R * 0.3 + (dx * (mx - x) > 0 ? 0.14 : 0), 0, 1); }, cols);
+    for (const [dx, dy, w] of [[-20, -34, 14], [-7, -40, 13], [7, -31, 13]]) { box(c, x + dx * s, y + dy * s, w * s, 4, snow); box(c, x + dx * s, y + dy * s, w * s, 2, '#eef8fc'); }
+  }
+
+  function passSky(c, w, h) {
+    const [mx, my, mr] = SPAN.moon;
+    dither(c, 0, 0, w, h, (x, y) => y / GROUND_Y + (wyrmNoise(x * 0.006, y * 0.016) - 0.5) * 0.16, bands([
+      [0, '#04050e'], [0.3, '#0a1024'], [0.58, '#16244a'], [0.8, '#2c4a70'], [1, '#4c7694'],
+    ], 12));
+    stars(c, w, 130, 503, ['#2c3a5c', '#4a5c84', '#8aa0c8', '#e4eeff'], 250);
+    // Eishalo: Mond mit Ring und zwei Nebenmonden, wie an sehr kalten Nächten
+    halo(c, mx, my, 250, [[0, '#d4ecff', 0.55], [0.16, '#8cb8dc', 0.3], [0.45, '#5078a8', 0.14], [1, '#1c3058', 0]], 9);
+    dither(c, mx - 130, my - 130, 260, 260, (x, y) => { const d = Math.abs(Math.hypot(x - mx, y - my) - 112); return d > 7 ? null : d / 7; }, bands([[0, '#cfeaf8', 0.42], [0.5, '#8cb4e0', 0.2], [1, '#6a7cc0', 0]], 5), true);
+    for (const s of [-1, 1]) dither(c, mx + s * 112 - 26, my - 14, 52, 28, (x, y) => Math.hypot((x - mx - s * 112) / 24, (y - my) / 11), bands([[0, '#f0fbff', 0.8], [0.4, '#a8d4ee', 0.4], [1, '#6a90c8', 0]], 6), true);
+    disc(c, mx, my, mr, [[0, '#ffffff'], [0.5, '#e8f4fc'], [0.8, '#b8d0e6'], [1, '#86a4c8']]);
+    dither(c, mx - mr, my - mr, mr * 2, mr * 2, (x, y) => { if (Math.hypot(x - mx, y - my) > mr - 3) return null; const n = wyrmNoise(x * 0.07 + 5, y * 0.08); return n > 0.55 ? (n - 0.55) * 4 : null; }, bands([[0, '#c0d6ea', 0.5], [1, '#94b2d2', 0.9]], 4));
+  }
+  /* Nordlicht: zwei Vorhänge als fertige Bilder, spaltenweise verschoben. Unten Türkis, nach oben Violett, mit senkrechten Strahlen */
+  let aurora = null;
+  const bakeAurora = () => aurora || (aurora = [
+    [71, 158, 118, [[0, '#8a5ae0', 0], [0.4, '#7c5ad8', 0.16], [0.72, '#3cb4c0', 0.34], [0.94, '#7cf0d4', 0.6], [1, '#c0ffe8', 0.75]]],
+    [83, 118, 92, [[0, '#c050c8', 0], [0.45, '#a050d0', 0.2], [0.8, '#4c8cd8', 0.32], [1, '#74e0e0', 0.55]]],
+  ].map(([seed, base, tall, stops]) => makeLayer(1120, 200, (c, w, h) => {
+    const low = perLine((x) => base + (wyrmNoise(x * 0.006, seed) - 0.5) * 80 + (wyrmNoise(x * 0.022, seed + 2) - 0.5) * 22);
+    const ray = perLine((x) => (0.35 + 0.65 * wyrmNoise(x * 0.075, seed + 4)) * (0.55 + 0.6 * wyrmNoise(x * 0.3, seed + 6)) * clamp((wyrmNoise(x * 0.0065, seed + 9) - 0.24) * 3.2, 0, 1));
+    dither(c, 0, 0, w, h, (x, y) => {
+      const d = low(x) - y, r = ray(x);
+      if (d < 0) return d < -54 ? null : (0.35 + 0.72 * r) * (1 + d / 54) ** 2.2 * 0.9;      // läuft auch nach unten weich aus
+      const q = 1 - d / (tall * (0.5 + r));
+      return q <= 0 ? null : q * (0.35 + 0.72 * r);
+    }, bands(stops, 12));
+  }, null).c));
+  function passSkyFx(c, t, ox, oy) {
+    const tick = Math.floor(t * 8) / 8;
+    bakeAurora().forEach((cv, i) => {
+      c.save(); c.globalAlpha = 0.72 + 0.2 * Math.sin(tick * (0.31 + i * 0.12) + i * 2);
+      for (let x = 0; x < VIEW_W; x += 8) {
+        const sx = clamp(Math.round((x + 80 + Math.sin(tick * 0.17 + x * 0.006 + i * 2) * 46 + Math.sin(tick * 0.41 + x * 0.021) * 14) / 2), 0, 556);
+        c.drawImage(cv, sx, 0, 4, 100, ox + x, oy + snap(Math.sin(tick * 0.5 + x * 0.013 + i) * 6), 8, 200);
+      }
+      c.restore();
     });
   }
+
+  // Wer auf der Brücke steht: [Art, x auf der fernen Ebene, Größe]
+  const BRIDGE_FOLK = [
+    ['old', 212, 1.12], ['mother', 262, 1.2], ['walk', 330, 1.22], ['horse', 428, 1.2], ['mother', 484, 1.2], ['child', 510, 0.76],
+    ['walk', 552, 1.24], ['kneel', 590, 1.18], ['old', 640, 1.18], ['walk', 686, 1.22], ['child', 716, 0.78], ['reach', 752, 1.22], ['kneel', 794, 1.12],
+  ];
+  const BRIDGE_LAMPS = [[298, 1], [522, 0.8], [724, 1]];      // Laternen, in denen noch kaltes Licht glimmt
+  const passGlow = (() => { let g = null; return () => g || (g = {
+    cold: makeLayer(72, 72, (c) => dither(c, 0, 0, 72, 72, (x, y) => Math.hypot(x - 36, y - 36) / 36, bands([[0, '#d8ffff', 0.7], [0.3, '#7cd8ec', 0.34], [1, '#2c6cb0', 0]], 6)), null).c,
+    warm: makeLayer(96, 96, (c) => dither(c, 0, 0, 96, 96, (x, y) => Math.hypot(x - 48, y - 48) / 48, bands([[0, '#ffd08a', 0.6], [0.3, '#f08a3a', 0.3], [1, '#8a3a2a', 0]], 6)), null).c,
+  }); })();
+  const PASS_WIN = [[-22, 122, 8, 16], [16, 122, 8, 16], [-3, 172, 8, 18]];      // erleuchtete Fenster, vom Turm aus
+  let passFlag = null;
+
   function passFar(c, w, h) {
-    const r = mulberry32(509);
-    // zackige Gipfel mit Schneekappen
-    const peak = (x) => 230 - Math.abs(Math.sin(x * 0.0042 + 1.1)) * 150 - Math.abs(Math.sin(x * 0.011)) * 50 + Math.sin(x * 0.04) * 6;
-    for (let x = 0; x < w; x += 2) {
-      const top = Math.round(peak(x));
-      box(c, x, top, 2, h - top, '#1e2738');
-      // Schnee nur auf den hohen Lagen, mit ausgefransten Rinnen nach unten
-      const high = clamp((200 - top) / 120, 0, 1);
-      const snow = Math.round(high * (10 + Math.abs(Math.sin(x * 0.09)) * 26 + Math.abs(Math.sin(x * 0.031)) * 14));
-      if (snow > 0) {
-        box(c, x, top, 2, snow, x % 8 < 4 ? '#7a8aa0' : '#9aaac0');
-        box(c, x, top, 2, Math.min(snow, 4), '#c8d4e4');
-      }
+    const r = mulberry32(509), mx = SPAN_MOON, my = SPAN.moon[1], { tower: tx } = SPAN;
+    // ferne Kette, davor eine nähere; in der Mitte bleibt das Tal offen
+    alps(c, w, 420, [[40, 128, 0.8, 0.95], [178, 176, 0.8, 0.8], [300, 232, 0.6, 0.6], [700, 226, 0.6, 0.7], [806, 150, 0.95, 0.85], [956, 84, 1.0, 0.9], [1090, 140, 0.8, 0.8]], 3, RIME.peak, mx, [190, 330, 0.62]);
+    alps(c, w, 440, [[-10, 172, 0.7, 0.9], [236, 282, 0.5, 0.5], [396, 316, 0.4, 0.34], [640, 312, 0.36, 0.5], [760, 268, 0.7, 0.8], [1010, 190, 0.8, 0.7], [1120, 170, 0.8, 0.8]], 23, RIME.crag, mx, [270, 400, 0.66]);
+    // Dunst im Abgrund, leuchtet im Mondlicht
+    dither(c, 0, 230, w, GROUND_Y - 230, (x, y) => {
+      const n = wyrmNoise(x * 0.01, y * 0.035 + 3) * 0.7 + wyrmNoise(x * 0.03, y * 0.09) * 0.3;
+      return clamp((y - 230) / 150 + (n - 0.5) * 0.8 - Math.abs(x - mx) / 1500, 0, 1);
+    }, bands([[0, '#7ab0cc', 0], [0.4, '#6ea4c2', 0.16], [0.75, '#5c90b2', 0.32], [1, '#7cb2cc', 0.46]], 8), true);
+
+    // Felswände der beiden Brückenköpfe
+    const left = perLine((y) => 186 - (y - SPAN.y0) * 0.16 + rough(y, 41, 26)), right = perLine((y) => 800 + (y - SPAN.y1) * 0.1 + rough(y, 47, 26));
+    const topL = perLine((x) => SPAN.y0 + 2 - Math.max(0, 120 - x) * 0.55 + rough(x, 43, 12) * clamp((150 - x) / 40, 0, 1)), topR = perLine((x) => SPAN.y1 + 2 - Math.max(0, x - 968) * 0.6 + rough(x, 49, 12) * clamp((x - 960) / 30, 0, 1));
+    rimeCrag(c, 0, 200, 220, h - 200, (x, y) => Math.min(left(y) - x, y - topL(x)), 5, RIME.crag, 1);
+    rimeCrag(c, 770, 200, w - 770, h - 200, (x, y) => Math.min(x - right(y), y - topR(x)), 9, RIME.crag, -1);
+    // gefrorener Wasserfall unter dem Turm
+    dither(c, 818, SPAN.y1, 82, 150, (x, y) => {
+      const q = (y - SPAN.y1) / 150, l = 834 - q * 12 + rough(y, 3, 8), rr = 868 + q * 24 + rough(y, 6, 8);
+      if (x < l || x > rr || q < 0.02) return null;
+      const str = wyrmNoise(x * 0.2 + wyrmNoise(y * 0.03, 2) * 1.2, y * 0.012) * 0.7 + wyrmNoise(x * 0.5, y * 0.03) * 0.3;
+      return clamp(0.12 + str * 0.95 - (x - l) / (rr - l) * 0.28 + q * 0.1, 0, 1);
+    }, RIME.ice);
+
+    // Turm der Jarle: Tor mit Fallgatter, Wehrgang, Fenster
+    const half = (y) => (y < 104 ? 54 : 44 + (y - 104) * 0.05), jag = (x) => (Math.floor((x - tx + 54) / 12) % 2 ? 11 : 0);
+    litStone(c, tx - 62, 60, 124, SPAN.y1 - 54, (x, y) => {
+      const dx = x - tx;
+      if (y < 72 + (y < 90 ? jag(x) : 0) || y > SPAN.y1 + 4 || Math.abs(dx) > half(y)) return null;
+      const gate = ogive(dx + 4, y, 20, 240, SPAN.y1 + 2);
+      if (gate > 0) return Math.abs(((dx + 104) % 8) - 4) < 1.2 || Math.abs(((y + 4) % 12) - 6) < 1.2 ? 0.34 : 0.02;
+      if (gate > -6) return 0.42 + (wyrmNoise(x * 0.2, y * 0.2) - 0.5) * 0.3;
+      if (y > 100 && y < 108) return 0.08;
+      const round = 0.36 - dx / half(y) * 0.26;
+      return clamp(masonry(x + 400, y, 15, 9, 7, round) - (y < 100 ? 0 : 0.03), 0, 1);
+    }, RIME.stone, mx, 0.4);
+    for (let k = 0; k < 9; k++) box(c, tx - 52 + k * 12, 104, 5, 8, '#0a0f1c');                       // Kragsteine
+    for (const [dx, y, ww, hh] of PASS_WIN) { box(c, tx + dx - 2, y - 2, ww + 4, hh + 4, '#080b14'); box(c, tx + dx, y, ww, hh, '#f09a48'); box(c, tx + dx, y, ww, 4, '#ffd890'); box(c, tx + dx + ww / 2 - 1, y, 2, hh, '#1a1014'); box(c, tx + dx, y + hh / 2, ww, 2, '#1a1014'); }
+    // Schnee auf den Zinnen, Eis über Wehrgang und Torbogen
+    for (let x = tx - 54; x < tx + 54; x += 2) { const y = 72 + jag(x + 1); box(c, x, y - 3, 2, 5, x < tx + 20 ? '#e2f0fa' : '#8ba6c4'); }
+    icicles(c, r, tx - 52, tx + 52, () => 110, 7, 34, mx, 0.72);
+    icicles(c, r, tx - 26, tx + 18, (x) => 240 - Math.sqrt(Math.max(0, 1 - ((x - tx + 4) / 26) ** 2)) * 26, 5, 38, mx, 0.8);
+
+    // Pfosten des linken Brückenkopfs: zwei Stämme mit Drachenhaupt, der hintere dunkler
+    for (const [dx, tone, z] of [[-16, 0.7, 0], [4, 1, 6]]) {
+      const x = SPAN.x0 + dx, T = timber(x - 40, 84, 90, 226);
+      T.path([[x, 304, 10, z], [x + 1, 220, 8.5, z], [x, 140, 8, z], [x + 2, 116, 8, z]], { seed: 3 + dx, tone, rough: 0.12 });
+      T.path([[x + 2, 118, 8, z], [x + 8, 106, 7.4, z], [x + 20, 104, 5.4, z], [x + 31, 110, 3.2, z]], { seed: 5, tone });      // Schnauze
+      T.path([[x + 14, 116, 3.6, z], [x + 24, 119, 2.4, z], [x + 29, 117, 1.4, z]], { seed: 6, tone });
+      T.path([[x + 4, 104, 4, z], [x - 6, 94, 2.8, z], [x - 16, 92, 1.2, z]], { seed: 7, tone });                                   // Horn
+      T.paint(c, RIME.wood, { moon: [mx, my], reach: 420, fill: 0.4 });
+      box(c, x + 14, 106, 4, 2, '#04050a');
+      for (let k = 0; k < 4; k++) box(c, x - 9, 150 + k * 5, 19, 2, k % 2 ? '#29304a' : '#5c7090');
+      box(c, x - 4, 96, 12, 3, '#e2f0fa'); box(c, x + 8, 100, 14, 3, '#c0d6ea');
+      icicles(c, r, x + 6, x + 32, () => 116, 6, 18, mx, 0.8);
     }
-    // Gipfel, von denen der Sturm Schneefahnen reißt (passFarFx)
-    passPeaks.length = 0;
-    for (let x = 4; x < w - 4; x += 2) if (peak(x) < 170 && peak(x) <= peak(x - 6) && peak(x) <= peak(x + 6) && !passPeaks.some((p) => Math.abs(p.x - x) < 50)) passPeaks.push({ x, y: Math.round(peak(x)) });
-    // zweite, nähere Kette
-    const near = (x) => Math.round(300 - Math.abs(Math.sin(x * 0.007 + 2.2)) * 90 + Math.sin(x * 0.05) * 5);
-    for (let x = 0; x < w; x += 2) {
-      const top = near(x);
-      box(c, x, top, 2, h - top, '#121826');
-      box(c, x, top, 2, 6, '#5a6a80');
+
+    // hinteres Seil und Hänger, dunkler; die Tragseile laufen bis in die Turmmauer
+    const rope = (fn, dx, dy, rad, tone, seed) => { const T = timber(140, 80, 740, 270), pts = []; for (let x = SPAN.x0; x <= SPAN.x1; x += 40) pts.push([x + dx, fn(x) + dy, rad]);
+      if (fn === spanRope) pts.push([SPAN.tower - 42, SPAN.top1 - 24 + dy, rad]); T.path(pts, { seed, rough: 0.12, tone }); T.paint(c, RIME.wood, { moon: [mx, my], reach: 420, fill: 0.5, bark: 0.5 }); };
+    rope(spanRope, -10, -8, 2.4, 0.6, 11);
+    for (let x = SPAN.x0 + 22; x < SPAN.x1 - 10; x += 50) box(c, x - 8, spanRope(x) - 8, 2, spanDeck(x) - spanRope(x), '#18243c');
+    // Eisvorhang unter der Brücke
+    icicles(c, r, SPAN.x0 + 14, SPAN.x1 - 6, (x) => spanDeck(x) + 8, 7, 62, mx, 0.62);
+    // Lauffläche: Balken quer, von der Stirnseite gesehen, darüber verharschter Schnee
+    dither(c, SPAN.x0, 280, SPAN.x1 - SPAN.x0, 60, (x, y) => {
+      const y0 = spanDeck(x), n = Math.floor(x / 9), own = wyrmHash(n, 5), d = y - y0 - (own - 0.5) * 3, ex = x - n * 9;
+      if (d < -3 || d > 10 + own * 4) return null;
+      if (d < 1 + wyrmNoise(x * 0.12, 4) * 3) return 0.94 - Math.max(0, d) * 0.1;
+      if (ex < 1.6) return 0.03;
+      return clamp(0.18 + own * 0.2 + (ex < 3.6 ? 0.18 : 0) - d * 0.012 + (Math.hypot(ex - 5, d - 6) < 1.7 ? 0.2 : 0), 0, 1);
+    }, RIME.wood);
+    // die Erfrorenen; der Karren hinter dem Pferd
+    const put = (kind, x, s, y, seed) => {
+      const K = kind === 'child' ? 'walk' : kind, lx = mx - x, ly = my - y + 30;
+      setFrozen(c, frozen(K, s, lx, ly, seed, RIME.dead), x, y);
+    };
+    fleeCart(c, 374, spanDeck(374) - 1, 1.08, RIME.dead, mx, '#9cc0d4');
+    BRIDGE_FOLK.forEach(([kind, x, s], i) => put(kind, x, s, spanDeck(x) - 1, 31 + i * 3));
+    put('cling', 470, 0.9, spanDeck(470) + 6, 77); put('cling', 652, 0.86, spanDeck(652) + 6, 79);
+    // vorderes Geländer und Tragseil, über den Figuren; an einer Stelle ist ein Hänger gerissen
+    for (let x = SPAN.x0 + 26; x < SPAN.x1 - 10; x += 50) {
+      const y0 = spanRope(x), y1 = spanDeck(x), torn = Math.abs(x - 598) < 8;
+      if (torn) { for (let k = 0; k < 40; k += 2) box(c, x + Math.sin(k * 0.09) * 5, y0 + k, 2, 2, '#5c7090'); continue; }
+      box(c, x, y0, 3, y1 - y0 + 6, '#29304a'); box(c, x, y0, 2, y1 - y0, x < mx ? '#10131f' : '#5c7090'); if (x < mx) box(c, x + 2, y0, 2, y1 - y0, '#5c7090');
+      icicle(c, x + 1, y0 + 2, 5, 14 + r() * 20, mx, 0.8);
     }
-    // Eiswand in der nahen Kette, darin ein eingeschlossener Riese
-    const ix = snap(w * 0.22), iy = near(ix) + 20;
-    dither(c, ix - 60, iy, 120, 130, (x, y) => (Math.abs(x - ix) > 60 - (y - iy) * 0.1 ? null : (y - iy) / 130 + Math.abs(x - ix) / 120),
-      bands([[0, '#4a6a88'], [0.5, '#2a3e58'], [1, '#18243a']], 5));
-    const G = '#0e1828';
-    pixEllipse(c, ix, iy + 30, 12, 13, G);
-    box(c, ix - 22, iy + 40, 44, 50, G); box(c, ix - 34, iy + 36, 14, 40, G); box(c, ix + 20, iy + 30, 14, 30, G);
-    box(c, ix + 26, iy + 6, 8, 30, G);                       // erhobener Arm, zur Faust geballt
-    box(c, ix - 6, iy + 28, 4, 2, '#7ab0d8'); box(c, ix + 4, iy + 28, 4, 2, '#7ab0d8');
-    for (let k = 0; k < 6; k++) box(c, ix - 50 + k * 18, iy + 4 + (k % 3) * 12, 2, 40 + (k % 2) * 30, '#6a90b0');   // Risse im Eis
-    box(c, ix - 60, iy, 120, 2, '#a8c8e8');
-    // Hängebrücke weit hinten zwischen zwei Felsnadeln
-    const bx = snap(w * 0.62), by = 250;
-    box(c, bx - 160, by - 60, 18, 120, '#0c1018'); box(c, bx + 150, by - 70, 18, 130, '#0c1018');
-    for (let k = 0; k <= 30; k++) {
-      const x = bx - 144 + k * 10, sag = Math.sin(k / 30 * Math.PI) * 22;
-      box(c, x, by - 50 + sag, 6, 2, '#0c1018');
-      if (k % 3 === 0) box(c, x, by - 64 + sag * 0.9, 2, 14, '#0c1018');
-    }
-    for (let i = 0; i < 40; i++) box(c, r() * w, 300 + r() * 80, 2, 2, '#6a7a90');
+    rope((x) => spanDeck(x) - 13 + Math.sin(x * 0.1257) * 2.5, 0, 0, 1.2, 0.8, 13);
+    rope(spanRope, 0, 0, 3.6, 1, 17);
+    icicles(c, r, SPAN.x0 + 8, SPAN.x1 - 4, (x) => spanRope(x) + 2, 9, 30, mx, 0.78);
+    for (let x = SPAN.x0 + 4; x < SPAN.x1; x += 2) if (wyrmNoise(x * 0.08, 9) > 0.35) box(c, x, spanRope(x) - 5, 2, 3, '#e2f0fa');
+    for (const [x, s] of BRIDGE_LAMPS) { const y = spanDeck(x) - 34; box(c, x - 1, y - 14, 2, 10, '#10131f'); box(c, x - 4, y - 4, 10, 12, '#10131f'); box(c, x - 2, y - 2, 6, 8, s ? '#a8f0f8' : '#4c84a2'); box(c, x - 4, y - 6, 10, 2, '#e2f0fa'); }
+    // am Tor: wer es bis dorthin geschafft hat
+    for (const [k, x, s, i] of [['kneel', 836, 1, 91], ['reach', 856, 1.02, 93], ['sit', 918, 1, 95], ['kneel', 942, 0.9, 97]]) put(k, x, s, SPAN.y1 + 3, i);
+
+    passFlag = makeLayer(44, 104, (b) => {      // Banner der Jarle: gekrönter Wolfskopf auf Blutrot, unten zerfetzt
+      dither(b, 0, 0, 44, 104, (x, y) => { const hem = 88 + rough(x, 5, 30); return y > hem || x < 3 || x > 41 ? null : clamp(0.5 + Math.sin(x * 0.34) * 0.2 - y / 300 + (wyrmNoise(x * 0.2, y * 0.1) - 0.5) * 0.3, 0, 1); }, bands([[0, '#2a0812'], [0.5, '#6e1420'], [1, '#b0322e']], 7));
+      const S = '#d8c8a0'; for (const x of [12, 20, 28]) box(b, x, 26, 4, 8, S); box(b, 12, 32, 20, 6, S); box(b, 12, 42, 6, 8, S); box(b, 26, 42, 6, 8, S); box(b, 14, 46, 16, 10, S); box(b, 18, 56, 8, 10, S); box(b, 16, 50, 4, 2, '#3a0a14'); box(b, 24, 50, 4, 2, '#3a0a14');
+      box(b, 2, 0, 40, 4, '#29304a');
+    }).c;
+    bakeAurora(); passGlow();
   }
+  function passFarFx(c, t, ox, oy, calm = 0) {
+    const G = passGlow(), { tower: tx } = SPAN, tick = Math.floor(t * 10) / 10;
+    // Banner am Turm, zeilenweise im Wind
+    if (passFlag) for (let j = 0; j < 52; j++) c.drawImage(passFlag, 0, j, 22, 1, ox + tx + 14 + snap(Math.sin(tick * 3.1 - j * 0.13) * j * 0.1 - j * 0.12), oy + 146 + j * 2 - 34, 44 * 0.8, 2);
+    const glowAt = (cv, x, y, s, a) => { c.save(); c.globalAlpha = clamp(a, 0, 1); c.drawImage(cv, ox + snap(x - s / 2), oy + snap(y - s / 2), s, s); c.restore(); };
+    for (const [i, [dx, y, ww, hh]] of PASS_WIN.entries()) glowAt(G.warm, tx + dx + ww / 2, y + hh / 2, 72, 0.55 + 0.12 * Math.sin(tick * 5 + i * 2));
+    for (const [i, [x]] of BRIDGE_LAMPS.entries()) glowAt(G.cold, x + 1, spanDeck(x) - 32, 64, (0.62 + 0.25 * Math.sin(tick * 1.7 + i * 2.2)) * (1 - calm * 0.5));
+    // Schnee weht vom Seil und von den Planken in die Tiefe
+    for (let k = 0; k < 46; k++) {
+      const q = (t * (0.22 + (k % 5) * 0.03) + k * 0.217) % 1, x0 = SPAN.x0 + ((k * 137) % 640), y0 = k % 3 ? spanDeck(x0) + 2 : spanRope(x0);
+      c.globalAlpha = 0.8 * (1 - q); box(c, ox + x0 + q * 70 + Math.sin(q * 9 + k) * 4, oy + y0 + q * (k % 3 ? 74 : 34), q < 0.3 ? 4 : 2, 2, k % 4 ? '#c4e0ee' : '#ffffff');
+    }
+    c.globalAlpha = 1;
+  }
+
+  // verschneite Tanne aus der Nähe: hängende Lagen, oben Schnee, darunter dunkle Nadeln
+  function snowFir(c, x, base, h, seed, mx, k = 1) {
+    const tiers = 7 + (seed % 3), wide = h * 0.25, s = x < mx ? 1 : -1;
+    box(c, x - h * 0.018, base - h * 0.16, h * 0.036 + 2, h * 0.17, '#080a12');
+    dither(c, x - wide * 1.4, base - h, wide * 2.8, h * 0.95, (X, Y) => {
+      const d = X - x, side = d > 0 ? 1 : 0, f = (Y - base + h) / (h * 0.92);
+      const droop = Math.abs(d) / wide * 0.62, q = f * tiers - droop + wyrmNoise(X * 0.05, seed + side) * 0.35, n = Math.floor(q), l = q - n;
+      if (q < 0 || n >= tiers) return null;
+      const hw = ((n + 1) / tiers) ** 0.85 * wide * (0.72 + 0.5 * wyrmHash(n, seed + side)) * (0.45 + 0.6 * l) + (wyrmHash(X >> 1, Y >> 1) - 0.5) * 5;
+      if (Math.abs(d) > hw) return null;
+      const load = 0.42 + wyrmNoise(X * 0.09, n * 5 + seed) * 0.3;      // Schneelast der Lage
+      if (l < load) return clamp((0.5 + (d * s) / wide * 0.32 - l * 0.3 + (wyrmNoise(X * 0.16, Y * 0.16) - 0.5) * 0.3) * k, 0.06, 1);
+      return clamp((0.1 + (wyrmHash(X >> 1, Y >> 1) - 0.5) * 0.14) * k, 0, 1);
+    }, RIME.snow);
+  }
+  // Mittelgrund: Schneewehen am Rand des Abgrunds, Tannen als Rahmen, davor die, die nicht einmal bis zur Brücke kamen
+  const passDrift = (x) => GROUND_Y - 34 + Math.sin(x * 0.009 + 1) * 9 + Math.sin(x * 0.023) * 5 - 46 * Math.exp(-(((x - 70) / 150) ** 2)) - 54 * Math.exp(-(((x - 1330) / 160) ** 2));
+  const PASS_CLOTH = [[392, 0, 0.9], [848, 1, 1]];      // Schals der Erfrorenen im Wind: [x, Farbe, Größe]
   function passMid(c, w, h) {
-    const r = mulberry32(521);
-    const base = GROUND_Y - 6;
-    // steile Felswände an den Seiten, verschneite Tannen, ein verfallener Grenzturm
-    dither(c, 0, base - 80, w, 80, (x, y) => (y - (base - 80)) / 80, bands([[0, '#1a2232'], [1, '#0a0e16']], 4));
-    box(c, 0, base - 6, w, h - base + 6, '#0a0e14');
-    const ROCK = '#0e1320', SNOW = '#7a8aa0';
-    for (let x = 60 + r() * 100; x < w; x += 300 + r() * 260) {    // Tannen
-      const th = 90 + r() * 70;
-      box(c, x - 3, base - 20, 6, 20, '#0c0a08');
-      for (let k = 0; k < 5; k++) {
-        const yy = base - 20 - k * th / 6, ww = (5 - k) * 10 + 8;
-        c.fillStyle = ROCK;
-        c.beginPath(); c.moveTo(x - ww, yy); c.lineTo(x + ww, yy); c.lineTo(x, yy - th / 4); c.closePath(); c.fill();
-        box(c, x - ww + 4, yy - 4, ww * 2 - 8, 2, SNOW);
+    const r = mulberry32(521), mx = 216 + SPAN.moon[0], lx = (x) => mx - x;
+    const drift = (off, k, seed) => dither(c, 0, 300, w, h - 300, (x, y) => {
+      const top = passDrift(x + seed * 90) + off + rough(x, seed, 5), d = y - top;
+      if (d < 0) return null;
+      const slope = (passDrift(x + seed * 90 + 8) - passDrift(x + seed * 90 - 8)) / 16 * (x < mx ? -1 : 1);
+      return clamp((d < 3 ? 0.74 : 0.46 - d * 0.0066 + slope * 0.5 + (wyrmNoise(x * 0.018 + y * 0.03, y * 0.11 + seed) - 0.5) * 0.34) * k, 0, 1);
+    }, RIME.snow);
+    // Rahmen: hohe Tannen an den Enden, mit niedrigen in die Mitte auslaufend
+    for (const [x, hh, s] of [[150, 190, 3], [236, 140, 5], [1160, 128, 6], [1238, 200, 8]]) snowFir(c, x, passDrift(x) + 14, hh, s, mx, 0.62);
+    drift(0, 0.8, 1);
+    for (const [x, hh, s] of [[36, 372, 11], [112, 250, 14], [1306, 262, 17], [1376, 380, 19]]) snowFir(c, x, passDrift(x) + 34, hh, s, mx, 0.8);
+    // Schädelpfähle der Jarle: bis hierher und nicht weiter
+    for (const [x, hh] of [[318, 96], [520, 82], [742, 88], [1010, 80], [1104, 100]]) {
+      const y = passDrift(x) + 16;
+      box(c, x, y - hh, 4, hh, '#0c0f1a'); box(c, x < mx ? x + 2 : x, y - hh, 2, hh, '#40566e'); skull(c, x + 1, y - hh + 14, '#7088a0', '#d4e8f4'); box(c, x, y - hh - 8, 4, 16, '#40566e');
+      for (let k = 0; k < 3; k++) box(c, x - 3 + k * 4, y - hh + 20, 2, 4 + ((k * 5) % 3) * 4, '#8ccadc');
+    }
+    const near = (kind, x, s, seed, dy = 16, flip = false) => setFrozen(c, frozen(kind, s, flip ? -lx(x) : lx(x), -250, seed, RIME.near, { fill: 0.42, snow: '#5c809c', hi: '#c4e0ee' }), x, passDrift(x) + dy, flip);
+    fleeCart(c, 446, passDrift(446) + 18, 1.5, RIME.near, mx, '#7c9cb4');
+    near('horse', 548, 1.5, 201, 20);
+    for (const [k, x, s, dy, flip] of [['sit', 388, 1.45, 20], ['kneel', 640, 1.4, 20], ['mother', 846, 1.4, 14], ['sit', 902, 1.4, 20, true], ['old', 1052, 1.4, 16]]) near(k, x, s, 207 + x, dy, flip);
+    drift(26, 1, 2);
+    // halb verweht: Hand, Schild, Stab
+    for (const [x, a] of [[300, 0], [716, 1], [960, 0], [1140, 1]]) {
+      const y = passDrift(x + 180) + 28;
+      if (a) { disc(c, x, y - 2, 15, [[0, '#4c5c74'], [0.6, '#273650'], [1, '#10182a']]); disc(c, x, y - 2, 4, [[0, '#a8c0d4'], [1, '#40566e']]); box(c, x - 12, y - 15, 20, 3, '#c4dcec'); dither(c, x - 20, y + 2, 40, 16, (X, Y) => 0.6 - (Y - y) * 0.02, RIME.snow); }
+      else { const T = timber(x - 20, y - 34, 40, 44); T.path([[x, y + 8, 3.6], [x + 1, y - 10, 2.8], [x + 3, y - 18, 3]], { seed: x }); for (const [dx, dy] of [[-3, -28], [1, -31], [6, -30], [9, -24]]) T.path([[x + 3, y - 18, 1.5], [x + dx, y + dy, 1.1]], { seed: x }); T.paint(c, RIME.near, { moon: [mx, 170], reach: 420, fill: 0.5, bark: 0.2 }); box(c, x, y - 31, 4, 2, '#e4f6fc'); }
+    }
+  }
+  function passMidFx(c, t, ox, oy) {
+    const tick = Math.floor(t * 12) / 12;
+    for (const [x, k, s] of PASS_CLOTH) {      // zerrissene Schals, die noch wehen
+      const y = passDrift(x) - (k ? 38 : 16);
+      for (let i = 0; i < 15; i++) box(c, ox + x + i * 3 * s, oy + y - i * 0.5 + Math.sin(tick * 6 - i * 0.55 + k) * i * 0.42, 4, i > 11 ? 2 : 5, k ? (i % 4 ? '#5a1a26' : '#7c2a30') : (i % 4 ? '#24405a' : '#3a5c78'));
+    }
+    // Fegender Schnee über den Wehen
+    for (let i = 0; i < 40; i++) {
+      const x = ((i * 211 + t * (90 + (i % 5) * 26)) % 1500) - 40, sx = ox + x;
+      if (sx < -30 || sx > VIEW_W + 10) continue;
+      c.globalAlpha = 0.25 + 0.4 * Math.abs(Math.sin(t * 1.4 + i)); box(c, sx, oy + passDrift(x) - 4 + ((i * 7) % 46) + Math.sin(t * 2 + i) * 3, 10 + (i % 4) * 6, 2, i % 3 ? '#a4c4da' : '#e4f4fc');
+    }
+    c.globalAlpha = 1;
+  }
+  /* ---- Boden: vom Wind gerippter Schnee, dazwischen blankes Eis, das spiegelt (passWet). Darunter liegen die, die den See
+     neben der Brücke versucht haben ---- */
+  const GLAZE = [[170, 33, 135, 15], [520, 36, 165, 17], [905, 30, 120, 13], [1235, 37, 160, 17], [1560, 31, 130, 14], [1830, 36, 110, 16]];      // [x, y, rx, ry]
+  const glaze = (x, y) => {      // > 0: blankes Eis
+    let v = -1;
+    for (const [px, py, rx, ry] of GLAZE) if (Math.abs(x - px) < rx * 1.5) v = Math.max(v, 1 - Math.hypot((x - px) / rx, (y - py) / ry));
+    return v < -0.6 ? v : v + (wyrmNoise(x * 0.03, y * 0.09 + 7) - 0.5) * 0.75 + (wyrmNoise(x * 0.11, y * 0.3) - 0.5) * 0.22;
+  };
+  function passWet(c, w, h) { dither(c, 0, 0, w, h, (x, y) => (y > 7 && glaze(x, y) > 0.03 ? 0 : null), [[255, 255, 255, 1], [255, 255, 255, 1]]); }
+  function passGround(c, w, h) {
+    const r = mulberry32(533), fade = (y) => 1 - 0.6 * Math.pow(y / h, 0.95), dry = (x, y) => glaze(x, y) < -0.12;
+    const SNOW = bands([[0, '#070c1a'], [0.22, '#14203a'], [0.46, '#2e4562'], [0.7, '#62809e'], [0.88, '#a6c2d8'], [1, '#eef8fe']], 14);
+    // weiche Wehen, darauf flache Windrippen mit einer Schattenkante; nach vorn ins Blau
+    const height = (x, y) => { const q = Math.log(1 + y * 0.05) * 9; return wyrmNoise(x * 0.011, q * 0.42 + 3) * 0.7 + wyrmNoise(x * 0.034 + 7, q * 0.8) * 0.3; };
+    dither(c, 0, 0, w, h, (x, y) => {
+      if (y < 3) return 0.97;
+      const v = height(x, y), q = Math.log(1 + y * 0.05) * 9, s = q * 0.62 + x * 0.0045 + wyrmNoise(x * 0.01, q * 0.35) * 2.6, f = s - Math.floor(s);
+      const on = clamp(wyrmNoise(x * 0.014 + 5, Math.floor(s) * 3.1) * 2.6 - 1.05, 0, 1);      // jede Rippe reißt immer wieder ab
+      const rip = f > 0.9 ? -0.26 : f > 0.76 ? 0.12 : 0;
+      return clamp((0.8 + (height(x + 6, y) - v) * 1.6 + (v - 0.5) * 0.5 + rip * on + (wyrmNoise(x * 0.3, y * 0.5) - 0.5) * 0.05) * fade(y) + (wyrmHash(x >> 1, y >> 1) > 0.996 ? 0.25 : 0), 0, 1);
+    }, SNOW);
+    // blankes Eis: tief dunkelblau, zum Rand hin milchig, mit weißen Sprüngen
+    dither(c, 0, 0, w, h, (x, y) => {
+      const p = glaze(x, y);
+      if (y < 7 || p < 0) return p > -0.05 && y > 5 ? 0.92 * (0.5 + 0.5 * fade(y)) : null;
+      if (glaze(x, y - 3) < 0) return 0.1;
+      const crack = Math.abs(wyrmNoise(x * 0.028 + y * 0.02, y * 0.07 + 40) - 0.5) < 0.012 || Math.abs(wyrmNoise(x * 0.05 - y * 0.05, y * 0.05 + 61) - 0.5) < 0.009;
+      return clamp((0.24 + Math.max(0, 0.22 - p) * 1.2 + (wyrmNoise(x * 0.02, y * 0.4) - 0.5) * 0.24 + (crack ? 0.36 : 0)) * (0.5 + 0.5 * fade(y)), 0, 1);
+    }, RIME.ice);
+    // unter dem Eis: bleiche Gesichter und Hände, die dagegen drücken
+    for (const [x, y, s] of [[150, 34, 1], [470, 38, -1], [588, 34, 1], [905, 31, -1], [1190, 38, 1], [1300, 36, -1], [1556, 32, 1], [1822, 37, -1]]) {
+      dither(c, x - 17, y - 11, 34, 22, (X, Y) => {
+        const u = (X - x) / 14, v = (Y - y) / 9, d = Math.hypot(u, v * (v > 0 ? 0.86 : 1));
+        if (d > 1.16) return null;
+        if (d > 1) return 0.1;
+        if (Math.hypot((Math.abs(u) - 0.4) / 0.24, (v + 0.16) / 0.26) < 1 || Math.hypot(u / 0.2, (v - 0.6) / 0.3) < 1) return 0.03;
+        return 0.78 - d * 0.3 - (Math.abs(u) < 0.1 && v > 0 ? 0.12 : 0);
+      }, RIME.ice);
+      const hx = x + s * 32;
+      dither(c, hx - 8, y - 4, 16, 10, (X, Y) => (Math.hypot((X - hx) / 7, (Y - y - 1) / 4.2) > 1 ? null : 0.66), RIME.ice);
+      for (let i = 0; i < 4; i++) box(c, hx - 7 + i * 4, y - 9 - (i % 3 ? 2 : 0), 2, 8 + (i % 3 ? 2 : 0), '#6cb0c8'); box(c, hx - s * 9, y - 1, 4, 2, '#6cb0c8');
+    }
+    // Fährten: eine Reihe Menschen, dazwischen Krallen
+    for (const [x0, x1, y, k] of [[20, 420, 22, 0], [640, 1130, 30, 0], [980, 1440, 16, 1], [1380, 1900, 26, 0], [260, 900, 74, 1]]) for (let x = x0, i = 0; x < x1; x += k ? 26 : 19, i++) {
+      const fy = y + (i % 2 ? 5 : 0) + Math.sin(x * 0.012) * 5;
+      if (!dry(x, fy)) continue;
+      if (k) { box(c, x, fy, 6, 3, '#3a5270'); for (const d of [0, 4]) box(c, x + 6, fy - 2 + d, 4, 2, '#3a5270'); }
+      else { box(c, x, fy, 8, 4, '#3a5270'); box(c, x + 9, fy, 3, 3, '#3a5270'); }
+      box(c, x, fy + (k ? 3 : 4), k ? 8 : 11, 2, '#c4dae8');
+    }
+    // was sie fallen ließen: Bündel, Schilde, Klingen, eine Puppe, Gebein; am unteren Rand jeweils angeweht
+    const drift = (x, y, q) => dither(c, x - q, y, q * 2, q * 0.45, (X, Y) => (Math.hypot((X - x) / q, (Y - y - q * 0.1) / (q * 0.3)) > 1 ? null : clamp((0.72 - (Y - y) * 0.03) * fade(y), 0, 1)), SNOW);
+    for (let i = 0; i < 20; i++) {
+      const x = (i + 0.2 + r() * 0.6) * w / 20, y = 13 + r() * 36, q = 13 + y * 0.12;
+      if (!dry(x, y)) continue;
+      switch (i % 5) {
+        case 0: warShield(c, x, y - 2, q, 0.4 + i, 1, i); drift(x + 3, y + 3, q + 5); break;
+        case 1: litLine(c, [[x - 12, y + 4], [x + 13, y - 9]], 2, ['#04060e', '#3a4c68', '#c4dcec']); litLine(c, [[x + 5, y - 9], [x + 11, y - 3]], 2, ['#04060e', '#4a3a30', '#a08a6c']); drift(x - 8, y + 3, 11); break;
+        case 2: pixEllipse(c, x, y, 11, 7, '#04060e'); pixEllipse(c, x, y, 9, 6, '#3c3440'); pixEllipse(c, x - 2, y - 2, 6, 3, '#6a5a60'); box(c, x - 1, y - 7, 2, 12, '#1c1822'); box(c, x - 8, y - 6, 12, 2, '#d4e8f4'); drift(x + 2, y + 4, 14); break;
+        case 3: skull(c, x, y, '#6c8298', '#d4e8f4'); drift(x + 1, y + 5, 11); break;
+        default: box(c, x - 4, y - 2, 8, 8, '#7c2a30'); box(c, x - 3, y - 8, 6, 6, '#b89c80'); box(c, x - 3, y - 8, 6, 2, '#4a3028'); box(c, x - 8, y - 1, 4, 2, '#b89c80'); box(c, x + 4, y + 1, 4, 2, '#b89c80'); box(c, x - 1, y - 5, 2, 2, '#04060e'); drift(x, y + 4, 10);
       }
     }
-    const tx = snap(w * 0.42);         // Grenzturm mit zerrissenem Banner
-    box(c, tx - 40, base - 220, 80, 220, '#0c111c');
-    for (let k = 0; k < 5; k++) box(c, tx - 44 + k * 20, base - 236, 12, 16, '#0c111c');
-    box(c, tx - 12, base - 170, 24, 40, '#040608'); box(c, tx - 8, base - 90, 16, 30, '#040608');
-    box(c, tx - 44, base - 236, 88, 4, SNOW);
-    box(c, tx + 40, base - 210, 4, 80, '#1a1410');
-    c.fillStyle = '#3a1218';
-    c.beginPath(); c.moveTo(tx + 44, base - 206); c.lineTo(tx + 80, base - 200); c.lineTo(tx + 70, base - 180); c.lineTo(tx + 84, base - 160); c.lineTo(tx + 44, base - 170); c.closePath(); c.fill();
-    for (let k = 0; k < 9; k++) box(c, tx - 40 + k * 10, base - 220, 2, 6 + (k % 3) * 6, '#a8c8e8');   // Eiszapfen unter dem Wehrgang
-    for (let i = 0; i < 10; i++) {      // Felsbrocken mit Schneehauben
-      const x = r() * w, rw = 30 + r() * 50, rh = 16 + r() * 20;
-      pixEllipse(c, x, base - rh / 2, rw / 2, rh / 2 + 2, '#0c111c');
-      box(c, x - rw / 3, base - rh + 2, rw * 0.6, 3, SNOW);
-    }
-    // Erfrorene: zusammengekauert im Schnee, mit Reif überzogen; ein Speer mit Schädel als Grenzmal
-    for (let i = 0; i < 6; i++) {
-      const fx = snap(r() * w), s = r() < 0.5 ? -1 : 1;
-      box(c, fx - 8, base - 24, 16, 20, '#1a2434'); pixEllipse(c, fx + s * 4, base - 28, 6, 6, '#1a2434');
-      box(c, fx - 12, base - 6, 24, 6, '#1a2434'); box(c, fx + s * 8, base - 18, 6, 4, '#1a2434');
-      box(c, fx - 8, base - 24, 16, 2, '#8aa0b8'); box(c, fx + s * 4 - 4, base - 34, 8, 2, '#c8d8e8');
-      box(c, fx - 12, base - 6, 24, 2, '#a8b8cc');
-    }
-    for (let i = 0; i < 4; i++) pike(c, 80 + r() * (w - 160), base, 80 + r() * 30, '#1a1410', '#8a92a0', '#c8d4e0');
-    // Schneedunst am Boden
-    dither(c, 0, base - 70, w, 70, (x, y) => (y - (base - 70)) / 70, bands([[0, '#b8cce0', 0], [0.6, '#b8cce0', 0.1], [1, '#d8e6f4', 0.22]], 4), true);
+    for (let i = 0; i < 18; i++) { const x = r() * w, y = 6 + r() * 60; if (!dry(x, y)) continue; box(c, x, y, 4 + (i % 3) * 2, 2, i % 4 ? '#a8d4e4' : '#f4ffff'); box(c, x, y + 2, 4, 2, '#3c5674'); }      // Eisbrocken
   }
-  function passGround(c, w, h) {
-    const r = mulberry32(533);
-    dither(c, 0, 0, w, h, (x, y) => y / h, bands([[0, '#b8c8d8'], [0.25, '#7a8aa0'], [0.6, '#3a4658'], [1, '#141a24']], 6));
-    box(c, 0, 0, w, 4, '#d8e4f0'); box(c, 0, 0, w, 2, '#f0f6ff');
-    // verharschter Schnee, Fußspuren, Eiszapfen an Steinen, ein gefrorener Schild
-    for (let i = 0; i < 220; i++) box(c, r() * w, 4 + r() * 40, 2 + r() * 6, 2, r() < 0.4 ? '#e4eef8' : r() < 0.7 ? '#a8b8cc' : '#6a7a90');
-    for (let i = 0; i < 30; i++) { const x = r() * w, y = 8 + r() * 26; box(c, x, y, 6, 3, '#5a6a80'); box(c, x + 10, y + 4, 6, 3, '#5a6a80'); }
-    for (let i = 0; i < 12; i++) { const x = r() * w, y = 10 + r() * 24; pixEllipse(c, x, y, 10, 5, '#2a3242'); for (let k = 0; k < 3; k++) box(c, x - 6 + k * 5, y + 4, 2, 4 + k, '#c8ecff'); }
-    bones(c, r, w, 6, '#8a92a0');
-  }
+
+  /* Vordergrund: Schneewehen im Mondlicht, dahinter im Wechsel ein Runenstein, ein Karrenrad, eine Hand, vereiste Helme und
+     geknickte Tannenspitzen; alles bleibt unter den Füßen (FRONT_TOP) */
   function passFront(c) {
-    const r = mulberry32(547);
-    const span = ARENA_W * PAR_FRONT + VIEW_W;
-    c.fillStyle = '#04060a';
-    for (let i = 0; i < 9; i++) {
-      const x = 30 + i * (span / 9) + r() * 100;
-      // Felszacken und eine tief verschneite Tanne im Vordergrund
-      const h1 = 40 + r() * 20, h2 = Math.min(FRONT_MAX - 4, 56 + r() * 20);
-      c.beginPath(); c.moveTo(x - 60, VIEW_H + 6); c.lineTo(x - 30, VIEW_H - h1); c.lineTo(x, VIEW_H - 26); c.lineTo(x + 30, VIEW_H - h2); c.lineTo(x + 60, VIEW_H + 6); c.closePath(); c.fill();
-      c.fillStyle = '#c8d8e8'; c.fillRect(x - 34, VIEW_H - h1 + 4, 10, 3); c.fillRect(x + 24, VIEW_H - h2 + 4, 12, 3); c.fillStyle = '#04060a';
+    const r = mulberry32(547), base = VIEW_H + 6, N = 10, top0 = FRONT_TOP + 4;
+    const dim = (cols, k = 0.6) => cols.map(([a, b, d, e]) => [a * k, b * k, d * k, e]), S = dim(RIME.snow, 0.72), W3 = ['#020309', '#121828', '#3c5068'], I3 = ['#020309', '#1a2438', '#5c7894'], B3 = ['#020309', '#2c3c50', '#86a4b8'];
+    for (let i = 0; i < N; i++) {
+      const x = 20 + i * (FRONT_SPAN / N) + r() * 70, fx = x + 108;
+      switch (i % 5) {
+        case 0: {      // Runenstein der Jarle
+          dither(c, fx - 34, top0, 70, base - top0, (X, Y) => {
+            const u = (X - fx - (Y - VIEW_H) * 0.12) / 25, v = (Y - top0) / 78;
+            if (Math.abs(u) > 0.78 + v * 0.22 || v < 0.06 + u * u * 0.16 + (wyrmNoise(X * 0.1, 3) - 0.5) * 0.08) return null;
+            if (v < 0.16 + u * u * 0.16) return 0.9;
+            return clamp(0.36 - u * 0.2 + (wyrmNoise(X * 0.08, Y * 0.08) - 0.5) * 0.4, 0, 1);
+          }, dim(RIME.stone));
+          for (const [a, b, d, e] of [[-8, 26, 2, 24], [-6, 26, 8, 6], [2, 32, 8, 2], [6, 32, 2, 8], [-8, 58, 14, 2], [-2, 52, 2, 14]]) box(c, fx + a, top0 + b, d, e, '#4c9cb8');
+          break;
+        }
+        case 1: cartWheel(c, fx, VIEW_H - 16, 46, 0.3, dim(RIME.wood, 0.8)); for (let k = -3; k < 4; k++) icicle(c, fx + k * 11, VIEW_H - 16 - Math.sqrt(46 * 46 - (k * 11) ** 2) * 0.78, 4, 12 + (k * k * 5) % 12, fx, 0.55); break;
+        case 2: {      // eine Hand, die aus der Wehe ragt
+          const T = timber(fx - 50, top0 - 6, 100, 96);
+          T.path([[fx + 6, base, 10], [fx + 2, VIEW_H - 34, 8], [fx, VIEW_H - 44, 9]], { seed: 9, rough: 0.12 });
+          for (const [dx, dy, ex, ey] of [[-6, -46, -16, -58], [-2, -50, -7, -70], [3, -50, 4, -73], [7, -47, 14, -66], [8, -40, 20, -48]]) T.path([[fx + dx * 0.6, VIEW_H - 42, 4], [fx + dx * 1.3, VIEW_H + dy - 6, 3.3], [fx + ex, VIEW_H + ey, 2]], { seed: 5 + dx, rough: 0.08 });
+          T.paint(c, dim(RIME.near, 0.8), { moon: [fx - 90, top0 - 120], reach: 400, fill: 0.36, bark: 0.2 });
+          break;
+        }
+        case 3: hoardSkull(c, fx + 34, VIEW_H - 24, 1, B3); warHelm(c, fx - 18, VIEW_H - 34, -1, 1, -0.14, 1.4); box(c, fx - 30, VIEW_H - 52, 20, 3, '#86a4b8'); hoardSkull(c, fx + 74, VIEW_H - 16, -1, B3); litLine(c, [[fx + 4, base], [fx + 16, top0 + 8]], 3.4, W3); hoardPoly(c, fx + 16, top0 + 12, 0.18, [[-5, 3], [-6, -3], [0, -11], [6, -3], [5, 3]], I3, 2); break;
+        default: for (const [dx, hh, sd] of [[-34, 62, 3], [6, 74, 5], [44, 56, 7]]) snowFir(c, fx + dx, base + 12, hh + 6, sd, fx - 90, 0.62);
+      }
+      for (const [dx, hw, hh, s] of [[10, 118 + r() * 26, 32 + r() * 12, 0], [170, 94, 24, 3]]) {      // Wehen davor
+        const cx = x + dx, top = perLine((X) => Math.max(top0, base - hh * Math.max(0, Math.cos((X - cx) / hw * Math.PI / 2)) ** 0.9 - (wyrmNoise(X * 0.03, i * 7 + s) - 0.4) * 10 + 8));
+        dither(c, cx - hw, VIEW_H - 74, hw * 2, 80, (X, Y) => {
+          const d = Y - top(X);
+          return d < 0 ? null : clamp((d < 3 ? 0.86 : 0.4 - d * 0.011) + (top(X + 4) - top(X - 4)) * -0.03 * (d < 12 ? 1 : 0.4) + (wyrmNoise(X * 0.03 + Y * 0.05, Y * 0.16) - 0.5) * 0.3, 0, 1);
+        }, S);
+      }
     }
   }
-  // Feuerkorb im Wind: die Flammen schlagen weit zur Seite
+
+  /* Feuerkorb der Jarle: beschlagener Pfahl mit eisernem Korb, auf der windabgewandten Seite lang vereist; mal mit Hirschschädel, mal mit
+     Rundschild. Gebacken (lightPic), die Flamme schlägt im Wind zur Seite (passLight). Fuß = (38, 168) */
+  let jarlFires = null;
+  const passLightPic = (i) => (jarlFires || (jarlFires = [0, 1].map((n) => bowlPic(makeLayer(76, 172, (c) => {
+    const X = 38, Y = 168, T = timber(0, 0, 76, 172), WOODY = bands([[0, '#05050a'], [0.28, '#17131a'], [0.55, '#3c2e2c'], [0.8, '#7a5e4c'], [1, '#d4b48c']], 11), IRON = ['#04050a', '#28303e', '#8094a8'];
+    T.path([[X - 1, Y + 2, 7.4], [X + 1, Y - 50, 5.8], [X, Y - 112, 5.2]], { seed: 610 + n, rough: 0.12 });
+    for (const s of [-1, 1]) T.path([[X + s * 17, Y + 1, 3.6, -3], [X + s * 3, Y - 34, 3, -3]], { seed: 613 + s, rough: 0.12 });      // Streben
+    T.path([[X - 20, Y - 98, 2.8, 6], [X, Y - 100, 3.2, 6], [X + 20, Y - 97, 2.8, 6]], { seed: 616, rough: 0.1 });
+    T.paint(c, WOODY, { moon: [X, Y - 200], reach: 260, fill: 0.72, rim: 0.7, fire: [X, Y - 138, 80], fireCols: WAR.fire });
+    for (const v of [40, 78, 108]) { box(c, X - 8, Y - v, 16, 5, '#04050a'); box(c, X - 7, Y - v, 14, 3, '#3c4858'); box(c, X - 7, Y - v, 14, 2, '#94a8ba'); box(c, X - 1, Y - v, 2, 3, '#e4f0f8'); }
+    // Korb: Glut hinter Eisenbändern
+    dither(c, X - 17, Y - 138, 34, 26, (x, y) => { const v = (y - Y + 138) / 26, hw = 16 - v * v * 9; return Math.abs(x - X) > hw ? null : clamp(1 - v * 0.95 + (wyrmNoise(x * 0.3, y * 0.3 + n) - 0.5) * 0.7, 0, 1); }, WAR.ember);
+    for (const k of [-1, -0.5, 0, 0.5, 1]) litLine(c, [[X + k * 19, Y - 146 - (k % 1 ? 0 : 4)], [X + k * 16, Y - 126], [X + k * 6, Y - 112]], 2, IRON);
+    for (const [v, hw] of [[139, 19], [125, 15]]) litLine(c, [[X - hw, Y - v], [X + hw, Y - v]], 2, IRON);
+    if (n) { warShield(c, X, Y - 62, 15, 0.3, 1, 21); box(c, X - 9, Y - 77, 14, 3, '#e4f0f8'); }
+    else {      // Hirschschädel
+      const B = ['#04050a', '#8a94a0', '#dce8ee'];
+      for (const s of [-1, 1]) { litLine(c, [[X + s * 5, Y - 72], [X + s * 13, Y - 79], [X + s * 15, Y - 90]], 2, B); litLine(c, [[X + s * 12, Y - 78], [X + s * 20, Y - 82]], 2, B); }
+      hoardPoly(c, X, Y - 64, 0, [[-8, -9], [8, -9], [9, -3], [4, 4], [4, 13], [-4, 13], [-4, 4], [-9, -3]], B, 2);
+      for (const s of [-1, 1]) box(c, X + s * 5 - 2, Y - 69, 4, 4, '#04050a');
+      box(c, X - 2, Y - 54, 2, 4, '#04050a'); box(c, X + 1, Y - 54, 2, 4, '#04050a');
+    }
+    // Eis: Zapfen am Querholz und Korb, Schnee auf allem, eine Wehe am Fuß
+    for (const [dx, v, l, wd] of [[-19, 96, 22, 5], [-13, 96, 13, 4], [-7, 97, 9, 3], [11, 96, 16, 4], [18, 95, 30, 6], [-11, 124, 12, 3], [-15, 136, 18, 4]]) icicle(c, X + dx, Y - v, wd, l, X - 60, 0.85);
+    box(c, X - 22, Y - 102, 14, 3, '#d8e8f0'); box(c, X + 8, Y - 101, 14, 3, '#d8e8f0'); box(c, X - 20, Y - 102, 10, 2, '#ffffff');
+    dither(c, 4, Y - 16, 70, 20, (x, y) => { const top = Y - 13 * Math.cos((x - X + 4) / 32 * Math.PI / 2) - (wyrmNoise(x * 0.12, n) - 0.5) * 6 + 2, d = y - top; return Math.abs(x - X + 4) > 32 || d < 0 ? null : clamp((d < 3 ? 0.95 : 0.74 - d * 0.03) + (wyrmNoise(x * 0.1, y * 0.2) - 0.5) * 0.2, 0, 1); }, RIME.snow);
+  }), 19, 84))))[i % 2];
   function passLight(c, i, t) {
-    c.fillStyle = '#14120e'; c.fillRect(-12, -6, 24, 6);
-    c.fillStyle = '#2a2420'; c.fillRect(-3, -118, 6, 118);
-    c.fillStyle = '#4a3e34'; c.fillRect(-3, -118, 2, 118);
-    c.fillStyle = '#1e1e24'; c.fillRect(-14, -130, 28, 4); c.fillRect(-14, -130, 4, 14); c.fillRect(10, -130, 4, 14); c.fillRect(-14, -118, 28, 2);
-    c.fillStyle = '#d8e4f0'; c.fillRect(-14, -132, 28, 2);   // Schnee auf dem Korb
-    const f = Math.round(flick(t, i) * 6) / 6, wind = 7 + Math.round(Math.sin(Math.floor(t * 9) + i) * 2);
-    flame(c, 0, -129, 12, 22 * f, wind, '#a04a2a');
-    flame(c, 0, -129, 8, 15 * f, wind * 0.8, '#ff9a4a');
-    flame(c, 0, -129, 4, 8 * f, wind * 0.6, '#ffe0b0');
+    const f = Math.round(flick(t, i) * 6) / 6, gust = 0.75 + 0.35 * Math.sin(t * 0.9 + i * 1.3), wind = Math.round((9 + Math.sin(Math.floor(t * 9) + i) * 2) * gust);
+    for (const [dx, wd, hh, k, col] of [[0, 14, 28, 1.2, '#a02a10'], [-6, 7, 20, 1.2, '#e0581a'], [6, 7, 22, 1.5, '#e0581a'], [0, 10, 22, 1.1, '#ff8e30'], [-1, 5, 12, 0.7, '#ffeeb0']]) flame(c, dx, -137, wd, hh * f * (0.9 + 0.1 * Math.sin(t * 13 + dx)), wind * k, col);
+    for (let k = 0; k < 5; k++) { const q = (t * 1.1 + k / 5 + i * 0.2) % 1; box(c, 8 + q * 54 * gust, -150 - q * 18 + Math.sin(q * 8 + k) * 5, q < 0.4 ? 4 : 2, 2, q < 0.5 ? '#ffd070' : '#c85a1e'); }
   }
+
+  /* Eisfläche (Arena-Objekt, gezeichnet in js/render.js): Loch im Schnee, darin klares Eis mit Sprüngen; darunter ein Gesicht und eine
+     Hand, die von unten gegen das Eis drückt. Breite 140 wie die Wirkung */
+  let sheetPics = null;
+  const sheetPic = (n) => (sheetPics || (sheetPics = [0, 1].map((k) => bowlPic(makeLayer(164, 40, (c) => {
+    const X = 82, Y = 16, rx = 71, ry = 9.5, rim = (x, y) => Math.hypot((x - X) / rx, (y - Y - 2) / ry) + (wyrmNoise(x * 0.09 + k * 30, y * 0.2) - 0.5) * 0.2;
+    dither(c, 0, 0, 164, 40, (x, y) => {      // Schneerand, hinten höher
+      const d = rim(x, y);
+      return d < 0.98 || d > 1.16 + (y < Y ? 0.14 : 0) ? null : clamp((y < Y ? 0.96 : 0.76) - (d - 1) * 0.9 + (wyrmNoise(x * 0.2, y * 0.3) - 0.5) * 0.2, 0, 1);
+    }, RIME.snow);
+    dither(c, 0, 0, 164, 40, (x, y) => {
+      const d = rim(x, y);
+      if (d >= 0.98) return null;
+      const crack = Math.abs(wyrmNoise(x * 0.06 + k * 9, y * 0.12 + 3) - 0.5) < 0.02 || Math.abs(wyrmNoise(x * 0.05 - y * 0.12 + 20, k * 5 + 0.5) - 0.5) < 0.014;
+      if (y < Y - 4 && d > 0.8) return 0.22;
+      return clamp(0.5 + (d > 0.84 ? 0.3 : 0) + (wyrmNoise(x * 0.03 + y * 0.09, k + 2) - 0.5) * 0.7 + (crack ? 0.4 : 0), 0, 1);
+    }, RIME.ice);
+    const fx = X - 22 + k * 40, s = k ? -1 : 1;
+    dither(c, fx - 12, Y - 5, 24, 14, (x, y) => { const u = (x - fx) / 11, v = (y - Y - 2) / 6; if (Math.hypot(u, v) > 1) return null; return Math.hypot((Math.abs(u) - 0.38) / 0.22, (v + 0.15) / 0.32) < 1 || Math.hypot(u / 0.22, (v - 0.55) / 0.3) < 1 ? 0.02 : 0.3; }, RIME.ice);
+    for (let i = 0; i < 4; i++) box(c, fx + s * 26 - 6 + i * 4, Y - 1 - (i % 3 ? 2 : 0), 2, 6, '#1c4a6c'); box(c, fx + s * 26 - 6, Y + 4, 14, 4, '#1c4a6c');
+    for (const [dx, hh] of [[-74, 9], [-69, 13], [70, 11], [75, 7]]) dither(c, X + dx - 4, Y - hh + 4, 8, hh, (x, y) => { const q = (y - Y + hh - 4) / hh; return Math.abs(x - X - dx) > 0.6 + q * 3 ? null : 0.95 - (x > X + dx ? 0.35 : 0); }, RIME.ice);      // Eissplitter an den Enden
+  }), 41, 8))))[n];
+  function iceSheet(c, x, G, t) {
+    const X = snap(x), p = sheetPic((x | 0) % 2);
+    c.drawImage(p.cv, X - p.ax * 2, G - p.ay * 2, p.cv.width * 2, p.cv.height * 2);
+    const q = (t * 0.35 + x * 0.001) % 1, u = (q * 2 - 1) * 58;      // Glanzlicht wandert schräg über das Eis
+    for (let k = 0; k < 3; k++) box(c, X + u - k * 4, G - 2 + k * 4, 6, 2, k === 1 ? '#ffffff' : '#c8f0f8');
+  }
+  const passWarm = () => (passLightPic(0), sheetPic(0), false);
 
   /* =========================================================
      KNOCHENWÜSTE – Zerbrochene Reiche (v0.7.7)
@@ -6997,7 +7384,7 @@ dither(c, fx - 56, VIEW_H - 52, 116, 58, (X, Y) => {
 
   return {
     shore: { sky: shoreSky, skyFx: shoreSkyFx, far: shoreFar, farFx: shoreFarFx, mid: shoreMid, midFx: shoreMidFx, ground: shoreGround, groundWet: shoreWet, front: shoreFront, light: shoreLight, lightPic: beaconPic, pool: tidePool, wreck: wreckEdge, moon: REEF.moon, warm: shoreWarm, bossVeil: ['#050a14', 0.42] },
-    pass: { sky: passSky, far: passFar, farFx: passFarFx, mid: passMid, ground: passGround, front: passFront, light: passLight, moon: [610, 92, 24] },
+    pass: { sky: passSky, skyFx: passSkyFx, far: passFar, farFx: passFarFx, mid: passMid, midFx: passMidFx, ground: passGround, groundWet: passWet, front: passFront, light: passLight, lightPic: passLightPic, sheet: iceSheet, warm: passWarm, moon: SPAN.moon, bossVeil: ['#0a1226', 0.42] },
     lair: { sky: lairSky, far: lairFar, farFx: lairFarFx, mid: lairMid, midFx: lairMidFx, ground: lairGround, front: lairFront, light: lairLight, lightPic: lairLightPic, warm: () => wyrm.warm() || (lairBowls || bakeBowls(), false), bossVeil: ['#1c1009', 0.62] },
     spire: { sky: spireSky, skyFx: spireSkyFx, far: spireFar, mid: spireMid, ground: spireGround, front: spireFront, light: spireLight },
     desert: { sky: desertSky, far: desertFar, farFx: desertFarFx, mid: desertMid, midFx: desertMidFx, ground: desertGround, front: desertFront, light: desertLight, moon: [300, 190, 44], warm: titanWarm },

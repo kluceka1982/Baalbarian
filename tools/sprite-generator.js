@@ -4266,281 +4266,6 @@ const SpriteGen = (() => {
   // alles unter der Bodenzeile verwerfen (Klingenspitzen, Schwänze, Ratten)
   function groundClip(G) { for (let r = G.oy + 1; r < G.h; r++) for (let c = 0; c < G.w; c++) G.d[r * G.w + c] = null; }
 
-  /* ---------------- Hrimgar, der Frostjarl (Fußpunkt = Boden, schaut nach rechts) ----------------
-     Seit v0.7.15 ein gebückter Frostriese (~120 px hoch, ~130 px breit): kurze, krumme Beine, ein gewaltiger, nach vorn
-     gekippter Rumpf, Arme dicker als ein Oger, der Kopf sitzt tief vorn zwischen den Schultern. Die hintere Faust
-     stützt ihn wie einen Affen, die vordere schwingt die Gletscherkeule – einen Baumstamm mit einem Eisblock, in dem ein
-     erfrorener Krieger steckt. Fahle, frostverbrannte Haut, weiße Mähne und Raureifbart mit Hauern, Pelze mit
-     Bronzeringen. Der Eispanzer (I/i/j/J) ist ein Gletscherbuckel mit Zackengrat bis zur Eiskrone.
-     Varianten: naked (der Panzer ist gesprengt – das Eis wird zu Fell), wrath (Phase 2: die Augen lodern), wrathNaked. */
-  PAL.hrimgar = {
-    k: '#04060a',
-    F: '#6a5440', f: '#4a3a2c', q: '#2a2018',                                     // Pelze
-    S: '#a9a3b4', s: '#7d778c', t: '#575266', T: '#383446', D: '#20223a',         // aschfahle, frostverbrannte Haut
-    W: '#eef2f6', w: '#b4c0d0',                                                   // Mähne, Bart
-    N: '#4a3626', n: '#2a1e14', Y: '#c8a050', y: '#8a6a28',                       // Stamm, Bronze
-    I: '#c8ecff', i: '#8ac8f0', j: '#4a8ac0', J: '#ffffff',                       // Eispanzer
-    C: '#a8dcff', c: '#5a9ac8', B: '#e8f8ff', G: '#2a4a6a', g: '#9aa8a0',         // Gletscherblock, der Erfrorene darin
-    X: '#7a1a1a', x: '#4a3a3a',                                                   // Narben, Blut, Nähte
-    R: '#4a7ab8', r: '#2e4a78',                                                   // Runen-Tätowierung (Waid)
-    E: '#ffffff', e: '#7ad0ff', o: '#103a5a',                                     // Augen, Rachen
-  };
-  const HG_NAKED = { I: '#7a6450', i: '#5a4838', j: '#3a2c22', J: '#8a7460' };
-  const HG_WRATH = { e: '#c8f4ff', E: '#ffffff', o: '#2a6a9a', F: '#5a3a2a', f: '#3e281c', C: '#c8ecff', c: '#7ab8e8', X: '#b02a24', R: '#8ae8ff', r: '#4ab0e0' };
-  VARIANTS.hrimgar = { naked: HG_NAKED, wrath: HG_WRATH, wrathNaked: { ...HG_WRATH, ...HG_NAKED } };
-  POST.hrimgar = { ramps: [['F', 'f', 'q'], ['S', 's', 't', 'T', 'D'], ['W', 'w'], ['N', 'n'], ['Y', 'y'], ['J', 'I', 'i', 'j'], ['B', 'C', 'c'], ['R', 'r']], rim: true, shade: true, dith: true, grain: 0.06, sel: true, seed: 14 };
-  Object.assign(GRID, { hrimgar: [380, 260, 190, 236] });
-  const HG_FU = ['F', 'f', 'q'], HG_SK = ['S', 's', 't'], HG_SKd = ['s', 't', 'T'], HG_ICE = ['I', 'i', 'j'], HG_CL = ['C', 'c', 'c'], HG_WD = ['N', 'n', 'n'];
-  const hgAt = (a, b, q) => [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
-  // Gletscherkeule: Baumstamm vom Griff in Richtung ang, vorn ein Eisblock mit einem erfrorenen Krieger darin
-  function hgClub(G, hand, ang, len = 44) {
-    const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
-    const P = (a, n = 0) => [hand[0] + ux * a + px * n, hand[1] + uy * a + py * n];
-    chain(G, [[P(-7), P(len * 0.62), 3.2, HG_WD]]);
-    for (const a of [0.1, 0.3, 0.5]) crack(G, [P(len * a, -1.5), P(len * a + 5, -1)], 'n', null);   // Rinde
-    G.set(...P(len * 0.42, 3.5).map(Math.round), 'k'); G.set(...P(len * 0.43, 4.5).map(Math.round), 'k');   // Aststumpf
-    const b0 = len * 0.48, b1 = len + 6, hw = 11;
-    polyFill(G, [P(b0, -hw + 2), P(b0 + 4, -hw), P(b1 - 2, -hw - 1), P(b1 + 2, -hw + 4), P(b1 + 1, hw - 2), P(b1 - 4, hw + 1), P(b0 + 2, hw - 1), P(b0 - 1, hw - 4)], HG_CL);
-    // der Erfrorene: dunkler Schemen, fahles Gesicht und eine Hand an der Eiswand
-    const m = (b0 + b1) / 2;
-    polyFill(G, [P(m - 7, 4), P(m - 3, -5), P(m + 3, -6), P(m + 7, 2), P(m + 3, 7), P(m - 4, 8)], ['G', 'G', 'G'], { outline: false });
-    blob(G, ...P(m + 2, -5), 2.6, 2.6, ['g', 'g', 'G']);
-    G.set(...P(m + 3, -5).map(Math.round), 'G'); G.set(...P(m + 1, -5).map(Math.round), 'G');
-    for (const [a, n] of [[m + 6, -2], [m + 7, -1], [m + 6, -1], [m + 8, -2]]) G.set(...P(a, n).map(Math.round), 'g');
-    // Kanten und Glanz des Eises, Zacken
-    crack(G, [P(b0 + 3, -hw + 2), P(b1 - 3, -hw + 1)], 'B', null);
-    crack(G, [P(b1 - 2, -hw + 4), P(b1 - 3, 2)], 'B', null);
-    for (const [a, n] of [[m - 4, 1], [m + 5, 5]]) crack(G, [P(a, n), P(a + 4, n - 3)], 'c', null);
-    for (const [a, side, hh] of [[b0 + 4, -1, 7], [m + 2, -1, 9], [b1 - 3, -1, 6], [b1 + 1, 0, 8], [m, 1, 6]]) {
-      const base = side === 0 ? [P(b1 + 1, -3), P(b1 + 1, 3), P(b1 + 1 + hh, 0)] : [P(a - 2.5, side * hw), P(a + 2.5, side * hw), P(a, side * (hw + hh))];
-      tri(G, ...base, 'B');
-    }
-  }
-  // gewaltiger Arm: dicker Oberarm, noch dickerer Unterarm mit Pelzstulpe, Bronzering, riesige Faust
-  function hgArm(G, sh, hand, back, bend = 1, o = {}) {
-    const sk = back ? HG_SKd : HG_SK;
-    const L = Math.hypot(hand[0] - sh[0], hand[1] - sh[1]) || 1, dx = (hand[0] - sh[0]) / L, dy = (hand[1] - sh[1]) / L;
-    const el = [lerp(sh[0], hand[0], 0.5) - dy * bend * 9, lerp(sh[1], hand[1], 0.5) + dx * bend * 9];
-    const pn = [-dy, dx], off = (p, k) => [p[0] + pn[0] * k, p[1] + pn[1] * k];
-    hgLimb(G, sh, el, [11.5, 12.5, 11, 9.5, 8.5], sk);                                         // Schulter, Bizeps, Ellbogen
-    hgLimb(G, el, hand, [9, 11, 11.5, 9.5, 7.5], sk);                                          // Unterarm wie ein Baumstamm
-    crack(G, [off(hgAt(sh, el, 0.15), 3), off(hgAt(sh, el, 0.7), 4)], back ? 'T' : 't', null);   // Muskelfurchen
-    crack(G, [off(hgAt(sh, el, 0.3), -5), off(hgAt(sh, el, 0.8), -3)], back ? 'T' : 't', null);
-    crack(G, [off(hgAt(el, hand, 0.1), 2), off(hgAt(el, hand, 0.45), 4), off(hgAt(el, hand, 0.7), 2)], back ? 'T' : 'D', null);   // Ader
-    crack(G, [off(el, -6), off(el, -3), off(hgAt(el, hand, 0.12), -4)], back ? 'T' : 't', null);   // Ellbogenfalte
-    for (const k of [-7, -6]) { const a = off(el, k); G.set(a[0], a[1], back ? 's' : 'S'); }
-    if (!back) {
-      // Runenband aus Waid um den Oberarm, Haarbüschel mit Raureif am Unterarm
-      for (let k = -7; k <= 7; k++) { const a = off(hgAt(sh, el, 0.62), k); G.set(a[0], a[1], k % 3 ? 'R' : 'r'); const b2 = off(hgAt(sh, el, 0.66), k); if (k % 2 === 0) G.set(b2[0], b2[1], 'R'); }
-      for (const q of [0.22, 0.3, 0.38]) { const a = off(hgAt(el, hand, q), 9); G.set(a[0], a[1], 'w'); G.set(a[0] + pn[0], a[1] + pn[1], 'W'); }
-    }
-    for (const q of [0.38, 0.46]) { const a = hgAt(sh, el, q), n = [-dy, dx]; for (let k = -8; k <= 8; k++) G.set(a[0] + n[0] * k, a[1] + n[1] * k, q < 0.4 ? 'Y' : 'y'); }   // Jarlsring
-    chain(G, [[hgAt(el, hand, 0.52), hgAt(el, hand, 0.64), 10.9, HG_FU]]);                         // Pelzstulpe
-    for (let k = 0; k < 4; k++) { const a = hgAt(el, hand, 0.52 + k * 0.05); G.set(a[0] - dy * 9, a[1] + dx * 9 + (k % 2), 'q'); }
-    for (const q of [0.55, 0.61]) { for (let k = -10; k <= 10; k++) { const a = off(hgAt(el, hand, q), k); G.set(a[0] + dx * k * 0.25, a[1] + dy * k * 0.25, 'N'); } }   // Lederriemen
-    if (!back) { hgRime(G, off(hgAt(sh, el, 0.15), 5), 5, 11); hgRime(G, off(hgAt(el, hand, 0.2), 6), 4, 12); }
-    // Faust mit frostverbrannten Knöcheln
-    blob(G, hand[0], hand[1], 8, 7, sk);
-    for (let k = -2; k <= 2; k++) { const fx = Math.round(hand[0] + dx * 6 - dy * k * 2.6), fy = Math.round(hand[1] + dy * 6 + dx * k * 2.6); G.set(fx, fy, 'D'); G.set(fx + 1, fy, 'T'); }
-    if (o.scar) crack(G, [hgAt(sh, el, 0.6), hgAt(el, hand, 0.2)], 'X', null);
-  }
-  // Raureifkruste: eine Handvoll Eiskristalle und frostblaue Haut um c (Radius r)
-  function hgRime(G, c, r, seed) {
-    for (let i = 0; i < r * 3; i++) {
-      const a = pHash(i, seed, 7) * Math.PI * 2, d = Math.sqrt(pHash(seed, i, 3)) * r;
-      const x = Math.round(c[0] + Math.cos(a) * d), y = Math.round(c[1] + Math.sin(a) * d * 0.7);
-      G.set(x, y, i % 5 === 0 ? 'J' : i % 3 === 0 ? 'w' : i % 2 ? 'I' : 'T');
-    }
-  }
-  // Glied mit wechselnder Stärke entlang a → b (prof = Radien an gleich verteilten Stellen)
-  function hgLimb(G, a, b, prof, ramp) {
-    const n = prof.length - 1, segs = [];
-    for (let i = 0; i < n * 3; i++) {
-      const q0 = i / (n * 3), q1 = (i + 1) / (n * 3), k = q0 * n, j = Math.min(n - 1, Math.floor(k));
-      segs.push([hgAt(a, b, q0), hgAt(a, b, q1), lerp(prof[j], prof[j + 1], k - j), ramp]);
-    }
-    chain(G, segs);
-  }
-  function hgLeg(G, hip, knee, ankle, back) {
-    const sk = back ? HG_SKd : HG_SK;
-    hgLimb(G, hip, knee, [11.5, 13, 12, 10, 9], sk);                                           // Schenkel
-    hgLimb(G, knee, ankle, [9, 10.5, 10, 8.5, 8], sk);                                         // Wade
-    crack(G, [[knee[0] + 2, knee[1] - 6], [knee[0] + 6, knee[1] - 2], [knee[0] + 4, knee[1] + 3]], back ? 'T' : 't', null);   // Kniescheibe
-    G.set(knee[0] + 4, knee[1] - 4, back ? 's' : 'S'); G.set(knee[0] + 5, knee[1] - 3, back ? 's' : 'S');
-    crack(G, [hgAt(hip, knee, 0.2).map((v, i) => v + (i ? 0 : 4)), hgAt(hip, knee, 0.8).map((v, i) => v + (i ? 0 : 3))], back ? 'T' : 't', null);
-    crack(G, [hgAt(knee, ankle, 0.1).map((v, i) => v + (i ? 0 : -4)), hgAt(knee, ankle, 0.55).map((v, i) => v + (i ? 0 : -5))], back ? 'T' : 't', null);   // Wadenmuskel
-    if (!back) {
-      const t = hgAt(hip, knee, 0.45);
-      for (let k = -9; k <= 9; k++) G.set(t[0] + k, t[1] + Math.round(Math.abs(k % 4) - 1.5) , 'R');   // Zackenband aus Waid
-      for (let k = -8; k <= 8; k += 4) G.set(t[0] + k, t[1] + 3, 'r');
-      crack(G, [hgAt(hip, knee, 0.62).map((v, i) => v + (i ? 0 : -6)), hgAt(hip, knee, 0.78).map((v, i) => v + (i ? 2 : 5))], 'X', null);   // Narbe
-      for (const q of [0.2, 0.3, 0.75]) { const a = hgAt(hip, knee, q); G.set(a[0] - 8, a[1], 'w'); G.set(a[0] - 9, a[1] + 1, 'w'); }
-    }
-    chain(G, [[hgAt(knee, ankle, 0.62), hgAt(knee, ankle, 0.92), 9, HG_FU]]);                   // Pelzwickel mit Lederriemen
-    for (let k = 0; k < 2; k++) { const a = hgAt(knee, ankle, 0.68 + k * 0.14); crack(G, [[a[0] - 9, a[1] - 1], [a[0] + 9, a[1] + 2]], 'N', null); }
-    { const a = hgAt(knee, ankle, 0.66), b2 = hgAt(knee, ankle, 0.9); crack(G, [[a[0] - 8, a[1]], [b2[0] + 8, b2[1]]], 'n', null); crack(G, [[a[0] + 8, a[1]], [b2[0] - 8, b2[1]]], 'n', null); }
-    { const a = hgAt(knee, ankle, 0.6); for (let k = -9; k <= 9; k++) G.set(a[0] + k, a[1] - 1, k % 3 ? 'Y' : 'y'); }
-    if (!back) { hgRime(G, hgAt(hip, knee, 0.25), 5, 21); hgRime(G, [knee[0] + 2, knee[1] + 2], 4, 22); }
-    for (let k = 0; k < 4; k++) { const a = hgAt(knee, ankle, 0.64 + k * 0.07); G.set(a[0] - 9, a[1] + (k % 2), 'q'); }
-    const [ax, ay] = ankle.map(Math.round);
-    polyFill(G, [[ax - 10, ay - 6], [ax + 8, ay - 7], [ax + 15, ay + 1], [ax + 15, ay + 4], [ax - 10, ay + 4]], HG_FU);
-    for (let i = 0; i < 4; i++) { G.set(ax + 9 + i * 1.6, ay + 2, 'D'); G.set(ax + 9 + i * 1.6, ay + 3, 'k'); }
-  }
-  // Kopf: tief zwischen den Schultern, schwere Stirn, Hauer, Raureifbart, Eiskrone; Mähne fließt über den Buckel
-  function hgHead(G, h, o = {}) {
-    const [x, y] = h.map(Math.round), sw = o.sway || 0;
-    // Mähne: fließt vom Hinterkopf über den Buckel
-    polyFill(G, [[x - 2, y - 11], [x - 12, y - 13], [x - 28, y - 7 + sw], [x - 34, y + 1 + sw], [x - 24, y + 2], [x - 30, y + 8 + sw], [x - 14, y + 7], [x - 6, y + 9]], ['W', 'w', 'w']);
-    for (let i = 0; i < 4; i++) crack(G, [[x - 6, y - 8 + i * 4], [x - 26 - i, y - 4 + i * 3 + sw]], 'w', null);
-    blob(G, x, y, 11, 11.5, HG_SK);
-    blob(G, x - 4, y + 3, 4.5, 4.5, HG_SKd);
-    // vorgeschobener Unterkiefer mit Hauern
-    polyFill(G, [[x + 1, y + 3], [x + 15, y + 4], [x + 16, y + 9], [x + 12, y + 12], [x + 1, y + 11]], HG_SK);
-    if (o.open) { polyFill(G, [[x + 4, y + 4], [x + 15, y + 4], [x + 14, y + 7], [x + 4, y + 7]], ['o', 'o', 'o'], { outline: false }); G.set(x + 9, y + 5, 'E'); G.set(x + 10, y + 5, 'e'); G.set(x + 8, y + 6, 'e'); G.set(x + 12, y + 6, 'e'); }
-    else crack(G, [[x + 5, y + 5], [x + 15, y + 5]], 'k', null);
-    for (const tx of [x + 9, x + 14]) tri(G, [tx - 1.6, y + 6], [tx + 1.4, y + 6], [tx + 0.5, y - 1], 'W');
-    // Stirnwulst mit Raureif, tiefe Augen, breite Nase, Narbe
-    polyFill(G, [[x - 3, y - 9], [x + 14, y - 7], [x + 15, y - 3], [x - 2, y - 4]], HG_SKd);
-    for (let dx = -2; dx <= 14; dx++) G.set(x + dx, y - 9 + Math.round(dx * 0.12), 'W');
-    for (const ex of [x + 5, x + 11]) {
-      for (let dx = -2; dx <= 1; dx++) for (let dy = -3; dy <= -1; dy++) G.set(ex + dx, y + dy, 'k');
-      G.set(ex, y - 2, o.dim ? 'o' : 'E'); G.set(ex - 1, y - 2, o.dim ? 'k' : 'e'); G.set(ex, y - 1, o.dim ? 'k' : 'e');
-    }
-    blob(G, x + 14, y + 1, 2.8, 2.6, HG_SK);
-    G.set(x + 15, y + 2, 'k');
-    crack(G, [[x + 3, y - 11], [x + 6, y - 4], [x + 5, y + 2]], 'X', null);
-    // Raureifbart: hängt spitz unter dem Kinn, mit Eisperlen
-    polyFill(G, [[x - 4, y + 7], [x + 13, y + 10], [x + 12 + sw, y + 20], [x + 7 + sw, y + 30], [x + 4 + sw, y + 34], [x + 1 + sw, y + 28], [x - 3 + sw * 0.5, y + 18]], ['W', 'w', 'w']);
-    for (let i = 0; i < 5; i++) crack(G, [[x - 1 + i * 3, y + 11], [x + 1 + i * 1.6 + sw, y + 26 + (i % 2) * 3]], 'w', null);
-    for (const [dx, dy] of [[2, 30], [6, 27], [9, 22], [0, 22]]) { G.set(x + dx + sw, y + dy, 'J'); G.set(x + dx + sw, y + dy + 1, 'I'); }
-    // Eiskrone
-    polyFill(G, [[x - 10, y - 9], [x + 11, y - 10], [x + 10, y - 14], [x - 9, y - 13]], HG_ICE);
-    for (const [dx, hh] of [[-7, 7], [-2, 11], [3, 14], [8, 10]]) tri(G, [x + dx - 2.6, y - 13], [x + dx + 2.6, y - 13], [x + dx - 1, y - 13 - hh], dx === 3 ? 'J' : 'I');
-  }
-  // Gletscherbuckel: Eispanzer über Rücken und Schultern, mit Zackengrat (nackt: Pelzbuckel, s. Variante)
-  function hgHump(G, hip, sh, o = {}) {
-    const pk = [sh[0] - 12, sh[1] - 15], fr = [sh[0] + 2, sh[1] - 11];
-    polyFill(G, [[hip[0] - 20, hip[1] - 20], [sh[0] - 27, sh[1] - 2], pk, [sh[0] - 4, sh[1] - 16], fr, [sh[0] + 4, sh[1] - 4], [sh[0] - 10, sh[1] + 2], [hip[0] - 10, hip[1] - 18]], HG_ICE);
-    // Facetten, Risse und Glanz im Eis; darin eingefroren: ein Speer und Knochen
-    for (const [a, b] of [[[sh[0] - 22, sh[1] - 6], [sh[0] - 12, sh[1] + 1]], [[sh[0] - 8, sh[1] - 14], [sh[0] - 4, sh[1] - 2]], [[hip[0] - 18, hip[1] - 20], [sh[0] - 22, sh[1] + 2]]]) crack(G, [a, b], 'j', null);
-    crack(G, [[sh[0] - 24, sh[1] + 1], [sh[0] - 10, sh[1] - 9]], 'n', null);
-    G.set(sh[0] - 9, sh[1] - 10, 'W'); G.set(sh[0] - 8, sh[1] - 11, 'W');
-    for (const [dx, dy] of [[-16, -10], [-15, -9], [-5, -14], [-4, -14], [0, -8]]) G.set(sh[0] + dx, sh[1] + dy, 'J');
-    // Zackengrat entlang des Rückgrats
-    const ridge = [[hip[0] - 20, hip[1] - 22], [sh[0] - 26, sh[1] - 4], [sh[0] - 19, sh[1] - 11], pk, [sh[0] - 4, sh[1] - 15], [sh[0] + 2, sh[1] - 10]];
-    ridge.forEach(([rx, ry], i) => {
-      const hh = [7, 10, 13, 15, 11, 7][i], tilt = -3 - i * 0.4;
-      tri(G, [rx - 3, ry + 1], [rx + 3, ry + 1], [rx + tilt, ry - hh], i % 2 ? 'I' : 'J');
-    });
-    // Eiszapfen am unteren Rand
-    for (const [ix, iy, l] of [[sh[0] + 2, sh[1] - 3, 5], [sh[0] - 10, sh[1] + 2, 6], [hip[0] - 12, hip[1] - 18, 5]]) tri(G, [ix - 2, iy], [ix + 2, iy], [ix, iy + l], 'I');
-  }
-  /** o (Bildpixel): { hip, sh, head, legs: [[knie, knöchel] hinten, vorn], handF, handB, bF, bB, cAng, clubBehind, clubLen, open, dim, sway } */
-  const HGK = 1.22;                    // die Posen sind im Grundmaß angegeben und werden um dieses Maß vergrößert
-  const hgk = (p) => [p[0] * HGK, p[1] * HGK], hgkG = (p) => [p[0] * HGK, p[1] > -14 ? p[1] : p[1] * HGK];   // am Boden bleibt am Boden
-  function hrimgar(G, o) {
-    const hip = hgk(o.hip || [-10, -46]), sh = hgk(o.sh || [8, -84]), head = hgk(o.head || [38, -78]);
-    const legs = (o.legs || [[[-20, -26], [-24, -5]], [[2, -26], [4, -5]]]).map(([kn, an]) => [hgk(kn), hgkG(an)]);
-    const handF = hgkG(o.handF || [50, -42]), handB = hgkG(o.handB || [26, -7]);
-    const shF = [sh[0] + 6, sh[1] + 8], shB = [sh[0] - 6, sh[1] + 2];
-    // Pelzmantel hinten (unter dem Buckel)
-    polyFill(G, [[sh[0] - 22, sh[1] - 2], [hip[0] - 18, hip[1] + 10], [hip[0] - 22 + (o.sway || 0), hip[1] + 26], [hip[0] - 27, hip[1] + 18], [hip[0] - 31 + (o.sway || 0), hip[1] + 24], [hip[0] - 35, hip[1] + 10], [hip[0] - 34, hip[1] - 4]], HG_FU);
-    for (let i = 0; i < 5; i++) crack(G, [[hip[0] - 32 + i * 3, hip[1] - 2 + i], [hip[0] - 31 + i * 3 + (o.sway || 0) * 0.5, hip[1] + 18 + (i % 2) * 4]], i % 2 ? 'q' : 'f', null);
-    hgLeg(G, [hip[0] - 6, hip[1]], legs[0][0], legs[0][1], true);
-    if (o.clubBehind) hgClub(G, handF, o.cAng ?? 0.6, o.clubLen);
-    hgArm(G, shB, handB, true, o.bB ?? 1);
-    // Rumpf: gewaltiger, vorgekippter Brustkorb, Bauch, Pelz um die Hüften
-    polyFill(G, [[hip[0] - 18, hip[1] + 6], [hip[0] + 16, hip[1] + 8], [sh[0] + 24, sh[1] + 22], [sh[0] + 26, sh[1] + 6], [sh[0] + 14, sh[1] - 8], [sh[0] - 20, sh[1] - 6], [sh[0] - 26, sh[1] + 10]], HG_SK);
-    const pc = [lerp(hip[0], sh[0], 0.62) + 10, lerp(hip[1], sh[1], 0.62) + 6];
-    blob(G, pc[0], pc[1], 15, 12, ['S', 'S', 's']);                                            // Brustmuskel
-    crack(G, [[pc[0] - 12, pc[1] + 8], [pc[0], pc[1] + 11], [pc[0] + 12, pc[1] + 7]], 't', null);   // Unterkante der Brust
-    // Bauchmuskeln, Flanke mit Rippenbögen
-    const ab = [lerp(hip[0], sh[0], 0.3) + 12, lerp(hip[1], sh[1], 0.3) + 6];
-    for (let i = 0; i < 3; i++) { crack(G, [[ab[0] - 7, ab[1] - 8 + i * 6], [ab[0] + 6, ab[1] - 7 + i * 6]], 't', null); }
-    crack(G, [[ab[0], ab[1] - 10], [ab[0] - 1, ab[1] + 8]], 't', null);
-    for (let i = 0; i < 3; i++) crack(G, [[pc[0] - 18, pc[1] + 4 + i * 5], [pc[0] - 12, pc[1] + 7 + i * 5]], 'T', null);
-    // Brusthaar mit Raureif
-    for (const [dx, dy] of [[-4, -3], [-1, -5], [2, -2], [5, -4], [-2, 1], [3, 2], [0, -1]]) { G.set(pc[0] + dx, pc[1] + dy, 'w'); if ((dx + dy) % 3 === 0) G.set(pc[0] + dx + 1, pc[1] + dy - 1, 'W'); }
-    // Runen aus Waid über Brust und Bauch (glimmen im Zorn)
-    crack(G, [[pc[0] - 10, pc[1] - 6], [pc[0] - 6, pc[1] - 10], [pc[0] - 2, pc[1] - 6], [pc[0] + 2, pc[1] - 10], [pc[0] + 6, pc[1] - 6]], 'R', null);
-    crack(G, [[ab[0] - 9, ab[1] + 2], [ab[0] - 9, ab[1] + 10]], 'R', null);
-    crack(G, [[ab[0] - 11, ab[1] + 5], [ab[0] - 7, ab[1] + 5]], 'r', null);
-    G.set(ab[0] - 10, ab[1] + 1, 'R'); G.set(ab[0] - 8, ab[1] + 1, 'R');
-    // Narben mit groben Nähten, Erfrierungen
-    crack(G, [[sh[0] + 2, sh[1] + 4], [sh[0] + 10, sh[1] + 12], [sh[0] + 6, sh[1] + 20]], 'X', null);
-    for (const [x0, y0] of [[sh[0] + 4, sh[1] + 6], [sh[0] + 8, sh[1] + 10], [sh[0] + 8, sh[1] + 16]]) { G.set(x0 - 1, y0 + 1, 'x'); G.set(x0 + 1, y0 - 1, 'x'); }
-    crack(G, [[hip[0] + 2, hip[1] - 22], [hip[0] + 14, hip[1] - 16]], 'X', null);
-    for (const [dx, dy] of [[-18, -2], [-17, -1], [-16, -3], [-20, 4], [-19, 5]]) G.set(sh[0] + dx, sh[1] + dy, 'D');
-    // Kette aus Wolfszähnen und Klauen um den Hals
-    for (let i = 0; i < 7; i++) {
-      const tx = sh[0] + 8 + i * 3, ty = sh[1] + 2 + Math.round(Math.sin(i / 6 * Math.PI) * 5);
-      G.set(tx, ty, 'N'); tri(G, [tx - 1, ty + 1], [tx + 1, ty + 1], [tx, ty + (i % 2 ? 4 : 6)], 'W');
-    }
-    // Pelz um die Hüften, Gürtel mit Bronzeplatte, daran zwei Schädel erschlagener Feinde
-    polyFill(G, [[hip[0] - 20, hip[1] + 8], [hip[0] + 18, hip[1] + 10], [hip[0] + 20, hip[1] - 6], [hip[0] - 18, hip[1] - 10]], HG_FU);
-    for (let i = 0; i < 8; i++) crack(G, [[hip[0] - 17 + i * 5, hip[1] - 4], [hip[0] - 18 + i * 5, hip[1] + 8 + (i % 2)]], 'q', null);   // Fellsträhnen
-    for (let x = -18; x <= 19; x++) { G.set(hip[0] + x, Math.round(hip[1] - 9 + x * 0.1), 'N'); G.set(hip[0] + x, Math.round(hip[1] - 8 + x * 0.1), 'n'); }
-    blob(G, hip[0] + 8, hip[1] - 8, 4.2, 3.2, ['Y', 'y', 'y']);
-    G.set(hip[0] + 7, hip[1] - 9, 'R'); G.set(hip[0] + 9, hip[1] - 9, 'R');
-    for (const [sx, sy] of [[hip[0] - 8, hip[1] - 2], [hip[0] + 16, hip[1] - 1]]) {
-      G.set(sx, sy - 5, 'N'); G.set(sx, sy - 4, 'n');
-      blob(G, sx, sy, 3.2, 3.4, ['W', 'w', 'g']);
-      G.set(sx - 1, sy - 1, 'k'); G.set(sx + 1, sy - 1, 'k'); G.set(sx, sy + 1, 'k');
-      for (let k = -1; k <= 1; k++) G.set(sx + k, sy + 3, k ? 'w' : 'k');
-    }
-    for (let i = 0; i < 5; i++) G.set(hip[0] - 16 + i * 8, hip[1] + 9 + (i % 2), 'q');
-    hgLeg(G, [hip[0] + 8, hip[1] + 2], legs[1][0], legs[1][1], false);
-    hgHump(G, hip, sh, o);
-    if (!o.clubBehind) hgClub(G, handF, o.cAng ?? 0.6, o.clubLen);
-    hgArm(G, shF, handF, false, o.bF ?? 1, { scar: true });
-    // Schulterplatte aus Eis über dem vorderen Arm
-    blob(G, shF[0] - 3, shF[1] - 5, 10, 7, HG_ICE);
-    for (const dx of [-7, -1, 5]) tri(G, [shF[0] + dx - 3, shF[1] - 10], [shF[0] + dx + 3, shF[1] - 10], [shF[0] + dx - 3, shF[1] - 17 - (dx === -1 ? 3 : 0)], 'I');
-    G.set(shF[0] + 1, shF[1] - 9, 'J'); G.set(shF[0] + 2, shF[1] - 9, 'J');
-    hgHead(G, head, o);
-    groundClip(G);
-  }
-  // gefallen: der Riese liegt bäuchlings im Schnee, der Buckel geborsten, die Keule neben ihm
-  function hrimgarDead(G) {
-    polyFill(G, [[-74, -4], [30, -10], [36, 0], [-78, 0]], HG_FU);
-    blob(G, -16, -18, 30, 15, HG_SK);
-    polyFill(G, [[-46, -22], [-30, -36], [-6, -34], [8, -24], [-20, -18]], HG_ICE);
-    for (const [x, hh] of [[-38, 8], [-26, 11], [-14, 9]]) tri(G, [x - 3, -32], [x + 3, -32], [x - 2, -32 - hh], 'I');
-    chain(G, [[[10, -12], [40, -8], 8, HG_SK]]);
-    blob(G, 44, -8, 7, 6, HG_SK);
-    hgHead(G, [24, -16], { dim: true });
-    hgClub(G, [-70, -10], 0.04, 40);
-    groundClip(G);
-  }
-  FRAMES.hrimgar = {};
-  [1, 0, -1, 0].forEach((ph, i) => {
-    const up = i % 2 ? -1 : 0;
-    FRAMES.hrimgar['walk' + i] = (G) => hrimgar(G, {
-      hip: [-10, -46 + up], sh: [8, -84 + up], head: [39, -78 + up], sway: ph * 2,
-      legs: [[[-20 - ph * 4, -26], [-24 - ph * 7, -5]], [[2 + ph * 4, -26], [4 + ph * 7, -5]]],
-      handF: [48 + ph * 2, -42 + up], handB: [26 - ph * 6, -7], cAng: 0.7,
-    });
-  });
-  Object.assign(FRAMES.hrimgar, {
-    clubWind: (G) => hrimgar(G, { hip: [-12, -50], sh: [2, -92], head: [32, -90], handF: [-2, -124], cAng: -2.3, clubBehind: true, handB: [24, -8], bF: -1,
-      legs: [[[-22, -28], [-28, -5]], [[0, -28], [6, -5]]] }),
-    club: (G) => hrimgar(G, { hip: [-4, -44], sh: [16, -78], head: [46, -70], handF: [62, -46], cAng: 0.75, handB: [34, -10],
-      legs: [[[-16, -24], [-26, -5]], [[10, -26], [16, -5]]] }),
-    breathWind: (G) => hrimgar(G, { hip: [-12, -48], sh: [4, -90], head: [35, -92], open: true, handF: [44, -48], handB: [22, -8], cAng: 0.9, sway: 3,
-      legs: [[[-22, -27], [-26, -5]], [[0, -27], [4, -5]]] }),
-    breath: (G) => hrimgar(G, { hip: [-8, -46], sh: [10, -82], head: [44, -78], open: true, handF: [48, -42], handB: [28, -7], cAng: 0.8, sway: -3 }),
-    spearWind: (G) => hrimgar(G, { hip: [-12, -50], sh: [4, -92], head: [34, -88], handF: [46, -50], cAng: 1.0, handB: [10, -128], bB: -1,
-      legs: [[[-22, -28], [-26, -5]], [[0, -28], [4, -5]]] }),
-    leapWind: (G) => hrimgar(G, { hip: [-14, -36], sh: [6, -70], head: [36, -64], handF: [40, -16], cAng: 0.25, handB: [22, -6],
-      legs: [[[-10, -22], [-26, -5]], [[12, -22], [2, -5]]] }),
-    leap: (G) => hrimgar(G, { hip: [-12, -54], sh: [8, -92], head: [38, -90], handF: [44, -112], cAng: -1.2, bF: -1, handB: [40, -88], bB: -0.6, sway: -4,
-      legs: [[[-18, -36], [-30, -26]], [[6, -38], [-4, -24]]] }),
-    recover: (G) => hrimgar(G, { hip: [-11, -46], sh: [4, -82], head: [34, -76], handF: [42, -38], handB: [22, -7], cAng: 0.9 }),
-    stagger: (G) => hrimgar(G, { hip: [-14, -48], sh: [-4, -88], head: [24, -90], handF: [34, -100], handB: [-6, -60], cAng: -1.4, open: true, bF: -1,
-      legs: [[[-24, -27], [-30, -5]], [[-2, -27], [2, -5]]] }),
-    dead: (G) => hrimgarDead(G),
-  });
-
   /* ---------------- Der Dünenschlund (Fußpunkt = Austrittsstelle im Sand, schaut nach rechts) ----------------
      Ein riesiger Sandwurm (~125 px über dem Sand), als räumliche Form berechnet: überlappende Hornplatten mit dunklem Fleisch in
      den Fugen, Rückendornen, Hakenborsten am Bauch; im Leib stecken Speere der Legion. Der Kopf schließt sich mit fünf
@@ -5027,6 +4752,7 @@ const SpriteGen = (() => {
   for (const t of ['ignarethhead', 'ignarethneck', 'ignarethpaw']) { PAL[t] = IG_PAL; VARIANTS[t] = { wrath: IG_WRATH }; }
   Object.assign(GRID, { ignarethhead: [250, 180, 120, 100], ignarethneck: [110, 110, 55, 55], ignarethpaw: [210, 200, 140, 180] });
   const IG_RAMP = { scale: '0123456', stone: '0123456', belly: 'abcdef', horn: 'ghijl', tooth: 'hijlW', skin: 'mnpq', maw: 'ABCD', gold: 'stuv', heap: 'zstu', wood: 'gabcd' };
+  const IG_TON = {};      // Material: [Licht, Grund, Tönung, Tönung mit dem Licht, Glanz], sofern keine eigene Regel in igRender steht
   const IG_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   // Material des nächstgelegenen Teils: Name, Aufhellung, Muster (setzen die Formen in ihrer Abstandsfunktion)
   let igD = 0, igM = '', igT = 0;
@@ -5128,6 +4854,7 @@ const SpriteGen = (() => {
       else if (m === 'kraken' || m === 'sucker') k = k * (m === 'sucker' ? 1.05 : 0.9) + (m === 'sucker' ? 0.1 : 0.05) + tone * (0.4 + k) + spec * 0.45;      // nasse Krakenhaut
       else if (m === 'coat') k = k * 0.98 + 0.07 + tone;
       else if (m === 'plank' || m === 'tang') k = k * 1.05 + 0.08 + tone;
+      else if (IG_TON[m]) { const q = IG_TON[m]; k = k * q[0] + q[1] + tone * (q[2] + k * q[3]) + spec * q[4]; }
       if (m === 'ink') ch = 'k'; else if (m === 'ember') ch = 'x'; else if (m === 'eye') ch = 'y'; else if (m === 'glint') ch = 'Y';
       if (o.paint) { const q = o.paint(x, y, z, n, m, k); if (q) ch = q; }
       if (heat > 0 && !ch) {
@@ -6815,6 +6542,382 @@ const SpriteGen = (() => {
     link: (G) => dgTeil(G, (add) => add([], 0, (x, y, z) => igPut((Math.hypot(Math.hypot(Math.max(0, Math.abs(x) - 1.6), y - 2) - 1.9, z) - 0.95) * 0.86, 'steel', 0.12)), 8),
     link2: (G) => dgTeil(G, (add) => add([], 0, (x, y, z) => igPut((Math.hypot(Math.hypot(Math.max(0, Math.abs(x) - 1.6), z) - 1.9, y - 2) - 0.95) * 0.86, 'steel', -0.04)), 8),
     ball: (G) => dgTeil(G, (add) => add([], 0, (x, y, z) => igPut(igBall(x, y - 6, z, 6.4, 6.4, 6.4), 'steel', -0.12)), 12),
+  };
+
+  /* =========================================================
+     Hrimgar, der Frostjarl (v0.10.24) – als räumliche Form berechnet wie Draugmar (igRender). Fußpunkt = Boden, schaut nach
+     rechts; x nach vorn, y nach oben, z zum Betrachter. Ein gebückter Frostriese auf krummen Beinen, die hintere Faust stützt ihn wie
+     einen Affen, die vordere schwingt die Gletscherkeule: einen Baumstamm mit einem Eisblock, in dem ein Krieger steckt. Fahle,
+     frostverbrannte Haut mit Runen aus Waid, zottiger Pelz, Hauer, Bart aus Raureif und Eiszapfen, eiserne Krone.
+     Der Gletscherpanzer (Kürass, Schulterstücke, Schienen, Zackengrat, Eiskrone) ist ein eigenes Eisteil, durch das der Leib
+     schimmert. Ohne Panzer: dieselben Haltungen als n-Bilder (nwalk0 …). Phase 2: Variante wrath.
+     ========================================================= */
+  PAL.hrimgar = {
+    k: '#05070c',
+    0: '#14141f', 1: '#2b2b3d', 2: '#48485d', 3: '#6b6a80', 4: '#918fa3', 5: '#b9b6c6', 6: '#e0dee8', Z: '#4a3a5c', x: '#8a2430',      // Haut, Frostbrand, Narben
+    a: '#110d0d', b: '#292020', c: '#473831', d: '#6c5747', e: '#94806c', f: '#c6b9a6',                                               // Pelz
+    m: '#26334a', n: '#4e627e', p: '#7f94ad', q: '#b2c5d6', M: '#dce9f2', N: '#ffffff',                                               // Mähne, Raureif
+    G: '#0d2845', H: '#1b4a76', I: '#3377a8', J: '#5ea9d6', K: '#9bd9f4', L: '#d6f5ff', W: '#ffffff',                                 // Gletschereis
+    g: '#142c48', h: '#294c6e', i: '#466f90', j: '#7099b2',                                                                           // was durchs Eis schimmert
+    S: '#1a110c', T: '#39271a', U: '#60462f', V: '#8c6c4a',                                                                           // Stamm, Leder
+    s: '#38220f', t: '#79531f', u: '#ba8a3a', v: '#f2d284',                                                                           // Bronze
+    z: '#0b0d13', E: '#272f3b', F: '#525f71', X: '#93a3b7',                                                                           // Eisen
+    A: '#4a4438', B: '#8a8068', C: '#c6bb9c', D: '#f2ead4',                                                                           // Hauer, Knochen
+    R: '#3f7cc4', r: '#2b5384', o: '#0f3454', O: '#3c9ad0', Q: '#c4f2ff', y: '#8fe0ff', Y: '#ffffff',                                 // Waid, Rachen, Augen
+  };
+  VARIANTS.hrimgar = { wrath: { R: '#7ae6ff', r: '#3aa4dc', Z: '#5a2a5c', x: '#d03038', o: '#2a78b0', O: '#7ad4ff', Q: '#ffffff', y: '#e0fbff',
+    H: '#1e5c96', I: '#3a92cc', J: '#74c8f0', K: '#b4ecff', L: '#ecfcff', g: '#1a3c66', h: '#326496', c: '#4e352c', d: '#785440' } };
+  Object.assign(GRID, { hrimgar: [380, 260, 190, 236] });
+  Object.assign(IG_RAMP, { jhaut: '0123456', fujarl: 'abcdef', maehne: 'mnpqMN', eis: 'GHIJKL', stamm: 'STUV', jgold: 'stuv', jeisen: 'zEFX', hauer: 'ABCD' });
+  Object.assign(IG_TON, { jhaut: [1.06, 0.06, 0.3, 1.1, 0.12], maehne: [1.05, 0.03, 1.2, 0, 0], eis: [0.92, 0.2, 1, 0, 0.7], stamm: [1.05, 0.08, 1, 0, 0], jgold: [1.15, 0.1, 1, 0, 0.6], jeisen: [1.1, 0.06, 0.8, 0, 0.6], hauer: [1.1, 0.18, 1, 0, 0.3] });
+  const HGK = 1.22, hgk = (p) => [p[0] * HGK, p[1] * HGK], hgkG = (p) => [p[0] * HGK, p[1] > -14 ? p[1] : p[1] * HGK];      // Haltungen im Grundmaß; am Boden bleibt am Boden
+
+  // Zotteln: überlappende spitze Strähnen; u läuft in Fallrichtung (Reihen), v quer. Liefert [Höhe 0…1, Tönung]
+  function hgZotten(u, v) {
+    const i = Math.floor(u), tip = (r) => { const w = v + (r & 1) * 0.5 + dmHash(r, 7) * 0.4, c = Math.floor(w), b = Math.abs(w - c - 0.5) * 2; return [r + 1 + (1 - b) * (0.55 + dmHash(r + 9, c + 30) * 0.45), b, c]; };
+    const st = (w) => (dmNoise(w * 5 + 50, u * 0.6 + 20) - 0.5) * 0.26;
+    const [e, b, c] = tip(i - 1);
+    if (u < e) return [Math.min(1, 0.35 + (u - i + 1) * 0.42) - b * 0.22, 0.02 + st(v) + (e - u < 0.3 ? 0.24 : 0.04) + (dmHash(i, c) - 0.5) * 0.12];
+    const [, b1, c1] = tip(i);
+    return [Math.max(0, 0.1 + (u - i) * 0.4 - b1 * 0.15), (u - e < 0.24 ? -0.42 : -0.12) + st(v) + (dmHash(i + 1, c1) - 0.5) * 0.12];
+  }
+  // gleichmäßig verteilte Richtungen für die Schlifflächen des Eises
+  const HG_FLAECHEN = Array.from({ length: 30 }, (_, i) => { const y = 1 - (i + 0.5) / 15, r = Math.sqrt(1 - y * y), a = i * 2.39996 + dmHash(i, 3) * 0.5; return [Math.cos(a) * r, y, Math.sin(a) * r, 0.93 + dmHash(i, 8) * 0.1]; });
+  /* Eisklumpen mit Schlifflächen: Ellipsoid aus Ebenen. Helle Grate, jede Fläche mit eigener Tönung */
+  function hgKlumpen(x, y, z, rx, ry, rz, cut = -9, m = 'eis') {
+    const far = igBall(x, y, z, rx, ry, rz); if (far > 6) { igPut(Math.max(far - 1.5, cut), m); return; }
+    let d = -9, e = -9, n = 0; const px = x / rx, py = y / ry, pz = z / rz;
+    for (let i = 0; i < 30; i++) { const F = HG_FLAECHEN[i], v = px * F[0] + py * F[1] + pz * F[2] - F[3]; if (v > d) { e = d; d = v; n = i; } else if (v > e) e = v; }
+    const r = Math.min(rx, ry, rz);
+    igPut(Math.max(d * r, cut) * 0.86, m, (d - e) * r < 0.55 ? 0.3 : (dmHash(n, 5) - 0.5) * 0.24);
+  }
+  // Kristall von A nach B (Spitze), fünfseitig, Halbmesser r
+  function hgKristall(add, A, B, r, seed = 0) {
+    const e = dmV(B, A, -1), l = dmLen(...e), a = dmNorm(e), s0 = dmNorm(dmCross(a, Math.abs(a[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), t0 = dmCross(a, s0);
+    const dirs = [0, 1, 2, 3, 4].map((i) => { const w = i * 1.2566 + dmHash(seed, i) * 0.4; return [0, 1, 2].map((q) => s0[q] * Math.cos(w) + t0[q] * Math.sin(w)); });
+    add([A, B], r + 0.5, (x, y, z) => {
+      const p = [x - A[0], y - A[1], z - A[2]], u = dmDot(p, a), R = u < l * 0.45 ? r * (0.86 + 0.14 * u / l / 0.45) : r * (l - u) / (l * 0.55);
+      let d = -99, f = -99, n = 0;
+      for (let i = 0; i < 5; i++) { const v = dmDot(p, dirs[i]); if (v > d) { f = d; d = v; n = i; } else if (v > f) f = v; }
+      igPut(Math.max(d - R, -u - r) * (l > r * 2 ? 0.88 : 0.7), 'eis', d - f < 0.5 ? 0.32 : (dmHash(n + seed * 3, 6) - 0.5) * 0.26 + (u / l) * 0.12);
+    });
+  }
+  // Schiene aus Eis um ein Glied: sechskantig, oben und unten schräg gebrochen
+  function hgSchiene(add, A, B, r0, r1, seed) {
+    const e = dmV(B, A, -1), l = dmLen(...e), a = dmNorm(e), s0 = dmNorm(dmCross(a, [0.2, 0.1, 1])), t0 = dmCross(a, s0);
+    const dirs = Array.from({ length: 7 }, (_, i) => { const w = i * 0.8976 + dmHash(seed, i) * 0.5; return [0, 1, 2].map((q) => s0[q] * Math.cos(w) + t0[q] * Math.sin(w)); });
+    add([A, B], Math.max(r0, r1) + 2, (x, y, z) => {
+      const p = [x - A[0], y - A[1], z - A[2]], u = dmDot(p, a), R = r0 + (r1 - r0) * Math.max(0, Math.min(1, u / l));
+      let d = -99, f = -99, n = 0;
+      for (let i = 0; i < 7; i++) { const v = dmDot(p, dirs[i]) - (u > l * 0.5 ? (dmHash(i, seed + 4) - 0.5) * 2 : 0); if (v > d) { f = d; d = v; n = i; } else if (v > f) f = v; }
+      const rand = (dmHash(n, seed + 9) - 0.3) * 4;
+      igPut(Math.max(d - R, u - l - rand, -u + rand * 0.6) * 0.8, 'eis', d - f < 0.55 || Math.abs(u - l * 0.52) < 0.5 ? 0.3 : (dmHash(n + (u > l * 0.52 ? 9 : 0), seed) - 0.5) * 0.24);
+    });
+  }
+  // Gletscherkeule: Hand P, Richtung ang (y nach oben); Eisblock um die Mitte u = 40
+  const HG_BLOCK = [41, 20, 14.5, 13.5];
+  function hgKeule(add, P, ang) {
+    const c = Math.cos(ang), s = Math.sin(ang), at = (u, v, w = 0) => [P[0] + c * u - s * v, P[1] + s * u + c * v, P[2] + w], loc = (x, y, z) => { const dx = x - P[0], dy = y - P[1]; return [dx * c + dy * s, -dx * s + dy * c, z - P[2]]; };
+    add([at(-17, 0), at(34, 0)], 6, (x, y, z) => {
+      const [u, v, w] = loc(x, y, z), ph = Math.atan2(w, v), bark = Math.sin(ph * 5 + dmNoise(u * 0.16, ph) * 6) * 0.45;
+      const r = 3.5 + Math.max(0, u) * 0.045 + (u < -13 ? 1.2 : 0);
+      igPut(Math.max(Math.hypot(v, w) - r - bark, -u - 16, u - 40) * 0.8, 'stamm', bark * 0.34);
+      igPut(igCap(u, v, w, [15, 2, 0, 1.8], [19, 7.4, 2, 1.1]) * 0.86, 'stamm', 0.05);
+      for (const q of [-9, 10, 13.5]) igPut((Math.hypot(Math.hypot(v, w) - r - 0.3, u - q - Math.sin(ph + q) * 0.8) - 1) * 0.76, q > 0 ? 'jeisen' : 'stamm', 0.1);      // Eisenbänder, Lederwicklung
+    });
+    const [bu, ru, rv, rw] = HG_BLOCK;
+    add([at(bu - ru, -rv), at(bu + ru, rv), at(bu - ru, rv), at(bu + ru, -rv)], rw + 1, (x, y, z) => { const [u, v, w] = loc(x, y, z); hgKlumpen(u - bu, v, w, ru, rv, rw, -9, 'block'); });
+    for (const [u, v, w, du, dv, dw, r, i] of [[50, 6, 4, 15, 8, 3, 4, 1], [53, -4, 2, 14, -5, 5, 4.4, 2], [42, 11, 0, 5, 14, 2, 4, 3], [30, 10, 5, -4, 11, 4, 3.4, 4], [40, -11, 3, 3, -13, 3, 4, 5], [28, -9, 0, -4, -9, 2, 3.2, 6], [44, 4, 11, 4, 4, 10, 3.6, 7]]) hgKristall(add, at(u - du * 0.2, v - dv * 0.2, w - dw * 0.2), at(u + du * 0.62, v + dv * 0.62, w + dw * 0.62), r, i + 20);
+    return loc;
+  }
+
+  // Haupt im eigenen Raum (x zum Gesicht, y nach oben, z zur Seite)
+  function hgHaupt(x, y, z, open, dim, ice) {
+    const az = Math.abs(z), J = open * 2.6;
+    let d = igBall(x + 1, y - 1, z, 10, 10.4, 9.4);
+    d = igJoin(d, igBall(x - 5, y + 7.4 + J, z, 7.6, 4.8, 8), 2.4);                                            // Unterkiefer
+    d = igJoin(d, igBall(x - 5.6, y + 2.2, az - 5.4, 4, 3.2, 3.6), 1.6);                                       // Wangen
+    d = igJoin(d, igCap(x, y, az, [9.4, 4, 0, 2.2], [5, 5.6, 7.8, 2.1]), 1);                                 // Brauenwulst
+    d = igCarve(d, igBall(x - 9.4, y - 0.4, az - 4.1, 3.4, 2.6, 3), 0.7);
+    d = igCarve(d, igBall(x - 11, y + 5 + J * 0.5, z, 6.4, 0.9 + open * 2.6, 5.6), 0.5);
+    igPut(d * 0.84, 'jhaut', y > 5 ? -0.1 : 0);
+    igPut(igBall(x - 8.4, y - 0.4, az - 4, 2.6, 2.4, 2.8) * 0.86, 'ink');
+    if (!dim) igPut(igBall(x - 10.4, y - 0.4, az - 4.1, 2.3, 1.9, 2.3) * 0.86, dmLen(x - 12.4, y - 0.5, az - 4.5) < 1.5 ? 'glint' : 'eye');
+    igPut(igJoin(igCap(x, y, z, [10.4, 2, 0, 1.5], [12.4, -2.2, 0, 2.3]), igBall(x - 11.4, y + 2.4, az - 2, 1.7, 1.6, 1.7), 0.8) * 0.86, 'jhaut', 0.1);      // breite Nase
+    igPut(igBall(x - 6.4, y + 5 + J * 0.5, z, 5.4, 0.8 + open * 2.4, 5.2) * 0.8, 'ink');
+    if (open > 0.4 && !dim) igPut(igBall(x - 7.6, y + 5.4 + J * 0.5, z, 4.4, open * 1.9, 3.6) * 0.8, 'maulglut');
+    igPut(igJoin(igCap(x, y, az, [10.6, -6.4 - J, 4.4, 1.8], [13, -4 - J, 6, 1.6]), igCap(x, y, az, [13, -4 - J, 6, 1.6], [13.6, -0.6 - J, 7.6, 0.35]), 0.8) * 0.88, 'hauer', 0.08);      // Hauer
+    for (const tz of [1, 2.8]) igPut(igCap(x, y, az, [11.4, -4 + open, tz, 0.8], [11.5, -5.6 + open, tz, 0.5]) * 0.9, 'hauer', -0.1);
+    igPut(Math.max(igCap(x, y, az, [-1.4, 0.6, 8.6, 2.2], [-5.4, 4.6, 14, 0.5]), -9) * 0.84, 'jhaut', -0.06);      // Ohren, Ring
+    igPut((Math.hypot(Math.hypot(x + 3.4, y - 0.2) - 1.7, az - 11.6) - 0.6) * 0.8, 'jgold', 0.1);
+    // Mähne: Kappe aus Zotteln über Schädel und Nacken
+    const [h, tn] = hgZotten((9 - y) * 0.2 + (x + 10) * -0.06, Math.atan2(z, -x + 2) * 3.2), cap = igJoin(igBall(x + 2.6, y - 1.6, z, 11, 11, 10.8), igBall(x + 6, y + 7, z, 9, 11, 11.4), 4) - h * 1.5;
+    igPut(Math.max(cap, x - 3.4 - Math.max(0, y - 6) * 0.5, -y - 16) * 0.72, 'maehne', tn);
+    // eiserne Krone, rostig und verbogen
+    const R = igTurn(0.12), [cx, cy] = R(x + 1.6, y - 8.2), q = Math.hypot(cx, z * 1.04), ph = Math.atan2(z, cx), k = ph / 0.7854, kr = Math.round(k), sp = (k - kr) * 0.7854 * 10.6, hh = 5.6 + (dmHash(kr & 7, 21) > 0.4 ? 2.6 : -1.6);
+    igPut(Math.max(Math.abs(q - 10.9) - 0.9, Math.abs(cy) - 1.9) * 0.76, 'jeisen', Math.abs(cy) > 1.3 ? 0.14 : 0);
+    igPut(Math.max(Math.abs(q - 10.9 - Math.max(0, cy) * 0.1) - 0.8, Math.abs(sp) - 2.4 * Math.max(0, 1 - cy / (hh + 0.4)), -cy, cy - hh) * 0.7, 'jeisen', 0.06);
+    igPut(igBall(cx - 11.6, cy, z, 1.2, 1.7, 1.7) * 0.8, 'jgold', 0.2);
+  }
+
+  /** o: Haltung im Grundmaß, y nach unten: { hip, sh, head, tip (Kopfneigung), legs: [[Knie, Knöchel] nah, fern], handF, handB, bF, bB (Ellbogen),
+          cAng (Keule, rad, y nach unten), clubZ, open (Rachen 0…1), sway, yaw, dim, naked, clubAt } */
+  function hrimgar(G, o) {
+    const up = (p) => [p[0], -p[1]], hip = up(hgk(o.hip || [-10, -46])), sh = up(hgk(o.sh || [8, -84])), hd = up(hgk(o.head || [38, -78])), sw = o.sway || 0, ice = !o.naked;
+    const yaw = o.yaw ?? 0.66, cf = Math.cos(yaw), sf = Math.sin(yaw), L = Math.hypot(sh[0] - hip[0], sh[1] - hip[1]), A = [(sh[0] - hip[0]) / L, (sh[1] - hip[1]) / L], F = [A[1], -A[0]];
+    const T = (a, f, l) => { const b = f * cf - l * sf; return [hip[0] + A[0] * a + F[0] * b, hip[1] + A[1] * a + F[1] * b, f * sf + l * cf]; };
+    const local = (x, y, z) => { const dx = x - hip[0], dy = y - hip[1], b = dx * F[0] + dy * F[1]; return [dx * A[0] + dy * A[1], b * cf + z * sf, -b * sf + z * cf]; };
+    const leib = [], eis = [], mk = (L0) => (pts, m, f) => L0.push([[0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i])) - m), [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])) + m), f]);
+    const add = mk(leib), ad2 = mk(eis), gd = Math.max(0.3, Math.min(1, A[1]));
+
+    // Rumpf: Brustkorb, Nacken, Wanst
+    const torso = (a, f, l) => igJoin(igJoin(igBall(a - L + 7, f - 1, l, 17, 16.5, 25), igBall(a - 13, f - 4, l, 18, 18.5, 19), 9), igBall(a - L, f + 7, l, 11, 11, 18), 6);
+    const box = (a0, a1, f0, f1, w) => [a0, a1].flatMap((a) => [f0, f1].flatMap((f) => [T(a, f, w), T(a, f, -w)]));
+    add(box(-6, L + 11, -18, 23, 26), 2, (x, y, z) => {
+      const [a, f, l] = local(x, y, z); let d = torso(a, f, l);
+      if (f > 0) {
+        d = igJoin(d, igBall(a - L + 10, f - 14, Math.abs(l) - 9.4, 7.4, 5, 9.6), 2.2);                          // Brust
+        d += Math.max(0, 1 - Math.abs(l) / 1.3) * 0.9 + Math.max(0, 1 - Math.abs(((a - 4) % 8) - 4) / 1) * (a < 26 && a > 2 && Math.abs(l) < 9 ? 0.6 : 0);
+        d = Math.min(d, 9e9);
+      }
+      igPut(d * 0.8, 'jhaut', 0);
+    });
+    // Pelzmantel: liegt als Kragen über Schultern und Nacken und hängt den Rücken hinab
+    add([...box(L - 20, L + 15, -24, 14, 31), [hip[0] - 44 + sw, Math.max(0, hip[1] - 38), 26], [hip[0] - 8, hip[1], -26]], 3, (x, y, z) => {
+      const [a0, f0, l] = local(x, y, z), low = Math.max(0, 14 - a0), a = Math.max(a0, 14), f = f0 - low * 0.42 * gd + (sw * low) / 60, b = torso(a, f, l);
+      const [h, tn] = hgZotten((L + 12 - a0) / 9.5, (Math.atan2(l, -f) * 21) / 8.4), front = f0 - 1 - Math.max(0, a0 - L + 9) * 0.62;
+      const end = -24 * gd - dmNoise(l * 0.22 + 5, 3) * 9 + (1 - Math.abs(((l + 40) / 5.6) % 1 - 0.5) * 2) * -4;
+      igPut(Math.max(b - 3 - h * 4.4 + (low > 0 ? low * 0.02 : 0), -(b - 0.6), front, end - a0) * 0.6, 'fujarl', tn + (a0 > L - 2 ? 0.1 : 0) + (dmNoise(x * 0.2, y * 0.2) - 0.5) * 0.06);
+    });
+
+    // Lendenpelz, Gürtel mit Bronzeplatte, Schädel erschlagener Feinde
+    const SK = o.skirt ?? 23, wx = (x, y) => x - hip[0] + 0.14 * Math.max(0, hip[1] - y) + (sw * Math.max(0, hip[1] - y)) / 40;
+    add([T(5, 20, 20), T(5, -20, -20), [hip[0] - 26, hip[1] - SK - 5, 24], [hip[0] + 26, hip[1] - SK - 5, -24]], 5, (x, y, z) => {
+      const d = Math.max(0, hip[1] + 3 - y), px = wx(x, y), f = px * cf + z * sf, l = -px * sf + z * cf, ph = Math.atan2(l, f), r = Math.hypot(f, l * 1.02), [h, tn] = hgZotten(d / 10, (ph * 20) / 7.6);
+      const end = SK + (1 - Math.abs(((ph + 9) * 3.7) % 1 - 0.5) * 2) * 4 - dmNoise(ph * 3 + 20, 4) * 5;
+      igPut(Math.max(r - 18.6 - d * 0.2 - h * 3, y - hip[1] - 4, d - end, 12 - r) * 0.66, 'fujarl', tn - 0.02);
+    });
+    add(box(-2, 7, -21, 26, 22), 3, (x, y, z) => {
+      const [a, f, l] = local(x, y, z), rr = Math.hypot(f - 3, l);
+      igPut(Math.max(Math.abs(rr - 20.4) - 1.1, Math.abs(a - 2.4) - 2.5) * 0.74, 'stamm', Math.abs(a - 2.4) > 1.7 ? 0.14 : 0);
+      const v = f - 23.2; igPut(Math.max(Math.hypot(a - 2.4, l - 1) - 5.2, Math.abs(v) - 1.3) * 0.76, 'jgold', Math.abs(Math.hypot(a - 2.4, l - 1) - 3.6) < 0.6 ? -0.3 : 0.08);
+    });
+    for (const [l, dr] of [[11, 7], [18.5, 9]]) {
+      const p = T(0, 3 + Math.sqrt(Math.max(0, 430 - l * l)), l), q = [p[0] + sw * 0.3, p[1] - dr, p[2] + 1.6];
+      add([p, q], 5.4, (x, y, z) => {
+        igPut(igCap(x, y, z, vhAt(p, 0.6), vhAt(q, 0.6)) * 0.86, 'stamm', 0.1);
+        const a = (x - q[0]) * 0.8 - (z - q[2]) * 0.6, c = (x - q[0]) * 0.6 + (z - q[2]) * 0.8, h = y - q[1];
+        const e = igJoin(igBall(a, h, c, 3.8, 3.7, 3.8), igBall(a, h + 3.4, c - 0.8, 2.4, 1.9, 2.6), 0.8);
+        igPut(e * 0.82, c > 1.4 && (Math.hypot(Math.abs(a) - 1.5, h + 0.2) < 1.15 || (h < -3 && Math.abs((a + 8) % 1.3 - 0.65) < 0.25)) ? 'ink' : 'hauer', -0.12);
+      });
+    }
+
+    // Beine: krumm und stämmig, Fellstiefel mit Riemen, frostschwarze Zehen
+    const legs = (o.legs || [[[-20, -26], [-24, -5]], [[2, -26], [4, -5]]]).map(([a, b]) => [up(hgk(a)), up(hgkG(b))]);
+    legs.forEach(([kn, an], i) => {
+      const s = i ? -1 : 1, H = T(-3, -1, s * 12), K = [kn[0], kn[1], s * 17], N = [an[0], an[1] + 4, s * 15], tn = i ? -0.16 : 0, e = dmV(N, K, -1), ln = dmLen(...e), ax = dmNorm(e);
+      add([H, K, N], 14.5, (x, y, z) => {
+        let d = igJoin(igCap(x, y, z, vhAt(H, 13), vhAt(K, 9.6)), igCap(x, y, z, vhAt(K, 9.6), vhAt(N, 7.6)), 3);
+        d = igJoin(d, igBall(x - K[0] - 6.6, y - K[1] - 0.6, z - K[2] - 1, 4, 5, 5.4), 2);                          // Kniescheibe
+        igPut(d * 0.86, 'jhaut', tn);
+        const p = dmV([x, y, z], K, -1), u = dmDot(p, ax), rr = dmLen(p[0] - ax[0] * u, p[1] - ax[1] * u, p[2] - ax[2] * u), ph = Math.atan2(z - K[2], x - K[0] - ax[0] * u), [h, t2] = hgZotten(u / 8 + 0.3, ph * 1.45);
+        igPut(Math.max(rr - 9 - h * 3, ln * 0.42 - u, u - ln - 5) * 0.66, 'fujarl', tn + t2);
+        for (const g of [0.56, 0.82]) igPut((Math.hypot(rr - 11, u - ln * g - Math.sin(ph) * 1.6) - 1) * 0.72, 'stamm', tn + 0.1);
+      });
+      const fl = o.dim ? 0.2 : 1;
+      add([[an[0] - 9, an[1] - 5, N[2]], [an[0] + 17, an[1] + 5, N[2]]], 9, (x, y, z) => {
+        const u = x - an[0], v = y - an[1], w = z - N[2] - u * 0.12;
+        const [h, t2] = hgZotten((u + 9) / 6, Math.atan2(w, v + 2) * 2.2);
+        igPut(Math.max(igBall(u - 3, v + 0.4, w, 12, 6, 8.4) - h * 1.4, -v - 5.2) * 0.7, 'fujarl', tn + t2);
+        for (let q = -1; q <= 1; q++) { igPut(igCap(u, v, w, [11, -1.8, q * 4.4, 2.8], [15 * fl + 0.6, -2.6, q * 4.8, 2.3]) * 0.86, 'jhaut', tn - 0.2); igPut(igCap(u, v, w, [16.6, -2.2, q * 5, 1.1], [18.6, -4, q * 5.2, 0.3]) * 0.86, 'jeisen', 0); }
+      });
+      if (ice) {
+        const a = vhMix(K, N, -0.12), b = vhMix(K, N, 0.62); hgSchiene(ad2, a, b, 11.4, 12.4, 31 + i);
+        hgKristall(ad2, [K[0] + 6, K[1] + 1, K[2] + 3], [K[0] + 13, K[1] + 13, K[2] + 5], 4.4, 33 + i);
+        hgKristall(ad2, [K[0] - 5, K[1] - 5, K[2] + 3], [K[0] - 15, K[1] + 3, K[2] + 6], 3.6, 35 + i);
+      }
+    });
+
+    // Arme: dicker als ein Oger. Zwei Glieder fester Länge, der Ellbogen weicht nach bend aus
+    const arm = (S, H, bend, s, tn) => {
+      const e = dmV(H, S, -1), d = dmLen(...e) || 1, n = dmNorm(e), hh = Math.min(24, Math.sqrt(Math.max(9, 43 * 43 - d * d / 4))), sd = dmNorm(dmCross(n, [0, 0, 1]));
+      const E = [0, 1, 2].map((i) => S[i] + e[i] * 0.5 + sd[i] * hh * bend + (i === 2 ? s * 5 : 0)), u1 = dmNorm(dmV(E, S, -1)), l1 = dmLen(...dmV(E, S, -1)), u2 = dmNorm(dmV(H, E, -1)), l2 = dmLen(...dmV(H, E, -1));
+      add([S, E, H], 14, (x, y, z) => {
+        let q = igBall(x - S[0], y - S[1], z - S[2], 12.6, 12, 12);
+        q = igJoin(q, igCap(x, y, z, vhAt(S, 10.4), vhAt(E, 8.6)), 3); q = igJoin(q, vhBall(x, y, z, vhMix(S, E, 0.52), 11), 3);
+        q = igJoin(q, igCap(x, y, z, vhAt(E, 8.8), vhAt(H, 7)), 2); q = igJoin(q, vhBall(x, y, z, vhMix(E, H, 0.34), 10.8), 3);
+        const pm = dmV([x, y, z], S, -1), vm = dmDot(pm, u1) / l1, wm = Math.atan2(z - S[2] - (E[2] - S[2]) * vm, pm[0] * sd[0] + pm[1] * sd[1] - (u1[0] * sd[0] + u1[1] * sd[1]) * vm * l1);
+        const fur = vm > 0.2 && vm < 0.95 ? Math.max(0, 1 - Math.abs(wm - 1.25 - Math.sin(vm * 5) * 0.3) * 5) : 0, del = Math.max(0, 1 - Math.abs(vm - 0.3 - Math.cos(wm * 1.6) * 0.1) * 13);
+        q += Math.max(fur, del) * 1.3;
+        igPut(q * 0.84, 'jhaut', tn - Math.max(fur, del) * 0.16);
+        const p = dmV([x, y, z], E, -1), u = dmDot(p, u2), rr = dmLen(p[0] - u2[0] * u, p[1] - u2[1] * u, p[2] - u2[2] * u), ph = Math.atan2(z - E[2], p[0] * sd[0] + p[1] * sd[1]), [h, t2] = hgZotten((u / l2 - 0.52) * 3.6, ph * 1.5);
+        igPut(Math.max(rr - 8.6 - h * 3, l2 * 0.55 - u, u - l2 * 0.86) * 0.66, 'fujarl', tn + t2);
+        igPut((Math.hypot(rr - 10.8, u - l2 * 0.68) - 1.1) * 0.7, 'stamm', tn + 0.1);
+        const p1 = dmV([x, y, z], S, -1), v = dmDot(p1, u1), r1 = dmLen(p1[0] - u1[0] * v, p1[1] - u1[1] * v, p1[2] - u1[2] * v);
+        for (const g of [0.74, 0.86]) igPut((Math.hypot(r1 - 10.4, (v - l1 * g) * 0.7) - 1.3) * 0.72, 'jgold', tn + (Math.sin(Math.atan2(z - S[2], p1[0]) * 9) > 0.5 ? -0.2 : 0.06));      // Jarlsringe
+      });
+      if (ice) {
+        hgSchiene(ad2, vhMix(E, H, -0.06), vhMix(E, H, 0.52), 12.2, 12.8, 41 + s);
+        const o1 = dmNorm([sd[0] * bend, sd[1] * bend, s * 0.5]);
+        for (const [g, l, r, w] of [[0.02, 17, 4.6, 0], [0.24, 13, 4, 0.5]]) { const c = vhMix(E, H, g); hgKristall(ad2, dmV(c, o1, 7), dmV(dmV(c, o1, 7 + l), u2, -7 + w), r, 43 + s + Math.round(g * 20)); }
+      }
+      return { E, u1, u2, l1, l2, S, sd };
+    };
+    const SB = T(L - 6, 0, -25), hb = up(hgkG(o.handB || [26, -7])), HB = [hb[0], hb[1], o.handBZ ?? -14], AB = arm(SB, HB, (o.bB ?? 1) * 0.6, -1, -0.17);
+    const SF = T(L - 6, 0, 25), hf = up(hgkG(o.handF || [50, -42])), HF = [hf[0], hf[1], o.handZ ?? 24], AF = arm(SF, HF, o.bF ?? 1, 1, 0.02);
+    const cAng = -(o.cAng ?? 0.6);
+    // Fäuste: vier Finger um den Schaft bzw. Knöchel am Boden
+    const faust = (H, u, tn, grip) => {
+      const n = [-u[1], u[0], 0], at = (a, b, w) => [H[0] + u[0] * a + n[0] * b, H[1] + u[1] * a + n[1] * b, H[2] + w];
+      const f = [0, 1, 2, 3].map((i) => { const b = (i - 1.5) * 4.3; return grip ? [at(-1.5 + (i % 3 ? 0.6 : 0), b, 5.4), at(4.4, b, 6.6), at(6.4, b, 1.4)] : [at(1, (i - 1.5) * 1.2, (i - 1.5) * 4.4), at(6.6, (i - 1.5) * 1.2 + 1.4, (i - 1.5) * 4.7), at(6.8, -3.4, (i - 1.5) * 4.5)]; });
+      const th = grip ? [at(-4, -4, 5), at(1, -8, 7), at(5.4, -6.6, 8)] : [at(-2, 5, 5), at(4, 6.4, 7), at(7, 3, 7.4)];
+      add([H, ...f.flat(), ...th], 6, (x, y, z) => {
+        igPut(vhBall(x, y, z, at(-1, 0, 0), 8.2) * 0.86, 'jhaut', tn - 0.04);
+        for (const q of f) { igPut(igCap(x, y, z, vhAt(q[0], 2.7), vhAt(q[1], 2.7)) * 0.86, 'jhaut', tn + 0.06); igPut(igCap(x, y, z, vhAt(q[1], 2.7), vhAt(q[2], 2.3)) * 0.86, 'jhaut', tn - 0.18); igPut(vhBall(x, y, z, q[1], 3) * 0.88, 'jhaut', tn - 0.3); }
+        for (let i = 0; i < 2; i++) igPut(igCap(x, y, z, vhAt(th[i], 2.9), vhAt(th[i + 1], 2.4)) * 0.86, 'jhaut', tn + 0.08);
+      });
+    };
+    faust(HB, o.dim ? [1, 0, 0] : o.fistB || (HB[1] < 14 ? [0.25, -0.97, 0] : [AB.u2[0], AB.u2[1], 0]), -0.16, false);
+    const cd = [Math.cos(cAng), Math.sin(cAng), 0], cn = [cd[1], -cd[0], 0], sg = cn[0] * AF.u2[0] + cn[1] * AF.u2[1] >= 0 ? 1 : -1;
+    faust(HF, [cn[0] * sg, cn[1] * sg, 0], 0.02, true);
+    const CP = o.clubAt ? [o.clubAt[0], -o.clubAt[1], o.clubAt[2] || -14] : dmV(HF, [cn[0] * sg, cn[1] * sg, 0.1], 2.4), kl = hgKeule(add, CP, cAng);
+
+    // Haupt: tief vorn zwischen den Schultern
+    const HS = 1.3, hr = 0.82, ch = Math.cos(hr), shh = Math.sin(hr), tip = o.tip || 0, P = igTurn(-tip), Pf = igTurn(tip), HZ = 7, op = o.open || 0;
+    const Hp = (x, y, z) => { const [a, b] = Pf(x * HS, y * HS); return [hd[0] + a * ch - z * HS * shh, hd[1] + b, HZ + a * shh + z * HS * ch]; };
+    const nk0 = T(L - 4, 6, 0), nk1 = Hp(-4, -3, 0);
+    add([nk0, nk1], 15, (x, y, z) => igPut(igCap(x, y, z, vhAt(nk0, 14), vhAt(nk1, 10)) * 0.88, 'jhaut', -0.12));
+    add([Hp(-16, -20, 15), Hp(18, 22, -15), Hp(-16, 22, 15), Hp(-16, -20, -15), Hp(18, -18, 15), Hp(18, 22, 15)], 2, (vx, vy, vz) => {
+      const px = vx - hd[0], pz = vz - HZ, [x, y] = P(px * ch + pz * shh, vy - hd[1]), z = -px * shh + pz * ch, d0 = igD, m0 = igM, t0 = igT;
+      igD = 1e3; hgHaupt(x / HS, y / HS, z / HS, op, o.dim, ice); igD *= HS;
+      if (igD > d0) { igD = d0; igM = m0; igT = t0; }
+    });
+    // Bart: Strähnen aus Raureif, die in Eiszapfen enden; zwei geflochtene Zöpfe mit Bronzeringen am Schnauzbart
+    const BD = [[10, 0, 30, 0], [9.4, 3, 24, 1], [9.4, -3, 25, 1], [7.6, 5.6, 27, 0], [7.4, -5.6, 21, 0], [5, 7.6, 21, 1], [4.6, -7.6, 17, 1], [2, 8.8, 17, 0], [9, 1.4, 19, 1], [6.6, 2.4, 33, 1], [6.4, -2, 28, 0], [11, -1.4, 15, 1]];
+    BD.forEach(([bx, bz, l, zapf], i) => {
+      const p = Hp(bx, -9.6 - op * 2.4, bz), s = sw * (0.5 + (i % 3) * 0.3), g = o.dim ? 0.25 : 1, out = o.dim ? l * 0.7 : 0, y = (v) => Math.max(1.4, p[1] - v * g);
+      const c = [[p[0], p[1] + 2, p[2]], [p[0] + 1 + s * 0.3 + out * 0.4, y(l * 0.34), p[2] + 2], [p[0] + (i % 2 ? 1.4 : -0.6) + s * 0.8 + out * 0.8, y(l * 0.7), p[2] + 1.8], [p[0] - 1.4 + s + out, y(l), p[2] + 0.6]], q = dgCurve3(c, 7).map((v, k) => vhAt(v, 3.4 - k * 0.42));
+      add(q, 2, (x, y0, z) => { const d = igChain(x, y0, z, q), k = (p[1] - y0) / (l * g); igPut((d - Math.sin(y0 * 1.1 + i * 2) * 0.25) * 0.8, zapf && k > 0.62 ? 'zapfen' : 'maehne', zapf && k > 0.62 ? 0.1 : (dmNoise(x * 1.1 + i * 5, y0 * 0.18) - 0.5) * 0.5 - (1 - Math.min(1, k * 2)) * 0.06); });
+    });
+    for (const s of [1, -1]) {
+      const p0 = Hp(12, -3.6, s * 2), p1 = Hp(10.4, -5.6, s * 8), l = 25, g = o.dim ? 0.2 : 1, y = (v) => Math.max(1.6, p1[1] - v * g), c = dgCurve3([p0, p1, [p1[0] + 1.4 + sw * 0.4, y(l * 0.5), p1[2] + s * 1.4], [p1[0] + sw * 0.8, y(l), p1[2] + s]], 8).map((v, k) => vhAt(v, 2.6 - Math.max(0, k - 4) * 0.22));
+      add(c, 3, (x, y0, z) => { igPut((igChain(x, y0, z, c) - Math.abs(Math.sin(y0 * 0.9)) * 0.7) * 0.76, 'maehne', 0.08 - Math.abs(Math.sin(y0 * 0.9 + x * 0.5)) * 0.24); const r = c[7]; igPut(Math.max(dmLen(x - r[0], 0, z - r[2]) - 3, Math.abs(y0 - r[1]) - 1.9) * 0.76, 'jgold', 0.1); });
+    }
+
+    // Gletscherpanzer
+    const CR = [];
+    if (ice) {
+      ad2(box(L - 32, L + 10, -6, 30, 30), 1, (x, y, z) => { const [a, f, l] = local(x, y, z), cut = Math.max(-f - 3, Math.max(0, 5 - Math.abs(l)) * 0.5 + L - 27 - a); hgKlumpen(a - L + 9, f - 1.6, l, 21, 21.6, 28.6, cut); });
+      for (const s of [1, -1]) {
+        const c = T(L - 2, 0, s * 26), n = T(L + 18, -2, s * 34);
+        ad2([c], 19, (x, y, z) => { const [a, f, l] = local(x, y, z); hgKlumpen(a - L + 2, f, (l - s * 26) * s, 13.6, 16.6, 13.6, L - 11 - a); });
+        [[0, 0, 0, 23, 6.4], [-9, 0, 2, 17, 5], [9, 0, -1, 15, 5], [2, 0, 8, 13, 4.4]].forEach(([f, , w, l, r], i) => hgKristall(ad2, T(L + 5, f, s * (26 + w)), T(L + 5 + l * (s < 0 ? 0.55 : 1), f * 1.5 - 4, s * (31 + w * 1.7 + i)), r, 51 + i + s));
+      }
+      // Zackengrat vom Kreuz bis zum Nacken, dahinter die großen Schollen
+      [[4, -17, 5, 20, 5.4, -0.2], [13, -19, -5, 24, 6.4, 0], [22, -20, 6, 28, 7.2, 0.25], [32, -20, -3, 32, 8, 0.55], [42, -17, 5, 33, 8, 0.95], [50, -11, -5, 27, 7, 1.5], [28, -18, 15, 21, 6, 0.4], [41, -14, 16, 22, 6, 0.9], [16, -17, 14, 17, 5, 0.1]].forEach(([a, f, l, len, r, u], i) => {
+        const q = 1 / Math.hypot(1, u); hgKristall(ad2, T(a, f + 5, l), T(a + len * u * q, f - len * q, l * 1.35), r, 61 + i);
+      });
+      // Eiskrone um das Eisen
+      for (const [w, l, r, b] of [[0, 14, 3.6, 0.3], [0.75, 17, 4, 0.2], [-0.75, 15, 3.8, 0.2], [1.6, 21, 4.4, 0.1], [-1.6, 18, 4.2, 0.1], [2.5, 17, 4, 0.3], [3.4, 20, 4.2, 0.3]]) { const c = Math.cos(w), s = Math.sin(w); hgKristall(ad2, Hp(-1.6 + c * 10, 8, s * 10), Hp(-3.4 + c * (10 + l * 0.3), 9 + l * 0.86, s * (10 + l * 0.32)), r * 1.1, 71 + Math.round(w * 9)); }
+    }
+    else if (!o.dim) [[11, -20, -3, 15, 6, 0], [21, -22, 8, 20, 7, 0.2], [32, -23, 0, 18, 7.4, 0.5], [42, -20, 10, 23, 7.4, 0.95], [50, -14, 0, 19, 6.4, 1.4]].forEach(([a, f, l, len, r, u], i) => { const q = 1 / Math.hypot(1, u); hgKristall(ad2, T(a, f + 6, l), T(a + len * u * q, f - len * q, l * 1.2), r, 61 + i); });
+    for (const [x0, y0, z0, x1, y1, z1, r] of o.schollen || []) hgKristall(ad2, [x0, y0, z0], [x1, y1, z1], r, 81 + Math.round(x0));
+
+    const bau = (parts) => {      // Hüllquader in zwei Stufen wie bei Draugmar
+      const n = parts.length, gn = Math.ceil(n / 4), HX = new Float64Array(n * 6), GX = new Float64Array(gn * 6);
+      parts.forEach(([lo, hi], i) => { for (let q = 0; q < 3; q++) { HX[i * 6 + q] = lo[q]; HX[i * 6 + 3 + q] = hi[q]; } });
+      for (let g = 0; g < gn; g++) for (let q = 0; q < 3; q++) { const m = parts.slice(g * 4, g * 4 + 4); GX[g * 6 + q] = Math.min(...m.map((p) => p[0][q])); GX[g * 6 + 3 + q] = Math.max(...m.map((p) => p[1][q])); }
+      const gap2 = (B, i, x, y, z) => { const a = x < B[i] ? B[i] - x : x > B[i + 3] ? x - B[i + 3] : 0, b = y < B[i + 1] ? B[i + 1] - y : y > B[i + 4] ? y - B[i + 4] : 0, c = z < B[i + 2] ? B[i + 2] - z : z > B[i + 5] ? z - B[i + 5] : 0; return a * a + b * b + c * c; };
+      return (x, y, z) => {
+        for (let g = 0; g < gn; g++) {
+          const m = igD > 0 ? igD : 0; if (gap2(GX, g * 6, x, y, z) > m * m) continue;
+          for (let i = g * 4, l = Math.min(n, i + 4); i < l; i++) { const h = gap2(HX, i * 6, x, y, z), v = igD > 0 ? igD : 0; if (h > v * v) continue; if (h > 9) igPut(Math.sqrt(h), 'jhaut'); else parts[i][2](x, y, z); }
+        }
+      };
+    };
+    const sL = bau(leib), sE = bau(eis), nackt = (x, y, z) => { igD = 1e3; igM = 'jhaut'; igT = 0; sL(x, y, z); return igD; };
+    const scene = (x, y, z) => { igD = 1e3; igM = 'jhaut'; igT = 0; sL(x, y, z); sE(x, y, z); return igD; };
+    if (o.punkte) { o.punkte({ auge: Hp(11.4, -0.2, 0), maul: Hp(12, -5.4, 0), hand: HF, block: [CP[0] + cd[0] * 40, CP[1] + cd[1] * 40] }); return; }
+    const mouth = Hp(9, -5.4, 0), TILT = 0.07, key = dmNorm([0.42, 0.78, 0.46]);
+    const runen = [[[8, L - 6], [8, L - 17]], [[8, L - 7], [13, L - 10]], [[8, L - 12], [13, L - 15]], [[-8, L - 6], [-8, L - 17]], [[-8, L - 9], [-13, L - 6]], [[-8, L - 13], [-13, L - 10]], [[4, 16], [-4, 21]], [[4, 21], [-4, 16]], [[0, 12], [0, 25]]];
+    const strich = (u, v, list) => { let b = 9; for (const [p, q] of list) { const dx = q[0] - p[0], dy = q[1] - p[1], w = Math.max(0, Math.min(1, ((u - p[0]) * dx + (v - p[1]) * dy) / (dx * dx + dy * dy))); b = Math.min(b, Math.hypot(u - p[0] - dx * w, v - p[1] - dy * w)); } return b; };
+    const paint = (x, y, z, n, m, k) => {
+      const b = azBay(x, y);
+      if (m === 'maulglut') return b > 0 ? 'Q' : 'O';
+      if (m === 'zapfen') return 'IJKLW'[Math.max(0, Math.min(4, Math.floor(k * 5 + 0.6 + b)))];
+      if (m === 'block') {      // der Erfrorene im Eisblock
+        const [u0, v, w] = kl(x, y, z), u = u0 - HG_BLOCK[0], c = (a, r) => Math.hypot(u - a[0], v - a[1]) - r, seg = (p, q, r) => strich(u, v, [[p, q]]) - r;
+        if (k > 0.97) return 'W';
+        if (c([5.4, 1], 4.4) < 0) return c([6, 2.9], 1.15) < 0 || c([6, -0.9], 1.15) < 0 || seg([2.8, 0], [2.8, 2], 0.8) < 0 ? 'k' : v > 1 || b > 0.1 ? 'M' : 'q';
+        if (c([8.4, 1], 4.6) < 0 || seg([9, 4.6], [13, 7.6], 1.1) < 0 || seg([9, -2.6], [13, -5.6], 1.1) < 0) return b > 0.1 ? 'F' : 'E';
+        if (seg([-1, 5], [5, 9.6], 1.5) < 0 || c([7, 9.8], 2.2) < 0) return u > 4 ? 'q' : 'h'; if (seg([-1, -4], [-9, -8], 1.5) < 0) return 'h';
+        if (seg([-1, 1], [-14, 0], 4.8) < 0) return seg([1, 4], [-9, -4], 0.9) < 0 ? 'F' : c([-6, 0], 1.6) < 0 ? 't' : b > 0 ? 'E' : 'g';
+        return 'GHIJKL'[Math.max(0, Math.min(5, Math.floor((k * 0.9 + 0.24) * 6 + b * 0.8)))];
+      }
+      if (m === 'eis') {
+        if (k > 0.94) return 'W';
+        // was hinter dem Eis liegt: der Leib, dunkler je tiefer; ohne Leib dahinter leuchtet das Eis selbst
+        let t = 0, d = 0; for (; t < 15; t += Math.max(0.9, d * 0.9)) { d = nackt(x, y - t * TILT, z - t); if (d < 0.35) break; }
+        if (t < 15) {
+          const e = 0.8, X = x, Y = y - t * TILT, Z = z - t, g = dmNorm([nackt(X + e, Y, Z) - d, nackt(X, Y + e, Z) - d, nackt(X, Y, Z + e) - d]), q = Math.max(0, dmDot(g, key));
+          if (k > 0.66 + t * 0.004) return null;
+          const v = 0.22 + q * 0.62 - t * 0.022 + (k - 0.4) * 0.5 + b * 0.24;
+          return 'Gghij'[Math.max(0, Math.min(4, Math.floor(v * 5)))];
+        }
+        return k > 0.5 ? null : 'HIJK'[Math.max(0, Math.min(3, Math.floor((k * 1.5 + 0.1) * 4 + b * 0.8)))];
+      }
+      if (!o.dim && op > 0.4 && m !== 'ink' && m !== 'eye') { const e = [mouth[0] - x, mouth[1] - y, mouth[2] + 5 - z], d = dmLen(...e); if (d < 15 && Math.max(0, dmDot(n, e) / d) * (1.2 - d / 15) + b * 0.2 > 0.5) return 'O'; }
+      if ((m === 'fujarl' || m === 'stamm') && n[1] > 0.7 && k > 0.42 && dmNoise(x * 0.16 + 60, z * 0.2 + y * 0.08) > 0.5) return k > 0.5 ? 'M' : 'q';      // Schnee auf allem, was nach oben zeigt
+      if (m === 'jeisen' && dmNoise(x * 0.5 + 9, y * 0.5 + z * 0.3) > 0.66) return k > 0.4 ? 'U' : 'T';
+      if (m === 'jhaut') {
+        const [a, f, l] = local(x, y, z);
+        if (f > 6 && a > 6 && a < L && Math.abs(l) < 16 && !o.dim && torso(a, f, l) < 2.4) {
+          const s = strich(l, a, runen); if (s < 0.85) return k > 0.34 ? 'R' : 'r';
+          const nar = strich(l, a, [[[14, 26], [3, 8]]]); if (nar < 0.75) return 'x'; if (nar < 2.2 && Math.abs((a + l * 0.6) % 4) < 0.7) return '1';
+        }
+        const p1 = dmV([x, y, z], AF.S, -1), v = dmDot(p1, AF.u1) / AF.l1, r1 = dmLen(...dmV(p1, AF.u1, -v * AF.l1));      // Waidband am Oberarm
+        if (v > 0.3 && v < 0.66 && r1 < 13.5 && z > 8) { const w = Math.atan2(z - AF.S[2], p1[0]) * 4, h = Math.abs((w % 2 + 2) % 2 - 1) * 0.12; if (Math.abs(v - 0.42 - h) < 0.024 || Math.abs(v - 0.62) < 0.022) return k > 0.34 ? 'R' : 'r'; }
+        if (n[1] > 0.1 && dmNoise(x * 0.2 + 31, y * 0.2 + z * 0.12 + 8) + b * 0.22 > 0.82) return k > 0.62 ? 'M' : k > 0.4 ? 'q' : null;      // Raureif auf der Haut
+        if (dmNoise(x * 0.2 + 77, y * 0.2 + z * 0.15 + 50) > 0.8 && k > 0.2 && k < 0.62) return b > 0 ? 'Z' : null;      // Frostbrand
+      }
+      return null;
+    };
+    igRender(G, { scene, near: 58, far: -58, tilt: TILT, ground: true, paint, inner: HG_INNEN });
+  }
+  const HG_INNEN = { N: 'p', M: 'p', q: 'n', p: 'n', n: 'm', L: 'J', K: 'I', J: 'I', I: 'H', H: 'G', W: 'J', j: 'h', i: 'g', h: 'g', V: 'T', U: 'S', T: 'S', v: 't', u: 's', t: 's', X: 'E', F: 'E', E: 'z', D: 'B', C: 'A', B: 'A', R: 'r', Z: '1' };
+
+  const HG_POSE = {
+    clubWind: { hip: [-12, -50], sh: [2, -92], head: [34, -88], tip: 0.12, handF: [-6, -126], handZ: 14, cAng: -2.3, handB: [39, -8], bF: 0.8, open: 0.5, legs: [[[-22, -28], [-28, -5]], [[0, -28], [6, -5]]] },
+    club: { hip: [-4, -44], sh: [16, -78], head: [46, -70], tip: -0.12, handF: [62, -46], cAng: 0.75, handB: [46, -8], open: 0.6, legs: [[[-16, -24], [-26, -5]], [[10, -26], [16, -5]]] },
+    breathWind: { hip: [-12, -48], sh: [4, -90], head: [35, -94], tip: 0.3, open: 0.8, handF: [44, -48], handB: [37, -8], cAng: 0.9, sway: 3, legs: [[[-22, -27], [-26, -5]], [[0, -27], [4, -5]]] },
+    breath: { hip: [-8, -46], sh: [10, -82], head: [44, -78], tip: -0.06, open: 1, handF: [48, -42], handB: [43, -7], cAng: 0.8, sway: -4 },
+    spearWind: { hip: [-12, -50], sh: [4, -92], head: [34, -88], tip: 0.1, handF: [46, -50], cAng: 1.0, handB: [10, -128], bB: 1, open: 0.4, legs: [[[-22, -28], [-26, -5]], [[0, -28], [4, -5]]] },
+    leapWind: { hip: [-14, -36], sh: [6, -70], head: [36, -64], tip: 0.1, handF: [40, -16], cAng: 0.25, handB: [37, -6], legs: [[[-10, -22], [-26, -5]], [[12, -22], [2, -5]]] },
+    leap: { hip: [-12, -54], sh: [8, -92], head: [38, -90], tip: 0.06, handF: [26, -126], cAng: -1.15, bF: 0.7, handB: [40, -88], bB: 0.7, sway: -4, open: 0.7, legs: [[[-18, -36], [-30, -26]], [[6, -38], [-4, -24]]] },
+    recover: { hip: [-11, -46], sh: [4, -82], head: [34, -74], tip: -0.24, handF: [42, -38], handB: [37, -7], cAng: 0.9, open: 0.3 },
+    stagger: { hip: [-14, -48], sh: [-4, -88], head: [24, -90], tip: 0.4, handF: [2, -124], handB: [30, -44], cAng: -1.9, open: 0.9, bF: 0.8, sway: 4, legs: [[[-24, -27], [-30, -5]], [[-2, -27], [2, -5]]], bB: 1 },
+    dead: { hip: [-22, -13], sh: [20, -16], head: [44, -13], tip: -0.2, dim: true, open: 0.4, skirt: 8, handF: [52, -8], handZ: 30, handB: [50, -7], handBZ: -24, bF: 0.3, bB: 0.3, cAng: Math.PI - 0.04, clubAt: [-46, -12, -26],
+      legs: [[[-40, -7], [-58, -6]], [[-38, -8], [-54, -6]]] },
+  };
+  [1, 0, -1, 0].forEach((ph, i) => {
+    const u = i % 2 ? -1 : 0;
+    HG_POSE['walk' + i] = { hip: [-10, -46 + u], sh: [8, -84 + u], head: [39, -78 + u], sway: ph * 2, legs: [[[-20 - ph * 4, -26], [-24 - ph * 7, -5]], [[2 + ph * 4, -26], [4 + ph * 7, -5]]], handF: [48 + ph * 2, -42 + u], handB: [41 - ph * 6, -7], cAng: 0.7 };
+  });
+  FRAMES.hrimgar = {};
+  for (const naked of [false, true]) for (const n of ['walk0', 'walk1', 'walk2', 'walk3', 'clubWind', 'club', 'breathWind', 'breath', 'spearWind', 'leapWind', 'leap', 'recover', 'stagger', 'dead'])
+    FRAMES.hrimgar[(naked ? 'n' : '') + n] = (G, more) => hrimgar(G, { ...HG_POSE[n], naked, ...more });
+  // Bruchstücke des Panzers, fliegen beim Zerspringen davon: zwei Platten, zwei Kristalle
+  PAL.hrimgareis = PAL.hrimgar;
+  GRID.hrimgareis = [70, 70, 35, 50];
+  const hgStueck = (G, bau) => {
+    const parts = []; bau((pts, m, f) => parts.push(f));
+    igRender(G, { near: 20, far: -20, tilt: 0.05, gap: 4, inner: HG_INNEN, scene: (x, y, z) => { igD = 1e3; igM = 'eis'; igT = 0; for (const f of parts) f(x, y, z); return igD; }, paint: (x, y, z, n, m, k) => (k > 0.94 ? 'W' : null) });
+  };
+  FRAMES.hrimgareis = {
+    platte0: (G) => hgStueck(G, (add) => add([], 0, (x, y, z) => hgKlumpen(x, y - 12, z, 12, 9, 7, x * 0.5 + y - 17))),
+    platte1: (G) => hgStueck(G, (add) => add([], 0, (x, y, z) => hgKlumpen(x, y - 12, z, 8, 10, 6, x - y * 0.4 - 1))),
+    zacke0: (G) => hgStueck(G, (add) => hgKristall(add, [-7, 7, 0], [11, 21, 3], 5.4, 64)),
+    zacke1: (G) => hgStueck(G, (add) => hgKristall(add, [7, 9, 0], [-9, 14, 4], 4.2, 71)),
   };
 
   /* =========================================================

@@ -1887,11 +1887,12 @@ const BOSS_DEFS = {
       b.act = 'walk'; b.at = b.cd(0.6); b.y = 0;
       b.windT = 0; b.windDir = g.player.x < b.x ? -1 : 1;
     },
-    bbox: (b) => ({ x: b.x - 220, y: GROUND_Y - 360 + Math.min(0, b.y || 0), w: 440, h: 370 }),
+    bbox: (b) => ({ x: b.x - 270, y: GROUND_Y - 430 + Math.min(0, b.y || 0), w: 540, h: 440 }),
     target: () => null,
     parts(b) {
-      // der Leib ragt gebückt nach vorn: Trefferzone etwas vor die Mitte gerückt
-      const part = { key: 'body', x: b.x - HRIM.w / 2 + b.facing * 20, y: GROUND_Y - HRIM.h + (b.y || 0), w: HRIM.w, h: HRIM.h };
+      // der Leib ragt gebückt nach vorn und bäumt sich beim Ausholen auf: eine Zone je Haltung, am Bogen nachgemessen
+      const [r, f, h] = HRIM.box[b.act] || HRIM.box.walk;
+      const part = { key: 'body', x: b.facing > 0 ? b.x + r : b.x - f, y: GROUND_Y - h + (b.y || 0), w: f - r, h };
       part.hit = (g, kind, dmg) => hrimgarHit(g, b, part, kind, dmg);
       // der Reißwirbel sprengt den Panzer und prallt dann ab (wie an einem Schild)
       part.wall = () => b.armor;
@@ -3391,12 +3392,15 @@ function draugmarThink(g, b, dt) {
 }
 
 /* ---------------- Hrimgar, der Frostjarl (Frostpass) ----------------
-   w/h = Trefferzone, speed = Gehtempo, clubR = Reichweite der Keule, armorMul = Schaden am Eispanzer, nakedMul = ohne Panzer,
+   box = Trefferzone je Haltung [Rücken, Stirn, Höhe] ab dem Fußpunkt (Leib mit Haupt, ohne Keule), w/h = Leibmaß für Effekte, speed = Gehtempo, clubR = Reichweite der Keule, armorMul = Schaden am Eispanzer, nakedMul = ohne Panzer,
    naked = [Phase 1, Phase 2] so lange nackt (s), nakedAwake = dasselbe erwacht, parryRage = Wut für einen perfekten Block
    gegen die Keule, wights = Abstand der Eiswichte (s), wightRage = Wut, wenn einer fällt, breathR = Reichweite des Frostatems,
    spears = Eisspeere nacheinander, rocks = Lawinenbrocken je Keulenschlag in Phase 2, wind = Schneesturm (px/s), windFlip = Richtungswechsel (s),
    leapMin = ab diesem Abstand springt er (Lawinensprung), leapT/leapH = Flugzeit und -höhe, landR = Radius der Landung */
-const HRIM = { w: 200, h: 240, speed: 64, clubR: 230, leapMin: 330, leapT: 0.8, leapH: 140, landR: 130, armorMul: 0.25, nakedMul: 1.25, naked: [6, 5], nakedAwake: [4, 3.5],
+const HRIM = {
+  box: { walk: [-84, 138, 250], clubWind: [-88, 124, 268], club: [-74, 150, 236], breathWind: [-88, 130, 276], breath: [-78, 146, 254], spearWind: [-88, 126, 266],
+    leapWind: [-84, 128, 220], leap: [-82, 130, 286], recover: [-82, 124, 246], stagger: [-94, 104, 276] },
+  w: 220, h: 250, speed: 64, clubR: 230, leapMin: 330, leapT: 0.8, leapH: 140, landR: 130, armorMul: 0.25, nakedMul: 1.25, naked: [6, 5], nakedAwake: [4, 3.5],
   parryRage: 30, wights: 15, wightRage: 22, breathR: 280, spears: 3, rocks: 2, wind: WIND.jarl, windFlip: 7 };
 
 // Treffer auf den Frostjarl: am Panzer kratzen Hiebe nur – jeder Wirbel sprengt ihn; Blutung und Fluchbruch gehen durch
@@ -3426,6 +3430,8 @@ function hrimgarShatter(g, b) {
   Sfx.iceBreak(); Sfx.shieldBreak();
 }
 
+// Warnzeichen über der Krone, neben der erhobenen Keule
+const hrimgarTell = (b, red) => ({ x: b.x + b.facing * 104, y: GROUND_Y - HRIM.box[b.act][2] - 54, red });
 function hrimgarThink(g, b, dt) {
   const p = g.player, p2 = b.phase > 0;
   const dx = p.x - b.x, dist = Math.abs(dx);
@@ -3467,7 +3473,7 @@ function hrimgarThink(g, b, dt) {
       } else { b.act = 'spearWind'; b.at = b.cd(0.6); Sfx.enemyWindup(false); }
       break;
     case 'leapWind':
-      b.tell = { x: b.x, y: GROUND_Y - HRIM.h - 80, red: true };
+      b.tell = hrimgarTell(b, true);
       if (b.at > 0) break;
       b.act = 'leap'; b.at = HRIM.leapT; b.leapFrom = b.x; b.tell = null;
       addShake(g, 4);
@@ -3490,7 +3496,7 @@ function hrimgarThink(g, b, dt) {
       break;
     }
     case 'clubWind':
-      b.tell = { x: b.x, y: GROUND_Y - HRIM.h - 80, red: b.cN === 2 };
+      b.tell = hrimgarTell(b, b.cN === 2);
       if (b.at > 0) break;
       b.act = 'club'; b.at = 0.18; b.hitDone = false;
       b.lunge = b.facing * 140;
@@ -3512,7 +3518,7 @@ function hrimgarThink(g, b, dt) {
       }
       if (b.at > 0 || b.act !== 'club') break;
       addShake(g, 6);
-      dust(g, b.x + b.facing * 150, 8);
+      dust(g, b.x + b.facing * 210, 8);
       // Phase 2: jeder Keulenschlag löst Lawinenbrocken
       if (p2) for (let i = 0; i < HRIM.rocks; i++) g.hazards.push({ kind: 'rubble', snow: true, x: clamp(p.x + rand(-160, 160), Arena.l + 50, Arena.r - 50), t: -i * 0.3, dmg: Math.round(13 * b.N.dmg) });
       b.cN++;
@@ -3521,7 +3527,7 @@ function hrimgarThink(g, b, dt) {
       break;
     }
     case 'breathWind':
-      b.tell = { x: b.x, y: GROUND_Y - HRIM.h - 80, red: true };
+      b.tell = hrimgarTell(b, true);
       if (b.at > 0) break;
       b.act = 'breath'; b.at = 1.0; b.tell = null;
       Sfx.frostBreath();
@@ -3531,7 +3537,7 @@ function hrimgarThink(g, b, dt) {
       b.act = 'recover'; b.at = b.cd(0.8);
       break;
     case 'spearWind':
-      b.tell = { x: b.x, y: GROUND_Y - HRIM.h - 80, red: false };
+      b.tell = hrimgarTell(b, false);
       if (b.at > 0) break;
       // drei Eisspeere nacheinander: auf den Barbaren, dann dorthin, wohin er läuft
       for (let i = 0; i < HRIM.spears; i++) {
